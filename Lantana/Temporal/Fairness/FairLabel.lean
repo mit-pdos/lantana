@@ -151,11 +151,12 @@ variable {C : Type} [ThreadSystem C] {τ : Trace C}
 
 /-- Fair labelling: a behavior on which every thread is fairly scheduled admits a schedule under
 which every thread active infinitely often is named infinitely often while active. -/
-theorem exists_fair_schedule (hrun : isBehavior τ) (hsf : ∀ i, Sched.strongFair i τ) :
+theorem exists_fair_schedule (hrun : isBehavior τ) (hsf : fairScheduling τ) :
     ∃ sched : Nat → ThreadId, schedule sched τ ∧
-      ∀ i, (□ₜ ◇ₜ active i) τ → (□ₜ ◇ₜ (active i ∧ₜ scheduled sched i)) τ := by
+      ∀ i, AttemptGrant.fair (active i) (scheduled sched i) τ := by
   refine ⟨FairLabel.sched hrun, schedule_iff.mpr fun _ hn => FairLabel.sched_step hrun hn, ?_⟩
-  intro i hA
+  intro i
+  refine AttemptGrant.fair_iff_attempt.2 fun hA => ?_
   have hcl : MissHit.InfOften (FairLabel.Claim τ i) := by
     intro N
     obtain ⟨m, hm, hAm, hsm⟩ :=
@@ -166,11 +167,6 @@ theorem exists_fair_schedule (hrun : isBehavior τ) (hsf : ∀ i, Sched.strongFa
   obtain ⟨k, n, hk, hN, ht⟩ := FairLabel.exists_takes_ge hcl N
   exact ⟨n, hN, hk ▸ ht.2.1.2.1, (FairLabel.sched_of_takes hrun ht).trans hk⟩
 
-theorem Sched.exists_counter_of_fair_schedule {sched : Nat → ThreadId} {i : ThreadId}
-    (hfair : (□ₜ ◇ₜ active i) τ → (□ₜ ◇ₜ (active i ∧ₜ scheduled sched i)) τ) :
-    ∃ δ, AttemptGrant.isCounter (active i) (scheduled sched i) δ τ :=
-  AttemptGrant.fair_iff_counter.1 (AttemptGrant.fair_iff_attempt.2 hfair)
-
 end Lantana.Fairness
 
 namespace Lantana
@@ -180,11 +176,11 @@ open scoped Lantana.TrProp
 variable {C : Type} [ThreadSystem C] {τ : Trace C}
 
 theorem exists_schedCounters_of_fair_schedule {sched : Nat → ThreadId}
-    (hfair : ∀ i, (□ₜ ◇ₜ active i) τ → (□ₜ ◇ₜ (active i ∧ₜ scheduled sched i)) τ) :
+    (hfair : ∀ i, Fairness.AttemptGrant.fair (active i) (scheduled sched i) τ) :
     ∃ γ, schedCounters sched γ τ :=
-  ⟨fun m i => Classical.choose (Fairness.Sched.exists_counter_of_fair_schedule (hfair i)) m,
+  ⟨fun m i => Classical.choose (Fairness.AttemptGrant.fair_iff_counter.1 (hfair i)) m,
     schedCounters_of_counters fun i =>
-      Classical.choose_spec (Fairness.Sched.exists_counter_of_fair_schedule (hfair i))⟩
+      Classical.choose_spec (Fairness.AttemptGrant.fair_iff_counter.1 (hfair i))⟩
 
 theorem exists_fair_schedule_schedCounters (hrun : isBehavior τ) (hsf : fairScheduling τ) :
     ∃ (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat),

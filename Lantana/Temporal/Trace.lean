@@ -144,7 +144,7 @@ theorem subset_iff_imp (R S : TrProp C) : R ⊆ S ↔ ∀ τ, (R →ₜ S) τ :=
 
 /-- A monotone trace functor. -/
 def Mono (Φ : TrProp C → TrProp C) : Prop :=
-  ∀ R R', (∀ τ, R τ → R' τ) → ∀ τ, Φ R τ → Φ R' τ
+  ∀ R R', R ⊆ R' → Φ R ⊆ Φ R'
 
 /-- The greatest fixpoint: the union of the post-fixpoints. -/
 def gfp (Φ : TrProp C → TrProp C) : TrProp C :=

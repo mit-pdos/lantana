@@ -240,13 +240,13 @@ theorem until_next {n : Nat} {τf : Nat → C} (h₁ : R ⟨n, τf⟩) (h : (R U
 
 /-! ## Duality (classical) -/
 
-theorem not_eventually : ((◇ₜ R) →ₜ ⌜False⌝ₜ) ⊆ (□ₜ (R →ₜ ⌜False⌝ₜ)) :=
+theorem not_eventually_subset : (¬ₜ ◇ₜ R) ⊆ (□ₜ ¬ₜ R) :=
   fun _ h m hm hR => h ⟨m, hm, hR, fun _ _ _ => trivial⟩
 
-theorem not_always : (◇ₜ (R →ₜ ⌜False⌝ₜ)) ⊆ ((□ₜ R) →ₜ ⌜False⌝ₜ) :=
+theorem eventually_not_subset : (◇ₜ ¬ₜ R) ⊆ (¬ₜ □ₜ R) :=
   fun _ ⟨m, hm, hn, _⟩ hA => hn (hA m hm)
 
-theorem not_always_eventually : ((□ₜ R) →ₜ ⌜False⌝ₜ) ⊆ (◇ₜ (R →ₜ ⌜False⌝ₜ)) :=
+theorem not_always_subset : (¬ₜ □ₜ R) ⊆ (◇ₜ ¬ₜ R) :=
   fun _ h => Classical.byContradiction fun hn =>
     h fun m hm => Classical.byContradiction fun hR => hn ⟨m, hm, hR, fun _ _ _ => trivial⟩
 
@@ -256,15 +256,15 @@ theorem not_always_eventually : ((□ₜ R) →ₜ ⌜False⌝ₜ) ⊆ (◇ₜ (
 invariant under `○ₜ` (and under any shift of the position, `absolute_always_eventually`,
 `absolute_eventually_always`), and are dual under negation. -/
 
-theorem eventually_iff {τ : Trace C} : (◇ₜ R) τ ↔ ∃ m, τ.pos ≤ m ∧ R { τ with pos := m } :=
+theorem eventually_iff {τ : Trace C} : (◇ₜ R) τ ↔ ∃ m, τ.pos ≤ m ∧ Along R τ m :=
   ⟨fun ⟨m, hm, hR, _⟩ => ⟨m, hm, hR⟩, fun ⟨m, hm, hR⟩ => ⟨m, hm, hR, fun _ _ _ => trivial⟩⟩
 
 theorem always_eventually_iff {τ : Trace C} :
-    (□ₜ ◇ₜ P) τ ↔ ∀ n, τ.pos ≤ n → ∃ m, n ≤ m ∧ P { τ with pos := m } :=
+    (□ₜ ◇ₜ P) τ ↔ ∀ n, τ.pos ≤ n → ∃ m, n ≤ m ∧ Along P τ m :=
   forall_congr' fun _ => imp_congr_right fun _ => eventually_iff
 
 theorem eventually_always_iff {τ : Trace C} :
-    (◇ₜ □ₜ P) τ ↔ ∃ n, τ.pos ≤ n ∧ ∀ m, n ≤ m → P { τ with pos := m } :=
+    (◇ₜ □ₜ P) τ ↔ ∃ n, τ.pos ≤ n ∧ ∀ m, n ≤ m → Along P τ m :=
   eventually_iff
 
 theorem always_eventually_next : (□ₜ ◇ₜ R) ⊆ (○ₜ □ₜ ◇ₜ R) := always_next
@@ -372,26 +372,22 @@ theorem absolute_exists {α : Sort _} {P : α → TrProp C} (h : ∀ a, Absolute
 
 /-! ## Fixpoints -/
 
-theorem gfp_coind {Φ : TrProp C → TrProp C} (h : ∀ τ, R τ → Φ R τ) :
-    ∀ τ, R τ → gfp Φ τ := fun _ hR => ⟨R, h, hR⟩
+theorem gfp_coind {Φ : TrProp C → TrProp C} (h : R ⊆ Φ R) : R ⊆ gfp Φ :=
+  fun _ hR => ⟨R, h, hR⟩
 
-theorem gfp_unfold_left {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) :
-    ∀ τ, gfp Φ τ → Φ (gfp Φ) τ :=
+theorem gfp_unfold_left {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) : gfp Φ ⊆ Φ (gfp Φ) :=
   fun τ ⟨R, hR, hτ⟩ => hΦ R (gfp Φ) (fun _ h => ⟨R, hR, h⟩) τ (hR τ hτ)
 
-theorem gfp_unfold_right {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) :
-    ∀ τ, Φ (gfp Φ) τ → gfp Φ τ :=
+theorem gfp_unfold_right {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) : Φ (gfp Φ) ⊆ gfp Φ :=
   fun _ h => ⟨Φ (gfp Φ), fun τ' h' => hΦ _ _ (gfp_unfold_left hΦ) τ' h', h⟩
 
-theorem lfp_ind {Φ : TrProp C → TrProp C} (h : ∀ τ, Φ R τ → R τ) :
-    ∀ τ, lfp Φ τ → R τ := fun _ hτ => hτ R h
+theorem lfp_ind {Φ : TrProp C → TrProp C} (h : Φ R ⊆ R) : lfp Φ ⊆ R :=
+  fun _ hτ => hτ R h
 
-theorem lfp_unfold_right {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) :
-    ∀ τ, Φ (lfp Φ) τ → lfp Φ τ :=
+theorem lfp_unfold_right {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) : Φ (lfp Φ) ⊆ lfp Φ :=
   fun τ h R hR => hR τ (hΦ _ _ (fun _ h' => h' R hR) τ h)
 
-theorem lfp_unfold_left {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) :
-    ∀ τ, lfp Φ τ → Φ (lfp Φ) τ :=
+theorem lfp_unfold_left {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) : lfp Φ ⊆ Φ (lfp Φ) :=
   fun _ h => h (Φ (lfp Φ)) fun τ' h' => hΦ _ _ (lfp_unfold_right hΦ) τ' h'
 
 end Lantana.TrProp
