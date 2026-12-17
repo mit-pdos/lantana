@@ -6,7 +6,7 @@ module
 
 public import Lantana.Trace.Ranks.GuaranteeInfer
 public import NoStepIndex.Model.Ghost.Saved
-public import Lantana.BaseLogic.Ghost.Lib.GhostMap
+public import Lantana.BaseLogic.Ghost.GhostMap
 public import Lantana.BaseLogic.Ranks
 
 /-! # Temporal formulas in ghost state

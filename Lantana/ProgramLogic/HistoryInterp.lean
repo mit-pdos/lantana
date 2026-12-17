@@ -6,7 +6,7 @@ module
 
 public import Lantana.BaseLogic.Logic
 public import Iris.BI
-public import Lantana.BaseLogic.Ghost.Lib.MonoList
+public import Lantana.BaseLogic.Ghost.MonoList
 public import Iris.ProofMode
 public import Lantana.ProgramLogic.Configuration
 public import Lantana.Prelude.List

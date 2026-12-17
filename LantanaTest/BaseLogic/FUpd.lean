@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic
+public import Lantana.BaseLogic.Ranks
 
 /-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (the tokens of
 cancelable invariants, the registry of invariants at the ranks, native labels only)

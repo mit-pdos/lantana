@@ -6,7 +6,7 @@ module
 
 public import Lantana.Examples.Foundations.Claims
 public import Lantana.ProgramLogic.Combined.WorldClaims
-public import Lantana.BaseLogic.Ranks.Mask.Invariants
+public import Lantana.BaseLogic.Ranks.Invariants
 
 /-! # Claims at a rank of the tower
 

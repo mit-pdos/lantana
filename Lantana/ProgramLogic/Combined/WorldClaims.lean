@@ -6,7 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Combined.Claims
 public import Lantana.ProgramLogic.Ranks
-public import Lantana.BaseLogic.Ranks.Names
+public import Lantana.BaseLogic.Ranks.World
 
 /-! # The claims of a world
 
