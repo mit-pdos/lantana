@@ -27,8 +27,8 @@ open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock2 (TicketLock2G TicketLockName isFairLock aleph)
 open Lantana.HeapLang.Examples.TicketLock2Client (main v42 returnN lockN someFairLock mainRes
   mainRes_hasRank mainPost clientSpec gMain gMain_external_subset guar_mainRes tp0 σ0)
-open Lantana.HeapLang.Examples.TicketLock2Iface (lockSpec initSpec_call acquireSpec_call releaseSpec_call
-  lockSpec_implemented)
+open Lantana.HeapLang.Examples.TicketLock2Iface (lockSpec initSpec_call acquireSpec_call
+  releaseSpec_call lockSpec_implemented)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specification -/
