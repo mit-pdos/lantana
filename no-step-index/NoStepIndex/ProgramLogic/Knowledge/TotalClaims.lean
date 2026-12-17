@@ -46,17 +46,17 @@ variable {A} {lt : C → C → Prop} {S : NSet Nm} {G : C → PROP} {c : C}
 theorem tvalid_intro {P : PROP}
     (h : A.RunsBelow lt S G c → P ⊢ A.total S G c) :
     P ⊢ A.tvalid lt S G c :=
-  Lattice.le_pureImp (M := PROP) h
+  Lattice.le_pureImp (L := PROP) h
 
 theorem tvalid_elim (h : A.RunsBelow lt S G c) :
     A.tvalid lt S G c ⊢ A.total S G c :=
-  Lattice.pureImp_le (M := PROP) h _
+  Lattice.pureImp_le (L := PROP) h _
 
 /-- For a well-founded order, a claim of a totally consistent knowledge gives its total judgment, by
 induction on the order. -/
 theorem TConsistent.total (hwf : WellFounded lt) (hG : A.TConsistent lt S G) (c : C) :
     G c ⊢ A.total S G c :=
-  Lattice.le_of_le_measured hwf (T := A.total S) (y := G) hG c
+  Lattice.le_of_le_measured hwf (V := A.total S) (G := G) hG c
 
 variable (A) in
 /-- The global knowledges of total correctness: those that total validity generates. -/

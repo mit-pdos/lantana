@@ -22,34 +22,34 @@ variable {PROP : Type _} [BI PROP] {C : Type _} {V : (C → PROP) → C → PROP
 theorem Lattice.generated_true : Generated V fun _ => iprop(True) :=
   Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top
 
-/-- What is known is valid at the knowledge where every claim is `True`, a global knowledge: a
+/-- What is known is valid at the knowledge where every claim is `True`, a generated knowledge: a
 proof of a claim is also given where the claims of the knowledge say nothing. -/
 theorem Lattice.known_elim_true (c : C) : Lattice.known V c ⊢ V (fun _ => iprop(True)) c :=
   Lattice.generated_true.known_le_apply c
 
 /-- Coinduction along a map of claims: how a library proves its claims inside any type of claims
 that has its own as a part. -/
-theorem Lattice.known_cofix_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
-    (h : ∀ G, Generated V G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ V G (ι c')) (c' : C') :
-    X c' ⊢ Lattice.known V (ι c') :=
-  have hin : ∀ c', X c' ⊢ iprop(∃ c'', ⌜ι c'' = ι c'⌝ ∧ X c'') := fun c' =>
+theorem Lattice.known_cofix_map {C' : Type _} (ι : C' → C) {P : C' → PROP}
+    (h : ∀ G, Generated V G → (∀ c', P c' ⊢ G (ι c')) → ∀ c', P c' ⊢ V G (ι c')) (c' : C') :
+    P c' ⊢ Lattice.known V (ι c') :=
+  have hin : ∀ c', P c' ⊢ iprop(∃ c'', ⌜ι c'' = ι c'⌝ ∧ P c'') := fun c' =>
     (and_intro (pure_intro rfl) .rfl).trans
-      (exists_intro (Ψ := fun c'' => iprop(⌜ι c'' = ι c'⌝ ∧ X c'')) c')
+      (exists_intro (Ψ := fun c'' => iprop(⌜ι c'' = ι c'⌝ ∧ P c'')) c')
   (hin c').trans <|
-    Lattice.known_coind (x := fun c => iprop(∃ c', ⌜ι c' = c⌝ ∧ X c'))
-      (fun G hG hX _ => exists_elim fun c' => pure_elim_left fun e => e ▸
-        h G hG (fun c' => (hin c').trans (hX _)) c')
+    Lattice.known_coind (x := fun c => iprop(∃ c', ⌜ι c' = c⌝ ∧ P c'))
+      (fun G hG hP _ => exists_elim fun c' => pure_elim_left fun e => e ▸
+        h G hG (fun c' => (hin c').trans (hP _)) c')
       (ι c')
 
-/-- Introduction: what is valid at every global knowledge is known. -/
+/-- Introduction: what is valid at every generated knowledge is known. -/
 theorem Lattice.known_intro {P : PROP} {c : C} (h : ∀ G, Generated V G → P ⊢ V G c) :
     P ⊢ Lattice.known V c :=
-  Lattice.known_cofix_map (C' := Unit) (fun _ => c) (X := fun _ => P) (fun G hG _ _ => h G hG) ()
+  Lattice.known_cofix_map (C' := Unit) (fun _ => c) (P := fun _ => P) (fun G hG _ _ => h G hG) ()
 
 theorem Lattice.known_cofix {P : PROP} {c : C} (h : ∀ G, Generated V G → (P ⊢ G c) → P ⊢ V G c) :
     P ⊢ Lattice.known V c :=
-  Lattice.known_cofix_map (C' := Unit) (fun _ => c) (X := fun _ => P)
-    (fun G hG hX _ => h G hG (hX ())) ()
+  Lattice.known_cofix_map (C' := Unit) (fun _ => c) (P := fun _ => P)
+    (fun G hG hP _ => h G hG (hP ())) ()
 
 theorem Lattice.known_equiv_forall (c : C) :
     Lattice.known V c ⊣⊢ iprop(∀ G, ⌜Generated V G⌝ → V G c) :=

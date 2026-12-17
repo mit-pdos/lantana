@@ -54,9 +54,9 @@ theorem Robust.le_knownAmong (h : Robust A V x) : x ≤ knownAmong A V := gfp_co
 theorem knownAmong_consistent (h : A (knownAmong A V)) : Consistent V (knownAmong A V) :=
   robust_knownAmong _ h (le_refl _)
 
-theorem knownAmong_const (c : L) : knownAmong (fun _ => True) (fun _ => c) = c :=
+theorem knownAmong_const (x : L) : knownAmong (fun _ => True) (fun _ => x) = x :=
   le_antisymm (le_trans (le_of_eq knownAmong_unfold) (robust_le_apply trivial (le_top _)))
-    (Robust.le_knownAmong fun _ _ _ => le_refl c)
+    (Robust.le_knownAmong fun _ _ _ => le_refl x)
 
 /-! ## What is known is the greatest robust knowledge for the generated class -/
 
@@ -77,28 +77,28 @@ end Robust
 
 /-! ## Every knowledge admissible: the monotone envelope
 
-The envelope `env S x = ⋀_{y ≥ x} S y` is the greatest monotone operator below `S`
+The envelope `env F x = ⋀_{y ≥ x} F y` is the greatest monotone operator below `F`
 (`docs/consistent-knowledge.md` §1.4, "Necessity"). -/
 
 section Envelope
-variable {L K : Type _} [CompleteLattice L] [CompleteLattice K]
+variable {L L' : Type _} [CompleteLattice L] [CompleteLattice L']
 
-/-- The monotone envelope of an arbitrary `S`: the meet of the `S y` for `y ≥ x`. -/
-def env (S : L → K) (x : L) : K := sInf fun z => ∃ y, x ≤ y ∧ S y = z
+/-- The monotone envelope of an arbitrary `F`: the meet of the `F y` for `y ≥ x`. -/
+def env (F : L → L') (x : L) : L' := sInf fun z => ∃ y, x ≤ y ∧ F y = z
 
-theorem env_le_apply (S : L → K) {x y : L} (h : x ≤ y) : env S x ≤ S y := sInf_le ⟨y, h, rfl⟩
+theorem env_le_apply (F : L → L') {x y : L} (h : x ≤ y) : env F x ≤ F y := sInf_le ⟨y, h, rfl⟩
 
-theorem le_env {S : L → K} {x : L} {z : K} (h : ∀ y, x ≤ y → z ≤ S y) : z ≤ env S x :=
+theorem le_env {F : L → L'} {x : L} {z : L'} (h : ∀ y, x ≤ y → z ≤ F y) : z ≤ env F x :=
   le_sInf fun _ ⟨y, hy, he⟩ => he ▸ h y hy
 
-theorem env_monotone (S : L → K) : Monotone (env S) :=
-  fun _ _ hx => le_env fun _ hy => env_le_apply S (le_trans hx hy)
+theorem env_monotone (F : L → L') : Monotone (env F) :=
+  fun _ _ hx => le_env fun _ hy => env_le_apply F (le_trans hx hy)
 
-theorem env_le (S : L → K) (x : L) : env S x ≤ S x := env_le_apply S (le_refl x)
+theorem env_le (F : L → L') (x : L) : env F x ≤ F x := env_le_apply F (le_refl x)
 
-theorem le_env_of_monotone {S T : L → K} (hT : Monotone T) (h : ∀ x, T x ≤ S x) (x : L) :
-    T x ≤ env S x :=
-  le_env fun y hy => le_trans (hT hy) (h y)
+theorem le_env_of_monotone {F F' : L → L'} (hF' : Monotone F') (h : ∀ x, F' x ≤ F x) (x : L) :
+    F' x ≤ env F x :=
+  le_env fun y hy => le_trans (hF' hy) (h y)
 
 theorem env_not : env Not = fun _ => False :=
   funext fun _ => le_antisymm (le_trans (env_le_apply Not (y := True) fun _ => trivial)
@@ -109,7 +109,7 @@ theorem gfp_env_not : gfp (env Not) = False := by
 
 /-- The greatest fixed point of the envelope need not be a fixed point: for Boolean negation it
 is `False`, while `¬ False` is `True`. -/
-theorem exists_gfp_env_ne : ∃ S : Prop → Prop, gfp (env S) ≠ S (gfp (env S)) :=
+theorem exists_gfp_env_ne : ∃ F : Prop → Prop, gfp (env F) ≠ F (gfp (env F)) :=
   ⟨Not, fun h => by rw [gfp_env_not] at h; exact h.mpr id⟩
 
 end Envelope
