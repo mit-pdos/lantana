@@ -116,8 +116,8 @@ instance (priority := default + 1) RankEq.max_numeral (a b : Ordinal.{u}) [RankV
 
 /-! ### A rank above another, by instance search
 
-A finite rank is `0` followed by its number, and a rank of no other form is itself followed by
-no successor. -/
+The successors are written `Rank.succ`, `+ 1` or `+ k` for a finite `k`; a finite rank is `0`
+followed by its number, and a rank of no such form is itself followed by none. -/
 
 /-- The rank `a` is the rank `b` followed by `n` successors. -/
 class RankOffset (a : Ordinal.{u}) (b : outParam Ordinal.{u}) (n : outParam Nat) : Prop where
