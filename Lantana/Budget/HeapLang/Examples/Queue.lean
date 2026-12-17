@@ -9,14 +9,11 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock
 
 /-! # A queue protected by a ticket lock, with units
 
-The specifications `init_spec`, `enqueue_spec` and `dequeue_spec` of
-`Lantana.HeapLang.Examples.Queue` with `Budget.unit` in place of a measure, against the lock of
-`TicketLock.Budgeted` at the layer `lockLayer`.  The invariant `queueInv` stores for each element
-a paid cost of one step per move, and `dequeueRes` returns the fresh obligations with a seed and
-a cost that the caller chooses. `isQueue`, `isQueueInit`, `isQueue_initialize` and the
-guarantees are restated for this lock.
-
-See `docs/budget.md`, §8. -/
+The specifications of `Lantana.HeapLang.Examples.Queue` with `Budget.unit` in place of a measure,
+against the lock of `TicketLock.Budgeted` at the layer `lockLayer`. The invariant stores for each
+element a paid cost of one step per move, and `dequeue` returns the fresh obligations with a seed
+and a cost that the caller chooses; the queue's predicates and guarantees are restated for this
+lock. See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -94,7 +91,6 @@ def dequeueRes (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : Ob
   | _ => iprop(False)
 
 omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
-/-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
     dequeueRes κ b wg i G φ γ ℓ x ⊢ ⌜x = vNone ∨ ∃ v, x = .injR v⌝ := by

@@ -11,13 +11,9 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock2Iface
 
 The client of `Lantana.HeapLang.Examples.TicketLock2Client.Budgeted`, proved with the gas tactics
 against the specification `lockSpec` of `Lantana/Budget/HeapLang/Examples/TicketLock2Iface.lean`
-and closed. `main_specX` is the client at `lWP[lockSpec ∪ J]` for every `J`; the unlock
-obligation that `acquire` returns brings one unit of fuel at the lock's level, which pays
-`release` (`Budget.gas_part`). `main_spec` closes it (`lockSpec_implemented`, at `J = ∅`);
-`main_pre` and the three adequacy theorems follow from it, and their statements are
-`TicketLock2Client.Budgeted`'s (the examples at the end).
-
-See `docs/budget.md` for units and gas.
+and closed by the lock. The unlock obligation that `acquire` returns brings one unit of fuel at
+the lock's level, which pays `release`. The adequacy theorems have the statements of
+`TicketLock2Client.Budgeted`'s, checked by equations at the end. See `docs/budget.md`, §8.
 -/
 
 @[expose] public noncomputable section
@@ -41,7 +37,7 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
-/-- **The client against the lock's specification, with units**:
+/-- The client against the lock's specification, with units:
 `TicketLock2Client.Budgeted.main_spec` at `lWP[lockSpec ∪ J]`, for every `J`. -/
 theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId)
     (kr kc : OblId) :

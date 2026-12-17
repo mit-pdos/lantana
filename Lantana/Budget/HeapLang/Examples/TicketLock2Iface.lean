@@ -10,14 +10,10 @@ public import Lantana.ProgramLogic.Ranks
 /-! # The starvation-free ticket lock as a library of operations, with units
 
 The three functions of `Lantana.HeapLang.Examples.TicketLock2` as call specifications given by
-triples: `initSpec`, `acquireSpec`, `releaseSpec` have the pre- and postconditions of the
-specifications of `TicketLock2.Budgeted`, with a unit of the lock's depth in fuel of the
-caller's layer, called at `⊤`, and `lockSpec` is their union. `init_specX`, `acquire_specX` and
-`release_specX` are the lock's triples at `lWP[J]⟨r, g⟩` for every `J` that contains the
-operation. `lockSpec_implemented`: the lock's functions implement the specification
-(`lwp.CallSpec_gen.Implemented`), so that client code against `lockSpec ∪ J` is client code
-against `J`.
-
+triples, with the pre- and postconditions of the specifications of `TicketLock2.Budgeted` (a unit
+of the lock's depth in fuel of the caller's layer), and their union `lockSpec`. The lock's
+functions implement `lockSpec` (`lockSpec_implemented`), so that client code against
+`lockSpec ∪ J` is client code against `J`.
 See `Lantana/HeapLang/Examples/TicketLock2Iface.lean` for the version with measures.
 -/
 
@@ -78,7 +74,7 @@ abbrev releaseSpec : lwp.CallSpec Exp Val GF :=
     (fun (_, G, _, _, _, κu, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
       thKids i (G.erase κu) ∗ thCarriers i (G.erase κu)))
 
-/-- **The specification of the lock, with units.** -/
+/-- The specification of the lock, with units. -/
 abbrev lockSpec : lwp.CallSpec Exp Val GF :=
   initSpec ∪ acquireSpec ∪ releaseSpec
 
@@ -151,8 +147,8 @@ end Triples
 
 /-! ## Closing -/
 
-/-- **The lock implements its specification**: client code against `lockSpec ∪ J` is client
-code against `J`. -/
+/-- The lock implements its specification: client code against `lockSpec ∪ J` is client code
+against `J`. -/
 theorem lockSpec_implemented : (lockSpec (GF := GF)).Implemented .NotStuck := by
   refine .union (.union (.triples ?_) (.triples ?_)) (.triples ?_)
   · rintro _ ⟨L, ℓ, G, C⟩ i

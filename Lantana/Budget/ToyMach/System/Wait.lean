@@ -32,8 +32,8 @@ variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds
 /-- The depth of the secondary's way out of its loop: it calls nothing. -/
 abbrev exitDepth : Depth := Depth.above []
 
-/-- **The secondary's way out of its loop**, at the bill `B`: it gives the reservation back and
-jumps to its halt; the caller owes the halted hart. -/
+/-- The secondary's way out of its loop, at the bill `B`: it gives the reservation back and jumps to
+its halt; the caller owes the halted hart. -/
 theorem spin_exit :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L exitDepth -∗
       wpHartAt γs g .secondary i c B .halt gh gh -∗
@@ -50,10 +50,10 @@ theorem spin_exit :
 /-- The depth of the secondary's wait for the flag to become visible: its laps call nothing. -/
 abbrev spinDepth : Depth := Depth.above []
 
-/-- **The secondary's wait for the flag, with a snapshot of the stores** of era `g` at `[0, 1]`
-and an invariant whose content `I` bounds the stores by `[0, 1]` (`hI`): a unit pays the boundary
-in front of the first load and a wait on the fairness witness `kw` of `visible i 1`, each pass
-of which has the gas of a lap. -/
+/-- The secondary's wait for the flag, with a snapshot of the stores of era `g` at `[0, 1]` and an
+invariant whose content bounds the stores by `[0, 1]` (`hI`): a unit pays the boundary in front of
+the first load and a wait on the fairness witness `kw` of `visible i 1`, each pass of which has the
+gas of a lap. -/
 theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.visible i 1) = e) :
@@ -105,7 +105,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
   gas_jump HG
   iapply HQ $$ %c %he Hexit
 
-/-- **The secondary's wait for the flag**, at the bill `B`, with the stores of era `g` frozen at
+/-- The secondary's wait for the flag, at the bill `B`, with the stores of era `g` frozen at
 `[0, 1]` in an invariant: `spin_wait_inv` from the invariant alone. -/
 theorem spin_wait_exit (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
     (he : c (.visible i 1) = e) :

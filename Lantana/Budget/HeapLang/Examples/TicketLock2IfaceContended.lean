@@ -9,16 +9,12 @@ public import Lantana.HeapLang.Examples.TicketLock2IfaceContended
 
 /-! # A contended client of the ticket lock through the lock's specification, with units
 
-The program `main` of `Lantana.HeapLang.Examples.TicketLock2IfaceContended`, proved with the gas
-tactics against the specification `lockSpec` of the budgeted `TicketLock2Iface` and closed.
-`worker_specX`: the worker has no funds; it calls `acquire` with the empty bill and the empty
-unit (`Budget.fund_empty`), and the unit of fuel of its unlock obligation `κu` at the lock's level
-is the gas of the rest (`Budget.gas_adopt`). `main_specX`: the main thread against
-`lockSpec ∪ J`, with the funds of `TicketLock2Client.Budgeted.main_spec`; the fork is paid by the
-gas. `main_spec` closes it, and `main_pre` and the three adequacy theorems are as
-`TicketLock2Client.Budgeted`'s; the closed statements are those of `TicketLock2IfaceContended`.
-
-See `docs/budget.md` for units and gas.
+The program of `Lantana.HeapLang.Examples.TicketLock2IfaceContended`, proved with the gas tactics
+against the specification `lockSpec` of the budgeted `TicketLock2Iface` and closed by the lock.
+The worker has no funds: it calls `acquire` with the empty bill, and the unit of fuel of its
+unlock obligation at the lock's level is the gas of the rest. The main thread has the funds of
+`TicketLock2Client.Budgeted.main_spec`, and the fork is paid by the gas; the closed statements
+are those of `TicketLock2IfaceContended`. See `docs/budget.md`, §8.
 -/
 
 @[expose] public noncomputable section
@@ -44,8 +40,8 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
-/-- **The worker against every specification that contains `acquire` and `release`, with
-units**: no funds before `acquire`; the unit of its unlock obligation pays the rest. -/
+/-- The worker against every specification that contains `acquire` and `release`, with units: no
+funds before `acquire`; the unit of its unlock obligation pays the rest. -/
 theorem worker_specX {J : lwp.CallSpec Exp Val GF} [acquireSpec.Sub J] [releaseSpec.Sub J]
     (L : Layer) (h : 1 +ₕ ω ≤ L) (j : ThreadId) (tl : Val) (γ : TicketLockName) :
     ⊢@{IProp GF} l⟦J⟧{{{ threadExpr j [] (worker tl) ∗ thActive j ∗ thKids j ∅ ∗
@@ -88,8 +84,7 @@ theorem worker_specX {J : lwp.CallSpec Exp Val GF} [acquireSpec.Sub J] [releaseS
   · ipureintro
     trivial
 
-/-- **The contended client against the lock's specification, with units**, at
-`lWP[lockSpec ∪ J]`, for every `J`. -/
+/-- The contended client against the lock's specification, with units, for every `J`. -/
 theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId)
     (kr kc : OblId) :
     ⊢@{IProp GF} l⟦lockSpec ∪ J⟧{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗

@@ -26,8 +26,8 @@ open scoped Lantana.TrProp
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
-/-- **The power thread**, with the specifications `primary_spec`, `secondary_spec` and
-`dev_spec_era` of the proofs with units. -/
+/-- The power thread, with the specifications `primary_spec`, `secondary_spec` and `dev_spec_era` of
+the proofs with units. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
     toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh :=
   ToyMach.power_spec_of_threads primaryDepth.unit secondaryDepth.unit deviceDepth.unit
@@ -45,7 +45,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
       iapply (eraPromise_iff γr g _ k _ deviceDepth).2 $$ Hp)
     i g
 
-/-- **The start**, with the power thread of `power_spec`. -/
+/-- The start, with the power thread of `power_spec`. -/
 theorem toy_start :
     ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
       |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗

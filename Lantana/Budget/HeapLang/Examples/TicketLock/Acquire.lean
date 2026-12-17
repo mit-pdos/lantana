@@ -8,12 +8,9 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock.Specs
 
 /-! # The ticket lock with units: `acquire`
 
-`acquire_spec` with `Budget.unit`, the instance at `NextCell.pointsTo` of `acquire_spec_with`; it
+The specification of `acquire` with `Budget.unit`, over any `NextCell` and at the points-to; it
 returns the unlock obligation with one unit at the lock's layer. The loop is a clock on the
-tickets ahead (`acqLoop`, `AcqLoopSpec`, `acquire_loop`) whose passes are waits for the holder
-(`acquire_loop_inner`); the waiting container has its own gas (`containerCost`). The end of the
-loop is `TicketLock.acquire_end` at one unit.
-
+tickets ahead whose passes are waits for the holder, and the waiting container has its own gas.
 See `docs/budget.md`, §8.
 -/
 
@@ -27,9 +24,8 @@ open scoped Iris.Std.PartialMap
 
 /-! ## Acquire
 
-The thread waits in a container `gu` at the lock's layer, which is in its bill.  The container is
-created with the fuel of `containerCost` at its own layer, so the gas of the caller's bill `G` and
-the gas of `gu` pay the bill `G.insert gu`. -/
+The thread waits in a container at the lock's layer, created with the fuel of `containerCost`, so
+the gases of the caller's bill and of the container pay the bill with the container. -/
 
 /-- The cost of one pass of the loop of `acquire`: the gas of its body. -/
 abbrev passCost : Budget.Cost := .gas (Depth.inner [])

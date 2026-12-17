@@ -8,12 +8,9 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock.Invariant
 
 /-! # The ticket lock with units: `init`, `release` and `delete`
 
-The depths of the four functions (each calls nothing) and the specifications `init_spec`,
-`release_spec` and `delete_spec` with `Budget.unit` in place of a measure, each the instance at
-`NextCell.pointsTo` of a specification over any `NextCell` (`init_spec_with`,
-`release_spec_with`, `delete_spec_with`). `release` allocates the next owner's unlock obligation
-with one unit of fuel.
-
+The depths of the four functions (each calls nothing) and the specifications of `init`, `release`
+and `delete` with `Budget.unit` in place of a measure, each over any `NextCell` and at the
+points-to. `release` allocates the next owner's unlock obligation with one unit of fuel.
 See `Lantana/Budget/HeapLang/Examples/TicketLock/Acquire.lean` for `acquire`.
 -/
 

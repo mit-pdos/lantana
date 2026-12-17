@@ -11,11 +11,8 @@ public import Lantana.Budget.Core.Ranks
 /-! # The ticket lock with units: invariant
 
 The invariant of `TicketLock` with one unit of fuel in the next owner's unlock obligation
-(`nextOwner`): the holder's part `holderSt`, `lockInvAlive` over a `NextCell`, `lockInv`,
-`isFairLockWith` and `isFairLockAliveWith`, and `isFairLock` and `isFairLockAlive` at the
-points-to. The program, the ghost state, the lock token's invariant and the state of the tickets
-are those of `TicketLock`.
-
+(`nextOwner`), and the lock's predicates over it. The program, the ghost state, the lock token's
+invariant and the state of the tickets are those of `TicketLock`.
 See `Lantana/Budget/HeapLang/Examples/TicketLock.lean` for an overview.
 -/
 
@@ -152,12 +149,10 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     [HasRank R r] : Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- An alive lock is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R :=
   isFairLockAliveWith_isFairLockWith .pointsTo tl γ R
 
-/-- A ticket is taken: the bound `n` grows. -/
 theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     {c n : Int} (h : c < n) :
     holderSt (GF := GF) γt γo γc curr R c n ⊢ holderSt γt γo γc curr R c (n + 1) := by

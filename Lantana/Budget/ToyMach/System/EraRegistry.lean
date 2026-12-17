@@ -84,9 +84,8 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
     iexact U
   · iapply (Budget.paid_call d).1 $$ HU
 
-/-- **The start of an era's registry**, in a model update: as `ToyMach.eraRegistry_start`, with a
-unit of the depths `d₁`, `d₂`, `d₃` in the promises of the primary, the secondary and the
-device. -/
+/-- The start of an era's registry, in a model update: as `ToyMach.eraRegistry_start`, with a unit
+of the depths `d₁`, `d₂`, `d₃` in the promises of the primary, the secondary and the device. -/
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (d₁ d₂ d₃ : Depth) {E : CoPset} :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
@@ -109,8 +108,8 @@ theorem eraRegistry_start (g : Nat) (γs : EraNames) (d₁ d₂ d₃ : Depth) {E
   · iapply (eraPromise_iff γr g _ k₂ _ d₂).2 $$ Hp₂
   · iapply (eraPromise_iff γr g _ k₃ _ d₃).2 $$ Hp₃
 
-/-- **The power thread at a power-on, with the era's registry**: as `ToyMach.wpPower_on_era`,
-with a unit of the depths `d₁`, `d₂`, `d₃` in the promises of the three forked threads. -/
+/-- The power thread at a power-on, with the era's registry: as `ToyMach.wpPower_on_era`, with a
+unit of the depths `d₁`, `d₂`, `d₃` in the promises of the three forked threads. -/
 theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
