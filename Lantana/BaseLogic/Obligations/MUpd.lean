@@ -88,14 +88,6 @@ theorem modelInterp_unfold (h : List MEvent) (i : Nat) (Ω : Obligations) (W : W
 
 theorem modelInterp_owitInv (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (PROP := PROP) h i Ω W FW n tc crashed ⊢ ⌜OWitInvFair Ω W⌝ := by
-  unfold modelInterp
-  iintro ⟨-, -, -, -, -, %h⟩
-  ipureintro
-  exact h
-
-theorem modelInterp_owitInv' (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (PROP := PROP) h i Ω W FW n tc crashed ⊢
       modelInterp h i Ω W FW n tc crashed ∗ ⌜OWitInvFair Ω W⌝ := by
   unfold modelInterp
@@ -332,7 +324,7 @@ theorem mupd_noDischarge_step (n : Nat) (P : PROP) :
   unfold mupdPre
   iright
   iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
-  icases modelInterp_owitInv' h i Ω₁ W₁ FW n tc crashed $$ HM with ⟨HM, %hI₁⟩
+  icases modelInterp_owitInv h i Ω₁ W₁ FW n tc crashed $$ HM with ⟨HM, %hI₁⟩
   imod H $$ HM with ⟨%Ω₂, %hΩ, Hk⟩
   imodintro
   iexists Ω₂, ∅
@@ -373,7 +365,7 @@ theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
       exact ⟨Obligations.le_refl Ω, hLb, hFLb⟩
     · rw [List.append_nil, Nat.add_zero]
       iexact HM
-  · icases modelInterp_owitInv' h i Ω W FW n tc crashed $$ HM with ⟨HM, %hI⟩
+  · icases modelInterp_owitInv h i Ω W FW n tc crashed $$ HM with ⟨HM, %hI⟩
     imod Hround $$ HM with ⟨%Ω₂, %new, %⟨hΩ, hnew⟩, Hk⟩
     obtain ⟨W₂, hW, hI₂, hLb₂⟩ := owitInv_exists_witnesses hγ hΩ hI hLb
     obtain ⟨FW₂, hext, hFLb₂⟩ := hFLb.exists_extends hnew

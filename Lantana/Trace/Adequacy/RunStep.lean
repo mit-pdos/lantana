@@ -374,7 +374,7 @@ theorem run_step_step {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
   imod mupdBase_modelInterp_run n (fairMeasure (γ n)) hγn (fun f => δ f n) _ $$
     Hi %g %v %Ω %W %FW %tp.length %(Cfg.Crashed (tp, σ)) %⟨hLb, hFLb⟩ HM
     with ⟨⟨%_, Hi⟩, %g₀, %v₀, %Ω₀, %W₀, %FW₀, %⟨hle₀, hLb₀, hFLb₀⟩, HM⟩
-  icases Model.modelInterp_owitInv' _ _ _ _ _ _ _ $$ HM with ⟨HM, %hI₀⟩
+  icases Model.modelInterp_owitInv _ _ _ _ _ _ _ $$ HM with ⟨HM, %hI₀⟩
   icases obligationsThreadActive_keep hnow _ _ Ω₀ W₀ FW₀ n $$ [$HD $HM] with ⟨HM, %hact₀⟩
   ispecialize Hi $$ %(τf (n + 1)).events %e₂ %σ₂ %efs %hprim
   imod mprog_modelInterp_run n tp.length _ _ i (fun f => δ f n) (fun f => δ f (n + 1)) hrel _
