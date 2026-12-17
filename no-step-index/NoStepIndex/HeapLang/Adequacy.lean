@@ -57,7 +57,8 @@ theorem pwp_adequacy_heap {S : NSet (IName I)}
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapBase M) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  pwp_adequacy (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
+  pwp_adequacy (initial_ownBase hx)
+    (bupd_exists_intro_trans d (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)))
     es' σ' hsteps
 
 /-- Adequacy at the world with native labels only (`nativeOnlyInterp`), over every name and no
@@ -76,7 +77,8 @@ theorem twp_total_heap {S : NSet (IName I)}
     Relation.StronglyNormalizing ErasedStep ([e], (default : State)) :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapBase M) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  twp_total (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
+  twp_total (initial_ownBase hx)
+    (bupd_exists_intro_trans d (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)))
 
 end NoStepIndex
 

@@ -108,7 +108,7 @@ theorem initial_ownBase {b : B} {S : NSet Nat} (hb : ✓ b) : Initial S (ownBase
 
 theorem fupd_soundness_mask {S E : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓ b)
     {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds (initial_ownBase hb) h
+  fupd_soundness_of_holds (initial_ownBase hb) (bupd_exists_intro_trans d h)
 
 theorem fupd_soundness {S : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓ b) {φ : Prop}
     (h : ownBase b ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=

@@ -305,7 +305,7 @@ theorem initial_ownBase {b : B} {S : NSet (IName I)} (hb : ✓ b) :
 
 theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
     (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds (initial_ownBase hb) h
+  fupd_soundness_of_holds (initial_ownBase hb) (bupd_exists_intro_trans d h)
 
 /-- Adequacy of masked updates: a pure fact proved under a masked update over `S` from the full
 mask, from the ownership of a valid base, is true. -/

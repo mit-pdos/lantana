@@ -1490,8 +1490,10 @@ weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. 
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
 tower and the flat world, and adequacy holds at any world with a registry, from a proposition
 that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
-`ProgramLogic/WeakestPre/Adequacy.lean`). Each model proves that premise for the ownership of a
-valid base (`initial_ownBase` on the tower, `Flat.initial_ownBase`), so HeapLang on the tower
+`ProgramLogic/WeakestPre/Adequacy.lean`). The decoder is chosen after a basic update from that
+proposition, so that it may read the ghost names allocated at the start
+(`fupd_soundness_of_holds`). Each model proves that premise for the ownership of a valid base
+(`initial_ownBase` on the tower, `Flat.initial_ownBase`), so HeapLang on the tower
 (`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_adequacy`) are two
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
 only says where each component fits.
@@ -1521,7 +1523,7 @@ In reading order:
 | `Model/Formula/Syntax.lean` | 335 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
 | `Model/Formula/Theory.lean`, `Code.lean` | 308 | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
 | `ProgramLogic/Formula/Calls.lean` | 463 | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
-| `HeapLang/Adequacy.lean` | 83 | `pwp_adequacy_heap`: what a closed theorem says |
+| `HeapLang/Adequacy.lean` | 85 | `pwp_adequacy_heap`: what a closed theorem says |
 | the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 975 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these

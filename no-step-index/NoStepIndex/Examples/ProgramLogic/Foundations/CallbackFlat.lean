@@ -51,7 +51,7 @@ theorem flat_adequacy {e : Exp} {d : Loc → WProp}
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   pwp_progress (Flat.initial_ownBase (HeapCam.auth_valid (heapOf default)))
-    (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)) hsteps
+    (bupd_exists_intro_trans d (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))) hsteps
 
 /-- The layout of the flat world: every name, the label of the cell `l` is `l`, and the decoder
 at a knowledge `G` is the body of the cell at `G`. -/
