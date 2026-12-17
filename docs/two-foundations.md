@@ -1471,8 +1471,8 @@ documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 47 | 7,300 | the logic, the tower, ghost state, knowledge, and the formula language above the combination. It has no notion of a program. |
-| `ProgramLogic/` | 21 | 5,100 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
+| `Model/` | 48 | 7,700 | the logic, the tower, ghost state, knowledge, and the formula language above the combination. It has no notion of a program. |
+| `ProgramLogic/` | 20 | 4,700 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `Lib/` | 4 | 800 | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, and the heap. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
 | `Examples/` | 74 | 10,700 | tests, more than a third of the lines. |
@@ -1485,7 +1485,7 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 
 | Foundation | Directories |
 |---|---|
-| neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/`, `ProgramLogic/WeakestPre/` |
+| neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/WeakestPre/` |
 | ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `ProgramLogic/Ranks/`, `Lib/Heap/`, `HeapLang/` |
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/`, and its stored updates, `Lib/Update.lean` |
@@ -1522,7 +1522,7 @@ In reading order:
 | `ProgramLogic/WeakestPre/CallSpec.lean` | 241 | `CallSpec`, its laws and its order |
 | `ProgramLogic/WeakestPre/Step.lean` | 339 | `wpStep`, from `wpPre`, and `wpClo` |
 | `ProgramLogic/WeakestPre/WeakestPre.lean` | 421 | `gwp`, `gwp_cofix` |
-| `ProgramLogic/Coinduction/GPaco.lean` | 382 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
+| `Model/Order/GPaco.lean` | 382 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
 | `ProgramLogic/WeakestPre/Call.lean` | 137 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
 | `ProgramLogic/Knowledge/Claims.lean` | 387 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
 | `ProgramLogic/Combined/AtRank.lean` | 117 | `Claims.AtRank.fits_known`, by `fits_wpStep` |

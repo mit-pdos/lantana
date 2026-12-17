@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
-public import NoStepIndex.ProgramLogic.Coinduction.GPaco
+public import NoStepIndex.Model.Order.GPaco
 
 /-! # One step and the up-to closure
 

@@ -7,7 +7,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Step
 `gwp S d J r g E e Φ` is the weakest precondition over the invariant domain `S` at the decoder `d`,
 against the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
 usable after a step: generalized parameterized coinduction (`Lattice.gpaco`,
-`ProgramLogic/Coinduction/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
+`Model/Order/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
 (`ProgramLogic/WeakestPre/Step.lean`), with no step index and no later. `pwp S d J g` is
 `gwp S d J ⊥ g`, with the empty hypothesis `⊥` usable at once. A step is a step of the program or a
 call of `J`; the empty call specification `∅` has no call, and a program verified against it is

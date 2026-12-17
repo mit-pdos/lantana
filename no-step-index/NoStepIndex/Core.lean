@@ -1,9 +1,10 @@
 module
 
--- The base, which uses neither foundation: fixed points, the logic of predicates on a resource
--- algebra and the predicates of a knowledge that move along a polarity, invariants over an abstract
--- registry, coinduction up to a closure, the weakest precondition
+-- The base, which uses neither foundation: fixed points and coinduction up to a closure, the
+-- logic of predicates on a resource algebra and the predicates of a knowledge that move along a
+-- polarity, invariants over an abstract registry, the weakest precondition
 public import NoStepIndex.Model.Order.Lattice
+public import NoStepIndex.Model.Order.GPaco
 public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
@@ -17,7 +18,6 @@ public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Cell
 public import NoStepIndex.Model.Inv.Cells
-public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step

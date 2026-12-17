@@ -55,13 +55,15 @@ ends with `all checks passed`.
 `Model/` is the logic, the tower, ghost state, invariants, knowledge, where knowledge meets the
 tower, and the formula layer above them, with no notion of a program.
 
-### `Model/Order/` (1 file, 296 lines)
+### `Model/Order/` (2 files, 678 lines)
 
-*common.* Complete lattices and their fixed points.
+*common.* Complete lattices and their fixed points, and parameterized coinduction up to a
+closure, with simulation and the closing theorem.
 
 | File | Lines | What it is for |
 |---|---|---|
 | `Lattice.lean` | 296 | Complete lattices, monotone maps and Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`, `Lattice.gfp_coind`). Families of propositions form one under pointwise entailment, which the proof mode reads as entailment, and a family has an image along a map of its index (`Lattice.image_le_iff`). |
+| `GPaco.lean` | 382 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
 
 ### `Model/Logic/` (3 files, 709 lines)
 
@@ -181,14 +183,6 @@ meanings (`Moves`).
 `ProgramLogic/`, general in the object language, is one weakest precondition against a call
 specification, the closing of a call specification, linking and adequacy, claims about stored
 programs with their guard, and the library of the calls over the formula layer.
-
-### `ProgramLogic/Coinduction/` (1 file, 382 lines)
-
-*common.* Parameterized coinduction, simulation and the closing theorem.
-
-| File | Lines | What it is for |
-|---|---|---|
-| `GPaco.lean` | 382 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
 
 ### `ProgramLogic/WeakestPre/` (10 files, 2849 lines)
 

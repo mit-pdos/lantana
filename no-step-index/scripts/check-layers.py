@@ -18,8 +18,7 @@
 #       Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model may use Lib/; no
 #       module of Model/ or ProgramLogic/ reaches a module of Lib/.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
-#       of ProgramLogic/ reaches Iris.ProgramLogic.Language, except those of
-#       ProgramLogic/Coinduction/.
+#       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.
@@ -78,10 +77,9 @@ TABLE = {
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/InvTower", "Model/Knowledge", "Model/Combined"}),
-    "ProgramLogic/Coinduction": ("common", {"Model/Order"}),
-    "ProgramLogic/WeakestPre": ("common", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
+    "ProgramLogic/WeakestPre": ("common", {"Model/Order", "Model/Inv"}),
     "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/WeakestPre", "Model/Tower", "Model/InvTower"}),
-    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/Coinduction", "ProgramLogic/WeakestPre",
+    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/WeakestPre", "Model/Order",
                                              "Model/Knowledge"}),
     "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
                                            "Model/Combined"}),
@@ -370,7 +368,7 @@ for mod in package:
                 bad.append(f"R2: {mod} reaches {m} (HeapLang)")
         if heap:
             bad.append(f"R2: {mod} reaches {heap[0]}")
-        if d != "ProgramLogic/Coinduction" and "Iris.ProgramLogic.Language" not in reach:
+        if "Iris.ProgramLogic.Language" not in reach:
             bad.append(f"R2: {mod} does not reach Iris.ProgramLogic.Language")
     if d == "HeapLang" and not heap:
         bad.append(f"R3: {mod} does not reach Iris.HeapLang")
