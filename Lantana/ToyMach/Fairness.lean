@@ -219,7 +219,7 @@ theorem neverGranted_of_not_attempts (ha : ∀ σ f, ¬ Attempts i e₁ σ f) :
 /-- The moves at a load by the hart at `i` that reads store `t'`, with `n` stores: `visible i t`
 is granted when `t < n` and `t ≤ t'`, refused when `t < n` and `t' < t`, and not attempted when
 `n ≤ t`; nothing else is granted. -/
-structure LoadMoves (i t' n : Nat) (mv : Idx → CounterMove) : Prop where
+structure LoadMoves (i : ThreadId) (t' n : Nat) (mv : Idx → CounterMove) : Prop where
   visible_eq_reset : ∀ t, t < n → t ≤ t' → mv (.visible i t) = .reset
   visible_eq_drop : ∀ t, t < n → t' < t → mv (.visible i t) = .drop
   visible_eq_stay : ∀ t, n ≤ t → mv (.visible i t) = .stay
@@ -306,7 +306,7 @@ def addGrant (f : Idx) (c : Idx → Nat) : Idx → Nat :=
 
 /-- The counts `c` after a load by the hart at `i` that reads store `t'`: one more grant of
 `visible i t` for every `t ≤ t'`. -/
-def loadCounts (i t' : Nat) (c : Idx → Nat) : Idx → Nat
+def loadCounts (i : ThreadId) (t' : Nat) (c : Idx → Nat) : Idx → Nat
   | .visible j t => if j = i ∧ t ≤ t' then c (.visible j t) + 1 else c (.visible j t)
   | .progress j => c (.progress j)
   | .arm j => c (.arm j)
