@@ -4,8 +4,8 @@ Temporal formulas are propositions whose truth shows on the trace: an invariant 
 holds, an obligation that holds `P` until `Q`.  This note describes how they are registered, what
 a guarantee `P ⊨ₜ[s] G` is, the atoms that read the state and the events of a run, how the
 adequacy proof reads the formulas off a run, the rules that discharge untils, the structure of
-the adequacy proof, and the crash test.  Configurations, the step of `lWP` and the lifting lemmas
-are described in `docs/program-logic.md`; the obligation model, the nodes of crashed threads and
+the adequacy proof, and the examples whose threads crash.  Configurations, the step of `lWP` and
+the lifting lemmas are described in `docs/program-logic.md`; the obligation model, the nodes of crashed threads and
 the rounds of a step in `docs/model.md`; traces, schedules and fairness counters in
 `docs/temporal.md`.
 
@@ -13,27 +13,13 @@ The trace layer is stated over the interface of the logic (`docs/program-logic.m
 level order `Lv` (`Level`, `Lantana/Prelude/Level.lean`): a well-founded linear order with a
 least element and successors.  Levels order the evidence of the trace layer and restrict no
 resource.  In the tower the levels are the ranks of the world, the ordinals (`Level.ofRank`,
-`Lantana/BaseLogic/Ranks/Level.lean`), and the forms at the rank of a content are in the modules
+`Lantana/BaseLogic/Ranks/World.lean`), and the forms at the rank of a content are in the modules
 of the same names under `Lantana/Trace/Ranks/`.
 
-| module | contents |
-|---|---|
-| `Lantana/Trace/TemporalFormula.lean` | the registry state, the temporal formulas at a level, `mupd_read` (§1) |
-| `Lantana/Trace/Guarantee.lean` | guarantees, records, bundles, the one-step property (§2) |
-| `Lantana/Trace/GuaranteeRules.lean`, `Lantana/Trace/StateAtom.lean` | the rules of guarantees, the state atoms (§2, §2.1) |
-| `Lantana/Trace/GuaranteeRec.lean` | the guarantees of fixpoints of trace properties (§1) |
-| `Lantana/Trace/TemporalFormulaRun.lean` | the check `reg_check`, the loops, the guarantees of the formulas (§3) |
-| `Lantana/Trace/GuaranteeInfer.lean` | the inference of guarantees at a level (§3) |
-| `Lantana/Trace/TemporalFormulaRules.lean` | the rules of the formulas (§4) |
-| `Lantana/Trace/Adequacy/Temporal.lean`, `Lantana/Trace/Adequacy/Safety.lean` | the adequacy theorems (§5.1, §5.5) |
-| `Lantana/Trace/Adequacy/Alloc.lean` | the ghost state that adequacy allocates (§5.2) |
-| `Lantana/Trace/Adequacy/RunStep.lean` | one step of the run, `run_step` (§5.3) |
-| `Lantana/Trace/Adequacy/Step.lean` | the witnesses of a step, the measures, active owners (§5.4) |
-| `Lantana/Trace/Knowledge/Record.lean` | the records as a stratified knowledge (§2) |
-| `Lantana/Trace/Ranks/*.lean` | in the tower: the guarantee at the rank of a proposition, the short forms of the formulas and their ranks, their rules and inference, guarantees stored by name, adequacy for a resource of a rank |
-| `LantanaTest/Events/` | a language whose steps emit events, verified end to end (§2.1) |
-| `LantanaTest/Crash/` | a language whose threads crash, verified end to end (§6) |
-| `LantanaTest/CrashGroup/` | the same on the crash registry (§6.1) |
+The trace layer is `Lantana/Trace/`, with the adequacy proof in `Lantana/Trace/Adequacy/` and
+the forms in the tower in `Lantana/Trace/Ranks/`; `docs/review-guide.md` lists every file.  The
+examples of §2.1 and §6 are `Lantana/Examples/Events/`, `Lantana/Examples/CrashWorker/` and
+`Lantana/Examples/CrashGroup/`.
 
 ## 1. The registry and the temporal formulas
 
@@ -60,8 +46,7 @@ the label as; an until entry holds the obligation invariant of a content stored 
 the guarantee at `s` of its left side; a record entry holds the record itself (§2).  The program
 logic threads this state, so registering an entry is a ghost update (`reg_register`; the class
 `TemporalRegister_gen`, at a world `TemporalRegister`, is a temporal layer that registers).
-The registry state is never the body of an invariant, so nothing it holds needs a rank
-(`docs/history/lantana/port-redesign.md`, R4).
+The registry state is never the body of an invariant, so nothing it holds needs a rank.
 
 The formulas are stated at an explicit level `s`, over a content stored under a label:
 
@@ -81,7 +66,7 @@ The formulas are stated at an explicit level `s`, over a content stored under a 
 The formulas are irreducible, with unfolding lemmas (`alwaysIGuarAt_unfold`,
 `untilIGuar_unfold`, …).
 
-**The short forms in the tower** (`Lantana/Trace/Ranks/TemporalFormula.lean`).  A content of rank
+The short forms in the tower (`Lantana/Trace/Ranks/TemporalFormula.lean`).  A content of rank
 `s` is stored under its own representative, the level of a formula is the rank of its content,
 and the short forms read their contents by the canonical property `TrProp.canon` (§2).  A formula
 has the rank of the handle of its invariant (`docs/program-logic.md`, §2.2).
@@ -98,7 +83,9 @@ has the rank of the handle of its invariant (`docs/program-logic.md`, §2.2).
 A reading that is a fixpoint of trace properties, `TrProp.gfp` or `TrProp.lfp`, is guaranteed
 through its body (`Lantana/Trace/GuaranteeRec.lean`): `guarAt_gfp_coind` and `guarAt_gfp_canon` by
 coinduction, `guarAt_lfp_rank` by a ranking indexed by `Fuel`, and `guarAt_lfp_fold` by one
-unfolding; in the tower `guar_gfp_coind`, `guar_gfp_canon`, `guar_lfp_rank` and `guar_lfp_fold`.
+unfolding.  They apply in the tower as they stand (§2), and `guar_gfp_canon`
+(`Lantana/Trace/Ranks/GuaranteeRec.lean`) reads the body at the canonical property of the
+rank found.
 
 Where the world has saved propositions in its ghost state at the ranks
 (`[GhostIn (GNamed (Over GF.U SavedF)) GF.F]`), a formula can be stored by name with its
@@ -108,7 +95,7 @@ allocates it by a fancy update, and two at one name agree on `P` (`savedGuar_agr
 `requestMapInv s γm G` is a ghost map of such names, one per request, for formulas of rank `s`
 chosen at run time (`guar_requestMap`, `requestMap_alloc`).  The closed worlds of the examples
 hold no saved propositions, so the test is at a world of its own (`savedSig`,
-`LantanaTest/GuaranteeSaved.lean`).
+`LantanaTest/Trace/Ranks/GuaranteeSaved.lean`).
 
 Allocation records the content at the current position, so it reads the history and the model:
 `mupd_read` is a model update that reads both, at any view, and updates the registry state
@@ -132,7 +119,8 @@ It takes the model at any view, since guarantees are used inside model updates, 
 model at any view; between steps the adequacy proof keeps the model at the view of the
 configuration, its thread count and its crashed threads.  In the tower, `P ⊨ₜ G` (`guar P G`,
 `Lantana/Trace/Ranks/Guarantee.lean`) is the guarantee at the rank `s` found for `P`
-(`HasRank P s`), by definition (`guar_eq_guarAt`).
+(`HasRank P s`).  It is a reducible definition, so every rule `guarAt_…` applies to it as it
+stands.
 
 A record `record s G n` says: for any running system `Sys : SysT` (a resource indexed by the
 position and the configuration) with the one-step property at the level `s`, `sysStep s Sys`,
@@ -186,7 +174,7 @@ which `reads s Sys` is at `R` the records themselves).  The certificate of an en
 `s' < s` comes from a record of level `s'` registered with it, which the system gives, so the
 one-step property is proved at every level by a well-founded induction on levels
 (`sysStep_sysOf`, §3).  The records are the stratified knowledge of their body
-(`record_eq_knownStrat`, `Lantana/Trace/Knowledge/Record.lean`).  The updates of the one-step
+(`record_eq_knownStrat`, `Lantana/Trace/Knowledge.lean`).  The updates of the one-step
 property and of the records may open every invariant, at the decoder of the development
 (`[DecGS PROP K]`; in the tower `[InvGS GF]`, `docs/program-logic.md`, §2.2).
 
@@ -197,9 +185,10 @@ the meet of all the trace properties that `Q` validly guarantees at `s` (`guarAt
 
 The rules of guarantees come at one level (`guarAt_sep`, `guarAt_or`, `guarAt_mono`, …), with no
 side condition (`Lantana/Trace/GuaranteeRules.lean`), and a guarantee moves up a level by
-`guarAt_mono_rank`.  Their forms at the rank found (`guar_sep`, `guar_or`, `guar_mono`, …,
-`Lantana/Trace/Ranks/GuaranteeRules.lean`) are corollaries, where the ranks of the parts must be
-compared.
+`guarAt_mono_rank`.  In the tower they apply to `P ⊨ₜ G` as they stand; the rules whose parts
+have ranks below that of the whole (`guar_sep`, `guar_or`, `guar_mono`, …,
+`Lantana/Trace/Ranks/GuaranteeRules.lean`) are corollaries, with the comparisons of the ranks as
+side conditions.
 
 ### 2.1 The atoms: the state and the events so far
 
@@ -215,14 +204,14 @@ A resource guarantees an atom when, with the state interpretation, it determines
         (P : PROP) (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
         ⊢@{PROP} P ⊨ₜ[s] TrProp.stateEvents φ
 
-`guarAt_state` is the same rule for a predicate without the events, and `guar_stateEvents` and
-`guar_state` are their forms at the rank found.  The classes `StateEventsFact P φ` and
+`guarAt_state` is the same rule for a predicate without the events; both apply in the tower as
+they stand.  The classes `StateEventsFact P φ` and
 `StateFact P φ` state the hypothesis for instance search (`guarAt_stateEventsFact`,
 `guarAt_stateFact`), and they are defined with the guarantees so that a language can give its
 instances without the rules.  The state interpretation receives the events so far from the ghost
 history (`docs/program-logic.md`, §2), which is how `P` and it can say anything about them.
 
-**An implication under a state atom.**  The implication `→ₜ` (`TrProp.imp`) reads its
+An implication under a state atom.  The implication `→ₜ` (`TrProp.imp`) reads its
 antecedent on the trace, and a guarantee weakens to any antecedent (`guarAt_imp_weaken`).
 `guarAt_imp_state` and `guarAt_imp_stateEvents` serve an antecedent that is a state atom: the
 state at the position decides it, and where it holds the resource must guarantee the consequent.
@@ -237,14 +226,14 @@ In the tower, `guar_imp_state` asks that the rank of `Q` be at most that of `P`
 (`guarAt_mono_rank`).  With an `alwaysI` this states "always, if triggered then eventually the
 goal", for a content that holds the promise only where a ghost fact says triggered.
 
-The proof reads the predicate now, from the history interpretation, and pins the whole history
-by the snapshot of a prefix (`histLb`).  After the step the snapshot is a prefix of the new
-history, which matches the run (`HistTrace`), so the pinned history has the configuration of
+The proof reads the predicate at the current position, from the history interpretation, and
+pins the whole history by the snapshot of a prefix (`histLb`).  After the step the snapshot is a
+prefix of the new history, which matches the run (`HistTrace`), so the pinned history has the configuration of
 the position and the events so far of the run there.
 
-`LantanaTest/Events/` verifies end to end a language whose steps emit events: the language with
-its state interpretation, the step rule on a counter, and a property of the events so far, read
-with `TrProp.stateEvents`.
+`Lantana/Examples/Events/` verifies end to end a language whose steps emit events: the language
+with its state interpretation, the step rule on a counter, and a property of the events so far,
+read with `TrProp.stateEvents`.
 
 ## 3. Certification, and reading the formulas off a run
 
@@ -293,15 +282,14 @@ content is in the registry.
   its right formula, without a run.
 
 Their forms in the tower (`Lantana/Trace/Ranks/TemporalFormulaRun.lean`) are at the rank of the
-content: `guarAt_alwaysI`, the forms from a valid guarantee of the contents
-(`guarAt_alwaysI_valid`, `guarAt_untilI_valid`, …), and each also at the rank found for the
-formula (`guar_alwaysIGuar`, `guar_alwaysI_valid`, …).  The classes `GuarOfAt s P G` and
+content: `guarAt_alwaysI`, `guarAt_untilI` and the forms from a valid guarantee of the contents
+(`guarAt_alwaysI_valid`, `guarAt_untilI_valid`, …), at every rank above that of the content; at
+the rank of the formula they are guarantees `⊨ₜ`.  The classes `GuarOfAt s P G` and
 `IntoGuarAt s P G` (`Lantana/Trace/GuaranteeInfer.lean`) infer the guarantee at the level `s`
 from the shape of `P`; the instances of the formulas, in
 `Lantana/Trace/Ranks/GuaranteeInfer.lean`, take the rank comparisons as `RankLe` side conditions
-(`docs/history/lantana/port-without-step-indexing.md`, §4).  A formula has the rank one above
-its content, so `Rank.lt_succ _` discharges the rank premise:
-`guar_alwaysI_valid (Rank.lt_succ _)`.
+(`docs/program-logic.md`, §2.2).  A formula has the rank one above its content, so
+`Rank.lt_succ _` discharges the rank premise: `guarAt_alwaysI_valid (Rank.lt_succ _)`.
 
 ## 4. The rules of the formulas, and discharging untils
 
@@ -410,110 +398,95 @@ killer's fact.
 
 ### 5.1 The theorems
 
-`lwp_adequacy_temporal_at` (`Lantana/Trace/Adequacy/Temporal.lean`), Theorem 1, holds at any
-model of the interface whose fancy updates are sound (`[SoundG PROP]`) and at any level order
-`Lv`: let `G` and `R` be trace properties with `G ⊆ R`.  Suppose that, for every allocation of
-the temporal ghost state, the user can give, from the pieces of the initial threads and the
-counts of all declared fairness assumptions at `0` (`Fair.counts fun _ => some 0`), under a model
-update, a level `s` and a resource `P` with `P ⊨ₜ[s] G` and, from `P`, the `lWP`s of the initial
-threads:
+The premise of every adequacy theorem is one definition, `AdequacyPremise σ tp G φ`
+(`Lantana/Trace/Adequacy/Temporal.lean`), for an initial state `σ`, an initial pool `tp`, a trace
+property `G` and a condition `φ` on the postconditions of the initial threads.  The ghost state
+is allocated inside the proof, so the premise quantifies over its instances,
+`∀ [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]`, and a proof of it starts with
+`intro _ _`.  From the pieces of the initial threads and the counts of all declared fairness
+assumptions at `0`, basic updates choose a decoder, and at it a fancy update chooses the state
+interpretation, the postcondition of the forked threads and postconditions `Ψ` with `φ Ψ`, gives
+the state interpretation at no events, and, under a model update, a level `s`, a resource `P` with
+`P ⊨ₜ[s] G` and, from `P`, the `lWP`s of the initial threads:
 
-    |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] G) ∗ P ∗
-      (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})
+    pieces -∗ Fair.counts (fun _ => some 0) ==∗ ∃ D : DecGS PROP K, |={⊤}=>
+      ∃ SI forkPost Ψ, ⌜φ Ψ⌝ ∧ stateInterp σ [] tp ∗
+        |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] G) ∗ P ∗
+          (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})
 
-Then every run `τ` whose position `0` has the initial configuration (`(τ.seq 0).cfg = (tp, σ)`),
-which is a behavior on which the threads are fairly scheduled (`fairScheduling`) and whose
-configurations satisfy the declared assumptions (`Fairness.Assumptions.hold (τ.map EventCfg.cfg)`),
-satisfies `R`.  The run is a run with events: `isBehavior` and `fairScheduling` are those of the
-thread system of runs, in which a thread's step emits exactly the events recorded at the next
-position.  The events that the run records at position `0` are not constrained and are never
-read.
+The pieces of an initial thread `j` are its empty bill `thCarriers j ∅` and, if it is not
+crashed, its running handle and empty children `thActive j ∗ thKids j ∅`; the model holds the
+node of a crashed one (`docs/model.md`, §4).  `init_threads_of_not_crashed` gives the plain list
+when no initial thread is crashed.  The premise asks for the state interpretation after the
+pieces and the counts, so that a state interpretation may hold them (a ledger with every
+thread's bill, for instance), and for the decoder after basic updates, so that the decoder may
+depend on ghost names allocated before it (the language's, for instance).  Nothing in the models
+forces the decoder first: a basic update does not touch the registry of invariants, and the
+initial world satisfies world satisfaction at every decoder, so soundness holds with the decoder
+chosen after a basic update (`SoundG.fupd_soundness_dec_late`, `fupd_soundness_emp_dec_late`).
+The definition is irreducible, so that the conversions elaborate against it:
 
-`lwp_adequacy_temporal` (`Lantana/Trace/Ranks/Adequacy/Temporal.lean`) is the form in the tower:
-the user gives a resource of some rank, `∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ …`,
-and its premise is a case of the premise of `lwp_adequacy_temporal_at` (`premise_of_premiseAt`).
-The rank is part of the premise because the guarantee `P ⊨ₜ G` is at the rank of `P`.
+- `AdequacyPremise.ofDec`, for a decoder given before (an ambient `[DecGS PROP K]`), whose
+  premise hands the pieces and the counts and then gives, under a fancy update, the state
+  interpretation and the rest;
+- `AdequacyPremise.ofEarlySI`, for a premise that gives the state interpretation first and takes
+  the pieces and the counts after it;
+- `AdequacyPremise.mono`, which weakens the condition `φ`;
+- `AdequacyPremise.run`, the set-up common to the theorems (steps 1, 2 and 5 of the proof
+  below): with `[SoundG PROP]`, a pure fact that follows, at every choice of a schedule,
+  counters and ghost names, from the initial interpretations and the user's model update holds.
 
-The ghost state is allocated inside the proof, so the premise quantifies over its instances,
-`∀ [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS], …` (in the tower
-`∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G], …`), and a proof of it
-starts with `intro _ _`.  The user then chooses the state interpretation (after allocating the
-language's ghost state) and proves it at no events, `stateInterp σ [] tp`, the postcondition of
-the forked threads and the postconditions of the initial threads.  The pieces of an initial
-thread `j` are its empty bill `thCarriers j ∅` and, if it is not crashed, its running handle and
-empty children `thActive j ∗ thKids j ∅`; the model holds the node of a crashed one
-(`docs/model.md`, §4).  `init_threads_of_not_crashed` gives the plain list when no initial
-thread is crashed.
+The four general theorems hold at any model of the interface whose fancy updates are sound
+(`[SoundG PROP]`) and at any level order `Lv`.  Each concludes about every run `τ` whose position
+`0` has the initial configuration (`(τ.seq 0).cfg = (tp, σ)`), which is a behavior on which the
+threads are fairly scheduled (`fairScheduling`) and whose configurations satisfy the declared
+assumptions (`Fairness.Assumptions.hold (τ.map EventCfg.cfg)`).  The run is a run with events:
+`isBehavior` and `fairScheduling` are those of the thread system of runs, in which a thread's step
+emits exactly the events recorded at the next position.  The events that the run records at
+position `0` are not constrained and are never read.
 
-`lwp_adequacy_safety_gen` (`Lantana/Trace/Adequacy/Safety.lean`) assumes the same without the
-guarantee, with a postcondition of an initial thread `j` that implies `Φ j`, and concludes
-Iris-style safety on the same behaviors: no thread of the pool is ever stuck, and `j`, once a
-value `v`, satisfies `Φ j v`.
+- `lwp_adequacy_temporal_gen`, Theorem 1: for `G ⊆ R`, the premise gives `R τ`.
+- `lwp_adequacy_safety_gen` (`Lantana/Trace/Adequacy/Safety.lean`): for a condition `φ` that says
+  that the postcondition of an initial thread `j` implies `Φ j`, the premise gives Iris-style
+  safety, `safetyIris j Φ τ`: no thread of the pool is ever stuck, and `j`, once a value `v`,
+  satisfies `Φ j v`.
+- `lwp_adequacy_temporal_safety_gen`: the same premise gives `R τ ∧ safetyIris j Φ τ`.
+- `lwp_adequacy_temporal_notStuck_gen`: for a nonempty pool, the premise gives `R τ` and that no
+  thread is ever stuck: the form for a language without values.
 
-One premise serves both.  `lwp_adequacy_temporal_safety_at` takes the premise of the temporal
-theorem with the pure consequence of the postcondition of `j`, and concludes
-`R τ ∧ safetyIris j Φ τ`.  `lwp_adequacy_temporal_notStuck_at` takes exactly the temporal premise
-and a nonempty pool, and concludes `R τ` and that no thread is ever stuck: the form for a
-language without values.  Their forms in the tower are `lwp_adequacy_temporal_safety` and
-`lwp_adequacy_temporal_notStuck` (`Lantana/Trace/Ranks/Adequacy/Safety.lean`).
+Their forms at a world (`Lantana/Trace/Ranks/Adequacy.lean`; `docs/interface.md`, §2) take the
+world `GF`, `[TemporalGpreS Idx Expr State Event GF]` and a premise over
+`∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`, and each converts its premise into
+`AdequacyPremise`.  The user gives a resource of some rank,
+`∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ …`, a case of the premise at a level
+(`premise_of_premiseAt`); the rank is part of the premise because the guarantee `P ⊨ₜ G` is at
+the rank of `P`.  `lwp_adequacy_temporal`, `lwp_adequacy_temporal_safety`,
+`lwp_adequacy_temporal_notStuck` and `lwp_adequacy_safety` take `[InvGS GF]` and ask for the
+state interpretation first; the forms `_si_late` (`lwp_adequacy_temporal_si_late`,
+`lwp_adequacy_temporal_safety_si_late`, `lwp_adequacy_temporal_notStuck_si_late`,
+`lwp_adequacy_safety_si_late`) ask for it after the pieces and the counts; the forms `_dec_late`
+(`lwp_adequacy_temporal_dec_late`, `lwp_adequacy_safety_dec_late`) take no `[InvGS GF]`, and their
+premise chooses the invariant state of the world after basic updates
+(`⊢ |==> ∃ I : InvGS GF, …`).  The conclusion does not mention the world, so a call names it, as
+the examples do with `lwp_adequacy_temporal (GF := ExGF)`.  Soundness at a world is
+`fupd_soundness_emp GF` (`Lantana/BaseLogic/Ranks/AtWorld.lean`).  ToyMach's `toy_adequacy_at`
+(`Lantana/ToyMach/System/World.lean`, `docs/toymach.md`) applies
+`lwp_adequacy_temporal_notStuck_gen` through `AdequacyPremise.ofDec`.
 
-Each has a form that asks for the state interpretation late, with `_si_late` in its name
-(`lwp_adequacy_temporal_si_late_at`, `lwp_adequacy_safety_si_late_gen`,
-`lwp_adequacy_temporal_si_late`, …).  The others ask for `stateInterp σ [] tp` first and hand the
-pieces and the counts after it.  A state interpretation that holds them, such as a ledger with
-every thread's bill, cannot be given in that order.  The late forms hand the two first: the
-premise is
+A development whose decoder is defined from what is known about its code (the claims of
+`Lantana/ProgramLogic/Knowledge/Claims.lean`), which mentions the ghost names, chooses the
+decoder after their allocation.  The closed theorems of the reentrant callback do so, at both
+models: they allocate the heap's ghost names, and then choose the decoder at what is known (at
+the tower, the invariant state of the claims of the world, `docs/program-logic.md`, §2.5).
 
-    pieces -∗ Fair.counts (fun _ => some 0) ={⊤}=∗ ∃ SI …, stateInterp σ [] tp ∗ |={⊤}=>m …
-
-The others are their corollaries.  ToyMach's `toy_adequacy_at`
-(`Lantana/ToyMach/Ranks/World.lean`, `docs/toymach.md`) applies
-`lwp_adequacy_temporal_notStuck_si_late_at`.
-
-The tower's theorems take the world `GF` and the instances at its first-order ghost signature
-(`[TemporalGpreS_gen Idx Expr State Event GF.I GF.G]`, a premise over
-`∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]`); the classes at a world
-(`TemporalGpreS Idx Expr State Event GF`, `ModelGS Idx GF`, `TemporalGS Expr State Event GF`,
-`docs/history/lantana/port-redesign.md`, §7.1) are abbreviations of these, so a user's
-instances apply.  The safety theorems of the common part, which take `PROP`, are named with the
-suffix `_gen` (`lwp_adequacy_safety_gen`, `lwp_adequacy_safety_si_late_gen`,
-`lwp_adequacy_safety_dec_late_gen`); their forms at a world have the plain names
-(`Lantana/Trace/Ranks/AtWorld.lean`): `lwp_adequacy_safety` and `lwp_adequacy_safety_si_late`
-with `{GF : WorldSig} [InvGS GF]`, `[TemporalGpreS Idx Expr State Event GF]` and a premise over
-`∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`, and `lwp_adequacy_safety_dec_late`
-without `[InvGS GF]`, whose premise chooses the invariant state of the world after basic updates
-(`⊢ |==> ∃ I : InvGS GF, …`, below).  The conclusion does not mention the world, so a call
-names it, as the examples do with `lwp_adequacy_safety (GF := ExGF)`.  Soundness at a world is
-`fupd_soundness_emp GF` (`Lantana/BaseLogic/Ranks/AtWorld.lean`), with the general form
-`fupd_soundness_emp_gen`.
-
-Each of the theorems of `Lantana/Trace/Adequacy/`, and the tower's
-`lwp_adequacy_temporal(_si_late)`, has a form that chooses the decoder late, with `_dec_late` in
-its name (`lwp_adequacy_temporal_at_dec_late`, `lwp_adequacy_safety_dec_late_gen`, …).  It takes no
-decoder; after the ghost names of the model and of the temporal layer, its premise makes basic
-updates (the language's ghost names, for instance), then chooses the decoder, and continues with
-the fancy update at it:
-
-    ⊢ |==> ∃ D : DecGS PROP K, (letI := D; |={⊤}=> ∃ SI …, …)
-
-(in the tower `∃ I : InvGS GF`).  Nothing in the models forces the decoder first: a basic update
-does not touch the registry of invariants, and the initial world satisfies world satisfaction at
-every decoder, so soundness holds with the decoder chosen after a basic update
-(`SoundG.fupd_soundness_dec_late`, `fupd_soundness_emp_dec_late`).  The forms at an ambient
-decoder are their corollaries.  A development whose decoder is defined from what is known about
-its code (the claims of `Lantana/ProgramLogic/Knowledge/Claims.lean`), which mentions the ghost
-names, chooses the decoder there.  The closed theorems of the reentrant callback do so, at
-both models: they allocate the heap's ghost names, and then choose the decoder at what is known
-(at the tower, the invariant state of the claims of the world, `docs/program-logic.md`, §2.5).
-
-| theorem | `LantanaTest/Foundations/CallbackFlat.lean` | `LantanaTest/Foundations/CallbackTower.lean` |
+| theorem | `Lantana/Examples/Foundations/CallbackFlat.lean` | `Lantana/Examples/Foundations/CallbackTower.lean` |
 |---|---|---|
-| `safety`: no thread is stuck, the main thread returns `()` if it returns | `lwp_adequacy_safety_dec_late_gen (PROP := FProp)` | `lwp_adequacy_safety_dec_late (GF := cbW)` |
-| `liveness`: the main thread returns `()` (`returnsUnit 0 τ`) | `lwp_adequacy_temporal_at_dec_late (PROP := FProp)` | `lwp_adequacy_temporal_dec_late (GF := cbW)` |
+| `safety`: no thread is stuck, the main thread returns `()` if it returns | `lwp_adequacy_safety_gen (PROP := FProp)` with `.ofEarlySI` | `lwp_adequacy_safety_dec_late (GF := cbW)` |
+| `liveness`: the main thread returns `()` (`returnsUnit 0 τ`) | `lwp_adequacy_temporal_gen (PROP := FProp)` with `.ofEarlySI` | `lwp_adequacy_temporal_dec_late (GF := cbW)` |
 | `liveness_safety` | the two above | the two above |
 
 Liveness takes an obligation of the main thread: its commitment to return, `returnRes`
-(`LantanaTest/Foundations/Callback.lean`), is an until at the least level, `True` until the
+(`Lantana/Examples/Foundations/Callback.lean`), is an until at the least level, `True` until the
 thread has returned `()`, whose content is stored under a label; it guarantees the return at
 every level above the least (`guarAt_returnRes`), and the closing gives it at
 `Level.succ Level.zero`.  At the flat model the decoder reads the label of an obligation as that
@@ -537,6 +510,8 @@ The proof of Theorem 1:
 5. The derivation ends in a fancy update of the pure fact `G ⟨0, τf⟩` at the decoder that the
    premise chose, which soundness (`fupd_soundness_emp_dec_late`, from `SoundG PROP`) turns into
    the fact; `G ⊆ R` gives `R`.
+
+Steps 1, 2 and 5 are `AdequacyPremise.run`; `lwp_adequacy_temporal_gen` adds steps 3 and 4.
 
 ### 5.2 Allocation
 
@@ -573,7 +548,7 @@ the thread that the schedule names at `n`:
   values run the model updates of their postconditions.
 - It is a value: the configuration stutters and no event is emitted (`run_step_done`), the
   history gains an entry with no events, the model moves to the next step index
-  (`modelInterp_step_idx`), and the measures drop through the counters (§5.4).  A stutter
+  (`modelInterp_step_pos`), and the measures drop through the counters (§5.4).  A stutter
   grants nothing (`stutter_ungranted`, a law of the declaration), so the counters of the
   assumptions do not go up and the fairness witnesses keep their bound (`FairInvLb.anti`).
 - It is stuck: impossible, as above.
@@ -616,24 +591,26 @@ by induction on `k`, each step being one `run_step`: the step gives that no thre
 `n`; the postcondition of `j` gives `Φ j v` whenever `j` is a value `v`
 (`threadsRun_ifTermVal`), and it does not change across steps.  The facts are pure, so the
 updates of all positions combine into one (`fupd_pure_forall`), and soundness gives
-`safetyIris j Φ`.  `lwp_adequacy_safety_gen` allocates and starts the run as Theorem 1 does, with
-the registry state as the interpretation of the temporal layer, initialized from the empty
-registry of the allocation (`regStateWith_init`).
+`safetyIris j Φ`.  `lwp_adequacy_safety_gen` allocates and starts the run as Theorem 1 does
+(`AdequacyPremise.run`), with the registry state as the interpretation of the temporal layer,
+initialized from the empty registry of the allocation (`regStateWith_init`), and it uses the
+resource that guarantees `G` only for the `lWP`s it gives.
 
-## 6. The crash test
+## 6. A worker that crashes
 
-`LantanaTest/Crash/` verifies end to end a small language whose threads crash (the idea is in
-`docs/activity.md`, §3).
+`Lantana/Examples/CrashWorker/` verifies end to end a small language whose threads crash (the idea
+is in `docs/activity.md`, §3).
 
 - `Lang.lean`: the language, a worker `work n`, a killer and a reviver over a boolean state,
   "the worker is alive"; the worker is crashed while the state is `false` (`instCrash`), and
   its evaluation contexts are the trivial ones (`instEvContext`; `docs/program-logic.md`, §2.1).
-  The closed world `CrashGF` (`WorldSig.closed crashG`) holds the obligation model and the
-  temporal layer (slots 0 to 13) and a ghost variable of the state and of "the worker has
-  finished" (slot 14); the state interpretation `crashInterp` holds half of it, and
+  The closed world `CrashGF` (`WorldSig.closed (temporalG Empty Exp St Empty crashG)`) holds
+  the cameras of the obligation model and the temporal layer (`temporalG`, slots 0 to 13,
+  `Lantana/Trace/Cameras.lean`) and a ghost variable of the state and of "the worker has
+  finished" (slot 14, `crashG`); the state interpretation `crashInterp` holds half of it, and
   `doneOrCrashed`, a fraction of it, has the state fact `σ = false ∨ fin tp`.
-- `Step.lean`: the step rule `lwp_step`, which is `lwp_lift_step_gen_si` for this language, and
-  which threads a step crashes or recovers.
+- `Step.lean`: the step rule `lwp_step`, which is `lwp_lift_step_nodes_si` for this language,
+  and which threads a step crashes or recovers.
 - `Kill.lean`: the worker's forest of obligations (`HangsBelow {k} S kids`), each a `finallyI`
   of `doneOrCrashed` in the namespace `oblN.@j` of its obligation `j`; the shared invariant
   `crashInv`, which holds, by the state, the worker's node with its obligations (or, after a
@@ -649,15 +626,16 @@ registry of the allocation (`regStateWith_init`).
 - `Reviver.lean`: `reviver_spec`.  Reviving a crashed worker receives its node from the physical
   round and puts it back in the shared invariant; the worker goes on with no obligation.
 - `Adequacy.lean`: the worker's obligations, `k` with a chain of any length below it
-  (`worker_obligations_alloc`, `chain_alloc`), and `Crash.adequacy` and `Crash.revive_adequacy`: on
-  every fairly scheduled behavior of `[work N, kill]` and of `[work N, kill, revive]`, started
-  alive, eventually the worker has finished or is crashed.  The killer may give up, so the
-  worker's obligation is needed; with the reviver, a crashed worker may recover and finish later.
+  (`worker_obligations_alloc`, `chain_alloc`), and `CrashWorker.adequacy` and
+  `CrashWorker.revive_adequacy`: on every fairly scheduled behavior of `[work N, kill]` and of
+  `[work N, kill, revive]`, started alive, eventually the worker has finished or is crashed.
+  The killer may give up, so the worker's obligation is needed; with the reviver, a crashed
+  worker may recover and finish later.
 
 ### 6.1 The same on the crash registry
 
-`LantanaTest/CrashGroup/` verifies a killer and two workers that one step crashes together, on
-the crash registry (`docs/crash-registry.md`) and with no invariant that holds an obligation.
+`Lantana/Examples/CrashGroup/` verifies a killer and two workers that one step crashes together,
+on the crash registry (`docs/crash-registry.md`) and with no invariant that holds an obligation.
 
 - `Lang.lean`, `Step.lean`: the language (`work n`, `kill`, the value `ret`; one boolean, "the
   workers are alive"), its closed world, and a state interpretation with two persistent
@@ -685,7 +663,7 @@ the crash registry (`docs/crash-registry.md`) and with no invariant that holds a
 
 Against §6: the invariant written by hand with its lemmas (about 195 lines) and the forest
 discharge inlined in two steps (about 100 lines) are the library's; the killer's proof is half
-as long.  The test still writes its group and the two persistent records.
+as long.  The example still writes its group and the two persistent records.
 
 ## 7. Whenever triggered, eventually the goal or the crash
 
@@ -708,12 +686,12 @@ with the crash registry:
    group at one position, and `leadsTo_of_groups` into "`T` leads to `B`" along a run on
    which groups succeed one another.
 5. The goal that a persistent resource can guarantee says "… or the group is over", not "…
-   or the crash is happening now".  A fact of the machine's runs, "a group ends only by its
+   or the crash happens at this position".  A fact of the machine's runs, "a group ends only by its
    crash", turns the first into the second (`leadsTo_or_powerOff_of_leadsTo_or_gen_lt` in
    ToyMach), and where crashes stop, the plain form follows
    (`eventually_leadsTo_of_leadsTo_or`).
 
-`LantanaTest/CrashGroup/` is the smallest instance (§6.1).  ToyMach's two liveness items are
+`Lantana/Examples/CrashGroup/` is the smallest instance (§6.1).  ToyMach's two liveness items are
 instances across eras (`docs/toymach.md`, §8 to §10): the secondary's promise that it halts,
 made once per era at the power-on; and the device's standing promise of one more pop,
 discharged and made anew at every pop, from which "every byte sent is eventually emitted or
