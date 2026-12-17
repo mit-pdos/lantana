@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.TemporalRegistry
-public import Lantana.BaseLogic.Model.MUpd
+public import Lantana.BaseLogic.Obligations.MUpd
 
 /-! # The ghost state of the temporal layer
 

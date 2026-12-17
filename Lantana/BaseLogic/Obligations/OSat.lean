@@ -8,8 +8,8 @@ public import Iris.Algebra.Agree
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.Algebra.Bank
 public import Lantana.BaseLogic.Ghost.Own
-public import Lantana.BaseLogic.Obligation
-public import Lantana.BaseLogic.Forest
+public import Lantana.BaseLogic.Obligations.Obligation
+public import Lantana.BaseLogic.Obligations.Forest
 
 /-! # Ghost state of obligations
 

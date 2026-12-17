@@ -4,15 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Model.OSat
-public import Lantana.BaseLogic.Model.OWit
-public import Lantana.BaseLogic.Model.OInv
-public import Lantana.BaseLogic.Model.ModelHistory
-public import Lantana.BaseLogic.Model.OPredsBase
-public import Lantana.BaseLogic.Model.OForest
-public import Lantana.BaseLogic.Model.OFair
-public import Lantana.BaseLogic.Model.MUpd
-public import Lantana.BaseLogic.Model.OPreds
+public import Lantana.BaseLogic.Obligations.OSat
+public import Lantana.BaseLogic.Obligations.OWit
+public import Lantana.BaseLogic.Obligations.OInv
+public import Lantana.BaseLogic.Obligations.ModelHistory
+public import Lantana.BaseLogic.Obligations.OPredsBase
+public import Lantana.BaseLogic.Obligations.OForest
+public import Lantana.BaseLogic.Obligations.OFair
+public import Lantana.BaseLogic.Obligations.MUpd
+public import Lantana.BaseLogic.Obligations.OPreds
 public import Lantana.BaseLogic.Ranks.Invariants
 
 /-! # The ranks of the obligation model

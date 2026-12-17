@@ -20,6 +20,6 @@ public import Lantana.BaseLogic.CInvariants
 public import Lantana.BaseLogic.InvHeap
 public import Lantana.BaseLogic.BigOp
 public import Lantana.BaseLogic.LockLevel
-public import Lantana.BaseLogic.Model
+public import Lantana.BaseLogic.Obligations
 public import Lantana.BaseLogic.Flat
 public import Lantana.BaseLogic.Ranks

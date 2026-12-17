@@ -5,9 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Algebra.BCred
-public import Lantana.BaseLogic.Witness
-public import Lantana.BaseLogic.ModelRel
-public import Lantana.BaseLogic.Model.OSat
+public import Lantana.BaseLogic.Obligations.Witness
+public import Lantana.BaseLogic.Obligations.ModelRel
+public import Lantana.BaseLogic.Obligations.OSat
 public import Lantana.BaseLogic.BigOp
 
 /-! # The ghost state of witnesses

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Forest
-public import Lantana.BaseLogic.Model.OSat
+public import Lantana.BaseLogic.Obligations.Forest
+public import Lantana.BaseLogic.Obligations.OSat
 
 /-! # The obligation forest and the threads
 

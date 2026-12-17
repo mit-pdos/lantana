@@ -13,10 +13,10 @@ public import Lantana.BaseLogic.CInvariants
 public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.InvHeap
 public import Lantana.BaseLogic.LockLevel
-public import Lantana.BaseLogic.Model.MUpd
-public import Lantana.BaseLogic.Model.OFair
-public import Lantana.BaseLogic.Model.OForest
-public import Lantana.BaseLogic.Model.ModelHistory
+public import Lantana.BaseLogic.Obligations.MUpd
+public import Lantana.BaseLogic.Obligations.OFair
+public import Lantana.BaseLogic.Obligations.OForest
+public import Lantana.BaseLogic.Obligations.ModelHistory
 public import Lantana.BaseLogic.Ranks.ClosedWorld
 
 /-! # The classes of the base logic at a world

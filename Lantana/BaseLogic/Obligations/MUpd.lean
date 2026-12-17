@@ -6,11 +6,11 @@ module
 
 public import NoStepIndex.Model.Order.Lattice
 public import Lantana.BaseLogic.FUpd
-public import Lantana.BaseLogic.Model.ModelHistory
-public import Lantana.BaseLogic.Model.OSat
-public import Lantana.BaseLogic.Model.OWit
-public import Lantana.BaseLogic.Model.OForest
-public import Lantana.BaseLogic.Model.OFair
+public import Lantana.BaseLogic.Obligations.ModelHistory
+public import Lantana.BaseLogic.Obligations.OSat
+public import Lantana.BaseLogic.Obligations.OWit
+public import Lantana.BaseLogic.Obligations.OForest
+public import Lantana.BaseLogic.Obligations.OFair
 
 /-! # The model interpretation and the model update
 

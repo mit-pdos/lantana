@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Ghost.Lib.MonoList
-public import Lantana.BaseLogic.Obligation
+public import Lantana.BaseLogic.Obligations.Obligation
 
 /-! # The model history
 

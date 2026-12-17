@@ -5,9 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Algebra.Measure
-public import Lantana.BaseLogic.Model.OSat
-public import Lantana.BaseLogic.Model.OWit
-public import Lantana.BaseLogic.Model.OInv
+public import Lantana.BaseLogic.Obligations.OSat
+public import Lantana.BaseLogic.Obligations.OWit
+public import Lantana.BaseLogic.Obligations.OInv
 public import Lantana.BaseLogic.BigOp
 public import Lantana.Prelude.Qp
 

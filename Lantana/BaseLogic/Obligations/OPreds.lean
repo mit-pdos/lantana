@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Model.OPredsBase
-public import Lantana.BaseLogic.Model.OForest
-public import Lantana.BaseLogic.Model.MUpd
+public import Lantana.BaseLogic.Obligations.OPredsBase
+public import Lantana.BaseLogic.Obligations.OForest
+public import Lantana.BaseLogic.Obligations.MUpd
 public import Lantana.BaseLogic.BigOp
 
 /-! # The children predicates and the forest operations as model updates

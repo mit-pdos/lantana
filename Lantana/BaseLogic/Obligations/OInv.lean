@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Invariants
-public import Lantana.BaseLogic.Model.OSat
+public import Lantana.BaseLogic.Obligations.OSat
 
 /-! # Invariants over the state of an obligation
 
