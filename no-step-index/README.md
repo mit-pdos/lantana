@@ -158,9 +158,10 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
   `Examples/Model/`: the limits of a logic with no step index and of a decoder fixed in advance,
   the foundations in the model, ghost state and families of labels, invariants over any registry
-  and the registry on a flat world (`Inv/Flat.lean`), knowledge along a well-founded order, rank
-  inference, and the formula layer at small worlds: the stored updates and a third party's
-  library of claims beside them (`Formula/`). `Examples/ProgramLogic/`: `Basics/`
+  and the registry on a flat world (`Inv/Flat.lean`), knowledge along a well-founded order, the
+  naturals as ranks (`Ranks/Naturals.lean`) and rank inference, and the formula layer at small
+  worlds: the stored updates and a third party's library of claims beside them (`Formula/`).
+  `Examples/ProgramLogic/`: `Basics/`
   (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
   `Knowledge/` (claims about stored programs, all but one with no formula language: against an
@@ -740,8 +741,10 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 - The package builds under the linters of Iris-Lean: the options of `lakefile.toml` are those of
   `../lakefile.toml`.
 - The core declares in `NoStepIndex`, an example in `NoStepIndex.<Directory>.<File>`, and the
-  documents cite an example so (`Knowledge.StoredTask.main_safe`). One exception, as the pattern of
-  a third party's fragment: `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`).
+  documents cite an example so (`Knowledge.StoredTask.main_safe`). Two exceptions: as the pattern
+  of a third party's fragment, `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`), and
+  the instances at the naturals, in the namespaces of their classes (`RankLe.nat_zero`,
+  `Examples/Model/Ranks/Naturals.lean`).
 - Names follow Iris-Lean's conventions, which are Mathlib's (`docs/naming.md`).
 - A module docstring says what its file declares; a docstring is there only where the name and
   the statement do not say it.

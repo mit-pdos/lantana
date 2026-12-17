@@ -4,6 +4,7 @@ public import Iris.Algebra.Excl
 public import Iris.ProofMode
 public import NoStepIndex.Model.Ghost.Named
 public import NoStepIndex.Model.Ghost.Labels
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # First-order ghost state with names
 

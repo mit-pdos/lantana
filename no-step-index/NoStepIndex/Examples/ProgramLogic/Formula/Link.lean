@@ -13,8 +13,9 @@ the conjunction, defined here by a third party, with type codes extended by a ty
 the fragments and validities it needs by their installation classes and reasons by their rules,
 so the same closed statement holds at both worlds (`exchange_safe`); nothing relates the two
 worlds. The constructor `Code.and` and its lemma `Code.read_and` are declared in the namespace of
-the codes, for dot notation: this file is the one example that declares into a namespace of the
-core, as the pattern for a fragment of a third party.
+the codes, for dot notation: besides the instances at the naturals
+(`Examples/Model/Ranks/Naturals.lean`), this file is the one example that declares into a
+namespace of the core, as the pattern for a fragment of a third party.
 
 Main statements: `exchange_safe`, `read_handleAndClaim`. -/
 

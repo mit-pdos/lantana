@@ -66,8 +66,9 @@ World I B GF  =  B × ((r : I) → GF (Carrier B GF r))
     base      B
 
 - `I` is the type of ranks (`Rank I`): a linear order with `max`, in the order classes of core
-  Lean, that is well-founded and has a successor above every rank and a least rank. The naturals
-  and the ordinals are instances.
+  Lean, that is well-founded and has a successor above every rank and a least rank. The ordinals
+  are the instance of the core, and the examples add the naturals
+  (`Examples/Model/Ranks/Naturals.lean`).
 - `B` is the *base*: first-order state such as the heap. It contains no proposition.
 - `GF` is any constructor of ghost state (invariants, saved propositions, a product of several).
   At each rank `r` it is applied to `Carrier B GF r`, the upward-closed predicates on valid
@@ -1189,8 +1190,8 @@ universes they are given by hand (`Model/Formula/Syntax.lean`). An instance of a
 class names what its other arguments leave open: at the empty ambient specification a world
 writes `Calls (Expr := Exp) T masks ∅`. A code whose level is implicit is given it, `(L := L)`,
 where nothing else fixes it. The type codes put a type of data one universe below the carrier,
-so a world at the ranks `Nat`, a tower in `Type`, gives its own type codes to `Connectives`; the
-world of the examples is at the ordinal ranks. `Code.existsData` and `Code.forallData` quantify
+so a world at the ranks `Nat` (`Examples/Model/Ranks/Naturals.lean`), a tower in `Type`, gives
+its own type codes to `Connectives`; the world of the examples is at the ordinal ranks. `Code.existsData` and `Code.forallData` quantify
 over data in any universe not above that of the level's data; data in a concrete universe above
 `Type` equal to the level's are given the universe by hand, `Code.existsData.{1}`.
 
@@ -1462,7 +1463,7 @@ theory with the calls installed (`Modules.Queue.sendAt`).
 
 ## 6. What to expect from the package
 
-**Size.** 153 files and about 25,000 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 154 files and about 25,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package under the linters of Iris-Lean and checks this for every
 declaration of the package; it also checks the layering and the declarations cited in the
@@ -1473,7 +1474,7 @@ documents. The README lists the main theorems for the reader.
 | `Model/` | 51 | 8,100 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
 | `ProgramLogic/` | 21 | 5,100 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 73 | 10,600 | tests, more than a third of the lines. |
+| `Examples/` | 74 | 10,700 | tests, more than a third of the lines. |
 
 `NoStepIndex/Core.lean` imports the 79 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
@@ -1528,7 +1529,7 @@ In reading order:
 | `Model/Formula/Theory.lean`, `Code.lean` | 316 | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
 | `ProgramLogic/Formula/Calls.lean` | 465 | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
 | `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 994 | each foundation alone, then the two together |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 996 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.

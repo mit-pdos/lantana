@@ -2,6 +2,7 @@ module
 
 public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Worlds with several libraries of ghost state
 

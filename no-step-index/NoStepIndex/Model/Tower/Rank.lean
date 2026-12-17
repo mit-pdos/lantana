@@ -7,9 +7,10 @@ public import Ordinals.Ordinal.Constructions
 
 The ranks of the tower: a well-founded linear order with binary maxima, a successor above every rank
 and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply and
-`Nat` and the ordinals keep their own order. The laws of the successor and of the least rank, the
-laws of maxima that core lacks (`max_lt`, `max_succ_succ`), and the instances for `Nat` and
-`Ordinals.Ordinal`. -/
+an instance keeps its own order. The laws of the successor and of the least rank, the laws of
+maxima that core lacks (`max_lt`, `max_succ_succ`), and the instance for `Ordinals.Ordinal`: it is
+the instance clients use, and Iris-Lean already imports the ordinals. The examples add the
+naturals (`Examples/Model/Ranks/Naturals.lean`). -/
 
 @[expose] public section
 
@@ -64,15 +65,7 @@ theorem max_succ_succ (r s : I) : max (succ r) (succ s) = succ (max r s) := by
 
 end Rank
 
-/-! ## Instances -/
-
-instance : Rank Nat where
-  lt_wf := Nat.lt_wfRel.wf
-  succ := Nat.succ
-  lt_succ := Nat.lt_succ_self
-  succ_le_of_lt := Nat.succ_le_of_lt
-  zero := 0
-  zero_le := Nat.zero_le
+/-! ## The ordinals -/
 
 instance : Rank Ordinals.Ordinal.{v} where
   lt_wf := Ordinals.Ordinal.lt_wf

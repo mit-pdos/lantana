@@ -3,6 +3,7 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Formula.World
 public import NoStepIndex.Model.Formula.Above
 public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Native leaves: the formulas as labels, and their readings
 

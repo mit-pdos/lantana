@@ -24,7 +24,8 @@ public import NoStepIndex.Examples.Model.Ghost.Worlds
 public import NoStepIndex.Examples.Model.Ghost.BaseNames
 public import NoStepIndex.Examples.Model.Ghost.Saved
 public import NoStepIndex.Examples.Model.Ghost.OneShot
--- Ranks: rank inference
+-- Ranks: the naturals as ranks, rank inference
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Ranks.RankInference
 -- Formula: the formula layer at small worlds with no program: two toy validities, the stored
 -- updates alone and their limit, a third party's library of claims beside them, and no rewriting

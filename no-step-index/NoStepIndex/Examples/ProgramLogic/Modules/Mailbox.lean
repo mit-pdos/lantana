@@ -3,6 +3,7 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # The mailbox: a second backend
 

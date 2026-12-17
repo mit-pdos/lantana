@@ -4,6 +4,7 @@ public import NoStepIndex.Model.Formula.Update
 public import NoStepIndex.Model.Formula.Single
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Examples.Model.Ghost.OneShot
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # The world of the stored updates alone
 
