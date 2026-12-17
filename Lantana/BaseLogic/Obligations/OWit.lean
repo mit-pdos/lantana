@@ -231,7 +231,7 @@ theorem bound_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
   iframe Hn
   iapply credOwn_mono (BCred.creditBound_inc h) $$ H
 
-theorem compare (k : OblId) (a₀ a₁ : Fuel) :
+theorem cred_le_bound (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} ⌜a₁ ≤ a₀⌝ := by
   unfold bound cred
   iintro H
