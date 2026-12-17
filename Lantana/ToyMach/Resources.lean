@@ -11,10 +11,10 @@ public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.GuaranteeRules
 public import Lantana.Trace.CrashRegistry.Basic
-public import Lantana.BaseLogic.Ghost.Lib.GhostVar
-public import Lantana.BaseLogic.Ghost.Lib.GhostMap
-public import Lantana.BaseLogic.Ghost.Lib.MonoList
-public import Lantana.BaseLogic.Ghost.Lib.MonoNat
+public import Lantana.BaseLogic.Ghost.GhostVar
+public import Lantana.BaseLogic.Ghost.GhostMap
+public import Lantana.BaseLogic.Ghost.MonoList
+public import Lantana.BaseLogic.Ghost.MonoNat
 
 /-! # ToyMach: the ghost state
 

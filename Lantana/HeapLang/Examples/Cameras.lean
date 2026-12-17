@@ -6,8 +6,8 @@ module
 
 public import Lantana.HeapLang.PrimitiveLaws
 public import Lantana.Trace.Adequacy.Temporal
-public import Lantana.BaseLogic.Ghost.Lib.GhostVar
-public import Lantana.BaseLogic.Ghost.Lib.MonoNat
+public import Lantana.BaseLogic.Ghost.GhostVar
+public import Lantana.BaseLogic.Ghost.MonoNat
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.Algebra.AuthMra
 public import Lantana.Prelude.OrdinalLevel

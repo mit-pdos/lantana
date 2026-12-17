@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ghost.Lib.MonoZ
+public import Lantana.BaseLogic.Ghost.MonoZ
 public import Lantana.BaseLogic.Ranks
 public import Lantana.HeapLang.Examples.TicketLock
 

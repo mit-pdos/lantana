@@ -4,11 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ghost.Lib.GenHeap
-public import Lantana.BaseLogic.Ghost.Lib.GhostVar
-public import Lantana.BaseLogic.Ghost.Lib.MonoList
-public import Lantana.BaseLogic.Ghost.Lib.MonoNat
-public import Lantana.BaseLogic.Ghost.Lib.MonoZ
+public import Lantana.BaseLogic.Ghost.GenHeap
+public import Lantana.BaseLogic.Ghost.GhostVar
+public import Lantana.BaseLogic.Ghost.MonoList
+public import Lantana.BaseLogic.Ghost.MonoNat
+public import Lantana.BaseLogic.Ghost.MonoZ
 public import Lantana.BaseLogic.CInvariants
 public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.InvHeap

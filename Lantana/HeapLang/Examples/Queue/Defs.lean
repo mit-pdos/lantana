@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.GhostVar
 public import Lantana.BaseLogic.Ranks
 public import Lantana.Algebra.ListOfSets
 public import Lantana.HeapLang.Examples.TicketLock

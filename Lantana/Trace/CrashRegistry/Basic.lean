@@ -7,7 +7,7 @@ module
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.Trace.TemporalFormulaRun
 public import Lantana.BaseLogic.BigOp
-public import Lantana.BaseLogic.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.GhostVar
 public import Lantana.Trace.CrashRegistry.Bookkeeping
 
 /-! # The crash registry: definitions, opening, starting and the guarantee

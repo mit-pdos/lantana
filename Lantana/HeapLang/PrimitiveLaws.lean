@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ghost.Lib.GenHeap
-public import Lantana.BaseLogic.Ghost.Lib.GhostMap
+public import Lantana.BaseLogic.Ghost.GenHeap
+public import Lantana.BaseLogic.Ghost.GhostMap
 public import Lantana.HeapLang.Fairness
 public import Lantana.ProgramLogic.EctxLifting
 
