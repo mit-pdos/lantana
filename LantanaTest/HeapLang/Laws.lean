@@ -269,6 +269,18 @@ example (n : Nat) (Φ : Val → IProp GF) :
   iapply lwp_value'
   iapply H $$ HT HG HF
 
+/-- With the fuel of the four steps before it only, `lwp_pures` stops before the recursive
+call; the run is not stopped by hand. -/
+example (Φ : Val → IProp GF) :
+    threadExpr i C hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #2) ∗
+      thCarriers i G ∗ Obl.fuels G 4 ∗
+      (threadExpr i C hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #1) -∗
+        lWP hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #1) @ s; i; E {{ Φ }})
+      ⊢ lWP hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #2) @ s; i; E {{ Φ }} := by
+  iintro ⟨HT, HG, HF, H⟩
+  lwp_pures
+  iapply H $$ HT
+
 /-- `lwp_pure` finds the token. -/
 example (Φ : Val → IProp GF) :
     threadExpr i C hl((if #true then #1 else #2) + #3) ∗ thCarriers i G ∗
