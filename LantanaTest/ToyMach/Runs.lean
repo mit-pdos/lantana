@@ -106,7 +106,8 @@ section Item5
 variable {τ : Trace (EventCfg Expr State Event)}
 
 /-- Item 5 from the device's promises, on a behavior. -/
-example (hbeh : isBehavior τ) (h : devPopsLive τ) : bytesLive τ := bytesLive_of_devPopsLive hbeh h
+example (hbeh : isBehavior τ) (h : devPopsOrOver τ) : bytesLive τ :=
+  bytesLive_of_devPopsOrOver hbeh h
 
 /-- The premise written out: for every era `g` and count `e`, one more pop. -/
 example (hbeh : isBehavior τ)
@@ -116,26 +117,26 @@ example (hbeh : isBehavior τ)
           σ.Live g ∧ (e < (openBytes es).length ∨ σ.m.queue = [])) ∨ₜ
         TrProp.state fun σ _ => g < σ.gen)) τ) :
     bytesLive τ :=
-  bytesLive_of_devPopsLive hbeh h
+  bytesLive_of_devPopsOrOver hbeh h
 
 /-- The first byte an era sends is eventually emitted, or the power is off. -/
-example (hbeh : isBehavior τ) (h : devPopsLive τ) (g : Nat) :
+example (hbeh : isBehavior τ) (h : devPopsOrOver τ) (g : Nat) :
     ((TrProp.stateEvents fun σ es _ => σ.Live g ∧ σ.m.queue ≠ [] ∧ openBytes es = [])
       ⇝ₜ ((TrProp.stateEvents fun σ es _ => σ.Live g ∧ openBytes es ≠ []) ∨ₜ
         TrProp.state fun σ _ => σ.pow = false)) τ := by
   refine TrProp.leadsTo_mono (fun _ ⟨hl, hq, ho⟩ => ⟨hl, ?_⟩)
     (TrProp.or_mono (fun _ ⟨hl, ho⟩ => ⟨hl, List.ne_nil_of_length_pos ho⟩) (TrProp.subset_refl _))
-    τ (bytesLive_of_devPopsLive hbeh h g 0)
+    τ (bytesLive_of_devPopsOrOver hbeh h g 0)
   rw [ho, List.length_nil, Nat.zero_add]
   exact List.length_pos_iff.mpr hq
 
 /-- Item 5 in the plain form, where the power eventually stays on. -/
-example (hbeh : isBehavior τ) (h : devPopsLive τ)
+example (hbeh : isBehavior τ) (h : devPopsOrOver τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ (∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
         σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
       ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ :=
-  eventually_forall_leadsTo_of_bytesLive (bytesLive_of_devPopsLive hbeh h) hon
+  eventually_forall_leadsTo_of_bytesLive (bytesLive_of_devPopsOrOver hbeh h) hon
 
 end Item5
 

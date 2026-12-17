@@ -37,7 +37,7 @@ example (τ : Trace (EventCfg Expr State Event)) (h : (□ₜ toySpec) τ) (g : 
       ((openBytes τ.events).length < (openBytes ({ τ with pos := m } : Trace _).events).length ∨
         (τ.seq m).cfg.2.m.queue = [])) ∨ g < (τ.seq m).cfg.2.gen) := by
   obtain ⟨m, hm, h'⟩ := TrProp.leadsTo_iff.mp
-    (always_toySpec_external_subset_devPopsLive τ h g (openBytes τ.events).length) τ.pos
+    (always_toySpec_external_subset_devPopsOrOver τ h g (openBytes τ.events).length) τ.pos
     (Nat.le_refl _) ⟨hl, rfl, hq⟩
   exact ⟨m, hm, h'⟩
 

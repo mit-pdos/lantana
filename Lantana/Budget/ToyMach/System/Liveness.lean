@@ -30,13 +30,13 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
   obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
-    (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsLive)
+    (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsOrOver)
     (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
       (TrProp.and_intro always_toySpec_external_subset_resvSafe
         (TrProp.and_intro always_toySpec_external_subset_secHaltsOrOver
-          always_toySpec_external_subset_devPopsLive)))
+          always_toySpec_external_subset_devPopsOrOver)))
     τ hbeh hfair hhold hpos hinit toy_start
-  exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsLive hbeh h₅⟩
+  exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsOrOver hbeh h₅⟩
 
 /-- The toy's theorem under strong fairness, as `ToyMach.toy_theorem_of_strongFair`, from the proofs
 with units. -/

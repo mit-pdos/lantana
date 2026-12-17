@@ -11,7 +11,7 @@ public import Lantana.Trace.CrashRegistry.Traces
 /-! # ToyMach: items 4 and 5
 
 The logic's side of the two liveness items, from the reading of the global formula: the
-secondaries' promises give `secHaltsOrOver` and the device's give `devPopsLive`.  On a behavior
+secondaries' promises give `secHaltsOrOver` and the device's give `devPopsOrOver`.  On a behavior
 they give items 4 and 5, and their plain form where the power eventually stays on.  The toy's
 theorem is in `Lantana.ToyMach.System.Liveness`.
 See `docs/toymach.md`, §10. -/
@@ -60,8 +60,8 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     · exact .inr ⟨g', hg, TrProp.always_elim τ' hs⟩
 
 /-- The logic's side of item 5. -/
-theorem always_toySpec_external_subset_devPopsLive :
-    (□ₜ toySpec) ⊆ devPopsLive := by
+theorem always_toySpec_external_subset_devPopsOrOver :
+    (□ₜ toySpec) ⊆ devPopsOrOver := by
   intro τ h g e
   refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings g')
     (D := TrProp.state fun σ _ => σ.pow = false) (fun g' => TrProp.state fun σ _ => σ.gen = g')

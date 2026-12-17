@@ -945,7 +945,7 @@ with "generation `g` is over" in place of "the power is off":
 | item | the logic's side | proved by |
 |---|---|---|
 | 4 | `secHaltsOrOver`: whenever era `g` is live, eventually its secondary has halted or `g < gen` | `always_toySpec_external_subset_secHaltsOrOver` |
-| 5 | `devPopsLive`: whenever era `g` is live with `e` bytes emitted and a non-empty queue, eventually it is live with more than `e` emitted or an empty queue, or `g < gen` | `always_toySpec_external_subset_devPopsLive` |
+| 5 | `devPopsOrOver`: whenever era `g` is live with `e` bytes emitted and a non-empty queue, eventually it is live with more than `e` emitted or an empty queue, or `g < gen` | `always_toySpec_external_subset_devPopsOrOver` |
 
 Each is `leadsTo_of_groups` and `eventually_of_spec` (`docs/crash-registry.md`, §8) on the
 era's readings: the escape is "the power is off", the current group is the generation, and
@@ -968,11 +968,11 @@ Both rest on the steps: no step lowers the generation (`gen_le_of_primStep`,
 it appends to the queue and emits nothing, or pops the queue's head and emits it
 (`exists_queue_eq_append_of_hartStep`, `primStep_cases_of_live`, `traceStep_cases_of_live`).
 
-3. Item 5, by induction.  From `devPopsLive` and the facts: where era `g` is live with
+3. Item 5, by induction.  From `devPopsOrOver` and the facts: where era `g` is live with
 `e` bytes emitted and byte `n ≥ e` sent, eventually more than `e` are emitted or the power
-is off (`leadsTo_pop_of_devPopsLive`); while byte `n` is not emitted the queue is not empty,
+is off (`leadsTo_pop_of_devPopsOrOver`); while byte `n` is not emitted the queue is not empty,
 so the step repeats, by induction on `n - e` with `leadsTo_or_trans`
-(`bytesLive_of_devPopsLive`).
+(`bytesLive_of_devPopsOrOver`).
 
 The corollary.  Where the power eventually stays on, the exception stops, and the plain
 forms hold from one position on for every `g` and `n`
