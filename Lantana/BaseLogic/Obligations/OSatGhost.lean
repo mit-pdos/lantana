@@ -26,20 +26,6 @@ namespace Lantana.Model
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 
-namespace Obligation
-
-/-- Whether an obligation is discharged: the status kept by the state ghost map. -/
-def isDischarged : Obligation → Bool
-  | assigned _ _ => false
-  | discharged => true
-
-@[simp] theorem isDischarged_assigned {a : Fuel} {t : ThreadId} :
-    (assigned a t).isDischarged = false := rfl
-
-@[simp] theorem isDischarged_discharged : discharged.isDischarged = true := rfl
-
-end Obligation
-
 /-! ## Ghost state -/
 
 /-- The ghost names of the per-obligation cameras: the bound and the bank. -/

@@ -55,6 +55,16 @@ def Keep : Obligation → Obligation → Prop
   | discharged, discharged => True
   | _, _ => False
 
+/-- Whether an obligation is discharged: the status that the state ghost map keeps. -/
+def isDischarged : Obligation → Bool
+  | assigned _ _ => false
+  | discharged => true
+
+@[simp] theorem isDischarged_assigned {a : Fuel} {t : ThreadId} :
+    (assigned a t).isDischarged = false := rfl
+
+@[simp] theorem isDischarged_discharged : discharged.isDischarged = true := rfl
+
 /-- The order on obligations seen by adequacy: `g₁ ≤ g₂` when `g₂` can follow `g₁`. The fuel
 does not increase, and it decreases strictly if the owner changes; an assigned obligation may
 become discharged, and a discharged one stays discharged. -/
