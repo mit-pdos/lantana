@@ -22,9 +22,9 @@ public import Lantana.HeapLang.Examples.Queue
 `exG Idx` of `Lantana/HeapLang/Examples/Cameras.lean`. The instances of `exG Idx` are found at the
 closed world, among them `TemporalGpreS Idx Exp State Empty (ExFairGF Idx)` and
 `HeapStateGpreS (ExFairGF Idx)`; the classes of the examples are given here, but the handoff's,
-which its client gives (`HandoffClient`), since the handoff's task is a known claim. An example
-adds a camera by a slot of `exG` with its instance in `Cameras.lean`, or by an instance of its
-class at the end of this file.
+which its client gives (`HandoffClient`): the handoff stores known claims, of the combined
+foundation, and this world is of the ranks alone. An example adds a camera by a slot of `exG`
+with its instance in `Cameras.lean`, or by an instance of its class at the end of this file.
 -/
 
 @[expose] public noncomputable section

@@ -51,8 +51,7 @@ theorem isTask_set (B : F.Budgeted) (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h 
   have hfs := B.set_spec
   refine Task.Budgeted.isKnownTask_intro h HasRank.fits ?_
   unfold Task.Budgeted.taskAt
-  iintro ⟨Htk, Hkk, #Hflag⟩
-  iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK'⟩
+  iintro ⟨Htk, Hkk, #Hflag⟩ %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK'⟩
   iapply hfs 0 i' x G' p' K'' k ℓf C' $$ [HT' HG' HB' HK' Hkk Htk]
   · iframe
     isplitl

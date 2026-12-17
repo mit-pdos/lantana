@@ -67,8 +67,7 @@ theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
   obtain ⟨μfs, hfs⟩ := F.set_spec
   refine Task.isKnownTask_intro h μfs HasRank.fits ?_
   unfold Task.taskAt
-  iintro ⟨Htk, Hkk, #Hflag⟩
-  iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
+  iintro ⟨Htk, Hkk, #Hflag⟩ %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
   iapply hfs i' x G' p' K'' k ℓf C' $$ [HT' HG' HF' HK' Hkk Htk]
   · iframe
     isplitl
