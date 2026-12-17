@@ -11,14 +11,11 @@ public import Lantana.HeapLang.Examples.TicketLock
 /-! # The ticket lock whose guarantee records that `next` never decreases
 
 The program and the specifications of `TicketLock`, for a lock invariant that keeps `next` by
-`monoCell`: half of `next`'s points-to beside `nextGe γm next n`, a registration of the mono cell
-`monoInv γm next`, which holds the other half and the authority over the lower bounds of `next`.
-The registration reads on traces as `nextGeTrSpec next n` (`next ≥ n`, or `next` freed); it is
-the only guarantee of the examples proved by hand (`guar_monoInv`). `faa` raises the authority and
-registers the cell again; `free` leaves half of the freed points-to in it. The guarantees keep the
-registration, so a lock that cannot be deleted is starvation free with no hypothesis about `next`
-(`aliveFairLock_starvationFree`).
-
+`monoCell`: half of `next`'s points-to beside a registration of the mono cell, which holds the
+other half and the authority over the lower bounds of `next`. The registration reads on traces as
+`next ≥ n`, or `next` freed; it is the only guarantee of the examples proved by hand
+(`guar_monoInv`). The guarantees keep the registration, so a lock that cannot be deleted is
+starvation free with no hypothesis about `next` (`aliveFairLock_starvationFree`).
 See `TicketLock.NextCell` for what the lock invariant asks of its part of `next`.
 -/
 
@@ -37,7 +34,6 @@ open scoped Iris.Std.PartialMap
 /-- The namespace of the mono cell. -/
 def monoN : Namespace := ticketLockN.@"mono"
 
-/-- The mono cell's namespace is outside the invariant's. -/
 theorem monoN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) : (↑monoN : CoPset) ⊆ E \ ↑invN := by
   intro p hp
   refine Iris.Std.LawfulSet.mem_diff.mpr ⟨nclose_subseteq' _ h p hp, fun h' => ?_⟩
@@ -247,7 +243,6 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     [HasRank R r] : Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- An alive lock is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R :=
   TicketLock.isFairLockAliveWith_isFairLockWith _ tl γ.toTicketLockName R
@@ -335,10 +330,8 @@ end Specs
 
 /-! ## Temporal guarantees
 
-As in `TicketLock`: the guarantees keep the trace content of the invariants (the values of
-`next` and `curr`, the `finallyI` of the unlock obligation of ticket `c + 1`) and, here, the
-mono cell's registration for the current `n`, `□ₜ nextGeTrSpec next n`; the ghost conjuncts are
-dropped. The token's invariant and its guarantee are those of `TicketLock`. -/
+Those of `TicketLock`, which keep the trace content of the invariants, and the mono cell's
+registration for the current `n`, `□ₜ nextGeTrSpec next n`. -/
 
 section Guarantee
 
@@ -459,8 +452,7 @@ end Guarantee
 
 /-! ## Progress of the lock, at the level of traces
 
-The notions of `TicketLock` (`TicketLock.releaseProgress`, `TicketLock.nextMonotone`,
-`TicketLock.starvationFree`): a lock that cannot be deleted makes release progress, and here its
+A lock that cannot be deleted makes release progress (`TicketLock.releaseProgress`), and here its
 `next` never decreases, hence it is starvation free. -/
 
 section Trace

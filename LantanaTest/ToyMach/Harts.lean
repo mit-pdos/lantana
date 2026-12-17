@@ -6,11 +6,11 @@ module
 
 public import Lantana.ToyMach.System.Harts
 
-/-! Tests for the two harts with their promises: the power-on on the registry, after which the
-invariant on the flag is allocated from what the power-on hands out, the proofs' half of the
-stores at the reset machine and the primary's promise, and the two harts' weakest preconditions
-are given at their thread ids, the counts zero and their bills, by `primary_spec` and
-`secondary_spec`. -/
+/-! # Tests of the two harts with their promises
+
+The power-on on the registry, after which the invariant on the flag is allocated from what the
+power-on hands out, and the two harts run by `primary_spec` and `secondary_spec`.
+See `docs/toymach.md`, §8. -/
 
 namespace LantanaTest.ToyMach
 
@@ -30,13 +30,9 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
 
 variable {g : Nat}
 
-/-- The power-on on the registry, with the reserves `primaryReserve` and `secondaryReserve`, the
-events in an invariant, the era's invariant on what was sent and its formula on the reservation
-allocated by an assumed model update from a quarter of the bytes emitted, and the device's and
-the power thread's weakest preconditions assumed: after the step, the invariant on the flag is
-allocated from the proofs' half of the stores at the reset machine and the primary's promise, and
-the two harts run at their thread ids from the counts zero with their promises in their
-bills. -/
+/-- The power-on with the harts' reserves, the era's invariants allocated by an assumed model
+update and the other threads' weakest preconditions assumed: the invariant on the flag is
+allocated, and the two harts run from the counts zero with their promises in their bills. -/
 example (i : ThreadId) (μ₃ : Measure) :
     inv hartsEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗

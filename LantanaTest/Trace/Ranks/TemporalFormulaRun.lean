@@ -6,10 +6,12 @@ module
 
 public import Lantana.Trace
 
-/-! Tests for the run of the trace layer: the guarantee of the Flag shape, an always of an until
-or a discharge, with the ranks found by instance search (the until at `succ zero`, the always at
-`succ (succ zero)`), once by the guarantee rules and once by inference at the rank found
-(`GuarOfAt`). -/
+/-! # Tests of the run of the trace layer
+
+The guarantee of the shape of the flag, an always of an until or a discharge, with the ranks
+found by instance search (the until at `succ zero`, the always at `succ (succ zero)`), once by the
+guarantee rules and once by inference at the rank found (`GuarOfAt`).
+See `Lantana/Trace/Ranks/TemporalFormulaRun.lean`. -/
 
 namespace LantanaTest.Trace.Ranks.TemporalFormulaRun
 

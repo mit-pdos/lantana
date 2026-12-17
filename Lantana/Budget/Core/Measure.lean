@@ -66,7 +66,6 @@ theorem embed_lt_embed {A : Type} {r : A → A → Prop} (hwf : WellFounded r) {
     (h : r a' a) : (⟪hwf, a'⟫ : Measure) < ⟪hwf, a⟫ :=
   fun ℓ => rep_embed_lt ℓ hwf h
 
-/-- `ℵ` is above every rank. -/
 theorem embed_lt_large {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
     (⟪hwf, a⟫ : Measure) < ℵ :=
   fun ℓ => rep_large_lt ℓ hwf a

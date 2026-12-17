@@ -12,7 +12,7 @@ The client `Lantana.HeapLang.Examples.FlagClient` at the stable flag (`FlagStabl
 program, the specifications, the resources and the proofs are `FlagClient`'s. The until of the
 stable flag's token has the right formula `□ₜ (xLoc ↦ 1)`, so `flagClient_adequacy` exports the
 stable flag's `isFlagTr xLoc`, and once the flag is `1` it stays `1` (`flagClient_flag_stays`),
-which the guarantee of `Flag` does not give. -/
+which the guarantee of `Flag` does not give. See `docs/paper-correspondence.md`, §6. -/
 
 @[expose] public noncomputable section
 

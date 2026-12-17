@@ -8,13 +8,10 @@ public import Lantana.HeapLang.Examples.TicketLock.Invariant
 
 /-! # The ticket lock: guarantees and traces
 
-The guarantees `guar_isFairLock` and `guar_isFairLockAlive` (with `IntoGuarAt` instances) keep
-the trace content of the invariants (`next`, `curr` and the holder's `finallyI`) and drop the
-ghost conjuncts; `isFairLock_register_alive` registers the invariant of a lock that cannot be
-deleted under its alive branch. At the level of traces a lock that cannot be deleted makes
-release progress (`aliveFairLock_releaseProgress`), and with `next` monotone, which this
-guarantee does not record, it is starvation free (`releaseProgress_starvationFree`).
-
+The guarantees of the lock keep the trace content of its invariants (`next`, `curr` and the
+holder's `finallyI`) and drop the ghost conjuncts; a lock that cannot be deleted registers its
+invariant under its alive branch. At the level of traces such a lock makes release progress, and
+with `next` monotone, which this guarantee does not record, it is starvation free.
 See `Lantana/HeapLang/Examples/TicketLockMono.lean` for a guarantee that records it.
 -/
 
@@ -28,9 +25,8 @@ open scoped Iris.Std.PartialMap
 
 /-! ## Temporal guarantees
 
-The guarantees keep the trace content of the invariants: the values of `next` and `curr`, and
-the `finallyI` of the unlock obligation of ticket `c + 1`. The ghost conjuncts are dropped, and
-the guarantees are proved with the rules of `GuaranteeRules`. -/
+The guarantees keep the values of `next` and `curr` and the `finallyI` of the unlock obligation of
+ticket `c + 1`, and drop the ghost conjuncts. -/
 
 section Guarantee
 
@@ -76,7 +72,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 omit [TicketLockG GF] in
-/-- Dropping the left resource of a separating conjunction. -/
 theorem guar_sep_drop {P Q : IProp GF} {r t : GF.I} [HasRank Q r] [HasRank iprop(P ∗ Q) t]
     {G : TrProp (EventCfg Exp State Empty)} (hr : r ≤ t) (h : ⊢ Q ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
@@ -88,7 +83,6 @@ theorem guar_sep_drop {P Q : IProp GF} {r t : GF.I} [HasRank Q r] [HasRank iprop
   iexact HQ
 
 omit [TicketLockG GF] in
-/-- Dropping the right resource of a separating conjunction. -/
 theorem guar_sep_drop_right {P Q : IProp GF} {r t : GF.I} [HasRank P r] [HasRank iprop(P ∗ Q) t]
     {G : TrProp (EventCfg Exp State Empty)} (hr : r ≤ t) (h : ⊢ P ⊨ₜ G) :
     ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
@@ -100,7 +94,6 @@ theorem guar_sep_drop_right {P Q : IProp GF} {r t : GF.I} [HasRank P r] [HasRank
   iexact HP
 
 omit [TicketLockG GF] in
-/-- A pure fact, read as a weaker one. -/
 theorem guar_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
     ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₜ : TrProp (EventCfg Exp State Empty)) :=
   (guarAt_pure φ).trans (guarAt_weaken (fun _ => h))
@@ -272,7 +265,6 @@ section Trace
 def trPointsTo (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
   TrProp.state (PointsToSat l (DFrac.own 1) v)
 
-/-- A location holds one value at a time (`HeapLang.pointsToTr_agree`, at a trace). -/
 theorem state_pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val}
     {τ : Trace (EventCfg Exp State Empty)}
     (h₁ : TrProp.state (PointsToSat l dq₁ v₁) τ) (h₂ : TrProp.state (PointsToSat l dq₂ v₂) τ) :

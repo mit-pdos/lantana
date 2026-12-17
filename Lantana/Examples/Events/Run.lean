@@ -22,7 +22,6 @@ namespace Lantana.Events
 open Lantana
 open scoped Lantana.TrProp
 
-/-- A step of a thread emits the events of the step from the state. -/
 theorem eq_stepEvents_of_threadStep {i : ThreadId} {ρ ρ' : Cfg Exp St} {es : List Nat}
     (h : ThreadStep i ρ es ρ') : es = stepEvents ρ.2 := by
   cases h with
@@ -31,7 +30,6 @@ theorem eq_stepEvents_of_threadStep {i : ThreadId} {ρ ρ' : Cfg Exp St} {es : L
     cases hst
     rfl
 
-/-- The step of the counter from the state `n` is a trace step of thread `0`. -/
 theorem traceStep_count (n : St) :
     TraceStep 0 ([Exp.count], n) (stepEvents n) ([Exp.count], n + 1) :=
   .inl (.step (e₁ := Exp.count) (e₂ := Exp.count) (efs := []) rfl
@@ -46,13 +44,11 @@ def run (es₀ : List Nat) : Nat → EventCfg Exp St Nat
 theorem run_cfg (es₀ : List Nat) (k : Nat) : (run es₀ k).cfg = ([.count], k) := by
   cases k <;> rfl
 
-/-- The step of the run from position `k` is the step of the counter. -/
 theorem step_run (es₀ : List Nat) (k : Nat) :
     ThreadSystem.step 0 (run es₀ k) (run es₀ (k + 1)) := by
   rw [EventCfg.step_def, run_cfg, run_cfg]
   exact traceStep_count k
 
-/-- The counter is the only active thread of the run. -/
 theorem active_run_iff {es₀ : List Nat} {k : Nat} {i : ThreadId} :
     ThreadSystem.active i (run es₀ k) ↔ i = 0 := by
   rw [EventCfg.active_def, run_cfg]
@@ -64,12 +60,10 @@ theorem active_run_iff {es₀ : List Nat} {k : Nat} {i : ThreadId} :
   · rintro rfl
     exact ⟨.count, rfl, rfl, id⟩
 
-/-- The run is a behavior of the thread system of runs. -/
 theorem isBehavior_run (es₀ : List Nat) :
     isBehavior (⟨0, run es₀⟩ : Trace (EventCfg Exp St Nat)) :=
   isBehavior_iff.mpr fun m _ => ⟨0, step_run es₀ m⟩
 
-/-- The run is fairly scheduled: the counter steps at every position. -/
 theorem fairScheduling_run (es₀ : List Nat) :
     fairScheduling (⟨0, run es₀⟩ : Trace (EventCfg Exp St Nat)) := by
   intro i hinf

@@ -441,7 +441,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- The measure of `putTask` (`putTask_spec`). -/
 def putMeasure : Measure := Classical.choose (putTask_spec (GF := GF) r)
 
-/-- `putTask_spec` at its measure `putMeasure r`. -/
 theorem putTask_spec_putMeasure : ∀ (X : lwp.Hyp Exp Val GF) (i : ThreadId) (G : OblIds)
     (p : Parent) (K B : OblIds) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
@@ -529,7 +528,6 @@ theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) {i : ThreadId} {
     isTaskQueue r ql γ ℓ ∗ lWP[putSpec r ql ℓ] e @ i; E {{ Φ }} ⊢ lWP e @ i; E {{ Φ }} :=
   (putSpec_implementedBy r ql γ ℓ).close_empty
 
-/-- The tasks of a queue run with its handle. -/
 theorem runs_taskQ (ql : Val) (γ : QueueName) (ℓ : Layer) : Runs r (taskQ r ql ℓ) ql γ ℓ :=
   fun _ _ _ _ => putSpec_close r ql γ ℓ
 

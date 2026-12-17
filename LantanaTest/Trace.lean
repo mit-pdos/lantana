@@ -6,13 +6,14 @@ module
 
 public import Lantana.Trace
 
-/-! Tests for the core of the trace layer, over any world with the instances of the layer: the
-invariant terms of the formulas, with the guarantees of their contents, make the interpretations
-of their registry entries, and a record entry reads the record at its position (E3); inference
-at the rank found for a formula, from instances of its parts with rank side conditions
-(`RankLe`), also at a symbolic rank and at a goal rank that is not normalised (E1); and
-`guar_or` at the common rank of a state fact of rank zero and a proposition of rank
-`succ zero`. -/
+/-! # Tests of the core of the trace layer
+
+Over any world with the instances of the layer: the invariant terms of the formulas, with the
+guarantees of their contents, make the interpretations of their registry entries, and a record
+entry reads the record at its position; inference at the rank found for a formula, from instances
+of its parts with rank side conditions (`RankLe`), also at a symbolic rank and at a goal rank that
+is not normalised; and `guar_or` at the common rank.
+See `docs/adequacy.md`, §2. -/
 
 namespace LantanaTest.Trace
 
@@ -27,7 +28,7 @@ variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Even
   [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
-/-! ## E3: the registry entries of the formulas -/
+/-! ## The registry entries of the formulas -/
 
 section E3
 variable (N : Namespace) (k : OblId) (P Q : IProp GF)
@@ -61,10 +62,10 @@ example {s : GF.I} (n : Nat) :
 
 end E3
 
-/-! ## E1: inference at the rank found, with rank side conditions
+/-! ## Inference at the rank found, with rank side conditions
 
-The instances of the parts `B`, `C x` and `R` hold at every rank above their own (`RankLe`), as
-the instances of the examples' definitions do. -/
+The instances of the parts hold at every rank above their own (`RankLe`), as the instances of the
+examples' definitions do. -/
 
 section E1
 

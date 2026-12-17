@@ -6,8 +6,11 @@ module
 
 public import Lantana.ToyMach.System.Liveness
 
-/-! Tests for the safety half of the toy's theorem: the theorem on the behaviors where every
-action is strongly fair, and its safety items read at a position. -/
+/-! # Tests of the safety half of the toy's theorem
+
+The theorem on the behaviors where every action is strongly fair, and its safety items read at a
+position.
+See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section
 

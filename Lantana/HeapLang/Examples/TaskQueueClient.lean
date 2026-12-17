@@ -68,7 +68,6 @@ abbrev ℓq : Layer := 2
 /-- The layer of the flag's obligation. -/
 abbrev ℓf : Layer := ℓq.succ.succ
 
-/-- The tasks of the queue are at layer `1 < ℓq`. -/
 theorem ℓq_cond : (1 : Layer) < ℓq := Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)
 
 theorem one_le_ℓf : (1 : Layer) ≤ ℓf :=
@@ -475,7 +474,7 @@ is held, it is eventually released. -/
 def rQueue : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ (∃ₜ (next : Loc) (curr : Loc), releaseProgress next curr)
 
-/-- What the commitments guarantee, over a flag that guarantees `flagTr`. -/
+/-- What the commitments guarantee over a flag, from the flag's guarantee. -/
 def gMain (flagTr : Loc → TrProp (EventCfg Exp State Empty)) (i : ThreadId) :
     TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ

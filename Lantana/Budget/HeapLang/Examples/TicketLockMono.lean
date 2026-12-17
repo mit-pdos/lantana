@@ -62,7 +62,6 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     [HasRank R r] : Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- An alive lock is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R :=
   TicketLock.Budgeted.isFairLockAliveWith_isFairLockWith _ tl γ.toTicketLockName R

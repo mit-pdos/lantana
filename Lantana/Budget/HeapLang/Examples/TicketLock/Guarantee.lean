@@ -8,11 +8,8 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock.Invariant
 
 /-! # The ticket lock with units: guarantees
 
-The guarantees of `TicketLock` (its trace specifications, `guar_isFairLock`,
-`guar_isFairLockAlive`, their `IntoGuarAt` instances and `isFairLock_register_alive`), proved for
-the invariant of this lock, whose holder's part differs only in ghost state.
-
-See `Lantana/HeapLang/Examples/TicketLock/Guarantee.lean` for the traces.
+The guarantees of `TicketLock`, proved for the invariant of this lock, whose holder's part differs
+only in ghost state. See `Lantana/HeapLang/Examples/TicketLock/Guarantee.lean` for the traces.
 -/
 
 @[expose] public noncomputable section

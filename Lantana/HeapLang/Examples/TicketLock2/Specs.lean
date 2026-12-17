@@ -8,14 +8,11 @@ public import Lantana.HeapLang.Examples.TicketLock2.Invariant
 
 /-! # The starvation-free ticket lock: specifications
 
-* `init_spec` (measure `4`): the cells, ticket `0` with a discharged obligation, and the lock,
-  whose invariant is allocated later for any `R`.
-* `acquire_spec` (measure `1` at the layer `ℓ + aleph`, lowered to `ℓ + ω`): `faa` takes the
-  ticket `my` and allocates its unlock obligation `κu` at `ℓ + (my + 1)`; the spin loop
-  (`acquire_spin`) is a witness induction on the previous holder's obligation, each unsuccessful
-  pass giving `50` units of fuel at `ℓ + (my + 1)` to every child.
-* `release_spec` (measure `100`): the store to `curr` discharges `κu` with `curr ↦ u + 1 ∗ R`.
-
+The specifications of `init`, `acquire` and `release`. `acquire` takes the ticket `my` with `faa`
+and allocates its unlock obligation at `ℓ + (my + 1)`; its spin loop is a witness induction on the
+previous holder's obligation, each unsuccessful pass giving `50` units of fuel at `ℓ + (my + 1)`
+to every child, and its fuel is at `ℓ + aleph`, lowered to `ℓ + ω`. `release` discharges the
+unlock obligation with `curr ↦ u + 1 ∗ R` by its store to `curr`.
 See `Lantana/HeapLang/Examples/TicketLock2/Invariant.lean` for the invariant.
 -/
 

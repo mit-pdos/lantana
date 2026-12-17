@@ -8,13 +8,14 @@ public import LantanaTest.Trace.Cameras
 public import Lantana.ProgramLogic.Combined.Formula
 public import NoStepIndex.ProgramLogic.Formula.Invariants
 
-/-! Tests for closed worlds (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), with `Iris` and `Lantana`
-open and no instance or rank written: at a closed world of one camera, numerals in binders,
-comparisons of ranks by `rank_decide`, invariants nested three deep, soundness; at the closed
-world of the same camera with names, its ranks and the reading of its names; at a world of
-formulas, a native invariant at the label of the native code of its body; at the closed
-world of `LantanaTest.Trace.Cameras`, the interpretation in context, and the model allocated with a
-model update that opens an invariant, run against the model. -/
+/-! # Tests of closed worlds
+
+With `Iris` and `Lantana` open and no instance or rank written. At a closed world of one camera:
+numerals in binders, `rank_decide`, invariants nested three deep, soundness; with names: its
+ranks and the reading of its names; at a world of formulas: a native invariant is at the label of
+the native code of its body; at the closed world of `LantanaTest.Trace.Cameras`: the model,
+allocated and run under a model update that opens an invariant.
+See `Lantana/BaseLogic/Ranks/ClosedWorld.lean`. -/
 
 namespace LantanaTest.BaseLogic.Ranks.ClosedWorld
 
@@ -91,7 +92,7 @@ example (P Q : IProp OneGF) {r : OneGF.I} [HasRank P r] : P ∗ (P -∗ P ∗ Q)
   imodintro
   iexact HQ
 
-/-- Soundness at the closed world: a pure fact stored in an invariant, read under the update. -/
+/-- Soundness: a pure fact stored in an invariant, read under the update. -/
 example (φ : Prop) (hφ : φ) : φ := by
   refine fupd_soundness_emp OneGF ?_
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv

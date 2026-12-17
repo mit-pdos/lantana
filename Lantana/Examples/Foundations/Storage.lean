@@ -10,11 +10,10 @@ public import NoStepIndex.Model.Ghost.Saved
 /-! # Higher-order storage, by ranks alone
 
 Stratification with no knowledge. In a world with invariants and saved propositions, a body `P`
-of rank `r` is stored natively, and its handle, of rank `Rank.succ r`, is stored in turn: in an
-invariant (`inv_inv_alloc`, opened in two steps by `inv_inv_acc`) and as a saved proposition
-(`saved_inv_alloc`, read back exactly by `saved_inv_acc`). Every rank is found by instance search.
-A program that stores judgments of code by ranks alone is the client of the task queue
-(`Lantana/HeapLang/Examples/TaskQueueClient.lean`). -/
+of rank `r` is stored natively, and its handle, of rank `Rank.succ r`, is stored in turn, in an
+invariant and as a saved proposition, and read back. Every rank is found by instance search. A
+program that stores judgments of code by ranks alone is the client of the task queue
+(`Lantana/HeapLang/Examples/TaskQueueClient.lean`). See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
 
@@ -34,15 +33,15 @@ variable {GF : WorldSig.{u}} [InvGS GF] {P : IProp GF} {r : GF.I} [HasRank P r]
 invariant that holds it `Rank.succ (Rank.succ r)`. -/
 example : HasRank (inv N' (inv N P)) (Rank.succ (Rank.succ r)) := inferInstance
 
-/-- **An invariant holds the handle of an invariant.** From `P`, allocate `inv N P`, then the
-invariant that holds that handle, one rank up. -/
+/-- An invariant holds the handle of an invariant: from `P`, allocate `inv N P`, then the invariant
+that holds that handle, one rank up. -/
 theorem inv_inv_alloc : P ⊢ |={E}=> inv N' (inv N P) := by
   iintro HP
   imod inv_alloc N E P $$ HP with #H
   iapply inv_alloc N' E (inv N P) $$ H
 
-/-- **Opening it in two steps**: the outer invariant gives the handle of the inner one, which
-gives `P` itself. -/
+/-- Opening it in two steps: the outer invariant gives the handle of the inner one, which gives `P`
+itself. -/
 theorem inv_inv_acc (hN : ↑N ⊆ E) (hN' : ↑N' ⊆ E) :
     inv N' (inv N P) ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
   iintro #H
@@ -52,7 +51,7 @@ theorem inv_inv_acc (hN : ↑N ⊆ E) (hN' : ↑N' ⊆ E) :
 
 variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F]
 
-/-- **A saved proposition holds the handle of an invariant**, at the rank of that handle. -/
+/-- A saved proposition holds the handle of an invariant, at the rank of that handle. -/
 theorem saved_inv_alloc :
     P ⊢ |={E}=> ∃ γ, savedProp InvGS.interp (Rank.succ r) γ (inv N P) := by
   iintro HP
@@ -62,8 +61,8 @@ theorem saved_inv_alloc :
   iexists γ
   iexact H
 
-/-- **Reading it back**: a proposition `Q` saved under the same ghost name is the handle
-itself, so `Q` opens the invariant. -/
+/-- Reading it back: a proposition `Q` saved under the same ghost name is the handle itself, so `Q`
+opens the invariant. -/
 theorem saved_inv_acc (γ : GName) (Q : IProp GF) (hN : ↑N ⊆ E) :
     savedProp InvGS.interp (Rank.succ r) γ (inv N P) ∗ savedProp InvGS.interp (Rank.succ r) γ Q ∗
       Q ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by

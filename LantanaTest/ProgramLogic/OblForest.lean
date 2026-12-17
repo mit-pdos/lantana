@@ -6,13 +6,14 @@ module
 
 public import Lantana.ProgramLogic
 
-/-! Tests for the interface of fairness witnesses (`Fair.*`): a count out of the initial counts
-and back, the allocation of a witness, with and without the count of its assumption, the
-package of a witness made twice from its handle, and steps run against the model with
-`mprog_modelInterp_run`: at a drop the witness allocated at the count the thread holds gets a
-credit, which `Fair.fuels_decr` spends; at a reset the count comes back incremented and the
-witness learns the grant; at a stay nothing changes; a step that names two witnesses gives each
-its outcome. Last, the rounds of a step under a fancy update, in their usual shapes. -/
+/-! # Tests of the interface of fairness witnesses
+
+A count out of the initial counts and back, the allocation of a witness with and without the
+count of its assumption, its package made twice from its handle, and steps run against the model
+with `mprog_modelInterp_run`: at a drop the witness gets a credit, at a reset the count comes back
+incremented and the witness learns the grant, at a stay nothing changes, and a step that names two
+witnesses gives each its outcome. Last, the rounds of a step under a fancy update.
+See `Lantana/ProgramLogic/OblForest.lean`. -/
 
 namespace LantanaTest.ProgramLogic.OblForest
 
@@ -52,7 +53,7 @@ variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
-/-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
+/-- A thread that holds the count `e` of `f` allocates a witness of `f` at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :
     (Fair.count f e : IProp GF) ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
   Fair.wit_alloc_of_count E f e
@@ -97,7 +98,6 @@ noncomputable def runProgress (n tc : Nat) (crashed : ThreadId → Prop) (i : Th
       ∃ FW₂, ⌜FairInvLb δ₂ FW₂⌝ ∗
         modelInterp (h ++ [(n, Ω₂)]) (a + 1) Ω₂ W₂ FW₂ n tc crashed ∗ Q)
 
-/-- A progress round at the moves `mv`, run against the model. -/
 theorem runProgress_of_mprog {n tc : Nat} {crashed : ThreadId → Prop} {mv : Idx → CounterMove}
     {i : ThreadId} {δ₁ δ₂ : Idx → Nat} (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) {h : List MEvent}
     {a : Nat} {Ω₁ : Obligations} {W₁ : Witnesses} {FW₁ : FairWitMap (Idx × FairWitness)}
@@ -232,10 +232,11 @@ section Shapes
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 variable (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (P : IProp GF)
 
-/-! The rounds of a step under a fancy update, in the shapes a proof by hand meets them. -/
+/-! ## The rounds of a step under a fancy update
 
-/-- A step of thread `i` with the counts `c` of the assumptions it grants and the fairness
-witnesses `Rf`. -/
+In the shapes a proof by hand meets them. -/
+
+/-- A step of a thread with the counts of the assumptions it grants and its fairness witnesses. -/
 example (i : ThreadId) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
         ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
@@ -254,8 +255,7 @@ example (i : ThreadId) :
   iapply H
   iframe T Cr C O
 
-/-- A step of a crashed thread `i` that grants nothing: it pays no fuel and its bill is
-emptied. -/
+/-- A step of a crashed thread that grants nothing: it pays no fuel and its bill is emptied. -/
 example {i : ThreadId} (hcr : crashed i) (hmv : GrantsOnly (fun _ => False) mv) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
         ∃ R : OblIds, Wit.layers R ∗ (thCarriers i ∅ ∗ Wit.creds R ={∅}=∗ P)) ⊢
@@ -269,7 +269,7 @@ example {i : ThreadId} (hcr : crashed i) (hmv : GrantsOnly (fun _ => False) mv) 
   iapply H
   iframe T C
 
-/-- A step of a crashed thread `i` with counts and fairness witnesses. -/
+/-- A step of a crashed thread with counts and fairness witnesses. -/
 example {i : ThreadId} (hcr : crashed i) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
         ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),

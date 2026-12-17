@@ -6,9 +6,12 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for adequacy: the two theorems at the closed world of the test cameras, for an abstract
-language, with their instances found; a closed use whose resource is an invariant at the rank
-`1`, allocated at the top level of the premise. -/
+/-! # Tests of adequacy
+
+The two theorems at the closed world of the test cameras, for an abstract language, with their
+instances found; and a closed use whose resource is an invariant at the rank `1`, allocated at
+the top level of the premise.
+See `Lantana/Trace/Ranks/Adequacy.lean`. -/
 
 namespace LantanaTest.Trace.Ranks.Adequacy
 

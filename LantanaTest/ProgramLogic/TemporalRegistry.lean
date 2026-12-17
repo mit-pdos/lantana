@@ -7,8 +7,11 @@ module
 public import LantanaTest.Trace.Cameras
 public import Lantana.HeapLang
 
-/-! Tests for the temporal registry at the closed world of `LantanaTest.Trace.Cameras` for HeapLang:
-the allocation, a registration and the marker argument. -/
+/-! # Tests of the temporal registry
+
+At the closed world of `LantanaTest.Trace.Cameras` for HeapLang: the allocation, a registration,
+the agreement of snapshots, and the marker argument.
+See `Lantana/ProgramLogic/TemporalRegistry.lean`. -/
 
 namespace LantanaTest.ProgramLogic.TemporalRegistry
 
@@ -20,7 +23,7 @@ noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Empty Exp State
 /-- The entries of the registry at the closed world. -/
 abbrev Entry := RegEntry TestGF.I (EventCfg Exp State Empty)
 
-/-! Allocation. -/
+/-! ## Allocation -/
 
 example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF, regAuth [] :=
   regGS_alloc
@@ -39,7 +42,9 @@ example (φ : TrProp (EventCfg Exp State Empty)) :
   iexists G
   iframe
 
-/-! The language of the registry is an output parameter: no annotations. -/
+/-! ## Lookups
+
+The language of the registry is an output parameter: no annotations. -/
 
 section
 variable [RegGS Exp State Empty TestGF]
@@ -75,7 +80,7 @@ example (l : List (Nat × Entry)) (j p : Nat) (e : Entry) (hj : l.length ≤ j) 
 
 end
 
-/-! Registration in the registry state, given the history. -/
+/-! ## Registration in the registry state, given the history -/
 
 section
 variable [RegGS Exp State Empty TestGF] [HistGS Exp State Empty TestGF]

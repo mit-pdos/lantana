@@ -21,3 +21,5 @@ public import Lantana.ToyMach
 public import Lantana.ToyMach.System
 public import Lantana.Budget
 public import Lantana.Examples
+
+/-! # Lantana: a separation logic for liveness, with its languages, examples and budgets -/

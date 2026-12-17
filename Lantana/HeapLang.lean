@@ -16,12 +16,8 @@ public import Lantana.HeapLang.Ranks
 
 /-! # HeapLang
 
-Lantana's HeapLang, a fork of Iris-Lean's HeapLang (its syntax differs) with labels and
-`chooseNat`, without prophecies and events, and with the state predicates that the atoms
-of temporal properties observe. `Instances` makes it an Iris-Lean
-`EctxItemLanguage` with `Obs := Empty`. `PrimitiveLaws` and `TemporalLaws` are the program
-logic: the ghost state, the step laws and the state facts; `Fairness` has the fair choices
-that a program declares (`FairChoices`); `ProofMode` has the step tactics
-(`docs/program-logic.md`, §5). They are stated over the common interface; `Ranks` has the ranks
-of the assertions in the tower.
+Lantana's HeapLang, a fork of Iris-Lean's HeapLang with labels and `chooseNat`, without
+prophecies and events: its syntax and semantics, the state predicates that the atoms of temporal
+properties observe, its program logic and fair choices over the common interface, its step
+tactics, and the ranks of its assertions in the tower. See `docs/program-logic.md`, §4.
 -/

@@ -51,7 +51,6 @@ theorem guar_true_stateEvents :
     ipureintro
     exact h
 
-/-- The always holding `True` guarantees the property. -/
 theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ gEvents :=
   guarAt_alwaysI_valid (Rank.lt_succ _) guar_true_stateEvents
 
@@ -72,10 +71,9 @@ example : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ
 
 end Guarantee
 
-/-- **The events of the counter.** On every behavior from the counter at the state `0` on which
-the counter is fairly scheduled, at every position, the events so far are the numbers below the
-state of that position that are not `2` modulo `3`. The events recorded at position `0` are
-arbitrary. -/
+/-- The events of the counter: on every behavior from the counter at the state `0` on which the
+counter is fairly scheduled, at every position, the events so far are the numbers below the state of
+that position that are not `2` modulo `3`. The events recorded at position `0` are arbitrary. -/
 theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.count], 0)) :
     ∀ k, Trace.events ⟨k, τ.seq⟩ = (List.range (τ.seq k).cfg.2).filter fun m => m % 3 ≠ 2 := by

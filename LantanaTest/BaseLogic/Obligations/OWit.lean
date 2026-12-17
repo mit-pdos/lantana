@@ -6,8 +6,11 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for the ghost state of witnesses at the closed world of `LantanaTest.Trace.Cameras`: the
-allocation of `owit`, and the allocation of a witness. -/
+/-! # Tests of the ghost state of witnesses
+
+At the closed world of `LantanaTest.Trace.Cameras`: the allocation of `owit` and of a witness,
+and the comparison of credits with the bound.
+See `Lantana/BaseLogic/Obligations/OWit.lean`. -/
 
 namespace LantanaTest.BaseLogic.Obligations.OWit
 
@@ -23,8 +26,7 @@ variable [OSatGS TestGF]
 example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF, owit ∅ :=
   owit_alloc
 
-/-- Allocate the witnesses and one assigned witness at id `0` with bound `1`; its bound is
-persistent and its credits are below the bound. -/
+/-- One assigned witness at id `0` with bound `1`; its bound is persistent. -/
 example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF,
     owit (insert ∅ 0 (.assigned (1 : Ordinal.{1}))) ∗ OWit.bound 0 (1 : Ordinal.{1}) := by
   imod owit_alloc with ⟨%G, Hw⟩

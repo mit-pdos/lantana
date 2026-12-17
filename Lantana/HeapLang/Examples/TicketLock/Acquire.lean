@@ -8,14 +8,10 @@ public import Lantana.HeapLang.Examples.TicketLock.Specs
 
 /-! # The ticket lock: `acquire`
 
-`acquire_spec` (measure `20 + ((50 + 50 * ▽) * ℵ + 50 * ▽)` at layer `ℓ.succ`), the instance at
-`NextCell.pointsTo` of `acquire_spec_with`. The thread takes a ticket with `faa` and waits in a
-container at the lock's layer: `acquire_end` moves the unlock obligation up from the container
-and takes the lock token, `acquire_mine` is the loop once the ticket is served, and
-`acquire_loop` is the loop, by induction on the number of tickets ahead (`embedMap`), with
-`acquire_loop_inner`, by induction on the witness of the holder's unlock obligation (`witMap`).
-The waiter renews its container at every pass in which the holder has not acquired.
-
+The specification of `acquire`, over any `NextCell` and at the points-to. The thread takes a
+ticket with `faa` and waits in a container at the lock's layer. The loop is proved by induction
+on the number of tickets ahead, with an inner induction on the witness of the holder's unlock
+obligation; the waiter renews its container at every pass in which the holder has not acquired.
 See `Lantana/HeapLang/Examples/TicketLock/Invariant.lean` for the invariant the loop opens.
 -/
 

@@ -6,10 +6,12 @@ module
 
 public import Lantana
 
-/-! Tests for the ranks of a world (`Lantana/BaseLogic/Ranks/World.lean`), at a world that
-is a variable: its ranks are the ordinals, written `0`, `r + 1` and `max a b` or with the
-operations of the rank order; instance search ranks a proposition and compares ranks in either
-spelling, and `rank_decide` decides comparisons. -/
+/-! # Tests of the ranks of a world
+
+At a world that is a variable, whose ranks are written `0`, `r + 1` and `max a b` or with the
+operations of the rank order: instance search ranks a proposition and compares ranks in either
+spelling, and `rank_decide` decides comparisons.
+See `Lantana/BaseLogic/Ranks/World.lean`. -/
 
 namespace LantanaTest.BaseLogic.Ranks
 
@@ -26,7 +28,6 @@ example : Rank.succ (max r Rank.zero) = max r 0 + 1 := by simp
 
 /-! ## Ranks found by instance search -/
 
-/-- A conjunction of a proposition of rank `0` and one of rank `r + 1` has rank `r + 1`. -/
 example (P Q : IProp GF) [HasRank P 0] [HasRank Q (r + 1)] : HasRank iprop(P ∗ Q) (r + 1) :=
   inferInstance
 
@@ -37,7 +38,6 @@ example (P Q : IProp GF) [HasRank P r] [HasRank Q (r + 1)] : HasRank iprop(P ∗
 example (P Q : IProp GF) [HasRank P 1] [HasRank Q (Rank.succ 2)] : HasRank iprop(P ∗ Q) 3 :=
   inferInstance
 
-/-- The handle of an invariant whose content has rank `max r s + 1` fits at `max r s + 2`. -/
 example (P : IProp GF) [HasRank P (max r s + 1)] : FitsBelow (max r s + 2) (inv N P) :=
   inferInstance
 

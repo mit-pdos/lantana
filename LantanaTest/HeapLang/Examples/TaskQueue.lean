@@ -7,11 +7,13 @@ module
 public import Lantana.HeapLang.Examples.Flag
 public import Lantana.HeapLang.Examples.TaskQueue
 
-/-! A use of the task queue by a client that is not reentrant: the task `set x`, whose judgment
-holds in any family that contains the plain judgment once the flag is in its context
-(`taskAt_set`), is stored by `imodintro` from the flag's resources and put by `putTask_spec`
-into any queue whose family contains the plain judgment (`putTask_set`), among them a queue whose
-tasks are client code against it (`lwpFamily_le_taskQ`). -/
+/-! # Tests of the task queue with a client that is not reentrant
+
+The task `set x` holds in any family that contains the plain judgment once the flag is in its
+context; it is stored by `imodintro` from the flag's resources and put by `putTask_spec` into any
+queue whose family contains the plain judgment, among them a queue whose tasks are client code
+against it.
+See `Lantana/HeapLang/Examples/TaskQueue.lean`. -/
 
 namespace LantanaTest.HeapLang.Examples.TaskQueue
 

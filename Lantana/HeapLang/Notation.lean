@@ -270,9 +270,6 @@ macro_rules
     `(Exp.case hl($e1) hl(λ $i2, $e2) hl(λ $i3, $e3))
   | `(hl(match $e1 with | injr($i2) => $e2 | injl($i3) => $e3)) =>
     `(hl(match $e1 with | injl($i3) => $e3 | injr($i2) => $e2))
-  -- TODO: Why does the following not work?
-  -- | `(hl_match_arm | none()) => `(hl_match_arm | injl(_))
-  -- | `(hl_match_arm | some($i)) => `(hl_match_arm | injr($i))
   | `(hl(match $e1 with | some($i2) => $e2 | none() => $e3)) =>
     `(hl(match $e1 with | injr($i2) => $e2 | injl(_) => $e3))
   | `(hl(match $e1 with | none() => $e2 | some($i3) => $e3)) =>

@@ -20,17 +20,12 @@ import Iris.Std.List
 
 /-! # HeapLang: semantics
 
-Evaluation contexts, the state, and the base step of Lantana's HeapLang, a fork of Iris-Lean's
-`Iris.HeapLang.Semantics` for the syntax of `Lantana.HeapLang.Syntax`. Compared with
-Iris-Lean's: the context item `label t` and the base
-steps `labelS`/`chooseNatS` are new, there are no prophecies (no `resolve` items, no
-`usedProphId` in the state), and the base step emits no events (the language instance of
-`Lantana.HeapLang.Instances` has the event type `Empty`). As in Iris-Lean, the base step knows
-nothing about thread ids: `fork e` returns `e` as the one forked thread, which the pool appends (a
-thread id is a position in the pool).
-
-It also defines the state predicates that the atoms of temporal properties observe, over a
-state and the thread pool.
+Evaluation contexts, the state and the base step of Lantana's HeapLang, and the state predicates
+that the atoms of temporal properties observe. A fork of Iris-Lean's `Iris.HeapLang.Semantics`
+with the context item `label t` and the base steps `labelS` and `chooseNatS`, without prophecies,
+and with a base step that emits no events. As in Iris-Lean, the base step knows nothing about
+thread ids: `fork e` returns `e` as the one forked thread, which the pool appends.
+See `docs/program-logic.md`, §4.
 -/
 
 @[expose] public section
@@ -317,7 +312,7 @@ theorem get?_allocCells {l : Loc} {n : Nat} {v : Option Val} {k : Loc} :
 @[simp]
 theorem allocCells_zero {l : Loc} {v : Option Val} : allocCells l 0 v = ∅ := rfl
 
-/-- `allocCells` peels off its *last* cell. -/
+/-- `allocCells` peels off its last cell. -/
 theorem allocCells_succ {l : Loc} {n : Nat} {v : Option Val} :
     allocCells l (n + 1) v = Iris.Std.insert (M := HeapF) (allocCells l n v) (l + (n : Int)) v := by
   rw [allocCells, List.replicate_succ', heapArray_snoc, List.length_replicate]
@@ -358,12 +353,10 @@ theorem exists_fresh_block (m : HeapF (Option Val)) (n : Int) :
   simp only [Loc.add_n] at hle
   grind
 
-/-- Initializing a single cell is a plain insert. -/
 theorem State.initHeap_singleton {σ : State} {l : Loc} {v : Option Val} :
     σ.initHeap l 1 v = { σ with heap := Iris.Std.insert (M := HeapF) σ.heap l v } := by
   simp [State.initHeap]
 
-/-- Writing back a cell's current contents leaves the state unchanged. -/
 theorem State.initHeap_self {σ : State} {l : Loc} {v : Option Val}
     (h : PartialMap.get? (M := HeapF) σ.heap l = some v) : σ.initHeap l 1 v = σ := by
   have hins : Iris.Std.insert (M := HeapF) σ.heap l v = σ.heap := by

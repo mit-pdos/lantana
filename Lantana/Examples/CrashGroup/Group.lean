@@ -85,7 +85,6 @@ instance linkOf_hasRank (i : ThreadId) (tags : OblMap Tag) :
     HasRank (linkOf (GF := GF) i tags) Rank.zero := by
   unfold linkOf; infer_instance
 
-/-- A fresh promise keeps the link. -/
 theorem linkOf_insert {i : ThreadId} {tags : OblMap Tag} {k : OblId} (t : Tag)
     (hk : get? tags k = none) :
     linkOf (GF := GF) i tags ⊢ linkOf i (insert tags k t) := by
@@ -100,7 +99,6 @@ theorem linkOf_insert {i : ThreadId} {tags : OblMap Tag} {k : OblId} (t : Tag)
     rw [get?_insert_ne hne]
     exact hk'
 
-/-- A discharged promise that is not a `done i` keeps the link of `i`. -/
 theorem linkOf_delete {i : ThreadId} {tags : OblMap Tag} {k : OblId}
     (hk : get? tags k ≠ some (.done i)) :
     linkOf (GF := GF) i tags ⊢ linkOf i (delete tags k) := by
@@ -115,7 +113,6 @@ theorem linkOf_delete {i : ThreadId} {tags : OblMap Tag} {k : OblId}
     rw [get?_delete_ne hne]
     exact hk'
 
-/-- The link of a thread that has returned. -/
 theorem linkOf_ret (i : ThreadId) (tags : OblMap Tag) :
     retRec (GF := GF) i ⊢ linkOf i tags := by
   unfold linkOf
@@ -123,7 +120,6 @@ theorem linkOf_ret (i : ThreadId) (tags : OblMap Tag) :
   ileft
   iexact Hr
 
-/-- The discharge of a promise `done i`, once thread `i` has returned, keeps the link. -/
 theorem linkOf_delete_done {i j : ThreadId} {tags : OblMap Tag} {k : OblId}
     (hk : get? tags k = some (.done i)) :
     retRec (GF := GF) i ⊢ linkOf j tags -∗ linkOf j (delete tags k) := by
@@ -135,7 +131,6 @@ theorem linkOf_delete_done {i j : ThreadId} {tags : OblMap Tag} {k : OblId}
     rw [hk]
     exact fun h => hij (Tag.done.inj (Option.some.inj h))
 
-/-- The discharge of a promise `mid i` keeps the link. -/
 theorem linkOf_delete_mid {i j : ThreadId} {tags : OblMap Tag} {k : OblId}
     (hk : get? tags k = some (.mid i)) :
     linkOf (GF := GF) j tags ⊢ linkOf j (delete tags k) :=
@@ -148,7 +143,6 @@ instance tieOf_hasRank (i : ThreadId) (js : List ThreadId) :
     HasRank (tieOf (GF := GF) i js) Rank.zero := by
   unfold tieOf; infer_instance
 
-/-- With the state interpretation, the members are the workers that have not returned. -/
 theorem tieOf_state {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {js : List ThreadId} :
     groupInterp (GF := GF) σ tp ⊢ tieOf i js -∗ ⌜i ∈ js ∨ tp[i]? = some .ret⌝ := by
   unfold tieOf
@@ -159,7 +153,6 @@ theorem tieOf_state {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {js : List Th
     ipureintro
     exact .inr h
 
-/-- A member that ends, once it has returned. -/
 theorem tieOf_filter {i j : ThreadId} {js : List ThreadId} :
     retRec (GF := GF) j ⊢ tieOf i js -∗ tieOf i (js.filter (· ≠ j)) := by
   unfold tieOf
@@ -181,7 +174,6 @@ end Link
 section Group
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 
-/-- A record that thread `i` has returned guarantees the goal of its tags. -/
 theorem guar_retRec (i : ThreadId) :
     ⊢@{IProp GF} retRec i ⊨ₜ TrProp.state (ReturnedOrDead i) :=
   guarAt_state _ _ fun σ _ tp => by
@@ -190,7 +182,6 @@ theorem guar_retRec (i : ThreadId) :
     ipureintro
     exact .inl h
 
-/-- The dead state guarantees the goal of every tag. -/
 theorem guar_deadRec (i : ThreadId) :
     ⊢@{IProp GF} deadRec ⊨ₜ TrProp.state (ReturnedOrDead i) :=
   guarAt_state _ _ fun σ _ tp => by
@@ -237,23 +228,18 @@ instance groupS_ranked : (groupS (GF := GF)).Ranked where
   link_hasRank _ := by unfold groupS; infer_instance
   dead_hasRank := by unfold groupS; infer_instance
 
-/-- The link of the group. -/
 theorem groupS_link (tags : OblMap Tag) :
     (groupS (GF := GF)).link tags ⊣⊢ linkOf 1 tags ∗ linkOf 2 tags := .rfl
 
-/-- The dead state of the group. -/
 theorem groupS_dead : (groupS (GF := GF)).dead ⊣⊢ deadRec := .rfl
 
-/-- The goal of every tag is guaranteed by the dead state. -/
 theorem guar_deadRec_goal (t : Tag) : ⊢@{IProp GF} deadRec ⊨ₜ (groupS (GF := GF)).goal t :=
   guar_deadRec t.thread
 
-/-- The goal of the tags of thread `i` is guaranteed by its record of return. -/
 theorem guar_retRec_goal {t : Tag} {i : ThreadId} (hi : t.thread = i) :
     ⊢@{IProp GF} retRec i ⊨ₜ (groupS (GF := GF)).goal t :=
   hi ▸ guar_retRec t.thread
 
-/-- Every formula guarantees the left reading of every tag. -/
 theorem guar_groupS_left (t : Tag) (P : IProp GF) {r : GF.I} [HasRank P r] :
     ⊢ P ⊨ₜ (groupS (GF := GF)).left t :=
   guarAt_true
@@ -271,7 +257,6 @@ instance memInv_hasRank (γ : Names) : HasRank (memInv (GF := GF) γ) Rank.zero 
   unfold memInv; infer_instance
 
 omit [InvGS GF] [ModelGS Empty GF] in
-/-- The membership invariant once the group has crashed. -/
 theorem memInv_dead (γ : Names) : deadRec ⊢@{IProp GF} memInv γ := by
   unfold memInv
   iintro #HD

@@ -38,8 +38,8 @@ abbrev taskLayer : Layer := 2
 /-- The layer of the task queue. -/
 abbrev ℓq : Layer := 3
 
-/-- The layer of the flag's obligation: above `ℓq.succ.succ`, where its fuel pays the moves into
-the queue. -/
+/-- The layer of the flag's obligation: above the layer two above `ℓq`, where its fuel pays the
+moves into the queue. -/
 abbrev ℓf : Layer := ℓq.succ.succ.succ
 
 /-- The depth of `decrReentrant`, which calls `Flag.set` or `TaskQueue.putTask`. -/
@@ -331,7 +331,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   · ipureintro
     rfl
 
-/-- The layer of the obligations of the main thread, whose funds are at `ℓf.succ`. -/
+/-- The layer of the obligations of the main thread, whose funds are at the layer above `ℓf`. -/
 abbrev mainLayer : Layer := ℓf.succ.succ
 
 /-- The commitments of the main thread `i` and its resources. -/

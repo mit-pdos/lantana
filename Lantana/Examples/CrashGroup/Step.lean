@@ -35,19 +35,15 @@ theorem crashed_cfg_iff {tp : ThreadPool Exp} {σ : St} {j : ThreadId} :
   · rintro ⟨⟨n, hn⟩, hσ⟩
     exact ⟨_, hn, ⟨n, rfl⟩, hσ⟩
 
-/-- While the workers are alive, no thread is crashed. -/
 theorem not_crashed_true (tp : ThreadPool Exp) (j : ThreadId) : ¬ Cfg.Crashed (tp, true) j :=
   fun h => Bool.noConfusion (crashed_cfg_iff.mp h).2
 
-/-- A step of a thread that is not a worker, to an expression that is not a worker, keeping the
-state, keeps the statuses. -/
 theorem crashed_set_eq {tp : ThreadPool Exp} {i : ThreadId} {e₁ e₂ : Exp} {σ : St}
     (hi : tp[i]? = some e₁) (h₁ : ∀ n, e₁ ≠ .work n) (h₂ : ∀ n, e₂ ≠ .work n) :
     Cfg.Crashed (tp.set i e₂, σ) = Cfg.Crashed (tp, σ) :=
   Cfg.crashed_set_eq hi
     ⟨fun ⟨⟨n, hn⟩, _⟩ => (h₂ n hn).elim, fun ⟨⟨n, hn⟩, _⟩ => (h₁ n hn).elim⟩ fun _ => .rfl
 
-/-- A step of a worker keeps the statuses: alive, nobody is crashed; crashed, it loops. -/
 theorem crashed_set_eq_worker {tp : ThreadPool Exp} {i n : Nat} {e₂ : Exp} {σ₁ σ₂ : St}
     (hi : tp[i]? = some (.work n)) (hs : Step (.work n) σ₁ e₂ σ₂) :
     Cfg.Crashed (tp.set i e₂, σ₂) = Cfg.Crashed (tp, σ₁) := by
@@ -62,7 +58,6 @@ theorem crashed_set_eq_worker {tp : ThreadPool Exp} {i n : Nat} {e₂ : Exp} {σ
     obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp hi
     rw [← heq, List.set_getElem_self hlt]
 
-/-- A step of thread `i`, to a worker only if `i` was a worker, keeps the shape of the pool. -/
 theorem Shape.set {tp : ThreadPool Exp} (hS : Shape tp) {i : ThreadId} {e₁ e : Exp}
     (hi : tp[i]? = some e₁) (he : ∀ n, e = .work n → ∃ m, e₁ = .work m) :
     Shape (tp.set i e) := by
@@ -75,7 +70,6 @@ theorem Shape.set {tp : ThreadPool Exp} (hS : Shape tp) {i : ThreadId} {e₁ e :
   · rw [List.getElem?_set_ne hij] at hj
     exact hS j n hj
 
-/-- A step of a thread that has not returned keeps the facts of the same state. -/
 theorem FactsHold.set {σ : St} {tp : ThreadPool Exp} {l : List Fact} (h : FactsHold σ tp l)
     {i : ThreadId} {e₁ : Exp} (hi : tp[i]? = some e₁) (he₁ : e₁ ≠ .ret) (e : Exp) :
     FactsHold σ (tp.set i e) l := by
@@ -88,7 +82,6 @@ theorem FactsHold.set {σ : St} {tp : ThreadPool Exp} {l : List Fact} (h : Facts
   · rw [List.getElem?_set_ne hij]
     exact hr
 
-/-- A thread that returns is recorded. -/
 theorem FactsHold.ret {σ : St} {tp : ThreadPool Exp} {l : List Fact} (h : FactsHold σ tp l)
     {i : ThreadId} {e₁ : Exp} (hi : tp[i]? = some e₁) (he₁ : e₁ ≠ .ret) :
     FactsHold σ (tp.set i .ret) (l ++ [.ret i]) := by
@@ -100,7 +93,6 @@ theorem FactsHold.ret {σ : St} {tp : ThreadPool Exp} {l : List Fact} (h : Facts
     · obtain rfl : j = i := by simpa using hj
       exact List.getElem?_set_self (List.getElem?_eq_some_iff.mp hi).1
 
-/-- The state becoming `false` is recorded. -/
 theorem FactsHold.kill {tp : ThreadPool Exp} {l : List Fact} (h : FactsHold true tp l) :
     FactsHold false tp (l ++ [.dead]) :=
   ⟨by simp, fun j hj => by
@@ -113,8 +105,6 @@ theorem FactsHold.kill {tp : ThreadPool Exp} {l : List Fact} (h : FactsHold true
 section
 variable {GF : WorldSig} [GroupGS GF]
 
-/-- A step of a thread that has not returned, keeping the state, to a worker only if it was
-one. -/
 theorem groupInterp_set {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {e₁ e : Exp}
     (hi : tp[i]? = some e₁) (he₁ : e₁ ≠ .ret) (he : ∀ n, e = .work n → ∃ m, e₁ = .work m) :
     groupInterp (GF := GF) σ tp ⊢ groupInterp σ (tp.set i e) := by
@@ -128,7 +118,6 @@ theorem groupInterp_set {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {e₁ e :
   ipureintro
   exact hl.set hi he₁ e
 
-/-- A worker that returns records it. -/
 theorem groupInterp_finish {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {n : Nat}
     (hi : tp[i]? = some (.work n)) :
     groupInterp (GF := GF) σ tp ⊢ |==> (groupInterp σ (tp.set i .ret) ∗ retRec i) := by
@@ -145,7 +134,6 @@ theorem groupInterp_finish {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {n : N
   ipureintro
   exact hl.ret hi Exp.noConfusion
 
-/-- The killer's step that sets the state to `false` records it. -/
 theorem groupInterp_kill {σ : St} {tp : ThreadPool Exp} (hi : tp[0]? = some .kill) :
     groupInterp (GF := GF) σ tp ⊢ |==> (groupInterp false (tp.set 0 .ret) ∗ deadRec) := by
   iintro Hs

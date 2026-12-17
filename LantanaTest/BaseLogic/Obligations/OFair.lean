@@ -6,11 +6,13 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for the ghost state of fairness witnesses at the closed world of
-`LantanaTest.Trace.Cameras`, with assumptions indexed by `Nat`: the allocation of `ofair` with the
-initial counts, a round that adds a witness at the count its allocator holds, one count out of the
-initial counts and back, a drop whose outcome is a credit for a thread that holds the count, a reset
-that increments the presented count, and one round of the induction package. -/
+/-! # Tests of the ghost state of fairness witnesses
+
+At the closed world of `LantanaTest.Trace.Cameras`, with assumptions indexed by `Nat`: the
+allocation of `ofair` with the initial counts, a round that adds a witness at the count its
+allocator holds, a drop whose outcome is a credit for a thread that holds the count, a reset that
+increments the presented count, and one round of the induction package.
+See `Lantana/BaseLogic/Obligations/OFair.lean`. -/
 
 namespace LantanaTest.BaseLogic.Obligations.OFair
 
@@ -22,7 +24,6 @@ open scoped Lantana.Measure
 /-- The closed world, with assumptions indexed by `Nat`. -/
 noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Nat Empty Empty Empty
 
-/-- Allocation: no witness, and the counts of all assumptions at `0`. -/
 example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
     ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0 :=
   ofair_alloc
@@ -56,8 +57,7 @@ section
 
 variable [OFairGS Nat TestGF]
 
-/-- A thread that holds the count `e` of the assumption `2` allocates a witness of `2` at id `0`:
-the witness is at exactly `e`. -/
+/-- A thread that holds the count `e` of an assumption allocates a witness of it at exactly `e`. -/
 example {c : FunMap Nat Nat} {e : Nat} (hc : c 2 = some e) :
     ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{IProp TestGF}
     |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.counts c ∗ OFair.wit 0 2 e) := by
@@ -100,9 +100,8 @@ example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness))
   iframe H
   iexact HO
 
-/-- The key property: a thread that holds the count `e` of the assumption `0` and a witness of
-`0` at `e` presents the count at a drop; the outcome is a credit, the other branch contradicts
-the count. -/
+/-- A thread that holds the count `e` of an assumption and a witness of it at `e` presents the
+count at a drop, and the outcome is a credit: the other branch contradicts the count. -/
 example (e : Nat) :
     ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ∗
       OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
@@ -121,8 +120,7 @@ example (e : Nat) :
   · icases OFair.counts_granted_le (c := fun _ => some e) rfl $$ [$Hc $Hg] with %hle
     exact absurd hle (Nat.not_succ_le_self e)
 
-/-- A reset with the count `e` presented returns the count `e + 1`, and the witness of the
-assumption at `e` learns `OFair.granted 0 (e + 1)`. -/
+/-- A reset increments the presented count, and the witness learns the grant. -/
 example (e : Nat) :
     ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ∗
       OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}

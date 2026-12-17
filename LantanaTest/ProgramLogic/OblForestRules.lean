@@ -6,8 +6,10 @@ module
 
 public import Lantana.ProgramLogic
 
-/-! Tests for the derived rules of the obligation-forest interface: the proof-mode
-instances of the model update `|={E₁,E₂}=>m P`, and a few derived rules in use. -/
+/-! # Tests of the derived rules of the obligation-forest interface
+
+The proof-mode instances of the model update `|={E₁,E₂}=>m P`, and a few derived rules in use.
+See `Lantana/ProgramLogic/OblForestRules.lean`. -/
 
 namespace LantanaTest.ProgramLogic.OblForestRules
 
@@ -22,7 +24,7 @@ variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ : CoPset} {P Q R : IProp GF}
 
-/-! Eliminating basic, fancy and model updates into a model update (`ElimModal`). -/
+/-! ## Eliminating basic, fancy and model updates into a model update (`ElimModal`) -/
 
 example : (|==> P) ∗ (P -∗ |={E}=>m Q) ⊢ |={E}=>m Q := by
   iintro ⟨HP, H⟩
@@ -39,9 +41,7 @@ example : (|={E₁,E₂}=>m P) ∗ (P -∗ |={E₂,E₁}=>m Q) ⊢ |={E₁}=>m Q
   imod HP
   iapply H $$ HP
 
-/-! Introduction (`FromModal`), framing (`Frame`), pure goals (`FromPure`), assumptions
-(`FromAssumption`), separating conjunctions (`FromSep`), disjunctions (`FromOr`) and
-existentials (`FromExists`). -/
+/-! ## Introduction, framing, pure goals, assumptions, `∗`, `∨` and `∃` under a model update -/
 
 example : P ∗ Q ⊢ |={E}=>m (Q ∗ P) := by
   iintro ⟨HP, HQ⟩
@@ -77,7 +77,7 @@ example (Φ : Nat → IProp GF) : Φ 3 ⊢ |={E}=>m ∃ n, Φ n := by
   iexists 3
   iexact H
 
-/-! A wand under a model update (`IntoWand`) and an update added by `ihave` (`AddModal`). -/
+/-! ## A wand under a model update (`IntoWand`) and an update added by `ihave` (`AddModal`) -/
 
 example : (|={E}=>m (P -∗ Q)) ∗ (|={E}=>m P) ⊢ |={E}=>m Q := by
   iintro ⟨H, HP⟩
@@ -90,7 +90,7 @@ example : (P ={E}=∗m Q) ∗ P ⊢ |={E}=>m Q := by
 
 end
 
-/-! Derived rules of the interface in use. -/
+/-! ## Derived rules of the interface in use -/
 
 section
 
@@ -191,7 +191,7 @@ example (E : CoPset) (i : ThreadId) (a b c : OblId) (hab : a ≠ b) (hac : a ≠
   imodintro
   iframe T Da Db Dc
 
-/-- The nodes of the threads `< 3` that satisfy `φ` are the nodes of the threads `0` and `2`. -/
+/-- `Th.nodes` of the threads below `3` that satisfy a predicate is the list of their nodes. -/
 example : ([∗list] j ∈ [0, 2], (thActive j ∗ thKids j ∅ : IProp GF)) ⊣⊢
     Th.nodes 3 (fun j => j = 0 ∨ j = 2) :=
   Th.nodes_list 3 (by decide) fun j => by

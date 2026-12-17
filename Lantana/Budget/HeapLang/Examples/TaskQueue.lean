@@ -514,7 +514,6 @@ theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) {i :
     isTaskQueue r ql γ ℓ d ∗ lWP[putSpec r ql ℓ d] e @ i; E {{ Φ }} ⊢ lWP e @ i; E {{ Φ }} :=
   (putSpec_implementedBy r ql γ ℓ d).close_empty
 
-/-- The tasks of a queue run with its handle. -/
 theorem runs_taskQ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) :
     Runs r (taskQ r ql ℓ d) ql γ ℓ d :=
   fun _ _ _ _ => putSpec_close r ql γ ℓ d

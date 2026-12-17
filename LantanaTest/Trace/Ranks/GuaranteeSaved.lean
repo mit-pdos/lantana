@@ -6,9 +6,12 @@ module
 
 public import Lantana.Trace.Ranks.GuaranteeSaved
 
-/-! Tests for saved guarantees (`Lantana/Trace/Ranks/GuaranteeSaved.lean`): a world whose ghost
-state at the ranks holds saved propositions beside the registry of invariants, at which the
-allocation of a saved guarantee and of a ghost map of requests are stated. -/
+/-! # Tests of saved guarantees
+
+A world whose ghost state at the ranks holds saved propositions beside the registry of
+invariants, at which the allocation of a saved guarantee and of a ghost map of requests are
+stated.
+See `Lantana/Trace/Ranks/GuaranteeSaved.lean`. -/
 
 namespace LantanaTest.Trace.Ranks.GuaranteeSaved
 

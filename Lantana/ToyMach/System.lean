@@ -16,7 +16,6 @@ public import Lantana.ToyMach.System.Liveness
 
 /-! # The verified system of ToyMach
 
-The toy's system, a development at one world of the tower: the eras' crash registries, the
-invariants, the cut, the wait, the two harts, the device and the power thread with the start
-(`toy_start`); the closed world `ToyGF` with adequacy at it, and the toy's theorem
-(`toy_theorem`). See `docs/toymach.md`. -/
+The toy's system, a development at one world of the tower: its threads with their invariants and
+crash registries, the closed world `ToyGF` and the toy's theorem `toy_theorem`.
+See `docs/toymach.md`, §4. -/

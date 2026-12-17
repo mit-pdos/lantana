@@ -46,3 +46,5 @@ public import LantanaTest.Trace.Ranks.GuaranteeSaved
 public import LantanaTest.Trace.Ranks.TemporalFormulaRun
 public import LantanaTest.Trace.TemporalFormula
 public import LantanaTest.Trace.TemporalFormulaRules
+
+/-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/

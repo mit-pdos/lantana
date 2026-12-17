@@ -7,14 +7,14 @@ module
 public import Lantana.HeapLang.Examples.Flag
 public import Lantana.ProgramLogic.Ranks
 
-/-! A client against the specification of `Flag.set`, closed by `Flag.set_spec`.
+/-! # Tests of a client against the specification of `Flag.set`
 
-`setSpec μ` specifies the operation `set #l` at `⊤` by triples (`lwp.CallSpec.triples`), with
-the pre- and postcondition of `Flag.set_spec` at the measure `μ`. `setClient_iface`: the
-client `λ x, let v := set x; v` against every `J` that contains `setSpec μ`, for every `μ`,
-proved with HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec.lwp_call_triples`.
-`setClient_spec`: the client's plain specification, the operation being implemented by
-`Flag.set_spec` (`lwp.CallSpec_gen.Implemented`, by a plain triple, closed at `J = ∅`). -/
+The client is proved against every call specification `J` that contains the triples of `set`, with
+HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec_gen.lwp_call_triples`; its plain
+specification follows at `J = ∅`, the operation being implemented by `Flag.set_spec`.
+See `docs/program-logic.md`, §2.4.
+
+Closed theorem: `setClient_spec`. -/
 
 @[expose] public noncomputable section
 
@@ -25,15 +25,15 @@ open Lantana.HeapLang.Examples
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
-/-- `λ x, let v := set x; v`. -/
+/-- A client that calls `Flag.set` and returns its result. -/
 def setClient : Val := hl_val(λ x, let v := v(&Flag.set) x; v)
 
 section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
-/-- The operation `set #l` at `⊤`, with the pre- and postcondition of `Flag.set_spec` at the
-measure `μ`. -/
+/-- The operation `set #l` at `⊤` by triples, with the pre- and postcondition of `Flag.set_spec`
+at the measure `μ`. -/
 abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val GF :=
   .triples (A := Loc × OblIds × Parent × OblIds × OblId × Layer × List ECtxItem)
     (fun _ (l, G, p, K, k, ℓ, C) i => iprop(threadExpr i C hl(v(&Flag.set) #l) ∗
@@ -80,7 +80,7 @@ theorem setClient_iface (μ : Measure) {J : lwp.CallSpec Exp Val GF} [h : (setSp
   iapply HΦ
   iframe
 
-/-- **Closed**: the client's plain specification, from `Flag.set_spec`. -/
+/-- The client's plain specification, closed from `Flag.set_spec`. -/
 theorem setClient_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&setClient) #l) ∗ thCarriers i G ∗

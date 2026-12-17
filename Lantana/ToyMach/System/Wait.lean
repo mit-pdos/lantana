@@ -9,12 +9,11 @@ public import Lantana.ToyMach.System.Invariants
 
 /-! # ToyMach: the secondary's wait for the flag
 
-With the stores of its era frozen at `[0, 1]`, the secondary's loop reaches its exit
-(`spin_wait_inv`, `spin_wait_exit`): each stale load gives a credit to a fairness witness of the
-visibility of store `1`, whose package pays the three boundaries of the next lap.  `spin_exit` is
-the way from the exit to the halt.  `spin_wait_obl` is the wait at a bill of one obligation, and
-`spin_wait`, `spin_wait_alloc` are the wait at the empty bill.
-See `docs/toymach.md`, §5 and §6. -/
+With the stores of its era frozen at `[0, 1]`, the secondary's loop reaches its exit: each stale
+load gives a credit to a fairness witness of the visibility of store `1`, whose package pays the
+three boundaries of the next lap.  The wait is stated at a bill of one obligation
+(`spin_wait_obl`) and at the empty bill (`spin_wait`).
+See `docs/toymach.md`, §5. -/
 
 @[expose] public noncomputable section
 
@@ -29,8 +28,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
-/-- The secondary's `reserve` at exact counts and any bill, with the reservation in the era's
-formula. -/
 theorem wpHartAt_reserve_resvAlways {k : Prog} :
     resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
       wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
@@ -53,8 +50,6 @@ theorem wpHartAt_reserve_resvAlways {k : Prog} :
   imodintro
   iexact K
 
-/-- A hart's `release` at exact counts and any bill, with the reservation in the era's
-formula. -/
 theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
     resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
       wpHartAt γs g h i c B (.release k) rh gh := by
@@ -77,8 +72,6 @@ theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
   imodintro
   iexact K
 
-/-- A store read through a snapshot that is a prefix of `[0, 1]`, at index `1` or later, is the
-flag. -/
 theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : l[t]? = some v)
     (ht : 1 ≤ t) : v = 1 := by
   have h := MonoList.prefix_getElem? hpre hv
@@ -87,8 +80,8 @@ theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : 
   · exact (Option.some.inj h).symm
   · simp at h
 
-/-- **The secondary's way out of its loop**, at the bill `B`: it gives the reservation back and
-jumps to its halt; the caller pays the two boundaries and owes the halted hart. -/
+/-- The secondary's way out of its loop: it gives the reservation back and jumps to its halt; the
+caller pays the two boundaries and owes the halted hart. -/
 theorem spin_exit :
     resvAlways g γs ⊢@{IProp GF} lapFuels B 2 -∗ wpHartAt γs g .secondary i c B .halt gh gh -∗
       wpHartAt γs g .secondary i c B (.jump .spinExit) rh gh := by
@@ -102,10 +95,8 @@ theorem spin_exit :
   simp only [code]
   iexact Hhalt
 
-/-- **The secondary's wait for the flag, with a snapshot of the stores** of era `g` at `[0, 1]`
-and an invariant whose content `I` bounds the stores by `[0, 1]` (`hI`), at the bill `B`: on a
-fairness witness `kw` of `visible i 1`, whose package `P` pays the three boundaries of a lap at
-each credit (`hP`); by induction on the budget `α`. -/
+/-- The secondary's wait for the flag, on a fairness witness of `visible i 1` whose package pays a
+lap at each credit; by induction on the witness's budget. -/
 theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     (P : OblMap (Layer × Measure)) (kw : FairWitId) (e : Nat)
@@ -155,8 +146,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
         iapply IH α₀ hlt _ ((loadCounts_visible_of_lt htt).trans he) $$ Hsn Hst Hres Hw Hfu Hf₃
           Hexit
 
-/-- **The secondary's wait for the flag**, at the bill `B`, with the stores of era `g` frozen at
-`[0, 1]` in an invariant: `spin_wait_inv` from the invariant alone. -/
+/-- `spin_wait_inv` from the invariant that freezes the stores of the era at `[0, 1]` alone. -/
 theorem spin_wait_exit (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure))
     {kw : FairWitId} {e : Nat} (he : c (.visible i 1) = e)
     (hP : ([∗map] k ↦ lm ∈ P, (Obl.fuel k lm.1 lm.2 : IProp GF)) ⊢ |==> lapFuels B 3) :
@@ -177,8 +167,7 @@ theorem spin_wait_exit (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure
     iapply storesHalf_snap_prefix _ _ _ $$ Hs Hsl
   iapply spin_wait_inv N _ hI P kw e hP α c he $$ Hsn Hst Hres Hw Hfu Hf Hexit
 
-/-- **The secondary's wait for the flag**, at the empty bill: `spin_wait_exit` with any package,
-to the halt. -/
+/-- The wait at the empty bill, to the halt. -/
 theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
     {e : Nat} (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
@@ -198,7 +187,6 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
 omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] in
 open Iris.Std in
-/-- The package that carries one fuel `μ` of `k` pays `μ` of `k`. -/
 theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (ℓ : Layer)
     (μ : Measure) (hP : P = (∅ : OblMap (Layer × Measure)).insert k (ℓ, μ)) :
     ([∗map] k' ↦ lm ∈ P, (Obl.fuel k' lm.1 lm.2 : IProp GF)) ⊢ Obl.fuels {k} μ := by
@@ -207,9 +195,8 @@ theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (
   iintro ⟨H, -⟩
   iapply Obl.fuels_singleton k ℓ μ $$ H
 
-/-- **The wait of a secondary that owes one obligation** `k`: its bill is `{k}`, and the
-witness's package is that of a lap of three instructions of `k` at its layer `ℓ`.  At the exit of
-the loop the caller is handed the hart with the bill `{k}`. -/
+/-- The wait of a secondary that owes one obligation: the witness's package is a lap of three
+instructions of it, and at the exit the caller gets the hart with that bill. -/
 theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k : OblId}
     {ℓ : Layer} (he : c (.visible i 1) = e) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
@@ -218,8 +205,8 @@ theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k 
       wpHartAt γs g .secondary i c {k} (code .spin) rh gh :=
   spin_wait_exit N α _ he ((lapPackage_fuels {k} ℓ 3).trans BIUpdate.intro)
 
-/-- The secondary's wait from its counts alone, at the empty bill: the witness of `visible i 1`
-is allocated at its count, with an empty package. -/
+/-- The wait from the secondary's counts alone: the witness of `visible i 1` is allocated at its
+count, with an empty package. -/
 theorem spin_wait_alloc (N : Namespace) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       wpHartAt γs g .secondary i c ∅ (code .spin) rh gh := by

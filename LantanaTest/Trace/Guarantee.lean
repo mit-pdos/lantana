@@ -6,8 +6,10 @@ module
 
 public import Lantana.Trace
 
-/-! Tests for temporal guarantees: small uses of the rules and of the canonical trace
-property. -/
+/-! # Tests of temporal guarantees
+
+Small uses of the rules and of the canonical trace property.
+See `Lantana/Trace/Guarantee.lean`. -/
 
 namespace LantanaTest.Trace.Guarantee
 

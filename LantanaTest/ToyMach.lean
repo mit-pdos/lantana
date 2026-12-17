@@ -19,7 +19,4 @@ public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Liveness
 public import LantanaTest.ToyMach.Budget
 
-/-! Tests for ToyMach, one file for each part of `docs/toymach.md`: the language, the rules, the
-closed world, the safety items, the rules at exact counts, the bills, the halted harts, the
-crash registry of an era, the harts, the device, the emitted bytes, the runs, the liveness
-items, and the same theorem with units of the budget framework (`docs/budget.md`, §10). -/
+/-! # The tests of ToyMach, one file for each part of `docs/toymach.md` -/

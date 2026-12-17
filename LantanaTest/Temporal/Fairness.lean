@@ -6,8 +6,10 @@ module
 
 public import Lantana.HeapLang
 
-/-! Tests for the attempt–grant theory of fairness (`Lantana.Temporal.Fairness`): the recipes
-and fair scheduling as assumptions. -/
+/-! # Tests of the attempt–grant theory of fairness
+
+The recipes, fair scheduling as an assumption, and fair scheduling on Lantana's runs.
+See `docs/temporal.md`, §3. -/
 
 namespace LantanaTest.Temporal.Fairness
 
@@ -32,9 +34,10 @@ example {C : Type} [ThreadSystem C] (a : Fairness.Action C) (i : ThreadId) (τ :
     (hown : a.OwnGrant i) (hsf : a.strongFair τ) : (a.own i).holds τ :=
   Fairness.Action.own_holds_of_strongFair hown τ hsf
 
-/-! On Lantana's runs, fair scheduling of a thread is weak fairness along a behavior where the
-thread, once crashed, stays crashed: along every behavior in a language that never crashes, such
-as HeapLang. -/
+/-! ## Fair scheduling on Lantana's runs
+
+It is weak fairness along a behavior where the thread, once crashed, stays crashed: along every
+behavior in a language that never crashes, such as HeapLang. -/
 
 section ThreadSystem
 

@@ -11,14 +11,11 @@ public import Lantana.BaseLogic.Ranks
 
 /-! # The starvation-free ticket lock: program, ghost state and invariant
 
-The program (`init`, `acquire` with its spin loop `spin`, `release`), the ghost state
-(`TicketLock2G`: the ghost maps `γt` of the tickets' obligations and `γa` of their
-acknowledgements, and the level `γc` of the lock, `γ ↪LOCK{dq} ℓ`) and the invariant `lockInv`:
-`next ↦ n`, half of `curr ↦ c` and, for each ticket `t ≤ n`, its obligation `κ` with a witness at
-the layer `tkLayer ℓ t`, discharged if `t ≤ c`, else with half of
-`finallyI eventuallyN κ (curr ↦ t ∗ R)`. The entries of the big conjunctions are definitions
-(`ticketEntry`, `ackEntry`, with `_iff` lemmas), so that an entry taken out can be put back.
-
+The program, the ghost state (the ghost maps of the tickets' obligations and of their
+acknowledgements, and the level of the lock) and the invariant: `next ↦ n`, half of `curr ↦ c`
+and, for each ticket `t ≤ n`, its obligation with a witness at the layer `tkLayer ℓ t`, discharged
+if `t ≤ c`, else with half of the `finallyI` that says it will be served. The entries of the big
+conjunctions are definitions with `_iff` lemmas, so that an entry taken out can be put back.
 See `Lantana/HeapLang/Examples/TicketLock2.lean` for an overview.
 -/
 
@@ -216,14 +213,12 @@ theorem ticketEntry_iff (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
   unfold ticketEntry; exact .rfl
 
 omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
-/-- `ackEntry` unfolded. -/
 theorem ackEntry_iff (γa : GName) (c n t : Int) :
     ackEntry (GF := GF) γa c n t ⊣⊢
       (⌜0 ≤ t ∧ t ≤ c⌝ ∧ (γa ↪◯MAP[t]{.discard} true)) ∨ ⌜t = c + 1⌝ ∨
         (⌜c + 1 < t ∧ t ≤ n⌝ ∧ (γa ↪◯MAP[t]{half} false)) := by
   unfold ackEntry; exact .rfl
 
-/-- A ticket stays registered when more tickets are taken. -/
 theorem ticketEntry_take (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     {c n n' t : Int} (κ : OblId) (h : n ≤ n') :
     ticketEntry γt γc curr R c n t κ ⊢ ticketEntry γt γc curr R c n' t κ := by
@@ -243,7 +238,6 @@ theorem ticketEntry_take (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I
     · iexact H2
 
 omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
-/-- An acknowledgement stays when more tickets are taken. -/
 theorem ackEntry_take (γa : GName) {c n n' t : Int} (h : n ≤ n') :
     ackEntry (GF := GF) γa c n t ⊢ ackEntry γa c n' t := by
   unfold ackEntry
@@ -264,7 +258,6 @@ theorem ackEntry_take (γa : GName) {c n n' t : Int} (h : n ≤ n') :
       omega
     · iexact H
 
-/-- A ticket other than the next one stays registered when the next one is served. -/
 theorem ticketEntry_serve (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     {c n t : Int} (κ : OblId) (ht : t ≠ c + 1) :
     ticketEntry γt γc curr R c n t κ ⊢ ticketEntry γt γc curr R (c + 1) n t κ := by
@@ -284,8 +277,6 @@ theorem ticketEntry_serve (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
     · iexact H2
 
 omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
-/-- When the next ticket `c + 1` has been acknowledged and is served, the acknowledgements of
-the tickets other than `c + 1 + 1` stay. -/
 theorem ackEntry_serve (γa : GName) {c n t : Int} (hc : 0 ≤ c) (ht : t ≠ c + 1 + 1) :
     (γa ↪◯MAP[c + 1]{.discard} true) ⊢ ackEntry (GF := GF) γa c n t -∗ ackEntry γa (c + 1) n t := by
   unfold ackEntry

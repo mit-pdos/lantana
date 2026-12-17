@@ -10,15 +10,11 @@ public import Lantana.ProgramLogic.Ranks
 /-! # The starvation-free ticket lock as a library of operations
 
 The three functions of `Lantana.HeapLang.Examples.TicketLock2` as call specifications given by
-triples: `initSpec m`, `acquireSpec m`, `releaseSpec m` have the pre- and postconditions of the
-lock's `init_spec`, `acquire_spec` and `release_spec` at the measure `m`, called at `⊤`, and
-`lockSpec μi μa μr` is their union. `init_specX`, `acquire_specX` and `release_specX` are the
-lock's triples at `lWP[J]⟨r, g⟩` for every `J` that contains the operation, which a client calls
-as it would call the lock's specifications. `lockSpec_implemented`: the lock's functions
-implement the specification (`lwp.CallSpec_gen.Implemented`), so that client code against
-`lockSpec μi μa μr ∪ J` is client code against `J`.
-
-See `Lantana/ProgramLogic/CallSpec.lean` for call specifications.
+triples, with the pre- and postconditions of the lock's specifications at given measures, and
+their union `lockSpec`. A client calls the lock's triples against every specification that
+contains the operation as it would call the lock's specifications, and the lock's functions
+implement `lockSpec` (`lockSpec_implemented`), so that client code against `lockSpec μi μa μr ∪ J`
+is client code against `J`. See `docs/program-logic.md`, §2.4.
 -/
 
 @[expose] public noncomputable section
@@ -76,8 +72,7 @@ abbrev releaseSpec (m : Measure) : lwp.CallSpec Exp Val GF :=
     (fun (G, _, _, _, κu, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
       thKids i (G.erase κu) ∗ thCarriers i (G.erase κu)))
 
-/-- **The specification of the lock**, at the measures `μi`, `μa`, `μr` of its three
-functions. -/
+/-- The specification of the lock, at the measures of its three functions. -/
 abbrev lockSpec (μi μa μr : Measure) : lwp.CallSpec Exp Val GF :=
   initSpec μi ∪ acquireSpec μa ∪ releaseSpec μr
 
@@ -149,8 +144,8 @@ end Triples
 
 /-! ## Closing -/
 
-/-- **The lock implements its specification**, at the measures of its functions'
-specifications: client code against `lockSpec μi μa μr ∪ J` is client code against `J`. -/
+/-- The lock implements its specification at the measures of its functions' specifications: client
+code against `lockSpec μi μa μr ∪ J` is client code against `J`. -/
 theorem lockSpec_implemented : ∃ μi μa μr : Measure,
     (lockSpec (GF := GF) μi μa μr).Implemented .NotStuck := by
   obtain ⟨μi, hi⟩ := TicketLock2.init_spec (GF := GF)

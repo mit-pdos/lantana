@@ -6,8 +6,11 @@ module
 
 public import Lantana.Temporal
 
-/-! Tests for leads-to (`Lantana.Temporal.LeadsTo`): its rules on small properties, and a run
-on which leads-to with an exception holds and the plain form fails. -/
+/-! # Tests of leads-to
+
+Its rules on small properties, and a run on which leads-to with an exception holds and the plain
+form fails.
+See `Lantana/Temporal/LeadsTo.lean`. -/
 
 namespace LantanaTest.Temporal.LeadsTo
 
@@ -23,40 +26,29 @@ example (τ : Trace C) (h : ∀ n, τ.pos ≤ n → req { τ with pos := n } →
     (req ⇝ₜ done) τ :=
   TrProp.leadsTo_iff.mpr fun n hn hr => ⟨n, Nat.le_refl n, h n hn hr⟩
 
-/-- A trigger that holds now gives its goal eventually. -/
 example : ((req ⇝ₜ done) ∧ₜ req) ⊆ (◇ₜ done) := TrProp.leadsTo_elim
 
-/-- Every property leads to itself. -/
 example : off ⊆ (req ⇝ₜ req) := TrProp.leadsTo_refl req
 
-/-- A request leads to a grant, a grant to done: a request leads to done. -/
 example : ((req ⇝ₜ grant) ∧ₜ (grant ⇝ₜ done)) ⊆ (req ⇝ₜ done) := TrProp.leadsTo_trans
 
-/-- A stronger trigger and a weaker goal, by entailments. -/
 example : (req ⇝ₜ done) ⊆ ((req ∧ₜ grant) ⇝ₜ (done ∨ₜ off)) :=
   TrProp.leadsTo_mono TrProp.and_elim_left TrProp.or_intro_left
 
-/-- A stronger trigger, by an implication that always holds. -/
 example : ((□ₜ (grant →ₜ req)) ∧ₜ (req ⇝ₜ done)) ⊆ (grant ⇝ₜ done) :=
   TrProp.leadsTo_mono_always_left
 
-/-- A weaker goal, by an implication that always holds. -/
 example : ((req ⇝ₜ grant) ∧ₜ (□ₜ (grant →ₜ done))) ⊆ (req ⇝ₜ done) :=
   TrProp.leadsTo_mono_always_right
 
-/-- A disjunction of triggers. -/
 example : ((req ⇝ₜ done) ∧ₜ (grant ⇝ₜ done)) ⊆ ((req ∨ₜ grant) ⇝ₜ done) := TrProp.or_leadsTo
 
-/-- An implication that always holds is a leads-to. -/
 example : (□ₜ (grant →ₜ done)) ⊆ (grant ⇝ₜ done) := TrProp.leadsTo_of_always_imp
 
-/-- A request at some point is followed by done at some point. -/
 example : ((req ⇝ₜ done) ∧ₜ (◇ₜ req)) ⊆ (◇ₜ done) := TrProp.leadsTo_eventually
 
-/-- Infinitely many requests give infinitely many dones. -/
 example : ((req ⇝ₜ done) ∧ₜ (□ₜ ◇ₜ req)) ⊆ (□ₜ ◇ₜ done) := TrProp.leadsTo_always_eventually
 
-/-- Leads-to holds at every later position. -/
 example (τ : Trace C) (h : (req ⇝ₜ done) τ) : (req ⇝ₜ done) τ.next.next :=
   TrProp.leadsTo_subset_always τ h _ (by simp; omega)
 
@@ -65,14 +57,12 @@ example (τ : Trace C) (m : Nat) :
     ((□ₜ ◇ₜ req) ⇝ₜ done) τ ↔ ((□ₜ ◇ₜ req) ⇝ₜ done) { τ with pos := m } :=
   TrProp.absolute_leadsTo TrProp.absolute_always_eventually τ m
 
-/-- Plain leads-to gives leads-to with an exception. -/
 example : (req ⇝ₜ done) ⊆ (req ⇝ₜ (done ∨ₜ off)) := TrProp.leadsTo_or_of_leadsTo
 
 /-- A chain with an exception keeps it: the chain ends where the power goes off. -/
 example : ((req ⇝ₜ (grant ∨ₜ off)) ∧ₜ (grant ⇝ₜ (done ∨ₜ off))) ⊆ (req ⇝ₜ (done ∨ₜ off)) :=
   TrProp.leadsTo_or_trans
 
-/-- A weaker goal and a weaker exception. -/
 example : (req ⇝ₜ (grant ∨ₜ (off ∧ₜ done))) ⊆ (req ⇝ₜ ((grant ∨ₜ done) ∨ₜ off)) :=
   TrProp.leadsTo_or_mono TrProp.or_intro_left TrProp.and_elim_left
 

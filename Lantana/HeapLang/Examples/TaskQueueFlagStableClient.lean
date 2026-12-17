@@ -12,7 +12,7 @@ The client `Lantana.HeapLang.Examples.TaskQueueClient` at the stable flag (`Flag
 the program, the specifications, the resources and the proofs are `TaskQueueClient`'s, and the
 queue's tasks have the rank above the stable flag's token. `taskQueueClient_adequacy` exports
 `isFlagTr x` of the stable flag, so once the flag is `1` it stays `1`
-(`taskQueueClient_flag_stays`). -/
+(`taskQueueClient_flag_stays`). See `docs/paper-correspondence.md`, §6. -/
 
 @[expose] public noncomputable section
 

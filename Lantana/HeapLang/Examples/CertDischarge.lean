@@ -9,12 +9,11 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # A discharge in the pre-step modality, with nested structures
 
-A test of the adequacy proof. The commitment `◇ (x ↦ 1 ∗ alwaysI alwaysN (y ↦ 7) ∗ ◇ (x ↦ 2))`
-(the `finallyI` on `kq`) is discharged in the pre-step modality of `x ← #2`, which destroys
-`x ↦ 1`; the always on `y ↦ 7` is allocated in the same modality, and the nested commitment
-`◇ (x ↦ 2)` (on `kf`) is discharged after the store. Adequacy records the nested always and until
-at the discharge position. The initial heap holds `x ↦ 0` and `y ↦ 7`, at the locations `⟨0⟩`
-and `⟨1⟩`. See `docs/paper-correspondence.md`, §6.
+The commitment `◇ (x ↦ 1 ∗ alwaysI alwaysN (y ↦ 7) ∗ ◇ (x ↦ 2))` (the `finallyI` on `kq`) is
+discharged in the pre-step modality of `x ← #2`, which destroys `x ↦ 1`; the always on `y ↦ 7`
+is allocated in the same modality, and the nested commitment `◇ (x ↦ 2)` (on `kf`) is discharged
+after the store. Adequacy records the nested always and until at the discharge position.
+See `docs/paper-correspondence.md`, §6.
 
 Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
 -/
@@ -254,7 +253,6 @@ abbrev tp0 : ThreadPool Exp := [hl(v(&main) #x0 #y0)]
 abbrev σ0 : State :=
   ⟨Iris.Std.insert (Iris.Std.insert (∅ : HeapF (Option Val)) y0 (some v7)) x0 (some v0)⟩
 
-/-- The points-tos of the initial heap. -/
 theorem heap0_pointsTo {GF : WorldSig} [HeapStateGS GF] :
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ⊢@{IProp GF}
       x0 ↦ some v0 ∗ y0 ↦ some v7 := by

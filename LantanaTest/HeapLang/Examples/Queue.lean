@@ -12,9 +12,9 @@ public import Lantana.HeapLang.Examples.QueueProviders
 /-! # Tests of the queue, the task queue and its clients
 
 The programs, the cameras of the queue at the world of the examples, the ranks of the queue at
-elements of any rank and of the task queue at tasks of any rank, and the statements of the
-routes of the client (`QueueClaimsClient`, `QueueProviders`), which are those of the library's
-client (`TaskQueueClient`). -/
+elements of any rank and of the task queue at tasks of any rank, and that the two other routes of
+the client (`QueueClaimsClient`, `QueueProviders`) prove the statement of `TaskQueueClient`.
+See `docs/program-logic.md`, §2.6. -/
 
 namespace LantanaTest.HeapLang.Examples.Queue
 
@@ -50,7 +50,6 @@ section Ranks
 variable {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF] [HeapGS GF] [TicketLock.TicketLockG GF] [FairChoices Idx] [Queue.QueueG GF]
 
-/-- A queue whose elements' resources have rank `s` has rank `s + 2`, at a variable `s`. -/
 example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I}
     [∀ v B, HasRank (φ v B) s] :
     HasRank (Queue.isQueue ql γ ℓ φ) (Rank.succ (Rank.succ s)) :=

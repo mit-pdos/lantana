@@ -15,13 +15,10 @@ public import Lantana.Prelude.OrdinalLevel
 /-! # The cameras of the examples
 
 `exG Idx`, the cameras of the examples with fairness assumptions indexed by `Idx`: those of the
-temporal layer of HeapLang (slots 0–13, `temporalG` of `Lantana/Trace/Cameras.lean`), HeapLang's
-heap and thread map (14–17), and those of the examples (20–22, 40–42, 50–55). Its instances need
-no model of the logic: `TemporalGpreS Idx Exp State Empty Ordinals.Ordinal.{1} (exG Idx)`,
-`HeapStateGpreS` and the cameras of the examples. `heapState_init` allocates HeapLang's ghost
-state for an initial state, and `init_threads` hands the initial threads their pieces, over any
-model of the logic.
-The tower world of the examples is built from `exG` in `Lantana/HeapLang/Examples/World.lean`. -/
+temporal layer of HeapLang, HeapLang's heap and thread map, and those of the examples. Its
+instances need no model of the logic. The file also allocates HeapLang's ghost state for an
+initial state and hands the initial threads their pieces, over any model of the logic. The tower
+world of the examples is built from `exG` in `Lantana/HeapLang/Examples/World.lean`. -/
 
 @[expose] public noncomputable section
 

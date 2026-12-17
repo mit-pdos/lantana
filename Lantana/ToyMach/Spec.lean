@@ -85,7 +85,6 @@ theorem openEra_append_singleton (bs : List Nat) (b : Nat) :
 
 variable {es : List Event} {g g' : Nat} {o o' : Option (List Nat)}
 
-/-- The cases of `EraBytes`: the last event and the eras before it. -/
 theorem EraBytes.cases_eq (h : EraBytes es g o) :
     (es = [] ∧ g = 0 ∧ o = none) ∨
       (∃ es₀, es = es₀ ++ [.powerOn] ∧ EraBytes es₀ g none ∧ o = some []) ∨
@@ -99,7 +98,6 @@ theorem EraBytes.cases_eq (h : EraBytes es g o) :
   | byteOut b hb h => exact .inr (.inr (.inl ⟨_, b, _, rfl, hb, h, rfl⟩))
   | powerOff h => exact .inr (.inr (.inr ⟨_, _, _, rfl, h, rfl, rfl⟩))
 
-/-- The events determine the number of closed eras and the bytes of the open one. -/
 theorem EraBytes.unique (h : EraBytes es g o) (h' : EraBytes es g' o') : g = g' ∧ o = o' := by
   induction h generalizing g' o' with
   | nil =>
@@ -130,7 +128,6 @@ theorem EraBytes.unique (h : EraBytes es g o) (h' : EraBytes es g' o') : g = g' 
     · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
       exact ⟨by rw [(ih h₀).1], rfl⟩
 
-/-- An open era continues the closed eras before it. -/
 theorem EraBytes.append_openEra {bs : List Nat} (h : EraBytes es g none) (hbs : bs <+: [1, 2]) :
     EraBytes (es ++ openEra bs) g (some bs) := by
   induction bs using FromMathlib.List.reverseRec with
@@ -139,7 +136,6 @@ theorem EraBytes.append_openEra {bs : List Nat} (h : EraBytes es g none) (hbs : 
     rw [openEra_append_singleton, ← List.append_assoc]
     exact .byteOut b hbs (ih ((List.prefix_append bs [b]).trans hbs))
 
-/-- Closed eras whose bytes are prefixes of `1, 2`. -/
 theorem EraBytes.closedEras {eras : List (List Nat)} (h : ∀ bs ∈ eras, bs <+: [1, 2]) :
     EraBytes (closedEras eras) eras.length none := by
   induction eras using FromMathlib.List.reverseRec with
@@ -150,8 +146,7 @@ theorem EraBytes.closedEras {eras : List (List Nat)} (h : ∀ bs ∈ eras, bs <+
     exact .powerOff ((ih fun bs' hbs' => h bs' (List.mem_append_left _ hbs')).append_openEra
       (h bs (List.mem_append_right _ (List.mem_singleton_self _))))
 
-/-- `EraBytes` without the induction: `g` closed eras whose bytes are prefixes of `1, 2`, then,
-for `some bs`, an open era that has emitted `bs`, a prefix of `1, 2`. -/
+/-- `EraBytes` without the induction. -/
 theorem eraBytes_iff : EraBytes es g o ↔ ∃ eras : List (List Nat), eras.length = g ∧
     (∀ bs ∈ eras, bs <+: [1, 2]) ∧
     match o with
@@ -184,8 +179,7 @@ theorem eraBytes_iff : EraBytes es g o ↔ ∃ eras : List (List Nat), eras.leng
       obtain ⟨hbs, rfl⟩ := he
       exact (EraBytes.closedEras hp).append_openEra hbs
 
-/-- The events so far are well formed without the induction: closed eras whose bytes are
-prefixes of `1, 2`, followed by nothing or by an open era whose bytes are a prefix of `1, 2`. -/
+/-- `EventsWellFormed` without the induction. -/
 theorem eventsWellFormed_iff : EventsWellFormed es ↔ ∃ eras : List (List Nat),
     (∀ bs ∈ eras, bs <+: [1, 2]) ∧
       (es = closedEras eras ∨ ∃ bs, bs <+: [1, 2] ∧ es = closedEras eras ++ openEra bs) := by

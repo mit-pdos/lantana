@@ -6,10 +6,13 @@ module
 
 public import Lantana.Algebra
 
-/-! Tests of the cameras of `Lantana.Algebra` at their instances: the bank and the bounded
-credits over fuel (`Fuel = Ordinal.{1}` with the natural sum `+ₕ`), and authoritative monotone
-knowledge of layers, and lists of sets. The generic lemmas, instantiated at `Fuel`, state `+ₕ`
-literally, so that the lemmas of the ordinals rewrite them. -/
+/-! # Tests of the cameras at fuel and layers
+
+The bank and the bounded credits over fuel (`Fuel = Ordinal.{1}` with the natural sum `+ₕ`),
+authoritative monotone knowledge of layers, and lists of sets, at their instances. The generic
+lemmas, instantiated at `Fuel`, state `+ₕ` literally, so that the lemmas of the ordinals rewrite
+them.
+See `Lantana/Algebra/`. -/
 
 namespace LantanaTest.Algebra
 
@@ -96,7 +99,6 @@ example (a₀ a₁ : Fuel) :
 example (a₀ a₁ a₂ : Fuel) (h : a₀ +ₕ a₁ ≤ a₂) : credit a₂ ~~> credit a₀ • credit a₁ :=
   credit_update_split h
 
-/-- Spending one credit from a bound `ω` lowers the bound below `ω`. -/
 example : creditBound (ω : Fuel) • credit (1 : Fuel) ~~>:
     fun k => ∃ a₂, k = creditBound a₂ ∧ a₂ < ω :=
   (credit_spend ω 1).weaken fun _ ⟨a₂, hk, h⟩ =>
@@ -154,7 +156,6 @@ end AuthMra
 
 /-! ## Lists of sets -/
 
-/-- Appending a set disjoint from the union keeps the list disjoint. -/
 example {S A : Type} [Iris.Std.LawfulSet S A] (L : List S) (B : S) (h : DisjointList L)
     (hB : unionList L ## B) :
     DisjointList (L ++ [B]) := by

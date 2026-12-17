@@ -43,7 +43,6 @@ theorem oblN_subset : (↑oblN : CoPset) ⊆ ⊤ \ ↑invN := by
 def HangsBelow (c T : OblIds) (kids : OblId → OblIds) : Prop :=
   c ⊆ T ∧ (∀ j, j ∈ T → kids j ⊆ T) ∧ ∀ x, x ∈ T → x ∈ c ∨ ∃ j, j ∈ T ∧ x ∈ kids j
 
-/-- A new obligation `k` above the obligations `T` hanging below `c`, with the children `c`. -/
 theorem HangsBelow.insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds}
     (h : HangsBelow c T kids) (hk : k ∉ T) :
     HangsBelow {k} ({k} ∪ T) (fun j => if j = k then c else kids j) := by
@@ -65,7 +64,6 @@ theorem HangsBelow.insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds}
       · have hjk : j ≠ k := fun h => hk (h ▸ hj)
         exact ⟨j, hin hj, by simpa [hjk] using hxj⟩
 
-/-- The worker's thread is the only root of a forest hanging below `{k}`. -/
 theorem HangsBelow.roots {k : OblId} {S : OblIds} {kids : OblId → OblIds}
     (h : HangsBelow {k} S kids) :
     ∀ j, j ∈ ([0] : List ThreadId) → ({k} : OblIds) ⊆ S :=
@@ -120,7 +118,6 @@ end Inv
 section
 variable {GF : WorldSig} [CrashGS GF]
 
-/-- A crashed state says `doneOrCrashed`. -/
 theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF} doneOrCrashed := by
   unfold doneOrCrashed
   iintro H
@@ -129,7 +126,6 @@ theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF}
   ipureintro
   exact .inl rfl
 
-/-- A finished worker says `doneOrCrashed`. -/
 theorem stVar_doneOrCrashed_fin (q : Qp) (b : Bool) :
     stVar q b true ⊢@{IProp GF} doneOrCrashed := by
   unfold doneOrCrashed
@@ -147,7 +143,6 @@ section Killer
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
 omit [InvGS GF] [CrashGS GF] in
-/-- Half of the assignment of `j` closes its invariant as it was. -/
 theorem variant_half (j : OblId) (R : IProp GF) :
     Obl.assigned j (Qp.half 1) ⊢ Obl.variant j iprop(True) R := by
   iintro Oa
@@ -156,7 +151,6 @@ theorem variant_half (j : OblId) (R : IProp GF) :
   iframe Oa
 
 omit [InvGS GF] [CrashGS GF] in
-/-- A thread that pays nothing: its bill is empty. -/
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
     ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
       ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : OblIds) = ∅⌝ := by
@@ -166,7 +160,6 @@ theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
   · ipureintro
     rfl
 
-/-- A thread at the value ends its thread. -/
 theorem ret_done (E : CoPset) (i : ThreadId) :
     thActive i ⊢@{IProp GF} thKids i ∅ -∗ |={E}=>m lWP Exp.ret @ i; E {{ fun _ => Th.done i }} := by
   iintro Ha Hk

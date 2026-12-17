@@ -6,8 +6,10 @@ module
 
 public import Lantana.ProgramLogic.Configuration
 
-/-! Tests for trace properties: existentials elaborate over small types and over larger
-universes. -/
+/-! # Tests of trace properties
+
+Existentials elaborate over small types and over larger universes.
+See `Lantana/Temporal/Trace.lean`. -/
 
 namespace LantanaTest.Temporal.Trace
 

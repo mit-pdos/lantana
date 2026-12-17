@@ -10,11 +10,9 @@ public import Lantana.ToyMach.System.Device
 /-! # ToyMach with units: the device with its standing promise
 
 The device of `Lantana.ToyMach.System.Device` with `Budget.unit` in place of the reserve, the
-package and the large units.  `dev_top_wit` is the wait at the loop head, paid by `.wait .large`.
-`dev_round` pays a round from the promise's unit of the depth `deviceDepth`, the call of the wait
-and the `.large` of the pop; `dev_loop` is the loop of `ToyMach.dev_loop_of_round` with these
-rounds, and `dev_spec_era` starts it from the fork.
-See `docs/budget.md`, §10. -/
+package and the large units. A round of the device is paid from the promise's unit of the depth
+`deviceDepth`: the wait at the loop head, paid by `.wait .large`, and the `.large` of the pop; the
+loop is that of `ToyMach.dev_loop_of_round` with these rounds. See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
 
@@ -92,8 +90,8 @@ theorem dev_round (k : OblId) :
 
 end Rules
 
-/-- **The device's loop** of `ToyMach.dev_loop_of_round` with the unit of `deviceDepth`: each round
-pays from the promise's unit the wait at the loop head and the pop (`dev_round`). -/
+/-- The device's loop of `ToyMach.dev_loop_of_round` with the unit of `deviceDepth`: each round pays
+from the promise's unit the wait at the loop head and the pop (`dev_round`). -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗
@@ -105,9 +103,8 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
     $$ Hr Hs Ht Hn %c %m %bs₀ %k Hsn Hm [Hp]
   iapply (eraPromise_iff γr g i k _ deviceDepth).1 $$ Hp
 
-/-- **The device** at its thread `3 * g + 3`, from the fork, at the counts zero and with its
-promise `k`, `devPops 0`, in its bill: it runs its loop from a snapshot of no byte
-(`dev_loop`). -/
+/-- The device at its thread `3 * g + 3`, from the fork, at the counts zero and with its promise
+`k`, `devPops 0`, in its bill: it runs its loop from a snapshot of no byte (`dev_loop`). -/
 theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗

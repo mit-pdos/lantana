@@ -7,11 +7,13 @@ module
 public import Lantana.Trace.Ranks.CrashRegistry
 public import Lantana.Trace.Ranks.AtWorld
 
-/-! Tests for the crash registry's foundation: a small group, its promises' formulas of any rank
-`s`, allocated, registered, opened and closed; its guarantee; the layer lookup; a member's bill
-resynchronised with the children the registry lends; the nodes split into the shape of the forest
-rule and discharged with the bookkeeping's side conditions; an until taken apart into its share
-and its persistent part and discharged at once. -/
+/-! # Tests of the crash registry's foundation
+
+A small group whose promises' formulas have any rank, allocated, registered, opened and closed; its
+guarantee; the layer lookup; a member's bill resynchronised with the children the registry lends;
+the nodes split into the shape of the forest rule and discharged; an until taken apart into its
+share and its persistent part.
+See `docs/crash-registry.md`, §3. -/
 
 namespace LantanaTest.Trace.CrashRegistry
 
@@ -98,8 +100,7 @@ example {s : GF.I} (S : Spec Expr State Event GF Bool s) (γ : Names) (tags : Ob
   iapply Hback $$ Kj
 
 /-- The nodes split into the shape of the forest rule, whose side conditions come from the
-bookkeeping: with the whole assignments, the forest is discharged and the threads' nodes are
-empty. -/
+bookkeeping: with the whole assignments, the forest is discharged and the nodes are empty. -/
 example {js : List ThreadId} {R : OblMap (Bool × Parent)} {C : ParentMap OblIds}
     {l : List (OblId × Bool)} (hwf : Wf js R C l) (E : CoPset) :
     ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ∗

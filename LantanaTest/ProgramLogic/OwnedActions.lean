@@ -6,11 +6,13 @@ module
 
 public import Lantana.ProgramLogic
 
-/-! Tests for fairness assumptions owned by threads (`Fairness.OwnedActions`), over a language
-with a picker, which owns an assumption "the pick returns `k`" for every number, and a tosser,
-which owns "the toss returns `0`": the laws, the split of the counts by owner, and a pick and a
-skip through each lifting lemma with the suffix `_owned`, and through the general forms with
-the counts handed in by `Fair.countsOn_hand_in`.  See `docs/fairness.md`, §1. -/
+/-! # Tests of fairness assumptions owned by threads
+
+Over a language with a picker, which owns an assumption "the pick returns `k`" for every number,
+and a tosser, which owns "the toss returns `0`": the laws, the split of the counts by owner, and a
+pick and a skip through each lifting lemma with the suffix `_owned`, and through the general forms
+with the counts handed in by `Fair.countsOn_hand_in`.
+See `docs/fairness.md`, §1. -/
 
 namespace LantanaTest.ProgramLogic.OwnedActions
 
@@ -63,7 +65,6 @@ instance : EvContext Exp Unit where
   fill_comp _ _ _ := rfl
   fill_inj h := h
 
-/-- A step of the language. -/
 theorem primStep_iff {e e' : Exp} {σ σ' : Unit} {obs : List Empty} {efs : List Exp} :
     PrimStep.primStep (e, σ) obs (e', σ', efs) ↔ Step e e' ∧ efs = [] :=
   .rfl
@@ -91,7 +92,7 @@ def returns (i : ThreadId) (e : Exp) (n : Nat) : Fairness.Action (Cfg Exp Unit) 
   enabled c := c.1[i]? = some e
   grant c c' := ThreadSystem.step i c c' ∧ c'.1[i]? = some (.ret n)
 
-/-- The action of a choice. -/
+/-- The action of each assumption: its owner's step returns the chosen number. -/
 def Choice.action : Choice → Fairness.Action (Cfg Exp Unit)
   | .pick k => returns 0 .pick k
   | .heads => returns 1 .toss 0
@@ -412,8 +413,7 @@ theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
   · iempintro
 
 /-- The picker's skip through `lwp_lift_step_or_crashed_fupd` and `Fair.countsOn_hand_in`: the
-picker holds the count of `pick k` itself and hands in the rest of its counts, which come back
-unchanged since none of its assumptions is enabled at the skip. -/
+picker hands in the rest of its counts, which come back unchanged since none is enabled. -/
 theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp GF) :
     thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
       Fair.countsOn (fun f : Choice => f.owner = 0 ∧ f ≠ .pick k) c ∗

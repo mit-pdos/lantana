@@ -9,10 +9,9 @@ public import Lantana.Budget.Core.Fund
 /-! # Gas and clocks
 
 `Budget.gas G L d μ` holds a unit of the depth `d` for each step of code of a size below `μ`; a
-step or a call takes one unit when the code that is left is smaller.  `Budget.clock` pays one
-pass of a loop for each step down a well-founded rank.  `Budget.enter`, `Budget.enter_keep`,
-`Budget.enter_wait`, `Budget.enter_wait_gas` and `Budget.enter_loop` start a function that calls
-functions of the depths of a list.
+step or a call takes one unit when the code that is left is smaller. `Budget.clock` pays one pass
+of a loop for each step down a well-founded rank. `Budget.enter` and its variants start a function
+that calls functions of the depths of a list.
 See `docs/budget.md`, §6. -/
 
 @[expose] public noncomputable section
@@ -40,17 +39,13 @@ variable {G : OblIds} {L : Layer}
 
 theorem paid_gas (d : Depth) : paid (PROP := PROP) G L (.gas d) ⊣⊢ gas G L d ℵ := .rfl
 
-/-- A unit starts the gas of code of any size, at any lower depth. -/
 theorem unit_gas {d D : Depth} (h : d < D) : unit (PROP := PROP) G L D ⊢ |==> gas G L d ℵ :=
   pay (.gas d) (Cost.gas_below h)
 
-/-- The gas gives one unit and stays the gas of any smaller size. -/
 theorem gas_take {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
     gas (PROP := PROP) G L d μ ⊢ |==> (gas G L d μ' ∗ unit G L d) :=
   fund_mul d.unit h
 
-/-- The gas pays any cost whose calls are of depths below its own, and stays the gas of any
-smaller size. -/
 theorem gas_pay {d : Depth} {μ' μ : Measure} (h : μ' < μ) (κ : Cost) (hκ : κ.Below d) :
     gas (PROP := PROP) G L d μ ⊢ |==> (gas G L d μ' ∗ paid G L κ) := by
   iintro H
@@ -59,13 +54,10 @@ theorem gas_pay {d : Depth} {μ' μ : Measure} (h : μ' < μ) (κ : Cost) (hκ :
   imodintro
   iframe
 
-/-- The gas pays one step and stays the gas of any smaller size. -/
 theorem gas_step {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
     gas (PROP := PROP) G L d μ ⊢ |==> (gas G L d μ' ∗ Obl.fuels G ((1 : Nat) : Measure)) :=
   (gas_pay h (.steps 1) trivial).trans (BIUpdate.mono (sep_mono_right (paid_steps 1)))
 
-/-- The gas pays one call of a depth and a layer at or below its own, and stays the gas of
-any smaller size. -/
 theorem gas_call {L' : Layer} {d' d : Depth} {μ' μ : Measure} (h : μ' < μ) (hL : L' ≤ L)
     (hd : d' ≤ d) :
     gas (PROP := PROP) G L d μ ⊢ |==> (gas G L d μ' ∗ unit G L' d') := by
@@ -75,7 +67,6 @@ theorem gas_call {L' : Layer} {d' d : Depth} {μ' μ : Measure} (h : μ' < μ) (
   imodintro
   iframe
 
-/-- The gas of a layer is gas of the layers below. -/
 theorem gas_layer_mono {L' : Layer} (h : L' ≤ L) (d : Depth) (μ : Measure) :
     gas (PROP := PROP) G L d μ ⊢ |==> gas G L' d μ :=
   fund_layer_mono h _
@@ -96,7 +87,6 @@ theorem gas_diff (K : OblIds) (d : Depth) (μ : Measure) :
     gas (PROP := PROP) G L d μ ⊢ gas (G \ K) L d μ :=
   fund_subset _ LawfulSet.diff_subset_left
 
-/-- One unit of fuel above the funds is the gas of its obligation. -/
 theorem gas_adopt {ℓ : Layer} (h : L < ℓ) (k : OblId) (d : Depth) (μ : Measure) :
     Obl.fuel (PROP := PROP) k ℓ 1 ⊢ |==> gas {k} L d μ :=
   fund_adopt h k _
@@ -125,19 +115,15 @@ theorem gas_part_unit {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) (d' : Depth) {
 
 /-! ## Clocks -/
 
-/-- A paid loop starts a clock at any rank and pays the first pass. -/
 theorem paid_loop (κ : Cost) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
     paid (PROP := PROP) G L (.loop κ) ⊢ |==> (clock G L κ hwf a ∗ paid G L κ) :=
   fund_mul κ.measure (Measure.embed_lt_large hwf a)
 
-/-- A step down the rank pays one pass. -/
 theorem clock_tick (κ : Cost) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) {a' a : A}
     (h : r a' a) :
     clock (PROP := PROP) G L κ hwf a ⊢ |==> (clock G L κ hwf a' ∗ paid G L κ) :=
   fund_mul κ.measure (Measure.embed_lt_embed hwf h)
 
-/-- A unit starts a clock at any rank, for passes whose calls are of lower depths, and pays the
-first pass. -/
 theorem unit_clock {D : Depth} (κ : Cost) (h : κ.Below D) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) :
     unit (PROP := PROP) G L D ⊢ |==> (clock G L κ hwf a ∗ paid G L κ) :=
@@ -180,13 +166,11 @@ theorem enter_loop {ds : List Depth} {A : Type} {r : A → A → Prop} (hwf : We
 
 /-! ## Waits -/
 
-/-- A wait whose passes each have the gas of code of any size. -/
 theorem gas_wait_ind (k : OblId) {ℓ : Layer} (h : ℓ < L) (Q : PROP) {d : Depth} :
     paid G L (.wait (.gas d)) ⊢ Wit.layer k ℓ -∗
       □ ((Wit.cred k 1 ==∗ Q) ==∗ gas G L d ℵ -∗ Q) -∗ |==> Q :=
   paid_wait_ind k h Q
 
-/-- A wait for a grant of the fairness witness `kw`: each pass has the gas of the body. -/
 theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : PROP) {d : Depth} :
     paid G L (.wait (.gas d)) ⊢ Fair.fuels kw α ∅ -∗
       □ ((Fair.cred kw 1 ==∗ Q) ==∗ gas G L d ℵ -∗ Q) -∗ |==> Q :=

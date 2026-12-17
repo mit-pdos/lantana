@@ -7,19 +7,21 @@ module
 public import Lantana.BaseLogic
 public import Lantana.BaseLogic.Ranks
 
-/-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (the tokens of
-cancelable invariants, the registry of invariants at the ranks, native labels only)
-at the interpretation of the native labels `testInvGS`;
-then any world: `iinv` under `|={⊤}=>`, and an invariant inside an invariant; last, the names of
-the laws inside `namespace Lantana`. -/
+/-! # Tests of the fancy update and invariants
+
+At a closed world (the tokens of cancelable invariants, the registry of invariants at the ranks,
+native labels only), then at any world: allocating and opening invariants with `iinv`, an
+invariant inside an invariant, cancelable invariants, soundness; last, that the names of the laws
+resolve to Lantana's inside `namespace Lantana`.
+See `Lantana/BaseLogic/FUpd.lean`. -/
 
 namespace LantanaTest.BaseLogic.FUpd
 
 open Iris Iris.BI Iris.ProofMode Lantana
 
-/-- The tokens of cancelable invariants at index `0`, lifted to `Type 1`, the registry of
-invariants at the ranks, native labels only. A `def`: instances stated over a generic `GF` are
-not found at a reducible signature. -/
+/-- The tokens of cancelable invariants at index `0`, the registry of invariants at the ranks,
+native labels only. A `def`: instances stated over a generic `GF` are not found at a reducible
+signature. -/
 noncomputable def TestGF : WorldSig.{0} where
   G := fun
     | 0 => ⟨ULift.{1} Qp⟩
@@ -39,7 +41,7 @@ instance : Stratified interp₀ := NoStepIndex.nativeOnlyDec_stratified
 
 instance : ReadsNative interp₀ := NoStepIndex.nativeOnlyDec_readsNative
 
-/-- The interpretation of the native labels. -/
+/-- The invariant state that reads the native labels by `interp₀`. -/
 noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
 /-! The fancy update of `IProp TestGF` is the tower's. -/
@@ -151,8 +153,10 @@ end Generic
 
 end LantanaTest.BaseLogic.FUpd
 
-/-! The laws resolve to Lantana's inside `namespace Lantana` under `open Iris Iris.BI NoStepIndex`:
-in term mode, with `iapply` and with `imod`. -/
+/-! ## Names of the laws inside `namespace Lantana`
+
+Under `open Iris Iris.BI NoStepIndex` they resolve to Lantana's: in term mode, with `iapply` and
+with `imod`. -/
 
 namespace Lantana
 

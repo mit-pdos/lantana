@@ -8,12 +8,9 @@ public import Lantana.HeapLang.Examples.TicketLock.Invariant
 
 /-! # The ticket lock: `init`, `release` and `delete`
 
-The specifications `init_spec` (measure `10`), `release_spec` (`10`) and `delete_spec` (`20`),
-each the instance at `NextCell.pointsTo` of a specification over any `NextCell`
-(`init_spec_with`, `release_spec_with`, `delete_spec_with`), and `lockToken_exchange`, by which
-the releasing thread trades the lock token for the holder's part of `curr`.
-
-See `Lantana/HeapLang/Examples/TicketLock/Acquire.lean` for `acquire`.
+The specifications of `init`, `release` and `delete`, each over any `NextCell` and at the
+points-to, and the exchange by which the releasing thread trades the lock token for the holder's
+part of `curr`. See `Lantana/HeapLang/Examples/TicketLock/Acquire.lean` for `acquire`.
 -/
 
 @[expose] public noncomputable section
@@ -26,9 +23,8 @@ open scoped Iris.Std.PartialMap
 
 /-! ## Specifications
 
-Specs hide implementation details such as the number of steps, so that they survive changes of
-the fuel: a function that terminates without witness induction has layer `0` and an
-`∃ μ` in front of its spec. -/
+A specification hides the number of steps: a function that terminates without witness induction
+has layer `0` and an `∃ μ` in front of its specification. -/
 
 section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
@@ -36,7 +32,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] in
-/-- A points-to is a quarter and three quarters. -/
 theorem pointsTo_quarters (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
   have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional

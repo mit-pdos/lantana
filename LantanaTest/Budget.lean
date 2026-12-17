@@ -21,19 +21,22 @@ public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient
 public import LantanaTest.ProgramLogic.Coind
 
-/-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
-that is a variable, a plain goal that stays plain and a step at coinduction hypotheses, and the
-comparisons of layers. -/
+/-! # Tests of the budget framework
+
+What the gas tactics refuse, the size of code with a function that is a variable, a plain goal
+that stays plain and a step at coinduction hypotheses, the rank of the budget resources, and the
+layer tactics. The file also builds every budgeted HeapLang example.
+See `docs/budget.md`, §7. -/
 
 namespace LantanaTest.Budget
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language Lantana.HeapLang.Examples
 open scoped Lantana.Measure
 
-/-- `rec spin x := spin x`. -/
+/-- A function that calls itself forever. -/
 def spin : Val := hl_val(rec spin x := spin x)
 
-/-- `λ f, f (); f ()`. -/
+/-- A function that calls its argument twice. -/
 def twice : Val := hl_val(λ f, f #(); f #())
 
 section Gas
@@ -207,7 +210,9 @@ example (N : Namespace) (E : CoPset) (G : OblIds) (L : Layer) (d : Depth)
 
 end Gas
 
-/-! The layer tactics compare layers written with numerals and `succ`, go down a successor and
+/-! ## Layers
+
+The layer tactics compare layers written with numerals and `succ`, go down a successor and
 through hypotheses, and refuse a comparison that does not hold. -/
 
 section Layers

@@ -8,12 +8,11 @@ public import Lantana.ProgramLogic.Language
 
 /-! # ToyMach: the language
 
-A machine with a power thread and, in each era, two harts and one device (`Expr`, `MState`,
-`State`).  A hart runs the rest of its program, one instruction per step (`Prog`, `code`); the
-device is at its loop head or at its pop arm (`DevProg`); the power thread cuts the power and
-restores it, which forks the threads of a new generation.  No expression is a value, the
-evaluation contexts are the trivial ones (`instEvContext`), and a thread whose generation is
-not live is crashed (`instCrash`).
+A machine with a power thread and, in each era, two harts and one device.  A hart runs the rest
+of its program, one instruction per step; the device is at its loop head or at its pop arm; the
+power thread cuts the power and restores it, which forks the threads of a new generation.  No
+expression is a value, the evaluation contexts are the trivial ones, and a thread whose
+generation is not live is crashed.
 See `docs/toymach.md`, §1. -/
 
 @[expose] public section

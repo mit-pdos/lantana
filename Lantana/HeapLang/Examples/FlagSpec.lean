@@ -8,12 +8,12 @@ public import Lantana.HeapLang.Examples.FlagStable
 
 /-! # What a client knows of a flag
 
-`FlagSpec GF flagTr tokenTr` is a flag as its clients use it: the flag `isFlag` and the setter's
-token `flagTk`, their ranks, the guarantees `flagTr` and `tokenTr`, and the specifications of
-`Flag.init`, `Flag.set` and `Flag.wait` with the statements of `Lantana.HeapLang.Examples.Flag`.
-The flag of that file and the stable flag of `Lantana.HeapLang.Examples.FlagStable` are its two
-values, `Flag.spec` and `FlagStable.spec`; a client stated over a `FlagSpec`
-(`Lantana.HeapLang.Examples.FlagClient`) is proved once for both. -/
+`FlagSpec` is a flag as its clients use it: the flag `isFlag` and the setter's token `flagTk`,
+their ranks, their guarantees, and the specifications of `Flag.init`, `Flag.set` and `Flag.wait`
+with the statements of `Lantana.HeapLang.Examples.Flag`. The flag of that file and the stable
+flag of `Lantana.HeapLang.Examples.FlagStable` are its two values, `Flag.spec` and
+`FlagStable.spec`; a client stated over a `FlagSpec` (`Lantana.HeapLang.Examples.FlagClient`) is
+proved once for both. -/
 
 @[expose] public noncomputable section
 
@@ -24,8 +24,8 @@ open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 pointsToSpec)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- A flag at the world `GF`: the flag `isFlag l k ℓ` on the obligation `k` with witness layer
-`ℓ`, persistent and at the rank above that of the setter's token `flagTk l k`; they guarantee
-`flagTr l` and `tokenTr l`. -/
+`ℓ`, persistent and at the rank above that of the setter's token `flagTk l k`; the two guarantee
+the two trace properties at `l` that index the structure. -/
 structure FlagSpec (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] (flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)) where
   /-- The rank of the setter's token. -/

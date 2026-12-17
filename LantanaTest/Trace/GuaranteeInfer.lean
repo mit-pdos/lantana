@@ -6,14 +6,15 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for guarantee inference at an explicit rank (`GuarOfAt`, `IntoGuarAt`), where no rank
-of a connective or of a temporal formula is computed: ghost and trace-visible existentials (over
-`Nat`, over `Fuel : Type 2`, over the propositions of a rank, over a `Prop`), checking mode and the
-inferred trace property; the until family; the guarantee at the rank found; worked examples, from a
-guarantee proved by hand and inferred to a higher-order specification; at the closed world of
-`LantanaTest.Trace.Cameras`, the rank side conditions decided by evaluation and a long separating
-conjunction under two ghost existentials, as in the commitments of a main thread, checked at the
-default bound of instance search; and raising the rank of an instance. -/
+/-! # Tests of guarantee inference at an explicit rank
+
+`GuarOfAt` and `IntoGuarAt`, where no rank of a connective or of a temporal formula is computed:
+ghost and trace-visible existentials, checking mode and the inferred trace property; the until
+family; the guarantee at the rank found; worked examples, up to a higher-order specification; at
+the closed world of `LantanaTest.Trace.Cameras`, rank side conditions decided by evaluation and
+the commitments of a main thread checked at the default bound of instance search; and raising the
+rank of an instance.
+See `Lantana/Trace/GuaranteeInfer.lean`. -/
 
 namespace LantanaTest.Trace.GuaranteeInfer
 
@@ -175,9 +176,8 @@ example : TrProp.inferredAt (Rank.succ s)
     (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
   rfl
 
-/-- A done until, allocated with its right formula at hand, exports the until of any left
-formula in the form the adequacy takes: a formula of the rank of `Q`, its guarantee, and `Q`
-back. The bill of `p` becomes its children. -/
+/-- A done until, allocated with its right formula at hand, exports the until of any left formula
+in the form the adequacy takes; the bill of `p` becomes its children. -/
 example (p : Parent) (K B : OblIds) (ℓ : Layer)
     (μ : Measure) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] (G₁ : TrProp (EventCfg Expr State Event)) :

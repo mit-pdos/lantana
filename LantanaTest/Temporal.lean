@@ -6,9 +6,11 @@ module
 
 public import Lantana.ProgramLogic.Configuration
 
-/-! Tests for the language-independent trace layer (`Lantana.Temporal`): the connectives and
-their notations at any configuration type, the thread systems and their behaviors, and Lantana's
-language as an instance. -/
+/-! # Tests of the trace layer
+
+The connectives and their notations at any configuration type, the thread systems and their
+behaviors, and Lantana's language as an instance.
+See `docs/temporal.md`, §1. -/
 
 namespace LantanaTest.Temporal
 

@@ -11,11 +11,9 @@ public import Lantana.ToyMach.System.Wait
 
 The device owes one promise at all times of its era, `devPops m`: the era emits more than the
 `m` bytes it had emitted when the promise was made, or its queue is empty.  Each round of its
-loop reaches the pop arm on a fairness witness of `arm i` (`dev_top_wit`), paid from the
-promise's reserve (`deviceReserve`), and at the pop discharges the promise and makes the next
-one.  The loop is proved for any round from the promise's reserve to the pop arm
-(`dev_loop_of_round`), which the proofs with units instantiate as well.  `dev_spec_era` is the
-device from the fork.
+loop reaches the pop arm on a fairness witness of `arm i`, paid from the promise's reserve, and
+at the pop discharges the promise and makes the next one.  The loop is proved for any round
+(`dev_loop_of_round`), which the proofs with units instantiate as well.
 See `docs/toymach.md`, §9. -/
 
 @[expose] public noncomputable section
@@ -33,8 +31,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 /-! ## Namespaces -/
 
-/-- The global invariant on the events is apart from the invariant on what was sent and from the
-era's registry. -/
 theorem eventsN_subset_diff_sendN_regN (g : Nat) :
     (↑eventsN : CoPset) ⊆ (⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (GF := GF) g).regN := by
   intro p hp
@@ -60,14 +56,12 @@ def deviceReserve : Measure := ℵ + ℵ * ▽
 
 omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] in
-/-- The reserve of the device's promise is a large unit and the fuel of a package. -/
 theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
     (Obl.fuel k ℓ deviceReserve : IProp GF) ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
   (Obl.fuel_add k ℓ ℵ (ℵ * ▽)).1
 
-/-- The device that owes `k`, at its loop head with a fairness witness `kw` of `arm i` at its
-count `e` whose package carries a large unit of `k`, and a large unit of `k` that pays the
-attempt, reaches its pop arm with the large unit back. -/
+/-- The device at its loop head, on a fairness witness of `arm i` whose package carries a large
+unit, reaches its pop arm with the large unit that paid the attempt back. -/
 theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
       (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{IProp GF}
@@ -93,9 +87,8 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
-/-- One round of the device that owes `k`, from the fuel of its promise at `deviceReserve`:
-it allocates a fairness witness of `arm i` whose package carries the fuel of a package, and
-reaches its pop arm with a large unit (`dev_top_wit`). -/
+/-- One round of the device from the fuel of its promise: it allocates a fairness witness of
+`arm i` and reaches its pop arm with a large unit. -/
 theorem dev_round (k : OblId) :
     (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{IProp GF}
       Obl.fuel k 0 deviceReserve -∗ wpDevAt γs g i c {k} .top rh gh := by
@@ -112,10 +105,9 @@ theorem dev_round (k : OblId) :
 
 end Round
 
-/-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, at the
-reserve `μ`, in its bill: each round `hround` takes the device from the fuel of its promise to its
-pop arm with a large unit, and there the device discharges `k`, makes `devPops` of the new count
-and closes the registry with the link at that count; by coinduction over the rounds. -/
+/-- The device's loop, for any round that takes it from the fuel of its promise to its pop arm
+with a large unit: at the pop it discharges its promise and makes the next one; by coinduction
+over the rounds. -/
 theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) (μ : Measure)
     (hround : ∀ (rh gh : lwp.Hyp Expr Val GF) c k,
@@ -237,8 +229,7 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
   ipureintro
   exact Nat.le_refl _
 
-/-- **The device's loop** with the reserve `deviceReserve`: each round reaches the pop arm on a
-fairness witness of `arm i` (`dev_round`). -/
+/-- The device's loop with the rounds of `dev_round`. -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (i : ThreadId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗
@@ -247,9 +238,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
         eraPromise γr g i k (.devPops m) deviceReserve -∗ wpDevAt γs g i c {k} .top rh gh :=
   dev_loop_of_round g γs γ γr i deviceReserve fun _ _ _ k => dev_round k
 
-/-- **The device** at its thread `3 * g + 3`, from the fork, at the counts zero and with its
-promise `k`, `devPops 0`, in its bill: it runs its loop from a snapshot of no byte
-(`dev_loop`). -/
+/-- The device from the fork: its loop from a snapshot of no byte, with its promise `devPops 0`. -/
 theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗

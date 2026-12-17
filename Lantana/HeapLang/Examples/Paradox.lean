@@ -80,7 +80,6 @@ instance cntAuth_hasRank (γ : GName) (n : Nat) (q : Qp) :
 instance cntLb_hasRank (γ : GName) (n : Nat) : HasRank (cntLb (GF := GF) γ n) Rank.zero := by
   unfold cntLb; infer_instance
 
-/-- The authority is two halves. -/
 theorem cntAuth_halves (γ : GName) (n : Nat) :
     cntAuth (GF := GF) γ n 1 ⊣⊢ cntAuth γ n (1 : Qp).half ∗ cntAuth γ n (1 : Qp).half := by
   have h := (inferInstance : Fractional
@@ -133,7 +132,6 @@ def invN : Namespace := nroot.@"paradox_inv"
 def untilN : Namespace := nroot.@"paradox_until"
 def falseN : Namespace := nroot.@"paradox_false"
 
-/-- The untils' namespace is outside the invariant's. -/
 theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
   intro p hp
   refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
@@ -202,7 +200,6 @@ instance px_hasRank (rm cj : GName) :
 instance px_persistent (rm cj : GName) : Persistent (px (GF := GF) rm cj) := by
   unfold px; infer_instance
 
-/-- An index past thread `1`'s counter is not registered. -/
 theorem pxInv_fresh (rm cj : GName) (n : Nat) (q : Qp) (os : IdxMap OblId) :
     bigSepM (M := IdxMap) (fun a k => pxEntry (GF := GF) rm cj a k) os ⊢
       cntAuth cj n q -∗ ⌜get? os (n + 1) = none⌝ := by
@@ -412,7 +409,6 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-! ## The fair run of the two loops -/
 
-/-- `loop ()` steps to itself. -/
 theorem loop_primStep (σ : State) :
     primStep ((hl(v(&loop) #()) : Exp), σ) [] (hl(v(&loop) #()), σ, []) :=
   EctxLanguage.primStep_of_baseStep (.betaS _ _ _ _ _ σ rfl)
@@ -420,14 +416,12 @@ theorem loop_primStep (σ : State) :
 /-- The run of the two loops: every step takes `loop ()` to `loop ()`, with no events. -/
 def loopRun : Trace (EventCfg Exp State Empty) := ⟨0, fun _ => ((tp0, σ0), [])⟩
 
-/-- Both threads run the loop. -/
 theorem tp0_getElem? {j : Nat} (hj : j < 2) : tp0[j]? = some hl(v(&loop) #()) := by
   rcases j with _ | _ | j
   · rfl
   · rfl
   · omega
 
-/-- Both threads take a trace step at every position: each `loop ()` steps to itself. -/
 theorem loopRun_traceStep (m : Nat) {j : Nat} (hj : j < 2) :
     TraceStep j (loopRun.seq m).cfg [] (loopRun.seq (m + 1)).cfg := by
   left

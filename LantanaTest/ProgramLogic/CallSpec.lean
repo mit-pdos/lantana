@@ -8,16 +8,14 @@ public import Lantana.ProgramLogic.Closing
 public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.Ranks
 
-/-! Tests for `lWP` against a call specification (`Lantana.ProgramLogic.CallSpec`, `Call` and
-`Closing`), over an arbitrary language at a world: `lwp.CallSpec_gen.Sub` found in a tree of
-unions, the specification of a higher-order operation by triples, a call of a part of a union
-(`lwp_call_of_sub`), a client proved against the specification of an operation and closed by its
-implementation (`lwp_close_triples`, with a persistent frame `lwp_close_triples_frame`), two
-specifications closed together (`lwp_close_union`), the guarded and framed closings
-(`lwp_close_guarded`, `lwp_close_frame`), implemented specifications (`Implemented`: `.triples`,
-`.union`, `.close` through `Sub`, `iapply`; `ImplementedBy` with a handle, constant or at the
-family of client code), and a loop that calls the operation under a bind, proved by
-`lwp_coind` at `lWP[J]` and then closed. -/
+/-! # Tests of `lWP` against a call specification
+
+Over an arbitrary language at a world: `lwp.CallSpec_gen.Sub` in a tree of unions, a
+higher-order operation specified by triples, a client proved against the specification of an
+operation and closed by its implementation (alone, with a persistent frame, guarded, two
+together), implemented specifications with and without a handle, and a loop that calls the
+operation, proved by `lwp_coind` at `lWP[J]` and then closed.
+See `docs/program-logic.md`, §2.4. -/
 
 namespace LantanaTest.ProgramLogic.CallSpec
 
@@ -166,9 +164,8 @@ example (h : C₁.Implemented s) :
   iapply h
   iexact H
 
-/-- Two operations implemented separately are implemented together; a client against them in
-another association, with `J` in the middle, is closed at `J` (`Implemented.union`,
-`Implemented.close` through `Sub`). -/
+/-- Two operations implemented separately are implemented together (`Implemented.union`); a
+client against them in another association, with `J` in the middle, is closed at `J`. -/
 example {op₁ op₂ : A → Expr} {P₁ P₂ : A → IProp GF} {Q₁ Q₂ : A → Val → IProp GF}
     (h₁ : ∀ a (i : ThreadId), P₁ a ⊢ lWP (op₁ a) @ s ; i ; ∅ {{ v, Q₁ a v }})
     (h₂ : ∀ a (i : ThreadId), P₂ a ⊢ lWP (op₂ a) @ s ; i ; ∅ {{ v, Q₂ a v }}) :
@@ -184,9 +181,8 @@ example {R : IProp GF} [Persistent R] (hJ : J.Frames R)
   have h : (opSpec op P Q).ImplementedBy s (fun _ => R) := .triples fun _ a i => himpl a i
   exact h.close hJ
 
-/-- Two operations implemented with a handle `R X` at the family `X` of client code, the second
-keeping it, closed together at the empty specification with the handle at client code against
-both (`ImplementedBy.union`, `ImplementedBy.close_empty`). -/
+/-- Two operations implemented with a handle at the family of client code, the second keeping
+it, closed together at the empty specification (`ImplementedBy.union`, `close_empty`). -/
 example {R : lwp.Hyp Expr Val GF → IProp GF} [∀ X, Persistent (R X)]
     {op₁ op₂ : A → Expr} {P₁ P₂ : A → IProp GF} {Q₁ Q₂ : A → Val → IProp GF}
     (h₁ : ∀ X a (i : ThreadId), R X ∗ P₁ a ⊢ lWP (op₁ a) @ s ; i ; ∅ {{ v, Q₁ a v }})
@@ -198,7 +194,6 @@ example {R : lwp.Hyp Expr Val GF → IProp GF} [∀ X, Persistent (R X)]
   have hI₂ : (opSpec op₂ P₂ Q₂).ImplementedBy s R := .triples fun X a i => h₂ X a i
   exact (hI₁.union hI₂ fun _ => .triples fun _ _ _ => sep_elim_right).close_empty
 
-/-- An implemented specification is implemented with any handle. -/
 example {R : lwp.Hyp Expr Val GF → IProp GF} (h : C₁.Implemented s) : C₁.ImplementedBy s R :=
   h.implementedBy
 

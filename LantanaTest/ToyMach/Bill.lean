@@ -6,16 +6,15 @@ module
 
 public import Lantana.ToyMach.System.Wait
 
-/-! Tests for the bill and its fuel: a hart that owes an obligation and runs three instructions
-that move on, paid by the ledger; the secondary that owes an obligation, whose first boundaries
-are paid from its reserve and whose later laps are paid from the witness's package, filled with
-`lapPackage_fair_fill`; a store at a bill of one obligation that names no fuel, since the ledger
-pays a blocked store as well; the device's loop head with a reserve and a witness of `arm i`; the
-two ledger operations, as model updates in front of a thread's weakest precondition: an
-obligation made under a hart from its children, then discharged, which takes it out of the bill,
-or paid for by the ledger at the hart's next instruction, or made with the children in an
-invariant that stays open, the same for the device, and an obligation made by the power thread
-under another thread's bill. -/
+/-! # Tests of the bill and its fuel
+
+A hart that owes an obligation runs instructions paid by the ledger; the secondary's first
+boundaries are paid from its reserve and its later laps from a witness's package; a blocked store
+is paid by the ledger as well; the device's loop head with a reserve and a witness; and the two
+ledger operations as model updates in front of a thread's weakest precondition: under a hart,
+with its children in an open invariant, under the device, and by the power thread under another
+thread's bill.
+See `docs/toymach.md`, §6. -/
 
 namespace LantanaTest.ToyMach
 
@@ -68,10 +67,9 @@ example {c : Idx → Nat} {k : OblId} {b : Nat} {q : List Nat} {r : Option HartI
 
 /-! ## The reserve pays, and a credit refills it -/
 
-/-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: its
-reserve pays the boundary of its entry and the boundary in front of its first load; the witness
-of `visible i 1` is allocated at its count, and its package collects the three boundaries of a
-lap per credit.  The caller owes the hart at the exit of the loop. -/
+/-- The secondary that owes `k`, with the stores frozen at `[0, 1]`: its reserve pays the
+boundaries of its entry and of its first load; the witness of `visible i 1`, allocated at its
+count, pays the three boundaries of a lap per credit. -/
 example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ lapFuels {k} 2 -∗
       Obl.fuel k ℓ (lapMeasure 3 * ▽) -∗
@@ -123,10 +121,9 @@ example {c : Idx → Nat} {k : OblId} {l : List Nat} :
     iapply IH $$ %()
     iframe Hl K
 
-/-- The device that owes `k`, at its loop head, with a witness of its arm whose package carries a
-large unit of `k`: an idle step spends the large unit of the reserve, and its credit buys it
-back; the step to the pop arm is paid by the ledger and gives it back, by induction on the
-budget. -/
+/-- The device that owes `k`, at its loop head with a witness of its arm: an idle step spends the
+large unit of the reserve and its credit buys it back; the step to the pop arm is paid by the
+ledger; by induction on the budget. -/
 example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
       (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
@@ -227,8 +224,7 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
   iapply K $$ Hk Hf Hq
 
 /-- An obligation made under a hart whose children are in an invariant: the invariant stays open
-from the moment it supplies the children, around the model update at the smaller mask, until it
-is closed with the children that include the new obligation. -/
+around the model update at the smaller mask, and is closed with the new obligation among them. -/
 example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measure}
     {m : Prog} :
     inv N (∃ K, thKids i K) ⊢@{IProp GF}
@@ -266,9 +262,8 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {d : DevPr
   iframe Hb
   iapply K $$ Hk Hf
 
-/-- The power thread makes an obligation under the bill of another thread `j`, from `j`'s half of
-the record of its bill and its children, in a model update in front of its own weakest
-precondition. -/
+/-- The power thread makes an obligation under another thread's bill, from that thread's half of
+the record of its bill and children, in front of its own weakest precondition. -/
 example {j : ThreadId} {K B : OblIds} {ℓ : Layer} {μ : Measure} :
     billIs j B ⊢@{IProp GF} thKids j K -∗
       (∀ k, billIs j (B.insert k) -∗ thKids j (K.insert k) -∗ Obl.fuel k ℓ μ -∗ wpPower i) -∗

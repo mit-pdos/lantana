@@ -11,12 +11,10 @@ public import Lantana.Trace.CrashRegistry.Traces
 /-! # ToyMach: items 4 and 5
 
 The logic's side of the two liveness items, from the reading of the global formula: the
-secondaries' promises give `secHaltsOrOver` and the device's give `devPopsLive`
-(`always_toySpec_external_subset_secHaltsOrOver`, `always_toySpec_external_subset_devPopsLive`).
-On a behavior they give items 4 and 5 (`secHaltsLive_of_secHaltsOrOver`,
-`bytesLive_of_devPopsLive`), and their plain form where the power eventually stays on
-(`eventually_plain_of_live`).  The toy's theorem is in `Lantana.ToyMach.System.Liveness`.
-See `docs/toymach.md`, §4 and §10. -/
+secondaries' promises give `secHaltsOrOver` and the device's give `devPopsLive`.  On a behavior
+they give items 4 and 5, and their plain form where the power eventually stays on.  The toy's
+theorem is in `Lantana.ToyMach.System.Liveness`.
+See `docs/toymach.md`, §10. -/
 
 @[expose] public noncomputable section
 
@@ -31,8 +29,7 @@ def secHaltsOrOver : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g, ((TrProp.state fun σ _ => σ.Live g) ⇝ₜ
     (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ TrProp.state fun σ _ => g < σ.gen)) τ
 
-/-- **The logic's side of item 4.**  Always, the global formula's reading gives that whenever era
-`g` is live, eventually the secondary of `g` has halted or generation `g` is over. -/
+/-- The logic's side of item 4. -/
 theorem always_toySpec_external_subset_secHaltsOrOver :
     (□ₜ toySpec) ⊆ secHaltsOrOver := by
   intro τ h g
@@ -62,8 +59,7 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     · exact .inl hp
     · exact .inr ⟨g', hg, TrProp.always_elim τ' hs⟩
 
-/-- **The logic's side of item 5.**  Always, the global formula's reading gives the trace reading
-of the device's promises. -/
+/-- The logic's side of item 5. -/
 theorem always_toySpec_external_subset_devPopsLive :
     (□ₜ toySpec) ⊆ devPopsLive := by
   intro τ h g e
@@ -94,26 +90,19 @@ theorem always_toySpec_external_subset_devPopsLive :
 
 variable {τ : Trace (EventCfg Expr State Event)}
 
-/-- **Item 4 on traces.**  On a behavior, the trace reading of the secondaries' promises gives
-that whenever the power is on in generation `g`, eventually the secondary of `g` has halted or the
-power is off. -/
+/-- Item 4 on traces. -/
 theorem secHaltsLive_of_secHaltsOrOver (hbeh : isBehavior τ) (h : secHaltsOrOver τ) :
     secHaltsLive τ :=
   fun g => leadsTo_or_powerOff_of_leadsTo_or_gen_lt hbeh (TrProp.subset_refl _) (h g)
 
-/-- **Item 4 in the plain form.**  Where the power eventually stays on, from some position on:
-whenever the power is on in generation `g`, eventually the secondary of `g` has halted; for every
-`g`. -/
+/-- Item 4 in the plain form, where the power eventually stays on. -/
 theorem eventually_forall_leadsTo_of_secHaltsLive (h : secHaltsLive τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ (∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ
       TrProp.state fun _ tp => SecHalted g tp)) τ :=
   TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or τ ⟨h, hon⟩
 
-/-- **Items 4 and 5 in the plain form.**  Where the power eventually stays on, from some position
-on: whenever the power is on in generation `g`, eventually the secondary of `g` has halted; and
-whenever era `g` is live and has sent more than `n` bytes, eventually it has emitted more than
-`n` bytes; for every `g` and `n`. -/
+/-- Items 4 and 5 in the plain form, where the power eventually stays on. -/
 theorem eventually_plain_of_live (h₄ : secHaltsLive τ) (h₅ : bytesLive τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ ((∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp) ∧ₜ

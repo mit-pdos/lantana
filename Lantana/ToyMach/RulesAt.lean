@@ -37,7 +37,6 @@ section Thread
 
 variable {own : Idx → Prop} {e : Expr}
 
-/-- A fairness witness of an assumption `f` of `own`, allocated at its count. -/
 theorem wpThreadAt_wit_alloc {f : Idx} (hf : own f) :
     (∀ k, Fair.wit k f (c f) -∗ wpThreadAt γs g own i c B e rh gh) ⊢@{PROP}
       wpThreadAt γs g own i c B e rh gh := by
@@ -47,7 +46,6 @@ theorem wpThreadAt_wit_alloc {f : Idx} (hf : own f) :
   imodintro
   iapply H $$ %k Hw Hera Hc Hb
 
-/-- The names of the era, for the weakest precondition of its thread. -/
 theorem wpThreadAt_eraName :
     (eraName g γs -∗ wpThreadAt γs g own i c B e rh gh) ⊢@{PROP}
       wpThreadAt γs g own i c B e rh gh := by
@@ -84,9 +82,8 @@ theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
 
 /-! ## Steps that attempt nothing -/
 
-/-- **A live hart at an instruction that attempts nothing**, at exact counts and the bill `B`, in
-the shape of `wpHart_lift`: the step keeps the counts; it is paid by the ledger if every step of
-`m` lands below `m`, and otherwise by a large unit of each obligation of `B`. -/
+/-- A live hart at an instruction that attempts nothing: the step keeps the counts, and the ledger
+pays it if every step of the program lands below, a large unit of each obligation otherwise. -/
 theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m ≠ .store v k) :
     (⌜∀ μ m' μ', HartStep h m μ m' μ' → Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ⊢@{PROP}
       (∀ μ, eraMirror γs μ ={⊤,∅}=∗
@@ -124,8 +121,7 @@ theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m �
   imodintro
   iframe Hμ Hc Hw
 
-/-- `send b` at exact counts and any bill, with the queue supplied under an update that may open
-invariants; the ledger pays. -/
+/-- `send b` at exact counts and any bill; the ledger pays. -/
 theorem wpHartAt_send_acc {b : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ q, queueVar γs q ∗
       (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
@@ -151,8 +147,7 @@ theorem wpHartAt_send_acc {b : Nat} {k : Prog} :
   iframe Hw
   iapply eraMirror_join $$ Hs Hr Hq'
 
-/-- `reserve` at exact counts and any bill, with the reservation supplied under an update that
-may open invariants; the ledger pays. -/
+/-- `reserve` at exact counts and any bill; the ledger pays. -/
 theorem wpHartAt_reserve_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs (some h) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
@@ -177,8 +172,7 @@ theorem wpHartAt_reserve_acc {k : Prog} :
   iframe Hw
   iapply eraMirror_join $$ Hs Hr' Hq
 
-/-- `release` at exact counts and any bill, with the reservation supplied under an update that
-may open invariants; the ledger pays. -/
+/-- `release` at exact counts and any bill; the ledger pays. -/
 theorem wpHartAt_release_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs none ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
@@ -203,8 +197,8 @@ theorem wpHartAt_release_acc {k : Prog} :
   iframe Hw
   iapply eraMirror_join $$ Hs Hr' Hq
 
-/-- `jump l` at exact counts and the bill `B`: the hart continues with the code at `l`, paid by a
-large unit of each obligation of `B`, which also refills the ledger at the rank of that code. -/
+/-- `jump l`, paid by a large unit of each obligation of the bill, which also refills the ledger at
+the rank of the code jumped to. -/
 theorem wpHartAt_jump {l : Label} :
     Obl.fuels B hartLarge ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
@@ -220,7 +214,7 @@ theorem wpHartAt_jump {l : Label} :
   imodintro
   iframe Hμ K
 
-/-- `halt` at exact counts: a halted hart, with the empty bill, loops in place for ever. -/
+/-- `halt`: a halted hart with the empty bill loops in place for ever. -/
 theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh := by
   iapply (wpHartAt_coind (rh := rh) (gh := gh) (c := fun _ : Unit => c) (B := fun _ => ∅)
     (m := fun _ => .halt) (I := fun _ => iprop(emp))) $$ [] %() []
@@ -241,9 +235,8 @@ theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh := by
 
 /-! ## Steps that attempt an assumption -/
 
-/-- **A load with a fairness witness** of `visible i t`, allocated at its count `e`, where store
-`t` exists: the load reads a store `t'` and grants `visible i t` (`t ≤ t'`), or it reads an
-older store and the witness gets a credit; the counts after it are `loadCounts i t' c`. -/
+/-- A load with a fairness witness of `visible i t`: the load grants it, or it reads an older store
+and the witness gets a credit. -/
 theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {kw : FairWitId}
     (he : c (.visible i t) = e) (ht : t < l₀.length) :
     storesSnap γs l₀ ⊢@{PROP} Fair.wit kw (.visible i t) e -∗
@@ -307,10 +300,8 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     iframe Hc Hwp
     iapply eraMirror_join $$ Hs Hr Hq
 
-/-- **A load that observes obligation witnesses** `R`, with an update around the step that may
-open invariants: the hart reads the value `v` of some store `t'` and gets a snapshot `l` of the
-stores that holds it, and each witness of `R` gets a credit or is discharged.  The counts after
-the load are `loadCounts i t' c`.  The ledger pays. -/
+/-- A load that observes obligation witnesses: each gets a credit or is discharged; the ledger
+pays. -/
 theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
     Wit.layers R ⊢@{PROP}
       (|={⊤,∅}=> ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗
@@ -350,9 +341,8 @@ theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
   iframe Hc Hwp
   iapply eraMirror_join $$ Hs Hr Hq
 
-/-- **A store**, at exact counts and the bill `B`, with the stores supplied under an update that
-may open invariants: the store appends `v` and the hart moves on; or, while the other hart holds
-the reservation, it is blocked and stays at the store.  The ledger pays either step. -/
+/-- A store appends and the hart moves on, or it is blocked and the hart stays; the ledger pays
+either step. -/
 theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ l, storesHalf γs l ∗
       ((storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh) ∧
@@ -406,10 +396,9 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
     iframe Hc Hwp
     iapply eraMirror_join $$ Hs Hr Hq
 
-/-- **The device's loop head with a fairness witness** of `arm i`, allocated at its count `e`,
-with a large unit of each obligation of the bill `B` as its payment: the device takes its pop
-arm and the payment comes back, or it stays, spends the payment, and the witness gets a
-credit. -/
+/-- The device's loop head with a fairness witness of `arm i`, paid by a large unit of each
+obligation: the device takes its pop arm and the payment comes back, or it stays, spends the
+payment, and the witness gets a credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     Fair.wit kw (.arm i) e ⊢@{PROP} Obl.fuels B ℵ -∗
       (|={⊤,∅}=> ((Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
@@ -479,10 +468,8 @@ def popEvents : List Nat → List Event
   | [] => []
   | b :: _ => [.byteOut b]
 
-/-- **The device's pop arm**, at exact counts and the bill `B`, paid by a large unit of each
-obligation of `B`: it emits the head of the queue, if any, which joins the era's bytes and the
-events so far, and returns to the loop head.  The queue, the bytes and the events are supplied
-under an update that may open invariants; the step keeps the counts. -/
+/-- The device's pop arm, paid by a large unit of each obligation of the bill; the step keeps the
+counts. -/
 theorem wpDevAt_pop_acc :
     Obl.fuels B ℵ ⊢@{PROP}
       (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
@@ -538,9 +525,8 @@ theorem wpDevAt_pop_acc :
     rw [hq₀]
     iexact Hq'
 
-/-- **The device's pop arm, with a model update after the step**, paid by a large unit of each
-obligation of the bill `B`: after the step the caller, given the half of the record of the bill,
-proves the loop head at a bill of its choice in a model update. -/
+/-- The device's pop arm with a model update after the step, in which the caller proves the loop
+head at a bill of its choice. -/
 theorem wpDevAt_pop_acc_mupd :
     Obl.fuels B ℵ ⊢@{PROP}
       (|={⊤,∅}=> eraOver g ∨ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
@@ -743,7 +729,6 @@ omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
 theorem lapFuels_succ (B : OblIds) (n : Nat) :
     lapFuels (PROP := PROP) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
 
-/-- The empty bill has the fuel of every lap. -/
 theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (PROP := PROP) ∅ n
   | 0 => by
     unfold lapFuels
@@ -754,7 +739,6 @@ theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (PROP := PROP) ∅ n
     · iapply Obl.fuels_empty
     · iapply lapFuels_empty n
 
-/-- The fuel `lapMeasure n` of each obligation of `B` is `n` large units of each. -/
 theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
     ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (PROP := PROP) f ℓ (lapMeasure n)) ⊢ lapFuels B n
   | 0 => by
@@ -770,20 +754,16 @@ theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
     · iapply Obl.fuels_init B hartLarge ℓ $$ H₁
     · iapply lapFuels_of_set B ℓ n $$ Hn
 
-/-- The fuel `lapMeasure n` of one obligation is `n` large units of it. -/
 theorem lapFuels_singleton (k : OblId) (ℓ : Layer) (n : Nat) :
     Obl.fuel (PROP := PROP) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
   (BigSepS.bigSepS_singleton (Φ := fun f => Obl.fuel f ℓ (lapMeasure n))).2.trans
     (lapFuels_of_set {k} ℓ n)
 
-/-- The package of a lap holds the fuel of the lap. -/
 theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
     ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (PROP := PROP) f lm.1 lm.2) ⊢ lapFuels B n :=
   (BigSepM.bigSepM_ofSet _ B (ℓ, lapMeasure n)).1.trans (lapFuels_of_set B ℓ n)
 
-/-- **A credit pays a lap**: a credit of the obligation witness `k`, with the package of a lap of
-`n` instructions, pays out `n` large units of each obligation of `B` and lowers the witness's
-budget. -/
+/-- A credit pays a lap: a credit of the obligation witness pays out the large units of the lap. -/
 theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
     Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{PROP} Wit.cred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
@@ -797,7 +777,7 @@ theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (�
     exact hlt
   iapply lapPackage_fuels B ℓ n $$ HP
 
-/-- A credit of the fairness witness `kw` pays a lap, as `lapPackage_refill`. -/
+/-- A credit of a fairness witness pays a lap, as `lapPackage_refill`. -/
 theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
     Fair.fuels kw α (lapPackage B ℓ n) ⊢@{PROP} Fair.cred kw 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels kw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
@@ -811,7 +791,7 @@ theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : 
     exact hlt
   iapply lapPackage_fuels B ℓ n $$ HP
 
-/-- Filling the package of a lap from the obligations' fuel, at a layer above the witness's. -/
+/-- The obligations' fuel fills the package of a lap, at a layer above the witness's. -/
 theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat)
     (hl : ℓw < ℓ) :
     Wit.fuels k ℓw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
@@ -820,8 +800,7 @@ theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ
   rw [OblMap.empty_union] at h
   exact h
 
-/-- Filling the package of a lap of a fairness witness from the obligations' fuel, at any
-layer. -/
+/-- The obligations' fuel fills the package of a lap of a fairness witness, at any layer. -/
 theorem lapPackage_fair_fill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
     Fair.fuels kw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
       Fair.fuels kw α (lapPackage B ℓ n) := by

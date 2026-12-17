@@ -39,3 +39,5 @@ public import Lantana.HeapLang.Examples.QueueClient
 public import Lantana.HeapLang.Examples.QueueProviders
 public import Lantana.HeapLang.Examples.QueueClaims
 public import Lantana.HeapLang.Examples.QueueClaimsClient
+
+/-! # The examples of HeapLang: the case studies of the paper, their clients and their libraries -/

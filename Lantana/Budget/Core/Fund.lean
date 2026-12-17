@@ -52,12 +52,10 @@ theorem fund_add (μ₁ μ₂ : Measure) :
     fund (PROP := PROP) G L (μ₁ + μ₂) ⊣⊢ fund G L μ₁ ∗ fund G L μ₂ :=
   Obl.fuel_add_set G L μ₁ μ₂
 
-/-- `s * μ` gives one `s` and stays `s * μ'` for any smaller `μ'`. -/
 theorem fund_mul (s : Measure) {μ' μ : Measure} (h : μ' < μ) :
     fund (PROP := PROP) G L (s * μ) ⊢ |==> (fund G L (s * μ') ∗ fund G L s) :=
   Obl.fuel_mul_set G L s (h _)
 
-/-- The funds pay steps. -/
 theorem fund_fuels (μ : Measure) : fund (PROP := PROP) G L μ ⊢ Obl.fuels G μ :=
   Obl.fuels_init G μ L
 
@@ -69,7 +67,6 @@ theorem fund_union (A B : OblIds) (μ : Measure) :
     fund (PROP := PROP) A L μ ⊢ fund B L μ -∗ fund (A ∪ B) L μ :=
   wand_intro OblIds.bigSepS_union_2
 
-/-- The empty bill needs no funds. -/
 theorem fund_empty (L : Layer) (μ : Measure) : ⊢ fund (PROP := PROP) ∅ L μ :=
   BigSepS.bigSepS_empty.mpr
 
@@ -82,12 +79,10 @@ theorem fund_insert (k : OblId) (S : OblIds) (μ : Measure) :
   rw [insert_eq_singleton_union_extTreeSet]
   exact fund_union {k} S μ
 
-/-- The funds of a layer are funds of the layers below. -/
 theorem fund_layer_mono {L' : Layer} (h : L' ≤ L) (μ : Measure) :
     fund (PROP := PROP) G L μ ⊢ |==> fund G L' μ :=
   Obl.fuel_layer_mono_set G μ h
 
-/-- One unit of fuel above the funds pays any measure of the funds, for one obligation. -/
 theorem fund_adopt {ℓ : Layer} (h : L < ℓ) (k : OblId) (μ : Measure) :
     Obl.fuel (PROP := PROP) k ℓ 1 ⊢ |==> fund {k} L μ :=
   (Obl.fuel_extend k h μ).trans (BIUpdate.mono (fund_singleton k μ).2)
@@ -151,7 +146,6 @@ theorem pay {d : Depth} (κ : Cost) (h : κ.Below d) :
     unit (PROP := PROP) G L d ⊢ |==> paid G L κ :=
   fund_mono (Cost.measure_le_unit κ h)
 
-/-- A unit is a unit of the depths and the layers at or below its own. -/
 theorem unit_mono {L' : Layer} {d' d : Depth} (hL : L' ≤ L) (hd : d' ≤ d) :
     unit (PROP := PROP) G L d ⊢ |==> unit G L' d' :=
   (fund_mono (Depth.unit_le_unit hd)).trans
@@ -160,7 +154,6 @@ theorem unit_mono {L' : Layer} {d' d : Depth} (hL : L' ≤ L) (hd : d' ≤ d) :
 theorem unit_empty (L : Layer) (d : Depth) : ⊢ unit (PROP := PROP) ∅ L d :=
   fund_empty L _
 
-/-- An obligation that holds the measure of a unit has the unit at its layer. -/
 theorem unit_singleton (k : OblId) (d : Depth) :
     unit (PROP := PROP) {k} L d ⊣⊢ Obl.fuel k L d.unit :=
   fund_singleton k _
@@ -179,7 +172,6 @@ theorem unit_erase (k : OblId) (d : Depth) : unit (PROP := PROP) G L d ⊢ unit 
 theorem unit_diff (K : OblIds) (d : Depth) : unit (PROP := PROP) G L d ⊢ unit (G \ K) L d :=
   unit_subset d LawfulSet.diff_subset_left
 
-/-- The unit pays one step. -/
 theorem unit_fuels (d : Depth) :
     unit (PROP := PROP) G L d ⊢ |==> Obl.fuels G ((1 : Nat) : Measure) :=
   (pay (.steps 1) trivial).trans (BIUpdate.mono (fund_fuels _))
@@ -193,7 +185,6 @@ theorem unit_insert (k : OblId) (S : OblIds) (d : Depth) :
 theorem paid_steps (n : Nat) : paid (PROP := PROP) G L (.steps n) ⊢ Obl.fuels G (n : Measure) :=
   fund_fuels _
 
-/-- One paid step at a layer is the seed of the layer. -/
 theorem paid_steps_one : paid (PROP := PROP) G L (.steps 1) ⊣⊢ seed G L := .rfl
 
 theorem paid_steps_add (m n : Nat) :
@@ -207,7 +198,6 @@ theorem paid_steps_add (m n : Nat) :
 theorem paid_large : paid (PROP := PROP) G L .large ⊢ Obl.fuels G ℵ :=
   fund_fuels _
 
-/-- The empty bill has every cost paid. -/
 theorem paid_empty (L : Layer) (κ : Cost) : ⊢ paid (PROP := PROP) ∅ L κ :=
   fund_empty L _
 
@@ -216,7 +206,6 @@ theorem paid_call (d : Depth) : paid (PROP := PROP) G L (.call d) ⊣⊢ unit G 
 theorem paid_seq (a b : Cost) : paid (PROP := PROP) G L (.seq a b) ⊣⊢ paid G L a ∗ paid G L b :=
   fund_add _ _
 
-/-- An obligation that holds the measure of a cost has the cost paid at its layer. -/
 theorem paid_singleton (k : OblId) (κ : Cost) :
     paid (PROP := PROP) {k} L κ ⊣⊢ Obl.fuel k L κ.measure :=
   fund_singleton k _
@@ -233,7 +222,6 @@ theorem paid_insert (k : OblId) (S : OblIds) (κ : Cost) :
     paid (PROP := PROP) {k} L κ ⊢ paid S L κ -∗ paid (S.insert k) L κ :=
   fund_insert k S _
 
-/-- A paid cost is paid at the layers below. -/
 theorem paid_layer_mono {L' : Layer} (h : L' ≤ L) (κ : Cost) :
     paid (PROP := PROP) G L κ ⊢ |==> paid G L' κ :=
   fund_layer_mono h _
@@ -272,17 +260,14 @@ theorem unit_fork {K : OblIds} (h : K ⊆ G) {d' d : Depth} (hd : d' < d) :
 
 /-! ## Seeds -/
 
-/-- The seed of a layer pays any measure at a lower layer. -/
 theorem seed_fund {ℓ : Layer} (h : L < ℓ) (μ : Measure) :
     seed (PROP := PROP) G ℓ ⊢ |==> fund G L μ :=
   Obl.fuel_extend_set G h μ
 
-/-- The seed of a layer is a unit of any depth at a lower layer. -/
 theorem seed_unit {ℓ : Layer} (h : L < ℓ) (d : Depth) :
     seed (PROP := PROP) G ℓ ⊢ |==> unit G L d :=
   seed_fund h _
 
-/-- The seed of a layer is any paid cost at a lower layer. -/
 theorem seed_paid {ℓ : Layer} (h : L < ℓ) (κ : Cost) :
     seed (PROP := PROP) G ℓ ⊢ |==> paid G L κ :=
   seed_fund h _

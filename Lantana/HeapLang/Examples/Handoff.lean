@@ -69,7 +69,6 @@ structure HandoffName where
 section GhostVar
 variable {GF : WorldSig} [HandoffG GF]
 
-/-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : OblId) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
   have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
@@ -77,7 +76,6 @@ theorem ghostVar_halves (γ : GName) (a : OblId) :
   iintro H
   iapply h $$ H
 
-/-- Two halves of a ghost variable agree, and make the whole. -/
 theorem ghostVar_combine_halves (γ : GName) (a b : OblId) :
     (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢@{IProp GF}
       (γ ↪VAR a) ∗ ⌜a = b⌝ := by
@@ -89,7 +87,6 @@ theorem ghostVar_combine_halves (γ : GName) (a b : OblId) :
   ipureintro
   rfl
 
-/-- A half and a whole of a ghost variable are incompatible. -/
 theorem ghostVar_half_whole_false (γ : GName) (a b : OblId) :
     (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR b) ⊢@{IProp GF} False := by
   iintro ⟨H1, H2⟩

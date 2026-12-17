@@ -9,15 +9,16 @@ public import Lantana.HeapLang.Examples.QueueEnvelope
 
 /-! # The reentrant client of the task queue, at a knowledge of its tasks
 
-The client of `Lantana.HeapLang.Examples.TaskQueueClient` (same program, measures, layers and
-rank of tasks) over the task family `QueueEnvelope.taskFamily K` of a knowledge `K`: the task at `n`
-is the claim `decrKey q z k n x` for every run `x` of the worker, held by its resource
-(`decrClaim`). Its body is a plain `lWP` at every knowledge that holds `decrClaim`
-(`decrReentrant_lwp`, `decrClaim_lwp`): the task at `n - 1` is submitted
-(`isTask_decrReentrant`), not run. At a knowledge `K` that holds `decrClaim` and whose claims run,
-the main thread runs the task from the handle (`decrReentrant_spec`) and creates the queue
-(`main_spec`), and the trace theorems are those of the library client (`adequacy`,
-`safety_adequacy`, `liveness_safety`). -/
+The client of `Lantana.HeapLang.Examples.TaskQueueClient` (same program, measures, layers and rank
+of tasks) over the task family `QueueEnvelope.taskFamily K` of a knowledge `K`: the task at `n` is
+a claim for every run of the worker, held by its resource (`decrClaim`). Its body is a plain `lWP`
+at every knowledge that holds `decrClaim`: the task at `n - 1` is submitted, not run. At a
+knowledge that holds `decrClaim` and whose claims run, the main thread runs the task from the
+handle and creates the queue, and the trace theorems are those of the library client.
+See `docs/program-logic.md`, §2.6.
+
+Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
+-/
 
 @[expose] public noncomputable section
 
@@ -64,8 +65,8 @@ def decrClaim (c : QueueKey) : IProp GF :=
   iprop(∃ (z : Loc) (k : OblId) (n : Int), ⌜c = decrKey (GF := GF) c.q z k n c.x⌝ ∗
     decrRes Flag.spec k z n)
 
-/-- **Submission of the task** at `n` into the family of every knowledge `G` that holds the
-claims of the tasks, from its resource alone. -/
+/-- Submission of the task at `n` into the family of every knowledge `G` that holds the claims of
+the tasks, from its resource alone. -/
 theorem isTask_decrReentrant (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (q : Val)
     (z : Loc) (k : OblId) (n : Int) :
     decrRes Flag.spec k z n ⊢
@@ -80,10 +81,9 @@ theorem isTask_decrReentrant (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim 
       ipureintro
       rfl
 
-/-- **The body of the task**, a plain `lWP` at every knowledge `G` that holds the claims of the
-tasks: with `n ≤ 0` it sets the flag; else it puts the task at `n - 1`, submitted from its
-resource (`isTask_decrReentrant`), moving `k` into the queue at the price of one unit of its
-fuel. -/
+/-- The body of the task, a plain `lWP` at every knowledge `G` that holds the claims of the tasks:
+with `n ≤ 0` it sets the flag; else it puts the task at `n - 1`, submitted from its resource
+(`isTask_decrReentrant`), moving `k` into the queue at the price of one unit of its fuel. -/
 theorem decrReentrant_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (q : Val)
     (γ : QueueName) (i : ThreadId) (H : OblIds) (p : Parent) (T : OblIds) (k : OblId) (z : Loc)
     (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
@@ -165,7 +165,7 @@ theorem decrReentrant_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c �
       iapply HΦ
       iframe
 
-/-- **The claims of the tasks run** as plain `lWP`s, from the handle of their queue and what the
+/-- The claims of the tasks run as plain `lWP`s, from the handle of their queue and what the
 worker gives them, at every knowledge that holds them (`decrReentrant_lwp`). -/
 theorem decrClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (c : QueueKey)
     (γ : QueueName) (i : ThreadId) :

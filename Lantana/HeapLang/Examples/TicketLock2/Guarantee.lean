@@ -8,11 +8,10 @@ public import Lantana.HeapLang.Examples.TicketLock2.Invariant
 
 /-! # The starvation-free ticket lock: guarantees and traces
 
-The guarantees are inferred at every rank above that of the definition (`GuarOfAt`):
-`lockInvTrSpec`, `fairLockTrSpec` and `lockTokenTrSpec`. At the level of traces, `starvationFree`:
-whenever `next ↦ n` and `curr ↦ c`, each ticket `t` with `c < t ≤ n` is eventually served
-(`fairLock_starvationFree`). The last section states starvation freedom as a guarantee.
-
+The guarantees of the lock, inferred at every rank above that of the definition (`GuarOfAt`), and
+starvation freedom at the level of traces: whenever `next ↦ n` and `curr ↦ c`, each ticket `t`
+with `c < t ≤ n` is eventually served (`fairLock_starvationFree`). The last section states
+starvation freedom as a guarantee.
 See `Lantana/HeapLang/Examples/TicketLock2Client.lean` for an end-to-end theorem.
 -/
 
@@ -26,9 +25,8 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## Temporal guarantees
 
-The guarantees are inferred at every rank above that of the definition (`GuarOfAt`): `⌜True⌝ₜ`
-for the ghost state, `R` and the obligations; the pending tickets `c + 1 ≤ t ≤ n` carry
-`◇ (curr ↦ t)`. -/
+The ghost state, `R` and the obligations guarantee `⌜True⌝ₜ`; the pending tickets
+`c + 1 ≤ t ≤ n` carry `◇ (curr ↦ t)`. -/
 
 section Guarantee
 
@@ -117,7 +115,6 @@ def starvationFree (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), trPointsTo next (vInt n) →ₜ
     trPointsTo curr (vInt c) →ₜ ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ trPointsTo curr (vInt t))
 
-/-- Two readings of one location agree. -/
 theorem pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val} {σ : State}
     {tp : List Exp} (h₁ : PointsToSat l dq₁ v₁ σ tp) (h₂ : PointsToSat l dq₂ v₂ σ tp) :
     v₁ = v₂ := by

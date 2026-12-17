@@ -9,15 +9,12 @@ public import Lantana.ProgramLogic.Coind
 
 /-! # A group of workers crashed together: a worker
 
-Worker `i` holds the promise `done i`, which pays its steps. `worker_spec`: before its first
-step it opens the registry; if the group is dead, it loops (`crashed_loop`); otherwise it makes
-the promise `mid i` below `done i`, whose left side is a resource `L` of its own. `worker_read`:
-at its first step of work it reads `L` (`promise_acc`). `worker_pending`: it works until its
-last step, `finish_step`, where it records that it has returned, discharges `mid i` with `L`
-returned (`promise_discharge_mupd`) and then `done i` (`promise_discharge_drop`), ends its
-membership (`member_end`) and terminates. At every step, a crashed worker finds the dead state in
-the state interpretation and loops.
-See `docs/adequacy.md`, §6.1.
+Worker `i` holds the promise `done i`, which pays its steps. Before its first step it opens the
+registry: if the group is dead it loops; otherwise it makes the promise `mid i` below `done i`,
+whose left side is a resource of its own, which it reads at its first step of work. At its last
+step it records that it has returned, discharges `mid i` and then `done i`, ends its membership
+and terminates. At every step, a crashed worker finds the dead state in the state interpretation
+and loops. See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section

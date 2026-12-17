@@ -14,6 +14,5 @@ public import Lantana.Examples.CrashWorker.Adequacy
 /-! # A worker that crashes
 
 A language whose worker thread a killer crashes and a reviver revives, verified end to end: the
-language and its world (`Lang`), the step rule (`Step`), the killer (`Kill`), the worker
-(`Worker`), the reviver (`Reviver`) and the liveness of the closed systems (`Adequacy`). See
-`docs/adequacy.md`, §6. -/
+language and its world, the step rule, the killer, the worker, the reviver and the liveness of the
+closed systems. See `docs/adequacy.md`, §6. -/
