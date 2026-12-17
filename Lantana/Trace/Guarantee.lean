@@ -396,9 +396,9 @@ theorem record_and {s : Lv} (G₁ G₂ : TrProp (EventCfg Expr State Event)) (n 
 history and the model at any view, and gives the record of `G` at the level `s`. -/
 def guarAt (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event)) : PROP :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n)
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗ record s G n)
 
 @[inherit_doc guarAt]
 scoped notation:25 P:26 " ⊨ₜ[" s "] " G:26 => guarAt s P G
@@ -409,32 +409,32 @@ instance guarAt_persistent (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State 
 
 theorem guarAt_intro (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event)) :
     iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n) ⊢
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗ record s G n) ⊢
       P ⊨ₜ[s] G :=
   .rfl
 
 theorem guarAt_elim (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
+    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗
       record s G n :=
   intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
-    (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim m).trans <|
-    (forall_elim i).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
+    (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim g).trans <|
+    (forall_elim v).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
     (forall_elim FW).trans <| (forall_elim tc).trans <| forall_elim crashed
 
 /-- The guarantee applied with the resources kept: its conclusion is persistent. -/
 theorem guarAt_elim_keep (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      record s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
+    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗
+      record s G n ∗ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P := by
   iintro #HG ⟨HI, HM, HP⟩
-  ihave #R := guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HG [HI HM HP]
+  ihave #R := guarAt_elim s P G h n σ tp g v Ω W FW tc crashed $$ HG [HI HM HP]
   · iframe HI HM HP
   iframe R HI HM HP
 

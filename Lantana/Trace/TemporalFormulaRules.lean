@@ -358,16 +358,16 @@ theorem untilIGuar_discharge_opened {s : Lv} {G₂ : TrProp (EventCfg Expr State
 theorem untilIGuar_discharge_done {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
     untilIGuar s N k 1 P Q G₁ G₂ ⊢ |={E, E \ ↑N}=> (P ∗
-      ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+      ∀ (p : Parent) (Kp : OblIds), ⌜k ∈ Kp⌝ → Par.kids p Kp -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
-          (untilIDoneGuar s k Q G₂ ∗ Par.kids p (K.erase k))) := by
+          (untilIDoneGuar s k Q G₂ ∗ Par.kids p (Kp.erase k))) := by
   iintro U
   imod untilIGuar_acc_assigned hN $$ U with ⟨H, %hQ, ACC⟩
   imodintro
   icases H with ⟨Oa, HP⟩
   iframe HP
-  iintro %p %K %hk Kp Kk HQ %E'
-  imod untilIGuar_discharge_opened (P := P) E' p K hk $$ [] Oa Kp Kk HQ
+  iintro %p %Kp %hk Kp Kk HQ %E'
+  imod untilIGuar_discharge_opened (P := P) E' p Kp hk $$ [] Oa Kp Kk HQ
     with ⟨HQ, Kp, #D, V⟩
   · iapply hQ
   imodintro
@@ -636,13 +636,13 @@ theorem untilIGuar_acc {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)}
 /-- Discharge with the right formula at hand, in one model update; the left formula, which the
 until held, is given back with the right one. -/
 theorem untilIGuar_discharge_mupd {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (p : Parent) (K : OblIds) (hN : ↑N ⊆ E)
-    (hk : k ∈ K) :
-    Par.kids p K ⊢ oblKids k ∅ -∗ untilIGuar s N k 1 P Q G₁ G₂ -∗ Q -∗
-      |={E}=>m P ∗ Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (p : Parent) (Kp : OblIds) (hN : ↑N ⊆ E)
+    (hk : k ∈ Kp) :
+    Par.kids p Kp ⊢ oblKids k ∅ -∗ untilIGuar s N k 1 P Q G₁ G₂ -∗ Q -∗
+      |={E}=>m P ∗ Q ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k := by
   iintro Kp Kk HU HQ
   imod untilIGuar_discharge hN $$ HU with ⟨HP, HU⟩
-  imod HU $$ %p %K %hk Kp Kk HQ %(E \ ↑N) with HU
+  imod HU $$ %p %Kp %hk Kp Kk HQ %(E \ ↑N) with HU
   imod HU with ⟨HQ, Kp, D⟩
   imodintro
   iframe HP HQ Kp D
@@ -715,15 +715,15 @@ once, with a resource `R` that guarantees the right reading at the until's level
 back; the left formula is dropped. -/
 theorem untilIGuarPers_discharge_drop {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] {R : PROP} (p : Parent)
-    (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
-    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p K -∗
+    (Kp : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ Kp) :
+    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids p Kp -∗
       oblKids k ∅ -∗ (R ⊨ₜ[s] G₂) -∗ R -∗
-      |={E}=>m R ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+      |={E}=>m R ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k := by
   iintro #U Oa Kp Kk #HG₂ HR
   imod untilIGuarPers_acc_assigned hN $$ U Oa with ⟨⟨Oa₂, -⟩, Oa, Hclose⟩
   ihave Oa := (Obl.assigned_halves k).2 $$ [Oa Oa₂]
   · iframe Oa Oa₂
-  imod Obl.discharge_leaf (E \ ↑N) p K k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
+  imod Obl.discharge_leaf (E \ ↑N) p Kp k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
   imod untilIGuar_record_discharged (E \ ↑N) $$ HG₂ D HR with ⟨HR, #Rd⟩
   imod Hclose $$ [] with -
   · iapply (Obl.variant_unfold k P _).2
@@ -889,17 +889,17 @@ search. -/
 theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
     {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
     {c : OblId → K} [∀ k, Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) (c k)]
-    (hN : ↑N₀ ⊆ E) (js : List ThreadId) (K : ThreadId → OblIds) (kids : OblId → OblIds)
-    (hK : ∀ j, j ∈ js → K j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
-    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    (hN : ↑N₀ ⊆ E) (js : List ThreadId) (Kj : ThreadId → OblIds) (kids : OblId → OblIds)
+    (hK : ∀ j, j ∈ js → Kj j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ Kj j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
     {X : PROP} :
-    ([∗list] j ∈ js, thKids j (K j)) ⊢
+    ([∗list] j ∈ js, thKids j (Kj j)) ⊢
       ([∗set] k ∈ S, (X ⊨ₜ[s] G₂ k) ∗ Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
         untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) -∗ X -∗
       |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
   iintro Hjs HS HX
   iapply untilIGuarPers_discharge_forest_threads_exists (P := P) (s := s) (G₁ := G₁) (G₂ := G₂)
-    hN js K kids hK hclosed hcovered $$ Hjs [HS] HX
+    hN js Kj kids hK hclosed hcovered $$ Hjs [HS] HX
   iapply BigSepS.bigSepS_mono_of_forall ?_ $$ HS
   intro k
   iintro ⟨#HG, Oa, Kk, #U⟩
