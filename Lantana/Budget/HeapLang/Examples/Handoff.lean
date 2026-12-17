@@ -112,8 +112,7 @@ theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (d : Depth) (g
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ d ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
-  imod ghost_var_alloc g with ⟨%γ, Gv⟩
-  icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
+  imod ghost_var_alloc_halves g with ⟨%γ, Gv, Gv0⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv rt b γ ℓ d) $$ [Hb Kg Gv]
     with #HA
   · unfold handoffInv
@@ -280,7 +279,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
-    icases ghostVar_combine_halves _ _ _ $$ [Gv Gv₀] with ⟨Gv, %hg⟩
+    icases ghost_var_combine_halves _ _ _ $$ [Gv Gv₀] with ⟨Gv, %hg⟩
     · iframe
     subst g₀
     imod Obl.move_up (⊤ \ ↑alwaysN) (.thread i) {g} {g} g {c} c
@@ -339,8 +338,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
       intro z
       simp
   · iexfalso
-    iapply ghostVar_half_whole_false $$ [Gv Gv₀]
-    iframe
+    iapply ghost_var_full_false $$ Gv Gv₀
 
 end Specs
 

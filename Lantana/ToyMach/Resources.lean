@@ -276,30 +276,6 @@ instance outSnap_persistent (γs : EraNames) (bs : List Nat) :
 
 /-! ### Halves -/
 
-omit [ToyGS_gen GS] in
-/-- Two halves of a ghost variable agree, and update together. -/
-private theorem ghostVar_halves_update {A : Type} [GhostVarG_gen GS A] (γ : GName) (a₁ a₂ b : A) :
-    (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{PROP} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
-      ⌜a₁ = a₂⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
-  iintro H₁ H₂
-  ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
-  imod ghost_var_update_halves b _ _ _ $$ H₁ H₂ with ⟨H₁, H₂⟩
-  imodintro
-  iframe H₁ H₂
-  ipureintro
-  exact h
-
-omit [ToyGS_gen GS] in
-/-- A new ghost variable, in halves. -/
-theorem ghostVar_halves_alloc {A : Type} [GhostVarG_gen GS A] (a : A) :
-    ⊢@{PROP} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  imod ghost_var_alloc (G := GS) a with ⟨%γ, H⟩
-  imodintro
-  iexists γ
-  have h := ghost_var_split (PROP := PROP) (G := GS) γ a (1 : Qp).half (1 : Qp).half
-  rw [Qp.half_add_half] at h
-  iapply h $$ H
-
 theorem powerVar_agree (g₁ g₂ : Nat) (p₁ p₂ : Bool) :
     powerVar (PROP := PROP) g₁ p₁ ⊢ powerVar g₂ p₂ -∗ ⌜g₁ = g₂ ∧ p₁ = p₂⌝ := by
   unfold powerVar
@@ -312,27 +288,26 @@ theorem powerVar_update (g₁ g₂ g : Nat) (p₁ p₂ p : Bool) :
     powerVar (PROP := PROP) g₁ p₁ ⊢ powerVar g₂ p₂ ==∗ powerVar g p ∗ powerVar g p := by
   unfold powerVar
   iintro H₁ H₂
-  imod ghostVar_halves_update _ _ _ (g, p) $$ H₁ H₂ with ⟨-, H₁, H₂⟩
-  iframe H₁ H₂
+  iapply ghost_var_update_halves (g, p) $$ H₁ H₂
 
 theorem eventsVar_update (es₁ es₂ es : List Event) :
     eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ ==∗ ⌜es₁ = es₂⌝ ∗ eventsVar es ∗ eventsVar es := by
   unfold eventsVar
   iintro H₁ H₂
-  iapply ghostVar_halves_update $$ H₁ H₂
+  iapply ghost_var_update_halves_agree $$ H₁ H₂
 
 theorem resvVar_update (γs : EraNames) (r₁ r₂ r : Option HartId) :
     resvVar (PROP := PROP) γs r₁ ⊢ resvVar γs r₂ ==∗ ⌜r₁ = r₂⌝ ∗ resvVar γs r ∗ resvVar γs r := by
   unfold resvVar
   iintro H₁ H₂
-  iapply ghostVar_halves_update $$ H₁ H₂
+  iapply ghost_var_update_halves_agree $$ H₁ H₂
 
 theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
     queueVar (PROP := PROP) γs q₁ ⊢
       queueVar γs q₂ ==∗ ⌜q₁ = q₂⌝ ∗ queueVar γs q ∗ queueVar γs q := by
   unfold queueVar
   iintro H₁ H₂
-  iapply ghostVar_halves_update $$ H₁ H₂
+  iapply ghost_var_update_halves_agree $$ H₁ H₂
 
 /-- The whole authority over the stores of an era is two halves. -/
 private theorem storesHalf_halves (γs : EraNames) (l : List Nat) :
@@ -471,8 +446,8 @@ theorem eraMirror_alloc :
     ⊢@{PROP} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
       (eraMirror γs MState.reset ∗ outVar γs []) := by
   imod MonoList.own_alloc (G := GS) [0] with ⟨%γ₁, H₁, -⟩
-  imod ghostVar_halves_alloc (PROP := PROP) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
-  imod ghostVar_halves_alloc (PROP := PROP) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
+  imod ghost_var_alloc_halves (PROP := PROP) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
+  imod ghost_var_alloc_halves (PROP := PROP) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
   imod MonoList.own_alloc (G := GS) ([] : List Nat) with ⟨%γ₄, Ho, -⟩
   imodintro
   iexists ⟨γ₁, γ₂, γ₃, γ₄⟩

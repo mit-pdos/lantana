@@ -156,13 +156,8 @@ omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- A new ghost variable for what the primary of an era has sent, in halves. -/
 theorem sentVar_alloc :
     ⊢@{IProp GF} |==> ∃ γ, sentVar γ [] ∗ sentVar γ [] := by
-  imod ghost_var_alloc ([] : List Nat) with ⟨%γ, H⟩
-  imodintro
-  iexists γ
-  have h : ⊢@{IProp GF} _ := ghost_var_split γ ([] : List Nat) (1 : Qp).half (1 : Qp).half
-  rw [Qp.half_add_half] at h
   unfold sentVar
-  iapply h $$ H
+  iapply ghost_var_alloc_halves
 
 /-- The content of an era's invariant on what was sent: the queue, a quarter of the bytes the era
 has emitted and what the primary has sent; the emitted bytes followed by the queue are what was
