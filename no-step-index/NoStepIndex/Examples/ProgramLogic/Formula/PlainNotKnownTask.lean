@@ -220,7 +220,7 @@ after an update, the handle. -/
 theorem handle_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : Logic) ⊢ stateInterp (cellState x hl_val(#0)) ∗
       fupd domain (level.dec World.known) domain domain (handle (readTask x))) := by
-  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (G := Unit)
+  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (B' := Unit)
     (heapOf_cellState_self x hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (handle_alloc x))⟩
 

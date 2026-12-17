@@ -8,7 +8,7 @@ import NoStepIndex.Model.Ghost.Labels
 /-! # The registry of invariants, as ghost state of the tower
 
 The registry interface in the tower (`instRegistry`), for any world with the ghost state of
-invariants as a component (`InvIn GF U`): at every rank, the slots of a registry over the labels
+invariants as a component (`InvIn GF U`): at every rank, the cells of a registry over the labels
 of that rank (`RegF`). The names are `IName I = I × Name` and the labels `Label I B GF U`; a name
 admits the labels of its own rank. Every atom owns that ghost state: a tag is the label of a
 cell at the rank of its name, and the enabled tokens and the unregistered cells own a family at
@@ -26,7 +26,7 @@ universe w u v
 /-- Names local to a rank. -/
 abbrev Name := Nat
 
-/-- The ghost state of the invariants of one rank, for the labels `K`: the slots of a registry,
+/-- The ghost state of the invariants of one rank, for the labels `K`: the cells of a registry,
 a cell for every name. -/
 abbrev RegF (K : Type w) : Type w := Cells K
 
@@ -39,7 +39,7 @@ variable {I : Type u} [Rank I]
 /-- The names of rank below `b`. -/
 def below (b : I) : NSet (IName I) := fun k => k.1 < b
 
-theorem below_mono {a b : I} (h : a ≤ b) : NSet.Subset (below a) (below b) :=
+theorem below_mono {b b' : I} (h : b ≤ b') : NSet.Subset (below b) (below b') :=
   fun _ hk => Std.lt_of_lt_of_le hk h
 
 end Below
@@ -56,7 +56,7 @@ def enAt (E : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) := Cells.en fun 
 def pendAt (S A : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) :=
   Cells.pend (fun i => S (r, i)) fun i => A (r, i)
 
-variable {E₁ E₂ S T A A' : NSet (IName I)} {r : I} {i : Name}
+variable {E₁ E₂ S S' A A' : NSet (IName I)} {r : I} {i : Name}
 
 theorem enAt_union (h : NSet.Disjoint E₁ E₂) :
     (enAt (NSet.union E₁ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
@@ -71,9 +71,9 @@ theorem pendAt_congr (h : ∀ k, S k → (A k ↔ A' k)) :
     (pendAt S A : (r : I) → RegF (LabelAt B GF U r)) = pendAt S A' :=
   funext fun _ => Cells.pend_congr fun _ hS => h _ hS
 
-theorem pendAt_union (h : NSet.Disjoint S T) :
-    (pendAt (NSet.union S T) A : (r : I) → RegF (LabelAt B GF U r)) =
-      fun r => pendAt S A r • pendAt T A r :=
+theorem pendAt_union (h : NSet.Disjoint S S') :
+    (pendAt (NSet.union S S') A : (r : I) → RegF (LabelAt B GF U r)) =
+      fun r => pendAt S A r • pendAt S' A r :=
   funext fun _ => Cells.pend_union fun _ => h _
 
 theorem pendAt_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
@@ -104,16 +104,16 @@ attribute [instance_reducible, instance] InvIn.toGhostIn
 
 namespace InvIn
 
-variable {U G₁ G₂ : Type w → Type w} [∀ X, UCMRA (G₁ X)] [∀ X, UCMRA (G₂ X)]
+variable {U F₁ F₂ : Type w → Type w} [∀ X, UCMRA (F₁ X)] [∀ X, UCMRA (F₂ X)]
 
 /-- A world whose only ghost state is the registry has invariants. -/
 instance refl : InvIn (Over U RegF) U := {}
 
 /-- A product has invariants when its left factor has. -/
-instance left [InvIn G₁ U] : InvIn (GProd G₁ G₂) U := {}
+instance left [InvIn F₁ U] : InvIn (GProd F₁ F₂) U := {}
 
 /-- A product has invariants when its right factor has. -/
-instance right [InvIn G₂ U] : InvIn (GProd G₁ G₂) U := {}
+instance right [InvIn F₂ U] : InvIn (GProd F₁ F₂) U := {}
 
 end InvIn
 
@@ -121,17 +121,17 @@ section Instance
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-- Name `i` of rank `r` is registered with the label `c`. -/
-def tagAt (r : I) (i : Name) (c : LabelAt B GF U r) : IProp I B GF :=
-  ownIn (F := Over U RegF) r (Cells.single i (Cell.tag c))
+/-- Name `i` of rank `r` is registered with the label `x`. -/
+def tagAt (r : I) (i : Name) (x : LabelAt B GF U r) : IProp I B GF :=
+  ownIn (F := Over U RegF) r (Cells.single i (Cell.tag x))
 
-/-- The point world of the label `c` of the name `i` of rank `r`. -/
-def World.tagPoint (r : I) (i : Name) (c : LabelAt B GF U r) : World I B GF :=
-  World.point r (Component.inj (Cells.single i (Cell.tag c)))
+/-- The point world of the label `x` of the name `i` of rank `r`. -/
+def World.tagPoint (r : I) (i : Name) (x : LabelAt B GF U r) : World I B GF :=
+  World.point r (Component.inj (Cells.single i (Cell.tag x)))
 
-theorem tagAt_holds_point {r : I} {i : Name} {y : LabelAt B GF U r} :
-    (tagAt r i y).holds (World.tagPoint r i y) :=
-  ownOf_holds_inj (Cells.single_valid_iff.2 (Cell.tag_valid y))
+theorem tagAt_holds_point {r : I} {i : Name} {x : LabelAt B GF U r} :
+    (tagAt r i x).holds (World.tagPoint r i x) :=
+  ownOf_holds_inj (Cells.single_valid_iff.2 (Cell.tag_valid x))
 
 theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
     ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
@@ -139,8 +139,8 @@ theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
   rw [Cells.single_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 
-theorem tagAt_not_holds_sect {r : I} {i : Name} {x : LabelAt B GF U r} {h : WorldBelow B GF r} :
-    ¬(tagAt r i x).holds (sect r h) := fun hw => by
+theorem tagAt_not_holds_sect {r : I} {i : Name} {x : LabelAt B GF U r} {u : WorldBelow B GF r} :
+    ¬(tagAt r i x).holds (sect r u) := fun hw => by
   have h₂ := ord_unit_of_ownIn_holds_sect hw i
   rw [Cells.single_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
@@ -160,12 +160,12 @@ theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
 def disAt (r : I) (i : Name) : IProp I B GF :=
   ownIn (F := Over U RegF) r (Cells.single i (Cell.dis : Cell (LabelAt B GF U r)))
 
-instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B GF U r) :
-    Persistent (tagAt r i c : IProp I B GF) := by
+instance tagAt_persistent (r : I) (i : Name) (x : LabelAt B GF U r) :
+    Persistent (tagAt r i x : IProp I B GF) := by
   unfold tagAt; infer_instance
 
-theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B GF U r} :
-    (tagAt r i c ∗ tagAt r i c' : IProp I B GF) ⊢ ⌜c = c'⌝ :=
+theorem tagAt_agree {r : I} {i : Name} {x y : LabelAt B GF U r} :
+    (tagAt r i x ∗ tagAt r i y : IProp I B GF) ⊢ ⌜x = y⌝ :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by
     rw [Cells.single_op, Cells.single_valid_iff] at hv
     exact Cell.tag_agree hv

@@ -32,27 +32,27 @@ variable {I : Type u}
 /-- The names of rank `r` whose local name is in `N`. -/
 def nspace (r : I) (N : Name → Prop) : NSet (IName I) := fun k => k.1 = r ∧ N k.2
 
-variable {r s : I} {N M : Name → Prop}
+variable {r s : I} {N N' : Name → Prop}
 
-theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
+theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s N') :=
   fun _ hr hs => h (hr.1.symm.trans hs.1)
 
-variable [Rank I] {a b : I}
+variable [Rank I] {b b' : I}
 
 theorem nspace_subset_below (h : r < b) : NSet.Subset (nspace r N) (below b) :=
   fun k hk => show k.1 < b from hk.1 ▸ h
 
-theorem nspace_subset_diff_below (h₁ : a ≤ r) (h₂ : r < b) :
-    NSet.Subset (nspace r N) (NSet.diff (below b) (below a)) :=
+theorem nspace_subset_diff_below (h₁ : b ≤ r) (h₂ : r < b') :
+    NSet.Subset (nspace r N) (NSet.diff (below b') (below b)) :=
   fun k hk => ⟨nspace_subset_below h₂ k hk,
-    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ show k.1 < a from h)⟩
+    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ show k.1 < b from h)⟩
 
 theorem nspace_not_subset_below (hN : ∃ i, N i) (h : b ≤ r) :
     ¬NSet.Subset (nspace r N) (below b) :=
   fun hS => let ⟨i, hi⟩ := hN; Std.not_lt_of_ge h (hS (r, i) ⟨rfl, hi⟩)
 
 theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) :
-    NSet.Subset (nspace r N) (NSet.diff (below b) (nspace s M)) :=
+    NSet.Subset (nspace r N) (NSet.diff (below b) (nspace s N')) :=
   NSet.subset_diff_of_disjoint (nspace_subset_below h) (nspace_disjoint_of_ne hrs)
 
 end nspace

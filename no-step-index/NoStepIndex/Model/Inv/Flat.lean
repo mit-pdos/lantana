@@ -4,8 +4,8 @@ import NoStepIndex.Model.Inv.Soundness
 /-! # Invariants on a flat world
 
 A model of the registry interface with no tower of ranks. The world `FlatWorld B K` is a base `B`
-(a heap, for instance) and the slots of a registry over a type `K` of labels given beforehand;
-its propositions are `Pred (FlatWorld B K)`. Every atom of the registry owns slots and a name
+(a heap, for instance) and the cells of a registry over a type `K` of labels given beforehand;
+its propositions are `Pred (FlatWorld B K)`. Every atom of the registry owns cells and a name
 admits every label (`instRegistry`); ownership of a valid base is the premise of adequacy
 (`initial_ownBase`). The decoder is a parameter of world satisfaction, so the invariant rules and
 adequacy hold at every decoder. Labels are data of a type given beforehand, so an invariant holds
@@ -49,10 +49,10 @@ variable [UCMRA B]
 
 /-- The registry of the flat world: a name admits every label, and every atom owns cells. -/
 instance instRegistry : Registry (FlatProp B K) Nat K where
-  tag i c := ownR (Cells.single i (Cell.tag c))
+  tag k c := ownR (Cells.single k (Cell.tag c))
   admits _ _ := True
   ownE E := ownR (Cells.en E)
-  ownD i := ownR (Cells.single i Cell.dis)
+  ownD k := ownR (Cells.single k Cell.dis)
   pend S A := ownR (Cells.pend S A)
   tag_persistent _ _ := inferInstance
   tag_agree := ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by

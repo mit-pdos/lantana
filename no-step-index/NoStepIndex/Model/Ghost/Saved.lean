@@ -6,8 +6,8 @@ import NoStepIndex.Model.Ghost.Labels
 /-! # Saved propositions
 
 A saved proposition is ghost state (`docs/two-foundations.md` §2): an agreement on a label under a
-ghost name, with no invariant, world satisfaction or mask. `saved r γ c`: the ghost name `γ` of
-rank `r` holds the label `c`. `savedProp D r γ P`: it holds a label that the interpretation `D`
+ghost name, with no invariant, world satisfaction or mask. `saved r γ x`: the ghost name `γ` of
+rank `r` holds the label `x`. `savedProp D r γ P`: it holds a label that the interpretation `D`
 reads as `P`, any proposition that can be stored at `r` (`Storable`); for a family with native
 labels and an interpretation that reads them, every proposition that fits at `r`.
 `savedPred D r γ Φ` is the same for a family of propositions. Allocation is a basic update and
@@ -34,16 +34,16 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 
 /-! ## Saved labels -/
 
-/-- The ghost name `γ` of rank `r` holds the label `c`. -/
-def saved (r : I) (γ : GName) (c : LabelAt B GF U r) : IProp I B GF :=
-  own (F := Over U SavedF) r γ (toAgree ⟨c⟩)
+/-- The ghost name `γ` of rank `r` holds the label `x`. -/
+def saved (r : I) (γ : GName) (x : LabelAt B GF U r) : IProp I B GF :=
+  own (F := Over U SavedF) r γ (toAgree ⟨x⟩)
 
-variable {r r' : I} {γ : GName} {c c' : LabelAt B GF U r}
+variable {r r' : I} {γ : GName} {x y : LabelAt B GF U r}
 
-instance saved_persistent : Persistent (saved r γ c : IProp I B GF) := by
+instance saved_persistent : Persistent (saved r γ x : IProp I B GF) := by
   unfold saved; infer_instance
 
-theorem saved_agree : (saved r γ c ∗ saved r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
+theorem saved_agree : (saved r γ x ∗ saved r γ y : IProp I B GF) ⊢ ⌜x = y⌝ := by
   refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
@@ -51,15 +51,15 @@ theorem saved_alloc_dep (f : GName → LabelAt B GF U r) :
     ⊢ (|==> ∃ γ, saved r γ (f γ) : IProp I B GF) :=
   ownNamed_alloc fun _ => Agree.toAgree_valid
 
-theorem saved_alloc (c : LabelAt B GF U r) : ⊢ (|==> ∃ γ, saved r γ c : IProp I B GF) :=
-  saved_alloc_dep fun _ => c
+theorem saved_alloc (x : LabelAt B GF U r) : ⊢ (|==> ∃ γ, saved r γ x : IProp I B GF) :=
+  saved_alloc_dep fun _ => x
 
-theorem fits_saved (h : r < r') (γ : GName) (c : LabelAt B GF U r) :
-    Fits r' (saved r γ c : IProp I B GF) :=
+theorem fits_saved (h : r < r') (γ : GName) (x : LabelAt B GF U r) :
+    Fits r' (saved r γ x : IProp I B GF) :=
   fits_own (F := Over U SavedF) h γ _
 
-theorem not_fits_saved (γ : GName) (c : LabelAt B GF U r) :
-    ¬Fits r (saved r γ c : IProp I B GF) :=
+theorem not_fits_saved (γ : GName) (x : LabelAt B GF U r) :
+    ¬Fits r (saved r γ x : IProp I B GF) :=
   not_fits_own (F := Over U SavedF) Agree.toAgree_valid
 
 /-! ## Saved propositions -/
@@ -69,7 +69,7 @@ variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {P Q : IProp I B GF
 /-- The ghost name `γ` of rank `r` holds a label that `D` reads as `P`. -/
 def savedProp (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (P : IProp I B GF) : IProp I B GF :=
-  iprop(∃ c : LabelAt B GF U r, ⌜D r c = P⌝ ∧ saved r γ c)
+  iprop(∃ x : LabelAt B GF U r, ⌜D r x = P⌝ ∧ saved r γ x)
 
 instance savedProp_persistent : Persistent (savedProp D r γ P) := by
   unfold savedProp; infer_instance
@@ -77,23 +77,23 @@ instance savedProp_persistent : Persistent (savedProp D r γ P) := by
 /-- Agreement of saved propositions is equality. -/
 theorem savedProp_agree : savedProp D r γ P ∗ savedProp D r γ Q ⊢ ⌜P = Q⌝ := by
   unfold savedProp
-  iintro ⟨⟨%c, %hc, H⟩, ⟨%c', %hc', H'⟩⟩
+  iintro ⟨⟨%x, %hx, H⟩, ⟨%y, %hy, H'⟩⟩
   ihave %e := saved_agree $$ [$H $H']
   ipureintro
-  rw [← hc, ← hc', e]
+  rw [← hx, ← hy, e]
 
 /-- A saved proposition is allocated for any proposition that can be stored at `r`. -/
 theorem savedProp_alloc (h : Storable D r P) : ⊢ |==> ∃ γ, savedProp D r γ P := by
-  obtain ⟨c, hc⟩ := h
-  refine (saved_alloc c).trans (BIUpdate.mono (exists_mono fun γ => ?_))
-  exact exists_intro_trans c (and_intro (pure_intro hc) .rfl)
+  obtain ⟨x, hx⟩ := h
+  refine (saved_alloc x).trans (BIUpdate.mono (exists_mono fun γ => ?_))
+  exact exists_intro_trans x (and_intro (pure_intro hx) .rfl)
 
 theorem savedProp_alloc_native [NativeLabel U] [ReadsNative D] [HasRank P r] :
     ⊢ |==> ∃ γ, savedProp D r γ P :=
   savedProp_alloc (storable_of_fits HasRank.fits)
 
 theorem fits_savedProp (h : r < r') : Fits r' (savedProp D r γ P) :=
-  Fits.exists fun c => Fits.and (fits_pure _ _) (fits_saved h γ c)
+  Fits.exists fun x => Fits.and (fits_pure _ _) (fits_saved h γ x)
 
 instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (savedProp D r γ P) t :=
@@ -102,13 +102,13 @@ instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
 /-- A saved proposition of rank `r` does not fit at `r`. The hypothesis is no restriction: a
 proposition that cannot be stored at `r` is saved by no ghost name of rank `r`. -/
 theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) := by
-  obtain ⟨c, hc⟩ := h
-  have hw : (saved r γ c : IProp I B GF).holds _ :=
+  obtain ⟨x, hx⟩ := h
+  have hw : (saved r γ x : IProp I B GF).holds _ :=
     ownOf_holds_inj (GenMap.singleton_valid_iff.2 Agree.toAgree_valid)
   refine not_fits_of_point
-    (exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, Pred.holds_valid _ hw⟩, hw⟩⟩) fun hu => ?_
-  obtain ⟨c', hc'⟩ := exists_holds.1 hu
-  exact GenMap.not_singleton_ord_unit γ _ (ord_unit_of_ownOf_holds (and_holds.1 hc').2)
+    (exists_holds.2 ⟨x, and_holds.2 ⟨pure_holds.2 ⟨hx, Pred.holds_valid _ hw⟩, hw⟩⟩) fun hu => ?_
+  obtain ⟨y, hy⟩ := exists_holds.1 hu
+  exact GenMap.not_singleton_ord_unit γ _ (ord_unit_of_ownOf_holds (and_holds.1 hy).2)
 
 end Labels
 
@@ -124,23 +124,23 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r r' : I} {γ : GName}
   {Φ Ψ : A → IProp I B GF}
 
-/-- The ghost name `γ` of rank `r` holds the family of labels `c`. -/
-def savedFam (r : I) (γ : GName) (c : A → LabelAt B GF U r) : IProp I B GF :=
-  own (F := Over U (SavedFamF A)) r γ (toAgree ⟨c⟩)
+/-- The ghost name `γ` of rank `r` holds the family of labels `x`. -/
+def savedFam (r : I) (γ : GName) (x : A → LabelAt B GF U r) : IProp I B GF :=
+  own (F := Over U (SavedFamF A)) r γ (toAgree ⟨x⟩)
 
-instance savedFam_persistent {c : A → LabelAt B GF U r} :
-    Persistent (savedFam r γ c : IProp I B GF) := by
+instance savedFam_persistent {x : A → LabelAt B GF U r} :
+    Persistent (savedFam r γ x : IProp I B GF) := by
   unfold savedFam; infer_instance
 
-theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
-    (savedFam r γ c ∗ savedFam r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
+theorem savedFam_agree {x y : A → LabelAt B GF U r} :
+    (savedFam r γ x ∗ savedFam r γ y : IProp I B GF) ⊢ ⌜x = y⌝ := by
   refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
 /-- The ghost name `γ` of rank `r` holds a family of labels that `D` reads as `Φ`. -/
 def savedPred (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (Φ : A → IProp I B GF) : IProp I B GF :=
-  iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, D r (c a) = Φ a⌝ ∧ savedFam r γ c)
+  iprop(∃ x : A → LabelAt B GF U r, ⌜∀ a, D r (x a) = Φ a⌝ ∧ savedFam r γ x)
 
 instance savedPred_persistent : Persistent (savedPred D r γ Φ) := by
   unfold savedPred; infer_instance
@@ -148,16 +148,16 @@ instance savedPred_persistent : Persistent (savedPred D r γ Φ) := by
 /-- Agreement of saved predicates is equality. -/
 theorem savedPred_agree : savedPred D r γ Φ ∗ savedPred D r γ Ψ ⊢ ⌜Φ = Ψ⌝ := by
   unfold savedPred
-  iintro ⟨⟨%c, %hc, H⟩, ⟨%c', %hc', H'⟩⟩
+  iintro ⟨⟨%x, %hx, H⟩, ⟨%y, %hy, H'⟩⟩
   ihave %e := savedFam_agree $$ [$H $H']
   ipureintro
   subst e
-  exact funext fun a => (hc a).symm.trans (hc' a)
+  exact funext fun a => (hx a).symm.trans (hy a)
 
 theorem savedPred_alloc (h : ∀ a, Storable D r (Φ a)) : ⊢ |==> ∃ γ, savedPred D r γ Φ := by
-  have hc : ⊢ |==> ∃ γ, savedFam r γ (fun a => (h a).choose) :=
+  have hx : ⊢ |==> ∃ γ, savedFam r γ (fun a => (h a).choose) :=
     ownNamed_alloc fun _ => Agree.toAgree_valid
-  refine hc.trans (BIUpdate.mono (exists_mono fun γ => ?_))
+  refine hx.trans (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans _ (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
 
 theorem fits_savedPred (h : r < r') : Fits r' (savedPred D r γ Φ) :=

@@ -118,13 +118,13 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF}
 
 /-- The interpretation of the native labels: a raw predicate is read as its lift. -/
-def nativeOnlyDec (s : I) (p : LabelAt B GF NativeOnly s) : IProp I B GF := lift s p
+def nativeOnlyDec (r : I) (p : LabelAt B GF NativeOnly r) : IProp I B GF := lift r p
 
 instance nativeOnlyDec_readsNative : ReadsNative (nativeOnlyDec (I := I) (B := B) (GF := GF)) :=
   ⟨fun _ _ => rfl⟩
 
 instance nativeOnlyDec_stratified : Stratified (nativeOnlyDec (I := I) (B := B) (GF := GF)) :=
-  ⟨fun s p => (fits_lift s p).mono (Rank.le_succ s)⟩
+  ⟨fun r p => (fits_lift r p).mono (Rank.le_succ r)⟩
 
 /-- With native labels only, what a rank can store is exactly what fits at it. -/
 theorem storable_nativeOnlyDec_iff : Storable nativeOnlyDec r P ↔ Fits r P :=
@@ -146,34 +146,34 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 
 /-- The interpretation `D` of the labels of `U'`, extended to the native labels, which read as
 the lift of their predicate. -/
-def WithNative.extend (D : (s : I) → LabelAt B GF U' s → IProp I B GF) :
-    (s : I) → LabelAt B GF (WithNative U') s → IProp I B GF
-  | s, .inl p => lift s p
-  | s, .inr a => D s a
+def WithNative.extend (D : (r : I) → LabelAt B GF U' r → IProp I B GF) :
+    (r : I) → LabelAt B GF (WithNative U') r → IProp I B GF
+  | r, .inl p => lift r p
+  | r, .inr x => D r x
 
-variable {D : (s : I) → LabelAt B GF U' s → IProp I B GF} {r : I} {P : IProp I B GF}
+variable {D : (r : I) → LabelAt B GF U' r → IProp I B GF} {r : I} {P : IProp I B GF}
 
 @[simp] theorem WithNative.extend_inl (p : Carrier B GF r) :
     WithNative.extend D r (.inl p) = lift r p := rfl
 
-@[simp] theorem WithNative.extend_inr (a : LabelAt B GF U' r) :
-    WithNative.extend D r (.inr a) = D r a := rfl
+@[simp] theorem WithNative.extend_inr (x : LabelAt B GF U' r) :
+    WithNative.extend D r (.inr x) = D r x := rfl
 
 instance WithNative.extend_readsNative : ReadsNative (WithNative.extend D) := ⟨fun _ _ => rfl⟩
 
 instance WithNative.extend_stratified [Stratified D] : Stratified (WithNative.extend D) where
-  fits s
-    | .inl p => (fits_lift s p).mono (Rank.le_succ s)
-    | .inr a => Stratified.fits s a
+  fits r
+    | .inl p => (fits_lift r p).mono (Rank.le_succ r)
+    | .inr x => Stratified.fits r x
 
 /-- What a rank can store under the extension of `D`: exactly the propositions that fit at it
 and the meanings of the labels of `U'`. -/
 theorem WithNative.storable_extend_iff :
-    Storable (WithNative.extend D) r P ↔ Fits r P ∨ ∃ a, D r a = P := by
-  refine ⟨?_, fun h => h.elim storable_of_fits fun ⟨a, ha⟩ => ⟨.inr a, ha⟩⟩
-  rintro ⟨p | a, rfl⟩
+    Storable (WithNative.extend D) r P ↔ Fits r P ∨ ∃ x, D r x = P := by
+  refine ⟨?_, fun h => h.elim storable_of_fits fun ⟨x, hx⟩ => ⟨.inr x, hx⟩⟩
+  rintro ⟨p | x, rfl⟩
   · exact .inl (fits_lift r p)
-  · exact .inr ⟨a, rfl⟩
+  · exact .inr ⟨x, rfl⟩
 
 end WithNative
 

@@ -1,14 +1,14 @@
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Inv.FUpdLe
 
-/-! # The order on the worlds of the tower
+/-! # Extending the domain and the decoder in the tower
 
-The order on worlds (`Model/Inv/FUpdLe.lean`) in the tower: a name admits only the labels of
-its own rank, so over the names below `b` the decoders `dec D` and `dec D'` agree when `D` and
-`D'` agree on the labels of the ranks below `b` (`decAgree_dec`). The resulting extensions of
-worlds, to the names below a larger rank and an interpretation that agrees below the smaller one
-(`fupdLe_below`, `fupdLe_below_dec`), weaken a judgment to a larger rank and change the
-interpretation of the labels above a rank. -/
+The extension of a domain and a decoder (`Model/Inv/FUpdLe.lean`) in the tower: a name admits
+only the labels of its own rank, so over the names below `b` the decoders `dec D` and `dec D'`
+agree when `D` and `D'` agree on the labels of the ranks below `b` (`decAgree_dec`). The
+resulting extensions, to the names below a larger rank and an interpretation that agrees below
+the smaller one (`fupdLe_below`, `fupdLe_below_dec`), carry a weakest precondition to a larger
+rank and change the interpretation of the labels above a rank. -/
 
 noncomputable section
 
@@ -23,7 +23,7 @@ section decoder
 
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {S : NSet (IName I)} {r b : I}
+  {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {S : NSet (IName I)} {b : I}
 
 theorem decAgree_dec_of_subset (hS : NSet.Subset S (below b))
     (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) : DecAgree S (dec D) (dec D') := by
@@ -40,14 +40,14 @@ theorem decAgree_dec (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :
 
 end decoder
 
-/-! ## Extensions of the worlds of the tower -/
+/-! ## Extensions in the tower -/
 
 section fupdLe
 
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
   {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {d : Label I B GF U → IProp I B GF}
-  {r b b' : I} {N : Name → Prop}
+  {b b' : I}
 
 theorem fupdLe_below (h : b ≤ b') : FUpdLe (below b) d (below b') d :=
   .of_subset (below_mono h)

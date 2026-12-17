@@ -1,7 +1,7 @@
 import NoStepIndex.Model.Inv.Cell
 import NoStepIndex.Model.Inv.Registry
 
-/-! # The slots of a registry
+/-! # The cells of a registry
 
 `Cells K`, a registry cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the
 labels `K`; the flat world owns it once (`Model/Inv/Flat.lean`), the tower at every rank
@@ -17,7 +17,7 @@ open ORA (core pcore unit)
 
 universe u
 
-/-- The slots of a registry: a cell for every name, a natural number. -/
+/-- The cells of a registry: a cell for every name, a natural number. -/
 abbrev Cells (K : Type u) : Type u := Nat → Cell K
 
 namespace Cells
@@ -28,7 +28,7 @@ variable {K : Type u}
 
 section Single
 
-/-- The slots whose only cell is `x`, at the name `i`. -/
+/-- The cells that are the unit but at the name `i`, where the cell is `x`. -/
 def single (i : Nat) (x : Cell K) : Cells K := fun j => if j = i then x else unit
 
 variable {i j : Nat} {x y : Cell K}
@@ -84,7 +84,7 @@ open Classical in
 /-- Every name of `S` outside `A` is unregistered. -/
 def pend (S A : NSet Nat) : Cells K := fun i => if S i ∧ ¬ A i then Cell.fresh else unit
 
-variable {E₁ E₂ S T A A' : NSet Nat} {i : Nat}
+variable {E₁ E₂ S S' A A' : NSet Nat} {i : Nat}
 
 open Classical in
 theorem en_apply (E : NSet Nat) (i : Nat) :
@@ -104,24 +104,24 @@ theorem en_union (h : NSet.Disjoint E₁ E₂) :
   all_goals simp [NSet.union, h₁, h₂, unit_left_id, unit_right_id]
 
 theorem disjoint_of_valid_en (hv : ✓ (en E₁ • en E₂ : Cells K)) : NSet.Disjoint E₁ E₂ :=
-  fun k h₁ h₂ => by
-    have : ✓ ((en E₁ : Cells K) k • en E₂ k) := hv k
+  fun i h₁ h₂ => by
+    have : ✓ ((en E₁ : Cells K) i • en E₂ i) := hv i
     rw [en_apply, en_apply, ite_eq_left h₁, ite_eq_left h₂] at this
     exact Cell.not_valid_en_op_en this
 
-theorem pend_congr (h : ∀ k, S k → (A k ↔ A' k)) : (pend S A : Cells K) = pend S A' := by
+theorem pend_congr (h : ∀ i, S i → (A i ↔ A' i)) : (pend S A : Cells K) = pend S A' := by
   funext i
   rw [pend_apply, pend_apply]
   by_cases hS : S i
   · rw [h _ hS]
   · rw [ite_eq_right (fun h => hS h.1), ite_eq_right (fun h => hS h.1)]
 
-theorem pend_union (h : NSet.Disjoint S T) :
-    (pend (NSet.union S T) A : Cells K) = pend S A • pend T A := by
+theorem pend_union (h : NSet.Disjoint S S') :
+    (pend (NSet.union S S') A : Cells K) = pend S A • pend S' A := by
   funext i
-  show pend (NSet.union S T) A i = (pend S A i • pend T A i : Cell K)
+  show pend (NSet.union S S') A i = (pend S A i • pend S' A i : Cell K)
   rw [pend_apply, pend_apply, pend_apply]
-  by_cases h₁ : S i <;> by_cases h₂ : T i
+  by_cases h₁ : S i <;> by_cases h₂ : S' i
   · exact (h _ h₁ h₂).elim
   all_goals by_cases hA : A i <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
 

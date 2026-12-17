@@ -8,7 +8,7 @@ below `b` (`docs/two-foundations.md` §2): the atoms of those names, world satis
 decoder that fits below `b` (`DecBelow`), and masked updates with masks below `b` (`fits_fupd`).
 So a masked update over the names below `b` can be stored in an invariant at `b` or above, and
 reused over the names below a larger rank (`fupd_below_mono`). Rank inference extends to masked
-updates over `below a` (`HasRank.fupd`), with masks found below `a` by instance search
+updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance search
 (`MaskBelow`). Conversely the floor at `r` of a proposition that owns a tag of rank `r` is
 `False` (`floor_of_entails_exists_tag`). -/
 
@@ -26,10 +26,10 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 
 section BelowMono
 
-variable {d : Label I B GF U → IProp I B GF} {a b : I} {E₁ E₂ : NSet (IName I)}
+variable {d : Label I B GF U → IProp I B GF} {b b' : I} {E₁ E₂ : NSet (IName I)}
   {P : IProp I B GF}
 
-theorem fupd_below_mono (h : a ≤ b) : fupd (below a) d E₁ E₂ P ⊢ fupd (below b) d E₁ E₂ P :=
+theorem fupd_below_mono (h : b ≤ b') : fupd (below b) d E₁ E₂ P ⊢ fupd (below b') d E₁ E₂ P :=
   fupd_mono_domain (below_mono h)
 
 end BelowMono
@@ -38,7 +38,7 @@ end BelowMono
 
 section Atoms
 
-variable {b : I} {k : IName I} {c : Label I B GF U} {E S A N : NSet (IName I)}
+variable {b : I} {k : IName I} {c : Label I B GF U} {N : NSet (IName I)}
 
 theorem rank_eq_of_tag_holds {w : World I B GF}
     (h : (Registry.tag (PROP := IProp I B GF) k c).holds w) : c.1 = k.1 :=
@@ -93,11 +93,11 @@ theorem DecBelow.dec_of_fits (h : ∀ r x, r < b → Fits b (D r x)) : DecBelow 
 
 /-- A local bound on the labels of `U'` gives one on their extension by the native labels. -/
 theorem DecBelow.extend_of_fits {U' : Type (max u v) → Type (max u v)}
-    {D' : (r : I) → LabelAt B GF U' r → IProp I B GF} (h : ∀ r a, r < b → Fits b (D' r a)) :
+    {D' : (r : I) → LabelAt B GF U' r → IProp I B GF} (h : ∀ r x, r < b → Fits b (D' r x)) :
     DecBelow (dec (WithNative.extend D')) b :=
   DecBelow.dec_of_fits fun r x hr => match x with
     | .inl p => (fits_lift r p).mono (Std.le_of_lt hr)
-    | .inr a => h r a hr
+    | .inr x => h r x hr
 
 omit [InvIn GF U] in
 instance DecBelow.of_stratified [Stratified D] : DecBelow (dec D) b :=
@@ -133,38 +133,39 @@ end WSat
 
 /-! ## Rank inference for masked updates -/
 
-/-- The mask `E` is a set of names of rank below `a`, found by instance search for `below a`, the
+/-- The mask `E` is a set of names of rank below `b`, found by instance search for `below b`, the
 empty mask, differences and unions. -/
-class MaskBelow (E : NSet (IName I)) (a : I) : Prop where
-  /-- The mask is contained in `below a`. -/
-  subset : NSet.Subset E (below a)
+class MaskBelow (E : NSet (IName I)) (b : I) : Prop where
+  /-- The mask is contained in `below b`. -/
+  subset : NSet.Subset E (below b)
 
 namespace MaskBelow
 
-instance refl (a : I) : MaskBelow (below a) a := ⟨NSet.Subset.refl _⟩
+instance refl (b : I) : MaskBelow (below b) b := ⟨NSet.Subset.refl _⟩
 
-instance empty (a : I) : MaskBelow (NSet.empty : NSet (IName I)) a := ⟨NSet.empty_subset _⟩
+instance empty (b : I) : MaskBelow (NSet.empty : NSet (IName I)) b := ⟨NSet.empty_subset _⟩
 
-instance diff {E F : NSet (IName I)} {a : I} [h : MaskBelow E a] : MaskBelow (NSet.diff E F) a :=
-  ⟨(NSet.diff_subset E F).trans h.subset⟩
+instance diff {E E' : NSet (IName I)} {b : I} [h : MaskBelow E b] :
+    MaskBelow (NSet.diff E E') b :=
+  ⟨(NSet.diff_subset E E').trans h.subset⟩
 
-instance union {E F : NSet (IName I)} {a : I} [hE : MaskBelow E a] [hF : MaskBelow F a] :
-    MaskBelow (NSet.union E F) a :=
-  ⟨fun k hk => hk.elim (hE.subset k) (hF.subset k)⟩
+instance union {E E' : NSet (IName I)} {b : I} [hE : MaskBelow E b] [hE' : MaskBelow E' b] :
+    MaskBelow (NSet.union E E') b :=
+  ⟨fun k hk => hk.elim (hE.subset k) (hE'.subset k)⟩
 
-theorem mono {E : NSet (IName I)} {a b : I} [h : MaskBelow E a] (hab : a ≤ b) :
-    NSet.Subset E (NoStepIndex.below b) :=
-  h.subset.trans (below_mono hab)
+theorem mono {E : NSet (IName I)} {b b' : I} [h : MaskBelow E b] (hb : b ≤ b') :
+    NSet.Subset E (NoStepIndex.below b') :=
+  h.subset.trans (below_mono hb)
 
 end MaskBelow
 
 namespace HasRank
 
-variable {d : Label I B GF U → IProp I B GF} {a r t : I}
+variable {d : Label I B GF U → IProp I B GF} {b r t : I}
   {E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
-instance fupd [DecBelow d a] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
-    [e : RankEq (max a r) t] : HasRank (NoStepIndex.fupd (below a) d E₁ E₂ P) t :=
+instance fupd [DecBelow d b] [HasRank P r] [MaskBelow E₁ b] [MaskBelow E₂ b]
+    [e : RankEq (max b r) t] : HasRank (NoStepIndex.fupd (below b) d E₁ E₂ P) t :=
   ⟨e.eq ▸ fits_fupd_of_fits_wsat (fits_wsat.mono Std.left_le_max)
     (MaskBelow.mono Std.left_le_max) (MaskBelow.mono Std.left_le_max)
     (fits_of_le Std.right_le_max)⟩

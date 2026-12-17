@@ -64,7 +64,7 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
     show ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
     rw [← HeapCam.fragFrac_op_fragFrac]
     exact ownOf_op
-  heap_update {σ l v} w :=
+  heap_update {σ l v} v' :=
     ownOf_op.2.trans <| (ownOf_update
       (HeapCam.auth_op_frag_update (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
         bupd_mono ownOf_op.1
@@ -150,34 +150,34 @@ end Init
 section InitProd
 
 variable {I : Type u} [Rank I] {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
-  {Loc Val G : Type v} [UCMRA G] {σ : Heap Loc Val} {ls : List Loc} {g : G}
+  {Loc Val B' : Type v} [UCMRA B'] {σ : Heap Loc Val} {ls : List Loc} {b' : B'}
 
 /-- The initial base resource of a run: the authority of the heap `σ`, the fragments of the
-locations of `ls` at their content in `σ`, and the element `g` of the rest of the base. -/
-def heapInit (σ : Heap Loc Val) (ls : List Loc) (g : G) : HeapCam Loc Val × G :=
-  (HeapCam.auth σ • HeapCam.frags σ ls, g)
+locations of `ls` at their content in `σ`, and the element `b'` of the rest `B'` of the base. -/
+def heapInit (σ : Heap Loc Val) (ls : List Loc) (b' : B') : HeapCam Loc Val × B' :=
+  (HeapCam.auth σ • HeapCam.frags σ ls, b')
 
-theorem heapInit_valid (σ : Heap Loc Val) (ls : List Loc) (hg : ✓ g) : ✓ heapInit σ ls g :=
-  ⟨HeapCam.auth_op_frags_valid σ ls, hg⟩
+theorem heapInit_valid (σ : Heap Loc Val) (ls : List Loc) (hb' : ✓ b') : ✓ heapInit σ ls b' :=
+  ⟨HeapCam.auth_op_frags_valid σ ls, hb'⟩
 
 theorem ownBase_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
-    (ownBase (heapInit σ ls g) : IProp I (HeapCam Loc Val × G) GF) ⊢
+    (ownBase (heapInit σ ls b') : IProp I (HeapCam Loc Val × B') GF) ⊢
       HeapG.heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v) ∗
-        ownBaseIn g :=
+        ownBaseIn b' :=
   (ownBase_pair _ _).1.trans <| (sep_mono_left (ownBaseIn_heapInit hnd hls)).trans sep_assoc.1
 
 theorem exists_heap_init (σ : Heap Loc Val) (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none)
-    (hg : ✓ g) : ∃ b : HeapCam Loc Val × G, ✓ b ∧
-      ((ownBase b : IProp I (HeapCam Loc Val × G) GF) ⊢
+    (hb' : ✓ b') : ∃ b : HeapCam Loc Val × B', ✓ b ∧
+      ((ownBase b : IProp I (HeapCam Loc Val × B') GF) ⊢
         HeapG.heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v) ∗
-          ownBaseIn g) :=
-  ⟨heapInit σ ls g, heapInit_valid σ ls hg, ownBase_heapInit hnd hls⟩
+          ownBaseIn b') :=
+  ⟨heapInit σ ls b', heapInit_valid σ ls hb', ownBase_heapInit hnd hls⟩
 
 theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
-    ∃ b : HeapCam Loc Val × G, ✓ b ∧
-      ((ownBase b : IProp I (HeapCam Loc Val × G) GF) ⊢
+    ∃ b : HeapCam Loc Val × B', ✓ b ∧
+      ((ownBase b : IProp I (HeapCam Loc Val × B') GF) ⊢
         HeapG.heapInterp σ ∗ HeapG.pointsTo l v) := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := I) (GF := GF) (g := (unit : G)) σ (ls := [l])
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := I) (GF := GF) (b' := (unit : B')) σ (ls := [l])
     (List.nodup_cons.2 ⟨List.not_mem_nil, .nil⟩)
     (fun l' hl' => by rw [List.mem_singleton.1 hl', hσ]; exact Option.some_ne_none _) unit_valid
   refine ⟨b, hb, hinit.trans ?_⟩

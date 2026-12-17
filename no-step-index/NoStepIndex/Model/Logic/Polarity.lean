@@ -8,8 +8,8 @@ program. A polarity (`Polarity`) gives the claims in a positive and in a negativ
 moves along it (`Moves`) when it goes from `G` to every `G'` related along it, with one rule per
 connective. The context of a move is `□ Q`, persistent and affine in every BI, so the rules need
 no affinity. A move does not prove `P`, and it replaces a claim as a whole. The rules at a family
-of claims are in `ProgramLogic/Knowledge/Replacement.lean`, those at the keys of one fragment in
-`Model/Formula/Replacement.lean`. See `docs/two-foundations.md` §5, "Positions and
+of claims are in `ProgramLogic/Knowledge/Replacement.lean`, those at the local claims of one
+fragment in `Model/Formula/Replacement.lean`. See `docs/two-foundations.md` §5, "Positions and
 replacement". -/
 
 namespace NoStepIndex

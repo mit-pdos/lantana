@@ -332,7 +332,7 @@ omit [BIAffine PROP] in
 /-- Theorem 5 against `J`, unchanged. -/
 theorem TConsistentJ.twp (hwf : WellFounded lt) (hG : A.TConsistentJ lt S J G) (c : C) :
     G c ⊢ twpJ S (A.dec G) J (A.mask c) (A.expr c) (A.post G c) :=
-  Lattice.le_of_le_measured hwf (T := A.totalJ S J) (y := G) hG c
+  Lattice.le_of_le_measured hwf (V := A.totalJ S J) (G := G) hG c
 
 omit [BIAffine PROP] in
 theorem tknownJ_twp (hwf : WellFounded lt) (c : C) :
@@ -374,7 +374,7 @@ theorem tknownJ_intro_run {P : PROP}
     (h : ∀ G, Lattice.Generated (A.tvalidJ lt S J) G →
       P ⊢ twpJ S (A.dec G) (A.runBelow lt G c ∪ J) (A.mask c) (A.expr c) (A.post G c)) :
     P ⊢ A.tknownJ lt S J c :=
-  Lattice.known_intro fun G hG => Lattice.le_pureImp (M := PROP) fun hrun => (h G hG).trans <|
+  Lattice.known_intro fun G hG => Lattice.le_pureImp (L := PROP) fun hrun => (h G hG).trans <|
     CallSpec.twpJ_close <| family_runOne_twpJ (Tk := fun c' => iprop(⌜lt c' c⌝ ∗ G c'))
       (fun c' => pure_elim _ sep_elim_left fun hlt => sep_elim_right.trans (hrun c' hlt))
 
