@@ -92,6 +92,8 @@ class Component (A : Type w) (B : Type v) [UCMRA A] [UCMRA B] where
   /-- The injection preserves the elements that are their own core. -/
   coreId_inj (a : A) [CoreId a] : CoreId (inj a)
 
+attribute [instance] Component.coreId_inj
+
 namespace Component
 
 variable {A : Type w} {B : Type v} {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA A] [UCMRA B] [UCMRA B₁]
@@ -117,7 +119,7 @@ instance left [Component A B₁] : Component A (B₁ × B₂) where
   inj_updateV h := fun z hz =>
     let ⟨y, ⟨b, e, hb⟩, hv⟩ := inj_updateV h z.1 hz.1
     ⟨(y, unit), ⟨b, by rw [e], hb⟩, hv, hz.2⟩
-  coreId_inj a _ := haveI := coreId_inj (B := B₁) a; inferInstance
+  coreId_inj _ _ := inferInstance
 
 /-- A component of the right factor is a component of the product. -/
 instance right [Component A B₂] : Component A (B₁ × B₂) where
@@ -129,7 +131,7 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
   inj_updateV h := fun z hz =>
     let ⟨y, ⟨b, e, hb⟩, hv⟩ := inj_updateV h z.2 hz.2
     ⟨(unit, y), ⟨b, by rw [e], hb⟩, hz.1, hv⟩
-  coreId_inj a _ := haveI := coreId_inj (B := B₂) a; inferInstance
+  coreId_inj _ _ := inferInstance
 
 /-- A component of a component is a component. -/
 @[instance_reducible] def comp {C : Type u} [UCMRA C] (d : Component B C) (c : Component A B) :
@@ -142,7 +144,7 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
   inj_updateV h := fun z hz =>
     let ⟨_, ⟨_, e, a', e', hP⟩, hv⟩ := d.inj_updateV (c.inj_updateV h) z hz
     ⟨_, ⟨a', by rw [e, e'], hP⟩, hv⟩
-  coreId_inj a _ := haveI := c.coreId_inj a; d.coreId_inj _
+  coreId_inj _ _ := inferInstance
 
 theorem inj_ord_mono (c : Component A B) {a b : A} (h : a ≼ₒ b) : c.inj a ≼ₒ c.inj b :=
   let ⟨z, e⟩ := OrdInc.ord_inc h
@@ -182,9 +184,7 @@ theorem ownOf_updateV_eq (h : UpdateV a (· = a')) : ownOf c a ⊢ |==> ownOf c 
 theorem ownOf_update (h : a ~~> a') : ownOf c a ⊢ |==> ownOf c a' :=
   ownOf_updateV_eq (UpdateV.of_update h)
 
-instance ownOf_persistent [CoreId a] : Persistent (ownOf c a) :=
-  haveI := c.coreId_inj a
-  ownM_persistent _
+instance ownOf_persistent [CoreId a] : Persistent (ownOf c a) := ownM_persistent _
 
 theorem ownOf_unit : ownOf c (unit : A) ⊣⊢ emp := by
   unfold ownOf
