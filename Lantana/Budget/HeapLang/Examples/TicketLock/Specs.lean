@@ -261,15 +261,12 @@ theorem release_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblI
     · iexfalso
       ipureintro
       omega
-    imod untilI_alloc (E := E \ ↑invN) (.obl g) ∅ ∅ ℓ1 1 $$ [] Gg1 [] with
+    imod finallyI_alloc (E := E \ ↑invN) (.obl g) ∅ ∅ ℓ1 1 $$ [] Gg1 [] with
       ⟨%κu1, -, Gg1, -, Kku1, OGF1, #Wlku1, ALLOC⟩
     · iapply Par.le_obl g Ordinals.Ordinal.le_rfl $$ Wg1
     · iempintro
-    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr (c + 1) R) %_ %_ %_
-      %inferInstance %inferInstance %inferInstance [] with HU1
-    · ipureintro
-      trivial
-    icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
+    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %(released curr (c + 1) R) %_ %inferInstance with HU1
+    icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
       (Qp.half_add_half 1).symm $$ HU1 with ⟨HU1, HU2⟩
     imod ghost_map_update (some κu1) $$ GMAo GMEo2 with ⟨GMAo, GMEo2⟩
     imod ghost_map_elem_persist $$ GMEo2 with #GMEo2
@@ -305,12 +302,10 @@ theorem release_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblI
         · ipureintro
           omega
         iexists ℓ1, κu1
-        iunfold finallyI
         iframe CFl1 Wlku1 GMEo2 HU2
         ileft
         iunfold nextOwner
         iexists g, μ
-        iunfold finallyI
         iframe GMEt1 HU1 Kku1 OGF1 HR
         isplitl [Gg1]
         · iapply Par.kids_congr _ $$ Gg1

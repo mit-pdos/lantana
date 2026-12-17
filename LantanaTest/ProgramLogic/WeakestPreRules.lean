@@ -383,8 +383,7 @@ theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
     iexists B.insert k
     iframe HB
     iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  imod untilI_init (N := finallyN) (P := iprop(True)) (Q := Q) $$ Ha [] with Hfin
-  · itrivial
+  imod finallyI_init (N := finallyN) (Q := Q) $$ Ha with Hfin
   imod Hclose $$ [Hk Hfs Hfin] with -
   · iunfold kidsInv
     iexists K.insert k
@@ -392,7 +391,6 @@ theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
     rw [OblIds.insert_eq_singleton_union, ← LawfulSet.insert_union]
     iapply (BigSepS.bigSepS_insert hk).2
     iframe Hfs
-    unfold finallyI
     iexact Hfin
   imodintro
   iapply Hcont $$ %k Hkk Hw

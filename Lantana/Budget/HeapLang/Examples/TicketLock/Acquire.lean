@@ -383,15 +383,12 @@ theorem acquire_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblI
   iunfold holderSt at Hc
   icases Hc with (⟨%hcn', PtrCurr0, HR⟩ | ⟨%hcn', Hc⟩)
   · subst hcn'
-    imod untilI_alloc (E := E \ ↑invN) (.obl gu) ∅ ∅ ℓ 1 $$ [] Kgu [] with
+    imod finallyI_alloc (E := E \ ↑invN) (.obl gu) ∅ ∅ ℓ 1 $$ [] Kgu [] with
       ⟨%κu, -, Kgu, -, Kk, Of, #Wlku, ALLOC⟩
     · iapply Par.le_obl gu Ordinals.Ordinal.le_rfl $$ Wgu
     · iempintro
-    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr c R) %_ %_ %_
-      %inferInstance %inferInstance %inferInstance [] with HU
-    · ipureintro
-      trivial
-    icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
+    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %(released curr c R) %_ %inferInstance with HU
+    icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
       (Qp.half_add_half 1).symm $$ HU with ⟨HU1, HU2⟩
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt hc0 (none : TicketInfo)
     obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo hc0 (some κu : Option OblId)
@@ -418,7 +415,6 @@ theorem acquire_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblI
         · ipureintro
           omega
         iexists ℓ, κu
-        iunfold finallyI
         iframe CFl Wlku GMEo HU1
         iright
         iexact GMEt
@@ -432,8 +428,7 @@ theorem acquire_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblI
     · iapply Par.kids_congr _ $$ Kgu
       intro z
       simp
-    · iunfold finallyI
-      iexact HU2
+    · iexact HU2
   · obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt (by omega) (some (gu, ℓ, 1) : TicketInfo)
     obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo (by omega) (none : Option OblId)
     imod ghost_map_insert (n + 1) (some (gu, ℓ, 1) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩

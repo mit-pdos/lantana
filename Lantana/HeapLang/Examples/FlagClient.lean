@@ -175,20 +175,14 @@ theorem pre :
   imod F.isFlag_init ⊤ xLoc (.thread 0) ∅ ∅ 0 μ₁ $$ [] Hl HG0 HB0 with
     ⟨%k, -, HG0, HB0, Hk, Fk, Htk, #Hflag⟩
   · iapply Par.le_thread
-  imod untilI_alloc (E := ⊤) (.thread 0) _ _ 0 μ₁ $$ [] HG0 HB0 with
+  imod finallyI_alloc (E := ⊤) (.thread 0) _ _ 0 μ₁ $$ [] HG0 HB0 with
     ⟨%kl₁, %hkl₁, HG0, HB0, Hkl₁, Fkl₁, -, A₁⟩
   · iapply Par.le_thread
-  imod A₁ $$ %⊤ %returnN %iprop(True) %(exits vUnit @ 0) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with U₁
-  · ipureintro
-    trivial
-  imod untilI_alloc (E := ⊤) (.thread 1) ∅ ∅ 1 μ₂ $$ [] HG1 HB1 with
+  imod A₁ $$ %⊤ %returnN %(exits vUnit @ 0) %_ %inferInstance with U₁
+  imod finallyI_alloc (E := ⊤) (.thread 1) ∅ ∅ 1 μ₂ $$ [] HG1 HB1 with
     ⟨%kl₂, -, HG1, HB1, Hkl₂, Fkl₂, -, A₂⟩
   · iapply Par.le_thread
-  imod A₂ $$ %⊤ %returnN %iprop(True) %(exits v1 @ 1) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with U₂
-  · ipureintro
-    trivial
+  imod A₂ $$ %⊤ %returnN %(exits v1 @ 1) %_ %inferInstance with U₂
   have hne : k ≠ kl₁ := by
     rintro rfl
     exact hkl₁ Std.ExtTreeSet.mem_insert_self
@@ -202,7 +196,7 @@ theorem pre :
   imodintro
   iexists μ₁, μ₂
   isplitl [Htk U₁ U₂ HG0 HB0 Hk Hkl₁ HG1 HB1 Hkl₂ Fk Fkl₁ Fkl₂]
-  · unfold clientRes finallyI
+  · unfold clientRes
     iexists k, kl₁, kl₂
     isplitr
     · ipureintro

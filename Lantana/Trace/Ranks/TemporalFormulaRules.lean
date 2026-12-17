@@ -160,6 +160,11 @@ theorem finallyI_frac_add {r' r₁' : GF.I} [HasRank Q r'] {q₁ q₂ : Qp} {Q' 
     finallyI N k q₁ Q ⊢ finallyI N k q₂ Q' -∗ finallyI N k q Q :=
   untilI_frac_add h
 
+omit [TemporalInterp Expr State Event GF] in
+theorem finallyI_frac_split {r' : GF.I} [HasRank Q r'] {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
+    finallyI N k q Q ⊢ finallyI N k q₁ Q ∗ finallyI N k q₂ Q :=
+  untilI_frac_split h
+
 end
 
 /-! ### Allocation -/
@@ -196,6 +201,35 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
   · iexact W
   iintro %E' %N' %P' %Q' %r %r' %m %_ %_ %_ HP
   iapply untilI_init $$ Oa HP
+
+theorem finallyI_init {r' : GF.I} [HasRank Q r'] :
+    Obl.assigned k 1 ⊢ |={E}=>m finallyI N k 1 Q := by
+  unfold finallyI
+  iintro Oa
+  iapply untilI_init $$ Oa
+  ipureintro
+  trivial
+
+/-- `untilI_alloc` with the right to turn the new obligation into a finally. -/
+theorem finallyI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
+    Par.le (PROP := IProp GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+        oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
+        ∀ (E' : CoPset) (N : Namespace) (Q : IProp GF) (r' : GF.I) (_ : HasRank Q r'),
+          |={E'}=>m finallyI N k 1 Q := by
+  iintro Hl Kp HB
+  imod untilI_alloc (E := E) p K B ℓ μ $$ Hl Kp HB with ⟨%k, %hk, Kp, HB, Kk, F, #W, A⟩
+  imodintro
+  iexists k
+  iframe Kp HB Kk F W
+  isplitr
+  · ipureintro
+    exact hk
+  iintro %E' %N' %Q' %r' %_
+  unfold finallyI
+  iapply A $$ %E' %N' %iprop(True) %Q' %_ %_ %_ %inferInstance %inferInstance %inferInstance
+  ipureintro
+  trivial
 
 end Register
 

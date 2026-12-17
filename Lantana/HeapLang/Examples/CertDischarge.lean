@@ -161,20 +161,14 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
           |={⊤}=>m lWP hl(v(&main) #x #y) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   obtain ⟨μ, hmain⟩ := main_spec (GF := GF)
   iintro HT Hx Hy HA HG HB
-  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ 0 μ $$ [] HG HB with
+  imod finallyI_alloc (E := ⊤) (.thread i) ∅ ∅ 0 μ $$ [] HG HB with
     ⟨%kf, -, HG, HB, Hkf, Fkf, -, Akf⟩
   · iapply Par.le_thread
-  imod Akf $$ %⊤ %fN %iprop(True) %iprop(x ↦ some v2) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with Uf
-  · ipureintro
-    trivial
-  imod untilI_alloc (E := ⊤) (.thread i) _ _ 0 μ $$ [] HG HB with
+  imod Akf $$ %⊤ %fN %iprop(x ↦ some v2) %_ %inferInstance with Uf
+  imod finallyI_alloc (E := ⊤) (.thread i) _ _ 0 μ $$ [] HG HB with
     ⟨%kq, %hkq, HG, HB, Hkq, Fkq, -, Akq⟩
   · iapply Par.le_thread
-  imod Akq $$ %⊤ %qN %iprop(True) %(cdQ x y kf) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with Uq
-  · ipureintro
-    trivial
+  imod Akq $$ %⊤ %qN %(cdQ x y kf) %_ %inferInstance with Uq
   have hne : kq ≠ kf := by
     rintro rfl
     exact hkq Std.ExtTreeSet.mem_insert_self
@@ -184,7 +178,7 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
   imodintro
   iexists μ
   isplitl [Uq Uf Hx Hy HG HB Hkq Hkf Fkq Fkf]
-  · unfold mainRes finallyI
+  · unfold mainRes
     iexists kq, kf
     iframe Uq Uf Hx Hy Hkq Hkf
     isplitl [HG]

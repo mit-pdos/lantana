@@ -94,14 +94,11 @@ theorem chain_alloc (m : Nat) (q : OblId) :
     iempintro
   | succ m ih =>
     iintro #W Hq
-    imod untilI_alloc (E := ⊤) (.obl q) ∅ ∅ 0 1 $$ [] Hq [] with
+    imod finallyI_alloc (E := ⊤) (.obl q) ∅ ∅ 0 1 $$ [] Hq [] with
       ⟨%k, -, Hq, -, Hkk, -, #Wk, Ak⟩
     · iapply Par.le_obl q (Std.IsPreorder.le_refl _) $$ W
     · iempintro
-    imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed %_ %_ %_ %inferInstance %inferInstance
-      %inferInstance [] with Uk
-    · ipureintro
-      trivial
+    imod Ak $$ %⊤ %(oblN.@k) %doneOrCrashed %_ %inferInstance with Uk
     imod ih k $$ Wk Hkk with ⟨%c, %T, %kids, %hT, Hkk, HT⟩
     icases kids_fresh k c T kids (fun j => finallyI (oblN.@j) j 1 doneOrCrashed)
       $$ [$Hkk $HT] with ⟨%hk, Hkk, HT⟩
@@ -114,7 +111,6 @@ theorem chain_alloc (m : Nat) (q : OblId) :
       exact hT.insert hk
     iapply obligations_insert hk
     iframe HT Hkk
-    unfold finallyI
     iexact Uk
 
 /-- The worker's obligations, from its initial pieces: `k` under thread `0` with the fuel of
@@ -126,13 +122,10 @@ theorem worker_obligations_alloc (N m : Nat) :
         finallyI (oblN.@k) k 1 doneOrCrashed ∗ oblKids k c ∗
         [∗set] j ∈ T, finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j (kids j) := by
   iintro Hk0 HB0
-  imod untilI_alloc (E := ⊤) (.thread 0) ∅ ∅ 0 ((N + 1 : Nat) : Measure) $$ [] Hk0 HB0 with
+  imod finallyI_alloc (E := ⊤) (.thread 0) ∅ ∅ 0 ((N + 1 : Nat) : Measure) $$ [] Hk0 HB0 with
     ⟨%k, -, Hk0, HB0, Hkk, Fk, #Wk, Ak⟩
   · iapply Par.le_thread
-  imod Ak $$ %⊤ %(oblN.@k) %iprop(True) %doneOrCrashed %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with Uk
-  · ipureintro
-    trivial
+  imod Ak $$ %⊤ %(oblN.@k) %doneOrCrashed %_ %inferInstance with Uk
   imod chain_alloc m k $$ Wk Hkk with ⟨%c, %T, %kids, %hT, Hkk, HT⟩
   icases kids_fresh k c T kids (fun j => finallyI (oblN.@j) j 1 doneOrCrashed)
     $$ [$Hkk $HT] with ⟨%hk, Hkk, HT⟩
@@ -143,7 +136,6 @@ theorem worker_obligations_alloc (N m : Nat) :
   · ipureintro
     exact ⟨hk, hT⟩
   iframe Hk0 HB0 Hkk HT
-  unfold finallyI
   iframe Uk
   iapply Obl.fuels_init {k} _ 0
   iapply BigSepS.bigSepS_singleton.mpr

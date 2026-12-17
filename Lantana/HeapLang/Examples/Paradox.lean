@@ -235,20 +235,16 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
         lwp.liftTerm j (fun _ _ => iprop(True)) hl_val(#()) }}} := by
   intro j n rm cj ck C
   iintro %Φ !> ⟨HT, HK, HG, Kck, Uck, Gf, #Hpx, Caj, #Mn⟩ HΦ
-  unfold finallyI
   lwp_coind as IH generalizing! %n %ck
   ihave HF := Obl.fuels_singleton ck 0 10 $$ Gf
   unfold loop
   lwp_pures
   -- The next obligation `ck1`, with its until, is allocated before the invariant is opened.
-  imod untilI_alloc (E := ⊤) (.thread j) {ck} {ck} 0 10 $$ [] HK HG with
+  imod finallyI_alloc (E := ⊤) (.thread j) {ck} {ck} 0 10 $$ [] HK HG with
     ⟨%ck1, %hck1, HK, HG, Kck1, Of1, #Wl1, A⟩
   · iapply Par.le_thread
-  imod A $$ %⊤ %untilN %iprop(True) %(nextQ rm cj (n + 1)) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance [] with Unew
-  · ipureintro
-    trivial
-  icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
+  imod A $$ %⊤ %untilN %(nextQ rm cj (n + 1)) %_ %inferInstance with Unew
+  icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ Unew with ⟨Unew, Unew1⟩
   ihave Hupd : |={⊤}=>m (thKids j {ck1} ∗ thCarriers j {ck1} ∗
       cntAuth cj (n + 1) (1 : Qp).half ∗ mapElem rm (n + 1) ck1)
@@ -264,23 +260,19 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
     ihave %hfresh := pxInv_fresh rm cj n _ os $$ HM Caj
     ihave %hlu := ghost_map_lookup $$ GMA Mn
     icases (BigSepM.bigSepM_delete hlu).mp $$ HM with ⟨Hn, HM⟩
-    unfold pxEntry finallyI
+    unfold pxEntry
     icases Hn with ⟨Hn, (Uck1 | ⟨#Hd, -⟩)⟩
     rotate_left
     · iexfalso
-      iapply untilI_discharged_false $$ Uck Hd
-    ihave Uck := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uck Uck1
+      iapply finallyI_discharged_false $$ Uck Hd
+    ihave Uck := finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uck Uck1
     ihave Caj := (cntAuth_halves cj n).mpr $$ [Caj Ca]
     · iframe
     imod cntAuth_update cj (Nat.le_succ n) $$ Caj with ⟨Caj, #Hlb1⟩
     icases (cntAuth_halves cj (n + 1)).mp $$ Caj with ⟨Caj, Ca⟩
     imod ghost_map_insert_persist (n + 1) ck1 hfresh $$ GMA with ⟨GMA, #Mn1⟩
-    have hdis : (thKids j (({ck} : OblIds).insert ck1) : IProp GF) ⊢ oblKids ck ∅ -∗
-        untilI untilN ck 1 iprop(True) (nextQ rm cj n) -∗ nextQ rm cj n -∗
-        |={⊤ \ ↑invN}=>m nextQ rm cj n ∗ thKids j ((({ck} : OblIds).insert ck1).erase ck) ∗
-          Obl.discharged ck :=
-      finallyI_discharge (.thread j) _ untilN_subset (by simp)
-    imod hdis $$ HK Kck Uck [] with ⟨#HQ, HK, #Hd⟩
+    imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread j) (({ck} : OblIds).insert ck1)
+      untilN_subset (by simp) $$ HK Kck Uck [] with ⟨#HQ, HK, #Hd⟩
     · unfold nextQ
       iframe Hlb1
       iexists ck1
@@ -321,16 +313,13 @@ theorem px_init (E : CoPset) (j : ThreadId) :
   iintro HG HB
   imod cntAuth_alloc (GF := GF) 0 with ⟨%cj, Caj, #Clj⟩
   imod ghost_map_alloc_empty (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
-  imod untilI_alloc (E := E) (.thread j) ∅ ∅ 0 10 $$ [] HG HB with
+  imod finallyI_alloc (E := E) (.thread j) ∅ ∅ 0 10 $$ [] HG HB with
     ⟨%ck, -, HG, HB, Kck, Gf, #Wl, A⟩
   · iapply Par.le_thread
-  imod A $$ %E %untilN %iprop(True) %(nextQ rm cj 0) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with HF
-  · ipureintro
-    trivial
+  imod A $$ %E %untilN %(nextQ rm cj 0) %_ %inferInstance with HF
   imod ghost_map_insert_persist 0 ck (Iris.Std.LawfulPartialMap.get?_empty _) $$ GM
     with ⟨GM, #Me⟩
-  icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
+  icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ HF with ⟨HF, HF0⟩
   icases (cntAuth_halves cj 0).mp $$ Caj with ⟨Caj, Caj0⟩
   imod inv_alloc invN E (pxInv rm cj) $$ [Caj0 GM HF0] with #Hpx
@@ -342,7 +331,6 @@ theorem px_init (E : CoPset) (j : ThreadId) :
     · iapply (pxEntry_iff rm cj 0 ck).mpr
       iframe Me Clj Wl
       ileft
-      unfold finallyI
       iexact HF0
     · iapply BigSepM.bigSepM_empty.mpr
       iempintro
@@ -351,7 +339,6 @@ theorem px_init (E : CoPset) (j : ThreadId) :
     simp
   imodintro
   iexists ck, rm, cj, 0
-  unfold finallyI
   iframe Kck Gf HF Wl Caj Clj Me
   isplitl [HG]
   · iapply Par.kids_congr hck $$ HG

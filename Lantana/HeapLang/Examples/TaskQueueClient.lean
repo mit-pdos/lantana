@@ -412,20 +412,14 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
           |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   obtain ⟨μ, hmain⟩ := main_spec F
   iintro HT HA HK HG
-  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ ℓf.succ μ $$ [] HK HG with
+  imod finallyI_alloc (E := ⊤) (.thread i) ∅ ∅ ℓf.succ μ $$ [] HK HG with
     ⟨%kl, -, HK, HG, Hkl, Fkl, -, Akl⟩
   · iapply Par.le_thread
-  imod Akl $$ %⊤ %returnN %iprop(True) %(exits v1 @ i) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with Ul
-  · ipureintro
-    trivial
-  imod untilI_alloc (E := ⊤) (.thread i) _ _ ℓf.succ μ $$ [] HK HG with
+  imod Akl $$ %⊤ %returnN %(exits v1 @ i) %_ %inferInstance with Ul
+  imod finallyI_alloc (E := ⊤) (.thread i) _ _ ℓf.succ μ $$ [] HK HG with
     ⟨%kc, %hkc, HK, HG, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndQueue F) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance [] with Uc
-  · ipureintro
-    trivial
+  imod Akc $$ %⊤ %flagN %(flagAndQueue F) %_ %inferInstance with Uc
   have hne : kl ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
@@ -436,7 +430,7 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
     simp
     grind
   isplitl [Ul Uc HA HK HG Hkl Hkc Fkl Fkc]
-  · unfold mainRes finallyI
+  · unfold mainRes
     iexists kl, kc
     iframe Ul Uc HA Hkl Hkc
     isplitl [HK]
