@@ -13,7 +13,7 @@ public import Lantana.Trace.Ranks.AtWorld
 The rules of `alwaysIGuar`, `alwaysIAs`, `alwaysI`, `untilI`, `finallyI` and `untilIDone`, as
 instances of those of `Lantana.Trace.TemporalFormulaRules`: access (with the instances for
 `iinv`), registration, allocation, discharge and fractions; the discharge of sets and forests of
-untils with their invariants open, with the canonical readings (`untilI_discharge_opened_forest`).
+untils with their invariants open, with the canonical readings. See `docs/adequacy.md`, §4.
 -/
 @[expose] public noncomputable section
 

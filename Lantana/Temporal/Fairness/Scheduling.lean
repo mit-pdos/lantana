@@ -10,10 +10,9 @@ public import Lantana.Temporal.Fairness.Action
 /-! # Fair scheduling
 
 Fair scheduling is one more action, `Sched.action i`, enabled where the thread is active and
-granted at its trace step; `Sched.strongFair i` is its strong fairness and `Sched.assumption i`
-its strong recipe.  `fairScheduling := ∀ₜ i, Sched.strongFair i` is the hypothesis of the
-adequacy theorems and names no scheduled thread.  Under a schedule, the fairness counters of the
-run are `schedCounters`.
+granted at its trace step. `fairScheduling`, the strong fairness of every thread's scheduling
+action, is the hypothesis of the adequacy theorems and names no scheduled thread. Under a
+schedule, the fairness counters of the run are `schedCounters`.
 See `docs/temporal.md`, §3.5.
 -/
 
@@ -40,10 +39,8 @@ def assumption (i : ThreadId) : FairnessAssumption C := (action i).strong
 
 variable {i : ThreadId} {τ : Trace C}
 
-/-- The scheduling assumption of a thread holds exactly when the thread is fairly scheduled. -/
 theorem assumption_holds_iff : (assumption i).holds τ ↔ strongFair i τ := Action.strong_holds_iff
 
-/-- A thread active infinitely often and fairly scheduled steps infinitely often. -/
 theorem stepOfInfOften_of_strongFair :
     (strongFair i ∧ₜ □ₜ ◇ₜ active i : TrProp C) ⊆ stepOfInfOften i :=
   fun τ ⟨hsf, hinf⟩ => TrProp.always_eventually_mono (fun _ h => h.2) τ (hsf hinf)
@@ -56,7 +53,6 @@ end Fairness.Sched
 about the run that names no scheduled thread. -/
 def fairScheduling : TrProp C := ∀ₜ i : ThreadId, Fairness.Sched.strongFair i
 
-/-- Fair scheduling is the same at every position of the run. -/
 theorem fairScheduling_absolute : TrProp.Absolute (fairScheduling (C := C)) :=
   TrProp.absolute_forall fun _ => Fairness.Action.strongFair_absolute
 
@@ -79,8 +75,6 @@ theorem schedCounters_iff : schedCounters sched γ τ ↔
       (ThreadSystem.active i (τ.seq m) ∧ (sched m = i ∨ γ (m + 1) i < γ m i)) :=
   Iff.rfl
 
-/-- The core's counters of the pairs (active, scheduled) of the threads are fairness counters: where
-a thread is active and not named, its counter drops by one. -/
 theorem schedCounters_of_counters {δ : ThreadId → Nat → Nat}
     (hδ : ∀ i, Fairness.AttemptGrant.isCounter (active i) (scheduled sched i) (δ i) τ) :
     schedCounters sched (fun m i => δ i m) τ := by

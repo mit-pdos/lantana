@@ -11,10 +11,9 @@ public import Lantana.ProgramLogic.Configuration
 The fairness assumptions that a language instance declares (`Fairness.Assumptions`), under which
 a stutter grants nothing, and what a step does to them: the counters it moves and whether it
 grants nothing. Two conditions on the steps of a thread serve the lifting lemmas: none is a
-granted attempt (`NeverGranted`), and each keeps the crashed threads (`KeepsCrashed`).
-This module is `Lantana.ProgramLogic.Fairness`; the theory of fairness over traces whose notions
-it instantiates is `Lantana.Temporal.Fairness`, and the two share the namespace
-`Lantana.Fairness`. See `docs/fairness.md`.
+granted attempt (`NeverGranted`), and each keeps the crashed threads (`KeepsCrashed`). The module
+instantiates the theory of `Lantana.Temporal.Fairness`, whose namespace `Lantana.Fairness` it
+shares. See `docs/fairness.md`.
 -/
 
 @[expose] public section
@@ -57,7 +56,6 @@ theorem exists_counters {τ : Trace (Cfg Expr State)} (h : hold (Idx := Idx) τ)
 noncomputable def move (c c' : Cfg Expr State) : Idx → CounterMove :=
   fun f => (get f).counterMove c c'
 
-/-- Along a run with counters, the moves of each step relate the counters before and after. -/
 theorem move_rel {τ : Trace (Cfg Expr State)} {δ : Idx → Nat → Nat}
     (hδ : ∀ f, (get f).isCounter (δ f) τ) {m : Nat} (hm : τ.pos ≤ m) :
     ∀ f, (move (τ.seq m) (τ.seq (m + 1)) f).Rel (δ f m) (δ f (m + 1)) :=
@@ -70,7 +68,6 @@ def Ungranted (c c' : Cfg Expr State) : Prop :=
 theorem ungranted_stutter (c : Cfg Expr State) : Ungranted (Idx := Idx) c c :=
   fun f h => stutter_ungranted f c (FairnessAssumption.counterMove_eq_reset_iff.1 h)
 
-/-- Along a run with counters, a step that grants nothing does not raise the counters. -/
 theorem counter_le_of_ungranted {τ : Trace (Cfg Expr State)} {δ : Idx → Nat → Nat}
     (hδ : ∀ f, (get f).isCounter (δ f) τ) {m : Nat} (hm : τ.pos ≤ m)
     (hu : Ungranted (Idx := Idx) (τ.seq m) (τ.seq (m + 1))) (f : Idx) :
@@ -99,7 +96,6 @@ def NeverGranted (i : ThreadId) (e₁ : Expr) : Prop :=
     primStep (e₁, σ₁) es (e₂, σ₂, efs) →
     Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)
 
-/-- With no declared assumption, no step is a granted attempt. -/
 theorem NeverGranted.of_empty [Fairness.Assumptions Empty Expr State] (i : ThreadId) (e₁ : Expr) :
     NeverGranted (Ectx := Ectx) (Idx := Empty) i e₁ :=
   fun _ _ _ _ _ _ _ _ _ _ f => f.elim
@@ -114,7 +110,6 @@ def KeepsCrashed (i : ThreadId) (e₁ : Expr) : Prop :=
     primStep (e₁, σ₁) es (e₂, σ₂, efs) →
     Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) = Cfg.Crashed (tp, σ₁)
 
-/-- In a language that never crashes, every step keeps the statuses. -/
 theorem KeepsCrashed.of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crashed e σ)
     (i : ThreadId) (e₁ : Expr) : KeepsCrashed (Ectx := Ectx) i e₁ :=
   fun _ _ _ _ _ _ _ _ _ _ => Cfg.crashed_eq_of_never hnc _ _

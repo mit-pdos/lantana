@@ -9,11 +9,9 @@ public import Lantana.Temporal.Fairness.FairnessAssumption
 /-! # Actions: strong and weak fairness, the recipes `strong` and `weak`
 
 An `Action` is an enabling condition on configurations and a grant relation on steps, the usual
-state form of a fairness assumption.  Its strong fairness `strongFair` is the textbook one and
-its weak fairness `weakFair` has `◇ₜ □ₜ a.enabledNow` as premise.  Both are assumptions by a
-recipe: `a.strong.holds ↔ a.strongFair` (`strong_holds_iff`) and `a.weak.holds ↔ a.weakFair`
-(`weak_holds_iff`).  For a convex enabling condition (`convex`) the two coincide
-(`strongFair_iff_weakFair_of_convex`).
+state form of a fairness assumption. Its strong fairness is the textbook one, its weak fairness
+has `◇ₜ □ₜ a.enabledNow` as premise, and both are fairness assumptions by a recipe (`strong`,
+`weak`). For a convex enabling condition the two coincide.
 See `docs/temporal.md`, §3.4.
 -/
 
@@ -68,20 +66,16 @@ variable {a : Action C} {τ : Trace C}
 
 /-! ### Strong fairness -/
 
-/-- Strong fairness is the same at every position of the run. -/
 theorem strongFair_absolute : TrProp.Absolute a.strongFair :=
   TrProp.absolute_imp TrProp.absolute_always_eventually TrProp.absolute_always_eventually
 
-/-- The strong recipe holds exactly when the action is strongly fair. -/
 theorem strong_holds_iff : a.strong.holds τ ↔ a.strongFair τ := AttemptGrant.fair_iff_attempt
 
-/-- Strong fairness is the existence of a counter of the strong recipe. -/
 theorem strongFair_iff_counter : a.strongFair τ ↔ ∃ δ, a.strong.isCounter δ τ :=
   strong_holds_iff.symm.trans FairnessAssumption.holds_iff_counter
 
 /-! ### Weak fairness -/
 
-/-- The weak recipe holds exactly when the action is weakly fair. -/
 theorem weak_holds_iff : a.weak.holds τ ↔ a.weakFair τ := by
   constructor
   · intro hag hev
@@ -107,13 +101,11 @@ theorem weak_holds_iff : a.weak.holds τ ↔ a.weakFair τ := by
       TrProp.always_eventually_iff.mp (hwf (TrProp.eventually_always_iff.mpr ⟨n, hn, hen⟩)) n hn
     exact hno ⟨m, hm, trivial, Or.inr hg⟩
 
-/-- Strong fairness gives weak fairness. -/
 theorem weakFair_of_strongFair : a.strongFair ⊆ a.weakFair :=
   fun τ hsf hev => hsf (TrProp.eventually_always_subset τ hev)
 
 /-! ### A convex enabling condition -/
 
-/-- A convex condition that holds infinitely often holds from some position on. -/
 theorem eventually_always_of_infOften_of_convex :
     (a.convex ∧ₜ □ₜ ◇ₜ a.enabledNow) ⊆ ◇ₜ □ₜ a.enabledNow := by
   rintro τ ⟨hconv, hinf⟩
@@ -121,7 +113,6 @@ theorem eventually_always_of_infOften_of_convex :
   exact TrProp.eventually_always_iff.mpr
     ⟨m, hm, fun l hl => hconv m hm hA l hl (hinf l (Nat.le_trans hm hl))⟩
 
-/-- For a convex enabling condition, strong and weak fairness coincide. -/
 theorem strongFair_iff_weakFair_of_convex (hconv : a.convex τ) : a.strongFair τ ↔ a.weakFair τ :=
   ⟨weakFair_of_strongFair τ,
     fun hwf hinf => hwf (eventually_always_of_infOften_of_convex τ ⟨hconv, hinf⟩)⟩

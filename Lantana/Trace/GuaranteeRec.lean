@@ -8,11 +8,10 @@ public import Lantana.Trace.GuaranteeInfer
 
 /-! # Guarantees of fixpoints
 
-Guarantees at a level of the fixpoints of trace properties (`guarAt_gfp_coind`,
-`guarAt_gfp_canon`, `guarAt_lfp_rank`, `guarAt_lfp_fold`). On traces, the greatest fixpoint
-`ν X. ◇ (G ∧ X)` of a renewed eventuality is just `◇ G` (`TrProp.gfp_renewBody_subset`,
-`TrProp.eventually_subset_gfp_renewBody`). The forms at the rank of the content, and "infinitely
-often" as the guarantee of an always over a finally, are in `Lantana.Trace.Ranks.GuaranteeRec`.
+Guarantees at a level of the greatest and least fixpoints of trace properties, by coinduction and
+by a ranking. On traces, the greatest fixpoint `ν X. ◇ (G ∧ X)` of a renewed eventuality is just
+`◇ G`. The forms at the rank of the content are in `Lantana.Trace.Ranks.GuaranteeRec`.
+See `docs/adequacy.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -30,8 +29,6 @@ namespace TrProp
 
 variable {C : Type _}
 
-/-- Introduction of a least fixpoint by a ranking: each rank is below the body at the smaller
-ranks. -/
 theorem lfp_rank {Φ : TrProp C → TrProp C} (hΦ : Mono Φ) (H : Fuel → TrProp C)
     (hH : ∀ α, H α ⊆ Φ (∃ₜ b : { β : Fuel // β < α }, H b.1)) (α : Fuel) : H α ⊆ lfp Φ := by
   induction α using Ordinals.Ordinal.lt_wf.induction with
@@ -72,8 +69,6 @@ theorem guarAt_gfp_coind {H : TrProp (EventCfg Expr State Event)} (hH : H ⊆ F 
     (P ⊨ₜ[s] H) ⊢ P ⊨ₜ[s] TrProp.gfp F :=
   guarAt_weaken (TrProp.gfp_coind hH)
 
-/-- A proposition that guarantees the body at its own canonical property at a level guarantees
-the greatest fixpoint there. -/
 theorem guarAt_gfp_canon
     (hP : ⊢ P ⊨ₜ[s] F (TrProp.canonAt s P)) : ⊢ P ⊨ₜ[s] TrProp.gfp F :=
   (guarAt_canon s P).trans (guarAt_weaken (TrProp.gfp_coind (TrProp.canonAt_le hP)))

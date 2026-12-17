@@ -55,10 +55,7 @@ theorem fupd_lwp : (|={E}=> lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢ lWP[J]⟨
 theorem mupd_lwp : (|={E}=>m lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   lwp.clo_gpaco_apply (fun _ => lwp.mupdClo_le_clo) (i, E, e, Φ)
 
-/-- Custody of the state interpretation, with a second mask: before a step of thread `i`, a base
-model update at the current position is handed the state interpretation, at the current state,
-events so far and pool, in which `i` runs `e`, and returns it at the mask `E'` with the weakest
-precondition under a model update from `E'` back to `E`. -/
+/-- Custody of the state interpretation, returned at a second mask `E'`. -/
 theorem lwp_stateInterp_mupd_mask {E' : CoPset} (he : toVal e = none) :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
@@ -68,9 +65,8 @@ theorem lwp_stateInterp_mupd_mask {E' : CoPset} (he : toVal e = none) :
   (lwp.stateInterpClo_intro (W := lwp.judgment s J r g) he).trans
     (lwp.clo_gpaco_apply (fun _ => lwp.stateInterpClo_le_clo) (i, E, e, Φ))
 
-/-- Custody of the state interpretation: before a step of thread `i`, a base model update at the
-current position is handed the state interpretation, at the current state, events so far and
-pool, in which `i` runs `e`, and returns it with the weakest precondition. -/
+/-- Custody of the state interpretation: before a step of the thread, a base model update is
+handed the state interpretation and returns it with the weakest precondition. -/
 theorem lwp_stateInterp_mupd (he : toVal e = none) :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
@@ -127,17 +123,14 @@ theorem lwp_value_mupd {v : Val} [h : Language.IntoVal e v] :
   obtain ⟨rfl⟩ := h
   exact lwp_value_mupd'
 
-/-- The introduction direction of `lwp_value_mupd_of_toVal`, at any hypotheses. -/
 theorem lwp_value_mupd_intro_of_toVal {v : Val} (he : toVal e = some v) :
     (|={E}=>m Φ v) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   (BIBase.Entails.of_eq (lwp.pre_of_toVal_some he).symm).trans lwp_step_intro
 
-/-- The introduction direction of `lwp_value_mupd'`, at any hypotheses. -/
 theorem lwp_value_mupd_intro' {v : Val} :
     (|={E}=>m Φ v) ⊢ lWP[J]⟨r, g⟩ (v : Expr) @ s; i; E {{ Φ }} :=
   lwp_value_mupd_intro_of_toVal (Iris.ProgramLogic.ToVal.toVal_coe v)
 
-/-- The introduction direction of `lwp_value_mupd`, at any hypotheses. -/
 theorem lwp_value_mupd_intro {v : Val} [h : Language.IntoVal e v] :
     (|={E}=>m Φ v) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   obtain ⟨rfl⟩ := h
@@ -223,7 +216,6 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
       obtain ⟨v₂, he₂⟩ := Option.isSome_iff_exists.mp hat
       iapply lwp_atomic_value he₂ $$ H Hσ Hefs
 
-/-- Bind with the continuation as a wand, from a smaller mask. -/
 theorem lwp_bind_wand (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] {E' : CoPset}
     (hE : E' ⊆ E) :
     lWP[J]⟨r, g⟩ e @ s; i; E' {{ Ψ }} ∗

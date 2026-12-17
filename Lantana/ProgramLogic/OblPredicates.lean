@@ -34,7 +34,6 @@ instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
   as_fractional_fractional := Obl.assigned_fractional k
 
 omit [DecGS PROP K] in
-/-- The assignment of `k` splits in two halves. -/
 theorem Obl.assigned_halves (k : OblId) :
     Obl.assigned (PROP := PROP) k 1 ⊣⊢ Obl.assigned k (Qp.half 1) ∗ Obl.assigned k (Qp.half 1) := by
   have h := (Obl.assigned_fractional (PROP := PROP) k).fractional (Qp.half 1) (Qp.half 1)
@@ -133,7 +132,6 @@ theorem Par.below_le (p : Parent) (ℓ : Layer) : Par.below (PROP := PROP) p ℓ
     ipureintro
     exact Ordinals.Ordinal.le_of_lt h
 
-/-- A discharged obligation is not among the children of `p`. -/
 theorem Par.kids_diff_discharged (p : Parent) (K : OblIds) (x : OblId) :
     Par.kids (PROP := PROP) p K ⊢ Obl.discharged x -∗ Par.kids p (K \ {x}) := by
   iintro H #D
@@ -141,12 +139,10 @@ theorem Par.kids_diff_discharged (p : Parent) (K : OblIds) (x : OblId) :
   rw [LawfulSet.diff_subset_disj (LawfulSet.disjoint_singleton_right.2 hx)]
   iexact H
 
-/-- A node with the same members. -/
 theorem Par.kids_congr {p : Parent} {A B : OblIds} (h : ∀ k, k ∈ A ↔ k ∈ B) :
     Par.kids (PROP := PROP) p A ⊢ Par.kids p B := by
   rw [Std.ExtTreeSet.ext_mem h]
 
-/-- A bill with the same members. -/
 theorem Th.carriers_congr {j : ThreadId} {A B : OblIds} (h : ∀ k, k ∈ A ↔ k ∈ B) :
     Th.carriers (PROP := PROP) j A ⊢ Th.carriers j B := by
   rw [Std.ExtTreeSet.ext_mem h]
@@ -297,7 +293,6 @@ theorem Obl.fuels_union (K₁ K₂ : OblIds) (n : Measure) :
     Obl.fuels (PROP := PROP) K₁ n ⊢ Obl.fuels K₂ n -∗ Obl.fuels (K₁ ∪ K₂) n :=
   wand_intro OblIds.bigSepS_union_2
 
-/-- The fuel of a bill with one more obligation, from the fuel of its singleton. -/
 theorem Obl.fuels_singleton_insert (k : OblId) (S : OblIds) (n : Measure) :
     Obl.fuels (PROP := PROP) {k} n ⊢ Obl.fuels S n -∗ Obl.fuels (S.insert k) n := by
   rw [insert_eq_singleton_union_extTreeSet]
@@ -311,26 +306,22 @@ theorem Obl.fuels_diff (K₂ K₁ : OblIds) (n : Measure) :
     Obl.fuels (PROP := PROP) K₁ n ⊢ Obl.fuels (K₁ \ K₂) n :=
   bigSepS_subseteq diff_subset_left
 
-/-- The fuel of a set of obligations gives that of a subset. -/
 theorem Obl.fuels_subset {A B : OblIds} (n : Measure) (h : B ⊆ A) :
     Obl.fuels (PROP := PROP) A n ⊢ Obl.fuels B n := by
   unfold Obl.fuels
   exact BigSepS.bigSepS_subseteq h
 
-/-- A thread without children pays nothing. -/
 theorem Obl.fuels_empty (n : Measure) : ⊢ Obl.fuels (PROP := PROP) ∅ n := by
   unfold Obl.fuels
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
-/-- Fuel `μ` of `k`, at any layer, is the fuels of `{k}` at `μ`. -/
 theorem Obl.fuels_singleton (k : OblId) (ℓ : Layer) (μ : Measure) :
     Obl.fuel (PROP := PROP) k ℓ μ ⊢ Obl.fuels {k} μ := by
   iintro H
   iapply Obl.fuels_insert ∅ k ℓ μ $$ H
   iapply Obl.fuels_empty
 
-/-- A step down the embedded order pays one unit of each obligation, at any layers. -/
 theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
     Obl.fuels (PROP := PROP) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by
@@ -346,7 +337,6 @@ theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : We
   · iexists ℓ
     iexact H₁
 
-/-- A large unit of each obligation gives the rank of any `a` and one unit, at any layers. -/
 theorem Obl.fuels_large (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) :
     Obl.fuels (PROP := PROP) K ℵ ⊢ |==> (Obl.fuels K ⟪hwf, a⟫ ∗ Obl.fuels K 1) := by

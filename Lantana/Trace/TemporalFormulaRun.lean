@@ -8,13 +8,12 @@ public import Lantana.Trace.TemporalFormula
 
 /-! # The run: certification of the registry, and the loops that read the formulas off a run
 
-The running system `sysOf Rest` gives the registered records (`reads_sysOf`) and has the
-one-step property at every level (`sysStep_sysOf`, by induction on levels through the check
-`reg_check`, which opens the invariants of the registered labels); a registered always or until
-is read off a run by an induction on positions (`always_run`) or on the measure of its obligation
-(`until_run`), whence the guarantees of the formulas at every level above their own
-(`guarAt_alwaysIGuarAt`, `guarAt_untilIGuar`, `guarAt_untilIDoneGuar`). The forms at the rank of
-the content are in `Lantana.Trace.Ranks.TemporalFormulaRun`.
+The running system (`sysOf`) gives the registered records and has the one-step property at every
+level, by induction on levels through the check that opens the invariants of the registered
+labels. A registered always or until is read off a run by an induction on positions or on the
+measure of its obligation, whence the guarantees of the formulas at every level above their own.
+The forms at the rank of the content are in `Lantana.Trace.Ranks.TemporalFormulaRun`.
+See `docs/adequacy.md`, §3.
 -/
 @[expose] public noncomputable section
 
@@ -55,7 +54,7 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 
 /-! ## Certification -/
 
-/-- The running system: the registry state and the resource `Rest`. -/
+/-- The running system: the registry state and a resource of the rest of the system. -/
 def sysOf (Rest : SysT Expr State PROP) : SysT Expr State PROP :=
   fun n σ tp => iprop(regState ∗ Rest n σ tp)
 
@@ -83,7 +82,6 @@ theorem sysOf_record {s' : Lv} {G : TrProp (EventCfg Expr State Event)} {j p : N
   iexists l
   iframe Ha Hl
 
-/-- The running system gives the registered records below any level. -/
 theorem reads_sysOf (s : Lv) : ⊢ reads s (sysOf Rest) := by
   unfold reads readsWith
   iintro !> %n %σ %tp %j %p %s' %hs %G #Hj HS
@@ -316,9 +314,9 @@ theorem reg_check (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   · unfold regEntryInterp
     itrivial
 
-/-- **The one-step property of the running system, at every rank**, by well-founded induction
-on the rank: the check at rank `s` certifies the entries of rank below `s` by the one-step
-property at their ranks. -/
+/-- The one-step property of the running system, at every rank, by well-founded induction on the
+rank: the check at rank `s` certifies the entries of rank below `s` by the one-step property at
+their ranks. -/
 theorem sysStep_sysOf (hstep : ⊢ physStep (sysOf Rest)) (s : Lv) : ⊢ sysStep s (sysOf Rest) := by
   refine Level.lt_wf.induction (C := fun s => ⊢ sysStep s (sysOf Rest)) s ?_
   intro s IH

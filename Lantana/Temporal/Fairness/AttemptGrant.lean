@@ -9,11 +9,9 @@ public import Lantana.Temporal.Fairness.MissHit
 /-! # The core: attempt–grant fairness over trace properties
 
 `AttemptGrant` is the core of the fairness theory, over two trace properties, the attempts and the
-grants: `hit`, `miss`, `fair` (infinitely many misses force infinitely many hits), `isCounter`
-and `certain`.  Its theorems are stated once for every instance: the meaning (`fair_iff_attempt`),
-the counter (`fair_iff_counter`) and its rules (`counter_reset`, `counter_drop`, `counter_stay`),
-what it bounds (`counter_bounds_misses`), restriction (`fair_mono`) and a certain grant
-(`fair_of_certain`).  They are proved from the engine `MissHit`.
+grants: fairness says that infinitely many refused attempts force infinitely many granted ones.
+Its theorems are stated once for every instance (the meaning, the counter and its three rules,
+what the counter bounds, restriction, a certain grant) and proved from the engine `MissHit`.
 See `docs/temporal.md`, §3.2.
 -/
 
@@ -54,16 +52,13 @@ variable {attempt grant : TrProp C} {δ : Nat → Nat} {τ : Trace C}
 
 /-! ### Hits, misses and the meaning of fairness -/
 
-/-- No position is both a granted and a refused attempt. -/
 theorem hit_miss_exclusive : ¬ (hit attempt grant τ ∧ miss attempt grant τ) :=
   fun ⟨hh, hm⟩ => hm.2 hh.2
 
-/-- The attempts are exactly the granted and the refused attempts. -/
 theorem attempt_iff : attempt τ ↔ hit attempt grant τ ∨ miss attempt grant τ :=
   ⟨fun ha => (Classical.em (grant τ)).imp (And.intro ha) (And.intro ha),
     fun h => h.elim And.left And.left⟩
 
-/-- Fairness is the same at every position of the run. -/
 theorem fair_absolute : TrProp.Absolute (fair attempt grant) :=
   TrProp.absolute_imp TrProp.absolute_always_eventually TrProp.absolute_always_eventually
 
@@ -112,35 +107,28 @@ theorem fair_iff_counter : fair attempt grant τ ↔ ∃ δ, isCounter attempt g
     exact always_eventually_iff_infOften.2
       (MissHit.infOften_shift.1 (MissHit.fair_of_counter hδ' hinf))
 
-/-- Attempt–grant fairness gives a counter. -/
 theorem counter_of_fair (hag : fair attempt grant τ) : ∃ δ, isCounter attempt grant δ τ :=
   fair_iff_counter.1 hag
 
-/-- A counter gives attempt–grant fairness. -/
 theorem fair_of_counter (hδ : isCounter attempt grant δ τ) : fair attempt grant τ :=
   fair_iff_counter.2 ⟨δ, hδ⟩
 
-/-- A counter from `τ` is a counter from every later position. -/
 theorem isCounter.mono (hδ : isCounter attempt grant δ τ) {m : Nat} (hm : τ.pos ≤ m) :
     isCounter attempt grant δ { τ with pos := m } :=
   TrProp.always_idem τ hδ m hm
 
-/-- Reset: the counter is zero at a granted attempt. -/
 theorem counter_reset (hδ : isCounter attempt grant δ τ) (ha : attempt τ) (hg : grant τ) :
     δ τ.pos = 0 :=
   (TrProp.always_elim τ hδ).1 ⟨ha, hg⟩
 
-/-- Drop: at a refused attempt the counter is one more than at the next position. -/
 theorem counter_drop (hδ : isCounter attempt grant δ τ) (ha : attempt τ) (hg : ¬ grant τ) :
     δ τ.pos = δ (τ.pos + 1) + 1 :=
   (TrProp.always_elim τ hδ).2.1 ⟨ha, hg⟩
 
-/-- Stay: where there is no attempt the counter is unchanged. -/
 theorem counter_stay (hδ : isCounter attempt grant δ τ) (ha : ¬ attempt τ) :
     δ τ.pos = δ (τ.pos + 1) :=
   (TrProp.always_elim τ hδ).2.2 ha
 
-/-- The counter, by its three rules at every position from the current one on. -/
 theorem isCounter_iff : isCounter attempt grant δ τ ↔
     ∀ m, τ.pos ≤ m →
       (TrProp.Along attempt τ m → TrProp.Along grant τ m → δ m = 0) ∧
@@ -153,19 +141,16 @@ theorem isCounter_iff : isCounter attempt grant δ τ ↔
 
 /-! ### What a counter bounds -/
 
-/-- A refused attempt has a positive counter. -/
 theorem counter_pos_of_miss (hδ : isCounter attempt grant δ τ) (h : miss attempt grant τ) :
     0 < δ τ.pos := by
   have := counter_drop hδ h.1 h.2
   omega
 
-/-- The base case of a waiter's induction: an attempt made at counter zero is granted. -/
+/-- The base case of a waiter's induction. -/
 theorem grant_of_attempt_of_counter_zero (hδ : isCounter attempt grant δ τ) (ha : attempt τ)
     (h0 : δ τ.pos = 0) : grant τ :=
   Classical.byContradiction fun hg => Nat.ne_of_gt (counter_pos_of_miss hδ ⟨ha, hg⟩) h0
 
-/-- The bound: with no granted attempt in the next `k` positions, the refused attempts in that
-window plus the counter at its end are at most the counter now. -/
 theorem counter_bounds_misses (hδ : isCounter attempt grant δ τ) (k : Nat)
     (hno : ∀ m, τ.pos ≤ m → m < τ.pos + k → ¬ TrProp.Along (hit attempt grant) τ m) :
     δ (τ.pos + k) + MissHit.countMiss (TrProp.Along (miss attempt grant) τ) τ.pos k ≤ δ τ.pos := by
@@ -196,8 +181,6 @@ theorem counter_bounds_misses (hδ : isCounter attempt grant δ τ) (k : Nat)
 
 /-! ### Restriction -/
 
-/-- Fairness survives shrinking the attempts to a subset that still contains every granted
-attempt, the two inclusions holding from the current position on. -/
 theorem fair_mono {attempt' : TrProp C} :
     (□ₜ (attempt' →ₜ attempt) ∧ₜ □ₜ (attempt ∧ₜ grant →ₜ attempt') ∧ₜ fair attempt grant) ⊆
       fair attempt' grant := by
@@ -209,20 +192,17 @@ theorem fair_mono {attempt' : TrProp C} :
   obtain ⟨m, hnm, hh⟩ := TrProp.always_eventually_iff.mp (hag hmiss') n hn
   exact ⟨m, hnm, hgr m (Nat.le_trans hn hnm) hh, hh.2⟩
 
-/-- Restriction with the inclusions as entailments. -/
 theorem fair_mono_of_subset {attempt' : TrProp C} (hatt : attempt' ⊆ attempt)
     (hgr : (attempt ∧ₜ grant) ⊆ attempt') : fair attempt grant ⊆ fair attempt' grant :=
   fun τ hag => fair_mono τ ⟨fun _ _ => hatt _, fun _ _ => hgr _, hag⟩
 
 /-! ### A certain grant -/
 
-/-- A certain grant gives fairness outright. -/
 theorem fair_of_certain : certain attempt grant ⊆ fair attempt grant := by
   intro τ hc hmiss
   obtain ⟨m, hm, ha, hg⟩ := TrProp.always_eventually_iff.mp hmiss τ.pos (Nat.le_refl _)
   exact absurd (hc m hm ha) hg
 
-/-- With a certain grant the zero function is a counter. -/
 theorem counter_zero_of_certain (hc : certain attempt grant τ) :
     isCounter attempt grant (fun _ => 0) τ :=
   fun m hm => ⟨fun _ => rfl, fun hmiss => absurd (hc m hm hmiss.1) hmiss.2, fun _ => rfl⟩

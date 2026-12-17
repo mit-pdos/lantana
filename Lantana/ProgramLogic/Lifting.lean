@@ -48,7 +48,7 @@ variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {
   {J : lwp.CallSpec_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
 
 /-- The most general lifting lemma: after each step, the thread pays its bill or, crashed, steps
-for free, with the counts `c` of the assumptions the step grants and fairness witnesses `Rf`; it
+for free, with the counts `c` of the assumptions the step grants and its fairness witnesses; it
 hands in the nodes of the threads the step crashes and receives those it recovers. -/
 theorem lwp_lift_step_nodes (he : toVal e₁ = none) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
@@ -378,9 +378,7 @@ theorem lwp_lift_step_nodes_si_late_mupd (he : toVal e₁ = none) :
   iapply mupd_intro $$ H
 
 /-- `lwp_lift_step_nodes_si` with the bill, the witnesses and the counts presented after the step,
-and the state interpretation asked back once they and the forked threads' pieces have come back,
-before the model update inside the physical round; the weakest preconditions come under a model
-update that restores the mask. -/
+and the state interpretation asked back once they and the forked threads' pieces have come back. -/
 theorem lwp_lift_step_nodes_si_late (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →

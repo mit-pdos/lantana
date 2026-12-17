@@ -61,8 +61,6 @@ abbrev dec (G : C → IProp GF) : DecGS (IProp GF) GF.Labels :=
 abbrev family : lwp.Claims Expr Val (IProp GF) GF.Labels C :=
   { W.claims W.dec with dec := W.dec }
 
-/-- The decoder at a knowledge reads a label as its body, floored at the successor of the rank of
-the label. -/
 theorem dec_label (G : C → IProp GF) (r : GF.I) (u : GF.LabelAt r) :
     (W.dec G).dec (GF.label r u) = floor (Rank.succ r) (W.body G r u) :=
   rfl
@@ -101,27 +99,23 @@ abbrev Global (s : Stuckness) (J : lwp.CallSpec Expr Val GF) (G : C → IProp GF
 variable {W} {s : Stuckness} {J J' : lwp.CallSpec Expr Val GF} {G : C → IProp GF}
   {c : C} {r : GF.I} {u : GF.LabelAt r}
 
-/-- **What is known fits at the rank `b`.** -/
 theorem fits_known : FitsAll b (W.known s J) :=
   lwp.Claims.fits_knownAt
 
-/-- **What is known is consistent**: its claims run by the rules of
+/-- What is known is consistent: its claims run by the rules of
 `Lantana/ProgramLogic/Knowledge/Claims.lean`. -/
 theorem known_consistent : W.family.Consistent s J (W.known s J) :=
   lwp.Claims.knownAt_consistent
 
-/-- A global knowledge fits at the rank `b`. -/
 theorem Global.fits (hG : W.Global s J G) : FitsAll b G :=
   lwp.Claims.fits_generated_validAt hG
 
-/-- **The content of a label at a global knowledge.** A label of rank `r` with
-`b ≤ Rank.succ r` is read as its body. -/
+/-- The content of a label at a global knowledge. -/
 theorem Global.dec_label (hG : W.Global s J G) (hr : b ≤ Rank.succ r) :
     (W.dec G).dec (GF.label r u) = W.body G r u :=
   W.floorsAt.dec_of_fits hG.fits hr
 
-/-- **The content of a label at what is known.** A label of rank `r` with `b ≤ Rank.succ r` is
-read as its body. -/
+/-- The content of a label at what is known. -/
 theorem dec_label_known (hr : b ≤ Rank.succ r) :
     (W.dec (W.known s J)).dec (GF.label r u) = W.body (W.known s J) r u :=
   W.floorsAt.dec_knownAt hr
@@ -135,17 +129,15 @@ instance body_stored [h : RankLe b (Rank.succ r)] :
 
 variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {g h : lwp.Hyp Expr Val GF}
 
-/-- **Use.** At the invariant state at what is known, a claim that is known, from its
-precondition, is client code against the ambient call specification. -/
+/-- Use: at the invariant state at what is known, a claim that is known, from its precondition,
+is client code against the ambient call specification. -/
 theorem known_lwp (c : C) (i : ThreadId) :
     letI := W.invGS s J
     W.known s J c ∗ W.family.pre (W.known s J) c i ⊢
       lwp.client s J (i, W.family.mask c, W.family.expr c, W.family.post (W.known s J) c i) :=
   known_consistent.client c i
 
-/-- **Running a claim that is known**, at the invariant state at what is known, against a call
-specification that contains the ambient one, at all hypotheses, at a mask that contains the mask
-of the claim. -/
+/-- Running a claim that is known, at the invariant state at what is known. -/
 theorem known_lwp_run [J.Sub J'] (hE : W.family.mask c ⊆ E) :
     letI := W.invGS s J
     W.known s J c ∗ W.family.pre (W.known s J) c i ⊢

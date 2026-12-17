@@ -8,10 +8,9 @@ public import Lantana.ProgramLogic.OblPredicates
 
 /-! # Witness induction and fairness witnesses
 
-The fuels of a witness induction (`Wit.fuels`, `Wit.layer_ind`) and of a fairness witness
-(`Fair.fuels`), the witnesses and outcomes of a step, the counts of a part of the family of
-fairness assumptions (`Fair.countsOn`), the fuels of an induction on an embedded well-founded
-order (`embedFuels`), and the credits a step gives back (`Wit.creds`).
+The fuels of a witness induction and of a fairness witness, the witnesses and outcomes of a step,
+the counts of a part of the family of fairness assumptions, the fuels of an induction on an
+embedded well-founded order, and the credits a step gives back.
 See `docs/model.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -174,7 +173,6 @@ theorem Fair.witnesses_singleton (k : FairWitId) (f : Idx) (e : Nat) :
   iexists f, e
   iexact Hw
 
-/-- The outcome of the fairness witness `k ∈ Rf`, out of the outcomes that a step returns. -/
 theorem Fair.outcomes_delete {Rf : FairWitIds} {k : FairWitId} (hk : k ∈ Rf)
     (mv : Idx → CounterMove) (f : Idx) (e : Nat) :
     Fair.wit (PROP := PROP) k f e ⊢ Fair.outcomes mv Rf -∗
@@ -191,8 +189,6 @@ theorem Fair.outcomes_singleton (mv : Idx → CounterMove) (k : FairWitId) (f : 
   icases Fair.outcomes_delete (LawfulSet.mem_singleton.mpr rfl) mv f e $$ Hw HO with ⟨HO, -⟩
   iexact HO
 
-/-- With the counts `c` held, a refused attempt gives the fairness witness of `f` allocated at
-the count of `f` a credit. -/
 theorem Fair.counts_outcome_drop {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c f = some e)
     (k : FairWitId) :
     Fair.counts (PROP := PROP) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
@@ -210,7 +206,6 @@ theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitId) :
     iapply Fair.count_granted_false (Nat.lt_succ_self e)
     iframe Hc Hg
 
-/-- With at most one assumption, the constant family of counts is the count of any `f`. -/
 theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
     Fair.counts (PROP := PROP) (fun _ => some e) ⊣⊢ Fair.count f e := by
   classical
@@ -218,7 +213,6 @@ theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
     (Fair.counts_singleton f e)
   simp [Subsingleton.elim g f, FunMap.insert_apply]
 
-/-- The counts that a step returns for the count of `f` alone, handed in as a bundle. -/
 theorem Fair.counts_singleton_grants [DecidableEq Idx] (mv : Idx → CounterMove) (f : Idx)
     (e : Nat) :
     Fair.counts (fun g => ((insert ∅ f e : FunMap Idx Nat) g).map (· + (mv g).grants))
@@ -256,13 +250,11 @@ theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀
   · rw [ite_eq_left h, ite_eq_left ((hS f).1 h), hc f h]
   · rw [ite_eq_right h, ite_eq_right (mt (hS f).2 h)]
 
-/-- The counts of the whole family. -/
 theorem Fair.countsOn_true (c : Idx → Nat) :
     Fair.countsOn (PROP := PROP) (fun _ => True) c ⊣⊢ Fair.counts fun f => some (c f) := by
   unfold Fair.countsOn
   exact BiEntails.of_eq (congrArg Fair.counts (funext fun _ => ite_eq_left trivial))
 
-/-- `Fair.countsOn` splits along a partition of its part. -/
 theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
     (h : ∀ f, S f ↔ S₁ f ∨ S₂ f) (hd : ∀ f, S₁ f → ¬ S₂ f) :
     Fair.countsOn (PROP := PROP) S c ⊣⊢ Fair.countsOn S₁ c ∗ Fair.countsOn S₂ c := by
@@ -281,9 +273,7 @@ theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
     · exact .inr (ite_eq_right (hd f h₁))
     · exact .inl (ite_eq_right h₁)
 
-/-- The counts of the assumptions whose owner is at least `n` split into the counts of owner `n`
-and those whose owner is at least `n + 1`: a thread that keeps the counts of the threads not yet
-forked hands the next one its share. -/
+/-- A thread that keeps the counts of the threads not yet forked hands the next one its share. -/
 theorem Fair.countsOn_le_owner (owner : Idx → ThreadId) (n : ThreadId) (c : Idx → Nat) :
     Fair.countsOn (PROP := PROP) (fun f => n ≤ owner f) c ⊣⊢
       Fair.countsOn (fun f => owner f = n) c ∗ Fair.countsOn (fun f => n + 1 ≤ owner f) c :=
@@ -291,7 +281,6 @@ theorem Fair.countsOn_le_owner (owner : Idx → ThreadId) (n : ThreadId) (c : Id
       (or_comm.trans (or_congr eq_comm .rfl)))
     fun _ h₁ h₂ => Nat.not_succ_le_self n (h₁ ▸ h₂)
 
-/-- One count out of the counts of a part. -/
 theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
     Fair.countsOn (PROP := PROP) S c ⊣⊢
       Fair.count f (c f) ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c := by
@@ -308,7 +297,6 @@ theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : 
     · rw [ite_eq_left hS, ite_eq_left ⟨hS, Ne.symm hg⟩]
     · rw [ite_eq_right hS, ite_eq_right fun h => hS h.1]
 
-/-- A count put back into the counts of a part, at a count `e` of its own. -/
 theorem Fair.countsOn_insert {S : Idx → Prop} {c c' : Idx → Nat} {f : Idx} {e : Nat} (hf : S f)
     (he : c' f = e) (hc : ∀ g, g ≠ f → c' g = c g) :
     Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢
@@ -317,21 +305,17 @@ theorem Fair.countsOn_insert {S : Idx → Prop} {c c' : Idx → Nat} {f : Idx} {
   exact (sep_mono_right (Fair.countsOn_congr (fun _ => .rfl) fun g hg => (hc g hg.2).symm).1).trans
     (Fair.countsOn_take hf).2
 
-/-- The lower bound of an assumption, read off the counts of a part. -/
 theorem Fair.countsOn_granted {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
     Fair.countsOn (PROP := PROP) S c ⊢ Fair.granted f (c f) := by
   unfold Fair.countsOn
   exact Fair.counts_granted (ite_eq_left hf)
 
-/-- The counts of the empty part. -/
 theorem Fair.countsOn_false (c : Idx → Nat) :
     ⊢@{PROP} |==> Fair.countsOn (fun _ => False) c := by
   unfold Fair.countsOn
   exact Fair.counts_none.trans
     (BIUpdate.mono (Fair.counts_congr fun _ => (ite_eq_right not_false).symm))
 
-/-- With the counts of a part held, a refused attempt of an assumption of the part gives the
-fairness witness allocated at its count a credit. -/
 theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx} {e : Nat}
     (hf : S f) (he : c f = e) (k : FairWitId) :
     Fair.countsOn (PROP := PROP) S c ∗ Fair.outcome k f e .drop ⊢
@@ -389,7 +373,6 @@ theorem embedFuels_decr {A : Type} {r : A → A → Prop} (hwf : WellFounded r) 
     (Measure.rep_embed_lt lm.1 hwf h)).trans <|
     (bigSepM_bupd _).trans (BIUpdate.mono (BiEntails.of_eq bigSepM_sep_eq).1)
 
-/-- The credits of `m + 1` steps give those of one step. -/
 theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
     ([∗set] r ∈ R, Wit.cred (PROP := PROP) r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) ⊢
       Wit.creds R := by
@@ -403,7 +386,6 @@ theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
   · iright
     iexact H
 
-/-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
 theorem Wit.creds_succ (R : OblIds) (m : Nat) :
     ([∗set] r ∈ R, Wit.cred (PROP := PROP) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
       [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
@@ -421,13 +403,11 @@ theorem Wit.creds_succ (R : OblIds) (m : Nat) :
   · iright
     iexact H1
 
-/-- No witnesses. -/
 theorem Wit.layers_empty : ⊢ Wit.layers (PROP := PROP) ∅ := by
   unfold Wit.layers
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
-/-- The layer of `k`, at any layer, is the layers of `{k}`. -/
 theorem Wit.layers_singleton (k : OblId) (ℓ : Layer) :
     Wit.layer (PROP := PROP) k ℓ ⊢ Wit.layers {k} := by
   unfold Wit.layers
@@ -436,7 +416,6 @@ theorem Wit.layers_singleton (k : OblId) (ℓ : Layer) :
   iexists ℓ
   iexact H
 
-/-- What a step that observes the witness `k` gives back: a credit of `k`, or its discharge. -/
 theorem Wit.creds_singleton (k : OblId) :
     Wit.creds (PROP := PROP) {k} ⊢ Wit.cred k 1 ∨ Obl.discharged k := by
   unfold Wit.creds

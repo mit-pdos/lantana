@@ -8,14 +8,9 @@ public import Lantana.Trace.CrashRegistry.Basic
 
 /-! # The crash registry: the members' operations
 
-The operations on a live registry `live S γ tags`, between `registry_acc` and its closing:
-a promise is made (`promise_create_at`), discharged
-(`promise_discharge_at`, `promise_discharge_drop_at`, `promise_discharge_mupd_at`), read
-(`promise_acc`) and moved (`promise_move`), and a member is added (`member_add`) or ends
-(`member_end`).  Guarantees are at the level `s` of the promises; the forms at the ranks of
-the formulas are in `Lantana.Trace.Ranks.CrashRegistry`.  The records
-give a promise's tag, a member's membership and a promise's place among its parent's children
-(`get?_of_own`, `mem_of_kids_thread`, `mem_kids_of_own`).
+The operations on a live registry, between `registry_acc` and its closing: a promise is made,
+discharged, read and moved, and a member is added or ends. Guarantees are at the level `s` of the
+promises; the forms at the ranks of the formulas are in `Lantana.Trace.Ranks.CrashRegistry`.
 See `docs/crash-registry.md`, §6. -/
 
 @[expose] public noncomputable section
@@ -37,7 +32,6 @@ variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS_gen
 variable {Tag : Type} {s : Lv}
 
 omit [DecGS PROP Lab] in
-/-- A map of nodes has no entry at a node whose children predicate is at hand. -/
 private theorem get?_eq_none_of_nodes {C : ParentMap OblIds} {p : Parent} {K : OblIds} :
     ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ⊢@{PROP} Par.kids p K -∗
       ⌜get? C p = none⌝ := by
@@ -50,7 +44,6 @@ private theorem get?_eq_none_of_nodes {C : ParentMap OblIds} {p : Parent} {K : O
     iexfalso
     iapply Par.kids_excl p _ _ $$ Kp Kp'
 
-/-- A registered promise is among the recorded children of its recorded parent. -/
 private theorem Wf.mem_of_get? {js : List ThreadId} {M : OblMap (Tag × Parent)}
     {C : ParentMap OblIds} {l : List (OblId × Tag)} {k : OblId} {t : Tag} {p : Parent}
     {K : OblIds} (hwf : Wf js M C l) (hk : get? M k = some (t, p)) (hp : get? C p = some K) :
@@ -65,7 +58,6 @@ variable [CrashRegistryG_gen GS Tag] {S : Spec_gen Expr State Event PROP Tag s} 
 
 /-! ## What the records show -/
 
-/-- The tag of a promise, from its record. -/
 theorem get?_of_own :
     live S γ tags ⊢ own γ k t p -∗ ⌜get? tags k = some t⌝ ∗ live S γ tags ∗ own γ k t p := by
   refine wand_intro (persistent_entails_right ?_)

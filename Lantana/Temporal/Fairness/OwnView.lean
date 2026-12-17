@@ -10,11 +10,9 @@ public import Lantana.Temporal.Fairness.Action
 /-! # The recipe `own`: a thread's view of an action
 
 `a.own i` is the fairness assumption whose attempts are the steps of the thread at `i` from a
-configuration where the action `a` is enabled.  Its counter moves only at the thread's own steps
-(`own_counterMove_stay_of_other`).  The view is sound when every grant is one of the thread's
-transitions (`OwnGrant`, `own_holds_of_strongFair`), and it loses nothing when the thread steps
-infinitely often and the enabling condition persists (`persists`, from `Stable`;
-`strongFair_of_own_holds`, `strongFair_iff_own_holds`).
+configuration where the action `a` is enabled; its counter moves only at the thread's own steps.
+The view is sound when every grant is one of the thread's transitions, and it loses nothing when
+the thread steps infinitely often and the enabling condition persists.
 See `docs/temporal.md`, §3.4.
 -/
 
@@ -52,21 +50,17 @@ variable {i : ThreadId} {a : Action C} {c c' : C} {τ : Trace C}
 
 /-! ### The view -/
 
-/-- The meaning: a thread that attempts infinitely often is granted infinitely often. -/
 theorem own_holds_iff : (a.own i).holds τ ↔
     ((□ₜ ◇ₜ (stepOf i ∧ₜ a.enabledNow)) τ →
       (□ₜ ◇ₜ ((stepOf i ∧ₜ a.enabledNow) ∧ₜ a.granted)) τ) :=
   FairnessAssumption.holds_iff_attempted
 
-/-- The counter of the view stays at every transition that is not a step of the thread. -/
 theorem own_counterMove_stay_of_other (hs : ¬ ThreadSystem.step i c c') :
     (a.own i).counterMove c c' = .stay :=
   FairnessAssumption.counterMove_eq_stay_iff.2 fun h => hs h.1
 
 /-! ### Soundness: under own grant, strong fairness gives the view -/
 
-/-- Under own grant, strong fairness gives the thread's view, by restriction of the strong
-recipe. -/
 theorem own_holds_of_strongFair (hown : a.OwnGrant i) : a.strongFair ⊆ (a.own i).holds :=
   fun τ hsf => AttemptGrant.fair_mono_of_subset (fun _ ha => ha.2)
     (fun _ ⟨hA, hg⟩ => ⟨hown hg, hA⟩) τ (strong_holds_iff.2 hsf)
@@ -74,7 +68,6 @@ theorem own_holds_of_strongFair (hown : a.OwnGrant i) : a.strongFair ⊆ (a.own 
 /-! ### Completeness: with persistence and a thread that steps infinitely often, the view gives
 strong fairness back -/
 
-/-- Stability gives persistence on any behavior. -/
 theorem persists_of_stable (hstab : a.Stable i) : isBehavior ⊆ a.persists i := by
   intro τ hrun m hm hA
   obtain ⟨j, hs⟩ := hrun m hm
@@ -83,8 +76,6 @@ theorem persists_of_stable (hstab : a.Stable i) : isBehavior ⊆ a.persists i :=
     exact Or.inl hs
   · exact Or.inr (Or.inl (hstab hji hs hA))
 
-/-- Where the thread steps infinitely often and the enabling condition persists, the view gives
-strong fairness. -/
 theorem strongFair_of_own_holds :
     (stepOfInfOften i ∧ₜ a.persists i ∧ₜ (a.own i).holds) ⊆ a.strongFair := by
   rintro τ ⟨hsched, hper, hag⟩ hA
@@ -120,8 +111,6 @@ theorem strongFair_of_own_holds :
   exact ⟨m', Nat.le_trans (Nat.le_max_left _ _) (Nat.le_trans hn hnm'), ⟨hsm', hAm⟩,
     fun hg => hN m' (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_trans hn hnm')) ⟨hAm, hg⟩⟩
 
-/-- Under own grant, where the thread steps infinitely often and the enabling condition persists,
-strong fairness and the view coincide. -/
 theorem strongFair_iff_own_holds (hown : a.OwnGrant i) (hsched : stepOfInfOften i τ)
     (hper : a.persists i τ) : a.strongFair τ ↔ (a.own i).holds τ :=
   ⟨own_holds_of_strongFair hown τ, fun hag => strongFair_of_own_holds τ ⟨hsched, hper, hag⟩⟩

@@ -28,3 +28,5 @@ public import Lantana.ProgramLogic.PureSteps
 public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.ProgramLogic.Ranks
+
+/-! # The program logic: configurations, the obligation-forest interface, `lWP` and its rules -/

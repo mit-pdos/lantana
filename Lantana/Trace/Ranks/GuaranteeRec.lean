@@ -34,8 +34,6 @@ section Fixpoints
 variable (F : TrProp (EventCfg Expr State Event) → TrProp (EventCfg Expr State Event))
   {P : IProp GF} {s : GF.I} [HasRank P s]
 
-/-- A proposition that guarantees the body at its own canonical property guarantees the
-greatest fixpoint. -/
 theorem guar_gfp_canon (hP : ⊢ P ⊨ₜ F (TrProp.canon P)) : ⊢ P ⊨ₜ TrProp.gfp F :=
   guarAt_gfp_canon F hP
 

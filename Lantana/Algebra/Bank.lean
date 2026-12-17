@@ -12,17 +12,11 @@ public import Iris.Algebra.IsOp
 /-! # The bank camera
 
 The camera of obligation fuel over an ordered commutative monoid (after "Module Fuel" of Lilo
-and FOS): `debtOf a q` (a fraction `q` of the debt) bounds by `a` the `cash` in circulation.
-Cash can be borrowed with the full fraction of the debt, raising the debt (`debtOf_owe`), and
-paid back with any fraction, lowering it (`debtOf_pay`).
-
-An element is either cash `cash s` or a debt `debt e s q`: a fraction `q` of the debt with
-bound `e`, together with cash `s`. Debts compose by taking the minimum of the bounds and adding
-the cash and the fractions; a debt is valid when its cash is below its bound and its fraction is
-at most `1`. The core is constant (`cash 0`): nothing is persistent.
-
-As the order is Leibniz (`Lantana.Algebra.OCM`), the carrier is defined directly on the `OCM`,
-and bounds meet by `min`. The camera is discrete and Leibniz.
+and FOS): `debtOf a q`, a fraction `q` of the debt, bounds by `a` the `cash` in circulation.
+Cash is borrowed with the full fraction of the debt, raising the debt, and paid back with any
+fraction, lowering it. A debt `debt e s q` is a fraction `q` of the debt with bound `e`, with cash
+`s`; debts compose by the minimum of the bounds and the sums of the cash and of the fractions.
+The core is constant (`cash 0`): nothing is persistent.
 -/
 
 @[expose] public noncomputable section
@@ -219,7 +213,6 @@ theorem debtOf_update {a₀ a₁ : α} {q : Qp} (h : a₀ ≤ a₁) :
     (debtOf a₀ q : Bank α) ~~> debtOf a₁ q :=
   debt_update h OCM.le_rfl
 
-/-- Borrowing cash with the full fraction of the debt raises the debt. -/
 theorem debt_owe (a₀ a₁ s : α) : (debt a₀ s 1 : Bank α) ~~> debt (a₀ +ₒ a₁) s 1 • cash a₁ := by
   refine Update.discrete_total.mpr fun z hz => ?_
   rcases z with c | ⟨e, s', q'⟩
@@ -229,11 +222,9 @@ theorem debt_owe (a₀ a₁ s : α) : (debt a₀ s 1 : Bank α) ~~> debt (a₀ +
     exact OCM.add_le_add_right hz.1 a₁
   · exact (qp_one_add_le_one q' hz.2).elim
 
-/-- Borrowing cash with the full fraction of the debt raises the debt. -/
 theorem debtOf_owe (a₀ a₁ : α) : (debtOf a₀ 1 : Bank α) ~~> debtOf (a₀ +ₒ a₁) 1 • cash a₁ :=
   debt_owe a₀ a₁ 0
 
-/-- Paying back cash with any fraction of the debt lowers the debt. -/
 theorem debt_pay (a₀ a₁ s : α) (q : Qp) :
     (debt a₀ s q • cash a₁ : Bank α) ~~>: fun k => ∃ a₂, k = debt a₂ s q ∧ a₁ +ₒ a₂ ≤ a₀ := by
   refine UpdateP.discrete_total.mpr fun z hz => ?_
@@ -252,7 +243,6 @@ theorem debt_pay (a₀ a₁ s : α) (q : Qp) :
       exact Std.le_trans (OCM.add_le_add_right (OCM.le_self_add s a₁) s')
         (Std.le_trans hz.1 (OCM.min_le_right a₀ e))
 
-/-- Paying back cash with any fraction of the debt lowers the debt. -/
 theorem debtOf_pay (a₀ a₁ : α) (q : Qp) :
     (debtOf a₀ q • cash a₁ : Bank α) ~~>: fun k => ∃ a₂, k = debtOf a₂ q ∧ a₁ +ₒ a₂ ≤ a₀ :=
   debt_pay a₀ a₁ 0 q

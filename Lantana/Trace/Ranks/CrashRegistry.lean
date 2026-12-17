@@ -136,9 +136,7 @@ variable [CrashRegistryG GF Tag] {S : Spec Expr State Event GF Tag s} [S.Ranked]
   {γ : Names} {tags : OblMap Tag} {E : CoPset} {k : OblId} {t : Tag} {p : Parent} {K : OblIds}
   {P Q R : IProp GF} {r : GF.I}
 
-/-- A promise with tag `t` and the formulas `P`, `Q` of ranks at most `s` made below the node `p`
-by its children's record: the model's children predicate of `p` out, for `Obl.new`, and back with
-the new obligation `k`, which becomes the promise and was not registered before. -/
+/-- `promise_create_at` for formulas of ranks at most `s`, their contents stored natively. -/
 theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']
     (hr : r ≤ s) (hr' : r' ≤ s) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
@@ -173,8 +171,7 @@ theorem promise_create_true (t : Tag) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] 
   · itrivial
 
 omit [S.Ranked] in
-/-- The discharge of a leaf promise with a resource `R` of rank at most `s` that guarantees its
-goal's reading, at once: its records go, `R` is given back, and its left formula is dropped. -/
+/-- `promise_discharge_drop_at` for a resource `R` of rank at most `s`. -/
 theorem promise_discharge_drop [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ s) :
     live S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
       promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗ R -∗
@@ -184,9 +181,7 @@ theorem promise_discharge_drop [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r
   iapply promise_discharge_drop_at hN $$ Ho Hown Hkk Hk U HG HX
 
 omit [S.Ranked] in
-/-- The discharge of a leaf promise in the shape of a step: its left formula, and then, with a
-resource `R` of rank at most `s` that guarantees its goal's reading, its records go and `R` is
-given back. -/
+/-- `promise_discharge_at` for a resource `R` of rank at most `s`. -/
 theorem promise_discharge [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ s) :
     live S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
       promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗
@@ -197,8 +192,7 @@ theorem promise_discharge [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ 
   iapply promise_discharge_at hN $$ Ho Hown Hkk Hk U HG
 
 omit [S.Ranked] in
-/-- The discharge of a leaf promise in the shape of a step, `promise_discharge` with its closing
-one model update from the opened mask back to `E`. -/
+/-- `promise_discharge_mupd_at` for a resource `R` of rank at most `s`. -/
 theorem promise_discharge_mupd [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ s) :
     live S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
       promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗
@@ -221,8 +215,7 @@ variable {S : Spec Expr State Event GF Tag s} {γ : Names} {E : CoPset}
   {tags : OblMap Tag} {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds}
   {l : List (OblId × Tag)}
 
-/-- After the crashing step, in one model update: the forest is discharged with the killer's
-fact `X` of rank at most `s`, which is given back; the left sides of the promises are dropped. -/
+/-- `crash_at` for a killer's fact `X` of rank at most `s`. -/
 theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
     (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) :
     ([∗list] j ∈ nodeThreads C, thKids j (kidsOf C (.thread j))) ⊢
@@ -235,9 +228,7 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
 variable [CrashRegistryG GF Tag]
 
 omit [CrashRegistryG GF Tag] in
-/-- The whole tail of a crashing step, at the empty mask: the registry is closed dead, the
-machine's closing returns `P` (its state interpretation), the forest is discharged with the
-killer's fact `X` of rank at most `s`, and the members' nodes are handed in. -/
+/-- `crash_close_si_at` for a killer's fact `X` of rank at most `s`. -/
 theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : CoPset} {tc : Nat}
     {φ : ThreadId → Prop} (hE₁ : ↑S.oblN ⊆ E₁) (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :
@@ -248,10 +239,7 @@ theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : 
   crash_close_si_at hE₁ (fun t => (hX t).trans (guarAt_mono_rank hr)) hφ
 
 omit [CrashRegistryG GF Tag] in
-/-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact
-`X` of rank at most `s` and the dead state, the forest is discharged and the members' nodes are
-handed in; the continuation gets `X` back, the discharged promises and what the step gives after
-the hand-in, at the mask `E` with the registry closed dead. -/
+/-- `crash_close_at` for a killer's fact `X` of rank at most `s`. -/
 theorem crash_close {X W Q : IProp GF} {r : GF.I} [HasRank X r] {E' : CoPset} {tc : Nat}
     {φ : ThreadId → Prop} (hN : ↑S.N ⊆ E) (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :

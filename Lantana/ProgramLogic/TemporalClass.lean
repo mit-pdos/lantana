@@ -9,13 +9,11 @@ public import Lantana.BaseLogic.Model.MUpd
 
 /-! # The ghost state of the temporal layer
 
-`TemporalGS_gen` bundles the ghost state of the obligation model, of the history and of the temporal
-registry; `TemporalInterp_gen` is the interpretation of the temporal layer, a parameter the program
-logic threads without knowing its content (the trace layer fixes it to the registry state), and
-`TemporalInterpDec` an interpretation at every decoder.
-
-The ghost state of the model, `ModelGS_gen`, is in `Lantana.BaseLogic.Model.MUpd`; the ghost state
-of the registry, `RegGS_gen`, is in `Lantana.ProgramLogic.TemporalRegistry`.
+`TemporalGS_gen` bundles the ghost state of the history and of the temporal registry;
+`TemporalInterp_gen` is the interpretation of the temporal layer, a parameter the program logic
+threads without knowing its content (the trace layer fixes it to the registry state), and
+`TemporalInterpDec` an interpretation at every decoder. The ghost state of the model,
+`ModelGS_gen`, is a separate instance (`Lantana.BaseLogic.Model.MUpd`).
 See `docs/adequacy.md`, §1.
 -/
 
@@ -102,7 +100,6 @@ variable {Expr State Event : Type} {PROP : Type _} {G : GSig} {Lv : Type u} [Gho
 
 open Iris.BI Iris.ProofMode
 
-/-- The state interpretation out of `historyTInterp`, at the events of the history, and back. -/
 theorem historyTInterp_acc :
     historyTInterp (PROP := PROP) h n σ tp ⊢ stateInterp σ (histEvents h) tp ∗
       (stateInterp σ (histEvents h) tp -∗ historyTInterp h n σ tp) := by
@@ -114,8 +111,6 @@ theorem historyTInterp_acc :
   ipureintro
   exact hh
 
-/-- The state interpretation out of `historyTInterp`, at the events of the history; given back
-after a step to `σ₂` and `tp₂` that emits `es`, the history has the step's entry appended. -/
 theorem historyTInterp_step :
     historyTInterp (PROP := PROP) h n σ tp ⊢ stateInterp σ (histEvents h) tp ∗
       ∀ (σ₂ : State) (tp₂ : ThreadPool Expr) (es : List Event),

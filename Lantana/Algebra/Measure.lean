@@ -8,26 +8,15 @@ public import Lantana.Prelude.Ordinal
 
 /-! # Measures
 
-A `Measure` is a syntax for a subset of the ordinals, interpreted *at a layer* by `Measure.rep`.
-All constructors but `▽` are interpreted independently of the layer; `▽` at layer `ℓ` is
-`fairMeasureUb` of the supremum of all measures at all layers below `ℓ`, so that a measure at a
-higher layer dominates every measure at a lower layer.
+A `Measure` is a syntax for a subset of the ordinals, interpreted at a layer by `Measure.rep`.
+Every constructor but `▽` is read independently of the layer; `▽` at layer `ℓ` is `fairMeasureUb`
+of the supremum of all measures at all layers below `ℓ`, so that a measure at a higher layer
+dominates every measure at a lower layer.
 
-## Universes
-
-* `embed` takes a well-founded relation on a type in `Type 0`, so `Measure : Type 1`, and its
-  rank `ofWf hwf a : Ordinal.{0}` is lifted to `Fuel = Ordinal.{1}` with `lift.{0, 1}`. This is
-  the only `lift`.
-* `large` is `Ordinal.large.{0} : Ordinal.{1}`, above the lifted ranks of all well-founded
-  relations on types in `Type 0` (`lift_type_lt_large`).
-* `Ordinal.sup` takes an index type in the universe of the ordinals, here `Type 1`. Both index
-  types of `▽` are there without lifting: `Measure : Type 1` and
-  `{ℓ' : Layer // ℓ' < ℓ} : Type 1` (because `Layer = Ordinal.{0} : Type 1`). This is why layers
-  sit exactly one universe below fuel.
-
-`rep` is defined by well-founded recursion on the layer (`WellFounded.fix`) with an inner
-structural recursion on the measure (`repAt`); `rep_unfold` is `WellFounded.fix_eq`. `rep` is
-irreducible: use the reduction lemmas.
+`embed` takes a well-founded relation on a type in `Type 0`, so `Measure : Type 1`, and its rank
+is lifted once to `Fuel`. `Ordinal.sup` takes its index type in `Type 1`, where both index types
+of `▽` (the measures and the layers below `ℓ`) are without lifting: this is why layers sit
+exactly one universe below fuel. `rep` is irreducible: use the reduction lemmas.
 -/
 
 @[expose] public section

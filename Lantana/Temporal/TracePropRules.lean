@@ -9,10 +9,9 @@ public import Lantana.Temporal.Trace
 /-! # Rules of trace entailment
 
 The rules of `R ⊆ S`: introduction, elimination and monotonicity for the connectives and the
-atoms, coinduction for `□ₜ` and induction for `Uₜ`, `□ₜ` and `Uₜ` at the positions of one run
-(`always_iff`, `until_iff`, `until_next`), the classical dualities, infinitely often
-and eventually always read at positions, the absolute properties (`Absolute`, the same at every
-position of a run), and the fixpoint rules.
+atoms, coinduction for `□ₜ` and induction for `Uₜ`, the operators read at the positions of one
+run, the classical dualities, the absolute properties (the same at every position of a run), and
+the fixpoint rules.
 See `docs/temporal.md`, §1.
 -/
 
@@ -135,7 +134,6 @@ theorem not_elim : ((¬ₜ A) ∧ₜ A) ⊆ S := fun _ h => (h.1 h.2).elim
 
 theorem not_mono (h : A' ⊆ A) : (¬ₜ A) ⊆ ¬ₜ A' := fun τ hn hA => hn (h τ hA)
 
-/-- Double negation (classical). -/
 theorem not_not_elim : (¬ₜ ¬ₜ A) ⊆ A := fun _ h => Classical.byContradiction h
 
 theorem atPos_mono {f g : Nat → Prop} (h : ∀ n, f n → g n) : (atPos f : TrProp C) ⊆ atPos g :=
@@ -166,7 +164,6 @@ theorem and_always : ((□ₜ R) ∧ₜ (□ₜ S)) ⊆ (□ₜ (R ∧ₜ S)) :=
 theorem always_imp : ((□ₜ (R →ₜ S)) ∧ₜ (□ₜ R)) ⊆ (□ₜ S) :=
   fun _ h m hm => h.1 m hm (h.2 m hm)
 
-/-- Coinduction for `□ₜ`: a property that holds now and is preserved by `○ₜ` holds always. -/
 theorem always_coind (h : X ⊆ (R ∧ₜ ○ₜ X)) : X ⊆ (□ₜ R) := by
   intro τ hX m hm
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
@@ -195,8 +192,6 @@ theorem until_unfold : (R Uₜ S) ⊆ (S ∨ₜ (R ∧ₜ ○ₜ (R Uₜ S))) :=
   · exact .inr ⟨by simpa using hbefore τ.pos (Nat.le_refl _) hm,
       m, hm, hS, fun l hl hlm => hbefore l (Nat.le_of_succ_le hl) hlm⟩
 
-/-- Induction for `Uₜ`: a property implied by `S` and preserved backwards by `R ∧ₜ ○ₜ ·`
-contains `R Uₜ S`. -/
 theorem until_ind (h₁ : S ⊆ X) (h₂ : (R ∧ₜ ○ₜ X) ⊆ X) : (R Uₜ S) ⊆ X := by
   intro τ ⟨m, hm, hS, hbefore⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
@@ -264,12 +259,10 @@ invariant under `○ₜ` (and under any shift of the position, `absolute_always_
 theorem eventually_iff {τ : Trace C} : (◇ₜ R) τ ↔ ∃ m, τ.pos ≤ m ∧ R { τ with pos := m } :=
   ⟨fun ⟨m, hm, hR, _⟩ => ⟨m, hm, hR⟩, fun ⟨m, hm, hR⟩ => ⟨m, hm, hR, fun _ _ _ => trivial⟩⟩
 
-/-- `□ₜ ◇ₜ P` at positions: from every position on, `P` holds at some later one. -/
 theorem always_eventually_iff {τ : Trace C} :
     (□ₜ ◇ₜ P) τ ↔ ∀ n, τ.pos ≤ n → ∃ m, n ≤ m ∧ P { τ with pos := m } :=
   forall_congr' fun _ => imp_congr_right fun _ => eventually_iff
 
-/-- `◇ₜ □ₜ P` at positions: from some position on, `P` holds at every one. -/
 theorem eventually_always_iff {τ : Trace C} :
     (◇ₜ □ₜ P) τ ↔ ∃ n, τ.pos ≤ n ∧ ∀ m, n ≤ m → P { τ with pos := m } :=
   eventually_iff
@@ -293,21 +286,18 @@ theorem next_eventually_always : (○ₜ ◇ₜ □ₜ R) ⊆ (◇ₜ □ₜ R) 
   obtain ⟨n, hn, hR⟩ := eventually_always_iff.mp h
   exact eventually_always_iff.mpr ⟨n, Nat.le_of_succ_le (by simpa using hn), hR⟩
 
-/-- Eventually always gives infinitely often. -/
 theorem eventually_always_subset : (◇ₜ □ₜ R) ⊆ (□ₜ ◇ₜ R) := by
   intro τ h
   obtain ⟨n, -, hR⟩ := eventually_always_iff.mp h
   exact always_eventually_iff.mpr fun m _ =>
     ⟨max m n, Nat.le_max_left _ _, hR _ (Nat.le_max_right _ _)⟩
 
-/-- Not infinitely often is eventually never (classical). -/
 theorem not_always_eventually_subset : (¬ₜ □ₜ ◇ₜ R) ⊆ (◇ₜ □ₜ ¬ₜ R) := by
   intro τ h
   refine eventually_always_iff.mpr (Classical.byContradiction fun hn => h ?_)
   refine always_eventually_iff.mpr fun n hn' => Classical.byContradiction fun hm => hn ?_
   exact ⟨n, hn', fun m hnm hR => hm ⟨m, hnm, hR⟩⟩
 
-/-- Not eventually always is infinitely often not (classical). -/
 theorem not_eventually_always_subset : (¬ₜ ◇ₜ □ₜ R) ⊆ (□ₜ ◇ₜ ¬ₜ R) := by
   intro τ h
   refine always_eventually_iff.mpr fun n hn => Classical.byContradiction fun hm => h ?_
@@ -335,10 +325,8 @@ closed under the propositional connectives and the quantifiers. -/
 /-- A property the same at every position of a run. -/
 def Absolute (P : TrProp C) : Prop := ∀ τ m, P τ ↔ P { τ with pos := m }
 
-/-- An absolute property is the same one position later. -/
 theorem Absolute.next (h : Absolute P) {τ : Trace C} : P τ ↔ P τ.next := h τ (τ.pos + 1)
 
-/-- An absolute property, once true, is true at every position. -/
 theorem Absolute.subset_always (h : Absolute P) : P ⊆ (□ₜ P) := fun τ hP m _ => (h τ m).mp hP
 
 theorem absolute_always_eventually : Absolute (□ₜ ◇ₜ P) := by

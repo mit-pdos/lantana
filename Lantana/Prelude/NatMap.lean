@@ -10,9 +10,8 @@ public import Lantana.Prelude.List
 
 /-! # Finite maps and sets keyed by naturals
 
-`NatMap` and `NatSet`, the carriers of the maps and sets of ids (`Lantana.Prelude.Ids`); the
-pointwise relations on maps, `MapForall2`, `CondRel` and `RelPreservesCond`, with their lemmas;
-and a key not in a map, `NatMap.fresh`.
+`NatMap` and `NatSet`, the carriers of the maps and sets of ids (`Lantana.Prelude.Ids`); pointwise
+relations between two maps, with their lemmas; and a key not in a map.
 See `docs/fairness.md`, §3.
 -/
 
@@ -121,7 +120,6 @@ theorem MapForall2.empty {P : Nat → A → B → Prop} :
     MapForall2 P (∅ : NatMap A) (∅ : NatMap B) :=
   MapForall2.intro fun _ => .inl ⟨get?_empty _, get?_empty _⟩
 
-/-- A relation that holds for every value of `m₁` can be realised by a map (classical). -/
 theorem MapForall2.choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
     (hP : ∀ k a, get? m₁ k = some a → ∃ b, P k a b) : ∃ m₂ : NatMap B, MapForall2 P m₁ m₂ := by
   classical
@@ -190,8 +188,6 @@ theorem condRel_transGen_dom {C : Nat → V → Prop} {R : V → V → Prop} {m�
   | single h => exact condRel_dom h k
   | tail _ h ih => exact ih.trans (condRel_dom h k)
 
-/-- If `C₁` and `C₂` are disjoint and `R` preserves `C₁`, the two steps compose to a step for
-`C = C₁ ∨ C₂`. -/
 theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → Prop}
     {m₁ m₂ m₃ : NatMap V} (hC : ∀ k v, C k v ↔ C₁ k v ∨ C₂ k v)
     (hdisj : ∀ k v, ¬C₁ k v ∨ ¬C₂ k v) (hpres : RelPreservesCond C₁ R)

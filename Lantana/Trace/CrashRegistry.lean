@@ -9,3 +9,5 @@ public import Lantana.Trace.CrashRegistry.Basic
 public import Lantana.Trace.CrashRegistry.Operations
 public import Lantana.Trace.CrashRegistry.Crash
 public import Lantana.Trace.CrashRegistry.Traces
+
+/-! # The crash registry: the shared ghost state of a group of threads that crash together -/

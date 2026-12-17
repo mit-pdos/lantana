@@ -9,14 +9,10 @@ public import Lantana.Trace.Guarantee
 /-! # Rules for temporal guarantees
 
 The rules of `P ⊨ₜ[s] G` (`Lantana.Trace.Guarantee`) hold at one level `s` with no side
-condition: monotonicity in `G` (`guarAt_weaken`), in `P` (`guarAt_mono`) and in the level
-(`guarAt_mono_rank`), the connectives and quantifiers of `P`, implications (also with an atom as
-antecedent), the atoms of the state and the events (`StateEventsFact`, `StateFact`), big
-separating conjunctions, and the canonical property `TrProp.canonAt` with its completeness. The
-rules of a family of guarantees use that the persistence modality of the logic commutes with
-universal quantification (`BIPersistentlyForall`, part of `LogicG`). Guarantees are inferred
-from the shape of `P` in `Lantana.Trace.GuaranteeInfer`. See
-`docs/trace-without-step-indexing.md`, §3–§4.
+condition: monotonicity, the connectives and quantifiers of `P`, implications, the atoms of the
+state and the events, big separating conjunctions, and the canonical property with its
+completeness. The rules of a family of guarantees use that the persistence modality commutes with
+universal quantification (`BIPersistentlyForall`, part of `LogicG`). See `docs/adequacy.md`, §2.
 -/
 @[expose] public noncomputable section
 
@@ -38,7 +34,6 @@ variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Typ
 
 section Records
 
-/-- The record of a fact that holds on every run. -/
 theorem record_of_forall {s : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     (hG : ∀ τf, G ⟨n, τf⟩) : ⊢ record (PROP := PROP) s G n := by
   rw [record_unfold]
@@ -60,7 +55,6 @@ theorem guarAt_weaken (h : G ⊆ H) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] H := by
   iterate 11 refine forall_mono fun _ => ?_
   exact wand_mono_right (record_mono h _)
 
-/-- A guarantee at a rank is one at any rank above it. -/
 theorem guarAt_mono_rank (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G := by
   unfold guarAt
   refine intuitionistically_mono ?_
@@ -152,11 +146,9 @@ theorem guarAt_or : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∨ Q
     iapply guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂
     iframe
 
-/-- An until fulfilled now. -/
 theorem guarAt_until_now : (P ⊨ₜ[s] G₂) ⊢ P ⊨ₜ[s] (G₁ Uₜ G₂) :=
   guarAt_weaken TrProp.until_now
 
-/-- Universal quantification over any type. -/
 theorem guarAt_forall {X : Type _} (P : X → PROP)
     (G : X → TrProp (EventCfg Expr State Event)) :
     (∀ x, P x ⊨ₜ[s] G x) ⊢ iprop(∀ x, P x) ⊨ₜ[s] ∀ₜ x, G x := by
@@ -194,7 +186,6 @@ theorem guarAt_exists_ghost {X : Sort _} (P : X → PROP) :
   iapply guarAt_elim s (P x) G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
-/-- A proposition carrying its own guarantee at `s`. -/
 theorem guarAt_packed (s : Lv) (G : TrProp (EventCfg Expr State Event)) :
     ⊢@{PROP} iprop(∃ P : PROP, P ∗ (P ⊨ₜ[s] G)) ⊨ₜ[s] G := by
   iapply guarAt_intro
@@ -203,7 +194,6 @@ theorem guarAt_packed (s : Lv) (G : TrProp (EventCfg Expr State Event)) :
   iapply guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
-/-- A proposition beside its own guarantee at `s`. -/
 theorem guarAt_packed_sep (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event)) :
     ⊢@{PROP} iprop((P ⊨ₜ[s] G) ∗ P) ⊨ₜ[s] G :=
   (guarAt_packed s G).trans (guarAt_of_entails (sep_comm.1.trans
@@ -229,11 +219,8 @@ theorem guarAt_or_excl (A B C : PROP) [Persistent C] (hexcl : C ∗ A ⊢ False)
 
 /-! ## Implications
 
-The antecedent of `A →ₜ G` is read on the trace, so `A →ₜ G` is a statement about traces: the
-general way to export one is the weakening of a guarantee (`guarAt_weaken`) after trace-level
-reasoning. The rules below produce `→ₜ` itself: by weakening (`guarAt_imp_weaken`), and for a
-pure antecedent of an iProp implication (`guarAt_imp`). An atom as antecedent is decided by the
-state (`guarAt_imp_stateEvents`, in the section on state atoms). -/
+The antecedent of `A →ₜ G` is read on the trace; in general one exports it by weakening a
+guarantee (`guarAt_weaken`) after trace-level reasoning. -/
 
 theorem guarAt_imp_weaken (A : TrProp (EventCfg Expr State Event)) :
     (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] (A →ₜ G) :=
@@ -278,7 +265,6 @@ theorem guarAt_canon_complete (s : Lv) (Q : PROP)
     (G : TrProp (EventCfg Expr State Event)) : (⊢ Q ⊨ₜ[s] G) ↔ TrProp.canonAt s Q ⊆ G :=
   ⟨TrProp.canonAt_le, fun h => (guarAt_canon s Q).trans (guarAt_weaken h)⟩
 
-/-- A higher rank guarantees more. -/
 theorem TrProp.canonAt_anti {s t : Lv} (hst : s ≤ t) (Q : PROP) :
     TrProp.canonAt t Q ⊆ TrProp.canonAt s Q :=
   fun _ hτ G => hτ ⟨G.1, G.2.trans (guarAt_mono_rank hst)⟩
@@ -287,13 +273,8 @@ end Canon
 
 /-! ## State atoms
 
-The atoms of temporal properties are facts about the current state and the events so far: an
-iProp `P` determines `φ` when the state interpretation and `P` entail `φ` (`StateEventsFact`),
-and then `P` guarantees `TrProp.stateEvents φ` at any rank (`guarAt_stateEventsFact`): the
-record is introduced from a snapshot of the history, of rank zero. `StateFact` and its rules are
-the case of a fact about the state alone. A language provides the facts of its assertions, e.g.
-`l ↦ v` for HeapLang (`Lantana.HeapLang.TemporalLaws`). An implication whose antecedent is an
-atom is decided by the state where the guarantee is used (`guarAt_imp_stateEvents`). -/
+A resource that, with the state interpretation, determines a fact about the state and the events
+guarantees its atom at any rank, by a snapshot of the history of rank zero. -/
 
 section State
 
@@ -317,7 +298,6 @@ theorem histLb_record {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
   ipureintro
   exact hG τf (by rw [hτ]) (hh.histEvents_eq hlen).symm
 
-/-- A resource that, with the state interpretation, entails the predicate guarantees its atom. -/
 theorem guarAt_stateEvents {s : Lv} (φ : State → List Event → ThreadPool Expr → Prop)
     (P : PROP) (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
     ⊢@{PROP} P ⊨ₜ[s] TrProp.stateEvents φ := by
@@ -381,8 +361,7 @@ theorem guarAt_imp_stateEvents {s : Lv} (φ : State → List Event → ThreadPoo
     rw [hcfg, hev] at hA
     exact absurd hA hφn
 
-/-- An implication whose antecedent is the state atom of `φ`: where `φ` holds, `P` gives `Q` beside
-the state interpretation. -/
+/-- The case of `guarAt_imp_stateEvents` for a state atom. -/
 theorem guarAt_imp_state {s : Lv} (φ : State → ThreadPool Expr → Prop)
     {G : TrProp (EventCfg Expr State Event)} (P Q : PROP)
     (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :

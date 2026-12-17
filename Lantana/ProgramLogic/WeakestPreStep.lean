@@ -97,7 +97,6 @@ theorem lwp.mupdAt_frame_right :
   iintro HX
   iframe
 
-/-- A model update is an update of any thread. -/
 theorem lwp.mupd_mupdAt : (|={E}=>m X) ⊢ lwp.mupdAt i E e X := by
   unfold lwp.mupdAt mupdFancy
   iintro H %K %h %n %σ %tp %_ %_ Hσ
@@ -123,7 +122,6 @@ theorem lwp.mupdAt_idem :
       lwp.mupdAt i E e X :=
   ⟨lwp.mupdAt_trans, lwp.mupdAt_intro⟩
 
-/-- A model update in front of an update of a thread is absorbed. -/
 theorem lwp.mupd_mupdAt_elim :
     (|={E}=>m lwp.mupdAt i E e X) ⊢ lwp.mupdAt i E e X :=
   lwp.mupd_mupdAt.trans lwp.mupdAt_trans
@@ -142,7 +140,6 @@ theorem lwp.mupdAt_mask_mono (hE : E' ⊆ E) :
   imodintro
   iexact H
 
-/-- An update of a thread at `e` is one at `e` in an evaluation context. -/
 theorem lwp.mupdAt_fill (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
     lwp.mupdAt i E e X ⊢ lwp.mupdAt i E (fill K e) X := by
   unfold lwp.mupdAt
@@ -150,10 +147,8 @@ theorem lwp.mupdAt_fill (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
   rw [EvContext.fill_comp] at hi
   iapply H $$ %(EvContextOps.comp K₁ K) %h %n %σ %tp %(Language.Context.fillComp K₁ K) %hi Hσ
 
-/-- Custody of the state interpretation: an update of thread `i` at `e` from a base model update
-at the current position that is handed the state interpretation, at the current state, events so
-far and pool, in which `i` runs `e`, and returns it at the mask `E'`, then a model update from `E'`
-back to `E`. -/
+/-- Custody of the state interpretation: an update of the thread from a base model update that is
+handed the state interpretation and returns it. -/
 theorem lwp.mupdAt_of_stateInterp :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
@@ -295,7 +290,6 @@ theorem lwp.pre_of_toVal_none {s : Stuckness}
         [∗list] j ↦ ef ∈ efs, X (len + j) ⊤ ef (lwp.liftTerm (len + j) L.forkPost)) := by
   simp only [lwp.pre, he]
 
-/-- A model update at the mask of `lwp.pre` is absorbed. -/
 theorem lwp.mupd_pre {s : Stuckness}
     {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → PROP} : (|={E}=>m lwp.pre s X i E e Φ) ⊢ lwp.pre s X i E e Φ := by
@@ -333,8 +327,6 @@ theorem lwp.pre_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂)
       exact Stuckness.maybeReducible_mono hs hred
     iexact H
 
-/-- A step at the mask `E'` is a step at a larger mask `E`: the names of `E` outside `E'` are
-closed around it. -/
 theorem lwp.step_mask_mono {s : Stuckness} {i : ThreadId} {E' E : CoPset} {e : Expr}
     (hE : E' ⊆ E) {ν : Expr → Nat → List Expr → PROP} :
     lwp.step s i E' e ν ⊢ lwp.step s i E e ν := by
@@ -362,8 +354,6 @@ theorem lwp.step_mask_mono {s : Stuckness} {i : ThreadId} {E' E : CoPset} {e : E
   iframe Hσ
   iexact H
 
-/-- A step under an evaluation context `K`, at a larger mask, whose continuation is carried into the
-context by a wand. -/
 theorem lwp.step_bind (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] {s : Stuckness}
     {i : ThreadId} {E' E : CoPset} {e : Expr} {ν ν' : Expr → Nat → List Expr → PROP}
     (he : toVal e = none) (hE : E' ⊆ E) :
@@ -422,7 +412,6 @@ theorem lwp.pre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {s : 
   · iapply BigSepL.bigSepL_mono_of_forall (hmono _ _ _ _)
     iexact Hefs
 
-/-- An update of the thread in front of a step is absorbed by the step. -/
 theorem lwp.mupdAt_step {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
     {ν : Expr → Nat → List Expr → PROP} :
     lwp.mupdAt i E e (lwp.step s i E e ν) ⊣⊢
@@ -437,7 +426,6 @@ theorem lwp.mupdAt_step {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
   imod H with ⟨Hσ, H⟩
   iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
-/-- An update of the thread in front of `lwp.pre` at a non-value is absorbed. -/
 theorem lwp.mupdAt_pre {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
     {Z : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {Φ : Val → PROP} (he : toVal e = none) :
     lwp.mupdAt i E e (lwp.pre s Z i E e Φ) ⊢

@@ -11,13 +11,12 @@ public import NoStepIndex.Model.Knowledge.BIKnowledge
 
 A family of claims (`lwp.Claims`) takes the decoder of world satisfaction as a function of a
 *knowledge* `G : C → PROP`, what the holders of the claims hold (Hur, Dreyer, Neis, Vafeiadis,
-POPL 2012). Running a claim held at `G` is a call of its single runs (`lwp.Claims.runSpec G`). A
-claim is valid at `G` (`lwp.Claims.valid`) when its expression takes one step against an ambient
-call specification `J` into the judgment against the runs of `G` joined with `J`; a consistent
-knowledge closes its runs, so its claims run against `J` alone (`lwp.Claims.Consistent.client`).
-What is known (`lwp.Claims.known`) is consistent, and claims are made known by coinduction
-(`lwp.Claims.known_coind_map`). The temporal interpretation is taken at the decoder of each
-knowledge (`TemporalInterpDec`). See `docs/consistent-knowledge.md`.
+POPL 2012). Running a claim held at `G` is a call of its single runs. A claim is valid at `G` when
+its expression takes one step against an ambient call specification `J` into the judgment against
+the runs of `G` joined with `J`; a consistent knowledge closes its runs, so its claims run against
+`J` alone. What is known is consistent, and claims are made known by coinduction. The temporal
+interpretation is taken at the decoder of each knowledge (`TemporalInterpDec`).
+See `docs/consistent-knowledge.md`.
 -/
 
 @[expose] public noncomputable section
@@ -130,7 +129,6 @@ theorem valid_elim (i : ThreadId) :
   forall_elim (Ψ := fun i => iprop(A.pre G c i -∗
     lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})) i
 
-/-- A valid claim, from its precondition, is client code against `A.iface J G`. -/
 theorem valid_lwp (i : ThreadId) :
     letI := A.dec G
     A.valid s J G c ∗ A.pre G c i ⊢
@@ -141,8 +139,8 @@ theorem valid_lwp (i : ThreadId) :
       (lwp_hyp_mono (fun a => Lattice.pi_le_iff_entails.1 (Lattice.bot_le _) a)
         fun _ => .rfl).trans (lwp_hyp_self (r := ⊥) (g := ⊥))
 
-/-- **A claim that runs no claim** is valid when its body is a plain `lWP[J]` from its
-precondition (`lwp_plain`). -/
+/-- A claim that runs no claim is valid when its body is a plain `lWP[J]` from its
+precondition. -/
 theorem valid_of_lwp {P : PROP}
     (h : ∀ i : ThreadId, letI := A.dec G;
       P ∗ A.pre G c i ⊢ lWP[J] (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :
@@ -151,9 +149,7 @@ theorem valid_of_lwp {P : PROP}
   forall_intro fun i => wand_intro ((h i).trans lwp_plain)
 
 variable (A) in
-/-- **Running a claim** held at `G`, against a call specification `J'` that contains the runs of
-`G`, at all hypotheses: from the token `G c` and the precondition of `c`, the expression of `c`
-returns values that satisfy its postcondition. -/
+/-- Running a claim held at `G`, against a call specification that contains the runs of `G`. -/
 theorem lwp_run_le (hJ : A.runSpec G ≤ J') (hE : A.mask c ⊆ E) :
     letI := A.dec G
     G c ∗ A.pre G c i ⊢ (∀ v, A.post G c i v -∗ Φ v) -∗
@@ -175,8 +171,8 @@ theorem lwp_run [h : (A.runSpec G).Sub J'] (hE : A.mask c ⊆ E) :
       lWP[J']⟨r, g⟩ (A.expr c) @ s; i; E {{ Φ }} :=
   A.lwp_run_le h.le hE
 
-/-- **Why validity has a guard.** Against `A.iface J G`, a claim of `G` runs itself: without the
-step of `lwp.Claims.valid`, every knowledge would be consistent, a knowledge that holds a claim
+/-- Why validity has a guard: against `A.iface J G`, a claim of `G` runs itself, so without the
+step of `lwp.Claims.valid` every knowledge would be consistent, a knowledge that holds a claim
 about a stuck expression included. -/
 theorem lwp_of_claim :
     letI := A.dec G
@@ -189,9 +185,8 @@ theorem lwp_of_claim :
 
 /-! ## Closing -/
 
-/-- **A consistent knowledge closes its runs**: client code against `A.iface J G` is client code
-against `J` alone (`lwp.CallSpec_gen.lwp_close_guarded`: a run of a claim is the guarded
-judgment of its validity). -/
+/-- A consistent knowledge closes its runs (`lwp.CallSpec_gen.lwp_close_guarded`: a run of a
+claim is the guarded judgment of its validity). -/
 theorem Consistent.lwp_close (hG : A.Consistent s J G) {e : Expr} :
     letI := A.dec G
     lWP[A.iface J G] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
@@ -205,15 +200,13 @@ theorem Consistent.lwp_close (hG : A.Consistent s J G) {e : Expr} :
   iapply lwp_wand $$ [H Hpre] HQ
   iapply H $$ Hpre
 
-/-- A claim of a consistent knowledge, from its precondition, is client code against `J`. -/
 theorem Consistent.client (hG : A.Consistent s J G) (c : C) (i : ThreadId) :
     letI := A.dec G
     G c ∗ A.pre G c i ⊢ lwp.client s J (i, A.mask c, A.expr c, A.post G c i) :=
   letI := A.dec G
   (sep_mono_left (hG c)).trans <| (valid_lwp i).trans hG.lwp_close
 
-/-- **Running a claim of a consistent knowledge**, against a call specification that contains
-`J`, at all hypotheses, at a mask that contains the mask of the claim: no run of `G` is called. -/
+/-- Running a claim of a consistent knowledge: no run of `G` is called. -/
 theorem Consistent.lwp_run (hG : A.Consistent s J G) [J.Sub J'] (hE : A.mask c ⊆ E) :
     letI := A.dec G
     G c ∗ A.pre G c i ⊢ (∀ v, A.post G c i v -∗ Φ v) -∗
@@ -240,48 +233,44 @@ above it. -/
 def known (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) : C → PROP :=
   Lattice.known (A.valid s J)
 
-/-- A global knowledge contains what is known. -/
 theorem Global.le (hG : A.Global s J G) (c : C) : A.known s J c ⊢ G c :=
   hG.known_le c
 
-/-- **Elimination.** A claim that is known is valid at every global knowledge. -/
+/-- Elimination: a claim that is known is valid at every global knowledge. -/
 theorem Global.known_valid (hG : A.Global s J G) (c : C) : A.known s J c ⊢ A.valid s J G c :=
   hG.known_le_apply c
 
-/-- What is valid at a global knowledge is a global knowledge. -/
 theorem Global.valid (hG : A.Global s J G) : A.Global s J (A.valid s J G) := .apply hG
 
-/-- What is known is a global knowledge: the least one. -/
 theorem Global.known : A.Global s J (A.known s J) := Lattice.generated_known
 
-/-- **Introduction.** A claim that is valid at every global knowledge is known. -/
+/-- Introduction: a claim that is valid at every global knowledge is known. -/
 theorem known_intro {P : PROP} (h : ∀ G, A.Global s J G → P ⊢ A.valid s J G c) :
     P ⊢ A.known s J c :=
   NoStepIndex.known_intro h
 
-/-- **Coinduction.** A family `X` of claims is known if each of them is valid at every global
+/-- Coinduction: a family `X` of claims is known if each of them is valid at every global
 knowledge that contains `X`. -/
 theorem known_coind {X : C → PROP}
     (h : ∀ G, A.Global s J G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ A.valid s J G c) (c : C) :
     X c ⊢ A.known s J c :=
   Lattice.known_coind (x := X) h c
 
-/-- **Coinduction along a map of claims** `ι`: a family `X` over `C'` is known at the claims
-`ι c'` if each `ι c'` is valid from `X c'` at every global knowledge that holds them from `X`. -/
+/-- Coinduction along a map of claims `ι`: a family `X` over `C'` is known at the claims `ι c'` if
+each `ι c'` is valid from `X c'` at every global knowledge that holds them from `X`. -/
 theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
     (h : ∀ G, A.Global s J G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ A.valid s J G (ι c'))
     (c' : C') : X c' ⊢ A.known s J (ι c') :=
   NoStepIndex.known_coind_map ι h c'
 
-/-- Coinduction for one claim: a proposition entails a claim if it entails its validity at every
-global knowledge of which it entails that claim. -/
+/-- Coinduction for one claim. -/
 theorem known_fix {P : PROP} (h : ∀ G, A.Global s J G → (P ⊢ G c) → P ⊢ A.valid s J G c) :
     P ⊢ A.known s J c :=
   NoStepIndex.known_fix h
 
-/-- **Consequence.** A known claim and a resource `F` give the known claim `c'` about the same
-expression at a larger mask (`hE`), if at every global knowledge `F` and the precondition of `c'`
-give that of `c` and turn the postcondition of `c` into that of `c'` (`hq`). -/
+/-- Consequence: a known claim and a resource `F` give the known claim `c'` about the same
+expression at a larger mask, if at every global knowledge `F` and the precondition of `c'` give
+that of `c` and turn the postcondition of `c` into that of `c'` (`hq`). -/
 theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
     (hE : A.mask c ⊆ A.mask c')
     (hq : ∀ G, A.Global s J G → ∀ i, letI := A.dec G
@@ -298,19 +287,18 @@ theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
   iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) hE $$ [H Hpre] Hpost
   iapply H $$ Hpre
 
-/-- **What is known is consistent.** -/
 theorem known_consistent : A.Consistent s J (A.known s J) := fun c =>
   Lattice.known_consistent (V := A.valid s J) c
 
-/-- **A family inside a larger knowledge.** What is known for a validity `V` is consistent for the
+/-- A family inside a larger knowledge: what is known for a validity `V` is consistent for the
 family `A` when `V` at it entails the validity of `A`. -/
 theorem consistent_known_of {V : (C → PROP) → C → PROP}
     (h : ∀ c, V (Lattice.known V) c ⊢ A.valid s J (Lattice.known V) c) :
     A.Consistent s J (Lattice.known V) :=
   fun c => (Lattice.known_consistent (V := V) c).trans (h c)
 
-/-- **Use.** A claim that is known, from its precondition, is client code against `J`, at the
-decoder at what is known. -/
+/-- Use: a claim that is known, from its precondition, is client code against `J`, at the decoder
+at what is known. -/
 theorem known_lwp (c : C) (i : ThreadId) :
     letI := A.dec (A.known s J)
     A.known s J c ∗ A.pre (A.known s J) c i ⊢
@@ -318,8 +306,7 @@ theorem known_lwp (c : C) (i : ThreadId) :
   letI := A.dec (A.known s J)
   known_consistent.client c i
 
-/-- **Running a claim that is known**, against a call specification that contains `J`, at all
-hypotheses, at a mask that contains the mask of the claim. -/
+/-- Running a claim that is known. -/
 theorem known_lwp_run [J.Sub J'] (hE : A.mask c ⊆ E) :
     letI := A.dec (A.known s J)
     A.known s J c ∗ A.pre (A.known s J) c i ⊢ (∀ v, A.post (A.known s J) c i v -∗ Φ v) -∗

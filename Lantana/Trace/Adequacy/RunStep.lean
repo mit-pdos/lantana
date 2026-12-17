@@ -9,11 +9,10 @@ public import Lantana.ProgramLogic.WeakestPreRules
 
 /-! # Adequacy: one step of the run
 
-`run_step`: one step of a fair behavior, simulated by the `lWP`s of the threads of the pool
-(`threadsRun`), threading the history and temporal interpretation and the model, with the
-fairness witnesses above the counters of the declared assumptions, under one fancy update; it
-gives the facts about the obligations across the step, the fair run at the next position, and
-the facts of the step that safety needs (`runStepPost`). See `docs/adequacy.md`, §5.3.
+`run_step`: one step of a fair behavior, simulated by the `lWP`s of the threads of the pool,
+threading the history and temporal interpretation and the model, with the fairness witnesses
+above the counters of the declared assumptions, under one fancy update. See `docs/adequacy.md`,
+§5.3.
 -/
 
 @[expose] public noncomputable section
@@ -29,7 +28,6 @@ variable {Expr State Event Val : Type} [Λ : Language Expr State Event Val]
 
 /-! ## Pure facts about the run -/
 
-/-- The inversion of a thread step. -/
 theorem ThreadStep.inv {i : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} {es : List Event}
     (h : ThreadStep i ρ₁ es ρ₂) :
     ∃ e₁ e₂ σ₂ efs, ρ₁.1[i]? = some e₁ ∧ primStep (e₁, ρ₁.2) es (e₂, σ₂, efs) ∧
@@ -120,7 +118,6 @@ theorem threadsRun_congr {tp : ThreadPool Expr} {Ψ Ψ' : ThreadId → Val → P
   unfold threadsRun
   exact BigSepL.bigSepL_eq fun hk => threadRun_congr (h _ (List.getElem?_eq_some_iff.mp hk).1)
 
-/-- The `Th.done` token of a finished thread. -/
 theorem threadRun_doneToken (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → PROP) :
     threadRun j e Ψ ⊢ doneToken j e := by
   rcases he : toVal e with _ | v
@@ -161,7 +158,6 @@ theorem lwp_threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → PROP)
   · rw [threadRun_of_toVal he]
     exact (lwp_value_mupd_of_toVal he).mp
 
-/-- The initial threads run. -/
 theorem lwps_threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) :
     ([∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}) ⊢ |={⊤}=>m threadsRun tp Ψ := by
   unfold threadsRun
@@ -413,7 +409,7 @@ theorem run_step_step {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
     ⟨hsch, hcnt, hδ, hLb₅, hFLb₅, histTrace_snoc hh hlen hnext⟩, hns,
     by omega, fun _ hj => postFork_lt hj⟩
 
-/-- **One step of the run**: from the system at `n` on a fair run, the system at `n + 1` with the
+/-- One step of the run: from the system at `n` on a fair run, the system at `n + 1` with the
 facts about the step (`runStepPost`). -/
 theorem run_step {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} {Ψ : ThreadId → Val → PROP} {g : List MEvent} {v : Nat}

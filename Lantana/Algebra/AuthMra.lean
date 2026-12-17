@@ -19,14 +19,11 @@ public import Iris.Algebra.IsOp
 /-! # Authoritative monotone knowledge
 
 The camera `AuthMra R` of authoritative monotone knowledge: `●AM[R] a` owns the current value
-`a`, and `◯AM[R] b` knows that `R b a`. The value can only grow along `R` (`AuthMra.update`). It
-is the authoritative camera over Iris-Lean's monotone camera `Mra R`, and the lemmas follow
-Iris-Lean's `MonoNat` (`Iris.Algebra.Lib.MonoNat`).
-
-The properties of `R` are the side conditions `[Std.Refl R]`, `[Trans R R R]` and
-`[Antisymmetric (· = ·) R]` of each lemma, with Leibniz equality. The lexicographic order
-`AuthMra.Lex RA RB` is a `Prod.Lex` of the strict part of `RA` and `RB`, and the instance for
-ordinals is `≤` on `Ordinal` (used with `Layer`).
+`a`, and `◯AM[R] b` knows that `R b a`; the value only grows along `R`. It is the authoritative
+camera over Iris-Lean's monotone camera `Mra R`, and the lemmas follow Iris-Lean's `MonoNat`
+(`Iris.Algebra.Lib.MonoNat`) for a relation `R` whose properties (`Std.Refl`, `Trans`,
+antisymmetry for `=`) are side conditions of each lemma. The file adds the lexicographic order
+`AuthMra.Lex` and the instance for `≤` on the ordinals (used with `Layer`).
 -/
 
 @[expose] public noncomputable section
@@ -38,7 +35,6 @@ open Iris.Std (Antisymmetric)
 
 universe u v
 
-/-- `toMra a • toMra b ≼ toMra a` gives `R b a` for a preorder `R`. -/
 theorem toMra_op_inc {α : Type u} {R : α → α → Prop} [Std.Refl R] [Trans R R R] {a b : α}
     (h : toMra (R := R) a • toMra b ≼ toMra a) : R b a :=
   (toMra_inc_iff b a).mp (inc_trans (inc_op_right _ _) h)
@@ -81,7 +77,6 @@ theorem auth_dfrac_op (dq₁ dq₂ : DFrac) (a : α) :
   rw [← ORA.assoc', ORA.op_core_right_of_inc (ORA.inc_op_right ..), ORA.assoc',
     ← Auth.auth_dfrac_op]
 
-/-- Knowledge of a value includes the knowledge of the values below it. -/
 theorem know_op [Trans R R R] (h : R a₁ a₂) : (◯AM[R] a₂) = (◯AM[R] a₁) • (◯AM[R] a₂) := by
   unfold know
   rw [← Auth.frag_op, toMra_op_of_rel a₁ a₂ h]
@@ -141,7 +136,6 @@ theorem know_mono [Trans R R R] (h : R a₁ a₂) : (◯AM[R] a₁) ≼ (◯AM[R
 theorem inc (dq : DFrac) (a : α) : (◯AM[R] a) ≼ (●AM{dq}[R] a) :=
   ORA.inc_op_right ..
 
-/-- The authoritative value grows along `R`. -/
 theorem update [Trans R R R] (h : R a a') : (●AM[R] a) ~~> (●AM[R] a') :=
   Auth.auth_update (local_update_grow a _ a' h)
 

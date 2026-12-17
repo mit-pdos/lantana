@@ -12,12 +12,10 @@ public import Lantana.Trace.Adequacy.RunStep
 
 `lwp_adequacy_temporal_gen`: under `AdequacyPremise G`, every fair behavior from the initial
 configuration on which the declared fairness assumptions hold satisfies `G`. `lWP` is a running
-system with the physical step (`physStep_lwp`), hence the one-step property at every level
-(`sysStep_lwp`), run from a position by `lwp_adequacy_internal_at`. The premise asks for the
-decoder after basic updates and for the state interpretation after the initial threads' pieces;
-`AdequacyPremise.ofDec` and `AdequacyPremise.ofEarlySI` give it from the forms that ask for them
-before. `AdequacyPremise.run` is the set-up that every adequacy theorem shares. The forms at a
-world are in `Lantana.Trace.Ranks.Adequacy`. See `docs/adequacy.md`, §5.1.
+system with the physical step, hence the one-step property at every level. The premise asks for
+the decoder after basic updates and for the state interpretation after the initial threads'
+pieces; two lemmas give it from the forms that ask for them before. The forms at a world are in
+`Lantana.Trace.Ranks.Adequacy`. See `docs/adequacy.md`, §5.1.
 -/
 @[expose] public noncomputable section
 
@@ -51,15 +49,14 @@ threads of the pool, for some postconditions. -/
 def sysLwp : SysT Expr State PROP :=
   sysOf fun _ _ tp => iprop((∃ m, regBase 1 m) ∗ ∃ Ψ : ThreadId → Val → PROP, threadsRun tp Ψ)
 
-/-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
     historyTInterp (PROP := PROP) h n σ tp ⊣⊢
       historyInterp h n σ tp ∗ regState ∗ ∃ m, regBase 1 m :=
   .rfl
 
-/-- **The physical step of `lWP`**: one step of the run, the registry carried inside the history
-and temporal interpretation. -/
+/-- The physical step of `lWP`: one step of the run, the registry carried inside the history and
+temporal interpretation. -/
 theorem physStep_lwp :
     ⊢ physStep (sysLwp (PROP := PROP)) := by
   unfold physStep
@@ -83,7 +80,7 @@ theorem physStep_lwp :
   iexists Ψ'
   iexact HT
 
-/-- **The one-step property of `lWP`** at every level, from its physical step. -/
+/-- The one-step property of `lWP` at every level, from its physical step. -/
 theorem sysStep_lwp (s : Lv) :
     ⊢ sysStep s
       (sysLwp (PROP := PROP)) :=

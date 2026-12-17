@@ -113,7 +113,6 @@ namespace EctxItemLanguage
 
 variable {EctxItem : Type} [Iris.ProgramLogic.EctxItemLanguage Expr EctxItem State Event Val]
 
-/-- A reducible expression determines its context. -/
 theorem fill_ctx_step_inj {K₁ K₂ : List EctxItem} {e : Expr} {σ : State} {es : List Event}
     {e' : Expr} {σ' : State} {efs : List Expr} (h : (e, σ) -<es>-> (e', σ', efs))
     (heq : fill K₁ e = fill K₂ e) : K₁ = K₂ := by

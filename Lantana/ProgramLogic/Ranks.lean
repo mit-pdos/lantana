@@ -123,8 +123,6 @@ instance Obl.inv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
   obtain ⟨rfl⟩ := e
   unfold Obl.inv; infer_instance
 
-/-- The invariant of an obligation whose content is stored under a label of rank `r` fits at
-`Rank.succ r`. -/
 theorem Obl.fits_inv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
     {c : GF.Labels} [Stored (Obl.content k P R) c] :
     Fits (Rank.succ c.1) (Obl.inv N k P R) := by

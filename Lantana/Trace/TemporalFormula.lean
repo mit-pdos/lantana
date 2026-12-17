@@ -8,14 +8,12 @@ public import Lantana.Trace.GuaranteeRules
 
 /-! # Temporal formulas: the registry, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar`
 
-The registry state and its whole base as the interpretation of the temporal layer
-(`regStateFull`, `regTemporalInterp`; at every decoder, `regTemporalInterpDec`), whose entries
-hold the invariants, the guarantees and the records at their levels (`regEntryInterp`): the
-content of a registered formula is a label read by the decoder. Registering an entry
-(`TemporalRegister_gen`); the temporal formulas as propositions, first-order handles of registry
-entries, at an explicit level and with explicit trace properties (`alwaysIGuarAt`, `untilIGuar`,
-`untilIDoneGuar`); `mupd_read`, a model update that reads the model. The forms at the rank of
-the content are in `Lantana.Trace.Ranks.TemporalFormula`.
+The registry state and its whole base interpret the temporal layer; its entries hold the
+invariants, the guarantees and the records at their levels, and the content of a registered
+formula is a label read by the decoder. The temporal formulas are propositions, first-order
+handles of registry entries, here at an explicit level and with explicit trace properties; the
+forms at the rank of the content are in `Lantana.Trace.Ranks.TemporalFormula`.
+See `docs/adequacy.md`, §1.
 -/
 @[expose] public noncomputable section
 
@@ -57,7 +55,6 @@ def regEntryInterp : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP
       Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁))
   | p, .record s G => record s G p
 
-/-- The interpretation of an `always` entry, from the invariant of a content and its guarantee. -/
 theorem regEntryInterp_always_intro (p : Nat) (s : Lv) (N : Namespace) (P : PROP) {c : K}
     [Stored P c] (G : TrProp (EventCfg Expr State Event)) :
     inv N P ∗ (P ⊨ₜ[s] G) ⊢ regEntryInterp p (.always s N G) := by
@@ -67,8 +64,6 @@ theorem regEntryInterp_always_intro (p : Nat) (s : Lv) (N : Namespace) (P : PROP
   rw [Stored.dec_eq (P := P), inv_eq_invL]
   iframe HI HG
 
-/-- The interpretation of an `until` entry, from the obligation invariant of a content and the
-guarantee of the content. -/
 theorem regEntryInterp_until_intro (p : Nat) (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
     (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] :

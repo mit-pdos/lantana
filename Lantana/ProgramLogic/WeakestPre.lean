@@ -18,13 +18,12 @@ public import Lantana.ProgramLogic.CallSpec
 /-! # The liveness weakest precondition `lWP`
 
 `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` is generalized parameterized coinduction (`gpaco`,
-`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over `lwp.stepAt s J`, up to the closure
-`lwp.clo` (bind, weakening, model updates, custody of the state interpretation), weakly compatible
-with the step at every `J` (`lwp.clo_wcompatible`). A step is the postcondition of a value, or an
-update of the thread (`lwp.mupdAt`) before a step of the program (`lwp.pre`) or a call of `J`
-(`lwp_call`). `r` is usable at once (`lwp_base`), `g` after a step (`lwp_step_intro`); loops are
-proved by `lwp_cofix`, `lwp_cofix_indexed` and, in the proof mode, `lwp_coind`. The plain judgment
-is the greatest fixed point of `lwp.pre` (`lwp_unfold`). See `docs/program-logic.md`, §2.
+`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over one step against `J`, up to a closure
+(bind, weakening, model updates, custody of the state interpretation) that is weakly compatible
+with the step at every `J`. A step is the postcondition of a value, or an update of the thread
+before a step of the program or a call of `J`. The hypothesis `r` is usable at once, `g` after a
+step; loops are proved by coinduction (`lwp_cofix`; in the proof mode, `lwp_coind`). The plain
+judgment is the greatest fixed point of `lwp.pre`. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -243,7 +242,6 @@ theorem stepAt_monotone (s : Stuckness) (J : CallSpec_gen Expr Val PROP) :
       exact lwp.mupdAt_mono (or_mono (pre'_mono s h (i, E, e, Φ))
         (CallSpec_gen.call_mono (Lattice.pi_le_iff_entails.1 h) _))
 
-/-- A step of the program is one step. -/
 theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt s J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
@@ -254,7 +252,6 @@ theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt s J W a := by
     rw [stepAt_of_toVal_none he]
     exact or_intro_l.trans lwp.mupdAt_intro
 
-/-- A call of `J` is one step. -/
 theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt s J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
@@ -263,7 +260,6 @@ theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt s J W a := by
     rw [stepAt_of_toVal_none he]
     exact or_intro_r.trans lwp.mupdAt_intro
 
-/-- At the empty specification, one step is one of `lwp.pre`. -/
 theorem stepAt_empty (a : Args) : stepAt s ∅ W a ⊣⊢ pre' s W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   refine ⟨?_, pre_stepAt _⟩
@@ -294,7 +290,6 @@ theorem stepAt_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂) (a : Args
     rw [stepAt_of_toVal_none he, stepAt_of_toVal_none he]
     exact lwp.mupdAt_mono (or_mono (pre'_stuck_mono hs W _) .rfl)
 
-/-- A model update in front of one step is absorbed. -/
 theorem mupd_stepAt :
     (|={E}=>m stepAt s J W (i, E, e, Φ)) ⊢
       stepAt s J W (i, E, e, Φ) := by
@@ -306,7 +301,6 @@ theorem mupd_stepAt :
     rw [stepAt_of_toVal_none he]
     exact lwp.mupd_mupdAt_elim
 
-/-- An update of the thread in front of one step at a non-value is absorbed. -/
 theorem mupdAt_stepAt (he : toVal e = none) :
     lwp.mupdAt i E e (stepAt s J W (i, E, e, Φ)) ⊢
       stepAt s J W (i, E, e, Φ) := by
@@ -369,7 +363,6 @@ theorem stepAt_le_stepAt_gupaco_apply (a : Args) :
     stepAt s J W a ⊢ stepAt s J (Lattice.gupaco (stepAt s J) clo W) a :=
   Lattice.pi_le_iff_entails.1 (stepAt_monotone s J Lattice.gpaco_base) a
 
-/-- A part of the closure applied to the judgment is absorbed by it. -/
 theorem clo_gpaco_apply {part : Hyp_gen Expr Val PROP → Hyp_gen Expr Val PROP}
     (hpart : ∀ X, part X ≤ clo X) (a : Args) :
     part (Lattice.gpaco (stepAt s J) clo r g) a ⊢ Lattice.gpaco (stepAt s J) clo r g a :=
@@ -439,7 +432,6 @@ theorem stateInterpClo_stepAt (a : Args) :
   iapply lwp.mupdAt_of_stateInterp
   iexact H
 
-/-- The closure is weakly compatible with one step against every call specification. -/
 theorem clo_wcompatible (s : Stuckness) (J : CallSpec_gen Expr Val PROP) :
     Lattice.WCompatible (stepAt s J) (clo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   Lattice.wcompatible_sup (clo₁ := fun W => bindClo W ⊔ weakenClo W ⊔ mupdClo W)
@@ -494,37 +486,29 @@ section Coind
 variable {s : Stuckness} {J J' : lwp.CallSpec_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
   {e : Expr} {Φ : Val → PROP} {r g r' g' : lwp.Hyp_gen Expr Val PROP}
 
-/-- `lWP[J]` with no hypothesis usable at once is one step into `lWP[J]` at the guarded hypothesis
-(`Lattice.gpaco_bot_eq_step`, by the weak compatibility of the closure). -/
 theorem lwp_unfold_at :
     lWP[J]⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢ lwp.stepAt s J (lwp.judgment s J g g) (i, E, e, Φ) :=
   BIBase.BiEntails.of_eq <| congrFun (Lattice.gpaco_bot_eq_step (lwp.stepAt_monotone s J)
     (lwp.clo_wcompatible s J)) (i, E, e, Φ)
 
-/-- At the empty specification, `lWP` with no hypothesis usable at once is one step of `lwp.pre`
-into `lWP` at the guarded hypothesis; at `g = ⊥`, the plain `lWP` unfolds to `lwp.pre` of
-itself. -/
+/-- At `g = ⊥`, the plain `lWP` unfolds to `lwp.pre` of itself. -/
 theorem lwp_unfold :
     lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢
       lwp.pre s (fun i E e Φ => lWP⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ :=
   lwp_unfold_at.trans (lwp.stepAt_empty (i, E, e, Φ))
 
-/-- The plain `lWP[J]` is the greatest fixed point of one step against `J`. -/
 theorem lwp_eq_gfp : lwp.client s J = Lattice.gfp (lwp.stepAt s J) :=
   Lattice.gpaco_bot (lwp.stepAt_monotone s J) (lwp.clo_wcompatible s J)
 
-/-- One step, after which the hypothesis `g` is usable. -/
 theorem stepAt_lwp :
     lwp.stepAt s J (lwp.judgment s J g g) (i, E, e, Φ) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_step (lwp.stepAt_monotone s J)) (i, E, e, Φ)
 
-/-- A step of `lwp.pre`, after which the hypothesis `g` is usable. -/
 theorem lwp_step_intro :
     lwp.pre s (fun i E e Φ => lWP[J]⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   (lwp.pre_stepAt (W := lwp.judgment s J g g) (i, E, e, Φ)).trans stepAt_lwp
 
-/-- A call of `J`, after which the hypothesis `g` is usable. -/
 theorem lwp_call :
     J.call (lwp.judgment s J g g) (i, E, e, Φ) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   (lwp.call_stepAt _).trans stepAt_lwp
@@ -532,7 +516,6 @@ theorem lwp_call :
 theorem lwp_base : r (i, E, e, Φ) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 Lattice.gpaco_base (i, E, e, Φ)
 
-/-- The plain `lWP[J]` holds at any hypotheses. -/
 theorem lwp_plain : lWP[J] e @ s; i; E {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_monotone (lwp.stepAt_monotone s J)
     (Lattice.bot_le r) (Lattice.bot_le g)) (i, E, e, Φ)
@@ -542,19 +525,15 @@ theorem lwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_monotone (lwp.stepAt_monotone s J) hr hg)
     (i, E, e, Φ)
 
-/-- A judgment against `J` is one against any larger specification. -/
 theorem lwp_mono_iface (h : J ≤ J') :
     lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP[J']⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_mono (F := lwp.stepAt s J) (F' := lwp.stepAt s J')
     (clo := lwp.clo) (r := r) (g := g)
     fun _ => Lattice.pi_le_iff_entails.2 (lwp.stepAt_mono_iface h)) (i, E, e, Φ)
 
-/-- A judgment at the empty specification is one against any specification. -/
 theorem lwp_of_empty : lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   lwp_mono_iface (lwp.CallSpec_gen.empty_le J)
 
-/-- A judgment whose hypotheses are the judgment at `J`, `r`, `g` is that judgment
-(`Lattice.gpaco_gupaco`). -/
 theorem lwp_hyp_self :
     lWP[J]⟨lwp.judgment s J r g, lwp.judgment s J r g⟩ e @ s; i; E {{ Φ }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
@@ -569,8 +548,6 @@ theorem lwp_hyp_self_guarded :
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_gpaco (lwp.stepAt_monotone s J) lwp.clo_monotone)
     (i, E, e, Φ)
 
-/-- A judgment at the empty specification whose hypotheses are the judgment at `J`, `r`, `g` is that
-judgment. -/
 theorem lwp_hyp_self_of_empty :
     lWP⟨lwp.judgment s J r g, lwp.judgment s J r g⟩ e @ s; i; E {{ Φ }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
