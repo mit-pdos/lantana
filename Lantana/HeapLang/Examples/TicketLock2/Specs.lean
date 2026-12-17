@@ -30,9 +30,9 @@ section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
-theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
+theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗ Obl.fuels G m }}}
+    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗ Obl.fuels G μ }}}
         hl(v(&init) #()) @ i
       l{{{ (tl : Val) (γ : TicketLockName), RET tl; threadExpr i C hl(v(&tl)) ∗
         thCarriers i G ∗ ownFairLockLevel γ ℓ (.own 1) ∗
@@ -261,19 +261,19 @@ theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr 
 /-- Acquiring: the thread takes the ticket `my` and spins until it is served. Its unlock
 obligation `κu`, a new child at the layer `ℓ + (my + 1)` registered at the ticket `my + 1`,
 pays for the spinning together with the fuel of the other children (lowered from `ℓ + ℵ` to
-`ℓ + ω`), and comes back with fuel `μ` at the level `ℓ` for the critical section. -/
-theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : OblIds)
+`ℓ + ω`), and comes back with fuel `m` at the level `ℓ` for the critical section. -/
+theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : OblIds)
     (tl : Val) (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (R : IProp GF) {r : GF.I}
     [HasRank R r] (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          ([∗set] g ∈ G, Obl.fuel g (ℓ +ₕ aleph) m) ∗ ownFairLockLevel γ ℓ dq ∗
+          ([∗set] g ∈ G, Obl.fuel g (ℓ +ₕ aleph) μ) ∗ ownFairLockLevel γ ℓ dq ∗
           isFairLock tl γ R }}}
         hl(v(&acquire) v(&tl)) @ i
       l{{{ (κu : OblId), RET hl_val(#()); threadExpr i C hl(#()) ∗ ⌜κu ∉ G⌝ ∗
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
-        Obl.fuel κu ℓ μ ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
+        Obl.fuel κu ℓ m ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   refine ⟨1, ?_⟩
-  intro μ i G tl γ dq ℓ R r _ C
+  intro m i G tl γ dq ℓ R r _ C
   iintro %Φ !> ⟨HT, HK, HG, HF, CF, #Hfl⟩ HΦ
   -- The fuel of the children, at the layer `ℓ + ω`: `100` for the steps, `1` for the loop.
   imod Obl.fuel_extend_set G (omega_lt_aleph ℓ) ((100 : Measure) + 1) $$ HF with HF
@@ -321,7 +321,7 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
   icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ U with ⟨U1, U2⟩
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Qκu⟩
-  imod Obl.fuel_extend κu (lt_tkLayer ℓ (t := n + 1) (by omega)) μ $$ Qκu with Qκu
+  imod Obl.fuel_extend κu (lt_tkLayer ℓ (t := n + 1) (by omega)) m $$ Qκu with Qκu
   have hnt : get? tickets (n + 1) = none := by
     cases h : get? tickets (n + 1) with
     | none => rfl
@@ -455,11 +455,11 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
 /-- Releasing: the holder increments `curr` (its half and the invariant's), which serves the
 next ticket: its unlock obligation `κu` is discharged with `curr ↦ u + 1` and `R`, and the
 next ticket's thread, if any, finds the lock free with its acknowledgement pending. -/
-theorem release_spec : ∃ m : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Val)
+theorem release_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId)
     (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗ thCarriers i G ∗
-          Obl.fuels G m ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken tl γ κu R ∗ R ∗
+          Obl.fuels G μ ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗ lockToken tl γ κu R ∗ R ∗
           isFairLock tl γ R }}}
         hl(v(&release) v(&tl)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase κu) ∗

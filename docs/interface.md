@@ -81,8 +81,8 @@ So the name `X` has one reading: the ghost signature of a world is `GF.G`, its l
   `lwp.Hyp`, `lwp.CallSpec`;
 - `Lantana/Trace/Ranks/AtWorld.lean`: the classes of the crash registry and `CrashRegistry.Spec`;
 - `Lantana/Trace/Ranks/Adequacy.lean`: the adequacy theorems at a world;
-- `Lantana/HeapLang/Ranks.lean` (`HeapStateGS`, `HeapGS`), `Lantana/ToyMach/Ranks.lean` (`ToyGpreS`,
-  `ToyGS`) and `Lantana/HeapLang/Examples/World.lean` (`HeapStateGpreS`).
+- `Lantana/HeapLang/Ranks.lean` (`HeapStateGS`, `HeapGS`, `HeapStateGpreS`) and
+  `Lantana/ToyMach/Ranks.lean` (`ToyGpreS`, `ToyGS`).
 
 The members of a general declaration are in its namespace (`ModelGS_gen.ofNames`), and one that
 users call has a form at a world (`ModelGS.ofNames`). The rules about call specifications are

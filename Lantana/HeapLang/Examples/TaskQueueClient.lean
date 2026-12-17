@@ -57,9 +57,10 @@ def main : Val :=
 /-- The argument `((q, x), n)` of the task. -/
 abbrev vArg (ql : Val) (x : Loc) (n : Int) : Val := hl_val(((&ql, #x), #n))
 
-/-- The namespaces of the main thread's commitments: to return, and to create a flag and a
-task queue. -/
+/-- The namespace of the main thread's commitment to return. -/
 def returnN : Namespace := nroot.@"return"
+
+/-- The namespace of the main thread's commitment to create a flag and a task queue. -/
 def flagN : Namespace := nroot.@"flag"
 
 /-- The layer of the task queue. -/
@@ -68,7 +69,7 @@ abbrev ℓq : Layer := 2
 /-- The layer of the flag's obligation. -/
 abbrev ℓf : Layer := ℓq.succ.succ
 
-theorem ℓq_cond : (1 : Layer) < ℓq := Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)
+theorem one_lt_ℓq : (1 : Layer) < ℓq := Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)
 
 theorem one_le_ℓf : (1 : Layer) ≤ ℓf :=
   (Ordinals.Ordinal.ofNat_le_ofNat_iff (m := 1) (n := 4)).mpr (by decide)
@@ -153,7 +154,8 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
     rw [← decrReentrant.eq_def]
     iapply TaskQueue.putSpec_call (taskRank F) ql ℓq i G p K {k} decrReentrant
       (vArg ql x (n - 1)) C $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
-    · iframe HT HKi HG Fp HK
+    · dsimp only [TaskQueue.putPre]
+      iframe HT HKi HG Fp HK
       isplitr
       · ipureintro
         exact hK
@@ -164,7 +166,7 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
       iexists 1
       isplitr
       · ipureintro
-        exact ℓq_cond
+        exact one_lt_ℓq
       iexists 100 + (μs + putMeasure (taskRank F))
       imodintro
       unfold Task.taskAt
@@ -268,7 +270,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (fun ql γ => TaskQueue.runs_taskQ (taskRank F) ql γ ℓq) $$ [HT HK HG Fti]
   · iframe
     ipureintro
-    exact Ordinals.Ordinal.le_of_lt ℓq_cond
+    exact Ordinals.Ordinal.le_of_lt one_lt_ℓq
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_pures
@@ -399,8 +401,8 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
 
-/-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them. -/
+/-- From the main thread's token, its running handle, its empty set of children and its empty
+bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -456,8 +458,8 @@ end Spec
 
 section Guarantee
 
-/-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1` and
-then stays `1`; in particular, the task chain run by the worker sets it. -/
+/-- The main thread `i` returns `1`, and a flag gets created that is always `0` until `1`, or
+`1`; in particular, the task chain run by the worker sets it. -/
 def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
@@ -475,7 +477,7 @@ def gMain (flagTr : Loc → TrProp (EventCfg Exp State Empty)) (i : ThreadId) :
 theorem gMain_external_subset (i : ThreadId) :
     gMain Flag.flagTrSpec i ⊆ (rMain i ∧ₜ rQueue) := by
   intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨ql, hq⟩⟩, hbef⟩, _⟩
-  obtain ⟨-, -, next, curr, -, hrp⟩ := TaskQueue.release_progress ql _ hq
+  obtain ⟨-, -, next, curr, -, hrp⟩ := Queue.release_progress ql _ hq
   exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
 
@@ -561,7 +563,7 @@ theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State
   iframe
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
+gets created that is always `0` until `1`, or `1`, and a task queue gets created whose lock
 makes release progress. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :

@@ -75,6 +75,15 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   {F : FlagSpec GF flagTr tokenTr}
 
+/-- What the main thread commits to: a flag and a handoff exist. -/
+abbrev flagAndHandoff (F : FlagSpec GF flagTr tokenTr) : IProp GF :=
+  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
+    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth), isHandoff (taskRank F) b γ ℓ d))
+
+instance flagAndHandoff_hasRank :
+    HasRank (flagAndHandoff F) (Rank.succ (Rank.succ F.rank)) := by
+  unfold flagAndHandoff; infer_instance
+
 /-- The main thread, with funds of the layer `L`, the handoff at a layer `ℓh` and the flag at a
 layer `ℓf` between them.  Besides returning, it commits to creating a flag and a handoff cell. -/
 theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (h₂ : ℓf < L)
@@ -82,9 +91,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ Budget.unit {kl, kc} L mainDepth ∗ ⌜kl ≠ kc⌝ ∗
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
-          finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
-            (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth),
-              isHandoff (taskRank F) b γ ℓ d)) }}}
+          finallyI flagN kc 1 (flagAndHandoff F) }}}
         hl(v(&main) #()) @ i
       l{{{ (r : Val), RET r; threadExpr i [] hl(&r) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) r }}} := by
@@ -235,15 +242,6 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
   · ipureintro
     rfl
 
-/-- What the main thread `i` commits to: a flag and a handoff exist. -/
-abbrev flagAndHandoff (F : FlagSpec GF flagTr tokenTr) : IProp GF :=
-  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
-    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth), isHandoff (taskRank F) b γ ℓ d))
-
-instance flagAndHandoff_hasRank :
-    HasRank (flagAndHandoff F) (Rank.succ (Rank.succ F.rank)) := by
-  unfold flagAndHandoff; infer_instance
-
 /-- The layer of the obligations of the main thread, whose funds are of the layer `3`. -/
 abbrev mainLayer : Layer := 4
 
@@ -258,8 +256,8 @@ instance mainRes_hasRank (i : ThreadId) :
     HasRank (mainRes F i) (Rank.succ (Rank.succ (Rank.succ F.rank))) := by
   unfold mainRes; infer_instance
 
-/-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them. -/
+/-- From the main thread's token, its running handle, its empty set of children and its empty
+bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (B : F.Budgeted) (i : ThreadId) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -366,8 +364,8 @@ theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State
   iexact Hwp
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a handoff cell gets created that
-from then on always holds `NONE` or a task. -/
+gets created that is always `0` until `1`, or `1`, and a handoff cell gets created that from
+then on always holds `NONE` or a task. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rHandoff τ :=

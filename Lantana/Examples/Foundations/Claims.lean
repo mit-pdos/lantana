@@ -43,21 +43,6 @@ abbrev loopClaims (dec : (Unit → PROP) → DecGS PROP K) (ς : ThreadId → Ex
   pre _ _ i := iprop(ς i loop ∗ thCarriers i ∅)
   post _ _ _ _ := iprop(True)
 
-/-- Consequence: a claim that is known gives every claim about the same expression at a larger mask,
-with a stronger precondition and a weaker postcondition. -/
-theorem known_weaken {C : Type _} {A : lwp.Claims Expr Val PROP K C} {s : Stuckness} {c c' : C}
-    (he : A.expr c' = A.expr c) (hE : A.mask c ⊆ A.mask c')
-    (hpre : ∀ G i, A.pre G c' i ⊢ A.pre G c i) (hpost : ∀ G i v, A.post G c i v ⊢ A.post G c' i v) :
-    A.known s ∅ c ⊢ A.known s ∅ c' :=
-  emp_sep.2.trans <| lwp.Claims.known_consequence he hE fun G _ i => by
-    letI := A.dec G
-    iintro ⟨-, H⟩
-    isplitl [H]
-    · iapply hpre $$ H
-    · iintro %v Hv
-      imodintro
-      iapply hpost $$ Hv
-
 variable [Inhabited State] (dec : (Unit → PROP) → DecGS PROP K) (code : K)
   (content : (Unit → PROP) → PROP) [∀ G, Persistent (content G)]
   (hdec : ∀ G, (dec G).dec code = content G) (hcontent : ∀ G, content G ⊢ G ())

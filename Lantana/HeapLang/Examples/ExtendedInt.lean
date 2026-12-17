@@ -12,8 +12,8 @@ public import Lantana.Trace.TemporalFormula
 
 The integers extended with `-∞` and `+∞` (`ExtInt`), their representation as HeapLang values (a
 tag `0`, `1`, `2` paired with `()` or the integer), the strict order `LtRel`, and the program `lt`
-that compares two representations. Its specification `lwp_lt` takes `100` units of fuel of the
-bill of the calling thread (the comparison takes at most `18` pure steps) and returns whether
+that compares two representations. Its specification `lt_spec` takes fuel of some measure from
+the bill of the calling thread (the comparison takes at most `18` pure steps) and returns whether
 `LtRel` holds.
 -/
 
@@ -101,7 +101,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/
-theorem lwp_lt : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem),
+theorem lt_spec : ∃ μ : Measure, ∀ (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) ∗ thCarriers i G ∗
           Obl.fuels G μ }}}
         hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) @ i

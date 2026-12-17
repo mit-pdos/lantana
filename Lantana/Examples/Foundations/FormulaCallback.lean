@@ -37,7 +37,7 @@ abbrev fW : WorldSig.{1} := WorldSig.formulas (exG Empty) Exp Val Formula.logicS
 /-- The level of the formulas of the least rank. -/
 abbrev level := Formula.logicLevel (exG Empty) Exp Val (Rank.zero : fW.I)
 
-section Here
+section Claims
 variable [ModelGS Empty fW] [HeapGS fW] {s : Stuckness}
 
 /-- The key of a call: the live claim of its expression at the full mask, whose pre- and
@@ -81,21 +81,21 @@ theorem task_knownAt (N : Namespace) (c : Call) :
         ((along G).valid c)) c
 
 /-- The program runs at the invariant state of the world. -/
-theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
+theorem main_lwp (k : Int) (i : ThreadId) :
     (threadExpr i [] (main k) : IProp fW) ∗ thCarriers i ∅ ⊢
       lWP (main k) @ i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
         thCarriers i ∅ }} :=
-  main_lwp_of _ lab N _ ((along _).consistent lwp.WorldClaims.known_consistent)
-    (fun l => Formula.dec_code_known level (cellCode l)) (task_knownAt N) k i
+  main_lwp_of _ lab cellN _ ((along _).consistent lwp.WorldClaims.known_consistent)
+    (fun l => Formula.dec_code_known level (cellCode l)) (task_knownAt cellN) k i
 
 /-- The program terminates at the invariant state of the world, the main thread's commitment to
 return stored natively. -/
-theorem main_live (N : Namespace) (k : Int) (i : ThreadId) :
+theorem main_live (k : Int) (i : ThreadId) :
     (threadExpr i [] (main k) : IProp fW) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ o, returnRes i o ∗ (returnRes i o -∗ |={⊤}=>m
         lWP (main k) @ i; ⊤ {{ lwp.liftTerm i fun _ v => iprop(⌜v = .lit .unit⌝) }}) :=
-  main_live_of _ lab N _ ((along _).consistent lwp.WorldClaims.known_consistent)
-    (fun l => Formula.dec_code_known level (cellCode l)) (task_knownAt N) k i _
+  main_live_of _ lab cellN _ ((along _).consistent lwp.WorldClaims.known_consistent)
+    (fun l => Formula.dec_code_known level (cellCode l)) (task_knownAt cellN) k i _
     (fun _ => inferInstance)
 
 /-- Stored natively, beside the cells: at the invariant state of the world, an invariant stored
@@ -114,7 +114,7 @@ theorem cell_inv_alloc (N : Namespace) (l : Loc) (E : CoPset) :
   iintro H
   iapply Lantana.inv_alloc N E _ $$ H
 
-end Here
+end Claims
 
 /-- The empty heap. -/
 abbrev σ0 : State := ⟨∅⟩
@@ -146,7 +146,7 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   imodintro
   iapply BigSepL.bigSepL_singleton.mpr
   iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ [HT HB]
-  · iapply main_lwp (nroot.@"cell") k 0
+  · iapply main_lwp k 0
     iframe
   iintro %v ⟨%hv, -, -⟩
   imod Th.terminate ⊤ 0 $$ HA HK with #Hd
@@ -178,7 +178,7 @@ theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeh
   rw [show List.range [main k].length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HB⟩
   ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
-  imod main_live (nroot.@"cell") k 0 $$ HT HA HK HB with ⟨%o, HP, Hwp⟩
+  imod main_live k 0 $$ HT HA HK HB with ⟨%o, HP, Hwp⟩
   imodintro
   iexists _, ⟨returnRes 0 o, HasRank.fits⟩
   iframe HP

@@ -12,7 +12,7 @@ public import Lantana.HeapLang.Examples.World
 The commitment `◇ (x ↦ 1 ∗ alwaysI alwaysN (y ↦ 7) ∗ ◇ (x ↦ 2))` (the `finallyI` on `kq`) is
 discharged in the pre-step modality of `x ← #2`, which destroys `x ↦ 1`; the always on `y ↦ 7`
 is allocated in the same modality, and the nested commitment `◇ (x ↦ 2)` (on `kf`) is discharged
-after the store. Adequacy records the nested always and until at the discharge position.
+after the store. Adequacy records the nested always and eventually at the discharge position.
 See `docs/paper-correspondence.md`, §6.
 
 Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
@@ -23,7 +23,6 @@ Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
 namespace Lantana.HeapLang.Examples.CertDischarge
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (pointsToSpec pointsToTr)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
@@ -31,15 +30,25 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-- `λ x y, x ← 1; x ← 2; ()`. -/
 def main : Val := hl_val(λ x y, x ← #1; x ← #2; #())
 
-/-- The values stored. -/
+/-- The value `0`, held by `x` at the start. -/
 def v0 : Val := hl_val(#0)
+
+/-- The value `1`, stored in `x` first. -/
 def v1 : Val := hl_val(#1)
+
+/-- The value `2`, stored in `x` second. -/
 def v2 : Val := hl_val(#2)
+
+/-- The value `7`, held by `y` throughout. -/
 def v7 : Val := hl_val(#7)
 
-/-- The namespaces of the two commitments and of the always. -/
+/-- The namespace of the first commitment (on `kq`). -/
 def qN : Namespace := nroot.@"cert_discharge_q"
+
+/-- The namespace of the nested commitment (on `kf`). -/
 def fN : Namespace := nroot.@"cert_discharge_f"
+
+/-- The namespace of the always on `y ↦ 7`. -/
 def alwaysN : Namespace := nroot.@"cert_discharge_always"
 
 /-! ## The specification -/
@@ -58,7 +67,7 @@ instance cdQ_hasRank (x y : Loc) (kf : OblId) :
 
 /-- What `cdQ` guarantees. -/
 def cdQSpec (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
-  pointsToSpec x v1 ∧ₜ □ₜ pointsToSpec y v7 ∧ₜ ◇ₜ pointsToSpec x v2
+  pointsToTr x v1 ∧ₜ □ₜ pointsToTr y v7 ∧ₜ ◇ₜ pointsToTr x v2
 
 instance guarOfAt_cdQ (x y : Loc) (kf : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
     GuarOfAt s (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
@@ -67,8 +76,8 @@ instance guarOfAt_cdQ (x y : Loc) (kf : OblId) {s : GF.I} [RankLe (Rank.succ Ran
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOfAt.guar_of
 
-/-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
-it. -/
+/-- `main x y` returns `()` and its thread is done: the commitments on its children `kq` and
+`kf` are discharged on the way. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : Loc),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #x #y) ∗ thActive i ∗ thKids i {kq, kf} ∗
           thCarriers i {kq, kf} ∗ ([∗set] g ∈ ({kq, kf} : OblIds), Obl.fuel g 0 μ) ∗ ⌜kq ≠ kf⌝ ∗
@@ -217,7 +226,7 @@ def rMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
 /-- What the resources guarantee; the first commitment's right formula keeps its nested
 structures. -/
 def gMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ◇ₜ cdQSpec x y ∧ₜ ◇ₜ pointsToSpec x v2 ∧ₜ pointsToSpec x v0 ∧ₜ pointsToSpec y v7 ∧ₜ
+  ◇ₜ cdQSpec x y ∧ₜ ◇ₜ pointsToTr x v2 ∧ₜ pointsToTr x v0 ∧ₜ pointsToTr y v7 ∧ₜ
     ⌜True⌝ₜ
 
 theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=
@@ -236,8 +245,10 @@ end Guarantee
 
 section Adequacy
 
-/-- The locations `x` and `y`. -/
+/-- The location `x`. -/
 abbrev x0 : Loc := ⟨0⟩
+
+/-- The location `y`. -/
 abbrev y0 : Loc := ⟨1⟩
 
 /-- The initial pool: the main thread `0`. -/

@@ -64,12 +64,12 @@ theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G :
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_pures
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghost_map_alloc (K := Int) (V := TicketInfo) (H := TMap)
-    ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
+  imod ghost_map_alloc (K := Int) (V := TicketInfo) (H := IntMap)
+    ({[0 := none]} : IntMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghost_map_elem_persist $$ Hte with #Hte
-  imod ghost_map_alloc (K := Int) (V := Option OblId) (H := TMap)
-    ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
+  imod ghost_map_alloc (K := Int) (V := Option OblId) (H := IntMap)
+    ({[0 := some κu]} : IntMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
   imod ghost_map_elem_persist $$ Hoe with #Hoe
   imod ghost_var_alloc () with ⟨%γa, Ha⟩
@@ -92,7 +92,7 @@ theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G :
     [Hnext Hcurr Hcurr34 Ht Ho HR] with #HI
   · unfold lockInv lockInvAlive
     iright
-    iexists 0, 0, ({[0 := none]} : TMap TicketInfo), ({[0 := some κu]} : TMap (Option OblId))
+    iexists 0, 0, ({[0 := none]} : IntMap TicketInfo), ({[0 := some κu]} : IntMap (Option OblId))
     iframe Hnext Hcurr Ht Ho
     isplitr
     · ipureintro
@@ -146,7 +146,7 @@ theorem lockToken_exchange (E : CoPset) (hE : ↑ticketLockN ⊆ E) (γ : Ticket
     (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId) (c : Int) :
     alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) ⊢
       (γ.γk ↪VAR{.own (1 : Qp).half} c) -∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu) -∗
-      |={E}=> curr ↦{.own q34} some (vz c) ∗
+      |={E}=> curr ↦{.own Qp.threeQuarters} some (vz c) ∗
         finallyI eventuallyN κu (1 : Qp).half (released curr c R) := by
   iintro #ITK GV #GMEo
   ihave Hacc := alwaysI_acc (E := E) (N := tokenN) (P := lockTokenInv γ.γo γ.γk curr R)

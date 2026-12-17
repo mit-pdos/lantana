@@ -8,12 +8,12 @@ public import Lantana.HeapLang.Examples.Queue.Defs
 
 /-! # The queue: specifications
 
-The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (measure `20 + μ_init`;
-the element predicate may depend on the queue), `enqueue_spec` and `dequeue_spec`
-(`100 + μ_acquire + μ_release`; the callers' fuel is at layer `1` since the lock is at layer
-`0`), and `isQueue_initialize`, which installs the invariant once the worker's inbox exists.
-Enqueuing moves the element's obligations from their parent into the inbox; dequeuing moves them
-into a fresh container below the dequeuing thread.
+The specifications (thread `i`, mask `⊤`, `∃ μ` in front): `init_spec` (the element predicate
+may depend on the queue), `enqueue_spec` and `dequeue_spec` (the callers' fuel is at layer `1`
+since the lock is at layer `0`). The invariant is installed by `isQueue_initialize`
+(`Queue/Defs.lean`) once the worker's inbox exists. Enqueuing moves the element's obligations
+from their parent into the inbox; dequeuing moves them into a fresh container below the
+dequeuing thread.
 
 See `Lantana/HeapLang/Examples/TicketLock.lean` for the lock's specifications.
 -/

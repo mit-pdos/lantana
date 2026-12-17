@@ -41,8 +41,10 @@ def main : Val :=
 /-- The value returned. -/
 def v42 : Val := hl_val(#42)
 
-/-- The namespaces of the main thread's commitments: to return, to create a fair lock. -/
+/-- The namespace of the main thread's commitment to return. -/
 def returnN : Namespace := nroot.@"tl_client_ret"
+
+/-- The namespace of the main thread's commitment to create a fair lock. -/
 def lockN : Namespace := nroot.@"tl_client_lock"
 
 /-! ## The specification -/
@@ -62,8 +64,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
         hl(v(&main) #()) @ i
-      l{{{ (w : Val), RET w; threadExpr i [] hl(v(&w)) ∗ ⌜w = v42⌝ ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) w }}} := by
+      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
+        lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   obtain ⟨μi, hinit⟩ := TicketLock2.init_spec (GF := GF)
   obtain ⟨μa, hacq⟩ := TicketLock2.acquire_spec (GF := GF)
   obtain ⟨μr, hrel⟩ := TicketLock2.release_spec (GF := GF)
@@ -143,13 +145,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   imodintro
   iapply HΦ
   iframe HT
-  isplitr
+  isplitl
+  · iexact Hd
   · ipureintro
     rfl
-  · isplitl
-    · iexact Hd
-    · ipureintro
-      trivial
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
@@ -211,12 +210,8 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %w ⟨-, %hw, Hd⟩
-  icases Hd with ⟨Hd, -⟩
-  isplitl [Hd]
-  · iexact Hd
-  · ipureintro
-    exact hw
+  iintro %v ⟨-, H⟩
+  iexact H
 
 end Spec
 

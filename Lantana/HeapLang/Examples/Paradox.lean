@@ -13,9 +13,9 @@ The class `LwpNoLc` states, for HeapLang, a rule for one pure step that pays no 
 a witness credit for each observed obligation that is not discharged (`lwp_pure_step_no_lc`).
 Two threads run `rec loop _ := loop ()`: thread `1` pays its steps with the fuel of an obligation
 that it renews on each pass and registers in the invariant `px` (`px_loop2_spec`), and thread `0`
-holds the commitment `untilI falseN z 1 True False` (`mainRes`); `loopRun_fairScheduling` is the
-fair run of the two loops. No theorem here assumes the rule: thread `0`'s loop by the rule would
-need the coinduction hypothesis after a step whose continuation is a plain `lWP`.
+holds the commitment `untilI falseN z 1 True False` (`mainRes`); `loopRun` is a fair run of the
+two loops (`loopRun_fairScheduling`). No theorem here assumes the rule: thread `0`'s loop by the
+rule would need the coinduction hypothesis after a step whose continuation is a plain `lWP`.
 See `docs/paper-correspondence.md`, §6.
 -/
 
@@ -126,10 +126,13 @@ end Counters
 
 /-! ## The invariant -/
 
-/-- The namespaces of the invariant, of the untils of thread `1` and of thread `0`'s
-commitment. -/
+/-- The namespace of the invariant. -/
 def invN : Namespace := nroot.@"paradox_inv"
+
+/-- The namespace of the untils of thread `1`. -/
 def untilN : Namespace := nroot.@"paradox_until"
+
+/-- The namespace of thread `0`'s commitment. -/
 def falseN : Namespace := nroot.@"paradox_false"
 
 theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
@@ -357,16 +360,13 @@ def mainRes : IProp GF :=
 instance mainRes_hasRank : HasRank (mainRes (GF := GF)) (Rank.succ (Rank.succ Rank.zero)) := by
   unfold mainRes; infer_instance
 
-/-- The postcondition of both threads. -/
-abbrev post : ThreadId → Val → IProp GF := fun _ _ => iprop(True)
-
 end Specs
 
-/-! ## Adequacy: "eventually `False`" -/
+/-! ## The resources and their guarantee -/
 
 section Guarantee
 
-/-- Eventually `False`. -/
+/-- Eventually `False`: the property that an adequacy theorem by the rule would conclude. -/
 def rMain : TrProp (EventCfg Exp State Empty) := ◇ₜ ⌜False⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ
 
 /-- What the resources guarantee (inferred): thread `0`'s `True U False`, and thread `1`'s first

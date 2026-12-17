@@ -26,9 +26,11 @@ namespace Lantana.HeapLang
 
 open Iris.ProgramLogic (ToVal)
 
+/-- A heap location: an integer address, so that locations can be offset. -/
 @[ext]
 structure Loc where
   mk ::
+  /-- The address. -/
   n : Int
 deriving Inhabited, Repr, DecidableEq
 
@@ -125,6 +127,7 @@ instance : Pos.Countable Loc where
   decode p := ((Pos.Countable.decode p : Option Int)).map Loc.mk
   decode_encode _ := by simp [Pos.Countable.decode_encode]
 
+/-- A binder of `rec`: anonymous or a named variable. -/
 inductive Binder where
   | anon
   | named (name : String)
@@ -176,6 +179,7 @@ instance : Pos.Countable BaseLit where
     | _ => none
   decode_encode l := by cases l <;> simp [Pos.Countable.decode_encode]
 
+/-- The unary operators: negation (boolean or bitwise) and arithmetic minus. -/
 inductive UnOp where
   | neg
   | minus
@@ -192,6 +196,7 @@ instance : Pos.Countable UnOp where
     | _ => none
   decode_encode op := by cases op <;> simp [Pos.Countable.decode_encode]
 
+/-- The binary operators. -/
 inductive BinOp where
   /- We use "tdiv" and "tmod" instead of "div" and "mod" to
       better match the behavior of 'real' languages:
@@ -357,6 +362,7 @@ noncomputable instance : Pos.Countable Exp := .ofInjective Exp.enc Exp.enc_inj
 
 noncomputable instance : Pos.Countable Val := .ofInjective Val.enc Val.enc_inj
 
+/-- The expression is a value. -/
 def Exp.isVal : Exp → Bool
   | .val _ => true
   | _ => false
@@ -394,6 +400,7 @@ instance : Coe Unit BaseLit where
 
 attribute [coe] BaseLit.int BaseLit.bool BaseLit.loc
 
+/-- The substitution of `v` for the variable `x` in `e`, stopping at the binders of `x`. -/
 def Exp.substStr (x : String) (v : Val) (e : Exp) : Exp :=
   match e with
   | .val _ => e
@@ -420,6 +427,7 @@ def Exp.substStr (x : String) (v : Val) (e : Exp) : Exp :=
   | .label t e' => .label t (e'.substStr x v)
   | .chooseNat => .chooseNat
 
+/-- The substitution of `v` for the binder `x` in `e`: none for the anonymous binder. -/
 def Exp.subst (x : Binder) (v : Val) (e : Exp) : Exp :=
   if let .named x := x then Exp.substStr x v e else e
 
@@ -428,6 +436,7 @@ def BaseLit.isUnboxed : BaseLit → Bool
   | .poison => false
   | _ => true
 
+/-- Unboxed values: an unboxed literal, or an injection of one. -/
 def Val.isUnboxed : Val → Bool
   | .lit l => l.isUnboxed
   | .injL (.lit l) => l.isUnboxed
@@ -440,6 +449,7 @@ def Val.compareSafe (v1 v2 : Val) : Bool :=
   v1.isUnboxed || v2.isUnboxed
 
 section Derived
+/-- A stuck expression: `0` applied to `0`. -/
 def Exp.stuck : Exp := Exp.app (.ofVal <| .lit <| .int 0) (.ofVal <| .lit <| .int 0)
 
 @[simp]
@@ -447,6 +457,7 @@ theorem Exp.stuck_subst {x v} : Exp.substStr x v Exp.stuck = Exp.stuck := by
   simp [Exp.stuck, Exp.substStr]
   simp only [substStr, ofVal]
 
+/-- `assert e`: `()` if `e` is `true`, stuck otherwise. -/
 def Exp.assert (e : Exp) := Exp.if e (.ofVal <| .lit .unit) Exp.stuck
 
 @[simp]

@@ -43,9 +43,10 @@ def main : Val :=
     let r := v(&Flag.wait) x;
     r)
 
-/-- The namespaces of the main thread's commitments: to return, to create a flag and a
-handoff. -/
+/-- The namespace of the main thread's commitment to return. -/
 def returnN : Namespace := nroot.@"return"
+
+/-- The namespace of the main thread's commitment to create a flag and a handoff. -/
 def flagN : Namespace := nroot.@"handoff_client_flag"
 
 /-! ## The task -/
@@ -91,13 +92,21 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   (F : FlagSpec GF flagTr tokenTr)
 
+/-- What the main thread commits to: a flag and a handoff exist. -/
+abbrev flagAndHandoff : IProp GF :=
+  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
+    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank F) b γ ℓ))
+
+instance flagAndHandoff_hasRank :
+    HasRank (flagAndHandoff F) (Rank.succ (Rank.succ F.rank)) := by
+  unfold flagAndHandoff; infer_instance
+
 /-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
-          finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
-            (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank F) b γ ℓ)) }}}
+          finallyI flagN kc 1 (flagAndHandoff F) }}}
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
@@ -279,15 +288,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   · ipureintro
     rfl
 
-/-- What the main thread `i` commits to: a flag and a handoff exist. -/
-abbrev flagAndHandoff : IProp GF :=
-  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
-    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank F) b γ ℓ))
-
-instance flagAndHandoff_hasRank :
-    HasRank (flagAndHandoff F) (Rank.succ (Rank.succ F.rank)) := by
-  unfold flagAndHandoff; infer_instance
-
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗
@@ -302,8 +302,8 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
 
-/-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them. -/
+/-- From the main thread's token, its running handle, its empty set of children and its empty
+bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -359,8 +359,8 @@ end Spec
 
 section Guarantee
 
-/-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1`, and
-then `1`; in particular, the receiver thread runs the task `set x`. -/
+/-- The main thread `i` returns `1`, and a flag gets created that is always `0` until `1`, or
+`1`; in particular, the receiver thread runs the task `set x`. -/
 def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
@@ -440,8 +440,8 @@ theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State
   iexact Hwp
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a handoff cell gets created that
-from then on always holds `NONE` or a task. -/
+gets created that is always `0` until `1`, or `1`, and a handoff cell gets created that from
+then on always holds `NONE` or a task. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rHandoff τ :=

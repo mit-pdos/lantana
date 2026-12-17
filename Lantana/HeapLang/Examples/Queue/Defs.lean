@@ -72,8 +72,10 @@ abbrev vCell (x : Val) (l : Loc) : Val := hl_val(some((&x, #l)))
 /-- The queue `((hptr, tptr), lock)`. -/
 abbrev vQueue (lhptr ltptr : Loc) (tl : Val) : Val := hl_val(((#lhptr, #ltptr), &tl))
 
-/-- The namespaces of the queue and of its invariant. -/
+/-- The namespace of the queue. -/
 def queueN : Namespace := nroot.@"queue"
+
+/-- The namespace of the queue's invariant. -/
 def invN : Namespace := queueN.@"invariant"
 
 /-! ## Ghost state -/
@@ -86,6 +88,7 @@ class QueueG (GF : WorldSig) where
 
 attribute [reducible, instance] QueueG.queueG QueueG.dataG
 
+/-- The ghost names of a queue. -/
 structure QueueName where
   /-- The ticket lock. -/
   tl : TicketLockName

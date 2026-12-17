@@ -87,19 +87,26 @@ section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
+omit [TicketLockG GF] [QueueG GF] in
+/-- What `putTask ql f a` asks besides the queue's handle: the thread's bill `G` with fuel of the
+measure `μ`, the task's obligations `B` among the children `K` of the parent `p`, a unit of fuel
+for each of them two layers above the queue's layer `ℓ`, and the task in the family `X`. -/
+abbrev putPre (X : lwp.Hyp Exp Val GF) (μ : Measure) (i : ThreadId) (G : OblIds) (p : Parent)
+    (K B : OblIds) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem) : IProp GF :=
+  iprop(threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
+    ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+    ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask r X ℓ f a B)
+
 /-- Putting a task in the family `X`: its obligations `B` move into the queue. -/
 theorem putTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (i : ThreadId) (G : OblIds)
     (p : Parent) (K B : OblIds) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
-          thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-          ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask r X ℓ f a B ∗
-          isTaskQueueOf r X ql γ ℓ }}}
+    ⊢@{IProp GF} l{{{ putPre r X μ i G p K B ℓ ql f a C ∗ isTaskQueueOf r X ql γ ℓ }}}
         hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
   obtain ⟨μe, he⟩ := Queue.enqueue_spec (GF := GF)
   refine ⟨100 + μe, fun X i G p K B γ ℓ ql f a C => ?_⟩
-  iintro %Φ !> ⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask, #IQ⟩ HΦ
+  iintro %Φ !> ⟨⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩, #IQ⟩ HΦ
   icases (Obl.fuel_add_set G _ 100 μe).mp $$ HF with ⟨HF, Fe⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold putTask
@@ -443,9 +450,7 @@ def putMeasure : Measure := Classical.choose (putTask_spec (GF := GF) r)
 
 theorem putTask_spec_putMeasure : ∀ (X : lwp.Hyp Exp Val GF) (i : ThreadId) (G : OblIds)
     (p : Parent) (K B : OblIds) (γ : QueueName) (ℓ : Layer) (ql f a : Val) (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
-          thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 (putMeasure r)) ∗ Par.kids p K ∗
-          ⌜B ⊆ K⌝ ∗ ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask r X ℓ f a B ∗
+    ⊢@{IProp GF} l{{{ putPre r X (putMeasure r) i G p K B ℓ ql f a C ∗
           isTaskQueueOf r X ql γ ℓ }}}
         hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
@@ -457,10 +462,7 @@ theorem putTask_spec_putMeasure : ∀ (X : lwp.Hyp Exp Val GF) (i : ThreadId) (G
 the caller. -/
 abbrev putSpec (ql : Val) (ℓ : Layer) : lwp.CallSpec Exp Val GF :=
   .triples (A := OblIds × Parent × OblIds × OblIds × Val × Val × List ECtxItem)
-    (fun W (G, p, K, B, f, a, C) i =>
-      iprop(threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
-        ([∗set] g ∈ G, Obl.fuel g 1 (putMeasure r)) ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-        ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗ isTask r W ℓ f a B))
+    (fun W (G, p, K, B, f, a, C) i => putPre r W (putMeasure r) i G p K B ℓ ql f a C)
     (fun (_, _, _, _, f, a, _) => hl(v(&putTask) v(&ql) v(&f) v(&a))) (fun _ => ⊤)
     (fun (G, p, K, B, _, _, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
       thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ B)))
@@ -474,17 +476,15 @@ family of the caller's judgment at its guarded hypothesis. -/
 theorem putSpec_call (ql : Val) (ℓ : Layer) {J : lwp.CallSpec Exp Val GF}
     [hJ : (putSpec r ql ℓ).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (i : ThreadId) (G : OblIds)
     (p : Parent) (K B : OblIds) (f a : Val) (C : List ECtxItem) :
-    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
-          thKids i G ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 (putMeasure r)) ∗
-          Par.kids p K ∗ ⌜B ⊆ K⌝ ∗ ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗
-          isTask r (lwp.judgment .NotStuck J g₁ g₁) ℓ f a B }}}
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{
+          putPre r (lwp.judgment .NotStuck J g₁ g₁) (putMeasure r) i G p K B ℓ ql f a C }}}
         hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
   iintro %Φ !> ⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩ HΦ
   iapply lwp.CallSpec.lwp_call_triples hJ.le (G, p, K, B, f, a, C) Std.LawfulSet.subset_refl rfl
   isplitl [HT HKi HG HF HK HFB Htask]
-  · dsimp only
+  · dsimp only [putPre]
     iframe
     ipureintro
     exact hBK
@@ -510,7 +510,8 @@ theorem putSpec_implementedBy (ql : Val) (γ : QueueName) (ℓ : Layer) :
     dsimp only
     iintro ⟨#IQ, HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩
     iapply putTask_spec_putMeasure r W i G p K B γ ℓ ql f a C $$ [HT HKi HG HF HK HFB Htask]
-    · iframe
+    · dsimp only [putPre]
+      iframe
       isplitr
       · ipureintro
         exact hBK
@@ -540,8 +541,8 @@ every task runs is expressed by obligations. -/
 
 section Guarantee
 
-/-- The guarantee of a task queue: that of its queue. -/
-def taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) := queueTrSpec ql
+/-- The guarantee of a task queue: that of its queue (so `Queue.release_progress` applies). -/
+abbrev taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) := queueTrSpec ql
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
@@ -556,14 +557,5 @@ instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : Queu
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isTaskQueueOf r X ql γ ℓ⟩
 
 end Guarantee
-
-/-! ## Progress of the task queue's lock, at the level of traces -/
-
-/-- Every `putTask` or `runTask` that takes the queue's lock eventually releases it. -/
-theorem release_progress (ql : Val) (τ : Trace (EventCfg Exp State Empty))
-    (h : taskQueueTrSpec ql τ) :
-    ∃ lhptr ltptr next curr : Loc,
-      ql = vQueue lhptr ltptr (vLock next curr) ∧ releaseProgress next curr τ :=
-  Queue.release_progress ql τ h
 
 end Lantana.HeapLang.Examples.TaskQueue

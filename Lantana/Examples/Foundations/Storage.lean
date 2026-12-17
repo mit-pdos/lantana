@@ -31,7 +31,7 @@ variable {GF : WorldSig.{u}} [InvGS GF] {P : IProp GF} {r : GF.I} [HasRank P r]
 
 /-- The handle of an invariant of rank `r` has rank `Rank.succ r`, and the handle of an
 invariant that holds it `Rank.succ (Rank.succ r)`. -/
-example : HasRank (inv N' (inv N P)) (Rank.succ (Rank.succ r)) := inferInstance
+theorem inv_inv_hasRank : HasRank (inv N' (inv N P)) (Rank.succ (Rank.succ r)) := inferInstance
 
 /-- An invariant holds the handle of an invariant: from `P`, allocate `inv N P`, then the invariant
 that holds that handle, one rank up. -/

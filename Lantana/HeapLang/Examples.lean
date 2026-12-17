@@ -40,4 +40,11 @@ public import Lantana.HeapLang.Examples.QueueProviders
 public import Lantana.HeapLang.Examples.QueueClaims
 public import Lantana.HeapLang.Examples.QueueClaimsClient
 
-/-! # The examples of HeapLang: the case studies of the paper, their clients and their libraries -/
+/-! # The examples of HeapLang: the case studies of the paper, their clients and their libraries
+
+The flags (`Flag`, `FlagStable`, the interface `FlagSpec`) and their clients (`FlagClient`, `Coin`,
+`FlagFork`, `Nondet`, `CertDischarge`, and the `…FlagStableClient` routes); the handoff cell and
+the task queue with their clients (`Handoff`, `Queue`, `TaskQueue`, `QueueEnvelope` and the queue
+routes); the ticket locks (`TicketLock`, `TicketLock2`, `TicketLockMono`, `TicketLock2Iface`) and
+their clients; the witnesses of limits (`NonstrictMove`, `Paradox`, `Flag.flagRun`). `World` and
+`Cameras` give the closed world. See `docs/paper-correspondence.md`, §6. -/

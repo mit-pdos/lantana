@@ -80,7 +80,7 @@ theorem get?_toMap_length (tp : ThreadPool Exp) :
 
 end ThreadPool
 
-section
+section StateInterp
 variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
 /-- Exact ownership of thread `i`'s expression: `e` in the context `C`. -/
@@ -170,6 +170,22 @@ theorem pointsTo_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : 
   ipureintro
   exact h
 
+/-- A points-to is two halves. -/
+theorem pointsTo_halves (l : Loc) (v : Option Val) :
+    l ↦ v ⊣⊢@{PROP} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v := by
+  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : PROP)).fractional
+    (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at h
+  exact h
+
+/-- A points-to is a quarter and three quarters. -/
+theorem pointsTo_quarters (l : Loc) (v : Option Val) :
+    l ↦ v ⊣⊢@{PROP} l ↦{.own Qp.quarter} v ∗ l ↦{.own Qp.threeQuarters} v := by
+  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : PROP)).fractional
+    Qp.quarter Qp.threeQuarters
+  rw [Qp.quarter_add_threeQuarters] at h
+  exact h
+
 theorem threadExpr_stateInterp (σ : State) (tp : ThreadPool Exp) (i : ThreadId)
     (C : List ECtxItem) (e : Exp) :
     stateInterp (PROP := PROP) σ tp ∗ threadExpr i C e ⊢ ⌜ThreadExprSat i C e σ tp⌝ := by
@@ -184,7 +200,7 @@ theorem genHeapInterp_lookup (σ : State) (l : Loc) (dq : DFrac) (v : Option Val
   iintro ⟨⟨%m, -, Hh, -⟩, Hl⟩
   iapply ghost_map_lookup $$ Hh Hl
 
-end
+end StateInterp
 
 /-- The state interpretation class of HeapLang: it ignores the events, of which there are
 none. -/
@@ -199,7 +215,7 @@ instance instLantanaGS {Lv : Type _} {PROP : Type _} {GS : GSig} [GhostG PROP GS
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-section
+section Unfold
 variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
 theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) :
@@ -207,7 +223,7 @@ theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) 
       genHeapInterp σ.heap ∗ threadMapAuth tp :=
   .rfl
 
-end
+end Unfold
 
 /-- A pure step of thread `i` updates its token and the pool together. -/
 instance threadExpr_pureExecSI {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}
@@ -254,6 +270,13 @@ abbrev stepPre (i : ThreadId) (G R : OblIds) : PROP :=
 abbrev stepPost (i : ThreadId) (G R : OblIds) : PROP :=
   iprop(thCarriers i G ∗ Wit.creds R)
 
+/-- The effect on the heap of a step of the redex `e₁` from the resources `H`: from every heap
+`e₁` is reducible, and each of its steps forks no thread and ends in a value `v`, with `Ψ v`. -/
+def HeapStep (e₁ : Exp) (H : PROP) (Ψ : Val → PROP) : Prop :=
+  ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
+    ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
+      ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v
+
 /-- A step of the redex `e₁` that forks no thread, ends in a value and, by thread `i`, grants
 nothing, given its effect `hstep` on the heap and the resources `H`. -/
 theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
@@ -261,9 +284,7 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
       (efs : List Exp), tp[i]? = some (fill K e₁) → BaseStep e₁ σ₁ e₂ σ₂ efs →
       Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
     (H : PROP) (Ψ : Val → PROP) (Φ : Val → PROP)
-    (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
-      ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
-        ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
+    (hstep : HeapStep e₁ H Ψ) :
     threadExpr i C e₁ ∗ stepPre i G R ∗ H ∗
       (∀ v, threadExpr i C (.val v) ∗ stepPost i G R ∗ Ψ v -∗ Φ v)
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
@@ -320,9 +341,7 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
 effect `hstep` on the heap and the resources `H`. -/
 theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .chooseNat) (H : PROP)
     (Ψ : Val → PROP) (Φ : Val → PROP)
-    (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
-      ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
-        ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
+    (hstep : HeapStep e₁ H Ψ) :
     threadExpr i C e₁ ∗ stepPre i G R ∗ H ∗
       (∀ v, threadExpr i C (.val v) ∗ stepPost i G R ∗ Ψ v -∗ Φ v)
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} :=

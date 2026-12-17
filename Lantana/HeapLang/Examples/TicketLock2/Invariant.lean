@@ -67,9 +67,13 @@ structure TicketLockName where
   /-- The level of the lock. -/
   γc : GName
 
-/-- The namespaces of the lock, of its invariant and of the unlock obligations. -/
+/-- The namespace of the lock. -/
 def ticketLockN : Namespace := nroot.@"ticket_lock"
+
+/-- The namespace of the lock invariant. -/
 def invN : Namespace := ticketLockN.@"inv"
+
+/-- The namespace of the unlock obligations' commitments. -/
 def eventuallyN : Namespace := ticketLockN.@"eventually"
 
 theorem eventuallyN_subset : (↑eventuallyN : CoPset) ⊆ ⊤ \ ↑invN := by
@@ -183,7 +187,7 @@ instance isFairLock_hasRank (tl : Val) (γ : TicketLockName) (R : IProp GF) {r :
     [HasRank R r] : HasRank (isFairLock tl γ R) (Rank.succ (Rank.succ r)) := by
   unfold isFairLock; infer_instance
 
-/-- The fraction `dq` of the level `ℓ` of the lock (notation `γ ↪LOCK{dq} ℓ`). -/
+/-- The fraction `dq` of the level `ℓ` of the lock. -/
 abbrev ownFairLockLevel (γ : TicketLockName) (ℓ : Layer) (dq : DFrac) : IProp GF :=
   lockLevel γ.γc dq ℓ
 

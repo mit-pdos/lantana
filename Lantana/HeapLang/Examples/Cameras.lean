@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.PrimitiveLaws
+public import Lantana.HeapLang.Adequacy
 public import Lantana.Trace.Cameras
 public import Lantana.BaseLogic.Ghost.GhostVar
 public import Lantana.BaseLogic.Ghost.MonoNat
@@ -16,9 +16,9 @@ public import Lantana.Prelude.OrdinalLevel
 
 `exG Idx`, the cameras of the examples with fairness assumptions indexed by `Idx`: those of the
 temporal layer of HeapLang, HeapLang's heap and thread map, and those of the examples. Its
-instances need no model of the logic. The file also allocates HeapLang's ghost state for an
-initial state and hands the initial threads their pieces, over any model of the logic. The tower
-world of the examples is built from `exG` in `Lantana/HeapLang/Examples/World.lean`. -/
+instances need no model of the logic. The allocation of HeapLang's ghost state and the pieces of
+the initial threads are in `Lantana/HeapLang/Adequacy.lean`. The tower world of the examples is
+built from `exG` in `Lantana/HeapLang/Examples/World.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -63,14 +63,6 @@ variable {Idx : Type}
 
 /-! ## HeapLang -/
 
-/-- The cameras of HeapLang's ghost state, before allocation: the heap (with its meta data)
-and the thread-expression map. -/
-class HeapStateGpreS_gen (G : GSig) where
-  [genHeapPre : genHeapPreS_gen Loc (Option Val) G HeapF]
-  [threadMapPre : GhostMapG_gen G ThreadId Exp ThreadMap]
-
-attribute [reducible, instance] HeapStateGpreS_gen.genHeapPre HeapStateGpreS_gen.threadMapPre
-
 instance : HeapStateGpreS_gen (exG Idx) where
   genHeapPre :=
     { heap := ⟨Ghost.ElemG.ofEqLift 14 rfl⟩
@@ -94,53 +86,5 @@ instance : LockLevelG_gen (exG Idx) := ⟨Ghost.ElemG.ofEqLift 40 rfl⟩
 instance : GhostMapG_gen (exG Idx) Int OblId IntMap := ⟨Ghost.ElemG.ofEqLift 41 rfl⟩
 
 instance : GhostMapG_gen (exG Idx) Int Bool IntMap := ⟨Ghost.ElemG.ofEqLift 42 rfl⟩
-
-/-! ## Allocating HeapLang's ghost state -/
-
-section Alloc
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [HeapStateGpreS_gen G]
-
-/-- The ghost state of HeapLang from its names. -/
-abbrev _root_.Lantana.HeapLang.HeapStateGS_gen.ofNames (γh γm γt : GName) : HeapStateGS_gen G where
-  genHeap := ⟨γh, γm⟩
-  threadMap := inferInstance
-  threadMapName := γt
-
-/-- Allocation of HeapLang's ghost state for the state `σ` and the pool `tp`: the state
-interpretation, a points-to and a meta token for each location of `σ`, and a token for each
-thread of `tp`. -/
-theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
-    ⊢@{PROP} |==> ∃ _ : HeapStateGS_gen G, HeapLang.stateInterp σ tp ∗
-      bigSepM (M := HeapF) (fun l v => l ↦ v) σ.heap ∗
-      bigSepM (M := HeapF) (fun l _ => metaToken l ⊤) σ.heap ∗
-      ([∗list] j ↦ e ∈ tp, threadExpr j [] e) := by
-  imod genHeap_init_names (L := Loc) (V := Option Val) (G := G) (H := HeapF) σ.heap with
-    ⟨%γh, %γm, Hh, Hpts, Hmeta⟩
-  imod ghost_map_alloc (G := G) (K := ThreadId) (V := Exp) (H := ThreadMap)
-    (ThreadPool.toMap tp) with ⟨%γt, Ha, Hfr⟩
-  imodintro
-  iexists Lantana.HeapLang.HeapStateGS_gen.ofNames γh γm γt
-  isplitl [Hh Ha]
-  · unfold HeapLang.stateInterp
-    iframe
-  iframe Hpts Hmeta
-  unfold ThreadPool.toMap
-  ihave Hfr := (BigSepM.bigSepM_map_seq (PROP := PROP) (M' := ThreadMap) (start := 0)
-    (l := tp)).mp $$ Hfr
-  unfold threadExpr
-  simp only [Nat.zero_add, ProgramLogic.EctxItemLanguage.fill_nil]
-  iexact Hfr
-
-end Alloc
-
-/-- The pieces of the initial threads that the adequacy theorems hand, for HeapLang: no thread
-is crashed (`init_threads_of_not_crashed`), so every thread gets its running handle, its empty
-children and its empty bill. -/
-theorem init_threads {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
-    {Idx : Type} [ModelGS_gen Idx G] (σ : State) (tp : ThreadPool Exp) :
-    ([∗list] j ∈ List.range tp.length,
-        (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{PROP}
-      [∗list] j ∈ List.range tp.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅ :=
-  init_threads_of_not_crashed fun _ ⟨e, _, hc⟩ => not_crashed e σ hc
 
 end Lantana.HeapLang.Examples

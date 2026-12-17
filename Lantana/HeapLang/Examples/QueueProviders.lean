@@ -29,7 +29,7 @@ open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (Runs putMeasure)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
-  ℓq_cond taskRank decrRes mainPost rMain rQueue tp0 σ0)
+  one_lt_ℓq taskRank decrRes mainPost rMain rQueue tp0 σ0)
 open Lantana.HeapLang.Examples.QueueEnvelope (QueueKey RunData runRes retRes taskFamily isClaimQueue
   runs_of_lwp runs_or isTask_taskFamily)
 open Lantana.HeapLang.Examples.QueueClient (decrClaim decrClaim_lwp isTask_decrReentrant
@@ -38,10 +38,10 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 /-! ## The reentrant client -/
 
-section Client
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
+section Client
 /-- The family of the captures of the reentrant task runs, by its body proof
 (`QueueClient.decrClaim_lwp`). -/
 theorem runs_decrClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
@@ -75,8 +75,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} :=
   QueueClient.main_spec _ (fun _ => .rfl) (decrClaim_lwp decrClaim fun _ => .rfl)
 
-/-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them. -/
+/-- From the main thread's token, its running handle, its empty set of children and its empty
+bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -90,7 +90,6 @@ end Client
 /-! ## Adequacy -/
 
 section Adequacy
-
 /-- The initial resources and the `lWP` of the main thread, in the closed world. -/
 theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
@@ -105,7 +104,7 @@ theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State 
   QueueClient.init decrClaim (fun _ => .rfl) (decrClaim_lwp decrClaim fun _ => .rfl) hs hi
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
+gets created that is always `0` until `1`, or `1`, and a task queue gets created whose lock
 makes release progress. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
@@ -138,9 +137,6 @@ def submitDecr : Val :=
   hl_val(λ a, let q := fst(fst(a)); v(&TaskQueue.putTask) q v(&decrReentrant) a)
 
 section Providers
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [QueueG GF]
-
 /-- The measure of the submitter. -/
 abbrev submitMeasure : Measure := 100 + putMeasure (taskRank (Flag.spec (GF := GF)))
 
@@ -156,14 +152,14 @@ def submitClaim (c : QueueKey) : IProp GF :=
 
 /-- Submission of the submitter into the family of every knowledge that holds its claims, from its
 resource alone. -/
-theorem isTask_submitDecr (G : QueueKey → IProp GF) (hG : ∀ c, submitClaim c ⊢ G c) (q : Val)
+theorem isTask_submitDecr (Γ : QueueKey → IProp GF) (hΓ : ∀ c, submitClaim c ⊢ Γ c) (q : Val)
     (z : Loc) (k : OblId) (n : Int) :
     Obl.fuel k ℓf 1 ∗ decrRes Flag.spec k z n ⊢
-      Task.isTask (taskRank Flag.spec) (taskFamily G q ℓq) ℓq submitDecr (vArg q z n) {k} :=
-  isTask_taskFamily (taskRank Flag.spec) G q ℓq
+      Task.isTask (taskRank Flag.spec) (taskFamily Γ q ℓq) ℓq submitDecr (vArg q z n) {k} :=
+  isTask_taskFamily (taskRank Flag.spec) Γ q ℓq
     ⟨submitDecr, vArg q z n, {k}, 1, submitMeasure (GF := GF)⟩
-    (· = hl_val(#())) HasRank.fits ℓq_cond fun x => by
-      refine BIBase.Entails.trans ?_ (hG (submitKey (GF := GF) q z k n x))
+    (· = hl_val(#())) HasRank.fits one_lt_ℓq fun x => by
+      refine BIBase.Entails.trans ?_ (hΓ (submitKey (GF := GF) q z k n x))
       unfold submitClaim
       iintro H
       iexists z, k, n
@@ -174,17 +170,17 @@ theorem isTask_submitDecr (G : QueueKey → IProp GF) (hG : ∀ c, submitClaim c
 /-- The body of the submitter, a plain `lWP` at every knowledge that holds the claims of the
 reentrant task: it puts the task at `n`, submitted from its resource
 (`QueueClient.isTask_decrReentrant`), moving `k` into the queue with the unit of fuel it holds. -/
-theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (c : QueueKey)
+theorem submitClaim_lwp (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c ⊢ Γ c) (c : QueueKey)
     (γ : QueueName) (i : ThreadId) :
-    submitClaim c ∗ isClaimQueue (taskRank Flag.spec) G c.q γ c.ℓ ∗ runRes c i ⊢
+    submitClaim c ∗ isClaimQueue (taskRank Flag.spec) Γ c.q γ c.ℓ ∗ runRes c i ⊢
       lWP c.expr @ i; ⊤ {{ retRes c i }} := by
   obtain ⟨q, ℓ, d, x, ret⟩ := c
   unfold submitClaim runRes
   iintro ⟨⟨%z, %k, %n, %hc, Fk1, HD⟩, #IQ, HT, HKi, HG, HF, HK, %hK⟩
   dsimp only at hc
   cases hc
-  icases (Obl.fuel_add_set x.H _ 100 (putMeasure (taskRank Flag.spec))).mp $$ HF with ⟨HF, Fp⟩
-  ihave HF := Obl.fuels_init x.H 100 _ $$ HF
+  icases (Obl.fuel_add_set x.bill _ 100 (putMeasure (taskRank Flag.spec))).mp $$ HF with ⟨HF, Fp⟩
+  ihave HF := Obl.fuels_init x.bill 100 _ $$ HF
   unfold submitDecr
   lwp_step HT HG HF
   lwp_expr_simp
@@ -194,16 +190,17 @@ theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_expr_simp
-  iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily G q ℓq) i x.H x.p x.T
-    {k} γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
-  · iframe HT HKi HG Fp HK IQ
+  iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily Γ q ℓq) i x.bill x.p
+    x.kids {k} γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
+  · dsimp only [TaskQueue.putPre]
+    iframe HT HKi HG Fp HK IQ
     isplitr
     · ipureintro
       exact hK
     isplitl [Fk1]
     · iapply BigSepS.bigSepS_singleton.mpr
       iexact Fk1
-    iapply isTask_decrReentrant G hG q z k n $$ HD
+    iapply isTask_decrReentrant Γ hΓ q z k n $$ HD
   · iintro ⟨HT, HKi, HG, HK⟩
     unfold retRes
     iframe
@@ -216,8 +213,8 @@ abbrev linkedClaim (c : QueueKey) : IProp GF := iprop(decrClaim c ∨ submitClai
 /-- The linked queue runs, by the body proofs of its two providers. -/
 theorem runs_linkedClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
     Runs (taskRank (Flag.spec (GF := GF))) (taskFamily linkedClaim q ℓ) q γ ℓ :=
-  runs_or _ decrClaim submitClaim (fun G hG _ => decrClaim_lwp G hG)
-    (fun G hG _ => submitClaim_lwp G hG) q γ ℓ
+  runs_or _ decrClaim submitClaim (fun Γ hΓ _ => decrClaim_lwp Γ hΓ)
+    (fun Γ hΓ _ => submitClaim_lwp Γ hΓ) q γ ℓ
 
 theorem isTask_linkedClaim_decrReentrant (q : Val) (z : Loc) (k : OblId) (n : Int) :
     decrRes (Flag.spec (GF := GF)) k z n ⊢

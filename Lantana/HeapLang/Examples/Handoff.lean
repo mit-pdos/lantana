@@ -47,8 +47,10 @@ def vSome (f a : Val) : Val := hl_val(some((&f, &a)))
 /-- The unit value. -/
 def vUnit : Val := hl_val(#())
 
-/-- The namespaces of the handoff and of its invariant. -/
+/-- The namespace of the handoff. -/
 def handoffN : Namespace := nroot.@"handoff"
+
+/-- The namespace of the handoff's invariant. -/
 def alwaysN : Namespace := handoffN.@"always"
 
 /-! ## Ghost state -/
@@ -66,10 +68,10 @@ structure HandoffName where
 
 /-! ## The invariant -/
 
-section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
+section Invariant
 /-- The receiver `g`'s inbox. A sent task waits in a container `c` below the inbox, at the
 layer `ℓt` of the task's fuel; `c` holds the task's obligations and the fuel of the receiver for
 running it. -/
@@ -108,14 +110,13 @@ instance isHandoff_persistent (b : Loc) (γ : HandoffName) (ℓ : Layer) :
     Persistent (isHandoff rt b γ ℓ) := by
   unfold isHandoff; infer_instance
 
-/-- What the handoff exports: the cell always holds `NONE` or a task `SOME (f, a)`; the task's
-resources and the obligations have no trace content. -/
+/-- The guarantee of `handoffInv`, state by state: the cell holds `NONE`, or a task
+`SOME (f, a)` (a task sent, or a task taken: the inferred form keeps both disjuncts); the
+task's resources and the obligations have no trace content. -/
 def handoffInvTrSpec (b : Loc) : TrProp (EventCfg Exp State Empty) :=
-  (TrProp.state (PointsToSat b (.own (1 : Qp).half) vNone) ∧ₜ ⌜True⌝ₜ) ∨ₜ
-    (∃ₜ (f : Val) (a : Val), TrProp.state (PointsToSat b (.own 1) (vSome f a)) ∧ₜ
-      ⌜True⌝ₜ) ∨ₜ
-    (∃ₜ (f : Val) (a : Val), TrProp.state (PointsToSat b (.own 1) (vSome f a)) ∧ₜ
-      ⌜True⌝ₜ)
+  (pointsToTr b vNone (.own (1 : Qp).half) ∧ₜ ⌜True⌝ₜ) ∨ₜ
+    (∃ₜ (f : Val) (a : Val), pointsToTr b (vSome f a) ∧ₜ ⌜True⌝ₜ) ∨ₜ
+    (∃ₜ (f : Val) (a : Val), pointsToTr b (vSome f a) ∧ₜ ⌜True⌝ₜ)
 
 /-- The invariant's guarantee as an instance, at every rank: it has no temporal formula. -/
 instance guarOfAt_handoffInv (b : Loc) (γd : GName) (ℓ : Layer) {s : GF.I} :
@@ -173,9 +174,6 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [HandoffG GF] [FairChoices Idx] (rt : GF.I)
-
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/
 theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
@@ -394,25 +392,17 @@ end Specs
 /-! ## The handoff cell, at the level of traces -/
 
 section Traces
-
-/-- The cell `b` holds `v` in the current state of the trace (any fraction). -/
-def trCell (b : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
-  ∃ₜ dq : DFrac, TrProp.state (PointsToSat b dq v)
-
-theorem trCell_intro (b : Loc) (dq : DFrac) (v : Val) :
-    TrProp.state (PointsToSat b dq v) ⊆ trCell b v :=
-  fun _ h => ⟨dq, h⟩
-
 /-- At all times the cell is empty or holds a task. -/
 def handoffTr (b : Loc) : TrProp (EventCfg Exp State Empty) :=
-  □ₜ (trCell b vNone ∨ₜ ∃ₜ (f : Val) (a : Val), trCell b (vSome f a))
+  □ₜ (pointsToTr b vNone ∨ₜ ∃ₜ (f : Val) (a : Val), pointsToTr b (vSome f a))
 
+/-- The fraction of the cell is not visible on traces. -/
 theorem handoffInvTrSpec_handoffTr (b : Loc) : (□ₜ handoffInvTrSpec b) ⊆ handoffTr b := by
   intro τ h m hm
   rcases h m hm with ⟨h, _⟩ | ⟨f, a, h, _⟩ | ⟨f, a, h, _⟩
-  · exact .inl ⟨.own (1 : Qp).half, h⟩
-  · exact .inr ⟨f, a, .own 1, h⟩
-  · exact .inr ⟨f, a, .own 1, h⟩
+  · exact .inl h
+  · exact .inr ⟨f, a, h⟩
+  · exact .inr ⟨f, a, h⟩
 
 end Traces
 

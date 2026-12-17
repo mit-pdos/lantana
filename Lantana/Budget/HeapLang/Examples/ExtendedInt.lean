@@ -10,7 +10,7 @@ public import Lantana.Budget.Core.Ranks
 
 /-! # Integers extended with `±∞`, with units
 
-The specification `lwp_lt` of `Lantana.HeapLang.Examples.ExtendedInt` with `Budget.unit` in place
+The specification `lt_spec` of `Lantana.HeapLang.Examples.ExtendedInt` with `Budget.unit` in place
 of a measure: `lt` has a depth and holds with funds of every layer.
 See `docs/budget.md`, §8. -/
 
@@ -29,7 +29,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/
-theorem lwp_lt (L : Layer) (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
+theorem lt_spec (L : Layer) (x y : ExtInt) (i : ThreadId) (G : OblIds) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) ∗ thCarriers i G ∗
           Budget.unit G L ltDepth }}}
         hl(v(&lt) v(&(intoVal x)) v(&(intoVal y))) @ i

@@ -9,7 +9,7 @@ public import Lantana.Examples.Events.Run
 
 /-! # A language whose steps emit events: the property and the end-to-end theorem
 
-`gEvents`: always, the events so far are those the state determines. An `alwaysI` holding
+`rEvents`: always, the events so far are those the state determines. An `alwaysI` holding
 `True` guarantees it, by the rule `guarAt_stateEvents` (`guar_alwaysI_events`) or by the class
 `StateEventsFact` and the inferred guarantee. `adequacy`: on every fairly scheduled behavior of
 the counter from the state `0`, at every position, the events so far are those the state of that
@@ -25,16 +25,10 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana
 open scoped Lantana.TrProp
 
-/-- Always, the events so far are those the state determines. -/
-def gEvents : TrProp (EventCfg Exp St Nat) :=
-  □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n
-
-/-- At every position, the events so far are those the state determines. -/
+/-- Always, the events so far are those the state determines: the guarantee, and the property
+adequacy concludes. -/
 def rEvents : TrProp (EventCfg Exp St Nat) :=
   □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n
-
-theorem gEvents_external_subset : gEvents ⊆ rEvents :=
-  TrProp.subset_refl _
 
 /-- The namespace of the always. -/
 def eventsN : Namespace := nroot.@"events"
@@ -51,7 +45,7 @@ theorem guar_true_stateEvents :
     ipureintro
     exact h
 
-theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ gEvents :=
+theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ rEvents :=
   guarAt_alwaysI_valid (Rank.lt_succ _) guar_true_stateEvents
 
 /-- The state interpretation and `True` determine the events so far. -/
@@ -64,8 +58,9 @@ instance stateEventsFact_true :
     ipureintro
     exact h
 
-/-- The same guarantee, inferred. -/
-example : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ
+/-- The guarantee of `guar_alwaysI_events`, inferred from the class `StateEventsFact`
+(`stateEventsFact_true`). -/
+theorem guar_alwaysI_events_inferred : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ
     □ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n :=
   IntoGuarAt.into_guar
 
@@ -77,8 +72,8 @@ that position that are not `2` modulo `3`. The events recorded at position `0` a
 theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.count], 0)) :
     ∀ k, Trace.events ⟨k, τ.seq⟩ = (List.range (τ.seq k).cfg.2).filter fun m => m % 3 ≠ 2 := by
-  have h := lwp_adequacy_temporal (GF := EventsGF) (Idx := Empty) 0 [.count] gEvents rEvents
-    gEvents_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit ?_
+  have h := lwp_adequacy_temporal (GF := EventsGF) (Idx := Empty) 0 [.count] rEvents rEvents
+    (TrProp.subset_refl _) τ hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit ?_
   · intro k
     exact h k (hpos ▸ Nat.zero_le k)
   · intro _ _

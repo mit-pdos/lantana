@@ -295,8 +295,8 @@ theorem gClient_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp Sta
   · iapply guar_clientRes
   iframe
 
-/-- In every fair behavior from the initial configuration, the flag is `0` until it is `1`, and
-then `1`, the writer returns `()` and the reader returns `1`. -/
+/-- In every fair behavior from the initial configuration, the flag is always `0` until `1`, or
+`1`, the writer returns `()` and the reader returns `1`. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ :=

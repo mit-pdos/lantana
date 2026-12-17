@@ -22,8 +22,7 @@ See `docs/budget.md`, §8. -/
 namespace Lantana.HeapLang.Examples.TicketLockMono.Budgeted
 
 open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.TicketLock (vz vLock ticketLockN invN eventuallyN tokenN TicketInfo
-  TMap q14)
+open Lantana.HeapLang.Examples.TicketLock (vz vLock ticketLockN invN eventuallyN tokenN TicketInfo)
 open Lantana.HeapLang.Examples.TicketLock.Budgeted (initDepth releaseDepth deleteDepth acquireDepth)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal Lantana.AuthMra
 open scoped Iris.Std.PartialMap

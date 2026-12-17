@@ -26,10 +26,13 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 
 /-! ## Namespaces -/
 
-/-- The namespace of the example: the registry's below `registryN`, the membership invariant at
-`membersN`. -/
+/-- The namespace of the example. -/
 def groupN : Namespace := nroot.@"crashGroup"
+
+/-- The namespace of the registry's invariants. -/
 def registryN : Namespace := groupN.@"registry"
+
+/-- The namespace of the membership invariant. -/
 def membersN : Namespace := groupN.@"members"
 
 theorem registryN_subset : (↑registryN : CoPset) ⊆ ⊤ \ ↑membersN := by

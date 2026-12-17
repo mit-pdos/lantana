@@ -51,21 +51,26 @@ instance freed_stateFact (l : Loc) (dq : DFrac) :
 
 open scoped Lantana.TrProp
 
+/-- `l ↦{dq} v` as a trace property: `l` holds `v` in the current state. The fraction is not
+visible on traces; it is an argument so that the property is the one inferred from `l ↦{dq} v`. -/
+abbrev pointsToTr (l : Loc) (v : Val) (dq : DFrac := .own 1) :
+    TrProp (EventCfg Exp State Empty) :=
+  TrProp.state (PointsToSat l dq v)
+
 /-- A freed location as a trace property. -/
 abbrev freedTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   TrProp.state (FreedSat l)
 
-theorem pointsToTr_agree (l : Loc) (dq₁ dq₂ : DFrac) (v₁ v₂ : Val) :
-    (TrProp.state (PointsToSat l dq₁ v₁) ∧ₜ TrProp.state (PointsToSat l dq₂ v₂) :
-      TrProp (EventCfg Exp State Empty)) ⊆ ⌜v₁ = v₂⌝ₜ := by
-  intro τ ⟨h₁, h₂⟩
+theorem pointsToTr_agree {l : Loc} {v₁ v₂ : Val} {dq₁ dq₂ : DFrac}
+    {τ : Trace (EventCfg Exp State Empty)} (h₁ : pointsToTr l v₁ dq₁ τ)
+    (h₂ : pointsToTr l v₂ dq₂ τ) : v₁ = v₂ := by
   simp only [TrProp.state, TrProp.stateEvents, PointsToSat] at h₁ h₂
-  exact (by simpa using h₁.symm.trans h₂ : v₁ = v₂)
+  simpa using h₁.symm.trans h₂
 
-theorem state_pointsToSat_freedSat {l : Loc} {dq : DFrac} {v : Val}
-    {τ : Trace (EventCfg Exp State Empty)}
-    (h₁ : TrProp.state (PointsToSat l dq v) τ) (h₂ : TrProp.state (FreedSat l) τ) : False := by
-  simp only [TrProp.state, TrProp.stateEvents, PointsToSat, FreedSat] at h₁ h₂
-  exact absurd (h₁.symm.trans h₂) (by simp)
+theorem not_freedTrSpec_of_pointsToTr {l : Loc} {v : Val} {dq : DFrac}
+    {τ : Trace (EventCfg Exp State Empty)} (h : pointsToTr l v dq τ) : ¬ freedTrSpec l τ := by
+  intro h₂
+  simp only [TrProp.state, TrProp.stateEvents, PointsToSat, FreedSat] at h h₂
+  exact absurd (h.symm.trans h₂) (by simp)
 
 end Lantana.HeapLang

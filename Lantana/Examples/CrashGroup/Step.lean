@@ -102,7 +102,7 @@ theorem FactsHold.kill {tp : ThreadPool Exp} {l : List Fact} (h : FactsHold true
 
 /-! ## The state interpretation across steps -/
 
-section
+section Interp
 variable {GF : WorldSig} [GroupGS GF]
 
 theorem groupInterp_set {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {e₁ e : Exp}
@@ -154,7 +154,7 @@ theorem groupInterp_kill {σ : St} {tp : ThreadPool Exp} (hi : tp[0]? = some .ki
     ipureintro
     exact hl.kill.set hi Exp.noConfusion .ret
 
-end
+end Interp
 
 /-! ## The step rule -/
 

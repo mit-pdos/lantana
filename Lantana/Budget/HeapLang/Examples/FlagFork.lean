@@ -38,10 +38,10 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ Budget.unit {kr, kc} L mainDepth ∗ ⌜kr ≠ kc⌝ ∗
           oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
-          finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) }}}
+          finallyI flagN kc 1 someFlag }}}
         hl(v(&main) #()) @ i
-      l{{{ (r : Val), RET r; threadExpr i [] hl(&r) ∗ ⌜r = v42⌝ ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) r }}} := by
+      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
+        lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
@@ -126,13 +126,10 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   imodintro
   iapply HΦ
   iframe HT
-  isplitr
-  · ipureintro
-    rfl
   isplitl
   · iexact Hd
   · ipureintro
-    trivial
+    rfl
 
 /-- The layer of the obligations of the main thread, whose funds are of the layer `2`. -/
 abbrev mainLayer : Layer := 3
@@ -140,7 +137,7 @@ abbrev mainLayer : Layer := 3
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) : IProp GF :=
   iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗
-    finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
+    finallyI flagN kc 1 someFlag ∗
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
       Budget.seed {kr, kc} mainLayer))
 
@@ -163,8 +160,7 @@ theorem main_pre (i : ThreadId) :
   imod finallyI_alloc (E := ⊤) (.thread i) _ _ mainLayer 1 $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) %_ %inferInstance
-    with Uc
+  imod Akc $$ %⊤ %flagN %(someFlag (GF := GF)) %_ %inferInstance with Uc
   have hne : kr ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
@@ -195,11 +191,8 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %r ⟨-, %hr, Hd, -⟩
-  isplitl
-  · iexact Hd
-  · ipureintro
-    exact hr
+  iintro %v ⟨-, H⟩
+  iexact H
 
 end Spec
 
@@ -222,7 +215,7 @@ end Guarantee
 section Adequacy
 
 /-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
-flag gets created that is `0` until it is `1`, and then `1`. -/
+flag gets created that is always `0` until `1`, or `1`. -/
 theorem main_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ := by

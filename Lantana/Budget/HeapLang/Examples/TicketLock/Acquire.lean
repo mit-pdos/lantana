@@ -55,7 +55,7 @@ theorem acquire_mine (L : Layer) (i : ThreadId) (G : OblIds) (γ : TicketLockNam
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗
       Budget.gas G L (Depth.inner []) ℵ -∗ Budget.gas {gu} ℓ (Depth.inner []) ℵ -∗
       oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ 1 -∗
-      curr ↦{.own q34} some (vz my) -∗ R -∗
+      curr ↦{.own Qp.threeQuarters} some (vz my) -∗ R -∗
       finallyI eventuallyN κu (1 : Qp).half (released curr my R) -∗
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by

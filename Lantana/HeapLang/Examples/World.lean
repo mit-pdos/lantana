@@ -31,19 +31,7 @@ with its instance in `Cameras.lean`, or by an instance of its class at the end o
 
 universe u
 
-namespace Lantana.WorldSig.withLabels
-
-/-- The cameras of HeapLang's ghost state at a closed world are those of its cameras. -/
-instance heapStateGpreS {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
-    [NoStepIndex.NativeLabel U] [h : HeapLang.Examples.HeapStateGpreS_gen G] :
-    HeapLang.Examples.HeapStateGpreS_gen (WorldSig.withLabels G U).G := h
-
-end Lantana.WorldSig.withLabels
-
 namespace Lantana.HeapLang.Examples
-
-/-- The cameras of HeapLang's ghost state, before allocation, at a world. -/
-abbrev HeapStateGpreS (GF : WorldSig.{u}) := HeapStateGpreS_gen GF.G
 
 open Iris Iris.BI Iris.Std NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang
@@ -61,8 +49,8 @@ variable {Idx : Type}
 /-- The cameras of the ticket lock (slots 51–55). -/
 instance : TicketLock.TicketLockG (ExFairGF Idx) where
   ticketG := ⟨(ElemG.ofEqLift 51 rfl : ElemG (ExFairGF Idx)
-    (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap))⟩
-  oblG := ⟨(ElemG.ofEqLift 52 rfl : ElemG (ExFairGF Idx) (MapR Int (Option OblId) TicketLock.TMap))⟩
+    (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) IntMap))⟩
+  oblG := ⟨(ElemG.ofEqLift 52 rfl : ElemG (ExFairGF Idx) (MapR Int (Option OblId) IntMap))⟩
   tokenG := { elemG := ElemG.ofEqLift 53 rfl }
   configG := ElemG.ofEqLift 54 rfl
   aliveG := { elemG := ElemG.ofEqLift 55 rfl }

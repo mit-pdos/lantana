@@ -65,11 +65,10 @@ AT_WORLD = ("Lantana/BaseLogic/Ranks/AtWorld.lean", "Lantana/ProgramLogic/Ranks.
 # Files that define a world or cameras over a ghost signature, with the reason.
 WORLDS = {
     "Lantana/HeapLang/Examples/Cameras.lean":
-        "the cameras `exG` of the examples and the allocation of HeapLang's ghost state, over a "
-        "ghost signature and any model: the foundations examples read them at the flat model",
+        "the cameras `exG` of the examples, over a ghost signature: the foundations examples "
+        "read them at the flat model",
     "Lantana/HeapLang/Examples/World.lean":
-        "the closed world `ExFairGF` of the examples: the class `HeapStateGpreS` of `exG` at a "
-        "world and the classes of the examples at the closed world",
+        "the closed world `ExFairGF` of the examples and the classes of the examples at it",
     "Lantana/ToyMach/System/World.lean":
         "the closed world `ToyGF` of the toy's cameras `toyG`, their instances at it, and adequacy "
         "at it",

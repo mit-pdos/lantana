@@ -73,7 +73,7 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   imodintro
   iapply BigSepL.bigSepL_singleton.mpr
   iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ [HT HB]
-  · iapply main_lwp flatDec Sum.inl (fun _ _ => rfl) (nroot.@"cell") k 0
+  · iapply main_lwp flatDec Sum.inl (fun _ _ => rfl) k 0
     iframe
   iintro %v ⟨%hv, -, -⟩
   imod Th.terminate ⊤ 0 $$ HA HK with #Hd
@@ -112,7 +112,7 @@ theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeh
   rw [show List.range [main k].length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HB⟩
   ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
-  imod main_live flatDec Sum.inl (fun _ _ => rfl) (nroot.@"cell") k 0 Sum.inr hret
+  imod main_live flatDec Sum.inl (fun _ _ => rfl) k 0 Sum.inr hret
     $$ HT HA HK HB with ⟨%o, HP, Hwp⟩
   imodintro
   iexists Level.succ Level.zero, _

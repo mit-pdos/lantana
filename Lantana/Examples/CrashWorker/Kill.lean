@@ -24,10 +24,13 @@ open Lantana (ghost_var_update_halves)
 
 /-! ## Namespaces -/
 
-/-- The namespaces of the shared invariant and of the finallies: the finally on `j` is in
-`oblN.@j`. -/
+/-- The namespace of the example. -/
 def crashN : Namespace := nroot.@"crash"
+
+/-- The namespace of the shared invariant. -/
 def invN : Namespace := crashN.@"inv"
+
+/-- The namespace of the finallies: the finally on `j` is in `oblN.@j`. -/
 def oblN : Namespace := crashN.@"obl"
 
 theorem invN_subset : (↑invN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
@@ -115,7 +118,7 @@ instance crashInv_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
 
 end Inv
 
-section
+section DoneOrCrashed
 variable {GF : WorldSig} [CrashGS GF]
 
 theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF} doneOrCrashed := by
@@ -135,7 +138,7 @@ theorem stVar_doneOrCrashed_fin (q : Qp) (b : Bool) :
   ipureintro
   exact .inr rfl
 
-end
+end DoneOrCrashed
 
 /-! ## The killer -/
 

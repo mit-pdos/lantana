@@ -51,10 +51,16 @@ abbrev vz (n : Int) : Val := .lit (.int n)
 /-- The lock `(next, curr)`. -/
 abbrev vLock (next curr : Loc) : Val := .pair (.lit (.loc next)) (.lit (.loc curr))
 
-/-- The namespaces of the lock. -/
+/-- The namespace of the lock. -/
 def ticketLockN : Namespace := nroot.@"ticket_lock"
+
+/-- The namespace of the lock invariant. -/
 def invN : Namespace := ticketLockN.@"inv"
+
+/-- The namespace of the holders' commitments to release. -/
 def eventuallyN : Namespace := ticketLockN.@"ev"
+
+/-- The namespace of the token's invariant. -/
 def tokenN : Namespace := ticketLockN.@"token"
 
 theorem invN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) : (↑invN : CoPset) ⊆ E :=
@@ -75,9 +81,6 @@ theorem eventuallyN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) :
 and the measure of the unlock obligation it will get; `none` once served. -/
 abbrev TicketInfo := Option (OblId × Layer × Measure)
 
-/-- Finite maps from tickets. -/
-abbrev TMap (V : Type _) := Std.ExtTreeMap Int V compare
-
 /-- The cameras of the ticket lock: the ticket map, the map of unlock obligations, the ghost
 variable of the lock token, the authoritative layer of the lock (`AuthMra` on layers) and the
 alive token (a ghost variable of `Unit`). -/
@@ -91,6 +94,7 @@ class TicketLockG (GF : WorldSig) where
 attribute [reducible, instance] TicketLockG.ticketG TicketLockG.oblG TicketLockG.tokenG
   TicketLockG.configG TicketLockG.aliveG
 
+/-- The ghost names of a lock. -/
 structure TicketLockName where
   /-- The ticket map. -/
   γt : GName
@@ -206,10 +210,14 @@ structure NextCell (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
     [FairChoices Idx] where
   /-- The lock invariant's part of `next ↦ n`. -/
   own : Loc → Int → IProp GF
+  /-- The part has rank at most one. -/
   own_hasRank (next : Loc) (n : Int) : HasRank (own next n) (Rank.succ Rank.zero)
+  /-- Inside the lock invariant, the part opens to `next ↦ n` for `faa` and closes at
+  `n + 1`. -/
   faa (E : CoPset) (next : Loc) (n : Int) : ↑ticketLockN ⊆ E →
     own next n ⊢ |={E \ ↑invN, ∅}=>m next ↦ some (vz n) ∗
       (next ↦ some (vz (n + 1)) -∗ |={∅, E \ ↑invN}=>m own next (n + 1))
+  /-- After the lock is deleted, the part opens to `next ↦ n` for `free`. -/
   free (E : CoPset) (next : Loc) (n : Int) : ↑ticketLockN ⊆ E →
     own next n ⊢ |={E, ∅}=>m next ↦ some (vz n) ∗
       (next ↦ (none : Option Val) -∗ |={∅, E}=>m True)
@@ -220,10 +228,6 @@ section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
-
-/-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
-abbrev q14 : Qp := Qp.quarter
-abbrev q34 : Qp := Qp.threeQuarters
 
 omit [TicketLockG GF] in
 /-- The lock invariant keeps `next ↦ n`. -/
@@ -253,7 +257,7 @@ abbrev NextCell.pointsTo : NextCell GF where
 /-- The holder's part of `curr` after its release, and the lock's resource: what the holder's
 `finallyI` promises. -/
 abbrev released (curr : Loc) (c : Int) (R : IProp GF) : IProp GF :=
-  iprop(curr ↦{.own q34} some (vz (c + 1)) ∗ R)
+  iprop(curr ↦{.own Qp.threeQuarters} some (vz (c + 1)) ∗ R)
 
 /-- The lock token's invariant: nobody holds the lock (the full ghost variable), or the holder of
 ticket `c + 1` (half of the variable) with its part of `curr` and its unlock obligation `κ`, to
@@ -261,7 +265,7 @@ be incremented eventually. -/
 def lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r] :
     IProp GF :=
   iprop(∃ c : Int, (γk ↪VAR c) ∨
-    (∃ κ : OblId, (γk ↪VAR{.own (1 : Qp).half} c) ∗ curr ↦{.own q34} some (vz c) ∗
+    (∃ κ : OblId, (γk ↪VAR{.own (1 : Qp).half} c) ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
         finallyI eventuallyN κ (1 : Qp).half (released curr c R)))
 
@@ -290,7 +294,7 @@ def nextOwner (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
   iprop(∃ (g : OblId) (μ : Measure),
     (γt ↪◯MAP[c + 1]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
     finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗ oblKids g {κ} ∗ oblKids κ ∅ ∗
-    Obl.fuel κ ℓ μ ∗ curr ↦{.own q34} some (vz c) ∗ R)
+    Obl.fuel κ ℓ μ ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗ R)
 
 instance nextOwner_hasRank (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c : Int) (ℓ : Layer) (κ : OblId) : HasRank (nextOwner γt curr R c ℓ κ) (Rank.succ r) := by
@@ -300,7 +304,7 @@ instance nextOwner_hasRank (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} 
 obligation `κ`. -/
 def holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c n : Int) : IProp GF :=
-  iprop((⌜c = n⌝ ∗ curr ↦{.own q34} some (vz c) ∗ R) ∨
+  iprop((⌜c = n⌝ ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗ R) ∨
     (⌜c < n⌝ ∗ ∃ (ℓ : Layer) (κ : OblId), layerLb γc ℓ ∗ Wit.layer κ ℓ ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
         finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗
@@ -310,11 +314,12 @@ instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r :
     [HasRank R r] (c n : Int) : HasRank (holderSt γt γo γc curr R c n) (Rank.succ r) := by
   unfold holderSt; infer_instance
 
-/-- The alive branch of the lock invariant, which keeps `next` by `X`. -/
+/-- The alive branch of the lock invariant, which keeps `next` by `X` and a quarter of `curr`
+(the holder has the other three quarters). -/
 def lockInvAlive (X : NextCell GF) (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
     {r : GF.I} [HasRank R r] : IProp GF :=
-  iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
-    X.own next n ∗ curr ↦{.own q14} some (vz c) ∗ (γt ↪●MAP tickets) ∗
+  iprop(∃ (n c : Int) (tickets : IntMap TicketInfo) (obls : IntMap (Option OblId)),
+    X.own next n ∗ curr ↦{.own Qp.quarter} some (vz c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗
@@ -578,7 +583,7 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : G
     omega
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketInfo)
+theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : IntMap TicketInfo)
     (v : TicketInfo) (h : get? tickets (n + 1) = none) :
     ([∗map] t ↦ _x ∈ tickets, ticketSt (GF := GF) γt γo γc c n t) ⊢
       ticketSt γt γo γc c (n + 1) (n + 1) -∗
@@ -588,7 +593,7 @@ theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketI
   iframe Ht
   iapply BigSepM.bigSepM_mono (fun _ => ticketSt_mono_n γt γo γc _ (by omega)) $$ HM
 
-theorem dom_insert_succ {V : Type _} {m : TMap V} {n : Int}
+theorem dom_insert_succ {V : Type _} {m : IntMap V} {n : Int}
     (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hn : 0 ≤ n) (v : V) :
     get? m (n + 1) = none ∧ ∀ t, (get? (insert m (n + 1) v) t).isSome ↔ 0 ≤ t ∧ t ≤ n + 1 := by
   refine ⟨?_, fun t => ?_⟩
@@ -599,7 +604,7 @@ theorem dom_insert_succ {V : Type _} {m : TMap V} {n : Int}
   · rw [LawfulPartialMap.get?_insert_isSome, h t]
     omega
 
-theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
+theorem dom_insert_same {V : Type _} {m : IntMap V} {n k : Int}
     (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hk : 0 ≤ k ∧ k ≤ n) (v : V) :
     ∀ t, (get? (insert m k v) t).isSome ↔ 0 ≤ t ∧ t ≤ n := by
   intro t
@@ -608,7 +613,7 @@ theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
 /-- The states of the tickets do not depend on the values of the ticket map. -/
-theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : TMap TicketInfo} {k : Int}
+theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : IntMap TicketInfo} {k : Int}
     {x : TicketInfo} (hk : get? tickets k = some x) (v : TicketInfo) :
     ([∗map] t ↦ _x ∈ tickets, ticketSt (GF := GF) γt γo γc c n t) ⊢
       [∗map] t ↦ _x ∈ insert tickets k v, ticketSt γt γo γc c n t := by
