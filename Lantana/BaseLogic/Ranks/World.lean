@@ -252,6 +252,12 @@ abbrev IProp (GF : WorldSig.{u}) : Type (u + 1) :=
 abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
   Ghost.ElemG GF.G A
 
+namespace ElemG
+
+export Ghost.ElemG (ofEq ofLift ofEqLift)
+
+end ElemG
+
 /-- The propositions that fit at the rank `r`. The world comes first, so that a numeral `r` is
 elaborated at its rank order. -/
 abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF // Fits r P}
@@ -262,12 +268,6 @@ The package's rank classes and their lemmas, exported into `Lantana`; the order 
 that the package leaves to core, and the instances of `RankEq` at a `max`. -/
 
 export NoStepIndex (Rank HasRank Fits RankEq RankLe)
-
-namespace ElemG
-
-export Ghost.ElemG (ofEq ofLift ofEqLift)
-
-end ElemG
 
 namespace Rank
 
