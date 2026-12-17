@@ -12,13 +12,11 @@ public import Lantana.BaseLogic.BigOp
 
 /-! # The ghost state of witnesses
 
-Every obligation has a witness with a persistent *bound* and *credits* (the bounded-credit
-camera `BCred Fuel` of `Algebra/BCred.lean`, under a per-obligation ghost name recorded in a
-persistent name map). The invariant `owit W` holds, for every assigned witness `k` with bound
-`b`, credits `α ≥ b` (so credits can be split off whenever a witness makes progress); for
-discharged witnesses it holds the persistent `OSat.discharged k`. The pure relation between
-obligations and witnesses is `OWitInv` (`ModelRel.lean`).
-See `docs/model.md`, §8.
+Every obligation has a witness with a persistent bound and credits, in the bounded-credit camera
+`BCred Fuel` (`Algebra/BCred.lean`) under a ghost name of its own, recorded in a persistent name
+map. The invariant `owit W` holds, for every assigned witness with bound `b`, credits `α ≥ b`, so
+that credits can be split off whenever a witness makes progress; for a discharged witness it
+holds the persistent `OSat.discharged k`. See `docs/model.md`, §8.
 -/
 
 @[expose] public noncomputable section
@@ -123,7 +121,6 @@ theorem names_insert {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (γ
   iintro Ha
   iapply ghost_map_insert_persist k γ hk $$ Ha
 
-/-- Allocation of the credit camera of a new witness `k` with bound and credits `a`. -/
 theorem names_alloc {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (a : Fuel) :
     namesAuth Ns ⊢@{PROP} |==> ∃ γ, namesAuth (insert Ns k γ) ∗ bound k a ∗ cred k a := by
   iintro Ha
@@ -145,7 +142,6 @@ theorem names_alloc {Ns : OblMap GName} {k : OblId} (hk : get? Ns k = none) (a :
 
 /-! ### Credits -/
 
-/-- Two pieces of the credit camera of `k` are under the same name. -/
 private theorem cred_combine (k : OblId) (x y : BCred Fuel) :
     (∃ γ, names k γ ∗ credOwn γ x) ∗ (∃ γ, names k γ ∗ credOwn γ y) ⊢@{PROP}
       ∃ γ, names k γ ∗ credOwn γ (x • y) := by
@@ -194,7 +190,6 @@ theorem cred_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ 
     cred k a₂ ⊢@{PROP} |==> (cred k a₀ ∗ cred k a₁) :=
   (cred_mono h).trans (BIUpdate.mono (cred_split k a₀ a₁).mp)
 
-/-- Split off a positive credit. -/
 theorem cred_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     cred k a₁ ⊢@{PROP} |==> (cred k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ cred k c) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
@@ -215,14 +210,12 @@ instance cred_fromSep (k : OblId) (a₀ a₁ : Fuel) :
     FromSep (cred (PROP := PROP) k (a₀ +ₕ a₁)) (cred k a₀) (cred k a₁) where
   from_sep := (cred_split k a₀ a₁).mpr
 
-/-- Zero credits come for free from any credits (`a = a +ₕ 0`). -/
 theorem cred_zero (k : OblId) (a : Fuel) : cred k a ⊢@{PROP} cred k a ∗ cred k 0 := by
   have h := (cred_split (PROP := PROP) k a 0).mp
   rwa [Ordinal.nadd_zero] at h
 
 /-! ### Bounds -/
 
-/-- A bound may be raised (`creditBound a₁ ≼ creditBound a₀` for `a₀ ≤ a₁`). -/
 theorem bound_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     bound k a₀ ⊢@{PROP} bound k a₁ := by
   unfold bound
@@ -231,7 +224,6 @@ theorem bound_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
   iframe Hn
   iapply credOwn_mono (BCred.creditBound_inc h) $$ H
 
-/-- The credits are below the bound. -/
 theorem compare (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} ⌜a₁ ≤ a₀⌝ := by
   unfold bound cred
@@ -241,7 +233,6 @@ theorem compare (k : OblId) (a₀ a₁ : Fuel) :
   ipureintro
   exact BCred.creditBound_credit_valid_compare.mp hv
 
-/-- Spending credits lowers the bound. -/
 theorem cred_spend (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ bound k a₂ := by
   unfold bound cred
@@ -257,7 +248,6 @@ theorem cred_spend (k : OblId) (a₀ a₁ : Fuel) :
     iframe Hn
     iexact H
 
-/-- Spending positive credits strictly lowers the bound. -/
 theorem cred_spend_of_pos {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₂ < a₀⌝ ∗ bound k a₂ := by
   iintro H
@@ -362,8 +352,6 @@ theorem owit_alloc_witness_discharged {W : Witnesses} {k : OblId} (hk : get? W k
 
 /-! ### Rounds -/
 
-/-- Witnesses may decrease: the lemma every round uses to re-establish the invariant for the
-environment's choice of witnesses. -/
 theorem owit_mono {W₁ W₂ : Witnesses} (h : Witnesses.Mono W₁ W₂) :
     owit W₁ ⊢@{PROP} owit W₂ := by
   unfold owit
@@ -387,7 +375,6 @@ theorem owit_mono {W₁ W₂ : Witnesses} (h : Witnesses.Mono W₁ W₂) :
       · exact .rfl
     iapply bigSepM_mapForall2 h hpt $$ HM
 
-/-- A progress round of the assigned witnesses yields a positive credit for each of them. -/
 theorem owit_progress {W₁ W₂ : Witnesses}
     (h : Witnesses.CondProgress Witness.CondAssigned W₁ W₂) :
     owit W₁ ⊢@{PROP} |==> (owit W₂ ∗ [∗map] k ↦ w ∈ W₁, OWit.witCredit k w) := by
@@ -439,12 +426,10 @@ theorem owit_progress {W₁ W₂ : Witnesses}
   rw [← h.1.isSome_iff k]
   exact hdom k
 
-/-- Any progress round keeps the invariant. -/
 theorem owit_progress_any {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : Witnesses.CondProgress C W₁ W₂) : owit W₁ ⊢@{PROP} owit W₂ :=
   owit_mono (Witnesses.condProgress_mono h)
 
-/-- Discharging a witness needs no update: the credits are dropped. -/
 theorem owit_discharge {W : Witnesses} {k : OblId} {a : Fuel} (hk : get? W k = some (.assigned a)) :
     owit W ∗ OSat.discharged k ⊢@{PROP} owit (insert W k .discharged) := by
   unfold owit
@@ -467,7 +452,6 @@ theorem owit_discharge {W : Witnesses} {k : OblId} {a : Fuel} (hk : get? W k = s
     iframe HM
     iexact Hd
 
-/-- Every witness yields zero credits. -/
 theorem owit_get_credit_zero (W : Witnesses) :
     owit W ⊢@{PROP} owit W ∗ [∗map] k ↦ w ∈ W, OWit.witCreditZero k w := by
   unfold owit
@@ -502,7 +486,6 @@ end Owit
     OWitGS_gen G where
   namesName := γ
 
-/-- Allocation of the ghost state of witnesses, with no witness, at the name `γ`. -/
 theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
     [OWitGpreS_gen G] :
     ⊢@{PROP} |==> ∃ γ : GName, letI := OWitGS_gen.ofName (G := G) γ; owit ∅ := by
@@ -519,7 +502,6 @@ theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen 
   · iapply BigSepM.bigSepM_empty.mpr
     iempintro
 
-/-- Allocation of the ghost state of witnesses, with no witness. -/
 theorem owit_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OWitGpreS_gen G] :
     ⊢@{PROP} |==> ∃ _ : OWitGS_gen G, owit ∅ := by
   imod owit_alloc_names (PROP := PROP) with ⟨%γ, H⟩

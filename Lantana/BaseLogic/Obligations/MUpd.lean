@@ -15,11 +15,10 @@ public import Lantana.BaseLogic.Obligations.OFair
 /-! # The model interpretation and the model update
 
 The ghost state `ModelGS_gen Idx` of the model, with fairness assumptions indexed by `Idx`, its
-interpretation `modelInterp h i Ω W FW n tc crashed`, the model update `mupd n P`, a least fixpoint
-of rounds that may add fairness witnesses, with its elimination `mupd_run`, and the
-two rounds of a physical step: `mprog`, which moves the fairness witnesses, with its run
-`mprog_run`, and `mphys` with its last stage `mcrash` and its run `mphys_run`.
-See `docs/model.md`, §5.
+interpretation `modelInterp`, the model update `mupd n P`, a least fixpoint of rounds that may
+add fairness witnesses, and the two rounds of a physical step: the progress round `mprog`, which
+moves the fairness witnesses, and the physical round `mphys`. Adequacy runs each of them against
+the model, choosing the witnesses. See `docs/model.md`, §5.
 -/
 
 @[expose] public noncomputable section
@@ -95,7 +94,6 @@ theorem modelInterp_owitInv' (h : List MEvent) (i : Nat) (Ω : Obligations) (W :
   ipureintro
   exact ⟨hI, hI⟩
 
-/-- A trivial round: the obligations do not change, the environment may lower the witnesses. -/
 theorem modelInterp_trivial_round (h : List MEvent) (i : Nat) (Ω : Obligations) (W₁ W₂ : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop)
     (hW : W₁.StayOrStep W₂) (hI₂ : OWitInvFair Ω W₂) :
@@ -212,7 +210,6 @@ theorem fupd_mupd (n : Nat) (P : PROP) : (|={∅}=> P) ⊢ mupd n P := by
 theorem mupd_intro (n : Nat) (P : PROP) : P ⊢ mupd n P :=
   fupd_intro.trans (fupd_mupd n P)
 
-/-- A fancy update at the empty mask before the model update is absorbed by a trivial round. -/
 theorem fupd_mupd_elim (n : Nat) (P : PROP) :
     (|={∅}=> mupd n P) ⊢ mupd n P := by
   iintro H
@@ -257,7 +254,6 @@ theorem mupd_read (n : Nat) (P : PROP) :
   iapply mupd_intro n P $$ HP
 
 omit [DecGS PROP K] in
-/-- A snapshot of the current obligation `k`. -/
 theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W : Witnesses}
     {FW : FairWitMap (Idx × FairWitness)} {n tc : Nat} {crashed : ThreadId → Prop} {k : OblId}
     {o : Obligation} (hk : get? Ω k = some o) :
@@ -267,7 +263,6 @@ theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W :
   iapply modelHistoryInterp_eventObl_now h i n Ω hk $$ HH
 
 omit [DecGS PROP K] in
-/-- What a snapshot says about the current model (`eventObl_modelHistoryInterp_lookup`). -/
 theorem modelInterp_eventObl_lookup (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) (j : Nat)
     (e : MEvent) (k : OblId) (o : Obligation) :
@@ -401,8 +396,6 @@ structure _root_.Lantana.ModelNames where
   toMHistGS := MHistGS_gen.ofName γ.mhist
   toOFairGS := OFairGS_gen.ofNames γ.ofair
 
-/-- Allocation of the model at fresh ghost names `γ`, with the counts of all fairness
-assumptions at `0`, at any crash map. -/
 theorem modelInterp_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type}
     [ModelGpreS_gen Idx G] (n : Nat) (crashed : ThreadId → Prop) :
     ⊢@{PROP} |==> ∃ γ : ModelNames, letI := ModelGS_gen.ofNames (G := G) γ
@@ -535,7 +528,6 @@ theorem mcrash_wand (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P 
   iframe HM
   iapply HPQ $$ HP
 
-/-- When the crash map does not change, the last stage of the physical round is trivial. -/
 theorem mcrash_intro (n tc : Nat) (crashed : ThreadId → Prop) (P : PROP) :
     P ⊢ mcrash n tc crashed crashed P := by
   unfold mcrash

@@ -13,12 +13,11 @@ public import Lantana.Prelude.FunMap
 
 /-! # The ghost state of fairness witnesses
 
-The grants of every assumption are counted: `OFair.counts` is the user's half of the exact
-counts, `OFair.count` its part for one assumption, `OFair.granted` a lower bound.  A witness
-(`OFair.wit`) records the count at its allocation and its bound; its credits are in the cameras
-of `OWit`.  The invariant `ofair FW` keeps the model's half; `ofair_extends` adds witnesses,
-`ofair_move` counts the grants of a step and gives every witness its `OFair.outcome`,
-`OFair.fuels` is the induction package.
+The grants of every assumption are counted: the user holds half of the exact counts, and a lower
+bound of a count is persistent. A witness records the count at its allocation and its bound; its
+credits are in the cameras of `OWit`. The invariant `ofair FW` keeps the model's half of the
+counts: a user round adds witnesses, and a step counts its grants and gives every witness its
+outcome. `OFair.fuels` is the induction package of a fairness witness.
 See `docs/fairness.md`, §3.
 -/
 
@@ -189,7 +188,6 @@ theorem counts_granted_le {c : FunMap Idx Nat} {f : Idx} {e e' : Nat} (h : c f =
   simp only [DiscreteFun.op_apply, h, Option.elim, discreteFunSingleton_self] at hf
   exact ((MonoNat.both_dfrac_valid _ _ _).mp hf).2
 
-/-- `counts` splits along families with disjoint domains. -/
 theorem counts_union {c₁ c₂ : FunMap Idx Nat} (h : ∀ f, c₁ f = none ∨ c₂ f = none) :
     counts (fun f => (c₁ f).or (c₂ f)) ⊣⊢@{PROP} counts c₁ ∗ counts c₂ := by
   unfold counts
@@ -209,7 +207,6 @@ theorem counts_congr {c c' : FunMap Idx Nat} (h : ∀ f, c f = c' f) :
     counts c ⊢@{PROP} counts c' := by
   rw [funext h]
 
-/-- The count of `f` alone is the bundle with `f` alone. -/
 theorem counts_singleton [DecidableEq Idx] (f : Idx) (e : Nat) :
     counts (insert ∅ f e) ⊣⊢@{PROP} count f e := by
   unfold counts count
@@ -219,7 +216,6 @@ theorem counts_singleton [DecidableEq Idx] (f : Idx) (e : Nat) :
     simp [FunMap.insert_apply, discreteFunSingleton, discreteFunInsert]
   · simp [FunMap.insert_apply, discreteFunSingleton, discreteFunInsert, hg, FunMap.empty_apply]
 
-/-- The count of `f` out of a bundle that has it. -/
 theorem counts_delete [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) : counts c ⊣⊢@{PROP} count f e ∗ counts (delete c f) := by
   refine (BiEntails.of_eq (congrArg counts (funext fun g => ?_))).trans
@@ -233,7 +229,6 @@ theorem counts_delete [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     · exact .inr (by simp [FunMap.delete_apply, hg])
     · exact .inl (by simp [FunMap.insert_apply, hg, FunMap.empty_apply])
 
-/-- The count of `f` into a bundle that does not have it. -/
 theorem counts_insert [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = none) : counts (insert c f e) ⊣⊢@{PROP} count f e ∗ counts c := by
   refine (counts_delete (by simp [FunMap.insert_apply])).trans (sep_congr_right ?_)
@@ -261,7 +256,6 @@ theorem cred_split (k : FairWitId) (a₀ a₁ : Fuel) :
     cred k (a₀ +ₕ a₁) ⊣⊢@{PROP} cred k a₀ ∗ cred k a₁ :=
   OWit.cred_split k a₀ a₁
 
-/-- Spending a positive credit strictly lowers the bound. -/
 theorem cred_spend_of_pos {k : FairWitId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₂ < a₀⌝ ∗ bound k a₂ :=
   OWit.cred_spend_of_pos h
@@ -341,7 +335,6 @@ private theorem countsAuth_counts_agree (E : Idx → Nat) (c : FunMap Idx Nat) :
   simp only [DiscreteFun.op_apply, h, Option.elim] at hf
   exact congrArg MaxNat.toNat ((MonoNat.auth_dfrac_op_valid _ _ _ _).mp hf).2
 
-/-- The counts of the assumptions granted by `mv` go up by one; the user presents them. -/
 private theorem countsAuth_counts_update (mv : Idx → CounterMove) (E E' : Idx → Nat)
     (hE : ∀ f, E' f = E f + (mv f).grants) (c : FunMap Idx Nat)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :
@@ -407,7 +400,6 @@ theorem ofair_lookup_wit (FW : FairWitMap (Idx × FairWitness)) (k : FairWitId) 
   · ipureintro
     exact hwf.2 k f e hk
 
-/-- The fairness witnesses of `R` are in `FW`. -/
 theorem ofair_lookup_witnesses (FW : FairWitMap (Idx × FairWitness)) (R : FairWitIds) :
     ofair FW ∗ ([∗set] k ∈ R, ∃ f e, OFair.wit k f e) ⊢@{PROP}
       ⌜∀ k, k ∈ R → (get? FW k).isSome⌝ := by
@@ -421,7 +413,6 @@ theorem ofair_lookup_witnesses (FW : FairWitMap (Idx × FairWitness)) (R : FairW
     simp [hw]
   · exact BI.pure_intro fun h => (hk h).elim
 
-/-- One waiting witness at a fresh id, at a count above a lower bound. -/
 private theorem ofair_insert {FW : FairWitMap (Idx × FairWitness)} {k : FairWitId}
     (hk : get? FW k = none) (f : Idx) (e₀ b : Nat) :
     ofair FW ∗ OFair.granted f e₀ ⊢@{PROP}
@@ -653,7 +644,6 @@ structure OFairNames where
   recordName := γ.record
   countsName := γ.counts
 
-/-- `ofair_alloc` at ghost names `γ`. -/
 theorem ofair_alloc_names {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G]
     [OFairGpreS_gen Idx G] :
     ⊢@{PROP} |==> ∃ γ : OFairNames, letI := OFairGS_gen.ofNames (Idx := Idx) (G := G) γ;
@@ -688,8 +678,6 @@ theorem ofair_alloc_names {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G
       iempintro
   · iexact HC
 
-/-- Allocation of the ghost state of fairness witnesses, with no witness and the counts of all
-assumptions at `0`. -/
 theorem ofair_alloc {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGpreS_gen Idx G] :
     ⊢@{PROP} |==> ∃ _ : OFairGS_gen Idx G,
       ofair (∅ : FairWitMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0 := by

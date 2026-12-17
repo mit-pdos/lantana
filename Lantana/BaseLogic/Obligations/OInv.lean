@@ -61,7 +61,6 @@ theorem oinv_acc (hN : ↑N ⊆ E) :
   iintro #I
   iapply inv_acc hN $$ I
 
-/-- Opening with any fraction of the assignment pins the assigned branch. -/
 theorem oinv_acc_assigned (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{PROP} |={E, E \ ↑N}=> ∀ q', assigned k q' -∗
       (assigned k q' ∗ assigned k q ∗ P) ∗ (variant k q P R ={E \ ↑N, E}=∗ True) := by
@@ -75,7 +74,6 @@ theorem oinv_acc_assigned (hN : ↑N ⊆ E) :
   · iexfalso
     iapply assigned_discharged_false k q' $$ [$A $D]
 
-/-- Opening with the discharge pins the discharged branch. -/
 theorem oinv_acc_discharged (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{PROP} |={E, E \ ↑N}=> discharged k -∗
       R ∗ (variant k q P R ={E \ ↑N, E}=∗ True) := by
@@ -89,7 +87,6 @@ theorem oinv_acc_discharged (hN : ↑N ⊆ E) :
     iapply assigned_discharged_false k q $$ [$A $D]
   · iexact HR
 
-/-- A persistent `R` can be read out of a discharged invariant. -/
 theorem oinv_acc_discharged_persistent [Persistent R] (hN : ↑N ⊆ E) :
     oinv N k q P R ⊢@{PROP} discharged k ={E}=∗ R := by
   iintro #I #D

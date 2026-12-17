@@ -10,16 +10,9 @@ public import Lantana.BaseLogic.Obligations.ModelRel
 
 Every live obligation is a node of the forest, with a parent: a thread of the pool or another
 live obligation. A node below an obligation `c` has the owner of `c` and strictly more fuel, so
-fuel decreases strictly towards the roots and the forest is acyclic for free.
-
-The parent map `Par : OblMap Parent` is the only data; the children of `p` are defined from it
-as the finite set `Forest.kids Par p` of the nodes whose parent is `p`
-(`mem_kids : x ∈ kids Par p ↔ get? Par x = some p`). Thread pools are a count `tc` of threads
-`0, …, tc - 1` (thread ids are positions in the pool).
-
-The subtree of a node `k` is `Forest.subtree Par k`, the finite set of `k` and of the nodes
-related to `k` by the transitive closure of the child relation (classical membership test).
-See `docs/model.md`, §1.
+fuel decreases strictly towards the roots and the forest is acyclic for free. The parent map
+`Par : OblMap Parent` is the only data: the children of a parent and the subtree of a node are
+defined from it. A pool is a count `tc` of threads `0, …, tc - 1`. See `docs/model.md`, §1.
 -/
 
 @[expose] public section
@@ -130,7 +123,6 @@ section Prog
 
 variable {Ω Ω' : Obligations} {i : ThreadId}
 
-/-- After a progress round of thread `i`, the obligations of `i` have less fuel. -/
 theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     {a : Fuel} (hx : get? Ω x = some (.assigned a i)) :
     ∃ a' t', get? Ω' x = some (.assigned a' t') ∧ a' < a := by
@@ -143,7 +135,6 @@ theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω
   · cases g' <;> simp_all [Obligation.Keep]
   · exact absurd rfl hn
 
-/-- After a progress round of thread `i`, the other obligations are unchanged. -/
 theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
     {g : Obligation}
     (hx : get? Ω x = some g) (hn : ¬Obligation.CondOwner i x g) : get? Ω' x = some g := by
@@ -152,7 +143,6 @@ theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω
   · exact absurd hc hn
   · exact e'
 
-/-- A progress round keeps the live obligations. -/
 theorem prog_live (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
     Ω.Live x ↔ Ω'.Live x := by
   constructor
@@ -262,7 +252,6 @@ theorem kids_eq_empty {Par : OblMap Parent} {p : Parent} :
   rw [eq_empty_iff_forall_not_mem]
   simp
 
-/-- The children of the new parent `p` of `k`. -/
 theorem kids_insert_self {Par : OblMap Parent} {k : OblId} {p : Parent} :
     kids (insert Par k p) p = {k} ∪ kids Par p :=
   LawfulSet.ext fun x => by
@@ -271,7 +260,6 @@ theorem kids_insert_self {Par : OblMap Parent} {k : OblId} {p : Parent} :
     · subst h; simp [get?_insert_eq]
     · rw [get?_insert_ne h]; exact ⟨.inr, fun h' => h'.elim (fun e => (h e.symm).elim) id⟩
 
-/-- The children of a parent `q` other than the new parent of `k`. -/
 theorem kids_insert_ne {Par : OblMap Parent} {k : OblId} {p q : Parent} (hpq : p ≠ q) :
     kids (insert Par k p) q = kids Par q \ {k} :=
   LawfulSet.ext fun x => by
@@ -290,7 +278,6 @@ theorem kids_delete {Par : OblMap Parent} {k : OblId} {q : Parent} :
 
 /-! ### Owned nodes -/
 
-/-- The owned nodes depend only on the owners of the nodes. -/
 theorem owned_ext {Ω Ω' : Obligations} {Par : OblMap Parent} {i : ThreadId}
     (h : ∀ x, (get? Par x).isSome → Ω'.ownerOf x = Ω.ownerOf x) :
     owned Ω' Par i = owned Ω Par i :=
@@ -298,7 +285,6 @@ theorem owned_ext {Ω Ω' : Obligations} {Par : OblMap Parent} {i : ThreadId}
     rw [mem_owned, mem_owned]
     exact ⟨fun ⟨h₁, h₂⟩ => ⟨h₁, h x h₁ ▸ h₂⟩, fun ⟨h₁, h₂⟩ => ⟨h₁, (h x h₁).symm ▸ h₂⟩⟩
 
-/-- The owned nodes depend only on the domain of `Par`. -/
 theorem owned_insert_of_isSome {Ω : Obligations} {Par : OblMap Parent} {k : OblId} {p : Parent}
     {i : ThreadId} (hk : (get? Par k).isSome) : owned Ω (insert Par k p) i = owned Ω Par i :=
   LawfulSet.ext fun x => by
@@ -326,7 +312,6 @@ theorem owned_insert_other {Ω : Obligations} {Par : OblMap Parent} {k : OblId} 
     · subst h; simp [Obligations.ownerOf_insert_assigned, hk, Ne.symm hj]
     · rw [get?_insert_ne h, Obligations.ownerOf_insert_ne h]
 
-/-- Removing a node (discharge). -/
 theorem owned_insert_delete {Ω : Obligations} {Par : OblMap Parent} {k : OblId} {g : Obligation}
     {j : ThreadId} :
     owned (insert Ω k g) (delete Par k) j = owned Ω Par j \ {k} :=
@@ -342,7 +327,6 @@ theorem owned_insert_delete {Ω : Obligations} {Par : OblMap Parent} {k : OblId}
 theorem subtree_root (Par : OblMap Parent) (k : OblId) : k ∈ subtree Par k :=
   mem_subtree.2 (.inl rfl)
 
-/-- The subtree is closed under children. -/
 theorem subtree_closed {Par : OblMap Parent} {k x c : OblId} (hx : get? Par x = some (.obl c))
     (hc : c ∈ subtree Par k) : x ∈ subtree Par k := by
   rw [mem_subtree] at hc ⊢
@@ -359,7 +343,6 @@ theorem transGen_inv_head {α : Sort _} {r : α → α → Prop} {x k : α}
     · exact .inr ⟨_, h₁, .single h₂⟩
     · exact .inr ⟨c, h₁, .tail h₁' h₂⟩
 
-/-- A node of the subtree is its root or a child of a node of the subtree. -/
 theorem subtree_inv {Par : OblMap Parent} {k x : OblId} (hx : x ∈ subtree Par k) :
     x = k ∨ ∃ c, get? Par x = some (.obl c) ∧ c ∈ subtree Par k := by
   rw [mem_subtree] at hx
@@ -409,12 +392,10 @@ theorem none_of_none (wf : ForestWf Ω tc Par) {x : OblId} (hx : get? Ω x = non
   | none => rfl
   | some p => exact absurd (wf.live_of_isSome (by simp [e])) (Obligations.not_live_of_none hx)
 
-/-- A parent that is a thread is a thread of the pool. -/
 theorem thread_lt (wf : ForestWf Ω tc Par) {x : OblId} {i : ThreadId}
     (hx : get? Par x = some (.thread i)) : i < tc :=
   wf.owner x i (wf.thread x i hx)
 
-/-- A parent that is an obligation is itself a node. -/
 theorem par_obl (wf : ForestWf Ω tc Par) {x c : OblId} (hx : get? Par x = some (.obl c)) :
     (get? Par c).isSome := by
   obtain ⟨t, ht⟩ := Obligations.ownerOf_of_live (wf.live_of_isSome (x := x) (by simp [hx]))
@@ -424,7 +405,6 @@ theorem kids_live (wf : ForestWf Ω tc Par) {p : Parent} {x : OblId} (hx : x ∈
     Ω.Live x :=
   wf.live_of_isSome (by rw [mem_kids] at hx; simp [hx])
 
-/-- An obligation that is not a node has no children. -/
 theorem kids_obl_of_none (wf : ForestWf Ω tc Par) {k : OblId} (hk : get? Par k = none) :
     kids Par (.obl k) = ∅ :=
   kids_eq_empty.2 fun x hx => by simpa [hk] using wf.par_obl hx
@@ -435,32 +415,26 @@ theorem empty (tc : Nat) : ForestWf ∅ tc ∅ where
   obl x c h := by simp [get?_empty] at h
   owner x i h := by simp [Obligations.ownerOf, get?_empty] at h
 
-/-- More threads. -/
 theorem mono_tc (wf : ForestWf Ω tc Par) {tc' : Nat} (h : tc ≤ tc') : ForestWf Ω tc' Par where
   par_live := wf.par_live
   thread := wf.thread
   obl := wf.obl
   owner x i hx := Nat.lt_of_lt_of_le (wf.owner x i hx) h
 
-/-- A new thread. -/
 theorem alloc_thread (wf : ForestWf Ω tc Par) : ForestWf Ω (tc + 1) Par :=
   wf.mono_tc (Nat.le_succ tc)
 
-/-- A thread outside the pool has no children. -/
 theorem kids_thread_of_le (wf : ForestWf Ω tc Par) {i : ThreadId} (hi : tc ≤ i) :
     kids Par (.thread i) = ∅ :=
   kids_eq_empty.2 fun x hx =>
     Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (wf.owner x i (wf.thread x i hx)) hi)
 
-/-- A thread outside the pool owns nothing. -/
 theorem owned_of_le (wf : ForestWf Ω tc Par) {i : ThreadId} (hi : tc ≤ i) :
     owned Ω Par i = ∅ :=
   eq_empty_iff_forall_not_mem.2 fun x hx => by
     rw [mem_owned] at hx
     exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (wf.owner x i hx.2) hi)
 
-/-- A thread without children owns no node: every node has a chain of parents ending at its
-owner (well-founded induction on the fuel). -/
 theorem owned_empty (wf : ForestWf Ω tc Par) {i : ThreadId} (hi : kids Par (.thread i) = ∅) :
     owned Ω Par i = ∅ := by
   rw [kids_eq_empty] at hi
@@ -485,7 +459,6 @@ theorem owned_empty (wf : ForestWf Ω tc Par) {i : ThreadId} (hi : kids Par (.th
         obtain ⟨hoc, hlt⟩ := wf.obl x c e
         exact ih _ (hf ▸ hlt) c rfl (wf.par_obl e) (hoc.trans ho)
 
-/-- The forest only depends on the owners, fuels and liveness of the obligations. -/
 theorem congr (wf : ForestWf Ω tc Par) (hown : ∀ x, Ω'.ownerOf x = Ω.ownerOf x)
     (hfuel : ∀ x, Ω'.fuelOf x = Ω.fuelOf x) : ForestWf Ω' tc Par where
   par_live x := by
@@ -494,7 +467,6 @@ theorem congr (wf : ForestWf Ω tc Par) (hown : ∀ x, Ω'.ownerOf x = Ω.ownerO
   obl x c hx := by rw [hown, hown, hfuel, hfuel]; exact wf.obl x c hx
   owner x i hx := wf.owner x i ((hown x).symm.trans hx)
 
-/-- A discharged obligation outside the forest. -/
 theorem alloc_discharged (wf : ForestWf Ω tc Par) {k : OblId} (hk : get? Ω k = none) :
     ForestWf (insert Ω k .discharged) tc Par := by
   have hown : ∀ x, Obligations.ownerOf (insert Ω k .discharged) x = Ω.ownerOf x := fun x => by
@@ -507,7 +479,6 @@ theorem alloc_discharged (wf : ForestWf Ω tc Par) {k : OblId} (hk : get? Ω k =
     · exact Obligations.fuelOf_insert_ne h
   exact wf.congr hown hfuel
 
-/-- A new leaf `k` below `p`, owned by `i`. -/
 theorem alloc_obl (wf : ForestWf Ω tc Par) {k : OblId} {p : Parent} {a : Fuel} {i : ThreadId}
     (hk : get? Ω k = none)
     (hp : match p with
@@ -519,7 +490,6 @@ theorem alloc_obl (wf : ForestWf Ω tc Par) {k : OblId} {p : Parent} {a : Fuel} 
     cases p with
     | thread j => exact hp.2
     | obl q => exact wf.owner q i hp.1
-  -- A node of `Par` is not `k`.
   have hne : ∀ x, (get? Par x).isSome → k ≠ x := fun x hx e => by
     subst e; simp [hkPar] at hx
   constructor
@@ -561,7 +531,6 @@ theorem alloc_obl (wf : ForestWf Ω tc Par) {k : OblId} {p : Parent} {a : Fuel} 
     · rw [Obligations.ownerOf_insert_ne h] at hx
       exact wf.owner x j hx
 
-/-- Removing a childless node `k` (it is about to be discharged). -/
 theorem discharge (wf : ForestWf Ω tc Par) {k : OblId} (hk : kids Par (.obl k) = ∅) :
     ForestWf (insert Ω k .discharged) tc (delete Par k) := by
   rw [kids_eq_empty] at hk
@@ -597,7 +566,6 @@ theorem ownerOf_of_transGen (wf : ForestWf Ω tc Par) {k x : OblId}
   | single h => exact (wf.obl _ _ h).1.symm
   | tail _ h ih => exact ih.trans (wf.obl _ _ h).1.symm
 
-/-- The nodes of the subtree of a node `k` are nodes with the owner of `k`. -/
 theorem subtree_owner (wf : ForestWf Ω tc Par) {k x : OblId} (hk : (get? Par k).isSome)
     (hx : x ∈ subtree Par k) : (get? Par x).isSome ∧ Ω.ownerOf x = Ω.ownerOf k := by
   rw [mem_subtree] at hx
@@ -607,9 +575,6 @@ theorem subtree_owner (wf : ForestWf Ω tc Par) {k x : OblId} (hk : (get? Par k)
 
 /-! ### Physical steps -/
 
-/-- The forest after a progress round of thread `i`, provided the owners of the nodes do not
-change and every node `x` of `i` below an obligation `c` keeps more fuel than the new fuel of
-`c`. -/
 theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
     (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω')
     (hown : ∀ x, (get? Par x).isSome → Ω'.ownerOf x = Ω.ownerOf x)
@@ -645,8 +610,6 @@ theorem prog_piece (wf : ForestWf Ω tc Par) {i : ThreadId}
 
 /-! ### Moving a node -/
 
-/-- Moving the node `k` below `p₂`, possibly changing the obligations to `Ω'` with the same live
-set, provided the new parent relation satisfies the conditions of `ForestWf`. -/
 theorem reparent (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (get? Par k).isSome)
     (hlive : ∀ x, Ω.Live x ↔ Ω'.Live x)
     (hthread : ∀ x i, get? (insert Par k p₂) x = some (.thread i) → Ω'.ownerOf x = some i)
@@ -662,7 +625,6 @@ theorem reparent (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (ge
   obl := hobl
   owner := hown
 
-/-- Without owner change, `k` can move below any parent with its owner and less fuel. -/
 theorem move_same (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (get? Par k).isSome)
     (hp₂ : match p₂ with
       | .thread j => Ω.ownerOf k = some j
@@ -676,7 +638,6 @@ theorem move_same (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (g
     · subst h; rw [get?_insert_eq rfl] at hx; cases hx; exact hp₂
     · rw [get?_insert_ne h] at hx; exact wf.obl x c hx
 
-/-- A child `x` of `k` moves up to the parent of `k`. -/
 theorem move_up (wf : ForestWf Ω tc Par) {k x : OblId} {p : Parent}
     (hk : get? Par k = some p) (hx : get? Par x = some (.obl k)) :
     ForestWf Ω tc (insert Par x p) := by
@@ -764,7 +725,6 @@ end ChownRel
 
 namespace Forest
 
-/-- The owned nodes after a change of owner of the nodes `S` from `t` to `j`. -/
 theorem owned_chown {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations} {Par : OblMap Parent}
     (h : ChownRel S t j Ω Ω') (hS : ∀ x, x ∈ S → (get? Par x).isSome) (i : ThreadId) :
     owned Ω' Par i =
@@ -801,8 +761,8 @@ variable {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
 
 open Forest
 
-/-- With an owner change from `t` to `j`, the whole subtree of `k` moves to `j`; the subtree
-nodes other than `k` keep more fuel than the old fuel of their parents. -/
+/-- The whole subtree of `k` changes owner with `k`, since a node below an obligation has its
+owner. -/
 theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : ThreadId}
     (hk : (get? Par k).isSome) (ht : Ω.ownerOf k = some t) (htj : t ≠ j)
     (hp₂ : match p₂ with
@@ -875,13 +835,11 @@ variable {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
 
 open Forest
 
-/-- The nodes owned by `i` are the obligations with owner `i`. -/
 theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : OblId} :
     x ∈ owned Ω Par i ↔ Ω.ownerOf x = some i := by
   rw [mem_owned]
   exact ⟨And.right, fun h => ⟨wf.isSome_of_ownerOf h, h⟩⟩
 
-/-- An obligation that is a parent of a node is a node. -/
 theorem kids_obl_isSome (wf : ForestWf Ω tc Par) {q : OblId} {x : OblId}
     (hx : x ∈ kids Par (.obl q)) : (get? Par q).isSome :=
   wf.par_obl (mem_kids.1 hx)
@@ -892,7 +850,6 @@ namespace ChownRel
 
 variable {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations}
 
-/-- An owner change keeps the domain. -/
 theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : OblId) :
     (get? Ω' x).isSome ↔ (get? Ω x).isSome := by
   by_cases hS : x ∈ S
@@ -900,15 +857,12 @@ theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : OblId) :
     simp [ha, ha']
   · rw [h.1 x hS]
 
-/-- An owner change to the same owner keeps the owners. -/
 theorem ownerOf_self {i : ThreadId} (h : ChownRel S i i Ω Ω') (x : OblId) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   by_cases hS : x ∈ S
   · rw [h.owner_of_mem hS, (h.fuel_in hS).1]
   · exact h.owner_of_not_mem hS
 
-/-- An owner change to the same owner `i` of all the obligations of `i` is a progress round of
-`i`. -/
 theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
     (hS : ∀ x, Ω.ownerOf x = some i → x ∈ S) :
     Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' := by
@@ -939,7 +893,6 @@ theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
 
 end ChownRel
 
-/-- A progress round of `i` does not increase any fuel. -/
 theorem prog_fuelOf_le {Ω Ω' : Obligations} {i : ThreadId}
     (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
     Ω'.fuelOf x ≤ Ω.fuelOf x := by

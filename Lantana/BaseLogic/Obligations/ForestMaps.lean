@@ -37,7 +37,6 @@ def keyed (tc : Nat) (Par : OblMap Parent) : Parent → Bool
 @[simp] theorem keyed_obl {tc : Nat} {Par : OblMap Parent} {x : OblId} :
     keyed tc Par (.obl x) = (get? Par x).isSome := rfl
 
-/-- `keyed` only depends on the domain of `Par`. -/
 theorem keyed_congr {tc : Nat} {Par Par' : OblMap Parent}
     (h : ∀ x, (get? Par' x).isSome = (get? Par x).isSome) (p : Parent) :
     keyed tc Par' p = keyed tc Par p := by
@@ -89,7 +88,6 @@ theorem none_thread (h : KidsMap tc Par M) : get? M (.thread tc) = none := by
   rw [h]
   simp
 
-/-- A new thread `tc`, without children. -/
 theorem alloc_thread (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω tc Par) :
     KidsMap (tc + 1) Par (insert M (.thread tc) ∅) := by
   intro q
@@ -107,7 +105,6 @@ theorem alloc_thread (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω
         simp [hjt, hjt']
     | obl x => rfl
 
-/-- A new leaf `k` below `p`. -/
 theorem alloc_obl (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω tc Par) {k : OblId}
     {p : Parent} {K : OblIds} (hk : get? Par k = none) (hpK : get? M p = some K) :
     KidsMap tc (insert Par k p) (insert (insert M p ({k} ∪ K)) (.obl k) ∅) := by
@@ -138,7 +135,6 @@ theorem alloc_obl (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω tc
     · rw [get?_insert_ne hpq, h q, hdom q (Ne.symm hq), kids_insert_ne hpq,
         diff_singleton_of_not_mem (hkq q)]
 
-/-- A childless node `k` below `p` leaves the forest. -/
 theorem discharge (h : KidsMap tc Par M) {k : OblId} {p : Parent} {K : OblIds}
     (hk : get? Par k = some p) (hkk : kids Par (.obl k) = ∅) (hpK : get? M p = some K) :
     KidsMap tc (delete Par k) (insert (delete M (.obl k)) p (K \ {k})) := by
@@ -171,7 +167,6 @@ theorem discharge (h : KidsMap tc Par M) {k : OblId} {p : Parent} {K : OblIds}
     · rw [get?_delete_ne hq, h q, hdom q (Ne.symm hq), kids_delete,
         diff_singleton_of_not_mem (hkq q (Ne.symm hpq))]
 
-/-- The node `k` moves from `p₁` to `p₂`. -/
 theorem move (h : KidsMap tc Par M) {k : OblId} {p₁ p₂ : Parent} {K₁ K₂ : OblIds}
     (hk : get? Par k = some p₁) (hp₁ : get? M p₁ = some K₁) (hp₂ : get? M p₂ = some K₂) :
     KidsMap tc (insert Par k p₂) (insert (insert M p₁ (K₁ \ {k})) p₂ ({k} ∪ K₂)) := by
@@ -262,12 +257,10 @@ theorem none (h : BillMap tc Par C) : get? C tc = none := by
   | none => rfl
   | some B => exact absurd ((h.1 tc).1 (by simp [e])) (Nat.lt_irrefl tc)
 
-/-- A forest where no thread has more children. -/
 theorem mono {Par' : OblMap Parent} (h : BillMap tc Par C)
     (hP : ∀ j, kids Par' (.thread j) ⊆ kids Par (.thread j)) : BillMap tc Par' C :=
   ⟨h.1, fun j B hj => subset_trans (hP j) (h.2 j B hj)⟩
 
-/-- A new entry `B'` for a thread `i` of the pool, above its children. -/
 theorem update (h : BillMap tc Par C) {i : ThreadId} {B B' : OblIds} (hi : get? C i = some B)
     (hB' : kids Par (.thread i) ⊆ B') : BillMap tc Par (insert C i B') := by
   refine ⟨fun j => ?_, fun j B'' hj => ?_⟩
@@ -285,7 +278,6 @@ theorem update (h : BillMap tc Par C) {i : ThreadId} {B B' : OblIds} (hi : get? 
     · rw [get?_insert_ne hij] at hj
       exact h.2 j B'' hj
 
-/-- A new thread `tc`, with an empty bill. -/
 theorem alloc_thread (h : BillMap tc Par C) {Ω : Obligations} (wf : ForestWf Ω tc Par) :
     BillMap (tc + 1) Par (insert C tc ∅) := by
   refine ⟨fun j => ?_, fun j B hj => ?_⟩
@@ -303,14 +295,12 @@ theorem alloc_thread (h : BillMap tc Par C) {Ω : Obligations} (wf : ForestWf Ω
     · rw [get?_insert_ne hjt] at hj
       exact h.2 j B hj
 
-/-- The node `k` gets the parent `p`: it leaves the children of the other threads. -/
 theorem insert_kid (h : BillMap tc Par C) {k : OblId} {p : Parent}
     (hp : ∀ j, p ≠ .thread j) : BillMap tc (insert Par k p) C :=
   h.mono fun j => by
     rw [kids_insert_ne (hp j)]
     exact diff_subset_left
 
-/-- The node `k` gets the parent `i`, whose bill `B` gets `k`. -/
 theorem insert_kid_thread (h : BillMap tc Par C) {k : OblId} {i : ThreadId} {B : OblIds}
     (hi : get? C i = some B) : BillMap tc (insert Par k (.thread i)) (insert C i ({k} ∪ B)) := by
   have hB : kids (insert Par k (.thread i)) (.thread i) ⊆ {k} ∪ B := by
@@ -357,7 +347,6 @@ theorem Forest.bigSepS_owned (Ω : Obligations) (Par : OblMap Parent) (i : Threa
       [∗map] x ↦ _q ∈ Par, if decide (Ω.ownerOf x = some i) then Φ x else emp :=
   bigSepS_dom_filter Par _ Φ
 
-/-- The nodes of `S` other than `k`, as a big operator over the other nodes. -/
 theorem bigSepS_diff_delete (Par : OblMap Parent) (S : OblIds) (k : OblId)
     (hS : ∀ x, x ∈ S → (get? Par x).isSome) (Φ : OblId → PROP) :
     ([∗set] x ∈ S \ {k}, Φ x) ⊣⊢

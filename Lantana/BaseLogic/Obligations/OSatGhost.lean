@@ -13,12 +13,11 @@ public import Lantana.BaseLogic.Obligations.Forest
 
 /-! # The ghost state of obligations
 
-The ghost state of the obligations (`OSatGS_gen`): a state map, a map of per-obligation ghost
-names, and per obligation a bound and a bank of fuel. Each obligation `k` has a persistent bound
-`OSat.bound k β`, a state (`OSat.assigned k q` or the persistent `OSat.discharged k`) and a bank
-of fuel: the debt `OSat.supply k α 1`, which the invariant `osat` holds, and the cash
-`OSat.fuel k a`; `OSat.oblInv k g` is what `osat` holds of one obligation.
-See `docs/model.md`, §8. -/
+The ghost state of the obligations (`OSatGS_gen`): a ghost map of states, a ghost map of
+per-obligation ghost names, and per obligation a bound and a bank of fuel. Each obligation has a
+persistent bound, a state (a fraction of assigned, or the persistent discharged) and a bank: the
+invariant `osat` holds the debt, which bounds the cash in circulation. `OSat.oblInv k g` is what
+`osat` holds of one obligation. See `docs/model.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -192,7 +191,6 @@ theorem names_agree (k : OblId) (ns₁ ns₂ : OblNames) :
     names k ns₁ ∗ names k ns₂ ⊢@{PROP} ⌜ns₁ = ns₂⌝ :=
   ghost_map_elem_agree _ _ _ _ _ _
 
-/-- The names of an obligation are in the authoritative map. -/
 theorem names_lookup (Ns : OblMap OblNames) (k : OblId) (ns : OblNames) :
     namesAuth Ns ∗ names k ns ⊢@{PROP} ⌜get? Ns k = some ns⌝ := by
   unfold namesAuth names
@@ -213,8 +211,6 @@ theorem names_insert {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) 
   iintro Ha
   iapply ghost_map_insert_persist k ns hk $$ Ha
 
-/-- Allocation of the ghost state of a new obligation `k`: fresh names for its bound `β` and its
-bank, with the whole supply `a` and the cash `a`. -/
 theorem names_alloc {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (β a : Fuel) :
     namesAuth Ns ⊢@{PROP} |==> ∃ ns, namesAuth (insert Ns k ns) ∗ bound k β ∗
       supply k a 1 ∗ fuel k a := by
@@ -305,8 +301,6 @@ theorem state_insert_discharged {S : OblMap Bool} {k : OblId} (hk : get? S k = n
   iintro Ha
   iapply ghost_map_insert_persist k true hk $$ Ha
 
-/-- Discharge: the full assigned state becomes discharged, against the authoritative state
-map. -/
 theorem assigned_to_discharged (S : OblMap Bool) (k : OblId) :
     stateAuth S ∗ assigned k 1 ⊢@{PROP}
       |==> (stateAuth (insert S k true) ∗ discharged k) := by
@@ -319,7 +313,6 @@ theorem assigned_to_discharged (S : OblMap Bool) (k : OblId) :
 
 /-! ### Fuel (cash) -/
 
-/-- Two pieces of the bank of `k` (fuel or supply) are under the same names. -/
 private theorem bank_combine (k : OblId) (x y : Bank Fuel) :
     (∃ ns, names k ns ∗ bankOwn ns.bank x) ∗ (∃ ns, names k ns ∗ bankOwn ns.bank y) ⊢@{PROP}
       ∃ ns, names k ns ∗ bankOwn ns.bank (x • y) := by
@@ -368,7 +361,6 @@ theorem fuel_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ 
     fuel k a₂ ⊢@{PROP} |==> (fuel k a₀ ∗ fuel k a₁) :=
   (fuel_mono h).trans (BIUpdate.mono (fuel_split k a₀ a₁).mp)
 
-/-- Split off a positive unit of fuel. -/
 theorem fuel_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     fuel k a₁ ⊢@{PROP} |==> (fuel k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ fuel k c) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
@@ -393,7 +385,7 @@ instance fuel_combineSepAs (k : OblId) (a₀ a₁ : Fuel) :
     CombineSepAs (fuel (PROP := PROP) k a₀) (fuel k a₁) (fuel k (a₀ +ₕ a₁)) where
   combine_sep_as := (fuel_split k a₀ a₁).mpr
 
-/-! Big-operator versions, over lists and sets of obligations. -/
+/-! #### Over lists and sets of obligations -/
 
 theorem fuel_mono_list {L : List OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     ([∗list] k ∈ L, fuel k a₁) ⊢@{PROP} |==> [∗list] k ∈ L, fuel k a₀ :=
@@ -475,7 +467,6 @@ theorem supply_frac_valid (k : OblId) (a : Fuel) (q : Qp) :
   ipureintro
   exact (Bank.valid_debt.mp h).2
 
-/-- The cash of an obligation is at most its supply. -/
 theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
     supply k a q ∗ fuel k c ⊢@{PROP} ⌜c ≤ a⌝ := by
   refine (bank_combine k _ _).trans ?_
@@ -484,12 +475,10 @@ theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
   ipureintro
   exact (Bank.valid_debtOf_cash.mp hv).1
 
-/-- Issue cash `a₁`, raising the supply (the full fraction is needed). -/
 theorem supply_issue (k : OblId) (a₀ a₁ : Fuel) :
     supply k a₀ 1 ⊢@{PROP} |==> (supply k (a₀ +ₕ a₁) 1 ∗ fuel k a₁) :=
   (bank_update (Bank.debtOf_owe a₀ a₁)).trans (BIUpdate.mono (bank_split k _ _))
 
-/-- Spend cash `a₁`, lowering the supply (any fraction). -/
 theorem supply_spend (k : OblId) (a₀ a₁ : Fuel) (q : Qp) :
     supply k a₀ q ∗ fuel k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ supply k a₂ q := by
   refine (bank_combine k _ _).trans ?_
