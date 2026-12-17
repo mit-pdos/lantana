@@ -21,7 +21,7 @@ generated knowledge (`Theory.storedUpdate_intro`), and a known one runs at what 
 consistency (`Theory.storedUpdate_elim`); a known claim gives the known stored update of its code
 at equal masks (`Theory.storedUpdate_of_known`); a known stored update runs at every generated
 knowledge (`Theory.Generated.storedUpdate_le_valid`). The claim at a generated knowledge does not
-give the masked update there (`Examples/Model/Formula/UpdateBoundary.lean`). See
+give the masked update there (`Examples/Model/Formula/UpdateLimit.lean`). See
 `docs/two-foundations.md` §5.
 
 ## Main statements

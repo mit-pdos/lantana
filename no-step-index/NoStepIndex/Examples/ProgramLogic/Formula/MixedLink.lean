@@ -22,13 +22,13 @@ namespace Formula.MixedLink
 /-- The callback is a known task at the world of the calls alone. -/
 example (l : Loc) :
     (Client.taskCell World.level full l).handle NSet.univ ⊢
-      World.known (Client.unitCall World.level full (exchange l) ()) :=
+      World.known (Client.unitClaim World.level full (exchange l) ()) :=
   Client.exchange_known World.level full World.theory rfl l
 
 /-- The callback is a known task at the world of the two libraries. -/
 example (l : Loc) :
     (Client.taskCell MixedWorld.level full l).handle NSet.univ ⊢
-      MixedWorld.known (Client.unitCall MixedWorld.level full (exchange l) ()) :=
+      MixedWorld.known (Client.unitClaim MixedWorld.level full (exchange l) ()) :=
   Client.exchange_known MixedWorld.level full MixedWorld.theory rfl l
 
 /-- The program is safe from the empty heap at the world of the calls alone. -/

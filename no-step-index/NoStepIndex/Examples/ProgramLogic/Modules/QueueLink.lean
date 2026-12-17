@@ -21,7 +21,7 @@ noncomputable section
 namespace NoStepIndex
 namespace Modules.QueueLink
 open Formula
-open Formula.World (Logic level theory domain full)
+open Formula.World (WProp level theory domain full)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -47,7 +47,7 @@ theorem application_safe (es' : List Exp) (σ' : State)
 
 /-- Put the callback that stores itself in a cell into a queue, from the handle of its cell: a
 task admitted directly, not by registration. -/
-theorem scheduleExchange (q : Val) (l : Loc) (Φ : Val → Logic) :
+theorem scheduleExchange (q : Val) (l : Loc) (Φ : Val → WProp) :
     iprop(□ isQueue level q ∗ (Link.taskCell l).handle NSet.univ ∗ Φ hl_val(#())) ⊢
       theory.wp full hl(v(&put) v(&q) v((&(exchange l), #()))) Φ :=
   (sep_mono_right (sep_mono_left (Link.exchange_known l))).trans

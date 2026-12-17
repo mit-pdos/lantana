@@ -3,9 +3,9 @@ import NoStepIndex.Model.Formula.Single
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.Examples.Model.Ghost.OneShot
 
-/-! # An assembly of stored updates alone
+/-! # The world of the stored updates alone
 
-Tests of `Model/Formula/Update.lean` at an assembly with one claim slot, the stored updates, and
+Tests of `Model/Formula/Update.lean` at a world with one slot of the asks, the stored updates, and
 no program. The world is the tower over the naturals with the one-shot cell; its labels are the
 formulas whose nodes are the handles of invariants and whose asks are the stored updates over the
 masks of the rank `0`, each read as itself. The signatures and the theory are those of one
@@ -23,11 +23,11 @@ runs at every generated knowledge, which gives the consequence of stored updates
 noncomputable section
 
 namespace NoStepIndex
-namespace Formula.UpdateAssembly
+namespace Formula.UpdateWorld
 open Iris Iris.BI Iris.ProofMode ORA
 open Ghost (OneShot)
 
-/-! ## The assembly -/
+/-! ## The world -/
 
 /-- The node signature: the handles of invariants, at one slot. -/
 abbrev nodes : Signature.{0} := Signature.single handles
@@ -42,7 +42,7 @@ abbrev asks : Signature.{0} := Signature.single (updates Mask)
 abbrev GF : Type → Type := Over (Form nodes asks) RegF
 
 /-- The propositions: the tower over the naturals, with the one-shot cell. -/
-abbrev UProp : Type := IProp Nat OneShot GF
+abbrev WProp : Type := IProp Nat OneShot GF
 
 /-- The mask codes read as themselves. -/
 abbrev masks : MaskMap (0 : Nat) Mask := MaskMap.ground 0
@@ -67,16 +67,16 @@ example : restrictLocal (theory L).known = Lattice.known (updatesValidity L mask
   (theory L).restrictLocal_known _
 
 /-- The dispatch law at the claim of a stored update, by `rfl`. -/
-example (G : Claim nodes asks (Carrier OneShot GF 0) → UProp) (E₁ E₂ : Mask)
-    (p : Form nodes asks (Carrier OneShot GF 0)) :
-    (theory L).valid G (Claim.inject (storedUpdateClaim E₁ E₂ p)) =
-      fupd L.domain (L.dec G) E₁.val E₂.val (L.eval G p) :=
+example (G : Claim nodes asks (Carrier OneShot GF 0) → WProp) (E₁ E₂ : Mask)
+    (x : Form nodes asks (Carrier OneShot GF 0)) :
+    (theory L).valid G (Claim.inject (storedUpdateClaim E₁ E₂ x)) =
+      fupd L.domain (L.dec G) E₁.val E₂.val (L.eval G x) :=
   rfl
 
 /-- Rank inference sees through the decoder at what is known. -/
 example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
 
-example (P : UProp) [HasRank P 0] :
+example (P : WProp) [HasRank P 0] :
     HasRank (fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full) P)
       (Rank.succ 0) :=
   inferInstance
@@ -84,9 +84,9 @@ example (P : UProp) [HasRank P 0] :
 /-! ## A stored update from a real resource -/
 
 /-- The token, pending or shot. -/
-abbrev tokState : UProp := iprop(ownBase OneShot.pending ∨ ownBase OneShot.shot)
+abbrev tokState : WProp := iprop(ownBase OneShot.pending ∨ ownBase OneShot.shot)
 
-theorem tokState_shot : tokState ⊢ (|==> ownBase OneShot.shot : UProp) := by
+theorem tokState_shot : tokState ⊢ (|==> ownBase OneShot.shot : WProp) := by
   iintro (Hp | #Hs)
   · iapply ownOf_update OneShot.pending_shot; iexact Hp
   · imodintro; iexact Hs
@@ -123,13 +123,13 @@ theorem allocCell_run (hN : NSet.Infinite N) :
 
 /-- Consequence, by the known stored update at every generated knowledge: a known stored update and
 a resource give the known stored update of a postcondition that follows from theirs. -/
-example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Code L}
+example {R : WProp} {E₁ E₂ E₃ : Mask} {p q : Code L}
     (h : ∀ G, (theory L).Generated G →
-      R ∗ P.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (Q.pred G)) :
-    R ∗ (Code.storedUpdate E₁ E₂ P).pred (theory L).known ⊢
-      (Code.storedUpdate E₁ E₃ Q).pred (theory L).known :=
+      R ∗ p.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (q.pred G)) :
+    R ∗ (Code.storedUpdate E₁ E₂ p).pred (theory L).known ⊢
+      (Code.storedUpdate E₁ E₃ q).pred (theory L).known :=
   (theory L).storedUpdate_intro fun G hG =>
-    (sep_mono_right (hG.storedUpdate_le_valid E₁ E₂ P)).trans <|
+    (sep_mono_right (hG.storedUpdate_le_valid E₁ E₂ p)).trans <|
       fupd_frame_left.trans (fupd_elim (h G hG))
 
 /-! ## A level -/
@@ -140,11 +140,11 @@ abbrev level : Level nodes asks OneShot GF (0 : Nat) := Level.ground fun _ => ha
 instance : Handles level := ⟨⟨rfl⟩⟩
 
 /-- Adequacy at the ground level: a pure consequence of the shot token is true. -/
-example {φ : Prop} (h : (ownBase OneShot.shot : UProp) ⊢ ⌜φ⌝) : φ :=
+example {φ : Prop} (h : (ownBase OneShot.shot : WProp) ⊢ ⌜φ⌝) : φ :=
   fupd_soundness (b := OneShot.pending) trivial
     ((allocCell_run (L := level) NSet.infinite_univ).trans (fupd_mono h))
 
-end Formula.UpdateAssembly
+end Formula.UpdateWorld
 end NoStepIndex
 
 end

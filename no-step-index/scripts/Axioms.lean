@@ -97,7 +97,7 @@ def mainTheorems : Array Name := #[
   -- (`Examples/ProgramLogic/Formula/Integration.lean`)
   ``NoStepIndex.Formula.Integration.client_safe,
   -- the limits of the formula layer (`Examples/Model/Formula/`, `Examples/ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.UpdateBoundary.not_storedUpdate_elim_generated,
+  ``NoStepIndex.Formula.UpdateLimit.not_storedUpdate_elim_generated,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,

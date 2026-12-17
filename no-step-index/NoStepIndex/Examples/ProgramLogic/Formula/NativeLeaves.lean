@@ -71,7 +71,7 @@ section World
 open Formula.World
 
 /-- The labels of the world of the examples are its formulas. -/
-example (r : Ordinal.{0}) : LabelAt Base GF U r = Form sig asks (Carrier Base GF r) :=
+example (r : Ordinal.{0}) : LabelAt Base GF U r = Form nodes asks (Carrier Base GF r) :=
   rfl
 
 /-- The label of the handle of a code is its formula. -/
@@ -82,7 +82,7 @@ example (p : Code level) (N : Name → Prop) : p.handle N = invAt N 0 (p.form : 
 the level reads the native leaf of a proposition that fits at the rank as the proposition. -/
 example (G : Know) : ReadsNative (level.interp G) := inferInstance
 
-example (G : Know) (P : Logic) [HasRank P 0] : level.dec G ⟨0, Form.native (repr 0 P)⟩ = P :=
+example (G : Know) (P : WProp) [HasRank P 0] : level.dec G ⟨0, Form.native (repr 0 P)⟩ = P :=
   ReadsNative.read_repr (D := level.interp G) HasRank.fits
 
 end World
@@ -106,21 +106,22 @@ end Self
 section Ground
 variable {M Expr Val : Type v} {S A : Signature.{v}} {B : Type v} [UCMRA B]
   {GF : Type v → Type v} [∀ X, UCMRA (GF X)]
-  [FragmentIn (calls M Expr Val) A] (H : (i : S.Slot) → Algebra S A B GF (1 : Nat) (S.part i))
+  [FragmentIn (calls M Expr Val) A] (algs : (i : S.Slot) → Algebra S A B GF (1 : Nat) (S.part i))
   (G : Claim S A (Carrier B GF (1 : Nat)) → IProp Nat B GF)
 
 theorem ground_interp_native_true :
-    (Level.ground H).interp G 0 (.native (repr 0 iprop(True))) = iprop(True) :=
-  ((Level.ground H).interp_native G 0 _).trans (lift_repr (fits_true 0))
+    (Level.ground algs).interp G 0 (.native (repr 0 iprop(True))) = iprop(True) :=
+  ((Level.ground algs).interp_native G 0 _).trans (lift_repr (fits_true 0))
 
 theorem ground_interp_call (E : M) (e : Expr) (Q : Val → Form S A (Carrier B GF (0 : Nat))) :
-    (Level.ground H).interp G 0 (Form.ofClaim (Claim.inject (callClaim E e Q))) = iprop(False) :=
-  (Level.ground H).interp_of_ne G (by decide) _
+    (Level.ground algs).interp G 0 (Form.ofClaim (Claim.inject (callClaim E e Q))) =
+      iprop(False) :=
+  (Level.ground algs).interp_of_ne G (by decide) _
 
 theorem ground_interp_node (i : S.Slot) (o : (S.part i).Op)
     (kids : (S.part i).Pos o (Carrier B GF (0 : Nat)) → Form S A (Carrier B GF (0 : Nat))) :
-    (Level.ground H).interp G 0 (.node i o kids) = iprop(False) :=
-  (Level.ground H).interp_of_ne G (by decide) _
+    (Level.ground algs).interp G 0 (.node i o kids) = iprop(False) :=
+  (Level.ground algs).interp_of_ne G (by decide) _
 
 end Ground
 
@@ -140,10 +141,10 @@ abbrev two : Ordinal.{0} := Rank.succ one
 theorem zero_lt_two : (0 : Ordinal.{0}) < two := Std.lt_trans (Rank.lt_succ 0) (Rank.lt_succ one)
 
 /-- The level of the rank `2` above `level` at what is known. -/
-abbrev levelTwo : Level sig asks Base GF two :=
+abbrev levelTwo : Level nodes asks Base GF two :=
   theory.above (algebrasAt two)
 
-variable (G : Claim sig asks (Carrier Base GF two) → Logic)
+variable (G : Formula.Claim nodes asks (Carrier Base GF two) → WProp)
 
 theorem above_interp_native_true :
     levelTwo.interp G one (.native (repr one iprop(True))) = iprop(True) :=
@@ -155,13 +156,13 @@ theorem above_interp_call (E : Mask) (e : Exp) (Q : Val → U (Carrier Base GF o
     (level.above_rest_of_not_lt _ theory.fits_known (algebrasAt two) (Std.lt_irrefl (a := one)) _)
 
 /-- A formula of the rank `0` reads above as below, at what is known. -/
-theorem above_interp_below (p : U Raw) : levelTwo.interp G 0 p = level.interp World.known 0 p :=
-  (levelTwo.interp_of_ne G (Std.ne_of_lt zero_lt_two) p).trans
-    (level.above_rest_of_lt _ theory.fits_known (algebrasAt two) (Rank.lt_succ 0) p)
+theorem above_interp_below (x : U Raw) : levelTwo.interp G 0 x = level.interp World.known 0 x :=
+  (levelTwo.interp_of_ne G (Std.ne_of_lt zero_lt_two) x).trans
+    (level.above_rest_of_lt _ theory.fits_known (algebrasAt two) (Rank.lt_succ 0) x)
 
 /-- A call leaf of the rank `0` reads above as the known claim, not as `False`. -/
-theorem above_interp_below_call (c : C) :
-    levelTwo.interp G 0 (Form.ofClaim c) = World.known c :=
+theorem above_interp_below_call (a : CallClaim) :
+    levelTwo.interp G 0 (Form.ofClaim a) = World.known a :=
   (above_interp_below G _).trans ((level.interp_self _ _).trans (level.eval_ofClaim _ _))
 
 end Above

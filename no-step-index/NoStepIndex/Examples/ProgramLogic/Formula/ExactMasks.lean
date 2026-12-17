@@ -29,8 +29,8 @@ theorem nspace_subset_mask (E : M) (N : Name → Prop) :
   fun a ha => Or.inr (nspace_subset_diff_below (Rank.succ_le_iff.2 hr) (Rank.lt_succ r') a ha)
 
 /-- No mask code is read above inside a mask without an inhabited namespace of the rank `r'`. -/
-theorem not_mask_subset_diff (E : M) (F : NSet (IName I)) {N : Name → Prop} (hN : ∃ i, N i) :
-    ¬NSet.Subset ((masks.above (Std.le_of_lt hr)).read E) (NSet.diff F (nspace r' N)) := fun sub =>
+theorem not_mask_subset_diff (E : M) (E' : NSet (IName I)) {N : Name → Prop} (hN : ∃ i, N i) :
+    ¬NSet.Subset ((masks.above (Std.le_of_lt hr)).read E) (NSet.diff E' (nspace r' N)) := fun sub =>
   have ⟨i, hi⟩ := hN
   have h : nspace r' N (r', i) := ⟨rfl, hi⟩
   (sub _ (nspace_subset_mask masks hr E N _ h)).2 h
@@ -62,12 +62,12 @@ variable {Expr Val : Type u} {S A : Signature.{u}} {B : Type u} [UCMRA B]
 (`Theory.above`), a plain weakest precondition at what is known below gives the known promoted
 claim above. -/
 theorem project_import {L : Level S A B GF r} (T : Theory L) [T.PreservesFits]
-    (H : (i : S.Slot) → Algebra S A B GF r' (S.part i)) (hr : r < r')
-    (T' : Theory (T.above H)) [FragmentIn (calls (NSet (IName I)) Expr Val) A]
+    (algs : (i : S.Slot) → Algebra S A B GF r' (S.part i)) (hr : r < r')
+    (T' : Theory (T.above algs)) [FragmentIn (calls (NSet (IName I)) Expr Val) A]
     [Calls T' (project r') J'] (hJ : J ≤ J') (E : NSet (IName I)) (e : Expr) (p : Val → Code L) :
     pwp L.domain (L.dec T.known) J ⊥ ((project r).read E) e (fun w => (p w).pred T.known) ⊢
       T'.known (L.promoteCall T.known r' (Code.callClaim E e p)) :=
-  (T.above_above H hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ E e p
+  (T.above_above algs hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ E e p
 
 end Exact
 

@@ -3,13 +3,13 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 /-! # No import of the world at what is known at the same rank
 
 The witness of a limit of `docs/two-foundations.md` §5: a plain weakest precondition over a
-smaller world gives a known claim when every global world extends the smaller one
-(`Theory.known_of_fupdLe`), and the smaller world cannot be the world at what is known in the
+smaller world gives a known claim when the world of every generated knowledge extends the smaller
+one (`Theory.known_of_fupdLe`), and the smaller world cannot be the world at what is known in the
 same theory. At the world of `Examples/ProgramLogic/Formula/World.lean`, the code `boxCode` reads
-as `True` at the top knowledge `top`, which is global, and as a known claim with the
+as `True` at the top knowledge `top`, which is generated, and as a known claim with the
 postcondition `False` at what is known; an invariant of it allocated at the top knowledge would
-give that claim from nothing (`not_fupdLe_top`). A proof is parametric in the global
-knowledge it is given, and the worlds of two global knowledges are two worlds. So the import of
+give that claim from nothing (`not_fupdLe_top`). A proof is parametric in the generated
+knowledge it is given, and the worlds of two generated knowledges are two worlds. So the import of
 a closed world needs a higher rank (`Level.Above.import_plain`).
 
 Main statements: `not_fupdLe_top`, `not_decAgree_top`. -/
@@ -27,7 +27,7 @@ open HeapLangNotation
 open Ordinals
 
 /-- The claim of `#()` at the full mask, with the postcondition `False`. -/
-abbrev falseClaim : C := Code.callClaim (L := level) full hl(#()) fun _ => Code.pure False
+abbrev falseClaim : CallClaim := World.callClaim full hl(#()) fun _ => Code.pure False
 
 /-- The code of the persistent claim `falseClaim`: a call leaf in the persistence modality. -/
 abbrev boxCode : Code level :=
@@ -35,7 +35,7 @@ abbrev boxCode : Code level :=
 
 /-- No closed weakest precondition has the postcondition `False`, at any decoder
 (`pwp_adequacy_heap`). -/
-theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
+theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
     (h : ⊢ pwp domain d ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
   (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
@@ -48,15 +48,15 @@ theorem dec_boxCode (G : Know) :
 
 /-- The decoders at what is known and at the top knowledge disagree on any set of names that
 holds a name of the rank `0`. -/
-theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n)) :
-    ¬DecAgree T (level.dec World.known) (level.dec top) := by
+theorem not_decAgree_top (S : NSet (IName Ordinal.{0})) {n : Name} (hn : S (0, n)) :
+    ¬DecAgree S (level.dec World.known) (level.dec top) := by
   intro h
-  have a := h (0, n) ⟨0, (Code.call (L := level) falseClaim).form⟩ hn rfl
-  change level.interp World.known 0 _ ⊣⊢ level.interp top 0 _ at a
+  have hd := h (0, n) ⟨0, (Code.call (L := level) falseClaim).form⟩ hn rfl
+  change level.interp World.known 0 _ ⊣⊢ level.interp top 0 _ at hd
   rw [level.interp_self, level.interp_self,
-    (Code.call falseClaim).read World.known, (Code.call falseClaim).read top] at a
+    (Code.call falseClaim).read World.known, (Code.call falseClaim).read top] at hd
   exact not_pwp_false (d := level.dec World.known)
-    (true_intro.trans <| a.2.trans (theory.known_plain falseClaim))
+    (true_intro.trans <| hd.2.trans (theory.known_plain falseClaim))
 
 /-- The world at the top knowledge does not extend the world at what is known: the invariant of
 `boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what

@@ -1,21 +1,20 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 
-/-! # Linking the client at a second assembly
+/-! # Linking the client at a second world
 
 The callback of `Examples/ProgramLogic/Formula/Client.lean`, proved once at an abstract
-signature, linked at the world of the examples and at an assembly its author did not know
+signature, linked at the world of the examples and at a world its author did not know
 (`docs/two-foundations.md` §5, "What a user gets"): a signature of three fragments, one of them,
 the conjunction, defined here by a third party, with binder codes extended by a type constructor
 `Option` of that party, and the calls as the one ask. Linking is instantiation: a library states
-the fragments and judgments it needs by their installation classes and reasons by their rules, so
-the same closed statement holds at both assemblies (`exchange_safe`, `safety`); nothing relates
-the two worlds. The
-constructor `Code.and` and its two lemmas are declared in the namespace of the codes, for dot
-notation: this file is the one example that declares into a namespace of the theory, as the
-pattern for a fragment of a third party.
+the fragments and validities it needs by their installation classes and reasons by their rules,
+so the same closed statement holds at both worlds (`exchange_safe`); nothing relates the two
+worlds. The constructor `Code.and` and its lemma `Code.read_and` are declared in the namespace of
+the codes, for dot notation: this file is the one example that declares into a namespace of the
+core, as the pattern for a fragment of a third party.
 
-Main statements: `exchange_safe`, `safety`, `read_handleAndClaim`. -/
+Main statements: `exchange_safe`, `read_handleAndClaim`. -/
 
 noncomputable section
 
@@ -77,11 +76,11 @@ theorem read_and (p q : Code L) (G : Know) :
 
 end Formula.Code
 
-/-! ## The second assembly -/
+/-! ## The second world -/
 
 namespace Formula.Link
 
-/-- The type constructors of the assembly: one unary constructor, `Option`, on any code. -/
+/-- The type constructors of the world: one unary constructor, `Option`, on any code. -/
 def optionOps : TyOps.{0} where
   Op := PUnit
   Pos _ := PUnit
@@ -96,8 +95,8 @@ abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})
 /-- The elements of the binder codes, with the type constructor `Option`. -/
 abbrev El : Type 1 → Ty optionOps → Type 1 := Ty.El
 
-/-- The slots of the signature. -/
-inductive Slot : Type where
+/-- The slots of the node signature. -/
+inductive NodeSlot : Type where
   /-- The connectives. -/
   | connectives
   /-- The handles of invariants. -/
@@ -105,48 +104,51 @@ inductive Slot : Type where
   /-- The conjunction. -/
   | conjunction
 
-/-- The fragments of the assembly: the connectives over `Ty optionOps`, the handles of
+/-- The node fragments of the world: the connectives over `Ty optionOps`, the handles of
 invariants, and the conjunction. -/
-def parts : Slot → Fragment.{1}
+def nodeParts : NodeSlot → Fragment.{1}
   | .connectives => connectives El
   | .handles => handles
   | .conjunction => conjunction
 
-/-- The node signature of the assembly. -/
-abbrev sig : Signature.{1} := ⟨Slot, parts⟩
+/-- The node signature of the world. -/
+abbrev nodes : Signature.{1} := ⟨NodeSlot, nodeParts⟩
 
-/-- The ask signature of the assembly: the calls alone. -/
+/-- The ask signature of the world: the calls alone. -/
 abbrev asks : Signature.{1} := callsOnly Mask Exp Val
 
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapBase Unit
 
 /-- The ghost state: invariants whose labels are the formulas of the signature. -/
-abbrev GF : Type 1 → Type 1 := Over (Form sig asks) RegF
+abbrev GF : Type 1 → Type 1 := Over (Form nodes asks) RegF
 
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 
+/-- The local call claims. -/
+abbrev CallClaim : Type 1 := Args (calls Mask Exp Val) Raw (Form nodes asks Raw)
+
 /-- The knowledges. -/
-abbrev Know : Type 1 := Claim sig asks Raw → IProp Ordinal.{0} Base GF
+abbrev Know : Type 1 := Claim nodes asks Raw → IProp Ordinal.{0} Base GF
 
 /-- The connectives are the fragment at the slot `connectives`. -/
-instance : FragmentIn (connectives El) sig := ⟨.connectives, rfl⟩
+instance : FragmentIn (connectives El) nodes := ⟨.connectives, rfl⟩
 
 /-- The handles are the fragment at the slot `handles`. -/
-instance : FragmentIn handles sig := ⟨.handles, rfl⟩
+instance : FragmentIn handles nodes := ⟨.handles, rfl⟩
 
 /-- The conjunction is the fragment at the slot `conjunction`. -/
-instance : FragmentIn conjunction sig := ⟨.conjunction, rfl⟩
+instance : FragmentIn conjunction nodes := ⟨.conjunction, rfl⟩
 
 /-- The algebras of the rank `0`: the connectives, the handles and the conjunction. -/
-def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.part i)
+def algebras : (i : NodeSlot) → Algebra nodes asks Base GF (0 : Ordinal.{0}) (nodes.part i)
   | .connectives => connectivesAlgebra El
   | .handles => handlesAlgebra
   | .conjunction => conjunctionAlgebra
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
-abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
+abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
 
 /-- The connectives are installed at the level, over the binder codes `Ty optionOps`. -/
 instance : Connectives level El := ⟨⟨rfl⟩⟩
@@ -160,13 +162,11 @@ instance : Conjunction level := ⟨⟨rfl⟩⟩
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅
 
-/-! ## The client at the world of the examples and at this assembly -/
+/-! ## The client at the world of the examples and at this world -/
 
 section Client
-open Language.Notation PrimStep
-open Iris.HeapLang (State)
 open HeapLangNotation
-open Foundations.Callback (exchange demo)
+open Foundations.Callback (exchange)
 
 /-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
 of a task about it. -/
@@ -179,27 +179,26 @@ theorem exchange_known (l : Loc) :
   Client.exchange_known World.level World.full World.theory rfl l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
-theorem exchange_safe (es : List Exp) (σ : State)
-    (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) : ∀ e ∈ es, NotStuck (e, σ) :=
-  Client.exchange_safe World.level World.full World.theory rfl es σ hsteps
+example : Client.Safe :=
+  Client.exchange_safe World.level World.full World.theory rfl
 
-/-- The client at this assembly is safe from the empty heap. -/
-theorem safety : Client.Safe :=
+/-- The client at this world is safe from the empty heap. -/
+theorem exchange_safe : Client.Safe :=
   Client.exchange_safe level (MaskAt.full 0) theory rfl
 
 end Client
 
-/-! ## The codes of the assembly -/
+/-! ## The codes of the world -/
 
 /-- The meaning of an existential quantifier over `List (Option Raw)`: the type constructor of the
-assembly inside a built-in one, around the carrier. -/
+world inside a built-in one, around the carrier. -/
 example (p : List (Option Raw) → Code level) (G : Know) :
     (Code.exists (L := level) (Ty.list (option .carrier)) p).pred G =
       iprop(∃ xs : List (Option Raw), (p xs).pred G) :=
   rfl
 
 /-- The meaning of a universal quantifier over `Option (Raw → Raw)`: the type constructor of the
-assembly outside a built-in one. -/
+world outside a built-in one. -/
 example (p : Option (Raw → Raw) → Code level) (G : Know) :
     (Code.forall (L := level) (option (.arr .carrier .carrier)) p).pred G =
       iprop(∀ f : Option (Raw → Raw), (p f).pred G) :=
@@ -211,17 +210,15 @@ example (p : Type → Code level) (G : Know) :
   rfl
 
 /-- A code of the three fragments and the ask: the handle of the code `p` in the namespace `N`,
-and the call claim `c` next to the fact `φ`, under the conjunction. -/
-def handleAndClaim (p : Code level) (N : Name → Prop)
-    (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) : Code level :=
-  (p.inv N).and ((Code.call c).sep (Code.pure φ))
+and the call claim `a` next to the fact `φ`, under the conjunction. -/
+def handleAndClaim (p : Code level) (N : Name → Prop) (a : CallClaim) (φ : Prop) : Code level :=
+  (p.inv N).and ((Code.call a).sep (Code.pure φ))
 
 /-- The code of the three fragments reads at every knowledge as its meaning. -/
-theorem read_handleAndClaim (p : Code level) (N : Name → Prop)
-    (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) (G : Know) :
-    level.eval G (handleAndClaim p N c φ).form =
-      iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
-  (handleAndClaim p N c φ).read G
+theorem read_handleAndClaim (p : Code level) (N : Name → Prop) (a : CallClaim) (φ : Prop)
+    (G : Know) :
+    level.eval G (handleAndClaim p N a φ).form = iprop(p.handle N ∧ (G a ∗ ⌜φ⌝)) :=
+  (handleAndClaim p N a φ).read G
 
 end Formula.Link
 end NoStepIndex

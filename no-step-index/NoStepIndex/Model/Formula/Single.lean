@@ -10,7 +10,7 @@ fitting when it does. At one slot the validity of a theory restricts to that of 
 validity on the local claims (`Validity.onLocal`, `Theory.restrictLocal_valid`), so the generated
 knowledges correspond and what is known restricts to what that validity knows
 (`Theory.restrictLocal_known`, by `Lattice.known_comp`). The calls alone (`callsTheory`) and the
-stored updates alone (`Examples/Model/Formula/UpdateAssembly.lean`) are instances. See
+stored updates alone (`Examples/Model/Formula/UpdateWorld.lean`) are instances. See
 `docs/two-foundations.md` §5.
 
 ## Main statements

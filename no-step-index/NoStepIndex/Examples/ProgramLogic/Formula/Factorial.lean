@@ -9,7 +9,7 @@ interpretation of the cell is written by hand, with its stratification and its e
 is known; here the cell is a code of the world (`makeCell`), whose reading is its meaning with no
 proof by its author. The factorial through the cell is known from the handle of the cell
 (`factorial_known`), the cell is allocated from a body that uses its own handle (`install_fact`),
-and from the empty heap the knot returns `#120` (`factorial_result`). -/
+and from the empty heap the knot returns `#120` (`factorial_safe`). -/
 
 noncomputable section
 
@@ -24,19 +24,17 @@ open HeapLangNotation
 open Knowledge.KnotFactorial (factorial factorial_succ fact)
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
-abbrev factCall (f : Val) (n : Nat) : C :=
-  Code.callClaim (L := level) full hl(v(&f) #(n))
-    (fun v => Code.pure (v = hl_val(#(factorial n))))
+abbrev factClaim (f : Val) (n : Nat) : CallClaim :=
+  World.callClaim full hl(v(&f) #(n)) fun v => Code.pure (v = hl_val(#(factorial n)))
 
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
-abbrev factCell (l : Loc) : Code level := makeCell l Nat factCall
+abbrev factCell (l : Loc) : Code level := makeCell l Nat factClaim
 
 /-- The factorial through the cell is known at every argument, from the handle of the cell: the
-recursive call is a claim of the global knowledge, run through the licence. -/
+recursive call is a claim of the generated knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ World.known (factCall (fact l) n) := by
-  refine theory.known_intro_pure_step
-    purePrimStep_beta fun G _ => ?_
+    (factCell l).handle NSet.univ ⊢ World.known (factClaim (fact l) n) := by
+  refine theory.known_intro_pure_step purePrimStep_beta fun G _ => ?_
   hl_norm
   iintro #Hinv
   cases n with
@@ -121,10 +119,10 @@ theorem factorial_main :
   iexact Hinv
 
 /-- From the empty heap, no thread gets stuck, and the main thread returns `#120`. -/
-theorem factorial_result (es : List Exp) (σ : State)
-    (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
-    (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=
-  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#120)) factorial_main es σ hsteps
+theorem factorial_safe (es' : List Exp) (σ' : State)
+    (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#120) :=
+  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#120)) factorial_main es' σ' hsteps
 
 end Formula.Factorial
 end NoStepIndex

@@ -2,18 +2,18 @@ import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
 import NoStepIndex.Model.Formula.Masks
 
-/-! # The formula layer at small assemblies
+/-! # The formula layer at small worlds
 
 Tests of `Model/Formula/`, with no program. The native label and the registry of a formula world
 are found by instance search at a signature with no ask and at one whose data live in a smaller
 universe than the carrier; the injections of a fragment compute at a concrete slot, are injective,
-and separate two installations of one fragment; and two toy judgments installed in a toy theory
+and separate two installations of one fragment; and two toy validities installed in a toy theory
 have their dispatch law by `rfl`, their introduction and their use, which nest. -/
 
 noncomputable section
 
 namespace NoStepIndex
-namespace Formula.Assembly
+namespace Formula.SmallWorlds
 open Iris Iris.BI ORA
 open Ordinals
 
@@ -34,7 +34,7 @@ and a number, and whose positions are numbers lifted from `Type`. -/
 abbrev bigFrag : Fragment.{1} :=
   ⟨ULift.{1} (MaskAt (0 : Ordinal.{0}) × Nat), fun _ _ => ULift.{1} Nat⟩
 
-/-- A claim signature with `bigFrag` at its one slot. -/
+/-- An ask signature with `bigFrag` at its one slot. -/
 abbrev bigAsks : Signature.{1} := ⟨Unit, fun _ => bigFrag⟩
 
 /-- The ghost state of invariants over the formulas with no node and the asks of `bigAsks`. -/
@@ -102,7 +102,7 @@ inductive ToySlot where
   /-- The claims of pure facts. -/
   | fact
 
-/-- The claim signature of the toy theory. -/
+/-- The ask signature of the toy theory. -/
 abbrev toyAsks : Signature.{x} := ⟨ToySlot, fun | .holds => holdsFrag | .fact => factFrag⟩
 
 instance : FragmentIn holdsFrag.{x} toyAsks.{x} := ⟨.holds, rfl⟩
@@ -121,7 +121,7 @@ def holdsValidity : Validity L holdsFrag where
 def factValidity : Validity L factFrag where
   valid _ _ a := iprop(⌜a.op.down⌝)
 
-/-- The toy theory: each judgment at its slot. -/
+/-- The toy theory: each validity at its slot. -/
 def toyTheory : Theory L where
   validity
     | .holds => holdsValidity L
@@ -147,8 +147,8 @@ variable {L}
 
 /-- The dispatch law at the slot of the claims that hold, by `rfl`. -/
 example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
-    (p : Form S toyAsks (Carrier B GF r)) :
-    (toyTheory L).valid G (Claim.inject (F := holdsFrag) ⟨.holds, fun _ => p⟩) = L.eval G p :=
+    (x : Form S toyAsks (Carrier B GF r)) :
+    (toyTheory L).valid G (Claim.inject (F := holdsFrag) ⟨.holds, fun _ => x⟩) = L.eval G x :=
   rfl
 
 example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
@@ -176,11 +176,11 @@ example : DecBelow (L.dec (toyTheory L).known) (Rank.succ r) := inferInstance
 
 end Toy
 
-/-- The toy theory at the rank `0` of the ordinals: rank inference finds the support of what is
-known at concrete universes. -/
+/-- The toy theory at the rank `0` of the ordinals: rank inference finds that the interpretation at
+what is known is stratified, at concrete universes. -/
 example (L : Level noSlots toyAsks Unit (Over (Form noSlots toyAsks) RegF) (0 : Ordinal.{0})) :
     Stratified (L.interp (toyTheory L).known) :=
   inferInstance
 
-end Formula.Assembly
+end Formula.SmallWorlds
 end NoStepIndex
