@@ -8,7 +8,7 @@ interpretation that reads the native labels (`[ReadsNative D]`). Nested invarian
 written, at `Nat` and across the limit rank `ω`; a weakest precondition, and a masked update,
 stored in a one-shot invariant over the names below a lower rank and reused below a higher one.
 
-The witness of a limit, the predicativity boundary for programs: the rank found for a weakest
+The witness of a limit, the predicativity limit for programs: the rank found for a weakest
 precondition over the names below `b` is at least `b`, so a weakest precondition over the names
 below `b` cannot open an invariant that stores one (the last examples of the third section). -/
 
@@ -33,13 +33,13 @@ example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
 
 /-- Nested invariants over the names below `5`. The two namespaces may overlap: the invariants
 have different ranks (`2` and `3`), so their names are disjoint. -/
-example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (P Q R : IProp Nat B GF) [HasRank P 2]
+example (N N' : Name → Prop) (hN : NSet.Infinite N)
+    (hN' : NSet.Infinite N') (P Q R : IProp Nat B GF) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (below 5) (dec D) (below 5) (below 5) R := by
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc hN (nspace_subset_below (by decide)) $$ HP with #Hi
-  imod invP_alloc (P := iprop(invP N P ∗ Q)) hM (nspace_subset_below (by decide))
+  imod invP_alloc (P := iprop(invP N P ∗ Q)) hN' (nspace_subset_below (by decide))
     $$ [HQ] with #Ho
   · iframe Hi HQ
   imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
@@ -90,8 +90,8 @@ private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
 
 /-- Nested invariants across a limit rank. The mask holds the names of rank in
 `[ω, Rank.succ (Rank.succ ω))`, so the flags, of finite rank, are outside it. -/
-example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
+example (N N' : Name → Prop) (hN : NSet.Infinite N)
+    (hN' : NSet.Infinite N') (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
       fupd (below (Rank.succ (Rank.succ ω))) (dec D)
         (NSet.diff (below (Rank.succ (Rank.succ ω))) (below ω))
@@ -107,7 +107,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
     Std.ne_of_lt (Std.lt_of_lt_of_le (Rank.lt_succ ω) Std.left_le_max)
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc hN (nspace_subset_below hω) $$ HP with #Hi
-  imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hM
+  imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hN'
     (nspace_subset_below ht) $$ [HQ] with #Ho
   · iframe Hi HQ
   imod invP_acc (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
@@ -135,20 +135,20 @@ variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
   [ProgramG (IProp Nat B GF) State Val] [ProgramRank Nat B GF State Val Rank.zero]
 
 /-- An exclusive token of the base algebra. -/
-abbrev tok (t : B) : IProp Nat B GF := ownBase t
+abbrev tok (a : B) : IProp Nat B GF := ownBase a
 
-theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (GF := GF) t ∗ tok t ⊢ False :=
-  ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h => (ht h).elim
+theorem tok_exclusive {a : B} (ha : ¬✓ (a • a)) : tok (GF := GF) a ∗ tok a ⊢ False :=
+  ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h => (ha h).elim
 
 /-- The rank found for the body is `max 3 1`, that is `3`. -/
-example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (t : B) :
-    HasRank (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok t)) 3 := inferInstance
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (a : B) :
+    HasRank (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok a)) 3 := inferInstance
 
 /-- A weakest precondition over the names below `3`, stored in a one-shot invariant guarded by
 an exclusive token, is used over the names below `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
-    (t : B) (ht : ¬✓ (t • t)) :
-    invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok t)) ∗ tok t ⊢
+    (a : B) (ha : ¬✓ (a • a)) :
+    invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok a)) ∗ tok a ⊢
       pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ := by
   iintro ⟨#Hinv, Htok⟩
   iapply fupd_gwp
@@ -163,16 +163,16 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
     iapply gwp_below_mono (by decide : (3 : Nat) ≤ 6)
     iexact Hwp
   · iexfalso
-    iapply tok_exclusive ht
+    iapply tok_exclusive ha
     iframe Htok Htok'
 
-/-! ### The predicativity boundary -/
+/-! ### The predicativity limit -/
 
 /-- The rank found for a weakest precondition over the names below `6` is `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] :
     HasRank (pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ) (max 6 1) := inferInstance
 
-/-- The boundary: an invariant storing a weakest precondition over the names below `6` has its
+/-- The limit: an invariant storing a weakest precondition over the names below `6` has its
 names at rank `6`, so the accessor over the domain `below 6` does not apply to it. -/
 example (N : Name → Prop) (hN : ∃ i, N i) :
     ¬NSet.Subset (nspace (max 6 1) N : NSet (IName Nat)) (below 6) :=
@@ -201,8 +201,8 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) :
 
 /-- A masked update over the names below `3`, stored in a one-shot invariant, is run over the
 names below `6` with the mask `below 6`. -/
-example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬✓ (t • t)) :
-    invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok t)) ∗ tok t ⊢
+example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (a : B) (ha : ¬✓ (a • a)) :
+    invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok a)) ∗ tok a ⊢
       fupd (below 6) (dec D) (below 6) (below 6) R := by
   iintro ⟨#Hinv, Htok⟩
   imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
@@ -215,7 +215,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬�
     iapply fupd_below_mono (by decide : (3 : Nat) ≤ 6)
     iexact Hu
   · iexfalso
-    iapply tok_exclusive ht
+    iapply tok_exclusive ha
     iframe Htok Htok'
 
 end StoredUpdate

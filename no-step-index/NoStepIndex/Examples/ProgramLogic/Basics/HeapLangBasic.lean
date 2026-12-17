@@ -24,10 +24,10 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 /-! ## 1. A sequential program -/
 
 /-- Allocate a cell, store into it, load it back. -/
-def seqProg : Exp := hl(let x := ref(#0); x ← #42; !x)
+def seq : Exp := hl(let x := ref(#0); x ← #42; !x)
 
-theorem seq_pwp : ⊢ pwp S d ∅ ⊥ E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
-  unfold seqProg
+theorem seq_pwp : ⊢ pwp S d ∅ ⊥ E seq (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
+  unfold seq
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
@@ -41,8 +41,8 @@ theorem seq_pwp : ⊢ pwp S d ∅ ⊥ E seqProg (fun v => iprop(⌜v = hl_val(#4
   ipureintro
   rfl
 
-theorem seq_twp : ⊢ twp S d E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
-  unfold seqProg
+theorem seq_twp : ⊢ twp S d E seq (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
+  unfold seq
   hl_bind
   iapply twp_alloc
   iintro %l Hl
@@ -59,10 +59,10 @@ theorem seq_twp : ⊢ twp S d E seqProg (fun v => iprop(⌜v = hl_val(#42)⌝)) 
 /-! ## 2. A loop that runs forever -/
 
 /-- The function that calls itself forever. -/
-def loopV : Val := hl_val(rec f x := f x)
+def loop : Val := hl_val(rec f x := f x)
 
 /-- The diverging program: it steps to itself. -/
-def loopProg : Exp := hl(v(&loopV) #())
+def loopProg : Exp := hl(v(&loop) #())
 
 theorem loopProg_step : loopProg -ᵖ-> loopProg :=
   PureExec.one_step (hp := HeapLang.instPureExecBeta (f := .named "f") (x := .named "x")
@@ -95,11 +95,11 @@ theorem loop_twp_false {Φ : Val → PROP} :
 /-! ## 3. A countdown loop, by induction -/
 
 /-- Count the cell `l` down to zero. -/
-def countdownV : Val :=
+def countdown : Val :=
   hl_val(rec f l := let n := !l; if n = #0 then #() else (l ← n - #1; f l))
 
 theorem countdown_twp (n : Nat) (l : Loc) :
-    l ↦# (n : Int) ⊢ twp S d E hl(v(&countdownV) #l) (fun _ => iprop(l ↦# (0 : Int))) := by
+    l ↦# (n : Int) ⊢ twp S d E hl(v(&countdown) #l) (fun _ => iprop(l ↦# (0 : Int))) := by
   induction n with
   | zero =>
     iintro Hl
@@ -129,13 +129,13 @@ theorem countdown_twp (n : Nat) (l : Loc) :
 Each thread opens the invariant of the cell around its atomic access. -/
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
-def parProg : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
+def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
 theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
     (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
     (hfresh : ∀ l (ls : List Nm), ∃ k, k ∉ ls ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c l)) :
-    ⊢ pwp S d ∅ ⊥ E parProg (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
-  unfold parProg
+    ⊢ pwp S d ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
+  unfold par
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
