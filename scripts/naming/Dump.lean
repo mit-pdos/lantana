@@ -15,7 +15,7 @@ module is in `Lantana`, `LantanaTest` or `Iris`:
 
 - kind: theorem, def, abbrev, opaque, instance, class, structure, inductive, ctor, field, axiom;
 - aliases: the Rocq names, `iris:n` from Iris-Lean's `@[rocq_alias n]` (which creates a
-  `@[deprecated]` alias `Rocq.n`);
+  `@[deprecated]` alias of the name `n` in the namespace `Rocq`);
 - result sort: `Prop`/`Type` when the type ends in a sort after its binders, otherwise `-`
   (syntactic: `IProp GF` and `TrProp C` count as `-`).
 
