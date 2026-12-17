@@ -30,4 +30,4 @@ A toy machine with a power thread, harts and a device, whose threads crash toget
 cut: its language, program logic and readings on traces over the common interface, and its ghost
 state at a world with its ranks (`Lantana.ToyMach.Ranks`).  The verified system and the toy's
 theorem have their own entry, `Lantana.ToyMach.System`.
-See `docs/toymach.md`, §11. -/
+See `docs/toymach.md`. -/

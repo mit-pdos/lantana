@@ -24,7 +24,46 @@ docs/naming.md: subject_hasRank      # a schema of names
 docs/naming.md: fits_subject         # a schema of names
 docs/naming.md: reg_state_full       # the wrong spelling of `regStateFull`
 docs/naming.md: sf_iff_wf_of_convex  # an abbreviation that the conventions forbid
+docs/naming.md: oblFuels_add         # the flat spelling of `Obl.fuels_add`, ruled out
+docs/naming.md: HeapLang.Obl         # a namespace that mirrors `Obl`, ruled out
+docs/naming.md: HeapLang.Examples.FlagClient.flagClient_adequacy  # repeats its namespace
+docs/naming.md: obl_discharge_leaf_roots  # the spelling beside the family `Obl.discharge_…`
+docs/naming.md: workerObls           # an abbreviation that the lint flags
+docs/naming.md: witLayers_persistent # the flat spelling of `Wit.layers`, ruled out
+docs/naming.md: Crash.crash_adequacy # repeats its namespace
+docs/naming.md: OwitRel              # `OWit` cased differently, ruled out
 docs/naming.md: Set.Subset           # Mathlib's, an example of its conventions
 docs/temporal.md: conclusion_of_hypothesis # a schema of names
 docs/temporal.md: subject_property         # a schema of names
 docs/temporal.md: x_iff_y                  # a schema of names
+
+# Names of the Rocq development, which docs/rocq.md compares with Lean's in its prose.
+docs/rocq.md: LanguageCtxMixin          # Rocq's
+docs/rocq.md: OCM.t                     # Rocq's
+docs/rocq.md: quotient.join             # Rocq's
+docs/rocq.md: quotient.meet             # Rocq's
+docs/rocq.md: auth_mra_class            # Rocq's
+docs/rocq.md: lex_R                     # Rocq's
+docs/rocq.md: witG_bound_mon            # Rocq's
+docs/rocq.md: Kids                      # Rocq's
+docs/rocq.md: fwf_kids_dom              # Rocq's
+docs/rocq.md: fwf_par_kids              # Rocq's
+docs/rocq.md: obl_fuel_of               # Rocq's
+docs/rocq.md: oblP_fuel_proper          # Rocq's
+docs/rocq.md: wit_fuels_witP_layer      # Rocq's
+docs/rocq.md: wit_fuels                 # Rocq's
+docs/rocq.md: Proper                    # Rocq's
+docs/rocq.md: state_interp_aux          # Rocq's
+docs/rocq.md: gen_tree                  # Rocq's
+docs/rocq.md: reshape_expr              # Rocq's
+docs/rocq.md: lwp_expr_simpl            # Rocq's
+docs/rocq.md: trSpec                    # Rocq's
+docs/rocq.md: untilI_guar_discharge_lc  # Rocq's
+docs/rocq.md: trSpec_of                 # Rocq's
+docs/rocq.md: tr_of                     # Rocq's
+docs/rocq.md: iInduction                # Rocq's
+docs/rocq.md: lwp_fork_step             # Rocq's
+docs/rocq.md: ord.large                 # Rocq's
+docs/rocq.md: trSpec_true               # Rocq's
+docs/rocq.md: heapGS                    # Rocq's
+docs/rocq.md: R_queue                   # Rocq's
