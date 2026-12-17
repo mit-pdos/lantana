@@ -259,8 +259,10 @@ at the knowledges that fit.
 
 A rank is rarely written. `HasRank P r` (`Model/Tower/HasRank.lean`) says that `P` fits at `r`,
 and instance search finds `r` from the shape of `P`: the least rank for a pure proposition and a
-points-to, the maximum for a binary connective, the rank of the body for a quantifier, `succ s`
-for ghost state of rank `s`, and `succ r` for the handle of an invariant at a label of rank `r`.
+points-to, the maximum for a binary connective (the greater rank where `RankLe` orders the two,
+and the successor of the maximum for two successors), the rank of the body for a quantifier,
+`succ s` for ghost state of rank `s`, and `succ r` for the handle of an invariant at a label of
+rank `r`.
 The rank found is an upper bound, and `invP N P` is the invariant at the rank found, so a handle
 that two proofs share states its rank at its definition. `RankLe r s` proves `r ≤ s` by instance
 search, and `MaskBelow E b` that the mask `E` is below `b`, for `below b`, the empty mask,

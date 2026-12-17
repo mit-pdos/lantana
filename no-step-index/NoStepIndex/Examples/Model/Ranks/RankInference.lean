@@ -39,8 +39,7 @@ example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 
       IProp Nat B GF) r :=
   ⟨_, inferInstance⟩
 
-/-- The rank found is `max (Rank.succ 2) (max 4 (Rank.succ 0))`, accepted as `4` by definitional
-unfolding. -/
+/-- The rank found is `4`: the maxima of numerals are computed. -/
 example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 0))
     (q : Carrier B GF 4) :
     HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
@@ -262,6 +261,31 @@ example : True := by
   fail_if_success have : RankLe (Rank.succ r) r := inferInstance
   fail_if_success have : RankLe r s := inferInstance
   trivial
+
+end
+
+/-! ## Maxima at any rank type -/
+
+section
+variable {I : Type u} [Rank I] {B : Type v} {GF : Type (max u v) → Type (max u v)} [UCMRA B]
+  [∀ X, UCMRA (GF X)] {r s : I}
+
+/-- Of two ranks in order, the greater one, on either side. -/
+example [RankLe s r] (p : Carrier B GF r) (q : Carrier B GF s) :
+    HasRank (iprop(lift r p ∗ lift s q) : IProp I B GF) r := inferInstance
+
+example [RankLe r s] (p : Carrier B GF r) (q : Carrier B GF s) :
+    HasRank (iprop(lift r p ∗ lift s q) : IProp I B GF) s := inferInstance
+
+/-- Ghost state at two ranks: the successor of their maximum; beside ghost state of the least
+rank, the rank of the other. -/
+example (x : GF (Carrier B GF r)) (y : GF (Carrier B GF s)) :
+    HasRank (iprop(Pred.ownM (World.point r x) ∗ Pred.ownM (World.point s y)) : IProp I B GF)
+      (Rank.succ (max r s)) := inferInstance
+
+example (x : GF (Carrier B GF Rank.zero)) (y : GF (Carrier B GF r)) :
+    HasRank (iprop(Pred.ownM (World.point Rank.zero x) ∗ Pred.ownM (World.point r y)) :
+      IProp I B GF) (Rank.succ r) := inferInstance
 
 end
 
