@@ -83,7 +83,7 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     · rw [stateInterp_eq]
       ipureintro
       rfl
-    rw [show List.range [Exp.count].length = [0] from rfl]
+    rw [initPieces, show List.range [Exp.count].length = [0] from rfl]
     iintro HT -
     icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
     imod alwaysI_alloc (N := eventsN) (P := iprop(True)) $$ [] with #HA

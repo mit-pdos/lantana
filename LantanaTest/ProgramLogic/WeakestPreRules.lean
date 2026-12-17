@@ -420,7 +420,7 @@ example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fair
   refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
     hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
   intro _ _
-  rw [show List.range [Exp.work 1].length = [0] from rfl]
+  rw [initPieces, show List.range [Exp.work 1].length = [0] from rfl]
   iintro HT -
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨HN, HB⟩
   icases HN $$ %(not_crashed [Exp.work 1] () 0) with ⟨HA, HK⟩
