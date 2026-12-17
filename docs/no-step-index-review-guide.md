@@ -9,11 +9,12 @@ Read `no-step-index/README.md` first, then `docs/two-foundations.md`, the design
 glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 - **Order.** The core, then the examples. In the core: the model, the program logic, the
-  libraries `Lib/`, the instance `HeapLang/`, each from the directories that use neither foundation through ranks and
-  knowledge to their combination and the formula layer, and last the root `Core.lean`; a
-  directory imports only directories listed before it. Among the examples, three directories
-  import one another: two of them have a second heading, "continued", with the file that needs
-  what is listed between. `scripts/check-guide.py` checks the order against the imports.
+  libraries `Lib/`, the instance `HeapLang/`, each from the directories that use neither
+  foundation through ranks and knowledge to their combination and the formula layer, and last
+  the root `Core.lean`; a directory imports only directories listed before it. Among the
+  examples, three directories import one another: two of them have a second heading,
+  "continued", with the file that needs what is listed between. `scripts/check-guide.py` checks
+  the order against the imports.
 - **Foundations.** Under each heading of the core, the foundation of the directory, which
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories, of `Examples/ProgramLogic/Modules/` and of

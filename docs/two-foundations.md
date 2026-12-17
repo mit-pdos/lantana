@@ -1190,10 +1190,11 @@ universes they are given by hand (`Model/Formula/Syntax.lean`). An instance of a
 class names what its other arguments leave open: at the empty ambient specification a world
 writes `Calls (Expr := Exp) T masks ∅`. A code whose level is implicit is given it, `(L := L)`,
 where nothing else fixes it. The type codes put a type of data one universe below the carrier,
-so a world at the ranks `Nat` (`Examples/Model/Ranks/Naturals.lean`), a tower in `Type`, gives
-its own type codes to `Connectives`; the world of the examples is at the ordinal ranks. `Code.existsData` and `Code.forallData` quantify
-over data in any universe not above that of the level's data; data in a concrete universe above
-`Type` equal to the level's are given the universe by hand, `Code.existsData.{1}`.
+so a world at the ranks `Nat` (`Examples/Model/Ranks/Naturals.lean`), a tower in `Type`, gives its
+own type codes to `Connectives`; the world of the examples is at the ordinal ranks.
+`Code.existsData` and `Code.forallData` quantify over data in any universe not above that of the
+level's data; data in a concrete universe above `Type` equal to the level's are given the universe
+by hand, `Code.existsData.{1}`.
 
 ### What a user gets
 
@@ -1256,12 +1257,12 @@ wand between known claims and as a wand between plain weakest preconditions
 proposition `P G` that mentions claims at the knowledge `G`, such as the meaning of a code. It
 is a property of `P` alone and needs no syntax, no rank and no program, so it uses neither
 foundation (`Model/Knowledge/Polarity.lean`), and its rules at a family of claims are in the
-knowledge foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the
-syntax, too: the syntax is open, and a traversal of the formulas would not know the operations
-that a library adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a negative
-one; a claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`) when
-`P G` gives `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and `G' c`
-gives `G c` at the negative ones, all under a context `□ Q`. The context is persistent and
+knowledge foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax,
+too: the syntax is open, and a traversal of the formulas would not know the operations that a
+library adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a
+negative one; a claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`)
+when `P G` gives `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and
+`G' c` gives `G c` at the negative ones, all under a context `□ Q`. The context is persistent and
 affine in every BI, so the rules need no affinity. There is one rule per connective, and the
 left of a wand moves along the flipped polarity (`Moves.sep`, `Moves.wand`, …).
 
@@ -1491,18 +1492,17 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/`, and its stored updates, `Lib/Update.lean` |
 
 Of the 79 modules of the core, 33 use neither foundation, 18 ranks alone, 11 knowledge alone,
-and only 17 both, 15 of them the formula language and its stored updates. Two consequences are worth noticing. The
-weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They are written
-against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
-tower and the flat world, and adequacy holds at any world with a registry, from a proposition
-that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
+and only 17 both, 15 of them the formula language and its stored updates. Two consequences are worth
+noticing. The weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They
+are written against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two
+models, the tower and the flat world, and adequacy holds at any world with a registry, from a
+proposition that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
 `ProgramLogic/WeakestPre/Adequacy.lean`). The decoder is chosen after a basic update from that
-proposition, so that it may read the ghost names allocated at the start
-(`fupd_soundness_of_holds`). Each model proves that premise for the ownership of a valid base
-(`initial_ownBase` on the tower, `Inv.Flat.initial_ownBase`), so HeapLang on the tower
-(`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_adequacy`) are two
-instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
-only says where each component fits.
+proposition, so that it may read the ghost names allocated at the start (`fupd_soundness_of_holds`).
+Each model proves that premise for the ownership of a valid base (`initial_ownBase` on the tower,
+`Inv.Flat.initial_ownBase`), so HeapLang on the tower (`pwp_adequacy_heap`) and the flat world
+(`Foundations.CallbackFlat.flat_adequacy`) are two instances. Ownership through a component
+(`Model/Logic/Own.lean`) is in the logic too; the tower only says where each component fits.
 
 **What is important.** The 29 files that the review guide marks ★ carry the design, about
 6,000 lines, a quarter of the package.
