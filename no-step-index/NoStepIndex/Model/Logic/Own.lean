@@ -204,9 +204,6 @@ end OwnOf
 
 /-! ## Finite maps of names -/
 
-/-- Ghost names. -/
-abbrev GName := Nat
-
 section GenMap
 variable {β : Type _} [CMRA β]
 
