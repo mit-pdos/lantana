@@ -7,11 +7,13 @@ The rules of a known call by its position (`ProgramLogic/Knowledge/Positions.lea
 every predicate of the knowledge that moves along a polarity of the claims. The family that it is
 moved to is what is known with each call claim replaced by its plain weakest precondition at what
 is known (`Theory.plainKnown`), the claims of the other libraries as they are known. A known call
-runs, so what is known entails that family at every claim (`Theory.known_le_plainKnown`); a
-predicate is withdrawn to it given a bridge at the negative call claims (`Theory.withdraw`) and
-deposited back given one at the positive call claims (`Theory.deposit`), the bridges also under a
-persistent context (`Theory.withdraw_persistent`, `Theory.deposit_persistent`). See
-`docs/two-foundations.md` §5, "Positions and replacement". -/
+runs, so what is known entails that family at every claim (`Theory.known_le_plainKnown`). A
+predicate is withdrawn to it given a bridge at the negative call claims and deposited back given
+one at the positive call claims, the bridges under a persistent context
+(`Theory.withdraw_persistent`, `Theory.deposit_persistent`) or with none (`Theory.withdraw`,
+`Theory.deposit`), also along a polarity of the local call claims (`Theory.withdraw_inject`,
+`Theory.deposit_inject`), and with no bridge for one sign (`Theory.positive`, `Theory.negative`).
+See `docs/two-foundations.md` §5, "Positions and replacement". -/
 
 noncomputable section
 
