@@ -62,8 +62,8 @@ variable {Idx : Type}
 /-- The cameras of the ticket lock (slots 51–55). -/
 instance : TicketLock.TicketLockG (ExFairGF Idx) where
   ticketG := ⟨(ElemG.ofEqLift 51 rfl : ElemG (ExFairGF Idx)
-    (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) TicketLock.TMap))⟩
-  oblG := ⟨(ElemG.ofEqLift 52 rfl : ElemG (ExFairGF Idx) (MapR Int (Option OblId) TicketLock.TMap))⟩
+    (HeapView Int (Agree (DiscreteO TicketLock.TicketInfo)) IntMap))⟩
+  oblG := ⟨(ElemG.ofEqLift 52 rfl : ElemG (ExFairGF Idx) (MapR Int (Option OblId) IntMap))⟩
   tokenG := { elemG := ElemG.ofEqLift 53 rfl }
   configG := ElemG.ofEqLift 54 rfl
   aliveG := { elemG := ElemG.ofEqLift 55 rfl }

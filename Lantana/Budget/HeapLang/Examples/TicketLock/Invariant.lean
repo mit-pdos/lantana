@@ -60,7 +60,7 @@ instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r :
 /-- The alive branch of the lock invariant, which keeps `next` by `X`. -/
 def lockInvAlive (X : NextCell GF) (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
     {r : GF.I} [HasRank R r] : IProp GF :=
-  iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
+  iprop(∃ (n c : Int) (tickets : IntMap TicketInfo) (obls : IntMap (Option OblId)),
     X.own next n ∗ curr ↦{.own Qp.quarter} some (vz c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧

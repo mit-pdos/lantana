@@ -81,9 +81,6 @@ theorem eventuallyN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) :
 and the measure of the unlock obligation it will get; `none` once served. -/
 abbrev TicketInfo := Option (OblId × Layer × Measure)
 
-/-- Finite maps from tickets. -/
-abbrev TMap (V : Type _) := Std.ExtTreeMap Int V compare
-
 /-- The cameras of the ticket lock: the ticket map, the map of unlock obligations, the ghost
 variable of the lock token, the authoritative layer of the lock (`AuthMra` on layers) and the
 alive token (a ghost variable of `Unit`). -/
@@ -321,7 +318,7 @@ instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r :
 (the holder has the other three quarters). -/
 def lockInvAlive (X : NextCell GF) (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
     {r : GF.I} [HasRank R r] : IProp GF :=
-  iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
+  iprop(∃ (n c : Int) (tickets : IntMap TicketInfo) (obls : IntMap (Option OblId)),
     X.own next n ∗ curr ↦{.own Qp.quarter} some (vz c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
@@ -586,7 +583,7 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : G
     omega
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketInfo)
+theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : IntMap TicketInfo)
     (v : TicketInfo) (h : get? tickets (n + 1) = none) :
     ([∗map] t ↦ _x ∈ tickets, ticketSt (GF := GF) γt γo γc c n t) ⊢
       ticketSt γt γo γc c (n + 1) (n + 1) -∗
@@ -596,7 +593,7 @@ theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketI
   iframe Ht
   iapply BigSepM.bigSepM_mono (fun _ => ticketSt_mono_n γt γo γc _ (by omega)) $$ HM
 
-theorem dom_insert_succ {V : Type _} {m : TMap V} {n : Int}
+theorem dom_insert_succ {V : Type _} {m : IntMap V} {n : Int}
     (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hn : 0 ≤ n) (v : V) :
     get? m (n + 1) = none ∧ ∀ t, (get? (insert m (n + 1) v) t).isSome ↔ 0 ≤ t ∧ t ≤ n + 1 := by
   refine ⟨?_, fun t => ?_⟩
@@ -607,7 +604,7 @@ theorem dom_insert_succ {V : Type _} {m : TMap V} {n : Int}
   · rw [LawfulPartialMap.get?_insert_isSome, h t]
     omega
 
-theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
+theorem dom_insert_same {V : Type _} {m : IntMap V} {n k : Int}
     (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hk : 0 ≤ k ∧ k ≤ n) (v : V) :
     ∀ t, (get? (insert m k v) t).isSome ↔ 0 ≤ t ∧ t ≤ n := by
   intro t
@@ -616,7 +613,7 @@ theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
 /-- The states of the tickets do not depend on the values of the ticket map. -/
-theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : TMap TicketInfo} {k : Int}
+theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : IntMap TicketInfo} {k : Int}
     {x : TicketInfo} (hk : get? tickets k = some x) (v : TicketInfo) :
     ([∗map] t ↦ _x ∈ tickets, ticketSt (GF := GF) γt γo γc c n t) ⊢
       [∗map] t ↦ _x ∈ insert tickets k v, ticketSt γt γo γc c n t := by

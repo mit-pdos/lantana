@@ -37,8 +37,8 @@ example : TicketLock.delete = hl_val(λ lnc, let next := fst(lnc); let curr := s
 
 /-- The cameras of the ticket lock (slots `0`–`4`), in `Type 1`. -/
 def tlG : GSig.{1} := fun
-  | 0 => ⟨HeapView Int (Agree (DiscreteO TicketInfo)) TMap⟩
-  | 1 => ⟨ULift.{1} (HeapView Int (Agree (DiscreteO (Option OblId))) TMap)⟩
+  | 0 => ⟨HeapView Int (Agree (DiscreteO TicketInfo)) IntMap⟩
+  | 1 => ⟨ULift.{1} (HeapView Int (Agree (DiscreteO (Option OblId))) IntMap)⟩
   | 2 => ⟨ULift.{1} (GhostVarR Int)⟩
   | 3 => ⟨AuthMra (α := Layer) (· ≤ ·)⟩
   | 4 => ⟨ULift.{1} (GhostVarR Unit)⟩
@@ -48,9 +48,9 @@ def tlG : GSig.{1} := fun
 abbrev TLGF : WorldSig.{0} := WorldSig.closed tlG
 
 instance : TicketLockG TLGF where
-  ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLGF (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩
+  ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLGF (HeapView Int (Agree (DiscreteO TicketInfo)) IntMap))⟩
   oblG := ⟨(ElemG.ofEqLift 1 rfl :
-    ElemG TLGF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))⟩
+    ElemG TLGF (HeapView Int (Agree (DiscreteO (Option OblId))) IntMap))⟩
   tokenG := { elemG := ElemG.ofEqLift 2 rfl }
   configG := ElemG.ofEq 3 rfl
   aliveG := { elemG := ElemG.ofEqLift 4 rfl }
@@ -88,13 +88,13 @@ end TicketLock
 
 section TicketLockMono
 open Lantana.HeapLang.Examples.TicketLockMono
-open Lantana.HeapLang.Examples.TicketLock (TicketInfo TMap)
+open Lantana.HeapLang.Examples.TicketLock (TicketInfo)
 
 /-- The cameras of the ticket lock (slots `0`–`4`) and the monotone naturals (slot `5`), in
 `Type 1`. -/
 def tlmG : GSig.{1} := fun
-  | 0 => ⟨HeapView Int (Agree (DiscreteO TicketInfo)) TMap⟩
-  | 1 => ⟨ULift.{1} (HeapView Int (Agree (DiscreteO (Option OblId))) TMap)⟩
+  | 0 => ⟨HeapView Int (Agree (DiscreteO TicketInfo)) IntMap⟩
+  | 1 => ⟨ULift.{1} (HeapView Int (Agree (DiscreteO (Option OblId))) IntMap)⟩
   | 2 => ⟨ULift.{1} (GhostVarR Int)⟩
   | 3 => ⟨AuthMra (α := Layer) (· ≤ ·)⟩
   | 4 => ⟨ULift.{1} (GhostVarR Unit)⟩
@@ -105,9 +105,9 @@ def tlmG : GSig.{1} := fun
 abbrev TLMGF : WorldSig.{0} := WorldSig.closed tlmG
 
 instance : TicketLockMonoG TLMGF where
-  ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLMGF (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩
+  ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLMGF (HeapView Int (Agree (DiscreteO TicketInfo)) IntMap))⟩
   oblG := ⟨(ElemG.ofEqLift 1 rfl :
-    ElemG TLMGF (HeapView Int (Agree (DiscreteO (Option OblId))) TMap))⟩
+    ElemG TLMGF (HeapView Int (Agree (DiscreteO (Option OblId))) IntMap))⟩
   tokenG := { elemG := ElemG.ofEqLift 2 rfl }
   configG := ElemG.ofEq 3 rfl
   aliveG := { elemG := ElemG.ofEqLift 4 rfl }
