@@ -90,8 +90,13 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
 public import NoStepIndex.Examples.ProgramLogic.Formula.Integration
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedLink
--- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
--- library under the queue, and two callbacks registered together
+-- The library under the queue: its programs, a spin lock, the queue on the lock, the task queue
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue
+-- Modules: libraries verified apart (contracts, a client, providers, two backends, links), and
+-- two callbacks registered together
 public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
@@ -101,10 +106,6 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink

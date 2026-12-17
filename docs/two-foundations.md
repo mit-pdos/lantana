@@ -1121,12 +1121,12 @@ writes no label by hand.
 The queue is the worked example of the layers. The lock is proved at any label `x` that its
 decoder reads as the body of the lock, of any family, with the handle `invAt N r x`
 (`QueueLibrary.Lock.Access.of_invAt`, `QueueLibrary.Lock.lockInvAt_alloc`;
-`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`). The task queue is proved at any decoder
+`Examples/ProgramLogic/QueueLibrary/Lock.lean`). The task queue is proved at any decoder
 that reads such a label as the body of the lock over the queue's content, whose elements are the
 tasks of a task predicate (`QueueLibrary.TaskQueue.Layout`, its field `read`;
 `QueueLibrary.TaskQueue.Layout.putAt`, `QueueLibrary.TaskQueue.Layout.worker_spec`,
 `QueueLibrary.TaskQueue.init_spec`;
-`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In the formula world the decoder and
+`Examples/ProgramLogic/QueueLibrary/TaskQueue.lean`). In the formula world the decoder and
 the tasks are those of a knowledge, at every theory with the calls installed, and the label is the
 formula of a code: the body is written once with the constructors of codes
 (`Modules.Queue.bodyCode`), and the equation of the layout is the reading of the code at its own
@@ -1576,7 +1576,7 @@ the modules verified apart, `Examples/ProgramLogic/Modules/`: `Contracts.lean`,
 
 **What the examples are.** Each tests one mechanism, from theorems about lattices in under fifty lines
 
-to a task queue on a spin lock (`Examples/ProgramLogic/Modules/QueueLibrary/`). A closed program
+to a task queue on a spin lock (`Examples/ProgramLogic/QueueLibrary/`). A closed program
 ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_heap`,
 `twp_total_heap`), such as `Foundations.CallbackTower.demo_safe`.
 

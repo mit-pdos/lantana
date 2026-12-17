@@ -1,12 +1,12 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock
 
 /-! # The queue on a lock, over any element predicate
 
-The programs `put` and `take` of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean` never
+The programs `put` and `take` of `Examples/ProgramLogic/QueueLibrary/Programs.lean` never
 look at an element, so they are proved once, for an arbitrary element predicate `T`, from an
-accessor of the lock of `Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean` whose resource is the
+accessor of the lock of `Examples/ProgramLogic/QueueLibrary/Lock.lean` whose resource is the
 content of the queue:
 
     content T c   :=  ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t

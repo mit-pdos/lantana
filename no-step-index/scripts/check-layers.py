@@ -32,7 +32,8 @@
 #       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
 #       *knowledge* none uses stratification, and in a *combined* directory every module uses
 #       both.  The examples may use both, but for the modules of the *listed* directories, the
-#       two Foundations/ directories and Examples/ProgramLogic/Modules/: each has the foundation
+#       two Foundations/ directories, Examples/ProgramLogic/Modules/ and
+#       Examples/ProgramLogic/QueueLibrary/: each has the foundation
 #       listed for it (FOUNDATIONS) and uses exactly that; a module of a listed directory that is
 #       not listed is a violation, and so is a listed module that does not exist.  So a module of
 #       Modules/ listed as common (a contract, a client, a provider) is checked to use neither
@@ -100,7 +101,8 @@ RANKS = "NoStepIndex.Model.Tower.Rank"
 KNOWLEDGE = "NoStepIndex.Model.Knowledge.Knowledge"
 LISTED = ("NoStepIndex.Examples.Model.Foundations.",
           "NoStepIndex.Examples.ProgramLogic.Foundations.",
-          "NoStepIndex.Examples.ProgramLogic.Modules.")
+          "NoStepIndex.Examples.ProgramLogic.Modules.",
+          "NoStepIndex.Examples.ProgramLogic.QueueLibrary.")
 FOUNDATIONS = {
     "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
     "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
@@ -124,10 +126,10 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
@@ -446,7 +448,7 @@ for prefix in LISTED:
     for mod in package:
         if mod.startswith(prefix):
             u[uses(mod)] = u.get(uses(mod), 0) + 1
-    print(f"{'/'.join(prefix.split('.')[1:-1]) + ':':34s} "
+    print(f"{'/'.join(prefix.split('.')[1:-1]) + ':':36s} "
           + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge", "combined")
                       if u.get(k)))
 for b in bad:

@@ -174,7 +174,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   of native leaves (`NativeLeaves.lean`), a client at abstract signatures linked at three worlds,
   positions and replacement, an ambient call specification and the level above, the calls and the
   stored updates in one world (`MixedWorld.lean`, `Integration.lean`), and the limits),
-  `Modules/` (libraries verified apart).
+  `Modules/` (libraries verified apart) and `QueueLibrary/` (the library under the queue).
 - `Core.lean`: the core, in the order of `docs/two-foundations.md`. `import NoStepIndex.Core`
   is the entry of the library, and `import NoStepIndex` (`../NoStepIndex.lean`) adds every
   example.

@@ -16,8 +16,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
   what is listed between. `scripts/check-guide.py` checks the order against the imports.
 - **Foundations.** Under each heading of the core, the foundation of the directory, which
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
-  Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
-  its own, in its row or in the introduction of its directory.
+  Each module of the two `Foundations/` directories, of `Examples/ProgramLogic/Modules/` and of
+  `Examples/ProgramLogic/QueueLibrary/` has its own, in its row or in the introduction of its
+  directory.
 - **The mark ★.** The files marked ★ carry the design: the definitions and rules of each
   foundation, the weakest precondition with its call specifications and their closing, claims,
   where the foundations meet, the formulas, theories and codes of the formula layer and the
@@ -411,7 +412,7 @@ call specification, and the ways to link parts verified apart.
 | `UnguardedImport.lean` | 96 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
 | `HiddenLibrary.lean` | 201 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Knowledge.HiddenLibrary.main_safe`). |
 
-### `Examples/ProgramLogic/Modules/QueueLibrary/` (4 files, 648 lines)
+### `Examples/ProgramLogic/QueueLibrary/` (4 files, 648 lines)
 
 *ranks.* The task queue of `Examples/ProgramLogic/Modules/` as a library: its programs, a spin
 lock, the queue on the lock, and the queue whose tasks own the handle of their queue.
