@@ -9,10 +9,8 @@ public import Lantana.Temporal.TracePropRules
 /-! # Thread systems
 
 The class `ThreadSystem C`: configurations with, for each thread id, the thread's trace step (its
-step, or its stutter) and its activity.  Over it, the trace properties `stepOf i`, `active i`,
-`inactive i` and `stepOfInfOften i`, the behaviors (`isBehavior`), and the schedules
-(`scheduled sched i`, `schedule sched`): traces carry no thread label, and a schedule is a proof
-instrument.
+step, or its stutter) and its activity. Over it, the trace properties of a thread, the behaviors
+and the schedules: traces carry no thread label, and a schedule is a proof instrument.
 See `docs/temporal.md`, §2.
 -/
 
@@ -84,7 +82,6 @@ theorem schedule_iff {sched : Nat → ThreadId} :
 
 theorem isBehavior.next (h : isBehavior τ) : isBehavior τ.next := TrProp.always_next τ h
 
-/-- A behavior is a behavior from every later position. -/
 theorem isBehavior.always (h : isBehavior τ) : (□ₜ isBehavior) τ := TrProp.always_idem τ h
 
 end

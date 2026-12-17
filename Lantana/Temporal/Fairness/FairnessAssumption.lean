@@ -9,12 +9,9 @@ public import Lantana.Temporal.Fairness.AttemptGrant
 /-! # Fairness assumptions
 
 A `FairnessAssumption` is an attempt–grant pair whose attempts and grants are decided by the
-transition at each position: the notion a language instance declares.  `a.holds` is the core's
-fairness of the pair, read through `attempted` and `granted`; because the pair is step-local, what
-a transition does to the counter is a function of the transition alone (`counterMove`), and the
-counter's rules read by the move (`counter_reset`, `counter_drop`, `counter_stay`,
-`isCounter_iff_counterMove`, and `isCounter.counterMove_rel` with `CounterMove.Rel`);
-`CounterMove.grants` and `GrantsOnly` count and locate the grants of a step.
+transition at each position: the notion a language instance declares. Its fairness is the core's;
+because the pair is step-local, what a transition does to the counter is a function of the
+transition alone (`counterMove`), and the counter's rules read by the move.
 See `docs/temporal.md`, §3.3.
 -/
 
@@ -112,64 +109,51 @@ variable {a : FairnessAssumption C} {c c' : C} {δ : Nat → Nat} {τ : Trace C}
 
 /-! ### The move of a transition -/
 
-/-- The counter resets exactly at a granted attempt. -/
 theorem counterMove_eq_reset_iff : a.counterMove c c' = .reset ↔ a.attempt c c' ∧ a.grant c c' := by
   unfold counterMove
   by_cases ha : a.attempt c c' <;> by_cases hg : a.grant c c' <;> simp [ha, hg]
 
-/-- The counter drops exactly at a refused attempt. -/
 theorem counterMove_eq_drop_iff : a.counterMove c c' = .drop ↔ a.attempt c c' ∧ ¬ a.grant c c' := by
   unfold counterMove
   by_cases ha : a.attempt c c' <;> by_cases hg : a.grant c c' <;> simp [ha, hg]
 
-/-- The counter stays exactly where there is no attempt. -/
 theorem counterMove_eq_stay_iff : a.counterMove c c' = .stay ↔ ¬ a.attempt c c' := by
   unfold counterMove
   by_cases ha : a.attempt c c' <;> by_cases hg : a.grant c c' <;> simp [ha, hg]
 
 /-! ### The meaning of the assumption, and the existence of a counter -/
 
-/-- The assumption is the same at every position of the run. -/
 theorem holds_absolute : TrProp.Absolute a.holds := AttemptGrant.fair_absolute
 
-/-- The meaning: infinitely many attempts force infinitely many granted ones. -/
 theorem holds_iff_attempted : a.holds τ ↔ ((□ₜ ◇ₜ a.attempted) τ → (□ₜ ◇ₜ a.hit) τ) :=
   AttemptGrant.fair_iff_attempt
 
-/-- The assumption holds exactly when it has a counter. -/
 theorem holds_iff_counter : a.holds τ ↔ ∃ δ, a.isCounter δ τ := AttemptGrant.fair_iff_counter
 
-/-- The assumption gives a counter. -/
 theorem counter_of_holds (hag : a.holds τ) : ∃ δ, a.isCounter δ τ := holds_iff_counter.1 hag
 
-/-- A counter gives the assumption. -/
 theorem holds_of_counter (hδ : a.isCounter δ τ) : a.holds τ := holds_iff_counter.2 ⟨δ, hδ⟩
 
 /-! ### The counter's rules, in terms of the move -/
 
-/-- A counter from `τ` is a counter from every later position. -/
 theorem isCounter.mono (hδ : a.isCounter δ τ) {m : Nat} (hm : τ.pos ≤ m) :
     a.isCounter δ { τ with pos := m } :=
   AttemptGrant.isCounter.mono hδ hm
 
-/-- Reset: the counter is zero where the transition resets it. -/
 theorem counter_reset (hδ : a.isCounter δ τ) (h : a.counterMove τ.now τ.next.now = .reset) :
     δ τ.pos = 0 :=
   have ⟨ha, hg⟩ := counterMove_eq_reset_iff.1 h
   AttemptGrant.counter_reset hδ ha hg
 
-/-- Drop: where the transition drops the counter, it is one more than at the next position. -/
 theorem counter_drop (hδ : a.isCounter δ τ) (h : a.counterMove τ.now τ.next.now = .drop) :
     δ τ.pos = δ (τ.pos + 1) + 1 :=
   have ⟨ha, hg⟩ := counterMove_eq_drop_iff.1 h
   AttemptGrant.counter_drop hδ ha hg
 
-/-- Stay: where the transition leaves the counter, it is unchanged. -/
 theorem counter_stay (hδ : a.isCounter δ τ) (h : a.counterMove τ.now τ.next.now = .stay) :
     δ τ.pos = δ (τ.pos + 1) :=
   AttemptGrant.counter_stay hδ (counterMove_eq_stay_iff.1 h)
 
-/-- The counter, by the move of the transition at every position from the current one on. -/
 theorem isCounter_iff_counterMove : a.isCounter δ τ ↔
     ∀ m, τ.pos ≤ m →
       (a.counterMove (τ.seq m) (τ.seq (m + 1)) = .reset → δ m = 0) ∧
@@ -185,7 +169,6 @@ theorem isCounter_iff_counterMove : a.isCounter δ τ ↔
         fun ha hg => (h m hm).2.1 (counterMove_eq_drop_iff.2 ⟨ha, hg⟩),
         fun ha => (h m hm).2.2 (counterMove_eq_stay_iff.2 ha)⟩⟩
 
-/-- The counter's values across each transition of the run are related by its move. -/
 theorem isCounter.counterMove_rel (hδ : a.isCounter δ τ) {m : Nat} (hm : τ.pos ≤ m) :
     (a.counterMove (τ.seq m) (τ.seq (m + 1))).Rel (δ m) (δ (m + 1)) := by
   obtain ⟨hr, hd, hs⟩ := isCounter_iff_counterMove.1 hδ m hm
@@ -196,10 +179,8 @@ theorem isCounter.counterMove_rel (hδ : a.isCounter δ τ) {m : Nat} (hm : τ.p
 
 /-! ### A certain grant -/
 
-/-- A certain grant gives the assumption outright. -/
 theorem holds_of_certain : a.certain ⊆ a.holds := AttemptGrant.fair_of_certain
 
-/-- With a certain grant the zero function is a counter. -/
 theorem counter_zero_of_certain (hc : a.certain τ) : a.isCounter (fun _ => 0) τ :=
   AttemptGrant.counter_zero_of_certain hc
 

@@ -8,11 +8,9 @@ public import Lantana.Prelude
 
 /-! # Traces and trace properties
 
-Traces `Trace C` over an arbitrary type `C` of configurations and their images (`Trace.map`),
-the atomic propositions `AProp C`
-and the trace properties `TrProp C`, predicates on traces read at the current position: the
-atoms `TrProp.atomic`, `TrProp.step` and `TrProp.atPos`, the connectives of linear temporal
-logic with their notations, entailment `R ⊆ S`, and the fixpoints.
+Traces `Trace C` over an arbitrary type `C` of configurations, and the trace properties
+`TrProp C`, predicates on traces read at the current position: the atoms, the connectives of
+linear temporal logic with their notations, entailment `R ⊆ S`, and the fixpoints.
 See `docs/temporal.md`, §1.
 -/
 

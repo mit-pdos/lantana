@@ -37,13 +37,11 @@ def IsCounter (hit miss : Nat → Prop) (δ : Nat → Nat) : Prop :=
   (∀ n, hit n → δ n = 0) ∧ (∀ n, miss n → δ n = δ (n + 1) + 1) ∧
   (∀ n, ¬ hit n → ¬ miss n → δ n = δ (n + 1))
 
-/-- A predicate that does not hold infinitely often fails from some position on. -/
 theorem eventually_not_of_not_infOften {P : Nat → Prop} (h : ¬ InfOften P) :
     ∃ N, ∀ m ≥ N, ¬ P m :=
   Classical.byContradiction fun hc =>
     h fun n => Classical.byContradiction fun hn => hc ⟨n, fun m hm hP => hn ⟨m, hm, hP⟩⟩
 
-/-- A predicate that does not fail from some position on holds infinitely often. -/
 theorem infOften_of_not_eventually {P : Nat → Prop} (h : ¬ ∃ N, ∀ m ≥ N, ¬ P m) :
     InfOften P :=
   fun n => Classical.byContradiction fun hn => h ⟨n, fun m hm hP => hn ⟨m, hm, hP⟩⟩
@@ -86,7 +84,6 @@ section Budget
 
 variable {hit miss : Nat → Prop}
 
-/-- `firstHit? hit n` is `H` exactly when `H` is the first hit at or after `n`. -/
 theorem firstHit?_eq_some_iff {n H : Nat} :
     firstHit? hit n = some H ↔ n ≤ H ∧ hit H ∧ ∀ m, n ≤ m → m < H → ¬ hit m := by
   unfold firstHit?
@@ -107,7 +104,6 @@ theorem firstHit?_eq_some_iff {n H : Nat} :
     rintro ⟨hnH, hH, -⟩
     exact h ⟨H, hnH, hH⟩
 
-/-- `firstHit? hit n` is `none` exactly when there is no hit at or after `n`. -/
 theorem firstHit?_eq_none_iff {n : Nat} :
     firstHit? hit n = none ↔ ∀ m ≥ n, ¬ hit m := by
   unfold firstHit?
@@ -120,58 +116,47 @@ theorem firstHit?_eq_none_iff {n : Nat} :
     simp only [true_iff]
     exact fun m hm hhit => h ⟨m, hm, hhit⟩
 
-/-- At a hit, the first hit is the position itself. -/
 theorem firstHit?_of_hit {n : Nat} (h : hit n) : firstHit? hit n = some n :=
   firstHit?_eq_some_iff.2 ⟨Nat.le_refl n, h, fun _ hm hmn => absurd hm (Nat.not_le.2 hmn)⟩
 
-/-- Where there is no hit, the first hit comes strictly later. -/
 theorem lt_of_firstHit?_eq_some {n H : Nat} (hn : ¬ hit n) (h : firstHit? hit n = some H) :
     n < H := by
   obtain ⟨hnH, hH, -⟩ := firstHit?_eq_some_iff.1 h
   exact Nat.lt_of_le_of_ne hnH fun e => hn (e ▸ hH)
 
-/-- Past a position that is not a hit, the first hit is the same. -/
 theorem firstHit?_succ_of_some {n H : Nat} (hn : ¬ hit n) (h : firstHit? hit n = some H) :
     firstHit? hit (n + 1) = some H := by
   obtain ⟨-, hH, hmin⟩ := firstHit?_eq_some_iff.1 h
   exact firstHit?_eq_some_iff.2 ⟨lt_of_firstHit?_eq_some hn h, hH,
     fun m hm hmH => hmin m (Nat.le_of_succ_le hm) hmH⟩
 
-/-- With no hit at or after `n`, there is none at or after `n + 1` either. -/
 theorem firstHit?_succ_of_none {n : Nat} (h : firstHit? hit n = none) :
     firstHit? hit (n + 1) = none :=
   firstHit?_eq_none_iff.2 fun m hm => firstHit?_eq_none_iff.1 h m (Nat.le_of_succ_le hm)
 
-/-- An empty window has no misses. -/
 @[simp] theorem countMiss_zero (n : Nat) : countMiss miss n 0 = 0 := rfl
 
-/-- A window that starts at a miss counts it and the rest. -/
 theorem countMiss_succ_of_miss {n : Nat} (h : miss n) (k : Nat) :
     countMiss miss n (k + 1) = countMiss miss (n + 1) k + 1 := by
   rw [countMiss, ite_eq_left h, Nat.add_comm]
 
-/-- A window that starts at a position that is not a miss counts the rest only. -/
 theorem countMiss_succ_of_not_miss {n : Nat} (h : ¬ miss n) (k : Nat) :
     countMiss miss n (k + 1) = countMiss miss (n + 1) k := by
   rw [countMiss, ite_eq_right h, Nat.zero_add]
 
-/-- When the misses stop, there is none at or after `missBound miss`. -/
 theorem missBound_spec (h : ∃ N, ∀ m ≥ N, ¬ miss m) {m : Nat} (hm : missBound miss ≤ m) :
     ¬ miss m := by
   unfold missBound at hm
   rw [dite_eq_left h] at hm
   exact Nat.minWitness_spec h m hm
 
-/-- When the misses stop, every miss is before `missBound miss`. -/
 theorem lt_missBound_of_miss (h : ∃ N, ∀ m ≥ N, ¬ miss m) {n : Nat} (hn : miss n) :
     n < missBound miss :=
   Nat.lt_of_not_le fun hle => missBound_spec h hle hn
 
-/-- At a hit, the window ends where it starts. -/
 theorem horizon_of_hit {n : Nat} (h : hit n) : horizon hit miss n = n := by
   simp only [horizon, firstHit?_of_hit h]
 
-/-- Past a position that is not a hit and before the horizon, the horizon is the same. -/
 theorem horizon_succ_of_lt {n : Nat} (hn : ¬ hit n) (hlt : n < horizon hit miss n) :
     horizon hit miss (n + 1) = horizon hit miss n := by
   rcases hfh : firstHit? hit n with _ | H
@@ -179,8 +164,6 @@ theorem horizon_succ_of_lt {n : Nat} (hn : ¬ hit n) (hlt : n < horizon hit miss
     omega
   · simp only [horizon, hfh, firstHit?_succ_of_some hn hfh]
 
-/-- Past a position that is not a hit and at or past the horizon, the window from the next position
-is empty. -/
 theorem horizon_succ_of_le {n : Nat} (hn : ¬ hit n) (hle : horizon hit miss n ≤ n) :
     horizon hit miss (n + 1) = n + 1 := by
   rcases hfh : firstHit? hit n with _ | H
@@ -189,8 +172,6 @@ theorem horizon_succ_of_le {n : Nat} (hn : ¬ hit n) (hle : horizon hit miss n �
   · simp only [horizon, hfh] at hle
     exact absurd hle (Nat.not_le.2 (lt_of_firstHit?_eq_some hn hfh))
 
-/-- With hits and misses exclusive and the misses stopping where the hits stop, a miss is before the
-horizon. -/
 theorem lt_horizon_of_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
     (hfin : ∀ n, (∀ m ≥ n, ¬ hit m) → ∃ N, ∀ m ≥ N, ¬ miss m)
     {n : Nat} (hm : miss n) : n < horizon hit miss n := by
@@ -202,19 +183,15 @@ theorem lt_horizon_of_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
   · simp only [horizon, hfh]
     exact lt_of_firstHit?_eq_some hn hfh
 
-/-- The budget is zero at a hit. -/
 theorem budget_hit {n : Nat} (h : hit n) : budget hit miss n = 0 := by
   simp only [budget, horizon_of_hit h, Nat.sub_self, countMiss_zero]
 
-/-- The budget's window from `n` and from `n + 1` end at the same horizon when `n` is not a hit
-and the window is nonempty. -/
 theorem budget_succ_of_lt {n : Nat} (hn : ¬ hit n) (hlt : n < horizon hit miss n) :
     budget hit miss n = countMiss miss n (horizon hit miss (n + 1) - (n + 1) + 1) := by
   rw [budget, horizon_succ_of_lt hn hlt]
   congr 1
   omega
 
-/-- With hits and misses exclusive, the budget drops by one at a miss. -/
 theorem budget_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
     (hfin : ∀ n, (∀ m ≥ n, ¬ hit m) → ∃ N, ∀ m ≥ N, ¬ miss m)
     {n : Nat} (hm : miss n) : budget hit miss n = budget hit miss (n + 1) + 1 := by
@@ -222,7 +199,6 @@ theorem budget_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
   rw [budget_succ_of_lt hn (lt_horizon_of_miss hex hfin hm), countMiss_succ_of_miss hm]
   rfl
 
-/-- The budget is unchanged at a position that is neither a hit nor a miss. -/
 theorem budget_step {n : Nat} (hn : ¬ hit n) (hm : ¬ miss n) :
     budget hit miss n = budget hit miss (n + 1) := by
   rcases Nat.lt_or_ge n (horizon hit miss n) with hlt | hle
@@ -233,8 +209,6 @@ theorem budget_step {n : Nat} (hn : ¬ hit n) (hm : ¬ miss n) :
 
 /-! ### Miss–hit fairness is the existence of a counter: the main theorems -/
 
-/-- Under miss–hit fairness, with hits and misses exclusive, `budget hit miss` is a miss–hit
-counter. -/
 theorem counter_spec (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss) :
     IsCounter hit miss (budget hit miss) := by
   refine ⟨fun n h => budget_hit h, fun n hm => budget_miss hex ?_ hm,
@@ -245,7 +219,6 @@ theorem counter_spec (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss) 
   obtain ⟨m, hm, hh⟩ := hmh (infOften_of_not_eventually hfin) k
   exact hno m hm hh
 
-/-- A miss–hit counter gives miss–hit fairness. -/
 theorem fair_of_counter {δ : Nat → Nat} (hδ : IsCounter hit miss δ) : Fair hit miss := by
   obtain ⟨-, hdec, hconst⟩ := hδ
   intro hinf
@@ -291,11 +264,9 @@ end Budget
 
 /-! ### Holding infinitely often -/
 
-/-- Holding infinitely often is monotone in the predicate. -/
 theorem infOften_mono {P Q : Nat → Prop} (h : ∀ n, P n → Q n) (hP : InfOften P) : InfOften Q :=
   fun n => let ⟨m, hm, hPm⟩ := hP n; ⟨m, hm, h m hPm⟩
 
-/-- Holding infinitely often does not depend on where the positions are counted from. -/
 theorem infOften_shift {P : Nat → Prop} {k : Nat} : InfOften (fun n => P (k + n)) ↔ InfOften P :=
   ⟨fun h n => let ⟨m, hm, hP⟩ := h n; ⟨k + m, Nat.le_trans hm (Nat.le_add_left m k), hP⟩,
     fun h n =>
