@@ -433,7 +433,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     iintro %mv %hmv - HO Hc
     have hm := hmoves mv hmv
     have hp : ¬ (Expr.dev g .top = Expr.dev g .pop) := nofun
-    rw [hm.counts_eq_of_not hp c]
+    rw [hm.counts_eq_of_not_pop hp c]
     have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.arm i) e
     rw [hm.arm_eq_drop hp] at hO
     ihave HO := hO $$ Hw HO
@@ -456,7 +456,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     isplitr
     · iapply Fair.witnesses_singleton $$ Hw
     iintro %mv %hmv - - Hc
-    rw [(hmoves mv hmv).counts_eq_addGrant_of rfl c]
+    rw [(hmoves mv hmv).counts_eq_addGrant_of_pop rfl c]
     icases H with ⟨K, -⟩
     imod K $$ Hf with Hwp
     imodintro

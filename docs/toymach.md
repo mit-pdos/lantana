@@ -523,7 +523,7 @@ other two attempting steps take a witness:
 | the device's loop head | `wpDevAt_top_wit_acc` | `arm i` | the pop arm at the counts `addGrant (.arm i) c`, or the loop head again with `Fair.cred k 1` |
 
 The counts after a step are computed once from its move (`LoadMoves.counts_eq`,
-`StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`,
+`StoreMoves.counts_eq_addGrant_of_not_blocked`, `TopMoves.counts_eq_addGrant_of_pop`,
 `counts_eq_of_grantsOnly_false`; `Lantana/ToyMach/Fairness.lean`).
 
 The wait (`Lantana/ToyMach/System/Wait.lean`).  With the stores of the era frozen at `[0, 1]` in

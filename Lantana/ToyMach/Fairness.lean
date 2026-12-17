@@ -363,22 +363,22 @@ theorem LoadMoves.counts_eq {t' n : Nat} (hmv : LoadMoves i t' n mv) (ht' : t' <
   · rw [hne fun ⟨_, h⟩ => Idx.noConfusion h]
     rfl
 
-theorem StoreMoves.counts_eq_addGrant_of_not {b : Prop} (hmv : StoreMoves i b mv) (hb : ¬ b)
-    (c : Idx → Nat) : (fun f => c f + (mv f).grants) = addGrant (.progress i) c :=
+theorem StoreMoves.counts_eq_addGrant_of_not_blocked {b : Prop} (hmv : StoreMoves i b mv)
+    (hb : ¬ b) (c : Idx → Nat) : (fun f => c f + (mv f).grants) = addGrant (.progress i) c :=
   counts_eq_addGrant hmv.grantsOnly (hmv.progress_eq_reset hb) c
 
-theorem StoreMoves.counts_eq_of {b : Prop} (hmv : StoreMoves i b mv) (hb : b) (c : Idx → Nat) :
-    (fun f => c f + (mv f).grants) = c := by
+theorem StoreMoves.counts_eq_of_blocked {b : Prop} (hmv : StoreMoves i b mv) (hb : b)
+    (c : Idx → Nat) : (fun f => c f + (mv f).grants) = c := by
   refine counts_eq_of_grantsOnly_false (fun f hf => ?_) c
   obtain rfl := hmv.grantsOnly f hf
   rw [hmv.progress_eq_drop hb] at hf
   cases hf
 
-theorem TopMoves.counts_eq_addGrant_of {p : Prop} (hmv : TopMoves i p mv) (hp : p) (c : Idx → Nat) :
-    (fun f => c f + (mv f).grants) = addGrant (.arm i) c :=
+theorem TopMoves.counts_eq_addGrant_of_pop {p : Prop} (hmv : TopMoves i p mv) (hp : p)
+    (c : Idx → Nat) : (fun f => c f + (mv f).grants) = addGrant (.arm i) c :=
   counts_eq_addGrant hmv.grantsOnly (hmv.arm_eq_reset hp) c
 
-theorem TopMoves.counts_eq_of_not {p : Prop} (hmv : TopMoves i p mv) (hp : ¬ p)
+theorem TopMoves.counts_eq_of_not_pop {p : Prop} (hmv : TopMoves i p mv) (hp : ¬ p)
     (c : Idx → Nat) : (fun f => c f + (mv f).grants) = c := by
   refine counts_eq_of_grantsOnly_false (fun f hf => ?_) c
   obtain rfl := hmv.grantsOnly f hf

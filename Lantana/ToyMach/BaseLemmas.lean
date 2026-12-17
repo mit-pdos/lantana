@@ -469,7 +469,7 @@ theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadI
       generalize hmv : Fairness.Assumptions.move (Idx := Idx) (tp, σ)
         (tp.set i (Expr.hart g h (.store v k)), { σ with m := σ.m }) = mv at hm ⊢
       have hzero (f : Idx) : (mv f).grants = 0 := by
-        simpa using congrFun (hm.counts_eq_of hb (fun _ => 0)) f
+        simpa using congrFun (hm.counts_eq_of_blocked hb (fun _ => 0)) f
       icases countsOn_split_hart i c _ e $$ Hc with ⟨Hcnt, Hc⟩
       ihave Hcnt := count_grants_zero (d := fun f => (mv f).grants) (hzero _) $$ Hcnt
       have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.progress i) e
