@@ -58,7 +58,7 @@ abbrev theory : Theory L := Theory.single (updatesValidity L masks)
 instance : Updates (theory L) masks := ⟨inferInstance⟩
 
 instance : (theory L).PreservesFits :=
-  Theory.single_preservesFits _ (updatesValidity_preservesFits L masks _)
+  Theory.single_preservesFits (updatesValidity_preservesFits L masks _)
 
 variable {L}
 

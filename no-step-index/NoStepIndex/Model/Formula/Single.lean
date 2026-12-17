@@ -93,6 +93,7 @@ def Theory.single : Theory L :=
 instance Theory.validityIn_single : ValidityIn (Theory.single V) V :=
   ⟨rfl⟩
 
+variable {V} in
 theorem Theory.single_preservesFits (hV : V.PreservesFits Claim.inject) :
     (Theory.single V).PreservesFits :=
   ⟨fun _ => hV⟩
@@ -123,8 +124,8 @@ theorem Theory.generated_restrictLocal {G : Know} (hG : T.Generated G) :
 
 theorem Theory.generated_extendLocal {H : Local F → IProp I B GF}
     (hH : Lattice.Generated V.onLocal H) : T.Generated (extendLocal H) :=
-  Lattice.Generated.comp Claim.project (fun H => by
-    have e := congrArg extendLocal (T.restrictLocal_valid V (extendLocal H))
+  Lattice.Generated.comp Claim.project (fun H' => by
+    have e := congrArg extendLocal (T.restrictLocal_valid V (extendLocal H'))
     rw [restrictLocal_extendLocal, extendLocal_restrictLocal] at e
     exact e.symm) hH
 

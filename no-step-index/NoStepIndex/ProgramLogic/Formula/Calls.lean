@@ -427,7 +427,7 @@ instance calls_callsTheory : Calls (callsTheory L masks J) masks J :=
 instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
     (callsTheory L masks J).PreservesFits :=
-  Theory.single_preservesFits _ (callsValidity_preservesFits L masks J _)
+  Theory.single_preservesFits (callsValidity_preservesFits L masks J _)
 
 end CallsOnly
 
