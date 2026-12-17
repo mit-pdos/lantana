@@ -113,6 +113,12 @@ theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagResponse l :=
   (guar_isFlag l k ℓ).trans (guarAt_weaken (flagTrSpec_flagResponse l))
 
+/-- A flag exists: its location is trace-visible, its obligation and layer are not. -/
+theorem guar_exists_isFlag :
+    ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
+      (∃ₜ x : Loc, flagTrSpec x) :=
+  IntoGuarAt.into_guar
+
 /-- Initialization: a new obligation below `p` carrying the flag. -/
 theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     (Par.le p ℓ : IProp GF) ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗

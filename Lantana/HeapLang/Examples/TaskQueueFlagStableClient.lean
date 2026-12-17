@@ -20,7 +20,7 @@ namespace Lantana.HeapLang.Examples.TaskQueueFlagStableClient
 
 open Iris Iris.BI Lantana Lantana.HeapLang
 open Lantana.HeapLang.Examples.Flag (v1)
-open Lantana.HeapLang.Examples.FlagStable (isFlag isFlagTr flagTrSpec)
+open Lantana.HeapLang.Examples.FlagStable (isFlagTr flagTrSpec)
 open Lantana.HeapLang.Examples.TaskQueueClient (gMain rQueue tp0 σ0)
 open scoped Lantana.TrProp
 
@@ -36,14 +36,6 @@ theorem gMain_external_subset (i : ThreadId) : gMain flagTrSpec i ⊆ (rMain i �
   obtain ⟨-, -, next, curr, -, hrp⟩ := TaskQueue.release_progress ql _ hq
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
-
-/-- A stable flag exists: its location is trace-visible, its obligation and layer are not
-(inferred). -/
-theorem guar_exists_isFlag {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
-    [HeapGS GF] [FairChoices Idx] :
-    ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
-      (∃ₜ x : Loc, flagTrSpec x) :=
-  IntoGuarAt.into_guar
 
 /-! ## Adequacy -/
 
