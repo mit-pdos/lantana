@@ -270,7 +270,7 @@ theorem assigned_frac_valid (k : OblId) (q : Qp) : assigned k q ⊢@{PROP} ⌜q 
   ipureintro
   exact DFrac.valid_own.mp h
 
-theorem assigned_agree (k : OblId) (q₁ q₂ : Qp) :
+theorem assigned_valid_2 (k : OblId) (q₁ q₂ : Qp) :
     assigned k q₁ ∗ assigned k q₂ ⊢@{PROP} ⌜q₁ + q₂ ≤ 1⌝ := by
   unfold assigned
   iintro ⟨H₁, H₂⟩
