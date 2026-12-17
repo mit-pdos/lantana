@@ -111,29 +111,6 @@ theorem stayOrStep_insert_step {Ω : Obligations} {k : OblId} {g₁ g₂ : Oblig
 
 end Obligations
 
-namespace Witness
-
-/-- The order on witnesses seen by adequacy: `w₁ ≤ w₂` when `w₂` can follow `w₁`. The bound
-does not increase; an assigned witness may become discharged, and a discharged one stays
-discharged. -/
-def le : Witness → Witness → Prop
-  | assigned a₁, assigned a₂ => a₂ ≤ a₁
-  | assigned _, discharged => True
-  | discharged, discharged => True
-  | discharged, assigned _ => False
-
-instance : LE Witness := ⟨le⟩
-
-theorem le_refl (w : Witness) : le w w := by
-  cases w
-  · exact Ordinal.le_rfl
-  · trivial
-
-theorem le_of_noDischargeLe {w₁ w₂ : Witness} (h : NoDischargeLe w₁ w₂) : le w₁ w₂ := by
-  cases w₁ <;> cases w₂ <;> simp_all [NoDischargeLe, le]
-
-end Witness
-
 namespace Witnesses
 
 /-- No discharge: every witness keeps its status and its bound does not increase. -/

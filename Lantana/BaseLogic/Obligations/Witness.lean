@@ -9,9 +9,10 @@ public import Lantana.BaseLogic.Obligations.Obligation
 /-! # Witnesses
 
 A witness of an obligation is assigned, with a bound, or discharged. As for obligations, the file
-defines the steps of a witness and the conditional relations on witness maps, which are the
-generic `CondRel` of `Lantana.Prelude.NatMap`, and `Witnesses.Mono`, the relation "witnesses do
-not increase" in which the witness invariant is monotone. See `docs/model.md`, §8.
+defines the steps of a witness, its order `Witness.le` seen by adequacy, the conditional relations
+on witness maps, which are the generic `CondRel` of `Lantana.Prelude.NatMap`, and
+`Witnesses.Mono`, the relation "witnesses do not increase" in which the witness invariant is
+monotone. See `docs/model.md`, §8.
 -/
 
 @[expose] public section
@@ -91,6 +92,25 @@ theorem noDischargeLe_trans {w₁ w₂ w₃ : Witness} (h₁₂ : NoDischargeLe 
     NoDischargeLe w₁ w₃ := by
   cases w₁ <;> cases w₂ <;> cases w₃ <;> simp_all [NoDischargeLe]
   exact Ordinal.le_trans h₂₃ h₁₂
+
+/-- The order on witnesses seen by adequacy: `w₁ ≤ w₂` when `w₂` can follow `w₁`. The bound
+does not increase; an assigned witness may become discharged, and a discharged one stays
+discharged. -/
+def le : Witness → Witness → Prop
+  | assigned a₁, assigned a₂ => a₂ ≤ a₁
+  | assigned _, discharged => True
+  | discharged, discharged => True
+  | discharged, assigned _ => False
+
+instance : LE Witness := ⟨le⟩
+
+theorem le_refl (w : Witness) : le w w := by
+  cases w
+  · exact Ordinal.le_rfl
+  · trivial
+
+theorem le_of_noDischargeLe {w₁ w₂ : Witness} (h : NoDischargeLe w₁ w₂) : le w₁ w₂ := by
+  cases w₁ <;> cases w₂ <;> simp_all [NoDischargeLe, le]
 
 end Witness
 

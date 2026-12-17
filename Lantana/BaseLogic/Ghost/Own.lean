@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Logic
+public import Lantana.Prelude.List
 
 /-! # Ownership of ghost state
 
@@ -81,17 +82,9 @@ theorem iOwn_alloc_strong_dep (f : GName → A) (P : GName → Prop)
   obtain ⟨γ, hγ, rfl⟩ := hw
   exact exists_intro_trans γ (persistent_entails_right (pure_intro hγ))
 
-private theorem le_foldr_max {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.foldr max 0 := by
-  induction l with
-  | nil => cases h
-  | cons y ys ih =>
-    rcases List.mem_cons.mp h with rfl | h
-    · exact Nat.le_max_left _ _
-    · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
-
 private theorem exists_ge_not_mem (l : List GName) (N : Nat) : ∃ k, N ≤ k ∧ k ∉ l :=
   ⟨max N (l.foldr max 0 + 1), Nat.le_max_left _ _, fun h => by
-    have := le_foldr_max h; omega⟩
+    have := List.le_foldr_max h; omega⟩
 
 theorem iOwn_alloc_cofinite_dep (f : GName → A) (l : List GName) (Hf : ∀ γ, γ ∉ l → ✓ (f γ)) :
     ⊢@{PROP} |==> ∃ γ, ⌜γ ∉ l⌝ ∗ iOwn γ (f γ) :=

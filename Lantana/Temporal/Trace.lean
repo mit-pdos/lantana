@@ -38,6 +38,12 @@ def now (τ : Trace C) : C := τ.seq τ.pos
 @[simp] theorem next_pos (τ : Trace C) : τ.next.pos = τ.pos + 1 := rfl
 @[simp] theorem next_seq (τ : Trace C) : τ.next.seq = τ.seq := rfl
 @[simp] theorem now_next (τ : Trace C) : τ.next.now = τ.seq (τ.pos + 1) := rfl
+@[simp] theorem pos_set_pos (τ : Trace C) (m : Nat) :
+    ({ τ with pos := m } : Trace C).pos = m := rfl
+@[simp] theorem seq_set_pos (τ : Trace C) (m : Nat) :
+    ({ τ with pos := m } : Trace C).seq = τ.seq := rfl
+theorem next_eq_set_pos (τ : Trace C) :
+    τ.next = { τ with pos := τ.pos + 1 } := rfl
 
 /-! ## The image of a trace -/
 

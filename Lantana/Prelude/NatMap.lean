@@ -224,15 +224,6 @@ end MapRel
 
 /-! ## Fresh keys -/
 
-private theorem le_foldr_max {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.foldr max 0 := by
-  induction l with
-  | nil => cases h
-  | cons y l ih =>
-    rw [List.foldr_cons]
-    rcases List.mem_cons.mp h with rfl | h
-    · exact Nat.le_max_left _ _
-    · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
-
 /-- A key above every key of `m`, hence not in `m`. -/
 def NatMap.fresh {V : Type _} (m : NatMap V) : Nat :=
   ((toList m).map Prod.fst).foldr max 0 + 1
@@ -243,7 +234,7 @@ theorem NatMap.get?_fresh {V : Type _} (m : NatMap V) : get? m (NatMap.fresh m) 
   | some v =>
     have hmem : NatMap.fresh m ∈ (toList m).map Prod.fst :=
       List.mem_map.mpr ⟨(NatMap.fresh m, v), toList_get.mpr e, rfl⟩
-    have := le_foldr_max hmem
+    have := List.le_foldr_max hmem
     simp only [NatMap.fresh] at this
     omega
 

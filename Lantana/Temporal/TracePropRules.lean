@@ -27,13 +27,6 @@ open scoped Lantana.TrProp
 attribute [local simp] TrProp.Subset HasSubset.Subset pure and or imp «forall» «exists» always
   strongUntil eventually next atomic step not atPos
 
-@[simp] theorem pos_set_pos (τ : Trace C) (m : Nat) :
-    ({ τ with pos := m } : Trace C).pos = m := rfl
-@[simp] theorem seq_set_pos (τ : Trace C) (m : Nat) :
-    ({ τ with pos := m } : Trace C).seq = τ.seq := rfl
-theorem next_eq_set_pos (τ : Trace C) :
-    τ.next = { τ with pos := τ.pos + 1 } := rfl
-
 /-! ## Entailment -/
 
 @[refl]

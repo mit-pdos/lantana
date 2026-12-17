@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Algebra.OCM
-public import Iris.Algebra.Frac
+public import Lantana.Prelude.Qp
 public import Iris.Algebra.Updates
 public import Iris.Algebra.IsOp
 
@@ -61,31 +61,15 @@ variable [OCM α add]
 
 open scoped OCM
 
-private theorem qp_add_assoc (p q r : Qp) : p + q + r = p + (q + r) :=
-  Subtype.ext (Rat.add_assoc p.val q.val r.val)
-
-private theorem qp_add_comm (p q : Qp) : p + q = q + p :=
-  Subtype.ext (Rat.add_comm p.val q.val)
-
-private theorem qp_le_of_add_le {p q r : Qp} (h : p + q ≤ r) : p ≤ r := by
-  have := q.2
-  simp only [Qp.le_iff, Qp.val_add] at *
-  grind
-
-private theorem qp_one_add_le_one (q : Qp) : ¬(1 : Qp) + q ≤ 1 := by
-  have := q.2
-  simp only [Qp.le_iff, Qp.val_add, Qp.val_one]
-  grind
-
 theorem raw_op_assoc (x y z : Bank α) :
     Bank.op x (Bank.op y z) = Bank.op (Bank.op x y) z := by
   rcases x with s₀ | ⟨e₀, s₀, q₀⟩ <;> rcases y with s₁ | ⟨e₁, s₁, q₁⟩ <;>
     rcases z with s₂ | ⟨e₂, s₂, q₂⟩ <;>
-    simp only [Bank.op, OCM.add_assoc (add := add), OCM.min_assoc (α := α), qp_add_assoc]
+    simp only [Bank.op, OCM.add_assoc (add := add), OCM.min_assoc (α := α), Qp.add_assoc]
 
 theorem raw_op_comm (x y : Bank α) : Bank.op x y = Bank.op y x := by
   rcases x with s₀ | ⟨e₀, s₀, q₀⟩ <;> rcases y with s₁ | ⟨e₁, s₁, q₁⟩ <;>
-    simp only [Bank.op, OCM.add_comm (add := add), OCM.min_comm (α := α), qp_add_comm]
+    simp only [Bank.op, OCM.add_comm (add := add), OCM.min_comm (α := α), Qp.add_comm]
 
 theorem raw_zero_op (x : Bank α) : Bank.op (cash 0) x = x := by
   rcases x with s | ⟨e, s, q⟩ <;> simp only [Bank.op, OCM.zero_add (add := add)]
@@ -96,7 +80,7 @@ theorem raw_valid_op_left (x y : Bank α) : Bank.Valid (Bank.op x y) → Bank.Va
   rcases y with s₁ | ⟨e₁, s₁, q₁⟩
   · exact fun h => ⟨OCM.le_of_add_le_left h.1, h.2⟩
   · exact fun h =>
-      ⟨Std.le_trans (OCM.le_of_add_le_left h.1) (OCM.min_le_left e₀ e₁), qp_le_of_add_le h.2⟩
+      ⟨Std.le_trans (OCM.le_of_add_le_left h.1) (OCM.min_le_left e₀ e₁), Qp.le_of_add_le_left h.2⟩
 
 instance : COFE (Bank α) := COFE.ofDiscrete _
 
@@ -147,7 +131,7 @@ theorem debt_valid {e s : α} {q : Qp} : ✓ (debt e s q : Bank α) ↔ s ≤ e 
 
 theorem debt_exclusive (e₀ e₁ s₀ s₁ : α) (q : Qp) :
     ✓ (debt e₀ s₀ 1 • debt e₁ s₁ q : Bank α) ↔ False :=
-  ⟨fun h => qp_one_add_le_one q h.2, False.elim⟩
+  ⟨fun h => Qp.not_one_add_le_one q h.2, False.elim⟩
 
 theorem debt_cash_valid {e s c : α} {q : Qp} :
     ✓ (debt e s q • cash c : Bank α) ↔ s +ₒ c ≤ e ∧ q ≤ 1 := .rfl
@@ -220,7 +204,7 @@ theorem debt_owe (a₀ a₁ s : α) : (debt a₀ s 1 : Bank α) ~~> debt (a₀ +
     change s +ₒ a₁ +ₒ c ≤ a₀ +ₒ a₁
     rw [OCM.add_right_comm s a₁ c]
     exact OCM.add_le_add_right hz.1 a₁
-  · exact (qp_one_add_le_one q' hz.2).elim
+  · exact (Qp.not_one_add_le_one q' hz.2).elim
 
 theorem debtOf_owe (a₀ a₁ : α) : (debtOf a₀ 1 : Bank α) ~~> debtOf (a₀ +ₒ a₁) 1 • cash a₁ :=
   debt_owe a₀ a₁ 0
