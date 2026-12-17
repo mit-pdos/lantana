@@ -11,12 +11,13 @@ public import Lantana.ProgramLogic.Combined.Claims
 
 `taskAt X ℓt μ f a K` is the run of `f a` that discharges `K` with fuel at the layer `ℓt`, a
 judgment of the family `X` (client code against a library, or the plain judgment `lwpFamily`).
-A task below the layer `ℓ` is stored in one of two forms. The hand-off stores it as claims known
-at the rank `r` (`isKnownTask r ℓ f a K`, a claim of `claims` for each runner), the normal form of
-stored code; the decoder of the claims is the world's, at which the temporal invariants of the
-sender's capture are read. The task queue stores the floor at `r` of its judgment in its family
-(`isTask r X ℓ f a K`): its tasks are client code against the queue's call specification, and
-that form is kept as a limit. See `docs/program-logic.md`, §2.3. -/
+A task is stored in one of two forms. The hand-off stores claims known at the rank `r`
+(`isKnownTask r ℓ f a K`, a claim of `claims` for each run), the normal form of stored code; their
+decoder is the world's, the one at which the temporal invariants that the sender captures were
+built. The task queue keeps the floor at `r` of the judgment in its family (`isTask r X ℓ f a K`),
+a stated limit: its tasks are client code against the queue's call specification, and the coded
+form of the package's queue would store the lock's body, built from temporal invariants, as a code
+read at the decoder of every knowledge. See `docs/program-logic.md`, §2.3. -/
 
 @[expose] public noncomputable section
 
