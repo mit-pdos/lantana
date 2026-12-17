@@ -10,7 +10,7 @@ public import Lantana.ToyMach.System.Harts
 
 /-! # ToyMach with units: the two harts with their promises
 
-The harts of `Lantana.ToyMach.System.Harts` with a unit in each promise in place of a reserve.
+The harts of `Lantana.ToyMach.System.Harts` with a unit in each promise as its reserve.
 The unit of the primary's promise is the gas of its three boundaries (`primary_spec`).  The
 secondary waits on the primary's promise with an obligation witness (`spin_wait_flagStored`),
 then for the flag to become visible (`spin_wait_inv`), and leaves its loop (`secondary_spec`);
@@ -33,19 +33,10 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 abbrev primaryDepth : Depth := Depth.above []
 
 /-- What the primary holds of its promise `k` in era `g`'s registry `γr` while the invariant on
-the flag holds the promise's record: the records of its children, `{k}`, and of the promise's
-children, none; the persistent part of the promise; and a unit of the depth `d`. -/
-def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth) : IProp GF :=
-  iprop(CrashRegistry.kids γr (.thread (3 * g + 1)) {k} ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
-    (∃ P Q, CrashRegistry.promisePers (eraSpec g) k Promise.flagStored P Q) ∗
-    Budget.unit {k} 0 d)
-
-/-- What the primary holds of its promise with a unit of the depth `d` is what it holds of the
-promise whose reserve is that unit. -/
-theorem primaryPromise_iff (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth) :
-    primaryPromise (GF := GF) γr g k d ⊣⊢ ToyMach.primaryPromise γr g k d.unit := by
-  unfold primaryPromise ToyMach.primaryPromise
-  exact sep_congr_right (sep_congr_right (sep_congr_right (Budget.unit_singleton k d)))
+the flag holds the promise's record, with a unit of the depth `d` as the reserve:
+`ToyMach.primaryPromise` at `d.unit`. -/
+abbrev primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth) : IProp GF :=
+  ToyMach.primaryPromise γr g k d.unit
 
 /-- The invariant on the flag is allocated from the proofs' half of the stores at the reset machine
 and the primary's promise `k`: the primary keeps a quarter of the stores and the rest of its
@@ -66,7 +57,7 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   · iunfold storeInv
     iframe Hinv
     iexact W
-  · iunfold primaryPromise
+  · iunfold primaryPromise, ToyMach.primaryPromise
     iframe Hk Hkk HP HU
 
 /-- The primary at its thread `3 * g + 1`, with its promise `k` in its bill, as
@@ -79,8 +70,9 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   have hN : (↑(sendN.@g) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hr #HI #Hs Hp Hq Hpp
   icases HI with ⟨#HI, -⟩
-  iunfold primaryPromise at Hpp
+  iunfold primaryPromise, ToyMach.primaryPromise at Hpp
   icases Hpp with ⟨Hk, Hkk, #HP, HU⟩
+  ihave HU := (Budget.unit_singleton k primaryDepth).2 $$ HU
   unfold primaryProg
   iunfold sendInv at Hs
   iapply wpThreadAt_fupd
@@ -218,6 +210,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iintro #Hr #HI #Hres Hp
   icases HI with ⟨#HI, #Hl⟩
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, HU⟩
+  ihave HU := (Budget.unit_singleton k₂ secondaryDepth).2 $$ HU
   rw [eraSpec_layer_secHalts]
   iapply wpThreadAt_fupd
   imod Budget.pay (.seq instructionCost (.seq (.call flagWaitDepth) (.call exitDepth)))

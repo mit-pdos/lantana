@@ -278,7 +278,7 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
   iintro #R Hp
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ R with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
-  · unfold Budgeted.eraPromise
+  · unfold Budgeted.eraPromise ToyMach.eraPromise
     icases Hp with ⟨Hk, Hown, Hkk, HP, W, HU⟩
     icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
     icases CrashRegistry.layer_lookup ht $$ Ho with ⟨Ho, #W'⟩

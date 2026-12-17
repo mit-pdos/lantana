@@ -674,10 +674,10 @@ first attempt concludes at `rh`, and each later one, after the step of a refused
 ### A promise carries a unit
 
 A thread of an era holds a promise in the era's crash registry, and the promise is the one
-obligation of its bill. `Budgeted.eraPromise γr g j k t d` holds what the original holds, with
-`Budget.unit {k} ℓ d` at the promise's layer `ℓ` in place of `Obl.fuel k ℓ μ`
-(`Lantana/Budget/ToyMach/System/EraRegistry.lean`), and `eraPromise_iff` says that it is the
-original's promise at the reserve `d.unit`. The thread is funded at the layer of its own
+obligation of its bill. `Budgeted.eraPromise γr g j k t d` is the original's promise at the
+reserve `d.unit`, a unit of `d` at the promise's layer
+(`Lantana/Budget/ToyMach/System/EraRegistry.lean`); a proof that pays from the unit turns
+`Obl.fuel k ℓ d.unit` into `Budget.unit {k} ℓ d` (`Budget.unit_singleton`). The thread is funded at the layer of its own
 promise, as in §8, "An obligation that is funded at its own layer". The secondary's funds are at
 the layer 1, and it waits on the primary's promise at the layer 0.
 
@@ -717,12 +717,12 @@ column are under `Lantana/ToyMach/`, those of the last under `Lantana/Budget/Toy
 | `wpHartAt_jump` (`RulesAt.lean`) | `Obl.fuels B hartLarge` | `wpHartAt_jump_paid`, `wpHartAt_jump_gas` (`Rules.lean`) |
 | `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd` (`RulesAt.lean`) | `Obl.fuels B ℵ` | the same names (`Rules.lean`) |
 | `billIs_insert_new ℓ μ` (`BaseLemmas.lean`) | the reserve `μ` of a new obligation | `Budgeted.billIs_insert_new ℓ κ` (`Rules.lean`) |
-| `eraPromise`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` (`System/EraRegistry.lean`) | the reserves `μ` and `μ₁ μ₂ μ₃` | the same names, with depths (`System/EraRegistry.lean`); `eraRegistry_start` and `wpPower_on_era` are the originals' through `eraPromise_iff` |
+| `eraPromise`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` (`System/EraRegistry.lean`) | the reserves `μ` and `μ₁ μ₂ μ₃` | the same names, with depths (`System/EraRegistry.lean`); `eraPromise` is the original at `d.unit`, and `eraRegistry_start` and `wpPower_on_era` are the originals at the units |
 | `spin_exit` (`System/Wait.lean`) | `lapFuels B 2` | `spin_exit`, with a unit of `exitDepth` (`System/Wait.lean`) |
 | `spin_wait_inv`, `spin_wait_exit`, `spin_wait` (`System/Wait.lean`) | a package `P : OblMap (Layer × Measure)`, a premise that `P` pays `lapFuels B 3`, and `Obl.fuels B hartLarge` | the same names, with a unit of `spinDepth` and the empty package (`System/Wait.lean`) |
 | `spin_wait_obl` (`System/Wait.lean`) | `lapPackage {k} ℓ 3`, `Obl.fuels {k} hartLarge` | `spin_wait_exit` at the bill `{k}`; the rule is general in the bill |
 | `fuels_singleton_of_package` (`System/Wait.lean`) | a package | none; no package is left |
-| `primaryReserve`, `primaryPromise`, `storeInv_alloc`, `primary_spec` (`System/Harts.lean`) | the reserve `lapMeasure 3` | `primaryDepth` and the same names (`System/Harts.lean`), with `primaryPromise_iff` |
+| `primaryReserve`, `primaryPromise`, `storeInv_alloc`, `primary_spec` (`System/Harts.lean`) | the reserve `lapMeasure 3` | `primaryDepth` and the same names (`System/Harts.lean`); `primaryPromise` is the original at `d.unit` |
 | `secondaryReserve`, `spin_wait_flagStored`, `secondary_spec` (`System/Harts.lean`) | a reserve of four terms; `Wit.fuels k₁ 0 α (lapPackage {k₂} 1 3)`, `lapFuels {k₂} 3`, `Obl.fuel k₂ 1 (lapMeasure 3 * ▽)` | `secondaryDepth`, `flagWaitDepth` and the same names (`System/Harts.lean`) |
 | `deviceReserve`, `dev_top_wit`, `dev_round`, `dev_loop`, `dev_spec_era` (`System/Device.lean`) | the reserve `ℵ + ℵ * ▽`, a package `(0, ℵ)`, `Obl.fuels {k} ℵ` | `deviceDepth`, `topDepth` and the same names (`System/Device.lean`); `dev_loop` is `ToyMach.dev_loop_of_round` at the rounds of `dev_round` |
 | `fuel_deviceReserve` (`System/Device.lean`) | a split of the reserve | none; `Budget.pay` splits a unit |

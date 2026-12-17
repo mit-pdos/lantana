@@ -101,8 +101,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   iintro #Hr #Hs #Ht #Hn %c %m %bs₀ %k Hsn Hm Hp
   iapply ToyMach.dev_loop_of_round g γs γ γr i deviceDepth.unit
     (fun _ _ _ k => (dev_round k).trans (wand_mono_left (Budget.unit_singleton k deviceDepth).2))
-    $$ Hr Hs Ht Hn %c %m %bs₀ %k Hsn Hm [Hp]
-  iapply (eraPromise_iff γr g i k _ deviceDepth).1 $$ Hp
+    $$ Hr Hs Ht Hn %c %m %bs₀ %k Hsn Hm Hp
 
 /-- The device at its thread `3 * g + 3`, from the fork, at the counts zero and with its promise
 `k`, `devPops 0`, in its bill: it runs its loop from a snapshot of no byte (`dev_loop`). -/
