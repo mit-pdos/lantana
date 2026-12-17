@@ -184,24 +184,6 @@ theorem lt_exists_right {a c : α} : (∃ b, 0 < b ∧ b +ₒ a ≤ c) ↔ a < c
   rw [← lt_exists_left]
   exact exists_congr fun b => and_congr_right fun _ => by rw [OCM.add_comm a b]
 
-theorem lt_le {a b : α} (h : a < b) : a ≤ b :=
-  OCM.le_of_lt h
-
-theorem lt_le_lt {a b c : α} (hab : a < b) (hbc : b ≤ c) : a < c :=
-  OCM.lt_of_lt_of_le hab hbc
-
-theorem le_lt_lt {a b c : α} (hab : a ≤ b) (hbc : b < c) : a < c :=
-  OCM.lt_of_le_of_lt hab hbc
-
-protected theorem lt_trans {a b c : α} (hab : a < b) (hbc : b < c) : a < c :=
-  OCM.lt_trans hab hbc
-
-protected theorem lt_irrefl (a : α) : ¬a < a :=
-  OCM.lt_irrefl a
-
-theorem lt_le_false {a b : α} (hab : a < b) (hba : b ≤ a) : False :=
-  OCM.not_le.mpr hab hba
-
 /-- Well-founded induction on `<`. -/
 @[elab_as_elim]
 noncomputable def induction {motive : α → Sort v} (a : α)

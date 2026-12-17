@@ -134,7 +134,7 @@ theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
   fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
 
 /-- The fancy update at the invariant state of a world. -/
-noncomputable abbrev InvGS.fupd {GF : WorldSig} [G : InvGS GF] (E₁ E₂ : CoPset) (P : IProp GF) :
+noncomputable abbrev InvGS.fupd {GF : WorldSig} [InvGS GF] (E₁ E₂ : CoPset) (P : IProp GF) :
     IProp GF :=
   DecGS.fupd E₁ E₂ P
 

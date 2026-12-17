@@ -29,7 +29,9 @@ open Ordinals Ordinal
 /-- The ghost state of witnesses that a world provides: the name map and the per-obligation
 credit camera (in `Type 2`). -/
 class OWitGpreS_gen (G : GSig) where
+  /-- The camera of the map of credit names. -/
   [namesG : GhostMapG_gen G OblId GName OblMap]
+  /-- The camera of the credits of one obligation's witness. -/
   credG : Ghost.ElemG G (BCred Fuel)
 
 attribute [reducible, instance] OWitGpreS_gen.namesG OWitGpreS_gen.credG
@@ -63,11 +65,13 @@ def bound (k : OblId) (ℵ : Fuel) : PROP :=
 def cred (k : OblId) (a : Fuel) : PROP :=
   iprop(∃ γ, names k γ ∗ credOwn γ (BCred.credit a))
 
+/-- A positive credit of the witness of `k`. Reducible, so that the proof mode sees the
+existential. -/
+abbrev credPos (k : OblId) : PROP :=
+  iprop(∃ c, ⌜0 < c⌝ ∗ cred k c)
+
 instance names_persistent (k : OblId) (γ : GName) : Persistent (names (PROP := PROP) k γ) := by
   unfold names; infer_instance
-
-
-
 
 instance credOwn_bound_persistent (γ : GName) (ℵ : Fuel) :
     Persistent (credOwn (PROP := PROP) γ (BCred.creditBound ℵ)) := by
@@ -75,8 +79,6 @@ instance credOwn_bound_persistent (γ : GName) (ℵ : Fuel) :
 
 instance bound_persistent (k : OblId) (ℵ : Fuel) : Persistent (bound (PROP := PROP) k ℵ) := by
   unfold bound; infer_instance
-
-
 
 /-! ### Ownership -/
 
@@ -191,7 +193,7 @@ theorem cred_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ 
   (cred_mono h).trans (BIUpdate.mono (cred_split k a₀ a₁).mp)
 
 theorem cred_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
-    cred k a₁ ⊢@{PROP} |==> (cred k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ cred k c) := by
+    cred k a₁ ⊢@{PROP} |==> (cred k a₀ ∗ credPos k) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
   iintro H
   imod cred_mono_split hle $$ H with ⟨H₀, Hc⟩
@@ -224,14 +226,14 @@ theorem bound_mono {k : OblId} {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
   iframe Hn
   iapply credOwn_mono (BCred.creditBound_inc h) $$ H
 
-theorem compare (k : OblId) (a₀ a₁ : Fuel) :
+theorem cred_le_bound (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} ⌜a₁ ≤ a₀⌝ := by
   unfold bound cred
   iintro H
   icases cred_combine k (BCred.creditBound a₀) (BCred.credit a₁) $$ H with ⟨%γ, -, H⟩
   icases credOwn_valid _ _ $$ H with %hv
   ipureintro
-  exact BCred.creditBound_credit_valid_compare.mp hv
+  exact BCred.creditBound_credit_valid_iff.mp hv
 
 theorem cred_spend (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ bound k a₂ := by
@@ -267,14 +269,13 @@ theorem cred_spend_of_pos {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
 
 /-- A positive credit of an assigned witness (what a progress round yields). -/
 @[reducible] def witCredit [OSatGS_gen G] (k : OblId) : Witness → PROP
-  | .assigned _ => iprop(∃ c, ⌜0 < c⌝ ∗ cred k c)
+  | .assigned _ => credPos k
   | .discharged => OSat.discharged k
 
 /-- Zero credits of an assigned witness. -/
 @[reducible] def witCreditZero [OSatGS_gen G] (k : OblId) : Witness → PROP
   | .assigned _ => cred k 0
   | .discharged => OSat.discharged k
-
 
 end OWit
 
@@ -290,7 +291,6 @@ obligation. -/
 def owit (W : Witnesses) : PROP :=
   iprop(∃ Ns : OblMap GName, ⌜∀ k, (get? W k).isSome ↔ (get? Ns k).isSome⌝ ∗
     OWit.namesAuth Ns ∗ [∗map] k ↦ w ∈ W, OWit.witInv k w)
-
 
 /-! ### Allocation of witnesses -/
 

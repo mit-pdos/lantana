@@ -53,7 +53,7 @@ theorem zero_lt_omega : (0 : Ordinal.{u}) < ω :=
 theorem one_lt_omega : (1 : Ordinal.{u}) < ω :=
   ofNat_lt_omega 1
 
-theorem le_jmul_of_pos (a : Ordinal.{u}) {b : Ordinal.{u}} (hb : 0 < b) : a ≤ a ×ⱼ b := by
+theorem le_jmul_of_pos_right (a : Ordinal.{u}) {b : Ordinal.{u}} (hb : 0 < b) : a ≤ a ×ⱼ b := by
   conv => lhs; rw [← jmul_one a]
   exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt hb)
 
@@ -61,7 +61,7 @@ theorem le_jmul_of_pos_left {a : Ordinal.{u}} (b : Ordinal.{u}) (ha : 0 < a) : b
   conv => lhs; rw [← one_jmul b]
   exact jmul_le_jmul (succ_le_of_lt ha) Ordinal.le_rfl
 
-theorem jmul_succ_le {c α₀ α : Ordinal.{u}} (h : α₀ < α) : c +ₕ c ×ⱼ α₀ ≤ c ×ⱼ α := by
+theorem nadd_jmul_le_jmul {c α₀ α : Ordinal.{u}} (h : α₀ < α) : c +ₕ c ×ⱼ α₀ ≤ c ×ⱼ α := by
   rw [← jmul_succ]
   exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h)
 
@@ -71,7 +71,7 @@ section ofWf
 
 variable {A : Type u} {r : A → A → Prop}
 
-theorem ofWf_lt_one (hwf : WellFounded r) {a0 a1 : A} (h : r a0 a1) :
+theorem ofWf_nadd_one_le (hwf : WellFounded r) {a0 a1 : A} (h : r a0 a1) :
     ofWf hwf a0 +ₕ 1 ≤ ofWf hwf a1 :=
   nadd_one_le_of_lt (ofWf_lt_ofWf hwf h)
 

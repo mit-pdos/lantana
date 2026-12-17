@@ -133,20 +133,12 @@ theorem disjointList_cons {s : S} {L : List S} (h₁ : s ## unionList L) (h₂ :
     DisjointList (s :: L) :=
   disjointList_cons_iff.mpr ⟨h₁, h₂⟩
 
-theorem disjointList_cons_inv {s : S} {L : List S} (h : DisjointList (s :: L)) :
-    s ## unionList L ∧ DisjointList L :=
-  disjointList_cons_iff.mp h
-
 theorem disjointList_append_iff {L₁ L₂ : List S} :
     DisjointList (L₁ ++ L₂) ↔
       DisjointList L₁ ∧ DisjointList L₂ ∧ ∀ s ∈ L₁, s ## unionList L₂ := by
   unfold DisjointList
   rw [List.pairwise_append]
   simp only [← forall_disjoint_unionList]
-
-theorem disjointList_append_inv {L₁ L₂ : List S} (h : DisjointList (L₁ ++ L₂)) :
-    DisjointList L₁ ∧ DisjointList L₂ ∧ ∀ s ∈ L₁, s ## unionList L₂ :=
-  disjointList_append_iff.mp h
 
 theorem disjointList_append {L₁ L₂ : List S} (h₁ : DisjointList L₁) (h₂ : DisjointList L₂)
     (h : ∀ s ∈ L₁, s ## unionList L₂) : DisjointList (L₁ ++ L₂) :=

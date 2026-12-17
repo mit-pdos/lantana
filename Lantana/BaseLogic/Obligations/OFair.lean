@@ -33,8 +33,11 @@ open scoped Lantana.Measure
 /-- The ghost state of fairness witnesses that a world provides: the cameras of `OWit` for the
 credits, a map of records and the counts of the assumptions. -/
 class OFairGpreS_gen (Idx : outParam Type) (G : GSig) where
+  /-- The cameras of `OWit`, for the credits of fairness witnesses. -/
   witG : OWitGpreS_gen G
+  /-- The camera of the map of records. -/
   recordG : GhostMapG_gen G FairWitId (Idx × Nat) FairWitMap
+  /-- The camera of the counts of the assumptions. -/
   countsG : Ghost.ElemG G (Idx → MonoNat)
 
 /-- The ghost state of fairness witnesses: the names of its two maps and of the counts. -/
@@ -114,22 +117,12 @@ def recordAuth (Rs : FairWitMap (Idx × Nat)) : PROP :=
 instance granted_persistent (f : Idx) (e : Nat) : Persistent (granted (PROP := PROP) f e) := by
   unfold granted; infer_instance
 
-
-
-
 instance bound_persistent (k : FairWitId) (a : Fuel) : Persistent (bound (PROP := PROP) k a) := by
   unfold bound; infer_instance
-
 
 instance wit_persistent (k : FairWitId) (f : Idx) (e : Nat) :
     Persistent (wit (PROP := PROP) k f e) := by
   unfold wit; infer_instance
-
-
-
-
-
-
 
 /-! ## The ghost state -/
 
@@ -384,7 +377,6 @@ def ofair (FW : FairWitMap (Idx × FairWitness)) : PROP :=
       ∀ k f e, get? Rs k = some (f, e) → ∃ w, get? FW k = some (f, w)⌝ ∗
     OWit.namesAuth Ns ∗ OFair.recordAuth Rs ∗ OFair.countsAuth E ∗
     [∗map] k ↦ fw ∈ FW, OFair.witInv E k fw.1 fw.2)
-
 
 theorem ofair_lookup_wit (FW : FairWitMap (Idx × FairWitness)) (k : FairWitId) (f : Idx)
     (e : Nat) :
@@ -696,7 +688,6 @@ variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] 
 scaled by `α`. -/
 def fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : PROP :=
   iprop(⌜α < ω⌝ ∗ bound k α ∗ OPreds.collectFuels α F)
-
 
 theorem fuels_init (k : FairWitId) (f : Idx) (e : Nat) :
     wit k f e ⊢@{PROP} ∃ α, fuels k α ∅ := by

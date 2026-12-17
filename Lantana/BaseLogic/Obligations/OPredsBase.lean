@@ -53,7 +53,8 @@ theorem modelFuel_one (ℓ : Layer) : modelFuel ℓ 1 = 1 +ₕ Measure.rep ℓ �
 theorem modelFuel_le_extend {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     modelFuel ℓ₁ μ ≤ modelFuel ℓ₂ 1 := by
   rw [modelFuel_one]
-  refine Ordinal.le_trans (le_fairMeasureUb _) (Ordinal.le_trans (Measure.rep_extend h _) ?_)
+  refine Ordinal.le_trans (le_fairMeasureUb _)
+    (Ordinal.le_trans (Measure.fairMeasureUb_rep_le_rep_extend h _) ?_)
   exact le_nadd_self _ _
 
 theorem modelFuel_mul_extend (ℓ : Layer) (μ : Measure) :
@@ -62,6 +63,8 @@ theorem modelFuel_mul_extend (ℓ : Layer) (μ : Measure) :
   rw [Measure.rep_mul, Measure.rep_mul, Measure.rep_mul, jmul_assoc]
 
 namespace OPreds
+
+section Ghost
 
 variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
@@ -72,6 +75,7 @@ variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 def oblAssigned (k : OblId) (q : Qp) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k q.half)
 
+/-- The obligation `k` is discharged, as the user sees it (persistent). -/
 def oblDischarged (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.discharged k)
 
@@ -79,6 +83,8 @@ def oblDischarged (k : OblId) : PROP :=
 def oblFuelVal (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OSat.fuel k α)
 
+/-- Fuel `μ` of `k` at layer `ℓ`, as the user sees it: the model fuel `modelFuel ℓ μ`, in which
+each unit of `μ` carries an extra `▽`. -/
 def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP :=
   oblFuelVal k (modelFuel ℓ μ)
 
@@ -86,9 +92,11 @@ def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP :=
 def oblShare (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
+/-- The bound of the witness of `k` is the model fuel `α` (persistent). -/
 def witBoundVal [OWitGS_gen G] (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.bound k α)
 
+/-- `a` credits of the witness of `k`, as model fuel. -/
 def witCred [OWitGS_gen G] (k : OblId) (a : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.cred k a)
 
@@ -113,27 +121,16 @@ def oblVariant (k : OblId) (P R : PROP) : PROP :=
 
 /-! ## Instances -/
 
-
 instance oblDischarged_persistent (k : OblId) : Persistent (oblDischarged (PROP := PROP) k) := by
   unfold oblDischarged; infer_instance
-
-
-
-
-
 
 instance witBoundVal_persistent [OWitGS_gen G] (k : OblId) (α : Fuel) :
     Persistent (witBoundVal (PROP := PROP) k α) := by
   unfold witBoundVal; infer_instance
 
-
-
 instance witLayer_persistent [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
     Persistent (witLayer (PROP := PROP) k ℓ) := by
   unfold witLayer; infer_instance
-
-
-
 
 instance collectFuels_empty_persistent (α : Fuel) :
     Persistent (collectFuels (PROP := PROP) α ∅) := by
@@ -273,7 +270,7 @@ theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h :
     subst hlm
     unfold oblFuelVal
     iintro ⟨#He', Hf⟩
-    imod OSat.fuel_mono_split (jmul_succ_le h) $$ Hf with ⟨Hf₀, Hf⟩
+    imod OSat.fuel_mono_split (nadd_jmul_le_jmul h) $$ Hf with ⟨Hf₀, Hf⟩
     imodintro
     isplitl [Hf]
     · iframe Hf
@@ -321,8 +318,8 @@ theorem witFuels_add [OWitGS_gen G] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fu
       oblFuel f ℓ₂ (μ * ▽) ==∗ witFuels k ℓ₁ α (insert F f (ℓ₂, μ)) := by
   unfold witFuels
   iintro ⟨%μ', %hα, Hb, HF, Hβ⟩ Hf
-  imod collectFuels_insert F f μ (Ordinal.le_trans hα (Measure.rep_extend h _)) $$ HF Hf
-    with HF
+  imod collectFuels_insert F f μ (Ordinal.le_trans hα (Measure.fairMeasureUb_rep_le_rep_extend h _))
+    $$ HF Hf with HF
   imodintro
   iexists μ'
   isplitr
@@ -382,11 +379,11 @@ theorem variant_of_oblVariant (k : OblId) (P R : PROP) :
     iright
     iframe
 
-/-! ### Invariants over obligations -/
+end Ghost
 
-end OPreds
+/-! ## Invariants over obligations -/
 
-namespace OPreds
+section Invariants
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
   [OSatGS_gen G]
@@ -436,6 +433,8 @@ theorem oblInv_acc (E : CoPset) (N : Namespace) (k : OblId)
   · iintro HV
     iapply Hclose
     iapply variant_of_oblVariant k P R $$ HV
+
+end Invariants
 
 end OPreds
 

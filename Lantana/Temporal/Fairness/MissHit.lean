@@ -144,15 +144,16 @@ theorem countMiss_succ_of_not_miss {n : Nat} (h : ¬ miss n) (k : Nat) :
     countMiss miss n (k + 1) = countMiss miss (n + 1) k := by
   rw [countMiss, ite_eq_right h, Nat.zero_add]
 
-theorem missBound_spec (h : ∃ N, ∀ m ≥ N, ¬ miss m) {m : Nat} (hm : missBound miss ≤ m) :
+theorem not_miss_of_missBound_le (h : ¬ InfOften miss) {m : Nat} (hm : missBound miss ≤ m) :
     ¬ miss m := by
+  have h := eventually_not_of_not_infOften h
   unfold missBound at hm
   rw [dite_eq_left h] at hm
   exact Nat.minWitness_spec h m hm
 
-theorem lt_missBound_of_miss (h : ∃ N, ∀ m ≥ N, ¬ miss m) {n : Nat} (hn : miss n) :
+theorem lt_missBound_of_miss (h : ¬ InfOften miss) {n : Nat} (hn : miss n) :
     n < missBound miss :=
-  Nat.lt_of_not_le fun hle => missBound_spec h hle hn
+  Nat.lt_of_not_le fun hle => not_miss_of_missBound_le h hle hn
 
 theorem horizon_of_hit {n : Nat} (h : hit n) : horizon hit miss n = n := by
   simp only [horizon, firstHit?_of_hit h]
@@ -172,13 +173,15 @@ theorem horizon_succ_of_le {n : Nat} (hn : ¬ hit n) (hle : horizon hit miss n �
   · simp only [horizon, hfh] at hle
     exact absurd hle (Nat.not_le.2 (lt_of_firstHit?_eq_some hn hfh))
 
-theorem lt_horizon_of_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
-    (hfin : ∀ n, (∀ m ≥ n, ¬ hit m) → ∃ N, ∀ m ≥ N, ¬ miss m)
+theorem lt_horizon_of_miss (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss)
     {n : Nat} (hm : miss n) : n < horizon hit miss n := by
   have hn : ¬ hit n := fun hh => hex n ⟨hh, hm⟩
   rcases hfh : firstHit? hit n with _ | H
   · simp only [horizon, hfh]
-    have hN := lt_missBound_of_miss (hfin n (firstHit?_eq_none_iff.1 hfh)) hm
+    have hnh : ¬ InfOften hit := fun h =>
+      let ⟨m, hm, hh⟩ := h n
+      firstHit?_eq_none_iff.1 hfh m hm hh
+    have hN := lt_missBound_of_miss (mt hmh hnh) hm
     omega
   · simp only [horizon, hfh]
     exact lt_of_firstHit?_eq_some hn hfh
@@ -192,11 +195,10 @@ theorem budget_succ_of_lt {n : Nat} (hn : ¬ hit n) (hlt : n < horizon hit miss 
   congr 1
   omega
 
-theorem budget_miss (hex : ∀ n, ¬ (hit n ∧ miss n))
-    (hfin : ∀ n, (∀ m ≥ n, ¬ hit m) → ∃ N, ∀ m ≥ N, ¬ miss m)
+theorem budget_miss (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss)
     {n : Nat} (hm : miss n) : budget hit miss n = budget hit miss (n + 1) + 1 := by
   have hn : ¬ hit n := fun hh => hex n ⟨hh, hm⟩
-  rw [budget_succ_of_lt hn (lt_horizon_of_miss hex hfin hm), countMiss_succ_of_miss hm]
+  rw [budget_succ_of_lt hn (lt_horizon_of_miss hex hmh hm), countMiss_succ_of_miss hm]
   rfl
 
 theorem budget_step {n : Nat} (hn : ¬ hit n) (hm : ¬ miss n) :
@@ -209,15 +211,9 @@ theorem budget_step {n : Nat} (hn : ¬ hit n) (hm : ¬ miss n) :
 
 /-! ### Miss–hit fairness is the existence of a counter: the main theorems -/
 
-theorem counter_spec (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss) :
-    IsCounter hit miss (budget hit miss) := by
-  refine ⟨fun n h => budget_hit h, fun n hm => budget_miss hex ?_ hm,
-    fun n hh hm => budget_step hh hm⟩
-  intro k hno
-  apply Classical.byContradiction
-  intro hfin
-  obtain ⟨m, hm, hh⟩ := hmh (infOften_of_not_eventually hfin) k
-  exact hno m hm hh
+theorem isCounter_budget (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss) :
+    IsCounter hit miss (budget hit miss) :=
+  ⟨fun _ h => budget_hit h, fun _ hm => budget_miss hex hmh hm, fun _ hh hm => budget_step hh hm⟩
 
 theorem fair_of_counter {δ : Nat → Nat} (hδ : IsCounter hit miss δ) : Fair hit miss := by
   obtain ⟨-, hdec, hconst⟩ := hδ
@@ -258,7 +254,7 @@ theorem fair_of_counter {δ : Nat → Nat} (hδ : IsCounter hit miss δ) : Fair 
 counter. -/
 theorem fair_iff_counter (hex : ∀ n, ¬ (hit n ∧ miss n)) :
     Fair hit miss ↔ ∃ δ, IsCounter hit miss δ :=
-  ⟨fun hmh => ⟨budget hit miss, counter_spec hex hmh⟩, fun ⟨_, hδ⟩ => fair_of_counter hδ⟩
+  ⟨fun hmh => ⟨budget hit miss, isCounter_budget hex hmh⟩, fun ⟨_, hδ⟩ => fair_of_counter hδ⟩
 
 end Budget
 

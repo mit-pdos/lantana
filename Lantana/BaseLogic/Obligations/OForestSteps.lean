@@ -51,10 +51,7 @@ theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk :
 /-- A new obligation `k` of `i`, allocated in the model, becomes a leaf below `p` and enters its
 bill; below an obligation, it brings its piece. -/
 theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
-    {a β : Fuel} {i : ThreadId} (hk : get? Ω k = none)
-    (hp : match p with
-      | .thread j => j = i
-      | .obl q => Ω.ownerOf q = some i ∧ Ω.fuelOf q < a)
+    {a β : Fuel} {i : ThreadId} (hk : get? Ω k = none) (hp : Ω.OwnedBelow p i a)
     (hab : a ≤ β) (B : OblIds) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p B ∗ OSat.bound k β
         ∗ OForest.oblPiece Ω k p
@@ -80,11 +77,7 @@ theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds
   have hkK : k ∉ K := by
     rw [← hkids, Forest.mem_kids, hkPar]
     simp
-  have hwf' : ForestWf (insert Ω k (.assigned a i)) tc (insert Par k p) := by
-    refine wf.alloc_obl hk ?_
-    cases p with
-    | thread j => exact ⟨hp, hi⟩
-    | obl q => exact hp
+  have hwf' : ForestWf (insert Ω k (.assigned a i)) tc (insert Par k p) := wf.alloc_obl hk hp hi
   have hMk : get? (insert M p ({k} ∪ K)) (.obl k) = none := by
     rw [get?_insert_ne hpk, hM]
     simp [hkPar]
@@ -187,10 +180,8 @@ theorem oforest_discharge_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : Ob
 /-- The node `k` moves from `p₁` to a parent `p₂` of the same owner and less fuel, entering its
 bill, with a new piece below an obligation. -/
 theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k : OblId}
-    (hk : k ∈ K₁)
-    (hp₂ : match p₂ with
-      | .thread j => Ω.ownerOf k = some j
-      | .obl q => Ω.ownerOf q = Ω.ownerOf k ∧ Ω.fuelOf q < Ω.fuelOf k) (B₂ : OblIds) :
+    {t : ThreadId} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
+    (hp₂ : Ω.OwnedBelow p₂ t (Ω.fuelOf k)) (B₂ : OblIds) :
     oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗ OForest.parBill p₂ B₂ ∗
         OForest.oblPiece Ω k p₂
       ⊢@{PROP} |==> (⌜k ∉ K₂⌝ ∗ oforest Ω tc crashed ∗ OForest.kids p₁ (K₁ \ {k}) ∗
@@ -225,7 +216,7 @@ theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K�
   iexists insert Par k p₂, insert (insert M p₁ (K₁ \ {k})) p₂ ({k} ∪ K₂), T, C'
   isplitr
   · ipureintro
-    exact ⟨wf.move_same (by simp [hPk]) hp₂, hM.move hPk hp₁K hp₂K, hT, hC'⟩
+    exact ⟨wf.move_same (by simp [hPk]) ht hp₂, hM.move hPk hp₁K hp₂K, hT, hC'⟩
   iframe HM HT HC Hx
   isplitl [Hth]
   · iapply OForest.threads_mono hown $$ Hth
@@ -292,63 +283,6 @@ theorem oforest_move_up {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} 
     · iexact Hbnd
     · iapply OForest.oblPiece_reparent hpc $$ Hpc
 
-/-! ## Steps of a thread -/
-
-/-- A step of thread `i`: the obligations `G` of `i` get a unit each (the children of `i` from the
-bill, the others from their pieces), and the invariant comes back after a progress round of `i`
-that keeps the owners. -/
-theorem oforest_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
-    oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c)
-      ⊢@{PROP} |==> ∃ G : OblIds, ⌜∀ x, x ∈ G ↔ Ω.ownerOf x = some i⌝ ∗
-        OForest.bill i B ∗ ([∗set] k ∈ G, OSat.elem k ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∗
-        ∀ Ω' : Obligations, ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω'⌝ -∗
-          ⌜∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ -∗ osat Ω' -∗ (osat Ω' ∗ oforest Ω' tc crashed) := by
-  unfold oforest
-  iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hk, Hu⟩
-  icases OForest.billAuth_lookup C i B $$ [$HC $Hk] with %hB
-  ihave Hu := BigSepS.bigSepS_subseteq (hC.lookup hB) $$ Hu
-  icases (Forest.bigSepS_kids Par _ _).mp $$ Hu with Hu
-  imod OForest.oblNodes_step wf i $$ [$Hn $Hu] with ⟨Hn, Hg⟩
-  icases (Forest.bigSepS_owned Ω Par i _).mpr $$ Hg with Hg
-  imodintro
-  iexists Forest.owned Ω Par i
-  isplitr
-  · ipureintro
-    intro x
-    exact wf.mem_owned_iff
-  iframe Hk Hg
-  iintro %Ω' %hp %hown Hs
-  icases OForest.oblNodes_stepped_pieces wf hp $$ [$Hs $Hn] with %hpiece
-  have howned : ∀ j, j < tc → Forest.owned Ω Par j = ∅ → Forest.owned Ω' Par j = ∅ :=
-    fun j _ h => by
-      rw [Forest.owned_ext fun x _ => hown x]
-      exact h
-  iframe Hs
-  iexists Par, M, T, C
-  isplitr
-  · ipureintro
-    exact ⟨wf.prog_piece hp (fun x _ => hown x) hpiece, hM, hT, hC⟩
-  iframe HM HT HC Hx
-  isplitl [Hth]
-  · iapply OForest.threads_mono howned $$ Hth
-  · iapply BigSepM.bigSepM_mono (fun hx => OForest.oblNode_unstep wf hp hx) $$ Hn
-
-/-- `oforest_step` with its progress round (`osat_progress_owner`). -/
-theorem oforest_osat_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
-    osat Ω ∗ oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c)
-      ⊢@{PROP} |==> ∃ Ω', ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
-        ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ ∗ osat Ω' ∗ oforest Ω' tc crashed ∗ OForest.bill i B := by
-  iintro ⟨Hs, H⟩
-  imod oforest_step Ω tc i B $$ H with ⟨%G, %hG, Hk, Hg, Hclose⟩
-  ihave Hg := BigSepS.bigSepS_mono_of_forall (fun _ => BI.sep_elim_right) $$ Hg
-  imod osat_progress_owner i G hG $$ [$Hs $Hg] with ⟨%Ω', Hs, %⟨hp, hown⟩⟩
-  icases Hclose $$ %Ω' %hp %hown Hs with ⟨Hs, H⟩
-  imodintro
-  iexists Ω'
-  iframe Hs H Hk
-  ipureintro
-  exact ⟨hp, hown⟩
-
 /-! ## Moves with owner change -/
 
 /-- The node `k`, owned by `t`, moves from `p₁` to a parent `p₂` of another owner `j`, entering
@@ -356,10 +290,7 @@ its bill: its whole subtree passes to `j`, `k` burning `u` and the other nodes a
 pieces; below an obligation, `k` brings its new piece. -/
 theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds}
     {k : OblId} {t j : ThreadId} {u : Fuel} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
-    (htj : t ≠ j) (hu : 0 < u)
-    (hp₂ : match p₂ with
-      | .thread j' => j' = j
-      | .obl q => Ω.ownerOf q = some j) (B₂ : OblIds) :
+    (htj : t ≠ j) (hu : 0 < u) (hp₂ : Ω.OwnedBy p₂ j) (B₂ : OblIds) :
     osat Ω ∗ oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗
       OForest.parBill p₂ B₂ ∗
         OSat.fuel k u ∗ OForest.oblPiece Ω k p₂
@@ -432,11 +363,7 @@ theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K
   have hkΩ' : Ω'.Live k := (hrel.live k).1 (wf.live_of_isSome hkD)
   icases OForest.oblPiece_lt_of_osat hkΩ' $$ [$Hs $Hpc] with %hpk
   icases OForest.oblNodes_moved_pieces hrel $$ [$Hs $Hn] with %hpx
-  have hwf' : ForestWf Ω' tc (insert Par k p₂) := by
-    refine wf.move_cross hkD ht htj ?_ hrel hpk hpx
-    cases p₂ with
-    | thread j' => exact ⟨hp₂, hj⟩
-    | obl q => exact hp₂
+  have hwf' : ForestWf Ω' tc (insert Par k p₂) := wf.move_cross hkD ht htj hp₂ hj hrel hpk hpx
   have howned : ∀ j', j' < tc → j' ≠ j → Forest.owned Ω Par j' = ∅ →
       Forest.owned Ω' (insert Par k p₂) j' = ∅ := fun j' _ hj' h => by
     rw [Forest.owned_insert_of_isSome hkD, Forest.owned_chown hrel hSD j']
@@ -476,6 +403,63 @@ theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K
         rintro q rfl
         exact Ordinal.le_of_eq (hrel.fuel_out (hq q rfl))
     · iapply BigSepM.bigSepM_mono (fun hx => OForest.oblNode_cross_join hrel hx) $$ Hn
+
+/-! ## Steps of a thread -/
+
+/-- A step of thread `i`: the obligations `G` of `i` get a unit each (the children of `i` from the
+bill, the others from their pieces), and the invariant comes back after a progress round of `i`
+that keeps the owners. -/
+theorem oforest_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
+    oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, OSat.fuelPos k)
+      ⊢@{PROP} |==> ∃ G : OblIds, ⌜∀ x, x ∈ G ↔ Ω.ownerOf x = some i⌝ ∗
+        OForest.bill i B ∗ ([∗set] k ∈ G, OSat.elem k ∗ OSat.fuelPos k) ∗
+        ∀ Ω' : Obligations, ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω'⌝ -∗
+          ⌜∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ -∗ osat Ω' -∗ (osat Ω' ∗ oforest Ω' tc crashed) := by
+  unfold oforest
+  iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hk, Hu⟩
+  icases OForest.billAuth_lookup C i B $$ [$HC $Hk] with %hB
+  ihave Hu := BigSepS.bigSepS_subseteq (hC.lookup hB) $$ Hu
+  icases (Forest.bigSepS_kids Par _ _).mp $$ Hu with Hu
+  imod OForest.oblNodes_step wf i $$ [$Hn $Hu] with ⟨Hn, Hg⟩
+  icases (Forest.bigSepS_owned Ω Par i _).mpr $$ Hg with Hg
+  imodintro
+  iexists Forest.owned Ω Par i
+  isplitr
+  · ipureintro
+    intro x
+    exact wf.mem_owned_iff
+  iframe Hk Hg
+  iintro %Ω' %hp %hown Hs
+  icases OForest.oblNodes_stepped_pieces wf hp $$ [$Hs $Hn] with %hpiece
+  have howned : ∀ j, j < tc → Forest.owned Ω Par j = ∅ → Forest.owned Ω' Par j = ∅ :=
+    fun j _ h => by
+      rw [Forest.owned_ext fun x _ => hown x]
+      exact h
+  iframe Hs
+  iexists Par, M, T, C
+  isplitr
+  · ipureintro
+    exact ⟨wf.prog_piece hp (fun x _ => hown x) hpiece, hM, hT, hC⟩
+  iframe HM HT HC Hx
+  isplitl [Hth]
+  · iapply OForest.threads_mono howned $$ Hth
+  · iapply BigSepM.bigSepM_mono (fun hx => OForest.oblNode_unstep wf hp hx) $$ Hn
+
+/-- `oforest_step` with its progress round (`osat_progress_owner`). -/
+theorem oforest_osat_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
+    osat Ω ∗ oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, OSat.fuelPos k)
+      ⊢@{PROP} |==> ∃ Ω', ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
+        ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ ∗ osat Ω' ∗ oforest Ω' tc crashed ∗ OForest.bill i B := by
+  iintro ⟨Hs, H⟩
+  imod oforest_step Ω tc i B $$ H with ⟨%G, %hG, Hk, Hg, Hclose⟩
+  ihave Hg := BigSepS.bigSepS_mono_of_forall (fun _ => BI.sep_elim_right) $$ Hg
+  imod osat_progress_owner i G hG $$ [$Hs $Hg] with ⟨%Ω', Hs, %⟨hp, hown⟩⟩
+  icases Hclose $$ %Ω' %hp %hown Hs with ⟨Hs, H⟩
+  imodintro
+  iexists Ω'
+  iframe Hs H Hk
+  ipureintro
+  exact ⟨hp, hown⟩
 
 end Oforest
 

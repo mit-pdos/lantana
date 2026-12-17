@@ -392,11 +392,6 @@ theorem genHeap_update [DecidableEq L] {σ : H V} {l : L} {v₁ v₂ : V} :
 
 end updateLemmas
 
-
-
-
-
-
 end lemmas
 
 /-! ### Initialization lemmas -/

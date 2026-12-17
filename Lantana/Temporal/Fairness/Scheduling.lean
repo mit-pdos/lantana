@@ -53,11 +53,11 @@ end Fairness.Sched
 about the run that names no scheduled thread. -/
 def fairScheduling : TrProp C := ∀ₜ i : ThreadId, Fairness.Sched.strongFair i
 
-theorem fairScheduling_absolute : TrProp.Absolute (fairScheduling (C := C)) :=
-  TrProp.absolute_forall fun _ => Fairness.Action.strongFair_absolute
+theorem absolute_fairScheduling : TrProp.Absolute (fairScheduling (C := C)) :=
+  TrProp.absolute_forall fun _ => Fairness.Action.absolute_strongFair
 
 theorem fairScheduling_next {τ : Trace C} (h : fairScheduling τ) : fairScheduling τ.next :=
-  fairScheduling_absolute.next.mp h
+  absolute_fairScheduling.next.mp h
 
 /-! ### The fairness counters under a schedule -/
 

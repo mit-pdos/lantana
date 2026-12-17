@@ -23,12 +23,15 @@ monotone naturals and integers, and lock levels. See `docs/program-logic.md`, §
 
 @[expose] public noncomputable section
 
+namespace Lantana
+
+open Iris Iris.Std NoStepIndex Ghost
+
+universe u v w
+
 /-! ## Ghost ownership -/
 
-namespace Lantana.Ghost
-open Iris NoStepIndex
-
-universe u v
+namespace Ghost
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)]
   {G : GSig.{u}} {A : Type v} [ORA A] [E : ElemG G A]
@@ -41,97 +44,70 @@ instance iOwn_hasRank (γ : GName) (a : A) :
     HasRank (iOwn γ a : NoStepIndex.IProp I (GRes G) F) Rank.zero :=
   ⟨fits_iOwn _ γ a⟩
 
-end Lantana.Ghost
+end Ghost
 
 /-! ## Ghost maps -/
 
-namespace Lantana
-open Iris Iris.Std HeapView PartialMap Iris.Algebra ORA BI ProofMode NoStepIndex Ghost
-
-universe u
-
-section lemmas
+section GhostMap
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
+  {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
 
-variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
-open LawfulPartialMap
-
-instance HasRank.ghost_map_auth (γ : GName) (dq : DFrac) (m : H V) :
+instance ghost_map_auth_hasRank (γ : GName) (dq : DFrac) (m : H V) :
     HasRank (Lantana.ghost_map_auth γ dq m : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_map_auth; infer_instance
 
-instance HasRank.ghost_map_elem (γ : GName) (dq : DFrac) (k : K) (v : V) :
+instance ghost_map_elem_hasRank (γ : GName) (dq : DFrac) (k : K) (v : V) :
     HasRank (Lantana.ghost_map_elem γ dq k v : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_map_elem; infer_instance
 
-end lemmas
-
-end Lantana
+end GhostMap
 
 /-! ## The generic heap -/
 
-namespace Lantana
-open Iris Iris.Std Iris.Algebra ORA BI ProofMode NoStepIndex Ghost
-
-universe u
-
-section lemmas
+section GenHeap
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
+  {L V : Type _} {H : outParam <| Type _ → Type _} [Std.LawfulFiniteMap H L]
+  [genHeapGS_gen L V G H]
 
-variable {L V : Type _} {H : outParam <| Type _ → Type _} [Std.LawfulFiniteMap H L]
-variable [genHeapGS_gen L V G H]
-
-open genHeapGS_gen Std.PartialMap Std.FiniteMap
-
-variable {l : L} {dq dq₁ dq₂ : DFrac} {v v₁ v₂ : V} {q : Qp} {ioΦ ioq : InOut}
-
-instance HasRank.genHeap_pointsTo (l : L) (dq : DFrac) (v : V) :
+instance pointsTo_hasRank (l : L) (dq : DFrac) (v : V) :
     HasRank (Lantana.pointsTo l dq v : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.pointsTo; infer_instance
 
-instance HasRank.genHeapInterp (σ : H V) :
+instance genHeapInterp_hasRank (σ : H V) :
     HasRank (Lantana.genHeapInterp σ : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.genHeapInterp; infer_instance
 
-instance HasRank.metaToken (l : L) (E : CoPset) :
+instance metaToken_hasRank (l : L) (E : CoPset) :
     HasRank (Lantana.metaToken l E : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.metaToken; infer_instance
 
-instance HasRank.metaInfo {A : Type _} [Pos.Countable A] (l : L) (N : Namespace) (x : A) :
+instance metaInfo_hasRank {A : Type _} [Pos.Countable A] (l : L) (N : Namespace) (x : A) :
     HasRank (Lantana.metaInfo l N x : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.metaInfo; infer_instance
 
-end lemmas
-
-end Lantana
+end GenHeap
 
 /-! ## Ghost variables -/
 
-namespace Lantana
-open Iris Iris.BI Iris.Std DFrac DFracAgree ProofMode NoStepIndex Ghost
+section GhostVar
 
-universe u w
-variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {A : Type w}
-  [GhostVarG_gen G A]
+variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
+  {A : Type w} [GhostVarG_gen G A]
 
-instance HasRank.ghost_var (γ : GName) (dq : DFrac) (a : A) :
+instance ghost_var_hasRank (γ : GName) (dq : DFrac) (a : A) :
     HasRank (Lantana.ghost_var γ dq a : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_var; infer_instance
 
-end Lantana
+end GhostVar
 
 /-! ## Append-only lists -/
 
-namespace Lantana
-open Iris BI MonoList NoStepIndex Ghost
-
-universe u
 namespace MonoList
 
-variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {α : Type _}
-  [MonoListG_gen G α]
+variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
+  {α : Type _} [MonoListG_gen G α]
 
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (l : List α) :
     HasRank (MonoList.auth_own γ dq l : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
@@ -147,22 +123,12 @@ instance idx_own_hasRank (γ : GName) (i : Nat) (a : α) :
 
 end MonoList
 
-end Lantana
-
 /-! ## Monotone naturals -/
 
-namespace Lantana
-open Iris Auth BI MonoNat NoStepIndex Ghost
-
-universe u
 namespace MonoNat
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
   [MonoNatG_gen G]
-
-open MonoNatG_gen
-
-variable {γ : GName}
 
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (n : MaxNat) :
     HasRank (MonoNat.auth_own γ dq n : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
@@ -174,20 +140,13 @@ instance lb_own_hasRank (γ : GName) (n : MaxNat) :
 
 end MonoNat
 
-end Lantana
-
 /-! ## Monotone integers -/
 
-namespace Lantana
-open Iris BI NoStepIndex Ghost
-
-universe u
 namespace MonoZ
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
   [MonoZG_gen G]
 
-variable {γ : GName}
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (n : Int) :
     HasRank (MonoZ.auth_own γ dq n : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoZ.auth_own; infer_instance
@@ -198,23 +157,17 @@ instance lb_own_hasRank (γ : GName) (n : Int) :
 
 end MonoZ
 
-end Lantana
-
 /-! ## Lock levels -/
-
-namespace Lantana
-
-open Iris Iris.BI Iris.ProofMode Lantana.AuthMra NoStepIndex
 
 section LockLevel
 
 variable {GF : WorldSig} [LockLevelG_gen GF.G]
 
-instance HasRank.lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
+instance lockLevel_hasRank (γ : GName) (dq : DFrac) (ℓ : Layer) :
     HasRank (Lantana.lockLevel (PROP := IProp GF) γ dq ℓ) Rank.zero := by
   unfold Lantana.lockLevel; infer_instance
 
-instance HasRank.lockLevelLb (γ : GName) (ℓ : Layer) :
+instance lockLevelLb_hasRank (γ : GName) (ℓ : Layer) :
     HasRank (Lantana.lockLevelLb (PROP := IProp GF) γ ℓ) Rank.zero := by
   unfold Lantana.lockLevelLb; infer_instance
 

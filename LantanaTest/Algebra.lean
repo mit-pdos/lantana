@@ -36,10 +36,10 @@ section Bank
 open Bank
 
 example (a c : Fuel) (q : Qp) : ✓ (debtOf a q • cash c : Bank Fuel) ↔ c ≤ a ∧ q ≤ 1 :=
-  valid_debtOf_cash
+  debtOf_cash_valid
 
 example (a b : Fuel) (q : Qp) : ✓ (debtOf a 1 • debtOf b q : Bank Fuel) ↔ False :=
-  valid_debt_exclusive a b 0 0 q
+  debt_exclusive a b 0 0 q
 
 example (a₀ a₁ : Fuel) : (debtOf a₀ 1 : Bank Fuel) ~~> debtOf (a₀ +ₕ a₁) 1 • cash a₁ :=
   debtOf_owe a₀ a₁
@@ -55,10 +55,10 @@ example (a₀ a₁ : Fuel) (q : Qp) (h : a₀ ≤ a₁) : (debtOf a₀ q : Bank 
 
 /-- The instantiated statements mention `+ₕ`: the ordinal lemmas rewrite them. -/
 example (a b : Fuel) : (cash a • cash b : Bank Fuel) = cash (b +ₕ a) := by
-  rw [cash_add, nadd_comm]
+  rw [cash_op_cash, nadd_comm]
 
 example (a : Fuel) (q : Qp) : (debtOf a q : Bank Fuel) = debtOf a q.half • debtOf a q.half := by
-  rw [← debt_split, Qp.half_add_half]
+  rw [← debtOf_split, Qp.half_add_half]
 
 /-- The proof-mode instances split a debt along its fraction and cash along `+ₕ`. -/
 example (a : Fuel) (q : Qp) :
@@ -81,7 +81,7 @@ section BCred
 open BCred
 
 example (a₀ a₁ : Fuel) : ✓ (creditBound a₀ • credit a₁) ↔ a₁ ≤ a₀ :=
-  creditBound_credit_valid_compare
+  creditBound_credit_valid_iff
 
 example (a : Fuel) : ✓ (creditBound a • credit a) := creditBound_credit_valid_eq a
 

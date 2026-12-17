@@ -125,19 +125,14 @@ theorem rep_extend_eq (ℓ : Layer) :
 theorem le_repTop (ℓ : Layer) (μ : Measure) : rep ℓ μ ≤ repTop ℓ :=
   le_sup (rep ℓ) μ
 
-theorem repTop_lt_extend (h : ℓ1 < ℓ2) : fairMeasureUb (repTop ℓ1) ≤ rep ℓ2 ▽ := by
+theorem fairMeasureUb_repTop_le_rep_extend (h : ℓ1 < ℓ2) :
+    fairMeasureUb (repTop ℓ1) ≤ rep ℓ2 ▽ := by
   rw [rep_extend_eq]
   exact fairMeasureUb_le_mono (le_sup (fun ℓ' : {ℓ' // ℓ' < ℓ2} => repTop ℓ'.1) ⟨ℓ1, h⟩)
 
-theorem repTop_lt (h : ℓ1 < ℓ2) : fairMeasureUb (repTop ℓ1) ≤ repTop ℓ2 :=
-  Ordinal.le_trans (repTop_lt_extend h) (le_repTop ℓ2 ▽)
-
-theorem rep_extend (h : ℓ1 < ℓ2) (t : Measure) : fairMeasureUb (rep ℓ1 t) ≤ rep ℓ2 ▽ :=
-  Ordinal.le_trans (fairMeasureUb_le_mono (le_repTop ℓ1 t)) (repTop_lt_extend h)
-
-theorem rep_extend_alt {o : Fuel} (h : ℓ1 < ℓ2) (t : Measure) (ho : o ≤ fairMeasureUb (rep ℓ1 t)) :
-    o ≤ rep ℓ2 ▽ :=
-  Ordinal.le_trans ho (rep_extend h t)
+theorem fairMeasureUb_rep_le_rep_extend (h : ℓ1 < ℓ2) (t : Measure) :
+    fairMeasureUb (rep ℓ1 t) ≤ rep ℓ2 ▽ :=
+  Ordinal.le_trans (fairMeasureUb_le_mono (le_repTop ℓ1 t)) (fairMeasureUb_repTop_le_rep_extend h)
 
 /-! ### Properties -/
 
@@ -146,8 +141,8 @@ theorem rep_embed_lt (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : Well
   rw [rep_embed, rep_embed]
   exact lift_lt_lift_iff.mpr (ofWf_lt_ofWf hwf h)
 
-theorem rep_large_lt (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
-    rep ℓ ⟪hwf, a⟫ < rep ℓ ℵ := by
+theorem rep_embed_lt_rep_large (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
+    (a : A) : rep ℓ ⟪hwf, a⟫ < rep ℓ ℵ := by
   rw [rep_embed, rep_large]
   exact Ordinal.lt_trans (lift_lt_lift_iff.mpr (ofWf_lt_type hwf a)) (lift_type_lt_large hwf)
 
@@ -188,9 +183,10 @@ theorem rep_nat_succ (ℓ : Layer) (n : Nat) :
 /-- A `▽` at a higher layer dominates every measure at a lower layer. -/
 theorem layer_dominates {ℓq ℓ : Layer} (μq : Measure) (h : ℓq < ℓ) : rep ℓq μq < rep ℓ ▽ :=
   Ordinal.lt_of_le_of_lt (le_repTop ℓq μq)
-    (Ordinal.lt_of_lt_of_le (lt_fairMeasureUb _) (repTop_lt_extend h))
+    (Ordinal.lt_of_lt_of_le (lt_fairMeasureUb _) (fairMeasureUb_repTop_le_rep_extend h))
 
-theorem layer_le_bound {ℓq ℓ : Layer} (μq : Measure) (h : ℓq ≤ ℓ) : rep ℓq μq < rep ℓ (μq + 1) := by
+theorem rep_lt_rep_add_one_of_le {ℓq ℓ : Layer} (μq : Measure) (h : ℓq ≤ ℓ) :
+    rep ℓq μq < rep ℓ (μq + 1) := by
   rw [rep_add, rep_ofNat]
   exact Ordinal.lt_of_le_of_lt (rep_layer_le h μq) (lt_nadd_of_pos_right _ zero_lt_one)
 

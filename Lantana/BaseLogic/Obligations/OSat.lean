@@ -26,7 +26,9 @@ open Ordinals Ordinal
 /-- The authoritative maps of statuses and of names of `osat Ω` have the domain of `Ω`, and the
 map of statuses records the statuses of `Ω`. -/
 structure OSatWf (Ω : Obligations) (S : OblMap Bool) (Ns : OblMap OblNames) : Prop where
+  /-- The map of statuses records whether each obligation of `Ω` is discharged. -/
   state : ∀ k, get? S k = (get? Ω k).map Obligation.isDischarged
+  /-- The map of names has the domain of `Ω`. -/
   names : ∀ k, (get? Ns k).isSome = (get? Ω k).isSome
 
 namespace OSatWf
@@ -119,7 +121,7 @@ private theorem condProgress_empty (Ω : Obligations) :
     CondProgress (fun k g => (get? (∅ : Obligations) k).isSome ∧ C k g) Ω Ω :=
   ⟨MapForall2.refl (fun _ _ => .inr ⟨by simp [get?_empty], rfl⟩) Ω, keep_refl Ω⟩
 
-private theorem condProgress_get?_of_none {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
+private theorem CondProgress.get?_of_none {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) : get? Ω₁ i = some x := by
   obtain ⟨y, hy, hr⟩ := MapForall2.lookup_left h₁.1 hΩi
@@ -153,7 +155,7 @@ private theorem condProgress_insert_skip {D Ω Ω₁ : Obligations} {i : OblId} 
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) (hnC : ¬C i x) :
     CondProgress (fun k g => (get? (insert D i x) k).isSome ∧ C k g) Ω Ω₁ := by
-  refine ⟨condRel_congr_lookup h₁.1 fun j g hj => ?_, h₁.2⟩
+  refine ⟨CondRel.congr_lookup h₁.1 fun j g hj => ?_, h₁.2⟩
   by_cases hij : i = j
   · subst hij
     rw [hΩi] at hj
@@ -172,7 +174,6 @@ variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 def osat (Ω : Obligations) : PROP :=
   iprop(∃ S Ns, ⌜OSatWf Ω S Ns⌝ ∗ OSat.stateAuth S ∗ OSat.namesAuth Ns ∗
     [∗map] k ↦ g ∈ Ω, OSat.oblInv k g)
-
 
 /-! ### Lookups -/
 
@@ -374,7 +375,7 @@ theorem osat_discharge (Ω : Obligations) (k : OblId) :
 private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) (D : Obligations) :
     ∀ Ω : Obligations, D ⊆ Ω →
-      osat Ω ∗ ([∗map] k ↦ g ∈ D, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
+      osat Ω ∗ ([∗map] k ↦ g ∈ D, (⌜C k g⌝ ∗ OSat.fuelPos k) ∨ ⌜¬C k g⌝)
         ⊢@{PROP} |==> ∃ Ω', osat Ω' ∗
           ⌜Obligations.CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω'⌝ := by
   induction D using LawfulFiniteMap.induction_on with
@@ -393,7 +394,7 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     iintro ⟨Hs, HD⟩
     icases (BigSepM.bigSepM_insert hi).mp $$ HD with ⟨Hi, HD⟩
     imod ih Ω hD $$ [$Hs $HD] with ⟨%Ω₁, Hs, %h₁⟩
-    have hΩ₁i := Obligations.condProgress_get?_of_none h₁ hi hΩi
+    have hΩ₁i := Obligations.CondProgress.get?_of_none h₁ hi hΩi
     icases Hi with (⟨%hCi, %c, %hc, Hf⟩ | %hnC)
     · obtain ⟨a, o, rfl⟩ := hC i x hCi
       imod osat_progress_one hΩ₁i hc $$ [$Hs $Hf] with ⟨%a', Hs, %hp⟩
@@ -410,14 +411,14 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
 
 theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) :
-    osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
+    osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ OSat.fuelPos k) ∨ ⌜¬C k g⌝)
       ⊢@{PROP} |==> ∃ Ω', osat Ω' ∗ ⌜Obligations.CondProgress C Ω Ω'⌝ := by
   refine (osat_progress_sub C hC Ω Ω (PartialMap.subset_refl Ω)).trans (BIUpdate.mono ?_)
   iintro ⟨%Ω', Hs, %h⟩
   iexists Ω'
   iframe Hs
   ipureintro
-  exact ⟨condRel_congr_lookup h.1 fun k g hk => by simp [hk], h.2⟩
+  exact ⟨CondRel.congr_lookup h.1 fun k g hk => by simp [hk], h.2⟩
 
 /-! ### Owner changes
 
@@ -426,7 +427,7 @@ Owner changes and owner-preserving progress rounds of a set of obligations, by i
 
 theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : ThreadId)
     (hS : ∀ x, x ∈ S → Ω.ownerOf x = some t) :
-    osat Ω ∗ ([∗set] x ∈ S, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{PROP}
+    osat Ω ∗ ([∗set] x ∈ S, OSat.fuelPos x) ⊢@{PROP}
       |==> ∃ Ω', osat Ω' ∗ ⌜ChownRel S t j Ω Ω'⌝ := by
   induction S using FiniteSet.set_ind with
   | hemp =>
@@ -454,7 +455,7 @@ theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : Threa
 /-- A progress round of thread `i` in the form `oforest_step` needs. -/
 theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
     (hG : ∀ x, x ∈ G ↔ Ω.ownerOf x = some i) :
-    osat Ω ∗ ([∗set] x ∈ G, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{PROP}
+    osat Ω ∗ ([∗set] x ∈ G, OSat.fuelPos x) ⊢@{PROP}
       |==> ∃ Ω', osat Ω' ∗
         ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
           ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ := by

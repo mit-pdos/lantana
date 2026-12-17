@@ -67,7 +67,7 @@ end-to-end theorems of the same shape, but for those that only Lean has (§2).
   credits.  The library is stated over an interface of which the tower is a model
   (`docs/interface.md`, §1), and a development works at one world of the tower
   (`docs/interface.md`, §4).  An invariant has the rank of its body and its handle is one rank
-  above (`HasRank.inv`), and the fancy update may open every invariant.  `lWP` is a greatest
+  above (`inv_hasRank`), and the fancy update may open every invariant.  `lWP` is a greatest
   fixpoint, and loops are proved by coinduction with hypotheses usable after a step
   (`lwp_coind`), where Rocq proves them by Löb induction with the later credit of a step
   (`docs/program-logic.md`, §2).

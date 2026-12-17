@@ -133,7 +133,7 @@ theorem both_valid [Std.Refl R] [Trans R R R] : ✓ ((●AM[R] a) • (◯AM[R] 
 theorem know_mono [Trans R R R] (h : R a₁ a₂) : (◯AM[R] a₁) ≼ (◯AM[R] a₂) :=
   ⟨◯AM[R] a₂, know_op h⟩
 
-theorem inc (dq : DFrac) (a : α) : (◯AM[R] a) ≼ (●AM{dq}[R] a) :=
+theorem know_inc_auth (dq : DFrac) (a : α) : (◯AM[R] a) ≼ (●AM{dq}[R] a) :=
   ORA.inc_op_right ..
 
 theorem update [Trans R R R] (h : R a a') : (●AM[R] a) ~~> (●AM[R] a') :=
@@ -145,7 +145,6 @@ theorem auth_persist (a : α) (dq : DFrac) : (●AM{dq}[R] a) ~~> (●AM□[R] a
 theorem auth_unpersist (a : α) :
     (●AM□[R] a) ~~>: fun k => ∃ q, k = (●AM{DFrac.own q}[R] a) :=
   Auth.auth_updateP_both_unpersist
-
 
 /-! ## The lexicographic order -/
 

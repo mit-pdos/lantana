@@ -8,11 +8,11 @@ public import Lantana.Temporal.Fairness.Scheduling
 
 /-! # Fair labelling
 
-A behavior on which every thread is fairly scheduled has a schedule that names every thread active
-infinitely often infinitely often while active (`exists_fair_schedule`), by a diagonal
-construction in `FairLabel`: stage `s` visits the threads `0, …, s`, and a visited thread takes
-its least claim beyond a frontier that only moves forward.  Under such a schedule the fairness
-counters exist (`exists_fair_schedule_schedCounters`).
+A behavior on which every thread is fairly scheduled has a schedule under which every thread
+active infinitely often is named infinitely often while active (`exists_fair_schedule`), by a
+diagonal construction in `FairLabel`: stage `s` visits the threads `0, …, s`, and a visited thread
+takes its least claim beyond a frontier that only moves forward.  Under such a schedule the
+fairness counters exist (`exists_fair_schedule_schedCounters`).
 See `docs/temporal.md`, §3.6.
 -/
 
@@ -28,7 +28,7 @@ namespace FairLabel
 
 /-- The visit order, as pairs (stage, thread).  Stage `s` visits the threads `0, 1, …, s` in order,
 and stage `s + 1` follows. -/
-def visit : Nat → Nat × Nat
+def visit : Nat → Nat × ThreadId
   | 0 => (0, 0)
   | k + 1 =>
     if (visit k).2 < (visit k).1 then ((visit k).1, (visit k).2 + 1) else ((visit k).1 + 1, 0)
@@ -47,7 +47,7 @@ theorem exists_visit_stage : ∀ s, ∃ k, s ≤ k ∧ visit k = (s, 0)
     rw [visit, visit_add hk s (Nat.le_refl s)]
     exact ite_eq_right (Nat.lt_irrefl s)
 
-theorem visit_infOften (i : Nat) : MissHit.InfOften (fun k => (visit k).2 = i) := by
+theorem visit_infOften (i : ThreadId) : MissHit.InfOften (fun k => (visit k).2 = i) := by
   intro n
   obtain ⟨k, hk, hv⟩ := exists_visit_stage (i + n)
   refine ⟨k + i, by omega, ?_⟩
@@ -60,7 +60,7 @@ variable {C : Type} [ThreadSystem C] (τ : Trace C)
 
 /-- Position `n` is a claim of thread `i`: `n` is at or after the current position, the thread is
 active at `n`, and the step taken at `n` is one of its steps. -/
-def Claim (i n : Nat) : Prop :=
+def Claim (i : ThreadId) (n : Nat) : Prop :=
   τ.pos ≤ n ∧ ThreadSystem.active i (τ.seq n) ∧
     ThreadSystem.step i (τ.seq n) (τ.seq (n + 1))
 
@@ -104,7 +104,7 @@ theorem takes_unique {k k' n : Nat} (h : Takes τ k n) (h' : Takes τ k' n) : k 
   · have := front_mono (τ := τ) (k := k' + 1) hgt
     omega
 
-theorem exists_takes_ge {i : Nat} (hcl : MissHit.InfOften (Claim τ i)) (N : Nat) :
+theorem exists_takes_ge {i : ThreadId} (hcl : MissHit.InfOften (Claim τ i)) (N : Nat) :
     ∃ k n, (visit k).2 = i ∧ N ≤ n ∧ Takes τ k n := by
   have hfront : ∀ N, ∃ k, (visit k).2 = i ∧ N ≤ front τ k := by
     intro N
@@ -151,11 +151,12 @@ variable {C : Type} [ThreadSystem C] {τ : Trace C}
 
 /-- Fair labelling: a behavior on which every thread is fairly scheduled admits a schedule under
 which every thread active infinitely often is named infinitely often while active. -/
-theorem exists_fair_schedule (hrun : isBehavior τ) (hsf : ∀ i, Sched.strongFair i τ) :
+theorem exists_fair_schedule (hrun : isBehavior τ) (hsf : fairScheduling τ) :
     ∃ sched : Nat → ThreadId, schedule sched τ ∧
-      ∀ i, (□ₜ ◇ₜ active i) τ → (□ₜ ◇ₜ (active i ∧ₜ scheduled sched i)) τ := by
+      ∀ i, AttemptGrant.fair (active i) (scheduled sched i) τ := by
   refine ⟨FairLabel.sched hrun, schedule_iff.mpr fun _ hn => FairLabel.sched_step hrun hn, ?_⟩
-  intro i hA
+  intro i
+  refine AttemptGrant.fair_iff_attempt.2 fun hA => ?_
   have hcl : MissHit.InfOften (FairLabel.Claim τ i) := by
     intro N
     obtain ⟨m, hm, hAm, hsm⟩ :=
@@ -166,11 +167,6 @@ theorem exists_fair_schedule (hrun : isBehavior τ) (hsf : ∀ i, Sched.strongFa
   obtain ⟨k, n, hk, hN, ht⟩ := FairLabel.exists_takes_ge hcl N
   exact ⟨n, hN, hk ▸ ht.2.1.2.1, (FairLabel.sched_of_takes hrun ht).trans hk⟩
 
-theorem Sched.exists_counter_of_fair_schedule {sched : Nat → ThreadId} {i : ThreadId}
-    (hfair : (□ₜ ◇ₜ active i) τ → (□ₜ ◇ₜ (active i ∧ₜ scheduled sched i)) τ) :
-    ∃ δ, AttemptGrant.isCounter (active i) (scheduled sched i) δ τ :=
-  AttemptGrant.fair_iff_counter.1 (AttemptGrant.fair_iff_attempt.2 hfair)
-
 end Lantana.Fairness
 
 namespace Lantana
@@ -180,11 +176,11 @@ open scoped Lantana.TrProp
 variable {C : Type} [ThreadSystem C] {τ : Trace C}
 
 theorem exists_schedCounters_of_fair_schedule {sched : Nat → ThreadId}
-    (hfair : ∀ i, (□ₜ ◇ₜ active i) τ → (□ₜ ◇ₜ (active i ∧ₜ scheduled sched i)) τ) :
+    (hfair : ∀ i, Fairness.AttemptGrant.fair (active i) (scheduled sched i) τ) :
     ∃ γ, schedCounters sched γ τ :=
-  ⟨fun m i => Classical.choose (Fairness.Sched.exists_counter_of_fair_schedule (hfair i)) m,
+  ⟨fun m i => Classical.choose (Fairness.AttemptGrant.fair_iff_counter.1 (hfair i)) m,
     schedCounters_of_counters fun i =>
-      Classical.choose_spec (Fairness.Sched.exists_counter_of_fair_schedule (hfair i))⟩
+      Classical.choose_spec (Fairness.AttemptGrant.fair_iff_counter.1 (hfair i))⟩
 
 theorem exists_fair_schedule_schedCounters (hrun : isBehavior τ) (hsf : fairScheduling τ) :
     ∃ (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat),

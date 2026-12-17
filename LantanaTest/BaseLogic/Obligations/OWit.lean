@@ -39,7 +39,7 @@ example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF,
 
 example [OWitGS TestGF] (k : OblId) (a b : Ordinal.{1}) :
     OWit.bound k a ∗ OWit.cred k b ⊢@{IProp TestGF} ⌜b ≤ a⌝ :=
-  OWit.compare k a b
+  OWit.cred_le_bound k a b
 
 end
 

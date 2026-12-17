@@ -66,7 +66,7 @@ variable {a : Action C} {τ : Trace C}
 
 /-! ### Strong fairness -/
 
-theorem strongFair_absolute : TrProp.Absolute a.strongFair :=
+theorem absolute_strongFair : TrProp.Absolute a.strongFair :=
   TrProp.absolute_imp TrProp.absolute_always_eventually TrProp.absolute_always_eventually
 
 theorem strong_holds_iff : a.strong.holds τ ↔ a.strongFair τ := AttemptGrant.fair_iff_attempt

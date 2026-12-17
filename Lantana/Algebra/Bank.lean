@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Algebra.OCM
-public import Iris.Algebra.Frac
+public import Lantana.Prelude.Qp
 public import Iris.Algebra.Updates
 public import Iris.Algebra.IsOp
 
@@ -61,31 +61,15 @@ variable [OCM α add]
 
 open scoped OCM
 
-private theorem qp_add_assoc (p q r : Qp) : p + q + r = p + (q + r) :=
-  Subtype.ext (Rat.add_assoc p.val q.val r.val)
-
-private theorem qp_add_comm (p q : Qp) : p + q = q + p :=
-  Subtype.ext (Rat.add_comm p.val q.val)
-
-private theorem qp_le_of_add_le {p q r : Qp} (h : p + q ≤ r) : p ≤ r := by
-  have := q.2
-  simp only [Qp.le_iff, Qp.val_add] at *
-  grind
-
-private theorem qp_one_add_le_one (q : Qp) : ¬(1 : Qp) + q ≤ 1 := by
-  have := q.2
-  simp only [Qp.le_iff, Qp.val_add, Qp.val_one]
-  grind
-
 theorem raw_op_assoc (x y z : Bank α) :
     Bank.op x (Bank.op y z) = Bank.op (Bank.op x y) z := by
   rcases x with s₀ | ⟨e₀, s₀, q₀⟩ <;> rcases y with s₁ | ⟨e₁, s₁, q₁⟩ <;>
     rcases z with s₂ | ⟨e₂, s₂, q₂⟩ <;>
-    simp only [Bank.op, OCM.add_assoc (add := add), OCM.min_assoc (α := α), qp_add_assoc]
+    simp only [Bank.op, OCM.add_assoc (add := add), OCM.min_assoc (α := α), Qp.add_assoc]
 
 theorem raw_op_comm (x y : Bank α) : Bank.op x y = Bank.op y x := by
   rcases x with s₀ | ⟨e₀, s₀, q₀⟩ <;> rcases y with s₁ | ⟨e₁, s₁, q₁⟩ <;>
-    simp only [Bank.op, OCM.add_comm (add := add), OCM.min_comm (α := α), qp_add_comm]
+    simp only [Bank.op, OCM.add_comm (add := add), OCM.min_comm (α := α), Qp.add_comm]
 
 theorem raw_zero_op (x : Bank α) : Bank.op (cash 0) x = x := by
   rcases x with s | ⟨e, s, q⟩ <;> simp only [Bank.op, OCM.zero_add (add := add)]
@@ -96,7 +80,7 @@ theorem raw_valid_op_left (x y : Bank α) : Bank.Valid (Bank.op x y) → Bank.Va
   rcases y with s₁ | ⟨e₁, s₁, q₁⟩
   · exact fun h => ⟨OCM.le_of_add_le_left h.1, h.2⟩
   · exact fun h =>
-      ⟨Std.le_trans (OCM.le_of_add_le_left h.1) (OCM.min_le_left e₀ e₁), qp_le_of_add_le h.2⟩
+      ⟨Std.le_trans (OCM.le_of_add_le_left h.1) (OCM.min_le_left e₀ e₁), Qp.le_of_add_le_left h.2⟩
 
 instance : COFE (Bank α) := COFE.ofDiscrete _
 
@@ -126,7 +110,7 @@ instance : CoreId (cash 0 : Bank α) := ⟨rfl⟩
 
 theorem unit_eq : (UORA.unit : Bank α) = cash 0 := rfl
 
-theorem cash_add (a b : α) : (cash a • cash b : Bank α) = cash (a +ₒ b) := rfl
+theorem cash_op_cash (a b : α) : (cash a • cash b : Bank α) = cash (a +ₒ b) := rfl
 
 theorem debt_op_debt (e₀ e₁ s₀ s₁ : α) (q₀ q₁ : Qp) :
     (debt e₀ s₀ q₀ • debt e₁ s₁ q₁ : Bank α) = debt (min e₀ e₁) (s₀ +ₒ s₁) (q₀ + q₁) := rfl
@@ -141,20 +125,20 @@ theorem core_eq (x : Bank α) : core x = cash 0 := rfl
 
 /-! ## Validity -/
 
-theorem valid_cash (s : α) : ✓ (cash s : Bank α) := trivial
+theorem cash_valid (s : α) : ✓ (cash s : Bank α) := trivial
 
-theorem valid_debt {e s : α} {q : Qp} : ✓ (debt e s q : Bank α) ↔ s ≤ e ∧ q ≤ 1 := .rfl
+theorem debt_valid {e s : α} {q : Qp} : ✓ (debt e s q : Bank α) ↔ s ≤ e ∧ q ≤ 1 := .rfl
 
-theorem valid_debt_exclusive (e₀ e₁ s₀ s₁ : α) (q : Qp) :
+theorem debt_exclusive (e₀ e₁ s₀ s₁ : α) (q : Qp) :
     ✓ (debt e₀ s₀ 1 • debt e₁ s₁ q : Bank α) ↔ False :=
-  ⟨fun h => qp_one_add_le_one q h.2, False.elim⟩
+  ⟨fun h => Qp.not_one_add_le_one q h.2, False.elim⟩
 
-theorem valid_debt_cash {e s c : α} {q : Qp} :
+theorem debt_cash_valid {e s c : α} {q : Qp} :
     ✓ (debt e s q • cash c : Bank α) ↔ s +ₒ c ≤ e ∧ q ≤ 1 := .rfl
 
-theorem valid_debtOf_cash {a c : α} {q : Qp} :
+theorem debtOf_cash_valid {a c : α} {q : Qp} :
     ✓ (debtOf a q • cash c : Bank α) ↔ c ≤ a ∧ q ≤ 1 := by
-  rw [debtOf, valid_debt_cash, OCM.zero_add (add := add)]
+  rw [debtOf, debt_cash_valid, OCM.zero_add (add := add)]
 
 /-! ## Inclusion -/
 
@@ -220,7 +204,7 @@ theorem debt_owe (a₀ a₁ s : α) : (debt a₀ s 1 : Bank α) ~~> debt (a₀ +
     change s +ₒ a₁ +ₒ c ≤ a₀ +ₒ a₁
     rw [OCM.add_right_comm s a₁ c]
     exact OCM.add_le_add_right hz.1 a₁
-  · exact (qp_one_add_le_one q' hz.2).elim
+  · exact (Qp.not_one_add_le_one q' hz.2).elim
 
 theorem debtOf_owe (a₀ a₁ : α) : (debtOf a₀ 1 : Bank α) ~~> debtOf (a₀ +ₒ a₁) 1 • cash a₁ :=
   debt_owe a₀ a₁ 0
@@ -250,20 +234,16 @@ theorem debtOf_pay (a₀ a₁ : α) (q : Qp) :
 /-! ## The algebra of debts -/
 
 omit [LE α] [LT α] [Min α] in
-theorem debt_raw (e : α) (q : Qp) : (debt e 0 q : Bank α) = debtOf e q := rfl
+theorem debt_zero (e : α) (q : Qp) : (debt e 0 q : Bank α) = debtOf e q := rfl
 
-theorem debtOf_op (a₀ a₁ : α) (q₀ q₁ : Qp) :
+theorem debtOf_op_debtOf (a₀ a₁ : α) (q₀ q₁ : Qp) :
     (debtOf a₀ q₀ • debtOf a₁ q₁ : Bank α) = debtOf (min a₀ a₁) (q₀ + q₁) := by
   rw [debtOf, debtOf, debt_op_debt, OCM.zero_add (add := add)]
   rfl
 
-theorem debt_add (a₀ a₁ : α) (q₀ q₁ : Qp) :
-    ∃ b, (debtOf a₀ q₀ • debtOf a₁ q₁ : Bank α) = debtOf b (q₀ + q₁) ∧ b ≤ a₀ ∧ b ≤ a₁ :=
-  ⟨min a₀ a₁, debtOf_op a₀ a₁ q₀ q₁, OCM.min_le_left a₀ a₁, OCM.min_le_right a₀ a₁⟩
-
-theorem debt_split (a : α) (q₀ q₁ : Qp) :
+theorem debtOf_split (a : α) (q₀ q₁ : Qp) :
     (debtOf a (q₀ + q₁) : Bank α) = debtOf a q₀ • debtOf a q₁ := by
-  rw [debtOf_op, OCM.min_self]
+  rw [debtOf_op_debtOf, OCM.min_self]
 
 /-! ## Proof-mode instances -/
 
@@ -274,7 +254,7 @@ instance cash_isOp {d} (a b : α) : IsOp d (cash (a +ₒ b) : Bank α) (cash a) 
 set_option synthInstance.checkSynthOrder false in
 instance debtOf_isOp {d} (a : α) {q q₁ q₂ : Qp} [h : IsOp d q q₁ q₂] :
     IsOp d (debtOf a q : Bank α) (debtOf a q₁) (debtOf a q₂) where
-  is_op := by rw [h.is_op]; exact debt_split a q₁ q₂
+  is_op := by rw [h.is_op]; exact debtOf_split a q₁ q₂
 
 end Bank
 

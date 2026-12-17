@@ -36,43 +36,6 @@ def NoDischarge (Ω₁ Ω₂ : Obligations) : Prop :=
 def StayOrStep (Ω₁ Ω₂ : Obligations) : Prop :=
   ∀ k g₁, get? Ω₁ k = some g₁ → ∃ g₂, get? Ω₂ k = some g₂ ∧ (g₂ = g₁ ∨ g₁.Step g₂)
 
-end Obligations
-
-namespace Witness
-
-/-- The bound does not increase; discharge is allowed. -/
-def le : Witness → Witness → Prop
-  | assigned a₁, assigned a₂ => a₂ ≤ a₁
-  | assigned _, discharged => True
-  | discharged, discharged => True
-  | discharged, assigned _ => False
-
-instance : LE Witness := ⟨le⟩
-
-theorem le_refl (w : Witness) : le w w := by
-  cases w
-  · exact Ordinal.le_rfl
-  · trivial
-
-theorem le_of_noDischargeLe {w₁ w₂ : Witness} (h : NoDischargeLe w₁ w₂) : le w₁ w₂ := by
-  cases w₁ <;> cases w₂ <;> simp_all [NoDischargeLe, le]
-
-end Witness
-
-namespace Witnesses
-
-/-- No discharge: every witness keeps its status and its bound does not increase. -/
-def NoDischarge (W₁ W₂ : Witnesses) : Prop :=
-  ∀ k w₁, get? W₁ k = some w₁ → ∃ w₂, get? W₂ k = some w₂ ∧ w₁.NoDischargeLe w₂
-
-/-- Every witness is discharged or its bound does not increase. -/
-def StayOrStep (W₁ W₂ : Witnesses) : Prop :=
-  ∀ k w₁, get? W₁ k = some w₁ → ∃ w₂, get? W₂ k = some w₂ ∧ w₁.le w₂
-
-end Witnesses
-
-namespace Obligations
-
 theorem noDischarge_refl (Ω : Obligations) : NoDischarge Ω Ω :=
   fun _ g h => ⟨g, h, .inl rfl⟩
 
@@ -150,6 +113,14 @@ end Obligations
 
 namespace Witnesses
 
+/-- No discharge: every witness keeps its status and its bound does not increase. -/
+def NoDischarge (W₁ W₂ : Witnesses) : Prop :=
+  ∀ k w₁, get? W₁ k = some w₁ → ∃ w₂, get? W₂ k = some w₂ ∧ w₁.NoDischargeLe w₂
+
+/-- Every witness is discharged or its bound does not increase. -/
+def StayOrStep (W₁ W₂ : Witnesses) : Prop :=
+  ∀ k w₁, get? W₁ k = some w₁ → ∃ w₂, get? W₂ k = some w₂ ∧ w₁.le w₂
+
 theorem NoDischarge.stayOrStep {W₁ W₂ : Witnesses} (h : NoDischarge W₁ W₂) :
     StayOrStep W₁ W₂ := fun k w₁ hk =>
   let ⟨w₂, hw₂, hle⟩ := h k w₁ hk
@@ -204,7 +175,9 @@ theorem owitRel_discharged_iff {g : Obligation} {w : Witness} (h : OWitRel η g 
     g = .discharged ↔ w = .discharged := by
   cases g <;> cases w <;> simp_all [OWitRel]
 
-theorem Witnesses.noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W₂ : Witnesses}
+namespace Witnesses
+
+theorem noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W₂ : Witnesses}
     (hI₁ : OWitInv η Ω₁ W₁)
     (hΩ : Ω₁.NoDischarge Ω₂) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η Ω₂ W₂) :
     W₁.NoDischarge W₂ := by
@@ -225,13 +198,13 @@ theorem Witnesses.noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W�
       · cases g₂ <;> simp_all [OWitRel]
       · cases g₁ <;> cases g₂ <;> simp_all [OWitRel, Obligation.Progress]
 
-theorem Witnesses.stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses} (hI₁ : OWitInv η Ω W₁)
+theorem stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses} (hI₁ : OWitInv η Ω W₁)
     (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η Ω W₂) : W₁.Mono W₂ :=
   Witnesses.NoDischarge.mono
     (Witnesses.noDischarge_of_stayOrStep hI₁ (Obligations.noDischarge_refl Ω) hW hI₂) fun k hk =>
     (hI₁.dom k).1 ((hI₂.dom k).2 hk)
 
-theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
+theorem noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     {g : Obligation} {w : Witness} (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInv η (insert Ω₁ k g) W₂) (hw : ∀ w₂, get? W₂ k = some w₂ → w.NoDischargeLe w₂) :
     Witnesses.Mono (insert W₁ k w) W₂ := by
@@ -254,7 +227,7 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
       rw [get?_insert_ne hxk] at h₂
       cases e₂ : get? W₂ x <;> simp_all
 
-theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
+theorem stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η (insert Ω₁ k .discharged) W₂) :
     Witnesses.Mono (insert W₁ k .discharged) W₂ := by
   refine MapForall2.intro fun x => ?_
@@ -280,6 +253,8 @@ theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : W
       have h₂ := hI₂.dom x
       rw [get?_insert_ne hxk] at h₂
       cases e₂ : get? W₂ x <;> simp_all
+
+end Witnesses
 
 end OWit
 

@@ -205,7 +205,7 @@ theorem Obl.fuel_embed (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Pro
 
 theorem Obl.fuel_large (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) : Obl.fuel (PROP := PROP) k ℓ ℵ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a⟫ ∗ Obl.fuel k ℓ 1) :=
-  Obl.fuel_lt k ℓ (Measure.rep_large_lt ℓ hwf a)
+  Obl.fuel_lt k ℓ (Measure.rep_embed_lt_rep_large ℓ hwf a)
 
 theorem Obl.fuel_add_set (K : OblIds) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (μ₁ + μ₂)) ⊣⊢

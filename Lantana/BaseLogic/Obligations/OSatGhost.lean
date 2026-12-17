@@ -26,20 +26,6 @@ namespace Lantana.Model
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal
 
-namespace Obligation
-
-/-- Whether an obligation is discharged: the status kept by the state ghost map. -/
-def isDischarged : Obligation → Bool
-  | assigned _ _ => false
-  | discharged => true
-
-@[simp] theorem isDischarged_assigned {a : Fuel} {t : ThreadId} :
-    (assigned a t).isDischarged = false := rfl
-
-@[simp] theorem isDischarged_discharged : discharged.isDischarged = true := rfl
-
-end Obligation
-
 /-! ## Ghost state -/
 
 /-- The ghost names of the per-obligation cameras: the bound and the bank. -/
@@ -53,9 +39,13 @@ structure OblNames where
 /-- The ghost state of obligations that a world provides: the state map, the name map, and the
 per-obligation cameras of the bound and of the bank (in `Type 2`). -/
 class OSatGpreS_gen (G : GSig) where
+  /-- The camera of the state map. -/
   [stateG : GhostMapG_gen G OblId Bool OblMap]
+  /-- The camera of the name map. -/
   [namesG : GhostMapG_gen G OblId OblNames OblMap]
+  /-- The camera of the agreed bound of one obligation. -/
   boundG : Ghost.ElemG G (Agree (DiscreteO Fuel))
+  /-- The camera of the fuel and the debt of one obligation. -/
   bankG : Ghost.ElemG G (Bank Fuel)
 
 attribute [reducible, instance] OSatGpreS_gen.stateG OSatGpreS_gen.namesG OSatGpreS_gen.boundG
@@ -92,8 +82,6 @@ def bankOwn (γ : GName) (x : Bank Fuel) : PROP :=
 
 instance boundOwn_persistent (γ : GName) (β : Fuel) : Persistent (boundOwn (PROP := PROP) γ β) := by
   unfold boundOwn; infer_instance
-
-
 
 theorem bankOwn_op (γ : GName) (x y : Bank Fuel) :
     bankOwn γ (x • y) ⊣⊢@{PROP} bankOwn γ x ∗ bankOwn γ y := by
@@ -139,6 +127,10 @@ def discharged (k : OblId) : PROP :=
 def fuel (k : OblId) (a : Fuel) : PROP :=
   iprop(∃ ns, names k ns ∗ bankOwn ns.bank (Bank.cash a))
 
+/-- A positive fuel of obligation `k`. Reducible, so that the proof mode sees the existential. -/
+abbrev fuelPos (k : OblId) : PROP :=
+  iprop(∃ c, ⌜0 < c⌝ ∗ fuel k c)
+
 /-- A fraction `q` of the fuel supply (debt) `a` of obligation `k`: the cash of `k` in
 circulation is at most `a`. -/
 def supply (k : OblId) (a : Fuel) (q : Qp) : PROP :=
@@ -157,15 +149,11 @@ def namesAuth (Ns : OblMap OblNames) : PROP :=
 instance names_persistent (k : OblId) (ns : OblNames) : Persistent (names (PROP := PROP) k ns) := by
   unfold names; infer_instance
 
-
 instance elem_persistent (k : OblId) : Persistent (elem (PROP := PROP) k) := by
   unfold elem; infer_instance
 
-
 instance bound_persistent (k : OblId) (β : Fuel) : Persistent (bound (PROP := PROP) k β) := by
   unfold bound; infer_instance
-
-
 
 instance assigned_fractional (k : OblId) : Fractional (assigned (PROP := PROP) k) where
   fractional p q := by
@@ -179,11 +167,6 @@ instance assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
 
 instance discharged_persistent (k : OblId) : Persistent (discharged (PROP := PROP) k) := by
   unfold discharged; infer_instance
-
-
-
-
-
 
 /-! ### Names -/
 
@@ -218,7 +201,7 @@ theorem names_alloc {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (
   imod iOwn_alloc (A := Agree (DiscreteO Fuel)) (toAgree ⟨β⟩)
     Agree.toAgree_valid with ⟨%γb, #Hb⟩
   imod iOwn_alloc (A := Bank Fuel) (Bank.debtOf a 1 • Bank.cash a)
-    (Bank.valid_debtOf_cash.mpr ⟨OCM.le_rfl, (Qp.le_iff).mpr (by simp)⟩) with ⟨%γf, Hf⟩
+    (Bank.debtOf_cash_valid.mpr ⟨OCM.le_rfl, (Qp.le_iff).mpr (by simp)⟩) with ⟨%γf, Hf⟩
   imod names_insert hk ⟨γb, γf⟩ $$ Ha with ⟨Ha, #Hn⟩
   icases iOwn_op $$ Hf with ⟨Hs, Hc⟩
   imodintro
@@ -262,7 +245,7 @@ theorem assigned_frac_valid (k : OblId) (q : Qp) : assigned k q ⊢@{PROP} ⌜q 
   ipureintro
   exact DFrac.valid_own.mp h
 
-theorem assigned_agree (k : OblId) (q₁ q₂ : Qp) :
+theorem assigned_valid_2 (k : OblId) (q₁ q₂ : Qp) :
     assigned k q₁ ∗ assigned k q₂ ⊢@{PROP} ⌜q₁ + q₂ ≤ 1⌝ := by
   unfold assigned
   iintro ⟨H₁, H₂⟩
@@ -362,7 +345,7 @@ theorem fuel_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ 
   (fuel_mono h).trans (BIUpdate.mono (fuel_split k a₀ a₁).mp)
 
 theorem fuel_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
-    fuel k a₁ ⊢@{PROP} |==> (fuel k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ fuel k c) := by
+    fuel k a₁ ⊢@{PROP} |==> (fuel k a₀ ∗ fuelPos k) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
   iintro H
   imod fuel_mono_split hle $$ H with ⟨H₀, Hc⟩
@@ -404,7 +387,7 @@ theorem fuel_mono_split_list {L : List OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ 
 
 theorem fuel_lt_list {L : List OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     ([∗list] k ∈ L, fuel k a₁) ⊢@{PROP}
-      |==> (([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, ∃ c, ⌜0 < c⌝ ∗ fuel k c) :=
+      |==> (([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, fuelPos k) :=
   (BigSepL.bigSepL_mono_of_forall (fuel_lt h)).trans <|
     (BigSepL.bigSepL_bupd _ L).trans (BIUpdate.mono BigSepL.bigSepL_sep_eqv.mp)
 
@@ -426,7 +409,7 @@ theorem fuel_mono_split_set {K : OblIds} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ 
 
 theorem fuel_lt_set {K : OblIds} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     ([∗set] k ∈ K, fuel k a₁) ⊢@{PROP}
-      |==> (([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, ∃ c, ⌜0 < c⌝ ∗ fuel k c) :=
+      |==> (([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, fuelPos k) :=
   (BigSepS.bigSepS_mono_of_forall fun _ => fuel_lt h).trans <|
     (BigSepS.bigSepS_bupd _ K).trans (BIUpdate.mono BigSepS.bigSepS_sep.mp)
 
@@ -435,7 +418,7 @@ theorem fuel_lt_set {K : OblIds} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
 instance supply_fractional (k : OblId) (a : Fuel) : Fractional (supply (PROP := PROP) k a) where
   fractional p q := by
     unfold supply
-    rw [Bank.debt_split (add := nadd) a p q]
+    rw [Bank.debtOf_split (add := nadd) a p q]
     exact ⟨bank_split k _ _, bank_combine k _ _⟩
 
 instance supply_asFractional (k : OblId) (a : Fuel) (q : Qp) {ioΦ ioq : InOut} :
@@ -451,7 +434,7 @@ theorem supply_add (k : OblId) (a₀ a₁ : Fuel) (q₀ q₁ : Qp) :
     supply k a₀ q₀ ∗ supply k a₁ q₁ ⊢@{PROP}
       ∃ b, supply k b (q₀ + q₁) ∗ ⌜b ≤ a₀ ∧ b ≤ a₁⌝ := by
   refine (bank_combine k _ _).trans ?_
-  rw [Bank.debtOf_op (add := nadd)]
+  rw [Bank.debtOf_op_debtOf (add := nadd)]
   unfold supply
   iintro H
   iexists min a₀ a₁
@@ -465,7 +448,7 @@ theorem supply_frac_valid (k : OblId) (a : Fuel) (q : Qp) :
   iintro ⟨%ns, -, H⟩
   icases bankOwn_valid _ _ $$ H with %h
   ipureintro
-  exact (Bank.valid_debt.mp h).2
+  exact (Bank.debt_valid.mp h).2
 
 theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
     supply k a q ∗ fuel k c ⊢@{PROP} ⌜c ≤ a⌝ := by
@@ -473,7 +456,7 @@ theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
   iintro ⟨%ns, -, H⟩
   icases bankOwn_valid _ _ $$ H with %hv
   ipureintro
-  exact (Bank.valid_debtOf_cash.mp hv).1
+  exact (Bank.debtOf_cash_valid.mp hv).1
 
 theorem supply_issue (k : OblId) (a₀ a₁ : Fuel) :
     supply k a₀ 1 ⊢@{PROP} |==> (supply k (a₀ +ₕ a₁) 1 ∗ fuel k a₁) :=
@@ -531,7 +514,6 @@ at most the model fuel (assigned) or the persistent discharged state. -/
 @[reducible] def oblInv (k : OblId) : Obligation → PROP
   | .assigned a _ => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β ∧ α ≤ a⌝)
   | .discharged => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β⌝ ∗ discharged k)
-
 
 end OSat
 

@@ -324,8 +324,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
-    icases ghost_var_combine_halves _ _ _ $$ [Gv Gv₀] with ⟨Gv, %hg⟩
-    · iframe
+    icases ghost_var_combine_halves _ _ _ $$ Gv Gv₀ with ⟨Gv, %hg⟩
     subst g₀
     imod Obl.move_up (⊤ \ ↑alwaysN) (.thread i) {g} {g} g {c} c
       (Iris.Std.LawfulSet.mem_singleton.mpr rfl) (Iris.Std.LawfulSet.mem_singleton.mpr rfl)

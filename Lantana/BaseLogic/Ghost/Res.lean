@@ -64,16 +64,16 @@ def homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = �
   subst h; exact ORA.Hom.id
 
 /-- The identity of a camera, as a morphism from the camera of an equal index. -/
-def homOfEq' {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = ⟨A⟩) :
+def homOfEqSymm {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}} (h : X = ⟨A⟩) :
     X.car -C> A := by
   subst h; exact ORA.Hom.id
 
-theorem homOfEq_homOfEq' {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
-    (h : X = ⟨A⟩) (x : X.car) : homOfEq h (homOfEq' h x) = x := by
+theorem homOfEq_homOfEqSymm {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
+    (h : X = ⟨A⟩) (x : X.car) : homOfEq h (homOfEqSymm h x) = x := by
   subst h; rfl
 
-theorem homOfEq'_homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
-    (h : X = ⟨A⟩) (x : A) : homOfEq' h (homOfEq h x) = x := by
+theorem homOfEqSymm_homOfEq {A : Type u} [CMRA A] [ORA.Discrete A] {X : GCamera.{u}}
+    (h : X = ⟨A⟩) (x : A) : homOfEqSymm h (homOfEq h x) = x := by
   subst h; rfl
 
 variable {G : GSig.{u}}
@@ -83,9 +83,9 @@ variable {G : GSig.{u}}
     (h : G τ = ⟨A⟩) : ElemG G A where
   τ := τ
   bundleC := homOfEq h
-  unbundleC := homOfEq' h
-  bundleC_unbundleC := homOfEq_homOfEq' h
-  unbundleC_bundleC := homOfEq'_homOfEq h
+  unbundleC := homOfEqSymm h
+  bundleC_unbundleC := homOfEq_homOfEqSymm h
+  unbundleC_bundleC := homOfEqSymm_homOfEq h
 
 /-- The camera `A` is wherever its lift is. -/
 @[instance_reducible] def ofLift {A : Type v} [ORA A] (E : ElemG G (ULift.{w} A)) : ElemG G A where

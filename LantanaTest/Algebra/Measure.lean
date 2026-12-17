@@ -41,9 +41,9 @@ example (μ : Measure) : rep 0 μ < rep 1 ▽ :=
   layer_dominates μ zero_lt_one
 
 example (ℓ : Layer) (μ : Measure) : rep ℓ μ < rep ℓ (μ + 1) :=
-  layer_le_bound μ Ordinal.le_rfl
+  rep_lt_rep_add_one_of_le μ Ordinal.le_rfl
 
 example (ℓ : Layer) : rep ℓ (5 : Measure) < rep ℓ ℵ :=
-  rep_large_lt ℓ _ 5
+  rep_embed_lt_rep_large ℓ _ 5
 
 end LantanaTest.Algebra.Measure

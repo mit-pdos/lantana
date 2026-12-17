@@ -391,7 +391,8 @@ theorem fuels_hartUnit_mul_of_hartLarge (B : OblIds) (m' : Prog) :
   imod Obl.fuel_mono k ℓ (μ₁ := hartUnit * ⟪Prog.wellFounded_below, m'⟫) (by
     rw [Measure.rep_mul, Measure.rep_mul]
     exact Ordinals.Ordinal.jmul_le_jmul Ordinals.Ordinal.le_rfl
-      (Ordinals.Ordinal.le_of_lt (Measure.rep_large_lt ℓ Prog.wellFounded_below m'))) $$ H with H
+      (Ordinals.Ordinal.le_of_lt (Measure.rep_embed_lt_rep_large ℓ Prog.wellFounded_below m')))
+    $$ H with H
   icases (Obl.fuel_add k ℓ 1 (1 * ▽)).1 $$ H₁ with ⟨H₁, H₂⟩
   imodintro
   isplitl [H]
@@ -576,8 +577,8 @@ theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .p
     imod Obl.fuel_mono k ℓ (μ₁ := hartUnit * ⟪Prog.wellFounded_below, m⟫) (by
       rw [Measure.rep_mul, Measure.rep_mul]
       exact Ordinals.Ordinal.jmul_le_jmul Ordinals.Ordinal.le_rfl
-        (Ordinals.Ordinal.le_of_lt (Measure.rep_large_lt ℓ Prog.wellFounded_below m))) $$ Hk
-      with Hk
+        (Ordinals.Ordinal.le_of_lt (Measure.rep_embed_lt_rep_large ℓ Prog.wellFounded_below m)))
+      $$ Hk with Hk
     imod hartFair_insert j B k ℓ $$ Hf Hu with Hf
     imodintro
     iframe HB Hf

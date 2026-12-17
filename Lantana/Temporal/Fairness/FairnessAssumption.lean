@@ -123,7 +123,7 @@ theorem counterMove_eq_stay_iff : a.counterMove c c' = .stay ↔ ¬ a.attempt c 
 
 /-! ### The meaning of the assumption, and the existence of a counter -/
 
-theorem holds_absolute : TrProp.Absolute a.holds := AttemptGrant.fair_absolute
+theorem absolute_holds : TrProp.Absolute a.holds := AttemptGrant.absolute_fair
 
 theorem holds_iff_attempted : a.holds τ ↔ ((□ₜ ◇ₜ a.attempted) τ → (□ₜ ◇ₜ a.hit) τ) :=
   AttemptGrant.fair_iff_attempt

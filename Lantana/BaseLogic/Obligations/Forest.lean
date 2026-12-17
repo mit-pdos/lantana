@@ -115,16 +115,39 @@ theorem not_live_insert_discharged {Ω : Obligations} {k : OblId} :
   rintro ⟨a, t, h⟩
   simp [get?_insert_eq] at h
 
-end Obligations
+/-- The parent `p` belongs to the thread `j`: it is `j`, or an obligation owned by `j`. -/
+def OwnedBy (Ω : Obligations) (p : Parent) (j : ThreadId) : Prop :=
+  match p with
+  | .thread j' => j' = j
+  | .obl q => Ω.ownerOf q = some j
+
+/-- The parent `p` belongs to the thread `j`, with fuel below `π` if it is an obligation: `p` can
+be the parent of a node of owner `j` and fuel `π` (`ForestWf`). -/
+def OwnedBelow (Ω : Obligations) (p : Parent) (j : ThreadId) (π : Fuel) : Prop :=
+  match p with
+  | .thread j' => j' = j
+  | .obl q => Ω.ownerOf q = some j ∧ Ω.fuelOf q < π
+
+theorem OwnedBelow.ownedBy {Ω : Obligations} {p : Parent} {j : ThreadId} {π : Fuel}
+    (h : Ω.OwnedBelow p j π) : Ω.OwnedBy p j := by
+  cases p with
+  | thread _ => exact h
+  | obl _ => exact h.1
+
+theorem OwnedBelow.mono {Ω : Obligations} {p : Parent} {j : ThreadId} {π π' : Fuel}
+    (h : Ω.OwnedBelow p j π) (hπ : π ≤ π') : Ω.OwnedBelow p j π' := by
+  cases p with
+  | thread _ => exact h
+  | obl _ => exact ⟨h.1, Ordinal.lt_of_lt_of_le h.2 hπ⟩
 
 /-! ## Physical steps of a thread -/
 
-section Prog
+namespace CondProgress
 
-variable {Ω Ω' : Obligations} {i : ThreadId}
+variable {Ω Ω' : Obligations} {i : ThreadId} (hp : CondProgress (Obligation.CondOwner i) Ω Ω')
+include hp
 
-theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    {a : Fuel} (hx : get? Ω x = some (.assigned a i)) :
+theorem owned {x : OblId} {a : Fuel} (hx : get? Ω x = some (.assigned a i)) :
     ∃ a' t', get? Ω' x = some (.assigned a' t') ∧ a' < a := by
   obtain ⟨g', e', hr⟩ := MapForall2.lookup_left hp.1 hx
   have hkeep : Obligation.Keep (.assigned a i) g' := MapForall2.lookup hp.2 hx e'
@@ -135,55 +158,57 @@ theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω
   · cases g' <;> simp_all [Obligation.Keep]
   · exact absurd rfl hn
 
-theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    {g : Obligation}
-    (hx : get? Ω x = some g) (hn : ¬Obligation.CondOwner i x g) : get? Ω' x = some g := by
+theorem other {x : OblId} {g : Obligation} (hx : get? Ω x = some g)
+    (hn : ¬Obligation.CondOwner i x g) : get? Ω' x = some g := by
   obtain ⟨g', e', hr⟩ := MapForall2.lookup_left hp.1 hx
   rcases hr with ⟨hc, _⟩ | ⟨_, rfl⟩
   · exact absurd hc hn
   · exact e'
 
-theorem prog_live (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
-    Ω.Live x ↔ Ω'.Live x := by
+theorem live_iff (x : OblId) : Ω.Live x ↔ Ω'.Live x := by
   constructor
   · rintro ⟨a, t, hx⟩
     by_cases ht : t = i
     · subst ht
-      obtain ⟨a', t', hx', _⟩ := prog_owned hp hx
+      obtain ⟨a', t', hx', _⟩ := hp.owned hx
       exact ⟨a', t', hx'⟩
-    · exact ⟨a, t, prog_other hp hx ht⟩
+    · exact ⟨a, t, hp.other hx ht⟩
   · rintro ⟨a', t', hx'⟩
     obtain ⟨g, e, hkeep⟩ := MapForall2.lookup_right hp.2 hx'
     cases g with
     | assigned a t => exact ⟨a, t, e⟩
     | discharged => simp [Obligation.Keep] at hkeep
 
-theorem prog_fuelOf_lt (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x = some i) : Ω'.fuelOf x < Ω.fuelOf x := by
+theorem fuelOf_lt {x : OblId} (hx : Ω.ownerOf x = some i) : Ω'.fuelOf x < Ω.fuelOf x := by
   obtain ⟨a, ha⟩ := Obligations.ownerOf_eq_some.1 hx
-  obtain ⟨a', t', ha', hlt⟩ := prog_owned hp ha
+  obtain ⟨a', t', ha', hlt⟩ := hp.owned ha
   rw [Obligations.fuelOf_eq ha, Obligations.fuelOf_eq ha']
   exact hlt
 
-theorem prog_get?_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x ≠ some i) : get? Ω' x = get? Ω x := by
+theorem get?_of_ne {x : OblId} (hx : Ω.ownerOf x ≠ some i) : get? Ω' x = get? Ω x := by
   cases e : get? Ω x with
   | none => exact MapForall2.none_left hp.1 e
   | some g =>
-    refine prog_other hp e ?_
+    refine hp.other e ?_
     cases g with
     | assigned a t => exact fun h => hx (Obligations.ownerOf_eq (h ▸ e))
     | discharged => exact id
 
-theorem prog_fuelOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x ≠ some i) : Ω'.fuelOf x = Ω.fuelOf x := by
-  simp only [Obligations.fuelOf, prog_get?_of_ne hp hx]
+theorem fuelOf_of_ne {x : OblId} (hx : Ω.ownerOf x ≠ some i) : Ω'.fuelOf x = Ω.fuelOf x := by
+  simp only [Obligations.fuelOf, hp.get?_of_ne hx]
 
-theorem prog_ownerOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x ≠ some i) : Ω'.ownerOf x = Ω.ownerOf x := by
-  simp only [Obligations.ownerOf, prog_get?_of_ne hp hx]
+theorem ownerOf_of_ne {x : OblId} (hx : Ω.ownerOf x ≠ some i) :
+    Ω'.ownerOf x = Ω.ownerOf x := by
+  simp only [Obligations.ownerOf, hp.get?_of_ne hx]
 
-end Prog
+theorem fuelOf_le (x : OblId) : Ω'.fuelOf x ≤ Ω.fuelOf x := by
+  by_cases ho : Ω.ownerOf x = some i
+  · exact Ordinal.le_of_lt (hp.fuelOf_lt ho)
+  · exact Ordinal.le_of_eq (hp.fuelOf_of_ne ho)
+
+end CondProgress
+
+end Obligations
 
 /-! ## Children, owned nodes and subtrees -/
 
@@ -480,16 +505,9 @@ theorem alloc_discharged (wf : ForestWf Ω tc Par) {k : OblId} (hk : get? Ω k =
   exact wf.congr hown hfuel
 
 theorem alloc_obl (wf : ForestWf Ω tc Par) {k : OblId} {p : Parent} {a : Fuel} {i : ThreadId}
-    (hk : get? Ω k = none)
-    (hp : match p with
-      | .thread j => j = i ∧ i < tc
-      | .obl q => Ω.ownerOf q = some i ∧ Ω.fuelOf q < a) :
+    (hk : get? Ω k = none) (hp : Ω.OwnedBelow p i a) (hi : i < tc) :
     ForestWf (insert Ω k (.assigned a i)) tc (insert Par k p) := by
   have hkPar : get? Par k = none := wf.none_of_none hk
-  have hi : i < tc := by
-    cases p with
-    | thread j => exact hp.2
-    | obl q => exact wf.owner q i hp.1
   have hne : ∀ x, (get? Par x).isSome → k ≠ x := fun x hx e => by
     subst e; simp [hkPar] at hx
   constructor
@@ -502,7 +520,7 @@ theorem alloc_obl (wf : ForestWf Ω tc Par) {k : OblId} {p : Parent} {a : Fuel} 
     · subst h
       rw [get?_insert_eq rfl] at hx
       cases hx
-      rw [Obligations.ownerOf_insert_assigned, hp.1]
+      rw [Obligations.ownerOf_insert_assigned, show j = i from hp]
     · rw [get?_insert_ne h] at hx
       rw [Obligations.ownerOf_insert_ne h]
       exact wf.thread x j hx
@@ -573,6 +591,15 @@ theorem subtree_owner (wf : ForestWf Ω tc Par) {k x : OblId} (hk : (get? Par k)
   · exact ⟨hk, rfl⟩
   · exact ⟨transGen_childOf_isSome hx, wf.ownerOf_of_transGen hx⟩
 
+theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : OblId} :
+    x ∈ owned Ω Par i ↔ Ω.ownerOf x = some i := by
+  rw [mem_owned]
+  exact ⟨And.right, fun h => ⟨wf.isSome_of_ownerOf h, h⟩⟩
+
+theorem kids_obl_isSome (wf : ForestWf Ω tc Par) {q : OblId} {x : OblId}
+    (hx : x ∈ kids Par (.obl q)) : (get? Par q).isSome :=
+  wf.par_obl (mem_kids.1 hx)
+
 /-! ### Physical steps -/
 
 theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
@@ -581,7 +608,7 @@ theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
     (hpiece : ∀ x c, get? Par x = some (.obl c) → Ω.ownerOf x = some i →
       Ω'.fuelOf c < Ω'.fuelOf x) :
     ForestWf Ω' tc Par where
-  par_live x := (wf.par_live x).trans (prog_live hp x)
+  par_live x := (wf.par_live x).trans (hp.live_iff x)
   thread x j hx := (hown x (by simp [hx])).trans (wf.thread x j hx)
   obl x c hx := by
     have hxs : (get? Par x).isSome := by simp [hx]
@@ -590,11 +617,11 @@ theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
     refine ⟨by rw [hown x hxs, hown c hcs, hoc], ?_⟩
     by_cases ho : Ω.ownerOf x = some i
     · exact hpiece x c hx ho
-    · rw [prog_fuelOf_of_ne hp ho, prog_fuelOf_of_ne hp (hoc ▸ ho)]
+    · rw [hp.fuelOf_of_ne ho, hp.fuelOf_of_ne (hoc ▸ ho)]
       exact hlt
   owner x j hx := by
     have hxs : (get? Par x).isSome :=
-      wf.isSome_of_live ((prog_live hp x).2 (Obligations.live_of_ownerOf hx))
+      wf.isSome_of_live ((hp.live_iff x).2 (Obligations.live_of_ownerOf hx))
     exact wf.owner x j ((hown x hxs).symm.trans hx)
 
 /-- `prog` in the form used by the forest invariant: the piece of a node `x` of `i` below `c`
@@ -606,7 +633,7 @@ theorem prog_piece (wf : ForestWf Ω tc Par) {i : ThreadId}
       Ω.fuelOf c ≤ Ω'.fuelOf x) :
     ForestWf Ω' tc Par :=
   wf.prog hp hown fun x c hx ho =>
-    Ordinal.lt_of_lt_of_le (prog_fuelOf_lt hp ((wf.obl x c hx).1.trans ho)) (hpiece x c hx ho)
+    Ordinal.lt_of_lt_of_le (hp.fuelOf_lt ((wf.obl x c hx).1.trans ho)) (hpiece x c hx ho)
 
 /-! ### Moving a node -/
 
@@ -625,29 +652,29 @@ theorem reparent (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (ge
   obl := hobl
   owner := hown
 
-theorem move_same (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} (hk : (get? Par k).isSome)
-    (hp₂ : match p₂ with
-      | .thread j => Ω.ownerOf k = some j
-      | .obl q => Ω.ownerOf q = Ω.ownerOf k ∧ Ω.fuelOf q < Ω.fuelOf k) :
+theorem move_same (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t : ThreadId}
+    (hk : (get? Par k).isSome) (ht : Ω.ownerOf k = some t)
+    (hp₂ : Ω.OwnedBelow p₂ t (Ω.fuelOf k)) :
     ForestWf Ω tc (insert Par k p₂) := by
   refine wf.reparent hk (fun _ => Iff.rfl) (fun x i hx => ?_) (fun x c hx => ?_) wf.owner
   · by_cases h : k = x
-    · subst h; rw [get?_insert_eq rfl] at hx; cases hx; exact hp₂
+    · subst h; rw [get?_insert_eq rfl] at hx; cases hx; exact (show i = t from hp₂) ▸ ht
     · rw [get?_insert_ne h] at hx; exact wf.thread x i hx
   · by_cases h : k = x
-    · subst h; rw [get?_insert_eq rfl] at hx; cases hx; exact hp₂
+    · subst h; rw [get?_insert_eq rfl] at hx; cases hx; exact ⟨hp₂.1.trans ht.symm, hp₂.2⟩
     · rw [get?_insert_ne h] at hx; exact wf.obl x c hx
 
 theorem move_up (wf : ForestWf Ω tc Par) {k x : OblId} {p : Parent}
     (hk : get? Par k = some p) (hx : get? Par x = some (.obl k)) :
     ForestWf Ω tc (insert Par x p) := by
   obtain ⟨hokx, hlt⟩ := wf.obl x k hx
-  refine wf.move_same (by simp [hx]) ?_
+  obtain ⟨t, ht⟩ := Obligations.ownerOf_of_live (wf.live_of_isSome (x := x) (by simp [hx]))
+  refine wf.move_same (by simp [hx]) ht ?_
   cases p with
-  | thread j => exact hokx.symm.trans (wf.thread k j hk)
+  | thread j => exact Option.some.inj ((wf.thread k j hk).symm.trans (hokx.trans ht))
   | obl q =>
     obtain ⟨hoqk, hlt'⟩ := wf.obl k q hk
-    exact ⟨hoqk.trans hokx, Ordinal.lt_trans hlt' hlt⟩
+    exact ⟨hoqk.trans (hokx.trans ht), Ordinal.lt_trans hlt' hlt⟩
 
 end ForestWf
 
@@ -696,20 +723,20 @@ theorem live (h : ChownRel S t j Ω Ω') (x : OblId) : Ω.Live x ↔ Ω'.Live x 
     exact ⟨fun _ => ⟨a', j, ha'⟩, fun _ => ⟨a, t, ha⟩⟩
   · simp only [Obligations.Live, h.1 x hS]
 
-theorem owner_of_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
+theorem ownerOf_of_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
     Ω'.ownerOf x = some j := by
   obtain ⟨a, a', _, ha', _⟩ := h.2 x hx
   exact Obligations.ownerOf_eq ha'
 
-theorem owner_of_not_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
+theorem ownerOf_of_not_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   simp only [Obligations.ownerOf, h.1 x hx]
 
-theorem owner (h : ChownRel S t j Ω Ω') (x : OblId) :
+theorem ownerOf_eq (h : ChownRel S t j Ω Ω') (x : OblId) :
     Ω'.ownerOf x = if x ∈ S then some j else Ω.ownerOf x := by
   split
-  · exact h.owner_of_mem ‹_›
-  · exact h.owner_of_not_mem ‹_›
+  · exact h.ownerOf_of_mem ‹_›
+  · exact h.ownerOf_of_not_mem ‹_›
 
 theorem fuel_out (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
     Ω'.fuelOf x = Ω.fuelOf x := by
@@ -721,135 +748,6 @@ theorem fuel_in (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
   rw [Obligations.ownerOf_eq ha, Obligations.fuelOf_eq ha, Obligations.fuelOf_eq ha']
   exact ⟨rfl, hlt⟩
 
-end ChownRel
-
-namespace Forest
-
-theorem owned_chown {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations} {Par : OblMap Parent}
-    (h : ChownRel S t j Ω Ω') (hS : ∀ x, x ∈ S → (get? Par x).isSome) (i : ThreadId) :
-    owned Ω' Par i =
-      if i = j then S ∪ owned Ω Par i
-      else if i = t then owned Ω Par i \ S
-      else owned Ω Par i := by
-  refine LawfulSet.ext fun x => ?_
-  by_cases hx : x ∈ S
-  · have ho := h.owner_of_mem hx
-    have hot := (h.fuel_in hx).1
-    rw [mem_owned, ho]
-    split
-    · rename_i hij
-      subst hij
-      simp [LawfulSet.mem_union, hx, hS x hx]
-    · rename_i hij
-      split
-      · simp [LawfulSet.mem_diff, hx, Ne.symm hij]
-      · rename_i hit
-        simp [hot, Ne.symm hij, Ne.symm hit]
-  · have ho := h.owner_of_not_mem hx
-    rw [mem_owned, ho]
-    split
-    · simp [LawfulSet.mem_union, hx]
-    · split
-      · simp [LawfulSet.mem_diff, hx]
-      · simp
-
-end Forest
-
-namespace ForestWf
-
-variable {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
-
-open Forest
-
-/-- The whole subtree of `k` changes owner with `k`, since a node below an obligation has its
-owner. -/
-theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : ThreadId}
-    (hk : (get? Par k).isSome) (ht : Ω.ownerOf k = some t) (htj : t ≠ j)
-    (hp₂ : match p₂ with
-      | .thread j' => j' = j ∧ j < tc
-      | .obl q => Ω.ownerOf q = some j)
-    (hrel : ChownRel (subtree Par k) t j Ω Ω')
-    (hpk : ∀ q, p₂ = .obl q → Ω.fuelOf q < Ω'.fuelOf k)
-    (hpx : ∀ x c, x ∈ subtree Par k → x ≠ k → get? Par x = some (.obl c) →
-      Ω.fuelOf c ≤ Ω'.fuelOf x) :
-    ForestWf Ω' tc (insert Par k p₂) := by
-  have hSown : ∀ x, x ∈ subtree Par k → Ω.ownerOf x = some t := fun x hx =>
-    (wf.subtree_owner hk hx).2.trans ht
-  have hj : j < tc := by
-    cases p₂ with
-    | thread j' => exact hp₂.2
-    | obl q => exact wf.owner q j hp₂
-  have hq : ∀ q, p₂ = .obl q → q ∉ subtree Par k := by
-    rintro q rfl hqS
-    have := (hSown q hqS).symm.trans hp₂
-    cases this
-    exact htj rfl
-  refine wf.reparent hk hrel.live (fun x i hx => ?_) (fun x c hx => ?_) (fun x i hx => ?_)
-  · by_cases h : k = x
-    · subst h
-      rw [get?_insert_eq rfl] at hx
-      cases hx
-      rw [hrel.owner_of_mem (subtree_root Par k), hp₂.1]
-    · rw [get?_insert_ne h] at hx
-      have hxS : x ∉ subtree Par k := fun hxS => by
-        rcases subtree_inv hxS with e | ⟨c, hc, _⟩
-        · exact h e.symm
-        · rw [hx] at hc; cases hc
-      rw [hrel.owner_of_not_mem hxS]
-      exact wf.thread x i hx
-  · by_cases h : k = x
-    · subst h
-      rw [get?_insert_eq rfl] at hx
-      cases hx
-      have hcS := hq c rfl
-      rw [hrel.owner_of_not_mem hcS, hrel.owner_of_mem (subtree_root Par k),
-        hrel.fuel_out hcS]
-      exact ⟨hp₂, hpk c rfl⟩
-    · rw [get?_insert_ne h] at hx
-      by_cases hxS : x ∈ subtree Par k
-      · have hcS : c ∈ subtree Par k := by
-          rcases subtree_inv hxS with e | ⟨c', hc', hc'S⟩
-          · exact absurd e.symm h
-          · rw [hx] at hc'; cases hc'; exact hc'S
-        rw [hrel.owner_of_mem hcS, hrel.owner_of_mem hxS]
-        exact ⟨rfl, Ordinal.lt_of_lt_of_le (hrel.fuel_in hcS).2
-          (hpx x c hxS (fun e => h e.symm) hx)⟩
-      · have hcS : c ∉ subtree Par k := fun hcS => hxS (subtree_closed hx hcS)
-        rw [hrel.owner_of_not_mem hcS, hrel.owner_of_not_mem hxS, hrel.fuel_out hcS,
-          hrel.fuel_out hxS]
-        exact wf.obl x c hx
-  · by_cases hxS : x ∈ subtree Par k
-    · rw [hrel.owner_of_mem hxS] at hx
-      cases hx
-      exact hj
-    · rw [hrel.owner_of_not_mem hxS] at hx
-      exact wf.owner x i hx
-
-end ForestWf
-
-/-! ## Additions for the forest invariant (`Model.OForest`) -/
-
-namespace ForestWf
-
-variable {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
-
-open Forest
-
-theorem mem_owned_iff (wf : ForestWf Ω tc Par) {i : ThreadId} {x : OblId} :
-    x ∈ owned Ω Par i ↔ Ω.ownerOf x = some i := by
-  rw [mem_owned]
-  exact ⟨And.right, fun h => ⟨wf.isSome_of_ownerOf h, h⟩⟩
-
-theorem kids_obl_isSome (wf : ForestWf Ω tc Par) {q : OblId} {x : OblId}
-    (hx : x ∈ kids Par (.obl q)) : (get? Par q).isSome :=
-  wf.par_obl (mem_kids.1 hx)
-
-end ForestWf
-
-namespace ChownRel
-
-variable {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations}
-
 theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : OblId) :
     (get? Ω' x).isSome ↔ (get? Ω x).isSome := by
   by_cases hS : x ∈ S
@@ -860,8 +758,8 @@ theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : OblId) :
 theorem ownerOf_self {i : ThreadId} (h : ChownRel S i i Ω Ω') (x : OblId) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   by_cases hS : x ∈ S
-  · rw [h.owner_of_mem hS, (h.fuel_in hS).1]
-  · exact h.owner_of_not_mem hS
+  · rw [h.ownerOf_of_mem hS, (h.fuel_in hS).1]
+  · exact h.ownerOf_of_not_mem hS
 
 theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
     (hS : ∀ x, Ω.ownerOf x = some i → x ∈ S) :
@@ -893,11 +791,105 @@ theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
 
 end ChownRel
 
-theorem prog_fuelOf_le {Ω Ω' : Obligations} {i : ThreadId}
-    (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
-    Ω'.fuelOf x ≤ Ω.fuelOf x := by
-  by_cases ho : Ω.ownerOf x = some i
-  · exact Ordinal.le_of_lt (prog_fuelOf_lt hp ho)
-  · exact Ordinal.le_of_eq (prog_fuelOf_of_ne hp ho)
+/-! ### The owned nodes after a change of owner -/
+
+namespace Forest
+
+theorem owned_chown {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations} {Par : OblMap Parent}
+    (h : ChownRel S t j Ω Ω') (hS : ∀ x, x ∈ S → (get? Par x).isSome) (i : ThreadId) :
+    owned Ω' Par i =
+      if i = j then S ∪ owned Ω Par i
+      else if i = t then owned Ω Par i \ S
+      else owned Ω Par i := by
+  refine LawfulSet.ext fun x => ?_
+  by_cases hx : x ∈ S
+  · have ho := h.ownerOf_of_mem hx
+    have hot := (h.fuel_in hx).1
+    rw [mem_owned, ho]
+    split
+    · rename_i hij
+      subst hij
+      simp [LawfulSet.mem_union, hx, hS x hx]
+    · rename_i hij
+      split
+      · simp [LawfulSet.mem_diff, hx, Ne.symm hij]
+      · rename_i hit
+        simp [hot, Ne.symm hij, Ne.symm hit]
+  · have ho := h.ownerOf_of_not_mem hx
+    rw [mem_owned, ho]
+    split
+    · simp [LawfulSet.mem_union, hx]
+    · split
+      · simp [LawfulSet.mem_diff, hx]
+      · simp
+
+end Forest
+
+/-! ### Moving a node to another thread -/
+
+namespace ForestWf
+
+variable {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
+
+open Forest
+
+/-- The whole subtree of `k` changes owner with `k`, since a node below an obligation has its
+owner. -/
+theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : ThreadId}
+    (hk : (get? Par k).isSome) (ht : Ω.ownerOf k = some t) (htj : t ≠ j)
+    (hp₂ : Ω.OwnedBy p₂ j) (hj : j < tc) (hrel : ChownRel (subtree Par k) t j Ω Ω')
+    (hpk : ∀ q, p₂ = .obl q → Ω.fuelOf q < Ω'.fuelOf k)
+    (hpx : ∀ x c, x ∈ subtree Par k → x ≠ k → get? Par x = some (.obl c) →
+      Ω.fuelOf c ≤ Ω'.fuelOf x) :
+    ForestWf Ω' tc (insert Par k p₂) := by
+  have hSown : ∀ x, x ∈ subtree Par k → Ω.ownerOf x = some t := fun x hx =>
+    (wf.subtree_owner hk hx).2.trans ht
+  have hq : ∀ q, p₂ = .obl q → q ∉ subtree Par k := by
+    rintro q rfl hqS
+    have := (hSown q hqS).symm.trans hp₂
+    cases this
+    exact htj rfl
+  refine wf.reparent hk hrel.live (fun x i hx => ?_) (fun x c hx => ?_) (fun x i hx => ?_)
+  · by_cases h : k = x
+    · subst h
+      rw [get?_insert_eq rfl] at hx
+      cases hx
+      rw [hrel.ownerOf_of_mem (subtree_root Par k), show i = j from hp₂]
+    · rw [get?_insert_ne h] at hx
+      have hxS : x ∉ subtree Par k := fun hxS => by
+        rcases subtree_inv hxS with e | ⟨c, hc, _⟩
+        · exact h e.symm
+        · rw [hx] at hc; cases hc
+      rw [hrel.ownerOf_of_not_mem hxS]
+      exact wf.thread x i hx
+  · by_cases h : k = x
+    · subst h
+      rw [get?_insert_eq rfl] at hx
+      cases hx
+      have hcS := hq c rfl
+      rw [hrel.ownerOf_of_not_mem hcS, hrel.ownerOf_of_mem (subtree_root Par k),
+        hrel.fuel_out hcS]
+      exact ⟨hp₂, hpk c rfl⟩
+    · rw [get?_insert_ne h] at hx
+      by_cases hxS : x ∈ subtree Par k
+      · have hcS : c ∈ subtree Par k := by
+          rcases subtree_inv hxS with e | ⟨c', hc', hc'S⟩
+          · exact absurd e.symm h
+          · rw [hx] at hc'; cases hc'; exact hc'S
+        rw [hrel.ownerOf_of_mem hcS, hrel.ownerOf_of_mem hxS]
+        exact ⟨rfl, Ordinal.lt_of_lt_of_le (hrel.fuel_in hcS).2
+          (hpx x c hxS (fun e => h e.symm) hx)⟩
+      · have hcS : c ∉ subtree Par k := fun hcS => hxS (subtree_closed hx hcS)
+        rw [hrel.ownerOf_of_not_mem hcS, hrel.ownerOf_of_not_mem hxS, hrel.fuel_out hcS,
+          hrel.fuel_out hxS]
+        exact wf.obl x c hx
+  · by_cases hxS : x ∈ subtree Par k
+    · rw [hrel.ownerOf_of_mem hxS] at hx
+      cases hx
+      exact hj
+    · rw [hrel.ownerOf_of_not_mem hxS] at hx
+      exact wf.owner x i hx
+
+end ForestWf
 
 end Lantana.Model

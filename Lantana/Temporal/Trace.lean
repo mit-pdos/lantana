@@ -20,7 +20,9 @@ namespace Lantana
 
 /-- A trace: a position in an infinite sequence of configurations. -/
 structure Trace (C : Type) where
+  /-- The current position. -/
   pos : Nat
+  /-- The configurations, at every position. -/
   seq : Nat → C
 
 namespace Trace
@@ -36,6 +38,12 @@ def now (τ : Trace C) : C := τ.seq τ.pos
 @[simp] theorem next_pos (τ : Trace C) : τ.next.pos = τ.pos + 1 := rfl
 @[simp] theorem next_seq (τ : Trace C) : τ.next.seq = τ.seq := rfl
 @[simp] theorem now_next (τ : Trace C) : τ.next.now = τ.seq (τ.pos + 1) := rfl
+@[simp] theorem pos_set_pos (τ : Trace C) (m : Nat) :
+    ({ τ with pos := m } : Trace C).pos = m := rfl
+@[simp] theorem seq_set_pos (τ : Trace C) (m : Nat) :
+    ({ τ with pos := m } : Trace C).seq = τ.seq := rfl
+theorem next_eq_set_pos (τ : Trace C) :
+    τ.next = { τ with pos := τ.pos + 1 } := rfl
 
 /-! ## The image of a trace -/
 
@@ -142,7 +150,7 @@ theorem subset_iff_imp (R S : TrProp C) : R ⊆ S ↔ ∀ τ, (R →ₜ S) τ :=
 
 /-- A monotone trace functor. -/
 def Mono (Φ : TrProp C → TrProp C) : Prop :=
-  ∀ R R', (∀ τ, R τ → R' τ) → ∀ τ, Φ R τ → Φ R' τ
+  ∀ R R', R ⊆ R' → Φ R ⊆ Φ R'
 
 /-- The greatest fixpoint: the union of the post-fixpoints. -/
 def gfp (Φ : TrProp C → TrProp C) : TrProp C :=

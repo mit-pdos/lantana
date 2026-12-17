@@ -9,7 +9,8 @@ public import Lantana.Init
 /-! # Facts on `List` and `Option`
 
 General lemmas in the namespaces of their types: the entries of a list at an index, a partial map
-that keeps a list without duplicates, and the inversion of `Option.Rel`.
+that keeps a list without duplicates, the maximum of a list of naturals as a fold, and the
+inversion of `Option.Rel`.
 -/
 
 @[expose] public section
@@ -66,6 +67,15 @@ theorem List.Nodup.filterMap {α β : Type _} {f : α → Option β}
       refine List.nodup_cons.2 ⟨fun hb => ?_, List.Nodup.filterMap h hl.2⟩
       obtain ⟨a', ha', hfa'⟩ := List.mem_filterMap.1 hb
       exact hl.1 (h a a' b hfa hfa' ▸ ha')
+
+theorem List.le_foldr_max {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.foldr max 0 := by
+  induction l with
+  | nil => cases h
+  | cons y l ih =>
+    rw [List.foldr_cons]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.le_max_left _ _
+    · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
 
 /-- The statement writes `Option.none`: in this namespace `none` is a constructor of
 `Option.Rel`. -/

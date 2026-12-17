@@ -55,8 +55,19 @@ def Keep : Obligation → Obligation → Prop
   | discharged, discharged => True
   | _, _ => False
 
-/-- The order on obligations seen by adequacy: the fuel does not increase, and it decreases
-strictly if the owner changes; discharge is a step down. -/
+/-- Whether an obligation is discharged: the status that the state ghost map keeps. -/
+def isDischarged : Obligation → Bool
+  | assigned _ _ => false
+  | discharged => true
+
+@[simp] theorem isDischarged_assigned {a : Fuel} {t : ThreadId} :
+    (assigned a t).isDischarged = false := rfl
+
+@[simp] theorem isDischarged_discharged : discharged.isDischarged = true := rfl
+
+/-- The order on obligations seen by adequacy: `g₁ ≤ g₂` when `g₂` can follow `g₁`. The fuel
+does not increase, and it decreases strictly if the owner changes; an assigned obligation may
+become discharged, and a discharged one stays discharged. -/
 def le : Obligation → Obligation → Prop
   | assigned f₁ o₁, assigned f₂ o₂ => (f₂ ≤ f₁ ∧ o₁ = o₂) ∨ f₂ < f₁
   | assigned _ _, discharged => True
@@ -149,11 +160,6 @@ namespace Obligations
 def Alloc (Ω₁ Ω₂ : Obligations) : Prop :=
   ∃ k, get? Ω₁ k = none ∧ ∃ g, Ω₂ = insert Ω₁ k g
 
-/-- The obligations satisfying `C` take an `R` step, the others stay. -/
-abbrev CondRel (C : OblId → Obligation → Prop) (R : Obligation → Obligation → Prop) :
-    Obligations → Obligations → Prop :=
-  Lantana.CondRel C R
-
 /-- The obligations satisfying `C` take a step, the others stay. -/
 def CondStep (C : OblId → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
   CondRel C Obligation.Step Ω₁ Ω₂
@@ -166,7 +172,8 @@ def Keep (Ω₁ Ω₂ : Obligations) : Prop :=
 def CondProgress (C : OblId → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
   CondStep C Ω₁ Ω₂ ∧ Keep Ω₁ Ω₂
 
-/-- The order on obligation maps seen by adequacy. -/
+/-- The order on obligation maps seen by adequacy: `Ω₁ ≤ Ω₂` when `Ω₂` can follow `Ω₁`. Every
+obligation of `Ω₁` is in `Ω₂`, at an obligation that can follow it (`Obligation.le`). -/
 def le (Ω₁ Ω₂ : Obligations) : Prop :=
   (∀ k, (get? Ω₁ k).isSome → (get? Ω₂ k).isSome) ∧
   ∀ k g₁ g₂, get? Ω₁ k = some g₁ → get? Ω₂ k = some g₂ → g₁.le g₂
@@ -208,7 +215,7 @@ theorem keep_of_le_of_le {Ω₁ Ω₂ : Obligations} (h₁₂ : le Ω₁ Ω₂) 
 theorem condRel_le {C : OblId → Obligation → Prop} {R : Obligation → Obligation → Prop}
     {Ω₁ Ω₂ : Obligations}
     (hR : ∀ g₁ g₂, R g₁ g₂ → g₁.le g₂) (h : CondRel C R Ω₁ Ω₂) : le Ω₁ Ω₂ := by
-  refine ⟨fun k => (condRel_dom h k).1, fun k g₁ g₂ e₁ e₂ => ?_⟩
+  refine ⟨fun k => (CondRel.dom h k).1, fun k g₁ g₂ e₁ e₂ => ?_⟩
   rcases MapForall2.lookup h e₁ e₂ with ⟨_, hr⟩ | ⟨_, rfl⟩
   · exact hR _ _ hr
   · exact Obligation.le_refl g₁
@@ -225,11 +232,11 @@ theorem condProgress_le {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Oblig
 theorem condStep_dom {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations} (h : CondStep C Ω₁ Ω₂)
     (k : OblId) :
     (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
-  condRel_dom h k
+  CondRel.dom h k
 
 theorem condProgress_dom {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations}
     (h : CondProgress C Ω₁ Ω₂) (k : OblId) : (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
-  condRel_dom h.1 k
+  CondRel.dom h.1 k
 
 end Obligations
 

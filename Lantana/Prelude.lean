@@ -12,6 +12,7 @@ public import Lantana.Prelude.List
 public import Lantana.Prelude.NatMap
 public import Lantana.Prelude.Nat
 public import Lantana.Prelude.Ordinal
+public import Lantana.Prelude.OrdinalLevel
 public import Lantana.Prelude.Qp
 
 /-! # The prelude: identifiers, finite maps, levels, ordinals, and facts on standard types -/

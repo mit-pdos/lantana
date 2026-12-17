@@ -13,7 +13,7 @@ The ghost state of the levels of the ticket locks: authoritative monotone knowle
 (`AuthMra (· ≤ ·)` on `Layer`). The authority `lockLevel γ dq ℓ` owns the current level `ℓ`, which
 can only grow (`lockLevel_update`); `lockLevelLb γ ℓ` knows that the level is at least `ℓ`.
 The camera is in `Type 1` (layers are `Ordinal.{0}`); a ghost signature of a higher universe
-holds it lifted, with the instance `ElemG.ofEqLift`.
+holds it lifted, through the membership `ElemG.ofEqLift`.
 -/
 
 @[expose] public noncomputable section
@@ -60,7 +60,7 @@ theorem lockLevel_alloc (ℓ : Layer) : ⊢@{PROP} |==> ∃ γ : GName, lockLeve
 theorem lockLevelLb_of_lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevelLb γ ℓ := by
   unfold lockLevel lockLevelLb
-  exact iOwn_mono (inc dq ℓ)
+  exact iOwn_mono (know_inc_auth dq ℓ)
 
 theorem lockLevel_get_lockLevelLb (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevel γ dq ℓ ∗ lockLevelLb γ ℓ := by
@@ -69,7 +69,7 @@ theorem lockLevel_get_lockLevelLb (γ : GName) (dq : DFrac) (ℓ : Layer) :
   exact iOwn_op.mp
 
 theorem lockLevel_lockLevelLb_valid (γ : GName) (dq : DFrac) (ℓ ℓ' : Layer) :
-    lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevelLb γ ℓ' -∗ lockLevel γ dq ℓ ∗ ⌜ℓ' ≤ ℓ⌝ := by
+    ⊢@{PROP} lockLevel γ dq ℓ -∗ lockLevelLb γ ℓ' -∗ lockLevel γ dq ℓ ∗ ⌜ℓ' ≤ ℓ⌝ := by
   unfold lockLevel lockLevelLb
   iintro H1 #H2
   ihave H := iOwn_valid_r (A := LockLevelR) (a := (●AM{dq}[LayerLe] ℓ) • (◯AM[LayerLe] ℓ'))
@@ -92,8 +92,6 @@ theorem lockLevel_persist (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ |==> lockLevel γ .discard ℓ := by
   unfold lockLevel
   exact iOwn_update (auth_persist ℓ dq)
-
-
 
 end LockLevel
 

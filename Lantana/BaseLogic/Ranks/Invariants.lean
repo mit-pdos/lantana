@@ -1,13 +1,6 @@
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
-
-The section on the invariant heap is adapted from Iris-Lean's `Iris.BI.Lib.InvHeap`, whose
-header reads:
-  Copyright (c) The Iris-Lean Contributors
-  Released under Apache 2.0 license as described in the file LICENSE.
-  Authors: Markus de Medeiros
-Modified by the Lantana-Lean Contributors; the module documentation describes the changes.
 -/
 module
 
@@ -32,9 +25,12 @@ their tokens and points-to assertions have the least rank. See `docs/program-log
 The handle of any label of rank `r` fits at `Rank.succ r` (`fits_invL`). -/
 
 namespace Lantana
+
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 
 universe u
+
+section Native
 
 variable {GF : WorldSig.{u}} [G : InvGS GF]
 
@@ -88,91 +84,69 @@ theorem not_fits_inv [HasRank P r] : ¬Fits r (inv N P) := by
 
 end
 
-instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
+instance inv_hasRank {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
     [RankEq (Rank.succ r) t] : HasRank (inv N P) t := by
   rw [inv_eq_invP]; infer_instance
 
 omit G in
-instance HasRank.invL {N : Namespace} {c : GF.Labels} {t : GF.I}
+instance invL_hasRank {N : Namespace} {c : GF.Labels} {t : GF.I}
     [h : RankEq (Rank.succ c.1) t] : HasRank (invL (PROP := IProp GF) N c) t :=
   ⟨h.eq ▸ fits_invL N c⟩
 
-end Lantana
+end Native
 
 /-! ## Cancelable invariants -/
-
-namespace Lantana
-
-open Iris Iris.BI NoStepIndex
-
-universe u
 
 namespace CancelableInvariant
 
 variable {GF : WorldSig.{u}} [W : CInvG_gen GF.G]
 
-instance instHasRankOwn (γ : GName) (p : Qp) :
+instance own_hasRank (γ : GName) (p : Qp) :
     HasRank (own (PROP := IProp GF) γ p) Rank.zero := by
   unfold own; infer_instance
 
-instance instHasRankCinv [InvGS GF] (N : Namespace) (γ : GName) (P : IProp GF) {r t : GF.I}
+instance cinv_hasRank [InvGS GF] (N : Namespace) (γ : GName) (P : IProp GF) {r t : GF.I}
     [HasRank P r] [RankEq (Rank.succ r) t] : HasRank (cinv N γ P) t := by
   unfold cinv; infer_instance
 
 end CancelableInvariant
 
-end Lantana
-
 /-! ## The invariant heap -/
 
-namespace Lantana
-
-open Iris Iris.Std Std.PartialMap Std.LawfulPartialMap Iris.Algebra ORA Iris.BI Iris.ProofMode
-
-open Agree Auth BigSepM Excl Heap NoStepIndex
-
-universe u
-
-open InvHeapGS_gen
-
-section definitions
+section Body
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
 variable [InvGS GF] [genHeapGS_gen L V GF.G H] [InvHeapGS_gen L V GF.G H]
 
 omit [InvGS GF] in
-instance instHasRankInvHeapInvP :
+instance invHeapInvP_hasRank :
     HasRank (invHeapInvP (PROP := IProp GF) (L := L) (V := V)) Rank.zero := by
   unfold invHeapInvP; infer_instance
 
-end definitions
+end Body
 
-section lemmas
+section PointsTo
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
 variable [InvGS GF] [InvHeapGS_gen L V GF.G H]
 
-instance instHasRankInvPointsTo (l : L) (I : V → Prop) : HasRank (l ↦_I □ :
-    IProp GF) Rank.zero := by
+instance invPointsTo_hasRank (l : L) (Φ : V → Prop) :
+    HasRank (l ↦_Φ □ : IProp GF) Rank.zero := by
   unfold invPointsTo
   infer_instance
 
-instance instHasRankInvPointsToOwn (l : L) (I : V → Prop) v : HasRank (l ↦_I v :
-    IProp GF) Rank.zero := by
+instance invPointsToOwn_hasRank (l : L) (Φ : V → Prop) (v : V) :
+    HasRank (l ↦_Φ v : IProp GF) Rank.zero := by
   unfold invPointsToOwn
   infer_instance
 
-instance instHasRankInvHeapInv [genHeapGS_gen L V GF.G H] :
+instance invHeapInv_hasRank [genHeapGS_gen L V GF.G H] :
     HasRank (invHeapInv (PROP := IProp GF) (L := L) (V := V)) (Rank.succ Rank.zero) := by
   unfold invHeapInv
   infer_instance
 
-variable [genHeapGS_gen L V GF.G H]
-
-variable [DecidableEq L]
-
-end lemmas
+end PointsTo
 
 end Lantana

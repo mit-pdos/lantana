@@ -32,9 +32,9 @@ the number of a finite rank (`RankValue`) and a rank above another (`RankOffset`
 
 namespace Lantana
 
-open NoStepIndex Ordinals
+open Iris NoStepIndex Ordinals
 
-universe u
+universe u v
 
 /-! ### The operations of the rank order -/
 
@@ -53,6 +53,8 @@ end Rank
 
 The operations of the ordinals do not reduce at the transparency of instance search, so
 `RankValue a n` computes the number of a finite rank, as a `Nat` that unification evaluates. -/
+
+section FiniteRanks
 
 variable {n m : Nat}
 
@@ -183,7 +185,7 @@ namespace RankLe
 
 instance zero_ordinal (b : Ordinal.{u}) : RankLe (0 : Ordinal.{u}) b := ⟨Ordinal.zero_le b⟩
 
-instance max_left_ordinal {a b c : Ordinal.{u}} [h₁ : RankLe a c] [h₂ : RankLe b c] :
+instance max_le_ordinal {a b c : Ordinal.{u}} [h₁ : RankLe a c] [h₂ : RankLe b c] :
     RankLe (Max.max a b) c :=
   ⟨Ordinal.max_le_iff.mpr ⟨h₁.le, h₂.le⟩⟩
 
@@ -214,17 +216,9 @@ macro "rank_decide" : tactic =>
   `(tactic| ((simp only [RankValue.le_iff, RankValue.lt_iff, RankValue.eq_iff,
     RankOffset.le_iff, RankOffset.lt_iff, RankOffset.eq_iff, ne_eq]) <;> decide))
 
-end Lantana
+end FiniteRanks
 
-/-! ## World signatures and their propositions
-
-The floor `floor s P` is the package's; `FitsBelow` and the proof-mode instances of the floor
-are in `Lantana/BaseLogic/Ranks/Floor.lean`. -/
-
-namespace Lantana
-open Iris NoStepIndex
-
-universe u v
+/-! ## World signatures and their propositions -/
 
 /-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks
 and the labels of the registry of invariants. Its ranks are the ordinals (`WorldSig.I`), and the
@@ -255,21 +249,22 @@ abbrev IProp (GF : WorldSig.{u}) : Type (u + 1) :=
 abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
   Ghost.ElemG GF.G A
 
+namespace ElemG
+
+export Ghost.ElemG (ofEq ofLift ofEqLift)
+
+end ElemG
+
 /-- The propositions that fit at the rank `r`. The world comes first, so that a numeral `r` is
 elaborated at its rank order. -/
 abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF // Fits r P}
 
 /-! ### The vocabulary of ranks
 
-The order lemmas of `Rank` that the package leaves to core are stated here. -/
+The package's rank classes and their lemmas, exported into `Lantana`; the order lemmas of `Rank`
+that the package leaves to core, and the instances of `RankEq` at a `max`. -/
 
 export NoStepIndex (Rank HasRank Fits RankEq RankLe)
-
-namespace ElemG
-
-export Ghost.ElemG (ofEq ofLift ofEqLift)
-
-end ElemG
 
 namespace Rank
 
@@ -288,10 +283,10 @@ theorem lt_of_le_of_lt (h₁ : a ≤ b) (h₂ : b < c) : a < c := Std.lt_of_le_o
 
 theorem succ_lt_succ_iff : succ a < succ b ↔ a < b := lt_succ_iff.trans succ_le_iff
 
-theorem max_of_lt (h : a < b) : max a b = b :=
+theorem max_eq_right_of_lt (h : a < b) : max a b = b :=
   Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 h)
 
-theorem max_of_le (h : b ≤ a) : max a b = a := Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h
+theorem max_eq_left (h : b ≤ a) : max a b = a := Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h
 
 theorem le_max_left (a b : I) : a ≤ max a b := Std.left_le_max
 
@@ -304,9 +299,9 @@ theorem max_lt (ha : a < c) (hb : b < c) : max a b < c :=
 theorem max_succ_succ (a b : I) : max (succ a) (succ b) = succ (max a b) := by
   rcases Std.le_total (a := a) (b := b) with h | h
   · rcases lt_or_eq_of_le h with h | rfl
-    · rw [max_of_lt h, max_of_lt (succ_lt_succ_iff.mpr h)]
+    · rw [max_eq_right_of_lt h, max_eq_right_of_lt (succ_lt_succ_iff.mpr h)]
     · rw [Std.max_self, Std.max_self]
-  · rw [max_of_le h, max_of_le (succ_le_succ_iff.mpr h)]
+  · rw [max_eq_left h, max_eq_left (succ_le_succ_iff.mpr h)]
 
 end Rank
 
@@ -321,12 +316,12 @@ namespace RankEq
 /-- The maximum of two ranks in order is the greater one. -/
 instance max_of_rankLe_right {I : Type _} [NoStepIndex.Rank I] {a b : I} [h : RankLe a b] :
     RankEq (max a b) b :=
-  ⟨(Rank.lt_or_eq_of_le h.le).elim Rank.max_of_lt fun e => by rw [e, Std.max_self]⟩
+  ⟨(Rank.lt_or_eq_of_le h.le).elim Rank.max_eq_right_of_lt fun e => by rw [e, Std.max_self]⟩
 
 /-- The maximum of two ranks in order is the greater one. -/
 instance max_of_rankLe_left {I : Type _} [NoStepIndex.Rank I] {a b : I} [h : RankLe b a] :
     RankEq (max a b) a :=
-  ⟨Rank.max_of_le h.le⟩
+  ⟨Rank.max_eq_left h.le⟩
 
 /-- A maximum of successors is the successor of the maximum: a proposition of rank one beside an
 invariant has the invariant's rank. Below `RankEq.max_numeral`, which computes numerals. -/
@@ -342,14 +337,7 @@ export NoStepIndex.RankLe (le)
 
 end RankLe
 
-end Lantana
-
 /-! ## The labels of a world -/
-
-namespace Lantana
-open Iris NoStepIndex
-
-universe u
 
 namespace WorldSig
 
@@ -367,15 +355,7 @@ abbrev label (r : GF.I) (u : GF.LabelAt r) : GF.Labels := ⟨r, u⟩
 
 end WorldSig
 
-end Lantana
-
 /-! ## Ranks as levels -/
-
-namespace Lantana
-
-open NoStepIndex
-
-universe u
 
 /-- The ranks of a tower, ordered as levels. -/
 instance Level.ofRank {I : Type u} [Rank I] : Level I where
