@@ -20,7 +20,7 @@ proved once for both. -/
 namespace Lantana.HeapLang.Examples
 
 open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 pointsToSpec)
+open Lantana.HeapLang.Examples.Flag (init set wait v0 v1)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- A flag at the world `GF`: the flag `isFlag l k ℓ` on the obligation `k` with witness layer
@@ -91,14 +91,6 @@ structure FlagSpec (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
 
 attribute [instance] FlagSpec.isFlag_hasRank FlagSpec.flagTk_hasRank FlagSpec.isFlag_persistent
   FlagSpec.guarOfAt_isFlag FlagSpec.guarOfAt_flagTk
-
-/-- The guarantee of the setter's token of `Flag`: `0` until `1`. -/
-abbrev Flag.tokenTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
-  pointsToSpec l v0 Uₜ pointsToSpec l v1
-
-/-- The guarantee of the setter's token of `FlagStable`: `0` until always `1`. -/
-abbrev FlagStable.tokenTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
-  pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 

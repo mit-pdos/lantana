@@ -120,9 +120,13 @@ instance guarOfAt_isFlag (l : Loc) (k : OblId) (ℓ : Layer) {s : GF.I}
     GuarOfAt s (isFlag (GF := GF) l k ℓ) (flagTrSpec l) := by
   unfold isFlag flagTrSpec; infer_instance
 
+/-- The guarantee of the setter's token: `0` until `1`. -/
+abbrev tokenTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
+  pointsToSpec l v0 Uₜ pointsToSpec l v1
+
 /-- The setter's token's guarantee as an instance. -/
 instance guarOfAt_flagTk (l : Loc) (k : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
-    GuarOfAt s (flagTk (GF := GF) l k) (pointsToSpec l v0 Uₜ pointsToSpec l v1) :=
+    GuarOfAt s (flagTk (GF := GF) l k) (tokenTrSpec l) :=
   .mono_rank (r := Rank.succ Rank.zero) (by unfold flagTk; infer_instance)
 
 theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
@@ -130,7 +134,7 @@ theorem guar_isFlag (l : Loc) (k : OblId) (ℓ : Layer) :
   GuarOfAt.guar_of
 
 theorem guar_flagTk (l : Loc) (k : OblId) :
-    ⊢@{IProp GF} flagTk l k ⊨ₜ (pointsToSpec l v0 Uₜ pointsToSpec l v1) :=
+    ⊢@{IProp GF} flagTk l k ⊨ₜ tokenTrSpec l :=
   GuarOfAt.guar_of
 
 /-- `l ↦ v` as a trace property. -/
