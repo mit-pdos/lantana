@@ -81,12 +81,12 @@ abbrev lockSpec : lwp.CallSpec Exp Val GF :=
 /-! ## The lock's triples against a specification that contains it -/
 
 section Triples
-variable {J : lwp.CallSpec Exp Val GF} {r g : lwp.Hyp Exp Val GF}
+variable {J : lwp.CallSpec Exp Val GF} {r₁ g₁ : lwp.Hyp Exp Val GF}
 
 /-- `init` against every `J` that contains `initSpec`: `TicketLock2.Budgeted.init_spec`. -/
 theorem init_specX [h : initSpec.Sub J] (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem) :
-    ⊢@{IProp GF} l⟦J⟧⟨r, g⟩{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           Budget.unit G L initDepth }}}
         hl(v(&init) #()) @ i
       l{{{ (tl : Val) (γ : TicketLockName), RET tl; threadExpr i C hl(v(&tl)) ∗
@@ -103,9 +103,9 @@ theorem init_specX [h : initSpec.Sub J] (L : Layer) (ℓ : Layer) (i : ThreadId)
 /-- `acquire` against every `J` that contains `acquireSpec`:
 `TicketLock2.Budgeted.acquire_spec`. -/
 theorem acquire_specX [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
-    (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (hL : ℓ +ₕ ω ≤ L) (R : IProp GF) {t : GF.I}
-    [HasRank R t] (C : List ECtxItem) :
-    ⊢@{IProp GF} l⟦J⟧⟨r, g⟩{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗
+    (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (hL : ℓ +ₕ ω ≤ L) (R : IProp GF) {r : GF.I}
+    [HasRank R r] (C : List ECtxItem) :
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗
           thCarriers i G ∗ Budget.unit G L acquireDepth ∗ ownFairLockLevel γ ℓ dq ∗
           isFairLock tl γ R }}}
         hl(v(&acquire) v(&tl)) @ i
@@ -113,7 +113,7 @@ theorem acquire_specX [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : Ob
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
         Obl.fuel κu ℓ 1 ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (L, G, tl, γ, dq, ℓ, ⟨R, t, inferInstance⟩, C)
+  iapply lwp.CallSpec.lwp_call_triples h.le (L, G, tl, γ, dq, ℓ, ⟨R, r, inferInstance⟩, C)
     Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · isplitr
@@ -127,15 +127,15 @@ theorem acquire_specX [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : Ob
 /-- `release` against every `J` that contains `releaseSpec`:
 `TicketLock2.Budgeted.release_spec`. -/
 theorem release_specX [h : releaseSpec.Sub J] (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) {t : GF.I} [HasRank R t] (κu : OblId) (C : List ECtxItem) :
-    ⊢@{IProp GF} l⟦J⟧⟨r, g⟩{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗
+    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId) (C : List ECtxItem) :
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗
           thCarriers i G ∗ Budget.unit G L releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗
           lockToken tl γ κu R ∗ R ∗ isFairLock tl γ R }}}
         hl(v(&release) v(&tl)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase κu) ∗
         thCarriers i (G.erase κu) }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (L, G, tl, γ, ⟨R, t, inferInstance⟩, κu, C)
+  iapply lwp.CallSpec.lwp_call_triples h.le (L, G, tl, γ, ⟨R, r, inferInstance⟩, κu, C)
     Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · iexact Hpre
