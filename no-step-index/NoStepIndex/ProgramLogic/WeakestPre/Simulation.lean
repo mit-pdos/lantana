@@ -10,7 +10,9 @@ right adjoint and mapping the closure into a closure there, is below a `gpaco` t
 of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
 precondition in its domain, decoder, call specification, hypotheses and mask at once; and so its
 transport from a domain and decoder `(S, d)` to every `(S', d')` that extends them (`FUpdLe`,
-`Model/Inv/FUpdLe.lean`). See `docs/consistent-knowledge.md` §2.3. -/
+`Model/Inv/FUpdLe.lean`). Under a persistent proposition the call specification may change
+(`gwp_mono_callSpec_persistent`), by simulation along `R ∗ ·`; linking frames the handles of a
+library so (`ProgramLogic/WeakestPre/Link.lean`). See `docs/consistent-knowledge.md` §2.3. -/
 
 @[expose] public section
 

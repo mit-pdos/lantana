@@ -470,9 +470,9 @@ handles `R` nor its invariants, named in `T`.
 preconditions it is given keeps every frame (`CallSpec.Frames.of_const`, `CallSpec.Frames.empty`), and frames are
 kept by unions and families (`CallSpec.Frames.union`, `CallSpec.Frames.family`). `pwp_link`
 follows from `CallSpec.pwp_close_frame`, the same closing when the names `T` are already in the
-domain and the mask. `gwp_mono_callSpec_persistent` (`ProgramLogic/WeakestPre/FUpdLe.lean`) moves a
-weakest precondition to another call specification under a persistent proposition, with a
-hypothesis that
+domain and the mask. `gwp_mono_callSpec_persistent` (`ProgramLogic/WeakestPre/Simulation.lean`)
+moves a weakest precondition to another call specification under a persistent proposition, with
+a hypothesis that
 `CallSpec.Frames.sep_spec` gives. A residual `J` that runs a continuation at a mask without `T`
 does not keep the frame. In `Examples/ProgramLogic/Knowledge/HiddenLibrary.lean` a client calls a
 counter kept in a private invariant through its specification alone
@@ -1546,7 +1546,7 @@ files.
 - `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction and masked updates; the flat
   world is an example (`Examples/Model/Inv/Flat.lean`).
 - `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), simulation and
-  monotonicity along an extension of the domain and the decoder (`FUpdLe.lean`), linking with a
+  monotonicity along an extension of the domain and the decoder (`Simulation.lean`), linking with a
   hidden library (`Link.lean`), adequacy at any world with a registry, and the total weakest
   precondition. `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and
   its rank.

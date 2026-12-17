@@ -66,7 +66,7 @@ def mainTheorems : Array Name := #[
   -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
   -- monotonicity in the call specification under a persistent proposition
-  -- (`ProgramLogic/WeakestPre/FUpdLe.lean`)
+  -- (`ProgramLogic/WeakestPre/Simulation.lean`)
   ``NoStepIndex.gwp_mono_callSpec_persistent,
   -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,

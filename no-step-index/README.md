@@ -138,9 +138,10 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   alone (`Single.lean`), codes, the connectives and type codes, invariants and the fragment of
   their handles, replacement at the claims of one fragment, and the level above.
 - `ProgramLogic/WeakestPre/`: the weakest precondition over any language against a call
-  specification, the rule of a call and the closing of a call specification, extensions of the
-  domain and the decoder (`FUpdLe.lean`), linking with a hidden library (`Link.lean`), adequacy,
-  the total weakest precondition and its adequacy (`TotalWeakestPre.lean`, `TotalAdequacy.lean`).
+  specification, the rule of a call and the closing of a call specification, simulation and the
+  extensions of the domain and the decoder (`Simulation.lean`), linking with a hidden library
+  (`Link.lean`), adequacy, the total weakest precondition and its adequacy
+  (`TotalWeakestPre.lean`, `TotalAdequacy.lean`).
 - `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and where it
   fits.
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
@@ -247,7 +248,7 @@ Where the two foundations meet, in `Model/Combined/KnownFits.lean`:
   an interpretation that reads native labels stores it.
 
 The closing of a call specification, in `ProgramLogic/WeakestPre/Call.lean`, and linking with a
-library that the client does not see, in `ProgramLogic/WeakestPre/FUpdLe.lean` and
+library that the client does not see, in `ProgramLogic/WeakestPre/Simulation.lean` and
 `ProgramLogic/WeakestPre/Link.lean`:
 
 - `CallSpec.pwp_close`: a call specification whose calls each take one step against an ambient

@@ -23,7 +23,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 public import NoStepIndex.ProgramLogic.WeakestPre.Call
 public import NoStepIndex.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy

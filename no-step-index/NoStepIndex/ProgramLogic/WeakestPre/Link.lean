@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.WeakestPre.Call
-public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 
 /-! # Linking with a hidden library
 
