@@ -44,6 +44,7 @@ variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv
 /-- A pure step of thread `i` from `fill K e₁` to `fill K e₂` that emits the events `es'` updates
 the token `ς i e₁` and the state interpretation together. -/
 class PureExecSI (ς : ThreadId → Expr → PROP) (i : ThreadId) : Prop where
+  /-- Along the step, the token and the state interpretation are updated together. -/
   pureExecSI {K : Ectx} {e₁ e₂ : Expr} {σ : State} {es es' : List Event} {tp : ThreadPool Expr} :
     Language.Context (fill (Expr := Expr) K) → tp[i]? = some (fill K e₁) →
       primStep (e₁, σ) es' (e₂, σ, []) →
