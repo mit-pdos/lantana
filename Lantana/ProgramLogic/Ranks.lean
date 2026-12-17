@@ -286,9 +286,13 @@ abbrev lwp.CallSpec (Expr Val : Type) (GF : WorldSig.{u}) [ToVal Expr Val] :=
 
 namespace lwp.CallSpec
 
+/- The constructions and rules of call specifications that a client at a world names: the order,
+the calls and the closing theorems. The definitions on a specification (`Sub`, `Implemented`,
+`ImplementedBy`, `family`, `Frames`) are reached by dot notation through the abbreviation, and
+the lemmas about `call` are internal to the closing theorems. -/
 export lwp.CallSpec_gen (triples le_refl le_trans empty_le le_union_left le_union_right union_le
-  lwp_call_le lwp_call_of_sub lwp_call_triples lwp_close lwp_close_guarded lwp_close_union
-  lwp_close_frame lwp_close_triples lwp_close_triples_frame)
+  union_mono lwp_call_le lwp_call_of_sub lwp_call_triples lwp_close lwp_close_guarded
+  lwp_close_union lwp_close_frame lwp_close_family lwp_close_triples lwp_close_triples_frame)
 
 end lwp.CallSpec
 
