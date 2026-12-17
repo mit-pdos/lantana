@@ -205,8 +205,7 @@ abbrev flagAndQueue (F : FlagSpec GF flagTr tokenTr) : IProp GF :=
 
 instance flagAndQueue_hasRank :
     HasRank (flagAndQueue F) (Rank.succ (Rank.succ (Rank.succ F.rank))) := by
-  unfold flagAndQueue
-  exact HasRank.mono RankLe.le
+  unfold flagAndQueue; infer_instance
 
 /-- The main thread, for a thread with no fair choice and with funds at a layer `L` above the
 flag's, while the container of the flag's obligation pays its part of the bill at `ℓf`. -/
@@ -343,8 +342,7 @@ def mainRes (F : FlagSpec GF flagTr tokenTr) (i : ThreadId) : IProp GF :=
 
 instance mainRes_hasRank (i : ThreadId) :
     HasRank (mainRes F i) (Rank.succ (Rank.succ (Rank.succ (Rank.succ F.rank)))) := by
-  unfold mainRes
-  exact HasRank.mono RankLe.le
+  unfold mainRes; infer_instance
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/

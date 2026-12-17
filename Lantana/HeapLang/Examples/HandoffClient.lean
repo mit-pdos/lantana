@@ -297,8 +297,7 @@ def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
 
 instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
     HasRank (mainRes F i μ) (Rank.succ (Rank.succ (Rank.succ F.rank))) := by
-  unfold mainRes
-  exact HasRank.mono RankLe.le
+  unfold mainRes; infer_instance
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)

@@ -236,8 +236,7 @@ abbrev flagAndQueue : IProp GF :=
 
 instance flagAndQueue_hasRank :
     HasRank (flagAndQueue F) (Rank.succ (Rank.succ (Rank.succ F.rank))) := by
-  unfold flagAndQueue
-  exact HasRank.mono RankLe.le
+  unfold flagAndQueue; infer_instance
 
 /-- On a thread with no fair choice, `main` returns `1` and keeps its commitment to create a flag
 and a task queue. -/
@@ -396,8 +395,7 @@ def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
 
 instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
     HasRank (mainRes F i μ) (Rank.succ (Rank.succ (Rank.succ (Rank.succ F.rank)))) := by
-  unfold mainRes
-  exact HasRank.mono RankLe.le
+  unfold mainRes; infer_instance
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)

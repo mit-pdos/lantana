@@ -149,7 +149,7 @@ def clientRes (μ₁ μ₂ : Measure) : IProp GF :=
 
 instance clientRes_hasRank (μ₁ μ₂ : Measure) :
     HasRank (clientRes F μ₁ μ₂) (Rank.succ F.rank) := by
-  unfold clientRes; exact HasRank.mono RankLe.le
+  unfold clientRes; infer_instance
 
 /-- The return values: `()` for the writer (thread `0`), `1` for the reader. -/
 def ClientVal : ThreadId → Val → Prop

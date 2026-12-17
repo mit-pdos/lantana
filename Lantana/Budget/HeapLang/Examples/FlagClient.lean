@@ -128,7 +128,7 @@ def clientRes (F : FlagSpec GF flagTr tokenTr) : IProp GF :=
       Budget.seed {k, kl₁} flagLayer ∗ Budget.seed {kl₂} 3))
 
 instance clientRes_hasRank : HasRank (clientRes F) (Rank.succ F.rank) := by
-  unfold clientRes; exact HasRank.mono RankLe.le
+  unfold clientRes; infer_instance
 
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
