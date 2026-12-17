@@ -177,18 +177,18 @@ def CondRel (C : Nat → V → Prop) (R : V → V → Prop) : NatMap V → NatMa
 def RelPreservesCond (C : Nat → V → Prop) (R : V → V → Prop) : Prop :=
   ∀ k v₁ v₂, C k v₁ → R v₁ v₂ → C k v₂
 
-theorem condRel_dom {C : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
+theorem CondRel.dom {C : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C R m₁ m₂) (k : Nat) : (get? m₁ k).isSome ↔ (get? m₂ k).isSome :=
   MapForall2.isSome_iff h k
 
-theorem condRel_transGen_dom {C : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
+theorem CondRel.transGen_dom {C : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : Relation.TransGen (CondRel C R) m₁ m₂) (k : Nat) :
     (get? m₁ k).isSome ↔ (get? m₂ k).isSome := by
   induction h with
-  | single h => exact condRel_dom h k
-  | tail _ h ih => exact ih.trans (condRel_dom h k)
+  | single h => exact CondRel.dom h k
+  | tail _ h ih => exact ih.trans (CondRel.dom h k)
 
-theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → Prop}
+theorem CondRel.split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → Prop}
     {m₁ m₂ m₃ : NatMap V} (hC : ∀ k v, C k v ↔ C₁ k v ∨ C₂ k v)
     (hdisj : ∀ k v, ¬C₁ k v ∨ ¬C₂ k v) (hpres : RelPreservesCond C₁ R)
     (h₁₂ : CondRel C₁ R m₁ m₂) (h₂₃ : CondRel C₂ R m₂ m₃) : CondRel C R m₁ m₃ := by
@@ -203,7 +203,7 @@ theorem condRel_split_cond {C C₁ C₂ : Nat → V → Prop} {R : V → V → P
   · exact .inl ⟨(hC k a).2 (.inr hC₂), hR₂⟩
   · exact .inr ⟨fun h => ((hC k a).1 h).elim hC₁ hC₂, rfl⟩
 
-theorem condRel_congr_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
+theorem CondRel.congr_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C₁ R m₁ m₂) (hC : ∀ k v, get? m₁ k = some v → (C₁ k v ↔ C₂ k v)) :
     CondRel C₂ R m₁ m₂ := by
   refine MapForall2.intro fun k => ?_
@@ -215,9 +215,9 @@ theorem condRel_congr_lookup {C₁ C₂ : Nat → V → Prop} {R : V → V → P
   · exact .inl ⟨hCk.1 h₁, h₂⟩
   · exact .inr ⟨fun h => h₁ (hCk.2 h), h₂⟩
 
-theorem condRel_congr {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
+theorem CondRel.congr {C₁ C₂ : Nat → V → Prop} {R : V → V → Prop} {m₁ m₂ : NatMap V}
     (h : CondRel C₁ R m₁ m₂) (hC : ∀ k v, C₁ k v ↔ C₂ k v) : CondRel C₂ R m₁ m₂ :=
-  condRel_congr_lookup h fun k v _ => hC k v
+  CondRel.congr_lookup h fun k v _ => hC k v
 
 end MapRel
 

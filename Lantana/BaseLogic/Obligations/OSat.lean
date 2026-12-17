@@ -155,7 +155,7 @@ private theorem condProgress_insert_skip {D Ω Ω₁ : Obligations} {i : OblId} 
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) (hnC : ¬C i x) :
     CondProgress (fun k g => (get? (insert D i x) k).isSome ∧ C k g) Ω Ω₁ := by
-  refine ⟨condRel_congr_lookup h₁.1 fun j g hj => ?_, h₁.2⟩
+  refine ⟨CondRel.congr_lookup h₁.1 fun j g hj => ?_, h₁.2⟩
   by_cases hij : i = j
   · subst hij
     rw [hΩi] at hj
@@ -419,7 +419,7 @@ theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
   iexists Ω'
   iframe Hs
   ipureintro
-  exact ⟨condRel_congr_lookup h.1 fun k g hk => by simp [hk], h.2⟩
+  exact ⟨CondRel.congr_lookup h.1 fun k g hk => by simp [hk], h.2⟩
 
 /-! ### Owner changes
 

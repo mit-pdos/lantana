@@ -210,7 +210,7 @@ theorem keep_of_le_of_le {Ω₁ Ω₂ : Obligations} (h₁₂ : le Ω₁ Ω₂) 
 theorem condRel_le {C : OblId → Obligation → Prop} {R : Obligation → Obligation → Prop}
     {Ω₁ Ω₂ : Obligations}
     (hR : ∀ g₁ g₂, R g₁ g₂ → g₁.le g₂) (h : CondRel C R Ω₁ Ω₂) : le Ω₁ Ω₂ := by
-  refine ⟨fun k => (condRel_dom h k).1, fun k g₁ g₂ e₁ e₂ => ?_⟩
+  refine ⟨fun k => (CondRel.dom h k).1, fun k g₁ g₂ e₁ e₂ => ?_⟩
   rcases MapForall2.lookup h e₁ e₂ with ⟨_, hr⟩ | ⟨_, rfl⟩
   · exact hR _ _ hr
   · exact Obligation.le_refl g₁
@@ -227,11 +227,11 @@ theorem condProgress_le {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Oblig
 theorem condStep_dom {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations} (h : CondStep C Ω₁ Ω₂)
     (k : OblId) :
     (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
-  condRel_dom h k
+  CondRel.dom h k
 
 theorem condProgress_dom {C : OblId → Obligation → Prop} {Ω₁ Ω₂ : Obligations}
     (h : CondProgress C Ω₁ Ω₂) (k : OblId) : (get? Ω₁ k).isSome ↔ (get? Ω₂ k).isSome :=
-  condRel_dom h.1 k
+  CondRel.dom h.1 k
 
 end Obligations
 

@@ -142,11 +142,11 @@ theorem mono_trans {W₁ W₂ W₃ : Witnesses} (h₁₂ : Mono W₁ W₂) (h₂
 
 theorem condStep_dom {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses} (h : CondStep C W₁ W₂)
     (k : OblId) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
-  condRel_dom h k
+  CondRel.dom h k
 
 theorem condProgress_dom {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : CondProgress C W₁ W₂) (k : OblId) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
-  condRel_dom h.1 k
+  CondRel.dom h.1 k
 
 theorem condProgress_mono {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : CondProgress C W₁ W₂) : Mono W₁ W₂ := by
