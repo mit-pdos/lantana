@@ -144,7 +144,7 @@ theorem countMiss_succ_of_not_miss {n : Nat} (h : ¬ miss n) (k : Nat) :
     countMiss miss n (k + 1) = countMiss miss (n + 1) k := by
   rw [countMiss, ite_eq_right h, Nat.zero_add]
 
-theorem missBound_spec (h : ¬ InfOften miss) {m : Nat} (hm : missBound miss ≤ m) :
+theorem not_miss_of_missBound_le (h : ¬ InfOften miss) {m : Nat} (hm : missBound miss ≤ m) :
     ¬ miss m := by
   have h := eventually_not_of_not_infOften h
   unfold missBound at hm
@@ -153,7 +153,7 @@ theorem missBound_spec (h : ¬ InfOften miss) {m : Nat} (hm : missBound miss ≤
 
 theorem lt_missBound_of_miss (h : ¬ InfOften miss) {n : Nat} (hn : miss n) :
     n < missBound miss :=
-  Nat.lt_of_not_le fun hle => missBound_spec h hle hn
+  Nat.lt_of_not_le fun hle => not_miss_of_missBound_le h hle hn
 
 theorem horizon_of_hit {n : Nat} (h : hit n) : horizon hit miss n = n := by
   simp only [horizon, firstHit?_of_hit h]
@@ -211,7 +211,7 @@ theorem budget_step {n : Nat} (hn : ¬ hit n) (hm : ¬ miss n) :
 
 /-! ### Miss–hit fairness is the existence of a counter: the main theorems -/
 
-theorem counter_spec (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss) :
+theorem isCounter_budget (hex : ∀ n, ¬ (hit n ∧ miss n)) (hmh : Fair hit miss) :
     IsCounter hit miss (budget hit miss) :=
   ⟨fun _ h => budget_hit h, fun _ hm => budget_miss hex hmh hm, fun _ hh hm => budget_step hh hm⟩
 
@@ -254,7 +254,7 @@ theorem fair_of_counter {δ : Nat → Nat} (hδ : IsCounter hit miss δ) : Fair 
 counter. -/
 theorem fair_iff_counter (hex : ∀ n, ¬ (hit n ∧ miss n)) :
     Fair hit miss ↔ ∃ δ, IsCounter hit miss δ :=
-  ⟨fun hmh => ⟨budget hit miss, counter_spec hex hmh⟩, fun ⟨_, hδ⟩ => fair_of_counter hδ⟩
+  ⟨fun hmh => ⟨budget hit miss, isCounter_budget hex hmh⟩, fun ⟨_, hδ⟩ => fair_of_counter hδ⟩
 
 end Budget
 

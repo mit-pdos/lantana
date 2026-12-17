@@ -94,7 +94,7 @@ theorem fair_iff_counter : fair attempt grant τ ↔ ∃ δ, isCounter attempt g
     have hmh : MissHit.Fair (TrProp.Along (hit attempt grant) τ)
         (TrProp.Along (miss attempt grant) τ) := fun hinf =>
       always_eventually_iff_infOften.1 (hag (always_eventually_iff_infOften.2 hinf))
-    obtain ⟨hreset, hdrop, hstay⟩ := MissHit.counter_spec (fun _ => hit_miss_exclusive) hmh
+    obtain ⟨hreset, hdrop, hstay⟩ := MissHit.isCounter_budget (fun _ => hit_miss_exclusive) hmh
     exact ⟨MissHit.budget _ _, fun m _ =>
       ⟨hreset m, hdrop m, fun ha => hstay m (fun h => ha h.1) fun h => ha h.1⟩⟩
   · rintro ⟨δ, hδ⟩ hmiss
