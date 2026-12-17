@@ -4,16 +4,15 @@ import NoStepIndex.Model.Formula.Syntax
 
 A code at a level `L` (`Code L`) is a formula with its meaning, a predicate of the knowledge,
 and the proof that the formula reads as its meaning at every knowledge (`Code.read`). The
-constructors compute the meaning, so a library writes one definition for both. They are
+constructors compute the meaning, so a library writes one definition for both, and they are
 reducible, so the proof mode and instance search see the meaning of a code in the form its users
-take apart; a meaning stated as another definition is compared with the computed one by `rfl`
-(`Code.stated`). Every formula is a code whose meaning is its reading (`Code.ofForm`), so a rule
-over codes covers every formula. An ask is a code whose meaning is the knowledge at its claim
-(`Code.ofClaim`, `Code.ask`); a node is read by its algebra (`Code.node`). Each meaning unfolds to
-connectives, so the rules of replacement (`Moves`, `Model/Logic/Polarity.lean`) apply to it as
-they are. The structure is named `Code` because the codes of the types that a quantifier
-ranges over are the binder codes (`Model/Formula/Binders.lean`). See `docs/two-foundations.md`
-§5. -/
+take apart. Every formula is a code whose meaning is its reading (`Code.ofForm`), so a rule over
+codes covers every formula; a native leaf is a code whose meaning is its proposition
+(`Code.native`); an ask is a code whose meaning is the knowledge at its claim (`Code.ofClaim`,
+`Code.ask`); a node is read by its algebra (`Code.node`). A meaning stated as another definition
+is compared with the computed one by `rfl` (`Code.stated`). Each meaning unfolds to connectives,
+so the rules of replacement (`Moves`, `Model/Logic/Polarity.lean`) apply to it as they are. See
+`docs/two-foundations.md` §5. -/
 
 namespace NoStepIndex
 namespace Formula
@@ -41,23 +40,23 @@ variable {L : Level S A B GF r}
 
 /-! ## Leaves and nodes -/
 
-/-- The code of the formula `p`, whose meaning is its reading: every formula is a code. -/
-abbrev ofForm (p : Fm) : Code L where
-  form := p
-  pred G := L.eval G p
+/-- The code of the formula `x`, whose meaning is its reading: every formula is a code. -/
+abbrev ofForm (x : Fm) : Code L where
+  form := x
+  pred G := L.eval G x
   read _ := rfl
 
 /-- A native leaf: any proposition that fits at the rank `r`. -/
-abbrev native (R : IProp I B GF) (hR : Fits r R) : Code L where
-  form := .native (repr r R)
-  pred _ := R
-  read _ := lift_repr hR
+abbrev native (P : IProp I B GF) (hP : Fits r P) : Code L where
+  form := .native (repr r P)
+  pred _ := P
+  read _ := lift_repr hP
 
-/-- The ask of the key `k`: its meaning is the knowledge at `k`. -/
-abbrev ofClaim (k : Cl) : Code L where
-  form := Form.ofClaim k
-  pred G := G k
-  read G := L.eval_ofClaim G k
+/-- The ask of the claim `c`: its meaning is the knowledge at `c`. -/
+abbrev ofClaim (c : Cl) : Code L where
+  form := Form.ofClaim c
+  pred G := G c
+  read G := L.eval_ofClaim G c
 
 /-- The ask of a local claim of a fragment in `A`: the operation `o` over the formulas of the
 codes `p`. Its meaning is the knowledge at the injected claim; the meanings of the children are
@@ -66,15 +65,15 @@ abbrev ask {F : Fragment.{max u v}} [h : FragmentIn F A] (o : F.Op)
     (p : F.Pos o (Carrier B GF r) → Code L) : Code L :=
   ofClaim (Claim.inject ⟨o, fun j => (p j).form⟩)
 
-/-- A node: the operation `o` of a fragment whose algebra `a` is installed at the level, over the
+/-- A node: the operation `o` of a fragment whose algebra `alg` is installed at the level, over the
 codes `p`; it reads as its meaning by the local reduction law (`Level.reduce`). -/
-abbrev node {F : Fragment.{max u v}} [FragmentIn F S] (a : Algebra S A B GF r F) [AlgebraIn L a]
-    (o : F.Op) (p : F.Pos o (Carrier B GF r) → Code L) : Code L where
+abbrev node {F : Fragment.{max u v}} [FragmentIn F S] (alg : Algebra S A B GF r F)
+    [AlgebraIn L alg] (o : F.Op) (p : F.Pos o (Carrier B GF r) → Code L) : Code L where
   form := Form.put o (fun j => (p j).form)
-  pred G := a.eval o (fun j => (p j).form) (fun j => (p j).pred G)
+  pred G := alg.eval o (fun j => (p j).form) (fun j => (p j).pred G)
   read G := by
-    rw [L.reduce a]
-    exact congrArg (a.eval o _) (funext fun j => (p j).read G)
+    rw [L.reduce alg]
+    exact congrArg (alg.eval o _) (funext fun j => (p j).read G)
 
 /-- The code `p` with its meaning stated as `P`, by `rfl` when it is so by computation, so that
 the meaning that instance search and the proof mode see is `P`. -/
