@@ -34,7 +34,6 @@ status with its empty children fragment and no node. -/
 @[reducible] def threadInv (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) : PROP :=
   iprop(exec i (Qp.half 1) ∨ (done i ∗ kids (.thread i) ∅ ∗ ⌜Forest.owned Ω Par i = ∅⌝))
 
-
 theorem threadInv_mono {Ω Ω' : Obligations} {Par Par' : OblMap Parent} {i : ThreadId}
     (h : Forest.owned Ω Par i = ∅ → Forest.owned Ω' Par' i = ∅) :
     threadInv Ω Par i ⊢@{PROP} threadInv Ω' Par' i := by
@@ -88,8 +87,6 @@ fragment. -/
 /-- What the invariant holds for thread `i` besides its entry: its node if it is crashed. -/
 @[reducible] def crashedInv (crashed : ThreadId → Prop) (i : ThreadId) : PROP :=
   iprop(⌜crashed i⌝ -∗ node i)
-
-
 
 theorem crashedInv_change (crashed₁ crashed₂ : ThreadId → Prop) (i : ThreadId) :
     crashedInv crashed₁ i ∗ (⌜¬crashed₁ i ∧ crashed₂ i⌝ -∗ node i) ⊢@{PROP}
@@ -172,7 +169,6 @@ def oforest (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) : PROP :
     ([∗list] i ∈ List.range tc, OForest.threadInv Ω Par i) ∗
     ([∗list] i ∈ List.range tc, OForest.crashedInv crashed i) ∗
     [∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p)
-
 
 /-! ### Lookups -/
 

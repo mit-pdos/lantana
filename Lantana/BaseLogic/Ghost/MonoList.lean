@@ -229,10 +229,6 @@ theorem auth_own_unpersist (γ : GName) (l : List α) :
   iexists q
   iframe
 
-
-
-
-
 end MonoList
 
 end Lantana

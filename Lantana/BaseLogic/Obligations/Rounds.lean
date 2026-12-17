@@ -491,7 +491,6 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk :
     · iexact He
     · iexact Hd
 
-
 /-- A rank of the obligations of `S` growing from parent to child, read from the model: the
 fuel. -/
 theorem kids_rank_mupd (n : Nat) (S : OblIds) (kids : OblId → OblIds) :

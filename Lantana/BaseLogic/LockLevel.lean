@@ -93,8 +93,6 @@ theorem lockLevel_persist (γ : GName) (dq : DFrac) (ℓ : Layer) :
   unfold lockLevel
   exact iOwn_update (auth_persist ℓ dq)
 
-
-
 end LockLevel
 
 end Lantana

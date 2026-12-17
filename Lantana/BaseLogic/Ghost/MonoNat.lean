@@ -163,8 +163,6 @@ theorem own_unpersist (γ : GName) (a : MaxNat) :
   rw [←Hq]
   iframe
 
-
-
 end MonoNat
 
 end Lantana

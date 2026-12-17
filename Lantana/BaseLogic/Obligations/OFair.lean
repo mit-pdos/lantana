@@ -117,22 +117,12 @@ def recordAuth (Rs : FairWitMap (Idx × Nat)) : PROP :=
 instance granted_persistent (f : Idx) (e : Nat) : Persistent (granted (PROP := PROP) f e) := by
   unfold granted; infer_instance
 
-
-
-
 instance bound_persistent (k : FairWitId) (a : Fuel) : Persistent (bound (PROP := PROP) k a) := by
   unfold bound; infer_instance
-
 
 instance wit_persistent (k : FairWitId) (f : Idx) (e : Nat) :
     Persistent (wit (PROP := PROP) k f e) := by
   unfold wit; infer_instance
-
-
-
-
-
-
 
 /-! ## The ghost state -/
 
@@ -387,7 +377,6 @@ def ofair (FW : FairWitMap (Idx × FairWitness)) : PROP :=
       ∀ k f e, get? Rs k = some (f, e) → ∃ w, get? FW k = some (f, w)⌝ ∗
     OWit.namesAuth Ns ∗ OFair.recordAuth Rs ∗ OFair.countsAuth E ∗
     [∗map] k ↦ fw ∈ FW, OFair.witInv E k fw.1 fw.2)
-
 
 theorem ofair_lookup_wit (FW : FairWitMap (Idx × FairWitness)) (k : FairWitId) (f : Idx)
     (e : Nat) :
@@ -699,7 +688,6 @@ variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] 
 scaled by `α`. -/
 def fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : PROP :=
   iprop(⌜α < ω⌝ ∗ bound k α ∗ OPreds.collectFuels α F)
-
 
 theorem fuels_init (k : FairWitId) (f : Idx) (e : Nat) :
     wit k f e ⊢@{PROP} ∃ α, fuels k α ∅ := by

@@ -113,10 +113,8 @@ def event (i : Nat) (e : MEvent) : PROP :=
   iprop(∃ h : List MEvent, ⌜h.length = i + 1 ∧ h.getLast? = some e ∧ ModelHistoryWf h⌝ ∧
     (name G ↪◯ML h))
 
-
 instance event_persistent (i : Nat) (e : MEvent) : Persistent (event (PROP := PROP) i e) := by
   unfold event; infer_instance
-
 
 theorem auth_wf (h : List MEvent) : auth (PROP := PROP) h ⊢ ⌜ModelHistoryWf h⌝ := by
   unfold auth
@@ -190,11 +188,9 @@ def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : PROP :
 def eventObl (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) : PROP :=
   iprop(MHist.event i e ∗ ⌜get? e.2 k = some o⌝)
 
-
 instance eventObl_persistent (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
     Persistent (eventObl (PROP := PROP) i e k o) := by
   unfold eventObl; infer_instance
-
 
 theorem modelHistoryInterp_wf (h : List MEvent) (i n : Nat) (Ω : Obligations) :
     modelHistoryInterp (PROP := PROP) h i n Ω ⊢

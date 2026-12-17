@@ -121,27 +121,16 @@ def oblVariant (k : OblId) (P R : PROP) : PROP :=
 
 /-! ## Instances -/
 
-
 instance oblDischarged_persistent (k : OblId) : Persistent (oblDischarged (PROP := PROP) k) := by
   unfold oblDischarged; infer_instance
-
-
-
-
-
 
 instance witBoundVal_persistent [OWitGS_gen G] (k : OblId) (α : Fuel) :
     Persistent (witBoundVal (PROP := PROP) k α) := by
   unfold witBoundVal; infer_instance
 
-
-
 instance witLayer_persistent [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
     Persistent (witLayer (PROP := PROP) k ℓ) := by
   unfold witLayer; infer_instance
-
-
-
 
 instance collectFuels_empty_persistent (α : Fuel) :
     Persistent (collectFuels (PROP := PROP) α ∅) := by

@@ -146,7 +146,6 @@ theorem auth_unpersist (a : α) :
     (●AM□[R] a) ~~>: fun k => ∃ q, k = (●AM{DFrac.own q}[R] a) :=
   Auth.auth_updateP_both_unpersist
 
-
 /-! ## The lexicographic order -/
 
 section Lex

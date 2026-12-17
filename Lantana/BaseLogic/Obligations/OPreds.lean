@@ -52,10 +52,6 @@ def thActive (i : ThreadId) : PROP :=
 def thDone (i : ThreadId) : PROP :=
   OForest.done i
 
-
-
-
-
 instance thDone_persistent (i : ThreadId) : Persistent (thDone (PROP := PROP) i) := by
   unfold thDone; infer_instance
 

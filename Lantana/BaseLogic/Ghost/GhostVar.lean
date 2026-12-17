@@ -182,7 +182,6 @@ theorem ghost_var_unpersist (γ : GName) (a : A) :
   iexists q
   iframe
 
-
 /-! ### Framing support -/
 
 instance (p : Bool) (γ : GName) (a : A) (q1 q2 q : Qp) [FrameFractionalQp q1 q2 q] :

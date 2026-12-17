@@ -73,17 +73,12 @@ abbrev credPos (k : OblId) : PROP :=
 instance names_persistent (k : OblId) (γ : GName) : Persistent (names (PROP := PROP) k γ) := by
   unfold names; infer_instance
 
-
-
-
 instance credOwn_bound_persistent (γ : GName) (ℵ : Fuel) :
     Persistent (credOwn (PROP := PROP) γ (BCred.creditBound ℵ)) := by
   unfold credOwn; infer_instance
 
 instance bound_persistent (k : OblId) (ℵ : Fuel) : Persistent (bound (PROP := PROP) k ℵ) := by
   unfold bound; infer_instance
-
-
 
 /-! ### Ownership -/
 
@@ -282,7 +277,6 @@ theorem cred_spend_of_pos {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
   | .assigned _ => cred k 0
   | .discharged => OSat.discharged k
 
-
 end OWit
 
 /-! ## The invariant `owit` -/
@@ -297,7 +291,6 @@ obligation. -/
 def owit (W : Witnesses) : PROP :=
   iprop(∃ Ns : OblMap GName, ⌜∀ k, (get? W k).isSome ↔ (get? Ns k).isSome⌝ ∗
     OWit.namesAuth Ns ∗ [∗map] k ↦ w ∈ W, OWit.witInv k w)
-
 
 /-! ### Allocation of witnesses -/
 

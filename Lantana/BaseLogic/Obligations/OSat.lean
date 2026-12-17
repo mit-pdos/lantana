@@ -175,7 +175,6 @@ def osat (Ω : Obligations) : PROP :=
   iprop(∃ S Ns, ⌜OSatWf Ω S Ns⌝ ∗ OSat.stateAuth S ∗ OSat.namesAuth Ns ∗
     [∗map] k ↦ g ∈ Ω, OSat.oblInv k g)
 
-
 /-! ### Lookups -/
 
 theorem osat_elem (Ω : Obligations) (k : OblId) :

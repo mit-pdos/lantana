@@ -459,8 +459,6 @@ theorem ghost_map_update_big [DecidableEq K] {γ : GName} {m : H V} (m0 m1 : H V
     rw [← map_union, BigOpM.bigOpM_map_eq]
     exact Update.id
 
-
-
 end lemmas
 
 end Lantana

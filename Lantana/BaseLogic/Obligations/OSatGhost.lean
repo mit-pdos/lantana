@@ -97,8 +97,6 @@ def bankOwn (γ : GName) (x : Bank Fuel) : PROP :=
 instance boundOwn_persistent (γ : GName) (β : Fuel) : Persistent (boundOwn (PROP := PROP) γ β) := by
   unfold boundOwn; infer_instance
 
-
-
 theorem bankOwn_op (γ : GName) (x y : Bank Fuel) :
     bankOwn γ (x • y) ⊣⊢@{PROP} bankOwn γ x ∗ bankOwn γ y := by
   unfold bankOwn; exact iOwn_op
@@ -165,15 +163,11 @@ def namesAuth (Ns : OblMap OblNames) : PROP :=
 instance names_persistent (k : OblId) (ns : OblNames) : Persistent (names (PROP := PROP) k ns) := by
   unfold names; infer_instance
 
-
 instance elem_persistent (k : OblId) : Persistent (elem (PROP := PROP) k) := by
   unfold elem; infer_instance
 
-
 instance bound_persistent (k : OblId) (β : Fuel) : Persistent (bound (PROP := PROP) k β) := by
   unfold bound; infer_instance
-
-
 
 instance assigned_fractional (k : OblId) : Fractional (assigned (PROP := PROP) k) where
   fractional p q := by
@@ -187,11 +181,6 @@ instance assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
 
 instance discharged_persistent (k : OblId) : Persistent (discharged (PROP := PROP) k) := by
   unfold discharged; infer_instance
-
-
-
-
-
 
 /-! ### Names -/
 
@@ -539,7 +528,6 @@ at most the model fuel (assigned) or the persistent discharged state. -/
 @[reducible] def oblInv (k : OblId) : Obligation → PROP
   | .assigned a _ => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β ∧ α ≤ a⌝)
   | .discharged => iprop(∃ β, bound k β ∗ ∃ α, supply k α 1 ∗ ⌜α ≤ β⌝ ∗ discharged k)
-
 
 end OSat
 

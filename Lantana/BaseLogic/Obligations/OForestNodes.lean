@@ -53,10 +53,6 @@ node is owned by `i` (it split off a unit), unchanged otherwise. -/
 def OForest.oblNodeStepped (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) : PROP :=
   iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗ OForest.oblPieceStepped Ω i x p)
 
-
-
-
-
 theorem OForest.oblPiece_reparent {Ω Ω' : Obligations} {x : OblId} {p p' : Parent}
     (h : ∀ c', p' = .obl c' → ∃ c, p = .obl c ∧ Ω'.fuelOf c' ≤ Ω.fuelOf c) :
     OForest.oblPiece Ω x p ⊢@{PROP} OForest.oblPiece Ω' x p' := by

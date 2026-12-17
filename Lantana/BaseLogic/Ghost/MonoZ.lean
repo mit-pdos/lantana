@@ -156,8 +156,6 @@ theorem own_unpersist (γ : GName) (a : Int) :
   iexists q
   iframe %Ha H
 
-
-
 end MonoZ
 
 end Lantana

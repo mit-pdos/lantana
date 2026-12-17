@@ -96,9 +96,6 @@ def billAuth (C : ThreadMap OblIds) : PROP :=
 
 /-! ### Instances -/
 
-
-
-
 instance exec_fractional (i : ThreadId) : Fractional (exec (PROP := PROP) i) where
   fractional p q := by
     unfold exec
@@ -111,11 +108,6 @@ instance exec_asFractional (i : ThreadId) (q : Qp) {ioΦ ioq : InOut} :
 
 instance done_persistent (i : ThreadId) : Persistent (done (PROP := PROP) i) := by
   unfold done; infer_instance
-
-
-
-
-
 
 /-! ### Children -/
 

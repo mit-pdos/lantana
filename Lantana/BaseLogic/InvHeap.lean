@@ -121,7 +121,6 @@ def invHeapInvP : PROP := iprop%
     iOwn (E := InvHeapGpreS_gen.invHeap) invHeapName (● toInvHeap h) ∗
     [∗map] l ↦ p ∈ h, ⌜p.2 p.1⌝ ∗ l ↦ p.1
 
-
 /-- The invariant of the invariant heap, its body stored under the label `c`. -/
 def invHeapInv {c : K} [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H := H)) c] : PROP :=
   inv invHeapN invHeapInvP
@@ -176,14 +175,11 @@ instance instPersistentInvPointsTo (l : L) (I : V → Prop) : Persistent (l ↦_
   unfold invPointsTo
   infer_instance
 
-
-
 instance instPersistentInvHeapInv [genHeapGS_gen L V G H] {c : K}
     [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H := H)) c] :
     Persistent (invHeapInv (PROP := PROP) (L := L) (V := V) (H := H)) := by
   unfold invHeapInv
   infer_instance
-
 
 omit [DecGS PROP K] in
 theorem invPointsToOwn_inv (l : L) (v : V) (I : V → Prop) :
