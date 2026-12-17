@@ -34,7 +34,7 @@ open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN 
   ℓq_cond one_le_ℓf one_le_ℓf_succ taskRank decrRes mainPost rMain rQueue gMain
   gMain_external_subset tp0 σ0)
 open Lantana.HeapLang.Examples.QueueEnvelope (QueueKey TaskData RunData runRes retRes taskFamily
-  isClaimQueue runs_of_lwp isTask_taskFamily)
+  isClaimQueue ClaimsRun runs_of_lwp isTask_taskFamily)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 /-! ## The task -/
@@ -210,15 +210,10 @@ instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
     Persistent (isDecrReentrant Γ arg γ k) := by
   unfold isDecrReentrant; infer_instance
 
-variable (hΓ : ∀ c, decrClaim c ⊢ Γ c)
-  (hrun : ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
-    Γ c ∗ isClaimQueue (taskRank Flag.spec) Γ c.q γ c.ℓ ∗ runRes c i ⊢
-      lWP c.expr @ i {{ retRes c i }})
-
-include hΓ hrun in
 /-- The reentrant task, run directly from the handle of its queue: the claim of its run is held at
 `Γ` from its resource (`hΓ`), and runs (`hrun`). -/
-theorem decrReentrant_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds)
+theorem decrReentrant_spec (hΓ : ∀ c, decrClaim c ⊢ Γ c)
+    (hrun : ClaimsRun (taskRank Flag.spec) Γ) : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds)
     (p : Parent) (k : OblId) (K : OblIds) (γ : QueueName) (arg : Val) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&decrReentrant) v(&arg)) ∗ thKids i G ∗
           thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
@@ -272,10 +267,10 @@ instance flagAndQueue_hasRank :
   unfold flagAndQueue
   exact inferInstance
 
-include hΓ hrun in
 /-- On a thread with no fair choice, `main` returns `1` and keeps its commitment to create a flag
 and a task queue. -/
-theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
+theorem main_spec (hΓ : ∀ c, decrClaim c ⊢ Γ c) (hrun : ClaimsRun (taskRank Flag.spec) Γ) :
+    ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g ℓf.succ μ) ∗
@@ -452,10 +447,10 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
   unfold mainRes
   exact inferInstance
 
-include hΓ hrun in
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them. -/
-theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
+theorem main_pre (hΓ : ∀ c, decrClaim c ⊢ Γ c) (hrun : ClaimsRun (taskRank Flag.spec) Γ)
+    (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes Γ i μ ∗
@@ -544,17 +539,15 @@ section Adequacy
 variable
   (Γ : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
     QueueKey → IProp ExGF)
-  (hΓ : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
-    (c : QueueKey), decrClaim c ⊢ Γ c)
-  (hrun : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
-    (c : QueueKey) (γ : QueueName) (i : ThreadId),
-    Γ c ∗ isClaimQueue (taskRank (Flag.spec (GF := ExGF))) Γ c.q γ c.ℓ ∗ runRes c i ⊢
-      lWP c.expr @ i {{ retRes c i }})
 
-include hΓ hrun in
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
+theorem init
+    (hΓ : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
+      (c : QueueKey), decrClaim c ⊢ Γ c)
+    (hrun : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      ClaimsRun (taskRank (Flag.spec (GF := ExGF))) Γ)
+    {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -579,11 +572,15 @@ theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State 
   iapply BigSepL.bigSepL_singleton.mpr
   iexact Hwp
 
-include Γ hΓ hrun in
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is always `0` until `1`, or `1`, and a task queue gets created whose lock
 makes release progress. -/
-theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+theorem adequacy
+    (hΓ : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
+      (c : QueueKey), decrClaim c ⊢ Γ c)
+    (hrun : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      ClaimsRun (taskRank (Flag.spec (GF := ExGF))) Γ)
+    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ := by
   refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain _ 0) (rMain 0 ∧ₜ rQueue)
@@ -605,10 +602,14 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   · iapply guar_mainRes Γ
   iframe
 
-include Γ hΓ hrun in
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
-theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+theorem safety_adequacy
+    (hΓ : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
+      (c : QueueKey), decrClaim c ⊢ Γ c)
+    (hrun : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      ClaimsRun (taskRank (Flag.spec (GF := ExGF))) Γ)
+    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
   refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
@@ -628,9 +629,13 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
   imod init Γ hΓ hrun hs nofun $$ HT HG with ⟨%μ, HP, Hwp⟩
   iapply Hwp $$ HP
 
-include Γ hΓ hrun in
 /-- Liveness and safety together, over the same fair behaviors. -/
-theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+theorem liveness_safety
+    (hΓ : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
+      (c : QueueKey), decrClaim c ⊢ Γ c)
+    (hrun : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      ClaimsRun (taskRank (Flag.spec (GF := ExGF))) Γ)
+    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=
   ⟨adequacy Γ hΓ hrun τ hbeh hfair hpos hinit,

@@ -118,6 +118,12 @@ abbrev isClaimQueue (Γ : QueueKey → IProp GF) (q : Val) (γ : QueueName) (ℓ
     IProp GF :=
   isTaskQueueOf r (taskFamily Γ q ℓ) q γ ℓ
 
+/-- The claims held at `Γ` run: each runs as a plain `lWP` from the handle of its queue and what
+the worker gives it. -/
+def ClaimsRun (Γ : QueueKey → IProp GF) : Prop :=
+  ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
+    Γ c ∗ isClaimQueue r Γ c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }}
+
 end Envelope
 
 /-! ## Execution and submission -/
@@ -126,12 +132,9 @@ section Lemmas
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
   [TicketLockG GF] [QueueG GF] (r : GF.I)
 
-/-- Execution from body proofs: if every claim of `Γ` runs as a plain `lWP` from the handle of its
-queue and what the worker gives it, the family of `Γ` runs. -/
-theorem runs_of_lwp (Γ : QueueKey → IProp GF)
-    (h : ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
-      Γ c ∗ isClaimQueue r Γ c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
-    (q : Val) (γ : QueueName) (ℓ : Layer) : Runs r (taskFamily Γ q ℓ) q γ ℓ := by
+/-- Execution from body proofs: if the claims of `Γ` run as plain `lWP`s, the family of `Γ` runs. -/
+theorem runs_of_lwp (Γ : QueueKey → IProp GF) (h : ClaimsRun r Γ) (q : Val) (γ : QueueName)
+    (ℓ : Layer) : Runs r (taskFamily Γ q ℓ) q γ ℓ := by
   intro i E e Φ
   dsimp only [taskFamily, lwpFamily, envelope]
   iintro ⟨#IQ, H | ⟨%c, %hc, HG, HR, HΦ⟩⟩
