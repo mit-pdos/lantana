@@ -118,6 +118,29 @@ instance : ToyGpreS_gen ToyGF.G where
       recordG := ⟨ElemG.ofEqLift 29 rfl⟩
       logG := ⟨ElemG.ofEqLift 30 rfl⟩ }
 
+/-! ## The start -/
+
+section Start
+
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+
+/-- What the toy's start gives from the halves of the power mirror and of the events: a resource
+that fits at a rank, with its guarantee `G`, and the power thread's weakest precondition from
+it. -/
+def toyStart (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
+  iprop(|={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
+    (P.1 -∗ |={⊤}=>m wpPower 0))
+
+/-- `toyStart` for a resource of any rank, with its guarantee at an explicit rank. -/
+def toyStartAt (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
+  iprop(|={⊤}=>m ∃ (s : GF.I) (P : IProp GF), (P ⊨ₜ[s] G) ∗ P ∗ (P -∗ |={⊤}=>m wpPower 0))
+
+theorem toyStartAt_of_toyStart (G : TrProp (EventCfg Expr State Event)) :
+    toyStart (GF := GF) G ⊢ toyStartAt G :=
+  mupd_mono (premise_of_premiseAt G fun P => iprop(P -∗ |={⊤}=>m wpPower 0))
+
+end Start
+
 /-! ## Adequacy -/
 
 /-- `toy_adequacy` for a resource of any rank with its guarantee at an explicit rank. -/
@@ -127,9 +150,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
     (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
-          (P -∗ |={⊤}=>m wpPower 0)) :
+      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStartAt G) :
     R τ ∧ noStuck τ := by
   refine lwp_adequacy_temporal_notStuck_gen (PROP := IProp ToyGF) (Idx := Idx)
     (φ := fun _ => True) initState initPool G R hGR τ hbeh hfair hhold hpos hinit
@@ -147,7 +168,9 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     trivial
   isplitl [Hs]
   · iexact Hs
-  imod hwp $$ Hp' He' with ⟨%s, %P, HGP, HP, Hwp⟩
+  ihave Hwp := hwp $$ Hp' He'
+  iunfold toyStartAt at Hwp
+  imod Hwp with ⟨%s, %P, HGP, HP, Hwp⟩
   imodintro
   iexists s, P
   iframe HGP HP
@@ -168,13 +191,11 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
     (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
-          (P.1 -∗ |={⊤}=>m wpPower 0)) :
+      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStart G) :
     R τ ∧ noStuck τ :=
   toy_adequacy_at G R hGR τ hbeh hfair hhold hpos hinit fun {_ _ _} => by
     iintro Hp He
-    iapply mupd_mono (premise_of_premiseAt G fun P => iprop(P -∗ |={⊤}=>m wpPower 0))
+    iapply toyStartAt_of_toyStart
     iapply hwp $$ Hp He
 
 /-- `toy_adequacy_at` under strong fairness of every action of the three families. -/
@@ -186,9 +207,7 @@ theorem toy_adequacy_of_strongFair_at (G : TrProp (EventCfg Expr State Event))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
     (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
-          (P -∗ |={⊤}=>m wpPower 0)) :
+      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStartAt G) :
     R τ ∧ noStuck τ :=
   toy_adequacy_at G R hGR τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit hwp
 
@@ -202,9 +221,7 @@ theorem toy_adequacy_of_strongFair (G : TrProp (EventCfg Expr State Event))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
     (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-      ⊢ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
-          (P.1 -∗ |={⊤}=>m wpPower 0)) :
+      ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStart G) :
     R τ ∧ noStuck τ :=
   toy_adequacy G R hGR τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit hwp
 

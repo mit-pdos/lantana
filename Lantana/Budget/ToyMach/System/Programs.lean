@@ -46,10 +46,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
     i g
 
 /-- The start, with the power thread of `power_spec`. -/
-theorem toy_start :
-    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-        (P.1 -∗ |={⊤}=>m wpPower 0) :=
+theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec) :=
   ToyMach.toy_start_of_power (power_spec 0 0)
 
 end Lantana.ToyMach.Budgeted
