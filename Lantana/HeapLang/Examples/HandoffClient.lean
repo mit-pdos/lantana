@@ -92,13 +92,21 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   (F : FlagSpec GF flagTr tokenTr)
 
+/-- What the main thread commits to: a flag and a handoff exist. -/
+abbrev flagAndHandoff : IProp GF :=
+  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
+    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank F) b γ ℓ))
+
+instance flagAndHandoff_hasRank :
+    HasRank (flagAndHandoff F) (Rank.succ (Rank.succ F.rank)) := by
+  unfold flagAndHandoff; infer_instance
+
 /-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ ([∗set] g ∈ ({kl, kc} : OblIds), Obl.fuel g 2 μ) ∗ ⌜kl ≠ kc⌝ ∗
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
-          finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
-            (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank F) b γ ℓ)) }}}
+          finallyI flagN kc 1 (flagAndHandoff F) }}}
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
@@ -279,15 +287,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   · iexact Hd
   · ipureintro
     rfl
-
-/-- What the main thread commits to: a flag and a handoff exist. -/
-abbrev flagAndHandoff : IProp GF :=
-  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
-    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer), isHandoff (taskRank F) b γ ℓ))
-
-instance flagAndHandoff_hasRank :
-    HasRank (flagAndHandoff F) (Rank.succ (Rank.succ F.rank)) := by
-  unfold flagAndHandoff; infer_instance
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
