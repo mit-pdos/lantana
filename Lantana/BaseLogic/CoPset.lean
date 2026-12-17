@@ -8,11 +8,11 @@ public import Lantana.BaseLogic.Logic
 
 /-! # `CoPset` masks over the names of a registry
 
-A local name `i : Nat` is coded by the positive `Pos.ofNat i`, a bijection (`Mask.ofNat_toNat`);
-`Mask.localNames E` is the set of local names coded in the `CoPset` `E`, and outside any list a
-namespace has one (`localNames_fresh`). `Mask.names E` is the set of names of the registry of
-`MaskG PROP Nm K` whose local name is in `E`; it turns `∪`, `\`, `∅`, `⊤`, `⊆` and `##` into the
-operations of `NSet`. -/
+A local name `i : Nat` is coded by the positive `Pos.ofNat i`, a bijection; `Mask.localNames E`
+is the set of local names coded in the `CoPset` `E`, and `Mask.names E` the set of names of the
+registry of `MaskG PROP Nm K` whose local name is in `E`. A mask is so read as a set of names of
+the registry, and the operations of `CoPset` become those of `NSet`.
+See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public section
 
@@ -21,14 +21,12 @@ open Iris Iris.Std NoStepIndex
 
 namespace Mask
 
-/-- Every positive codes a local name: `Pos.ofNat` is onto. -/
 theorem ofNat_toNat (p : Pos) : Pos.ofNat (p.toNat - 1) = p :=
   Pos.Pos_toNat_inj <| by rw [Pos.toNat_ofNat]; have := Pos.Pos_toNat_pos p; omega
 
 /-- The local names coded in `E`. -/
 def localNames (E : CoPset) : NSet Nat := fun i => Pos.ofNat i ∈ E
 
-/-- A namespace has a local name outside any finite list. -/
 theorem localNames_fresh (N : Namespace) (l : List Nat) : ∃ i, i ∉ l ∧ localNames ↑N i := by
   obtain ⟨p, hpN, hpl⟩ := LawfulSet.not_finite_infinite.mp (nclose_infinite N) (l.map Pos.ofNat)
   refine ⟨p.toNat - 1, fun hl => hpl ?_, ?_⟩

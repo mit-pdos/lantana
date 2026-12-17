@@ -18,17 +18,14 @@ public import Iris.Std.Infinite
 
 /-! # Cancelable invariants
 
-`cinv N γ P` is `inv N (P ∨ own γ 1)`, where `own γ p` owns the fraction `p` of `γ`. The full
-token `own γ 1` cancels the invariant and gives `P` back (`cancel`).
-
-This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over Lantana's logic
-and its `inv`: the same declarations and statements without the later, in namespace
-`Lantana.CancelableInvariant`, with the original's names except `own_one_left` (Iris-Lean's
-`own_one_l`). The invariant takes the label `c` under which its content `P ∨ own γ 1` is stored
-(`Stored`); an allocation that chooses the body after the token takes the label as a premise in
-the logic (`∀ Q c (_ : Stored iprop(Q ∨ own γ 1) c), …`). `inv` records its body exactly, so
-there is no `cinv_iff`. The camera class `CInvG_gen` is repeated, since Lantana does not import
-Iris-Lean's invariants.
+`cinv N γ P` is `inv N (P ∨ own γ 1)`, where `own γ p` owns the fraction `p` of the token `γ`;
+the full token cancels the invariant and gives `P` back. The file is Iris-Lean's
+`Iris.Instances.Lib.CInvariants` over Lantana's logic and its `inv`: the same declarations and
+statements without the later, with the original's names but `own_one_left`. The invariant takes
+the label under which its content is stored, and an allocation that chooses the body after the
+token takes the label as a premise in the logic. `inv` records its body exactly, so there is no
+`cinv_iff`; the camera class `CInvG_gen` is repeated, since Lantana does not import Iris-Lean's
+invariants.
 -/
 
 @[expose] public noncomputable section

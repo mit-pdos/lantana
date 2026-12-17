@@ -11,14 +11,13 @@ public import Iris.ProofMode
 
 /-! # The logic of Lantana, as an interface
 
-`PROP` is the type of propositions. `GhostG PROP G`: an affine separation logic with a basic
-update and ownership `ownG` of the ghost resource of the cameras `G`. `MaskG PROP Nm K`: a
-registry of invariants whose names have a local name, a positive, and admit every label at fresh
-names of every namespace. `LogicG PROP G Nm K`: both, with pure facts under the basic update
-and the persistence modality commuting with universal quantification (`BIPersistentlyForall`).
-`DecGS PROP K`: the decoder of a development, which reads the labels; `Stored P c`: it reads the
-label `c` as `P`. `SoundG PROP`: a pure fact proved under a masked update from the ownership of a
-valid ghost resource is true. -/
+The program logic is stated over a type `PROP` of propositions with `LogicG PROP G Nm K`, not
+over one model: an affine separation logic with a basic update, ownership of the ghost resource
+of the cameras `G`, and a registry of invariants whose names `Nm` have a local name and admit
+every label `K` at fresh names of every namespace. A development fixes a decoder `DecGS PROP K`,
+which reads the labels (`Stored P c`: it reads `c` as `P`); `SoundG PROP` is the soundness of
+masked updates. The tower and the flat world are its models.
+See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public section
 
@@ -70,22 +69,19 @@ class Stored {PROP : Type _} {K : Type _} [D : DecGS PROP K] (P : PROP) (c : out
   dec_eq : D.dec c = P
 
 /-- Soundness of masked updates over every name, at a decoder chosen after a basic update: a pure
-fact proved from the ownership of a valid ghost resource, under a basic update that gives a
-decoder and then a masked update from all the names at it, is true. -/
+fact proved under them from the ownership of a valid ghost resource is true. -/
 class SoundG (PROP : Type _) {G : outParam GSig} {Nm K : outParam (Type _)}
     [LogicG PROP G Nm K] : Prop where
   fupd_soundness_dec_late {b : GRes G} {E : NSet Nm} {φ : Prop} (hb : ✓ b)
     (h : GhostG.ownG b ⊢
       |==> ∃ d : K → PROP, NoStepIndex.fupd NSet.univ d NSet.univ E iprop(⌜φ⌝)) : φ
 
-/-- Ownership is antitone in the order of the resource. -/
 theorem Pred.ownM_ord_mono {M : Type _} [UORA M] {a b : M} (h : b ≼ₒ a) :
     Pred.ownM a ⊢ Pred.ownM b :=
   fun _ ⟨hx, ha⟩ => ⟨hx, ord_trans h ha⟩
 
-/-- A pure fact proved, from a premise that holds with the pending cells and the enabled tokens
-of all of `S`, under a basic update that gives a decoder and then a masked update over `S` from
-the full mask at it, is true. -/
+/-- Soundness of masked updates in a model over `Pred M`, from a premise that holds with the
+pending cells and the enabled tokens of all of `S` (`Initial S P`). -/
 theorem fupd_soundness_dec_late_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
     [Registry (Pred M) Nm K] {S E : NSet Nm} {P : Pred M} {φ : Prop} (hP : Initial S P)
     (h : P ⊢ |==> ∃ d : K → Pred M, NoStepIndex.fupd S d S E iprop(⌜φ⌝)) : φ := by

@@ -10,15 +10,11 @@ public import Lantana.BaseLogic.Ghost.Own
 
 /-! # Big separating conjunctions over maps, sets and lists
 
-Facts that Iris-Lean's `BigSepM` and `BigSepS` do not state: the witnesses of an existential under
-a big separating conjunction over a finite map, chosen as one function (`bigSepM_skolem`); the
-entries at two distinct keys taken out and put back changed (`bigSepM_insert_acc_2`); the part at
-a set of keys (`bigSepM_restrict`); and, over sets of ids, insertion, erasure, union and wands
-(`OblIds.bigSepS_insert`, `OblIds.bigSepS_erase`, `OblIds.bigSepS_union_2`,
-`OblIds.bigSepS_wand_intro`); and the transfer of a big separating conjunction from `m₁` to a
-pointwise related `m₂` (`MapForall2 R m₁ m₂`), as a round of the model does to its invariants
-(`bigSepM_mapForall2`, `bigSepM_mapForall2_bupd`); and a range of thread indices re-indexed
-from zero (`bigSepL_range'_sub`).
+Facts that Iris-Lean's `BigSepM`, `BigSepS` and `BigSepL` do not state, for the obligation
+model: the witnesses of an existential under a big separating conjunction over a finite map,
+chosen as one function; access to two entries of a map; the part at a set of keys; the laws of
+the sets of ids; and the transfer of a big separating conjunction along a pointwise relation
+between maps, as a round of the model does to its invariants.
 -/
 
 @[expose] public section
@@ -30,8 +26,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 variable {PROP : Type _} [BI PROP] {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K]
   [DecidableEq K]
 
-/-- The witnesses of an existential below a big separating conjunction over a finite map, as one
-function; `a₀` is its value off the map. -/
+/-- `a₀` is the value of the function off the map. -/
 theorem bigSepM_skolem {A : Type _} (a₀ : A) (m : M V) (Φ : K → V → A → PROP) :
     ([∗map] k ↦ x ∈ m, ∃ a, Φ k x a) ⊢ ∃ f : K → A, [∗map] k ↦ x ∈ m, Φ k x (f k) := by
   induction m using LawfulFiniteMap.induction_on with
@@ -54,7 +49,6 @@ theorem bigSepM_skolem {A : Type _} (a₀ : A) (m : M V) (Φ : K → V → A →
     simp only [hki, ite_false]
     exact .rfl
 
-/-- The entries at two distinct keys out, and back changed. -/
 theorem bigSepM_insert_acc_2 {Φ : K → V → PROP} {m : M V} {i j : K} {x y : V} (hij : i ≠ j)
     (hi : get? m i = some x) (hj : get? m j = some y) :
     ([∗map] k ↦ v ∈ m, Φ k v) ⊢ Φ i x ∗ Φ j y ∗
@@ -89,21 +83,18 @@ theorem bigSepM_insert_acc_2 {Φ : K → V → PROP} {m : M V} {i j : K} {x y : 
 
 section Ids
 
-/-- `BigSepS.bigSepS_insert` for `Std.ExtTreeSet.insert`. -/
 theorem OblIds.bigSepS_insert {PROP : Type _} [BI PROP] {Φ : OblId → PROP}
     {K : OblIds} {k : OblId} (hk : k ∉ K) :
     ([∗set] x ∈ K.insert k, Φ x) ⊣⊢ Φ k ∗ [∗set] x ∈ K, Φ x := by
   rw [OblIds.insert_eq_singleton_union]
   exact BigSepS.bigSepS_insert hk
 
-/-- `BigSepS.bigSepS_delete` for `Std.ExtTreeSet.erase`. -/
 theorem OblIds.bigSepS_erase {PROP : Type _} [BI PROP] {Φ : OblId → PROP}
     {K : OblIds} {k : OblId} (hk : k ∈ K) :
     ([∗set] x ∈ K, Φ x) ⊣⊢ Φ k ∗ [∗set] x ∈ K.erase k, Φ x := by
   rw [OblIds.erase_eq_diff]
   exact BigSepS.bigSepS_delete hk
 
-/-- A wand from `X` to each member of a family over a set, from an entailment for each. -/
 theorem OblIds.bigSepS_wand_intro {PROP : Type _} [BI PROP] {X : PROP}
     {Φ : OblId → PROP} {K : OblIds} (h : ∀ k, k ∈ K → X ⊢ Φ k) : ⊢ [∗set] k ∈ K, (X -∗ Φ k) :=
   BigSepS.bigSepS_intro fun hk => wand_intro (emp_sep.1.trans (h _ hk))
@@ -111,7 +102,6 @@ theorem OblIds.bigSepS_wand_intro {PROP : Type _} [BI PROP] {X : PROP}
 variable {PROP : Type _} [BI PROP] [BIAffine PROP]
 
 open BigSepS LawfulSet in
-/-- Two big separating conjunctions over sets combine into one over the union. -/
 theorem OblIds.bigSepS_union_2 {Φ : OblId → PROP} {X Y : OblIds} :
     ([∗set] x ∈ X, Φ x) ∗ ([∗set] x ∈ Y, Φ x) ⊢ [∗set] x ∈ X ∪ Y, Φ x := by
   have hXY : X ∪ Y = X ∪ (Y \ X) := LawfulSet.ext fun x => by
@@ -120,7 +110,6 @@ theorem OblIds.bigSepS_union_2 {Φ : OblId → PROP} {X Y : OblIds} :
   exact (sep_mono_right (bigSepS_subseteq diff_subset_left)).trans
     (bigSepS_union disjoint_diff_right).2
 
-/-- The part of a big separating conjunction over a map at the keys of `R`. -/
 theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
     (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Nat → V → PROP} {Ψ : Nat → PROP}
     (h : ∀ k v, get? m k = some v → k ∈ R → Φ k v ⊢ Ψ k) :
@@ -154,7 +143,6 @@ section MapForall2
 
 variable {A B : Type _}
 
-/-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂`. -/
 theorem bigSepM_mapForall2 {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (h : MapForall2 R m₁ m₂) {Φ : Nat → A → PROP} {Ψ : Nat → B → PROP}
     (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ Ψ k b) :
@@ -169,8 +157,6 @@ theorem bigSepM_mapForall2 {R : Nat → A → B → Prop} {m₁ : NatMap A} {m�
     refine (sep_mono (hΦΨ k a b hR) (ih (h.delete_of_insert hk))).trans ?_
     exact (BigSepM.bigSepM_delete hb).2
 
-/-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂` under a basic update,
-keeping a by-product for every entry of `m₁`. -/
 theorem bigSepM_mapForall2_bupd [BIAffine PROP] [BIUpdate PROP] {R : Nat → A → B → Prop}
     {m₁ : NatMap A} {m₂ : NatMap B}
     (h : MapForall2 R m₁ m₂) {Φ Θ : Nat → A → PROP} {Ψ : Nat → B → PROP}
@@ -204,7 +190,6 @@ end MapForall2
 
 /-! ## Over lists -/
 
-/-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
 theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
   rw [Nat.add_sub_cancel_left, List.range'_eq_map_range, BigSepL.bigSepL_map]
