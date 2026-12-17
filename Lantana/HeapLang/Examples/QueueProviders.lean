@@ -38,10 +38,10 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 /-! ## The reentrant client -/
 
-section Client
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
+section Client
 /-- The family of the captures of the reentrant task runs, by its body proof
 (`QueueClient.decrClaim_lwp`). -/
 theorem runs_decrClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
@@ -90,7 +90,6 @@ end Client
 /-! ## Adequacy -/
 
 section Adequacy
-
 /-- The initial resources and the `lWP` of the main thread, in the closed world. -/
 theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
@@ -138,9 +137,6 @@ def submitDecr : Val :=
   hl_val(λ a, let q := fst(fst(a)); v(&TaskQueue.putTask) q v(&decrReentrant) a)
 
 section Providers
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [QueueG GF]
-
 /-- The measure of the submitter. -/
 abbrev submitMeasure : Measure := 100 + putMeasure (taskRank (Flag.spec (GF := GF)))
 

@@ -28,10 +28,10 @@ def valueN : Namespace := flagN.@"value"
 
 /-! ## The invariant -/
 
-section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
+section Invariant
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
 def flagInv (l : Loc) (k : OblId) : IProp GF :=
@@ -156,9 +156,6 @@ The statements of `Flag`'s, for the stable flag. Initialization allocates the in
 flag; setting allocates the invariant of the set flag. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx]
-
 theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
@@ -408,7 +405,6 @@ end Specs
 /-! ## Traces -/
 
 section Traces
-
 /-- The flag at the level of traces: `0` until `1` forever, or `1` forever. -/
 def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ ((pointsToTr l v0 Uₜ □ₜ pointsToTr l v1) ∨ₜ □ₜ pointsToTr l v1)

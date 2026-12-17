@@ -68,10 +68,10 @@ structure HandoffName where
 
 /-! ## The invariant -/
 
-section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
+section Invariant
 /-- The receiver `g`'s inbox. A sent task waits in a container `c` below the inbox, at the
 layer `ℓt` of the task's fuel; `c` holds the task's obligations and the fuel of the receiver for
 running it. -/
@@ -174,9 +174,6 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [HandoffG GF] [FairChoices Idx] (rt : GF.I)
-
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/
 theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
@@ -395,7 +392,6 @@ end Specs
 /-! ## The handoff cell, at the level of traces -/
 
 section Traces
-
 /-- At all times the cell is empty or holds a task. -/
 def handoffTr (b : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr b vNone ∨ₜ ∃ₜ (f : Val) (a : Val), pointsToTr b (vSome f a))

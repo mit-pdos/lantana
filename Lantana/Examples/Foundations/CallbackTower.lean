@@ -41,7 +41,7 @@ theorem fits_handle (N : Namespace) (c : Call) :
     Fits (Rank.succ Rank.zero) (handle lab N c : IProp cbW) :=
   Fits.exists fun _ => (HasRank.fits_of_le (Rank.zero_le _)).sep HasRank.fits
 
-section Here
+section Claims
 variable [ModelGS Empty cbW] [HeapGS cbW] {s : Stuckness}
 
 omit [ModelGS Empty cbW] in
@@ -100,7 +100,7 @@ theorem cell_inv_alloc (N : Namespace) (l : Loc) (E : CoPset) :
   iintro H
   iapply Lantana.inv_alloc N E _ $$ H
 
-end Here
+end Claims
 
 /-- The empty heap. -/
 abbrev σ0 : State := ⟨∅⟩

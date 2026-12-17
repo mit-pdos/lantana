@@ -154,7 +154,7 @@ class GroupGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF 
 
 attribute [reducible, instance] GroupGS.factsG
 
-section
+section Facts
 variable {GF : WorldSig} [GroupGS GF]
 
 /-- The authoritative list of the facts. -/
@@ -254,6 +254,6 @@ theorem deadRec_of_state (tp : ThreadPool Exp) :
   iexists l
   iframe Hl %hl
 
-end
+end Facts
 
 end Lantana.CrashGroup

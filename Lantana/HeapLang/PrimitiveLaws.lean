@@ -80,7 +80,7 @@ theorem get?_toMap_length (tp : ThreadPool Exp) :
 
 end ThreadPool
 
-section
+section StateInterp
 variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
 /-- Exact ownership of thread `i`'s expression: `e` in the context `C`. -/
@@ -200,7 +200,7 @@ theorem genHeapInterp_lookup (σ : State) (l : Loc) (dq : DFrac) (v : Option Val
   iintro ⟨⟨%m, -, Hh, -⟩, Hl⟩
   iapply ghost_map_lookup $$ Hh Hl
 
-end
+end StateInterp
 
 /-- The state interpretation class of HeapLang: it ignores the events, of which there are
 none. -/
@@ -215,7 +215,7 @@ instance instLantanaGS {Lv : Type _} {PROP : Type _} {GS : GSig} [GhostG PROP GS
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-section
+section Unfold
 variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
 theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) :
@@ -223,7 +223,7 @@ theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) 
       genHeapInterp σ.heap ∗ threadMapAuth tp :=
   .rfl
 
-end
+end Unfold
 
 /-- A pure step of thread `i` updates its token and the pool together. -/
 instance threadExpr_pureExecSI {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}

@@ -63,10 +63,10 @@ theorem pointsToN_subset : (↑pointsToN : CoPset) ⊆ ⊤ \ ↑alwaysN :=
 
 /-! ## The invariant -/
 
-section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
+section Invariant
 /-- The flag's invariant: half of the until on `k` (`0` until `1`), or `k` discharged and the
 flag `1`. -/
 def flagInv (l : Loc) (k : OblId) : IProp GF :=
@@ -194,9 +194,6 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx]
-
 theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
@@ -434,7 +431,6 @@ end Specs
 /-! ## Traces -/
 
 section Traces
-
 /-- The flag at the level of traces: always, `0` until `1`, or `1`. It may go back to `0`
 (`flagRun_goes_back`). -/
 def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=

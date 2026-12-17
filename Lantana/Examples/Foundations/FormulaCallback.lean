@@ -37,7 +37,7 @@ abbrev fW : WorldSig.{1} := WorldSig.formulas (exG Empty) Exp Val Formula.logicS
 /-- The level of the formulas of the least rank. -/
 abbrev level := Formula.logicLevel (exG Empty) Exp Val (Rank.zero : fW.I)
 
-section Here
+section Claims
 variable [ModelGS Empty fW] [HeapGS fW] {s : Stuckness}
 
 /-- The key of a call: the live claim of its expression at the full mask, whose pre- and
@@ -114,7 +114,7 @@ theorem cell_inv_alloc (N : Namespace) (l : Loc) (E : CoPset) :
   iintro H
   iapply Lantana.inv_alloc N E _ $$ H
 
-end Here
+end Claims
 
 /-- The empty heap. -/
 abbrev σ0 : State := ⟨∅⟩

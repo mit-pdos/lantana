@@ -118,7 +118,7 @@ instance crashInv_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
 
 end Inv
 
-section
+section DoneOrCrashed
 variable {GF : WorldSig} [CrashGS GF]
 
 theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF} doneOrCrashed := by
@@ -138,7 +138,7 @@ theorem stVar_doneOrCrashed_fin (q : Qp) (b : Bool) :
   ipureintro
   exact .inr rfl
 
-end
+end DoneOrCrashed
 
 /-! ## The killer -/
 

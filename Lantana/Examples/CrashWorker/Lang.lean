@@ -131,7 +131,7 @@ class CrashGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF 
 
 attribute [reducible, instance] CrashGS.varG
 
-section
+section StateInterp
 variable {GF : WorldSig} [CrashGS GF]
 
 /-- A fraction `q` of the ghost variable of the state and of "the worker has finished". -/
@@ -178,6 +178,6 @@ instance stateFact_doneOrCrashed :
     obtain ⟨rfl, rfl⟩ := he
     exact h
 
-end
+end StateInterp
 
 end Lantana.CrashWorker

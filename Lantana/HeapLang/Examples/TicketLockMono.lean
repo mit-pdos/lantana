@@ -59,10 +59,10 @@ instance : Coe TicketLockName TicketLock.TicketLockName := ⟨TicketLockName.toT
 
 /-! ## The mono cell -/
 
-section MonoCell
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockMonoG GF] [FairChoices Idx]
 
+section MonoCell
 /-- The mono cell: the authority over the lower bounds of `next`, with half of `next`'s
 points-to (`delete` leaves half of its freed points-to). -/
 def monoInv (γm : GName) (next : Loc) : IProp GF :=
@@ -214,9 +214,6 @@ end MonoCell
 Those of `TicketLock`, whose invariant keeps `next` by `monoCell`. -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockMonoG GF] [FairChoices Idx]
-
 /-- The ticket lock `tl` with ghost names `γ`, protecting `R`. -/
 def isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
     IProp GF :=
@@ -254,8 +251,6 @@ end Invariant
 The specifications of `TicketLock`, for this lock: those of `TicketLock` over `monoCell`. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockMonoG GF] [FairChoices Idx]
 open Lantana.HeapLang.Examples.TicketLock (lockToken)
 
 theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -334,7 +329,6 @@ Those of `TicketLock`, which keep the trace content of the invariants, and the m
 registration for the current `n`, `□ₜ nextGeTrSpec next n`. -/
 
 section Guarantee
-
 /-- The guarantee of the alive branch of the lock invariant: that of `TicketLock`, with the mono
 cell's registration for `n`. -/
 def lockInvAliveTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
@@ -357,8 +351,6 @@ def aliveFairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   fairLockTrSpec tl ∧ₜ
     ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvAliveTrSpec next curr
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockMonoG GF] [FairChoices Idx]
 
 /-- A registration of the mono cell guarantees its reading from then on. -/
 theorem guar_nextGe (γm : GName) (next : Loc) (v : Int) :
@@ -457,7 +449,6 @@ A lock that cannot be deleted makes release progress (`TicketLock.releaseProgres
 `next` never decreases, hence it is starvation free. -/
 
 section Trace
-
 theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
     (□ₜ lockInvAliveTrSpec next curr) ⊆
       TicketLock.releaseProgress next curr := by

@@ -95,7 +95,7 @@ abbrev EventsGF : WorldSig.{1} :=
 
 /-! ## The state interpretation -/
 
-section
+section StateInterp
 variable {GF : WorldSig}
 
 /-- The state interpretation: the events so far are those of the steps from the state `0` to
@@ -115,6 +115,6 @@ theorem stateInterp_eq (n : St) (es : List Nat) (tp : ThreadPool Exp) :
     (stateInterp n es tp : IProp GF) = iprop(⌜es = eventsUpTo n⌝) :=
   rfl
 
-end
+end StateInterp
 
 end Lantana.Events
