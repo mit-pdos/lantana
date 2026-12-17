@@ -416,7 +416,8 @@ the state interpretation at no events, and, under a model update, a level `s`, a
 
 The pieces of an initial thread `j` are its empty bill `thCarriers j ∅` and, if it is not
 crashed, its running handle and empty children `thActive j ∗ thKids j ∅`; the model holds the
-node of a crashed one (`docs/model.md`, §4).  `init_threads_of_not_crashed` gives the plain list
+node of a crashed one (`docs/model.md`, §4).  Their list over the pool is `initPieces σ tp`, a
+reducible definition.  `init_threads_of_not_crashed` gives the plain list
 when no initial thread is crashed.  The premise asks for the state interpretation after the
 pieces and the counts, so that a state interpretation may hold them (a ledger with every
 thread's bill, for instance), and for the decoder after basic updates, so that the decoder may
@@ -457,7 +458,10 @@ position `0` are not constrained and are never read.
 Their forms at a world (`Lantana/Trace/Ranks/Adequacy.lean`; `docs/interface.md`, §2) take the
 world `GF`, `[TemporalGpreS Idx Expr State Event GF]` and a premise over
 `∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`, and each converts its premise into
-`AdequacyPremise`.  The user gives a resource of some rank,
+`AdequacyPremise`.  Each premise is a named reducible definition: `AdequacyPremiseAt GF Idx σ tp G`
+and its forms `AdequacyPremiseAt.SiLate` and `AdequacyPremiseAt.DecLate`,
+`TemporalSafetyPremiseAt` (with `.SiLate`) and `SafetyPremiseAt` (with `.SiLate` and `.DecLate`);
+a theorem takes it as its last hypothesis `h`.  The user gives a resource of some rank,
 `∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ …`, a case of the premise at a level
 (`premise_of_premiseAt`); the rank is part of the premise because the guarantee `P ⊨ₜ G` is at
 the rank of `P`.  `lwp_adequacy_temporal`, `lwp_adequacy_temporal_safety`,
