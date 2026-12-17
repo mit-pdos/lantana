@@ -1,14 +1,15 @@
 module
 
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
-public import NoStepIndex.Model.Logic.Polarity
+public import NoStepIndex.Model.Knowledge.Polarity
 
 /-! # Replacement at a family of claims
 
-A predicate of the knowledge that moves along a polarity (`Moves`, `Model/Logic/Polarity.lean`) is
-withdrawn from what is known to the plain weakest preconditions at what is known, or deposited
-back, at any family of claims against any ambient call specification, given a bridge at the claims
-of one sign (`ProgramLogic/Knowledge/Positions.lean`), the bridge also under a persistent context
+A predicate of the knowledge that moves along a polarity (`Moves`,
+`Model/Knowledge/Polarity.lean`) is withdrawn from what is known to the plain weakest
+preconditions at what is known, or deposited back, at any family of claims against any ambient
+call specification, given a bridge at the claims of one sign
+(`ProgramLogic/Knowledge/Positions.lean`), the bridge also under a persistent context
 (`Claims.withdraw_persistent`, `Claims.deposit_persistent`). See `docs/two-foundations.md` §5,
 "Positions and replacement". -/
 

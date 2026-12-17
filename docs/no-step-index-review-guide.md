@@ -31,7 +31,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 80 | 14403 |
+| the core | 80 | 14404 |
 | the examples | 74 | 10673 |
 | marked ★ | 29 | 6033 |
 
@@ -63,17 +63,15 @@ tower, and the formula layer above them, with no notion of a program.
 |---|---|---|
 | `Lattice.lean` | 296 | Complete lattices, monotone maps and Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`, `Lattice.gfp_coind`). Families of propositions form one under pointwise entailment, which the proof mode reads as entailment, and a family has an image along a map of its index (`Lattice.image_le_iff`). |
 
-### `Model/Logic/` (4 files, 880 lines)
+### `Model/Logic/` (3 files, 709 lines)
 
-*common.* The base logic, with no step index, ownership through a component, and the
-predicates of a knowledge that move along a polarity.
+*common.* The base logic, with no step index, and ownership through a component.
 
 | File | Lines | What it is for |
 |---|---|---|
 | `Pred.lean` | 217 | Upward-closed predicates on a unital resource algebra, true only at valid elements, with the connectives, the basic update and ownership (`Pred`, `Pred.ownM`). Later files reason through one characterization per connective (`Pred.sep_holds`). |
 | `BI.lean` | 178 | The predicates form a separation logic with a basic update (`Pred.instBI`), so the proof mode of Iris-Lean applies. It is sound: a valid pure proposition is true, also under a basic update, and false is not valid (`Pred.consistency`). |
 | `Own.lean` | 314 | Components, algebras contained in another through an injection, with ownership through one and under a ghost name (`Component`, `ownOf`, `ownNamed`). The laws of ownership through a component are proved once, for every component. |
-| `Polarity.lean` | 171 | Polarities, the claims in positive and in negative position, and the predicates of the knowledge that move along one, in any BI (`Polarity`, `Moves`). Each connective has a rule, and a wand flips the polarity on its left (`Moves.wand`). |
 
 ### `Model/Inv/` (9 files, 1336 lines)
 
@@ -131,10 +129,11 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Invariants.lean` | 234 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 65 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
 
-### `Model/Knowledge/` (7 files, 576 lines)
+### `Model/Knowledge/` (8 files, 747 lines)
 
 *knowledge.* Consistent knowledge, with no law of the validity (`docs/two-foundations.md`, "The
-second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order theory").
+second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order theory"), and
+the predicates of a knowledge that move along a polarity, which use neither foundation.
 
 | File | Lines | What it is for |
 |---|---|---|
@@ -143,6 +142,7 @@ second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order
 | `Robust.lean` | 124 | Why this knowledge: what is known is the greatest robust knowledge among the generated ones (`Lattice.knownAmong_generated`). No class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). |
 | `Strata.lean` | 73 | Knowledge along a well-founded order, each stratum with its own lattice, read exactly at the strata below and robustly at its own (`Lattice.knownStrat`). It is consistent wherever it is admissible (`Lattice.knownStrat_consistent`). |
 | `BIKnowledge.lean` | 59 | ★ Consistent knowledge on families of propositions over the claims, ordered by entailment claim by claim. Its rules in the logic are introduction and coinduction, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`). |
+| `Polarity.lean` | 171 | Polarities, the claims in positive and in negative position, and the predicates of the knowledge that move along one, in any BI (`Polarity`, `Moves`). Each connective has a rule, and a wand flips the polarity on its left (`Moves.wand`). |
 | `Monotone.lean` | 41 | Knowledge for a monotone validity, an ordinary coinductive definition: what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`). At the least closed cut it is the least fixed point (`Lattice.knownAt_lfp`). |
 | `Measure.lean` | 62 | The measured validity, where a claim may use the claims below it in a well-founded order (`Lattice.measured`). A knowledge consistent for it is consistent for the validity, a closing with no step (`Lattice.le_of_le_measured`). |
 
@@ -217,7 +217,7 @@ precondition.
 |---|---|---|
 | `WeakestPre.lean` | 217 | Weakest preconditions at the empty hypothesis over the names below a rank fit at it (`fits_pwp`), against a call specification that preserves fitting (`CallSpec.PreservesFits`). Rank inference ranks one by its domain, program parameters and postcondition. |
 
-### `ProgramLogic/Knowledge/` (4 files, 674 lines)
+### `ProgramLogic/Knowledge/` (4 files, 675 lines)
 
 *knowledge.* Claims about stored programs (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement").
@@ -227,7 +227,7 @@ replacement (`docs/two-foundations.md`, "Positions and replacement").
 | `Claims.lean` | 387 | ★ Claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim runs. |
 | `TotalClaims.lean` | 100 | Claims of total correctness: a well-founded order on the claims takes the place of the guard, and a claim runs only the claims below it (`Claims.RunsBelow`). A known claim is a total weakest precondition (`Claims.tknown_total`). |
 | `Positions.lean` | 91 | The rules of a known claim by its position, alone, left of a wand or on both sides of one, through the plain weakest precondition (`Claims.valid_of_plain`). None assumes the bridge back to the known claim, which fails in general. |
-| `Replacement.lean` | 96 | Replacement at a family of claims: a predicate that moves along a polarity goes from what is known to the plain weakest preconditions at what is known and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
+| `Replacement.lean` | 97 | Replacement at a family of claims: a predicate that moves along a polarity goes from what is known to the plain weakest preconditions at what is known and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
 
 ### `ProgramLogic/Combined/` (1 file, 117 lines)
 

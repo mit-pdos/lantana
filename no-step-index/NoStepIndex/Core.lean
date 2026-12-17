@@ -7,7 +7,7 @@ public import NoStepIndex.Model.Order.Lattice
 public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
-public import NoStepIndex.Model.Logic.Polarity
+public import NoStepIndex.Model.Knowledge.Polarity
 public import NoStepIndex.Model.Inv.NSet
 public import NoStepIndex.Model.Inv.Registry
 public import NoStepIndex.Model.Inv.WSat

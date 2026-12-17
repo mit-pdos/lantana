@@ -117,8 +117,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 
 - `Model/Order/`: complete lattices and their fixed points.
 - `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership
-  through a component and under a name, soundness, and the predicates of a knowledge that move
-  along a polarity (`Polarity.lean`).
+  through a component and under a name, soundness.
 - `Model/Inv/`: sets of names (`NSet.lean`), invariants over an abstract registry, the masked
   update and its soundness, the extension of a domain and a decoder (`FUpdLe.lean`).
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
@@ -129,7 +128,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
   and a decoder that fits below one, the invariant at a label and at a native label.
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
-  a well-founded order (`Strata.lean`); the monotone case and a measure.
+  a well-founded order (`Strata.lean`); the monotone case and a measure; the predicates of a
+  knowledge that move along a polarity (`Polarity.lean`).
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
 - `Model/Formula/`: the formula layer, with no language: formulas over two open signatures and
   their reading at a level (`Syntax.lean`), mask maps (`Masks.lean`), validities, theories and
@@ -278,8 +278,8 @@ The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
   validity, gives the validity of a claim.
 
 The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, the predicates
-that move along a polarity, in `Model/Logic/Polarity.lean`, and the replacement of the knowledge
-in them, in `ProgramLogic/Knowledge/Replacement.lean`:
+that move along a polarity, in `Model/Knowledge/Polarity.lean`, and the replacement of the
+knowledge in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 
 - `Claims.known_of_plain`: the plain weakest precondition at every generated knowledge gives the
   known claim.
@@ -469,13 +469,13 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    instances at a high priority (`Formula.World.baseAlg`, `Formula.World.ghostAlg`), since the
    type of every carrier mentions them and elaboration searches them at each mention; a client
    activates them by `open` or `open scoped` of the world.
-4. **Replacement by composition.** One rule of `Moves` per connective (`Model/Logic/Polarity.lean`).
-   The meaning of a code is made of connectives, so the rules apply to it as they are. A predicate
-   that moves goes from a knowledge to the same with the claims of one fragment replaced, given
-   bridges at its local claims (`Moves.to_replaceLocal`); for the calls, `Theory.withdraw` and
-   `Theory.deposit` replace each call claim by its plain weakest precondition at what is known
-   (`Theory.plainKnown`). `Formula.Decorator.moves_contract`
-   (`Examples/ProgramLogic/Formula/Decorator.lean`).
+4. **Replacement by composition.** One rule of `Moves` per connective
+   (`Model/Knowledge/Polarity.lean`). The meaning of a code is made of connectives, so the rules
+   apply to it as they are. A predicate that moves goes from a knowledge to the same with the
+   claims of one fragment replaced, given bridges at its local claims (`Moves.to_replaceLocal`);
+   for the calls, `Theory.withdraw` and `Theory.deposit` replace each call claim by its plain
+   weakest precondition at what is known (`Theory.plainKnown`).
+   `Formula.Decorator.moves_contract` (`Examples/ProgramLogic/Formula/Decorator.lean`).
 5. **Rank inference.** `HasRank`, with `RankEq`, `RankLe`, `MaskBelow`, `ProgramRank`, finds the
    rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits. A maximum of two
    ranks is the greater where `RankLe` orders them, and the successor of a maximum for two

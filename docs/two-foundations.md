@@ -1254,11 +1254,11 @@ wand between known claims and as a wand between plain weakest preconditions
 
 *Replacement* extends these rules from one claim to a whole *predicate of the knowledge*: a
 proposition `P G` that mentions claims at the knowledge `G`, such as the meaning of a code. It
-is a property of `P` alone and needs no syntax, no rank and no program, so it is in the logic
-(`Model/Logic/Polarity.lean`), and its rules at a family of claims are in the knowledge
-foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax, too:
-the syntax is open, and a traversal of the formulas would not know the operations that a library
-adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a negative
+is a property of `P` alone and needs no syntax, no rank and no program, so it uses neither
+foundation (`Model/Knowledge/Polarity.lean`), and its rules at a family of claims are in the
+knowledge foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the
+syntax, too: the syntax is open, and a traversal of the formulas would not know the operations
+that a library adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a negative
 one; a claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`) when
 `P G` gives `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and `G' c`
 gives `G c` at the negative ones, all under a context `□ Q`. The context is persistent and
@@ -1563,7 +1563,7 @@ the stored updates (`Lib/Update.lean`), the connectives and the type codes
 (`Model/Formula/Invariants.lean`), the level above (`Model/Formula/Above.lean`,
 `ProgramLogic/Formula/Import.lean`), one fragment alone and the calls as a family of claims
 (`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsView.lean`), and replacement: the
-polarities (`Model/Logic/Polarity.lean`), their rules at a family of claims
+polarities (`Model/Knowledge/Polarity.lean`), their rules at a family of claims
 (`ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose rules are the position
 table of §5) and at the claims of one fragment (`Model/Formula/Replacement.lean`,
 `ProgramLogic/Formula/Replacement.lean`). Then the worlds,

@@ -78,8 +78,8 @@ def mainTheorems : Array Name := #[
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_fupdLe,
   ``NoStepIndex.Claims.plain_known_of_fupdLe, ``NoStepIndex.Claims.mixed_intro,
-  -- predicates that move along a polarity (`Model/Logic/Polarity.lean`), and the replacement of
-  -- the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
+  -- predicates that move along a polarity (`Model/Knowledge/Polarity.lean`), and the replacement
+  -- of the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
   -- the formula layer: formulas and their reading at a level, one knowledge for the validities of
