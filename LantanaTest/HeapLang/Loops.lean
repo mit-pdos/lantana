@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.HeapLang
+public import Lantana.Trace.TemporalFormula
 public import LantanaTest.ProgramLogic.Coind
 
 /-! Tests for HeapLang's laws and step tactics at coinduction hypotheses: on a plain goal every
