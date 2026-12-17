@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 import NoStepIndex.Model.Inv.Soundness
 
 /-! # Adequacy of the weakest precondition
@@ -10,7 +10,7 @@ point of the step functional (`pwp_empty_fp`). Progress ends at the empty mask, 
 opens the masked update to `∅` until its step, so it is stated thread by thread. In a model `Pred M`
 with a registry, a pure fact proved under a masked update from a premise that is initial over the
 whole domain (`Initial`, `Model/Inv/Soundness.lean`) holds, which gives adequacy for any language
-and any state interpretation. Termination is in `ProgramLogic/Judgment/TotalAdequacy.lean`. -/
+and any state interpretation. Termination is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL BigSepL2

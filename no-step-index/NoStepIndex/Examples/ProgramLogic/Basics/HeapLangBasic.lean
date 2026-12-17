@@ -182,7 +182,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
 /-! ## 5. An invariant whose label names its own name
 
 The label reads as an update stored at the mask `E ∖ {k}`: it may open every invariant of `E`
-but its own (`inv_alloc_dep`, `inv_acc_raw`). -/
+but its own (`inv_alloc_dep`, `tag_acc`). -/
 
 omit [HeapG PROP Loc (Option Val)] in
 theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.Subset N S)
@@ -200,7 +200,7 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.
     iintro HP
     iapply Hupd
     iexact HP
-  imod inv_acc_raw (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
+  imod tag_acc (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
   icases (hc k).1 $$ Hd with #Hd
   imod Hd $$ HP with HQ
   imod Hclose $$ [Hd]

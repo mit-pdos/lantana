@@ -49,7 +49,7 @@ EXTERNAL = ("CRIS/",)
 
 IDENT = re.compile(r"\.?[^\W\d][\w'!?]*(?:\.(?:[^\W\d][\w'!?]*|\d+))*")
 # Spans that are no citation: a file name; a subscripted letter of mathematics (`C_R`, `e_n`); a
-# projection of a local variable (`x.1`, `C.iface`, `C'.spec`); a fragment of names (`_sub`).
+# projection of a local variable (`x.1`, `C.relative`, `C'.spec`); a fragment of names (`_sub`).
 NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|olean|ilean)$|^[^\W\d_]'?_[^\W_]{1,2}$"
                           r"|^[^\W\d_][\d']*\.|^_")
 PATH = re.compile(r"[\w.\-]+(?:/[\w.\-]+)*/?")

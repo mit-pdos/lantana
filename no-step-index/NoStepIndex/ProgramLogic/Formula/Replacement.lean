@@ -34,40 +34,40 @@ open Formula.Notation
 /-- What is known with each call claim replaced by its plain weakest precondition at what is
 known; the keys of the other slots are as they are known. -/
 def Theory.plainKnown [FragmentIn (calls M Expr Val) A] : Know :=
-  replaceLocal T.known (T.plainWp masks J)
+  replaceLocal T.known (T.plain masks J)
 
 section Installed
 variable [Calls T masks J]
 
-theorem Theory.plainKnown_call (a : Local (calls M Expr Val)) :
-    T.plainKnown masks J (Claim.inject a) = T.plainWp masks J a :=
+theorem Theory.plainKnown_inject (a : Local (calls M Expr Val)) :
+    T.plainKnown masks J (Claim.inject a) = T.plain masks J a :=
   replaceLocal_inject _ _ a
 
-theorem Theory.plainKnown_of_ne {k : Key} (hk : k.1 ≠ FragmentIn.slot (calls M Expr Val)) :
+theorem Theory.plainKnown_of_ne {k : Cl} (hk : k.1 ≠ FragmentIn.slot (calls M Expr Val)) :
     T.plainKnown masks J k = T.known k :=
   replaceLocal_of_ne _ _ hk
 
 /-- What is known entails, at every key, the same with the call claims run. -/
-theorem Theory.known_le_plainKnown (k : Key) : T.known k ⊢ T.plainKnown masks J k := by
-  rcases replaceLocal_cases T.known (T.plainWp masks J) k with ⟨a, rfl, e⟩ | e
-  · exact (T.run masks J a).trans (BiEntails.of_eq e).2
+theorem Theory.known_le_plainKnown (k : Cl) : T.known k ⊢ T.plainKnown masks J k := by
+  rcases replaceLocal_cases T.known (T.plain masks J) k with ⟨a, rfl, e⟩ | e
+  · exact (T.known_plain masks J a).trans (BiEntails.of_eq e).2
   · exact (BiEntails.of_eq e).2
 
-variable {s : Polarity Key} {P : PredK}
+variable {s : Polarity Cl} {P : PredK}
 
 /-- Withdraw: a predicate that moves, at what is known, gives itself with the call claims run,
 given a bridge at every negative call claim. -/
 theorem Theory.withdraw (hP : Moves s P)
-    (bridge : ∀ a, s.neg (Claim.inject a) → T.plainWp masks J a ⊢ T.known (Claim.inject a)) :
+    (bridge : ∀ a, s.neg (Claim.inject a) → T.plain masks J a ⊢ T.known (Claim.inject a)) :
     P T.known ⊢ P (T.plainKnown masks J) :=
-  hP.to_replaceLocal (fun a _ => T.run masks J a) bridge
+  hP.to_replaceLocal (fun a _ => T.known_plain masks J a) bridge
 
 /-- Deposit: a predicate that moves, with the call claims run, gives itself at what is known,
 given a bridge at every positive call claim. -/
 theorem Theory.deposit (hP : Moves s P)
-    (bridge : ∀ a, s.pos (Claim.inject a) → T.plainWp masks J a ⊢ T.known (Claim.inject a)) :
+    (bridge : ∀ a, s.pos (Claim.inject a) → T.plain masks J a ⊢ T.known (Claim.inject a)) :
     P (T.plainKnown masks J) ⊢ P T.known :=
-  hP.of_replaceLocal bridge fun a _ => T.run masks J a
+  hP.of_replaceLocal bridge fun a _ => T.known_plain masks J a
 
 theorem Theory.positive (hP : Moves s P)
     (h : ∀ a : Local (calls M Expr Val), ¬ s.neg (Claim.inject a)) :

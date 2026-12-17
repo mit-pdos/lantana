@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.ProgramLogic.WeakestPre.Core
 import NoStepIndex.Model.Heap.Heap
 import Iris.HeapLang.Instances
 

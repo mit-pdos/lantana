@@ -2,9 +2,9 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
 
 /-! # The queue on a lock, over any element predicate
 
-The programs `put` and `take` of `Examples/ProgramLogic/Modules/QueueLibrary/Code.lean` never look
-at an element, so they are proved once, for an arbitrary element predicate `T`, from an accessor
-of the lock of `Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean` whose resource is the
+The programs `put` and `take` of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean` never
+look at an element, so they are proved once, for an arbitrary element predicate `T`, from an
+accessor of the lock of `Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean` whose resource is the
 content of the queue:
 
     content T c   :=  ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t
@@ -21,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (Cfg QIface putV takeV listVal listVal_nil listVal_cons)
+open QueueLibrary.Programs (Cfg QIface putV takeV listVal listVal_nil listVal_cons)
 open QueueLibrary.Lock (gwp_acquire gwp_release)
 
 universe u

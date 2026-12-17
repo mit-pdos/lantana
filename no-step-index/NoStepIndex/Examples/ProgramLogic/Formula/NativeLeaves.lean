@@ -75,7 +75,7 @@ example (r : Ordinal.{0}) : LabelAt Base GF U r = Form sig asks (Carrier Base GF
   rfl
 
 /-- The label of the handle of a code is its formula. -/
-example (p : Encoded level) (N : Name → Prop) : p.handle N = invAt N 0 (p.form : U Raw) :=
+example (p : Code level) (N : Name → Prop) : p.handle N = invAt N 0 (p.form : U Raw) :=
   rfl
 
 /-- At every knowledge the interpretation of the level reads the native labels, so the decoder of

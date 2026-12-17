@@ -1,18 +1,18 @@
 import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.InvTower.WorldOrder
+import NoStepIndex.Model.InvTower.FUpdLe
 import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
+import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 
 /-! # Weakest preconditions over the names below a rank
 
-The weakest preconditions of `ProgramLogic/Judgment/Judgment.lean` over the names below `b`
+The weakest preconditions of `ProgramLogic/WeakestPre/WeakestPre.lean` over the names below `b`
 (`below b`, `Model/InvTower/Below.lean`) fit at `b`, so they can be stored in an invariant at `b` or
-above. A call specification preserves fitting at `b` (`CallSpec.FitsAt`) when, for a family that
-fits, its calls at a configuration below `b` fit; the step functional and one step against such a
-call specification preserve the families that fit. At the empty hypothesis `pwp` is the greatest
-fixed point of its step and so fits (`fits_pwp_of`); at another hypothesis its closure quantifies
+above. A call specification preserves fitting at `b` (`CallSpec.PreservesFits`) when, for a family
+that fits, its calls at a configuration below `b` fit; the step functional and one step against such
+a call specification preserve the families that fit. At the empty hypothesis `pwp` is the greatest
+fixed point of its step and so fits (`fits_pwp`); at another hypothesis its closure quantifies
 over intermediate postconditions, which need not fit. Rank inference (`HasRank`) gives a weakest
 precondition the maximum of the rank of its domain, of the program parameters (`ProgramRank`) and of
 its postcondition. -/
@@ -49,9 +49,9 @@ variable {d : Label I B GF U → IProp I B GF} {J J' : CallSpec (IProp I B GF) (
   {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {b b' : I}
   {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
 
-theorem pwp_weaken_below (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_mono_below (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp (below b) d J ⊥ E e Φ ⊢ pwp (below b') d J' X E' e Φ :=
-  pwp_weaken (subWorld_below h) hJ hE
+  pwp_mono_fupdLe (fupdLe_below h) hJ hE
 
 end weaken
 
@@ -74,22 +74,22 @@ variable {b : I}
 
 /-- The call specification `J` preserves fitting at `b`: for a family that fits at `b`, a call at a
 configuration below `b` fits at `b`. -/
-class CallSpec.FitsAt (J : CallSpec (IProp I B GF) (IName I) Expr Val) (b : I) : Prop where
+class CallSpec.PreservesFits (J : CallSpec (IProp I B GF) (IName I) Expr Val) (b : I) : Prop where
   /-- The specification preserves fitting at `b`. -/
   fits : ∀ X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF, FitsConf b X →
     ∀ E e Q, ConfBelow b (E, e, Q) → Fits b (J.spec X E e Q)
 
 /-- The empty call specification preserves fitting at every rank. -/
-instance CallSpec.FitsAt.empty (b : I) :
-    (∅ : CallSpec (IProp I B GF) (IName I) Expr Val).FitsAt b where
+instance CallSpec.PreservesFits.empty (b : I) :
+    (∅ : CallSpec (IProp I B GF) (IName I) Expr Val).PreservesFits b where
   fits _ _ _ _ _ _ := fits_false b
 
 /-- The union of two call specifications that preserve fitting at `b` preserves it. -/
-instance CallSpec.FitsAt.union {C C' : CallSpec (IProp I B GF) (IName I) Expr Val}
-    [hC : C.FitsAt b] [hC' : C'.FitsAt b] : (C ∪ C').FitsAt b where
+instance CallSpec.PreservesFits.union {C C' : CallSpec (IProp I B GF) (IName I) Expr Val}
+    [hC : C.PreservesFits b] [hC' : C'.PreservesFits b] : (C ∪ C').PreservesFits b where
   fits X hX E e Q ha := (hC.fits X hX E e Q ha).or (hC'.fits X hX E e Q ha)
 
-theorem fits_call {J : CallSpec (IProp I B GF) (IName I) Expr Val} (hJ : J.FitsAt b)
+theorem fits_call {J : CallSpec (IProp I B GF) (IName I) Expr Val} (hJ : J.PreservesFits b)
     (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hX : FitsConf b X) :
     FitsConf b (J.call X) := by
   rintro ⟨E, e, Φ⟩ ha
@@ -116,42 +116,43 @@ theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
   cases h : toVal e with
   | some v =>
     rw [wpPre_of_toVal_some h]
-    exact fits_fupd_of hw hE hE (hΦ v)
+    exact fits_fupd_of_fits_wsat hw hE hE (hΦ v)
   | none =>
     rw [wpPre_of_toVal_none h]
-    refine Fits.forall fun σ => (hσ σ).wand (fits_fupd_of hw hE (NSet.empty_subset _)
+    refine Fits.forall fun σ => (hσ σ).wand (fits_fupd_of_fits_wsat hw hE (NSet.empty_subset _)
       ((fits_pure _ _).sep (Fits.forall fun obs => Fits.forall fun e₂ => Fits.forall fun σ₂ =>
-        Fits.forall fun efs => (fits_pure _ _).wand (fits_fupd_of hw (NSet.empty_subset _) hE
-          ((hσ σ₂).sep ((hX (E, e₂, Φ) ⟨hE, hΦ⟩).sep
-            (Fits.bigSepL fun _ ef => hX (S, ef, forkPost) ⟨hS, hfork⟩)))))))
+        Fits.forall fun efs => (fits_pure _ _).wand
+          (fits_fupd_of_fits_wsat hw (NSet.empty_subset _) hE
+            ((hσ σ₂).sep ((hX (E, e₂, Φ) ⟨hE, hΦ⟩).sep
+              (Fits.bigSepL fun _ ef => hX (S, ef, forkPost) ⟨hS, hfork⟩)))))))
 
-theorem fits_twp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_twp (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twp S d E e Φ) :=
-  fits_lfp_of (ConfBelow b) wpPre_monotone (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
+  fits_lfp_on (ConfBelow b) wpPre_monotone (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 variable {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
 theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.FitsAt b)
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.PreservesFits b)
     (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hX : FitsConf b X) :
     FitsConf b (wpStep S d J X) := by
   rintro ⟨E, e, Φ⟩ ha
-  exact fits_fupd_of hw ha.1 ha.1
+  exact fits_fupd_of_fits_wsat hw ha.1 ha.1
     ((fits_wpPre hw hS hσ hfork X hX _ ha).or (fits_call hJ X hX _ ha))
 
 /-- A weakest precondition at the empty hypothesis over the names below `b` fits at `b` when its
 parts do: there it is the greatest fixed point of its step. -/
-theorem fits_pwp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_pwp (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.FitsAt b)
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.PreservesFits b)
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (pwp S d J ⊥ E e Φ) := by
   have h : pwp S d J ⊥ E e Φ = Lattice.gfp (wpStep S d J) (E, e, Φ) :=
     congrFun pwp_eq_gfp (E, e, Φ)
   rw [h]
-  exact fits_gfp_of (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ)
+  exact fits_gfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ)
     (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 end WeakestPre
@@ -179,14 +180,14 @@ variable {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 against a call specification that preserves fitting at the rank found. -/
 instance pwp [DecBelow d a] [ProgramRank I B GF State Val s]
     [∀ v, HasRank (Φ v) r] [MaskBelow E a] [e₁ : RankEq (max s r) t']
-    [e₂ : RankEq (max a t') t] [J.FitsAt t] :
+    [e₂ : RankEq (max a t') t] [J.PreservesFits t] :
     HasRank (NoStepIndex.pwp (below a) d J ⊥ E e Φ) t := by
   obtain ⟨rfl⟩ := e₁
   obtain ⟨rfl⟩ := e₂
   have ha : a ≤ max a (max s r) := Std.left_le_max
   have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
   have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
-  exact ⟨fits_pwp_of (fits_wsat.mono ha) (below_mono ha)
+  exact ⟨fits_pwp (fits_wsat.mono ha) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) ‹_›
     (MaskBelow.mono ha) (fun v => fits_of_le hr)⟩
@@ -200,7 +201,7 @@ instance twp [DecBelow d a] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ
   have ha : a ≤ max a (max s r) := Std.left_le_max
   have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
   have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
-  exact ⟨fits_twp_of (fits_wsat.mono ha) (below_mono ha)
+  exact ⟨fits_twp (fits_wsat.mono ha) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) (MaskBelow.mono ha)
     (fun v => fits_of_le hr)⟩

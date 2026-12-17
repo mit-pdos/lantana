@@ -3,7 +3,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
 
-The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Code.lean`, on the lock of
+The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean`, on the lock of
 `Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`, for any family of claims `A`: an element
 is a task `(f, a)` with a claim of the knowledge about the call `f a`, so a task can own the
 handle of its own queue (`docs/two-foundations.md` §5). A layout of the queue `(#l, #c)` says that
@@ -29,7 +29,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (Cfg QIface putV takeV runTaskV workerV initV listVal)
+open QueueLibrary.Programs (Cfg QIface putV takeV runTaskV workerV initV listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
@@ -100,7 +100,7 @@ structure Layout (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Exp Val C
   /-- The postcondition of a task's claim is `True`. -/
   post : ∀ G f a, A.post G (key f a) = fun _ => iprop(True)
   /-- At every global knowledge, the label `x` reads as the lock invariant of the queue. -/
-  read : ∀ G, A.Global S ∅ G →
+  read : ∀ G, A.Generated S ∅ G →
     A.dec G ⟨r, x⟩ = lockBody l (content (element G key) c)
 
 namespace Layout
@@ -111,9 +111,9 @@ include h
 theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
     iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢
       fupd S (A.dec (A.known S ∅)) E E (invAt N r x) :=
-  queue_alloc (h.read _ Claims.global_known) hNS hN
+  queue_alloc (h.read _ Claims.generated_known) hNS hN
 
-theorem submitG {G : C → IProp I B GF} (hG : A.Global S ∅ G)
+theorem submitG {G : C → IProp I B GF} (hG : A.Generated S ∅ G)
     (hNS : NSet.Subset (nspace r N) S)
     {J : QIface I B GF} {X Y : Cfg I B GF → IProp I B GF}
     {f a : Val} {Φ : Val → IProp I B GF} :
@@ -132,7 +132,7 @@ theorem submitG {G : C → IProp I B GF} (hG : A.Global S ∅ G)
 
 /-- Running a task at a global knowledge `G`, against an interface at which every claim of `G` of
 a task runs: the lock is released before the task runs. -/
-theorem runG {G : C → IProp I B GF} (hG : A.Global S ∅ G)
+theorem runG {G : C → IProp I B GF} (hG : A.Generated S ∅ G)
     (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
     (hrun : ∀ f a, G (key f a) ⊢
       pwp S (A.dec G) J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
@@ -156,8 +156,8 @@ theorem runG {G : C → IProp I B GF} (hG : A.Global S ∅ G)
 theorem run (hNS : NSet.Subset (nspace r N) S) :
     invAt N r x ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S
       hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
-  refine h.runG Claims.global_known hNS fun f a => ?_
-  have ht := Claims.known_pwp (A := A) (S := S) (J := ∅) (c := key f a)
+  refine h.runG Claims.generated_known hNS fun f a => ?_
+  have ht := Claims.known_plain (A := A) (S := S) (J := ∅) (c := key f a)
   rw [Claims.plain, h.mask, h.expr, h.post] at ht
   exact ht
 
@@ -211,7 +211,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
   imod h.alloc (E := S) hNS hN $$ [Hl Hc] with #Hq
   · isplitl [Hl]
     · iexact Hl
-    · rw [Code.listVal_nil]
+    · rw [Programs.listVal_nil]
       iexact Hc
   iapply pwp_fork_hyp_reshape $$ []
   · iright

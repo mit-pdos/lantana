@@ -55,7 +55,7 @@ theorem alloc_of_base (P : FlatProp B (Pred B))
   rwa [base_image P h] at halloc
 
 /-- The world with the tag `k` at the slot `0` and nothing else. -/
-def point (k : K) : FlatWorld B K := (unit, Slots.single 0 (Cell.tag k))
+def point (k : K) : FlatWorld B K := (unit, Cells.single 0 (Cell.tag k))
 
 /-- The diagonal of the decoder `d`: some label `k` whose tag is in the world does not hold at the
 world of its tag alone. -/
@@ -73,13 +73,13 @@ theorem ne_diagonal (d : K → FlatProp B K) (k : K) : d k ≠ diagonal d := by
   have no : ¬(d k).holds (point k) := by
     intro hk
     obtain ⟨_, j, hj, hn⟩ := (e ▸ hk : (diagonal d).holds (point k))
-    have ht : Slots.single 0 (Cell.tag j) 0 ≼ₒ Slots.single 0 (Cell.tag k) 0 := hj.2 0
-    rw [Slots.single_self, Slots.single_self] at ht
+    have ht : Cells.single 0 (Cell.tag j) 0 ≼ₒ Cells.single 0 (Cell.tag k) 0 := hj.2 0
+    rw [Cells.single_self, Cells.single_self] at ht
     obtain rfl := Cell.eq_of_tag_inc_tag (OrdInc.ord_inc ht)
     exact hn hk
   apply no
   rw [e]
-  exact ⟨⟨unit_valid, Slots.single_valid_iff.2 (Cell.tag_valid k)⟩, k, ord_refl _, no⟩
+  exact ⟨⟨unit_valid, Cells.single_valid_iff.2 (Cell.tag_valid k)⟩, k, ord_refl _, no⟩
 
 end Limits.FlatDecoder
 end NoStepIndex

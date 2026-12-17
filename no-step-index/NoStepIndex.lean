@@ -1,4 +1,4 @@
-import NoStepIndex.Theory
+import NoStepIndex.Core
 -- The examples of the model
 -- Limits: no proposition is equivalent to its own refutation; an update of mixed variance;
 -- what a decoder fixed in advance reads on the flat world
@@ -96,7 +96,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
@@ -107,7 +107,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 
 /-! # NoStepIndex
 
-The theory (`Theory.lean`) and the examples (`Examples/`): tests of the main statements of the
+The theory (`Core.lean`) and the examples (`Examples/`): tests of the main statements of the
 theory, and a witness for each of its stated limits. The package's `README.md` says what the
 package is and where to read.
 -/

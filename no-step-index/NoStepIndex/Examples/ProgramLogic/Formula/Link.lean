@@ -11,7 +11,7 @@ the conjunction, defined here by a third party, with binder codes extended by a 
 the fragments and judgments it needs by their installation classes and reasons by their rules, so
 the same closed statement holds at both assemblies (`exchange_safe`, `safety`); nothing relates
 the two worlds. The
-constructor `Encoded.and` and its two lemmas are declared in the namespace of the codes, for dot
+constructor `Code.and` and its two lemmas are declared in the namespace of the codes, for dot
 notation: this file is the one example that declares into a namespace of the theory, as the
 pattern for a fragment of a third party.
 
@@ -41,7 +41,7 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 /-- The algebra of the conjunction at the rank `r`: the conjunction of the meanings of the two
 children. -/
 def conjunctionAlgebra : Algebra S A B GF r conjunction.{max u v} where
-  run _ _ vs := iprop(vs .left ∧ vs .right)
+  eval _ _ vs := iprop(vs .left ∧ vs .right)
   fits _ _ _ h := (h .left).and (h .right)
 
 /-- The conjunction is installed at the level `L`. -/
@@ -55,7 +55,7 @@ end Conjunction
 
 end Formula.Link
 
-namespace Formula.Encoded
+namespace Formula.Code
 open Formula.Link
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
@@ -65,21 +65,21 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 open Formula.Notation
 
 /-- The conjunction of two codes: the node of the conjunction over them. -/
-def and (p q : Encoded L) : Encoded L :=
+def and (p q : Code L) : Code L :=
   node conjunctionAlgebra ⟨⟩ fun | .left => p | .right => q
 
-@[simp] theorem and_pred (p q : Encoded L) (G : Know) :
+@[simp] theorem and_pred (p q : Code L) (G : Know) :
     (p.and q).pred G = iprop(p.pred G ∧ q.pred G) :=
   rfl
 
 /-- The reading of a conjunction at every knowledge is the conjunction of the readings of its
 children. -/
-theorem read_and (p q : Encoded L) (G : Know) :
+theorem read_and (p q : Code L) (G : Know) :
     L.eval G (p.and q).form = iprop(L.eval G p.form ∧ L.eval G q.form) := by
   rw [(p.and q).read G, p.read G, q.read G]
   rfl
 
-end Formula.Encoded
+end Formula.Code
 
 /-! ## The second assembly -/
 
@@ -87,12 +87,12 @@ namespace Formula.Link
 
 /-- The type constructors of the assembly: one unary constructor, `Option`, on any code. -/
 def optionOps : TyOps.{0} where
-  Tag := PUnit
-  Arg _ := PUnit
+  Op := PUnit
+  Pos _ := PUnit
   act _ args _ := Option (args ⟨⟩)
 
 /-- `Option` of a binder code. -/
-abbrev option (a : Ty optionOps) : Ty optionOps := .ext ⟨⟩ fun _ => a
+abbrev option (a : Ty optionOps) : Ty optionOps := .app ⟨⟩ fun _ => a
 
 /-- The masks: the sets of names below the rank `1`. -/
 abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})
@@ -112,7 +112,7 @@ inductive Slot : Type where
 /-- The fragments of the assembly: the connectives over `Ty optionOps`, the handles of
 invariants, and the conjunction. -/
 def parts : Slot → Fragment.{1}
-  | .connectives => logic El
+  | .connectives => connectives El
   | .handles => handles
   | .conjunction => conjunction
 
@@ -135,7 +135,7 @@ abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 abbrev Know : Type 1 := Claim sig asks Raw → IProp Ordinal.{0} Base GF
 
 /-- The connectives are the fragment at the slot `connectives`. -/
-instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨.connectives, rfl⟩
+instance instFragmentInLogic : FragmentIn (connectives El) sig := ⟨.connectives, rfl⟩
 
 /-- The handles are the fragment at the slot `handles`. -/
 instance instFragmentInHandles : FragmentIn handles sig := ⟨.handles, rfl⟩
@@ -145,7 +145,7 @@ instance instFragmentInConjunction : FragmentIn conjunction sig := ⟨.conjuncti
 
 /-- The algebras of the rank `0`: the connectives, the handles and the conjunction. -/
 def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.part i)
-  | .connectives => logicAlgebra El
+  | .connectives => connectivesAlgebra El
   | .handles => handlesAlgebra
   | .conjunction => conjunctionAlgebra
 
@@ -176,7 +176,7 @@ open Foundations.Callback (exchange demo)
 
 /-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
 of a task about it. -/
-abbrev taskCell (l : Loc) : Encoded World.level :=
+abbrev taskCell (l : Loc) : Code World.level :=
   World.makeCell l Unit fun f _ => World.task f hl_val(#())
 
 theorem exchange_known (l : Loc) :
@@ -199,31 +199,31 @@ end Client
 
 /-- The meaning of an existential quantifier over `List (Option Raw)`: the type constructor of the
 assembly inside a built-in one, around the carrier. -/
-example (p : List (Option Raw) → Encoded level) (G : Know) :
-    (Encoded.exists (L := level) (Ty.list (option .lower)) p).pred G =
+example (p : List (Option Raw) → Code level) (G : Know) :
+    (Code.exists (L := level) (Ty.list (option .carrier)) p).pred G =
       iprop(∃ xs : List (Option Raw), (p xs).pred G) :=
   rfl
 
 /-- The meaning of a universal quantifier over `Option (Raw → Raw)`: the type constructor of the
 assembly outside a built-in one. -/
-example (p : Option (Raw → Raw) → Encoded level) (G : Know) :
-    (Encoded.forall (L := level) (option (.arr .lower .lower)) p).pred G =
+example (p : Option (Raw → Raw) → Code level) (G : Know) :
+    (Code.forall (L := level) (option (.arr .carrier .carrier)) p).pred G =
       iprop(∀ f : Option (Raw → Raw), (p f).pred G) :=
   rfl
 
 /-- The meaning of an existential quantifier over the types of data themselves. -/
-example (p : Type → Encoded level) (G : Know) :
-    (Encoded.exists (L := level) Ty.types p).pred G = iprop(∃ V : Type, (p V).pred G) :=
+example (p : Type → Code level) (G : Know) :
+    (Code.exists (L := level) Ty.types p).pred G = iprop(∃ V : Type, (p V).pred G) :=
   rfl
 
 /-- A code of the three fragments and the ask: the handle of the code `p` in the namespace `N`,
 and the call claim `c` next to the fact `φ`, under the conjunction. -/
-def handleAndClaim (p : Encoded level) (N : Name → Prop)
-    (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) : Encoded level :=
-  (p.inv N).and ((Encoded.call c).sep (Encoded.fact φ))
+def handleAndClaim (p : Code level) (N : Name → Prop)
+    (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) : Code level :=
+  (p.inv N).and ((Code.call c).sep (Code.pure φ))
 
 /-- The code of the three fragments reads at every knowledge as its meaning. -/
-theorem read_handleAndClaim (p : Encoded level) (N : Name → Prop)
+theorem read_handleAndClaim (p : Code level) (N : Name → Prop)
     (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) (G : Know) :
     level.eval G (handleAndClaim p N c φ).form =
       iprop(p.handle N ∧ (G (Claim.inject c) ∗ ⌜φ⌝)) :=

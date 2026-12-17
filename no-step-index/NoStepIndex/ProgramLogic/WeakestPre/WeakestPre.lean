@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Closure
+import NoStepIndex.ProgramLogic.WeakestPre.Step
 
 /-! # The weakest precondition
 
@@ -6,7 +6,7 @@ import NoStepIndex.ProgramLogic.Judgment.Closure
 against the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
 usable after a step: generalized parameterized coinduction (`Lattice.gpaco`,
 `ProgramLogic/Coinduction/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
-(`ProgramLogic/Judgment/Closure.lean`), with no step index and no later. `pwp S d J X` is
+(`ProgramLogic/WeakestPre/Step.lean`), with no step index and no later. `pwp S d J X` is
 `gwp S d J ⊥ X`; a plain specification is at the empty hypothesis `⊥`. A step is a step of the
 program or a call of `J`; the empty call specification `∅` has no call, and a program verified
 against it is closed.
@@ -88,7 +88,7 @@ theorem call_gwp :
   call_wpStep.trans gwp_step
 
 /-- `gwp` is a pre-fixed point of the step: the hypothesis of the rules `wpPre_fp_fold_*`
-(`ProgramLogic/Judgment/Core.lean`). -/
+(`ProgramLogic/WeakestPre/Core.lean`). -/
 theorem wpStep_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J (fun a => gwp S d J r g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
   Lattice.le_trans (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right
@@ -197,13 +197,13 @@ theorem gwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
   Lattice.gpaco_monotone wpStep_monotone hr hg (E, e, Φ)
 
 /-- A larger call specification, one whose calls include those of `J`, gives a weaker judgment. -/
-theorem gwp_mono_iface {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J') :
+theorem gwp_mono_callSpec {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J') :
     gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ :=
   Lattice.gpaco_mono (F := wpStep S d J)
     (fun _ ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (CallSpec.call_le h _))) (E, e, Φ)
 
 theorem gwp_of_empty : gwp S d ∅ r g E e Φ ⊢ gwp S d J r g E e Φ :=
-  gwp_mono_iface (CallSpec.empty_le J)
+  gwp_mono_callSpec (CallSpec.empty_le J)
 
 /-! ## Coinduction -/
 
@@ -297,7 +297,7 @@ variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e :
 theorem gwp_of_pwp : pwp S d J g E e Φ ⊢ gwp S d J r g E e Φ :=
   gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl
 
-theorem pwp_of_bot : pwp S d J ⊥ E e Φ ⊢ gwp S d J r g E e Φ :=
+theorem gwp_of_pwp_bot : pwp S d J ⊥ E e Φ ⊢ gwp S d J r g E e Φ :=
   gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim
 
 /-- Parameterized coinduction: if every configuration of `X` satisfies `pwp` with the hypothesis
@@ -307,10 +307,10 @@ theorem pwp_pcoind (h : ∀ a, X a ⊢ pwp S d J X a.1 a.2.1 a.2.2) :
   gwp_acc (Y := X) fun a => (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun _ => or_intro_r)
 
 theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp S d J ⊥ E e Φ ⊢ pwp S d J X E e Ψ :=
-  pwp_of_bot.trans (gwp_mono h)
+  gwp_of_pwp_bot.trans (gwp_mono h)
 
 theorem pwp_wand : pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S d J X E e Ψ :=
-  (sep_mono_left pwp_of_bot).trans gwp_wand
+  (sep_mono_left gwp_of_pwp_bot).trans gwp_wand
 
 end pwp
 
@@ -395,7 +395,7 @@ theorem pwp_empty_fp (a : NSet Nm × Expr × (Val → PROP)) :
     pwp S d ∅ ⊥ a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) a := by
   obtain ⟨E, e, Φ⟩ := a
   exact ⟨(pwp_unfold.1.trans wpStep_elim).trans
-    ((fupd_mono (or_elim .rfl ((CallSpec.empty_call _).trans false_elim))).trans fupd_wpPre),
+    ((fupd_mono (or_elim .rfl ((CallSpec.call_empty _).trans false_elim))).trans fupd_wpPre),
     wpPre_gwp_fold _⟩
 
 /-- For an atomic expression the masks may change around it. The inner judgment is against the empty
@@ -405,7 +405,7 @@ theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (pwp S d ∅ ⊥ E₂ e (fun v => fupd S d E₂ E₁ (Φ v))) ⊢
       gwp S d J r g E₁ e Φ :=
   (wpPre_fp_atomic (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp).trans <|
-    pwp_of_bot.trans gwp_of_empty
+    gwp_of_pwp_bot.trans gwp_of_empty
 
 /-- `imod` on a mask-changing update in a `gwp` goal at an atomic expression; the goal becomes the
 judgment against `∅` at the empty hypothesis at the inner mask. -/

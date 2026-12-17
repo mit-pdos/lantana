@@ -6,16 +6,16 @@ import NoStepIndex.ProgramLogic.Formula.Calls
 Above a level at a knowledge `K₀` (`Level.Above`), a local call claim of the lower rank is
 promoted to a call claim of the rank above with the same mask code and expression, whose
 postcondition at each value is the native leaf of its reading at `K₀` (`Level.promoteCall`), so
-it reads above as it reads below (`Level.Above.post_eq`). Against a theory above with the calls
-installed, at a mask map that reads every code as a larger set (`MaskMap.Le`), a plain weakest
-precondition at `K₀` gives the known promoted claim (`Level.Above.import_plain`), and so does a
-known claim of a theory below whose ambient calls are calls above or runs of claims known above
-(`Level.Above.import_known`). Neither theory need have only the calls. See
+it reads above as it reads below (`Level.Above.eval_callPost_promoteCall`). Against a theory above
+with the calls installed, at a mask map that reads every code as a larger set (`MaskMap.Le`), a
+plain weakest precondition at `K₀` gives the known promoted claim (`Level.Above.import_plain`), and
+so does a known claim of a theory below whose ambient calls are calls above or runs of claims known
+above (`Level.Above.import_known`). Neither theory need have only the calls. See
 `docs/two-foundations.md` §5.
 
 ## Main statements
 
-`Level.Above.import_plain`, `Level.Above.import_known`, `Level.Above.run` -/
+`Level.Above.import_plain`, `Level.Above.import_known`, `Level.Above.known_wp` -/
 
 noncomputable section
 
@@ -57,20 +57,21 @@ namespace Level.Above
 variable {L : Level S A B GF r} {K₀ : Know} {L' : Level S A B GF r'} (h : L.Above K₀ L')
 include h
 
-theorem post_eq (G : Claim S A (Carrier B GF r') → IProp I B GF) (a : Local (calls M Expr Val))
-    (w : Val) : L'.eval G (callPost (L.promoteCall K₀ r' a) w) = L.eval K₀ (callPost a w) :=
+theorem eval_callPost_promoteCall (G : Claim S A (Carrier B GF r') → IProp I B GF)
+    (a : Local (calls M Expr Val)) (w : Val) :
+    L'.eval G (callPost (L.promoteCall K₀ r' a) w) = L.eval K₀ (callPost a w) :=
   lift_repr (h.fits_eval (callPost a w))
 
 variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val]
 
 /-- The promoted claim runs above with the postcondition of the claim below at `K₀`. -/
-theorem run (T' : Theory L') (masks' : MaskMap r' M)
+theorem known_wp (T' : Theory L') (masks' : MaskMap r' M)
     (J' : CallSpec (IProp I B GF) (IName I) Expr Val) [Calls T' masks' J']
     (a : Local (calls M Expr Val)) :
     T'.known (Claim.inject (L.promoteCall K₀ r' a)) ⊢
       T'.wp masks' J' (callMask a) (callExpr a) fun w => L.eval K₀ (callPost a w) :=
-  T'.run_of_eq masks' J' (h.post_eq _ a)
+  T'.known_plain_of_eq masks' J' (h.eval_callPost_promoteCall _ a)
 
 variable {masks : MaskMap r M} {masks' : MaskMap r' M}
   {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
@@ -82,10 +83,10 @@ theorem import_plain (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks'
     pwp L.domain (L.dec K₀) J ⊥ (masks.read (callMask a)) (callExpr a)
         (fun w => L.eval K₀ (callPost a w)) ⊢
       T'.known (Claim.inject (L.promoteCall K₀ r' a)) :=
-  (gwp_mono_iface hJ).trans <|
-    T'.known_of_subWorld masks' J'
-      (p := fun w => Encoded.native (L.eval K₀ (callPost a w)) (h.fits_eval _))
-      (fun G _ => h.subWorld G) (hm _) fun _ _ _ => .rfl
+  (gwp_mono_callSpec hJ).trans <|
+    T'.known_of_fupdLe masks' J'
+      (p := fun w => Code.native (L.eval K₀ (callPost a w)) (h.fits_eval _))
+      (fun G _ => h.fupdLe G) (hm _) fun _ _ _ => .rfl
 
 end Level.Above
 
@@ -99,18 +100,18 @@ variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val
 in a theory `T'` above, if at every global knowledge `G'` above each call of `J` is a call of `J'`
 or a run of a claim known in `T'` (`hJ`). The calls are at one slot of the shared ask signature,
 installed in both theories. The first step of the claim below stays a step above. -/
-theorem Level.Above.import_known (T : Theory L) [JudgmentIn T (callsJudgment L masks J)]
-    (h : L.Above T.known L') (T' : Theory L') [JudgmentIn T' (callsJudgment L' masks' J')]
-    (hm : masks.Le masks') (hJ : ∀ G', T'.Global G' → J ≤ T'.knownRuns masks' G' ∪ J')
+theorem Level.Above.import_known (T : Theory L) [ValidityIn T (callsValidity L masks J)]
+    (h : L.Above T.known L') (T' : Theory L') [ValidityIn T' (callsValidity L' masks' J')]
+    (hm : masks.Le masks') (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns masks' G' ∪ J')
     (a : Local (calls M Expr Val)) :
     T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) := by
   have hK : (callsClaims L masks T.known).Consistent L.domain J fun b =>
       T.known (Claim.inject b) :=
-    T.known_inject_elim (callsJudgment L masks J)
-  refine T'.known_inject_intro (callsJudgment L' masks' J') fun G' hG' => (hK a).trans ?_
+    T.known_inject_elim (callsValidity L masks J)
+  refine T'.known_inject_intro (callsValidity L' masks' J') fun G' hG' => (hK a).trans ?_
   have hval : ∀ b, T'.known (Claim.inject b) ⊢
       (callsClaims L' masks' G').valid L'.domain J' (fun z => G' (Claim.inject z)) b :=
-    hG'.known_inject_le_valid (callsJudgment L' masks' J')
+    hG'.known_inject_le_valid (callsValidity L' masks' J')
   have hJ₀ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
     (CallSpec.le_trans (CallSpec.family_mono hval) CallSpec.le_union_left)
     CallSpec.le_union_right
@@ -118,8 +119,8 @@ theorem Level.Above.import_known (T : Theory L) [JudgmentIn T (callsJudgment L m
     (CallSpec.le_trans (CallSpec.family_mono fun b => hG'.known_le (Claim.inject b))
       CallSpec.le_union_left) CallSpec.le_union_right
   refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
-  exact (callsClaims L' masks' G').valid_of_subWorld (c := L.promoteCall T.known r' a)
-    (h.subWorld G') hJ₀ hJ₁ (hm _) fun w => (BiEntails.of_eq (h.post_eq G' a w)).2
+  exact (callsClaims L' masks' G').valid_of_fupdLe (c := L.promoteCall T.known r' a)
+    (h.fupdLe G') hJ₀ hJ₁ (hm _) fun w => (BiEntails.of_eq (h.eval_callPost_promoteCall G' a w)).2
 
 end Known
 

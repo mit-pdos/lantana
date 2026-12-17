@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
 import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
@@ -21,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (Cfg QIface acquireV releaseV)
+open QueueLibrary.Programs (Cfg QIface acquireV releaseV)
 
 universe u
 
@@ -141,7 +141,7 @@ handle `R`, the call returns `#()` with `P`. -/
 theorem gwp_acquire (h : Access S d T c P R) (hE : NSet.Subset T E) :
     iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J X Y E hl(v(&acquireV) #c) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    (pwp_of_bot.trans gwp_of_empty)
+    (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, H⟩
   iapply pwp_wand
   isplitl []
@@ -155,7 +155,7 @@ handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access S d T c P R) (hE : NSet.Subset T E) :
     iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J X Y E hl(v(&releaseV) #c) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    (pwp_of_bot.trans gwp_of_empty)
+    (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, HP, HΦ⟩
   iapply pwp_wand
   isplitl [HP]

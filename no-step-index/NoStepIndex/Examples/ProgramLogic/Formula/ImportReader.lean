@@ -33,7 +33,7 @@ abbrev ok (v : Val) : Logic := iprop(⌜Answer v⌝)
 
 /-- The claim of the reader: the call `f #()` at the full mask returns `#42`. -/
 abbrev readClaim (f : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&f) #()) fun v => Encoded.fact (Answer v)
+  Code.callClaim (L := level) full hl(v(&f) #()) fun v => Code.pure (Answer v)
 
 theorem known_of_cellInv (x : Loc) :
     cellInv U x ⊢ World.known (Claim.inject (readClaim (reader x))) :=
@@ -47,16 +47,16 @@ abbrev theoryAt (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) : Theory level 
 
 /-- The level above: the level of the rank `1` above `level` at what is known against `J`, made
 from the algebras of the rank `1`. -/
-abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
+abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Level sig asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
   level.above (theoryAt J).known (theoryAt J).fits_known (algebrasAt (Rank.succ 0))
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
 instance instConnectivesLevel1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
-    [J.FitsAt (Rank.succ 0)] : Connectives (level1 J) El :=
+    [J.PreservesFits (Rank.succ 0)] : Connectives (level1 J) El :=
   { instFragmentInLogic with installed := ⟨rfl⟩ }
 
-theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
+theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     level.Above (theoryAt J).known (level1 J) :=
   level.above_above _ _ _ (Rank.lt_succ 0)
 
@@ -64,7 +64,7 @@ theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.s
 abbrev masks1 : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask := masks.above (Rank.lt_succ 0)
 
 /-- The theory of the calls at the level above against `J`. -/
-abbrev theory1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
+abbrev theory1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Theory (level1 J) :=
   callsTheory (level1 J) masks1 J
 
@@ -89,10 +89,10 @@ theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) (lev
 
 /-- The code of the saved cell: the cell `y` holds a value `f`, next to the persistent imported
 claim that `f #()` returns `#42`. The meaning is stated. -/
-abbrev savedCode (y : Loc) : Encoded (level1 ∅) :=
-  (Encoded.existsData fun f : Val =>
-    (Encoded.native iprop(y ↦ f) (fits_pointsTo _ y (some f))).sep
-      (Encoded.call (level.promoteCall World.known _ (readClaim f))).box).stated
+abbrev savedCode (y : Loc) : Code (level1 ∅) :=
+  (Code.existsData fun f : Val =>
+    (Code.native iprop(y ↦ f) (fits_pointsTo _ y (some f))).sep
+      (Code.call (level.promoteCall World.known _ (readClaim f))).box).stated
     fun G => iprop(∃ f : Val, y ↦ f ∗
       □ G (Claim.inject (level.promoteCall World.known _ (readClaim f))))
 
@@ -131,7 +131,7 @@ theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   imodintro
   have exec : known1 (Claim.inject (level.promoteCall World.known _ (readClaim v))) ⊢
       wp1 hl(v(&v) #()) ok :=
-    wp_full_above _ _ ▸ (above ∅).run (theory1 ∅) masks1 ∅ (readClaim v)
+    wp_full_above _ _ ▸ (above ∅).known_wp (theory1 ∅) masks1 ∅ (readClaim v)
   iapply exec
   iexact Hv
 
@@ -140,7 +140,7 @@ theorem cellInv_alloc_above (x : Loc) :
       fupd (level1 ∅).domain ((level1 ∅).dec known1) (level1 ∅).domain (level1 ∅).domain
         (cellInv U x) :=
   (PrivateReader.cellInv_alloc (level.interp World.known) x).trans
-    (((above ∅).subWorld known1).fupd_mask ((above ∅).subWorld known1).subset)
+    (((above ∅).fupdLe known1).fupd_mask ((above ∅).fupdLe known1).subset)
 
 /-! ## The program -/
 

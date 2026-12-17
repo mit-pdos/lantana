@@ -16,14 +16,14 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
 
 variable {S : NSet Nm} {d : K → PROP}
 
-theorem inv_acc_raw {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
+theorem tag_acc {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
     tag (PROP := PROP) k c ⊢ fupd S d E (NSet.diff E (NSet.single k))
       iprop(d c ∗ (d c -∗ fupd S d (NSet.diff E (NSet.single k)) E emp)) := by
   have hsplit := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkE)
   unfold fupd
   iintro #Htag ⟨Hw, HE⟩
   icases hsplit.1 $$ HE with ⟨HE, Hk⟩
-  icases ownI_open hkS $$ [Hw Hk] with ⟨Hw, Hd, HD⟩
+  icases tag_open hkS $$ [Hw Hk] with ⟨Hw, Hd, HD⟩
   · isplitl [Hw]
     · iexact Hw
     isplitr
@@ -37,7 +37,7 @@ theorem inv_acc_raw {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
   isplitl [Hd]
   · iexact Hd
   iintro Hd ⟨Hw, HE⟩
-  icases ownI_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
+  icases tag_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
   · isplitl [Hw]
     · iexact Hw
     isplitr
@@ -72,7 +72,7 @@ theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
     (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
   unfold fupd
   iintro Hd ⟨Hw, HE⟩
-  imod ownI_alloc_dep c N hfresh $$ [$Hw $Hd] with ⟨%k, %hk, Hw, #Htag⟩
+  imod tag_alloc_dep c N hfresh $$ [$Hw $Hd] with ⟨%k, %hk, Hw, #Htag⟩
   imodintro
   isplitl [Hw]
   · iexact Hw
@@ -107,7 +107,7 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
   iintro ⟨%k, %hk, #Htag⟩
   have hsub : NSet.Subset (NSet.diff E N) (NSet.diff E (NSet.single k)) :=
     fun k' h => ⟨h.1, fun hk' => h.2 (hk' ▸ hk)⟩
-  imod inv_acc_raw (d := d) (hNS k hk) (hNE k hk) $$ Htag with ⟨Hd, Hclose⟩
+  imod tag_acc (d := d) (hNS k hk) (hNE k hk) $$ Htag with ⟨Hd, Hclose⟩
   imod fupd_mask_subset (S := S) (d := d) hsub with Hrestore
   imodintro
   isplitl [Hd]
@@ -130,7 +130,7 @@ theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
   have hE := ownE_diff_sep (PROP := PROP) hNE
   unfold fupd
   iintro ⟨Hw, HE⟩
-  imod ownI_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
+  imod tag_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
   obtain ⟨hkS, hkN⟩ := hk
   have hN := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkN)
   icases hE.1 $$ HE with ⟨HE, HN⟩
@@ -147,7 +147,7 @@ theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
   isplitr [HN HD]
   · iexact Htag
   iintro Hd ⟨Hw, HE⟩
-  icases ownI_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
+  icases tag_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
   · isplitl [Hw]
     · iexact Hw
     isplitr

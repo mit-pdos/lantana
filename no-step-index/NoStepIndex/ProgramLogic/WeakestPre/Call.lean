@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # Calls
 
@@ -60,7 +60,7 @@ theorem wpStep_union {W : NSet Nm × Expr × (Val → PROP) → PROP}
     (a : NSet Nm × Expr × (Val → PROP)) : wpStep S d (C ∪ J) W a ⊢ wpStep S d J W a := by
   obtain ⟨E, e, Φ⟩ := a
   refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_trans)
-  refine or_elim wpPre_wpStep ((union_call _).1.trans (or_elim ?_ call_wpStep))
+  refine or_elim wpPre_wpStep ((call_union _).1.trans (or_elim ?_ call_wpStep))
   rw [call_eq]
   refine exists_elim fun ctx => exists_elim fun e' => pure_elim _ sep_elim_left fun h =>
     sep_elim_right.trans (pure_elim _ (C.not_value _ _ _ _) fun hv => ?_)

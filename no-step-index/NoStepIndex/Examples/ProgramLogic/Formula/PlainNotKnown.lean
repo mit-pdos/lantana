@@ -4,7 +4,7 @@ import NoStepIndex.HeapLang.Laws
 /-! # The plain weakest precondition at what is known is not a known claim
 
 The witness of a limit of `docs/two-foundations.md` §5: a known call claim gives the plain weakest
-precondition at what is known (`Theory.run`), and the converse fails, at the world of
+precondition at what is known (`Theory.known_plain`), and the converse fails, at the world of
 `Examples/ProgramLogic/Formula/World.lean`, for a load with the postcondition `True`
 (`not_known_of_plain`). The invariant `cellInv x` holds a claim that what is known reads as the
 cell `x ↦ #0`, so at what is known it gives the plain weakest precondition of the load `!x`; at
@@ -34,26 +34,26 @@ open HeapLangNotation
 open Ordinals
 
 /-- The top knowledge is global: it is the meet of nothing. -/
-theorem global_top : Global top := theory.global_true
+theorem generated_top : Global top := theory.generated_true
 
 /-- The mask without the invariants of the rank `0` in the namespace of every local name. -/
 abbrev hole : Mask := ⟨NSet.diff domain (nspace 0 NSet.univ), fun _ hk => hk.1⟩
 
 /-- The claim of the cell `x`: the value `#()`, at the mask `hole`, with the native
 postcondition `x ↦ #0`. -/
-abbrev cellClaim (x : Loc) : C := Encoded.claim (L := level) hole hl(#()) fun _ => pt x hl_val(#0)
+abbrev cellClaim (x : Loc) : C := Code.callClaim (L := level) hole hl(#()) fun _ => pt x hl_val(#0)
 
 /-- The invariant that holds the claim `cellClaim x` at the knowledge. -/
-abbrev cellInv (x : Loc) : Logic := (Encoded.call (L := level) (cellClaim x)).handle NSet.univ
+abbrev cellInv (x : Loc) : Logic := (Code.call (L := level) (cellClaim x)).handle NSet.univ
 
 /-- The claim of the load `!x`, at the full mask, with the postcondition `True`. -/
-abbrev loadClaim (x : Loc) : C := Encoded.claim (L := level) full hl(!#x) fun _ => Encoded.fact True
+abbrev loadClaim (x : Loc) : C := Code.callClaim (L := level) full hl(!#x) fun _ => Code.pure True
 
 variable (x : Loc)
 
 theorem cellClaim_post (G : Know) (v : Val) :
     level.eval G (callPost (cellClaim x) v) = iprop(x ↦ hl_val(#0)) :=
-  Encoded.eval_callPost_claim G hole hl(#()) _ v
+  Code.eval_callPost_callClaim G hole hl(#()) _ v
 
 theorem cellClaim_known : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (cellClaim x)) :=
   theory.known_of_plain masks ∅ fun _ _ =>
@@ -63,32 +63,32 @@ theorem cellClaim_run :
     World.known (Claim.inject (cellClaim x)) ⊢
       fupd domain (level.dec World.known) hole.val hole.val iprop(x ↦ hl_val(#0)) := by
   rw [← cellClaim_post x World.known hl_val(#())]
-  exact (theory.run masks ∅ _).trans (pwp_value_inv (v := hl_val(#())))
+  exact (theory.known_plain masks ∅ _).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
     x ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) domain domain (cellInv x) :=
-  (cellClaim_known x).trans ((Encoded.call (cellClaim x)).handle_alloc World.known
+  (cellClaim_known x).trans ((Code.call (cellClaim x)).handle_alloc World.known
     NSet.infinite_univ)
 
 theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
-  rw [plain, Theory.plainWp_claim]
+  rw [plain, Theory.plain_callClaim]
   iintro #H
-  imod (Encoded.call (cellClaim x)).handle_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
-  isimp only [Encoded.call_pred] at HC
+  imod (Code.call (cellClaim x)).handle_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
+  isimp only [Code.call_pred] at HC
   imod cellClaim_run x $$ HC with Hx
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ [Hx]
-  · isimp only [Encoded.call_pred]
+  · isimp only [Code.call_pred]
     iapply cellClaim_known x
     iexact Hx
   imodintro
-  isimp only [Encoded.fact_pred]
+  isimp only [Code.pure_pred]
   ipureintro
   trivial
 
 theorem cellInv_alloc_top : ⊢ fupd domain (level.dec top) domain domain (cellInv x) :=
-  true_intro.trans ((Encoded.call (cellClaim x)).handle_alloc top NSet.infinite_univ)
+  true_intro.trans ((Code.call (cellClaim x)).handle_alloc top NSet.infinite_univ)
 
 theorem load_stuck : ¬Reducible (hl(!#x), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
@@ -106,7 +106,7 @@ knowledge, where the invariant is free, and on the empty heap the load is stuck.
 theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (Claim.inject (loadClaim x))) := by
   intro h
   have hv : cellInv x ⊢ theory.valid top (Claim.inject (loadClaim x)) :=
-    h.trans (global_top.known_le_valid _)
+    h.trans (generated_top.known_le_valid _)
   rw [theory.valid_call masks ∅ top (loadClaim x)] at hv
   have none : toVal (callExpr (loadClaim x)) = Option.none := rfl
   unfold Claims.valid at hv
@@ -130,7 +130,7 @@ theorem not_known_of_plain : ¬(plain (loadClaim x) ⊢ World.known (Claim.injec
 
 theorem known_of_cell : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (loadClaim x)) := by
   refine theory.known_of_plain masks ∅ fun G _ => ?_
-  simp only [Encoded.fact_pred]
+  simp only [Code.pure_pred]
   iintro Hx
   iapply gwp_load $$ Hx
   iintro -
@@ -165,7 +165,7 @@ theorem not_negative_elim_plain :
 abbrev skipClaim : C := task hl_val(λ _, #()) hl_val(#())
 
 theorem skip_known : ⊢ World.known (Claim.inject skipClaim) :=
-  theory.known_intro_pure_step masks ∅ (E := full) (p := fun _ => Encoded.fact True)
+  theory.known_intro_pure_step masks ∅ (E := full) (p := fun _ => Code.pure True)
     (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     (fun _ _ => (pure_intro True.intro).trans

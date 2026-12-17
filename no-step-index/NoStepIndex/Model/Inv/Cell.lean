@@ -10,7 +10,7 @@ import Iris.Algebra.Updates
 (pending, then a label agreed for ever), a disabled token and an enabled token, each exclusive.
 It is built from library algebras, so it is a discrete unital resource algebra by instance
 search; the laws here are all that the invariant library needs of a cell. A cell for every name
-makes the slots of a registry (`Model/Inv/Slots.lean`). -/
+makes the slots of a registry (`Model/Inv/Cells.lean`). -/
 
 noncomputable section
 

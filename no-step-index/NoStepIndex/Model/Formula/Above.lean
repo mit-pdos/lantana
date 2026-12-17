@@ -5,7 +5,7 @@ import NoStepIndex.Model.Formula.Theory
 A level `L'` of a higher rank over the same signatures is above a level `L` at a knowledge `K₀`
 of `L` (`Level.Above`) when its formulas of the ranks below `Rank.succ r` read as `L` reads them
 at `K₀`. Then `K₀` fits at `Rank.succ r`, and every world of `L'` extends the world of `L` at
-`K₀` (`Level.Above.subWorld`), so a library imports what holds below as it is
+`K₀` (`Level.Above.fupdLe`), so a library imports what holds below as it is
 (`ProgramLogic/Formula/Import.lean`). `Level.above` builds such a level from algebras at every
 knowledge that fits at `Rank.succ r`, as what is known in a supported theory does. The mask map
 above (`MaskMap.above`) reads a code as the names read below and those of the ranks from
@@ -34,7 +34,7 @@ structure Level.Above (L : Level S A B GF r) (K₀ : Know) (L' : Level S A B GF 
   /-- The rank above is higher. -/
   lt : r < r'
   /-- The formulas of the ranks below `Rank.succ r` read as `L` reads them at `K₀`. -/
-  rest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K₀ s u
+  rest_equiv : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K₀ s u
 
 namespace Level.Above
 variable {L : Level S A B GF r} {K₀ : Know} {L' : Level S A B GF r'} (h : L.Above K₀ L')
@@ -44,15 +44,15 @@ include h
 knowledge at its claim, and the reading of the other ranks fits. -/
 theorem fitsAll : FitsAll (Rank.succ r) K₀ := fun k =>
   have e : L'.rest r (Form.ofClaim k) = L.interp K₀ r (Form.ofClaim k) :=
-    BI.equiv_iff.2 (h.rest r (Rank.lt_succ r) (Form.ofClaim k))
+    BI.equiv_iff.2 (h.rest_equiv r (Rank.lt_succ r) (Form.ofClaim k))
   (e.trans ((L.interp_self K₀ _).trans (L.eval_ofClaim K₀ k))) ▸ L'.fits_rest r _
 
 theorem fits_eval (p : Fm) : Fits r' (L.eval K₀ p) :=
   (L.fits_eval h.fitsAll p).mono (Rank.succ_le_iff.2 h.lt)
 
-theorem subWorld [InvIn GF (Form S A)] (G : Claim S A (Carrier B GF r') → IProp I B GF) :
-    SubWorld L.domain (L.dec K₀) L'.domain (L'.dec G) :=
-  L.subWorld L' h.lt h.rest G
+theorem fupdLe [InvIn GF (Form S A)] (G : Claim S A (Carrier B GF r') → IProp I B GF) :
+    FUpdLe L.domain (L.dec K₀) L'.domain (L'.dec G) :=
+  L.fupdLe L' h.lt h.rest_equiv G
 
 end Level.Above
 
@@ -87,7 +87,7 @@ theorem Level.above_rest_of_not_lt {s : I} (hs : ¬s < Rank.succ r)
 
 theorem Level.above_above (hr : r < r') : L.Above K₀ (L.above K₀ hK₀ H) where
   lt := hr
-  rest _ hs u := .of_eq (L.above_rest_of_lt K₀ hK₀ H hs u)
+  rest_equiv _ hs u := .of_eq (L.above_rest_of_lt K₀ hK₀ H hs u)
 
 end Above
 

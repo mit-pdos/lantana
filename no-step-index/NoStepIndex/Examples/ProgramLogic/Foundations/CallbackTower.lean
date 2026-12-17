@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.ProgramLogic.Combined.AtRank
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower
@@ -75,12 +75,12 @@ abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF (WithNative Cell
 
 /-- The claims are at the level `Rank.succ r`: world satisfaction over the names below
 `Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`). -/
-theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
-  wsat _ hG := haveI := worldDec_decBelow hG; fits_wsat
-  mask _ := NSet.Subset.refl _
-  post _ _ _ _ := fits_true _
-  state σ := fits_heapInterp _ (heapOf σ)
-  fork _ := fits_true _
+theorem level : (cells (B := B) r).tasks.AtRank (Rank.succ r) where
+  fits_wsat _ hG := haveI := worldDec_decBelow hG; fits_wsat
+  mask_subset _ := NSet.Subset.refl _
+  fits_post _ _ _ _ := fits_true _
+  fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
+  fits_forkPost _ := fits_true _
 
 /-- The layout realizes the interface: the decoder at the label of a cell is its body, by
 definition. -/
@@ -154,7 +154,7 @@ theorem outer_alloc :
   invP_alloc NSet.infinite_univ (nspace_subset_below (Rank.lt_succ _))
 
 /-- Run the task of the client: open its invariant, keep the task, close the invariant, and run
-the task over the domain of the client (`pwp_weaken_below`). -/
+the task over the domain of the client (`pwp_mono_below`). -/
 theorem outer_run :
     outer r P t ⊢ pwp (outerDomain r) (dec (taskDec r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
       (fun _ => iprop(True)) := by
@@ -170,7 +170,7 @@ theorem outer_run :
   have lift : (cells (B := B) r).closed hl(v(&t) #()) ⊢
       pwp (outerDomain r) (dec (taskDec r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
         (fun _ => iprop(True)) :=
-    pwp_weaken_below (Rank.le_succ (Rank.succ r)) (CallSpec.le_refl _)
+    pwp_mono_below (Rank.le_succ (Rank.succ r)) (CallSpec.le_refl _)
       (below_mono (Rank.le_succ (Rank.succ r)))
   iapply lift
   iapply Layout.run_task (L := cells (B := B) r)

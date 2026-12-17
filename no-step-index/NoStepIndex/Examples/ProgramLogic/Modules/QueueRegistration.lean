@@ -6,7 +6,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 The registration rule of `Examples/ProgramLogic/Modules/Registration.lean` for the queue of
 `Examples/ProgramLogic/Modules/Queue.lean` (`docs/two-foundations.md` §5). The indexed rule is
 proved once, by the coinduction of what is known in the theory on the keys of the claims of the
-callbacks (`Theory.known_coind_map`): at a global knowledge that contains them, each body is
+callbacks (`Theory.known_cofix_map`): at a global knowledge that contains them, each body is
 given the instance of that knowledge and the hypothesis of coinduction, and the β-step of the call
 is the guard of validity (`Theory.valid_of_pure_step`). -/
 
@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
-open QueueLibrary.Code (putV runTaskV)
+open QueueLibrary.Programs (putV runTaskV)
 open Modules.Queue Modules.Registration
 
 /-- The indexed registration rule of the queue by knowledge, by coinduction on the family of the
@@ -27,11 +27,11 @@ claims of the callbacks, each from its resource. -/
 theorem groupRegistration :
     GroupRegistration isQueue (isTask Formula.World.known) putV runTaskV where
   register _ _ f a _ beta body :=
-    theory.known_coind_map (fun j => Claim.inject (task (f j) (a j))) fun G hG hD j =>
-      (body domain (level.dec G) (callsIface level masks ∅ G) (isTask G) (sendAt hG _)
+    theory.known_cofix_map (fun j => Claim.inject (task (f j) (a j))) fun G hG hD j =>
+      (body domain (level.dec G) (callsRelative level masks ∅ G) (isTask G) (sendAt hG _)
         (pollAt hG _ (callAt G)) (callAt G) (fun g b => hG.known_le (Claim.inject (task g b)))
         hD j).trans (theory.valid_of_pure_step masks ∅ (E := full)
-          (p := fun _ => Encoded.fact True) (beta j))
+          (p := fun _ => Code.pure True) (beta j))
 
 theorem registration : Registration isQueue (isTask Formula.World.known) putV runTaskV :=
   groupRegistration.registration

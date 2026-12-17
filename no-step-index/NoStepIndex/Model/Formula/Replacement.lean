@@ -11,7 +11,7 @@ positive ones and from `X` to `K` at the negative ones (`Moves.to_replaceLocal`)
 (`Moves.of_replaceLocal`). A library gives its own family: the calls give the plain weakest
 preconditions at what is known (`ProgramLogic/Formula/Replacement.lean`). With no claim of one
 sign, a predicate goes from what is known to every global knowledge, or back
-(`Theory.Global.positive`, `Theory.Global.negative`). See `docs/two-foundations.md` §5,
+(`Theory.Generated.positive`, `Theory.Generated.negative`). See `docs/two-foundations.md` §5,
 "Positions and replacement". -/
 
 namespace NoStepIndex
@@ -27,7 +27,7 @@ open Formula.Notation
 /-! ## The keys of one fragment -/
 
 section OneFragment
-variable {F : Fragment.{max u v}} [FragmentIn F A] {s : Polarity Key} {P : PredK} {K : Know}
+variable {F : Fragment.{max u v}} [FragmentIn F A] {s : Polarity Cl} {P : PredK} {K : Know}
   {X : Local F → IProp I B GF}
 
 /-- A knowledge and the same with the keys of one fragment replaced by `X` are related along `s`
@@ -67,19 +67,19 @@ end OneFragment
 
 /-! ## What is known and a global knowledge -/
 
-section Global
-variable {L : Level S A B GF r} {T : Theory L} {G : Know} {s : Polarity Key} {P : PredK}
+section Generated
+variable {L : Level S A B GF r} {T : Theory L} {G : Know} {s : Polarity Cl} {P : PredK}
 
 /-- A predicate that moves along a polarity with no negative claim goes from what is known to
 every global knowledge. -/
-theorem Formula.Theory.Global.positive (hG : T.Global G) (hP : Moves s P) (h : ∀ k, ¬ s.neg k) :
-    P T.known ⊢ P G :=
+theorem Formula.Theory.Generated.positive (hG : T.Generated G) (hP : Moves s P)
+    (h : ∀ k, ¬ s.neg k) : P T.known ⊢ P G :=
   hP.elim (fun k _ => hG.known_le k) fun k hk => (h k hk).elim
 
-theorem Formula.Theory.Global.negative (hG : T.Global G) (hP : Moves s P) (h : ∀ k, ¬ s.pos k) :
-    P G ⊢ P T.known :=
+theorem Formula.Theory.Generated.negative (hG : T.Generated G) (hP : Moves s P)
+    (h : ∀ k, ¬ s.pos k) : P G ⊢ P T.known :=
   hP.elim (fun k hk => (h k hk).elim) fun k _ => hG.known_le k
 
-end Global
+end Generated
 
 end NoStepIndex

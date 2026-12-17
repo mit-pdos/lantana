@@ -53,11 +53,11 @@ abbrev full : Mask := MaskAt.full 0
 variable (L : Level nodes asks OneShot GF (0 : Nat))
 
 /-- The theory: the judgment of the stored updates at the one slot. -/
-def theory : Theory L := ⟨fun _ => updatesJudgment L masks⟩
+def theory : Theory L := ⟨fun _ => updatesValidity L masks⟩
 
 instance : Updates (theory L) masks := ⟨⟨rfl⟩⟩
 
-instance : (theory L).Supported := ⟨fun _ => updatesJudgment_supported L masks _⟩
+instance : (theory L).PreservesFits := ⟨fun _ => updatesValidity_preservesFits L masks _⟩
 
 variable {L}
 
@@ -88,12 +88,12 @@ theorem tokState_shot : tokState ⊢ (|==> ownBase OneShot.shot : UProp) := by
 
 /-- The native code of the token state, with its meaning stated, so that the proof mode sees it
 where the invariant is opened. -/
-abbrev cell : Encoded L := (Encoded.native tokState HasRank.fits).stated fun _ => tokState
+abbrev cell : Code L := (Code.native tokState HasRank.fits).stated fun _ => tokState
 
 variable [Handles L] {N : Name → Prop}
 
 /-- The stored update at the full mask that allocates the invariant of the cell in `N`. -/
-def allocCell (N : Name → Prop) : Encoded L := Encoded.storedUpdate full full (cell.inv N)
+def allocCell (N : Name → Prop) : Code L := Code.storedUpdate full full (cell.inv N)
 
 /-- The pending token gives the stored update that allocates the invariant holding it: at every
 global knowledge the invariant is allocated at its decoder. -/
@@ -122,11 +122,11 @@ theorem allocCell_run (hN : NSet.Infinite N) :
 
 /-- Consequence, by the known stored update at every global knowledge: a known stored update and a
 resource give the known stored update of a postcondition that follows from theirs. -/
-example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Encoded L}
-    (h : ∀ G, (theory L).Global G →
+example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Code L}
+    (h : ∀ G, (theory L).Generated G →
       R ∗ P.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (Q.pred G)) :
-    R ∗ (Encoded.storedUpdate E₁ E₂ P).pred (theory L).known ⊢
-      (Encoded.storedUpdate E₁ E₃ Q).pred (theory L).known :=
+    R ∗ (Code.storedUpdate E₁ E₂ P).pred (theory L).known ⊢
+      (Code.storedUpdate E₁ E₃ Q).pred (theory L).known :=
   (theory L).storedUpdate_intro masks fun G hG =>
     (sep_mono_right (hG.storedUpdate_le_valid masks E₁ E₂ P)).trans <|
       fupd_frame_left.trans (fupd_elim (h G hG))

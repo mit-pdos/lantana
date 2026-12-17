@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.Model.Knowledge.Measure
 
@@ -46,47 +46,47 @@ variable {A} {lt : C → C → Prop} {S : NSet Nm} {G : C → PROP} {c : C}
 theorem tvalid_intro {P : PROP}
     (h : A.RunsBelow lt S G c → P ⊢ A.total S G c) :
     P ⊢ A.tvalid lt S G c :=
-  Lattice.le_guard (M := PROP) h
+  Lattice.le_pureImp (M := PROP) h
 
 theorem tvalid_elim (h : A.RunsBelow lt S G c) :
     A.tvalid lt S G c ⊢ A.total S G c :=
-  Lattice.guard_le (M := PROP) h _
+  Lattice.pureImp_le (M := PROP) h _
 
 /-- For a well-founded order, a claim of a totally consistent knowledge gives its total judgment, by
 induction on the order. -/
-theorem TConsistent.twp (hwf : WellFounded lt) (hG : A.TConsistent lt S G) (c : C) :
+theorem TConsistent.total (hwf : WellFounded lt) (hG : A.TConsistent lt S G) (c : C) :
     G c ⊢ A.total S G c :=
   Lattice.le_of_le_measured hwf (T := A.total S) (y := G) hG c
 
 variable (A) in
 /-- The global knowledges of total correctness: those that total validity generates. -/
-abbrev TGlobal (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
-  Generated (A.tvalid lt S) G
+abbrev TGenerated (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
+  Lattice.Generated (A.tvalid lt S) G
 
 variable (A) in
 /-- What is known of total correctness for the order `lt`. It says something about termination only
-for a well-founded `lt` (`tknown_twp`): with `lt c c` the claim `c` is known from anything
-(`tknown_fix` with the hypothesis itself). -/
+for a well-founded `lt` (`tknown_total`): with `lt c c` the claim `c` is known from anything
+(`tknown_cofix` with the hypothesis itself). -/
 def tknown (lt : C → C → Prop) (S : NSet Nm) : C → PROP := Lattice.known (A.tvalid lt S)
 
 /-- Use: for a well-founded order, a known claim gives its total judgment at what is known. -/
-theorem tknown_twp (hwf : WellFounded lt) (c : C) :
+theorem tknown_total (hwf : WellFounded lt) (c : C) :
     A.tknown lt S c ⊢ A.total S (A.tknown lt S) c :=
-  TConsistent.twp hwf (Lattice.known_consistent (V := A.tvalid lt S)) c
+  TConsistent.total hwf (Lattice.known_consistent (V := A.tvalid lt S)) c
 
 /-- Introduction: a claim is known if it gives its total judgment at every global knowledge at which
 the claims below it are runnable. -/
 theorem tknown_intro {P : PROP}
-    (h : ∀ G, A.TGlobal lt S G → A.RunsBelow lt S G c →
+    (h : ∀ G, A.TGenerated lt S G → A.RunsBelow lt S G c →
       P ⊢ A.total S G c) : P ⊢ A.tknown lt S c :=
-  NoStepIndex.known_intro fun G hG => tvalid_intro (h G hG)
+  NoStepIndex.Lattice.known_intro fun G hG => tvalid_intro (h G hG)
 
 /-- Coinduction for one claim: `P` entails `c` if it entails its total judgment at every global
 knowledge of which it entails `c` and at which the claims below `c` are runnable. -/
-theorem tknown_fix {P : PROP}
-    (h : ∀ G, A.TGlobal lt S G → (P ⊢ G c) → A.RunsBelow lt S G c →
+theorem tknown_cofix {P : PROP}
+    (h : ∀ G, A.TGenerated lt S G → (P ⊢ G c) → A.RunsBelow lt S G c →
       P ⊢ A.total S G c) : P ⊢ A.tknown lt S c :=
-  NoStepIndex.known_fix fun G hG hP => tvalid_intro (h G hG hP)
+  NoStepIndex.Lattice.known_cofix fun G hG hP => tvalid_intro (h G hG hP)
 
 end Claims
 

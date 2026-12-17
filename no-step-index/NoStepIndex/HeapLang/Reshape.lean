@@ -155,18 +155,18 @@ instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
 
 /-! ## A pure step at the first redex, for any pre-fixed point -/
 
-section reshapeFixedPoint
+section reshapePreFixedPoint
 
 variable {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
-theorem wpPre_fp_pure_reshape {W : NSet Nm × Exp × (Val → PROP) → PROP}
+theorem wpPre_fold_pure_reshape {W : NSet Nm × Exp × (Val → PROP) → PROP}
     (hW : ∀ a, wpPre S d W a ⊢ W a) [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
     W (E, ctx r', Φ) ⊢ W (E, e, Φ) := by
   have := h.context
   rw [← h.fill_eq]
-  exact wpPre_fp_pure_steps hW ((Language.pureExec_fill ctx hp).pureExec hφ)
+  exact wpPre_fold_pure_steps hW ((Language.pureExec_fill ctx hp).pureExec hφ)
 
-end reshapeFixedPoint
+end reshapePreFixedPoint
 
 /-! ## Evaluation contexts and pure steps of `gwp` and `pwp`
 
@@ -230,7 +230,7 @@ omit [BIAffine PROP] in
 specification at `⊥`; `gwp_bind_reshape` keeps the hypotheses. -/
 theorem pwp_bind_reshape [h : Reshape e ctx r] :
     pwp S d J ⊥ E r (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E e Φ :=
-  pwp_of_bot.trans gwp_bind_reshape
+  gwp_of_pwp_bot.trans gwp_bind_reshape
 
 theorem pwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
     pwp S d J X E (ctx r') Φ ⊢ pwp S d J X E e Φ :=
@@ -272,16 +272,16 @@ theorem gwp_seq {r g : NSet Nm × Exp × (Val → PROP) → PROP} :
   refine Entails.trans (gwp_mono fun v => ?_) (gwp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
   refine Entails.trans ?_
-    (wpPre_fp_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
+    (wpPre_fold_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
   refine Entails.trans ?_
-    (wpPre_fp_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
+    (wpPre_fold_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
   exact .rfl
 
 /-- Sequencing with the first expression at the empty hypothesis, the common case in a `pwp`
 goal. -/
 theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
     pwp S d J ⊥ E e₁ (fun _ => pwp S d J X E e₂ Φ) ⊢ pwp S d J X E hl(&e₁; &e₂) Φ :=
-  pwp_of_bot.trans gwp_seq
+  gwp_of_pwp_bot.trans gwp_seq
 
 end seq
 

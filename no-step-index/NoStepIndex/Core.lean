@@ -12,23 +12,23 @@ import NoStepIndex.Model.Inv.WSat
 import NoStepIndex.Model.Inv.FUpd
 import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Soundness
-import NoStepIndex.Model.Inv.WorldOrder
+import NoStepIndex.Model.Inv.FUpdLe
 import NoStepIndex.Model.Inv.Cell
-import NoStepIndex.Model.Inv.Slots
+import NoStepIndex.Model.Inv.Cells
 import NoStepIndex.Model.Inv.Flat
 import NoStepIndex.Model.Heap.HeapCam
 import NoStepIndex.Model.Heap.Heap
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
-import NoStepIndex.ProgramLogic.Judgment.Core
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.Closure
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.Link
-import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
+import NoStepIndex.ProgramLogic.WeakestPre.Core
+import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
+import NoStepIndex.ProgramLogic.WeakestPre.Step
+import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+import NoStepIndex.ProgramLogic.WeakestPre.Call
+import NoStepIndex.ProgramLogic.WeakestPre.Link
+import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
+import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
 -- and saved propositions; invariants and the heap in the tower; the judgment in the tower
 import NoStepIndex.Model.Tower.Rank
@@ -45,7 +45,7 @@ import NoStepIndex.Model.Ghost.Saved
 import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.InvTower.Below
 import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.InvTower.WorldOrder
+import NoStepIndex.Model.InvTower.FUpdLe
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
@@ -59,12 +59,12 @@ import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Model.Knowledge.Monotone
 import NoStepIndex.Model.Knowledge.Measure
 import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
+import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- The combination: what is known is stored at the rank it speaks of; claims in the tower
-import NoStepIndex.Model.Combined.Support
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.Model.Combined.KnownFits
+import NoStepIndex.ProgramLogic.Combined.AtRank
 -- The formula layer, with no language: fragments, formulas and their reading at a level,
 -- judgments, theories and the one knowledge of an assembly, codes, the connectives, binder codes,
 -- invariants and the fragment of their handles, replacement at the keys of one fragment, the level
@@ -72,7 +72,7 @@ import NoStepIndex.ProgramLogic.Combined.AtLevel
 import NoStepIndex.Model.Formula.Syntax
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
-import NoStepIndex.Model.Formula.Logic
+import NoStepIndex.Model.Formula.Connectives
 import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.Model.Formula.Replacement
@@ -102,5 +102,5 @@ consistent knowledge (§3); their combination (§4); above it (§5), the formula
 updates and the calls; and the instance, HeapLang. Each group before the instance holds modules
 that use its foundation, as `scripts/check-layers.py` computes it (rule R6): the base neither,
 the next two one each, and the others both, so a directory may be split between groups.
-`lake build NoStepIndex.Theory` builds the theory without the examples.
+`lake build NoStepIndex.Core` builds the theory without the examples.
 -/

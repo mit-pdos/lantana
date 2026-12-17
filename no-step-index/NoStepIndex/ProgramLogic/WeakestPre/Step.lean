@@ -1,11 +1,11 @@
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
+import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # One step and the closure
 
 One step of the weakest precondition against a call specification `J` (`wpStep S d J`): after a
 masked update, a step of the program (`wpPre S d`) or a call of `J` (`CallSpec.call`). The weakest
-precondition (`ProgramLogic/Judgment/Judgment.lean`) is generalized parameterized coinduction of
+precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`) is generalized parameterized coinduction of
 this step up to the closure `wpClo S d`: bind, the weakening of the mask and of the postcondition,
 and a masked update in front, none of which depends on `J`. Bind and weakening move under one step,
 of the program and of a call alike, so the closure is weakly compatible with the step
@@ -55,9 +55,9 @@ theorem call_wpStep : J.call W (E, e, Φ) ⊢ wpStep S d J W (E, e, Φ) :=
 
 theorem wpStep_empty :
     wpStep S d ∅ W (E, e, Φ) ⊣⊢ fupd S d E E (wpPre S d W (E, e, Φ)) :=
-  ⟨fupd_mono (or_elim .rfl ((CallSpec.empty_call _).trans false_elim)), fupd_mono or_intro_l⟩
+  ⟨fupd_mono (or_elim .rfl ((CallSpec.call_empty _).trans false_elim)), fupd_mono or_intro_l⟩
 
-theorem wpStep_mono_iface {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J')
+theorem wpStep_mono_callSpec {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J')
     (a : NSet Nm × Expr × (Val → PROP)) : wpStep S d J W a ⊢ wpStep S d J' W a := by
   obtain ⟨E, e, Φ⟩ := a
   exact fupd_mono (or_mono .rfl (CallSpec.call_le h _))
@@ -120,7 +120,7 @@ theorem wpStep_weaken {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) →
 /-- Monotonicity of one step in its world, call specification, mask and postcondition: the masked
 updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), and the continuation (`hW`), the
 forked threads (`hfork`) and the family that a call mentions (`hmono`) are carried over. -/
-theorem wpStep_mono_world_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
+theorem wpStep_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hJ : J ≤ J') (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v)
@@ -128,7 +128,7 @@ theorem wpStep_mono_world_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec P
     (hmono : ∀ a, W a ⊢ W' a) :
     wpStep S d J W (E, e, Φ) ⊢ wpStep S' d' J' W' (E', e, Φ') :=
   (hfupd _ _ _).trans <| (fupd_mask_mono hE).trans <| fupd_mono <|
-    or_mono (wpPre_mono_world_post hfupd hE hΦ hW hfork) <| (CallSpec.call_le hJ _).trans <|
+    or_mono (wpPre_mono_fupdLe_post hfupd hE hΦ hW hfork) <| (CallSpec.call_le hJ _).trans <|
       sep_emp.2.trans <| J'.call_bind (fun e => e) hE (fun e => sep_emp.1.trans (hW e)) hmono
 
 end wpStep
@@ -216,7 +216,7 @@ theorem weakenClo_wpClo (a : NSet Nm × Expr × (Val → PROP)) :
 theorem fupdClo_wpClo (a : NSet Nm × Expr × (Val → PROP)) : fupdClo S d W a ⊢ wpClo S d W a :=
   or_intro_r.trans or_intro_r
 
-theorem wpClo_mono_world {S' : NSet Nm} {d' : K → PROP}
+theorem wpClo_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (a : NSet Nm × Expr × (Val → PROP)) : wpClo S d W a ⊢ wpClo S' d' W a := by
   obtain ⟨E₀, e₀, Φ₀⟩ := a

@@ -32,12 +32,12 @@ abbrev input (f : Val) : C := task f hl_val(#())
 
 /-- The claim of a returned function: the call `g #()` returns `#42`. -/
 abbrev returned (g : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&g) #()) fun v => Encoded.fact (v = hl_val(#42))
+  Code.callClaim (L := level) full hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
 
 /-- The claim of the decorator `m` at the input `f`: the call `m f` returns a function `g` with
 the claim `returned g`, a call leaf of its postcondition. -/
 abbrev decorated (m f : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&m) v(&f)) fun g => Encoded.call (returned g)
+  Code.callClaim (L := level) full hl(v(&m) v(&f)) fun g => Code.call (returned g)
 
 /-- The contract of a decorator `m` at the knowledge `G`: persistently, for every value `f`, the
 claim `input f` against the claim `decorated m f`. -/
@@ -46,9 +46,9 @@ abbrev contract (m : Val) (G : Know) : Logic :=
 
 /-- The code of the contract: its input is a call leaf on the left of a wand, its output a call
 leaf on its right. Its meaning is stated. -/
-abbrev contractCode (m : Val) : Encoded level :=
-  (Encoded.forallData fun f : Val =>
-    (Encoded.call (input f)).wand (Encoded.call (decorated m f))).box.stated (contract m)
+abbrev contractCode (m : Val) : Code level :=
+  (Code.forallData fun f : Val =>
+    (Code.call (input f)).wand (Code.call (decorated m f))).box.stated (contract m)
 
 /-! ## The contract moves along its polarity -/
 
@@ -66,8 +66,8 @@ an output differ in their postconditions, a fact and a call leaf. -/
 theorem input_ne_decorated (m f g : Val) :
     (Claim.inject (input f) : Key) ≠ Claim.inject (decorated m g) := by
   intro h
-  have h' : (Encoded.fact (L := level) True).form =
-      (Encoded.call (L := level) (returned hl_val(#()))).form :=
+  have h' : (Code.pure (L := level) True).form =
+      (Code.call (L := level) (returned hl_val(#()))).form :=
     congrArg (fun a : C => callPost a hl_val(#())) (Claim.inject_injective h)
   cases h'
 
@@ -90,14 +90,14 @@ known claim in the postcondition of the output. -/
 abbrev contractWp (m : Val) : Logic := iprop(□ ∀ f : Val, inputWp f -∗ decoratedWp m f)
 
 theorem plainWp_input (f : Val) : plain (input f) = inputWp f :=
-  congrArg (wp full _) (funext fun _ => (Encoded.fact (L := level) True).read World.known)
+  congrArg (wp full _) (funext fun _ => (Code.pure (L := level) True).read World.known)
 
 theorem plainWp_decorated (m f : Val) : plain (decorated m f) = decoratedWp m f :=
-  congrArg (wp full _) (funext fun g => (Encoded.call (L := level) (returned g)).read World.known)
+  congrArg (wp full _) (funext fun g => (Code.call (L := level) (returned g)).read World.known)
 
 theorem contract_plainWp (m : Val) :
     contract m World.plainKnown = contractWp m := by
-  simp only [contract, Theory.plainKnown_call, plainWp_input, plainWp_decorated]
+  simp only [contract, Theory.plainKnown_inject, plainWp_input, plainWp_decorated]
 
 theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ World.known (Claim.inject (input f))) :
     contract m World.known ⊢ contractWp m := by
@@ -141,7 +141,7 @@ theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnow
   refine ((moves_contract m).to_replaceLocal (X := outputsWp m) (fun a ha => ?_)
     (fun a ha => ?_)).trans ?_
   · rw [outputsWp, ite_eq_left ha]
-    exact theory.run masks ∅ a
+    exact theory.known_plain masks ∅ a
   · obtain ⟨f, hf⟩ := ha
     obtain rfl := Claim.inject_injective hf
     rw [hin]
@@ -154,8 +154,8 @@ abbrev contractRun (m : Val) : Logic :=
 
 theorem withdraw_run (m : Val) : contract m World.known ⊢ contractRun m :=
   (withdraw_known_input m).trans <| intuitionistically_mono <| forall_mono fun _ =>
-    wand_mono_right <| pwp_mono fun g => Encoded.execute (T := theory) (masks := masks) (J := ∅)
-      full hl(v(&g) #()) fun v => Encoded.fact (v = hl_val(#42))
+    wand_mono_right <| pwp_mono fun g => Theory.known_wp (T := theory) (masks := masks) (J := ∅)
+      full hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
 
 /-! ## A decorator that satisfies the contract -/
 
@@ -171,10 +171,10 @@ theorem returned_known (f : Val) :
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   iintro Hf
   hl_bind
-  iapply pwp_wand (Φ := fun _ => (Encoded.fact (L := level) True).pred G)
+  iapply pwp_wand (Φ := fun _ => (Code.pure (L := level) True).pred G)
   isplitl [Hf]
-  · iapply pwp_of_claim (L := level) masks ∅ (G := G) (E := full)
-      (p := fun _ => Encoded.fact True) rfl
+  · iapply pwp_of_callClaim (L := level) masks ∅ (G := G) (E := full)
+      (p := fun _ => Code.pure True) rfl
     have hi : World.known (Claim.inject (input f)) ⊢ G (Claim.inject (input f)) :=
       hG.known_le _
     iapply hi
@@ -182,7 +182,7 @@ theorem returned_known (f : Val) :
   iintro %v -
   hl_pures
   hl_value
-  rw [Encoded.fact_pred]
+  rw [Code.pure_pred]
   ipureintro
   rfl
 
@@ -195,7 +195,7 @@ theorem decorated_known (f : Val) :
   hl_value
   have h : World.known (Claim.inject (input f)) ⊢ G (Claim.inject (returned (wrapped f))) :=
     (returned_known f).trans (hG.known_le _)
-  rw [Encoded.call_pred]
+  rw [Code.call_pred]
   iapply h
   iexact H
 

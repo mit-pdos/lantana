@@ -91,10 +91,10 @@ theorem sup_le_sup_right {x y z : L} (h : x ≤ y) : x ⊔ z ≤ y ⊔ z := sup_
 theorem bot_sup_eq (x : L) : ⊥ ⊔ x = x :=
   le_antisymm (sup_le (bot_le x) (le_refl x)) le_sup_right
 
-theorem sup_eq_left {x y : L} (h : y ≤ x) : x ⊔ y = x :=
+theorem sup_of_le_left {x y : L} (h : y ≤ x) : x ⊔ y = x :=
   le_antisymm (sup_le (le_refl x) h) le_sup_left
 
-theorem sup_idem (x : L) : x ⊔ x = x := sup_eq_left (le_refl x)
+theorem sup_idem (x : L) : x ⊔ x = x := sup_of_le_left (le_refl x)
 
 theorem inf_le_left {x y : L} : x ⊓ y ≤ x := sInf_le (.inl rfl)
 

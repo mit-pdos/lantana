@@ -117,34 +117,34 @@ variable {I : Type u} [Rank I] {S : Signature.{max u v}} {B : Type v} [UCMRA B]
   (L : Level S toyAsks B GF r)
 
 /-- A claim that a formula holds is valid at a knowledge where the formula reads. -/
-def holdsJudgment : Judgment L holdsFrag where
+def holdsValidity : Validity L holdsFrag where
   valid _ G a := L.eval G (a.kids ⟨⟩)
 
 /-- A claim of a pure fact is valid when the fact holds. -/
-def factJudgment : Judgment L factFrag where
+def factValidity : Validity L factFrag where
   valid _ _ a := iprop(⌜a.op.down⌝)
 
 /-- The toy theory: each judgment at its slot. -/
 def toyTheory : Theory L where
-  rule
-    | .holds => holdsJudgment L
-    | .fact => factJudgment L
+  validity
+    | .holds => holdsValidity L
+    | .fact => factValidity L
 
-instance : JudgmentIn (toyTheory L) (holdsJudgment L) := ⟨rfl⟩
+instance : ValidityIn (toyTheory L) (holdsValidity L) := ⟨rfl⟩
 
-instance : JudgmentIn (toyTheory L) (factJudgment L) := ⟨rfl⟩
+instance : ValidityIn (toyTheory L) (factValidity L) := ⟨rfl⟩
 
-instance : (toyTheory L).Supported where
-  slot
+instance : (toyTheory L).PreservesFits where
+  validity_preservesFits
     | .holds => fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
     | .fact => fun _ _ a => fits_pure _ a.op.down
 
 /-- The claim that the code `p` holds. -/
-abbrev holdsCode (p : Encoded L) : Encoded L :=
-  Encoded.ask (F := holdsFrag) HoldsOp.holds fun _ => p
+abbrev holdsCode (p : Code L) : Code L :=
+  Code.ask (F := holdsFrag) HoldsOp.holds fun _ => p
 
 /-- The claim of the fact `φ`. -/
-abbrev factCode (φ : Prop) : Encoded L := Encoded.ask (F := factFrag) ⟨φ⟩ nofun
+abbrev factCode (φ : Prop) : Code L := Code.ask (F := factFrag) ⟨φ⟩ nofun
 
 variable {L}
 
@@ -161,16 +161,16 @@ example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
 
 /-- A true fact is known, from nothing. -/
 example : ⊢ (factCode L True).pred (toyTheory L).known :=
-  (toyTheory L).known_inject_intro (factJudgment L) fun _ _ => pure_intro trivial
+  (toyTheory L).known_inject_intro (factValidity L) fun _ _ => pure_intro trivial
 
 /-- A known claim that a code holds gives the meaning of the code at what is known. -/
-example (p : Encoded L) : (holdsCode L p).pred (toyTheory L).known ⊢ p.pred (toyTheory L).known :=
-  p.read _ ▸ (toyTheory L).known_inject_elim (holdsJudgment L) _
+example (p : Code L) : (holdsCode L p).pred (toyTheory L).known ⊢ p.pred (toyTheory L).known :=
+  p.read _ ▸ (toyTheory L).known_inject_elim (holdsValidity L) _
 
 /-- The uses nest: a known claim that a fact is known gives the fact. -/
 example (φ : Prop) : (holdsCode L (factCode L φ)).pred (toyTheory L).known ⊢ ⌜φ⌝ :=
-  ((toyTheory L).known_inject_elim (holdsJudgment L) _).trans
-    ((toyTheory L).known_inject_elim (factJudgment L) _)
+  ((toyTheory L).known_inject_elim (holdsValidity L) _).trans
+    ((toyTheory L).known_inject_elim (factValidity L) _)
 
 example : Stratified (L.interp (toyTheory L).known) := inferInstance
 

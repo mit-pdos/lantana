@@ -11,10 +11,10 @@ ordinals, the heap as the base, the handles of invariants and the connectives as
 calls of `ProgramLogic/Formula/Calls.lean` as the one ask, the ground level of the rank `0` made
 from the algebras of the nodes (`Level.ground`), and the theory of the calls alone
 (`callsTheory`). The labels of every rank are the formulas themselves (`Form`), so `invP` and
-`Encoded.native` give one label to a native body. The ranks are in `Type 1` and the data in
+`Code.native` give one label to a native body. The ranks are in `Type 1` and the data in
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
-call nothing but claims. `makeCell` states its meaning (`Encoded.stated`), so that the proof mode
+call nothing but claims. `makeCell` states its meaning (`Code.stated`), so that the proof mode
 sees it where the cell is opened. -/
 
 noncomputable section
@@ -43,7 +43,7 @@ abbrev El : Type 1 → Ty TyOps.none.{0} → Type 1 := Ty.El
 /-- The node fragments of the world: the handles of invariants and the connectives. -/
 def parts : Bool → Fragment.{1}
   | false => handles
-  | true => logic El
+  | true => connectives El
 
 /-- The node signature of the world. -/
 abbrev sig : Signature.{1} := ⟨Bool, parts⟩
@@ -76,12 +76,12 @@ abbrev Know : Type 1 := Key → Logic
 instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
 
 /-- The connectives are the fragment at the slot `true`. -/
-instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨true, rfl⟩
+instance instFragmentInLogic : FragmentIn (connectives El) sig := ⟨true, rfl⟩
 
 /-- The algebras of the rank `r`: the handles and the connectives. -/
 def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra sig asks Base GF r (sig.part i)
   | false => handlesAlgebra
-  | true => logicAlgebra El
+  | true => connectivesAlgebra El
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
 abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
@@ -103,7 +103,7 @@ abbrev theory : Theory level := callsTheory level masks ∅
 abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 
 /-- A global knowledge of the theory. -/
-abbrev Global (G : Know) : Prop := theory.Global G
+abbrev Global (G : Know) : Prop := theory.Generated G
 
 /-- What is known in the theory. -/
 abbrev known : Know := theory.known
@@ -111,8 +111,8 @@ abbrev known : Know := theory.known
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
 abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
 
-/-- The plain weakest precondition of a call claim at what is known (`Theory.plainWp`). -/
-abbrev plain : C → Logic := theory.plainWp masks ∅
+/-- The plain weakest precondition of a call claim at what is known (`Theory.plain`). -/
+abbrev plain : C → Logic := theory.plain masks ∅
 
 /-- What is known with the call claims replaced by their plain weakest preconditions. -/
 abbrev plainKnown : Know := theory.plainKnown (Expr := Exp) masks ∅
@@ -126,24 +126,24 @@ theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&f) v(&a)) fun _ => Encoded.fact True
+  Code.callClaim (L := level) full hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The code of a points-to: a native leaf. -/
-def pt (x : Loc) (v : Val) : Encoded level :=
-  Encoded.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
+def pt (x : Loc) (v : Val) : Code level :=
+  Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
 
 /-- The code of a cell: the cell `l` holds a value `f`, next to the persistent family of the
 claims `c f a` over the elements `a` of `A`. The meaning is stated. -/
-abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Encoded level :=
-  (Encoded.existsData fun f : Val =>
-    (pt l f).sep (Encoded.forallData fun a : A => Encoded.call (c f a)).box).stated
+abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Code level :=
+  (Code.existsData fun f : Val =>
+    (pt l f).sep (Code.forallData fun a : A => Code.call (c f a)).box).stated
     fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (Claim.inject (c f a))))
 
 /-- The theory preserves fitting at the rank `1`, by instance search. -/
-example : theory.Supported := inferInstance
+example : theory.PreservesFits := inferInstance
 
 /-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0`, through the decoder at what is known (`Theory.stratified_known`). -/
+has rank `Rank.succ 0`, through the decoder at what is known (`Theory.interp_known_stratified`). -/
 example (R : Logic) [HasRank R 0] :
     HasRank (fupd domain (level.dec known) domain domain R) (Rank.succ 0) :=
   inferInstance

@@ -1,6 +1,6 @@
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.ProgramLogic.Combined.AtRank
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # The weakest precondition as a library of claims
@@ -9,18 +9,18 @@ The claims about code are one fragment of the asks (`calls`): an operation is a 
 expression, a position is a value, and the children are the postcondition. At a knowledge `G` the
 call claims are a family of claims of `ProgramLogic/Knowledge/Claims.lean` (`callsClaims`) whose
 decoder and postconditions are read at the whole of `G`; the judgment of the calls
-(`callsJudgment`) is the validity of that family, with `G` at the injected claims as its
+(`callsValidity`) is the validity of that family, with `G` at the injected claims as its
 knowledge. Where the judgment is installed (`Calls`), the call part of what is known is
 consistent for the family frozen at it, so a known call runs as a plain weakest precondition
-against the ambient call specification alone (`Theory.run`, `Encoded.execute`); no second
+against the ambient call specification alone (`Theory.known_plain`, `Theory.known_wp`); no second
 knowledge is constructed. The rules for clients are stated at the claims of families of codes
-(`Encoded.claim`), with the meanings of the codes as postconditions. See
+(`Code.callClaim`), with the meanings of the codes as postconditions. See
 `docs/two-foundations.md` §5.
 
 ## Main statements
 
-`Theory.valid_call`, `Theory.callsClaims_consistent`, `Theory.run`, `callsJudgment_supported`,
-`Theory.known_fix_pure_step`, `Encoded.execute` -/
+`Theory.valid_call`, `Theory.callsClaims_consistent`, `Theory.known_plain`,
+`callsValidity_preservesFits`, `Theory.known_cofix_pure_step`, `Theory.known_wp` -/
 
 noncomputable section
 
@@ -102,31 +102,31 @@ open Formula.Notation
 
 /-! ## Codes -/
 
-namespace Encoded
+namespace Code
 variable {L : Level S A B GF r}
 
 /-- The call claim about `e` at the mask code `E` whose postcondition is the family of codes
 `p`: the claim keeps the formulas, the codes their meanings. -/
-abbrev claim (E : M) (e : Expr) (p : Val → Encoded L) : Local (calls M Expr Val) :=
-  callClaim E e fun w => (p w).form
+abbrev callClaim (E : M) (e : Expr) (p : Val → Code L) : Local (calls M Expr Val) :=
+  Formula.callClaim E e fun w => (p w).form
 
 /-- The postcondition of the claim of a family of codes reads, at every knowledge, as the
 meanings of the codes. -/
-theorem eval_callPost_claim (G : Know) (E : M) (e : Expr) (p : Val → Encoded L) (w : Val) :
-    L.eval G (callPost (claim E e p) w) = (p w).pred G :=
+theorem eval_callPost_callClaim (G : Know) (E : M) (e : Expr) (p : Val → Code L) (w : Val) :
+    L.eval G (callPost (callClaim E e p) w) = (p w).pred G :=
   (p w).read G
 
 variable [FragmentIn (calls M Expr Val) A]
 
 /-- A call leaf: the ask of the call claim `a`, whose meaning is the knowledge at its key. -/
-def call (a : Local (calls M Expr Val)) : Encoded L :=
-  askKey (Claim.inject a)
+def call (a : Local (calls M Expr Val)) : Code L :=
+  ofClaim (Claim.inject a)
 
 @[simp] theorem call_pred (a : Local (calls M Expr Val)) (G : Know) :
     (call (L := L) a).pred G = G (Claim.inject a) :=
   rfl
 
-end Encoded
+end Code
 
 /-! ## The family frozen at a knowledge, and the judgment -/
 
@@ -147,13 +147,13 @@ section Licence
 variable [FragmentIn (calls M Expr Val) A]
 
 /-- The licence of the knowledge `G`: a run of a call claim, whose token is `G` at its key. -/
-abbrev callsRunSpec (G : Know) : CallSpec (IProp I B GF) (IName I) Expr Val :=
-  (callsClaims L masks G).runSpec fun a => G (Claim.inject a)
+abbrev callsLicence (G : Know) : CallSpec (IProp I B GF) (IName I) Expr Val :=
+  (callsClaims L masks G).licence fun a => G (Claim.inject a)
 
 /-- The call specification relative to `G`: the licence of `G` joined with `J`. -/
-abbrev callsIface (J : CallSpec (IProp I B GF) (IName I) Expr Val) (G : Know) :
+abbrev callsRelative (J : CallSpec (IProp I B GF) (IName I) Expr Val) (G : Know) :
     CallSpec (IProp I B GF) (IName I) Expr Val :=
-  callsRunSpec L masks G ∪ J
+  callsLicence L masks G ∪ J
 
 end Licence
 
@@ -162,22 +162,22 @@ variable [InvIn GF (Form S A)]
 /-- The judgment of the calls against the ambient call specification `J`: a call claim is valid
 at `G` with the injection `ι` when it is valid in the family frozen at `G`, whose knowledge is
 `G` at the injected claims. -/
-def callsJudgment (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
-    Judgment L (calls M Expr Val) where
+def callsValidity (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
+    Validity L (calls M Expr Val) where
   valid ι G a := (callsClaims L masks G).valid L.domain J (fun z => G (ι z)) a
 
-theorem callsJudgment_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-    (ι : Local (calls M Expr Val) → Key) (G : Know) (a : Local (calls M Expr Val)) :
-    (callsJudgment L masks J).valid ι G a =
+theorem callsValidity_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val)
+    (ι : Local (calls M Expr Val) → Cl) (G : Know) (a : Local (calls M Expr Val)) :
+    (callsValidity L masks J).valid ι G a =
       (callsClaims L masks G).valid L.domain J (fun z => G (ι z)) a :=
   rfl
 
 /-- The calls are installed in the theory `T`, with the mask map `masks`, against the ambient
-call specification `J`: `calls` is in the claim signature, with `callsJudgment L masks J`. -/
+call specification `J`: `calls` is in the claim signature, with `callsValidity L masks J`. -/
 class Calls {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M)
     (J : CallSpec (IProp I B GF) (IName I) Expr Val) extends FragmentIn (calls M Expr Val) A where
   /-- The judgment of the calls is installed in the theory. -/
-  installed : JudgmentIn T (callsJudgment L masks J)
+  installed : ValidityIn T (callsValidity L masks J)
 
 attribute [instance] Calls.installed
 
@@ -187,22 +187,22 @@ section Support
 
 /-- At a knowledge that fits at `Rank.succ r`, the call claims frozen at it are at the level
 `Rank.succ r`, when the program parameters fit at a rank `s ≤ Rank.succ r`. -/
-theorem callsClaims_atLevel {s : I} [ProgramRank I B GF State Val s]
+theorem callsClaims_atRank {s : I} [ProgramRank I B GF State Val s]
     [hs : RankLe s (Rank.succ r)] {G : Know} (hG : FitsAll (Rank.succ r) G) :
-    (callsClaims (Expr := Expr) (Val := Val) L masks G).AtLevel (Rank.succ r) where
-  wsat _ _ := haveI := L.stratified hG; fits_wsat
-  mask _ := masks.subset _
-  post _ _ _ _ := L.fits_eval hG _
-  state σ := (ProgramRank.fits_stateInterp σ).mono hs.le
-  fork w := (ProgramRank.fits_forkPost w).mono hs.le
+    (callsClaims (Expr := Expr) (Val := Val) L masks G).AtRank (Rank.succ r) where
+  fits_wsat _ _ := haveI := L.stratified hG; fits_wsat
+  mask_subset _ := masks.subset _
+  fits_post _ _ _ _ := L.fits_eval hG _
+  fits_stateInterp σ := (ProgramRank.fits_stateInterp σ).mono hs.le
+  fits_forkPost w := (ProgramRank.fits_forkPost w).mono hs.le
 
 /-- The judgment of the calls preserves fitting at `Rank.succ r`, for every injection, against a
 call specification that preserves fitting there. -/
-theorem callsJudgment_supported {s : I} [ProgramRank I B GF State Val s]
+theorem callsValidity_preservesFits {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-    [J.FitsAt (Rank.succ r)] (ι : Local (calls M Expr Val) → Key) :
-    (callsJudgment L masks J).Supported ι := fun _ hG a =>
-  (callsClaims_atLevel L masks hG).fits_valid (fun z => hG (ι z)) a
+    [J.PreservesFits (Rank.succ r)] (ι : Local (calls M Expr Val) → Cl) :
+    (callsValidity L masks J).PreservesFits ι := fun _ hG a =>
+  (callsClaims_atRank L masks hG).fits_valid (fun z => hG (ι z)) a
 
 end Support
 
@@ -218,23 +218,23 @@ abbrev Theory.wp (E : M) (e : Expr) (Q : Val → IProp I B GF) : IProp I B GF :=
 
 /-- The plain weakest precondition of a call claim at what is known, with its postcondition read
 at what is known. -/
-abbrev Theory.plainWp (a : Local (calls M Expr Val)) : IProp I B GF :=
+abbrev Theory.plain (a : Local (calls M Expr Val)) : IProp I B GF :=
   T.wp masks J (callMask a) (callExpr a) fun w => L.eval T.known (callPost a w)
 
 theorem Theory.wp_eq {E : M} {e : Expr} {Q : Val → IProp I B GF} :
     T.wp masks J E e Q = pwp L.domain (L.dec T.known) J ⊥ (masks.read E) e Q :=
   rfl
 
-theorem Theory.plainWp_eq {a : Local (calls M Expr Val)} :
-    T.plainWp masks J a =
+theorem Theory.plain_eq {a : Local (calls M Expr Val)} :
+    T.plain masks J a =
       T.wp masks J (callMask a) (callExpr a) (fun w => L.eval T.known (callPost a w)) :=
   rfl
 
 /-- The plain weakest precondition of the claim of a family of codes has the meanings of the codes
 at what is known as its postcondition. -/
-theorem Theory.plainWp_claim (E : M) (e : Expr) (p : Val → Encoded L) :
-    T.plainWp masks J (Encoded.claim E e p) = T.wp masks J E e fun w => (p w).pred T.known := by
-  rw [Theory.plainWp_eq, ← funext (Encoded.eval_callPost_claim T.known E e p)]
+theorem Theory.plain_callClaim (E : M) (e : Expr) (p : Val → Code L) :
+    T.plain masks J (Code.callClaim E e p) = T.wp masks J E e fun w => (p w).pred T.known := by
+  rw [Theory.plain_eq, ← funext (Code.eval_callPost_callClaim T.known E e p)]
 
 end Wp
 
@@ -248,7 +248,7 @@ validity in the family frozen at `G`, whose knowledge is `G` at the keys of the 
 theorem Theory.valid_call (G : Know) (a : Local (calls M Expr Val)) :
     T.valid G (Claim.inject a) =
       (callsClaims L masks G).valid L.domain J (fun z => G (Claim.inject z)) a :=
-  T.valid_inject (callsJudgment L masks J) G a
+  T.valid_inject (callsValidity L masks J) G a
 
 /-- The call part of what is known is consistent for the family frozen at what is known. -/
 theorem Theory.callsClaims_consistent :
@@ -257,82 +257,82 @@ theorem Theory.callsClaims_consistent :
 
 /-- A known call claim runs: it gives its plain weakest precondition at what is known, against
 `J` alone. -/
-theorem Theory.run (a : Local (calls M Expr Val)) :
-    T.known (Claim.inject a) ⊢ T.plainWp masks J a :=
-  (T.callsClaims_consistent masks J).pwp a
+theorem Theory.known_plain (a : Local (calls M Expr Val)) :
+    T.known (Claim.inject a) ⊢ T.plain masks J a :=
+  (T.callsClaims_consistent masks J).plain a
 
-theorem Theory.run_of_eq {a : Local (calls M Expr Val)} {Q : Val → IProp I B GF}
+theorem Theory.known_plain_of_eq {a : Local (calls M Expr Val)} {Q : Val → IProp I B GF}
     (h : ∀ w, L.eval T.known (callPost a w) = Q w) :
     T.known (Claim.inject a) ⊢ T.wp masks J (callMask a) (callExpr a) Q := by
   obtain rfl : (fun w => L.eval T.known (callPost a w)) = Q := funext h
-  exact T.run masks J a
+  exact T.known_plain masks J a
 
 variable {T masks J} in
 /-- The claim of a family of codes runs with the postcondition that the codes mean at what is
 known. -/
-theorem Encoded.execute (E : M) (e : Expr) (p : Val → Encoded L) :
-    T.known (Claim.inject (Encoded.claim E e p)) ⊢
+theorem Theory.known_wp (E : M) (e : Expr) (p : Val → Code L) :
+    T.known (Claim.inject (Code.callClaim E e p)) ⊢
       T.wp masks J E e fun w => (p w).pred T.known :=
-  T.run_of_eq masks J (Encoded.eval_callPost_claim T.known E e p)
+  T.known_plain_of_eq masks J (Code.eval_callPost_callClaim T.known E e p)
 
 section Intro
-variable {G : Know} {E : M} {e : Expr} {p : Val → Encoded L}
+variable {G : Know} {E : M} {e : Expr} {p : Val → Code L}
 
 /-- A plain weakest precondition at `G` of the claim of a family of codes is valid at `G`. -/
 theorem Theory.valid_of_plain :
     pwp L.domain (L.dec G) J ⊥ (masks.read E) e (fun w => (p w).pred G) ⊢
-      T.valid G (Claim.inject (Encoded.claim E e p)) := by
-  rw [T.valid_call masks J, ← funext (Encoded.eval_callPost_claim G E e p)]
-  exact Claims.valid_of_plain (A := callsClaims L masks G) (c := Encoded.claim E e p)
+      T.valid G (Claim.inject (Code.callClaim E e p)) := by
+  rw [T.valid_call masks J, ← funext (Code.eval_callPost_callClaim G E e p)]
+  exact Claims.valid_of_plain (A := callsClaims L masks G) (c := Code.callClaim E e p)
 
 /-- Validity by a pure step of the program into the judgment relative to `G`. -/
 theorem Theory.valid_of_pure_step [Inhabited State] {e' : Expr} (hstep : e -ᵖ-> e') :
-    pwp L.domain (L.dec G) (callsIface L masks J G) ⊥ (masks.read E) e'
+    pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e'
         (fun w => (p w).pred G) ⊢
-      T.valid G (Claim.inject (Encoded.claim E e p)) := by
-  rw [T.valid_call masks J, ← funext (Encoded.eval_callPost_claim G E e p)]
-  exact Claims.valid_of_pure_step (A := callsClaims L masks G) (c := Encoded.claim E e p) hstep
+      T.valid G (Claim.inject (Code.callClaim E e p)) := by
+  rw [T.valid_call masks J, ← funext (Code.eval_callPost_callClaim G E e p)]
+  exact Claims.valid_of_pure_step (A := callsClaims L masks G) (c := Code.callClaim E e p) hstep
 
 /-- Introduction: the claim of a family of codes whose plain weakest precondition holds at every
 global knowledge is known. -/
 theorem Theory.known_of_plain {P : IProp I B GF}
-    (h : ∀ G, T.Global G →
+    (h : ∀ G, T.Generated G →
       P ⊢ pwp L.domain (L.dec G) J ⊥ (masks.read E) e fun w => (p w).pred G) :
-    P ⊢ T.known (Claim.inject (Encoded.claim E e p)) :=
+    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
   T.known_intro fun G hG => (h G hG).trans (T.valid_of_plain masks J)
 
 theorem Theory.known_intro_pure_step [Inhabited State] {P : IProp I B GF} {e' : Expr}
     (hstep : e -ᵖ-> e')
-    (h : ∀ G, T.Global G →
-      P ⊢ pwp L.domain (L.dec G) (callsIface L masks J G) ⊥ (masks.read E) e'
+    (h : ∀ G, T.Generated G →
+      P ⊢ pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e'
         fun w => (p w).pred G) :
-    P ⊢ T.known (Claim.inject (Encoded.claim E e p)) :=
+    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
   T.known_intro fun G hG => (h G hG).trans (T.valid_of_pure_step masks J hstep)
 
 /-- Introduction with the recursive hypothesis, by a pure step: at every global knowledge `G`
 that `P` gives the claim at, the reduct runs relative to `G`. -/
-theorem Theory.known_fix_pure_step [Inhabited State] {P : IProp I B GF} {e' : Expr}
+theorem Theory.known_cofix_pure_step [Inhabited State] {P : IProp I B GF} {e' : Expr}
     (hstep : e -ᵖ-> e')
-    (h : ∀ G, T.Global G → (P ⊢ G (Claim.inject (Encoded.claim E e p))) →
-      P ⊢ pwp L.domain (L.dec G) (callsIface L masks J G) ⊥ (masks.read E) e'
+    (h : ∀ G, T.Generated G → (P ⊢ G (Claim.inject (Code.callClaim E e p))) →
+      P ⊢ pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e'
         fun w => (p w).pred G) :
-    P ⊢ T.known (Claim.inject (Encoded.claim E e p)) :=
-  T.known_fix fun G hG hP => (h G hG hP).trans (T.valid_of_pure_step masks J hstep)
+    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
+  T.known_cofix fun G hG hP => (h G hG hP).trans (T.valid_of_pure_step masks J hstep)
 
 /-- Introduction from a smaller world: a weakest precondition over `(S₀, d)` gives the known
 claim if every global world extends `(S₀, d)`, at a smaller mask and a stronger postcondition. -/
-theorem Theory.known_of_subWorld {S₀ E₀ : NSet (IName I)}
+theorem Theory.known_of_fupdLe {S₀ E₀ : NSet (IName I)}
     {d : Label I B GF (Form S A) → IProp I B GF} {Φ : Val → IProp I B GF}
-    (hw : ∀ G, T.Global G → SubWorld S₀ d L.domain (L.dec G))
+    (hw : ∀ G, T.Generated G → FUpdLe S₀ d L.domain (L.dec G))
     (hE : NSet.Subset E₀ (masks.read E))
-    (hq : ∀ G, T.Global G → ∀ w, Φ w ⊢ (p w).pred G) :
-    pwp S₀ d J ⊥ E₀ e Φ ⊢ T.known (Claim.inject (Encoded.claim E e p)) :=
+    (hq : ∀ G, T.Generated G → ∀ w, Φ w ⊢ (p w).pred G) :
+    pwp S₀ d J ⊥ E₀ e Φ ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
   T.known_intro fun G hG => by
     rw [T.valid_call masks J]
     exact pwp_unfold.1.trans <|
-      (callsClaims L masks G).valid_of_subWorld (c := Encoded.claim E e p) (hw G hG)
+      (callsClaims L masks G).valid_of_fupdLe (c := Code.callClaim E e p) (hw G hG)
       CallSpec.le_union_right CallSpec.le_union_right hE fun w =>
-        (hq G hG w).trans (BiEntails.of_eq (Encoded.eval_callPost_claim G E e p w)).2
+        (hq G hG w).trans (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p w)).2
 
 end Intro
 
@@ -341,40 +341,40 @@ end Intro
 /-- Consequence: a known claim of `p` and a resource `F` give the known claim of `q` about the
 same expression at a larger mask, if at every global knowledge `F` and the meanings of `p` give
 those of `q` after a masked update at the mask of the claim of `p`. -/
-theorem Theory.known_consequence {E E' : M} {e : Expr} {p q : Val → Encoded L} {F : IProp I B GF}
+theorem Theory.known_consequence {E E' : M} {e : Expr} {p q : Val → Code L} {F : IProp I B GF}
     (hE : NSet.Subset (masks.read E) (masks.read E'))
-    (h : ∀ G, T.Global G → ∀ w,
+    (h : ∀ G, T.Generated G → ∀ w,
       F ∗ (p w).pred G ⊢ fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((q w).pred G)) :
-    F ∗ T.known (Claim.inject (Encoded.claim E e p)) ⊢
-      T.known (Claim.inject (Encoded.claim E' e q)) := by
+    F ∗ T.known (Claim.inject (Code.callClaim E e p)) ⊢
+      T.known (Claim.inject (Code.callClaim E' e q)) := by
   refine T.known_intro fun G hG => (sep_mono_right (hG.known_le_valid _)).trans ?_
-  have hq : ∀ w, F ∗ L.eval G (callPost (Encoded.claim E e p) w) ⊢
+  have hq : ∀ w, F ∗ L.eval G (callPost (Code.callClaim E e p) w) ⊢
       fupd L.domain (L.dec G) (masks.read E) (masks.read E)
-        (L.eval G (callPost (Encoded.claim E' e q) w)) := fun w => by
-    rw [Encoded.eval_callPost_claim, Encoded.eval_callPost_claim]
+        (L.eval G (callPost (Code.callClaim E' e q) w)) := fun w => by
+    rw [Code.eval_callPost_callClaim, Code.eval_callPost_callClaim]
     exact h G hG w
   rw [T.valid_call masks J, T.valid_call masks J]
-  exact Claims.valid_consequence (A := callsClaims L masks G) (c := Encoded.claim E e p)
-    (c' := Encoded.claim E' e q) rfl hE hq
+  exact Claims.valid_consequence (A := callsClaims L masks G) (c := Code.callClaim E e p)
+    (c' := Code.callClaim E' e q) rfl hE hq
 
 /-- A known claim of a family of codes runs in every extension of the world at what is known,
 against every call specification that contains `J`, at all hypotheses, with no licence. -/
-theorem Theory.known_gwp_weaken {S' : NSet (IName I)}
+theorem Theory.known_gwp_fupdLe {S' : NSet (IName I)}
     {d' : Label I B GF (Form S A) → IProp I B GF}
     {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
     {r g : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {E : M} {e : Expr}
-    {p : Val → Encoded L} {E' : NSet (IName I)} {Φ : Val → IProp I B GF}
-    (hw : SubWorld L.domain (L.dec T.known) S' d') (hJ : J ≤ J')
+    {p : Val → Code L} {E' : NSet (IName I)} {Φ : Val → IProp I B GF}
+    (hw : FUpdLe L.domain (L.dec T.known) S' d') (hJ : J ≤ J')
     (hE : NSet.Subset (masks.read E) E') :
-    T.known (Claim.inject (Encoded.claim E e p)) ∗ (∀ w, (p w).pred T.known -∗ Φ w) ⊢
+    T.known (Claim.inject (Code.callClaim E e p)) ∗ (∀ w, (p w).pred T.known -∗ Φ w) ⊢
       gwp S' d' J' r g E' e Φ :=
-  (sep_mono_left (Encoded.execute E e p)).trans <|
-    (pwp_weaken_wand (X := g) hw hJ hE).trans gwp_of_pwp
+  (sep_mono_left (Theory.known_wp E e p)).trans <|
+    (pwp_wand_fupdLe (X := g) hw hJ hE).trans gwp_of_pwp
 
-theorem Theory.mixed_elim {k : Key} {a : Local (calls M Expr Val)} {D : IProp I B GF}
+theorem Theory.mixed_elim {k : Cl} {a : Local (calls M Expr Val)} {D : IProp I B GF}
     (h : D ⊢ T.known k) :
-    (T.known k -∗ T.known (Claim.inject a)) ⊢ (D -∗ T.plainWp masks J a) :=
-  (wand_mono_left h).trans (wand_mono_right (T.run masks J a))
+    (T.known k -∗ T.known (Claim.inject a)) ⊢ (D -∗ T.plain masks J a) :=
+  (wand_mono_left h).trans (wand_mono_right (T.known_plain masks J a))
 
 end Installed
 
@@ -384,30 +384,30 @@ section Run
 variable {L} [FragmentIn (calls M Expr Val) A] {G : Know}
   {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
   {r g : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {E : M} {e : Expr}
-  {p : Val → Encoded L} {E' : NSet (IName I)}
+  {p : Val → Code L} {E' : NSet (IName I)}
 
 /-- Running the claim of a family of codes, against a call specification `J'` that contains the
 licence of `G`, at all hypotheses. -/
-theorem gwp_run {Φ : Val → IProp I B GF} (hJ : callsRunSpec L masks G ≤ J')
+theorem gwp_run {Φ : Val → IProp I B GF} (hJ : callsLicence L masks G ≤ J')
     (hE : NSet.Subset (masks.read E) E') (hv : toVal e = none) :
-    G (Claim.inject (Encoded.claim E e p)) ∗ (∀ w, (p w).pred G -∗ Φ w) ⊢
+    G (Claim.inject (Code.callClaim E e p)) ∗ (∀ w, (p w).pred G -∗ Φ w) ⊢
       gwp L.domain (L.dec G) J' r g E' e Φ :=
   (sep_mono_right (forall_mono fun w => wand_mono_left
-    (BiEntails.of_eq (Encoded.eval_callPost_claim G E e p w)).1)).trans
-    ((callsClaims L masks G).gwp_run (c := Encoded.claim E e p) hJ hE hv)
+    (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p w)).1)).trans
+    ((callsClaims L masks G).gwp_run (c := Code.callClaim E e p) hJ hE hv)
 
-theorem gwp_run_post (hJ : callsRunSpec L masks G ≤ J') (hE : NSet.Subset (masks.read E) E')
+theorem gwp_run_post (hJ : callsLicence L masks G ≤ J') (hE : NSet.Subset (masks.read E) E')
     (hv : toVal e = none) :
-    G (Claim.inject (Encoded.claim E e p)) ⊢
+    G (Claim.inject (Code.callClaim E e p)) ⊢
       gwp L.domain (L.dec G) J' r g E' e fun w => (p w).pred G := by
-  rw [← funext (Encoded.eval_callPost_claim G E e p)]
+  rw [← funext (Code.eval_callPost_callClaim G E e p)]
   exact (callsClaims L masks G).gwp_run_post hJ hE hv
 
 /-- Relative to `G`, a claim of `G` about an expression that is not a value gives its own
 judgment by running itself: the reason for the guard of validity. -/
-theorem pwp_of_claim (J : CallSpec (IProp I B GF) (IName I) Expr Val) (hv : toVal e = none) :
-    G (Claim.inject (Encoded.claim E e p)) ⊢
-      pwp L.domain (L.dec G) (callsIface L masks J G) ⊥ (masks.read E) e fun w => (p w).pred G :=
+theorem pwp_of_callClaim (J : CallSpec (IProp I B GF) (IName I) Expr Val) (hv : toVal e = none) :
+    G (Claim.inject (Code.callClaim E e p)) ⊢
+      pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e fun w => (p w).pred G :=
   gwp_run_post masks CallSpec.le_union_left (NSet.Subset.refl _) hv
 
 end Run
@@ -427,14 +427,15 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
 
 /-- The theory whose one judgment is that of the calls against `J`. -/
 def callsTheory : Theory L :=
-  ⟨fun _ => callsJudgment L masks J⟩
+  ⟨fun _ => callsValidity L masks J⟩
 
 instance calls_callsTheory : Calls (callsTheory L masks J) masks J :=
   { fragmentIn_callsOnly with installed := ⟨rfl⟩ }
 
-instance callsTheory_supported {s : I} [ProgramRank I B GF State Val s]
-    [RankLe s (Rank.succ r)] [J.FitsAt (Rank.succ r)] : (callsTheory L masks J).Supported :=
-  ⟨fun _ => callsJudgment_supported L masks J _⟩
+instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
+    [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
+    (callsTheory L masks J).PreservesFits :=
+  ⟨fun _ => callsValidity_preservesFits L masks J _⟩
 
 end CallsOnly
 

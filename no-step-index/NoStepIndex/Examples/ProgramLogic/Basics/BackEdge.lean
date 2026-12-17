@@ -1,9 +1,9 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # A back edge right after a return
 
-Coinduction of the weakest precondition (`ProgramLogic/Judgment/Judgment.lean`), generic over the
-language, the logic, the registry and the interface. A loop `ctx e₀` reaches its head again when
+Coinduction of the weakest precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`), generic over
+the language, the logic, the registry and the interface. A loop `ctx e₀` reaches its head again when
 `e₀`, which is not a value, returns with no step of the context between (`hspec`), as on a
 machine whose return lands on the head of the loop. The head is closed by the hypothesis of the
 coinduction, which the continuation of `gwp_bind` cannot use and that of `gwp_bind_guarded` can,
@@ -37,7 +37,7 @@ theorem loop_pwp {ctx : Expr → Expr} [Context ctx] {e₀ : Expr} (he₀ : toVa
     subst ha
     iapply gwp_bind_guarded ctx he₀
     isplitl
-    · iapply pwp_of_bot
+    · iapply gwp_of_pwp_bot
       iapply hspec
     · iintro %v %hv
       rw [hv]

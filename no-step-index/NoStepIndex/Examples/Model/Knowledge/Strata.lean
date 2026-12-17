@@ -21,7 +21,7 @@ theorem acc_false : Acc Below false := ⟨_, fun _ h => Bool.noConfusion h.2⟩
 theorem below_wf : WellFounded Below :=
   ⟨fun | false => acc_false | true => ⟨_, fun _ h => h.1 ▸ acc_false⟩⟩
 
-/-- The validity of each level, reading the knowledge `lower` of the levels below. -/
+/-- The validity of each level, reading the knowledge `carrier` of the levels below. -/
 def valid : (r : Bool) → (∀ s, Below s r → Nat → Prop) → (Nat → Prop) → Nat → Prop
   | false, _, _ => fun n => n = 0
   | true, lower, X => fun n => lower false ⟨rfl, rfl⟩ n ∧ ¬X (n + 1)

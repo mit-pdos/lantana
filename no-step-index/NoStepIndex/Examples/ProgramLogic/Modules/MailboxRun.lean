@@ -55,7 +55,7 @@ theorem invoke (g : Hyp)
     iintro Hx
     hl_pures
     iapply gwp_of_pwp
-    iapply pwp_of_bot
+    iapply gwp_of_pwp_bot
     iapply send.send q (repeatInc put) (pair q x) ok
     isplitl []
     · iexact Hq

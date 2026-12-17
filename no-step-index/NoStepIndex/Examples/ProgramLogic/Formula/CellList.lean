@@ -5,11 +5,11 @@ import NoStepIndex.ProgramLogic.Formula.Replacement
 
 The code of a list of cells at the world of `Examples/ProgramLogic/Formula/World.lean`, and how it
 moves (`docs/two-foundations.md` §5, "Positions and replacement"). `cells c ls` is the finite
-separating conjunction (`Encoded.bigSep`) of the cells at the locations of the list, each holding
+separating conjunction (`Code.bigSepL`) of the cells at the locations of the list, each holding
 a value `f` next to the persistent claim `c f`. Every claim of the list is in a positive position
 (`moves_cells`), so the list is withdrawn from what is known with no bridge (`withdraw_cells`,
-`Theory.positive`) and is monotone from what is known to every global knowledge (`cells_global`,
-`Theory.Global.positive`). -/
+`Theory.positive`) and is monotone from what is known to every global knowledge (`cells_generated`,
+`Theory.Generated.positive`). -/
 
 noncomputable section
 
@@ -25,8 +25,8 @@ variable (c : Val → C)
 
 /-- The code of a list of cells: the finite separating conjunction of the cells `l` of the world,
 each holding a value `f` next to the persistent claim `c f`. -/
-def cells (ls : List Loc) : Encoded level :=
-  Encoded.bigSep (fun l => makeCell l Unit fun f _ => c f) ls
+def cells (ls : List Loc) : Code level :=
+  Code.bigSepL (fun l => makeCell l Unit fun f _ => c f) ls
 
 theorem cells_nil (G : Know) : (cells c []).pred G = iprop(emp) :=
   rfl
@@ -51,7 +51,7 @@ theorem withdraw_cells (ls : List Loc) :
     (cells c ls).pred World.known ⊢ (cells c ls).pred World.plainKnown :=
   theory.positive masks ∅ (moves_cells c ls) fun _ h => h
 
-theorem cells_global {G : Know} (hG : Global G) (ls : List Loc) :
+theorem cells_generated {G : Know} (hG : Global G) (ls : List Loc) :
     (cells c ls).pred World.known ⊢ (cells c ls).pred G :=
   hG.positive (moves_cells c ls) fun _ h => h
 

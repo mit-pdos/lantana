@@ -102,12 +102,12 @@ abbrev factClaims (b : I) :
   expr c := hl(v(&c.1) #(c.2))
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
-theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
-  wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
-  mask _ := NSet.Subset.refl _
-  post _ _ _ _ := fits_pure b _
-  state σ := fits_heapInterp b (heapOf σ)
-  fork _ := fits_true b
+theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtRank b where
+  fits_wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
+  mask_subset _ := NSet.Subset.refl _
+  fits_post _ _ _ _ := fits_pure b _
+  fits_stateInterp σ := fits_heapInterp b (heapOf σ)
+  fits_forkPost _ := fits_true b
 
 /-- The knowledge of the development: what is known at the level `Rank.succ r`, over the names below
 `Rank.succ r`. -/
@@ -128,7 +128,7 @@ theorem fits_isFact : Fits (Rank.succ r) (isFact (B := B) r f n) :=
 theorem isFact_pwp :
     isFact (B := B) r f n ⊢ pwp (below (Rank.succ r)) (factDec r) ∅ ⊥ (below (Rank.succ r))
       hl(v(&f) #(n)) (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
-  Claims.known_pwp
+  Claims.known_plain
 
 /-! ## Landin's knot computing the factorial -/
 
@@ -268,7 +268,7 @@ theorem fits_isFactT : Fits (Rank.succ r) (isFactT (B := B) r f n) :=
 theorem isFactT_twp :
     isFactT (B := B) r f n ⊢ twp (below (Rank.succ r)) (factDecT r) (below (Rank.succ r))
       hl(v(&f) #(n)) (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
-  Claims.tknown_twp factLt_wf (f, n)
+  Claims.tknown_total factLt_wf (f, n)
 
 theorem twp_load_cell {G : Val × Nat → TProp I B} {Φ : Val → TProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢

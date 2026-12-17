@@ -115,18 +115,18 @@ end Labels
 /-! ## Saved predicates -/
 
 /-- The ghost state of one saved family of labels, indexed by `A`: an agreement. -/
-abbrev SavedPredF (A : Type w) (K : Type w) : Type w := Agree (DiscreteO (A → K))
+abbrev SavedFamF (A : Type w) (K : Type w) : Type w := Agree (DiscreteO (A → K))
 
 section Pred
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} {A : Type (max u v)}
-  [GhostIn (GNamed (Over U (SavedPredF A))) GF]
+  [GhostIn (GNamed (Over U (SavedFamF A))) GF]
   {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r r' : I} {γ : GName}
   {Φ Ψ : A → IProp I B GF}
 
 /-- The ghost name `γ` of rank `r` holds the family of labels `c`. -/
 def savedFam (r : I) (γ : GName) (c : A → LabelAt B GF U r) : IProp I B GF :=
-  own (F := Over U (SavedPredF A)) r γ (toAgree ⟨c⟩)
+  own (F := Over U (SavedFamF A)) r γ (toAgree ⟨c⟩)
 
 instance savedFam_persistent {c : A → LabelAt B GF U r} :
     Persistent (savedFam r γ c : IProp I B GF) := by
@@ -161,7 +161,7 @@ theorem savedPred_alloc (h : ∀ a, Storable D r (Φ a)) : ⊢ |==> ∃ γ, save
   exact exists_intro_trans _ (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
 
 theorem fits_savedPred (h : r < r') : Fits r' (savedPred D r γ Φ) :=
-  Fits.exists fun _ => Fits.and (fits_pure _ _) (fits_own (F := Over U (SavedPredF A)) h γ _)
+  Fits.exists fun _ => Fits.and (fits_pure _ _) (fits_own (F := Over U (SavedFamF A)) h γ _)
 
 instance HasRank.savedPred {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (savedPred D r γ Φ) t :=

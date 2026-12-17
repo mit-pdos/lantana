@@ -62,7 +62,8 @@ abbrev twiceSpec (t : Val) (b : I) : CallSpec (IProp I B GF) (IName I) Exp Val w
       sep_mono_left (pure_mono fun hp => ⟨hp.1, hp.2.1.trans hE, hp.2.2⟩)
 
 /-- The specification preserves fitting at the rank of its intermediate postconditions. -/
-instance instFitsAtTwice (t : Val) (b : I) : (twiceSpec (B := B) (GF := GF) t b).FitsAt b where
+instance instFitsAtTwice (t : Val) (b : I) :
+    (twiceSpec (B := B) (GF := GF) t b).PreservesFits b where
   fits _ hX _ _ _ hQ :=
     Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
       Fits.exists fun _ => fits_pure_sep fun ⟨_, hE, hPR⟩ =>
@@ -162,7 +163,7 @@ theorem twice_step (b : I) (E' : NSet (IName I)) (e : Exp) (Q : Val → IProp I 
 /-- The client of `twiceV`, closed (`CallSpec.pwp_close`). -/
 theorem client_closed (b : I) :
     ⊢ pwp S d ∅ ⊥ E (client twiceV) (fun v => iprop(⌜v = hl_val(#5)⌝)) :=
-  (client_wp twiceV b).trans <| (gwp_mono_iface CallSpec.le_union_left).trans <|
+  (client_wp twiceV b).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close (twice_step b)
 
 /-- From the empty heap no thread of the client of `twiceV` is ever stuck, and if the main thread

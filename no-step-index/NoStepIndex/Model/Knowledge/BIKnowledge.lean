@@ -10,7 +10,7 @@ sides of a wand, so `G c ⊣⊢ V G c` need not have a solution
 hold at each claim; this file has those that say more in the logic.
 
 ## Main statements
-`known_intro`, `known_coind_map`, `known_elim_true` -/
+`Lattice.known_intro`, `Lattice.known_cofix_map`, `Lattice.known_elim_true` -/
 
 namespace NoStepIndex
 open Iris BI
@@ -24,12 +24,12 @@ theorem Lattice.generated_true : Generated V fun _ => iprop(True) :=
 
 /-- What is known is valid at the knowledge where every claim is `True`, a global knowledge: a
 proof of a claim is also given where the claims of the knowledge say nothing. -/
-theorem known_elim_true (c : C) : Lattice.known V c ⊢ V (fun _ => iprop(True)) c :=
+theorem Lattice.known_elim_true (c : C) : Lattice.known V c ⊢ V (fun _ => iprop(True)) c :=
   Lattice.generated_true.known_le_apply c
 
 /-- Coinduction along a map of claims: how a library proves its claims inside any type of claims
 that has its own as a part. -/
-theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
+theorem Lattice.known_cofix_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
     (h : ∀ G, Generated V G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ V G (ι c')) (c' : C') :
     X c' ⊢ Lattice.known V (ι c') :=
   have hin : ∀ c', X c' ⊢ iprop(∃ c'', ⌜ι c'' = ι c'⌝ ∧ X c'') := fun c' =>
@@ -42,16 +42,18 @@ theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
       (ι c')
 
 /-- Introduction: what is valid at every global knowledge is known. -/
-theorem known_intro {P : PROP} {c : C} (h : ∀ G, Generated V G → P ⊢ V G c) :
+theorem Lattice.known_intro {P : PROP} {c : C} (h : ∀ G, Generated V G → P ⊢ V G c) :
     P ⊢ Lattice.known V c :=
-  known_coind_map (C' := Unit) (fun _ => c) (X := fun _ => P) (fun G hG _ _ => h G hG) ()
+  Lattice.known_cofix_map (C' := Unit) (fun _ => c) (X := fun _ => P) (fun G hG _ _ => h G hG) ()
 
-theorem known_fix {P : PROP} {c : C} (h : ∀ G, Generated V G → (P ⊢ G c) → P ⊢ V G c) :
+theorem Lattice.known_cofix {P : PROP} {c : C} (h : ∀ G, Generated V G → (P ⊢ G c) → P ⊢ V G c) :
     P ⊢ Lattice.known V c :=
-  known_coind_map (C' := Unit) (fun _ => c) (X := fun _ => P) (fun G hG hX _ => h G hG (hX ())) ()
+  Lattice.known_cofix_map (C' := Unit) (fun _ => c) (X := fun _ => P)
+    (fun G hG hX _ => h G hG (hX ())) ()
 
-theorem known_iff (c : C) : Lattice.known V c ⊣⊢ iprop(∀ G, ⌜Generated V G⌝ → V G c) :=
+theorem Lattice.known_equiv_forall (c : C) :
+    Lattice.known V c ⊣⊢ iprop(∀ G, ⌜Generated V G⌝ → V G c) :=
   ⟨forall_intro fun _ => imp_intro <| pure_elim_right fun hG => hG.known_le_apply c,
-    known_intro fun G hG => (forall_elim G).trans (pure_imp_elim hG)⟩
+    Lattice.known_intro fun G hG => (forall_elim G).trans (pure_imp_elim hG)⟩
 
 end NoStepIndex

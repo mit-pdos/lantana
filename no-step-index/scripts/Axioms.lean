@@ -38,7 +38,7 @@ def closedName (n : Name) : Bool :=
 elaborate). -/
 def mainTheorems : Array Name := #[
   -- ownership through a component and under a name (`Model/Logic/Own.lean`)
-  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV,
+  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updateV,
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
   ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.ReadsNative.read_repr,
   ``NoStepIndex.storable_nativeOnlyDec_iff, ``NoStepIndex.WithNative.storable_extend_iff,
@@ -57,40 +57,40 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Lattice.same_known, ``NoStepIndex.Lattice.knownAt_consistent,
   ``NoStepIndex.Lattice.knownAmong_generated, ``NoStepIndex.Lattice.knownAmong_le_known,
   ``NoStepIndex.Lattice.knownStrat_consistent,
-  -- where the two foundations meet (`Model/Combined/Support.lean`)
-  ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
+  -- where the two foundations meet (`Model/Combined/KnownFits.lean`)
+  ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_known_of_fitsAll,
   ``NoStepIndex.two_routes,
   -- the closing of a call specification, and of two that call each other
-  -- (`ProgramLogic/Judgment/Call.lean`)
+  -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
   -- monotonicity in the interface under a persistent proposition
-  -- (`ProgramLogic/Judgment/World.lean`)
-  ``NoStepIndex.gwp_mono_iface_persistent,
-  -- the link with a hidden library (`ProgramLogic/Judgment/Link.lean`)
+  -- (`ProgramLogic/WeakestPre/FUpdLe.lean`)
+  ``NoStepIndex.gwp_mono_callSpec_persistent,
+  -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
   -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)
-  ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_coind_map,
-  ``NoStepIndex.Claims.valid_of_subWorld,
+  ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_cofix_map,
+  ``NoStepIndex.Claims.valid_of_fupdLe,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
-  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
-  ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
+  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_fupdLe,
+  ``NoStepIndex.Claims.plain_known_of_fupdLe, ``NoStepIndex.Claims.mixed_intro,
   -- predicates that move along a polarity (`Model/Logic/Polarity.lean`), and the replacement of
   -- the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
-  ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Global.positive,
+  ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
   -- the formula layer: formulas and their reading at a level, one knowledge for an assembly of
   -- judgments, codes, invariants, the level above (`Model/Formula/`)
   ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,
   ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
-  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.subWorld,
-  ``NoStepIndex.Formula.Encoded.handle_acc, ``NoStepIndex.Formula.Encoded.native_handle,
+  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.fupdLe,
+  ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
   -- the stored updates (`Model/Formula/Update.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
   -- the calls: run, replacement, the view of the calls alone, import
   -- (`ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.Theory.run, ``NoStepIndex.Formula.Encoded.execute,
+  ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,
   ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
   ``NoStepIndex.Formula.Theory.restrictLocal_known,
   ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
@@ -98,7 +98,7 @@ def mainTheorems : Array Name := #[
   -- (`Examples/ProgramLogic/Formula/Integration.lean`)
   ``NoStepIndex.Formula.Integration.client_safe,
   -- the limits of the formula layer (`Examples/Model/Formula/`, `Examples/ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.UpdateBoundary.not_storedUpdate_elim_global,
+  ``NoStepIndex.Formula.UpdateBoundary.not_storedUpdate_elim_generated,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
@@ -107,7 +107,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.PlainNotKnownTask.not_isTask_of_closedWp,
   ``NoStepIndex.Formula.PlainNotKnownTask.ne_plain,
   ``NoStepIndex.Formula.PlainNotKnownTask.ne_valid,
-  ``NoStepIndex.Formula.NoSameRankImport.not_subWorld_top,
+  ``NoStepIndex.Formula.NoSameRankImport.not_fupdLe_top,
   ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags,
   -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
   ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded,

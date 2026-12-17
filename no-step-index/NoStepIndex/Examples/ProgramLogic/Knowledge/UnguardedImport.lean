@@ -2,7 +2,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 
 /-! # Without the guard, a library and its callback prove anything
 
-The witness of a limit (`docs/two-foundations.md` §3): `Claims.valid_of_subWorld` imports a
+The witness of a limit (`docs/two-foundations.md` §3): `Claims.valid_of_fupdLe` imports a
 judgment whose first step is against the ambient specification, after which its calls may run the
 licence; without that guard the import is unsound. A lower library that is the call `f #m` of its
 callback itself, in a family whose claim `m` is about the same call, makes every claim known for
@@ -37,11 +37,11 @@ abbrev calls (d : K → PROP) (f : Val) : Claims PROP Nm K Exp Val Int where
   post _ m v := iprop(⌜v = hl_val(#m)⌝)
 
 variable (S) in
-/-- The import without the guard: `Claims.valid_of_subWorld` with the first step against `J₁`,
+/-- The import without the guard: `Claims.valid_of_fupdLe` with the first step against `J₁`,
 the interface of the judgment after it, whose calls may run the licence of `G`. -/
 def Unguarded {C : Type _} (A : Claims PROP Nm K Exp Val C) (J : CallSpec PROP Nm Exp Val) :
     Prop :=
-  ∀ G c (J₁ : CallSpec PROP Nm Exp Val), J₁ ≤ A.iface J G →
+  ∀ G c (J₁ : CallSpec PROP Nm Exp Val), J₁ ≤ A.relative J G →
     wpStep S (A.dec G) J₁ (fun a => pwp S (A.dec G) J₁ ⊥ a.1 a.2.1 a.2.2)
       (A.mask c, A.expr c, A.post G c) ⊢ A.valid S J G c
 
@@ -49,7 +49,7 @@ def Unguarded {C : Type _} (A : Claims PROP Nm K Exp Val C) (J : CallSpec PROP N
 callback, from the claim itself, and the calls of the callback are runs of the licence. -/
 theorem known_of_unguarded {f : Val} (h : Unguarded S (calls d f) ∅) (m : Int) :
     ⊢ (calls d f).known S ∅ m := by
-  refine Claims.known_fix fun G _ hG => hG.trans ?_
+  refine Claims.known_cofix fun G _ hG => hG.trans ?_
   refine Entails.trans ?_ (h G m (cbSpec G f) ?_)
   · refine Entails.trans ?_ pwp_unfold.1
     iintro HG
@@ -79,7 +79,7 @@ theorem not_unguarded {I : Type u} [Rank I] {G : Type} [UCMRA G] {GF : Type u �
     ¬Unguarded NSet.univ (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
-    Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset NSet.univ))
+    Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset NSet.univ))
   have := (pwp_adequacy_heap hc [_] default .refl).1 _
     (List.mem_singleton_self _)
   rcases this with hv | hr

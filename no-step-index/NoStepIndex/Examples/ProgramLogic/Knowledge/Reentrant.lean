@@ -95,21 +95,21 @@ abbrev upper (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [HeapG PROP Loc (Option Val)] in
 theorem cbSpec_le_iface {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) :
-    cbSpec (fun m => G (.step m)) stepV ≤ (upper d).iface J G := by
+    cbSpec (fun m => G (.step m)) stepV ≤ (upper d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
-  rw [Claims.runSpec_spec]
+  rw [Claims.licence_spec]
   iintro ⟨%m, H⟩
   iexists Claim.step m
   iexact H
 
 /-- The lower code at the callback is valid at every knowledge, from the claim of the callback at
-`n - 1`: the first step of `count_spec` is the guard (`Claims.valid_of_subWorld`). -/
+`n - 1`: the first step of `count_spec` is the guard (`Claims.valid_of_fupdLe`). -/
 theorem count_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.step (n - 1)) ⊢ (upper d).valid S J G (.count n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
     (count_spec (S := S) (E := NSet.empty) (fun m => G (.step m)) stepV
       (cbSpec_le_iface (J := J) G) n ((upper d).post G (.count n))).trans <|
-    (upper d).valid_of_subWorld (c := .count n) (SubWorld.refl S d) (CallSpec.empty_le _)
+    (upper d).valid_of_fupdLe (c := .count n) (FUpdLe.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
 
 theorem step_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
@@ -123,16 +123,16 @@ theorem step_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int)
 /-! ## The link -/
 
 /-- The two libraries, linked: every claim of `upper` is known, by coinduction over the family
-(`Claims.known_coind_map`). -/
+(`Claims.known_cofix_map`). -/
 theorem upper_known {J : CallSpec PROP Nm Exp Val} (c : Claim) : ⊢ (upper d).known S J c :=
-  Claims.known_coind_map (X := fun _ => emp) id (fun G _ hX c => match c with
+  Claims.known_cofix_map (X := fun _ => emp) id (fun G _ hX c => match c with
     | .step n => (hX (.count n)).trans (step_valid G n)
     | .count n => (hX (.step (n - 1))).trans (count_valid G n)) c
 
 theorem four_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&stepV) #(4 : Int))
     (fun v => iprop(⌜v = hl_val(#(4 : Int))⌝)) :=
   (upper_known (S := S) (J := ∅) (.step 4)).trans <|
-    Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset E))
+    Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset E))
 
 /-- From the empty heap no thread of `stepV #4` is stuck, and if the main thread returns, it
 returns `#4` (`pwp_adequacy_nativeOnly`). -/

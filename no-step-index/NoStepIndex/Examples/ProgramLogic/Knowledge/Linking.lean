@@ -85,7 +85,7 @@ theorem upper_twice {S' : NSet Nm} (hS : NSet.Subset S S') (f : Val) (n : Int) :
       (upper d E f).known S' ∅ (.twice n) :=
   (lower_known (S := S) (fun n => (upper d E f).known S' ∅ (.call n)) f n).trans <|
     Claims.known_le_known (c := n) rfl (NSet.Subset.refl _)
-      (fun _ _ => SubWorld.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
+      (fun _ _ => FUpdLe.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
     (upper d E f).known S ∅ (.twice n) ⊢ (upper d E f).known S ∅ (.above n) :=
@@ -113,7 +113,7 @@ theorem twice_closed :
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
     (upper_twice (S := S) (E := NSet.univ) (NSet.Subset.refl S) incrV 0).trans <|
       (upper_above incrV 0).trans <|
-        Claims.known_pwp (A := upper d NSet.univ incrV) (c := .above 0)
+        Claims.known_plain (A := upper d NSet.univ incrV) (c := .above 0)
 
 /-- From the empty heap no thread of `twice incrV #0` is stuck, and if the main thread returns,
 it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/
