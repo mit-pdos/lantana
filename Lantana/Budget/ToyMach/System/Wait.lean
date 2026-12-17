@@ -85,7 +85,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     imod Hclose'
     imod Hclose $$ Hs with -
     icases Hout with (%htt | ⟨%htt, Hcr⟩)
-    · obtain rfl := eq_one_of_prefix hpre hv htt
+    · obtain rfl := List.eq_one_of_prefix hpre hv htt
       imodintro
       rw [ite_eq_left rfl]
       iapply Hexit

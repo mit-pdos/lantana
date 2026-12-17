@@ -107,20 +107,6 @@ instance sendInv_hasRank (g : Nat) (γs : EraNames) (γ : GName) :
   unfold sendInv
   infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-theorem eventsVar_agree (es₁ es₂ : List Event) :
-    (eventsVar es₁ : IProp GF) ⊢ eventsVar es₂ -∗ ⌜es₁ = es₂⌝ := by
-  unfold eventsVar
-  iintro H₁ H₂
-  iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
-
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-theorem resvVar_agree (γs : EraNames) (r₁ r₂ : Option HartId) :
-    (resvVar γs r₁ : IProp GF) ⊢ resvVar γs r₂ -∗ ⌜r₁ = r₂⌝ := by
-  unfold resvVar
-  iintro H₁ H₂
-  iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
-
 /-! ## The reservation of an era -/
 
 /-- The content of an era's formula on the reservation: the names of the era, and the

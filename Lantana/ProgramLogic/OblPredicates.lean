@@ -322,6 +322,16 @@ theorem Obl.fuels_singleton (k : OblId) (ℓ : Layer) (μ : Measure) :
   iapply Obl.fuels_insert ∅ k ℓ μ $$ H
   iapply Obl.fuels_empty
 
+/-- The package of the one obligation `k` at the layer `ℓ` and the measure `μ` releases `k`'s fuel
+of `μ`. -/
+theorem Obl.fuels_singleton_of_package (k : OblId) (ℓ : Layer) (μ : Measure) :
+    bigSepM (M := OblMap) (fun k' (lm : Layer × Measure) => Obl.fuel (PROP := PROP) k' lm.1 lm.2)
+        ((∅ : OblMap (Layer × Measure)).insert k (ℓ, μ)) ⊢ Obl.fuels {k} μ := by
+  rw [OblMap.insert_eq]
+  refine (BigSepM.bigSepM_insert (get?_empty k)).1.trans ?_
+  iintro ⟨H, -⟩
+  iapply Obl.fuels_singleton k ℓ μ $$ H
+
 theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
     Obl.fuels (PROP := PROP) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by

@@ -41,6 +41,18 @@ theorem List.set_eq_of_getElem? {α : Type _} {l : List α} {i : Nat} {a : α}
   obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp h
   rw [← heq, List.set_getElem_self hlt]
 
+/-- The entry at an index from `1` on of a prefix of `[0, 1]` is `1`. -/
+theorem List.eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1])
+    (hv : l[t]? = some v) (ht : 1 ≤ t) : v = 1 := by
+  have h : ([0, 1] : List Nat)[t]? = some v := by
+    obtain ⟨s, hs⟩ := hpre
+    rw [← hs, List.getElem?_append_left (List.lt_length_of_getElem? hv)]
+    exact hv
+  rcases t with _ | _ | t
+  · exact absurd ht (Nat.lt_irrefl 0)
+  · exact (Option.some.inj h).symm
+  · simp at h
+
 theorem List.Nodup.filterMap {α β : Type _} {f : α → Option β}
     (h : ∀ a a' b, f a = some b → f a' = some b → a = a') :
     ∀ {l : List α}, l.Nodup → (l.filterMap f).Nodup

@@ -28,6 +28,9 @@ open scoped Lantana.Measure Lantana.TrProp NoStepIndex.Lattice
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
+/-- The namespace of the toy's invariants, registries and "always" formulas. -/
+def toyN : Namespace := nroot.@"toy"
+
 /-- The namespace of the eras' crash registries: era `g`'s is `eraRegN.@g`. -/
 def eraRegN : Namespace := toyN.@"era_reg"
 

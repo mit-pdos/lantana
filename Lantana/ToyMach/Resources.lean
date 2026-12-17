@@ -336,6 +336,18 @@ theorem powerVar_update (g₁ g₂ g : Nat) (p₁ p₂ p : Bool) :
   iintro H₁ H₂
   iapply ghost_var_update_halves (g, p) $$ H₁ H₂
 
+theorem eventsVar_agree (es₁ es₂ : List Event) :
+    eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ -∗ ⌜es₁ = es₂⌝ := by
+  unfold eventsVar
+  iintro H₁ H₂
+  iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
+
+theorem resvVar_agree (γs : EraNames) (r₁ r₂ : Option HartId) :
+    resvVar (PROP := PROP) γs r₁ ⊢ resvVar γs r₂ -∗ ⌜r₁ = r₂⌝ := by
+  unfold resvVar
+  iintro H₁ H₂
+  iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
+
 theorem eventsVar_update (es₁ es₂ es : List Event) :
     eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ ==∗ ⌜es₁ = es₂⌝ ∗ eventsVar es ∗ eventsVar es := by
   unfold eventsVar

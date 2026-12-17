@@ -189,9 +189,6 @@ end Halted
 
 /-! ## The ledger and the state interpretation -/
 
-/-- The namespace of the toy. -/
-def toyN : Namespace := nroot.@"toy"
-
 /-! ### The fairness part of a hart's entry
 
 See `docs/toymach.md`, §6. -/

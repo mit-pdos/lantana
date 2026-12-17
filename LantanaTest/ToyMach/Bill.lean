@@ -144,7 +144,7 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
     · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf := fuels_singleton_of_package k ℓ ℵ rfl $$ HP
+      ihave Hf := Obl.fuels_singleton_of_package k ℓ ℵ $$ HP
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
