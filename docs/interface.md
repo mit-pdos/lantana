@@ -185,11 +185,11 @@ goal (`Handoff.isHandoff_initialize`):
     imod ghost_var_alloc g with ⟨%γ, Gv⟩
 
 Where nothing fixes the type (a statement with only connectives of the library, a `have` with no
-goal yet), it is ascribed at `IProp GF`, as `⊢@{iPropI Σ}` in Iris (`Handoff.ghostVar_halves`,
-`Coin.pre`):
+goal yet), it is ascribed at `IProp GF`, as `⊢@{iPropI Σ}` in Iris (`pointsTo_halves` in
+`Lantana/HeapLang/Examples/Lib.lean`, `Coin.pre`):
 
-    (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a)
-    have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
+    l ↦ v ⊣⊢@{IProp GF} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v
+    have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional …
     (threadExpr 0 [] hl(v(&writer) #()) : IProp GF) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗ …
 
 The ranks of every world are the ordinals (`Lantana/BaseLogic/Ranks/World.lean`). At a world that is
