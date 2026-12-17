@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Inv.Slots
+import NoStepIndex.Model.Inv.Cells
 import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Soundness
 import NoStepIndex.Model.Ghost.Base

@@ -1,5 +1,5 @@
-import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.World
+import NoStepIndex.ProgramLogic.WeakestPre.Call
+import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
 
 /-! # Linking with a hidden library
 

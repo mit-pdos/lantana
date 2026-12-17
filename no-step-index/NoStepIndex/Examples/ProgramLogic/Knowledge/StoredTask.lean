@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.ProgramLogic.Combined.AtRank
 
 /-! # A task stored in the invariant it opens
 

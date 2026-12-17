@@ -1,8 +1,8 @@
-import NoStepIndex.Model.Formula.Logic
+import NoStepIndex.Model.Formula.Connectives
 
 /-! # Open binder codes
 
-One library of binder codes for the connectives of `Model/Formula/Logic.lean`, at a carrier
+One library of binder codes for the connectives of `Model/Formula/Connectives.lean`, at a carrier
 in `Type (d + 1)`. A code (`Ty T`) is a type of data one universe below the carrier, the types of
 data themselves, the carrier, functions and lists of codes, or a type constructor that a development
 adds (`TyOps`); a tag applies to codes of any library, so a constructor of one development may wrap

@@ -1,5 +1,5 @@
 import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.Combined.Support
+import NoStepIndex.Model.Combined.KnownFits
 
 /-! # Formulas and their reading at a level
 

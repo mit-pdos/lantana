@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # Total correctness
 
@@ -6,7 +6,7 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 (`Lattice.lfp`): the weakest precondition for total correctness, proved by Knaster–Tarski induction
 (`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and consequence,
 and is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). Its
-adequacy is in `ProgramLogic/Judgment/TotalAdequacy.lean`. -/
+adequacy is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

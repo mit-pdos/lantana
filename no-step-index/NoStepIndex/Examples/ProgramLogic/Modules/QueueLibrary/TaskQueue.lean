@@ -3,7 +3,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
 
-The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Code.lean`, on the lock of
+The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean`, on the lock of
 `Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`, for any family of claims `A`: an element
 is a task `(f, a)` with a claim of the knowledge about the call `f a`, so a task can own the
 handle of its own queue (`docs/two-foundations.md` §5). A layout of the queue `(#l, #c)` says that
@@ -29,7 +29,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (Cfg QIface putV takeV runTaskV workerV initV listVal)
+open QueueLibrary.Programs (Cfg QIface putV takeV runTaskV workerV initV listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
@@ -211,7 +211,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
   imod h.alloc (E := S) hNS hN $$ [Hl Hc] with #Hq
   · isplitl [Hl]
     · iexact Hl
-    · rw [Code.listVal_nil]
+    · rw [Programs.listVal_nil]
       iexact Hc
   iapply pwp_fork_hyp_reshape $$ []
   · iright

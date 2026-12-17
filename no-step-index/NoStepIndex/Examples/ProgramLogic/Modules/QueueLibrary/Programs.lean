@@ -24,7 +24,7 @@ the tower at any rank type, over any base with a heap. -/
 noncomputable section
 
 namespace NoStepIndex
-namespace QueueLibrary.Code
+namespace QueueLibrary.Programs
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
@@ -88,7 +88,7 @@ abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u
     [∀ X, UCMRA (GF X)] : Type u :=
   CallSpec (IProp I B GF) (IName I) Exp Val
 
-end QueueLibrary.Code
+end QueueLibrary.Programs
 end NoStepIndex
 
 end

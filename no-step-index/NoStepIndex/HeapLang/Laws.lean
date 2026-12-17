@@ -1,5 +1,5 @@
 import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # HeapLang: the primitive laws
 

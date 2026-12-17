@@ -36,10 +36,10 @@
 #       not listed is a violation, and so is a listed module that does not exist.  So a module of
 #       Modules/ listed as common (a contract, a client, a provider) is checked to use neither
 #       foundation: it is proved at an abstract program logic, and sees no rank and no knowledge.
-#   R7  The two root files.  NoStepIndex/Theory.lean imports every module of Model/,
+#   R7  The two root files.  NoStepIndex/Core.lean imports every module of Model/,
 #       ProgramLogic/ and HeapLang/, and nothing else; NoStepIndex.lean imports
-#       NoStepIndex.Theory and every module of Examples/, and nothing else.  So `lake build`
-#       builds every module, and `lake build NoStepIndex.Theory` the theory alone.
+#       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
+#       builds every module, and `lake build NoStepIndex.Core` the theory alone.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), whose row gives the foundation of the directory (R6) and the directories that it imports
@@ -73,20 +73,20 @@ TABLE = {
     "Model/Formula": ("combined", {"Model/Logic", "Model/InvTower", "Model/Knowledge",
                                    "Model/Combined"}),
     "ProgramLogic/Coinduction": ("common", {"Model/Order"}),
-    "ProgramLogic/Judgment": ("common", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
-    "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/Judgment", "Model/Tower", "Model/InvTower"}),
-    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/Coinduction", "ProgramLogic/Judgment",
+    "ProgramLogic/WeakestPre": ("common", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
+    "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/WeakestPre", "Model/Tower", "Model/InvTower"}),
+    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/Coinduction", "ProgramLogic/WeakestPre",
                                              "Model/Logic", "Model/Knowledge"}),
     "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
                                            "Model/Combined"}),
     "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
                                           "Model/Formula"}),
-    "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/Judgment", "ProgramLogic/Ranks"}),
+    "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
 }
 # R7: the two root files.
-THEORY = "NoStepIndex.Theory"
+CORE = "NoStepIndex.Core"
 PACKAGE = "NoStepIndex"
 # R6: the two markers, the listed directories of the examples, and the foundation of every module
 # of them (each uses exactly its own).
@@ -118,7 +118,7 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue": "combined",
@@ -251,7 +251,7 @@ count, edges = {}, {}
 for mod in package:
     d = directory(mod)
     if d is None:
-        if mod != THEORY:
+        if mod != CORE:
             bad.append(f"{mod}: not in a directory of the table, and not a root file")
         continue
     count[d] = count.get(d, 0) + 1
@@ -278,7 +278,7 @@ for d, (_, allowed) in TABLE.items():
 # R7: the root files import exactly the theory, and the theory with the examples.
 theory = {m for m in package if directory(m) and not directory(m).startswith("Examples/")}
 examples = {m for m in package if directory(m) and directory(m).startswith("Examples/")}
-for root, want in ((THEORY, theory), (PACKAGE, {THEORY} | examples)):
+for root, want in ((CORE, theory), (PACKAGE, {CORE} | examples)):
     got = imports(root)
     if source(root) is None:
         bad.append(f"R7: the root file {root} is missing")
@@ -374,8 +374,8 @@ for d, (found, allowed) in TABLE.items():
     imp = sorted(allowed if allowed is not None else edges.get(d, set()))
     print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{'' if count.get(d, 0) == 1 else 's'}"
           + (f"  <- {', '.join(imp)}" if imp else ""))
-print(f"the root files (R7): {THEORY} imports the {len(theory)} modules of the theory, "
-      f"{PACKAGE} imports {THEORY} and the {len(examples)} examples")
+print(f"the root files (R7): {CORE} imports the {len(theory)} modules of the theory, "
+      f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
 print("the foundations that the modules of each directory use (R6):")
 for d in TABLE:
     u = used.get(d, {})

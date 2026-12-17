@@ -5,7 +5,7 @@
 
 The guide (`../docs/no-step-index-review-guide.md`) has one table per directory, under a heading
 "### `Dir/` (n files, m lines)", with rows "| `File.lean` | lines | brief |". The files at the top
-of `NoStepIndex/` (`Theory.lean`) are the rows of a table under the heading
+of `NoStepIndex/` (`Core.lean`) are the rows of a table under the heading
 "### The root (n files, m lines)". This script reports a file of `NoStepIndex/` with no row or with
 several, a row with no file, and a number of lines or a total in a heading that differs from the
 tree. With `--fix` it rewrites the numbers, then checks again: what it

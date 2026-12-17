@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Link
+import NoStepIndex.ProgramLogic.WeakestPre.Link
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.HeapLang.Adequacy
 

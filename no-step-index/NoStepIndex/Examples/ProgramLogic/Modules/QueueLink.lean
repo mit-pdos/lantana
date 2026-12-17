@@ -28,7 +28,7 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
 open Modules.QueueRegistration
-open QueueLibrary.Code (putV runTaskV initV)
+open QueueLibrary.Programs (putV runTaskV initV)
 open Foundations.Callback (exchange)
 
 theorem jobs : Jobs closedWp isQueue putV runTaskV :=

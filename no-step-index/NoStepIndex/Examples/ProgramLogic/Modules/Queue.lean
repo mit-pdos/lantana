@@ -29,7 +29,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 open Modules.Contracts
-open QueueLibrary.Code (putV runTaskV initV listVal)
+open QueueLibrary.Programs (putV runTaskV initV listVal)
 open QueueLibrary.TaskQueue (Layout element)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content)

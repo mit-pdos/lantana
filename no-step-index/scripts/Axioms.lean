@@ -57,16 +57,16 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Lattice.same_known, ``NoStepIndex.Lattice.knownAt_consistent,
   ``NoStepIndex.Lattice.knownAmong_generated, ``NoStepIndex.Lattice.knownAmong_le_known,
   ``NoStepIndex.Lattice.knownStrat_consistent,
-  -- where the two foundations meet (`Model/Combined/Support.lean`)
+  -- where the two foundations meet (`Model/Combined/KnownFits.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,
   -- the closing of a call specification, and of two that call each other
-  -- (`ProgramLogic/Judgment/Call.lean`)
+  -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
   -- monotonicity in the interface under a persistent proposition
-  -- (`ProgramLogic/Judgment/World.lean`)
+  -- (`ProgramLogic/WeakestPre/FUpdLe.lean`)
   ``NoStepIndex.gwp_mono_iface_persistent,
-  -- the link with a hidden library (`ProgramLogic/Judgment/Link.lean`)
+  -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
   -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)

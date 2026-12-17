@@ -1,15 +1,15 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.ProgramLogic.WeakestPre.Core
 
 /-! # Call specifications
 
 A call specification (`CallSpec`) specifies the operations that a program uses without implementing
 them, in the usual form of a specification of calls; it may mention weakest preconditions
 (callbacks) through a family `W`. A step of the weakest precondition
-(`ProgramLogic/Judgment/Judgment.lean`) is a step of the program or a call of its call specification
-(`CallSpec.call`): a call in an evaluation context, which continues at the returned value in that
-context. Call specifications are ordered by inclusion of their calls, with a least one `∅` and
-unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
-(`Claims.runSpec`). The rule of a call is in `ProgramLogic/Judgment/Call.lean`. See
+(`ProgramLogic/WeakestPre/WeakestPre.lean`) is a step of the program or a call of its call
+specification (`CallSpec.call`): a call in an evaluation context, which continues at the returned
+value in that context. Call specifications are ordered by inclusion of their calls, with a least one
+`∅` and unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
+(`Claims.runSpec`). The rule of a call is in `ProgramLogic/WeakestPre/Call.lean`. See
 `docs/consistent-knowledge.md` §2.2. -/
 
 namespace NoStepIndex

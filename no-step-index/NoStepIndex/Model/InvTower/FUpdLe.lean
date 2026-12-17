@@ -1,9 +1,9 @@
 import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Inv.WorldOrder
+import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # The order on the worlds of the tower
 
-The order on worlds (`Model/Inv/WorldOrder.lean`) in the tower: a name admits only the labels of
+The order on worlds (`Model/Inv/FUpdLe.lean`) in the tower: a name admits only the labels of
 its own rank, so over the names below `b` the decoders `dec D` and `dec D'` agree when `D` and
 `D'` agree on the labels of the ranks below `b` (`decAgree_dec`). The resulting extensions of
 worlds, to the names below a larger rank and an interpretation that agrees below the smaller one

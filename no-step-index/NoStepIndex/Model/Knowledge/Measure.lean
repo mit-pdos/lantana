@@ -8,7 +8,7 @@ the claims below it of the knowledge it is proved against, with no step
 the meta-logic. The measured validity of a judgment `T` holds of a claim when its judgment holds
 under the guard that the claims below it entail theirs; a knowledge consistent for it entails the
 judgment, by induction on the order and with no law of `T` (`le_of_le_measured`). The claims of
-total correctness use it (`ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+total correctness use it (`ProgramLogic/Knowledge/TotalClaims.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice

@@ -1,6 +1,6 @@
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.ProgramLogic.Combined.AtRank
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # The weakest precondition as a library of claims

@@ -37,7 +37,7 @@ The order on families of propositions is pointwise entailment, so these are enta
 claim.
 
 **Their combination** is one induction: if `V` preserves fitting at `b`, every generated
-knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/Support.lean`). At
+knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/KnownFits.lean`). At
 `b = succ r`, what is known can be the meaning of a label of rank `r` while `V` speaks of the
 ghost state of rank `r`: a proposition is stored at the rank it refers to. Fitting is not
 storage: to store a known claim at rank `r` one also needs a label of rank `r` that the
@@ -133,9 +133,9 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   (`Update.lean`), the connectives and binder codes, invariants and the fragment of their handles,
   replacement at the keys of one fragment, the level above.
 - `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem, simulation.
-- `ProgramLogic/Judgment/`: the judgment over any language against a call specification, the rule
+- `ProgramLogic/WeakestPre/`: the judgment over any language against a call specification, the rule
   of a call and the closing of a call specification, larger worlds, linking with a hidden library
-  (`Link.lean`), adequacy, the total judgment and its adequacy (`TotalJudgment.lean`,
+  (`Link.lean`), adequacy, the total judgment and its adequacy (`TotalWeakestPre.lean`,
   `TotalAdequacy.lean`).
 - `ProgramLogic/Ranks/`: the judgment over the names below a rank, and where it fits.
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
@@ -165,7 +165,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   positions and replacement, an ambient call specification and the level above, the calls and the
   stored updates in one assembly (`MixedWorld.lean`, `Integration.lean`), and the limits),
   `Modules/` (libraries verified apart).
-- `Theory.lean`: the theory, in the order of `docs/two-foundations.md`. `import NoStepIndex.Theory`
+- `Core.lean`: the theory, in the order of `docs/two-foundations.md`. `import NoStepIndex.Core`
   is the entry of the library, and `import NoStepIndex` (`../NoStepIndex.lean`) adds every
   example.
 
@@ -227,7 +227,7 @@ What is known, at a cut, its characterization, along a well-founded order, in
 - `Lattice.knownStrat_consistent`: knowledge along a well-founded order, each level read at the
   knowledge of the levels below, is consistent at every level where it is admissible.
 
-Where the two foundations meet, in `Model/Combined/Support.lean`:
+Where the two foundations meet, in `Model/Combined/KnownFits.lean`:
 
 - `fits_known`: if the validity preserves fitting at b, what is known fits at b.
 - `fits_knownAt`: so does what is known at a cut that fits at b.
@@ -237,9 +237,9 @@ Where the two foundations meet, in `Model/Combined/Support.lean`:
   that fit at succ r, is stored at r by that label, and it fits at succ r, where an
   interpretation that reads native labels stores it.
 
-The closing of a call specification, in `ProgramLogic/Judgment/Call.lean`, and linking with a
-library that the client does not see, in `ProgramLogic/Judgment/World.lean` and
-`ProgramLogic/Judgment/Link.lean`:
+The closing of a call specification, in `ProgramLogic/WeakestPre/Call.lean`, and linking with a
+library that the client does not see, in `ProgramLogic/WeakestPre/FUpdLe.lean` and
+`ProgramLogic/WeakestPre/Link.lean`:
 
 - `CallSpec.pwp_close`: a call specification whose calls each take one step against an ambient
   one, into the judgment against their union, is removed from that judgment.

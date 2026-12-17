@@ -94,7 +94,7 @@ theorem register_pair (r : GroupRegistration H T put run) (q : Val) (x : Loc) (b
 /-! ## On the queue by knowledge -/
 
 open Modules.Queue
-open QueueLibrary.Code (putV runTaskV initV)
+open QueueLibrary.Programs (putV runTaskV initV)
 
 /-- The program: create a queue and a cell holding `#0`, put the member `true` into the queue,
 and run it. -/

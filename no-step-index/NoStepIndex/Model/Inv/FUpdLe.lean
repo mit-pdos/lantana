@@ -7,7 +7,8 @@ only through `fupd S d`. The world `(S', d')` extends `(S, d)` (`SubWorld`) when
 grows and every masked update of the smaller world is one of the larger. That is so when the
 domain is larger and the decoder agrees with the smaller one on the labels admitted by the
 smaller domain (`SubWorld.of_subset_decAgree`); it may be arbitrary on the labels admitted only
-by the added names. The judgment is monotone in this order (`ProgramLogic/Judgment/World.lean`). -/
+by the added names. The judgment is monotone in this order
+(`ProgramLogic/WeakestPre/FUpdLe.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Registry

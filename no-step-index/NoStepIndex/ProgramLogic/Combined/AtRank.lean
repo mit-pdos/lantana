@@ -1,14 +1,14 @@
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
-import NoStepIndex.Model.Combined.Support
+import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
+import NoStepIndex.Model.Combined.KnownFits
 
 /-! # Knowledge at a level of the tower
 
 How claims about code meet the stratified model. The model contributes storage: for a validity that
 fits at a rank `b` at the knowledges that fit at `b`, what is known fits at `b` (`fits_known`,
-`Model/Combined/Support.lean`), and a proposition that fits at `Rank.succ r` can be the meaning of a
-label of rank `r`. A family of claims is at the level `b` (`Claims.AtLevel`) when its masks lie
+`Model/Combined/KnownFits.lean`), and a proposition that fits at `Rank.succ r` can be the meaning of
+a label of rank `r`. A family of claims is at the level `b` (`Claims.AtLevel`) when its masks lie
 below `b` and, at every knowledge that fits at `b`, world satisfaction over the names below `b`,
 the postconditions and the program parameters fit at `b`. Then validity against an ambient call
 specification that preserves fitting at `b` fits at `b`, and so does what is known. A weakest

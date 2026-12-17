@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
 import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
@@ -21,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (Cfg QIface acquireV releaseV)
+open QueueLibrary.Programs (Cfg QIface acquireV releaseV)
 
 universe u
 

@@ -1,11 +1,11 @@
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
+import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # One step and the closure
 
 One step of the weakest precondition against a call specification `J` (`wpStep S d J`): after a
 masked update, a step of the program (`wpPre S d`) or a call of `J` (`CallSpec.call`). The weakest
-precondition (`ProgramLogic/Judgment/Judgment.lean`) is generalized parameterized coinduction of
+precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`) is generalized parameterized coinduction of
 this step up to the closure `wpClo S d`: bind, the weakening of the mask and of the postcondition,
 and a masked update in front, none of which depends on `J`. Bind and weakening move under one step,
 of the program and of a call alike, so the closure is weakly compatible with the step

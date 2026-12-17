@@ -1,6 +1,6 @@
 import NoStepIndex.Model.Formula.Syntax
 import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.InvTower.WorldOrder
+import NoStepIndex.Model.InvTower.FUpdLe
 
 /-! # Judgments, theories and what is known
 

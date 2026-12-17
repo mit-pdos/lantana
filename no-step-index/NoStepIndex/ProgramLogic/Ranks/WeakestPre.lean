@@ -1,13 +1,13 @@
 import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.InvTower.WorldOrder
+import NoStepIndex.Model.InvTower.FUpdLe
 import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
+import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 
 /-! # Weakest preconditions over the names below a rank
 
-The weakest preconditions of `ProgramLogic/Judgment/Judgment.lean` over the names below `b`
+The weakest preconditions of `ProgramLogic/WeakestPre/WeakestPre.lean` over the names below `b`
 (`below b`, `Model/InvTower/Below.lean`) fit at `b`, so they can be stored in an invariant at `b` or
 above. A call specification preserves fitting at `b` (`CallSpec.FitsAt`) when, for a family that
 fits, its calls at a configuration below `b` fit; the step functional and one step against such a

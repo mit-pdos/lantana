@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
-open QueueLibrary.Code (putV runTaskV)
+open QueueLibrary.Programs (putV runTaskV)
 open Modules.Queue Modules.Registration
 
 /-- The indexed registration rule of the queue by knowledge, by coinduction on the family of the

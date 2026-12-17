@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Inv.Slots
+import NoStepIndex.Model.Inv.Cells
 import NoStepIndex.Model.Inv.Soundness
 
 /-! # Invariants on a flat world

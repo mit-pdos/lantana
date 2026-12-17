@@ -6,8 +6,8 @@ import Iris.ProgramLogic.Language
 
 The step functional `wpPre S d` of the weakest precondition over a domain `S` of invariant names at
 a decoder `d`: the step functional of Iris's weakest precondition with every later modality dropped.
-The judgments `gwp` (`ProgramLogic/Judgment/Judgment.lean`) and `twp`
-(`ProgramLogic/Judgment/TotalJudgment.lean`) are built on it, and the rules proved here for any
+The judgments `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
+(`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
 Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for `gwp`.
 Masks are relative to the domain: forked threads run at the mask `S`, not at a top mask. The

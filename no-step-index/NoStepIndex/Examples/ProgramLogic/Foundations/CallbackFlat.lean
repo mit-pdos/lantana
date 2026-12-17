@@ -1,6 +1,6 @@
 import NoStepIndex.Model.Inv.Flat
 import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.ProgramLogic.Judgment.Adequacy
+import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world

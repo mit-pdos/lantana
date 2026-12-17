@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.ProgramLogic.Combined.AtRank
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower

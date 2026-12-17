@@ -1,5 +1,5 @@
-import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
-import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
+import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
+import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 import NoStepIndex.HeapLang.Tactics
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial

@@ -1,5 +1,5 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.Model.Inv.WorldOrder
+import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # Simulation and monotonicity in the world
 
@@ -8,7 +8,7 @@ right adjoint and mapping the closure into a closure there, is below a `gpaco` t
 of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
 precondition in its whole world at once: domain, decoder, call specification, hypotheses and mask;
 and so the weakening of a specification to every extension of its world (`SubWorld`,
-`Model/Inv/WorldOrder.lean`). See `docs/consistent-knowledge.md` §2.3. -/
+`Model/Inv/FUpdLe.lean`). See `docs/consistent-knowledge.md` §2.3. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

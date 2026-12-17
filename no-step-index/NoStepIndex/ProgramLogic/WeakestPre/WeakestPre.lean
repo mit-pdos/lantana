@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Closure
+import NoStepIndex.ProgramLogic.WeakestPre.Step
 
 /-! # The weakest precondition
 
@@ -6,7 +6,7 @@ import NoStepIndex.ProgramLogic.Judgment.Closure
 against the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
 usable after a step: generalized parameterized coinduction (`Lattice.gpaco`,
 `ProgramLogic/Coinduction/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
-(`ProgramLogic/Judgment/Closure.lean`), with no step index and no later. `pwp S d J X` is
+(`ProgramLogic/WeakestPre/Step.lean`), with no step index and no later. `pwp S d J X` is
 `gwp S d J ⊥ X`; a plain specification is at the empty hypothesis `⊥`. A step is a step of the
 program or a call of `J`; the empty call specification `∅` has no call, and a program verified
 against it is closed.
@@ -88,7 +88,7 @@ theorem call_gwp :
   call_wpStep.trans gwp_step
 
 /-- `gwp` is a pre-fixed point of the step: the hypothesis of the rules `wpPre_fp_fold_*`
-(`ProgramLogic/Judgment/Core.lean`). -/
+(`ProgramLogic/WeakestPre/Core.lean`). -/
 theorem wpStep_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J (fun a => gwp S d J r g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
   Lattice.le_trans (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right

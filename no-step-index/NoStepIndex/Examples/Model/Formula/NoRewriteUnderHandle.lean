@@ -1,5 +1,5 @@
 import NoStepIndex.Model.Formula.Invariants
-import NoStepIndex.Model.Formula.Logic
+import NoStepIndex.Model.Formula.Connectives
 
 /-! # No rewriting under an operation that observes a formula
 

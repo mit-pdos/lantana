@@ -1,5 +1,5 @@
 import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Combined.Support
+import NoStepIndex.Model.Combined.KnownFits
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Examples.Model.Ghost.OneShot
 

@@ -351,7 +351,7 @@ program logic lifts the restriction with one device, a *guard*: after a step, a 
 the claims of the knowledge that it is proved against.
 
 The judgment is taken against a call specification, which specifies the operations that a
-program uses without implementing them (`CallSpec`, `ProgramLogic/Judgment/CallSpec.lean`; one
+program uses without implementing them (`CallSpec`, `ProgramLogic/WeakestPre/CallSpec.lean`; one
 given by a family of triples is `CallSpec.triples`). Claims about code
 (`ProgramLogic/Knowledge/Claims.lean`) are valid against an *ambient* one, `J`: what the stored
 code calls and the knowledge does not implement (`∅` for closed code). The judgment relative to a
@@ -366,7 +366,7 @@ program.
 
 > **Closing a call specification.** If each call of `C` takes one step of the judgment against
 > `J` into the judgment against `C ∪ J`, the judgment against `C ∪ J` is one against `J`
-> (`CallSpec.pwp_close`, `ProgramLogic/Judgment/Call.lean`, from
+> (`CallSpec.pwp_close`, `ProgramLogic/WeakestPre/Call.lean`, from
 > `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`).
 
 It removes the specification of a library implemented after its clients were verified against it
@@ -432,7 +432,7 @@ imported into a cycle, since their validity may begin with a call of their ambie
 which inside the cycle is a run of the licence above. For a cycle the lower library exports the
 guarded judgment of its code, parametric in the tokens (`Knowledge.Reentrant.count_spec`).
 
-**Linking with a hidden library** (`ProgramLogic/Judgment/Link.lean`). A client verified over the
+**Linking with a hidden library** (`ProgramLogic/WeakestPre/Link.lean`). A client verified over the
 names `S` against `C ∪ J` need not see the library that implements `C`: neither its persistent
 handles `R` nor its invariants, named in `T`.
 
@@ -444,7 +444,7 @@ handles `R` nor its invariants, named in `T`.
 is given keeps every frame (`CallSpec.Frames.of_const`, `CallSpec.Frames.empty`), and frames are
 kept by unions and families (`CallSpec.Frames.union`, `CallSpec.Frames.family`). `pwp_link`
 follows from `CallSpec.pwp_close_frame`, the same closing when the names `T` are already in the
-domain and the mask. `gwp_mono_iface_persistent` (`ProgramLogic/Judgment/World.lean`) moves a
+domain and the mask. `gwp_mono_iface_persistent` (`ProgramLogic/WeakestPre/FUpdLe.lean`) moves a
 judgment to another call specification under a persistent proposition, with a hypothesis that
 `CallSpec.Frames.sep_spec` gives. A residual `J` that runs a continuation at a mask without `T`
 does not keep the frame. In `Examples/ProgramLogic/Knowledge/HiddenLibrary.lean` a client calls a
@@ -481,7 +481,7 @@ Put the two side by side.
   the meaning when it is recursive?
 - Knowledge: `known V` is a meaning for recursive claims. But does it fit anywhere?
 
-The bridge is one theorem (`Model/Combined/Support.lean`, 98 lines).
+The bridge is one theorem (`Model/Combined/KnownFits.lean`, 98 lines).
 
 > If `V` preserves fitting at `b`, that is, if it maps the knowledges whose claims all fit at `b`
 > to knowledges of that kind, then every generated knowledge fits at `b`, and so does `known V`
@@ -505,7 +505,7 @@ Two corollaries in the same file are worth knowing.
   a decoder does off the knowledges that fit does not matter.
 
 For programs the same induction is `Claims.AtLevel.fits_known`
-(`ProgramLogic/Combined/AtLevel.lean`): claims about code whose judgment is over the names below
+(`ProgramLogic/Combined/AtRank.lean`): claims about code whose judgment is over the names below
 `succ r`, against an ambient call specification that preserves fitting at `succ r`, fit at
 `succ r`, and their code opens the invariants of rank `r`.
 
@@ -800,7 +800,7 @@ the types that a quantifier ranges over are the binder codes below.
 
 **Libraries of nodes.** The language itself has no operation: every fragment is a library.
 
-- *The connectives* (`Model/Formula/Logic.lean`) are one fragment (`logic El`, its algebra
+- *The connectives* (`Model/Formula/Connectives.lean`) are one fragment (`logic El`, its algebra
   `logicAlgebra`, installed by `Connectives L El`). Their codes, `Encoded.fact`, `Encoded.sep`,
   `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.forall` and `Encoded.exists`, mean
   their connectives by `rfl`. The quantifiers range over *binder codes*, and
@@ -1401,7 +1401,7 @@ theorems for the reader.
 | `HeapLang/` | 7 | 1,100 | the instance. |
 | `Examples/` | 72 | 10,300 | tests, more than a third of the code. |
 
-`NoStepIndex/Theory.lean` imports the theory, in the order of this document; it is the entry of
+`NoStepIndex/Core.lean` imports the theory, in the order of this document; it is the entry of
 the library, and `NoStepIndex.lean` adds every example.
 
 **The separation is checked.** Every directory of the theory has one foundation, and the layer
@@ -1409,18 +1409,18 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 
 | Foundation | Directories |
 |---|---|
-| neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/`, `ProgramLogic/Judgment/` |
+| neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/`, `ProgramLogic/WeakestPre/` |
 | ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `Model/Heap/`, `ProgramLogic/Ranks/`, `HeapLang/` |
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/` |
 
 Of the 78 modules of the theory, 34 use neither foundation, 18 ranks alone, 11 knowledge alone,
 and only 15 both, 13 of them the formula language. Two consequences are worth noticing. The
-weakest precondition and its adequacy (`ProgramLogic/Judgment/`) use neither. They are written
+weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They are written
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
 tower and the flat world, and adequacy holds at any world with a registry, from a proposition
 that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
-`ProgramLogic/Judgment/Adequacy.lean`). Each model proves that premise for the ownership of a
+`ProgramLogic/WeakestPre/Adequacy.lean`). Each model proves that premise for the ownership of a
 valid base (`initial_ownBase` on the tower, `Flat.initial_ownB`), so HeapLang on the tower
 (`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_safety`) are two
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
@@ -1440,14 +1440,14 @@ In reading order:
 | `Model/InvTower/Below.lean` | 176 | `below`, `DecBelow`, `fits_wsat` |
 | `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 184 | the first whole; then `known_intro`, `known_fix` |
 | `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
-| `Model/Combined/Support.lean` | 98 | whole |
-| `ProgramLogic/Judgment/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
-| `ProgramLogic/Judgment/Closure.lean` | 331 | `wpStep`, from `wpPre`, and `wpClo` |
-| `ProgramLogic/Judgment/Judgment.lean` | 421 | `gwp`, `gwp_cofix` |
+| `Model/Combined/KnownFits.lean` | 98 | whole |
+| `ProgramLogic/WeakestPre/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
+| `ProgramLogic/WeakestPre/Step.lean` | 331 | `wpStep`, from `wpPre`, and `wpClo` |
+| `ProgramLogic/WeakestPre/WeakestPre.lean` | 421 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 361 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/Judgment/Call.lean` | 128 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
+| `ProgramLogic/WeakestPre/Call.lean` | 128 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
 | `ProgramLogic/Knowledge/Claims.lean` | 362 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
-| `ProgramLogic/Combined/AtLevel.lean` | 107 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
+| `ProgramLogic/Combined/AtRank.lean` | 107 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
 | `Model/Formula/Syntax.lean` | 456 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
 | `Model/Formula/Theory.lean`, `Code.lean` | 340 | `Judgment`, `Theory`, `Theory.valid_inject`, `Theory.fits_global`; `Encoded` |
 | `ProgramLogic/Formula/Calls.lean` | 444 | `callsJudgment`, `Theory.callsClaims_consistent`, `Theory.run` |
@@ -1467,11 +1467,11 @@ files.
   fits.
 - `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction, masked updates, and the flat
   world (`Model/Inv/Flat.lean`). `Model/Heap/`: the heap.
-- `ProgramLogic/Judgment/` beyond the files above: the program step (`Core.lean`), simulation and
+- `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), simulation and
   monotonicity in the world, linking with a hidden library (`Link.lean`), adequacy at any world
   with a registry, and the total judgment. `ProgramLogic/Ranks/`: the judgment over the names
   below a rank, and its rank.
-  `ProgramLogic/Knowledge/ClaimsTotal.lean`: claims of total correctness, closed by a measure.
+  `ProgramLogic/Knowledge/TotalClaims.lean`: claims of total correctness, closed by a measure.
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.
 
