@@ -5,7 +5,7 @@ public import NoStepIndex.Examples.Model.Formula.UpdateWorld
 /-! # A third party's fragment beside the stored updates
 
 A library written by a third party over the formula layer, with no program, and a world that
-installs it beside the stored updates of `Model/Formula/Update.lean`. The library is what an author
+installs it beside the stored updates of `Lib/Update.lean`. The library is what an author
 writes: a fragment (`holds`, one operation with one child), the local claim of a code and its
 smart constructor (`holdsClaim`, `holdsCode`), a validity (`holdsValidity`: the reading of the
 child), an installation class (`Holds`), the proof that the validity preserves fitting

@@ -4,7 +4,7 @@ public import NoStepIndex.Examples.Model.Formula.UpdateWorld
 
 /-! # The limit of the stored updates
 
-Two tests of `Model/Formula/Update.lean` at every theory where the stored updates are installed,
+Two tests of `Lib/Update.lean` at every theory where the stored updates are installed,
 then at the world of `Examples/Model/Formula/UpdateWorld.lean`; no program.
 
 A stored update is eliminated at what is known, not at every generated knowledge: the knowledge

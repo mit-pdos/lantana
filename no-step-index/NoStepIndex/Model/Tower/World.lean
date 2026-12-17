@@ -15,12 +15,12 @@ the rank `r`,
     Carrier r    = Pred (WorldBelow r)               assertions on the world below r
     World        = B × ((r : I) → GF (Carrier r))
 
-The recursion uses the algebra on `B` and on each `GF X`. The argument `X` is only a type.
-No functor or positivity law on `GF` is needed. Only `Carrier` recurses on ranks, and the casts
-`toPred` and `ofPred` expose its equation. `WorldBelow B GF r` and `World I B GF` are unital resource
-algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`, `sect r`
-fills it with units, and `glue r u w` takes the base and the ranks below `r` from `u` and the
-others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
+The recursion uses the algebra on `B` and on each `GF X`. The argument `X` is only a type. No
+functor or positivity law on `GF` is needed. Only `Carrier` recurses on ranks, and the casts
+`toPred` and `ofPred` expose its equation. `WorldBelow B GF r` and `World I B GF` are unital
+resource algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`,
+`sect r` fills it with units, and `glue r u w` takes the base and the ranks below `r` from `u` and
+the others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
 relate them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2). -/
 
 @[expose] public noncomputable section
@@ -63,7 +63,8 @@ variable {B GF}
 def toPred {r : I} (p : Carrier B GF r) : Pred (WorldBelow B GF r) := cast (carrier_eq B GF r) p
 
 /-- A predicate on the world below `r` as an element of the carrier of rank `r`. -/
-def ofPred {r : I} (p : Pred (WorldBelow B GF r)) : Carrier B GF r := cast (carrier_eq B GF r).symm p
+def ofPred {r : I} (p : Pred (WorldBelow B GF r)) : Carrier B GF r :=
+  cast (carrier_eq B GF r).symm p
 
 @[simp] theorem toPred_ofPred {r : I} (p : Pred (WorldBelow B GF r)) : toPred (ofPred p) = p := by
   simp [toPred, ofPred]

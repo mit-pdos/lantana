@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Lib.Heap.HeapTower
 public import NoStepIndex.Model.InvTower.Registry
 
 /-! # The programs of the task queue, and their setting

@@ -3,6 +3,7 @@ module
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A call specification of a higher-order operation
 

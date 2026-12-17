@@ -1,11 +1,11 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue
 
 /-! # A task queue whose tasks own the handle of their queue
 
-The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean`, on the lock of
-`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`, at a decoder `d` and a task predicate
+The task queue of `Examples/ProgramLogic/QueueLibrary/Programs.lean`, on the lock of
+`Examples/ProgramLogic/QueueLibrary/Lock.lean`, at a decoder `d` and a task predicate
 `T`: an element is a task `(f, a)` with `T f a`, and the handle of the queue is `invAt N r x` at a
 label `x` that `d` reads as the lock invariant over the content (`Layout`), so a task can own the
 handle of its own queue. A task is put with its predicate (`Layout.putAt`); given that every task

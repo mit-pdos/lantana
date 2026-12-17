@@ -1,13 +1,14 @@
 module
 
-public import NoStepIndex.Model.Formula.Update
+public import NoStepIndex.Lib.Update
 public import NoStepIndex.Model.Formula.Single
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Examples.Model.Ghost.OneShot
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # The world of the stored updates alone
 
-Tests of `Model/Formula/Update.lean` at a world with one slot of the asks, the stored updates, and
+Tests of `Lib/Update.lean` at a world with one slot of the asks, the stored updates, and
 no program. The world is the tower over the naturals with the one-shot cell; its labels are the
 formulas whose nodes are the handles of invariants and whose asks are the stored updates over the
 masks of the rank `0`, each read as itself. The signatures and the theory are those of one

@@ -1,16 +1,16 @@
 module
 
-public import NoStepIndex.Model.Inv.Flat
-public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Examples.Model.Inv.Flat
+public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world
 
 The callback of `Examples/ProgramLogic/Foundations/Callback.lean` on the flat world of
-`Model/Inv/Flat.lean` over the heap, with no ranks at all (`docs/two-foundations.md` §3). The
-label of the invariant of the cell `l` is `l`, and the decoder at a knowledge is the body of the
-cell, so the equation that the interface asks holds by definition (`realizes`). The decoder at
+`Examples/Model/Inv/Flat.lean` over the heap, with no ranks at all (`docs/two-foundations.md` §3).
+The label of the invariant of the cell `l` is `l`, and the decoder at a knowledge is the body of
+the cell, so the equation that the interface asks holds by definition (`realizes`). The decoder at
 what is known mentions the tasks, which are what is known of the validity: no equation between
 propositions is solved. The program is safe from the empty heap (`demo_safe`).
 
@@ -20,7 +20,7 @@ Main statements: `flat_adequacy`, `realizes`, `demo_safe`. -/
 
 namespace NoStepIndex
 namespace Foundations.CallbackFlat
-open Flat Foundations.Callback
+open Inv.Flat Foundations.Callback
 open Iris Iris.BI
 open Iris.ProgramLogic Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -47,12 +47,12 @@ instance flatHeap : HeapG WProp Loc (Option Val) where
       fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
 
 /-- Safety at any decoder: a program with a closed weakest precondition over all names never gets
-stuck from the empty heap, in any thread (`pwp_progress`, `Flat.initial_ownBase`). -/
+stuck from the empty heap, in any thread (`pwp_progress`, `Inv.Flat.initial_ownBase`). -/
 theorem flat_adequacy {e : Exp} {d : Loc → WProp}
     (h : ⊢ pwp NSet.univ d ∅ ⊥ NSet.univ e (fun _ => iprop(True)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  pwp_progress (Flat.initial_ownBase (HeapCam.auth_valid (heapOf default)))
+  pwp_progress (Inv.Flat.initial_ownBase (HeapCam.auth_valid (heapOf default)))
     (bupd_exists_intro_trans d (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))) hsteps
 
 /-- The layout of the flat world: every name, the label of the cell `l` is `l`, and the decoder

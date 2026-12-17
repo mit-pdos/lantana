@@ -3,6 +3,7 @@ module
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Known claims against an ambient call specification, closed
 

@@ -4,7 +4,7 @@ public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Lib.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
 

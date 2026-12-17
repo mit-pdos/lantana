@@ -1,12 +1,13 @@
 module
 
-public import NoStepIndex.Model.Tower.HasRank
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Rank inference
 
 Tests of `Model/Tower/HasRank.lean`, where fitting at a rank (`docs/two-foundations.md` §2) is
-found by instance search, at `I := Nat` and at the ordinals. Connectives, modalities, binders and
+found by instance search, at `I := Nat` (`Examples/Model/Ranks/Naturals.lean`) and at the
+ordinals. Connectives, modalities, binders and
 big separating conjunctions are ranked with no annotation when the rank of a body does not
 depend on its bound variable; one that does needs a manual instance, at the limit rank `ω`.
 Storing at a rank compares it with the rank found (`RankLe`). A handle denotes the invariant at

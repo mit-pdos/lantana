@@ -10,7 +10,7 @@ masked update over `S` at `d` is one over `S'` at `d'`. That is so when the doma
 the decoder agrees with the smaller one on the labels admitted by the smaller domain
 (`FUpdLe.of_subset_decAgree`); it may be arbitrary on the labels admitted only by the added
 names. The weakest precondition is monotone in this order
-(`ProgramLogic/WeakestPre/FUpdLe.lean`). -/
+(`ProgramLogic/WeakestPre/Simulation.lean`). -/
 
 @[expose] public section
 

@@ -1,7 +1,7 @@
 module
 
-public import NoStepIndex.Model.Heap.HeapCam
-public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.Lib.Heap.HeapCam
+public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Model.Tower.HasRank
 public import NoStepIndex.Model.Ghost.Base
 

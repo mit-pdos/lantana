@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Lib.Heap.HeapTower
 public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A library with a private invariant

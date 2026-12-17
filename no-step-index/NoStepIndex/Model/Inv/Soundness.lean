@@ -11,7 +11,7 @@ under a masked update over `S` from the full mask is true, from a premise `Initi
 holds in some world together with the registry at its start over `S`
 (`fupd_soundness_of_holds`). The decoder is chosen after a basic update, so that it may read the
 ghost names allocated there. Each model proves the premise for the ownership of a valid base
-(`initial_ownBase`, `Flat.initial_ownBase`). -/
+(`initial_ownBase`; on the flat world of the examples, `Inv.Flat.initial_ownBase`). -/
 
 @[expose] public section
 

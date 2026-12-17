@@ -4,6 +4,7 @@ public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.Model.Knowledge.BIKnowledge
 public import NoStepIndex.Examples.Model.Ghost.OneShot
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A stored update, at the rank it speaks of
 

@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs
 public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor

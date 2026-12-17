@@ -3,6 +3,7 @@ module
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.ProgramLogic.Combined.AtRank
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A task stored in the invariant it opens
 

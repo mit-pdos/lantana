@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 

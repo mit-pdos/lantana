@@ -7,8 +7,10 @@ public import NoStepIndex.Core
 public import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 public import NoStepIndex.Examples.Model.Limits.WorldUpdate
 public import NoStepIndex.Examples.Model.Limits.FlatDecoder
--- Invariants: opening, using and closing, one and two nested, over any registry
+-- Invariants: opening, using and closing, one and two nested, over any registry; the registry on
+-- a flat world
 public import NoStepIndex.Examples.Model.Inv.Opening
+public import NoStepIndex.Examples.Model.Inv.Flat
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
 public import NoStepIndex.Examples.Model.Foundations.Storage
@@ -22,7 +24,8 @@ public import NoStepIndex.Examples.Model.Ghost.Worlds
 public import NoStepIndex.Examples.Model.Ghost.BaseNames
 public import NoStepIndex.Examples.Model.Ghost.Saved
 public import NoStepIndex.Examples.Model.Ghost.OneShot
--- Ranks: rank inference
+-- Ranks: the naturals as ranks, rank inference
+public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Ranks.RankInference
 -- Formula: the formula layer at small worlds with no program: two toy validities, the stored
 -- updates alone and their limit, a third party's library of claims beside them, and no rewriting
@@ -87,8 +90,13 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
 public import NoStepIndex.Examples.ProgramLogic.Formula.Integration
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedLink
--- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
--- library under the queue, and two callbacks registered together
+-- The library under the queue: its programs, a spin lock, the queue on the lock, the task queue
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue
+-- Modules: libraries verified apart (contracts, a client, providers, two backends, links), and
+-- two callbacks registered together
 public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
@@ -98,10 +106,6 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink

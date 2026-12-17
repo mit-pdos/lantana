@@ -22,7 +22,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 sed 's/m.getRoot == `Lantana ||/m.getRoot == `Lantana || m.getRoot == `NoStepIndex ||/' \
   "$repo/scripts/naming/Dump.lean" > "$tmp/Dump.lean"
-grep -q 'NoStepIndex' "$tmp/Dump.lean" || { echo "scripts/naming/Dump.lean changed: adapt $0"; exit 2; }
+grep -q 'NoStepIndex' "$tmp/Dump.lean" \
+  || { echo "scripts/naming/Dump.lean changed: adapt $0"; exit 2; }
 lake env lean --run "$tmp/Dump.lean" NoStepIndex | awk -F'\t' '$3 ~ /^NoStepIndex/' \
   | sed 's/NoStepIndex\./Lantana./g' > "$tmp/dump.tsv"
 python3 "$repo/scripts/naming/lint.py" "$tmp/dump.tsv" 2> "$tmp/summary.txt" \

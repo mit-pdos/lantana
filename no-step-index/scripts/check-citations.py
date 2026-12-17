@@ -66,8 +66,9 @@ CTOR = re.compile(r"^\s*\|\s*([^\W\d][\w'!?]*)")
 FIELD = re.compile(r"^\s+([^\W\d][\w'!?]*)\s*(?:\{[^}]*\}\s*|\([^)]*\)\s*|\[[^\]]*\]\s*)*:")
 KEYWORD = re.compile(r"\"([^\W\d][\w'!?]*)\"")
 SYNTAX_LINE = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)*(?:scoped\s+|local\s+)?"
-                         r"(?:syntax|macro|elab|notation|infix[lr]?|prefix|postfix|declare_syntax_cat"
-                         r"|register_option|register_simp_attr|register_builtin_option)\b")
+                         r"(?:syntax|macro|elab|notation|infix[lr]?|prefix|postfix"
+                         r"|declare_syntax_cat|register_option|register_simp_attr"
+                         r"|register_builtin_option)\b")
 
 
 def comments(text):

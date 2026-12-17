@@ -47,10 +47,11 @@ def mainTheorems : Array Name := #[
   -- invariants over any registry: a pure update keeps its resource, allocation open
   -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
   ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.inv_alloc_open,
-  -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
+  -- invariants: in the tower and on a flat world (`Model/InvTower/`,
+  -- `Examples/Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
-  ``NoStepIndex.Flat.instRegistry,
-  -- the heap, a component of the base (`Model/Heap/HeapTower.lean`)
+  ``NoStepIndex.Inv.Flat.instRegistry,
+  -- the heap, a component of the base (`Lib/Heap/HeapTower.lean`)
   ``NoStepIndex.instHeapG,
   -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
   -- (`Model/Knowledge/`)
@@ -65,7 +66,7 @@ def mainTheorems : Array Name := #[
   -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
   -- monotonicity in the call specification under a persistent proposition
-  -- (`ProgramLogic/WeakestPre/FUpdLe.lean`)
+  -- (`ProgramLogic/WeakestPre/Simulation.lean`)
   ``NoStepIndex.gwp_mono_callSpec_persistent,
   -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
@@ -77,8 +78,8 @@ def mainTheorems : Array Name := #[
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_fupdLe,
   ``NoStepIndex.Claims.plain_known_of_fupdLe, ``NoStepIndex.Claims.mixed_intro,
-  -- predicates that move along a polarity (`Model/Logic/Polarity.lean`), and the replacement of
-  -- the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
+  -- predicates that move along a polarity (`Model/Knowledge/Polarity.lean`), and the replacement
+  -- of the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
   -- the formula layer: formulas and their reading at a level, one knowledge for the validities of
@@ -89,7 +90,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Theory.restrictLocal_known,
   ``NoStepIndex.Formula.Level.Above.fupdLe,
   ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
-  -- the stored updates (`Model/Formula/Update.lean`)
+  -- the stored updates (`Lib/Update.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
   -- the calls: run, replacement, import (`ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,

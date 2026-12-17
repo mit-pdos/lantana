@@ -4,20 +4,22 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
-# The package has five parts: the model (Model/, up to the formula layer and the stored updates
-# of Model/Formula/), the program logic (ProgramLogic/, up to the library of the calls of
-# ProgramLogic/Formula/), the instance (HeapLang/), and the examples of the model (Examples/Model/)
-# and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the import lines,
-# transitively; the imports of a module of a dependency are read from its source under
-# ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a leaf.
+# The package has six parts: the model (Model/, up to the formula layer of Model/Formula/), the
+# program logic (ProgramLogic/, up to the library of the calls of ProgramLogic/Formula/), the
+# libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the stored
+# masked updates and the heap), the instance (HeapLang/), and the examples of the model
+# (Examples/Model/) and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the
+# import lines, transitively; the imports of a module of a dependency are read from its source
+# under ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a
+# leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
-#   R1  No module of Model/ reaches a module of ProgramLogic/ or HeapLang/, nor Iris.ProgramLogic*
-#       or Iris.HeapLang*.
+#   R1  No module of Model/ or Lib/ reaches a module of ProgramLogic/ or HeapLang/, nor
+#       Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model may use Lib/; no
+#       module of Model/ or ProgramLogic/ reaches a module of Lib/.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
-#       of ProgramLogic/ reaches Iris.ProgramLogic.Language, except those of
-#       ProgramLogic/Coinduction/.
+#       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.
@@ -31,21 +33,23 @@
 #       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
 #       *knowledge* none uses stratification, and in a *combined* directory every module uses
 #       both.  The examples may use both, but for the modules of the *listed* directories, the
-#       two Foundations/ directories and Examples/ProgramLogic/Modules/: each has the foundation
+#       two Foundations/ directories, Examples/ProgramLogic/Modules/ and
+#       Examples/ProgramLogic/QueueLibrary/: each has the foundation
 #       listed for it (FOUNDATIONS) and uses exactly that; a module of a listed directory that is
 #       not listed is a violation, and so is a listed module that does not exist.  So a module of
 #       Modules/ listed as common (a contract, a client, a provider) is checked to use neither
 #       foundation: it is proved at an abstract program logic, and sees no rank and no knowledge.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Model/,
-#       ProgramLogic/ and HeapLang/, and nothing else; NoStepIndex.lean imports
+#       ProgramLogic/, Lib/ and HeapLang/, and nothing else; NoStepIndex.lean imports
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
-#       of one form: its first token is `module`, every import is `public import`, and a file with
-#       declarations is one section, from the first token after its imports to its last, `end`:
-#       `@[expose] public section`, or `@[expose] public noncomputable section` for a file whose
-#       definitions are noncomputable.  So every declaration is public, and every definition
-#       unfolds for an importer.
+#       of one form: its first token is `module`, every import is `public import`, the imports
+#       are followed by the module docstring (`/-!`, after blank lines and line comments only),
+#       and a file with declarations is one section, from the first token after its imports to
+#       its last, `end`: `@[expose] public section`, or `@[expose] public noncomputable section`
+#       for a file whose definitions are noncomputable.  So every declaration is public, and
+#       every definition unfolds for an importer.  No line of a file is over 100 characters.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), whose row gives the foundation of the directory (R6) and the directories that it imports
@@ -53,7 +57,7 @@
 # its row does not name, or names one that none of its modules imports.  The table is on direct
 # imports; since it holds of every module, it holds transitively.  The foundation of a directory
 # of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
-# algebra of the heap in Model/Heap/).  The script prints the table with the number of modules of
+# algebra of the heap in Lib/Heap/).  The script prints the table with the number of modules of
 # each directory, then the foundations that the modules of each directory use, then the listed
 # directories.
 #
@@ -73,21 +77,20 @@ TABLE = {
     "Model/Tower": ("ranks", {"Model/Order", "Model/Logic"}),
     "Model/Ghost": ("ranks", {"Model/Tower"}),
     "Model/InvTower": ("ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
-    "Model/Heap": ("ranks", {"Model/Tower", "Model/Ghost"}),
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
-    "Model/Formula": ("combined", {"Model/Logic", "Model/InvTower", "Model/Knowledge",
-                                   "Model/Combined"}),
-    "ProgramLogic/Coinduction": ("common", {"Model/Order"}),
-    "ProgramLogic/WeakestPre": ("common", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
+    "Model/Formula": ("combined", {"Model/InvTower", "Model/Knowledge", "Model/Combined"}),
+    "ProgramLogic/WeakestPre": ("common", {"Model/Order", "Model/Inv"}),
     "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/WeakestPre", "Model/Tower", "Model/InvTower"}),
-    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/Coinduction", "ProgramLogic/WeakestPre",
-                                             "Model/Logic", "Model/Knowledge"}),
+    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/WeakestPre", "Model/Order",
+                                             "Model/Knowledge"}),
     "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
                                            "Model/Combined"}),
     "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
                                           "Model/Formula"}),
-    "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
+    "Lib": ("combined", {"Model/Formula"}),
+    "Lib/Heap": ("ranks", {"Model/Tower", "Model/Ghost"}),
+    "HeapLang": ("ranks", {"Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
 }
@@ -100,7 +103,8 @@ RANKS = "NoStepIndex.Model.Tower.Rank"
 KNOWLEDGE = "NoStepIndex.Model.Knowledge.Knowledge"
 LISTED = ("NoStepIndex.Examples.Model.Foundations.",
           "NoStepIndex.Examples.ProgramLogic.Foundations.",
-          "NoStepIndex.Examples.ProgramLogic.Modules.")
+          "NoStepIndex.Examples.ProgramLogic.Modules.",
+          "NoStepIndex.Examples.ProgramLogic.QueueLibrary.")
 FOUNDATIONS = {
     "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
     "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
@@ -124,10 +128,10 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
@@ -243,6 +247,19 @@ def form(text):
     return "its section is not closed"
 
 
+IMPORT_LINE = re.compile(r"(?:(?:public|private|meta)\s+)*import\b")
+
+
+def docstring(text):
+    """Whether the imports of a Lean source are followed by its module docstring, after blank
+    lines and line comments only."""
+    for ln in text.split("\n"):
+        s = ln.strip()
+        if not (s == "" or s == "module" or s.startswith("--") or IMPORT_LINE.match(s)):
+            return s.startswith("/-!")
+    return False
+
+
 # The source roots of the dependencies: every directory of ../.lake/packages, or of one of them,
 # that holds a lakefile.
 ROOTS = sorted(d for d in list(PACKAGES.glob("*")) + list(PACKAGES.glob("*/*"))
@@ -338,11 +355,17 @@ for root, want in ((CORE, core), (PACKAGE, {CORE} | examples)):
     for m in sorted({m for m in got if got.count(m) > 1}):
         bad.append(f"R7: {root} imports {m} twice")
 
-# R8: every file is a module of one form.
+# R8: every file is a module of one form, with its module docstring, and no line is too long.
 files = sorted(ROOT.rglob("*.lean")) + [ROOT.with_suffix(".lean")]
 for f in files:
-    if (why := form(f.read_text(encoding="utf-8"))) is not None:
+    text = f.read_text(encoding="utf-8")
+    if (why := form(text)) is not None:
         bad.append(f"R8: {f}: {why}")
+    if not docstring(text):
+        bad.append(f"R8: {f}: its imports are not followed by its module docstring")
+    for n, ln in enumerate(text.split("\n"), 1):
+        if len(ln) > 100:
+            bad.append(f"R8: {f}:{n}: a line of {len(ln)} characters, over 100")
 
 for mod in package:
     d = directory(mod)
@@ -352,19 +375,23 @@ for mod in package:
     in_pkg = {m: directory(m) for m in reach if m in pkg}
     lang = language(reach)
     heap = [m for m in lang if under(m, "Iris.HeapLang")]
-    if d.startswith("Model/"):
+    if d.split("/")[0] in ("Model", "Lib"):
         for m, e in sorted(in_pkg.items()):
             if e and (e.startswith("ProgramLogic/") or e == "HeapLang"):
                 bad.append(f"R1: {mod} reaches {m} ({e})")
         if lang:
             bad.append(f"R1: {mod} reaches {lang[0]}")
+    if d.split("/")[0] in ("Model", "ProgramLogic"):
+        for m, e in sorted(in_pkg.items()):
+            if e and e.split("/")[0] == "Lib":
+                bad.append(f"R1: {mod} reaches {m} ({e})")
     if d.startswith("ProgramLogic/"):
         for m, e in sorted(in_pkg.items()):
             if e == "HeapLang":
                 bad.append(f"R2: {mod} reaches {m} (HeapLang)")
         if heap:
             bad.append(f"R2: {mod} reaches {heap[0]}")
-        if d != "ProgramLogic/Coinduction" and "Iris.ProgramLogic.Language" not in reach:
+        if "Iris.ProgramLogic.Language" not in reach:
             bad.append(f"R2: {mod} does not reach Iris.ProgramLogic.Language")
     if d == "HeapLang" and not heap:
         bad.append(f"R3: {mod} does not reach Iris.HeapLang")
@@ -426,7 +453,8 @@ for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
 print("the layers: each directory, its foundation, its modules, the directories it imports")
 for d, (found, allowed) in TABLE.items():
     imp = sorted(allowed if allowed is not None else edges.get(d, set()))
-    print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{'' if count.get(d, 0) == 1 else 's'}"
+    n = count.get(d, 0)
+    print(f"{d + ':':27s} {found or 'any':9s} {n:3d} module{'' if n == 1 else 's'}"
           + (f"  <- {', '.join(imp)}" if imp else ""))
 print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core, "
       f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
@@ -442,7 +470,7 @@ for prefix in LISTED:
     for mod in package:
         if mod.startswith(prefix):
             u[uses(mod)] = u.get(uses(mod), 0) + 1
-    print(f"{'/'.join(prefix.split('.')[1:-1]) + ':':34s} "
+    print(f"{'/'.join(prefix.split('.')[1:-1]) + ':':36s} "
           + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge", "combined")
                       if u.get(k)))
 for b in bad:

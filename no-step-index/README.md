@@ -83,12 +83,13 @@ validity, is one for all the libraries and consistent (`Formula.Theory.known_con
 library proves its rules once, at every theory where its validity is installed, so libraries that
 do not know each other are installed together as they are. Preserving fitting is a separate
 theorem: when every validity of a theory preserves fitting at `succ r`, what is known fits there
-(`Formula.Theory.fits_known`). The language-independent part is in `Model/Formula/`, with the
-stored masked updates as a library of claims (`Formula.Theory.storedUpdate_elim`). The claims
-about programs are the library of the calls, in `ProgramLogic/Formula/`: a known call claim runs
-as a plain weakest precondition against the ambient call specification alone, by the consistency
-of the call part of what is known, with no second knowledge (`Formula.Theory.known_plain`). The
-pattern of fragments follows CRIS-lean (see `NOTICE`).
+(`Formula.Theory.fits_known`). The language-independent part is in `Model/Formula/`, and the
+stored masked updates are a library of claims on it (`Lib/Update.lean`,
+`Formula.Theory.storedUpdate_elim`). The claims about programs are the library of the calls, in
+`ProgramLogic/Formula/`: a known call claim runs as a plain weakest precondition against the
+ambient call specification alone, by the consistency of the call part of what is known, with no
+second knowledge (`Formula.Theory.known_plain`). The pattern of fragments follows CRIS-lean (see
+`NOTICE`).
 
 **Codes** are the formulas a user writes. A `Formula.Code` is a formula, its meaning (a
 predicate of the knowledge) and the proof that the formula reads as the meaning at every
@@ -114,13 +115,12 @@ body `P`, at the same rank and by definition (`Formula.Code.native_handle`).
 Paths are relative to `NoStepIndex/`. The table of the layers, with the foundation of each
 directory and the directories it imports, is printed by `python3 scripts/check-layers.py`.
 
-- `Model/Order/`: complete lattices and their fixed points.
+- `Model/Order/`: complete lattices and their fixed points; coinduction up to a closure, the
+  closing theorem, simulation (`GPaco.lean`).
 - `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership
-  through a component and under a name, soundness, and the predicates of a knowledge that move
-  along a polarity (`Polarity.lean`).
+  through a component and under a name, soundness.
 - `Model/Inv/`: sets of names (`NSet.lean`), invariants over an abstract registry, the masked
-  update and its soundness, the extension of a domain and a decoder (`FUpdLe.lean`), the flat
-  world.
+  update and its soundness, the extension of a domain and a decoder (`FUpdLe.lean`).
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
   inference.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
@@ -128,21 +128,20 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   `WithNative`), saved propositions.
 - `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
   and a decoder that fits below one, the invariant at a label and at a native label.
-- `Model/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
-  a well-founded order (`Strata.lean`); the monotone case and a measure.
+  a well-founded order (`Strata.lean`); the monotone case and a measure; the predicates of a
+  knowledge that move along a polarity (`Polarity.lean`).
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
 - `Model/Formula/`: the formula layer, with no language: formulas over two open signatures and
   their reading at a level (`Syntax.lean`), mask maps (`Masks.lean`), validities, theories and
   the one knowledge of a theory (`Theory.lean`), the signature and the theory of one fragment
   alone (`Single.lean`), codes, the connectives and type codes, invariants and the fragment of
-  their handles, replacement at the claims of one fragment, the level above, and the stored
-  masked updates as a library of claims (`Update.lean`).
-- `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem, simulation.
+  their handles, replacement at the claims of one fragment, and the level above.
 - `ProgramLogic/WeakestPre/`: the weakest precondition over any language against a call
-  specification, the rule of a call and the closing of a call specification, extensions of the
-  domain and the decoder (`FUpdLe.lean`), linking with a hidden library (`Link.lean`), adequacy,
-  the total weakest precondition and its adequacy (`TotalWeakestPre.lean`, `TotalAdequacy.lean`).
+  specification, the rule of a call and the closing of a call specification, simulation and the
+  extensions of the domain and the decoder (`Simulation.lean`), linking with a hidden library
+  (`Link.lean`), adequacy, the total weakest precondition and its adequacy
+  (`TotalWeakestPre.lean`, `TotalAdequacy.lean`).
 - `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and where it
   fits.
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
@@ -152,15 +151,19 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
   rules; the calls alone as a family of claims (`CallsView.lean`), replacement at the calls, the
   import of the call claims of a lower level (`Import.lean`).
+- `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
+  stored masked updates, a library of claims of the formula layer (`Update.lean`), and
+  `Lib/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `HeapLang/`: the instance: the state interpretation and the notation `l ↦ v` (`Basic.lean`),
   the laws of the heap and of fork (`Laws.lean`), evaluation contexts by instance search
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy
   from the empty heap (`Adequacy.lean`); `HeapLang.lean` imports them.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
   `Examples/Model/`: the limits of a logic with no step index and of a decoder fixed in advance,
-  the foundations in the model, ghost state and families of labels, invariants over any registry,
-  knowledge along a well-founded order, rank inference, and the formula layer at small worlds:
-  the stored updates and a third party's library of claims beside them (`Formula/`).
+  the foundations in the model, ghost state and families of labels, invariants over any registry
+  and the registry on a flat world (`Inv/Flat.lean`), knowledge along a well-founded order, the
+  naturals as ranks (`Ranks/Naturals.lean`) and rank inference, and the formula layer at small
+  worlds: the stored updates and a third party's library of claims beside them (`Formula/`).
   `Examples/ProgramLogic/`: `Basics/`
   (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
@@ -171,7 +174,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   of native leaves (`NativeLeaves.lean`), a client at abstract signatures linked at three worlds,
   positions and replacement, an ambient call specification and the level above, the calls and the
   stored updates in one world (`MixedWorld.lean`, `Integration.lean`), and the limits),
-  `Modules/` (libraries verified apart).
+  `Modules/` (libraries verified apart) and `QueueLibrary/` (the library under the queue).
 - `Core.lean`: the core, in the order of `docs/two-foundations.md`. `import NoStepIndex.Core`
   is the entry of the library, and `import NoStepIndex` (`../NoStepIndex.lean`) adds every
   example.
@@ -210,15 +213,15 @@ Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants
 - `inv_alloc_open`: an invariant allocated open: its handle at once, at the mask without its
   namespace, and its body only when it is closed.
 
-Invariants, in the tower and on a flat world, in `Model/InvTower/` and `Model/Inv/Flat.lean`, and
-the heap, in `Model/Heap/HeapTower.lean`:
+Invariants, in the tower and on a flat world, in `Model/InvTower/` and
+`Examples/Model/Inv/Flat.lean`, and the heap, in `Lib/Heap/HeapTower.lean`:
 
 - `instRegistry`: the registry of the tower, at any family of labels; a name of rank r takes a
   label of rank r.
 - `fupd_soundness`: a pure fact under a masked update from the ownership of a valid base is true.
 - `fits_fupd`: a masked update over the names below b, at masks below b, of what fits at b fits
   at b.
-- `Flat.instRegistry`: the registry of the flat world, with no ranks.
+- `Inv.Flat.instRegistry`: the registry of the flat world, with no ranks.
 - `instHeapG`: the heap of the tower, a component of the base.
 
 What is known, at a cut, its characterization, along a well-founded order, in
@@ -245,7 +248,7 @@ Where the two foundations meet, in `Model/Combined/KnownFits.lean`:
   an interpretation that reads native labels stores it.
 
 The closing of a call specification, in `ProgramLogic/WeakestPre/Call.lean`, and linking with a
-library that the client does not see, in `ProgramLogic/WeakestPre/FUpdLe.lean` and
+library that the client does not see, in `ProgramLogic/WeakestPre/Simulation.lean` and
 `ProgramLogic/WeakestPre/Link.lean`:
 
 - `CallSpec.pwp_close`: a call specification whose calls each take one step against an ambient
@@ -276,8 +279,8 @@ The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
   validity, gives the validity of a claim.
 
 The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, the predicates
-that move along a polarity, in `Model/Logic/Polarity.lean`, and the replacement of the knowledge
-in them, in `ProgramLogic/Knowledge/Replacement.lean`:
+that move along a polarity, in `Model/Knowledge/Polarity.lean`, and the replacement of the
+knowledge in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 
 - `Claims.known_of_plain`: the plain weakest precondition at every generated knowledge gives the
   known claim.
@@ -296,7 +299,7 @@ in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 - `Claims.Generated.positive`: a predicate that moves with no negative claim, at what is known,
   gives itself at every generated knowledge.
 
-The formula layer, in `Model/Formula/`:
+The formula layer, in `Model/Formula/`, and the stored updates, in `Lib/Update.lean`:
 
 - `Formula.Level.eval_ofClaim`: an ask reads as the knowledge at its claim, at every knowledge.
 - `Formula.Level.fits_eval`: at a knowledge that fits at succ r, a formula reads as what fits
@@ -467,13 +470,13 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    instances at a high priority (`Formula.World.baseAlg`, `Formula.World.ghostAlg`), since the
    type of every carrier mentions them and elaboration searches them at each mention; a client
    activates them by `open` or `open scoped` of the world.
-4. **Replacement by composition.** One rule of `Moves` per connective (`Model/Logic/Polarity.lean`).
-   The meaning of a code is made of connectives, so the rules apply to it as they are. A predicate
-   that moves goes from a knowledge to the same with the claims of one fragment replaced, given
-   bridges at its local claims (`Moves.to_replaceLocal`); for the calls, `Theory.withdraw` and
-   `Theory.deposit` replace each call claim by its plain weakest precondition at what is known
-   (`Theory.plainKnown`). `Formula.Decorator.moves_contract`
-   (`Examples/ProgramLogic/Formula/Decorator.lean`).
+4. **Replacement by composition.** One rule of `Moves` per connective
+   (`Model/Knowledge/Polarity.lean`). The meaning of a code is made of connectives, so the rules
+   apply to it as they are. A predicate that moves goes from a knowledge to the same with the
+   claims of one fragment replaced, given bridges at its local claims (`Moves.to_replaceLocal`);
+   for the calls, `Theory.withdraw` and `Theory.deposit` replace each call claim by its plain
+   weakest precondition at what is known (`Theory.plainKnown`).
+   `Formula.Decorator.moves_contract` (`Examples/ProgramLogic/Formula/Decorator.lean`).
 5. **Rank inference.** `HasRank`, with `RankEq`, `RankLe`, `MaskBelow`, `ProgramRank`, finds the
    rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits. A maximum of two
    ranks is the greater where `RankLe` orders them, and the successor of a maximum for two
@@ -712,11 +715,13 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 
 1. the build, with no warning and no `sorry`, so with no finding of the linters that
    `lakefile.toml` switches on;
-2. the layering (`scripts/check-layers.py`): the model reaches no program logic, the program logic
-   no object language, each directory imports exactly its row of the table, `Model/Knowledge/`
+2. the layering (`scripts/check-layers.py`): the model and the libraries of `Lib/` reach no
+   program logic, the model and the program logic no library of `Lib/`, the program logic no
+   object language, each directory imports exactly its row of the table, `Model/Knowledge/`
    assumes no monotonicity outside its monotone case and the comparison of a monotone map with
    the envelope (`le_env_of_monotone`), the two foundations stay apart, the root files import
-   every module, and every file is a module of the form of "Conventions";
+   every module, and every file is a module of the form of "Conventions", with its module
+   docstring and no line over 100 characters;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the three documents above exists;
 4. the review guide lists every file once, after the files it imports, with its length
@@ -736,13 +741,17 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
   and its declarations in one section, `@[expose] public section`, or
   `@[expose] public noncomputable section` in a file whose definitions are noncomputable, closed
   at its last line, so that every declaration is public and every definition unfolds for an
-  importer. Rule R8 of `scripts/check-layers.py` checks the form; the programs of the gate under
-  `scripts/` are plain files, which import each module whole, with the bodies of its theorems.
+  importer. No line is over 100 characters. Rule R8 of `scripts/check-layers.py` checks the form,
+  the module docstring after the imports and the length of the lines; the programs of the gate
+  under `scripts/` are plain files, which import each module whole, with the bodies of its
+  theorems.
 - The package builds under the linters of Iris-Lean: the options of `lakefile.toml` are those of
   `../lakefile.toml`.
 - The core declares in `NoStepIndex`, an example in `NoStepIndex.<Directory>.<File>`, and the
-  documents cite an example so (`Knowledge.StoredTask.main_safe`). One exception, as the pattern of
-  a third party's fragment: `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`).
+  documents cite an example so (`Knowledge.StoredTask.main_safe`). Two exceptions: as the pattern
+  of a third party's fragment, `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`), and
+  the instances at the naturals, in the namespaces of their classes (`RankLe.nat_zero`,
+  `Examples/Model/Ranks/Naturals.lean`).
 - Names follow Iris-Lean's conventions, which are Mathlib's (`docs/naming.md`).
 - A module docstring says what its file declares; a docstring is there only where the name and
   the statement do not say it.

@@ -1,18 +1,18 @@
 module
 
-public import NoStepIndex.Model.Inv.Flat
+public import NoStepIndex.Examples.Model.Inv.Flat
 public import NoStepIndex.Model.Inv.Invariants
 
 /-! # What a decoder fixed in advance reads on the flat world
 
-On the flat world (`Model/Inv/Flat.lean`) the decoder is fixed before a client chooses what it
-stores. With the labels `Pred B`, one decoder reads every flat proposition that does not depend on
-the cells, so a client may choose such a proposition afterwards and allocate its invariant
-(`base_image`, `alloc_of_base`). No decoder reads every proposition of its own flat world: the
-diagonal over the worlds that hold exactly one tag is the reading of no label (`ne_diagonal`).
-This is the limit that the first foundation removes: in the tower a label of a rank may mean every
-proposition that fits at the rank above it, ghost state included (`docs/two-foundations.md` §2,
-and §3, "What it cannot do").
+On the flat world (`Examples/Model/Inv/Flat.lean`) the decoder is fixed before a client chooses
+what it stores. With the labels `Pred B`, one decoder reads every flat proposition that does not
+depend on the cells, so a client may choose such a proposition afterwards and allocate its
+invariant (`base_image`, `alloc_of_base`). No decoder reads every proposition of its own flat
+world: the diagonal over the worlds that hold exactly one tag is the reading of no label
+(`ne_diagonal`). This is the limit that the first foundation removes: in the tower a label of a
+rank may mean every proposition that fits at the rank above it, ghost state included
+(`docs/two-foundations.md` §2, and §3, "What it cannot do").
 
 Main statements: `alloc_of_base`, `ne_diagonal`. -/
 
@@ -20,7 +20,7 @@ Main statements: `alloc_of_base`, `ne_diagonal`. -/
 
 namespace NoStepIndex
 namespace Limits.FlatDecoder
-open Iris Iris.BI ORA Flat
+open Iris Iris.BI ORA Inv.Flat
 variable {B K : Type _} [UCMRA B]
 
 /-- The decoder of the labels `Pred B`: a label reads as itself on the base. -/

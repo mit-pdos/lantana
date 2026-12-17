@@ -1,14 +1,14 @@
 module
 
 public import NoStepIndex.Model.Formula.Theory
-public import NoStepIndex.Model.Logic.Polarity
+public import NoStepIndex.Model.Knowledge.Polarity
 
 /-! # Replacement at the claims of one fragment
 
 A knowledge with the claims of one fragment replaced by a family `H` on its local claims
 (`replaceLocal`; the test of the slot is classical). A polarity of the local claims lifts to the
 claims (`Polarity.inject`). A predicate of the knowledge that moves along a polarity of the claims
-(`Moves`, `Model/Logic/Polarity.lean`) goes from a knowledge `G` to that replacement of `G`, and
+(`Moves`, `Model/Knowledge/Polarity.lean`) goes from a knowledge `G` to that replacement of `G`, and
 back. The claims of the other slots are unchanged, so the bridges are stated at the local claims
 only (`Polarity.rel_replaceLocal`): from `G` to `H` at the positive ones and from `H` to `G` at the
 negative ones (`Moves.to_replaceLocal`), or the converse (`Moves.of_replaceLocal`). A library

@@ -10,9 +10,9 @@ one. A computed rank goes through `RankEq`: under a binder `∀ a, Ψ a`, a rank
 in the conclusion of an instance could not be the rank of the quantifier, so an instance concludes
 at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the greater rank where
 `RankLe` orders the two, the successor of the maximum for two successors. `RankLe r s` proves
-`r ≤ s` by instance search; each premise makes an argument smaller, so the search terminates, and
-on `Nat`, where `decide` does not reduce at the transparency of instances, two instances compare
-the numerals. The tests are `Examples/Model/Ranks/RankInference.lean`. -/
+`r ≤ s` by instance search; each premise makes an argument smaller, so the search terminates. The
+tests are `Examples/Model/Ranks/RankInference.lean`, at the ordinals and at the naturals, whose
+instances compare the numerals (`Examples/Model/Ranks/Naturals.lean`). -/
 
 @[expose] public noncomputable section
 
@@ -58,13 +58,6 @@ instance (priority := low) le_max_left {r s t : I} [h : RankLe r s] :
 instance (priority := low) le_max_right {r s t : I} [h : RankLe r t] :
     RankLe r (max s t) :=
   ⟨Std.le_trans h.le Std.right_le_max⟩
-
-/-! ### On `Nat`: the numerals -/
-
-instance nat_zero (r : Nat) : RankLe (0 : Nat) r := ⟨Nat.zero_le r⟩
-
-instance nat_succ {r s : Nat} [h : RankLe r s] : RankLe (r + 1) (s + 1) :=
-  ⟨Nat.succ_le_succ h.le⟩
 
 end RankLe
 

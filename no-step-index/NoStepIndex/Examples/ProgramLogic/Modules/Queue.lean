@@ -2,12 +2,12 @@ module
 
 public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
+public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue
 
 /-! # The queue by knowledge
 
 The implementation of the contracts of `Examples/ProgramLogic/Modules/Contracts.lean` by the task
-queue of `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`, at every theory with the
+queue of `Examples/ProgramLogic/QueueLibrary/TaskQueue.lean`, at every theory with the
 calls installed, at a level of the rank `0` over the base and the masks of
 `Examples/ProgramLogic/Formula/World.lean` with the connectives installed
 (`docs/two-foundations.md` §5). At a knowledge `G` a task is a claim of `G` (`isTask`). The body of

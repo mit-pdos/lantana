@@ -3,7 +3,7 @@ module
 public import NoStepIndex.Model.InvTower.Below
 public import NoStepIndex.Model.InvTower.FUpdLe
 public import NoStepIndex.Model.Tower.FitsFix
-public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 
