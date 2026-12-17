@@ -60,7 +60,7 @@ theorem lockLevel_alloc (ℓ : Layer) : ⊢@{PROP} |==> ∃ γ : GName, lockLeve
 theorem lockLevelLb_of_lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevelLb γ ℓ := by
   unfold lockLevel lockLevelLb
-  exact iOwn_mono (inc dq ℓ)
+  exact iOwn_mono (know_inc_auth dq ℓ)
 
 theorem lockLevel_get_lockLevelLb (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevel γ dq ℓ ∗ lockLevelLb γ ℓ := by
