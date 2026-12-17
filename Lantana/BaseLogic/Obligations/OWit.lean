@@ -238,7 +238,7 @@ theorem compare (k : OblId) (a₀ a₁ : Fuel) :
   icases cred_combine k (BCred.creditBound a₀) (BCred.credit a₁) $$ H with ⟨%γ, -, H⟩
   icases credOwn_valid _ _ $$ H with %hv
   ipureintro
-  exact BCred.creditBound_credit_valid_compare.mp hv
+  exact BCred.creditBound_credit_valid_iff.mp hv
 
 theorem cred_spend (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ bound k a₂ := by

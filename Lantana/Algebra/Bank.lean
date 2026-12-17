@@ -126,7 +126,7 @@ instance : CoreId (cash 0 : Bank α) := ⟨rfl⟩
 
 theorem unit_eq : (UORA.unit : Bank α) = cash 0 := rfl
 
-theorem cash_add (a b : α) : (cash a • cash b : Bank α) = cash (a +ₒ b) := rfl
+theorem cash_op_cash (a b : α) : (cash a • cash b : Bank α) = cash (a +ₒ b) := rfl
 
 theorem debt_op_debt (e₀ e₁ s₀ s₁ : α) (q₀ q₁ : Qp) :
     (debt e₀ s₀ q₀ • debt e₁ s₁ q₁ : Bank α) = debt (min e₀ e₁) (s₀ +ₒ s₁) (q₀ + q₁) := rfl
@@ -141,20 +141,20 @@ theorem core_eq (x : Bank α) : core x = cash 0 := rfl
 
 /-! ## Validity -/
 
-theorem valid_cash (s : α) : ✓ (cash s : Bank α) := trivial
+theorem cash_valid (s : α) : ✓ (cash s : Bank α) := trivial
 
-theorem valid_debt {e s : α} {q : Qp} : ✓ (debt e s q : Bank α) ↔ s ≤ e ∧ q ≤ 1 := .rfl
+theorem debt_valid {e s : α} {q : Qp} : ✓ (debt e s q : Bank α) ↔ s ≤ e ∧ q ≤ 1 := .rfl
 
-theorem valid_debt_exclusive (e₀ e₁ s₀ s₁ : α) (q : Qp) :
+theorem debt_exclusive (e₀ e₁ s₀ s₁ : α) (q : Qp) :
     ✓ (debt e₀ s₀ 1 • debt e₁ s₁ q : Bank α) ↔ False :=
   ⟨fun h => qp_one_add_le_one q h.2, False.elim⟩
 
-theorem valid_debt_cash {e s c : α} {q : Qp} :
+theorem debt_cash_valid {e s c : α} {q : Qp} :
     ✓ (debt e s q • cash c : Bank α) ↔ s +ₒ c ≤ e ∧ q ≤ 1 := .rfl
 
-theorem valid_debtOf_cash {a c : α} {q : Qp} :
+theorem debtOf_cash_valid {a c : α} {q : Qp} :
     ✓ (debtOf a q • cash c : Bank α) ↔ c ≤ a ∧ q ≤ 1 := by
-  rw [debtOf, valid_debt_cash, OCM.zero_add (add := add)]
+  rw [debtOf, debt_cash_valid, OCM.zero_add (add := add)]
 
 /-! ## Inclusion -/
 
@@ -250,9 +250,9 @@ theorem debtOf_pay (a₀ a₁ : α) (q : Qp) :
 /-! ## The algebra of debts -/
 
 omit [LE α] [LT α] [Min α] in
-theorem debt_raw (e : α) (q : Qp) : (debt e 0 q : Bank α) = debtOf e q := rfl
+theorem debt_zero (e : α) (q : Qp) : (debt e 0 q : Bank α) = debtOf e q := rfl
 
-theorem debtOf_op (a₀ a₁ : α) (q₀ q₁ : Qp) :
+theorem debtOf_op_debtOf (a₀ a₁ : α) (q₀ q₁ : Qp) :
     (debtOf a₀ q₀ • debtOf a₁ q₁ : Bank α) = debtOf (min a₀ a₁) (q₀ + q₁) := by
   rw [debtOf, debtOf, debt_op_debt, OCM.zero_add (add := add)]
   rfl
@@ -263,7 +263,7 @@ theorem debt_add (a₀ a₁ : α) (q₀ q₁ : Qp) :
 
 theorem debt_split (a : α) (q₀ q₁ : Qp) :
     (debtOf a (q₀ + q₁) : Bank α) = debtOf a q₀ • debtOf a q₁ := by
-  rw [debtOf_op, OCM.min_self]
+  rw [debtOf_op_debtOf, OCM.min_self]
 
 /-! ## Proof-mode instances -/
 
@@ -274,7 +274,7 @@ instance cash_isOp {d} (a b : α) : IsOp d (cash (a +ₒ b) : Bank α) (cash a) 
 set_option synthInstance.checkSynthOrder false in
 instance debtOf_isOp {d} (a : α) {q q₁ q₂ : Qp} [h : IsOp d q q₁ q₂] :
     IsOp d (debtOf a q : Bank α) (debtOf a q₁) (debtOf a q₂) where
-  is_op := by rw [h.is_op]; exact debt_split a q₁ q₂
+  is_op := by rw [h.is_op]; exact debtOf_split a q₁ q₂
 
 end Bank
 

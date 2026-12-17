@@ -226,7 +226,7 @@ theorem names_alloc {Ns : OblMap OblNames} {k : OblId} (hk : get? Ns k = none) (
   imod iOwn_alloc (A := Agree (DiscreteO Fuel)) (toAgree ⟨β⟩)
     Agree.toAgree_valid with ⟨%γb, #Hb⟩
   imod iOwn_alloc (A := Bank Fuel) (Bank.debtOf a 1 • Bank.cash a)
-    (Bank.valid_debtOf_cash.mpr ⟨OCM.le_rfl, (Qp.le_iff).mpr (by simp)⟩) with ⟨%γf, Hf⟩
+    (Bank.debtOf_cash_valid.mpr ⟨OCM.le_rfl, (Qp.le_iff).mpr (by simp)⟩) with ⟨%γf, Hf⟩
   imod names_insert hk ⟨γb, γf⟩ $$ Ha with ⟨Ha, #Hn⟩
   icases iOwn_op $$ Hf with ⟨Hs, Hc⟩
   imodintro
@@ -443,7 +443,7 @@ theorem fuel_lt_set {K : OblIds} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
 instance supply_fractional (k : OblId) (a : Fuel) : Fractional (supply (PROP := PROP) k a) where
   fractional p q := by
     unfold supply
-    rw [Bank.debt_split (add := nadd) a p q]
+    rw [Bank.debtOf_split (add := nadd) a p q]
     exact ⟨bank_split k _ _, bank_combine k _ _⟩
 
 instance supply_asFractional (k : OblId) (a : Fuel) (q : Qp) {ioΦ ioq : InOut} :
@@ -459,7 +459,7 @@ theorem supply_add (k : OblId) (a₀ a₁ : Fuel) (q₀ q₁ : Qp) :
     supply k a₀ q₀ ∗ supply k a₁ q₁ ⊢@{PROP}
       ∃ b, supply k b (q₀ + q₁) ∗ ⌜b ≤ a₀ ∧ b ≤ a₁⌝ := by
   refine (bank_combine k _ _).trans ?_
-  rw [Bank.debtOf_op (add := nadd)]
+  rw [Bank.debtOf_op_debtOf (add := nadd)]
   unfold supply
   iintro H
   iexists min a₀ a₁
@@ -473,7 +473,7 @@ theorem supply_frac_valid (k : OblId) (a : Fuel) (q : Qp) :
   iintro ⟨%ns, -, H⟩
   icases bankOwn_valid _ _ $$ H with %h
   ipureintro
-  exact (Bank.valid_debt.mp h).2
+  exact (Bank.debt_valid.mp h).2
 
 theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
     supply k a q ∗ fuel k c ⊢@{PROP} ⌜c ≤ a⌝ := by
@@ -481,7 +481,7 @@ theorem supply_fuel_le (k : OblId) (a c : Fuel) (q : Qp) :
   iintro ⟨%ns, -, H⟩
   icases bankOwn_valid _ _ $$ H with %hv
   ipureintro
-  exact (Bank.valid_debtOf_cash.mp hv).1
+  exact (Bank.debtOf_cash_valid.mp hv).1
 
 theorem supply_issue (k : OblId) (a₀ a₁ : Fuel) :
     supply k a₀ 1 ⊢@{PROP} |==> (supply k (a₀ +ₕ a₁) 1 ∗ fuel k a₁) :=

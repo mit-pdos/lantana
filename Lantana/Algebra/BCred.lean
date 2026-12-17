@@ -183,7 +183,7 @@ theorem creditBound_valid (a : α) : ✓ creditBound a :=
 theorem credit_valid (a : α) : ✓ credit a :=
   fun _ h => nomatch h
 
-theorem creditBound_credit_valid_compare {a₀ a₁ : α} :
+theorem creditBound_credit_valid_iff {a₀ a₁ : α} :
     ✓ (creditBound a₀ • credit a₁) ↔ a₁ ≤ a₀ := by
   change (∀ b, boundMin (some a₀) none = some b → 0 +ₒ a₁ ≤ b) ↔ a₁ ≤ a₀
   rw [OCM.zero_add a₁, below_boundMin_some]
@@ -191,11 +191,11 @@ theorem creditBound_credit_valid_compare {a₀ a₁ : α} :
 
 theorem creditBound_credit_valid {a b : α} :
     ✓ (creditBound a • credit b) ↔ ∃ c, c ≤ a ∧ b ≤ c := by
-  rw [creditBound_credit_valid_compare]
+  rw [creditBound_credit_valid_iff]
   exact ⟨fun h => ⟨a, OCM.le_rfl, h⟩, fun ⟨_, hca, hbc⟩ => Std.le_trans hbc hca⟩
 
 theorem creditBound_credit_valid_eq (a : α) : ✓ (creditBound a • credit a) :=
-  creditBound_credit_valid_compare.mpr OCM.le_rfl
+  creditBound_credit_valid_iff.mpr OCM.le_rfl
 
 /-! ## Inclusion and composition of bounds -/
 
