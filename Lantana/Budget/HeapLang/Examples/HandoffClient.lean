@@ -15,8 +15,8 @@ specifications of `Flag.Budgeted`, stated for any flag that meets them (`FlagSpe
 The handoff is at a layer `ℓh`, the flag and its container at a layer `ℓf` above it, and the
 thread's funds at a layer `L` above the flag, so it waits for the flag.  The receiver's inbox and
 the flag's container have their own gas at the layer `0` while the thread carries them
-(`Budget.gas_part`), and the receiver and the task `set x` have funds there; the task is stored
-as the floor of its judgment at the rank `taskRank` of the plain file (`isTask_set`).
+(`Budget.gas_part`), and the receiver and the task `set x` have funds there; the task is known
+at the rank `taskRank` of the plain file (`isKnownTask_set`).
 `mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -42,23 +42,16 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   {F : FlagSpec GF flagTr tokenTr}
 
-/-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
-`B.set_spec`: with the flag's token, the flag and its obligation `k` without
-children, a task of the depth of `set` below any layer `ℓ > 0` that discharges `k`. -/
-theorem isTask_set (B : F.Budgeted) (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
-    ⊢@{IProp GF} F.flagTk x k -∗ oblKids k ∅ -∗ F.isFlag x k ℓf -∗
-      Task.Budgeted.isTask (taskRank F) Task.lwpFamily ℓ Flag.Budgeted.setDepth Flag.set
-        hl_val(#x) {k} := by
+/-- The task `set x` at layer `0`, known at `taskRank` from the flag's token, the flag and its
+obligation `k` without children: its judgment is `B.set_spec`, a task of the depth of `set` below
+any layer `ℓ > 0` that discharges `k`. -/
+theorem isKnownTask_set (B : F.Budgeted) (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
+    F.flagTk x k ∗ oblKids k ∅ ∗ F.isFlag x k ℓf ⊢
+      Task.Budgeted.isKnownTask (taskRank F) ℓ Flag.Budgeted.setDepth Flag.set hl_val(#x) {k} := by
   have hfs := B.set_spec
-  iintro Htk Hkk #Hflag
-  unfold Task.Budgeted.isTask
-  iexists 0
-  isplitr
-  · ipureintro
-    exact h
-  imodintro
+  refine Task.Budgeted.isKnownTask_intro h HasRank.fits ?_
   unfold Task.Budgeted.taskAt
-  iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK'⟩
+  iintro ⟨Htk, Hkk, #Hflag⟩ %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK'⟩
   iapply hfs 0 i' x G' p' K'' k ℓf C' $$ [HT' HG' HB' HK' Hkk Htk]
   · iframe
     isplitl
@@ -201,7 +194,8 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
     isplitl [Fk]
     · iapply (Budget.seed_singleton k ℓf).mpr $$ Fk
     isplitl
-    · iapply isTask_set B x k ℓf ℓh h₀ $$ Htk Hkk Hflag
+    · iapply isKnownTask_set B x k ℓf ℓh h₀
+      iframe Htk Hkk Hflag
     · iexact Hh
   iintro ⟨HT, HG, Kg0⟩
   imod Obl.discharge_leaf ⊤ (.thread i) _ g0 Std.ExtTreeSet.mem_insert_self $$ HK [Kg0] Ag0

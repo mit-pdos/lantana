@@ -13,8 +13,9 @@ public import Lantana.Budget.Core.Ranks
 The stored task of `Lantana.HeapLang.Examples.Task` for tasks of a depth `d`:
 `taskAt X Lt d f a K` asks a unit of the depth `d` at the layer `Lt` for each obligation of the
 thread's bill, where the plain file asks fuel at a measure, and `isTask r X ℓ d f a K` is the
-floor at the rank `r` of `taskAt` at a layer below `ℓ`; both are monotone in the family `X`.
-See `docs/budget.md`, §8. -/
+floor at the rank `r` of `taskAt` at a layer below `ℓ`; both are monotone in the family `X`. The
+task queue stores its tasks so; the hand-off stores known claims
+(`Lantana.Budget.HeapLang.Examples.TaskClaims`). See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
 

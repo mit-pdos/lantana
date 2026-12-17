@@ -14,8 +14,8 @@ The program `handoffMain` of the paper (§5.2): the main thread allocates a cell
 receiver on it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag.
 The task, its specifications, the main thread's resources and their guarantee are stated over any
 flag (`FlagSpec`), so the client over the stable flag (`HandoffFlagStableClient`) reuses them.
-The task `set x` is stored at the rank `taskRank` above the flag's token, as the floor of its
-judgment, introduced from the flag's token, the obligation's node and the flag (`isTask_set`).
+The task `set x` is known at the rank `taskRank` above the flag's token, from the flag's token,
+the obligation's node and the flag, which fit there (`isKnownTask_set`).
 The main thread commits to returning `1` and to creating a flag and a handoff, at a layer above
 the flag's for the `wait`. `gMain_of_isBehavior` is the end-to-end proof over any flag; at the
 flag of `Flag` it gives `adequacy`. See `docs/paper-correspondence.md`, §6. -/
@@ -58,23 +58,16 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- The rank of the task `set x`: that of `F.isFlag`. -/
 abbrev taskRank : GF.I := Rank.succ F.rank
 
-/-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
-`F.set_spec`: with the flag's token, the flag and its obligation `k` without children, a task
-below any layer `ℓ > 0` that discharges `k`. -/
-theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
-    ⊢@{IProp GF} F.flagTk x k -∗ oblKids k ∅ -∗ F.isFlag x k ℓf -∗
-      Task.isTask (taskRank F) Task.lwpFamily ℓ Flag.set hl_val(#x) {k} := by
+/-- The task `set x` at layer `0`, known at `taskRank` from the flag's token, the flag and its
+obligation `k` without children: its judgment is `F.set_spec`, a task below any layer `ℓ > 0`
+that discharges `k`. -/
+theorem isKnownTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
+    F.flagTk x k ∗ oblKids k ∅ ∗ F.isFlag x k ℓf ⊢
+      Task.isKnownTask (taskRank F) ℓ Flag.set hl_val(#x) {k} := by
   obtain ⟨μfs, hfs⟩ := F.set_spec
-  iintro Htk Hkk #Hflag
-  unfold Task.isTask
-  iexists 0
-  isplitr
-  · ipureintro
-    exact h
-  iexists μfs
-  imodintro
+  refine Task.isKnownTask_intro h μfs HasRank.fits ?_
   unfold Task.taskAt
-  iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
+  iintro ⟨Htk, Hkk, #Hflag⟩ %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
   iapply hfs i' x G' p' K'' k ℓf C' $$ [HT' HG' HF' HK' Hkk Htk]
   · iframe
     isplitl
@@ -240,7 +233,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     · iapply BigSepS.bigSepS_singleton.mpr
       iexact Fk
     isplitl
-    · iapply isTask_set F x k 1 1 Ordinals.Ordinal.zero_lt_one $$ Htk Hkk Hflag
+    · iapply isKnownTask_set F x k 1 1 Ordinals.Ordinal.zero_lt_one
+      iframe Htk Hkk Hflag
     · iexact Hh
   iintro ⟨HT, HG, Kg0⟩
   -- The container is empty: discharge it.
@@ -407,6 +401,10 @@ end Guarantee
 /-! ## Adequacy -/
 
 section Adequacy
+
+/-- The camera of the handoff at the closed world: the ghost variable of obligation ids of slot
+20. -/
+instance {Idx : Type} : HandoffG (ExFairGF Idx) := {}
 
 /-- The initial pool: the main thread `0`. -/
 abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]

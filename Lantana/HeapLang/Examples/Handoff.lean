@@ -7,13 +7,14 @@ module
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ranks
 public import Lantana.ProgramLogic.Coind
-public import Lantana.HeapLang.Examples.Task
+public import Lantana.HeapLang.Examples.TaskClaims
 
 /-! # A handoff cell
 
 `send b f a` puts a task `f a` into the cell `b`, and `receive b` waits for a task and runs it.
-A task is the stored task of `Lantana.HeapLang.Examples.Task` at the plain judgment,
-`Task.isTask rt Task.lwpFamily ℓ f a K`; the handoff `isHandoff rt` has the rank above `rt`.
+A task is stored as claims known at the task rank `rt` (`Task.isKnownTask rt ℓ f a K`), whose
+decoder is the world's: a decoder that read the knowledge would not read the temporal invariants
+that the sender captures as they were built. The handoff `isHandoff rt` has the rank above `rt`.
 The receiver's thread owns an inbox obligation; the invariant `handoffInv` holds the cell and the
 current inbox: empty, a task waiting in a container below the inbox, or taken. `send` moves the
 task's obligations into a new container below the inbox. `receive` is proved by coinduction: it
@@ -110,7 +111,7 @@ running it. -/
 def handoffTask (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (c : OblId) (ℓt : Layer) (μ : Measure),
     oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓt (μ + 10) ∗ ⌜ℓt < ℓ⌝ ∗
-      floor rt (Task.taskAt Task.lwpFamily ℓt μ f a K))
+      Task.knownRuns rt ℓt μ f a K)
 
 instance handoffTask_hasRank (g : OblId) (ℓ : Layer) (f a : Val) (K : OblIds) :
     HasRank (handoffTask rt g ℓ f a K) rt := by
@@ -218,7 +219,7 @@ theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
           ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
           ([∗set] k ∈ K, Obl.fuel k ℓ 1) ∗ b ↦{.own (1 : Qp).half} some vNone ∗
-          Task.isTask rt Task.lwpFamily ℓ f a K ∗ isHandoff rt b γ ℓ }}}
+          Task.isKnownTask rt ℓ f a K ∗ isHandoff rt b γ ℓ }}}
         hl(v(&send) #b v(&f) v(&a)) @ i
       l{{{ RET vUnit; threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}} := by
@@ -241,7 +242,7 @@ theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
     -- The container of the task, below the inbox at the layer of the task's fuel.
-    unfold Task.isTask
+    unfold Task.isKnownTask
     icases Htask with ⟨%ℓt, %hlt, %μ, Task⟩
     imod Obl.new (⊤ \ ↑alwaysN) (.obl g) ∅ ∅ ℓt (μ + 10) $$ [] Kg [] with
       ⟨%c, -, Kg, -, Kc, Ac, Fc, #Wc⟩
@@ -394,7 +395,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     unfold vSome
     lwp_pures
     iapply lwp_mupd
-    imod Task
+    ihave Task := Task.knownRuns_taskAt $$ Task
     iunfold Task.taskAt at Task
     iapply (lwp_plain.trans lwp_wand) $$ [HT HK HG Fμ Kc Task]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
