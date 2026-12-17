@@ -17,11 +17,11 @@ public import Ordinals.Ordinal.Arith
 
 A world signature `GF` fixes the cameras of the first-order ghost state, the ghost state at the
 ranks with the registry of invariants among its components, and the labels of the registry, with
-a native label for every raw predicate. Its ranks `GF.I` are the ordinals, one universe below the
-cameras, and `IProp GF` is the type of propositions of the tower of worlds at that signature. The
-ranks are the package's (`Rank`, `HasRank`, `Fits`, `RankEq`, `RankLe`), exported here with some
-lemmas of their namespaces; instance search computes the finite ranks, and the ranks are also
-levels (`Level.ofRank`). See `docs/program-logic.md`, §2.2. -/
+a native label for every raw predicate; `IProp GF` is the type of propositions of the tower at
+that signature. The ranks of every world are the ordinals, one universe below the cameras, so
+that numerals, `+` and `max` work at a world given as a variable, and instance search computes
+finite ranks. The rank classes are the package's, exported here; the ranks are also levels.
+See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
 
@@ -40,14 +40,11 @@ universe u
 
 namespace Rank
 
-/-- The least rank is `0`. -/
 @[simp] theorem zero_eq_zero : (Rank.zero : Ordinal.{u}) = 0 := rfl
 
-/-- The successor of a rank is `a + 1`. -/
 @[simp] theorem succ_eq_add_one (a : Ordinal.{u}) : Rank.succ a = a + 1 :=
   (Ordinal.add_one_eq_succ a).symm
 
-/-- The maximum of two ranks is their maximum as ordinals. -/
 @[simp] theorem max_eq_max (a b : Ordinal.{u}) : max a b = Max.max a b := rfl
 
 end Rank
@@ -55,8 +52,7 @@ end Rank
 /-! ### The value of a finite rank, by instance search
 
 The operations of the ordinals do not reduce at the transparency of instance search, so
-`RankValue a n` computes the number `n` of a rank `a` built from numerals, `Rank.zero`,
-`Rank.succ`, `+` and `max`, as a term of `Nat` that unification evaluates. -/
+`RankValue a n` computes the number of a finite rank, as a `Nat` that unification evaluates. -/
 
 variable {n m : Nat}
 
@@ -120,9 +116,8 @@ instance (priority := default + 1) RankEq.max_numeral (a b : Ordinal.{u}) [RankV
 
 /-! ### A rank above another, by instance search
 
-`RankOffset a b n` reads the rank `a` as the rank `b` followed by `n` successors, written
-`Rank.succ`, `+ 1` or `+ k` for a finite rank `k`; a finite rank is `0` followed by its number,
-and a rank of no such form is itself followed by none. -/
+A finite rank is `0` followed by its number, and a rank of no other form is itself followed by
+no successor. -/
 
 /-- The rank `a` is the rank `b` followed by `n` successors. -/
 class RankOffset (a : Ordinal.{u}) (b : outParam Ordinal.{u}) (n : outParam Nat) : Prop where
@@ -231,10 +226,9 @@ open Iris NoStepIndex
 
 universe u v
 
-/-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks,
-the labels, with a native label for every raw predicate, and the registry of invariants in the
-ghost state. Its ranks are the ordinals `Ordinals.Ordinal.{u}` (`WorldSig.I`), and the rest is
-one universe above them. -/
+/-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks
+and the labels of the registry of invariants. Its ranks are the ordinals (`WorldSig.I`), and the
+rest is one universe above them. -/
 structure WorldSig where
   /-- The cameras of the first-order ghost state, in the base of the tower. -/
   G : Ghost.GSig.{u + 1}
@@ -365,10 +359,7 @@ end WorldSig
 
 end Lantana
 
-/-! ## Ranks as levels
-
-At the ordinals, `Level.ofRank` is the instance `Ordinal.instLevel` up to the unfolding of
-instances. -/
+/-! ## Ranks as levels -/
 
 namespace Lantana
 
@@ -393,7 +384,8 @@ theorem Level.max_eq_rank_max {I : Type u} [Rank I] (a b : I) :
   · rw [Level.max_of_not_lt h]
     exact (Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (Std.not_lt.1 h)).symm
 
-/-- At the ordinals, the ranks of a world, the two orders of levels are one instance. -/
+/-- At the ordinals, `Level.ofRank` is the instance `Ordinal.instLevel` up to the unfolding of
+instances. -/
 example : (Level.ofRank : Level Ordinals.Ordinal.{u}) = Ordinal.instLevel := by
   with_reducible_and_instances rfl
 

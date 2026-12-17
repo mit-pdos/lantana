@@ -21,13 +21,11 @@ public import Lantana.BaseLogic.Ranks.ClosedWorld
 
 /-! # The classes of the base logic at a world
 
-For a class `C_gen` of the base logic over a ghost signature, `C` is its form at a world `GF`, in
-the same namespace (`ModelGS Idx GF := ModelGS_gen Idx GF.G`, `GhostVarG GF A`,
-`GhostMapG GF K V H`, …), and `ModelGS.ofNames γ` the model's ghost state at names;
-`fupd_soundness_emp GF` is soundness at a world and `InvGS.fupd` the fancy update at its
-invariant state. At a closed world (`WorldSig.withLabels G U`, so `WorldSig.closed G` and
-`WorldSig.closedWith G N`) the cameras of `G` are found: an instance at `G` is one at
-`(WorldSig.withLabels G U).G`. -/
+For a class `X_gen` of the base logic over a ghost signature, `X` is its form at a world `GF`, in
+the same namespace (`ModelGS Idx GF := ModelGS_gen Idx GF.G`). The file also states soundness at
+a world and the fancy update at the invariant state of a world. At a closed world
+(`WorldSig.withLabels G U`) the cameras of `G` are found: an instance at `G` is one at the world.
+See `docs/naming.md`, §2. -/
 
 @[expose] public section
 
@@ -131,8 +129,6 @@ end Model
 
 /-! ## Soundness at a world -/
 
-/-- Soundness from nothing at a world: a pure fact proved under a fancy update from the full
-mask is true. -/
 theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
     (h : ⊢@{IProp GF} |={⊤}=> ⌜φ⌝) : φ :=
   fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
@@ -146,8 +142,8 @@ end Lantana
 
 /-! ## The cameras of a closed world
 
-Each instance of a class at a ghost signature `G` is one at every closed world
-`WorldSig.withLabels G U` (so at `WorldSig.closed G` and `WorldSig.closedWith G N`). -/
+An instance at a ghost signature `G` is one at every closed world `WorldSig.withLabels G U` (so at
+`WorldSig.closed G` and `WorldSig.closedWith G N`). -/
 
 namespace Lantana.WorldSig.withLabels
 

@@ -18,11 +18,8 @@ public import Lantana.BaseLogic.Ranks.Invariants
 /-! # The ranks of the obligation model
 
 In the tower, the assertions of the obligation model own ghost state in the base and have the
-least rank: the obligation state and `osat`, the witnesses and `owit`, the model history, the
-predicates on obligations and witnesses, the forest and `oforest`, the fair witnesses and
-`ofair`, the model interpretation `modelInterp`, and the parent and thread assertions. A variant
-(`OSat.variant k q P R`, `oblVariant k P R`) has the larger rank of `P` and `R`, and an
-obligation invariant over it the next rank. See `docs/model.md`, §8. -/
+least rank. A variant (`OSat.variant k q P R`, `oblVariant k P R`) has the larger rank of `P` and
+`R`, and an obligation invariant over it the next rank. See `docs/model.md`, §8. -/
 
 @[expose] public noncomputable section
 

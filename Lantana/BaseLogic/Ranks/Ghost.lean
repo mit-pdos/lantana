@@ -37,7 +37,6 @@ theorem fits_iOwn (r : I) (γ : GName) (a : A) :
     Fits r (iOwn γ a : NoStepIndex.IProp I (GRes G) F) := by
   unfold iOwn; exact fits_ownM (livesBelow_base r _)
 
-/-- Ownership of ghost state has the least rank. -/
 instance iOwn_hasRank (γ : GName) (a : A) :
     HasRank (iOwn γ a : NoStepIndex.IProp I (GRes G) F) Rank.zero :=
   ⟨fits_iOwn _ γ a⟩
@@ -58,12 +57,10 @@ variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G :
 variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
 open LawfulPartialMap
 
-/-- A ghost map has the least rank. -/
 instance HasRank.ghost_map_auth (γ : GName) (dq : DFrac) (m : H V) :
     HasRank (Lantana.ghost_map_auth γ dq m : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_map_auth; infer_instance
 
-/-- An element of a ghost map has the least rank. -/
 instance HasRank.ghost_map_elem (γ : GName) (dq : DFrac) (k : K) (v : V) :
     HasRank (Lantana.ghost_map_elem γ dq k v : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_map_elem; infer_instance
@@ -90,22 +87,18 @@ open genHeapGS_gen Std.PartialMap Std.FiniteMap
 
 variable {l : L} {dq dq₁ dq₂ : DFrac} {v v₁ v₂ : V} {q : Qp} {ioΦ ioq : InOut}
 
-/-- A points-to has the least rank. -/
 instance HasRank.genHeap_pointsTo (l : L) (dq : DFrac) (v : V) :
     HasRank (Lantana.pointsTo l dq v : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.pointsTo; infer_instance
 
-/-- The state interpretation has the least rank. -/
 instance HasRank.genHeapInterp (σ : H V) :
     HasRank (Lantana.genHeapInterp σ : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.genHeapInterp; infer_instance
 
-/-- A meta token has the least rank. -/
 instance HasRank.metaToken (l : L) (E : CoPset) :
     HasRank (Lantana.metaToken l E : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.metaToken; infer_instance
 
-/-- Meta data has the least rank. -/
 instance HasRank.metaInfo {A : Type _} [Pos.Countable A] (l : L) (N : Namespace) (x : A) :
     HasRank (Lantana.metaInfo l N x : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.metaInfo; infer_instance
@@ -123,7 +116,6 @@ universe u w
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {A : Type w}
   [GhostVarG_gen G A]
 
-/-- A ghost variable has the least rank. -/
 instance HasRank.ghost_var (γ : GName) (dq : DFrac) (a : A) :
     HasRank (Lantana.ghost_var γ dq a : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_var; infer_instance
@@ -141,17 +133,14 @@ namespace MonoList
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {α : Type _}
   [MonoListG_gen G α]
 
-/-- The authority has the least rank. -/
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (l : List α) :
     HasRank (MonoList.auth_own γ dq l : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoList.auth_own; infer_instance
 
-/-- A prefix has the least rank. -/
 instance lb_own_hasRank (γ : GName) (l : List α) :
     HasRank (MonoList.lb_own γ l : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoList.lb_own; infer_instance
 
-/-- An entry has the least rank. -/
 instance idx_own_hasRank (γ : GName) (i : Nat) (a : α) :
     HasRank (MonoList.idx_own γ i a : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoList.idx_own; infer_instance
@@ -175,12 +164,10 @@ open MonoNatG_gen
 
 variable {γ : GName}
 
-/-- The authority has the least rank. -/
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (n : MaxNat) :
     HasRank (MonoNat.auth_own γ dq n : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoNat.auth_own; infer_instance
 
-/-- A lower bound has the least rank. -/
 instance lb_own_hasRank (γ : GName) (n : MaxNat) :
     HasRank (MonoNat.lb_own γ n : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoNat.lb_own; infer_instance
@@ -201,12 +188,10 @@ variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G :
   [MonoZG_gen G]
 
 variable {γ : GName}
-/-- The authority has the least rank. -/
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (n : Int) :
     HasRank (MonoZ.auth_own γ dq n : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoZ.auth_own; infer_instance
 
-/-- A lower bound has the least rank. -/
 instance lb_own_hasRank (γ : GName) (n : Int) :
     HasRank (MonoZ.lb_own γ n : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold MonoZ.lb_own; infer_instance
@@ -225,12 +210,10 @@ section LockLevel
 
 variable {GF : WorldSig} [LockLevelG_gen GF.G]
 
-/-- The authority has the least rank. -/
 instance HasRank.lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
     HasRank (Lantana.lockLevel (PROP := IProp GF) γ dq ℓ) Rank.zero := by
   unfold Lantana.lockLevel; infer_instance
 
-/-- A lower bound has the least rank. -/
 instance HasRank.lockLevelLb (γ : GName) (ℓ : Layer) :
     HasRank (Lantana.lockLevelLb (PROP := IProp GF) γ ℓ) Rank.zero := by
   unfold Lantana.lockLevelLb; infer_instance

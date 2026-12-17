@@ -10,12 +10,12 @@ public import NoStepIndex.Model.Tower.HasRank
 
 /-! # The floor of a proposition, in the proof mode
 
-What the floored task of the task queue (`Task.isTask`, `Lantana/HeapLang/Examples/Task.lean`)
-uses: `floor s P` has the rank `s` (`floor_hasRank`), and in the proof mode it is a modality
-(`modalityFloor`): `imodintro` on a goal `floor s Q` asks that every hypothesis fit below `s`
-(`FitsBelow`), and `imod` strips the floor of a hypothesis. A floor written by the user is not the
-normal form of stored code, which is a known claim (`Task.isKnownTask`). The floor of a persistent
-proposition is persistent (`floor_persistent`). See `docs/program-logic.md`, §2.3. -/
+The package's floor `floor s P` has the rank `s`, and in the proof mode it is a modality:
+`imodintro` on a goal `floor s Q` asks that every hypothesis fit below `s` (`FitsBelow`), and
+`imod` strips the floor of a hypothesis. It serves the floored task of the task queue
+(`Task.isTask`, `Lantana/HeapLang/Examples/Task.lean`); a floor written by the user is not the
+normal form of stored code, which is a known claim (`Task.isKnownTask`).
+See `docs/program-logic.md`, §2.3. -/
 
 @[expose] public noncomputable section
 
