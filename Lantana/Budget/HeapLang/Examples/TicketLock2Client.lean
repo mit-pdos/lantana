@@ -40,8 +40,8 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
         hl(v(&main) #()) @ i
-      l{{{ (r : Val), RET r; threadExpr i [] hl(v(&r)) ∗ ⌜r = v42⌝ ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) r }}} := by
+      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
+        lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
@@ -108,13 +108,10 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
   imodintro
   iapply HΦ
   iframe HT
-  isplitr
+  isplitl
+  · iexact Hd
   · ipureintro
     rfl
-  · isplitl
-    · iexact Hd
-    · ipureintro
-      trivial
 
 /-- The layer of the obligations of the main thread, whose funds are of the layer `1 + ω`. -/
 abbrev mainLayer : Layer := 2 +ₕ ω
@@ -177,12 +174,8 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %r ⟨-, %hr, Hd⟩
-  icases Hd with ⟨Hd, -⟩
-  isplitl [Hd]
-  · iexact Hd
-  · ipureintro
-    exact hr
+  iintro %v ⟨-, H⟩
+  iexact H
 
 end Spec
 

@@ -107,8 +107,8 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
         hl(v(&main) #()) @ i
-      l{{{ (w : Val), RET w; threadExpr i [] hl(v(&w)) ∗ ⌜w = v42⌝ ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) w }}} := by
+      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
+        lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   iintro %Φ !> ⟨HT, HA, HK, HG, HF, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, HFrel⟩
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, HFacq⟩
@@ -201,13 +201,10 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
   imodintro
   iapply HΦ
   iframe HT
-  isplitr
+  isplitl
+  · iexact Hd
   · ipureintro
     rfl
-  · isplitl
-    · iexact Hd
-    · ipureintro
-      trivial
 
 /-- `main` returns `42` and keeps its commitment to create a fair lock: the client against the
 lock's specification, closed by the lock. -/
@@ -217,8 +214,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
         hl(v(&main) #()) @ i
-      l{{{ (w : Val), RET w; threadExpr i [] hl(v(&w)) ∗ ⌜w = v42⌝ ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) w }}} := by
+      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
+        lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_implemented (GF := GF)
   refine ⟨100 + μi + μa + μr, fun i kr kc => ?_⟩
   iintro %Φ !> Hpre HΦ
@@ -272,12 +269,8 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %w ⟨-, %hw, Hd⟩
-  icases Hd with ⟨Hd, -⟩
-  isplitl [Hd]
-  · iexact Hd
-  · ipureintro
-    exact hw
+  iintro %v ⟨-, H⟩
+  iexact H
 
 end Spec
 

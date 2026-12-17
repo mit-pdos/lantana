@@ -52,15 +52,19 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
+/-- What the main thread commits to: a flag exists. -/
+abbrev someFlag : IProp GF :=
+  iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ)
+
 /-- `main` returns `42` and keeps its commitment to create a flag. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g 1 μ) ∗ ⌜kr ≠ kc⌝ ∗
           oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
-          finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) }}}
+          finallyI flagN kc 1 someFlag }}}
         hl(v(&main) #()) @ i
-      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗ ⌜v = v42⌝ ∗
-        lwp.liftTerm i (fun _ _ => iprop(True)) v }}} := by
+      l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
+        lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   obtain ⟨μfi, hfi⟩ := Flag.init_thread_spec (GF := GF)
   obtain ⟨μfs, hfs⟩ := Flag.set_thread_spec (GF := GF)
   obtain ⟨μfw, hfw⟩ := Flag.wait_spec (GF := GF)
@@ -164,18 +168,15 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   imodintro
   iapply HΦ
   iframe HT
-  isplitr
-  · ipureintro
-    rfl
   isplitl
   · iexact Hd
   · ipureintro
-    trivial
+    rfl
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
   iprop(∃ kr kc : OblId, finallyI returnN kr 1 (exits v42 @ i) ∗
-    finallyI flagN kc 1 iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
+    finallyI flagN kc 1 someFlag ∗
     (thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ ⌜kr ≠ kc⌝ ∗
       [∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g 1 μ))
 
@@ -202,8 +203,7 @@ theorem main_pre (i : ThreadId) :
   imod finallyI_alloc (E := ⊤) (.thread i) _ _ 1 μ $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) %_ %inferInstance
-    with Uc
+  imod Akc $$ %⊤ %flagN %(someFlag (GF := GF)) %_ %inferInstance with Uc
   have hne : kr ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
@@ -234,11 +234,8 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %v ⟨-, %hv, Hd, -⟩
-  isplitl
-  · iexact Hd
-  · ipureintro
-    exact hv
+  iintro %v ⟨-, H⟩
+  iexact H
 
 end Spec
 
