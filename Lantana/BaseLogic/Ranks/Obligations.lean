@@ -404,9 +404,9 @@ section ModelInterp
 
 variable {GF : WorldSig} {Idx : Type} [ModelGS_gen Idx GF.G]
 
-instance modelInterp_hasRank (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+instance modelInterp_hasRank (h : List MEvent) (m : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    HasRank (modelInterp (PROP := IProp GF) h i Ω W FW n tc crashed) Rank.zero := by
+    HasRank (modelInterp (PROP := IProp GF) h m Ω W FW n tc crashed) Rank.zero := by
   unfold modelInterp; infer_instance
 
 end ModelInterp
