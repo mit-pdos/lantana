@@ -69,10 +69,10 @@ a measure at a layer.  `Measure` (`Lantana/Algebra/Measure.lean`) is a syntax: t
 element for a well-founded relation (`embed`, written `⟪hwf, a⟫`), `ℵ` (`large`), the natural
 sum, the Jacobsthal product and power, and `▽` (`extend`).  `Measure.rep ℓ μ` reads `μ` at the
 layer `ℓ`, by well-founded recursion on the layer (`rep` is irreducible and used through its
-reduction lemmas `rep_large`, `rep_extend`, …): `ℵ` is `Ordinal.large`, above the ordinal types of
-all well-founded relations on types in `Type 0`, and `▽` at `ℓ` is
-`fairMeasureUb` of the supremum of all measures at the layers below `ℓ`, so that a measure at a
-higher layer dominates every measure at a lower one.  The model's fuel of `μ` units of user fuel
+reduction lemmas `rep_large`, `rep_extend_eq`, …): `ℵ` is `Ordinal.large`, above the ordinal
+types of all well-founded relations on types in `Type 0`, and `▽` at `ℓ` is `fairMeasureUb` of the
+supremum of all measures at the layers below `ℓ`, so that `▽` at a layer is at least
+`fairMeasureUb` of every measure at a lower layer (`rep_extend`).  The model's fuel of `μ` units of user fuel
 at `ℓ` is `modelFuel ℓ μ`, which is `Measure.rep ℓ ((1 + ▽) * μ)`: each unit carries an extra `▽`
 (`Lantana/BaseLogic/Obligations/OPredsBase.lean`).
 
