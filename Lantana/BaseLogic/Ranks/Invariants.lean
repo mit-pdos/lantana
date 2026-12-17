@@ -24,8 +24,9 @@ representative (`Stored.native`), so `inv N P` needs no other premise. That hand
 tower's `invP` at the local names of `↑N` (`inv_eq_invP`): it has rank `Rank.succ r`, its floor
 at `r` is `False` (`floor_inv`) and it does not fit at `r` (`not_fits_inv`). Cancelable
 invariants and the invariant heap take their ranks from it; their tokens and points-to
-assertions have the least rank. The section on the invariant heap holds only the ranks of the
-assertions of Iris-Lean's invariant heap. See `docs/program-logic.md`, §2.2. -/
+assertions have the least rank. The section on the invariant heap, adapted from Iris-Lean,
+holds only the ranks of the assertions of `Lantana.BaseLogic.InvHeap`.
+See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
 

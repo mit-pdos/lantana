@@ -12,7 +12,7 @@ The pure relations between a parent map and the authoritative maps of the ghost 
 forest: the children map tabulates the children of the threads of the pool and of the nodes
 (`KidsMap`), the status map has the pool as its domain (`StatusMap`), and the bill map holds a
 superset of the children of every thread (`BillMap`); with their changes under the shape changes
-of the forest. Then the big operators over the children and the owned nodes of a parent.
+of the forest. Then big operators over the children of a parent and the nodes of a thread.
 See `docs/model.md`, §2. -/
 
 @[expose] public noncomputable section

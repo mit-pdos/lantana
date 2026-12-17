@@ -12,8 +12,8 @@ public import Lantana.BaseLogic.Obligations.OSat
 A live obligation `x` below the parent `p` is a node of the forest invariant: it exists, its fuel
 is below its bound, and below an obligation `c` it stores a piece of fuel strictly above the
 fuel of `c` (`OForest.oblNode`). The lemmas follow a node through the step of a thread, where a
-child of the thread takes the unit the user gives (`OForest.oblNodeStepped`), and through the
-change of owner of a subtree. See `docs/model.md`, §1 and §4. -/
+node owned by the thread splits off a unit (`OForest.oblNodeStepped`), and through the change of
+owner of a subtree. See `docs/model.md`, §1 and §4. -/
 
 @[expose] public noncomputable section
 

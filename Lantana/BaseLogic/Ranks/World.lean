@@ -19,8 +19,8 @@ A world signature `GF` fixes the cameras of the first-order ghost state, the gho
 ranks with the registry of invariants among its components, and the labels of the registry, with
 a native label for every raw predicate. Its ranks `GF.I` are the ordinals, one universe below the
 cameras, and `IProp GF` is the type of propositions of the tower of worlds at that signature. The
-ranks and the floor are the package's (`Rank`, `HasRank`, `Fits`, `floor`), exported here with
-the lemmas of their namespaces; instance search computes the finite ranks, and the ranks are also
+ranks are the package's (`Rank`, `HasRank`, `Fits`, `RankEq`, `RankLe`), exported here with some
+lemmas of their namespaces; instance search computes the finite ranks, and the ranks are also
 levels (`Level.ofRank`). See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
@@ -223,8 +223,8 @@ end Lantana
 
 /-! ## World signatures and their propositions
 
-`FitsBelow` and the proof-mode instances of the floor are in
-`Lantana/BaseLogic/Ranks/Floor.lean`. -/
+The floor `floor s P` is the package's; `FitsBelow` and the proof-mode instances of the floor
+are in `Lantana/BaseLogic/Ranks/Floor.lean`. -/
 
 namespace Lantana
 open Iris NoStepIndex
@@ -265,7 +265,9 @@ abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
 elaborated at its rank order. -/
 abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF // Fits r P}
 
-/-! ### The vocabulary of ranks and of the floor -/
+/-! ### The vocabulary of ranks
+
+The order lemmas of `Rank` that the package leaves to core are stated here. -/
 
 export NoStepIndex (Rank HasRank Fits RankEq RankLe)
 
@@ -274,8 +276,6 @@ namespace ElemG
 export Ghost.ElemG (ofEq ofLift ofEqLift)
 
 end ElemG
-
-export NoStepIndex (floor fits_floor floor_elim floor_intro floor_of_fits floor_mono)
 
 namespace Rank
 
@@ -322,17 +322,7 @@ export NoStepIndex.HasRank (fits fits_of_le mono of_eq lift_repr_of_le fits_max)
 
 end HasRank
 
-namespace Fits
-
-export NoStepIndex.Fits (mono holds_iff and or imp iff «forall» «exists» sForall sExists sep wand
-  wandIff persistently affinely intuitionistically intuitionisticallyIf bupd bigSepL bigSepM
-  bigSepS bigSepL_mem iff_floor_eq)
-
-end Fits
-
 namespace RankEq
-
-export NoStepIndex.RankEq (eq)
 
 /-- A maximum of successors is the successor of the maximum: a proposition of rank one beside an
 invariant has the invariant's rank. Below `RankEq.max_numeral`, which computes numerals. -/
