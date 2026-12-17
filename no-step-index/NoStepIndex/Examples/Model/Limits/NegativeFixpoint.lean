@@ -6,10 +6,10 @@ import Iris.ProofMode
 The witness of a limit (`docs/consistent-knowledge.md` §2.1): in a consistent logic no
 proposition is equivalent to the persistent statement that it entails falsity
 (`no_negative_fixpoint`, from Curry's paradox `curry`). The circle comes from a lock whose
-resource holds code that acquires it, `P = Θ (J₀ ∪ lockIface l P)` with `lockIface l ·` antitone
-at `acquire`: the unknown occurs negatively, and both sides have the same rank. The theory does
-not solve the equation; consistent knowledge keeps the claims justified at every knowledge the
-specification generates (`docs/two-foundations.md` §3).
+resource holds a program that acquires it, `P = Θ (J₀ ∪ lockSpec l P)` with `lockSpec l ·`
+antitone at `acquire`: the unknown occurs negatively, and both sides have the same rank. The core
+does not solve the equation; consistent knowledge keeps the claims justified at every knowledge
+the specification generates (`docs/two-foundations.md` §3).
 
 Main statements: `curry`, `no_negative_fixpoint`. -/
 

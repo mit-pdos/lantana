@@ -29,7 +29,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
-open Foundations.Callback (exchange skipV demo)
+open Foundations.Callback (exchange skip demo)
 
 /-- From the empty heap, no thread of a reachable configuration of `demo` is stuck: a statement
 that mentions no syntax, knowledge or world. -/
@@ -107,7 +107,7 @@ theorem exchange_run (l : Loc) :
 omit hfull in
 include masks in
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
-theorem skip_known : ⊢ T.known (unitCall L full skipV ()) :=
+theorem skip_known : ⊢ T.known (unitCall L full skip ()) :=
   T.known_intro_pure_step (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ _ =>
       true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
@@ -139,7 +139,7 @@ theorem demo_closed : ⊢ T.wp full demo (fun _ => iprop(True)) := by
   hl_pure
   hl_pure
   imod (taskCell L full l).handle_alloc T.known NSet.infinite_univ $$ [Hl] with #H
-  · iexists skipV
+  · iexists skip
     isplitl [Hl]
     · iexact Hl
     · imodintro

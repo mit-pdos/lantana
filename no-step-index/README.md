@@ -362,7 +362,7 @@ The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 - `Knowledge.UnguardedImport.not_unguarded`: without the guard, the import of a judgment over a
   smaller world is unsound, at every decoder: a library and its callback would prove a stuck call
   safe.
-- `Knowledge.LinkBoundary.not_runSpec_le`: a licence that is closed need not be included in the
+- `Knowledge.LinkingLimit.not_licence_le`: a licence that is closed need not be included in the
   runs of the known claims at the top knowledge.
 
 ## Using the logic
@@ -449,7 +449,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
    (`DecBelow`), which instance search finds for a stratified interpretation, at a level for the
    decoder at what is known in a supported theory (`Theory.interp_known_stratified`). A decoder that
    reads a knowledge fits below a rank at a knowledge that fits there (`DecBelow.dec_of_fits`;
-   beside native labels, `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellDec_decBelow`): no
+   beside native labels, `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellInterp_decBelow`): no
    decoder needs the floor (`Model/Tower/Floor.lean`), which has no rules in the proof mode. The
    rank found is an upper bound, and `invP N P` is the invariant at the rank found, so a handle
    that two proofs share states its rank at its definition
@@ -493,7 +493,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
    specification states its own weakening: intermediate postconditions, a wand to the
    postcondition, a smaller mask (`Knowledge.HigherOrder.twiceSpec`). Stored at a rank, it
    quantifies over intermediate postconditions that fit there, and so preserves fitting
-   (`Knowledge.HigherOrder.instFitsAtTwice`). A specification may also
+   (`Knowledge.HigherOrder.twiceSpec_preservesFits`). A specification may also
    hand a weakest precondition to the component that implements it, as a task to a queue: over
    the names below `b`, against a specification that preserves fitting at `b`, the judgment fits
    at `b` (`fits_pwp`), so the implementation can store it in an invariant that it opens.
@@ -598,11 +598,12 @@ use the judgments it is given (`CallSpec.Frames.of_const`).
 - Storage is predicative: owning ghost state of rank `r` does not fit at `r` (`not_fits_ownIn`,
   `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`).
 - A rank stores only what its labels mean (`Storable`): a family with no label has a stratified
-  interpretation and stores nothing, not even `True` (`Foundations.Storage.not_storable_emptyD`);
-  what fits is stored where the family has native labels and the interpretation reads them
-  (`storable_of_fits`). A saved proposition about the cell that holds it does not fit at its
-  rank, so only a label that is not native holds it, one whose meaning the interpretation defines
-  (`Foundations.Storage.exists_savedProp_self`, `Foundations.Storage.not_fits_selfD`).
+  interpretation and stores nothing, not even `True`
+  (`Foundations.Storage.not_storable_emptyInterp`); what fits is stored where the family has native
+  labels and the interpretation reads them (`storable_of_fits`). A saved proposition about the
+  cell that holds it does not fit at its rank, so only a label that is not native holds it, one
+  whose meaning the interpretation defines (`Foundations.Storage.exists_savedProp_self`,
+  `Foundations.Storage.not_fits_selfInterp`).
 - Consistency alone does not choose a knowledge (`Lattice.exists_consistent_no_upper_bound`), and
   a validity may have no fixed point, where what is known exists
   (`Foundations.TwoClaims.no_solution`).
@@ -634,7 +635,7 @@ use the judgments it is given (`CallSpec.Frames.of_const`).
   the tokens (`Knowledge.Reentrant.count_spec`). The hypothesis of `Claims.known_le_known` on `J`,
   an inclusion at every global knowledge above, is stronger than closing `J` there: the order on
   call specifications tests every result of a continuation, reachable or not
-  (`Knowledge.LinkBoundary.not_runSpec_le`), so a library boundary whose postcondition depends on
+  (`Knowledge.LinkingLimit.not_licence_le`), so a library boundary whose postcondition depends on
   the knowledge needs an adapter.
 - `CallSpec.pwp_link` asks the calls of `J` to keep the frame: a `J` that runs a continuation at a
   mask without the hidden names does not (`CallSpec.Frames`).

@@ -5,18 +5,18 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 A family of two claims over the formula world: a call that returns `#()`, with the postcondition
 "the result is `#()`, or the other claim is known", and the value `#()` with a false
 postcondition. The first is known and the second is not. The licence of what is known is closed
-(`runSpec_closed`), but it is not included in the runs of the known claims at the top knowledge
-(`not_runSpec_le`): the order on call specifications tests the postcondition at every result, and
+(`licence_closed`), but it is not included in the runs of the known claims at the top knowledge
+(`not_licence_le`): the order on call specifications tests the postcondition at every result, and
 at a result that the call never returns the postcondition at the top knowledge holds and the one
 at what is known does not. So the hypothesis of `Claims.known_le_known` on the ambient
 specification is stronger than closing it. A limit of `docs/two-foundations.md` §3.
 
-Main statements: `runSpec_closed`, `not_runSpec_le` -/
+Main statements: `licence_closed`, `not_licence_le` -/
 
 noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.LinkBoundary
+namespace Knowledge.LinkingLimit
 open Formula.World Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Exp Val State)
@@ -30,8 +30,8 @@ known"; `false` is the value `#()` with a false postcondition. -/
 abbrev family : Claims Logic (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp Val Bool where
   dec _ := level.dec Formula.World.known
   mask _ := domain
-  expr b := if b then call else hl(#())
-  post G b v := if b then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
+  expr c := if c then call else hl(#())
+  post G c v := if c then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
 
 /-- What is known of the family. -/
 abbrev known : Bool → Logic := family.known domain ∅
@@ -55,15 +55,16 @@ theorem not_known_unit : ¬(⊢ known false) := fun h =>
         (pwp_value_inv (v := hl_val(#()))))))
 
 /-- The licence of what is known is closed. -/
-theorem runSpec_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Q : Val → Logic) :
-    pwp domain (level.dec Formula.World.known) (family.licence known ∪ ∅) ⊥ E e Q ⊢
-      pwp domain (level.dec Formula.World.known) ∅ ⊥ E e Q :=
+theorem licence_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Φ : Val → Logic) :
+    pwp domain (level.dec Formula.World.known) (family.licence known ∪ ∅) ⊥ E e Φ ⊢
+      pwp domain (level.dec Formula.World.known) ∅ ⊥ E e Φ :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
     (Lattice.known_consistent (V := family.valid domain ∅))
 
-/-- The licence of what is known is not included in the runs of the known claims at every global
-knowledge: at the top knowledge a run of `true` would give `known false` at the result `#0`. -/
-theorem not_runSpec_le : ¬∀ G, family.Generated domain ∅ G →
+/-- The licence of what is known is not included in the runs of the known claims at every
+generated knowledge: at the top knowledge a run of `true` would give `known false` at the result
+`#0`. -/
+theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
     family.licence known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
   intro h
   have top : family.Generated domain ∅ fun _ => iprop(True) :=
@@ -105,5 +106,5 @@ theorem not_runSpec_le : ¬∀ G, family.Generated domain ∅ G →
       · iexact Hf
   · icases H with ⟨⟩
 
-end Knowledge.LinkBoundary
+end Knowledge.LinkingLimit
 end NoStepIndex

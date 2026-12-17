@@ -47,8 +47,8 @@ NoStepIndex.Formula.Positions.wrapper_run_plain: same statement as Formula.Posit
 NoStepIndex.Formula.Positions.wrapper_run_known: same statement as Formula.Positions.wrapper_run_plain (keep one name)
 
 # One closed result of Landin's factorial, by a decoder written by hand and by codes.
-NoStepIndex.Formula.Factorial.factorial_result: same statement as Knowledge.KnotFactorial.main_result (keep one name)
-NoStepIndex.Knowledge.KnotFactorial.main_result: same statement as Formula.Factorial.factorial_result (keep one name)
+NoStepIndex.Formula.Factorial.factorial_result: same statement as Knowledge.KnotFactorial.main_safe (keep one name)
+NoStepIndex.Knowledge.KnotFactorial.main_safe: same statement as Formula.Factorial.factorial_result (keep one name)
 
 # One program, the callback that stores itself, safe on the flat world and at the formula world.
 NoStepIndex.Formula.Link.exchange_safe: same statement as Foundations.CallbackFlat.demo_safe (keep one name)

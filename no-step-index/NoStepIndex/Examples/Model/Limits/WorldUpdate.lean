@@ -5,7 +5,7 @@ import NoStepIndex.Examples.Model.Ghost.OneShot
 
 The witness of a limit (`docs/consistent-knowledge.md` §2.1): the same-mask world-relative update
 `U_W(Q) = W -∗ |==> (W ∗ Q)` (`worldUpd`) uses its world on both sides of a wand, so an invariant
-that stores code is an equation of mixed variance. In the logic `Pred OneShot`, with `P` the
+that stores a program is an equation of mixed variance. In the logic `Pred OneShot`, with `P` the
 pending token and `K` the shot token, `U_P(K)` and `U_True(K)` are not valid and `U_{P ∨ K}(K)`
 is; as `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone for entailment.
 
@@ -56,7 +56,7 @@ theorem not_valid_worldUpd_ownPending : ¬ (⊢ worldUpd ownPending ownShot) := 
   have hPK' : (iprop(False) : Pred OneShot).holds x' := ownPending_sep_ownShot x' hPK
   exact false_holds hPK'
 
-/-- `U_{P ∨ K}(K)` is valid: at `p` shoot the token, at `d` keep it, and duplicate `d`. -/
+/-- `U_{P ∨ K}(K)` is valid: at `P` shoot the token, at `K` keep it, and duplicate `K`. -/
 theorem valid_worldUpd_ownPending_or_ownShot :
     ⊢ worldUpd iprop(ownPending ∨ ownShot) ownShot := by
   refine emp_entails_iff.2
@@ -72,7 +72,8 @@ theorem valid_worldUpd_ownPending_or_ownShot :
   · rw [ownShot_holds_iff.1 hK] at hf
     exact hf
 
-/-- `U_True(K)` is not valid: the unit is a world resource, and the frame `p` excludes `d`. -/
+/-- `U_True(K)` is not valid: the unit is a world resource, and the frame `pending` excludes
+`shot`. -/
 theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) ownShot) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)

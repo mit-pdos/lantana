@@ -10,15 +10,15 @@ logic with a registry of invariants and a heap.
 
 A `Layout` gives a domain, a namespace, the label of the invariant of each cell and a decoder at
 each knowledge; `Layout.Realizes` asks that the decoder at the label of a cell be its body,
-`∃ t, l ↦ t ∗ □ G t`, at the global knowledges only, and says nothing of how the equation holds.
-`exchange l` is a task (`Realizes.exchange_task`) by coinduction for one claim, against an
-arbitrary global knowledge `G`: open the handle, exchange, close the invariant with the claim
+`∃ t, l ↦ t ∗ □ G t`, at the generated knowledges only, and says nothing of how the equation
+holds. `exchange l` is a task (`Realizes.exchange_isTask`) by coinduction for one claim, against an
+arbitrary generated knowledge `G`: open the handle, exchange, close the invariant with the claim
 being proved, and run the claim of the previous occupant through the licence of `G`. The proof
-never learns what the previous occupant is. `demo` calls the callback, which runs `skipV`, and
-then the occupant, which is the callback again and loops: the judgment is one of safety, not of
-termination.
+never learns what the previous occupant is. `demo` calls the callback, which runs `skip`, and then
+the occupant, which is the callback again and loops: the weakest precondition is one of safety,
+not of termination.
 
-Main statements: `Realizes.exchange_task`, `Realizes.demo_closed`. -/
+Main statements: `Realizes.exchange_isTask`, `Realizes.demo_closed`. -/
 
 noncomputable section
 
@@ -37,20 +37,20 @@ structure Layout (PROP Nm K : Type _) where
   /-- The namespace of the invariants of the cells. -/
   ns : NSet Nm
   /-- The label of the invariant of the cell `l`. -/
-  code : Loc → K
+  label : Loc → K
   /-- The decoder at a knowledge `G`. -/
-  decode : (Val → PROP) → K → PROP
+  dec : (Val → PROP) → K → PROP
 
 /-- The callback of the cell `l`: it puts itself in the cell and calls the previous occupant. -/
 def exchange (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #())
 
 /-- The callback that does nothing. -/
-def skipV : Val := hl_val(λ _, #())
+def skip : Val := hl_val(λ _, #())
 
-/-- Allocate a cell holding `skipV`, call the callback of the cell once, then call the occupant
+/-- Allocate a cell holding `skip`, call the callback of the cell once, then call the occupant
 of the cell. -/
 def demo : Exp :=
-  hl(let l := ref(v(&skipV)); (rec self _ := xchg(l, self) #()) #(); (!l) #())
+  hl(let l := ref(v(&skip)); (rec self _ := xchg(l, self) #()) #(); (!l) #())
 
 namespace Layout
 variable {PROP Nm K : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
@@ -59,28 +59,28 @@ variable {PROP Nm K : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
 /-- The claims: a claim is a value `t`, about the call `t #()` over the domain, with the
 postcondition `True`. (An `abbrev`, so that the proof mode sees the projections.) -/
 abbrev tasks : Claims PROP Nm K Exp Val Val where
-  dec := L.decode
+  dec := L.dec
   mask _ := L.domain
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
 /-- A task: a claim that is known over the domain, with no ambient call specification. -/
-abbrev task : Val → PROP := L.tasks.known L.domain ∅
+abbrev isTask : Val → PROP := L.tasks.known L.domain ∅
 
 /-- The handle of the cell `l`: the invariant of its label, in the namespace. -/
-abbrev handle (l : Loc) : PROP := inv L.ns (L.code l)
+abbrev handle (l : Loc) : PROP := inv L.ns (L.label l)
 
-/-- A closed judgment over the domain: at the decoder at the tasks, against the empty
-interface, at no hypothesis. -/
+/-- A closed weakest precondition over the domain: at the decoder at the tasks, against the empty
+call specification, at no hypothesis. -/
 abbrev closed (e : Exp) : PROP :=
-  pwp L.domain (L.decode L.task) ∅ ⊥ L.domain e (fun _ => iprop(True))
+  pwp L.domain (L.dec L.isTask) ∅ ⊥ L.domain e (fun _ => iprop(True))
 
 /-- The body of the cell `l` at the knowledge `G`: it holds a value `t` and the persistent claim
 `G t`. -/
 abbrev body (G : Val → PROP) (l : Loc) : PROP := iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 /-- The layout realizes the interface: room for the invariants of the cells, and the decoder at
-the label of a cell is its body at every global knowledge. Nothing is asked at any other
+the label of a cell is its body at every generated knowledge. Nothing is asked at any other
 knowledge. -/
 structure Realizes : Prop where
   /-- The namespace is in the domain. -/
@@ -88,26 +88,26 @@ structure Realizes : Prop where
   /-- Outside any finite list of names, the namespace has a name of the domain that admits the
   label of the cell `l`. -/
   fresh : ∀ l xs, ∃ k, k ∉ (xs : List Nm) ∧ L.domain k ∧ L.ns k ∧
-    Registry.admits (PROP := PROP) k (L.code l)
-  /-- At every global knowledge the decoder at the label of a cell is its body. -/
-  read : ∀ G, L.tasks.Generated L.domain ∅ G → ∀ l, L.decode G (L.code l) = body G l
+    Registry.admits (PROP := PROP) k (L.label l)
+  /-- At every generated knowledge the decoder at the label of a cell is its body. -/
+  read : ∀ G, L.tasks.Generated L.domain ∅ G → ∀ l, L.dec G (L.label l) = body G l
 
 variable {L} {l : Loc} {t : Val} (h : Realizes L)
 
-theorem run_task : L.task t ⊢ L.closed hl(v(&t) #()) := Claims.known_plain
+theorem isTask_closed : L.isTask t ⊢ L.closed hl(v(&t) #()) := Claims.known_plain
 
 namespace Realizes
 include h
 
 theorem access {G : Val → PROP} (hG : L.tasks.Generated L.domain ∅ G) :
-    L.handle l ⊢ fupd L.domain (L.decode G) L.domain (NSet.diff L.domain L.ns)
+    L.handle l ⊢ fupd L.domain (L.dec G) L.domain (NSet.diff L.domain L.ns)
       iprop(body G l ∗
-        (body G l -∗ fupd L.domain (L.decode G) (NSet.diff L.domain L.ns) L.domain emp)) :=
-  h.read G hG l ▸ inv_acc (c := L.code l) h.subset h.subset
+        (body G l -∗ fupd L.domain (L.dec G) (NSet.diff L.domain L.ns) L.domain emp)) :=
+  h.read G hG l ▸ inv_acc (c := L.label l) h.subset h.subset
 
 theorem allocate :
-    body L.task l ⊢ fupd L.domain (L.decode L.task) L.domain L.domain (L.handle l) :=
-  h.read _ Claims.generated_known l ▸ inv_alloc (c := L.code l) (h.fresh l)
+    body L.isTask l ⊢ fupd L.domain (L.dec L.isTask) L.domain L.domain (L.handle l) :=
+  h.read _ Claims.generated_known l ▸ inv_alloc (c := L.label l) (h.fresh l)
 
 theorem run_cell : L.handle l ⊢ L.closed hl((!#l) #()) := by
   iintro #H
@@ -121,13 +121,13 @@ theorem run_cell : L.handle l ⊢ L.closed hl((!#l) #()) := by
     · iexact Hl
     · iexact Hv
   imodintro
-  iapply run_task
+  iapply isTask_closed
   iexact Hv
 
 /-- The callback is a task, from the handle of its cell, by coinduction for one claim: the
 invariant is closed with the claim being proved, and the previous occupant, which may be the same
-callback, runs through the licence of the same arbitrary global knowledge. -/
-theorem exchange_task : L.handle l ⊢ L.task (exchange l) := by
+callback, runs through the licence of the same arbitrary generated knowledge. -/
+theorem exchange_isTask : L.handle l ⊢ L.isTask (exchange l) := by
   refine L.tasks.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hself => ?_
   iintro #H
@@ -147,15 +147,15 @@ theorem exchange_task : L.handle l ⊢ L.task (exchange l) := by
   iexact Hv
 
 theorem exchange_closed : L.handle l ⊢ L.closed hl(v(&(exchange l)) #()) :=
-  h.exchange_task.trans run_task
+  h.exchange_isTask.trans isTask_closed
 
 omit h in
-theorem skip_task : ⊢ L.task skipV :=
+theorem skip_isTask : ⊢ L.isTask skip :=
   L.tasks.known_intro_pure_step (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
 
-/-- The program is safe, as a closed judgment over the domain. -/
+/-- The program is safe, as a closed weakest precondition over the domain. -/
 theorem demo_closed : ⊢ L.closed demo := by
   unfold demo
   hl_bind
@@ -164,11 +164,11 @@ theorem demo_closed : ⊢ L.closed demo := by
   hl_pure
   hl_pure
   imod h.allocate (l := l) $$ [Hl] with #H
-  · iexists skipV
+  · iexists skip
     isplitl [Hl]
     · iexact Hl
     · imodintro
-      iapply skip_task (L := L)
+      iapply skip_isTask (L := L)
   iapply pwp_seq
   hl_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]

@@ -158,13 +158,13 @@ raw predicate `p`, and `ReadsNative D` says that `D` reads it as the lift of `p`
 every proposition that fits at `r` is stored at `r`, by the native label of its representative
 (`ReadsNative.read_repr`, `storable_of_fits`). Without them nothing is promised: a family with no
 label has a stratified interpretation and stores nothing, not even `True`
-(`Foundations.Storage.not_storable_emptyD`). The families of the package:
+(`Foundations.Storage.not_storable_emptyInterp`). The families of the package:
 
 | Family | Its labels | What a rank stores | Where |
 |---|---|---|---|
 | `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`storable_nativeOnlyDec_iff`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
-| a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotLabel`, `Knowledge.StoredTask.CellLabel`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
+| a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
 
 **Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name
@@ -230,7 +230,7 @@ and the two agree below `r`. Ghost state of rank `r` holds a proposition about t
 rank `r` only by a label that is not native, whose meaning the interpretation defines: a label of
 rank `r` saves a proposition about the cell that saves it
 (`Foundations.Storage.exists_savedProp_self`), which does not fit at `r`, so no native label holds
-it (`Foundations.Storage.not_fits_selfD`).
+it (`Foundations.Storage.not_fits_selfInterp`).
 
 **The floor.** `floor r P` is the greatest proposition below `P` that fits at `r`
 (`Model/Tower/Floor.lean`: `fits_floor`, `floor_elim`, `floor_intro`), the identity on what fits
@@ -383,8 +383,8 @@ runs its argument does. The laws of `CallSpec` hold at every family and not only
 so such a specification states its own weakening: intermediate postconditions, a wand to the
 postcondition, a smaller mask. To preserve fitting at a rank it quantifies over intermediate
 postconditions that fit there (`Knowledge.HigherOrder.twiceSpec`,
-`Knowledge.HigherOrder.instFitsAtTwice`). It is closed by the same rule, under a client whose
-callback calls the function again (`Knowledge.HigherOrder.client_closed`,
+`Knowledge.HigherOrder.twiceSpec_preservesFits`). It is closed by the same rule, under a client
+whose callback calls the function again (`Knowledge.HigherOrder.client_closed`,
 `Knowledge.HigherOrder.client_safe`).
 
 ### What it gives alone
@@ -411,7 +411,7 @@ is safe from the empty heap (`Knowledge.Linking.twice_safe`). The hypothesis of
 `known_le_known` on `J`, an inclusion at every global knowledge above, is stronger than closing
 `J` there: the order on call specifications tests a postcondition at every result, reachable or
 not. A licence can be closed and yet not be included in the runs of the known claims at the top
-knowledge (`Knowledge.LinkBoundary.runSpec_closed`, `Knowledge.LinkBoundary.not_runSpec_le`), so
+knowledge (`Knowledge.LinkingLimit.licence_closed`, `Knowledge.LinkingLimit.not_licence_le`), so
 a library boundary whose postcondition depends on the knowledge needs an adapter.
 
 **Parts that call each other.** `known_le_known` takes its tokens from claims already known
@@ -536,11 +536,11 @@ promises are separate, and none implies another.
 `Examples/ProgramLogic/Foundations/CallbackTower.lean` realizes the same interface on the tower,
 so the proof of the callback is used unchanged. Its labels are the cells beside the native labels
 (`WithNative CellU`): the meaning of a cell reads the knowledge as it is
-(`Foundations.CallbackTower.cellDec`), and the interpretation of the world extends it by the
-native labels (`Foundations.CallbackTower.worldDec`). That decoder fits below `succ r` at a
-knowledge that fits there (`Foundations.CallbackTower.worldDec_decBelow`), so the claims are at
-the level `succ r` (`Foundations.CallbackTower.level`), and the body of a cell at what is known
-is stored both ways: by the label of the cell at rank `r`, and natively at `succ r`
+(`Foundations.CallbackTower.cellInterp`), and the interpretation of the world extends it by the
+native labels (`Foundations.CallbackTower.worldInterp`). That decoder fits below `succ r` at a
+knowledge that fits there (`Foundations.CallbackTower.worldInterp_decBelow`), so the claims are at
+the level `succ r` (`Foundations.CallbackTower.tasks_atRank`), and the body of a cell at what is
+known is stored both ways: by the label of the cell at rank `r`, and natively at `succ r`
 (`Foundations.CallbackTower.both_routes`, `Foundations.CallbackTower.save_both`). Then it does
 what the flat world cannot: a client chooses a private proposition `P`, any that fits at
 `succ r`, ghost state included, keeps it next to a task in an ordinary invariant one rank up,
@@ -1421,7 +1421,7 @@ tower and the flat world, and adequacy holds at any world with a registry, from 
 that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
 `ProgramLogic/WeakestPre/Adequacy.lean`). Each model proves that premise for the ownership of a
 valid base (`initial_ownBase` on the tower, `Flat.initial_ownBase`), so HeapLang on the tower
-(`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_safety`) are two
+(`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_adequacy`) are two
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
 only says where each component fits.
 

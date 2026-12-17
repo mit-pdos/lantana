@@ -88,54 +88,54 @@ variable {I : Type u} [Rank I] {Loc Val : Type u}
 
 /-- The propositions of the heap model with one location of a ghost heap of names in the base,
 and the ghost state `SGF`. -/
-abbrev MProp (I Loc Val : Type u) [Rank I] : Type u :=
+abbrev WProp (I Loc Val : Type u) [Rank I] : Type u :=
   IProp I (HeapCam Loc Val × HeapCam PUnit.{u + 1} (I × GName)) SGF
 
 /-- The authority of the pointer: it holds the name `k`. -/
-def ptrAuth (k : I × GName) : MProp I Loc Val :=
+def ptrAuth (k : I × GName) : WProp I Loc Val :=
   ownBaseIn (HeapCam.auth fun _ => some k : HeapCam PUnit.{u + 1} (I × GName))
 
 /-- The exclusive fragment of the pointer: it holds the name `k`. -/
-def ptrFrag (k : I × GName) : MProp I Loc Val :=
+def ptrFrag (k : I × GName) : WProp I Loc Val :=
   ownBaseIn (HeapCam.frag PUnit.unit k : HeapCam PUnit.{u + 1} (I × GName))
 
 /-- The authority has the least rank. -/
-instance hasRank_ptrAuth (k : I × GName) : HasRank (ptrAuth k : MProp I Loc Val) Rank.zero :=
+instance hasRank_ptrAuth (k : I × GName) : HasRank (ptrAuth k : WProp I Loc Val) Rank.zero :=
   HasRank.ownBaseIn _
 
 /-- The unallocated pointer is owned by the authority of the empty ghost heap. -/
-abbrev ptrNone : MProp I Loc Val :=
+abbrev ptrNone : WProp I Loc Val :=
   ownBaseIn (HeapCam.auth fun _ => none : HeapCam PUnit.{u + 1} (I × GName))
 
 theorem ptr_alloc (k : I × GName) :
-    (ptrNone : MProp I Loc Val) ⊢ |==> (ptrAuth k ∗ ptrFrag k) :=
+    (ptrNone : WProp I Loc Val) ⊢ |==> (ptrAuth k ∗ ptrFrag k) :=
   (ownOf_update (HeapCam.auth_alloc_update (σ := fun _ => none) (σ' := fun _ => some k)
     (l := PUnit.unit) rfl rfl fun _ h => (h (Subsingleton.elim _ _)).elim)).trans
       (bupd_mono ownOf_op.1)
 
 theorem ptr_agree {k k' : I × GName} :
-    (ptrAuth k ∗ ptrFrag k' : MProp I Loc Val) ⊢ ⌜k = k'⌝ :=
+    (ptrAuth k ∗ ptrFrag k' : WProp I Loc Val) ⊢ ⌜k = k'⌝ :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv =>
     Option.some.inj (HeapCam.lookup_of_valid_auth_op_frag (σ := fun _ => some k)
       (l := PUnit.unit) hv)
 
 theorem ptr_update (k k' : I × GName) :
-    (ptrAuth k ∗ ptrFrag k : MProp I Loc Val) ⊢ |==> (ptrAuth k' ∗ ptrFrag k') :=
+    (ptrAuth k ∗ ptrFrag k : WProp I Loc Val) ⊢ |==> (ptrAuth k' ∗ ptrFrag k') :=
   ownOf_op.2.trans <| (ownOf_update (HeapCam.auth_op_frag_update
     (σ := fun _ => some k) (σ' := fun _ => some k') (l := PUnit.unit) (v := k) rfl
       fun _ h => (h (Subsingleton.elim _ _)).elim)).trans (bupd_mono ownOf_op.1)
 
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/
-def mpropAuth (P : MProp I Loc Val) {r : I} [HasRank P r] : MProp I Loc Val :=
+def mpropAuth (P : WProp I Loc Val) {r : I} [HasRank P r] : WProp I Loc Val :=
   iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyDec r γ P)
 
 /-- The exclusive fragment of a mutable saved proposition: the pointer holds the name `(r, γ)`,
 and `γ` saves `P` at the rank `r` of `P`. -/
-def mprop (P : MProp I Loc Val) {r : I} [HasRank P r] : MProp I Loc Val :=
+def mprop (P : WProp I Loc Val) {r : I} [HasRank P r] : WProp I Loc Val :=
   iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyDec r γ P)
 
-variable {P Q R : MProp I Loc Val} {r r' t : I}
+variable {P Q R : WProp I Loc Val} {r s t : I}
 
 theorem fits_mpropAuth [HasRank P r] : Fits (Rank.succ r) (mpropAuth P (r := r)) :=
   (inferInstance : HasRank iprop(∃ γ, ptrAuth (r, γ) ∗
@@ -159,7 +159,7 @@ theorem mprop_alloc [HasRank P r] : ptrNone ⊢ |==> (mpropAuth P ∗ mprop P) :
   · iexists γ
     iframe Hf H
 
-theorem mprop_agree [HasRank P r] [HasRank Q r'] :
+theorem mprop_agree [HasRank P r] [HasRank Q s] :
     mpropAuth P ∗ mprop Q ⊢ ⌜P = Q⌝ := by
   unfold mpropAuth mprop
   iintro ⟨⟨%γ, Ha, H⟩, ⟨%γ', Hf, H'⟩⟩
@@ -169,7 +169,7 @@ theorem mprop_agree [HasRank P r] [HasRank Q r'] :
   iapply savedProp_agree
   iframe H H'
 
-theorem mprop_update [HasRank P r] [HasRank Q r'] [HasRank R t] :
+theorem mprop_update [HasRank P r] [HasRank Q s] [HasRank R t] :
     mpropAuth P ∗ mprop Q ⊢ |==> (mpropAuth R ∗ mprop R) := by
   unfold mpropAuth mprop
   iintro ⟨⟨%γ, Ha, _⟩, ⟨%γ', Hf, _⟩⟩
@@ -193,13 +193,13 @@ open AuthPtr
 variable {Loc Val : Type}
 
 /-- The body of the invariant of a shared variable has rank `3`, by instance search. -/
-example : HasRank (iprop(∃ Q : {Q : MProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1)) 3 :=
+example : HasRank (iprop(∃ Q : {Q : WProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1)) 3 :=
   inferInstance
 
 /-- A higher-order ghost variable shared through an invariant of rank `3`: opening it gives
 back `P` exactly, and the thread sets the variable to `R` before closing it. -/
-example (N : Name → Prop) (P R : MProp Nat Loc Val) [HasRank P 2] [HasRank R 2] :
-    invP N iprop(∃ Q : {Q : MProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
+example (N : Name → Prop) (P R : WProp Nat Loc Val) [HasRank P 2] [HasRank R 2] :
+    invP N iprop(∃ Q : {Q : WProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
       fupd (below 5) (dec (U := NativeOnly) nativeOnlyDec) (below 5) (below 5) (mprop R) := by
   iintro ⟨#Hinv, Hf⟩
   imod invP_acc (U := NativeOnly) (nspace_subset_below (by decide))

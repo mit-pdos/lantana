@@ -59,7 +59,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
-import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkBoundary
+import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkingLimit
 -- Formula, the calls: the world of the calls, its formulas as labels and the readings of native
 -- leaves, a client at abstract signatures and its link at a second assembly, the factorial,
 -- positions and replacement of codes, a library with a private invariant imported by the level

@@ -23,22 +23,22 @@ open HeapLangNotation
 /-! ## The specification and the client -/
 
 /-- The increment: `λ c, c ← !c + #1`. -/
-def incrV : Val := hl_val(λ c, c ← !c + #1)
+def incr : Val := hl_val(λ c, c ← !c + #1)
 
 /-- The read: `λ c, !c`. -/
-def readV : Val := hl_val(λ c, !c)
+def read : Val := hl_val(λ c, !c)
 
 /-- The client: two increments and one read of the counter it is given. -/
-def clientV : Val := hl_val(λ c, v(&incrV) c; v(&incrV) c; v(&readV) c)
+def client : Val := hl_val(λ c, v(&incr) c; v(&incr) c; v(&read) c)
 
 section client
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
 
-/-- The increments of `c`: `incrV c` returns `#()`. -/
+/-- The increments of `c`: `incr c` returns `#()`. -/
 abbrev incrSpec (c : Val) : CallSpec PROP Nm Exp Val where
-  spec _ _ e Q := iprop(⌜e = hl(v(&incrV) v(&c))⌝ ∗ Q hl_val(#()))
+  spec _ _ e Q := iprop(⌜e = hl(v(&incr) v(&c))⌝ ∗ Q hl_val(#()))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
     iintro ⟨⟨%he, HQ⟩, HQ'⟩
@@ -51,9 +51,9 @@ abbrev incrSpec (c : Val) : CallSpec PROP Nm Exp Val where
     ipureintro; subst he; rfl
   mask_mono _ _ _ _ _ _ := .rfl
 
-/-- The reads of `c`: `readV c` returns a natural number. -/
+/-- The reads of `c`: `read c` returns a natural number. -/
 abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
-  spec _ _ e Q := iprop(⌜e = hl(v(&readV) v(&c))⌝ ∗ ∀ n : Nat, Q hl_val(#(n : Int)))
+  spec _ _ e Q := iprop(⌜e = hl(v(&read) v(&c))⌝ ∗ ∀ n : Nat, Q hl_val(#(n : Int)))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
     iintro ⟨⟨%he, HQ⟩, HQ'⟩
@@ -71,7 +71,7 @@ abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
 abbrev counterSpec (c : Val) : CallSpec PROP Nm Exp Val := incrSpec c ∪ readSpec c
 
 theorem client_spec {S E : NSet Nm} {d : K → PROP} (c : Val) :
-    ⊢ pwp S d (counterSpec c) ⊥ E hl(v(&clientV) v(&c))
+    ⊢ pwp S d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
   hl_rec
   iapply pwp_seq
@@ -96,7 +96,7 @@ end client
 /-! ## The library -/
 
 /-- The propositions: the tower at the natural ranks, with native labels only. -/
-abbrev HProp : Type := IProp Nat (HeapBase Unit) (Over NativeOnly RegF)
+abbrev WProp : Type := IProp Nat (HeapBase Unit) (Over NativeOnly RegF)
 
 /-- The names of the library: the even local names of the least rank. -/
 abbrev libNames : NSet (IName Nat) := nspace Rank.zero fun i => i % 2 = 0
@@ -105,17 +105,17 @@ abbrev libNames : NSet (IName Nat) := nspace Rank.zero fun i => i % 2 = 0
 abbrev clientNames : NSet (IName Nat) := NSet.diff NSet.univ libNames
 
 /-- The body of the invariant of the counter at the cell `l`: it holds a natural number. -/
-abbrev counterBody (l : Loc) : HProp := iprop(∃ n : Nat, l ↦# (n : Int))
+abbrev counterBody (l : Loc) : WProp := iprop(∃ n : Nat, l ↦# (n : Int))
 
 /-- The private invariant of the counter, of the least rank, in the library's names. -/
-abbrev counterInv (l : Loc) : HProp := invP (fun i => i % 2 = 0) (counterBody l) (r := Rank.zero)
+abbrev counterInv (l : Loc) : WProp := invP (fun i => i % 2 = 0) (counterBody l) (r := Rank.zero)
 
 /-- The implementation of the counter `#l`, from the handle: each call takes its β-step, then
-opens the invariant around its atomic accesses, over any domain and into a judgment against any
-specification. -/
-theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Exp Val}
+opens the invariant around its atomic accesses, over any domain and into a weakest precondition
+against any specification. -/
+theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec WProp (IName Nat) Exp Val}
     (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
-    (W : NSet (IName Nat) × Exp × (Val → HProp) → HProp) (e : Exp) (Q : Val → HProp) :
+    (W : NSet (IName Nat) × Exp × (Val → WProp) → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep S (dec nativeOnlyDec) ∅ (fun a => pwp S (dec nativeOnlyDec) J ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
@@ -159,14 +159,14 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Ex
 /-! ## The link -/
 
 /-- The program: allocate the cell of the counter, then run the client on it. -/
-def main : Exp := hl(let c := ref(#0); v(&clientV) c)
+def main : Exp := hl(let c := ref(#0); v(&client) c)
 
 /-- The program, closed: link the client, over the names outside the library's, with the
 counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
     ⊢ (pwp NSet.univ (dec nativeOnlyDec) ∅ ⊥ NSet.univ main
-      (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : HProp) := by
-  have hu : ∀ X : NSet (IName Nat), NSet.Subset X NSet.univ := fun _ _ _ => trivial
+      (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
+  have hu : ∀ E : NSet (IName Nat), NSet.Subset E NSet.univ := fun _ _ _ => trivial
   unfold main
   hl_bind
   iapply gwp_alloc

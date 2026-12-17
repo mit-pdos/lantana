@@ -4,13 +4,13 @@ import NoStepIndex.HeapLang.Adequacy
 
 /-! # Known claims against an ambient call specification, closed
 
-Stored code that calls an operation which the knowledge does not implement, from its claims to a
-closed program (`docs/two-foundations.md` §3). Against the ambient specification `incrSpec f` (a
-call `f #n` returns `#(n + 1)`), the claims about `twice f`, which calls `f` twice, are known by
-an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and a client runs
-them (`client_spec`). `incrV` implements the specification by a pure step (`incr_step`), so the
-judgment is one against the empty specification (`client_closed`, `CallSpec.pwp_close`), and
-adequacy applies (`client_safe`). -/
+A stored program that calls an operation which the knowledge does not implement, from its claims
+to a closed program (`docs/two-foundations.md` §3). Against the ambient specification
+`incrSpec f` (a call `f #n` returns `#(n + 1)`), the claims about `twice f`, which calls `f`
+twice, are known by an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and
+a client runs them (`client_spec`). `incr` implements the specification by a pure step
+(`incr_step`), so the weakest precondition is one against the empty specification
+(`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). -/
 
 noncomputable section
 
@@ -26,14 +26,14 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
 variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 
-/-! ## The operation and the stored code -/
+/-! ## The operation and the stored program -/
 
 /-- The specification of the operation `f`: a call `f #n` returns `#(n + 1)`. -/
 abbrev incrSpec (f : Val) : CallSpec PROP Nm Exp Val :=
   CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => NSet.empty)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
-/-- The stored code: `f` applied twice. -/
+/-- The stored program: `f` applied twice. -/
 def twice (f : Val) : Val := hl_val(λ x, v(&f) (v(&f) x))
 
 /-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with the postcondition
@@ -44,10 +44,12 @@ abbrev claims (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Va
   expr n := hl(v(&(twice f)) #n)
   post _ n v := iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
 
-/-- The stored code against an operation that asks for a token: if a call `f #n` asks for `P n`
-at a mask that contains `M`, `twice f #n` returns `#(n + 2)` from the tokens of its two calls. -/
-theorem twice_spec_of (P : Int → PROP) {M : NSet Nm} (hM : NSet.Subset M E) (f : Val) (n : Int) :
-    P n ∗ P (n + 1) ⊢ pwp S d (CallSpec.triples P (fun n => hl(v(&f) #n)) (fun _ => M)
+/-- The stored program against an operation that asks for a token: if a call `f #n` asks for
+`tok n` at a mask that contains `E'`, `twice f #n` returns `#(n + 2)` from the tokens of its two
+calls. -/
+theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : NSet.Subset E' E) (f : Val)
+    (n : Int) :
+    tok n ∗ tok (n + 1) ⊢ pwp S d (CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E')
         fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(v(&(twice f)) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   unfold twice
@@ -59,7 +61,7 @@ theorem twice_spec_of (P : Int → PROP) {M : NSet Nm} (hM : NSet.Subset M E) (f
   isplitl [H₁]
   · iexact H₁
   isplitr
-  · ipureintro; exact ⟨rfl, hM, rfl⟩
+  · ipureintro; exact ⟨rfl, hE', rfl⟩
   iintro %v %hv
   subst hv
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
@@ -67,7 +69,7 @@ theorem twice_spec_of (P : Int → PROP) {M : NSet Nm} (hM : NSet.Subset M E) (f
   isplitl [H₂]
   · iexact H₂
   isplitr
-  · ipureintro; exact ⟨rfl, hM, rfl⟩
+  · ipureintro; exact ⟨rfl, hE', rfl⟩
   iintro %v %hv
   subst hv
   ipureintro
@@ -108,13 +110,13 @@ theorem client_spec (f : Val) :
 /-! ## The closing -/
 
 /-- The implementation of the operation: `λ x, x + #1`. -/
-def incrV : Val := hl_val(λ x, x + #1)
+def incr : Val := hl_val(λ x, x + #1)
 
-/-- The implementation meets the specification: each call `incrV #n` takes a pure step into the
-judgment against `incrSpec incrV ∪ ∅`, where it returns `#(n + 1)`. -/
+/-- The implementation meets the specification: each call `incr #n` takes a pure step into the
+weakest precondition against `incrSpec incr ∪ ∅`, where it returns `#(n + 1)`. -/
 theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
-    (incrSpec incrV).spec (fun a => pwp S d (incrSpec incrV ∪ ∅) ⊥ a.1 a.2.1 a.2.2) E' e Q ⊢
-      wpStep S d ∅ (fun a => pwp S d (incrSpec incrV ∪ ∅) ⊥ a.1 a.2.1 a.2.2) (E', e, Q) := by
+    (incrSpec incr).spec (fun a => pwp S d (incrSpec incr ∪ ∅) ⊥ a.1 a.2.1 a.2.2) E' e Q ⊢
+      wpStep S d ∅ (fun a => pwp S d (incrSpec incr ∪ ∅) ⊥ a.1 a.2.1 a.2.2) (E', e, Q) := by
   iintro ⟨%n, -, %he, HQ⟩
   obtain ⟨rfl, -, -⟩ := he
   iapply wpPre_wpStep
@@ -125,17 +127,17 @@ theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
   iapply HQ
   ipureintro; rfl
 
-/-- The client of `incrV`, closed: its judgment against `incrSpec incrV` is one against the
-empty specification (`CallSpec.pwp_close`). -/
+/-- The client of `incr`, closed: its weakest precondition against `incrSpec incr` is one against
+the empty specification (`CallSpec.pwp_close`). -/
 theorem client_closed :
-    ⊢ pwp S d ∅ ⊥ E (client incrV) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
-  (client_spec incrV).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
+    ⊢ pwp S d ∅ ⊥ E (client incr) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
+  (client_spec incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
 
-/-- From the empty heap no thread of the client of `incrV` is stuck, and if the main thread
+/-- From the empty heap no thread of the client of `incr` is stuck, and if the main thread
 returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem client_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([client incrV], (default : State)) -·->ₜₚ* (es', σ')) :
+    (hsteps : ([client incr], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#4)) :=
   pwp_adequacy_nativeOnly (I := Nat) client_closed es' σ' hsteps
 

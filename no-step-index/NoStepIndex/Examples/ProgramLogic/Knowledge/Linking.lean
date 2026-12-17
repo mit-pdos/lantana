@@ -1,13 +1,13 @@
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
-/-! # A lower library that runs the code of the library above it
+/-! # A lower library that runs the program of the library above it
 
 The claims of `Examples/ProgramLogic/Knowledge/Ambient.lean` about `twice f`, verified against an
-ambient specification whose calls run the code `f` of a library above, from a token
+ambient specification whose calls run the program `f` of a library above, from a token
 (`lower_known`), and taken into the family of claims of that library, whose known claims about
 `f` implement those calls (`upper_twice`, `Claims.known_le_known`; `docs/two-foundations.md` §3).
 A client that needs less takes a consequence (`upper_above`, `Claims.known_consequence`). For
-`f = incrV` the result is closed against the empty specification (`twice_closed`), and adequacy
+`f = incr` the result is closed against the empty specification (`twice_closed`), and adequacy
 applies (`twice_safe`). -/
 
 noncomputable section
@@ -19,7 +19,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Knowledge.Ambient (twice claims incrV)
+open Knowledge.Ambient (twice claims incr)
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -28,20 +28,20 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 /-! ## The lower library -/
 
 /-- The specification of the callback `f`, from a token: a call `f #n` at a mask that contains
-`E`, from the token `P n`, returns `#(n + 1)`. -/
-abbrev callbackSpec (P : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP Nm Exp Val :=
-  CallSpec.triples P (fun n => hl(v(&f) #n)) (fun _ => E)
+`E`, from the token `tok n`, returns `#(n + 1)`. -/
+abbrev callbackSpec (tok : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP Nm Exp Val :=
+  CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
-theorem lower_known (P : Int → PROP) (f : Val) (n : Int) :
-    P n ∗ P (n + 1) ⊢ (claims d E f).known S (callbackSpec P E f) n :=
-  Claims.known_of_plain fun _ _ => Ambient.twice_spec_of P (NSet.Subset.refl _) f n
+theorem lower_known (tok : Int → PROP) (f : Val) (n : Int) :
+    tok n ∗ tok (n + 1) ⊢ (claims d E f).known S (callbackSpec tok E f) n :=
+  Claims.known_of_plain fun _ _ => Ambient.twice_spec_of tok (NSet.Subset.refl _) f n
 
 /-! ## The library above -/
 
 /-- The claims of the library above. -/
 inductive Claim where
-  /-- The call `f #n` of its own code. -/
+  /-- The call `f #n` of its own program. -/
   | call (n : Int)
   /-- The call `twice f #n` of the lower library. -/
   | twice (n : Int)
@@ -98,27 +98,27 @@ theorem upper_above (f : Val) (n : Int) :
 
 /-! ## The run -/
 
-theorem incr_call_known (n : Int) : ⊢ (upper d E incrV).known S ∅ (.call n) :=
+theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known S ∅ (.call n) :=
   Claims.known_of_plain fun _ _ => by
-    show ⊢ pwp S d ∅ ⊥ E hl(v(&incrV) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝))
-    unfold incrV
+    show ⊢ pwp S d ∅ ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝))
+    unfold incr
     hl_pures
     hl_value
     ipureintro
     rfl
 
 theorem twice_closed :
-    ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incrV)) #0)
+    ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
         (fun v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ 0 < m⌝)) :=
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
-    (upper_twice (S := S) (E := NSet.univ) (NSet.Subset.refl S) incrV 0).trans <|
-      (upper_above incrV 0).trans <|
-        Claims.known_plain (A := upper d NSet.univ incrV) (c := .above 0)
+    (upper_twice (S := S) (E := NSet.univ) (NSet.Subset.refl S) incr 0).trans <|
+      (upper_above incr 0).trans <|
+        Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
 
-/-- From the empty heap no thread of `twice incrV #0` is stuck, and if the main thread returns,
+/-- From the empty heap no thread of `twice incr #0` is stuck, and if the main thread returns,
 it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/
 theorem twice_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&(twice incrV)) #0)], (default : State)) -·->ₜₚ* (es', σ')) :
+    (hsteps : ([hl(v(&(twice incr)) #0)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
   pwp_adequacy_nativeOnly (I := Nat) twice_closed es' σ' hsteps
