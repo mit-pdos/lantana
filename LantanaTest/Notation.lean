@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Notation
-public import Lantana.BaseLogic.Ranks.IProp
+public import Lantana.BaseLogic.Ranks.World
 
 /-! Tests of the `lWP` notations with a dummy instance, whose call specifications are numbers
 (`Lwp.noSpec` is `0`) and whose hypotheses are booleans (`Lwp.noHyp` is `false`). -/

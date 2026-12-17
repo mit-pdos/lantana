@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ranks.Mask.FUpd
-public import Lantana.BaseLogic.Ranks.Names
+public import Lantana.BaseLogic.Ranks.Logic
+public import Lantana.BaseLogic.Ranks.World
 
 /-! # Closed worlds
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ranks.Mask.Invariants
+public import Lantana.BaseLogic.Ranks.Invariants
 public import NoStepIndex.Model.Ghost.Saved
 public import Lantana.HeapLang.Examples.TaskQueueClient
 

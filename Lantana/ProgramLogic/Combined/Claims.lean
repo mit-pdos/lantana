@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Knowledge.Claims
-public import Lantana.BaseLogic.Ranks.Mask.FUpd
+public import Lantana.BaseLogic.Ranks.Logic
 public import NoStepIndex.Model.Combined.Support
 public import NoStepIndex.Model.Tower.Floor
 

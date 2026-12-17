@@ -4,19 +4,31 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.BaseLogic.Logic
+public import Lantana.BaseLogic.Ranks.Floor
+public import Lantana.Prelude.Level
+public import Lantana.Prelude.OrdinalLevel
+public import NoStepIndex.Model.InvTower.Registry
 public import NoStepIndex.Model.Tower.HasRank
+public import NoStepIndex.Model.Tower.Rank
 public import Ordinals.Ordinal.Arith
 
-/-! # The ranks of a world: the ordinals
+/-! # The worlds of the tower
 
-The ranks of every world are the ordinals, with their numerals, `+` and `max`; the operations of
-the rank order are these (`Rank.zero_eq_zero`, `Rank.succ_eq_add_one`, `Rank.max_eq_max`).
-`RankValue a n`, the number of a finite rank, and `RankOffset a b n`, a rank `b` followed by `n`
-successors, are found by instance search: they compute a maximum of numerals
-(`RankEq.max_numeral`), compare ranks (`RankLe.offset`) and decide comparisons (`rank_decide`).
-The instances of `RankEq` and `RankLe` read `0` and `a + 1` as `Rank.zero` and `Rank.succ a`. -/
+A world signature `GF` fixes the cameras of the first-order ghost state, the ghost state at the
+ranks with the registry of invariants among its components, and the labels of the registry, with
+a native label for every raw predicate. Its ranks `GF.I` are the ordinals, one universe below the
+cameras, and `IProp GF` is the type of propositions of the tower of worlds at that signature. The
+ranks and the floor are the package's (`Rank`, `HasRank`, `Fits`, `floor`), exported here with
+the lemmas of their namespaces; instance search computes the finite ranks, and the ranks are also
+levels (`Level.ofRank`). See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
+
+/-! ## The ranks of a world: the ordinals
+
+The rank order on the ordinals, with their numerals, `+` and `max`; instance search computes
+the number of a finite rank (`RankValue`) and a rank above another (`RankOffset`). -/
 
 namespace Lantana
 
@@ -24,7 +36,7 @@ open NoStepIndex Ordinals
 
 universe u
 
-/-! ## The operations of the rank order -/
+/-! ### The operations of the rank order -/
 
 namespace Rank
 
@@ -40,7 +52,7 @@ namespace Rank
 
 end Rank
 
-/-! ## The value of a finite rank, by instance search
+/-! ### The value of a finite rank, by instance search
 
 The operations of the ordinals do not reduce at the transparency of instance search, so
 `RankValue a n` computes the number `n` of a rank `a` built from numerals, `Rank.zero`,
@@ -106,7 +118,7 @@ instance (priority := default + 1) RankEq.max_numeral (a b : Ordinal.{u}) [RankV
     [RankValue b m] : RankEq (max a b) (OfNat.ofNat (n + (m - n))) :=
   ⟨(RankValue.max a b).eq⟩
 
-/-! ## A rank above another, by instance search
+/-! ### A rank above another, by instance search
 
 `RankOffset a b n` reads the rank `a` as the rank `b` followed by `n` successors, written
 `Rank.succ`, `+ 1` or `+ k` for a finite rank `k`; a finite rank is `0` followed by its number,
@@ -146,7 +158,7 @@ theorem RankOffset.eq_iff {a b c : Ordinal.{u}} [h : RankOffset a b n] [h' : Ran
   rw [h.eq, h'.eq]
   exact ⟨fun e => Ordinal.ofNat_inj.mp (Ordinal.add_left_cancel b e), fun e => e ▸ rfl⟩
 
-/-! ## The instances of `RankEq` and `RankLe` at `0`, `a + 1` and `max a b` -/
+/-! ### The instances of `RankEq` and `RankLe` at `0`, `a + 1` and `max a b` -/
 
 namespace RankEq
 
@@ -206,5 +218,193 @@ their numbers, then `decide`. -/
 macro "rank_decide" : tactic =>
   `(tactic| ((simp only [RankValue.le_iff, RankValue.lt_iff, RankValue.eq_iff,
     RankOffset.le_iff, RankOffset.lt_iff, RankOffset.eq_iff, ne_eq]) <;> decide))
+
+end Lantana
+
+/-! ## World signatures and their propositions
+
+`FitsBelow` and the proof-mode instances of the floor are in
+`Lantana/BaseLogic/Ranks/Floor.lean`. -/
+
+namespace Lantana
+open Iris NoStepIndex
+
+universe u v
+
+/-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks,
+the labels, with a native label for every raw predicate, and the registry of invariants in the
+ghost state. Its ranks are the ordinals `Ordinals.Ordinal.{u}` (`WorldSig.I`), and the rest is
+one universe above them. -/
+structure WorldSig where
+  /-- The cameras of the first-order ghost state, in the base of the tower. -/
+  G : Ghost.GSig.{u + 1}
+  /-- The ghost state at each rank, over the propositions of lower rank. -/
+  F : Type (u + 1) → Type (u + 1)
+  [ucmra : ∀ X, UCMRA (F X)]
+  /-- The labels, over the raw predicates of a rank. -/
+  U : Type (u + 1) → Type (u + 1)
+  /-- A native label for every raw predicate. -/
+  [nativeLabel : NativeLabel U]
+  /-- The registry of invariants, over the labels `U`, is a component of the ghost state. -/
+  [invIn : InvIn F U]
+
+attribute [instance] WorldSig.ucmra WorldSig.nativeLabel WorldSig.invIn
+
+/-- The ranks of a world: the ordinals. -/
+abbrev WorldSig.I (_GF : WorldSig.{u}) : Type (u + 1) := Ordinals.Ordinal.{u}
+
+/-- The propositions at a world signature. -/
+abbrev IProp (GF : WorldSig.{u}) : Type (u + 1) :=
+  NoStepIndex.IProp GF.I (Ghost.GRes GF.G) GF.F
+
+/-- The camera `A` is in the first-order ghost state of `GF`. -/
+abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
+  Ghost.ElemG GF.G A
+
+/-- The propositions that fit at the rank `r`. The world comes first, so that a numeral `r` is
+elaborated at its rank order. -/
+abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF // Fits r P}
+
+/-! ### The vocabulary of ranks and of the floor -/
+
+export NoStepIndex (Rank HasRank Fits RankEq RankLe)
+
+namespace ElemG
+
+export Ghost.ElemG (ofEq ofLift ofEqLift)
+
+end ElemG
+
+export NoStepIndex (floor fits_floor floor_elim floor_intro floor_of_fits floor_mono)
+
+namespace Rank
+
+export NoStepIndex.Rank (lt_wf succ lt_succ succ_le_of_lt zero zero_le le_succ lt_succ_iff
+  succ_le_iff succ_le_succ_iff max_zero_left max_zero_right)
+
+export Std (le_refl)
+
+variable {I : Type _} [NoStepIndex.Rank I] {a b c : I}
+
+theorem le_rfl : a ≤ a := Std.le_refl a
+
+theorem lt_or_eq_of_le (h : a ≤ b) : a < b ∨ a = b := Std.le_iff_lt_or_eq.mp h
+
+theorem lt_of_le_of_lt (h₁ : a ≤ b) (h₂ : b < c) : a < c := Std.lt_of_le_of_lt h₁ h₂
+
+theorem succ_lt_succ_iff : succ a < succ b ↔ a < b := lt_succ_iff.trans succ_le_iff
+
+theorem max_of_lt (h : a < b) : max a b = b :=
+  Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 h)
+
+theorem max_of_le (h : b ≤ a) : max a b = a := Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h
+
+theorem le_max_left (a b : I) : a ≤ max a b := Std.left_le_max
+
+theorem le_max_right (a b : I) : b ≤ max a b := Std.right_le_max
+
+theorem max_lt (ha : a < c) (hb : b < c) : max a b < c :=
+  (Std.max_eq_or (a := a) (b := b)).elim (fun e => by rw [e]; exact ha)
+    (fun e => by rw [e]; exact hb)
+
+theorem max_succ_succ (a b : I) : max (succ a) (succ b) = succ (max a b) := by
+  rcases Std.le_total (a := a) (b := b) with h | h
+  · rcases lt_or_eq_of_le h with h | rfl
+    · rw [max_of_lt h, max_of_lt (succ_lt_succ_iff.mpr h)]
+    · rw [Std.max_self, Std.max_self]
+  · rw [max_of_le h, max_of_le (succ_le_succ_iff.mpr h)]
+
+end Rank
+
+namespace HasRank
+
+export NoStepIndex.HasRank (fits fits_of_le mono of_eq lift_repr_of_le fits_max)
+
+end HasRank
+
+namespace Fits
+
+export NoStepIndex.Fits (mono holds_iff and or imp iff «forall» «exists» sForall sExists sep wand
+  wandIff persistently affinely intuitionistically intuitionisticallyIf bupd bigSepL bigSepM
+  bigSepS bigSepL_mem iff_floor_eq)
+
+end Fits
+
+namespace RankEq
+
+export NoStepIndex.RankEq (eq)
+
+/-- A maximum of successors is the successor of the maximum: a proposition of rank one beside an
+invariant has the invariant's rank. Below `RankEq.max_numeral`, which computes numerals. -/
+instance max_succ_succ {I : Type _} [NoStepIndex.Rank I] {a b c : I} [h : RankEq (max a b) c] :
+    RankEq (max (Rank.succ a) (Rank.succ b)) (Rank.succ c) :=
+  ⟨by rw [Rank.max_succ_succ, h.eq]⟩
+
+end RankEq
+
+namespace RankLe
+
+export NoStepIndex.RankLe (le)
+
+end RankLe
+
+end Lantana
+
+/-! ## The labels of a world -/
+
+namespace Lantana
+open Iris NoStepIndex
+
+universe u
+
+namespace WorldSig
+
+variable (GF : WorldSig.{u})
+
+/-- The labels of rank `r`: the family of labels of the world over the raw predicates of rank
+`r`. -/
+abbrev LabelAt (r : GF.I) : Type (u + 1) := GF.U (Carrier (GRes GF.G) GF.F r)
+
+/-- The labels of the world: a rank, and a label of that rank. -/
+abbrev Labels : Type (u + 1) := Label GF.I (GRes GF.G) GF.F GF.U
+
+/-- The label `u` of rank `r`. -/
+abbrev label (r : GF.I) (u : GF.LabelAt r) : GF.Labels := ⟨r, u⟩
+
+end WorldSig
+
+end Lantana
+
+/-! ## Ranks as levels
+
+At the ordinals, `Level.ofRank` is the instance `Ordinal.instLevel` up to the unfolding of
+instances. -/
+
+namespace Lantana
+
+open NoStepIndex
+
+universe u
+
+/-- The ranks of a tower, ordered as levels. -/
+instance Level.ofRank {I : Type u} [Rank I] : Level I where
+  lt_wf := Rank.lt_wf
+  succ := Rank.succ
+  lt_succ := Rank.lt_succ
+  succ_le_of_lt := Rank.succ_le_of_lt
+  zero := Rank.zero
+  zero_le := Rank.zero_le
+
+theorem Level.max_eq_rank_max {I : Type u} [Rank I] (a b : I) :
+    Level.max a b = Max.max a b := by
+  by_cases h : a < b
+  · rw [Level.max_of_lt h]
+    exact (Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 h)).symm
+  · rw [Level.max_of_not_lt h]
+    exact (Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (Std.not_lt.1 h)).symm
+
+/-- At the ordinals, the ranks of a world, the two orders of levels are one instance. -/
+example : (Level.ofRank : Level Ordinals.Ordinal.{u}) = Ordinal.instLevel := by
+  with_reducible_and_instances rfl
 
 end Lantana
