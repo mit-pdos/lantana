@@ -668,7 +668,7 @@ thread's half of the record, at any mask:
         (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpThreadAt γs g own i c B' e rh gh) ⊢@{PROP}
           wpThreadAt γs g own i c B e rh gh
 
-`bill_obl_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
+`billIs_insert_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
 fuel, and the caller gets a reserve `μ` of its choice.  A model update has custody of the state
 interpretation, at a state and a pool it does not know (`mupd_of_stateInterp`).  The record
 shows that `j` is a thread of the pool and is not the power thread (`ledger_lookup`), and the
@@ -729,7 +729,7 @@ the model update after the step the lemma starts the era's registry (`eraRegistr
 `CrashRegistry.alloc` with the nodes of the three forked threads, which are at the thread ids
 `3 * g + 1`, `3 * g + 2` and `3 * g + 3` by the pool's shape; a promise under each thread
 (`flagStored`, `secHalts`, `devPops 0`), made by `CrashRegistry.promise_create_true`, which
-stores the promise's content under its native label, around `bill_obl_new` on the thread's
+stores the promise's content under its native label, around `billIs_insert_new` on the thread's
 bill (`eraPromise_create`, §6);
 `CrashRegistry.register`, whose link holds because `secHalts` and `devPops 0` are registered
 and no byte is emitted yet.  The link takes a quarter of the mirror of the era's emitted
@@ -931,7 +931,7 @@ The reserve.  `deviceReserve = ℵ + ℵ * ▽`: a large unit, which pays the fi
 the loop head and then the pop, and the package of the round's witness, a large unit for each
 credit.  The pop's large unit sets the entry at the rank of the loop head.  Then the discharged
 promise leaves the bill, and the new one joins it with a large unit of its own beside its
-reserve (`bill_obl_new`), which gives the entry the new promise's fuel at the rank of the loop
+reserve (`billIs_insert_new`), which gives the entry the new promise's fuel at the rank of the loop
 head.
 
 ## 10. The liveness items on traces

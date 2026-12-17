@@ -99,7 +99,7 @@ example {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer) (d : Depth) :
     billIs j B ⊢@{IProp GF} thKids j K -∗ |={E}=>m ∃ k, billIs j (B.insert k) ∗
       Budget.unit {k} ℓ d := by
   iintro Hb Hk
-  imod bill_obl_new_paid (E := E) ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, -, -, -, -, -, HU⟩
+  imod billIs_insert_new (E := E) ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, -, -, -, -, -, HU⟩
   imodintro
   iexists k
   iframe Hb
@@ -115,7 +115,7 @@ example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
   iintro Hk K
   iapply wpThreadAt_bill
   iintro Hb
-  imod bill_obl_new_paid ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
+  imod billIs_insert_new ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
   imodintro
   iexists _
   iframe Hb

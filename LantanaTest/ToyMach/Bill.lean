@@ -189,10 +189,10 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {m : Prog}
   iintro Hk K
   iapply wpThreadAt_bill
   iintro Hb
-  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
+  imod billIs_insert_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
   imod Obl.discharge_leaf ⊤ (.thread i) (K.insert k) k Std.ExtTreeSet.mem_insert_self $$
     Hk Hkk Ha with ⟨Hk, #Hd⟩
-  imod bill_erase_discharged $$ Hb Hd with Hb
+  imod billIs_erase_discharged $$ Hb Hd with Hb
   imodintro
   iexists _
   iframe Hb
@@ -209,7 +209,7 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
   iintro Hk Hq K
   iapply wpThreadAt_bill
   iintro Hb
-  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
+  imod billIs_insert_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
   imodintro
   iexists _
   iframe Hb
@@ -235,7 +235,7 @@ example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measu
   iapply wpThreadAt_bill
   iintro Hb
   imod inv_acc hN $$ HI with ⟨⟨%K, Hk⟩, Hclose⟩
-  imod bill_obl_new (E := ⊤ \ ↑N) ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, Hw, Hf⟩
+  imod billIs_insert_new (E := ⊤ \ ↑N) ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, Hw, Hf⟩
   imod Hclose $$ [Hk] with -
   · iexists _
     iexact Hk
@@ -253,10 +253,10 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {d : DevPr
   iintro Hk K
   iapply wpThreadAt_bill
   iintro Hb
-  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
+  imod billIs_insert_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
   imod Obl.discharge_leaf ⊤ (.thread i) (K.insert k) k Std.ExtTreeSet.mem_insert_self $$
     Hk Hkk Ha with ⟨Hk, #Hd⟩
-  imod bill_erase_discharged $$ Hb Hd with Hb
+  imod billIs_erase_discharged $$ Hb Hd with Hb
   imodintro
   iexists _
   iframe Hb
@@ -271,7 +271,7 @@ example {j : ThreadId} {K B : OblIds} {ℓ : Layer} {μ : Measure} :
   iintro Hb Hk K
   unfold wpPower
   iapply mupd_lwp
-  imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
+  imod billIs_insert_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
   imodintro
   iapply K $$ Hb Hk Hf
 

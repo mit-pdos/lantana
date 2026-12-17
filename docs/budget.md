@@ -715,7 +715,7 @@ column are under `Lantana/ToyMach/`, those of the last under `Lantana/Budget/Toy
 | --- | --- | --- |
 | `wpHartAt_jump` (`RulesAt.lean`) | `Obl.fuels B hartLarge` | `wpHartAt_jump_paid`, `wpHartAt_jump_gas` (`Rules.lean`) |
 | `wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd` (`RulesAt.lean`) | `Obl.fuels B ℵ` | the same names (`Rules.lean`) |
-| `bill_obl_new ℓ μ` (`BaseLemmas.lean`) | the reserve `μ` of a new obligation | `bill_obl_new_paid ℓ κ` (`Rules.lean`) |
+| `billIs_insert_new ℓ μ` (`BaseLemmas.lean`) | the reserve `μ` of a new obligation | `Budgeted.billIs_insert_new ℓ κ` (`Rules.lean`) |
 | `eraPromise`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` (`System/EraRegistry.lean`) | the reserves `μ` and `μ₁ μ₂ μ₃` | the same names, with depths (`System/EraRegistry.lean`); `eraRegistry_start` and `wpPower_on_era` are the originals' through `eraPromise_iff` |
 | `spin_exit` (`System/Wait.lean`) | `lapFuels B 2` | `spin_exit`, with a unit of `exitDepth` (`System/Wait.lean`) |
 | `spin_wait_inv`, `spin_wait_exit`, `spin_wait` (`System/Wait.lean`) | a package `P : OblMap (Layer × Measure)`, a premise that `P` pays `lapFuels B 3`, and `Obl.fuels B hartLarge` | the same names, with a unit of `spinDepth` and the empty package (`System/Wait.lean`) |

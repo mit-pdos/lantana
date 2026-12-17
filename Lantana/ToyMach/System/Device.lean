@@ -206,7 +206,7 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
       imodintro
       iframe Ho Hk Hq Hd
   imod Hdis with ⟨Ho, Hk, Hq, #Hd⟩
-  imod bill_erase_discharged $$ Hbill Hd with Hbill
+  imod billIs_erase_discharged $$ Hbill Hd with Hbill
   rw [OblIds.erase_singleton]
   imod eraPromise_create (.devPops (bsx ++ q.take 1).length) μ $$ Ho Hk Hbill
     with ⟨%k₂, %hk₂, Ho, Hp₂, Hbill⟩

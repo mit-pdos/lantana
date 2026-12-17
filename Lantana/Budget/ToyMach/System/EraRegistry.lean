@@ -66,7 +66,7 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   iintro Ho Hk Hb
   icases CrashRegistry.promise_create_true (E := E) t (eraOver g) Rank.le_rfl
     (guar_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
-  imod bill_obl_new_paid (E := E) ((eraSpec g).layer t) (.call d) $$ Hb Kp
+  imod billIs_insert_new (E := E) ((eraSpec g).layer t) (.call d) $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, -, HU⟩
   imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
   · iapply guar_eraOver_goal

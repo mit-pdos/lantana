@@ -170,7 +170,7 @@ theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId
       iexists delete tags k
       iframe Ho
       iapply hlink tags ht $$ HR HL
-    imod bill_erase_discharged $$ Hb Hd with Hb
+    imod billIs_erase_discharged $$ Hb Hd with Hb
     imodintro
     iexists ∅
     rw [OblIds.erase_singleton] at *

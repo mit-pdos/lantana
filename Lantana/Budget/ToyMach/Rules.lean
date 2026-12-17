@@ -161,13 +161,14 @@ theorem wpDevAt_pop_acc_mupd :
 
 /-- An obligation made under thread `j`, at the layer `ℓ`, joins `j`'s bill: it carries a seed, for
 the one who gets it, and the cost `κ` paid at its own layer, for the one who makes it. -/
-theorem bill_obl_new_paid {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer)
+theorem billIs_insert_new {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer)
     (κ : Budget.Cost) :
     billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗
       Budget.seed {k} ℓ ∗ Budget.paid {k} ℓ κ := by
   iintro Hb Hk
-  imod bill_obl_new (E := E) ℓ (κ.measure + 1) $$ Hb Hk with ⟨%k, %hk, Hb, Hk, Hkk, Ha, Hw, Hf⟩
+  imod ToyMach.billIs_insert_new (E := E) ℓ (κ.measure + 1) $$ Hb Hk
+    with ⟨%k, %hk, Hb, Hk, Hkk, Ha, Hw, Hf⟩
   icases (Obl.fuel_add k ℓ _ _).mp $$ Hf with ⟨Hκ, H1⟩
   imodintro
   iexists k

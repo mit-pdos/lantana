@@ -835,7 +835,7 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
 
 /-- An obligation made under a thread joins its bill, in a hart's entry with fuel at the rank of
 its program. -/
-theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
+theorem billIs_insert_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
     billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ := by
   iintro Hb Hk
@@ -867,7 +867,7 @@ theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (�
   ipureintro
   exact hk
 
-theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
+theorem billIs_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
     billIs j B ⊢@{PROP} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k) := by
   iintro Hb Hd
   iapply mupd_of_stateInterp
