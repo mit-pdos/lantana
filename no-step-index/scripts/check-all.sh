@@ -13,8 +13,8 @@
 #   3. the citations (scripts/check-citations.py): every declaration and every path cited in a
 #      comment of the package, in README.md, in ../docs/two-foundations.md, in
 #      ../docs/consistent-knowledge.md and in ../docs/no-step-index-review-guide.md exists
-#   4. the review guide (scripts/check-guide.py): it lists every file once, with its number of
-#      lines
+#   4. the review guide (scripts/check-guide.py): it lists every file once, after the files it
+#      imports, with its number of lines
 #   5. Batteries' linters (scripts/LintAll.lean): exactly the findings listed there
 #   6. the axioms (scripts/Axioms.lean): none is declared, no declaration uses `sorry`, and no
 #      declaration of the package depends on an axiom other than propext, Classical.choice and

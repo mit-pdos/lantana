@@ -105,7 +105,7 @@ body `P`, at the same rank and by definition (`Formula.Code.native_handle`).
 2. [`docs/consistent-knowledge.md`](../docs/consistent-knowledge.md): consistent knowledge in
    full, with its proofs on paper.
 3. [`docs/no-step-index-review-guide.md`](../docs/no-step-index-review-guide.md): every file,
-   bottom-up, with what it declares.
+   bottom-up, with what it is for in at most two sentences.
 
 ## Layout
 
@@ -705,7 +705,8 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
    every module;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the three documents above exists;
-4. the review guide lists every file once, with its length (`scripts/check-guide.py`);
+4. the review guide lists every file once, after the files it imports, with its length
+   (`scripts/check-guide.py`);
 5. Batteries' linters report exactly the findings listed in `scripts/LintAll.lean`;
 6. no axiom is declared, nothing uses `sorry`, and no declaration of the package depends on an
    axiom other than `propext`, `Classical.choice`, `Quot.sound` (`scripts/Axioms.lean`), whose
