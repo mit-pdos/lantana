@@ -166,7 +166,7 @@ judgment (`gwp_cofix_indexed`), independent of the coinductions of the claims. -
 theorem worker (hNS : NSet.Subset (nspace r N) S) :
     invAt N r x ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S
       hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
-  refine gwp_cofix_indexed (A := Unit) (I := fun _ => invAt N r x) (E := fun _ => S)
+  refine gwp_cofix_indexed (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
     (e := fun _ => hl(v(&workerV) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g' _ hg _ => ?_) ()
   show invAt N r x ⊢ pwp S (A.dec (A.known S ∅)) ∅ g' S

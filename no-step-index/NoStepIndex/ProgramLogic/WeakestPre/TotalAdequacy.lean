@@ -23,38 +23,38 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {S : NSet Nm} {d : K → PROP}
 
-/-- A step of the thread pool `r₁ ++ r₂` is, up to permutation of the result, a step of `r₁` or of
-`r₂`. A copy of Iris-Lean's `twptp.step_append_inv`, which is private there. -/
-theorem step_append_inv (r₁ r₂ : List Expr) {t' : List Expr} {σ₁ σ₂ : State} {obs : List Obs}
-    (H : (r₁ ++ r₂, σ₁) -<obs>->ₜₚ (t', σ₂)) :
-    (∃ r₁', (r₁, σ₁) -<obs>->ₜₚ (r₁', σ₂) ∧ t'.Perm (r₁' ++ r₂)) ∨
-      (∃ r₂', (r₂, σ₁) -<obs>->ₜₚ (r₂', σ₂) ∧ t'.Perm (r₁ ++ r₂')) := by
-  generalize hsrc : r₁ ++ r₂ = src at H
-  rcases H with @⟨e, _, _, e', _, efs, Hprim, p, q⟩
+/-- A step of the thread pool `t₁ ++ t₂` is, up to permutation of the result, a step of `t₁` or of
+`t₂`. A copy of Iris-Lean's `twptp.step_append_inv`, which is private there. -/
+theorem step_append_inv (t₁ t₂ : List Expr) {t' : List Expr} {σ₁ σ₂ : State} {obs : List Obs}
+    (h : (t₁ ++ t₂, σ₁) -<obs>->ₜₚ (t', σ₂)) :
+    (∃ t₁', (t₁, σ₁) -<obs>->ₜₚ (t₁', σ₂) ∧ t'.Perm (t₁' ++ t₂)) ∨
+      (∃ t₂', (t₂, σ₁) -<obs>->ₜₚ (t₂', σ₂) ∧ t'.Perm (t₁ ++ t₂')) := by
+  generalize hsrc : t₁ ++ t₂ = src at h
+  rcases h with @⟨e, _, _, e', _, efs, hprim, p, q⟩
   rcases List.append_eq_append_iff.mp hsrc.symm with
-    (⟨(_ | ⟨a, tail⟩), hr₁, heq⟩ | ⟨bs, hp, hr₂⟩)
-  · exact .inr ⟨e' :: q ++ efs, (heq.trans (List.nil_append r₂)) ▸ .atomic Hprim [] q,
-      by simp [hr₁]⟩
+    (⟨(_ | ⟨a, tail⟩), ht₁, heq⟩ | ⟨bs, hp, ht₂⟩)
+  · exact .inr ⟨e' :: q ++ efs, (heq.trans (List.nil_append t₂)) ▸ .atomic hprim [] q,
+      by simp [ht₁]⟩
   · simp_all only [List.cons_append, List.cons.injEq]
-    refine .inl ⟨p ++ e' :: tail ++ efs, .atomic Hprim p tail, ?_⟩
+    refine .inl ⟨p ++ e' :: tail ++ efs, .atomic hprim p tail, ?_⟩
     simpa [List.append_assoc] using List.perm_append_comm.append_left (p ++ e' :: tail)
-  · exact .inr ⟨bs ++ e' :: q ++ efs, hr₂ ▸ .atomic Hprim bs q, by simp [hp, List.append_assoc]⟩
+  · exact .inr ⟨bs ++ e' :: q ++ efs, ht₂ ▸ .atomic hprim bs q, by simp [hp, List.append_assoc]⟩
 
 theorem not_step_nil {t₂ : List Expr} {σ₁ σ₂ : State} {obs : List Obs} :
-    ¬(([] : List Expr), σ₁) -<obs>->ₜₚ (t₂, σ₂) := fun H => by
-  generalize hsrc : ([] : List Expr) = src at H
-  rcases H with @⟨e, _, _, e', _, efs, Hprim, p, q⟩
+    ¬(([] : List Expr), σ₁) -<obs>->ₜₚ (t₂, σ₂) := fun h => by
+  generalize hsrc : ([] : List Expr) = src at h
+  rcases h with @⟨e, _, _, e', _, efs, hprim, p, q⟩
   simp at hsrc
 
 theorem step_singleton_inv {e : Expr} {t₂ : List Expr} {σ₁ σ₂ : State} {obs : List Obs}
-    (H : ([e], σ₁) -<obs>->ₜₚ (t₂, σ₂)) :
+    (h : ([e], σ₁) -<obs>->ₜₚ (t₂, σ₂)) :
     ∃ e₂ efs, (e, σ₁) -<obs>-> (e₂, σ₂, efs) ∧ t₂ = e₂ :: efs := by
-  generalize hsrc : [e] = src at H
-  rcases H with @⟨e₀, _, _, e₂, _, efs, Hprim, p, q⟩
+  generalize hsrc : [e] = src at h
+  rcases h with @⟨e₀, _, _, e₂, _, efs, hprim, p, q⟩
   rcases p with _ | ⟨a, p⟩
   · simp only [List.nil_append, List.cons.injEq] at hsrc
     obtain ⟨rfl, rfl⟩ := hsrc
-    exact ⟨e₂, efs, Hprim, rfl⟩
+    exact ⟨e₂, efs, hprim, rfl⟩
   · simp at hsrc
 
 variable (S d) in
@@ -131,20 +131,20 @@ theorem twptp_nil : ⊢ twptp S d ([] : List Expr) := by
   refine Entails.trans ?_ twptp_unfold.2
   exact twptpPre_intro fun _ _ _ _ hs => (not_step_nil hs).elim
 
-private theorem twptp_app_inner (r₂ : List Expr) :
-    twptp S d r₂ ⊢ ∀ r₁, twptpPre S d (fun t => iprop((∀ t₂, twptp S d t₂ -∗
-      twptp S d (t ++ t₂)) ∧ twptp S d t)) r₁ -∗ twptp S d (r₁ ++ r₂) := by
-  refine twptp_ind_strong (X := fun r₂ => iprop(∀ r₁,
-    twptpPre S d (fun t => iprop((∀ t₂, twptp S d t₂ -∗ twptp S d (t ++ t₂)) ∧ twptp S d t)) r₁ -∗
-      twptp S d (r₁ ++ r₂))) (fun r₂ => ?_) r₂
-  refine forall_intro fun r₁ => wand_intro ?_
+private theorem twptp_app_inner (t₂ : List Expr) :
+    twptp S d t₂ ⊢ ∀ t₁, twptpPre S d (fun t => iprop((∀ t₂, twptp S d t₂ -∗
+      twptp S d (t ++ t₂)) ∧ twptp S d t)) t₁ -∗ twptp S d (t₁ ++ t₂) := by
+  refine twptp_ind_strong (X := fun t₂ => iprop(∀ t₁,
+    twptpPre S d (fun t => iprop((∀ t₂, twptp S d t₂ -∗ twptp S d (t ++ t₂)) ∧ twptp S d t)) t₁ -∗
+      twptp S d (t₁ ++ t₂))) (fun t₂ => ?_) t₂
+  refine forall_intro fun t₁ => wand_intro ?_
   refine Entails.trans ?_ twptp_unfold.2
   refine twptpPre_intro fun σ₁ obs t' σ₂ hs => ?_
-  rcases step_append_inv r₁ r₂ hs with ⟨r₁', hs₁, hp⟩ | ⟨r₂', hs₂, hp⟩
-  · iintro ⟨⟨Hr₂, Hr₁⟩, HSI⟩
-    imod twptpPre_elim hs₁ $$ [Hr₁ HSI] with ⟨HSI, IH₁⟩
-    · isplitl [Hr₁]
-      · iexact Hr₁
+  rcases step_append_inv t₁ t₂ hs with ⟨t₁', hs₁, hp⟩ | ⟨t₂', hs₂, hp⟩
+  · iintro ⟨⟨Ht₂, Ht₁⟩, HSI⟩
+    imod twptpPre_elim hs₁ $$ [Ht₁ HSI] with ⟨HSI, IH₁⟩
+    · isplitl [Ht₁]
+      · iexact Ht₁
       · iexact HSI
     imodintro
     isplitl [HSI]
@@ -153,28 +153,28 @@ private theorem twptp_app_inner (r₂ : List Expr) :
     icases IH₁ with ⟨IH₁, -⟩
     iapply IH₁
     iapply twptp_unfold.2
-    iapply twptpPre_monotone (fun _ => and_elim_r) r₂
-    iexact Hr₂
-  · iintro ⟨⟨Hr₂, Hr₁⟩, HSI⟩
-    imod twptpPre_elim hs₂ $$ [Hr₂ HSI] with ⟨HSI, IH₂⟩
-    · isplitl [Hr₂]
-      · iexact Hr₂
+    iapply twptpPre_monotone (fun _ => and_elim_r) t₂
+    iexact Ht₂
+  · iintro ⟨⟨Ht₂, Ht₁⟩, HSI⟩
+    imod twptpPre_elim hs₂ $$ [Ht₂ HSI] with ⟨HSI, IH₂⟩
+    · isplitl [Ht₂]
+      · iexact Ht₂
       · iexact HSI
     imodintro
     isplitl [HSI]
     · iexact HSI
     iapply twptp_perm hp.symm
     icases IH₂ with ⟨IH₂, -⟩
-    iapply IH₂ $$ %r₁ Hr₁
+    iapply IH₂ $$ %t₁ Ht₁
 
 theorem twptp_app (t₁ t₂ : List Expr) : twptp S d t₁ ∗ twptp S d t₂ ⊢ twptp S d (t₁ ++ t₂) := by
   have key : twptp S d t₁ ⊢ ∀ t₂, twptp S d t₂ -∗ twptp S d (t₁ ++ t₂) := by
     refine twptp_ind_strong
-      (X := fun t₁ => iprop(∀ t₂, twptp S d t₂ -∗ twptp S d (t₁ ++ t₂))) (fun u₁ => ?_) t₁
-    refine forall_intro fun u₂ => wand_intro ?_
-    iintro ⟨Hu₁, Hu₂⟩
-    ihave H := twptp_app_inner u₂ $$ Hu₂
-    iapply H $$ %u₁ Hu₁
+      (X := fun t₁ => iprop(∀ t₂, twptp S d t₂ -∗ twptp S d (t₁ ++ t₂))) (fun t₁ => ?_) t₁
+    refine forall_intro fun t₂ => wand_intro ?_
+    iintro ⟨Ht₁, Ht₂⟩
+    ihave H := twptp_app_inner t₂ $$ Ht₂
+    iapply H $$ %t₁ Ht₁
   iintro ⟨H₁, H₂⟩
   ihave H := key $$ H₁
   iapply H $$ %t₂ H₂

@@ -6,7 +6,7 @@ import Iris.ProgramLogic.Language
 
 The step functional `wpPre S d` of the weakest precondition over a domain `S` of invariant names at
 a decoder `d`: the step functional of Iris's weakest precondition with every later modality dropped.
-The judgments `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
+The weakest preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
 Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for `gwp`.
@@ -70,16 +70,16 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
 
 omit [BIAffine PROP] in
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
-  intro X Y hXY ⟨E, e, Φ⟩
-  show wpPre S d X (E, e, Φ) ⊢ wpPre S d Y (E, e, Φ)
+  intro W W' hW ⟨E, e, Φ⟩
+  show wpPre S d W (E, e, Φ) ⊢ wpPre S d W' (E, e, Φ)
   cases h : toVal e with
   | some v => rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
   | none =>
     rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
     exact forall_mono fun σ => wand_mono_right <| fupd_mono <| sep_mono_right <|
       forall_mono fun obs => forall_mono fun e₂ => forall_mono fun σ₂ => forall_mono fun efs =>
-        wand_mono_right <| fupd_mono <| sep_mono_right <| sep_mono (hXY _) <|
-          bigSepL_mono fun _ => hXY _
+        wand_mono_right <| fupd_mono <| sep_mono_right <| sep_mono (hW _) <|
+          bigSepL_mono fun _ => hW _
 
 theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e, Φ) := by
   cases h : toVal e with
@@ -97,8 +97,8 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
 unfolding. -/
 instance context_id : Context (fun e : Expr => e) := instContext_id
 
-theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : Context K₂) :
-    Context (fun e => K₁ (K₂ e)) where
+theorem context_comp {ctx₁ ctx₂ : Expr → Expr} (h₁ : Context ctx₁) (h₂ : Context ctx₂) :
+    Context (fun e => ctx₁ (ctx₂ e)) where
   toVal_eq_none_fill h := h₁.toVal_eq_none_fill (h₂.toVal_eq_none_fill h)
   primStep_fill h := h₁.primStep_fill (h₂.primStep_fill h)
   primStep_fill_inv h hstep := by
@@ -106,19 +106,19 @@ theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : C
     obtain ⟨e₃, rfl, hstep₃⟩ := h₂.primStep_fill_inv h hstep₂
     exact ⟨e₃, rfl, hstep₃⟩
 
-/-- A step of the program under an evaluation context, at a larger mask, in a larger world, with a
-frame `F`: the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), each reduct
+/-- A step of the program under an evaluation context, at a larger mask, over `S'` and `d'`, with a
+frame `R`: the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), each reduct
 with the frame is carried to the reduct in the context at `E'` (`hW`), and the forked threads are
-carried over (`hfork`). It is bind of a step of the program (`F` the continuation) and, at the empty
-context, its weakening (`F` weakens the postcondition). -/
+carried over (`hfork`). It is bind of a step of the program (`R` the continuation) and, at the empty
+context, its weakening (`R` weakens the postcondition). -/
 theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K → PROP}
-    {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP}
+    {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {R : PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (he : toVal e = none) (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    (he : toVal e = none) (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
-    wpPre S d W (E, e, Ψ) ∗ F ⊢ wpPre S' d' W' (E', ctx e, Φ) := by
+    wpPre S d W (E, e, Ψ) ∗ R ⊢ wpPre S' d' W' (E', ctx e, Φ) := by
   rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
-  iintro ⟨H, HF⟩ %σ HSI
+  iintro ⟨H, HR⟩ %σ HSI
   ihave H := H $$ HSI
   imod fupd_mask_subset (S := S') (d := d') hE with Hclose
   imod hfupd _ _ _ $$ H with ⟨%hred, H⟩
@@ -133,17 +133,17 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K �
   imodintro
   isplitl [HSI]
   · iexact HSI
-  isplitl [H HF]
+  isplitl [H HR]
   · iapply hW
     isplitl [H]
     · iexact H
-    · iexact HF
+    · iexact HR
   · iapply bigSepL_mono fun _ => hfork _ _
     iexact Hefs
 
-/-- Monotonicity in the world and the postcondition: the masked updates over `S` and `d` are ones
-over `S'` and `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened (`hΦ`), and the
-reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
+/-- Monotonicity in the domain, the decoder and the postcondition: the masked updates over `S` and
+`d` are ones over `S'` and `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened
+(`hΦ`), and the reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
 theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
@@ -158,9 +158,9 @@ theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
     exact sep_emp.2.trans <|
       wpPre_bind (fun e => e) hfupd h hE (fun e => sep_emp.1.trans (hW e)) hfork
 
-/-- Monotonicity in the world: the masked updates over `S` and `d` are ones over `S'` and `d'`
-(`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads (`hfork`) are carried
-over. -/
+/-- Monotonicity in the domain and the decoder: the masked updates over `S` and `d` are ones over
+`S'` and `d'` (`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads
+(`hfork`) are carried over. -/
 theorem wpPre_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
@@ -233,7 +233,7 @@ empty call specification at the empty hypothesis (`pwp_empty_fp`). -/
 section fixedPoint
 
 variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, W a ⊣⊢ wpPre S d W a)
-variable {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PROP}
+variable {E E₁ E₂ : NSet Nm} {e e₂ : Expr} {v : Val} {Φ : Val → PROP}
 include hW
 
 omit [BIAffine PROP] in
@@ -318,7 +318,7 @@ not a fixed point of `wpPre`. -/
 section preFixedPoint
 
 variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
-variable {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PROP}
+variable {E : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PROP}
 include hW
 
 omit [BIAffine PROP] in

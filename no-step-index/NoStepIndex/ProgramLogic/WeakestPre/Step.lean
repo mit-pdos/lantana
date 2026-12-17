@@ -1,15 +1,15 @@
 import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
-/-! # One step and the closure
+/-! # One step and the up-to closure
 
 One step of the weakest precondition against a call specification `J` (`wpStep S d J`): after a
 masked update, a step of the program (`wpPre S d`) or a call of `J` (`CallSpec.call`). The weakest
 precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`) is generalized parameterized coinduction of
-this step up to the closure `wpClo S d`: bind, the weakening of the mask and of the postcondition,
-and a masked update in front, none of which depends on `J`. Bind and weakening move under one step,
-of the program and of a call alike, so the closure is weakly compatible with the step
-(`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
+this step with the up-to closure `wpClo S d`: bind, the weakening of the mask and of the
+postcondition, and a masked update in front, none of which depends on `J`. Bind and weakening move
+under one step, of the program and of a call alike, so the closure is weakly compatible with the
+step (`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -44,7 +44,7 @@ theorem wpStep_elim :
   .rfl
 
 theorem wpStep_monotone : Lattice.Monotone (wpStep (Expr := Expr) S d J) := by
-  rintro X Y h ⟨E, e, Φ⟩
+  rintro W W' h ⟨E, e, Φ⟩
   exact fupd_mono (or_mono (wpPre_monotone h _) (J.call_monotone h _))
 
 theorem wpPre_wpStep : wpPre S d W (E, e, Φ) ⊢ wpStep S d J W (E, e, Φ) :=
@@ -64,16 +64,16 @@ theorem wpStep_mono_callSpec {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J')
 
 variable [BIAffine PROP]
 
-/-- One step under an evaluation context, at a larger mask, with a frame `F`, into a larger family
+/-- One step under an evaluation context, at a larger mask, with a frame `R`, into a larger family
 (`hmono`), when each continuation with the frame is carried to the continuation in the context
 (`hW`): `wpPre_bind` for a step of the program, `CallSpec.call_bind` for a call. -/
 theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
-    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {R : PROP} (he : toVal e = none)
+    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
-    wpStep S d J W (E, e, Ψ) ∗ F ⊢ wpStep S d J W' (E', ctx e, Φ) := by
+    wpStep S d J W (E, e, Ψ) ∗ R ⊢ wpStep S d J W' (E', ctx e, Φ) := by
   rw [wpStep_eq, wpStep_eq]
-  iintro ⟨H, HF⟩
+  iintro ⟨H, HR⟩
   imod fupd_mask_mono hE $$ H with H
   imodintro
   icases H with (H | H)
@@ -81,12 +81,12 @@ theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
     iapply wpPre_bind ctx (fun _ _ _ => .rfl) he hE hW fun _ _ => hmono _
     isplitl [H]
     · iexact H
-    · iexact HF
+    · iexact HR
   · iright
     iapply J.call_bind ctx hE hW hmono
     isplitl [H]
     · iexact H
-    · iexact HF
+    · iexact HR
 
 /-- Weakening of one step: at a larger mask and through a wand from `Ψ` to `Φ`, into a larger family
 (`hmono`), when each continuation with the wand is carried to the continuation at `E'` and `Φ`
@@ -117,9 +117,10 @@ theorem wpStep_weaken {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) →
       · iexact H
       · iexact HK
 
-/-- Monotonicity of one step in its world, call specification, mask and postcondition: the masked
-updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), and the continuation (`hW`), the
-forked threads (`hfork`) and the family that a call mentions (`hmono`) are carried over. -/
+/-- Monotonicity of one step in its domain and decoder, call specification, mask and postcondition:
+the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), and the continuation
+(`hW`), the forked threads (`hfork`) and the family that a call mentions (`hmono`) are carried
+over. -/
 theorem wpStep_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
@@ -133,7 +134,7 @@ theorem wpStep_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec 
 
 end wpStep
 
-/-! ## The closure -/
+/-! ## The up-to closure -/
 
 /-- Bind: a configuration `(E, e, Ψ)` of `W` whose returned values continue in `W` under the
 evaluation context `ctx` with the postcondition `Φ` gives `(E, ctx e, Φ)`. -/
@@ -153,7 +154,8 @@ def fupdClo (S : NSet Nm) (d : K → PROP) (W : NSet Nm × Expr × (Val → PROP
     NSet Nm × Expr × (Val → PROP) → PROP
   | (E, e, Φ) => fupd S d E E (W (E, e, Φ))
 
-/-- The closure of the weakest precondition: the join of bind, weakening and masked updates. -/
+/-- The up-to closure of the weakest precondition: the join of bind, weakening and masked
+updates. -/
 def wpClo (S : NSet Nm) (d : K → PROP) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
     NSet Nm × Expr × (Val → PROP) → PROP := fun a =>
   iprop(bindClo W a ∨ weakenClo S d W a ∨ fupdClo S d W a)
@@ -230,7 +232,7 @@ end closure
 
 section gupaco
 
-variable {W r g : NSet Nm × Expr × (Val → PROP) → PROP}
+variable {W : NSet Nm × Expr × (Val → PROP) → PROP}
 
 theorem le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     W a ⊢ Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=

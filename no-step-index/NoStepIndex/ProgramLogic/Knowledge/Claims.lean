@@ -312,7 +312,7 @@ theorem known_gwp_fupdLe {S' : NSet Nm} {d' : K → PROP}
     (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
   (sep_mono_left known_plain).trans <|
-    (pwp_wand_fupdLe (X := g) hw hJ hE).trans gwp_of_pwp
+    (pwp_wand_fupdLe (g := g) hw hJ hE).trans gwp_of_pwp
 
 variable (A) in
 /-- Validity from a guarded step over a smaller world: a first step whose calls are calls of `J` or
@@ -352,7 +352,7 @@ theorem known_le_known {C' : Type _}
     (CallSpec.le_trans (CallSpec.family_mono hG'.known_le_apply) CallSpec.le_union_left)
     CallSpec.le_union_right
   have hJ₁ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (C' := A'.licence G') (CallSpec.family_mono hG'.known_le)
+    (CallSpec.le_trans (J' := A'.licence G') (CallSpec.family_mono hG'.known_le)
       CallSpec.le_union_left) CallSpec.le_union_right
   refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
   rw [← he]

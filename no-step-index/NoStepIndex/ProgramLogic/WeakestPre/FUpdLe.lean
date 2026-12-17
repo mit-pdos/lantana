@@ -1,13 +1,13 @@
 import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 import NoStepIndex.Model.Inv.FUpdLe
 
-/-! # Simulation and monotonicity in the world
+/-! # Simulation and joint monotonicity
 
 Simulation: the image of the weakest precondition along a map into another complete lattice, with a
 right adjoint and mapping the closure into a closure there, is below a `gpaco` there when the image
 of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
-precondition in its whole world at once: domain, decoder, call specification, hypotheses and mask;
-and so the weakening of a specification to every extension of its world (`FUpdLe`,
+precondition in its domain, decoder, call specification, hypotheses and mask at once; and so its
+transport from a domain and decoder `(S, d)` to every `(S', d')` that extends them (`FUpdLe`,
 `Model/Inv/FUpdLe.lean`). See `docs/consistent-knowledge.md` §2.3. -/
 
 namespace NoStepIndex
@@ -26,7 +26,7 @@ variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 /-! ## Simulation
 
 The weakest precondition along a map `ρ` of families of configurations into another complete
-lattice, for instance the judgment of another language along a compiler. -/
+lattice, for instance the weakest precondition of another language along a compiler. -/
 
 section simulation
 
@@ -36,13 +36,13 @@ variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → 
   {r g : NSet Nm × Expr × (Val → PROP) → PROP} {r₂ g₂ : L₂}
 
 omit [BIAffine PROP] in
-/-- Simulation: along an adjunction `ρ x ≤ y ↔ x ≤ ρ' y` whose left adjoint maps the closure into
-`clo₂` (`hclo`) and one step into `gpaco F₂ clo₂ r₂ (ρ x)` (`hstep`), the image of `gwp S d J r g`
+/-- Simulation: along an adjunction `ρ W ≤ y ↔ W ≤ ρ' y` whose left adjoint maps the closure into
+`clo₂` (`hclo`) and one step into `gpaco F₂ clo₂ r₂ (ρ W)` (`hstep`), the image of `gwp S d J r g`
 is below `gpaco F₂ clo₂ r₂ g₂` when the image of `r` is (`hr`) and that of `g` is below `g₂` (`hg`).
 -/
 theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
-    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (wpClo S d x) ≤ clo₂ (ρ x))
-    (hstep : ∀ x, ρ (wpStep S d J x) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ x))
+    (hρ : ∀ W y, ρ W ≤ y ↔ W ≤ ρ' y) (hclo : ∀ W, ρ (wpClo S d W) ≤ clo₂ (ρ W))
+    (hstep : ∀ W, ρ (wpStep S d J W) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ W))
     (hr : ρ r ≤ Lattice.gpaco F₂ clo₂ r₂ g₂) (hg : ρ g ≤ g₂) :
     ρ (fun a => gwp S d J r g a.1 a.2.1 a.2.2) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ :=
   Lattice.gpaco_sim wpStep_monotone hF₂ hclo₂ hρ hclo hstep hr hg
@@ -54,10 +54,10 @@ end simulation
 Forked threads run at the mask of the domain, which grows with it, so no condition on the call
 specification is needed. -/
 
-section world
+section joint
 
 variable {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
-  {r g r' g' X X' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr}
+  {r g r' g' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
 /-- Joint monotonicity: to a larger domain, a decoder whose masked updates include those of `d`
@@ -69,11 +69,11 @@ theorem gwp_mono_fupdLe (hS : NSet.Subset S S')
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
   refine Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J') (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g')
-    wpStep_monotone wpStep_monotone wpClo_monotone (fun x => wpClo_mono_fupdLe (W := x) hfupd) ?_
+    wpStep_monotone wpStep_monotone wpClo_monotone (fun W => wpClo_mono_fupdLe (W := W) hfupd) ?_
     (fun a => (hr a).trans (Lattice.gpaco_base (r := r') a)) hg (E, e, Φ)
-  rintro x ⟨E₀, e₀, Φ₀⟩
-  have hfork : ∀ e₁ Φ₁, x (S, e₁, Φ₁) ⊢
-      Lattice.gupaco (wpStep S' d' J') (wpClo S' d') x (S', e₁, Φ₁) := by
+  rintro W ⟨E₀, e₀, Φ₀⟩
+  have hfork : ∀ e₁ Φ₁, W (S, e₁, Φ₁) ⊢
+      Lattice.gupaco (wpStep S' d' J') (wpClo S' d') W (S', e₁, Φ₁) := by
     intro e₁ Φ₁
     iintro H
     iapply wpClo_gupaco_apply
@@ -92,33 +92,34 @@ theorem gwp_mono_fupdLe (hS : NSet.Subset S S')
 
 theorem pwp_hyp_mono_fupdLe (hS : NSet.Subset S S')
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hJ : J ≤ J') (hX : ∀ a, X a ⊢ X' a) (hE : NSet.Subset E E') :
-    pwp S d J X E e Φ ⊢ pwp S' d' J' X' E' e Φ :=
-  gwp_mono_fupdLe hS hfupd hJ (fun _ => .rfl) hX hE
+    (hJ : J ≤ J') (hg : ∀ a, g a ⊢ g' a) (hE : NSet.Subset E E') :
+    pwp S d J g E e Φ ⊢ pwp S' d' J' g' E' e Φ :=
+  gwp_mono_fupdLe hS hfupd hJ (fun _ => .rfl) hg hE
 
 theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
   gwp_mono_fupdLe h (fun _ _ _ => fupd_mono_domain h) (CallSpec.le_refl J) (fun _ => .rfl)
     (fun _ => .rfl) (NSet.Subset.refl E)
 
-end world
+end joint
 
 end gwp
 
-/-! ## Monotonicity along extensions of worlds -/
+/-! ## Extensions of the domain and the decoder -/
 
 section extension
 
 variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
-  {X : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
+  {g : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
-/-- A specification proved in a world holds in every extension of it, against every larger call
-specification, at every larger mask and at every hypothesis. -/
+/-- A weakest precondition at the empty hypothesis over `S` and `d` holds over every `(S', d')` that
+extends them, against every larger call specification, at every larger mask and at every
+hypothesis. -/
 theorem pwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
-    pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' X E' e Φ :=
+    pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' g E' e Φ :=
   pwp_hyp_mono_fupdLe hw.subset hw.fupd_le hJ (fun _ => false_elim) hE
 
 theorem pwp_wand_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
-    pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S' d' J' X E' e Ψ :=
+    pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S' d' J' g E' e Ψ :=
   pwp_wand.trans (pwp_mono_fupdLe hw hJ hE)
 
 end extension
@@ -126,28 +127,28 @@ end extension
 /-! ## A persistent frame
 
 A persistent proposition is carried into the reduct, the forked threads, the closure and the
-calls, so that under it the interface may change (`gwp_sim` along `P ∗ ·`). -/
+calls, so that under it the call specification may change (`gwp_sim` along `R ∗ ·`). -/
 
 section frame
 
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {P : PROP} [Persistent P]
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {R : PROP} [Persistent R]
   {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- A persistent proposition enters the reduct and every forked thread of a step of the
 program. -/
 theorem wpPre_sep_persistent :
-    P ∗ wpPre S d W (E, e, Φ) ⊢ wpPre S d (fun a => iprop(P ∗ W a)) (E, e, Φ) := by
+    R ∗ wpPre S d W (E, e, Φ) ⊢ wpPre S d (fun a => iprop(R ∗ W a)) (E, e, Φ) := by
   cases h : toVal e with
   | some v =>
     rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
     exact sep_elim_right
   | none =>
-    have hfork : ∀ efs : List Expr, P ∗ ([∗list] ef ∈ efs, W (S, ef, forkPost)) ⊢
-        [∗list] ef ∈ efs, iprop(P ∗ W (S, ef, forkPost)) := fun _ =>
+    have hfork : ∀ efs : List Expr, R ∗ ([∗list] ef ∈ efs, W (S, ef, forkPost)) ⊢
+        [∗list] ef ∈ efs, iprop(R ∗ W (S, ef, forkPost)) := fun _ =>
       (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
         (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
     rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
-    iintro ⟨#HP, H⟩ %σ HSI
+    iintro ⟨#HR, H⟩ %σ HSI
     ihave H := H $$ HSI
     imod H with ⟨%hred, H⟩
     imodintro
@@ -161,83 +162,84 @@ theorem wpPre_sep_persistent :
     · iexact HSI
     isplitl [H]
     · isplitr
-      · iexact HP
+      · iexact HR
       · iexact H
     · iapply hfork
       isplitr
-      · iexact HP
+      · iexact HR
       · iexact Hefs
 
 omit [ProgramG PROP State Val] in
 /-- A persistent proposition enters the closure of the weakest precondition. -/
 theorem wpClo_sep_persistent (a : NSet Nm × Expr × (Val → PROP)) :
-    P ∗ wpClo S d W a ⊢ wpClo S d (fun a => iprop(P ∗ W a)) a := by
+    R ∗ wpClo S d W a ⊢ wpClo S d (fun a => iprop(R ∗ W a)) a := by
   obtain ⟨E, e, Φ⟩ := a
   refine sep_or_left.1.trans (or_mono ?_ (sep_or_left.1.trans (or_mono ?_ fupd_frame_left)))
   · dsimp only [bindClo]
-    iintro ⟨#HP, %ctx, %e₀, %Ψ, %h, H, HK⟩
+    iintro ⟨#HR, %ctx, %e₀, %Ψ, %h, H, HK⟩
     iexists ctx, e₀, Ψ
     isplitr
     · ipureintro; exact h
     isplitl [H]
     · isplitr
-      · iexact HP
+      · iexact HR
       · iexact H
     · iintro %v HΨ
       isplitr
-      · iexact HP
+      · iexact HR
       · iapply HK
         iexact HΨ
   · dsimp only [weakenClo]
-    iintro ⟨#HP, %E', %Ψ, %h, H, HK⟩
+    iintro ⟨#HR, %E', %Ψ, %h, H, HK⟩
     iexists E', Ψ
     isplitr
     · ipureintro; exact h
     isplitl [H]
     · isplitr
-      · iexact HP
+      · iexact HR
       · iexact H
     · iexact HK
 
-/-- Monotonicity in the interface under a persistent proposition: if, with `P`, every call that
-satisfies `J` satisfies `J'` with `P` added to the weakest preconditions it mentions (`h`), then
-`P` and a weakest precondition against `J` give one against `J'`, at the same hypotheses. -/
+/-- Monotonicity in the call specification under a persistent proposition: if, with `R`, every
+call that satisfies `J` satisfies `J'` with `R` added to the weakest preconditions it mentions
+(`h`), then `R` and a weakest precondition against `J` give one against `J'`, at the same
+hypotheses. -/
 theorem gwp_mono_callSpec_persistent {J' : CallSpec PROP Nm Expr Val}
     {r g : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ W E e Q, P ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(P ∗ W a)) E e Q) :
-    P ∗ gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ := by
-  have hρ : ∀ x y : NSet Nm × Expr × (Val → PROP) → PROP,
-      (fun a => iprop(P ∗ x a)) ≤ y ↔ x ≤ fun a => iprop(P -∗ y a) := fun x y => by
+    (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q) :
+    R ∗ gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ := by
+  have hρ : ∀ W W' : NSet Nm × Expr × (Val → PROP) → PROP,
+      (fun a => iprop(R ∗ W a)) ≤ W' ↔ W ≤ fun a => iprop(R -∗ W' a) := fun W W' => by
     rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
     exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
-  refine Lattice.pi_le_iff_entails.1 (gwp_sim (ρ := fun x a => iprop(P ∗ x a))
-    (ρ' := fun y a => iprop(P -∗ y a)) (F₂ := wpStep S d J') (clo₂ := wpClo S d) (r₂ := r)
+  refine Lattice.pi_le_iff_entails.1 (gwp_sim (ρ := fun W a => iprop(R ∗ W a))
+    (ρ' := fun W' a => iprop(R -∗ W' a)) (F₂ := wpStep S d J') (clo₂ := wpClo S d) (r₂ := r)
     (g₂ := g) wpStep_monotone wpClo_monotone hρ ?_ ?_ ?_ ?_) (E, e, Φ)
-  · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_sep_persistent (W := x))
-  · intro x
+  · exact fun W => Lattice.pi_le_iff_entails.2 (wpClo_sep_persistent (W := W))
+  · intro W
     refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
-    have hx : ∀ a, iprop(P ∗ x a) ⊢ gwp S d J' (fun a => iprop(P ∗ x a))
-        (fun a => iprop(P ∗ x a)) a.1 a.2.1 a.2.2 := fun ⟨_, _, _⟩ =>
-      gwp_base (r := fun a => iprop(P ∗ x a))
+    have hW : ∀ a, iprop(R ∗ W a) ⊢ gwp S d J' (fun a => iprop(R ∗ W a))
+        (fun a => iprop(R ∗ W a)) a.1 a.2.1 a.2.2 := fun ⟨_, _, _⟩ =>
+      gwp_base (r := fun a => iprop(R ∗ W a))
     refine (sep_mono_right wpStep_elim).trans (Entails.trans ?_ gwp_step)
     refine fupd_frame_left.trans (fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_)))
-    · exact wpPre_sep_persistent.trans (wpPre_monotone hx _)
+    · exact wpPre_sep_persistent.trans (wpPre_monotone hW _)
     · rw [CallSpec.call_eq, CallSpec.call_eq]
-      iintro ⟨#HP, %ctx, %e', %hctx, H⟩
+      iintro ⟨#HR, %ctx, %e', %hctx, H⟩
       iexists ctx, e'
       isplitr
       · ipureintro; exact hctx
-      iapply J'.mono hx
+      iapply J'.mono hW
       iapply J'.wand
       isplitl [H]
       · iapply h
         isplitr
-        · iexact HP
+        · iexact HR
         · iexact H
       · iintro %v Hv
-        iapply hx
+        iapply hW
         isplitr
-        · iexact HP
+        · iexact HR
         · iexact Hv
   · exact Lattice.pi_le_iff_entails.2 fun ⟨_, _, _⟩ => sep_elim_right.trans gwp_base
   · exact Lattice.pi_le_iff_entails.2 fun _ => sep_elim_right
