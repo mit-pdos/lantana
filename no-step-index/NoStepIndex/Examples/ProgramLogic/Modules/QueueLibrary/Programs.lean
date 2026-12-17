@@ -2,7 +2,7 @@ import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.Model.InvTower.Registry
 
-/-! # The code of the task queue, and its setting
+/-! # The programs of the task queue, and their setting
 
 The programs of the task queue under `Examples/ProgramLogic/Modules/Queue.lean` and of its spin
 lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIFO:
@@ -18,8 +18,8 @@ lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIF
     worker   := rec loop q := runTask q; loop q
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
 
-The setting: the configurations `Cfg` of the weakest precondition and the interfaces `QIface` of
-the tower at any rank type, over any base with a heap. -/
+The setting: the configurations `Cfg` of the weakest precondition and the call specifications
+`Spec` of the tower at any rank type, over any base with a heap. -/
 
 noncomputable section
 
@@ -36,34 +36,34 @@ universe u
 /-! ## Programs -/
 
 /-- The spin lock's acquire: exchange `#true` in until `#false` comes out. -/
-def acquireV : Val := hl_val(rec loop l := if xchg(l, #true) then loop l else #())
+def acquire : Val := hl_val(rec loop l := if xchg(l, #true) then loop l else #())
 
 /-- The spin lock's release. -/
-def releaseV : Val := hl_val(λ l, l ← #false)
+def release : Val := hl_val(λ l, l ← #false)
 
 /-- Put the task `t` into the queue `q = (lock, cell)`: push it on the list in the cell. -/
-def putV : Val :=
-  hl_val(λ q t, v(&acquireV) (fst(q)); snd(q) ← injr((t, !snd(q))); v(&releaseV) (fst(q)))
+def put : Val :=
+  hl_val(λ q t, v(&acquire) (fst(q)); snd(q) ← injr((t, !snd(q))); v(&release) (fst(q)))
 
 /-- Take a task out of the queue: `injl #()` if it is empty, `injr t` for its first task `t`. -/
-def takeV : Val :=
-  hl_val(λ q, v(&acquireV) (fst(q));
+def take : Val :=
+  hl_val(λ q, v(&acquire) (fst(q));
     match !snd(q) with
-    | injl(_) => v(&releaseV) (fst(q)); injl(#())
-    | injr(p) => snd(q) ← snd(p); v(&releaseV) (fst(q)); injr(fst(p)))
+    | injl(_) => v(&release) (fst(q)); injl(#())
+    | injr(p) => snd(q) ← snd(p); v(&release) (fst(q)); injr(fst(p)))
 
 /-- Run one task of the queue, if there is one: a task `t = (f, a)` is run as `f a`. -/
-def runTaskV : Val :=
-  hl_val(λ q, match v(&takeV) q with
+def runTask : Val :=
+  hl_val(λ q, match v(&take) q with
     | injl(_) => #()
     | injr(t) => (fst(t)) (snd(t)))
 
 /-- The worker: run the tasks of the queue, for ever. -/
-def workerV : Val := hl_val(rec loop q := v(&runTaskV) q; loop q)
+def worker : Val := hl_val(rec loop q := v(&runTask) q; loop q)
 
 /-- Create a queue (an unlocked lock and an empty list) and fork a worker on it. -/
-def initV : Val :=
-  hl_val(λ _, let q := (ref(#false), ref(injl(#()))); fork(v(&workerV) q); q)
+def init : Val :=
+  hl_val(λ _, let q := (ref(#false), ref(injl(#()))); fork(v(&worker) q); q)
 
 /-- The value of a list of tasks: `injl #()` for the empty list, `injr (t, ts)` for `t :: ts`. -/
 def listVal : List Val → Val
@@ -82,9 +82,9 @@ abbrev Cfg (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
   NSet (IName I) × Exp × (Val → IProp I B GF)
 
-/-- An interface of the programs of the queue, a call specification: the operations of the
-components that a client uses without implementing them. -/
-abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
+/-- A call specification of the programs of the queue: the operations of the components that a
+client uses without implementing them. -/
+abbrev Spec (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
   CallSpec (IProp I B GF) (IName I) Exp Val
 

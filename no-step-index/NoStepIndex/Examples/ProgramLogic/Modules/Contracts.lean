@@ -5,12 +5,12 @@ import NoStepIndex.HeapLang.Tactics
 What a client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`
 §5, "What a user gets"). Every contract is an ordinary specification over an abstract weakest
 precondition `W`, an abstract queue handle `H` and an abstract task predicate `T`, all chosen by
-the implementation: `□ H q` says that `q` is a queue, and `T f a` admits one execution of `f a`.
+the implementation: `□ H q` says that `q` is a queue, and `T f a` admits one run of `f a`.
 Nothing here names a model, a rank, an invariant or a knowledge, and the modules built on these
 contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A contract is a
 structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
 theorem to the proofs that an implementation gives. The body of a callback is proved at
-`plainWp S d J` for every registry, domain, decoder and interface. -/
+`plain S d J` for every registry, domain, decoder and call specification. -/
 
 noncomputable section
 
@@ -25,7 +25,7 @@ open HeapLangNotation
 abbrev Wp (PROP : Type _) := Exp → (Val → PROP) → PROP
 /-- An abstract queue handle: `H q` says that `q` is a queue. -/
 abbrev Handle (PROP : Type _) := Val → PROP
-/-- An abstract task predicate: `T f a` admits one execution of `f a`. -/
+/-- An abstract task predicate: `T f a` admits one run of `f a`. -/
 abbrev Task (PROP : Type _) := Val → Val → PROP
 
 section Queue
@@ -60,20 +60,20 @@ end Queue
 /-- The callback of the pump: it runs the queue `q`, its argument, twice. -/
 def twice (run : Val) : Val := hl_val(λ q, v(&run) q; v(&run) q)
 
-/-- The callback of the counter: on `(q, x)` it increments `x` and puts itself back into `q`,
-with the same argument. -/
+/-- The callback of the counter: on `(q, l)` it increments the cell `l` and puts itself back into
+`q`, with the same argument. -/
 def repeatInc (put : Val) : Val :=
   hl_val(rec f p := snd(p) ← !snd(p) + #1; v(&put) (fst(p)) (f,p))
 
-/-- The adapter: on `(x, a)` it loads a function from `x` and calls it on `a`. It knows no
-queue and no function. -/
+/-- The adapter: on `(l, a)` it loads a function from the cell `l` and calls it on `a`. It knows
+no queue and no function. -/
 def through : Val := hl_val(λ p, (!fst(p)) (snd(p)))
 
-/-- The argument of the counter: the queue `q` and the cell `x` of the counter. -/
-abbrev pair (q : Val) (x : Loc) : Val := hl_val((&q,#x))
+/-- The argument of the counter: the queue `q` and the cell `l` of the counter. -/
+abbrev counterArg (q : Val) (l : Loc) : Val := hl_val((&q,#l))
 
-/-- The argument of the adapter: the cell `x` of the function, and the argument `a`. -/
-abbrev indirect (x : Loc) (a : Val) : Val := hl_val((#x,&a))
+/-- The argument of the adapter: the cell `l` of the function, and the argument `a`. -/
+abbrev adapterArg (l : Loc) (a : Val) : Val := hl_val((#l,&a))
 
 section Jobs
 
@@ -89,34 +89,34 @@ variable [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 /-- The contract of the counter: on a queue and a cell holding an integer, `repeatInc put` is a
 task. -/
 structure Counter (H : Handle PROP) (T : Task PROP) (put : Val) : Prop where
-  /-- From `□ H q` and the cell `x` holding an integer, `repeatInc put` on `(q, x)` is a
+  /-- From `□ H q` and the cell `l` holding an integer, `repeatInc put` on `(q, l)` is a
   task. -/
-  ready (q : Val) (x : Loc) :
-    iprop(□ H q ∗ ∃ n : Int, x ↦ hl_val(#n)) ⊢ T (repeatInc put) (pair q x)
+  ready (q : Val) (l : Loc) :
+    iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n)) ⊢ T (repeatInc put) (counterArg q l)
 
 /-- The contract of the adapter: a cell holding a task's function makes `through` a task. -/
 structure Adapter (T : Task PROP) : Prop where
-  /-- From `x ↦ f` and the task `T f a`, `through` on `(x, a)` is a task. -/
-  wrap (x : Loc) (f a : Val) : x ↦ f ∗ T f a ⊢ T through (indirect x a)
+  /-- From `l ↦ f` and the task `T f a`, `through` on `(l, a)` is a task. -/
+  wrap (l : Loc) (f a : Val) : l ↦ f ∗ T f a ⊢ T through (adapterArg l a)
 
 /-- The facade of the jobs, for a client that writes no callback of its own: it owns the private
 cells and names the jobs that it wants. No task predicate occurs. -/
 structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
-  /-- Put the counter of the cell `y`, which holds `#0`, into the queue `q`. -/
-  scheduleCounter (q : Val) (y : Loc) (Φ : Val → PROP) :
-    iprop(□ H q ∗ y ↦ hl_val(#0) ∗ Φ hl_val(#())) ⊢
-      W hl(v(&put) v(&q) v((&(repeatInc put), &(pair q y)))) Φ
-  /-- Put the pump of `q`, behind the adapter of the cell `x`, into the queue `q`. -/
-  schedulePump (q : Val) (x : Loc) (Φ : Val → PROP) :
-    iprop(□ H q ∗ x ↦ twice run ∗ Φ hl_val(#())) ⊢
-      W hl(v(&put) v(&q) v((&through, &(indirect x q)))) Φ
+  /-- Put the counter of the cell `l`, which holds `#0`, into the queue `q`. -/
+  scheduleCounter (q : Val) (l : Loc) (Φ : Val → PROP) :
+    iprop(□ H q ∗ l ↦ hl_val(#0) ∗ Φ hl_val(#())) ⊢
+      W hl(v(&put) v(&q) v((&(repeatInc put), &(counterArg q l)))) Φ
+  /-- Put the pump of `q`, behind the adapter of the cell `l`, into the queue `q`. -/
+  schedulePump (q : Val) (l : Loc) (Φ : Val → PROP) :
+    iprop(□ H q ∗ l ↦ twice run ∗ Φ hl_val(#())) ⊢
+      W hl(v(&put) v(&q) v((&through, &(adapterArg l q)))) Φ
 
 end Jobs
 
 /-- The plain weakest precondition of the package over a registry, the domain `S`, at the
-decoder `d`, against the interface `J`, at the mask `S`: the program logic at which the body of
-a callback is proved, for every registry, domain, decoder and interface. -/
-abbrev plainWp {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
+decoder `d`, against the call specification `J`, at the mask `S`: the program logic at which the
+body of a callback is proved, for every registry, domain, decoder and call specification. -/
+abbrev plain {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
     {Nm K : Type _} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
     (J : CallSpec PROP Nm Exp Val) : Wp PROP :=
   fun e Φ => pwp S d J ⊥ S e Φ

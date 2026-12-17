@@ -28,7 +28,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 open Modules.Contracts
-open QueueLibrary.Programs (putV runTaskV initV listVal)
+open QueueLibrary.Programs (put runTask init listVal)
 open QueueLibrary.TaskQueue (Layout element)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content)
@@ -92,7 +92,7 @@ abbrev isQueue (q : Val) : IProp Ordinal.{0} Base GF :=
 /-! ## The operations at every knowledge -/
 
 theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val) :
-    Send (plainWp L.domain (L.dec G) J) (isQueue L) (isTask L G) putV where
+    Send (plain L.domain (L.dec G) J) (isQueue L) (isTask L G) put where
   send q f a Φ := by
     iintro ⟨#Hq, Ht, HΦ⟩
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
@@ -105,8 +105,8 @@ theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordin
     · iexact HΦ
 
 theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val)
-    (call : Call (plainWp L.domain (L.dec G) J) (isTask L G)) :
-    Poll (plainWp L.domain (L.dec G) J) (isQueue L) runTaskV where
+    (call : Call (plain L.domain (L.dec G) J) (isTask L G)) :
+    Poll (plain L.domain (L.dec G) J) (isQueue L) runTask where
   poll q := by
     iintro #Hq
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
@@ -117,7 +117,7 @@ theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordin
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
 licence (`pwp_of_callClaim`). -/
 theorem callAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val) :
-    Call (plainWp L.domain (L.dec G) (callsRelative L masks J G)) (isTask L G) where
+    Call (plain L.domain (L.dec G) (callsRelative L masks J G)) (isTask L G) where
   call _ _ := pwp_of_callClaim rfl
 
 /-! ## The contracts at what is known -/
@@ -129,15 +129,15 @@ variable (T : Theory L) {J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal
 theorem call : Call (T.wp full) (isTask L T.known) where
   call f a := T.known_wp full hl(v(&f) v(&a)) fun _ => Code.pure True
 
-theorem send : Send (T.wp full) (isQueue L) (isTask L T.known) putV :=
+theorem send : Send (T.wp full) (isQueue L) (isTask L T.known) put :=
   sendAt T.known J
 
-theorem poll : Poll (T.wp full) (isQueue L) runTaskV :=
+theorem poll : Poll (T.wp full) (isQueue L) runTask :=
   pollAt T.known J (call T)
 
-theorem start : Start (T.wp full) (isQueue L) initV where
+theorem start : Start (T.wp full) (isQueue L) init where
   start Φ := by
-    refine Entails.trans ?_ (QueueLibrary.TaskQueue.init (fun l c => layout l c T.known)
+    refine Entails.trans ?_ (QueueLibrary.TaskQueue.init_spec (fun l c => layout l c T.known)
       (L.nspace_subset_domain _) NSet.infinite_univ (call T).call)
     iintro HΦ %l %c #Hq
     iapply HΦ
@@ -151,11 +151,11 @@ end Theory
 
 /-! ## The world of the calls and the stored updates -/
 
-example : Start (MixedWorld.wp full) (isQueue MixedWorld.level) initV :=
+example : Start (MixedWorld.wp full) (isQueue MixedWorld.level) init :=
   start MixedWorld.theory
 
 example : Send (MixedWorld.wp full) (isQueue MixedWorld.level)
-    (isTask MixedWorld.level MixedWorld.known) putV :=
+    (isTask MixedWorld.level MixedWorld.known) put :=
   send MixedWorld.theory
 
 end Modules.Queue

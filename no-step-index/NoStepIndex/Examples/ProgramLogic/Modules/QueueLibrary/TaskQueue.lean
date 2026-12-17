@@ -7,8 +7,8 @@ The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean`, on
 `T`: an element is a task `(f, a)` with `T f a`, and the handle of the queue is `invAt N r x` at a
 label `x` that `d` reads as the lock invariant over the content (`Layout`), so a task can own the
 handle of its own queue. A task is put with its predicate (`Layout.putAt`); given that every task
-runs, a task is run (`Layout.runAt`), the worker runs the queue for ever (`Layout.worker`), and
-`init` creates a queue. A client chooses the decoder and the tasks at a knowledge
+runs, a task is run (`Layout.runAt`), the worker runs the queue for ever (`Layout.worker_spec`),
+and `init` creates a queue (`init_spec`). A client chooses the decoder and the tasks at a knowledge
 (`Examples/ProgramLogic/Modules/Queue.lean`, `docs/two-foundations.md` §5). Safety only (partial
 `pwp`). -/
 
@@ -21,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Programs (Cfg QIface putV takeV runTaskV workerV initV listVal)
+open QueueLibrary.Programs (Cfg Spec put take runTask worker init listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
@@ -35,7 +35,7 @@ variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 section Label
 
-variable {d : Label I B GF U → IProp I B GF} {T : Val → IProp I B GF} {J : QIface I B GF}
+variable {d : Label I B GF U → IProp I B GF} {T : Val → IProp I B GF} {J : Spec I B GF}
   {X Y : Cfg I B GF → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-- `put` by the handle `invAt N r x`, at a decoder that reads `x` as the lock invariant of the
@@ -43,13 +43,13 @@ queue (`LockedQueue.gwp_put`, at the accessor `Lock.Access.of_invAt`). -/
 theorem put_spec (he : d ⟨r, x⟩ = lockBody l (content T c))
     (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) {t : Val} :
     iprop(invAt N r x ∗ T t ∗ Φ hl_val(#())) ⊢
-      gwp S d J X Y E hl(v(&putV) v(&hl_val((#l, #c))) v(&t)) Φ :=
+      gwp S d J X Y E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ :=
   LockedQueue.gwp_put (Lock.Access.of_invAt he hNS) hNE
 
 theorem take_spec (he : d ⟨r, x⟩ = lockBody l (content T c))
     (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
     iprop(invAt N r x ∗ ∀ v, takePost T v -∗ Φ v) ⊢
-      gwp S d J X Y E hl(v(&takeV) v(&hl_val((#l, #c)))) Φ :=
+      gwp S d J X Y E hl(v(&take) v(&hl_val((#l, #c)))) Φ :=
   LockedQueue.gwp_take (Lock.Access.of_invAt he hNS) hNE
 
 /-- The allocation of the handle, from the free lock cell and the cell of the empty list, whatever
@@ -92,10 +92,10 @@ theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
     iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢ fupd S d E E (invAt N r x) :=
   queue_alloc h.read hNS hN
 
-theorem putAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
+theorem putAt (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
     {X Y : Cfg I B GF → IProp I B GF} {f a : Val} {Φ : Val → IProp I B GF} :
     iprop(invAt N r x ∗ T f a ∗ Φ hl_val(#())) ⊢
-      gwp S d J X Y S hl(v(&putV) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
+      gwp S d J X Y S hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
   iapply put_spec h.read hNS hNS
   isplitl []
@@ -109,10 +109,10 @@ theorem putAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
 
 /-- Running a task, against a call specification at which every task runs: the lock is released
 before the task runs. -/
-theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
+theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
-      pwp S d J ⊥ S hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
+      pwp S d J ⊥ S hl(v(&runTask) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   iintro #Hq
   hl_rec
   hl_bind
@@ -130,14 +130,14 @@ theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
 
 /-- The worker runs the tasks of the queue for ever, by the coinduction of the weakest
 precondition (`gwp_cofix_map`), independent of how the tasks run. -/
-theorem worker (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
+theorem worker_spec (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
-      pwp S d J ⊥ S hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
+      pwp S d J ⊥ S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   refine gwp_cofix_map (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
-    (e := fun _ => hl(v(&workerV) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
-    (fun g' _ hg _ => ?_) ()
-  show invAt N r x ⊢ pwp S d J g' S hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
+    (e := fun _ => hl(v(&worker) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
+    (fun g _ hg _ => ?_) ()
+  show invAt N r x ⊢ pwp S d J g S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
   hl_bind
@@ -159,12 +159,12 @@ variable {mk : Loc → Loc → LabelAt B GF U r}
 
 /-- `init`, for a layout of every pair of cells at a decoder at which every task runs: the label of
 the invariant `mk l c` depends on the cells. -/
-theorem init (layouts : ∀ l c, Layout d T r (mk l c) l c)
-    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) {J : QIface I B GF}
+theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
+    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) {J : Spec I B GF}
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True)))
     {Φ : Val → IProp I B GF} :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
-      pwp S d J ⊥ S hl(v(&initV) #()) Φ := by
+      pwp S d J ⊥ S hl(v(&init) #()) Φ := by
   iintro H
   hl_rec
   hl_pures
@@ -183,7 +183,7 @@ theorem init (layouts : ∀ l c, Layout d T r (mk l c) l c)
       iexact Hc
   iapply pwp_fork_hyp_reshape $$ []
   · iright
-    iapply h.worker hNS hrun $$ Hq
+    iapply h.worker_spec hNS hrun $$ Hq
   hl_pures
   hl_value
   iapply H $$ Hq

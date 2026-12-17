@@ -25,27 +25,27 @@ variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 `Adapter` makes from the cell and the task of `Pump`. -/
 theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
     (counter : Counter H T put) (adapter : Adapter T) : Jobs W H put run where
-  scheduleCounter q y Φ := by
-    iintro ⟨#Hq,Hy,HΦ⟩
-    iapply send.send q (repeatInc put) (pair q y) Φ
+  scheduleCounter q l Φ := by
+    iintro ⟨#Hq,Hl,HΦ⟩
+    iapply send.send q (repeatInc put) (counterArg q l) Φ
     isplitl []
     · iexact Hq
-    isplitl [Hy]
+    isplitl [Hl]
     · iapply counter.ready
       isplitl []
       · iexact Hq
       · iexists (0 : Int)
-        iexact Hy
+        iexact Hl
     · iexact HΦ
-  schedulePump q x Φ := by
-    iintro ⟨#Hq,Hx,HΦ⟩
-    iapply send.send q through (indirect x q) Φ
+  schedulePump q l Φ := by
+    iintro ⟨#Hq,Hl,HΦ⟩
+    iapply send.send q through (adapterArg l q) Φ
     isplitl []
     · iexact Hq
-    isplitl [Hx]
-    · iapply adapter.wrap x (twice run) q
-      isplitl [Hx]
-      · iexact Hx
+    isplitl [Hl]
+    · iapply adapter.wrap l (twice run) q
+      isplitl [Hl]
+      · iexact Hl
       · iapply pump.ready q
         iexact Hq
     · iexact HΦ

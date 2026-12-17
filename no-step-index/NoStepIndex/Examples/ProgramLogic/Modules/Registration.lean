@@ -29,47 +29,47 @@ universe u
 variable {PROP : Type u} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 
 /-- The registration of a callback: a callback `f` on `a` that steps purely to `e` is a task from
-`D` when `e` is safe from `D` at every instance at which the queue's operations hold, the tasks
-embed (`T g b ⊢ U g b`), and `D` admits the callback again (`D ⊢ U f a`). Both entailments
+`P` when `e` is safe from `P` at every instance at which the queue's operations hold, the tasks
+embed (`T f' a' ⊢ T' f' a'`), and `P` admits the callback again (`P ⊢ T' f a`). Both entailments
 consume their antecedent: nothing duplicates a resource. -/
 structure Modules.Registration (H : Handle PROP) (T : Contracts.Task PROP) (put run : Val) :
     Prop where
-  /-- The rule: the step `beta`, and the body at every instance, give `D ⊢ T f a`. -/
-  register (D : PROP) (f a : Val) (e : Exp) (beta : hl(v(&f) v(&a)) -ᵖ-> e)
-    (body : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : CallSpec PROP Nm Exp Val) (U : Contracts.Task PROP),
-      Send (plainWp S d J) H U put → Poll (plainWp S d J) H run →
-      Call (plainWp S d J) U → (∀ g b, T g b ⊢ U g b) →
-      (D ⊢ U f a) → D ⊢ plainWp S d J e (fun _ => iprop(True))) :
-    D ⊢ T f a
+  /-- The rule: the step `hstep`, and the body at every instance, give `P ⊢ T f a`. -/
+  register (P : PROP) (f a : Val) (e : Exp) (hstep : hl(v(&f) v(&a)) -ᵖ-> e)
+    (hbody : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
+      (J : CallSpec PROP Nm Exp Val) (T' : Contracts.Task PROP),
+      Send (plain S d J) H T' put → Poll (plain S d J) H run →
+      Call (plain S d J) T' → (∀ f' a', T f' a' ⊢ T' f' a') →
+      (P ⊢ T' f a) → P ⊢ plain S d J e (fun _ => iprop(True))) :
+    P ⊢ T f a
 
 namespace Modules.Registration
 
 /-- The registration of an indexed family of callbacks, at once: the body of each member may
 assume that every member is admitted. The index may carry state of the proof alone; it need be
-neither finite nor recoverable from the code and the argument. -/
+neither finite nor recoverable from the function and the argument. -/
 structure GroupRegistration (H : Handle PROP) (T : Contracts.Task PROP) (put run : Val) :
     Prop where
-  /-- The rule: the steps `beta`, and the bodies at every instance, give `D i ⊢ T (f i) (a i)`
+  /-- The rule: the steps `hstep`, and the bodies at every instance, give `P i ⊢ T (f i) (a i)`
   for every `i`. -/
-  register (I : Type) (D : I → PROP) (f a : I → Val) (e : I → Exp)
-    (beta : ∀ i, hl(v(&(f i)) v(&(a i))) -ᵖ-> e i)
-    (body : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : CallSpec PROP Nm Exp Val) (U : Contracts.Task PROP),
-      Send (plainWp S d J) H U put → Poll (plainWp S d J) H run →
-      Call (plainWp S d J) U → (∀ g b, T g b ⊢ U g b) →
-      (∀ i, D i ⊢ U (f i) (a i)) → ∀ i, D i ⊢ plainWp S d J (e i) (fun _ => iprop(True)))
-    (i : I) : D i ⊢ T (f i) (a i)
+  register (α : Type) (P : α → PROP) (f a : α → Val) (e : α → Exp)
+    (hstep : ∀ i, hl(v(&(f i)) v(&(a i))) -ᵖ-> e i)
+    (hbody : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
+      (J : CallSpec PROP Nm Exp Val) (T' : Contracts.Task PROP),
+      Send (plain S d J) H T' put → Poll (plain S d J) H run →
+      Call (plain S d J) T' → (∀ f' a', T f' a' ⊢ T' f' a') →
+      (∀ i, P i ⊢ T' (f i) (a i)) → ∀ i, P i ⊢ plain S d J (e i) (fun _ => iprop(True)))
+    (i : α) : P i ⊢ T (f i) (a i)
 
 variable {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
 
 /-- The single rule is a family of one member. -/
 theorem GroupRegistration.registration (r : GroupRegistration H T put run) :
     Registration H T put run where
-  register D f a e beta body :=
-    r.register Unit (fun _ => D) (fun _ => f) (fun _ => a) (fun _ => e) (fun _ => beta)
-      (fun S d J U send poll call embed self _ =>
-        body S d J U send poll call embed (self ()))
+  register P f a e hstep hbody :=
+    r.register Unit (fun _ => P) (fun _ => f) (fun _ => a) (fun _ => e) (fun _ => hstep)
+      (fun S d J T' send poll call embed self _ =>
+        hbody S d J T' send poll call embed (self ()))
       ()
 
 end Modules.Registration
