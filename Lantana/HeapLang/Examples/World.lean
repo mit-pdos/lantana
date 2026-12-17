@@ -31,20 +31,7 @@ with its instance in `Cameras.lean`, or by an instance of its class at the end o
 
 universe u
 
-namespace Lantana.WorldSig.withLabels
-
-/-- At every world `withLabels G U` with native labels, the cameras of HeapLang's ghost state,
-before allocation, are those of `G`. -/
-instance heapStateGpreS {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
-    [NoStepIndex.NativeLabel U] [h : HeapLang.Examples.HeapStateGpreS_gen G] :
-    HeapLang.Examples.HeapStateGpreS_gen (WorldSig.withLabels G U).G := h
-
-end Lantana.WorldSig.withLabels
-
 namespace Lantana.HeapLang.Examples
-
-/-- The cameras of HeapLang's ghost state, before allocation, at a world. -/
-abbrev HeapStateGpreS (GF : WorldSig.{u}) := HeapStateGpreS_gen GF.G
 
 open Iris Iris.BI Iris.Std NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang
