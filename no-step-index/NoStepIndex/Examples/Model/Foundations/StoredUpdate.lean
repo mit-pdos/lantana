@@ -51,7 +51,7 @@ abbrev WProp (I : Type) [Rank I] : Type := IProp I OneShot (Over SlotU RegF)
 
 variable {I : Type} [Rank I]
 
-/-- The token, pending or shot: the part of a slot that has a fixed meaning. -/
+/-- The token, pending or shot: the part of a slot that does not depend on the knowledge. -/
 abbrev tokState : WProp I := iprop(ownBase .pending ∨ ownBase .shot)
 
 /-- The handle of a slot of the claim `c`: the invariant of the label `slot c` at the rank `r`, in
