@@ -31,7 +31,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14139 |
+| the core | 81 | 14142 |
 | the examples | 72 | 10223 |
 | marked ★ | 29 | 5914 |
 
@@ -202,7 +202,7 @@ programs with their guard, and the library of the calls over the formula layer.
 |---|---|---|
 | `GPaco.lean` | 361 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
 
-### `ProgramLogic/WeakestPre/` (10 files, 2794 lines)
+### `ProgramLogic/WeakestPre/` (10 files, 2797 lines)
 
 *common.* The weakest precondition, over an abstract registry and any decoder, against any call
 specification, the closing of a call specification, linking, adequacy, and the total weakest
@@ -217,7 +217,7 @@ precondition.
 | `FUpdLe.lean` | 249 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
 | `Call.lean` | 131 | ★ Closing a call specification (`CallSpec.pwp_close`): if each of its calls takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient alone. That step is the guard. |
 | `Link.lean` | 321 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
-| `Adequacy.lean` | 261 | Adequacy for any language: the weakest preconditions of a thread pool (`wptp`) are kept by its steps. From an initial premise, in a model with a registry, no reachable thread is stuck and the main thread's value satisfies its postcondition (`pwp_adequacy`). |
+| `Adequacy.lean` | 264 | Adequacy for any language: the weakest preconditions of a thread pool (`wptp`) are kept by its steps. From an initial premise, in a model with a registry, no reachable thread is stuck and the main thread's value satisfies its postcondition (`pwp_adequacy`). |
 | `TotalWeakestPre.lean` | 196 | The total weakest precondition `twp`, the least fixed point of the step functional, with Knaster–Tarski induction (`twp_ind`) where Iris uses Löb induction. It is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). |
 | `TotalAdequacy.lean` | 273 | Termination: the total weakest precondition of a thread gives that of its thread pool (`twptp`), which is strongly normalizing under a masked update. From an initial premise a total weakest precondition terminates (`twp_total`). |
 

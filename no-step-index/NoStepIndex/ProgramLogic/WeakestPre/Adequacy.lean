@@ -187,20 +187,21 @@ variable {M : Type _} [UCMRA M] [Registry (Pred M) Nm K] [ProgramG (Pred M) Stat
   {S : NSet Nm} {P : Pred M}
 
 /-- Strong adequacy: from a premise `P` initial over the domain (`hP`), under a basic update to a
-decoder and a masked update over `S` at it, the state interpretation of `σ`, the weakest
-precondition of `e` and a wand that, at a reachable configuration, takes the state interpretation
-and the postconditions of the threads that are values to the pure fact `ψ` through a masked update
-ending at any mask. Then `ψ` holds. -/
-theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
+decoder and a postcondition `Φ` and a masked update over `S` at that decoder, the state
+interpretation of `σ`, the weakest precondition of `e` with postcondition `Φ` and a wand that, at a
+reachable configuration, takes the state interpretation and the postconditions of the threads that
+are values to the pure fact `ψ` through a masked update ending at any mask. Then `ψ` holds. -/
+theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State}
     {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
-    (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
-      ∀ nt, stateInterp σ' -∗
-        ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
-          fupd S d S E iprop(⌜ψ⌝)))
+    (h : P ⊢ |==> ∃ (d : K → Pred M) (Φ : Val → Pred M),
+      fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+        ∀ nt, stateInterp σ' -∗
+          ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
+            fupd S d S E iprop(⌜ψ⌝)))
     (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ := by
   obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
   refine fupd_soundness_of_holds (E := E) hP
-    (h.trans (bupd_mono (exists_mono fun _ => fupd_elim ?_)))
+    (h.trans (bupd_mono (exists_mono fun _ => exists_elim fun Φ => fupd_elim ?_)))
   iintro ⟨HSI, Hwp, HR⟩
   imod wptp_steps (Φs := [Φ]) hn $$ [HSI Hwp] with ⟨%nt, HSI, Hwptp⟩
   · isplitl [HSI]
@@ -212,14 +213,15 @@ theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val
   iapply HR $$ %nt HSI Hposts
 
 /-- Invariance at a result: once the main thread is a value `v`, a pure fact that follows from the
-state interpretation and its postcondition at `v` holds. -/
-theorem pwp_invariance_result (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
+state interpretation and its postcondition at `v`, chosen with the decoder, holds. -/
+theorem pwp_invariance_result (hP : Initial S P) {e : Expr} {σ : State}
     {v : Val} {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
-    (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
-      (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
+    (h : P ⊢ |==> ∃ (d : K → Pred M) (Φ : Val → Pred M),
+      fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+        (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
     (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
   refine pwp_strong_adequacy (E := E) hP (h.trans (bupd_mono (exists_mono fun _ =>
-    fupd_mono (sep_mono_right (sep_mono_right ?_))))) hsteps
+    exists_mono fun _ => fupd_mono (sep_mono_right (sep_mono_right ?_))))) hsteps
   iintro HR %nt HSI Hposts
   icases bigSepL2_cons.1 $$ Hposts with ⟨HΦ, -⟩
   rw [toVal_coe, Option.elim_some]
@@ -251,7 +253,8 @@ theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Pr
     | nil => exact nomatch hv
     | cons e' es'' => exact ⟨es'', by rw [Option.some.inj hv]⟩
   refine pwp_invariance_result (ψ := φ v) (E := S) hP (h.trans (bupd_mono (exists_mono fun _ =>
-    fupd_mono ((sep_mono_right sep_emp.2).trans (sep_mono_right (sep_mono_right ?_)))))) hsteps
+    exists_intro_trans (fun v => iprop(⌜φ v⌝))
+      (fupd_mono ((sep_mono_right sep_emp.2).trans (sep_mono_right (sep_mono_right ?_))))))) hsteps
   iintro - - %hφ
   ipureintro
   exact hφ

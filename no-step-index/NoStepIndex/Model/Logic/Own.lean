@@ -140,7 +140,7 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
     ⟨_, ⟨a', by rw [e, e'], hP⟩, hv⟩
   coreId_inj a _ := haveI := c.coreId_inj a; d.coreId_inj _
 
-theorem inj_mono_ord (c : Component A B) {a b : A} (h : a ≼ₒ b) : c.inj a ≼ₒ c.inj b :=
+theorem inj_ord_mono (c : Component A B) {a b : A} (h : a ≼ₒ b) : c.inj a ≼ₒ c.inj b :=
   let ⟨z, e⟩ := OrdInc.ord_inc h
   IncOrd.inc_ord ⟨c.inj z, by rw [e, c.inj_op]⟩
 
@@ -154,7 +154,7 @@ variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {c : Component A M} {a a'
 /-- Ownership of the element `a` of the component `c`: ownership of its image. -/
 def ownOf (c : Component A M) (a : A) : Pred M := ownM (c.inj a)
 
-theorem ownOf_mono (h : b ≼ₒ a) : ownOf c a ⊢ ownOf c b := ownM_mono (c.inj_mono_ord h)
+theorem ownOf_mono (h : b ≼ₒ a) : ownOf c a ⊢ ownOf c b := ownM_mono (c.inj_ord_mono h)
 
 theorem ownOf_op : ownOf c (a • a') ⊣⊢ ownOf c a ∗ ownOf c a' := by
   unfold ownOf
