@@ -108,7 +108,7 @@ theorem task_valid (G : Call → PROP) (hdecG : ∀ l, (dec G).dec (lab l) = cel
     iframe
     ipureintro
     rfl
-  icases Obl.fuels_add_nat 3 (5 * (n - 1).toNat + 3) _ B (by omega) $$ HF with ⟨HF, HFc⟩
+  icases Obl.fuels_add_nat B (m₁ := 3) (m₂ := 5 * (n - 1).toNat + 3) (by omega) $$ HF with ⟨HF, HFc⟩
   rw [decide_eq_false hn]
   lwp_step HT HB HF
   lwp_step HT HB HF
@@ -173,8 +173,9 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
         thCarriers i B }} := by
   letI := dec G
   iintro ⟨HT, HB, HF⟩
-  icases Obl.fuels_add_nat 5 (cost k + 3) _ B (by unfold mainCost; omega) $$ HF with ⟨HF, HR⟩
-  ihave HR := Obl.fuels_add_nat 1 (cost k + 2) _ B (by omega) $$ HR
+  icases Obl.fuels_add_nat B (m₁ := 5) (m₂ := cost k + 3) (by unfold mainCost; omega) $$ HF
+    with ⟨HF, HR⟩
+  ihave HR := Obl.fuels_add_nat B (m₁ := 1) (m₂ := cost k + 2) (by omega) $$ HR
   unfold main
   lwp_expr_simp
   lwp_bind hl(ref(#()))
@@ -183,7 +184,7 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
   · iframe HT
     iapply stepPre_nil $$ HB H1
   iintro %l ⟨HT, ⟨HB, -⟩, Hl, -⟩
-  ihave HR := Obl.fuels_add_nat 1 (cost k + 1) _ B (by omega) $$ HR
+  ihave HR := Obl.fuels_add_nat B (m₁ := 1) (m₂ := cost k + 1) (by omega) $$ HR
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   lwp_step HT HB HF
@@ -195,7 +196,7 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
   · iframe HT Hl
     iapply stepPre_nil $$ HB H1
   iintro ⟨HT, ⟨HB, -⟩, Hl⟩
-  ihave HR := Obl.fuels_add_nat 1 (cost k) _ B (by omega) $$ HR
+  ihave HR := Obl.fuels_add_nat B (m₁ := 1) (m₂ := cost k) (by omega) $$ HR
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   lwp_pures

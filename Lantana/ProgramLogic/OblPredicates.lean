@@ -256,13 +256,6 @@ theorem Wit.cred_lt (k : OblId) {a₀ a₁ : Fuel} (h : a₀ < a₁) :
 
 /-! ### Fuels of sets of obligations -/
 
-theorem Obl.fuels_add_measure (K : OblIds) (m₁ m₂ : Measure) :
-    Obl.fuels (PROP := PROP) K (m₁ + m₂) ⊢ Obl.fuels K m₁ ∗ Obl.fuels K m₂ :=
-  (bigSepS_mono_of_forall fun k => exists_elim fun ℓ =>
-    (Obl.fuel_add k ℓ m₁ m₂).1.trans (sep_mono (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ)
-      (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ))).trans
-    bigSepS_sep.1
-
 theorem Obl.fuels_add (n m : Nat) (K : OblIds) :
     Obl.fuels (PROP := PROP) K ((n + m : Nat) : Measure) ⊢
       Obl.fuels K (n : Measure) ∗ Obl.fuels K (m : Measure) :=
@@ -271,7 +264,7 @@ theorem Obl.fuels_add (n m : Nat) (K : OblIds) :
       (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ))).trans
     bigSepS_sep.1
 
-theorem Obl.fuels_add_nat (m₁ m₂ n : Nat) (K : OblIds) (h : n = m₁ + m₂) :
+theorem Obl.fuels_add_nat (K : OblIds) {m₁ m₂ n : Nat} (h : n = m₁ + m₂) :
     Obl.fuels (PROP := PROP) K (n : Measure) ⊢
       Obl.fuels K (m₁ : Measure) ∗ Obl.fuels K (m₂ : Measure) :=
   h ▸ Obl.fuels_add m₁ m₂ K

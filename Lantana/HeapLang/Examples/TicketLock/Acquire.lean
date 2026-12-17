@@ -340,7 +340,7 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
       imod Wit.fuels_decr κ ℓ₀ α _ $$ WFs Wc with ⟨%α₀, %hα, WFs, Fs⟩
       ihave Fs := (bigSepM_witMap G ℓ).mp $$ Fs
       ihave Fs := Obl.fuels_init G 50 ℓ.succ $$ Fs
-      icases Obl.fuels_add_nat 4 46 50 G rfl $$ Fs with ⟨Fs, -⟩
+      icases Obl.fuels_add_nat G (m₁ := 4) (m₂ := 46) rfl $$ Fs with ⟨Fs, -⟩
       ihave HF4 := Obl.fuels_insert G gu' ℓ 4 $$ F4 Fs
       iapply IHα α₀ hα gu' hgu' $$ INV ITK CFl CFl0 Wl0 GMEo0 Wgu' HΦ AL CF EFs WFs Agu' GMEt0 HK
         HG HF4 HT
@@ -400,7 +400,7 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
       ihave Fs := (bigSepM_embedMap G ℓ).mp $$ Fs
       icases (Obl.fuel_add_set G ℓ.succ 50 (50 * ▽)).mp $$ Fs with ⟨Fs, Fsloop⟩
       ihave Fs := Obl.fuels_init G 50 ℓ.succ $$ Fs
-      icases Obl.fuels_add_nat 4 46 50 G rfl $$ Fs with ⟨Fs, -⟩
+      icases Obl.fuels_add_nat G (m₁ := 4) (m₂ := 46) rfl $$ Fs with ⟨Fs, -⟩
       ihave HF4 := Obl.fuels_insert G gu' ℓ 4 $$ F4 Fs
       icases ownLayer_lb_le γ dq₂ ℓ ℓ₁ $$ CF CFl1 with ⟨%hℓ₁, CF⟩
       iapply IH _ hν' c κ₁ ℓ₁ gu' rfl (by omega) hℓ₁ hgu' $$ INV ITK CFl CFl1 Wl1 GMEo1' Wgu'
