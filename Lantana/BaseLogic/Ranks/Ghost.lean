@@ -57,11 +57,11 @@ variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G :
 variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
 open LawfulPartialMap
 
-instance HasRank.ghost_map_auth (γ : GName) (dq : DFrac) (m : H V) :
+instance ghost_map_auth_hasRank (γ : GName) (dq : DFrac) (m : H V) :
     HasRank (Lantana.ghost_map_auth γ dq m : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_map_auth; infer_instance
 
-instance HasRank.ghost_map_elem (γ : GName) (dq : DFrac) (k : K) (v : V) :
+instance ghost_map_elem_hasRank (γ : GName) (dq : DFrac) (k : K) (v : V) :
     HasRank (Lantana.ghost_map_elem γ dq k v : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_map_elem; infer_instance
 
@@ -87,19 +87,19 @@ open genHeapGS_gen Std.PartialMap Std.FiniteMap
 
 variable {l : L} {dq dq₁ dq₂ : DFrac} {v v₁ v₂ : V} {q : Qp} {ioΦ ioq : InOut}
 
-instance HasRank.genHeap_pointsTo (l : L) (dq : DFrac) (v : V) :
+instance pointsTo_hasRank (l : L) (dq : DFrac) (v : V) :
     HasRank (Lantana.pointsTo l dq v : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.pointsTo; infer_instance
 
-instance HasRank.genHeapInterp (σ : H V) :
+instance genHeapInterp_hasRank (σ : H V) :
     HasRank (Lantana.genHeapInterp σ : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.genHeapInterp; infer_instance
 
-instance HasRank.metaToken (l : L) (E : CoPset) :
+instance metaToken_hasRank (l : L) (E : CoPset) :
     HasRank (Lantana.metaToken l E : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.metaToken; infer_instance
 
-instance HasRank.metaInfo {A : Type _} [Pos.Countable A] (l : L) (N : Namespace) (x : A) :
+instance metaInfo_hasRank {A : Type _} [Pos.Countable A] (l : L) (N : Namespace) (x : A) :
     HasRank (Lantana.metaInfo l N x : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.metaInfo; infer_instance
 
@@ -116,7 +116,7 @@ universe u w
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {A : Type w}
   [GhostVarG_gen G A]
 
-instance HasRank.ghost_var (γ : GName) (dq : DFrac) (a : A) :
+instance ghost_var_hasRank (γ : GName) (dq : DFrac) (a : A) :
     HasRank (Lantana.ghost_var γ dq a : NoStepIndex.IProp I (GRes G) F) Rank.zero := by
   unfold Lantana.ghost_var; infer_instance
 
@@ -210,11 +210,11 @@ section LockLevel
 
 variable {GF : WorldSig} [LockLevelG_gen GF.G]
 
-instance HasRank.lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
+instance lockLevel_hasRank (γ : GName) (dq : DFrac) (ℓ : Layer) :
     HasRank (Lantana.lockLevel (PROP := IProp GF) γ dq ℓ) Rank.zero := by
   unfold Lantana.lockLevel; infer_instance
 
-instance HasRank.lockLevelLb (γ : GName) (ℓ : Layer) :
+instance lockLevelLb_hasRank (γ : GName) (ℓ : Layer) :
     HasRank (Lantana.lockLevelLb (PROP := IProp GF) γ ℓ) Rank.zero := by
   unfold Lantana.lockLevelLb; infer_instance
 

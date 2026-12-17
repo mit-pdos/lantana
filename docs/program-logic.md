@@ -317,7 +317,7 @@ representative of every proposition of each rank.  `InvGS GF`
 gives the decoder (`InvGS.toDecGS`).  A proposition of rank `r` is stored under the native label
 of its own representative (`Stored.native`, `Lantana/BaseLogic/Ranks/Invariants.lean`),
 so in the tower `inv N P` asks for `[HasRank P r]`, and its handle is one rank above, at
-`Rank.succ r` (`HasRank.inv`).  No invariant can hold itself: the handle does not fit at `r`
+`Rank.succ r` (`inv_hasRank`).  No invariant can hold itself: the handle does not fit at `r`
 (`not_fits_inv`).  The registry of invariants is a field of the world signature
 (`WorldSig.invIn`), so the handle depends on no interpretation, and `inv N P` is the same
 proposition at every decoder.  A statement in the tower takes `[InvGS GF]` where a statement over

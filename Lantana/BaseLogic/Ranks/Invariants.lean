@@ -81,12 +81,12 @@ theorem not_fits_inv [HasRank P r] : ¬Fits r (inv N P) := by
 
 end
 
-instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
+instance inv_hasRank {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
     [RankEq (Rank.succ r) t] : HasRank (inv N P) t := by
   rw [inv_eq_invP]; infer_instance
 
 omit G in
-instance HasRank.invL {N : Namespace} {c : GF.Labels} {t : GF.I}
+instance invL_hasRank {N : Namespace} {c : GF.Labels} {t : GF.I}
     [h : RankEq (Rank.succ c.1) t] : HasRank (invL (PROP := IProp GF) N c) t :=
   ⟨h.eq ▸ fits_invL N c⟩
 
@@ -104,11 +104,11 @@ namespace CancelableInvariant
 
 variable {GF : WorldSig.{u}} [W : CInvG_gen GF.G]
 
-instance instHasRankOwn (γ : GName) (p : Qp) :
+instance own_hasRank (γ : GName) (p : Qp) :
     HasRank (own (PROP := IProp GF) γ p) Rank.zero := by
   unfold own; infer_instance
 
-instance instHasRankCinv [InvGS GF] (N : Namespace) (γ : GName) (P : IProp GF) {r t : GF.I}
+instance cinv_hasRank [InvGS GF] (N : Namespace) (γ : GName) (P : IProp GF) {r t : GF.I}
     [HasRank P r] [RankEq (Rank.succ r) t] : HasRank (cinv N γ P) t := by
   unfold cinv; infer_instance
 
@@ -135,7 +135,7 @@ variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFinit
 variable [InvGS GF] [genHeapGS_gen L V GF.G H] [InvHeapGS_gen L V GF.G H]
 
 omit [InvGS GF] in
-instance instHasRankInvHeapInvP :
+instance invHeapInvP_hasRank :
     HasRank (invHeapInvP (PROP := IProp GF) (L := L) (V := V)) Rank.zero := by
   unfold invHeapInvP; infer_instance
 
@@ -147,17 +147,17 @@ variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFinit
 
 variable [InvGS GF] [InvHeapGS_gen L V GF.G H]
 
-instance instHasRankInvPointsTo (l : L) (Φ : V → Prop) :
+instance invPointsTo_hasRank (l : L) (Φ : V → Prop) :
     HasRank (l ↦_Φ □ : IProp GF) Rank.zero := by
   unfold invPointsTo
   infer_instance
 
-instance instHasRankInvPointsToOwn (l : L) (Φ : V → Prop) (v : V) :
+instance invPointsToOwn_hasRank (l : L) (Φ : V → Prop) (v : V) :
     HasRank (l ↦_Φ v : IProp GF) Rank.zero := by
   unfold invPointsToOwn
   infer_instance
 
-instance instHasRankInvHeapInv [genHeapGS_gen L V GF.G H] :
+instance invHeapInv_hasRank [genHeapGS_gen L V GF.G H] :
     HasRank (invHeapInv (PROP := IProp GF) (L := L) (V := V)) (Rank.succ Rank.zero) := by
   unfold invHeapInv
   infer_instance
