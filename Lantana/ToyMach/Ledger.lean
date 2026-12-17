@@ -645,6 +645,8 @@ theorem ledgerEntry_dev_step {j : ThreadId} {g : Nat} {d d' : DevProg} {B : OblI
 
 end LedgerEntry
 
+/-! ### The ledger -/
+
 section Ledger
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
@@ -666,9 +668,6 @@ def ledger (tp : ThreadPool Expr) : PROP :=
       ⌜∀ j, tp.length ≤ j → PartialMap.get? M j = none⌝) ∗
     ([∗list] j ↦ e ∈ tp, ∃ B, billIs j B ∗ ledgerEntry j e B) ∗
     Fair.countsOn (fun f : Idx => tp.length ≤ f.owner) fun _ => 0)
-
-
-/-! ### The ledger -/
 
 open Iris.Std in
 theorem ledger_lookup {tp : ThreadPool Expr} {j : ThreadId} {B : OblIds} :
