@@ -239,7 +239,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
       ipureintro
       exact Ordinals.Ordinal.lt_succ ℓ
     imod Obl.fuel_mono_set B ℓ.succ (μ₁ := (((vs.map Prod.snd).length + 1 : Nat) : Measure))
-      (Ordinals.Ordinal.le_of_lt (Measure.rep_large_lt _ _ _)) $$ HFBq with HFBq
+      (Ordinals.Ordinal.le_of_lt (Measure.rep_embed_lt_rep_large _ _ _)) $$ HFBq with HFBq
     imod Hclose $$ [Q0 Gd Kg Fq HFBq] with -
     · iexists vs ++ [(x, B)], g
       iframe Q0 Gd Wg

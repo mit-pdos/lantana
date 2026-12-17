@@ -210,7 +210,7 @@ theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) 
     icases oforest_obl_fuel_bound Ω tc q K _ $$ [$Hf $Hk $Hb] with %⟨hle, hlive⟩
     obtain ⟨t, ht⟩ := Obligations.ownerOf_of_live hlive
     ipureintro
-    exact ⟨t, μq + 1, ht, Ordinal.lt_of_le_of_lt hle (Measure.layer_le_bound μq hℓ)⟩
+    exact ⟨t, μq + 1, ht, Ordinal.lt_of_le_of_lt hle (Measure.rep_lt_rep_add_one_of_le μq hℓ)⟩
 
 theorem parBelow_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :

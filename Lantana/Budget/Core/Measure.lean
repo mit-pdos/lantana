@@ -68,7 +68,7 @@ theorem embed_lt_embed {A : Type} {r : A → A → Prop} (hwf : WellFounded r) {
 
 theorem embed_lt_large {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
     (⟪hwf, a⟫ : Measure) < ℵ :=
-  fun ℓ => rep_large_lt ℓ hwf a
+  fun ℓ => rep_embed_lt_rep_large ℓ hwf a
 
 theorem natCast_lt_large (n : Nat) : (n : Measure) < ℵ :=
   embed_lt_large Nat.lt_wfRel.wf n

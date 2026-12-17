@@ -374,7 +374,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   imod Obl.fuel_layer_mono_set {kl} μd one_le_ℓf_succ $$ Fd with Fd
   imod Obl.fuel_layer_mono g0 μd one_le_ℓf $$ F0d with F0d
   imod Obl.fuel_mono k ℓf (μ₁ := (((n : Int).toNat : Nat) : Measure))
-    (Ordinals.Ordinal.le_of_lt (Measure.rep_large_lt _ _ _)) $$ Fk with Fk
+    (Ordinals.Ordinal.le_of_lt (Measure.rep_embed_lt_rep_large _ _ _)) $$ Fk with Fk
   iapply hd i (({kl} : OblIds).insert g0) (.obl g0) k ((∅ : OblIds).insert k) γ (vArg ql x n) _
     $$ [HT HK HG Fd F0d Kg0 Hkk Fk Htk]
   · iframe HT HK HG Kg0 Hkk

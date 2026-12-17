@@ -357,7 +357,7 @@ theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded 
     imod Obl.fuel_mono g l (μ₁ := m * ⟪hwf, a⟫) (by
       rw [Measure.rep_mul, Measure.rep_mul]
       exact Ordinals.Ordinal.jmul_le_jmul Ordinals.Ordinal.le_rfl
-        (Ordinals.Ordinal.le_of_lt (Measure.rep_large_lt l hwf a))) $$ Fg with Fg
+        (Ordinals.Ordinal.le_of_lt (Measure.rep_embed_lt_rep_large l hwf a))) $$ Fg with Fg
     imodintro
     iapply bigSepM_insert_delete.2
     isplitl [Fg]

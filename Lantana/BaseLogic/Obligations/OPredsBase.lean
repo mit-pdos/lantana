@@ -53,7 +53,8 @@ theorem modelFuel_one (ℓ : Layer) : modelFuel ℓ 1 = 1 +ₕ Measure.rep ℓ �
 theorem modelFuel_le_extend {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     modelFuel ℓ₁ μ ≤ modelFuel ℓ₂ 1 := by
   rw [modelFuel_one]
-  refine Ordinal.le_trans (le_fairMeasureUb _) (Ordinal.le_trans (Measure.rep_extend h _) ?_)
+  refine Ordinal.le_trans (le_fairMeasureUb _)
+    (Ordinal.le_trans (Measure.fairMeasureUb_rep_le_rep_extend h _) ?_)
   exact le_nadd_self _ _
 
 theorem modelFuel_mul_extend (ℓ : Layer) (μ : Measure) :
@@ -328,8 +329,8 @@ theorem witFuels_add [OWitGS_gen G] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fu
       oblFuel f ℓ₂ (μ * ▽) ==∗ witFuels k ℓ₁ α (insert F f (ℓ₂, μ)) := by
   unfold witFuels
   iintro ⟨%μ', %hα, Hb, HF, Hβ⟩ Hf
-  imod collectFuels_insert F f μ (Ordinal.le_trans hα (Measure.rep_extend h _)) $$ HF Hf
-    with HF
+  imod collectFuels_insert F f μ (Ordinal.le_trans hα (Measure.fairMeasureUb_rep_le_rep_extend h _))
+    $$ HF Hf with HF
   imodintro
   iexists μ'
   isplitr
