@@ -181,7 +181,7 @@ theorem family_runOne_step {tok : C → PROP} (htok : ∀ c, tok c ⊢ A.valid S
       wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
   unfold valid at htok
-  show iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
+  change iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
     ∀ v, A.post G c v -∗ Q v) ⊢ _
   iintro ⟨%c, Htok, %hc, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hc

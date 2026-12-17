@@ -87,7 +87,7 @@ theorem poll : Poll closedWp isQueue run where
     have useRun (q' : Val) :
         □ isQueue q' ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q')) ok :=
       (hg q').trans gwp_base
-    show □ isQueue q ⊢ pwp domain (dec slotInterp) ∅ g domain hl(v(&run) v(&q)) ok
+    change □ isQueue q ⊢ pwp domain (dec slotInterp) ∅ g domain hl(v(&run) v(&q)) ok
     iintro #Hq
     icases Hq with ⟨%l,%h,#Hinv⟩
     subst q

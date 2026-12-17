@@ -46,8 +46,7 @@ theorem not_valid_pending_op_shot : ¬✓ (pending • shot) := id
 
 theorem valid_shot_op_of_valid_op (hx : x = pending ∨ x = shot) (h : ✓ (x • z)) :
     ✓ (shot • z) := by
-  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;>
-    first | trivial | exact h.elim
+  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;> trivial
 
 theorem pending_shot : pending ~~> shot := by
   intro n mz h

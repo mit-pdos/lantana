@@ -136,7 +136,7 @@ theorem Theory.storedUpdate_intro {P : IProp I B GF} {E₁ E₂ : M} {p : Code L
     (h : ∀ G, T.Generated G → P ⊢ T.fupdAt G E₁ E₂ (p.pred G)) :
     P ⊢ T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) :=
   T.known_inject_intro (updatesValidity L masks) fun G hG => by
-    show P ⊢ T.fupdAt G E₁ E₂ (L.eval G p.form)
+    change P ⊢ T.fupdAt G E₁ E₂ (L.eval G p.form)
     rw [p.read]
     exact h G hG
 

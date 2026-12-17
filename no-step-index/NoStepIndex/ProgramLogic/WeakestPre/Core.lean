@@ -71,7 +71,7 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
 omit [BIAffine PROP] in
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
   intro W W' hW ⟨E, e, Φ⟩
-  show wpPre S d W (E, e, Φ) ⊢ wpPre S d W' (E, e, Φ)
+  change wpPre S d W (E, e, Φ) ⊢ wpPre S d W' (E, e, Φ)
   cases h : toVal e with
   | some v => rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
   | none =>

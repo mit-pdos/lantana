@@ -42,7 +42,7 @@ theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
 
 theorem dec_boxCode (G : Know) :
     level.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
-  show level.interp G 0 boxCode.form = _
+  change level.interp G 0 boxCode.form = _
   rw [level.interp_self]
   exact boxCode.read G
 

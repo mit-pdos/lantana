@@ -61,7 +61,7 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
   pointsToFrac_agree :=
     ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
   pointsToFrac_add {l q₁ q₂ v} := by
-    show ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
+    change ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
     rw [← HeapCam.fragFrac_op_fragFrac]
     exact ownOf_op
   heap_update {σ l v} v' :=

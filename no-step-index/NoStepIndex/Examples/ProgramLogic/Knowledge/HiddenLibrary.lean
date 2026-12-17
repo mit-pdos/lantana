@@ -119,7 +119,7 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec WProp (IName Nat) Ex
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep S (dec nativeOnlyInterp) ∅ (fun a => pwp S (dec nativeOnlyInterp) J ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
-  show iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
+  change iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep

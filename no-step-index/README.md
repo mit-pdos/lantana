@@ -699,7 +699,8 @@ Not done:
 From `no-step-index/`: `lake build` builds the package (its dependencies are read from
 `../.lake/packages`), and `scripts/check-all.sh` runs seven steps, each of which can fail:
 
-1. the build, with no warning and no `sorry`;
+1. the build, with no warning and no `sorry`, so with no finding of the linters that
+   `lakefile.toml` switches on;
 2. the layering (`scripts/check-layers.py`): the model reaches no program logic, the program logic
    no object language, each directory imports exactly its row of the table, `Model/Knowledge/`
    assumes no monotonicity outside its monotone case and the comparison of a monotone map with
@@ -720,6 +721,8 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 ## Conventions
 
 - Paths in comments and documents are relative to `NoStepIndex/`.
+- The package builds under the linters of Iris-Lean: the options of `lakefile.toml` are those of
+  `../lakefile.toml`.
 - The core declares in `NoStepIndex`, an example in `NoStepIndex.<Directory>.<File>`, and the
   documents cite an example so (`Knowledge.StoredTask.main_safe`). One exception, as the pattern of
   a third party's fragment: `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`).

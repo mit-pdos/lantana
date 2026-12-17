@@ -137,7 +137,7 @@ theorem worker_spec (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
   refine gwp_cofix_map (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
     (e := fun _ => hl(v(&worker) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g _ hg _ => ?_) ()
-  show invAt N r x ⊢ pwp S d J g S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
+  change invAt N r x ⊢ pwp S d J g S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
   hl_bind

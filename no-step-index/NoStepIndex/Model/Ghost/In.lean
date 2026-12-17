@@ -111,11 +111,11 @@ theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g
   by_cases h : s = r
   · subst h
     rw [point_snd_self]
-    show Component.inj (f s) = _
+    change Component.inj (f s) = _
     rw [hr, Component.inj_op]
     rfl
   · rw [point_snd_of_ne h, unit_right_id]
-    show Component.inj (f s) = _
+    change Component.inj (f s) = _
     rw [hs s h]
     rfl
 
