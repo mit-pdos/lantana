@@ -6,17 +6,17 @@ import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
 
-The closed-world statements of the HeapLang examples, stated once: a closed weakest precondition
-run from the empty heap leaves no thread stuck and a value returned by the main thread satisfies a
-pure `φ` (`pwp_adequacy_heap`), and a closed total weakest precondition terminates
-(`twp_total_heap`), over the base `HeapBase M` (the heap and any first-order ghost state `M`), at
-any ranks and any ghost state with invariants. HeapLang's state interpretation and the postcondition
-of its forked threads live in the base, so they fit at the least rank (`heapLangProgramRank`), the
-instance that the rank of a weakest precondition asks for (`ProgramRank`,
-`ProgramLogic/Ranks/WeakestPre.lean`).
+The closed-world statements of the HeapLang examples, stated once: a closed weakest precondition run
+from the empty heap leaves no thread stuck and a value returned by the main thread satisfies a pure
+`φ` (`pwp_adequacy_heap`), and a closed total weakest precondition terminates (`twp_total_heap`),
+over the base `HeapBase M` (the heap and any first-order ghost state `M`), at any ranks and any
+ghost state with invariants; `pwp_adequacy_nativeOnly` is the first at the world with native labels
+only. HeapLang's state interpretation and the postcondition of its forked threads live in the base,
+so they fit at the least rank (`heapLangProgramRank`), the instance that the rank of a weakest
+precondition asks for (`ProgramRank`, `ProgramLogic/Ranks/WeakestPre.lean`).
 
 ## Main statements
-`pwp_adequacy_heap`, `twp_total_heap` -/
+`pwp_adequacy_heap`, `pwp_adequacy_nativeOnly`, `twp_total_heap` -/
 
 noncomputable section
 

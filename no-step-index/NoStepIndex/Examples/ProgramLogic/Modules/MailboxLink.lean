@@ -5,10 +5,10 @@ import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 /-! # The application on the mailbox
 
 The link of the application of `Examples/ProgramLogic/Modules/Application.lean` with the mailbox:
-the facade `packageJobs` at the mailbox's `send` and its three providers, and the application at
-its `start` and `poll`, the proofs linked on the queue by knowledge. The application is safe from
-the empty heap (`application_safe`). No registration is assumed: the mailbox gives its jobs
-directly. -/
+the facade `packageJobs` at the mailbox's `send` and its three providers, and the application at its
+`start` and `poll`, the same proofs that `Examples/ProgramLogic/Modules/QueueLink.lean` links on the
+queue by knowledge. The application is safe from the empty heap (`application_safe`). No
+registration is assumed: the mailbox gives its jobs directly. -/
 
 noncomputable section
 

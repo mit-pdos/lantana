@@ -2,17 +2,17 @@ import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 
-Ghost state of rank `r` is built over the carrier of rank `r`, the propositions that fit at `r`,
-so a proposition about the ghost state of rank `r` itself is held by a label: an element of
+Ghost state of rank `r` is built over the carrier of rank `r`, the raw predicates on the world below
+`r`, so a proposition about the ghost state of rank `r` itself is held by a label: an element of
 `U (Carrier B GF r)` (`LabelAt`), for a family `U` of labels chosen by the client. The decoder
-`dec D` reads a label `x` of rank `r` as `D r x`, for an interpretation `D` supplied after the
-tower is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`,
-so it may speak of the cell that holds the label. A rank stores the image of `D` at it
-(`Storable`). A family may have a native label for each raw predicate (`NativeLabel`), and an
-interpretation that reads it as its lift (`ReadsNative`) stores every proposition that fits at
-the rank. `NativeOnly` has only native labels; `WithNative U'` adds them to the labels of `U'`. A
-library of ghost state that stores propositions is written for a type of labels and placed in the
-world by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
+`dec D` reads a label `x` of rank `r` as `D r x`, for an interpretation `D` supplied after the tower
+is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`, so it
+may speak of the cell that holds the label. A rank stores the image of `D` at it (`Storable`). A
+family may have a native label for each raw predicate (`NativeLabel`), and an interpretation that
+reads it as its lift (`ReadsNative`) stores every proposition that fits at the rank. `NativeOnly`
+has only native labels; `WithNative U'` adds them to the labels of `U'`. A library of ghost state
+that stores propositions is written for a type of labels and placed in the world by
+`GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
 
 ## Main statements
 `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`,

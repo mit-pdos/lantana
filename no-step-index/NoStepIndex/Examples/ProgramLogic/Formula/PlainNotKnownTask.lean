@@ -15,7 +15,7 @@ invariant is allocated from a cell (`boxInv_inhabited`). So no rule turns the pl
 precondition of a task into its known claim, no knowledge equals at the call claims its plain
 weakest preconditions, and none equals its validity. A limit of `docs/two-foundations.md` §5.
 
-Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_wp`, `ne_valid` -/
+Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_wp`, `ne_valid`. -/
 
 noncomputable section
 

@@ -6,11 +6,11 @@ import Iris.Algebra.Updates
 
 /-! # The registry cell of one invariant name
 
-`Cell K`, the resource of one invariant name for any type `K` of labels: a one-shot label
-(pending, then a label agreed for ever), a disabled token and an enabled token, each exclusive.
-It is built from library algebras, so it is a discrete unital resource algebra by instance
-search; the laws here are all that the invariant library needs of a cell. A cell for every name
-makes the cells of a registry (`Model/Inv/Cells.lean`). -/
+`Cell K`, the resource of one invariant name for any type `K` of labels: a one-shot label (pending,
+then a label agreed for ever) and two exclusive tokens, a disabled one and an enabled one. It is
+built from library algebras, so it is a discrete unital resource algebra by instance search; the
+laws here are all that the invariant library needs of a cell. A cell for every name makes the cells
+of a registry (`Model/Inv/Cells.lean`). -/
 
 noncomputable section
 

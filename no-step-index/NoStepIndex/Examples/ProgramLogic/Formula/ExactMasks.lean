@@ -3,15 +3,16 @@ import NoStepIndex.ProgramLogic.Formula.Import
 /-! # The masks above, and exact masks
 
 The mask map above (`MaskMap.above`) reads every code with all the names of the ranks from
-`Rank.succ r` to `r'` (`nspace_subset_mask`), so no code is read inside a mask that leaves out an
-inhabited namespace of the rank `r'` (`not_mask_subset_diff`): a call of a claim whose mask must
-lie there is made after the invariant is closed. The mask map whose codes are sets of names, each
-read as its part below `Rank.succ r` (`project`), reads every mask of its domain exactly
-(`project_mask`); read in the same way at a higher rank it reads every code as a larger set
-(`project_above`), so installed with the calls at both levels it serves the import at a level made
-by `Level.above` all the same (`project_import`). See `docs/two-foundations.md` §5.
+`Rank.succ r` to `r'`, among them every namespace of the rank `r'` (`nspace_subset_mask`), so no
+code is read inside a mask that leaves out an inhabited namespace of the rank `r'`
+(`not_mask_subset_diff`): a call of a claim whose mask must lie there is made after the invariant is
+closed. The mask map whose codes are sets of names, each read as its part below `Rank.succ r`
+(`project`), reads every mask of its domain exactly (`project_mask`); read in the same way at a
+higher rank it reads every code as a larger set (`project_above`), so installed with the calls at
+both levels it serves the import at a level made by `Level.above` all the same (`project_import`).
+See `docs/two-foundations.md` §5.
 
-Main statements: `not_mask_subset_diff`, `project_mask`, `project_above` -/
+Main statements: `not_mask_subset_diff`, `project_mask`, `project_above`. -/
 
 namespace NoStepIndex
 namespace Formula.ExactMasks

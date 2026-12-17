@@ -12,7 +12,7 @@ This is the limit that the first foundation removes: in the tower a label of a r
 proposition that fits at the rank above it, ghost state included (`docs/two-foundations.md` §2,
 and §3, "What it cannot do").
 
-Main statements: `alloc_of_base`, `ne_diagonal` -/
+Main statements: `alloc_of_base`, `ne_diagonal`. -/
 
 noncomputable section
 

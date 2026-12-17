@@ -11,7 +11,7 @@ at a result that the call never returns the postcondition at the top knowledge h
 at what is known does not. So the hypothesis of `Claims.known_le_known` on the ambient
 specification is stronger than closing it. A limit of `docs/two-foundations.md` §3.
 
-Main statements: `licence_closed`, `not_licence_le` -/
+Main statements: `licence_closed`, `not_licence_le`. -/
 
 noncomputable section
 

@@ -4,11 +4,12 @@ import NoStepIndex.Model.Formula.Masks
 
 /-! # The formula layer at small worlds
 
-Tests of `Model/Formula/`, with no program. The native label and the registry of a formula world
-are found by instance search at a signature with no ask and at one whose data live in a smaller
-universe than the carrier; the injections of a fragment compute at a concrete slot, are injective,
-and separate two installations of one fragment; and two toy validities installed in a toy theory
-have their dispatch law by `rfl`, their introduction and their use, which nest. -/
+Tests of `Model/Formula/`, with no program. The native label and the registry of a formula world are
+found by instance search at a signature with no ask and at one whose data live in a smaller universe
+than the carrier; the injections of a fragment compute at a concrete slot, are injective, and
+separate two installations of one fragment; and two toy validities installed in a toy theory have
+their dispatch law by `rfl`, their introduction and their use, which nest, and instance search finds
+that the interpretation at what is known is stratified. -/
 
 noncomputable section
 

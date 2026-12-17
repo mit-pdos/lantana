@@ -3,17 +3,17 @@ import Ordinals.Ordinal.Constructions
 
 /-! # Rank orders
 
-The ranks of the tower: a well-founded linear order with a maximum, a successor above every rank
-and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply
-and `Nat` and the ordinals keep their own order. The laws of the successor and of the least rank,
-and the instances for `Nat` and `Ordinals.Ordinal`. -/
+The ranks of the tower: a well-founded linear order with binary maxima, a successor above every rank
+and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply and
+`Nat` and the ordinals keep their own order. The laws of the successor and of the least rank, and
+the instances for `Nat` and `Ordinals.Ordinal`. -/
 
 namespace NoStepIndex
 
 universe u v
 
-/-- A rank order: a well-founded linear order with a maximum, a successor above every rank and a
-least rank. -/
+/-- A rank order: a well-founded linear order with binary maxima, a successor above every rank and
+a least rank. -/
 class Rank (I : Type u) extends LT I, LE I, Max I, Std.IsLinearOrder I, Std.LawfulOrderLT I,
     Std.LawfulOrderMax I where
   /-- The strict order is well-founded: recursion and induction on ranks. -/

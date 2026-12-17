@@ -10,7 +10,7 @@ program logic (`body_wp`), and the indexed rule over `Bool` makes both tasks tog
 (`register_pair`). On the queue by knowledge, a program puts the first into a queue and runs it,
 safe from the empty heap (`main_safe`). See `docs/two-foundations.md` §5.
 
-Main statements: `register_pair`, `main_safe` -/
+Main statements: `register_pair`, `main_safe`. -/
 
 noncomputable section
 

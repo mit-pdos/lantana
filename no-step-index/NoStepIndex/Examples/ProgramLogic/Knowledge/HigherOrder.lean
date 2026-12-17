@@ -15,7 +15,7 @@ calls `twice` under an evaluation context with a callback that calls `twice` its
 (`twice_step`), so the client is closed by `CallSpec.pwp_close` (`client_closed`) and safe
 (`client_safe`). See `docs/two-foundations.md` §3, "The guard".
 
-Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe` -/
+Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 
 noncomputable section
 

@@ -13,7 +13,7 @@ the empty heap, where the load is stuck. So no rule turns the plain weakest prec
 known claim in a negative position (`not_negative_elim_plain`) or through a wand
 (`not_known_wand_of_plain_wand`); the rules that give a known claim ask for a plain weakest
 precondition at every generated knowledge (`Theory.known_of_plain`). At the level of lattices the
-same fact is `TwoClaims.second_not_known`.
+same fact is `Foundations.TwoClaims.second_not_known`.
 
 The load is stuck on the empty heap; the conversion fails also for a task that takes a step on
 every heap (`Examples/ProgramLogic/Formula/PlainNotKnownTask.lean`).
