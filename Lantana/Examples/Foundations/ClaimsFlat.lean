@@ -23,7 +23,7 @@ namespace Lantana.Foundations.ClaimsFlat
 
 open Iris Iris.BI Lantana NoStepIndex NoStepIndex.Flat
 open Iris.ProgramLogic (toVal Language EvContext)
-open Lantana.Foundations.Claims (loopClaims loop_consistent loop_lwp)
+open Lantana.Foundations.Claims (loopClaims loop_consistent)
 
 universe u
 
@@ -52,17 +52,17 @@ variable [Inhabited State] (ς : ThreadId → Expr → Logic GS) [∀ i, PureExe
 
 include hkeep hng in
 /-- The knowledge that holds the handle of the invariant is consistent, at the flat model. -/
-theorem flat_consistent :
+theorem consistent :
     (loopClaims flatDec ς loop hloop).Consistent s ∅ fun _ => invL N () :=
   loop_consistent flatDec () (fun G => iprop(□ G ())) flatDec_read
     (fun _ => intuitionistically_elim) ς loop hloop hkeep hng N
 
 include hkeep hng N in
 /-- The loop runs at the flat model, at the decoder at what is known. -/
-theorem flat_loop_lwp (i : ThreadId) :
+theorem loop_lwp (i : ThreadId) :
     letI := flatDec ((loopClaims flatDec ς loop hloop).known s ∅)
     ς i loop ∗ thCarriers i ∅ ⊢ lWP loop @ s; i; ⊤ {{ (fun _ => iprop(True)) }} :=
-  loop_lwp flatDec () (fun G => iprop(□ G ())) flatDec_read
+  Claims.loop_lwp flatDec () (fun G => iprop(□ G ())) flatDec_read
     (fun _ => intuitionistically_elim) ς loop hloop hkeep hng N (fun _ => .rfl) i
 
 end Lantana.Foundations.ClaimsFlat

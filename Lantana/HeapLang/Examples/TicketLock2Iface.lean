@@ -83,7 +83,7 @@ variable {J : lwp.CallSpec Exp Val GF} {r₁ g₁ : lwp.Hyp Exp Val GF}
 
 /-- `init` against every `J` that contains `initSpec μi`: `TicketLock2.init_spec` at the
 measure `μi`. -/
-theorem init_specX (μi : Measure) [h : (initSpec μi).Sub J] (ℓ : Layer) (i : ThreadId)
+theorem initSpec_call (μi : Measure) [h : (initSpec μi).Sub J] (ℓ : Layer) (i : ThreadId)
     (G : OblIds) (C : List ECtxItem) :
     ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           Obl.fuels G μi }}}
@@ -101,7 +101,7 @@ theorem init_specX (μi : Measure) [h : (initSpec μi).Sub J] (ℓ : Layer) (i :
 
 /-- `acquire` against every `J` that contains `acquireSpec μa`: `TicketLock2.acquire_spec` at
 the measure `μa`. -/
-theorem acquire_specX (μa : Measure) [h : (acquireSpec μa).Sub J] (m : Measure) (i : ThreadId)
+theorem acquireSpec_call (μa : Measure) [h : (acquireSpec μa).Sub J] (m : Measure) (i : ThreadId)
     (G : OblIds) (tl : Val) (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (R : IProp GF)
     {r : GF.I} [HasRank R r] (C : List ECtxItem) :
     ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗
@@ -122,7 +122,7 @@ theorem acquire_specX (μa : Measure) [h : (acquireSpec μa).Sub J] (m : Measure
 
 /-- `release` against every `J` that contains `releaseSpec μr`: `TicketLock2.release_spec` at
 the measure `μr`. -/
-theorem release_specX (μr : Measure) [h : (releaseSpec μr).Sub J] (i : ThreadId) (G : OblIds)
+theorem releaseSpec_call (μr : Measure) [h : (releaseSpec μr).Sub J] (i : ThreadId) (G : OblIds)
     (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗

@@ -69,7 +69,7 @@ abbrev ℓq : Layer := 2
 /-- The layer of the flag's obligation. -/
 abbrev ℓf : Layer := ℓq.succ.succ
 
-theorem ℓq_cond : (1 : Layer) < ℓq := Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)
+theorem one_lt_ℓq : (1 : Layer) < ℓq := Ordinals.Ordinal.ofNat_lt_ofNat_iff.mpr (by decide)
 
 theorem one_le_ℓf : (1 : Layer) ≤ ℓf :=
   (Ordinals.Ordinal.ofNat_le_ofNat_iff (m := 1) (n := 4)).mpr (by decide)
@@ -166,7 +166,7 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
       iexists 1
       isplitr
       · ipureintro
-        exact ℓq_cond
+        exact one_lt_ℓq
       iexists 100 + (μs + putMeasure (taskRank F))
       imodintro
       unfold Task.taskAt
@@ -270,7 +270,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     (fun ql γ => TaskQueue.runs_taskQ (taskRank F) ql γ ℓq) $$ [HT HK HG Fti]
   · iframe
     ipureintro
-    exact Ordinals.Ordinal.le_of_lt ℓq_cond
+    exact Ordinals.Ordinal.le_of_lt one_lt_ℓq
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_pures

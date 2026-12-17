@@ -57,7 +57,7 @@ def loopWorld : lwp.WorldClaims Expr Val GF Unit (Rank.succ r) where
 include hkeep hng in
 /-- The claim is known at the rank `Rank.succ r` from the handle of the invariant, which fits there.
 -/
-theorem tower_knownAt :
+theorem knownAt :
     invL N ((GF).label r n₀) ⊢ (loopWorld r ς loop hloop).known s ∅ () :=
   lwp.Claims.knownAt_intro HasRank.fits fun G _ =>
     loop_valid _ _ (fun G => floor (Rank.succ r) iprop(□ G ()))
@@ -68,12 +68,12 @@ include n₀ hkeep hng N in
 /-- The claim is run at the rank: at the invariant state at what is known at `Rank.succ r`, a thread
 allocates the invariant of rank `r` with the claim that is known there and runs the loop by the
 plain judgment. -/
-theorem tower_loop_lwp (i : ThreadId) :
+theorem loop_lwp (i : ThreadId) :
     letI := (loopWorld r ς loop hloop).invGS s ∅
     ς i loop ∗ thCarriers i ∅ ⊢ lWP loop @ s; i; ⊤ {{ (fun _ => iprop(True)) }} :=
   loop_lwp_of _ _ (fun G => floor (Rank.succ r) iprop(□ G ()))
     ((loopWorld r ς loop hloop).dec_label · r n₀) ς loop hloop N _
-    lwp.WorldClaims.known_consistent (tower_knownAt r n₀ ς loop hloop hkeep hng N)
+    lwp.WorldClaims.known_consistent (knownAt r n₀ ς loop hloop hkeep hng N)
     (floor_intro (lwp.WorldClaims.fits_known ()).intuitionistically .rfl) i
 
 end Lantana.Foundations.ClaimsTower

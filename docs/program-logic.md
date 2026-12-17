@@ -461,7 +461,7 @@ The ticket lock is a library of three operations
 (`Lantana/HeapLang/Examples/TicketLock2Iface.lean`): `initSpec`, `acquireSpec` and `releaseSpec`
 are specifications by triples with the pre- and postconditions of the lock's specifications, and
 `lockSpec μi μa μr` is their union.  A client calls them by their triples at any `J` that
-contains them (`init_specX`, `acquire_specX`, `release_specX`), and `lockSpec_implemented` states
+contains them (`initSpec_call`, `acquireSpec_call`, `releaseSpec_call`), and `lockSpec_implemented` states
 that the lock implements `lockSpec μi μa μr` at some measures of the three calls.  The client
 and the contended client (`Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean`,
 `Lantana/HeapLang/Examples/TicketLock2IfaceContended.lean`) are proved against

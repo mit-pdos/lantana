@@ -27,8 +27,8 @@ open Lantana.HeapLang.Examples.TicketLock2Client (main v42 returnN lockN someFai
   clientSpec gMain gMain_external_subset tp0 σ0)
 open Lantana.HeapLang.Examples.TicketLock2Client.Budgeted (mainDepth mainLayer mainRes
   mainRes_hasRank guar_mainRes)
-open Lantana.HeapLang.Examples.TicketLock2Iface.Budgeted (lockSpec init_specX acquire_specX
-  release_specX lockSpec_implemented)
+open Lantana.HeapLang.Examples.TicketLock2Iface.Budgeted (lockSpec initSpec_call acquireSpec_call
+  releaseSpec_call lockSpec_implemented)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specification -/
@@ -39,7 +39,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /-- The client against the lock's specification, with units:
 `TicketLock2Client.Budgeted.main_spec` at `lWP[lockSpec ∪ J]`, for every `J`. -/
-theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId)
+theorem main_spec_call {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId)
     (kr kc : OblId) :
     ⊢@{IProp GF} l⟦lockSpec ∪ J⟧{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗
           thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ Budget.unit {kr, kc} L mainDepth ∗
@@ -54,7 +54,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   gas_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   gas_unit HB : initDepth
-  iapply init_specX L 1 i {kr, kc} _ $$ [HT HG HB]
+  iapply initSpec_call L 1 i {kr, kc} _ $$ [HT HG HB]
   · iframe
   iintro %tl %γ ⟨HT, HG, CF, Hmk⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
@@ -77,7 +77,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   gas_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   gas_unit HB : acquireDepth
-  iapply acquire_specX L i {kr} tl γ (.own 1) 1 h iprop(True) _ $$ [HT HK HG HB CF]
+  iapply acquireSpec_call L i {kr} tl γ (.own 1) 1 h iprop(True) _ $$ [HT HK HG HB CF]
   · iframe HT HK HG HB CF
     iexact Hfl
   iintro %κu ⟨HT, %hκu, HK, HG, Kκu, Fκu, -, Htok, -⟩
@@ -87,7 +87,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   gas_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   gas_unit HB : releaseDepth at 0
-  iapply release_specX 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
+  iapply releaseSpec_call 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
     $$ [HT HK HG HB Kκu Htok]
   · iframe HT HK HG HB Kκu Htok
     isplitr
@@ -130,7 +130,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
         lwp.liftTerm i (fun _ v => iprop(⌜v = v42⌝)) v }}} := by
   iintro %Φ !> Hpre HΦ
   iapply lockSpec_implemented
-  iapply main_specX L h i kr kc $$ Hpre HΦ
+  iapply main_spec_call L h i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them. -/

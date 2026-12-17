@@ -29,7 +29,7 @@ open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (Runs putMeasure)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
-  ℓq_cond taskRank decrRes mainPost rMain rQueue tp0 σ0)
+  one_lt_ℓq taskRank decrRes mainPost rMain rQueue tp0 σ0)
 open Lantana.HeapLang.Examples.QueueEnvelope (QueueKey RunData runRes retRes taskFamily isClaimQueue
   runs_of_lwp runs_or isTask_taskFamily)
 open Lantana.HeapLang.Examples.QueueClient (decrClaim decrClaim_lwp isTask_decrReentrant
@@ -158,7 +158,7 @@ theorem isTask_submitDecr (Γ : QueueKey → IProp GF) (hΓ : ∀ c, submitClaim
       Task.isTask (taskRank Flag.spec) (taskFamily Γ q ℓq) ℓq submitDecr (vArg q z n) {k} :=
   isTask_taskFamily (taskRank Flag.spec) Γ q ℓq
     ⟨submitDecr, vArg q z n, {k}, 1, submitMeasure (GF := GF)⟩
-    (· = hl_val(#())) HasRank.fits ℓq_cond fun x => by
+    (· = hl_val(#())) HasRank.fits one_lt_ℓq fun x => by
       refine BIBase.Entails.trans ?_ (hΓ (submitKey (GF := GF) q z k n x))
       unfold submitClaim
       iintro H

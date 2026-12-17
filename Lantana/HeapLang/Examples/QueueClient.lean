@@ -31,7 +31,7 @@ open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec putMeasure)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
-  ℓq_cond one_le_ℓf one_le_ℓf_succ taskRank decrRes mainPost rMain rQueue gMain
+  one_lt_ℓq one_le_ℓf one_le_ℓf_succ taskRank decrRes mainPost rMain rQueue gMain
   gMain_external_subset tp0 σ0)
 open Lantana.HeapLang.Examples.QueueEnvelope (QueueKey TaskData RunData runRes retRes taskFamily
   isClaimQueue ClaimsRun runs_of_lwp isTask_taskFamily)
@@ -72,7 +72,7 @@ theorem isTask_decrReentrant (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClai
     decrRes Flag.spec k z n ⊢
       Task.isTask (taskRank Flag.spec) (taskFamily Γ q ℓq) ℓq decrReentrant (vArg q z n) {k} :=
   isTask_taskFamily (taskRank Flag.spec) Γ q ℓq (decrData (GF := GF) q z k n) (· = hl_val(#()))
-    HasRank.fits ℓq_cond fun x => by
+    HasRank.fits one_lt_ℓq fun x => by
       refine BIBase.Entails.trans ?_ (hΓ (decrKey (GF := GF) q z k n x))
       unfold decrClaim
       iintro H
@@ -301,7 +301,7 @@ theorem main_spec (hΓ : ∀ c, decrClaim c ⊢ Γ c) (hrun : ClaimsRun (taskRan
     (fun ql γ => runs_of_lwp (taskRank Flag.spec) Γ hrun ql γ ℓq) $$ [HT HK HG Fti]
   · iframe
     ipureintro
-    exact Ordinals.Ordinal.le_of_lt ℓq_cond
+    exact Ordinals.Ordinal.le_of_lt one_lt_ℓq
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp

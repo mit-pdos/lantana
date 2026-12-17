@@ -84,7 +84,7 @@ section Triples
 variable {J : lwp.CallSpec Exp Val GF} {r₁ g₁ : lwp.Hyp Exp Val GF}
 
 /-- `init` against every `J` that contains `initSpec`: `TicketLock2.Budgeted.init_spec`. -/
-theorem init_specX [h : initSpec.Sub J] (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
+theorem initSpec_call [h : initSpec.Sub J] (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
           Budget.unit G L initDepth }}}
@@ -102,7 +102,7 @@ theorem init_specX [h : initSpec.Sub J] (L : Layer) (ℓ : Layer) (i : ThreadId)
 
 /-- `acquire` against every `J` that contains `acquireSpec`:
 `TicketLock2.Budgeted.acquire_spec`. -/
-theorem acquire_specX [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
+theorem acquireSpec_call [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) (hL : ℓ +ₕ ω ≤ L) (R : IProp GF) {r : GF.I}
     [HasRank R r] (C : List ECtxItem) :
     ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&acquire) v(&tl)) ∗ thKids i G ∗
@@ -126,7 +126,7 @@ theorem acquire_specX [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : Ob
 
 /-- `release` against every `J` that contains `releaseSpec`:
 `TicketLock2.Budgeted.release_spec`. -/
-theorem release_specX [h : releaseSpec.Sub J] (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
+theorem releaseSpec_call [h : releaseSpec.Sub J] (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
     (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId) (C : List ECtxItem) :
     ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&release) v(&tl)) ∗ thKids i G ∗
           thCarriers i G ∗ Budget.unit G L releaseDepth ∗ ⌜κu ∈ G⌝ ∗ oblKids κu ∅ ∗

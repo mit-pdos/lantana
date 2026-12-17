@@ -46,7 +46,7 @@ theorem gCrash_external_subset : gCrash ⊆ finishedOrCrashed :=
 section Init
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
-theorem guar_finallyI (k : OblId) :
+theorem guar_finallyI_doneOrCrashed (k : OblId) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
   unfold gCrash
   exact IntoGuarAt.into_guar
@@ -171,7 +171,7 @@ theorem worker_init (N m : Nat) :
   imodintro
   iexists _, ⟨finallyI (oblN.@k) k 1 doneOrCrashed, HasRank.fits⟩
   isplitr
-  · iapply guar_finallyI
+  · iapply guar_finallyI_doneOrCrashed
   iframe Uk
   iintro Uk
   imod inv_alloc invN ⊤ (crashInv k ({k} ∪ T) fun j => if j = k then c else kids j)
