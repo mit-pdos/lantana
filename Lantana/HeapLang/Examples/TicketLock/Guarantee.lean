@@ -76,36 +76,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 omit [TicketLockG GF] in
-/-- Dropping the left resource of a separating conjunction. -/
-theorem guar_sep_drop {P Q : IProp GF} {r t : GF.I} [HasRank Q r] [HasRank iprop(P ∗ Q) t]
-    {G : TrProp (EventCfg Exp State Empty)} (hr : r ≤ t) (h : ⊢ Q ⊨ₜ G) :
-    ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
-  refine h.trans ?_
-  iintro #HG
-  iapply guar_mono hr $$ [] HG
-  imodintro
-  iintro ⟨-, HQ⟩
-  iexact HQ
-
-omit [TicketLockG GF] in
-/-- Dropping the right resource of a separating conjunction. -/
-theorem guar_sep_drop_right {P Q : IProp GF} {r t : GF.I} [HasRank P r] [HasRank iprop(P ∗ Q) t]
-    {G : TrProp (EventCfg Exp State Empty)} (hr : r ≤ t) (h : ⊢ P ⊨ₜ G) :
-    ⊢@{IProp GF} iprop(P ∗ Q) ⊨ₜ G := by
-  refine h.trans ?_
-  iintro #HG
-  iapply guar_mono hr $$ [] HG
-  imodintro
-  iintro ⟨HP, -⟩
-  iexact HP
-
-omit [TicketLockG GF] in
-/-- A pure fact, read as a weaker one. -/
-theorem guar_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
-    ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (⌜ψ⌝ₜ : TrProp (EventCfg Exp State Empty)) :=
-  (guarAt_pure φ).trans (guarAt_weaken (fun _ => h))
-
-omit [TicketLockG GF] in
 theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) {r : GF.I} [HasRank R r] :
     ⊢@{IProp GF} released curr c R ⊨ₜ (ptsSpec curr q34 (vz (c + 1)) ∧ₜ ⌜True⌝ₜ) := by
   unfold released
@@ -135,10 +105,10 @@ theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
     iintro %ℓ
     iapply guarAt_exists_ghost
     iintro %κ
-    iapply guar_sep_drop Rank.le_rfl
-    iapply guar_sep_drop Rank.le_rfl
-    iapply guar_sep_drop Rank.le_rfl
-    iapply guar_sep_drop_right Rank.le_rfl
+    iapply guarAt_sep_drop_left
+    iapply guarAt_sep_drop_left
+    iapply guarAt_sep_drop_left
+    iapply guarAt_sep_drop_right
     iapply guar_finally_released
 
 theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
@@ -157,11 +127,11 @@ theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
   · iapply guarAt_stateFact
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_stateFact
-  iapply guar_sep_drop Rank.le_rfl
-  iapply guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
-  iapply guar_sep_drop Rank.le_rfl
+  · iapply guarAt_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
+  iapply guarAt_sep_drop_left
   iapply guar_holderSt
 
 theorem guar_lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
@@ -182,10 +152,10 @@ theorem guar_lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) {r : GF.
   · iapply guarAt_true
   iapply guarAt_exists_ghost
   iintro %κ
-  iapply guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_stateFact
-  iapply guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
   iapply guar_finally_released
 
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :

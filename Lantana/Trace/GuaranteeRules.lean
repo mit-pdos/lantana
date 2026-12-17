@@ -101,6 +101,11 @@ theorem guarAt_pure (φ : Prop) :
   iapply record_of_forall
   exact fun _ => hφ
 
+/-- A pure fact, read as a weaker one. -/
+theorem guarAt_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
+    ⊢@{PROP} iprop(⌜φ⌝) ⊨ₜ[s] (⌜ψ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+  (guarAt_pure φ).trans (guarAt_weaken fun _ => h)
+
 theorem guarAt_and : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∧ Q) ⊨ₜ[s] (G₁ ∧ₜ G₂) := by
   iintro #HG₁ #HG₂
   iapply guarAt_intro
@@ -133,6 +138,14 @@ theorem guarAt_sep : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∗ 
   isplit
   · iexact R₁
   · iexact R₂
+
+/-- Dropping the left resource of a separating conjunction. -/
+theorem guarAt_sep_drop_left : (Q ⊨ₜ[s] G) ⊢ iprop(P ∗ Q) ⊨ₜ[s] G :=
+  guarAt_of_entails sep_elim_right
+
+/-- Dropping the right resource of a separating conjunction. -/
+theorem guarAt_sep_drop_right : (P ⊨ₜ[s] G) ⊢ iprop(P ∗ Q) ⊨ₜ[s] G :=
+  guarAt_of_entails sep_elim_left
 
 theorem guarAt_or : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∨ Q) ⊨ₜ[s] (G₁ ∨ₜ G₂) := by
   iintro #HG₁ #HG₂

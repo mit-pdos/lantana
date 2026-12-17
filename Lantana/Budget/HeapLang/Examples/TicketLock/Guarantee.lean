@@ -47,10 +47,10 @@ theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
     iintro %ℓ
     iapply guarAt_exists_ghost
     iintro %κ
-    iapply guar_sep_drop Rank.le_rfl
-    iapply guar_sep_drop Rank.le_rfl
-    iapply guar_sep_drop Rank.le_rfl
-    iapply guar_sep_drop_right Rank.le_rfl
+    iapply guarAt_sep_drop_left
+    iapply guarAt_sep_drop_left
+    iapply guarAt_sep_drop_left
+    iapply guarAt_sep_drop_right
     iapply guar_finally_released
 
 theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
@@ -69,11 +69,11 @@ theorem guar_lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
   · iapply guarAt_stateFact
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_stateFact
-  iapply guar_sep_drop Rank.le_rfl
-  iapply guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
-  iapply guar_sep_drop Rank.le_rfl
+  · iapply guarAt_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
+  iapply guarAt_sep_drop_left
   iapply guar_holderSt
 
 theorem guar_lockInv (γt γo γc γa : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}

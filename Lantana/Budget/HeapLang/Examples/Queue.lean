@@ -781,9 +781,9 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Obl
   iintro %tl
   iapply guar_and (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_pure
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
   iapply TicketLock.Budgeted.guar_isFairLockAlive
 
 /-- Clients see the queue's guarantee, not its invariant. -/
@@ -804,10 +804,10 @@ theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IP
   iintro %tl
   iapply guar_and (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_pure
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
   iapply TicketLock.Budgeted.guar_isFairLockAlive
 
 end Guarantee
