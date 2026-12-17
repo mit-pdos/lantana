@@ -35,7 +35,7 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP}
 
 /-! ## Always -/
 
-section
+section Always
 variable [TemporalInterp_gen Expr State Event PROP]
 
 omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
@@ -68,7 +68,7 @@ instance intoAcc_alwaysIGuarAt (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stor
       iapply fupd_mono true_emp.1
       iapply Hclose $$ HP
 
-end
+end Always
 
 /-! ### Registration and allocation
 
@@ -149,7 +149,7 @@ end Register
 
 /-! ## Until -/
 
-section
+section Fractions
 variable [TemporalInterp_gen Expr State Event PROP]
 
 /-! ### Fractions -/
@@ -176,11 +176,11 @@ theorem untilIGuar_frac_add {s s' : Lv} {G₁ G₂ G₁' G₂' : TrProp (EventCf
   ipureintro
   exact hQ
 
-end
+end Fractions
 
 /-! ### Allocation -/
 
-section Register
+section Until
 variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
 
 /-- The persistent part of an until on the obligation `k`, held in full, at the level `s`,
@@ -257,12 +257,7 @@ theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure
   iintro %E' %N' %s %P' %Q' %G₁ %G₂ %c %_ %hQ HG₁ HP
   iapply untilIGuar_init hQ $$ Oa HG₁ HP
 
-end Register
-
 /-! ### Done untils -/
-
-section
-variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
 
 omit [TemporalRegister_gen Expr State Event PROP] in
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
@@ -912,7 +907,7 @@ theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
   iexists c k, inferInstance
   iexact U
 
-end
+end Until
 
 end Rules
 

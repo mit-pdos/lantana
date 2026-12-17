@@ -35,7 +35,7 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 
 /-! ## Always -/
 
-section
+section Always
 variable [TemporalInterp Expr State Event GF]
 
 omit [TemporalInterp Expr State Event GF]
@@ -95,7 +95,7 @@ instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     rw [alwaysI_eq]
     exact (intoAcc_alwaysIGuar N P _ E).into_acc
 
-end
+end Always
 
 /-! ### Registration and allocation
 
@@ -137,7 +137,7 @@ end Register
 
 /-! ## Until -/
 
-section
+section Fractions
 variable [TemporalInterp Expr State Event GF]
 
 /-! ### Fractions -/
@@ -165,11 +165,11 @@ theorem finallyI_frac_split {r' : GF.I} [HasRank Q r'] {q₁ q₂ : Qp} (h : q =
     finallyI N k q Q ⊢ finallyI N k q₁ Q ∗ finallyI N k q₂ Q :=
   untilI_frac_split h
 
-end
+end Fractions
 
 /-! ### Allocation -/
 
-section Register
+section Until
 variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
 
 theorem untilI_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
@@ -231,12 +231,7 @@ theorem finallyI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) 
   ipureintro
   trivial
 
-end Register
-
 /-! ### Done untils -/
-
-section
-variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
 
 omit [TemporalRegister Expr State Event GF] in
 theorem untilIDone_init {r' : GF.I} [HasRank Q r'] (p : Parent) (K : OblIds) (hk : k ∈ K) :
@@ -563,7 +558,7 @@ theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (p : Parent)
   imodintro
   iexact H
 
-end
+end Until
 
 end Rules
 
