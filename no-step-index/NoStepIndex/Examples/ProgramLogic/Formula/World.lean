@@ -36,7 +36,7 @@ abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})
 /-- The full mask: every name below the rank `1`. -/
 abbrev full : Mask := MaskAt.full 0
 
-/-- The elements of the binder codes, with no added type constructor. -/
+/-- The elements of the type codes, with no added type constructor. -/
 abbrev El : Type 1 → Ty TyOps.none.{0} → Type 1 := Ty.El
 
 /-- The node fragments of the world: the handles of invariants and the connectives. -/
@@ -88,7 +88,7 @@ abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground (algeb
 /-- The handles are installed at the level. -/
 instance : Handles level := ⟨⟨rfl⟩⟩
 
-/-- The connectives are installed at the level, over the binder codes `Ty TyOps.none`. -/
+/-- The connectives are installed at the level, over the type codes `Ty TyOps.none`. -/
 instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The mask map: the masks are the sets of names they are. -/

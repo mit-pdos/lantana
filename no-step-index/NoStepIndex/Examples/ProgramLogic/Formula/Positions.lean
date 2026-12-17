@@ -80,8 +80,8 @@ theorem wrapper_run_known :
     l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=
   (wrapper_known l f p).trans (theory.mixed_elim .rfl)
 
-/-- A call that opens no invariant gives a known claim: the world of every generated knowledge
-extends the empty one (`Theory.known_of_fupdLe`). -/
+/-- A call that opens no invariant gives a known claim: the domain and decoder at every generated
+knowledge extend the empty domain (`Theory.known_of_fupdLe`). -/
 theorem known_of_isolated : isolated f ⊢ World.known (callbackClaim f success) :=
   theory.known_of_fupdLe (S₀ := NSet.empty) (E₀ := NSet.empty)
     (fun _ _ => FUpdLe.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)

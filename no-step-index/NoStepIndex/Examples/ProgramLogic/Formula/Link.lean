@@ -6,7 +6,7 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 The callback of `Examples/ProgramLogic/Formula/Client.lean`, proved once at an abstract
 signature, linked at the world of the examples and at a world its author did not know
 (`docs/two-foundations.md` §5, "What a user gets"): a signature of three fragments, one of them,
-the conjunction, defined here by a third party, with binder codes extended by a type constructor
+the conjunction, defined here by a third party, with type codes extended by a type constructor
 `Option` of that party, and the calls as the one ask. Linking is instantiation: a library states
 the fragments and validities it needs by their installation classes and reasons by their rules,
 so the same closed statement holds at both worlds (`exchange_safe`); nothing relates the two
@@ -86,13 +86,13 @@ def optionOps : TyOps.{0} where
   Pos _ := PUnit
   act _ args _ := Option (args ⟨⟩)
 
-/-- `Option` of a binder code. -/
+/-- `Option` of a type code. -/
 abbrev option (a : Ty optionOps) : Ty optionOps := .app ⟨⟩ fun _ => a
 
 /-- The masks: the sets of names below the rank `1`. -/
 abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})
 
-/-- The elements of the binder codes, with the type constructor `Option`. -/
+/-- The elements of the type codes, with the type constructor `Option`. -/
 abbrev El : Type 1 → Ty optionOps → Type 1 := Ty.El
 
 /-- The slots of the node signature. -/
@@ -150,7 +150,7 @@ def algebras : (i : NodeSlot) → Algebra nodes asks Base GF (0 : Ordinal.{0}) (
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
 abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
 
-/-- The connectives are installed at the level, over the binder codes `Ty optionOps`. -/
+/-- The connectives are installed at the level, over the type codes `Ty optionOps`. -/
 instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The handles are installed at the level. -/

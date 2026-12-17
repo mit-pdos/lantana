@@ -51,7 +51,7 @@ abbrev level1 (J : CallSpec WProp (IName Ordinal.{0}) Exp Val) [J.PreservesFits 
     Level nodes asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
   (theoryAt J).above (algebrasAt (Rank.succ 0))
 
-/-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
+/-- The connectives are installed at the level above, over the type codes `Ty TyOps.none`. -/
 instance (J : CallSpec WProp (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Connectives (level1 J) El :=
   ⟨⟨rfl⟩⟩

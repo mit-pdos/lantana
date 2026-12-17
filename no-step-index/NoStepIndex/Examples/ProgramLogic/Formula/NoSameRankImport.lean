@@ -1,16 +1,16 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 
-/-! # No import of the world at what is known at the same rank
+/-! # No import within one rank
 
-The witness of a limit of `docs/two-foundations.md` §5: a plain weakest precondition over a
-smaller world gives a known claim when the world of every generated knowledge extends the smaller
-one (`Theory.known_of_fupdLe`), and the smaller world cannot be the world at what is known in the
-same theory. At the world of `Examples/ProgramLogic/Formula/World.lean`, the code `boxCode` reads
-as `True` at the top knowledge `top`, which is generated, and as a known claim with the
-postcondition `False` at what is known; an invariant of it allocated at the top knowledge would
-give that claim from nothing (`not_fupdLe_top`). A proof is parametric in the generated
-knowledge it is given, and the worlds of two generated knowledges are two worlds. So the import of
-a closed world needs a higher rank (`Level.Above.import_plain`).
+The witness of a limit of `docs/two-foundations.md` §5: a plain weakest precondition over a smaller
+domain and decoder gives a known claim when the domain and decoder at every generated knowledge
+extend them (`Theory.known_of_fupdLe`), and the smaller ones cannot be those at what is known in the
+same theory. At the world of `Examples/ProgramLogic/Formula/World.lean`, the code `boxCode` reads as
+`True` at the top knowledge `top`, which is generated, and as a known claim with the postcondition
+`False` at what is known; an invariant of it allocated at the top knowledge would give that claim
+from nothing (`not_fupdLe_top`). A proof is parametric in the generated knowledge it is given, and
+two generated knowledges have two decoders. So the import of a plain weakest precondition at a
+knowledge needs a higher rank (`Level.Above.import_plain`).
 
 Main statements: `not_fupdLe_top`, `not_decAgree_top`. -/
 

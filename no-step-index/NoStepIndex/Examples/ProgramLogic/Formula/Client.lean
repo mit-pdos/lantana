@@ -10,7 +10,7 @@ The callback `exchange` of `Examples/ProgramLogic/Foundations/Callback.lean`, on
 formula language (`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a
 HeapLang world at the ordinals whose node signature has the connectives installed, and at every
 theory of it with the calls installed (`Calls`) against the empty ambient call specification, for
-any binder codes, any mask codes, any base with a heap and any ghost state with invariants whose
+any type codes, any mask codes, any base with a heap and any ghost state with invariants whose
 labels are formulas. The proof never unfolds the table of the level or the theory: codes read as
 their meanings, and the handle of the cell is a proposition next to the formulas, so the fragment
 of the handles need not be installed. `exchange l` is a known task from the handle of its cell, by
