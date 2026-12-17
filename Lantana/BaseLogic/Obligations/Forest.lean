@@ -714,20 +714,20 @@ theorem live (h : ChownRel S t j Ω Ω') (x : OblId) : Ω.Live x ↔ Ω'.Live x 
     exact ⟨fun _ => ⟨a', j, ha'⟩, fun _ => ⟨a, t, ha⟩⟩
   · simp only [Obligations.Live, h.1 x hS]
 
-theorem owner_of_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
+theorem ownerOf_of_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∈ S) :
     Ω'.ownerOf x = some j := by
   obtain ⟨a, a', _, ha', _⟩ := h.2 x hx
   exact Obligations.ownerOf_eq ha'
 
-theorem owner_of_not_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
+theorem ownerOf_of_not_mem (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   simp only [Obligations.ownerOf, h.1 x hx]
 
-theorem owner (h : ChownRel S t j Ω Ω') (x : OblId) :
+theorem ownerOf_eq (h : ChownRel S t j Ω Ω') (x : OblId) :
     Ω'.ownerOf x = if x ∈ S then some j else Ω.ownerOf x := by
   split
-  · exact h.owner_of_mem ‹_›
-  · exact h.owner_of_not_mem ‹_›
+  · exact h.ownerOf_of_mem ‹_›
+  · exact h.ownerOf_of_not_mem ‹_›
 
 theorem fuel_out (h : ChownRel S t j Ω Ω') {x : OblId} (hx : x ∉ S) :
     Ω'.fuelOf x = Ω.fuelOf x := by
@@ -751,7 +751,7 @@ theorem owned_chown {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations} {Par : 
       else owned Ω Par i := by
   refine LawfulSet.ext fun x => ?_
   by_cases hx : x ∈ S
-  · have ho := h.owner_of_mem hx
+  · have ho := h.ownerOf_of_mem hx
     have hot := (h.fuel_in hx).1
     rw [mem_owned, ho]
     split
@@ -763,7 +763,7 @@ theorem owned_chown {S : OblIds} {t j : ThreadId} {Ω Ω' : Obligations} {Par : 
       · simp [LawfulSet.mem_diff, hx, Ne.symm hij]
       · rename_i hit
         simp [hot, Ne.symm hij, Ne.symm hit]
-  · have ho := h.owner_of_not_mem hx
+  · have ho := h.ownerOf_of_not_mem hx
     rw [mem_owned, ho]
     split
     · simp [LawfulSet.mem_union, hx]
@@ -800,20 +800,20 @@ theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : 
     · subst h
       rw [get?_insert_eq rfl] at hx
       cases hx
-      rw [hrel.owner_of_mem (subtree_root Par k), show i = j from hp₂]
+      rw [hrel.ownerOf_of_mem (subtree_root Par k), show i = j from hp₂]
     · rw [get?_insert_ne h] at hx
       have hxS : x ∉ subtree Par k := fun hxS => by
         rcases subtree_inv hxS with e | ⟨c, hc, _⟩
         · exact h e.symm
         · rw [hx] at hc; cases hc
-      rw [hrel.owner_of_not_mem hxS]
+      rw [hrel.ownerOf_of_not_mem hxS]
       exact wf.thread x i hx
   · by_cases h : k = x
     · subst h
       rw [get?_insert_eq rfl] at hx
       cases hx
       have hcS := hq c rfl
-      rw [hrel.owner_of_not_mem hcS, hrel.owner_of_mem (subtree_root Par k),
+      rw [hrel.ownerOf_of_not_mem hcS, hrel.ownerOf_of_mem (subtree_root Par k),
         hrel.fuel_out hcS]
       exact ⟨hp₂, hpk c rfl⟩
     · rw [get?_insert_ne h] at hx
@@ -822,18 +822,18 @@ theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : 
           rcases subtree_inv hxS with e | ⟨c', hc', hc'S⟩
           · exact absurd e.symm h
           · rw [hx] at hc'; cases hc'; exact hc'S
-        rw [hrel.owner_of_mem hcS, hrel.owner_of_mem hxS]
+        rw [hrel.ownerOf_of_mem hcS, hrel.ownerOf_of_mem hxS]
         exact ⟨rfl, Ordinal.lt_of_lt_of_le (hrel.fuel_in hcS).2
           (hpx x c hxS (fun e => h e.symm) hx)⟩
       · have hcS : c ∉ subtree Par k := fun hcS => hxS (subtree_closed hx hcS)
-        rw [hrel.owner_of_not_mem hcS, hrel.owner_of_not_mem hxS, hrel.fuel_out hcS,
+        rw [hrel.ownerOf_of_not_mem hcS, hrel.ownerOf_of_not_mem hxS, hrel.fuel_out hcS,
           hrel.fuel_out hxS]
         exact wf.obl x c hx
   · by_cases hxS : x ∈ subtree Par k
-    · rw [hrel.owner_of_mem hxS] at hx
+    · rw [hrel.ownerOf_of_mem hxS] at hx
       cases hx
       exact hj
-    · rw [hrel.owner_of_not_mem hxS] at hx
+    · rw [hrel.ownerOf_of_not_mem hxS] at hx
       exact wf.owner x i hx
 
 end ForestWf
@@ -871,8 +871,8 @@ theorem isSome_iff (h : ChownRel S t j Ω Ω') (x : OblId) :
 theorem ownerOf_self {i : ThreadId} (h : ChownRel S i i Ω Ω') (x : OblId) :
     Ω'.ownerOf x = Ω.ownerOf x := by
   by_cases hS : x ∈ S
-  · rw [h.owner_of_mem hS, (h.fuel_in hS).1]
-  · exact h.owner_of_not_mem hS
+  · rw [h.ownerOf_of_mem hS, (h.fuel_in hS).1]
+  · exact h.ownerOf_of_not_mem hS
 
 theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
     (hS : ∀ x, Ω.ownerOf x = some i → x ∈ S) :
