@@ -254,6 +254,13 @@ abbrev stepPre (i : ThreadId) (G R : OblIds) : PROP :=
 abbrev stepPost (i : ThreadId) (G R : OblIds) : PROP :=
   iprop(thCarriers i G ∗ Wit.creds R)
 
+/-- The effect on the heap of a step of the redex `e₁` from the resources `H`: from every heap
+`e₁` is reducible, and each of its steps forks no thread and ends in a value `v`, with `Ψ v`. -/
+def HeapStep (e₁ : Exp) (H : PROP) (Ψ : Val → PROP) : Prop :=
+  ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
+    ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
+      ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v
+
 /-- A step of the redex `e₁` that forks no thread, ends in a value and, by thread `i`, grants
 nothing, given its effect `hstep` on the heap and the resources `H`. -/
 theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
@@ -261,9 +268,7 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
       (efs : List Exp), tp[i]? = some (fill K e₁) → BaseStep e₁ σ₁ e₂ σ₂ efs →
       Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
     (H : PROP) (Ψ : Val → PROP) (Φ : Val → PROP)
-    (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
-      ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
-        ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
+    (hstep : HeapStep e₁ H Ψ) :
     threadExpr i C e₁ ∗ stepPre i G R ∗ H ∗
       (∀ v, threadExpr i C (.val v) ∗ stepPost i G R ∗ Ψ v -∗ Φ v)
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
@@ -320,9 +325,7 @@ theorem lwp_heap_step_of_ungranted {e₁ : Exp} (he : toVal e₁ = none)
 effect `hstep` on the heap and the resources `H`. -/
 theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .chooseNat) (H : PROP)
     (Ψ : Val → PROP) (Φ : Val → PROP)
-    (hstep : ∀ σ₁ : State, genHeapInterp σ₁.heap ∗ H ⊢ ⌜BaseStep.Reducible (e₁, σ₁)⌝ ∗
-      ∀ e₂ σ₂ efs, ⌜BaseStep e₁ σ₁ e₂ σ₂ efs⌝ ==∗
-        ⌜efs = []⌝ ∗ ∃ v : Val, ⌜e₂ = Exp.val v⌝ ∗ genHeapInterp σ₂.heap ∗ Ψ v) :
+    (hstep : HeapStep e₁ H Ψ) :
     threadExpr i C e₁ ∗ stepPre i G R ∗ H ∗
       (∀ v, threadExpr i C (.val v) ∗ stepPost i G R ∗ Ψ v -∗ Φ v)
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} :=
