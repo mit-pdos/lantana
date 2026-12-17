@@ -1,21 +1,22 @@
 # Total correctness against a call specification
 
-A report for the agent who adds calls to the total judgment of `no-step-index/`. The total
-judgment has no call specification; this says what exists, what is missing, what the port of
-Lantana needs of it, and a design whose statements are all proved.
+A report for the agent who adds calls to the total weakest precondition of `no-step-index/`. The
+total weakest precondition has no call specification; this says what exists, what is missing,
+what the port of Lantana needs of it, and a design whose statements are all proved.
 
-Paths are relative to `no-step-index/NoStepIndex/`. Names marked *(proposed)* do not exist yet.
-The proofs are in `docs/total-correctness-calls/TotalCalls.lean` (not part of the build), which
-checks against the built package at `3a7adf91` with no `sorry` and no axiom beyond the standard
+Paths are relative to `no-step-index/NoStepIndex/`. Names marked *(proposed)* are not in the
+package. The proofs are in `docs/total-correctness-calls/TotalCalls.lean` (not part of the
+build), which checks against the built package with no `sorry` and no axiom beyond the standard
 three: `cd no-step-index && lake env lean ../docs/total-correctness-calls/TotalCalls.lean`.
-There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside today's `twp`.
+There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the package's `twp`.
 
 ## What exists
 
-- `twp S d E e Φ := Lattice.lfp (wpPre S d) (E, e, Φ)` (`ProgramLogic/Judgment/TotalJudgment.lean`)
-  is the least fixed point of the program step alone. Its rules are `twp_unfold`, `twp_ind`,
-  `twp_ind_strong`, `twp_value`, `fupd_twp`, `twp_atomic`, `twp_strong_mono` and `twp_bind`.
-  `twp_gwp` makes a total judgment a partial one against every `J`.
+- `twp S d E e Φ := Lattice.lfp (wpPre S d) (E, e, Φ)`
+  (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) is the least fixed point of the program step
+  alone. Its rules are `twp_unfold`, `twp_ind`, `twp_ind_strong`, `twp_value`, `fupd_twp`,
+  `twp_atomic`, `twp_strong_mono` and `twp_bind`. `twp_gwp` gives from a total weakest
+  precondition the weakest precondition `gwp` against every `J`.
 - How it differs from the partial side. `gwp S d J r g` is the gpaco of `wpStep S d J`, where
   `wpStep` is a masked update followed by either a program step (`wpPre`) or a call (`J.call`).
   In `twp`, the family `X` of `twp_ind` plays the part of the guarded `g`. It holds at every
@@ -23,87 +24,88 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside tod
   weakening are proved by induction, with no closure.
 - Adequacy (`TotalAdequacy.lean`): `twp_twptp`, `twptp_total`, `twp_total`, and for HeapLang
   `twp_total_heap` (`HeapLang/Adequacy.lean`). They conclude strong normalization only.
-- Total claims (`ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.RunsBelow`, `Claims.tvalid`
-  (measured validity), `Claims.TConsistent.twp` (Theorem 5, `Lattice.le_of_le_measured`),
-  `Claims.TGlobal`, `Claims.tknown`, `Claims.tknown_twp`, `Claims.tknown_intro`,
-  `Claims.tknown_fix`. There is no licence and no ambient `J`. A claim runs the claims below it
+- Total claims (`ProgramLogic/Knowledge/TotalClaims.lean`): `Claims.RunsBelow`, `Claims.tvalid`
+  (measured validity), `Claims.TConsistent.total` (Theorem 5, `Lattice.le_of_le_measured`),
+  `Claims.TGenerated`, `Claims.tknown`, `Claims.tknown_total`, `Claims.tknown_intro`,
+  `Claims.tknown_cofix`. There is no licence and no ambient `J`. A claim runs the claims below it
   by applying the Lean hypothesis `RunsBelow` (`Knowledge.KnotFactorial.fact_isFactT`).
-- Users: `fits_twp_of`, `HasRank.twp` (`ProgramLogic/Ranks/WeakestPre.lean`),
-  `Claims.AtLevel.fits_tvalid` and `fits_tknown` (`ProgramLogic/Combined/AtLevel.lean`),
+- Users: `fits_twp`, `HasRank.twp` (`ProgramLogic/Ranks/WeakestPre.lean`),
+  `Claims.AtRank.fits_tvalid` and `Claims.AtRank.fits_tknown` (`ProgramLogic/Combined/AtRank.lean`),
   `HeapLang/Total.lean`, the tactics `hl_pure`, `hl_bind`, `hl_rec`, `hl_value` (they name `twp_*`
   lemmas), and the examples `Basics.HeapLangBasic.loop_twp_false` and
   `Knowledge.KnotFactorial.main_total`.
 
 ## What is missing
 
-- `twp` takes no `J`. It has no rule of a call, no monotonicity in the interface and no
+- `twp` takes no `J`. It has no rule of a call, no monotonicity in the call specification and no
   closing, so a total client cannot be proved against a library's specification.
-- Total claims have no ambient `J` and no licence form. The formula level is partial only:
-  `Level.known J` and `Level.wp J` in `ProgramLogic/Formula/Formula.lean`, and the README's
-  Limits.
+- Total claims have no ambient `J` and no licence form. The formula layer is partial only: the
+  call claims of `ProgramLogic/Formula/Calls.lean` run as `pwp` (`Formula.Theory.known_plain`,
+  `Formula.Theory.wp`), and the README's Limits say so.
 - Nothing says why `CallSpec.pwp_close` has no total counterpart.
 
 ## What the port needs
 
-No terminating judgment. No `.lean` file under `Lantana/` or `LantanaTest/` uses `twp`, here or
-in the port (`agent/no-step-index-port` @ `a9ea7a9e`).
+No terminating weakest precondition. No `.lean` file under `Lantana/` or `LantanaTest/` uses
+`twp`, here or in the port (`agent/no-step-index-port` @ `a9ea7a9e`).
 - `lWP` (`Lantana/ProgramLogic/WeakestPre.lean`):
   - The port's plan: "`lWP` is a least fixpoint that is in effect guarded [...] Without a later,
     a least fixed point would force every thread to terminate."
   - Decision D6: "`lWP` is a greatest fixed point of `lwp.pre` [...] Liveness never rested on
     `lWP` being least: it rests on the progress round of every step."
-  - The port's older copy of the package (`.../Judgment/Compose.lean` there) notes "The total
-    weakest precondition `twp` has no interface".
+  - The port's copy of the package (`.../Judgment/Compose.lean` there) notes "The total weakest
+    precondition `twp` has no interface".
 - In Lantana, measures on calls appear as fuel and layers: `Depth.above`
   (`Lantana/Budget/Core/Depth.lean`), `Budget.fund_wait_ind`, stored tasks at a lower layer
   (`HeapLang.Examples.Handoff.isTask`), and well-founded induction on witness fuel inside a gfp
   proof (`HeapLang.Examples.TicketLock2.acquire_spin`). The port's log: "the spin loop needed no
   coinduction (well-founded induction on the witness fuel, as before)".
 - Calls in the port are partial (`lwpI`, `lwpI_link`, `lwp_call`, `lwp.Claims` with a guard).
-  `mupd` and `TrProp.lfp` are least fixed points that run no code.
+  `mupd` and `TrProp.lfp` are least fixed points that run no program.
 - `twp` could not serve inside `lWP` anyway. Each step of `lWP` runs the progress round, while
   `wpPre` pays nothing. A total `lWP` would be an `lfp` of the port's `preI s J`, and the design
   below carries over to it.
 
-So the port carries the total judgment with `J` as a part of the package (its D2), for
-generality, and tests it on package examples.
+So the port carries the total weakest precondition with `J` as a part of the package (its D2),
+for generality, and tests it on package examples.
 
 ## The recommended design
 
-**D1, the judgment** *(proposed, replaces `twp`; proved)*. The guess is right here.
-`def twp S d J E e Φ := Lattice.lfp (wpStep S d J) (E, e, Φ)`. Rules, all proved:
-- `twp_empty_eq`: Lean equality of families with today's `twp` at `∅`, by `lfp_mono` both ways
-  with `wpStep_empty` and `fupd_wpPre`. Also `twp_empty_fp`.
+**D1, the weakest precondition** *(proposed, in place of `twp`; proved)*. The guess is right
+here. `def twp S d J E e Φ := Lattice.lfp (wpStep S d J) (E, e, Φ)`. Rules, all proved:
+- `twp_empty_eq`: Lean equality of families with the package's `twp` at `∅`, by `lfp_mono` both
+  ways with `wpStep_empty` and `fupd_wpPre`. Also `twp_empty_fp`.
 - Unfolding and induction: `twp_unfold`, `twp_ind`, `twp_ind_strong`, `fupd_twp`, and
   `wpPre_twp_fold`, which feeds `HeapLang/Laws.lean`.
-- Calls: `call_twp` and `CallSpec.twp_call_le (h : C ≤ J) : C.spec (twp S d J) E e Φ ⊢ twp …`.
-- `twp_mono_iface` (by `lfp_mono`, with no monotonicity premise), `twp_bind` (`wpStep_bind`),
+- Calls: `call_twp` and `CallSpec.twp_call_le (h : J' ≤ J) : J'.spec (twp S d J) E e Φ ⊢ twp …`.
+- `twp_mono_callSpec` (by `lfp_mono`, with no monotonicity premise), `twp_bind` (`wpStep_bind`),
   `twp_weaken` (`wpStep_weaken`), `twp_strong_mono` and `twp_gwp`.
-- `fits_twp_of` with `hJ : J.FitsAt b`.
-- *Correction to the guess:* `twp_atomic` takes the inner judgment at `∅`, as `gwp_atomic`
-  does, because `twp S d J` is not a fixed point of `wpPre`:
+- `fits_twp` with `hJ : J.PreservesFits b`.
+- *Correction to the guess:* `twp_atomic` takes the inner weakest precondition at `∅`, as
+  `gwp_atomic` does, because `twp S d J` is not a fixed point of `wpPre`:
   `fupd S d E₁ E₂ (twp S d ∅ E₂ e fun v => fupd S d E₂ E₁ (Φ v)) ⊢ twp S d J E₁ e Φ`.
 
 **D2, closing** *(proposed `CallSpec.twp_close`; proved)*. It needs no guard, no step and no
 measure; the proof is `twp_ind` with `twp_bind`. Its premise is exact (`twp_close_iff`, proved).
 ```lean
 theorem CallSpec.twp_close
-    (hC : ∀ E e Q, C.spec (fun a => twp S d J a.1 a.2.1 a.2.2) E e Q ⊢ twp S d J E e Q) :
-    twp S d (C ∪ J) E e Φ ⊢ twp S d J E e Φ
+    (hJ' : ∀ E e Q, J'.spec (fun a => twp S d J a.1 a.2.1 a.2.2) E e Q ⊢ twp S d J E e Q) :
+    twp S d (J' ∪ J) E e Φ ⊢ twp S d J E e Φ
 ```
-Callbacks are judged at `twp S d J`. A callback is a sub-derivation of the client, and the
+Callbacks are proved at `twp S d J`. A callback is a sub-derivation of the client, and the
 closing is an induction over the client's derivation.
 
 **D3, recursive implementations** *(proposed `CallSpec.below`, `CallSpec.twp_close_wf`; proved)*.
 *Correction to the guess:* the well-founded closing of a measured family is not primitive. It
 follows from D2 in 20 lines (`WellFounded.induction`), and a call need not take a step.
 ```lean
-def CallSpec.below (tok : H → PROP) (lt : H → H → Prop) (C : H → CallSpec PROP Nm Expr Val)
-    (h : H) := CallSpec.family (fun h' => iprop(⌜lt h' h⌝ ∗ tok h')) C
+def CallSpec.below (tok : α → PROP) (lt : α → α → Prop)
+    (J' : α → CallSpec PROP Nm Expr Val) (i : α) : CallSpec PROP Nm Expr Val :=
+  CallSpec.family (fun i' => iprop(⌜lt i' i⌝ ∗ tok i')) J'
 theorem CallSpec.twp_close_wf (hwf : WellFounded lt)
-    (hC : ∀ h E e Q, tok h ∗ (C h).spec (fun a => twp S d J a.1 a.2.1 a.2.2) E e Q ⊢
-      twp S d (CallSpec.below tok lt C h ∪ J) E e Q) :
-    twp S d (CallSpec.family tok C ∪ J) E e Φ ⊢ twp S d J E e Φ
+    (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec (fun a => twp S d J a.1 a.2.1 a.2.2) E e Q ⊢
+      twp S d (CallSpec.below tok lt J' i ∪ J) E e Q) :
+    twp S d (CallSpec.family tok J' ∪ J) E e Φ ⊢ twp S d J E e Φ
 ```
 There is no guarded total closing. `Example.no_guarded_total_close` (proved) shows that
 `CallSpec.pwp_close` with `twp` in place of `pwp` is false. The specification `loopSpec`
@@ -111,14 +113,14 @@ There is no guarded total closing. `Example.no_guarded_total_close` (proved) sho
 contradicts `twp_total_heap`.
 
 **D4, total claims against `J`** *(proposed; proved)*. `Claims.total S J`, `tvalid lt S J`,
-`TConsistent`, `TGlobal` and `tknown` take `J`. The proofs of `TConsistent.twp` and `tknown_twp`
-do not change.
-- `Claims.TConsistent.twp_close : twp S (A.dec G) (A.iface J G) … ⊢ twp S (A.dec G) J …`. It is
-  Theorem 5 followed by D2 (through `family_runOne_twp`), not D3, because Theorem 5 has already
-  done the induction.
+`TConsistent`, `TGenerated` and `tknown` take `J`. The proofs of `TConsistent.total` and
+`tknown_total` do not change.
+- `Claims.TConsistent.twp_close : twp S (A.dec G) (A.relative J G) … ⊢ twp S (A.dec G) J …`. It
+  is Theorem 5 followed by D2 (through `family_runOne_twp`), not D3, because Theorem 5 has
+  already done the induction.
 - `Claims.runBelow lt G c := CallSpec.family (fun c' => iprop(⌜lt c' c⌝ ∗ G c')) (A.runOne G)`.
-- `Claims.tknown_intro_run`: if `P ⊢ twp S (A.dec G) (A.runBelow lt G c ∪ J) …` at every global
-  `G`, the claim is known. The claims below are run by the rule of a call, as in
+- `Claims.tknown_intro_run`: if `P ⊢ twp S (A.dec G) (A.runBelow lt G c ∪ J) …` at every
+  generated `G`, the claim is known. The claims below are run by the rule of a call, as in
   `Claims.gwp_run`.
 
 **D5, adequacy at `∅`** (the guess is right). `twp_total` takes `twp S d ∅ S e Φ`.
@@ -126,19 +128,19 @@ do not change.
 
 ## How to start
 
-1. `TotalJudgment.lean`: D1, about +55 lines. Lines 24–215 of the proof file carry over after
-   renaming `twpJ` to `twp`.
+1. `TotalWeakestPre.lean`: D1, about +55 lines. The section `basic` of the proof file carries
+   over with `twp` for `twpJ`.
 2. `TotalCall.lean` *(proposed)*: D2, D3 and `CallSpec.le_below_union`, about 90 lines.
-3. Mechanical: `TotalAdequacy.lean`; `HeapLang/Total.lean` (31 uses; `(twp_unfold a).2`
-   becomes `wpPre_twp_fold`); `HeapLang/Adequacy.lean`; `[J.FitsAt _]` in
-   `Ranks/WeakestPre.lean` and `Combined/AtLevel.lean`; `elimModal_fupd_twp_atomic` at `∅`.
-4. `ClaimsTotal.lean`: D4, about +55 lines.
+3. Mechanical: `TotalAdequacy.lean`; `HeapLang/Total.lean` (ten uses of `(twp_unfold a).2`,
+   which becomes `wpPre_twp_fold`); `HeapLang/Adequacy.lean`; `[J.PreservesFits _]` in
+   `Ranks/WeakestPre.lean` and `Combined/AtRank.lean`; `elimModal_fupd_twp_atomic` at `∅`.
+4. `TotalClaims.lean`: D4, about +55 lines.
 5. Examples: `∅` in `HeapLangBasic` and `KnotFactorial`. The `hl_*` tactics keep working.
-6. Documents: `docs/consistent-knowledge.md` §2.2 ("No interface is involved"), the README
+6. Documents: `docs/consistent-knowledge.md` §2.2 (the paragraph *Total correctness*), the README
    (Limits, Not done), `docs/two-foundations.md`, `docs/no-step-index-review-guide.md`,
    `docs/naming.md`, and `scripts/check-citations.py`.
 
-Estimate: theory +210 lines, examples +170, documents about 30.
+Estimate: core +210 lines, examples +170, documents about 30.
 
 **Test first:** `Example.fact_total` in the proof file. The factorial is a family
 `factSpec n`. Member `n + 1` calls member `n` (`factSpec_impl`, with no induction). A client
@@ -156,13 +158,13 @@ termination. Next, `no_guarded_total_close`.
 
 ## Open choices
 
-- *Owner:* one judgment `twp S d J`, recommended (like `pwp S d J`, closed at `∅`), or a closed
-  judgment beside a second one, as the port's Q29 keeps `lWP` and `lwpI` apart.
+- *Owner:* one weakest precondition `twp S d J`, recommended (like `pwp S d J`, closed at `∅`),
+  or a closed one beside a second one, as the port's Q29 keeps `lWP` and `lwpI` apart.
 - *Owner:* does Lantana want a total `lWP`, meaning termination under every scheduler? Nothing in
   Lantana asks for one.
 - *Port agent:*
   - tokens in D3 (the plain family is `tok := fun _ => iprop(emp)`);
-  - whether D3 sits in the theory or in the user layer;
+  - whether D3 sits in the core or in the user layer;
   - whether to keep `twp_weaken` beside `twp_strong_mono`, and `Claims.tknown_intro_run`.
 - *Not designed:* a total `known_le_known`, where the calls of `J` would have to be runs of
-  claims below `c'` in the other family's order. Also total claims at the formula level.
+  claims below `c'` in the other family's order. Also total claims in the formula layer.
