@@ -4,21 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.Ranks
-public import Lantana.BaseLogic.Ranks.ClosedWorld
+public import Lantana.HeapLang.PrimitiveLaws
 public import Lantana.Trace.Adequacy.Temporal
 
 /-! # HeapLang's ghost state for adequacy
 
 The cameras of HeapLang's ghost state before allocation (`HeapStateGpreS_gen`; at a world
-`HeapStateGpreS`, given at every world with native labels by those of its ghost signature), their
-allocation for an initial state and pool (`heapState_init`), and the pieces of the initial threads
-that the adequacy theorems hand (`init_threads`). A closed world gives the cameras: those of the
-examples in `Lantana/HeapLang/Examples/Cameras.lean`. -/
+`HeapStateGpreS`, in `Lantana/HeapLang/Ranks.lean`), their allocation for an initial state and pool
+(`heapState_init`), and the pieces of the initial threads that the adequacy theorems hand
+(`init_threads`). A closed world gives the cameras: those of the examples in
+`Lantana/HeapLang/Examples/Cameras.lean`. -/
 
 @[expose] public noncomputable section
-
-universe u
 
 namespace Lantana.HeapLang
 
@@ -32,9 +29,6 @@ class HeapStateGpreS_gen (G : GSig) where
   [threadMapPre : GhostMapG_gen G ThreadId Exp ThreadMap]
 
 attribute [reducible, instance] HeapStateGpreS_gen.genHeapPre HeapStateGpreS_gen.threadMapPre
-
-/-- The cameras of HeapLang's ghost state, before allocation, at a world. -/
-abbrev HeapStateGpreS (GF : WorldSig.{u}) := HeapStateGpreS_gen GF.G
 
 /-! ## Allocating HeapLang's ghost state -/
 
@@ -85,13 +79,3 @@ theorem init_threads {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G N
   init_threads_of_not_crashed fun _ ⟨e, _, hc⟩ => not_crashed e σ hc
 
 end Lantana.HeapLang
-
-namespace Lantana.WorldSig.withLabels
-
-/-- At every world `withLabels G U` with native labels, the cameras of HeapLang's ghost state,
-before allocation, are those of `G`. -/
-instance heapStateGpreS {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
-    [NoStepIndex.NativeLabel U] [h : HeapLang.HeapStateGpreS_gen G] :
-    HeapLang.HeapStateGpreS_gen (WorldSig.withLabels G U).G := h
-
-end Lantana.WorldSig.withLabels

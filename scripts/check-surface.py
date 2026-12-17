@@ -59,8 +59,8 @@ FOUNDATIONS_USER = {
 # The modules that define the declarations at a world from their general forms `X_gen`.
 AT_WORLD = ("Lantana/BaseLogic/Ranks/AtWorld.lean", "Lantana/ProgramLogic/Ranks.lean",
             "Lantana/Trace/Ranks/AtWorld.lean", "Lantana/Trace/Ranks/Adequacy.lean",
-            "Lantana/HeapLang/Ranks.lean", "Lantana/HeapLang/Adequacy.lean",
-            "Lantana/ToyMach/Ranks.lean", "Lantana/HeapLang/Examples/World.lean")
+            "Lantana/HeapLang/Ranks.lean", "Lantana/ToyMach/Ranks.lean",
+            "Lantana/HeapLang/Examples/World.lean")
 
 # Files that define a world or cameras over a ghost signature, with the reason.
 WORLDS = {
