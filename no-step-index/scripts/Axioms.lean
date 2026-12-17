@@ -63,13 +63,14 @@ def mainTheorems : Array Name := #[
   -- the closing of a call specification, and of two that call each other
   -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
-  -- monotonicity in the interface under a persistent proposition
+  -- monotonicity in the call specification under a persistent proposition
   -- (`ProgramLogic/WeakestPre/FUpdLe.lean`)
   ``NoStepIndex.gwp_mono_callSpec_persistent,
   -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
-  -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)
+  -- step over a domain and decoder that those of the knowledge extend
+  -- (`ProgramLogic/Knowledge/Claims.lean`)
   ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_cofix_map,
   ``NoStepIndex.Claims.valid_of_fupdLe,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
@@ -79,8 +80,8 @@ def mainTheorems : Array Name := #[
   -- the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
-  -- the formula layer: formulas and their reading at a level, one knowledge for an assembly of
-  -- validities, one fragment alone, codes, invariants, the level above (`Model/Formula/`)
+  -- the formula layer: formulas and their reading at a level, one knowledge for the validities of
+  -- a theory, one fragment alone, codes, invariants, the level above (`Model/Formula/`)
   ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,
   ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
@@ -93,7 +94,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,
   ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
   ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
-  -- the calls and the stored updates in one assembly
+  -- the calls and the stored updates in one world
   -- (`Examples/ProgramLogic/Formula/Integration.lean`)
   ``NoStepIndex.Formula.Integration.client_safe,
   -- the limits of the formula layer (`Examples/Model/Formula/`, `Examples/ProgramLogic/Formula/`)

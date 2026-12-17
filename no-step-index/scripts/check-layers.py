@@ -27,7 +27,7 @@
 #       Model/Knowledge/Robust.lean, where the monotone map is compared with the envelope.
 #   R6  The two foundations are separate.  A module uses *stratification* if it reaches
 #       Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean (or is
-#       that module).  Every directory of the theory has a foundation: in a *common* directory no
+#       that module).  Every directory of the core has a foundation: in a *common* directory no
 #       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
 #       *knowledge* none uses stratification, and in a *combined* directory every module uses
 #       both.  The examples may use both, but for the modules of the *listed* directories, the
@@ -39,7 +39,7 @@
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Model/,
 #       ProgramLogic/ and HeapLang/, and nothing else; NoStepIndex.lean imports
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
-#       builds every module, and `lake build NoStepIndex.Core` the theory alone.
+#       builds every module, and `lake build NoStepIndex.Core` the core alone.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), whose row gives the foundation of the directory (R6) and the directories that it imports
@@ -275,10 +275,10 @@ for d, (_, allowed) in TABLE.items():
     for e in sorted((allowed or set()) - edges.get(d, set())):
         bad.append(f"the table lets {d} import {e}, and no module of {d} does")
 
-# R7: the root files import exactly the theory, and the theory with the examples.
-theory = {m for m in package if directory(m) and not directory(m).startswith("Examples/")}
+# R7: the root files import exactly the core, and the core with the examples.
+core = {m for m in package if directory(m) and not directory(m).startswith("Examples/")}
 examples = {m for m in package if directory(m) and directory(m).startswith("Examples/")}
-for root, want in ((CORE, theory), (PACKAGE, {CORE} | examples)):
+for root, want in ((CORE, core), (PACKAGE, {CORE} | examples)):
     got = imports(root)
     if source(root) is None:
         bad.append(f"R7: the root file {root} is missing")
@@ -374,7 +374,7 @@ for d, (found, allowed) in TABLE.items():
     imp = sorted(allowed if allowed is not None else edges.get(d, set()))
     print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{'' if count.get(d, 0) == 1 else 's'}"
           + (f"  <- {', '.join(imp)}" if imp else ""))
-print(f"the root files (R7): {CORE} imports the {len(theory)} modules of the theory, "
+print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core, "
       f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
 print("the foundations that the modules of each directory use (R6):")
 for d in TABLE:

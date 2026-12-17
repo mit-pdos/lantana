@@ -29,7 +29,7 @@
 # Usage, from the package directory, on a built tree:
 #   python3 scripts/check-citations.py [--names FILE] [PATH ...]
 # where FILE is a saved output of scripts/AllNames.lean (otherwise it is run), and the PATHs, if
-# given, are the files to check instead of the Lean files of the package (a Markdown file is
+# given, are the files to check in place of the Lean files of the package (a Markdown file is
 # checked whole).
 import pathlib
 import re

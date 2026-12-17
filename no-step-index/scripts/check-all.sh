@@ -21,7 +21,8 @@
 #      Quot.sound;
 #      the main theorems of scripts/Axioms.lean are those of the section "Main theorems" of
 #      README.md
-#   7. the naming lint (scripts/naming-lint.sh): exactly the findings of scripts/naming-allow.txt
+#   7. the naming lint (scripts/naming-lint.sh): exactly the findings of scripts/naming-allow.txt,
+#      and no declaration name that contains a part of scripts/naming-dropped.txt
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"

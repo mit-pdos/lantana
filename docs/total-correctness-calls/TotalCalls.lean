@@ -5,11 +5,11 @@ import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 
-/-! # The total judgment against a call specification: the proofs of the report
+/-! # The total weakest precondition against a call specification: the proofs of the report
 
 The proofs behind `docs/total-correctness-calls.md`. Not part of the build; it checks against the
 package with `cd no-step-index && lake env lean ../docs/total-correctness-calls/TotalCalls.lean`.
-The proposed judgment is `twpJ S d J`, beside the package's `twp S d`. -/
+The proposed weakest precondition is `twpJ S d J`, beside the package's `twp S d`. -/
 
 namespace NoStepIndex
 namespace TotalCalls
@@ -23,8 +23,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 
 variable {S : NSet Nm} {d : K → PROP}
 
-/-- Proposed: the total judgment against the call specification `J`, the least fixed point of
-the step of the partial judgment. -/
+/-- Proposed: the total weakest precondition against the call specification `J`, the least fixed
+point of the step of `gwp`. -/
 def twpJ (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val) (E : NSet Nm) (e : Expr)
     (Φ : Val → PROP) : PROP :=
   Lattice.lfp (wpStep S d J) (E, e, Φ)
@@ -63,7 +63,7 @@ theorem wpPre_twpJ_fold (a : NSet Nm × Expr × (Val → PROP)) :
   exact wpPre_wpStep.trans (wpStep_twpJ_fold _)
 
 omit [BIAffine PROP] in
-/-- A call of the interface, whose continuation is in the judgment. -/
+/-- A call of the call specification, whose continuation is in the weakest precondition. -/
 theorem call_twpJ :
     J.call (fun a => twpJ S d J a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ twpJ S d J E e Φ :=
   call_wpStep.trans (wpStep_twpJ_fold _)
@@ -78,9 +78,9 @@ theorem twpJ_value : Φ v ⊢ twpJ S d J E (ofVal v : Expr) Φ :=
 
 omit [BIAffine PROP] in
 /-- The rule of a call. -/
-theorem CallSpec.twpJ_call_le {C : CallSpec PROP Nm Expr Val} (h : C ≤ J) :
-    C.spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Φ ⊢ twpJ S d J E e Φ :=
-  (C.mono_post fun _ => twpJ_value).trans <|
+theorem CallSpec.twpJ_call_le (h : J' ≤ J) :
+    J'.spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Φ ⊢ twpJ S d J E e Φ :=
+  (J'.mono_post fun _ => twpJ_value).trans <|
     CallSpec.call_intro.trans <| (CallSpec.call_le h _).trans call_twpJ
 
 omit [BIAffine PROP] in
@@ -93,12 +93,12 @@ instance (priority := high) elimModal_fupd_twpJ (p : Bool) (io : InOut) (P : PRO
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_twpJ
 
 omit [BIAffine PROP] in
-/-- Monotonicity in the interface. -/
-theorem twpJ_mono_iface (h : J ≤ J') : twpJ S d J E e Φ ⊢ twpJ S d J' E e Φ :=
+/-- Monotonicity in the call specification. -/
+theorem twpJ_mono_callSpec (h : J ≤ J') : twpJ S d J E e Φ ⊢ twpJ S d J' E e Φ :=
   Lattice.lfp_mono (F := wpStep S d J) (G := wpStep S d J')
     (fun _ a => wpStep_mono_callSpec h a) (E, e, Φ)
 
-/-- At the empty interface the proposed judgment is today's `twp`. -/
+/-- At the empty call specification the proposed weakest precondition is the package's `twp`. -/
 theorem twpJ_empty_eq :
     (fun a : NSet Nm × Expr × (Val → PROP) => twpJ S d ∅ a.1 a.2.1 a.2.2) =
       fun a => twp S d a.1 a.2.1 a.2.2 := by
@@ -110,7 +110,7 @@ theorem twpJ_empty_eq :
     exact wpPre_wpStep
 
 omit [BIAffine PROP] in
-/-- A total judgment gives the partial one, at all hypotheses. -/
+/-- A total weakest precondition gives `gwp`, at all hypotheses. -/
 theorem twpJ_gwp {r g : NSet Nm × Expr × (Val → PROP) → PROP} :
     twpJ S d J E e Φ ⊢ gwp S d J r g E e Φ :=
   twpJ_ind (X := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpStep_gwp_fold
@@ -167,7 +167,7 @@ theorem twpJ_weaken (hE : NSet.Subset E₁ E₂) :
   ihave H := key $$ H
   iapply H $$ %E₂ %Ψ %hE HΦ
 
-/-- Strong monotonicity, Iris's form (the wand at the larger mask), as today's `twp_strong_mono`. -/
+/-- Strong monotonicity, Iris's form (the wand at the larger mask), as `twp_strong_mono`. -/
 theorem twpJ_strong_mono (hE : NSet.Subset E₁ E₂) :
     twpJ S d J E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ twpJ S d J E₂ e Ψ := by
   have key : twpJ S d J E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
@@ -200,18 +200,20 @@ theorem twpJ_strong_mono (hE : NSet.Subset E₁ E₂) :
   ihave H := key $$ H
   iapply H $$ %E₂ %Ψ %hE HΦ
 
-/-- At the empty interface the judgment is a fixed point of the step functional of the program. -/
+/-- At the empty call specification `twpJ` is a fixed point of the step functional of the
+program. -/
 theorem twpJ_empty_fp (a : NSet Nm × Expr × (Val → PROP)) :
     twpJ S d ∅ a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => twpJ S d ∅ a.1 a.2.1 a.2.2) a := by
   obtain ⟨E, e, Φ⟩ := a
   exact ⟨(twpJ_unfold (E, e, Φ)).1.trans (wpStep_empty.1.trans fupd_wpPre),
     wpPre_twpJ_fold (E, e, Φ)⟩
 
-/-- The atomic rule: the inner judgment is against the empty interface (as `gwp_atomic`). -/
+/-- The atomic rule: the inner weakest precondition is against the empty call specification (as
+`gwp_atomic`). -/
 theorem twpJ_atomic {E₁ E₂ : NSet Nm} [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (twpJ S d ∅ E₂ e fun v => fupd S d E₂ E₁ (Φ v)) ⊢ twpJ S d J E₁ e Φ :=
   (wpPre_fp_atomic (W := fun a => twpJ S d ∅ a.1 a.2.1 a.2.2) twpJ_empty_fp).trans
-    (twpJ_mono_iface (CallSpec.empty_le J))
+    (twpJ_mono_callSpec (CallSpec.empty_le J))
 
 end basic
 
@@ -222,11 +224,11 @@ section close
 variable {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- Proposed `CallSpec.twp_close`: a call specification whose calls are admissible in the total
-judgment against `J` (callbacks judged there too) is removed. No guard, no measure: one
-induction (`twpJ_ind`) and bind. -/
-theorem CallSpec.twpJ_close {C J : CallSpec PROP Nm Expr Val}
-    (hC : ∀ E e Q, C.spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Q ⊢ twpJ S d J E e Q) :
-    twpJ S d (C ∪ J) E e Φ ⊢ twpJ S d J E e Φ := by
+weakest precondition against `J` (callbacks taken there too) is removed. No guard, no measure:
+one induction (`twpJ_ind`) and bind. -/
+theorem CallSpec.twpJ_close {J' J : CallSpec PROP Nm Expr Val}
+    (hJ' : ∀ E e Q, J'.spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Q ⊢ twpJ S d J E e Q) :
+    twpJ S d (J' ∪ J) E e Φ ⊢ twpJ S d J E e Φ := by
   refine twpJ_ind (X := fun a => twpJ S d J a.1 a.2.1 a.2.2) fun a => ?_
   obtain ⟨E, e, Φ⟩ := a
   refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_twpJ)
@@ -236,57 +238,58 @@ theorem CallSpec.twpJ_close {C J : CallSpec PROP Nm Expr Val}
     sep_elim_right.trans ?_
   obtain ⟨hctx, rfl⟩ := h
   haveI := hctx
-  exact (hC _ _ _).trans (twpJ_bind ctx)
+  exact (hJ' _ _ _).trans (twpJ_bind ctx)
 
-/-- The converse: if `C` is removed from every total judgment against `C ∪ J`, its calls are
-admissible against `J` (so the hypothesis of `CallSpec.twpJ_close` is exact). -/
-theorem CallSpec.twpJ_close_iff {C J : CallSpec PROP Nm Expr Val} :
-    (∀ E e Q, C.spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Q ⊢ twpJ S d J E e Q) ↔
-      ∀ E e Φ, twpJ S d (C ∪ J) E e Φ ⊢ twpJ S d J E e Φ :=
-  ⟨fun hC _ _ _ => CallSpec.twpJ_close hC, fun h E e Q =>
-    (C.mono (fun _ => twpJ_mono_iface CallSpec.le_union_right) E e Q).trans <|
+/-- The converse: if `J'` is removed from every total weakest precondition against `J' ∪ J`, its
+calls are admissible against `J` (so the hypothesis of `CallSpec.twpJ_close` is exact). -/
+theorem CallSpec.twpJ_close_iff {J' J : CallSpec PROP Nm Expr Val} :
+    (∀ E e Q, J'.spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Q ⊢ twpJ S d J E e Q) ↔
+      ∀ E e Φ, twpJ S d (J' ∪ J) E e Φ ⊢ twpJ S d J E e Φ :=
+  ⟨fun hJ' _ _ _ => CallSpec.twpJ_close hJ', fun h E e Q =>
+    (J'.mono (fun _ => twpJ_mono_callSpec CallSpec.le_union_right) E e Q).trans <|
       (CallSpec.twpJ_call_le CallSpec.le_union_left).trans (h E e Q)⟩
 
-/-- The members of a family over tokens below `h` in the order `lt`. -/
-def CallSpec.below {H : Type _} (tok : H → PROP) (lt : H → H → Prop)
-    (C : H → CallSpec PROP Nm Expr Val) (h : H) : CallSpec PROP Nm Expr Val :=
-  CallSpec.family (fun h' => iprop(⌜lt h' h⌝ ∗ tok h')) C
+/-- The members of a family over tokens below `i` in the order `lt`. -/
+def CallSpec.below {α : Type _} (tok : α → PROP) (lt : α → α → Prop)
+    (J' : α → CallSpec PROP Nm Expr Val) (i : α) : CallSpec PROP Nm Expr Val :=
+  CallSpec.family (fun i' => iprop(⌜lt i' i⌝ ∗ tok i')) J'
 
-/-- A member below `h` is a call of the members below `h` (tokens `emp`), joined with any `J`. -/
-theorem CallSpec.le_below_union {H : Type _} {lt : H → H → Prop}
-    {C : H → CallSpec PROP Nm Expr Val} {h h' : H} (hlt : lt h' h) {J : CallSpec PROP Nm Expr Val} :
-    C h' ≤ CallSpec.below (fun _ => iprop(emp)) lt C h ∪ J :=
-  CallSpec.le_trans (J' := CallSpec.below (fun _ => iprop(emp)) lt C h)
+/-- A member below `i` is a call of the members below `i` (tokens `emp`), joined with any `J`. -/
+theorem CallSpec.le_below_union {α : Type _} {lt : α → α → Prop}
+    {J' : α → CallSpec PROP Nm Expr Val} {i i' : α} (hlt : lt i' i)
+    {J : CallSpec PROP Nm Expr Val} :
+    J' i' ≤ CallSpec.below (fun _ => iprop(emp)) lt J' i ∪ J :=
+  CallSpec.le_trans (J' := CallSpec.below (fun _ => iprop(emp)) lt J' i)
     (fun W E e Q => (sep_emp.2.trans (sep_comm.1.trans
       (sep_mono_left (emp_sep.2.trans (sep_mono_left (pure_intro hlt)))))).trans
-      (exists_intro (Ψ := fun h'' => iprop((⌜lt h'' h⌝ ∗ emp) ∗ (C h'').spec W E e Q)) h'))
+      (exists_intro (Ψ := fun i'' => iprop((⌜lt i'' i⌝ ∗ emp) ∗ (J' i'').spec W E e Q)) i'))
     CallSpec.le_union_left
 
 /-- Proposed `CallSpec.twp_close_wf`: a family over tokens, each member implemented against the
-members below it and `J` (callbacks judged against `J`), is removed, by well-founded induction
+members below it and `J` (callbacks taken against `J`), is removed, by well-founded induction
 on the members and `CallSpec.twpJ_close` at each. A call need not take a step. -/
-theorem CallSpec.twpJ_close_wf {H : Type _} {tok : H → PROP} {lt : H → H → Prop}
-    (hwf : WellFounded lt) {C : H → CallSpec PROP Nm Expr Val} {J : CallSpec PROP Nm Expr Val}
-    (hC : ∀ h E e Q, tok h ∗ (C h).spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Q ⊢
-      twpJ S d (CallSpec.below tok lt C h ∪ J) E e Q) :
-    twpJ S d (CallSpec.family tok C ∪ J) E e Φ ⊢ twpJ S d J E e Φ := by
-  have hb : ∀ h E e Φ, twpJ S d (CallSpec.below tok lt C h ∪ J) E e Φ ⊢ twpJ S d J E e Φ := by
-    intro h
-    induction h using hwf.induction with
-    | _ h ih =>
+theorem CallSpec.twpJ_close_wf {α : Type _} {tok : α → PROP} {lt : α → α → Prop}
+    (hwf : WellFounded lt) {J' : α → CallSpec PROP Nm Expr Val} {J : CallSpec PROP Nm Expr Val}
+    (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec (fun a => twpJ S d J a.1 a.2.1 a.2.2) E e Q ⊢
+      twpJ S d (CallSpec.below tok lt J' i ∪ J) E e Q) :
+    twpJ S d (CallSpec.family tok J' ∪ J) E e Φ ⊢ twpJ S d J E e Φ := by
+  have hb : ∀ i E e Φ, twpJ S d (CallSpec.below tok lt J' i ∪ J) E e Φ ⊢ twpJ S d J E e Φ := by
+    intro i
+    induction i using hwf.induction with
+    | _ i ih =>
       intro E e Φ
       refine CallSpec.twpJ_close fun E e Q => ?_
-      show iprop(∃ h', (⌜lt h' h⌝ ∗ tok h') ∗ (C h').spec _ E e Q) ⊢ _
-      refine exists_elim fun h' => ?_
+      show iprop(∃ i', (⌜lt i' i⌝ ∗ tok i') ∗ (J' i').spec _ E e Q) ⊢ _
+      refine exists_elim fun i' => ?_
       iintro ⟨⟨%hlt, Htok⟩, H⟩
-      iapply ih h' hlt
-      iapply hC h'
+      iapply ih i' hlt
+      iapply hJ' i'
       isplitl [Htok]
       · iexact Htok
       · iexact H
   refine CallSpec.twpJ_close fun E e Q => ?_
-  show iprop(∃ h, tok h ∗ (C h).spec _ E e Q) ⊢ _
-  exact exists_elim fun h => (hC h E e Q).trans (hb h E e Q)
+  show iprop(∃ i, tok i ∗ (J' i).spec _ E e Q) ⊢ _
+  exact exists_elim fun i => (hJ' i E e Q).trans (hb i E e Q)
 
 end close
 
@@ -306,11 +309,12 @@ variable {S : NSet Nm}
 
 variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
-/-- The total judgment of a claim at the knowledge `G`, against `J`. -/
+/-- The total weakest precondition of a claim at the knowledge `G`, against `J`. -/
 abbrev totalJ (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
   twpJ S (A.dec G) J (A.mask c) (A.expr c) (A.post G c)
 
-/-- Proposed `Claims.tvalid lt S J`: the measured validity of the total judgment against `J`. -/
+/-- Proposed `Claims.tvalid lt S J`: the measured validity of the total weakest precondition
+against `J`. -/
 def tvalidJ (lt : C → C → Prop) (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP)
     (c : C) : PROP :=
   Lattice.measured lt (A.totalJ S J) G c
@@ -330,22 +334,22 @@ variable {A} {lt : C → C → Prop} {J : CallSpec PROP Nm Expr Val} {G : C → 
 
 omit [BIAffine PROP] in
 /-- Theorem 5 against `J`, unchanged. -/
-theorem TConsistentJ.twp (hwf : WellFounded lt) (hG : A.TConsistentJ lt S J G) (c : C) :
+theorem TConsistentJ.total (hwf : WellFounded lt) (hG : A.TConsistentJ lt S J G) (c : C) :
     G c ⊢ twpJ S (A.dec G) J (A.mask c) (A.expr c) (A.post G c) :=
   Lattice.le_of_le_measured hwf (V := A.totalJ S J) (G := G) hG c
 
 omit [BIAffine PROP] in
-theorem tknownJ_twp (hwf : WellFounded lt) (c : C) :
+theorem tknownJ_total (hwf : WellFounded lt) (c : C) :
     A.tknownJ lt S J c ⊢ twpJ S (A.dec (A.tknownJ lt S J)) J (A.mask c) (A.expr c)
       (A.post (A.tknownJ lt S J) c) :=
-  TConsistentJ.twp hwf (Lattice.known_consistent (V := A.tvalidJ lt S J)) c
+  TConsistentJ.total hwf (Lattice.known_consistent (V := A.tvalidJ lt S J)) c
 
-/-- A run of a claim from a token that gives its total judgment against `J` is admissible in
-that judgment. -/
-theorem family_runOne_twpJ {Tk : C → PROP}
-    (hT : ∀ c, Tk c ⊢ twpJ S (A.dec G) J (A.mask c) (A.expr c) (A.post G c))
+/-- A run of a claim from a token that gives its total weakest precondition against `J` is
+admissible in that weakest precondition. -/
+theorem family_runOne_twpJ {tok : C → PROP}
+    (htok : ∀ c, tok c ⊢ twpJ S (A.dec G) J (A.mask c) (A.expr c) (A.post G c))
     (E : NSet Nm) (e : Expr) (Q : Val → PROP) :
-    (CallSpec.family Tk (A.runOne G)).spec
+    (CallSpec.family tok (A.runOne G)).spec
         (fun a => twpJ S (A.dec G) J a.1 a.2.1 a.2.2) E e Q ⊢
       twpJ S (A.dec G) J E e Q := by
   rw [A.family_runOne_spec]
@@ -353,7 +357,7 @@ theorem family_runOne_twpJ {Tk : C → PROP}
   obtain ⟨rfl, hE, -⟩ := hc
   iapply twpJ_weaken hE
   isplitl [HT]
-  · iapply hT c
+  · iapply htok c
     iexact HT
   · iintro %v Hv
     imodintro
@@ -365,17 +369,17 @@ theorem family_runOne_twpJ {Tk : C → PROP}
 theorem TConsistentJ.twp_close (hwf : WellFounded lt) (hG : A.TConsistentJ lt S J G)
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
     twpJ S (A.dec G) (A.relative J G) E e Φ ⊢ twpJ S (A.dec G) J E e Φ :=
-  CallSpec.twpJ_close (family_runOne_twpJ (TConsistentJ.twp hwf hG))
+  CallSpec.twpJ_close (family_runOne_twpJ (TConsistentJ.total hwf hG))
 
-/-- Proposed usability rule: a claim is known of total correctness if, at every global
-knowledge, its expression satisfies the total judgment against the runs of the claims below it
-and `J` (the claims below are called by the rule of a call, as `Claims.gwp_run`). -/
+/-- Proposed usability rule: a claim is known of total correctness if, at every generated
+knowledge, its expression satisfies the total weakest precondition against the runs of the claims
+below it and `J` (the claims below are called by the rule of a call, as `Claims.gwp_run`). -/
 theorem tknownJ_intro_run {P : PROP}
     (h : ∀ G, Lattice.Generated (A.tvalidJ lt S J) G →
       P ⊢ twpJ S (A.dec G) (A.runBelow lt G c ∪ J) (A.mask c) (A.expr c) (A.post G c)) :
     P ⊢ A.tknownJ lt S J c :=
   Lattice.known_intro fun G hG => Lattice.le_pureImp (L := PROP) fun hrun => (h G hG).trans <|
-    CallSpec.twpJ_close <| family_runOne_twpJ (Tk := fun c' => iprop(⌜lt c' c⌝ ∗ G c'))
+    CallSpec.twpJ_close <| family_runOne_twpJ (tok := fun c' => iprop(⌜lt c' c⌝ ∗ G c'))
       (fun c' => pure_elim _ sep_elim_left fun hlt => sep_elim_right.trans (hrun c' hlt))
 
 end Claims
@@ -482,7 +486,7 @@ theorem factSpec_impl (n : Nat) (E : NSet Nm) (e : Exp) (Q : Val → PROP) :
   | succ k =>
     hlJ_pures
     hlJ_bind
-    iapply CallSpec.twpJ_call_le (C := factSpec k) (CallSpec.le_below_union (Nat.lt_succ_self k))
+    iapply CallSpec.twpJ_call_le (J' := factSpec k) (CallSpec.le_below_union (Nat.lt_succ_self k))
     iapply factSpec_intro
     hlJ_pures
     hlJ_value
@@ -515,7 +519,7 @@ theorem fact_closed :
     Nat.lt_wfRel.wf factSpec_impl)
 
 open Knowledge.StoredTask (WProp) in
-/-- The closed theorem: the run terminates from the empty heap (today's `twp_total_heap`, through
+/-- The closed theorem: the run terminates from the empty heap (`twp_total_heap`, through
 `twpJ_empty_eq`). -/
 theorem fact_total :
     Relation.StronglyNormalizing ErasedStep ([hl(v(&factV) #((5 : Nat)))], (default : State)) := by
@@ -525,7 +529,7 @@ theorem fact_total :
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h
   exact twp_total_heap h
 
-/-! ## Why the closing of the total judgment cannot be guarded -/
+/-! ## Why the closing of the total weakest precondition cannot be guarded -/
 
 open Basics.HeapLangBasic (loopProg loopProg_step)
 
@@ -538,8 +542,8 @@ def loopSpec : CallSpec PROP Nm Exp Val where
   mask_mono _ _ _ _ _ _ := .rfl
 
 /-- The hypothesis of the guarded closing (`CallSpec.pwp_close`'s, at `twpJ`) holds for
-`loopSpec`: its call takes one program step (the β-step to itself) into the judgment against
-`loopSpec`, where the call rule proves it again. -/
+`loopSpec`: its call takes one program step (the β-step to itself) into the weakest precondition
+against `loopSpec`, where the call rule proves it again. -/
 theorem loopSpec_guarded (E : NSet Nm) (e : Exp) (Q : Val → PROP) :
     loopSpec.spec (fun a => twpJ S d (loopSpec ∪ ∅) a.1 a.2.1 a.2.2) E e Q ⊢
       wpStep S d ∅ (fun a => twpJ S d (loopSpec ∪ ∅) a.1 a.2.1 a.2.2) (E, e, Q) := by
@@ -547,7 +551,7 @@ theorem loopSpec_guarded (E : NSet Nm) (e : Exp) (Q : Val → PROP) :
   subst h
   refine Entails.trans ?_ (wpPre_wpStep.trans .rfl)
   refine Entails.trans ?_ (wpPre_pure_step loopProg_step)
-  exact (pure_intro rfl).trans (CallSpec.twpJ_call_le (C := loopSpec) CallSpec.le_union_left)
+  exact (pure_intro rfl).trans (CallSpec.twpJ_call_le (J' := loopSpec) CallSpec.le_union_left)
 
 /-- A run that steps to itself is not strongly normalizing. -/
 theorem not_sn_loop (σ : State) :
@@ -564,30 +568,30 @@ theorem not_sn_loop (σ : State) :
   exact key _ hacc rfl
 
 open Knowledge.StoredTask (WProp) in
-/-- **No guarded closing for the total judgment.** At the instance of `fact_total`, the statement
-of `CallSpec.pwp_close` with `twpJ` in place of `pwp` is false: at `loopSpec` its hypothesis
-holds (`loopSpec_guarded`) and its conclusion would make `loopProg` terminate. -/
+/-- **No guarded closing for the total weakest precondition.** At the instance of `fact_total`,
+the statement of `CallSpec.pwp_close` with `twpJ` in place of `pwp` is false: at `loopSpec` its
+hypothesis holds (`loopSpec_guarded`) and its conclusion would make `loopProg` terminate. -/
 theorem no_guarded_total_close :
-    ¬ ∀ (C J : CallSpec (WProp Nat (HeapBase Unit)) (IName Nat) Exp Val),
-      (∀ E e Q, C.spec (fun a => twpJ (below (Rank.succ (0 : Nat)))
-          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (C ∪ J) a.1 a.2.1
+    ¬ ∀ (J' J : CallSpec (WProp Nat (HeapBase Unit)) (IName Nat) Exp Val),
+      (∀ E e Q, J'.spec (fun a => twpJ (below (Rank.succ (0 : Nat)))
+          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (J' ∪ J) a.1 a.2.1
           a.2.2)
           E e Q ⊢
         wpStep (below (Rank.succ (0 : Nat)))
           (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) J
           (fun a => twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (C ∪ J)
+            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (J' ∪ J)
             a.1 a.2.1 a.2.2) (E, e, Q)) →
       ∀ E e (Φ : Val → WProp Nat (HeapBase Unit)),
         twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (C ∪ J) E e Φ ⊢
+            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (J' ∪ J) E e Φ ⊢
           twpJ (below (Rank.succ (0 : Nat)))
             (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) J E e Φ := by
   intro hclose
   have h := (CallSpec.twpJ_call_le (S := below (Rank.succ (0 : Nat)))
     (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0)
     (E := below (Rank.succ (0 : Nat))) (e := loopProg) (Φ := fun _ => iprop(True))
-    (C := loopSpec) (J := loopSpec ∪ ∅) CallSpec.le_union_left)
+    (J' := loopSpec) (J := loopSpec ∪ ∅) CallSpec.le_union_left)
   have h' := (pure_intro (PROP := WProp Nat (HeapBase Unit)) (P := iprop(emp))
     (rfl : loopProg = loopProg)).trans
     (h.trans (hclose loopSpec ∅ loopSpec_guarded _ _ _))
@@ -615,7 +619,7 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e : Expr}
   {Φ : Val → IProp I B GF} {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
-theorem fits_twpJ_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_twpJ (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.PreservesFits b)
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twpJ S d J E e Φ) :=

@@ -1,0 +1,50 @@
+# The name parts that the package does not use, each with the word that replaces it: one per line,
+# `part: replacement`. scripts/naming-lint.sh reports every declaration whose name contains one.
+# A part that begins with a lowercase letter counts only at the start of a component of the name
+# or after `_`; a part that begins with an uppercase letter or `_` counts anywhere. No part counts
+# when a lowercase letter follows it, so `Key` is not found in `Keys`.
+
+# The words of the program logic.
+Judgment: Validity, or WeakestPre
+judgment: validity
+Iface: Relative, or CallSpec
+iface: relative, or callSpec
+RunSpec: Licence
+runSpec: licence
+execute: known_wp
+FitsAt: PreservesFits
+
+# The words of knowledge and of its combination with the tower.
+Global: Generated
+global: generated
+Supported: PreservesFits
+supported: preservesFits
+support: fitsAll, or preservesFits
+AtLevel: AtRank
+atLevel: atRank
+SubWorld: FUpdLe
+subWorld: fupdLe
+_mono_world: _mono_fupdLe
+_fix: _cofix
+coind_map: cofix_map
+
+# The words of the formula layer.
+Encoded: Code
+askKey: ofClaim
+Key: Claim
+key: claim
+plainWp: plain
+logic: connectives
+disj: or
+Assembly: Theory, or World
+assembly: theory, or world
+Boundary: Limit
+
+# The words of the model.
+enF: en, or enAt
+pendF: pend, or pendAt
+Hlt: WorldBelow
+UpdV: UpdateV
+updV: updateV
+ownB: ownBase
+ownI: tag
