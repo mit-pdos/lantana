@@ -502,7 +502,7 @@ theorem release_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
     exact absurd h.2 (by omega)
   ihave U : finallyI eventuallyN κu 1 iprop(curr ↦{half} some (vInt (c + 1)) ∗ R) $$ [Uu Uu2]
   · iapply finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uu Uu2
-  imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread i) G eventuallyN_subset hκu $$ HK Kκu U
+  imod finallyI_discharge_mupd (E := ⊤ \ ↑invN) (.thread i) G eventuallyN_subset hκu $$ HK Kκu U
     [Hcu HR] with ⟨⟨Hcu, HR⟩, HK, #Dκu⟩
   · iframe
   imod Th.carriers_erase_discharged (⊤ \ ↑invN) i G κu $$ HG Dκu with HG

@@ -197,7 +197,7 @@ theorem isFairLockWith_register_alive (X : NextCell GF) (E : CoPset) (tl : Val)
   iintro #H #AL
   unfold isFairLockWith
   icases H with ⟨%next, %curr, %htl, #I, #K⟩
-  imod alwaysI_register (E := E) (N := invN) (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
+  imod alwaysIAs_register (E := E) (N := invN) (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
     (V := lockInvAlive X γ.γt γ.γo γ.γc next curr R) hE Rank.le_rfl $$ [] [] with #IA
   · iapply alwaysI_inv $$ I
   · imodintro

@@ -201,7 +201,7 @@ theorem release_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblI
   · iframe GMEo GMEo1
   cases h
   ihave HU := finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
-  ihave HU := finallyI_discharge_obl (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
+  ihave HU := finallyI_discharge (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
   ihave HU := fupd_mupd _ _ _ $$ HU
   imod HU with Hdis
   gas_fuel HF1
@@ -380,7 +380,7 @@ theorem delete_spec_with (X : NextCell GF) (L : Layer) (i : ThreadId) (G : OblId
   · iframe GMEo GMEo1
   cases h
   ihave HU := finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
-  ihave HU := finallyI_discharge_obl (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
+  ihave HU := finallyI_discharge (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
   ihave HU := fupd_mupd _ _ _ $$ HU
   imod HU with Hdis
   gas_fuel HF1

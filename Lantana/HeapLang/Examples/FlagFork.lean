@@ -85,7 +85,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   -- Keep the commitment: the flag exists.
-  imod finallyI_discharge (E := ⊤) (.thread i) (({kr, kc} : OblIds).insert k)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) (({kr, kc} : OblIds).insert k)
     (fun _ _ => CoPset.mem_full) (by simp) $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists x, k, 0
     iexact Hflag

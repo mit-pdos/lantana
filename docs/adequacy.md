@@ -297,15 +297,15 @@ The rules are those of the paper (`docs/paper-correspondence.md`, §4), stated a
 readings (`Lantana/Trace/TemporalFormulaRules.lean`, `alwaysIGuarAt_…` and `untilIGuar_…`) and,
 in the tower, for the short forms (`Lantana/Trace/Ranks/TemporalFormulaRules.lean`).  Access:
 `alwaysI_acc` and `untilI_acc`, with instances so that `iinv` opens an `alwaysI` like an
-invariant.  Allocation: `alwaysI_alloc`; `alwaysI_register` for an existing invariant;
+invariant.  Allocation: `alwaysI_alloc`; `alwaysIAs_register` for an existing invariant;
 `untilI_init` on an obligation held in full; `untilI_alloc`, which creates the obligation below a
 parent, adds it to the parent's bill and lets the formulas be chosen once `k` is known;
 `untilIDone_init` for an until fulfilled at once.  Discharge: `untilI_discharge` and
 `untilI_discharge_done`, which open the invariant, give the left formula `P`, and discharge `k`
 in a model update before the invariant is closed; `untilIGuar_discharge_mupd`, which discharges
-in one model update and gives `P` back with `Q`; and `finallyI_discharge`, whose left formula is
-`True`.  Then `untilI_discharged_false` and the fractions, `untilI_frac_split` and
-`untilI_frac_add`.
+in one model update and gives `P` back with `Q`; and, for a finally, whose left formula is
+`True`, `finallyI_discharge` and `finallyI_discharge_mupd` in the same two shapes.  Then
+`untilI_discharged_false` and the fractions, `untilI_frac_split` and `untilI_frac_add`.
 
 ### 4.1 Discharging an until with its invariant open
 
@@ -463,8 +463,8 @@ and its forms `AdequacyPremiseAt.SiLate` and `AdequacyPremiseAt.DecLate`,
 `TemporalSafetyPremiseAt` (with `.SiLate`) and `SafetyPremiseAt` (with `.SiLate` and `.DecLate`);
 a theorem takes it as its last hypothesis `h`.  The user gives a resource of some rank,
 `∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ …`, a case of the premise at a level
-(`premise_of_premiseAt`); the rank is part of the premise because the guarantee `P ⊨ₜ G` is at
-the rank of `P`.  `lwp_adequacy_temporal`, `lwp_adequacy_temporal_safety`,
+(`exists_guarAt_of_exists_guar`); the rank is part of the premise because the guarantee
+`P ⊨ₜ G` is at the rank of `P`.  `lwp_adequacy_temporal`, `lwp_adequacy_temporal_safety`,
 `lwp_adequacy_temporal_notStuck` and `lwp_adequacy_safety` take `[InvGS GF]` and ask for the
 state interpretation first; the forms `_si_late` (`lwp_adequacy_temporal_si_late`,
 `lwp_adequacy_temporal_safety_si_late`, `lwp_adequacy_temporal_notStuck_si_late`,

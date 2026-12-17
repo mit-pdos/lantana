@@ -55,7 +55,7 @@ theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
   gas_pures
   lwp_bind hl(#x ← #2) HT
   imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ Hy with #HA
-  imod finallyI_discharge (E := ⊤) (.thread i) {kq, kf} (fun _ _ => CoPset.mem_full) (by simp)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) {kq, kf} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkq HQ [Hx HFf] with ⟨HQ, HK, #Dq⟩
   · unfold cdQ
     iframe Hx HFf
@@ -79,7 +79,7 @@ theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   gas_pures
   iapply lwp_value_mupd'.mpr
-  imod finallyI_discharge (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkf HFf Hx with ⟨-, HK, -⟩
   imod Th.terminate ⊤ i $$ Hact [HK] with #Hd
   · iapply Par.kids_congr _ $$ HK

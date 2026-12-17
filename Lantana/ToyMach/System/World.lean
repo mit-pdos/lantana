@@ -137,7 +137,7 @@ def toyStartAt (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
 
 theorem toyStartAt_of_toyStart (G : TrProp (EventCfg Expr State Event)) :
     toyStart (GF := GF) G ⊢ toyStartAt G :=
-  mupd_mono (premise_of_premiseAt G fun P => iprop(P -∗ |={⊤}=>m wpPower 0))
+  mupd_mono (exists_guarAt_of_exists_guar G fun P => iprop(P -∗ |={⊤}=>m wpPower 0))
 
 end Start
 

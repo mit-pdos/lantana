@@ -105,7 +105,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   -- `x ← #2`: the discharge of `kq` happens in the pre-step modality of this store.
   lwp_bind hl(#x ← #2) HT
   imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ Hy with #HA
-  imod finallyI_discharge (E := ⊤) (.thread i) {kq, kf} (fun _ _ => CoPset.mem_full) (by simp)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) {kq, kf} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkq HQ [Hx HFf] with ⟨HQ, HK, #Dq⟩
   · unfold cdQ
     iframe Hx HFf
@@ -130,7 +130,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   lwp_pures
   -- The nested commitment, then termination.
   iapply lwp_value_mupd'.mpr
-  imod finallyI_discharge (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkf HFf Hx with ⟨-, HK, -⟩
   imod Th.terminate ⊤ i $$ Hact [HK] with #Hd
   · iapply Par.kids_congr _ $$ HK

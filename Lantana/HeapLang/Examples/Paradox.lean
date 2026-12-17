@@ -271,7 +271,7 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
     imod cntAuth_update cj (Nat.le_succ n) $$ Caj with ⟨Caj, #Hlb1⟩
     icases (cntAuth_halves cj (n + 1)).mp $$ Caj with ⟨Caj, Ca⟩
     imod ghost_map_insert_persist (n + 1) ck1 hfresh $$ GMA with ⟨GMA, #Mn1⟩
-    imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread j) (({ck} : OblIds).insert ck1)
+    imod finallyI_discharge_mupd (E := ⊤ \ ↑invN) (.thread j) (({ck} : OblIds).insert ck1)
       untilN_subset (by simp) $$ HK Kck Uck [] with ⟨#HQ, HK, #Hd⟩
     · unfold nextQ
       iframe Hlb1

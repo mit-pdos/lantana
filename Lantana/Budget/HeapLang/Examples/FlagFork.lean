@@ -53,7 +53,7 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   iintro %x %k ⟨HT, %hk, HK, HG, Hkk, Hf, Htk, #Hflag⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  imod finallyI_discharge (E := ⊤) (.thread i) (({kr, kc} : OblIds).insert k)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) (({kr, kc} : OblIds).insert k)
     (fun _ _ => CoPset.mem_full) (by simp) $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists x, k, ℓ
     iexact Hflag

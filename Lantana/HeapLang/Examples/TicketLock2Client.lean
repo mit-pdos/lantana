@@ -87,7 +87,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   imod Hmk $$ %⊤ %iprop(True) %_ %inferInstance [] with #Hfl
   · ipureintro
     trivial
-  imod finallyI_discharge (E := ⊤) (.thread i) {kr, kc} (fun _ _ => CoPset.mem_full) (by simp)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) {kr, kc} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists tl, γ
     iexact Hfl

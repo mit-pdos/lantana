@@ -128,7 +128,7 @@ studies are in `Lantana.HeapLang.Examples` (`Flag.set_spec` is
 | A liveness triple of ordinary code | `lWP e @ i; E {{ Φ }}` and texan triples, the bill `thCarriers i B` and fuel `Obl.fuel g ℓ μ`; HeapLang's laws (`HeapLang.lwp_load`, …) and tactics (`lwp_pures`, `lwp_bind`, `lwp_step`) | `Flag.set_spec` (`Flag.lean`) |
 | Creating, passing on and discharging obligations; waiting for one | `Obl.new` and the children `Par.kids p K` in a model update `\|={E}=>m`; the witnesses `Wit.*`, and witness-layer induction `Wit.layer_ind`, which exchanges each credit of an awaited obligation for fuel until the awaited fact holds | `Flag.wait_spec`; `FlagFork.lean` |
 | A loop that never ends | the tactic `lwp_coind`, or the lemmas `lwp_cofix` and `lwp_coind`; the coinduction hypotheses of `lWP[J]⟨r, g⟩` | `LantanaTest/HeapLang/Loops.lean`; `Handoff.receive_spec` |
-| Temporal formulas | `alwaysI_alloc`, `untilI_alloc`, `untilI_discharge`, `finallyI_discharge` | `Flag.lean`, `FlagFork.lean` |
+| Temporal formulas | `alwaysI_alloc`, `untilI_alloc`, `untilI_discharge`, `finallyI_discharge_mupd` | `Flag.lean`, `FlagFork.lean` |
 | A trace property of the initial resources | `P ⊨ₜ G`, from the instances of `IntoGuarAt` | `FlagFork.guar_mainRes` |
 | The closed theorem | `lwp_adequacy_temporal` and `lwp_adequacy_safety` at a closed world (`ExFairGF Idx`) | `FlagFork.main_liveness_safety` |
 | Storing a proposition that fits at its rank | `inv N P` with an instance `HasRank P r`, usually by unfolding and `infer_instance`; `rank_decide` | `Flag.flagInv_hasRank`; `Lantana/Examples/Foundations/Storage.lean` |
@@ -229,7 +229,7 @@ paper's §2, which forks a thread that sets a flag and waits for the flag.
    obligation (`init_spec`, `set_spec` and `wait_spec` in `Lantana/HeapLang/Examples/Flag.lean`).
 2. In the proofs, create obligations (`Obl.new`) and temporal formulas (`alwaysI_alloc`,
    `untilI_alloc`) inside model updates `|={E}=>m`, and discharge an until once its right
-   formula holds (`untilI_discharge`, `finallyI_discharge`).
+   formula holds (`untilI_discharge`, `finallyI_discharge_mupd`).
 3. Give the initial resources a proposition `P` with a guarantee `P ⊨ₜ G`, usually from the
    instances of `IntoGuarAt` (`IntoGuarAt.into_guar` in `guar_mainRes`).
 4. Show that `G` implies the trace property of interest (`gMain_external_subset`), and

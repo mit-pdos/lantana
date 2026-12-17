@@ -67,7 +67,7 @@ theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : 
       finallyI N k 1 (threadExpr i [] (.val v)) -∗
       |={E}=>m threadExpr i [] (.val v) ∗ Th.done i := by
   iintro HT Ha HG Hk HF
-  imod finallyI_discharge (.thread i) {k} hN (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
+  imod finallyI_discharge_mupd (.thread i) {k} hN (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
     $$ HG Hk HF HT with ⟨HT, HG, -⟩
   imod Th.terminate E i $$ Ha [HG] with #Hd
   · iapply Par.kids_congr _ $$ HG

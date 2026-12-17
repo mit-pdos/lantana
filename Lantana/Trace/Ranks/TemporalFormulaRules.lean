@@ -112,7 +112,7 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s]
   alwaysIGuarAt_register hN
 
 /-- Registering an existing invariant, read as a consequence `V` of its content. -/
-theorem alwaysI_register {s r : GF.I} [HasRank P s] {V : IProp GF}
+theorem alwaysIAs_register {s r : GF.I} [HasRank P s] {V : IProp GF}
     [HasRank V r] (hN : ↑N ⊆ E) (hV : r ≤ s) :
     inv N P ⊢ □ (P -∗ V) -∗ |={E}=>m alwaysIAs N P V := by
   rw [alwaysIAs_unfold]
@@ -328,7 +328,7 @@ theorem untilI_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   rw [untilI_unfold]; exact untilIGuar_discharge hN
 
 /-- Discharge of a finally: open it, then discharge the leaf obligation `k` with `Q`. -/
-theorem finallyI_discharge_obl {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
+theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
     finallyI N k 1 Q ⊢ |={E, E \ ↑N}=>
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
@@ -340,7 +340,7 @@ theorem finallyI_discharge_obl {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
   iexact H
 
 /-- Discharge of a finally with the right formula at hand, in one model update. -/
-theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (p : Parent)
+theorem finallyI_discharge_mupd {r' : GF.I} [HasRank Q r'] (p : Parent)
     (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
     Par.kids p K ⊢ oblKids k ∅ -∗ finallyI N k 1 Q -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by

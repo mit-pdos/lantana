@@ -168,7 +168,7 @@ variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvC
 
 /-- A resource of some rank that guarantees `G` at its rank is a resource that guarantees `G` at
 some level. -/
-theorem premise_of_premiseAt [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+theorem exists_guarAt_of_exists_guar [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
     [Fairness.Assumptions Idx Expr State] (G : TrProp (EventCfg Expr State Event))
     (R : IProp GF → IProp GF) :
     iprop(∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ R P.1) ⊢
@@ -199,7 +199,7 @@ theorem lwp_adequacy_temporal_si_late [InvGS GF]
   · ipureintro
     trivial
   iframe Hs
-  iapply mupd_mono (premise_of_premiseAt G fun P =>
+  iapply mupd_mono (exists_guarAt_of_exists_guar G fun P =>
     iprop(P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) $$ Hwp
 
 /-- Theorem 1 at a world, with the invariant state of the world chosen after basic updates:
@@ -227,7 +227,7 @@ theorem lwp_adequacy_temporal_dec_late
     trivial
   iframe Hs
   iintro Hk Hcnt
-  iapply mupd_mono (premise_of_premiseAt G fun P =>
+  iapply mupd_mono (exists_guarAt_of_exists_guar G fun P =>
     iprop(P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}))
   iapply Hwp $$ Hk Hcnt
 
@@ -273,7 +273,7 @@ theorem lwp_adequacy_temporal_safety_si_late [InvGS GF]
   · ipureintro
     exact hΨ
   iframe Hs
-  iapply mupd_mono (premise_of_premiseAt G fun P =>
+  iapply mupd_mono (exists_guarAt_of_exists_guar G fun P =>
     iprop(P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) $$ Hwp
 
 /-- Theorem 1 with safety at a world: under `TemporalSafetyPremiseAt GF Idx σ tp G j Φ`, every fair
@@ -328,7 +328,7 @@ theorem lwp_adequacy_temporal_notStuck_si_late [InvGS GF]
   · ipureintro
     trivial
   iframe Hs
-  iapply mupd_mono (premise_of_premiseAt G fun P =>
+  iapply mupd_mono (exists_guarAt_of_exists_guar G fun P =>
     iprop(P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) $$ Hwp
 
 /-- Theorem 1 with progress at a world: under `AdequacyPremiseAt GF Idx σ tp G`, every fair behavior

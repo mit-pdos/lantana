@@ -109,7 +109,7 @@ theorem main_spec_call {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω 
   · ipureintro
     trivial
   imod lock_config_persist γ _ 1 $$ CF with #CF
-  imod finallyI_discharge (E := ⊤) (.thread i) {kr, kc} (fun _ _ => CoPset.mem_full) (by simp)
+  imod finallyI_discharge_mupd (E := ⊤) (.thread i) {kr, kc} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · iexists tl, γ
     iexact Hfl
