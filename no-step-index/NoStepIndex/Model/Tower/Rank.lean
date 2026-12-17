@@ -20,32 +20,32 @@ class Rank (I : Type u) extends LT I, LE I, Max I, Std.IsLinearOrder I, Std.Lawf
   lt_wf : WellFounded (α := I) (· < ·)
   /-- The least rank above the given one. -/
   succ : I → I
-  lt_succ (a : I) : a < succ a
-  succ_le_of_lt {a b : I} : a < b → succ a ≤ b
+  lt_succ (r : I) : r < succ r
+  succ_le_of_lt {r s : I} : r < s → succ r ≤ s
   /-- The least rank. -/
   zero : I
-  zero_le (a : I) : zero ≤ a
+  zero_le (r : I) : zero ≤ r
 
 namespace Rank
 
-variable {I : Type u} [Rank I] {a b : I}
+variable {I : Type u} [Rank I] {r s : I}
 
-theorem le_succ (a : I) : a ≤ succ a := Std.le_of_lt (lt_succ a)
+theorem le_succ (r : I) : r ≤ succ r := Std.le_of_lt (lt_succ r)
 
-theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
+theorem lt_succ_iff : r < succ s ↔ r ≤ s :=
   ⟨fun h => Std.not_lt.mp fun h' => Std.lt_irrefl (Std.lt_of_lt_of_le h (succ_le_of_lt h')),
-   fun h => Std.lt_of_le_of_lt h (lt_succ b)⟩
+   fun h => Std.lt_of_le_of_lt h (lt_succ s)⟩
 
-theorem succ_le_iff : succ a ≤ b ↔ a < b :=
-  ⟨fun h => Std.lt_of_lt_of_le (lt_succ a) h, succ_le_of_lt⟩
+theorem succ_le_iff : succ r ≤ s ↔ r < s :=
+  ⟨fun h => Std.lt_of_lt_of_le (lt_succ r) h, succ_le_of_lt⟩
 
-theorem succ_le_succ_iff : succ a ≤ succ b ↔ a ≤ b := succ_le_iff.trans lt_succ_iff
+theorem succ_le_succ_iff : succ r ≤ succ s ↔ r ≤ s := succ_le_iff.trans lt_succ_iff
 
-theorem max_zero_left (a : I) : max zero a = a :=
-  Std.le_antisymm (Std.max_le_iff.2 ⟨zero_le a, Std.le_refl a⟩) Std.right_le_max
+theorem max_zero_left (r : I) : max zero r = r :=
+  Std.le_antisymm (Std.max_le_iff.2 ⟨zero_le r, Std.le_refl r⟩) Std.right_le_max
 
-theorem max_zero_right (a : I) : max a zero = a :=
-  Std.le_antisymm (Std.max_le_iff.2 ⟨Std.le_refl a, zero_le a⟩) Std.left_le_max
+theorem max_zero_right (r : I) : max r zero = r :=
+  Std.le_antisymm (Std.max_le_iff.2 ⟨Std.le_refl r, zero_le r⟩) Std.left_le_max
 
 end Rank
 

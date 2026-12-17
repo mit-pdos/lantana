@@ -41,23 +41,23 @@ def Fits (r : I) (P : IProp I B GF) : Prop :=
   ∀ w w', ✓ w → ✓ w' → proj r w = proj r w' → P.holds w → P.holds w'
 
 /-- The representative of `P` at rank `r`: a raw predicate on the world below `r`. -/
-def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofFun fun h => P.holds (sect r h)
+def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofFun fun u => P.holds (sect r u)
 
 /-- The proposition of a raw predicate on the world below `r`: its upward closure, pulled back
 along `proj r`. It is defined for every raw predicate, upward closed or not. -/
 def lift (r : I) (p : Carrier B GF r) : IProp I B GF where
-  holds w := ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toFun p h
+  holds w := ✓ w ∧ ∃ u, u ≼ₒ proj r w ∧ toFun p u
   holds_valid h := h.1
-  mono := fun ⟨_, h, hh, hp⟩ hww' hw' => ⟨hw', h, ord_trans hh (proj_mono_ord hww'), hp⟩
+  mono := fun ⟨_, u, hu, hp⟩ hww' hw' => ⟨hw', u, ord_trans hu (proj_mono_ord hww'), hp⟩
 
 variable {r r' : I} {P Q : IProp I B GF} {w w' : World I B GF}
 
 theorem lift_holds {p : Carrier B GF r} :
-    (lift r p).holds w ↔ ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toFun p h := .rfl
+    (lift r p).holds w ↔ ✓ w ∧ ∃ u, u ≼ₒ proj r w ∧ toFun p u := .rfl
 
 /-- The representative, read back as a predicate. -/
-@[simp] theorem toFun_repr (r : I) (P : IProp I B GF) (h : WorldBelow B GF r) :
-    toFun (repr r P) h ↔ P.holds (sect r h) := by
+@[simp] theorem toFun_repr (r : I) (P : IProp I B GF) (u : WorldBelow B GF r) :
+    toFun (repr r P) u ↔ P.holds (sect r u) := by
   rw [repr, toFun_ofFun]
 
 theorem Fits.holds_iff (hP : Fits r P) (hw : ✓ w) (hw' : ✓ w') (e : proj r w = proj r w') :
@@ -72,7 +72,7 @@ theorem fits_iff_holds_sect_proj :
   exact (h w hw).mp hPw
 
 theorem fits_lift (r : I) (p : Carrier B GF r) : Fits r (lift r p) :=
-  fun _ _ _ hw' e ⟨_, h, hh, hp⟩ => ⟨hw', h, e ▸ hh, hp⟩
+  fun _ _ _ hw' e ⟨_, u, hu, hp⟩ => ⟨hw', u, e ▸ hu, hp⟩
 
 /-- Storing and reading back: the lift of the representative of a fitting proposition is the
 proposition itself. -/
@@ -80,10 +80,10 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
   ext w
   rw [lift_holds]
   constructor
-  · rintro ⟨hw, h, hh, hp⟩
+  · rintro ⟨hw, u, hu, hp⟩
     rw [toFun_repr] at hp
     have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hw)
-    have hP' : P.holds (sect r (proj r w)) := P.mono hp (sect_mono_ord hh) hs
+    have hP' : P.holds (sect r (proj r w)) := P.mono hp (sect_mono_ord hu) hs
     exact hP _ _ hs hw (proj_sect_proj r w) hP'
   · intro hPw
     have hw := P.holds_valid hPw
@@ -143,15 +143,15 @@ theorem Fits.exists {α : Sort _} {Ψ : α → IProp I B GF} (h : ∀ a, Fits r 
   let ⟨a, ha⟩ := Pred.exists_holds.mp hΨ
   Pred.exists_holds.mpr ⟨a, h a w w' hw hw' e ha⟩
 
-theorem Fits.sForall {Φ : IProp I B GF → Prop} (h : ∀ p, Φ p → Fits r p) :
+theorem Fits.sForall {Φ : IProp I B GF → Prop} (h : ∀ P, Φ P → Fits r P) :
     Fits r (BIBase.sForall Φ) := fun w w' hw hw' e hΦ =>
   Pred.sForall_holds.mpr
-    ⟨hw', fun p hp => h p hp w w' hw hw' e ((Pred.sForall_holds.mp hΦ).2 p hp)⟩
+    ⟨hw', fun P hP => h P hP w w' hw hw' e ((Pred.sForall_holds.mp hΦ).2 P hP)⟩
 
-theorem Fits.sExists {Φ : IProp I B GF → Prop} (h : ∀ p, Φ p → Fits r p) :
+theorem Fits.sExists {Φ : IProp I B GF → Prop} (h : ∀ P, Φ P → Fits r P) :
     Fits r (BIBase.sExists Φ) := fun w w' hw hw' e hΦ =>
-  let ⟨p, hp, hpw⟩ := Pred.sExists_holds.mp hΦ
-  Pred.sExists_holds.mpr ⟨p, hp, h p hp w w' hw hw' e hpw⟩
+  let ⟨P, hP, hPw⟩ := Pred.sExists_holds.mp hΦ
+  Pred.sExists_holds.mpr ⟨P, hP, h P hP w w' hw hw' e hPw⟩
 
 theorem Fits.sep (hP : Fits r P) (hQ : Fits r Q) : Fits r iprop(P ∗ Q) := by
   intro w w' hw hw' e h
@@ -244,9 +244,9 @@ theorem Fits.bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B GF
     (h : ∀ x, Fits r (Φ x)) : Fits r ([∗set] x ∈ X, Φ x) :=
   Fits.bigSepL fun _ x => h x
 
-/-! ## Propositions that hold nowhere, and pure guards -/
+/-! ## Propositions that hold nowhere, and pure conjuncts -/
 
-section Guards
+section PureConjuncts
 
 variable {φ : Prop}
 
@@ -270,7 +270,7 @@ theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
   · exact fits_of_forall_not_holds
       (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
 
-end Guards
+end PureConjuncts
 
 /-! ## Ownership -/
 

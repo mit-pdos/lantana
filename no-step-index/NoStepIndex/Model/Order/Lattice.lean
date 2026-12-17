@@ -103,11 +103,11 @@ theorem inf_le_right {x y : L} : x ⊓ y ≤ y := sInf_le (.inr rfl)
 theorem le_inf {x y z : L} (hy : x ≤ y) (hz : x ≤ z) : x ≤ y ⊓ z :=
   le_sInf fun _ h => h.elim (· ▸ hy) (· ▸ hz)
 
-theorem inf_of_le_left {a b : L} (h : a ≤ b) : a ⊓ b = a :=
-  le_antisymm inf_le_left (le_inf (le_refl a) h)
+theorem inf_of_le_left {x y : L} (h : x ≤ y) : x ⊓ y = x :=
+  le_antisymm inf_le_left (le_inf (le_refl x) h)
 
-theorem inf_of_le_right {a b : L} (h : b ≤ a) : a ⊓ b = b :=
-  le_antisymm inf_le_right (le_inf h (le_refl b))
+theorem inf_of_le_right {x y : L} (h : y ≤ x) : x ⊓ y = y :=
+  le_antisymm inf_le_right (le_inf h (le_refl y))
 
 end Basic
 
@@ -146,12 +146,12 @@ theorem set_le_iff {α : Type _} {X Y : α → Prop} : X ≤ Y ↔ ∀ a, X a �
 /-- The meet of a set of families, along a map of the index, is the meet of the families along the
 map. -/
 theorem sInf_comp {A A' L : Type _} [CompleteLattice L] (ι : A' → A) (s : (A → L) → Prop) :
-    (fun a => sInf s (ι a)) = sInf fun H => ∃ G, s G ∧ (fun a => G (ι a)) = H := by
+    (fun a => sInf s (ι a)) = sInf fun g => ∃ f, s f ∧ (fun a => f (ι a)) = g := by
   refine le_antisymm (le_sInf ?_) fun a => le_sInf ?_
-  · rintro _ ⟨G, hG, rfl⟩ a
-    exact sInf_le hG (ι a)
-  · rintro _ ⟨G, hG, rfl⟩
-    exact sInf_le (s := fun H => ∃ G, s G ∧ (fun a => G (ι a)) = H) ⟨G, hG, rfl⟩ a
+  · rintro _ ⟨f, hf, rfl⟩ a
+    exact sInf_le hf (ι a)
+  · rintro _ ⟨f, hf, rfl⟩
+    exact sInf_le (s := fun g => ∃ f, s f ∧ (fun a => f (ι a)) = g) ⟨f, hf, rfl⟩ a
 
 /-- A separation logic, ordered by entailment. Meets and joins are the quantifiers `sForall` and
 `sExists`; antisymmetry is `BI.equiv_iff` (the OFE equality of Iris-Lean is Leibniz). -/
