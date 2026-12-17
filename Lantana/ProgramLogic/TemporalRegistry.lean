@@ -72,11 +72,6 @@ theorem regWf_append {l : List (Nat × RegEntry I C)} {p : Nat} {e : RegEntry I 
         · cases hi
     · cases hj
 
-theorem regWf_lookup_pos {l : List (Nat × RegEntry I C)} {i j : Nat} {pi pj : Nat × RegEntry I C}
-    (hwf : RegWf l) (hij : i ≤ j) (hi : l[i]? = some pi) (hj : l[j]? = some pj) :
-    pi.1 ≤ pj.1 :=
-  hwf i j pi pj hij hi hj
-
 end Entries
 
 /-! ## Ghost state -/
