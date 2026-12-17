@@ -48,7 +48,7 @@ def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofPred {
   holds_valid h := sect_valid_iff.mp (P.holds_valid h)
   mono h huv hv := P.mono h (sect_mono_ord huv) (sect_valid hv) }
 
-/-- Pull an assertion back along the projection. The whole world must still be valid. -/
+/-- Pull a carrier predicate back along the projection. The whole world must still be valid. -/
 def lift (r : I) (p : Carrier B GF r) : IProp I B GF where
   holds w := ✓ w ∧ (toPred p).holds (proj r w)
   holds_valid h := h.1
@@ -84,7 +84,7 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
   exact ⟨fun h => (fits_iff_holds_sect_proj.mp hP w h.1).mpr h.2,
     fun h => ⟨P.holds_valid h, (fits_iff_holds_sect_proj.mp hP w (P.holds_valid h)).mp h⟩⟩
 
-/-- Every element of the carrier is the unique representative of its lift. -/
+/-- Every carrier predicate is the unique representative of its lift. -/
 @[simp] theorem repr_lift (r : I) (p : Carrier B GF r) : repr r (lift r p) = p := by
   suffices h : toPred (repr r (lift r p)) = toPred p by
     simpa only [ofPred_toPred] using congrArg ofPred h
@@ -95,7 +95,7 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
 @[simp] theorem lift_inj {p q : Carrier B GF r} : lift r p = lift r q ↔ p = q :=
   ⟨fun e => by rw [← repr_lift r p, e, repr_lift], congrArg (lift r)⟩
 
-/-- The exact storage test for native propositions. -/
+/-- The exact storage test: what fits at `r` is the lift of a carrier predicate. -/
 theorem fits_iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
   ⟨fun hP => ⟨repr r P, (lift_repr hP).symm⟩, fun ⟨p, e⟩ => e ▸ fits_lift r p⟩
 
@@ -294,10 +294,6 @@ theorem livesBelow_base (r : I) (b : B) : LivesBelow r (World.base b : World I B
 theorem livesBelow_point {s : I} (hs : s < r) (a : GF (Carrier B GF s)) :
     LivesBelow r (World.point s a) :=
   livesBelow_iff.mpr fun t ht => World.point_snd_of_ne (fun (e : t = s) => ht (e ▸ hs)) a
-
-theorem livesBelow_ghost {f : (s : I) → GF (Carrier B GF s)}
-    (hf : ∀ s, ¬s < r → f s = unit) : LivesBelow r (World.ghost f) :=
-  livesBelow_iff.mpr hf
 
 /-- Ownership of a resource that lives below `r` fits at `r`. -/
 theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a) := by

@@ -90,20 +90,18 @@ instance HasRank.ownIn (s : I) (a : F (Carrier B GF s)) [e : RankEq (Rank.succ s
 
 namespace World
 
-/-- The world whose ghost state is the family `f` of the component `F`. -/
+/-- The world with the unit base whose ghost state is the family `f` of the component `F`. -/
 def ghostIn (f : (r : I) → F (Carrier B GF r)) : World I B GF :=
-  ghost fun r => Component.inj (f r)
+  (unit, fun r => Component.inj (f r))
 
 theorem ghostIn_op (f g : (r : I) → F (Carrier B GF r)) :
-    (ghostIn f • ghostIn g : World I B GF) = ghostIn (fun r => f r • g r) := by
-  unfold ghostIn
-  rw [ghost_op]
-  exact congrArg ghost (funext fun r => (Component.inj_op (f r) (g r)).symm)
+    (ghostIn f • ghostIn g : World I B GF) = ghostIn (fun r => f r • g r) :=
+  Prod.ext unit_left_id (funext fun r => (Component.inj_op (f r) (g r)).symm)
 
 theorem ghostIn_valid_iff {f : (r : I) → F (Carrier B GF r)} :
     ✓ (ghostIn f : World I B GF) ↔ ∀ r, ✓ f r :=
-  ghost_valid_iff.trans ⟨fun h r => Component.valid_inj_iff.1 (h r),
-    fun h r => Component.valid_inj_iff.2 (h r)⟩
+  ⟨fun h r => Component.valid_inj_iff.1 (h.2 r),
+    fun h => ⟨unit_valid, fun r => Component.valid_inj_iff.2 (h r)⟩⟩
 
 theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g r • a)
     (hs : ∀ s, s ≠ r → f s = g s) :
@@ -157,7 +155,8 @@ theorem ownGhostIn_ownIn_valid {f : (s : I) → F (Carrier B GF s)} :
 
 theorem fits_ownGhostIn {f : (s : I) → F (Carrier B GF s)} (hf : ∀ s, ¬s < r → f s = unit) :
     Fits r (ownGhostIn f : IProp I B GF) :=
-  fits_ownM (livesBelow_ghost fun s hs => by rw [hf s hs]; exact Component.inj_unit)
+  fits_ownM (livesBelow_iff.mpr fun s hs =>
+    (congrArg Component.inj (hf s hs)).trans Component.inj_unit)
 
 end Ownership
 

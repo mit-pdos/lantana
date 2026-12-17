@@ -12,7 +12,7 @@ constructor `GF` of resource algebras, the higher-order ghost state. By well-fou
 the rank `r`,
 
     WorldBelow r = B × ((s : {s // s < r}) → GF (Carrier s))
-    Carrier r    = Pred (WorldBelow r)               assertions on the world below r
+    Carrier r    = Pred (WorldBelow r)   carrier predicates: predicates on the world below r
     World        = B × ((r : I) → GF (Carrier r))
 
 The recursion uses the algebra on `B` and on each `GF X`. The argument `X` is only a type. No
@@ -21,7 +21,12 @@ functor or positivity law on `GF` is needed. Only `Carrier` recurses on ranks, a
 resource algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`,
 `sect r` fills it with units, and `glue r u w` takes the base and the ranks below `r` from `u` and
 the others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
-relate them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2). -/
+relate them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2).
+
+The base holds the state that no stored proposition mentions, such as the heap: it lies below
+every rank, the least included, so owning it fits at every rank, while ghost state of rank `r`
+fits only above `r` (`not_fits_ownIn`). Over a trivial base, what fits at the least rank is
+constant on valid worlds. -/
 
 @[expose] public noncomputable section
 
@@ -59,10 +64,10 @@ theorem carrier_eq (r : I) : Carrier B GF r = Pred (WorldBelow B GF r) :=
 
 variable {B GF}
 
-/-- A carrier element as the predicate it stands for. -/
+/-- A carrier predicate as a predicate on the world below `r`. -/
 def toPred {r : I} (p : Carrier B GF r) : Pred (WorldBelow B GF r) := cast (carrier_eq B GF r) p
 
-/-- A predicate on the world below `r` as an element of the carrier of rank `r`. -/
+/-- A predicate on the world below `r` as a carrier predicate of rank `r`. -/
 def ofPred {r : I} (p : Pred (WorldBelow B GF r)) : Carrier B GF r :=
   cast (carrier_eq B GF r).symm p
 
@@ -261,24 +266,15 @@ theorem sect_proj_ord (r : I) (w : World I B GF) : sect r (proj r w) ≼ₒ w :=
 
 namespace World
 
-/-- The world with the unit base and the given ghost state at every rank. -/
-def ghost (f : (r : I) → GF (Carrier B GF r)) : World I B GF := (unit, f)
-
-theorem ghost_op (f g : (r : I) → GF (Carrier B GF r)) :
-    ghost f • ghost g = ghost (f • g) := Prod.ext ORA.unit_left_id rfl
-
-theorem ghost_valid_iff {f : (r : I) → GF (Carrier B GF r)} :
-    ✓ ghost f ↔ ∀ r, ✓ f r := ⟨fun hv => hv.2, fun hf => ⟨ORA.unit_valid, hf⟩⟩
-
 open Classical in
 /-- The world that is the unit everywhere except at the ghost state of rank `r`, which is `a`. -/
 def point (r : I) (a : GF (Carrier B GF r)) : World I B GF :=
-  ghost fun s => if e : r = s then e ▸ a else unit
+  (unit, fun s => if e : r = s then e ▸ a else unit)
 
 variable {a : GF (Carrier B GF r)}
 
 @[simp] theorem point_snd_self (r : I) (a : GF (Carrier B GF r)) : (point r a).2 r = a := by
-  simp [point, ghost]
+  simp [point]
 
 theorem point_snd_of_ne {s : I} (hs : s ≠ r) (a : GF (Carrier B GF r)) :
     (point r a).2 s = unit :=
