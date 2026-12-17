@@ -104,7 +104,7 @@ variable {M : Type m}
 def MaskMap.Le (masks : MaskMap r M) (masks' : MaskMap r' M) : Prop :=
   ∀ E, NSet.Subset (masks.read E) (masks'.read E)
 
-variable (masks : MaskMap r M) (hr : r < r')
+variable (masks : MaskMap r M) (hr : r ≤ r')
 
 /-- The mask map of the rank `r'` above `masks`: a code reads as the names that `masks` reads and
 those of the ranks from `Rank.succ r` to `r'`. So no code reads above as a mask that leaves out
@@ -112,7 +112,7 @@ the names of such a rank. -/
 abbrev MaskMap.above : MaskMap r' M where
   read E := NSet.union (masks.read E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r)))
   subset E k hk := hk.elim
-    (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) k (masks.subset E k hk))
+    (fun hk => below_mono (Rank.succ_le_succ_iff.2 hr) k (masks.subset E k hk))
     (fun hk => hk.1)
 
 theorem MaskMap.le_above : masks.Le (masks.above hr) := fun _ =>
@@ -129,7 +129,7 @@ theorem MaskMap.above_read_eq {E : M} (hE : masks.read E = below (Rank.succ r)) 
   apply propext
   constructor
   · intro hk
-    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) k hk)
+    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 hr) k hk)
       (fun hk => hk.1)
   · intro hk
     by_cases hb : below (Rank.succ r) k

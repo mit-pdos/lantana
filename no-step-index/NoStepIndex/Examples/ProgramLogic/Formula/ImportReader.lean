@@ -61,7 +61,7 @@ theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits 
   level.above_above _ _ _ (Rank.lt_succ 0)
 
 /-- The mask map of the rank `1`: a code reads as below, with the names of the rank `1`. -/
-abbrev masks1 : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask := masks.above (Rank.lt_succ 0)
+abbrev masks1 : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask := masks.above (Rank.le_succ 0)
 
 /-- The theory of the calls at the level above against `J`. -/
 abbrev theory1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
@@ -73,7 +73,7 @@ abbrev known1 : Claim sig asks (Carrier Base GF (Rank.succ (0 : Ordinal.{0}))) �
   (theory1 ∅).known
 
 theorem full_above : masks1.read full = below (Rank.succ (Rank.succ (0 : Ordinal.{0}))) :=
-  masks.above_read_eq (Rank.lt_succ 0) rfl
+  masks.above_read_eq (Rank.le_succ 0) rfl
 
 /-- The weakest precondition at what is known above, at the full mask. -/
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=

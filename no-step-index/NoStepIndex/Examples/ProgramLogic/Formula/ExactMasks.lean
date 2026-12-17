@@ -25,12 +25,12 @@ variable {M : Type m} (masks : MaskMap r M) (hr : r < r')
 
 /-- Every mask code is read above with every namespace of the rank `r'`. -/
 theorem nspace_subset_mask (E : M) (N : Name → Prop) :
-    NSet.Subset (nspace r' N) ((masks.above hr).read E) :=
+    NSet.Subset (nspace r' N) ((masks.above (Std.le_of_lt hr)).read E) :=
   fun a ha => Or.inr (nspace_subset_diff_below (Rank.succ_le_iff.2 hr) (Rank.lt_succ r') a ha)
 
 /-- No mask code is read above inside a mask without an inhabited namespace of the rank `r'`. -/
 theorem not_mask_subset_diff (E : M) (F : NSet (IName I)) {N : Name → Prop} (hN : ∃ i, N i) :
-    ¬NSet.Subset ((masks.above hr).read E) (NSet.diff F (nspace r' N)) := fun sub =>
+    ¬NSet.Subset ((masks.above (Std.le_of_lt hr)).read E) (NSet.diff F (nspace r' N)) := fun sub =>
   have ⟨i, hi⟩ := hN
   have h : nspace r' N (r', i) := ⟨rfl, hi⟩
   (sub _ (nspace_subset_mask masks hr E N _ h)).2 h
