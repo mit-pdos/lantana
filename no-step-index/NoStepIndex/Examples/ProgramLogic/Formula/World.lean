@@ -14,8 +14,7 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 `Code.native` give one label to a native body. The ranks are in `Type 1` and the data in
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
-call nothing but claims. `makeCell` states its meaning (`Code.stated`), so that the proof mode
-sees it where the cell is opened. -/
+call nothing but claims. -/
 
 noncomputable section
 
@@ -73,10 +72,10 @@ abbrev C : Type 1 := Args (calls Mask Exp Val) Raw (U Raw)
 abbrev Know : Type 1 := Key → Logic
 
 /-- The handles are the fragment at the slot `false`. -/
-instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
+instance : FragmentIn handles sig := ⟨false, rfl⟩
 
 /-- The connectives are the fragment at the slot `true`. -/
-instance instFragmentInLogic : FragmentIn (connectives El) sig := ⟨true, rfl⟩
+instance : FragmentIn (connectives El) sig := ⟨true, rfl⟩
 
 /-- The algebras of the rank `r`: the handles and the connectives. -/
 def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra sig asks Base GF r (sig.part i)
@@ -87,11 +86,10 @@ def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra sig asks Base GF r (si
 abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
 
 /-- The handles are installed at the level. -/
-instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }
+instance : Handles level := ⟨⟨rfl⟩⟩
 
 /-- The connectives are installed at the level, over the binder codes `Ty TyOps.none`. -/
-instance instConnectivesLevel : Connectives level El :=
-  { instFragmentInLogic with installed := ⟨rfl⟩ }
+instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The mask map: the masks are the sets of names they are. -/
 abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
@@ -109,35 +107,34 @@ abbrev Global (G : Know) : Prop := theory.Generated G
 abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp E e Q
 
 /-- The plain weakest precondition of a call claim at what is known (`Theory.plain`). -/
-abbrev plain : C → Logic := theory.plain masks ∅
+abbrev plain : C → Logic := theory.plain
 
 /-- What is known with the call claims replaced by their plain weakest preconditions. -/
-abbrev plainKnown : Know := theory.plainKnown (Expr := Exp) masks ∅
+abbrev plainKnown : Know := theory.plainKnown
 
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)
 
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
-  nspace_subset_below (Rank.lt_succ 0)
+  level.nspace_subset_domain N
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : C :=
   Code.callClaim (L := level) full hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The code of a points-to: a native leaf. -/
-def pt (x : Loc) (v : Val) : Code level :=
+abbrev pt (x : Loc) (v : Val) : Code level :=
   Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
 
 /-- The code of a cell: the cell `l` holds a value `f`, next to the persistent family of the
-claims `c f a` over the elements `a` of `A`. The meaning is stated. -/
+claims `c f a` over the elements `a` of `A`. -/
 abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Code level :=
-  (Code.existsData fun f : Val =>
-    (pt l f).sep (Code.forallData fun a : A => Code.call (c f a)).box).stated
-    fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (Claim.inject (c f a))))
+  Code.existsData fun f : Val =>
+    (pt l f).sep (Code.forallData fun a : A => Code.call (c f a)).box
 
 /-- The theory preserves fitting at the rank `1`, by instance search. -/
 example : theory.PreservesFits := inferInstance

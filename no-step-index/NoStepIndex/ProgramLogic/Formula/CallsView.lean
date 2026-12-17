@@ -71,8 +71,9 @@ end Family
 
 section Installed
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [InvIn GF (Form S A)] [Subsingleton A.Slot] {L : Level S A B GF r} (masks : MaskMap r M)
-  (T : Theory L) (J : CallSpec (IProp I B GF) (IName I) Expr Val) [Calls T masks J]
+  [InvIn GF (Form S A)] [Subsingleton A.Slot] {L : Level S A B GF r} {masks : MaskMap r M}
+  (T : Theory L) {J : CallSpec (IProp I B GF) (IName I) Expr Val} [FragmentIn (calls M Expr Val) A]
+  [Calls T masks J]
 
 /-- The restriction of the validity of the theory at `G` is the validity of the view at the
 restriction of `G`. -/
@@ -80,37 +81,37 @@ theorem Theory.restrictLocal_valid (G : Know) :
     restrictLocal (T.valid G) = (callsView L masks).valid L.domain J (restrictLocal G) :=
   funext fun a => by
     show T.valid G (Claim.inject a) = _
-    rw [T.valid_call masks J, callsView_valid, extendLocal_restrictLocal]
+    rw [T.valid_call, callsView_valid, extendLocal_restrictLocal]
 
 theorem Theory.extendLocal_valid (H : Local (calls M Expr Val) → IProp I B GF) :
     extendLocal ((callsView L masks).valid L.domain J H) = T.valid (extendLocal H) := by
-  have e := congrArg extendLocal (T.restrictLocal_valid masks J (extendLocal H))
+  have e := congrArg extendLocal (T.restrictLocal_valid (extendLocal H))
   rw [restrictLocal_extendLocal, extendLocal_restrictLocal] at e
   exact e.symm
 
 /-- The restriction of a global knowledge of the theory is a global knowledge of the view. -/
 theorem Theory.generated_restrictLocal {G : Know} (hG : T.Generated G) :
     (callsView L masks).Generated L.domain J (restrictLocal G) :=
-  Lattice.Generated.comp Claim.inject (T.restrictLocal_valid masks J) hG
+  Lattice.Generated.comp Claim.inject (T.restrictLocal_valid) hG
 
 /-- The extension of a global knowledge of the view is a global knowledge of the theory. -/
 theorem Theory.generated_extendLocal {H : Local (calls M Expr Val) → IProp I B GF}
     (hH : (callsView L masks).Generated L.domain J H) : T.Generated (extendLocal H) :=
-  Lattice.Generated.comp Claim.project (T.extendLocal_valid masks J) hH
+  Lattice.Generated.comp Claim.project (T.extendLocal_valid) hH
 
 /-- What the view knows is the restriction of what the theory knows. -/
 theorem Theory.restrictLocal_known :
     restrictLocal T.known = (callsView L masks).known L.domain J :=
   Lattice.le_antisymm
     (Lattice.le_trans
-      (fun a => (T.generated_extendLocal masks J Claims.generated_known).known_le (Claim.inject a))
+      (fun a => (T.generated_extendLocal Claims.generated_known).known_le (Claim.inject a))
       (Lattice.le_of_eq (restrictLocal_extendLocal _)))
-    (Lattice.Generated.known_le (T.generated_restrictLocal masks J T.generated_known))
+    (Lattice.Generated.known_le (T.generated_restrictLocal T.generated_known))
 
 /-- The extension of what the view knows is what the theory knows. -/
 theorem Theory.extendLocal_known :
     extendLocal ((callsView L masks).known L.domain J) = T.known := by
-  rw [← T.restrictLocal_known masks J, extendLocal_restrictLocal]
+  rw [← T.restrictLocal_known, extendLocal_restrictLocal]
 
 end Installed
 

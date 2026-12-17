@@ -4,11 +4,12 @@ import NoStepIndex.Examples.Model.Formula.UpdateAssembly
 
 A library written by a third party over the formula layer, with no program, and an assembly that
 installs it beside the stored updates of `Model/Formula/Update.lean`. The library is what an author
-writes: a fragment (`holds`, one operation with one child), a smart constructor (`holdsCode`), a
-validity (`holdsValidity`: the reading of the child), an installation class (`Holds`), a support
-proof (`holdsValidity_preservesFits`), and the introduction and elimination lemmas (`holds_intro`,
-`holds_elim`), all over every signature pair, every level and every theory where it is installed;
-nothing in the shared reader changes. Up to its operation and position, a claim that a formula
+writes: a fragment (`holds`, one operation with one child), the local claim of a code and its
+smart constructor (`holdsClaim`, `holdsCode`), a validity (`holdsValidity`: the reading of the
+child), an installation class (`Holds`), a support proof (`holdsValidity_preservesFits`), and the
+introduction and elimination lemmas at the known claim (`holds_intro`, `holds_elim`), all over every
+signature pair, every level and every theory where it is installed; nothing in the shared reader
+changes. Up to its operation and position, a claim that a formula
 holds is knowledge indexed by a formula.
 
 The assembly has two claim slots, the stored updates and the claims that a formula holds, at the
@@ -55,30 +56,33 @@ theorem holdsValidity_preservesFits (L : Level S A B GF r) (ι : Local holds →
   fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
 
 /-- The claims that a formula holds are installed in the theory `T`. -/
-class Holds {L : Level S A B GF r} (T : Theory L) extends FragmentIn holds A where
+class Holds {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] : Prop where
   /-- The judgment is installed in the theory. -/
   installed : ValidityIn T (holdsValidity L)
 
 attribute [instance] Holds.installed
 
-/-- The code of the claim that the code `p` holds. -/
-def holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
-  Code.ask (F := holds) .holds fun _ => p
+/-- The local claim that the code `p` holds: the claim keeps the formula, the code its meaning. -/
+abbrev holdsClaim {L : Level S A B GF r} (p : Code L) : Local holds := ⟨.holds, fun _ => p.form⟩
 
-variable {L : Level S A B GF r} (T : Theory L) [Holds T]
+/-- The code of the claim that the code `p` holds. -/
+abbrev holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
+  Code.ofClaim (holdsClaim p)
+
+variable {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] [Holds T]
 
 /-- Introduction: the claim that `p` holds is known when `p` means at every global knowledge. -/
 theorem holds_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
-    R ⊢ (holdsCode p).pred T.known :=
+    R ⊢ T.known (holdsClaim p) :=
   T.known_inject_intro (holdsValidity L) fun G hG => by
     show R ⊢ L.eval G p.form
     rw [p.read]
     exact h G hG
 
 /-- Elimination: a known claim that `p` holds gives the meaning of `p` at what is known. -/
-theorem holds_elim (p : Code L) : (holdsCode p).pred T.known ⊢ p.pred T.known := by
+theorem holds_elim (p : Code L) : T.known (holdsClaim p) ⊢ p.pred T.known := by
   rw [← p.read]
-  exact T.known_inject_elim (holdsValidity L) ⟨.holds, fun _ => p.form⟩
+  exact T.known_inject_elim (holdsValidity L) (holdsClaim p)
 
 end Library
 
@@ -91,11 +95,12 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 
 /-- A known stored update whose postcondition is a stored update runs both in turn, at what is
 known. -/
-theorem storedUpdate_seq (T : Theory L) (masks : MaskMap r M) [Updates T masks] (E₁ E₂ E₃ : M)
+theorem storedUpdate_seq (T : Theory L) (masks : MaskMap r M) [FragmentIn (updates M) A]
+    [Updates T masks] (E₁ E₂ E₃ : M)
     (P : Code L) :
     (Code.storedUpdate E₁ E₂ (Code.storedUpdate E₂ E₃ P)).pred T.known ⊢
       fupd L.domain (L.dec T.known) (masks.read E₁) (masks.read E₃) (P.pred T.known) :=
-  (T.storedUpdate_elim masks E₁ E₂ _).trans (fupd_elim (T.storedUpdate_elim masks E₂ E₃ P))
+  (T.storedUpdate_elim E₁ E₂ _).trans (fupd_elim (T.storedUpdate_elim E₂ E₃ P))
 
 end Seq
 
@@ -188,20 +193,20 @@ example (E₁ E₂ : Mask) (P : Code L) :
     (holdsCode (Code.storedUpdate E₁ E₂ P)).pred (theory L).known ⊢
       fupd L.domain (L.dec (theory L).known) (masks.read E₁) (masks.read E₂)
         (P.pred (theory L).known) :=
-  (holds_elim _ _).trans ((theory L).storedUpdate_elim masks E₁ E₂ P)
+  (holds_elim _ _).trans ((theory L).storedUpdate_elim E₁ E₂ P)
 
 /-- A known claim of the other library gives the known stored update of its code at equal masks. -/
 example (p : Code L) :
     (holdsCode p).pred (theory L).known ⊢
       (Code.storedUpdate full full (holdsCode p)).pred (theory L).known :=
-  (theory L).storedUpdate_of_known masks full _
+  (theory L).storedUpdate_of_known full _
 
 /-- A proposition of the rank `0` holds at every knowledge, so the claim that its native code
 holds is known, and so is the stored update of that claim. -/
 example (R : IProp Ordinal.{0} Unit GF) [HasRank R 0] :
     R ⊢ (Code.storedUpdate full full (holdsCode (Code.native (L := L) R HasRank.fits))).pred
       (theory L).known :=
-  (holds_intro (theory L) fun _ _ => .rfl).trans ((theory L).storedUpdate_of_known masks full _)
+  (holds_intro (theory L) fun _ _ => .rfl).trans ((theory L).storedUpdate_of_known full _)
 
 end Formula.ThirdParty
 end NoStepIndex

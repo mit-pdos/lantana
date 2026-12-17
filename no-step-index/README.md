@@ -301,8 +301,9 @@ The formula layer, in `Model/Formula/`:
   claims of every library at once.
 - `Formula.Theory.fits_known`: when every judgment of a theory preserves fitting at succ r, what
   is known fits there.
-- `Formula.Level.fupdLe`: a level of a higher rank that reads the formulas of the ranks below
-  as a level reads them at a knowledge extends the world of that level there.
+- `Formula.Level.Above.fupdLe`: every world of a level above a level at a knowledge, which
+  reads the formulas of the ranks below as the lower level reads them there, extends the world
+  of the lower level at that knowledge.
 - `Formula.Code.handle_acc`: the invariant of a code opens to its meaning at every knowledge.
 - `Formula.Code.native_handle`: the handle of the native code of a proposition is the
   invariant with that body, at the same rank, by definition.

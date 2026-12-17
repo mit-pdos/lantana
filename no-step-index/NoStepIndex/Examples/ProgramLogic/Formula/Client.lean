@@ -50,7 +50,7 @@ local notation "Cl" =>
     (Form S A (Carrier B GF (0 : Ordinal.{0})))
 
 /-- The code of a points-to `x ↦ v`: a native leaf. -/
-def pt (x : Loc) (v : Val) : Code L :=
+abbrev pt (x : Loc) (v : Val) : Code L :=
   Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
 
 /-- The claim of a task: the call `f #()` at the mask code `full`, with the postcondition `True`. -/
@@ -58,21 +58,18 @@ abbrev unitCall (f : Val) (_ : Unit) : Cl :=
   Code.callClaim (L := L) full hl(v(&f) #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
-task about it. The meaning is stated. -/
+task about it. -/
 abbrev taskCell [FragmentIn (calls M Exp Val) A] (l : Loc) : Code L :=
-  (Code.existsData fun f : Val =>
-    (pt L l f).sep
-      (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box).stated
-    fun G => iprop(∃ f : Val, l ↦ f ∗
-      □ (∀ a : Unit, G (Claim.inject (unitCall L full f a))))
+  Code.existsData fun f : Val =>
+    (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box
 
-variable (T : Theory L) (masks : MaskMap (0 : Ordinal.{0}) M)
-  [Calls (Expr := Exp) (Val := Val) T masks ∅]
+variable (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M} [FragmentIn (calls M Exp Val) A]
+  [Calls (Expr := Exp) T masks ∅]
 
-omit [HeapIn Loc (Option Val) B] [InvIn GF (Form S A)] in
+omit [HeapIn Loc (Option Val) B] [InvIn GF (Form S A)] [FragmentIn (calls M Exp Val) A] in
 theorem sub_full (hfull : masks.read full = L.domain) (N : Name → Prop) :
     NSet.Subset (nspace 0 N) (masks.read full) :=
-  hfull ▸ nspace_subset_below (Rank.lt_succ 0)
+  hfull ▸ L.nspace_subset_domain N
 
 variable (hfull : masks.read full = L.domain)
 include hfull
@@ -81,12 +78,12 @@ include hfull
 cell is closed with the claim being proved, and the previous occupant runs through the licence. -/
 theorem exchange_known (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      T.known (Claim.inject (unitCall L full (exchange l) ())) := by
-  refine T.known_cofix_pure_step masks ∅ (e' := hl(xchg(#l, v(&(exchange l))) #()))
+      T.known (unitCall L full (exchange l) ()) := by
+  refine T.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
   hl_bind
-  imod (taskCell L full l).handle_acc G (sub_full L full masks hfull _) $$ H
+  imod (taskCell L full l).handle_acc G (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
   iintro Hl
@@ -99,27 +96,28 @@ theorem exchange_known (l : Loc) :
       iapply hself
       iexact H
   imodintro
-  iapply gwp_run_post masks (G := G) CallSpec.le_union_left (NSet.Subset.refl _) rfl
+  iapply gwp_run_post (G := G) CallSpec.le_union_left (NSet.Subset.refl _) rfl
   iapply Hv $$ %()
 
 theorem exchange_run (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      T.wp masks ∅ full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
-  (exchange_known L full T masks hfull l).trans (Theory.known_wp _ _ _)
+      T.wp full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
+  (exchange_known L full T hfull l).trans (T.known_wp _ _ _)
 
 omit hfull in
+include masks in
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
-theorem skip_known : ⊢ T.known (Claim.inject (unitCall L full skipV ())) :=
-  T.known_intro_pure_step masks ∅ (e' := hl(#()))
+theorem skip_known : ⊢ T.known (unitCall L full skipV ()) :=
+  T.known_intro_pure_step (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ _ =>
       true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
 
 theorem run_cell (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      T.wp masks ∅ full hl((!#l) #()) (fun _ => iprop(True)) := by
+      T.wp full hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #H
   hl_bind
-  imod (taskCell L full l).handle_acc T.known (sub_full L full masks hfull _) $$ H
+  imod (taskCell L full l).handle_acc T.known (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -129,14 +127,11 @@ theorem run_cell (l : Loc) :
     · iexact Hl
     · iexact Hv
   imodintro
-  have call : T.known (Claim.inject (unitCall L full v ())) ⊢
-      T.wp masks ∅ full hl(v(&v) #()) (fun _ => iprop(True)) :=
-    Theory.known_wp _ _ _
-  iapply call
+  iapply T.known_wp full _ fun _ => Code.pure True
   iapply Hv $$ %()
 
 include Ops in
-theorem demo_closed : ⊢ T.wp masks ∅ full demo (fun _ => iprop(True)) := by
+theorem demo_closed : ⊢ T.wp full demo (fun _ => iprop(True)) := by
   unfold demo
   hl_bind
   iapply gwp_alloc
@@ -149,16 +144,16 @@ theorem demo_closed : ⊢ T.wp masks ∅ full demo (fun _ => iprop(True)) := by
     · iexact Hl
     · imodintro
       iintro %a
-      iapply skip_known L full T masks
+      iapply skip_known L full T
   iapply pwp_seq
   hl_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   iapply gwp_wand
   isplitl []
-  · iapply exchange_run L full T masks hfull l
+  · iapply exchange_run L full T hfull l
     iexact H
   iintro %v -
-  iapply run_cell L full T masks hfull l
+  iapply run_cell L full T hfull l
   iexact H
 
 end Level
@@ -170,11 +165,12 @@ whose node signature has the connectives, with a mask code `full` read as the do
 theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : Type} [UCMRA B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
     (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (T := Ops))]
-    (full : M) (T : Theory L) (masks : MaskMap (0 : Ordinal.{0}) M)
-    [Calls (Expr := Exp) (Val := Val) T masks ∅] (hfull : masks.read full = L.domain) :
+    (full : M) (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M}
+    [FragmentIn (calls M Exp Val) A] [Calls (Expr := Exp) T masks ∅]
+    (hfull : masks.read full = L.domain) :
     Safe := fun es σ hsteps => by
-  have h := demo_closed L full T masks hfull
-  rw [Theory.wp_eq, hfull] at h
+  have h := demo_closed L full T hfull
+  rw [T.wp_eq_pwp_domain hfull] at h
   exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es σ hsteps).1
 
 end Formula.Client

@@ -635,7 +635,7 @@ stored update. A *local claim* of a fragment `F` (`Local F`, that is `Args F X (
 what the library of `F` sees. A fragment is *in* a signature (`FragmentIn`) when it is the
 fragment at one of its slots. Then a library forms its nodes without naming the slot
 (`Form.put`), puts a local claim into the keys (`Claim.inject`) and forms its ask
-(`Form.putAsk`). The injection of one installation is injective, and two installations at
+(`Form.ofClaim`). The injection of one installation is injective, and two installations at
 distinct slots give distinct keys (`Claim.inject_injective`, `Claim.inject_ne`). The transport
 along the equality of the slot stays inside these definitions: at a concrete slot, `⟨i, rfl⟩`,
 they compute by `rfl`, and no statement of a library shows a cast or a dependent pair.
@@ -647,7 +647,7 @@ children, and different meanings.
 |---|---|---|
 | a library supplies | a fragment and its algebra | a fragment and its judgment |
 | it reads at a knowledge `G` as | its algebra, on the formulas of its children and their readings | `G` at its key; its children are not read |
-| the local law | `Level.reduce` | `Level.eval_putAsk`; for its validity, `Theory.valid_inject` |
+| the local law | `Level.reduce` | `Level.eval_ofClaim`; for its validity, `Theory.valid_inject` |
 | a proof uses it by | the rule of its connective, at every knowledge | the rules of its judgment, from what is known |
 
 An algebra never sees the knowledge, so without asks no reading would depend on it: an ask is
@@ -676,8 +676,7 @@ formula, as the handle of an invariant observes the formula that the invariant h
     node i o kids  ↦  the algebra of the slot i, on the formulas kids and their readings
 
 A reading depends on the knowledge only at its asks, and an ask reads as the knowledge at its
-key, at every knowledge (`Level.eval_ofClaim`, by `rfl`; at the claim of a fragment,
-`Level.eval_putAsk`). The interpretation of a level at `G` (`Level.interp`) reads the formulas
+key, at every knowledge (`Level.eval_ofClaim`, by `rfl`). The interpretation of a level at `G` (`Level.interp`) reads the formulas
 of rank `r` by `Level.eval` and those of the other ranks by `rest`; the decoder of the level at
 `G` is the decoder of that interpretation (`Level.dec`), and its domain is the names below
 `succ r` (`Level.domain`). At a knowledge that fits at `succ r` the reading fits there
@@ -717,10 +716,9 @@ injection `ι` of the local claims into the keys. The injection is an argument b
 may name its own keys in its validity: the claims about code may run the claims of their own
 fragment that the knowledge holds (the licence, below), and a fragment installed at two slots
 has two injections. A *theory* (`Theory L`) has a judgment at each slot of `A`. Its validity
-gives a key to the judgment of its slot, with the injection of the slot (`Theory.valid`; by
-`rfl`, `Theory.valid_mk`); its global knowledges are those that its validity generates
-(`Theory.Generated`), and what is known is their meet (`Theory.known`), the knowledge of §3 on the
-dependent sum of the keys.
+gives a key to the judgment of its slot, with the injection of the slot (`Theory.valid`); its
+global knowledges are those that its validity generates (`Theory.Generated`), and what is known
+is their meet (`Theory.known`), the knowledge of §3 on the dependent sum of the keys.
 
 ```lean
 structure Validity (L : Level S A B GF r) (F : Fragment.{max u v}) where
@@ -904,13 +902,13 @@ stored update valid at `G` when the masked update at the decoder at `G`, between
 its codes, gives the reading of its postcondition at `G`; it does not use its injection, and it
 preserves fitting with every injection (`updatesValidity_preservesFits`, by `fits_fupd`). Where it
 is installed (`Updates T masks`), the code of a stored update (`Code.storedUpdate E₁ E₂ P`)
-means the knowledge at its claim (`Claim.storedUpdate`), and its rules are these. Write `D` for
+means the knowledge at its claim (`storedUpdateClaim`), and its rules are these. Write `D` for
 the domain of the level, `u` for `Code.storedUpdate E₁ E₂ P`, and let `E₁` and `E₂` stand for
 the masks that `masks` reads them as.
 
 | Rule | Statement | Lean |
 |---|---|---|
-| dispatch | `T.valid G (Claim.storedUpdate E₁ E₂ p) = fupd D (L.dec G) E₁ E₂ (L.eval G p)` | `Theory.valid_storedUpdate` |
+| dispatch | `T.valid G ↑(storedUpdateClaim E₁ E₂ p) = fupd D (L.dec G) E₁ E₂ (L.eval G p)` | `Theory.valid_storedUpdate` |
 | introduction | `R ⊢ u.pred K` if `R ⊢ fupd D (L.dec G) E₁ E₂ (P.pred G)` at every global `G` | `Theory.storedUpdate_intro` |
 | elimination | `u.pred K ⊢ fupd D (L.dec K) E₁ E₂ (P.pred K)` | `Theory.storedUpdate_elim` |
 | at a global knowledge | `u.pred K ⊢ fupd D (L.dec G) E₁ E₂ (P.pred G)` at every global `G` | `Theory.Generated.storedUpdate_le_valid` |
@@ -1577,7 +1575,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | supported | of a theory: each judgment preserves fitting at the successor of the rank (`Theory.PreservesFits`), so every global knowledge fits there (`Theory.fits_generated`) |
 | library of claims | a fragment of asks with its smart constructors, its judgment, its support proof, its installation class and its rules: the call claims (`callsValidity`, `Calls`) and the stored updates (`updatesValidity`, `Updates`) |
 | assembly | the slots of the asks of a world, a judgment at each, and the instances of their installation and of the support of the theory (`Formula.MixedWorld.theory`) |
-| stored update | a claim of a masked update between two mask codes, with a postcondition (`Claim.storedUpdate`); valid at a knowledge when the masked update at its decoder gives the reading of the postcondition |
+| stored update | a claim of a masked update between two mask codes, with a postcondition (`storedUpdateClaim`); valid at a knowledge when the masked update at its decoder gives the reading of the postcondition |
 | code, meaning | `Code L`: a formula, its meaning (a proposition parametric in the knowledge), and the proof that the formula reads as the meaning at every knowledge |
 | level above | a level of a higher rank over the same signatures that reads the formulas of the ranks below as a level reads them at a knowledge (`Level.Above`); `Level.above` builds one from algebras, and an import asks that the mask map above read each code as a larger set (`MaskMap.Le`) |
 | position | where a claim occurs: alone (positive), left of a wand (negative), on both sides of one (mixed) |

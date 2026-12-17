@@ -42,11 +42,12 @@ def Level.promoteCall (L : Level S A B GF r) (K₀ : Know) (r' : I)
 
 section Licence
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {L : Level S A B GF r} [FragmentIn (calls M Expr Val) A]
+  [InvIn GF (Form S A)] {L : Level S A B GF r} [FragmentIn (calls M Expr Val) A]
 
 /-- The runs of the call claims known in `T`, with their postconditions read at `G`: the token of
 a run is what is known of its claim. -/
-abbrev Theory.knownRuns (T : Theory L) (masks : MaskMap r M) (G : Know) :
+abbrev Theory.knownRuns (T : Theory L) {masks : MaskMap r M}
+    {J : CallSpec (IProp I B GF) (IName I) Expr Val} [Calls T masks J] (G : Know) :
     CallSpec (IProp I B GF) (IName I) Expr Val :=
   CallSpec.family (fun a => T.known (Claim.inject a))
     ((callsClaims L masks G).runOne fun a => G (Claim.inject a))
@@ -63,15 +64,15 @@ theorem eval_callPost_promoteCall (G : Claim S A (Carrier B GF r') → IProp I B
   lift_repr (h.fits_eval (callPost a w))
 
 variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG (IProp I B GF) State Val] [FragmentIn (calls M Expr Val) A]
 
 /-- The promoted claim runs above with the postcondition of the claim below at `K₀`. -/
-theorem known_wp (T' : Theory L') (masks' : MaskMap r' M)
-    (J' : CallSpec (IProp I B GF) (IName I) Expr Val) [Calls T' masks' J']
+theorem known_wp (T' : Theory L') {masks' : MaskMap r' M}
+    {J' : CallSpec (IProp I B GF) (IName I) Expr Val} [Calls T' masks' J']
     (a : Local (calls M Expr Val)) :
     T'.known (Claim.inject (L.promoteCall K₀ r' a)) ⊢
-      T'.wp masks' J' (callMask a) (callExpr a) fun w => L.eval K₀ (callPost a w) :=
-  T'.known_plain_of_eq masks' J' (h.eval_callPost_promoteCall _ a)
+      T'.wp (callMask a) (callExpr a) fun w => L.eval K₀ (callPost a w) :=
+  T'.known_plain_of_eq (h.eval_callPost_promoteCall _ a)
 
 variable {masks : MaskMap r M} {masks' : MaskMap r' M}
   {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
@@ -84,7 +85,7 @@ theorem import_plain (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks'
         (fun w => L.eval K₀ (callPost a w)) ⊢
       T'.known (Claim.inject (L.promoteCall K₀ r' a)) :=
   (gwp_mono_callSpec hJ).trans <|
-    T'.known_of_fupdLe masks' J'
+    T'.known_of_fupdLe
       (p := fun w => Code.native (L.eval K₀ (callPost a w)) (h.fits_eval _))
       (fun G _ => h.fupdLe G) (hm _) fun _ _ _ => .rfl
 
@@ -100,14 +101,12 @@ variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val
 in a theory `T'` above, if at every global knowledge `G'` above each call of `J` is a call of `J'`
 or a run of a claim known in `T'` (`hJ`). The calls are at one slot of the shared ask signature,
 installed in both theories. The first step of the claim below stays a step above. -/
-theorem Level.Above.import_known (T : Theory L) [ValidityIn T (callsValidity L masks J)]
-    (h : L.Above T.known L') (T' : Theory L') [ValidityIn T' (callsValidity L' masks' J')]
-    (hm : masks.Le masks') (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns masks' G' ∪ J')
+theorem Level.Above.import_known (T : Theory L) [Calls T masks J] (h : L.Above T.known L')
+    (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks')
+    (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
     (a : Local (calls M Expr Val)) :
     T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) := by
-  have hK : (callsClaims L masks T.known).Consistent L.domain J fun b =>
-      T.known (Claim.inject b) :=
-    T.known_inject_elim (callsValidity L masks J)
+  have hK := T.callsClaims_consistent
   refine T'.known_inject_intro (callsValidity L' masks' J') fun G' hG' => (hK a).trans ?_
   have hval : ∀ b, T'.known (Claim.inject b) ⊢
       (callsClaims L' masks' G').valid L'.domain J' (fun z => G' (Claim.inject z)) b :=

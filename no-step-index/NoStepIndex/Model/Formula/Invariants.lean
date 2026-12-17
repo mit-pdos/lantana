@@ -34,21 +34,26 @@ variable {N : Name → Prop} {E : NSet (IName I)}
 section Formula
 variable (L : Level S A B GF r)
 
+omit [InvIn GF (Form S A)] in
+/-- Every namespace of the rank of a level is in its domain. -/
+theorem Level.nspace_subset_domain (N : Name → Prop) : NSet.Subset (nspace r N) L.domain :=
+  nspace_subset_below (Rank.lt_succ r)
+
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
 theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
     invAt N r p ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
       iprop(L.eval G p ∗
         (L.eval G p -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  L.interp_self G p ▸ invAt_acc p (nspace_subset_below (Rank.lt_succ r)) hE
+  L.interp_self G p ▸ invAt_acc p (L.nspace_subset_domain N) hE
 
 theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
-  L.interp_self G p ▸ invAt_alloc_self p hN (nspace_subset_below (Rank.lt_succ r))
+  L.interp_self G p ▸ invAt_alloc_self p hN (L.nspace_subset_domain N)
 
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     L.eval G p ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
-  L.interp_self G p ▸ invAt_alloc p hN (nspace_subset_below (Rank.lt_succ r))
+  L.interp_self G p ▸ invAt_alloc p hN (L.nspace_subset_domain N)
 
 end Formula
 
@@ -96,24 +101,20 @@ def handlesAlgebra : Algebra S A B GF r handles.{max u v} where
   eval N kids _ := invAt N.down r (kids ⟨⟩)
   fits _ _ _ _ := HasRank.fits
 
-/-- The handles are installed at the level `L`: `handles` is in the signature, with
-`handlesAlgebra`. -/
-class Handles (L : Level S A B GF r) extends FragmentIn handles.{max u v} S where
+/-- The handles, a fragment of the node signature, are installed at the level `L`: the algebra at
+their slot is `handlesAlgebra`. -/
+class Handles (L : Level S A B GF r) [FragmentIn handles.{max u v} S] : Prop where
   /-- The algebra of the handles is installed at the level. -/
-  installed : AlgebraIn L (handlesAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S))
+  installed : AlgebraIn L handlesAlgebra
 
 attribute [instance] Handles.installed
 
-variable {L : Level S A B GF r} [Handles L]
+variable {L : Level S A B GF r} [FragmentIn handles.{max u v} S] [Handles L]
 
 /-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
 knowledge. -/
-def Code.inv (p : Code L) (N : Name → Prop) : Code L :=
-  Code.node handlesAlgebra ⟨N⟩ fun _ => p
-
-@[simp] theorem Code.inv_pred (p : Code L) (N : Name → Prop) (G : Know) :
-    (p.inv N).pred G = p.handle N :=
-  rfl
+abbrev Code.inv (p : Code L) (N : Name → Prop) : Code L :=
+  (Code.node handlesAlgebra ⟨N⟩ fun _ => p).stated fun _ => p.handle N
 
 end Handles
 

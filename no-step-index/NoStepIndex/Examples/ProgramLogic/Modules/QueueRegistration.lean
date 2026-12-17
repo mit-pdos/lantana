@@ -27,10 +27,10 @@ claims of the callbacks, each from its resource. -/
 theorem groupRegistration :
     GroupRegistration isQueue (isTask Formula.World.known) putV runTaskV where
   register _ _ f a _ beta body :=
-    theory.known_cofix_map (fun j => Claim.inject (task (f j) (a j))) fun G hG hD j =>
+    theory.known_cofix_map (fun j => task (f j) (a j)) fun G hG hD j =>
       (body domain (level.dec G) (callsRelative level masks ∅ G) (isTask G) (sendAt hG _)
-        (pollAt hG _ (callAt G)) (callAt G) (fun g b => hG.known_le (Claim.inject (task g b)))
-        hD j).trans (theory.valid_of_pure_step masks ∅ (E := full)
+        (pollAt hG _ (callAt G)) (callAt G) (fun g b => hG.known_le (task g b))
+        hD j).trans (theory.valid_of_pure_step (E := full)
           (p := fun _ => Code.pure True) (beta j))
 
 theorem registration : Registration isQueue (isTask Formula.World.known) putV runTaskV :=

@@ -45,9 +45,9 @@ def conjunctionAlgebra : Algebra S A B GF r conjunction.{max u v} where
   fits _ _ _ h := (h .left).and (h .right)
 
 /-- The conjunction is installed at the level `L`. -/
-class Conjunction (L : Level S A B GF r) extends FragmentIn conjunction.{max u v} S where
+class Conjunction (L : Level S A B GF r) [FragmentIn conjunction.{max u v} S] : Prop where
   /-- The algebra of the conjunction is installed at the level. -/
-  installed : AlgebraIn L (conjunctionAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S))
+  installed : AlgebraIn L conjunctionAlgebra
 
 attribute [instance] Conjunction.installed
 
@@ -60,17 +60,13 @@ open Formula.Link
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {L : Level S A B GF r}
-  [Conjunction L]
+  [FragmentIn conjunction.{max u v} S] [Conjunction L]
 
 open Formula.Notation
 
 /-- The conjunction of two codes: the node of the conjunction over them. -/
-def and (p q : Code L) : Code L :=
+abbrev and (p q : Code L) : Code L :=
   node conjunctionAlgebra ⟨⟩ fun | .left => p | .right => q
-
-@[simp] theorem and_pred (p q : Code L) (G : Know) :
-    (p.and q).pred G = iprop(p.pred G ∧ q.pred G) :=
-  rfl
 
 /-- The reading of a conjunction at every knowledge is the conjunction of the readings of its
 children. -/
@@ -135,13 +131,13 @@ abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 abbrev Know : Type 1 := Claim sig asks Raw → IProp Ordinal.{0} Base GF
 
 /-- The connectives are the fragment at the slot `connectives`. -/
-instance instFragmentInLogic : FragmentIn (connectives El) sig := ⟨.connectives, rfl⟩
+instance : FragmentIn (connectives El) sig := ⟨.connectives, rfl⟩
 
 /-- The handles are the fragment at the slot `handles`. -/
-instance instFragmentInHandles : FragmentIn handles sig := ⟨.handles, rfl⟩
+instance : FragmentIn handles sig := ⟨.handles, rfl⟩
 
 /-- The conjunction is the fragment at the slot `conjunction`. -/
-instance instFragmentInConjunction : FragmentIn conjunction sig := ⟨.conjunction, rfl⟩
+instance : FragmentIn conjunction sig := ⟨.conjunction, rfl⟩
 
 /-- The algebras of the rank `0`: the connectives, the handles and the conjunction. -/
 def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.part i)
@@ -153,15 +149,13 @@ def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.pa
 abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
 
 /-- The connectives are installed at the level, over the binder codes `Ty optionOps`. -/
-instance instConnectivesLevel : Connectives level El :=
-  { instFragmentInLogic with installed := ⟨rfl⟩ }
+instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The handles are installed at the level. -/
-instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }
+instance : Handles level := ⟨⟨rfl⟩⟩
 
 /-- The conjunction is installed at the level. -/
-instance instConjunctionLevel : Conjunction level :=
-  { instFragmentInConjunction with installed := ⟨rfl⟩ }
+instance : Conjunction level := ⟨⟨rfl⟩⟩
 
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅
@@ -181,17 +175,17 @@ abbrev taskCell (l : Loc) : Code World.level :=
 
 theorem exchange_known (l : Loc) :
     (taskCell l).handle NSet.univ ⊢
-      World.known (Claim.inject (World.task (exchange l) hl_val(#()))) :=
-  Client.exchange_known World.level World.full World.theory World.masks rfl l
+      World.known (World.task (exchange l) hl_val(#())) :=
+  Client.exchange_known World.level World.full World.theory rfl l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) : ∀ e ∈ es, NotStuck (e, σ) :=
-  Client.exchange_safe World.level World.full World.theory World.masks rfl es σ hsteps
+  Client.exchange_safe World.level World.full World.theory rfl es σ hsteps
 
 /-- The client at this assembly is safe from the empty heap. -/
 theorem safety : Client.Safe :=
-  Client.exchange_safe level (MaskAt.full 0) theory (MaskMap.ground 0) rfl
+  Client.exchange_safe level (MaskAt.full 0) theory rfl
 
 end Client
 
@@ -226,7 +220,7 @@ def handleAndClaim (p : Code level) (N : Name → Prop)
 theorem read_handleAndClaim (p : Code level) (N : Name → Prop)
     (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) (G : Know) :
     level.eval G (handleAndClaim p N c φ).form =
-      iprop(p.handle N ∧ (G (Claim.inject c) ∗ ⌜φ⌝)) :=
+      iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
   (handleAndClaim p N c φ).read G
 
 end Formula.Link

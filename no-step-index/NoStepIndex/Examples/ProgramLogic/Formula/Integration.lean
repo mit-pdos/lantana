@@ -40,14 +40,13 @@ def reader (x : Loc) : Val := hl_val(λ _, !#x)
 /-- Allocate a cell holding `#0`, then call a reader of it. -/
 def client : Exp := hl(let x := ref(#0); (λ _, !x) #())
 
-/-- The code of the cell `x ↦ #0`: a native leaf, with its meaning stated. -/
+/-- The code of the cell `x ↦ #0`: a native leaf. -/
 abbrev cell (x : Loc) : Code level :=
-  (Code.native iprop(x ↦ hl_val(#0)) (fits_pointsTo 0 x (some hl_val(#0)))).stated
-    fun _ => iprop(x ↦ hl_val(#0))
+  Code.native iprop(x ↦ hl_val(#0)) (fits_pointsTo 0 x (some hl_val(#0)))
 
 /-- The code of the answer: the value is `#0`. -/
 abbrev isZero (v : Val) : Code level :=
-  (Code.pure (v = hl_val(#0))).stated fun _ => iprop(⌜v = hl_val(#0)⌝)
+  Code.pure (v = hl_val(#0))
 
 /-- The load of the cell `x` returns `#0`. -/
 abbrev load (x : Loc) : C := Code.callClaim full hl(!#x) isZero
@@ -62,17 +61,16 @@ abbrev deposit (x : Loc) : Code level :=
 /-- The allocation of a cell holding `#0` returns a location whose deposit is asked. -/
 abbrev allocator : C :=
   Code.callClaim full hl(ref(#0)) fun v =>
-    (Code.existsData fun x : Loc => (Code.pure (v = hl_val(#x))).sep (deposit x)).stated
-      fun G => iprop(∃ x : Loc, ⌜v = hl_val(#x)⌝ ∗ (deposit x).pred G)
+    Code.existsData fun x : Loc => (Code.pure (v = hl_val(#x))).sep (deposit x)
 
 /-! ## The four keys -/
 
 /-- The handle of the cell gives the known load: at every global knowledge the load opens the
 invariant. -/
-theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (Claim.inject (load x)) := by
-  refine theory.known_of_plain masks ∅ (e := hl(!#x)) fun G _ => ?_
+theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (load x) := by
+  refine theory.known_of_plain (e := hl(!#x)) fun G _ => ?_
   iintro #H
-  imod (cell x).handle_acc G (nspace_subset_below (Rank.lt_succ 0)) $$ H with ⟨Hx, Hclose⟩
+  imod (cell x).handle_acc G (level.nspace_subset_domain _) $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx
@@ -83,23 +81,23 @@ theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (Claim.inject
 /-- The handle of the cell gives the known call of the reader: after its β-step the load is called
 provisionally, through the licence of the global knowledge, to which the known load carries. -/
 theorem wrapper_known (x : Loc) :
-    (cell x).handle NSet.univ ⊢ known (Claim.inject (wrapper x)) :=
-  theory.known_intro_pure_step masks ∅ (e' := hl(!#x))
+    (cell x).handle NSet.univ ⊢ known (wrapper x) :=
+  theory.known_intro_pure_step (e' := hl(!#x))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ hG =>
-      (load_known x).trans ((hG.known_le _).trans (pwp_of_callClaim masks ∅ rfl))
+      (load_known x).trans ((hG.known_le _).trans (pwp_of_callClaim rfl))
 
 /-- The cell gives the known stored update: at every global knowledge the update allocates the
 invariant of the cell, whose handle gives the known wrapper, which carries into the global
 knowledge. -/
 theorem deposit_known (x : Loc) : x ↦ hl_val(#0) ⊢ (deposit x).pred known :=
-  theory.storedUpdate_intro masks fun G hG =>
+  theory.storedUpdate_intro fun G hG =>
     ((cell x).handle_alloc G NSet.infinite_univ).trans
       (fupd_mono ((wrapper_known x).trans (hG.known_le _)))
 
 /-- The allocation is known: at every global knowledge the fresh cell gives the known stored
 update, which carries into the global knowledge. -/
-theorem allocator_known : ⊢ known (Claim.inject allocator) :=
-  theory.known_of_plain masks ∅ (e := hl(ref(#0))) fun G hG => by
+theorem allocator_known : ⊢ known allocator :=
+  theory.known_of_plain (e := hl(ref(#0))) fun G hG => by
     iintro -
     iapply gwp_alloc
     iintro %x Hx
@@ -120,7 +118,7 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_bind
   iapply gwp_wand
   isplitl []
-  · iapply Theory.known_wp (T := theory) (masks := masks) (J := ∅)
+  · iapply theory.known_wp
     iapply allocator_known
   iintro %v ⟨%x, %hv, Hu⟩
   subst hv
@@ -128,11 +126,8 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_pure
   hl_pure
   rw [show hl_val(λ _, !#x) = reader x from rfl]
-  imod theory.storedUpdate_elim masks full full _ $$ Hu with Hw
-  have run : (Code.call (L := level) (wrapper x)).pred known ⊢
-      wp full hl(v(&(reader x)) #()) fun v => iprop(⌜v = hl_val(#0)⌝) :=
-    Theory.known_wp (T := theory) (masks := masks) (J := ∅) full hl(v(&(reader x)) #()) isZero
-  iapply run
+  imod theory.storedUpdate_elim full full _ $$ Hu with Hw
+  iapply theory.known_wp full _ isZero
   iexact Hw
 
 /-- From the empty heap no thread of a reachable configuration of the program is stuck, and a value
@@ -158,7 +153,7 @@ example :
 example : ¬ ∀ G, theory.Generated G → ∀ k, G k ⊢ known k := fun h =>
   fupd_soundness (b := unit) unit_valid <| true_intro.trans <|
     (h _ theory.generated_true _).trans <|
-    theory.storedUpdate_elim masks full full (UpdateBoundary.falseCode (L := level))
+    theory.storedUpdate_elim full full (UpdateBoundary.falseCode (L := level))
 
 end Formula.Integration
 end NoStepIndex

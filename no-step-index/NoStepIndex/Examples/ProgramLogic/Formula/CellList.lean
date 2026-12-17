@@ -33,7 +33,7 @@ theorem cells_nil (G : Know) : (cells c []).pred G = iprop(emp) :=
 
 theorem cells_cons (G : Know) (l : Loc) (ls : List Loc) :
     (cells c (l :: ls)).pred G =
-      iprop((∃ f : Val, l ↦ f ∗ □ (∀ _ : Unit, G (Claim.inject (c f)))) ∗ (cells c ls).pred G) :=
+      iprop((∃ f : Val, l ↦ f ∗ □ (∀ _ : Unit, G (c f))) ∗ (cells c ls).pred G) :=
   rfl
 
 theorem cells_read (G : Know) (ls : List Loc) :
@@ -49,7 +49,7 @@ theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred :=
 
 theorem withdraw_cells (ls : List Loc) :
     (cells c ls).pred World.known ⊢ (cells c ls).pred World.plainKnown :=
-  theory.positive masks ∅ (moves_cells c ls) fun _ h => h
+  theory.positive (moves_cells c ls) fun _ h => h
 
 theorem cells_generated {G : Know} (hG : Global G) (ls : List Loc) :
     (cells c ls).pred World.known ⊢ (cells c ls).pred G :=

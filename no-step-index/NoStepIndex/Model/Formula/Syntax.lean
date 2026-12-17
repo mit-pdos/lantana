@@ -11,9 +11,8 @@ that the knowledge answers. A level (`Level`) gives `S` its meaning at `r`: an a
 A formula reads at a knowledge (`Level.eval`): an ask as the knowledge at its claim, a node by its
 algebra. At a knowledge that fits at `Rank.succ r` the reading fits there, so the interpretation
 of the labels is stratified (`Level.stratified`). A library proves its rules from the local laws
-(`Level.reduce`, `Level.eval_putAsk`) at every level where its fragment is installed
-(`FragmentIn`, `AlgebraIn`). Mask codes are read by a `MaskMap`, a parameter of the judgments
-that need masks. The pattern of fragments follows CRIS-lean (`NOTICE`). See
+(`Level.reduce`, `Level.eval_ofClaim`) at every level where its fragment is installed
+(`FragmentIn`, `AlgebraIn`). The pattern of fragments follows CRIS-lean (`NOTICE`). See
 `docs/two-foundations.md` §5.
 
 ## Main statements
@@ -24,7 +23,7 @@ namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
 
-universe u v m w x
+universe u v w x
 
 /-! ## Syntax -/
 
@@ -93,10 +92,13 @@ theorem Form.native_ne_put [h : FragmentIn F S] (p : X) (o : F.Op)
   exact nofun
 
 /-- The claim of a local claim `a` of a fragment in `A`: `a` at the slot of the fragment. -/
-def Claim.inject [h : FragmentIn F A] (a : Args F X (Form S A X)) : Claim S A X := by
+@[coe] def Claim.inject [h : FragmentIn F A] (a : Args F X (Form S A X)) : Claim S A X := by
   obtain ⟨i, hi⟩ := h
   subst hi
   exact ⟨i, a⟩
+
+/-- A local claim of a fragment in `A` is a claim, by its injection. -/
+instance [FragmentIn F A] : CoeOut (Args F X (Form S A X)) (Claim S A X) := ⟨Claim.inject⟩
 
 /-- The slot of an injected claim is the slot of its fragment. -/
 theorem Claim.fst_inject [h : FragmentIn F A] (a : Args F X (Form S A X)) :
@@ -122,50 +124,6 @@ theorem Claim.inject_ne {F' : Fragment.{x}} [h : FragmentIn F A] [h' : FragmentI
 /-- The formula of a claim: the ask of its operation and children at its slot. -/
 def Form.ofClaim (k : Claim S A X) : Form S A X :=
   .ask k.1 k.2.op k.2.kids
-
-/-- An ask of a fragment in `A`: the formula of the claim of the operation `o` of `F` with the
-formulas `kids` at its positions. -/
-def Form.putAsk [h : FragmentIn F A] (o : F.Op) (kids : F.Pos o X → Form S A X) : Form S A X :=
-  Form.ofClaim (Claim.inject ⟨o, kids⟩)
-
-open Classical in
-/-- The family that is `P` at the claims of the fragment `F`, through its injection, and `G` at
-the claims of the other slots: a knowledge with the keys of one fragment replaced. The test of the
-slot is classical. -/
-noncomputable def replaceLocal {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) : Claim S A X → Y := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact fun k => if hk : k.1 = i then P (hk ▸ k.2) else G k
-
-/-- At an injected claim the replaced family is `P`. -/
-theorem replaceLocal_inject {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
-    replaceLocal G P (Claim.inject a) = P a := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact dite_eq_left rfl
-
-/-- At a claim of another slot the replaced family is `G`. -/
-theorem replaceLocal_of_ne {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) {k : Claim S A X} (hk : k.1 ≠ h.slot) :
-    replaceLocal G P k = G k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact dite_eq_right hk
-
-/-- At a claim, the family with the keys of one fragment replaced is `P` at a local claim whose
-injection is the claim, or `G` at the claim. -/
-theorem replaceLocal_cases {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) (k : Claim S A X) :
-    (∃ a, Claim.inject a = k ∧ replaceLocal G P k = P a) ∨ replaceLocal G P k = G k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  obtain ⟨j, b⟩ := k
-  by_cases hj : j = i
-  · subst hj
-    exact .inl ⟨b, rfl, replaceLocal_inject (h := ⟨j, rfl⟩) G P b⟩
-  · exact .inr (replaceLocal_of_ne (h := ⟨i, rfl⟩) G P hj)
 
 end Injections
 
@@ -306,12 +264,6 @@ def Level.eval (G : Know) : Fm → IProp I B GF
 theorem Level.eval_ofClaim (G : Know) (k : Cl) : L.eval G (Form.ofClaim k) = G k :=
   rfl
 
-/-- The local reading law of an ask: the knowledge at the injected claim. -/
-theorem Level.eval_putAsk {F : Fragment.{max u v}} [h : FragmentIn F A] (G : Know) (o : F.Op)
-    (kids : F.Pos o (Carrier B GF r) → Fm) :
-    L.eval G (Form.putAsk o kids) = G (Claim.inject ⟨o, kids⟩) :=
-  L.eval_ofClaim G _
-
 /-- The reading fits at `Rank.succ r` at a knowledge that fits there: a native leaf fits at `r`,
 an ask by the knowledge, a node by its algebra. -/
 theorem Level.fits_eval {G : Know} (hG : FitsAll (Rank.succ r) G) (p : Fm) :
@@ -397,25 +349,6 @@ def defaultRest (s : I) : Form S A (Carrier B GF s) → IProp I B GF
   | .ask .. => iprop(False)
   | .node .. => iprop(False)
 
-variable {s : I}
-
-/-- By default a native leaf reads as its lift. -/
-@[simp] theorem defaultRest_native (p : Carrier B GF s) :
-    defaultRest s (.native p : Form S A (Carrier B GF s)) = lift s p :=
-  rfl
-
-/-- By default an ask reads as `False`. -/
-@[simp] theorem defaultRest_ask (i : A.Slot) (o : (A.part i).Op)
-    (kids : (A.part i).Pos o (Carrier B GF s) → Form S A (Carrier B GF s)) :
-    defaultRest s (.ask i o kids) = iprop(False) :=
-  rfl
-
-/-- By default a node reads as `False`. -/
-@[simp] theorem defaultRest_node (i : S.Slot) (o : (S.part i).Op)
-    (kids : (S.part i).Pos o (Carrier B GF s) → Form S A (Carrier B GF s)) :
-    defaultRest s (.node i o kids) = iprop(False) :=
-  rfl
-
 /-- The default reading of the rank `s` fits at `Rank.succ s`. -/
 theorem fits_defaultRest (s : I) (p : Form S A (Carrier B GF s)) :
     Fits (Rank.succ s) (defaultRest s p) := by
@@ -424,7 +357,7 @@ theorem fits_defaultRest (s : I) (p : Form S A (Carrier B GF s)) :
   | ask => exact fits_false _
   | node => exact fits_false _
 
-/-! ### The ground level and the masks -/
+/-! ### The ground level -/
 
 /-- The ground level of the rank `r` from the algebras `H`: the formulas of the other ranks are
 read by `defaultRest`. -/
@@ -433,24 +366,6 @@ abbrev Level.ground (H : (i : S.Slot) → Algebra S A B GF r (S.part i)) : Level
   rest := defaultRest
   fits_rest := fits_defaultRest
   rest_native _ _ := rfl
-
-/-- The meaning of the mask codes `M` at the rank `r`: each code reads as a set of names below
-`Rank.succ r`. -/
-structure MaskMap (r : I) (M : Type m) where
-  /-- The set of names of a code. -/
-  read : M → NSet (IName I)
-  /-- A code reads as a set of names below `Rank.succ r`. -/
-  subset : ∀ E, NSet.Subset (read E) (below (Rank.succ r))
-
-/-- The masks of the rank `r`: the sets of names below `Rank.succ r`. -/
-abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // NSet.Subset E (below (Rank.succ r))}
-
-/-- The full mask of the rank `r`: every name below `Rank.succ r`. -/
-abbrev MaskAt.full (r : I) : MaskAt r := ⟨below (Rank.succ r), NSet.Subset.refl _⟩
-
-/-- The masks of the rank `r` as codes, each read as itself. -/
-abbrev MaskMap.ground (r : I) : MaskMap r (MaskAt r) :=
-  ⟨fun E => E.val, fun E => E.property⟩
 
 end Formula
 end NoStepIndex

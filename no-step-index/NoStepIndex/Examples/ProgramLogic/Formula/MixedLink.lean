@@ -22,22 +22,22 @@ namespace Formula.MixedLink
 /-- The callback is a known task at the world of the calls alone. -/
 example (l : Loc) :
     (Client.taskCell World.level full l).handle NSet.univ ⊢
-      World.known (Claim.inject (Client.unitCall World.level full (exchange l) ())) :=
-  Client.exchange_known World.level full World.theory World.masks rfl l
+      World.known (Client.unitCall World.level full (exchange l) ()) :=
+  Client.exchange_known World.level full World.theory rfl l
 
 /-- The callback is a known task at the world of the two libraries. -/
 example (l : Loc) :
     (Client.taskCell MixedWorld.level full l).handle NSet.univ ⊢
-      MixedWorld.known (Claim.inject (Client.unitCall MixedWorld.level full (exchange l) ())) :=
-  Client.exchange_known MixedWorld.level full MixedWorld.theory MixedWorld.masks rfl l
+      MixedWorld.known (Client.unitCall MixedWorld.level full (exchange l) ()) :=
+  Client.exchange_known MixedWorld.level full MixedWorld.theory rfl l
 
 /-- The program is safe from the empty heap at the world of the calls alone. -/
 example : Client.Safe :=
-  Client.exchange_safe World.level full World.theory World.masks rfl
+  Client.exchange_safe World.level full World.theory rfl
 
 /-- The program is safe from the empty heap at the world of the two libraries. -/
 example : Client.Safe :=
-  Client.exchange_safe MixedWorld.level full MixedWorld.theory MixedWorld.masks rfl
+  Client.exchange_safe MixedWorld.level full MixedWorld.theory rfl
 
 end Formula.MixedLink
 end NoStepIndex

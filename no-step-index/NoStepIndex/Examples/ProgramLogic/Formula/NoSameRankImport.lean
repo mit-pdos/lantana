@@ -29,10 +29,9 @@ open Ordinals
 /-- The claim of `#()` at the full mask, with the postcondition `False`. -/
 abbrev falseClaim : C := Code.callClaim (L := level) full hl(#()) fun _ => Code.pure False
 
-/-- The code of the persistent claim `falseClaim`: a call leaf in the persistence modality. The
-meaning is stated. -/
+/-- The code of the persistent claim `falseClaim`: a call leaf in the persistence modality. -/
 abbrev boxCode : Code level :=
-  (Code.call falseClaim).box.stated fun G => iprop(□ G (Claim.inject falseClaim))
+  (Code.call falseClaim).box
 
 /-- No closed weakest precondition has the postcondition `False`, at any decoder
 (`pwp_adequacy_heap`). -/
@@ -42,7 +41,7 @@ theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 theorem dec_boxCode (G : Know) :
-    level.dec G ⟨0, boxCode.form⟩ = iprop(□ G (Claim.inject falseClaim)) := by
+    level.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
   show level.interp G 0 boxCode.form = _
   rw [level.interp_self]
   exact boxCode.read G
@@ -57,30 +56,27 @@ theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n
   rw [level.interp_self, level.interp_self,
     (Code.call falseClaim).read World.known, (Code.call falseClaim).read top] at a
   exact not_pwp_false (d := level.dec World.known)
-    (true_intro.trans <| a.2.trans (theory.known_plain masks ∅ falseClaim))
+    (true_intro.trans <| a.2.trans (theory.known_plain falseClaim))
 
 /-- The world at the top knowledge does not extend the world at what is known: the invariant of
 `boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what
 is known. -/
 theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.dec top) := by
   intro ext
-  have alloc : iprop(□ top (Claim.inject falseClaim)) ⊢
-      fupd domain (level.dec top) domain domain (boxCode.handle NSet.univ) :=
-    boxCode.handle_alloc top NSet.infinite_univ
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (level.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
-        iprop(□ World.known (Claim.inject falseClaim) ∗ (□ World.known (Claim.inject falseClaim) -∗
+        iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           fupd domain (level.dec top) (NSet.diff domain (nspace 0 NSet.univ)) domain emp)) :=
     dec_boxCode World.known ▸
       ext.inv_acc (c := ⟨0, boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
-  have use : World.known (Claim.inject falseClaim) ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
+  have use : World.known falseClaim ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
-    (theory.known_plain masks ∅ falseClaim).trans
+    (theory.known_plain falseClaim).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) (NSet.Subset.refl _))
   apply not_pwp_false (d := level.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)
   iintro _
-  imod alloc $$ [] with #HI
+  imod boxCode.handle_alloc top NSet.infinite_univ $$ [] with #HI
   · imodintro
     itrivial
   imod acc $$ HI with ⟨#HK, Hclose⟩

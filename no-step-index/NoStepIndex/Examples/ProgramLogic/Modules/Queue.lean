@@ -8,7 +8,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 The implementation of the contracts of `Examples/ProgramLogic/Modules/Contracts.lean` by the task
 queue whose tasks are known claims (`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`),
 at the world of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5). At a
-knowledge `G` a task is a claim of `G`, `isTask G f a = G (Claim.inject (task f a))`. The task
+knowledge `G` a task is a claim of `G`, `isTask G f a = G (task f a)`. The task
 queue takes a family of claims: here the call claims of the world as the family `callsView` of
 `ProgramLogic/Formula/CallsView.lean`, whose knowledge is the restriction of a knowledge to the
 call claims. The body of the lock invariant of a queue is written once, by the constructors of
@@ -37,7 +37,7 @@ open QueueLibrary.LockedQueue (content)
 /-! ## The tasks and the invariant -/
 
 /-- The tasks at the knowledge `G`: `isTask G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (Claim.inject (task f a))
+abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (task f a)
 
 /-- The body of the lock invariant of the queue `(#l, #c)` at the knowledge `G`: the lock of `l`
 over the list in `c`, whose elements are tasks with their claims of `G`. -/
@@ -105,7 +105,7 @@ theorem sendAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) 
     subst hq
     unfold plainWp
     rw [← dec_restrictLocal]
-    iapply (layout l c).submitG (theory.generated_restrictLocal masks ∅ hG) (sub _) (f := f)
+    iapply (layout l c).submitG (theory.generated_restrictLocal hG) (sub _) (f := f)
       (a := a)
     isplitl []
     · iexact Hinv
@@ -122,7 +122,7 @@ theorem pollAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
     subst hq
     unfold plainWp
     rw [← dec_restrictLocal]
-    iapply (layout l c).runG (theory.generated_restrictLocal masks ∅ hG) (sub _) fun f a =>
+    iapply (layout l c).runG (theory.generated_restrictLocal hG) (sub _) fun f a =>
       dec_restrictLocal G ▸ call.call f a
     iexact Hinv
 
@@ -130,7 +130,7 @@ theorem pollAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
 licence (`pwp_of_callClaim`). -/
 theorem callAt (G : Know) :
     Call (plainWp domain (level.dec G) (callsRelative level masks ∅ G)) (isTask G) where
-  call _ _ := pwp_of_callClaim masks ∅ rfl
+  call _ _ := pwp_of_callClaim rfl
 
 end Global
 
@@ -140,7 +140,7 @@ theorem start : Start closedWp isQueue initV where
   start Φ := by
     have h := QueueLibrary.TaskQueue.init (mk := fun l c => (bodyCode l c).form) layout
       (sub _) NSet.infinite_univ (Φ := Φ)
-    rw [callsView_dec, theory.extendLocal_known masks ∅] at h
+    rw [callsView_dec, theory.extendLocal_known] at h
     refine Entails.trans ?_ h
     iintro HΦ %l %c #Hq
     iapply HΦ
@@ -151,8 +151,7 @@ theorem start : Start closedWp isQueue initV where
     · iexact Hq
 
 theorem call : Call closedWp (isTask Formula.World.known) where
-  call f a := Theory.known_wp (T := theory) (masks := masks) (J := ∅) full hl(v(&f) v(&a))
-    fun _ => Code.pure True
+  call f a := theory.known_wp full hl(v(&f) v(&a)) fun _ => Code.pure True
 
 theorem send : Send closedWp isQueue (isTask Formula.World.known) putV :=
   sendAt theory.generated_known ∅

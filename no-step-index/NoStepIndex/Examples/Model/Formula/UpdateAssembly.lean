@@ -29,6 +29,9 @@ open Ghost (OneShot)
 /-- The node signature: the handles of invariants, at one slot. -/
 abbrev nodes : Signature.{0} := ⟨Unit, fun _ => handles⟩
 
+/-- The handles are the fragment at the one node slot. -/
+instance : FragmentIn handles nodes := ⟨(), rfl⟩
+
 /-- The mask codes: the masks of the rank `0`. -/
 abbrev Mask : Type := MaskAt (0 : Nat)
 
@@ -64,7 +67,7 @@ variable {L}
 /-- The dispatch law at the claim of a stored update, by `rfl`. -/
 example (G : Claim nodes asks (Carrier OneShot GF 0) → UProp) (E₁ E₂ : Mask)
     (p : Form nodes asks (Carrier OneShot GF 0)) :
-    (theory L).valid G (Claim.storedUpdate E₁ E₂ p) =
+    (theory L).valid G (Claim.inject (storedUpdateClaim E₁ E₂ p)) =
       fupd L.domain (L.dec G) E₁.val E₂.val (L.eval G p) :=
   rfl
 
@@ -86,9 +89,8 @@ theorem tokState_shot : tokState ⊢ (|==> ownBase OneShot.shot : UProp) := by
   · iapply ownOf_update OneShot.pending_shot; iexact Hp
   · imodintro; iexact Hs
 
-/-- The native code of the token state, with its meaning stated, so that the proof mode sees it
-where the invariant is opened. -/
-abbrev cell : Code L := (Code.native tokState HasRank.fits).stated fun _ => tokState
+/-- The native code of the token state. -/
+abbrev cell : Code L := Code.native tokState HasRank.fits
 
 variable [Handles L] {N : Name → Prop}
 
@@ -99,7 +101,7 @@ def allocCell (N : Name → Prop) : Code L := Code.storedUpdate full full (cell.
 global knowledge the invariant is allocated at its decoder. -/
 theorem allocCell_known (hN : NSet.Infinite N) :
     ownBase OneShot.pending ⊢ (allocCell (L := L) N).pred (theory L).known :=
-  (theory L).storedUpdate_intro masks fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
+  (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
 
 /-- At what is known the stored update runs: the invariant is allocated, opened at the decoder at
 what is known, and the token in it is shot. -/
@@ -107,12 +109,9 @@ theorem allocCell_run (hN : NSet.Infinite N) :
     ownBase OneShot.pending ⊢
       fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full)
         (ownBase OneShot.shot) := by
-  have run : ownBase OneShot.pending ⊢ fupd L.domain (L.dec (theory L).known) (masks.read full)
-      (masks.read full) (cell.handle N) :=
-    (allocCell_known hN).trans ((theory L).storedUpdate_elim masks _ _ _)
   iintro Hp
-  imod run $$ Hp with #Hinv
-  imod (cell (L := L)).handle_acc (theory L).known (nspace_subset_below (Rank.lt_succ 0)) $$ Hinv
+  imod (allocCell_known hN).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
+  imod (cell (L := L)).handle_acc (theory L).known (L.nspace_subset_domain _) $$ Hinv
     with ⟨Htok, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ []
@@ -127,14 +126,11 @@ example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Code L}
       R ∗ P.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (Q.pred G)) :
     R ∗ (Code.storedUpdate E₁ E₂ P).pred (theory L).known ⊢
       (Code.storedUpdate E₁ E₃ Q).pred (theory L).known :=
-  (theory L).storedUpdate_intro masks fun G hG =>
-    (sep_mono_right (hG.storedUpdate_le_valid masks E₁ E₂ P)).trans <|
+  (theory L).storedUpdate_intro fun G hG =>
+    (sep_mono_right (hG.storedUpdate_le_valid E₁ E₂ P)).trans <|
       fupd_frame_left.trans (fupd_elim (h G hG))
 
 /-! ## A level -/
-
-/-- The handles are the fragment at the one node slot. -/
-instance : FragmentIn handles nodes := ⟨(), rfl⟩
 
 /-- The ground level of the rank `0`, with the algebra of the handles. -/
 abbrev level : Level nodes asks OneShot GF (0 : Nat) := Level.ground fun _ => handlesAlgebra

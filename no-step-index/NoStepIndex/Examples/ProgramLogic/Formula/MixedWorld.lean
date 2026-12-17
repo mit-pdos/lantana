@@ -91,7 +91,7 @@ def rules : (i : Slot) → Validity level (asks.part i)
 /-- The theory of the two libraries. -/
 def theory : Theory level := ⟨rules⟩
 
-instance : Calls (Expr := Exp) (Val := Val) theory masks ∅ := ⟨⟨rfl⟩⟩
+instance : Calls (Expr := Exp) theory masks ∅ := ⟨⟨rfl⟩⟩
 
 instance : Updates theory masks := ⟨⟨rfl⟩⟩
 
@@ -107,17 +107,17 @@ abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp E e Q
 
 /-- The dispatch law at a call claim, by `rfl`: the judgment of the calls. -/
 example (G : Know) (a : C) :
-    theory.valid G (Claim.inject a) =
-      (callsClaims level masks G).valid domain ∅ (fun z => G (Claim.inject z)) a :=
+    theory.valid G a =
+      (callsClaims level masks G).valid domain ∅ (fun z => G z) a :=
   rfl
 
 /-- The dispatch law at a stored update, by `rfl`: the judgment of the stored updates. -/
 example (G : Know) (E₁ E₂ : Mask) (p : U Raw) :
-    theory.valid G (Claim.storedUpdate E₁ E₂ p) =
+    theory.valid G (Claim.inject (storedUpdateClaim E₁ E₂ p)) =
       fupd domain (level.dec G) E₁.val E₂.val (level.eval G p) :=
   rfl
 
