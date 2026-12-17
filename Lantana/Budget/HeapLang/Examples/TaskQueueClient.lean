@@ -36,11 +36,11 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 abbrev taskLayer : Layer := 2
 
 /-- The layer of the task queue. -/
-abbrev ℓq : Layer := 3
+abbrev queueLayer : Layer := 3
 
-/-- The layer of the flag's obligation: above the layer two above `ℓq`, where its fuel pays the
-moves into the queue. -/
-abbrev ℓf : Layer := ℓq.succ.succ.succ
+/-- The layer of the flag's obligation: above the layer two above `queueLayer`, where its fuel
+pays the moves into the queue. -/
+abbrev flagLayer : Layer := queueLayer.succ.succ.succ
 
 /-- The depth of `decrReentrant`, which calls `Flag.set` or `TaskQueue.putTask`. -/
 abbrev decrDepth : Depth :=
@@ -62,15 +62,15 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- The resource of the task at `n`: `n` paid moves of the flag's obligation `k` into the queue,
 the flag's token, `k` without children, and the flag. -/
 abbrev decrRes (F : FlagSpec GF flagTr tokenTr) (k : OblId) (x : Loc) (n : Int) : IProp GF :=
-  iprop(Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ F.flagTk x k ∗ oblKids k ∅ ∗
-    F.isFlag x k ℓf)
+  iprop(Budget.paid {k} queueLayer.succ.succ (.steps n.toNat) ∗ F.flagTk x k ∗ oblKids k ∅ ∗
+    F.isFlag x k flagLayer)
 
 /-- The reentrant task as client code against any `J` that contains the queue's `putTask`
 (`TaskQueue.Budgeted.putSpec`): with `n ≤ 0` it sets the flag, discharging its obligation `k`;
 else it calls `putTask` with the task at `n - 1`, moving `k` into the queue at the price of one of
 its `n` paid moves, the task being stored as the floor of its judgment. By coinduction. -/
 theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp Val GF)
-    [(putSpec (taskRank F) ql ℓq decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
+    [(putSpec (taskRank F) ql queueLayer decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (x : Loc) (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗ thCarriers i G ∗
         Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes F k x n ∗
@@ -102,7 +102,7 @@ theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp 
     simp only [hn, decide_true]
     gas_pures
     gas_unit HB : Flag.Budgeted.setDepth
-    iapply B.set_spec taskLayer i x G p K k ℓf C $$ [HT HG HB HK Kk Htk]
+    iapply B.set_spec taskLayer i x G p K k flagLayer C $$ [HT HG HB HK Kk Htk]
     · iframe HT HG HB HK Kk Htk Hflag
       ipureintro
       exact hk
@@ -122,8 +122,8 @@ theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp 
     gas_unit HB : TaskQueue.Budgeted.putTaskDepth
     have hL : Queue.Budgeted.lockLayer < taskLayer := by layer_lt
     rw [← decrReentrant.eq_def]
-    iapply TaskQueue.Budgeted.putSpec_call (taskRank F) ql ℓq decrDepth taskLayer hL i G p K {k}
-      decrReentrant (vArg ql x (n - 1)) C $$ [HT HKi HG HB HK Fk1 Fk Htk Kk]
+    iapply TaskQueue.Budgeted.putSpec_call (taskRank F) ql queueLayer decrDepth taskLayer hL i G p
+      K {k} decrReentrant (vArg ql x (n - 1)) C $$ [HT HKi HG HB HK Fk1 Fk Htk Kk]
     · iframe HT HKi HG HB HK Fk1
       isplitr
       · ipureintro
@@ -160,8 +160,8 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (F : FlagSpec GF flagTr tokenTr) (arg : Val) (γ : QueueName) (k : OblId) :
     IProp GF :=
-  iprop(∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∧ F.isFlag x k ℓf ∗
-    TaskQueue.Budgeted.isTaskQueue (taskRank F) ql γ ℓq decrDepth)
+  iprop(∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∧ F.isFlag x k flagLayer ∗
+    TaskQueue.Budgeted.isTaskQueue (taskRank F) ql γ queueLayer decrDepth)
 
 instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
     Persistent (isDecrReentrant F arg γ k) := by
@@ -174,7 +174,7 @@ theorem decrReentrant_spec (B : F.Budgeted) (i : ThreadId) (G : OblIds) (p : Par
           thCarriers i G ∗ Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
           oblKids k ∅ ∗
           (∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∗
-            Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ F.flagTk x k ∗
+            Budget.paid {k} queueLayer.succ.succ (.steps n.toNat) ∗ F.flagTk x k ∗
             isDecrReentrant F arg γ k) }}}
         hl(v(&decrReentrant) v(&arg)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
@@ -185,10 +185,10 @@ theorem decrReentrant_spec (B : F.Budgeted) (i : ThreadId) (G : OblIds) (p : Par
   icases DRI with ⟨%ql', %x', %n', %h, #Hflag, #ITQ⟩
   simp only [vArg, Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq, BaseLit.int.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  iapply TaskQueue.Budgeted.putSpec_close (taskRank F) ql γ ℓq decrDepth
+  iapply TaskQueue.Budgeted.putSpec_close (taskRank F) ql γ queueLayer decrDepth
   isplitr
   · iexact ITQ
-  iapply decrReentrant_putSpec B ql (putSpec (taskRank F) ql ℓq decrDepth) i G p K k x n C Φ
+  iapply decrReentrant_putSpec B ql (putSpec (taskRank F) ql queueLayer decrDepth) i G p K k x n C Φ
   unfold decrRes
   iframe HT HKi HG HB HK Fk Htk Kk Hflag HΦ
   ipureintro
@@ -208,8 +208,8 @@ instance flagAndQueue_hasRank :
   unfold flagAndQueue; infer_instance
 
 /-- The main thread, for a thread with no fair choice and with funds at a layer `L` above the
-flag's, while the container of the flag's obligation pays its part of the bill at `ℓf`. -/
-theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
+flag's, while the container of the flag's obligation pays its part of the bill at `flagLayer`. -/
+theorem main_spec (B : F.Budgeted) (L : Layer) (h : flagLayer < L) (i : ThreadId) (kl kc : OblId) :
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ Budget.unit {kl, kc} L mainDepth ∗
@@ -225,33 +225,34 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   gas_pures
   lwp_bind hl(v(&TaskQueue.init) #()) HT
   gas_unit HB : TaskQueue.Budgeted.initDepth
-  iapply TaskQueue.Budgeted.init_spec (taskRank F) (fun ql => taskQ (taskRank F) ql ℓq decrDepth)
-    L i {kl, kc} ℓq (by layer_lt) decrDepth _
-    (fun ql γ => TaskQueue.Budgeted.runs_taskQ (taskRank F) ql γ ℓq decrDepth) $$ [HT HK HG HB]
+  iapply TaskQueue.Budgeted.init_spec (taskRank F)
+    (fun ql => taskQ (taskRank F) ql queueLayer decrDepth) L i {kl, kc} queueLayer (by layer_lt)
+    decrDepth _ (fun ql γ => TaskQueue.Budgeted.runs_taskQ (taskRank F) ql γ queueLayer
+      decrDepth) $$ [HT HK HG HB]
   · iframe
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   gas_pures
-  imod Budget.new_gas ⊤ (.thread i) {kl, kc} {kl, kc} ℓf
+  imod Budget.new_gas ⊤ (.thread i) {kl, kc} {kl, kc} flagLayer
     (Depth.inner [TaskQueue.Budgeted.initDepth, Flag.Budgeted.initDepth, decrDepth,
       Flag.Budgeted.waitDepth])
     $$ [] HK HG with ⟨%g0, %hg0, HK, HG, Kg0, Ag0, -, HGas0, #Wg0⟩
   · iapply Par.le_thread
   lwp_bind hl(v(&Flag.init) #()) HT
-  gas_unit HB : Flag.Budgeted.initDepth at ℓf
-  iapply B.init_spec ℓf i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ ℓf _
+  gas_unit HB : Flag.Budgeted.initDepth at flagLayer
+  iapply B.init_spec flagLayer i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ flagLayer _
     $$ [HT HG HB Kg0]
   · iframe HT HG HB Kg0
-    iapply Par.le_obl (ℓq := ℓf) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
+    iapply Par.le_obl (ℓq := flagLayer) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
   iintro %x %k ⟨HT, HG, -, Kg0, -, Hkk, Fk, Htk, #Hflag⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   imod finallyI_discharge (E := ⊤) (.thread i) (({kl, kc} : OblIds).insert g0)
     (fun _ _ => CoPset.mem_full) (by simp) $$ HK Hkc HFc [] with ⟨-, HK, #Dc⟩
   · isplitl
-    · iexists x, k, ℓf
+    · iexists x, k, flagLayer
       iexact Hflag
-    · iexists ql, γ, ℓq, decrDepth
+    · iexists ql, γ, queueLayer, decrDepth
       iexact ITQ
   imod Th.carriers_erase_discharged ⊤ i _ kc $$ HG Dc with HG
   have hkc : ∀ z, z ∈ (({kl, kc} : OblIds).insert g0).erase kc ↔
@@ -273,8 +274,8 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   gas_pures
   lwp_bind hl(v(&decrReentrant) v(&(vArg ql x n))) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp_all)
-  ihave Fk := (Budget.seed_singleton k ℓf).mpr $$ Fk
-  imod Budget.seed_paid (L := ℓq.succ.succ) (by layer_lt)
+  ihave Fk := (Budget.seed_singleton k flagLayer).mpr $$ Fk
+  imod Budget.seed_paid (L := queueLayer.succ.succ) (by layer_lt)
     (.steps (n : Int).toNat) $$ Fk with Fk
   gas_unit HB : decrDepth at taskLayer
   iapply decrReentrant_spec B i (({kl} : OblIds).insert g0) (.obl g0) k ((∅ : OblIds).insert k)
@@ -311,7 +312,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   gas_pures
   lwp_bind hl(v(&Flag.wait) #x) HT
   gas_unit HW : Flag.Budgeted.waitDepth
-  iapply B.wait_spec L i x {kl} k ℓf h _ $$ [HT HG HW]
+  iapply B.wait_spec L i x {kl} k flagLayer h _ $$ [HT HG HW]
   · iframe HT HG HW
     iexact Hflag
   iintro ⟨HT, HG, -⟩
@@ -330,8 +331,9 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   · ipureintro
     rfl
 
-/-- The layer of the obligations of the main thread, whose funds are at the layer above `ℓf`. -/
-abbrev mainLayer : Layer := ℓf.succ.succ
+/-- The layer of the obligations of the main thread, whose funds are at the layer above
+`flagLayer`. -/
+abbrev mainLayer : Layer := flagLayer.succ.succ
 
 /-- The commitments of the main thread `i` and its resources. -/
 def mainRes (F : FlagSpec GF flagTr tokenTr) (i : ThreadId) : IProp GF :=
@@ -385,9 +387,9 @@ theorem main_pre (B : F.Budgeted) (i : ThreadId)
   iintro HP
   unfold mainRes
   icases HP with ⟨%kl, %kc, HFl, HFc, HA, HK, HG, Hkl, Hkc, %hne, HF⟩
-  imod Budget.seed_unit (L := ℓf.succ) (by layer_lt) mainDepth $$ HF with HF
+  imod Budget.seed_unit (L := flagLayer.succ) (by layer_lt) mainDepth $$ HF with HF
   imodintro
-  iapply main_spec B ℓf.succ (by layer_lt) i kl kc hi
+  iapply main_spec B flagLayer.succ (by layer_lt) i kl kc hi
     $$ [HT HA HK HG HF Hkl Hkc HFl HFc]
   · iframe
     ipureintro
