@@ -129,9 +129,6 @@ theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
   ⟨adequacy τ hbeh hfair hpos hinit,
     safety_adequacy τ hbeh hfair hpos hinit⟩
 
-/-- The joint theorem has the statement of the library client's (`TaskQueueClient`). -/
-example : type_of% @liveness_safety = type_of% @TaskQueueClient.liveness_safety := rfl
-
 end Adequacy
 
 /-! ## Two providers on one queue -/

@@ -24,6 +24,9 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : 
 
 /-! The token and the state interpretation. -/
 
+/-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
+example (i : ThreadId) (v : Val) : (exits v @ i : IProp GF) = threadExpr i [] (.val v) := rfl
+
 example (C : List ECtxItem) : PureExecSI (fun i e => (threadExpr i C e : IProp GF)) i :=
   inferInstance
 

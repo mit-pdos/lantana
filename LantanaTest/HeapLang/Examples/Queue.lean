@@ -4,35 +4,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
-public import Lantana.HeapLang.Examples.Queue
-public import Lantana.HeapLang.Examples.TaskQueue
-public import Lantana.HeapLang.Examples.TaskQueueClient
-public import Lantana.HeapLang.Examples.TaskQueueFlagStableClient
 public import Lantana.HeapLang.Examples.World
+public import Lantana.HeapLang.Examples.TaskQueueClient
+public import Lantana.HeapLang.Examples.QueueClaimsClient
+public import Lantana.HeapLang.Examples.QueueProviders
 
-/-! Tests of the queue, the task queue and its reentrant clients: the lists of sets, the programs,
-the cameras of the closed world, the ranks of the queue at elements of any rank, the trace-level
-corollaries and the end-to-end statements of the clients. -/
+/-! # Tests of the queue, the task queue and its clients
 
-namespace LantanaTest.HeapLang.ExamplesQueue
+The programs, the cameras of the queue at the world of the examples, the ranks of the queue at
+elements of any rank and of the task queue at tasks of any rank, and the statements of the
+routes of the client (`QueueClaimsClient`, `QueueProviders`), which are those of the library's
+client (`TaskQueueClient`). -/
+
+namespace LantanaTest.HeapLang.Examples.Queue
 
 open Iris.Std Lantana Lantana.HeapLang Lantana.HeapLang.Examples
 open scoped Lantana.TrProp
-
-/-! ## Lists of sets -/
-
-/-- A list of sets is disjoint when its sets at distinct positions are disjoint. -/
-example (L : List OblIds) :
-    DisjointList L ↔ ∀ (j₁ j₂ : Nat) (s₁ s₂ : OblIds), j₁ ≠ j₂ → L[j₁]? = some s₁ →
-      L[j₂]? = some s₂ → s₁ ## s₂ :=
-  disjointList_iff_lookup
-
-/-- Appending a set disjoint from the union keeps the list disjoint. -/
-example (L : List OblIds) (B : OblIds) (h : DisjointList L) (hB : unionList L ## B) :
-    DisjointList (L ++ [B]) := by
-  refine disjointList_append_disjoint_iff.mpr ⟨h, disjointList_singleton B, ?_⟩
-  rwa [unionList_singleton]
 
 /-! ## The programs -/
 
@@ -92,33 +79,13 @@ example (rt : GF.I) (ql : Val) (γ : Queue.QueueName)
 
 end Ranks
 
-/-! ## Traces -/
+/-! ## The routes of the client -/
 
-/-- The lock of a queue makes release progress. -/
-example (ql : Val) (τ : Trace (EventCfg Exp State Empty)) (h : Queue.queueTrSpec ql τ) :
-    ∃ lhptr ltptr next curr : Loc,
-      ql = Queue.vQueue lhptr ltptr (TicketLock.vLock next curr) ∧
-        TicketLock.releaseProgress next curr τ :=
-  Queue.release_progress ql τ h
+/-- The joint theorems of the routes have the statement of the library client's. -/
+example : type_of% @QueueClaimsClient.liveness_safety =
+    type_of% @TaskQueueClient.liveness_safety := rfl
 
-/-- The lock of a task queue makes release progress. -/
-example (ql : Val) (τ : Trace (EventCfg Exp State Empty)) (h : TaskQueue.taskQueueTrSpec ql τ) :
-    ∃ lhptr ltptr next curr : Loc,
-      ql = Queue.vQueue lhptr ltptr (TicketLock.vLock next curr) ∧
-        TicketLock.releaseProgress next curr τ :=
-  TaskQueue.release_progress ql τ h
+example : type_of% @QueueProviders.liveness_safety =
+    type_of% @TaskQueueClient.liveness_safety := rfl
 
-/-- The end-to-end statement of `TaskQueueClient`, liveness and safety. -/
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
-    (TaskQueueClient.rMain 0 τ ∧ TaskQueueClient.rQueue τ) ∧
-      safetyIris 0 (fun _ v => v = Flag.v1) τ :=
-  TaskQueueClient.liveness_safety τ hbeh hfair hpos hinit
-
-/-- Over the stable flag, the flag stays set once set. -/
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
-    (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
-  TaskQueueFlagStableClient.taskQueueClient_flag_stays τ hbeh hfair hpos hinit
-
-end LantanaTest.HeapLang.ExamplesQueue
+end LantanaTest.HeapLang.Examples.Queue

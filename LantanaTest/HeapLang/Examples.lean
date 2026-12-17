@@ -4,25 +4,27 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.FlagFork
-public import Lantana.HeapLang.Examples.FlagStableClient
-public import Lantana.HeapLang.Examples.HandoffClient
-public import Lantana.HeapLang.Examples.HandoffFlagStableClient
+public import Lantana.HeapLang.Examples.Coin
 public import Lantana.HeapLang.Examples.ExtendedInt
+public import Lantana.HeapLang.Examples.CertDischarge
+public import Lantana.HeapLang.Examples.NonstrictMove
+public import Lantana.HeapLang.Examples.Paradox
 
-/-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet`, of
-FlagFork's `main` and of the handoff, the closed world of the adequacy corollaries, the `exits`
-notation, the handoff's guarantee, the clients' corollaries and the extended integers
-(`ExtendedInt`). -/
+/-! # Tests of the examples of HeapLang
+
+The trace facts of the two flags, the programs of the examples, the closed world of the examples
+at `Empty` and at `Unit`, the runs of `NonstrictMove` and `Paradox`, and the extended integers.
+The ticket locks and the queues have their own tests in `LantanaTest/HeapLang/Examples/`. -/
 
 namespace LantanaTest.HeapLang.Examples
 
 open Lantana Lantana.HeapLang Lantana.HeapLang.Examples
 open scoped Lantana.TrProp
 
-variable {GF : WorldSig}
+/-! ## The flags -/
 
 /-- The run `0, 1, 0, 1, 1, …` separates the guarantees of the two flags. -/
 example (l : Loc) : ∃ τ : Trace (EventCfg Exp State Empty),
@@ -38,22 +40,14 @@ example (l : Loc) : FlagStable.flagTrSpec l ⊆ Flag.flagResponse l :=
 example (l : Loc) : Flag.pointsToTr l Flag.v1 ⟨3, Flag.flagRun l⟩ :=
   (Flag.flagRun_at l 3 _).mpr rfl
 
+/-! ## The programs -/
+
 /-- `nondet` forks `nest` on the flag it creates and waits for it. -/
 example : Nondet.nondet = hl_val(λ _,
     let n := chooseNat();
     let x := v(&Flag.init) #();
     fork(v(&Nondet.nest) x n);
     v(&Flag.wait) x) := rfl
-
-/-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
-before allocation, and the handoff's camera. -/
-noncomputable example : TemporalGpreS Empty Exp State Empty ExGF := inferInstance
-noncomputable example : HeapStateGpreS ExGF := inferInstance
-noncomputable example : Handoff.HandoffG ExGF := inferInstance
-
-/-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
-example [HeapStateGS GF] (i : ThreadId) (v : Val) :
-    (exits v @ i : IProp GF) = threadExpr i [] (.val v) := rfl
 
 /-- `main` of the paper (§2) forks the setter of the flag it waits for. -/
 example : FlagFork.main = hl_val(λ _,
@@ -67,27 +61,45 @@ example : Handoff.receive =
     hl_val(rec loop b := match !b with | none() => loop b | some(x) => (fst(x)) (snd(x))) :=
   rfl
 
-/-- The end-to-end statement of `FlagFork`, liveness and safety. -/
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (FlagFork.tp0, FlagFork.σ0)) :
-    FlagFork.rMain 0 τ ∧ safetyIris 0 (fun _ v => v = FlagFork.v42) τ :=
-  FlagFork.main_liveness_safety τ hbeh hfair hpos hinit
+/-- `main` stores `1`, then `2`, into its first argument. -/
+example : CertDischarge.main = hl_val(λ x y, x ← #1; x ← #2; #()) := rfl
 
-/-- The handoff's guarantee: the cell always holds `NONE` or a task. -/
-example (b : Loc) : (□ₜ Handoff.handoffInvTrSpec b) ⊆ Handoff.handoffTr b :=
-  Handoff.handoffInvTrSpec_handoffTr b
+/-- The initial heap of the end-to-end statement holds `0` at `x` and `7` at `y`. -/
+example : CertDischarge.σ0.get? CertDischarge.x0 = some (some CertDischarge.v0) ∧
+    CertDischarge.σ0.get? CertDischarge.y0 = some (some CertDischarge.v7) := by
+  simp only [State.get?, Iris.Std.LawfulPartialMap.get?_insert]
+  decide
 
-/-- The clients of the stable flag export its stronger property: once the flag is `1`, it stays
-`1`. -/
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (FlagClient.tp0, FlagClient.σ0)) :
-    FlagStable.flagStaysTr FlagClient.xLoc τ :=
-  FlagStable.isFlagTr_stays _ τ (FlagStableClient.flagClient_adequacy τ hbeh hfair hpos hinit).1
+/-- The loop steps to itself. -/
+example : NonstrictMove.loop = hl_val(rec loop _ := loop #()) := rfl
 
-example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (HandoffClient.tp0, HandoffClient.σ0)) :
-    (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
-  HandoffFlagStableClient.handoffClient_flag_stays τ hbeh hfair hpos hinit
+/-! ## The closed world -/
+
+/-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
+before allocation, and the cameras of the handoff and of the paradox. -/
+noncomputable example : TemporalGpreS Empty Exp State Empty ExGF := inferInstance
+noncomputable example : HeapStateGpreS ExGF := inferInstance
+noncomputable example : Handoff.HandoffG ExGF := inferInstance
+noncomputable example : Paradox.ParadoxG ExGF := inferInstance
+
+/-- The world of the examples at the index type `Unit`, the coin's. -/
+noncomputable example : TemporalGpreS Unit Exp State Empty (ExFairGF Unit) := inferInstance
+noncomputable example : HeapStateGpreS (ExFairGF Unit) := inferInstance
+
+/-! ## The runs of the limits -/
+
+/-- The run of the loop stays in the initial configuration. -/
+example (m : Nat) :
+    (NonstrictMove.loopRun.seq m) = ((NonstrictMove.tp0, NonstrictMove.σ0), []) :=
+  rfl
+
+/-- Both loops take a trace step at every position of the fair run. -/
+example (m : Nat) :
+    TraceStep 0 (Paradox.loopRun.seq m).cfg [] (Paradox.loopRun.seq (m + 1)).cfg ∧
+      TraceStep 1 (Paradox.loopRun.seq m).cfg [] (Paradox.loopRun.seq (m + 1)).cfg :=
+  ⟨Paradox.loopRun_traceStep m (by decide), Paradox.loopRun_traceStep m (by decide)⟩
+
+/-! ## The extended integers -/
 
 section ExtendedInt
 open ExtendedInt ExtendedInt.ExtInt
@@ -98,7 +110,6 @@ example : intoVal ((3 : Int) : ExtInt) = hl_val((#1, #(3 : Int))) := rfl
 example : intoVal -∞ = hl_val((#0, #())) ∧ intoVal +∞ = hl_val((#2, #())) := ⟨rfl, rfl⟩
 example : LtRel -∞ ((-7 : Int) : ExtInt) ∧ ¬ LtRel +∞ +∞ := by decide
 example : decide (LtRel ((2 : Int) : ExtInt) ((5 : Int) : ExtInt)) = true := rfl
-example (x y : ExtInt) : decide (LtRel x y) = ltb x y := decide_ltRel x y
 
 /-- `lt` compares the tags, then the integers. -/
 example : ExtendedInt.lt = hl_val(λ a b,

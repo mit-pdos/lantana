@@ -6,7 +6,6 @@ module
 
 public import Lantana.BaseLogic.Ranks.Mask.Invariants
 public import NoStepIndex.Model.Ghost.Saved
-public import Lantana.HeapLang.Examples.TaskQueueClient
 
 /-! # Higher-order storage, by ranks alone
 
@@ -14,10 +13,8 @@ Stratification with no knowledge. In a world with invariants and saved propositi
 of rank `r` is stored natively, and its handle, of rank `Rank.succ r`, is stored in turn: in an
 invariant (`inv_inv_alloc`, opened in two steps by `inv_inv_acc`) and as a saved proposition
 (`saved_inv_alloc`, read back exactly by `saved_inv_acc`). Every rank is found by instance search.
-
-A closed theorem about a program: the client of the task queue stores its tasks, judgments of
-code, as floors at a rank (`Lantana/HeapLang/Examples/TaskQueueClient.lean`), and its liveness
-and safety (`queue_liveness_safety`) reach no knowledge. -/
+A program that stores judgments of code by ranks alone is the client of the task queue
+(`Lantana/HeapLang/Examples/TaskQueueClient.lean`). -/
 
 @[expose] public noncomputable section
 
@@ -77,22 +74,5 @@ theorem saved_inv_acc (γ : GName) (Q : IProp GF) (hN : ↑N ⊆ E) :
   iapply inv_acc hN $$ HQ
 
 end Storage
-
-/-! ## A closed theorem: the task queue's client -/
-
-open Lantana.HeapLang Lantana.HeapLang.Examples
-open scoped Lantana.TrProp
-
-/-- **Liveness and safety of the reentrant queue client**, whose tasks are stored as floors of
-their judgments at a rank: in every fair behaviour from the initial configuration, the main
-thread returns `1`, a flag gets created that is `0` until it is `1` and then `1`, a task queue
-gets created whose lock makes release progress, no thread is ever stuck, and once the main
-thread has returned its value is `1`. -/
-theorem queue_liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ) (hpos : τ.pos = 0)
-    (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
-    (TaskQueueClient.rMain 0 τ ∧ TaskQueueClient.rQueue τ) ∧
-      safetyIris 0 (fun _ v => v = Flag.v1) τ :=
-  TaskQueueClient.liveness_safety τ hbeh hfair hpos hinit
 
 end Lantana.Foundations.Storage

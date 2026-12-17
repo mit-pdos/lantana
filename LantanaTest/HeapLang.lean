@@ -11,16 +11,12 @@ public import LantanaTest.HeapLang.Loops
 public import LantanaTest.HeapLang.SpecRules
 public import LantanaTest.HeapLang.FairnessDecl
 public import LantanaTest.HeapLang.Examples
-public import LantanaTest.HeapLang.ExamplesAdequacy
-public import LantanaTest.HeapLang.ExamplesCoin
-public import LantanaTest.HeapLang.ExamplesQueue
-public import LantanaTest.HeapLang.ExamplesTicketLock
-public import LantanaTest.HeapLang.ExamplesTicketLock2
-public import LantanaTest.HeapLang.ExamplesTicketLockMono
+public import LantanaTest.HeapLang.Examples.TicketLock
+public import LantanaTest.HeapLang.Examples.Queue
 public import LantanaTest.HeapLang.FlagInterface
 
-/-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`, and at
-a call specification `SpecRules`), its declared fairness assumptions (`FairnessDecl`) and its
-examples (`Examples`, `ExamplesAdequacy`, `ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`,
-`ExamplesTicketLock2`, `ExamplesTicketLockMono`), and a client against the specification of
-`Flag.set` (`FlagInterface`). -/
+/-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Loops`, and at a
+call specification `SpecRules`), its declared fairness assumptions (`FairnessDecl`), its
+examples (`Examples`, `Examples.TicketLock`, `Examples.Queue`), a client against the
+specification of `Flag.set` (`FlagInterface`) and a client of the task queue
+(`TaskQueueUse`). -/
