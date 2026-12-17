@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 81 | 14114 |
-| the examples | 72 | 10186 |
+| the examples | 72 | 10192 |
 | marked ★ | 29 | 5912 |
 
 ## How to check
@@ -416,7 +416,7 @@ lock, the queue on the lock, and the queue whose tasks own the handle of their q
 | `LockedQueue.lean` | 151 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
 | `TaskQueue.lean` | 194 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
-### `Examples/ProgramLogic/Formula/` (17 files, 2425 lines)
+### `Examples/ProgramLogic/Formula/` (17 files, 2431 lines)
 
 The formula layer at the HeapLang world of the calls (`World.lean`): its formulas as labels and
 the readings of native leaves, a client proved once and linked at three worlds, positions and
@@ -425,7 +425,7 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 
 | File | Lines | What it is for |
 |---|---|---|
-| `World.lean` | 163 | The HeapLang world of the formula examples: ordinal ranks, the handles and connectives as nodes, the calls as the one ask, and the ground level of rank 0 (`Formula.World.level`). Its formulas are its labels, and its theory has the calls alone. |
+| `World.lean` | 169 | The HeapLang world of the formula examples: ordinal ranks, the handles and connectives as nodes, the calls as the one ask, and the ground level of rank 0 (`Formula.World.level`). Its formulas are its labels, and its theory has the calls alone. |
 | `NativeLeaves.lean` | 173 | The formulas as labels: a native leaf reads as its lift at every knowledge, at a level's rank, below a ground level, and between a level above and the level it imports. An ask or a node of a rank that the level does not read reads as False. |
 | `Client.lean` | 179 | The callback on codes, proved once at every level of rank 0 with the connectives and every theory with the calls installed, by the local reduction law. Its safety names no syntax, knowledge or world (`Formula.Client.exchange_safe`). |
 | `Link.lean` | 226 | Linking is instantiation: the client is closed at the world of the examples and at a second world with a third party's conjunction and type codes extended by Option (`Formula.Link.exchange_safe`). Nothing relates the two worlds. |
