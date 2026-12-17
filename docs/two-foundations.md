@@ -1462,7 +1462,7 @@ theory with the calls installed (`Modules.Queue.sendAt`).
 
 ## 6. What to expect from the package
 
-**Size.** 153 files and about 24,500 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 153 files and about 25,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package under the linters of Iris-Lean and checks this for every
 declaration of the package; it also checks the layering and the declarations cited in the
@@ -1470,10 +1470,10 @@ documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 52 | 8,000 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
-| `ProgramLogic/` | 21 | 4,900 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
+| `Model/` | 52 | 8,200 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
+| `ProgramLogic/` | 21 | 5,100 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 72 | 10,300 | tests, more than a third of the lines. |
+| `Examples/` | 72 | 10,500 | tests, more than a third of the lines. |
 
 `NoStepIndex/Core.lean` imports the 80 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
@@ -1503,32 +1503,32 @@ instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logi
 only says where each component fits.
 
 **What is important.** The 29 files that the review guide marks ★ carry the design, about
-5,900 lines, a quarter of the package.
+6,000 lines, a quarter of the package.
 In reading order:
 
 | File | Lines | Read |
 |---|---|---|
-| `Model/Tower/World.lean` | 326 | the docstring and `World` |
-| `Model/Tower/Fits.lean` | 318 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
-| `Model/Ghost/Labels.lean` | 185 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
-| `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
-| `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
-| `Model/InvTower/Below.lean` | 177 | `below`, `DecBelow`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 195 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
-| `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
-| `Model/Combined/KnownFits.lean` | 100 | whole |
-| `ProgramLogic/WeakestPre/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
-| `ProgramLogic/WeakestPre/Step.lean` | 333 | `wpStep`, from `wpPre`, and `wpClo` |
-| `ProgramLogic/WeakestPre/WeakestPre.lean` | 415 | `gwp`, `gwp_cofix` |
-| `ProgramLogic/Coinduction/GPaco.lean` | 376 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/WeakestPre/Call.lean` | 131 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
-| `ProgramLogic/Knowledge/Claims.lean` | 381 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
-| `ProgramLogic/Combined/AtRank.lean` | 111 | `Claims.AtRank.fits_known`, by `fits_wpStep` |
-| `Model/Formula/Syntax.lean` | 335 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
-| `Model/Formula/Theory.lean`, `Code.lean` | 308 | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
-| `ProgramLogic/Formula/Calls.lean` | 463 | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
-| `HeapLang/Adequacy.lean` | 85 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 976 | each foundation alone, then the two together |
+| `Model/Tower/World.lean` | 328 | the docstring and `World` |
+| `Model/Tower/Fits.lean` | 320 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
+| `Model/Ghost/Labels.lean` | 187 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
+| `Model/Ghost/Saved.lean` | 176 | `savedProp_alloc`, `savedProp_agree` |
+| `Model/InvTower/Invariants.lean` | 234 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
+| `Model/InvTower/Below.lean` | 179 | `below`, `DecBelow`, `fits_wsat` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 207 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
+| `Model/Knowledge/Cut.lean` | 69 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
+| `Model/Combined/KnownFits.lean` | 104 | whole |
+| `ProgramLogic/WeakestPre/CallSpec.lean` | 241 | `CallSpec`, its laws and its order |
+| `ProgramLogic/WeakestPre/Step.lean` | 339 | `wpStep`, from `wpPre`, and `wpClo` |
+| `ProgramLogic/WeakestPre/WeakestPre.lean` | 421 | `gwp`, `gwp_cofix` |
+| `ProgramLogic/Coinduction/GPaco.lean` | 382 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
+| `ProgramLogic/WeakestPre/Call.lean` | 137 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
+| `ProgramLogic/Knowledge/Claims.lean` | 387 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
+| `ProgramLogic/Combined/AtRank.lean` | 117 | `Claims.AtRank.fits_known`, by `fits_wpStep` |
+| `Model/Formula/Syntax.lean` | 341 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
+| `Model/Formula/Theory.lean`, `Code.lean` | 316 | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
+| `ProgramLogic/Formula/Calls.lean` | 465 | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
+| `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 994 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.

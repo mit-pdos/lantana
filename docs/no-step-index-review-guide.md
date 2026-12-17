@@ -43,7 +43,7 @@ ends with `all checks passed`.
 | Step | What it establishes |
 |---|---|
 | `lake build` | everything compiles, with no warning and no `sorry`, so with no finding of the linters that `lakefile.toml` switches on |
-| `scripts/check-layers.py` | the layering, the foundation of each directory and of each listed module (R6), and the two root files (R7) |
+| `scripts/check-layers.py` | the layering, the foundation of each directory and of each listed module (R6), the two root files (R7), and the module form of every file (R8) |
 | `scripts/check-citations.py` | the declarations and the paths cited in the comments, in the README, in the two documents and in this guide exist |
 | `scripts/check-guide.py` | this guide lists every file once, after the files it imports, with its length (`--fix` rewrites the numbers) |
 | `scripts/LintAll.lean` | Batteries' linters: six findings, all intended: an instance argument `HasRank P r` that only fixes a rank (`invP`, `Ghost.Saved.AuthPtr.mpropAuth`, `Ghost.Saved.AuthPtr.mprop`), and an installation of the calls or of the stored updates (`Formula.Calls`, `Formula.Updates`) that only fixes the mask map and the ambient call specification (`Formula.Theory.wpAt`, `Formula.Theory.fupdAt`, `Formula.Theory.knownRuns`) |
