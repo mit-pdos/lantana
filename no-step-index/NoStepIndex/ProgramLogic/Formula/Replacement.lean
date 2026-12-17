@@ -85,6 +85,18 @@ theorem Theory.deposit (hP : Moves s P)
   emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
     T.deposit_under (Q := iprop(emp)) hP fun a ha => sep_elim_right.trans (bridge a ha)
 
+/-- `Theory.withdraw` along a polarity of the local call claims. -/
+theorem Theory.withdraw_inject {t : Polarity (Local (calls M Expr Val))} (hP : Moves t.inject P)
+    (bridge : ∀ a, t.neg a → T.plain a ⊢ T.known (Claim.inject a)) :
+    P T.known ⊢ P (T.plainKnown) :=
+  T.withdraw hP fun _ ha => bridge _ (Polarity.inject_neg.1 ha)
+
+/-- `Theory.deposit` along a polarity of the local call claims. -/
+theorem Theory.deposit_inject {t : Polarity (Local (calls M Expr Val))} (hP : Moves t.inject P)
+    (bridge : ∀ a, t.pos a → T.plain a ⊢ T.known (Claim.inject a)) :
+    P (T.plainKnown) ⊢ P T.known :=
+  T.deposit hP fun _ ha => bridge _ (Polarity.inject_pos.1 ha)
+
 theorem Theory.positive (hP : Moves s P)
     (h : ∀ a : Local (calls M Expr Val), ¬ s.neg (Claim.inject a)) :
     P T.known ⊢ P (T.plainKnown) :=

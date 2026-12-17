@@ -52,23 +52,23 @@ abbrev contractCode (m : Val) : Code level :=
 
 /-! ## The contract moves along its polarity -/
 
-/-- The polarity of the contract: the outputs `decorated m f` are positive, the inputs `input f`
-negative. -/
-def polarity (m : Val) : Polarity Key :=
-  ⟨fun k => ∃ f, k = decorated m f, fun k => ∃ f, k = input f⟩
+/-- The polarity of the contract, at the call claims: the outputs `decorated m f` are positive,
+the inputs `input f` negative. -/
+def polarity (m : Val) : Polarity C :=
+  ⟨fun a => ∃ f, a = decorated m f, fun a => ∃ f, a = input f⟩
 
-theorem moves_contract (m : Val) : Moves (polarity m) (contractCode m).pred :=
+theorem moves_contract (m : Val) : Moves (polarity m).inject (contractCode m).pred :=
   Moves.intuitionistically <| Moves.forall fun f =>
-    Moves.wand (Moves.claim ⟨f, rfl⟩) (Moves.claim ⟨f, rfl⟩)
+    Moves.wand (Moves.claim_inject (t := (polarity m).flip) ⟨f, rfl⟩)
+      (Moves.claim_inject ⟨f, rfl⟩)
 
-/-- No claim of the contract is in both positions: the injection is injective, and an input and
-an output differ in their postconditions, a fact and a call leaf. -/
-theorem input_ne_decorated (m f g : Val) :
-    (input f : Key) ≠ decorated m g := by
+/-- No claim of the contract is in both positions: an input and an output differ in their
+postconditions, a fact and a call leaf. -/
+theorem input_ne_decorated (m f g : Val) : input f ≠ decorated m g := by
   intro h
   have h' : (Code.pure (L := level) True).form =
       (Code.call (L := level) (returned hl_val(#()))).form :=
-    congrArg (fun a : C => callPost a hl_val(#())) (Claim.inject_injective h)
+    congrArg (fun a : C => callPost a hl_val(#())) h
   cases h'
 
 /-! ## Withdraw and deposit -/
@@ -102,19 +102,19 @@ theorem contract_plainWp (m : Val) :
 theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ World.known (input f)) :
     contract m World.known ⊢ contractWp m := by
   rw [← contract_plainWp]
-  refine theory.withdraw (moves_contract m) fun _ ⟨f, hf⟩ => ?_
-  obtain rfl := Claim.inject_injective hf
+  refine theory.withdraw_inject (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  subst hf
   simp only [plainWp_input]
   exact bridge f
 
-/-- Deposit the contract with a bridge for its output (`Theory.deposit`). The returned call needs
-no bridge: it is a known claim on both sides. -/
+/-- Deposit the contract with a bridge for its output (`Theory.deposit_inject`). The returned call
+needs no bridge: it is a known claim on both sides. -/
 theorem deposit_wp (m : Val)
     (output : ∀ f, decoratedWp m f ⊢ World.known (decorated m f)) :
     contractWp m ⊢ contract m World.known := by
   rw [← contract_plainWp]
-  refine theory.deposit (moves_contract m) fun _ ⟨f, hf⟩ => ?_
-  obtain rfl := Claim.inject_injective hf
+  refine theory.deposit_inject (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  subst hf
   simp only [plainWp_decorated]
   exact output f
 
@@ -140,10 +140,9 @@ theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnow
     (ite_eq_left ⟨f, rfl⟩).trans (plainWp_decorated m f)
   refine ((moves_contract m).to_replaceLocal (X := outputsWp m) (fun a ha => ?_)
     (fun a ha => ?_)).trans ?_
-  · rw [outputsWp, ite_eq_left ha]
+  · rw [outputsWp, ite_eq_left (Polarity.inject_pos.1 ha)]
     exact theory.known_plain a
-  · obtain ⟨f, hf⟩ := ha
-    obtain rfl := Claim.inject_injective hf
+  · obtain ⟨f, rfl⟩ := Polarity.inject_neg.1 ha
     rw [hin]
   · simp only [contract, replaceLocal_inject, hin, hout]
     exact .rfl
