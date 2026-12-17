@@ -48,7 +48,6 @@ abbrev FairWitMap (V : Type _) := NatMap V
 /-! ## Sets and maps of obligations -/
 
 open Iris.Std in
-/-- `Std.ExtTreeSet.insert` as the union with a singleton. -/
 theorem OblIds.insert_eq_singleton_union (K : OblIds) (k : OblId) : K.insert k = {k} ∪ K :=
   insert_eq_singleton_union_extTreeSet
 
@@ -61,17 +60,14 @@ theorem OblIds.mem_erase {K : OblIds} {k x : OblId} : x ∈ K.erase k ↔ x ≠ 
   exact and_congr_left fun _ => ⟨fun h e => h e.symm, fun h e => h e.symm⟩
 
 open Iris.Std in
-/-- The singleton without its element is empty. -/
 theorem OblIds.erase_singleton (k : OblId) : ({k} : OblIds).erase k = ∅ :=
   LawfulSet.ext fun x => by
     rw [OblIds.mem_erase, LawfulSet.mem_singleton]
     exact ⟨fun ⟨h₁, h₂⟩ => absurd h₂ h₁, fun h => absurd h Std.ExtTreeSet.not_mem_empty⟩
 
-/-- The empty set with one element inserted is a singleton. -/
 theorem OblIds.insert_empty (k : OblId) : (∅ : OblIds).insert k = {k} := rfl
 
 open Iris.Std in
-/-- `Std.ExtTreeSet.erase` as a set difference. -/
 theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
   LawfulSet.ext fun x => by
     rw [Std.ExtTreeSet.mem_erase, LawfulSet.mem_diff, LawfulSet.mem_singleton, Ne,
@@ -79,7 +75,6 @@ theorem OblIds.erase_eq_diff (K : OblIds) (k : OblId) : K.erase k = K \ {k} :=
     grind
 
 open Iris.Std LawfulSet in
-/-- A set of obligations is empty or has one of largest rank. -/
 theorem OblIds.exists_max_rank (r : OblId → Fuel) (S : OblIds) :
     S = ∅ ∨ ∃ m, m ∈ S ∧ ∀ y, y ∈ S → r y ≤ r m := by
   induction S using FiniteSet.set_ind with
@@ -105,8 +100,6 @@ theorem OblIds.exists_max_rank (r : OblId → Fuel) (S : OblIds) :
         · exact Ordinals.Ordinal.le_trans (hmax y hy) h
 
 open Iris.Std LawfulSet in
-/-- A nonempty set of obligations closed under children, with a rank that grows from parent to
-child, has an obligation without children: one of largest rank. -/
 theorem OblIds.exists_leaf {S : OblIds} {kids : OblId → OblIds} (r : OblId → Fuel)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S) (hr : ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x)
     (hS : S ≠ ∅) : ∃ x, x ∈ S ∧ kids x = ∅ := by
@@ -116,7 +109,6 @@ theorem OblIds.exists_leaf {S : OblIds} {kids : OblId → OblIds} (r : OblId →
     exact Ordinals.Ordinal.not_le_of_lt (hr m hm x hx) (hmax x (hclosed m hm x hx))
 
 open Iris.Std in
-/-- `Std.ExtTreeMap.insert` is the partial-map insertion of Iris-Lean. -/
 theorem OblMap.insert_eq {V : Type _} (F : OblMap V) (k : OblId) (v : V) :
     F.insert k v = PartialMap.insert F k v := by
   refine Std.ExtTreeMap.ext_getElem? fun k' => ?_

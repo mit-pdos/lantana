@@ -9,9 +9,8 @@ public import Iris.Std.HeapInstances
 
 /-! # Functions as partial maps
 
-`FunMap K V`, the functions `K → Option V` read as partial maps: Iris-Lean's `insert`, `delete`
-and `∅` elaborate on it, and `FunMap.insert_apply`, `FunMap.delete_apply` and `FunMap.empty_apply`
-say what they are at a key. -/
+`FunMap K V`, the functions `K → Option V` read as partial maps, under a name on which Iris-Lean's
+`insert`, `delete` and `∅` elaborate, with what they are at a key. -/
 
 @[expose] public section
 

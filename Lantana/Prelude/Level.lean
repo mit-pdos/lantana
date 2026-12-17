@@ -73,7 +73,6 @@ theorem le_max_right (a b : L) : b ≤ Level.max a b := by
   · rw [max_of_lt h]; exact Std.le_refl b
   · rw [max_of_not_lt h]; exact Std.not_lt.mp h
 
-/-- The maximum is one of its arguments. -/
 theorem max_eq_or (a b : L) : Level.max a b = a ∨ Level.max a b = b := by
   by_cases h : a < b
   · exact .inr (max_of_lt h)
@@ -85,13 +84,11 @@ theorem max_lt (ha : a < c) (hb : b < c) : Level.max a b < c := by
 theorem max_le (ha : a ≤ c) (hb : b ≤ c) : Level.max a b ≤ c := by
   rcases max_eq_or a b with e | e <;> rw [e] <;> assumption
 
-/-- The least level is neutral on the left of a maximum. -/
 theorem max_zero_left (a : L) : Level.max Level.zero a = a := by
   rcases Std.le_iff_lt_or_eq.mp (zero_le a) with h | h
   · exact max_of_lt h
   · rw [← h]; exact max_of_le (Std.le_refl _)
 
-/-- The least level is neutral on the right of a maximum. -/
 theorem max_zero_right (a : L) : Level.max a Level.zero = a := max_of_le (zero_le a)
 
 end Level
