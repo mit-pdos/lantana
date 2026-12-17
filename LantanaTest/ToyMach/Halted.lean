@@ -81,7 +81,7 @@ example {c : Idx → Nat} :
   iapply wpHartAt_halted
   iintro #Hh
   iapply K $$ %_ %⟨hartHalted i g h, HasRank.fits⟩ [] Hh
-  iapply guar_hartHalted
+  iapply guarAt_hartHalted
 
 end Halted
 

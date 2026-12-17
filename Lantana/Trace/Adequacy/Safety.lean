@@ -123,7 +123,8 @@ theorem lwp_adequacy_safety_gen {G : TrProp (EventCfg Expr State Event)} (σ : S
   obtain ⟨n, τf⟩ := τ
   simp only at hpos
   subst hpos
-  refine TrProp.always_iff.mpr (h.run ⟨0, τf⟩ hbeh hfair hhold rfl hinit fun sched γ δ Ψ hΨ hr => ?_)
+  refine TrProp.always_iff.mpr
+    (h.run ⟨0, τf⟩ hbeh hfair hhold rfl hinit fun sched γ δ Ψ hΨ hr => ?_)
   have hrun : (|={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] G) ∗ P ∗
       (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) ⊢
       |={⊤}=>m threadsRun (PROP := PROP) tp Ψ := by

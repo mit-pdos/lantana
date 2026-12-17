@@ -6,6 +6,7 @@ module
 
 public import Lantana.Init
 public import Lantana.Prelude.Ids
+public import Lantana.Algebra.ListOfSets
 public import Lantana.BaseLogic.Ghost.Own
 
 /-! # Big separating conjunctions over maps, sets and lists
@@ -194,5 +195,22 @@ theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
   rw [Nat.add_sub_cancel_left, List.range'_eq_map_range, BigSepL.bigSepL_map]
   exact .rfl
+
+/-- A big separating conjunction over a list of sets gives one over their union. -/
+theorem bigSepL_bigSepS_unionList [BIAffine PROP] {S A : Type _} [LawfulFiniteSet S A]
+    (L : List S) (Φ : A → PROP) :
+    ([∗list] B ∈ L, [∗set] b ∈ B, Φ b) ⊢ [∗set] b ∈ unionList L, Φ b := by
+  induction L with
+  | nil =>
+    rw [unionList_nil]
+    iintro -
+    iapply BigSepS.bigSepS_empty.mpr
+    iempintro
+  | cons B L ih =>
+    rw [unionList_cons]
+    iintro H
+    icases BigSepL.bigSepL_cons.mp $$ H with ⟨HB, HL⟩
+    ihave HL := ih $$ HL
+    iapply BigSepS.bigSepS_union_elim $$ HB HL
 
 end Lantana

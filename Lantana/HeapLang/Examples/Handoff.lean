@@ -64,38 +64,6 @@ structure HandoffName where
   /-- The ghost variable of the inbox. -/
   γd : GName
 
-/-! ## Halves of the ghost variable -/
-
-section GhostVar
-variable {GF : WorldSig} [HandoffG GF]
-
-theorem ghostVar_halves (γ : GName) (a : OblId) :
-    (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
-  rw [Qp.half_add_half] at h
-  iintro H
-  iapply h $$ H
-
-theorem ghostVar_combine_halves (γ : GName) (a b : OblId) :
-    (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢@{IProp GF}
-      (γ ↪VAR a) ∗ ⌜a = b⌝ := by
-  iintro ⟨H1, H2⟩
-  ihave %h := ghost_var_agree γ a _ b _ $$ H1 H2
-  subst h
-  icombine H1 H2 as H
-  iframe H
-  ipureintro
-  rfl
-
-theorem ghostVar_half_whole_false (γ : GName) (a b : OblId) :
-    (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR b) ⊢@{IProp GF} False := by
-  iintro ⟨H1, H2⟩
-  ihave %⟨h, -⟩ := ghost_var_valid_2 γ a _ b _ $$ H1 H2
-  have := DFrac.valid_op_own h
-  simp at this
-
-end GhostVar
-
 /-! ## The invariant -/
 
 section Invariant
@@ -187,8 +155,7 @@ theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : OblId) :
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
-  imod ghost_var_alloc g with ⟨%γ, Gv⟩
-  icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
+  imod ghost_var_alloc_halves g with ⟨%γ, Gv, Gv0⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv rt b γ ℓ) $$ [Hb Kg Gv] with #HA
   · unfold handoffInv
     iexists g
@@ -359,7 +326,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
-    icases ghostVar_combine_halves _ _ _ $$ [Gv Gv₀] with ⟨Gv, %hg⟩
+    icases ghost_var_combine_halves _ _ _ $$ [Gv Gv₀] with ⟨Gv, %hg⟩
     · iframe
     subst g₀
     imod Obl.move_up (⊤ \ ↑alwaysN) (.thread i) {g} {g} g {c} c
@@ -420,8 +387,7 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
       intro z
       simp
   · iexfalso
-    iapply ghostVar_half_whole_false $$ [Gv Gv₀]
-    iframe
+    iapply ghost_var_full_false $$ Gv Gv₀
 
 end Specs
 

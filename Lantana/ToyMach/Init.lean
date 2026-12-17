@@ -53,8 +53,8 @@ theorem toyGS_alloc :
     ⊢@{PROP} |==> ∃ _ : ToyGS_gen GS, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
       eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
   letI : MonoNatG_gen GS := ⟨ToyGpreS_gen.genG, 0⟩
-  imod ghostVar_halves_alloc (PROP := PROP) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
-  imod ghostVar_halves_alloc (PROP := PROP) ([] : List Event) with ⟨%γe, He, He'⟩
+  imod ghost_var_alloc_halves (PROP := PROP) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
+  imod ghost_var_alloc_halves (PROP := PROP) ([] : List Event) with ⟨%γe, He, He'⟩
   imod MonoList.own_alloc (G := GS) ([] : List EraNames) with ⟨%γn, Hn, -⟩
   imod MonoNat.own_alloc (G := GS) ⟨0⟩ with ⟨%γg, Hg, -⟩
   imod ghost_map_alloc_empty (G := GS) (K := ThreadId) (V := BillRecord) (H := ThreadMap)

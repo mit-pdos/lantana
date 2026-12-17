@@ -297,8 +297,7 @@ def mainRes (i : ThreadId) (μ : Measure) : IProp GF :=
 
 instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
     HasRank (mainRes F i μ) (Rank.succ (Rank.succ (Rank.succ F.rank))) := by
-  unfold mainRes
-  exact HasRank.mono RankLe.le
+  unfold mainRes; infer_instance
 
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
@@ -313,20 +312,14 @@ theorem main_pre (i : ThreadId) :
           |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   obtain ⟨μ, hmain⟩ := main_spec F
   iintro HT HA HK HG
-  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ 2 μ $$ [] HK HG with
+  imod finallyI_alloc (E := ⊤) (.thread i) ∅ ∅ 2 μ $$ [] HK HG with
     ⟨%kl, -, HK, HG, Hkl, Fkl, -, Akl⟩
   · iapply Par.le_thread
-  imod Akl $$ %⊤ %returnN %iprop(True) %(exits v1 @ i) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with Ul
-  · ipureintro
-    trivial
-  imod untilI_alloc (E := ⊤) (.thread i) _ _ 2 μ $$ [] HK HG with
+  imod Akl $$ %⊤ %returnN %(exits v1 @ i) %_ %inferInstance with Ul
+  imod finallyI_alloc (E := ⊤) (.thread i) _ _ 2 μ $$ [] HK HG with
     ⟨%kc, %hkc, HK, HG, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndHandoff F) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance [] with Uc
-  · ipureintro
-    trivial
+  imod Akc $$ %⊤ %flagN %(flagAndHandoff F) %_ %inferInstance with Uc
   have hne : kl ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
@@ -337,7 +330,7 @@ theorem main_pre (i : ThreadId) :
     simp
     grind
   isplitl [Ul Uc HA HK HG Hkl Hkc Fkl Fkc]
-  · unfold mainRes finallyI
+  · unfold mainRes
     iexists kl, kc
     iframe Ul Uc HA Hkl Hkc
     isplitl [HK]

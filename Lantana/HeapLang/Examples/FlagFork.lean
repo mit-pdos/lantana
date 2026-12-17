@@ -193,20 +193,15 @@ theorem main_pre (i : ThreadId) :
         (mainRes i μ -∗ |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   obtain ⟨μ, hmain⟩ := main_spec (GF := GF)
   iintro HT HA HG HB
-  imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ 1 μ $$ [] HG HB with
+  imod finallyI_alloc (E := ⊤) (.thread i) ∅ ∅ 1 μ $$ [] HG HB with
     ⟨%kr, -, HG, HB, Hkr, Fkr, -, Akr⟩
   · iapply Par.le_thread
-  imod Akr $$ %⊤ %returnN %iprop(True) %(exits v42 @ i) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance [] with Ur
-  · ipureintro
-    trivial
-  imod untilI_alloc (E := ⊤) (.thread i) _ _ 1 μ $$ [] HG HB with
+  imod Akr $$ %⊤ %returnN %(exits v42 @ i) %_ %inferInstance with Ur
+  imod finallyI_alloc (E := ⊤) (.thread i) _ _ 1 μ $$ [] HG HB with
     ⟨%kc, %hkc, HG, HB, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ)
-    %_ %_ %_ %inferInstance %inferInstance %inferInstance [] with Uc
-  · ipureintro
-    trivial
+  imod Akc $$ %⊤ %flagN %iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) %_ %inferInstance
+    with Uc
   have hne : kr ≠ kc := by
     rintro rfl
     exact hkc Std.ExtTreeSet.mem_insert_self
@@ -217,7 +212,7 @@ theorem main_pre (i : ThreadId) :
   imodintro
   iexists μ
   isplitl [Ur Uc HG HB Hkr Hkc Fkr Fkc]
-  · unfold mainRes finallyI
+  · unfold mainRes
     iexists kr, kc
     iframe Ur Uc Hkr Hkc
     isplitl [HG]

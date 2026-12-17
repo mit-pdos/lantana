@@ -45,7 +45,8 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
 /--
-error: gas_step: the code that is left has the size 2, which is not below 2: a spec has to pay for it
+error: gas_step: the code that is left has the size 2, which is not below 2: a spec has to pay
+for it
 -/
 #guard_msgs in
 example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
@@ -76,7 +77,8 @@ example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val �
 
 /- A call of a function of a depth that the gas does not cover is refused. -/
 /--
-error: gas_unit: the depth of the call is not known to be at or below the depth of the gas: the depth of the function has to list it
+error: gas_unit: the depth of the call is not known to be at or below the depth of the gas: the
+depth of the function has to list it
 -/
 #guard_msgs (substring := true) in
 example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val → IProp GF)
@@ -129,7 +131,8 @@ example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IPr
 
 /- Gases at different layers give a unit only at a layer that is named. -/
 /--
-error: gas_unit: the gases of the bill are at different layers: give the layer of the unit (gas_unit HB : d' at L')
+error: gas_unit: the gases of the bill are at different layers: give the layer of the unit
+(gas_unit HB : d' at L')
 -/
 #guard_msgs in
 example (i : ThreadId) (k₁ k₂ : OblId) (C : List ECtxItem) (Φ : Val → IProp GF) (f : Val)

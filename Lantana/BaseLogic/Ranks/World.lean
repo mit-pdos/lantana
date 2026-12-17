@@ -318,6 +318,16 @@ end HasRank
 
 namespace RankEq
 
+/-- The maximum of two ranks in order is the greater one. -/
+instance max_of_rankLe_right {I : Type _} [NoStepIndex.Rank I] {a b : I} [h : RankLe a b] :
+    RankEq (max a b) b :=
+  ⟨(Rank.lt_or_eq_of_le h.le).elim Rank.max_of_lt fun e => by rw [e, Std.max_self]⟩
+
+/-- The maximum of two ranks in order is the greater one. -/
+instance max_of_rankLe_left {I : Type _} [NoStepIndex.Rank I] {a b : I} [h : RankLe b a] :
+    RankEq (max a b) a :=
+  ⟨Rank.max_of_le h.le⟩
+
 /-- A maximum of successors is the successor of the maximum: a proposition of rank one beside an
 invariant has the invariant's rank. Below `RankEq.max_numeral`, which computes numerals. -/
 instance max_succ_succ {I : Type _} [NoStepIndex.Rank I] {a b c : I} [h : RankEq (max a b) c] :

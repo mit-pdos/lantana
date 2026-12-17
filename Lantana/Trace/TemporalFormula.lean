@@ -217,7 +217,8 @@ theorem mupd_read_fupd :
         |={E,∅}=> ∀ (g : List MEvent) (i : Nat) (Ω : Obligations)
         (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
         (crashed : ThreadId → Prop), modelInterp g i Ω W FW n tc crashed -∗
-          modelInterp g i Ω W FW n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ P) ⊢
+          modelInterp g i Ω W FW n tc crashed ∗
+            |={∅,E}=> historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ P) ⊢
       |={E}=>m P := by
   unfold mupd mupdFancy historyTInterp
   iintro H %h %n %σ %tp ⟨HI, TI⟩
@@ -240,8 +241,9 @@ theorem mupd_read :
     (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (g : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-      historyInterp h n σ tp -∗ temporalInterp Expr State Event -∗ modelInterp g i Ω W FW n tc crashed -∗
-        modelInterp g i Ω W FW n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ P) ⊢
+      historyInterp h n σ tp -∗ temporalInterp Expr State Event -∗
+        modelInterp g i Ω W FW n tc crashed -∗ modelInterp g i Ω W FW n tc crashed ∗
+          |={E}=> historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ P) ⊢
       |={E}=>m P := by
   iintro H
   iapply mupd_read_fupd

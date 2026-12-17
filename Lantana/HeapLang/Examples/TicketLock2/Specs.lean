@@ -313,14 +313,12 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
   icases lockLevel_lockLevelLb_valid _ _ _ _ $$ CF CFp with ⟨CF, %hℓ0⟩
   icases lockLevel_get_lockLevelLb _ _ _ $$ CF with ⟨CF, #CFl⟩
   -- The unlock obligation `κu` of the ticket `n + 1`.
-  imod untilI_alloc (E := ⊤ \ ↑invN) (.thread i) G G (tkLayer ℓ (n + 1))
+  imod finallyI_alloc (E := ⊤ \ ↑invN) (.thread i) G G (tkLayer ℓ (n + 1))
     (((50 : Measure) + 50 * ▽) + 1) $$ [] HK HG with ⟨%κu, %hκu, HK, HG, Kκu, Fκu, #Wκu, A⟩
   · iapply Par.le_thread
-  imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(True) %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R)
-    %_ %_ %_ %inferInstance %inferInstance %inferInstance [] with U
-  · ipureintro
-    trivial
-  icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
+  imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R) %_ %inferInstance
+    with U
+  icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm
     $$ U with ⟨U1, U2⟩
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Qκu⟩
   imod Obl.fuel_extend κu (lt_tkLayer ℓ (t := n + 1) (by omega)) μ $$ Qκu with Qκu
@@ -374,8 +372,7 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
           isplit
           · ipureintro
             omega
-          · iunfold finallyI
-            iexact U2
+          · iexact U2
       · iapply BigSepM.bigSepM_mono (fun _ => ticketEntry_take _ _ _ _ _ (by omega)) $$ HMt
     icases Hlast with (⟨%hcn, Hcurr2, HR⟩ | ⟨%hcn, Hl⟩)
     · -- The lock was free: the new ticket is the next one.
@@ -453,8 +450,7 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
   isplit
   · ipureintro
     rfl
-  · iunfold finallyI
-    iframe Hcurr2 Mtu U1
+  · iframe Hcurr2 Mtu U1
 
 /-- Releasing: the holder increments `curr` (its half and the invariant's), which serves the
 next ticket: its unlock obligation `κu` is discharged with `curr ↦ u + 1` and `R`, and the

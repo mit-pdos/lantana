@@ -109,6 +109,14 @@ theorem ghost_var_halves (γ : GName) (a : A) :
   iintro H
   iapply h $$ H
 
+/-- A new ghost variable, in halves. -/
+theorem ghost_var_alloc_halves (a : A) :
+    ⊢@{PROP} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
+  imod ghost_var_alloc (PROP := PROP) a with ⟨%γ, H⟩
+  imodintro
+  iexists γ
+  iapply ghost_var_halves $$ H
+
 theorem ghost_var_combine_halves (γ : GName) (a b : A) :
     (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢@{PROP}
       (γ ↪VAR a) ∗ ⌜a = b⌝ := by
@@ -147,6 +155,19 @@ theorem ghost_var_update_halves (b : A) (γ : GName) (a1 a2 : A) :
       (γ ↪VAR{.own (1 : Qp).half} a2) ==∗
         (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) :=
   ghost_var_update_2 b γ a1 _ a2 _ (Qp.half_add_half 1)
+
+/-- Two halves of a ghost variable agree, and update together. -/
+theorem ghost_var_update_halves_agree (b : A) (γ : GName) (a1 a2 : A) :
+    ⊢@{PROP} (γ ↪VAR{.own (1 : Qp).half} a1) -∗
+      (γ ↪VAR{.own (1 : Qp).half} a2) ==∗
+        ⌜a1 = a2⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
+  iintro H1 H2
+  ihave %h := ghost_var_agree γ a1 _ a2 _ $$ H1 H2
+  imod ghost_var_update_halves b γ a1 a2 $$ H1 H2 with ⟨H1, H2⟩
+  imodintro
+  iframe H1 H2
+  ipureintro
+  exact h
 
 theorem ghost_var_persist (γ : GName) (dq : DFrac) (a : A) :
     ⊢@{PROP} (γ ↪VAR{dq} a) ==∗ γ ↪VAR{.discard} a := by

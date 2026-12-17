@@ -172,11 +172,11 @@ theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp
     · iapply guar_nextGe
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_stateFact
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  iapply guarAt_sep_drop_left
+  iapply guarAt_sep_drop_left
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply TicketLock.guar_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
-  iapply TicketLock.guar_sep_drop Rank.le_rfl
+  · iapply guarAt_pure_weaken (by exact fun h => ⟨h.2.2.1, h.2.2.2⟩)
+  iapply guarAt_sep_drop_left
   iapply TicketLock.Budgeted.guar_holderSt
 
 theorem guar_lockInv (γt γo γc γa γm : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}

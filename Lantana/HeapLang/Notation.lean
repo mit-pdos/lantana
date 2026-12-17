@@ -75,7 +75,7 @@ syntax:max "&" term:max : hl_exp
 syntax:max "#" term:max : hl_exp
 /-- variables -/
 syntax:max ident : hl_exp
--- levels are taken from https://github.com/leanprover/lean4/blob/985f350dcd18fc7814dfa677cac09933f44f3215/src/Init/Notation.lean#L280
+-- levels are taken from Lean's `src/Init/Notation.lean` (commit 985f350d, line 280)
 /-- addition -/
 syntax:65 hl_exp:66 " + " hl_exp:65 : hl_exp
 /-- offset -/

@@ -31,14 +31,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
-omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] in
-theorem pointsTo_quarters (l : Loc) (v : Option Val) :
-    l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
-  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
-    q14 q34
-  rw [Qp.quarter_add_threeQuarters] at h
-  exact h
-
 /-- `init`, for a lock that keeps `next` by any `X`: the caller gets `next ↦ 0` and gives
 `X.own next 0` to make the lock. -/
 theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -297,15 +289,12 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadI
     · iexfalso
       ipureintro
       omega
-    imod untilI_alloc (E := E \ ↑invN) (.obl g) ∅ ∅ ℓ1 μ $$ [] Gg1 [] with
+    imod finallyI_alloc (E := E \ ↑invN) (.obl g) ∅ ∅ ℓ1 μ $$ [] Gg1 [] with
       ⟨%κu1, -, Gg1, -, Kku1, OGF1, #Wlku1, ALLOC⟩
     · iapply Par.le_obl g Ordinals.Ordinal.le_rfl $$ Wg1
     · iempintro
-    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr (c + 1) R) %_ %_ %_
-      %inferInstance %inferInstance %inferInstance [] with HU1
-    · ipureintro
-      trivial
-    icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
+    imod ALLOC $$ %(E \ ↑invN) %eventuallyN %(released curr (c + 1) R) %_ %inferInstance with HU1
+    icases finallyI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
       (Qp.half_add_half 1).symm $$ HU1 with ⟨HU1, HU2⟩
     imod ghost_map_update (some κu1) $$ GMAo GMEo2 with ⟨GMAo, GMEo2⟩
     imod ghost_map_elem_persist $$ GMEo2 with #GMEo2
@@ -341,12 +330,10 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadI
         · ipureintro
           omega
         iexists ℓ1, κu1
-        iunfold finallyI
         iframe CFl1 Wlku1 GMEo2 HU2
         ileft
         iunfold nextOwner
         iexists g, μ
-        iunfold finallyI
         iframe GMEt1 HU1 Kku1 OGF1 HR
         isplitl [Gg1]
         · iapply Par.kids_congr _ $$ Gg1
