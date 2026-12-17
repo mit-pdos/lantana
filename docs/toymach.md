@@ -11,21 +11,22 @@ and HeapLang do not import each other.
 
 ToyMach has two parts, as HeapLang has.  The machine, its program logic (the weakest
 preconditions, the base lemmas and the rules) and the readings of the system's formulas on
-traces are stated over the common interface of the logic
-(`docs/history/lantana/port-redesign.md`, §3): propositions `PROP`, levels `Lv`, and a label of
-the registry of invariants for every content that is stored, given with its `Stored` instance.
-The verified system is a development at one world of the tower, in `Lantana/ToyMach/Ranks/`:
-the eras' crash registries, the invariants, the proofs of the threads, the closed world `ToyGF`,
-adequacy at it and the theorem (§4).  It is stated over a world `{GF : WorldSig}` at
-`IProp GF`, with the classes at a world, and every content it stores has a rank and is stored
-under its native label, found by instance.
+traces are stated over the common interface of the logic (`docs/interface.md`, §1 and §2):
+propositions `PROP`, levels `Lv`, and a label of the registry of invariants for every content
+that is stored, given with its `Stored` instance.  These modules reach neither the tower nor
+knowledge (`scripts/check-foundations.py`); `Lantana/ToyMach/Ranks.lean` gives the toy's
+classes at a world and the ranks of its ghost state (§3.1).  The verified system is a
+development at one world of the tower (`docs/interface.md`, §4), in `Lantana/ToyMach/System/`
+behind `Lantana/ToyMach/System.lean`: the eras' crash registries, the invariants, the proofs of
+the threads, the closed world `ToyGF`, adequacy at it and the theorem (§4).  It is stated over a
+world `{GF : WorldSig}` at `IProp GF`, with the classes at a world, and every content it stores
+has a rank and is stored under its native label, found by instance.
 
 How to read this document.  §1 and §2 are the machine and its assumptions; §4 is the
 theorem, which needs only those.  §3 is the program logic of the machine.  §5 to §9 are the
-proofs' ingredients in the order they were needed: a wait on a fairness witness, bills and
+proofs' ingredients in the order the proofs use them: a wait on a fairness witness, bills and
 fuel, the era as a group of the crash registry with the power-on and the cut, the harts'
 promises, the device's standing promise.  §10 is how the liveness items follow on traces.
-§11 lists the files.
 
 ## 1. The machine
 
@@ -130,6 +131,9 @@ so a thread that attempts nothing grants nothing (`ungranted_of_not_attempts`).
 
 The state interpretation holds one half of each *mirror*, a ghost variable that follows a part
 of the state; a proof or an invariant holds the other half (`Lantana/ToyMach/Resources.lean`).
+The ledger, the records of the bills and of the halted harts and the state interpretation are in
+`Lantana/ToyMach/Ledger.lean`, and the ranks of all of them, at `Rank.zero`, in
+`Lantana/ToyMach/Ranks.lean`.
 
 | mirror | follows | Lean |
 |---|---|---|
@@ -170,47 +174,57 @@ hart does not move, so every step keeps the records (`HaltedIn.step`).  A hart a
 its own (`haltedMirror_record`), and a record is read back against the state interpretation
 (`hartHalted_lookup`).
 
-The certificate of an era is its names (`isEra g γs`), persistent.  The nodes of an era's
-three threads (`thActive j ∗ thKids j K`) must be within the power thread's reach at the cut.
-They are in the era's crash registry, with the promises below them (§7).
+The certificate of an era is the persistent record of its names, `eraName g γs`.  The nodes of
+an era's three threads (`thActive j ∗ thKids j K`) must be within the power thread's reach at
+the cut.  They are in the era's crash registry, with the promises below them (§7).
 
 ### 3.2 The weakest preconditions and the base lemmas
 
-No thread ends, so the weakest preconditions have no postcondition.  A hart's takes the era's
-certificate, the counts of the assumptions the thread owns but its progress assumption, whose
-count is in the ledger (§6), and the thread's half of the record of its bill
-(`ThOwns` in `Lantana/ToyMach/Resources.lean`, the rest in `Lantana/ToyMach/BaseLemmas.lean`):
+No thread ends, so the weakest preconditions have no postcondition.  The weakest precondition
+of a thread at a thread id takes the era's certificate, the counts of some of the assumptions
+the thread owns, and the thread's half of the record of its bill; `wpThread` holds it at every
+thread id and counts, at the empty bill (`Lantana/ToyMach/BaseLemmas.lean`):
+
+    def wpThreadAt (γs : EraNames) (g : Nat) (own : Idx → Prop) (i : ThreadId) (c : Idx → Nat)
+        (B : OblIds) (e : Expr) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
+        (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
+      iprop(eraName g γs -∗ Fair.countsOn own c -∗ billIs i B -∗
+        lWP⟨rh, gh⟩ e @ i; ⊤ {{ fun v : Empty => nomatch v }})
+
+    def wpThread (γs : EraNames) (g : Nat) (own : ThreadId → Idx → Prop) (e : Expr)
+        (rh : lwp.Hyp_gen Expr Val PROP := ⊥) (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
+      iprop(∀ i c, wpThreadAt γs g (own i) i c ∅ e rh gh)
+
+A hart's and the device's are abbreviations.  A hart holds the counts of the assumptions it owns
+but its progress assumption, whose count is in the ledger (§6); the device holds all the counts
+of the assumptions it owns.
 
     abbrev ThOwns (i : ThreadId) : Idx → Prop := fun f => f.owner = i ∧ f ≠ .progress i
 
-    def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
-        (m : Prog) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
+    abbrev wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat)
+        (B : OblIds) (m : Prog) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
         (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
-      iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
-        lWP⟨rh, gh⟩ (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
+      wpThreadAt γs g (ThOwns i) i c B (.hart g h m) rh gh
 
-    def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
-        (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
-      iprop(∀ i c, wpHartAt γs g h i c ∅ m rh gh)
+`wpHart γs g h m` is `wpThread γs g ThOwns (.hart g h m)`, and `wpDevAt` and `wpDev γs g d` are
+the same for the device, with `fun f => f.owner = i`.  `wpHartAt` is the form at one thread id,
+exact counts and a bill `B`, for a proof that waits on a fairness assumption (§5) or owes
+obligations (§6).  `wpHart` is uniform in the thread and the counts, at the empty bill, and it
+is the form of the instruction rules, which name no count and no bill.  A lemma about every
+thread is stated once, on `wpThreadAt` or `wpThread`.  `wpPower i` is the `lWP` of the power
+thread.
 
-`wpHartAt` is the form at one thread id, exact counts and a bill `B`, for a proof that waits
-on a fairness assumption (§5) or owes obligations (§6).  `wpHart` is uniform in the thread and
-the counts, at the empty bill, and it is the form of the instruction rules, which name no
-count and no bill.  `wpDevAt` and `wpDev γs g d` are the same for the device, and `wpPower i`
-is the `lWP` of the power thread.  The device's weakest precondition holds all the counts of
-the assumptions it owns.
-
-**The coinduction hypotheses.**  Each weakest precondition ends with two hypotheses
+The coinduction hypotheses.  Each weakest precondition ends with two hypotheses
 `rh gh : lwp.Hyp_gen Expr Val PROP`, families of propositions on the arguments of `lWP`, which
 default to `⊥`.  `lWP⟨rh, gh⟩` is the judgment of parameterized coinduction
 (`Lantana/ProgramLogic/WeakestPre.lean`): `rh` may be used at once, `gh` only after a step, and
 at `⊥` it is the plain `lWP`.  Every base lemma and rule below concludes at `⟨rh, gh⟩` and asks
-for the weakest precondition after the step at `⟨gh, gh⟩`.  `wpHartAt_hyp_mono` and the same
-lemma for each other form change the hypotheses.
+for the weakest precondition after the step at `⟨gh, gh⟩`.  `wpThreadAt_hyp_mono` and
+`wpThread_hyp_mono` change the hypotheses.
 
-**Loops by coinduction.**  A loop is proved by coinduction on a family of weakest
-preconditions, the states `x` that satisfy `I x` (on `lwp_coind_gen_le`,
-`Lantana/ProgramLogic/Coind.lean`):
+Loops by coinduction.  A loop is proved by coinduction on a family of weakest
+preconditions, the states `x` that satisfy `I x` (on `lwp_coind`,
+`Lantana/ProgramLogic/WeakestPre.lean`):
 
     theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h : HartId}
         {m : A → Prog} :
@@ -220,11 +234,11 @@ preconditions, the states `x` that satisfy `I x` (on `lwp_coind_gen_le`,
 
 The body proves the family at `⟨rh, gh'⟩` with the family at `⟨gh', gh'⟩` as a hypothesis, so
 it may use the family only after a step.  `gh ≤ gh'` lets it raise the hypotheses of what it
-holds to `gh'`.  `wpDev_coind` is the same for the device; `wpHartAt_coind` and
-`wpDevAt_coind` are at one thread, with counts `c x` and a bill `B x` that vary along the
-family; `wpPower_coind` is the power thread's.  A dead thread (`wpHartAt_of_eraOver`), a
-blocked store's retry (`wpHart_store`), the primary's store (§8), the device's rounds (§9) and
-the power thread (§4.2) are proved by coinduction.
+holds to `gh'`.  `wpDev_coind` is the same for the device, and both are `wpThread_coind`;
+`wpHartAt_coind` and `wpDevAt_coind` are at one thread, with counts `c x` and a bill `B x` that
+vary along the family, and both are `wpThreadAt_coind`; `wpPower_coind` is the power thread's.
+A dead thread (`wpHartAt_of_eraOver`), a blocked store's retry (`wpHart_store`), the primary's
+store (§8), the device's rounds (§9) and the power thread (§4.2) are proved by coinduction.
 
 The weakest preconditions and the lemmas are stated over the common interface, at the
 decoder of the development and with the toy's ghost state at a ghost signature `GS`:
@@ -235,9 +249,9 @@ decoder of the development and with the toy's ghost state at a ghost signature `
       [TemporalInterp_gen Expr State Event PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 An update may open every invariant whose name is in its mask.  The toy's classes are
-`ToyGpreS_gen GS` and `ToyGS_gen GS` over a ghost signature, and `ToyGpreS GF` and `ToyGS GF` are
-their forms at a world (`Lantana/ToyMach/Ranks/AtWorld.lean`).  The verified system and the
-tests write the binders at a world (`Lantana/ToyMach/Ranks/Wait.lean`):
+`ToyGpreS_gen GS` and `ToyGS_gen GS` over a ghost signature (`Lantana/ToyMach/Resources.lean`),
+and `ToyGpreS GF` and `ToyGS GF` are their forms at a world (`Lantana/ToyMach/Ranks.lean`).  The
+verified system and the tests write the binders at a world (`Lantana/ToyMach/System/Wait.lean`):
 
     variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
       [ToyGS GF] [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
@@ -247,9 +261,9 @@ The lemmas over the interface apply there at `IProp GF`, with the decoder of `In
 | base lemma | what it says | lifting lemma |
 |---|---|---|
 | `wpHart_of_eraOver`, `wpDev_of_eraOver` | once its era is over a thread loops for ever at no cost: `eraOver g` proves any weakest precondition of era `g` | coinduction (`lwp_coind`) over the lemma below |
-| `wpHart_lift`, `wpDev_lift` | the caller is handed the era's mirrors (the device also the events and the era's bytes, with the fact that the events parse to its live era); for every step, it gives back the mirrors after the step and the weakest precondition of the rest | `lwp_lift_step_or_crashed_fupd_owned_mupd` |
-| `wpPower_cut_era` (§7) | the caller is handed the events; after the step it returns them with `powerOff` and gets the power variable at the next generation, off, and `eraOver g`; the era's promises are discharged and its threads' nodes handed in through the registry | `lwp_lift_step_gen_si_late_owned` |
-| `wpPower_on_era` (§7) | the caller is handed the events and returns them with `powerOn` at the empty mask; it then receives the new era's certificate, the other halves of its mirrors, its registry and each forked thread's promise, and owes the weakest preconditions of the three forked threads and its own under a model update that restores the mask | `lwp_lift_step_gen_si_late_owned` |
+| `wpHart_lift`, `wpDev_lift` | the caller is handed the era's mirrors (the device also the events and the era's bytes, with the fact that the events parse to its live era); for every step, it gives back the mirrors after the step and the weakest precondition of the rest | `lwp_lift_step_or_crashed_fupd_mupd_owned`, through `lwp_ledger_step_mupd` |
+| `wpPower_cut_era` (§7) | the caller is handed the events; after the step it returns them with `powerOff` and gets the power variable at the next generation, off, and `eraOver g`; the era's promises are discharged and its threads' nodes handed in through the registry | `lwp_lift_step_nodes_si_late_owned` |
+| `wpPower_on_era` (§7) | the caller is handed the events and returns them with `powerOn` at the empty mask; it then receives the new era's certificate, the other halves of its mirrors, its registry and each forked thread's promise, and owes the weakest preconditions of the three forked threads and its own under a model update that restores the mask | `lwp_lift_step_nodes_si_late_owned` |
 
 Inside, the lemma for a live thread decides whether the thread is still live.  If not, it
 steps for free and drops the caller's premise.  If so, it takes the thread's bill out of the
@@ -258,28 +272,30 @@ of the step (§6), hands in the thread's counts, steps, and puts the bill back. 
 allocates the era's names and mirrors, gives the ledger the forked threads' bills, and takes
 their counts out of it; a forked hart's entry keeps the count of its progress assumption.
 
-The general forms `wpHartAt_lift_gen` and `wpDevAt_lift_gen` are stated at exact counts and a
-bill.  The caller also names obligation witnesses and fairness witnesses for the step, and
-pays the step where the ledger does not (§6).  It gets the witnesses' credits, the outcomes of
-the step's move `mv`, and the counts after the step, `fun f => c f + (mv f).grants`, and owes
-the weakest precondition at those counts.  A hart's caller names no fairness witness at a step
-that keeps the program: the credit of a blocked store goes to the ledger's witness.
+The forms with the moves of the step, `wpHartAt_lift_moves` and `wpDevAt_lift_moves`, are
+stated at exact counts and a bill.  The caller also names obligation witnesses and fairness
+witnesses for the step, and pays the step where the ledger does not (§6).  It gets the
+witnesses' credits, the outcomes of the step's move `mv`, and the counts after the step,
+`fun f => c f + (mv f).grants`, and owes the weakest precondition at those counts.  A hart's
+caller names no fairness witness at a step that keeps the program: the credit of a blocked store
+goes to the ledger's witness.
 
 The base lemmas stand on one lemma for a step that forks nothing and keeps the crash statuses,
-over the toy's state interpretation: `lwp_step_gen_mupd`, with a base model update in front of
-the step, and its corollary `lwp_step_gen`.  `wpHart_lift_gen` and `wpDev_lift_gen` are the
-general forms at the empty bill.  The power thread's lemmas share two facts from
+over the toy's state interpretation: `lwp_ledger_step_mupd`, with a base model update in front
+of the step, and its corollary `lwp_ledger_step`.  `wpHart_lift_moves` and `wpDev_lift_moves`
+are the forms with the moves at the empty bill.  The power thread's lemmas share two facts from
 `Lantana/ToyMach/BaseLemmas.lean`: the power thread owns no assumption that is enabled
 (`power_not_enabled`), and the pieces of the threads that a step forks (`forks_split`).
 
 The power-on ends in a model update because the proof allocates temporal formulas for the new
 era (its registry, the reservation's formula) and keeps them in the global formula, which it
-opened before the step (`docs/program-logic.md`, §3, on `lwp_lift_step_gen_si_late`).
+opened before the step (`docs/program-logic.md`, §3, on `lwp_lift_step_nodes_si_late`).
 
 ### 3.3 The rules for single instructions
 
-One rule per instruction, each derived from one base lemma (`Lantana/ToyMach/Rules.lean`).  None
-names a bill, a piece of a thread's node or a count.
+One rule per instruction (`Lantana/ToyMach/Rules.lean`), each derived from the rule at exact
+counts at the empty bill (§5) or from a base lemma.  None names a bill, a piece of a thread's
+node or a count.
 
 A rule comes in two forms.  The owned form takes the half of the mirror that the step changes
 and a continuation:
@@ -311,7 +327,7 @@ invariants, and gives the continuation under the update that closes them.
 
 On every run from the powered-off state with the power thread alone (`initState`, `initPool`)
 that is a behavior, is fairly scheduled and on which the declared assumptions hold
-(`toy_theorem`, `Lantana/ToyMach/Ranks/Liveness.lean`; `toy_theorem_of_strongFair` asks for
+(`toy_theorem`, `Lantana/ToyMach/System/Liveness.lean`; `toy_theorem_of_strongFair` asks for
 strong fairness of the three families instead):
 
     theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
@@ -329,16 +345,14 @@ strong fairness of the three families instead):
 | 5 | every byte is emitted | for every `g` and `n`: whenever era `g` is live and has sent more than `n` bytes (emitted or queued), eventually it has emitted more than `n` bytes or the power is off | `bytesLive`, `openBytes` |
 
 Era `g` is live when the power is on and the generation is `g` (`State.Live`).  The statements
-are in `Lantana/ToyMach/Spec.lean`, `Lantana/ToyMach/SpecNoStuck.lean` and
-`Lantana/ToyMach/SpecBytes.lean`, over the language and the trace definitions; the first and the
-third import no ghost state.
+are in `Lantana/ToyMach/Spec.lean`, over the language and the trace definitions only.
 
 The corollary (`toy_corollary`): on a run where the power eventually stays on, there is a
 position from which items 4 and 5 hold in the plain form, without "or the power is off".
 
 The five items come from one application of adequacy at the closed world `ToyGF`
-(`toy_adequacy`, `Lantana/ToyMach/Ranks/World.lean`) to one proof of the four threads
-(`toy_start`, `Lantana/ToyMach/Ranks/Programs.lean`).  Adequacy's premise asks, for any names of
+(`toy_adequacy`, `Lantana/ToyMach/System/World.lean`) to one proof of the four threads
+(`toy_start`, `Lantana/ToyMach/System/Programs.lean`).  Adequacy's premise asks, for any names of
 the ghost state in `ToyGF`, for a resource of some rank that guarantees a trace property `G` at
 its rank, and for the power thread's weakest precondition from that resource:
 
@@ -350,18 +364,17 @@ its rank, and for the power thread's weakest precondition from that resource:
 `toy_adequacy` is a corollary of `toy_adequacy_at`, whose premise takes a resource of any rank
 with its guarantee at an explicit rank (`P : IProp ToyGF` with `P ⊨ₜ[s] G`).
 `toy_adequacy_at` allocates the toy's ghost state and builds the state interpretation of the
-initial configuration from the bill and the counts that
-`lwp_adequacy_temporal_notStuck_si_late_at` hands over.  Adequacy concludes `R` for any `R`
-with `G ⊆ R`, and `noStuck`.  The proof of the threads gives one formula, `toyAlways`, that
-guarantees `□ₜ toySpec`, and each item follows from the reading of `□ₜ toySpec` on traces
-(§4.1, §10).
+initial configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_gen`
+hands over.  Adequacy concludes `R` for any `R` with `G ⊆ R`, and `noStuck`.  The proof of the
+threads gives one formula, `toyAlways`, that guarantees `□ₜ toySpec`, and each item follows from
+the reading of `□ₜ toySpec` on traces (§4.1, §10).
 
 The closed world `ToyGF` (`WorldSig.closed toyG`) has 31 slots.  Slots 0 to 11 are the ghost
 state of the obligation model with the toy's assumptions, with the records of the fairness
 witnesses and the counts of the assumptions in slots 10 and 11.  Slots 12 and 13 are the
 registry and the history of the temporal layer, and slots 14 to 18 are unused.  Slots 19 to 30
 are the toy's cameras (`ToyGpreS`); the last three are those of the eras' crash registries.  The
-closed world has no names, and `InvGS ToyGF` is the empty interpretation of them
+labels of the closed world are the native labels only, and `InvGS ToyGF` reads each as its lift
 (`WorldSig.closed.invGS`).  `toy_start` is stated at any world `GF`, and every content it
 stores is stored at its rank under its native label (`Stored.native`); the theorem applies it at
 `ToyGF`.
@@ -374,7 +387,7 @@ of the state interpretation (`eras_of_eraBytes`).
 ### 4.1 The invariants
 
 The proofs keep the other halves of the mirrors as follows
-(`Lantana/ToyMach/Ranks/Invariants.lean`, `Lantana/ToyMach/Ranks/Harts.lean`).
+(`Lantana/ToyMach/System/Invariants.lean`, `Lantana/ToyMach/System/Harts.lean`).
 
 | half | where | why there |
 |---|---|---|
@@ -399,6 +412,11 @@ one rank above that (`toyContent_hasRank`, `toyAlways_hasRank`):
 
     def toyAlways : IProp GF := alwaysIGuar eventsN toyContent toySpec
 
+A proof opens a content by the instances of the proof mode (`intoExists_sendContent`,
+`intoSep_resvContent`, `intoExists_toyContent`, `intoOr_storeContent`) and closes it by a lemma
+(`sendContent_join`, `resvContent_join`, `toyContent_off`, `toyContent_on`,
+`storeContent_before`, `storeContent_after`).
+
 The reservation's fact is read from the invariant's content and the state interpretation:
 
     theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
@@ -407,7 +425,7 @@ The reservation's fact is read from the invariant's content and the state interp
           ⌜σ.Live g → σ.m.resv ≠ some .primary⌝
 
 Its guarantee, at the rank of the content, is the rule for a state fact (`guar_resvContent`,
-by `guar_state`; `docs/adequacy.md`, §2.1).
+by `guarAt_state`; `docs/adequacy.md`, §2.1).
 
 The reservation's formula and the registry are per era, so that a thread opens those of its
 era without knowing whether its era is still the current one.  They sit in the global formula
@@ -443,8 +461,13 @@ formed (`EraBytes.pop`).
 |---|---|---|---|
 | the primary | `primary_spec` (§8) | the era's registry, `storeInv`, `sendInv g γs γ`, its half of what it sent, its quarter of the stores, its promise `flagStored` | the sends through `sendInv`; the store on a witness of `progress i`; the discharge after the store |
 | the secondary | `secondary_spec` (§8) | the era's registry, `storeInv`, `resvAlways g γs`, its promise `secHalts` | the wait on the primary's promise, then on visibility; the discharge at the halt |
-| the device | `dev_spec_era` (§9) | the era's registry, `sendInv g γs γ`, `toyAlways`, its promise `devPops 0` | coinduction over rounds (`wpDevAt_coind`); the promise discharged and made anew at every pop |
-| the power thread | `power_spec` | `toyAlways`, `powerVar g false` | coinduction over power-on and cut (`wpPower_coind`): `wpPower_on_era`, `wpPower_cut_era` (§7) |
+| the device | `dev_spec_era` (§9) | the era's registry, `sendInv g γs γ`, `toyAlways`, its promise `devPops 0` | the loop for any round (`dev_loop_of_round`, a coinduction over rounds) at the round `dev_round`; the promise discharged and made anew at every pop |
+| the power thread | `power_spec` | `toyAlways`, `powerVar g false` | `power_spec_of_threads` at the three lemmas above: coinduction over power-on and cut (`wpPower_coind`), `wpPower_on_era`, `wpPower_cut_era` (§7) |
+
+The loops of the device and of the power thread are proved for any round and for any
+specifications of the three threads at any reserves (`dev_loop_of_round`,
+`power_spec_of_threads`), so that the proofs with units instantiate them (`docs/budget.md`,
+§10).
 
 The power-on opens the global formula before the step.  After it, at the empty mask, the
 power thread has the era's registry with the three promises made (§7).  It allocates the
@@ -455,9 +478,10 @@ the reservation's formula and the registry, and gives the three forked threads t
 resources.  At the cut it takes the events out of the global formula at the mask
 `⊤ \ ↑eventsN`, which keeps the registry's namespace, and closes it in the closed case.
 
-The start (`toy_start`) is the premise of `toy_adequacy` for `G := □ₜ toySpec` (§4).  It
-allocates the global formula in the model update that adequacy offers, and gives it as the
-resource, with its rank, and the power thread's weakest precondition:
+The start (`toy_start`) is the premise of `toy_adequacy` for `G := □ₜ toySpec` (§4), and it is
+`toy_start_of_power` at `power_spec`.  It allocates the global formula in the model update that
+adequacy offers, and gives it as the resource, with its rank, and the power thread's weakest
+precondition:
 
     theorem toy_start :
         ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
@@ -466,9 +490,8 @@ resource, with its rank, and the power thread's weakest precondition:
 
 The resource is `toyAlways`, at the rank `Rank.succ (Rank.succ (Rank.succ Rank.zero))`, one
 above its content (§4.1).  An "always" formula guarantees its reading always at any rank above
-the rank of its content (`guar_alwaysIGuar`, the form at a rank of `guarAt_alwaysIGuarAt`), so
-`toyAlways` guarantees `□ₜ toySpec` at its own rank.  `toy_start` is stated at any world, and
-the theorem applies it at `ToyGF` (§4).
+the rank of its content (`guarAt_alwaysIGuarAt`), so `toyAlways` guarantees `□ₜ toySpec` at its
+own rank.  `toy_start` is stated at any world, and the theorem applies it at `ToyGF` (§4).
 
 ## 5. A thread's counts and a wait on a fairness witness
 
@@ -483,11 +506,11 @@ counts of any part that covers the owned and enabled ones, so the counts need no
 state interpretation (`docs/program-logic.md`, §3).
 
 The rules at exact counts are in `Lantana/ToyMach/RulesAt.lean`; each also carries the thread's
-bill
-(§6).  A witness is allocated at the count the thread holds (`wpHartAt_wit_alloc`,
-`wpDevAt_wit_alloc`), but for a hart's progress assumption, whose count is in the ledger.  An
-update may precede the weakest precondition (`wpHartAt_fupd`, `wpHartAt_mupd`, `wpDevAt_fupd`,
-`wpDevAt_mupd`), and a proof may use the era's certificate (`wpHartAt_isEra`, `wpDevAt_isEra`).
+bill (§6).  A witness is allocated at the count the thread holds (`wpThreadAt_wit_alloc`, with
+the forms `wpHartAt_wit_alloc` and `wpDevAt_wit_alloc`), but for a hart's progress assumption,
+whose count is in the ledger.  An update may precede the weakest precondition
+(`wpThreadAt_fupd`, `wpThreadAt_mupd`), and a proof may use the era's certificate
+(`wpThreadAt_eraName`).
 The steps that attempt no assumption keep the counts (`wpHartAt_lift`, `wpHartAt_send_acc`,
 `wpHartAt_reserve_acc`, `wpHartAt_release_acc`, `wpHartAt_jump`).  A store attempts only
 `progress i`, so it keeps the counts too, and the ledger's witness takes its credit (§6).  The
@@ -503,7 +526,7 @@ The counts after a step are computed once from its move (`LoadMoves.counts_eq`,
 `StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`,
 `counts_eq_of_grantsOnly_false`; `Lantana/ToyMach/Fairness.lean`).
 
-The wait (`Lantana/ToyMach/Ranks/Wait.lean`).  With the stores of the era frozen at `[0, 1]` in
+The wait (`Lantana/ToyMach/System/Wait.lean`).  With the stores of the era frozen at `[0, 1]` in
 an invariant and the reservation in the era's formula, the secondary's loop is proved with a
 witness of `visible i 1`:
 
@@ -523,12 +546,12 @@ A step of a live thread pays one unit of fuel for each obligation of its bill
 (`docs/program-logic.md`, §3).  A toy thread's bill is in the ledger, so the base layer decides
 where the fuel comes from.
 
-**The record of the bill.**  A thread must know its bill to pay for it.  The ledger and the
+The record of the bill.  A thread must know its bill to pay for it.  The ledger and the
 thread each hold half of a ghost record of the bill, `billIs j B`, where `B` is the set of the
 bill's obligations.  The record has no layers: fuel is stated with `Obl.fuels B μ`, one
 `Obl.fuel k ℓ μ` for each obligation of `B` at some layer.
 
-**The entry.**  The ledger's entry of thread `j` at the bill `B` (`ledgerEntry`) depends on
+The entry.  The ledger's entry of thread `j` at the bill `B` (`ledgerEntry`) depends on
 what `j` runs:
 
 | thread | entry |
@@ -537,7 +560,7 @@ what `j` runs:
 | the device at the program `d` | `thCarriers j B` and `Obl.fuels B ⟪DevProg.wellFounded_below, d⟫`: fuel at the rank of `d` in the order `DevProg.Below`, where the pop arm is below the loop head |
 | the power thread | `thCarriers j ∅` and both halves of its record: it owes nothing, and nobody else can hold a record of its bill |
 
-**Who pays a step.**
+Who pays a step.
 
 | step | payment |
 |---|---|
@@ -554,10 +577,10 @@ the rank of any program, scaled by `hartUnit`, and a `hartUnit`.
     abbrev hartUnit : Measure := 1 + 1 * ▽
     abbrev hartLarge : Measure := hartUnit * ℵ + hartUnit
 
-**The fairness part of a hart's entry.**  A blocked store keeps the program, so the rank pays
+The fairness part of a hart's entry.  A blocked store keeps the program, so the rank pays
 nothing for it.  It is an attempt of `progress j` that the machine refuses, so a fairness
 witness of `progress j` at its count gets a credit for it.  The entry holds that witness, with
-the count it needs (`Lantana/ToyMach/Resources.lean`):
+the count it needs (`Lantana/ToyMach/Ledger.lean`):
 
     def hartFair (j : ThreadId) (B : OblIds) : PROP :=
       iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
@@ -572,7 +595,7 @@ the base lemma refreshes the part with a base model update (`hartFair_refresh`):
 witness at the count and fills its package with that fuel.  An obligation that joins the bill
 gives its `hartLarge`, of which a `hartUnit` joins the fairness part (`hartFair_insert`).
 
-**The caller pays every instruction.**  The code has a jump after each instruction (§1), and a
+The caller pays every instruction.  The code has a jump after each instruction (§1), and a
 jump does not land below.  So the entry pays the step of the instruction itself, and the caller
 pays one large unit of each obligation at the boundary in front of it.  A proof at a bill
 therefore counts the instructions that it runs.  The threads are proved a second time with
@@ -589,10 +612,10 @@ continuation gets the large units back.
 A dead thread's bill is emptied (`wpHartAt_of_eraOver` holds at any bill).
 
 The payment is a premise of the rule outside its accessor, taken from the fuel that the proof
-holds.  The base lemma asks for it once the step is known (`wpHartAt_lift_gen`,
-`wpDevAt_lift_gen`).
+holds.  The base lemma asks for it once the step is known (`wpHartAt_lift_moves`,
+`wpDevAt_lift_moves`).
 
-**The fuel of a lap.**  A *lap* is one pass of a loop, and its fuel is one large unit of each
+The fuel of a lap.  A *lap* is one pass of a loop, and its fuel is one large unit of each
 obligation for each of its instructions (`Lantana/ToyMach/RulesAt.lean`).
 
     def lapFuels (B : OblIds) : Nat → PROP
@@ -614,7 +637,7 @@ credit.
 | `lapPackage_fill`, `lapPackage_fair_fill` | fuel of the measure `lapMeasure n * ▽` fills the package of an obligation witness at a lower layer, or of a fairness witness |
 | `lapPackage_refill`, `lapPackage_fair_refill` | a credit of the witness pays out `lapFuels B n` and lowers the witness's budget |
 
-**The reserve.**  A boundary is paid before the credit of its instruction arrives.  A proof
+The reserve.  A boundary is paid before the credit of its instruction arrives.  A proof
 therefore holds a reserve, and a witness refills it at each credit.  The wait of a secondary
 that owes one obligation `k`:
 
@@ -632,7 +655,7 @@ boundaries of the next lap: the two after the load and the one in front of the n
 The wait ends at the exit of the loop, `.jump .spinExit`, and not at the halt.  The caller pays
 the two boundaries from the exit to the halt (`spin_exit`).
 
-**Changing a bill.**  The ledger's operations are model updates for whoever holds the
+Changing a bill.  The ledger's operations are model updates for whoever holds the
 thread's half of the record, at any mask:
 
     theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
@@ -640,10 +663,10 @@ thread's half of the record, at any mask:
           thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ
     theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
         billIs j B ⊢@{PROP} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k)
-    theorem wpHartAt_bill {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
-        {B : OblIds} {m : Prog} :
-        (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m rh gh) ⊢@{PROP}
-          wpHartAt γs g h i c B m rh gh
+    theorem wpThreadAt_bill {γs : EraNames} {g : Nat} {own : Idx → Prop} {i : ThreadId}
+        {c : Idx → Nat} {B : OblIds} {e : Expr} :
+        (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpThreadAt γs g own i c B' e rh gh) ⊢@{PROP}
+          wpThreadAt γs g own i c B e rh gh
 
 `bill_obl_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
 fuel, and the caller gets a reserve `μ` of its choice.  A model update has custody of the state
@@ -652,13 +675,13 @@ shows that `j` is a thread of the pool and is not the power thread (`ledger_look
 entry is put back by cases on what `j` runs; for a hart or the device, the large unit gives the
 rank of any program.  So a thread can make an obligation under another thread's bill.  The
 power thread does so for the threads it forks, in the model update after its step.  A thread
-changes its own bill in front of its weakest precondition with `wpHartAt_bill`.
+changes its own bill in front of its weakest precondition with `wpThreadAt_bill`.
 
 ## 7. An era as a group of the crash registry
 
 Each era is a group of the crash registry (`docs/crash-registry.md`): its three threads are
-the members and the power thread is the killer (`Lantana/ToyMach/Ranks/EraRegistry.lean`,
-`Lantana/ToyMach/Ranks/EraCut.lean`).  The group is `eraSpec g`.
+the members and the power thread is the killer (`Lantana/ToyMach/System/EraRegistry.lean`,
+`Lantana/ToyMach/System/EraCut.lean`).  The group is `eraSpec g`.
 
 | part of the group | in the toy |
 |---|---|
@@ -685,7 +708,7 @@ is stored under its native label.  The registry of era `g` is then at
 `Rank.succ (Rank.succ Rank.zero)` (`registry_hasRank`), and the global formula's content can
 hold it (§4.1).
 
-**Why the goals say "generation `g` is over" and not "the power is off".**  A member
+Why the goals say "generation `g` is over" and not "the power is off".  A member
 discharges its promise with a resource that outlives the era: the primary with the era's
 names and a snapshot of its stores (`guar_storesSnap_flagStored`), the secondary with the
 record that it has halted (`guar_hartHalted_secHalts`), the device with a snapshot of the
@@ -701,7 +724,7 @@ What a hart holds of its promise is `eraPromise γr g j k t μ`: the registry's 
 promise and of the hart's node, the persistent part of the promise's until, its layer, and a
 reserve of fuel `μ`.
 
-**The power-on** (`wpPower_on_era`).  The step forks the era's three threads (§3.2), and in
+The power-on (`wpPower_on_era`).  The step forks the era's three threads (§3.2), and in
 the model update after the step the lemma starts the era's registry (`eraRegistry_start`):
 `CrashRegistry.alloc` with the nodes of the three forked threads, which are at the thread ids
 `3 * g + 1`, `3 * g + 2` and `3 * g + 3` by the pool's shape; a promise under each thread
@@ -720,7 +743,7 @@ The promises are made by the power thread at the power-on, not by each hart at i
 step.  The link says that `secHalts` is registered while the secondary has not halted, and it
 must hold from the moment the registry is registered.
 
-**The cut** (`wpPower_cut_era`).
+The cut (`wpPower_cut_era`).
 
     theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
         (hE : ↑(eraSpec (GF := GF) g).N ⊆ E) :
@@ -763,7 +786,7 @@ interpretation of the temporal layer, `regTemporalInterp`, as the registry's ope
 ## 8. The two harts with their promises
 
 Each hart starts with a bill of one obligation, its promise, and is proved at that bill
-(`Lantana/ToyMach/Ranks/Harts.lean`): it pays its steps, discharges the promise, and halts at
+(`Lantana/ToyMach/System/Harts.lean`): it pays its steps, discharges the promise, and halts at
 the empty bill.
 
     theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
@@ -776,7 +799,7 @@ the empty bill.
           resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
           wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
 
-**The invariant the two share.**  The secondary must learn that the flag is stored once the
+The invariant the two share.  The secondary must learn that the flag is stored once the
 primary's promise is discharged.  `storeInv g γs γr k₁` is an invariant with two states.
 Before the store it holds a quarter of the stores' authority at `[0]` and the primary's
 record `own γr k₁ .flagStored …` of its promise.  After the store it holds the stores' half
@@ -787,7 +810,7 @@ with the quarter at `[0]`; and a recorded promise is not discharged
 (`CrashRegistry.own_discharged_false`), so `Obl.discharged k₁` rules out the first state
 (`storesSnap_of_discharged`).
 
-**The primary** (`send 1; send 2; store 1; halt`).  Each of the three instructions starts at a
+The primary (`send 1; send 2; store 1; halt`).  Each of the three instructions starts at a
 boundary, which the reserve pays; the ledger pays the instruction itself.  The store may be
 blocked by the secondary's reservation.  The ledger pays a blocked store too, and the store
 names no fuel and no witness: a blocked store puts the stores and the promise's record back in
@@ -796,7 +819,7 @@ the invariant on the flag and is the same goal again, by coinduction (`primary_s
 the snapshot of the stores.  Its last jump and its halt are at the empty bill, and cost
 nothing.
 
-**The secondary** (`reserve; load v; release` in a loop, until `v = 1`), in three phases:
+The secondary (`reserve; load v; release` in a loop, until `v = 1`), in three phases:
 
 1. While the flag is not stored, each lap is paid by an obligation witness on the primary's
    promise, which is at a lower layer (`spin_wait_flagStored`).  The witness is observed at the
@@ -810,7 +833,7 @@ nothing.
    (`wpHartAt_halted`), discharges `secHalts` with that record, which also keeps the registry's
    link, and halts.
 
-**A discharge in front of an instruction** is packaged once for both harts:
+A discharge in front of an instruction is packaged once for both harts:
 
     theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
         {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
@@ -819,7 +842,8 @@ nothing.
           R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
         CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} R -∗
           CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
-          CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
+          CrashRegistry.kids γr (.obl k) ∅ -∗
+          (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
           wpHartAt γs g h i c ∅ m rh gh -∗ wpHartAt γs g h i c {k} m rh gh
 
 The resource `R` has the least rank, the rank of the group (§7), and guarantees the goal at it.
@@ -832,7 +856,7 @@ case of a hart at its halt.
 The primary discharges as soon as its goal holds, in front of its last jump.  The secondary's
 goal is that it is at its halt, so it pays the two boundaries of its exit first.
 
-**The reserves.**  Each reserve counts instructions.
+The reserves.  Each reserve counts instructions.
 
     def primaryReserve : Measure := lapMeasure 3
     def secondaryReserve : Measure :=
@@ -854,7 +878,7 @@ Item 5 says that every byte sent is eventually emitted or the power is off.  The
 share of it is "one more pop": while an era is live with a non-empty queue, eventually it has
 emitted one more byte, or its queue is empty, or the generation is over.  The device owes
 that as one promise at all times of its era, `devPops m`, where `m` is the number of bytes
-the era had emitted when the promise was made (`Lantana/ToyMach/Ranks/Device.lean`).
+the era had emitted when the promise was made (`Lantana/ToyMach/System/Device.lean`).
 
 No thread makes an obligation under another thread during the run.  The alternative, one
 obligation per queued byte made by the sender under the device, would need the device's bill
@@ -866,7 +890,7 @@ record between the device's steps, which the device's weakest precondition holds
           eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
           wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh
 
-**A round.**  At the loop head the device attempts its arm with a fairness witness of
+A round.  At the loop head the device attempts its arm with a fairness witness of
 `arm i` whose package holds a large unit of the promise's fuel, and pays the attempt with a
 large unit before the step.  A refused attempt spends it and pays a credit, which buys a large
 unit back from the package.  The step to the pop arm lands below the loop head, so the ledger
@@ -885,22 +909,25 @@ around the step:
 
 | the queue | the device discharges `devPops m` with | and makes |
 |---|---|---|
-| holds a byte, which the step emits | a snapshot of the emitted bytes, now longer than `m` (`guar_outSnap_devPops`) | `devPops` at the new count |
+| holds a byte, which the step emits | a snapshot of the emitted bytes, longer than `m` after the step (`guar_outSnap_devPops`) | `devPops` at the new count |
 | is empty | the queue's mirror at `[]`, borrowed from the invariant on what was sent for the discharge, which gives it back (`guar_queueVar_devPops`) | `devPops m` again |
 
 Then it updates the link's quarter of the emitted bytes and closes the registry at the new
 tags.  The creation's fact that the new promise was not registered keeps the link's other
-clause.  The proof is a coinduction over rounds (`dev_loop`, on `wpDevAt_coind`), whose family
-is indexed by the counts, the promise `k` and the bytes emitted, so the bill `{k}` changes from
-round to round; each round ends with a new promise, so with new fuel, and with a new witness.
+clause.  The loop is a coinduction over rounds (`dev_loop_of_round`, on `wpDevAt_coind`), whose
+family is indexed by the counts, the promise `k` and the bytes emitted, so the bill `{k}` changes
+from round to round; each round ends with a new promise, so with new fuel.  It is proved for any
+round that takes the device from the fuel of its promise to its pop arm with a large unit;
+`dev_loop` is the loop at `dev_round`, which allocates a new witness of `arm i` for each round
+and runs `dev_top_wit`.
 
-**The pop's rule.**  The link names the exact number of bytes emitted, so the registry's tags
+The pop's rule.  The link names the exact number of bytes emitted, so the registry's tags
 change in the pop's step itself.  The rule for it hands the bill record and a model update
 after the step (`wpDevAt_pop_acc_mupd`, on the late lifting lemma).  Its premise may answer
 `eraOver g` instead of the mirrors, for a caller whose registry turns out dead; the rule
 refutes that case inside the step, where the era is known to be live.
 
-**The reserve.**  `deviceReserve = ℵ + ℵ * ▽`: a large unit, which pays the first attempt at
+The reserve.  `deviceReserve = ℵ + ℵ * ▽`: a large unit, which pays the first attempt at
 the loop head and then the pop, and the package of the round's witness, a large unit for each
 credit.  The pop's large unit sets the entry at the rank of the loop head.  Then the discharged
 promise leaves the bill, and the new one joins it with a large unit of its own beside its
@@ -912,7 +939,7 @@ head.
 Both liveness items follow the same three steps (`Lantana/ToyMach/Liveness.lean`,
 `Lantana/ToyMach/BytesLive.lean`, `Lantana/ToyMach/Runs.lean`).
 
-**1. The logic's side, from the global formula.**  The registry's reading gives each item
+1. The logic's side, from the global formula.  The registry's reading gives each item
 with "generation `g` is over" in place of "the power is off":
 
 | item | the logic's side | proved by |
@@ -925,7 +952,7 @@ era's readings: the escape is "the power is off", the current group is the gener
 where the trigger holds the link's reading names a registered promise whose goal is the
 target.  For item 4 the case "the secondary has already halted" is immediate.
 
-**2. Facts of the machine's runs.**  They need no logic (`Lantana/ToyMach/Runs.lean`).
+2. Facts of the machine's runs.  They need no logic (`Lantana/ToyMach/Runs.lean`).
 
 - A generation ends only by a cut.  So from a position where era `g` is live, "eventually
   `g < gen`" gives "eventually the power is off"
@@ -941,66 +968,17 @@ Both rest on the steps: no step lowers the generation (`gen_le_of_primStep`,
 it appends to the queue and emits nothing, or pops the queue's head and emits it
 (`exists_queue_eq_append_of_hartStep`, `primStep_cases_of_live`, `traceStep_cases_of_live`).
 
-**3. Item 5, by induction.**  From `devPopsLive` and the facts: where era `g` is live with
+3. Item 5, by induction.  From `devPopsLive` and the facts: where era `g` is live with
 `e` bytes emitted and byte `n ≥ e` sent, eventually more than `e` are emitted or the power
 is off (`leadsTo_pop_of_devPopsLive`); while byte `n` is not emitted the queue is not empty,
 so the step repeats, by induction on `n - e` with `leadsTo_or_trans`
 (`bytesLive_of_devPopsLive`).
 
-**The corollary.**  Where the power eventually stays on, the exception stops, and the plain
+The corollary.  Where the power eventually stays on, the exception stops, and the plain
 forms hold from one position on for every `g` and `n`
 (`TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or`, `toy_corollary`).  Item 4 alone is
 `eventually_forall_leadsTo_of_secHaltsLive`, and `eventually_plain_of_live` is the step that
 both items share.
 
-**Why the goals read "or generation `g` is over".**  §7 gives the reason on the logic's
+Why the goals read "or generation `g` is over".  §7 gives the reason on the logic's
 side.  The price is step 2's first fact, one lemma of the machine.
-
-## 11. The files
-
-The files of `Lantana/ToyMach/`, from the language up to the theorem, in two parts.  The
-modules outside `Lantana/ToyMach/Ranks/` are common: the language, its program logic and the
-readings of the system's formulas, over the interface; they reach neither the tower nor
-knowledge (`scripts/check-foundations.py`).
-
-| file | what it holds | section |
-|---|---|---|
-| `Lantana/ToyMach/Lang.lean` | the expressions, the state, the steps and their events, the `Crash` instance | §1 |
-| `Lantana/ToyMach/Prog.lean` | the order on programs that ranks a hart's and the device's fuel | §1, §6 |
-| `Lantana/ToyMach/Step.lean` | the step of each kind of thread as an `iff`; no thread is stuck | §1 |
-| `Lantana/ToyMach/Shape.lean` | the shape of the pool | §1 |
-| `Lantana/ToyMach/Crash.lean` | the crashed threads; which steps keep the statuses | §1 |
-| `Lantana/ToyMach/Fairness.lean` | the declared assumptions, the moves of each step and the counts after it | §2 |
-| `Lantana/ToyMach/Spec.lean`, `Lantana/ToyMach/SpecNoStuck.lean`, `Lantana/ToyMach/SpecBytes.lean` | the five items as trace properties | §4 |
-| `Lantana/ToyMach/Runs.lean` | facts of the runs that need no logic | §10 |
-| `Lantana/ToyMach/BytesLive.lean` | item 5 from the device's promises, on traces | §10 |
-| `Lantana/ToyMach/Resources.lean` | the ghost state (`ToyGpreS_gen`, `ToyGS_gen`), the ledger and the state interpretation | §3.1, §6 |
-| `Lantana/ToyMach/BaseLemmas.lean` | the weakest preconditions, the base lemmas and the coinduction lemmas | §3.2, §6 |
-| `Lantana/ToyMach/Rules.lean` | the rules for single instructions | §3.3 |
-| `Lantana/ToyMach/RulesAt.lean` | the rules at exact counts and a bill; the fuel of a lap | §5, §6 |
-| `Lantana/ToyMach/Init.lean` | the allocation of the toy's ghost state and the initial state interpretation | §4 |
-| `Lantana/ToyMach/Readings.lean` | the readings of the system's formulas on traces: `eraReadings`, `resvSpec`, `toySpec` | §4.1, §7 |
-| `Lantana/ToyMach/Safety.lean` | items 2 and 3 from the global formula's reading | §4.1 |
-| `Lantana/ToyMach/Liveness.lean` | items 4 and 5 from the global formula's reading, on traces | §10 |
-
-The modules of `Lantana/ToyMach/Ranks/` are the verified system, a development at one world;
-`Lantana/ToyMach/Ranks/AtWorld.lean` gives the toy's classes at a world.
-
-| file | what it holds | section |
-|---|---|---|
-| `Lantana/ToyMach/Ranks/AtWorld.lean` | `ToyGpreS`, `ToyGS` at a world | §3.2 |
-| `Lantana/ToyMach/Ranks/Resources.lean` | the ranks of the ghost state, the ledger and the certificate of an era; `guar_hartHalted` | §3.1 |
-| `Lantana/ToyMach/Ranks/EraRegistry.lean` | an era as a group of the crash registry at the least rank, `eraSpec_ranked`; the guarantees of the goals; the power-on | §7 |
-| `Lantana/ToyMach/Ranks/Invariants.lean` | the invariants of the safety items and the global formula, with their ranks; `guar_resvContent`, `guar_toyContent` | §4.1 |
-| `Lantana/ToyMach/Ranks/EraCut.lean` | the power cut on the registry | §7 |
-| `Lantana/ToyMach/Ranks/Wait.lean` | the secondary's wait for the flag | §5, §6, §8 |
-| `Lantana/ToyMach/Ranks/Harts.lean` | the invariant on the flag; the two harts with their promises | §8 |
-| `Lantana/ToyMach/Ranks/Device.lean` | the device's loop with its standing promise | §9 |
-| `Lantana/ToyMach/Ranks/Programs.lean` | the power thread and the start | §4.2 |
-| `Lantana/ToyMach/Ranks/World.lean` | the closed world `ToyGF` and adequacy at it | §4 |
-| `Lantana/ToyMach/Ranks/Liveness.lean` | the theorem and its corollary | §4, §10 |
-
-`Lantana/ToyMach.lean` imports every module, the rank side through
-`Lantana/ToyMach/Ranks.lean`.  The tests in `LantanaTest/ToyMach/` have one file for each part,
-and `LantanaTest/ToyMach/Budget.lean` tests the same theorem with units (`docs/budget.md`,
-§10).
