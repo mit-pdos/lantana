@@ -72,11 +72,6 @@ theorem regWf_append {l : List (Nat × RegEntry I C)} {p : Nat} {e : RegEntry I 
         · cases hi
     · cases hj
 
-theorem regWf_lookup_pos {l : List (Nat × RegEntry I C)} {i j : Nat} {pi pj : Nat × RegEntry I C}
-    (hwf : RegWf l) (hij : i ≤ j) (hi : l[i]? = some pi) (hj : l[j]? = some pj) :
-    pi.1 ≤ pj.1 :=
-  hwf i j pi pj hij hi hj
-
 end Entries
 
 /-! ## Ghost state -/
@@ -356,7 +351,7 @@ theorem regEntries_bound (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) �
     exact (key i pe hi).trans (pure_mono fun h _ => h)
   · exact pure_intro fun h => absurd h hpe
 
-theorem reg_register (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
+theorem regStateWith_register (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
     (e : RegEntry Lv (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     regStateWith Hd ⊢ (∀ st : HistEntry Expr State Event, histEvent n st -∗ Hd n e) -∗

@@ -91,7 +91,7 @@ example (Hd : Nat → Entry → IProp TestGF) (e : Entry) (h : List (HistEntry E
     regStateWith Hd ∗ historyInterp h n σ tp ⊢@{IProp TestGF}
       |==> (historyInterp h n σ tp ∗ regStateWith Hd ∗ ∃ j, regIdx j n e) := by
   iintro ⟨Hs, HI⟩
-  iapply reg_register Hd e h n σ tp $$ Hs [] HI
+  iapply regStateWith_register Hd e h n σ tp $$ Hs [] HI
   iintro %st -
   iapply he
 

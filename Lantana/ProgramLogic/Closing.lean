@@ -195,7 +195,7 @@ private theorem sep_bigSepL_persistent [Persistent R] {l : List Expr}
   · iexact Hx
 
 theorem lwp.pre_sep_persistent [Persistent R] {i : ThreadId} {E : CoPset} {e : Expr}
-    {Φ : Val → PROP} {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} :
+    {Φ : Val → PROP} {X : lwp.Family_gen Expr Val PROP} :
     R ∗ lwp.pre s X i E e Φ ⊢ lwp.pre s (fun i E e Φ => iprop(R ∗ X i E e Φ)) i E e Φ := by
   iintro ⟨#HR, Hpre⟩
   unfold lwp.pre
@@ -287,7 +287,7 @@ theorem client_bind (s : Stuckness) (J : CallSpec_gen Expr Val PROP) (K : Ectx)
       lwp.client s J (i, E, fill K e, Φ) :=
   lwp_bind K
 
-/-- The hypothesis of the closing theorem: one step against `C ∪ J` of client code against
+/-- The closing theorem at the level of one step: one step against `C ∪ J` of client code against
 `C ∪ J` is a judgment against `J` under every guarded hypothesis that contains that client code,
 if each call of `C` takes one step against `J` into it (`hC`). -/
 theorem stepAt_close
@@ -315,8 +315,8 @@ theorem lwp_close
 theorem stepAt_of_guarded {Q : Val → PROP} :
     lWP[J]⟨⊥, lwp.client s (C ∪ J)⟩ e @ s; i; E {{ Q }} ⊢
       stepAt s J (lwp.client s (C ∪ J)) (i, E, e, Q) :=
-  lwp_unfold_at.1.trans <| stepAt_monotone s J (Lattice.pi_le_iff_entails.2 fun _ =>
-    (lwp_mono_iface le_union_right).trans lwp_hyp_self) (i, E, e, Q)
+  lwp_unfold_stepAt.1.trans <| stepAt_monotone s J (Lattice.pi_le_iff_entails.2 fun _ =>
+    (lwp_spec_mono le_union_right).trans lwp_hyp_self) (i, E, e, Q)
 
 /-- Closing a call specification by guarded implementations: after its first step, the
 implementation of a call may run callbacks or call `C` again. -/
@@ -463,14 +463,14 @@ namespace Implemented
 
 theorem close (h : C.Implemented s) [hJ' : J'.Sub (C ∪ J)] :
     lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  (lwp_mono_iface hJ'.le).trans (h J i E e Φ)
+  (lwp_spec_mono hJ'.le).trans (h J i E e Φ)
 
 theorem close_empty (h : C.Implemented s) [hJ' : J'.Sub C] :
     lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} :=
-  (lwp_mono_iface (le_trans hJ'.le le_union_left)).trans (h ∅ i E e Φ)
+  (lwp_spec_mono (le_trans hJ'.le le_union_left)).trans (h ∅ i E e Φ)
 
 theorem empty : (∅ : CallSpec_gen Expr Val PROP).Implemented s :=
-  fun J _ _ _ _ => lwp_mono_iface (union_le (empty_le J) (le_refl J))
+  fun J _ _ _ _ => lwp_spec_mono (union_le (empty_le J) (le_refl J))
 
 theorem union (h₁ : C₁.Implemented s) (h₂ : C₂.Implemented s) : (C₁ ∪ C₂).Implemented s :=
   fun J i E e Φ => (h₁.close (J := C₂ ∪ J)).trans (h₂ J i E e Φ)
@@ -501,27 +501,27 @@ variable {R : Hyp_gen Expr Val PROP → PROP}
 theorem close (h : C.ImplementedBy s R) (hJ : J.Frames (R (lwp.client s (C ∪ J))))
     [hJ' : J'.Sub (C ∪ J)] :
     R (lwp.client s (C ∪ J)) ∗ lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  (sep_mono_right (lwp_mono_iface hJ'.le)).trans (h J _ (Lattice.le_refl _) hJ i E e Φ)
+  (sep_mono_right (lwp_spec_mono hJ'.le)).trans (h J _ (Lattice.le_refl _) hJ i E e Φ)
 
 theorem close_empty [BIAffine PROP] (h : C.ImplementedBy s R) [hJ' : J'.Sub C] :
     R (lwp.client s C) ∗ lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} :=
-  (sep_mono_right (lwp_mono_iface (le_trans hJ'.le le_union_left))).trans
-    (h ∅ _ (fun _ => lwp_mono_iface (union_le (le_refl C) (empty_le C))) Frames.empty i E e Φ)
+  (sep_mono_right (lwp_spec_mono (le_trans hJ'.le le_union_left))).trans
+    (h ∅ _ (fun _ => lwp_spec_mono (union_le (le_refl C) (empty_le C))) Frames.empty i E e Φ)
 
 theorem union [∀ X, Persistent (R X)] (h₁ : C₁.ImplementedBy s R) (h₂ : C₂.ImplementedBy s R)
     (hC₂ : ∀ X, C₂.Frames (R X)) : (C₁ ∪ C₂).ImplementedBy s R := by
   intro J X hX hJ i E e Φ
   have h₁₂ : C₁ ∪ C₂ ∪ J ≤ C₁ ∪ (C₂ ∪ J) := Sub.le
   have hX₁ : lwp.client s (C₁ ∪ (C₂ ∪ J)) ≤ X :=
-    Lattice.le_trans (fun _ => lwp_mono_iface (Sub.le : C₁ ∪ (C₂ ∪ J) ≤ C₁ ∪ C₂ ∪ J)) hX
+    Lattice.le_trans (fun _ => lwp_spec_mono (Sub.le : C₁ ∪ (C₂ ∪ J) ≤ C₁ ∪ C₂ ∪ J)) hX
   have hX₂ : lwp.client s (C₂ ∪ J) ≤ X :=
-    Lattice.le_trans (fun _ => lwp_mono_iface (Sub.le : C₂ ∪ J ≤ C₁ ∪ C₂ ∪ J)) hX
+    Lattice.le_trans (fun _ => lwp_spec_mono (Sub.le : C₂ ∪ J ≤ C₁ ∪ C₂ ∪ J)) hX
   iintro ⟨#HR, H⟩
   iapply h₂ J X hX₂ hJ
   iframe HR
   iapply h₁ (C₂ ∪ J) X hX₁ ((hC₂ X).union hJ)
   iframe HR
-  iapply lwp_mono_iface h₁₂ $$ H
+  iapply lwp_spec_mono h₁₂ $$ H
 
 theorem triples [∀ X, Persistent (R X)] {A : Type _}
     {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP} {call : A → Expr} {M : A → CoPset}

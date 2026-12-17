@@ -22,8 +22,9 @@ public import Lantana.ProgramLogic.CallSpec
 (bind, weakening, model updates, custody of the state interpretation) that is weakly compatible
 with the step at every `J`. A step is the postcondition of a value, or an update of the thread
 before a step of the program or a call of `J`. The hypothesis `r` is usable at once, `g` after a
-step; loops are proved by coinduction (`lwp_cofix`; in the proof mode, `lwp_coind`). The plain
-judgment is the greatest fixed point of `lwp.pre`. See `docs/program-logic.md`, §2.
+step; loops are proved by coinduction (`lwp_cofix`; in the proof mode, `lwp_coind`). `lWP[J]`
+is the greatest fixed point of `lwp.stepAt s J` (`lwp_eq_gfp`); the plain judgment, at `J = ∅`,
+that of `lwp.pre`. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -37,8 +38,9 @@ open Iris.ProgramLogic.EvContext (fill)
 open scoped NoStepIndex.Lattice
 
 /-- `Lattice.gpaco_cofix` for the candidate family that is `I x` at `a x`: the form of the loops
-of `lWP` (`lwp_cofix_indexed`). -/
-theorem Lattice.gpaco_cofix_indexed {PROP Arg A : Type _} [BI PROP]
+of `lWP` (`lwp_cofix_indexed`, its one user). A fact about the package's `Lattice.gpaco`, private
+here until the package states it. -/
+private theorem Lattice.gpaco_cofix_indexed {PROP Arg A : Type _} [BI PROP]
     {F clo : (Arg → PROP) → Arg → PROP} (hF : Lattice.Monotone F) (hclo : Lattice.Monotone clo)
     {r g : Arg → PROP} {I : A → PROP} {a : A → Arg}
     (h : ∀ g', g ≤ g' → (∀ x, I x ⊢ g' (a x)) → ∀ x, I x ⊢ Lattice.gpaco F clo r g' (a x))
@@ -272,7 +274,7 @@ theorem stepAt_empty (a : Args) : stepAt s ∅ W a ⊣⊢ pre' s W a := by
     exact (lwp.mupdAt_mono (or_elim .rfl ((CallSpec_gen.empty_call _).trans false_elim))).trans
       (lwp.mupdAt_pre he)
 
-theorem stepAt_mono_iface (h : J ≤ J') (a : Args) :
+theorem stepAt_spec_mono (h : J ≤ J') (a : Args) :
     stepAt s J W a ⊢ stepAt s J' W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
@@ -486,16 +488,16 @@ section Coind
 variable {s : Stuckness} {J J' : lwp.CallSpec_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
   {e : Expr} {Φ : Val → PROP} {r g r' g' : lwp.Hyp_gen Expr Val PROP}
 
-theorem lwp_unfold_at :
+theorem lwp_unfold_stepAt :
     lWP[J]⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢ lwp.stepAt s J (lwp.judgment s J g g) (i, E, e, Φ) :=
   BIBase.BiEntails.of_eq <| congrFun (Lattice.gpaco_bot_eq_step (lwp.stepAt_monotone s J)
     (lwp.clo_wcompatible s J)) (i, E, e, Φ)
 
-/-- At `g = ⊥`, the plain `lWP` unfolds to `lwp.pre` of itself. -/
+/-- At `r = ⊥`, the plain `lWP⟨⊥, g⟩` unfolds to `lwp.pre` of `lWP⟨g, g⟩`. -/
 theorem lwp_unfold :
     lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢
       lwp.pre s (fun i E e Φ => lWP⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ :=
-  lwp_unfold_at.trans (lwp.stepAt_empty (i, E, e, Φ))
+  lwp_unfold_stepAt.trans (lwp.stepAt_empty (i, E, e, Φ))
 
 theorem lwp_eq_gfp : lwp.client s J = Lattice.gfp (lwp.stepAt s J) :=
   Lattice.gpaco_bot (lwp.stepAt_monotone s J) (lwp.clo_wcompatible s J)
@@ -525,14 +527,14 @@ theorem lwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_monotone (lwp.stepAt_monotone s J) hr hg)
     (i, E, e, Φ)
 
-theorem lwp_mono_iface (h : J ≤ J') :
+theorem lwp_spec_mono (h : J ≤ J') :
     lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP[J']⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_mono (F := lwp.stepAt s J) (F' := lwp.stepAt s J')
     (clo := lwp.clo) (r := r) (g := g)
-    fun _ => Lattice.pi_le_iff_entails.2 (lwp.stepAt_mono_iface h)) (i, E, e, Φ)
+    fun _ => Lattice.pi_le_iff_entails.2 (lwp.stepAt_spec_mono h)) (i, E, e, Φ)
 
 theorem lwp_of_empty : lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
-  lwp_mono_iface (lwp.CallSpec_gen.empty_le J)
+  lwp_spec_mono (lwp.CallSpec_gen.empty_le J)
 
 theorem lwp_hyp_self :
     lWP[J]⟨lwp.judgment s J r g, lwp.judgment s J r g⟩ e @ s; i; E {{ Φ }} ⊢
@@ -579,8 +581,9 @@ theorem lwp_pcoind {X : lwp.Hyp_gen Expr Val PROP}
     X (i, E, e, Φ) ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   lwp_cofix (l := X) fun _ _ hl a => (h a).trans (lwp_hyp_mono (fun _ => .rfl) hl)
 
-/-- Coinduction in the proof mode (`lwp_cofix_indexed` at `□ P ∗ I x`): `g ≤ g'` is a fact, with
-which `lwp_hyp_mono` restates the judgments of the context at `g'`. -/
+/-- Coinduction in the proof mode (`lwp_cofix_indexed` with the persistent context added to
+`I x`): `g ≤ g'` is a fact, with which `lwp_hyp_mono` restates the judgments of the context at
+`g'`. -/
 theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset} {e : A → Expr}
     {Φ : A → Val → PROP} :
     □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
@@ -611,7 +614,7 @@ theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → 
 
 /-- Coinduction for the plain `lWP[J]`: a family that steps into itself or into `lWP[J]` is below
 `lWP[J]`. -/
-theorem lwp_coind_plain (Ψ : ThreadId → CoPset → Expr → (Val → PROP) → PROP)
+theorem lwp_coind_plain (Ψ : lwp.Family_gen Expr Val PROP)
     (h : ∀ i E e Φ, Ψ i E e Φ ⊢
       lwp.pre s (fun i E e Φ => iprop(Ψ i E e Φ ∨ lWP[J] e @ s ; i ; E {{ Φ }})) i E e Φ) :
     Ψ i E e Φ ⊢ lWP[J] e @ s; i; E {{ Φ }} := by

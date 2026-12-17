@@ -14,10 +14,11 @@ public import Lantana.ProgramLogic.Lifting
 
 /-! # Pure steps
 
-The lifting lemmas of the steps that keep the state and fork no thread. Such a step updates the
-token `ς i e` of the thread and the state interpretation together (`PureExecSI`); it is paid
-with one unit of fuel of the bill and with witness layers, and gives back the witnesses'
-credits (`lwp_pure_step`); `lwp_pure_step_simple` pays for `n` steps at once.
+The lifting lemmas of the steps that keep the state and fork no thread, and of an expression
+that is stuck at every state (`lwp_lift_pure_stuck`). A pure step updates the token `ς i e` of
+the thread and the state interpretation together (`PureExecSI`); it is paid with one unit of fuel
+of the bill and with witness layers, and gives back the witnesses' credits (`lwp_pure_step`);
+`lwp_pure_step_simple` pays for `n` steps at once.
 After Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
 -/
 
@@ -43,6 +44,7 @@ variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv
 /-- A pure step of thread `i` from `fill K e₁` to `fill K e₂` that emits the events `es'` updates
 the token `ς i e₁` and the state interpretation together. -/
 class PureExecSI (ς : ThreadId → Expr → PROP) (i : ThreadId) : Prop where
+  /-- Along the step, the token and the state interpretation are updated together. -/
   pureExecSI {K : Ectx} {e₁ e₂ : Expr} {σ : State} {es es' : List Event} {tp : ThreadPool Expr} :
     Language.Context (fill (Expr := Expr) K) → tp[i]? = some (fill K e₁) →
       primStep (e₁, σ) es' (e₂, σ, []) →

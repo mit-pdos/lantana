@@ -97,6 +97,7 @@ instance cert_persistent (s : Lv) (n : Nat) (τf : Nat → EventCfg Expr State E
     (e : RegEntry Lv (EventCfg Expr State Event)) : Persistent (cert (PROP := PROP) s n τf e) := by
   cases e <;> unfold cert <;> infer_instance
 
+/-- Antitone in the level: what the check at `t` certifies, it certifies at any `s ≤ t`. -/
 theorem cert_mono {s t : Lv} {n : Nat} {τf : Nat → EventCfg Expr State Event}
     {e : RegEntry Lv (EventCfg Expr State Event)} (h : s ≤ t) :
     cert t n τf e ⊢ cert (PROP := PROP) s n τf e := by
@@ -123,6 +124,7 @@ instance bundle_persistent (s : Lv) (l : List (Nat × RegEntry Lv (EventCfg Expr
     Persistent (bundle (PROP := PROP) s l n τf) := by
   unfold bundle; infer_instance
 
+/-- Antitone in the level: the bundle at `t` gives the bundle at any `s ≤ t`. -/
 theorem bundle_mono {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
     {n : Nat} {τf : Nat → EventCfg Expr State Event} (h : s ≤ t) :
     bundle t l n τf ⊢ bundle (PROP := PROP) s l n τf := by
@@ -181,8 +183,10 @@ def readsWith (s : Lv)
       (hs : s' < s) (G : TrProp (EventCfg Expr State Event)),
     regIdx j p (.record s' G) -∗ Sys n σ tp -∗ Sys n σ tp ∗ R s' hs G p)
 
-/-- The body of a record of `G` at `n` at level `s`, given the records `R` below `s`. -/
-def recordBody (s : Lv)
+/-- The body of a record of `G` at `n` at level `s`, given the records `R` below `s`: against any
+system with the one-step property at `s` that gives the records `R`, a step of the run from `n`
+satisfies `G`. Reducible, so that the proof mode sees through `record_unfold`. -/
+@[reducible] def recordBody (s : Lv)
     (R : ∀ s' : Lv, s' < s → TrProp (EventCfg Expr State Event) → Nat → PROP)
     (G : TrProp (EventCfg Expr State Event)) (n : Nat) : PROP :=
   iprop(□ ∀ (Sys : SysT Expr State PROP)
@@ -207,34 +211,23 @@ theorem record_eq (s : Lv) :
     record (PROP := PROP) s = recordBody s (fun s' _ => record s') :=
   WellFounded.fix_eq _ _ _
 
-/-- `reads s Sys`: the system gives the records below `s` that are registered. -/
-def reads (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
-  readsWith s (fun s' _ => record s') Sys
-
-/-- The unfolding of a record: what it gives against any system with the one-step property at its
-level. -/
 theorem record_unfold (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
-    record s G n = iprop(□ ∀ (Sys : SysT Expr State PROP)
-      (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
-      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep s Sys -∗ reads s Sys -∗
-    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
-    bundle s l n τf -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
-    |={⊤}=> ⌜G ⟨n, τf⟩⌝) := by
+    record (PROP := PROP) s G n = recordBody s (fun s' _ => record s') G n := by
   rw [record_eq]
-  rfl
+
+/-- `reads s Sys`: the system gives the records below `s` that are registered. Reducible, so that
+it is the `readsWith` of `record_unfold`. -/
+abbrev reads (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
+  readsWith s (fun s' _ => record s') Sys
 
 instance record_persistent (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
     Persistent (record (PROP := PROP) s G n) := by
   rw [record_unfold]; infer_instance
 
-instance reads_persistent (s : Lv) (Sys : SysT Expr State PROP) : Persistent (reads s Sys) := by
-  unfold reads readsWith; infer_instance
+instance readsWith_persistent (s : Lv)
+    (R : ∀ s' : Lv, s' < s → TrProp (EventCfg Expr State Event) → Nat → PROP)
+    (Sys : SysT Expr State PROP) : Persistent (readsWith s R Sys) := by
+  unfold readsWith; infer_instance
 
 theorem reads_elim {s s' : Lv} {Sys : SysT Expr State PROP} {G : TrProp (EventCfg Expr State Event)}
     {n j p : Nat} {σ : State} {tp : ThreadPool Expr} (hs : s' < s) :
@@ -243,6 +236,8 @@ theorem reads_elim {s s' : Lv} {Sys : SysT Expr State PROP} {G : TrProp (EventCf
   iintro #H Hj HS
   iapply H $$ %n %σ %tp %j %p %s' %hs %G Hj HS
 
+/-- Antitone in the level: a system that gives the records below `t` gives those below any
+`s ≤ t`. -/
 theorem reads_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     reads t Sys ⊢ reads s Sys := by
   unfold reads readsWith
@@ -292,6 +287,7 @@ theorem sysStep_elim {s : Lv} {Sys : SysT Expr State PROP} {h : List (HistEntry 
   iintro ⟨#H, HS⟩
   iapply H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
 
+/-- Antitone in the level: the one-step property at `t` gives it at any `s ≤ t`. -/
 theorem sysStep_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     sysStep t Sys ⊢ sysStep s Sys := by
   unfold sysStep
@@ -305,22 +301,7 @@ theorem sysStep_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
   ipureintro
   exact hs
 
-/-! ### Introducing and eliminating records -/
-
-theorem record_intro (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
-    iprop(□ ∀ (Sys : SysT Expr State PROP)
-      (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
-      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep s Sys -∗ reads s Sys -∗
-    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
-    bundle s l n τf -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
-    |={⊤}=> ⌜G ⟨n, τf⟩⌝) ⊢ record s G n := by
-  rw [record_unfold]
+/-! ### The rules of records -/
 
 theorem record_elim {s : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     {Sys : SysT Expr State PROP} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
@@ -373,6 +354,7 @@ theorem record_elim_step {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n 
   iapply record_elim_le hst hr' hs
   iframe H ST RD Hb HS
 
+/-- Monotone in the guarantee: a record of `G` is a record of any `G'` with `G ⊆ G'`. -/
 theorem record_mono {s : Lv} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
     (n : Nat) : record (PROP := PROP) s G n ⊢ record s G' n := by
   rw [record_unfold, record_unfold]
@@ -381,7 +363,7 @@ theorem record_mono {s : Lv} {G G' : TrProp (EventCfg Expr State Event)} (hG : G
   iapply fupd_mono (pure_mono (hG _)) $$ H'
 
 /-- Records are monotone in the level: a higher level assumes more of the system. -/
-theorem record_mono_rank {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+theorem record_mono_level {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     (hst : s ≤ t) : record (PROP := PROP) s G n ⊢ record t G n := by
   rw [record_unfold, record_unfold]
   iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD %hr #Hb HS
@@ -420,9 +402,9 @@ theorem record_and {s : Lv} (G₁ G₂ : TrProp (EventCfg Expr State Event)) (n 
 history and the model at any view, and gives the record of `G` at the level `s`. -/
 def guarAt (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event)) : PROP :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n)
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗ record s G n)
 
 @[inherit_doc guarAt]
 scoped notation:25 P:26 " ⊨ₜ[" s "] " G:26 => guarAt s P G
@@ -433,32 +415,32 @@ instance guarAt_persistent (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State 
 
 theorem guarAt_intro (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event)) :
     iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n) ⊢
+    historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗ record s G n) ⊢
       P ⊨ₜ[s] G :=
   .rfl
 
 theorem guarAt_elim (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
+    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗
       record s G n :=
   intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
-    (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim m).trans <|
-    (forall_elim i).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
+    (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim g).trans <|
+    (forall_elim v).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
     (forall_elim FW).trans <| (forall_elim tc).trans <| forall_elim crashed
 
 /-- The guarantee applied with the resources kept: its conclusion is persistent. -/
 theorem guarAt_elim_keep (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-    (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
-    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      record s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
+    (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P -∗
+      record s G n ∗ historyInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed ∗ P := by
   iintro #HG ⟨HI, HM, HP⟩
-  ihave #R := guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HG [HI HM HP]
+  ihave #R := guarAt_elim s P G h n σ tp g v Ω W FW tc crashed $$ HG [HI HM HP]
   · iframe HI HM HP
   iframe R HI HM HP
 

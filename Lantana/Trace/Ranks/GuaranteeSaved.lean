@@ -82,7 +82,7 @@ omit [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
 guarantee of a separating conjunction. -/
 instance (priority := high) guarOfAt_packed (P : IProp GF) {r s : GF.I} [hr : RankLe r s]
     (G : TrProp (EventCfg Expr State Event)) : GuarOfAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
-  ⟨(guarAt_packed_sep r P G).trans (guarAt_mono_rank hr.le)⟩
+  ⟨(guarAt_packed_sep r P G).trans (guarAt_mono_level hr.le)⟩
 
 omit [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
 instance (priority := high) intoGuarAt_packed (P : IProp GF) {r s : GF.I} [RankLe r s]
@@ -97,7 +97,7 @@ theorem guarAt_savedGuar_sep (γ : GName) (P : IProp GF) {r s : GF.I} [HasRank P
     iintro ⟨⟨-, %hG⟩, HP⟩
     iframe HP
     iapply hG
-  exact ((guarAt_packed_sep r P G).trans (guarAt_of_entails h)).trans (guarAt_mono_rank hrs)
+  exact ((guarAt_packed_sep r P G).trans (guarAt_of_entails h)).trans (guarAt_mono_level hrs)
 
 theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :

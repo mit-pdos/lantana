@@ -202,7 +202,7 @@ most `s`, with their guarantees at their own ranks, and store the contents under
 labels (`Spec_gen.Ranked.labels_native`): `promise_create t P Q hr hr'` for `hr : r ≤ s`,
 `hr' : r' ≤ s` the bounds on the ranks of `P` and `Q`, `promise_create_true`, and
 `promise_discharge_drop`, `promise_discharge`, `promise_discharge_mupd` with `hR : r ≤ s` the
-bound on the rank of `R`.  Each is an instance of its `_at` form by `guarAt_mono_rank`.
+bound on the rank of `R`.  Each is an instance of its `_at` form by `guarAt_mono_level`.
 
 | operation | takes | gives |
 |---|---|---|

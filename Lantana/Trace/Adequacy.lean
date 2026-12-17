@@ -10,4 +10,4 @@ public import Lantana.Trace.Adequacy.RunStep
 public import Lantana.Trace.Adequacy.Temporal
 public import Lantana.Trace.Adequacy.Safety
 
-/-! # The adequacy proof: allocation, one step, the run, and the two theorems -/
+/-! # The adequacy proof: allocation, one step, the run, and the four general theorems -/

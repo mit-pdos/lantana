@@ -195,7 +195,7 @@ libraries (`Ghost/`), the obligation model (`Obligations/`, `docs/model.md`) and
 |---|--:|---|
 | `BaseLogic.lean` | 29 | The base logic: ghost state, the fancy update, invariants and the obligation model |
 
-## `ProgramLogic` (32 files, 10495 lines)
+## `ProgramLogic` (32 files, 10508 lines)
 
 <!-- prose -->
 Languages and configurations, the obligation-forest interface, `lWP` with its coinduction, call
@@ -203,42 +203,42 @@ specifications and their closing (`docs/program-logic.md`); `Ranks.lean` gives t
 world, `Knowledge/` the claims about code and `Combined/` the claims in the tower.
 <!-- end prose -->
 
-### `Lantana/ProgramLogic/` (26 files, 9386 lines)
+### `Lantana/ProgramLogic/` (26 files, 9398 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Language.lean` | 127 | Lantana's additions to Iris-Lean's language interface |
-| `Notation.lean` | 360 | Notations for the liveness weakest precondition |
-| `CallSpec.lean` | 309 | Call specifications |
+| `Notation.lean` | 362 | Notations for the liveness weakest precondition |
+| `CallSpec.lean` | 313 | Call specifications |
 | `Configuration.lean` | 391 | Configurations, thread steps, runs, and Lantana's language as a thread system |
 | `Fairness.lean` | 119 | Declared fairness assumptions |
 | `HistoryInterp.lean` | 240 | The history of configurations and the state interpretation |
-| `TemporalRegistry.lean` | 387 | The temporal registry |
+| `TemporalRegistry.lean` | 382 | The temporal registry |
 | `TemporalClass.lean` | 132 | The ghost state of the temporal layer |
-| `OblForest.lean` | 1175 | The obligation-forest interface |
+| `OblForest.lean` | 1176 | The obligation-forest interface |
 | `ModelUpdate.lean` | 274 | The rules of the model update |
-| `OblPredicates.lean` | 367 | The rules of the obligation predicates |
+| `OblPredicates.lean` | 360 | The rules of the obligation predicates |
 | `OblWitness.lean` | 426 | Witness induction and fairness witnesses |
 | `OblForestRules.lean` | 583 | The model updates of the obligation forest |
-| `WeakestPreStep.lean` | 438 | One step of the liveness weakest precondition |
-| `WeakestPre.lean` | 634 | The liveness weakest precondition `lWP` |
+| `WeakestPreStep.lean` | 439 | One step of the liveness weakest precondition |
+| `WeakestPre.lean` | 637 | The liveness weakest precondition `lWP` |
 | `Coind.lean` | 245 | Loops by coinduction: the tactic `lwp_coind` |
-| `WeakestPreRules.lean` | 580 | The rules of the liveness weakest precondition |
+| `WeakestPreRules.lean` | 582 | The rules of the liveness weakest precondition |
 | `Call.lean` | 72 | Calls of a call specification |
-| `Lifting.lean` | 818 | Lifting lemmas |
+| `Lifting.lean` | 820 | Lifting lemmas |
 | `Closing.lean` | 547 | Closing a call specification |
 | `OwnedActions.lean` | 361 | Actions owned by threads |
-| `PureSteps.lean` | 256 | Pure steps |
+| `PureSteps.lean` | 258 | Pure steps |
 | `EctxLifting.lean` | 216 | Lifting lemmas for languages with evaluation contexts |
-| `Ranks.lean` | 308 | The program logic in the tower |
+| `Ranks.lean` | 315 | The program logic in the tower |
 | `Knowledge.lean` | 10 | Claims: code stored at a knowledge, what is known, and a family read along a key |
 | `Combined.lean` | 11 | Claims in the tower of worlds: at a rank, stored by a world, and as formulas |
 
-### `Lantana/ProgramLogic/Knowledge/` (2 files, 432 lines)
+### `Lantana/ProgramLogic/Knowledge/` (2 files, 433 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Claims.lean` | 335 | Claims: code stored at a knowledge |
+| `Claims.lean` | 336 | Claims: code stored at a knowledge |
 | `Along.lean` | 97 | A family of claims read along a key |
 
 ### `Lantana/` (1 file, 32 lines)
@@ -251,11 +251,11 @@ world, `Knowledge/` the claims about code and `Combined/` the claims in the towe
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Claims.lean` | 157 | Claims at a rank of the tower |
-| `WorldClaims.lean` | 152 | The claims of a world |
+| `Claims.lean` | 156 | Claims at a rank of the tower |
+| `WorldClaims.lean` | 153 | The claims of a world |
 | `Formula.lean` | 336 | Formulas for the live judgment |
 
-## `Trace` (35 files, 8932 lines)
+## `Trace` (35 files, 8903 lines)
 
 <!-- prose -->
 Guarantees and records, the registry of temporal formulas, the crash registry and the adequacy
@@ -263,56 +263,56 @@ proof (`docs/adequacy.md`, `docs/crash-registry.md`); `Ranks/` has the forms at 
 content and adequacy at a world.
 <!-- end prose -->
 
-### `Lantana/Trace/` (13 files, 3494 lines)
+### `Lantana/Trace/` (13 files, 3473 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `StateAtom.lean` | 58 | The state atoms |
-| `Guarantee.lean` | 498 | Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property |
-| `GuaranteeRules.lean` | 425 | Rules for temporal guarantees |
+| `Guarantee.lean` | 480 | Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property |
+| `GuaranteeRules.lean` | 427 | Rules for temporal guarantees |
 | `Knowledge.lean` | 38 | The records as stratified knowledge |
 | `TemporalFormula.lean` | 379 | Temporal formulas: the registry, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` |
-| `TemporalFormulaRules.lean` | 919 | Rules for the temporal formulas `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` |
+| `TemporalFormulaRules.lean` | 914 | Rules for the temporal formulas `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` |
 | `TemporalFormulaRun.lean` | 688 | The run: certification of the registry, and the loops that read the formulas off a run |
 | `GuaranteeInfer.lean` | 269 | Inferring guarantees |
 | `Cameras.lean` | 86 | The cameras of the temporal layer |
 | `GuaranteeRec.lean` | 88 | Guarantees of fixpoints |
-| `Adequacy.lean` | 13 | The adequacy proof: allocation, one step, the run, and the two theorems |
+| `Adequacy.lean` | 13 | The adequacy proof: allocation, one step, the run, and the four general theorems |
 | `CrashRegistry.lean` | 13 | The crash registry: the shared ghost state of a group of threads that crash together |
 | `Ranks.lean` | 20 | The trace layer at the ranks of the tower: the forms at the rank of their content |
 
-### `Lantana/Trace/Adequacy/` (5 files, 1390 lines)
+### `Lantana/Trace/Adequacy/` (5 files, 1394 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Alloc.lean` | 64 | Adequacy: allocating the ghost state |
 | `Step.lean` | 349 | Adequacy: facts about one step |
 | `RunStep.lean` | 446 | Adequacy: one step of the run |
-| `Temporal.lean` | 355 | Adequacy (Theorem 1) |
+| `Temporal.lean` | 359 | Adequacy (Theorem 1) |
 | `Safety.lean` | 176 | Adequacy: safety |
 
-### `Lantana/Trace/CrashRegistry/` (5 files, 1833 lines)
+### `Lantana/Trace/CrashRegistry/` (5 files, 1822 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Bookkeeping.lean` | 531 | The bookkeeping of a crash registry |
-| `Basic.lean` | 590 | The crash registry: definitions, opening, starting and the guarantee |
+| `Basic.lean` | 578 | The crash registry: definitions, opening, starting and the guarantee |
 | `Crash.lean` | 261 | The crash registry: the crash of a group |
-| `Operations.lean` | 400 | The crash registry: the members' operations |
+| `Operations.lean` | 401 | The crash registry: the members' operations |
 | `Traces.lean` | 51 | The crash registry: response properties from its reading |
 
-### `Lantana/Trace/Ranks/` (11 files, 2195 lines)
+### `Lantana/Trace/Ranks/` (11 files, 2194 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `AtWorld.lean` | 69 | The classes of the trace layer at a world |
 | `Guarantee.lean` | 47 | Guarantees at the rank of the content |
-| `Adequacy.lean` | 438 | Adequacy at a world, with a resource of a rank |
-| `GuaranteeRules.lean` | 113 | Rules for temporal guarantees at the rank of the content |
+| `Adequacy.lean` | 439 | Adequacy at a world, with a resource of a rank |
+| `GuaranteeRules.lean` | 114 | Rules for temporal guarantees at the rank of the content |
 | `TemporalFormula.lean` | 230 | Temporal formulas at the rank of the content: `alwaysI`, `untilI`, `finallyI`, `untilIDone` |
-| `TemporalFormulaRules.lean` | 570 | Rules for the temporal formulas at the rank of the content |
+| `TemporalFormulaRules.lean` | 565 | Rules for the temporal formulas at the rank of the content |
 | `TemporalFormulaRun.lean` | 106 | The guarantees of the temporal formulas at the rank of the content |
-| `CrashRegistry.lean` | 255 | The crash registry at the ranks of the tower |
+| `CrashRegistry.lean` | 257 | The crash registry at the ranks of the tower |
 | `GuaranteeInfer.lean` | 149 | Inferring guarantees: the temporal formulas |
 | `GuaranteeRec.lean` | 52 | Guarantees of fixpoints at the rank of the content |
 | `GuaranteeSaved.lean` | 166 | Temporal formulas in ghost state |
@@ -586,21 +586,21 @@ The entry of the budget tree.
 |---|--:|---|
 | `Budget.lean` | 20 | Budgets |
 
-## `Examples` (29 files, 4707 lines)
+## `Examples` (29 files, 4708 lines)
 
 <!-- prose -->
 Developments at one world beside the case studies: each foundation alone and their meeting
 (`Foundations/`), and languages whose steps emit events or crash threads.
 <!-- end prose -->
 
-### `Lantana/Examples/Foundations/` (8 files, 1295 lines)
+### `Lantana/Examples/Foundations/` (8 files, 1296 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Storage.lean` | 77 | Higher-order storage, by ranks alone |
 | `Claims.lean` | 190 | Claims over an abstract model, on the side of knowledge |
 | `ClaimsFlat.lean` | 68 | Claims at the flat model |
-| `Callback.lean` | 363 | A reentrant callback, by knowledge alone |
+| `Callback.lean` | 364 | A reentrant callback, by knowledge alone |
 | `ClaimsTower.lean` | 79 | Claims at a rank of the tower |
 | `CallbackFlat.lean` | 134 | The reentrant callback at the flat model |
 | `CallbackTower.lean` | 185 | The reentrant callback at a rank of the tower |

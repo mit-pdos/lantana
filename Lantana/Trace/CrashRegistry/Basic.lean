@@ -164,18 +164,6 @@ theorem members_update (γ : Names) (js js' : List ThreadId) :
   imodintro
   iframe H₁ H₂
 
-omit [DecGS PROP K] in
-theorem members_alloc (js : List ThreadId) :
-    ⊢@{PROP} |==> ∃ γm : GName, (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) ∗
-      (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) := by
-  imod ghost_var_alloc (G := GS) (js.map Member.mk) with ⟨%γm, H⟩
-  imodintro
-  iexists γm
-  have h := ghost_var_split (PROP := PROP) (G := GS) γm (js.map Member.mk) (Qp.half 1)
-    (Qp.half 1)
-  rw [Qp.half_add_half] at h
-  iapply h $$ H
-
 end Records
 
 /-- The record of the children of node `p`, a member thread or a promise, as `K`: exclusive, and
@@ -428,7 +416,7 @@ theorem guarAt_content : ⊢ content S γ ⊨ₜ[Level.succ s] spec S := by
       iintro ⟨Hl, Hk⟩
       iframe Hl Hk
     iapply guarAt_sep $$ [] []
-    · iapply guarAt_mono_rank (Level.le_succ s)
+    · iapply guarAt_mono_level (Level.le_succ s)
       iapply S.guar_link tags
     iapply guarAt_mono (P := iprop(∀ k t, ⌜get? tags k = some t⌝ →
         ∃ (P Q : PROP) (c : K) (_ : Stored (Obl.content k P (untilDischarged s k (S.goal t))) c),
@@ -449,7 +437,7 @@ theorem guarAt_content : ⊢ content S γ ⊨ₜ[Level.succ s] spec S := by
     iapply guarAt_exists_ghost
     iintro %hc
     iapply guarAt_untilIGuar (Level.lt_succ s)
-  · iapply guarAt_mono_rank (Level.le_succ s)
+  · iapply guarAt_mono_level (Level.le_succ s)
     iapply S.guar_dead
 
 end Guarantee
@@ -498,7 +486,7 @@ theorem alloc (js : List ThreadId) :
       [∗list] j ∈ js, kids γ (.thread j) ∅ := by
   iintro Hjs
   icases persistent_entails_left (nodup_of_nodes js) $$ Hjs with ⟨Hjs, %hjs⟩
-  imod members_alloc (PROP := PROP) js with ⟨%γm, Hm₁, Hm₂⟩
+  imod ghost_var_alloc_halves (PROP := PROP) (G := GS) (js.map Member.mk) with ⟨%γm, Hm₁, Hm₂⟩
   imod ghost_map_alloc_empty (G := GS) (K := OblId) (V := Tag × Parent) (H := OblMap)
     with ⟨%γr, Hr⟩
   imod ghost_map_alloc (G := GS) (initKids js) with ⟨%γc, Hc, Hks⟩

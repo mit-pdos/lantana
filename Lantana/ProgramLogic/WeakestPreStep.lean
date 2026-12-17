@@ -14,14 +14,15 @@ module
 public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
+public import Lantana.ProgramLogic.CallSpec
 
 /-! # One step of the liveness weakest precondition
 
-The ghost state of the judgment (`LantanaGS_gen`) and the parts of one step of `lWP`: an update
-of the thread (`lwp.mupdAt`), a model update that may read the pool in which the thread runs,
-and one step of the program in phases (`lwp.step`); `lwp.pre` is the postcondition of a value
-or a step. Both are monotone, absorb the updates of the thread and bind evaluation contexts.
-See `docs/program-logic.md`, §2.
+The ghost state of the judgment (`LantanaGS_gen`) and the parts of one step of `lWP`: the
+update of a thread (`lwp.mupdAt`), a model update that may read the pool in which the thread
+runs; one step of the program in phases (`lwp.step`); and `lwp.pre`, the postcondition of a
+value or a step. `lwp.step` and `lwp.pre` are monotone, absorb the updates of the thread and
+bind evaluation contexts. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -70,7 +71,7 @@ def lwp.mupdAt (i : ThreadId) (E : CoPset) (e : Expr) (X : PROP) : PROP :=
 
 section mupdAt
 
-variable {s : Stuckness} {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
+variable {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
 
 theorem lwp.mupdAt_wand :
     (X -∗ Y) ⊢ lwp.mupdAt i E e X -∗ lwp.mupdAt i E e Y := by
@@ -250,7 +251,7 @@ theorem lwp.liftTerm_of_done (j : ThreadId) (v : Val) :
 /-- One unfolding of `lWP`: the postcondition of a value, or one step after which the thread and
 the forked threads continue. -/
 def lwp.pre (s : Stuckness)
-    (wp : ThreadId → CoPset → Expr → (Val → PROP) → PROP)
+    (wp : lwp.Family_gen Expr Val PROP)
     (i : ThreadId) (E : CoPset) (e₁ : Expr) (Φ : Val → PROP) : PROP :=
   match toVal e₁ with
   | some v => iprop(|={E}=>m Φ v)
@@ -260,7 +261,7 @@ def lwp.pre (s : Stuckness)
         [∗list] j ↦ ef ∈ efs, wp (len + j) ⊤ ef (lwp.liftTerm (len + j) L.forkPost))
 
 theorem lwp.pre_mono {s : Stuckness}
-    {X Y : ThreadId → CoPset → Expr → (Val → PROP) → PROP} :
+    {X Y : lwp.Family_gen Expr Val PROP} :
     □ (∀ i E e Φ, X i E e Φ -∗ Y i E e Φ) ⊢
       ∀ i E e Φ, lwp.pre s X i E e Φ -∗ lwp.pre s Y i E e Φ := by
   iintro #H %i %E %e %Φ Hpre
@@ -277,13 +278,13 @@ theorem lwp.pre_mono {s : Stuckness}
       iapply H $$ Hef
 
 theorem lwp.pre_of_toVal_some {s : Stuckness}
-    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {X : lwp.Family_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → PROP} {v : Val} (he : toVal e = some v) :
     lwp.pre s X i E e Φ = iprop(|={E}=>m Φ v) := by
   simp only [lwp.pre, he]
 
 theorem lwp.pre_of_toVal_none {s : Stuckness}
-    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {X : lwp.Family_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → PROP} (he : toVal e = none) :
     lwp.pre s X i E e Φ = lwp.step s i E e fun e₂ len efs =>
       iprop(X i E e₂ Φ ∗
@@ -291,7 +292,7 @@ theorem lwp.pre_of_toVal_none {s : Stuckness}
   simp only [lwp.pre, he]
 
 theorem lwp.mupd_pre {s : Stuckness}
-    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {X : lwp.Family_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → PROP} : (|={E}=>m lwp.pre s X i E e Φ) ⊢ lwp.pre s X i E e Φ := by
   unfold lwp.pre
   iintro H
@@ -310,7 +311,7 @@ theorem lwp.mupd_pre {s : Stuckness}
     iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
 theorem lwp.pre_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂)
-    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {X : lwp.Family_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
     {e : Expr} {Φ : Val → PROP} : lwp.pre s₁ X i E e Φ ⊢ lwp.pre s₂ X i E e Φ := by
   unfold lwp.pre
   cases toVal e with
@@ -392,7 +393,7 @@ theorem lwp.step_bind (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)]
 /-- `lwp.pre` under an evaluation context `K`, at a larger mask, with a frame `F`, into a larger
 family (`hmono`), when the continuation with the frame is carried into the context (`hX`). -/
 theorem lwp.pre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {s : Stuckness}
-    {X Y : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E' E : CoPset}
+    {X Y : lwp.Family_gen Expr Val PROP} {i : ThreadId} {E' E : CoPset}
     {e : Expr} {Ψ Φ : Val → PROP} {F : PROP} (he : toVal e = none) (hE : E' ⊆ E)
     (hX : ∀ e₂, X i E' e₂ Ψ ∗ F ⊢ Y i E (fill K e₂) Φ)
     (hmono : ∀ j E e Φ, X j E e Φ ⊢ Y j E e Φ) :
@@ -427,7 +428,7 @@ theorem lwp.mupdAt_step {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
   iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
 theorem lwp.mupdAt_pre {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
-    {Z : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {Φ : Val → PROP} (he : toVal e = none) :
+    {Z : lwp.Family_gen Expr Val PROP} {Φ : Val → PROP} (he : toVal e = none) :
     lwp.mupdAt i E e (lwp.pre s Z i E e Φ) ⊢
       lwp.pre s Z i E e Φ := by
   rw [lwp.pre_of_toVal_none he]

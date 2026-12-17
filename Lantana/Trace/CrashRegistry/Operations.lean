@@ -107,11 +107,12 @@ theorem own_discharged_false :
 
 /-! ## The promises -/
 
+variable (t P Q) in
 /-- A promise with tag `t` and the formulas `P`, `Q`, whose content for the obligation `k` is
 stored under the label `c k` of the group, made below the node `p` by its children's record: the
 model's children predicate of `p` out, for `Obl.new`, and back with the new obligation `k`, which
 becomes the promise and was not registered before. -/
-theorem promise_create_at (t : Tag) (P Q : PROP) {c : OblId → Lab}
+theorem promise_create_at {c : OblId → Lab}
     [∀ k, Stored (Obl.content k P (untilDischarged s k (S.goal t))) (c k)]
     (hc : ∀ k, S.labels (c k)) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗

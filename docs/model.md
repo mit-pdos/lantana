@@ -143,7 +143,7 @@ the pool) and the *crash map* `crashed : ThreadId → Prop`, which says which th
 takes to be crashed.  For a crashed thread `i < tc`, the invariant holds its node,
 `OForest.crashedInv crashed i`.  As the children fragment is exclusive,
 nobody can then add a child below `i`, and as its children are empty, `i` owns no obligation
-(`oforest_crashed_owned`, `Th.crashed_modelInterp_not_owner`).  Its bill can be emptied against
+(`oforest_crashed_owned`, `modelInterp_not_owner_of_crashed`).  Its bill can be emptied against
 those children (`oforest_bill_crashed`), so its step pays for nothing
 (`OPreds.mprog_step_crashed`; in the interface `step_progress_crashed`).
 

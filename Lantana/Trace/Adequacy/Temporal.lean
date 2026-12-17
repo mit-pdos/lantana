@@ -87,8 +87,8 @@ theorem sysStep_lwp (s : Lv) :
   sysStep_sysOf physStep_lwp s
 
 /-- The program logic from position `n` of a fair run: the user's model update gives a resource
-`P`, of any rank, that guarantees `G` at some rank `s`, and the `lWP`s of the threads. -/
-theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Nat}
+`P` that guarantees `G` at some level `s`, and the `lWP`s of the threads. -/
+theorem lwp_adequacy_from {h : List (HistEntry Expr State Event)} {n : Nat}
     {σ : State} {tp : ThreadPool Expr} (Ψ : ThreadId → Val → PROP) {g : List MEvent}
     {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → EventCfg Expr State Event}
@@ -149,21 +149,31 @@ theorem mupd_exists_guarAt_true (Q : PROP) :
 
 end Lwp
 
-/-- The pieces of the initial threads in the premise of the adequacy theorems, when no initial
-thread is crashed. -/
-theorem init_threads_of_not_crashed {Expr State Event Val : Type} [Language Expr State Event Val]
-    [Crash Expr State Event Val] {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-    {Idx : Type} [ModelGS_gen Idx GS] {σ : State}
-    {tp : ThreadPool Expr} (h : ∀ j, ¬ Cfg.Crashed (tp, σ) j) :
-    ([∗list] j ∈ List.range tp.length,
-        (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{PROP}
+/-! ## The premise -/
+
+section Pieces
+variable {Expr State Event Val : Type} [Language Expr State Event Val] [Crash Expr State Event Val]
+  {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] {Idx : Type}
+  [ModelGS_gen Idx GS]
+
+/-- The pieces of the initial threads of `tp` at the state `σ`, which adequacy hands to its
+premise: each thread's empty bill and, unless it is crashed, its running handle and empty
+children. Reducible, so that the proof mode sees the list through it. -/
+abbrev initPieces (σ : State) (tp : ThreadPool Expr) : PROP :=
+  iprop([∗list] j ∈ List.range tp.length,
+    (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅)
+
+/-- The pieces of the initial threads when no initial thread is crashed. -/
+theorem init_threads_of_not_crashed {σ : State} {tp : ThreadPool Expr}
+    (h : ∀ j, ¬ Cfg.Crashed (tp, σ) j) :
+    initPieces σ tp ⊢@{PROP}
       [∗list] j ∈ List.range tp.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅ :=
   BigSepL.bigSepL_mono fun {_ j} _ => by
     iintro ⟨H, Hc⟩
     iframe Hc
     iapply H $$ %(h j)
 
-/-! ## The premise -/
+end Pieces
 
 /-- The premise of the adequacy theorems: from the pieces of the initial threads and the counts,
 basic updates give a decoder and, at it, a state interpretation, postconditions `Ψ` with `φ Ψ`,
@@ -178,9 +188,7 @@ Irreducible, so that an argument `.ofDec h` or `.ofEarlySI h` elaborates against
     [Fairness.Assumptions Idx Expr State] (σ : State) (tp : ThreadPool Expr)
     (G : TrProp (EventCfg Expr State Event)) (φ : (ThreadId → Val → PROP) → Prop) : Prop :=
   ∀ [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS],
-    ⊢@{PROP} ([∗list] j ∈ List.range tp.length,
-        (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
-      Fair.counts (fun (_ : Idx) => some 0) ==∗
+    ⊢@{PROP} initPieces σ tp -∗ Fair.counts (fun (_ : Idx) => some 0) ==∗
       ∃ D : DecGS PROP K, letI := D; iprop(|={⊤}=>
         ∃ (SI : StateInterp_gen Expr State Event PROP) (forkPost : ThreadId → Val → PROP)
           (Ψ : ThreadId → Val → PROP),
@@ -220,9 +228,7 @@ theorem AdequacyPremise.mono {φ' : (ThreadId → Val → PROP) → Prop} (hφ :
 /-- The premise from its form at a decoder given before. -/
 theorem AdequacyPremise.ofDec [DecGS PROP K] :
     (∀ [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS],
-      ⊢@{PROP} ([∗list] j ∈ List.range tp.length,
-          (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
-        Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
+      ⊢@{PROP} initPieces σ tp -∗ Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
         ∃ (SI : StateInterp_gen Expr State Event PROP) (forkPost : ThreadId → Val → PROP)
           (Ψ : ThreadId → Val → PROP),
           let _ : LantanaGS_gen Expr State Event Val Lv PROP :=
@@ -248,9 +254,7 @@ theorem AdequacyPremise.ofEarlySI
           let _ : LantanaGS_gen Expr State Event Val Lv PROP :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(⌜φ Ψ⌝ ∧ stateInterp σ [] tp ∗
-            (([∗list] j ∈ List.range tp.length,
-                (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
-              Fair.counts (fun (_ : Idx) => some 0) -∗
+            (initPieces σ tp -∗ Fair.counts (fun (_ : Idx) => some 0) -∗
               |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] G) ∗ P ∗
                 (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}))))) :
     AdequacyPremise σ tp G φ := by
@@ -349,7 +353,7 @@ theorem lwp_adequacy_temporal_gen {Expr State Event Val Ectx : Type}
   subst hpos
   refine hGR _ (h.run ⟨0, τf⟩ hbeh hfair hhold rfl hinit fun _ _ _ Ψ _ hr => ?_)
   iintro HH HM HW
-  iapply lwp_adequacy_internal_at Ψ G hr
+  iapply lwp_adequacy_from Ψ G hr
   iframe HH HM HW
 
 end Lantana

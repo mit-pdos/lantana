@@ -127,22 +127,23 @@ instance body_stored [h : RankLe b (Rank.succ r)] :
     Stored (D := W.dec (W.known s J)) (W.body (W.known s J) r u) (GF.label r u) :=
   Stored.mk (D := W.dec (W.known s J)) (dec_label_known h.le)
 
-variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {g h : lwp.Hyp Expr Val GF}
-
+variable (c) in
 /-- Use: at the invariant state at what is known, a claim that is known, from its precondition,
 is client code against the ambient call specification. -/
-theorem known_lwp (c : C) (i : ThreadId) :
+theorem known_lwp (i : ThreadId) :
     letI := W.invGS s J
     W.known s J c ∗ W.family.pre (W.known s J) c i ⊢
       lwp.client s J (i, W.family.mask c, W.family.expr c, W.family.post (W.known s J) c i) :=
   known_consistent.client c i
+
+variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {r₁ g₁ : lwp.Hyp Expr Val GF}
 
 /-- Running a claim that is known, at the invariant state at what is known. -/
 theorem known_lwp_run [J.Sub J'] (hE : W.family.mask c ⊆ E) :
     letI := W.invGS s J
     W.known s J c ∗ W.family.pre (W.known s J) c i ⊢
       (∀ v, W.family.post (W.known s J) c i v -∗ Φ v) -∗
-        lWP[J']⟨g, h⟩ (W.family.expr c) @ s; i; E {{ Φ }} :=
+        lWP[J']⟨r₁, g₁⟩ (W.family.expr c) @ s; i; E {{ Φ }} :=
   known_consistent.lwp_run hE
 
 end Known

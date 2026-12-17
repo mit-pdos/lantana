@@ -66,7 +66,7 @@ namespace lwp.Claims
 
 theorem Along.valid (h : A'.Along A key G) (c : C') :
     A'.valid s J (fun c => G (key c)) c ⊢ A.valid s J G (key c) := by
-  have hle : A'.iface J (fun c => G (key c)) ≤ A.iface J G :=
+  have hle : A'.spec J (fun c => G (key c)) ≤ A.spec J G :=
     lwp.CallSpec_gen.union_mono h.runSpec_le (lwp.CallSpec_gen.le_refl J)
   have hpost : ∀ i, A'.post (fun c => G (key c)) c i = A.post G (key c) i :=
     fun i => funext (h.post_eq c i)
@@ -75,7 +75,7 @@ theorem Along.valid (h : A'.Along A key G) (c : C') :
   simp only [h.pre_eq, h.expr_eq, h.mask_eq, hpost]
   letI := A.dec G
   exact forall_mono fun i => wand_mono_right (lwp_hyp_mono (fun _ => .rfl)
-    fun _ => lwp_mono_iface hle)
+    fun _ => lwp_spec_mono hle)
 
 theorem Along.consistent (h : A'.Along A key G) (hG : A.Consistent s J G) :
     A'.Consistent s J fun c => G (key c) := by
@@ -88,7 +88,7 @@ theorem Along.consistent (h : A'.Along A key G) (hG : A.Consistent s J G) :
   simp only [h.pre_eq, h.expr_eq, h.mask_eq, hpost]
   letI := A.dec G
   exact forall_mono fun i => wand_mono_right (lwp_hyp_mono (fun _ => .rfl)
-    fun _ => hG.lwp_close.trans (lwp_mono_iface lwp.CallSpec_gen.le_union_right))
+    fun _ => hG.lwp_close.trans (lwp_spec_mono lwp.CallSpec_gen.le_union_right))
 
 end lwp.Claims
 

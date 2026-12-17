@@ -40,12 +40,12 @@ variable {N : Namespace} {P : IProp GF} {s t : GF.I} [HasRank P s]
 
 theorem guarAt_alwaysIAs {V : IProp GF} {r : GF.I} [HasRank V r] (hst : s < t) :
     ⊢ alwaysIAs N P V ⊨ₜ[t] □ₜ TrProp.canon V := by
-  rw [alwaysIAs_eq]
+  rw [alwaysIAs_unfold]
   exact guarAt_alwaysIGuarAt hst
 
 theorem guarAt_alwaysI (hst : s < t) :
     ⊢ alwaysI N P ⊨ₜ[t] □ₜ TrProp.canon P := by
-  rw [alwaysI_eq]
+  rw [alwaysI_unfold]
   exact guarAt_alwaysIGuarAt hst
 
 theorem guarAt_alwaysIAs_valid {V : IProp GF} {r : GF.I} [HasRank V r]
@@ -66,7 +66,7 @@ variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s t : GF.I}
 
 theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : max r r' < t) :
     ⊢ untilI N k q P Q ⊨ₜ[t] (TrProp.canon P Uₜ TrProp.canon Q) := by
-  rw [untilI_eq]
+  rw [untilI_unfold]
   exact guarAt_untilIGuar hst
 
 theorem guarAt_untilI_valid [HasRank P r] [HasRank Q r']
@@ -78,7 +78,7 @@ theorem guarAt_untilI_valid [HasRank P r] [HasRank Q r']
 
 theorem guarAt_untilIDone [HasRank Q r'] (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event)) :
     ⊢ untilIDone k Q ⊨ₜ[t] (G₁ Uₜ TrProp.canon Q) := by
-  rw [untilIDone_eq]
+  rw [untilIDone_unfold]
   exact guarAt_untilIDoneGuar h G₁
 
 theorem guarAt_untilIDone_finally [HasRank Q r'] (h : r' ≤ t) :

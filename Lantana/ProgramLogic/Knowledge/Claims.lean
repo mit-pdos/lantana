@@ -76,7 +76,7 @@ abbrev runSpec (G : C → PROP) : lwp.CallSpec_gen Expr Val PROP :=
 
 /-- The call specification of the judgment relative to the knowledge `G`: the runs of `G`
 joined with the ambient call specification `J`. -/
-abbrev iface (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) :
+abbrev spec (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) :
     lwp.CallSpec_gen Expr Val PROP :=
   A.runSpec G ∪ J
 
@@ -102,16 +102,16 @@ variable {C : Type _} (A : lwp.Claims Expr Val PROP K C)
 
 /-- The claim `c` is valid at the knowledge `G`, for the stuckness `s` and against the ambient
 call specification `J`: from its precondition, its expression takes one step against `J` into
-client code against `A.iface J G`, at the decoder at `G`. -/
+client code against `A.spec J G`, at the decoder at `G`. -/
 def valid (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
   letI := A.dec G
   iprop(∀ i, A.pre G c i -∗
-    lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
+    lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
 
 theorem valid_eq (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) :
     A.valid s J G c = letI := A.dec G
       iprop(∀ i, A.pre G c i -∗
-        lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :=
+        lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :=
   rfl
 
 /-- The knowledge `G` is consistent: each of its claims is valid at it. -/
@@ -124,18 +124,18 @@ variable {A} {s : Stuckness} {J J' : lwp.CallSpec_gen Expr Val PROP} {G : C → 
 theorem valid_elim (i : ThreadId) :
     letI := A.dec G
     A.valid s J G c ⊢ A.pre G c i -∗
-      lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }} :=
+      lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }} :=
   letI := A.dec G
   forall_elim (Ψ := fun i => iprop(A.pre G c i -∗
-    lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})) i
+    lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})) i
 
 theorem valid_lwp (i : ThreadId) :
     letI := A.dec G
     A.valid s J G c ∗ A.pre G c i ⊢
-      lwp.client s (A.iface J G) (i, A.mask c, A.expr c, A.post G c i) :=
+      lwp.client s (A.spec J G) (i, A.mask c, A.expr c, A.post G c i) :=
   letI := A.dec G
   (wand_elim (valid_elim i)).trans <|
-    (lwp_mono_iface lwp.CallSpec_gen.le_union_right).trans <|
+    (lwp_spec_mono lwp.CallSpec_gen.le_union_right).trans <|
       (lwp_hyp_mono (fun a => Lattice.pi_le_iff_entails.1 (Lattice.bot_le _) a)
         fun _ => .rfl).trans (lwp_hyp_self (r := ⊥) (g := ⊥))
 
@@ -171,12 +171,12 @@ theorem lwp_run [h : (A.runSpec G).Sub J'] (hE : A.mask c ⊆ E) :
       lWP[J']⟨r, g⟩ (A.expr c) @ s; i; E {{ Φ }} :=
   A.lwp_run_le h.le hE
 
-/-- Why validity has a guard: against `A.iface J G`, a claim of `G` runs itself, so without the
+/-- Why validity has a guard: against `A.spec J G`, a claim of `G` runs itself, so without the
 step of `lwp.Claims.valid` every knowledge would be consistent, a knowledge that holds a claim
 about a stuck expression included. -/
 theorem lwp_of_claim :
     letI := A.dec G
-    G c ∗ A.pre G c i ⊢ lwp.client s (A.iface J G) (i, A.mask c, A.expr c, A.post G c i) := by
+    G c ∗ A.pre G c i ⊢ lwp.client s (A.spec J G) (i, A.mask c, A.expr c, A.post G c i) := by
   letI := A.dec G
   iintro H
   iapply A.lwp_run Std.LawfulSet.subset_refl $$ H
@@ -189,7 +189,7 @@ theorem lwp_of_claim :
 claim is the guarded judgment of its validity). -/
 theorem Consistent.lwp_close (hG : A.Consistent s J G) {e : Expr} :
     letI := A.dec G
-    lWP[A.iface J G] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
+    lWP[A.spec J G] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
   letI := A.dec G
   refine lwp.CallSpec_gen.lwp_close_guarded fun i E e Q => ?_
   rw [runSpec_spec]
@@ -216,7 +216,7 @@ theorem Consistent.lwp_run (hG : A.Consistent s J G) [J.Sub J'] (hE : A.mask c �
   iapply lwp_mask_mono hE
   iapply lwp_wand $$ [H] HΦ
   iapply lwp_plain
-  iapply lwp_mono_iface (lwp.CallSpec_gen.Sub.le (C := J) (J := J'))
+  iapply lwp_spec_mono (lwp.CallSpec_gen.Sub.le (C := J) (J := J'))
   iapply hG.client c i $$ H
 
 /-! ## What is known -/
@@ -263,7 +263,7 @@ theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
     (c' : C') : X c' ⊢ A.known s J (ι c') :=
   NoStepIndex.known_coind_map ι h c'
 
-/-- Coinduction for one claim. -/
+/-- Coinduction for one claim: the package's `NoStepIndex.known_fix` for the family. -/
 theorem known_fix {P : PROP} (h : ∀ G, A.Global s J G → (P ⊢ G c) → P ⊢ A.valid s J G c) :
     P ⊢ A.known s J c :=
   NoStepIndex.known_fix h
@@ -306,14 +306,15 @@ theorem known_consistent : A.Consistent s J (A.known s J) := fun c =>
 
 /-- A family inside a larger knowledge: what is known for a validity `V` is consistent for the
 family `A` when `V` at it entails the validity of `A`. -/
-theorem consistent_known_of {V : (C → PROP) → C → PROP}
+theorem consistent_known_of_le {V : (C → PROP) → C → PROP}
     (h : ∀ c, V (Lattice.known V) c ⊢ A.valid s J (Lattice.known V) c) :
     A.Consistent s J (Lattice.known V) :=
   fun c => (Lattice.known_consistent (V := V) c).trans (h c)
 
+variable (c) in
 /-- Use: a claim that is known, from its precondition, is client code against `J`, at the decoder
 at what is known. -/
-theorem known_lwp (c : C) (i : ThreadId) :
+theorem known_lwp (i : ThreadId) :
     letI := A.dec (A.known s J)
     A.known s J c ∗ A.pre (A.known s J) c i ⊢
       lwp.client s J (i, A.mask c, A.expr c, A.post (A.known s J) c i) :=

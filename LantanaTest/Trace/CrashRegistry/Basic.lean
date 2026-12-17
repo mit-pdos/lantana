@@ -129,7 +129,7 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
     [HasRank Q r'] (p : Parent) (K : OblIds) (hk : k ∈ K) (E : CoPset) (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) (Event := Event) N k 1 P Q ∗ Par.kids p K ∗
       oblKids k ∅ ∗ Q ⊢ |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
-  rw [untilI_eq]
+  rw [untilI_unfold]
   iintro ⟨U, Kp, Kk, HQ⟩
   icases untilIGuar_split $$ U with ⟨Oa, #U⟩
   iapply untilIGuarPers_discharge_drop p K hN hk $$ U Oa Kp Kk [] HQ
@@ -142,7 +142,7 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
     untilI (Expr := Expr) (State := State) (Event := Event) N k 1 P Q ⊢
       |={E, E \ ↑N}=> untilI (Expr := Expr) (State := State) (Event := Event) N k 1 P Q ∗
         (P ∗ (P ={E \ ↑N, E}=∗ True)) := by
-  rw [untilI_eq]
+  rw [untilI_unfold]
   iintro U
   icases untilIGuar_split $$ U with ⟨Oa, #U⟩
   imod untilIGuarPers_acc hN $$ U Oa with ⟨Oa, H⟩

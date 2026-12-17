@@ -34,12 +34,11 @@ universe u
 section Decoder
 
 variable {GF : WorldSig.{u}} {C : Type _}
-  (body : (C → IProp GF) → (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.F r) → IProp GF)
+  (body : (C → IProp GF) → (r : GF.I) → GF.LabelAt r → IProp GF)
 
 /-- The interpretation at the knowledge `G` that floors the body of a label of rank `r` at
 `Rank.succ r`. -/
-def floorInterp (G : C → IProp GF) (r : GF.I) (u : GF.U (Carrier (GRes GF.G) GF.F r)) :
-    IProp GF :=
+def floorInterp (G : C → IProp GF) (r : GF.I) (u : GF.LabelAt r) : IProp GF :=
   floor (Rank.succ r) (body G r u)
 
 /-- The floored interpretation is stratified at every knowledge. -/
@@ -55,7 +54,7 @@ instance readsNative_floorInterp (G : C → IProp GF) [ReadsNative (body G)] :
 /-- The invariant state at the knowledge `G`: the floored interpretation of the bodies. -/
 abbrev floorInvGS (G : C → IProp GF) [ReadsNative (body G)] : InvGS GF := ⟨floorInterp body G⟩
 
-theorem floorInterp_of_fits {G : C → IProp GF} {r : GF.I} {u : GF.U (Carrier (GRes GF.G) GF.F r)}
+theorem floorInterp_of_fits {G : C → IProp GF} {r : GF.I} {u : GF.LabelAt r}
     (h : Fits (Rank.succ r) (body G r u)) : floorInterp body G r u = body G r u :=
   floor_of_fits h
 
@@ -128,7 +127,7 @@ knowledge that fits at `b` the body of a label of rank `r` with `b ≤ Rank.succ
 `Rank.succ r`. -/
 structure FloorsAt (b : GF.I) where
   /-- The bodies of the labels at a knowledge. -/
-  body : (C → IProp GF) → (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.F r) → IProp GF
+  body : (C → IProp GF) → (r : GF.I) → GF.LabelAt r → IProp GF
   /-- The bodies read a native label as its lift. -/
   [readsNative : ∀ G, ReadsNative (body G)]
   /-- The decoder at a knowledge floors the bodies. -/
@@ -140,15 +139,15 @@ structure FloorsAt (b : GF.I) where
 omit [Crash Expr State Event Val] in
 /-- The floors disappear at a knowledge that fits at `b`. -/
 theorem FloorsAt.dec_of_fits (hA : A.FloorsAt b) (hG : FitsAll b G) {r : GF.I}
-    {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
-    (A.dec G).dec ⟨r, u⟩ = hA.body G r u := by
+    {u : GF.LabelAt r} (hr : b ≤ Rank.succ r) :
+    (A.dec G).dec (GF.label r u) = hA.body G r u := by
   rw [hA.dec_eq]
   exact floorInterp_of_fits hA.body (hA.fits_body _ hG r u hr)
 
 /-- The floors disappear at what is known at `b`. -/
 theorem FloorsAt.dec_knownAt (hA : A.FloorsAt b) {r : GF.I}
-    {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
-    (A.dec (A.knownAt b s J)).dec ⟨r, u⟩ = hA.body (A.knownAt b s J) r u := by
+    {u : GF.LabelAt r} (hr : b ≤ Rank.succ r) :
+    (A.dec (A.knownAt b s J)).dec (GF.label r u) = hA.body (A.knownAt b s J) r u := by
   rw [hA.dec_eq]
   exact floorInterp_of_fits hA.body (hA.fits_body _ fits_knownAt r u hr)
 

@@ -44,7 +44,7 @@ them.  `regIdx j p e` says that `e` is the entry `j` of the registry, registered
 An always entry holds the invariant of a label and the guarantee at `s` of what the decoder reads
 the label as; an until entry holds the obligation invariant of a content stored under a label and
 the guarantee at `s` of its left side; a record entry holds the record itself (§2).  The program
-logic threads this state, so registering an entry is a ghost update (`reg_register`; the class
+logic threads this state, so registering an entry is a ghost update (`regStateWith_register`; the class
 `TemporalRegister_gen`, at a world `TemporalRegister`, is a temporal layer that registers).
 The registry state is never the body of an invariant, so nothing it holds needs a rank.
 
@@ -185,7 +185,7 @@ the meet of all the trace properties that `Q` validly guarantees at `s` (`guarAt
 
 The rules of guarantees come at one level (`guarAt_sep`, `guarAt_or`, `guarAt_mono`, …), with no
 side condition (`Lantana/Trace/GuaranteeRules.lean`), and a guarantee moves up a level by
-`guarAt_mono_rank`.  In the tower they apply to `P ⊨ₜ G` as they stand; the rules whose parts
+`guarAt_mono_level`.  In the tower they apply to `P ⊨ₜ G` as they stand; the rules whose parts
 have ranks below that of the whole (`guar_sep`, `guar_or`, `guar_mono`, …,
 `Lantana/Trace/Ranks/GuaranteeRules.lean`) are corollaries, with the comparisons of the ranks as
 side conditions.
@@ -223,7 +223,7 @@ state at the position decides it, and where it holds the resource must guarantee
 
 In the tower, `guar_imp_state` asks that the rank of `Q` be at most that of `P`
 (`hrs : r ≤ s`), since the guarantee of `Q` is raised to the rank of the guarantee of `P`
-(`guarAt_mono_rank`).  With an `alwaysI` this states "always, if triggered then eventually the
+(`guarAt_mono_level`).  With an `alwaysI` this states "always, if triggered then eventually the
 goal", for a content that holds the promise only where a ghost fact says triggered.
 
 The proof reads the predicate at the current position, from the history interpretation, and
@@ -416,7 +416,8 @@ the state interpretation at no events, and, under a model update, a level `s`, a
 
 The pieces of an initial thread `j` are its empty bill `thCarriers j ∅` and, if it is not
 crashed, its running handle and empty children `thActive j ∗ thKids j ∅`; the model holds the
-node of a crashed one (`docs/model.md`, §4).  `init_threads_of_not_crashed` gives the plain list
+node of a crashed one (`docs/model.md`, §4).  Their list over the pool is `initPieces σ tp`, a
+reducible definition.  `init_threads_of_not_crashed` gives the plain list
 when no initial thread is crashed.  The premise asks for the state interpretation after the
 pieces and the counts, so that a state interpretation may hold them (a ledger with every
 thread's bill, for instance), and for the decoder after basic updates, so that the decoder may
@@ -457,7 +458,10 @@ position `0` are not constrained and are never read.
 Their forms at a world (`Lantana/Trace/Ranks/Adequacy.lean`; `docs/interface.md`, §2) take the
 world `GF`, `[TemporalGpreS Idx Expr State Event GF]` and a premise over
 `∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`, and each converts its premise into
-`AdequacyPremise`.  The user gives a resource of some rank,
+`AdequacyPremise`.  Each premise is a named reducible definition: `AdequacyPremiseAt GF Idx σ tp G`
+and its forms `AdequacyPremiseAt.SiLate` and `AdequacyPremiseAt.DecLate`,
+`TemporalSafetyPremiseAt` (with `.SiLate`) and `SafetyPremiseAt` (with `.SiLate` and `.DecLate`);
+a theorem takes it as its last hypothesis `h`.  The user gives a resource of some rank,
 `∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗ …`, a case of the premise at a level
 (`premise_of_premiseAt`); the rank is part of the premise because the guarantee `P ⊨ₜ G` is at
 the rank of `P`.  `lwp_adequacy_temporal`, `lwp_adequacy_temporal_safety`,
@@ -503,7 +507,7 @@ The proof of Theorem 1:
    whole of its base and the running threads of the pool, its physical step `physStep_lwp` is
    one step of the run (`run_step`, §5.3), and `sysStep_lwp` gives the one-step property at
    every level from it (`sysStep_sysOf`, §3).
-4. `lwp_adequacy_internal_at` runs the program logic from a position `n`: the user's model update
+4. `lwp_adequacy_from` runs the program logic from a position `n`: the user's model update
    gives `P`, its guarantee at a level `s` and the `lWP`s; `P` gives the record of `G` at `n` at
    the level `s`, which is eliminated after the first step, against the bundle of the check at
    `n`, `sysStep_lwp s` and the registered records that the system gives.
@@ -578,7 +582,7 @@ provides through `lwp.liftTerm`).  An owner is a thread of the pool (`modelInter
 It is not a value, whose `Th.done` token contradicts the ownership
 (`Th.done_modelInterp_not_owner`).  It is not crashed, since the model holds the node of a
 crashed thread, which therefore owns nothing
-(`Th.crashed_modelInterp_not_owner`).  `run_step` uses it before and after the progress round
+(`modelInterp_not_owner_of_crashed`).  `run_step` uses it before and after the progress round
 (`obligationsThreadActive_keep`).
 
 ### 5.5 Safety

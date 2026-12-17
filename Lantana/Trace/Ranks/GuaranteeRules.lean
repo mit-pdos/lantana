@@ -29,27 +29,28 @@ variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Typ
 
 /-! ## The rules at the rank found for the whole
 
-The rule at one rank, after `guarAt_mono_rank` on the parts whose rank is below it. -/
+The rule at one rank, after `guarAt_mono_level` on the parts whose rank is below it. -/
 
 section Found
 variable {P Q : IProp GF} {G G₁ G₂ : TrProp (EventCfg Expr State Event)}
 
-/-- Weakening of the content, at a rank at least the rank of the guarantee. -/
+/-- Antitone in the proposition: a guarantee for `P` is one for any `Q` that gives `P`, of a rank
+at least that of `P`. -/
 theorem guar_mono {s t : GF.I} [HasRank P s] [HasRank Q t] (hst : s ≤ t) :
     □ (Q -∗ P) ⊢ (P ⊨ₜ G) -∗ Q ⊨ₜ G :=
-  guarAt_mono.trans (wand_mono .rfl (guarAt_mono_rank hst))
+  guarAt_mono.trans (wand_mono .rfl (guarAt_mono_level hst))
 
 theorem guar_and {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∧ Q) t]
     (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∧ Q) ⊨ₜ (G₁ ∧ₜ G₂) :=
-  (guarAt_mono_rank h₁).trans (guarAt_and.trans (wand_mono (guarAt_mono_rank h₂) .rfl))
+  (guarAt_mono_level h₁).trans (guarAt_and.trans (wand_mono (guarAt_mono_level h₂) .rfl))
 
 theorem guar_sep {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∗ Q) t]
     (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∗ Q) ⊨ₜ (G₁ ∧ₜ G₂) :=
-  (guarAt_mono_rank h₁).trans (guarAt_sep.trans (wand_mono (guarAt_mono_rank h₂) .rfl))
+  (guarAt_mono_level h₁).trans (guarAt_sep.trans (wand_mono (guarAt_mono_level h₂) .rfl))
 
 theorem guar_or {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∨ Q) t]
     (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∨ Q) ⊨ₜ (G₁ ∨ₜ G₂) :=
-  (guarAt_mono_rank h₁).trans (guarAt_or.trans (wand_mono (guarAt_mono_rank h₂) .rfl))
+  (guarAt_mono_level h₁).trans (guarAt_or.trans (wand_mono (guarAt_mono_level h₂) .rfl))
 
 /-- A proposition of rank `s` with a valid guarantee: such propositions can be stored in
 invariants and quantified over. -/
@@ -67,7 +68,7 @@ the rank of `B`. -/
 theorem guar_or_excl (A B C : IProp GF) {b t : GF.I} [HasRank B b] [HasRank iprop(A ∨ B) t]
     [Persistent C] (hb : b ≤ t) (hexcl : C ∗ A ⊢ False) :
     C ⊢ (B ⊨ₜ G) -∗ iprop(A ∨ B) ⊨ₜ G :=
-  (guarAt_or_excl A B C hexcl).trans (wand_mono (guarAt_mono_rank hb) .rfl)
+  (guarAt_or_excl A B C hexcl).trans (wand_mono (guarAt_mono_level hb) .rfl)
 
 /-- `guarAt_imp_stateEvents` at the rank found for the whole. -/
 theorem guar_imp_stateEvents (φ : State → List Event → ThreadPool Expr → Prop)
@@ -75,14 +76,14 @@ theorem guar_imp_stateEvents (φ : State → List Event → ThreadPool Expr → 
     [HasRank Q r] (hrs : r ≤ s)
     (hφ : ∀ σ es tp, φ σ es tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
     (Q ⊨ₜ G) ⊢ P ⊨ₜ (TrProp.stateEvents φ →ₜ G) :=
-  (guarAt_mono_rank hrs).trans (guarAt_imp_stateEvents φ P Q hφ)
+  (guarAt_mono_level hrs).trans (guarAt_imp_stateEvents φ P Q hφ)
 
 /-- `guarAt_imp_state` at the rank found for the whole. -/
 theorem guar_imp_state (φ : State → ThreadPool Expr → Prop) {G : TrProp (EventCfg Expr State Event)}
     (P Q : IProp GF) {r s : GF.I} [HasRank P s] [HasRank Q r] (hrs : r ≤ s)
     (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
     (Q ⊨ₜ G) ⊢ P ⊨ₜ (TrProp.state φ →ₜ G) :=
-  (guarAt_mono_rank hrs).trans (guarAt_imp_state φ P Q hφ)
+  (guarAt_mono_level hrs).trans (guarAt_imp_state φ P Q hφ)
 
 end Found
 
@@ -96,7 +97,7 @@ theorem guar_canon (Q : IProp GF) {s : GF.I} [HasRank Q s] :
 
 theorem guarAt_canon_of_le (Q : IProp GF) {s t : GF.I} [HasRank Q s] (hst : s ≤ t) :
     ⊢@{IProp GF} Q ⊨ₜ[t] TrProp.canon Q :=
-  (guarAt_canon s Q).trans (guarAt_mono_rank hst)
+  (guarAt_canon s Q).trans (guarAt_mono_level hst)
 
 theorem TrProp.canon_le {Q : IProp GF} {s : GF.I} [HasRank Q s]
     {G : TrProp (EventCfg Expr State Event)} (h : ⊢ Q ⊨ₜ G) : TrProp.canon Q ⊆ G :=

@@ -291,9 +291,9 @@ instance doneTokens_persistent (tp : ThreadPool Expr) :
   unfold doneTokens
   infer_instance
 
-theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
+theorem modelInterp_owner_lt (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢
+    modelInterp (PROP := PROP) g v Ω W FW n tc crashed ⊢
       ⌜∀ k fu o, get? Ω k = some (.assigned fu o) → o < tc⌝ := by
   iintro HM
   icases (modelInterp_unfold ..).mp $$ HM with ⟨-, -, Hf, -, -⟩
@@ -305,9 +305,9 @@ theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W :
 /-- Every owner of an obligation is active at `ρ`, given the `Th.done` tokens of the finished
 threads and the model at the crashed threads of `ρ`. -/
 theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : ThreadPool Expr}
-    {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
+    {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (g : List MEvent) (v : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
-    doneTokens tp ∗ modelInterp (PROP := PROP) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
+    doneTokens tp ∗ modelInterp (PROP := PROP) g v Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
       ⌜ObligationsThreadActive Ω ρ⌝ := by
   classical
   by_cases hact : ObligationsThreadActive Ω ρ
@@ -316,29 +316,29 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
   obtain ⟨k, fu, o, hk, hna⟩ := hact
   unfold doneTokens
   iintro ⟨#HD, HM⟩
-  icases persistent_entails_left (modelInterp_owner_lt h a Ω W FW n tp.length _) $$ HM
+  icases persistent_entails_left (modelInterp_owner_lt g v Ω W FW n tp.length _) $$ HM
     with ⟨HM, %hlt⟩
   obtain ⟨e, he⟩ : ∃ e, tp[o]? = some e :=
     Option.isSome_iff_exists.mp (by simpa using hlt k fu o hk)
   have heρ : ρ.1[o]? = some e := by rw [hτ]; exact he
-  rcases hv : toVal e with _ | v
+  rcases hv : toVal e with _ | w
   · have hc : ρ.Crashed o := ⟨e, heρ, Classical.byContradiction fun hc => hna ⟨e, heρ, hv, hc⟩⟩
-    icases Th.crashed_modelInterp_not_owner hc (hlt k fu o hk) h a Ω W FW n $$ HM with %hno
+    icases modelInterp_not_owner_of_crashed hc (hlt k fu o hk) g v Ω W FW n $$ HM with %hno
     exact (hno k fu hk).elim
   ihave Hd := BigSepL.bigSepL_lookup he $$ HD
   have hd : doneToken (PROP := PROP) o e = Th.done o := by simp [doneToken, hv]
   rw [hd]
-  icases Th.done_modelInterp_not_owner o h a Ω W FW n tp.length _ $$ [$Hd $HM] with %hno
+  icases Th.done_modelInterp_not_owner o g v Ω W FW n tp.length _ $$ [$Hd $HM] with %hno
   exact (hno k fu hk).elim
 
 /-- A stutter moves the model to the next position. -/
-theorem modelInterp_step_pos (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
+theorem modelInterp_step_pos (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢
-      |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W FW (n + 1) tc crashed := by
+    modelInterp (PROP := PROP) g v Ω W FW n tc crashed ⊢
+      |==> modelInterp (g ++ [(n + 1, Ω)]) (v + 1) Ω W FW (n + 1) tc crashed := by
   unfold modelInterp
   iintro ⟨HH, Hs, Hf, Hw, HFW, %hI⟩
-  imod modelHistoryInterp_step h a (Nat.le_succ n) (Obligations.le_refl Ω) $$ HH with HH
+  imod modelHistoryInterp_step g v (Nat.le_succ n) (Obligations.le_refl Ω) $$ HH with HH
   imodintro
   iframe HH Hs Hf Hw HFW
   ipureintro

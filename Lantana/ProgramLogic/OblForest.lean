@@ -70,7 +70,8 @@ def Obl.discharged (k : OblId) : PROP := Model.OPreds.oblDischarged k
 @[irreducible]
 def Obl.fuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP := Model.OPreds.oblFuel k ℓ μ
 
-/-- The content that an invariant over the status of `k` stores under its label. -/
+/-- The proposition that `Obl.inv N k P R` stores under its label: `Model.OSat.variant` at a
+quarter of the assignment. -/
 abbrev Obl.content (k : OblId) (P R : PROP) : PROP :=
   Model.OSat.variant k (Qp.half (Qp.half 1)) P R
 
@@ -164,7 +165,7 @@ private theorem Fair.fuels_unfold : Fair.fuels (PROP := PROP) = Model.OFair.fuel
 
 end Predicates
 
-/-! ## The model updates -/
+/-! ## The base model update and the rounds of a step -/
 
 section Updates
 
@@ -199,7 +200,7 @@ private theorem mphys_unfold : mphys (PROP := PROP) = Model.mphys := by
 
 end Updates
 
-/-! ## Notations -/
+/-! ## The model update and the notations -/
 
 /-- `|=[n]=>m P`: the base model update; as for `|={E}=> P`, `|=[n]=>m A ∗ B` is
 `|=[n]=>m (A ∗ B)`. -/
@@ -207,7 +208,7 @@ scoped syntax:max "|=[" term "]=>m " term : term
 scoped macro_rules
   | `(|=[$n]=>m $P) => `(mupdBase $n iprop($P))
 
-section
+section Mupd
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
   [ModelGS_gen Idx G]
@@ -225,7 +226,7 @@ def mupd (E₁ E₂ : CoPset) (P : PROP) : PROP :=
   iprop(∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
     historyTInterp h n σ tp -∗ mupdFancy E₁ E₂ n iprop(historyTInterp h n σ tp ∗ P))
 
-end
+end Mupd
 
 /-- `|={E₁,E₂}=>m P`: the model update. -/
 scoped syntax:max "|={" term "," term "}=>m " term : term
@@ -255,6 +256,8 @@ section Rules
 
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [ModelGS_gen Idx G]
+
+/-! ## The derived predicates -/
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → PROP
@@ -353,7 +356,7 @@ instance Fair.witnesses_persistent (Rf : FairWitIds) :
     Persistent (Fair.witnesses (PROP := PROP) Rf) := by
   unfold Fair.witnesses; infer_instance
 
-/-! ## The base model update and the rounds of a step
+/-! ## Rules of the base model update and of the rounds of a step
 
 Their structural rules, used by the program logic to prove the rules of `lWP`. -/
 
@@ -440,7 +443,7 @@ variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
   [TemporalInterp_gen Expr State Event PROP]
 
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
-    (|={E₁,E₂}=> P) ⊢ mupd (Expr := Expr) (State := State) E₁ E₂ P := by
+    (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=>m P := by
   unfold mupd
   iintro HP %h %n %σ %tp HT
   iapply fupd_mupdFancy
@@ -449,9 +452,7 @@ theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
   iframe HT HP
 
 theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
-    (P -∗ mupd (Expr := Expr) (State := State) E₂ E₃ Q) ⊢
-      mupd (Expr := Expr) (State := State) E₁ E₂ P -∗
-        mupd (Expr := Expr) (State := State) E₁ E₃ Q := by
+    (P -∗ |={E₂,E₃}=>m Q) ⊢ (|={E₁,E₂}=>m P) -∗ |={E₁,E₃}=>m Q := by
   unfold mupd mupdFancy
   iintro HPQ HP %h %n %σ %tp HT
   imod HP $$ %h %n %σ %tp HT with HP
@@ -465,7 +466,7 @@ theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
 /-- A base model update at every position is a model update at one mask: how the forest
 operations are lifted from their base forms. -/
 private theorem mupd_of_base (E : CoPset) (P : PROP) :
-    (∀ n, |=[n]=>m P) ⊢ mupd (Expr := Expr) (State := State) E E P := by
+    (∀ n, |=[n]=>m P) ⊢ |={E}=>m P := by
   unfold mupd mupdFancy
   iintro H %h %n %σ %tp HT
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -556,8 +557,8 @@ theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R :
   rw [Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_discharged E N k P R
 
-/-- The content of an obligation invariant: `P` with half of the assignment while live, `R`
-with the discharge once discharged. -/
+/-- What opening `Obl.inv N k P R` gives (`Obl.inv_acc`): half of the assignment of `k` with `P`
+while `k` is live, its discharge with `R` once it is discharged. -/
 def Obl.variant (k : OblId) (P R : PROP) : PROP :=
   iprop((Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R))
 
@@ -1016,30 +1017,30 @@ variable [DecGS PROP K]
 /-- `Model.mupd_run` through the interface. -/
 theorem mupdBase_modelInterp_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
     (hγ : Model.OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : PROP) :
-    (|=[n]=>m P) ⊢ ∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations)
+    (|=[n]=>m P) ⊢ ∀ (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
       (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat)
       (crashed : ThreadId → Prop), ⌜Model.OWitInvLb γ Ω W ∧ Model.FairInvLb δ FW⌝ →
-        Model.modelInterp h i Ω W FW n tc crashed ={∅}=∗
-        P ∗ ∃ h' i' Ω' W' FW',
+        Model.modelInterp g v Ω W FW n tc crashed ={∅}=∗
+        P ∗ ∃ g' v' Ω' W' FW',
           ⌜Model.Obligations.le Ω Ω' ∧ Model.OWitInvLb γ Ω' W' ∧ Model.FairInvLb δ FW'⌝ ∗
-          Model.modelInterp (h ++ h') (i + i') Ω' W' FW' n tc crashed := by
+          Model.modelInterp (g ++ g') (v + v') Ω' W' FW' n tc crashed := by
   rw [mupdBase_unfold]
   exact Model.mupd_run n γ hγ δ P
 
 theorem mupdBase_read (n : Nat) (P : PROP) :
-    (∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations) (W : Model.Witnesses)
+    (∀ (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations) (W : Model.Witnesses)
       (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-      Model.modelInterp h i Ω W FW n tc crashed -∗ Model.modelInterp h i Ω W FW n tc crashed ∗ P) ⊢
+      Model.modelInterp g v Ω W FW n tc crashed -∗ Model.modelInterp g v Ω W FW n tc crashed ∗ P) ⊢
       |=[n]=>m P := by
   rw [mupdBase_unfold]
   exact Model.mupd_read n P
 
 omit [DecGS PROP K] in
 open Iris.Std LawfulPartialMap in
-theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEvent) (i : Nat)
+theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (g : List Model.MEvent) (v : Nat)
     (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
-    Obl.assigned (PROP := PROP) k q ∗ Model.modelInterp h i Ω W FW n tc crashed ⊢
+    Obl.assigned (PROP := PROP) k q ∗ Model.modelInterp g v Ω W FW n tc crashed ⊢
       ⌜∃ a t, get? Ω k = some (Model.Obligation.assigned a t)⌝ := by
   rw [Obl.assigned_unfold]
   unfold Model.OPreds.oblAssigned Model.modelInterp
@@ -1049,10 +1050,10 @@ theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEv
 
 omit [DecGS PROP K] in
 open Iris.Std LawfulPartialMap in
-theorem Obl.discharged_modelInterp_lookup (k : OblId) (h : List Model.MEvent) (i : Nat)
+theorem Obl.discharged_modelInterp_lookup (k : OblId) (g : List Model.MEvent) (v : Nat)
     (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
-    Obl.discharged (PROP := PROP) k ∗ Model.modelInterp h i Ω W FW n tc crashed ⊢
+    Obl.discharged (PROP := PROP) k ∗ Model.modelInterp g v Ω W FW n tc crashed ⊢
       ⌜get? Ω k = some Model.Obligation.discharged⌝ := by
   rw [Obl.discharged_unfold]
   unfold Model.OPreds.oblDischarged Model.modelInterp
@@ -1063,13 +1064,13 @@ theorem Obl.discharged_modelInterp_lookup (k : OblId) (h : List Model.MEvent) (i
 /-- `Model.mprog_run` through the interface. -/
 theorem mprog_modelInterp_run (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (δ₁ δ₂ : Idx → Nat) (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) (P : PROP) :
-    mprog n tc crashed mv i P ⊢ ∀ (h : List Model.MEvent) (a : Nat) (Ω₁ : Model.Obligations)
+    mprog n tc crashed mv i P ⊢ ∀ (g : List Model.MEvent) (v : Nat) (Ω₁ : Model.Obligations)
       (W₁ : Model.Witnesses) (FW₁ : FairWitMap (Idx × Model.FairWitness)),
-      ⌜Model.FairInvLb δ₁ FW₁⌝ → Model.modelInterp h a Ω₁ W₁ FW₁ n tc crashed ={∅}=∗
+      ⌜Model.FairInvLb δ₁ FW₁⌝ → Model.modelInterp g v Ω₁ W₁ FW₁ n tc crashed ={∅}=∗
         ∃ Ω₂, ⌜Model.Obligations.CondProgress (Model.Obligation.CondOwner i) Ω₁ Ω₂⌝ ∗
         ∀ W₂, ⌜Model.Witnesses.CondProgress Model.Witness.CondAssigned W₁ W₂ ∧
           Model.OWitInvFair Ω₂ W₂⌝ ={∅}=∗ ∃ FW₂, ⌜Model.FairInvLb δ₂ FW₂⌝ ∗
-          Model.modelInterp (h ++ [(n, Ω₂)]) (a + 1) Ω₂ W₂ FW₂ n tc crashed ∗ P := by
+          Model.modelInterp (g ++ [(n, Ω₂)]) (v + 1) Ω₂ W₂ FW₂ n tc crashed ∗ P := by
   rw [mprog_unfold]
   exact Model.mprog_run n tc crashed mv i δ₁ δ₂ hδ P
 
@@ -1077,10 +1078,10 @@ theorem mprog_modelInterp_run (n tc : Nat) (crashed : ThreadId → Prop) (mv : I
 theorem mphys_modelInterp (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
     (P : PROP) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢
-      ∀ (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)
+      ∀ (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
       (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)),
-      Model.modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
-        Model.modelInterp (h ++ [(n₂, Ω)]) (a + 1) Ω W FW n₂ tc₂ crashed₁ ∗
+      Model.modelInterp g v Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
+        Model.modelInterp (g ++ [(n₂, Ω)]) (v + 1) Ω W FW n₂ tc₂ crashed₁ ∗
         |=[n₂]=>m Model.mcrash n₂ tc₂ crashed₁ crashed₂ P := by
   rw [mphys_unfold, mupdBase_unfold]
   exact .rfl
@@ -1090,13 +1091,13 @@ theorem mphys_modelInterp_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed�
     (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ) (δ : Idx → Nat)
     (P : PROP) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢
-      ∀ (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)
+      ∀ (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
       (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)),
       ⌜Model.OWitInvLb γ Ω W ∧ Model.FairInvLb δ FW⌝ →
-        Model.modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
-        P ∗ ∃ h' a' Ω' W' FW',
+        Model.modelInterp g v Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
+        P ∗ ∃ g' v' Ω' W' FW',
           ⌜Model.Obligations.le Ω Ω' ∧ Model.OWitInvLb γ Ω' W' ∧ Model.FairInvLb δ FW'⌝ ∗
-          Model.modelInterp (h ++ h') (a + a') Ω' W' FW' n₂ tc₂ crashed₂ := by
+          Model.modelInterp (g ++ g') (v + v') Ω' W' FW' n₂ tc₂ crashed₂ := by
   rw [mphys_unfold]
   exact Model.mphys_run n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ γ hγ δ P
 
@@ -1144,10 +1145,10 @@ open Iris.Std LawfulPartialMap
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
   [ModelGS_gen Idx G]
 
-theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a : Nat)
+theorem Th.done_modelInterp_not_owner (i : ThreadId) (g : List Model.MEvent) (v : Nat)
     (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
-    Th.done i ∗ Model.modelInterp h a Ω W FW n tc crashed ⊢@{PROP}
+    Th.done i ∗ Model.modelInterp g v Ω W FW n tc crashed ⊢@{PROP}
       ⌜∀ k fu, get? Ω k ≠ some (.assigned fu i)⌝ := by
   rw [Th.done_unfold]
   unfold Model.modelInterp Model.OPreds.thDone
@@ -1157,11 +1158,11 @@ theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a 
   intro k fu hk
   exact h k (Model.Obligations.ownerOf_eq hk)
 
-theorem Th.crashed_modelInterp_not_owner {crashed : ThreadId → Prop} {i : ThreadId}
+theorem modelInterp_not_owner_of_crashed {crashed : ThreadId → Prop} {i : ThreadId}
     (hcr : crashed i)
-    {tc : Nat} (hi : i < tc) (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)
+    {tc : Nat} (hi : i < tc) (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
     (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)) (n : Nat) :
-    Model.modelInterp h a Ω W FW n tc crashed ⊢@{PROP}
+    Model.modelInterp g v Ω W FW n tc crashed ⊢@{PROP}
       ⌜∀ k fu, get? Ω k ≠ some (.assigned fu i)⌝ := by
   unfold Model.modelInterp
   iintro ⟨-, -, Hf, -, -⟩

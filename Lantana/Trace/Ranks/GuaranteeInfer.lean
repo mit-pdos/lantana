@@ -34,11 +34,11 @@ variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 ranks above its own, from the instance at its own rank found by unfolding it. -/
 theorem GuarOfAt.mono_rank {r s : GF.I} {P : IProp GF} {G : TrProp (EventCfg Expr State Event)}
     [hr : RankLe r s] (h : GuarOfAt r P G) : GuarOfAt s P G :=
-  ⟨h.guar_of.trans (guarAt_mono_rank hr.le)⟩
+  ⟨h.guar_of.trans (guarAt_mono_level hr.le)⟩
 
 theorem IntoGuarAt.mono_rank {r s : GF.I} {P : IProp GF} {G : TrProp (EventCfg Expr State Event)}
     [hr : RankLe r s] (h : IntoGuarAt r P G) : IntoGuarAt s P G :=
-  ⟨h.into_guar.trans (guarAt_mono_rank hr.le)⟩
+  ⟨h.into_guar.trans (guarAt_mono_level hr.le)⟩
 
 /-! ## Inference -/
 
@@ -99,7 +99,7 @@ variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s : GF.I}
 /-- The canonical trace property at the rank `r` found for `P`, at every rank above it. -/
 instance intoGuarAt_canon [HasRank P r] [hr : RankLe r s] :
     IntoGuarAt s P (TrProp.canon P) :=
-  ⟨(guarAt_canon r P).trans (guarAt_mono_rank hr.le)⟩
+  ⟨(guarAt_canon r P).trans (guarAt_mono_level hr.le)⟩
 
 instance intoGuarAt_alwaysIGuar (G : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [hr : RankLe (Rank.succ r) s] :

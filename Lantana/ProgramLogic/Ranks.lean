@@ -74,10 +74,10 @@ instance regBase_hasRank (q : Qp) (m : Nat) :
 
 end Registry
 
-/-! ## The obligation-forest interface
+/-! ## Ranks of the forest's predicates
 
-The predicates of the interface; the invariant `Obl.inv N k P R`, stored under any label, fits at
-the rank above the label's (`Obl.fits_inv`). -/
+The predicates of the interface and those derived in its file have the least rank; the invariant
+`Obl.inv N k P R`, stored under any label, fits at the rank above the label's (`Obl.fits_inv`). -/
 
 section Interface
 
@@ -197,10 +197,10 @@ instance Fair.outcomes_hasRank (mv : Idx → CounterMove) (Rf : FairWitIds) :
 
 end Interface
 
-/-! ## The derived obligation predicates
+/-! ## Ranks of the derived predicates
 
-The propositions of the tower are discrete, so the model update is a homomorphism of separating
-conjunctions (`mupd_sep_homomorphism`). -/
+The propositions of the tower are discrete, so the model update is also a homomorphism of
+separating conjunctions (`mupd_sep_homomorphism`). -/
 
 section Derived
 
@@ -236,9 +236,7 @@ instance mupd_sep_homomorphism {Expr State Event : Type} [InvGS GF]
 
 end Derived
 
-/-! ## The classes at a world
-
-The registry's cameras are found at a closed world and at a world with labels. -/
+/-! ## The classes at a world -/
 
 section AtWorld
 
@@ -279,15 +277,22 @@ abbrev LantanaGS (Expr State Event Val : Type) (GF : WorldSig.{u})
 /-- Coinduction hypotheses, at a world. -/
 abbrev lwp.Hyp (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Hyp_gen Expr Val (IProp GF)
 
+/-- Curried families on the arguments of `lWP`, at a world. -/
+abbrev lwp.Family (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Family_gen Expr Val (IProp GF)
+
 /-- Call specifications, at a world. -/
 abbrev lwp.CallSpec (Expr Val : Type) (GF : WorldSig.{u}) [ToVal Expr Val] :=
   lwp.CallSpec_gen Expr Val (IProp GF)
 
 namespace lwp.CallSpec
 
+/- The constructions and rules of call specifications that a client at a world names: the order,
+the calls and the closing theorems. The definitions on a specification (`Sub`, `Implemented`,
+`ImplementedBy`, `family`, `Frames`) are reached by dot notation through the abbreviation, and
+the lemmas about `call` are internal to the closing theorems. -/
 export lwp.CallSpec_gen (triples le_refl le_trans empty_le le_union_left le_union_right union_le
-  lwp_call_le lwp_call_of_sub lwp_call_triples lwp_close lwp_close_guarded lwp_close_union
-  lwp_close_frame lwp_close_triples lwp_close_triples_frame)
+  union_mono lwp_call_le lwp_call_of_sub lwp_call_triples lwp_close lwp_close_guarded
+  lwp_close_union lwp_close_frame lwp_close_family lwp_close_triples lwp_close_triples_frame)
 
 end lwp.CallSpec
 
@@ -301,6 +306,8 @@ universe u
 
 variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)} [NoStepIndex.NativeLabel U]
 
+/-- The cameras of the registry, before allocation, at a world with labels: those at its
+signature `G` with the ordinals as levels. -/
 instance regGpreS {Expr State Event : Type}
     [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{u} G] :
     Lantana.RegGpreS_gen Expr State Event (withLabels G U).I (withLabels G U).G := h

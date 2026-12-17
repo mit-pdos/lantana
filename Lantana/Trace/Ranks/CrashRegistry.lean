@@ -136,8 +136,9 @@ variable [CrashRegistryG GF Tag] {S : Spec Expr State Event GF Tag s} [S.Ranked]
   {γ : Names} {tags : OblMap Tag} {E : CoPset} {k : OblId} {t : Tag} {p : Parent} {K : OblIds}
   {P Q R : IProp GF} {r : GF.I}
 
+variable (t P Q) in
 /-- `promise_create_at` for formulas of ranks at most `s`, their contents stored natively. -/
-theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']
+theorem promise_create {r' : GF.I} [HasRank P r] [HasRank Q r']
     (hr : r ≤ s) (hr' : r' ≤ s) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
@@ -150,12 +151,13 @@ theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [H
   iframe Kp
   iintro %k Kp Kk Oa #W #HG₁ #HG₂ HP
   iapply Hcr $$ %k Kp Kk Oa W [] [] HP
-  · iapply guarAt_mono_rank hr $$ HG₁
-  · iapply guarAt_mono_rank hr' $$ HG₂
+  · iapply guarAt_mono_level hr $$ HG₁
+  · iapply guarAt_mono_level hr' $$ HG₂
 
+variable (t Q) in
 /-- A promise with tag `t`, the left formula `True` and the right formula `Q`, for a tag whose
 left reading `True` guarantees: `promise_create` without the left formula and its guarantee. -/
-theorem promise_create_true (t : Tag) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (hr' : r' ≤ s)
+theorem promise_create_true {r' : GF.I} [HasRank Q r'] (hr' : r' ≤ s)
     (hleft : ⊢@{IProp GF} iprop(True) ⊨ₜ S.left t) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
@@ -177,7 +179,7 @@ theorem promise_discharge_drop [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r
       promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗ R -∗
       |={E}=>m live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k := by
   iintro Ho Hown Hkk Hk #U #HG HX
-  ihave #HG := guarAt_mono_rank hR $$ HG
+  ihave #HG := guarAt_mono_level hR $$ HG
   iapply promise_discharge_drop_at hN $$ Ho Hown Hkk Hk U HG HX
 
 omit [S.Ranked] in
@@ -188,7 +190,7 @@ theorem promise_discharge [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ 
       |={E, E \ ↑(S.oblN.@k)}=> (P ∗ (R -∗ ∀ E' : CoPset, |={E'}=>m |={E \ ↑(S.oblN.@k), E}=>
         (live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k))) := by
   iintro Ho Hown Hkk Hk #U #HG
-  ihave #HG := guarAt_mono_rank hR $$ HG
+  ihave #HG := guarAt_mono_level hR $$ HG
   iapply promise_discharge_at hN $$ Ho Hown Hkk Hk U HG
 
 omit [S.Ranked] in
@@ -199,7 +201,7 @@ theorem promise_discharge_mupd [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r
       |={E, E \ ↑(S.oblN.@k)}=> (P ∗ (R -∗ |={E \ ↑(S.oblN.@k), E}=>m
         (live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k))) := by
   iintro Ho Hown Hkk Hk #U #HG
-  ihave #HG := guarAt_mono_rank hR $$ HG
+  ihave #HG := guarAt_mono_level hR $$ HG
   iapply promise_discharge_mupd_at hN $$ Ho Hown Hkk Hk U HG
 
 end Operations
@@ -223,7 +225,7 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
       ([∗map] k ↦ x ∈ R, ∃ P Q, promisePers S k x.1 P Q) -∗ X -∗
       |={E}=>m X ∗ ([∗list] j ∈ nodeThreads C, thKids j ∅) ∗
         [∗map] k ↦ _x ∈ R, Obl.discharged k :=
-  crash_at hwf hE fun t => (hX t).trans (guarAt_mono_rank hr)
+  crash_at hwf hE fun t => (hX t).trans (guarAt_mono_level hr)
 
 variable [CrashRegistryG GF Tag]
 
@@ -236,7 +238,7 @@ theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : 
       (|={E, E₁}=> P ∗
         (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E₁, E'}=>m Q)) -∗
       |={∅}=> P ∗ |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) :=
-  crash_close_si_at hE₁ (fun t => (hX t).trans (guarAt_mono_rank hr)) hφ
+  crash_close_si_at hE₁ (fun t => (hX t).trans (guarAt_mono_level hr)) hφ
 
 omit [CrashRegistryG GF Tag] in
 /-- `crash_close_at` for a killer's fact `X` of rank at most `s`. -/
@@ -246,7 +248,7 @@ theorem crash_close {X W Q : IProp GF} {r : GF.I} [HasRank X r] {E' : CoPset} {t
     crashing S E js tags ⊢ X -∗ S.dead -∗
       (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E, E'}=>m Q) -∗
       |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) :=
-  crash_close_at hN (fun t => (hX t).trans (guarAt_mono_rank hr)) hφ
+  crash_close_at hN (fun t => (hX t).trans (guarAt_mono_level hr)) hφ
 
 end Crash
 

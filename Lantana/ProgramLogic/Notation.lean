@@ -38,6 +38,8 @@ specification `S` and coinduction hypotheses `H`, the first usable now and the s
 step. -/
 class Lwp (PROP Expr : Type _) (Val : outParam (Type _)) (A B : Type _)
     (H : outParam (Type _)) (S : outParam (Type _)) where
+  /-- The judgment at a call specification, the hypotheses usable now and after a step, a
+  stuckness, a thread, a mask, an expression and a postcondition. -/
   lwp : S → H → H → A → B → CoPset → Expr → (Val → PROP) → PROP
   /-- The empty hypothesis. -/
   noHyp : H

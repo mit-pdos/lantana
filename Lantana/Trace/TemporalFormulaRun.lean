@@ -314,9 +314,9 @@ theorem reg_check (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   · unfold regEntryInterp
     itrivial
 
-/-- The one-step property of the running system, at every rank, by well-founded induction on the
-rank: the check at rank `s` certifies the entries of rank below `s` by the one-step property at
-their ranks. -/
+/-- The one-step property of the running system, at every level, by well-founded induction on
+the level: the check at level `s` certifies the entries of level below `s` by the one-step
+property at their levels. -/
 theorem sysStep_sysOf (hstep : ⊢ physStep (sysOf Rest)) (s : Lv) : ⊢ sysStep s (sysOf Rest) := by
   refine Level.lt_wf.induction (C := fun s => ⊢ sysStep s (sysOf Rest)) s ?_
   intro s IH
@@ -339,7 +339,7 @@ end Certification
 section Loops
 
 omit [DecGS PROP K] [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- The bundle of the check at `n` at a rank above `s` certifies an `always` entry of rank `s`
+/-- The bundle of the check at `n` at a level above `s` certifies an `always` entry of level `s`
 registered before `n`. -/
 theorem bundle_always_cert {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
     {n j p : Nat} {N : Namespace} {G : TrProp (EventCfg Expr State Event)}
@@ -428,8 +428,8 @@ theorem always_record {s t : Lv} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n) 
 section Always
 variable {N : Namespace} {P : PROP} {s t : Lv} {c : K} [Stored P c]
 
-/-- A registered always guarantees the always of its property at every level above the rank of
-its content. -/
+/-- A registered always guarantees the always of its property at every level above `s`, the level
+of its content. -/
 theorem guarAt_alwaysIGuarAt {G : TrProp (EventCfg Expr State Event)} (hst : s < t) :
     ⊢ alwaysIGuarAt s N P G ⊨ₜ[t] □ₜ G := by
   have hA : alwaysIGuarAt s N P G ⊢
@@ -454,8 +454,8 @@ end Always
 /-! ### The until loop -/
 
 omit [DecGS PROP K] [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-/-- The bundle of the check at `n` at a rank above `s` certifies the left or the right property
-of an `until` entry of rank `s` registered before `n`, whose obligation is assigned at `n`. -/
+/-- The bundle of the check at `n` at a level above `s` certifies the left or the right property
+of an `until` entry of level `s` registered before `n`, whose obligation is assigned at `n`. -/
 theorem bundle_until_cert {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
     {n j p : Nat} {N : Namespace} {k : OblId} {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     {τf : Nat → EventCfg Expr State Event} {v : Nat} {Ω : Obligations} {fu : Fuel} {o : ThreadId}
@@ -675,7 +675,7 @@ theorem guarAt_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)} (hst :
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, U⟩
   icases hU $$ U with ⟨HQ, -, %hG₂⟩
-  iapply record_mono_rank hst
+  iapply record_mono_level hst
   iapply record_mono TrProp.until_now
   iapply guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ [] [HI MI HQ]
   · iapply hG₂
