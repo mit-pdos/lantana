@@ -8,9 +8,11 @@ library does not choose it: it asks for its own component (`GhostIn F GF`, or `I
 invariants), and the world of a development is the product of the components of its libraries
 (`GProd`), each found by instance search. The file builds worlds of one, two and three
 components, allocates and opens an invariant that holds saved propositions and predicates, and
-reads the rank and the namespace of its name off adequacy (`fupd_soundness`). The last section
-takes the labels of a family beside the native labels (`WithNative`); the formulas as labels are
-in `Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
+reads the rank and the namespace of its name off adequacy (`fupd_soundness`). The last two
+sections take the labels of a family beside the native labels (`WithNative`), and then a decoder
+chosen after a basic update, which reads those labels by the name of a saved proposition allocated
+there (`fupd_soundness_of_holds`); the formulas as labels are in
+`Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
 
 noncomputable section
 
@@ -197,6 +199,35 @@ example : ∃ k : IName Nat, k.1 = 0 := by
   imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Hp
     with ⟨H1, Hclose⟩
   imod Hclose $$ H1
+  icases invAt_name $$ Hu with ⟨%k, %hk⟩
+  imodintro
+  ipureintro
+  exact ⟨k, hk.1⟩
+
+/-! ## The decoder chosen after a basic update -/
+
+/-- The interpretation that reads every label of `BoolU` as the saved proposition `⌜1 = 1⌝` of
+rank `0` under the name `γ`. -/
+def savedInterp (γ : GName) (r : Nat) (_ : LabelAt Unit SumGF BoolU r) : SumProp :=
+  savedProp (WithNative.extend boolInterp) Rank.zero γ iprop(⌜1 = 1⌝)
+
+/-- Allocate a saved proposition, then take the decoder that reads the labels of `BoolU` as it,
+allocate an invariant at such a label, open and close it, and read off through adequacy that its
+name has rank `0`. -/
+example : ∃ k : IName Nat, k.1 = 0 := by
+  refine fupd_soundness_of_holds (S := below 1) (E := below 1) (P := (ownBase () : SumProp))
+    (initial_ownBase trivial) ?_
+  iintro _
+  imod savedProp_alloc_native (D := WithNative.extend boolInterp)
+    (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
+  imodintro
+  iexists dec (WithNative.extend (savedInterp γ))
+  imod invAt_alloc (N := fun _ => True) (r := 0) (.inr true) NSet.infinite_univ
+    (nspace_subset_below (by decide)) $$ [] with #Hu
+  · simp only [WithNative.extend_inr, savedInterp]; iexact Hs
+  imod invAt_acc (.inr true) (nspace_subset_below (by decide))
+    (nspace_subset_below (by decide)) $$ Hu with ⟨Hb, Hclose⟩
+  imod Hclose $$ Hb
   icases invAt_name $$ Hu with ⟨%k, %hk⟩
   imodintro
   ipureintro

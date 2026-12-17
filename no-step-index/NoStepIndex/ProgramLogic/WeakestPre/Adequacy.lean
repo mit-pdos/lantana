@@ -8,9 +8,10 @@ The weakest preconditions of a thread pool (`wptp`: the main thread, and the for
 preserved along its steps, inside the logic and for any `PROP`: each statement is a rule of a fixed
 point of the step functional (`pwp_empty_fp`). Progress ends at the empty mask, since a non-value
 opens the masked update to `∅` until its step, so it is stated thread by thread. In a model `Pred M`
-with a registry, a pure fact proved under a masked update from a premise that is initial over the
-whole domain (`Initial`, `Model/Inv/Soundness.lean`) holds, which gives adequacy for any language
-and any state interpretation. Termination is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
+with a registry, a pure fact proved under a masked update, at a decoder chosen after a basic update,
+from a premise that is initial over the whole domain (`Initial`, `Model/Inv/Soundness.lean`) holds,
+which gives adequacy for any language and any state interpretation. Termination is in
+`ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL BigSepL2
@@ -183,21 +184,23 @@ end InLogic
 section Model
 
 variable {M : Type _} [UCMRA M] [Registry (Pred M) Nm K] [ProgramG (Pred M) State Val]
-  {S : NSet Nm} {d : K → Pred M} {P : Pred M}
+  {S : NSet Nm} {P : Pred M}
 
-/-- Strong adequacy: from a premise `P` initial over the domain (`hP`), under a masked update over
-`S`, the state interpretation of `σ`, the weakest precondition of `e` and a wand that, at a
-reachable configuration, takes the state interpretation and the postconditions of the threads that
-are values to the pure fact `ψ` through a masked update ending at any mask. Then `ψ` holds. -/
+/-- Strong adequacy: from a premise `P` initial over the domain (`hP`), under a basic update to a
+decoder and a masked update over `S` at it, the state interpretation of `σ`, the weakest
+precondition of `e` and a wand that, at a reachable configuration, takes the state interpretation
+and the postconditions of the threads that are values to the pure fact `ψ` through a masked update
+ending at any mask. Then `ψ` holds. -/
 theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
     {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
-    (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+    (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       ∀ nt, stateInterp σ' -∗
         ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
           fupd S d S E iprop(⌜ψ⌝)))
     (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ := by
   obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
-  refine fupd_soundness_of_holds (E := E) hP (h.trans (fupd_elim ?_))
+  refine fupd_soundness_of_holds (E := E) hP
+    (h.trans (bupd_mono (exists_mono fun _ => fupd_elim ?_)))
   iintro ⟨HSI, Hwp, HR⟩
   imod wptp_steps (Φs := [Φ]) hn $$ [HSI Hwp] with ⟨%nt, HSI, Hwptp⟩
   · isplitl [HSI]
@@ -212,11 +215,11 @@ theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val
 state interpretation and its postcondition at `v` holds. -/
 theorem pwp_invariance_result (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
     {v : Val} {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
-    (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+    (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
     (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
-  refine pwp_strong_adequacy (E := E) hP
-    (h.trans (fupd_mono (sep_mono_right (sep_mono_right ?_)))) hsteps
+  refine pwp_strong_adequacy (E := E) hP (h.trans (bupd_mono (exists_mono fun _ =>
+    fupd_mono (sep_mono_right (sep_mono_right ?_))))) hsteps
   iintro HR %nt HSI Hposts
   icases bigSepL2_cons.1 $$ Hposts with ⟨HΦ, -⟩
   rw [toVal_coe, Option.elim_some]
@@ -224,20 +227,21 @@ theorem pwp_invariance_result (hP : Initial S P) {e : Expr} {σ : State} {Φ : V
 
 /-- Progress: every thread of every reachable thread pool is a value or reducible. -/
 theorem pwp_progress (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
-    (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ))
+    (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ))
     {es' : List Expr} {σ' : State} (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
   intro e' he'
   obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
-  refine fupd_soundness_of_holds (E := NSet.empty) hP (h.trans (fupd_elim ?_))
-  exact (sep_mono_right wptp_singleton.1).trans (wptp_progress_steps hn he')
+  exact fupd_soundness_of_holds (E := NSet.empty) hP (h.trans (bupd_mono (exists_mono fun _ =>
+    fupd_elim ((sep_mono_right wptp_singleton.1).trans (wptp_progress_steps hn he')))))
 
 /-- Adequacy: a weakest precondition against `∅` at the empty hypothesis with a pure postcondition
-`φ`, established under a masked update next to the state interpretation of `σ` from a premise
-initial over the domain, is adequate: no reachable thread is stuck, and a result `v` of the main
-thread satisfies `φ v`. -/
+`φ`, established under a masked update next to the state interpretation of `σ`, at a decoder chosen
+after a basic update, from a premise initial over the domain, is adequate: no reachable thread is
+stuck, and a result `v` of the main thread satisfies `φ v`. -/
 theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Prop}
-    (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e (fun v => iprop(⌜φ v⌝)))) :
+    (h : P ⊢ |==> ∃ d : K → Pred M,
+      fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e (fun v => iprop(⌜φ v⌝)))) :
     ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
   intro es' σ' hsteps
@@ -246,9 +250,8 @@ theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Pr
     cases es' with
     | nil => exact nomatch hv
     | cons e' es'' => exact ⟨es'', by rw [Option.some.inj hv]⟩
-  refine pwp_invariance_result (ψ := φ v) (E := S) hP
-    (h.trans (fupd_mono ((sep_mono_right sep_emp.2).trans
-      (sep_mono_right (sep_mono_right ?_))))) hsteps
+  refine pwp_invariance_result (ψ := φ v) (E := S) hP (h.trans (bupd_mono (exists_mono fun _ =>
+    fupd_mono ((sep_mono_right sep_emp.2).trans (sep_mono_right (sep_mono_right ?_)))))) hsteps
   iintro - - %hφ
   ipureintro
   exact hφ

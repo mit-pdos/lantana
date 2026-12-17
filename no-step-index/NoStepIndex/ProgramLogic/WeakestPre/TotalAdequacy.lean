@@ -253,15 +253,16 @@ section Model
 
 variable {Nm K : Type _} {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   {M : Type _} [UCMRA M] [Registry (Pred M) Nm K] [ProgramG (Pred M) State Val]
-  {S : NSet Nm} {d : K → Pred M} {P : Pred M}
+  {S : NSet Nm} {P : Pred M}
 
 /-- Total adequacy: a total weakest precondition, established under a masked update next to the
-state interpretation of `σ` from a premise initial over the domain, terminates: every execution of
-`[e]` from `σ`, forked threads included, is finite. -/
+state interpretation of `σ`, at a decoder chosen after a basic update, from a premise initial over
+the domain, terminates: every execution of `[e]` from `σ`, forked threads included, is finite. -/
 theorem twp_total (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
-    (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ twp S d S e Φ)) :
+    (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S S iprop(stateInterp σ ∗ twp S d S e Φ)) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) := by
-  refine fupd_soundness_of_holds (E := S) hP (h.trans (fupd_elim ?_))
+  refine fupd_soundness_of_holds (E := S) hP
+    (h.trans (bupd_mono (exists_mono fun _ => fupd_elim ?_)))
   iintro ⟨HSI, Htwp⟩
   ihave Ht := twp_twptp $$ Htwp
   ihave H := twptp_total [e] $$ Ht

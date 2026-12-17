@@ -557,7 +557,9 @@ language meets `Code` first and writes no label by hand. Where to start, by what
     `exists_heap_init`: a closed theorem is one line and names no model. The base is the heap and
     any first-order ghost state (`HeapBase`), and progress is stated thread by thread: no thread
     of a reachable pool is stuck. `Formula.Factorial.factorial_safe`
-    (`Examples/ProgramLogic/Formula/Factorial.lean`).
+    (`Examples/ProgramLogic/Formula/Factorial.lean`). The theorems they instantiate take the
+    decoder after a basic update, so that it may read the ghost names allocated at the start
+    (`fupd_soundness_of_holds`, `pwp_adequacy`, `twp_total`; `Examples/Model/Ghost/Worlds.lean`).
 13. **Knowledge and claims in the proof mode.** `Lattice.known_intro`, `Lattice.known_cofix`,
     `Claims.known_intro`, `Claims.known_plain` are entailments, and so are their forms at a theory,
     `Theory.known_intro`, `Theory.known_of_plain`, `Theory.known_plain` and `Theory.known_wp`; the

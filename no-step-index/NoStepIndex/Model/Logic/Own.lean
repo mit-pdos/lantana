@@ -29,6 +29,9 @@ namespace Pred
 
 /-! ## Ownership -/
 
+theorem ownM_mono {a b : M} (h : b ≼ₒ a) : ownM a ⊢ ownM b :=
+  fun _ ⟨hx, h'⟩ => ⟨hx, ord_trans h h'⟩
+
 theorem ownM_op (a b : M) : ownM (a • b) ⊣⊢ ownM a ∗ ownM b := by
   constructor
   · intro x ⟨hx, h⟩
@@ -137,6 +140,10 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
     ⟨_, ⟨a', by rw [e, e'], hP⟩, hv⟩
   coreId_inj a _ := haveI := c.coreId_inj a; d.coreId_inj _
 
+theorem inj_mono_ord (c : Component A B) {a b : A} (h : a ≼ₒ b) : c.inj a ≼ₒ c.inj b :=
+  let ⟨z, e⟩ := OrdInc.ord_inc h
+  IncOrd.inc_ord ⟨c.inj z, by rw [e, c.inj_op]⟩
+
 end Component
 
 /-! ## Ownership in a component -/
@@ -146,6 +153,8 @@ variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {c : Component A M} {a a'
 
 /-- Ownership of the element `a` of the component `c`: ownership of its image. -/
 def ownOf (c : Component A M) (a : A) : Pred M := ownM (c.inj a)
+
+theorem ownOf_mono (h : b ≼ₒ a) : ownOf c a ⊢ ownOf c b := ownM_mono (c.inj_mono_ord h)
 
 theorem ownOf_op : ownOf c (a • a') ⊣⊢ ownOf c a ∗ ownOf c a' := by
   unfold ownOf
@@ -271,6 +280,9 @@ variable {M : Type v} [UCMRA M] {A : Type w} [CMRA A] {c : Component (GenMap A) 
 names. -/
 abbrev ownNamed (c : Component (GenMap A) M) (γ : GName) (a : A) : Pred M :=
   ownOf c (GenMap.singleton γ a)
+
+theorem ownNamed_mono (h : a' ≼ₒ a) : ownNamed c γ a ⊢ ownNamed c γ a' :=
+  ownOf_mono (GenMap.singleton_ord_mono _ h)
 
 theorem ownNamed_op : ownNamed c γ (a • a') ⊣⊢ ownNamed c γ a ∗ ownNamed c γ a' := by
   unfold ownNamed
