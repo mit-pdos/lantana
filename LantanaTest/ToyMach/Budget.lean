@@ -127,7 +127,7 @@ wait, and the caller owes the device at its pop arm. -/
 example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c (.arm i) = e) :
     (∀ c', wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
       Fair.fuels kw α ∅ -∗ Budget.unit {k} ℓ topDepth -∗ wpDevAt γs g i c {k} .top :=
-  Budgeted.dev_top_wit α he
+  Budgeted.dev_top_wit α c he
 
 /-- The secondary that owes `k`, with the stores frozen at `[0, 1]`: a unit of `k` pays the
 boundary of its entry and the wait, on a witness of `visible i 1` allocated at its count. -/

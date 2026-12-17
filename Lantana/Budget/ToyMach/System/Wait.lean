@@ -56,11 +56,13 @@ the first load and a wait on the fairness witness `kw` of `visible i 1`, each pa
 gas of a lap. -/
 theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
-    {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.visible i 1) = e) :
-    storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
-      Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗ Budget.unit B L spinDepth -∗
-      (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
-      wpHartAt γs g .secondary i c B (code .spin) rh gh := by
+    (kw : FairWitId) (e : Nat) (α : Fuel) :
+    ∀ c : Idx → Nat, c (.visible i 1) = e →
+      storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
+        Fair.wit kw (.visible i 1) e -∗ Fair.fuels kw α ∅ -∗ Budget.unit B L spinDepth -∗
+        (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
+        wpHartAt γs g .secondary i c B (code .spin) rh gh := by
+  intro c he
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hsn #Hst #Hres #Hw Hfu HU Hexit
   iapply wpThreadAt_fupd
@@ -124,7 +126,7 @@ theorem spin_wait_exit (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
       storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝ := fun l => by
     iintro Hs - #Hsl
     iapply storesHalf_snap_prefix _ _ _ $$ Hs Hsl
-  iapply spin_wait_inv N _ hI α he $$ Hsn Hst Hres Hw Hfu HU Hexit
+  iapply spin_wait_inv N _ hI kw e α c he $$ Hsn Hst Hres Hw Hfu HU Hexit
 
 /-- The wait at the empty bill, to the halt. -/
 theorem spin_wait (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)

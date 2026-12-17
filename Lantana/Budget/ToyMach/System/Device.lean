@@ -39,9 +39,11 @@ variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds
 
 /-- The device at its loop head, with a fairness witness `kw` of `arm i` at its count `e` and a
 unit of `topDepth`, reaches its pop arm. -/
-theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e) :
-    (∀ c', wpDevAt γs g i c' B .pop gh gh) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
-      Fair.fuels kw α ∅ -∗ Budget.unit B L topDepth -∗ wpDevAt γs g i c B .top rh gh := by
+theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) :
+    ∀ c : Idx → Nat, c (.arm i) = e →
+      (∀ c', wpDevAt γs g i c' B .pop gh gh) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
+        Fair.fuels kw α ∅ -∗ Budget.unit B L topDepth -∗ wpDevAt γs g i c B .top rh gh := by
+  intro c he
   iintro Hd #Hw Hfu HU
   iapply wpThreadAt_fupd
   imod Budget.pay (.wait .large) trivial $$ HU with HP
@@ -83,7 +85,7 @@ theorem dev_round (k : OblId) :
   iapply wpDevAt_wit_alloc (i := i) (f := .arm i) rfl
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply dev_top_wit α rfl $$ [Hd Hl] Hw Hfu HU
+  iapply dev_top_wit α c rfl $$ [Hd Hl] Hw Hfu HU
   iintro %c'
   iapply Hd $$ %c' [Hl]
   iapply Budget.paid_large $$ Hl
