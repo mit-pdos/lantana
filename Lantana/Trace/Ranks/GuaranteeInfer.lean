@@ -11,7 +11,7 @@ public import Lantana.Trace.Ranks.TemporalFormulaRun
 
 The instances of `GuarOfAt` and `IntoGuarAt` for the temporal formulas compare a rank, that of
 their content with the level `s` (`RankLe`), which a world decides by evaluation
-(`RankLe.offset`, `Lantana.BaseLogic.Ranks.OrdinalRank`); an instance at a rank holds above it
+(`RankLe.offset`, `Lantana.BaseLogic.Ranks.World`); an instance at a rank holds above it
 (`GuarOfAt.mono_rank`). -/
 @[expose] public noncomputable section
 

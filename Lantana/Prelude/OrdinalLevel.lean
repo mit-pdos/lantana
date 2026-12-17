@@ -11,7 +11,7 @@ public import Lantana.Prelude.Ordinal
 
 The ordinals of every universe are an order of levels (`Ordinal.instLevel`), with no rank: a
 development over a model without ranks orders its temporal evidence by them. On the tower the
-ranks give the levels (`Level.ofRank`, `Lantana/BaseLogic/Ranks/Level.lean`). -/
+ranks give the levels (`Level.ofRank`, `Lantana/BaseLogic/Ranks/World.lean`). -/
 
 @[expose] public noncomputable section
 

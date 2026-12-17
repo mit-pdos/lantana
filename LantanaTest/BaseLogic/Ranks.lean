@@ -6,7 +6,7 @@ module
 
 public import Lantana
 
-/-! Tests for the ranks of a world (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`), at a world that
+/-! Tests for the ranks of a world (`Lantana/BaseLogic/Ranks/World.lean`), at a world that
 is a variable: its ranks are the ordinals, written `0`, `r + 1` and `max a b` or with the
 operations of the rank order; instance search ranks a proposition and compares ranks in either
 spelling, and `rank_decide` decides comparisons. -/

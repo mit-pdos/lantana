@@ -13,7 +13,7 @@ public import Lantana.BaseLogic.Obligations.MUpd
 `TemporalInterp_gen` is the interpretation of the temporal layer, a parameter the program logic
 threads without knowing its content (the trace layer fixes it to the registry state), and
 `TemporalInterpDec` an interpretation at every decoder. The ghost state of the model,
-`ModelGS_gen`, is a separate instance (`Lantana.BaseLogic.Model.MUpd`).
+`ModelGS_gen`, is a separate instance (`Lantana.BaseLogic.Obligations.MUpd`).
 See `docs/adequacy.md`, §1.
 -/
 
