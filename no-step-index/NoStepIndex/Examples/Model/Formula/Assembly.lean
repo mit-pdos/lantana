@@ -63,10 +63,6 @@ variable {S : Signature.{x}} {X : Type x}
 example (b : Bool) (a : Args flag X (Form S twice X)) : Claim.inject (h := flagAt b) a = ⟨b, a⟩ :=
   rfl
 
-example (b : Bool) (kids : PUnit → Form S twice X) :
-    Form.putAsk (h := flagAt b) ⟨⟩ kids = .ask b ⟨⟩ kids :=
-  rfl
-
 example (b : Bool) (kids : PUnit → Form twice noSlots X) :
     Form.put (h := flagAt b) ⟨⟩ kids = .node b ⟨⟩ kids :=
   rfl

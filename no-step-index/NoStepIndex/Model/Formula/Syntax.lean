@@ -11,7 +11,7 @@ that the knowledge answers. A level (`Level`) gives `S` its meaning at `r`: an a
 A formula reads at a knowledge (`Level.eval`): an ask as the knowledge at its claim, a node by its
 algebra. At a knowledge that fits at `Rank.succ r` the reading fits there, so the interpretation
 of the labels is stratified (`Level.stratified`). A library proves its rules from the local laws
-(`Level.reduce`, `Level.eval_putAsk`) at every level where its fragment is installed
+(`Level.reduce`, `Level.eval_ofClaim`) at every level where its fragment is installed
 (`FragmentIn`, `AlgebraIn`). Mask codes are read by a `MaskMap`, a parameter of the judgments
 that need masks. The pattern of fragments follows CRIS-lean (`NOTICE`). See
 `docs/two-foundations.md` §5.
@@ -122,11 +122,6 @@ theorem Claim.inject_ne {F' : Fragment.{x}} [h : FragmentIn F A] [h' : FragmentI
 /-- The formula of a claim: the ask of its operation and children at its slot. -/
 def Form.ofClaim (k : Claim S A X) : Form S A X :=
   .ask k.1 k.2.op k.2.kids
-
-/-- An ask of a fragment in `A`: the formula of the claim of the operation `o` of `F` with the
-formulas `kids` at its positions. -/
-def Form.putAsk [h : FragmentIn F A] (o : F.Op) (kids : F.Pos o X → Form S A X) : Form S A X :=
-  Form.ofClaim (Claim.inject ⟨o, kids⟩)
 
 open Classical in
 /-- The family that is `P` at the claims of the fragment `F`, through its injection, and `G` at
@@ -305,12 +300,6 @@ def Level.eval (G : Know) : Fm → IProp I B GF
 /-- An ask reads as the knowledge at its claim. -/
 theorem Level.eval_ofClaim (G : Know) (k : Cl) : L.eval G (Form.ofClaim k) = G k :=
   rfl
-
-/-- The local reading law of an ask: the knowledge at the injected claim. -/
-theorem Level.eval_putAsk {F : Fragment.{max u v}} [h : FragmentIn F A] (G : Know) (o : F.Op)
-    (kids : F.Pos o (Carrier B GF r) → Fm) :
-    L.eval G (Form.putAsk o kids) = G (Claim.inject ⟨o, kids⟩) :=
-  L.eval_ofClaim G _
 
 /-- The reading fits at `Rank.succ r` at a knowledge that fits there: a native leaf fits at `r`,
 an ask by the knowledge, a node by its algebra. -/

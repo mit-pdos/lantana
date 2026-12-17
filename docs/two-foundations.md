@@ -635,7 +635,7 @@ stored update. A *local claim* of a fragment `F` (`Local F`, that is `Args F X (
 what the library of `F` sees. A fragment is *in* a signature (`FragmentIn`) when it is the
 fragment at one of its slots. Then a library forms its nodes without naming the slot
 (`Form.put`), puts a local claim into the keys (`Claim.inject`) and forms its ask
-(`Form.putAsk`). The injection of one installation is injective, and two installations at
+(`Form.ofClaim`). The injection of one installation is injective, and two installations at
 distinct slots give distinct keys (`Claim.inject_injective`, `Claim.inject_ne`). The transport
 along the equality of the slot stays inside these definitions: at a concrete slot, `⟨i, rfl⟩`,
 they compute by `rfl`, and no statement of a library shows a cast or a dependent pair.
@@ -647,7 +647,7 @@ children, and different meanings.
 |---|---|---|
 | a library supplies | a fragment and its algebra | a fragment and its judgment |
 | it reads at a knowledge `G` as | its algebra, on the formulas of its children and their readings | `G` at its key; its children are not read |
-| the local law | `Level.reduce` | `Level.eval_putAsk`; for its validity, `Theory.valid_inject` |
+| the local law | `Level.reduce` | `Level.eval_ofClaim`; for its validity, `Theory.valid_inject` |
 | a proof uses it by | the rule of its connective, at every knowledge | the rules of its judgment, from what is known |
 
 An algebra never sees the knowledge, so without asks no reading would depend on it: an ask is
@@ -676,8 +676,7 @@ formula, as the handle of an invariant observes the formula that the invariant h
     node i o kids  ↦  the algebra of the slot i, on the formulas kids and their readings
 
 A reading depends on the knowledge only at its asks, and an ask reads as the knowledge at its
-key, at every knowledge (`Level.eval_ofClaim`, by `rfl`; at the claim of a fragment,
-`Level.eval_putAsk`). The interpretation of a level at `G` (`Level.interp`) reads the formulas
+key, at every knowledge (`Level.eval_ofClaim`, by `rfl`). The interpretation of a level at `G` (`Level.interp`) reads the formulas
 of rank `r` by `Level.eval` and those of the other ranks by `rest`; the decoder of the level at
 `G` is the decoder of that interpretation (`Level.dec`), and its domain is the names below
 `succ r` (`Level.domain`). At a knowledge that fits at `succ r` the reading fits there

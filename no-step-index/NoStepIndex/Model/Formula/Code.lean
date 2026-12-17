@@ -62,10 +62,8 @@ def ofClaim (k : Cl) : Code L where
 codes `p`. Its meaning is the knowledge at the injected claim; the meanings of the children are
 not read. -/
 def ask {F : Fragment.{max u v}} [h : FragmentIn F A] (o : F.Op)
-    (p : F.Pos o (Carrier B GF r) → Code L) : Code L where
-  form := Form.putAsk o (fun j => (p j).form)
-  pred G := G (Claim.inject ⟨o, fun j => (p j).form⟩)
-  read G := L.eval_putAsk G o _
+    (p : F.Pos o (Carrier B GF r) → Code L) : Code L :=
+  ofClaim (Claim.inject ⟨o, fun j => (p j).form⟩)
 
 @[simp] theorem ask_pred {F : Fragment.{max u v}} [h : FragmentIn F A] (o : F.Op)
     (p : F.Pos o (Carrier B GF r) → Code L) (G : Know) :
