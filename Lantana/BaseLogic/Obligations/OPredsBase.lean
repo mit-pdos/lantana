@@ -280,7 +280,7 @@ theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h :
     subst hlm
     unfold oblFuelVal
     iintro ⟨#He', Hf⟩
-    imod OSat.fuel_mono_split (jmul_succ_le h) $$ Hf with ⟨Hf₀, Hf⟩
+    imod OSat.fuel_mono_split (nadd_jmul_le_jmul h) $$ Hf with ⟨Hf₀, Hf⟩
     imodintro
     isplitl [Hf]
     · iframe Hf

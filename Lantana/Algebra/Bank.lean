@@ -257,11 +257,7 @@ theorem debtOf_op_debtOf (a₀ a₁ : α) (q₀ q₁ : Qp) :
   rw [debtOf, debtOf, debt_op_debt, OCM.zero_add (add := add)]
   rfl
 
-theorem debt_add (a₀ a₁ : α) (q₀ q₁ : Qp) :
-    ∃ b, (debtOf a₀ q₀ • debtOf a₁ q₁ : Bank α) = debtOf b (q₀ + q₁) ∧ b ≤ a₀ ∧ b ≤ a₁ :=
-  ⟨min a₀ a₁, debtOf_op a₀ a₁ q₀ q₁, OCM.min_le_left a₀ a₁, OCM.min_le_right a₀ a₁⟩
-
-theorem debt_split (a : α) (q₀ q₁ : Qp) :
+theorem debtOf_split (a : α) (q₀ q₁ : Qp) :
     (debtOf a (q₀ + q₁) : Bank α) = debtOf a q₀ • debtOf a q₁ := by
   rw [debtOf_op_debtOf, OCM.min_self]
 

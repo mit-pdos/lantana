@@ -207,10 +207,6 @@ theorem creditBound_op_creditBound (a₁ a₂ : α) :
 theorem creditBound_inc {a₀ a₁ : α} (h : a₀ ≤ a₁) : creditBound a₁ ≼ creditBound a₀ :=
   ⟨creditBound a₀, by rw [creditBound_op_creditBound, OCM.min_eq_right h]⟩
 
-theorem creditBound_op (a₁ a₂ : α) :
-    ∃ a₃, creditBound a₁ • creditBound a₂ = creditBound a₃ ∧ a₃ ≤ a₁ ∧ a₃ ≤ a₂ :=
-  ⟨min a₁ a₂, creditBound_op_creditBound a₁ a₂, OCM.min_le_left a₁ a₂, OCM.min_le_right a₁ a₂⟩
-
 /-! ## Credits -/
 
 theorem credit_split (a₀ a₁ : α) : credit (a₀ +ₒ a₁) = credit a₀ • credit a₁ := rfl

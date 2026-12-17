@@ -129,15 +129,9 @@ theorem repTop_lt_extend (h : ℓ1 < ℓ2) : fairMeasureUb (repTop ℓ1) ≤ rep
   rw [rep_extend_eq]
   exact fairMeasureUb_le_mono (le_sup (fun ℓ' : {ℓ' // ℓ' < ℓ2} => repTop ℓ'.1) ⟨ℓ1, h⟩)
 
-theorem repTop_lt (h : ℓ1 < ℓ2) : fairMeasureUb (repTop ℓ1) ≤ repTop ℓ2 :=
-  Ordinal.le_trans (repTop_lt_extend h) (le_repTop ℓ2 ▽)
-
-theorem rep_extend (h : ℓ1 < ℓ2) (t : Measure) : fairMeasureUb (rep ℓ1 t) ≤ rep ℓ2 ▽ :=
-  Ordinal.le_trans (fairMeasureUb_le_mono (le_repTop ℓ1 t)) (repTop_lt_extend h)
-
-theorem rep_extend_alt {o : Fuel} (h : ℓ1 < ℓ2) (t : Measure) (ho : o ≤ fairMeasureUb (rep ℓ1 t)) :
-    o ≤ rep ℓ2 ▽ :=
-  Ordinal.le_trans ho (rep_extend h t)
+theorem fairMeasureUb_rep_le_rep_extend (h : ℓ1 < ℓ2) (t : Measure) :
+    fairMeasureUb (rep ℓ1 t) ≤ rep ℓ2 ▽ :=
+  Ordinal.le_trans (fairMeasureUb_le_mono (le_repTop ℓ1 t)) (fairMeasureUb_repTop_le_rep_extend h)
 
 /-! ### Properties -/
 

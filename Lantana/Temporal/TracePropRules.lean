@@ -73,8 +73,6 @@ theorem and_comm : (R ∧ₜ S) ⊆ (S ∧ₜ R) := fun _ h => ⟨h.2, h.1⟩
 
 theorem and_assoc : ((R ∧ₜ S) ∧ₜ X) ⊆ (R ∧ₜ (S ∧ₜ X)) := fun _ h => ⟨h.1.1, h.1.2, h.2⟩
 
-theorem and_assoc' : (R ∧ₜ (S ∧ₜ X)) ⊆ ((R ∧ₜ S) ∧ₜ X) := fun _ h => ⟨⟨h.1, h.2.1⟩, h.2.2⟩
-
 theorem exists_elim_left {α : Sort _} {P : α → TrProp C} (h : ∀ a, (P a ∧ₜ R) ⊆ S) :
     ((∃ₜ a, P a) ∧ₜ R) ⊆ S := fun τ ⟨⟨a, ha⟩, hR⟩ => h a τ ⟨ha, hR⟩
 

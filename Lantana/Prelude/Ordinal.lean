@@ -61,7 +61,7 @@ theorem le_jmul_of_pos_left {a : Ordinal.{u}} (b : Ordinal.{u}) (ha : 0 < a) : b
   conv => lhs; rw [← one_jmul b]
   exact jmul_le_jmul (succ_le_of_lt ha) Ordinal.le_rfl
 
-theorem jmul_succ_le {c α₀ α : Ordinal.{u}} (h : α₀ < α) : c +ₕ c ×ⱼ α₀ ≤ c ×ⱼ α := by
+theorem nadd_jmul_le_jmul {c α₀ α : Ordinal.{u}} (h : α₀ < α) : c +ₕ c ×ⱼ α₀ ≤ c ×ⱼ α := by
   rw [← jmul_succ]
   exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h)
 
