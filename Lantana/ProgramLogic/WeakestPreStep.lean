@@ -243,6 +243,15 @@ instance fromSep_liftTerm {j : ThreadId} {Φ : ThreadId → Val → PROP} {v : V
 instance intoSep_liftTerm {j : ThreadId} {Φ : ThreadId → Val → PROP} {v : Val} :
     IntoSep (lwp.liftTerm j Φ v) (Th.done j) (Φ j v) := ⟨.rfl⟩
 
+omit [DecGS PROP K] [Fairness.Assumptions Idx Expr State] in
+/-- A terminated thread meets the postcondition `True` of a forked thread. -/
+theorem lwp.liftTerm_of_done (j : ThreadId) (v : Val) :
+    Th.done j ⊢@{PROP} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
+  iintro Hd
+  isplitl [Hd]
+  · iexact Hd
+  · itrivial
+
 /-- One unfolding of `lWP`: the postcondition of a value, or one step after which the thread and
 the forked threads continue. -/
 def lwp.pre (s : Stuckness)

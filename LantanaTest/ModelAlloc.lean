@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import LantanaTest.Cameras
+public import Lantana.HeapLang
 
 /-! Tests for the model at the closed world of `LantanaTest.Cameras` over HeapLang: the
 allocation of the model at ghost names, over the interpretation of the world. -/

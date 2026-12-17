@@ -158,14 +158,6 @@ theorem stVar_halves (b f : Bool) :
   rw [Qp.half_add_half] at h
   exact wand_entails h
 
-omit [InvGS GF] [CrashGS GF] in
-/-- A terminated thread with the postcondition `True`. -/
-theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
-    Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
-  iintro Hd
-  unfold lwp.liftTerm
-  iframe Hd
-
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
@@ -221,7 +213,7 @@ theorem worker_init (N m : Nat) :
   isplitr
   · ipureintro
     exact hT.insert hk
-  iapply lwp_mono (liftTerm_of_done 0)
+  iapply lwp_mono (lwp.liftTerm_of_done 0)
   iapply worker_spec k _ _ (hT.insert hk) $$ HI %N %{k} HB0 %(.inr rfl) HF
 
 /-- The initial resources of `[work N, kill]`, the worker owing `m + 1` obligations: the worker's,
@@ -247,7 +239,7 @@ theorem init (N m : Nat) :
   iapply BigSepL.bigSepL_cons.mpr
   iframe Hw
   iapply BigSepL.bigSepL_singleton.mpr
-  iapply lwp_mono (liftTerm_of_done 1)
+  iapply lwp_mono (lwp.liftTerm_of_done 1)
   iapply killer_spec k S kids hF $$ HI Ha1 Hk1 HB1
 
 /-- The pool with the reviver: the worker, the killer and the reviver. -/
@@ -278,10 +270,10 @@ theorem init_revive (N m : Nat) :
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Ha1 Hk1 HB1]
-  · iapply lwp_mono (liftTerm_of_done 1)
+  · iapply lwp_mono (lwp.liftTerm_of_done 1)
     iapply killer_spec k S kids hF $$ HI Ha1 Hk1 HB1
   · iapply BigSepL.bigSepL_singleton.mpr
-    iapply lwp_mono (liftTerm_of_done 2)
+    iapply lwp_mono (lwp.liftTerm_of_done 2)
     iapply reviver_spec k S kids $$ HI Ha2 Hk2 HB2
 
 end Init

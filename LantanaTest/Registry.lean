@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import LantanaTest.Cameras
+public import Lantana.HeapLang
 
 /-! Tests for the temporal registry at the closed world of `LantanaTest.Cameras` for HeapLang:
 the allocation, a registration and the marker argument. -/

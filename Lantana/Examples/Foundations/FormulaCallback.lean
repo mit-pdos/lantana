@@ -20,8 +20,8 @@ native codes; the cell is a code (`cellCode`), which means the cell at the knowl
 the keys, and is stored under its formula (`lab`). The calls of the task of a cell are known from
 the handle of the cell (`task_knownAt`), by coinduction along the keys, and the program runs at
 the invariant state of the world, the decoder at what is known (`main_lwp`, `main_live`); the
-closed theorems are those of `Lantana/Examples/Foundations/CallbackTower.lean` (`safety`, `liveness`,
-`liveness_safety`). -/
+closed theorems are those of `Lantana/Examples/Foundations/CallbackTower.lean` (`safety`,
+`liveness`, `liveness_safety`). -/
 
 @[expose] public noncomputable section
 

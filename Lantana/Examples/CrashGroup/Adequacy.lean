@@ -37,14 +37,6 @@ section Init
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
   [CrashRegistryG GF Tag]
 
-omit [InvGS GF] [GroupGS GF] [CrashRegistryG GF Tag] in
-/-- A terminated thread with the postcondition `True`. -/
-theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
-    Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
-  iintro Hd
-  unfold lwp.liftTerm
-  iframe Hd
-
 omit [InvGS GF] [ModelGS Empty GF] [CrashRegistryG GF Tag] in
 /-- The state interpretation of the initial configuration. -/
 theorem groupInterp_init (a b : Nat) :
@@ -142,18 +134,18 @@ theorem init (a b : Nat) :
     iexact F2
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Ha0 Hk0 HB0]
-  · iapply lwp_mono (liftTerm_of_done 0)
+  · iapply lwp_mono (lwp.liftTerm_of_done 0)
     iapply killer_spec γ $$ Hr HI Ha0 Hk0 HB0
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hown1 Hkt1 Hkd1 HB1 F1]
-  · iapply lwp_mono (liftTerm_of_done 1)
+  · iapply lwp_mono (lwp.liftTerm_of_done 1)
     iapply worker_spec γ k₁ iprop(True) a $$ Hr HI U1 Hown1 Hkt1 Hkd1 HB1 [F1] []
     · iapply Obl.fuels_init {k₁} _ ((groupS (GF := GF)).layer (.done 1))
       iapply BigSepS.bigSepS_singleton.mpr
       iexact F1
     · itrivial
   iapply BigSepL.bigSepL_singleton.mpr
-  iapply lwp_mono (liftTerm_of_done 2)
+  iapply lwp_mono (lwp.liftTerm_of_done 2)
   iapply worker_spec γ k₂ (Obl.fuels {k₂} 1) b $$ Hr HI U2 Hown2 Hkt2 Hkd2 HB2 F2 L2
 
 end Init

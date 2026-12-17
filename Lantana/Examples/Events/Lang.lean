@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace
+public import Lantana.Trace.Cameras
 public import Lantana.BaseLogic.Ranks.ClosedWorld
 
 /-! # A language whose steps emit events: the language, its world, its state interpretation
@@ -91,71 +92,9 @@ theorem reducible_count (n : St) : PrimStep.Reducible (Exp.count, n) :=
 
 /-! ## The closed world -/
 
-section World
-
-/-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
-abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
-  HeapView K (Agree (DiscreteO V)) H
-
-/-- The cameras of the world: the temporal layer only. The cameras in `Type` and `Type 1` are
-lifted to `Type 2`, the universe of fuel. -/
-def eventsG : GSig.{2} := fun
-  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
-  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
-  | 2 => ⟨Agree (DiscreteO Fuel)⟩
-  | 3 => ⟨Bank Fuel⟩
-  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
-  | 5 => ⟨BCred Fuel⟩
-  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
-  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
-  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
-  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
-  | 10 => ⟨ULift.{2} (MapR FairWitId (Empty × Nat) FairWitMap)⟩
-  | 11 => ⟨ULift.{2} (Empty → MonoNat)⟩
-  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Exp St Nat)))⟩
-  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp St Nat)))⟩
-  | _ => ⟨ULift.{2} Unit⟩
-
-/-- The world: the closed world of `eventsG`. -/
-abbrev EventsGF : WorldSig.{1} := WorldSig.closed eventsG
-
-instance : GhostMapG EventsGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG EventsGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
-instance : ElemG EventsGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
-instance : ElemG EventsGF (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG EventsGF OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
-instance : ElemG EventsGF (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG EventsGF Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG EventsGF ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG EventsGF ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListG EventsGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG EventsGF FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
-instance : ElemG EventsGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : MonoListG EventsGF (Nat × RegEntry EventsGF.I (EventCfg Exp St Nat)) :=
-  ⟨ElemG.ofEq 12 rfl⟩
-instance : MonoListG EventsGF (HistEntry Exp St Nat) := ⟨ElemG.ofEqLift 13 rfl⟩
-
-instance : OSatGpreS EventsGF where
-  boundG := inferInstance
-  bankG := inferInstance
-
-instance : OWitGpreS EventsGF where
-  credG := inferInstance
-
-instance : OForestGpreS EventsGF := {}
-
-instance : OFairGpreS Empty EventsGF where
-  witG := inferInstance
-  recordG := inferInstance
-  countsG := inferInstance
-
-instance : ModelGpreS Empty EventsGF := {}
-
-instance : RegGpreS Exp St Nat EventsGF := {}
-
-instance : TemporalGpreS Empty Exp St Nat EventsGF := {}
-
-end World
+/-- The world: the closed world of the cameras of the temporal layer (`temporalG`) alone. -/
+abbrev EventsGF : WorldSig.{1} :=
+  WorldSig.closed (temporalG Empty Exp St Nat fun _ => ⟨ULift.{2} Unit⟩)
 
 /-! ## The state interpretation -/
 

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import LantanaTest.Cameras
+public import Lantana.ProgramLogic.Combined.Formula
 public import NoStepIndex.ProgramLogic.Formula.Invariants
 
 /-! Tests for closed worlds (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), with `Iris` and `Lantana`

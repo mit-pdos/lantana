@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.PrimitiveLaws
-public import Lantana.Trace.Adequacy.Temporal
+public import Lantana.Trace.Cameras
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 public import Lantana.BaseLogic.LockLevel
@@ -15,12 +15,12 @@ public import Lantana.Prelude.OrdinalLevel
 /-! # The cameras of the examples
 
 `exG Idx`, the cameras of the examples with fairness assumptions indexed by `Idx`: those of the
-obligation model (slots 0–11), the registry, whose entries are indexed by the levels
-`Ordinals.Ordinal.{1}`, and the history of HeapLang (12–13), HeapLang's heap and thread map
-(14–17), and those of the examples (20–22, 40–42, 50–55). Its instances need no model of the
-logic: `TemporalGpreS Idx Exp State Empty Ordinals.Ordinal.{1} (exG Idx)`, `HeapStateGpreS` and
-the cameras of the examples. `heapState_init` allocates HeapLang's ghost state for an initial
-state, and `init_threads` hands the initial threads their pieces, over any model of the logic.
+temporal layer of HeapLang (slots 0–13, `temporalG` of `Lantana/Trace/Cameras.lean`), HeapLang's
+heap and thread map (14–17), and those of the examples (20–22, 40–42, 50–55). Its instances need
+no model of the logic: `TemporalGpreS Idx Exp State Empty Ordinals.Ordinal.{1} (exG Idx)`,
+`HeapStateGpreS` and the cameras of the examples. `heapState_init` allocates HeapLang's ghost
+state for an initial state, and `init_threads` hands the initial threads their pieces, over any
+model of the logic.
 The tower world of the examples is built from `exG` in `Lantana/HeapLang/Examples/World.lean`. -/
 
 @[expose] public noncomputable section
@@ -37,23 +37,9 @@ abbrev MapR (K V : Type) (H : Type → Type) [LawfulFiniteMap H K] :=
 /-- Finite maps from integers (the tickets of the ticket locks). -/
 abbrev IntMap (V : Type _) := Std.ExtTreeMap Int V compare
 
-/-- The cameras of the examples, with fairness assumptions indexed by `Idx`. The cameras in
-`Type` and `Type 1` are lifted to `Type 2`, the universe of fuel. -/
-def exG (Idx : Type) : GSig.{2} := fun
-  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
-  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
-  | 2 => ⟨Agree (DiscreteO Fuel)⟩
-  | 3 => ⟨Bank Fuel⟩
-  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
-  | 5 => ⟨BCred Fuel⟩
-  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
-  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
-  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
-  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
-  | 10 => ⟨ULift.{2} (MapR FairWitId (Idx × Nat) FairWitMap)⟩
-  | 11 => ⟨ULift.{2} (Idx → MonoNat)⟩
-  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Exp State Empty)))⟩
-  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp State Empty)))⟩
+/-- The cameras of HeapLang's ghost state (slots 14–17) and of the examples (20–22, 40–42,
+50–55). The cameras in `Type` and `Type 1` are lifted to `Type 2`, the universe of fuel. -/
+def exX : GSig.{2} := fun
   | 14 => ⟨ULift.{2} (MapR Loc (Option Val) HeapF)⟩
   | 15 => ⟨ULift.{2} (MapR Loc GName HeapF)⟩
   | 16 => ⟨ULift.{2} MetaUR⟩
@@ -72,46 +58,11 @@ def exG (Idx : Type) : GSig.{2} := fun
   | 55 => ⟨ULift.{2} (GhostVarR Unit)⟩
   | _ => ⟨ULift.{2} Unit⟩
 
+/-- The cameras of the examples, with fairness assumptions indexed by `Idx`: those of the
+temporal layer of HeapLang (slots 0–13, `temporalG`), then `exX`. -/
+abbrev exG (Idx : Type) : GSig.{2} := temporalG Idx Exp State Empty exX
+
 variable {Idx : Type}
-
-/-! ## The obligation model, the registry and the history -/
-
-instance : GhostMapG_gen (exG Idx) OblId Bool OblMap := ⟨Ghost.ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG_gen (exG Idx) OblId OblNames OblMap := ⟨Ghost.ElemG.ofEqLift 1 rfl⟩
-instance : Ghost.ElemG (exG Idx) (Agree (DiscreteO Fuel)) := Ghost.ElemG.ofEq 2 rfl
-instance : Ghost.ElemG (exG Idx) (Bank Fuel) := Ghost.ElemG.ofEq 3 rfl
-instance : GhostMapG_gen (exG Idx) OblId GName OblMap := ⟨Ghost.ElemG.ofEqLift 4 rfl⟩
-instance : Ghost.ElemG (exG Idx) (BCred Fuel) := Ghost.ElemG.ofEq 5 rfl
-instance : GhostMapG_gen (exG Idx) Parent OblIds ParentMap := ⟨Ghost.ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG_gen (exG Idx) ThreadId ThreadStatus ThreadMap := ⟨Ghost.ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG_gen (exG Idx) ThreadId OblIds ThreadMap := ⟨Ghost.ElemG.ofEqLift 8 rfl⟩
-instance : MonoListG_gen (exG Idx) MEvent := ⟨Ghost.ElemG.ofEq 9 rfl⟩
-instance : GhostMapG_gen (exG Idx) FairWitId (Idx × Nat) FairWitMap := ⟨Ghost.ElemG.ofEqLift 10 rfl⟩
-instance : Ghost.ElemG (exG Idx) (Idx → MonoNat) := Ghost.ElemG.ofEqLift 11 rfl
-instance :
-    MonoListG_gen (exG Idx) (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Exp State Empty)) :=
-  ⟨Ghost.ElemG.ofEq 12 rfl⟩
-instance : MonoListG_gen (exG Idx) (HistEntry Exp State Empty) := ⟨Ghost.ElemG.ofEqLift 13 rfl⟩
-
-instance : OSatGpreS_gen (exG Idx) where
-  boundG := inferInstance
-  bankG := inferInstance
-
-instance : OWitGpreS_gen (exG Idx) where
-  credG := inferInstance
-
-instance : OForestGpreS_gen (exG Idx) := {}
-
-instance : OFairGpreS_gen Idx (exG Idx) where
-  witG := inferInstance
-  recordG := inferInstance
-  countsG := inferInstance
-
-instance : ModelGpreS_gen Idx (exG Idx) := {}
-
-instance : RegGpreS_gen Exp State Empty Ordinals.Ordinal.{1} (exG Idx) := {}
-
-instance : TemporalGpreS_gen Idx Exp State Empty Ordinals.Ordinal.{1} (exG Idx) := {}
 
 /-! ## HeapLang -/
 

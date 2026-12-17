@@ -13,10 +13,10 @@ public import Lantana.Trace.Ranks.TemporalFormulaRules
 
 The language is the crash example's (`Lantana/Examples/CrashWorker/Lang.lean`: a worker, a
 killer and a reviver over the boolean state "the worker is alive") with a thread `spawn` that
-forks a finished thread and emits an event. The state interpretation is a ledger that holds the bill of every
-thread of the pool, empty, with the fact that there are no more events than threads: each step
-takes the stepping thread's bill out of it before the step and puts it back after, and a fork
-puts the forked thread's bill in. -/
+forks a finished thread and emits an event. The state interpretation is a ledger that holds the
+bill of every thread of the pool, empty, with the fact that there are no more events than
+threads: each step takes the stepping thread's bill out of it before the step and puts it back
+after, and a fork puts the forked thread's bill in. -/
 
 @[expose] public noncomputable section
 

@@ -7,6 +7,7 @@ module
 public import Lantana.BaseLogic
 public import Lantana.ProgramLogic
 public import Lantana.Trace
+public import Lantana.Trace.Cameras
 
 /-! # A language whose threads crash: the language, its world, its state interpretation
 
@@ -98,74 +99,22 @@ def fin (tp : ThreadPool Exp) : Bool := decide (tp[0]? = some .ret)
 
 /-- Only thread `0` may be a worker, and it is a worker or has finished. -/
 def Shape (tp : ThreadPool Exp) : Prop :=
-  (∀ j n, tp[j]? = some (.work n) → j = 0) ∧ ((∃ n, tp[0]? = some (.work n)) ∨ tp[0]? = some .ret)
+  (∀ j n, tp[j]? = some (.work n) → j = 0) ∧
+    ((∃ n, tp[0]? = some (.work n)) ∨ tp[0]? = some .ret)
 
 /-! ## The closed world -/
 
 section World
 
-/-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
-abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
-  HeapView K (Agree (DiscreteO V)) H
-
-/-- The cameras of the world: the temporal layer (slots 0–13) and the ghost variable of the
-state (14). The cameras in `Type` and `Type 1` are lifted to `Type 2`, the universe of fuel. -/
+/-- The cameras of the example after those of the temporal layer: the ghost variable of the state
+(slot 14), lifted to `Type 2`, the universe of fuel. -/
 def crashG : GSig.{2} := fun
-  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
-  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
-  | 2 => ⟨Agree (DiscreteO Fuel)⟩
-  | 3 => ⟨Bank Fuel⟩
-  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
-  | 5 => ⟨BCred Fuel⟩
-  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
-  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
-  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
-  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
-  | 10 => ⟨ULift.{2} (MapR FairWitId (Empty × Nat) FairWitMap)⟩
-  | 11 => ⟨ULift.{2} (Empty → MonoNat)⟩
-  | 12 => ⟨MonoList (DiscreteO (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Exp St Empty)))⟩
-  | 13 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Exp St Empty)))⟩
   | 14 => ⟨ULift.{2} (GhostVarR (Bool × Bool))⟩
   | _ => ⟨ULift.{2} Unit⟩
 
-/-- The world: the closed world of `crashG`. -/
-abbrev CrashGF : WorldSig.{1} := WorldSig.closed crashG
-
-instance : GhostMapG CrashGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG CrashGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
-instance : ElemG CrashGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
-instance : ElemG CrashGF (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG CrashGF OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
-instance : ElemG CrashGF (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG CrashGF Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG CrashGF ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG CrashGF ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListG CrashGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG CrashGF FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
-instance : ElemG CrashGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : MonoListG CrashGF (Nat × RegEntry CrashGF.I (EventCfg Exp St Empty)) :=
-  ⟨ElemG.ofEq 12 rfl⟩
-instance : MonoListG CrashGF (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
-
-instance : OSatGpreS CrashGF where
-  boundG := inferInstance
-  bankG := inferInstance
-
-instance : OWitGpreS CrashGF where
-  credG := inferInstance
-
-instance : OForestGpreS CrashGF := {}
-
-instance : OFairGpreS Empty CrashGF where
-  witG := inferInstance
-  recordG := inferInstance
-  countsG := inferInstance
-
-instance : ModelGpreS Empty CrashGF := {}
-
-instance : RegGpreS Exp St Empty CrashGF := {}
-
-instance : TemporalGpreS Empty Exp St Empty CrashGF := {}
+/-- The world: the closed world of the cameras of the temporal layer (`temporalG`) and
+`crashG`. -/
+abbrev CrashGF : WorldSig.{1} := WorldSig.closed (temporalG Empty Exp St Empty crashG)
 
 instance : GhostVarG CrashGF (Bool × Bool) where
   elemG := ElemG.ofEqLift 14 rfl

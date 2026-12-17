@@ -13,8 +13,8 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # The reentrant callback at a rank of the tower
 
-The callback of `Lantana/Examples/Foundations/Callback.lean` in the closed world `cbW` of the cameras
-of the examples whose names are the cells. A cell is stored under the least rank (`lab`), and the
+The callback of `Lantana/Examples/Foundations/Callback.lean` in the closed world `cbW` of the
+cameras of the examples whose names are the cells. A cell is stored under the least rank (`lab`), and the
 calls are the claims of the world at its successor (`cbClaims`): the body of a cell is the cell,
 which fits where the knowledge fits. The calls of the task of a cell are known from the handle of
 the cell (`task_knownAt`), and the program runs at the invariant state of the world, the decoder

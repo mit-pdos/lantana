@@ -4,14 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.BaseLogic
+public import Lantana.Trace
+public import Lantana.Trace.Cameras
 
 /-! # The closed world of the tests
 
-`modelG Idx Expr State Event` holds every camera of the obligation model, the lock levels, the
-tokens of cancelable invariants and the registry and history of the language `Expr State Event`;
-`modelSig` is the closed world over it (`WorldSig.closed`), with every `ElemG` and the
-ghost-state classes of the model and of the registry. The tests that need a concrete world
+`modelSig Idx Expr State Event` is the closed world (`WorldSig.closed`) of the cameras of the
+temporal layer of the language `Expr State Event` (`temporalG`, `Lantana/Trace/Cameras.lean`)
+and of `modelG`, the lock levels and the tokens of cancelable invariants, with every `ElemG` and
+the ghost-state classes of the model and of the registry. The tests that need a concrete world
 import this file. -/
 
 @[expose] public noncomputable section
@@ -20,79 +22,24 @@ namespace LantanaTest.Cameras
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
 
-/-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
-abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
-  HeapView K (Agree (DiscreteO V)) H
-
-/-- The cameras of the obligation model, the lock levels, the tokens of cancelable invariants
-and the registry and history of a language. The cameras in `Type` and `Type 1` are lifted to
-`Type 2`, the universe of fuel. -/
-def modelG (Idx Expr State Event : Type) : GSig.{2} := fun
-  | 0 => ⟨ULift.{2} (MapR OblId Bool OblMap)⟩
-  | 1 => ⟨ULift.{2} (MapR OblId OblNames OblMap)⟩
-  | 2 => ⟨Agree (DiscreteO Fuel)⟩
-  | 3 => ⟨Bank Fuel⟩
-  | 4 => ⟨ULift.{2} (MapR OblId GName OblMap)⟩
-  | 5 => ⟨BCred Fuel⟩
-  | 6 => ⟨ULift.{2} (MapR Parent OblIds ParentMap)⟩
-  | 7 => ⟨ULift.{2} (MapR ThreadId ThreadStatus ThreadMap)⟩
-  | 8 => ⟨ULift.{2} (MapR ThreadId OblIds ThreadMap)⟩
-  | 9 => ⟨MonoList (DiscreteO MEvent)⟩
-  | 10 => ⟨ULift.{2} (MapR FairWitId (Idx × Nat) FairWitMap)⟩
-  | 11 => ⟨ULift.{2} (Idx → MonoNat)⟩
-  | 12 => ⟨ULift.{2} LockLevelR⟩
-  | 13 => ⟨ULift.{2} Qp⟩
-  | 14 => ⟨MonoList (DiscreteO (Nat × RegEntry Ordinals.Ordinal.{1} (EventCfg Expr State Event)))⟩
-  | 15 => ⟨ULift.{2} (MonoList (DiscreteO (HistEntry Expr State Event)))⟩
+/-- The cameras of the tests after those of the temporal layer: the lock levels (slot 14) and
+the tokens of cancelable invariants (15), lifted to `Type 2`, the universe of fuel. -/
+def modelG : GSig.{2} := fun
+  | 14 => ⟨ULift.{2} LockLevelR⟩
+  | 15 => ⟨ULift.{2} Qp⟩
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The closed world of the cameras. -/
 abbrev modelSig (Idx Expr State Event : Type) : WorldSig.{1} :=
-  WorldSig.closed (modelG Idx Expr State Event)
+  WorldSig.closed (temporalG Idx Expr State Event modelG)
 
 variable {Idx Expr State Event : Type}
 
 /-- The world signature, abbreviated in the instances. -/
 local notation "W" => modelSig Idx Expr State Event
 
-instance : GhostMapG W OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG W OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
-instance : ElemG W (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
-instance : ElemG W (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG W OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
-instance : ElemG W (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG W Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG W ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG W ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListG W MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG W FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
-instance : ElemG W (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : LockLevelG W := ⟨ElemG.ofEqLift 12 rfl⟩
-instance : CInvG W := ⟨ElemG.ofEqLift 13 rfl⟩
-instance : MonoListG W (Nat × RegEntry (W).I (EventCfg Expr State Event)) := ⟨ElemG.ofEq 14 rfl⟩
-instance : MonoListG W (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 15 rfl⟩
-
-/-! ## The ghost-state classes of the model and of the registry, from the instances above -/
-
-instance : OSatGpreS W where
-  boundG := inferInstance
-  bankG := inferInstance
-
-instance : OWitGpreS W where
-  credG := inferInstance
-
-instance : MHistGpreS W := inferInstance
-
-instance : OForestGpreS W := {}
-
-instance : OFairGpreS Idx W where
-  witG := inferInstance
-  recordG := inferInstance
-  countsG := inferInstance
-
-instance : ModelGpreS Idx W := {}
-
-instance : RegGpreS Expr State Event W := {}
+instance : LockLevelG W := ⟨ElemG.ofEqLift 14 rfl⟩
+instance : CInvG W := ⟨ElemG.ofEqLift 15 rfl⟩
 
 /-! ## The interpretation is the closed world's -/
 
@@ -121,25 +68,32 @@ example (n : Nat) (crashed : ThreadId → Prop) :
   iexists hH
   iexact Hh
 
-/-! ## Each camera is found by instance search -/
+/-! ## The classes of the temporal layer and each camera are found by instance search -/
 
-example : ElemG W (MapR OblId Bool OblMap) := inferInstance
-example : ElemG W (MapR OblId OblNames OblMap) := inferInstance
+example : OSatGpreS W := inferInstance
+example : OWitGpreS W := inferInstance
+example : MHistGpreS W := inferInstance
+example : OForestGpreS W := inferInstance
+example : OFairGpreS Idx W := inferInstance
+example : ModelGpreS Idx W := inferInstance
+example : RegGpreS Expr State Event W := inferInstance
+example : TemporalGpreS Idx Expr State Event W := inferInstance
+example : GhostMapG W OblId Bool OblMap := inferInstance
+example : GhostMapG W OblId OblNames OblMap := inferInstance
 example : ElemG W (Agree (DiscreteO Fuel)) := inferInstance
 example : ElemG W (Bank Fuel) := inferInstance
-example : ElemG W (MapR OblId GName OblMap) := inferInstance
+example : GhostMapG W OblId GName OblMap := inferInstance
 example : ElemG W (BCred Fuel) := inferInstance
-example : ElemG W (MapR Parent OblIds ParentMap) := inferInstance
-example : ElemG W (MapR ThreadId ThreadStatus ThreadMap) := inferInstance
-example : ElemG W (MapR ThreadId OblIds ThreadMap) := inferInstance
-example : ElemG W (MonoList (DiscreteO MEvent)) := inferInstance
-example : ElemG W (MapR FairWitId (Idx × Nat) FairWitMap) := inferInstance
+example : GhostMapG W Parent OblIds ParentMap := inferInstance
+example : GhostMapG W ThreadId ThreadStatus ThreadMap := inferInstance
+example : GhostMapG W ThreadId OblIds ThreadMap := inferInstance
+example : MonoListG W MEvent := inferInstance
+example : GhostMapG W FairWitId (Idx × Nat) FairWitMap := inferInstance
 example : ElemG W (Idx → MonoNat) := inferInstance
+example : MonoListG W (Nat × RegEntry (W).I (EventCfg Expr State Event)) := inferInstance
+example : MonoListG W (HistEntry Expr State Event) := inferInstance
 example : ElemG W LockLevelR := inferInstance
 example : ElemG W Qp := inferInstance
-example : ElemG W (MonoList (DiscreteO (Nat × RegEntry (W).I (EventCfg Expr State Event)))) :=
-  inferInstance
-example : ElemG W (MonoList (DiscreteO (HistEntry Expr State Event))) := inferInstance
 
 /-! ## Ownership at the closed world -/
 
