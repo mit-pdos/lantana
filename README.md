@@ -305,6 +305,71 @@ queue.
 - `CrashGroup.adequacy`: of two workers that one step crashes together, each eventually returns
   or the state is `false`.
 
+## Limits
+
+Each limit with its witness in the code. "Tested" means run in Lean outside the library;
+"argued" means read off the definitions and not proved.
+
+- The judgment fits at no rank, so stored code needs a floor. `lWP` takes its fancy updates over
+  every name of the world (`DecGS.fupd`, `Lantana/BaseLogic/FUpd.lean`, is the package's masked
+  update at `NSet.univ`), so a proposition that mentions it is the content of no invariant. The
+  claims at a rank keep the floor of their validity (`lwp.Claims.validAt`, `lwp.Claims.knownAt`,
+  `Lantana/ProgramLogic/Combined/Claims.lean`), and the task queue floors its tasks
+  (`Task.isTask`); "Stored code" gives the forms. The package's judgment over the names below a
+  rank does fit (`fits_pwp_of`). Tested: a copy of the step of `lWP` with every fancy update cut
+  to a domain of names equals `lWP` at the full domain, and over the names below `r` it fits at
+  `r` if the temporal interpretation does. Argued: the temporal interpretation, the registry of
+  temporal formulas (`regStateFull`, `Lantana/Trace/TemporalFormula.lean`), has entries at every
+  rank, and a record (`record`, `Lantana/Trace/Guarantee.lean`) ends in a fancy update over every
+  name. The stored tasks of the case studies discharge an until, which registers a record, so
+  they would gain nothing from a judgment with a domain.
+- A temporal invariant is tied to one decoder. `alwaysI N P` and `untilI N k q P Q`
+  (`Lantana/Trace/Ranks/TemporalFormula.lean`) carry the canonical trace property of their
+  contents (`TrProp.canonAt`, `Lantana/Trace/Guarantee.lean`, the meet of the properties that a
+  content guarantees), and a record ends in a fancy update, which reads the decoder in scope.
+  Tested: `inv N P` at two decoders is one proposition by `rfl`; for `alwaysI N P`, `rfl` and
+  `congr` time out, and the two sides, unfolded, differ in the invariant state. Not proved: that
+  the two are unequal. Tested on the hand-off's sender: the claims of a world whose decoder reads
+  what is known (`Formula.worldClaims`, `Formula.known_liveClaim_of_lwp`) are proved at the
+  decoder of every knowledge, where the task's `Flag.flagTk` and `Flag.isFlag` do not unify with
+  those built at the world's decoder. So stored code in that form captures only what reads no
+  decoder: ghost state, points-to, plain invariants, obligations and fuel
+  (`Lantana/Examples/Foundations/FormulaCallback.lean`). Argued, a second obstacle on that path:
+  the measure of a specification (`∃ μ` in `Flag.set_spec`) is chosen per instance, while the key
+  of a claim fixes it before the knowledge.
+- No case study stores code of the formula language. It follows from the previous limit: every
+  case study that stores code captures a flag or a lock, which hold temporal invariants. The
+  hand-off stores claims at the world's own decoder (`Task.claims`,
+  `Lantana/HeapLang/Examples/TaskClaims.lean`); the world of formulas is exercised by the
+  examples of `Lantana/Examples/Foundations/`.
+- The task queue keeps a floored task. Its tasks are client code against its call specification
+  (`TaskQueue.putSpec`), stored as `Task.isTask r X …`, the floor of the judgment in the family
+  `X`, introduced by `imodintro` and removed by `imod` (`Lantana/BaseLogic/Ranks/Floor.lean`).
+  Argued: a queue of codes, as the package's
+  (`no-step-index/NoStepIndex/Examples/ProgramLogic/Modules/Queue.lean`), would need temporal
+  invariants over codes, while the ticket lock's `alwaysI` and `finallyI` take contents with an
+  instance `HasRank`, and the call specification of `Formula.known` is fixed before a queue
+  exists. The reentrant client is proved three ways,
+  with the same statement ("Using Lantana").
+- Limits of the logic, with witnesses: a non-strict variant of the move rule is unsound
+  (`NonstrictMove.absurd`); the handle of an invariant does not fit at the rank of its content
+  (`not_fits_inv`); a rule for a pure step that pays no fuel is stated as a class and assumed by
+  no theorem (`Lantana/HeapLang/Examples/Paradox.lean`); a fairness assumption whose grants are a
+  condition on the state is sound and not practical (`docs/fairness.md`, §7).
+
+## Not done
+
+- Two developments that store code at once, under one invariant state and one knowledge (the
+  callback at a world of formulas and the queue's known claims in one world): not built.
+- A judgment with a domain of names, and a registry of temporal formulas split by levels:
+  studied (first limit), not built.
+- A ticket lock and a queue generic in the labels of the world, which a queue of codes needs:
+  not built.
+- Families of call specifications over tokens close by `lwp.CallSpec_gen.lwp_close_family`, which
+  no development uses.
+- No check pins a theorem to fewer axioms than the three standard ones: `scripts/Axioms.lean`
+  checks every declaration against the three.
+
 ## Layout
 
 The library has the two foundations of the package as separate parts. A module under a directory
