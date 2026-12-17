@@ -3,10 +3,10 @@ import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
 
-At every level whose asks hold the calls of `ProgramLogic/Formula/Calls.lean`, for a call claim
+At every theory with the calls of `ProgramLogic/Formula/Calls.lean` installed, for a call claim
 `c` at the full mask and a knowledge `G` whose claim at `c` runs, the plain weakest precondition
-at `G` of `c` (in the call claims frozen at `G`, `callsClaims`) gives `G c` exactly when `⊢ G c`,
-where `G c` is `G` at the key of `c` (`plain_entails_iff`). The handle of the invariant of
+at `G` of `c` (`Theory.plainAt`) gives `G c` exactly when `⊢ G c`, where `G c` is `G` at the key
+of `c` (`plain_entails_iff`). The handle of the invariant of
 `□ G c` gives the plain weakest precondition: open, copy, close, run (`plain_of_inv`). With the
 reverse entailment it gives `□ G c`, so the invariant is allocated from nothing with its own
 handle and read again (`free_of_inv`). In the formula world the task `(λ _, !#x) #()` takes a step
@@ -24,7 +24,7 @@ namespace Formula.PlainNotKnownTask
 open Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
-/-! ## The criterion at any level -/
+/-! ## The criterion at any theory with the calls -/
 
 section General
 universe u v l
@@ -35,17 +35,16 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
   {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 open Formula.Notation
 
-variable (L : Level S A B GF r) (masks : MaskMap r M) [FragmentIn (calls M Expr Val) A]
-  {G : Know} {c : Local (calls M Expr Val)} {p : Fm}
+variable {L : Level S A B GF r} {masks : MaskMap r M} [FragmentIn (calls M Expr Val) A]
+  (T : Theory L) [Calls T masks J] {G : Know} {c : Local (calls M Expr Val)} {p : Fm}
   (hp : L.eval G p = iprop(□ G (Claim.inject c))) (full : masks.read (callMask c) = L.domain)
-  (use : G (Claim.inject c) ⊢ (callsClaims L masks G).plain L.domain J (restrictLocal G) c)
+  (use : G (Claim.inject c) ⊢ T.plainAt G c)
 include hp full use
 
 /-- The handle of an invariant whose formula reads as `□ G c` gives the plain weakest precondition
 of `c`. -/
-theorem plain_of_inv :
-    invAt NSet.univ r p ⊢ (callsClaims L masks G).plain L.domain J (restrictLocal G) c := by
-  dsimp only [Claims.plain] at use ⊢
+theorem plain_of_inv : invAt NSet.univ r p ⊢ T.plainAt G c := by
+  dsimp only [Theory.plainAt, Theory.wpAt] at use ⊢
   rw [full] at use ⊢
   iintro #Hi
   iapply fupd_gwp
@@ -60,10 +59,9 @@ theorem plain_of_inv :
 
 /-- If that handle gives `G c`, the plain weakest precondition of `c` holds from nothing: the
 invariant is allocated with its own handle. -/
-theorem free_of_inv (back : invAt NSet.univ r p ⊢ G (Claim.inject c)) :
-    ⊢ (callsClaims L masks G).plain L.domain J (restrictLocal G) c := by
-  have h := plain_of_inv L masks hp full use
-  dsimp only [Claims.plain] at h ⊢
+theorem free_of_inv (back : invAt NSet.univ r p ⊢ G (Claim.inject c)) : ⊢ T.plainAt G c := by
+  have h := plain_of_inv T hp full use
+  dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
   rw [full] at h ⊢
   iapply fupd_gwp
   imod L.inv_alloc_self p G NSet.infinite_univ $$ [] with Hi
@@ -78,11 +76,8 @@ theorem free_of_inv (back : invAt NSet.univ r p ⊢ G (Claim.inject c)) :
 
 /-- The criterion: the plain weakest precondition of a full-mask claim gives the claim
 exactly when the claim holds from nothing. -/
-theorem plain_entails_iff :
-    ((callsClaims L masks G).plain L.domain J (restrictLocal G) c ⊢ G (Claim.inject c)) ↔
-      (⊢ G (Claim.inject c)) :=
-  ⟨fun back =>
-    (free_of_inv L masks hp full use ((plain_of_inv L masks hp full use).trans back)).trans back,
+theorem plain_entails_iff : (T.plainAt G c ⊢ G (Claim.inject c)) ↔ (⊢ G (Claim.inject c)) :=
+  ⟨fun back => (free_of_inv T hp full use ((plain_of_inv T hp full use).trans back)).trans back,
    fun free => affine.trans free⟩
 
 end General
@@ -106,8 +101,7 @@ claim exactly when the known claim holds from nothing. -/
 theorem task_entails_iff (g a : Val) :
     (plain (task g a) ⊢ World.known (Claim.inject (task g a))) ↔
       (⊢ World.known (Claim.inject (task g a))) :=
-  plain_entails_iff (J := ∅) (c := task g a) level masks ((box _).read _) rfl
-    (theory.known_plain _)
+  plain_entails_iff (c := task g a) theory ((box _).read _) rfl (theory.known_plain _)
 
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_handle_fupd (c : C) :
@@ -139,7 +133,7 @@ theorem readCall_pure_step : readCall x -ᵖ-> hl(!#x) :=
 /-- The plain weakest precondition of the task is free at no knowledge: from the empty heap
 the call steps to a load that is stuck. -/
 theorem not_plain_of_emp (G : Know) :
-    ¬(⊢ (callsClaims level masks G).plain domain ∅ (restrictLocal G) (readTask x)) := by
+    ¬(⊢ theory.plainAt G (readTask x)) := by
   intro h
   obtain ⟨e, σ, es, s⟩ := (readCall_pure_step x).safe default
   obtain ⟨_, rfl, rfl, rfl⟩ := (readCall_pure_step x).deterministic s
@@ -151,21 +145,18 @@ theorem not_plain_of_emp (G : Know) :
 /-- At a knowledge whose claim of the task runs, the plain weakest precondition of the task does
 not give the claim. -/
 theorem not_plain_entails (G : Know)
-    (use : G (Claim.inject (readTask x)) ⊢
-      (callsClaims level masks G).plain domain ∅ (restrictLocal G) (readTask x)) :
-    ¬((callsClaims level masks G).plain domain ∅ (restrictLocal G) (readTask x) ⊢
-      G (Claim.inject (readTask x))) := fun back =>
-  not_plain_of_emp x G
-    (((plain_entails_iff level masks ((box _).read _) rfl use).1 back).trans use)
+    (use : G (Claim.inject (readTask x)) ⊢ theory.plainAt G (readTask x)) :
+    ¬(theory.plainAt G (readTask x) ⊢ G (Claim.inject (readTask x))) := fun back =>
+  not_plain_of_emp x G (((plain_entails_iff theory ((box _).read _) rfl use).1 back).trans use)
 
 /-- The handle gives the plain weakest precondition of the task at what is known. -/
 theorem plain_of_handle : handle (readTask x) ⊢ plain (readTask x) :=
-  plain_of_inv level masks ((box _).read _) rfl (theory.known_plain _)
+  plain_of_inv theory ((box _).read _) rfl (theory.known_plain _)
 
 /-- The handle does not give the known task. -/
 theorem not_known_of_handle : ¬(handle (readTask x) ⊢ World.known (Claim.inject (readTask x))) :=
   fun h => not_plain_of_emp x _
-    (free_of_inv level masks ((box _).read _) rfl (theory.known_plain _) h)
+    (free_of_inv theory ((box _).read _) rfl (theory.known_plain _) h)
 
 /-- The plain weakest precondition of the task does not give its known claim. -/
 theorem not_known_of_plain : ¬(plain (readTask x) ⊢ World.known (Claim.inject (readTask x))) :=
@@ -227,8 +218,7 @@ theorem handle_inhabited : ∃ b : Base, ✓ b ∧
 
 /-- No knowledge is equal at the call claims to its plain weakest preconditions. -/
 theorem ne_plain (G : Know) :
-    (restrictLocal G : C → Logic) ≠
-      (callsClaims level masks G).plain domain ∅ (restrictLocal G) := fun h =>
+    (restrictLocal G : C → Logic) ≠ theory.plainAt G := fun h =>
   have e := congrFun h (readTask ⟨0⟩)
   not_plain_entails ⟨0⟩ G (Lattice.le_of_eq e) (Lattice.le_of_eq e.symm)
 

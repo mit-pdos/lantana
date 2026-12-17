@@ -186,23 +186,33 @@ theorem callsValidity_preservesFits {s : I} [ProgramRank I B GF State Val s]
 
 end Support
 
-/-! ## The weakest precondition at what is known -/
+/-! ## The weakest precondition at a knowledge -/
 
 section Wp
 variable {L} (T : Theory L) {masks} {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
-/-- The weakest precondition at what is known in `T`, against the call specification `J` of the
-installed calls, over the domain of the level, at the mask that their mask map reads from the
-code `E`. -/
+/-- The weakest precondition of `T` at the knowledge `G`: over the domain of the level, at the
+decoder at `G`, against the call specification `J` of the installed calls, at the mask that their
+mask map reads from the code `E`. -/
+abbrev Theory.wpAt [FragmentIn (calls M Expr Val) A] [Calls T masks J] (G : Know) (E : M)
+    (e : Expr) (Q : Val → IProp I B GF) : IProp I B GF :=
+  pwp L.domain (L.dec G) J ⊥ (masks.read E) e Q
+
+/-- The weakest precondition of `T` at what is known. -/
 abbrev Theory.wp [FragmentIn (calls M Expr Val) A] [Calls T masks J] (E : M) (e : Expr)
     (Q : Val → IProp I B GF) : IProp I B GF :=
-  pwp L.domain (L.dec T.known) J ⊥ (masks.read E) e Q
+  T.wpAt T.known E e Q
 
-/-- The plain weakest precondition of a call claim at what is known, with its postcondition read
-at what is known. -/
+/-- The plain weakest precondition of a call claim at the knowledge `G`, with its postcondition
+read at `G`. -/
+abbrev Theory.plainAt [FragmentIn (calls M Expr Val) A] [Calls T masks J] (G : Know)
+    (a : Local (calls M Expr Val)) : IProp I B GF :=
+  T.wpAt G (callMask a) (callExpr a) fun w => L.eval G (callPost a w)
+
+/-- The plain weakest precondition of a call claim at what is known. -/
 abbrev Theory.plain [FragmentIn (calls M Expr Val) A] [Calls T masks J]
     (a : Local (calls M Expr Val)) : IProp I B GF :=
-  T.wp (callMask a) (callExpr a) fun w => L.eval T.known (callPost a w)
+  T.plainAt T.known a
 
 variable [FragmentIn (calls M Expr Val) A] [Calls T masks J]
 
@@ -210,11 +220,15 @@ theorem Theory.wp_eq {E : M} {e : Expr} {Q : Val → IProp I B GF} :
     T.wp E e Q = pwp L.domain (L.dec T.known) J ⊥ (masks.read E) e Q :=
   rfl
 
-/-- The plain weakest precondition of the claim of a family of codes has the meanings of the codes
-at what is known as its postcondition. -/
+/-- The plain weakest precondition at `G` of the claim of a family of codes has the meanings of
+the codes at `G` as its postcondition. -/
+theorem Theory.plainAt_callClaim (G : Know) (E : M) (e : Expr) (p : Val → Code L) :
+    T.plainAt G (Code.callClaim E e p) = T.wpAt G E e fun w => (p w).pred G := by
+  rw [Theory.plainAt, ← funext (Code.eval_callPost_callClaim G E e p)]
+
 theorem Theory.plain_callClaim (E : M) (e : Expr) (p : Val → Code L) :
-    T.plain (Code.callClaim E e p) = T.wp E e fun w => (p w).pred T.known := by
-  rw [Theory.plain, ← funext (Code.eval_callPost_callClaim T.known E e p)]
+    T.plain (Code.callClaim E e p) = T.wp E e fun w => (p w).pred T.known :=
+  T.plainAt_callClaim T.known E e p
 
 end Wp
 
@@ -261,8 +275,7 @@ variable {G : Know} {E : M} {e : Expr} {p : Val → Code L}
 
 /-- A plain weakest precondition at `G` of the claim of a family of codes is valid at `G`. -/
 theorem Theory.valid_of_plain :
-    pwp L.domain (L.dec G) J ⊥ (masks.read E) e (fun w => (p w).pred G) ⊢
-      T.valid G (Claim.inject (Code.callClaim E e p)) := by
+    T.wpAt G E e (fun w => (p w).pred G) ⊢ T.valid G (Claim.inject (Code.callClaim E e p)) := by
   rw [T.valid_call, ← funext (Code.eval_callPost_callClaim G E e p)]
   exact Claims.valid_of_plain (A := callsClaims L masks G) (c := Code.callClaim E e p)
 
@@ -277,8 +290,7 @@ theorem Theory.valid_of_pure_step [Inhabited State] {e' : Expr} (hstep : e -ᵖ-
 /-- Introduction: the claim of a family of codes whose plain weakest precondition holds at every
 global knowledge is known. -/
 theorem Theory.known_of_plain {P : IProp I B GF}
-    (h : ∀ G, T.Generated G →
-      P ⊢ pwp L.domain (L.dec G) J ⊥ (masks.read E) e fun w => (p w).pred G) :
+    (h : ∀ G, T.Generated G → P ⊢ T.wpAt G E e fun w => (p w).pred G) :
     P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
   T.known_intro fun G hG => (h G hG).trans (T.valid_of_plain)
 

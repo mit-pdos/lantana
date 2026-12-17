@@ -103,32 +103,37 @@ attribute [instance] Updates.installed
 /-! ## The rules -/
 
 section Rules
-variable {L : Level S A B GF r} (T : Theory L) {masks : MaskMap r M} [FragmentIn (updates M) A]
-  [Updates T masks]
+variable {L : Level S A B GF r} (T : Theory L) {masks : MaskMap r M}
+
+/-- The masked update of `T` at the knowledge `G`: over the domain of the level, at the decoder at
+`G`, from the mask that the mask map of the installed stored updates reads from the code `E₁` to
+the mask it reads from `E₂`. -/
+abbrev Theory.fupdAt [FragmentIn (updates M) A] [Updates T masks] (G : Know) (E₁ E₂ : M)
+    (P : IProp I B GF) : IProp I B GF :=
+  fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) P
+
+variable [FragmentIn (updates M) A] [Updates T masks]
 
 /-- The dispatch law at the claim of a stored update: the masked update at the decoder at `G`
 between the masks of its codes, of the reading of its postcondition at `G`. -/
 theorem Theory.valid_storedUpdate (G : Know) (E₁ E₂ : M) (p : Fm) :
-    T.valid G (Claim.storedUpdate E₁ E₂ p) =
-      fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (L.eval G p) :=
+    T.valid G (Claim.storedUpdate E₁ E₂ p) = T.fupdAt G E₁ E₂ (L.eval G p) :=
   T.valid_inject (updatesValidity L masks) G _
 
 /-- Introduction: a stored update is known when the masked update of its postcondition holds at
 every global knowledge. -/
 theorem Theory.storedUpdate_intro {R : IProp I B GF} {E₁ E₂ : M} {P : Code L}
-    (h : ∀ G, T.Generated G →
-      R ⊢ fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G)) :
+    (h : ∀ G, T.Generated G → R ⊢ T.fupdAt G E₁ E₂ (P.pred G)) :
     R ⊢ (Code.storedUpdate E₁ E₂ P).pred T.known :=
   T.known_inject_intro (updatesValidity L masks) fun G hG => by
-    show R ⊢ fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (L.eval G P.form)
+    show R ⊢ T.fupdAt G E₁ E₂ (L.eval G P.form)
     rw [P.read]
     exact h G hG
 
 /-- Elimination: a known stored update runs at what is known, from its initial mask to its final
 mask, with the meaning of its postcondition at what is known. -/
 theorem Theory.storedUpdate_elim (E₁ E₂ : M) (P : Code L) :
-    (Code.storedUpdate E₁ E₂ P).pred T.known ⊢
-      fupd L.domain (L.dec T.known) (masks.read E₁) (masks.read E₂) (P.pred T.known) := by
+    (Code.storedUpdate E₁ E₂ P).pred T.known ⊢ T.fupdAt T.known E₁ E₂ (P.pred T.known) := by
   rw [← P.read]
   exact T.known_inject_elim (updatesValidity L masks) _
 
@@ -144,8 +149,7 @@ end Rules
 theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theory L}
     {masks : MaskMap r M} [FragmentIn (updates M) A] [Updates T masks] {G : Know}
     (hG : T.Generated G) (E₁ E₂ : M) (P : Code L) :
-    (Code.storedUpdate E₁ E₂ P).pred T.known ⊢
-      fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G) := by
+    (Code.storedUpdate E₁ E₂ P).pred T.known ⊢ T.fupdAt G E₁ E₂ (P.pred G) := by
   rw [← P.read]
   exact hG.known_inject_le_valid (updatesValidity L masks) _
 
