@@ -14,8 +14,8 @@ import NoStepIndex.Examples.Model.Foundations.TwoClaims
 import NoStepIndex.Examples.Model.Foundations.StoredUpdate
 -- Knowledge: two strata along a well-founded order
 import NoStepIndex.Examples.Model.Knowledge.Strata
--- Ghost state: worlds assembled by instance search, named base state, saved propositions, a
--- one-shot cell
+-- Ghost state: worlds as products of components found by instance search, named base state,
+-- saved propositions, a one-shot cell
 import NoStepIndex.Examples.Model.Ghost.Worlds
 import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
