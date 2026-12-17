@@ -10,10 +10,8 @@ public import Lantana.BaseLogic.Logic
 
 `iOwn γ a : PROP` owns the element `a` of a camera of the ghost signature `G` at the ghost name
 `γ`: it is `ownG` of the resource `iSingleton G γ a`, in a logic with `GhostG PROP G`. Its laws
-carry Iris-Lean's names: composition (`iOwn_op`), validity as a pure fact (`iOwn_valid`,
-`iOwn_valid_op`), persistence of core elements, allocation (`iOwn_alloc*`), updates
-(`iOwn_update*`), the proof-mode instances and the big operators (`bigOpM_iOwn`,
-`bigOpM_iOwn_entail`, ...). -/
+(composition, validity as a pure fact, allocation, updates, the proof-mode instances and the big
+operators) carry Iris-Lean's names. -/
 
 @[expose] public noncomputable section
 
@@ -70,7 +68,6 @@ instance iOwn_persistent {a : A} [CoreId a] : Persistent (iOwn γ a : PROP) := b
 private theorem sep_pure_elim_left {φ : Prop} {Q R : PROP} (h : φ → Q ⊢ R) : ⌜φ⌝ ∗ Q ⊢ R :=
   (and_intro sep_elim_left sep_elim_right).trans (pure_elim_left h)
 
-/-- `emp` is ownership of the unit resource. -/
 private theorem emp_entails_ownG_unit :
     emp ⊢@{PROP} ownG UORA.unit := ownG_unit
 
