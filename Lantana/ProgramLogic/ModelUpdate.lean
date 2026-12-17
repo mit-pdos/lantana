@@ -77,7 +77,6 @@ variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm 
   [TemporalInterp_gen Expr State Event PROP]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : PROP}
 
-/-- `mupd_bind` with the wand applied. -/
 theorem mupd_bind' : (P -∗ |={E₂,E₃}=>m Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₃}=>m Q :=
   (sep_mono_left (mupd_bind E₁ E₂ E₃ P Q)).trans wand_elim_left
 
@@ -118,7 +117,6 @@ theorem mupd_mask_mono (h : E₁ ⊆ E₂) : (|={E₁}=>m P) ⊢ |={E₂}=>m P :
   refine (sep_comm.1.trans (sep_mono_left (wand_intro ?_))).trans mupd_bind'
   exact fupd_frame_right.trans <| (fupd_mono emp_sep.1).trans (fupd_mupd E₁ E₂ P)
 
-/-- `mupd_wand` with the wand applied. -/
 theorem mupd_wand_left : (P -∗ Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m Q :=
   mupd_frame_left.trans (mupd_mono wand_elim_left)
 
@@ -131,7 +129,6 @@ theorem mupd_sep : (|={E}=>m P) ∗ (|={E}=>m Q) ⊢ |={E}=>m (P ∗ Q) :=
 theorem mupd_idem : (|={E}=>m |={E}=>m P) ⊣⊢ |={E}=>m P :=
   ⟨mupd_trans, mupd_intro⟩
 
-/-- The model update `|={E₁,E₂}=>m P` applied to the history interpretation. -/
 theorem mupd_elim {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
     {tp : ThreadPool Expr} :
     (|={E₁,E₂}=>m P) ⊢ historyTInterp h n σ tp -∗
@@ -140,8 +137,6 @@ theorem mupd_elim {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
   iintro H Hσ
   iapply H $$ %h %n %σ %tp Hσ
 
-/-- A model update from a base update at the current position that is handed the state
-interpretation and returns it at the same state, events and pool. -/
 theorem mupd_of_stateInterp :
     (∀ (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       stateInterp σ es tp ={E₁,∅}=∗ |=[n]=>m |={∅,E₂}=> stateInterp σ es tp ∗ P) ⊢

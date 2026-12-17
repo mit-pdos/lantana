@@ -16,12 +16,11 @@ The labels of a world may be the formulas of the package's generic syntax
 (`no-step-index/NoStepIndex/ProgramLogic/Formula/`), read by a level of the package.
 `WorldSig.formulas GS Expr Val S` is the world of the cameras `GS` whose labels are the formulas
 of the signature `S`, with Lantana's masks, the expressions that are not values, and a thread
-with an optional value as the arguments of the formulas: `(i, none)` is the precondition at the
-thread `i`, `(i, some v)` the postcondition at `v`. A level of the rank `r` gives the claims of
-the world at `Rank.succ r` (`Formula.worldClaims`); at a knowledge that fits, the decoder reads
-the label of the formula of a code as the meaning of the code. A live claim, built from codes of
-its pre- and postconditions (`Formula.liveClaim`), is known when its body runs as a plain
-judgment (`Formula.known_liveClaim_of_lwp`). See `docs/program-logic.md`, §2.5.
+with an optional value as the arguments of the formulas (`(i, none)` for the precondition,
+`(i, some v)` for the postcondition at `v`). A level of the rank `r` gives the claims of the world
+at `Rank.succ r`; at a knowledge that fits, the decoder reads the label of the formula of a code
+as the meaning of the code, and a live claim, built from codes of its pre- and postconditions, is
+known when its body runs as a plain judgment. See `docs/program-logic.md`, §2.5.
 -/
 
 @[expose] public noncomputable section
@@ -193,8 +192,7 @@ end LiveClaim
 
 /-! ## Codes -/
 
-/-- **The decoder reads a code.** At a knowledge that fits at `Rank.succ r`, the decoder of the
-world reads the label of the formula of a code as the meaning of the code. -/
+/-- The decoder reads a code, at a knowledge that fits at `Rank.succ r`. -/
 theorem dec_code_of_fits {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G)
     (p : Encoded L) : ((worldClaims L).dec G).dec ((FW).label r p.form) = p.pred G :=
   ((worldClaims L).dec_label G r p.form).trans <|
@@ -262,32 +260,26 @@ abbrev known (s : Stuckness) (J : lwp.CallSpec Expr Val FW) : Cl → IProp FW :=
 abbrev invGS (s : Stuckness) (J : lwp.CallSpec Expr Val FW) : InvGS FW :=
   (worldClaims L).invGS s J
 
-/-- **What is known fits** at the successor of the rank of the level. -/
 theorem fits_known : FitsAll (Rank.succ r) (known L s J) :=
   lwp.WorldClaims.fits_known
 
-/-- At what is known, the decoder reads the label of the formula of a code as its meaning. -/
 theorem dec_code_known (p : Encoded L) :
     ((worldClaims L).dec (known L s J)).dec ((FW).label r p.form) = p.pred (known L s J) :=
   dec_code_of_fits L (fits_known L) p
 
-/-- At a global knowledge, the decoder reads the label of the formula of a code as its
-meaning. -/
 theorem dec_code_of_global (hG : (worldClaims L).Global s J G) (p : Encoded L) :
     ((worldClaims L).dec G).dec ((FW).label r p.form) = p.pred G :=
   dec_code_of_fits L hG.fits p
 
-/-- **A code is stored under its formula**: at what is known, the meaning of a code is stored
-under the label of its formula. -/
+/-- At what is known, the meaning of a code is stored under the label of its formula. -/
 instance stored_code (p : Encoded L) :
     Stored (D := (worldClaims L).dec (known L s J)) (p.pred (known L s J))
       ((FW).label r p.form) :=
   Stored.mk (D := (worldClaims L).dec (known L s J)) (dec_code_known L p)
 
-/-- **A live claim is known from its body.** For a family of live claims indexed by `ι`, a
-proposition `R` that fits at `Rank.succ r` entails each of them if, at every global knowledge `G`
-that holds them from `R`, `R` and the precondition code run the expression as a plain judgment
-against `J` into the postcondition code, at the decoder at `G`. -/
+/-- A live claim is known from its body: `R` entails a family of live claims if, at every global
+knowledge that holds them from `R`, `R` and the precondition code run the expression as a plain
+judgment against `J` into the postcondition code. -/
 theorem known_liveClaim_of_lwp {ι : Type _} {R : IProp FW} (hR : Fits (Rank.succ r) R)
     {E : ι → CoPset} {e : ι → Redex Expr Val} {P : ι → ThreadId → Encoded L}
     {Q : ι → ThreadId → Val → Encoded L}
@@ -304,9 +296,7 @@ theorem known_liveClaim_of_lwp {ι : Type _} {R : IProp FW} (hR : Fits (Rank.suc
 
 variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp FW} {g h : lwp.Hyp Expr Val FW}
 
-/-- **Running a known claim** at the invariant state at what is known, against a call
-specification that contains the ambient one, at all hypotheses, at a mask that contains the mask
-of the claim. -/
+/-- Running a known claim, at the invariant state at what is known. -/
 theorem known_lwp_run [J.Sub J'] {c : Cl} (hE : c.mask.down ⊆ E) :
     letI := invGS L s J
     known L s J c ∗ L.eval (known L s J) (c.post (i, none)) ⊢
@@ -314,8 +304,7 @@ theorem known_lwp_run [J.Sub J'] {c : Cl} (hE : c.mask.down ⊆ E) :
         lWP[J']⟨g, h⟩ c.expr.val @ s; i; E {{ Φ }} :=
   lwp.WorldClaims.known_lwp_run hE
 
-/-- **Running a known live claim**: from its precondition code, at a mask that contains its
-mask, its expression returns values that satisfy its postcondition code. -/
+/-- Running a known live claim, from its precondition code to its postcondition code. -/
 theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
     {P : ThreadId → Encoded L} {Q : ThreadId → Val → Encoded L} (hE : E₀ ⊆ E) :
     letI := invGS L s J
@@ -331,8 +320,8 @@ theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
   simp only [hpre, hpost] at H
   exact H
 
-/-- **Use.** At the invariant state at what is known against the empty call specification, a
-known claim runs from its precondition to its postcondition. -/
+/-- Use: at the invariant state at what is known against the empty call specification, a known
+claim runs from its precondition to its postcondition. -/
 theorem known_lwp (c : Cl) (i : ThreadId) :
     letI := invGS L s ∅
     known L s ∅ c ∗ L.eval (known L s ∅) (c.post (i, none)) ⊢

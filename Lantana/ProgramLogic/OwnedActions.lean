@@ -9,12 +9,10 @@ public import Lantana.ProgramLogic.Lifting
 /-! # Actions owned by threads
 
 `Fairness.OwnedActions Idx Expr State`: the actions that a language declares as data, each owned
-by a thread, whose steps alone grant it.  The declared assumptions are the owners' views of the
-actions (`toAssumptions`), and they hold where every action is strongly fair
-(`hold_of_strongFair`, `hold_iff_strongFair`).  A step of a thread grants only assumptions that
-it owns (`grantsOnly_move`), so the lifting lemmas with the suffix `_owned` ask for the counts
-of those alone (`lwp_lift_step_nodes_si_owned` to `lwp_lift_step_or_crashed_fupd_mupd_owned`).
-See `docs/fairness.md`, §1 and §4. -/
+by a thread, whose steps alone grant it. The declared assumptions are the owners' views of the
+actions, and they hold where every action is strongly fair. A step of a thread grants only
+assumptions that it owns, so the lifting lemmas with the suffix `_owned` ask for the counts of
+those alone. See `docs/fairness.md`, §1 and §4. -/
 
 @[expose] public noncomputable section
 
@@ -51,32 +49,25 @@ instance toAssumptions : Fairness.Assumptions Idx Expr State where
 
 variable {τ : Trace (Cfg Expr State)}
 
-/-- Where every declared action is strongly fair, the declared assumptions hold. -/
 theorem hold_of_strongFair (h : ∀ f : Idx, (action f).strongFair τ) :
     Fairness.Assumptions.hold (Idx := Idx) τ :=
   fun f => Fairness.Action.own_holds_of_strongFair (ownGrant f) τ (h f)
 
-/-- Where the owners step infinitely often and the enabling conditions persist, the declared
-assumptions give the strong fairness of every action. -/
 theorem strongFair_of_hold (hsched : ∀ f : Idx, stepOfInfOften (owner f) τ)
     (hper : ∀ f : Idx, (action f).persists (owner f) τ)
     (h : Fairness.Assumptions.hold (Idx := Idx) τ) (f : Idx) : (action f).strongFair τ :=
   Fairness.Action.strongFair_of_own_holds τ ⟨hsched f, hper f, h f⟩
 
-/-- Where the owners step infinitely often and the enabling conditions persist, the declared
-assumptions are the strong fairness of every action. -/
 theorem hold_iff_strongFair (hsched : ∀ f : Idx, stepOfInfOften (owner f) τ)
     (hper : ∀ f : Idx, (action f).persists (owner f) τ) :
     Fairness.Assumptions.hold (Idx := Idx) τ ↔ ∀ f : Idx, (action f).strongFair τ :=
   ⟨strongFair_of_hold hsched hper, hold_of_strongFair⟩
 
-/-- The move of an assumption stays at a transition that is not a step of its owner. -/
 theorem move_eq_stay_of_not_step {f : Idx} {c c' : Cfg Expr State}
     (hs : ¬ ThreadSystem.step (owner f) c c') : Fairness.Assumptions.move c c' f = .stay :=
   Fairness.Action.own_counterMove_stay_of_other hs
 
 omit [Crash Expr State Event Val] [OwnedActions Idx Expr State] in
-/-- A thread that takes a trace step is in the pool. -/
 private theorem isSome_getElem?_of_traceStep {i : ThreadId} {ρ₁ ρ₂ : Cfg Expr State}
     {es : List Event} (hs : TraceStep i ρ₁ es ρ₂) : (ρ₁.1[i]?).isSome := by
   rcases hs with hs | ⟨-, ⟨e, he, -⟩ | ⟨e, he, -⟩⟩
@@ -85,8 +76,6 @@ private theorem isSome_getElem?_of_traceStep {i : ThreadId} {ρ₁ ρ₂ : Cfg E
   · simp [he]
   · simp [he]
 
-/-- A step of thread `j` grants only assumptions that `j` owns and that are enabled before the
-step. -/
 theorem grantsOnly_move (tp : ThreadPool Expr) (σ₁ σ₂ : State) (j : ThreadId) (e₂ : Expr)
     (efs : List Expr) :
     GrantsOnly (fun f : Idx => owner f = j ∧ (action f).enabled (tp, σ₁))
@@ -119,7 +108,6 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val →
 omit [DecGS PROP K] [Crash Expr State Event Val]
   [Fairness.OwnedActions Idx Expr State] in
 open Classical in
-/-- The counts of a part handed in to a step come back with the grants of the step added. -/
 private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx → CounterMove) :
     Fair.counts (fun f => (if S f then some (c f) else none).map (· + (mv f).grants))
       ⊢@{PROP} Fair.countsOn S (fun f => c f + (mv f).grants) := by
@@ -132,10 +120,8 @@ private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx
     rfl
 
 omit [DecGS PROP K] L [TemporalInterp_gen Expr State Event PROP] in
-/-- The counts of a part that contains every assumption thread `i` owns that is enabled at
-`(tp, σ₁)`, handed in with the layers, the witnesses and the continuation to a step of `i` from
-there, in the form of the general lifting lemmas; `hmv` is
-`Fairness.OwnedActions.grantsOnly_move` of the step. -/
+/-- The counts of a part handed in to a step of `i`, in the form of the general lifting lemmas;
+`hmv` is `Fairness.OwnedActions.grantsOnly_move` of the step. -/
 theorem Fair.countsOn_hand_in {tp : ThreadPool Expr} {σ₁ : State} {mv : Idx → CounterMove}
     (hmv : GrantsOnly (fun f => owner f = i ∧ (action f).enabled (tp, σ₁)) mv) (A Y X : PROP) :
     (∃ (R : OblIds) (Rf : FairWitIds) (S : Idx → Prop) (c : Idx → Nat),
@@ -275,10 +261,8 @@ theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : Keep
   iapply mupd_intro
   iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es' e₂ σ₂ efs hK hi hstep) $$ H
 
-/-- `lwp_lift_step_nodes_si_late` for a thread that hands in the counts `c` of a part `S` of the
-assumptions, which contains every assumption the thread owns that is enabled at the
-configuration: no step owes a fact about its grants, and the counts come back with the grants of
-the step added. -/
+/-- `lwp_lift_step_nodes_si_late` for a thread that hands in the counts of a part of the
+assumptions, as in `lwp_lift_step_nodes_si_owned`. -/
 theorem lwp_lift_step_nodes_si_late_owned (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -325,10 +309,8 @@ theorem lwp_lift_step_nodes_si_late_owned (he : toVal e₁ = none) :
   iapply Fair.countsOn_hand_in
     (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
-/-- `lwp_lift_step_or_crashed_fupd_mupd` for a thread that hands in the counts `c` of a part `S` of
-the assumptions, which contains every assumption the thread owns that is enabled at the
-configuration: no step owes a fact about its grants, and the counts come back with the grants of
-the step added. -/
+/-- `lwp_lift_step_or_crashed_fupd_mupd` for a thread that hands in the counts of a part of the
+assumptions, as in `lwp_lift_step_nodes_si_owned`. -/
 theorem lwp_lift_step_or_crashed_fupd_mupd_owned (he : toVal e₁ = none)
     (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),

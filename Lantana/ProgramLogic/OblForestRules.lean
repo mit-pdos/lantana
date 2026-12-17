@@ -11,8 +11,8 @@ public import Lantana.ProgramLogic.OblWitness
 
 The model updates in the shapes a proof uses: the bill of a thread, the allocation of
 obligations and fairness witnesses, the moves of obligations between parents, their discharge,
-and the discharge of a whole forest (`Obl.discharge_forest`); and the nodes `Th.nodes` that the
-physical steps hand in and out. All are derived from the statements of
+and the discharge of a whole forest; and the nodes that the physical steps hand in and out. All
+are derived from the statements of
 `Lantana.ProgramLogic.OblForest` and the rules of the files it imports.
 See `docs/model.md`, §6 and §7. -/
 
@@ -38,7 +38,6 @@ open BigSepS LawfulSet
 
 /-! ### Bills -/
 
-/-- The bill of a parent becomes its children. -/
 theorem Par.bill_resync (E : CoPset) (p : Parent) (K B : OblIds) :
     Par.kids (PROP := PROP) p K ⊢ Par.bill p B -∗ |={E}=>m Par.kids p K ∗ Par.bill p K := by
   cases p with
@@ -52,7 +51,6 @@ theorem Par.bill_resync (E : CoPset) (p : Parent) (K B : OblIds) :
     imodintro
     iframe Hk
 
-/-- A discharged obligation leaves the bill of a parent. -/
 theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : OblIds) (k : OblId) :
     Par.bill (PROP := PROP) p B ⊢ Obl.discharged k -∗ |={E}=>m Par.bill p (B.erase k) := by
   cases p with
@@ -64,7 +62,6 @@ theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : OblIds) (k : Ob
 
 /-! ### Allocation and moves -/
 
-/-- A fairness witness of `f`, allocated by the holder of the count `e` of `f`: at `e`. -/
 theorem Fair.wit_alloc_of_count (E : CoPset) (f : Idx) (e : Nat) :
     Fair.count (PROP := PROP) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e := by
   iintro Hc
@@ -76,8 +73,6 @@ theorem Fair.wit_alloc_of_count (E : CoPset) (f : Idx) (e : Nat) :
   iexists k
   iframe Hc Hw
 
-/-- A fairness witness of `f`, allocated by the holder of the counts `c` at the count `e` of
-`f`. -/
 theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) :
     Fair.counts (PROP := PROP) c ⊢ |={E}=>m ∃ k, Fair.counts c ∗ Fair.wit k f e := by
@@ -90,8 +85,6 @@ theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e 
   iexists k
   iframe Hc Hw
 
-/-- A fairness witness of an assumption of a part, allocated by the holder of the counts of the
-part: at its count. -/
 theorem Fair.wit_alloc_of_countsOn (E : CoPset) {S : Idx → Prop} {c : Idx → Nat} {f : Idx}
     (hf : S f) :
     Fair.countsOn (PROP := PROP) S c ⊢ |={E}=>m ∃ k, Fair.countsOn S c ∗ Fair.wit k f (c f) := by
@@ -331,8 +324,6 @@ private theorem bigSepS_kids_diff_discharged (T : OblIds) (kids : OblId → OblI
   iframe A
   iapply Par.kids_diff_discharged (.obl k) (kids k) x $$ Hk D
 
-/-- Discharging a childless obligation `x`, a child of one of the roots `ps`: every root loses
-`x`. -/
 private theorem Obl.discharge_leaf_roots (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
     (x : OblId) (hx : ∃ p, p ∈ ps ∧ x ∈ K p) :
     ([∗list] p ∈ ps, Par.kids (PROP := PROP) p (K p)) ⊢ oblKids x ∅ -∗ Obl.assigned x 1 -∗
@@ -446,7 +437,6 @@ theorem Obl.discharge_forest (E : CoPset) (ps : List Parent) (K : Parent → Obl
   iapply bigSepS_sep.2
   iframe HK HA
 
-/-- Discharging a whole forest below one parent `p`. -/
 theorem Obl.discharge_forest_single (E : CoPset) (p : Parent) (K S : OblIds) (kids : OblId → OblIds)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → x ∈ K ∨ ∃ k, k ∈ S ∧ x ∈ kids k) :
@@ -462,7 +452,6 @@ theorem Obl.discharge_forest_single (E : CoPset) (p : Parent) (K S : OblIds) (ki
   imodintro
   iframe Hp HD
 
-/-- Discharging every obligation below the roots `ps`: the roots end without children. -/
 theorem Obl.discharge_forest_all (E : CoPset) (ps : List Parent) (K : Parent → OblIds) (S : OblIds)
     (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k) :
@@ -478,7 +467,6 @@ theorem Obl.discharge_forest_all (E : CoPset) (ps : List Parent) (K : Parent →
   have hp' := hK p (List.mem_of_getElem? hp)
   rw [eq_empty_iff.2 fun y hy => (mem_diff.1 hy).2 (hp' y (mem_diff.1 hy).1)]
 
-/-- Discharging every obligation below the threads `js`: the threads end without children. -/
 theorem Obl.discharge_forest_threads (E : CoPset) (js : List ThreadId) (K : ThreadId → OblIds)
     (S : OblIds) (kids : OblId → OblIds) (hK : ∀ j, j ∈ js → K j ⊆ S)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
@@ -515,14 +503,12 @@ private theorem mem_range_of_getElem? {tc k j : Nat} (h : (List.range tc)[k]? = 
   obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h
   exact ⟨(List.getElem_range hk).symm, by simpa using hk⟩
 
-/-- No thread `< tc` satisfies `φ`: there is no node to hand. -/
 theorem Th.nodes_none (tc : Nat) {φ : ThreadId → Prop} (hφ : ∀ j, j < tc → ¬φ j) :
     ⊢@{PROP} Th.nodes tc φ :=
   BigSepL.bigSepL_intro fun _ j hj => by
     iintro - %h
     exact (hφ j (mem_range_of_getElem? hj).2 h).elim
 
-/-- Only thread `i` may satisfy `φ`: the nodes are the node of `i`. -/
 theorem Th.nodes_single (tc : Nat) {φ : ThreadId → Prop} {i : ThreadId}
     (hφ : ∀ j, j < tc → φ j → j = i) :
     thActive i ∗ thKids i ∅ ⊢@{PROP} Th.nodes tc φ := by
@@ -541,7 +527,6 @@ theorem Th.nodes_single (tc : Nat) {φ : ThreadId → Prop} {i : ThreadId}
   · iintro -
     iapply Th.nodes_none tc fun j hj h => hi (hφ j hj h ▸ hj)
 
-/-- Thread `i < tc` satisfies `φ`: its node is among the nodes. -/
 theorem Th.nodes_elim {tc : Nat} {φ : ThreadId → Prop} {i : ThreadId} (hi : i < tc) (hφ : φ i) :
     Th.nodes tc φ ⊢@{PROP} thActive i ∗ thKids i ∅ := by
   refine (BigSepL.bigSepL_lookup (List.getElem?_range hi)).trans ?_
@@ -550,8 +535,6 @@ theorem Th.nodes_elim {tc : Nat} {φ : ThreadId → Prop} {i : ThreadId} (hi : i
   ipureintro
   exact hφ
 
-/-- The threads `< tc` that satisfy `φ` are those of the duplicate-free list `js`: the nodes are
-the nodes of the threads of `js`. -/
 theorem Th.nodes_list (tc : Nat) {φ : ThreadId → Prop} {js : List ThreadId} (hjs : js.Nodup)
     (hφ : ∀ j, j ∈ js ↔ j < tc ∧ φ j) :
     ([∗list] j ∈ js, (thActive j ∗ thKids j ∅ : PROP)) ⊣⊢ Th.nodes tc φ := by
@@ -587,7 +570,6 @@ theorem Th.nodes_list (tc : Nat) {φ : ThreadId → Prop} {js : List ThreadId} (
       iintro -
       iempintro
 
-/-- When the crash map does not change, no node goes in and none comes out. -/
 theorem Th.nodes_unchanged (tc : Nat) {crashed₁ crashed₂ : ThreadId → Prop}
     (heq : crashed₂ = crashed₁) (P : PROP) :
     P ⊢ Th.nodes tc (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗

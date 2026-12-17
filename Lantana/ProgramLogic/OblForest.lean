@@ -295,11 +295,11 @@ def Wit.creds (R : OblIds) : PROP := iprop([∗set] r ∈ R, Wit.cred r 1 ∨ Ob
   | .reset => Fair.granted f (e + 1)
   | .stay => iprop(emp)
 
-/-- The fairness witnesses `Rf`. -/
+/-- A set of fairness witnesses. -/
 def Fair.witnesses (Rf : FairWitIds) : PROP :=
   iprop([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e)
 
-/-- The outcome of the moves `mv` for each fairness witness of `Rf` (what a step gives back). -/
+/-- The outcome of the moves `mv` for each fairness witness of a set (what a step gives back). -/
 def Fair.outcomes (mv : Idx → CounterMove) (Rf : FairWitIds) : PROP :=
   iprop([∗set] k ∈ Rf, ∃ f e, Fair.wit k f e ∗ Fair.outcome k f e (mv f))
 
@@ -363,7 +363,6 @@ variable [DecGS PROP K]
 theorem mupdBase_intro (n : Nat) (P : PROP) : P ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.mupd_intro n P
 
-/-- A fancy update at the empty mask can be absorbed by the base model update. -/
 theorem fupd_mupdBase_elim (n : Nat) (P : PROP) :
     (|={∅}=> |=[n]=>m P) ⊢ |=[n]=>m P := by
   rw [mupdBase_unfold]; exact Model.fupd_mupd_elim n P
@@ -382,13 +381,11 @@ theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P -∗ mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ Q := by
   rw [mphys_unfold]; exact Model.mphys_wand n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P Q
 
-/-- A fancy update at the empty mask before the progress round is absorbed. -/
 theorem fupd_mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (P : PROP) :
     (|={∅}=> mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
   rw [mprog_unfold]; exact Model.fupd_mprog n tc crashed mv i P
 
-/-- A fancy update at the empty mask before the physical round is absorbed. -/
 theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP) :
     (|={∅}=> mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
@@ -421,8 +418,6 @@ theorem mupdFancy_wand (E₁ E₂ : CoPset) (n : Nat) (P Q : PROP) :
   imodintro
   iapply HPQ $$ HP
 
-/-- The fancy model update at position `n`, followed by a continuation that closes it to the
-empty mask and ends in a base model update at `n`. -/
 theorem mupdFancy_elim (E₁ E₂ : CoPset) (n : Nat) (P Q : PROP) :
     mupdFancy E₁ E₂ n P ⊢ (P -∗ |={E₂,∅}=> |=[n]=>m Q) -∗ |={E₁,∅}=> |=[n]=>m Q := by
   unfold mupdFancy
@@ -502,7 +497,6 @@ theorem Par.kids_discharged (k : OblId) (p : Parent) (K : OblIds) :
   rw [Par.kids_unfold, Obl.discharged_unfold]
   exact Model.OPreds.parKids_discharged k p K
 
-/-- The children predicate of a parent is exclusive. -/
 theorem Par.kids_excl (p : Parent) (K₁ K₂ : OblIds) :
     Par.kids (PROP := PROP) p K₁ ⊢ Par.kids p K₂ -∗ False := by
   rw [Par.kids_unfold]
@@ -515,7 +509,6 @@ theorem Th.active_done_false (i : ThreadId) : Th.active (PROP := PROP) i ⊢ Th.
   rw [Th.active_unfold, Th.done_unfold]
   exact Model.OPreds.thActive_done_false i
 
-/-- Fuels at one layer with equal interpretations are equal. -/
 theorem Obl.fuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
     Obl.fuel (PROP := PROP) k ℓ μ₁ ⊣⊢ Obl.fuel k ℓ μ₂ := by
@@ -631,7 +624,6 @@ theorem Fair.count_granted_le (f : Idx) (e e' : Nat) :
     Fair.count f e ∗ Fair.granted f e' ⊢@{PROP} ⌜e' ≤ e⌝ := by
   rw [Fair.count_unfold, Fair.granted_unfold]; exact Model.OFair.count_granted_le f e e'
 
-/-- The count of `f` contradicts more grants of `f`. -/
 theorem Fair.count_granted_false {f : Idx} {e e' : Nat} (h : e < e') :
     Fair.count f e ∗ Fair.granted f e' ⊢@{PROP} False :=
   (Fair.count_granted_le f e e').trans (BI.pure_elim' fun hle => absurd h (Nat.not_lt.mpr hle))
@@ -648,7 +640,6 @@ theorem Fair.counts_granted_false {c : FunMap Idx Nat} {f : Idx} {e e' : Nat}
     (h : c f = some e) (he : e < e') : Fair.counts c ∗ Fair.granted f e' ⊢@{PROP} False :=
   (Fair.counts_granted_le h).trans (BI.pure_elim' fun hle => absurd he (Nat.not_lt.mpr hle))
 
-/-- `Fair.counts` splits along families with disjoint domains. -/
 theorem Fair.counts_union {c₁ c₂ : FunMap Idx Nat} (h : ∀ f, c₁ f = none ∨ c₂ f = none) :
     Fair.counts (fun f => (c₁ f).or (c₂ f)) ⊣⊢@{PROP} Fair.counts c₁ ∗ Fair.counts c₂ := by
   rw [Fair.counts_unfold]; exact Model.OFair.counts_union h
@@ -661,19 +652,16 @@ theorem Fair.counts_congr {c c' : FunMap Idx Nat} (h : ∀ f, c f = c' f) :
   rw [funext h]
 
 open Iris.Std in
-/-- The count of `f` out of a bundle that has it. -/
 theorem Fair.counts_delete [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) : Fair.counts c ⊣⊢@{PROP} Fair.count f e ∗ Fair.counts (delete c f) := by
   rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_delete h
 
 open Iris.Std in
-/-- The count of `f` into a bundle that does not have it. -/
 theorem Fair.counts_insert [DecidableEq Idx] {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = none) : Fair.counts (insert c f e) ⊣⊢@{PROP} Fair.count f e ∗ Fair.counts c := by
   rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_insert h
 
 open Iris.Std in
-/-- The count of `f` alone is the bundle with `f` alone. -/
 theorem Fair.counts_singleton [DecidableEq Idx] (f : Idx) (e : Nat) :
     Fair.counts (insert ∅ f e) ⊣⊢@{PROP} Fair.count f e := by
   rw [Fair.counts_unfold, Fair.count_unfold]; exact Model.OFair.counts_singleton f e
@@ -694,7 +682,6 @@ theorem Fair.wit_counts_le {c : FunMap Idx Nat} {k : FairWitId} {f : Idx} {e e' 
     (h : c f = some e') : Fair.wit k f e ∗ Fair.counts c ⊢@{PROP} ⌜e ≤ e'⌝ := by
   rw [Fair.wit_unfold, Fair.counts_unfold]; exact Model.OFair.wit_counts_le h
 
-/-- The empty induction package of a fairness witness. -/
 theorem Fair.fuels_init (k : FairWitId) (f : Idx) (e : Nat) :
     Fair.wit (PROP := PROP) k f e ⊢ ∃ α : Fuel, Fair.fuels k α ∅ := by
   rw [Fair.wit_unfold, Fair.fuels_unfold]; exact Model.OFair.fuels_init k f e
@@ -717,16 +704,14 @@ theorem Fair.fuels_decr (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measur
 
 /-! ## Model updates that keep every obligation live
 
-Each operation of this section and the next two is stated as a base model update at every
-position `n` (`…_mupdBase`), which runs where only the state interpretation is at hand
-(`lwp_stateInterp_mupd`), and as a model update derived from it. -/
+Each operation here and in the next two sections is a base model update at every position
+(`…_mupdBase`, for where only the state interpretation is at hand) and a model update. -/
 
 section ForestOperations
 variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
   [StateInterp_gen Expr State Event PROP]
   [TemporalInterp_gen Expr State Event PROP]
 
-/-- `Th.terminate` as a base model update. -/
 theorem Th.terminate_mupdBase (n : Nat) (i : ThreadId) :
     Th.active (PROP := PROP) i ⊢ thKids i ∅ -∗ |=[n]=>m Th.done i := by
   rw [Th.active_unfold, Par.kids_unfold, Th.done_unfold, mupdBase_unfold]
@@ -740,7 +725,6 @@ theorem Th.terminate (E : CoPset) (i : ThreadId) :
   iintro %n
   iapply Th.terminate_mupdBase n i $$ Ha H
 
-/-- `Obl.new` as a base model update. -/
 theorem Obl.new_mupdBase (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (PROP := PROP) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |=[n]=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -760,7 +744,6 @@ theorem Obl.new (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Mea
   iintro %n
   iapply Obl.new_mupdBase n p K B ℓ μ $$ Hb Hp HB
 
-/-- `Obl.new_discharged` as a base model update. -/
 theorem Obl.new_discharged_mupdBase (n : Nat) (ℓ : Layer) :
     ⊢ |=[n]=>m ∃ k : OblId, Obl.discharged (PROP := PROP) k ∗ Wit.layer k ℓ := by
   rw [Obl.discharged_unfold, Wit.layer_unfold, mupdBase_unfold]
@@ -773,7 +756,6 @@ theorem Obl.new_discharged (E : CoPset) (ℓ : Layer) :
   iintro %n
   iapply Obl.new_discharged_mupdBase n ℓ
 
-/-- `Obl.move` as a base model update. -/
 theorem Obl.move_mupdBase (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
     (hk : k ∈ K₁) :
     Par.below (PROP := PROP) p₂ ℓ ⊢ Par.kids p₁ K₁ -∗ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
@@ -794,7 +776,6 @@ theorem Obl.move (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k 
   iintro %n
   iapply Obl.move_mupdBase n p₁ p₂ K₁ K₂ B₂ k ℓ hk $$ Hb H₁ H₂ HB Hf
 
-/-- `Obl.move_up` as a base model update. -/
 theorem Obl.move_up_mupdBase (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds)
     (x : OblId) (hk : k ∈ K) (hx : x ∈ Kk) :
     Par.kids (PROP := PROP) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
@@ -814,7 +795,6 @@ theorem Obl.move_up (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk : O
   iintro %n
   iapply Obl.move_up_mupdBase n p K B k Kk x hk hx $$ Hp HB Hk
 
-/-- `Fair.wit_alloc` as a base model update. -/
 theorem Fair.wit_alloc_mupdBase (n : Nat) (f : Idx) (e' : Nat) :
     Fair.granted (PROP := PROP) f e' ⊢ |=[n]=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e := by
   rw [Fair.granted_unfold, Fair.wit_unfold, mupdBase_unfold]
@@ -830,14 +810,12 @@ theorem Fair.wit_alloc (E : CoPset) (f : Idx) (e' : Nat) :
 
 /-! ## The bill of a thread -/
 
-/-- `Th.carriers_kids_subset` as a base model update. -/
 theorem Th.carriers_kids_subset_mupdBase (n : Nat) (i : ThreadId) (B K : OblIds) :
     Th.carriers (PROP := PROP) i B ⊢
       thKids i K -∗ |=[n]=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
   rw [Th.carriers_unfold, Par.kids_unfold, mupdBase_unfold]
   exact Model.OPreds.bill_kids_subset_mupd n i B K
 
-/-- The bill of thread `i` contains its children. -/
 theorem Th.carriers_kids_subset (E : CoPset) (i : ThreadId) (B K : OblIds) :
     Th.carriers (PROP := PROP) i B ⊢
       thKids i K -∗ |={E}=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
@@ -846,7 +824,6 @@ theorem Th.carriers_kids_subset (E : CoPset) (i : ThreadId) (B K : OblIds) :
   iintro %n
   iapply Th.carriers_kids_subset_mupdBase n i B K $$ Hb Hk
 
-/-- `Th.carriers_resync` as a base model update. -/
 theorem Th.carriers_resync_mupdBase (n : Nat) (i : ThreadId) (B K : OblIds) :
     Th.carriers (PROP := PROP) i B ⊢ thKids i K -∗ |=[n]=>m thCarriers i K ∗ thKids i K := by
   rw [Th.carriers_unfold, Par.kids_unfold, mupdBase_unfold]
@@ -860,7 +837,6 @@ theorem Th.carriers_resync (E : CoPset) (i : ThreadId) (B K : OblIds) :
   iintro %n
   iapply Th.carriers_resync_mupdBase n i B K $$ Hb Hk
 
-/-- `Th.carriers_erase_discharged` as a base model update. -/
 theorem Th.carriers_erase_discharged_mupdBase (n : Nat) (i : ThreadId) (B : OblIds) (k : OblId) :
     Th.carriers (PROP := PROP) i B ⊢ Obl.discharged k -∗ |=[n]=>m thCarriers i (B.erase k) := by
   rw [Th.carriers_unfold, Obl.discharged_unfold, mupdBase_unfold]
@@ -874,7 +850,6 @@ theorem Th.carriers_erase_discharged (E : CoPset) (i : ThreadId) (B : OblIds) (k
   iintro %n
   iapply Th.carriers_erase_discharged_mupdBase n i B k $$ Hb Hd
 
-/-- `Obl.check_witness` as a base model update. -/
 theorem Obl.check_witness_mupdBase (n : Nat) (r : OblId) (ℓ : Layer) :
     Wit.layer (PROP := PROP) r ℓ ⊢ |=[n]=>m (Wit.cred r 0 ∨ Obl.discharged r) := by
   rw [Wit.layer_unfold, Wit.cred_unfold, Obl.discharged_unfold, mupdBase_unfold]
@@ -890,7 +865,6 @@ theorem Obl.check_witness (E : CoPset) (r : OblId) (ℓ : Layer) :
 
 /-! ## Discharge -/
 
-/-- `Obl.discharge_leaf` as a base model update. -/
 theorem Obl.discharge_leaf_mupdBase (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
     Par.kids (PROP := PROP) p K ⊢ oblKids k ∅ -∗ Obl.assigned k 1 -∗
       |=[n]=>m Par.kids p (K.erase k) ∗ Obl.discharged k := by
@@ -907,7 +881,6 @@ theorem Obl.discharge_leaf (E : CoPset) (p : Parent) (K : OblIds) (k : OblId) (h
   iintro %n
   iapply Obl.discharge_leaf_mupdBase n p K k hk $$ Hp Hk Ha
 
-/-- `Obl.kids_rank` as a base model update. -/
 theorem Obl.kids_rank_mupdBase (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
     ([∗set] k ∈ S, (oblKids k (kids k) : PROP)) ⊢ |=[n]=>m
       ⌜∃ r : OblId → Fuel, ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x⌝ ∗
@@ -934,7 +907,7 @@ variable [DecGS PROP K]
 
 /-- A step of thread `i` at the moves `mv` burns one unit of fuel of each obligation of the bill
 of `i`, gives one credit for each live witness in `R`, counts the grants among the counts `c`
-handed in, and gives each fairness witness of `Rf` its outcome. -/
+handed in, and gives each fairness witness handed in its outcome. -/
 theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : PROP)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :
@@ -1034,7 +1007,6 @@ theorem Th.alloc_threads (Ω : Model.Obligations) (tc m : Nat) (crashed : Thread
   rw [Th.active_unfold, Par.kids_unfold, Th.carriers_unfold]
   exact Model.OPreds.thKids_alloc_threads Ω tc m crashed
 
-/-- The counts of the model are the counts of the interface. -/
 theorem Fair.counts_of_ofair (c : FunMap Idx Nat) :
     Model.OFair.counts c ⊢@{PROP} Fair.counts c := by
   rw [Fair.counts_unfold]
@@ -1054,7 +1026,6 @@ theorem mupdBase_modelInterp_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
   rw [mupdBase_unfold]
   exact Model.mupd_run n γ hγ δ P
 
-/-- A base model update that only reads the model, which it returns unchanged. -/
 theorem mupdBase_read (n : Nat) (P : PROP) :
     (∀ (h : List Model.MEvent) (i : Nat) (Ω : Model.Obligations) (W : Model.Witnesses)
       (FW : FairWitMap (Idx × Model.FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
@@ -1065,7 +1036,6 @@ theorem mupdBase_read (n : Nat) (P : PROP) :
 
 omit [DecGS PROP K] in
 open Iris.Std LawfulPartialMap in
-/-- A live obligation is assigned in the model. -/
 theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEvent) (i : Nat)
     (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
@@ -1079,7 +1049,6 @@ theorem Obl.assigned_modelInterp_lookup (k : OblId) (q : Qp) (h : List Model.MEv
 
 omit [DecGS PROP K] in
 open Iris.Std LawfulPartialMap in
-/-- A discharged obligation is discharged in the model. -/
 theorem Obl.discharged_modelInterp_lookup (k : OblId) (h : List Model.MEvent) (i : Nat)
     (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
@@ -1175,7 +1144,6 @@ open Iris.Std LawfulPartialMap
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
   [ModelGS_gen Idx G]
 
-/-- A terminated thread owns no obligation of the model. -/
 theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a : Nat)
     (Ω : Model.Obligations) (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness))
     (n tc : Nat) (crashed : ThreadId → Prop) :
@@ -1189,7 +1157,6 @@ theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a 
   intro k fu hk
   exact h k (Model.Obligations.ownerOf_eq hk)
 
-/-- A crashed thread of the pool owns no obligation of the model. -/
 theorem Th.crashed_modelInterp_not_owner {crashed : ThreadId → Prop} {i : ThreadId}
     (hcr : crashed i)
     {tc : Nat} (hi : i < tc) (h : List Model.MEvent) (a : Nat) (Ω : Model.Obligations)

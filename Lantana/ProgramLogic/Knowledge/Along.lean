@@ -11,10 +11,9 @@ public import Lantana.ProgramLogic.Knowledge.Claims
 A family `A'` over `C'` is the family `A` over `C` read along `key : C' → C` at a knowledge `G`
 (`lwp.Claims.Along`) when, at the knowledge `G ∘ key`, the decoder, the mask, the expression and
 the pre- and postconditions of each `c` are those of `key c` at `G`. Then the runs of `A'` are
-runs of `A` (`lwp.Claims.Along.runSpec_le`), a valid claim of `A'` is a valid claim of `A`
-(`lwp.Claims.Along.valid`), and a knowledge consistent for `A` is consistent for `A'` along the
-key (`lwp.Claims.Along.consistent`): a proof about a family keyed by its own type runs in a
-family with more claims. -/
+runs of `A`, a valid claim of `A'` is a valid claim of `A`, and a knowledge consistent for `A` is
+consistent for `A'` along the key: a proof about a family keyed by its own type runs in a family
+with more claims. See `docs/consistent-knowledge.md`. -/
 
 @[expose] public noncomputable section
 
@@ -41,7 +40,6 @@ structure Along (A' : lwp.Claims Expr Val PROP K C') (A : lwp.Claims Expr Val PR
 variable {A' : lwp.Claims Expr Val PROP K C'} {A : lwp.Claims Expr Val PROP K C} {key : C' → C}
   {G : C → PROP}
 
-/-- Along a key, the runs of `A'` at `G ∘ key` are runs of `A` at `G`. -/
 theorem Along.runSpec_le (h : A'.Along A key G) :
     A'.runSpec (fun c => G (key c)) ≤ A.runSpec G := by
   intro W i E e Q
@@ -66,8 +64,6 @@ variable {C C' : Type _} {A' : lwp.Claims Expr Val PROP K C'} {A : lwp.Claims Ex
 
 namespace lwp.Claims
 
-/-- **Along a key, a valid claim of `A'` is a valid claim of `A`**: the runs of `A'` are runs of
-`A`. -/
 theorem Along.valid (h : A'.Along A key G) (c : C') :
     A'.valid s J (fun c => G (key c)) c ⊢ A.valid s J G (key c) := by
   have hle : A'.iface J (fun c => G (key c)) ≤ A.iface J G :=
@@ -81,9 +77,6 @@ theorem Along.valid (h : A'.Along A key G) (c : C') :
   exact forall_mono fun i => wand_mono_right (lwp_hyp_mono (fun _ => .rfl)
     fun _ => lwp_mono_iface hle)
 
-/-- **Along a key, a consistent knowledge stays consistent**: from `G (key c)`, the claim `key c`
-is valid, and its client code against `A.iface J G` is client code against `J`
-(`lwp.Claims.Consistent.lwp_close`), so against `A'.iface J (G ∘ key)`. -/
 theorem Along.consistent (h : A'.Along A key G) (hG : A.Consistent s J G) :
     A'.Consistent s J fun c => G (key c) := by
   intro c

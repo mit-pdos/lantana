@@ -40,7 +40,6 @@ preconditions hold `R`. -/
 def Frames (R : PROP) (J : CallSpec_gen Expr Val PROP) : Prop :=
   ∀ W i E e Q, R ∗ J.spec W i E e Q ⊢ J.spec (fun a => iprop(R ∗ W a)) i E e Q
 
-/-- A specification that does not use the weakest preconditions it is given keeps every frame. -/
 theorem Frames.of_const [BIAffine PROP] {J : CallSpec_gen Expr Val PROP}
     (h : ∀ W W' i E e Q, J.spec W i E e Q ⊢ J.spec W' i E e Q) : J.Frames R :=
   fun _ i E e Q => sep_elim_right.trans (h _ _ i E e Q)
@@ -57,7 +56,6 @@ theorem Frames.family {H : Type _} {tok : H → PROP} {C : H → CallSpec_gen Ex
   fun W i E e Q => sep_exists_left.1.trans <| exists_mono fun x =>
     sep_left_comm.1.trans (sep_mono_right (h x W i E e Q))
 
-/-- A specification given by triples keeps every frame that its precondition keeps. -/
 theorem Frames.triples [BIAffine PROP] {A : Type _}
     {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP} {call : A → Expr} {M : A → CoPset}
     {post : A → ThreadId → Val → PROP}
@@ -103,8 +101,7 @@ theorem lwp.sepHyp_le_iff (X Y : lwp.Hyp_gen Expr Val PROP) :
   exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
 
 omit [DecGS PROP K] [Crash Expr State Event Val] L in
-/-- `R ∗ ·` commutes with bind (`R` persistent: it goes to the expression and to the
-continuation). -/
+/-- `R` is persistent: it goes to the expression and to the continuation. -/
 theorem lwp.bindClo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.bindClo W) ≤ lwp.bindClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e', Φ⟩ => by
@@ -142,8 +139,6 @@ theorem lwp.mupdClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.mupdClo W) ≤ lwp.mupdClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_frame_left
 
-/-- `R ∗ ·` commutes with the custody of the state interpretation: `R` is carried into the
-premise and framed through its updates. -/
 theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.stateInterpClo W) ≤ lwp.stateInterpClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
@@ -165,13 +160,11 @@ theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
   iframe HR
   iexact H
 
-/-- A left adjoint bounds a binary join by bounding both arguments. -/
 private theorem galois_sup_le {L M : Type _} [Lattice.CompleteLattice L]
     [Lattice.CompleteLattice M] {l : L → M} {u : M → L} (h : ∀ x y, l x ≤ y ↔ x ≤ u y)
     {x y : L} {z : M} (hx : l x ≤ z) (hy : l y ≤ z) : l (x ⊔ y) ≤ z :=
   (h _ z).2 (Lattice.sup_le ((h x z).1 hx) ((h y z).1 hy))
 
-/-- `R ∗ ·` maps the closure of `lWP` into itself. -/
 theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.clo W) ≤ lwp.clo (lwp.sepHyp R W) :=
   galois_sup_le (lwp.sepHyp_le_iff (R := R))
@@ -201,8 +194,6 @@ private theorem sep_bigSepL_persistent [Persistent R] {l : List Expr}
   · iexact HR
   · iexact Hx
 
-/-- One step of the program with a persistent `R` framed is a step whose continuation and forked
-threads carry `R`; at a value, `R` is dropped. -/
 theorem lwp.pre_sep_persistent [Persistent R] {i : ThreadId} {E : CoPset} {e : Expr}
     {Φ : Val → PROP} {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} :
     R ∗ lwp.pre s X i E e Φ ⊢ lwp.pre s (fun i E e Φ => iprop(R ∗ X i E e Φ)) i E e Φ := by
@@ -222,13 +213,10 @@ theorem lwp.pre_sep_persistent [Persistent R] {i : ThreadId} {E : CoPset} {e : E
       · iexact HR
       · iexact Hefs
 
-/-- The step of the program with `R` on families. -/
 theorem lwp.Internal.pre'_sepHyp [Persistent R] (X : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (pre' s X) ≤ pre' s (lwp.sepHyp R X) := fun ⟨_, _, _, _⟩ =>
   lwp.pre_sep_persistent
 
-/-- One step against `J` with a persistent `R` is one step into `R ∗ ·`, if the calls of `J` keep
-`R`. -/
 theorem lwp.stepAt_sepHyp [Persistent R] {J : lwp.CallSpec_gen Expr Val PROP} (hJ : J.Frames R)
     (X : lwp.Hyp_gen Expr Val PROP) (a : Args) :
     R ∗ lwp.stepAt s J X a ⊢ lwp.stepAt s J (lwp.sepHyp R X) a := by
@@ -292,7 +280,6 @@ theorem stepAt_union {W : Hyp_gen Expr Val PROP}
       stepAt_bind K hv Std.LawfulSet.subset_refl (fun _ => sep_emp.1.trans (hW K hK _ _ _ _))
         fun _ => .rfl
 
-/-- Client code has the law of bind. -/
 theorem client_bind (s : Stuckness) (J : CallSpec_gen Expr Val PROP) (K : Ectx)
     (hK : Language.Context (fill (Expr := Expr) K)) (i : ThreadId) (E : CoPset) (e : Expr)
     (Φ : Val → PROP) :
@@ -313,10 +300,8 @@ theorem stepAt_close
     (stepAt_monotone s J (Lattice.pi_le_iff_entails.2 fun b => (hg b).trans lwp_base)
       (i, E, e, Φ)).trans stepAt_lwp
 
-/-- **Closing a call specification**: if each call of `C` takes one step against `J` into client
-code against `C ∪ J`, client code against `C ∪ J` is client code against `J`. The step may be a
-call of `J`, so a specification derived from another specification of the same operation closes
-over it. -/
+/-- Closing a call specification. The step may be a call of `J`, so a specification derived from
+another specification of the same operation closes over it. -/
 theorem lwp_close
     (hC : ∀ i E e Q, C.spec (lwp.client s (C ∪ J)) i E e Q ⊢
       lwp.stepAt s J (lwp.client s (C ∪ J)) (i, E, e, Q)) :
@@ -327,25 +312,20 @@ theorem lwp_close
     fun _ hg => Lattice.pi_le_iff_entails.2
       (stepAt_close hC (Lattice.pi_le_iff_entails.1 hg))) (i, E, e, Φ)
 
-/-- A judgment against `J` whose guarded hypothesis is client code against `C ∪ J` is one step
-against `J` into that client code. -/
 theorem stepAt_of_guarded {Q : Val → PROP} :
     lWP[J]⟨⊥, lwp.client s (C ∪ J)⟩ e @ s; i; E {{ Q }} ⊢
       stepAt s J (lwp.client s (C ∪ J)) (i, E, e, Q) :=
   lwp_unfold_at.1.trans <| stepAt_monotone s J (Lattice.pi_le_iff_entails.2 fun _ =>
     (lwp_mono_iface le_union_right).trans lwp_hyp_self) (i, E, e, Q)
 
-/-- **Closing a call specification by guarded implementations**: each call of `C` is implemented
-against `J` by a judgment whose guarded hypothesis is client code against `C ∪ J` (after its first
-step, the implementation may run callbacks or call `C` again). -/
+/-- Closing a call specification by guarded implementations: after its first step, the
+implementation of a call may run callbacks or call `C` again. -/
 theorem lwp_close_guarded
     (hC : ∀ i E e Q, C.spec (lwp.client s (C ∪ J)) i E e Q ⊢
       lWP[J]⟨⊥, lwp.client s (C ∪ J)⟩ e @ s ; i ; E {{ Q }}) :
     lWP[C ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   lwp_close fun i E e Q => (hC i E e Q).trans stepAt_of_guarded
 
-/-- Closing two call specifications that call each other: each call of `C₁` takes one step
-against `J`, each call of `C₂` one step against `C₁ ∪ J`, into client code against both. -/
 theorem lwp_close_union {C₁ C₂ : CallSpec_gen Expr Val PROP}
     (h₁ : ∀ i E e Q, C₁.spec (lwp.client s (C₁ ∪ C₂ ∪ J)) i E e Q ⊢
       stepAt s J (lwp.client s (C₁ ∪ C₂ ∪ J)) (i, E, e, Q))
@@ -355,8 +335,6 @@ theorem lwp_close_union {C₁ C₂ : CallSpec_gen Expr Val PROP}
   lwp_close fun i E e Q => or_elim (h₁ i E e Q)
     ((h₂ i E e Q).trans (stepAt_union (client_bind s (C₁ ∪ C₂ ∪ J)) h₁ _))
 
-/-- Closing a family of call specifications over tokens that call each other: each member, from
-its token, takes one step against `J` into client code against the family and `J`. -/
 theorem lwp_close_family {H : Type _} {tok : H → PROP} {D : H → CallSpec_gen Expr Val PROP}
     (hD : ∀ x i E e Q, tok x ∗ (D x).spec (lwp.client s (family tok D ∪ J)) i E e Q ⊢
       stepAt s J (lwp.client s (family tok D ∪ J)) (i, E, e, Q)) :
@@ -418,9 +396,7 @@ theorem stepAt_link [Persistent R] (hJ : J.Frames R) {W : Hyp_gen Expr Val PROP}
       · iapply call_stepAt
         iexact H
 
-/-- **Closing a call specification whose implementation holds the persistent `R`**: `R` and client
-code against `C ∪ J` give client code against `J`, if each call of `C` with `R` takes one step
-against `J` into client code against `C ∪ J` (`hC`), and the calls of `J` keep `R` (`hJ`). -/
+/-- Closing a call specification whose implementation holds the persistent `R`. -/
 theorem lwp_close_frame [Persistent R] (hJ : J.Frames R)
     (hC : ∀ i E e Q, R ∗ C.spec (lwp.client s (C ∪ J)) i E e Q ⊢
       lwp.stepAt s J (lwp.client s (C ∪ J)) (i, E, e, Q)) :
@@ -434,9 +410,7 @@ theorem lwp_close_frame [Persistent R] (hJ : J.Frames R)
           stepAt_lwp
   exact Lattice.pi_le_iff_entails.1 key (i, E, e, Φ)
 
-/-- **Closing a specification given by triples by plain triples**: each call, at the mask of its
-triple, from its precondition with its callbacks at client code against `triples … ∪ J`, is proved
-by the plain judgment against `J`. -/
+/-- Closing a specification given by triples by plain triples. -/
 theorem lwp_close_triples {A : Type _} {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP}
     {call : A → Expr} {M : A → CoPset} {post : A → ThreadId → Val → PROP}
     {hpre : ∀ ⦃W W' : Hyp_gen Expr Val PROP⦄, (∀ a, W a ⊢ W' a) → ∀ a i, pre W a i ⊢ pre W' a i}
@@ -451,8 +425,6 @@ theorem lwp_close_triples {A : Type _} {pre : Hyp_gen Expr Val PROP → A → Th
     iapply lwp_wand $$ [Hpre] HQ
     iapply himpl $$ Hpre
 
-/-- `lwp_close_triples` for an implementation that holds the persistent `R`, when the calls of `J`
-keep `R`. -/
 theorem lwp_close_triples_frame [Persistent R] (hJ : J.Frames R) {A : Type _}
     {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP} {call : A → Expr} {M : A → CoPset}
     {post : A → ThreadId → Val → PROP}
@@ -489,12 +461,10 @@ so that `iapply h` closes a goal at `J` into client code against `C ∪ J`. -/
 
 namespace Implemented
 
-/-- Client code against any `J'` contained in `C ∪ J` is client code against `J`. -/
 theorem close (h : C.Implemented s) [hJ' : J'.Sub (C ∪ J)] :
     lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   (lwp_mono_iface hJ'.le).trans (h J i E e Φ)
 
-/-- Client code against any `J'` contained in `C` is a plain `lWP`. -/
 theorem close_empty (h : C.Implemented s) [hJ' : J'.Sub C] :
     lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} :=
   (lwp_mono_iface (le_trans hJ'.le le_union_left)).trans (h ∅ i E e Φ)
@@ -505,8 +475,6 @@ theorem empty : (∅ : CallSpec_gen Expr Val PROP).Implemented s :=
 theorem union (h₁ : C₁.Implemented s) (h₂ : C₂.Implemented s) : (C₁ ∪ C₂).Implemented s :=
   fun J i E e Φ => (h₁.close (J := C₂ ∪ J)).trans (h₂ J i E e Φ)
 
-/-- A specification given by triples, each implemented by a plain triple for every family of
-weakest preconditions. -/
 theorem triples {A : Type _} {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP}
     {call : A → Expr} {M : A → CoPset} {post : A → ThreadId → Val → PROP}
     {hpre : ∀ ⦃W W' : Hyp_gen Expr Val PROP⦄, (∀ a, W a ⊢ W' a) → ∀ a i, pre W a i ⊢ pre W' a i}
@@ -530,21 +498,16 @@ namespace ImplementedBy
 
 variable {R : Hyp_gen Expr Val PROP → PROP}
 
-/-- With the handle at client code against `C ∪ J`, client code against any `J'` contained in
-`C ∪ J` is client code against `J`, if `J` keeps the handle. -/
 theorem close (h : C.ImplementedBy s R) (hJ : J.Frames (R (lwp.client s (C ∪ J))))
     [hJ' : J'.Sub (C ∪ J)] :
     R (lwp.client s (C ∪ J)) ∗ lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   (sep_mono_right (lwp_mono_iface hJ'.le)).trans (h J _ (Lattice.le_refl _) hJ i E e Φ)
 
-/-- With the handle at client code against `C`, client code against any `J'` contained in `C` is
-a plain `lWP`. -/
 theorem close_empty [BIAffine PROP] (h : C.ImplementedBy s R) [hJ' : J'.Sub C] :
     R (lwp.client s C) ∗ lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} :=
   (sep_mono_right (lwp_mono_iface (le_trans hJ'.le le_union_left))).trans
     (h ∅ _ (fun _ => lwp_mono_iface (union_le (le_refl C) (empty_le C))) Frames.empty i E e Φ)
 
-/-- The union of two specifications implemented with the same handle, if the second keeps it. -/
 theorem union [∀ X, Persistent (R X)] (h₁ : C₁.ImplementedBy s R) (h₂ : C₂.ImplementedBy s R)
     (hC₂ : ∀ X, C₂.Frames (R X)) : (C₁ ∪ C₂).ImplementedBy s R := by
   intro J X hX hJ i E e Φ
@@ -560,8 +523,6 @@ theorem union [∀ X, Persistent (R X)] (h₁ : C₁.ImplementedBy s R) (h₂ : 
   iframe HR
   iapply lwp_mono_iface h₁₂ $$ H
 
-/-- A specification given by triples, each implemented with the handle by a plain triple for
-every family of weakest preconditions. -/
 theorem triples [∀ X, Persistent (R X)] {A : Type _}
     {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP} {call : A → Expr} {M : A → CoPset}
     {post : A → ThreadId → Val → PROP}
@@ -573,7 +534,6 @@ theorem triples [∀ X, Persistent (R X)] {A : Type _}
 
 end ImplementedBy
 
-/-- An implemented specification is implemented with any handle. -/
 theorem Implemented.implementedBy [BIAffine PROP] {R : Hyp_gen Expr Val PROP → PROP}
     (h : C.Implemented s) : C.ImplementedBy s R :=
   fun J _ _ _ i E e Φ => sep_elim_right.trans (h J i E e Φ)

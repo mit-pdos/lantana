@@ -29,4 +29,4 @@ public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.ProgramLogic.Ranks
 
-/-! # The program logic: configurations, the obligation model, `lWP` and its rules -/
+/-! # The program logic: configurations, the obligation-forest interface, `lWP` and its rules -/

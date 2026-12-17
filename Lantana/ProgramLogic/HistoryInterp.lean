@@ -14,10 +14,9 @@ public import Lantana.Prelude.List
 /-! # The history of configurations and the state interpretation
 
 The history of configurations as ghost state (an append-only list, Iris-Lean's `MonoList`, with
-persistent snapshots of an entry, `histEvent n st`, and of a prefix, `histLb h`), each entry with
-the events of the step into it (`histEvents`), the state interpretation of a language, which
-receives the events so far, and the history interpretation that the program logic threads
-between steps. See `docs/program-logic.md`, §2.
+persistent snapshots of an entry and of a prefix), each entry with the events of the step into
+it; the state interpretation of a language, which receives the events so far; and the history
+interpretation that the program logic threads between steps. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -112,14 +111,12 @@ theorem histEvent_lookup (h : List (HistEntry Expr State Event)) (n : Nat)
   iintro ⟨H, E⟩
   iapply auth_idx_lookup $$ H E
 
-/-- The authoritative history has a snapshot of itself. -/
 theorem histAuth_lb (h : List (HistEntry Expr State Event)) :
     histAuth (PROP := PROP) h ⊢ histLb h := by
   unfold histAuth histLb
   iintro H
   iapply lb_own_get $$ H
 
-/-- A snapshot of the history is a prefix of the authoritative history. -/
 theorem histAuth_lb_prefix (h h' : List (HistEntry Expr State Event)) :
     histAuth (PROP := PROP) h ∗ histLb h' ⊢ ⌜h' <+: h⌝ := by
   unfold histAuth histLb
@@ -155,7 +152,6 @@ theorem historyInterp_lookup (h : List (HistEntry Expr State Event)) (n : Nat) (
   ipureintro
   exact ⟨es, List.getLast?_eq_getElem?_of_length hlen hlast⟩
 
-/-- A step that emits the events `es` appends its entry to the history. -/
 theorem historyInterp_step (h : List (HistEntry Expr State Event)) (n : Nat)
     (σ₁ σ₂ : State) (tp₁ tp₂ : ThreadPool Expr) (es : List Event) :
     historyInterp (PROP := PROP) h n σ₁ tp₁ ⊢ stateInterp σ₁ (histEvents h) tp₁ ∗
@@ -186,14 +182,12 @@ theorem historyInterp_histEvent_lookup (h : List (HistEntry Expr State Event)) (
   iapply histEvent_lookup
   iframe
 
-/-- The history interpretation has a snapshot of its history. -/
 theorem historyInterp_histLb (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) : historyInterp (PROP := PROP) h n σ tp ⊢ histLb h := by
   unfold historyInterp
   iintro ⟨-, Ha, -⟩
   iapply histAuth_lb $$ Ha
 
-/-- A snapshot of the history is a prefix of the history of the history interpretation. -/
 theorem historyInterp_histLb_prefix (h h' : List (HistEntry Expr State Event)) (n : Nat)
     (σ : State) (tp : ThreadPool Expr) :
     historyInterp (PROP := PROP) h n σ tp ∗ histLb h' ⊢ ⌜h' <+: h⌝ := by

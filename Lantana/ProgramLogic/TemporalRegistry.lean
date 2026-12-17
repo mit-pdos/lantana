@@ -8,18 +8,14 @@ public import Lantana.ProgramLogic.HistoryInterp
 
 /-! # The temporal registry
 
-An append-only list of the trace-visible structures (`alwaysI`, `untilI`), of the records of
-trace properties they keep (`.record`), each tagged with its registration position (a history
-index), and of a marker per check of the adequacy. Positions are non-decreasing, so a record
-about position `n` can tell whether an item was registered before the check at `n` (then the
-check certified it) or during step `n`. The list is `MonoList` ghost state; an entry holds the
-level of its evidence and its trace properties (`RegEntry`).
-
-The registry state `regStateWith Hd` holds the list and, for each entry, a history event at
-its position and its interpretation `Hd` at that position (given by the temporal layer). The
-program logic threads this state, so registering an entry (`reg_register`) is a plain ghost
-update. See `docs/adequacy.md`, §1. The base `regBase q m` owns in fractions a prefix of
-length `m` of the list (a second name of the same camera).
+An append-only list (`MonoList` ghost state) of the trace-visible structures (`alwaysI`,
+`untilI`), of the records of trace properties they keep, and of a marker per check of the
+adequacy, each tagged with its registration position (a history index). Positions are
+non-decreasing, so a record about position `n` can tell whether an item was registered before
+the check at `n` (then the check certified it) or during step `n`. The registry state holds the
+list and, for each entry, a history event at its position and its interpretation there, given by
+the temporal layer; the program logic threads it, so registering an entry is a plain ghost
+update. See `docs/adequacy.md`, §1.
 -/
 
 @[expose] public noncomputable section
@@ -272,8 +268,6 @@ world's cameras. -/
   regName := γ
   regBaseName := γb
 
-/-- Allocating the registry with an empty list and the whole base at its start, at the names
-`γ` and `γb`. -/
 theorem regGS_alloc_names {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig}
     [GhostG PROP G]
     [RegGpreS_gen Expr State Event Lv G] :
@@ -296,7 +290,6 @@ theorem regGS_alloc_names {Expr State Event : Type} {Lv : Type _} {PROP : Type _
   ipureintro
   exact ⟨rfl, regWf_nil⟩
 
-/-- Allocating the registry with an empty list. -/
 theorem regGS_alloc {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig}
     [GhostG PROP G]
     [RegGpreS_gen Expr State Event Lv G] :
@@ -307,15 +300,11 @@ theorem regGS_alloc {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G :
   iexists RegGS_gen.ofName γ γb
   iexact H
 
-/-! ## The registry state
+/-! ## The registry state -/
 
-The list, and for each entry a history event at its position and its interpretation `Hd` at
-that position (given by the temporal layer). The program logic threads this state, so registering
-is a plain ghost update. -/
-
-/-- Each entry of `l` has a history event at its position and its interpretation `Hd` there. The
+/-- Each entry of `l` has a history event at its position and its interpretation there. The
 registry's ghost state (unused here) determines the language, an output parameter, so that
-`regEntries Hd l` needs no language annotations. -/
+`regEntries` needs no language annotations. -/
 def regEntries {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
     [RegGS_gen Expr State Event Lv G] [HistGS_gen Expr State Event G]
     (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
@@ -342,7 +331,6 @@ theorem regStateWith_init (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) 
 
 variable [StateInterp_gen Expr State Event PROP]
 
-/-- The entries of the registry were registered at positions up to the current one. -/
 theorem regEntries_bound (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
     (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
@@ -368,7 +356,6 @@ theorem regEntries_bound (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) �
     exact (key i pe hi).trans (pure_mono fun h _ => h)
   · exact pure_intro fun h => absurd h hpe
 
-/-- Registering the entry `e` at the current position `n`, given its interpretation. -/
 theorem reg_register (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
     (e : RegEntry Lv (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :

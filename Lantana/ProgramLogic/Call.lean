@@ -9,12 +9,9 @@ public import Lantana.ProgramLogic.WeakestPreRules
 /-! # Calls of a call specification
 
 A call of `J` is one step of `lWP[J]` (`lwp_call`, in `WeakestPre.lean`). Here the rules that
-callers use: a call of a specification `C` contained in `J` (`lwp.CallSpec_gen.lwp_call_le`, and
-`lwp_call_of_sub` by instance search, `lwp.CallSpec_gen.Sub`), whose weakest preconditions are at
-the guarded hypothesis; and a call of a specification given by triples
-(`lwp.CallSpec_gen.lwp_call_triples`): the index of the call, a mask that contains the mask of
-the triple, the precondition with its callbacks at the guarded hypothesis, and the continuation
-from the postcondition. -/
+callers use: a call of a specification contained in `J`, given or found by instance search, whose
+weakest preconditions are at the guarded hypothesis; and a call of a specification given by
+triples. See `docs/program-logic.md`, §2.4. -/
 
 @[expose] public noncomputable section
 
@@ -38,9 +35,8 @@ namespace lwp.CallSpec_gen
 variable {s : Stuckness} {C J : CallSpec_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
   {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → PROP}
 
-/-- **The call of a specification `C` contained in `J`**: a call that satisfies `C`, with the
-weakest preconditions it mentions at the guarded hypothesis, satisfies `lWP[J]` at all
-hypotheses. -/
+/-- A call of a specification contained in `J`, with its weakest preconditions at the guarded
+hypothesis. -/
 theorem lwp_call_le (h : C ≤ J) :
     C.spec (lwp.judgment s J g g) i E e Φ ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   (C.mono_post fun _ => lwp_value').trans <| call_intro.trans <| (call_le h _).trans lwp_call
@@ -50,9 +46,8 @@ theorem lwp_call_of_sub (C : CallSpec_gen Expr Val PROP) [h : C.Sub J] :
     C.spec (lwp.judgment s J g g) i E e Φ ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   lwp_call_le h.le
 
-/-- **The call of a specification given by triples** contained in `J`: the caller gives the index
-`a` of the call, at a mask that contains `M a`, the precondition with its callbacks at the guarded
-hypothesis, and the continuation from the postcondition. -/
+/-- A call of a specification given by triples: the caller gives the index of the call, the
+precondition with its callbacks at the guarded hypothesis, and the continuation. -/
 theorem lwp_call_triples {A : Type _} {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP}
     {call : A → Expr} {M : A → CoPset} {post : A → ThreadId → Val → PROP}
     {hpre : ∀ ⦃W W' : Hyp_gen Expr Val PROP⦄, (∀ a, W a ⊢ W' a) → ∀ a i, pre W a i ⊢ pre W' a i}

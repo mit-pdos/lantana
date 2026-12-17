@@ -55,7 +55,6 @@ instance readsNative_floorInterp (G : C → IProp GF) [ReadsNative (body G)] :
 /-- The invariant state at the knowledge `G`: the floored interpretation of the bodies. -/
 abbrev floorInvGS (G : C → IProp GF) [ReadsNative (body G)] : InvGS GF := ⟨floorInterp body G⟩
 
-/-- A body that fits at the successor of its rank is its own floor there. -/
 theorem floorInterp_of_fits {G : C → IProp GF} {r : GF.I} {u : GF.U (Carrier (GRes GF.G) GF.F r)}
     (h : Fits (Rank.succ r) (body G r u)) : floorInterp body G r u = body G r u :=
   floor_of_fits h
@@ -86,16 +85,13 @@ def knownAt (b : GF.I) (s : Stuckness) (J : lwp.CallSpec_gen Expr Val (IProp GF)
 variable {A} {b : GF.I} {s : Stuckness} {J : lwp.CallSpec_gen Expr Val (IProp GF)}
   {G : C → IProp GF} {c : C}
 
-/-- **Validation at a rank preserves the support of the claims**, at every knowledge. -/
 theorem fits_validAt : FitsAll b (A.validAt b s J G) := fun _ => fits_floor
 
-/-- **What is known at a rank fits at it.** -/
 theorem fits_knownAt : FitsAll b (A.knownAt b s J) :=
   fits_known fun _ _ => fits_validAt
 
 instance knownAt_hasRank : HasRank (A.knownAt b s J c) b := ⟨fits_knownAt c⟩
 
-/-- A knowledge that the validity at a rank generates fits at it. -/
 theorem fits_generated_validAt (hG : Lattice.Generated (A.validAt b s J) G) : FitsAll b G :=
   fits_generated (fun _ _ => fits_validAt) hG
 
@@ -104,24 +100,20 @@ theorem fits_generated_validAt (hG : Lattice.Generated (A.validAt b s J) G) : Fi
 theorem knownAt_consistent : A.Consistent s J (A.knownAt b s J) := fun c =>
   (Lattice.known_consistent (V := A.validAt b s J) c).trans floor_elim
 
-/-- **Introduction at a rank.** A proposition that fits at `b` entails a claim that is known at
-`b` if it entails its validity at every knowledge that the validity at `b` generates. -/
+/-- Introduction at a rank. -/
 theorem knownAt_intro {P : IProp GF} (hP : Fits b P)
     (h : ∀ G, Lattice.Generated (A.validAt b s J) G → P ⊢ A.valid s J G c) :
     P ⊢ A.knownAt b s J c :=
   NoStepIndex.known_intro fun G hG => floor_intro hP (h G hG)
 
-/-- **Coinduction at a rank.** A family `X` that fits at `b` is known at `b` if each of its
-claims is valid at every knowledge that the validity at `b` generates and that contains `X`. -/
+/-- Coinduction at a rank. -/
 theorem knownAt_coind {X : C → IProp GF} (hX : FitsAll b X)
     (h : ∀ G, Lattice.Generated (A.validAt b s J) G → (∀ c, X c ⊢ G c) →
       ∀ c, X c ⊢ A.valid s J G c) (c : C) :
     X c ⊢ A.knownAt b s J c :=
   Lattice.known_coind (x := X) (fun G hG hXG c => floor_intro (hX c) (h G hG hXG c)) c
 
-/-- **Coinduction at a rank along a map of claims** `ι`: a family `X` over `C'` that fits at `b`
-is known at `b` at the claims `ι c'` if each `ι c'` is valid from `X c'` at every knowledge that
-the validity at `b` generates and that holds them from `X`. -/
+/-- Coinduction at a rank along a map of claims. -/
 theorem knownAt_coind_map {C' : Type _} (ι : C' → C) {X : C' → IProp GF}
     (hX : ∀ c', Fits b (X c'))
     (h : ∀ G, Lattice.Generated (A.validAt b s J) G → (∀ c', X c' ⊢ G (ι c')) →
@@ -146,16 +138,14 @@ structure FloorsAt (b : GF.I) where
   fits_body : ∀ G, FitsAll b G → ∀ r u, b ≤ Rank.succ r → Fits (Rank.succ r) (body G r u)
 
 omit [Crash Expr State Event Val] in
-/-- The floors disappear at a knowledge that fits at `b`: a label of rank `r` with
-`b ≤ Rank.succ r` is read as its body. -/
+/-- The floors disappear at a knowledge that fits at `b`. -/
 theorem FloorsAt.dec_of_fits (hA : A.FloorsAt b) (hG : FitsAll b G) {r : GF.I}
     {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
     (A.dec G).dec ⟨r, u⟩ = hA.body G r u := by
   rw [hA.dec_eq]
   exact floorInterp_of_fits hA.body (hA.fits_body _ hG r u hr)
 
-/-- The floors disappear at what is known at `b`: a label of rank `r` with `b ≤ Rank.succ r` is
-read as its body. -/
+/-- The floors disappear at what is known at `b`. -/
 theorem FloorsAt.dec_knownAt (hA : A.FloorsAt b) {r : GF.I}
     {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
     (A.dec (A.knownAt b s J)).dec ⟨r, u⟩ = hA.body (A.knownAt b s J) r u := by

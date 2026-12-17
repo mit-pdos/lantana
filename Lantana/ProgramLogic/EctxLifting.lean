@@ -15,11 +15,9 @@ public import Lantana.ProgramLogic.PureSteps
 /-! # Lifting lemmas for languages with evaluation contexts
 
 The lifting lemmas of `Lantana.ProgramLogic.Lifting` and `Lantana.ProgramLogic.PureSteps` with
-base steps and base reducibility, for an Iris-Lean `EctxLanguage`, after Iris-Lean's
-`Iris.ProgramLogic.EctxLifting`:
-`lwp_lift_base_step`, `lwp_lift_atomic_base_step`, `lwp_lift_pure_det_base_step_no_fork`, and
-the bind rule for an evaluation context, `lwp_bind_fill`.
-See `docs/program-logic.md`, §3.
+base steps and base reducibility, for an Iris-Lean `EctxLanguage`, and the bind rule for an
+evaluation context. After Iris-Lean's `Iris.ProgramLogic.EctxLifting`; see
+`docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section
@@ -43,7 +41,6 @@ variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → PROP}
   {J : lwp.CallSpec_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
 
-/-- `lwp_bind` at an evaluation context. -/
 theorem lwp_bind_fill (K : Ectx) :
     lWP[J]⟨r, g⟩ e @ s; i; E {{ v, lWP[J]⟨r, g⟩ (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }} }} ⊢
       lWP[J]⟨r, g⟩ (fill K e) @ s; i; E {{ Φ }} :=

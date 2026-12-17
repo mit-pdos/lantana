@@ -16,9 +16,9 @@ public import NoStepIndex.Model.Order.Lattice
 `lwp.CallSpec_gen Expr Val PROP` specifies the operations that a thread calls without implementing
 them: `C.spec W i E e Q` says that thread `i` calls `e` at the mask `E` and continues at the
 returned values with `Q`, the family `W` giving the weakest preconditions it mentions. Its laws
-(`mono`, `wand`, `not_value`, `mask_mono`) make the step of `lWP` compatible with its closure
-against every specification. Specifications are ordered (`≤`, `∅`, `∪`, `Sub`); `triples` and
-`family` build them; `C.call W` is a call under an evaluation context (`call_bind`). -/
+make the step of `lWP` compatible with its closure against every specification. Specifications
+are ordered; `triples` and `family` build them; `C.call W` is a call under an evaluation context.
+See `docs/program-logic.md`, §2.4. -/
 
 @[expose] public noncomputable section
 
@@ -187,13 +187,11 @@ theorem family_mono {tok tok' : H → PROP} {C : H → CallSpec_gen Expr Val PRO
     (h : ∀ x, tok x ⊢ tok' x) : family tok C ≤ family tok' C :=
   fun _ _ _ _ _ => exists_mono fun x => sep_mono_left (h x)
 
-/-- A call of the instance `h`, with its token, is a call of the family. -/
 theorem family_intro {tok : H → PROP} {C : H → CallSpec_gen Expr Val PROP} (h : H)
     {W : Hyp_gen Expr Val PROP} {i : ThreadId} {E : CoPset} {e : Expr} {Q : Val → PROP} :
     tok h ∗ (C h).spec W i E e Q ⊢ (family tok C).spec W i E e Q :=
   exists_intro (Ψ := fun h => iprop(tok h ∗ (C h).spec W i E e Q)) h
 
-/-- The family is contained in a specification that contains every instance under its token. -/
 theorem family_le {tok : H → PROP} {C : H → CallSpec_gen Expr Val PROP}
     (h : ∀ x W i E e Q, tok x ∗ (C x).spec W i E e Q ⊢ J.spec W i E e Q) : family tok C ≤ J :=
   fun W i E e Q => exists_elim fun x => h x W i E e Q
@@ -252,7 +250,6 @@ theorem union_call [BIAffine PROP] (a : Internal.Args) :
     iexists K, e'
     iexact H
 
-/-- A call in the empty context. -/
 theorem call_intro [BIAffine PROP] :
     C.spec W i E e (fun v => W (i, E, ((v : Val) : Expr), Φ)) ⊢
       C.call W (i, E, e, Φ) := by

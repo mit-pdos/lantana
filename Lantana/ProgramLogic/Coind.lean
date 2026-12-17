@@ -160,7 +160,7 @@ meta partial def replaceLwpHyps (P r g : Expr) : Option Expr :=
   else none
 
 /-- `tac_lwp_coind` on the reverted goal `P` in the intuitionistic context `hyps`: introduces the
-fresh hypothesis by `gPat`, its order by `hgPat`, the curried hypothesis as `IH`, and then the
+fresh hypothesis and its order by the two patterns, the curried hypothesis as `IH`, and then the
 reverted context by `k`. -/
 meta def iLwpCoindCore {u : Lean.Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (P : Q($prop)) (gPat hgPat : TSyntax `rcasesPat)
