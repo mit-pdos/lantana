@@ -112,8 +112,8 @@ def mainTheorems : Array Name := #[
   -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
   ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded,
   -- closing a licence asks less than including it above
-  -- (`Examples/ProgramLogic/Knowledge/LinkBoundary.lean`)
-  ``NoStepIndex.Knowledge.LinkBoundary.not_runSpec_le]
+  -- (`Examples/ProgramLogic/Knowledge/LinkingLimit.lean`)
+  ``NoStepIndex.Knowledge.LinkingLimit.not_licence_le]
 
 /-- The axioms that the constants `roots` depend on, in one traversal of what they use. -/
 def axiomsOf (env : Environment) (roots : Array Name) : NameSet := Id.run do
