@@ -17,6 +17,7 @@ operator preserves (`gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`). -/
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_refl le_trans le_antisymm)
 
 /-- A complete lattice: a partial order in which every set has a meet and a join. -/
 class CompleteLattice (L : Type _) extends LE L, Std.IsPartialOrder L where
@@ -38,23 +39,6 @@ export CompleteLattice (sInf sInf_le le_sInf sSup le_sSup sSup_le)
 /-- A monotone function. -/
 def Monotone {α β : Type _} [LE α] [LE β] (f : α → β) : Prop :=
   ∀ ⦃x y⦄, x ≤ y → f x ≤ f y
-
-section Order
-variable {L : Type _} [LE L] [Std.IsPartialOrder L]
-
-theorem le_refl (x : L) : x ≤ x := Std.IsPreorder.le_refl x
-
-theorem le_trans {x y z : L} (h₁ : x ≤ y) (h₂ : y ≤ z) : x ≤ z :=
-  Std.IsPreorder.le_trans x y z h₁ h₂
-
-theorem le_antisymm {x y : L} (h₁ : x ≤ y) (h₂ : y ≤ x) : x = y :=
-  Std.IsPartialOrder.le_antisymm x y h₁ h₂
-
-theorem le_of_eq {x y : L} (h : x = y) : x ≤ y := h ▸ le_refl x
-
-theorem ge_of_eq {x y : L} (h : x = y) : y ≤ x := h ▸ le_refl x
-
-end Order
 
 section Basic
 variable {L : Type _} [CompleteLattice L]

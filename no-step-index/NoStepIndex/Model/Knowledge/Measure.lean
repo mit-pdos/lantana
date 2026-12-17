@@ -16,6 +16,7 @@ claims of total correctness use it (`ProgramLogic/Knowledge/TotalClaims.lean`). 
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_trans)
 
 /-! ## A hypothesis of the meta-logic -/
 

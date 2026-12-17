@@ -15,6 +15,7 @@ greatest fixed point need not be a fixed point of `V`. -/
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_refl le_trans le_antisymm le_of_eq)
 
 /-! ## Robust knowledge -/
 

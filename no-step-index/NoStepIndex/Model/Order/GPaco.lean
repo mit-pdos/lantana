@@ -22,6 +22,7 @@ See `docs/consistent-knowledge.md` §1.6.
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_refl le_trans le_antisymm le_of_eq)
 
 variable {L : Type _} [CompleteLattice L]
 
@@ -131,7 +132,7 @@ theorem gpaco_clo (hclo : Monotone clo) : clo r ≤ gpaco F clo r g :=
 theorem gpaco_step_gen (hF : Monotone F) :
     F (gpaco F clo (g ⊔ r) (g ⊔ r)) ≤ gpaco F clo r g := by
   refine le_trans (hF (rclo_monotone ?_))
-    (le_trans (ge_of_eq (pgfp_unfold (monotone_apply_rclo hF) (g ⊔ r))) pgfp_le_gpaco)
+    (le_trans (le_of_eq (pgfp_unfold (monotone_apply_rclo hF) (g ⊔ r)).symm) pgfp_le_gpaco)
   rw [sup_idem (g ⊔ r)]
   exact sup_le le_sup_right le_sup_left
 
@@ -148,7 +149,7 @@ theorem gpaco_final (hF : Monotone F) : r ⊔ pgfp F g ≤ gpaco F clo r g := by
     (hF (le_trans (sup_le_sup_right le_sup_left) le_rclo))
 
 theorem gfp_le_gpaco (hF : Monotone F) : gfp F ≤ gpaco F clo r g :=
-  le_trans (le_trans (ge_of_eq pgfp_bot) (pgfp_monotone hF (bot_le g)))
+  le_trans (le_trans (le_of_eq pgfp_bot.symm) (pgfp_monotone hF (bot_le g)))
     (le_trans le_sup_right (gpaco_final hF))
 
 theorem gpaco_unfold (hF : Monotone F) :

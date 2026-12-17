@@ -13,6 +13,7 @@ point (`known_generated_eq_gfp`), and at the least closed cut it is the least fi
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_trans le_antisymm le_of_eq)
 
 variable {L : Type _} [CompleteLattice L] {V : L → L} {u x : L}
 
@@ -33,7 +34,7 @@ theorem knownAt_lfp (hV : Monotone V) : knownAt (lfp V) V = lfp V :=
   knownAt_self (le_of_eq (lfp_unfold hV))
 
 theorem lfp_le_knownAt (hV : Monotone V) (hu : V u ≤ u) : lfp V ≤ knownAt u V :=
-  lfp_ind (ge_of_eq (knownAt_eq_apply_of_monotone hV hu))
+  lfp_ind (le_of_eq (knownAt_eq_apply_of_monotone hV hu).symm)
 
 end Lattice
 end NoStepIndex

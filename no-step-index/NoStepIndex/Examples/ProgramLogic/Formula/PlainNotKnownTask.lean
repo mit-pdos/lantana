@@ -221,16 +221,16 @@ theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
 theorem ne_plain (G : Know) :
     (restrictLocal G : CallClaim → WProp) ≠ theory.plainAt G := fun h =>
   have e := congrFun h (readTask ⟨0⟩)
-  not_plain_entails ⟨0⟩ G (Lattice.le_of_eq e) (Lattice.le_of_eq e.symm)
+  not_plain_entails ⟨0⟩ G (Std.le_of_eq e) (Std.le_of_eq e.symm)
 
 /-- No knowledge is equal to its validity: it would be consistent, so its claims run, and the
 plain weakest precondition is valid. -/
 theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
   have hG : (callsClaims level masks G).Consistent domain ∅ (restrictLocal G) := fun a =>
-    Lattice.le_of_eq ((congrFun h _).trans (theory.valid_call G a))
+    Std.le_of_eq ((congrFun h _).trans (theory.valid_call G a))
   not_plain_entails ⟨0⟩ G (hG.plain _) <|
     (theory.valid_of_plain (p := fun _ => Code.pure True)).trans
-      (Lattice.le_of_eq (congrFun h _).symm)
+      (Std.le_of_eq (congrFun h _).symm)
 
 end Formula.PlainNotKnownTask
 end NoStepIndex
