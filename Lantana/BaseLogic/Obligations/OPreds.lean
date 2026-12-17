@@ -254,7 +254,8 @@ theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop}
       rw [Obligations.fuelOf_eq ha]
       exact hle a t ha
     ihave Hπ := OForest.oblPiece_of_fuel hpiece $$ Hπ
-    imod oforest_move_same hk ht (hp₂.mono hπk) B₂ $$ [$Hf $H₁ $H₂ $HB $Hπ] with ⟨%hkK, Hf, H₁, H₂, HB⟩
+    imod oforest_move_same hk ht (hp₂.mono hπk) B₂ $$ [$Hf $H₁ $H₂ $HB $Hπ]
+      with ⟨%hkK, Hf, H₁, H₂, HB⟩
     imodintro
     iexists Ω
     iframe Hs Hf H₁ H₂ HB
