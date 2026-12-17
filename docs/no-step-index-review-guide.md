@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14161 |
-| the examples | 72 | 10223 |
-| marked ★ | 29 | 5915 |
+| the core | 81 | 14162 |
+| the examples | 72 | 10224 |
+| marked ★ | 29 | 5916 |
 
 ## How to check
 
@@ -132,13 +132,13 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Invariants.lean` | 232 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 63 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
 
-### `Model/Heap/` (3 files, 640 lines)
+### `Model/Heap/` (3 files, 641 lines)
 
 *ranks*; `HeapCam.lean` and `Heap.lean` use neither foundation. The heap, ghost state in the base.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `HeapCam.lean` | 332 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
+| `HeapCam.lean` | 333 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
 | `Heap.lean` | 112 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
 | `HeapTower.lean` | 196 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
 
@@ -294,7 +294,7 @@ Each file tests one mechanism; a closed program ends in a theorem of safety, ter
 result. `Examples/Model/` reaches no language. The two directories `Foundations/` use each
 foundation alone, then both.
 
-### `Examples/Model/Ghost/` (4 files, 645 lines)
+### `Examples/Model/Ghost/` (4 files, 644 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
@@ -304,7 +304,7 @@ examples share.
 | `Worlds.lean` | 239 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
 | `BaseNames.lean` | 105 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
 | `Saved.lean` | 223 | Saved propositions in the proof mode: one of rank 2 has rank 3, so ghost state of rank 3 saves it and ghost state of rank 2 cannot. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mprop_update`). |
-| `OneShot.lean` | 78 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
+| `OneShot.lean` | 77 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
 
 ### `Examples/Model/Limits/` (3 files, 235 lines)
 
@@ -316,7 +316,7 @@ What a logic without step-indexing cannot have, and what a decoder fixed in adva
 | `WorldUpdate.lean` | 106 | A limit: an update relative to a world is neither monotone nor antitone in the world (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`). So an invariant that stores a program is an equation of mixed variance. |
 | `FlatDecoder.lean` | 87 | A limit on the flat world: a decoder fixed in advance reads every proposition that does not depend on the cells, but none reads every proposition of its own world (`Limits.FlatDecoder.ne_diagonal`). Stratification removes this limit. |
 
-### `Examples/Model/Foundations/` (3 files, 449 lines)
+### `Examples/Model/Foundations/` (3 files, 450 lines)
 
 The foundations in the model, with no program: each alone, then both.
 
@@ -324,7 +324,7 @@ The foundations in the model, with no program: each alone, then both.
 |---|---|---|
 | `Storage.lean` | 123 | ★ Stratification alone, at three families of labels: with native labels only a rank stores what fits, a label may speak of its own cell, and with no label nothing is stored (`Foundations.Storage.not_storable_emptyInterp`). Native storage is a capability of a family. |
 | `TwoClaims.lean` | 44 | ★ Knowledge alone, on the lattice of sets of two claims: the claim valid everywhere is known and the one that refers to itself negatively is not (`Foundations.TwoClaims.second_not_known`). No knowledge is an exact solution, yet what is known exists. |
-| `StoredUpdate.lean` | 282 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
+| `StoredUpdate.lean` | 283 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
 
 ### `Examples/Model/Inv/` (1 file, 48 lines)
 
@@ -416,7 +416,7 @@ lock, the queue on the lock, and the queue whose tasks own the handle of their q
 | `LockedQueue.lean` | 151 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
 | `TaskQueue.lean` | 194 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
-### `Examples/ProgramLogic/Formula/` (17 files, 2431 lines)
+### `Examples/ProgramLogic/Formula/` (17 files, 2432 lines)
 
 The formula layer at the HeapLang world of the calls (`World.lean`): its formulas as labels and
 the readings of native leaves, a client proved once and linked at three worlds, positions and
@@ -437,7 +437,7 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 | `ImportReader.lean` | 167 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
 | `ExactMasks.lean` | 76 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
 | `Ambient.lean` | 218 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
-| `PlainNotKnown.lean` | 183 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
+| `PlainNotKnown.lean` | 184 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
 | `NoSameRankImport.lean` | 91 | A limit: within one rank the domain and decoder at the top knowledge do not extend those at what is known (`Formula.NoSameRankImport.not_fupdLe_top`). So an import needs a rank above. |
 | `MixedWorld.lean` | 138 | The template of a world with two libraries of claims that do not know each other, the calls and the stored updates, at two slots of the asks with one mask map and one knowledge (`Formula.MixedWorld.theory`). Instance search finds the installations. |
 | `Integration.lean` | 161 | Claims of the calls and of the stored updates that mention each other, with real resources, each known by introduction. The program runs at what is known by the two eliminations and returns 0 (`Formula.Integration.client_safe`). |

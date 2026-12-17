@@ -76,7 +76,7 @@ every generated knowledge. -/
 theorem holds_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
     R ⊢ T.known (holdsClaim p) :=
   T.known_inject_intro (holdsValidity L) fun G hG => by
-    show R ⊢ L.eval G p.form
+    change R ⊢ L.eval G p.form
     rw [p.read]
     exact h G hG
 

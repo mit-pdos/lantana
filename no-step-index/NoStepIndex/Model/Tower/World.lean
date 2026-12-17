@@ -193,7 +193,7 @@ theorem proj_mono_ord : w₁ ≼ₒ w₂ → proj r w₁ ≼ₒ proj r w₂ := f
 theorem glue_op (r : I) (u₁ u₂ : WorldBelow B GF r) (w₁ w₂ : World I B GF) :
     glue r (u₁ • u₂) (w₁ • w₂) = glue r u₁ w₁ • glue r u₂ w₂ := by
   refine Prod.ext rfl (funext fun s => ?_)
-  show (glue r (u₁ • u₂) (w₁ • w₂)).2 s = (glue r u₁ w₁).2 s • (glue r u₂ w₂).2 s
+  change (glue r (u₁ • u₂) (w₁ • w₂)).2 s = (glue r u₁ w₁).2 s • (glue r u₂ w₂).2 s
   by_cases hs : s < r
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
@@ -284,7 +284,7 @@ theorem point_snd_of_ne {s : I} (hs : s ≠ r) (a : GF (Carrier B GF r)) :
 theorem point_op (r : I) (a a' : GF (Carrier B GF r)) :
     point r a • point r a' = point r (a • a') := by
   refine Prod.ext ORA.unit_left_id (funext fun s => ?_)
-  show (point r a).2 s • (point r a').2 s = (point r (a • a')).2 s
+  change (point r a).2 s • (point r a').2 s = (point r (a • a')).2 s
   by_cases hs : s = r
   · subst hs; simp only [point_snd_self]
   · rw [point_snd_of_ne hs, point_snd_of_ne hs, point_snd_of_ne hs]
@@ -299,7 +299,7 @@ theorem point_unit (r : I) : point r (unit : GF (Carrier B GF r)) = unit := by
 theorem point_core (r : I) (a : GF (Carrier B GF r)) : core (point r a) = point r (core a) := by
   rw [core_eq]
   refine Prod.ext core_unit (funext fun s => ?_)
-  show core ((point r a).2 s) = (point r (core a)).2 s
+  change core ((point r a).2 s) = (point r (core a)).2 s
   by_cases hs : s = r
   · subst hs; simp only [point_snd_self]
   · rw [point_snd_of_ne hs, point_snd_of_ne hs]; exact core_unit

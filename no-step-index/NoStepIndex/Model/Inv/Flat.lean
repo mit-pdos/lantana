@@ -89,12 +89,12 @@ def initW (b : B) (S : NSet Nat) : FlatWorld B K :=
 
 theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatWorld B K) := by
   refine ⟨?_, ?_⟩
-  · show ✓ (b • (unit • unit))
+  · change ✓ (b • (unit • unit))
     rwa [unit_left_id, unit_right_id]
-  · show ✓ (unit • (Cells.pend S NSet.empty • Cells.en S) : Cells K)
+  · change ✓ (unit • (Cells.pend S NSet.empty • Cells.en S) : Cells K)
     rw [unit_left_id]
     intro i
-    show ✓ ((Cells.pend S NSet.empty : Cells K) i • (Cells.en S : Cells K) i)
+    change ✓ ((Cells.pend S NSet.empty : Cells K) i • (Cells.en S : Cells K) i)
     rw [Cells.pend_apply, Cells.en_apply]
     by_cases hS : S i
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]

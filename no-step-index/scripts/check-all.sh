@@ -7,7 +7,8 @@
 # Usage, from the package directory:  scripts/check-all.sh
 # LEAN_NUM_THREADS sets the parallelism of the build (default 8).
 #
-#   1. the build (`lake build`): it completes, with no warning (a `sorry` is one)
+#   1. the build (`lake build`): it completes, with no warning (a `sorry` is one, and so is a
+#      finding of the linters that lakefile.toml switches on, those of Iris-Lean)
 #   2. the layering (scripts/check-layers.py): the rules R1 to R7; it prints the table of the
 #      layers
 #   3. the citations (scripts/check-citations.py): every declaration and every path cited in a

@@ -118,7 +118,7 @@ larger mask, and the smaller mask of a weakening is absorbed by the map. -/
 theorem linkMap_wpClo [Persistent R] (a : NSet Nm × Expr × (Val → PROP)) :
     linkMap T R (wpClo S d W) a ⊢ wpClo S d (linkMap T R W) a := by
   obtain ⟨E, e, Φ⟩ := a
-  show iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
+  change iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
       (bindClo W (E₁, e, Φ) ∨ weakenClo S d W (E₁, e, Φ) ∨ fupdClo S d W (E₁, e, Φ))) ⊢
     iprop(bindClo (linkMap T R W) (E, e, Φ) ∨ weakenClo S d (linkMap T R W) (E, e, Φ) ∨
       fupdClo S d (linkMap T R W) (E, e, Φ))
@@ -285,7 +285,7 @@ theorem pwp_close_frame (hTS : NSet.Subset T S) (hJ : J.Frames R T)
       have hm : ∀ a, linkMap T R (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) a ⊢
           gwp S d J g g a.1 a.2.1 a.2.2 := fun ⟨_, _, _⟩ =>
         (Lattice.pi_le_iff_entails.1 hg _).trans (gwp_base (r := g))
-      show iprop(⌜NSet.Subset T E'⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E'⌝ ∗
+      change iprop(⌜NSet.Subset T E'⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E'⌝ ∗
           wpStep S d (J' ∪ J) (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E₁, e', Φ')) ⊢
         gwp S d J ⊥ g E' e' Φ'
       iintro ⟨%hT, #HR, %E₁, %hE₁, H⟩

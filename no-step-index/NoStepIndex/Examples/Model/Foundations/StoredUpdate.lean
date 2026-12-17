@@ -234,7 +234,8 @@ update out and run it (`slot_run`). -/
 theorem finish_run :
     (ownBase .pending : WProp Nat) ⊢
       fupd (below 1) (dec (slotInterp 0 (update 0))) (below 1) (below 1) (ownBase .shot) := by
-  show _ ⊢ fupd (below (Rank.succ 0)) _ (below (Rank.succ 0)) (below (Rank.succ 0)) (post 0 .finish)
+  change _ ⊢ fupd (below (Rank.succ 0)) _ (below (Rank.succ 0)) (below (Rank.succ 0))
+    (post 0 .finish)
   iintro Hp
   imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
     NSet.infinite_univ $$ [Hp] with #Hinv

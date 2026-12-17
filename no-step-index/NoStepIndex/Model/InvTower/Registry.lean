@@ -223,7 +223,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
     subst hadm
-    show ownGhostIn (F := Over U RegF) (pendAt S A) ⊢ _
+    change ownGhostIn (F := Over U RegF) (pendAt S A) ⊢ _
     iintro H
     icases (ownGhostIn_split (pendAt_eq_op_single hk hA)
       (fun s hs => pendAt_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
@@ -284,14 +284,14 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
   unfold initW
   rw [World.ghostIn_op]
   refine ⟨?_, fun r => ?_⟩
-  · show ✓ (b • unit)
+  · change ✓ (b • unit)
     rw [unit_right_id]; exact hb
   · rw [World.op_snd]
-    show ✓ (unit • Component.inj (B := GF (Carrier B GF r))
+    change ✓ (unit • Component.inj (B := GF (Carrier B GF r))
       ((pendAt S NSet.empty r : RegF (LabelAt B GF U r)) • (enAt S r : RegF (LabelAt B GF U r))))
     rw [unit_left_id]
     refine Component.valid_inj_iff.2 fun i => ?_
-    show ✓ ((pendAt S NSet.empty r : RegF (LabelAt B GF U r)) i •
+    change ✓ ((pendAt S NSet.empty r : RegF (LabelAt B GF U r)) i •
       (enAt S r : RegF (LabelAt B GF U r)) i)
     rw [pendAt, enAt, Cells.pend_apply, Cells.en_apply]
     by_cases hS : S (r, i)

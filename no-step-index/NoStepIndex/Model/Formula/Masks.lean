@@ -63,7 +63,7 @@ theorem MaskMap.le_above : masks.Le (masks.above hr) := fun _ =>
 `Rank.succ r'`. -/
 theorem MaskMap.above_read_eq {E : M} (hE : masks.read E = below (Rank.succ r)) :
     (masks.above hr).read E = below (Rank.succ r') := by
-  show NSet.union (masks.read E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
+  change NSet.union (masks.read E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
     below (Rank.succ r')
   rw [hE]
   funext k

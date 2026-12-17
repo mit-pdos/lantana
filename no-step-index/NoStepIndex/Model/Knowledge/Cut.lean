@@ -49,7 +49,7 @@ theorem consistent_iff_exists_knownAt : Consistent V x ↔ ∃ u, knownAt u V = 
 
 theorem cutAt_top : cutAt (⊤ : L) V = V := by
   funext y
-  show V (y ⊓ ⊤) ⊓ ⊤ = V y
+  change V (y ⊓ ⊤) ⊓ ⊤ = V y
   rw [inf_of_le_left (le_top y), inf_of_le_left (le_top (V y))]
 
 theorem knownAt_top : knownAt (⊤ : L) V = known V := by

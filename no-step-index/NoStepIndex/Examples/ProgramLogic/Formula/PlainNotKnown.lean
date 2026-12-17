@@ -91,7 +91,8 @@ theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
   have hsub : EctxLanguage.SubredexesAreValues hl(!#l) :=
     EctxItemLanguage.subredexes_are_values fun Ki e' heq => by
-      cases Ki <;> cases heq <;> rfl
+      cases Ki <;> cases heq
+      rfl
   cases EctxLanguage.baseStep_of_primStep hstep hsub with
   | loadS _ v _ hv =>
     have hempty : (default : State).get? l = none := by rfl

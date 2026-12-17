@@ -40,7 +40,7 @@ theorem single_of_ne (h : j ≠ i) (x : Cell K) : single i x j = unit := ite_eq_
 
 theorem single_op (i : Nat) (x y : Cell K) : single i x • single i y = single i (x • y) := by
   funext j
-  show single i x j • single i y j = single i (x • y) j
+  change single i x j • single i y j = single i (x • y) j
   by_cases hj : j = i
   · subst hj; simp only [single_self]
   · rw [single_of_ne hj, single_of_ne hj, single_of_ne hj]; exact unit_left_id
@@ -55,7 +55,7 @@ instance single_coreId (i : Nat) (x : Cell K) [CoreId x] : CoreId (single i x) w
   core_id := by
     rw [ORA.pcore_eq_core]
     refine congrArg some (funext fun j => ?_)
-    show core (single i x j) = single i x j
+    change core (single i x j) = single i x j
     by_cases hj : j = i
     · subst hj; rw [single_self]; exact core_eqv_self x
     · rw [single_of_ne hj]; exact ORA.core_eqv_self _
@@ -63,7 +63,7 @@ instance single_coreId (i : Nat) (x : Cell K) [CoreId x] : CoreId (single i x) w
 theorem single_update (h : x ~~> y) : single i x ~~> single i y := by
   refine Update.total.mpr fun n z hz j => ?_
   have hj : ✓{n} (single i x j • z j) := hz j
-  show ✓{n} (single i y j • z j)
+  change ✓{n} (single i y j • z j)
   by_cases e : j = i
   · subst e
     rw [single_self] at hj ⊢
@@ -97,7 +97,7 @@ theorem pend_apply (S A : NSet Nat) (i : Nat) :
 theorem en_union (h : NSet.Disjoint E₁ E₂) :
     (en (NSet.union E₁ E₂) : Cells K) = en E₁ • en E₂ := by
   funext i
-  show en (NSet.union E₁ E₂) i = (en E₁ i • en E₂ i : Cell K)
+  change en (NSet.union E₁ E₂) i = (en E₁ i • en E₂ i : Cell K)
   rw [en_apply, en_apply, en_apply]
   by_cases h₁ : E₁ i <;> by_cases h₂ : E₂ i
   · exact (h _ h₁ h₂).elim
@@ -119,7 +119,7 @@ theorem pend_congr (h : ∀ i, S i → (A i ↔ A' i)) : (pend S A : Cells K) = 
 theorem pend_union (h : NSet.Disjoint S S') :
     (pend (NSet.union S S') A : Cells K) = pend S A • pend S' A := by
   funext i
-  show pend (NSet.union S S') A i = (pend S A i • pend S' A i : Cell K)
+  change pend (NSet.union S S') A i = (pend S A i • pend S' A i : Cell K)
   rw [pend_apply, pend_apply, pend_apply]
   by_cases h₁ : S i <;> by_cases h₂ : S' i
   · exact (h _ h₁ h₂).elim
@@ -135,7 +135,7 @@ theorem mem_of_valid_pend_op_tag {c : K} (hS : S i)
 theorem pend_eq_op_single (hS : S i) (hA : ¬ A i) :
     (pend S A : Cells K) = pend S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
   funext j
-  show (pend S A : Cells K) j = pend S (NSet.union A (NSet.single i)) j •
+  change (pend S A : Cells K) j = pend S (NSet.union A (NSet.single i)) j •
     single i Cell.fresh j
   rw [pend_apply, pend_apply]
   by_cases hj : j = i

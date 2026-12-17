@@ -322,7 +322,7 @@ variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : E
 theorem pwp_bot_eq_gpaco :
     (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) =
       Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
-  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
+  change Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
 
 variable [BIAffine PROP]
