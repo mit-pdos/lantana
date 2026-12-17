@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 
 /-! # The mailbox runs its tasks
 
@@ -8,7 +10,7 @@ the queue (`invoke`). `run` loops through the pumps, so `Poll` is proved by the 
 weakest precondition (`gwp_cofix_map`), with the hypothesis as that rule. No knowledge is
 used: the loop is in the proof of the operation only. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.MailboxRun
@@ -116,3 +118,5 @@ theorem call : Call closedWp isTask where
 
 end Modules.MailboxRun
 end NoStepIndex
+
+end

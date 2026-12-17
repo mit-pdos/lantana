@@ -1,4 +1,6 @@
-import NoStepIndex.Model.InvTower.Below
+module
+
+public import NoStepIndex.Model.InvTower.Below
 
 /-! # Invariants of the tower
 
@@ -16,7 +18,7 @@ proposition stored at `r` cannot assume the handle of the invariant that stores 
 `invAt_alloc`, `invAt_alloc_self`, `invAt_alloc_dep`, `invAt_alloc_open`, `invAt_acc`,
 `invP_alloc`, `invP_acc`, `not_fits_invAt` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry

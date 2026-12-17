@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Logic.Own
-import NoStepIndex.Examples.Model.Ghost.OneShot
+module
+
+public import NoStepIndex.Model.Logic.Own
+public import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
@@ -11,11 +13,11 @@ is; as `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone
 
 Main statements: `not_monotone_worldUpd`, `not_antitone_worldUpd`. -/
 
+@[expose] public noncomputable section
+
 namespace NoStepIndex
 namespace Limits.WorldUpdate
 open Iris Iris.BI ORA Pred
-
-noncomputable section
 
 open Ghost (OneShot)
 open Ghost.OneShot
@@ -100,7 +102,7 @@ theorem not_antitone_worldUpd :
   fun h => not_valid_worldUpd_ownPending
     (valid_worldUpd_ownPending_or_ownShot.trans (h _ _ or_intro_l))
 
-end
-
 end Limits.WorldUpdate
 end NoStepIndex
+
+end

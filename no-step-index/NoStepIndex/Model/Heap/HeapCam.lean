@@ -1,6 +1,8 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Updates
-import Iris.Algebra.Frac
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Updates
+public import Iris.Algebra.Frac
 
 /-! # The heap algebra
 
@@ -10,7 +12,7 @@ one location, built with `CMRA.ofDiscreteTotal`. A fragment and the authority ag
 content, and only the whole fragment changes it (`HeapCam.auth_op_frag_update`,
 `HeapCam.auth_alloc_update`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris

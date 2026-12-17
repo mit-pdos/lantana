@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Formula.Theory
-import NoStepIndex.Model.InvTower.FUpdLe
+module
+
+public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.InvTower.FUpdLe
 
 /-! # A level above a level
 
@@ -13,7 +15,7 @@ preserves fitting does; `Theory.above` is the level above what a theory knows. T
 one-way, and within one rank there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`).
 See `docs/two-foundations.md` §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # The floor of a proposition at a rank
 
@@ -8,7 +10,7 @@ identity exactly on what fits at `r` (`fits_iff_floor_eq`). It is a notion of th
 characterises fitting and states limits, not an operation of proofs
 (`docs/two-foundations.md` §2, "The floor"). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

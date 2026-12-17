@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.Client
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # Linking the client at a second world
 
@@ -16,7 +18,7 @@ core, as the pattern for a fragment of a third party.
 
 Main statements: `exchange_safe`, `read_handleAndClaim`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Step
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Step
 
 /-! # The weakest precondition
 
@@ -23,6 +25,8 @@ adequacy and the rule of atomic expressions follow. See `docs/consistent-knowled
 ## Main statements
 
 `gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic` -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -413,3 +417,5 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : PROP) :
 end emptyCallSpec
 
 end NoStepIndex
+
+end

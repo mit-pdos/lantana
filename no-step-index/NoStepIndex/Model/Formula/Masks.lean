@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Formula.Syntax
+module
+
+public import NoStepIndex.Model.Formula.Syntax
 
 /-! # Mask maps
 
@@ -9,6 +11,8 @@ codes read as themselves (`MaskMap.ground`). An import asks that one map read ev
 larger set than another (`MaskMap.Le`); the map above (`MaskMap.above`) adds to every mask code the
 names of the ranks from `Rank.succ r` to the rank above, so a full mask stays full
 (`MaskMap.above_read_eq`). See `docs/two-foundations.md` §5. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula
@@ -81,3 +85,5 @@ end Above
 
 end Formula
 end NoStepIndex
+
+end

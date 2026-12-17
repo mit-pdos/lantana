@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Core
-import NoStepIndex.Model.Heap.Heap
-import Iris.HeapLang.Instances
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Core
+public import NoStepIndex.Model.Heap.Heap
+public import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation
 
@@ -9,6 +11,8 @@ reads it as a function. The program parameters `heapLangProgramG` take `heapInte
 the state interpretation and `True` as the postcondition of forked threads. The notation
 `l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. The pure step of a
 β-redex is `purePrimStep_beta`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -72,3 +76,5 @@ scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.li
 end HeapLangNotation
 
 end NoStepIndex
+
+end

@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # An application of the queue
 
@@ -9,7 +11,7 @@ any registry, domain, decoder and call specification: no task predicate, no know
 The queue by knowledge and the mailbox link this same proof. The theorem is one of safety: `#37`
 is a literal of the program. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Application
@@ -75,3 +77,5 @@ theorem application_wp (start : Start (plain S d J) H init)
 
 end Modules.Application
 end NoStepIndex
+
+end

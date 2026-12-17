@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Formula.Theory
-import NoStepIndex.Model.Formula.Code
-import NoStepIndex.Model.Formula.Masks
+module
+
+public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Formula.Code
+public import NoStepIndex.Model.Formula.Masks
 
 /-! # Stored masked updates: a library of claims
 
@@ -29,7 +31,7 @@ give the masked update there (`Examples/Model/Formula/UpdateLimit.lean`). See
 `Theory.valid_storedUpdate`, `Theory.storedUpdate_intro`, `Theory.storedUpdate_elim`,
 `Theory.storedUpdate_of_known`, `updatesValidity_preservesFits` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

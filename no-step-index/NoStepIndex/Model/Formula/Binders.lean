@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Formula.Connectives
+module
+
+public import NoStepIndex.Model.Formula.Connectives
 
 /-! # Open type codes
 
@@ -10,6 +12,8 @@ one development may wrap the types of another; its elements at a carrier are giv
 quantifiers over a type of data in any universe not above that of the level's data hide its
 liftings to the universe of the carrier (`Code.existsData`, `Code.forallData`).
 -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula
@@ -109,3 +113,5 @@ end Data
 
 end Formula
 end NoStepIndex
+
+end

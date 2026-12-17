@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # Closing a licence asks less than including it above
 
@@ -13,7 +15,7 @@ specification is stronger than closing it. A limit of `docs/two-foundations.md` 
 
 Main statements: `licence_closed`, `not_licence_le`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.LinkingLimit
@@ -108,3 +110,5 @@ theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
 
 end Knowledge.LinkingLimit
 end NoStepIndex
+
+end

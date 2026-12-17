@@ -1,4 +1,6 @@
-import Iris.ProofMode
+module
+
+public import Iris.ProofMode
 
 /-! # Polarities: a predicate of the knowledge, moved along a polarity
 
@@ -11,6 +13,8 @@ no affinity. A move does not prove `P`, and it replaces a claim as a whole. The 
 of claims are in `ProgramLogic/Knowledge/Replacement.lean`, those at the local claims of one
 fragment in `Model/Formula/Replacement.lean`. See `docs/two-foundations.md` §5, "Positions and
 replacement". -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode
@@ -163,3 +167,5 @@ theorem elim (hP : Moves s P) {G G' : C → PROP} (hpos : ∀ c, s.pos c → G c
 end Moves
 
 end NoStepIndex
+
+end

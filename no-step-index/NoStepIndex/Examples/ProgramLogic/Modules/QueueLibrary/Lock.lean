@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
 
@@ -12,7 +14,7 @@ invariant at a label `x` that a decoder reads as the body, `invAt N r x`, is an 
 (`Access.of_invAt`), whatever the family of labels; the task queue uses it at the decoder of its
 layout. Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace QueueLibrary.Lock

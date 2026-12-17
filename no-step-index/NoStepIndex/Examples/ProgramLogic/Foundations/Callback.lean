@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.ProgramLogic.Knowledge.Claims
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A callback that stores itself, against an interface
 
@@ -20,7 +22,7 @@ not of termination.
 
 Main statements: `Realizes.exchange_isTask`, `Realizes.demo_closed`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.Callback

@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Model.Formula.Update
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.Model.Formula.Update
 
 /-! # The HeapLang world with the calls and the stored updates
 
@@ -16,7 +18,7 @@ fitting, by cases on the slot (4). 7 are the level, which depends on the ask sig
 state, the algebras of the nodes, the level and the installations of the nodes. 1 is the mask map.
 The rest are abbreviations and tests. See `docs/two-foundations.md` §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Tower.Fits
-import NoStepIndex.Model.Order.Lattice
+module
+
+public import NoStepIndex.Model.Tower.Fits
+public import NoStepIndex.Model.Order.Lattice
 
 /-! # Fixed points stay at their rank
 
@@ -10,7 +12,7 @@ Knaster–Tarski. The operators of the program logic preserve fitting only on so
 below `r`, postconditions that fit at `r`), so the lemmas are stated relative to a set `T` of
 good indices (`fits_lfp_on`, `fits_gfp_on`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

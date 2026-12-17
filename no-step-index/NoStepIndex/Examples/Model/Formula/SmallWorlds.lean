@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Formula.Theory
-import NoStepIndex.Model.Formula.Masks
-import NoStepIndex.Model.Formula.Binders
+module
+
+public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Formula.Masks
+public import NoStepIndex.Model.Formula.Binders
 
 /-! # The formula layer at small worlds
 
@@ -12,7 +14,7 @@ their dispatch law by `rfl`, their introduction and their use, which nest, and i
 that the interpretation at what is known is stratified; a code quantifies over data in `Type` at a
 level whose data are in any universe. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.SmallWorlds
@@ -201,3 +203,5 @@ end Data
 
 end Formula.SmallWorlds
 end NoStepIndex
+
+end

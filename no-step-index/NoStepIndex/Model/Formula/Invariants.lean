@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Formula.Code
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Model.Formula.Code
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Invariants of formulas, and the fragment of their handles
 
@@ -15,7 +17,7 @@ native label of the family, so the handle of a native code is `invP` at the same
 a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. See
 `docs/two-foundations.md` §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

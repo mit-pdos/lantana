@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Registry
-import NoStepIndex.Model.Tower.Floor
+module
+
+public import NoStepIndex.Model.InvTower.Registry
+public import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits over the names below a rank
 
@@ -12,7 +14,7 @@ updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance 
 (`MaskBelow`). Conversely the floor at `r` of a proposition that owns a tag of rank `r` is
 `False` (`floor_of_entails_exists_tag`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry

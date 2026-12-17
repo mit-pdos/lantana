@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.HeapLang.HeapLang
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.HeapLang.HeapLang
 
 /-! # A HeapLang program at ordinal ranks
 
@@ -9,7 +11,7 @@ holds `n` next to the handle of an invariant of the finite rank `n`; the ranks a
 one manual instance ranks the body at `ω` (`hasRank_counterBody`). `counter` is verified at the
 rank `Rank.succ ω` (`counter_spec`) and closed from the empty heap (`counter_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Basics.OrdinalHeap

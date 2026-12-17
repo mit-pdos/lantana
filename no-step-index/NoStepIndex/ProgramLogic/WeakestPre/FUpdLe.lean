@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-import NoStepIndex.Model.Inv.FUpdLe
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+public import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # Simulation and joint monotonicity
 
@@ -9,6 +11,8 @@ of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity 
 precondition in its domain, decoder, call specification, hypotheses and mask at once; and so its
 transport from a domain and decoder `(S, d)` to every `(S', d')` that extends them (`FUpdLe`,
 `Model/Inv/FUpdLe.lean`). See `docs/consistent-knowledge.md` §2.3. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -247,3 +251,5 @@ theorem gwp_mono_callSpec_persistent {J' : CallSpec PROP Nm Expr Val}
 end frame
 
 end NoStepIndex
+
+end

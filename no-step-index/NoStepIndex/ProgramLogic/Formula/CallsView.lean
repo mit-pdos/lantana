@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Calls
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # The calls alone, as a family of claims
 
@@ -15,7 +17,7 @@ theory, with no formula, reading or weakest precondition of its own. See
 
 `callsView_valid` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

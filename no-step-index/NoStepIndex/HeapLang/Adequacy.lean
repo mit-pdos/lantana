@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
-import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
-import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-import NoStepIndex.Model.Heap.HeapTower
+module
+
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
+public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
 
@@ -18,7 +20,7 @@ precondition asks for (`ProgramRank`, `ProgramLogic/Ranks/WeakestPre.lean`).
 ## Main statements
 `pwp_adequacy_heap`, `pwp_adequacy_nativeOnly`, `twp_total_heap` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode ORA

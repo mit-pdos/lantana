@@ -1,9 +1,11 @@
-import NoStepIndex.Model.Inv.Cells
-import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Soundness
-import NoStepIndex.Model.Ghost.Base
-import NoStepIndex.Model.Ghost.In
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import NoStepIndex.Model.Inv.Cells
+public import NoStepIndex.Model.Inv.Invariants
+public import NoStepIndex.Model.Inv.Soundness
+public import NoStepIndex.Model.Ghost.Base
+public import NoStepIndex.Model.Ghost.In
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # The registry of invariants, as ghost state of the tower
 
@@ -15,7 +17,7 @@ cell at the rank of its name, and the enabled tokens and the unregistered cells 
 all ranks at once (`enAt`, `pendAt`). All ten laws hold with no condition on the rest of the world.
 The last section is the model half of adequacy (`fupd_soundness`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

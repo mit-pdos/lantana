@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # No import within one rank
 
@@ -14,7 +16,7 @@ knowledge needs a higher rank (`Level.Above.import_plain`).
 
 Main statements: `not_fupdLe_top`, `not_decAgree_top`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.NoSameRankImport

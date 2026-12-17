@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # Registering callbacks
 
@@ -15,7 +17,7 @@ in the registry, the domain and the decoder, so it has no rule to open an invari
 It may still run a task that opens one and was admitted directly, as `exchange` is in
 `Examples/ProgramLogic/Modules/QueueLink.lean` (`scheduleExchange`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
@@ -74,3 +76,5 @@ theorem GroupRegistration.registration (r : GroupRegistration H T put run) :
 
 end Modules.Registration
 end NoStepIndex
+
+end

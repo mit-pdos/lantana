@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 
 /-! # A decoder with a floor selects the same tasks
 
@@ -16,7 +18,7 @@ floors of those labels need not disappear and the interpretations may differ the
 
 Main statements: `flooredInterp_eq_cellInterp`, `same_tasks`, `cellInterp_stratified`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.CallbackDecoder

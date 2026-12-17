@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.Client
+public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
 
 /-! # The callback at the world of the calls alone and at the world of two libraries
 
@@ -9,7 +11,7 @@ at the world that also has the stored updates (`Examples/ProgramLogic/Formula/Mi
 the same proof term at both, which never mentions the stored updates. See
 `docs/two-foundations.md` §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

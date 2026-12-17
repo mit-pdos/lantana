@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial
 
@@ -13,7 +15,7 @@ total correctness by the order on the argument, which excludes the knot (`fact_i
 
 Main statements: `fact_isFact`, `knot_isFact`, `main_safe`, `main_total`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.KnotFactorial

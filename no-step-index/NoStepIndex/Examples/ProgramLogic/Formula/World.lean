@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Formula.Replacement
-import NoStepIndex.Model.Formula.Invariants
-import NoStepIndex.Model.Formula.Binders
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Replacement
+public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Binders
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The HeapLang world of the formula examples
 
@@ -16,7 +18,7 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
 call nothing but claims. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

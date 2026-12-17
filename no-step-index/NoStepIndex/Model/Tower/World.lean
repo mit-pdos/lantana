@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Tower.Rank
-import NoStepIndex.Model.Logic.Pred
-import Iris.Algebra.CMRA
-import Iris.Algebra.Updates
+module
+
+public import NoStepIndex.Model.Tower.Rank
+public import NoStepIndex.Model.Logic.Pred
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Updates
 
 /-! # The tower of worlds
 
@@ -21,7 +23,7 @@ fills it with units, and `glue r u w` takes the base and the ranks below `r` fro
 others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
 relate them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris

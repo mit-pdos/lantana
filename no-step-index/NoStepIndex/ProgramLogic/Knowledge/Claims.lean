@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Call
-import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.ProgramLogic.Coinduction.GPaco
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Call
+public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # Claims: stored programs as a knowledge that is fixed afterwards
 
@@ -26,6 +28,8 @@ against `J`. Total correctness is in `ProgramLogic/Knowledge/TotalClaims.lean`. 
 
 `Claims.gwp_run`, `Claims.Consistent.pwp_close`, `Claims.known_cofix_map`, `Claims.known_plain`,
 `Claims.known_consequence`, `Claims.valid_of_fupdLe` -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -379,3 +383,5 @@ theorem known_le_known {C' : Type _}
 end Claims
 
 end NoStepIndex
+
+end

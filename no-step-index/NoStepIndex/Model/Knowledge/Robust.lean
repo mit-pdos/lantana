@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Why this knowledge: the characterization of what is known
 
@@ -8,6 +10,8 @@ at every admissible `y` above `x`. The robust knowledges are the post-fixed poin
 form `robust A V`, which is monotone whatever `V` is, and `knownAmong A V` is its greatest fixed
 point. With every knowledge admissible the robust form is the monotone envelope `env V`, whose
 greatest fixed point need not be a fixed point of `V`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -116,3 +120,5 @@ end Envelope
 
 end Lattice
 end NoStepIndex
+
+end

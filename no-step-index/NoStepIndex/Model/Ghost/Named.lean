@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Ghost.Base
-import NoStepIndex.Model.Ghost.In
+module
+
+public import NoStepIndex.Model.Ghost.Base
+public import NoStepIndex.Model.Ghost.In
 
 /-! # Ghost state with names
 
@@ -8,7 +10,7 @@ Ownership under a name, `ownNamed c γ a` (`Model/Logic/Own.lean`), at a rank an
 `r`, and `ownBaseNamed γ a` in the component `BNamed A` of the base, where it fits at every
 rank. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

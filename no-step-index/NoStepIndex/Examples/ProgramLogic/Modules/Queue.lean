@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
-import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 
 /-! # The queue by knowledge
 
@@ -16,7 +18,7 @@ every call specification (`sendAt`, `pollAt`, `callAt`), which the registration 
 at what is known they give the contracts (`start`, `send`, `poll`, `call`). The world of the calls
 alone and the world of the calls and the stored updates are instances. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Queue

@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-import NoStepIndex.Model.Inv.Soundness
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Adequacy of the weakest precondition
 
@@ -12,6 +14,8 @@ with a registry, a pure fact proved under a masked update, at a decoder chosen a
 from a premise that is initial over the whole domain (`Initial`, `Model/Inv/Soundness.lean`) holds,
 which gives adequacy for any language and any state interpretation. Termination is in
 `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL BigSepL2
@@ -262,3 +266,5 @@ theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Pr
 end Model
 
 end NoStepIndex
+
+end

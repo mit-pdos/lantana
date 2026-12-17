@@ -1,6 +1,8 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Csum
-import Iris.Algebra.Excl
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Excl
 
 /-! # A one-shot cell
 
@@ -9,7 +11,7 @@ import Iris.Algebra.Excl
 is invalid. A frame compatible with a pending token is compatible with a shot one, so a pending
 token may be shot (`pending_shot`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris

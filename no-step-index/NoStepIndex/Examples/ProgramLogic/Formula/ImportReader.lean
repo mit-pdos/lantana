@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
-import NoStepIndex.ProgramLogic.Formula.Import
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+public import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # Importing a library with a private invariant into the level above
 
@@ -15,7 +17,7 @@ holds the reader next to its imported claim (`readerCellInv_alloc`, `readerCellI
 (`main_safe`). Within one rank this import is impossible
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.ImportReader

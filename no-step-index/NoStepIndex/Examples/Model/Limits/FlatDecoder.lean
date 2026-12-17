@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.Flat
-import NoStepIndex.Model.Inv.Invariants
+module
+
+public import NoStepIndex.Model.Inv.Flat
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # What a decoder fixed in advance reads on the flat world
 
@@ -14,7 +16,7 @@ and §3, "What it cannot do").
 
 Main statements: `alloc_of_base`, `ne_diagonal`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Limits.FlatDecoder

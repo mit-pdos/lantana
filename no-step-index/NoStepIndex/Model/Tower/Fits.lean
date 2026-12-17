@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Tower.World
-import NoStepIndex.Model.Logic.Own
+module
+
+public import NoStepIndex.Model.Tower.World
+public import NoStepIndex.Model.Logic.Own
 
 /-! # The storage test
 
@@ -15,7 +17,7 @@ characterizations of `Model/Logic/Pred.lean` and the laws of `proj`, `sect` and 
 ## Main statements
 `fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

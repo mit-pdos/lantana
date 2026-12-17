@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Formula.Update
-import NoStepIndex.Model.Formula.Single
-import NoStepIndex.Model.Formula.Invariants
-import NoStepIndex.Examples.Model.Ghost.OneShot
+module
+
+public import NoStepIndex.Model.Formula.Update
+public import NoStepIndex.Model.Formula.Single
+public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # The world of the stored updates alone
 
@@ -20,7 +22,7 @@ allocates an invariant holding the token is known (`allocCell_known`), and at wh
 runs, the invariant is opened and the token is shot (`allocCell_run`). A known stored update also
 runs at every generated knowledge, which gives the consequence of stored updates. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.UpdateWorld

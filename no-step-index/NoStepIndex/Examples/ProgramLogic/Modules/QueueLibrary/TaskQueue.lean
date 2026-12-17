@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
 
 /-! # A task queue whose tasks own the handle of their queue
 
@@ -12,7 +14,7 @@ and `init` creates a queue (`init_spec`). A client chooses the decoder and the t
 (`Examples/ProgramLogic/Modules/Queue.lean`, `docs/two-foundations.md` §5). Safety only (partial
 `pwp`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace QueueLibrary.TaskQueue

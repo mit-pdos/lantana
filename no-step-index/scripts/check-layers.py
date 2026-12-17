@@ -2,7 +2,7 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the layering of the package NoStepIndex: the rules R1 to R7.
+# Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
 # The package has five parts: the model (Model/, up to the formula layer and the stored updates
 # of Model/Formula/), the program logic (ProgramLogic/, up to the library of the calls of
@@ -40,6 +40,12 @@
 #       ProgramLogic/ and HeapLang/, and nothing else; NoStepIndex.lean imports
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
+#   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
+#       of one form: its first token is `module`, every import is `public import`, and a file with
+#       declarations is one section, from the first token after its imports to its last, `end`:
+#       `@[expose] public section`, or `@[expose] public noncomputable section` for a file whose
+#       definitions are noncomputable.  So every declaration is public, and every definition
+#       unfolds for an importer.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), whose row gives the foundation of the directory (R6) and the directories that it imports
@@ -195,6 +201,48 @@ def header_imports(text):
     return out
 
 
+# R8: the section of a file, and the lines that open or close a section or a namespace.
+SECTIONS = (["@[expose]", "public", "section"], ["@[expose]", "public", "noncomputable", "section"])
+OPENS = re.compile(r"(?:@\[[^\]]*\]\s*)?(?:(?:public|private|noncomputable|meta)\s+)*section\b"
+                   r"|namespace\b")
+
+
+def form(text):
+    """How a Lean source departs from the form of R8, or None if it has that form."""
+    toks = strip_comments(text).split()
+    if toks[:1] != ["module"]:
+        return "its first token is not `module`"
+    i = 1
+    while i < len(toks):
+        j = i
+        while j < len(toks) and toks[j] in ("public", "private", "meta"):
+            j += 1
+        if toks[j:j + 1] != ["import"]:
+            break
+        k = j + 1
+        while k < len(toks) and re.fullmatch(r"all|[A-Z][\w'.]*", toks[k]):
+            k += 1
+        if toks[i:j + 1] != ["public", "import"] or toks[j + 1:j + 2] == ["all"]:
+            return f"an import that is not `public import`: {' '.join(toks[i:k])}"
+        i = k
+    body = toks[i:]
+    if not body:
+        return None
+    if body[:3] != SECTIONS[0] and body[:4] != SECTIONS[1]:
+        return "the first token after its imports does not open `@[expose] public section`"
+    depth = 0
+    lines = [ln.strip() for ln in strip_comments(text).split("\n") if ln.strip()]
+    for n, ln in enumerate(lines):
+        if OPENS.match(ln):
+            depth += 1
+        elif re.match(r"end\b", ln):
+            depth -= 1
+            if depth == 0:
+                return None if n == len(lines) - 1 and ln == "end" else \
+                    "its section does not end at its last line"
+    return "its section is not closed"
+
+
 # The source roots of the dependencies: every directory of ../.lake/packages, or of one of them,
 # that holds a lakefile.
 ROOTS = sorted(d for d in list(PACKAGES.glob("*")) + list(PACKAGES.glob("*/*"))
@@ -290,6 +338,12 @@ for root, want in ((CORE, core), (PACKAGE, {CORE} | examples)):
     for m in sorted({m for m in got if got.count(m) > 1}):
         bad.append(f"R7: {root} imports {m} twice")
 
+# R8: every file is a module of one form.
+files = sorted(ROOT.rglob("*.lean")) + [ROOT.with_suffix(".lean")]
+for f in files:
+    if (why := form(f.read_text(encoding="utf-8"))) is not None:
+        bad.append(f"R8: {f}: {why}")
+
 for mod in package:
     d = directory(mod)
     if d is None:
@@ -376,6 +430,7 @@ for d, (found, allowed) in TABLE.items():
           + (f"  <- {', '.join(imp)}" if imp else ""))
 print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core, "
       f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
+print(f"the form of a module (R8): checked in the {len(files)} files")
 print("the foundations that the modules of each directory use (R6):")
 for d in TABLE:
     u = used.get(d, {})

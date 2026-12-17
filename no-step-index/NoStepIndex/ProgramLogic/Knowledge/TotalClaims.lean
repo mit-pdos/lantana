@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
-import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.Model.Knowledge.Measure
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
+public import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Claims of total correctness: a claim runs smaller claims
 
@@ -11,6 +13,8 @@ entailments used with the rules of `twp`. The validity is the measured validity 
 `Model/Knowledge/Measure.lean` for the total weakest precondition, and closing is its induction. The
 measure constrains which claims a claim runs, not which invariants it opens. See
 `docs/consistent-knowledge.md` §1.6, Theorem 5. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -92,3 +96,5 @@ theorem tknown_cofix {P : PROP}
 end Claims
 
 end NoStepIndex
+
+end

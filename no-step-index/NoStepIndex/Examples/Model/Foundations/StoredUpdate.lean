@@ -1,7 +1,9 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Combined.KnownFits
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Examples.Model.Ghost.OneShot
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Combined.KnownFits
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A stored update, at the rank it speaks of
 
@@ -23,7 +25,7 @@ is proved here.
 
 Main statements: `fits_update`, `slot_run`, `finish_update`, `finish_adequate`, `slot_runAt`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.StoredUpdate

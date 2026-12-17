@@ -1,5 +1,7 @@
-import Ordinals.Ordinal.Basic
-import Ordinals.Ordinal.Constructions
+module
+
+public import Ordinals.Ordinal.Basic
+public import Ordinals.Ordinal.Constructions
 
 /-! # Rank orders
 
@@ -8,6 +10,8 @@ and a least rank (`Rank`), on the order classes of core Lean, so that core's ord
 `Nat` and the ordinals keep their own order. The laws of the successor and of the least rank, the
 laws of maxima that core lacks (`max_lt`, `max_succ_succ`), and the instances for `Nat` and
 `Ordinals.Ordinal`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 
@@ -79,3 +83,5 @@ instance : Rank Ordinals.Ordinal.{v} where
   zero_le := Ordinals.Ordinal.zero_le
 
 end NoStepIndex
+
+end

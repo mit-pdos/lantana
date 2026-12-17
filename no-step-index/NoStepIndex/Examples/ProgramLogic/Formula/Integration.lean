@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
-import NoStepIndex.Examples.Model.Formula.UpdateLimit
-import NoStepIndex.HeapLang.HeapLang
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
+public import NoStepIndex.Examples.Model.Formula.UpdateLimit
+public import NoStepIndex.HeapLang.HeapLang
 
 /-! # Claims of two libraries that mention each other
 
@@ -18,7 +20,7 @@ generated knowledge can be used as if it were known. See `docs/two-foundations.m
 
 Main statements: `client_safe`, `client_wp`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode ORA

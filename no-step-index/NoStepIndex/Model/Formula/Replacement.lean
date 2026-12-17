@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Formula.Theory
-import NoStepIndex.Model.Logic.Polarity
+module
+
+public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Logic.Polarity
 
 /-! # Replacement at the claims of one fragment
 
@@ -14,6 +16,8 @@ gives its own family: the calls give the plain weakest preconditions at what is 
 (`ProgramLogic/Formula/Replacement.lean`). With no claim of one sign, a predicate goes from what is
 known to every generated knowledge, or back (`Theory.Generated.positive`,
 `Theory.Generated.negative`). See `docs/two-foundations.md` §5, "Positions and replacement". -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Formula
@@ -152,3 +156,5 @@ theorem Formula.Theory.Generated.negative (hG : T.Generated G) (hP : Moves s P)
 end Generated
 
 end NoStepIndex
+
+end

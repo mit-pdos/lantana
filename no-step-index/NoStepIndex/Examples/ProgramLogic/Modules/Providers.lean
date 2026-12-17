@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # Three providers by registration
 
@@ -10,7 +12,7 @@ the rule: the pump polls the queue (`Poll`), the counter puts itself back becaus
 admits it again (`Send`), and the adapter calls the task it wraps, embedded at the instance
 (`Call`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Providers
@@ -129,3 +131,5 @@ theorem registerAdapter (r : Registration H T put run) : Adapter T where
 
 end Modules.Providers
 end NoStepIndex
+
+end

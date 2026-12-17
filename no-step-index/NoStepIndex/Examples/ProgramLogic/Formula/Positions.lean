@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # A wrapper of a callback, with its claims in every position
 
@@ -13,7 +15,7 @@ The converse, from the second wand to the first, would need a bridge at its outp
 world does not have in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`). A wand
 between two claims is also a code (`wandCode`), deposited into an invariant (`wandCode_alloc`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.Positions

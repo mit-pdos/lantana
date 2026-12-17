@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Formula.Syntax
-import NoStepIndex.Model.Knowledge.BIKnowledge
+module
+
+public import NoStepIndex.Model.Formula.Syntax
+public import NoStepIndex.Model.Knowledge.BIKnowledge
 
 /-! # Validities, theories and what is known
 
@@ -22,7 +24,7 @@ interpretation at what is known is stratified. See `docs/two-foundations.md` §5
 `Theory.valid_inject`, `Theory.known_consistent`, `Theory.known_inject_cofix_map`,
 `Theory.known_inject_elim`, `Theory.fits_known` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

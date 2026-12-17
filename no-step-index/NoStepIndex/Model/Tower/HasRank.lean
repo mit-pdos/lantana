@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # Rank inference
 
@@ -12,7 +14,7 @@ at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the 
 on `Nat`, where `decide` does not reduce at the transparency of instances, two instances compare
 the numerals. The tests are `Examples/Model/Ranks/RankInference.lean`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Inv.Flat
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+module
+
+public import NoStepIndex.Model.Inv.Flat
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world
 
@@ -14,7 +16,7 @@ propositions is solved. The program is safe from the empty heap (`demo_safe`).
 
 Main statements: `flat_adequacy`, `realizes`, `demo_safe`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.CallbackFlat

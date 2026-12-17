@@ -1,7 +1,9 @@
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.ProgramLogic.Combined.AtRank
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.ProgramLogic.Combined.AtRank
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower
 
@@ -22,7 +24,7 @@ base with a heap.
 
 Main statements: `tasks_atRank`, `realizes`, `demo_safe`, `both_routes`, `outer_run`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.CallbackTower

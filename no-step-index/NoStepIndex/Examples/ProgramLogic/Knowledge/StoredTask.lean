@@ -1,6 +1,8 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.ProgramLogic.Combined.AtRank
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.ProgramLogic.Combined.AtRank
 
 /-! # A task stored in the invariant it opens
 
@@ -16,7 +18,7 @@ a task (`knot_isTask`); the task that stores itself needs coinduction for one cl
 
 Main statements: `floor_cellInv`, `knot_isTask`, `main_safe`, `mainPar_safe`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.StoredTask
