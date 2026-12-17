@@ -25,14 +25,17 @@ def isOurs (env : Environment) (n : Name) : Bool :=
     r == `Lantana || r == `LantanaTest
   | none => false
 
-/-- The main theorems, by their full names: the adequacy theorems that a development applies,
-the toy machine's theorem, and the end-to-end theorem of each case study of `README.md`. A name
-that is not a constant of the two libraries is an error.
+/-- The main theorems, by their full names: the adequacy theorems over the interface and at a
+world, the toy machine's theorem, the end-to-end theorem of each case study, and those of the
+examples of `Lantana/Examples/`. A name that is not a constant of the two libraries is an error.
 
-README: the section "Main theorems" of `README.md` is to list these names, and
-`scripts/check-all.sh` to compare the two lists, as `no-step-index/scripts/check-all.sh` does. -/
+The section "Main theorems" of `README.md` lists these names, those of the case studies relative
+to `Lantana.HeapLang.Examples` and the others relative to `Lantana`, and `scripts/check-all.sh`
+compares the two lists. -/
 def mainTheorems : Array Name := #[
-  -- adequacy, at a world (`Lantana/Trace/Ranks/`), and with a decoder chosen late
+  -- adequacy over the interface (`Lantana/Trace/Adequacy/`)
+  `Lantana.lwp_adequacy_temporal_gen, `Lantana.lwp_adequacy_safety_gen,
+  -- adequacy at a world (`Lantana/Trace/Ranks/Adequacy.lean`), and with a decoder chosen late
   `Lantana.lwp_adequacy_temporal, `Lantana.lwp_adequacy_safety,
   `Lantana.lwp_adequacy_temporal_dec_late, `Lantana.lwp_adequacy_safety_dec_late,
   -- the toy machine (`Lantana/ToyMach/System/Liveness.lean`)
@@ -52,7 +55,16 @@ def mainTheorems : Array Name := #[
   `Lantana.HeapLang.Examples.Queue.release_progress,
   `Lantana.HeapLang.Examples.TaskQueue.release_progress,
   `Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety,
-  `Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays]
+  `Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays,
+  `Lantana.HeapLang.Examples.QueueProviders.liveness_safety,
+  `Lantana.HeapLang.Examples.QueueClaimsClient.liveness_safety,
+  -- the examples of the foundations and of the languages (`Lantana/Examples/`)
+  `Lantana.Foundations.CallbackFlat.liveness_safety,
+  `Lantana.Foundations.CallbackTower.liveness_safety,
+  `Lantana.Foundations.FormulaCallback.liveness_safety,
+  `Lantana.Events.adequacy,
+  `Lantana.CrashWorker.adequacy, `Lantana.CrashWorker.revive_adequacy,
+  `Lantana.CrashGroup.adequacy]
 
 /-- The axioms that the constants `roots` depend on, in one traversal of what they use, each
 with the constants that use it directly. -/
