@@ -146,7 +146,7 @@ theorem twice_step (b : I) (E' : NSet (IName I)) (e : Exp) (Q : Val → IProp I 
   iintro ⟨%f, %a, %E₀, %P, %R, %hp, Ha, Hv, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hp
   iapply wpPre_wpStep
-  iapply wpPre_pure_step (pure_step_app2 (fv := twiceV) (v := f) (w := a) rfl)
+  iapply wpPre_pure_step (pure_step_app2 (fv := twiceV) (v₁ := f) (v₂ := a) rfl)
   hl_norm
   hl_pures
   hl_bind

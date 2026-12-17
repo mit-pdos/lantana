@@ -5,7 +5,7 @@ import Iris.HeapLang.Instances
 /-! # HeapLang: the state interpretation and the notation
 
 HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed cell); `heapOf`
-reads it as a function. The program interface `heapLangProgramG` takes `heapInterp (heapOf σ)` as
+reads it as a function. The program parameters `heapLangProgramG` take `heapInterp (heapOf σ)` as
 the state interpretation and `True` as the postcondition of forked threads. The notation
 `l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. -/
 
@@ -38,7 +38,7 @@ section programG
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 
-/-- HeapLang's program interface: the state interpretation is the heap interpretation of the
+/-- HeapLang's program parameters: the state interpretation is the heap interpretation of the
 heap, and forked threads have the postcondition `True`. -/
 instance heapLangProgramG : ProgramG PROP State Val where
   stateInterp σ := HeapG.heapInterp (heapOf σ)
