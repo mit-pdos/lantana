@@ -215,7 +215,7 @@ class ToyGS_gen (GS : GSig) extends toToyGpreS : ToyGpreS_gen GS where
 
 section Mirrors
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ToyGS_gen GS]
 
 /-- Half of the generation and the power bit. -/

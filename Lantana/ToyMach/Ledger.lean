@@ -26,9 +26,9 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## The records of the bills -/
 
-section Bills
+section Records
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ToyGS_gen GS]
 
 /-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
@@ -96,14 +96,7 @@ private theorem billIs_three (j : ThreadId) (B₁ B₂ : OblIds) :
   ihave %h := ghost_map_elem_ne (ToyGS_gen.billsName GS) j j _ _ _ $$ H H₃
   exact absurd rfl h
 
-end Bills
-
 /-! ## The records of the halted harts -/
-
-section Halted
-
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ToyGS_gen GS]
 
 /-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
 hart id. -/
@@ -185,7 +178,7 @@ theorem haltedMirror_lookup {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h :
   ipureintro
   exact hl j g h (List.mem_of_getElem? hn)
 
-end Halted
+end Records
 
 /-! ## The ledger and the state interpretation -/
 
@@ -195,7 +188,7 @@ See `docs/toymach.md`, §6. -/
 
 section HartFair
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ModelGS_gen Idx GS]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
@@ -506,9 +499,9 @@ theorem hartFair_count (j : ThreadId) (B : OblIds) :
 
 end HartFair
 
-section LedgerEntry
+section Ledger
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ModelGS_gen Idx GS] [ToyGS_gen GS]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
@@ -640,14 +633,7 @@ theorem ledgerEntry_dev_step {j : ThreadId} {g : Nat} {d d' : DevProg} {B : OblI
     iintro HB
     iframe HB HF'
 
-end LedgerEntry
-
 /-! ### The ledger -/
-
-section Ledger
-
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS_gen Idx GS] [ToyGS_gen GS]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns

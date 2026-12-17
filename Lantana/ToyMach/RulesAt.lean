@@ -25,8 +25,115 @@ open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [DecGS PROP K] [ModelGS_gen Idx GS]
-  [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+
+/-! ## The fuel of a lap -/
+
+section Lap
+
+variable [ModelGS_gen Idx GS]
+
+open Iris.Std
+
+/-- `n` large units of each obligation of `B`: the boundaries of `n` instructions. -/
+def lapFuels (B : OblIds) : Nat → PROP
+  | 0 => iprop(emp)
+  | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
+
+/-- The measure of `n` large units. -/
+def lapMeasure : Nat → Measure
+  | 0 => 0
+  | n + 1 => lapMeasure n + hartLarge
+
+/-- The package of a witness that pays a lap of `n` instructions at each credit: `n` large units
+of each obligation of `B`, at the layer `ℓ`. -/
+def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
+  FiniteMap.ofSet (ℓ, lapMeasure n) B
+
+theorem lapFuels_succ (B : OblIds) (n : Nat) :
+    lapFuels (PROP := PROP) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
+
+theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (PROP := PROP) ∅ n
+  | 0 => by
+    unfold lapFuels
+    iempintro
+  | n + 1 => by
+    unfold lapFuels
+    isplitr
+    · iapply Obl.fuels_empty
+    · iapply lapFuels_empty n
+
+theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
+    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (PROP := PROP) f ℓ (lapMeasure n)) ⊢ lapFuels B n
+  | 0 => by
+    iintro -
+    unfold lapFuels
+    iempintro
+  | n + 1 => by
+    iintro H
+    unfold lapMeasure
+    icases (Obl.fuel_add_set B ℓ (lapMeasure n) hartLarge).1 $$ H with ⟨Hn, H₁⟩
+    unfold lapFuels
+    isplitl [H₁]
+    · iapply Obl.fuels_init B hartLarge ℓ $$ H₁
+    · iapply lapFuels_of_set B ℓ n $$ Hn
+
+theorem lapFuels_singleton (k : OblId) (ℓ : Layer) (n : Nat) :
+    Obl.fuel (PROP := PROP) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
+  (BigSepS.bigSepS_singleton (Φ := fun f => Obl.fuel f ℓ (lapMeasure n))).2.trans
+    (lapFuels_of_set {k} ℓ n)
+
+theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
+    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (PROP := PROP) f lm.1 lm.2) ⊢ lapFuels B n :=
+  (BigSepM.bigSepM_ofSet _ B (ℓ, lapMeasure n)).1.trans (lapFuels_of_set B ℓ n)
+
+/-- A credit pays a lap: a credit of the obligation witness pays out the large units of the lap. -/
+theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+    Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{PROP} Wit.cred k 1 ==∗
+      ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
+  iintro Hfu Hcr
+  imod Wit.fuels_decr k ℓw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
+  imodintro
+  iexists α₀
+  iframe Hfu
+  isplitr
+  · ipureintro
+    exact hlt
+  iapply lapPackage_fuels B ℓ n $$ HP
+
+/-- A credit of a fairness witness pays a lap, as `lapPackage_refill`. -/
+theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+    Fair.fuels kw α (lapPackage B ℓ n) ⊢@{PROP} Fair.cred kw 1 ==∗
+      ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels kw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
+  iintro Hfu Hcr
+  imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
+  imodintro
+  iexists α₀
+  iframe Hfu
+  isplitr
+  · ipureintro
+    exact hlt
+  iapply lapPackage_fuels B ℓ n $$ HP
+
+/-- The obligations' fuel fills the package of a lap, at a layer above the witness's. -/
+theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat)
+    (hl : ℓw < ℓ) :
+    Wit.fuels k ℓw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
+      Wit.fuels k ℓw α (lapPackage B ℓ n) := by
+  have h := Wit.fuels_add_map (PROP := PROP) k ℓw α ∅ B ℓ (lapMeasure n) hl
+  rw [OblMap.empty_union] at h
+  exact h
+
+/-- The obligations' fuel fills the package of a lap of a fairness witness, at any layer. -/
+theorem lapPackage_fair_fill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
+    Fair.fuels kw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
+      Fair.fuels kw α (lapPackage B ℓ n) := by
+  have h := Fair.fuels_add_map (PROP := PROP) kw α ∅ B ℓ (lapMeasure n)
+  rw [OblMap.empty_union] at h
+  exact h
+
+end Lap
+
+variable [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
   [TemporalInterp_gen Expr State Event PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
@@ -696,113 +803,5 @@ theorem wpDevAt_pop_acc_mupd :
       iapply Hw $$ Hera Hc Hb
     · iapply BigSepL.bigSepL_nil.mpr
       iempintro
-
-/-! ## The fuel of a lap -/
-
-section Lap
-
-open Iris.Std
-
-/-- `n` large units of each obligation of `B`: the boundaries of `n` instructions. -/
-def lapFuels (B : OblIds) : Nat → PROP
-  | 0 => iprop(emp)
-  | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
-
-/-- The measure of `n` large units. -/
-def lapMeasure : Nat → Measure
-  | 0 => 0
-  | n + 1 => lapMeasure n + hartLarge
-
-/-- The package of a witness that pays a lap of `n` instructions at each credit: `n` large units
-of each obligation of `B`, at the layer `ℓ`. -/
-def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
-  FiniteMap.ofSet (ℓ, lapMeasure n) B
-
-omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
-  [TemporalInterp_gen Expr State Event PROP]
-
-theorem lapFuels_succ (B : OblIds) (n : Nat) :
-    lapFuels (PROP := PROP) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
-
-theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (PROP := PROP) ∅ n
-  | 0 => by
-    unfold lapFuels
-    iempintro
-  | n + 1 => by
-    unfold lapFuels
-    isplitr
-    · iapply Obl.fuels_empty
-    · iapply lapFuels_empty n
-
-theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
-    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (PROP := PROP) f ℓ (lapMeasure n)) ⊢ lapFuels B n
-  | 0 => by
-    iintro -
-    unfold lapFuels
-    iempintro
-  | n + 1 => by
-    iintro H
-    unfold lapMeasure
-    icases (Obl.fuel_add_set B ℓ (lapMeasure n) hartLarge).1 $$ H with ⟨Hn, H₁⟩
-    unfold lapFuels
-    isplitl [H₁]
-    · iapply Obl.fuels_init B hartLarge ℓ $$ H₁
-    · iapply lapFuels_of_set B ℓ n $$ Hn
-
-theorem lapFuels_singleton (k : OblId) (ℓ : Layer) (n : Nat) :
-    Obl.fuel (PROP := PROP) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
-  (BigSepS.bigSepS_singleton (Φ := fun f => Obl.fuel f ℓ (lapMeasure n))).2.trans
-    (lapFuels_of_set {k} ℓ n)
-
-theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
-    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (PROP := PROP) f lm.1 lm.2) ⊢ lapFuels B n :=
-  (BigSepM.bigSepM_ofSet _ B (ℓ, lapMeasure n)).1.trans (lapFuels_of_set B ℓ n)
-
-/-- A credit pays a lap: a credit of the obligation witness pays out the large units of the lap. -/
-theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
-    Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{PROP} Wit.cred k 1 ==∗
-      ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
-  iintro Hfu Hcr
-  imod Wit.fuels_decr k ℓw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-  imodintro
-  iexists α₀
-  iframe Hfu
-  isplitr
-  · ipureintro
-    exact hlt
-  iapply lapPackage_fuels B ℓ n $$ HP
-
-/-- A credit of a fairness witness pays a lap, as `lapPackage_refill`. -/
-theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
-    Fair.fuels kw α (lapPackage B ℓ n) ⊢@{PROP} Fair.cred kw 1 ==∗
-      ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels kw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
-  iintro Hfu Hcr
-  imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-  imodintro
-  iexists α₀
-  iframe Hfu
-  isplitr
-  · ipureintro
-    exact hlt
-  iapply lapPackage_fuels B ℓ n $$ HP
-
-/-- The obligations' fuel fills the package of a lap, at a layer above the witness's. -/
-theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat)
-    (hl : ℓw < ℓ) :
-    Wit.fuels k ℓw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
-      Wit.fuels k ℓw α (lapPackage B ℓ n) := by
-  have h := Wit.fuels_add_map (PROP := PROP) k ℓw α ∅ B ℓ (lapMeasure n) hl
-  rw [OblMap.empty_union] at h
-  exact h
-
-/-- The obligations' fuel fills the package of a lap of a fairness witness, at any layer. -/
-theorem lapPackage_fair_fill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
-    Fair.fuels kw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
-      Fair.fuels kw α (lapPackage B ℓ n) := by
-  have h := Fair.fuels_add_map (PROP := PROP) kw α ∅ B ℓ (lapMeasure n)
-  rw [OblMap.empty_union] at h
-  exact h
-
-end Lap
 
 end Lantana.ToyMach
