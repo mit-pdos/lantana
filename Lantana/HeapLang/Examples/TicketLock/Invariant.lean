@@ -213,10 +213,14 @@ structure NextCell (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
     [FairChoices Idx] where
   /-- The lock invariant's part of `next ↦ n`. -/
   own : Loc → Int → IProp GF
+  /-- The part has rank at most one. -/
   own_hasRank (next : Loc) (n : Int) : HasRank (own next n) (Rank.succ Rank.zero)
+  /-- Inside the lock invariant, the part opens to `next ↦ n` for `faa` and closes at
+  `n + 1`. -/
   faa (E : CoPset) (next : Loc) (n : Int) : ↑ticketLockN ⊆ E →
     own next n ⊢ |={E \ ↑invN, ∅}=>m next ↦ some (vz n) ∗
       (next ↦ some (vz (n + 1)) -∗ |={∅, E \ ↑invN}=>m own next (n + 1))
+  /-- After the lock is deleted, the part opens to `next ↦ n` for `free`. -/
   free (E : CoPset) (next : Loc) (n : Int) : ↑ticketLockN ⊆ E →
     own next n ⊢ |={E, ∅}=>m next ↦ some (vz n) ∗
       (next ↦ (none : Option Val) -∗ |={∅, E}=>m True)

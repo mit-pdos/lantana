@@ -54,6 +54,7 @@ def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
       (⌜c < n⌝ₜ ∧ₜ ((⌜True⌝ₜ ∧ₜ TrProp.state (PointsToSat curr half (vInt c)) ∧ₜ
         ⌜True⌝ₜ) ∨ₜ ⌜True⌝ₜ)))
 
+/-- The guarantee of `isFairLock`: always, the lock invariant's guarantee. -/
 def fairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (next : Loc) (curr : Loc), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ □ₜ lockInvTrSpec next curr
 

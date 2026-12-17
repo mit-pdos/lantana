@@ -33,27 +33,41 @@ open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 /-- A stored task: the call `f a`, the obligations `B` it discharges, and the layer and measure
 of the fuel it is run with. -/
 structure TaskData where
+  /-- The function called. -/
   f : Val
+  /-- The argument. -/
   a : Val
+  /-- The obligations the task discharges. -/
   B : OblIds
+  /-- The layer of the fuel the task is run with. -/
   ℓt : Layer
+  /-- The measure of the fuel the task is run with. -/
   μ : Measure
 
 /-- What the worker chooses when it runs a task: the bill `H` of its thread, the parent `p`, the
 children `T` of the parent and the evaluation context `ctx`. -/
 structure RunData where
+  /-- The bill of the worker's thread. -/
   H : OblIds
+  /-- The parent of the task's obligations. -/
   p : Parent
+  /-- The children of the parent. -/
   T : OblIds
+  /-- The evaluation context of the call. -/
   ctx : List ECtxItem
 
 /-- A claim about a task of the queue `q` at layer `ℓ`, for one run of the worker, whose result
 satisfies `ret`. -/
 structure QueueKey where
+  /-- The queue. -/
   q : Val
+  /-- The layer of the queue. -/
   ℓ : Layer
+  /-- The task. -/
   d : TaskData
+  /-- The worker's choices for the run. -/
   x : RunData
+  /-- What the result satisfies. -/
   ret : Val → Prop
 
 /-- The expression of a claim: the call of its task. -/

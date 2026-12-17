@@ -64,6 +64,7 @@ inductive ECtxItem where
   | label (t : String)
   deriving Inhabited, Repr, DecidableEq
 
+/-- The expression `e` plugged into the evaluation context item `Ki`. -/
 def ECtxItem.fill (Ki : ECtxItem) (e : Exp) : Exp :=
   match Ki with
   | .appL v2        => .app e (.ofVal v2)
@@ -119,6 +120,7 @@ def ThreadExprSat (i : Nat) (C : List ECtxItem) (e : Exp) (_σ : State) (tp : Li
 def FreedSat (l : Loc) (σ : State) (_tp : List Exp) : Prop :=
   σ.heap[l]? = some none
 
+/-- The value of a unary operator on a value, if it is defined. -/
 def UnOp.eval : UnOp → Val → Option Val
   | .neg,   .lit (.bool b) => some (.lit (.bool (!b)))
   | .neg,   .lit (.int n)  => some (.lit (.int (~~~n)))
@@ -159,6 +161,8 @@ def BinOp.evalLoc : BinOp → Loc → BaseLit → Option BaseLit
   | .lt,     l1, .loc l2  => some (.bool (l1 < l2))
   | _,       _,  _        => none
 
+/-- The value of a binary operator on two values, if it is defined; equality needs one of
+them unboxed (`Val.compareSafe`). -/
 def BinOp.eval (op : BinOp) (v1 v2 : Val) : Option Val :=
   if op = .eq then
     if v1.compareSafe v2 then some (.lit (.bool (v1 == v2))) else none
@@ -184,22 +188,27 @@ theorem BinOp.eval_lit_loc (op : BinOp) (l : Loc) (lit : BaseLit) (hop : op ≠ 
     BinOp.eval op (.lit (.loc l)) (.lit lit) = (Val.lit <$> op.evalLoc l lit) := by
   cases op <;> cases lit <;> simp_all [BinOp.eval, BinOp.evalLoc]
 
+/-- Heaps: finite maps from locations. -/
 abbrev HeapF := fun V => Std.ExtTreeMap Loc V compare
 
+/-- The state with the `n` cells from `l` set to `v`. -/
 abbrev State.initHeap (σ : State) (l : Loc) (n : Int) (v : Option Val) : State :=
   { σ with heap := (List.range n.toNat).foldl
             (fun h (i : Nat) => Iris.Std.insert (M := HeapF) h (l + (i : Int)) v) σ.heap }
 
+/-- The content of the cell `l`: `none` if unallocated, `some none` if freed. -/
 abbrev State.get? (σ : State) (l : Loc) : Option (Option Val) :=
     PartialMap.get? (M := HeapF) σ.heap l
 
 /-! ### Multi-cell allocation -/
 
+/-- The heap that holds the cells `vs` from `l` on. -/
 def heapArray (l : Loc) (vs : List (Option Val)) : HeapF (Option Val) :=
   match vs with
   | .nil => ∅
   | v :: vs' => Iris.Std.insert (M := HeapF) (heapArray (l + (1 : Int)) vs') l v
 
+/-- The heap that holds `n` cells `v` from `l` on. -/
 abbrev allocCells (l : Loc) (n : Nat) (v : Option Val) : HeapF (Option Val) :=
   heapArray l (List.replicate n v)
 

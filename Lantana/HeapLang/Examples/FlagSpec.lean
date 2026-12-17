@@ -30,19 +30,28 @@ structure FlagSpec (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
     [FairChoices Idx] (flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)) where
   /-- The rank of the setter's token. -/
   rank : GF.I
+  /-- The flag at `l`, set by discharging the obligation `k` of witness layer `ℓ`. -/
   isFlag : Loc → OblId → Layer → IProp GF
+  /-- The setter's token: the right to set the flag at `l` and so discharge `k`. -/
   flagTk : Loc → OblId → IProp GF
+  /-- The flag has the rank above the token's. -/
   isFlag_hasRank (l : Loc) (k : OblId) (ℓ : Layer) : HasRank (isFlag l k ℓ) (Rank.succ rank)
+  /-- The token has the rank `rank`. -/
   flagTk_hasRank (l : Loc) (k : OblId) : HasRank (flagTk l k) rank
+  /-- The flag is persistent. -/
   isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) : Persistent (isFlag l k ℓ)
+  /-- The flag guarantees `flagTr l`. -/
   guarOfAt_isFlag (l : Loc) (k : OblId) (ℓ : Layer) {s : GF.I} [RankLe (Rank.succ rank) s] :
     GuarOfAt s (isFlag l k ℓ) (flagTr l)
+  /-- The token guarantees `tokenTr l`. -/
   guarOfAt_flagTk (l : Loc) (k : OblId) {s : GF.I} [RankLe rank s] :
     GuarOfAt s (flagTk l k) (tokenTr l)
+  /-- A flag on `l ↦ 0`, with its token, on a new obligation below `p`. -/
   isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     (Par.le p ℓ : IProp GF) ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ
+  /-- `init ()` allocates a flag, with its token, on a new obligation below `p`. -/
   init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thCarriers i G ∗
@@ -52,6 +61,7 @@ structure FlagSpec (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
         thCarriers i G ∗ ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ m ∗
         flagTk x k ∗ isFlag x k ℓ }}}
+  /-- `set l` sets the flag and discharges `k`, a child of `p`. -/
   set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thCarriers i G ∗
@@ -60,6 +70,7 @@ structure FlagSpec (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
         hl(v(&set) #l) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K.erase k) ∗ Obl.discharged k }}}
+  /-- `set l` sets the flag and discharges `k`, a child of the calling thread. -/
   set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&set) #l) ∗ thKids i G ∗ thCarriers i G ∗
@@ -68,6 +79,8 @@ structure FlagSpec (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [Hea
         hl(v(&set) #l) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase k) ∗
         thCarriers i (G.erase k) ∗ Obl.discharged k }}}
+  /-- `wait l` returns `1` once `k` is discharged; the caller's fuel is at the layer above the
+  flag's witness layer `ℓ`. -/
   wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
     (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
