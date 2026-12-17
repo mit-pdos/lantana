@@ -177,7 +177,7 @@ theorem decrClaim_lwp (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c ⊢
   iintro ⟨⟨%z, %k, %n, %hc, HD⟩, #IQ, HT, HKi, HG, HF, HK, %hK⟩
   dsimp only at hc
   cases hc
-  iapply decrReentrant_lwp Γ hΓ q γ i x.G x.p x.K k z n x.ctx
+  iapply decrReentrant_lwp Γ hΓ q γ i x.bill x.p x.kids k z n x.ctx
   iframe IQ HT HKi HG HF HK HD
   isplitr
   · ipureintro

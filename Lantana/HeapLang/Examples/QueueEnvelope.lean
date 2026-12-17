@@ -44,15 +44,15 @@ structure TaskData where
   /-- The measure of the fuel the task is run with. -/
   μ : Measure
 
-/-- What the worker chooses when it runs a task: the bill `G` of its thread, the parent `p`, the
-children `K` of the parent and the evaluation context `ctx`. -/
+/-- What the worker chooses when it runs a task: the bill of its thread, the parent `p`, the
+children of the parent and the evaluation context `ctx`. -/
 structure RunData where
   /-- The bill of the worker's thread. -/
-  G : OblIds
+  bill : OblIds
   /-- The parent of the task's obligations. -/
   p : Parent
   /-- The children of the parent. -/
-  K : OblIds
+  kids : OblIds
   /-- The evaluation context of the call. -/
   ctx : List ECtxItem
 
@@ -81,14 +81,14 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [F
 /-- What the worker gives a task: the thread's expression, node, bill and fuel, and the parent
 with the task's obligations among its children (the precondition of `Task.taskAt`). -/
 def runRes (c : QueueKey) (i : ThreadId) : IProp GF :=
-  iprop(threadExpr i c.x.ctx c.expr ∗ thKids i c.x.G ∗ thCarriers i c.x.G ∗
-    ([∗set] g ∈ c.x.G, Obl.fuel g c.d.ℓt c.d.μ) ∗ Par.kids c.x.p c.x.K ∗ ⌜c.d.B ⊆ c.x.K⌝)
+  iprop(threadExpr i c.x.ctx c.expr ∗ thKids i c.x.bill ∗ thCarriers i c.x.bill ∗
+    ([∗set] g ∈ c.x.bill, Obl.fuel g c.d.ℓt c.d.μ) ∗ Par.kids c.x.p c.x.kids ∗ ⌜c.d.B ⊆ c.x.kids⌝)
 
 /-- What a task gives back: its result satisfies `ret`, and the thread's expression, node and
 bill, and the parent without the task's obligations. -/
 def retRes (c : QueueKey) (i : ThreadId) (v : Val) : IProp GF :=
-  iprop(⌜c.ret v⌝ ∗ threadExpr i c.x.ctx hl(v(&v)) ∗ thKids i c.x.G ∗ thCarriers i c.x.G ∗
-    Par.kids c.x.p (c.x.K \ c.d.B))
+  iprop(⌜c.ret v⌝ ∗ threadExpr i c.x.ctx hl(v(&v)) ∗ thKids i c.x.bill ∗ thCarriers i c.x.bill ∗
+    Par.kids c.x.p (c.x.kids \ c.d.B))
 
 /-- The envelope of the claims held at `Γ` for the queue `q` at layer `ℓ`: a run of a claim at
 `⊤`, from what the worker gives it, whose result gives the postcondition. -/

@@ -183,8 +183,8 @@ theorem submitClaim_lwp (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c �
   iintro ⟨⟨%z, %k, %n, %hc, Fk1, HD⟩, #IQ, HT, HKi, HG, HF, HK, %hK⟩
   dsimp only at hc
   cases hc
-  icases (Obl.fuel_add_set x.G _ 100 (putMeasure (taskRank Flag.spec))).mp $$ HF with ⟨HF, Fp⟩
-  ihave HF := Obl.fuels_init x.G 100 _ $$ HF
+  icases (Obl.fuel_add_set x.bill _ 100 (putMeasure (taskRank Flag.spec))).mp $$ HF with ⟨HF, Fp⟩
+  ihave HF := Obl.fuels_init x.bill 100 _ $$ HF
   unfold submitDecr
   lwp_step HT HG HF
   lwp_expr_simp
@@ -194,8 +194,8 @@ theorem submitClaim_lwp (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c �
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_expr_simp
-  iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily Γ q ℓq) i x.G x.p x.K
-    {k} γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
+  iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily Γ q ℓq) i x.bill x.p
+    x.kids {k} γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
   · dsimp only [TaskQueue.putPre]
     iframe HT HKi HG Fp HK IQ
     isplitr
