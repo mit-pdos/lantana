@@ -133,13 +133,13 @@ end Accessor
 section Client
 
 variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {l : Loc}
-  {R : IProp I B GF} [Persistent R] {J : Spec I B GF} {X Y : Cfg I B GF → IProp I B GF}
+  {R : IProp I B GF} [Persistent R] {J : Spec I B GF} {r g : Cfg I B GF → IProp I B GF}
   {Φ : Val → IProp I B GF}
 
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call returns `#()` with `P`. -/
 theorem gwp_acquire (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
-    iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J X Y E hl(v(&acquire) #l) Φ := by
+    iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J r g E hl(v(&acquire) #l) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
     (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, H⟩
@@ -153,7 +153,7 @@ theorem gwp_acquire (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
 /-- The rule of `release` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
-    iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J X Y E hl(v(&release) #l) Φ := by
+    iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J r g E hl(v(&release) #l) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
     (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, HP, HΦ⟩

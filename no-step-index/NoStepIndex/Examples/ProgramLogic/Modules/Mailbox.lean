@@ -51,10 +51,10 @@ abbrev WProp := IProp Nat (HeapBase Unit) SlotGF
 /-- The domain of the program logic: the names of rank `0`. -/
 abbrev domain : NSet (IName Nat) := below 1
 
-/-- The namespace of the mailboxes: every name of rank `0`. -/
+/-- The names of the invariants of the mailboxes: every name of rank `0`. -/
 abbrev ns : NSet (IName Nat) := nspace 0 NSet.univ
 
-theorem sub : NSet.Subset ns domain := nspace_subset_below (Rank.lt_succ 0)
+theorem ns_subset_domain : NSet.Subset ns domain := nspace_subset_below (Rank.lt_succ 0)
 
 /-- The invariant of the mailbox `l`. -/
 abbrev slotInv (l : Loc) : WProp := invAt NSet.univ 0 (SlotU.slot l)
@@ -133,11 +133,11 @@ abbrev closedWp : Wp WProp := plain domain (dec slotInterp) ∅
 theorem slotInv_acc (l : Loc) :
     slotInv l ⊢ fupd domain (dec slotInterp) domain (NSet.diff domain ns)
       iprop(body l ∗ (body l -∗ fupd domain (dec slotInterp) (NSet.diff domain ns) domain emp)) :=
-  invAt_acc (SlotU.slot l) sub sub
+  invAt_acc (SlotU.slot l) ns_subset_domain ns_subset_domain
 
 theorem slotInv_alloc (l : Loc) :
     body l ⊢ fupd domain (dec slotInterp) domain domain (slotInv l) :=
-  invAt_alloc (D := slotInterp) (SlotU.slot l) NSet.infinite_univ sub
+  invAt_alloc (D := slotInterp) (SlotU.slot l) NSet.infinite_univ ns_subset_domain
 
 theorem pump : Pump isQueue isTask run where
   ready q := by
@@ -155,7 +155,7 @@ theorem counter : Counter isQueue isTask put where
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [capture]; iexact Hl
 
-/-- The adapter makes a task: the job `wrap x j`, around the job `j` of the task that it
+/-- The adapter makes a task: the job `wrap l j`, around the job `j` of the task that it
 wraps. -/
 theorem adapter : Adapter isTask where
   wrap l f a := by
