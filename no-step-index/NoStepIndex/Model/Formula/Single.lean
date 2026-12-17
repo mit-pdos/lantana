@@ -31,7 +31,7 @@ universe u v w x
 abbrev Signature.single (F : Fragment.{x}) : Signature.{x} :=
   ⟨Unit, fun _ => F⟩
 
-instance fragmentIn_single {F : Fragment.{x}} : FragmentIn F (Signature.single F) :=
+instance Signature.single_fragmentIn {F : Fragment.{x}} : FragmentIn F (Signature.single F) :=
   ⟨(), rfl⟩
 
 /-! ## Restriction and extension at one slot -/
@@ -92,7 +92,7 @@ variable {L : Level S (Signature.single F) B GF r} (V : Validity L F)
 def Theory.single : Theory L :=
   ⟨fun _ => V⟩
 
-instance Theory.validityIn_single : ValidityIn (Theory.single V) V :=
+instance Theory.single_validityIn : ValidityIn (Theory.single V) V :=
   ⟨rfl⟩
 
 variable {V} in

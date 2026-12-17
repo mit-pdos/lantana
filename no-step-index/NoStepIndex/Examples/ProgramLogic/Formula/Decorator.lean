@@ -7,9 +7,9 @@ import NoStepIndex.HeapLang.Tactics
 Replacement (`docs/two-foundations.md` §5, "Positions and replacement") at the meaning of a code,
 at the world of `Examples/ProgramLogic/Formula/World.lean`. The contract of a decorator `m` is,
 persistently for every `f`, the claim of a task `f #()` against the claim that `m f` returns a
-function with a claim of its own, a call leaf of the postcondition. It moves along the polarity
+function with a claim of its own, an ask in the postcondition. It moves along the polarity
 with the outputs positive and the inputs negative (`moves_contract`); replacement does not walk
-into the postcondition of a call leaf. Withdrawn or deposited, it asks for a bridge at the input or
+into the postcondition of an ask. Withdrawn or deposited, it asks for a bridge at the input or
 the output (`withdraw_wp`, `deposit_wp`); with the input kept known, only the call claims of the
 outputs are replaced and it is withdrawn with no bridge (`withdraw_known_input`), and the returned
 call runs in a second step (`withdraw_run`). The decorator `decorate` satisfies the contract
@@ -35,7 +35,7 @@ abbrev returned (g : Val) : CallClaim :=
   World.callClaim full hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
 
 /-- The claim of the decorator `m` at the input `f`: the call `m f` returns a function `g` with
-the claim `returned g`, a call leaf of its postcondition. -/
+the claim `returned g`, an ask in its postcondition. -/
 abbrev decorated (m f : Val) : CallClaim :=
   World.callClaim full hl(v(&m) v(&f)) fun g => Code.call (returned g)
 
@@ -44,8 +44,8 @@ claim `input f` against the claim `decorated m f`. -/
 abbrev contract (m : Val) (G : Know) : WProp :=
   iprop(□ ∀ f : Val, G (input f) -∗ G (decorated m f))
 
-/-- The code of the contract: its input is a call leaf on the left of a wand, its output a call
-leaf on its right. Its meaning is stated. -/
+/-- The code of the contract: its input is the ask of a call claim on the left of a wand, its
+output the ask of one on its right. Its meaning is stated. -/
 abbrev contractCode (m : Val) : Code level :=
   (Code.forallData fun f : Val =>
     (Code.call (input f)).wand (Code.call (decorated m f))).box.stated (contract m)
@@ -63,7 +63,7 @@ theorem moves_contract (m : Val) : Moves (polarity m).inject (contractCode m).pr
       (Moves.claim_inject ⟨f, rfl⟩)
 
 /-- No claim of the contract is in both positions: an input and an output differ in their
-postconditions, a fact and a call leaf. -/
+postconditions, a pure proposition and an ask. -/
 theorem input_ne_decorated (m f g : Val) : input f ≠ decorated m g := by
   intro h
   have h' : (Code.pure (L := level) True).form =

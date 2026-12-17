@@ -24,7 +24,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 
-/-- The code of a wand between two claims: two call leaves under a wand. -/
+/-- The code of a wand between two claims: the asks of two call claims under a wand. -/
 abbrev wandCode (a b : CallClaim) : Code level :=
   (Code.call a).wand (Code.call b)
 

@@ -447,7 +447,7 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
 abbrev callsTheory : Theory L :=
   Theory.single (callsValidity L masks J)
 
-instance calls_callsTheory : Calls (callsTheory L masks J) masks J :=
+instance callsTheory_calls : Calls (callsTheory L masks J) masks J :=
   ⟨inferInstance⟩
 
 instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]

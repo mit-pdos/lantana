@@ -891,7 +891,7 @@ of the codes as postconditions, so a client rewrites no reading.
 `Theory.wp T masks J E e Q` is the weakest precondition at what is known, over the domain of the
 level, at the mask read from `E`, and `Theory.plain T masks J a` the plain weakest
 precondition of a call claim. The theory of the calls alone is `callsTheory L masks J`, with its
-installation and its support found by instance search (`calls_callsTheory`,
+installation and its support found by instance search (`callsTheory_calls`,
 `callsTheory_preservesFits`).
 
 **The stored updates** (`Model/Formula/Update.lean`) are a library over the formula layer alone,

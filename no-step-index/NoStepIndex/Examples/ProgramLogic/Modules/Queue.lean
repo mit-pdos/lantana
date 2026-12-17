@@ -54,7 +54,7 @@ abbrev isTask (G : Know) : Contracts.Task (IProp Ordinal.{0} Base GF) :=
 variable {L}
 
 /-- The code of an element of the queue: two values, the fact that the element is their pair, and
-the call leaf of the task. Its meaning is stated (`QueueLibrary.TaskQueue.element`). -/
+the ask of the claim of the task. Its meaning is stated (`QueueLibrary.TaskQueue.element`). -/
 abbrev elementCode (t : Val) : Code L :=
   (Code.existsData fun f : Val => Code.existsData fun a : Val =>
     (Code.pure (t = hl_val((&f, &a)))).sep (Code.call (task L f a))).stated

@@ -29,7 +29,7 @@ open Ordinals
 /-- The claim of `#()` at the full mask, with the postcondition `False`. -/
 abbrev falseClaim : CallClaim := World.callClaim full hl(#()) fun _ => Code.pure False
 
-/-- The code of the persistent claim `falseClaim`: a call leaf in the persistence modality. -/
+/-- The code of the persistent claim `falseClaim`: the ask of the call claim under `□`. -/
 abbrev boxCode : Code level :=
   (Code.call falseClaim).box
 

@@ -160,7 +160,7 @@ theorem above_interp_below (x : U Raw) : levelTwo.interp G 0 x = level.interp Wo
   (levelTwo.interp_of_ne G (Std.ne_of_lt zero_lt_two) x).trans
     (level.above_rest_of_lt _ theory.fits_known (algebrasAt two) (Rank.lt_succ 0) x)
 
-/-- A call leaf of the rank `0` reads above as the known claim, not as `False`. -/
+/-- The ask of a call claim of the rank `0` reads above as the known claim, not as `False`. -/
 theorem above_interp_below_call (a : CallClaim) :
     levelTwo.interp G 0 (Form.ofClaim a) = World.known a :=
   (above_interp_below G _).trans ((level.interp_self _ _).trans (level.eval_ofClaim _ _))
