@@ -59,7 +59,7 @@ theorem attempt_iff : attempt τ ↔ hit attempt grant τ ∨ miss attempt grant
   ⟨fun ha => (Classical.em (grant τ)).imp (And.intro ha) (And.intro ha),
     fun h => h.elim And.left And.left⟩
 
-theorem fair_absolute : TrProp.Absolute (fair attempt grant) :=
+theorem absolute_fair : TrProp.Absolute (fair attempt grant) :=
   TrProp.absolute_imp TrProp.absolute_always_eventually TrProp.absolute_always_eventually
 
 /-- The meaning: infinitely many attempts force infinitely many granted ones. -/

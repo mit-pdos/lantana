@@ -42,7 +42,7 @@ variable {Idx Expr State : Type} [Fairness.Assumptions Idx Expr State]
 def hold : TrProp (Cfg Expr State) := ∀ₜ f : Idx, (get f).holds
 
 theorem hold_absolute : TrProp.Absolute (hold (Idx := Idx) (Expr := Expr) (State := State)) :=
-  TrProp.absolute_forall fun _ => FairnessAssumption.holds_absolute
+  TrProp.absolute_forall fun _ => FairnessAssumption.absolute_holds
 
 /-- `δ` are counters of the declared assumptions. -/
 def counters (δ : Idx → Nat → Nat) : TrProp (Cfg Expr State) := ∀ₜ f, (get f).isCounter (δ f)
