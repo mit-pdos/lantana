@@ -153,9 +153,7 @@ alive, on which the active threads are fairly scheduled, each worker eventually 
 state is `false`. -/
 theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0)
-    (hinit : (τ.seq 0).cfg = ([.kill, .work a, .work b], true)) :
-    ∀ i, i = 1 ∨ i = 2 →
-      (◇ₜ TrProp.state fun σ tp => tp[i]? = some Exp.ret ∨ σ = false) τ := by
+    (hinit : (τ.seq 0).cfg = (groupPool a b, true)) : eventuallyReturnedOrDead τ := by
   refine lwp_adequacy_temporal (GF := GroupGF) true (groupPool a b) (□ₜ groupReadings.spec)
     eventuallyReturnedOrDead ?_ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
