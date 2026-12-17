@@ -334,7 +334,7 @@ The calls and the stored updates in one assembly, in
 
 The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/ProgramLogic/Formula/`:
 
-- `Formula.UpdateBoundary.not_storedUpdate_elim_generated`: a stored update is not eliminated at
+- `Formula.UpdateLimit.not_storedUpdate_elim_generated`: a stored update is not eliminated at
   every global knowledge, since the knowledge where every claim is true is global.
 - `Formula.PlainNotKnown.not_known_of_plain`: the plain weakest precondition at what is known
   does not give the known claim.
@@ -386,7 +386,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
 | A finite list or tree of contracts | a code by structural recursion (`Formula.CellList.cells`) |
 | A new connective, or another operation that the language lacks | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), installed in the signature, codes by `Code.node`, the rules of `Moves` that the proof uses (item 2) |
 | A new kind of claim, which knowledge answers | a library of claims: a fragment of asks, codes by `Code.ask`, a judgment with the proof that it preserves fitting, an installation class and the rules of the library (`Formula.ThirdParty.Holds`, item 2) |
-| A masked update stored for later | a stored update (`Code.storedUpdate`), known from the update at every global knowledge (`Theory.storedUpdate_intro`) and run at what is known (`Theory.storedUpdate_elim`; `Formula.UpdateAssembly.allocCell_run`) |
+| A masked update stored for later | a stored update (`Code.storedUpdate`), known from the update at every global knowledge (`Theory.storedUpdate_intro`) and run at what is known (`Theory.storedUpdate_elim`; `Formula.UpdateWorld.allocCell_run`) |
 | A callback that reuses its own invariant | a claim, proved at every global knowledge (`Claims.known_cofix_pure_step`; on codes, `Theory.known_cofix_pure_step`) |
 | Stored code that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
 | A callback for a library that asks less than its provider proved | `Claims.known_consequence` (item 14) |
@@ -527,7 +527,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
 12. **Adequacy closed at the instance.** `pwp_adequacy_heap`, `twp_total_heap`, `fupd_soundness`,
     `exists_heap_init`: a closed theorem is one line and names no model. The base is the heap and
     any first-order ghost state (`HeapBase`), and progress is stated thread by thread: no thread
-    of a reachable pool is stuck. `Formula.Factorial.factorial_result`
+    of a reachable pool is stuck. `Formula.Factorial.factorial_safe`
     (`Examples/ProgramLogic/Formula/Factorial.lean`).
 13. **Knowledge and claims in the proof mode.** `Lattice.known_intro`, `Lattice.known_cofix`,
     `Claims.known_intro`, `Claims.known_plain` are entailments, and the rules of the lattice hold at
@@ -564,7 +564,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
     two ways: `Examples/ProgramLogic/Foundations/Callback.lean` proves against a layout that each
     foundation realizes, and `Examples/ProgramLogic/Formula/Client.lean` proves on codes at
     abstract signatures, at every theory with the calls installed, linked by instantiation
-    (`Formula.Link.safety`; at the world of two libraries,
+    (`Formula.Link.exchange_safe`; at the world of two libraries,
     `Examples/ProgramLogic/Formula/MixedLink.lean`).
 
 **Linking.** Parts verified apart are put together by one rule each.
@@ -578,7 +578,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
 | `Claims.valid_of_fupdLe` | code proved over a smaller world that runs the licence after a step of its own | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
 | `Claims.known_cofix_map` | parts that call each other as claims of one family: each proves its own claims at every global knowledge that contains them all | `Knowledge.Mutual.nine_safe`, `Knowledge.Reentrant.four_safe` |
 | `CallSpec.pwp_link` | a library whose persistent handles and invariants the client does not see: each call, with the handles, at a mask that contains the names of the invariants, takes one step | `Knowledge.HiddenLibrary.main_safe` |
-| `Level.Above.import_plain` | a level of a lower rank used by a level above | `Formula.ImportReader.save`, `Formula.Ambient.call_above` |
+| `Level.Above.import_plain` | a level of a lower rank used by a level above | `Formula.ImportReader.readerCellInv_alloc`, `Formula.Ambient.call_above` |
 | `Level.Above.import_known` | the known claims of a lower level whose ambient calls the theory above serves, as calls or as runs of claims known above | `Formula.Ambient.twice_known_above` |
 
 Each part of a cycle exports the judgment of its code against an interface that contains the
@@ -613,7 +613,7 @@ use the judgments it is given (`CallSpec.Frames.of_const`).
 - A claim of a library is used at what is known, not at every global knowledge: the knowledge
   where every claim is `True` is global (`Formula.Theory.generated_true`), so at a global knowledge
   a stored update of `False` is not eliminated
-  (`Formula.UpdateBoundary.not_storedUpdate_elim_generated`), and a key need not be known.
+  (`Formula.UpdateLimit.not_storedUpdate_elim_generated`), and a key need not be known.
 - For a call claim at the full mask, the plain weakest precondition at what is known gives the
   known claim exactly when the claim holds from nothing
   (`Formula.PlainNotKnownTask.plain_entails_iff`):

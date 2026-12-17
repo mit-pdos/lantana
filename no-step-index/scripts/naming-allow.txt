@@ -9,10 +9,10 @@
 NoStepIndex.Formula.World.*: in `NoStepIndex.Formula.World`, which mirrors `NoStepIndex.World` (put it in `NoStepIndex.World`)
 
 # The prefix names the function, as in `install_fact` and `call_fact`: `known`, `main` and
-# `result` alone would not say what is known, run or returned.
+# `safe` alone would not say what is known, run or safe.
 NoStepIndex.Formula.Factorial.factorial_known: repeats its namespace `Factorial` (write `known`)
 NoStepIndex.Formula.Factorial.factorial_main: repeats its namespace `Factorial` (write `main`)
-NoStepIndex.Formula.Factorial.factorial_result: repeats its namespace `Factorial` (write `result`)
+NoStepIndex.Formula.Factorial.factorial_safe: repeats its namespace `Factorial` (write `safe`)
 
 # Operators on a lattice of sets of claims (the validity of the two claims, of the two levels),
 # named after `Claims.valid`.
@@ -47,9 +47,5 @@ NoStepIndex.Formula.Positions.wrapper_run_plain: same statement as Formula.Posit
 NoStepIndex.Formula.Positions.wrapper_run_known: same statement as Formula.Positions.wrapper_run_plain (keep one name)
 
 # One closed result of Landin's factorial, by a decoder written by hand and by codes.
-NoStepIndex.Formula.Factorial.factorial_result: same statement as Knowledge.KnotFactorial.main_safe (keep one name)
-NoStepIndex.Knowledge.KnotFactorial.main_safe: same statement as Formula.Factorial.factorial_result (keep one name)
-
-# One program, the callback that stores itself, safe on the flat world and at the formula world.
-NoStepIndex.Formula.Link.exchange_safe: same statement as Foundations.CallbackFlat.demo_safe (keep one name)
-NoStepIndex.Foundations.CallbackFlat.demo_safe: same statement as Formula.Link.exchange_safe (keep one name)
+NoStepIndex.Formula.Factorial.factorial_safe: same statement as Knowledge.KnotFactorial.main_safe (keep one name)
+NoStepIndex.Knowledge.KnotFactorial.main_safe: same statement as Formula.Factorial.factorial_safe (keep one name)

@@ -759,11 +759,11 @@ validity: a known claim is valid at `G`, which a rule of consequence uses. `G` i
 be consistent, since the knowledge where every key is `True` is global (`Theory.generated_true`),
 so a key of `G` is a resource that a proof may keep, move and put back, and nothing more. A
 claim is used at what is known, by consistency, and not at every global knowledge. The
-refutation is in `Examples/Model/Formula/UpdateBoundary.lean`: at every theory where the stored
+refutation is in `Examples/Model/Formula/UpdateLimit.lean`: at every theory where the stored
 updates are installed, the stored update of `False` at a mask read as the domain is not
 eliminated at every global knowledge, since at the knowledge where every key is `True` it would
 be a masked update to `False` from nothing
-(`Formula.UpdateBoundary.not_storedUpdate_elim_generated`). So a judgment whose claims mention the
+(`Formula.UpdateLimit.not_storedUpdate_elim_generated`). So a judgment whose claims mention the
 claims of another library reads them at `G` as keys of `G`, and the rules that use them run at
 what is known.
 
@@ -916,10 +916,10 @@ the masks that `masks` reads them as.
 
 An update has no step, so there is no guard and no licence: a stored update is eliminated at
 what is known, by consistency, and not at a global knowledge
-(`Formula.UpdateBoundary.not_storedUpdate_elim_generated`). A stored update is allocated from a
+(`Formula.UpdateLimit.not_storedUpdate_elim_generated`). A stored update is allocated from a
 real resource and run, the invariant it allocates opened
-(`Formula.UpdateAssembly.allocCell_known`, `Formula.UpdateAssembly.allocCell_run`), and the two
-masks are read in order (`Formula.UpdateBoundary.known_down_run`).
+(`Formula.UpdateWorld.allocCell_known`, `Formula.UpdateWorld.allocCell_run`), and the two
+masks are read in order (`Formula.UpdateLimit.known_down_run`).
 
 ### Adding a library of claims
 
@@ -1039,8 +1039,8 @@ across the two libraries: the load of the cell (`Formula.Integration.load_known`
 its reader, proved through the provisional call of the load
 (`Formula.Integration.wrapper_known`); the stored update that yields the claim of the reader,
 deposited from the cell by allocating its invariant under the update
-(`Formula.Integration.deposit_known`); and the allocation, whose postcondition asks that stored
-update (`Formula.Integration.allocator_known`). Each is known by introduction at every global
+(`Formula.Integration.wrapperUpdate_known`); and the allocation, whose postcondition asks that
+stored update (`Formula.Integration.allocator_known`). Each is known by introduction at every global
 knowledge, where the one fact used about the knowledge is that what is known carries into it.
 The program runs at what is known by the two eliminations (`Formula.Integration.client_wp`), and
 from the empty heap it is safe and returns `#0` (`Formula.Integration.client_safe`).
@@ -1141,9 +1141,9 @@ by the local laws alone (`Examples/ProgramLogic/Formula/Client.lean`). Its close
 that the program is safe from the empty heap, and it mentions no syntax, knowledge or world
 (`Formula.Client.exchange_safe`). Linking is instantiation: `Link.lean` assembles a node
 signature that the author did not know, with a conjunction of a third party, and the theorem
-holds there (`Formula.Link.safety`) as it holds at the world of the examples; `MixedLink.lean`
-instantiates it at a theory with a second library of claims, which the proof never mentions. No
-theorem relates two worlds.
+holds there (`Formula.Link.exchange_safe`) as it holds at the world of the examples;
+`MixedLink.lean` instantiates it at a theory with a second library of claims, which the proof never
+mentions. No theorem relates two worlds.
 
 The modules of a task queue (`Examples/ProgramLogic/Modules/`) are verified apart, one role
 each. Their contracts are structures of `Prop` over an abstract weakest precondition, queue
@@ -1304,7 +1304,7 @@ imported when at every global knowledge above each call of `J` is a call of `J'`
 known above (`Level.Above.import_known`, with the runs `Theory.knownRuns`): the guarded first step
 of the claim below stays a step above. Neither theory needs to have only the calls. A library with a
 private invariant is used at every global knowledge below and imported once above
-(`Formula.ImportReader.main_result`). Stored code that calls an ambient operation is imported
+(`Formula.ImportReader.main_safe`). Stored code that calls an ambient operation is imported
 above with its ambient specification, which is closed at the end (`Formula.Ambient.call_above`,
 `Formula.Ambient.main_safe`); and a theory above against the empty specification, whose mask map
 reads the codes as the names of the rank below that they are, knows that the implementation of
@@ -1348,7 +1348,7 @@ is stated at the decoder and the claims of a knowledge, at every theory with the
   world (`Formula.PlainNotKnownTask.plain_entails_iff`,
   `Formula.PlainNotKnownTask.not_known_of_plain`, `Formula.PlainNotKnownTask.ne_plain`,
   `Formula.PlainNotKnownTask.ne_valid`). The invariant of the cell does give that task
-  (`Formula.PlainNotKnownTask.known_of_cellInv`). So there is no bridge in general, and neither
+  (`Formula.PlainNotKnownTask.readTask_known`). So there is no bridge in general, and neither
   negative elimination nor mixed introduction holds from plain weakest preconditions. For the
   same reason the world at the knowledge where every key is `True` does not extend the world at
   what is known (`Formula.NoSameRankImport.not_fupdLe_top`): a closed result is imported only
@@ -1361,7 +1361,7 @@ is stated at the decoder and the claims of a knowledge, at every theory with the
 - *A claim is used at what is known, not at a global knowledge.* A key of a global knowledge
   gives nothing, and a judgment's elimination holds at what is known only: a stored update of
   `False` at the full mask is not eliminated at every global knowledge
-  (`Formula.UpdateBoundary.not_storedUpdate_elim_generated`, at every theory with the stored
+  (`Formula.UpdateLimit.not_storedUpdate_elim_generated`, at every theory with the stored
   updates; at the theory of the integration test too, with the fact that not every key of a
   global knowledge is known, `Examples/ProgramLogic/Formula/Integration.lean`). A stored update
   has no step, so no guard lets a proof apply a stored update of its own knowledge at a global
