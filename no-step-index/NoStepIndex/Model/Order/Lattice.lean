@@ -7,9 +7,9 @@ A minimal class of complete lattices (there is no Mathlib here): a partial order
 `sInf` and the join `sSup` of every set `L → Prop`. The instances are `Prop`, functions ordered
 pointwise (sets, families of propositions) and every separation logic ordered by entailment. A
 family has an image along a map of its index, the least family above it at the indices the map
-reaches (`image_le_iff`). Knaster–Tarski in two forms: the fixed points unfold (`lfp_unfold`, `gfp_unfold`), and a fixed
-point lies in every set closed under the meets, or joins, that the operator preserves
-(`gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`). -/
+reaches (`image_le_iff`). Knaster–Tarski in two forms: the fixed points unfold (`lfp_unfold`,
+`gfp_unfold`), and a fixed point lies in every set closed under the meets, or joins, that the
+operator preserves (`gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`). -/
 
 namespace NoStepIndex
 namespace Lattice
