@@ -111,7 +111,7 @@ theorem allocCell_run (hN : NSet.Infinite N) :
         (ownBase OneShot.shot) := by
   iintro Hp
   imod (allocCell_known hN).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
-  imod (cell (L := L)).handle_acc (theory L).known (nspace_subset_below (Rank.lt_succ 0)) $$ Hinv
+  imod (cell (L := L)).handle_acc (theory L).known (L.nspace_subset_domain _) $$ Hinv
     with ⟨Htok, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ []

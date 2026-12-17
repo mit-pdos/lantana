@@ -120,7 +120,7 @@ abbrev top : Know := fun _ => iprop(True)
 
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
-  nspace_subset_below (Rank.lt_succ 0)
+  level.nspace_subset_domain N
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : C :=

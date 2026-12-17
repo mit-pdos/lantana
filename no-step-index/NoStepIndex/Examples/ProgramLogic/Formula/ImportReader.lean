@@ -79,11 +79,11 @@ theorem full_above : masks1.read full = below (Rank.succ (Rank.succ (0 : Ordinal
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
   pwp (level1 ∅).domain ((level1 ∅).dec known1) ∅ ⊥ (level1 ∅).domain e Q
 
-theorem wp_full_above (e : Exp) (Q : Val → Logic) : (theory1 ∅).wp full e Q = wp1 e Q := by
-  rw [Theory.wp_eq, full_above]
+theorem wp_full_above (e : Exp) (Q : Val → Logic) : (theory1 ∅).wp full e Q = wp1 e Q :=
+  (theory1 ∅).wp_eq_pwp_domain full_above e Q
 
 theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) (level1 ∅).domain :=
-  nspace_subset_below (Rank.lt_succ _)
+  (level1 ∅).nspace_subset_domain _
 
 /-! ## The saved cell -/
 

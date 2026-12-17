@@ -69,7 +69,7 @@ variable (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M} [FragmentIn (calls
 omit [HeapIn Loc (Option Val) B] [InvIn GF (Form S A)] [FragmentIn (calls M Exp Val) A] in
 theorem sub_full (hfull : masks.read full = L.domain) (N : Name → Prop) :
     NSet.Subset (nspace 0 N) (masks.read full) :=
-  hfull ▸ nspace_subset_below (Rank.lt_succ 0)
+  hfull ▸ L.nspace_subset_domain N
 
 variable (hfull : masks.read full = L.domain)
 include hfull
@@ -170,7 +170,7 @@ theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : 
     (hfull : masks.read full = L.domain) :
     Safe := fun es σ hsteps => by
   have h := demo_closed L full T hfull
-  rw [Theory.wp_eq, hfull] at h
+  rw [T.wp_eq_pwp_domain hfull] at h
   exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es σ hsteps).1
 
 end Formula.Client

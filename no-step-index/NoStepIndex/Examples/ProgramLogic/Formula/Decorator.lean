@@ -90,10 +90,10 @@ known claim in the postcondition of the output. -/
 abbrev contractWp (m : Val) : Logic := iprop(□ ∀ f : Val, inputWp f -∗ decoratedWp m f)
 
 theorem plainWp_input (f : Val) : plain (input f) = inputWp f :=
-  congrArg (wp full _) (funext fun _ => (Code.pure (L := level) True).read World.known)
+  theory.plain_callClaim full _ fun _ => Code.pure True
 
 theorem plainWp_decorated (m f : Val) : plain (decorated m f) = decoratedWp m f :=
-  congrArg (wp full _) (funext fun g => (Code.call (L := level) (returned g)).read World.known)
+  theory.plain_callClaim full _ fun g => Code.call (returned g)
 
 theorem contract_plainWp (m : Val) :
     contract m World.plainKnown = contractWp m := by

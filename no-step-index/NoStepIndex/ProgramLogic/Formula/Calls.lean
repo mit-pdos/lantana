@@ -216,9 +216,11 @@ abbrev Theory.plain [FragmentIn (calls M Expr Val) A] [Calls T masks J]
 
 variable [FragmentIn (calls M Expr Val) A] [Calls T masks J]
 
-theorem Theory.wp_eq {E : M} {e : Expr} {Q : Val → IProp I B GF} :
-    T.wp E e Q = pwp L.domain (L.dec T.known) J ⊥ (masks.read E) e Q :=
-  rfl
+/-- At a mask code that reads as the domain, the weakest precondition of `T` is the weakest
+precondition over the domain at the full mask, to which adequacy applies. -/
+theorem Theory.wp_eq_pwp_domain {E : M} (hE : masks.read E = L.domain) (e : Expr)
+    (Q : Val → IProp I B GF) : T.wp E e Q = pwp L.domain (L.dec T.known) J ⊥ L.domain e Q := by
+  rw [Theory.wp, Theory.wpAt, hE]
 
 /-- The plain weakest precondition at `G` of the claim of a family of codes has the meanings of
 the codes at `G` as its postcondition. -/

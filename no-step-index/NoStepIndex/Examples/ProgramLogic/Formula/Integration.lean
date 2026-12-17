@@ -70,7 +70,7 @@ invariant. -/
 theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (load x) := by
   refine theory.known_of_plain (e := hl(!#x)) fun G _ => ?_
   iintro #H
-  imod (cell x).handle_acc G (nspace_subset_below (Rank.lt_succ 0)) $$ H with ⟨Hx, Hclose⟩
+  imod (cell x).handle_acc G (level.nspace_subset_domain _) $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx

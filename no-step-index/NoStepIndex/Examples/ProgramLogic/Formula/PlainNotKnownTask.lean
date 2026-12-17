@@ -48,7 +48,7 @@ theorem plain_of_inv : invAt NSet.univ r p ⊢ T.plainAt G c := by
   rw [full] at use ⊢
   iintro #Hi
   iapply fupd_gwp
-  imod L.inv_acc p G (nspace_subset_below (Rank.lt_succ r)) $$ Hi with ⟨HK, Hclose⟩
+  imod L.inv_acc p G (L.nspace_subset_domain _) $$ Hi with ⟨HK, Hclose⟩
   rw [hp]
   icases HK with #HK
   imod Hclose $$ [] with -

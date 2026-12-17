@@ -34,21 +34,26 @@ variable {N : Name → Prop} {E : NSet (IName I)}
 section Formula
 variable (L : Level S A B GF r)
 
+omit [InvIn GF (Form S A)] in
+/-- Every namespace of the rank of a level is in its domain. -/
+theorem Level.nspace_subset_domain (N : Name → Prop) : NSet.Subset (nspace r N) L.domain :=
+  nspace_subset_below (Rank.lt_succ r)
+
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
 theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
     invAt N r p ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
       iprop(L.eval G p ∗
         (L.eval G p -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  L.interp_self G p ▸ invAt_acc p (nspace_subset_below (Rank.lt_succ r)) hE
+  L.interp_self G p ▸ invAt_acc p (L.nspace_subset_domain N) hE
 
 theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
-  L.interp_self G p ▸ invAt_alloc_self p hN (nspace_subset_below (Rank.lt_succ r))
+  L.interp_self G p ▸ invAt_alloc_self p hN (L.nspace_subset_domain N)
 
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     L.eval G p ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
-  L.interp_self G p ▸ invAt_alloc p hN (nspace_subset_below (Rank.lt_succ r))
+  L.interp_self G p ▸ invAt_alloc p hN (L.nspace_subset_domain N)
 
 end Formula
 

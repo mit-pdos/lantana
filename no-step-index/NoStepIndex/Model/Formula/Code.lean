@@ -7,8 +7,9 @@ and the proof that the formula reads as its meaning at every knowledge (`Code.re
 constructors compute the meaning, so a library writes one definition for both. They are
 reducible, so the proof mode and instance search see the meaning of a code in the form its users
 take apart; a meaning stated as another definition is compared with the computed one by `rfl`
-(`Code.stated`). An ask is a code whose meaning is the knowledge at its claim (`Code.ofClaim`,
-`Code.ask`); a node is read by its algebra (`Code.node`). Each meaning unfolds to
+(`Code.stated`). Every formula is a code whose meaning is its reading (`Code.ofForm`), so a rule
+over codes covers every formula. An ask is a code whose meaning is the knowledge at its claim
+(`Code.ofClaim`, `Code.ask`); a node is read by its algebra (`Code.node`). Each meaning unfolds to
 connectives, so the rules of replacement (`Moves`, `Model/Logic/Polarity.lean`) apply to it as
 they are. The structure is named `Code` because the codes of the types that a quantifier
 ranges over are the binder codes (`Model/Formula/Binders.lean`). See `docs/two-foundations.md`
@@ -39,6 +40,12 @@ namespace Code
 variable {L : Level S A B GF r}
 
 /-! ## Leaves and nodes -/
+
+/-- The code of the formula `p`, whose meaning is its reading: every formula is a code. -/
+abbrev ofForm (p : Fm) : Code L where
+  form := p
+  pred G := L.eval G p
+  read _ := rfl
 
 /-- A native leaf: any proposition that fits at the rank `r`. -/
 abbrev native (R : IProp I B GF) (hR : Fits r R) : Code L where
