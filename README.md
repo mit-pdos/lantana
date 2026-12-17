@@ -372,67 +372,89 @@ Each limit with its witness in the code. "Tested" means run in Lean outside the 
 
 ## Layout
 
-The library has the two foundations of the package as separate parts. A module under a directory
-`Ranks/` uses the tower and its ranks, one under `Knowledge/` uses consistent knowledge, one under
-`Combined/` uses both, and every other module of a layer is *common*: it is stated over the
-interface and uses neither. The examples and ToyMach's verified system are written at one world
-and may use both; the tests of `LantanaTest/Foundations/` each have a foundation of their own.
-`scripts/check-foundations.py --strict` checks the separation. The forms of the classes and of
-the entry points at a world are in the modules `AtWorld.lean` of the directories `Ranks/`, and
-their general forms over the interface are named `X_gen`.
-`docs/history/lantana/port-without-step-indexing.md`, §9, describes the four parts.
+The library `Lantana` is in `Lantana/`, one directory per layer in the order of
+`scripts/check-imports.sh`. Each layer has a common part, stated over the interface, and its
+parts on the foundations in `Ranks/`, `Knowledge/` and `Combined/` (`docs/interface.md`, §3);
+the entry modules are in `docs/interface.md`, §5, and every file is in
+[`docs/review-guide.md`](docs/review-guide.md).
 
 | Directory | Contents |
 |---|---|
-| `Lantana/Prelude` | thread and obligation ids, `Parent`; layers and fuel (ordinals); levels (`Level.lean`), the order along which temporal evidence is certified, and the ordinals as levels (`OrdinalLevel.lean`, not in the aggregator) |
-| `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Lantana/Temporal/Fairness/Scheduling.lean`) and the fair-labelling theorem (`Lantana/Temporal/Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
-| `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
-| `no-step-index/` | the package `NoStepIndex`, a library of the same Lake package: the model without step-indexing (the logic, the tower of resource worlds over any ghost state at ranks, fitting and floors, labels and decoders, the registry of invariants, saved propositions, lattices, consistent knowledge and its regimes, their combination), a program logic over it with parameterized coinduction, HeapLang and examples; see `no-step-index/README.md` |
-| `Lantana/BaseLogic` | the interface of the logic (`Logic.lean`: `GhostG`, `MaskG`, `LogicG`, `DecGS`, `Stored`, `SoundG`) and, over it, ownership of first-order ghost state and the ghost libraries (`Ghost/`), `CoPset` masks and the fancy update (`Mask/`, `FUpd.lean`), invariants whose content is a label (`Invariants.lean`), cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`), the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates); the flat model (`Flat.lean`); in `Ranks/`, the tower as a model (`WorldSig`, whose ranks are the ordinals, `IProp GF`, `InvGS GF`, native storage `Stored.native`), the floor in the proof mode (`Floor.lean`), the ranks of the assertions, numerals, `+`, `max` and `rank_decide` on the ranks of every world (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`), ranks as levels, the names and labels of a world (`Lantana/BaseLogic/Ranks/Names.lean`), closed worlds with and without names (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), and the classes of the base logic at a world and soundness at a world (`Lantana/BaseLogic/Ranks/AtWorld.lean`) |
-| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a greatest fixpoint with coinduction hypotheses) with its rules, the tactic `lwp_coind` and the lifting lemmas, call specifications, their order and their families (`CallSpec.lean`), their calls (`Call.lean`), their closing and implemented specifications (`Closing.lean`), the interpretation of the temporal layer at every decoder (`TemporalInterpDec`, `TemporalClass.lean`); in `Ranks/`, the ranks of the assertions and the classes at a world (`AtWorld.lean`); claims about code in `Lantana/ProgramLogic/Knowledge/Claims.lean` (read along a key in `Lantana/ProgramLogic/Knowledge/Along.lean`), claims at a rank in `Lantana/ProgramLogic/Combined/Claims.lean`, the claims of a world in `Lantana/ProgramLogic/Combined/WorldClaims.lean`, and the claims of a world whose labels are formulas in `Lantana/ProgramLogic/Combined/Formula.lean` |
-| `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), records and guarantees `⊨ₜ[s]` at a level, their rules and their inference (`GuaranteeInfer.lean`), the registry of temporal formulas, whose contents are labels, and the formulas at an explicit level, the adequacy theorems, each with a form that chooses the decoder after the ghost names are allocated (`_dec_late`), the crash registry for threads that crash together (`CrashRegistry/`); in `Ranks/`, the forms at the rank of a content (`⊨ₜ`, `alwaysI`/`untilI`/`finallyI`), saved guarantees, adequacy for a resource of a rank, the crash registry of a ranked group (`Ranks/CrashRegistry/`), and the classes and the safety theorems at a world (`AtWorld.lean`); in `Lantana/Trace/Knowledge/Record.lean`, the records as a stratified knowledge |
-| `Lantana/Budget/Core` | budgets, generic in the language: specifications that ask one unit `Budget.unit G L d` of a depth at a layer in place of a measure; depths, costs, funds and seeds, gas and clocks; in `Ranks/`, their ranks; see `docs/budget.md` |
-| `Lantana/Budget/HeapLang` | budgets for HeapLang: the size of code, the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`, and the case studies under budgets (`Examples/`, in the namespaces `Lantana.HeapLang.Examples.<File>.Budgeted`) |
-| `Lantana/Budget/ToyMach` | budgets for ToyMach, in the namespace `Lantana.ToyMach.Budgeted`: the cost of an instruction, the rank of a label and the tactic `gas_jump`, over the interface (`Rules.lean`); in `Ranks/`, the verified system under budgets at one world: promises that carry a unit, the toy's four threads, and its theorem (`Lantana/Budget/ToyMach/Ranks/Liveness.lean`); see `docs/budget.md`, §10 |
-| `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`); in `Ranks/`, the ranks of its assertions |
-| `Lantana/HeapLang/Examples` | HeapLang's case studies (below), their cameras (`Cameras.lean`) and the closed world `ExGF` of the end-to-end theorems (`World.lean`) |
-| `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills and their fuel, the base lemmas, the rules for single instructions, and the readings of the system's formulas on traces (`Readings.lean`), all stated over the interface; in `Ranks/`, the verified system, a development at one world: its classes at a world (`AtWorld.lean`), the ranks of its ghost state, each era as a group of the crash registry with the power-on and the power cut on it, the invariants, the two harts, the device and the power thread, its closed world `ToyGF`, and its end-to-end theorem with three safety items and two liveness items (`toy_theorem`, `toy_corollary`); see `docs/toymach.md` |
-| `LantanaTest` | unit tests, the test languages `Events`, `Crash` and `CrashGroup`, the tests of HeapLang and ToyMach, the ranks of a world that is a variable (`Ranks.lean`), axiom checks, and the tests of the two foundations (`Foundations/`: a route by ranks alone, a route by knowledge alone to a closed theorem at the flat model, and their meeting on the tower; the reentrant callback at both models, with its liveness and its safety) |
+| `Lantana/Prelude` | identifiers of threads, obligations and parents, finite maps, levels (`Level`), ordinals as layers and fuel, and as levels |
+| `Lantana/Temporal` | traces, trace properties with LTL and their rules, thread systems and their behaviors, leads-to; independent of the language and of Iris |
+| `Lantana/Temporal/Fairness` | the attempt–grant theory of fairness, the assumptions that a language declares, fair scheduling (`Lantana/Temporal/Fairness/Scheduling.lean`) and the fair-labelling theorem |
+| `Lantana/Algebra` | measures, ordered commutative monoids, the bank and bounded-credit cameras, authoritative monotone knowledge |
+| `Lantana/BaseLogic` | the interface (`Logic.lean`), `CoPset` masks, the fancy update, invariants and cancelable invariants, the invariant heap, lock levels, the flat world (`Flat.lean`) |
+| `Lantana/BaseLogic/Ghost` | ownership of ghost state, and ghost variables, maps, heaps, monotone counters and lists |
+| `Lantana/BaseLogic/Obligations` | the obligation model: obligations, witnesses and fairness witnesses, the forest, the model history, the model update `mupd` |
+| `Lantana/BaseLogic/Ranks` | the tower as a model (`WorldSig`, `IProp GF`, `InvGS GF`), native storage, the floor, closed worlds, the base logic at a world |
+| `Lantana/ProgramLogic` | languages and their crashed threads, configurations and runs, the obligation-forest interface, `lWP` with its rules, coinduction and lifting lemmas, call specifications and their closing, declared and owned fairness assumptions; `Ranks.lean`: ranks and the classes at a world |
+| `Lantana/ProgramLogic/Knowledge` | claims about code (`lwp.Claims`), and claims read along a key |
+| `Lantana/ProgramLogic/Combined` | claims at a rank, the claims of a world, the claims of a world of formulas |
+| `Lantana/Trace` | the atoms of trace properties, guarantees and records at a level with their rules and inference, the registry of temporal formulas; `Knowledge.lean`: records as a stratified knowledge |
+| `Lantana/Trace/Adequacy` | the adequacy proof over the interface: allocation, one step, the run, the two theorems |
+| `Lantana/Trace/CrashRegistry` | the crash registry, the ghost state of a group of threads that crash together |
+| `Lantana/Trace/Ranks` | the forms at the rank of a content (`⊨ₜ`, `alwaysI`, `untilI`, `finallyI`), saved guarantees, the crash registry of a ranked group, adequacy at a world |
+| `Lantana/Budget/Core` | budgets, generic in the language: depths, costs, units and funds, gas and clocks; their ranks |
+| `Lantana/Budget/HeapLang` | the size of HeapLang code and the gas tactics |
+| `Lantana/Budget/ToyMach` | the cost of an instruction and the rules with units |
+| `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (a fork of Iris-Lean's), its laws, temporal laws, fair choices and step tactics; `Ranks.lean`: its ghost state at a world and its ranks |
+| `Lantana/ToyMach` | a toy machine with a power thread, harts and a device, whose threads crash together at a power cut: the language with its fairness assumptions, the program logic over bills and fuel, the readings on traces; `Ranks.lean`: its ghost state at a world |
 
-`no-step-index/` is a separate package, a separation logic with no step index: see [its README](no-step-index/README.md).
+The developments at one world:
 
-## Case studies (`Lantana/HeapLang/Examples`)
+- `Lantana/HeapLang/Examples/`: HeapLang's case studies (below), their cameras `exG Idx`
+  (`Cameras.lean`) and world `ExFairGF Idx` (`World.lean`); the parts of the larger ones are in
+  `Queue/`, `TicketLock/` and `TicketLock2/`.
+- `Lantana/Budget/HeapLang/Examples/`: their budgeted copies, in the namespaces
+  `Lantana.HeapLang.Examples.<File>.Budgeted`.
+- `Lantana/ToyMach/System/`: the toy machine's verified system, its world `ToyGF` and its theorem;
+  with units in `Lantana/Budget/ToyMach/System/`, in the namespace `Lantana.ToyMach.Budgeted`.
+- `Lantana/Examples/`: the examples of the foundations and of languages with events and crashes
+  (below).
 
-All are proved; the clients have end-to-end corollaries through the adequacy theorems.
+The tests are in `LantanaTest/`, whose directories follow those of the library; `LantanaTest.lean`
+imports them, and `lake test` builds them. The package `NoStepIndex`, in `no-step-index/`, is a
+separation logic without step-indexing, with its own layout, theorems and checks: see
+[its README](no-step-index/README.md).
 
-- `Flag`, `FlagStable` (the flag stays set), `Nondet` (nested waits to a nondeterministic depth);
-- `FlagFork` (`main_liveness_safety`: `main` eventually exits with 42 and is safe), `FlagClient`,
-  `FlagStableClient`, `Handoff` (a task stored in an invariant as the floor of its judgment at
-  the task rank `rt`), `HandoffClient`, `HandoffFlagStableClient`;
-- `Coin` (a writer that waits twice for a fair coin before it sets the flag: `Coin.adequacy`,
-  under fair scheduling and the coin's strong fairness; see `docs/fairness.md`);
-- `CertDischarge` (a commitment discharged in a pre-step modality), `NonstrictMove` (a rule
-  variant shown unsound through adequacy, as a class hypothesis) and `Paradox` (a rule that pays
-  no fuel, as a class, and two loops; no theorem assumes the rule);
-- `TicketLock` (deletable, §7.1; release progress at trace level), `TicketLockMono` (starvation
-  freedom with no hypothesis on `next`), `TicketLock2` and `TicketLock2Client`
-  (starvation-free), `ExtendedInt`;
+## Case studies
+
+All are proved; the clients have end-to-end theorems through the adequacy theorems ("Main
+theorems"). In `Lantana/HeapLang/Examples/`:
+
+- `Flag`, `FlagStable` (the flag stays set), `FlagSpec` (the flag's specifications as a
+  structure), `Nondet` (nested waits to a nondeterministic depth);
+- `FlagFork` (the paper's §2), `FlagClient`, `FlagStableClient`;
+- `Task` and `TaskClaims` (stored tasks, floored and as known claims), `Handoff` (a cell through
+  which a thread hands a task to another), `HandoffClient`, `HandoffFlagStableClient`;
+- `Coin` (a writer that waits twice for a fair coin; `docs/fairness.md`);
+- `CertDischarge` (a commitment discharged in a pre-step modality), `NonstrictMove` (a variant of
+  a rule shown unsound through adequacy) and `Paradox` (a rule that pays no fuel, assumed by no
+  theorem);
+- `TicketLock` (release progress at the level of traces), `TicketLockMono` (starvation freedom
+  with no hypothesis on `next`), `TicketLock2` and `TicketLock2Client` (starvation-free),
+  `ExtendedInt` (the integers with `±∞` and their comparison);
 - `TicketLock2Iface` (the ticket lock's operations as a call specification, which the lock
-  implements, `lockSpec_implemented`), `TicketLock2IfaceClient` (the client of
-  `TicketLock2Client` proved against the specification and closed, with the same statements)
-  and `TicketLock2IfaceContended` (two threads that contend for the lock;
-  `contendedClient_liveness_safety`);
-- `Queue` (§7.2: a queue protected by the ticket lock whose elements carry obligations;
-  `release_progress`), `TaskQueue` (§7.3: a task queue run by a forked worker thread, which
-  stores each task as the floor of its judgment, `Task`, and whose tasks are client code
-  against the specification of its `putTask`; `release_progress`), `TaskQueueClient` (a
-  reentrant task, client code against the queue by coinduction;
-  `TaskQueueClient.liveness_safety`) and
-  `TaskQueueFlagStableClient` (the same over the stable flag; `taskQueueClient_flag_stays`).
+  implements), `TicketLock2IfaceClient` (the client of `TicketLock2Client` against the
+  specification, with the same statements) and `TicketLock2IfaceContended` (two threads that
+  contend for the lock);
+- `Queue` (a queue under the ticket lock whose elements carry obligations), `TaskQueue` (a task
+  queue run by a forked worker, whose tasks are client code against its `putTask`),
+  `TaskQueueClient` (a reentrant task) and `TaskQueueFlagStableClient`;
+- the reentrant task by the captures of its provider (`QueueEnvelope`, `QueueClient`,
+  `QueueProviders`) and by known claims (`QueueClaims`, `QueueClaimsClient`).
 
-`Lib`, `Cameras` (the cameras `exG Idx` of the examples) and `World` (the closed world
-`ExFairGF Idx` of these cameras, with `ExGF` at no fairness assumption) are shared
-infrastructure.
+In `Lantana/Examples/`:
+
+- `Foundations/`: each foundation alone and their meeting: claims about code over any model
+  (`Claims`), at the flat world (`ClaimsFlat`) and at a rank of the tower (`ClaimsTower`);
+  higher-order storage by ranks alone (`Storage`); a reentrant callback over any model
+  (`Callback`), at the flat world (`CallbackFlat`), at a world of the tower (`CallbackTower`) and
+  at a world of formulas (`FormulaCallback`);
+- `Events/`: a counter whose steps emit events;
+- `CrashWorker/`: a worker that a killer crashes and a reviver revives;
+- `CrashGroup/`: a group of workers that one step crashes together, on the crash registry.
 
 ## Naming
 
