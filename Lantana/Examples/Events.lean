@@ -11,6 +11,6 @@ public import Lantana.Examples.Events.Adequacy
 
 /-! # A language whose steps emit events
 
-A counter that emits the numbers it passes that are not `2` modulo `3`, verified end to end:
-the language and its world (`Lang`), the step rule (`Step`), its runs (`Run`), and the events so
-far as a guarantee with the closed theorem (`Adequacy`). -/
+A counter that emits the numbers it passes that are not `2` modulo `3`, verified end to end: the
+language and its world, the step rule, its runs, and the events so far as a guarantee with the
+closed theorem. See `docs/adequacy.md`, §2.1. -/

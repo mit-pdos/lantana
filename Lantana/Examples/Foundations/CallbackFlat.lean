@@ -13,14 +13,14 @@ public import Lantana.Trace.Adequacy.Temporal
 /-! # The reentrant callback at the flat model
 
 The callback of `Lantana/Examples/Foundations/Callback.lean` at the flat model of the logic
-(`Lantana/BaseLogic/Flat.lean`), which has no rank, over the cameras `exG Empty` of the examples
-(`Lantana/HeapLang/Examples/Cameras.lean`): the labels are the cells and the obligations, read by
-the decoder at a knowledge as the cell and as the content of the main thread's commitment to
-return (`flatDec`). The closed theorems allocate the state's ghost names, then choose the decoder
-at what is known, at which the program runs. In every fair behavior from the program alone:
-the main thread returns `()` (`liveness`, by `lwp_adequacy_temporal_gen`); no thread is ever
-stuck, and the program, once it has returned, has returned `()` (`safety`, by
-`lwp_adequacy_safety_gen`); both at once (`liveness_safety`). -/
+(`Lantana/BaseLogic/Flat.lean`), which has no rank, over the cameras of the examples: the labels
+are the cells and the obligations, read by the decoder at a knowledge as the cell and as the
+content of the main thread's commitment to return. The closed theorems allocate the state's ghost
+names, then choose the decoder at what is known, at which the program runs.
+See `docs/adequacy.md`, §5.1.
+
+Main statements: `safety`, `liveness`, `liveness_safety`.
+-/
 
 @[expose] public noncomputable section
 
@@ -44,8 +44,8 @@ abbrev flatDec [ModelGS_gen Empty (exG Empty)] [HeapGS_gen Ordinals.Ordinal.{1} 
 /-- The empty heap. -/
 abbrev σ0 : State := ⟨∅⟩
 
-/-- **Safety of the callback.** In every fair behavior from the program alone, no thread is ever
-stuck, and the main thread, once it has returned, has returned `()`. -/
+/-- Safety of the callback: in every fair behavior from the program alone, no thread is ever stuck,
+and the main thread, once it has returned, has returned `()`. -/
 theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     safetyIris 0 (fun _ v => v = .lit .unit) τ := by
@@ -84,8 +84,8 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   · ipureintro
     exact hv
 
-/-- **Liveness of the callback.** In every fair behavior from the program alone, the main thread
-returns `()`. -/
+/-- Liveness of the callback: in every fair behavior from the program alone, the main thread returns
+`()`. -/
 theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     returnsUnit 0 τ := by
@@ -125,7 +125,7 @@ theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeh
   iapply BigSepL.bigSepL_singleton.mpr
   iexact Hwp
 
-/-- **Liveness and safety of the callback**, over the same fair behaviors. -/
+/-- Liveness and safety of the callback, over the same fair behaviors. -/
 theorem liveness_safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     returnsUnit 0 τ ∧ safetyIris 0 (fun _ v => v = .lit .unit) τ :=

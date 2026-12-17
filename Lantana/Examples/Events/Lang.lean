@@ -45,7 +45,6 @@ def eventsUpTo (n : Nat) : List Nat := (List.range n).filter fun k => k % 3 ≠ 
 
 @[simp] theorem eventsUpTo_zero : eventsUpTo 0 = [] := rfl
 
-/-- One more step emits the events of the step from `n`. -/
 theorem eventsUpTo_succ (n : Nat) : eventsUpTo (n + 1) = eventsUpTo n ++ stepEvents n := by
   unfold eventsUpTo stepEvents
   rw [List.range_succ, List.filter_append]
@@ -81,12 +80,10 @@ instance instCrash : Crash Exp St Nat Empty where
 /-- The language declares no fairness assumption. -/
 instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
-/-- A step of the language. -/
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Nat} {efs : List Exp} :
     PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ es e' σ' ∧ efs = [] :=
   .rfl
 
-/-- The counter always steps. -/
 theorem reducible_count (n : St) : PrimStep.Reducible (Exp.count, n) :=
   ⟨stepEvents n, .count, n + 1, [], .count n, rfl⟩
 

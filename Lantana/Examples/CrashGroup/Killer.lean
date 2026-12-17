@@ -8,12 +8,10 @@ public import Lantana.Examples.CrashGroup.Group
 
 /-! # A group of workers crashed together: the killer
 
-`killer_spec`: the killer's step that sets the state to `false` crashes the group. Once the step
-is known, it opens the membership invariant for the outer half of the record of the members and
-the registry by `crash_open`; in the step's update, `crash_close` discharges every promise of
-the group with the dead state, hands the members' nodes in, and the membership invariant is
-closed dead. A step that gives up opens nothing.
-See `docs/adequacy.md`, §6.1.
+The killer's step that sets the state to `false` crashes the group. Once the step is known, the
+killer opens the membership invariant and the registry; in the step's update it discharges every
+promise of the group with the dead state, hands the members' nodes in, and closes the membership
+invariant dead. A step that gives up opens nothing. See `docs/adequacy.md`, §6.1.
 -/
 
 @[expose] public noncomputable section
@@ -28,7 +26,6 @@ section Killer
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 
 omit [InvGS GF] [GroupGS GF] in
-/-- A thread that pays nothing: its bill is empty. -/
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
     ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
       ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : OblIds) = ∅⌝ := by
@@ -38,7 +35,6 @@ theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
   · ipureintro
     rfl
 
-/-- A thread at the value ends its thread. -/
 theorem ret_done (E : CoPset) (i : ThreadId) :
     thActive i ⊢@{IProp GF} thKids i ∅ -∗ |={E}=>m lWP Exp.ret @ i; E {{ fun _ => Th.done i }} := by
   iintro Ha Hk
@@ -47,7 +43,6 @@ theorem ret_done (E : CoPset) (i : ThreadId) :
   iapply Th.terminate E i $$ Ha Hk
 
 omit [InvGS GF] [ModelGS Empty GF] in
-/-- The state interpretation says that the pool has its shape. -/
 theorem groupInterp_shape (σ : St) (tp : ThreadPool Exp) :
     groupInterp (GF := GF) σ tp ⊢ ⌜Shape tp⌝ := by
   unfold groupInterp
@@ -55,7 +50,6 @@ theorem groupInterp_shape (σ : St) (tp : ThreadPool Exp) :
   ipureintro
   exact hS
 
-/-- The threads that the killer's step crashes are workers that have not returned. -/
 theorem kill_crashes {tp : ThreadPool Exp} {σ : St} {js : List ThreadId} (hS : Shape tp)
     (h₁ : 1 ∈ js ∨ tp[1]? = some .ret) (h₂ : 2 ∈ js ∨ tp[2]? = some .ret) :
     ∀ j, j < tp.length → (¬Cfg.Crashed (tp, σ) j ∧ Cfg.Crashed (tp.set 0 .ret, false) j) →

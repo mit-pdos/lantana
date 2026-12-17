@@ -8,13 +8,12 @@ public import Lantana.Examples.CrashGroup.Worker
 
 /-! # A group of workers crashed together: the closed system and its liveness
 
-`init`: the start of the group inside the premise of the adequacy theorem: `alloc` with the
-workers' nodes, `promise_create_true` for `done 1` and `done 2` around `Obl.new` on each
-worker's bill, `register`, and the membership invariant. `adequacy`: on every fair run of
-`[kill, work a, work b]` from the live state, each worker eventually has returned or the state
-is `false`; it follows from the registry's guarantee `□ₜ groupReadings.spec`, by
-`eventually_of_spec` where the worker has not returned.
-See `docs/adequacy.md`, §6.1.
+The start of the group inside the premise of the adequacy theorem, and the liveness of
+`[kill, work a, work b]`: on every fair run from the live state, each worker eventually has
+returned or the state is `false`. It follows from the registry's guarantee where the worker has
+not returned. See `docs/adequacy.md`, §6.1.
+
+Main statement: `adequacy`.
 -/
 
 @[expose] public noncomputable section
@@ -38,7 +37,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
   [CrashRegistryG GF Tag]
 
 omit [InvGS GF] [ModelGS Empty GF] [CrashRegistryG GF Tag] in
-/-- The state interpretation of the initial configuration. -/
 theorem groupInterp_init (a b : Nat) :
     factsAuth (GF := GF) [] ⊢ groupInterp true (groupPool a b) := by
   iintro Hf
@@ -150,9 +148,9 @@ theorem init (a b : Nat) :
 
 end Init
 
-/-- **Liveness of `[kill, work a, work b]`.** On every behavior from the initial configuration,
-started alive, on which the active threads are fairly scheduled, each worker eventually has
-returned or the state is `false`. -/
+/-- Liveness of `[kill, work a, work b]`: on every behavior from the initial configuration, started
+alive, on which the active threads are fairly scheduled, each worker eventually has returned or the
+state is `false`. -/
 theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = ([.kill, .work a, .work b], true)) :

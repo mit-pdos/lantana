@@ -13,21 +13,14 @@ public import Lantana.Trace.TemporalFormulaRun
 
 /-! # A reentrant callback, by knowledge alone
 
-A cell holds a task; the task of the cell `l` (`task`), at an argument `n > 0`, exchanges itself
-for what the cell holds and runs it at `n - 1`, itself included. The program `main` allocates the
-cell, puts its task in it and runs what the cell holds. The calls of tasks are claims (`tasks`,
-over any model of the interface, at the instances of HeapLang's program logic in context), paid
-with the fuel of their argument (`cost`). A cell is stored under a label `lab l` that the decoder
-at a knowledge `G` reads as `cell G l`: the cell holds a task each call of which `G` holds. A call
-of the task of a cell is valid at a knowledge that holds the calls from the handles of the cells
-(`task_valid`), so the calls are known from the handle of the cell by coinduction
-(`task_known`), and the program runs at the decoder at a consistent knowledge, with a bill paid
-with its fuel (`main_lwp_bill_of`, `main_lwp_of`), what is known included (`main_lwp`).
-
-The program terminates: the main thread commits to return `()` on an obligation in its bill, an
-until whose content is stored under a label `retLab o` (`returnRes`), which guarantees that the
-thread returns `()` (`returnsUnit`, `guarAt_returnRes`), and discharges it at its return
-(`main_live_of`, `main_live`). No rank is mentioned. -/
+A cell holds a task; the task of a cell, at an argument `n > 0`, exchanges itself for what the
+cell holds and runs it at `n - 1`, itself included. The program allocates the cell, puts its task
+in it and runs what the cell holds. The calls of tasks are claims, over any model of the
+interface, paid with the fuel of their argument; a cell is stored under a label that the decoder
+at a knowledge reads as a cell holding a task each call of which the knowledge holds. The calls
+are known from the handle of the cell by coinduction, and the program runs and terminates at the
+decoder at a consistent knowledge, what is known included: the main thread commits to return `()`
+on an obligation of its bill. No rank is mentioned. See `docs/program-logic.md`, §2.5. -/
 
 @[expose] public noncomputable section
 
@@ -87,9 +80,9 @@ variable (dec : (Call → PROP) → DecGS PROP K) (lab : Loc → K)
 def handle (c : Call) : PROP :=
   iprop(∃ l, ⌜c.task = task l⌝ ∗ invL N (lab l))
 
-/-- **A call of the task of a cell is valid** at a knowledge whose decoder reads the cells and
-that holds the calls of the tasks of cells: after its steps, the task opens the cell, exchanges
-itself for what the cell holds, closes the cell and runs what it took as a call of the runs of the
+/-- A call of the task of a cell is valid at a knowledge whose decoder reads the cells and that
+holds the calls of the tasks of cells: after its steps, the task opens the cell, exchanges itself
+for what the cell holds, closes the cell and runs what it took as a call of the runs of the
 knowledge. -/
 theorem task_valid (G : Call → PROP) (hdecG : ∀ l, (dec G).dec (lab l) = cell G l)
     (hX : ∀ c, handle lab N c ⊢ G c) (c : Call) :
@@ -156,7 +149,7 @@ theorem task_valid (G : Call → PROP) (hdecG : ∀ l, (dec G).dec (lab l) = cel
     iexact Hv
 
 include hdec in
-/-- **A call of the task of a cell is known** from the handle of the cell. -/
+/-- A call of the task of a cell is known from the handle of the cell. -/
 theorem task_known (c : Call) : handle lab N c ⊢ (tasks dec).known s ∅ c :=
   lwp.Claims.known_coind (fun G _ hX c => task_valid dec lab N G (hdec G) hX c) c
 
@@ -164,9 +157,9 @@ theorem task_known (c : Call) : handle lab N c ⊢ (tasks dec).known s ∅ c :=
 steps. -/
 def mainCost (n : Int) : Nat := cost n + 8
 
-/-- **The program runs** with the bill `B`, paid with the fuel of the program, at the decoder at
-a knowledge `G` that is consistent for the calls, reads the cells and holds the calls of their
-tasks: it returns `()` with the bill. -/
+/-- The program runs with the bill `B`, paid with the fuel of the program, at the decoder at a
+knowledge `G` that is consistent for the calls, reads the cells and holds the calls of their tasks:
+it returns `()` with the bill. -/
 theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
     (hdecG : ∀ l, (dec G).dec (lab l) = cell G l) (hknow : ∀ c, handle lab N c ⊢ G c) (k : Int)
     (i : ThreadId) (B : OblIds) :
@@ -248,8 +241,8 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
   dsimp only
   iframe
 
-/-- **The program runs** at the decoder at a knowledge `G` that is consistent for the calls,
-reads the cells and holds the calls of their tasks: it returns `()`. -/
+/-- The program runs at the decoder at a knowledge `G` that is consistent for the calls, reads the
+cells and holds the calls of their tasks: it returns `()`. -/
 theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
     (hdecG : ∀ l, (dec G).dec (lab l) = cell G l) (hknow : ∀ c, handle lab N c ⊢ G c) (k : Int)
     (i : ThreadId) :
@@ -264,7 +257,7 @@ theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
   iapply Obl.fuels_empty
 
 include hdec N in
-/-- **The program runs** at the decoder at what is known: it returns `()`. -/
+/-- The program runs at the decoder at what is known: it returns `()`. -/
 theorem main_lwp (k : Int) (i : ThreadId) :
     letI := dec ((tasks dec).known s ∅)
     threadExpr (PROP := PROP) i [] (main k) ∗ thCarriers i ∅ ⊢
@@ -296,17 +289,16 @@ abbrev returnRes [DecGS PROP K] (i : ThreadId) (o : OblId) {c : K}
   untilIGuar (Level.zero : Lv) returnN o 1 iprop(True) (threadExpr i [] (.val (.lit .unit)))
     ⌜True⌝ₜ (exitedUnit i)
 
-/-- **The commitment guarantees the return**, at every level above the least. -/
+/-- The commitment guarantees the return, at every level above the least. -/
 theorem guarAt_returnRes [DecGS PROP K] (i : ThreadId) (o : OblId) {c : K}
     [Stored (returnContent (PROP := PROP) (Lv := Lv) i o) c] {t : Lv} (ht : Level.zero < t) :
     ⊢ returnRes (PROP := PROP) (Lv := Lv) i o ⊨ₜ[t] returnsUnit i :=
   (guarAt_untilIGuar ht).trans (guarAt_weaken fun _ h => h)
 
-/-- **The program terminates** at the decoder at a knowledge `G` that is consistent for the
-calls, reads the cells, holds the calls of their tasks and reads the label `retLab o` as the
-content of the commitment on `o`: from the pieces of the thread `i`, an obligation `o` of `i`
-gets the commitment of `i` to return `()`, and from it the program returns `()` and
-terminates. -/
+/-- The program terminates at the decoder at a knowledge `G` that is consistent for the calls, reads
+the cells, holds the calls of their tasks and reads the label of the commitment on `o` as its
+content: from the pieces of the thread `i`, an obligation `o` of `i` gets the commitment of `i` to
+return `()`, and from it the program returns `()` and terminates. -/
 theorem main_live_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
     (hdecG : ∀ l, (dec G).dec (lab l) = cell G l) (hknow : ∀ c, handle lab N c ⊢ G c) (k : Int)
     (i : ThreadId) (retLab : OblId → K)
@@ -352,8 +344,8 @@ theorem main_live_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
   rfl
 
 include hdec N in
-/-- **The program terminates** at the decoder at what is known, which reads the label `retLab o`
-as the content of the commitment on `o`. -/
+/-- The program terminates at the decoder at what is known, which reads the label of the commitment
+on `o` as its content. -/
 theorem main_live (k : Int) (i : ThreadId) (retLab : OblId → K)
     (hret : ∀ o, Stored (D := dec ((tasks dec).known s ∅))
       (returnContent (PROP := PROP) (Lv := Lv) i o) (retLab o)) :

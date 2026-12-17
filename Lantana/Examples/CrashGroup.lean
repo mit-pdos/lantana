@@ -13,7 +13,6 @@ public import Lantana.Examples.CrashGroup.Adequacy
 
 /-! # A group of workers that crash together
 
-A group of workers that one step crashes together, verified end to end on the crash registry:
-the language and its world (`Lang`), the step rule (`Step`), the group and its membership
-invariant (`Group`), the killer (`Killer`), a worker (`Worker`) and the liveness of the closed
-system (`Adequacy`). -/
+A group of workers that one step crashes together, verified end to end on the crash registry: the
+language and its world, the step rule, the group and its membership invariant, the killer, a
+worker and the liveness of the closed system. See `docs/adequacy.md`, §6.1. -/

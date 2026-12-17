@@ -87,7 +87,6 @@ instance instCrash : Crash Exp St Empty Unit where
 /-- The language declares no fairness assumption. -/
 instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
-/-- A step of the language. -/
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Empty} {efs : List Exp} :
     PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
   .rfl

@@ -85,7 +85,6 @@ instance instCrash : Crash Exp St Empty Unit where
 /-- The language declares no fairness assumption. -/
 instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
-/-- A step of the language. -/
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Empty} {efs : List Exp} :
     PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
   .rfl
@@ -200,7 +199,6 @@ theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
     (stateInterp σ es tp : IProp GF) = groupInterp σ tp :=
   rfl
 
-/-- A recorded fact is in the list of the facts. -/
 theorem mem_of_factRec (l : List Fact) (f : Fact) :
     factsAuth (GF := GF) l ⊢ factRec f -∗ ⌜f ∈ l⌝ := by
   unfold factsAuth factRec
@@ -209,7 +207,6 @@ theorem mem_of_factRec (l : List Fact) (f : Fact) :
   ipureintro
   exact List.mem_of_getElem? hn
 
-/-- A fact of the list is recorded. -/
 theorem factRec_of_mem {l : List Fact} {f : Fact} (h : f ∈ l) :
     factsAuth (GF := GF) l ⊢ factsAuth l ∗ factRec f := by
   obtain ⟨n, hn⟩ := List.mem_iff_getElem?.1 h
@@ -220,7 +217,6 @@ theorem factRec_of_mem {l : List Fact} {f : Fact} (h : f ∈ l) :
   iexists n
   iapply MonoList.idx_own_get _ n f hn $$ Hlb
 
-/-- A new fact recorded. -/
 theorem factsAuth_add (l : List Fact) (f : Fact) :
     factsAuth (GF := GF) l ⊢ |==> (factsAuth (l ++ [f]) ∗ factRec f) := by
   unfold factsAuth factRec
@@ -232,7 +228,6 @@ theorem factsAuth_add (l : List Fact) (f : Fact) :
   iexists l.length
   iexact Hn
 
-/-- The dead state says that the state is `false`. -/
 theorem deadRec_state (σ : St) (tp : ThreadPool Exp) :
     groupInterp (GF := GF) σ tp ⊢ deadRec -∗ ⌜σ = false⌝ := by
   unfold groupInterp
@@ -241,7 +236,6 @@ theorem deadRec_state (σ : St) (tp : ThreadPool Exp) :
   ipureintro
   exact hl.1.1 h
 
-/-- A record that thread `j` has returned says that it is at the value. -/
 theorem retRec_state (σ : St) (tp : ThreadPool Exp) (j : ThreadId) :
     groupInterp (GF := GF) σ tp ⊢ retRec j -∗ ⌜tp[j]? = some .ret⌝ := by
   unfold groupInterp
@@ -250,7 +244,6 @@ theorem retRec_state (σ : St) (tp : ThreadPool Exp) (j : ThreadId) :
   ipureintro
   exact hl.2 j h
 
-/-- While the state is `false`, the dead state is recorded. -/
 theorem deadRec_of_state (tp : ThreadPool Exp) :
     groupInterp (GF := GF) false tp ⊢ groupInterp false tp ∗ deadRec := by
   unfold groupInterp

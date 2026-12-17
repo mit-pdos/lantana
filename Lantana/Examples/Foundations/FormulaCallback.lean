@@ -13,15 +13,15 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # The reentrant callback at a world of formulas
 
-The callback of `Lantana/Examples/Foundations/Callback.lean` at the world `fW` of the cameras of the
-examples whose names are the formulas of the connectives, read by the level `level` of the least
-rank (`Formula.logicLevel`). A call is the live claim `key c`, whose pre- and postcondition are
-native codes; the cell is a code (`cellCode`), which means the cell at the knowledge read along
-the keys, and is stored under its formula (`lab`). The calls of the task of a cell are known from
-the handle of the cell (`task_knownAt`), by coinduction along the keys, and the program runs at
-the invariant state of the world, the decoder at what is known (`main_lwp`, `main_live`); the
-closed theorems are those of `Lantana/Examples/Foundations/CallbackTower.lean` (`safety`,
-`liveness`, `liveness_safety`). -/
+The callback of `Lantana/Examples/Foundations/Callback.lean` at the world `fW` of the cameras of
+the examples whose names are the formulas of the connectives, read by the level of the least rank.
+A call is a live claim whose pre- and postcondition are native codes; the cell is a code, which
+means the cell at the knowledge read along the keys, and is stored under its formula. The calls
+are known from the handle of the cell by coinduction along the keys, and the closed theorems are
+those of `Lantana/Examples/Foundations/CallbackTower.lean`. See `docs/adequacy.md`, §5.1.
+
+Main statements: `safety`, `liveness`, `liveness_safety`.
+-/
 
 @[expose] public noncomputable section
 
@@ -71,7 +71,7 @@ theorem along (G : Formula.ClaimAt (exG Empty) Exp Val Formula.logicSig Rank.zer
 /-- The invariant state of the world: the decoder at what is known. -/
 instance invGS : InvGS fW := Formula.invGS level .NotStuck ∅
 
-/-- **A call of the task of a cell is known** from the handle of the cell. -/
+/-- A call of the task of a cell is known from the handle of the cell. -/
 theorem task_knownAt (N : Namespace) (c : Call) :
     handle lab N c ⊢ Formula.known level s ∅ (key c) :=
   lwp.Claims.knownAt_coind_map key (fun _ => by unfold handle; exact HasRank.fits)
@@ -80,7 +80,7 @@ theorem task_knownAt (N : Namespace) (c : Call) :
         (fun l => Formula.dec_code_of_global level hG (cellCode l)) hX c).trans
         ((along G).valid c)) c
 
-/-- **The program runs** at the invariant state of the world. -/
+/-- The program runs at the invariant state of the world. -/
 theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
     (threadExpr i [] (main k) : IProp fW) ∗ thCarriers i ∅ ⊢
       lWP (main k) @ i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
@@ -88,8 +88,8 @@ theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
   main_lwp_of _ lab N _ ((along _).consistent lwp.WorldClaims.known_consistent)
     (fun l => Formula.dec_code_known level (cellCode l)) (task_knownAt N) k i
 
-/-- **The program terminates** at the invariant state of the world, the main thread's commitment
-to return stored natively. -/
+/-- The program terminates at the invariant state of the world, the main thread's commitment to
+return stored natively. -/
 theorem main_live (N : Namespace) (k : Int) (i : ThreadId) :
     (threadExpr i [] (main k) : IProp fW) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ o, returnRes i o ∗ (returnRes i o -∗ |={⊤}=>m
@@ -98,16 +98,16 @@ theorem main_live (N : Namespace) (k : Int) (i : ThreadId) :
     (fun l => Formula.dec_code_known level (cellCode l)) (task_knownAt N) k i _
     (fun _ => inferInstance)
 
-/-- **Stored natively, beside the cells.** At the invariant state of the world, an invariant
-stored natively holds the handle of a cell. -/
+/-- Stored natively, beside the cells: at the invariant state of the world, an invariant stored
+natively holds the handle of a cell. -/
 theorem handle_inv_alloc (N N' : Namespace) (l : Loc) (E : CoPset) :
     (invL N (lab l) : IProp fW) ⊢
       |={E}=> Lantana.inv N' (invL N (lab l) : IProp fW) := by
   iintro #H
   iapply Lantana.inv_alloc N' E _ $$ H
 
-/-- **Stored under its formula.** At the invariant state of the world, the cell `l` at what is
-known is stored under the formula of its code. -/
+/-- Stored under its formula: at the invariant state of the world, the cell `l` at what is known is
+stored under the formula of its code. -/
 theorem cell_inv_alloc (N : Namespace) (l : Loc) (E : CoPset) :
     (cellCode l).pred (Formula.known level .NotStuck ∅) ⊢
       |={E}=> Lantana.inv N ((cellCode l).pred (Formula.known level .NotStuck ∅)) := by
@@ -119,8 +119,8 @@ end Here
 /-- The empty heap. -/
 abbrev σ0 : State := ⟨∅⟩
 
-/-- **Safety of the callback at a world of formulas.** In every fair behavior from the program
-alone, no thread is ever stuck, and the main thread, once it has returned, has returned `()`. -/
+/-- Safety of the callback at a world of formulas: in every fair behavior from the program alone, no
+thread is ever stuck, and the main thread, once it has returned, has returned `()`. -/
 theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     safetyIris 0 (fun _ v => v = .lit .unit) τ := by
@@ -157,8 +157,8 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   · ipureintro
     exact hv
 
-/-- **Liveness of the callback at a world of formulas.** In every fair behavior from the program
-alone, the main thread returns `()`. -/
+/-- Liveness of the callback at a world of formulas: in every fair behavior from the program alone,
+the main thread returns `()`. -/
 theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     returnsUnit 0 τ := by
@@ -190,8 +190,7 @@ theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeh
   iapply BigSepL.bigSepL_singleton.mpr
   iexact Hwp
 
-/-- **Liveness and safety of the callback at a world of formulas**, over the same fair
-behaviors. -/
+/-- Liveness and safety of the callback at a world of formulas, over the same fair behaviors. -/
 theorem liveness_safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     returnsUnit 0 τ ∧ safetyIris 0 (fun _ v => v = .lit .unit) τ :=

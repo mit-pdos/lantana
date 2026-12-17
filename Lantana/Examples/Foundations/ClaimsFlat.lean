@@ -10,17 +10,12 @@ public import Lantana.BaseLogic.Flat
 /-! # Claims at the flat model
 
 The claims of `Lantana/Examples/Foundations/Claims.lean` at the flat model of the logic
-(`Lantana/BaseLogic/Flat.lean`), which has no rank: the propositions of a flat world over the
-cameras `GS` whose registry has one label. The decoder at a knowledge `G` reads that label as
-`□ G ()` by definition (`flatDec`), so the equation that the abstract example asks of the decoder
-holds by `rfl` at every knowledge (`flatDec_read`). The knowledge that holds the handle of the
-invariant is consistent (`flat_consistent`), and a thread runs the loop at the decoder at what is
-known (`flat_loop_lwp`).
-
-The statements are closed in the model: no hypothesis about the propositions or the decoder
-remains. The language, its pure step and the ghost state of the program logic stay parameters:
-the language rules that are common are those of an abstract language, and the adequacy of `lWP`
-is stated over the tower. -/
+(`Lantana/BaseLogic/Flat.lean`), which has no rank. The decoder at a knowledge reads the one label
+as the claim of the knowledge by definition, so the equation that the abstract example asks of
+the decoder holds by `rfl`, and a thread runs the loop at the decoder at what is known. The
+statements are closed in the model; the language, its pure step and the ghost state of the
+program logic stay parameters, since the adequacy of `lWP` is stated over the tower.
+See `docs/program-logic.md`, §2.5. -/
 
 @[expose] public noncomputable section
 
@@ -39,7 +34,6 @@ abbrev Logic (GS : GSig.{u}) : Type u := FlatProp (GRes GS) Unit
 abbrev flatDec {GS : GSig.{u}} (G : Unit → Logic GS) : DecGS (Logic GS) Unit :=
   ⟨fun _ => iprop(□ G ())⟩
 
-/-- The decoder reads the label as the claim, by definition. -/
 theorem flatDec_read {GS : GSig.{u}} (G : Unit → Logic GS) :
     (flatDec G).dec () = iprop(□ G ()) :=
   rfl
@@ -64,7 +58,7 @@ theorem flat_consistent :
     (fun _ => intuitionistically_elim) ς loop hloop hkeep hng N
 
 include hkeep hng N in
-/-- **The loop runs at the flat model**, at the decoder at what is known. -/
+/-- The loop runs at the flat model, at the decoder at what is known. -/
 theorem flat_loop_lwp (i : ThreadId) :
     letI := flatDec ((loopClaims flatDec ς loop hloop).known s ∅)
     ς i loop ∗ thCarriers i ∅ ⊢ lWP loop @ s; i; ⊤ {{ (fun _ => iprop(True)) }} :=

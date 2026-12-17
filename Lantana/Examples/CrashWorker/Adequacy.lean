@@ -9,10 +9,11 @@ public import Lantana.Examples.CrashWorker.Reviver
 
 /-! # A language whose threads crash: the closed systems and their liveness
 
-`adequacy` and `revive_adequacy`: on every fairly scheduled behavior of
-`[work N, kill]` and of `[work N, kill, revive]`, started alive, eventually the worker has
-finished or is crashed. The worker's obligations, `k` and a chain of any length below it, are
-allocated by `worker_obligations_alloc` and `chain_alloc`. See `docs/adequacy.md`, §6.
+On every fairly scheduled behavior of `[work N, kill]` and of `[work N, kill, revive]`, started
+alive, eventually the worker has finished or is crashed. The worker's obligations are `k` and a
+chain of any length below it. See `docs/adequacy.md`, §6.
+
+Main statements: `adequacy`, `revive_adequacy`.
 -/
 
 @[expose] public noncomputable section
@@ -51,8 +52,6 @@ theorem guar_finallyI (k : OblId) :
   exact IntoGuarAt.into_guar
 
 omit [InvGS GF] [CrashGS GF] in
-/-- An obligation whose children predicate is at hand is not one of a set whose children
-predicates are at hand. -/
 theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : OblId → IProp GF) :
     oblKids k c ∗ ([∗set] j ∈ T, Φ j ∗ oblKids j (kids j)) ⊢
       ⌜k ∉ T⌝ ∗ oblKids k c ∗ [∗set] j ∈ T, Φ j ∗ oblKids j (kids j) := by
@@ -65,8 +64,6 @@ theorem kids_fresh (k : OblId) (c T : OblIds) (kids : OblId → OblIds) (Φ : Ob
     ipureintro
     exact hk
 
-/-- The finally and the children of a new obligation `k`, with those of `T`, make those of
-`{k} ∪ T`. -/
 theorem obligations_insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds} (hk : k ∉ T) :
     finallyI (oblN.@k) k 1 doneOrCrashed ∗ oblKids k c ∗
       ([∗set] j ∈ T, finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j (kids j)) ⊢@{IProp GF}
@@ -150,7 +147,6 @@ theorem worker_obligations_alloc (N m : Nat) :
   iexact Fk
 
 omit [InvGS GF] [ModelGS Empty GF] in
-/-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
   have h : ⊢@{IProp GF} _ := ghost_var_split (CrashGS.varName GF) (b, f)
@@ -162,8 +158,6 @@ theorem stVar_halves (b f : Bool) :
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
 omit [InvGS GF] [ModelGS Empty GF] in
-/-- The state interpretation of an initial configuration: the worker, then threads that are not
-workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)
     (hrest : ∀ (j n : Nat), rest[j]? ≠ some (Exp.work n)) :
     stVar (GF := GF) (Qp.half 1) true false ⊢ crashInterp true (.work N :: rest) := by
@@ -278,9 +272,9 @@ theorem init_revive (N m : Nat) :
 
 end Init
 
-/-- **Liveness of `[work N, kill]`.** On every behavior from the initial configuration, started
-alive, on which the active threads are fairly scheduled, eventually the worker has finished or is
-crashed. -/
+/-- Liveness of `[work N, kill]`: on every behavior from the initial configuration, started alive,
+on which the active threads are fairly scheduled, eventually the worker has finished or is crashed.
+-/
 theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tpKill N, true)) :
     finishedOrCrashed τ := by
@@ -299,9 +293,9 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   iapply init N N $$ Hv HT
 
-/-- **Liveness of `[work N, kill, revive]`.** On every behavior from the initial configuration,
-started alive, on which the active threads are fairly scheduled, eventually the worker has
-finished or is crashed. -/
+/-- Liveness of `[work N, kill, revive]`: on every behavior from the initial configuration, started
+alive, on which the active threads are fairly scheduled, eventually the worker has finished or is
+crashed. -/
 theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tpRevive N, true)) :
     finishedOrCrashed τ := by
