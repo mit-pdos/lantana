@@ -24,7 +24,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 /-- The run of the task `f a` of the depth `d` that discharges `K` with a unit of `d` at the layer
 `Lt`, by a thread of the bill `bill`, from the parent `parent` of the task's obligations with the
 children `kids`, in the context `ctx`. -/
-structure Run where
+structure UnitRun where
   Lt : Layer
   d : Depth
   f : Val
@@ -41,7 +41,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /-- The claims of the runs of tasks with units, at the decoder of the world and at `⊤`: a run has
 the precondition and the postcondition of `taskAt`. -/
-def claims : lwp.Claims Exp Val (IProp GF) GF.Labels Run where
+def claims : lwp.Claims Exp Val (IProp GF) GF.Labels UnitRun where
   dec _ := inferInstance
   mask _ := ⊤
   expr c := hl(v(&c.f) v(&c.a))
