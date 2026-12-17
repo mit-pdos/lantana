@@ -147,10 +147,10 @@ theorem leadsTo_or_powerOff_of_leadsTo_or_gen_lt (hbeh : isBehavior τ) {g : Nat
     exact ⟨k, hk, .inr hp⟩
 
 /-- The queue shrinks only by a pop that emits. -/
-theorem always_lt_length_openBytes_of_queue_ne_nil (hbeh : isBehavior τ) (g e : Nat) :
-    (TrProp.stateEvents fun σ es _ => σ.Live g ∧ (openBytes es).length = e ∧ σ.m.queue ≠ []) τ →
+theorem always_lt_length_openBytes_of_queue_ne_nil (hbeh : isBehavior τ) (g n : Nat) :
+    (TrProp.stateEvents fun σ es _ => σ.Live g ∧ (openBytes es).length = n ∧ σ.m.queue ≠ []) τ →
       (□ₜ TrProp.stateEvents fun σ es _ =>
-        σ.Live g → σ.m.queue = [] → e < (openBytes es).length) τ := by
+        σ.Live g → σ.m.queue = [] → n < (openBytes es).length) τ := by
   rintro ⟨hl, rfl, hq⟩ k hk hlk hqk
   rcases live_or_gen_lt_of_isBehavior hbeh hl hk with ⟨-, -, h⟩ | ⟨hg, -⟩
   · change (τ.seq k).cfg.2.m.queue = [] at hqk

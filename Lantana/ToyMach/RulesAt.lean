@@ -237,9 +237,9 @@ theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh := by
 
 /-- A load with a fairness witness of `visible i t`: the load grants it, or it reads an older store
 and the witness gets a credit. -/
-theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {kw : FairWitId}
-    (he : c (.visible i t) = e) (ht : t < l₀.length) :
-    storesSnap γs l₀ ⊢@{PROP} Fair.wit kw (.visible i t) e -∗
+theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t n : Nat} {l₀ : List Nat} {kw : FairWitId}
+    (hc : c (.visible i t) = n) (ht : t < l₀.length) :
+    storesSnap γs l₀ ⊢@{PROP} Fair.wit kw (.visible i t) n -∗
       (|={⊤,∅}=> ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗
         (⌜t ≤ t'⌝ ∨ ⌜t' < t⌝ ∗ Fair.cred kw 1) ={∅,⊤}=∗
           wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
@@ -285,11 +285,11 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     iframe Hc Hwp
     iapply eraMirror_join $$ Hs Hr Hq
   · have hlt : t' < t := Nat.lt_of_not_le htt
-    have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.visible i t) e
+    have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.visible i t) n
     rw [hmoves.visible_eq_drop t hn hlt] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := ThOwns i) (f := .visible i t) ⟨rfl, nofun⟩
-      ((loadCounts_visible_of_lt hlt).trans he) kw $$ [Hc HO] with ⟨Hc, Hcr⟩
+      ((loadCounts_visible_of_lt hlt).trans hc) kw $$ [Hc HO] with ⟨Hc, Hcr⟩
     · iframe Hc HO
     imod H $$ %σ.m.stores %t' %v %hv Hsn' [Hcr] with Hwp
     · iright
@@ -399,8 +399,8 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
 /-- The device's loop head with a fairness witness of `arm i`, paid by a large unit of each
 obligation: the device takes its pop arm and the payment comes back, or it stays, spends the
 payment, and the witness gets a credit. -/
-theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
-    Fair.wit kw (.arm i) e ⊢@{PROP} Obl.fuels B ℵ -∗
+theorem wpDevAt_top_wit_acc {n : Nat} {kw : FairWitId} (hc : c (.arm i) = n) :
+    Fair.wit kw (.arm i) n ⊢@{PROP} Obl.fuels B ℵ -∗
       (|={⊤,∅}=> ((Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
         (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
       wpDevAt γs g i c B .top rh gh := by
@@ -434,10 +434,10 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     have hm := hmoves mv hmv
     have hp : ¬ (Expr.dev g .top = Expr.dev g .pop) := nofun
     rw [hm.counts_eq_of_not_pop hp c]
-    have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.arm i) e
+    have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.arm i) n
     rw [hm.arm_eq_drop hp] at hO
     ihave HO := hO $$ Hw HO
-    icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .arm i) rfl he
+    icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .arm i) rfl hc
       kw $$ [Hc HO] with ⟨Hc, Hcr⟩
     · iframe Hc HO
     icases H with ⟨-, K⟩

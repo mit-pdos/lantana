@@ -110,16 +110,16 @@ macro "gas_jump " colGt h:ident : tactic =>
 
 /-! ## The device -/
 
-/-- The device's loop head with a fairness witness of `arm i`, allocated at its count `e`, with a
+/-- The device's loop head with a fairness witness of `arm i`, allocated at its count `n`, with a
 paid `.large`: the device takes its pop arm, with one more grant of `arm i`; or it stays at its loop
 head, and the witness gets a credit. -/
-theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
-    Fair.wit kw (.arm i) e ⊢@{PROP} Budget.paid B L .large -∗
+theorem wpDevAt_top_wit_acc {n : Nat} {kw : FairWitId} (hc : c (.arm i) = n) :
+    Fair.wit kw (.arm i) n ⊢@{PROP} Budget.paid B L .large -∗
       (|={⊤,∅}=> ((|={∅,⊤}=> wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
         (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
       wpDevAt γs g i c B .top rh gh := by
   iintro #Hw HP H
-  iapply ToyMach.wpDevAt_top_wit_acc he $$ Hw [HP]
+  iapply ToyMach.wpDevAt_top_wit_acc hc $$ Hw [HP]
   · iapply Budget.paid_large $$ HP
   imod H with H
   imodintro

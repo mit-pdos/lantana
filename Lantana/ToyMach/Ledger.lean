@@ -218,22 +218,22 @@ open Iris.Std in
 def Covers (P : OblMap (Layer × Measure)) (B : OblIds) : Prop :=
   ∀ k ∈ B, ∃ ℓ, PartialMap.get? P k = some (ℓ, 1)
 
-/-- A fairness witness of `progress j` at the count `e`, with a package that releases one unit of
+/-- A fairness witness of `progress j` at the count `n`, with a package that releases one unit of
 each obligation of `B` per credit. -/
-def hartWit (j : ThreadId) (e : Nat) (B : OblIds) : PROP :=
+def hartWit (j : ThreadId) (n : Nat) (B : OblIds) : PROP :=
   iprop(∃ (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure)),
-    Fair.wit kw (.progress j) e ∗ Fair.fuels kw α P ∗ ⌜Covers P B⌝)
+    Fair.wit kw (.progress j) n ∗ Fair.fuels kw α P ∗ ⌜Covers P B⌝)
 
-/-- The fairness part of hart `j`'s entry at the bill `B`: the count `e` of `progress j`, a reserve
-of one unit of each obligation of `B`, and a witness of `progress j` at `e` with its package, or
+/-- The fairness part of hart `j`'s entry at the bill `B`: the count `n` of `progress j`, a reserve
+of one unit of each obligation of `B`, and a witness of `progress j` at `n` with its package, or
 the fuel of the next package. -/
 def hartFair (j : ThreadId) (B : OblIds) : PROP :=
-  iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
-    (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
+  iprop(∃ n : Nat, Fair.count (.progress j) n ∗ Obl.fuels B 1 ∗
+    (hartWit j n B ∨ Obl.fuels B (1 * ▽)))
 
 /-- The fairness part with a witness at the count, as it is in front of a step. -/
 def hartFresh (j : ThreadId) (B : OblIds) : PROP :=
-  iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗ hartWit j e B)
+  iprop(∃ n : Nat, Fair.count (.progress j) n ∗ Obl.fuels B 1 ∗ hartWit j n B)
 
 
 
@@ -465,11 +465,11 @@ theorem hartFair_erase (j : ThreadId) (B : OblIds) (k : OblId) :
   · iright
     iapply Obl.fuels_erase $$ Hf
 
-theorem hartFair_empty (j : ThreadId) (e : Nat) :
-    Fair.count (PROP := PROP) (.progress j) e ⊢ hartFair j ∅ := by
+theorem hartFair_empty (j : ThreadId) (n : Nat) :
+    Fair.count (PROP := PROP) (.progress j) n ⊢ hartFair j ∅ := by
   unfold hartFair
   iintro Hc
-  iexists e
+  iexists n
   iframe Hc
   isplitr
   · iapply Obl.fuels_empty
@@ -478,30 +478,30 @@ theorem hartFair_empty (j : ThreadId) (e : Nat) :
 
 /-- The count of `progress i` comes from the hart's entry, the other counts from its weakest
 precondition. -/
-theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
-    Fair.count (PROP := PROP) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
+theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (n : Nat) :
+    Fair.count (PROP := PROP) (.progress i) n ∗ Fair.countsOn (ThOwns i) c ⊢
       Fair.countsOn (fun f : Idx => f.owner = i)
-        (fun f => if f = .progress i then e else c f) :=
+        (fun f => if f = .progress i then n else c f) :=
   Fair.countsOn_insert (S := fun f : Idx => f.owner = i) rfl (by simp)
     (fun g hg => by simp [hg])
 
-theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
+theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (n : Nat) :
     Fair.countsOn (PROP := PROP) (fun f : Idx => f.owner = i)
-        (fun f => (if f = .progress i then e else c f) + d f) ⊢
-      Fair.count (.progress i) (e + d (.progress i)) ∗
+        (fun f => (if f = .progress i then n else c f) + d f) ⊢
+      Fair.count (.progress i) (n + d (.progress i)) ∗
         Fair.countsOn (ThOwns i) (fun f => c f + d f) := by
   refine (Fair.countsOn_take (S := fun f : Idx => f.owner = i) (f := .progress i) rfl).1.trans
     (sep_mono (BiEntails.of_eq (by simp)).1 (Fair.countsOn_congr (fun _ => Iff.rfl) ?_).1)
   intro g hg
   simp [hg.2]
 
-theorem count_grants_zero {i : ThreadId} {e : Nat} {d : Idx → Nat} (h : d (.progress i) = 0) :
-    Fair.count (PROP := PROP) (.progress i) (e + d (.progress i)) ⊢
-      Fair.count (.progress i) e := by
+theorem count_grants_zero {i : ThreadId} {n : Nat} {d : Idx → Nat} (h : d (.progress i) = 0) :
+    Fair.count (PROP := PROP) (.progress i) (n + d (.progress i)) ⊢
+      Fair.count (.progress i) n := by
   rw [h, Nat.add_zero]
 
 theorem hartFair_count (j : ThreadId) (B : OblIds) :
-    hartFair (PROP := PROP) j B ⊢ ∃ e, Fair.count (.progress j) e := by
+    hartFair (PROP := PROP) j B ⊢ ∃ n, Fair.count (.progress j) n := by
   unfold hartFair
   iintro ⟨%e, Hc, -, -⟩
   iexists e

@@ -166,8 +166,8 @@ section HartFair
 
 variable {GF : WorldSig} [ModelGS Idx GF]
 
-instance hartWit_hasRank (j : ThreadId) (e : Nat) (B : OblIds) :
-    HasRank (hartWit j e B : IProp GF) Rank.zero := by
+instance hartWit_hasRank (j : ThreadId) (n : Nat) (B : OblIds) :
+    HasRank (hartWit j n B : IProp GF) Rank.zero := by
   unfold hartWit
   infer_instance
 
