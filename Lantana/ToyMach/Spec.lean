@@ -234,11 +234,14 @@ def resvSafe : TrProp (EventCfg Expr State Event) :=
 def SecHalted (g : Nat) (tp : ThreadPool Expr) : Prop :=
   tp[3 * g + 2]? = some (Expr.hart g .secondary .halt)
 
+/-- The power is off. -/
+def powerOff : TrProp (EventCfg Expr State Event) := TrProp.state fun σ _ => σ.pow = false
+
 /-- Whenever the power is on in generation `g`, eventually the secondary of generation `g` has
 halted or the power is off; for every `g`. -/
 def secHaltsLive : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g, ((TrProp.state fun σ _ => σ.Live g) ⇝ₜ
-    (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ TrProp.state fun σ _ => σ.pow = false)) τ
+    (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ powerOff)) τ
 
 /-- Whenever era `g` is live and has sent more than `n` bytes (those it has emitted and those in
 its queue), eventually it has emitted more than `n` bytes or the power is off; for every `g` and
@@ -247,7 +250,24 @@ def bytesLive : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g n, ((TrProp.stateEvents fun σ es _ =>
       σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
     ⇝ₜ ((TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length) ∨ₜ
-      TrProp.state fun σ _ => σ.pow = false)) τ
+      powerOff)) τ
+
+/-! ## Where the power eventually stays on -/
+
+/-- From some position on, the power is never off. -/
+def powerStaysOn : TrProp (EventCfg Expr State Event) := ◇ₜ □ₜ ¬ₜ powerOff
+
+/-- `secHaltsLive` without "or the power is off": whenever the power is on in generation `g`,
+eventually the secondary of generation `g` has halted; for every `g`. -/
+def secHaltsPlain : TrProp (EventCfg Expr State Event) :=
+  ∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp
+
+/-- `bytesLive` without "or the power is off": whenever era `g` is live and has sent more than `n`
+bytes, eventually it has emitted more than `n` bytes; for every `g` and `n`. -/
+def bytesPlain : TrProp (EventCfg Expr State Event) :=
+  ∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
+      σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
+    ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length
 
 /-! ## The initial configuration -/
 

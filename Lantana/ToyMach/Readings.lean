@@ -53,7 +53,7 @@ or, at the current generation `g`, the reservation's fact of era `g` and the rea
 `g`'s group hold from here on. -/
 def toySpec : TrProp (EventCfg Expr State Event) :=
   TrProp.stateEvents (fun _ es _ => EventsWellFormed es) ∧ₜ
-    (TrProp.state (fun σ _ => σ.pow = false) ∨ₜ
+    (powerOff ∨ₜ
       ∃ₜ g : Nat, TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ
         □ₜ (eraReadings g).spec)
 

@@ -321,8 +321,7 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       exact ⟨g, none, h⟩
     · ipureintro
       exact ⟨g, some bs, h⟩
-  have h2 : ⊢@{IProp GF} iprop(eventsVar es ∗ ⌜EraBytes es g none⌝) ⊨ₜ
-      TrProp.state (fun σ _ => σ.pow = false) := by
+  have h2 : ⊢@{IProp GF} iprop(eventsVar es ∗ ⌜EraBytes es g none⌝) ⊨ₜ powerOff := by
     refine guarAt_state _ _ fun σ es' tp => ?_
     rw [stateInterp_eq]
     iintro ⟨⟨%hS, Hm, Hl⟩, He, %h⟩

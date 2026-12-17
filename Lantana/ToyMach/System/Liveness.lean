@@ -60,11 +60,7 @@ theorem toy_corollary (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavio
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
-    (◇ₜ ((∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp) ∧ₜ
-      ∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
-          σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
-        ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ :=
+    (hon : powerStaysOn τ) : (◇ₜ (secHaltsPlain ∧ₜ bytesPlain)) τ :=
   have ⟨_, _, _, h₄, h₅⟩ := toy_theorem τ hbeh hfair hhold hpos hinit
   eventually_plain_of_live h₄ h₅ hon
 

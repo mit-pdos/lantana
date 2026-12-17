@@ -42,7 +42,7 @@ theorem leadsTo_pop_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOver �
       ⇝ₜ ((TrProp.stateEvents fun σ es _ =>
           σ.Live g ∧ e < (openBytes es).length ∧
             n < (openBytes es).length + σ.m.queue.length) ∨ₜ
-        TrProp.state fun σ _ => σ.pow = false)) τ := by
+        powerOff)) τ := by
   have h₁ := TrProp.leadsTo_mono (P' := TrProp.stateEvents fun σ es _ =>
       σ.Live g ∧ (openBytes es).length = e ∧ n < (openBytes es).length + σ.m.queue.length)
     (fun _ ⟨hl, he, hs⟩ => ⟨hl, he, List.ne_nil_of_length_pos (by omega)⟩)
@@ -69,7 +69,7 @@ theorem leadsTo_emitted_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOv
     ((TrProp.stateEvents fun σ es _ =>
         σ.Live g ∧ e ≤ (openBytes es).length ∧ n < (openBytes es).length + σ.m.queue.length)
       ⇝ₜ ((TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length) ∨ₜ
-        TrProp.state fun σ _ => σ.pow = false)) τ := by
+        powerOff)) τ := by
   induction k generalizing e with
   | zero =>
     exact TrProp.leadsTo_iff.mpr fun m _ ⟨hl, he, _⟩ => ⟨m, Nat.le_refl _, .inl ⟨hl, by omega⟩⟩
@@ -91,11 +91,8 @@ theorem bytesLive_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOver τ)
     (TrProp.subset_refl _) τ (leadsTo_emitted_of_devPopsOrOver hbeh h (n + 1) 0 (by omega))
 
 /-- `bytesLive` in the plain form, where the power eventually stays on. -/
-theorem eventually_forall_leadsTo_of_bytesLive (h : bytesLive τ)
-    (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
-    (◇ₜ (∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
-        σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
-      ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ := by
+theorem eventually_forall_leadsTo_of_bytesLive (h : bytesLive τ) (hon : powerStaysOn τ) :
+    (◇ₜ bytesPlain) τ := by
   obtain ⟨m, hm, h'⟩ := TrProp.eventually_iff.mp
     (TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or τ
       ⟨fun p : Nat × Nat => h p.1 p.2, hon⟩)

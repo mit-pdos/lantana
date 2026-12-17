@@ -34,7 +34,7 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     (□ₜ toySpec) ⊆ secHaltsOrOver := by
   intro τ h g
   refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings g')
-    (D := TrProp.state fun σ _ => σ.pow = false) (fun g' => TrProp.state fun σ _ => σ.gen = g')
+    (D := powerOff) (fun g' => TrProp.state fun σ _ => σ.gen = g')
     ?_ ?_ τ (TrProp.always_mono ?_ τ h)
   · rintro τ' ⟨hD, hT⟩
     have hD : τ'.now.cfg.2.pow = false := hD
@@ -64,7 +64,7 @@ theorem always_toySpec_external_subset_devPopsOrOver :
     (□ₜ toySpec) ⊆ devPopsOrOver := by
   intro τ h g e
   refine CrashRegistry.leadsTo_of_groups (fun g' => eraReadings g')
-    (D := TrProp.state fun σ _ => σ.pow = false) (fun g' => TrProp.state fun σ _ => σ.gen = g')
+    (D := powerOff) (fun g' => TrProp.state fun σ _ => σ.gen = g')
     ?_ ?_ τ (TrProp.always_mono ?_ τ h)
   · rintro τ' ⟨hD, hT, -⟩
     have hD : τ'.now.cfg.2.pow = false := hD
@@ -96,19 +96,13 @@ theorem secHaltsLive_of_secHaltsOrOver (hbeh : isBehavior τ) (h : secHaltsOrOve
   fun g => leadsTo_or_powerOff_of_leadsTo_or_gen_lt hbeh (TrProp.subset_refl _) (h g)
 
 /-- `secHaltsLive` in the plain form, where the power eventually stays on. -/
-theorem eventually_forall_leadsTo_of_secHaltsLive (h : secHaltsLive τ)
-    (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
-    (◇ₜ (∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ
-      TrProp.state fun _ tp => SecHalted g tp)) τ :=
+theorem eventually_forall_leadsTo_of_secHaltsLive (h : secHaltsLive τ) (hon : powerStaysOn τ) :
+    (◇ₜ secHaltsPlain) τ :=
   TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or τ ⟨h, hon⟩
 
 /-- `secHaltsLive` and `bytesLive` in the plain form, where the power eventually stays on. -/
-theorem eventually_plain_of_live (h₄ : secHaltsLive τ) (h₅ : bytesLive τ)
-    (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
-    (◇ₜ ((∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp) ∧ₜ
-      ∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
-          σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
-        ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ := by
+theorem eventually_plain_of_live (h₄ : secHaltsLive τ) (h₅ : bytesLive τ) (hon : powerStaysOn τ) :
+    (◇ₜ (secHaltsPlain ∧ₜ bytesPlain)) τ := by
   obtain ⟨m, hm, h⟩ := TrProp.eventually_iff.mp
     (TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or (C := EventCfg Expr State Event)
       (α := Nat ⊕ (Nat × Nat))
