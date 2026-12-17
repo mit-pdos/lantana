@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Examples.Model.Inv.Flat
-public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 

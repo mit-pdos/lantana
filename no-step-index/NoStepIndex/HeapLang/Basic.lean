@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
-public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.Lib.Heap.Heap
 public import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation

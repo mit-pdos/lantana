@@ -127,7 +127,6 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   `WithNative`), saved propositions.
 - `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
   and a decoder that fits below one, the invariant at a label and at a native label.
-- `Model/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
   a well-founded order (`Strata.lean`); the monotone case and a measure.
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
@@ -151,6 +150,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
   rules; the calls alone as a family of claims (`CallsView.lean`), replacement at the calls, the
   import of the call claims of a lower level (`Import.lean`).
+- `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on.
+  `Lib/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `HeapLang/`: the instance: the state interpretation and the notation `l ↦ v` (`Basic.lean`),
   the laws of the heap and of fork (`Laws.lean`), evaluation contexts by instance search
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy
@@ -211,7 +212,7 @@ Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants
   namespace, and its body only when it is closed.
 
 Invariants, in the tower and on a flat world, in `Model/InvTower/` and
-`Examples/Model/Inv/Flat.lean`, and the heap, in `Model/Heap/HeapTower.lean`:
+`Examples/Model/Inv/Flat.lean`, and the heap, in `Lib/Heap/HeapTower.lean`:
 
 - `instRegistry`: the registry of the tower, at any family of labels; a name of rank r takes a
   label of rank r.
@@ -712,8 +713,9 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 
 1. the build, with no warning and no `sorry`, so with no finding of the linters that
    `lakefile.toml` switches on;
-2. the layering (`scripts/check-layers.py`): the model reaches no program logic, the program logic
-   no object language, each directory imports exactly its row of the table, `Model/Knowledge/`
+2. the layering (`scripts/check-layers.py`): the model and the libraries of `Lib/` reach no
+   program logic, the model and the program logic no library of `Lib/`, the program logic no
+   object language, each directory imports exactly its row of the table, `Model/Knowledge/`
    assumes no monotonicity outside its monotone case and the comparison of a monotone map with
    the envelope (`le_env_of_monotone`), the two foundations stay apart, the root files import
    every module, and every file is a module of the form of "Conventions";

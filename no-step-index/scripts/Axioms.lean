@@ -51,7 +51,7 @@ def mainTheorems : Array Name := #[
   -- `Examples/Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
   ``NoStepIndex.Inv.Flat.instRegistry,
-  -- the heap, a component of the base (`Model/Heap/HeapTower.lean`)
+  -- the heap, a component of the base (`Lib/Heap/HeapTower.lean`)
   ``NoStepIndex.instHeapG,
   -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
   -- (`Model/Knowledge/`)

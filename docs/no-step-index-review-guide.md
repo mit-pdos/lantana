@@ -9,7 +9,7 @@ Read `no-step-index/README.md` first, then `docs/two-foundations.md`, the design
 glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 - **Order.** The core, then the examples. In the core: the model, the program logic, the
-  instance `HeapLang/`, each from the directories that use neither foundation through ranks and
+  libraries `Lib/`, the instance `HeapLang/`, each from the directories that use neither foundation through ranks and
   knowledge to their combination and the formula layer, and last the root `Core.lean`; a
   directory imports only directories listed before it. Among the examples, three directories
   import one another: two of them have a second heading, "continued", with the file that needs
@@ -31,7 +31,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 80 | 14400 |
+| the core | 80 | 14403 |
 | the examples | 74 | 10673 |
 | marked ★ | 29 | 6033 |
 
@@ -130,16 +130,6 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Below.lean` | 179 | ★ What lives over the names below a rank fits at it: tags, invariants, world satisfaction at a decoder that fits below it, and masked updates (`DecBelow`, `fits_fupd`). So such an update can be stored at that rank. |
 | `Invariants.lean` | 234 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 65 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
-
-### `Model/Heap/` (3 files, 651 lines)
-
-*ranks*; `HeapCam.lean` and `Heap.lean` use neither foundation. The heap, ghost state in the base.
-
-| File | Lines | What it is for |
-|---|---|---|
-| `HeapCam.lean` | 335 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
-| `Heap.lean` | 118 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
-| `HeapTower.lean` | 198 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
 
 ### `Model/Knowledge/` (7 files, 576 lines)
 
@@ -261,7 +251,22 @@ knowledge, and a known call runs by the consistency of the call part of what is 
 | `Replacement.lean` | 119 | Replacement at the calls: what is known with each call claim replaced by its plain weakest precondition (`Theory.plainKnown`). A predicate that moves along a polarity is withdrawn to it and deposited back, with a bridge at the call claims of one sign (`Theory.withdraw`). |
 | `Import.lean` | 171 | Importing call claims from a lower level (`Level.promoteCall`): a promoted claim reads as below and runs above. With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
 
-## 3. HeapLang, and the root of the core
+## 3. The libraries
+
+`Lib/` holds libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
+the heap.
+
+### `Lib/Heap/` (3 files, 651 lines)
+
+*ranks*; `HeapCam.lean` and `Heap.lean` use neither foundation. The heap, ghost state in the base.
+
+| File | Lines | What it is for |
+|---|---|---|
+| `HeapCam.lean` | 335 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
+| `Heap.lean` | 118 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
+| `HeapTower.lean` | 198 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
+
+## 4. HeapLang, and the root of the core
 
 ### `HeapLang/` (7 files, 1126 lines)
 
@@ -278,16 +283,16 @@ core imports none of it.
 | `HeapLang.lean` | 22 | HeapLang in the program logic as one import: the weakest preconditions and the five files above, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It declares nothing. |
 | `Adequacy.lean` | 87 | ★ Adequacy of HeapLang programs from the empty heap, over the heap and any first-order ghost state: safety (`pwp_adequacy_heap`) and termination (`twp_total_heap`). The program parameters fit at the least rank (`heapLangProgramRank`), as rank inference asks. |
 
-### The root (1 file, 109 lines)
+### The root (1 file, 112 lines)
 
 `Core.lean` imports the core, the files above. `NoStepIndex.lean`, beside the directory,
 imports `Core.lean` and the examples.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Core.lean` | 109 | The core as one import: the modules of the model, the program logic and HeapLang, grouped by foundation from the base through stratification, consistent knowledge and their combination to the formula layer and the instance. Its build leaves out the examples. |
+| `Core.lean` | 112 | The core as one import: the modules of the model, the program logic and HeapLang, grouped by foundation from the base through stratification, consistent knowledge and their combination to the formula layer and the instance. Its build leaves out the examples. |
 
-## 4. The examples
+## 5. The examples
 
 Each file tests one mechanism; a closed program ends in a theorem of safety, termination or
 result. `Examples/Model/` reaches no language. The two directories `Foundations/` use each

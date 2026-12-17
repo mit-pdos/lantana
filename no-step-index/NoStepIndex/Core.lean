@@ -2,7 +2,7 @@ module
 
 -- The base, which uses neither foundation: fixed points, the logic of predicates on a resource
 -- algebra and the predicates of a knowledge that move along a polarity, invariants over an abstract
--- registry, the algebra of the heap, coinduction up to a closure, the weakest precondition
+-- registry, coinduction up to a closure, the weakest precondition
 public import NoStepIndex.Model.Order.Lattice
 public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
@@ -17,8 +17,6 @@ public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Cell
 public import NoStepIndex.Model.Inv.Cells
-public import NoStepIndex.Model.Heap.HeapCam
-public import NoStepIndex.Model.Heap.Heap
 public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
@@ -31,7 +29,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
--- and saved propositions; invariants, the heap and the weakest precondition in the tower
+-- and saved propositions; invariants and the weakest precondition in the tower
 public import NoStepIndex.Model.Tower.Rank
 public import NoStepIndex.Model.Tower.World
 public import NoStepIndex.Model.Tower.Fits
@@ -47,7 +45,6 @@ public import NoStepIndex.Model.InvTower.Registry
 public import NoStepIndex.Model.InvTower.Below
 public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Model.InvTower.FUpdLe
-public import NoStepIndex.Model.Heap.HeapTower
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
 -- monotone case and a measure; claims and their closing, their positions, replacement at a family
@@ -88,6 +85,11 @@ public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.ProgramLogic.Formula.CallsView
 public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
+-- The libraries on the theory, which no theorem of the model or of the program logic rests on:
+-- the heap, its algebra, its interface and its model in the tower
+public import NoStepIndex.Lib.Heap.HeapCam
+public import NoStepIndex.Lib.Heap.Heap
+public import NoStepIndex.Lib.Heap.HeapTower
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
@@ -99,11 +101,12 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The core
 
-The modules of `Model/`, `ProgramLogic/` and `HeapLang/`, in the order of
+The modules of `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in the order of
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
 consistent knowledge (§3); their combination (§4); above it (§5), the formula layer, the stored
-updates and the calls; and the instance, HeapLang. Each group before the instance holds modules
-that use its foundation, as `scripts/check-layers.py` computes it (rule R6): the base neither,
-the next two one each, and the others both, so a directory may be split between groups.
-`lake build NoStepIndex.Core` builds the core without the examples.
+updates and the calls; the libraries on the theory, the heap; and the instance, HeapLang. Each
+group before the libraries holds modules that use its foundation, as `scripts/check-layers.py`
+computes it (rule R6): the base neither, the next two one each, and the others both, so a
+directory may be split between groups. `lake build NoStepIndex.Core` builds the core without the
+examples.
 -/

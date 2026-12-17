@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Model.Ghost.Saved
-public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 

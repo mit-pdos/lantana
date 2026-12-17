@@ -4,17 +4,19 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
-# The package has five parts: the model (Model/, up to the formula layer and the stored updates
+# The package has six parts: the model (Model/, up to the formula layer and the stored updates
 # of Model/Formula/), the program logic (ProgramLogic/, up to the library of the calls of
-# ProgramLogic/Formula/), the instance (HeapLang/), and the examples of the model (Examples/Model/)
-# and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the import lines,
+# ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or ProgramLogic/
+# rests on (Lib/: the heap), the instance (HeapLang/), and the examples of the model
+# (Examples/Model/) and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the import lines,
 # transitively; the imports of a module of a dependency are read from its source under
 # ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
-#   R1  No module of Model/ reaches a module of ProgramLogic/ or HeapLang/, nor Iris.ProgramLogic*
-#       or Iris.HeapLang*.
+#   R1  No module of Model/ or Lib/ reaches a module of ProgramLogic/ or HeapLang/, nor
+#       Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model may use Lib/; no
+#       module of Model/ or ProgramLogic/ reaches a module of Lib/.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
 #       of ProgramLogic/ reaches Iris.ProgramLogic.Language, except those of
 #       ProgramLogic/Coinduction/.
@@ -37,7 +39,7 @@
 #       Modules/ listed as common (a contract, a client, a provider) is checked to use neither
 #       foundation: it is proved at an abstract program logic, and sees no rank and no knowledge.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Model/,
-#       ProgramLogic/ and HeapLang/, and nothing else; NoStepIndex.lean imports
+#       ProgramLogic/, Lib/ and HeapLang/, and nothing else; NoStepIndex.lean imports
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
@@ -53,7 +55,7 @@
 # its row does not name, or names one that none of its modules imports.  The table is on direct
 # imports; since it holds of every module, it holds transitively.  The foundation of a directory
 # of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
-# algebra of the heap in Model/Heap/).  The script prints the table with the number of modules of
+# algebra of the heap in Lib/Heap/).  The script prints the table with the number of modules of
 # each directory, then the foundations that the modules of each directory use, then the listed
 # directories.
 #
@@ -73,7 +75,6 @@ TABLE = {
     "Model/Tower": ("ranks", {"Model/Order", "Model/Logic"}),
     "Model/Ghost": ("ranks", {"Model/Tower"}),
     "Model/InvTower": ("ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
-    "Model/Heap": ("ranks", {"Model/Tower", "Model/Ghost"}),
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/Logic", "Model/InvTower", "Model/Knowledge",
@@ -87,7 +88,8 @@ TABLE = {
                                            "Model/Combined"}),
     "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
                                           "Model/Formula"}),
-    "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
+    "Lib/Heap": ("ranks", {"Model/Tower", "Model/Ghost"}),
+    "HeapLang": ("ranks", {"Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
 }
@@ -352,12 +354,16 @@ for mod in package:
     in_pkg = {m: directory(m) for m in reach if m in pkg}
     lang = language(reach)
     heap = [m for m in lang if under(m, "Iris.HeapLang")]
-    if d.startswith("Model/"):
+    if d.split("/")[0] in ("Model", "Lib"):
         for m, e in sorted(in_pkg.items()):
             if e and (e.startswith("ProgramLogic/") or e == "HeapLang"):
                 bad.append(f"R1: {mod} reaches {m} ({e})")
         if lang:
             bad.append(f"R1: {mod} reaches {lang[0]}")
+    if d.split("/")[0] in ("Model", "ProgramLogic"):
+        for m, e in sorted(in_pkg.items()):
+            if e and e.split("/")[0] == "Lib":
+                bad.append(f"R1: {mod} reaches {m} ({e})")
     if d.startswith("ProgramLogic/"):
         for m, e in sorted(in_pkg.items()):
             if e == "HeapLang":

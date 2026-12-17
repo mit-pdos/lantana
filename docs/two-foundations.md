@@ -1471,8 +1471,9 @@ documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 51 | 8,100 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
+| `Model/` | 48 | 7,500 | the logic, the tower, ghost state, knowledge, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
 | `ProgramLogic/` | 21 | 5,100 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
+| `Lib/` | 3 | 650 | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the heap. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
 | `Examples/` | 74 | 10,700 | tests, more than a third of the lines. |
 
@@ -1485,7 +1486,7 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | Foundation | Directories |
 |---|---|
 | neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/`, `ProgramLogic/WeakestPre/` |
-| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `Model/Heap/`, `ProgramLogic/Ranks/`, `HeapLang/` |
+| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `ProgramLogic/Ranks/`, `Lib/Heap/`, `HeapLang/` |
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/` |
 
@@ -1543,13 +1544,15 @@ files.
   `Model/Ghost/Base.lean`, `In.lean`, `Named.lean`: the components of the tower and where each
   fits.
 - `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction and masked updates; the flat
-  world is an example (`Examples/Model/Inv/Flat.lean`). `Model/Heap/`: the heap.
+  world is an example (`Examples/Model/Inv/Flat.lean`).
 - `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), simulation and
   monotonicity along an extension of the domain and the decoder (`FUpdLe.lean`), linking with a
   hidden library (`Link.lean`), adequacy at any world with a registry, and the total weakest
   precondition. `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and
   its rank.
   `ProgramLogic/Knowledge/TotalClaims.lean`: claims of total correctness, closed by a measure.
+- `Lib/`, the libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
+  the heap (`Lib/Heap/`).
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.
 
