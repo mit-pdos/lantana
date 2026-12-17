@@ -136,8 +136,9 @@ variable [CrashRegistryG GF Tag] {S : Spec Expr State Event GF Tag s} [S.Ranked]
   {γ : Names} {tags : OblMap Tag} {E : CoPset} {k : OblId} {t : Tag} {p : Parent} {K : OblIds}
   {P Q R : IProp GF} {r : GF.I}
 
+variable (t P Q) in
 /-- `promise_create_at` for formulas of ranks at most `s`, their contents stored natively. -/
-theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']
+theorem promise_create {r' : GF.I} [HasRank P r] [HasRank Q r']
     (hr : r ≤ s) (hr' : r' ≤ s) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
@@ -153,9 +154,10 @@ theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [H
   · iapply guarAt_mono_rank hr $$ HG₁
   · iapply guarAt_mono_rank hr' $$ HG₂
 
+variable (t Q) in
 /-- A promise with tag `t`, the left formula `True` and the right formula `Q`, for a tag whose
 left reading `True` guarantees: `promise_create` without the left formula and its guarantee. -/
-theorem promise_create_true (t : Tag) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (hr' : r' ≤ s)
+theorem promise_create_true {r' : GF.I} [HasRank Q r'] (hr' : r' ≤ s)
     (hleft : ⊢@{IProp GF} iprop(True) ⊨ₜ S.left t) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗

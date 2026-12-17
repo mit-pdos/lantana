@@ -311,9 +311,10 @@ theorem consistent_known_of {V : (C → PROP) → C → PROP}
     A.Consistent s J (Lattice.known V) :=
   fun c => (Lattice.known_consistent (V := V) c).trans (h c)
 
+variable (c) in
 /-- Use: a claim that is known, from its precondition, is client code against `J`, at the decoder
 at what is known. -/
-theorem known_lwp (c : C) (i : ThreadId) :
+theorem known_lwp (i : ThreadId) :
     letI := A.dec (A.known s J)
     A.known s J c ∗ A.pre (A.known s J) c i ⊢
       lwp.client s J (i, A.mask c, A.expr c, A.post (A.known s J) c i) :=

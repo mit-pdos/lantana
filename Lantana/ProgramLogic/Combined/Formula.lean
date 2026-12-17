@@ -294,32 +294,6 @@ theorem known_liveClaim_of_lwp {ι : Type _} {R : IProp FW} (hR : Fits (Rank.suc
         show (worldClaims L).family.post G _ i = _ from funext fun _ => post_liveClaim]
       exact h G hG hX x i
 
-variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp FW} {g h : lwp.Hyp Expr Val FW}
-
-/-- Running a known claim, at the invariant state at what is known. -/
-theorem known_lwp_run [J.Sub J'] {c : Cl} (hE : c.mask.down ⊆ E) :
-    letI := invGS L s J
-    known L s J c ∗ L.eval (known L s J) (c.post (i, none)) ⊢
-      (∀ v, L.eval (known L s J) (c.post (i, some v)) -∗ Φ v) -∗
-        lWP[J']⟨g, h⟩ c.expr.val @ s; i; E {{ Φ }} :=
-  lwp.WorldClaims.known_lwp_run hE
-
-/-- Running a known live claim, from its precondition code to its postcondition code. -/
-theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
-    {P : ThreadId → Encoded L} {Q : ThreadId → Val → Encoded L} (hE : E₀ ⊆ E) :
-    letI := invGS L s J
-    known L s J (liveClaim L E₀ e P Q) ∗ (P i).pred (known L s J) ⊢
-      (∀ v, (Q i v).pred (known L s J) -∗ Φ v) -∗
-        lWP[J']⟨g, h⟩ e.val @ s; i; E {{ Φ }} := by
-  have hpre : L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, none)) =
-      (P i).pred (known L s J) := (P i).read _
-  have hpost : ∀ v, L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, some v)) =
-      (Q i v).pred (known L s J) := fun v => (Q i v).read _
-  have H := known_lwp_run L (s := s) (J := J) (J' := J') (c := liveClaim L E₀ e P Q) (i := i)
-    (Φ := Φ) (g := g) (h := h) hE
-  simp only [hpre, hpost] at H
-  exact H
-
 /-- Use: at the invariant state at what is known against the empty call specification, a known
 claim runs from its precondition to its postcondition. -/
 theorem known_lwp (c : Cl) (i : ThreadId) :
@@ -328,6 +302,32 @@ theorem known_lwp (c : Cl) (i : ThreadId) :
       lWP c.expr.val @ s; i; c.mask.down {{ v, L.eval (known L s ∅) (c.post (i, some v)) }} :=
   letI := invGS L s ∅
   lwp.WorldClaims.known_lwp c i
+
+variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp FW} {r₁ g₁ : lwp.Hyp Expr Val FW}
+
+/-- Running a known claim, at the invariant state at what is known. -/
+theorem known_lwp_run [J.Sub J'] {c : Cl} (hE : c.mask.down ⊆ E) :
+    letI := invGS L s J
+    known L s J c ∗ L.eval (known L s J) (c.post (i, none)) ⊢
+      (∀ v, L.eval (known L s J) (c.post (i, some v)) -∗ Φ v) -∗
+        lWP[J']⟨r₁, g₁⟩ c.expr.val @ s; i; E {{ Φ }} :=
+  lwp.WorldClaims.known_lwp_run hE
+
+/-- Running a known live claim, from its precondition code to its postcondition code. -/
+theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
+    {P : ThreadId → Encoded L} {Q : ThreadId → Val → Encoded L} (hE : E₀ ⊆ E) :
+    letI := invGS L s J
+    known L s J (liveClaim L E₀ e P Q) ∗ (P i).pred (known L s J) ⊢
+      (∀ v, (Q i v).pred (known L s J) -∗ Φ v) -∗
+        lWP[J']⟨r₁, g₁⟩ e.val @ s; i; E {{ Φ }} := by
+  have hpre : L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, none)) =
+      (P i).pred (known L s J) := (P i).read _
+  have hpost : ∀ v, L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, some v)) =
+      (Q i v).pred (known L s J) := fun v => (Q i v).read _
+  have H := known_lwp_run L (s := s) (J := J) (J' := J') (c := liveClaim L E₀ e P Q) (i := i)
+    (Φ := Φ) (r₁ := r₁) (g₁ := g₁) hE
+  simp only [hpre, hpost] at H
+  exact H
 
 end Known
 
