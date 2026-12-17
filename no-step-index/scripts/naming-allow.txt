@@ -14,7 +14,7 @@ NoStepIndex.Formula.Factorial.factorial_known: repeats its namespace `Factorial`
 NoStepIndex.Formula.Factorial.factorial_main: repeats its namespace `Factorial` (write `main`)
 NoStepIndex.Formula.Factorial.factorial_safe: repeats its namespace `Factorial` (write `safe`)
 
-# Operators on a lattice of sets of claims (the validity of the two claims, of the two levels),
+# Operators on a lattice of sets of claims (the validity of the two claims, of the two strata),
 # named after `Claims.valid`.
 NoStepIndex.Foundations.TwoClaims.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 NoStepIndex.Knowledge.Strata.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)

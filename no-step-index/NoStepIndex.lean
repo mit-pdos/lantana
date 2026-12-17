@@ -12,7 +12,7 @@ import NoStepIndex.Examples.Model.Inv.Opening
 import NoStepIndex.Examples.Model.Foundations.Storage
 import NoStepIndex.Examples.Model.Foundations.TwoClaims
 import NoStepIndex.Examples.Model.Foundations.StoredUpdate
--- Knowledge: two levels along a well-founded order
+-- Knowledge: two strata along a well-founded order
 import NoStepIndex.Examples.Model.Knowledge.Strata
 -- Ghost state: worlds assembled by instance search, named base state, saved propositions, a
 -- one-shot cell
@@ -45,10 +45,10 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
--- library that runs the code of the library above it, parts that call each other, a lower library
--- whose callback re-enters it, the import without the guard, a client linked with a library it
--- does not see, a call specification of a higher-order operation, and a closed licence that the
--- runs of what is known at the top knowledge do not include
+-- library that runs the programs of the library above it, parts that call each other, a lower
+-- library whose callback re-enters it, the import without the guard, a client linked with a
+-- library it does not see, a call specification of a higher-order operation, and a closed licence
+-- that the runs of what is known at the top knowledge do not include
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
@@ -107,7 +107,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 
 /-! # NoStepIndex
 
-The theory (`Core.lean`) and the examples (`Examples/`): tests of the main statements of the
-theory, and a witness for each of its stated limits. The package's `README.md` says what the
+The core (`Core.lean`) and the examples (`Examples/`): tests of the main statements of the
+core, and a witness for each of its stated limits. The package's `README.md` says what the
 package is and where to read.
 -/
