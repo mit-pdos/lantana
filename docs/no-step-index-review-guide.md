@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14132 |
+| the core | 81 | 14135 |
 | the examples | 72 | 10232 |
-| marked ★ | 29 | 5912 |
+| marked ★ | 29 | 5915 |
 
 ## How to check
 
@@ -93,7 +93,7 @@ predicates of a knowledge that move along a polarity.
 | `FUpdLe.lean` | 63 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
 | `Flat.lean` | 122 | The registry on a flat world, a base beside the cells over labels of a type given beforehand, with no rank (`Flat.instRegistry`). Its masked updates are sound, but no decoder reads every proposition of its own world. |
 
-### `Model/Tower/` (6 files, 1038 lines)
+### `Model/Tower/` (6 files, 1041 lines)
 
 *ranks.* The stratified world, its propositions, the storage test and rank inference
 (`docs/two-foundations.md`, "The first foundation: stratification").
@@ -102,7 +102,7 @@ predicates of a knowledge that move along a polarity.
 |---|---|---|
 | `Rank.lean` | 81 | Ranks: a well-founded linear order with binary maxima, a successor above every rank and a least rank (`Rank`), on the order classes of core Lean. The natural numbers and the ordinals are instances. |
 | `World.lean` | 326 | ★ The tower by well-founded recursion on the rank: upward-closed predicates on valid resources below a rank, and the world, a base with ghost state at every rank (`Carrier`, `World`). The storage test rests on the laws of projecting, sectioning and gluing worlds. |
-| `Fits.lean` | 315 | ★ The one type of propositions, with no rank (`IProp`), and the storage test: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`repr_lift`), and fitting is closed under every connective (`fits_iff_exists_lift`). |
+| `Fits.lean` | 318 | ★ The one type of propositions, with no rank (`IProp`), and the storage test: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`fits_iff_exists_lift`, `lift_inj`), and fitting is closed under every connective. |
 | `HasRank.lean` | 202 | Rank inference: a rank at which a proposition fits, an upper bound found by instance search, one instance per connective and atom (`HasRank`). Ranks are computed and compared through `RankEq` and `RankLe`. |
 | `Floor.lean` | 51 | The floor at a rank, the greatest proposition below a given one that fits there, the identity exactly on what fits (`floor`, `fits_iff_floor_eq`). It characterises fitting and states limits, and is not an operation of proofs. |
 | `FitsFix.lean` | 63 | Fixed points of a monotone operator that preserves fitting at a rank fit there (`fits_gfp`, `fits_lfp`). The program logic uses the form relative to a set of indices, as only some masks and postconditions fit (`fits_gfp_on`). |

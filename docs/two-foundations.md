@@ -98,8 +98,8 @@ the carrier predicate on the projection and requires validity of the whole world
 The two inverse laws say precisely which values they preserve.
 
 - `lift_repr` recovers a proposition when it fits at the chosen rank.
-- `repr_lift` recovers every carrier element. Thus a binder over the carrier has exactly
-  one argument for each proposition fitting at that rank.
+- `repr_lift` recovers every carrier element, so `lift` is injective (`lift_inj`). Thus a binder
+  over the carrier has exactly one argument for each proposition fitting at that rank.
 
 The second law concerns native representatives. Distinct compound formulas may still
 have the same reading.
