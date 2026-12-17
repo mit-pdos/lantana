@@ -138,14 +138,6 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [InvGS GF] [ModelGS Empty GF] in
-theorem stVar_halves (b f : Bool) :
-    stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
-  have h : ⊢@{IProp GF} _ := ghost_var_split (CrashGS.varName GF) (b, f)
-    (Qp.half 1) (Qp.half 1)
-  rw [Qp.half_add_half] at h
-  exact wand_entails h
-
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
@@ -278,7 +270,7 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
-  icases stVar_halves true false $$ Hγ with ⟨Hs, Hv⟩
+  icases ghost_var_halves γ (true, false) $$ Hγ with ⟨Hs, Hv⟩
   isplitl [Hs]
   · iapply crashInterp_init N [.kill] (fun j n h => by rcases j with _ | j <;> simp at h) $$ Hs
   iintro HT -
@@ -299,7 +291,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
-  icases stVar_halves true false $$ Hγ with ⟨Hs, Hv⟩
+  icases ghost_var_halves γ (true, false) $$ Hγ with ⟨Hs, Hv⟩
   isplitl [Hs]
   · iapply crashInterp_init N [.kill, .revive]
       (fun j n h => by rcases j with _ | _ | j <;> simp at h) $$ Hs
