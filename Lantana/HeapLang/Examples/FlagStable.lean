@@ -20,8 +20,7 @@ it stays `1` (`flagTrSpec_stays`), and the run `Flag.flagRun` violates it
 namespace Lantana.HeapLang.Examples.FlagStable
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 flagN alwaysN pointsToN pointsToSpec
-  pointsToTr flagRun)
+open Lantana.HeapLang.Examples.Flag (init set wait v0 v1 flagN alwaysN pointsToN flagRun)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The namespace of the invariant of the set flag. -/
@@ -66,14 +65,14 @@ instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
 /-- The property inferred from `isFlag`: always, `0` until always `1`, or always `1`. -/
 def flagTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   ⌜True⌝ₜ ∧ₜ
-    □ₜ ((pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) ∨ₜ
-      (⌜True⌝ₜ ∧ₜ □ₜ pointsToSpec l v1))
+    □ₜ ((pointsToTr l v0 Uₜ □ₜ pointsToTr l v1) ∨ₜ
+      (⌜True⌝ₜ ∧ₜ □ₜ pointsToTr l v1))
 
 instance guarOfAt_flagInv (l : Loc) (k : OblId) {s : GF.I}
     [RankLe (Rank.succ (Rank.succ Rank.zero)) s] :
     GuarOfAt s (flagInv (GF := GF) l k)
-      ((pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1) ∨ₜ
-        (⌜True⌝ₜ ∧ₜ □ₜ pointsToSpec l v1)) :=
+      ((pointsToTr l v0 Uₜ □ₜ pointsToTr l v1) ∨ₜ
+        (⌜True⌝ₜ ∧ₜ □ₜ pointsToTr l v1)) :=
   .mono_rank (r := Rank.succ (Rank.succ Rank.zero)) (by unfold flagInv; infer_instance)
 
 /-- The flag's guarantee as an instance, for the inference (and checking) of the guarantees of
@@ -85,7 +84,7 @@ instance guarOfAt_isFlag (l : Loc) (k : OblId) (ℓ : Layer) {s : GF.I}
 
 /-- The guarantee of the setter's token: `0` until always `1`. -/
 abbrev tokenTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
-  pointsToSpec l v0 Uₜ □ₜ pointsToSpec l v1
+  pointsToTr l v0 Uₜ □ₜ pointsToTr l v1
 
 /-- The setter's token's guarantee as an instance. -/
 instance guarOfAt_flagTk (l : Loc) (k : OblId) {s : GF.I}
@@ -427,8 +426,7 @@ theorem isFlagTr_stays (l : Loc) : isFlagTr l ⊆ flagStaysTr l := by
   rcases h m hm with hU | hA
   · rcases TrProp.until_unfold _ hU with hA | ⟨h₀, _⟩
     · exact hA
-    · exact absurd (HeapLang.pointsToTr_agree l (.own 1) (.own 1) v0 v1 _ ⟨h₀, h₁⟩)
-        Flag.v0_ne_v1
+    · exact absurd (pointsToTr_agree h₀ h₁) Flag.v0_ne_v1
   · exact hA
 
 /-- Unlike in `Flag`, the guarantee says that once the flag is `1`, it stays `1`. -/

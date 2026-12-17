@@ -19,7 +19,7 @@ which the guarantee of `Flag` does not give. See `docs/paper-correspondence.md`,
 namespace Lantana.HeapLang.Examples.FlagStableClient
 
 open Lantana Lantana.HeapLang
-open Lantana.HeapLang.Examples.Flag (v0 v1 pointsToTr)
+open Lantana.HeapLang.Examples.Flag (v0 v1)
 open Lantana.HeapLang.Examples.FlagStable (isFlagTr)
 open Lantana.HeapLang.Examples.FlagClient (xLoc vUnit ClientVal tp0 σ0 gClient)
 open scoped Lantana.TrProp

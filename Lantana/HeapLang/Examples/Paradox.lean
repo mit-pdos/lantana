@@ -14,8 +14,8 @@ a witness credit for each observed obligation that is not discharged (`lwp_pure_
 Two threads run `rec loop _ := loop ()`: thread `1` pays its steps with the fuel of an obligation
 that it renews on each pass and registers in the invariant `px` (`px_loop2_spec`), and thread `0`
 holds the commitment `untilI falseN z 1 True False` (`mainRes`); `loopRun` is a fair run of the
-two loops (`loopRun_fairScheduling`). No theorem here assumes the rule: thread `0`'s loop by the rule would
-need the coinduction hypothesis after a step whose continuation is a plain `lWP`.
+two loops (`loopRun_fairScheduling`). No theorem here assumes the rule: thread `0`'s loop by the
+rule would need the coinduction hypothesis after a step whose continuation is a plain `lWP`.
 See `docs/paper-correspondence.md`, §6.
 -/
 

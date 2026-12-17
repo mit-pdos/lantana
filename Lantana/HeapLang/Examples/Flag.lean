@@ -97,20 +97,16 @@ instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
     Persistent (isFlag (GF := GF) l k ℓ) := by
   unfold isFlag; infer_instance
 
-/-- `l ↦ v` as a trace property. -/
-abbrev pointsToSpec (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
-  TrProp.state (PointsToSat l (DFrac.own 1) v)
-
 /-- The property inferred from `isFlag`: always, `0` until `1` or `1`. -/
 def flagTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   ⌜True⌝ₜ ∧ₜ
-    □ₜ ((pointsToSpec l v0 Uₜ pointsToSpec l v1) ∨ₜ
-      (⌜True⌝ₜ ∧ₜ pointsToSpec l v1))
+    □ₜ ((pointsToTr l v0 Uₜ pointsToTr l v1) ∨ₜ
+      (⌜True⌝ₜ ∧ₜ pointsToTr l v1))
 
 instance guarOfAt_flagInv (l : Loc) (k : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
     GuarOfAt s (flagInv (GF := GF) l k)
-      ((pointsToSpec l v0 Uₜ pointsToSpec l v1) ∨ₜ
-        (⌜True⌝ₜ ∧ₜ pointsToSpec l v1)) :=
+      ((pointsToTr l v0 Uₜ pointsToTr l v1) ∨ₜ
+        (⌜True⌝ₜ ∧ₜ pointsToTr l v1)) :=
   .mono_rank (r := Rank.succ Rank.zero) (by unfold flagInv; infer_instance)
 
 /-- The flag's guarantee as an instance, for the inference (and checking) of the guarantees of
@@ -122,7 +118,7 @@ instance guarOfAt_isFlag (l : Loc) (k : OblId) (ℓ : Layer) {s : GF.I}
 
 /-- The guarantee of the setter's token: `0` until `1`. -/
 abbrev tokenTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
-  pointsToSpec l v0 Uₜ pointsToSpec l v1
+  pointsToTr l v0 Uₜ pointsToTr l v1
 
 /-- The setter's token's guarantee as an instance. -/
 instance guarOfAt_flagTk (l : Loc) (k : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
@@ -137,10 +133,6 @@ theorem guar_flagTk (l : Loc) (k : OblId) :
     ⊢@{IProp GF} flagTk l k ⊨ₜ tokenTrSpec l :=
   GuarOfAt.guar_of
 
-/-- `l ↦ v` as a trace property. -/
-abbrev pointsToTr (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
-  TrProp.state (PointsToSat l (DFrac.own 1) v)
-
 /-- The response property: whenever the flag is `0`, it is eventually `1`. -/
 def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ pointsToTr l v1)
@@ -153,7 +145,7 @@ theorem flagTrSpec_flagResponse (l : Loc) : flagTrSpec l ⊆ flagResponse l := b
   intro τ ⟨_, h⟩ m hm h₀
   rcases h m hm with hU | ⟨_, h₁⟩
   · exact TrProp.until_eventually _ hU
-  · exact absurd (HeapLang.pointsToTr_agree l (.own 1) (.own 1) v0 v1 _ ⟨h₀, h₁⟩) v0_ne_v1
+  · exact absurd (pointsToTr_agree h₀ h₁) v0_ne_v1
 
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagResponse l :=
@@ -457,7 +449,7 @@ def flagRun (l : Loc) (n : Nat) : EventCfg Exp State Empty :=
     (some (if n = 0 ∨ n = 2 then v0 else v1))⟩), [])
 
 theorem flagRun_at (l : Loc) (m : Nat) (v : Val) :
-    pointsToTr l v ⟨m, flagRun l⟩ ↔ v = if m = 0 ∨ m = 2 then v0 else v1 := by
+    (pointsToTr l v) ⟨m, flagRun l⟩ ↔ v = if m = 0 ∨ m = 2 then v0 else v1 := by
   simp only [TrProp.state, TrProp.stateEvents, Trace.now, flagRun, PointsToSat]
   rw [Std.ExtTreeMap.getElem?_insert_self]
   simp [eq_comm]

@@ -39,7 +39,7 @@ example (l : Loc) : FlagStable.flagTrSpec l ⊆ Flag.flagResponse l :=
     (FlagStable.flagTrSpec_flagResponse l τ h m hm h₀)
 
 /-- The flag is `1` at the positions `1`, `3`, `4`, … of the run. -/
-example (l : Loc) : Flag.pointsToTr l Flag.v1 ⟨3, Flag.flagRun l⟩ :=
+example (l : Loc) : (pointsToTr l Flag.v1) ⟨3, Flag.flagRun l⟩ :=
   (Flag.flagRun_at l 3 _).mpr rfl
 
 /-! ## The programs -/

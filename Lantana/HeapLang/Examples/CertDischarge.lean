@@ -23,7 +23,6 @@ Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
 namespace Lantana.HeapLang.Examples.CertDischarge
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (pointsToSpec pointsToTr)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
@@ -68,7 +67,7 @@ instance cdQ_hasRank (x y : Loc) (kf : OblId) :
 
 /-- What `cdQ` guarantees. -/
 def cdQSpec (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
-  pointsToSpec x v1 ∧ₜ □ₜ pointsToSpec y v7 ∧ₜ ◇ₜ pointsToSpec x v2
+  pointsToTr x v1 ∧ₜ □ₜ pointsToTr y v7 ∧ₜ ◇ₜ pointsToTr x v2
 
 instance guarOfAt_cdQ (x y : Loc) (kf : OblId) {s : GF.I} [RankLe (Rank.succ Rank.zero) s] :
     GuarOfAt s (cdQ (GF := GF) x y kf) (cdQSpec x y) := by
@@ -227,7 +226,7 @@ def rMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
 /-- What the resources guarantee; the first commitment's right formula keeps its nested
 structures. -/
 def gMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ◇ₜ cdQSpec x y ∧ₜ ◇ₜ pointsToSpec x v2 ∧ₜ pointsToSpec x v0 ∧ₜ pointsToSpec y v7 ∧ₜ
+  ◇ₜ cdQSpec x y ∧ₜ ◇ₜ pointsToTr x v2 ∧ₜ pointsToTr x v0 ∧ₜ pointsToTr y v7 ∧ₜ
     ⌜True⌝ₜ
 
 theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=

@@ -26,7 +26,7 @@ namespace Lantana.HeapLang.Examples.TicketLockMono
 
 open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock (vz vLock ticketLockN invN eventuallyN tokenN TicketInfo
-  TMap q14 ptsSpec)
+  TMap q14)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal Lantana.AuthMra
 open scoped Iris.Std.PartialMap
 
@@ -76,7 +76,7 @@ instance monoInv_hasRank (γm : GName) (next : Loc) :
 
 /-- `next ≥ v`, or `next` has been freed. -/
 def nextGeTrSpec (next : Loc) (v : Int) : TrProp (EventCfg Exp State Empty) :=
-  (∃ₜ w : Int, ⌜v ≤ w⌝ₜ ∧ₜ ptsSpec next 1 (vz w)) ∨ₜ freedTrSpec next
+  (∃ₜ w : Int, ⌜v ≤ w⌝ₜ ∧ₜ pointsToTr next (vz w)) ∨ₜ freedTrSpec next
 
 /-- The registration of the mono cell for the value `v`. -/
 def nextGe (γm : GName) (next : Loc) (v : Int) : IProp GF :=
@@ -339,8 +339,9 @@ section Guarantee
 /-- The guarantee of the alive branch of the lock invariant: that of `TicketLock`, with the mono
 cell's registration for `n`. -/
 def lockInvAliveTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ∃ₜ (n : Int) (c : Int), (ptsSpec next (1 : Qp).half (vz n) ∧ₜ □ₜ nextGeTrSpec next n) ∧ₜ
-    ptsSpec curr q14 (vz c) ∧ₜ ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ TicketLock.holderTrSpec curr c n
+  ∃ₜ (n : Int) (c : Int),
+    (pointsToTr next (vz n) (.own (1 : Qp).half) ∧ₜ □ₜ nextGeTrSpec next n) ∧ₜ
+    pointsToTr curr (vz c) (.own q14) ∧ₜ ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ TicketLock.holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
 def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
@@ -464,10 +465,10 @@ theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
   intro τ h m hm n c hn hc hlt
   obtain ⟨n', c', ⟨hn', -⟩, hc', -, hcase⟩ := h m hm
   obtain rfl : n = n' := by
-    simpa [vz] using TicketLock.state_pointsToSat_agree (dq₁ := .own 1)
+    simpa [vz] using pointsToTr_agree (dq₁ := .own 1)
       (dq₂ := .own (1 : Qp).half) hn hn'
   obtain rfl : c = c' := by
-    simpa [vz] using TicketLock.state_pointsToSat_agree (dq₁ := .own 1) (dq₂ := .own q14) hc hc'
+    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own q14) hc hc'
   rcases hcase with ⟨h, -⟩ | ⟨-, m', hm', ⟨hpts, -⟩, -⟩
   · exact absurd (show c = n from h) (by have : c < n := hlt; omega)
   · exact ⟨m', hm', hpts, fun _ _ _ => trivial⟩
@@ -481,11 +482,11 @@ theorem lockInvAliveTrSpec_nextMonotone (next curr : Loc) :
   obtain ⟨n₀, c₀, ⟨hn₀, hge⟩, -⟩ := hal m hm
   obtain ⟨n₁, c₁, ⟨hn₁, -⟩, -⟩ := hal m' (by dsimp only; omega)
   obtain rfl : n = n₀ := by
-    simpa [vz] using TicketLock.state_pointsToSat_agree (dq₁ := .own 1)
+    simpa [vz] using pointsToTr_agree (dq₁ := .own 1)
       (dq₂ := .own (1 : Qp).half) hn hn₀
   rcases hge m' hm' with ⟨w, hw, hnw⟩ | hfr
   · exact ⟨w, hnw, hw⟩
-  · exact (state_pointsToSat_freedSat (dq := .own (1 : Qp).half) hn₁ hfr).elim
+  · exact (not_freedTrSpec_of_pointsToTr (dq := .own (1 : Qp).half) hn₁ hfr).elim
 
 theorem aliveFairLock_releaseProgress (tl : Val)
     (τ : Trace (EventCfg Exp State Empty)) (h : aliveFairLockTrSpec tl τ) :

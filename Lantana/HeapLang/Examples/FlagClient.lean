@@ -22,7 +22,7 @@ end-to-end proof `gClient_of_isBehavior`. At the flag of `Flag` it gives `adequa
 namespace Lantana.HeapLang.Examples.FlagClient
 
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (isFlagTr pointsToTr v0 v1)
+open Lantana.HeapLang.Examples.Flag (isFlagTr v0 v1)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/

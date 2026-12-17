@@ -35,7 +35,7 @@ def ticketEntryTrSpec (curr : Loc) (c n t : Int) : TrProp (EventCfg Exp State Em
   (⌜True⌝ₜ ∧ₜ ⌜True⌝ₜ ∧ₜ ⌜True⌝ₜ) ∧ₜ
     ((⌜0 ≤ t ∧ t ≤ c⌝ₜ ∧ₜ ⌜True⌝ₜ) ∨ₜ
       (⌜c + 1 ≤ t ∧ t ≤ n⌝ₜ ∧ₜ
-        ◇ₜ (TrProp.state (PointsToSat curr half (vInt t)) ∧ₜ ⌜True⌝ₜ)))
+        ◇ₜ (pointsToTr curr (vInt t) half ∧ₜ ⌜True⌝ₜ)))
 
 /-- What an acknowledgement guarantees. -/
 def ackEntryTrSpec (c n t : Int) : TrProp (EventCfg Exp State Empty) :=
@@ -44,14 +44,14 @@ def ackEntryTrSpec (c n t : Int) : TrProp (EventCfg Exp State Empty) :=
 /-- The guarantee of the invariant, as inferred. -/
 def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (n : Int) (c : Int) (tickets : IntMap OblId) (acks : IntMap Bool),
-    TrProp.state (PointsToSat next (.own 1) (vInt n)) ∧ₜ
-    TrProp.state (PointsToSat curr half (vInt c)) ∧ₜ (⌜True⌝ₜ ∧ₜ ⌜True⌝ₜ) ∧ₜ
+    pointsToTr next (vInt n) ∧ₜ
+    pointsToTr curr (vInt c) half ∧ₜ (⌜True⌝ₜ ∧ₜ ⌜True⌝ₜ) ∧ₜ
     ⌜∀ t, (get? tickets t).isSome ↔ (get? acks t).isSome⌝ₜ ∧ₜ ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ
     ⌜∀ t, (get? tickets t).isSome ↔ (0 ≤ t ∧ t ≤ n)⌝ₜ ∧ₜ
     (∀ₜ (t : Int) (κ : OblId), ⌜get? tickets t = some κ⌝ₜ →ₜ ticketEntryTrSpec curr c n t) ∧ₜ
     (∀ₜ (t : Int) (a : Bool), ⌜get? acks t = some a⌝ₜ →ₜ ackEntryTrSpec c n t) ∧ₜ
-    ((⌜c = n⌝ₜ ∧ₜ (TrProp.state (PointsToSat curr half (vInt c)) ∧ₜ ⌜True⌝ₜ)) ∨ₜ
-      (⌜c < n⌝ₜ ∧ₜ ((⌜True⌝ₜ ∧ₜ TrProp.state (PointsToSat curr half (vInt c)) ∧ₜ
+    ((⌜c = n⌝ₜ ∧ₜ (pointsToTr curr (vInt c) half ∧ₜ ⌜True⌝ₜ)) ∨ₜ
+      (⌜c < n⌝ₜ ∧ₜ ((⌜True⌝ₜ ∧ₜ pointsToTr curr (vInt c) half ∧ₜ
         ⌜True⌝ₜ) ∨ₜ ⌜True⌝ₜ)))
 
 /-- The guarantee of `isFairLock`: always, the lock invariant's guarantee. -/
@@ -61,8 +61,8 @@ def fairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
 /-- The guarantee of a lock token: the holder releases the lock. -/
 def lockTokenTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (next : Loc) (curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ
-    (TrProp.state (PointsToSat curr half (vInt u)) ∧ₜ ⌜True⌝ₜ ∧ₜ
-      ◇ₜ (TrProp.state (PointsToSat curr half (vInt (u + 1))) ∧ₜ ⌜True⌝ₜ))
+    (pointsToTr curr (vInt u) half ∧ₜ ⌜True⌝ₜ ∧ₜ
+      ◇ₜ (pointsToTr curr (vInt (u + 1)) half ∧ₜ ⌜True⌝ₜ))
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
@@ -106,22 +106,11 @@ end Guarantee
 
 section Traces
 
-/-- `l ↦ v` in the current state of the trace. -/
-abbrev trPointsTo (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
-  TrProp.state (PointsToSat l (.own 1) v)
-
 /-- Starvation freedom of the ticket lock `(next, curr)`: whenever
 `next ↦ n` and `curr ↦ c`, every ticket `t` with `c < t ≤ n` is eventually served. -/
 def starvationFree (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), trPointsTo next (vInt n) →ₜ
-    trPointsTo curr (vInt c) →ₜ ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ trPointsTo curr (vInt t))
-
-theorem pointsToSat_agree {l : Loc} {dq₁ dq₂ : DFrac} {v₁ v₂ : Val} {σ : State}
-    {tp : List Exp} (h₁ : PointsToSat l dq₁ v₁ σ tp) (h₂ : PointsToSat l dq₂ v₂ σ tp) :
-    v₁ = v₂ := by
-  simp only [PointsToSat] at h₁ h₂
-  rw [h₁] at h₂
-  simpa using h₂
+  □ₜ (∀ₜ (n : Int) (c : Int) (t : Int), pointsToTr next (vInt n) →ₜ
+    pointsToTr curr (vInt c) →ₜ ⌜c < t ∧ t ≤ n⌝ₜ →ₜ ◇ₜ pointsToTr curr (vInt t))
 
 /-- From the invariant's reading: the atoms fix `n` and `c`, the pure facts give the ticket `t`
 its obligation, whose branch for pending tickets is the finally. -/
@@ -133,11 +122,9 @@ theorem lockInvTrSpec_starvationFree (next curr : Loc) :
   have hb : 0 ≤ c' ∧ c' ≤ n' := hb
   have hdomt : ∀ t, (get? tickets t).isSome ↔ (0 ≤ t ∧ t ≤ n') := hdomt
   obtain rfl : n' = n := by
-    simpa [vInt] using
-      pointsToSat_agree (dq₁ := .own 1) (dq₂ := .own 1) (tp := (τ.seq m).cfg.1) hn' hn
+    simpa [vInt] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own 1) hn' hn
   obtain rfl : c' = c := by
-    simpa [vInt] using
-      pointsToSat_agree (dq₁ := half) (dq₂ := .own 1) (tp := (τ.seq m).cfg.1) hc' hc
+    simpa [vInt] using pointsToTr_agree (dq₁ := half) (dq₂ := .own 1) hc' hc
   obtain ⟨κ, hκ⟩ := Option.isSome_iff_exists.mp ((hdomt t).mpr ⟨by omega, ht.2⟩)
   rcases (htk t κ hκ).2 with ⟨ht', -⟩ | ⟨-, m', hm', ⟨hfin, -⟩, -⟩
   · have ht' : 0 ≤ t ∧ t ≤ c' := ht'
@@ -156,7 +143,7 @@ theorem fairLock_starvationFree (tl : Val) :
 /-- The holder of a lock token (serving the ticket `u`) eventually releases the lock. -/
 def lockTokenTr (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (next : Loc) (curr : Loc) (u : Int), ⌜tl = hl_val((#next, #curr))⌝ₜ ∧ₜ
-    trPointsTo curr (vInt u) ∧ₜ ◇ₜ trPointsTo curr (vInt (u + 1))
+    pointsToTr curr (vInt u) ∧ₜ ◇ₜ pointsToTr curr (vInt (u + 1))
 
 theorem lockToken_releases (tl : Val) : lockTokenTrSpec tl ⊆ lockTokenTr tl := by
   rintro τ ⟨next, curr, u, htl, hu, -, m, hm, ⟨hfin, -⟩, -⟩
