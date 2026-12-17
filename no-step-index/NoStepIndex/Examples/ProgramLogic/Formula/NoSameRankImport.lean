@@ -76,7 +76,7 @@ theorem not_subWorld_top : ¬FUpdLe domain (level.dec World.known) domain (level
   have use : World.known (Claim.inject falseClaim) ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.run masks ∅ falseClaim).trans
-      (pwp_weaken ext (CallSpec.le_refl _) (NSet.Subset.refl _))
+      (pwp_mono_fupdLe ext (CallSpec.le_refl _) (NSet.Subset.refl _))
   apply not_pwp_false (d := level.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)
   iintro _

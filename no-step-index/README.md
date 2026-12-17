@@ -46,20 +46,20 @@ at `succ r` an interpretation that reads native labels. So three promises are se
 implies another: a proposition has a rank bound (`Fits`, `HasRank`), a decoder represents it at a
 rank (`Storable`, `Encoded.read`), and a program proof admits a token that runs
 (`Claims.known_intro`, registration). For programs, claims about code that opens the invariants
-of rank `r` fit at `succ r` (`Claims.AtLevel.fits_known`).
+of rank `r` fit at `succ r` (`Claims.AtRank.fits_known`).
 
 **A known claim is a weakest precondition.** Claims are about code that may call the operations
 of an *ambient* call specification `J`, which the claims do not implement (`J = ∅` for closed
 code). A claim is valid at a knowledge when its code takes one step of the judgment against `J`, a
 step of the program or a call of `J`, into the judgment that may also run the claims of that
-knowledge (the *licence*, `Claims.runSpec`, joined with `J` in `Claims.iface`): the step is the
+knowledge (the *licence*, `Claims.licence`, joined with `J` in `Claims.relative`): the step is the
 guard, and with it the proof of a claim may run the claims of its own knowledge. Without it, a
 claim about an expression that is not a value would justify itself by running itself
 (`Claims.pwp_of_claim`). A consistent knowledge implements its licence, so the closing of a call
 specification removes it (`Claims.Consistent.pwp_close`, from `CallSpec.pwp_close`, one
 application of the closing theorem of the coinduction,
 `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`): a known claim is a weakest precondition against
-`J` alone (`Claims.known_pwp`). The later that the `BI` interface asks for is `True`
+`J` alone (`Claims.known_plain`). The later that the `BI` interface asks for is `True`
 (`Model/Logic/Pred.lean`), and no rule eliminates it: program proofs get their recursive
 hypotheses from guarded steps of the program, by coinduction, or from well-founded descent.
 
@@ -246,7 +246,7 @@ library that the client does not see, in `ProgramLogic/WeakestPre/FUpdLe.lean` a
 - `CallSpec.pwp_close_union`: two call specifications that call each other are removed together,
   when each call of the first takes one step against the ambient one and each call of the second
   one step against the first and the ambient one.
-- `gwp_mono_iface_persistent`: a persistent proposition moves a judgment to another call
+- `gwp_mono_callSpec_persistent`: a persistent proposition moves a judgment to another call
   specification, when with it every call of the first satisfies the second with the proposition
   added to the judgments that the call mentions.
 - `CallSpec.pwp_close_frame`: the closing, at a mask that contains given names of the domain,
@@ -261,9 +261,9 @@ The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
 - `Claims.known_consequence`: a known claim and a resource give the known claim about the same
   expression at a larger mask whose postcondition follows from the resource and its own, after a
   masked update.
-- `Claims.known_coind_map`: coinduction over a family mapped into the claims: parts whose claims
+- `Claims.known_cofix_map`: coinduction over a family mapped into the claims: parts whose claims
   run each other are known together.
-- `Claims.valid_of_subWorld`: a first step over a smaller world, whose calls are calls of the
+- `Claims.valid_of_fupdLe`: a first step over a smaller world, whose calls are calls of the
   ambient specification or runs of claims from their validity, gives the validity of a claim.
 
 The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, the predicates
@@ -272,10 +272,10 @@ in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 
 - `Claims.known_of_plain`: the plain weakest precondition at every global knowledge gives the
   known claim.
-- `Claims.known_of_subWorld`: so does a weakest precondition over a smaller world that every
+- `Claims.known_of_fupdLe`: so does a weakest precondition over a smaller world that every
   global world extends.
-- `Claims.stable_call`: where every global world extends that of what is known, the plain weakest
-  precondition at what is known is the known claim.
+- `Claims.plain_known_of_fupdLe`: where every global world extends that of what is known, the plain
+  weakest precondition at what is known is the known claim.
 - `Claims.mixed_intro`: a wand between known claims, from the validity of its output at every
   global knowledge.
 - `Moves.wand`: a wand moves, its left side along the flipped polarity.
@@ -284,7 +284,7 @@ in them, in `ProgramLogic/Knowledge/Replacement.lean`:
   preconditions, given bridges at its negative claims.
 - `Claims.deposit`: a predicate that moves, at the plain weakest preconditions, gives itself at
   what is known, given bridges at its positive claims.
-- `Claims.Global.positive`: a predicate that moves with no negative claim, at what is known,
+- `Claims.Generated.positive`: a predicate that moves with no negative claim, at what is known,
   gives itself at every global knowledge.
 
 The formula layer, in `Model/Formula/`:
@@ -386,11 +386,11 @@ first and writes no label by hand. Where to start, by what the proof needs:
 | A new connective, or another operation that the language lacks | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), installed in the signature, codes by `Encoded.node`, the rules of `Moves` that the proof uses (item 2) |
 | A new kind of claim, which knowledge answers | a library of claims: a fragment of asks, codes by `Encoded.ask`, a judgment with the proof that it preserves fitting, an installation class and the rules of the library (`Formula.ThirdParty.Holds`, item 2) |
 | A masked update stored for later | a stored update (`Encoded.storedUpdate`), known from the update at every global knowledge (`Theory.storedUpdate_intro`) and run at what is known (`Theory.storedUpdate_elim`; `Formula.UpdateAssembly.allocCell_run`) |
-| A callback that reuses its own invariant | a claim, proved at every global knowledge (`Claims.known_fix_pure_step`; on codes, `Theory.known_fix_pure_step`) |
+| A callback that reuses its own invariant | a claim, proved at every global knowledge (`Claims.known_cofix_pure_step`; on codes, `Theory.known_fix_pure_step`) |
 | Stored code that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
 | A callback for a library that asks less than its provider proved | `Claims.known_consequence` (item 14) |
 | A lower library that runs the code of the library above it | `Claims.known_le_known` (linking) |
-| Two libraries that call each other | `CallSpec.pwp_close_union`, or claims of one family by `Claims.known_coind_map` (linking) |
+| Two libraries that call each other | `CallSpec.pwp_close_union`, or claims of one family by `Claims.known_cofix_map` (linking) |
 | A library whose handles and invariants its client does not see | `CallSpec.pwp_link` (linking) |
 | A library verified at a lower level, reused above | `Level.Above.import_plain`, `Level.Above.import_known` (item 13) |
 | A loop whose back edge follows a return | `gwp_bind_guarded` (item 9) |
@@ -485,8 +485,8 @@ first and writes no label by hand. Where to start, by what the proof needs:
    specification, with no hypothesis on it, and a call is a step (`CallSpec.gwp_call_le`); a
    client of two libraries is verified against the union of their specifications, their least
    upper bound (`CallSpec.union_le`); a judgment stored at a rank asks that its specification
-   preserve fitting (`CallSpec.FitsAt`, instances for `∅` and for a union). `Claims.runOne`. A
-   specification may use the judgments it is given, as that of a function that runs its argument
+   preserve fitting (`CallSpec.PreservesFits`, instances for `∅` and for a union). `Claims.runOne`.
+   A specification may use the judgments it is given, as that of a function that runs its argument
    does. The laws of `CallSpec` hold at every family and not only at judgments, so such a
    specification states its own weakening: intermediate postconditions, a wand to the
    postcondition, a smaller mask (`Knowledge.HigherOrder.twiceSpec`). Stored at a rank, it
@@ -494,7 +494,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
    (`Knowledge.HigherOrder.instFitsAtTwice`). A specification may also
    hand a weakest precondition to the component that implements it, as a task to a queue: over
    the names below `b`, against a specification that preserves fitting at `b`, the judgment fits
-   at `b` (`fits_pwp_of`), so the implementation can store it in an invariant that it opens.
+   at `b` (`fits_pwp`), so the implementation can store it in an invariant that it opens.
 9. **The rules of the judgment.** `elimModal_fupd_gwp` lets `imod` take a masked update at the
    mask of the goal. Around an atomic step the masks may change: `elimModal_fupd_gwp_atomic`
    takes a mask-changing update, and the goal becomes the judgment of the atomic expression at
@@ -505,7 +505,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
    (`Examples/ProgramLogic/Modules/MailboxRun.lean`). The continuation of an expression that
    takes a step may use the guarded hypothesis at once (`gwp_bind_guarded`), for a back edge right
    after a return (`Basics.BackEdge.loop_pwp`, a conditional lemma that shows the shape). A
-   judgment at the empty hypothesis is one at any hypotheses (`pwp_of_bot`).
+   judgment at the empty hypothesis is one at any hypotheses (`gwp_of_pwp_bot`).
 10. **Programs as steps.** Evaluation contexts by instance search (`Reshape`), the tactics
     `hl_pure`, `hl_pures`, `hl_rec`, `hl_bind`, `hl_value`, the notation `l ↦ v`. To step through
     a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a call of a named
@@ -528,7 +528,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
     of a reachable pool is stuck. `Formula.Factorial.factorial_result`
     (`Examples/ProgramLogic/Formula/Factorial.lean`).
 13. **Knowledge and claims in the proof mode.** `Lattice.known_intro`, `Lattice.known_cofix`,
-    `Claims.known_intro`, `Claims.known_pwp` are entailments, and the rules of the lattice hold at
+    `Claims.known_intro`, `Claims.known_plain` are entailments, and the rules of the lattice hold at
     each claim, where the proof mode reads the order as entailment (`Lattice.asEmpValid_le`). A
     family of claims is best an `abbrev`, so that the proof mode sees through its decoder and its
     expressions. `Level.Above.import_plain` imports a result below, proved against an ambient call
@@ -540,7 +540,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
     knowledge does not implement, an operation of the environment or a library linked later: its
     claims are valid against an ambient call specification (`Claims.valid`), known from an
     ordinary weakest precondition against it (`Claims.known_of_plain`) and run against it
-    (`Claims.known_pwp`). When the operation is implemented, the closing of a call specification
+    (`Claims.known_plain`). When the operation is implemented, the closing of a call specification
     removes it (`CallSpec.pwp_close`): each call takes one step against what remains into the
     judgment against the union. `Knowledge.Ambient.client_safe`
     (`Examples/ProgramLogic/Knowledge/Ambient.lean`). A known claim and a resource give the known
@@ -573,16 +573,16 @@ first and writes no label by hand. Where to start, by what the proof needs:
 | `Claims.known_le_known` | a lower library whose ambient calls are runs of the known claims of the family above it | `Knowledge.Linking.upper_twice` |
 | `CallSpec.pwp_close_union` | two parts that call each other, as operations: each call of the first takes one step against `J`, each call of the second one step against the first and `J` | `Knowledge.Mutual.ten_safe` |
 | `CallSpec.pwp_close_family` | a family of parts that call each other, each member from its token | |
-| `Claims.valid_of_subWorld` | code proved over a smaller world that runs the licence after a step of its own | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
-| `Claims.known_coind_map` | parts that call each other as claims of one family: each proves its own claims at every global knowledge that contains them all | `Knowledge.Mutual.nine_safe`, `Knowledge.Reentrant.four_safe` |
+| `Claims.valid_of_fupdLe` | code proved over a smaller world that runs the licence after a step of its own | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
+| `Claims.known_cofix_map` | parts that call each other as claims of one family: each proves its own claims at every global knowledge that contains them all | `Knowledge.Mutual.nine_safe`, `Knowledge.Reentrant.four_safe` |
 | `CallSpec.pwp_link` | a library whose persistent handles and invariants the client does not see: each call, with the handles, at a mask that contains the names of the invariants, takes one step | `Knowledge.HiddenLibrary.main_safe` |
 | `Level.Above.import_plain` | a level of a lower rank used by a level above | `Formula.ImportReader.save`, `Formula.Ambient.call_above` |
 | `Level.Above.import_known` | the known claims of a lower level whose ambient calls the theory above serves, as calls or as runs of claims known above | `Formula.Ambient.twice_known_above` |
 
 Each part of a cycle exports the judgment of its code against an interface that contains the
 calls of the other part, from any tokens, after a step of its own (`Knowledge.Mutual.even_spec`,
-`Knowledge.Reentrant.count_spec`). `known_le_known` and `Claims.known_of_subWorld` are instances
-of `valid_of_subWorld`, whose first step is the guard: without it a library and its callback prove
+`Knowledge.Reentrant.count_spec`). `known_le_known` and `Claims.known_of_fupdLe` are instances
+of `valid_of_fupdLe`, whose first step is the guard: without it a library and its callback prove
 anything (`Knowledge.UnguardedImport.not_unguarded`). `pwp_link` asks that the calls of `J` keep
 the handles above the hidden names (`CallSpec.Frames`), as every specification does that does not
 use the judgments it is given (`CallSpec.Frames.of_const`).
@@ -646,9 +646,9 @@ use the judgments it is given (`CallSpec.Frames.of_const`).
 
 Not done:
 
-- No example uses `Claims.Global.negative`, `Claims.rel_withdraw`, `Claims.rel_deposit`,
+- No example uses `Claims.Generated.negative`, `Claims.rel_withdraw`, `Claims.rel_deposit`,
   `Formula.Theory.negative`, `Formula.Theory.Global.negative`, `Theory.known_inject_coind`,
-  `Theory.known_inject_fix`, `Claims.tknown_fix`, `invAt_alloc_dep`, `CallSpec.pwp_close_family`,
+  `Theory.known_inject_fix`, `Claims.tknown_cofix`, `invAt_alloc_dep`, `CallSpec.pwp_close_family`,
   `fupd_pure_keep` or the open allocation of an invariant (`inv_alloc_open`, `invAt_alloc_open`).
 - `Encoded.existsData` and `Encoded.forallData` quantify one universe below the carrier only.
 - Nothing finds `Moves` by instance search.

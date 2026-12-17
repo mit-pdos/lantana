@@ -93,13 +93,13 @@ theorem client_spec (f : Val) :
   hl_bind
   iapply gwp_wand
   isplitl []
-  · iapply Claims.known_pwp (A := claims d E f) (S := S) (J := incrSpec f) (c := 0)
+  · iapply Claims.known_plain (A := claims d E f) (S := S) (J := incrSpec f) (c := 0)
     iapply twice_known f 0
   · iintro %v %hv
     obtain rfl : v = hl_val(#(2 : Int)) := hv
     iapply gwp_wand
     isplitl []
-    · iapply Claims.known_pwp (A := claims d E f) (S := S) (J := incrSpec f) (c := 2)
+    · iapply Claims.known_plain (A := claims d E f) (S := S) (J := incrSpec f) (c := 2)
       iapply twice_known f 2
     · iintro %v %hv
       ipureintro
@@ -129,7 +129,7 @@ theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
 empty specification (`CallSpec.pwp_close`). -/
 theorem client_closed :
     ⊢ pwp S d ∅ ⊥ E (client incrV) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
-  (client_spec incrV).trans <| (gwp_mono_iface CallSpec.le_union_left).trans <|
+  (client_spec incrV).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
 
 /-- From the empty heap no thread of the client of `incrV` is stuck, and if the main thread

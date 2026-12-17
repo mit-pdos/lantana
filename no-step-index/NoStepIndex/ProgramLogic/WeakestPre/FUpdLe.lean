@@ -62,14 +62,14 @@ variable {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
 
 /-- Joint monotonicity: to a larger domain, a decoder whose masked updates include those of `d`
 (`hfupd`), a larger call specification (`hJ`), larger hypotheses (`hr`, `hg`) and a larger mask. -/
-theorem gwp_mono_world (hS : NSet.Subset S S')
+theorem gwp_mono_fupdLe (hS : NSet.Subset S S')
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hJ : J ≤ J') (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a)
     (hE : NSet.Subset E E') :
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
   refine Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J') (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g')
-    wpStep_monotone wpStep_monotone wpClo_monotone (fun x => wpClo_mono_world (W := x) hfupd) ?_
+    wpStep_monotone wpStep_monotone wpClo_monotone (fun x => wpClo_mono_fupdLe (W := x) hfupd) ?_
     (fun a => (hr a).trans (Lattice.gpaco_base (r := r') a)) hg (E, e, Φ)
   rintro x ⟨E₀, e₀, Φ₀⟩
   have hfork : ∀ e₁ Φ₁, x (S, e₁, Φ₁) ⊢
@@ -87,17 +87,17 @@ theorem gwp_mono_world (hS : NSet.Subset S S')
       iexact Hv
   refine ((hfupd _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
     (Lattice.gpaco_step wpStep_monotone (E₀, e₀, Φ₀))
-  · exact wpPre_mono_world hfupd (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
+  · exact wpPre_mono_fupdLe hfupd (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
   · exact (CallSpec.call_le hJ _).trans (J'.call_monotone (fun a => le_gupaco_apply a) _)
 
-theorem pwp_mono_world (hS : NSet.Subset S S')
+theorem pwp_hyp_mono_fupdLe (hS : NSet.Subset S S')
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hJ : J ≤ J') (hX : ∀ a, X a ⊢ X' a) (hE : NSet.Subset E E') :
     pwp S d J X E e Φ ⊢ pwp S' d' J' X' E' e Φ :=
-  gwp_mono_world hS hfupd hJ (fun _ => .rfl) hX hE
+  gwp_mono_fupdLe hS hfupd hJ (fun _ => .rfl) hX hE
 
 theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
-  gwp_mono_world h (fun _ _ _ => fupd_mono_domain h) (CallSpec.le_refl J) (fun _ => .rfl)
+  gwp_mono_fupdLe h (fun _ _ _ => fupd_mono_domain h) (CallSpec.le_refl J) (fun _ => .rfl)
     (fun _ => .rfl) (NSet.Subset.refl E)
 
 end world
@@ -113,13 +113,13 @@ variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
 
 /-- A specification proved in a world holds in every extension of it, against every larger call
 specification, at every larger mask and at every hypothesis. -/
-theorem pwp_weaken (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' X E' e Φ :=
-  pwp_mono_world hw.subset hw.fupd_le hJ (fun _ => false_elim) hE
+  pwp_hyp_mono_fupdLe hw.subset hw.fupd_le hJ (fun _ => false_elim) hE
 
-theorem pwp_weaken_wand (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_wand_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S' d' J' X E' e Ψ :=
-  pwp_wand.trans (pwp_weaken hw hJ hE)
+  pwp_wand.trans (pwp_mono_fupdLe hw hJ hE)
 
 end extension
 
@@ -202,7 +202,7 @@ theorem wpClo_sep_persistent (a : NSet Nm × Expr × (Val → PROP)) :
 /-- Monotonicity in the interface under a persistent proposition: if, with `P`, every call that
 satisfies `J` satisfies `J'` with `P` added to the weakest preconditions it mentions (`h`), then
 `P` and a weakest precondition against `J` give one against `J'`, at the same hypotheses. -/
-theorem gwp_mono_iface_persistent {J' : CallSpec PROP Nm Expr Val}
+theorem gwp_mono_callSpec_persistent {J' : CallSpec PROP Nm Expr Val}
     {r g : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ W E e Q, P ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(P ∗ W a)) E e Q) :
     P ∗ gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ := by

@@ -90,16 +90,16 @@ structure Realizes : Prop where
   fresh : ∀ l xs, ∃ k, k ∉ (xs : List Nm) ∧ L.domain k ∧ L.ns k ∧
     Registry.admits (PROP := PROP) k (L.code l)
   /-- At every global knowledge the decoder at the label of a cell is its body. -/
-  read : ∀ G, L.tasks.Global L.domain ∅ G → ∀ l, L.decode G (L.code l) = body G l
+  read : ∀ G, L.tasks.Generated L.domain ∅ G → ∀ l, L.decode G (L.code l) = body G l
 
 variable {L} {l : Loc} {t : Val} (h : Realizes L)
 
-theorem run_task : L.task t ⊢ L.closed hl(v(&t) #()) := Claims.known_pwp
+theorem run_task : L.task t ⊢ L.closed hl(v(&t) #()) := Claims.known_plain
 
 namespace Realizes
 include h
 
-theorem access {G : Val → PROP} (hG : L.tasks.Global L.domain ∅ G) :
+theorem access {G : Val → PROP} (hG : L.tasks.Generated L.domain ∅ G) :
     L.handle l ⊢ fupd L.domain (L.decode G) L.domain (NSet.diff L.domain L.ns)
       iprop(body G l ∗
         (body G l -∗ fupd L.domain (L.decode G) (NSet.diff L.domain L.ns) L.domain emp)) :=
@@ -107,12 +107,12 @@ theorem access {G : Val → PROP} (hG : L.tasks.Global L.domain ∅ G) :
 
 theorem allocate :
     body L.task l ⊢ fupd L.domain (L.decode L.task) L.domain L.domain (L.handle l) :=
-  h.read _ Claims.global_known l ▸ inv_alloc (c := L.code l) (h.fresh l)
+  h.read _ Claims.generated_known l ▸ inv_alloc (c := L.code l) (h.fresh l)
 
 theorem run_cell : L.handle l ⊢ L.closed hl((!#l) #()) := by
   iintro #H
   hl_bind
-  imod h.access Claims.global_known $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod h.access Claims.generated_known $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -128,7 +128,7 @@ theorem run_cell : L.handle l ⊢ L.closed hl((!#l) #()) := by
 invariant is closed with the claim being proved, and the previous occupant, which may be the same
 callback, runs through the licence of the same arbitrary global knowledge. -/
 theorem exchange_task : L.handle l ⊢ L.task (exchange l) := by
-  refine L.tasks.known_fix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
+  refine L.tasks.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hself => ?_
   iintro #H
   hl_bind

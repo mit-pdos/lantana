@@ -13,7 +13,7 @@ transition systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
 
 A family of claims (`Claims`) gives each claim an expression, a mask and a postcondition; a
 knowledge `G` is what the holders of the claims hold, and the decoder depends on it. Running a claim
-is a call of the licence of `G` (`Claims.runSpec`), joined with an ambient call specification `J`
+is a call of the licence of `G` (`Claims.licence`), joined with an ambient call specification `J`
 for the operations that the stored code uses without implementing them. A claim is valid at `G` when
 its expression takes one step against `J` into the judgment relative to `G`: the step is the guard
 (`Claims.pwp_of_claim`). A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`).
@@ -23,8 +23,8 @@ the global knowledge and used as a weakest precondition against `J`. Total corre
 
 ## Main statements
 
-`Claims.gwp_run`, `Claims.Consistent.pwp_close`, `Claims.known_coind_map`, `Claims.known_pwp`,
-`Claims.known_consequence`, `Claims.valid_of_subWorld` -/
+`Claims.gwp_run`, `Claims.Consistent.pwp_close`, `Claims.known_cofix_map`, `Claims.known_plain`,
+`Claims.known_consequence`, `Claims.valid_of_fupdLe` -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -75,7 +75,7 @@ def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
 
 /-- The licence of `G`: the family over `G` of the runs of single claims, so `G c` is the token of
 `c`. -/
-def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val :=
+def licence (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
@@ -86,22 +86,22 @@ theorem family_runOne_spec {K G : C → PROP} {W : NSet Nm × Expr × (Val → P
   rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-theorem runSpec_spec {G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+theorem licence_spec {G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {e : Expr} {Q : Val → PROP} :
-    (A.runSpec G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
+    (A.licence G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
       toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
   A.family_runOne_spec
 
 /-- The call specification of the judgment relative to `G`: the licence of `G` joined with `J`. -/
-abbrev iface (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : CallSpec PROP Nm Expr Val :=
-  A.runSpec G ∪ J
+abbrev relative (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : CallSpec PROP Nm Expr Val :=
+  A.licence G ∪ J
 
 /-! ## Validity and consistency -/
 
 /-- The claim `c` is valid at `G`: its expression takes one step against `J`, a step of the program
-or a call of `J`, into the judgment against `A.iface J G` at the decoder at `G`. -/
+or a call of `J`, into the judgment against `A.relative J G` at the decoder at `G`. -/
 def valid (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
-  wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+  wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
     (A.mask c, A.expr c, A.post G c)
 
 /-- The plain weakest precondition of `c` at `G`: of its expression at its mask and postcondition,
@@ -116,21 +116,21 @@ def Consistent (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : 
 variable {A} {S : NSet Nm} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
 
 theorem valid_pwp :
-    A.valid S J G c ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
-  (wpStep_mono_iface CallSpec.le_union_right _).trans (wpStep_gwp_fold (r := ⊥) (g := ⊥) _)
+    A.valid S J G c ⊢ pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
+  (wpStep_mono_callSpec CallSpec.le_union_right _).trans (wpStep_gwp_fold (r := ⊥) (g := ⊥) _)
 
 /-- Introduction by a step of the program into the judgment relative to the knowledge, after a
 masked update. -/
 theorem valid_of_wpPre :
     fupd S (A.dec G) (A.mask c) (A.mask c)
-        (wpPre S (A.dec G) (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+        (wpPre S (A.dec G) (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
           (A.mask c, A.expr c, A.post G c)) ⊢
       A.valid S J G c :=
   fupd_mono or_intro_l
 
 theorem valid_of_pure_step [Inhabited State] {e' : Expr} (h : A.expr c -ᵖ-> e') :
-    pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) e' (A.post G c) ⊢ A.valid S J G c :=
-  (wpPre_pure_step (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+    pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) e' (A.post G c) ⊢ A.valid S J G c :=
+  (wpPre_pure_step (W := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
     h).trans wpPre_wpStep
 
 variable (A) in
@@ -138,11 +138,11 @@ variable (A) in
 hypotheses. The family is explicit, since elaboration would otherwise unify the goal's expression
 with `?A.expr ?c`. -/
 theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
-    {E : NSet Nm} {Φ : Val → PROP} (hJ : A.runSpec G ≤ J')
+    {E : NSet Nm} {Φ : Val → PROP} (hJ : A.licence G ≤ J')
     (hE : NSet.Subset (A.mask c) E) (hv : toVal (A.expr c) = none) :
     G c ∗ (∀ v, A.post G c v -∗ Φ v) ⊢ gwp S (A.dec G) J' r g E (A.expr c) Φ := by
   refine .trans ?_ (CallSpec.gwp_call_le hJ)
-  rw [runSpec_spec]
+  rw [licence_spec]
   iintro ⟨HG, HΦ⟩
   iexists c
   isplitl [HG]
@@ -153,7 +153,7 @@ theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val 
 
 variable (A) in
 theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
-    {E : NSet Nm} (hJ : A.runSpec G ≤ J') (hE : NSet.Subset (A.mask c) E)
+    {E : NSet Nm} (hJ : A.licence G ≤ J') (hE : NSet.Subset (A.mask c) E)
     (hv : toVal (A.expr c) = none) :
     G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
   (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
@@ -163,7 +163,7 @@ theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × 
 value gives its own judgment by running itself. Without the step of `valid`, every such claim, one
 about a stuck expression included, would be valid. -/
 theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
-    G c ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
+    G c ⊢ pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
   A.gwp_run_post CallSpec.le_union_left (NSet.Subset.refl _) hv
 
 /-! ## Closing
@@ -175,16 +175,16 @@ postcondition, is the step of that validity, weakened. -/
 theorem family_runOne_step {K : C → PROP} (hK : ∀ c, K c ⊢ A.valid S J G c) (E : NSet Nm)
     (e : Expr) (Q : Val → PROP) :
     (CallSpec.family K (A.runOne G)).spec
-        (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+        (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
   unfold valid at hK
   show iprop(∃ c, K c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
     ∀ v, A.post G c v -∗ Q v) ⊢ _
   iintro ⟨%c, HK, %hc, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hc
-  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-    (W' := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c) (Φ := Q)
+  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+    (W' := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c) (Φ := Q)
     hE (fun _ => gwp_weaken hE) fun _ => .rfl
   isplitl [HK]
   · iapply hK c
@@ -195,81 +195,82 @@ theorem family_runOne_step {K : C → PROP} (hK : ∀ c, K c ⊢ A.valid S J G c
     iexact Hv
 
 /-- A consistent knowledge implements its licence: a run of a claim is the step of its validity. -/
-theorem Consistent.runSpec_step (hG : A.Consistent S J G) (E : NSet Nm) (e : Expr)
+theorem Consistent.licence_step (hG : A.Consistent S J G) (E : NSet Nm) (e : Expr)
     (Q : Val → PROP) :
-    (A.runSpec G).spec (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+    (A.licence G).spec (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) :=
   family_runOne_step hG E e Q
 
 /-- The licence law: over a consistent knowledge, one step of the relative judgment into itself is a
 judgment against `J` under every guarded hypothesis that contains the relative judgment. -/
-theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
+theorem Consistent.wpStep_relative (hG : A.Consistent S J G)
     {g : NSet Nm × Expr × (Val → PROP) → PROP}
-    (hg : ∀ a, pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2 ⊢ g a)
+    (hg : ∀ a, pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2 ⊢ g a)
     (a : NSet Nm × Expr × (Val → PROP)) :
-    wpStep S (A.dec G) (A.iface J G) (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-      a ⊢ gwp S (A.dec G) J ⊥ g a.1 a.2.1 a.2.2 :=
-  CallSpec.wpStep_close hG.runSpec_step hg a
+    wpStep S (A.dec G) (A.relative J G)
+        (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) a ⊢
+      gwp S (A.dec G) J ⊥ g a.1 a.2.1 a.2.2 :=
+  CallSpec.wpStep_close hG.licence_step hg a
 
 /-- A consistent knowledge closes its own licence: the relative judgment is one against `J` alone.
 The model, which has no step, closes a knowledge only by a measure (`Lattice.le_of_le_measured`). -/
 theorem Consistent.pwp_close (hG : A.Consistent S J G) {E : NSet Nm} {e : Expr}
     {Φ : Val → PROP} :
-    pwp S (A.dec G) (A.iface J G) ⊥ E e Φ ⊢ pwp S (A.dec G) J ⊥ E e Φ :=
-  CallSpec.pwp_close hG.runSpec_step
+    pwp S (A.dec G) (A.relative J G) ⊥ E e Φ ⊢ pwp S (A.dec G) J ⊥ E e Φ :=
+  CallSpec.pwp_close hG.licence_step
 
-theorem Consistent.pwp (hG : A.Consistent S J G) (c : C) : G c ⊢ A.plain S J G c :=
+theorem Consistent.plain (hG : A.Consistent S J G) (c : C) : G c ⊢ A.plain S J G c :=
   (hG c).trans <| valid_pwp.trans hG.pwp_close
 
 /-! ## What is known -/
 
 variable (A) in
 /-- The global knowledges: the knowledges that validity generates (`Lattice.Generated`). -/
-abbrev Global (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
-  Generated (A.valid S J) G
+abbrev Generated (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
+  Lattice.Generated (A.valid S J) G
 
 variable (A) in
 /-- What is known: the greatest knowledge whose claims are valid at every global knowledge above it.
 -/
 def known (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) : C → PROP := Lattice.known (A.valid S J)
 
-theorem global_known : A.Global S J (A.known S J) := Lattice.generated_known
+theorem generated_known : A.Generated S J (A.known S J) := Lattice.generated_known
 
 /-- Introduction: a claim that is valid at every global knowledge is known. -/
-theorem known_intro {P : PROP} (h : ∀ G, A.Global S J G → P ⊢ A.valid S J G c) :
+theorem known_intro {P : PROP} (h : ∀ G, A.Generated S J G → P ⊢ A.valid S J G c) :
     P ⊢ A.known S J c :=
   NoStepIndex.Lattice.known_intro h
 
 /-- Coinduction for one claim: `P` entails `G c` if it entails its validity at every global
 knowledge of which it entails the claim. -/
-theorem known_fix {P : PROP} (h : ∀ G, A.Global S J G → (P ⊢ G c) → P ⊢ A.valid S J G c) :
+theorem known_cofix {P : PROP} (h : ∀ G, A.Generated S J G → (P ⊢ G c) → P ⊢ A.valid S J G c) :
     P ⊢ A.known S J c :=
   NoStepIndex.Lattice.known_cofix h
 
 /-- Coinduction for a family `X` mapped into the claims by `ι`. Parts whose claims run each other
 are known together, each proving its own claims at every global knowledge that contains all. -/
-theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
-    (h : ∀ G, A.Global S J G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ A.valid S J G (ι c'))
+theorem known_cofix_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
+    (h : ∀ G, A.Generated S J G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ A.valid S J G (ι c'))
     (c' : C') : X c' ⊢ A.known S J (ι c') :=
   NoStepIndex.Lattice.known_cofix_map ι h c'
 
 variable (A) in
 theorem known_intro_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.expr c -ᵖ-> e')
-    (h : ∀ G, A.Global S J G →
-      P ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
+    (h : ∀ G, A.Generated S J G →
+      P ⊢ pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
   known_intro fun G hG => (h G hG).trans (valid_of_pure_step hstep)
 
 variable (A) in
-theorem known_fix_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.expr c -ᵖ-> e')
-    (h : ∀ G, A.Global S J G → (P ⊢ G c) →
-      P ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
-  known_fix fun G hG hP => (h G hG hP).trans (valid_of_pure_step hstep)
+theorem known_cofix_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.expr c -ᵖ-> e')
+    (h : ∀ G, A.Generated S J G → (P ⊢ G c) →
+      P ⊢ pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
+  known_cofix fun G hG hP => (h G hG hP).trans (valid_of_pure_step hstep)
 
 /-- Use: a known claim is a weakest precondition against `J`, at the decoder at what is known, which
 is consistent. -/
-theorem known_pwp : A.known S J c ⊢ A.plain S J (A.known S J) c :=
-  Consistent.pwp (Lattice.known_consistent (V := A.valid S J)) c
+theorem known_plain : A.known S J c ⊢ A.plain S J (A.known S J) c :=
+  Consistent.plain (Lattice.known_consistent (V := A.valid S J)) c
 
 /-- Consequence at a knowledge: the validity of a claim and a resource `F` give the validity of the
 claim `c'` about the same expression at a larger mask (`hE`), if `F` and the postcondition of `c`
@@ -281,8 +282,8 @@ theorem valid_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
   unfold valid
   rw [he]
   iintro ⟨HF, H⟩
-  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-    (W' := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c)
+  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+    (W' := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c)
     (Φ := A.post G c') hE (fun _ => gwp_weaken hE) fun _ => .rfl
   isplitl [H]
   · iexact H
@@ -297,7 +298,7 @@ expression at a larger mask (`hE`), if at every global knowledge `F` and the pos
 give that of `c'` (`hq`). -/
 theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
     (hE : NSet.Subset (A.mask c) (A.mask c'))
-    (hq : ∀ G, A.Global S J G → ∀ v,
+    (hq : ∀ G, A.Generated S J G → ∀ v,
       F ∗ A.post G c v ⊢ fupd S (A.dec G) (A.mask c) (A.mask c) (A.post G c' v)) :
     F ∗ A.known S J c ⊢ A.known S J c' :=
   known_intro fun G hG =>
@@ -305,29 +306,29 @@ theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
 
 /-- A known claim runs in every extension of the world at what is known, against every call
 specification that contains `J`, at all hypotheses, with no licence. -/
-theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
+theorem known_gwp_fupdLe {S' : NSet Nm} {d' : K → PROP}
     {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hw : FUpdLe S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
     (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
-  (sep_mono_left known_pwp).trans <|
-    (pwp_weaken_wand (X := g) hw hJ hE).trans gwp_of_pwp
+  (sep_mono_left known_plain).trans <|
+    (pwp_wand_fupdLe (X := g) hw hJ hE).trans gwp_of_pwp
 
 variable (A) in
 /-- Validity from a guarded step over a smaller world: a first step whose calls are calls of `J` or
 runs of claims from their validity, into judgments against the call specification relative to `G`.
 Code that runs the licence of `G` after a step of its own is imported this way, which links
 libraries that call each other. -/
-theorem valid_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpec PROP Nm Expr Val}
+theorem valid_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpec PROP Nm Expr Val}
     {Φ : Val → PROP} (hw : FUpdLe S₀ d S (A.dec G))
-    (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.iface J G)
+    (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.relative J G)
     (hE : NSet.Subset E (A.mask c)) (hq : ∀ v, Φ v ⊢ A.post G c v) :
     wpStep S₀ d J₀ (fun a => pwp S₀ d J₁ ⊥ a.1 a.2.1 a.2.2) (E, A.expr c, Φ) ⊢
       A.valid S J G c := by
   have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
-      (∀ v, Φ₁ v ⊢ Φ₂ v) → pwp S₀ d J₁ ⊥ E₁ e Φ₁ ⊢ pwp S (A.dec G) (A.iface J G) ⊥ E₂ e Φ₂ :=
-    fun _ _ _ _ _ h hΦ => (gwp_mono hΦ).trans (pwp_weaken hw hJ₁ h)
-  refine (wpStep_mono_world_post hw.fupd_le hJ₀ hE hq (fun e => hW _ _ e _ _ hE hq)
+      (∀ v, Φ₁ v ⊢ Φ₂ v) → pwp S₀ d J₁ ⊥ E₁ e Φ₁ ⊢ pwp S (A.dec G) (A.relative J G) ⊥ E₂ e Φ₂ :=
+    fun _ _ _ _ _ h hΦ => (gwp_mono hΦ).trans (pwp_mono_fupdLe hw hJ₁ h)
+  refine (wpStep_mono_fupdLe_post hw.fupd_le hJ₀ hE hq (fun e => hW _ _ e _ _ hE hq)
     (fun e _ => hW _ _ e _ _ hw.subset fun _ => .rfl)
     (fun _ => hW _ _ _ _ _ (NSet.Subset.refl _) fun _ => .rfl)).trans ?_
   exact CallSpec.wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx)
@@ -340,10 +341,10 @@ known claim of `A'` (`hJ`). It links a lower library that runs the code of the l
 theorem known_le_known {C' : Type _}
     {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val} {c' : C'}
     (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
-    (hw : ∀ G', A'.Global S' J' G' → FUpdLe S (A.dec (A.known S J)) S' (A'.dec G'))
-    (hJ : ∀ G', A'.Global S' J' G' →
+    (hw : ∀ G', A'.Generated S' J' G' → FUpdLe S (A.dec (A.known S J)) S' (A'.dec G'))
+    (hJ : ∀ G', A'.Generated S' J' G' →
       J ≤ CallSpec.family (A'.known S' J') (A'.runOne G') ∪ J')
-    (hpost : ∀ G', A'.Global S' J' G' → ∀ v, A.post (A.known S J) c v ⊢ A'.post G' c' v) :
+    (hpost : ∀ G', A'.Generated S' J' G' → ∀ v, A.post (A.known S J) c v ⊢ A'.post G' c' v) :
     A.known S J c ⊢ A'.known S' J' c' := by
   have hK : A.Consistent S J (A.known S J) := Lattice.known_consistent (V := A.valid S J)
   refine known_intro fun G' hG' => (hK c).trans ?_
@@ -351,11 +352,11 @@ theorem known_le_known {C' : Type _}
     (CallSpec.le_trans (CallSpec.family_mono hG'.known_le_apply) CallSpec.le_union_left)
     CallSpec.le_union_right
   have hJ₁ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (C' := A'.runSpec G') (CallSpec.family_mono hG'.known_le)
+    (CallSpec.le_trans (C' := A'.licence G') (CallSpec.family_mono hG'.known_le)
       CallSpec.le_union_left) CallSpec.le_union_right
   refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
   rw [← he]
-  exact A'.valid_of_subWorld (hw G' hG') hJ₀ hJ₁ hE (hpost G' hG')
+  exact A'.valid_of_fupdLe (hw G' hG') hJ₀ hJ₁ hE (hpost G' hG')
 
 end Claims
 

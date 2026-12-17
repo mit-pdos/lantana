@@ -65,20 +65,20 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
   -- monotonicity in the interface under a persistent proposition
   -- (`ProgramLogic/WeakestPre/FUpdLe.lean`)
-  ``NoStepIndex.gwp_mono_iface_persistent,
+  ``NoStepIndex.gwp_mono_callSpec_persistent,
   -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
   -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)
-  ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_coind_map,
-  ``NoStepIndex.Claims.valid_of_subWorld,
+  ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_cofix_map,
+  ``NoStepIndex.Claims.valid_of_fupdLe,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
-  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
-  ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
+  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_fupdLe,
+  ``NoStepIndex.Claims.plain_known_of_fupdLe, ``NoStepIndex.Claims.mixed_intro,
   -- predicates that move along a polarity (`Model/Logic/Polarity.lean`), and the replacement of
   -- the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
-  ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Global.positive,
+  ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
   -- the formula layer: formulas and their reading at a level, one knowledge for an assembly of
   -- judgments, codes, invariants, the level above (`Model/Formula/`)
   ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,

@@ -90,12 +90,12 @@ theorem Theory.extendLocal_valid (H : Local (calls M Expr Val) → IProp I B GF)
 
 /-- The restriction of a global knowledge of the theory is a global knowledge of the view. -/
 theorem Theory.global_restrictLocal {G : Know} (hG : T.Global G) :
-    (callsView L masks).Global L.domain J (restrictLocal G) :=
+    (callsView L masks).Generated L.domain J (restrictLocal G) :=
   Lattice.Generated.comp Claim.inject (T.restrictLocal_valid masks J) hG
 
 /-- The extension of a global knowledge of the view is a global knowledge of the theory. -/
 theorem Theory.global_extendLocal {H : Local (calls M Expr Val) → IProp I B GF}
-    (hH : (callsView L masks).Global L.domain J H) : T.Global (extendLocal H) :=
+    (hH : (callsView L masks).Generated L.domain J H) : T.Global (extendLocal H) :=
   Lattice.Generated.comp Claim.project (T.extendLocal_valid masks J) hH
 
 /-- What the view knows is the restriction of what the theory knows. -/
@@ -103,7 +103,7 @@ theorem Theory.restrictLocal_known :
     restrictLocal T.known = (callsView L masks).known L.domain J :=
   Lattice.le_antisymm
     (Lattice.le_trans
-      (fun a => (T.global_extendLocal masks J Claims.global_known).known_le (Claim.inject a))
+      (fun a => (T.global_extendLocal masks J Claims.generated_known).known_le (Claim.inject a))
       (Lattice.le_of_eq (restrictLocal_extendLocal _)))
     (Lattice.Generated.known_le (T.global_restrictLocal masks J T.global_known))
 

@@ -10,7 +10,7 @@ exports a specification against every interface that contains the calls of the o
 tokens (`even_spec`, `odd_spec`). They are linked twice (`docs/two-foundations.md` §3): as
 operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as claims of one family,
 where each part gives the validity of its own claims and coinduction knows them all
-(`Claims.known_coind_map`, `parity_known`, `nine_safe`). -/
+(`Claims.known_cofix_map`, `parity_known`, `nine_safe`). -/
 
 noncomputable section
 
@@ -109,7 +109,7 @@ theorem parity_close {J : CallSpec PROP Nm Exp Val} {E' : NSet Nm} {e : Exp} {Φ
     (fun _ _ _ => by
       iintro ⟨%n, HT, %he, HQ⟩
       obtain ⟨rfl, -, -⟩ := he
-      iapply wpStep_mono_iface (CallSpec.empty_le J)
+      iapply wpStep_mono_callSpec (CallSpec.empty_le J)
       iapply even_spec _ oddV (CallSpec.le_trans CallSpec.le_union_right CallSpec.le_union_left)
       isplitl [HT]
       · iexact HT
@@ -118,7 +118,7 @@ theorem parity_close {J : CallSpec PROP Nm Exp Val} {E' : NSet Nm} {e : Exp} {Φ
     (fun _ _ _ => by
       iintro ⟨%n, HT, %he, HQ⟩
       obtain ⟨rfl, -, -⟩ := he
-      iapply wpStep_mono_iface (CallSpec.empty_le _)
+      iapply wpStep_mono_callSpec (CallSpec.empty_le _)
       iapply odd_spec _ evenV (CallSpec.le_trans CallSpec.le_union_left CallSpec.le_union_left)
       isplitl [HT]
       · iexact HT
@@ -178,9 +178,9 @@ theorem parSpec_le_iface {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (f 
     (p : Int → Bool) (c : Int → Claim)
     (he : ∀ n, (parity (Nm := Nm) d).expr (c n) = hl(v(&f) v(&g) #n))
     (hp : ∀ n v, (parity (Nm := Nm) d).post G (c n) v = iprop(⌜v = hl_val(#(p n))⌝)) :
-    parSpec (fun n => G (c n)) f g p ≤ (parity d).iface J G := by
+    parSpec (fun n => G (c n)) f g p ≤ (parity d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
-  rw [Claims.runSpec_spec]
+  rw [Claims.licence_spec]
   iintro ⟨%n, HG, %h, HQ⟩
   iexists c n
   isplitl [HG]
@@ -198,7 +198,7 @@ theorem even_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int)
     (even_spec (S := S) (E := NSet.empty) (fun m => G (.odd m)) oddV
       (parSpec_le_iface (J := J) G oddV evenV isOdd Claim.odd (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.even n))).trans <|
-    (parity d).valid_of_subWorld (c := .even n) (FUpdLe.refl S d) (CallSpec.empty_le _)
+    (parity d).valid_of_fupdLe (c := .even n) (FUpdLe.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
 
 theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
@@ -207,21 +207,21 @@ theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) 
     (odd_spec (S := S) (E := NSet.empty) (fun m => G (.even m)) evenV
       (parSpec_le_iface (J := J) G evenV oddV isEven Claim.even (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.odd n))).trans <|
-    (parity d).valid_of_subWorld (c := .odd n) (FUpdLe.refl S d) (CallSpec.empty_le _)
+    (parity d).valid_of_fupdLe (c := .odd n) (FUpdLe.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
 
 /-- The two parts, linked: every claim of `parity` is known, by coinduction over the family
-(`Claims.known_coind_map`). -/
+(`Claims.known_cofix_map`). -/
 theorem parity_known {J : CallSpec PROP Nm Exp Val} (c : Claim) :
     ⊢ (parity d).known S J c :=
-  Claims.known_coind_map (X := fun _ => emp) id (fun G _ hX c => match c with
+  Claims.known_cofix_map (X := fun _ => emp) id (fun G _ hX c => match c with
     | .even n => (hX (.odd (n - 1))).trans (even_valid G n)
     | .odd n => (hX (.even (n - 1))).trans (odd_valid G n)) c
 
 theorem nine_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&oddV) v(&evenV) #(9 : Int))
     (fun v => iprop(⌜v = hl_val(#true)⌝)) :=
   (parity_known (S := S) (J := ∅) (.odd 9)).trans <|
-    Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset E))
+    Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset E))
 
 /-- From the empty heap no thread of `oddV evenV #9` is stuck, and if the main thread returns, it
 returns `true` (`pwp_adequacy_nativeOnly`). -/

@@ -113,7 +113,7 @@ theorem twice_closed :
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
     (upper_twice (S := S) (E := NSet.univ) (NSet.Subset.refl S) incrV 0).trans <|
       (upper_above incrV 0).trans <|
-        Claims.known_pwp (A := upper d NSet.univ incrV) (c := .above 0)
+        Claims.known_plain (A := upper d NSet.univ incrV) (c := .above 0)
 
 /-- From the empty heap no thread of `twice incrV #0` is stuck, and if the main thread returns,
 it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/

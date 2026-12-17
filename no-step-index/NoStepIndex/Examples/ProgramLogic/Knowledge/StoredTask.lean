@@ -5,7 +5,7 @@ import NoStepIndex.ProgramLogic.Combined.AtRank
 /-! # A task stored in the invariant it opens
 
 Claims at a level of the tower on HeapLang, with no formula language: the combination of
-`docs/two-foundations.md` §4 for programs, and the test of `Claims.AtLevel.fits_known`. The cell
+`docs/two-foundations.md` §4 for programs, and the test of `Claims.AtRank.fits_known`. The cell
 `l`, under the invariant of the label `cell l` of rank `r`, holds a value `t` and `□ G t` at the
 knowledge `G` (`cellDec`); a task is what is known of the claims "`t #()` is safe" over the names
 below `Rank.succ r` (`isTask`). A task fits at `Rank.succ r` (`fits_isTask`), so it is the meaning
@@ -86,12 +86,12 @@ abbrev tasks (b : I) : Claims (TProp I B) (IName I) (Label I B CellGF CellLabel)
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
-theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
-  wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
-  mask _ := NSet.Subset.refl _
-  post _ _ _ _ := fits_true b
-  state σ := fits_heapInterp b (heapOf σ)
-  fork _ := fits_true b
+theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtRank b where
+  fits_wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
+  mask_subset _ := NSet.Subset.refl _
+  fits_post _ _ _ _ := fits_true b
+  fits_stateInterp σ := fits_heapInterp b (heapOf σ)
+  fits_forkPost _ := fits_true b
 
 /-- `t` is a task of the rank `r`: a claim that is known over the names below `Rank.succ r`. -/
 def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
@@ -105,7 +105,7 @@ theorem fits_isTask : Fits (Rank.succ r) (isTask (B := B) r t) :=
 theorem isTask_pwp :
     isTask (B := B) r t ⊢ pwp (below (Rank.succ r)) (taskDec r) ∅ ⊥ (below (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True)) :=
-  Claims.known_pwp
+  Claims.known_plain
 
 /-! ## Running and storing the content of the cell -/
 
@@ -134,7 +134,7 @@ theorem gwp_run_cell_of {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName
 all that is known of the claim `G t` read from the cell is that it can be run
 (`Claims.gwp_run_post`). -/
 theorem gwp_run_cell {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
-    (hJ : (tasks (Rank.succ r)).runSpec G ≤ J)
+    (hJ : (tasks (Rank.succ r)).licence G ≤ J)
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} :
     cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
@@ -191,10 +191,10 @@ theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun _ _ => gwp_run_cell CallSpec.le_union_left
 
-/-- The self-storing task is a task, by coinduction for one claim (`Claims.known_fix_pure_step`):
+/-- The self-storing task is a task, by coinduction for one claim (`Claims.known_cofix_pure_step`):
 the claim that closes the invariant after the store is the one being proved. -/
 theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) := by
-  refine (tasks (Rank.succ r)).known_fix_pure_step (e' := hl(#l ← v(&(storeSelfV l))))
+  refine (tasks (Rank.succ r)).known_cofix_pure_step (e' := hl(#l ← v(&(storeSelfV l))))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hP => ?_
   iintro #Hinv
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))

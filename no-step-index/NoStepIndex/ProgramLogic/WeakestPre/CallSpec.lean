@@ -9,7 +9,7 @@ them, in the usual form of a specification of calls; it may mention weakest prec
 specification (`CallSpec.call`): a call in an evaluation context, which continues at the returned
 value in that context. Call specifications are ordered by inclusion of their calls, with a least one
 `∅` and unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
-(`Claims.runSpec`). The rule of a call is in `ProgramLogic/WeakestPre/Call.lean`. See
+(`Claims.licence`). The rule of a call is in `ProgramLogic/WeakestPre/Call.lean`. See
 `docs/consistent-knowledge.md` §2.2. -/
 
 namespace NoStepIndex
@@ -147,12 +147,12 @@ theorem call_le {C' : CallSpec PROP Nm Expr Val} (h : C ≤ C')
   obtain ⟨E, e, Φ⟩ := a
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
 
-theorem empty_call (a : NSet Nm × Expr × (Val → PROP)) :
+theorem call_empty (a : NSet Nm × Expr × (Val → PROP)) :
     (∅ : CallSpec PROP Nm Expr Val).call W a ⊢ False := by
   obtain ⟨E, e, Φ⟩ := a
   exact exists_elim fun _ => exists_elim fun _ => sep_comm.1.trans (wand_elim false_elim)
 
-theorem union_call {C' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
+theorem call_union {C' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
     (C ∪ C').call W a ⊣⊢ iprop(C.call W a ∨ C'.call W a) := by
   obtain ⟨E, e, Φ⟩ := a
   refine ⟨?_, or_elim (call_le le_union_left _) (call_le le_union_right _)⟩

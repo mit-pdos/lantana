@@ -148,7 +148,7 @@ variable [FragmentIn (calls M Expr Val) A]
 
 /-- The licence of the knowledge `G`: a run of a call claim, whose token is `G` at its key. -/
 abbrev callsRunSpec (G : Know) : CallSpec (IProp I B GF) (IName I) Expr Val :=
-  (callsClaims L masks G).runSpec fun a => G (Claim.inject a)
+  (callsClaims L masks G).licence fun a => G (Claim.inject a)
 
 /-- The call specification relative to `G`: the licence of `G` joined with `J`. -/
 abbrev callsIface (J : CallSpec (IProp I B GF) (IName I) Expr Val) (G : Know) :
@@ -189,18 +189,18 @@ section Support
 `Rank.succ r`, when the program parameters fit at a rank `s ≤ Rank.succ r`. -/
 theorem callsClaims_atLevel {s : I} [ProgramRank I B GF State Val s]
     [hs : RankLe s (Rank.succ r)] {G : Know} (hG : FitsAll (Rank.succ r) G) :
-    (callsClaims (Expr := Expr) (Val := Val) L masks G).AtLevel (Rank.succ r) where
-  wsat _ _ := haveI := L.stratified hG; fits_wsat
-  mask _ := masks.subset _
-  post _ _ _ _ := L.fits_eval hG _
-  state σ := (ProgramRank.fits_stateInterp σ).mono hs.le
-  fork w := (ProgramRank.fits_forkPost w).mono hs.le
+    (callsClaims (Expr := Expr) (Val := Val) L masks G).AtRank (Rank.succ r) where
+  fits_wsat _ _ := haveI := L.stratified hG; fits_wsat
+  mask_subset _ := masks.subset _
+  fits_post _ _ _ _ := L.fits_eval hG _
+  fits_stateInterp σ := (ProgramRank.fits_stateInterp σ).mono hs.le
+  fits_forkPost w := (ProgramRank.fits_forkPost w).mono hs.le
 
 /-- The judgment of the calls preserves fitting at `Rank.succ r`, for every injection, against a
 call specification that preserves fitting there. -/
 theorem callsJudgment_supported {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-    [J.FitsAt (Rank.succ r)] (ι : Local (calls M Expr Val) → Key) :
+    [J.PreservesFits (Rank.succ r)] (ι : Local (calls M Expr Val) → Key) :
     (callsJudgment L masks J).Supported ι := fun _ hG a =>
   (callsClaims_atLevel L masks hG).fits_valid (fun z => hG (ι z)) a
 
@@ -259,7 +259,7 @@ theorem Theory.callsClaims_consistent :
 `J` alone. -/
 theorem Theory.run (a : Local (calls M Expr Val)) :
     T.known (Claim.inject a) ⊢ T.plainWp masks J a :=
-  (T.callsClaims_consistent masks J).pwp a
+  (T.callsClaims_consistent masks J).plain a
 
 theorem Theory.run_of_eq {a : Local (calls M Expr Val)} {Q : Val → IProp I B GF}
     (h : ∀ w, L.eval T.known (callPost a w) = Q w) :
@@ -330,7 +330,7 @@ theorem Theory.known_of_subWorld {S₀ E₀ : NSet (IName I)}
   T.known_intro fun G hG => by
     rw [T.valid_call masks J]
     exact pwp_unfold.1.trans <|
-      (callsClaims L masks G).valid_of_subWorld (c := Encoded.claim E e p) (hw G hG)
+      (callsClaims L masks G).valid_of_fupdLe (c := Encoded.claim E e p) (hw G hG)
       CallSpec.le_union_right CallSpec.le_union_right hE fun w =>
         (hq G hG w).trans (BiEntails.of_eq (Encoded.eval_callPost_claim G E e p w)).2
 
@@ -369,7 +369,7 @@ theorem Theory.known_gwp_weaken {S' : NSet (IName I)}
     T.known (Claim.inject (Encoded.claim E e p)) ∗ (∀ w, (p w).pred T.known -∗ Φ w) ⊢
       gwp S' d' J' r g E' e Φ :=
   (sep_mono_left (Encoded.execute E e p)).trans <|
-    (pwp_weaken_wand (X := g) hw hJ hE).trans gwp_of_pwp
+    (pwp_wand_fupdLe (X := g) hw hJ hE).trans gwp_of_pwp
 
 theorem Theory.mixed_elim {k : Key} {a : Local (calls M Expr Val)} {D : IProp I B GF}
     (h : D ⊢ T.known k) :
@@ -433,7 +433,7 @@ instance calls_callsTheory : Calls (callsTheory L masks J) masks J :=
   { fragmentIn_callsOnly with installed := ⟨rfl⟩ }
 
 instance callsTheory_supported {s : I} [ProgramRank I B GF State Val s]
-    [RankLe s (Rank.succ r)] [J.FitsAt (Rank.succ r)] : (callsTheory L masks J).Supported :=
+    [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] : (callsTheory L masks J).Supported :=
   ⟨fun _ => callsJudgment_supported L masks J _⟩
 
 end CallsOnly

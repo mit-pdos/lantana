@@ -37,7 +37,7 @@ theorem loop_pwp {ctx : Expr → Expr} [Context ctx] {e₀ : Expr} (he₀ : toVa
     subst ha
     iapply gwp_bind_guarded ctx he₀
     isplitl
-    · iapply pwp_of_bot
+    · iapply gwp_of_pwp_bot
       iapply hspec
     · iintro %v %hv
       rw [hv]

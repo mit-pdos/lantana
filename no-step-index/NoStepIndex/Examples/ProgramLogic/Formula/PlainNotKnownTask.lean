@@ -238,7 +238,7 @@ plain weakest precondition is valid. -/
 theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
   have hG : (callsClaims level masks G).Consistent domain ∅ (restrictLocal G) := fun y =>
     Lattice.le_of_eq ((congrFun h _).trans (theory.valid_call masks ∅ G y))
-  not_plain_entails ⟨0⟩ G (hG.pwp _) <|
+  not_plain_entails ⟨0⟩ G (hG.plain _) <|
     (theory.valid_of_plain masks ∅ (E := full) (p := fun _ => Encoded.fact True)).trans
       (Lattice.le_of_eq (congrFun h _).symm)
 

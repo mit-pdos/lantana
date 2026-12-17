@@ -253,8 +253,8 @@ differences and unions (`Model/InvTower/Below.lean`). Then a masked update and a
 precondition over `below a` get a rank too (`HasRank.fupd`, `HasRank.pwp`, `HasRank.twp`), at a
 decoder that fits below `a` (`DecBelow`, found for a stratified interpretation), given the rank of
 the program parameters (`ProgramRank`; for HeapLang the least rank, `heapLangProgramRank`) and,
-for `pwp`, a call specification that preserves fitting at the rank found (`CallSpec.FitsAt`; the
-empty one does, and so does a union of two that do). A rank is written by hand for a body whose
+for `pwp`, a call specification that preserves fitting at the rank found (`CallSpec.PreservesFits`;
+the empty one does, and so does a union of two that do). A rank is written by hand for a body whose
 rank depends on a bound variable, for a proposition defined by `def` (an instance of its own),
 for an invariant at a label and a saved proposition, whose rank is an argument (`invAt N r x`,
 `savedProp D r γ P`), for a mask not built as above (a local `MaskBelow`), and for a decoder that
@@ -357,7 +357,7 @@ given by a family of triples is `CallSpec.triples`). Claims about code
 (`ProgramLogic/Knowledge/Claims.lean`) are valid against an *ambient* one, `J`: what the stored
 code calls and the knowledge does not implement (`∅` for closed code). The judgment relative to a
 knowledge `G` is against `J` joined with the *licence* of `G`, "run a claim of `G`"
-(`Claims.iface`, `Claims.runSpec`). The validity of a claim at `G` is one step of the judgment
+(`Claims.relative`, `Claims.licence`). The validity of a claim at `G` is one step of the judgment
 against `J`, a step of the program or a call of `J`, into the judgment relative to `G`
 (`Claims.valid`). That step is the guard: against the licence a claim about an expression that is
 not a value gives the judgment of its own expression by running itself (`Claims.pwp_of_claim`),
@@ -372,9 +372,9 @@ program.
 
 It removes the specification of a library implemented after its clients were verified against it
 (`Examples/ProgramLogic/Knowledge/Ambient.lean`). Over a consistent knowledge a run of a claim is
-the step of its validity (`Claims.Consistent.runSpec_step`), so the licence is closed
+the step of its validity (`Claims.Consistent.licence_step`), so the licence is closed
 (`Claims.Consistent.pwp_close`); what is known is consistent, so a known claim is a weakest
-precondition at what is known against `J` (`Claims.known_pwp`). The step plays the part that the
+precondition at what is known against `J` (`Claims.known_plain`). The step plays the part that the
 later plays in Iris, but it is paid only where a proof runs stored code of its own knowledge, not
 at every opening of an invariant.
 
@@ -394,8 +394,8 @@ call specification `J`. Write `K c` for the known claim `c`.
 
 | Rule | Lean |
 |---|---|
-| `P ⊢ K c` if `P` gives the validity of `c` at every global knowledge `G`, or, by coinduction, at every one of which it gives `G c` | `Claims.known_intro`, `Claims.known_fix` |
-| `K c` is a weakest precondition at what is known against `J`, and runs in every larger world against every call specification that contains `J` | `Claims.known_pwp`, `Claims.known_gwp_weaken` |
+| `P ⊢ K c` if `P` gives the validity of `c` at every global knowledge `G`, or, by coinduction, at every one of which it gives `G c` | `Claims.known_intro`, `Claims.known_cofix` |
+| `K c` is a weakest precondition at what is known against `J`, and runs in every larger world against every call specification that contains `J` | `Claims.known_plain`, `Claims.known_gwp_fupdLe` |
 | `F ∗ K c ⊢ K c'` for a claim `c'` about the same expression at a larger mask, if at every global knowledge `F` and the postcondition of `c` give that of `c'` after a masked update at the mask of `c` | `Claims.known_consequence` |
 | `K c` is a known claim `c'` of another family `A'` against `J'`, about the same expression at a larger mask, if at each global knowledge `G'` of `A'` the world extends the world at what is known, the postcondition is weaker, and each call of `J` is a call of `J'` or a run at `G'` of a claim of `A'` from the token of what is known for `A'` (`J ≤ J'` suffices) | `Claims.known_le_known` |
 
@@ -423,10 +423,10 @@ contains the calls of the other part, from any tokens, after a step of its own.
 |---|---|---|
 | `CallSpec.pwp_close_union` | two call specifications closed together: each call of the first takes one step against `J`, each call of the second one step against the first and `J`, which may be a call of the first | `Knowledge.Mutual.parity_close`, `Knowledge.Mutual.ten_safe` |
 | `CallSpec.pwp_close_family` | a family of call specifications closed together, each member from its token | |
-| `Claims.valid_of_subWorld` | over a smaller world, a first step whose calls are calls of `J` or runs of claims from their validity, into the judgment relative to `G`, is the validity of a claim at `G` | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
-| `Claims.known_coind_map` | coinduction over a family mapped into the claims: each part proves its own claims at every global knowledge that contains them all | `Knowledge.Mutual.parity_known`, `Knowledge.Reentrant.upper_known`, `Knowledge.Reentrant.four_safe` |
+| `Claims.valid_of_fupdLe` | over a smaller world, a first step whose calls are calls of `J` or runs of claims from their validity, into the judgment relative to `G`, is the validity of a claim at `G` | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
+| `Claims.known_cofix_map` | coinduction over a family mapped into the claims: each part proves its own claims at every global knowledge that contains them all | `Knowledge.Mutual.parity_known`, `Knowledge.Reentrant.upper_known`, `Knowledge.Reentrant.four_safe` |
 
-`known_le_known` and `Claims.known_of_subWorld` are instances of `valid_of_subWorld`. Its first
+`known_le_known` and `Claims.known_of_fupdLe` are instances of `valid_of_fupdLe`. Its first
 step is the guard: without it a library and its callback prove anything
 (`Knowledge.UnguardedImport.not_unguarded`). So the known claims of a lower library cannot be
 imported into a cycle, since their validity may begin with a call of their ambient specification,
@@ -445,7 +445,7 @@ handles `R` nor its invariants, named in `T`.
 is given keeps every frame (`CallSpec.Frames.of_const`, `CallSpec.Frames.empty`), and frames are
 kept by unions and families (`CallSpec.Frames.union`, `CallSpec.Frames.family`). `pwp_link`
 follows from `CallSpec.pwp_close_frame`, the same closing when the names `T` are already in the
-domain and the mask. `gwp_mono_iface_persistent` (`ProgramLogic/WeakestPre/FUpdLe.lean`) moves a
+domain and the mask. `gwp_mono_callSpec_persistent` (`ProgramLogic/WeakestPre/FUpdLe.lean`) moves a
 judgment to another call specification under a persistent proposition, with a hypothesis that
 `CallSpec.Frames.sep_spec` gives. A residual `J` that runs a continuation at a mask without `T`
 does not keep the frame. In `Examples/ProgramLogic/Knowledge/HiddenLibrary.lean` a client calls a
@@ -505,7 +505,7 @@ Two corollaries in the same file are worth knowing.
 - `same_known_of_fitsAll`: two validities that agree at the knowledges that fit know the same. So
   what a decoder does off the knowledges that fit does not matter.
 
-For programs the same induction is `Claims.AtLevel.fits_known`
+For programs the same induction is `Claims.AtRank.fits_known`
 (`ProgramLogic/Combined/AtRank.lean`): claims about code whose judgment is over the names below
 `succ r`, against an ambient call specification that preserves fitting at `succ r`, fit at
 `succ r`, and their code opens the invariants of rank `r`.
@@ -783,7 +783,7 @@ a weakest precondition at the decoder of what is known (tested at the end of
 reading at a knowledge that fits fits, because an algebra fits and an ask reads as the knowledge
 (`Level.fits_eval`); a judgment builds its validity from readings and from masked updates or
 weakest preconditions at the decoder of `G`, which fit at such a knowledge (`Level.stratified`,
-`fits_fupd`, `Claims.AtLevel.fits_valid`); the induction of §4 does the rest. Neither the
+`fits_fupd`, `Claims.AtRank.fits_valid`); the induction of §4 does the rest. Neither the
 validity nor what is known needs support: what is known exists for every theory, at every
 ambient call specification, and its rules hold with no hypothesis. Support is asked only where a
 rank is inferred or an invariant stores what is known.
@@ -870,7 +870,7 @@ the key of a call claim is, by the dispatch law, the validity of the claim in th
 at what is known, whose licence is that of what is known at the call keys. That is the statement
 that the call part of what is known is consistent for the family frozen at what is known
 (`Theory.callsClaims_consistent`). The closing of §3 takes any consistent family
-(`Claims.Consistent.pwp`), so a known call claim is its plain weakest precondition at what is
+(`Claims.Consistent.plain`), so a known call claim is its plain weakest precondition at what is
 known, against `J` alone, with its postcondition read at what is known (`Theory.run`; for the
 claim of a family of codes, with their meanings, `Encoded.execute`). No second knowledge is
 constructed: the family's own knowledge (`Claims.known`) is never formed, and nothing relates
@@ -1101,7 +1101,7 @@ algebra in whatever world the library is linked, and `Theory.run` finds the judg
 calls in whatever theory. The side condition under which what is known fits at `succ r` is the
 support of the theory (`Theory.Supported`), an instance of the assembly; for the calls it asks
 that the program parameters fit below `succ r` (`ProgramRank`, `RankLe`) and that `J` preserves
-fitting (`CallSpec.FitsAt`), found the same way.
+fitting (`CallSpec.PreservesFits`), found the same way.
 
 What a library owes for each kind of extension:
 
@@ -1356,7 +1356,7 @@ of both, which a family on the call claims does not determine.
   (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`), so
   no rule moves a weakest precondition along an order on decoders: the plain one at what is
   known is the known claim when every global world extends the world at what is known and the
-  postconditions follow (`Claims.stable_call`).
+  postconditions follow (`Claims.plain_known_of_fupdLe`).
 - *A claim is used at what is known, not at a global knowledge.* A key of a global knowledge
   gives nothing, and a judgment's elimination holds at what is known only: a stored update of
   `False` at the full mask is not eliminated at every global knowledge
@@ -1447,8 +1447,8 @@ In reading order:
 | `ProgramLogic/WeakestPre/WeakestPre.lean` | 421 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 361 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
 | `ProgramLogic/WeakestPre/Call.lean` | 128 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
-| `ProgramLogic/Knowledge/Claims.lean` | 362 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
-| `ProgramLogic/Combined/AtRank.lean` | 107 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
+| `ProgramLogic/Knowledge/Claims.lean` | 362 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
+| `ProgramLogic/Combined/AtRank.lean` | 107 | `Claims.AtRank.fits_known`, by `fits_wpStep` |
 | `Model/Formula/Syntax.lean` | 456 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
 | `Model/Formula/Theory.lean`, `Code.lean` | 340 | `Judgment`, `Theory`, `Theory.valid_inject`, `Theory.fits_global`; `Encoded` |
 | `ProgramLogic/Formula/Calls.lean` | 444 | `callsJudgment`, `Theory.callsClaims_consistent`, `Theory.run` |
@@ -1554,8 +1554,8 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | guard | a step of the program or a call of the ambient specification, after which a proof may call the claims of its own knowledge; over a consistent knowledge the judgment that may call them is one against the ambient specification alone (`Claims.Consistent.pwp_close`) |
 | call specification | the specification of the operations of a component as calls: a call at a mask, its precondition and the values it returns, with four laws (`CallSpec`); a step of the weakest precondition is a step of the program or a call of its specification in an evaluation context (`CallSpec.call`); the union `C ∪ C'` has the calls of both |
 | interface | the operations that a program uses without implementing them; the interface of the weakest precondition is a call specification, and a closed program is against the empty one, which has no call |
-| ambient call specification | what the stored code of claims calls and their knowledge does not implement; claims are valid against it, and the judgment relative to a knowledge `G` is against its union with the licence of `G` (`Claims.iface`) |
-| licence | the call specification "run a claim" at a knowledge `G`: from `G c`, the expression of `c` returns values that satisfy its postcondition (`Claims.runSpec`); the judgment relative to `G` is against the licence joined with the ambient specification |
+| ambient call specification | what the stored code of claims calls and their knowledge does not implement; claims are valid against it, and the judgment relative to a knowledge `G` is against its union with the licence of `G` (`Claims.relative`) |
+| licence | the call specification "run a claim" at a knowledge `G`: from `G c`, the expression of `c` returns values that satisfy its postcondition (`Claims.licence`); the judgment relative to `G` is against the licence joined with the ambient specification |
 | closing a call specification | if each call of `C` takes one step of the judgment against `J` into the judgment against `C ∪ J`, that judgment is one against `J` (`CallSpec.pwp_close`); the licence of a consistent knowledge is closed in this way |
 | plain weakest precondition | the weakest precondition of a claim at a knowledge, against the ambient specification alone: it runs no claim (`Claims.plain`) |
 | weakest precondition at what is known | at a theory of a level, the weakest precondition over the domain of the level at the decoder of what is known, against the ambient call specification (`Theory.wp`) |

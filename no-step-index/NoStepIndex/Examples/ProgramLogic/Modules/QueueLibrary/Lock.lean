@@ -141,7 +141,7 @@ handle `R`, the call returns `#()` with `P`. -/
 theorem gwp_acquire (h : Access S d T c P R) (hE : NSet.Subset T E) :
     iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J X Y E hl(v(&acquireV) #c) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    (pwp_of_bot.trans gwp_of_empty)
+    (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, H⟩
   iapply pwp_wand
   isplitl []
@@ -155,7 +155,7 @@ handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access S d T c P R) (hE : NSet.Subset T E) :
     iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J X Y E hl(v(&releaseV) #c) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    (pwp_of_bot.trans gwp_of_empty)
+    (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, HP, HΦ⟩
   iapply pwp_wand
   isplitl [HP]

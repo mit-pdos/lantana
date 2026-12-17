@@ -70,7 +70,7 @@ theorem call_twpJ :
 
 omit [BIAffine PROP] in
 theorem twpJ_value_fupd : fupd S d E E (Φ v) ⊢ twpJ S d J E (ofVal v : Expr) Φ :=
-  wpPre_fp_fold_some wpPre_twpJ_fold (toVal_coe v)
+  wpPre_fold_some wpPre_twpJ_fold (toVal_coe v)
 
 omit [BIAffine PROP] in
 theorem twpJ_value : Φ v ⊢ twpJ S d J E (ofVal v : Expr) Φ :=
@@ -96,7 +96,7 @@ omit [BIAffine PROP] in
 /-- Monotonicity in the interface. -/
 theorem twpJ_mono_iface (h : J ≤ J') : twpJ S d J E e Φ ⊢ twpJ S d J' E e Φ :=
   Lattice.lfp_mono (F := wpStep S d J) (G := wpStep S d J')
-    (fun _ a => wpStep_mono_iface h a) (E, e, Φ)
+    (fun _ a => wpStep_mono_callSpec h a) (E, e, Φ)
 
 /-- At the empty interface the proposed judgment is today's `twp`. -/
 theorem twpJ_empty_eq :
@@ -230,7 +230,7 @@ theorem CallSpec.twpJ_close {C J : CallSpec PROP Nm Expr Val}
   refine twpJ_ind (X := fun a => twpJ S d J a.1 a.2.1 a.2.2) fun a => ?_
   obtain ⟨E, e, Φ⟩ := a
   refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_twpJ)
-  refine or_elim (wpPre_twpJ_fold _) ((CallSpec.union_call _).1.trans (or_elim ?_ call_twpJ))
+  refine or_elim (wpPre_twpJ_fold _) ((CallSpec.call_union _).1.trans (or_elim ?_ call_twpJ))
   rw [CallSpec.call_eq]
   refine exists_elim fun ctx => exists_elim fun e' => pure_elim _ sep_elim_left fun h =>
     sep_elim_right.trans ?_
@@ -364,14 +364,14 @@ theorem family_runOne_twpJ {Tk : C → PROP}
 (the total `Consistent.pwp_close`), from Theorem 5 and `CallSpec.twpJ_close`. -/
 theorem TConsistentJ.twp_close (hwf : WellFounded lt) (hG : A.TConsistentJ lt S J G)
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    twpJ S (A.dec G) (A.iface J G) E e Φ ⊢ twpJ S (A.dec G) J E e Φ :=
+    twpJ S (A.dec G) (A.relative J G) E e Φ ⊢ twpJ S (A.dec G) J E e Φ :=
   CallSpec.twpJ_close (family_runOne_twpJ (TConsistentJ.twp hwf hG))
 
 /-- Proposed usability rule: a claim is known of total correctness if, at every global
 knowledge, its expression satisfies the total judgment against the runs of the claims below it
 and `J` (the claims below are called by the rule of a call, as `Claims.gwp_run`). -/
 theorem tknownJ_intro_run {P : PROP}
-    (h : ∀ G, Generated (A.tvalidJ lt S J) G →
+    (h : ∀ G, Lattice.Generated (A.tvalidJ lt S J) G →
       P ⊢ twpJ S (A.dec G) (A.runBelow lt G c ∪ J) (A.mask c) (A.expr c) (A.post G c)) :
     P ⊢ A.tknownJ lt S J c :=
   Lattice.known_intro fun G hG => Lattice.le_pureImp (M := PROP) fun hrun => (h G hG).trans <|
@@ -412,7 +412,7 @@ theorem twpJ_bind_reshape [h : Reshape e ctx r] :
 
 theorem twpJ_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
     twpJ S d J E (ctx r') Φ ⊢ twpJ S d J E e Φ :=
-  wpPre_fp_pure_reshape (W := fun a => twpJ S d J a.1 a.2.1 a.2.2) wpPre_twpJ_fold hφ
+  wpPre_fold_pure_reshape (W := fun a => twpJ S d J a.1 a.2.1 a.2.2) wpPre_twpJ_fold hφ
 
 theorem twpJ_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
     [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
@@ -601,7 +601,7 @@ end NoStepIndex
 #print axioms NoStepIndex.TotalCalls.Example.fact_total
 #print axioms NoStepIndex.TotalCalls.Example.no_guarded_total_close
 
-/-! ## Fitting (the port of `fits_twp_of`) -/
+/-! ## Fitting (the port of `fits_twp`) -/
 
 namespace NoStepIndex
 namespace TotalCalls
@@ -617,7 +617,7 @@ variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e
 
 theorem fits_twpJ_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.FitsAt b)
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.PreservesFits b)
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twpJ S d J E e Φ) :=
   fits_lfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ) (a := (E, e, Φ))
     ⟨hE, hΦ⟩

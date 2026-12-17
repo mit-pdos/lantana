@@ -181,7 +181,7 @@ theorem main_closed :
     fun E e Q hE => counter_step (fun _ => Or.inr) hE l _ e Q
   isplitr
   · iexact HI
-  · iapply gwp_mono_iface CallSpec.le_union_left
+  · iapply gwp_mono_callSpec CallSpec.le_union_left
     iapply client_spec hl_val(#l)
 
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it

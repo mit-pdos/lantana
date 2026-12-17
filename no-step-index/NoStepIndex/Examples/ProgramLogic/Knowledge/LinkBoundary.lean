@@ -51,29 +51,29 @@ theorem not_known_unit : ¬(⊢ known false) := fun h =>
   fupd_soundness (S := domain) (φ := False)
     (show ✓ ((HeapCam.auth (heapOf default), unit) : Base) from ⟨HeapCam.auth_valid _, unit_valid⟩)
     (affine.trans (h.trans
-      ((Claims.known_pwp (A := family) (c := false) (S := domain) (J := ∅)).trans
+      ((Claims.known_plain (A := family) (c := false) (S := domain) (J := ∅)).trans
         (pwp_value_inv (v := hl_val(#()))))))
 
 /-- The licence of what is known is closed. -/
 theorem runSpec_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Q : Val → Logic) :
-    pwp domain (level.dec Formula.World.known) (family.runSpec known ∪ ∅) ⊥ E e Q ⊢
+    pwp domain (level.dec Formula.World.known) (family.licence known ∪ ∅) ⊥ E e Q ⊢
       pwp domain (level.dec Formula.World.known) ∅ ⊥ E e Q :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
     (Lattice.known_consistent (V := family.valid domain ∅))
 
 /-- The licence of what is known is not included in the runs of the known claims at every global
 knowledge: at the top knowledge a run of `true` would give `known false` at the result `#0`. -/
-theorem not_runSpec_le : ¬∀ G, family.Global domain ∅ G →
-    family.runSpec known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
+theorem not_runSpec_le : ¬∀ G, family.Generated domain ∅ G →
+    family.licence known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
   intro h
-  have top : family.Global domain ∅ fun _ => iprop(True) :=
+  have top : family.Generated domain ∅ fun _ => iprop(True) :=
     show Lattice.Generated (family.valid domain ∅) (fun _ => iprop(True)) from
       Lattice.pi_top_eq (PROP := Logic) (A := Bool) ▸ Lattice.generated_top
   have hle := h _ top (fun _ => iprop(True)) domain call (family.post known true)
-  rw [Claims.runSpec_spec] at hle
-  have run : ⊢ (family.runSpec known).spec (fun _ => iprop(True)) domain call
+  rw [Claims.licence_spec] at hle
+  have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) domain call
       (family.post known true) := by
-    rw [Claims.runSpec_spec]
+    rw [Claims.licence_spec]
     iexists true
     isplitl []
     · iapply known_call
@@ -81,7 +81,7 @@ theorem not_runSpec_le : ¬∀ G, family.Global domain ∅ G →
     · ipureintro; exact ⟨rfl, NSet.Subset.refl _, rfl⟩
     iintro %v Hv
     iexact Hv
-  rw [Claims.runSpec_spec] at run
+  rw [Claims.licence_spec] at run
   have got := run.trans hle
   change ⊢ iprop((CallSpec.family known (family.runOne fun _ => iprop(True))).spec
     (fun _ => iprop(True)) domain call (family.post known true) ∨ False) at got

@@ -47,16 +47,16 @@ abbrev theoryAt (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) : Theory level 
 
 /-- The level above: the level of the rank `1` above `level` at what is known against `J`, made
 from the algebras of the rank `1`. -/
-abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
+abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Level sig asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
   level.above (theoryAt J).known (theoryAt J).fits_known (algebrasAt (Rank.succ 0))
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
 instance instConnectivesLevel1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
-    [J.FitsAt (Rank.succ 0)] : Connectives (level1 J) El :=
+    [J.PreservesFits (Rank.succ 0)] : Connectives (level1 J) El :=
   { instFragmentInLogic with installed := ⟨rfl⟩ }
 
-theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
+theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     level.Above (theoryAt J).known (level1 J) :=
   level.above_above _ _ _ (Rank.lt_succ 0)
 
@@ -64,7 +64,7 @@ theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.s
 abbrev masks1 : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask := masks.above (Rank.lt_succ 0)
 
 /-- The theory of the calls at the level above against `J`. -/
-abbrev theory1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
+abbrev theory1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Theory (level1 J) :=
   callsTheory (level1 J) masks1 J
 

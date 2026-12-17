@@ -144,7 +144,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K �
 /-- Monotonicity in the world and the postcondition: the masked updates over `S` and `d` are ones
 over `S'` and `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened (`hΦ`), and the
 reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
-theorem wpPre_mono_world_post {S' : NSet Nm} {d' : K → PROP}
+theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
@@ -161,13 +161,13 @@ theorem wpPre_mono_world_post {S' : NSet Nm} {d' : K → PROP}
 /-- Monotonicity in the world: the masked updates over `S` and `d` are ones over `S'` and `d'`
 (`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads (`hfork`) are carried
 over. -/
-theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
+theorem wpPre_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hE : NSet.Subset E E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
-  wpPre_mono_world_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
+  wpPre_mono_fupdLe_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
 /-- A pure, deterministic step that forks no thread, into any family; the rules of a pure step of a
 pre-fixed point and of `gwp` fold it. -/
@@ -322,23 +322,23 @@ variable {E E₁ E₂ : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PR
 include hW
 
 omit [BIAffine PROP] in
-theorem wpPre_fp_fold_some (h : toVal e = some v) : fupd S d E E (Φ v) ⊢ W (E, e, Φ) :=
+theorem wpPre_fold_some (h : toVal e = some v) : fupd S d E E (Φ v) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_some h)).2.trans (hW _)
 
 omit [BIAffine PROP] in
-theorem wpPre_fp_fold_none (h : toVal e = none) :
+theorem wpPre_fold_none (h : toVal e = none) :
     iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
 
-theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
+theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
-  refine Entails.trans ?_ (wpPre_fp_fold_none hW h)
+  refine Entails.trans ?_ (wpPre_fold_none hW h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
   imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
@@ -352,20 +352,20 @@ theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
   isplitl [HSI]
   · iexact HSI
   isplitl [HΦ]
-  · iapply (wpPre_fp_fold_some hW hv)
+  · iapply (wpPre_fold_some hW hv)
     imodintro
     iexact HΦ
   · iexact Hefs
 
-theorem wpPre_fp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
+theorem wpPre_fold_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) :=
   (wpPre_pure_step hpure).trans (hW _)
 
-theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
+theorem wpPre_fold_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) := by
   induction hpure with
   | rfl => exact .rfl
-  | tail _ _ hlast ih => exact (wpPre_fp_pure_step hW hlast).trans ih
+  | tail _ _ hlast ih => exact (wpPre_fold_pure_step hW hlast).trans ih
 
 end preFixedPoint
 

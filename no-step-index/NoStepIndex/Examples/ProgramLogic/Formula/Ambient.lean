@@ -38,7 +38,7 @@ open Ordinals
 abbrev ambient (f : Val) : CallSpec Logic (IName Ordinal.{0}) Exp Val := incrSpec f
 
 /-- The ambient specification preserves fitting at every rank. -/
-instance instFitsAtAmbient (f : Val) (b : Ordinal.{0}) : (ambient f).FitsAt b where
+instance instFitsAtAmbient (f : Val) (b : Ordinal.{0}) : (ambient f).PreservesFits b where
   fits _ _ _ _ _ ha := Fits.exists fun _ => (fits_emp _).sep
     ((fits_pure _ _).sep (Fits.forall fun _ => (fits_pure _ _).wand (ha.2 _)))
 
@@ -138,7 +138,7 @@ theorem main_closed :
     ⊢ pwp (level1 (ambient incrV)).domain
       ((level1 (ambient incrV)).dec (theory1 (ambient incrV)).known)
       ∅ ⊥ (level1 (ambient incrV)).domain (main incrV) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
-  have h := (main_wp incrV).trans <| (gwp_mono_iface CallSpec.le_union_left).trans <|
+  have h := (main_wp incrV).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
   rwa [full_above] at h
 
@@ -225,7 +225,7 @@ theorem twice_safe (n : Int) (es : List Exp) (σ : State)
       ∀ v, es.head? = some (ofVal v) → v = hl_val(#((n + 2 : Int))) :=
   pwp_adequacy_heap (S := (level1 (ambient incrV)).domain)
     (φ := fun v => v = hl_val(#((n + 2 : Int))))
-    ((twice_above n).trans (pwp_weaken (FUpdLe.refl _ _) (CallSpec.le_refl _)
+    ((twice_above n).trans (pwp_mono_fupdLe (FUpdLe.refl _ _) (CallSpec.le_refl _)
       (below_mono (Rank.le_succ _)))) es σ hsteps
 
 end Formula.Ambient

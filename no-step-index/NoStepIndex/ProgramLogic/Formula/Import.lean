@@ -82,7 +82,7 @@ theorem import_plain (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks'
     pwp L.domain (L.dec K₀) J ⊥ (masks.read (callMask a)) (callExpr a)
         (fun w => L.eval K₀ (callPost a w)) ⊢
       T'.known (Claim.inject (L.promoteCall K₀ r' a)) :=
-  (gwp_mono_iface hJ).trans <|
+  (gwp_mono_callSpec hJ).trans <|
     T'.known_of_subWorld masks' J'
       (p := fun w => Encoded.native (L.eval K₀ (callPost a w)) (h.fits_eval _))
       (fun G _ => h.subWorld G) (hm _) fun _ _ _ => .rfl
@@ -118,7 +118,7 @@ theorem Level.Above.import_known (T : Theory L) [JudgmentIn T (callsJudgment L m
     (CallSpec.le_trans (CallSpec.family_mono fun b => hG'.known_le (Claim.inject b))
       CallSpec.le_union_left) CallSpec.le_union_right
   refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
-  exact (callsClaims L' masks' G').valid_of_subWorld (c := L.promoteCall T.known r' a)
+  exact (callsClaims L' masks' G').valid_of_fupdLe (c := L.promoteCall T.known r' a)
     (h.subWorld G') hJ₀ hJ₁ (hm _) fun w => (BiEntails.of_eq (h.post_eq G' a w)).2
 
 end Known

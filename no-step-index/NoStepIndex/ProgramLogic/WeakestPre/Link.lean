@@ -50,7 +50,7 @@ theorem Frames.family {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP N
   fun W E e Q hT => sep_exists_left.1.trans <| exists_mono fun i =>
     sep_left_comm.1.trans (sep_mono_right (h i W E e Q hT))
 
-/-- The hypothesis of `gwp_mono_iface_persistent` from a specification `J` that keeps `P` and a
+/-- The hypothesis of `gwp_mono_callSpec_persistent` from a specification `J` that keeps `P` and a
 containment of `J` in `J'` under `P`. -/
 theorem Frames.sep_spec [BIAffine PROP] {P : PROP} [Persistent P] {J J' : CallSpec PROP Nm Expr Val}
     (hJ : J.Frames P NSet.empty) (h : ∀ W E e Q, P ∗ J.spec W E e Q ⊢ J'.spec W E e Q)
@@ -174,7 +174,7 @@ theorem wpStep_linkMap [Persistent R] (hTS : NSet.Subset T S) (hJ : J.Frames R T
     R ∗ wpStep S d J x (E', e, Φ) ⊢ wpStep S d J (linkMap T R x) (E, e, Φ) := by
   refine (sep_mono_right (wpStep_elim.trans (fupd_mask_mono hE))).trans
     (fupd_frame_left.trans (fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_))))
-  · exact wpPre_sep_persistent.trans (wpPre_mono_world (fun _ _ _ => .rfl) hE
+  · exact wpPre_sep_persistent.trans (wpPre_mono_fupdLe (fun _ _ _ => .rfl) hE
       (fun _ _ => linkMap_intro hT hE) fun _ _ => linkMap_intro hTS (NSet.Subset.refl S))
   · have hx : ∀ a, iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ x a) ⊢ linkMap T R x a := fun ⟨_, _, _⟩ =>
       pure_elim _ sep_elim_left fun h =>
@@ -248,7 +248,7 @@ theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
     · iexact HR
     · iapply wpPre_wpStep
       iexact H
-  ihave H := (union_call _).1 $$ H
+  ihave H := (call_union _).1 $$ H
   icases H with (H | H)
   · iapply wpStep_linkMap hTS hJ hT (NSet.Subset.refl E)
     isplitr
