@@ -22,4 +22,12 @@ public import Lantana.BaseLogic.BigOp
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.BaseLogic.Obligations
 public import Lantana.BaseLogic.Flat
-public import Lantana.BaseLogic.Ranks
+
+/-! # The base logic
+
+The common part of the base logic, stated over the interface of the logic (`Logic`): the ghost
+resources and ghost ownership with the ghost libraries (`Ghost/`), `CoPset` masks, the fancy
+update, invariants, cancelable invariants and the invariant heap, lock levels, and the model of
+obligations (`Obligations`); the flat world is a model of the interface (`Flat`). The rank files,
+which need the tower, have their own entry, `Lantana.BaseLogic.Ranks`, so that a common module
+may import this one. See `docs/program-logic.md`, §2.2. -/

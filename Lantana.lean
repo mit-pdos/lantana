@@ -9,6 +9,7 @@ public import Lantana.Prelude
 public import Lantana.Temporal
 public import Lantana.Algebra
 public import Lantana.BaseLogic
+public import Lantana.BaseLogic.Ranks
 public import Lantana.ProgramLogic
 public import Lantana.ProgramLogic.Knowledge
 public import Lantana.ProgramLogic.Combined
