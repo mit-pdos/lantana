@@ -49,7 +49,9 @@ fails (`threads` sets `LEAN_NUM_THREADS`, by default 8):
 7. `lake env lean --run scripts/Axioms.lean`: no declaration of `Lantana` or `LantanaTest` is an
    axiom, uses `sorry`, or depends on an axiom other than `propext`, `Classical.choice` and
    `Quot.sound`; it prints the axioms of the main theorems;
-8. `scripts/naming/lint.sh`: the naming conventions of `docs/naming.md`.
+8. the main theorems: the list `mainTheorems` of `scripts/Axioms.lean` is that of "Main
+   theorems";
+9. `scripts/naming/lint.sh`: the naming conventions of `docs/naming.md`.
 
 The other tools under `scripts/`:
 
@@ -252,6 +254,56 @@ is the guide, with the code of the examples; in short:
   handle of its store declares the claims of its world (`lwp.WorldClaims`) and closes by the
   forms `_dec_late`;
 - `scripts/check-surface.py` checks the files that a user writes (`docs/interface.md`, §4).
+
+## Main theorems
+
+The list `mainTheorems` of `scripts/Axioms.lean`, which prints the axioms of each (`propext`,
+`Classical.choice` and `Quot.sound`); `scripts/check-all.sh` checks that the two lists are the
+same. The names of the case studies are relative to `Lantana.HeapLang.Examples`, the others to
+`Lantana`. The end-to-end theorems hold on every behavior from the initial configuration that is
+fairly scheduled; the two theorems of release progress read a property off the guarantee of a
+queue.
+
+- `lwp_adequacy_temporal_gen`: in any model of the interface, under the premise of adequacy,
+  every fair behavior on which the declared fairness assumptions hold satisfies the guarantee.
+- `lwp_adequacy_safety_gen`: on the same behaviors, always, no thread is stuck and a terminated
+  thread satisfies its postcondition.
+- `lwp_adequacy_temporal`: at a world, from a resource of some rank that guarantees the trace
+  property at its rank.
+- `lwp_adequacy_safety`: safety at a world.
+- `lwp_adequacy_temporal_dec_late`: at a world whose invariant state is chosen after the ghost
+  names are allocated.
+- `lwp_adequacy_safety_dec_late`: safety at such a world.
+- `ToyMach.toy_theorem`: the toy machine is never stuck, its events are well formed, the primary
+  never holds the reservation while the power is on, and each secondary halts and each byte sent
+  is emitted unless the power goes off.
+- `FlagFork.main_liveness_safety`: the main thread returns 42 and its flag is set; no thread is
+  ever stuck.
+- `FlagClient.liveness_safety`: the writer sets the flag and the reader returns 1.
+- `FlagStableClient.flagClient_flag_stays`: the client's flag, once set, stays set.
+- `HandoffClient.liveness_safety`: the task sent through a hand-off cell sets a flag.
+- `HandoffFlagStableClient.handoffClient_flag_stays`: the same over the stable flag.
+- `Coin.adequacy`: under the coin's strong fairness, a writer that waits twice for the coin sets
+  the flag.
+- `CertDischarge.liveness_safety`: a commitment discharged in a pre-step modality is kept.
+- `NonstrictMove.unsound`: a variant of the move rule, assumed, proves `False` through adequacy.
+- `TicketLock2Client.ticketLockClient_liveness_safety`: a starvation-free ticket lock.
+- `TicketLock2IfaceClient.ticketLockClient_liveness_safety`: the same, against its specification.
+- `TicketLock2IfaceContended.contendedClient_liveness_safety`: two threads contend for the lock.
+- `Queue.release_progress`: every operation that takes the queue's lock releases it.
+- `TaskQueue.release_progress`: the same for the task queue.
+- `TaskQueueClient.liveness_safety`: a reentrant task in the task queue sets a flag.
+- `TaskQueueFlagStableClient.taskQueueClient_flag_stays`: the same over the stable flag.
+- `QueueProviders.liveness_safety`: the reentrant task, by the captures of its provider.
+- `QueueClaimsClient.liveness_safety`: the reentrant task, by known claims.
+- `Foundations.CallbackFlat.liveness_safety`: a reentrant callback, by knowledge alone.
+- `Foundations.CallbackTower.liveness_safety`: the callback at a world of the tower.
+- `Foundations.FormulaCallback.liveness_safety`: the callback at a world of formulas.
+- `Events.adequacy`: the events so far of a counter whose steps emit events.
+- `CrashWorker.adequacy`: a worker that a killer crashes eventually finishes or is crashed.
+- `CrashWorker.revive_adequacy`: the same with a reviver.
+- `CrashGroup.adequacy`: of two workers that one step crashes together, each eventually returns
+  or the state is `false`.
 
 ## Layout
 
