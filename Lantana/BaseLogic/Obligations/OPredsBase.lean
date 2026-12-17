@@ -63,6 +63,8 @@ theorem modelFuel_mul_extend (ℓ : Layer) (μ : Measure) :
 
 namespace OPreds
 
+section Ghost
+
 variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
 /-! ## Definitions -/
@@ -382,11 +384,11 @@ theorem variant_of_oblVariant (k : OblId) (P R : PROP) :
     iright
     iframe
 
-/-! ### Invariants over obligations -/
+end Ghost
 
-end OPreds
+/-! ## Invariants over obligations -/
 
-namespace OPreds
+section Invariants
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
   [OSatGS_gen G]
@@ -436,6 +438,8 @@ theorem oblInv_acc (E : CoPset) (N : Namespace) (k : OblId)
   · iintro HV
     iapply Hclose
     iapply variant_of_oblVariant k P R $$ HV
+
+end Invariants
 
 end OPreds
 
