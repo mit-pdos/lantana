@@ -235,7 +235,7 @@ theorem untilIGuar_init {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)
   exact hQ
 
 /-- The obligation and the until at once: `k` is a new child of `p`, added to the bill of `p`,
-and the formulas and their ranks are chosen once `k` is known. -/
+and the formulas and their level are chosen once `k` is known. -/
 theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (PROP := PROP) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
@@ -407,7 +407,7 @@ theorem untilIGuar_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State E
 /-! ### Sets of untils
 
 A set of untils opened at once, and a forest of them discharged in one model update. The
-contents of the set share their ranks. -/
+contents of the set share their level. -/
 
 section Sets
 open BigSepS LawfulSet

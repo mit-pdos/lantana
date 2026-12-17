@@ -287,7 +287,7 @@ theorem client_bind (s : Stuckness) (J : CallSpec_gen Expr Val PROP) (K : Ectx)
       lwp.client s J (i, E, fill K e, Φ) :=
   lwp_bind K
 
-/-- The hypothesis of the closing theorem: one step against `C ∪ J` of client code against
+/-- The closing theorem at the level of one step: one step against `C ∪ J` of client code against
 `C ∪ J` is a judgment against `J` under every guarded hypothesis that contains that client code,
 if each call of `C` takes one step against `J` into it (`hC`). -/
 theorem stepAt_close

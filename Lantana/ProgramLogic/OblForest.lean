@@ -70,7 +70,8 @@ def Obl.discharged (k : OblId) : PROP := Model.OPreds.oblDischarged k
 @[irreducible]
 def Obl.fuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP := Model.OPreds.oblFuel k ℓ μ
 
-/-- The content that an invariant over the status of `k` stores under its label. -/
+/-- The proposition that `Obl.inv N k P R` stores under its label: `Model.OSat.variant` at a
+quarter of the assignment. -/
 abbrev Obl.content (k : OblId) (P R : PROP) : PROP :=
   Model.OSat.variant k (Qp.half (Qp.half 1)) P R
 
@@ -164,7 +165,7 @@ private theorem Fair.fuels_unfold : Fair.fuels (PROP := PROP) = Model.OFair.fuel
 
 end Predicates
 
-/-! ## The model updates -/
+/-! ## The base model update and the rounds of a step -/
 
 section Updates
 
@@ -199,7 +200,7 @@ private theorem mphys_unfold : mphys (PROP := PROP) = Model.mphys := by
 
 end Updates
 
-/-! ## Notations -/
+/-! ## The model update and the notations -/
 
 /-- `|=[n]=>m P`: the base model update; as for `|={E}=> P`, `|=[n]=>m A ∗ B` is
 `|=[n]=>m (A ∗ B)`. -/
@@ -207,7 +208,7 @@ scoped syntax:max "|=[" term "]=>m " term : term
 scoped macro_rules
   | `(|=[$n]=>m $P) => `(mupdBase $n iprop($P))
 
-section
+section Mupd
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
   [ModelGS_gen Idx G]
@@ -225,7 +226,7 @@ def mupd (E₁ E₂ : CoPset) (P : PROP) : PROP :=
   iprop(∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
     historyTInterp h n σ tp -∗ mupdFancy E₁ E₂ n iprop(historyTInterp h n σ tp ∗ P))
 
-end
+end Mupd
 
 /-- `|={E₁,E₂}=>m P`: the model update. -/
 scoped syntax:max "|={" term "," term "}=>m " term : term
@@ -255,6 +256,8 @@ section Rules
 
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [ModelGS_gen Idx G]
+
+/-! ## The derived predicates -/
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → PROP
@@ -353,7 +356,7 @@ instance Fair.witnesses_persistent (Rf : FairWitIds) :
     Persistent (Fair.witnesses (PROP := PROP) Rf) := by
   unfold Fair.witnesses; infer_instance
 
-/-! ## The base model update and the rounds of a step
+/-! ## Rules of the base model update and of the rounds of a step
 
 Their structural rules, used by the program logic to prove the rules of `lWP`. -/
 
@@ -556,8 +559,8 @@ theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R :
   rw [Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_discharged E N k P R
 
-/-- The content of an obligation invariant: `P` with half of the assignment while live, `R`
-with the discharge once discharged. -/
+/-- What opening `Obl.inv N k P R` gives (`Obl.inv_acc`): half of the assignment of `k` with `P`
+while `k` is live, its discharge with `R` once it is discharged. -/
 def Obl.variant (k : OblId) (P R : PROP) : PROP :=
   iprop((Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R))
 

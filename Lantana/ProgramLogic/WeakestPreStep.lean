@@ -17,11 +17,11 @@ public import Lantana.ProgramLogic.Notation
 
 /-! # One step of the liveness weakest precondition
 
-The ghost state of the judgment (`LantanaGS_gen`) and the parts of one step of `lWP`: an update
-of the thread (`lwp.mupdAt`), a model update that may read the pool in which the thread runs,
-and one step of the program in phases (`lwp.step`); `lwp.pre` is the postcondition of a value
-or a step. Both are monotone, absorb the updates of the thread and bind evaluation contexts.
-See `docs/program-logic.md`, §2.
+The ghost state of the judgment (`LantanaGS_gen`) and the parts of one step of `lWP`: the
+update of a thread (`lwp.mupdAt`), a model update that may read the pool in which the thread
+runs; one step of the program in phases (`lwp.step`); and `lwp.pre`, the postcondition of a
+value or a step. `lwp.step` and `lwp.pre` are monotone, absorb the updates of the thread and
+bind evaluation contexts. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section

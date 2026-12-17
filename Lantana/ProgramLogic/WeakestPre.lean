@@ -22,8 +22,9 @@ public import Lantana.ProgramLogic.CallSpec
 (bind, weakening, model updates, custody of the state interpretation) that is weakly compatible
 with the step at every `J`. A step is the postcondition of a value, or an update of the thread
 before a step of the program or a call of `J`. The hypothesis `r` is usable at once, `g` after a
-step; loops are proved by coinduction (`lwp_cofix`; in the proof mode, `lwp_coind`). The plain
-judgment is the greatest fixed point of `lwp.pre`. See `docs/program-logic.md`, §2.
+step; loops are proved by coinduction (`lwp_cofix`; in the proof mode, `lwp_coind`). `lWP[J]`
+is the greatest fixed point of `lwp.stepAt s J` (`lwp_eq_gfp`); the plain judgment, at `J = ∅`,
+that of `lwp.pre`. See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -491,7 +492,7 @@ theorem lwp_unfold_at :
   BIBase.BiEntails.of_eq <| congrFun (Lattice.gpaco_bot_eq_step (lwp.stepAt_monotone s J)
     (lwp.clo_wcompatible s J)) (i, E, e, Φ)
 
-/-- At `g = ⊥`, the plain `lWP` unfolds to `lwp.pre` of itself. -/
+/-- At `r = ⊥`, the plain `lWP⟨⊥, g⟩` unfolds to `lwp.pre` of `lWP⟨g, g⟩`. -/
 theorem lwp_unfold :
     lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢
       lwp.pre s (fun i E e Φ => lWP⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ :=
@@ -579,8 +580,9 @@ theorem lwp_pcoind {X : lwp.Hyp_gen Expr Val PROP}
     X (i, E, e, Φ) ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   lwp_cofix (l := X) fun _ _ hl a => (h a).trans (lwp_hyp_mono (fun _ => .rfl) hl)
 
-/-- Coinduction in the proof mode (`lwp_cofix_indexed` at `□ P ∗ I x`): `g ≤ g'` is a fact, with
-which `lwp_hyp_mono` restates the judgments of the context at `g'`. -/
+/-- Coinduction in the proof mode (`lwp_cofix_indexed` with the persistent context added to
+`I x`): `g ≤ g'` is a fact, with which `lwp_hyp_mono` restates the judgments of the context at
+`g'`. -/
 theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset} {e : A → Expr}
     {Φ : A → Val → PROP} :
     □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗

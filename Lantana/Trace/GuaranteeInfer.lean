@@ -102,7 +102,7 @@ instance (priority := mid) intoGuarAt_exists_ghost {X : Sort u}
 
 end Exist
 
-/-! ## Inference: the connectives and the temporal formulas -/
+/-! ## Inference: the connectives -/
 
 section Infer
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP} {r r' s : Lv}
@@ -175,7 +175,7 @@ The instances follow the shape of the target; the fallback is inference
 section Check
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP} {r r' s : Lv}
 
-/-- The canonical trace property at the same rank is always guaranteed. -/
+/-- The canonical trace property at the same level is always guaranteed. -/
 instance intoGuarAt_canonAt :
     IntoGuarAt s P (TrProp.canonAt s P) :=
   ⟨guarAt_canon s P⟩

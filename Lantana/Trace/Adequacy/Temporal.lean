@@ -87,7 +87,7 @@ theorem sysStep_lwp (s : Lv) :
   sysStep_sysOf physStep_lwp s
 
 /-- The program logic from position `n` of a fair run: the user's model update gives a resource
-`P`, of any rank, that guarantees `G` at some rank `s`, and the `lWP`s of the threads. -/
+`P` that guarantees `G` at some level `s`, and the `lWP`s of the threads. -/
 theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Nat}
     {σ : State} {tp : ThreadPool Expr} (Ψ : ThreadId → Val → PROP) {g : List MEvent}
     {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}

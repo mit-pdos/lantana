@@ -18,10 +18,12 @@ The steps of the operational semantics as rules of `lWP[J]⟨r, g⟩`: the reduc
 threads continue at `⟨g, g⟩`, and each step carries the obligation interface, the bill and its
 fuel, the witnesses, the counts of the fairness assumptions it grants and the nodes of the
 threads it crashes or recovers. One root over the history interpretation runs the rounds of the
-step; the other forms follow from it: over the state interpretation (`_si`), with the bill after
-the step (`_late`), in the shape of Iris-Lean's `wp_lift_step` (`_fupd`), with a model update in
-front of the step (`_mupd`), for steps that keep the statuses (`_or_crashed`) and also grant
-nothing (no suffix). Last come the stuck and atomic steps.
+step; the other forms follow from it. The suffix `_nodes` marks the forms in which the thread
+hands in the nodes of the threads the step crashes and receives those it recovers (`Th.nodes`);
+the others are over the state interpretation (`_si`), with the bill after the step (`_late`), in
+the shape of Iris-Lean's `wp_lift_step` (`_fupd`), with a model update in front of the step
+(`_mupd`), for steps that keep the statuses (`_or_crashed`) and also grant nothing (no suffix).
+Last come the stuck and atomic steps.
 After Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
 -/
 

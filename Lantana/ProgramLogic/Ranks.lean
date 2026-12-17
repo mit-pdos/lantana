@@ -74,10 +74,10 @@ instance regBase_hasRank (q : Qp) (m : Nat) :
 
 end Registry
 
-/-! ## The obligation-forest interface
+/-! ## Ranks of the forest's predicates
 
-The predicates of the interface; the invariant `Obl.inv N k P R`, stored under any label, fits at
-the rank above the label's (`Obl.fits_inv`). -/
+The predicates of the interface and those derived in its file have the least rank; the invariant
+`Obl.inv N k P R`, stored under any label, fits at the rank above the label's (`Obl.fits_inv`). -/
 
 section Interface
 
@@ -197,10 +197,10 @@ instance Fair.outcomes_hasRank (mv : Idx → CounterMove) (Rf : FairWitIds) :
 
 end Interface
 
-/-! ## The derived obligation predicates
+/-! ## Ranks of the derived predicates
 
-The propositions of the tower are discrete, so the model update is a homomorphism of separating
-conjunctions (`mupd_sep_homomorphism`). -/
+The propositions of the tower are discrete, so the model update is also a homomorphism of
+separating conjunctions (`mupd_sep_homomorphism`). -/
 
 section Derived
 
@@ -236,9 +236,7 @@ instance mupd_sep_homomorphism {Expr State Event : Type} [InvGS GF]
 
 end Derived
 
-/-! ## The classes at a world
-
-The registry's cameras are found at a closed world and at a world with labels. -/
+/-! ## The classes at a world -/
 
 section AtWorld
 
@@ -301,6 +299,8 @@ universe u
 
 variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)} [NoStepIndex.NativeLabel U]
 
+/-- The cameras of the registry, before allocation, at a world with labels: those at its
+signature `G` with the ordinals as levels. -/
 instance regGpreS {Expr State Event : Type}
     [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{u} G] :
     Lantana.RegGpreS_gen Expr State Event (withLabels G U).I (withLabels G U).G := h

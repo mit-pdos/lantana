@@ -163,7 +163,7 @@ theorem lwps_threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) 
   unfold threadsRun
   exact (BigSepL.bigSepL_mono fun _ => lwp_threadRun _ _ _).trans (bigSepL_mupd _ ⊤ _)
 
-/-- The forked threads `len + k` run with the postconditions `postFork Ψ len`. -/
+/-- The forked threads `len + k` run with the postconditions `postFork Ψ L.forkPost len`. -/
 theorem forks_threadsRun (len : Nat) (efs : List Expr) (Ψ : ThreadId → Val → PROP) :
     ([∗list] k ↦ ef ∈ efs, lWP ef @ (len + k); ⊤ {{ lwp.liftTerm (len + k) L.forkPost }}) ⊢
       |={⊤}=>m [∗list] k ↦ ef ∈ efs, threadRun (k + len) ef (postFork Ψ L.forkPost len) := by

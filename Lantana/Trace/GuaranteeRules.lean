@@ -287,7 +287,7 @@ end Canon
 /-! ## State atoms
 
 A resource that, with the state interpretation, determines a fact about the state and the events
-guarantees its atom at any rank, by a snapshot of the history of rank zero. -/
+guarantees its atom at any level, by a snapshot of the history (`histLb_record`). -/
 
 section State
 

@@ -162,7 +162,8 @@ private theorem lwp_atomic_value {e₂ : Expr} {v₂ : Val} (he₂ : toVal e₂ 
   iapply (lwp_value_mupd_of_toVal he₂).mpr
   iapply mupd_intro $$ HΦ
 
-/-- For an atomic expression, the masks may change around it; the premise is plain. -/
+/-- For an atomic expression, the masks may change around it by model updates; the premise is
+plain. -/
 theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
     (|={E₁,E₂}=>m lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=>m Φ v }}) ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
@@ -278,7 +279,8 @@ theorem lwp_fupd :
   iintro %v Hv
   iexact Hv
 
-/-- For an atomic expression, the masks may change around it; the premise is plain. -/
+/-- For an atomic expression, the masks may change around it by fancy updates; the premise is
+plain. -/
 theorem lwp_atomic [Language.Atomic ↑s e] :
     (|={E₁,E₂}=> lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=> Φ v }}) ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
