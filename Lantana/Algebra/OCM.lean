@@ -9,30 +9,15 @@ public import Lantana.Prelude.Ordinal
 /-! # Ordered commutative monoids
 
 Ordered commutative monoids (`OCM`) and well-founded ones (`WFOCM`), and the instance on the
-ordinals with the natural sum. They are the carriers of the bank (`Lantana.Bank`) and of the
-bounded credits (`Lantana.BCred`).
+ordinals with the natural sum: the carriers of the bank (`Lantana.Bank`) and of the bounded
+credits (`Lantana.BCred`). The order is linear with Leibniz equality and the monoid laws hold for
+`=`, so the cameras are defined directly on the carrier, with `max` and `min` as join and meet.
 
-## Leibniz order
-
-The order is a linear order with Leibniz equality (`Std.IsLinearOrder`) and the monoid laws
-hold for `=`, so the cameras are defined directly on the carrier, with `max` and `min` as join
-and meet, and a bound of `Lantana.BCred` is `some a` or `none` (the top) in `Option`. The only
-instance, the ordinals, is antisymmetric.
-
-## The operation is a parameter (the `Add`/`+ₕ` question)
-
-The operation of the monoid is an `outParam` of the class, `OCM α add`, not an `Add α` instance.
-Fuel is `Ordinal.{1}`, whose global `Add` is the ordinal sum, while its monoid operation is the
-natural sum `+ₕ` (`Ordinal.nadd`): with the operation as a parameter, the instance
-`OCM Ordinal nadd` is global, conflicts with nothing, and the generic lemmas instantiated at
-`Fuel` state literally `a +ₕ b` (so `rw` with the ordinal lemmas works), without a type synonym
-(the proof mode does not identify terms at `NatOrdinal` with terms at `Ordinal`) and without a
-scoped `Add Ordinal`. In the generic files the operation is written `a +ₒ b` (a notation of
-the scope `OCM` for the `add` of the section).
-
-The order data `LE`, `LT`, `Min`, `Zero` are the type's own instances; the class requires them
-to form a linear order (`Std.IsLinearOrder`) with `<` its strict part (`Std.LawfulOrderLT`) and
-`min` its minimum (`Std.LawfulOrderMin`). The ordinals have all of these.
+The operation is an `outParam` of the class (`OCM α add`), not an `Add α` instance: the global
+`Add` of fuel (`Ordinal.{1}`) is the ordinal sum, its monoid operation the natural sum `+ₕ`. So
+the instance `OCM Ordinal nadd` is global and the generic lemmas at `Fuel` state literally
+`a +ₕ b`, with no type synonym (the proof mode does not identify `NatOrdinal` with `Ordinal`) and
+no scoped `Add Ordinal`. In the generic files the operation is written `a +ₒ b`.
 -/
 
 @[expose] public section
@@ -63,9 +48,8 @@ include add
 
 /-! ## The order
 
-The laws of the linear order are those of `Std.IsLinearOrder` (`Std.le_refl`, `Std.le_trans`,
-`Std.le_antisymm`, `Std.le_total`); the following facts about `<` and `min` are stated for an
-`OCM`, so that they need no further instances. -/
+The laws of the linear order are those of `Std.IsLinearOrder`; the facts about `<` and `min`
+below are stated for an `OCM`, so that they need no further instances. -/
 
 protected theorem le_rfl {a : α} : a ≤ a :=
   Std.le_refl a

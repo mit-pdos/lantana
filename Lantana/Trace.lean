@@ -15,3 +15,5 @@ public import Lantana.Trace.GuaranteeRec
 public import Lantana.Trace.CrashRegistry
 public import Lantana.Trace.Adequacy
 public import Lantana.Trace.Ranks
+
+/-! # The trace layer: guarantees, temporal formulas, the crash registry and adequacy -/

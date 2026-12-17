@@ -10,3 +10,5 @@ public import Lantana.Algebra.Bank
 public import Lantana.Algebra.BCred
 public import Lantana.Algebra.AuthMra
 public import Lantana.Algebra.ListOfSets
+
+/-! # Measures, ordered monoids, the cameras of fuel, credits and monotone knowledge -/

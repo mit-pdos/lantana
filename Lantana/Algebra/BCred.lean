@@ -12,12 +12,9 @@ public import Iris.Algebra.IsOp
 
 The camera of bounded credits over an ordered commutative monoid (after "Module CounterRA" of
 Lilo and FOS), used for the credits of witnesses: the persistent `creditBound a` bounds by `a`
-the `credit`s in circulation, and spending credits lowers the bound (`credit_spend`).
-
-An element is a pair of a bound and credits. The bound is `none` (no bound, the top) or
-`some a`. Elements compose by taking the minimum of the bounds (`boundMin`) and adding the
-credits; an element is valid when its credits are below its bound. The core keeps the bound and
-drops the credits, so bounds are persistent.
+the `credit`s in circulation, and spending credits lowers the bound. An element is a bound
+(`none`, the top, or `some a`) and credits; elements compose by the minimum of the bounds and the
+sum of the credits, and the core keeps the bound and drops the credits.
 -/
 
 @[expose] public noncomputable section
@@ -85,7 +82,6 @@ theorem boundMin_assoc (a b c : Option α) :
   cases a <;> cases b <;> cases c <;> simp only [boundMin, OCM.min_assoc (α := α)]
 
 include add in
-/-- Credits `c` are below the bound `boundMin (some a) p` iff they are below `a` and `p`. -/
 theorem below_boundMin_some {a c : α} {p : Option α} :
     (∀ b, boundMin (some a) p = some b → c ≤ b) ↔ c ≤ a ∧ ∀ b, p = some b → c ≤ b := by
   cases p with
@@ -227,8 +223,6 @@ theorem credit_update_split {a₀ a₁ a₂ : α} (h : a₀ +ₒ a₁ ≤ a₂) 
     credit a₂ ~~> credit a₀ • credit a₁ :=
   credit_split a₀ a₁ ▸ credit_update h
 
-/-- Spending credits `a₁` lowers the (persistent) bound `a₀` to some `a₂` with
-`a₁ +ₒ a₂ ≤ a₀`. -/
 theorem credit_spend (a₀ a₁ : α) :
     creditBound a₀ • credit a₁ ~~>: fun k => ∃ a₂, k = creditBound a₂ ∧ a₁ +ₒ a₂ ≤ a₀ := by
   refine UpdateP.discrete_total.mpr fun ⟨p, c⟩ hz => ?_
