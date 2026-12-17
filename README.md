@@ -112,7 +112,7 @@ The two adequacy theorems (`docs/adequacy.md`, §5.1):
   (`Crash`, `docs/activity.md`), and HeapLang has none. A language instance declares its fairness
   assumptions (`Fairness.Assumptions`, `docs/fairness.md`); with none declared, the hypothesis is
   trivial. At a world, `lwp_adequacy_temporal` takes a resource of some rank with the guarantee
-  at its rank, `P ⊨ₜ G`.
+  at its rank, `P ⊨ₜ G`; its premise is the definition `AdequacyPremiseAt`.
 - `lwp_adequacy_safety_gen`: on such behaviors, always, no thread is stuck and a terminated
   initial thread satisfies its postcondition. Its form at a world is `lwp_adequacy_safety`.
 
@@ -265,13 +265,14 @@ same. The names of the case studies are relative to `Lantana.HeapLang.Examples`,
 fairly scheduled; the two theorems of release progress read a property off the guarantee of a
 queue.
 
-- `lwp_adequacy_temporal_gen`: in any model of the interface, under the premise of adequacy,
-  every fair behavior on which the declared fairness assumptions hold satisfies the guarantee.
+- `lwp_adequacy_temporal_gen`: in any model of the interface, under the premise of adequacy
+  (`AdequacyPremise`), every fair behavior on which the declared fairness assumptions hold
+  satisfies the guarantee.
 - `lwp_adequacy_safety_gen`: on the same behaviors, always, no thread is stuck and a terminated
   thread satisfies its postcondition.
 - `lwp_adequacy_temporal`: at a world, from a resource of some rank that guarantees the trace
-  property at its rank.
-- `lwp_adequacy_safety`: safety at a world.
+  property at its rank (the premise `AdequacyPremiseAt`).
+- `lwp_adequacy_safety`: safety at a world (the premise `SafetyPremiseAt`).
 - `lwp_adequacy_temporal_dec_late`: at a world whose invariant state is chosen after the ghost
   names are allocated.
 - `lwp_adequacy_safety_dec_late`: safety at such a world.
