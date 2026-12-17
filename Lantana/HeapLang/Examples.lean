@@ -34,3 +34,8 @@ public import Lantana.HeapLang.Examples.TaskClaims
 public import Lantana.HeapLang.Examples.TaskQueue
 public import Lantana.HeapLang.Examples.TaskQueueClient
 public import Lantana.HeapLang.Examples.TaskQueueFlagStableClient
+public import Lantana.HeapLang.Examples.QueueEnvelope
+public import Lantana.HeapLang.Examples.QueueClient
+public import Lantana.HeapLang.Examples.QueueProviders
+public import Lantana.HeapLang.Examples.QueueClaims
+public import Lantana.HeapLang.Examples.QueueClaimsClient

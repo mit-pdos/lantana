@@ -31,7 +31,8 @@ Not checked by path:
     L.Combined), so that a module of ranks may import Lantana.L;
   * the examples (a directory Examples/ of Lantana, and LantanaTest) and the verified systems
     (a directory System/ of Lantana), developments at one world, which may use both
-    foundations; the tests listed in FOUNDATIONS are checked against the foundation listed.
+    foundations; the examples and tests listed in FOUNDATIONS are checked against the
+    foundation listed.
 
 PENDING lists parts of the library that are exempt from the separation: their modules may use
 stratification wherever they are, and never knowledge.  The script prints how many modules are
@@ -54,27 +55,27 @@ MARKED = {"Ranks": "ranks", "Knowledge": "knowledge", "Combined": "combined"}
 
 # The layers of the library (scripts/check-imports.sh): Lantana.L aggregates the layer L.
 LAYERS = ("Init", "Prelude", "Temporal", "Algebra", "BaseLogic", "ProgramLogic", "Trace",
-          "Budget", "HeapLang", "ToyMach")
+          "Budget", "HeapLang", "ToyMach", "Examples")
 
 # Parts of the library exempt from the separation (module prefixes); there are none.
 PENDING = ()
 
-# Tests with a foundation of their own: the two routes and their meeting, as in the package's
+# Examples with a foundation of their own: the two routes and their meeting, as in the package's
 # Examples/*/Foundations/.
 FOUNDATIONS = {
-    "LantanaTest.Foundations.Claims": "knowledge",
-    "LantanaTest.Foundations.ClaimsFlat": "knowledge",
-    "LantanaTest.Foundations.ClaimsTower": "combined",
-    "LantanaTest.Foundations.Storage": "ranks",
-    "LantanaTest.Foundations.Callback": "knowledge",
-    "LantanaTest.Foundations.CallbackFlat": "knowledge",
-    "LantanaTest.Foundations.CallbackTower": "combined",
-    "LantanaTest.Foundations.FormulaCallback": "combined",
-    "LantanaTest.HeapLang.QueueEnvelope": "ranks",
-    "LantanaTest.HeapLang.QueueClient": "ranks",
-    "LantanaTest.HeapLang.QueueProviders": "ranks",
-    "LantanaTest.HeapLang.QueueClaims": "combined",
-    "LantanaTest.HeapLang.QueueClaimsClient": "combined",
+    "Lantana.Examples.Foundations.Claims": "knowledge",
+    "Lantana.Examples.Foundations.ClaimsFlat": "knowledge",
+    "Lantana.Examples.Foundations.ClaimsTower": "combined",
+    "Lantana.Examples.Foundations.Storage": "ranks",
+    "Lantana.Examples.Foundations.Callback": "knowledge",
+    "Lantana.Examples.Foundations.CallbackFlat": "knowledge",
+    "Lantana.Examples.Foundations.CallbackTower": "combined",
+    "Lantana.Examples.Foundations.FormulaCallback": "combined",
+    "Lantana.HeapLang.Examples.QueueEnvelope": "ranks",
+    "Lantana.HeapLang.Examples.QueueClient": "ranks",
+    "Lantana.HeapLang.Examples.QueueProviders": "ranks",
+    "Lantana.HeapLang.Examples.QueueClaims": "combined",
+    "Lantana.HeapLang.Examples.QueueClaimsClient": "combined",
 }
 
 
@@ -215,6 +216,10 @@ for mod in modules("Lantana"):
     for i, part in enumerate(parts[1:], 1):
         if part in ("Ranks", "Knowledge"):
             marked_dirs.setdefault(".".join(parts[:i + 1]), set()).add(u)
+    if mod in FOUNDATIONS:
+        if u != FOUNDATIONS[mod]:
+            bad.append(f"{mod}: an example of the foundation {FOUNDATIONS[mod]}, uses {u}")
+        continue
     if aggregator(mod) or example(mod):
         continue
     if u in ALLOWED[want]:
@@ -228,6 +233,7 @@ for d, us in sorted(marked_dirs.items()):
     if want not in us:
         bad.append(f"{d}: a directory of {want} with no module that uses it")
 
+library = set(modules("Lantana"))
 tests = set(modules("LantanaTest"))
 for mod in sorted(tests):
     u = uses(mod)
@@ -238,8 +244,8 @@ for mod in sorted(tests):
     want = FOUNDATIONS.get(mod)
     if want is not None and u != want:
         bad.append(f"{mod}: a test of the foundation {want}, uses {u}")
-for mod in sorted(set(FOUNDATIONS) - tests):
-    bad.append(f"{mod}: listed with a foundation, and not a test")
+for mod in sorted(set(FOUNDATIONS) - tests - library):
+    bad.append(f"{mod}: listed with a foundation, and not a module")
 
 print("the foundations that the modules of each part use:")
 for g in sorted(table):

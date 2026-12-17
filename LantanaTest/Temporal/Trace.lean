@@ -1,0 +1,27 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ProgramLogic.Configuration
+
+/-! Tests for trace properties: existentials elaborate over small types and over larger
+universes. -/
+
+namespace LantanaTest.Temporal.Trace
+
+open Lantana
+open scoped Lantana.TrProp
+
+variable {Expr State Event : Type}
+
+/-- Existentials over small types elaborate directly. -/
+example (G : Nat → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
+  ∃ₜ n, G n
+
+/-- Over a larger universe (`Fuel : Type 2`) as well. -/
+example (G : Fuel → TrProp (EventCfg Expr State Event)) : TrProp (EventCfg Expr State Event) :=
+  ∃ₜ a, G a
+
+end LantanaTest.Temporal.Trace

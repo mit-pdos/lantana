@@ -2,11 +2,11 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 """The layers of the library as `scripts/check-imports.sh` states them, for the other scripts.
 
-`order()` is the list of the layers, then of the two languages, then of the entries above them,
+`order()` is the list of the layers, then of the two languages, then of the trees above them,
 from the arrays `layers`, `languages` and `tops` of that script; `part_of(modules)` gives the
 layer or language of each module name, by its function `comp_of` (so `Lantana.Budget.HeapLang.…`
-belongs to `HeapLang`, the entry `Lantana.Budget` to `Budget`, and the modules of
-`no-step-index/` to `NoStepIndex`).
+belongs to `HeapLang`, the entry `Lantana.Budget` to `Budget`, the modules `Lantana.Examples.…`
+to `Examples`, and the modules of `no-step-index/` to `NoStepIndex`).
 """
 import pathlib
 import re

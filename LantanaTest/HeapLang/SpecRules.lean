@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
-public import LantanaTest.Coind
+public import Lantana.HeapLang
+public import LantanaTest.ProgramLogic.Coind
 
 /-! Tests for HeapLang's laws and step tactics at an arbitrary call specification `J`: a program
 with an allocation, a store, a load, pure steps and binds, each step keeping `J` (`guard_lwp`); a

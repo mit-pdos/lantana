@@ -10,9 +10,9 @@ entry points at a world (`lwp_adequacy_safety (GF := W)`), as the section "Writi
 at one world" of README.md describes.
 
 The user's side is Lantana/HeapLang/Examples/, Lantana/Budget/HeapLang/Examples/, the verified
-systems of ToyMach (Lantana/ToyMach/System/ and Lantana/Budget/ToyMach/System/) and LantanaTest/
-except LantanaTest/Foundations/ (tests about the interface itself), and the files of
-LantanaTest/Foundations/ in FOUNDATIONS_USER.  In its files
+systems of ToyMach (Lantana/ToyMach/System/ and Lantana/Budget/ToyMach/System/), Lantana/Examples/
+except Lantana/Examples/Foundations/ (examples about the interface itself), the files of
+Lantana/Examples/Foundations/ in FOUNDATIONS_USER, and LantanaTest/.  In its files
 the script reports, with file and line:
 
   (a) a projection `.G` of a world, or `.I` anywhere but the type of a rank: the type of a
@@ -41,17 +41,17 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 USER = ("Lantana/HeapLang/Examples", "Lantana/Budget/HeapLang/Examples", "Lantana/ToyMach/System",
-        "Lantana/Budget/ToyMach/System", "LantanaTest")
-NOT_USER = ("LantanaTest/Foundations",)
+        "Lantana/Budget/ToyMach/System", "Lantana/Examples", "LantanaTest")
+NOT_USER = ("Lantana/Examples/Foundations",)
 
-# Files of LantanaTest/Foundations/ that are on the user's side, with the reason.
+# Files of Lantana/Examples/Foundations/ that are on the user's side, with the reason.
 FOUNDATIONS_USER = {
-    "LantanaTest/Foundations/ClaimsTower.lean":
+    "Lantana/Examples/Foundations/ClaimsTower.lean":
         "the client of the knowledge of a world: the claims of the loop at a rank of the tower",
-    "LantanaTest/Foundations/CallbackTower.lean":
+    "Lantana/Examples/Foundations/CallbackTower.lean":
         "the client of the knowledge of a world: the reentrant callback at a closed world with "
         "names, its liveness and its safety",
-    "LantanaTest/Foundations/FormulaCallback.lean":
+    "Lantana/Examples/Foundations/FormulaCallback.lean":
         "the client of the knowledge of a world: the reentrant callback at a world of formulas, "
         "its liveness and its safety",
 }
@@ -66,18 +66,18 @@ AT_WORLD = ("Lantana/BaseLogic/Ranks/AtWorld.lean", "Lantana/ProgramLogic/Ranks.
 WORLDS = {
     "Lantana/HeapLang/Examples/Cameras.lean":
         "the cameras `exG` of the examples and the allocation of HeapLang's ghost state, over a "
-        "ghost signature and any model: the foundations tests read them at the flat model",
+        "ghost signature and any model: the foundations examples read them at the flat model",
     "Lantana/HeapLang/Examples/World.lean":
         "the closed world `ExFairGF` of the examples: the class `HeapStateGpreS` of `exG` at a "
         "world and the classes of the examples at the closed world",
     "Lantana/ToyMach/System/World.lean":
         "the closed world `ToyGF` of the toy's cameras `toyG`, their instances at it, and adequacy "
         "at it",
-    "LantanaTest/Cameras.lean":
+    "LantanaTest/Trace/Cameras.lean":
         "the cameras `modelG` of the test world and their instances at the closed world",
-    "LantanaTest/FUpd.lean":
+    "LantanaTest/BaseLogic/FUpd.lean":
         "the world `TestGF` with its own labels and its invariant state",
-    "LantanaTest/GuaranteeSaved.lean":
+    "LantanaTest/Trace/Ranks/GuaranteeSaved.lean":
         "the world `savedSig` with saved propositions in its ghost state",
 }
 

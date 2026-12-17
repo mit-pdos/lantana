@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.HeapLang
 
 /-! Tests for the program logic of HeapLang: the thread-expression token, the step laws
 with the bookkeeping of the bill and witnesses, laws in an evaluation context, the tactics
@@ -23,6 +23,9 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 /-! The token and the state interpretation. -/
+
+/-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
+example (i : ThreadId) (v : Val) : (exits v @ i : IProp GF) = threadExpr i [] (.val v) := rfl
 
 example (C : List ECtxItem) : PureExecSI (fun i e => (threadExpr i C e : IProp GF)) i :=
   inferInstance
@@ -265,6 +268,18 @@ example (n : Nat) (Φ : Val → IProp GF) :
   lwp_pures
   iapply lwp_value'
   iapply H $$ HT HG HF
+
+/-- With the fuel of the four steps before it only, `lwp_pures` stops before the recursive
+call; the run is not stopped by hand. -/
+example (Φ : Val → IProp GF) :
+    threadExpr i C hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #2) ∗
+      thCarriers i G ∗ Obl.fuels G 4 ∗
+      (threadExpr i C hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #1) -∗
+        lWP hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #1) @ s; i; E {{ Φ }})
+      ⊢ lWP hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #2) @ s; i; E {{ Φ }} := by
+  iintro ⟨HT, HG, HF, H⟩
+  lwp_pures
+  iapply H $$ HT
 
 /-- `lwp_pure` finds the token. -/
 example (Φ : Val → IProp GF) :

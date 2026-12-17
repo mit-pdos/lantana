@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.Algebra
 
 /-! Tests of the cameras of `Lantana.Algebra` at their instances: the bank and the bounded
 credits over fuel (`Fuel = Ordinal.{1}` with the natural sum `+ₕ`), and authoritative monotone
-knowledge of layers. The generic lemmas, instantiated at `Fuel`, state `+ₕ` literally, so that
-the lemmas of the ordinals rewrite them. -/
+knowledge of layers, and lists of sets. The generic lemmas, instantiated at `Fuel`, state `+ₕ`
+literally, so that the lemmas of the ordinals rewrite them. -/
 
 namespace LantanaTest.Algebra
 
@@ -151,5 +151,14 @@ example (ℓ : Layer) (n m : Layer) (h : n ≤ m) :
   update (Lex.right ℓ h)
 
 end AuthMra
+
+/-! ## Lists of sets -/
+
+/-- Appending a set disjoint from the union keeps the list disjoint. -/
+example {S A : Type} [Iris.Std.LawfulSet S A] (L : List S) (B : S) (h : DisjointList L)
+    (hB : unionList L ## B) :
+    DisjointList (L ++ [B]) := by
+  refine disjointList_append_disjoint_iff.mpr ⟨h, disjointList_singleton B, ?_⟩
+  rwa [unionList_singleton]
 
 end LantanaTest.Algebra

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
 public import Lantana.Budget.HeapLang.Examples.FlagFork
 public import Lantana.Budget.HeapLang.Examples.FlagClient
 public import Lantana.Budget.HeapLang.Examples.Coin
@@ -20,7 +19,7 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock
 public import Lantana.Budget.HeapLang.Examples.TicketLockMono
 public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient
-public import LantanaTest.Coind
+public import LantanaTest.ProgramLogic.Coind
 
 /-! Tests of the budget framework: what the gas tactics refuse, the size of code with a function
 that is a variable, a plain goal that stays plain and a step at coinduction hypotheses, and the
