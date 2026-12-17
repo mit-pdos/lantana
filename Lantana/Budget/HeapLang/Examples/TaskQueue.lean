@@ -98,17 +98,26 @@ section Specs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
+omit [TicketLockG GF] [QueueG GF] in
+/-- What `putTask ql f a` asks besides the queue's handle: the thread's bill `G` with units at
+the layer `L`, the task's obligations `B` among the children `K` of the parent `p`, a seed for
+each of them two layers above the queue's layer `ℓ`, and the task, of the depth `d`, in the
+family `X`. -/
+abbrev putPre (X : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)
+    (K B : OblIds) (ℓ : Layer) (d : Depth) (ql f a : Val) (C : List ECtxItem) : IProp GF :=
+  iprop(threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
+    Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗ Budget.seed B ℓ.succ.succ ∗
+    isTask r X ℓ d f a B)
+
 /-- Putting a task in the family `X`: its obligations `B` move into the queue. -/
 theorem putTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lockLayer < L)
     (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds) (γ : QueueName) (ℓ : Layer)
     (d : Depth) (ql f a : Val) (C : List ECtxItem) :
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
-          thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-          Budget.seed B ℓ.succ.succ ∗ isTask r X ℓ d f a B ∗ isTaskQueueOf r X ql γ ℓ d }}}
+    ⊢@{IProp GF} l{{{ putPre r X L i G p K B ℓ d ql f a C ∗ isTaskQueueOf r X ql γ ℓ d }}}
         hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
-  iintro %Φ !> ⟨HT, HKi, HG, HB, HK, %hBK, HFB, Htask, #IQ⟩ HΦ
+  iintro %Φ !> ⟨⟨HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold putTask
   gas_pures
@@ -438,9 +447,7 @@ queue's handle, the task being in the family `W` of the caller. -/
 abbrev putSpec (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val GF :=
   .triples (A := Layer × OblIds × Parent × OblIds × OblIds × Val × Val × List ECtxItem)
     (fun W (L, G, p, K, B, f, a, C) i =>
-      iprop(⌜Queue.Budgeted.lockLayer < L⌝ ∗ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
-        thKids i G ∗ thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-        Budget.seed B ℓ.succ.succ ∗ isTask r W ℓ d f a B))
+      iprop(⌜Queue.Budgeted.lockLayer < L⌝ ∗ putPre r W L i G p K B ℓ d ql f a C))
     (fun (_, _, _, _, _, f, a, _) => hl(v(&putTask) v(&ql) v(&f) v(&a))) (fun _ => ⊤)
     (fun (_, G, p, K, B, _, _, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
       thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ B)))
@@ -457,9 +464,8 @@ theorem putSpec_call (ql : Val) (ℓ : Layer) (d : Depth) {J : lwp.CallSpec Exp 
     [hJ : (putSpec r ql ℓ d).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (L : Layer)
     (h : Queue.Budgeted.lockLayer < L) (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds)
     (f a : Val) (C : List ECtxItem) :
-    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
-          thKids i G ∗ thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-          Budget.seed B ℓ.succ.succ ∗ isTask r (lwp.judgment .NotStuck J g₁ g₁) ℓ d f a B }}}
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{
+          putPre r (lwp.judgment .NotStuck J g₁ g₁) L i G p K B ℓ d ql f a C }}}
         hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
@@ -467,7 +473,7 @@ theorem putSpec_call (ql : Val) (ℓ : Layer) (d : Depth) {J : lwp.CallSpec Exp 
   iapply lwp.CallSpec.lwp_call_triples hJ.le (L, G, p, K, B, f, a, C) Std.LawfulSet.subset_refl
     rfl
   isplitl [HT HKi HG HB HK HFB Htask]
-  · dsimp only
+  · dsimp only [putPre]
     iframe
     isplitr
     · ipureintro
@@ -496,7 +502,8 @@ theorem putSpec_implementedBy (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Dep
     dsimp only
     iintro ⟨#IQ, %hL, HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩
     iapply putTask_spec r W L hL i G p K B γ ℓ d ql f a C $$ [HT HKi HG HB HK HFB Htask]
-    · iframe
+    · dsimp only [putPre]
+      iframe
       isplitr
       · ipureintro
         exact hBK

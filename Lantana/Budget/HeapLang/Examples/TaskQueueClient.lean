@@ -124,7 +124,8 @@ theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp 
     rw [← decrReentrant.eq_def]
     iapply TaskQueue.Budgeted.putSpec_call (taskRank F) ql ℓq decrDepth taskLayer hL i G p K {k}
       decrReentrant (vArg ql x (n - 1)) C $$ [HT HKi HG HB HK Fk1 Fk Htk Kk]
-    · iframe HT HKi HG HB HK Fk1
+    · dsimp only [TaskQueue.Budgeted.putPre]
+      iframe HT HKi HG HB HK Fk1
       isplitr
       · ipureintro
         exact hK

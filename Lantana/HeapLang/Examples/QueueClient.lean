@@ -151,7 +151,8 @@ theorem decrReentrant_lwp (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c
     iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily Γ q ℓq) i G p K {k}
       γ ℓq
       q decrReentrant (vArg q z (n - 1)) C $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
-    · iframe HT HKi HG Fp HK IQ
+    · dsimp only [TaskQueue.putPre]
+      iframe HT HKi HG Fp HK IQ
       isplitr
       · ipureintro
         exact hK

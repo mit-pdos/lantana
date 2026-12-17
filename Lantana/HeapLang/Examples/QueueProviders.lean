@@ -196,7 +196,8 @@ theorem submitClaim_lwp (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c �
   lwp_expr_simp
   iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily Γ q ℓq) i x.G x.p x.K
     {k} γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
-  · iframe HT HKi HG Fp HK IQ
+  · dsimp only [TaskQueue.putPre]
+    iframe HT HKi HG Fp HK IQ
     isplitr
     · ipureintro
       exact hK

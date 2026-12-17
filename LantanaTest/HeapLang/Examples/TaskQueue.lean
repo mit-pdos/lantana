@@ -68,7 +68,8 @@ theorem putTask_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF), lwpFamily 
   refine ⟨μ, fun X hX i G p K x k ℓf ℓ γ ql C hℓ => ?_⟩
   iintro %Φ !> ⟨HT, HKi, HG, HF, HK, %hk, Fk, Htk, Hkk, #Hflag, #IQ⟩ HΦ
   iapply hp X i G p K {k} γ ℓ ql Flag.set hl_val(#x) C $$ [HT HKi HG HF HK Fk Htk Hkk]
-  · iframe HT HKi HG HF HK IQ
+  · dsimp only [TaskQueue.putPre]
+    iframe HT HKi HG HF HK IQ
     isplitr
     · ipureintro
       intro z hz

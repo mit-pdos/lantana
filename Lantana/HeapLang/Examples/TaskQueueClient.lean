@@ -154,7 +154,8 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
     rw [← decrReentrant.eq_def]
     iapply TaskQueue.putSpec_call (taskRank F) ql ℓq i G p K {k} decrReentrant
       (vArg ql x (n - 1)) C $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
-    · iframe HT HKi HG Fp HK
+    · dsimp only [TaskQueue.putPre]
+      iframe HT HKi HG Fp HK
       isplitr
       · ipureintro
         exact hK
