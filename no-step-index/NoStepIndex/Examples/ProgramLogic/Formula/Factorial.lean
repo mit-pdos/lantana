@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 
 /-! # Landin's factorial through a cell of codes
 
@@ -11,7 +13,7 @@ proof by its author. The factorial through the cell is known from the handle of 
 (`factorial_known`), the cell is allocated from a body that uses its own handle (`install_fact`),
 and from the empty heap the knot returns `#120` (`factorial_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.Factorial

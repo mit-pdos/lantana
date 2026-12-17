@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Formula.Theory
+module
+
+public import NoStepIndex.Model.Formula.Theory
 
 /-! # One fragment alone
 
@@ -17,7 +19,7 @@ stored updates alone (`Examples/Model/Formula/UpdateWorld.lean`) are instances. 
 
 `Theory.restrictLocal_known` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

@@ -1,15 +1,17 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Core
-import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
-import NoStepIndex.ProgramLogic.WeakestPre.Step
-import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
-import NoStepIndex.ProgramLogic.WeakestPre.Call
-import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.HeapLang.Laws
-import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.HeapLang.Total
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Core
+public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
+public import NoStepIndex.ProgramLogic.WeakestPre.Step
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+public import NoStepIndex.ProgramLogic.WeakestPre.Call
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.HeapLang.Laws
+public import NoStepIndex.HeapLang.Reshape
+public import NoStepIndex.HeapLang.Total
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # HeapLang in the later-free program logic
 

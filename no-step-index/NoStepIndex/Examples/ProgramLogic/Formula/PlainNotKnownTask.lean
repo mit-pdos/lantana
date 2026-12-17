@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
 
@@ -17,7 +19,7 @@ weakest preconditions, and none equals its validity. A limit of `docs/two-founda
 
 Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_wp`, `ne_valid`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.PlainNotKnownTask

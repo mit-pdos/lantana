@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.Model.Formula.UpdateWorld
+module
+
+public import NoStepIndex.Examples.Model.Formula.UpdateWorld
 
 /-! # The limit of the stored updates
 
@@ -19,7 +21,7 @@ known `down E' E`, which splits them off the mask and gives the known `up E' E` 
 (`known_down_run`), by the two laws of the tokens of a difference of masks (`fupd_ownE_diff`,
 `ownE_diff_fupd`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.UpdateLimit

@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The queue by knowledge admits registration
 
@@ -10,7 +12,7 @@ proved once, by the coinduction of what is known in the theory on the claims of 
 instance of that knowledge and the hypothesis of coinduction, and the β-step of the call is the
 guard of validity (`Theory.valid_of_pure_step`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.QueueRegistration

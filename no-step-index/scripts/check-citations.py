@@ -55,11 +55,12 @@ NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|olean|ilean)$|^[^\W\d
 PATH = re.compile(r"[\w.\-]+(?:/[\w.\-]+)*/?")
 FILE = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|txt|zip)$")
 DECL = re.compile(
-    r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped)"
-    r"\s+)*(?:def|theorem|lemma|abbrev|instance|class(?:\s+inductive)?|structure|inductive|opaque"
-    r"|axiom|alias)\s+([^\s:({\[⦃]+)")
+    r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|meta|noncomputable|partial|unsafe"
+    r"|nonrec|scoped)\s+)*(?:def|theorem|lemma|abbrev|instance|class(?:\s+inductive)?|structure"
+    r"|inductive|opaque|axiom|alias)\s+([^\s:({\[⦃]+)")
 NAMESPACE = re.compile(r"^\s*namespace\s+(\S+)")
-SECTION = re.compile(r"^\s*(?:noncomputable\s+)?section\b")
+SECTION = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?(?:(?:public|private|noncomputable|meta)\s+)*"
+                     r"section\b")
 END = re.compile(r"^\s*end\b(?:\s+(\S+))?")
 CTOR = re.compile(r"^\s*\|\s*([^\W\d][\w'!?]*)")
 FIELD = re.compile(r"^\s+([^\W\d][\w'!?]*)\s*(?:\{[^}]*\}\s*|\([^)]*\)\s*|\[[^\]]*\]\s*)*:")

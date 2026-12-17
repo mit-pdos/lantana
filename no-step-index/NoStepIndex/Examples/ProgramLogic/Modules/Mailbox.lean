@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The mailbox: a second backend
 
@@ -14,7 +16,7 @@ stratified (`slotInterp`). This file gives `Start`, `Send` and the providers;
 `Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll` and `Call`. `put` drops a task that
 is still waiting: the contracts are of safety, and say nothing of delivery. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Mailbox
@@ -205,3 +207,5 @@ theorem send : Send closedWp isQueue isTask put where
 
 end Modules.Mailbox
 end NoStepIndex
+
+end

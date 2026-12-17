@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Inv.FUpd
+module
+
+public import NoStepIndex.Model.Inv.FUpd
 
 /-! # Invariants without a later
 
@@ -7,6 +9,8 @@ name of the namespace `N` with the label `c`. Its meaning is the decoder `d` of 
 satisfaction that it is opened against, and opening yields the body `d c` itself, with no later
 (`docs/two-foundations.md` §2). `Examples/Model/Inv/Opening.lean` shows the use in the proof
 mode. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -178,3 +182,5 @@ theorem inv_alloc_open {E N : NSet Nm} {c : K}
     sep_assoc.2.trans (sep_mono_left (exists_intro (Ψ := fun k => iprop(⌜N k⌝ ∗ tag k c)) k))
 
 end NoStepIndex
+
+end

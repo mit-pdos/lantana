@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Knowledge.Positions
-import NoStepIndex.Model.Logic.Polarity
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.Model.Logic.Polarity
 
 /-! # Replacement at a family of claims
 
@@ -9,6 +11,8 @@ back, at any family of claims against any ambient call specification, given a br
 of one sign (`ProgramLogic/Knowledge/Positions.lean`), the bridge also under a persistent context
 (`Claims.withdraw_persistent`, `Claims.deposit_persistent`). See `docs/two-foundations.md` §5,
 "Positions and replacement". -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -88,3 +92,5 @@ theorem Generated.negative (hG : A.Generated S J G) (hP : Moves s P) (h : ∀ c,
 end Claims
 
 end NoStepIndex
+
+end

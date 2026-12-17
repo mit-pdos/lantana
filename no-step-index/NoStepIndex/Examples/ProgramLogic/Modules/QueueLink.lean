@@ -1,8 +1,10 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Application
-import NoStepIndex.Examples.ProgramLogic.Modules.Facade
-import NoStepIndex.Examples.ProgramLogic.Modules.Providers
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
-import NoStepIndex.Examples.ProgramLogic.Formula.Link
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Application
+public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
+public import NoStepIndex.Examples.ProgramLogic.Modules.Providers
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+public import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 /-! # The application on the queue by knowledge
 
@@ -16,7 +18,7 @@ an invariant that it names, while `exchange l`, which opens the invariant of its
 task from the handle of that cell (`Formula.Link.exchange_known`), put into a queue by `Send`
 (`scheduleExchange`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.QueueLink

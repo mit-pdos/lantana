@@ -13,7 +13,8 @@ It fails (an error, so a nonzero exit status) when an axiom is declared in a mod
 when a declaration of the package uses `sorryAx` (a `sorry`), and when any declaration of the
 package depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`: every
 constant declared in a module of the package is a root of the search, so no theorem is left out
-by its name.
+by its name. The file is not a module, so it imports each module of the package whole, with the
+bodies of its theorems and its private declarations.
 
 Two lists are printed for the reader, and both are part of that search. A closed theorem is one
 whose name has a component containing `safe`, `adequacy` or `soundness`: statements about

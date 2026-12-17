@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.Model.Heap.Heap
-import NoStepIndex.Model.Tower.HasRank
-import NoStepIndex.Model.Ghost.Base
+module
+
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.Model.Tower.HasRank
+public import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
@@ -13,7 +15,7 @@ section gives the initial resources of a run: a valid base that owns the heap in
 `σ` and the points-to assertions of a list of locations (`ownBase_heapInit`, `exists_heap_init`).
 -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

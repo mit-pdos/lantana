@@ -1,8 +1,10 @@
-import NoStepIndex.Model.Formula.Single
-import NoStepIndex.Model.Formula.Code
-import NoStepIndex.Model.Formula.Masks
-import NoStepIndex.ProgramLogic.Combined.AtRank
-import NoStepIndex.ProgramLogic.Knowledge.Positions
+module
+
+public import NoStepIndex.Model.Formula.Single
+public import NoStepIndex.Model.Formula.Code
+public import NoStepIndex.Model.Formula.Masks
+public import NoStepIndex.ProgramLogic.Combined.AtRank
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # The weakest precondition as a library of claims
 
@@ -28,7 +30,7 @@ one validity (`callsTheory`). See `docs/two-foundations.md` §5.
 `Theory.valid_call`, `Theory.callsClaims_consistent`, `Theory.known_plain`,
 `callsValidity_preservesFits`, `Theory.known_cofix_pure_step`, `Theory.known_wp` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Ghost.Saved
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Worlds with several libraries of ghost state
 
@@ -14,7 +16,7 @@ chosen after a basic update, which reads those labels by the name of a saved pro
 there (`fupd_soundness_of_holds`); the formulas as labels are in
 `Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Ghost.Worlds

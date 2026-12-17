@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Formula.Syntax
+module
+
+public import NoStepIndex.Model.Formula.Syntax
 
 /-! # Codes: a formula with its meaning
 
@@ -13,6 +15,8 @@ codes covers every formula; a native leaf is a code whose meaning is its proposi
 is compared with the computed one by `rfl` (`Code.stated`). Each meaning unfolds to connectives,
 so the rules of replacement (`Moves`, `Model/Logic/Polarity.lean`) apply to it as they are. See
 `docs/two-foundations.md` §5. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula
@@ -86,3 +90,5 @@ end Code
 
 end Formula
 end NoStepIndex
+
+end

@@ -1,4 +1,6 @@
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # The public contracts of a queue and of its jobs
 
@@ -12,7 +14,7 @@ structure of `Prop`; a module that needs one takes it as a hypothesis, and a lin
 theorem to the proofs that an implementation gives. The body of a callback is proved at
 `plain S d J` for every registry, domain, decoder and call specification. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Contracts
@@ -123,3 +125,5 @@ abbrev plain {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option V
 
 end Modules.Contracts
 end NoStepIndex
+
+end

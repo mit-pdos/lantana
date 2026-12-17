@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Inv.Invariants
+module
+
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Extending the domain and the decoder
 
@@ -9,6 +11,8 @@ the decoder agrees with the smaller one on the labels admitted by the smaller do
 (`FUpdLe.of_subset_decAgree`); it may be arbitrary on the labels admitted only by the added
 names. The weakest precondition is monotone in this order
 (`ProgramLogic/WeakestPre/FUpdLe.lean`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Registry
@@ -61,3 +65,5 @@ theorem inv_acc (h : FUpdLe S d S' d') {E N : NSet Nm} {c : K} (hNS : NSet.Subse
 end FUpdLe
 
 end NoStepIndex
+
+end

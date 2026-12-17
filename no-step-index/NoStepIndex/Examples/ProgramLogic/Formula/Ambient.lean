@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
-import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 /-! # A stored program that calls an ambient operation, at a level and at the level above
 
@@ -18,7 +20,7 @@ are imported against the empty specification (`twice_known_above`, `twice_safe`)
 
 Main statements: `main_safe`, `twice_known_above`, `twice_safe`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.Ambient

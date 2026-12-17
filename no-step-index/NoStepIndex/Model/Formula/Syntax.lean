@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.Combined.KnownFits
+module
+
+public import NoStepIndex.Model.InvTower.Below
+public import NoStepIndex.Model.Combined.KnownFits
 
 /-! # Formulas and their reading at a level
 
@@ -23,6 +25,8 @@ pattern of fragments follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md`
 ## Main statements
 
 `Level.eval_ofClaim`, `Level.fits_eval`, `Level.reduce`, `Level.interp_native` -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula
@@ -333,3 +337,5 @@ abbrev Level.ground (algs : (i : S.Slot) → Algebra S A B GF r (S.part i)) : Le
 
 end Formula
 end NoStepIndex
+
+end

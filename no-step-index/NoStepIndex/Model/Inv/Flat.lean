@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.Cells
-import NoStepIndex.Model.Inv.Soundness
+module
+
+public import NoStepIndex.Model.Inv.Cells
+public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Invariants on a flat world
 
@@ -12,7 +14,7 @@ adequacy hold at every decoder. Labels are data of a type given beforehand, so a
 what the decoder reads from a label, and no decoder reads every proposition of its own world
 (`Examples/Model/Limits/FlatDecoder.lean`; `docs/two-foundations.md` §3, "What it cannot do"). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Flat

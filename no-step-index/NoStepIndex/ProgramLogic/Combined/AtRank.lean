@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
-import NoStepIndex.Model.Combined.KnownFits
+module
+
+public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
+public import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
+public import NoStepIndex.Model.Combined.KnownFits
 
 /-! # Knowledge at a rank of the tower
 
@@ -20,6 +22,8 @@ precondition over the names below `Rank.succ r` opens the invariants of rank `r`
 ## Main statements
 
 `Claims.AtRank.fits_valid`, `Claims.AtRank.fits_known`, `Claims.AtRank.fits_tknown` -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
@@ -109,3 +113,5 @@ theorem AtRank.fits_tknown (hA : A.AtRank b) : FitsAll b (A.tknown lt (below b))
 end Claims
 
 end NoStepIndex
+
+end

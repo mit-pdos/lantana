@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.Cell
-import NoStepIndex.Model.Inv.Registry
+module
+
+public import NoStepIndex.Model.Inv.Cell
+public import NoStepIndex.Model.Inv.Registry
 
 /-! # The cells of a registry
 
@@ -9,7 +11,7 @@ labels `K`; the flat world owns it once (`Model/Inv/Flat.lean`), the tower at ev
 `Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have the laws that the
 registry asks of its masks and domains. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris ORA

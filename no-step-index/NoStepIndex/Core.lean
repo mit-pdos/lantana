@@ -1,100 +1,102 @@
+module
+
 -- The base, which uses neither foundation: fixed points, the logic of predicates on a resource
 -- algebra and the predicates of a knowledge that move along a polarity, invariants over an abstract
 -- registry, the algebra of the heap, coinduction up to a closure, the weakest precondition
-import NoStepIndex.Model.Order.Lattice
-import NoStepIndex.Model.Logic.Pred
-import NoStepIndex.Model.Logic.BI
-import NoStepIndex.Model.Logic.Own
-import NoStepIndex.Model.Logic.Polarity
-import NoStepIndex.Model.Inv.NSet
-import NoStepIndex.Model.Inv.Registry
-import NoStepIndex.Model.Inv.WSat
-import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Soundness
-import NoStepIndex.Model.Inv.FUpdLe
-import NoStepIndex.Model.Inv.Cell
-import NoStepIndex.Model.Inv.Cells
-import NoStepIndex.Model.Inv.Flat
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.Model.Heap.Heap
-import NoStepIndex.ProgramLogic.Coinduction.GPaco
-import NoStepIndex.ProgramLogic.WeakestPre.Core
-import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
-import NoStepIndex.ProgramLogic.WeakestPre.Step
-import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
-import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
-import NoStepIndex.ProgramLogic.WeakestPre.Call
-import NoStepIndex.ProgramLogic.WeakestPre.Link
-import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
-import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
+public import NoStepIndex.Model.Order.Lattice
+public import NoStepIndex.Model.Logic.Pred
+public import NoStepIndex.Model.Logic.BI
+public import NoStepIndex.Model.Logic.Own
+public import NoStepIndex.Model.Logic.Polarity
+public import NoStepIndex.Model.Inv.NSet
+public import NoStepIndex.Model.Inv.Registry
+public import NoStepIndex.Model.Inv.WSat
+public import NoStepIndex.Model.Inv.FUpd
+public import NoStepIndex.Model.Inv.Invariants
+public import NoStepIndex.Model.Inv.Soundness
+public import NoStepIndex.Model.Inv.FUpdLe
+public import NoStepIndex.Model.Inv.Cell
+public import NoStepIndex.Model.Inv.Cells
+public import NoStepIndex.Model.Inv.Flat
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
+public import NoStepIndex.ProgramLogic.WeakestPre.Core
+public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
+public import NoStepIndex.ProgramLogic.WeakestPre.Step
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+public import NoStepIndex.ProgramLogic.WeakestPre.Call
+public import NoStepIndex.ProgramLogic.WeakestPre.Link
+public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
 -- and saved propositions; invariants, the heap and the weakest precondition in the tower
-import NoStepIndex.Model.Tower.Rank
-import NoStepIndex.Model.Tower.World
-import NoStepIndex.Model.Tower.Fits
-import NoStepIndex.Model.Tower.HasRank
-import NoStepIndex.Model.Tower.Floor
-import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Ghost.In
-import NoStepIndex.Model.Ghost.Base
-import NoStepIndex.Model.Ghost.Named
-import NoStepIndex.Model.Ghost.Labels
-import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.Model.InvTower.Registry
-import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.InvTower.FUpdLe
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.Model.Tower.Rank
+public import NoStepIndex.Model.Tower.World
+public import NoStepIndex.Model.Tower.Fits
+public import NoStepIndex.Model.Tower.HasRank
+public import NoStepIndex.Model.Tower.Floor
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.Model.Ghost.In
+public import NoStepIndex.Model.Ghost.Base
+public import NoStepIndex.Model.Ghost.Named
+public import NoStepIndex.Model.Ghost.Labels
+public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.Model.InvTower.Registry
+public import NoStepIndex.Model.InvTower.Below
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.InvTower.FUpdLe
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
 -- monotone case and a measure; claims and their closing, their positions, replacement at a family
 -- of claims
-import NoStepIndex.Model.Knowledge.Knowledge
-import NoStepIndex.Model.Knowledge.Robust
-import NoStepIndex.Model.Knowledge.Strata
-import NoStepIndex.Model.Knowledge.Cut
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.Knowledge.Monotone
-import NoStepIndex.Model.Knowledge.Measure
-import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
-import NoStepIndex.ProgramLogic.Knowledge.Positions
-import NoStepIndex.ProgramLogic.Knowledge.Replacement
+public import NoStepIndex.Model.Knowledge.Knowledge
+public import NoStepIndex.Model.Knowledge.Robust
+public import NoStepIndex.Model.Knowledge.Strata
+public import NoStepIndex.Model.Knowledge.Cut
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.Model.Knowledge.Monotone
+public import NoStepIndex.Model.Knowledge.Measure
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
+public import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- The combination: what is known is stored at the rank it speaks of; claims in the tower
-import NoStepIndex.Model.Combined.KnownFits
-import NoStepIndex.ProgramLogic.Combined.AtRank
+public import NoStepIndex.Model.Combined.KnownFits
+public import NoStepIndex.ProgramLogic.Combined.AtRank
 -- The formula layer, with no language: fragments, formulas and their reading at a level, mask
 -- maps, validities, theories and the one knowledge of a theory, one fragment alone, codes, the
 -- connectives, type codes, invariants and the fragment of their handles, replacement at the
 -- claims of one fragment, the level above
-import NoStepIndex.Model.Formula.Syntax
-import NoStepIndex.Model.Formula.Masks
-import NoStepIndex.Model.Formula.Theory
-import NoStepIndex.Model.Formula.Single
-import NoStepIndex.Model.Formula.Code
-import NoStepIndex.Model.Formula.Connectives
-import NoStepIndex.Model.Formula.Binders
-import NoStepIndex.Model.Formula.Invariants
-import NoStepIndex.Model.Formula.Replacement
-import NoStepIndex.Model.Formula.Above
+public import NoStepIndex.Model.Formula.Syntax
+public import NoStepIndex.Model.Formula.Masks
+public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Formula.Single
+public import NoStepIndex.Model.Formula.Code
+public import NoStepIndex.Model.Formula.Connectives
+public import NoStepIndex.Model.Formula.Binders
+public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Replacement
+public import NoStepIndex.Model.Formula.Above
 -- The stored masked updates, a library of claims with no language
-import NoStepIndex.Model.Formula.Update
+public import NoStepIndex.Model.Formula.Update
 -- The calls, the library of the claims about programs: its validity and rules, the calls alone as
 -- a family of claims, replacement at the calls, the import of the call claims of a lower level
-import NoStepIndex.ProgramLogic.Formula.Calls
-import NoStepIndex.ProgramLogic.Formula.CallsView
-import NoStepIndex.ProgramLogic.Formula.Replacement
-import NoStepIndex.ProgramLogic.Formula.Import
+public import NoStepIndex.ProgramLogic.Formula.Calls
+public import NoStepIndex.ProgramLogic.Formula.CallsView
+public import NoStepIndex.ProgramLogic.Formula.Replacement
+public import NoStepIndex.ProgramLogic.Formula.Import
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.HeapLang.Laws
-import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.HeapLang.Total
-import NoStepIndex.HeapLang.Tactics
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.HeapLang.Laws
+public import NoStepIndex.HeapLang.Reshape
+public import NoStepIndex.HeapLang.Total
+public import NoStepIndex.HeapLang.Tactics
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The core
 

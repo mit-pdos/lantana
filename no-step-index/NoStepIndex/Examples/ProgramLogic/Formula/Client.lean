@@ -1,8 +1,10 @@
-import NoStepIndex.ProgramLogic.Formula.Calls
-import NoStepIndex.Model.Formula.Invariants
-import NoStepIndex.Model.Formula.Binders
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Calls
+public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Binders
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at abstract signatures
 
@@ -20,7 +22,7 @@ at every such theory (`exchange_safe`), so at the two worlds of
 
 Main statements: `exchange_known`, `exchange_safe`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.Client

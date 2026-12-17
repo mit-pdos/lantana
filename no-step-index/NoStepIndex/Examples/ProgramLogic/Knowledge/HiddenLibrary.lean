@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Link
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Link
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # A client linked with a library it does not see
 
@@ -10,7 +12,7 @@ proved against the specification alone, over any names (`client_spec`), and `Cal
 links it, over the names outside the library's, with the counter allocated before it
 (`main_closed`, `docs/two-foundations.md` §3); adequacy applies (`main_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.HiddenLibrary

@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Cut
+module
+
+public import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Knowledge for a measured validity
 
@@ -9,6 +11,8 @@ the meta-logic. The measured validity of a validity `V` holds of a claim when `V
 under the hypothesis that the claims below it entail theirs; a knowledge consistent for it is
 consistent for `V`, by induction on the order and with no law of `V` (`le_of_le_measured`). The
 claims of total correctness use it (`ProgramLogic/Knowledge/TotalClaims.lean`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -54,3 +58,5 @@ end Measure
 
 end Lattice
 end NoStepIndex
+
+end

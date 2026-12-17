@@ -11,7 +11,8 @@ Batteries' linters over the package. Usage, from the package directory, on a bui
 
 It runs the linters of `linters` on every declaration of the package, prints what they report,
 and fails (an error, so a nonzero exit status) on a finding that is not in `expected`, and on an
-entry of `expected` that they do not report.
+entry of `expected` that they do not report. The file is not a module, so it imports each module
+of the package whole, with the bodies of its theorems and its private declarations.
 -/
 
 open Lean Elab Command Batteries.Tactic.Lint

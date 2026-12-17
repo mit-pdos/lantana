@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Formula.Invariants
-import NoStepIndex.Model.Formula.Connectives
+module
+
+public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Connectives
 
 /-! # No rewriting under an operation that observes a formula
 
@@ -16,7 +18,7 @@ distinguishes every two names.
 
 Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_handle_alloc`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.NoRewriteUnderHandle

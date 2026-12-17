@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
-import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The mailbox admits no registration
 
@@ -13,7 +15,7 @@ contracts (`Jobs`, `Registration`).
 
 Main statements: `no_conversion`, `no_registration`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.MailboxLimit
@@ -68,3 +70,5 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
 
 end Modules.MailboxLimit
 end NoStepIndex
+
+end

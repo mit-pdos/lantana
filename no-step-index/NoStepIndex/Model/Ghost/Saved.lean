@@ -1,7 +1,9 @@
-import Iris.Algebra.Agree
-import Iris.ProofMode
-import NoStepIndex.Model.Ghost.Named
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import Iris.Algebra.Agree
+public import Iris.ProofMode
+public import NoStepIndex.Model.Ghost.Named
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # Saved propositions
 
@@ -17,7 +19,7 @@ agreement is equality, with no later; a saved proposition of rank `r` fits above
 ## Main statements
 `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

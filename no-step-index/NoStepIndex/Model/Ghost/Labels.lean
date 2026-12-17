@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 
@@ -18,7 +20,7 @@ that stores propositions is written for a type of labels and placed in the world
 `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`,
 `WithNative.storable_extend_iff` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI

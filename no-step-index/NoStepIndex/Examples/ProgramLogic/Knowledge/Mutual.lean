@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Knowledge.Positions
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Two parts that call each other
 
@@ -12,7 +14,7 @@ operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as cla
 where each part gives the validity of its own claims and coinduction knows them all
 (`Claims.known_cofix_map`, `parity_known`, `nine_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Mutual

@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+module
+
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # HeapLang: the primitive laws
 
@@ -8,6 +10,8 @@ The laws of the heap and of fork, proved once for any pre-fixed point of the ste
 keep, in the form `⊢ P -∗ (Q -∗ Φ v) -∗ gwp S d J r g E e Φ`. No law has a later. The laws that
 only read the cell take any fraction of it; the others take the whole points-to assertion. The same
 laws for `twp` are in `HeapLang/Total.lean`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -362,3 +366,5 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
 end gwpLaws
 
 end NoStepIndex
+
+end

@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # A call specification of a higher-order operation
 
@@ -17,7 +19,7 @@ calls `twice` under an evaluation context with a callback that calls `twice` its
 
 Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.HigherOrder

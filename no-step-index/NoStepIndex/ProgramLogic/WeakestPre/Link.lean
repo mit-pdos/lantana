@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Call
-import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Call
+public import NoStepIndex.ProgramLogic.WeakestPre.FUpdLe
 
 /-! # Linking with a hidden library
 
@@ -11,6 +13,8 @@ precondition that still has `J'`, as in `CallSpec.pwp_close`. The proof is simul
 `linkMap T R`: the handles, at the masks that contain `T`, closed upward in the mask. The calls of
 `J` must keep `R` and `T` for the weakest preconditions they mention (`CallSpec.Frames`), as every
 specification that mentions none does. See `docs/two-foundations.md` §3. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -319,3 +323,5 @@ end link
 end CallSpec
 
 end NoStepIndex
+
+end

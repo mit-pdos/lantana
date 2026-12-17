@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Formula.Calls
-import NoStepIndex.Model.Formula.Replacement
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Calls
+public import NoStepIndex.Model.Formula.Replacement
 
 /-! # Replacement at the calls
 
@@ -15,7 +17,7 @@ one at the positive call claims, the bridges under a persistent context
 `Theory.deposit_inject`), and with no bridge for one sign (`Theory.positive`, `Theory.negative`).
 See `docs/two-foundations.md` §5, "Positions and replacement". -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

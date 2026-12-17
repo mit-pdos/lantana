@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Formula.Code
+module
+
+public import NoStepIndex.Model.Formula.Code
 
 /-! # The connectives: a fragment over type codes
 
@@ -12,7 +14,7 @@ installed (`Connectives`), each is a reducible constructor of codes whose meanin
 connective of the meanings; finite separating conjunctions are derived (`Code.bigSepL`). See
 `docs/two-foundations.md` §5. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

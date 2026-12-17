@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Tower.Fits
-import NoStepIndex.Model.Ghost.Labels
-import NoStepIndex.Model.Knowledge.Cut
+module
+
+public import NoStepIndex.Model.Tower.Fits
+public import NoStepIndex.Model.Ghost.Labels
+public import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Consistent knowledge in the tower
 
@@ -19,7 +21,7 @@ invisible at the knowledges that fit at `b` does not change what is known
 the body of a label at what is known is stored under the label and fits one rank up
 (`two_routes`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI
@@ -98,3 +100,5 @@ theorem two_routes {U : Type (max u v) → Type (max u v)}
 end Routes
 
 end NoStepIndex
+
+end

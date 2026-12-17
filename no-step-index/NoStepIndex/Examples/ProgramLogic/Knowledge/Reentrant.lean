@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
 
 /-! # A lower library that runs a callback which re-enters it
 
@@ -10,7 +12,7 @@ contains the callback (`count_spec`); in the family above a call of the callback
 licence, the step of the lower program being the guard (`count_valid`), and coinduction over the
 family knows both (`upper_known`, `four_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Reentrant

@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 
 /-! # Without the guard, a library and its callback prove anything
 
@@ -11,7 +13,7 @@ refutes (`not_unguarded`).
 
 Main statements: `known_of_unguarded`, `not_unguarded`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.UnguardedImport

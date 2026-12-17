@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Import
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # The masks above, and exact masks
 
@@ -13,6 +15,8 @@ both levels it serves the import at a level made by `Level.above` all the same (
 See `docs/two-foundations.md` §5.
 
 Main statements: `not_mask_subset_diff`, `project_mask`, `project_above`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula.ExactMasks
@@ -74,3 +78,5 @@ end Exact
 
 end Formula.ExactMasks
 end NoStepIndex
+
+end

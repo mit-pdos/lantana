@@ -1,5 +1,7 @@
-import Iris.Algebra.GenMap
-import NoStepIndex.Model.Logic.BI
+module
+
+public import Iris.Algebra.GenMap
+public import NoStepIndex.Model.Logic.BI
 
 /-! # Ownership, components and updates
 
@@ -11,6 +13,8 @@ discreteness (`bupd_ownM_updateV`), and a frame-preserving update of Iris-Lean i
 proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves a
 name free, so the unit updates to a singleton at a fresh name (`GenMap.alloc_updateV`). A singleton
 is not a component (the unit is none), so `ownNamed c γ a` has laws of its own. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -306,3 +310,5 @@ theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ 
 end OwnNamed
 
 end NoStepIndex
+
+end

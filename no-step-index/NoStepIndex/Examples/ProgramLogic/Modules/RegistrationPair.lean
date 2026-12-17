@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 
 /-! # A registration of two callbacks that put each other into the queue
 
@@ -12,7 +14,7 @@ safe from the empty heap (`main_safe`). See `docs/two-foundations.md` §5.
 
 Main statements: `register_pair`, `main_safe`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.RegistrationPair

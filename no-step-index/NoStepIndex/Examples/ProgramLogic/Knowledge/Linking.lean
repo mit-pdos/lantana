@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 /-! # A lower library that runs the program of the library above it
 
@@ -10,7 +12,7 @@ A client that needs less takes a consequence (`upper_above`, `Claims.known_conse
 `f = incr` the result is closed against the empty specification (`twice_closed`), and adequacy
 applies (`twice_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Linking

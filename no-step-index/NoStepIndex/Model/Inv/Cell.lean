@@ -1,8 +1,10 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Excl
-import Iris.Algebra.Agree
-import Iris.Algebra.Csum
-import Iris.Algebra.Updates
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Excl
+public import Iris.Algebra.Agree
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Updates
 
 /-! # The registry cell of one invariant name
 
@@ -12,7 +14,7 @@ built from library algebras, so it is a discrete unital resource algebra by inst
 laws here are all that the invariant library needs of a cell. A cell for every name makes the cells
 of a registry (`Model/Inv/Cells.lean`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris

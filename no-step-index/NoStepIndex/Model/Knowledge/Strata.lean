@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Robust
+module
+
+public import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge along a well-founded order
 
@@ -9,6 +11,8 @@ the stratum (`Model/Knowledge/Robust.lean`) at the knowledge already taken below
 mentions the strata below exactly and itself robustly. It is consistent at every stratum where it
 is admissible, so always with the generated knowledges, and if no stratum mentions itself it is
 the only solution of the recursion on the strata. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -65,3 +69,5 @@ theorem eq_knownStrat_of_const {V₀ : ∀ r, (∀ s, lt s r → L s) → L r} {
 
 end Lattice
 end NoStepIndex
+
+end

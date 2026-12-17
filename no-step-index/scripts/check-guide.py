@@ -34,7 +34,7 @@ for p in src.rglob("*.lean"):
     name = p.relative_to(src).as_posix()
     lines_of[name] = len(text.splitlines())
     imports_of[name] = [m.replace(".", "/") + ".lean"
-                        for m in re.findall(r"^import NoStepIndex\.(\S+)", text, re.M)]
+                        for m in re.findall(r"^public import NoStepIndex\.(\S+)", text, re.M)]
 
 heading = re.compile(
     r"^### (?:`([\w/]+)/`(, continued)?|The root) \((\d+) files?, (\d+) lines\)$")

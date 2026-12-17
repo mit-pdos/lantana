@@ -1,7 +1,9 @@
-import Iris.Algebra.Excl
-import Iris.ProofMode
-import NoStepIndex.Model.Ghost.Named
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import Iris.Algebra.Excl
+public import Iris.ProofMode
+public import NoStepIndex.Model.Ghost.Named
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names
 
@@ -12,7 +14,7 @@ the algebra (`BNamed A`). The file tests exclusive tokens in any base that has t
 rank, so that ghost state of any rank can store them, and a base with two components, a counter
 and a flag, found by instance search. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Ghost.BaseNames

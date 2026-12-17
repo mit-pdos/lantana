@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Consistent knowledge, in the logic
 
@@ -11,6 +13,8 @@ hold at each claim; this file has those that say more in the logic.
 
 ## Main statements
 `Lattice.known_intro`, `Lattice.known_cofix_map`, `Lattice.known_elim_true` -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI
@@ -51,3 +55,5 @@ theorem Lattice.known_equiv_forall (c : C) :
     Lattice.known_intro fun G hG => (forall_elim G).trans (pure_imp_elim hG)⟩
 
 end NoStepIndex
+
+end

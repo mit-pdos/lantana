@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Formula.Above
-import NoStepIndex.ProgramLogic.Formula.Calls
+module
+
+public import NoStepIndex.Model.Formula.Above
+public import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # Importing the call claims of a lower level
 
@@ -19,7 +21,7 @@ only the calls. See `docs/two-foundations.md` §5.
 
 `Level.Above.import_plain`, `Level.Above.import_known`, `Level.Above.known_wp` -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula

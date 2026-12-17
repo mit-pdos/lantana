@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.Replacement
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.ProgramLogic.Formula.Replacement
 
 /-! # A list of cells: a finite separating conjunction of codes
 
@@ -11,7 +13,7 @@ a value `f` next to the persistent claim `ι f`. Every claim of the list is in a
 `Theory.positive`) and is monotone from what is known to every generated knowledge
 (`cells_generated`, `Theory.Generated.positive`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.CellList

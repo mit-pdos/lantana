@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.Model.Formula.UpdateWorld
+module
+
+public import NoStepIndex.Examples.Model.Formula.UpdateWorld
 
 /-! # A third party's fragment beside the stored updates
 
@@ -20,7 +22,7 @@ installed (`storedUpdate_seq`) is used at this world and at the world of the sto
 (`Examples/Model/Formula/UpdateWorld.lean`), and the claims of the two libraries nest in both
 directions. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.ThirdParty

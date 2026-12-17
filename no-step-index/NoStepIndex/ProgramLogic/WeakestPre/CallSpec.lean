@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.WeakestPre.Core
+module
+
+public import NoStepIndex.ProgramLogic.WeakestPre.Core
 
 /-! # Call specifications
 
@@ -11,6 +13,8 @@ value in that context. Call specifications are ordered by inclusion of their cal
 `∅` and unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
 (`Claims.licence`). The rule of a call is in `ProgramLogic/WeakestPre/Call.lean`. See
 `docs/consistent-knowledge.md` §2.2. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode
@@ -233,3 +237,5 @@ end family
 end CallSpec
 
 end NoStepIndex
+
+end

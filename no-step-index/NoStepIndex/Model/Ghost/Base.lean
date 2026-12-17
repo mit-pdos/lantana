@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # First-order ghost state: the base
 
@@ -8,7 +10,7 @@ algebra `A` be a component of the base (`Component A B`), so the base of a devel
 product of the algebras of its libraries. `ownBase b` owns the base `b` and `ownBaseIn a` an
 element of a component, with the laws of `ownOf`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

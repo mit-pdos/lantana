@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Knowledge.Positions
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Known claims against an ambient call specification, closed
 
@@ -12,7 +14,7 @@ a client runs them (`client_spec`). `incr` implements the specification by a pur
 (`incr_step`), so the weakest precondition is one against the empty specification
 (`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Ambient

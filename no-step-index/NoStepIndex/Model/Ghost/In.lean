@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # Components of the ghost state
 
@@ -8,7 +10,7 @@ which instance search finds in a product of constructors (`GProd`). `ownIn r a` 
 of `F` at rank `r`, with the laws of `ownOf`, and `ownGhostIn f` a family at all ranks at once;
 ownership at rank `r` does not fit at `r` (`not_fits_ownIn`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

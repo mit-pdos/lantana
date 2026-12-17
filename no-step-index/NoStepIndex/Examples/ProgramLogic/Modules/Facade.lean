@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # The facade of the jobs
 
@@ -8,7 +10,7 @@ two ordinary weakest preconditions that a client uses to schedule a counter and 
 the proof is a composition of entailments, with no rule of the program logic. The same theorem
 packages the jobs of the queue by knowledge and those of the mailbox. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Facade
@@ -52,3 +54,5 @@ theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
 
 end Modules.Facade
 end NoStepIndex
+
+end

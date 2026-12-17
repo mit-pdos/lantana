@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Knowledge at a cut
 
@@ -8,6 +10,8 @@ below `u` is valid. The cut accounts for every consistent knowledge: what is kno
 consistent for `V` itself (`knownAt_consistent`), every consistent knowledge is known at itself,
 so the consistent knowledges are exactly the values of `knownAt · V`
 (`consistent_iff_exists_knownAt`), and at the cut `⊤` it is `known V` (`knownAt_top`). -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
@@ -61,3 +65,5 @@ theorem knownAt_eq_apply (h : V (knownAt u V) ≤ knownAt u V) :
 
 end Lattice
 end NoStepIndex
+
+end

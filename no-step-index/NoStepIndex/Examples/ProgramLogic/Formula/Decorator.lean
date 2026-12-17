@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.Replacement
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.ProgramLogic.Formula.Replacement
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # A decorator: a contract with a negative input and a returned call, moved along a polarity
 
@@ -15,7 +17,7 @@ outputs are replaced and it is withdrawn with no bridge (`withdraw_known_input`)
 call runs in a second step (`withdraw_run`). The decorator `decorate` satisfies the contract
 (`contract_decorate`), and a client with a provider of its input runs it (`decorate_client`). -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.Decorator

@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.HeapLang.Laws
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.HeapLang.Laws
 
 /-! # The plain weakest precondition at what is known is not a known claim
 
@@ -21,7 +23,7 @@ every heap (`Examples/ProgramLogic/Formula/PlainNotKnownTask.lean`).
 Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
 `not_known_wand_of_plain_wand`. -/
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.PlainNotKnown
