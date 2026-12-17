@@ -70,7 +70,7 @@ abbrev Know : Type 1 := Key → Logic
 /-- The algebras of the rank `0`: the handles and the connectives. -/
 def algebras : (i : Bool) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.part i)
   | false => handlesAlgebra
-  | true => logicAlgebra El
+  | true => connectivesAlgebra El
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
 abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
@@ -84,9 +84,9 @@ abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
 
 /-- The judgment at each claim slot: the calls against the empty ambient call specification, and
 the stored updates, with the same mask map. -/
-def rules : (i : Slot) → Judgment level (asks.part i)
-  | .calls => callsJudgment level masks ∅
-  | .updates => updatesJudgment level masks
+def rules : (i : Slot) → Validity level (asks.part i)
+  | .calls => callsValidity level masks ∅
+  | .updates => updatesValidity level masks
 
 /-- The theory of the two libraries. -/
 def theory : Theory level := ⟨rules⟩
@@ -95,10 +95,10 @@ instance : Calls (Expr := Exp) (Val := Val) theory masks ∅ := ⟨⟨rfl⟩⟩
 
 instance : Updates theory masks := ⟨⟨rfl⟩⟩
 
-instance : theory.Supported where
-  slot
-    | .calls => callsJudgment_supported level masks ∅ _
-    | .updates => updatesJudgment_supported level masks _
+instance : theory.PreservesFits where
+  validity_preservesFits
+    | .calls => callsValidity_preservesFits level masks ∅ _
+    | .updates => updatesValidity_preservesFits level masks _
 
 /-- The domain of the level: the names below the rank `1`. -/
 abbrev domain : NSet (IName Ordinal.{0}) := level.domain
@@ -122,7 +122,7 @@ example (G : Know) (E₁ E₂ : Mask) (p : U Raw) :
   rfl
 
 /-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0`, through the decoder at what is known (`Theory.stratified_known`). -/
+has rank `Rank.succ 0`, through the decoder at what is known (`Theory.interp_known_stratified`). -/
 example (R : Logic) [HasRank R 0] :
     HasRank (fupd domain (level.dec known) domain domain R) (Rank.succ 0) :=
   inferInstance

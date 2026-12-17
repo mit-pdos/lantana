@@ -84,13 +84,13 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,
   ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
-  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.subWorld,
-  ``NoStepIndex.Formula.Encoded.handle_acc, ``NoStepIndex.Formula.Encoded.native_handle,
+  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.fupdLe,
+  ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
   -- the stored updates (`Model/Formula/Update.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
   -- the calls: run, replacement, the view of the calls alone, import
   -- (`ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.Theory.run, ``NoStepIndex.Formula.Encoded.execute,
+  ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,
   ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
   ``NoStepIndex.Formula.Theory.restrictLocal_known,
   ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
@@ -98,7 +98,7 @@ def mainTheorems : Array Name := #[
   -- (`Examples/ProgramLogic/Formula/Integration.lean`)
   ``NoStepIndex.Formula.Integration.client_safe,
   -- the limits of the formula layer (`Examples/Model/Formula/`, `Examples/ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.UpdateBoundary.not_storedUpdate_elim_global,
+  ``NoStepIndex.Formula.UpdateBoundary.not_storedUpdate_elim_generated,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
@@ -107,7 +107,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.PlainNotKnownTask.not_isTask_of_closedWp,
   ``NoStepIndex.Formula.PlainNotKnownTask.ne_plain,
   ``NoStepIndex.Formula.PlainNotKnownTask.ne_valid,
-  ``NoStepIndex.Formula.NoSameRankImport.not_subWorld_top,
+  ``NoStepIndex.Formula.NoSameRankImport.not_fupdLe_top,
   ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags,
   -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
   ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded,

@@ -42,7 +42,7 @@ end decoder
 
 /-! ## Extensions of the worlds of the tower -/
 
-section subWorld
+section fupdLe
 
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
@@ -56,7 +56,7 @@ theorem fupdLe_below_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ x, D r x ⊣�
     FUpdLe (below b) (dec D) (below b') (dec D') :=
   .of_subset_decAgree (below_mono h) (decAgree_dec hD)
 
-end subWorld
+end fupdLe
 
 end NoStepIndex
 

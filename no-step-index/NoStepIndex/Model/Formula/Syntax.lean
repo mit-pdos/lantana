@@ -72,7 +72,7 @@ class FragmentIn (F : Fragment.{x}) (S : Signature.{x}) where
   /-- The slot of the fragment. -/
   slot : S.Slot
   /-- The fragment at the slot is `F`. -/
-  atSlot : F = S.part slot
+  eq_part : F = S.part slot
 
 section Injections
 variable {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}}
@@ -240,7 +240,7 @@ scoped notation "Fm" => Form S A (Carrier B GF r)
 
 set_option hygiene false in
 /-- The claims of the rank `r`: the keys of a knowledge. -/
-scoped notation "Key" => Claim S A (Carrier B GF r)
+scoped notation "Cl" => Claim S A (Carrier B GF r)
 
 set_option hygiene false in
 /-- The knowledges of the rank `r`. -/
@@ -267,10 +267,10 @@ structure Algebra (S A : Signature.{max u v}) (B : Type v) [UCMRA B]
     (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)] (r : I)
     (F : Fragment.{max u v}) where
   /-- The meaning of the operation `o`, from the formulas at its positions and their meanings. -/
-  run : (o : F.Op) → (F.Pos o (Carrier B GF r) → Form S A (Carrier B GF r)) →
+  eval : (o : F.Op) → (F.Pos o (Carrier B GF r) → Form S A (Carrier B GF r)) →
     (F.Pos o (Carrier B GF r) → IProp I B GF) → IProp I B GF
   /-- The meaning fits at `Rank.succ r` when the meanings of the children do. -/
-  fits : ∀ o kids vs, (∀ j, Fits (Rank.succ r) (vs j)) → Fits (Rank.succ r) (run o kids vs)
+  fits : ∀ o kids vs, (∀ j, Fits (Rank.succ r) (vs j)) → Fits (Rank.succ r) (eval o kids vs)
 
 /-- A level of formulas at the rank `r`: the algebra of each fragment of `S`, and the reading of
 the formulas of the other ranks. A formula of the rank `s ≠ r` means a proposition that fits at
@@ -300,10 +300,10 @@ children and their readings. -/
 def Level.eval (G : Know) : Fm → IProp I B GF
   | .native p => lift r p
   | .ask i o kids => G ⟨i, ⟨o, kids⟩⟩
-  | .node i o kids => (L.algebra i).run o kids (fun j => Level.eval G (kids j))
+  | .node i o kids => (L.algebra i).eval o kids (fun j => Level.eval G (kids j))
 
 /-- An ask reads as the knowledge at its claim. -/
-theorem Level.eval_ofClaim (G : Know) (k : Key) : L.eval G (Form.ofClaim k) = G k :=
+theorem Level.eval_ofClaim (G : Know) (k : Cl) : L.eval G (Form.ofClaim k) = G k :=
   rfl
 
 /-- The local reading law of an ask: the knowledge at the injected claim. -/
@@ -326,13 +326,13 @@ level at the slot of `F`. -/
 class AlgebraIn (L : Level S A B GF r) {F : Fragment.{max u v}} [h : FragmentIn F S]
     (a : Algebra S A B GF r F) : Prop where
   /-- The algebra at the slot of the fragment is `a`. -/
-  agrees : cast (congrArg (Algebra S A B GF r) h.atSlot) a = L.algebra h.slot
+  agrees : cast (congrArg (Algebra S A B GF r) h.eq_part) a = L.algebra h.slot
 
 /-- The local reduction law: a node of a fragment in the signature reads by the algebra installed
 for it, from its children and their readings. -/
 theorem Level.reduce {F : Fragment.{max u v}} [h : FragmentIn F S] (a : Algebra S A B GF r F)
     [ha : AlgebraIn L a] (G : Know) (o : F.Op) (kids : F.Pos o (Carrier B GF r) → Fm) :
-    L.eval G (Form.put o kids) = a.run o kids (fun j => L.eval G (kids j)) := by
+    L.eval G (Form.put o kids) = a.eval o kids (fun j => L.eval G (kids j)) := by
   obtain ⟨i, hi⟩ := h
   subst hi
   obtain ⟨e⟩ := ha

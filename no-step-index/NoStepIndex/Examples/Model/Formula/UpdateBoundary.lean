@@ -8,7 +8,7 @@ then at the assembly of `Examples/Model/Formula/UpdateAssembly.lean`; no program
 A stored update is eliminated at what is known, not at every global knowledge: the knowledge
 where every claim is `True` is global, and there the stored update of `False` at the full mask
 would be a masked update to `False` from nothing, which `fupd_soundness` refutes
-(`not_storedUpdate_elim_global`).
+(`not_storedUpdate_elim_generated`).
 
 The masks of a stored update are read in order, and a test fails if one is swapped or dropped. Of
 two masks read as `F ⊆ E`, the stored update `up F E` of `True` goes from `F` to `E`, and
@@ -35,18 +35,18 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 /-! ## Elimination at a global knowledge -/
 
 /-- The code of `False`. -/
-abbrev falseCode : Encoded L := Encoded.native iprop(False) (fits_false r)
+abbrev falseCode : Code L := Code.native iprop(False) (fits_false r)
 
 /-- Elimination at every global knowledge does not hold: at the global knowledge where every claim
 is `True`, the stored update of `False` from a mask read as the domain to itself would give a
 masked update to `False` from `True`, which `fupd_soundness` refutes. -/
-theorem not_storedUpdate_elim_global (T : Theory L) (masks : MaskMap r M) [Updates T masks]
+theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M) [Updates T masks]
     {E : M} (hE : masks.read E = L.domain) :
-    ¬ ∀ G, T.Global G → (Encoded.storedUpdate E E (falseCode (L := L))).pred G ⊢
+    ¬ ∀ G, T.Generated G → (Code.storedUpdate E E (falseCode (L := L))).pred G ⊢
       fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((falseCode (L := L)).pred G) :=
   fun h => by
-  have h' := h _ T.global_true
-  rw [Encoded.storedUpdate_pred, hE] at h'
+  have h' := h _ T.generated_true
+  rw [Code.storedUpdate_pred, hE] at h'
   exact fupd_soundness (b := unit) unit_valid (true_intro.trans h')
 
 /-! ## Unequal masks -/
@@ -55,11 +55,11 @@ section Codes
 variable [FragmentIn (updates M) A]
 
 /-- The stored update from `F` to `E` of `True`. -/
-def up (F E : M) : Encoded L :=
-  Encoded.storedUpdate F E (Encoded.native iprop(True) (fits_true r))
+def up (F E : M) : Code L :=
+  Code.storedUpdate F E (Code.native iprop(True) (fits_true r))
 
 /-- The stored update from `E` to `F` whose postcondition asks `up F E`. -/
-def down (F E : M) : Encoded L := Encoded.storedUpdate E F (up F E)
+def down (F E : M) : Code L := Code.storedUpdate E F (up F E)
 
 end Codes
 
@@ -95,9 +95,9 @@ open UpdateAssembly
 variable {L : Level nodes asks Ghost.OneShot UpdateAssembly.GF 0}
 
 example :
-    ¬ ∀ G, (theory L).Global G → (Encoded.storedUpdate full full (falseCode (L := L))).pred G ⊢
+    ¬ ∀ G, (theory L).Generated G → (Code.storedUpdate full full (falseCode (L := L))).pred G ⊢
       fupd L.domain (L.dec G) (masks.read full) (masks.read full) ((falseCode (L := L)).pred G) :=
-  not_storedUpdate_elim_global (theory L) masks rfl
+  not_storedUpdate_elim_generated (theory L) masks rfl
 
 /-- The masks of the rank `0` without the names of `N`. -/
 abbrev outside (N : Name → Prop) : Mask :=

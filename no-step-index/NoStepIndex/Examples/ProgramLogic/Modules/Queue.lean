@@ -46,23 +46,23 @@ abbrev body (l c : Loc) (G : Know) : Logic :=
 
 /-- The code of an element of the queue: two values, the fact that the element is their pair, and
 the call leaf of the task. Its meaning is stated (`QueueLibrary.TaskQueue.element`). -/
-abbrev elementCode (t : Val) : Encoded level :=
-  (Encoded.existsData fun f : Val => Encoded.existsData fun a : Val =>
-    (Encoded.fact (t = hl_val((&f, &a)))).sep (Encoded.call (task f a))).stated
+abbrev elementCode (t : Val) : Code level :=
+  (Code.existsData fun f : Val => Code.existsData fun a : Val =>
+    (Code.pure (t = hl_val((&f, &a)))).sep (Code.call (task f a))).stated
     fun G => element (restrictLocal G) task t
 
 /-- The code of the content of the queue: a native points-to of a list, and the separating
 conjunction of the codes of its elements. Its meaning is stated
 (`QueueLibrary.LockedQueue.content`). -/
-abbrev contentCode (c : Loc) : Encoded level :=
-  (Encoded.existsData fun ts : List Val =>
-    (pt c (listVal ts)).sep (Encoded.bigSep elementCode ts)).stated
+abbrev contentCode (c : Loc) : Code level :=
+  (Code.existsData fun ts : List Val =>
+    (pt c (listVal ts)).sep (Code.bigSepL elementCode ts)).stated
     (fun G => content (element (restrictLocal G) task) c)
 
 /-- The code of the body of the invariant of the queue `(#l, #c)`: the lock held, or free next to
 the content. Its meaning is stated (`body`). -/
-abbrev bodyCode (l c : Loc) : Encoded level :=
-  ((pt l hl_val(#true)).disj ((pt l hl_val(#false)).sep (contentCode c))).stated (body l c)
+abbrev bodyCode (l c : Loc) : Code level :=
+  ((pt l hl_val(#true)).or ((pt l hl_val(#false)).sep (contentCode c))).stated (body l c)
 
 /-- The call claims of the world as a family of claims, the view of the theory of the world
 (`callsView`). -/
@@ -71,7 +71,7 @@ abbrev view : Claims Logic (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp
 
 /-- The code is a layout of the queue for the view: at every knowledge of the view its formula,
 as a label, reads as the body of the invariant at the extension of the knowledge
-(`Level.interp_self`, `Encoded.read`). -/
+(`Level.interp_self`, `Code.read`). -/
 theorem layout (l c : Loc) : Layout view domain 0 (bodyCode l c).form l c task where
   mask _ _ := rfl
   expr _ _ := rfl
@@ -105,7 +105,8 @@ theorem sendAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) 
     subst hq
     unfold plainWp
     rw [← dec_restrictLocal]
-    iapply (layout l c).submitG (theory.global_restrictLocal masks ∅ hG) (sub _) (f := f) (a := a)
+    iapply (layout l c).submitG (theory.generated_restrictLocal masks ∅ hG) (sub _) (f := f)
+      (a := a)
     isplitl []
     · iexact Hinv
     isplitl [Ht]
@@ -121,15 +122,15 @@ theorem pollAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
     subst hq
     unfold plainWp
     rw [← dec_restrictLocal]
-    iapply (layout l c).runG (theory.global_restrictLocal masks ∅ hG) (sub _) fun f a =>
+    iapply (layout l c).runG (theory.generated_restrictLocal masks ∅ hG) (sub _) fun f a =>
       dec_restrictLocal G ▸ call.call f a
     iexact Hinv
 
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
-licence (`pwp_of_claim`). -/
+licence (`pwp_of_callClaim`). -/
 theorem callAt (G : Know) :
-    Call (plainWp domain (level.dec G) (callsIface level masks ∅ G)) (isTask G) where
-  call _ _ := pwp_of_claim masks ∅ rfl
+    Call (plainWp domain (level.dec G) (callsRelative level masks ∅ G)) (isTask G) where
+  call _ _ := pwp_of_callClaim masks ∅ rfl
 
 end Global
 
@@ -150,13 +151,13 @@ theorem start : Start closedWp isQueue initV where
     · iexact Hq
 
 theorem call : Call closedWp (isTask Formula.World.known) where
-  call f a := Encoded.execute (T := theory) (masks := masks) (J := ∅) full hl(v(&f) v(&a))
-    fun _ => Encoded.fact True
+  call f a := Theory.known_wp (T := theory) (masks := masks) (J := ∅) full hl(v(&f) v(&a))
+    fun _ => Code.pure True
 
 theorem send : Send closedWp isQueue (isTask Formula.World.known) putV :=
-  sendAt theory.global_known ∅
+  sendAt theory.generated_known ∅
 
-theorem poll : Poll closedWp isQueue runTaskV := pollAt theory.global_known ∅ call
+theorem poll : Poll closedWp isQueue runTaskV := pollAt theory.generated_known ∅ call
 
 end Modules.Queue
 end NoStepIndex

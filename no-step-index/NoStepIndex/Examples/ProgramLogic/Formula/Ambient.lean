@@ -43,20 +43,20 @@ instance instFitsAtAmbient (f : Val) (b : Ordinal.{0}) : (ambient f).PreservesFi
     ((fits_pure _ _).sep (Fits.forall fun _ => (fits_pure _ _).wand (ha.2 _)))
 
 /-- The postcondition "the value is `#(n + 2)`", a code of a fact. -/
-abbrev plusTwo (n : Int) (v : Val) : Encoded level := Encoded.fact (v = hl_val(#((n + 2 : Int))))
+abbrev plusTwo (n : Int) (v : Val) : Code level := Code.pure (v = hl_val(#((n + 2 : Int))))
 
 /-- The claim of a value that adds two: the call `g #n` returns `#(n + 2)`. -/
-abbrev addTwo (g : Val) (n : Int) : C := Encoded.claim full hl(v(&g) #n) (plusTwo n)
+abbrev addTwo (g : Val) (n : Int) : C := Code.callClaim full hl(v(&g) #n) (plusTwo n)
 
 theorem twice_known (f : Val) (n : Int) :
     ⊢ (theoryAt (ambient f)).known (Claim.inject (addTwo (twice f) n)) :=
   (theoryAt (ambient f)).known_of_plain masks (ambient f) fun _ _ => twice_spec f n
 
 /-- The cell: `l` holds a value `g` next to the claims `addTwo g n` at every `n`. -/
-abbrev cell (l : Loc) : Encoded level := makeCell l Int addTwo
+abbrev cell (l : Loc) : Code level := makeCell l Int addTwo
 
 /-- The claim of the reader of the cell: `(!#l) #n` returns `#(n + 2)`. -/
-abbrev readClaim (l : Loc) (n : Int) : C := Encoded.claim full hl((!#l) #n) (plusTwo n)
+abbrev readClaim (l : Loc) (n : Int) : C := Code.callClaim full hl((!#l) #n) (plusTwo n)
 
 theorem read_wp (f : Val) (l : Loc) (n : Int) :
     (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp masks (ambient f) full hl((!#l) #n)
@@ -76,12 +76,12 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
   have exec : (theoryAt (ambient f)).known (Claim.inject (addTwo g n)) ⊢
       (theoryAt (ambient f)).wp masks (ambient f) full hl(v(&g) #n)
         (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
-    Encoded.execute _ _ _
+    Theory.known_wp _ _ _
   iapply exec
   iapply Hg $$ %n
 
 theorem read_plain (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).plainWp masks (ambient f) (readClaim l n) :=
+    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).plain masks (ambient f) (readClaim l n) :=
   read_wp f l n
 
 /-! ## The level above -/
@@ -92,7 +92,7 @@ theorem call_above (f : Val) (l : Loc) (n : Int) :
   (read_plain f l n).trans <|
     ((above (ambient f)).import_plain (theory1 (ambient f)) (masks.le_above _)
       (CallSpec.le_refl _) (readClaim l n)).trans
-      ((above (ambient f)).run (theory1 (ambient f)) masks1 (ambient f) _)
+      ((above (ambient f)).known_wp (theory1 (ambient f)) masks1 (ambient f) _)
 
 theorem cell_alloc_above (f : Val) (l : Loc) :
     l ↦ twice f ⊢ fupd (level1 (ambient f)).domain
@@ -100,7 +100,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
       (masks1.read full) ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
     NSet.infinite_univ).trans
-      (((above (ambient f)).subWorld (theory1 (ambient f)).known).fupd_mask
+      (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_mask
         (masks.le_above _ full)))
   iintro Hl
   iexists twice f
@@ -167,8 +167,8 @@ abbrev empty : Mask := ⟨NSet.empty, NSet.empty_subset _⟩
 abbrev incrClaim (n : Int) :
     Args (calls Mask Exp Val) (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))
       (U (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))) :=
-  Encoded.claim (L := level1 (ambient incrV)) empty hl(v(&incrV) #n)
-    fun v => Encoded.fact (v = hl_val(#((n + 1 : Int))))
+  Code.callClaim (L := level1 (ambient incrV)) empty hl(v(&incrV) #n)
+    fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
 
 theorem incr_wp {S : NSet (IName Ordinal.{0})} {d : Label Ordinal.{0} Base GF U → Logic}
     {E : NSet (IName Ordinal.{0})} (n : Int) :
@@ -197,7 +197,7 @@ theorem ambient_le (G : Claim sig asks (Carrier Base GF (Rank.succ (0 : Ordinal.
   · iintro %v Hv
     have hpost : (level1 (ambient incrV)).eval G (callPost (incrClaim n) v) ⊢
         iprop(⌜v = hl_val(#((n + 1 : Int)))⌝) :=
-      (BiEntails.of_eq (Encoded.eval_callPost_claim G _ _ _ v)).1
+      (BiEntails.of_eq (Code.eval_callPost_callClaim G _ _ _ v)).1
     iapply HQ
     iapply hpost
     iexact Hv
@@ -215,7 +215,7 @@ theorem twice_known_above (n : Int) :
 theorem twice_above (n : Int) :
     ⊢ theoryBelow.wp masksBelow ∅ full hl(v(&(twice incrV)) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
-  (twice_known_above n).trans ((above (ambient incrV)).run theoryBelow masksBelow ∅ _)
+  (twice_known_above n).trans ((above (ambient incrV)).known_wp theoryBelow masksBelow ∅ _)
 
 /-- From the empty heap no thread of `twice incrV #n` is stuck, and if the main thread returns, it
 returns `#(n + 2)`: the judgment above is against the empty specification from the start. -/

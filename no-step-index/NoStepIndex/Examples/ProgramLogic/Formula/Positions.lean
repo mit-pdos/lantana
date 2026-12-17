@@ -26,29 +26,29 @@ open Ordinals
 
 /-- The code of a wand between two claims: two call leaves under a wand. The meaning is
 stated. -/
-abbrev wandCode (a b : C) : Encoded level :=
-  ((Encoded.call a).wand (Encoded.call b)).stated
+abbrev wandCode (a b : C) : Code level :=
+  ((Code.call a).wand (Code.call b)).stated
     fun G => iprop(G (Claim.inject a) -∗ G (Claim.inject b))
 
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
 of codes `Q`. -/
-abbrev task (f : Val) (Q : Val → Encoded level) : C := Encoded.claim full hl(v(&f) #()) Q
+abbrev task (f : Val) (Q : Val → Code level) : C := Code.callClaim full hl(v(&f) #()) Q
 
 /-- The wrapper: load a callback from the cell `x`, and call it. -/
 def indirect (x : Loc) : Val := hl_val(λ _, (!#x) #())
 
 /-- The claim of the wrapper of the cell `x`, with the postcondition `Q`. -/
-abbrev wrapper (x : Loc) (Q : Val → Encoded level) : C := task (indirect x) Q
+abbrev wrapper (x : Loc) (Q : Val → Code level) : C := task (indirect x) Q
 
 /-- The postcondition `True`, as a family of codes. -/
-abbrev success : Val → Encoded level := fun _ => Encoded.fact True
+abbrev success : Val → Code level := fun _ => Code.pure True
 
 /-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` over the
 empty domain, at the empty mask, with the postcondition `True`. -/
 abbrev isolated (f : Val) : Logic :=
   pwp NSet.empty (level.dec World.known) ∅ ⊥ NSet.empty hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
 
-variable (x : Loc) (f : Val) (Q : Val → Encoded level)
+variable (x : Loc) (f : Val) (Q : Val → Code level)
 
 theorem wrapper_known :
     x ↦ f ⊢ World.known (Claim.inject (task f Q)) -∗ World.known (Claim.inject (wrapper x Q)) := by
@@ -59,7 +59,7 @@ theorem wrapper_known :
   hl_bind
   iapply gwp_load $$ Hx
   iintro -
-  iapply pwp_of_claim (L := level) masks ∅ (G := G) (E := full) (p := Q) rfl
+  iapply pwp_of_callClaim (L := level) masks ∅ (G := G) (E := full) (p := Q) rfl
   iexact Hf
 
 theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
@@ -72,7 +72,7 @@ theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
   iexact Hf
 
 theorem wrapper_run_plain : x ↦ f ⊢ World.known (Claim.inject (task f Q)) -∗ plain (wrapper x Q) :=
-  (wrapper_wp x f Q).trans (wand_mono_left (theory.run masks ∅ _))
+  (wrapper_wp x f Q).trans (wand_mono_left (theory.known_plain masks ∅ _))
 
 /-- The statement of `wrapper_run_plain`, from the proof through claims (`Theory.mixed_elim`):
 the routes by a negative and by a mixed position meet at the output. -/
@@ -80,9 +80,9 @@ theorem wrapper_run_known : x ↦ f ⊢ World.known (Claim.inject (task f Q)) -�
   (wrapper_known x f Q).trans (theory.mixed_elim masks ∅ .rfl)
 
 /-- A call that opens no invariant gives a known claim: every global world extends the empty one
-(`Theory.known_of_subWorld`). -/
+(`Theory.known_of_fupdLe`). -/
 theorem known_of_isolated : isolated f ⊢ World.known (Claim.inject (task f success)) :=
-  theory.known_of_subWorld masks ∅ (S₀ := NSet.empty) (E₀ := NSet.empty)
+  theory.known_of_fupdLe masks ∅ (S₀ := NSet.empty) (E₀ := NSet.empty)
     (fun _ _ => FUpdLe.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
     (NSet.empty_subset _) (fun _ _ _ => .rfl)
 

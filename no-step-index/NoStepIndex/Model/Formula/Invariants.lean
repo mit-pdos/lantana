@@ -6,11 +6,11 @@ import NoStepIndex.Model.InvTower.Invariants
 A formula `p` of the rank `r` is a label of the rank `r`, and its invariant in a namespace `N` is
 `invAt N r p` (`Model/InvTower/Invariants.lean`). The decoder of a level reads that label as the
 reading of `p` at the knowledge, so at every level of the rank `r` the invariant of a formula, and
-the handle of a code (`Encoded.handle`), are opened and allocated at every knowledge with the
+the handle of a code (`Code.handle`), are opened and allocated at every knowledge with the
 reading, or the meaning, as body. A native leaf is the native label of the family, so the handle
-of a native code is `invP` at the same rank (`Encoded.native_handle`). The fragment `handles` puts
+of a native code is `invP` at the same rank (`Code.native_handle`). The fragment `handles` puts
 the handles into the syntax: its algebra observes the formula of the child and ignores its
-meaning, so the code of a handle (`Encoded.inv`) does not depend on the knowledge and moves along
+meaning, so the code of a handle (`Code.inv`) does not depend on the knowledge and moves along
 every polarity. See `docs/two-foundations.md` §5. -/
 
 noncomputable section
@@ -54,8 +54,8 @@ end Formula
 
 /-! ## The invariant of a code -/
 
-namespace Encoded
-variable {L : Level S A B GF r} (p : Encoded L)
+namespace Code
+variable {L : Level S A B GF r} (p : Code L)
 
 /-- The handle of the invariant of the code `p` in the namespace `N`. -/
 abbrev handle (N : Name → Prop) : IProp I B GF := invAt N r p.form
@@ -81,7 +81,7 @@ theorem native_handle (P : IProp I B GF) [HasRank P r] :
     (native (L := L) P HasRank.fits).handle N = invP N P (r := r) :=
   rfl
 
-end Encoded
+end Code
 
 /-! ## The fragment of the handles -/
 
@@ -93,7 +93,7 @@ section Handles
 /-- The algebra of the handles at the rank `r`: the node of `N` is the handle of the invariant of
 the formula of its child in `N`; the meaning of the child is ignored. -/
 def handlesAlgebra : Algebra S A B GF r handles.{max u v} where
-  run N kids _ := invAt N.down r (kids ⟨⟩)
+  eval N kids _ := invAt N.down r (kids ⟨⟩)
   fits _ _ _ _ := HasRank.fits
 
 /-- The handles are installed at the level `L`: `handles` is in the signature, with
@@ -108,10 +108,10 @@ variable {L : Level S A B GF r} [Handles L]
 
 /-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
 knowledge. -/
-def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
-  Encoded.node handlesAlgebra ⟨N⟩ fun _ => p
+def Code.inv (p : Code L) (N : Name → Prop) : Code L :=
+  Code.node handlesAlgebra ⟨N⟩ fun _ => p
 
-@[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop) (G : Know) :
+@[simp] theorem Code.inv_pred (p : Code L) (N : Name → Prop) (G : Know) :
     (p.inv N).pred G = p.handle N :=
   rfl
 

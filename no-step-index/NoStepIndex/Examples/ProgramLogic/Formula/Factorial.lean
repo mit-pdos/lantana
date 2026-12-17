@@ -25,11 +25,11 @@ open Knowledge.KnotFactorial (factorial factorial_succ factV)
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
-  Encoded.claim (L := level) full hl(v(&f) #(n))
-    (fun v => Encoded.fact (v = hl_val(#(factorial n))))
+  Code.callClaim (L := level) full hl(v(&f) #(n))
+    (fun v => Code.pure (v = hl_val(#(factorial n))))
 
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
-abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
+abbrev factCell (l : Loc) : Code level := makeCell l Nat factCall
 
 /-- The factorial through the cell is known at every argument, from the handle of the cell: the
 recursive call is a claim of the global knowledge, run through the licence. -/
@@ -37,7 +37,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (Claim.inject (factCall (factV l) n)) := by
   refine theory.known_intro_pure_step masks ∅
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
-  simp only [Encoded.fact_pred]
+  simp only [Code.pure_pred]
   hl_norm
   iintro #Hinv
   cases n with
@@ -64,7 +64,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     isplitl []
     · iapply Hf $$ %k
     iintro %v
-    isimp only [Encoded.fact_pred]
+    isimp only [Code.pure_pred]
     iintro %hv
     subst hv
     hl_pures
@@ -101,7 +101,7 @@ theorem call_fact (l : Loc) (n : Nat) :
     · iexact Hf
   imodintro
   have exec : World.known (Claim.inject (factCall f n)) ⊢ wp full hl(v(&f) #(n))
-      (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := Encoded.execute _ _ _
+      (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := Theory.known_wp _ _ _
   iapply exec
   iapply Hf $$ %n
 

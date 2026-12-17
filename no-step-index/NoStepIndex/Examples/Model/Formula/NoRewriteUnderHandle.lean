@@ -27,7 +27,7 @@ universe u v
 section AnyLevel
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
-  {Code : Type (max u v)} {El : Type (max u v) → Code → Type (max u v)}
+  {TyCode : Type (max u v)} {El : Type (max u v) → TyCode → Type (max u v)}
 
 open Formula.Notation
 
@@ -39,12 +39,12 @@ theorem equal_reading_distinct_tags (L : Level S A B GF r) [Connectives L El] :
     ∃ p q : Fm, (∀ G : Know, L.eval G p = L.eval G q) ∧ p ≠ q ∧
       ∀ i, (tagAt r i p : IProp I B GF) ≠ tagAt r i q := by
   let p : Fm := .native (repr r iprop(emp))
-  let q : Fm := Form.put (F := logic El) .sep fun _ => p
+  let q : Fm := Form.put (F := connectives El) .sep fun _ => p
   have hne : p ≠ q := Form.native_ne_put _ _ _
   refine ⟨p, q, fun G => ?_, hne, fun i e => ?_⟩
   · have hp : L.eval G p = iprop(emp) := lift_repr (fits_emp r)
     have hq : L.eval G q = iprop(L.eval G p ∗ L.eval G p) :=
-      L.reduce (logicAlgebra El) G .sep fun _ => p
+      L.reduce (connectivesAlgebra El) G .sep fun _ => p
     have h : (iprop(emp ∗ emp) : IProp I B GF) ⊣⊢ iprop(emp) := sep_emp
     rw [hq, hp]
     exact Pred.ext fun w => ⟨h.2 w, h.1 w⟩
@@ -58,18 +58,18 @@ theorem equal_reading_distinct_tags (L : Level S A B GF r) [Connectives L El] :
 variable (L : Level S A B GF r) [Connectives L El]
 
 /-- The code of the wand from the ask of the key `k` to `False`. -/
-def wandCode (k : Key) : Encoded L :=
-  (Encoded.askKey k).wand (Encoded.fact False)
+def wandCode (k : Cl) : Code L :=
+  (Code.ofClaim k).wand (Code.pure False)
 
 omit [InvIn GF (Form S A)] in
-theorem eval_wandCode (k : Key) (G : Know) :
+theorem eval_wandCode (k : Cl) (G : Know) :
     L.eval G (wandCode L k).form = iprop(G k -∗ False) :=
   (wandCode L k).read G
 
 omit [InvIn GF (Form S A)] in
 /-- The reading of the code of the wand changes with the knowledge: `False -∗ False` at the
 knowledge where every claim is `False`, `True -∗ False` where every claim is `True`. -/
-theorem eval_wandCode_ne (k : Key) :
+theorem eval_wandCode_ne (k : Cl) :
     L.eval (fun _ => iprop(False)) (wandCode L k).form ≠
       L.eval (fun _ => iprop(True)) (wandCode L k).form := by
   rw [eval_wandCode, eval_wandCode]
@@ -79,8 +79,8 @@ theorem eval_wandCode_ne (k : Key) :
   exact Pred.consistency ((emp_sep.2.trans (sep_mono_right true_intro)).trans (wand_elim h))
 
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
-at `G` from `G k -∗ False` (`Encoded.handle_alloc`). -/
-theorem wandCode_handle_alloc (G : Know) (k : Key) {N : Name → Prop} (hN : NSet.Infinite N)
+at `G` from `G k -∗ False` (`Code.handle_alloc`). -/
+theorem wandCode_handle_alloc (G : Know) (k : Cl) {N : Name → Prop} (hN : NSet.Infinite N)
     {E : NSet (IName I)} :
     iprop(G k -∗ False) ⊢ fupd L.domain (L.dec G) E E ((wandCode L k).handle N) :=
   (wandCode L k).handle_alloc G hN
@@ -88,8 +88,8 @@ theorem wandCode_handle_alloc (G : Know) (k : Key) {N : Name → Prop} (hN : NSe
 variable [Handles L]
 
 /-- The handle is stable in the knowledge: the code of the handle of the wand reads as the same
-handle at every two knowledges (`Encoded.inv_pred`). -/
-theorem eval_inv_wandCode (k : Key) (N : Name → Prop) (G G' : Know) :
+handle at every two knowledges (`Code.inv_pred`). -/
+theorem eval_inv_wandCode (k : Cl) (N : Name → Prop) (G G' : Know) :
     L.eval G ((wandCode L k).inv N).form = L.eval G' ((wandCode L k).inv N).form :=
   (((wandCode L k).inv N).read G).trans (((wandCode L k).inv N).read G').symm
 

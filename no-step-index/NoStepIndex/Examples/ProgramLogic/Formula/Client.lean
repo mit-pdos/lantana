@@ -50,19 +50,19 @@ local notation "Cl" =>
     (Form S A (Carrier B GF (0 : Ordinal.{0})))
 
 /-- The code of a points-to `x ↦ v`: a native leaf. -/
-def pt (x : Loc) (v : Val) : Encoded L :=
-  Encoded.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
+def pt (x : Loc) (v : Val) : Code L :=
+  Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
 
 /-- The claim of a task: the call `f #()` at the mask code `full`, with the postcondition `True`. -/
 abbrev unitCall (f : Val) (_ : Unit) : Cl :=
-  Encoded.claim (L := L) full hl(v(&f) #()) (fun _ => Encoded.fact True)
+  Code.callClaim (L := L) full hl(v(&f) #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
 task about it. The meaning is stated. -/
-abbrev taskCell [FragmentIn (calls M Exp Val) A] (l : Loc) : Encoded L :=
-  (Encoded.existsData fun f : Val =>
+abbrev taskCell [FragmentIn (calls M Exp Val) A] (l : Loc) : Code L :=
+  (Code.existsData fun f : Val =>
     (pt L l f).sep
-      (Encoded.forallData fun a : Unit => Encoded.call (unitCall L full f a)).box).stated
+      (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box).stated
     fun G => iprop(∃ f : Val, l ↦ f ∗
       □ (∀ a : Unit, G (Claim.inject (unitCall L full f a))))
 
@@ -82,7 +82,7 @@ cell is closed with the claim being proved, and the previous occupant runs throu
 theorem exchange_known (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
       T.known (Claim.inject (unitCall L full (exchange l) ())) := by
-  refine T.known_fix_pure_step masks ∅ (e' := hl(xchg(#l, v(&(exchange l))) #()))
+  refine T.known_cofix_pure_step masks ∅ (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
   hl_bind
@@ -105,7 +105,7 @@ theorem exchange_known (l : Loc) :
 theorem exchange_run (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
       T.wp masks ∅ full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
-  (exchange_known L full T masks hfull l).trans (Encoded.execute _ _ _)
+  (exchange_known L full T masks hfull l).trans (Theory.known_wp _ _ _)
 
 omit hfull in
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
@@ -131,7 +131,7 @@ theorem run_cell (l : Loc) :
   imodintro
   have call : T.known (Claim.inject (unitCall L full v ())) ⊢
       T.wp masks ∅ full hl(v(&v) #()) (fun _ => iprop(True)) :=
-    Encoded.execute _ _ _
+    Theory.known_wp _ _ _
   iapply call
   iapply Hv $$ %()
 

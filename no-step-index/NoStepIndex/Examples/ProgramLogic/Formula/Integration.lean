@@ -41,28 +41,28 @@ def reader (x : Loc) : Val := hl_val(λ _, !#x)
 def client : Exp := hl(let x := ref(#0); (λ _, !x) #())
 
 /-- The code of the cell `x ↦ #0`: a native leaf, with its meaning stated. -/
-abbrev cell (x : Loc) : Encoded level :=
-  (Encoded.native iprop(x ↦ hl_val(#0)) (fits_pointsTo 0 x (some hl_val(#0)))).stated
+abbrev cell (x : Loc) : Code level :=
+  (Code.native iprop(x ↦ hl_val(#0)) (fits_pointsTo 0 x (some hl_val(#0)))).stated
     fun _ => iprop(x ↦ hl_val(#0))
 
 /-- The code of the answer: the value is `#0`. -/
-abbrev isZero (v : Val) : Encoded level :=
-  (Encoded.fact (v = hl_val(#0))).stated fun _ => iprop(⌜v = hl_val(#0)⌝)
+abbrev isZero (v : Val) : Code level :=
+  (Code.pure (v = hl_val(#0))).stated fun _ => iprop(⌜v = hl_val(#0)⌝)
 
 /-- The load of the cell `x` returns `#0`. -/
-abbrev load (x : Loc) : C := Encoded.claim full hl(!#x) isZero
+abbrev load (x : Loc) : C := Code.callClaim full hl(!#x) isZero
 
 /-- The call of the reader of the cell `x` returns `#0`. -/
-abbrev wrapper (x : Loc) : C := Encoded.claim full hl(v(&(reader x)) #()) isZero
+abbrev wrapper (x : Loc) : C := Code.callClaim full hl(v(&(reader x)) #()) isZero
 
 /-- The stored update at the full mask whose postcondition asks the claim of the wrapper. -/
-abbrev deposit (x : Loc) : Encoded level :=
-  Encoded.storedUpdate full full (Encoded.call (wrapper x))
+abbrev deposit (x : Loc) : Code level :=
+  Code.storedUpdate full full (Code.call (wrapper x))
 
 /-- The allocation of a cell holding `#0` returns a location whose deposit is asked. -/
 abbrev allocator : C :=
-  Encoded.claim full hl(ref(#0)) fun v =>
-    (Encoded.existsData fun x : Loc => (Encoded.fact (v = hl_val(#x))).sep (deposit x)).stated
+  Code.callClaim full hl(ref(#0)) fun v =>
+    (Code.existsData fun x : Loc => (Code.pure (v = hl_val(#x))).sep (deposit x)).stated
       fun G => iprop(∃ x : Loc, ⌜v = hl_val(#x)⌝ ∗ (deposit x).pred G)
 
 /-! ## The four keys -/
@@ -86,7 +86,7 @@ theorem wrapper_known (x : Loc) :
     (cell x).handle NSet.univ ⊢ known (Claim.inject (wrapper x)) :=
   theory.known_intro_pure_step masks ∅ (e' := hl(!#x))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ hG =>
-      (load_known x).trans ((hG.known_le _).trans (pwp_of_claim masks ∅ rfl))
+      (load_known x).trans ((hG.known_le _).trans (pwp_of_callClaim masks ∅ rfl))
 
 /-- The cell gives the known stored update: at every global knowledge the update allocates the
 invariant of the cell, whose handle gives the known wrapper, which carries into the global
@@ -120,7 +120,7 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_bind
   iapply gwp_wand
   isplitl []
-  · iapply Encoded.execute (T := theory) (masks := masks) (J := ∅)
+  · iapply Theory.known_wp (T := theory) (masks := masks) (J := ∅)
     iapply allocator_known
   iintro %v ⟨%x, %hv, Hu⟩
   subst hv
@@ -129,9 +129,9 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_pure
   rw [show hl_val(λ _, !#x) = reader x from rfl]
   imod theory.storedUpdate_elim masks full full _ $$ Hu with Hw
-  have run : (Encoded.call (L := level) (wrapper x)).pred known ⊢
+  have run : (Code.call (L := level) (wrapper x)).pred known ⊢
       wp full hl(v(&(reader x)) #()) fun v => iprop(⌜v = hl_val(#0)⌝) :=
-    Encoded.execute (T := theory) (masks := masks) (J := ∅) full hl(v(&(reader x)) #()) isZero
+    Theory.known_wp (T := theory) (masks := masks) (J := ∅) full hl(v(&(reader x)) #()) isZero
   iapply run
   iexact Hw
 
@@ -150,13 +150,14 @@ full mask is not eliminated at every global knowledge (the theorem of
 not known. -/
 
 example :
-    ¬ ∀ G, theory.Global G →
-      (Encoded.storedUpdate full full (UpdateBoundary.falseCode (L := level))).pred G ⊢
+    ¬ ∀ G, theory.Generated G →
+      (Code.storedUpdate full full (UpdateBoundary.falseCode (L := level))).pred G ⊢
         fupd domain (level.dec G) (masks.read full) (masks.read full) iprop(False) :=
-  UpdateBoundary.not_storedUpdate_elim_global theory masks rfl
+  UpdateBoundary.not_storedUpdate_elim_generated theory masks rfl
 
-example : ¬ ∀ G, theory.Global G → ∀ k, G k ⊢ known k := fun h =>
-  fupd_soundness (b := unit) unit_valid <| true_intro.trans <| (h _ theory.global_true _).trans <|
+example : ¬ ∀ G, theory.Generated G → ∀ k, G k ⊢ known k := fun h =>
+  fupd_soundness (b := unit) unit_valid <| true_intro.trans <|
+    (h _ theory.generated_true _).trans <|
     theory.storedUpdate_elim masks full full (UpdateBoundary.falseCode (L := level))
 
 end Formula.Integration
