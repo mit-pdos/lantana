@@ -272,6 +272,14 @@ theorem Theory.known_wp (E : M) (e : Expr) (p : Val → Code L) :
       T.wp E e fun w => (p w).pred T.known :=
   T.known_plain_of_eq (Code.eval_callPost_callClaim T.known E e p)
 
+variable {T} in
+/-- The claim of a family of codes runs with every postcondition that the meanings of the codes
+at what is known give. -/
+theorem Theory.known_wp_wand {E : M} {e : Expr} {p : Val → Code L} {Φ : Val → IProp I B GF} :
+    T.known (Claim.inject (Code.callClaim E e p)) ∗ (∀ w, (p w).pred T.known -∗ Φ w) ⊢
+      T.wp E e Φ :=
+  (sep_mono_left (Theory.known_wp E e p)).trans pwp_wand
+
 section Intro
 variable {G : Know} {E : M} {e : Expr} {p : Val → Code L}
 
@@ -405,6 +413,12 @@ theorem pwp_of_callClaim {J : CallSpec (IProp I B GF) (IName I) Expr Val} (hv : 
     G (Claim.inject (Code.callClaim E e p)) ⊢
       pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e fun w => (p w).pred G :=
   gwp_run_post CallSpec.le_union_left (NSet.Subset.refl _) hv
+
+theorem pwp_of_callClaim_wand {J : CallSpec (IProp I B GF) (IName I) Expr Val}
+    {Φ : Val → IProp I B GF} (hE : NSet.Subset (masks.read E) E') (hv : toVal e = none) :
+    G (Claim.inject (Code.callClaim E e p)) ∗ (∀ w, (p w).pred G -∗ Φ w) ⊢
+      pwp L.domain (L.dec G) (callsRelative L masks J G) g E' e Φ :=
+  gwp_run CallSpec.le_union_left hE hv
 
 end Run
 

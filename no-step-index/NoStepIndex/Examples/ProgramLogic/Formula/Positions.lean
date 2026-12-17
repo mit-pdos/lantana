@@ -57,7 +57,7 @@ theorem wrapper_known :
   hl_bind
   iapply gwp_load $$ Hx
   iintro -
-  iapply pwp_of_callClaim (L := level) (G := G) (E := full) (p := Q) rfl
+  iapply pwp_of_callClaim rfl
   iexact Hf
 
 theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by

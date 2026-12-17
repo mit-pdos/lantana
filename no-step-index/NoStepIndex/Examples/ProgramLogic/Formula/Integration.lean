@@ -116,10 +116,9 @@ returns runs at what is known, and the call of the reader that this gives runs. 
 theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := by
   unfold client
   hl_bind
-  iapply gwp_wand
+  iapply theory.known_wp_wand
   isplitl []
-  · iapply theory.known_wp
-    iapply allocator_known
+  · iapply allocator_known
   iintro %v ⟨%x, %hv, Hu⟩
   subst hv
   hl_pure

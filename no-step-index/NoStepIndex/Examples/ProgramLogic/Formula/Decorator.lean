@@ -171,11 +171,9 @@ theorem returned_known (f : Val) :
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   iintro Hf
   hl_bind
-  iapply pwp_wand (Φ := fun _ => (Code.pure (L := level) True).pred G)
+  iapply pwp_of_callClaim_wand (p := fun _ => Code.pure True) (NSet.Subset.refl _) rfl
   isplitl [Hf]
-  · iapply pwp_of_callClaim (L := level) (G := G) (E := full)
-      (p := fun _ => Code.pure True) rfl
-    iapply hG.known_le
+  · iapply hG.known_le
     iexact Hf
   iintro %v -
   hl_pures

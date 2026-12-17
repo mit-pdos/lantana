@@ -74,6 +74,15 @@ theorem known_wp (T' : Theory L') {masks' : MaskMap r' M}
       T'.wp (callMask a) (callExpr a) fun w => L.eval K₀ (callPost a w) :=
   T'.known_plain_of_eq (h.eval_callPost_promoteCall _ a)
 
+/-- The promoted claim runs above with every postcondition that the postcondition of the claim
+below at `K₀` gives. -/
+theorem known_wp_wand (T' : Theory L') {masks' : MaskMap r' M}
+    {J' : CallSpec (IProp I B GF) (IName I) Expr Val} [Calls T' masks' J']
+    (a : Local (calls M Expr Val)) {Φ : Val → IProp I B GF} :
+    T'.known (Claim.inject (L.promoteCall K₀ r' a)) ∗ (∀ w, L.eval K₀ (callPost a w) -∗ Φ w) ⊢
+      T'.wp (callMask a) (callExpr a) Φ :=
+  (sep_mono_left (h.known_wp T' a)).trans pwp_wand
+
 variable {masks : MaskMap r M} {masks' : MaskMap r' M}
   {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
 
