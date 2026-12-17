@@ -11,12 +11,11 @@ public import Lantana.Trace.Ranks.Guarantee
 
 /-! # ToyMach in the tower
 
-The toy's cameras and ghost state at a world, `ToyGpreS GF` and `ToyGS GF`, the forms at a world
-of `ToyGpreS_gen` and `ToyGS_gen`; the toy's cameras are found at a closed world.  Then the ranks
-of the toy's ghost state: the mirrors of the state, the records of the bills and of the halted
-harts, the hart's fuel (`hartFair`) and the ledger own ghost state in the base, so they have the
-least rank, and a record of a halted hart is a guarantee at that rank.
-The verified system at one world is in `Lantana.ToyMach.System`. -/
+The toy's cameras and ghost state at a world, `ToyGpreS GF` and `ToyGS GF`; the toy's cameras
+are found at a closed world.  The mirrors of the state, the records of the bills and of the
+halted harts, the hart's fuel and the ledger own ghost state in the base, so they have the least
+rank, and a record of a halted hart is a guarantee at that rank.
+See `docs/toymach.md`, §3.1. -/
 
 @[expose] public noncomputable section
 
@@ -206,7 +205,6 @@ section Interp
 variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
 
 open scoped Lantana.TrProp in
-/-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
 theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF] {j : ThreadId}
     {g : Nat} {h : HartId} :
     ⊢@{IProp GF} hartHalted j g h ⊨ₜ

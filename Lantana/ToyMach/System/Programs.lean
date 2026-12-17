@@ -30,11 +30,9 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 /-! ## The power thread -/
 
-/-- **The power thread**, from the specifications of the two harts and of the device at the
-reserves `μ₁`, `μ₂`, `μ₃` of their promises, alternates power-on and cut: at the power-on it
-allocates the era's invariants and formulas, closes the global formula in the open case, and gives
-the two harts and the device their weakest preconditions with their promises; at the cut it closes
-the global formula in the closed case; by coinduction over the eras. -/
+/-- The power thread, from specifications of the harts and the device at the reserves of their
+promises: at the power-on it allocates the era's invariants and gives the three threads their
+weakest preconditions with their promises; by coinduction over the eras. -/
 theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
     (hprim : ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
       storeInv g γs γr k -∗ sendInv g γs γ -∗ sentVar γ [] -∗ storesQuarter γs [0] -∗
@@ -124,8 +122,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
   iintro Hp -
   iapply IH $$ %(g + 1) Hp
 
-/-- **The power thread**, with the specifications `primary_spec`, `secondary_spec` and
-`dev_spec_era`. -/
+/-- The power thread, with `primary_spec`, `secondary_spec` and `dev_spec_era`. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
     toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh :=
   power_spec_of_threads primaryReserve secondaryReserve deviceReserve primary_spec secondary_spec
@@ -133,9 +130,8 @@ theorem power_spec (i : ThreadId) (g : Nat) :
 
 /-! ## The start -/
 
-/-- **The start**, from a specification `hpow` of the power thread: the premise of `toy_adequacy`
-for the global formula's reading, always.  The global formula is allocated from the events, none
-yet, and the power thread runs from its half of the power mirror. -/
+/-- The start from a specification of the power thread: the global formula is allocated from the
+events, none yet, and the power thread runs from its half of the power mirror. -/
 theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -∗ wpPower 0) :
     ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
       |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
@@ -159,7 +155,7 @@ theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -�
   imodintro
   iapply hpow $$ Ht' Hp
 
-/-- **The start**, with the power thread of `power_spec`. -/
+/-- The start, with the power thread of `power_spec`. -/
 theorem toy_start :
     ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
       |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗

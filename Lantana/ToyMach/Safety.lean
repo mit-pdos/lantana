@@ -8,12 +8,10 @@ public import Lantana.ToyMach.Readings
 
 /-! # ToyMach: the safety half of the theorem
 
-The global formula's reading, always, gives the two safety properties on traces: the events
-so far are always well formed (`always_toySpec_external_subset_eventsWellFormed`), and, while
-the power is on, the primary never holds the reservation
-(`always_toySpec_external_subset_resvSafe`: at each position the power is off, or the
-generation is `g` and the reservation's fact of era `g` holds from there on, in particular
-there).  The toy's theorem is in `Lantana.ToyMach.System.Liveness`.
+The global formula's reading, always, gives the two safety items on traces: the events so far
+are always well formed, and, while the power is on, the primary never holds the reservation,
+since at each position the power is off or the reservation's fact of the current era holds from
+there on.  The toy's theorem is in `Lantana.ToyMach.System.Liveness`.
 See `docs/toymach.md`, §4.1. -/
 
 @[expose] public noncomputable section
@@ -23,14 +21,10 @@ namespace Lantana.ToyMach
 open Iris
 open scoped Lantana.TrProp
 
-/-- Always, the global formula's reading says that the events so far are well formed. -/
 theorem always_toySpec_external_subset_eventsWellFormed :
     (□ₜ toySpec) ⊆ eventsWellFormed :=
   TrProp.always_mono TrProp.and_elim_left
 
-/-- Always, the global formula's reading says that the primary does not hold the reservation while
-the power is on: the power is off, or the generation is `g` and the reservation's fact of era
-`g` holds now. -/
 theorem always_toySpec_external_subset_resvSafe :
     (□ₜ toySpec) ⊆ resvSafe := by
   refine TrProp.always_mono fun τ h (hp : τ.now.cfg.2.pow = true) => ?_

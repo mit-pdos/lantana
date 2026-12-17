@@ -10,9 +10,7 @@ public import Lantana.ToyMach.System.Invariants
 
 The power thread is the killer of the era's group: in the cut's step the registry of the era
 discharges the promises of its three threads with the fact that the era is over, and hands in
-their nodes (`wpPower_cut_era`, on `CrashRegistry.crash_open` and
-`CrashRegistry.crash_close_si`).  The registries' namespaces are apart from those of the toy's
-other invariants (`eraRegN_subset_diff_eventsN`, `eraRegN_subset_diff_sendN`).
+their nodes.  The registries' namespaces are apart from those of the toy's other invariants.
 See `docs/toymach.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -27,14 +25,12 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## Namespaces -/
 
-/-- The eras' registries are apart from the global invariant on the events. -/
 theorem eraRegN_subset_diff_eventsN (g : Nat) : (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑eventsN := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
   exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "events") p
     ⟨nclose_subseteq eraRegN g p hp, h'⟩
 
-/-- The eras' registries are apart from the eras' invariants on what was sent. -/
 theorem eraRegN_subset_diff_sendN (g g' : Nat) :
     (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑(sendN.@g') := by
   intro p hp
@@ -42,7 +38,6 @@ theorem eraRegN_subset_diff_sendN (g g' : Nat) :
   exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "send") p
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq sendN g' p h'⟩
 
-/-- The eras' registries are apart from the eras' formulas on the reservation. -/
 theorem eraRegN_subset_diff_resvN (g g' : Nat) :
     (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑(resvN.@g') := by
   intro p hp
@@ -55,10 +50,9 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 /-! ## The cut -/
 
-/-- **The power thread at a cut, with the era's registry**: the caller takes the mask from `⊤`
-to `E`, which keeps the registry's namespace, and gets the power mirror at the next generation,
-off, with the fact that era `g` is over; in the cut's step the registry discharges the promises
-of the era's threads with that fact and hands in their nodes. -/
+/-- The power thread at a cut, at a mask that keeps the registry's namespace: the caller gets the
+power off at the next generation and the fact that the era is over, with which the registry
+discharges the promises of the era's threads. -/
 theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
     (hE : ↑(eraSpec (GF := GF) g).N ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}

@@ -10,10 +10,9 @@ public import Lantana.ToyMach.System.EraRegistry
 /-! # ToyMach: the invariants of the safety properties
 
 The other halves of the mirrors, for the proofs of the toy's programs: an invariant per era on
-what was sent (`sendInv`, `sentVar`), an "always" formula per era on the reservation, whose
-reading is `resvSpec` (`resvAlways`, `guar_resvContent`), and the global "always" formula on the
-events (`toyAlways`, `toyContent`), whose reading `toySpec` has the reading of the current era's
-group (`guar_toyContent`).  Each content has a rank and is stored natively.
+what was sent, an "always" formula per era on the reservation, whose reading is `resvSpec`, and
+the global "always" formula on the events, whose reading `toySpec` has the reading of the
+current era's group.  Each content has a rank and is stored natively.
 See `docs/toymach.md`, §4.1. -/
 
 @[expose] public noncomputable section
@@ -29,7 +28,6 @@ section Events
 
 variable {es : List Event} {g g' : Nat} {p : Bool} {o : Option (List Nat)} {bs : List Nat}
 
-/-- The cases of `Eras`: the last event and the eras before it. -/
 theorem Eras.cases_eq (h : Eras es g p) :
     (es = [] ∧ g = 0 ∧ p = false) ∨
       (∃ es₀, es = es₀ ++ [.powerOn] ∧ Eras es₀ g false ∧ p = true) ∨
@@ -70,7 +68,6 @@ theorem EraBytes.eras_eq (h : EraBytes es g o) (h' : Eras es g' p) : g' = g ∧ 
     · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
       exact ⟨by rw [(ih h₀).1], rfl⟩
 
-/-- The bytes of the open era are the bytes emitted since the last power event. -/
 theorem EraBytes.openBytes_eq (h : EraBytes es g (some bs)) : bs = openBytes es := by
   generalize ho : some bs = o at h
   induction h generalizing bs with
@@ -83,8 +80,6 @@ theorem EraBytes.openBytes_eq (h : EraBytes es g (some bs)) : bs = openBytes es 
     rw [openBytes_append_byteOut, ← ih rfl]
   | powerOff _ _ => cases ho
 
-/-- Where the state's events parse to a live era `g`, well-formed events are at generation `g`
-with an open era whose bytes are those emitted since the last power event. -/
 theorem EraBytes.of_eras_true (h : EraBytes es g' o) (h' : Eras es g true) :
     g' = g ∧ o = some (openBytes es) := by
   obtain ⟨rfl, ho⟩ := h.eras_eq h'
@@ -92,8 +87,6 @@ theorem EraBytes.of_eras_true (h : EraBytes es g' o) (h' : Eras es g true) :
   | none => cases ho
   | some bs => exact ⟨rfl, by rw [h.openBytes_eq]⟩
 
-/-- Where the state's events parse with the power off at generation `g`, well-formed events are
-`g` closed eras. -/
 theorem EraBytes.of_eras_false (h : EraBytes es g' o) (h' : Eras es g false) :
     g' = g ∧ o = none := by
   obtain ⟨rfl, ho⟩ := h.eras_eq h'
@@ -101,8 +94,6 @@ theorem EraBytes.of_eras_false (h : EraBytes es g' o) (h' : Eras es g false) :
   | none => exact ⟨rfl, rfl⟩
   | some bs => cases ho
 
-/-- A pop keeps the events well formed: the bytes emitted followed by the queue are what was
-sent, a prefix of `1, 2`. -/
 theorem EraBytes.pop {q sent : List Nat} (h : EraBytes es g (some bs)) (hq : bs ++ q = sent)
     (hs : sent <+: [1, 2]) : EraBytes (es ++ popEvents q) g (some (bs ++ q.take 1)) := by
   cases q with
@@ -140,7 +131,6 @@ theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => 
 def sentVar (γ : GName) (bs : List Nat) : IProp GF := γ ↪VAR{.own (1 : Qp).half} bs
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- Two halves of what the primary has sent agree, and update together. -/
 theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
     sentVar (GF := GF) γ bs₁ ⊢ sentVar γ bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ sentVar γ bs ∗ sentVar γ bs := by
   unfold sentVar
@@ -153,7 +143,6 @@ theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
   exact h
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- A new ghost variable for what the primary of an era has sent, in halves. -/
 theorem sentVar_alloc :
     ⊢@{IProp GF} |==> ∃ γ, sentVar γ [] ∗ sentVar γ [] := by
   imod ghost_var_alloc ([] : List Nat) with ⟨%γ, H⟩
@@ -267,8 +256,6 @@ instance resvAlways_hasRank (g : Nat) (γs : EraNames) :
   infer_instance
 
 omit [InvGS GF] [TemporalGS Expr State Event GF] in
-/-- The reservation's fact, read from the content of its invariant: the names of a live era are
-those of the state interpretation, whose half of the reservation agrees with the content's. -/
 theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
     (tp : ThreadPool Expr) :
     stateInterp σ es tp ∗ resvContent g γs ⊢@{IProp GF}
@@ -286,7 +273,6 @@ theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Even
   · ipureintro
     exact fun h => absurd h hl
 
-/-- The reservation's content guarantees its reading, a state fact. -/
 theorem guar_resvContent (g : Nat) (γs : EraNames) :
     ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g :=
   guarAt_state _ _ (resvContent_fact g γs)
@@ -311,7 +297,6 @@ instance intoExists_toyContent :
       (⌜EraBytes es g none⌝ ∨ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
         CrashRegistry.registry (eraSpec g) γr)) := ⟨.rfl⟩
 
-/-- The global content while no era is open. -/
 theorem toyContent_off {es : List Event} {g : Nat} (h : EraBytes es g none) :
     eventsVar es ⊢@{IProp GF} toyContent := by
   iintro He
@@ -322,8 +307,6 @@ theorem toyContent_off {es : List Event} {g : Nat} (h : EraBytes es g none) :
   ipureintro
   exact h
 
-/-- The global content while era `g` is open, with its formula on the reservation and its crash
-registry. -/
 theorem toyContent_on {es : List Event} {g : Nat} {bs : List Nat} {γs : EraNames}
     {γr : CrashRegistry.Names} (h : EraBytes es g (some bs)) :
     eventsVar es ⊢@{IProp GF} resvAlways g γs -∗ CrashRegistry.registry (eraSpec g) γr -∗
@@ -350,7 +333,6 @@ instance toyAlways_hasRank :
   unfold toyAlways
   infer_instance
 
-/-- The global content guarantees its reading. -/
 theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
   unfold toyContent toySpec
   iapply guarAt_exists_ghost

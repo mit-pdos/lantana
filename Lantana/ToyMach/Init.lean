@@ -9,10 +9,9 @@ public import Lantana.ToyMach.Spec
 
 /-! # ToyMach: the initial resources
 
-The events parse as eras (`eras_of_eraBytes`); the allocation of the toy's ghost state
-(`toyGS_alloc`) and the state interpretation at the initial configuration
-(`stateInterp_init`), the resources from which adequacy starts the power thread.  The closed
-world and adequacy are in `Lantana.ToyMach.System.World`.
+The allocation of the toy's ghost state and the state interpretation at the initial
+configuration: the resources from which adequacy starts the power thread.  The closed world and
+adequacy are in `Lantana.ToyMach.System.World`.
 See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section
@@ -25,8 +24,6 @@ open scoped Lantana.TrProp
 
 /-! ## The events -/
 
-/-- Well-formed events parse as eras, the last one open exactly when the bytes of an open era are
-given. -/
 theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
     (h : EraBytes es g o) : Eras es g o.isSome := by
   induction h with
@@ -51,9 +48,7 @@ abbrev ToyGS_gen.ofNames (γp γg γe γn γb γh : GName) : ToyGS_gen GS where
   billsName := γb
   haltedName := γh
 
-/-- The toy's global ghost state, from nothing: both halves of the power mirror at generation `0`
-with the power off, the generation at `0`, both halves of the events at `[]`, no era names, no
-records of bills and no records of halted harts. -/
+/-- The toy's global ghost state, allocated from nothing at the initial configuration. -/
 theorem toyGS_alloc :
     ⊢@{PROP} |==> ∃ _ : ToyGS_gen GS, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
       eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
@@ -83,14 +78,12 @@ section Start
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
 
-/-- The pure facts of the state interpretation hold at the initial configuration. -/
 theorem StateOk.init : StateOk initState [] initPool :=
   ⟨Shape.init MState.reset, MState.viewOk_reset, .nil⟩
 
 open Iris.Std in
-/-- The state interpretation at the initial configuration, from the halves of the mirrors that
-it holds, no era names, no records, the power thread's empty bill and the counts of all
-assumptions. -/
+/-- The state interpretation at the initial configuration, from the halves of the mirrors it
+holds, the power thread's empty bill and the counts of all assumptions. -/
 theorem stateInterp_init :
     powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] ∗
       thCarriers 0 ∅ ∗ Fair.counts (fun _ : Idx => some 0) ⊢@{PROP}

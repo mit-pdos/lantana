@@ -56,7 +56,6 @@ structure StateOk (σ : State) (es : List Event) (tp : ThreadPool Expr) : Prop w
 variable {tp : ThreadPool Expr} {σ σ₂ : State} {es es' : List Event} {i : ThreadId} {e e₂ : Expr}
   {efs : List Expr}
 
-/-- Every step keeps the eras of the events so far. -/
 theorem Eras.step (hs : primStep (e, σ) es' (e₂, σ₂, efs)) (he : Eras es σ.gen σ.pow) :
     Eras (es ++ es') σ₂.gen σ₂.pow := by
   cases e with
@@ -79,7 +78,6 @@ theorem Eras.step (hs : primStep (e, σ) es' (e₂, σ₂, efs)) (he : Eras es �
     · rw [hl.1] at he ⊢
       exact .byteOut b he
 
-/-- A generation powered on that is not live is over. -/
 theorem lt_gen_of_not_live {g : Nat} (hlt : g < σ.eras) (hl : ¬ σ.Live g) : g < σ.gen := by
   unfold State.eras at hlt
   unfold State.Live at hl
@@ -88,7 +86,6 @@ theorem lt_gen_of_not_live {g : Nat} (hlt : g < σ.eras) (hl : ¬ σ.Live g) : g
   · simp only [hp, ite_true, true_and] at hlt hl
     omega
 
-/-- Every step keeps the pure facts. -/
 theorem StateOk.step (hS : StateOk σ es tp) (hi : tp[i]? = some e)
     (hs : primStep (e, σ) es' (e₂, σ₂, efs)) : StateOk σ₂ (es ++ es') (tp.set i e₂ ++ efs) :=
   ⟨hS.shape.step hi hs, viewOk_of_primStep hs hS.viewOk, Eras.step hs hS.eras⟩
@@ -220,7 +217,6 @@ theorem eraMirror_join {γs : EraNames} {l : List Nat} {v : HartId → Nat} {r :
   unfold eraMirror
   iframe Hs Hr Hq
 
-/-- The mirrors of an era at a reset machine. -/
 theorem eraMirror_reset (γs : EraNames) :
     eraMirror (PROP := PROP) γs MState.reset =
       iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) :=
@@ -277,7 +273,6 @@ instance outSnap_persistent (γs : EraNames) (bs : List Nat) :
 /-! ### Halves -/
 
 omit [ToyGS_gen GS] in
-/-- Two halves of a ghost variable agree, and update together. -/
 private theorem ghostVar_halves_update {A : Type} [GhostVarG_gen GS A] (γ : GName) (a₁ a₂ b : A) :
     (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{PROP} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
       ⌜a₁ = a₂⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
@@ -290,7 +285,6 @@ private theorem ghostVar_halves_update {A : Type} [GhostVarG_gen GS A] (γ : GNa
   exact h
 
 omit [ToyGS_gen GS] in
-/-- A new ghost variable, in halves. -/
 theorem ghostVar_halves_alloc {A : Type} [GhostVarG_gen GS A] (a : A) :
     ⊢@{PROP} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
   imod ghost_var_alloc (G := GS) a with ⟨%γ, H⟩
@@ -334,7 +328,6 @@ theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
 
-/-- The whole authority over the stores of an era is two halves. -/
 private theorem storesHalf_halves (γs : EraNames) (l : List Nat) :
     MonoList.auth_own γs.stores (.own 1) l ⊣⊢@{PROP} storesHalf γs l ∗ storesHalf γs l := by
   unfold storesHalf
@@ -351,7 +344,6 @@ theorem storesHalf_agree (γs : EraNames) (l₁ l₂ : List Nat) :
   ipureintro
   exact h.2
 
-/-- Two halves of the stores agree, and an append updates them together. -/
 theorem storesHalf_update (γs : EraNames) (l₁ l₂ l : List Nat) :
     storesHalf (PROP := PROP) γs l₁ ⊢ storesHalf γs l₂ ==∗
       ⌜l₁ = l₂⌝ ∗ storesHalf γs (l₁ ++ l) ∗ storesHalf γs (l₁ ++ l) := by
@@ -367,14 +359,12 @@ theorem storesHalf_update (γs : EraNames) (l₁ l₂ l : List Nat) :
     rfl
   iapply (storesHalf_halves γs (l₁ ++ l)).1 $$ H
 
-/-- A snapshot of the stores, from half of their authority. -/
 theorem storesHalf_snap (γs : EraNames) (l : List Nat) :
     storesHalf (PROP := PROP) γs l ⊢ storesSnap γs l := by
   unfold storesHalf storesSnap
   iintro H
   iapply MonoList.lb_own_get $$ H
 
-/-- A snapshot of the stores is a prefix of the stores. -/
 theorem storesHalf_snap_prefix (γs : EraNames) (l l' : List Nat) :
     storesHalf (PROP := PROP) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
   unfold storesHalf storesSnap
@@ -386,19 +376,16 @@ theorem storesHalf_snap_prefix (γs : EraNames) (l l' : List Nat) :
 
 /-! ### The bytes emitted in an era -/
 
-/-- Half of the authority over the bytes emitted in an era is the share `1/2`. -/
 theorem outVar_eq_outShare (γs : EraNames) (bs : List Nat) :
     outVar (PROP := PROP) γs bs = outShare γs (1 : Qp).half bs :=
   rfl
 
-/-- Shares of the bytes emitted in an era split and join. -/
 theorem outShare_add (γs : EraNames) (q₁ q₂ : Qp) (bs : List Nat) :
     outShare (PROP := PROP) γs (q₁ + q₂) bs ⊣⊢ outShare γs q₁ bs ∗ outShare γs q₂ bs := by
   unfold outShare
   exact Fractional.fractional (PROP := PROP)
     (Φ := fun q : Qp => MonoList.auth_own γs.out (.own q) bs) q₁ q₂
 
-/-- Two shares of the bytes emitted in an era agree. -/
 theorem outShare_agree (γs : EraNames) (q₁ q₂ : Qp) (bs₁ bs₂ : List Nat) :
     outShare (PROP := PROP) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ -∗ ⌜bs₁ = bs₂⌝ := by
   unfold outShare
@@ -407,8 +394,6 @@ theorem outShare_agree (γs : EraNames) (q₁ q₂ : Qp) (bs₁ bs₂ : List Nat
   ipureintro
   exact h.2
 
-/-- Two shares of the bytes emitted in an era that add up to the whole agree, and an append
-updates them together. -/
 theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1) (bs₁ bs₂ l : List Nat) :
     outShare (PROP := PROP) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ ==∗
       ⌜bs₁ = bs₂⌝ ∗ outShare γs q₁ (bs₁ ++ l) ∗ outShare γs q₂ (bs₁ ++ l) := by
@@ -428,27 +413,23 @@ theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1)
     rfl
   iapply (hw (bs₁ ++ l)).1 $$ H
 
-/-- The whole authority over the bytes emitted in an era is two halves. -/
 private theorem outVar_halves (γs : EraNames) (bs : List Nat) :
     MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{PROP} outVar γs bs ∗ outVar γs bs := by
   have h := outShare_add (PROP := PROP) γs (1 : Qp).half (1 : Qp).half bs
   rw [Qp.half_add_half] at h
   exact h
 
-/-- Two halves of the bytes emitted in an era agree, and an append updates them together. -/
 theorem outVar_update (γs : EraNames) (bs₁ bs₂ l : List Nat) :
     outVar (PROP := PROP) γs bs₁ ⊢ outVar γs bs₂ ==∗
       ⌜bs₁ = bs₂⌝ ∗ outVar γs (bs₁ ++ l) ∗ outVar γs (bs₁ ++ l) :=
   outShare_update γs (Qp.half_add_half 1) bs₁ bs₂ l
 
-/-- A snapshot of the bytes emitted in an era, from a share of their authority. -/
 theorem outShare_snap (γs : EraNames) (q : Qp) (bs : List Nat) :
     outShare (PROP := PROP) γs q bs ⊢ outSnap γs bs := by
   unfold outShare outSnap
   iintro H
   iapply MonoList.lb_own_get $$ H
 
-/-- A snapshot of the bytes emitted in an era is a prefix of a share of their authority. -/
 theorem outShare_snap_prefix (γs : EraNames) (q : Qp) (bs bs' : List Nat) :
     outShare (PROP := PROP) γs q bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ := by
   unfold outShare outSnap
@@ -457,16 +438,13 @@ theorem outShare_snap_prefix (γs : EraNames) (q : Qp) (bs bs' : List Nat) :
   ipureintro
   exact h.2
 
-/-- A snapshot of the bytes emitted in an era, from half of their authority. -/
 theorem outVar_snap (γs : EraNames) (bs : List Nat) : outVar (PROP := PROP) γs bs ⊢ outSnap γs bs :=
   outShare_snap γs _ bs
 
-/-- A snapshot of the bytes emitted in an era is a prefix of the half of their authority. -/
 theorem outVar_snap_prefix (γs : EraNames) (bs bs' : List Nat) :
     outVar (PROP := PROP) γs bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ :=
   outShare_snap_prefix γs _ bs bs'
 
-/-- New names for an era, with its mirrors at a reset machine and no byte emitted, in halves. -/
 theorem eraMirror_alloc :
     ⊢@{PROP} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
       (eraMirror γs MState.reset ∗ outVar γs []) := by
@@ -490,8 +468,7 @@ theorem curMirror_of_pow_eq_false {l : List EraNames} (hp : σ.pow = false) :
     curMirror (PROP := PROP) l σ es = iprop(emp) := by
   simp only [curMirror, hp]
 
-/-- While era `g` is live, its mirrors, half of the events so far and half of the bytes it has
-emitted come out of the mirrors of the state, and go back at any machine and events. -/
+/-- Opens the mirrors of the state at a live era, and closes them at any machine and events. -/
 theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
     eraName g γs ⊢ stateMirrors (PROP := PROP) σ es -∗
       eraMirror γs σ.m ∗ eventsVar es ∗ outVar γs (openBytes es) ∗
@@ -517,7 +494,6 @@ theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
   ipureintro
   exact hlen
 
-/-- An era with names has been powered on. -/
 theorem stateMirrors_eraName {g : Nat} {γs : EraNames} :
     eraName g γs ⊢ stateMirrors (PROP := PROP) σ es -∗ ⌜g < σ.eras⌝ := by
   unfold stateMirrors erasAuth eraName
@@ -527,14 +503,12 @@ theorem stateMirrors_eraName {g : Nat} {γs : EraNames} :
   rw [← hlen]
   exact (List.getElem?_eq_some_iff.1 hγ).1
 
-/-- Two records of the names of an era agree. -/
 theorem eraName_agree (g : Nat) (γs γs' : EraNames) :
     eraName (PROP := PROP) g γs ⊢ eraName g γs' -∗ ⌜γs = γs'⌝ := by
   unfold eraName
   iintro #H₁ #H₂
   iapply MonoList.idx_agree _ _ _ _ $$ H₁ H₂
 
-/-- `eraOver g` shows that the generation is past `g`. -/
 theorem stateMirrors_eraOver {g : Nat} :
     stateMirrors (PROP := PROP) σ es ⊢ eraOver g -∗ ⌜g < σ.gen⌝ ∗ stateMirrors σ es := by
   unfold stateMirrors eraOver genAuth
@@ -544,7 +518,6 @@ theorem stateMirrors_eraOver {g : Nat} :
   ipureintro
   exact h.2
 
-/-- The generation bounds the eras that are over. -/
 theorem genAuth_eraOver {n g : Nat} : genAuth (PROP := PROP) n ⊢ eraOver g -∗ ⌜g < n⌝ := by
   unfold genAuth eraOver
   iintro Hg #Ho
@@ -552,16 +525,13 @@ theorem genAuth_eraOver {n g : Nat} : genAuth (PROP := PROP) n ⊢ eraOver g -�
   ipureintro
   exact h.2
 
-/-- The generation advances, which ends the era. -/
 theorem genAuth_update (g : Nat) :
     genAuth (PROP := PROP) g ⊢ |==> (genAuth (g + 1) ∗ eraOver g) := by
   unfold genAuth eraOver
   iintro Hg
   iapply MonoNat.own_update _ _ ⟨g + 1⟩ (Nat.le_succ g) $$ Hg
 
-/-- At the cut, the power thread's half of the power mirror agrees with the state; with the events
-of the cut and the generation advanced, the power goes off and the mirrors of the era are
-dropped. -/
+/-- The cut on the mirrors of the state: the power goes off and the era's mirrors are dropped. -/
 theorem stateMirrors_cut {g : Nat} :
     powerVar g true ⊢ stateMirrors (PROP := PROP) σ es -∗
       ⌜σ.gen = g ∧ σ.pow = true⌝ ∗ eventsVar es ∗ genAuth g ∗
@@ -587,9 +557,8 @@ theorem stateMirrors_cut {g : Nat} :
     simpa [State.eras, ← hp] using hlen
   · iempintro
 
-/-- At the power-on, the power thread's half of the power mirror agrees with the state; with the
-events of the power-on, the power comes on, and era `g` gets new names, with its mirrors at a
-reset machine and no byte emitted, half of them for the caller. -/
+/-- The power-on on the mirrors of the state: the era gets new names, with half of its mirrors for
+the caller. -/
 theorem stateMirrors_powerOn {g : Nat} :
     powerVar g false ⊢ stateMirrors (PROP := PROP) σ es -∗
       ⌜σ.gen = g ∧ σ.pow = false⌝ ∗ eventsVar es ∗
@@ -626,7 +595,6 @@ theorem stateMirrors_powerOn {g : Nat} :
   ipureintro
   simp [State.eras, hlen']
 
-/-- Every era before the generation is over. -/
 theorem stateMirrors_eraOver_of_lt {g : Nat} (hg : g < σ.gen) :
     stateMirrors (PROP := PROP) σ es ⊢ stateMirrors σ es ∗ eraOver g := by
   unfold stateMirrors eraOver genAuth

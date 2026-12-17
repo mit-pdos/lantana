@@ -11,12 +11,11 @@ public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! # ToyMach: the crash registry of an era
 
-Each era is a group of the crash registry (`eraSpec g`) at the least rank, with the readings
-`eraReadings g`: its three threads are the members and the power thread is the killer.  Its
-promises (`Promise`) are that the flag is stored, that the secondary halts and that the device
-pops, each "or the era is over"; the lemmas `guar_…` give their goals.  A thread holds
-`eraPromise` of its promise.  The power-on starts the registry of its era and forks the threads
-with their promises (`eraRegistry_start`, `wpPower_on_era`).
+Each era is a group of the crash registry (`eraSpec`) at the least rank, with the readings
+`eraReadings`: its three threads are the members and the power thread is the killer.  Its
+promises are that the flag is stored, that the secondary halts and that the device pops, each
+"or the era is over"; the lemmas `guar_…` give their goals.  The power-on starts the registry of
+its era and forks the threads with their promises.
 See `docs/toymach.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -36,7 +35,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
   [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
 omit [InvGS GF] [TemporalGS Expr State Event GF] in
-/-- The generation is past an era that is over. -/
 theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : ThreadPool Expr} :
     stateInterp σ es tp ∗ eraOver g ⊢@{IProp GF} ⌜g < σ.gen⌝ := by
   rw [stateInterp_eq]
@@ -48,7 +46,6 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 /-! ## The link -/
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- Half of the bytes emitted in an era is two quarters. -/
 theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
     outVar γs bs ⊣⊢@{IProp GF}
       outShare γs (1 : Qp).half.half bs ∗ outShare γs (1 : Qp).half.half bs := by
@@ -78,8 +75,6 @@ instance devLink_hasRank (g : Nat) (tags : OblMap Promise) :
   infer_instance
 
 omit [InvGS GF] [TemporalGS Expr State Event GF] in
-/-- The secondary's part of the link reads: the secondary has halted or its promise is
-registered. -/
 theorem secLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List Event}
     {tp : ThreadPool Expr} :
     stateInterp σ es tp ∗ secLink g tags ⊢@{IProp GF}
@@ -93,8 +88,6 @@ theorem secLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List E
     exact .inl h
 
 omit [InvGS GF] [TemporalGS Expr State Event GF] in
-/-- The device's part of the link reads: while the era is live, a promise `devPops` of the bytes
-it has emitted is registered. -/
 theorem devLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List Event}
     {tp : ThreadPool Expr} :
     stateInterp σ es tp ∗ devLink g tags ⊢@{IProp GF}
@@ -142,33 +135,26 @@ instance eraSpec_ranked (g : Nat) : (eraSpec (GF := GF) g).Ranked where
   link_hasRank _ := by unfold eraSpec; infer_instance
   dead_hasRank := by unfold eraSpec; infer_instance
 
-/-- The link of an era's group is its secondary's part and its device's part. -/
 theorem eraSpec_link_eq (g : Nat) (tags : OblMap Promise) :
     (eraSpec (GF := GF) g).link tags = iprop(secLink g tags ∗ devLink g tags) :=
   rfl
 
-/-- The layer of the device's promise. -/
 theorem eraSpec_layer_devPops {g m : Nat} : (eraSpec (GF := GF) g).layer (.devPops m) = 0 :=
   rfl
 
-/-- The layer of the primary's promise. -/
 theorem eraSpec_layer_flagStored {g : Nat} : (eraSpec (GF := GF) g).layer .flagStored = 0 :=
   rfl
 
-/-- The layer of the secondary's promise. -/
 theorem eraSpec_layer_secHalts {g : Nat} : (eraSpec (GF := GF) g).layer .secHalts = 1 :=
   rfl
 
-/-- The dead state of an era's group: the era is over. -/
 theorem eraSpec_dead (g : Nat) : (eraSpec (GF := GF) g).dead = eraOver g := rfl
 
-/-- Every formula guarantees the left reading of a promise of the era. -/
 theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) {r : GF.I} [HasRank P r] :
     ⊢ P ⊨ₜ (eraSpec (GF := GF) g).left t :=
   guarAt_true
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- The secondary's part of the link holds without a promise that is not the secondary's. -/
 theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : t ≠ .secHalts) :
     secLink g tags ⊢@{IProp GF} secLink g (delete tags k) := by
@@ -182,7 +168,6 @@ theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- The secondary's part of the link holds with a new promise. -/
 theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = none) :
     secLink g tags ⊢@{IProp GF} secLink g (insert tags k t) := by
@@ -196,7 +181,6 @@ theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
   exact ⟨k', (get?_insert_ne hne).trans hk'⟩
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- The device's part of the link holds without a promise that is not the device's. -/
 theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : ∀ m, t ≠ .devPops m) :
     devLink g tags ⊢@{IProp GF} devLink g (delete tags k) := by
@@ -212,8 +196,6 @@ theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- The device's part of the link, from the era's names, a quarter of the bytes the era has
-emitted and a registered promise `devPops` of their count. -/
 theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : List Nat}
     {k : OblId} (hk : get? tags k = some (.devPops bs.length)) :
     eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs -∗ devLink g tags := by
@@ -224,7 +206,6 @@ theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : L
   ipureintro
   exact ⟨k, hk⟩
 
-/-- The link holds without the secondary's promise once the secondary has halted. -/
 theorem eraSpec_link_delete_secHalts {g : Nat} {tags : OblMap Promise} {k : OblId}
     (hk : get? tags k = some .secHalts) :
     hartHalted (3 * g + 2) g .secondary ⊢@{IProp GF}
@@ -237,15 +218,14 @@ theorem eraSpec_link_delete_secHalts {g : Nat} {tags : OblMap Promise} {k : OblI
     iexact Hh
   · iapply devLink_delete hk (fun _ h => nomatch h) $$ Hd
 
-/-- The link of an era's registry holds without the primary's promise. -/
 theorem eraSpec_link_delete_flagStored {g : Nat} {tags : OblMap Promise} {k : OblId}
     (hk : get? tags k = some .flagStored) :
     (eraSpec g).link tags ⊢@{IProp GF} (eraSpec g).link (delete tags k) := by
   rw [eraSpec_link_eq, eraSpec_link_eq]
   exact sep_mono (secLink_delete hk fun h => nomatch h) (devLink_delete hk fun _ h => nomatch h)
 
-/-- The link holds with a new promise `devPops` of the bytes emitted, from the era's names and a
-quarter of those bytes, once the old promises `devPops` are gone. -/
+/-- The link with a promise `devPops` of the bytes emitted, from the era's names and a quarter of
+those bytes, once the device's part of the link is gone. -/
 theorem eraSpec_link_insert_devPops {g : Nat} {tags : OblMap Promise} {γs : EraNames}
     {bs : List Nat} {k : OblId} (hk : get? tags k = none) :
     secLink g tags ⊢@{IProp GF} eraName g γs -∗ outShare γs (1 : Qp).half.half bs -∗
@@ -256,7 +236,6 @@ theorem eraSpec_link_insert_devPops {g : Nat} {tags : OblMap Promise} {γs : Era
   · iapply secLink_insert hk $$ Hs
   · iapply devLink_intro (get?_insert_eq rfl) $$ Hn Ho
 
-/-- An era that is over guarantees the goal of each of its promises. -/
 theorem guar_eraOver_goal (g : Nat) (t : Promise) :
     ⊢@{IProp GF} eraOver g ⊨ₜ (eraSpec (GF := GF) g).goal t := by
   cases t
@@ -280,7 +259,6 @@ theorem guar_eraOver_goal (g : Nat) (t : Promise) :
     ipureintro
     exact .inr h
 
-/-- The record of the halted secondary guarantees the goal of the secondary's promise. -/
 theorem guar_hartHalted_secHalts (g : Nat) :
     ⊢@{IProp GF} hartHalted (3 * g + 2) g .secondary ⊨ₜ (eraSpec (GF := GF) g).goal .secHalts := by
   change ⊢ _ ⊨ₜ TrProp.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
@@ -290,8 +268,6 @@ theorem guar_hartHalted_secHalts (g : Nat) :
   ipureintro
   exact .inl h
 
-/-- A snapshot of an era's stores that holds the flag guarantees the goal of the flag's
-promise. -/
 theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ storesSnap γs [0, 1]) ⊨ₜ
       (eraSpec (GF := GF) g).goal .flagStored := by
@@ -308,8 +284,6 @@ theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-/-- A snapshot of the bytes an era has emitted guarantees that, while the era is live, they begin
-with the snapshot, or that the era is over. -/
 theorem guar_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
       TrProp.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen := by
@@ -325,8 +299,6 @@ theorem guar_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) :
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-/-- A snapshot of more than `m` bytes an era has emitted guarantees the goal of the device's
-promise `devPops m`. -/
 theorem guar_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} (hm : m < bs.length) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
       (eraSpec (GF := GF) g).goal (.devPops m) := by
@@ -343,8 +315,6 @@ theorem guar_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} (hm : 
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-/-- Half of an era's queue at the empty queue guarantees the goal of the device's promise
-`devPops m`. -/
 theorem guar_queueVar_devPops {g m : Nat} {γs : EraNames} :
     ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
       (eraSpec (GF := GF) g).goal (.devPops m) := by
@@ -364,10 +334,8 @@ theorem guar_queueVar_devPops {g m : Nat} {γs : EraNames} :
 
 /-! ## A thread's promise -/
 
-/-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
-registry `γr`: the records of its children, `{k}`, of the promise and of the promise's
-children, none; the persistent part of the promise; its layer; and a reserve `μ` of its
-fuel. -/
+/-- What a thread of an era holds of its promise in the era's registry: the records of its
+children, the persistent part of the promise, its layer and a reserve of its fuel. -/
 def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) (t : Promise)
     (μ : Measure) : IProp GF :=
   iprop(CrashRegistry.kids γr (.thread j) {k} ∗ CrashRegistry.own γr k t (.thread j) ∗
@@ -386,9 +354,8 @@ instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId)
 
 /-! ## The start of an era's registry -/
 
-/-- A promise with tag `t` made under thread `j`, a member of the live registry with no
-children, with the formulas `True` and `eraOver g`: the obligation, not registered before, joins
-the thread's bill, with a reserve `μ` of its fuel. -/
+/-- A promise made under a member of the live registry joins the thread's bill, with a reserve of
+its fuel. -/
 theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g : Nat}
     {j : ThreadId} {E : CoPset} (t : Promise) (μ : Measure) :
     CrashRegistry.live (eraSpec g) γr tags ⊢@{IProp GF}
@@ -415,9 +382,8 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   iexists _, _
   iexact U
 
-/-- **The start of an era's registry**, in a model update: from the nodes of the era's three
-threads and the records of their empty bills, the registry of their group, with a promise under
-each thread, in its bill and with a reserve `μ₁`, `μ₂`, `μ₃` of its fuel. -/
+/-- The start of an era's registry, from the nodes of its three threads: a promise under each
+thread, in its bill. -/
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measure) {E : CoPset} :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
@@ -448,10 +414,8 @@ theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measur
 
 /-! ## The power-on -/
 
-/-- **The power thread at a power-on, with the era's registry**: in the model update after the
-step the registry of era `g` is started (`eraRegistry_start`), and the caller gives the weakest
-preconditions of the three forked threads, at their thread ids and with their promises in their
-bills, and of the power thread. -/
+/-- The power thread at a power-on: the era's registry starts after the step, and the caller gives
+the weakest preconditions of the forked threads, with their promises, and of the power thread. -/
 theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗

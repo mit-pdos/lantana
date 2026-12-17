@@ -9,11 +9,10 @@ public import Lantana.ToyMach.System.Wait
 /-! # ToyMach: the two harts with their promises
 
 The two harts at the bills the power-on gives them, each with one promise in the era's crash
-registry: `primary_spec` and `secondary_spec`, with the invariant on the flag that they share
-(`storeInv`), the discharge of a promise in front of an instruction (`wpHartAt_discharge`), the
-primary's store (`primary_store`), the secondary's wait on the primary's promise
-(`spin_wait_flagStored`) and the reserves that pay the boundaries of their instructions
-(`primaryReserve`, `secondaryReserve`).
+registry, and the invariant on the flag that they share.  The primary (`primary_spec`) stores the
+flag and discharges its promise in front of its last jump; the secondary (`secondary_spec`)
+waits on the primary's promise, then on the visibility of the flag, and discharges its own at its
+halt.  The reserve of each promise pays the boundaries of the hart's instructions.
 See `docs/toymach.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -38,7 +37,6 @@ instance storesQuarter_hasRank (γs : EraNames) (l : List Nat) :
   unfold storesQuarter
   infer_instance
 
-/-- Half of the authority over the stores is two quarters. -/
 theorem storesHalf_quarters (γs : EraNames) (l : List Nat) :
     storesHalf γs l ⊣⊢@{IProp GF} storesQuarter γs l ∗ storesQuarter γs l := by
   unfold storesHalf storesQuarter
@@ -48,7 +46,6 @@ theorem storesHalf_quarters (γs : EraNames) (l : List Nat) :
   rw [Qp.half_add_half] at h
   exact h
 
-/-- A quarter and a half of the stores agree. -/
 theorem storesQuarter_agree (γs : EraNames) (l₁ l₂ : List Nat) :
     storesQuarter (GF := GF) γs l₁ ⊢ storesHalf γs l₂ -∗ ⌜l₁ = l₂⌝ := by
   unfold storesQuarter storesHalf
@@ -57,7 +54,6 @@ theorem storesQuarter_agree (γs : EraNames) (l₁ l₂ : List Nat) :
   ipureintro
   exact h.2
 
-/-- A snapshot of the stores is a prefix of a quarter of them. -/
 theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
     storesQuarter (GF := GF) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
   unfold storesQuarter storesSnap
@@ -128,7 +124,6 @@ instance intoAnd_storeInv (p : Bool) (g : Nat) (γs : EraNames) (γr : CrashRegi
   inferInstanceAs (IntoAnd p iprop(inv (storeN.@g) (storeContent g γs γr k) ∗ Wit.layer k 0) _ _)
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-/-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
 theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (l : List Nat) :
     storeContent g γs γr k ⊢@{IProp GF} storesSnap γs [0, 1] -∗ storesSnap γs l -∗
@@ -139,7 +134,6 @@ theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry
     exact absurd h.length_le (by decide)
   · iapply storesHalf_snap_prefix _ _ _ $$ Hs Hsl
 
-/-- The invariant on the flag is apart from the era's registry. -/
 theorem storeN_subset_diff_regN (g : Nat) :
     (↑(storeN.@g) : CoPset) ⊆ ⊤ \ ↑(eraSpec (GF := GF) g).regN := by
   intro p hp
@@ -150,9 +144,8 @@ theorem storeN_subset_diff_regN (g : Nat) :
 
 /-! ## A hart's promise in front of an instruction -/
 
-/-- **A hart discharges its promise** `k` with tag `t` in front of an instruction, with a
-resource `R` that guarantees the promise's goal (`hR`) and keeps the registry's link when the
-promise goes (`hlink`); it goes on at the empty bill. -/
+/-- A hart discharges its promise in front of an instruction, with a resource that guarantees the
+promise's goal and keeps the registry's link; it goes on at the empty bill. -/
 theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
     {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
     [HasRank R Rank.zero] {m : Prog} (hR : ⊢ R ⊨ₜ (eraSpec (GF := GF) g).goal t)
@@ -191,8 +184,7 @@ theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId
     rw [eraSpec_dead]
     iapply wpHartAt_of_eraOver γs g h m $$ HD
 
-/-- **A hart at its halt discharges its promise**, as `wpHartAt_discharge`, and halts at the
-empty bill. -/
+/-- A hart at its halt discharges its promise and halts at the empty bill. -/
 theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
     {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
     [HasRank R Rank.zero] (hR : ⊢ R ⊨ₜ (eraSpec (GF := GF) g).goal t)
@@ -212,16 +204,15 @@ theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : Thr
 store. -/
 def primaryReserve : Measure := lapMeasure 3
 
-/-- What the primary holds of its promise `k` in era `g`'s registry `γr` while the invariant on
-the flag holds the promise's record: the records of its children, `{k}`, and of the promise's
-children, none; the persistent part of the promise; and a reserve `μ` of its fuel. -/
+/-- What the primary holds of its promise while the invariant on the flag holds the promise's
+record: the records of the children, the persistent part of the promise and a reserve of its
+fuel. -/
 def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (μ : Measure) : IProp GF :=
   iprop(CrashRegistry.kids γr (.thread (3 * g + 1)) {k} ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k Promise.flagStored P Q) ∗ Obl.fuel k 0 μ)
 
-/-- **The invariant on the flag is allocated** from the proofs' half of the stores at the reset
-machine and the primary's promise `k`: the primary keeps a quarter of the stores and the rest of
-its promise. -/
+/-- The invariant on the flag, allocated from the proofs' half of the stores at the reset machine
+and the primary's promise; the primary keeps a quarter of the stores. -/
 theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (μ : Measure) {E : CoPset} :
     storesHalf γs [0] ⊢@{IProp GF} eraPromise γr g (3 * g + 1) k .flagStored μ ={E}=∗
@@ -241,9 +232,8 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   · iunfold primaryPromise
     iframe Hk Hkk HP Hf
 
-/-- The primary's store at the bill `{k}` of its promise, through the invariant on the flag: it
-leaves the stores at `[0, 1]` and gives a snapshot of them; a blocked store is the same goal
-again, by coinduction. -/
+/-- The primary's store through the invariant on the flag leaves the stores at `[0, 1]`; a blocked
+store is the same goal again, by coinduction. -/
 theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k : OblId}
     {i : ThreadId} {c : Idx → Nat} :
     storesQuarter γs [0] ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
@@ -291,9 +281,8 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
   · ihave %h := storesQuarter_agree _ _ _ $$ Hq Hs
     cases h
 
-/-- **The primary** at its thread `3 * g + 1`, with its promise `k` in its bill: it sends `1`
-and `2`, stores the flag, discharges its promise in front of its last jump and halts at the
-empty bill; its reserve pays the boundaries of its instructions. -/
+/-- The primary sends `1` and `2`, stores the flag, discharges its promise in front of its last
+jump and halts at the empty bill; its reserve pays the boundaries of its instructions. -/
 theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
     (k : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
@@ -368,15 +357,12 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
 
 /-! ## The secondary -/
 
-/-- The reserve of the secondary's promise: the boundaries of its entry and in front of its first
-load; the package of the witness of the primary's promise, a lap of three instructions for each
-credit; the lap that learns the primary's promise discharged, which gets no credit, and the
-package of the witness of the flag's visibility; and the two boundaries of its exit. -/
+/-- The reserve of the secondary's promise: the boundaries of its entry, of its first load and of
+its exit, the packages of the witnesses of the primary's promise and of the flag's visibility, and
+the lap that learns the primary's promise discharged, which gets no credit. -/
 def secondaryReserve : Measure :=
   lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) + lapMeasure 2
 
-/-- Once the primary's promise `k` is discharged, the stores of its era hold the flag, or the era
-is over. -/
 theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
     {k : OblId} :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
@@ -408,9 +394,8 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
     rw [eraSpec_dead]
     iexact HD
 
-/-- **The secondary's wait on the primary's promise** `k₁`, at the bill `{k₂}` of its own
-promise: each lap's load observes `k₁` as an obligation witness, by induction on the budget `α`;
-once `k₁` is discharged the secondary waits for the flag to be visible (`spin_wait_inv`). -/
+/-- The secondary's wait on the primary's promise: each lap's load observes it as an obligation
+witness, by induction on the budget; once it is discharged, the wait for the flag. -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
     {k₁ k₂ : OblId} {i : ThreadId} (α : Fuel) :
     ∀ c : Idx → Nat,
@@ -476,8 +461,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       · imodintro
         iapply wpHartAt_of_eraOver γs g .secondary _ $$ Ho
 
-/-- **The secondary** at its thread `3 * g + 2`, with its promise `k₂` in its bill: it waits on
-the primary's promise `k₁` and on the visibility of the flag (`spin_wait_flagStored`), leaves its
+/-- The secondary waits on the primary's promise and on the visibility of the flag, leaves its
 loop, and at its halt records that it has halted, which discharges its promise. -/
 theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗

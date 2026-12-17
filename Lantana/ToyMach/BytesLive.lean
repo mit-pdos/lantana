@@ -10,14 +10,10 @@ public import Lantana.ToyMach.Spec
 /-! # ToyMach: item 5 on traces
 
 Item 5 (`bytesLive`) on a behavior, from the trace reading of the device's promises
-(`devPopsLive`): whenever era `g` is live with `e` bytes emitted and a non-empty queue,
-eventually it is live and has emitted more than `e` bytes or its queue is empty, or generation
-`g` is over.  With the facts of the runs (`Lantana.ToyMach.Runs`), one promise gives one more
-byte emitted, or the power off (`leadsTo_pop_of_devPopsLive`).  While byte `n` is not emitted
-the queue is not empty, so induction on the bytes still to emit
-(`leadsTo_emitted_of_devPopsLive`) gives item 5 (`bytesLive_of_devPopsLive`).  Where the power
-eventually stays on, item 5 holds in the plain form from some position on
-(`eventually_forall_leadsTo_of_bytesLive`).
+(`devPopsLive`).  With the facts of the runs, one promise gives one more byte emitted or the
+power off; while byte `n` is not emitted the queue is not empty, so induction on the bytes still
+to emit gives item 5.  Where the power eventually stays on, item 5 holds in the plain form from
+some position on.
 See `docs/toymach.md`, §10. -/
 
 @[expose] public section
@@ -38,9 +34,7 @@ def devPopsLive : TrProp (EventCfg Expr State Event) := fun τ =>
 
 variable {τ : Trace (EventCfg Expr State Event)}
 
-/-- **One more byte.**  On a behavior, with the device's promises: where era `g` is live with
-`e ≤ n` bytes emitted and more than `n` bytes sent, eventually it is live and has emitted more
-than `e` bytes and sent more than `n`, or the power is off. -/
+/-- One more byte: a promise of the device gives one more byte emitted, or the power off. -/
 theorem leadsTo_pop_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) {g n e : Nat}
     (hen : e ≤ n) :
     ((TrProp.stateEvents fun σ es _ =>
@@ -69,9 +63,7 @@ theorem leadsTo_pop_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) {
   · exact .inl ⟨hl, (hR hl).1 hq, (hR hl).2⟩
   · exact .inr hp
 
-/-- **The bytes still to emit.**  On a behavior, with the device's promises: where era `g` is
-live with at least `e` bytes emitted and more than `n` sent, and `n < e + k`, eventually it is
-live and has emitted more than `n` bytes, or the power is off. -/
+/-- The induction on the bytes still to emit. -/
 theorem leadsTo_emitted_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) {g n : Nat}
     (k e : Nat) (hk : n < e + k) :
     ((TrProp.stateEvents fun σ es _ =>
@@ -93,15 +85,12 @@ theorem leadsTo_emitted_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive �
     · exact .inl ⟨hl, he, hs⟩
     · exact .inr ⟨hl, he.symm, hs⟩
 
-/-- **Item 5 on traces.**  On a behavior, the device's promises give that every byte sent is
-eventually emitted or the power is off. -/
+/-- Item 5 on traces: every byte sent is eventually emitted or the power is off. -/
 theorem bytesLive_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) : bytesLive τ :=
   fun g n => TrProp.leadsTo_mono (fun _ ⟨hl, hs⟩ => ⟨hl, Nat.zero_le _, hs⟩)
     (TrProp.subset_refl _) τ (leadsTo_emitted_of_devPopsLive hbeh h (n + 1) 0 (by omega))
 
-/-- **Item 5 in the plain form.**  Where the power eventually stays on, from some position on:
-whenever era `g` is live and has sent more than `n` bytes, eventually it has emitted more than
-`n` bytes; for every `g` and `n`. -/
+/-- Item 5 in the plain form, where the power eventually stays on. -/
 theorem eventually_forall_leadsTo_of_bytesLive (h : bytesLive τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ (∀ₜ g n, (TrProp.stateEvents fun σ es _ =>

@@ -109,8 +109,6 @@ theorem wpThreadAt_of_wpThread {own : ThreadId → Idx → Prop} (i : ThreadId) 
   iintro Hw
   iapply Hw $$ %i %c
 
-/-- A thread's weakest precondition, with the era's names, its counts and half of the record of
-its bill, runs with any postcondition. -/
 theorem wpThreadAt_lwp (Φ : Val → PROP) :
     eraName g γs ⊢@{PROP} Fair.countsOn own c -∗ billIs i B -∗
       wpThreadAt γs g own i c B e rh gh -∗ lWP⟨rh, gh⟩ e @ i; ⊤ {{ Φ }} := by
@@ -118,7 +116,6 @@ theorem wpThreadAt_lwp (Φ : Val → PROP) :
   iapply lwp_mono (Φ := fun v : Empty => nomatch v) (fun v => nomatch v)
   iapply Hw $$ Hera Hc Hb
 
-/-- A thread's weakest precondition depends on its counts only at the assumptions of `own`. -/
 theorem wpThreadAt_congr {c' : Idx → Nat} (hc : ∀ f, own f → c f = c' f) :
     wpThreadAt γs g own i c B e rh gh ⊢@{PROP} wpThreadAt γs g own i c' B e rh gh := by
   iintro Hw #Hera Hc Hb
@@ -145,9 +142,7 @@ end HypMono
 
 end Thread
 
-/-- Coinduction over a family of threads' weakest preconditions at all thread ids and counts:
-those of `I x` hold at `⟨rh, gh⟩` if they hold at `⟨rh, gh'⟩` for every `gh' ≥ gh` at which
-they hold at `⟨gh', gh'⟩`. -/
+/-- Coinduction over a family of threads' weakest preconditions at all thread ids and counts. -/
 theorem wpThread_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat}
     {own : ThreadId → Idx → Prop} {e : A → Expr} :
     □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
@@ -174,8 +169,7 @@ theorem wpThread_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat}
   · iframe HI Hera Hc Hb
   iapply lwp_mono (fun v => nomatch v) $$ Hco
 
-/-- Coinduction over a family of a thread's weakest preconditions at one thread, at their counts
-and bills. -/
+/-- Coinduction over a family of weakest preconditions at one thread, at their counts and bills. -/
 theorem wpThreadAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {own : Idx → Prop}
     {i : ThreadId} {c : A → Idx → Nat} {B : A → OblIds} {e : A → Expr} :
     □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
@@ -229,7 +223,6 @@ theorem wpDevAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {
       ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh :=
   wpThreadAt_coind
 
-/-- Coinduction over a family of the power thread's weakest preconditions at one thread. -/
 theorem wpPower_coind {A : Type _} {I : A → PROP} {i : ThreadId} :
     □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗ □ (∀ x, I x -∗ wpPower i gh' gh') -∗
         ∀ x, I x -∗ wpPower i rh gh') ⊢
@@ -254,10 +247,9 @@ theorem wpPower_coind {A : Type _} {I : A → PROP} {i : ThreadId} :
 
 /-! ## A step that forks nothing and keeps the statuses -/
 
-/-- A step of thread `i` that forks nothing and keeps the statuses, over the toy's state
-interpretation, with a base model update in front of it: the thread's entry comes out of the
-ledger at its bill `B`, the counts `c` of a part `S` of the assumptions come back with the
-grants of the step, and the entry goes back at a bill `B'`; after the step `gh` is usable. -/
+/-- The base lemma of a step that forks nothing and keeps the statuses: the thread's entry comes
+out of the ledger, the counts come back with the grants of the step, and the entry goes back at
+any bill. -/
 theorem lwp_ledger_step_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → PROP}
     (hkeep : KeepsCrashed i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
@@ -321,8 +313,7 @@ theorem lwp_ledger_step_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val �
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- The form of `lwp_ledger_step_mupd` without the update in front of the step, at the counts `c`
-of the assumptions that thread `i` owns. -/
+/-- `lwp_ledger_step_mupd` without the update in front of the step. -/
 theorem lwp_ledger_step {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {Φ : Val → PROP}
     (hkeep : KeepsCrashed i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
@@ -357,19 +348,17 @@ theorem lwp_ledger_step {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds}
 
 /-! ## A hart -/
 
-/-- A hart's step forks nothing. -/
 theorem hart_noFork {g : Nat} {h : HartId} {m : Prog} :
     ∀ σ es' e₂ σ₂ efs, primStep (Expr.hart g h m, σ) es' (e₂, σ₂, efs) → efs = [] :=
   fun _ _ _ _ _ hs => (primStep_hart_inv hs).2.1
 
-/-- A hart that is not live owns no assumption that is enabled. -/
 theorem hart_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId} {g : Nat} {h : HartId}
     {m : Prog} (hi : tp[i]? = some (Expr.hart g h m)) (hl : ¬ σ.Live g) (f : Idx)
     (hf : f.owner = i) : ¬ (Idx.action f).enabled (tp, σ) :=
   fun hen => not_attempts_of_crashed (crashed_hart_iff.2 hl) f ((attempts_iff hi).2 ⟨hf, hen⟩)
 
-/-- **A dead hart**, at exact counts and any bill: once its era is over, a hart loops for ever at
-no cost, and its bill goes back empty. -/
+/-- A dead hart, at exact counts and any bill: it loops for ever at no cost, and its bill goes back
+empty. -/
 theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     eraOver g ⊢@{PROP} ∀ i c B, wpHartAt γs g h i c B m rh gh := by
   iintro #Ho %i %c %B #Hera Hc Hb
@@ -410,16 +399,14 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   iintro Hb
   iapply IH $$ %_ %∅ Hc Hb
 
-/-- **A dead hart**: once its era is over, a hart loops for ever at no cost. -/
+/-- A dead hart loops for ever at no cost. -/
 theorem wpHart_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     eraOver g ⊢@{PROP} wpHart γs g h m rh gh := by
   iintro #Ho %i %c
   iapply wpHartAt_of_eraOver γs g h m $$ Ho
 
-/-- **A live hart**, at exact counts and the bill `B`: of the steps `HartStep h m σ.m m' μ'`,
-the ledger pays one that lands below (`Prog.Below m' m`) and a store, and the caller pays any
-other with a large unit of each obligation of `B`.  The caller is handed the moves `mv` of the
-assumptions at the step, with the credits and the outcomes of the witnesses it gives. -/
+/-- A live hart, at exact counts and a bill: the ledger pays a step that lands below and a store,
+the caller pays any other with a large unit of each obligation, and gets the moves of the step. -/
 theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat)
     (B : OblIds) (m : Prog) :
     (∀ (tp : ThreadPool Expr) (σ : State), ⌜tp[i]? = some (Expr.hart g h m)⌝ -∗ ⌜σ.Live g⌝ -∗
@@ -592,8 +579,7 @@ theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadI
     ispecialize Hw $$ %i %_ %∅
     iapply Hw $$ Hera Hc Hb
 
-/-- **A live hart**, with the moves of the step: `wpHartAt_lift_moves` at every thread id and
-every counts, at the empty bill, without the counts and the payment. -/
+/-- A live hart, with the moves of the step, at every thread id and counts. -/
 theorem wpHart_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     (∀ (i : ThreadId) (tp : ThreadPool Expr) (σ : State), ⌜tp[i]? = some (Expr.hart g h m)⌝ -∗
       ⌜σ.Live g⌝ -∗ eraMirror γs σ.m ={⊤,∅}=∗
@@ -629,9 +615,7 @@ theorem wpHart_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
   iframe Hμ Hc
   iapply wpThreadAt_of_wpThread $$ Hwp
 
-/-- **A live hart**, in the shape of Iris-Lean's `wp_lift_step`: the caller is handed the era's
-mirrors at the machine `μ`; for every step `HartStep h m μ m' μ'`, it gives back the mirrors at
-`μ'` and `wpHart γs g h m'`. -/
+/-- A live hart, in the shape of Iris-Lean's `wp_lift_step`. -/
 theorem wpHart_lift (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     (∀ μ, eraMirror γs μ ={⊤,∅}=∗
       ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ ={∅,⊤}=∗ eraMirror γs μ' ∗ wpHart γs g h m' gh gh)
@@ -656,13 +640,12 @@ theorem wpHart_lift (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
 
 /-! ## The device -/
 
-/-- The device's step forks nothing. -/
 theorem dev_noFork {g : Nat} {d : DevProg} :
     ∀ σ es' e₂ σ₂ efs, primStep (Expr.dev g d, σ) es' (e₂, σ₂, efs) → efs = [] :=
   fun _ _ _ _ _ hs => (primStep_dev_inv hs).1
 
-/-- **A dead device**, at exact counts and any bill: once its era is over, the device loops for
-ever at no cost, and its bill goes back empty. -/
+/-- A dead device, at exact counts and any bill: it loops for ever at no cost, and its bill goes
+back empty. -/
 theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
     eraOver g ⊢@{PROP} ∀ i c B, wpDevAt γs g i c B d rh gh := by
   iintro #Ho %i %c %B #Hera Hc Hb
@@ -699,16 +682,15 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
   iintro Hb
   iapply IH $$ %_ %∅ Hc Hb
 
-/-- **A dead device**: once its era is over, the device loops for ever at no cost. -/
+/-- A dead device loops for ever at no cost. -/
 theorem wpDev_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
     eraOver g ⊢@{PROP} wpDev γs g d rh gh := by
   iintro #Ho %i %c
   iapply wpDevAt_of_eraOver γs g d $$ Ho
 
-/-- **A live device**, at exact counts and the bill `B`: as `wpHartAt_lift_moves`, and the caller
-is also handed half of the events so far `es`, which parse as eras with era `g` open, and half of
-the bytes the era has emitted, and gives them back with the events of the step appended; it pays
-each step (`d'` is below `d`, or a large unit of each obligation of `B`). -/
+/-- A live device, at exact counts and a bill: as `wpHartAt_lift_moves`, and the caller also gets
+half of the events so far and of the bytes the era has emitted, which it gives back after the
+step. -/
 theorem wpDevAt_lift_moves (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
     (d : DevProg) :
     (∀ (tp : ThreadPool Expr) (σ : State) (es : List Event),
@@ -793,8 +775,7 @@ theorem wpDevAt_lift_moves (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx �
     ispecialize Hw $$ %i %_ %∅
     iapply Hw $$ Hera Hc Hb
 
-/-- **A live device**, with the moves of the step: `wpDevAt_lift_moves` at every thread id and
-every counts, at the empty bill, without the counts and the payment. -/
+/-- A live device, with the moves of the step, at every thread id and counts. -/
 theorem wpDev_lift_moves (γs : EraNames) (g : Nat) (d : DevProg) :
     (∀ (i : ThreadId) (tp : ThreadPool Expr) (σ : State) (es : List Event),
       ⌜tp[i]? = some (Expr.dev g d)⌝ -∗ ⌜σ.Live g⌝ -∗ ⌜Eras es g true⌝ -∗
@@ -828,9 +809,7 @@ theorem wpDev_lift_moves (γs : EraNames) (g : Nat) (d : DevProg) :
   iframe Hμ He Ho Hc
   iapply wpThreadAt_of_wpThread $$ Hwp
 
-/-- **A live device**, in the shape of Iris-Lean's `wp_lift_step`: the caller gets the era's
-mirrors, half of the events so far and half of the bytes the era has emitted, and for every step
-`DevStep d μ es' d' μ'` gives them back after the step, with `wpDev γs g d'`. -/
+/-- A live device, in the shape of Iris-Lean's `wp_lift_step`. -/
 theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
     (∀ μ es, ⌜Eras es g true⌝ -∗ eraMirror γs μ ∗ eventsVar es ∗ outVar γs (openBytes es)
       ={⊤,∅}=∗ ∀ es' d' μ', ⌜DevStep d μ es' d' μ'⌝ ={∅,⊤}=∗
@@ -854,9 +833,8 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
 
 /-! ## The ledger's operations -/
 
-/-- **An obligation made under thread `j`**, at the layer `ℓ`, from `j`'s half of the record of its
-bill and its children `K`, joins `j`'s bill; in the entry of a hart, with fuel at the rank of its
-program.  `μ` is the caller's reserve. -/
+/-- An obligation made under a thread joins its bill, in a hart's entry with fuel at the rank of
+its program. -/
 theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
     billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ := by
@@ -889,8 +867,6 @@ theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (�
   ipureintro
   exact hk
 
-/-- **A discharged obligation leaves the bill** of thread `j`, from `j`'s half of the record of
-its bill. -/
 theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
     billIs j B ⊢@{PROP} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k) := by
   iintro Hb Hd
@@ -914,8 +890,6 @@ theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPse
   ipureintro
   exact hS
 
-/-- **A thread changes its bill** in front of its weakest precondition, with its half of the
-record of the bill, in a model update. -/
 theorem wpThreadAt_bill {γs : EraNames} {g : Nat} {own : Idx → Prop} {i : ThreadId}
     {c : Idx → Nat} {B : OblIds} {e : Expr} :
     (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpThreadAt γs g own i c B' e rh gh) ⊢@{PROP}
@@ -929,7 +903,7 @@ theorem wpThreadAt_bill {γs : EraNames} {g : Nat} {own : Idx → Prop} {i : Thr
 
 /-! ## A halted hart -/
 
-/-- **A hart at `halt` records that it has halted**, through the custody of the state
+/-- A hart at `halt` records that it has halted, through the custody of the state
 interpretation. -/
 theorem wpHartAt_halted {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
     {B : OblIds} :
@@ -956,7 +930,6 @@ theorem wpHartAt_halted {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {
 
 /-! ## The power thread -/
 
-/-- The power thread owns no assumption that is enabled. -/
 theorem power_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId}
     (hi : tp[i]? = some .power) (f : Idx) (hf : f.owner = i) :
     ¬ (Idx.action f).enabled (tp, σ) :=
@@ -965,7 +938,6 @@ theorem power_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId}
 
 omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
   [TemporalInterp_gen Expr State Event PROP] in
-/-- The pieces of the threads that a step forks: their nodes and their empty bills. -/
 theorem forks_split (tc n : Nat) :
     ([∗list] j ∈ List.range n, thActive (tc + j) ∗ thKids (tc + j) ∅ ∗ thCarriers (tc + j) ∅)
       ⊢@{PROP} ([∗list] j ∈ List.range' tc n, thActive j ∗ thKids j ∅) ∗

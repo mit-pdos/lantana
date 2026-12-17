@@ -31,7 +31,6 @@ variable {γs : EraNames} {g : Nat} {h : HartId}
 
 /-! ## A hart -/
 
-/-- `send b`, with the queue supplied under an update that may open invariants. -/
 theorem wpHart_send_acc {b : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ q, queueVar γs q ∗
       (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHart γs g h k gh gh))
@@ -62,9 +61,7 @@ theorem wpHart_send {b : Nat} {k : Prog} {q : List Nat} :
   imodintro
   iapply K $$ Hq
 
-/-- `store v`, with the stores supplied under an update that may open invariants: the store
-appends `v`, or, while the other hart holds the reservation, retries in place, and the
-continuation of the retry proves the store again. -/
+/-- The continuation of a retry of `store v` proves the store again. -/
 theorem wpHart_store_acc {v : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ l, storesHalf γs l ∗
       ((storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHart γs g h k gh gh) ∧
@@ -88,8 +85,8 @@ theorem wpHart_store_acc {v : Nat} {k : Prog} :
     imodintro
     iapply wpThreadAt_of_wpThread $$ K
 
-/-- `store v`: the value joins the stores; while the other hart holds the reservation, the store
-retries in place. -/
+/-- `store v`: the value joins the stores, or, while the other hart holds the reservation, the
+store retries in place. -/
 theorem wpHart_store {v : Nat} {k : Prog} {l : List Nat} :
     storesHalf γs l ⊢@{PROP} (storesHalf γs (l ++ [v]) -∗ wpHart γs g h k gh gh) -∗
       wpHart γs g h (.store v k) rh gh := by
@@ -116,8 +113,6 @@ theorem wpHart_store {v : Nat} {k : Prog} {l : List Nat} :
       iframe Hl K
   · iframe Hl K
 
-/-- `load`, with an update around the step that may open invariants: the hart reads the value
-`v` of some store `t`, and gets a snapshot `l` of the stores that holds it. -/
 theorem wpHart_load_acc {k : Nat → Prog} :
     (|={⊤,∅}=> ∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l
       ={∅,⊤}=∗ wpHart γs g h (k v) gh gh)
@@ -146,7 +141,6 @@ theorem wpHart_load {k : Nat → Prog} :
   imodintro
   iapply K $$ %l %t %v %hv Hsn
 
-/-- `reserve`, with the reservation supplied under an update that may open invariants. -/
 theorem wpHart_reserve_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs (some h) ={∅,⊤}=∗ wpHart γs g h k gh gh))
@@ -177,7 +171,6 @@ theorem wpHart_reserve {k : Prog} {r : Option HartId} :
   imodintro
   iapply K $$ Hr
 
-/-- `release`, with the reservation supplied under an update that may open invariants. -/
 theorem wpHart_release_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs none ={∅,⊤}=∗ wpHart γs g h k gh gh))
@@ -223,8 +216,6 @@ theorem wpHart_halt : ⊢@{PROP} wpHart γs g h .halt rh gh := by
 
 /-! ## The device -/
 
-/-- At its loop head the device stays or takes its pop arm, with an update around the step that
-may open invariants. -/
 theorem wpDev_top_acc :
     (|={⊤,∅}=> ∀ d, ⌜d = .top ∨ d = .pop⌝ ={∅,⊤}=∗ wpDev γs g d gh gh)
       ⊢@{PROP} wpDev γs g .top rh gh := by
@@ -251,9 +242,6 @@ theorem wpDev_top :
   imodintro
   iapply K $$ %d %hd
 
-/-- The pop arm, with the queue, the era's bytes and the events supplied under an update that may
-open invariants: it emits the head of the queue, if any, which joins the era's bytes and the
-events so far, and returns to the loop head. -/
 theorem wpDev_pop_acc :
     (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
       (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
@@ -272,10 +260,8 @@ theorem wpDev_pop_acc :
   imodintro
   iapply wpThreadAt_of_wpThread $$ K
 
-/-- The pop arm emits the head of the queue, if any, and returns to the loop head; the byte joins
-the era's bytes and the events so far.  The continuation learns that the events so far parse as
-eras with era `g` open, and that the era's bytes are those emitted since the last power
-event. -/
+/-- The pop arm emits the head of the queue, if any, and returns to the loop head; the continuation
+learns that the events so far parse as eras with the era open. -/
 theorem wpDev_pop {q bs : List Nat} {es : List Event} :
     queueVar γs q ⊢@{PROP} outVar γs bs -∗ eventsVar es -∗
       (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
