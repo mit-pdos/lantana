@@ -59,11 +59,6 @@ abbrev Theory.Generated (T : Theory L) (G : Know) : Prop :=
 def Theory.known (T : Theory L) : Know :=
   Lattice.known T.valid
 
-/-- The dispatch law at a slot: the judgment of the slot, with the injection of the slot. -/
-theorem Theory.valid_mk (T : Theory L) (G : Know) (i : A.Slot) (a : Local (A.part i)) :
-    T.valid G ⟨i, a⟩ = (T.validity i).valid (fun z => ⟨i, z⟩) G a :=
-  rfl
-
 /-- The judgment `j` of the fragment `F` is installed in the theory `T`: it is the judgment of
 the theory at the slot of `F`. -/
 class ValidityIn (T : Theory L) [h : FragmentIn F A] (j : Validity L F) : Prop where

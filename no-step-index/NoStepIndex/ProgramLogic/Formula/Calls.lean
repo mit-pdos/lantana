@@ -74,22 +74,6 @@ abbrev callExpr (a : Args (calls M Expr Val) X Y) : Expr :=
 abbrev callPost (a : Args (calls M Expr Val) X Y) (w : Val) : Y :=
   a.kids ⟨w⟩
 
-theorem callMask_callClaim (E : M) (e : Expr) (Q : Val → Y) :
-    callMask (callClaim (X := X) E e Q) = E :=
-  rfl
-
-theorem callExpr_callClaim (E : M) (e : Expr) (Q : Val → Y) :
-    callExpr (callClaim (X := X) E e Q) = e :=
-  rfl
-
-theorem callPost_callClaim (E : M) (e : Expr) (Q : Val → Y) (w : Val) :
-    callPost (callClaim (X := X) E e Q) w = Q w :=
-  rfl
-
-theorem callClaim_eta (a : Args (calls M Expr Val) X Y) :
-    callClaim (callMask a) (callExpr a) (callPost a) = a :=
-  rfl
-
 end CallClaims
 
 section Calls
@@ -166,12 +150,6 @@ def callsValidity (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
     Validity L (calls M Expr Val) where
   valid ι G a := (callsClaims L masks G).valid L.domain J (fun z => G (ι z)) a
 
-theorem callsValidity_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-    (ι : Local (calls M Expr Val) → Cl) (G : Know) (a : Local (calls M Expr Val)) :
-    (callsValidity L masks J).valid ι G a =
-      (callsClaims L masks G).valid L.domain J (fun z => G (ι z)) a :=
-  rfl
-
 /-- The calls are installed in the theory `T`, with the mask map `masks`, against the ambient
 call specification `J`: `calls` is in the claim signature, with `callsValidity L masks J`. -/
 class Calls {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M)
@@ -225,16 +203,11 @@ theorem Theory.wp_eq {E : M} {e : Expr} {Q : Val → IProp I B GF} :
     T.wp masks J E e Q = pwp L.domain (L.dec T.known) J ⊥ (masks.read E) e Q :=
   rfl
 
-theorem Theory.plain_eq {a : Local (calls M Expr Val)} :
-    T.plain masks J a =
-      T.wp masks J (callMask a) (callExpr a) (fun w => L.eval T.known (callPost a w)) :=
-  rfl
-
 /-- The plain weakest precondition of the claim of a family of codes has the meanings of the codes
 at what is known as its postcondition. -/
 theorem Theory.plain_callClaim (E : M) (e : Expr) (p : Val → Code L) :
     T.plain masks J (Code.callClaim E e p) = T.wp masks J E e fun w => (p w).pred T.known := by
-  rw [Theory.plain_eq, ← funext (Code.eval_callPost_callClaim T.known E e p)]
+  rw [Theory.plain, ← funext (Code.eval_callPost_callClaim T.known E e p)]
 
 end Wp
 

@@ -716,10 +716,9 @@ injection `ι` of the local claims into the keys. The injection is an argument b
 may name its own keys in its validity: the claims about code may run the claims of their own
 fragment that the knowledge holds (the licence, below), and a fragment installed at two slots
 has two injections. A *theory* (`Theory L`) has a judgment at each slot of `A`. Its validity
-gives a key to the judgment of its slot, with the injection of the slot (`Theory.valid`; by
-`rfl`, `Theory.valid_mk`); its global knowledges are those that its validity generates
-(`Theory.Generated`), and what is known is their meet (`Theory.known`), the knowledge of §3 on the
-dependent sum of the keys.
+gives a key to the judgment of its slot, with the injection of the slot (`Theory.valid`); its
+global knowledges are those that its validity generates (`Theory.Generated`), and what is known
+is their meet (`Theory.known`), the knowledge of §3 on the dependent sum of the keys.
 
 ```lean
 structure Validity (L : Level S A B GF r) (F : Fragment.{max u v}) where

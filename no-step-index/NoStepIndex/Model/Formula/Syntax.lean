@@ -386,25 +386,6 @@ def defaultRest (s : I) : Form S A (Carrier B GF s) → IProp I B GF
   | .ask .. => iprop(False)
   | .node .. => iprop(False)
 
-variable {s : I}
-
-/-- By default a native leaf reads as its lift. -/
-@[simp] theorem defaultRest_native (p : Carrier B GF s) :
-    defaultRest s (.native p : Form S A (Carrier B GF s)) = lift s p :=
-  rfl
-
-/-- By default an ask reads as `False`. -/
-@[simp] theorem defaultRest_ask (i : A.Slot) (o : (A.part i).Op)
-    (kids : (A.part i).Pos o (Carrier B GF s) → Form S A (Carrier B GF s)) :
-    defaultRest s (.ask i o kids) = iprop(False) :=
-  rfl
-
-/-- By default a node reads as `False`. -/
-@[simp] theorem defaultRest_node (i : S.Slot) (o : (S.part i).Op)
-    (kids : (S.part i).Pos o (Carrier B GF s) → Form S A (Carrier B GF s)) :
-    defaultRest s (.node i o kids) = iprop(False) :=
-  rfl
-
 /-- The default reading of the rank `s` fits at `Rank.succ s`. -/
 theorem fits_defaultRest (s : I) (p : Form S A (Carrier B GF s)) :
     Fits (Rank.succ s) (defaultRest s p) := by
