@@ -7,24 +7,15 @@ note explains the forest and what it keeps for each thread, the model update and
 step, and the interface.  §8 is the ghost state of obligations and witnesses, below the forest.
 `docs/activity.md` describes crashed threads from the user's side.
 
-The model is stated over the logic's interface: a proposition type `PROP` with
-`[LogicG PROP G Nm K]`, the cameras of the model in the ghost signature `G`
-(`ModelGS_gen Idx G`; at a world, `ModelGS Idx GF`, `Lantana/BaseLogic/Ranks/AtWorld.lean`).
-In the tower its predicates own ghost state in the base and have the least rank; those rank
-instances are in the modules under `Ranks/` with the same relative paths.
-
-| Where | What |
-|---|---|
-| `Lantana/BaseLogic/Forest.lean` | the pure forest: `ForestWf`, `Forest.kids`, `Forest.owned` |
-| `Lantana/BaseLogic/Model/OSat.lean`, `Lantana/BaseLogic/Model/OWit.lean` | the ghost state of obligations and of witnesses: `osat`, `owit` (§8) |
-| `Lantana/BaseLogic/Model/OInv.lean`, `Lantana/BaseLogic/Model/OPredsBase.lean` | the invariant of an obligation, `oinv`; the predicates that do not involve the forest |
-| `Lantana/BaseLogic/Model/OFair.lean` | fairness witnesses and the counts of grants: `ofair` (`docs/fairness.md`, §3) |
-| `Lantana/BaseLogic/Model/OForest.lean` | the forest invariant `oforest` and its ghost maps |
-| `Lantana/BaseLogic/Model/MUpd.lean` | `modelInterp`, the model update `mupd`, `mprog`, `mphys` |
-| `Lantana/BaseLogic/Model/OPreds.lean` | the children predicates; the forest operations as model updates |
-| `Lantana/ProgramLogic/OblForest.lean` | the sealed interface |
-| `Lantana/ProgramLogic/OblForestRules.lean` | the rules derived from the interface |
-| `Lantana/BaseLogic/Ranks/Model/*.lean`, `Lantana/ProgramLogic/Ranks/OblForest.lean` | in the tower, the ranks of the model's predicates and of the interface's |
+The model is stated over the logic's interface (`docs/interface.md`, §1): a proposition type
+`PROP` with `[LogicG PROP G Nm K]`, the cameras of the model in the ghost signature `G`
+(`ModelGS_gen Idx G`; at a world, `ModelGS Idx GF`, `Lantana/BaseLogic/Ranks/AtWorld.lean`).  It
+is the directory `Lantana/BaseLogic/Obligations/`, in the namespace `Lantana.Model`, except the
+class of its ghost state, `Lantana.ModelGS_gen`, and its members.  The sealed interface over it
+is `Lantana/ProgramLogic/OblForest.lean` (§7).  In the tower the model's predicates own ghost
+state in the base and have the least rank: their rank instances are in
+`Lantana/BaseLogic/Ranks/Obligations.lean`, and those of the interface's predicates in
+`Lantana/ProgramLogic/Ranks.lean`.  `docs/review-guide.md` lists the files.
 
 ## 1. The forest and its invariant
 
@@ -36,7 +27,15 @@ that a node below an obligation `c` has the owner of `c` and strictly more fuel,
 are threads of the pool `0, …, tc - 1`.  Fuel decreases strictly towards the roots, so the
 forest is acyclic without a separate condition.  The children of `p` are defined from `Par`
 (`Forest.kids Par p`), the owner of an obligation is read from `Ω` (`Obligations.ownerOf`), and the
-obligations of thread `i` are the pure set `Forest.owned Ω Par i`.
+obligations of thread `i` are the pure set `Forest.owned Ω Par i`.  A thread without children
+owns no node, because every node has a chain of parents that ends at its owner
+(`ForestWf.owned_empty`, by well-founded induction on the fuel: the parent obligation of a node
+has less fuel and the same owner).  The subtree `Forest.subtree Par k` is `k` with the nodes
+related to it by the transitive closure of the child relation (`Forest.ChildOf`).
+
+The pure forest is `Lantana/BaseLogic/Obligations/Forest.lean`; the ghost state of the forest
+and its invariant are `OForestGhost.lean`, `ForestMaps.lean`, `OForestNodes.lean`, `OForest.lean`
+and `OForestSteps.lean` of the same directory.
 
 The invariant `oforest Ω tc crashed` holds such a forest with three authoritative ghost maps:
 
@@ -55,7 +54,7 @@ fragment, in which case it owns no obligation (`oforest_done_owned`); the nodes 
 threads (§4); and, for each node `x` below `p`, `OForest.oblNode Ω x p`: `x` exists, its fuel is
 below its bound, and its piece.
 
-**Pieces.**  A node `x` below an obligation `c` holds some fuel `π` of its own above the fuel of
+Pieces.  A node `x` below an obligation `c` holds some fuel `π` of its own above the fuel of
 `c` (`OForest.oblPiece`).  Held fuel is a lower bound of the model's fuel (`osat_fuel_le`), so the
 piece witnesses that `x` has more fuel than `c`, and it keeps doing so when both lose fuel.  At a
 step of their owner (§5), `x` splits a unit off its piece, keeping exactly the old fuel of `c`,
@@ -64,7 +63,20 @@ and spends the unit on its own progress.  After the round, `x` still has at leas
 (`OForest.oblNode_step`, `OForest.oblNodes_stepped_pieces`, `OForest.oblNode_unstep`).  An owner
 change of a subtree works the same way (`OForest.oblNodeMoved`).
 
-**Creating and moving.**  A new obligation below `p` gets the owner of `p`.  Its model fuel is
+Fuel and measures.  Fuel is an ordinal, `Fuel := Ordinal.{1}`, and layers are the ordinals one
+universe below, `Layer := Ordinal.{0}` (`Lantana/Prelude/Ordinal.lean`).  The user gives fuel as
+a measure at a layer.  `Measure` (`Lantana/Algebra/Measure.lean`) is a syntax: the rank of an
+element for a well-founded relation (`embed`, written `⟪hwf, a⟫`), `ℵ` (`large`), the natural
+sum, the Jacobsthal product and power, and `▽` (`extend`).  `Measure.rep ℓ μ` reads `μ` at the
+layer `ℓ`, by well-founded recursion on the layer (`rep` is irreducible and used through its
+reduction lemmas `rep_large`, `rep_extend`, …): `ℵ` is `Ordinal.large`, above the ordinal types of
+all well-founded relations on types in `Type 0`, and `▽` at `ℓ` is
+`fairMeasureUb` of the supremum of all measures at the layers below `ℓ`, so that a measure at a
+higher layer dominates every measure at a lower one.  The model's fuel of `μ` units of user fuel
+at `ℓ` is `modelFuel ℓ μ`, which is `Measure.rep ℓ ((1 + ▽) * μ)`: each unit carries an extra `▽`
+(`Lantana/BaseLogic/Obligations/OPredsBase.lean`).
+
+Creating and moving.  A new obligation below `p` gets the owner of `p`.  Its model fuel is
 the user's fuel, an extra `▽`, and a piece, above the fuel of `p` if `p` is an obligation:
 `parLe p ℓ` then gives a witness of `p` at a layer at most `ℓ`, which bounds the fuel of `p` by
 a fuel at `ℓ` (`parLe_owner`).  A move of `k` below `p₂` costs one unit of fuel at a layer `ℓ`
@@ -156,7 +168,7 @@ The position `n` is the step index of the run: the physical round moves it from 
 the model updates in between keep it.
 
 The model update `mupd n P` (`|=[n]=>m P`) is the least fixpoint of `mupdPre n`: either `P` holds
-now, or the prover plays one round and the update continues.  In a round, given the model at any
+at once, or the prover plays one round and the update continues.  In a round, given the model at any
 view, the prover changes the obligations by `Obligations.StayOrStep` and names fresh ids `new`
 for new fairness witnesses; then, for every choice of witnesses, and of fairness witnesses that
 add `new` to the old ones (`FairWitnesses.Extends`), that the environment may make, it returns
@@ -226,8 +238,11 @@ they do not depend on the ghost layout of the model, which can change below the 
 The model update of the interface, `|={E₁,E₂}=>m P` (`mupd`), takes the history interpretation
 and runs a base model update at the history's position between two fancy updates
 (`mupdFancy`), keeping the history interpretation.  Its two core rules are `fupd_mupd` and
-`mupd_bind`; `Lantana/ProgramLogic/OblForestRules.lean` derives the others from them.  The forest
-operations are proved as base model updates at every position and lifted by `mupd_of_base`.
+`mupd_bind`; `Lantana/ProgramLogic/ModelUpdate.lean` derives the others from them.  The forest
+operations are proved as base model updates at every position and lifted by a lemma private to
+the interface's file (`mupd_of_base`).  The rules derived from the interface are in
+`ModelUpdate.lean`, `OblPredicates.lean`, `OblWitness.lean` and `OblForestRules.lean` of
+`Lantana/ProgramLogic/`.
 
 The last sections of the interface state what adequacy reads of the model, in terms of
 `Model.modelInterp`: the predicates of new threads (`Th.alloc_threads`), the runs of the
@@ -238,29 +253,30 @@ and that terminated and crashed threads own none.
 ## 8. The ghost state of obligations and witnesses
 
 The invariant `osat Ω` ties the pure map of obligations `Ω` to ghost state
-(`Lantana/BaseLogic/Model/OSat.lean`).  Each obligation `k` has three things:
+(`Lantana/BaseLogic/Obligations/OSat.lean`; the ghost state is `OSatGhost.lean` of the same
+directory).  Each obligation `k` has three things:
 
 - a persistent bound on its fuel, `OSat.bound k β`;
 - a state: assigned, with a fraction (`OSat.assigned k q`), or discharged, which is persistent
   (`OSat.discharged k`);
 - a bank of fuel.
 
-**The bank.**  The invariant holds the debt `OSat.supply k α 1`.  The cash in circulation,
+The bank.  The invariant holds the debt `OSat.supply k α 1`.  The cash in circulation,
 `OSat.fuel k a`, is at most `α`, and `α` is at most the bound and the model's fuel of the
 obligation.  Spending positive cash makes the obligation progress (`osat_progress_one`,
 `osat_progress`).
 
-**The owner.**  There is no ghost state for it.  The owner of an obligation is read from `Ω`,
+The owner.  There is no ghost state for it.  The owner of an obligation is read from `Ω`,
 so a change of owner is a change of `Ω` (`osat_progress_one_owner`).  `osat_chown_set` changes
-the owners of a subtree (`ChownRel`, `Lantana/BaseLogic/Forest.lean`), and `osat_progress_owner`
-is the progress round of a thread, which keeps the owners.
+the owners of a subtree (`ChownRel`, `Lantana/BaseLogic/Obligations/Forest.lean`), and
+`osat_progress_owner` is the progress round of a thread, which keeps the owners.
 
-**The states.**  They are one ghost map from `OblId` to `Bool`: `false` is assigned and `true`
+The states.  They are one ghost map from `OblId` to `Bool`: `false` is assigned and `true`
 is discharged.  Its authoritative part is in `osat`, which holds no fraction of the elements.
 
-**The names.**  The cells that hold fuel are in `Type 2`: the bound is `Agree (DiscreteO Fuel)`
+The names.  The cells that hold fuel are in `Type 2`: the bound is `Agree (DiscreteO Fuel)`
 and the bank is `Bank Fuel`.  A ghost map holds agreed values, not such cameras
-(`Lantana/BaseLogic/Ghost/Lib/GhostMap.lean`).  So each obligation gets ghost names of its own
+(`Lantana/BaseLogic/Ghost/GhostMap.lean`).  So each obligation gets ghost names of its own
 for them (`OblNames`, allocated with the obligation), and a persistent ghost map from `OblId` to
 `OblNames` records the names (`OSat.names`).  The cameras are in the ghost signature `G` by the
 fields `boundG : ElemG G (Agree (DiscreteO Fuel))` and `bankG : ElemG G (Bank Fuel)` of
@@ -269,10 +285,17 @@ fields `boundG : ElemG G (Agree (DiscreteO Fuel))` and `bankG : ElemG G (Bank Fu
 The authoritative maps of `osat` are existentially quantified and related to `Ω` pointwise
 (`OSatWf`).
 
-**The witnesses** follow the same pattern (`Lantana/BaseLogic/Model/OWit.lean`).  Every
+The witnesses follow the same pattern (`Lantana/BaseLogic/Obligations/OWit.lean`).  Every
 obligation has a witness with a persistent bound and credits, in the bounded-credit camera
 `BCred Fuel` (`Lantana/Algebra/BCred.lean`), under a ghost name of its own.  The invariant
 `owit W` holds credits `α ≥ b` for every assigned witness with bound `b`, so that credits can be
 split off whenever the witness makes progress.  For a discharged witness it holds
 `OSat.discharged k`.  The pure relation between obligations and witnesses is `OWitInv`
-(`Lantana/BaseLogic/ModelRel.lean`).
+(`Lantana/BaseLogic/Obligations/ModelRel.lean`).
+
+The bank `Bank Fuel` (`Lantana/Algebra/Bank.lean`) and the credits `BCred Fuel` are cameras over
+an ordered commutative monoid (`OCM`, `Lantana/Algebra/OCM.lean`): a linear order with Leibniz
+equality (the class extends `Std.IsLinearOrder`, `Std.LawfulOrderLT` and `Std.LawfulOrderMin`)
+and a commutative monoid operation, an `outParam` of the class, with `a ≤ add a b` and `add a`
+monotone.  The cameras are defined directly on the carrier, with `max` and `min` as join and
+meet.  At `Fuel` the operation is the natural sum `+ₕ`, not the ordinal sum `+`.
