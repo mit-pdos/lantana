@@ -686,7 +686,7 @@ with the crash registry:
    group at one position, and `leadsTo_of_groups` into "`T` leads to `B`" along a run on
    which groups succeed one another.
 5. The goal that a persistent resource can guarantee says "… or the group is over", not "…
-   or the crash is happening now".  A fact of the machine's runs, "a group ends only by its
+   or the crash happens at this position".  A fact of the machine's runs, "a group ends only by its
    crash", turns the first into the second (`leadsTo_or_powerOff_of_leadsTo_or_gen_lt` in
    ToyMach), and where crashes stop, the plain form follows
    (`eventually_leadsTo_of_leadsTo_or`).
