@@ -443,7 +443,7 @@ variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
   [TemporalInterp_gen Expr State Event PROP]
 
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
-    (|={E₁,E₂}=> P) ⊢ mupd (Expr := Expr) (State := State) E₁ E₂ P := by
+    (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=>m P := by
   unfold mupd
   iintro HP %h %n %σ %tp HT
   iapply fupd_mupdFancy
@@ -452,9 +452,7 @@ theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
   iframe HT HP
 
 theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
-    (P -∗ mupd (Expr := Expr) (State := State) E₂ E₃ Q) ⊢
-      mupd (Expr := Expr) (State := State) E₁ E₂ P -∗
-        mupd (Expr := Expr) (State := State) E₁ E₃ Q := by
+    (P -∗ |={E₂,E₃}=>m Q) ⊢ (|={E₁,E₂}=>m P) -∗ |={E₁,E₃}=>m Q := by
   unfold mupd mupdFancy
   iintro HPQ HP %h %n %σ %tp HT
   imod HP $$ %h %n %σ %tp HT with HP
@@ -468,7 +466,7 @@ theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
 /-- A base model update at every position is a model update at one mask: how the forest
 operations are lifted from their base forms. -/
 private theorem mupd_of_base (E : CoPset) (P : PROP) :
-    (∀ n, |=[n]=>m P) ⊢ mupd (Expr := Expr) (State := State) E E P := by
+    (∀ n, |=[n]=>m P) ⊢ |={E}=>m P := by
   unfold mupd mupdFancy
   iintro H %h %n %σ %tp HT
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
