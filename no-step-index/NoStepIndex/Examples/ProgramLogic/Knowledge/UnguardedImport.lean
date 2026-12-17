@@ -3,11 +3,11 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 /-! # Without the guard, a library and its callback prove anything
 
 The witness of a limit (`docs/two-foundations.md` §3): `Claims.valid_of_fupdLe` imports a
-judgment whose first step is against the ambient specification, after which its calls may run the
-licence; without that guard the import is unsound. A lower library that is the call `f #m` of its
-callback itself, in a family whose claim `m` is about the same call, makes every claim known for
-every `f` (`known_of_unguarded`); at `f = #0` the call is stuck, which adequacy refutes
-(`not_unguarded`).
+weakest precondition whose first step is against the ambient specification, after which its calls
+may run the licence; without that guard the import is unsound. A lower library that is the call
+`f #m` of its callback itself, in a family whose claim `m` is about the same call, makes every
+claim known for every `f` (`known_of_unguarded`); at `f = #0` the call is stuck, which adequacy
+refutes (`not_unguarded`).
 
 Main statements: `known_of_unguarded`, `not_unguarded`. -/
 
@@ -20,7 +20,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Knowledge.Reentrant (cbSpec)
+open Knowledge.Reentrant (callbackSpec)
 
 universe u
 
@@ -38,19 +38,21 @@ abbrev calls (d : K → PROP) (f : Val) : Claims PROP Nm K Exp Val Int where
 
 variable (S) in
 /-- The import without the guard: `Claims.valid_of_fupdLe` with the first step against `J₁`,
-the interface of the judgment after it, whose calls may run the licence of `G`. -/
+the call specification of the weakest precondition after it, whose calls may run the licence of
+`G`. -/
 def Unguarded {C : Type _} (A : Claims PROP Nm K Exp Val C) (J : CallSpec PROP Nm Exp Val) :
     Prop :=
   ∀ G c (J₁ : CallSpec PROP Nm Exp Val), J₁ ≤ A.relative J G →
     wpStep S (A.dec G) J₁ (fun a => pwp S (A.dec G) J₁ ⊥ a.1 a.2.1 a.2.2)
       (A.mask c, A.expr c, A.post G c) ⊢ A.valid S J G c
 
-/-- Without the guard every claim of the callback is known: the lower judgment is one call of the
-callback, from the claim itself, and the calls of the callback are runs of the licence. -/
+/-- Without the guard every claim of the callback is known: the lower weakest precondition is one
+call of the callback, from the claim itself, and the calls of the callback are runs of the
+licence. -/
 theorem known_of_unguarded {f : Val} (h : Unguarded S (calls d f) ∅) (m : Int) :
     ⊢ (calls d f).known S ∅ m := by
   refine Claims.known_cofix fun G _ hG => hG.trans ?_
-  refine Entails.trans ?_ (h G m (cbSpec G f) ?_)
+  refine Entails.trans ?_ (h G m (callbackSpec G f) ?_)
   · refine Entails.trans ?_ pwp_unfold.1
     iintro HG
     iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
@@ -71,11 +73,11 @@ theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (defaul
   cases EctxLanguage.baseStep_of_primStep hstep hsub
 
 /-- The import without the guard is unsound, at every decoder of every world with HeapLang's
-heap: it would make the stuck call `#0 #0` a closed judgment, which adequacy refutes
-(`pwp_adequacy_heap`). -/
-theorem not_unguarded {I : Type u} [Rank I] {G : Type} [UCMRA G] {GF : Type u → Type u}
+heap: it would prove a closed weakest precondition of the stuck call `#0 #0`, which adequacy
+refutes (`pwp_adequacy_heap`). -/
+theorem not_unguarded {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u → Type u}
     [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-    (d : Label I (HeapBase G) GF U → IProp I (HeapBase G) GF) :
+    (d : Label I (HeapBase M) GF U → IProp I (HeapBase M) GF) :
     ¬Unguarded NSet.univ (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|

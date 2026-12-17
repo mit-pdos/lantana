@@ -21,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Knowledge.KnotFactorial (factorial factorial_succ factV)
+open Knowledge.KnotFactorial (factorial factorial_succ fact)
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
@@ -34,7 +34,7 @@ abbrev factCell (l : Loc) : Code level := makeCell l Nat factCall
 /-- The factorial through the cell is known at every argument, from the handle of the cell: the
 recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
+    (factCell l).handle NSet.univ ⊢ World.known (factCall (fact l) n) := by
   refine theory.known_intro_pure_step
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   hl_norm
@@ -71,12 +71,12 @@ theorem factorial_known (l : Loc) (n : Nat) :
     rw [factorial_succ, Int.natCast_mul]
 
 theorem install_fact (l : Loc) :
-    l ↦ factV l ⊢
+    l ↦ fact l ⊢
       fupd domain (level.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
   iapply (factCell l).handle_alloc_self World.known NSet.infinite_univ
   iintro #H
-  iexists factV l
+  iexists fact l
   isplitl [Hl]
   · iexact Hl
   · imodintro
@@ -110,7 +110,7 @@ theorem factorial_main :
   iintro %l Hl
   hl_pures
   hl_bind
-  rw [← Knowledge.KnotFactorial.factV_def]
+  rw [← Knowledge.KnotFactorial.fact_def]
   iapply gwp_store $$ Hl
   iintro Hl
   hl_pures

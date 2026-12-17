@@ -4,14 +4,14 @@ import NoStepIndex.ProgramLogic.Combined.AtRank
 
 /-! # A task stored in the invariant it opens
 
-Claims at a level of the tower on HeapLang, with no formula language: the combination of
+Claims at a rank of the tower on HeapLang, with no formula language: the combination of
 `docs/two-foundations.md` §4 for programs, and the test of `Claims.AtRank.fits_known`. The cell
 `l`, under the invariant of the label `cell l` of rank `r`, holds a value `t` and `□ G t` at the
-knowledge `G` (`cellDec`); a task is what is known of the claims "`t #()` is safe" over the names
-below `Rank.succ r` (`isTask`). A task fits at `Rank.succ r` (`fits_isTask`), so it is the meaning
-of a label of rank `r`, while the handle does not fit at `r` (`floor_cellInv`): a specification
-that owns the handle is not a native body of rank `r`. The knot `λ _, (!#l) #()` is a task
-(`knot_isTask`); the task that stores itself needs coinduction for one claim
+knowledge `G` (`cellInterp`); a task is what is known of the claims "`t #()` is safe" over the
+names below `Rank.succ r` (`isTask`). A task fits at `Rank.succ r` (`fits_isTask`), so it is the
+interpretation of a label of rank `r`, while the handle does not fit at `r` (`floor_cellInv`): a
+specification that owns the handle is not a native body of rank `r`. The knot `λ _, (!#l) #()` is
+a task (`knot_isTask`); the task that stores itself needs coinduction for one claim
 (`storeSelf_isTask`); `main_safe` and `mainPar_safe` close them from the empty heap.
 
 Main statements: `floor_cellInv`, `knot_isTask`, `main_safe`, `mainPar_safe`. -/
@@ -29,78 +29,79 @@ open HeapLangNotation
 /-! ## The setting: cells holding claims of a knowledge -/
 
 /-- The labels of every rank: the cells; there is no native label. -/
-inductive CellLabel (_ : Type) where
+inductive CellU (_ : Type) where
   /-- The label of the cell `l`. -/
   | cell (l : Loc)
 
 /-- The ghost state: invariants whose labels are the cells. -/
-abbrev CellGF : Type → Type := Over CellLabel RegF
+abbrev CellGF : Type → Type := Over CellU RegF
 
 /-- The propositions of the example, over any base `B` with a heap. -/
-abbrev TProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B CellGF
+abbrev WProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B CellGF
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The interpretation at the knowledge `G`: the cell `l` holds a value `t` together with a
 persistent claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDec (G : Val → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
+abbrev cellInterp (G : Val → WProp I B) : (r : I) → LabelAt B CellGF CellU r → WProp I B
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
-theorem cellDec_decBelow {G : Val → TProp I B} {b : I} (hG : FitsAll b G) :
-    DecBelow (dec (cellDec G)) b :=
-  DecBelow.dec_of_fits fun _ u _ => by
-    cases u with
+theorem cellInterp_decBelow {G : Val → WProp I B} {b : I} (hG : FitsAll b G) :
+    DecBelow (dec (cellInterp G)) b :=
+  DecBelow.dec_of_fits fun _ x _ => by
+    cases x with
     | cell l => exact Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 omit [HeapIn Loc (Option Val) B] in
 /-- The invariant of the cell `l`: the label `cell l` at the rank `r`, in the namespace `N`. -/
-abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : TProp I B := invAt N r (CellLabel.cell l)
+abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : WProp I B := invAt N r (CellU.cell l)
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 
-theorem cellInv_alloc {G : Val → TProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
+theorem cellInv_alloc {G : Val → WProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
-    cellDec G r (.cell l) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) :=
-  invAt_alloc (CellLabel.cell l) hN hNS
+    cellInterp G r (.cell l) ⊢ fupd S (dec (cellInterp G)) E E (cellInv N r l) :=
+  invAt_alloc (CellU.cell l) hN hNS
 
-theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
+theorem cellInv_acc {G : Val → WProp I B} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
-      iprop(cellDec G r (.cell l) ∗
-        (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (CellLabel.cell l) hS hE
+    cellInv N r l ⊢ fupd S (dec (cellInterp G)) E (NSet.diff E (nspace r N))
+      iprop(cellInterp G r (.cell l) ∗
+        (cellInterp G r (.cell l) -∗
+          fupd S (dec (cellInterp G)) (NSet.diff E (nspace r N)) E emp)) :=
+  invAt_acc (CellU.cell l) hS hE
 
 omit [HeapIn Loc (Option Val) B] in
 /-- The floor at `r` of the handle of a cell of rank `r` is `False`: no proposition that fits
 at `r` and entails the handle holds, so no native body of rank `r` owns it (`floor_invAt`). -/
 theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) := floor_invAt
 
-/-! ## Tasks: what is known at the level `Rank.succ r` -/
+/-! ## Tasks: what is known at the rank `Rank.succ r` -/
 
-/-- The claims of the level `b`: a claim is a value `t`; it is about the call `t #()` at the mask
+/-- The claims of the rank `b`: a claim is a value `t`; it is about the call `t #()` at the mask
 `below b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
 projections.) -/
-abbrev tasks (b : I) : Claims (TProp I B) (IName I) (Label I B CellGF CellLabel) Exp Val Val where
-  dec G := dec (cellDec G)
+abbrev tasks (b : I) : Claims (WProp I B) (IName I) (Label I B CellGF CellU) Exp Val Val where
+  dec G := dec (cellInterp G)
   mask _ := below b
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
-theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtRank b where
-  fits_wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
+theorem tasks_atRank (b : I) : (tasks (B := B) b).AtRank b where
+  fits_wsat _ hG := haveI := cellInterp_decBelow hG; fits_wsat
   mask_subset _ := NSet.Subset.refl _
   fits_post _ _ _ _ := fits_true b
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
 
 /-- `t` is a task of the rank `r`: a claim that is known over the names below `Rank.succ r`. -/
-def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
+def isTask (r : I) (t : Val) : WProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
-abbrev taskDec (r : I) : Label I B CellGF CellLabel → TProp I B := dec (cellDec (isTask r))
+abbrev taskDec (r : I) : Label I B CellGF CellU → WProp I B := dec (cellInterp (isTask r))
 
 theorem fits_isTask : Fits (Rank.succ r) (isTask (B := B) r t) :=
-  (tasks_atLevel (Rank.succ r)).fits_known t
+  (tasks_atRank (Rank.succ r)).fits_known t
 
 theorem isTask_pwp :
     isTask (B := B) r t ⊢ pwp (below (Rank.succ r)) (taskDec r) ∅ ⊥ (below (Rank.succ r))
@@ -109,11 +110,11 @@ theorem isTask_pwp :
 
 /-! ## Running and storing the content of the cell -/
 
-theorem gwp_run_cell_of {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B}
-    (hrun : ∀ t, G t ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
+theorem gwp_run_cell_of {G : Val → WProp I B} {J : CallSpec (WProp I B) (IName I) Exp Val}
+    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B}
+    (hrun : ∀ t, G t ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True))) :
-    cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
+    cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
   hl_bind
@@ -130,13 +131,14 @@ theorem gwp_run_cell_of {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName
   iapply hrun
   iexact Ht
 
-/-- Running the content of the cell against any interface that contains "run a claim" at `G`:
+/-- Running the content of the cell against any call specification that contains the licence of
+`G`:
 all that is known of the claim `G t` read from the cell is that it can be run
 (`Claims.gwp_run_post`). -/
-theorem gwp_run_cell {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
+theorem gwp_run_cell {G : Val → WProp I B} {J : CallSpec (WProp I B) (IName I) Exp Val}
     (hJ : (tasks (Rank.succ r)).licence G ≤ J)
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} :
-    cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
+    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B} :
+    cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ =>
     (tasks (Rank.succ r)).gwp_run_post hJ (NSet.Subset.refl _) rfl
@@ -146,55 +148,55 @@ theorem run_cell_pwp :
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => isTask_pwp
 
-theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N) :
-    iprop(l ↦ w ∗ □ isTask (B := B) r w) ⊢
+theorem cellInv_alloc_task {E : NSet (IName I)} (hN : NSet.Infinite N) :
+    iprop(l ↦ t ∗ □ isTask (B := B) r t) ⊢
       fupd (below (Rank.succ r)) (taskDec r) E E (cellInv N r l) :=
-  (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTask r t)) w).trans
+  (exists_intro (Ψ := fun t' => iprop(l ↦ t' ∗ □ isTask r t')) t).trans
     (cellInv_alloc hN (nspace_subset_below (Rank.lt_succ r)))
 
-theorem gwp_store_task {w : Val} {J : CallSpec (TProp I B) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
-    ⊢ cellInv N r l -∗ □ isTask r w -∗ Φ hl_val(#()) -∗
-      gwp (below (Rank.succ r)) (taskDec r) J r' g' (below (Rank.succ r)) hl(#l ← v(&w)) Φ := by
-  iintro #Hinv #Hw HΦ
+theorem gwp_store_task {J : CallSpec (WProp I B) (IName I) Exp Val}
+    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B} {Φ : Val → WProp I B} :
+    ⊢ cellInv N r l -∗ □ isTask r t -∗ Φ hl_val(#()) -∗
+      gwp (below (Rank.succ r)) (taskDec r) J X Y (below (Rank.succ r)) hl(#l ← v(&t)) Φ := by
+  iintro #Hinv #Ht HΦ
   imod cellInv_acc (G := isTask r) (nspace_subset_below (Rank.lt_succ r))
-    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
+    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t', Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
-  · iexists w
+  · iexists t
     isplitl [Hl]
     · iexact Hl
-    · iexact Hw
+    · iexact Ht
   imodintro
   iexact HΦ
 
 /-! ## Three tasks -/
 
 /-- The knot: the task that runs whatever task the cell `l` holds. -/
-def knotV (l : Loc) : Val := hl_val(λ _, (!#l) #())
+def knot (l : Loc) : Val := hl_val(λ _, (!#l) #())
 
 /-- The task that stores itself into the cell `l`. -/
-def storeSelfV (l : Loc) : Val := hl_val(rec f _ := #l ← f)
+def storeSelf (l : Loc) : Val := hl_val(rec f _ := #l ← f)
 
 /-- The task that does nothing. -/
-def skipV : Val := hl_val(λ _, #())
+def skip : Val := hl_val(λ _, #())
 
-theorem knotV_def : knotV l = hl_val(λ _, (!#l) #()) := rfl
+theorem knot_def : knot l = hl_val(λ _, (!#l) #()) := rfl
 
-theorem storeSelfV_def : storeSelfV l = hl_val(rec f _ := #l ← f) := rfl
+theorem storeSelf_def : storeSelf l = hl_val(rec f _ := #l ← f) := rfl
 
 /-- The knot is a task, from the handle of the cell: after the β-step it runs the content of the
 cell (`gwp_run_cell`), whatever it is. -/
-theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
+theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knot l) :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl((!#l) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun _ _ => gwp_run_cell CallSpec.le_union_left
 
 /-- The self-storing task is a task, by coinduction for one claim (`Claims.known_cofix_pure_step`):
 the claim that closes the invariant after the store is the one being proved. -/
-theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) := by
-  refine (tasks (Rank.succ r)).known_cofix_pure_step (e' := hl(#l ← v(&(storeSelfV l))))
+theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelf l) := by
+  refine (tasks (Rank.succ r)).known_cofix_pure_step (e' := hl(#l ← v(&(storeSelf l))))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hP => ?_
   iintro #Hinv
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
@@ -202,7 +204,7 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) :=
   iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
-  · iexists storeSelfV l
+  · iexists storeSelf l
     isplitl [Hl]
     · iexact Hl
     · imodintro
@@ -211,7 +213,7 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) :=
   imodintro
   itrivial
 
-theorem skip_isTask : ⊢ isTask (B := B) r skipV :=
+theorem skip_isTask : ⊢ isTask (B := B) r skip :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
@@ -220,7 +222,7 @@ theorem skip_isTask : ⊢ isTask (B := B) r skipV :=
 
 /-- Allocate a cell holding `skip`, store the knot into it, and run the cell's content: a loop
 through the store. -/
-def main : Exp := hl(let l := ref(v(&skipV)); l ← (λ _, (!l) #()); (!l) #())
+def main : Exp := hl(let l := ref(v(&skip)); l ← (λ _, (!l) #()); (!l) #())
 
 theorem main_pwp (hN : NSet.Infinite N) :
     ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) main
@@ -236,7 +238,7 @@ theorem main_pwp (hN : NSet.Infinite N) :
     · imodintro
       iapply skip_isTask
   hl_bind
-  rw [← knotV_def]
+  rw [← knot_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
     iapply knot_isTask
@@ -258,14 +260,14 @@ theorem main_safe (es' : List Exp) (σ' : State)
 
 /-- A thread that keeps storing tasks into the cell `l`: the self-storing task, then the knot,
 for ever. -/
-def storerV : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ _, (!l) #()); loop l)
+def storer : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ _, (!l) #()); loop l)
 
 /-- The coinduction hypothesis of the storer: its call at the cell `l`. -/
 abbrev storerHyp (N : Name → Prop) (r : I) (l : Loc) :
-    NSet (IName I) × Exp × (Val → TProp I B) → TProp I B := fun a =>
-  iprop(⌜a = (below (Rank.succ r), hl(v(&storerV) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
+    NSet (IName I) × Exp × (Val → WProp I B) → WProp I B := fun a =>
+  iprop(⌜a = (below (Rank.succ r), hl(v(&storer) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
 
-theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I B)) :
+theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → WProp I B)) :
     storerHyp N r l a ⊢
       pwp (below (Rank.succ r)) (taskDec r) ∅ (storerHyp N r l) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hinv⟩
@@ -273,14 +275,14 @@ theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I B)) :
   hl_rec_release
   hl_pures
   hl_bind
-  rw [← storeSelfV_def]
+  rw [← storeSelf_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
     iapply storeSelf_isTask
     iexact Hinv
   hl_pures
   hl_bind
-  rw [← knotV_def]
+  rw [← knot_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
     iapply knot_isTask
@@ -293,7 +295,7 @@ theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I B)) :
 
 theorem storer_pwp :
     cellInv N r l ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r))
-      hl(v(&storerV) #l) (fun _ => iprop(True)) := by
+      hl(v(&storer) #l) (fun _ => iprop(True)) := by
   iintro #Hinv
   iapply pwp_pcoind (storerHyp_pwp (N := N) (r := r) (l := l))
   isplitr
@@ -301,7 +303,7 @@ theorem storer_pwp :
   · iexact Hinv
 
 /-- Allocate a cell holding `skip`, fork the storer on it, and run the cell's content. -/
-def mainPar : Exp := hl(let l := ref(v(&skipV)); fork(v(&storerV) l); (!l) #())
+def mainPar : Exp := hl(let l := ref(v(&skip)); fork(v(&storer) l); (!l) #())
 
 theorem mainPar_pwp (hN : NSet.Infinite N) :
     ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) mainPar

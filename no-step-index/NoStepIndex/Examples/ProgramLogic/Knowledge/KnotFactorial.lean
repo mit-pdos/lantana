@@ -3,15 +3,15 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 /-! # Landin's knot computing the factorial
 
 Claims with an argument and a functional postcondition, closed both ways on one program
-(`docs/consistent-knowledge.md` §2.2). `factV l` calls whatever the cell `l` holds; `main` stores
+(`docs/consistent-knowledge.md` §2.2). `fact l` calls whatever the cell `l` holds; `main` stores
 it into the cell and calls it at `#5`. The cell, its labels and its handle are those of
 `Examples/ProgramLogic/Knowledge/StoredTask.lean`. Partial correctness by the guard, with no
-induction on `n` (`fact_isFact`, `main_result`), also for the knot `λ n, (!#l) n` (`knot_isFact`);
+induction on `n` (`fact_isFact`, `main_safe`), also for the knot `λ n, (!#l) n` (`knot_isFact`);
 total correctness by the order on the argument, which excludes the knot (`fact_isFactT`,
 `main_total`). The invariant is allocated after the store, from a body that uses its own handle
 (`cellInv_alloc_self`), so no initial function with claims is needed.
 
-Main statements: `fact_isFact`, `knot_isFact`, `main_result`, `main_total`. -/
+Main statements: `fact_isFact`, `knot_isFact`, `main_safe`, `main_total`. -/
 
 noncomputable section
 
@@ -22,7 +22,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Knowledge.StoredTask (CellLabel CellGF TProp cellInv)
+open Knowledge.StoredTask (CellU CellGF WProp cellInv)
 
 /-! ## The factorial -/
 
@@ -40,31 +40,32 @@ variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 /-- The interpretation at the knowledge `G`: the cell `l` holds a value `f` together with the
 persistent claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
 existential.) -/
-abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
+abbrev cellInterp (G : Val × Nat → WProp I B) : (r : I) → LabelAt B CellGF CellU r → WProp I B
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
 
-theorem cellDec_decBelow {G : Val × Nat → TProp I B} {b : I} (hG : FitsAll b G) :
-    DecBelow (dec (cellDec G)) b :=
-  DecBelow.dec_of_fits fun _ u _ => by
-    cases u with
+theorem cellInterp_decBelow {G : Val × Nat → WProp I B} {b : I} (hG : FitsAll b G) :
+    DecBelow (dec (cellInterp G)) b :=
+  DecBelow.dec_of_fits fun _ x _ => by
+    cases x with
     | cell l => exact Fits.exists fun f =>
         (fits_pointsTo _ _ _).sep (Fits.forall fun n => hG (f, n)).intuitionistically
 
 variable {N : Name → Prop} {r : I} {l : Loc} {f : Val} {n : Nat}
 
-theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
+theorem cellInv_acc {G : Val × Nat → WProp I B} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
-      iprop(cellDec G r (.cell l) ∗
-        (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (CellLabel.cell l) hS hE
+    cellInv N r l ⊢ fupd S (dec (cellInterp G)) E (NSet.diff E (nspace r N))
+      iprop(cellInterp G r (.cell l) ∗
+        (cellInterp G r (.cell l) -∗
+          fupd S (dec (cellInterp G)) (NSet.diff E (nspace r N)) E emp)) :=
+  invAt_acc (CellU.cell l) hS hE
 
-theorem cellInv_alloc_self {G : Val × Nat → TProp I B} {E : NSet (IName I)}
+theorem cellInv_alloc_self {G : Val × Nat → WProp I B} {E : NSet (IName I)}
     (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
-      fupd (below (Rank.succ r)) (dec (cellDec G)) E E (cellInv N r l) := by
+      fupd (below (Rank.succ r)) (dec (cellInterp G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply invAt_alloc_self (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
+  iapply invAt_alloc_self (CellU.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
   iexists f
   isplitl [Hl]
@@ -72,10 +73,10 @@ theorem cellInv_alloc_self {G : Val × Nat → TProp I B} {E : NSet (IName I)}
   · iapply Hf
     iexact Hinv
 
-theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
+theorem gwp_load_cell {G : Val × Nat → WProp I B} {J : CallSpec (WProp I B) (IName I) Exp Val}
+    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B} {Φ : Val → WProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
-      gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r)) hl(!#l) Φ := by
+      gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
@@ -90,40 +91,40 @@ theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : CallSpec (TProp I B) (
   iapply HΦ
   iexact Hf
 
-/-! ## The claims: what is known at the level `Rank.succ r` -/
+/-! ## The claims: what is known at the rank `Rank.succ r` -/
 
-/-- The claims of the level `b`: a claim is a pair `(f, n)` of a value and an argument; it is
+/-- The claims of the rank `b`: a claim is a pair `(f, n)` of a value and an argument; it is
 about the call `f #n` at the mask `below b`, with the postcondition that the call returns
 `#(factorial n)`. (An `abbrev`, so that the proof mode sees the projections.) -/
 abbrev factClaims (b : I) :
-    Claims (TProp I B) (IName I) (Label I B CellGF CellLabel) Exp Val (Val × Nat) where
-  dec G := dec (cellDec G)
+    Claims (WProp I B) (IName I) (Label I B CellGF CellU) Exp Val (Val × Nat) where
+  dec G := dec (cellInterp G)
   mask _ := below b
   expr c := hl(v(&c.1) #(c.2))
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
-theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtRank b where
-  fits_wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
+theorem factClaims_atRank (b : I) : (factClaims (B := B) b).AtRank b where
+  fits_wsat _ hG := haveI := cellInterp_decBelow hG; fits_wsat
   mask_subset _ := NSet.Subset.refl _
   fits_post _ _ _ _ := fits_pure b _
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
 
-/-- The knowledge of the development: what is known at the level `Rank.succ r`, over the names below
+/-- The knowledge of the development: what is known at the rank `Rank.succ r`, over the names below
 `Rank.succ r`. -/
-def factKnow (r : I) : Val × Nat → TProp I B :=
+def factKnow (r : I) : Val × Nat → WProp I B :=
   (factClaims (Rank.succ r)).known (below (Rank.succ r)) ∅
 
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
-abbrev isFact (r : I) (f : Val) (n : Nat) : TProp I B := factKnow r (f, n)
+abbrev isFact (r : I) (f : Val) (n : Nat) : WProp I B := factKnow r (f, n)
 
 /-- The decoder of the development: the cell holds a function with its claims at every
 argument. -/
-abbrev factDec (r : I) : Label I B CellGF CellLabel → TProp I B := dec (cellDec (factKnow r))
+abbrev factDec (r : I) : Label I B CellGF CellU → WProp I B := dec (cellInterp (factKnow r))
 
 theorem fits_isFact : Fits (Rank.succ r) (isFact (B := B) r f n) :=
-  (factClaims_atLevel (Rank.succ r)).fits_known (f, n)
+  (factClaims_atRank (Rank.succ r)).fits_known (f, n)
 
 theorem isFact_pwp :
     isFact (B := B) r f n ⊢ pwp (below (Rank.succ r)) (factDec r) ∅ ⊥ (below (Rank.succ r))
@@ -134,14 +135,14 @@ theorem isFact_pwp :
 
 /-- The factorial through the cell `l`: the recursive call is a call of the content of the
 cell. -/
-def factV (l : Loc) : Val := hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1))
+def fact (l : Loc) : Val := hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1))
 
-theorem factV_def : factV l = hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1)) := rfl
+theorem fact_def : fact l = hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1)) := rfl
 
-/-- `factV l` computes the factorial, from the handle of the cell, with no induction on the
+/-- `fact l` computes the factorial, from the handle of the cell, with no induction on the
 argument (`Claims.known_intro_pure_step`): at `k + 1` it runs the claim `(f', k)` of whatever the
 cell holds (`Claims.gwp_run`). -/
-theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
+theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (fact l) n := by
   refine (factClaims (Rank.succ r)).known_intro_pure_step
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   hl_norm
@@ -172,12 +173,12 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     rw [factorial_succ, Int.natCast_mul]
 
 /-- The knot: the function that calls the content of the cell `l` at its own argument. -/
-def knotV (l : Loc) : Val := hl_val(λ n, (!#l) n)
+def knot (l : Loc) : Val := hl_val(λ n, (!#l) n)
 
 /-- Partial correctness is not termination: the knot has every claim of the factorial, from the
 handle of the cell, by running the claim of what it reads (`Claims.gwp_run_post`); stored in the
 cell and called, it diverges. -/
-theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
+theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knot l) n := by
   refine (factClaims (Rank.succ r)).known_intro_pure_step
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   hl_norm
@@ -207,7 +208,7 @@ theorem main_pwp (hN : NSet.Infinite N) :
   iintro %l Hl
   hl_pures
   hl_bind
-  rw [← factV_def]
+  rw [← fact_def]
   iapply gwp_store $$ Hl
   iintro Hl
   hl_pures
@@ -235,7 +236,7 @@ theorem main_pwp (hN : NSet.Infinite N) :
 
 /-- From the empty heap, no thread of `main` gets stuck, and if the main thread returns a value,
 it is `#120` (`pwp_adequacy_heap`, with the cell at the rank `0`). -/
-theorem main_result (es' : List Exp) (σ' : State)
+theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#120) :=
   pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
@@ -251,28 +252,28 @@ def factLt (c c' : Val × Nat) : Prop := c.2 < c'.2
 theorem factLt_wf : WellFounded factLt := (measure (Prod.snd : Val × Nat → Nat)).wf
 
 /-- The knowledge of the development of total correctness: what is known of total correctness at
-the level `Rank.succ r`, for the order by the argument. -/
-def factKnowT (r : I) : Val × Nat → TProp I B :=
+the rank `Rank.succ r`, for the order by the argument. -/
+def factKnowT (r : I) : Val × Nat → WProp I B :=
   (factClaims (Rank.succ r)).tknown factLt (below (Rank.succ r))
 
 /-- `f` computes the factorial at `n` and terminates, at the rank `r`: the claim `(f, n)` of the
 knowledge of total correctness. -/
-abbrev isFactT (r : I) (f : Val) (n : Nat) : TProp I B := factKnowT r (f, n)
+abbrev isFactT (r : I) (f : Val) (n : Nat) : WProp I B := factKnowT r (f, n)
 
 /-- The decoder of the development of total correctness. -/
-abbrev factDecT (r : I) : Label I B CellGF CellLabel → TProp I B := dec (cellDec (factKnowT r))
+abbrev factDecT (r : I) : Label I B CellGF CellU → WProp I B := dec (cellInterp (factKnowT r))
 
 theorem fits_isFactT : Fits (Rank.succ r) (isFactT (B := B) r f n) :=
-  (factClaims_atLevel (Rank.succ r)).fits_tknown (f, n)
+  (factClaims_atRank (Rank.succ r)).fits_tknown (f, n)
 
 theorem isFactT_twp :
     isFactT (B := B) r f n ⊢ twp (below (Rank.succ r)) (factDecT r) (below (Rank.succ r))
       hl(v(&f) #(n)) (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
   Claims.tknown_total factLt_wf (f, n)
 
-theorem twp_load_cell {G : Val × Nat → TProp I B} {Φ : Val → TProp I B} :
+theorem twp_load_cell {G : Val × Nat → WProp I B} {Φ : Val → WProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
-      twp (below (Rank.succ r)) (dec (cellDec G)) (below (Rank.succ r)) hl(!#l) Φ := by
+      twp (below (Rank.succ r)) (dec (cellInterp G)) (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
@@ -287,9 +288,9 @@ theorem twp_load_cell {G : Val × Nat → TProp I B} {Φ : Val → TProp I B} :
   iapply HΦ
   iexact Hf
 
-/-- `factV l` computes the factorial and terminates, from the handle of the cell
-(`Claims.tknown_intro`): the claim `(f', k)` it runs at `k + 1` is below `(factV l, k + 1)`. -/
-theorem fact_isFactT : cellInv N r l ⊢ isFactT (B := B) r (factV l) n := by
+/-- `fact l` computes the factorial and terminates, from the handle of the cell
+(`Claims.tknown_intro`): the claim `(f', k)` it runs at `k + 1` is below `(fact l, k + 1)`. -/
+theorem fact_isFactT : cellInv N r l ⊢ isFactT (B := B) r (fact l) n := by
   refine Claims.tknown_intro fun G _ hrun => ?_
   iintro #Hinv
   hl_rec
@@ -327,7 +328,7 @@ theorem main_twp (hN : NSet.Infinite N) :
   iintro %l Hl
   hl_pures
   hl_bind
-  rw [← factV_def]
+  rw [← fact_def]
   iapply twp_store $$ Hl
   iintro Hl
   hl_pures

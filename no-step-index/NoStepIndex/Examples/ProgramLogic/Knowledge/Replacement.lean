@@ -19,27 +19,27 @@ variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
   {J : CallSpec PROP Nm Expr Val}
 
 /-- A negative position is deposited with no bridge: `Claims.negative` at one claim. -/
-example {c : C} (X : PROP) :
-    (A.plain S J (A.known S J) c -∗ X) ⊢ (A.known S J c -∗ X) :=
-  Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ X))
-    (Moves.wand (Moves.claim rfl) (Moves.const X)) fun _ h => h
+example {c : C} (Q : PROP) :
+    (A.plain S J (A.known S J) c -∗ Q) ⊢ (A.known S J c -∗ Q) :=
+  Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ Q))
+    (Moves.wand (Moves.claim rfl) (Moves.const Q)) fun _ h => h
 
 /-- A wand between two claims is deposited with a bridge at its output only (`Claims.deposit`):
 its input is negative, its output positive. -/
-example {a b : C} (h : A.plain S J (A.known S J) b ⊢ A.known S J b) :
-    (A.plain S J (A.known S J) a -∗ A.plain S J (A.known S J) b) ⊢
-      (A.known S J a -∗ A.known S J b) :=
-  Claims.deposit (s := ⟨(· = b), (· = a)⟩) (P := fun G => iprop(G a -∗ G b))
+example {c c' : C} (h : A.plain S J (A.known S J) c' ⊢ A.known S J c') :
+    (A.plain S J (A.known S J) c -∗ A.plain S J (A.known S J) c') ⊢
+      (A.known S J c -∗ A.known S J c') :=
+  Claims.deposit (s := ⟨(· = c'), (· = c)⟩) (P := fun G => iprop(G c -∗ G c'))
     (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
 
 /-- `Claims.mixed_elim` is two moves, `Claims.positive` at the output and `Moves.elim` at the
-input: two, since `a` and `b` may be one claim, in both positions. -/
-example {a b : C} {D : PROP} (h : D ⊢ A.known S J a) :
-    (A.known S J a -∗ A.known S J b) ⊢ (D -∗ A.plain S J (A.known S J) b) :=
-  (Claims.positive (s := ⟨(· = b), fun _ => False⟩) (P := fun G => iprop(A.known S J a -∗ G b))
+input: two, since `c` and `c'` may be one claim, in both positions. -/
+example {c c' : C} {Q : PROP} (h : Q ⊢ A.known S J c) :
+    (A.known S J c -∗ A.known S J c') ⊢ (Q -∗ A.plain S J (A.known S J) c') :=
+  (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known S J c -∗ G c'))
       (Moves.wand (Moves.const _) (Moves.claim rfl)) fun _ h => h).trans <|
-    Moves.elim (s := ⟨fun _ => False, (· = a)⟩) (G' := fun _ => D)
-      (P := fun G => iprop(G a -∗ A.plain S J (A.known S J) b))
+    Moves.elim (s := ⟨fun _ => False, (· = c)⟩) (G' := fun _ => Q)
+      (P := fun G => iprop(G c -∗ A.plain S J (A.known S J) c'))
       (Moves.wand (Moves.claim rfl) (Moves.const _)) (fun _ h => h.elim) fun _ hc => hc ▸ h
 
 end Knowledge.Replacement
