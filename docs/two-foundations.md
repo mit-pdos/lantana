@@ -1621,7 +1621,6 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | weakest precondition | `gwp`, with coinduction hypotheses, and `pwp`, without, of partial correctness; `twp`, of total correctness; each over a domain and a decoder, against a call specification |
 | call specification | the specification of the operations that a program uses without implementing them: a call at a mask, its precondition and the values it returns, with four laws (`CallSpec`, letter `J`); a step of the weakest precondition is a step of the program or a call of its specification in an evaluation context (`CallSpec.call`); the union `J' ∪ J` has the calls of both, and a closed program is against the empty one |
 | program parameters | the state interpretation and the postcondition of forked threads that the program logic takes (`ProgramG`); `ProgramRank` gives a rank at which they fit |
-
 | program, stored program | an expression of the language; a stored program is one that a claim or an invariant holds |
 | ambient call specification | what the stored programs of the claims call and their knowledge does not implement; claims are valid against it |
 | licence | the call specification "run a claim" at a knowledge `G`: from `G c`, the expression of `c` returns values that satisfy its postcondition (`Claims.licence`, `callsLicence`) |
@@ -1663,7 +1662,6 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | the core | the modules that are not examples, imported by `NoStepIndex/Core.lean` |
 
 **Letters.** One letter per kind of object, in the Lean files and here.
-
 
 | Kind | Letter |
 |---|---|
