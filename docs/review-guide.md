@@ -195,7 +195,7 @@ libraries (`Ghost/`), the obligation model (`Obligations/`, `docs/model.md`) and
 |---|--:|---|
 | `BaseLogic.lean` | 29 | The base logic: ghost state, the fancy update, invariants and the obligation model |
 
-## `ProgramLogic` (32 files, 10471 lines)
+## `ProgramLogic` (32 files, 10485 lines)
 
 <!-- prose -->
 Languages and configurations, the obligation-forest interface, `lWP` with its coinduction, call
@@ -234,11 +234,11 @@ world, `Knowledge/` the claims about code and `Combined/` the claims in the towe
 | `Knowledge.lean` | 10 | Claims: code stored at a knowledge, what is known, and a family read along a key |
 | `Combined.lean` | 11 | Claims in the tower of worlds: at a rank, stored by a world, and as formulas |
 
-### `Lantana/ProgramLogic/Knowledge/` (2 files, 418 lines)
+### `Lantana/ProgramLogic/Knowledge/` (2 files, 432 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Claims.lean` | 321 | Claims: code stored at a knowledge |
+| `Claims.lean` | 335 | Claims: code stored at a knowledge |
 | `Along.lean` | 97 | A family of claims read along a key |
 
 ### `Lantana/` (1 file, 32 lines)
@@ -348,7 +348,7 @@ Budgets, generic in the language: specifications that ask a unit in place of a m
 |---|--:|---|
 | `Core.lean` | 21 | The budget framework |
 
-## `HeapLang` (91 files, 25926 lines)
+## `HeapLang` (92 files, 25941 lines)
 
 <!-- prose -->
 The language, its laws and step tactics; the case studies in `Lantana/HeapLang/Examples/`, read
@@ -356,20 +356,21 @@ from `Flag` and `FlagFork`; the budget framework for HeapLang and the budgeted c
 studies.
 <!-- end prose -->
 
-### `Lantana/HeapLang/` (10 files, 3497 lines)
+### `Lantana/HeapLang/` (11 files, 3647 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Syntax.lean` | 460 | HeapLang: syntax |
+| `Syntax.lean` | 471 | HeapLang: syntax |
 | `Notation.lean` | 521 | HeapLang: program notation |
-| `Semantics.lean` | 452 | HeapLang: semantics |
+| `Semantics.lean` | 461 | HeapLang: semantics |
 | `Instances.lean` | 280 | HeapLang: the language instance and its class instances |
 | `Fairness.lean` | 135 | Fair choices of HeapLang |
-| `PrimitiveLaws.lean` | 871 | The program logic of HeapLang: ghost state, assertions, primitive laws |
+| `PrimitiveLaws.lean` | 890 | The program logic of HeapLang: ghost state, assertions, primitive laws |
+| `Adequacy.lean` | 81 | HeapLang's ghost state for adequacy |
 | `ProofMode.lean` | 622 | Proof-mode support for HeapLang: the step tactics |
-| `Ranks.lean` | 42 | HeapLang in the tower |
-| `TemporalLaws.lean` | 71 | The temporal laws of HeapLang |
-| `Examples.lean` | 43 | The examples of HeapLang: the case studies of the paper, their clients and their libraries |
+| `TemporalLaws.lean` | 76 | The temporal laws of HeapLang |
+| `Ranks.lean` | 60 | HeapLang in the tower |
+| `Examples.lean` | 50 | The examples of HeapLang: the case studies of the paper, their clients and their libraries |
 
 ### `Lantana/Budget/HeapLang/` (3 files, 483 lines)
 
@@ -379,52 +380,52 @@ studies.
 | `ProofMode.lean` | 393 | Proof-mode support for the gas of HeapLang code |
 | `Examples.lean` | 34 | The examples of HeapLang with units in place of measures |
 
-### `Lantana/HeapLang/Examples/` (36 files, 9370 lines)
+### `Lantana/HeapLang/Examples/` (36 files, 9269 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Cameras.lean` | 146 | The cameras of the examples |
+| `Cameras.lean` | 90 | The cameras of the examples |
 | `ExtendedInt.lean` | 120 | Integers extended with `±∞` |
 | `Flag.lean` | 472 | The flag |
-| `Lib.lean` | 105 | Lemmas shared by the examples |
-| `FlagStable.lean` | 439 | The stable flag |
+| `Lib.lean` | 84 | Lemmas shared by the examples |
+| `FlagStable.lean` | 443 | The stable flag |
 | `Nondet.lean` | 286 | Nested waits to a nondeterministic depth |
 | `Task.lean` | 71 | Stored tasks |
-| `FlagSpec.lean` | 124 | What a client knows of a flag |
+| `FlagSpec.lean` | 129 | What a client knows of a flag |
 | `TaskClaims.lean` | 100 | Stored tasks as known claims |
-| `Handoff.lean` | 419 | A handoff cell |
+| `Handoff.lean` | 409 | A handoff cell |
 | `TicketLock2.lean` | 22 | A starvation-free ticket lock |
 | `TicketLock.lean` | 21 | A ticket lock that can be deleted |
 | `TicketLock2Iface.lean` | 181 | The starvation-free ticket lock as a library of operations |
-| `TicketLockMono.lean` | 512 | The ticket lock whose guarantee records that `next` never decreases |
+| `TicketLockMono.lean` | 504 | The ticket lock whose guarantee records that `next` never decreases |
 | `Queue.lean` | 22 | A queue protected by a ticket lock, whose elements carry obligations |
-| `TaskQueue.lean` | 569 | A task queue, run by a forked worker thread |
-| `World.lean` | 86 | A closed world for the examples |
-| `CertDischarge.lean` | 330 | A discharge in the pre-step modality, with nested structures |
+| `TaskQueue.lean` | 561 | A task queue, run by a forked worker thread |
+| `World.lean` | 74 | A closed world for the examples |
+| `CertDischarge.lean` | 341 | A discharge in the pre-step modality, with nested structures |
 | `FlagClient.lean` | 396 | A client of the flag: one thread sets it, another waits for it |
-| `FlagFork.lean` | 352 | A flag set by a forked thread |
+| `FlagFork.lean` | 351 | A flag set by a forked thread |
 | `HandoffClient.lean` | 487 | A client of the handoff |
 | `NonstrictMove.lean` | 206 | A move below an obligation of the same layer is unsound |
 | `Paradox.lean` | 443 | The no-fuel rule and two loops |
-| `QueueEnvelope.lean` | 184 | The task queue over an envelope of stored claims |
-| `TaskQueueClient.lean` | 602 | A client of the task queue: a reentrant task |
-| `TicketLock2Client.lean` | 336 | A client of the starvation-free ticket lock |
+| `QueueEnvelope.lean` | 201 | The task queue over an envelope of stored claims |
+| `TaskQueueClient.lean` | 604 | A client of the task queue: a reentrant task |
+| `TicketLock2Client.lean` | 331 | A client of the starvation-free ticket lock |
 | `Coin.lean` | 298 | A thread that waits for a fair coin |
 | `FlagStableClient.lean` | 74 | A client of the stable flag: one thread sets it, another waits for it |
 | `HandoffFlagStableClient.lean` | 72 | A client of the handoff over the stable flag |
 | `QueueClaims.lean` | 73 | The task queue with known claims |
-| `QueueClient.lean` | 641 | The reentrant client of the task queue, at a knowledge of its tasks |
-| `TaskQueueFlagStableClient.lean` | 81 | A client of the task queue over the stable flag |
-| `TicketLock2IfaceClient.lean` | 295 | The client of the ticket lock through the lock's specification |
+| `QueueClient.lean` | 647 | The reentrant client of the task queue, at a knowledge of its tasks |
+| `TaskQueueFlagStableClient.lean` | 73 | A client of the task queue over the stable flag |
+| `TicketLock2IfaceClient.lean` | 288 | The client of the ticket lock through the lock's specification |
 | `QueueClaimsClient.lean` | 206 | The reentrant client of the task queue, with known claims |
-| `QueueProviders.lean` | 236 | The task queue with providers that only submit |
-| `TicketLock2IfaceContended.lean` | 363 | A contended client of the ticket lock through the lock's specification |
+| `QueueProviders.lean` | 233 | The task queue with providers that only submit |
+| `TicketLock2IfaceContended.lean` | 356 | A contended client of the ticket lock through the lock's specification |
 
-### `Lantana/` (1 file, 23 lines)
+### `Lantana/` (1 file, 24 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `HeapLang.lean` | 23 | HeapLang |
+| `HeapLang.lean` | 24 | HeapLang |
 
 ### `Lantana/Budget/` (1 file, 15 lines)
 
@@ -432,7 +433,7 @@ studies.
 |---|--:|---|
 | `HeapLang.lean` | 15 | The budget framework for HeapLang |
 
-### `Lantana/Budget/HeapLang/Examples/` (26 files, 6948 lines)
+### `Lantana/Budget/HeapLang/Examples/` (26 files, 6925 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
@@ -448,36 +449,36 @@ studies.
 | `TicketLock2Iface.lean` | 180 | The starvation-free ticket lock as a library of operations, with units |
 | `TicketLock.lean` | 22 | A ticket lock that can be deleted, with units |
 | `Queue.lean` | 811 | A queue protected by a ticket lock, with units |
-| `TicketLockMono.lean` | 241 | The ticket lock whose `next` never decreases, with units |
+| `TicketLockMono.lean` | 240 | The ticket lock whose `next` never decreases, with units |
 | `CertDischarge.lean` | 250 | A commitment discharged in a pre-step modality, with units |
 | `FlagClient.lean` | 345 | A client of the flag, with units |
-| `FlagFork.lean` | 292 | A flag set by a forked thread, with units |
-| `HandoffClient.lean` | 413 | A client of the handoff, with units |
-| `TaskQueue.lean` | 543 | A task queue, run by a forked worker thread, with units |
-| `TicketLock2Client.lean` | 279 | A client of the starvation-free ticket lock, with units |
+| `FlagFork.lean` | 285 | A flag set by a forked thread, with units |
+| `HandoffClient.lean` | 411 | A client of the handoff, with units |
+| `TaskQueue.lean` | 550 | A task queue, run by a forked worker thread, with units |
+| `TicketLock2Client.lean` | 272 | A client of the starvation-free ticket lock, with units |
 | `Coin.lean` | 275 | A thread that waits for a fair coin, with units |
 | `FlagStableClient.lean` | 60 | A client of the stable flag, with units |
 | `HandoffFlagStableClient.lean` | 56 | A client of the handoff over the stable flag, with units |
-| `TaskQueueClient.lean` | 517 | A client of the task queue, with units |
-| `TicketLock2IfaceClient.lean` | 284 | The client of the ticket lock through the lock's specification, with units |
+| `TaskQueueClient.lean` | 518 | A client of the task queue, with units |
+| `TicketLock2IfaceClient.lean` | 277 | The client of the ticket lock through the lock's specification, with units |
 | `TaskQueueFlagStableClient.lean` | 60 | A client of the task queue over the stable flag, with units |
-| `TicketLock2IfaceContended.lean` | 345 | A contended client of the ticket lock through the lock's specification, with units |
+| `TicketLock2IfaceContended.lean` | 338 | A contended client of the ticket lock through the lock's specification, with units |
 
-### `Lantana/HeapLang/Examples/TicketLock/` (4 files, 2087 lines)
+### `Lantana/HeapLang/Examples/TicketLock/` (4 files, 2080 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Invariant.lean` | 621 | The ticket lock: program, ghost state and invariant |
-| `Guarantee.lean` | 318 | The ticket lock: guarantees and traces |
+| `Invariant.lean` | 626 | The ticket lock: program, ghost state and invariant |
+| `Guarantee.lean` | 306 | The ticket lock: guarantees and traces |
 | `Specs.lean` | 478 | The ticket lock: `init`, `release` and `delete` |
 | `Acquire.lean` | 670 | The ticket lock: `acquire` |
 
-### `Lantana/HeapLang/Examples/TicketLock2/` (3 files, 1087 lines)
+### `Lantana/HeapLang/Examples/TicketLock2/` (3 files, 1079 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Invariant.lean` | 304 | The starvation-free ticket lock: program, ghost state and invariant |
-| `Guarantee.lean` | 179 | The starvation-free ticket lock: guarantees and traces |
+| `Invariant.lean` | 308 | The starvation-free ticket lock: program, ghost state and invariant |
+| `Guarantee.lean` | 167 | The starvation-free ticket lock: guarantees and traces |
 | `Specs.lean` | 604 | The starvation-free ticket lock: specifications |
 
 ### `Lantana/Budget/HeapLang/Examples/TicketLock/` (4 files, 1334 lines)
@@ -489,11 +490,11 @@ studies.
 | `Specs.lean` | 441 | The ticket lock with units: `init`, `release` and `delete` |
 | `Acquire.lean` | 561 | The ticket lock with units: `acquire` |
 
-### `Lantana/HeapLang/Examples/Queue/` (3 files, 1082 lines)
+### `Lantana/HeapLang/Examples/Queue/` (3 files, 1085 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Defs.lean` | 278 | The queue: program, ghost state and invariants |
+| `Defs.lean` | 281 | The queue: program, ghost state and invariants |
 | `Guarantee.lean` | 99 | The queue: guarantees and traces |
 | `Specs.lean` | 705 | The queue: specifications |
 
@@ -585,56 +586,56 @@ The entry of the budget tree.
 |---|--:|---|
 | `Budget.lean` | 20 | Budgets |
 
-## `Examples` (29 files, 4727 lines)
+## `Examples` (29 files, 4707 lines)
 
 <!-- prose -->
 Developments at one world beside the case studies: each foundation alone and their meeting
 (`Foundations/`), and languages whose steps emit events or crash threads.
 <!-- end prose -->
 
-### `Lantana/Examples/Foundations/` (8 files, 1306 lines)
+### `Lantana/Examples/Foundations/` (8 files, 1295 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Storage.lean` | 77 | Higher-order storage, by ranks alone |
-| `Claims.lean` | 205 | Claims over an abstract model, on the side of knowledge |
+| `Claims.lean` | 190 | Claims over an abstract model, on the side of knowledge |
 | `ClaimsFlat.lean` | 68 | Claims at the flat model |
-| `Callback.lean` | 359 | A reentrant callback, by knowledge alone |
+| `Callback.lean` | 363 | A reentrant callback, by knowledge alone |
 | `ClaimsTower.lean` | 79 | Claims at a rank of the tower |
 | `CallbackFlat.lean` | 134 | The reentrant callback at the flat model |
 | `CallbackTower.lean` | 185 | The reentrant callback at a rank of the tower |
 | `FormulaCallback.lean` | 199 | The reentrant callback at a world of formulas |
 
-### `Lantana/Examples/CrashGroup/` (6 files, 1491 lines)
+### `Lantana/Examples/CrashGroup/` (6 files, 1492 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Lang.lean` | 259 | A group of workers crashed together: the language, its world, its state interpretation |
 | `Step.lean` | 238 | A group of workers crashed together: the step rule and the facts about the pool |
-| `Group.lean` | 268 | A group of workers crashed together: the group and its membership |
+| `Group.lean` | 271 | A group of workers crashed together: the group and its membership |
 | `Killer.lean` | 176 | A group of workers crashed together: the killer |
 | `Worker.lean` | 367 | A group of workers crashed together: a worker |
-| `Adequacy.lean` | 183 | A group of workers crashed together: the closed system and its liveness |
+| `Adequacy.lean` | 181 | A group of workers crashed together: the closed system and its liveness |
 
-### `Lantana/Examples/CrashWorker/` (6 files, 1412 lines)
+### `Lantana/Examples/CrashWorker/` (6 files, 1407 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Lang.lean` | 183 | A language whose threads crash: the language, its world, its state interpretation |
 | `Step.lean` | 179 | A language whose threads crash: the step rule and the facts about the pool |
-| `Kill.lean` | 390 | A language whose threads crash: the shared invariant and the killer |
+| `Kill.lean` | 393 | A language whose threads crash: the shared invariant and the killer |
 | `Reviver.lean` | 110 | A language whose threads crash: the reviver |
 | `Worker.lean` | 240 | A language whose threads crash: the worker |
-| `Adequacy.lean` | 310 | A language whose threads crash: the closed systems and their liveness |
+| `Adequacy.lean` | 302 | A language whose threads crash: the closed systems and their liveness |
 
-### `Lantana/Examples/Events/` (4 files, 427 lines)
+### `Lantana/Examples/Events/` (4 files, 422 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Lang.lean` | 120 | A language whose steps emit events: the language, its world, its state interpretation |
 | `Run.lean` | 91 | A language whose steps emit events: runs |
 | `Step.lean` | 110 | A language whose steps emit events: the step rule and the counter |
-| `Adequacy.lean` | 106 | A language whose steps emit events: the property and the end-to-end theorem |
+| `Adequacy.lean` | 101 | A language whose steps emit events: the property and the end-to-end theorem |
 
 ### `Lantana/Examples/` (4 files, 73 lines)
 
@@ -651,7 +652,7 @@ Developments at one world beside the case studies: each foundation alone and the
 |---|--:|---|
 | `Examples.lean` | 18 | Examples of the two foundations and of small languages |
 
-## `LantanaTest` (69 files, 11318 lines)
+## `LantanaTest` (69 files, 11319 lines)
 
 <!-- prose -->
 The tests, whose directories follow those of the library.
@@ -782,12 +783,12 @@ The tests, whose directories follow those of the library.
 |---|--:|---|
 | `ClosedWorld.lean` | 197 | Tests of closed worlds |
 
-### `LantanaTest/HeapLang/Examples/` (4 files, 480 lines)
+### `LantanaTest/HeapLang/Examples/` (4 files, 481 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Flag.lean` | 109 | Tests of a client against the specification of `Flag.set` |
-| `TaskQueue.lean` | 98 | Tests of the task queue with a client that is not reentrant |
+| `TaskQueue.lean` | 99 | Tests of the task queue with a client that is not reentrant |
 | `TicketLock.lean` | 183 | Tests of the ticket locks |
 | `Queue.lean` | 90 | Tests of the queue, the task queue and its clients |
 
