@@ -38,8 +38,9 @@ open Iris.ProgramLogic.EvContext (fill)
 open scoped NoStepIndex.Lattice
 
 /-- `Lattice.gpaco_cofix` for the candidate family that is `I x` at `a x`: the form of the loops
-of `lWP` (`lwp_cofix_indexed`). -/
-theorem Lattice.gpaco_cofix_indexed {PROP Arg A : Type _} [BI PROP]
+of `lWP` (`lwp_cofix_indexed`, its one user). A fact about the package's `Lattice.gpaco`, private
+here until the package states it. -/
+private theorem Lattice.gpaco_cofix_indexed {PROP Arg A : Type _} [BI PROP]
     {F clo : (Arg → PROP) → Arg → PROP} (hF : Lattice.Monotone F) (hclo : Lattice.Monotone clo)
     {r g : Arg → PROP} {I : A → PROP} {a : A → Arg}
     (h : ∀ g', g ≤ g' → (∀ x, I x ⊢ g' (a x)) → ∀ x, I x ⊢ Lattice.gpaco F clo r g' (a x))
