@@ -15,7 +15,7 @@ receiver on it, creates a flag `x`, sends the task `set x` to the receiver and w
 The task, its specifications, the main thread's resources and their guarantee are stated over any
 flag (`FlagSpec`), so the client over the stable flag (`HandoffFlagStableClient`) reuses them.
 The task `set x` is known at the rank `taskRank` above the flag's token, from the flag's token,
-the obligation's node and the flag, which fit there (`isTask_set`).
+the obligation's node and the flag, which fit there (`isKnownTask_set`).
 The main thread commits to returning `1` and to creating a flag and a handoff, at a layer above
 the flag's for the `wait`. `gMain_of_isBehavior` is the end-to-end proof over any flag; at the
 flag of `Flag` it gives `adequacy`. See `docs/paper-correspondence.md`, §6. -/
@@ -61,7 +61,7 @@ abbrev taskRank : GF.I := Rank.succ F.rank
 /-- The task `set x` at layer `0`, known at `taskRank` from the flag's token, the flag and its
 obligation `k` without children: its judgment is `F.set_spec`, a task below any layer `ℓ > 0`
 that discharges `k`. -/
-theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
+theorem isKnownTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     F.flagTk x k ∗ oblKids k ∅ ∗ F.isFlag x k ℓf ⊢
       Task.isKnownTask (taskRank F) ℓ Flag.set hl_val(#x) {k} := by
   obtain ⟨μfs, hfs⟩ := F.set_spec
@@ -233,7 +233,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     · iapply BigSepS.bigSepS_singleton.mpr
       iexact Fk
     isplitl
-    · iapply isTask_set F x k 1 1 Ordinals.Ordinal.zero_lt_one
+    · iapply isKnownTask_set F x k 1 1 Ordinals.Ordinal.zero_lt_one
       iframe Htk Hkk Hflag
     · iexact Hh
   iintro ⟨HT, HG, Kg0⟩

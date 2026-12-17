@@ -16,7 +16,7 @@ The handoff is at a layer `ℓh`, the flag and its container at a layer `ℓf` a
 thread's funds at a layer `L` above the flag, so it waits for the flag.  The receiver's inbox and
 the flag's container have their own gas at the layer `0` while the thread carries them
 (`Budget.gas_part`), and the receiver and the task `set x` have funds there; the task is known
-at the rank `taskRank` of the plain file (`isTask_set`).
+at the rank `taskRank` of the plain file (`isKnownTask_set`).
 `mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -45,7 +45,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- The task `set x` at layer `0`, known at `taskRank` from the flag's token, the flag and its
 obligation `k` without children: its judgment is `B.set_spec`, a task of the depth of `set` below
 any layer `ℓ > 0` that discharges `k`. -/
-theorem isTask_set (B : F.Budgeted) (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
+theorem isKnownTask_set (B : F.Budgeted) (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     F.flagTk x k ∗ oblKids k ∅ ∗ F.isFlag x k ℓf ⊢
       Task.Budgeted.isKnownTask (taskRank F) ℓ Flag.Budgeted.setDepth Flag.set hl_val(#x) {k} := by
   have hfs := B.set_spec
@@ -194,7 +194,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
     isplitl [Fk]
     · iapply (Budget.seed_singleton k ℓf).mpr $$ Fk
     isplitl
-    · iapply isTask_set B x k ℓf ℓh h₀
+    · iapply isKnownTask_set B x k ℓf ℓh h₀
       iframe Htk Hkk Hflag
     · iexact Hh
   iintro ⟨HT, HG, Kg0⟩
