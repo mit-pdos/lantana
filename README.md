@@ -113,6 +113,107 @@ The two adequacy theorems:
 - `lwp_adequacy_safety_gen`: on such behaviors no thread is ever stuck and a terminated initial
   thread satisfies its postcondition. Its form at a world is `lwp_adequacy_safety`.
 
+## Using Lantana
+
+What a proof needs, where to start, and the shortest example that does it. The names of the case
+studies are in `Lantana.HeapLang.Examples` (`Flag.set_spec` is
+`Lantana.HeapLang.Examples.Flag.set_spec`), and the paths of the examples are under
+`Lantana/HeapLang/Examples/` unless given in full.
+
+| What the proof needs | Start with | Shortest example |
+|---|---|---|
+| A liveness triple of ordinary code | `lWP e @ i; E {{ Φ }}` and texan triples, the bill `thCarriers i B` and fuel `Obl.fuel g ℓ μ`; HeapLang's laws (`HeapLang.lwp_load`, …) and tactics (`lwp_pures`, `lwp_bind`, `lwp_step`) | `Flag.set_spec` (`Flag.lean`) |
+| Creating, passing on and discharging obligations; waiting for one | `Obl.new` and the children `Par.kids p K` in a model update `\|={E}=>m`; the witnesses `Wit.*` and their induction on layers `Wit.layer_ind` | `Flag.wait_spec`; `FlagFork.lean` |
+| A loop that never ends | the tactic `lwp_coind`, or the lemmas `lwp_cofix` and `lwp_coind`; the coinduction hypotheses of `lWP[J]⟨r, g⟩` | `LantanaTest/HeapLang/Loops.lean`; `Handoff.receive_spec` |
+| Temporal formulas | `alwaysI_alloc`, `untilI_alloc`, `untilI_discharge`, `finallyI_discharge` | `Flag.lean`, `FlagFork.lean` |
+| A trace property of the initial resources | `P ⊨ₜ G`, from the instances of `IntoGuarAt` | `FlagFork.guar_mainRes` |
+| The closed theorem | `lwp_adequacy_temporal` and `lwp_adequacy_safety` at a closed world (`ExFairGF Idx`) | `FlagFork.main_liveness_safety` |
+| Storing a proposition that fits at its rank | `inv N P` with an instance `HasRank P r`, usually by unfolding and `infer_instance`; `rank_decide` | `Flag.flagInv_hasRank`; `Lantana/Examples/Foundations/Storage.lean` |
+| Storing code that does not hold the handle of its store | a claim known at a rank, `Task.isKnownTask` (the normal form); a floored task `Task.isTask`, for client code against a library (below, "Stored code") | `Handoff.lean`; `TaskQueue.lean` |
+| Storing code that holds the handle of its store | the claims of a world, `lwp.WorldClaims` at `WorldSig.closedWith G N`, or `Formula.worldClaims` at `WorldSig.formulas`; the adequacy theorems `_dec_late` | `Lantana/Examples/Foundations/CallbackTower.lean`, `Lantana/Examples/Foundations/FormulaCallback.lean` |
+| A library as a call specification, and its closing | `lwp.CallSpec_gen.triples`, `lwp.CallSpec_gen.lwp_call_triples`, `lwp.CallSpec_gen.Implemented` (below, "Closing against a call specification") | `LantanaTest/HeapLang/Examples/Flag.lean`; `TicketLock2Iface.lockSpec_implemented`, `TicketLock2IfaceClient.lean` |
+| A reentrant task in the task queue, as client code against the queue | the queue created at the family of client code against its `putTask` (`TaskQueue.taskQ`), which runs with the queue's handle by `TaskQueue.putSpec_implementedBy`; the task by coinduction (`TaskQueueClient.decrReentrant_putSpec`) | `TaskQueueClient.liveness_safety` |
+| The same, by the captures of its provider | the queue created at the family of the captures of the task's provider (`QueueEnvelope.taskFamily`), which runs by the provider's body proof (`QueueEnvelope.runs_of_lwp`); no knowledge, no coinduction | `QueueProviders.liveness_safety` |
+| The same, by known claims | the queue created at the family of what is known of the claims of tasks (`QueueClaims.known`), the task's claim known by coinduction (`lwp.Claims.knownAt_coind`) and run by the consistency of what is known (`QueueClaims.known_lwp`) | `QueueClaimsClient.liveness_safety` |
+| Fairness of the environment | `Fairness.Assumptions`, `Fair.wit_alloc`, `Fair.count`; in HeapLang `FairChoices` and `lwp_chooseNat_fair` | `Coin.adequacy` (`Coin.lean`) |
+| Fairness owned by threads | `Fairness.OwnedActions` and the lifting lemmas `_owned` (`Lantana/ProgramLogic/OwnedActions.lean`) | `LantanaTest/ProgramLogic/OwnedActions.lean`; `Lantana/ToyMach/Fairness.lean` |
+| Threads that crash, alone or together | a language's `Crash`, `lwp_lift_step_nodes_si`; the crash registry: `CrashRegistry.Spec`, `crash_open`, `crash_close` | `Lantana/Examples/CrashWorker/`; `Lantana/Examples/CrashGroup/` |
+| Steps that emit events | the events so far in the state interpretation; `guarAt_stateEvents` or the class `StateEventsFact` | `Lantana/Examples/Events/` |
+| A specification that names no measure | `Budget.unit G L d`, the tactics `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` | `Lantana/Budget/HeapLang/Examples/FlagFork.lean` |
+| A new language | Iris-Lean's `Language` and `EvContext`, a `Crash` and a `Fairness.Assumptions` instance, the lifting lemmas | `Lantana/Examples/Events/Lang.lean`; with crashes `Lantana/Examples/CrashWorker/Lang.lean` |
+
+Where the code has two ways:
+
+- Measures and budgets. A specification of the case studies asks fuel of a measure that its
+  proof chooses (`∃ μ : Measure, …`), as the paper does, and the main theorems are stated so. A
+  budgeted specification asks one unit `Budget.unit G L d` in place of the measure, so that a
+  caller never learns a measure and a proof never adds measures up (`docs/budget.md`). Every case
+  study has a budgeted copy in `Lantana/Budget/HeapLang/Examples/`, except `NonstrictMove`,
+  `Paradox` and the routes of the task queue by captures and by known claims.
+- Stored code: below.
+- The reentrant client of the task queue is proved three ways, with the same end-to-end
+  statement: the three rows above. The first is the library's: the queue's tasks are client code
+  against its call specification. The other two show that the queue's family may be anything
+  that runs with its handle.
+
+### Closing against a call specification
+
+Client code against `C ∪ J` (a `lWP[C ∪ J]`, whose steps may be calls of `C`) becomes client code
+against `J` by the rules of `Lantana/ProgramLogic/Closing.lean`. The rules are declared under
+`lwp.CallSpec_gen`; on the user's side they are spelled under the namespace of the form at a
+world, lwp.CallSpec (`docs/interface.md`, §2).
+
+- `lwp.CallSpec_gen.Implemented s C`: a library states once that its code implements `C`, built
+  from plain triples (`.triples`) and unions (`.union`); a client closes by `.close` (through a
+  `lwp.CallSpec_gen.Sub` instance), by `.close_empty` at `J = ∅`, or by `iapply` on the goal at
+  `J` (`TicketLock2IfaceClient.lean`). This is the normal form.
+- `lwp.CallSpec_gen.ImplementedBy s R C`: the same, for an implementation that holds the
+  persistent handle `R X` at the family `X` of client code (`.triples`, `.union`, `.close`,
+  `.close_empty`; `TaskQueue.putSpec_implementedBy`, `TaskQueue.putSpec_close`).
+- `lwp.CallSpec_gen.lwp_close_triples`: a specification by triples, closed by a plain triple
+  against `J` for each operation; `lwp.CallSpec_gen.lwp_close_triples_frame` with a persistent
+  frame `R` that the calls of `J` keep (`lwp.CallSpec_gen.Frames`).
+- `lwp.CallSpec_gen.lwp_close_guarded`: each call of `C` is implemented by a judgment against
+  `J` whose guarded coinduction hypothesis is client code against `C ∪ J`, so that the
+  implementation may run callbacks or call `C` again; `lwp.CallSpec_gen.lwp_close` is the rule
+  beneath it, whose implementation of a call is one step against `J`.
+- `lwp.CallSpec_gen.lwp_close_union`: two specifications closed together, the second's
+  implementation allowed to call the first; `lwp.CallSpec_gen.lwp_close_frame` with a
+  persistent frame.
+
+`LantanaTest/ProgramLogic/CallSpec.lean` tests each rule.
+
+### Stored code
+
+The judgment `lWP` takes its fancy updates over every name of the world, so it fits at no rank
+and is not the content of an invariant (below, "Limits"). Code is stored in one of three forms.
+
+1. A claim known at a rank, at the world's own decoder: the normal form.
+   `Task.isKnownTask r ℓ f a K` (`Lantana/HeapLang/Examples/TaskClaims.lean`) stores the runs of
+   a task as claims (`lwp.Claims`) known at the rank `r`. They are known from a capture that fits
+   at `r` and entails the judgment of the task (`Task.knownRuns_intro`), and they give the
+   judgment back by the consistency of what is known (`Task.knownRuns_taskAt`). The hand-off
+   stores its tasks so (`Handoff.lean`). The claims are at the decoder of the world, because the
+   task that `HandoffClient` sends captures the flag's temporal invariants (`Flag.flagTk`,
+   `Flag.isFlag`), which read the decoder in scope.
+   Limit: the capture fits at `r`, so the task cannot hold the handle of the store it sits in,
+   which has the rank above (`Handoff.isHandoff`).
+2. A floored task in a family, for client code against a library. `Task.isTask r X ℓ f a K`
+   (`Lantana/HeapLang/Examples/Task.lean`) stores the judgment of a task in the family `X` (the
+   plain judgment, or client code against a call specification) as its floor at the rank `r`.
+   The floor is introduced by `imodintro`, which asks that every hypothesis fit below `r`, and
+   removed by `imod` (`Lantana/BaseLogic/Ranks/Floor.lean`). The task queue stores its tasks so:
+   they are client code against its `putTask` (`TaskQueue.putSpec`). Limit: the same as the
+   first form; and the family is fixed when the queue is created (`TaskQueue.init_spec`).
+3. The claims of a world, whose decoder reads what is known, for code that holds the handle of
+   its store: `lwp.WorldClaims` at a closed world whose names are what is stored
+   (`Lantana/Examples/Foundations/CallbackTower.lean`), or `Formula.worldClaims` at the world of
+   formulas, whose stored propositions are codes
+   (`Lantana/Examples/Foundations/FormulaCallback.lean`). Limit: the claims are proved at the
+   decoder of every knowledge, so the stored code may capture only what reads no decoder: ghost
+   state, points-to, plain invariants, obligations and fuel. A temporal invariant does read it,
+   and none of the case studies stores code in this form (below, "Limits").
+
 ## Proving a liveness property
 
 `Lantana/HeapLang/Examples/FlagFork.lean` follows these steps for the program `main` of the
@@ -134,115 +235,23 @@ paper's §2, which forks a thread that sets a flag and waits for the flag.
 
 ## Writing a development at one world
 
-The library is stated over the interface of the logic: its classes take the type of
-propositions, a ghost signature, the names and the labels of the registry, and the levels
-(`docs/history/lantana/port-redesign.md`, §3). A development is written at one world
-`GF : WorldSig` of the tower, which carries both foundations
-(`docs/history/lantana/port-redesign.md`, §7). The name of a class of the library has one
-reading, its form at a world, an abbreviation of the general class over the
-interface, which is named `X_gen` (as Iris-Lean names `InvGS_gen` and `InvGS`): `HeapGS GF` is
-`HeapGS_gen GF.I GF.G`, `ModelGS Idx GF` is `ModelGS_gen Idx GF.G`. The forms at a world are in
-the modules `AtWorld.lean` of the directories `Ranks/`. A section of
-`Lantana/HeapLang/Examples/Handoff.lean` opens with
+The library is stated over the interface of the logic, and a development states and proves at
+one world `GF : WorldSig` of the tower, which carries both foundations. `docs/interface.md`, §4,
+is the guide, with the code of the examples; in short:
 
-    variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-      [HandoffG GF] [FairChoices Idx] (rt : GF.I)
-
-and its propositions are `IProp GF`. The forms at a world unfold to the general classes, so the
-rules of the library apply. A development's own cameras are a class at a world whose fields are
-classes at a world (`Handoff.lean`):
-
-    class HandoffG (GF : WorldSig) where
-      [ghostVar : GhostVarG GF OblId]
-
-    attribute [reducible, instance] HandoffG.ghostVar
-
-The structures a user applies and the entry points are named the same way: `lwp.Hyp`,
-`lwp.CallSpec` and `CrashRegistry.Spec` take a world, and `lwp.Hyp_gen`, `lwp.CallSpec_gen` and
-the others a type of propositions; `lwp_adequacy_safety` is at a world, `lwp_adequacy_safety_gen`
-over the interface. Two things follow from a form at a world being an abbreviation. A
-projection of a class is reached from an instance (`H.toHeapStateGS`), not under the plain name
-of the class. And a class of a user that extends a class of the library names the parent, as
-the library's own classes do (`LantanaTest/Crash/Lang.lean`):
-
-    class CrashGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF where
-
-A user never names the type of propositions. A definition or a lemma of the library elaborates
-at `IProp GF` by itself: in a statement from the definitions of the user, and in a proof from
-the goal (`Handoff.isHandoff_initialize`):
-
-    imod ghost_var_alloc g with ⟨%γ, Gv⟩
-
-Where nothing fixes the type (a statement with only connectives of the library, a `have` with
-no goal yet), the statement is ascribed at `IProp GF`, as `⊢@{iPropI Σ}` in Iris
-(`Handoff.ghostVar_halves`, `Coin.pre`):
-
-    (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a)
-    have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
-    (threadExpr 0 [] hl(v(&writer) #()) : IProp GF) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗ …
-
-The ranks of every world are the ordinals (`GF.I`, `Lantana/BaseLogic/Ranks/IProp.lean`). At a
-world that is a variable, a rank is written with numerals, `+` and `max`, or with the operations
-of the rank order (`Rank.succ r` is `r + 1`); instance search ranks a proposition and compares
-ranks, and `rank_decide` decides a comparison of finite ranks or of ranks above a common one
-(`Lantana/BaseLogic/Ranks/OrdinalRank.lean`, tested in `LantanaTest/Ranks.lean`):
-
-    example (P : IProp GF) [HasRank P (r + 1)] : Fits (r + 3) (inv N P) :=
-      HasRank.fits_of_le (by rank_decide)
-
-The closing theorems are at a closed world, `WorldSig.closed G` for cameras `G : GSig` numbered
-by slots (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): its labels are the native labels only,
-read as their lift, and an instance at `G` is an instance at the closed world. Beside it,
-`WorldSig.closedWith G N` is the closed world with the names `N` beside the native labels at
-every rank, which a development that stores claims uses (below), and the world of formulas
-(`WorldSig.formulas`) has the formulas as its labels. The examples' cameras are `exG Idx`
-(`Lantana/HeapLang/Examples/Cameras.lean`), and their world is
-
-    abbrev ExFairGF (Idx : Type) : WorldSig.{1} := WorldSig.closed (exG Idx)
-
-(`Lantana/HeapLang/Examples/World.lean`, which also gives the instances of the examples' classes
-there, as `instance : Handoff.HandoffG (ExFairGF Idx) := {}`). A closing theorem applies
-adequacy at the world, which it names (`Coin.adequacy`, `Lantana/HeapLang/Examples/Coin.lean`):
-
-    refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
-      FlagClient.gClient_external_subset τ hbeh hfair
-      (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
-    intro _ _
-    imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
-    letI : HeapGS (ExFairGF Unit) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
-
-A development whose stored code holds the handle of its store (claims,
-`docs/program-logic.md`, §2.5) declares the claims of its world once, at a closed world whose
-names are what it stores, and installs the decoder at what is known as the invariant state of
-the world. The reentrant callback of `LantanaTest/Foundations/CallbackTower.lean` stores cells:
-
-    abbrev cbW : WorldSig.{1} := WorldSig.closedWith (exG Empty) Loc
-
-    def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
-      body G := WorldSig.closedWith.interp fun _ l => cell G l
-      claims := tasks
-      fits_body _ hG _ u hr := WorldSig.closedWith.fits_interp (fun l => (fits_cell hG l).mono hr) u
-
-    instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
-
-The client gives the world, the body of each name (a native label reads as its lift) and its
-fit, and the proofs of validity; the library gives the decoder, what is known and the rules
-(`lwp.WorldClaims`, `Lantana/ProgramLogic/Combined/WorldClaims.lean`). The closing theorems
-choose the invariant state after the ghost names are allocated, by the forms at a world of the
-adequacy theorems, for safety and for the liveness of the main thread:
-
-    refine lwp_adequacy_safety_dec_late (GF := cbW) σ0 [main k] 0 _ τ hbeh hfair
-      (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_
-    refine lwp_adequacy_temporal_dec_late (GF := cbW) σ0 [main k] (returnsUnit 0) _ (fun _ h => h)
-      τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-
-`scripts/check-surface.py` reads the files a user writes (the examples, ToyMach's verified system
-under `Lantana/ToyMach/Ranks/` and `Lantana/Budget/ToyMach/Ranks/`, the tests outside
-`LantanaTest/Foundations/`, and the three tests of the foundations written as a user writes,
-`ClaimsTower`, `CallbackTower` and `FormulaCallback`) and reports a projection of a world, a
-named index (`PROP` among them) in a statement or in a proof, a name of the interface, and the
-general form `X_gen` of a declaration that has a form at a world. The files that define a world
-or its cameras are listed in it and not read.
+- the classes that a user names are the forms at a world of the general classes `X_gen`
+  (`HeapGS GF` is `HeapGS_gen GF.I GF.G`; `docs/interface.md`, §2), and a development's own
+  cameras are a class at a world whose fields are classes at a world (`Handoff.HandoffG`);
+- a user never names the type of propositions: the library elaborates at `IProp GF` by itself,
+  and a statement in which nothing fixes the type is ascribed, `⊢@{IProp GF}`;
+- the ranks of every world are the ordinals; instance search ranks a proposition (`HasRank`),
+  and `rank_decide` compares ranks;
+- the closing theorems are at a closed world (`WorldSig.closed G`; the examples' `ExFairGF Idx`)
+  and apply the adequacy theorems at the world they name
+  (`lwp_adequacy_temporal (GF := ExFairGF Unit)`); a development whose stored code holds the
+  handle of its store declares the claims of its world (`lwp.WorldClaims`) and closes by the
+  forms `_dec_late`;
+- `scripts/check-surface.py` checks the files that a user writes (`docs/interface.md`, §4).
 
 ## Layout
 
