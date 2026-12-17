@@ -1190,7 +1190,9 @@ class names what its other arguments leave open: at the empty ambient specificat
 writes `Calls (Expr := Exp) T masks ∅`. A code whose level is implicit is given it, `(L := L)`,
 where nothing else fixes it. The type codes put a type of data one universe below the carrier,
 so a world at the ranks `Nat`, a tower in `Type`, gives its own type codes to `Connectives`; the
-world of the examples is at the ordinal ranks.
+world of the examples is at the ordinal ranks. `Code.existsData` and `Code.forallData` quantify
+over data in any universe not above that of the level's data; data in a concrete universe above
+`Type` equal to the level's are given the universe by hand, `Code.existsData.{1}`.
 
 ### What a user gets
 

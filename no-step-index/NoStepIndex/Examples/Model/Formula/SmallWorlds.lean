@@ -1,6 +1,6 @@
 import NoStepIndex.Model.Formula.Theory
-import NoStepIndex.Model.Formula.Code
 import NoStepIndex.Model.Formula.Masks
+import NoStepIndex.Model.Formula.Binders
 
 /-! # The formula layer at small worlds
 
@@ -9,7 +9,8 @@ found by instance search at a signature with no ask and at one whose data live i
 than the carrier; the injections of a fragment compute at a concrete slot, are injective, and
 separate two installations of one fragment; and two toy validities installed in a toy theory have
 their dispatch law by `rfl`, their introduction and their use, which nest, and instance search finds
-that the interpretation at what is known is stratified. -/
+that the interpretation at what is known is stratified; a code quantifies over data in `Type` at a
+level whose data are in any universe. -/
 
 noncomputable section
 
@@ -182,6 +183,21 @@ what is known is stratified, at concrete universes. -/
 example (L : Level noSlots toyAsks Unit (Over (Form noSlots toyAsks) RegF) (0 : Ordinal.{0})) :
     Stratified (L.interp (toyTheory L).known) :=
   inferInstance
+
+/-! ## Data in `Type` at a level of any universe -/
+
+section Data
+variable {I : Type (u + 1)} [Rank I] {S A : Signature.{u + 1}} {B : Type u} [UCMRA B]
+  {GF : Type (u + 1) → Type (u + 1)} [∀ X, UCMRA (GF X)] {r : I} {Ops : TyOps.{u}}
+  {L : Level.{u + 1, u} S A B GF r} [Connectives L (Ty.El (Ops := Ops))]
+
+/-- Quantifiers over the numbers, in `Type`, at a level whose data are in `Type u`. -/
+example (G : Claim S A (Carrier B GF r) → IProp I B GF) :
+    (Code.forallData fun n : Nat => Code.existsData fun m : Nat =>
+      Code.pure (L := L) (n < m)).pred G = iprop(∀ n : Nat, ∃ m : Nat, ⌜n < m⌝) :=
+  rfl
+
+end Data
 
 end Formula.SmallWorlds
 end NoStepIndex

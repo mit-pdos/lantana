@@ -7,15 +7,15 @@ in `Type (d + 1)`. A type code (`Ty Ops`) is a type of data one universe below t
 types of data themselves, the carrier, functions and lists of type codes, or a type constructor
 that a development adds (`TyOps`), applied to type codes of any library, so a type constructor of
 one development may wrap the types of another; its elements at a carrier are given by `Ty.El`. The
-elements of a type of data are lifted to the universe of the carrier, and the quantifiers over a
-type of data hide the lifting (`Code.existsData`, `Code.forallData`).
+quantifiers over a type of data in any universe not above that of the level's data hide its
+liftings to the universe of the carrier (`Code.existsData`, `Code.forallData`).
 -/
 
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
 
-universe d
+universe d e
 
 /-! ## The type codes -/
 
@@ -57,47 +57,51 @@ def Ty.El {Ops : TyOps.{d}} (X : Type (d + 1)) : Ty Ops → Type (d + 1)
   | .list a => List (Ty.El X a)
   | .app o ts => Ops.act o (fun i => Ty.El X (ts i)) X
 
-/-! ## The quantifiers over a type of data -/
+/-! ## The quantifiers over a type of data
+
+Data in a concrete universe above `Type` that equals that of the level's data leave the universe
+`d` open (`max ?d 1 =?= 1`), so a use gives it: `Code.existsData.{1}`. -/
 
 section Data
-variable {I : Type (d + 1)} [Rank I] {S A : Signature.{d + 1}} {B : Type d} [UCMRA B]
-  {GF : Type (d + 1) → Type (d + 1)} [∀ X, UCMRA (GF X)] {r : I} {Ops : TyOps.{d}}
-  {L : Level.{d + 1, d} S A B GF r} [Connectives L (Ty.El (Ops := Ops))]
+variable {I : Type (max d e + 1)} [Rank I] {S A : Signature.{max d e + 1}} {B : Type (max d e)}
+  [UCMRA B] {GF : Type (max d e + 1) → Type (max d e + 1)} [∀ X, UCMRA (GF X)] {r : I}
+  {Ops : TyOps.{max d e}} {L : Level.{max d e + 1, max d e} S A B GF r}
+  [Connectives L (Ty.El (Ops := Ops))]
 
 open Formula.Notation
 
-private theorem exists_uLift {α : Type d} (Φ : α → IProp I B GF) :
-    iprop(∃ i : ULift.{d + 1} α, Φ i.down) = iprop(∃ x : α, Φ x) :=
+private theorem exists_uLift {α : Type e} (Φ : α → IProp I B GF) :
+    iprop(∃ i : ULift.{max d e + 1} (ULift.{d} α), Φ i.down.down) = iprop(∃ x : α, Φ x) :=
   Pred.ext fun _ => by
     rw [Pred.exists_holds, Pred.exists_holds]
-    exact ⟨fun ⟨i, e⟩ => ⟨i.down, e⟩, fun ⟨x, e⟩ => ⟨⟨x⟩, e⟩⟩
+    exact ⟨fun ⟨i, h⟩ => ⟨i.down.down, h⟩, fun ⟨x, h⟩ => ⟨⟨⟨x⟩⟩, h⟩⟩
 
-private theorem forall_uLift {α : Type d} (Φ : α → IProp I B GF) :
-    iprop(∀ i : ULift.{d + 1} α, Φ i.down) = iprop(∀ x : α, Φ x) :=
+private theorem forall_uLift {α : Type e} (Φ : α → IProp I B GF) :
+    iprop(∀ i : ULift.{max d e + 1} (ULift.{d} α), Φ i.down.down) = iprop(∀ x : α, Φ x) :=
   Pred.ext fun _ => by
     rw [Pred.forall_holds, Pred.forall_holds]
-    exact ⟨fun ⟨hw, e⟩ => ⟨hw, fun x => e ⟨x⟩⟩,
-      fun ⟨hw, e⟩ => ⟨hw, fun i => e i.down⟩⟩
+    exact ⟨fun ⟨hw, h⟩ => ⟨hw, fun x => h ⟨⟨x⟩⟩⟩,
+      fun ⟨hw, h⟩ => ⟨hw, fun i => h i.down.down⟩⟩
 
 namespace Code
 
-/-- The existential quantifier over a type of data `α`, whose meaning is `∃ x : α, …`, the lifting
-hidden. -/
-abbrev existsData {α : Type d} (p : α → Code L) : Code L where
-  form := («exists» (Ty.data α) fun i => p i.down).form
+/-- The existential quantifier over a type of data `α` in any universe not above that of the
+level's data: its meaning is `∃ x : α, …`, the liftings hidden. -/
+abbrev existsData {α : Type e} (p : α → Code L) : Code L where
+  form := («exists» (Ty.data (ULift.{d} α)) fun i => p i.down.down).form
   pred G := iprop(∃ x : α, (p x).pred G)
   read G := by
-    rw [(«exists» (Ty.data α) fun i => p i.down).read G]
-    exact exists_uLift fun x => (p x).pred G
+    rw [(«exists» (Ty.data (ULift.{d} α)) fun i => p i.down.down).read G]
+    exact exists_uLift.{d} fun x => (p x).pred G
 
-/-- The universal quantifier over a type of data `α`, whose meaning is `∀ x : α, …`, the lifting
-hidden. -/
-abbrev forallData {α : Type d} (p : α → Code L) : Code L where
-  form := («forall» (Ty.data α) fun i => p i.down).form
+/-- The universal quantifier over a type of data `α` in any universe not above that of the
+level's data: its meaning is `∀ x : α, …`, the liftings hidden. -/
+abbrev forallData {α : Type e} (p : α → Code L) : Code L where
+  form := («forall» (Ty.data (ULift.{d} α)) fun i => p i.down.down).form
   pred G := iprop(∀ x : α, (p x).pred G)
   read G := by
-    rw [(«forall» (Ty.data α) fun i => p i.down).read G]
-    exact forall_uLift fun x => (p x).pred G
+    rw [(«forall» (Ty.data (ULift.{d} α)) fun i => p i.down.down).read G]
+    exact forall_uLift.{d} fun x => (p x).pred G
 
 end Code
 
