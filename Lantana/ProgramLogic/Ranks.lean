@@ -277,6 +277,9 @@ abbrev LantanaGS (Expr State Event Val : Type) (GF : WorldSig.{u})
 /-- Coinduction hypotheses, at a world. -/
 abbrev lwp.Hyp (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Hyp_gen Expr Val (IProp GF)
 
+/-- Curried families on the arguments of `lWP`, at a world. -/
+abbrev lwp.Family (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Family_gen Expr Val (IProp GF)
+
 /-- Call specifications, at a world. -/
 abbrev lwp.CallSpec (Expr Val : Type) (GF : WorldSig.{u}) [ToVal Expr Val] :=
   lwp.CallSpec_gen Expr Val (IProp GF)

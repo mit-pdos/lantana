@@ -613,7 +613,7 @@ theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → 
 
 /-- Coinduction for the plain `lWP[J]`: a family that steps into itself or into `lWP[J]` is below
 `lWP[J]`. -/
-theorem lwp_coind_plain (Ψ : ThreadId → CoPset → Expr → (Val → PROP) → PROP)
+theorem lwp_coind_plain (Ψ : lwp.Family_gen Expr Val PROP)
     (h : ∀ i E e Φ, Ψ i E e Φ ⊢
       lwp.pre s (fun i E e Φ => iprop(Ψ i E e Φ ∨ lWP[J] e @ s ; i ; E {{ Φ }})) i E e Φ) :
     Ψ i E e Φ ⊢ lWP[J] e @ s; i; E {{ Φ }} := by

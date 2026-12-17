@@ -41,12 +41,16 @@ namespace lwp
 abbrev Hyp_gen (Expr Val : Type) (PROP : Type _) :=
   Internal.Args (Expr := Expr) (Val := Val) (PROP := PROP) → PROP
 
+/-- Families of propositions on the arguments of `lWP`, curried: what `lwp.pre` takes. -/
+abbrev Family_gen (Expr Val : Type) (PROP : Type _) :=
+  ThreadId → CoPset → Expr → (Val → PROP) → PROP
+
 /-- A call specification: `spec W i E e Q` says that thread `i` calls `e` at the mask `E`, that
 the precondition of the call holds, and that it continues at the returned values with `Q`; the
 family `W` gives the weakest preconditions that it mentions (callbacks). -/
 structure CallSpec_gen (Expr Val : Type) (PROP : Type _) [BI PROP] [ToVal Expr Val] where
   /-- The specification. -/
-  spec : Hyp_gen Expr Val PROP → ThreadId → CoPset → Expr → (Val → PROP) → PROP
+  spec : Hyp_gen Expr Val PROP → Family_gen Expr Val PROP
   /-- A specification is monotone in the family of weakest preconditions. -/
   mono : ∀ ⦃W W' : Hyp_gen Expr Val PROP⦄, (∀ a, W a ⊢ W' a) →
     ∀ i E e Q, spec W i E e Q ⊢ spec W' i E e Q

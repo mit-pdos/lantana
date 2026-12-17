@@ -195,7 +195,7 @@ private theorem sep_bigSepL_persistent [Persistent R] {l : List Expr}
   · iexact Hx
 
 theorem lwp.pre_sep_persistent [Persistent R] {i : ThreadId} {E : CoPset} {e : Expr}
-    {Φ : Val → PROP} {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} :
+    {Φ : Val → PROP} {X : lwp.Family_gen Expr Val PROP} :
     R ∗ lwp.pre s X i E e Φ ⊢ lwp.pre s (fun i E e Φ => iprop(R ∗ X i E e Φ)) i E e Φ := by
   iintro ⟨#HR, Hpre⟩
   unfold lwp.pre
