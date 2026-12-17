@@ -512,7 +512,7 @@ theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadI
             · exact absurd ⟨v, k, rfl, hb⟩ hblk
         · iright
           iexact Hl
-      imod hartRank_step (m' := m') $$ HF Hpay with ⟨HF, H₁, Hst⟩
+      imod fuels_hartUnit_mul_step (m' := m') $$ HF Hpay with ⟨HF, H₁, Hst⟩
       imodintro
       iexists B, B, R, Rf, (fun f : Idx => f.owner = i), _
       isplitr

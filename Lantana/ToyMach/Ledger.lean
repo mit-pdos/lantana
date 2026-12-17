@@ -357,7 +357,7 @@ theorem hartFair_refresh [DecGS PROP K] (n : Nat) (j : ThreadId) (B : OblIds) :
 
 /-- A hart's step down its program frees a unit that pays the step and the fuel of the next
 package. -/
-theorem hartRank_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
+theorem fuels_hartUnit_mul_of_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
     Obl.fuels (PROP := PROP) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
@@ -388,7 +388,7 @@ theorem rep_large_le_rep_hartUnit_mul_large (ℓ : Layer) :
 
 /-- `hartLarge` pays a hart's step to any program: the rank of the new program, a unit that pays
 the step, and the fuel of the next package. -/
-theorem hartRank_large (B : OblIds) (m' : Prog) :
+theorem fuels_hartUnit_mul_of_hartLarge (B : OblIds) (m' : Prog) :
     Obl.fuels (PROP := PROP) B hartLarge ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
@@ -415,15 +415,15 @@ theorem hartRank_large (B : OblIds) (m' : Prog) :
 
 /-- Down its program the rank pays a hart's step; otherwise `hartLarge` of each obligation of the
 bill does. -/
-theorem hartRank_step {B : OblIds} {m m' : Prog} :
+theorem fuels_hartUnit_mul_step {B : OblIds} {m m' : Prog} :
     Obl.fuels (PROP := PROP) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       (⌜Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ==∗
       Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽) := by
   iintro HF Hp
   icases Hp with (%hb | Hl)
-  · iapply hartRank_below B hb $$ HF
-  · iapply hartRank_large B m' $$ Hl
+  · iapply fuels_hartUnit_mul_of_below B hb $$ HF
+  · iapply fuels_hartUnit_mul_of_hartLarge B m' $$ Hl
 
 /-- A new obligation's `hartUnit` gives a unit to the reserve and the fuel of the package. -/
 theorem hartFair_insert (j : ThreadId) (B : OblIds) (k : OblId) (ℓ : Layer) :
