@@ -37,11 +37,11 @@ def queueClaims : lwp.Claims Exp Val (IProp GF) GF.Labels QueueKey where
   dec _ := inferInstance
   mask _ := ⊤
   expr c := c.expr
-  pre G c i := iprop((∃ γ, isClaimQueue r G c.q γ c.ℓ) ∗ runRes c i)
+  pre Γ c i := iprop((∃ γ, isClaimQueue r Γ c.q γ c.ℓ) ∗ runRes c i)
   post _ c i := retRes c i
 
-theorem queueClaims_pre (G : QueueKey → IProp GF) (c : QueueKey) (i : ThreadId) :
-    (queueClaims r).pre G c i = iprop((∃ γ, isClaimQueue r G c.q γ c.ℓ) ∗ runRes c i) :=
+theorem queueClaims_pre (Γ : QueueKey → IProp GF) (c : QueueKey) (i : ThreadId) :
+    (queueClaims r).pre Γ c i = iprop((∃ γ, isClaimQueue r Γ c.q γ c.ℓ) ∗ runRes c i) :=
   rfl
 
 /-- What is known of the claims of tasks at the rank `r`. -/

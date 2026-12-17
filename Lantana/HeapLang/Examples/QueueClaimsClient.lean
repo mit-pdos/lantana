@@ -46,18 +46,18 @@ theorem fitsAll_decrClaim : FitsAll (taskRank Flag.spec) (decrClaim (GF := GF)) 
 
 /-- The claims of the tasks are valid at every knowledge that holds them: their body is a plain
 `lWP` (`decrClaim_lwp`). -/
-theorem decrClaim_valid (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c)
+theorem decrClaim_valid (Γ : QueueKey → IProp GF) (hΓ : ∀ c, decrClaim c ⊢ Γ c)
     (c : QueueKey) :
-    decrClaim c ⊢ (queueClaims (taskRank Flag.spec)).valid .NotStuck ∅ G c := by
+    decrClaim c ⊢ (queueClaims (taskRank Flag.spec)).valid .NotStuck ∅ Γ c := by
   refine lwp.Claims.valid_of_lwp fun i => ?_
   rw [queueClaims_pre]
   exact (sep_mono_right sep_exists_right.1).trans
-    (sep_exists_left.1.trans (exists_elim fun γ => decrClaim_lwp G hG c γ i))
+    (sep_exists_left.1.trans (exists_elim fun γ => decrClaim_lwp Γ hΓ c γ i))
 
 /-- The claims of the tasks are known from their resources, by coinduction. -/
 theorem decrClaim_known (c : QueueKey) :
     decrClaim c ⊢ known (taskRank (Flag.spec (GF := GF))) c :=
-  lwp.Claims.knownAt_coind fitsAll_decrClaim (fun G _ hG c => decrClaim_valid G hG c) c
+  lwp.Claims.knownAt_coind fitsAll_decrClaim (fun Γ _ hΓ c => decrClaim_valid Γ hΓ c) c
 
 end Task
 

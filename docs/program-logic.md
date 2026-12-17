@@ -634,27 +634,27 @@ library's specification is not in the family.
 
 *By its capture* (`Lantana/HeapLang/Examples/QueueEnvelope.lean`,
 `Lantana/HeapLang/Examples/QueueClient.lean`, `Lantana/HeapLang/Examples/QueueProviders.lean`).  The
-family of the queue is the plain judgment or the envelope of the claims held at a predicate `G` of
-keys (`taskFamily G q ℓ`), a key naming the task, the run of the worker and the result.  A task that
+family of the queue is the plain judgment or the envelope of the claims held at a predicate `Γ` of
+keys (`taskFamily Γ q ℓ`), a key naming the task, the run of the worker and the result.  A task that
 only submits its successor does not need that the successor runs: its body is a plain `lWP` at every
-`G` that holds its capture (`decrReentrant_lwp`, `decrClaim_lwp`), the successor is submitted as the
+`Γ` that holds its capture (`decrReentrant_lwp`, `decrClaim_lwp`), the successor is submitted as the
 floor of the capture (`isTask_taskFamily`, `isTask_decrReentrant`), and the family runs because
 every body does (`runs_of_lwp`).  There is no coinduction, no knowledge and no call specification,
-and these files use the ranks alone (so `scripts/check-foundations.py` classifies them).  `G` is
-chosen when the queue is created: the client takes `G` to be its capture `decrClaim`, and two
+and these files use the ranks alone (so `scripts/check-foundations.py` classifies them).  `Γ` is
+chosen when the queue is created: the client takes `Γ` to be its capture `decrClaim`, and two
 providers that know each other only by an entailment take the sum of their captures (`runs_or`,
 `runs_linkedClaim`; the second provider, `submitDecr`, puts a task of the first).  After that, only
-tasks of `G` and ordinary floored tasks (`isTask_lwpFamily`) are put.
+tasks of `Γ` and ordinary floored tasks (`isTask_lwpFamily`) are put.
 
 *By known claims* (§2.5; `Lantana/HeapLang/Examples/QueueClaims.lean`,
-`Lantana/HeapLang/Examples/QueueClaimsClient.lean`).  `G` is what is known of the claims of tasks
+`Lantana/HeapLang/Examples/QueueClaimsClient.lean`).  `Γ` is what is known of the claims of tasks
 (`QueueClaims.known r`).  The claim of the task is valid at every knowledge that holds it, from
 the plain body (`lwp.Claims.valid_of_lwp`, `decrClaim_valid`), so it is known by one coinduction
 (`decrClaim_known`), and what is known runs by consistency (`known_lwp`, `runs_known`).  A
 provider may make its claims known after the queue is created, and a task may run a claim of
 another; the price is the claims of both foundations.
 
-`QueueClient.lean` proves the client once, from the body to the trace theorems, for every `K`
+`QueueClient.lean` proves the client once, from the body to the trace theorems, for every `Γ`
 that holds `decrClaim` and whose claims run; the second and third routes are its instances at
 `decrClaim` (`QueueProviders.lean`) and at `known` (`QueueClaimsClient.lean`).  For this client
 the three proofs have about the same length, so the library keeps the first route, whose
