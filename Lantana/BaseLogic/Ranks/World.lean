@@ -216,10 +216,7 @@ macro "rank_decide" : tactic =>
 
 end Lantana
 
-/-! ## World signatures and their propositions
-
-The floor `floor s P` is the package's; `FitsBelow` and the proof-mode instances of the floor
-are in `Lantana/BaseLogic/Ranks/Floor.lean`. -/
+/-! ## World signatures and their propositions -/
 
 namespace Lantana
 open Iris NoStepIndex
@@ -261,7 +258,8 @@ abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF //
 
 /-! ### The vocabulary of ranks
 
-The order lemmas of `Rank` that the package leaves to core are stated here. -/
+The package's rank classes and their lemmas, exported into `Lantana`; the order lemmas of `Rank`
+that the package leaves to core, and the instances of `RankEq` at a `max`. -/
 
 export NoStepIndex (Rank HasRank Fits RankEq RankLe)
 

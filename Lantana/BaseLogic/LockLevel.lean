@@ -13,7 +13,7 @@ The ghost state of the levels of the ticket locks: authoritative monotone knowle
 (`AuthMra (· ≤ ·)` on `Layer`). The authority `lockLevel γ dq ℓ` owns the current level `ℓ`, which
 can only grow (`lockLevel_update`); `lockLevelLb γ ℓ` knows that the level is at least `ℓ`.
 The camera is in `Type 1` (layers are `Ordinal.{0}`); a ghost signature of a higher universe
-holds it lifted, with the instance `ElemG.ofEqLift`.
+holds it lifted, through the membership `ElemG.ofEqLift`.
 -/
 
 @[expose] public noncomputable section

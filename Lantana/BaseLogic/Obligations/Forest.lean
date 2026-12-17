@@ -827,7 +827,7 @@ theorem move_cross (wf : ForestWf Ω tc Par) {k : OblId} {p₂ : Parent} {t j : 
 
 end ForestWf
 
-/-! ## Additions for the forest invariant (`Model.OForest`) -/
+/-! ## Owned nodes, and an owner change within one thread -/
 
 namespace ForestWf
 

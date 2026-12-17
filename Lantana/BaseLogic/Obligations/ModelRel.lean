@@ -40,7 +40,9 @@ end Obligations
 
 namespace Witness
 
-/-- The bound does not increase; discharge is allowed. -/
+/-- The order on witnesses seen by adequacy: `w₁ ≤ w₂` when `w₂` can follow `w₁`. The bound
+does not increase; an assigned witness may become discharged, and a discharged one stays
+discharged. -/
 def le : Witness → Witness → Prop
   | assigned a₁, assigned a₂ => a₂ ≤ a₁
   | assigned _, discharged => True

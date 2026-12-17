@@ -55,8 +55,9 @@ def Keep : Obligation → Obligation → Prop
   | discharged, discharged => True
   | _, _ => False
 
-/-- The order on obligations seen by adequacy: the fuel does not increase, and it decreases
-strictly if the owner changes; discharge is a step down. -/
+/-- The order on obligations seen by adequacy: `g₁ ≤ g₂` when `g₂` can follow `g₁`. The fuel
+does not increase, and it decreases strictly if the owner changes; an assigned obligation may
+become discharged, and a discharged one stays discharged. -/
 def le : Obligation → Obligation → Prop
   | assigned f₁ o₁, assigned f₂ o₂ => (f₂ ≤ f₁ ∧ o₁ = o₂) ∨ f₂ < f₁
   | assigned _ _, discharged => True
@@ -166,7 +167,8 @@ def Keep (Ω₁ Ω₂ : Obligations) : Prop :=
 def CondProgress (C : OblId → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
   CondStep C Ω₁ Ω₂ ∧ Keep Ω₁ Ω₂
 
-/-- The order on obligation maps seen by adequacy. -/
+/-- The order on obligation maps seen by adequacy: `Ω₁ ≤ Ω₂` when `Ω₂` can follow `Ω₁`. Every
+obligation of `Ω₁` is in `Ω₂`, at an obligation that can follow it (`Obligation.le`). -/
 def le (Ω₁ Ω₂ : Obligations) : Prop :=
   (∀ k, (get? Ω₁ k).isSome → (get? Ω₂ k).isSome) ∧
   ∀ k g₁ g₂, get? Ω₁ k = some g₁ → get? Ω₂ k = some g₂ → g₁.le g₂

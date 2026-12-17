@@ -19,7 +19,7 @@ public import Lantana.BaseLogic.Ranks.Invariants
 
 In the tower, the assertions of the obligation model own ghost state in the base and have the
 least rank. A variant (`OSat.variant k q P R`, `oblVariant k P R`) has the larger rank of `P` and
-`R`, and an obligation invariant over it the next rank. See `docs/model.md`, §8. -/
+`R`, and an obligation invariant over it the next rank. See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
 

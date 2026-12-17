@@ -8,11 +8,11 @@ public import Lantana.Temporal.Fairness.Scheduling
 
 /-! # Fair labelling
 
-A behavior on which every thread is fairly scheduled has a schedule that names every thread active
-infinitely often infinitely often while active (`exists_fair_schedule`), by a diagonal
-construction in `FairLabel`: stage `s` visits the threads `0, …, s`, and a visited thread takes
-its least claim beyond a frontier that only moves forward.  Under such a schedule the fairness
-counters exist (`exists_fair_schedule_schedCounters`).
+A behavior on which every thread is fairly scheduled has a schedule under which every thread
+active infinitely often is named infinitely often while active (`exists_fair_schedule`), by a
+diagonal construction in `FairLabel`: stage `s` visits the threads `0, …, s`, and a visited thread
+takes its least claim beyond a frontier that only moves forward.  Under such a schedule the
+fairness counters exist (`exists_fair_schedule_schedCounters`).
 See `docs/temporal.md`, §3.6.
 -/
 
