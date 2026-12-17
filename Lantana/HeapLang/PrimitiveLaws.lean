@@ -11,12 +11,11 @@ public import Lantana.ProgramLogic.EctxLifting
 
 /-! # The program logic of HeapLang: ghost state, assertions, primitive laws
 
-The ghost state `HeapGS_gen` (the temporal layer, the heap and the thread-expression map), the token
-`threadExpr i C e` of a thread's expression, the state interpretation `stateInterp`, and the
-primitive laws of `lWP[J]⟨r, g⟩` `lwp_pure_step`, `lwp_fork`, `lwp_alloc`,
-`lwp_load`, …, which take and give back the resources of a step (`stepPre`, `stepPost`), under
-the fair choices that the program declares (`FairChoices`); `lwp_chooseNat_fair`,
-`lwp_chooseNat_count` and `lwp_chooseNat_counts` take their counts.
+The ghost state of HeapLang (the temporal layer, the heap and the map of the threads'
+expressions), the token `threadExpr i C e` of a thread's expression, the state interpretation,
+and the primitive laws of `lWP[J]⟨r, g⟩`. A step takes the thread's bill with one unit of fuel
+for each of its obligations, and gives the bill back (`stepPre`, `stepPost`); a `chooseNat` also
+takes the counts of the fair choices that the program declares.
 See `docs/program-logic.md`, §4.
 -/
 
@@ -106,7 +105,6 @@ theorem threadExpr_fill (i : ThreadId) (C D : List ECtxItem) (e : Exp) :
   rw [EctxItemLanguage.fill_append]
   exact .rfl
 
-/-- The token agrees with the pool. -/
 theorem threadMapAuth_lookup (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtxItem)
     (e : Exp) :
     threadMapAuth (PROP := PROP) tp ∗ threadExpr i C e ⊢ ⌜tp[i]? = some (fill C e)⌝ := by
@@ -116,14 +114,12 @@ theorem threadMapAuth_lookup (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtx
   ipureintro
   rwa [ThreadPool.get?_toMap] at h
 
-/-- Two contexts that put the same expression, which can step, at thread `i` are equal. -/
 theorem ctx_eq_of_primStep {tp : ThreadPool Exp} {i : ThreadId} {C K : List ECtxItem} {e : Exp}
     {σ : State} {es : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
     (hs : primStep (e, σ) es (e', σ', efs))
     (hC : tp[i]? = some (fill C e)) (hK : tp[i]? = some (fill K e)) : C = K :=
   EctxItemLanguage.fill_ctx_step_inj hs (Option.some.inj (hC.symm.trans hK))
 
-/-- The token determines the context of a thread that can step. -/
 theorem threadExpr_ctx (tp : ThreadPool Exp) (i : ThreadId) (C K : List ECtxItem) (e : Exp)
     {σ : State} {es : List Empty} {e' : Exp} {σ' : State} {efs : List Exp}
     (hK : tp[i]? = some (fill K e)) (hs : primStep (e, σ) es (e', σ', efs)) :
@@ -133,7 +129,6 @@ theorem threadExpr_ctx (tp : ThreadPool Exp) (i : ThreadId) (C K : List ECtxItem
   ipureintro
   exact ctx_eq_of_primStep hs hC hK
 
-/-- The token and the pool change together. -/
 theorem threadMapAuth_update (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtxItem)
     (e e' : Exp) :
     threadMapAuth (PROP := PROP) tp ∗ threadExpr i C e ⊢
@@ -149,7 +144,6 @@ theorem threadMapAuth_update (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtx
   simp only [threadMapAuth, ThreadPool.toMap_set (List.getElem?_eq_some_iff.mp h).1]
   iexact Ha
 
-/-- A forked thread gets a token for its expression. -/
 theorem threadMapAuth_fork (tp : ThreadPool Exp) (e : Exp) :
     threadMapAuth (PROP := PROP) tp ⊢
       |==> (threadMapAuth (tp ++ [e]) ∗ threadExpr tp.length [] e) := by
@@ -184,7 +178,6 @@ theorem threadExpr_stateInterp (σ : State) (tp : ThreadPool Exp) (i : ThreadId)
   ipureintro
   exact threadExprSat_iff.mpr h
 
-/-- The heap agrees with a points-to. -/
 theorem genHeapInterp_lookup (σ : State) (l : Loc) (dq : DFrac) (v : Option Val) :
     (genHeapInterp σ.heap : PROP) ∗ l ↦{dq} v ⊢ ⌜σ.get? l = some v⌝ := by
   unfold genHeapInterp pointsTo
@@ -209,7 +202,6 @@ instance instLantanaGS {Lv : Type _} {PROP : Type _} {GS : GSig} [GhostG PROP GS
 section
 variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
-/-- The state interpretation of the program logic is HeapLang's. -/
 theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) :
     StateInterp_gen.stateInterp (Expr := Exp) (PROP := PROP) σ es tp ⊣⊢
       genHeapInterp σ.heap ∗ threadMapAuth tp :=
@@ -234,11 +226,9 @@ instance threadExpr_pureExecSI {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K :
     iapply (stateInterp_unfold σ _ _).mpr
     iframe
 
-/-- Every step of HeapLang keeps the statuses. -/
 theorem keepsCrashed (i : ThreadId) (e : Exp) : KeepsCrashed i e :=
   KeepsCrashed.of_never not_crashed i e
 
-/-- Crashing is permanent in HeapLang. -/
 theorem staysCrashed (i : ThreadId) (ρ₁ ρ₂ : Cfg Exp State) : Cfg.StaysCrashed i ρ₁ ρ₂ :=
   Cfg.staysCrashed_of_never not_crashed i ρ₁ ρ₂
 
@@ -424,8 +414,8 @@ theorem lwp_fork (K : OblIds) (P : PROP) (e : Exp) (hK : K ⊆ G) :
   · iintro %v Hv
     iexact Hv
 
-/-- `chooseNat` by a thread with any number of fair choices, with their counts `c` and the
-fairness witnesses `Rf`. -/
+/-- `chooseNat` by a thread with any number of fair choices, with their counts `c` and fairness
+witnesses. -/
 theorem lwp_chooseNat_counts (c : FunMap Idx Nat) (Rf : FairWitIds)
     (hc : ∀ f, (FairChoices.choice f).thread = i → (c f).isSome) :
     ⊢@{PROP} l⟦J⟧⟨r, g⟩{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.counts c ∗

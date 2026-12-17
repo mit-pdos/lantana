@@ -55,7 +55,6 @@ open scoped Lantana.TrProp
 abbrev freedTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   TrProp.state (FreedSat l)
 
-/-- A location holds one value at a time. -/
 theorem pointsToTr_agree (l : Loc) (dq₁ dq₂ : DFrac) (v₁ v₂ : Val) :
     (TrProp.state (PointsToSat l dq₁ v₁) ∧ₜ TrProp.state (PointsToSat l dq₂ v₂) :
       TrProp (EventCfg Exp State Empty)) ⊆ ⌜v₁ = v₂⌝ₜ := by
@@ -63,7 +62,6 @@ theorem pointsToTr_agree (l : Loc) (dq₁ dq₂ : DFrac) (v₁ v₂ : Val) :
   simp only [TrProp.state, TrProp.stateEvents, PointsToSat] at h₁ h₂
   exact (by simpa using h₁.symm.trans h₂ : v₁ = v₂)
 
-/-- A location is not both allocated and freed. -/
 theorem state_pointsToSat_freedSat {l : Loc} {dq : DFrac} {v : Val}
     {τ : Trace (EventCfg Exp State Empty)}
     (h₁ : TrProp.state (PointsToSat l dq v) τ) (h₂ : TrProp.state (FreedSat l) τ) : False := by

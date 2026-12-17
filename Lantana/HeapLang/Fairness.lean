@@ -9,11 +9,10 @@ public import Lantana.HeapLang.Instances
 
 /-! # Fair choices of HeapLang
 
-`FairChoices Idx`, the fair choices that a program of HeapLang declares (`FairChoice`: a thread's
-`chooseNat`, granted by some results), and the declared assumptions derived from them, the strong
-recipe of each choice's `action` (`toAssumptions`, `hold_iff_strongFair`).  `FairChoices.MovesAt`:
-the moves of a `chooseNat` step (`movesAt_move`).  A base step of another redex is never granted
-(`move_ne_reset_of_baseStep`), nor is a pure step (`neverGranted_of_purePrimStep`).
+The fair choices that a program of HeapLang declares (`FairChoices`): a fair choice is a thread's
+`chooseNat`, granted by some of its results, and the declared assumptions are the strong fairness
+of the choices. A step grants only fair choices of its own thread, and only at a `chooseNat`: a
+base step of another redex, or a pure step, is never a granted attempt.
 See `docs/fairness.md`, §6.
 -/
 
@@ -66,7 +65,6 @@ def MovesAt (i : ThreadId) (n : Nat) (mv : Idx → CounterMove) : Prop :=
       ((choice f).granted n → mv f = .reset) ∧ (¬ (choice f).granted n → mv f = .drop)) ∧
     ((choice f).thread ≠ i → mv f ≠ .reset)
 
-/-- A step of thread `i` grants only fair choices of `i`, from a `chooseNat`. -/
 private theorem thread_eq_of_move {tp : ThreadPool Exp} {i : ThreadId} {σ₁ σ₂ : State}
     {e : Exp} {efs : List Exp} {f : Idx}
     (hmv : Fairness.Assumptions.move (tp, σ₁) (tp.set i e ++ efs, σ₂) f = .reset) :
@@ -80,7 +78,6 @@ private theorem thread_eq_of_move {tp : ThreadPool Exp} {i : ThreadId} {σ₁ σ
       h₁] at h₂
     cases EvContext.fill_inj (Option.some.inj h₂)
 
-/-- The moves of a step of thread `i` from `chooseNat` to `n`. -/
 theorem movesAt_move {tp : ThreadPool Exp} {i : ThreadId} {K : List ECtxItem} {σ₁ σ₂ : State}
     (n : Nat) (hi : tp[i]? = some (fill K .chooseNat)) :
     MovesAt i n (Fairness.Assumptions.move (Idx := Idx) (tp, σ₁)
@@ -102,7 +99,6 @@ theorem movesAt_move {tp : ThreadPool Exp} {i : ThreadId} {K : List ECtxItem} {�
   · rw [← List.append_nil (tp.set i _)] at hmv
     exact hfi (thread_eq_of_move hmv).1
 
-/-- At a `chooseNat` step of thread `i`, only fair choices of `i` are granted. -/
 theorem MovesAt.grantsOnly {i : ThreadId} {n : Nat} {mv : Idx → CounterMove}
     (h : MovesAt i n mv) : GrantsOnly (fun f => (choice f).thread = i) mv :=
   fun f hf => Decidable.byContradiction fun hfi => (h f).2 hfi hf
@@ -111,7 +107,6 @@ end FairChoices
 
 variable {Idx : Type} [FairChoices Idx]
 
-/-- A base step of a redex other than `chooseNat` is not a granted attempt. -/
 theorem move_ne_reset_of_baseStep {e₁ : Exp} {σ₁ : State} {e₂ : Exp} {σ₂ : State}
     {efs : List Exp} (hb : BaseStep e₁ σ₁ e₂ σ₂ efs) (hne : e₁ ≠ .chooseNat)
     {K : List ECtxItem} {tp : ThreadPool Exp} {i : ThreadId} (hi : tp[i]? = some (fill K e₁)) :
@@ -121,7 +116,6 @@ theorem move_ne_reset_of_baseStep {e₁ : Exp} {σ₁ : State} {e₂ : Exp} {σ�
     hne (EctxLanguage.base_redex_unique (Option.some.inj (hi.symm.trans hK))
       ⟨[], _, _, _, hb⟩ ⟨[], _, _, _, BaseStep.chooseNatS 0 σ₁⟩).2
 
-/-- A pure step is never a granted attempt. -/
 theorem neverGranted_of_purePrimStep {e e' : Exp} (h : Language.PurePrimStep e e')
     {i : ThreadId} : NeverGranted (Idx := Idx) i e := by
   intro K tp σ₁ _ _ _ _ _ hi hstep f hmv

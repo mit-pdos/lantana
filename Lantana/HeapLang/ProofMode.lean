@@ -8,11 +8,11 @@ public import Lantana.HeapLang.PrimitiveLaws
 
 /-! # Proof-mode support for HeapLang: the step tactics
 
-The instance searches `PureExecCtx` (the pure redex of an expression) and `InCtx` (a
-subexpression in evaluation position), `PureExec` instances with computed results, the lemmas
-`tac_lwp_pure`, `tac_lwp_step` and `tac_lwp_bind`, and the tactics `lwp_pure`, `lwp_step`,
-`lwp_bind`, `lwp_expr_simp`, `lwp_expr_eval` and `lwp_pures`, on goals `lWP[J]⟨r, g⟩ e`; a step
-leaves `lWP[J]⟨g, g⟩ e'`, so a plain goal stays plain. See `docs/program-logic.md`, §5.
+Instance searches for the pure redex of an expression (`PureExecCtx`) and for a subexpression in
+evaluation position (`InCtx`), and the step tactics `lwp_pure`, `lwp_step`, `lwp_bind` and
+`lwp_pures` on goals `lWP[J]⟨r, g⟩ e`, which find the token, the bill and the fuel of a step by
+their shape. A step leaves `lWP[J]⟨g, g⟩ e'`, so a plain goal stays plain.
+See `docs/program-logic.md`, §5.
 -/
 
 @[expose] public noncomputable section
@@ -38,7 +38,7 @@ instance (priority := low) ofPureExec {φ : Prop} {n : Nat} {e e' : Exp} [h : Pu
     PureExecCtx φ n e e' :=
   ⟨h⟩
 
-/-- The redex is inside the item `Ki`. -/
+/-- The redex is inside a context item. -/
 theorem fillItem {φ : Prop} {n : Nat} {e e' : Exp} (Ki : ECtxItem) (h : PureExecCtx φ n e e') :
     PureExecCtx φ n (Ki.fill e) (Ki.fill e') :=
   ⟨Language.pureExec_fill (fill [Ki]) h.pureExecCtx⟩
@@ -171,7 +171,7 @@ namespace InCtx
 /-- The subexpression itself. -/
 instance (priority := high) refl {e : Exp} : InCtx e e [] := ⟨rfl⟩
 
-/-- The subexpression is inside the item `Ki`. -/
+/-- The subexpression is inside a context item. -/
 theorem fillItem {e' e : Exp} {K : List ECtxItem} (Ki : ECtxItem) (h : InCtx e' e K) :
     InCtx e' (Ki.fill e) (K ++ [Ki]) :=
   ⟨by rw [EctxItemLanguage.fill_append, ← h.eq_fill]; rfl⟩
@@ -282,7 +282,6 @@ section Steps
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
 
-/-- The precondition of a step without witnesses. -/
 theorem stepPre_nil {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ stepPre (PROP := PROP) i G ∅ := by
   iintro HG HF
@@ -290,7 +289,6 @@ theorem stepPre_nil {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds
   iframe HG HF
   iapply Wit.layers_empty
 
-/-- The precondition of a step that observes the witness `k` (of layer `ℓ`). -/
 theorem stepPre_wit {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds) (k : OblId)
     (ℓ : Layer) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ Wit.layer k ℓ -∗
@@ -360,7 +358,7 @@ macro_rules
     `(tactic| (iapply tac_lwp_bind $e $$ $H:ident; iintro $H:ident))
 
 /-- `lwp_expr_simp`: computes the substitutions, the contexts `fill K e` and the negations `!b` of
-the goal, and writes its values as `Exp.ofVal v`, the form that the step tactics expect. -/
+the goal, and writes its values as `ToVal.ofVal v`, the form that the step tactics expect. -/
 macro "lwp_expr_simp" : tactic =>
   `(tactic| (
     simp (config := {decide := true}) only
@@ -425,7 +423,7 @@ meta def findSpatialHyp {u : Lean.Level} {prop bi e : Expr} (hyps : @Hyps u prop
   return r.map fun (n, _, _, ty) => (n, ty.consumeMData)
 
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`: its name and its
-context `C`.  `eqI` compares the threads, by default up to reducible unfolding. -/
+context `C`. The threads are compared by the given test, by default up to reducible unfolding. -/
 meta def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) (eqI : Expr → Expr → MetaM Bool := eqReducible) : MetaM (Name × Expr) := do
   let some (n, ty) ← findSpatialHyp hyps fun ty => do
@@ -435,7 +433,7 @@ meta def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps :
   return (n, ty.getAppArgs[ty.getAppNumArgs - 2]!)
 
 /-- The bill `thCarriers i G` of the thread `i` (also written `Par.bill (.thread i) G`): its name
-and `G`.  `eqI` compares the threads, by default up to reducible unfolding. -/
+and `G`. The threads are compared by the given test, by default up to reducible unfolding. -/
 meta def findBill (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i : Expr) (eqI : Expr → Expr → MetaM Bool := eqReducible) : MetaM (Name × Expr) := do
   let some (n, ty) ← findSpatialHyp hyps fun ty => do
@@ -461,7 +459,7 @@ meta def findStepHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM StepHy
     | throwError "{tac}: no hypothesis Obl.fuels {G} _ (the fuel of the bill of the thread)"
   return { token, bill, fuel }
 
-/-- `e` is a value: `Exp.val v` (`Exp.ofVal v`) up to instance unfolding. -/
+/-- `e` is a value: `Exp.val v` up to instance unfolding. -/
 meta def isValExp (e : Expr) : MetaM Bool :=
   return (← withTransparency .instances <| whnf e).isAppOf ``Exp.val
 

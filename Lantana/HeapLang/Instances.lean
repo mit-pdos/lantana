@@ -29,7 +29,6 @@ namespace Lantana.HeapLang
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.ProgramLogic.PrimStep (primStep)
 
-/-- A list of events of HeapLang is empty. -/
 theorem events_eq_nil : ∀ es : List Empty, es = []
   | [] => rfl
   | o :: _ => o.elim
@@ -57,7 +56,6 @@ instance instCrash : Crash Exp State Empty Val where
   crashed _ _ := False
   crashed_not_val h := h.elim
 
-/-- A thread of HeapLang is never crashed. -/
 theorem not_crashed (e : Exp) (σ : State) : ¬ Crash.crashed e σ := id
 
 @[simp]
@@ -72,7 +70,6 @@ theorem fill_isSome_empty {K : List ECtxItem} {e : Exp}
     rw [EctxItemLanguage.fill_cons] at h
     simpa using EctxItemLanguage.fill_val h
 
-/-- A filled context is a value only when the context is empty. -/
 theorem toVal_fill_some {K : List ECtxItem} {e : Exp} {v : Val}
     (h : toVal (fill K e) = some v) : K = [] ∧ e = Exp.ofVal v := by
   obtain rfl := fill_isSome_empty (K := K) (e := e) (by simp [h])
@@ -90,7 +87,6 @@ instance instAsValVal (v : Val) : AsVal (Exp.ofVal v : Exp) := ⟨⟨v, rfl⟩�
 
 /-! ## Steps to values -/
 
-/-- A base redex has no subredex: its context items hold values. -/
 theorem subredexesAreValues_of_baseStep {e : Exp} {σ : State} {e' : Exp} {σ' : State}
     {efs : List Exp} (h : BaseStep e σ e' σ' efs) : EctxLanguage.SubredexesAreValues e := by
   rintro K e₁ rfl hv
@@ -108,7 +104,6 @@ theorem baseStep_of_primStep_ofVal {e : Exp} {σ : State} {es : List Empty} {v :
   obtain ⟨rfl, rfl⟩ := toVal_fill_some (K := K) (e := e₂) (v := v) (by rw [← hg]; simp)
   exact hs
 
-/-- If one base step of `e₁` returns a value, every base step of `e₁` does. -/
 theorem isSome_toVal_of_baseStep {e₁ : Exp} {σ₁ : State} {e₂ : Exp} {σ₂ : State} {efs : List Exp}
     {σ₁' : State} {e₂' : Exp} {σ₂' : State} {efs' : List Exp}
     (h : BaseStep e₁ σ₁ e₂ σ₂ efs) (h' : BaseStep e₁ σ₁' e₂' σ₂' efs')
@@ -123,7 +118,6 @@ theorem isSome_toVal_of_primStep_ofVal {e₁ : Exp} {σ₁ : State} {es : List E
   isSome_toVal_of_baseStep hb
     (EctxLanguage.baseStep_of_primStep h' (subredexesAreValues_of_baseStep hb)) (by simp)
 
-/-- An expression with a base step to a value is atomic. -/
 theorem atomic_of_baseStep_ofVal {e₁ : Exp} {σ₁ : State} {v₂ : Val} {σ₂ : State}
     {efs : List Exp} (a : Atomicity) (h : BaseStep e₁ σ₁ (Exp.ofVal v₂) σ₂ efs) :
     Atomic a e₁ :=
@@ -132,8 +126,6 @@ theorem atomic_of_baseStep_ofVal {e₁ : Exp} {σ₁ : State} {v₂ : Val} {σ�
 
 /-! ## Atomicity -/
 
-/-- An expression whose subexpressions under items are values, and whose base steps all end in
-values, is atomic. -/
 theorem atomic_of_subredexes {e : Exp} (a : Atomicity)
     (hsub : ∀ Ki e', e = fillItem Ki e' → (toVal e').isSome)
     (hval : ∀ σ e' σ' efs, BaseStep e σ e' σ' efs → (toVal e').isSome) : Atomic a e :=
@@ -210,7 +202,6 @@ instance instAtomicChooseNat {a : Atomicity} : Atomic a hl(chooseNat()) := by
 
 /-! ## Pure steps -/
 
-/-- A base step that is always possible and deterministic is a pure step. -/
 theorem pureStep_of_baseStep {e₁ e₂ : Exp} (hstep : ∀ σ, BaseStep e₁ σ e₂ σ [])
     (hdet : ∀ {σ e₂' σ' efs}, BaseStep e₁ σ e₂' σ' efs → σ' = σ ∧ e₂' = e₂ ∧ efs = []) :
     PurePrimStep e₁ e₂ :=
