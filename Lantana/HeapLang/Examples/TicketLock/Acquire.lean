@@ -244,8 +244,7 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
       omega
     · iunfold nextOwner at Hn
       icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
-      icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
-      · iframe
+      icases ghost_map_elem_combine_halves _ _ _ _ $$ GMEt1 GMEt0 with ⟨GMEt, %h⟩
       obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₁ ∧ m = μ := by
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩
@@ -293,8 +292,7 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
     · iexfalso
       ipureintro
       omega
-    icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h'⟩
-    · iframe
+    icases ghost_map_elem_combine_halves _ _ _ _ $$ GMEt1 GMEt0 with ⟨GMEt, %h'⟩
     obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ' ∧ m = μ := by
       simp only [Option.some.injEq, Prod.mk.injEq] at h'
       exact ⟨h'.1.symm, h'.2.1.symm, h'.2.2.symm⟩
@@ -595,8 +593,7 @@ theorem acquire_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (m : Measure
         simp at h
       iunfold nextOwner at Hn
       icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
-      icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
-      · iframe
+      icases ghost_map_elem_combine_halves _ _ _ _ $$ GMEt1 GMEt0 with ⟨GMEt, %h⟩
       obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₀ ∧ m = μ := by
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩

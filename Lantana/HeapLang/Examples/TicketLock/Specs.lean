@@ -161,8 +161,7 @@ theorem lockToken_exchange (E : CoPset) (hE : ↑ticketLockN ⊆ E) (γ : Ticket
   ihave %h := ghost_map_elem_agree _ _ _ _ (some κu) (some κ) $$ [GMEo GMEo0]
   · iframe GMEo GMEo0
   cases h
-  icases ghost_var_combine_halves _ _ _ $$ [GV0 GV] with ⟨GV, -⟩
-  · iframe
+  icases ghost_var_combine_halves _ _ _ $$ GV0 GV with ⟨GV, -⟩
   imod Hclose $$ [GV] with -
   · iunfold lockTokenInv
     iexists c'

@@ -69,7 +69,7 @@ theorem lockLevel_get_lockLevelLb (γ : GName) (dq : DFrac) (ℓ : Layer) :
   exact iOwn_op.mp
 
 theorem lockLevel_lockLevelLb_valid (γ : GName) (dq : DFrac) (ℓ ℓ' : Layer) :
-    lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevelLb γ ℓ' -∗ lockLevel γ dq ℓ ∗ ⌜ℓ' ≤ ℓ⌝ := by
+    ⊢@{PROP} lockLevel γ dq ℓ -∗ lockLevelLb γ ℓ' -∗ lockLevel γ dq ℓ ∗ ⌜ℓ' ≤ ℓ⌝ := by
   unfold lockLevel lockLevelLb
   iintro H1 #H2
   ihave H := iOwn_valid_r (A := LockLevelR) (a := (●AM{dq}[LayerLe] ℓ) • (◯AM[LayerLe] ℓ'))

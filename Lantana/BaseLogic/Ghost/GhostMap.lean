@@ -142,17 +142,17 @@ instance ghost_map_elem_combine_as (γ : GName) (k : K) (dq1 dq2 : DFrac) (v1 v2
     iframe
 
 theorem ghost_map_elem_halves (γ : GName) (k : K) (v : V) :
-    (γ ↪◯MAP[k] v) ⊢@{PROP}
+    ⊢@{PROP} (γ ↪◯MAP[k] v) -∗
       (γ ↪◯MAP[k]{.own (1 : Qp).half} v) ∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v) := by
   have e := (ghost_map_elem_fractional (PROP := PROP) γ k v).fractional
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at e
-  exact e.1
+  exact BI.entails_wand e.1
 
 theorem ghost_map_elem_combine_halves (γ : GName) (k : K) (v1 v2 : V) :
-    (γ ↪◯MAP[k]{.own (1 : Qp).half} v1) ∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v2) ⊢@{PROP}
+    ⊢@{PROP} (γ ↪◯MAP[k]{.own (1 : Qp).half} v1) -∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v2) -∗
       (γ ↪◯MAP[k] v1) ∗ ⌜v1 = v2⌝ := by
-  iintro ⟨H1, H2⟩
+  iintro H1 H2
   ihave %h := ghost_map_elem_agree γ k _ _ v1 v2 $$ [H1 H2]
   · iframe
   subst h
