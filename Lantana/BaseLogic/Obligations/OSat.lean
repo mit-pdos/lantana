@@ -121,7 +121,7 @@ private theorem condProgress_empty (Ω : Obligations) :
     CondProgress (fun k g => (get? (∅ : Obligations) k).isSome ∧ C k g) Ω Ω :=
   ⟨MapForall2.refl (fun _ _ => .inr ⟨by simp [get?_empty], rfl⟩) Ω, keep_refl Ω⟩
 
-private theorem condProgress_get?_of_none {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
+private theorem CondProgress.get?_of_none {D Ω Ω₁ : Obligations} {i : OblId} {x : Obligation}
     (h₁ : CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω₁) (hi : get? D i = none)
     (hΩi : get? Ω i = some x) : get? Ω₁ i = some x := by
   obtain ⟨y, hy, hr⟩ := MapForall2.lookup_left h₁.1 hΩi
@@ -395,7 +395,7 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     iintro ⟨Hs, HD⟩
     icases (BigSepM.bigSepM_insert hi).mp $$ HD with ⟨Hi, HD⟩
     imod ih Ω hD $$ [$Hs $HD] with ⟨%Ω₁, Hs, %h₁⟩
-    have hΩ₁i := Obligations.condProgress_get?_of_none h₁ hi hΩi
+    have hΩ₁i := Obligations.CondProgress.get?_of_none h₁ hi hΩi
     icases Hi with (⟨%hCi, %c, %hc, Hf⟩ | %hnC)
     · obtain ⟨a, o, rfl⟩ := hC i x hCi
       imod osat_progress_one hΩ₁i hc $$ [$Hs $Hf] with ⟨%a', Hs, %hp⟩
