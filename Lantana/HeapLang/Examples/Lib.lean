@@ -12,11 +12,12 @@ public import Lantana.HeapLang.Examples.Cameras
 
 /-! # Lemmas shared by the examples
 
-Big separating conjunctions over two obligations, halves and quarters of a points-to, halves of
-a ghost map element, and the termination of a thread that discharges a `finallyI` on its own
-obligation with its final expression (`threadExpr_terminate_finally`). The cameras of the
-examples, the allocation of HeapLang's ghost state and the pieces of the initial threads are in
-`Lantana/HeapLang/Examples/Cameras.lean`.
+Big separating conjunctions over two obligations, halves of a ghost map element, and the
+termination of a thread that discharges a `finallyI` on its own obligation with its final
+expression (`threadExpr_terminate_finally`). The cameras of the examples, the allocation of
+HeapLang's ghost state and the pieces of the initial threads are in
+`Lantana/HeapLang/Examples/Cameras.lean`; the halves and quarters of a points-to in
+`Lantana/HeapLang/PrimitiveLaws.lean`.
 -/
 
 @[expose] public noncomputable section
@@ -35,28 +36,6 @@ theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblI
     (sep_congr BigSepS.bigSepS_singleton BigSepS.bigSepS_singleton)
   rw [Iris.Std.LawfulSet.mem_singleton] at ha hb
   exact ha.symm.trans hb
-
-/-! ## Parts of a points-to -/
-
-section PointsTo
-variable {GF : WorldSig} [HeapStateGS GF]
-
-theorem pointsTo_halves (l : Loc) (v : Option Val) :
-    l ↦ v ⊣⊢@{IProp GF} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v := by
-  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
-    (1 : Qp).half (1 : Qp).half
-  rw [Qp.half_add_half] at h
-  exact h
-
-/-- A points-to is a quarter and three quarters. -/
-theorem pointsTo_quarters (l : Loc) (v : Option Val) :
-    l ↦ v ⊣⊢@{IProp GF} l ↦{.own Qp.quarter} v ∗ l ↦{.own Qp.threeQuarters} v := by
-  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
-    Qp.quarter Qp.threeQuarters
-  rw [Qp.quarter_add_threeQuarters] at h
-  exact h
-
-end PointsTo
 
 /-! ## Halves of a ghost map element -/
 

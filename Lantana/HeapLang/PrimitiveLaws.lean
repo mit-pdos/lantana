@@ -170,6 +170,22 @@ theorem pointsTo_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : 
   ipureintro
   exact h
 
+/-- A points-to is two halves. -/
+theorem pointsTo_halves (l : Loc) (v : Option Val) :
+    l ↦ v ⊣⊢@{PROP} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v := by
+  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : PROP)).fractional
+    (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at h
+  exact h
+
+/-- A points-to is a quarter and three quarters. -/
+theorem pointsTo_quarters (l : Loc) (v : Option Val) :
+    l ↦ v ⊣⊢@{PROP} l ↦{.own Qp.quarter} v ∗ l ↦{.own Qp.threeQuarters} v := by
+  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : PROP)).fractional
+    Qp.quarter Qp.threeQuarters
+  rw [Qp.quarter_add_threeQuarters] at h
+  exact h
+
 theorem threadExpr_stateInterp (σ : State) (tp : ThreadPool Exp) (i : ThreadId)
     (C : List ECtxItem) (e : Exp) :
     stateInterp (PROP := PROP) σ tp ∗ threadExpr i C e ⊢ ⌜ThreadExprSat i C e σ tp⌝ := by
