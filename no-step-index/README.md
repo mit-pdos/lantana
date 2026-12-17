@@ -448,7 +448,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    `Examples/ProgramLogic/Formula/NativeLeaves.lean`). A mask map reads the mask codes of the
    libraries that need masks (`MaskMap.ground`). A theory is the slot type of the asks, the
    table of their fragments and that of their validities, the slots `⟨slot, rfl⟩`, the
-   installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting, by cases on the slot: 27
+   installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting, by cases on the slot: 29
    lines of code for the calls and the stored updates (`Formula.MixedWorld.theory`); the theory of
    one fragment alone is `Theory.single`, and `callsTheory` for the calls alone. The calls are
    installed against an ambient call specification `J`, and the installation determines the mask
@@ -462,7 +462,11 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    it at the end by `CallSpec.pwp_close`. `Theory.above` makes the level of a higher rank above
    what a theory knows (`Formula.ImportReader.level1`), and `Level.above` above any knowledge that
    fits. HeapLang's program parameters fit at the least rank (`heapLangProgramRank`), and instance
-   search finds `RankLe Rank.zero (Rank.succ 0)`, the side condition of a level of rank `0`.
+   search finds `RankLe Rank.zero (Rank.succ 0)`, the side condition of a level of rank `0`. A
+   concrete world declares the algebras of its base and of its ghost state once, as scoped
+   instances at a high priority (`Formula.World.baseAlg`, `Formula.World.ghostAlg`), since the
+   type of every carrier mentions them and elaboration searches them at each mention; a client
+   activates them by `open` or `open scoped` of the world.
 4. **Replacement by composition.** One rule of `Moves` per connective (`Model/Logic/Polarity.lean`).
    The meaning of a code is made of connectives, so the rules apply to it as they are. A predicate
    that moves goes from a knowledge to the same with the claims of one fragment replaced, given
@@ -471,26 +475,33 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    (`Theory.plainKnown`). `Formula.Decorator.moves_contract`
    (`Examples/ProgramLogic/Formula/Decorator.lean`).
 5. **Rank inference.** `HasRank`, with `RankEq`, `RankLe`, `MaskBelow`, `ProgramRank`, finds the
-   rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits. For a masked
-   update or a weakest precondition over the names below a rank it asks that the decoder fit below
-   the rank (`DecBelow`), which instance search finds for a stratified interpretation, at a level
-   for the decoder at what is known in a theory that preserves fitting
-   (`Theory.interp_known_stratified`). A decoder that
-   reads a knowledge fits below a rank at a knowledge that fits there (`DecBelow.dec_of_fits`;
-   beside native labels, `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellInterp_decBelow`): no
-   decoder needs the floor (`Model/Tower/Floor.lean`), which has no rules in the proof mode. The
-   rank found is an upper bound, and `invP N P` is the invariant at the rank found, so a handle
-   that two proofs share states its rank at its definition
-   (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`).
+   rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits. A maximum of two
+   ranks is the greater where `RankLe` orders them, and the successor of a maximum for two
+   successors (`RankEq.max_eq_left`, `RankEq.max_eq_right`, `RankEq.max_succ_succ`), at successors
+   written `Rank.succ`: one written with the ordinals' own successor (`succ ω` after
+   `open Ordinals.Ordinal`) is not matched, and such a maximum stays as it is. For a masked update
+   or a weakest precondition over the names below a rank it asks that the decoder fit below the
+   rank (`DecBelow`), which instance search finds for a stratified interpretation, at a level for
+   the decoder at what is known in a theory that preserves fitting
+   (`Theory.interp_known_stratified`). A decoder that reads a knowledge fits below a rank at a
+   knowledge that fits there (`DecBelow.dec_of_fits`; beside native labels,
+   `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellInterp_decBelow`): no decoder needs the
+   floor (`Model/Tower/Floor.lean`), which has no rules in the proof mode. An interpretation need
+   not be stratified to be used: soundness, adequacy and the rules of invariants at a label take any
+   decoder. Being stratified serves two things only: a decoder that fits below every rank by
+   instance search (`DecBelow.of_stratified`), and a bound on what a rank stores, which fits at its
+   successor (`fits_dec`, `fits_of_storable`). The rank found is an upper bound, and `invP N P` is
+   the invariant at the rank found, so a handle that two proofs share states its rank at its
+   definition (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`).
    `Examples/Model/Ranks/RankInference.lean`.
 6. **Ownership through a component.** A library asks that its algebra be a `Component` of the
-   world's, found by instance search: of the base (`Component.base`), of the ghost state of a
-   rank (`Component.point`, `GhostIn`), of invariants (`InvIn`), of the heap (`HeapIn`).
-   Ownership is `ownOf` at it, with its laws proved once (`ownOf_op`, `ownOf_update`), and
+   world's, found by instance search: of the base (`Component.base`), of the ghost state of a rank
+   (`Component.point`, `GhostIn`), of invariants (`InvIn`), of the heap (`HeapIn`). Ownership is
+   `ownOf` at it, with its laws proved once (`ownOf_op`, `ownOf_update`, `ownOf_mono`), and
    `ownBase`, `ownBaseIn`, `ownIn` are its cases; ownership under a name is `ownNamed`, with
-   `ownNamed_alloc`, and `own`, `ownBaseNamed` are its cases. A library is stated once for every
-   world that holds it. Instance search picks a component by its type, so two components of one
-   type need named projections. `Examples/Model/Ghost/Worlds.lean`,
+   `ownNamed_alloc` and `ownNamed_mono`, and `own`, `ownBaseNamed` are its cases. A library is
+   stated once for every world that holds it. Instance search picks a component by its type, so two
+   components of one type need named projections. `Examples/Model/Ghost/Worlds.lean`,
    `Examples/Model/Ghost/BaseNames.lean`.
 7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
    from its body (`invAt_alloc`), from a body that may use its own handle (`invAt_alloc_self`),
@@ -634,8 +645,7 @@ use the weakest preconditions it is given (`CallSpec.Frames.of_const`).
 - Storage is predicative: owning ghost state of rank `r` does not fit at `r` (`not_fits_ownIn`,
   `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`).
 - A rank stores only what the interpretation reads its labels as (`Storable`): a family with no
-  label has a stratified
-  interpretation and stores nothing, not even `True`
+  label has a stratified interpretation and stores nothing, not even `True`
   (`Foundations.Storage.not_storable_emptyInterp`); what fits is stored where the family has native
   labels and the interpretation reads them (`storable_of_fits`). A saved proposition about the
   cell that holds it does not fit at its rank, so only a label that is not native holds it, one

@@ -43,6 +43,9 @@ abbrev asks : Signature.{0} := Signature.single (updates Mask)
 /-- The ghost state of the invariants whose labels are the formulas over `nodes` and `asks`. -/
 abbrev GF : Type → Type := Over (Form nodes asks) RegF
 
+/-- The algebra of the ghost state of this world; the type of every carrier mentions it. -/
+scoped instance (priority := high) ghostAlg (X : Type) : UCMRA (GF X) := inferInstance
+
 /-- The propositions: the tower over the naturals, with the one-shot cell. -/
 abbrev WProp : Type := IProp Nat OneShot GF
 

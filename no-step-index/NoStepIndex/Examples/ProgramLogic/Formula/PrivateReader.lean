@@ -28,6 +28,13 @@ open HeapLangNotation
 
 universe u
 
+/-- The algebra of the base of these worlds; the type of every carrier mentions it. -/
+scoped instance (priority := high) baseAlg : UCMRA (HeapBase Unit) := inferInstance
+
+/-- The algebra of the ghost state of these worlds; the type of every carrier mentions it. -/
+scoped instance (priority := high) ghostAlg (U : Type u → Type u) (X : Type u) :
+    UCMRA (Over U RegF X) := inferInstance
+
 /-- The propositions at the ranks `I`, over the labels `U`. -/
 abbrev WProp (I : Type u) [Rank I] (U : Type u → Type u) : Type u :=
   IProp I (HeapBase Unit) (Over U RegF)

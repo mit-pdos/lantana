@@ -38,6 +38,9 @@ inductive CellU (_ : Type) where
 /-- The ghost state: invariants whose labels are the cells. -/
 abbrev CellGF : Type → Type := Over CellU RegF
 
+/-- The algebra of the ghost state of these worlds; the type of every carrier mentions it. -/
+scoped instance (priority := high) ghostAlg (X : Type) : UCMRA (CellGF X) := inferInstance
+
 /-- The propositions of the example, over any base `B` with a heap. -/
 abbrev WProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B CellGF
 

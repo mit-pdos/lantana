@@ -92,17 +92,14 @@ itself, with no later. Fitting is closed under the connectives, the basic update
 separating conjunctions (`Fits.sep`, `Fits.wand`, `Fits.forall`, `Fits.bupd`, …), and it is
 monotone in the rank (`Fits.mono`).
 
-The carrier at rank `r` is `Pred (WorldBelow B GF r)`, exposed by `carrier_eq`. Restriction
-(`repr`) evaluates a proposition after filling the upper ranks with units. Lifting evaluates
-the carrier predicate on the projection and requires validity of the whole world.
-The two inverse laws say precisely which values they preserve.
-
-- `lift_repr` recovers a proposition when it fits at the chosen rank.
-- `repr_lift` recovers every carrier element, so `lift` is injective (`lift_inj`). Thus a binder
-  over the carrier has exactly one argument for each proposition fitting at that rank.
-
-The second law concerns native representatives. Distinct compound formulas may still
-have the same reading.
+The carrier of rank `r` is `Pred (WorldBelow B GF r)` (`carrier_eq`), the predicates on the
+world below `r`, and it is in bijection with the propositions that fit at `r`. `repr r P` reads
+`P` at the worlds below `r`, with units at the ranks above, and `lift r p` holds at a valid world
+whose projection below `r` satisfies `p`. `lift_repr` recovers a proposition that fits at `r`, and
+`repr_lift` every carrier predicate, so `lift` is injective (`lift_inj`): a binder over the
+carrier ranges once over each proposition that fits at `r`. This is a fact about carrier
+predicates; two formulas of §5 may read alike
+(`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`).
 
 Two rules of thumb follow.
 
@@ -123,7 +120,8 @@ def dec (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Label I B GF U →
 ```
 
 `D` is *stratified* (`Stratified D`) when the meaning of every label of rank `r` fits at
-`succ r`. The successor matters: a label of rank `r` may speak of the ghost state of rank `r`
+`succ r`, a property that no rule of ghost state, of invariants or of adequacy asks of it. The
+successor matters: a label of rank `r` may speak of the ghost state of rank `r`
 itself, one rank more than what fits at `r`. A rank stores the image of `D` at it:
 `Storable D r P` says that `D` reads some label `x` of rank `r` as `P`, `D r x = P`
 (`storable_label`), and under a stratified interpretation what is stored at `r` fits at `succ r`
@@ -159,6 +157,7 @@ of one type need named projections.
 | Rule | Lean |
 |---|---|
 | `ownOf c (a • a') ⊣⊢ ownOf c a ∗ ownOf c a'`, and `ownOf c a ⊢ ⌜✓ a⌝` | `ownOf_op`, `ownOf_valid` |
+| `b ≼ₒ a → ownOf c a ⊢ ownOf c b`, and so under a name | `ownOf_mono`, `ownNamed_mono` |
 | `UpdateV a P → ownOf c a ⊢ \|==> ∃ a', ⌜P a'⌝ ∧ ownOf c a'` | `ownOf_updateV` |
 | `(∀ γ, ✓ f γ) → ⊢ \|==> ∃ γ, ownNamed c γ (f γ)`: the element may depend on the fresh name | `ownNamed_alloc` |
 | ownership in the base fits at every rank | `fits_ownBaseIn`, `fits_ownBaseNamed` |
@@ -328,7 +327,8 @@ what is known in the logic, claim by claim; they are stated once, in the lattice
 `Model/Knowledge/BIKnowledge.lean` adds only what says more in a logic: a proposition that entails
 the validity of a claim at every generated knowledge entails the known claim
 (`Lattice.known_intro`), and coinduction for one claim (`Lattice.known_cofix`) and along a map of
-claims (`Lattice.known_cofix_map`).
+claims (`Lattice.known_cofix_map`), which is `Lattice.known_coind` at the image of the family
+along the map (`Lattice.image_le_iff`).
 
 **The reading to keep in mind: a proof of a claim is parametric in the knowledge.** It is given
 an arbitrary generated knowledge `G` and must justify the claim there. It may treat a stored
@@ -1058,7 +1058,7 @@ abbrev asks : Signature.{1} := ⟨AskSlot, askParts⟩
 instance : FragmentIn (calls Mask Exp Val) asks := ⟨.calls, rfl⟩
 
 instance : FragmentIn (updates Mask) asks := ⟨.updates, rfl⟩
-  ..                                               -- the ghost state, the level and its nodes
+  ..                            -- the ghost state and its two algebras, the level and its nodes
 abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
 
 def validity : (i : AskSlot) → Validity level (asks.part i)
@@ -1082,7 +1082,7 @@ and the validities at the slots, which make the theory), and the instances: the 
 fragment, `⟨slot, rfl⟩`, then each installation, `⟨⟨rfl⟩⟩`, and the proof that the theory
 preserves fitting, by cases on the slot. The level comes between the ask signature and the
 validities, since the ghost state stores formulas over both signatures. By the module's own
-count a user writes 27 lines, 19 of them for the claims. The dispatch laws hold by `rfl`, and
+count a user writes 29 lines, 19 of them for the claims. The dispatch laws hold by `rfl`, and
 neither library imports the other or this world: the stored updates reach no program, and the
 calls do not know which other slots exist. The same proof term of the callback of
 `Examples/ProgramLogic/Formula/Client.lean`, proved over every theory with the calls installed,
@@ -1462,18 +1462,18 @@ theory with the calls installed (`Modules.Queue.sendAt`).
 
 ## 6. What to expect from the package
 
-**Size.** 153 files and about 24,300 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 153 files and about 24,500 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
-`no-step-index/`, builds the package and checks this for every declaration of the package; it
-also checks the layering and the declarations cited in the documents. The README lists the main
-theorems for the reader.
+`no-step-index/`, builds the package under the linters of Iris-Lean and checks this for every
+declaration of the package; it also checks the layering and the declarations cited in the
+documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
 | `Model/` | 52 | 8,000 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
 | `ProgramLogic/` | 21 | 4,900 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 72 | 10,200 | tests, more than a third of the lines. |
+| `Examples/` | 72 | 10,300 | tests, more than a third of the lines. |
 
 `NoStepIndex/Core.lean` imports the 80 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
@@ -1509,7 +1509,7 @@ In reading order:
 | File | Lines | Read |
 |---|---|---|
 | `Model/Tower/World.lean` | 326 | the docstring and `World` |
-| `Model/Tower/Fits.lean` | 315 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
+| `Model/Tower/Fits.lean` | 318 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
 | `Model/Ghost/Labels.lean` | 185 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
@@ -1528,7 +1528,7 @@ In reading order:
 | `Model/Formula/Theory.lean`, `Code.lean` | 308 | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
 | `ProgramLogic/Formula/Calls.lean` | 463 | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
 | `HeapLang/Adequacy.lean` | 85 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 975 | each foundation alone, then the two together |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 976 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
@@ -1615,6 +1615,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | rank | the index of a layer of the tower; ghost state of rank `r` holds propositions about the world below `r` |
 | world | the resource of the tower, a base and the ghost state at every rank (`World I B GF`); the world below a rank is `WorldBelow r`. Also a choice of the parameters of a development, as in "a formula world" and "the world of the examples" |
 | fits at `r` | observes only the world below `r`; the test for storing a proposition at rank `r` (`Fits`) |
+| carrier | the predicates on the world below a rank, `Carrier B GF r`, that is `Pred (WorldBelow B GF r)` (`carrier_eq`), over which the ghost state of the rank is built; in bijection with the propositions that fit at the rank (`lift_repr`, `repr_lift`) |
 | floor | the greatest proposition below `P` that fits at a rank, the identity on what fits there; a notion of the model, which characterises fitting and states limits |
 | component | an algebra that a library asks the world to contain, through an injection that preserves its laws (`Component`), found by instance search; for ghost state, a constructor of ghost state at every carrier (`GhostIn`) |
 | label | what a cell of the registry or a saved proposition holds: an element of `LabelAt B GF U r`, that is `U (Carrier B GF r)`, for the family of labels `U`; distinct from a name `(r, i)` of an invariant and from a ghost name `γ` |
@@ -1670,7 +1671,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | library of claims | a fragment of asks with its validity, the proof that it preserves fitting, its installation class, its local claim of codes and its ask, and its rules: the calls (`callsValidity`, `Calls`) and the stored updates (`updatesValidity`, `Updates`) |
 | stored update | a claim of a masked update between two mask codes, with a postcondition (`storedUpdateClaim`); valid at a knowledge when the masked update at its decoder gives the reading of the postcondition |
 | level above | a level of a higher rank over the same signatures that reads the formulas of the ranks below as a level reads them at a knowledge (`Level.Above`); `Level.above` and `Theory.above` build one from algebras, and an import asks that the mask map above read each mask code as a larger set (`MaskMap.Le`) |
-| cofix | coinduction with the goal as a hypothesis (`gwp_cofix`, `Theory.known_cofix`, `Theory.known_cofix_map`) |
+| cofix | coinduction with the goal as a hypothesis (`gwp_cofix`, `Theory.known_cofix`); along a map, coinduction at the image of the family along it (`Theory.known_cofix_map`, `Lattice.image_le_iff`) |
 | position | where a claim occurs: alone (positive), left of a wand (negative), on both sides of one (mixed) |
 | polarity | the claims in a positive position and those in a negative one of a predicate of the knowledge (`Polarity`) |
 | moves along | a predicate of the knowledge moves along a polarity when it is preserved by replacing the knowledge, upward at the positive claims and downward at the negative ones (`Moves`) |

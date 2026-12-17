@@ -125,6 +125,12 @@ abbrev Base : Type := HeapBase Unit
 /-- The ghost state: invariants whose labels are the formulas of the signature. -/
 abbrev GF : Type 1 → Type 1 := Over (Form nodes asks) RegF
 
+/-- The algebra of the base of this world; the type of every carrier mentions it. -/
+scoped instance (priority := high) baseAlg : UCMRA Base := inferInstance
+
+/-- The algebra of the ghost state of this world; the type of every carrier mentions it. -/
+scoped instance (priority := high) ghostAlg (X : Type 1) : UCMRA (GF X) := inferInstance
+
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 
@@ -169,6 +175,7 @@ abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅
 section Client
 open HeapLangNotation
 open Foundations.Callback (exchange)
+open scoped Formula.World
 
 /-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
 of a task about it. -/
