@@ -301,6 +301,13 @@ theorem mupd_bind (n : Nat) (P Q : PROP) :
     iframe HM
     iapply HΨ $$ HPQ'
 
+theorem mupd_mono {n : Nat} {P Q : PROP} (h : P ⊢ Q) :
+    mupd n P ⊢ mupd n Q := by
+  iintro H
+  iapply mupd_bind n P Q $$ [] H
+  iintro HP
+  iapply mupd_intro
+  iapply h $$ HP
 
 /-- A non-discharging round: the environment's witnesses then satisfy `Witnesses.NoDischarge`. -/
 theorem mupd_noDischarge_step (n : Nat) (P : PROP) :
@@ -465,14 +472,6 @@ theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
   imodintro
   iframe HM
   iapply HPQ $$ HP
-
-theorem mupd_mono {n : Nat} {P Q : PROP} (h : P ⊢ Q) :
-    mupd n P ⊢ mupd n Q := by
-  iintro H
-  iapply mupd_bind n P Q $$ [] H
-  iintro HP
-  iapply mupd_intro
-  iapply h $$ HP
 
 theorem mprog_mono (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) {P Q : PROP} (h : P ⊢ Q) :
