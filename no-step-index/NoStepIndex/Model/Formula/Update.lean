@@ -19,7 +19,7 @@ known, by consistency (`Theory.storedUpdate_elim`), and at every global knowledg
 (`Theory.Generated.storedUpdate_le_valid`); its code (`Code.storedUpdate E₁ E₂ P`) means the
 knowledge at that claim. A known key gives the known stored update of its code at
 equal masks (`Theory.storedUpdate_of_known`). The claim at a global knowledge does not give the
-masked update there (`Examples/Model/Formula/UpdateBoundary.lean`). See `docs/two-foundations.md`
+masked update there (`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md`
 §5.
 
 ## Main statements

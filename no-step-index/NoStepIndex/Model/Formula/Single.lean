@@ -9,7 +9,7 @@ the extension along its inverse (`extendLocal`) are inverse to each other. So th
 theory restricts to that of its installed validity on the local claims (`Validity.onLocal`), and
 what is known restricts to what that validity knows (`Theory.restrictLocal_known`, by
 `Lattice.known_comp`). The calls alone (`callsTheory`) and the stored updates alone
-(`Examples/Model/Formula/UpdateAssembly.lean`) are instances. See `docs/two-foundations.md` §5.
+(`Examples/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5.
 
 ## Main statements
 
