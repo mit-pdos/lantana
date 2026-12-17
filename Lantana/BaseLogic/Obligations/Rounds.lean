@@ -170,13 +170,6 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : M
   have hpiece : ∀ q, p = .obl q → Ω₁.fuelOf q < Measure.rep ℓ ν := by
     rintro q rfl
     exact hpt.2
-  have hpa : match (generalizing := false) p with
-      | .thread j => j = t
-      | .obl q => Ω₁.ownerOf q = some t ∧
-        Ω₁.fuelOf q < modelFuel ℓ μ +ₕ Measure.rep ℓ ▽ +ₕ Measure.rep ℓ ν := by
-    cases p with
-    | thread j => exact hpt
-    | obl q => exact ⟨hpt.1, Ordinal.lt_of_lt_of_le hpt.2 (le_nadd_self _ _)⟩
   have hrep : Measure.rep ℓ ((1 + ▽) * μ + ▽ + ν) =
       modelFuel ℓ μ +ₕ Measure.rep ℓ ▽ +ₕ Measure.rep ℓ ν := by
     rw [Measure.rep_add, Measure.rep_add]
@@ -186,7 +179,7 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : M
   icases (OSat.fuel_split Ω₁.fresh _ _).mp $$ Hfu with ⟨Hfu, Hπ⟩
   icases (OSat.fuel_split Ω₁.fresh _ _).mp $$ Hfu with ⟨Hfu, -⟩
   ihave Hπ := OForest.oblPiece_of_fuel hpiece $$ Hπ
-  imod oforest_alloc_obl hk hpa Ordinal.le_rfl B $$ [$Hf $Hk $HB $Hβ $Hπ]
+  imod oforest_alloc_obl hk (hpt.mono (le_nadd_self _ _)) Ordinal.le_rfl B $$ [$Hf $Hk $HB $Hβ $Hπ]
     with ⟨Hf, %hkK, Hk, HB, Hkk⟩
   imod owit_alloc_witness_assigned hkW
     (fairMeasureUb (modelFuel ℓ μ +ₕ Measure.rep ℓ ▽ +ₕ Measure.rep ℓ ν)) $$ Hw with ⟨Hw, #Hwb⟩

@@ -62,8 +62,9 @@ def par₀ : OblMap Parent := insert (insert ∅ 0 (.thread 0)) 1 (.obl 0)
 
 example : ForestWf Ω₀ 1 par₀ := by
   have h₀ : ForestWf (insert ∅ 0 (.assigned 5 0)) 1 (insert ∅ 0 (.thread 0)) :=
-    (ForestWf.empty 1).alloc_obl (get?_empty 0) ⟨rfl, by decide⟩
-  refine h₀.alloc_obl (get?_insert_ne (by decide)) ⟨?_, ?_⟩
+    (ForestWf.empty 1).alloc_obl (get?_empty 0) rfl (by decide)
+  refine h₀.alloc_obl (p := .obl 0) (get?_insert_ne (by decide)) (show _ ∧ _ from ⟨?_, ?_⟩)
+    (by decide)
   · exact Obligations.ownerOf_eq (get?_insert_eq rfl)
   · rw [Obligations.fuelOf_eq (get?_insert_eq rfl)]
     exact ofNat_lt_ofNat_iff.mpr (by decide)

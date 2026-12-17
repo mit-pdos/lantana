@@ -51,10 +51,7 @@ theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk :
 /-- A new obligation `k` of `i`, allocated in the model, becomes a leaf below `p` and enters its
 bill; below an obligation, it brings its piece. -/
 theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
-    {a β : Fuel} {i : ThreadId} (hk : get? Ω k = none)
-    (hp : match p with
-      | .thread j => j = i
-      | .obl q => Ω.ownerOf q = some i ∧ Ω.fuelOf q < a)
+    {a β : Fuel} {i : ThreadId} (hk : get? Ω k = none) (hp : Ω.OwnedBelow p i a)
     (hab : a ≤ β) (B : OblIds) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p B ∗ OSat.bound k β
         ∗ OForest.oblPiece Ω k p
@@ -80,11 +77,7 @@ theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds
   have hkK : k ∉ K := by
     rw [← hkids, Forest.mem_kids, hkPar]
     simp
-  have hwf' : ForestWf (insert Ω k (.assigned a i)) tc (insert Par k p) := by
-    refine wf.alloc_obl hk ?_
-    cases p with
-    | thread j => exact ⟨hp, hi⟩
-    | obl q => exact hp
+  have hwf' : ForestWf (insert Ω k (.assigned a i)) tc (insert Par k p) := wf.alloc_obl hk hp hi
   have hMk : get? (insert M p ({k} ∪ K)) (.obl k) = none := by
     rw [get?_insert_ne hpk, hM]
     simp [hkPar]
@@ -187,10 +180,8 @@ theorem oforest_discharge_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : Ob
 /-- The node `k` moves from `p₁` to a parent `p₂` of the same owner and less fuel, entering its
 bill, with a new piece below an obligation. -/
 theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k : OblId}
-    (hk : k ∈ K₁)
-    (hp₂ : match p₂ with
-      | .thread j => Ω.ownerOf k = some j
-      | .obl q => Ω.ownerOf q = Ω.ownerOf k ∧ Ω.fuelOf q < Ω.fuelOf k) (B₂ : OblIds) :
+    {t : ThreadId} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
+    (hp₂ : Ω.OwnedBelow p₂ t (Ω.fuelOf k)) (B₂ : OblIds) :
     oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗ OForest.parBill p₂ B₂ ∗
         OForest.oblPiece Ω k p₂
       ⊢@{PROP} |==> (⌜k ∉ K₂⌝ ∗ oforest Ω tc crashed ∗ OForest.kids p₁ (K₁ \ {k}) ∗
@@ -225,7 +216,7 @@ theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K�
   iexists insert Par k p₂, insert (insert M p₁ (K₁ \ {k})) p₂ ({k} ∪ K₂), T, C'
   isplitr
   · ipureintro
-    exact ⟨wf.move_same (by simp [hPk]) hp₂, hM.move hPk hp₁K hp₂K, hT, hC'⟩
+    exact ⟨wf.move_same (by simp [hPk]) ht hp₂, hM.move hPk hp₁K hp₂K, hT, hC'⟩
   iframe HM HT HC Hx
   isplitl [Hth]
   · iapply OForest.threads_mono hown $$ Hth
@@ -299,10 +290,7 @@ its bill: its whole subtree passes to `j`, `k` burning `u` and the other nodes a
 pieces; below an obligation, `k` brings its new piece. -/
 theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds}
     {k : OblId} {t j : ThreadId} {u : Fuel} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
-    (htj : t ≠ j) (hu : 0 < u)
-    (hp₂ : match p₂ with
-      | .thread j' => j' = j
-      | .obl q => Ω.ownerOf q = some j) (B₂ : OblIds) :
+    (htj : t ≠ j) (hu : 0 < u) (hp₂ : Ω.OwnedBy p₂ j) (B₂ : OblIds) :
     osat Ω ∗ oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗
       OForest.parBill p₂ B₂ ∗
         OSat.fuel k u ∗ OForest.oblPiece Ω k p₂
@@ -375,11 +363,7 @@ theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K
   have hkΩ' : Ω'.Live k := (hrel.live k).1 (wf.live_of_isSome hkD)
   icases OForest.oblPiece_lt_of_osat hkΩ' $$ [$Hs $Hpc] with %hpk
   icases OForest.oblNodes_moved_pieces hrel $$ [$Hs $Hn] with %hpx
-  have hwf' : ForestWf Ω' tc (insert Par k p₂) := by
-    refine wf.move_cross hkD ht htj ?_ hrel hpk hpx
-    cases p₂ with
-    | thread j' => exact ⟨hp₂, hj⟩
-    | obl q => exact hp₂
+  have hwf' : ForestWf Ω' tc (insert Par k p₂) := wf.move_cross hkD ht htj hp₂ hj hrel hpk hpx
   have howned : ∀ j', j' < tc → j' ≠ j → Forest.owned Ω Par j' = ∅ →
       Forest.owned Ω' (insert Par k p₂) j' = ∅ := fun j' _ hj' h => by
     rw [Forest.owned_insert_of_isSome hkD, Forest.owned_chown hrel hSD j']

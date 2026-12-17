@@ -198,9 +198,7 @@ variable {Idx : Type} [ModelGS_gen Idx G]
 theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ parLe p ℓ ⊢@{PROP}
-      ⌜∃ (t : ThreadId) (ν : Measure), match p with
-        | .thread j => j = t
-        | .obl q => Ω.ownerOf q = some t ∧ Ω.fuelOf q < Measure.rep ℓ ν⌝ := by
+      ⌜∃ (t : ThreadId) (ν : Measure), Ω.OwnedBelow p t (Measure.rep ℓ ν)⌝ := by
   cases p with
   | thread j =>
     iintro -
@@ -217,9 +215,7 @@ theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) 
 theorem parBelow_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ parBelow p ℓ ⊢@{PROP}
-      ⌜∃ j : ThreadId, match p with
-        | .thread j' => j' = j
-        | .obl q => Ω.ownerOf q = some j ∧ Ω.fuelOf q < Measure.rep ℓ ▽⌝ := by
+      ⌜∃ j : ThreadId, Ω.OwnedBelow p j (Measure.rep ℓ ▽)⌝ := by
   cases p with
   | thread j =>
     iintro -
@@ -237,9 +233,7 @@ theorem parBelow_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Pro
 the unit `u` that `k` burns if its owner changes and its new piece `π`. -/
 theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop} {p₁ p₂ : Parent}
     {K₁ K₂ B₂ : OblIds} {k : OblId} {j : ThreadId} {u π : Fuel} (hk : k ∈ K₁) (hu : 0 < u)
-    (hp₂ : match p₂ with
-      | .thread j' => j' = j
-      | .obl q => Ω.ownerOf q = some j ∧ Ω.fuelOf q < π) :
+    (hp₂ : Ω.OwnedBelow p₂ j π) :
     osat Ω ∗ oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗
         OForest.parBill p₂ B₂ ∗ OSat.fuel k u ∗ OSat.fuel k π
       ⊢@{PROP} |==> ∃ Ω', ⌜Obligations.NoDischarge Ω Ω' ∧
@@ -259,27 +253,15 @@ theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop}
     have hπk : π ≤ Ω.fuelOf k := by
       rw [Obligations.fuelOf_eq ha]
       exact hle a t ha
-    have hp₂' : match (generalizing := false) p₂ with
-        | .thread j => Ω.ownerOf k = some j
-        | .obl q => Ω.ownerOf q = Ω.ownerOf k ∧ Ω.fuelOf q < Ω.fuelOf k := by
-      cases p₂ with
-      | thread j' => exact hp₂ ▸ ht
-      | obl q => exact ⟨hp₂.1.trans ht.symm, Ordinal.lt_of_lt_of_le hp₂.2 hπk⟩
     ihave Hπ := OForest.oblPiece_of_fuel hpiece $$ Hπ
-    imod oforest_move_same hk hp₂' B₂ $$ [$Hf $H₁ $H₂ $HB $Hπ] with ⟨%hkK, Hf, H₁, H₂, HB⟩
+    imod oforest_move_same hk ht (hp₂.mono hπk) B₂ $$ [$Hf $H₁ $H₂ $HB $Hπ] with ⟨%hkK, Hf, H₁, H₂, HB⟩
     imodintro
     iexists Ω
     iframe Hs Hf H₁ H₂ HB
     ipureintro
     exact ⟨Obligations.noDischarge_refl Ω, fun _ => Iff.rfl, hkK⟩
-  · have hp₂' : match (generalizing := false) p₂ with
-        | .thread j' => j' = j
-        | .obl q => Ω.ownerOf q = some j := by
-      cases p₂ with
-      | thread j' => exact hp₂
-      | obl q => exact hp₂.1
-    ihave Hπ := OForest.oblPiece_of_fuel hpiece $$ Hπ
-    imod oforest_move_cross hk ht htj hu hp₂' B₂ $$ [$Hs $Hf $H₁ $H₂ $HB $Hu $Hπ]
+  · ihave Hπ := OForest.oblPiece_of_fuel hpiece $$ Hπ
+    imod oforest_move_cross hk ht htj hu hp₂.ownedBy B₂ $$ [$Hs $Hf $H₁ $H₂ $HB $Hu $Hπ]
       with ⟨%Ω', %hΩ', Hs, Hf, H₁, H₂, HB⟩
     imodintro
     iexists Ω'
