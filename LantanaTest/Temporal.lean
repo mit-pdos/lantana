@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.ProgramLogic.Configuration
 
 /-! Tests for the language-independent trace layer (`Lantana.Temporal`): the connectives and
 their notations at any configuration type, the thread systems and their behaviors, and Lantana's

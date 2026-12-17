@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana
+public import Lantana.HeapLang
 
 /-! Tests for the program logic of HeapLang: the thread-expression token, the step laws
 with the bookkeeping of the bill and witnesses, laws in an evaluation context, the tactics

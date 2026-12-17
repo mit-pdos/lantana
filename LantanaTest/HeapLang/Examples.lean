@@ -17,7 +17,8 @@ public import Lantana.HeapLang.Examples.Paradox
 
 The trace facts of the two flags, the programs of the examples, the closed world of the examples
 at `Empty` and at `Unit`, the runs of `NonstrictMove` and `Paradox`, and the extended integers.
-The ticket locks and the queues have their own tests in `LantanaTest/HeapLang/Examples/`. -/
+The ticket locks, the queues, a client against the specification of `Flag.set` and a client of
+the task queue have their own tests in `LantanaTest/HeapLang/Examples/`. -/
 
 namespace LantanaTest.HeapLang.Examples
 

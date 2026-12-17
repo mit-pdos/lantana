@@ -73,11 +73,11 @@ WORLDS = {
     "Lantana/ToyMach/System/World.lean":
         "the closed world `ToyGF` of the toy's cameras `toyG`, their instances at it, and adequacy "
         "at it",
-    "LantanaTest/Cameras.lean":
+    "LantanaTest/Trace/Cameras.lean":
         "the cameras `modelG` of the test world and their instances at the closed world",
-    "LantanaTest/FUpd.lean":
+    "LantanaTest/BaseLogic/FUpd.lean":
         "the world `TestGF` with its own labels and its invariant state",
-    "LantanaTest/GuaranteeSaved.lean":
+    "LantanaTest/Trace/Ranks/GuaranteeSaved.lean":
         "the world `savedSig` with saved propositions in its ghost state",
 }
 

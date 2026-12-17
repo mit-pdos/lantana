@@ -14,15 +14,15 @@ public import Lantana.HeapLang.Examples.World
 /-! # The reentrant callback at a rank of the tower
 
 The callback of `Lantana/Examples/Foundations/Callback.lean` in the closed world `cbW` of the
-cameras of the examples whose names are the cells. A cell is stored under the least rank (`lab`), and the
-calls are the claims of the world at its successor (`cbClaims`): the body of a cell is the cell,
-which fits where the knowledge fits. The calls of the task of a cell are known from the handle of
-the cell (`task_knownAt`), and the program runs at the invariant state of the world, the decoder
-at what is known (`main_lwp`), where a cell is stored under its name (`cell_inv_alloc`); beside
-the cells, the world stores invariants natively (`handle_inv_alloc`), the main thread's
-commitment to return among them (`main_live`). The closed theorems allocate the state's ghost
-names, then choose that invariant state: the main thread returns `()` (`liveness`), and the
-program is safe (`safety`); both at once (`liveness_safety`). -/
+cameras of the examples whose names are the cells. A cell is stored under the least rank (`lab`),
+and the calls are the claims of the world at its successor (`cbClaims`): the body of a cell is the
+cell, which fits where the knowledge fits. The calls of the task of a cell are known from the handle
+of the cell (`task_knownAt`), and the program runs at the invariant state of the world, the decoder
+at what is known (`main_lwp`), where a cell is stored under its name (`cell_inv_alloc`); beside the
+cells, the world stores invariants natively (`handle_inv_alloc`), the main thread's commitment to
+return among them (`main_live`). The closed theorems allocate the state's ghost names, then choose
+that invariant state: the main thread returns `()` (`liveness`), and the program is safe (`safety`);
+both at once (`liveness_safety`). -/
 
 @[expose] public noncomputable section
 
