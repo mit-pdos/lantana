@@ -172,8 +172,7 @@ end Fractions
 section Until
 variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
 
-theorem untilI_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (max r r') m] :
+theorem untilI_init {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     Obl.assigned k 1 ⊢ P -∗ |={E}=>m untilI N k 1 P Q := by
   rw [untilI_eq]
   iintro Oa HP
