@@ -47,24 +47,24 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the
 ## What the port needs
 
 No terminating weakest precondition. No `.lean` file under `Lantana/` or `LantanaTest/` uses
-`twp`, here or in the port (`agent/no-step-index-port` @ `a9ea7a9e`).
+`twp`, here or in the port (`agent/no-step-index-port` @ `b2ac8244`).
 - `lWP` (`Lantana/ProgramLogic/WeakestPre.lean`):
   - The port's plan: "`lWP` is a least fixpoint that is in effect guarded [...] Without a later,
     a least fixed point would force every thread to terminate."
   - Decision D6: "`lWP` is a greatest fixed point of `lwp.pre` [...] Liveness never rested on
     `lWP` being least: it rests on the progress round of every step."
-  - The port's copy of the package (`.../Judgment/Compose.lean` there) notes "The total weakest
-    precondition `twp` has no interface".
+  - The port's copy of the package has the same `twp`, the least fixed point of `wpPre S d`,
+    with no call specification (`ProgramLogic/Judgment/TotalJudgment.lean` there).
 - In Lantana, measures on calls appear as fuel and layers: `Depth.above`
   (`Lantana/Budget/Core/Depth.lean`), `Budget.fund_wait_ind`, stored tasks at a lower layer
-  (`HeapLang.Examples.Handoff.isTask`), and well-founded induction on witness fuel inside a gfp
+  (`HeapLang.Examples.Task.isTask`), and well-founded induction on witness fuel inside a gfp
   proof (`HeapLang.Examples.TicketLock2.acquire_spin`). The port's log: "the spin loop needed no
   coinduction (well-founded induction on the witness fuel, as before)".
-- Calls in the port are partial (`lwpI`, `lwpI_link`, `lwp_call`, `lwp.Claims` with a guard).
-  `mupd` and `TrProp.lfp` are least fixed points that run no program.
+- Calls in the port are partial (`lWP[J]`, `lwp_close_frame`, `lwp_call`, `lwp.Claims` with a
+  guard). `mupd` and `TrProp.lfp` are least fixed points that run no program.
 - `twp` could not serve inside `lWP` anyway. Each step of `lWP` runs the progress round, while
-  `wpPre` pays nothing. A total `lWP` would be an `lfp` of the port's `preI s J`, and the design
-  below carries over to it.
+  `wpPre` pays nothing. A total `lWP[J]` would be an `lfp` of the port's step against `J`,
+  `lwp.stepAt s J`, and the design below carries over to it.
 
 So the port carries the total weakest precondition with `J` as a part of the package (its D2),
 for generality, and tests it on package examples.
@@ -159,7 +159,7 @@ termination. Next, `no_guarded_total_close`.
 ## Open choices
 
 - *Owner:* one weakest precondition `twp S d J`, recommended (like `pwp S d J`, closed at `∅`),
-  or a closed one beside a second one, as the port's Q29 keeps `lWP` and `lwpI` apart.
+  or a closed one beside a second one. The port's Q29 chose one: `lWP` is `lWP[J]` at `∅`.
 - *Owner:* does Lantana want a total `lWP`, meaning termination under every scheduler? Nothing in
   Lantana asks for one.
 - *Port agent:*
