@@ -198,15 +198,15 @@ theorem bigSepL_filter_split {A : Type _} (Φ : A → PROP) (p : A → Bool) (l 
       ([∗list] x ∈ l.filter p, Φ x) ∗ [∗list] x ∈ l.filter (fun x => !p x), Φ x :=
   (bigSepL_perm (List.filter_append_perm p l).symm).trans bigSepL_append
 
-theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
-    wsat (NSet.union S T) d ⊣⊢ wsat S d ∗ wsat T d := by
+theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : NSet.Disjoint S S') :
+    wsat (NSet.union S S') d ⊣⊢ wsat S d ∗ wsat S' d := by
   classical
   unfold wsat
   constructor
   · iintro ⟨%l, %hl, Hpend, Hl⟩
-    icases (pend_union hST).1 $$ Hpend with ⟨HpS, HpT⟩
+    icases (pend_union hSS').1 $$ Hpend with ⟨HpS, HpS'⟩
     icases (bigSepL_filter_split (wsatEntry d) (fun k => decide (S k)) l).1 $$ Hl
-      with ⟨HlS, HlT⟩
+      with ⟨HlS, HlS'⟩
     isplitl [HpS HlS]
     · iexists l.filter (fun k => decide (S k))
       isplitr
@@ -225,37 +225,37 @@ theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
         have ⟨hkl, hkS⟩ := List.mem_filter.mp hk
         simp only [Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not] at hkS
         exact (hl.2 k hkl).resolve_left hkS
-      isplitl [HpT]
-      · iapply pend_congr ?_ $$ HpT
+      isplitl [HpS']
+      · iapply pend_congr ?_ $$ HpS'
         intro k hk
         simp only [List.mem_filter, Bool.not_eq_eq_eq_not, Bool.not_true,
           decide_eq_false_iff_not, iff_self_and]
-        exact fun _ h => hST k h hk
-      · iexact HlT
-  · iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lT, %hlT, HpT, HlT⟩⟩
-    iexists lS ++ lT
+        exact fun _ h => hSS' k h hk
+      · iexact HlS'
+  · iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lS', %hlS', HpS', HlS'⟩⟩
+    iexists lS ++ lS'
     isplitr
     · ipureintro
-      refine ⟨List.nodup_append.mpr ⟨hlS.1, hlT.1, ?_⟩, fun k hk => ?_⟩
-      · rintro a ha b hb rfl
-        exact hST a (hlS.2 a ha) (hlT.2 a hb)
+      refine ⟨List.nodup_append.mpr ⟨hlS.1, hlS'.1, ?_⟩, fun k hk => ?_⟩
+      · rintro k hk k' hk' rfl
+        exact hSS' k (hlS.2 k hk) (hlS'.2 k hk')
       · rcases List.mem_append.mp hk with hk | hk
         · exact Or.inl (hlS.2 k hk)
-        · exact Or.inr (hlT.2 k hk)
-    isplitl [HpS HpT]
-    · iapply (pend_union hST).2
+        · exact Or.inr (hlS'.2 k hk)
+    isplitl [HpS HpS']
+    · iapply (pend_union hSS').2
       isplitl [HpS]
       · iapply pend_congr ?_ $$ HpS
         intro k hk
         simp only [List.mem_append, iff_self_or]
-        exact fun h => (hST k hk (hlT.2 k h)).elim
-      · iapply pend_congr ?_ $$ HpT
+        exact fun h => (hSS' k hk (hlS'.2 k h)).elim
+      · iapply pend_congr ?_ $$ HpS'
         intro k hk
         simp only [List.mem_append, iff_or_self]
-        exact fun h => (hST k (hlS.2 k h) hk).elim
+        exact fun h => (hSS' k (hlS.2 k h) hk).elim
     · iapply bigSepL_append.2
       isplitl [HlS]
       · iexact HlS
-      · iexact HlT
+      · iexact HlS'
 
 end NoStepIndex

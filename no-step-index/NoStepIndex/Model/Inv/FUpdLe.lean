@@ -1,13 +1,13 @@
 import NoStepIndex.Model.Inv.Invariants
 
-/-! # The order on worlds
+/-! # Extending the domain and the decoder
 
-A world is a domain `S` of invariant names with a decoder `d`; the masked updates depend on it
-only through `fupd S d`. The world `(S', d')` extends `(S, d)` (`FUpdLe`) when the domain
-grows and every masked update of the smaller world is one of the larger. That is so when the
-domain is larger and the decoder agrees with the smaller one on the labels admitted by the
-smaller domain (`FUpdLe.of_subset_decAgree`); it may be arbitrary on the labels admitted only
-by the added names. The judgment is monotone in this order
+The masked updates depend on a domain `S` of invariant names and a decoder `d` only through
+`fupd S d`. The pair `(S', d')` extends `(S, d)` (`FUpdLe`) when the domain grows and every
+masked update over `S` at `d` is one over `S'` at `d'`. That is so when the domain is larger and
+the decoder agrees with the smaller one on the labels admitted by the smaller domain
+(`FUpdLe.of_subset_decAgree`); it may be arbitrary on the labels admitted only by the added
+names. The weakest precondition is monotone in this order
 (`ProgramLogic/WeakestPre/FUpdLe.lean`). -/
 
 namespace NoStepIndex
@@ -16,12 +16,12 @@ open Iris BI Registry
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 
-/-- The world `(S', d')` extends the world `(S, d)`: the domain grows and every masked update
-of the smaller world is one of the larger. -/
+/-- `(S', d')` extends `(S, d)`: the domain grows and every masked update over `S` at `d` is one
+over `S'` at `d'`. -/
 structure FUpdLe (S : NSet Nm) (d : K → PROP) (S' : NSet Nm) (d' : K → PROP) : Prop where
   /-- The domain grows. -/
   subset : NSet.Subset S S'
-  /-- Every masked update of the smaller world is one of the larger. -/
+  /-- Every masked update over `S` at `d` is one over `S'` at `d'`. -/
   fupd_le : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P
 
 namespace FUpdLe

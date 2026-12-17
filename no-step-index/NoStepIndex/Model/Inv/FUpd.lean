@@ -191,37 +191,37 @@ section lift
 
 variable {E₁ E₂ : NSet Nm} {P : PROP}
 
-/-- Disjointness of `E₂` and `F` is not assumed: it follows from the tokens. -/
-theorem fupd_lift {T F : NSet Nm} (hST : NSet.Disjoint S T) (hF : NSet.Disjoint E₁ F) :
-    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d (NSet.union E₁ F) (NSet.union E₂ F) P := by
+/-- Disjointness of `E₂` and `E'` is not assumed: it follows from the tokens. -/
+theorem fupd_lift {S' E' : NSet Nm} (hSS' : NSet.Disjoint S S') (hE' : NSet.Disjoint E₁ E') :
+    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S S') d (NSet.union E₁ E') (NSet.union E₂ E') P := by
   unfold fupd
   iintro H ⟨Hw, HE⟩
-  icases (wsat_union hST).1 $$ Hw with ⟨HwS, HwT⟩
-  icases (ownE_union hF).1 $$ HE with ⟨HE, HF⟩
+  icases (wsat_union hSS').1 $$ Hw with ⟨HwS, HwS'⟩
+  icases (ownE_union hE').1 $$ HE with ⟨HE, HE'⟩
   imod H $$ [$HwS $HE] with ⟨HwS, HE, HP⟩
-  ihave %hF₂ := ownE_disjoint $$ [$HE $HF]
+  ihave %hE₂ := ownE_disjoint $$ [$HE $HE']
   imodintro
-  isplitl [HwS HwT]
-  · iapply (wsat_union hST).2
+  isplitl [HwS HwS']
+  · iapply (wsat_union hSS').2
     isplitl [HwS]
     · iexact HwS
-    · iexact HwT
-  isplitl [HE HF]
-  · iapply (ownE_union hF₂).2
+    · iexact HwS'
+  isplitl [HE HE']
+  · iapply (ownE_union hE₂).2
     isplitl [HE]
     · iexact HE
-    · iexact HF
+    · iexact HE'
   · iexact HP
 
-theorem fupd_lift_domain {T : NSet Nm} (hST : NSet.Disjoint S T) :
-    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P := by
-  have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hST (NSet.disjoint_empty E₁)
+theorem fupd_lift_domain {S' : NSet Nm} (hSS' : NSet.Disjoint S S') :
+    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S S') d E₁ E₂ P := by
+  have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hSS' (NSet.disjoint_empty E₁)
   rwa [NSet.union_empty, NSet.union_empty] at h
 
 variable {S' : NSet Nm} in
 theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : NSet.Subset S S') :
     fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
-  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (T := NSet.diff S' S)
+  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (S' := NSet.diff S' S)
     NSet.disjoint_diff_right
   rwa [NSet.union_diff_of_subset h] at this
 
