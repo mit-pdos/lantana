@@ -88,7 +88,7 @@ theorem sysStep_lwp (s : Lv) :
 
 /-- The program logic from position `n` of a fair run: the user's model update gives a resource
 `P` that guarantees `G` at some level `s`, and the `lWP`s of the threads. -/
-theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Nat}
+theorem lwp_adequacy_from {h : List (HistEntry Expr State Event)} {n : Nat}
     {σ : State} {tp : ThreadPool Expr} (Ψ : ThreadId → Val → PROP) {g : List MEvent}
     {v : Nat} {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → EventCfg Expr State Event}
@@ -353,7 +353,7 @@ theorem lwp_adequacy_temporal_gen {Expr State Event Val Ectx : Type}
   subst hpos
   refine hGR _ (h.run ⟨0, τf⟩ hbeh hfair hhold rfl hinit fun _ _ _ Ψ _ hr => ?_)
   iintro HH HM HW
-  iapply lwp_adequacy_internal_at Ψ G hr
+  iapply lwp_adequacy_from Ψ G hr
   iframe HH HM HW
 
 end Lantana

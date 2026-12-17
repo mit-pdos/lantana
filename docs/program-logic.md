@@ -164,7 +164,7 @@ the specification `∅` (`Lwp.noSpec`), and `lWP e …` both.
 (`lwp_step_intro`: one `lwp.pre` whose continuations are at `⟨g, g⟩` proves `lWP[J]⟨r, g⟩`;
 `lwp_call`: so does a call of `J` whose continuation is at `⟨g, g⟩`).  The plain judgment holds
 at any hypotheses (`lwp_plain`), `lwp_hyp_mono` raises them, a judgment against `J` is one
-against every larger specification (`lwp_mono_iface`), and one at `∅` is one against every `J`
+against every larger specification (`lwp_spec_mono`), and one at `∅` is one against every `J`
 (`lwp_of_empty`).
 
 A loop is proved by coinduction on a family of judgments, the instances `x` of a resource
@@ -428,7 +428,7 @@ precondition reads the weakest preconditions at the guarded hypothesis, `lwp.jud
 (`lWP[J]⟨g, g⟩` as a family): a callback is proved after the step, so a loop may call an
 operation with itself as the callback.  `lwp.client s J`, the plain `lWP[J]` as a family, is
 *client code* against `J`.  A client is proved with the rules and tactics of `lWP` at `lWP[J]`,
-and its loops by `lwp_coind` and `lwp_cofix_indexed`.  At every `J`, `lwp_unfold_at` unfolds one
+and its loops by `lwp_coind` and `lwp_cofix_indexed`.  At every `J`, `lwp_unfold_stepAt` unfolds one
 step `lwp.stepAt`; the unfolding to `lwp.pre` (`lwp_unfold`) and adequacy are at `∅`.
 
 Closing (`Lantana/ProgramLogic/Closing.lean`).  Client code against `C ∪ J` is client code
@@ -491,17 +491,17 @@ postcondition `A.post G c i`.
     def valid (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
       letI := A.dec G
       iprop(∀ i, A.pre G c i -∗
-        lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
+        lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
 
 A claim is valid at `G` when, from its precondition, its expression takes a step against the
 ambient call specification `J` (the hypothesis `⊥` before the step is the guard) into client
-code against `A.iface J G`: `J` joined with the runs of the claims held at `G`, `A.runSpec G`, a
+code against `A.spec J G`: `J` joined with the runs of the claims held at `G`, `A.runSpec G`, a
 family over the tokens `G c` of the specifications `A.runOne G c` (§2.4), each of which runs the
 expression of `c` from its precondition.  A run is a call (`lwp_run`), so code that holds a
 claim runs it without proving it again; without the guard every knowledge would be consistent
 (`lwp_of_claim`).  A knowledge is consistent when each of its claims is valid at it
 (`A.Consistent s J G := ∀ c, G c ⊢ A.valid s J G c`).  A consistent knowledge closes its runs
-by `lwp_close_guarded` (`Consistent.lwp_close : lWP[A.iface J G] e … ⊢ lWP[J] e …`), so a claim
+by `lwp_close_guarded` (`Consistent.lwp_close : lWP[A.spec J G] e … ⊢ lWP[J] e …`), so a claim
 runs as client code against `J` alone (`Consistent.client`, `Consistent.lwp_run`).
 
 What is known, `A.known s J := Lattice.known (A.valid s J)`, is consistent

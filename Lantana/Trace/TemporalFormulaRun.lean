@@ -675,7 +675,7 @@ theorem guarAt_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)} (hst :
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, U⟩
   icases hU $$ U with ⟨HQ, -, %hG₂⟩
-  iapply record_mono_rank hst
+  iapply record_mono_level hst
   iapply record_mono TrProp.until_now
   iapply guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ [] [HI MI HQ]
   · iapply hG₂

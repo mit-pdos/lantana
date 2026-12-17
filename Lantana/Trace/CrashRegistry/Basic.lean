@@ -416,7 +416,7 @@ theorem guarAt_content : ⊢ content S γ ⊨ₜ[Level.succ s] spec S := by
       iintro ⟨Hl, Hk⟩
       iframe Hl Hk
     iapply guarAt_sep $$ [] []
-    · iapply guarAt_mono_rank (Level.le_succ s)
+    · iapply guarAt_mono_level (Level.le_succ s)
       iapply S.guar_link tags
     iapply guarAt_mono (P := iprop(∀ k t, ⌜get? tags k = some t⌝ →
         ∃ (P Q : PROP) (c : K) (_ : Stored (Obl.content k P (untilDischarged s k (S.goal t))) c),
@@ -437,7 +437,7 @@ theorem guarAt_content : ⊢ content S γ ⊨ₜ[Level.succ s] spec S := by
     iapply guarAt_exists_ghost
     iintro %hc
     iapply guarAt_untilIGuar (Level.lt_succ s)
-  · iapply guarAt_mono_rank (Level.le_succ s)
+  · iapply guarAt_mono_level (Level.le_succ s)
     iapply S.guar_dead
 
 end Guarantee

@@ -50,13 +50,13 @@ theorem alwaysIAs_acc {s r : GF.I} [HasRank P s] {V : IProp GF}
     [HasRank V r] (hN : ↑N ⊆ E) :
     alwaysIAs N P V ⊢
       |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
-  rw [alwaysIAs_eq]; exact alwaysIGuar_acc hN
+  rw [alwaysIAs_unfold]; exact alwaysIGuar_acc hN
 
 omit [TemporalInterp Expr State Event GF] in
 theorem alwaysI_acc {s : GF.I} [HasRank P s] (hN : ↑N ⊆ E) :
     alwaysI N P ⊢
       |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
-  rw [alwaysI_eq]; exact alwaysIGuar_acc hN
+  rw [alwaysI_unfold]; exact alwaysIGuar_acc hN
 
 /-! ### Proof-mode integration: `iinv` opens the always formulas like invariants -/
 
@@ -81,7 +81,7 @@ instance intoAcc_alwaysIAs (N : Namespace) (P V : IProp GF) {s r : GF.I} [HasRan
     IntoAcc (X := Unit) (alwaysIAs N P V) (↑N ⊆ E) iprop(True) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P) (fun _ => none) where
   into_acc := by
-    rw [alwaysIAs_eq]
+    rw [alwaysIAs_unfold]
     exact (intoAcc_alwaysIGuar N P _ E).into_acc
 
 instance intoInv_alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
@@ -92,7 +92,7 @@ instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     IntoAcc (X := Unit) (alwaysI N P) (↑N ⊆ E) iprop(True) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P) (fun _ => none) where
   into_acc := by
-    rw [alwaysI_eq]
+    rw [alwaysI_unfold]
     exact (intoAcc_alwaysIGuar N P _ E).into_acc
 
 end Always
@@ -115,7 +115,7 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s]
 theorem alwaysI_register {s r : GF.I} [HasRank P s] {V : IProp GF}
     [HasRank V r] (hN : ↑N ⊆ E) (hV : r ≤ s) :
     inv N P ⊢ □ (P -∗ V) -∗ |={E}=>m alwaysIAs N P V := by
-  rw [alwaysIAs_eq]
+  rw [alwaysIAs_unfold]
   iintro #Hinv #HPV
   iapply alwaysIGuar_register hN $$ Hinv []
   iapply guar_mono hV $$ HPV
@@ -128,7 +128,7 @@ theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s]
 
 theorem alwaysI_alloc {s : GF.I} [HasRank P s] :
     P ⊢ |={E}=>m alwaysI N P := by
-  rw [alwaysI_eq]
+  rw [alwaysI_unfold]
   iintro HP
   iapply alwaysIGuar_alloc $$ [] HP
   iapply guar_canon
@@ -146,13 +146,13 @@ omit [TemporalInterp Expr State Event GF] in
 theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     (h : q = q₁ + q₂) :
     untilI N k q P Q ⊢ untilI N k q₁ P Q ∗ untilI N k q₂ P Q := by
-  simp only [untilI_eq]; exact untilIGuar_frac_split h
+  simp only [untilI_unfold]; exact untilIGuar_frac_split h
 
 omit [TemporalInterp Expr State Event GF] in
 theorem untilI_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     {P' Q' : IProp GF} [HasRank P' r₁] [HasRank Q' r₁'] (h : q = q₁ + q₂) :
     untilI N k q₁ P Q ⊢ untilI N k q₂ P' Q' -∗ untilI N k q P Q := by
-  simp only [untilI_eq]; exact untilIGuar_frac_add h
+  simp only [untilI_unfold]; exact untilIGuar_frac_add h
 
 omit [TemporalInterp Expr State Event GF] in
 theorem finallyI_frac_add {r' r₁' : GF.I} [HasRank Q r'] {q₁ q₂ : Qp} {Q' : IProp GF}
@@ -174,7 +174,7 @@ variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event
 
 theorem untilI_init {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     Obl.assigned k 1 ⊢ P -∗ |={E}=>m untilI N k 1 P Q := by
-  rw [untilI_eq]
+  rw [untilI_unfold]
   iintro Oa HP
   iapply untilIGuar_init (guarAt_canon_of_le Q (Rank.le_max_right r r')) $$ Oa [] HP
   iapply guarAt_canon_of_le P (Rank.le_max_left r r')
@@ -236,14 +236,14 @@ omit [TemporalRegister Expr State Event GF] in
 theorem untilIDone_init {r' : GF.I} [HasRank Q r'] (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m untilIDone k Q ∗ Par.kids p (K.erase k) := by
-  rw [untilIDone_eq]
+  rw [untilIDone_unfold]
   exact untilIDoneGuar_init p K hk (guar_canon Q)
 
 omit [TemporalInterp Expr State Event GF]
   [TemporalRegister Expr State Event GF] in
 theorem untilIDone_elim {r' : GF.I} [HasRank Q r'] :
     untilIDone k Q ⊢ Q ∗ Obl.discharged k := by
-  rw [untilIDone_eq]; exact untilIDoneGuar_elim
+  rw [untilIDone_unfold]; exact untilIDoneGuar_elim
 
 /-! ### Discharge -/
 
@@ -255,7 +255,7 @@ theorem untilI_acc_assigned {r r' m : GF.I} [HasRank P r] [HasRank Q r']
       (Obl.variant k P (untilDischarged m k (TrProp.canon Q)) ={E \ ↑N, E}=∗
         Obl.assigned k (Qp.half 1) -∗ untilI N k 1 P Q) := by
   obtain ⟨rfl⟩ := e
-  rw [untilI_eq]
+  rw [untilI_unfold]
   iintro U
   imod untilIGuar_acc_assigned hN $$ U with ⟨H, -, ACC⟩
   imodintro
@@ -305,7 +305,7 @@ theorem untilI_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
       (TrProp.canon Q) ⊢ untilIDoneGuar r' k Q (TrProp.canon Q) := by
     rw [untilIDoneGuar_unfold, untilIDoneGuar_unfold]
     exact sep_mono_right (sep_mono_right (pure_mono fun _ => guar_canon Q))
-  rw [untilI_eq, untilIDone_eq]
+  rw [untilI_unfold, untilIDone_unfold]
   iintro U
   imod untilIGuar_discharge_done hN $$ U with ⟨HP, H⟩
   imodintro
@@ -325,7 +325,7 @@ theorem untilI_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
           (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
-  rw [untilI_eq]; exact untilIGuar_discharge hN
+  rw [untilI_unfold]; exact untilIGuar_discharge hN
 
 /-- Discharge of a finally: open it, then discharge the leaf obligation `k` with `Q`. -/
 theorem finallyI_discharge_obl {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
@@ -345,7 +345,7 @@ theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (p : Parent)
     Par.kids p K ⊢ oblKids k ∅ -∗ finallyI N k 1 Q -∗ Q -∗
       |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
   unfold finallyI
-  rw [untilI_eq]
+  rw [untilI_unfold]
   iintro Kp Kk HU HQ
   imod untilIGuar_discharge_mupd p K hN hk $$ Kp Kk HU HQ with ⟨-, H⟩
   imodintro
@@ -373,7 +373,7 @@ theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k,
         [∗set] k ∈ S, (Obl.assigned k (Qp.half 1) -∗
           untilI (N k) k 1 (P k) (Q k))) := by
   obtain ⟨rfl⟩ := e
-  simp only [untilI_eq]
+  simp only [untilI_unfold]
   iintro Us
   imod untilIGuar_acc_assigned_set hE' hN hdisj $$ Us with ⟨H, ACC⟩
   imodintro
@@ -541,7 +541,7 @@ omit [TemporalInterp Expr State Event GF]
   [TemporalRegister Expr State Event GF] in
 theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     untilI N k q P Q ⊢ Obl.discharged k -∗ False := by
-  rw [untilI_eq]; exact untilIGuar_discharged_false
+  rw [untilI_unfold]; exact untilIGuar_discharged_false
 
 omit [TemporalInterp Expr State Event GF]
   [TemporalRegister Expr State Event GF] in
@@ -556,7 +556,7 @@ theorem untilI_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
     untilI N k q P Q ⊢
       |={E, E \ ↑N}=> (P ∗
         (P ={E \ ↑N, E}=∗ untilI N k q P Q)) := by
-  rw [untilI_eq]; exact untilIGuar_acc hN
+  rw [untilI_unfold]; exact untilIGuar_acc hN
 
 end Until
 

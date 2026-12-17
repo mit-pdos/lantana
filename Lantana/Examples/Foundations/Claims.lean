@@ -143,7 +143,7 @@ theorem loop_lwp (hstore : ∀ G, □ G () ⊢ content G) (i : ThreadId) :
 include hkeep hng in
 /-- A client against the runs of a knowledge, closed: a thread that holds the claim at a consistent
 knowledge `G` takes a step of the loop and runs the claim as a call of the runs of `G`, against
-`A.iface ∅ G`; the consistency of `G` closes the runs (`lwp.Claims.Consistent.lwp_close`). -/
+`A.spec ∅ G`; the consistency of `G` closes the runs (`lwp.Claims.Consistent.lwp_close`). -/
 theorem loop_client_close (G : Unit → PROP) (hG : (loopClaims dec ς loop hloop).Consistent s ∅ G)
     (i : ThreadId) :
     letI := dec G

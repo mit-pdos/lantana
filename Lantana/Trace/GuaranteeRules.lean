@@ -56,11 +56,11 @@ theorem guarAt_weaken (h : G ⊆ H) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] H := by
   exact wand_mono_right (record_mono h _)
 
 /-- Monotone in the level: a guarantee at `s` is one at any `t ≥ s`. -/
-theorem guarAt_mono_rank (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G := by
+theorem guarAt_mono_level (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
-  exact wand_mono_right (record_mono_rank hst)
+  exact wand_mono_right (record_mono_level hst)
 
 /-- Antitone in the proposition, in the logic: a guarantee for `P` is one for any `Q` that gives
 `P`. -/
@@ -282,7 +282,7 @@ theorem guarAt_canon_complete (s : Lv) (Q : PROP)
 
 theorem TrProp.canonAt_anti {s t : Lv} (hst : s ≤ t) (Q : PROP) :
     TrProp.canonAt t Q ⊆ TrProp.canonAt s Q :=
-  fun _ hτ G => hτ ⟨G.1, G.2.trans (guarAt_mono_rank hst)⟩
+  fun _ hτ G => hτ ⟨G.1, G.2.trans (guarAt_mono_level hst)⟩
 
 end Canon
 

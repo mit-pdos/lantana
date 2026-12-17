@@ -87,7 +87,7 @@ theorem lwp_stateInterp_mupd (he : toVal e = none) :
 
 theorem lwp_value_mupd_of_toVal {v : Val} (he : toVal e = some v) :
     lWP[J] e @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v :=
-  lwp_unfold_at.trans (BIBase.BiEntails.of_eq (lwp.stepAt_of_toVal_some he))
+  lwp_unfold_stepAt.trans (BIBase.BiEntails.of_eq (lwp.stepAt_of_toVal_some he))
 
 theorem lwp_value_mupd' {v : Val} : lWP[J] (v : Expr) @ s; i; E {{ Φ }} ⊣⊢ |={E}=>m Φ v :=
   lwp_value_mupd_of_toVal (Iris.ProgramLogic.ToVal.toVal_coe v)
@@ -232,13 +232,13 @@ theorem lwp_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
     lwp_bind_wand K Std.LawfulSet.subset_refl
 
 /-- Bind with a guarded continuation: an expression that is not a value takes a step first
-(`lwp_unfold_at`), so its continuation may use the guarded hypothesis `g` at once. -/
+(`lwp_unfold_stepAt`), so its continuation may use the guarded hypothesis `g` at once. -/
 theorem lwp_bind_guarded (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)]
     (he : toVal e = none) :
     lWP[J]⟨⊥, g⟩ e @ s; i; E {{ Ψ }} ∗
         (∀ v, Ψ v -∗ lWP[J]⟨g, g⟩ (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }}) ⊢
       lWP[J]⟨r, g⟩ (fill K e) @ s; i; E {{ Φ }} :=
-  (sep_mono_left lwp_unfold_at.1).trans <|
+  (sep_mono_left lwp_unfold_stepAt.1).trans <|
     (lwp.stepAt_bind K he Std.LawfulSet.subset_refl (fun _ => lwp_bind_wand K
       Std.LawfulSet.subset_refl) fun _ => .rfl).trans stepAt_lwp
 

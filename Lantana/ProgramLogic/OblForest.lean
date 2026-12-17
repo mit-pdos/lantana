@@ -1158,7 +1158,7 @@ theorem Th.done_modelInterp_not_owner (i : ThreadId) (g : List Model.MEvent) (v 
   intro k fu hk
   exact h k (Model.Obligations.ownerOf_eq hk)
 
-theorem Th.crashed_modelInterp_not_owner {crashed : ThreadId → Prop} {i : ThreadId}
+theorem modelInterp_not_owner_of_crashed {crashed : ThreadId → Prop} {i : ThreadId}
     (hcr : crashed i)
     {tc : Nat} (hi : i < tc) (g : List Model.MEvent) (v : Nat) (Ω : Model.Obligations)
     (W : Model.Witnesses) (FW : FairWitMap (Idx × Model.FairWitness)) (n : Nat) :

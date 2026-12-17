@@ -323,7 +323,7 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
   have heρ : ρ.1[o]? = some e := by rw [hτ]; exact he
   rcases hv : toVal e with _ | w
   · have hc : ρ.Crashed o := ⟨e, heρ, Classical.byContradiction fun hc => hna ⟨e, heρ, hv, hc⟩⟩
-    icases Th.crashed_modelInterp_not_owner hc (hlt k fu o hk) g v Ω W FW n $$ HM with %hno
+    icases modelInterp_not_owner_of_crashed hc (hlt k fu o hk) g v Ω W FW n $$ HM with %hno
     exact (hno k fu hk).elim
   ihave Hd := BigSepL.bigSepL_lookup he $$ HD
   have hd : doneToken (PROP := PROP) o e = Th.done o := by simp [doneToken, hv]

@@ -61,14 +61,14 @@ def alwaysIAs (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp
 def alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] : IProp GF :=
   alwaysIAs N P P
 
-theorem alwaysIAs_eq (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
+theorem alwaysIAs_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
     {r : GF.I} [HasRank V r] :
     alwaysIAs N P V = alwaysIGuar N P (TrProp.canon V) := by
   unfold alwaysIAs; rfl
 
-theorem alwaysI_eq (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
+theorem alwaysI_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
     alwaysI N P = alwaysIGuar N P (TrProp.canon P) := by
-  unfold alwaysI; rw [alwaysIAs_eq]
+  unfold alwaysI; rw [alwaysIAs_unfold]
 
 /-- `untilI N k q P Q`: `P` until `Q` on the obligation `k` (fraction `q`), read with the
 canonical properties of its formulas, at the greater of their ranks. -/
@@ -77,7 +77,7 @@ def untilI (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I} [
     [HasRank Q r'] : IProp GF :=
   untilIGuar (max r r') N k q P Q (TrProp.canon P) (TrProp.canon Q)
 
-theorem untilI_eq (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
+theorem untilI_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
     [HasRank P r] [HasRank Q r'] :
     untilI N k q P Q = untilIGuar (max r r') N k q P Q (TrProp.canon P) (TrProp.canon Q) := by
   unfold untilI; rfl
@@ -92,7 +92,7 @@ def finallyI (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF) {r' : GF.I} [Ha
 def untilIDone (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] : IProp GF :=
   untilIDoneGuar r' k Q (TrProp.canon Q)
 
-theorem untilIDone_eq (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
+theorem untilIDone_unfold (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
     untilIDone k Q = untilIDoneGuar r' k Q (TrProp.canon Q) := by
   unfold untilIDone; rfl
 
@@ -107,11 +107,11 @@ instance alwaysIGuar_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRa
 instance alwaysIAs_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (V : IProp GF) {r : GF.I} [HasRank V r] :
     Persistent (alwaysIAs N P V) := by
-  rw [alwaysIAs_eq]; infer_instance
+  rw [alwaysIAs_unfold]; infer_instance
 
 instance alwaysI_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
     Persistent (alwaysI N P) := by
-  rw [alwaysI_eq]; infer_instance
+  rw [alwaysI_unfold]; infer_instance
 
 /-- The formula has the rank of the handle of its invariant. -/
 instance alwaysIGuarAt_hasRank (t : GF.I) (N : Namespace) (P : IProp GF) {s u : GF.I}
@@ -128,12 +128,12 @@ instance alwaysIGuar_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRan
 instance alwaysIAs_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P s]
     [RankEq (Rank.succ s) t] (V : IProp GF) {r : GF.I} [HasRank V r] :
     HasRank (alwaysIAs N P V) t := by
-  rw [alwaysIAs_eq]; infer_instance
+  rw [alwaysIAs_unfold]; infer_instance
 
 instance alwaysI_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P s]
     [RankEq (Rank.succ s) t] :
     HasRank (alwaysI N P) t := by
-  rw [alwaysI_eq]; infer_instance
+  rw [alwaysI_unfold]; infer_instance
 
 omit [StateInterp Expr State Event GF] in
 theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
@@ -142,11 +142,11 @@ theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
 
 theorem alwaysIAs_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
     {r : GF.I} [HasRank V r] : alwaysIAs N P V ⊢ inv N P := by
-  rw [alwaysIAs_eq]; exact alwaysIGuar_inv N P _
+  rw [alwaysIAs_unfold]; exact alwaysIGuar_inv N P _
 
 theorem alwaysI_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
     alwaysI N P ⊢ inv N P := by
-  rw [alwaysI_eq]; exact alwaysIGuar_inv N P _
+  rw [alwaysI_unfold]; exact alwaysIGuar_inv N P _
 
 end AlwaysStruct
 
@@ -156,7 +156,7 @@ section UntilStruct
 
 instance untilIDone_persistent (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
     [Persistent Q] : Persistent (untilIDone k Q) := by
-  rw [untilIDone_eq]; infer_instance
+  rw [untilIDone_unfold]; infer_instance
 
 /-- The persistent part has the rank of the handle of its obligation invariant. -/
 instance untilIGuarPers_hasRank (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF)
@@ -192,7 +192,7 @@ instance untilI_hasRank (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
     HasRank (untilI N k q P Q) t := by
   obtain ⟨rfl⟩ := e₁
   obtain ⟨rfl⟩ := e
-  rw [untilI_eq]
+  rw [untilI_unfold]
   exact ⟨HasRank.fits_of_le (P := untilIGuar (max r r') N k q P Q (TrProp.canon P) (TrProp.canon Q))
     (Rank.succ_le_of_lt (Rank.lt_of_le_of_lt (Rank.le_max_left r r') (Rank.lt_succ _)))⟩
 
@@ -208,7 +208,7 @@ instance untilIDoneGuar_hasRank (s : GF.I) (k : OblId) (Q : IProp GF) {r' : GF.I
 
 instance untilIDone_hasRank (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
     HasRank (untilIDone k Q) r' := by
-  rw [untilIDone_eq]; infer_instance
+  rw [untilIDone_unfold]; infer_instance
 
 /-! ### Fractions -/
 
@@ -216,7 +216,7 @@ instance untilI_fractional (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : 
     [HasRank P r] [HasRank Q r'] :
     Fractional (fun q => untilI N k q P Q) where
   fractional p q := by
-    simp only [untilI_eq]
+    simp only [untilI_unfold]
     exact (untilIGuar_fractional _ N k P Q _ _).fractional p q
 
 instance untilI_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}

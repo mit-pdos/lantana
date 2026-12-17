@@ -137,7 +137,7 @@ instance regTemporalInterp_register : TemporalRegister_gen Expr State Event PROP
     rw [temporalInterp_reg]
     unfold regStateFull regState
     iintro ⟨TI, HB⟩ He HI
-    imod reg_register _ e h n σ tp $$ TI He HI with ⟨HI, TI, Hj⟩
+    imod regStateWith_register _ e h n σ tp $$ TI He HI with ⟨HI, TI, Hj⟩
     imodintro
     iframe HI TI HB Hj
 

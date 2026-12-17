@@ -363,7 +363,7 @@ theorem record_mono {s : Lv} {G G' : TrProp (EventCfg Expr State Event)} (hG : G
   iapply fupd_mono (pure_mono (hG _)) $$ H'
 
 /-- Records are monotone in the level: a higher level assumes more of the system. -/
-theorem record_mono_rank {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+theorem record_mono_level {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     (hst : s ≤ t) : record (PROP := PROP) s G n ⊢ record t G n := by
   rw [record_unfold, record_unfold]
   iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD %hr #Hb HS
