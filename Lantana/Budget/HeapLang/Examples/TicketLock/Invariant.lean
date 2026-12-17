@@ -37,7 +37,7 @@ def nextOwner (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
   iprop(∃ (g : OblId) (μ : Measure),
     (γt ↪◯MAP[c + 1]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
     finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗ oblKids g {κ} ∗ oblKids κ ∅ ∗
-    Obl.fuel κ ℓ 1 ∗ curr ↦{.own q34} some (vz c) ∗ R)
+    Obl.fuel κ ℓ 1 ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗ R)
 
 instance nextOwner_hasRank (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c : Int) (ℓ : Layer) (κ : OblId) : HasRank (nextOwner γt curr R c ℓ κ) (Rank.succ r) := by
@@ -47,7 +47,7 @@ instance nextOwner_hasRank (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} 
 obligation `κ`. -/
 def holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c n : Int) : IProp GF :=
-  iprop((⌜c = n⌝ ∗ curr ↦{.own q34} some (vz c) ∗ R) ∨
+  iprop((⌜c = n⌝ ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗ R) ∨
     (⌜c < n⌝ ∗ ∃ (ℓ : Layer) (κ : OblId), layerLb γc ℓ ∗ Wit.layer κ ℓ ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
         finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗
@@ -61,7 +61,7 @@ instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r :
 def lockInvAlive (X : NextCell GF) (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
     {r : GF.I} [HasRank R r] : IProp GF :=
   iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
-    X.own next n ∗ curr ↦{.own q14} some (vz c) ∗ (γt ↪●MAP tickets) ∗
+    X.own next n ∗ curr ↦{.own Qp.quarter} some (vz c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗

@@ -146,7 +146,7 @@ theorem lockToken_exchange (E : CoPset) (hE : ↑ticketLockN ⊆ E) (γ : Ticket
     (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId) (c : Int) :
     alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) ⊢
       (γ.γk ↪VAR{.own (1 : Qp).half} c) -∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu) -∗
-      |={E}=> curr ↦{.own q34} some (vz c) ∗
+      |={E}=> curr ↦{.own Qp.threeQuarters} some (vz c) ∗
         finallyI eventuallyN κu (1 : Qp).half (released curr c R) := by
   iintro #ITK GV #GMEo
   ihave Hacc := alwaysI_acc (E := E) (N := tokenN) (P := lockTokenInv γ.γo γ.γk curr R)

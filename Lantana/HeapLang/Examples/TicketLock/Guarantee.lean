@@ -32,15 +32,16 @@ section Guarantee
 
 /-- The holder will increment `curr`. -/
 abbrev releasedTrSpec (curr : Loc) (c : Int) : TrProp (EventCfg Exp State Empty) :=
-  ◇ₜ (pointsToTr curr (vz (c + 1)) (.own q34) ∧ₜ ⌜True⌝ₜ)
+  ◇ₜ (pointsToTr curr (vz (c + 1)) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ)
 
 /-- The holder part of the alive lock invariant: free, or ticket `c + 1` will be released. -/
 def holderTrSpec (curr : Loc) (c n : Int) : TrProp (EventCfg Exp State Empty) :=
-  (⌜c = n⌝ₜ ∧ₜ pointsToTr curr (vz c) (.own q34) ∧ₜ ⌜True⌝ₜ) ∨ₜ (⌜c < n⌝ₜ ∧ₜ releasedTrSpec curr c)
+  (⌜c = n⌝ₜ ∧ₜ pointsToTr curr (vz c) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ) ∨ₜ
+    (⌜c < n⌝ₜ ∧ₜ releasedTrSpec curr c)
 
 /-- The guarantee of the alive branch of the lock invariant. -/
 def lockInvAliveTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ∃ₜ (n : Int) (c : Int), pointsToTr next (vz n) ∧ₜ pointsToTr curr (vz c) (.own q14) ∧ₜ
+  ∃ₜ (n : Int) (c : Int), pointsToTr next (vz n) ∧ₜ pointsToTr curr (vz c) (.own Qp.quarter) ∧ₜ
     ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
@@ -50,7 +51,7 @@ def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
 /-- The guarantee of the token's invariant: nobody holds the lock (ghost state), or its holder
 will increment `curr`. -/
 def lockTokenInvTrSpec (curr : Loc) : TrProp (EventCfg Exp State Empty) :=
-  ∃ₜ c : Int, ⌜True⌝ₜ ∨ₜ (pointsToTr curr (vz c) (.own q34) ∧ₜ releasedTrSpec curr c)
+  ∃ₜ c : Int, ⌜True⌝ₜ ∨ₜ (pointsToTr curr (vz c) (.own Qp.threeQuarters) ∧ₜ releasedTrSpec curr c)
 
 /-- The guarantee of `isFairLock`, vacuous on traces since the lock can be deleted; see
 `guar_isFairLockAlive`. -/
@@ -69,7 +70,8 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 omit [TicketLockG GF] in
 theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) {r : GF.I} [HasRank R r] :
-    ⊢@{IProp GF} released curr c R ⊨ₜ (pointsToTr curr (vz (c + 1)) (.own q34) ∧ₜ ⌜True⌝ₜ) := by
+    ⊢@{IProp GF} released curr c R ⊨ₜ
+      (pointsToTr curr (vz (c + 1)) (.own Qp.threeQuarters) ∧ₜ ⌜True⌝ₜ) := by
   unfold released
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
   · iapply guarAt_stateFact
@@ -244,7 +246,7 @@ theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
   obtain rfl : n = n' := by
     simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own 1) hn hn'
   obtain rfl : c = c' := by
-    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own q14) hc hc'
+    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own Qp.quarter) hc hc'
   rcases hcase with ⟨h, -⟩ | ⟨-, m', hm', ⟨hpts, -⟩, -⟩
   · exact absurd (show c = n from h) (by have : c < n := hlt; omega)
   · exact ⟨m', hm', hpts, fun _ _ _ => trivial⟩

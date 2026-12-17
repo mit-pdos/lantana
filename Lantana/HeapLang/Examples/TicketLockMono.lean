@@ -26,7 +26,7 @@ namespace Lantana.HeapLang.Examples.TicketLockMono
 
 open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.TicketLock (vz vLock ticketLockN invN eventuallyN tokenN TicketInfo
-  TMap q14)
+  TMap)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal Lantana.AuthMra
 open scoped Iris.Std.PartialMap
 
@@ -341,7 +341,7 @@ cell's registration for `n`. -/
 def lockInvAliveTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (n : Int) (c : Int),
     (pointsToTr next (vz n) (.own (1 : Qp).half) ∧ₜ □ₜ nextGeTrSpec next n) ∧ₜ
-    pointsToTr curr (vz c) (.own q14) ∧ₜ ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ TicketLock.holderTrSpec curr c n
+    pointsToTr curr (vz c) (.own Qp.quarter) ∧ₜ ⌜0 ≤ c ∧ c ≤ n⌝ₜ ∧ₜ TicketLock.holderTrSpec curr c n
 
 /-- The guarantee of the lock invariant: its left disjunct (a deleted lock) is ghost state. -/
 def lockInvTrSpec (next curr : Loc) : TrProp (EventCfg Exp State Empty) :=
@@ -468,7 +468,7 @@ theorem lockInvAliveTrSpec_releaseProgress (next curr : Loc) :
     simpa [vz] using pointsToTr_agree (dq₁ := .own 1)
       (dq₂ := .own (1 : Qp).half) hn hn'
   obtain rfl : c = c' := by
-    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own q14) hc hc'
+    simpa [vz] using pointsToTr_agree (dq₁ := .own 1) (dq₂ := .own Qp.quarter) hc hc'
   rcases hcase with ⟨h, -⟩ | ⟨-, m', hm', ⟨hpts, -⟩, -⟩
   · exact absurd (show c = n from h) (by have : c < n := hlt; omega)
   · exact ⟨m', hm', hpts, fun _ _ _ => trivial⟩

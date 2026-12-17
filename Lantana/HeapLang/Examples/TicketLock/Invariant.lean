@@ -232,10 +232,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
-/-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
-abbrev q14 : Qp := Qp.quarter
-abbrev q34 : Qp := Qp.threeQuarters
-
 omit [TicketLockG GF] in
 /-- The lock invariant keeps `next ↦ n`. -/
 abbrev NextCell.pointsTo : NextCell GF where
@@ -264,7 +260,7 @@ abbrev NextCell.pointsTo : NextCell GF where
 /-- The holder's part of `curr` after its release, and the lock's resource: what the holder's
 `finallyI` promises. -/
 abbrev released (curr : Loc) (c : Int) (R : IProp GF) : IProp GF :=
-  iprop(curr ↦{.own q34} some (vz (c + 1)) ∗ R)
+  iprop(curr ↦{.own Qp.threeQuarters} some (vz (c + 1)) ∗ R)
 
 /-- The lock token's invariant: nobody holds the lock (the full ghost variable), or the holder of
 ticket `c + 1` (half of the variable) with its part of `curr` and its unlock obligation `κ`, to
@@ -272,7 +268,7 @@ be incremented eventually. -/
 def lockTokenInv (γo γk : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r] :
     IProp GF :=
   iprop(∃ c : Int, (γk ↪VAR c) ∨
-    (∃ κ : OblId, (γk ↪VAR{.own (1 : Qp).half} c) ∗ curr ↦{.own q34} some (vz c) ∗
+    (∃ κ : OblId, (γk ↪VAR{.own (1 : Qp).half} c) ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
         finallyI eventuallyN κ (1 : Qp).half (released curr c R)))
 
@@ -301,7 +297,7 @@ def nextOwner (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
   iprop(∃ (g : OblId) (μ : Measure),
     (γt ↪◯MAP[c + 1]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
     finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗ oblKids g {κ} ∗ oblKids κ ∅ ∗
-    Obl.fuel κ ℓ μ ∗ curr ↦{.own q34} some (vz c) ∗ R)
+    Obl.fuel κ ℓ μ ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗ R)
 
 instance nextOwner_hasRank (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c : Int) (ℓ : Layer) (κ : OblId) : HasRank (nextOwner γt curr R c ℓ κ) (Rank.succ r) := by
@@ -311,7 +307,7 @@ instance nextOwner_hasRank (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} 
 obligation `κ`. -/
 def holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c n : Int) : IProp GF :=
-  iprop((⌜c = n⌝ ∗ curr ↦{.own q34} some (vz c) ∗ R) ∨
+  iprop((⌜c = n⌝ ∗ curr ↦{.own Qp.threeQuarters} some (vz c) ∗ R) ∨
     (⌜c < n⌝ ∗ ∃ (ℓ : Layer) (κ : OblId), layerLb γc ℓ ∗ Wit.layer κ ℓ ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
         finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗
@@ -321,11 +317,12 @@ instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r :
     [HasRank R r] (c n : Int) : HasRank (holderSt γt γo γc curr R c n) (Rank.succ r) := by
   unfold holderSt; infer_instance
 
-/-- The alive branch of the lock invariant, which keeps `next` by `X`. -/
+/-- The alive branch of the lock invariant, which keeps `next` by `X` and a quarter of `curr`
+(the holder has the other three quarters). -/
 def lockInvAlive (X : NextCell GF) (γt γo γc : GName) (next curr : Loc) (R : IProp GF)
     {r : GF.I} [HasRank R r] : IProp GF :=
   iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
-    X.own next n ∗ curr ↦{.own q14} some (vz c) ∗ (γt ↪●MAP tickets) ∗
+    X.own next n ∗ curr ↦{.own Qp.quarter} some (vz c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗

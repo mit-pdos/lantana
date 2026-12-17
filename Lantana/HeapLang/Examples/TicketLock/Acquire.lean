@@ -56,7 +56,7 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗
       oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ m -∗
-      curr ↦{.own q34} some (vz my) -∗ R -∗
+      curr ↦{.own Qp.threeQuarters} some (vz my) -∗ R -∗
       finallyI eventuallyN κu (1 : Qp).half (released curr my R) -∗
       threadExpr i C hl(#()) -∗ lWP hl(#()) @ i; E {{ Φ }} := by
   iintro #ITK #GMEt #GMEo HΦ AL CF HK HG Kgu Agu Kk Of PtrCurr0 HR HE0 HT
@@ -119,7 +119,7 @@ theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
       oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ m -∗
-      curr ↦{.own q34} some (vz my) -∗ R -∗
+      curr ↦{.own Qp.threeQuarters} some (vz my) -∗ R -∗
       finallyI eventuallyN κu (1 : Qp).half (released curr my R) -∗
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by
