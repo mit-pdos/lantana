@@ -22,8 +22,8 @@ variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
   {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {s : Polarity C} {P : (C → PROP) → PROP}
 
 /-- What is known and the plain weakest preconditions at what is known are related along `s` under
-`□ Q`, given a bridge at every negative claim. So `hP (Claims.rel_withdraw h)` is `□ Q ∗ P K ⊢ P W`.
--/
+`□ Q`, given a bridge at every negative claim. So `hP (Claims.rel_withdraw h)` is
+`□ Q ∗ P (A.known S J) ⊢ P (A.plain S J (A.known S J))`. -/
 theorem rel_withdraw {Q : PROP}
     (h : ∀ c, s.neg c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
     s.Rel Q (A.known S J) (A.plain S J (A.known S J)) :=
@@ -59,7 +59,7 @@ theorem negative (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
   deposit hP fun c hc => (h c hc).elim
 
 /-- A predicate that moves along a polarity with no negative claim goes from what is known to every
-global knowledge. -/
+generated knowledge. -/
 theorem Generated.positive (hG : A.Generated S J G) (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S J) ⊢ P G :=
   hP.elim (fun c _ => hG.known_le c) fun c hc => (h c hc).elim
