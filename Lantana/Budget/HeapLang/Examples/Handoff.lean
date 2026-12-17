@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.Handoff
-public import Lantana.Budget.HeapLang.Examples.Task
+public import Lantana.Budget.HeapLang.Examples.TaskClaims
 
 /-! # A handoff cell, with units
 

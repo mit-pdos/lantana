@@ -403,6 +403,10 @@ end Guarantee
 
 section Adequacy
 
+/-- The camera of the handoff at the closed world: the ghost variable of obligation ids of slot
+20. -/
+instance {Idx : Type} : HandoffG (ExFairGF Idx) := {}
+
 /-- The initial pool: the main thread `0`. -/
 abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]
 

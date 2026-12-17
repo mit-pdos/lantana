@@ -7,7 +7,7 @@ module
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ranks
 public import Lantana.ProgramLogic.Coind
-public import Lantana.HeapLang.Examples.Task
+public import Lantana.HeapLang.Examples.TaskClaims
 
 /-! # A handoff cell
 

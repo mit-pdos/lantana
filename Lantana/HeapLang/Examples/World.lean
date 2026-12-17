@@ -15,16 +15,16 @@ public import Lantana.HeapLang.Examples.TicketLock
 public import Lantana.HeapLang.Examples.TicketLock2
 public import Lantana.HeapLang.Examples.TicketLockMono
 public import Lantana.HeapLang.Examples.Queue
-public import Lantana.HeapLang.Examples.Handoff
 
 /-! # A closed world for the examples
 
 `ExFairGF Idx` (`ExGF` at `Empty`) is the closed world (`WorldSig.closed`) of the cameras
 `exG Idx` of `Lantana/HeapLang/Examples/Cameras.lean`. The instances of `exG Idx` are found at the
 closed world, among them `TemporalGpreS Idx Exp State Empty (ExFairGF Idx)` and
-`HeapStateGpreS (ExFairGF Idx)`; the classes of the examples are given here. An example adds a
-camera by a slot of `exG` with its instance in `Cameras.lean`, or by an instance of its class at
-the end of this file.
+`HeapStateGpreS (ExFairGF Idx)`; the classes of the examples are given here, but the handoff's,
+which its client gives (`HandoffClient`), since the handoff's task is a known claim. An example
+adds a camera by a slot of `exG` with its instance in `Cameras.lean`, or by an instance of its
+class at the end of this file.
 -/
 
 @[expose] public noncomputable section
@@ -82,8 +82,5 @@ instance : Queue.QueueG (ExFairGF Idx) where
 /-- The cameras of the starvation-free ticket lock: the lock level (slot 40) and the maps from
 tickets to obligations (41) and to acknowledgements (42). -/
 instance : TicketLock2.TicketLock2G (ExFairGF Idx) := {}
-
-/-- The camera of the handoff: the ghost variable of obligation ids of slot 20. -/
-instance : Handoff.HandoffG (ExFairGF Idx) := {}
 
 end Lantana.HeapLang.Examples
