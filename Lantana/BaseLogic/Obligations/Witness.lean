@@ -101,11 +101,6 @@ abbrev Witnesses := OblMap Witness
 
 namespace Witnesses
 
-/-- The witnesses satisfying `C` take an `R` step, the others stay. -/
-abbrev CondRel (C : OblId → Witness → Prop) (R : Witness → Witness → Prop) :
-    Witnesses → Witnesses → Prop :=
-  Lantana.CondRel C R
-
 /-- The witnesses satisfying `C` take a step, the others stay. -/
 def CondStep (C : OblId → Witness → Prop) (W₁ W₂ : Witnesses) : Prop :=
   CondRel C Witness.Step W₁ W₂

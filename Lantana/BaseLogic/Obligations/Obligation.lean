@@ -150,11 +150,6 @@ namespace Obligations
 def Alloc (Ω₁ Ω₂ : Obligations) : Prop :=
   ∃ k, get? Ω₁ k = none ∧ ∃ g, Ω₂ = insert Ω₁ k g
 
-/-- The obligations satisfying `C` take an `R` step, the others stay. -/
-abbrev CondRel (C : OblId → Obligation → Prop) (R : Obligation → Obligation → Prop) :
-    Obligations → Obligations → Prop :=
-  Lantana.CondRel C R
-
 /-- The obligations satisfying `C` take a step, the others stay. -/
 def CondStep (C : OblId → Obligation → Prop) (Ω₁ Ω₂ : Obligations) : Prop :=
   CondRel C Obligation.Step Ω₁ Ω₂
