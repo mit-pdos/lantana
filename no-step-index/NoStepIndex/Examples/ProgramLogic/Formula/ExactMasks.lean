@@ -58,17 +58,16 @@ variable {Expr Val : Type u} {S A : Signature.{u}} {B : Type u} [UCMRA B]
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
 
-/-- With the exact masks installed with the calls at a level made by `Level.above`, a plain weakest
-precondition at what is known below gives the known promoted claim above. -/
+/-- With the exact masks installed with the calls at the level above what `T` knows
+(`Theory.above`), a plain weakest precondition at what is known below gives the known promoted
+claim above. -/
 theorem project_import {L : Level S A B GF r} (T : Theory L) [T.PreservesFits]
     (H : (i : S.Slot) → Algebra S A B GF r' (S.part i)) (hr : r < r')
-    (T' : Theory (L.above T.known T.fits_known H)) [FragmentIn (calls (NSet (IName I)) Expr Val) A]
-    [Calls T' (project r') J'] (hJ : J ≤ J')
-    (a : Args (calls (NSet (IName I)) Expr Val) (Carrier B GF r) (Form S A (Carrier B GF r))) :
-    pwp L.domain (L.dec T.known) J ⊥ ((project r).read (callMask a)) (callExpr a)
-        (fun w => L.eval T.known (callPost a w)) ⊢
-      T'.known (L.promoteCall T.known r' a) :=
-  (L.above_above T.known T.fits_known H hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ a
+    (T' : Theory (T.above H)) [FragmentIn (calls (NSet (IName I)) Expr Val) A]
+    [Calls T' (project r') J'] (hJ : J ≤ J') (E : NSet (IName I)) (e : Expr) (p : Val → Code L) :
+    pwp L.domain (L.dec T.known) J ⊥ ((project r).read E) e (fun w => (p w).pred T.known) ⊢
+      T'.known (L.promoteCall T.known r' (Code.callClaim E e p)) :=
+  (T.above_above H hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ E e p
 
 end Exact
 
