@@ -147,13 +147,13 @@ variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFinit
 
 variable [InvGS GF] [InvHeapGS_gen L V GF.G H]
 
-instance instHasRankInvPointsTo (l : L) (I : V → Prop) : HasRank (l ↦_I □ :
-    IProp GF) Rank.zero := by
+instance instHasRankInvPointsTo (l : L) (Φ : V → Prop) :
+    HasRank (l ↦_Φ □ : IProp GF) Rank.zero := by
   unfold invPointsTo
   infer_instance
 
-instance instHasRankInvPointsToOwn (l : L) (I : V → Prop) v : HasRank (l ↦_I v :
-    IProp GF) Rank.zero := by
+instance instHasRankInvPointsToOwn (l : L) (Φ : V → Prop) (v : V) :
+    HasRank (l ↦_Φ v : IProp GF) Rank.zero := by
   unfold invPointsToOwn
   infer_instance
 
