@@ -56,7 +56,7 @@ theorem init_spec (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)
     exact hk
   · iexact Hflag
 
-/-- The same operations when the flag's obligation is a child of the calling thread itself. -/
+/-- Initialization when the flag's obligation is a child of the calling thread itself. -/
 theorem init_thread_spec (L : Layer) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗

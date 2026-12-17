@@ -344,8 +344,8 @@ instance mainRes_hasRank (i : ThreadId) :
     HasRank (mainRes F i) (Rank.succ (Rank.succ (Rank.succ (Rank.succ F.rank)))) := by
   unfold mainRes; infer_instance
 
-/-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them. -/
+/-- From the main thread's token, its running handle, its empty set of children and its empty
+bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (B : F.Budgeted) (i : ThreadId)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
@@ -476,7 +476,7 @@ theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State
   iframe
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
+gets created that is always `0` until `1`, or `1`, and a task queue gets created whose lock
 makes release progress. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :

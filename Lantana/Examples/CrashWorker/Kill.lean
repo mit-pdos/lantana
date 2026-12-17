@@ -24,10 +24,13 @@ open Lantana (ghost_var_update_halves)
 
 /-! ## Namespaces -/
 
-/-- The namespaces of the shared invariant and of the finallies: the finally on `j` is in
-`oblN.@j`. -/
+/-- The namespace of the example. -/
 def crashN : Namespace := nroot.@"crash"
+
+/-- The namespace of the shared invariant. -/
 def invN : Namespace := crashN.@"inv"
+
+/-- The namespace of the finallies: the finally on `j` is in `oblN.@j`. -/
 def oblN : Namespace := crashN.@"obl"
 
 theorem invN_subset : (↑invN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full

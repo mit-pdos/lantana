@@ -29,8 +29,8 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
-/-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
-it. -/
+/-- `main x y` returns `()` and its thread is done: the commitments on its children `kq` and
+`kf` are discharged on the way. -/
 theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #x #y) ∗ thActive i ∗ thKids i {kq, kf} ∗
           thCarriers i {kq, kf} ∗ Budget.unit {kq, kf} L mainDepth ∗ ⌜kq ≠ kf⌝ ∗

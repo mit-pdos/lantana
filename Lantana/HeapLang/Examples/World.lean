@@ -33,7 +33,8 @@ universe u
 
 namespace Lantana.WorldSig.withLabels
 
-/-- The cameras of HeapLang's ghost state at a closed world are those of its cameras. -/
+/-- At every world `withLabels G U` with native labels, the cameras of HeapLang's ghost state,
+before allocation, are those of `G`. -/
 instance heapStateGpreS {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
     [NoStepIndex.NativeLabel U] [h : HeapLang.Examples.HeapStateGpreS_gen G] :
     HeapLang.Examples.HeapStateGpreS_gen (WorldSig.withLabels G U).G := h

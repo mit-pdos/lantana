@@ -11,7 +11,7 @@ public import Lantana.Examples.CrashWorker.Reviver
 
 On every fairly scheduled behavior of `[work N, kill]` and of `[work N, kill, revive]`, started
 alive, eventually the worker has finished or is crashed. The worker's obligations are `k` and a
-chain of any length below it. See `docs/adequacy.md`, §6.
+chain below it (of length `N` in the closed theorems). See `docs/adequacy.md`, §6.
 
 Main statements: `adequacy`, `revive_adequacy`.
 -/

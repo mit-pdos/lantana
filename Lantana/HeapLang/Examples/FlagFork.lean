@@ -40,8 +40,10 @@ def main : Val :=
 /-- The value `42`. -/
 def v42 : Val := hl_val(#42)
 
-/-- The namespaces of the two commitments of the main thread: to return, to create a flag. -/
+/-- The namespace of the main thread's commitment to return. -/
 def returnN : Namespace := nroot.@"flag_fork_ret"
+
+/-- The namespace of the main thread's commitment to create a flag. -/
 def flagN : Namespace := nroot.@"flag_fork_flag"
 
 /-! ## The specification -/
@@ -244,8 +246,8 @@ end Spec
 
 section Guarantee
 
-/-- The main thread `i` returns `42`, and a flag gets created that is `0` until it is `1`, and
-then `1`. -/
+/-- The main thread `i` returns `42`, and a flag gets created that is always `0` until `1`, or
+`1`. -/
 def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v42)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
@@ -282,7 +284,7 @@ abbrev tp0 : ThreadPool Exp := [hl(v(&main) #())]
 abbrev σ0 : State := ⟨∅⟩
 
 /-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
-flag gets created that is `0` until it is `1`, and then `1`. -/
+flag gets created that is always `0` until `1`, or `1`. -/
 theorem main_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ := by

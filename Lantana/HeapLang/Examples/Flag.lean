@@ -37,13 +37,19 @@ def set : Val := hl_val(λ x, x ← #1)
 /-- `rec wait x := if !x ≠ 1 then wait x else 1`. -/
 def wait : Val := hl_val(rec wait x := if ~(!x = #1) then wait x else #1)
 
-/-- The values `0` and `1`. -/
+/-- The value `0`: the flag is not set. -/
 def v0 : Val := hl_val(#0)
+
+/-- The value `1`: the flag is set. -/
 def v1 : Val := hl_val(#1)
 
-/-- The namespaces of the flag's invariant and of its until. -/
+/-- The root namespace of the flag. -/
 def flagN : Namespace := nroot.@"flag"
+
+/-- The namespace of the flag's invariant. -/
 def alwaysN : Namespace := flagN.@"always"
+
+/-- The namespace of the flag's until. -/
 def pointsToN : Namespace := flagN.@"pointsto"
 
 theorem ndot_subset_diff (N : Namespace) {x y : String} (h : x ≠ y) :
@@ -61,7 +67,8 @@ section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
-/-- The flag is `0` until it is `1` (half of the until on `k`), after which it stays `1`. -/
+/-- The flag's invariant: half of the until on `k` (`0` until `1`), or `k` discharged and the
+flag `1`. -/
 def flagInv (l : Loc) (k : OblId) : IProp GF :=
   iprop(untilI pointsToN k (1 : Qp).half iprop(l ↦ some v0) iprop(l ↦ some v1) ∨
     (Obl.discharged k ∗ l ↦ some v1))
@@ -432,7 +439,8 @@ end Specs
 
 section Traces
 
-/-- The flag at the level of traces: `0` until `1`, and `1` from then on. -/
+/-- The flag at the level of traces: always, `0` until `1`, or `1`. It may go back to `0`
+(`flagRun_goes_back`). -/
 def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ ((pointsToTr l v0 Uₜ pointsToTr l v1) ∨ₜ pointsToTr l v1)
 

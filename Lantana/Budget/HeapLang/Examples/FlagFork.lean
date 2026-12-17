@@ -222,7 +222,7 @@ end Guarantee
 section Adequacy
 
 /-- In every fair behavior from the initial configuration, the main thread returns `42`, and a
-flag gets created that is `0` until it is `1`, and then `1`. -/
+flag gets created that is always `0` until `1`, or `1`. -/
 theorem main_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ := by

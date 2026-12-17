@@ -51,10 +51,16 @@ abbrev vz (n : Int) : Val := .lit (.int n)
 /-- The lock `(next, curr)`. -/
 abbrev vLock (next curr : Loc) : Val := .pair (.lit (.loc next)) (.lit (.loc curr))
 
-/-- The namespaces of the lock. -/
+/-- The namespace of the lock. -/
 def ticketLockN : Namespace := nroot.@"ticket_lock"
+
+/-- The namespace of the lock invariant. -/
 def invN : Namespace := ticketLockN.@"inv"
+
+/-- The namespace of the holders' commitments to release. -/
 def eventuallyN : Namespace := ticketLockN.@"ev"
+
+/-- The namespace of the token's invariant. -/
 def tokenN : Namespace := ticketLockN.@"token"
 
 theorem invN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) : (↑invN : CoPset) ⊆ E :=
@@ -91,6 +97,7 @@ class TicketLockG (GF : WorldSig) where
 attribute [reducible, instance] TicketLockG.ticketG TicketLockG.oblG TicketLockG.tokenG
   TicketLockG.configG TicketLockG.aliveG
 
+/-- The ghost names of a lock. -/
 structure TicketLockName where
   /-- The ticket map. -/
   γt : GName

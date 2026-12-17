@@ -48,8 +48,8 @@ theorem guar_exists_isFlag {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx 
 /-! ## Adequacy -/
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
-makes release progress. -/
+gets created that is `0` until it is `1` and then stays `1`, and a task queue gets created whose
+lock makes release progress. -/
 theorem taskQueueClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ :=

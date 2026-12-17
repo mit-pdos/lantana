@@ -47,8 +47,10 @@ def vSome (f a : Val) : Val := hl_val(some((&f, &a)))
 /-- The unit value. -/
 def vUnit : Val := hl_val(#())
 
-/-- The namespaces of the handoff and of its invariant. -/
+/-- The namespace of the handoff. -/
 def handoffN : Namespace := nroot.@"handoff"
+
+/-- The namespace of the handoff's invariant. -/
 def alwaysN : Namespace := handoffN.@"always"
 
 /-! ## Ghost state -/
@@ -108,8 +110,9 @@ instance isHandoff_persistent (b : Loc) (γ : HandoffName) (ℓ : Layer) :
     Persistent (isHandoff rt b γ ℓ) := by
   unfold isHandoff; infer_instance
 
-/-- What the handoff exports: the cell always holds `NONE` or a task `SOME (f, a)`; the task's
-resources and the obligations have no trace content. -/
+/-- The guarantee of `handoffInv`, state by state: the cell holds `NONE`, or a task
+`SOME (f, a)` (a task sent, or a task taken: the inferred form keeps both disjuncts); the
+task's resources and the obligations have no trace content. -/
 def handoffInvTrSpec (b : Loc) : TrProp (EventCfg Exp State Empty) :=
   (TrProp.state (PointsToSat b (.own (1 : Qp).half) vNone) ∧ₜ ⌜True⌝ₜ) ∨ₜ
     (∃ₜ (f : Val) (a : Val), TrProp.state (PointsToSat b (.own 1) (vSome f a)) ∧ₜ

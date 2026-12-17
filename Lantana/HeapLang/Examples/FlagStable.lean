@@ -180,7 +180,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Paren
     exact hk
   · iexact Hflag
 
-/-- The same operations when the flag's obligation is a child of the calling thread itself. -/
+/-- Initialization when the flag's obligation is a child of the calling thread itself. -/
 theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (ℓ : Layer)
     (m : Measure) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗

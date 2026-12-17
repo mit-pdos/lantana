@@ -57,9 +57,10 @@ def main : Val :=
 /-- The argument `((q, x), n)` of the task. -/
 abbrev vArg (ql : Val) (x : Loc) (n : Int) : Val := hl_val(((&ql, #x), #n))
 
-/-- The namespaces of the main thread's commitments: to return, and to create a flag and a
-task queue. -/
+/-- The namespace of the main thread's commitment to return. -/
 def returnN : Namespace := nroot.@"return"
+
+/-- The namespace of the main thread's commitment to create a flag and a task queue. -/
 def flagN : Namespace := nroot.@"flag"
 
 /-- The layer of the task queue. -/
@@ -399,8 +400,8 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
 /-- The postcondition of the main thread. -/
 abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
 
-/-- From the main thread's token, its running handle, and its empty node and bill: its
-commitments, and its `lWP` from them. -/
+/-- From the main thread's token, its running handle, its empty set of children and its empty
+bill: its commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
@@ -456,8 +457,8 @@ end Spec
 
 section Guarantee
 
-/-- The main thread `i` returns `1`, and a flag gets created that is `0` until it is `1` and
-then stays `1`; in particular, the task chain run by the worker sets it. -/
+/-- The main thread `i` returns `1`, and a flag gets created that is always `0` until `1`, or
+`1`; in particular, the task chain run by the worker sets it. -/
 def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ ◇ₜ (∃ₜ x : Loc, isFlagTr x)
 
@@ -561,7 +562,7 @@ theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State
   iframe
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
+gets created that is always `0` until `1`, or `1`, and a task queue gets created whose lock
 makes release progress. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :

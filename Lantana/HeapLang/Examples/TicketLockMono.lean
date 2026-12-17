@@ -13,8 +13,9 @@ public import Lantana.HeapLang.Examples.TicketLock
 The program and the specifications of `TicketLock`, for a lock invariant that keeps `next` by
 `monoCell`: half of `next`'s points-to beside a registration of the mono cell, which holds the
 other half and the authority over the lower bounds of `next`. The registration reads on traces as
-`next ≥ n`, or `next` freed; it is the only guarantee of the examples proved by hand
-(`guar_monoInv`). The guarantees keep the registration, so a lock that cannot be deleted is
+`next ≥ n`, or `next` freed: its guarantee (`guar_monoInv`) weakens the invariant against the
+ghost lower bound, which no other guarantee of the examples does. The guarantees keep the
+registration, so a lock that cannot be deleted is
 starvation free with no hypothesis about `next` (`aliveFairLock_starvationFree`).
 See `TicketLock.NextCell` for what the lock invariant asks of its part of `next`.
 -/

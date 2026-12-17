@@ -233,8 +233,8 @@ end Specs
 /-! ## Adequacy -/
 
 /-- In every behavior from the initial configuration on which the threads are fairly scheduled
-and the coin is strongly fair, the flag is `0` until it is `1`, and then `1`, the writer returns
-`()` and the reader returns `1`. -/
+and the coin is strongly fair, the flag is always `0` until `1`, or `1`, the writer returns `()`
+and the reader returns `1`. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hcoin : coin.strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp0, σ0)) :

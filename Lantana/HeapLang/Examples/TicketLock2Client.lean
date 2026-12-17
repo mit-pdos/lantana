@@ -41,8 +41,10 @@ def main : Val :=
 /-- The value returned. -/
 def v42 : Val := hl_val(#42)
 
-/-- The namespaces of the main thread's commitments: to return, to create a fair lock. -/
+/-- The namespace of the main thread's commitment to return. -/
 def returnN : Namespace := nroot.@"tl_client_ret"
+
+/-- The namespace of the main thread's commitment to create a fair lock. -/
 def lockN : Namespace := nroot.@"tl_client_lock"
 
 /-! ## The specification -/
