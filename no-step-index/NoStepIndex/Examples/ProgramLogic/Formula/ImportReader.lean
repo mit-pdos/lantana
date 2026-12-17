@@ -49,7 +49,7 @@ abbrev theoryAt (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) : Theory level 
 from the algebras of the rank `1`. -/
 abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Level sig asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
-  level.above (theoryAt J).known (theoryAt J).fits_known (algebrasAt (Rank.succ 0))
+  (theoryAt J).above (algebrasAt (Rank.succ 0))
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
 instance (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
@@ -58,7 +58,7 @@ instance (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank
 
 theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     level.Above (theoryAt J).known (level1 J) :=
-  level.above_above _ _ _ (Rank.lt_succ 0)
+  (theoryAt J).above_above _ (Rank.lt_succ 0)
 
 /-- The mask map of the rank `1`: a code reads as below, with the names of the rank `1`. -/
 abbrev masks1 : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask := masks.above (Rank.le_succ 0)
@@ -68,22 +68,12 @@ abbrev theory1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits
     Theory (level1 J) :=
   callsTheory (level1 J) masks1 J
 
-/-- What is known at the level above. -/
-abbrev known1 : Claim sig asks (Carrier Base GF (Rank.succ (0 : Ordinal.{0}))) → Logic :=
-  (theory1 ∅).known
-
 theorem full_above : masks1.read full = below (Rank.succ (Rank.succ (0 : Ordinal.{0}))) :=
   masks.above_read_eq (Rank.le_succ 0) rfl
 
 /-- The weakest precondition at what is known above, at the full mask. -/
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
-  pwp (level1 ∅).domain ((level1 ∅).dec known1) ∅ ⊥ (level1 ∅).domain e Q
-
-theorem wp_full_above (e : Exp) (Q : Val → Logic) : (theory1 ∅).wp full e Q = wp1 e Q :=
-  (theory1 ∅).wp_eq_pwp_domain full_above e Q
-
-theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) (level1 ∅).domain :=
-  (level1 ∅).nspace_subset_domain _
+  pwp (level1 ∅).domain ((level1 ∅).dec (theory1 ∅).known) ∅ ⊥ (level1 ∅).domain e Q
 
 /-! ## The saved cell -/
 
@@ -101,24 +91,22 @@ abbrev saved (y : Loc) : Logic := (savedCode y).handle NSet.univ
 is known below, gives the invariant of the saved cell above (`Level.Above.import_plain`). -/
 theorem save (y : Loc) (f : Val) :
     y ↦ f ∗ □ wp full hl(v(&f) #()) ok ⊢
-      fupd (level1 ∅).domain ((level1 ∅).dec known1) (level1 ∅).domain (level1 ∅).domain
-        (saved y) := by
-  refine Entails.trans ?_ ((savedCode y).handle_alloc known1 NSet.infinite_univ)
+      fupd (level1 ∅).domain ((level1 ∅).dec (theory1 ∅).known) (level1 ∅).domain
+        (level1 ∅).domain (saved y) := by
+  refine Entails.trans ?_ ((savedCode y).handle_alloc (theory1 ∅).known NSet.infinite_univ)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]
   · iexact Hy
   imodintro
-  have link : wp full hl(v(&f) #()) ok ⊢
-      known1 (level.promoteCall World.known (Rank.succ 0) (readClaim f)) :=
-    (above ∅).import_plain (theory1 ∅) (masks.le_above _) (CallSpec.le_refl _) (readClaim f)
-  iapply link
+  iapply (above ∅).import_plain_above (theory1 ∅) (CallSpec.le_refl _) _ _ _
   iexact Hf
 
 theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   iintro #H
   hl_bind
-  imod (savedCode y).handle_acc known1 sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod (savedCode y).handle_acc (theory1 ∅).known ((level1 ∅).nspace_subset_domain _) $$ H
+    with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -127,18 +115,16 @@ theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
     · iexact Hl
     · iexact Hv
   imodintro
-  have exec : known1 (level.promoteCall World.known (Rank.succ 0) (readClaim v)) ⊢
-      wp1 hl(v(&v) #()) ok :=
-    wp_full_above _ _ ▸ (above ∅).known_wp (theory1 ∅) (readClaim v)
-  iapply exec
+  rw [← (theory1 ∅).wp_eq_pwp_domain full_above]
+  iapply (above ∅).known_wp (theory1 ∅) full _ fun v => Code.pure (Answer v)
   iexact Hv
 
 theorem cellInv_alloc_above (x : Loc) :
     body U x ⊢
-      fupd (level1 ∅).domain ((level1 ∅).dec known1) (level1 ∅).domain (level1 ∅).domain
-        (cellInv U x) :=
+      fupd (level1 ∅).domain ((level1 ∅).dec (theory1 ∅).known) (level1 ∅).domain
+        (level1 ∅).domain (cellInv U x) :=
   (PrivateReader.cellInv_alloc (level.interp World.known) x).trans
-    (((above ∅).fupdLe known1).fupd_mask ((above ∅).fupdLe known1).subset)
+    (((above ∅).fupdLe (theory1 ∅).known).fupd_mask ((above ∅).fupdLe (theory1 ∅).known).subset)
 
 /-! ## The program -/
 

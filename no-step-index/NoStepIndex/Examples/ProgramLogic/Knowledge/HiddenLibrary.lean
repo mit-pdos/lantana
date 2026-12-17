@@ -124,7 +124,7 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec WProp (IName Nat) Ex
   · subst he
     iapply wpPre_wpStep
     iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1))
-      (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+      purePrimStep_beta
     hl_bind
     imod invP_acc hS hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
     iapply gwp_load $$ Hl
@@ -146,7 +146,7 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec WProp (IName Nat) Ex
   · subst he
     iapply wpPre_wpStep
     iapply wpPre_pure_step (e₂ := hl(!#l))
-      (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+      purePrimStep_beta
     imod invP_acc hS hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl

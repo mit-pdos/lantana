@@ -52,6 +52,30 @@ abbrev Theory.knownRuns (T : Theory L) {masks : MaskMap r M}
   CallSpec.family (fun a => T.known (Claim.inject a))
     ((callsClaims L masks G).runOne fun a => G (Claim.inject a))
 
+variable {T : Theory L} {masks : MaskMap r M} {J : CallSpec (IProp I B GF) (IName I) Expr Val}
+  [Calls T masks J] {G : Know}
+
+/-- A known claim of a family of codes, at a mask that contains its mask, answers a call of the
+runs of the known claims with every postcondition that the meanings of the codes at `G` give. -/
+theorem Theory.knownRuns_spec_of_known {W : NSet (IName I) × Expr × (Val → IProp I B GF) →
+    IProp I B GF} {E : M} {E' : NSet (IName I)} {e : Expr} {p : Val → Code L}
+    {Q : Val → IProp I B GF} :
+    T.known (Claim.inject (Code.callClaim E e p)) ∗
+        iprop(⌜NSet.Subset (masks.read E) E' ∧ toVal e = none⌝) ∗ (∀ w, (p w).pred G -∗ Q w) ⊢
+      (T.knownRuns G).spec W E' e Q := by
+  rw [Claims.family_runOne_spec]
+  iintro ⟨Hk, %h, HQ⟩
+  iexists Code.callClaim E e p
+  isplitl [Hk]
+  · iexact Hk
+  isplitr
+  · ipureintro
+    exact ⟨rfl, h⟩
+  · iintro %w Hw
+    iapply HQ
+    iapply (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p w)).1
+    iexact Hw
+
 end Licence
 
 namespace Level.Above
@@ -66,28 +90,45 @@ theorem eval_callPost_promoteCall (G : Claim S A (Carrier B GF r') → IProp I B
 variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val] [FragmentIn (calls M Expr Val) A]
 
-/-- The promoted claim runs above with the postcondition of the claim below at `K₀`. -/
+/-- The promoted claim of a family of codes runs above with the meanings of the codes at `K₀`. -/
 theorem known_wp (T' : Theory L') {masks' : MaskMap r' M}
-    {J' : CallSpec (IProp I B GF) (IName I) Expr Val} [Calls T' masks' J']
-    (a : Local (calls M Expr Val)) :
-    T'.known (Claim.inject (L.promoteCall K₀ r' a)) ⊢
-      T'.wp (callMask a) (callExpr a) fun w => L.eval K₀ (callPost a w) :=
-  T'.known_plain_of_eq (h.eval_callPost_promoteCall _ a)
+    {J' : CallSpec (IProp I B GF) (IName I) Expr Val} [Calls T' masks' J'] (E : M) (e : Expr)
+    (p : Val → Code L) :
+    T'.known (Claim.inject (L.promoteCall K₀ r' (Code.callClaim E e p))) ⊢
+      T'.wp E e fun w => (p w).pred K₀ :=
+  T'.known_plain_of_eq fun w => (h.eval_callPost_promoteCall _ _ w).trans ((p w).read K₀)
+
+/-- The promoted claim of a family of codes runs above with every postcondition that the meanings
+of the codes at `K₀` give. -/
+theorem known_wp_wand (T' : Theory L') {masks' : MaskMap r' M}
+    {J' : CallSpec (IProp I B GF) (IName I) Expr Val} [Calls T' masks' J'] {E : M} {e : Expr}
+    {p : Val → Code L} {Φ : Val → IProp I B GF} :
+    T'.known (Claim.inject (L.promoteCall K₀ r' (Code.callClaim E e p))) ∗
+        (∀ w, (p w).pred K₀ -∗ Φ w) ⊢
+      T'.wp E e Φ :=
+  (sep_mono_left (h.known_wp T' E e p)).trans pwp_wand
 
 variable {masks : MaskMap r M} {masks' : MaskMap r' M}
   {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
 
-/-- Import a plain weakest precondition: at `K₀` it gives the known promoted claim in every theory
-above with the calls installed against a call specification that contains `J`. -/
+/-- Import a plain weakest precondition: at `K₀`, of the claim of a family of codes, it gives the
+known promoted claim in every theory above with the calls installed against a call specification
+that contains `J`. -/
 theorem import_plain (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks') (hJ : J ≤ J')
-    (a : Local (calls M Expr Val)) :
-    pwp L.domain (L.dec K₀) J ⊥ (masks.read (callMask a)) (callExpr a)
-        (fun w => L.eval K₀ (callPost a w)) ⊢
-      T'.known (Claim.inject (L.promoteCall K₀ r' a)) :=
+    (E : M) (e : Expr) (p : Val → Code L) :
+    pwp L.domain (L.dec K₀) J ⊥ (masks.read E) e (fun w => (p w).pred K₀) ⊢
+      T'.known (Claim.inject (L.promoteCall K₀ r' (Code.callClaim E e p))) :=
   (gwp_mono_callSpec hJ).trans <|
     T'.known_of_fupdLe
-      (p := fun w => Code.native (L.eval K₀ (callPost a w)) (h.fits_eval _))
-      (fun G _ => h.fupdLe G) (hm _) fun _ _ _ => .rfl
+      (p := fun w => Code.native (L.eval K₀ (p w).form) (h.fits_eval _))
+      (fun G _ => h.fupdLe G) (hm _) fun _ _ w => (BiEntails.of_eq ((p w).read K₀)).2
+
+/-- `Level.Above.import_plain` at a theory above whose mask map is the mask map above. -/
+theorem import_plain_above (T' : Theory L') [Calls T' (masks.above (Std.le_of_lt h.lt)) J']
+    (hJ : J ≤ J') (E : M) (e : Expr) (p : Val → Code L) :
+    pwp L.domain (L.dec K₀) J ⊥ (masks.read E) e (fun w => (p w).pred K₀) ⊢
+      T'.known (Claim.inject (L.promoteCall K₀ r' (Code.callClaim E e p))) :=
+  h.import_plain T' (masks.le_above _) hJ E e p
 
 end Level.Above
 
@@ -105,21 +146,18 @@ theorem Level.Above.import_known (T : Theory L) [Calls T masks J] (h : L.Above T
     (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks')
     (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
     (a : Local (calls M Expr Val)) :
-    T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) := by
-  have hK := T.callsClaims_consistent
-  refine T'.known_inject_intro (callsValidity L' masks' J') fun G' hG' => (hK a).trans ?_
-  have hval : ∀ b, T'.known (Claim.inject b) ⊢
-      (callsClaims L' masks' G').valid L'.domain J' (fun z => G' (Claim.inject z)) b :=
-    hG'.known_inject_le_valid (callsValidity L' masks' J')
-  have hJ₀ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (CallSpec.family_mono hval) CallSpec.le_union_left)
-    CallSpec.le_union_right
-  have hJ₁ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (CallSpec.family_mono fun b => hG'.known_le (Claim.inject b))
-      CallSpec.le_union_left) CallSpec.le_union_right
-  refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
-  exact (callsClaims L' masks' G').valid_of_fupdLe (c := L.promoteCall T.known r' a)
-    (h.fupdLe G') hJ₀ hJ₁ (hm _) fun w => (BiEntails.of_eq (h.eval_callPost_promoteCall G' a w)).2
+    T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
+  T'.known_inject_intro (callsValidity L' masks' J') fun G' hG' =>
+    T.callsClaims_consistent.valid_fupdLe (hG'.known_inject_le_valid (callsValidity L' masks' J'))
+      (fun b => hG'.known_le (Claim.inject b)) (h.fupdLe G') (hJ G' hG') rfl (hm _)
+      fun w => (BiEntails.of_eq (h.eval_callPost_promoteCall G' a w)).2
+
+theorem Level.Above.import_known_above (T : Theory L) [Calls T masks J] (h : L.Above T.known L')
+    (T' : Theory L') [Calls T' (masks.above (Std.le_of_lt h.lt)) J']
+    (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
+    (a : Local (calls M Expr Val)) :
+    T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
+  h.import_known T T' (masks.le_above _) hJ a
 
 end Known
 

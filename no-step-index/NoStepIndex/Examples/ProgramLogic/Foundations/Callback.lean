@@ -129,7 +129,7 @@ invariant is closed with the claim being proved, and the previous occupant, whic
 callback, runs through the licence of the same arbitrary generated knowledge. -/
 theorem exchange_isTask : L.handle l ⊢ L.isTask (exchange l) := by
   refine L.tasks.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hself => ?_
+    purePrimStep_beta fun G hG hself => ?_
   iintro #H
   hl_bind
   imod h.access hG $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
@@ -152,7 +152,7 @@ theorem exchange_closed : L.handle l ⊢ L.closed hl(v(&(exchange l)) #()) :=
 omit h in
 theorem skip_isTask : ⊢ L.isTask skip :=
   L.tasks.known_intro_pure_step (e' := hl(#()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+    purePrimStep_beta
     fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
 
 /-- The program is safe, as a closed weakest precondition over the domain. -/

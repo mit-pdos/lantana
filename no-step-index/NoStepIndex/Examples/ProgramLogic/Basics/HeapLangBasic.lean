@@ -65,8 +65,8 @@ def loop : Val := hl_val(rec f x := f x)
 def loopProg : Exp := hl(v(&loop) #())
 
 theorem loopProg_step : loopProg -ᵖ-> loopProg :=
-  PureExec.one_step (hp := HeapLang.instPureExecBeta (f := .named "f") (x := .named "x")
-    (e := .app (.var "f") (.var "x")) (v := hl_val(#()))) trivial
+  purePrimStep_beta (f := .named "f") (x := .named "x") (e := .app (.var "f") (.var "x"))
+    (v := hl_val(#()))
 
 theorem loop_pwp {Φ : Val → PROP} : ⊢ pwp S d ∅ ⊥ E loopProg Φ :=
   gwp_of_pure_step_self loopProg_step

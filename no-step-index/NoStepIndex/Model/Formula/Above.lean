@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Formula.Syntax
+import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.InvTower.FUpdLe
 
 /-! # A level above a level
@@ -8,7 +8,8 @@ of `L` (`Level.Above`) when its formulas of the ranks below `Rank.succ r` read a
 at `K₀`. Then `K₀` fits at `Rank.succ r`, and every world of `L'` extends the world of `L` at
 `K₀` (`Level.Above.fupdLe`), so a library imports what holds below as it is
 (`ProgramLogic/Formula/Import.lean`). `Level.above` builds such a level from algebras at every
-knowledge that fits at `Rank.succ r`, as what is known in a supported theory does. The import
+knowledge that fits at `Rank.succ r`, as what is known in a theory that preserves fitting does;
+`Theory.above` is the level above what a theory knows. The import
 is one-way, and within one rank there is none
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See `docs/two-foundations.md` §5. -/
 
@@ -92,6 +93,21 @@ theorem Level.above_above (hr : r < r') : L.Above K₀ (L.above K₀ hK₀ H) wh
   rest_equiv _ hs u := .of_eq (L.above_rest_of_lt K₀ hK₀ H hs u)
 
 end Above
+
+/-! ## The level above what a theory knows -/
+
+section TheoryAbove
+variable {L : Level S A B GF r} (T : Theory L) [T.PreservesFits]
+  (H : (i : S.Slot) → Algebra S A B GF r' (S.part i))
+
+/-- The level of the rank `r'` above what `T` knows, from the algebras `H`. -/
+abbrev Theory.above : Level S A B GF r' :=
+  L.above T.known T.fits_known H
+
+theorem Theory.above_above (hr : r < r') : L.Above T.known (T.above H) :=
+  L.above_above T.known T.fits_known H hr
+
+end TheoryAbove
 
 end Formula
 end NoStepIndex

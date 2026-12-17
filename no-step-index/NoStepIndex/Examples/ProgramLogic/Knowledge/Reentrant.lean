@@ -119,7 +119,7 @@ theorem step_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int)
     (NSet.Subset.refl _) rfl).trans
     (Claims.valid_of_pure_step (A := upper d) (c := .step n)
       (e' := hl(v(&count) v(&step) #n))
-      (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
+      purePrimStep_beta)
 
 /-! ## The link -/
 

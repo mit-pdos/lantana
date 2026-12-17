@@ -141,7 +141,7 @@ theorem zero_lt_two : (0 : Ordinal.{0}) < two := Std.lt_trans (Rank.lt_succ 0) (
 
 /-- The level of the rank `2` above `level` at what is known. -/
 abbrev levelTwo : Level sig asks Base GF two :=
-  level.above World.known theory.fits_known (algebrasAt two)
+  theory.above (algebrasAt two)
 
 variable (G : Claim sig asks (Carrier Base GF two) → Logic)
 
@@ -152,12 +152,12 @@ theorem above_interp_native_true :
 theorem above_interp_call (E : Mask) (e : Exp) (Q : Val → U (Carrier Base GF one)) :
     levelTwo.interp G one (Form.ofClaim (Claim.inject (callClaim E e Q))) = iprop(False) :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt (Rank.lt_succ one)) _).trans
-    (level.above_rest_of_not_lt _ _ (algebrasAt two) (Std.lt_irrefl (a := one)) _)
+    (level.above_rest_of_not_lt _ theory.fits_known (algebrasAt two) (Std.lt_irrefl (a := one)) _)
 
 /-- A formula of the rank `0` reads above as below, at what is known. -/
 theorem above_interp_below (p : U Raw) : levelTwo.interp G 0 p = level.interp World.known 0 p :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt zero_lt_two) p).trans
-    (level.above_rest_of_lt _ _ (algebrasAt two) (Rank.lt_succ 0) p)
+    (level.above_rest_of_lt _ theory.fits_known (algebrasAt two) (Rank.lt_succ 0) p)
 
 /-- A call leaf of the rank `0` reads above as the known claim, not as `False`. -/
 theorem above_interp_below_call (c : C) :

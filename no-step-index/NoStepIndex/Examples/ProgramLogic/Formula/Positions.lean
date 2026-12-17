@@ -52,18 +52,18 @@ theorem wrapper_known :
     x ↦ f ⊢ World.known (task f Q) -∗ World.known (wrapper x Q) := by
   refine theory.mixed_intro fun G _ => ?_
   refine Entails.trans ?_ (theory.valid_of_pure_step (G := G) (e' := hl((!#x) #()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
+    purePrimStep_beta)
   iintro ⟨Hx, Hf⟩
   hl_bind
   iapply gwp_load $$ Hx
   iintro -
-  iapply pwp_of_callClaim (L := level) (G := G) (E := full) (p := Q) rfl
+  iapply pwp_of_callClaim rfl
   iexact Hf
 
 theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
   iintro Hx Hf
   iapply gwp_pure_step (e₁ := hl(v(&(indirect x)) #())) (e₂ := hl((!#x) #()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+    purePrimStep_beta
   hl_bind
   iapply gwp_load $$ Hx
   iintro -

@@ -8,7 +8,8 @@ A knowledge with the keys of one fragment replaced by a family `X` on its local 
 a polarity of the keys (`Moves`, `Model/Logic/Polarity.lean`) goes from a knowledge `K` to that
 replacement of `K`, and back. The keys of the other slots are unchanged, so the bridges are stated
 at the local claims only: from `K` to `X` at the positive ones and from `X` to `K` at the negative
-ones (`Moves.to_replaceLocal`), or the converse (`Moves.of_replaceLocal`). A library gives its own
+ones (`Moves.to_replaceLocal`), or the converse (`Moves.of_replaceLocal`). A polarity of the local
+claims lifts to the keys (`Polarity.inject`). A library gives its own
 family: the calls give the plain weakest preconditions at what is known
 (`ProgramLogic/Formula/Replacement.lean`). With no claim of one sign, a predicate goes from what is
 known to every global knowledge, or back (`Theory.Generated.positive`,
@@ -65,6 +66,27 @@ theorem replaceLocal_cases {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X �
 end Replace
 
 end Formula
+
+section Inject
+variable {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}} [FragmentIn F A]
+  {t : Polarity (Args F X (Form S A X))} {a : Args F X (Form S A X)}
+
+/-- The polarity of the claims whose positive and negative claims are the injections of those of
+the polarity `t` of the local claims of one fragment. -/
+def Polarity.inject (t : Polarity (Args F X (Form S A X))) : Polarity (Claim S A X) :=
+  ⟨fun k => ∃ a, Claim.inject a = k ∧ t.pos a, fun k => ∃ a, Claim.inject a = k ∧ t.neg a⟩
+
+theorem Polarity.inject_pos : t.inject.pos (Claim.inject a) ↔ t.pos a :=
+  ⟨fun ⟨_, hb, h⟩ => Claim.inject_injective hb ▸ h, fun h => ⟨a, rfl, h⟩⟩
+
+theorem Polarity.inject_neg : t.inject.neg (Claim.inject a) ↔ t.neg a :=
+  ⟨fun ⟨_, hb, h⟩ => Claim.inject_injective hb ▸ h, fun h => ⟨a, rfl, h⟩⟩
+
+theorem Moves.claim_inject {PROP : Type _} [BI PROP] (h : t.pos a) :
+    Moves t.inject (fun (G : Claim S A X → PROP) => G (Claim.inject a)) :=
+  Moves.claim ⟨a, rfl, h⟩
+
+end Inject
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}

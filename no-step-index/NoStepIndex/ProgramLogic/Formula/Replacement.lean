@@ -9,7 +9,8 @@ moved to is what is known with each call claim replaced by its plain weakest pre
 is known (`Theory.plainKnown`), the keys of the other libraries as they are known. A known call
 runs, so what is known entails that family at every key (`Theory.known_le_plainKnown`); a
 predicate is withdrawn to it given a bridge at the negative call claims (`Theory.withdraw`) and
-deposited back given one at the positive call claims (`Theory.deposit`). See
+deposited back given one at the positive call claims (`Theory.deposit`), the bridges also under a
+persistent context (`Theory.withdraw_under`, `Theory.deposit_under`). See
 `docs/two-foundations.md` §5, "Positions and replacement". -/
 
 noncomputable section
@@ -55,19 +56,46 @@ theorem Theory.known_le_plainKnown (k : Cl) : T.known k ⊢ T.plainKnown k := by
 
 variable {s : Polarity Cl} {P : PredK}
 
-/-- Withdraw: a predicate that moves, at what is known, gives itself with the call claims run,
-given a bridge at every negative call claim. -/
+/-- Withdraw under the context `□ Q`: a predicate that moves, at what is known, gives itself with
+the call claims run, given under `□ Q` a bridge at every negative call claim. -/
+theorem Theory.withdraw_under {Q : IProp I B GF} (hP : Moves s P)
+    (bridge : ∀ a, s.neg (Claim.inject a) → □ Q ∗ T.plain a ⊢ T.known (Claim.inject a)) :
+    □ Q ∗ P T.known ⊢ P T.plainKnown :=
+  hP (Polarity.rel_replaceLocal (fun a _ => sep_elim_right.trans (T.known_plain a)) bridge)
+
+/-- Deposit under the context `□ Q`: a predicate that moves, with the call claims run, gives
+itself at what is known, given under `□ Q` a bridge at every positive call claim. -/
+theorem Theory.deposit_under {Q : IProp I B GF} (hP : Moves s P)
+    (bridge : ∀ a, s.pos (Claim.inject a) → □ Q ∗ T.plain a ⊢ T.known (Claim.inject a)) :
+    □ Q ∗ P T.plainKnown ⊢ P T.known :=
+  hP (Polarity.rel_replaceLocal (s := s.flip)
+    (fun a _ => sep_elim_right.trans (T.known_plain a)) bridge).flip
+
+/-- Withdraw: `Theory.withdraw_under` with no context. -/
 theorem Theory.withdraw (hP : Moves s P)
     (bridge : ∀ a, s.neg (Claim.inject a) → T.plain a ⊢ T.known (Claim.inject a)) :
     P T.known ⊢ P (T.plainKnown) :=
-  hP.to_replaceLocal (fun a _ => T.known_plain a) bridge
+  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
+    T.withdraw_under (Q := iprop(emp)) hP fun a ha => sep_elim_right.trans (bridge a ha)
 
-/-- Deposit: a predicate that moves, with the call claims run, gives itself at what is known,
-given a bridge at every positive call claim. -/
+/-- Deposit: `Theory.deposit_under` with no context. -/
 theorem Theory.deposit (hP : Moves s P)
     (bridge : ∀ a, s.pos (Claim.inject a) → T.plain a ⊢ T.known (Claim.inject a)) :
     P (T.plainKnown) ⊢ P T.known :=
-  hP.of_replaceLocal bridge fun a _ => T.known_plain a
+  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
+    T.deposit_under (Q := iprop(emp)) hP fun a ha => sep_elim_right.trans (bridge a ha)
+
+/-- `Theory.withdraw` along a polarity of the local call claims. -/
+theorem Theory.withdraw_inject {t : Polarity (Local (calls M Expr Val))} (hP : Moves t.inject P)
+    (bridge : ∀ a, t.neg a → T.plain a ⊢ T.known (Claim.inject a)) :
+    P T.known ⊢ P (T.plainKnown) :=
+  T.withdraw hP fun _ ha => bridge _ (Polarity.inject_neg.1 ha)
+
+/-- `Theory.deposit` along a polarity of the local call claims. -/
+theorem Theory.deposit_inject {t : Polarity (Local (calls M Expr Val))} (hP : Moves t.inject P)
+    (bridge : ∀ a, t.pos a → T.plain a ⊢ T.known (Claim.inject a)) :
+    P (T.plainKnown) ⊢ P T.known :=
+  T.deposit hP fun _ ha => bridge _ (Polarity.inject_pos.1 ha)
 
 theorem Theory.positive (hP : Moves s P)
     (h : ∀ a : Local (calls M Expr Val), ¬ s.neg (Claim.inject a)) :

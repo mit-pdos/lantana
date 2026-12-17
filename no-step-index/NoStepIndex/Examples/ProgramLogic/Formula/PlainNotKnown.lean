@@ -163,7 +163,7 @@ abbrev skipClaim : C := task hl_val(λ _, #()) hl_val(#())
 theorem skip_known : ⊢ World.known skipClaim :=
   theory.known_intro_pure_step (E := full) (p := fun _ => Code.pure True)
     (e' := hl(#()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+    purePrimStep_beta
     (fun _ _ => (pure_intro True.intro).trans
       (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(⌜True⌝))))
 

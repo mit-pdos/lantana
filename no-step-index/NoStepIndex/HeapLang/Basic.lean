@@ -7,7 +7,8 @@ import Iris.HeapLang.Instances
 HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed cell); `heapOf`
 reads it as a function. The program parameters `heapLangProgramG` take `heapInterp (heapOf σ)` as
 the state interpretation and `True` as the postcondition of forked threads. The notation
-`l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. -/
+`l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. The pure step of a
+β-redex is `purePrimStep_beta`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -48,6 +49,14 @@ theorem stateInterp_eq (σ : State) :
     stateInterp (PROP := PROP) σ = HeapG.heapInterp (heapOf σ) := rfl
 
 end programG
+
+/-! ## The β-step -/
+
+/-- The pure step of a β-redex: a recursive function applied to a value steps to its body, with
+the function and the value substituted. -/
+theorem purePrimStep_beta {f x : Binder} {e : Exp} {v : Val} :
+    hl(v(rec &f &x := &e) &v) -ᵖ-> (e.subst f (.rec_ f x e)).subst x v :=
+  PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
 
 /-! ### Points-to notation, scoped in `NoStepIndex.HeapLangNotation` -/
 

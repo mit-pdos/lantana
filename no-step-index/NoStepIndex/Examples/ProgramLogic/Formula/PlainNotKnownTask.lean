@@ -128,7 +128,7 @@ abbrev readTask : C := task (reader x) hl_val(#())
 abbrev readCall : Exp := hl(v(&(reader x)) #())
 
 theorem readCall_pure_step : readCall x -ᵖ-> hl(!#x) :=
-  PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
+  purePrimStep_beta
 
 /-- The plain weakest precondition of the task is free at no knowledge: from the empty heap
 the call steps to a load that is stuck. -/
