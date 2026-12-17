@@ -13,7 +13,7 @@ public import Iris.Std.HeapInstances
 public import Lantana.Prelude.Ids
 public import Lantana.Algebra.Measure
 public import Lantana.ProgramLogic.TemporalClass
-public import Lantana.BaseLogic.Obligations.OPreds
+public import Lantana.BaseLogic.Obligations.Rounds
 
 /-! # The obligation-forest interface
 

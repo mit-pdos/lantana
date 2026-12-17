@@ -19,7 +19,7 @@ ghost fraction; the other quarters are the children shares `oblShare`), `oblDisc
 `oblFuel`, `oblInv` (an `OSat.oinv` at a quarter), `witCred`, `witLayer`, and the
 witness-induction package `witFuels` with `collectFuels`, with their pure and ghost rules (fuel
 arithmetic, invariant allocation and access, `witFuels_add/decr`). The forest-dependent
-predicates (`parKids`, `thDone`) and the model-update rules are in `OPreds`.
+predicates (`parKids`, `thDone`) are in `OPreds`, the model-update rules in `Rounds`.
 These are the implementations behind the sealed interface `Lantana.ProgramLogic.OblForest`.
 See `docs/model.md`, §3.
 -/
