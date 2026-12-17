@@ -219,6 +219,21 @@ theorem gpaco_weaken (hF : Monotone F) (hclo : Monotone clo) :
 
 end GPaco
 
+/-! ## Accumulation along a map of indices -/
+
+section Map
+variable {A A' : Type _} {F clo : (A → L) → A → L} {r g : A → L}
+
+/-- `gpaco_cofix` at the image of `P` along `ι`: the family `P` becomes a hypothesis usable after
+a step at the indices that `ι` reaches. -/
+theorem gpaco_cofix_map (hF : Monotone F) (hclo : Monotone clo) (ι : A' → A) {P : A' → L}
+    (h : ∀ g', g ≤ g' → (∀ a', P a' ≤ g' (ι a')) → ∀ a', P a' ≤ gpaco F clo r g' (ι a'))
+    (a' : A') : P a' ≤ gpaco F clo r g (ι a') :=
+  image_le_iff.1 (gpaco_cofix hF hclo fun g' hg hP =>
+    image_le_iff.2 (h g' hg (image_le_iff.1 hP))) a'
+
+end Map
+
 /-! ## Soundness under weak compatibility -/
 
 section Compatible

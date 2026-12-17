@@ -221,16 +221,8 @@ theorem gwp_cofix_map {α : Type _} {P : α → PROP} {E : α → NSet Nm} {e : 
     {Φ : α → Val → PROP}
     (h : ∀ g' : NSet Nm × Expr × (Val → PROP) → PROP, (∀ a, g a ⊢ g' a) →
       (∀ i, P i ⊢ g' (E i, e i, Φ i)) → ∀ i, P i ⊢ gwp S d J r g' (E i) (e i) (Φ i))
-    (i : α) : P i ⊢ gwp S d J r g (E i) (e i) (Φ i) := by
-  have hl : ∀ i, P i ⊢ iprop(∃ j, ⌜((E i, e i, Φ i) : NSet Nm × Expr × (Val → PROP)) =
-      (E j, e j, Φ j)⌝ ∧ P j) := fun i =>
-    (and_intro (pure_intro rfl) .rfl).trans (exists_intro (Ψ := fun j =>
-      iprop(⌜((E i, e i, Φ i) : NSet Nm × Expr × (Val → PROP)) = (E j, e j, Φ j)⌝ ∧ P j)) i)
-  refine (hl i).trans (gwp_cofix (l := fun a => iprop(∃ j, ⌜a = (E j, e j, Φ j)⌝ ∧ P j))
-    fun g' hg hl' a => ?_)
-  refine exists_elim fun j => pure_elim_left fun ha => ?_
-  subst ha
-  exact h g' hg (fun i => (hl i).trans (hl' _)) j
+    (i : α) : P i ⊢ gwp S d J r g (E i) (e i) (Φ i) :=
+  Lattice.gpaco_cofix_map wpStep_monotone wpClo_monotone (fun i => (E i, e i, Φ i)) h i
 
 /-- Accumulation into the guarded hypothesis; a loop inside a proof takes its loop head as `l`. -/
 theorem gwp_acc {l : NSet Nm × Expr × (Val → PROP) → PROP}

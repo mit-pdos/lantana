@@ -1508,13 +1508,13 @@ In reading order:
 | `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/InvTower/Below.lean` | 177 | `below`, `DecBelow`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 201 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 195 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
 | `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
 | `Model/Combined/KnownFits.lean` | 100 | whole |
 | `ProgramLogic/WeakestPre/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
 | `ProgramLogic/WeakestPre/Step.lean` | 333 | `wpStep`, from `wpPre`, and `wpClo` |
-| `ProgramLogic/WeakestPre/WeakestPre.lean` | 423 | `gwp`, `gwp_cofix` |
-| `ProgramLogic/Coinduction/GPaco.lean` | 361 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
+| `ProgramLogic/WeakestPre/WeakestPre.lean` | 415 | `gwp`, `gwp_cofix` |
+| `ProgramLogic/Coinduction/GPaco.lean` | 376 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
 | `ProgramLogic/WeakestPre/Call.lean` | 131 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
 | `ProgramLogic/Knowledge/Claims.lean` | 381 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
 | `ProgramLogic/Combined/AtRank.lean` | 111 | `Claims.AtRank.fits_known`, by `fits_wpStep` |

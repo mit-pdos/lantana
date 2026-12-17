@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14114 |
+| the core | 81 | 14133 |
 | the examples | 72 | 10192 |
-| marked ★ | 29 | 5912 |
+| marked ★ | 29 | 5913 |
 
 ## How to check
 
@@ -55,13 +55,13 @@ ends with `all checks passed`.
 `Model/` is the logic, the tower, ghost state, invariants, knowledge, where knowledge meets the
 tower, and the formula layer above them, with no notion of a program.
 
-### `Model/Order/` (1 file, 272 lines)
+### `Model/Order/` (1 file, 290 lines)
 
 *common.* Complete lattices and their fixed points.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Lattice.lean` | 272 | Complete lattices, monotone maps and Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`, `Lattice.gfp_coind`). Families of propositions form one under pointwise entailment, which the proof mode reads as entailment. |
+| `Lattice.lean` | 290 | Complete lattices, monotone maps and Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`, `Lattice.gfp_coind`). Families of propositions form one under pointwise entailment, which the proof mode reads as entailment, and a family has an image along a map of its index (`Lattice.image_le_iff`). |
 
 ### `Model/Logic/` (4 files, 844 lines)
 
@@ -142,7 +142,7 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Heap.lean` | 112 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
 | `HeapTower.lean` | 196 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
 
-### `Model/Knowledge/` (7 files, 540 lines)
+### `Model/Knowledge/` (7 files, 534 lines)
 
 *knowledge.* Consistent knowledge, with no law of the validity (`docs/two-foundations.md`, "The
 second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order theory").
@@ -153,7 +153,7 @@ second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order
 | `Cut.lean` | 63 | ★ Knowledge at a cut: what is known when knowledge is read below the cut and only what is below it is valid (`Lattice.knownAt`). The consistent knowledges are exactly those known at a cut (`Lattice.consistent_iff_exists_knownAt`). |
 | `Robust.lean` | 118 | Why this knowledge: what is known is the greatest robust knowledge among the generated ones (`Lattice.knownAmong_generated`). No class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). |
 | `Strata.lean` | 67 | Knowledge along a well-founded order, each stratum with its own lattice, read exactly at the strata below and robustly at its own (`Lattice.knownStrat`). It is consistent wherever it is admissible (`Lattice.knownStrat_consistent`). |
-| `BIKnowledge.lean` | 59 | ★ Consistent knowledge on families of propositions over the claims, ordered by entailment claim by claim. Its rules in the logic are introduction and coinduction, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`). |
+| `BIKnowledge.lean` | 53 | ★ Consistent knowledge on families of propositions over the claims, ordered by entailment claim by claim. Its rules in the logic are introduction and coinduction, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`). |
 | `Monotone.lean` | 35 | Knowledge for a monotone validity, an ordinary coinductive definition: what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`). At the least closed cut it is the least fixed point (`Lattice.knownAt_lfp`). |
 | `Measure.lean` | 56 | The measured validity, where a claim may use the claims below it in a well-founded order (`Lattice.measured`). A knowledge consistent for it is consistent for the validity, a closing with no step (`Lattice.le_of_le_measured`). |
 
@@ -194,15 +194,15 @@ meanings (`Moves`).
 specification, the closing of a call specification, linking and adequacy, claims about stored
 programs with their guard, and the library of the calls over the formula layer.
 
-### `ProgramLogic/Coinduction/` (1 file, 361 lines)
+### `ProgramLogic/Coinduction/` (1 file, 376 lines)
 
 *common.* Parameterized coinduction, simulation and the closing theorem.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `GPaco.lean` | 361 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
+| `GPaco.lean` | 376 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
 
-### `ProgramLogic/WeakestPre/` (10 files, 2790 lines)
+### `ProgramLogic/WeakestPre/` (10 files, 2782 lines)
 
 *common.* The weakest precondition, over an abstract registry and any decoder, against any call
 specification, the closing of a call specification, linking, adequacy, and the total weakest
@@ -213,7 +213,7 @@ precondition.
 | `Core.lean` | 372 | The program parameters and the step functional `wpPre` of the partial and total weakest preconditions, Iris's with every later modality dropped. Its bind law `wpPre_bind` moves a step under a context to a domain and decoder that extend the first. |
 | `CallSpec.lean` | 235 | ★ Call specifications (`CallSpec`): the operations a program uses without implementing them, with the empty one and unions. A step of the weakest precondition may be a call in an evaluation context (`CallSpec.call`), and a licence is a `CallSpec.family`. |
 | `Step.lean` | 333 | ★ One step against a call specification, of the program or a call (`wpStep`), and the up-to closure of bind, weakening and a masked update (`wpClo`). The closure is independent of the call specification and weakly compatible with the step (`wpClo_wcompatible`). |
-| `WeakestPre.lean` | 423 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
+| `WeakestPre.lean` | 415 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
 | `FUpdLe.lean` | 249 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
 | `Call.lean` | 131 | ★ Closing a call specification (`CallSpec.pwp_close`): if each of its calls takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient alone. That step is the guard. |
 | `Link.lean` | 321 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |

@@ -32,14 +32,8 @@ that has its own as a part. -/
 theorem Lattice.known_cofix_map {C' : Type _} (ι : C' → C) {P : C' → PROP}
     (h : ∀ G, Generated V G → (∀ c', P c' ⊢ G (ι c')) → ∀ c', P c' ⊢ V G (ι c')) (c' : C') :
     P c' ⊢ Lattice.known V (ι c') :=
-  have hin : ∀ c', P c' ⊢ iprop(∃ c'', ⌜ι c'' = ι c'⌝ ∧ P c'') := fun c' =>
-    (and_intro (pure_intro rfl) .rfl).trans
-      (exists_intro (Ψ := fun c'' => iprop(⌜ι c'' = ι c'⌝ ∧ P c'')) c')
-  (hin c').trans <|
-    Lattice.known_coind (x := fun c => iprop(∃ c', ⌜ι c' = c⌝ ∧ P c'))
-      (fun G hG hP _ => exists_elim fun c' => pure_elim_left fun e => e ▸
-        h G hG (fun c' => (hin c').trans (hP _)) c')
-      (ι c')
+  Lattice.image_le_iff.1 (Lattice.known_coind fun G hG hP =>
+    Lattice.image_le_iff.2 (h G hG (Lattice.image_le_iff.1 hP))) c'
 
 /-- Introduction: what is valid at every generated knowledge is known. -/
 theorem Lattice.known_intro {P : PROP} {c : C} (h : ∀ G, Generated V G → P ⊢ V G c) :
