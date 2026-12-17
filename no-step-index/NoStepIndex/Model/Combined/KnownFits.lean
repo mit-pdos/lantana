@@ -14,8 +14,9 @@ is known at a level is stored one rank below it.
 
 ## Main statements
 `fits_known`, `fits_knownAt`, and two consequences of storage: a change of validity that is
-invisible at the supported knowledges does not change what is known (`same_on_support`), and the
-body of a label at what is known is stored under the label and fits one rank up (`two_routes`). -/
+invisible at the supported knowledges does not change what is known (`same_known_of_fitsAll`), and
+the body of a label at what is known is stored under the label and fits one rank up
+(`two_routes`). -/
 
 noncomputable section
 
@@ -75,7 +76,7 @@ variable {C : Type _} {r b : I} {V W : (C → IProp I B GF) → C → IProp I B 
 
 /-- A change of validity that is invisible at the supported knowledges does not change what is
 known: every knowledge that `V` generates is supported (`fits_generated`). -/
-theorem same_on_support (hV : ∀ G, FitsAll b G → FitsAll b (V G))
+theorem same_known_of_fitsAll (hV : ∀ G, FitsAll b G → FitsAll b (V G))
     (hW : ∀ G, FitsAll b G → V G = W G) : Lattice.known V = Lattice.known W :=
   Lattice.same_known fun _ hG => hW _ (fits_generated hV hG)
 

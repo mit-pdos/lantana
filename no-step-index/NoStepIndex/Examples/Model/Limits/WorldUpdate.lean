@@ -39,7 +39,7 @@ theorem ownShot_holds_iff {x : OneShot} : ownShot.holds x ↔ x = shot :=
   ⟨fun h => eq_shot_of_ord h.2 h.1, fun h => h ▸ ⟨trivial, ord_refl _⟩⟩
 
 theorem ownM_pending_shot : ownPending ⊢ |==> ownShot :=
-  (bupd_ownM_updV (UpdV.of_update pending_shot)).trans
+  (bupd_ownM_updateV (UpdateV.of_update pending_shot)).trans
     (bupd_mono (exists_elim fun _ => pure_elim_left fun h => h ▸ .rfl))
 
 theorem ownPending_sep_ownShot : ownPending ∗ ownShot ⊢ (False : Pred OneShot) :=

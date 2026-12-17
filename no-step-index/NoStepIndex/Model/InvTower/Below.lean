@@ -111,15 +111,15 @@ theorem fits_wsatEntry [DecBelow d b] (hk : k.1 < b) : Fits b (wsatEntry d k) :=
   · exact fits_of_forall_not_holds
       (sep_not_holds_of_left fun _ hw => e (rank_eq_of_tag_holds hw)) b
 
-theorem fits_wsat_of [DecBelow d b] (hS : NSet.Subset S (below b)) : Fits b (wsat S d) := by
+theorem fits_wsat_of_subset [DecBelow d b] (hS : NSet.Subset S (below b)) : Fits b (wsat S d) := by
   unfold wsat
   exact Fits.exists fun l => fits_pure_sep fun hl =>
     (fits_pend hS).sep (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (hS k (hl.2 k hk)))
 
 theorem fits_wsat [DecBelow d b] : Fits b (wsat (below b) d) :=
-  fits_wsat_of (NSet.Subset.refl _)
+  fits_wsat_of_subset (NSet.Subset.refl _)
 
-theorem fits_fupd_of (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b))
+theorem fits_fupd_of_fits_wsat (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b))
     (h₂ : NSet.Subset E₂ (below b)) (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
   (hw.sep (fits_ownE h₁)).wand (hw.sep ((fits_ownE h₂).sep hP)).bupd
 
@@ -127,7 +127,7 @@ theorem fits_fupd_of (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b)
 at `b`, fits at `b`. -/
 theorem fits_fupd [DecBelow d b] (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
     (hP : Fits b P) : Fits b (fupd (below b) d E₁ E₂ P) :=
-  fits_fupd_of fits_wsat h₁ h₂ hP
+  fits_fupd_of_fits_wsat fits_wsat h₁ h₂ hP
 
 end WSat
 
@@ -165,7 +165,7 @@ variable {d : Label I B GF U → IProp I B GF} {a r t : I}
 
 instance fupd [DecBelow d a] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
     [e : RankEq (max a r) t] : HasRank (NoStepIndex.fupd (below a) d E₁ E₂ P) t :=
-  ⟨e.eq ▸ fits_fupd_of (fits_wsat.mono Std.left_le_max)
+  ⟨e.eq ▸ fits_fupd_of_fits_wsat (fits_wsat.mono Std.left_le_max)
     (MaskBelow.mono Std.left_le_max) (MaskBelow.mono Std.left_le_max)
     (fits_of_le Std.right_le_max)⟩
 

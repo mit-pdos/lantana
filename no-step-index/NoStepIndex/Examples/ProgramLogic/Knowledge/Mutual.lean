@@ -198,7 +198,7 @@ theorem even_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int)
     (even_spec (S := S) (E := NSet.empty) (fun m => G (.odd m)) oddV
       (parSpec_le_iface (J := J) G oddV evenV isOdd Claim.odd (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.even n))).trans <|
-    (parity d).valid_of_subWorld (c := .even n) (SubWorld.refl S d) (CallSpec.empty_le _)
+    (parity d).valid_of_subWorld (c := .even n) (FUpdLe.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
 
 theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
@@ -207,7 +207,7 @@ theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) 
     (odd_spec (S := S) (E := NSet.empty) (fun m => G (.even m)) evenV
       (parSpec_le_iface (J := J) G evenV oddV isEven Claim.even (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.odd n))).trans <|
-    (parity d).valid_of_subWorld (c := .odd n) (SubWorld.refl S d) (CallSpec.empty_le _)
+    (parity d).valid_of_subWorld (c := .odd n) (FUpdLe.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
 
 /-- The two parts, linked: every claim of `parity` is known, by coinduction over the family

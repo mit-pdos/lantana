@@ -6,7 +6,7 @@ The layout of rank `0` of `Examples/ProgramLogic/Foundations/CallbackTower.lean`
 decoder, whose interpretation reads the knowledge floored at the rank above each label and is
 stratified at every knowledge (`flooredDec_stratified`). At a knowledge that fits at `Rank.succ 0`
 every floor disappears and the two interpretations are equal (`flooredDec_eq_cellDec`), so the
-two layouts know the same tasks (`same_tasks`, by `same_on_support`, `docs/two-foundations.md`
+two layouts know the same tasks (`same_tasks`, by `same_known_of_fitsAll`, `docs/two-foundations.md`
 §4).
 
 The statement is limited in two ways. One carrier: the layouts differ only by the decoder, and
@@ -51,9 +51,9 @@ theorem flooredDec_eq_cellDec (G : Val → Logic B) (hG : FitsAll (Rank.succ 0) 
   rw [e]
 
 /-- The two layouts know the same tasks: their validities agree at the knowledges that fit at
-`Rank.succ 0`, and the first preserves fitting there (`same_on_support`). -/
+`Rank.succ 0`, and the first preserves fitting there (`same_known_of_fitsAll`). -/
 theorem same_tasks : (cells (B := B) 0).task = floored.task := by
-  refine same_on_support (b := Rank.succ (0 : Nat)) (fun _ h => (level 0).fits_valid h)
+  refine same_known_of_fitsAll (b := Rank.succ (0 : Nat)) (fun _ h => (level 0).fits_valid h)
     fun G h => ?_
   have e : (cells 0).tasks.dec G = (floored (B := B)).tasks.dec G :=
     congrArg (fun D => dec (WithNative.extend D)) (flooredDec_eq_cellDec G h).symm

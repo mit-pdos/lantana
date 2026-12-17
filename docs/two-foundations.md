@@ -85,7 +85,7 @@ def Fits (r : I) (P : IProp I B GF) : Prop :=
 ```
 
 `P` *fits at* `r` when it cannot tell apart two worlds that agree below `r`. The propositions
-that fit at `r` are exactly what ghost state of rank `r` can hold (`Fits.iff_exists_lift`,
+that fit at `r` are exactly what ghost state of rank `r` can hold (`fits_iff_exists_lift`,
 `lift_repr`). So storage is **exact**: what is read back is the proposition that was stored,
 itself, with no later. Fitting is closed under the connectives, the basic update and the big
 separating conjunctions (`Fits.sep`, `Fits.wand`, `Fits.forall`, `Fits.bupd`, …), and it is
@@ -130,8 +130,8 @@ An algebra is a component of itself and of a product that has it on either side,
 of a component is one. `ownOf c a` owns the element `a` of a component `c`, and `ownNamed c γ a`
 owns `a` under a ghost name `γ`, in a component of finite maps of names. Their laws are proved
 once, in the logic, for every component; they do not use the tower. Updates are stated for the
-validity of the model, which has no step index (`UpdV`); a frame-preserving update of Iris-Lean
-is one (`UpdV.of_update`).
+validity of the model, which has no step index (`UpdateV`); a frame-preserving update of Iris-Lean
+is one (`UpdateV.of_update`).
 
 The world of the tower has two components: the base (`Component.base`) and the ghost state of
 each rank (`Component.point r`). A library of ghost state asks that its constructor `F` be a
@@ -145,7 +145,7 @@ of one type need named projections.
 | Rule | Lean |
 |---|---|
 | `ownOf c (a • a') ⊣⊢ ownOf c a ∗ ownOf c a'`, and `ownOf c a ⊢ ⌜✓ a⌝` | `ownOf_op`, `ownOf_valid` |
-| `UpdV a P → ownOf c a ⊢ \|==> ∃ a', ⌜P a'⌝ ∧ ownOf c a'` | `ownOf_updV` |
+| `UpdateV a P → ownOf c a ⊢ \|==> ∃ a', ⌜P a'⌝ ∧ ownOf c a'` | `ownOf_updateV` |
 | `(∀ γ, ✓ f γ) → ⊢ \|==> ∃ γ, ownNamed c γ (f γ)`: the element may depend on the fresh name | `ownNamed_alloc` |
 | ownership in the base fits at every rank | `fits_ownBaseIn`, `fits_ownBaseNamed` |
 | `s < r → Fits r (ownIn s a)`, and `✓ a → ¬ a ≼ₒ unit → ¬ Fits r (ownIn r a)` | `fits_ownIn`, `not_fits_ownIn` |
@@ -153,7 +153,7 @@ of one type need named projections.
 
 **What a rank stores.** A library that stores propositions applies its constructor to labels
 (`Over U F`), and a rank stores the image of the interpretation at it (`Storable`). Native
-storage is a capability of a family. `NativeLabel U` gives a *native label* `encode p` for every
+storage is a capability of a family. `NativeLabel U` gives a *native label* `native p` for every
 raw predicate `p`, and `ReadsNative D` says that `D` reads it as the lift of `p`. With both,
 every proposition that fits at `r` is stored at `r`, by the native label of its representative
 (`ReadsNative.read_repr`, `storable_of_fits`). Without them nothing is promised: a family with no
@@ -234,7 +234,7 @@ it (`Foundations.Storage.not_fits_selfD`).
 
 **The floor.** `floor r P` is the greatest proposition below `P` that fits at `r`
 (`Model/Tower/Floor.lean`: `fits_floor`, `floor_elim`, `floor_intro`), the identity on what fits
-at `r` (`floor_of_fits`, `Fits.iff_floor_eq`). It is a notion of the model, not an operation of
+at `r` (`floor_of_fits`, `fits_iff_floor_eq`). It is a notion of the model, not an operation of
 proofs: it characterises fitting and states limits sharply (`floor_invAt`: the floor at `r` of
 the handle of an invariant at a label of rank `r` is `False`). No decoder needs it: a decoder is
 asked to fit only below the rank in question (`DecBelow`), which one that reads a knowledge does
@@ -309,8 +309,9 @@ It exists for every `V`, and four rules are all that is ever used of it.
 On the families `C → PROP` of a logic, ordered by pointwise entailment, these are the rules of
 what is known in the logic, claim by claim; they are stated once, in the lattice.
 `Model/Knowledge/BIKnowledge.lean` adds only what says more in a logic: a proposition that entails
-the validity of a claim at every generated knowledge entails the known claim (`known_intro`), and
-coinduction for one claim (`known_fix`) and along a map of claims (`known_coind_map`).
+the validity of a claim at every generated knowledge entails the known claim
+(`Lattice.known_intro`), and coinduction for one claim (`Lattice.known_cofix`) and along a map of
+claims (`Lattice.known_cofix_map`).
 
 **The reading to keep in mind: a proof of a claim is parametric in the knowledge.** It is given
 an arbitrary generated knowledge `G` and must justify the claim there. It may treat a stored
@@ -501,8 +502,8 @@ Two corollaries in the same file are worth knowing.
   family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion, not
   storage: a family with native labels and an interpretation that reads them stores it natively
   at `succ r` (`storable_of_fits`), and a family without them need not.
-- `same_on_support`: two validities that agree at the knowledges that fit know the same. So what
-  a decoder does off the knowledges that fit does not matter.
+- `same_known_of_fitsAll`: two validities that agree at the knowledges that fit know the same. So
+  what a decoder does off the knowledges that fit does not matter.
 
 For programs the same induction is `Claims.AtLevel.fits_known`
 (`ProgramLogic/Combined/AtRank.lean`): claims about code whose judgment is over the names below
@@ -545,8 +546,8 @@ what the flat world cannot: a client chooses a private proposition `P`, any that
 `succ r`, ghost state included, keeps it next to a task in an ordinary invariant one rank up,
 `invP` at a native label, opens the invariant and runs the task
 (`Foundations.CallbackTower.outer_run`). The proof of the callback never sees `P`, and no label
-is added for it. `CallbackDecoder.lean` is `same_on_support` at work: at rank `0` a decoder that
-reads the knowledge through a floor, stratified at every knowledge, knows the same tasks
+is added for it. `CallbackDecoder.lean` is `same_known_of_fitsAll` at work: at rank `0` a decoder
+that reads the knowledge through a floor, stratified at every knowledge, knows the same tasks
 (`Foundations.CallbackDecoder.same_tasks`).
 
 ## 5. One layer above: a language for the contracts of a rank
@@ -1421,7 +1422,7 @@ against an abstract registry of invariants (`Model/Inv/Registry.lean`), which ha
 tower and the flat world, and adequacy holds at any world with a registry, from a proposition
 that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
 `ProgramLogic/WeakestPre/Adequacy.lean`). Each model proves that premise for the ownership of a
-valid base (`initial_ownBase` on the tower, `Flat.initial_ownB`), so HeapLang on the tower
+valid base (`initial_ownBase` on the tower, `Flat.initial_ownBase`), so HeapLang on the tower
 (`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_safety`) are two
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
 only says where each component fits.
@@ -1433,12 +1434,12 @@ In reading order:
 | File | Lines | Read |
 |---|---|---|
 | `Model/Tower/World.lean` | 322 | the docstring and `World` |
-| `Model/Tower/Fits.lean` | 317 | `Fits`, `Fits.iff_exists_lift`, `lift_repr` |
+| `Model/Tower/Fits.lean` | 317 | `Fits`, `fits_iff_exists_lift`, `lift_repr` |
 | `Model/Ghost/Labels.lean` | 182 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyDec_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/InvTower/Below.lean` | 176 | `below`, `DecBelow`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 184 | the first whole; then `known_intro`, `known_fix` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 184 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
 | `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
 | `Model/Combined/KnownFits.lean` | 98 | whole |
 | `ProgramLogic/WeakestPre/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
@@ -1536,7 +1537,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | component | an algebra that a library asks the world to contain, through an injection that preserves its laws (`Component`), found by instance search; for ghost state, a constructor of ghost state at every carrier (`GhostIn`) |
 | label | what a cell of the registry or a saved proposition holds: an element of `LabelAt B GF U r`, that is `U (Carrier B GF r)`, for the family of labels `U`; distinct from a name `(r, i)` of an invariant and from a ghost name `γ` |
 | family of labels | `U`, the whole type of labels of a rank, chosen by a world: `NativeOnly`, `WithNative U'`, a family of its own, or the formulas `Form S A` |
-| native label | the label `encode p` of a raw predicate `p`, in a family that has one for every raw predicate (`NativeLabel`); an interpretation that reads it as the lift of `p` (`ReadsNative`) stores every proposition that fits (`storable_of_fits`) |
+| native label | the label `native p` of a raw predicate `p`, in a family that has one for every raw predicate (`NativeLabel`); an interpretation that reads it as the lift of `p` (`ReadsNative`) stores every proposition that fits (`storable_of_fits`) |
 | decoder | the function from labels to propositions, `dec D`, for an interpretation `D` of the labels: `dec D ⟨r, x⟩ = D r x` |
 | stratified | an interpretation in which the meaning of every label of rank `r` fits at `succ r` |
 | `below b` | the invariant names of rank below `b`; a masked update or a weakest precondition over `below b` opens the invariants of rank below `b`, and it can be stored at `b` |

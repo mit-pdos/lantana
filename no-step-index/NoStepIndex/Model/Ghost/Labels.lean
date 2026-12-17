@@ -83,7 +83,7 @@ for a family whose result universe is a maximum (`Formula.Form`) is found at con
 -/
 class NativeLabel (U : Type w → Type w') where
   /-- The native label of a raw predicate. -/
-  encode : {X : Type w} → X → U X
+  native : {X : Type w} → X → U X
 
 section Native
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
@@ -92,14 +92,14 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- The interpretation `D` reads a native label as the lift of its predicate. -/
 class ReadsNative (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Prop where
   /-- A native label of rank `r` reads as the lift of its predicate. -/
-  read : ∀ r (p : Carrier B GF r), D r (NativeLabel.encode p) = lift r p
+  read : ∀ r (p : Carrier B GF r), D r (NativeLabel.native p) = lift r p
 
 variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D] {r : I}
   {P : IProp I B GF}
 
 /-- Native storage: the native label of the representative of a proposition that fits at `r`
 reads as the proposition itself. -/
-theorem ReadsNative.read_repr (hP : Fits r P) : D r (NativeLabel.encode (repr r P)) = P :=
+theorem ReadsNative.read_repr (hP : Fits r P) : D r (NativeLabel.native (repr r P)) = P :=
   (ReadsNative.read r _).trans (lift_repr hP)
 
 theorem storable_of_fits (hP : Fits r P) : Storable D r P := ⟨_, ReadsNative.read_repr hP⟩

@@ -51,7 +51,7 @@ variable {d : Label I B GF U → IProp I B GF} {J J' : CallSpec (IProp I B GF) (
 
 theorem pwp_weaken_below (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp (below b) d J ⊥ E e Φ ⊢ pwp (below b') d J' X E' e Φ :=
-  pwp_weaken (subWorld_below h) hJ hE
+  pwp_weaken (fupdLe_below h) hJ hE
 
 end weaken
 
@@ -116,20 +116,21 @@ theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
   cases h : toVal e with
   | some v =>
     rw [wpPre_of_toVal_some h]
-    exact fits_fupd_of hw hE hE (hΦ v)
+    exact fits_fupd_of_fits_wsat hw hE hE (hΦ v)
   | none =>
     rw [wpPre_of_toVal_none h]
-    refine Fits.forall fun σ => (hσ σ).wand (fits_fupd_of hw hE (NSet.empty_subset _)
+    refine Fits.forall fun σ => (hσ σ).wand (fits_fupd_of_fits_wsat hw hE (NSet.empty_subset _)
       ((fits_pure _ _).sep (Fits.forall fun obs => Fits.forall fun e₂ => Fits.forall fun σ₂ =>
-        Fits.forall fun efs => (fits_pure _ _).wand (fits_fupd_of hw (NSet.empty_subset _) hE
-          ((hσ σ₂).sep ((hX (E, e₂, Φ) ⟨hE, hΦ⟩).sep
-            (Fits.bigSepL fun _ ef => hX (S, ef, forkPost) ⟨hS, hfork⟩)))))))
+        Fits.forall fun efs => (fits_pure _ _).wand
+          (fits_fupd_of_fits_wsat hw (NSet.empty_subset _) hE
+            ((hσ σ₂).sep ((hX (E, e₂, Φ) ⟨hE, hΦ⟩).sep
+              (Fits.bigSepL fun _ ef => hX (S, ef, forkPost) ⟨hS, hfork⟩)))))))
 
 theorem fits_twp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twp S d E e Φ) :=
-  fits_lfp_of (ConfBelow b) wpPre_monotone (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
+  fits_lfp_on (ConfBelow b) wpPre_monotone (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 variable {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
@@ -139,7 +140,7 @@ theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hX : FitsConf b X) :
     FitsConf b (wpStep S d J X) := by
   rintro ⟨E, e, Φ⟩ ha
-  exact fits_fupd_of hw ha.1 ha.1
+  exact fits_fupd_of_fits_wsat hw ha.1 ha.1
     ((fits_wpPre hw hS hσ hfork X hX _ ha).or (fits_call hJ X hX _ ha))
 
 /-- A weakest precondition at the empty hypothesis over the names below `b` fits at `b` when its
@@ -151,7 +152,7 @@ theorem fits_pwp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
   have h : pwp S d J ⊥ E e Φ = Lattice.gfp (wpStep S d J) (E, e, Φ) :=
     congrFun pwp_eq_gfp (E, e, Φ)
   rw [h]
-  exact fits_gfp_of (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ)
+  exact fits_gfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ)
     (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 end WeakestPre

@@ -8,13 +8,13 @@ Fix a rank order `I`, a base algebra `B` (first-order ghost state and the physic
 constructor `GF` of resource algebras, the higher-order ghost state. By well-founded recursion on
 the rank `r`,
 
-    Hlt r     = B × ((s : {s // s < r}) → GF (Carrier s))
-    Carrier r = Hlt r → Prop                                  predicates on the world below r
-    World     = B × ((r : I) → GF (Carrier r))
+    WorldBelow r = B × ((s : {s // s < r}) → GF (Carrier s))
+    Carrier r    = WorldBelow r → Prop                        predicates on the world below r
+    World        = B × ((r : I) → GF (Carrier r))
 
 A carrier is a type of raw predicates, so the recursion needs no algebra structure and `GF` no
 law (no functor law, no positivity). `Carrier` is the only definition by recursion on ranks,
-sealed by the casts `toPred` and `ofPred`; `Hlt B GF r` and `World I B GF` are unital resource
+sealed by the casts `toFun` and `ofFun`; `WorldBelow B GF r` and `World I B GF` are unital resource
 algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`, `sect r`
 fills it with units, and `glue r h w` takes the base and the ranks below `r` from `h` and the
 others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
@@ -38,33 +38,33 @@ variable {I : Type u} [Rank I] (B : Type v) (GF : Type (max u v) → Type (max u
 
 /-- The world strictly below `r`, given the carriers `A s` of the ranks `s < r`: the base, and
 for every rank below `r` the ghost state `GF` at the carrier of that rank. -/
-abbrev Below (r : I) (A : (s : I) → s < r → Type (max u v)) : Type (max u v) :=
+abbrev PiBelow (r : I) (A : (s : I) → s < r → Type (max u v)) : Type (max u v) :=
   B × ((s : {s : I // s < r}) → GF (A s.1 s.2))
 
 /-- The carrier of rank `r`: the predicates on the world below `r`. This is the only definition
 by recursion on ranks; nothing outside this section unfolds it. -/
 def Carrier : I → Type (max u v) :=
-  Rank.lt_wf.fix (C := fun _ => Type (max u v)) fun r A => Below B GF r A → Prop
+  Rank.lt_wf.fix (C := fun _ => Type (max u v)) fun r A => PiBelow B GF r A → Prop
 
 /-- The world below `r`. -/
-abbrev Hlt (r : I) : Type (max u v) := Below B GF r fun s _ => Carrier B GF s
+abbrev WorldBelow (r : I) : Type (max u v) := PiBelow B GF r fun s _ => Carrier B GF s
 
-theorem carrier_eq (r : I) : Carrier B GF r = (Hlt B GF r → Prop) :=
+theorem carrier_eq (r : I) : Carrier B GF r = (WorldBelow B GF r → Prop) :=
   Rank.lt_wf.fix_eq _ r
 
 variable {B GF}
 
 /-- A carrier element as the predicate it stands for. -/
-def toPred {r : I} (q : Carrier B GF r) : Hlt B GF r → Prop := cast (carrier_eq B GF r) q
+def toFun {r : I} (q : Carrier B GF r) : WorldBelow B GF r → Prop := cast (carrier_eq B GF r) q
 
 /-- A predicate on the world below `r` as an element of the carrier of rank `r`. -/
-def ofPred {r : I} (p : Hlt B GF r → Prop) : Carrier B GF r := cast (carrier_eq B GF r).symm p
+def ofFun {r : I} (p : WorldBelow B GF r → Prop) : Carrier B GF r := cast (carrier_eq B GF r).symm p
 
-@[simp] theorem toPred_ofPred {r : I} (p : Hlt B GF r → Prop) : toPred (ofPred p) = p := by
-  simp [toPred, ofPred]
+@[simp] theorem toFun_ofFun {r : I} (p : WorldBelow B GF r → Prop) : toFun (ofFun p) = p := by
+  simp [toFun, ofFun]
 
-@[simp] theorem ofPred_toPred {r : I} (q : Carrier B GF r) : ofPred (toPred q) = q := by
-  simp [toPred, ofPred]
+@[simp] theorem ofFun_toFun {r : I} (q : Carrier B GF r) : ofFun (toFun q) = q := by
+  simp [toFun, ofFun]
 
 variable (I B GF) in
 /-- The full world: the base, and the ghost state of every rank. -/
@@ -79,12 +79,12 @@ section Maps
 variable {I : Type u} [Rank I] {B : Type v} {GF : Type (max u v) → Type (max u v)}
 
 /-- The world below `r` of a world: forget the ghost state of the ranks not below `r`. -/
-def proj (r : I) (w : World I B GF) : Hlt B GF r := (w.1, fun s => w.2 s.1)
+def proj (r : I) (w : World I B GF) : WorldBelow B GF r := (w.1, fun s => w.2 s.1)
 
 open Classical in
 /-- Glue a world below `r` onto a world: the base and the ghost state of the ranks below `r` are
 those of `h`, the ghost state of the other ranks that of `w`. -/
-def glue (r : I) (h : Hlt B GF r) (w : World I B GF) : World I B GF :=
+def glue (r : I) (h : WorldBelow B GF r) (w : World I B GF) : World I B GF :=
   (h.1, fun s => if hs : s < r then h.2 ⟨s, hs⟩ else w.2 s)
 
 variable {r r' : I} {w w' : World I B GF}
@@ -92,10 +92,10 @@ variable {r r' : I} {w w' : World I B GF}
 @[simp] theorem proj_snd (r : I) (w : World I B GF) (s : {s : I // s < r}) :
     (proj r w).2 s = w.2 s.1 := rfl
 
-theorem glue_snd_of_lt (h : Hlt B GF r) (w : World I B GF) {s : I} (hs : s < r) :
+theorem glue_snd_of_lt (h : WorldBelow B GF r) (w : World I B GF) {s : I} (hs : s < r) :
     (glue r h w).2 s = h.2 ⟨s, hs⟩ := dite_eq_left hs
 
-theorem glue_snd_of_not_lt (h : Hlt B GF r) (w : World I B GF) {s : I} (hs : ¬s < r) :
+theorem glue_snd_of_not_lt (h : WorldBelow B GF r) (w : World I B GF) {s : I} (hs : ¬s < r) :
     (glue r h w).2 s = w.2 s := dite_eq_right hs
 
 theorem proj_eq_proj_iff :
@@ -118,7 +118,7 @@ theorem glue_proj (r : I) (w : World I B GF) : glue r (proj r w) w = w := by
   · rw [glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs]
 
-theorem proj_glue (r : I) (h : Hlt B GF r) (w : World I B GF) : proj r (glue r h w) = h :=
+theorem proj_glue (r : I) (h : WorldBelow B GF r) (w : World I B GF) : proj r (glue r h w) = h :=
   Prod.ext rfl (funext fun s => glue_snd_of_lt h w s.2)
 
 end Maps
@@ -154,21 +154,21 @@ theorem unit_ord (w : World I B GF) : (unit : World I B GF) ≼ₒ w := IncOrd.i
 
 end World
 
-namespace Hlt
+namespace WorldBelow
 
-theorem core_eq {r : I} (h : Hlt B GF r) : core h = (core h.1, fun s => core (h.2 s)) :=
+theorem core_eq {r : I} (h : WorldBelow B GF r) : core h = (core h.1, fun s => core (h.2 s)) :=
   Prod.mk_core h.1 h.2
 
-end Hlt
+end WorldBelow
 
 /-! ## Projection, section and gluing in the algebra -/
 
 /-- The world of a world below `r`: the ghost state of the ranks not below `r` is the unit. -/
-def sect (r : I) (h : Hlt B GF r) : World I B GF := glue r h unit
+def sect (r : I) (h : WorldBelow B GF r) : World I B GF := glue r h unit
 
-variable {r r' : I} {w w' w₁ w₂ : World I B GF} {h h₁ h₂ : Hlt B GF r}
+variable {r r' : I} {w w' w₁ w₂ : World I B GF} {h h₁ h₂ : WorldBelow B GF r}
 
-theorem sect_eq_glue (r : I) (h : Hlt B GF r) : sect r h = glue r h unit := rfl
+theorem sect_eq_glue (r : I) (h : WorldBelow B GF r) : sect r h = glue r h unit := rfl
 
 /-! ### Projection -/
 
@@ -177,7 +177,7 @@ theorem proj_op (r : I) (w₁ w₂ : World I B GF) : proj r (w₁ • w₂) = pr
 theorem proj_unit (r : I) : proj r (unit : World I B GF) = unit := rfl
 
 theorem proj_core (r : I) (w : World I B GF) : proj r (core w) = core (proj r w) := by
-  rw [Hlt.core_eq]
+  rw [WorldBelow.core_eq]
   exact Prod.ext (World.core_fst w) (funext fun s => World.core_snd w s.1)
 
 theorem proj_valid : ✓ w → ✓ proj r w := fun hv => ⟨hv.1, fun s => hv.2 s.1⟩
@@ -186,7 +186,7 @@ theorem proj_mono_ord : w₁ ≼ₒ w₂ → proj r w₁ ≼ₒ proj r w₂ := f
 
 /-! ### Gluing -/
 
-theorem glue_op (r : I) (h₁ h₂ : Hlt B GF r) (w₁ w₂ : World I B GF) :
+theorem glue_op (r : I) (h₁ h₂ : WorldBelow B GF r) (w₁ w₂ : World I B GF) :
     glue r (h₁ • h₂) (w₁ • w₂) = glue r h₁ w₁ • glue r h₂ w₂ := by
   refine Prod.ext rfl (funext fun s => ?_)
   show (glue r (h₁ • h₂) (w₁ • w₂)).2 s = (glue r h₁ w₁).2 s • (glue r h₂ w₂).2 s
@@ -194,9 +194,9 @@ theorem glue_op (r : I) (h₁ h₂ : Hlt B GF r) (w₁ w₂ : World I B GF) :
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
 
-theorem glue_core (r : I) (h : Hlt B GF r) (w : World I B GF) :
+theorem glue_core (r : I) (h : WorldBelow B GF r) (w : World I B GF) :
     glue r (core h) (core w) = core (glue r h w) := by
-  rw [World.core_eq w, World.core_eq (glue r h w), Hlt.core_eq]
+  rw [World.core_eq w, World.core_eq (glue r h w), WorldBelow.core_eq]
   refine Prod.ext rfl (funext fun s => ?_)
   dsimp only
   by_cases hs : s < r
@@ -223,19 +223,19 @@ theorem glue_mono_ord (hh : h₁ ≼ₒ h₂) (hw : w₁ ≼ₒ w₂) : glue r h
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; exact hh.2 _
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; exact hw.2 s
 
-theorem op_sect (r : I) (w : World I B GF) (h : Hlt B GF r) :
+theorem op_sect (r : I) (w : World I B GF) (h : WorldBelow B GF r) :
     w • sect r h = glue r (proj r w • h) w := by
   conv => lhs; rw [← glue_proj r w]
   rw [sect_eq_glue, ← glue_op, ORA.unit_right_id]
 
 /-! ### Section -/
 
-theorem proj_sect (r : I) (h : Hlt B GF r) : proj r (sect r h) = h := proj_glue r h unit
+theorem proj_sect (r : I) (h : WorldBelow B GF r) : proj r (sect r h) = h := proj_glue r h unit
 
 theorem proj_sect_proj (r : I) (w : World I B GF) : proj r (sect r (proj r w)) = proj r w :=
   proj_sect r (proj r w)
 
-theorem sect_core (r : I) (h : Hlt B GF r) : sect r (core h) = core (sect r h) := by
+theorem sect_core (r : I) (h : WorldBelow B GF r) : sect r (core h) = core (sect r h) := by
   rw [sect_eq_glue, sect_eq_glue, ← glue_core, core_unit]
 
 theorem sect_valid_iff : ✓ sect r h ↔ ✓ h :=

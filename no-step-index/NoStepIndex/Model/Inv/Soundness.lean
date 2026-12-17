@@ -8,7 +8,7 @@ a basic update of a pure fact proves the fact (`BUpdPure`, every `Pred M`), a pu
 under a masked update over `S` from the full mask is true, from a premise `Initial S P`: `P`
 holds in some world together with the registry at its start over `S`
 (`fupd_soundness_of_holds`). Each model proves the premise for the ownership of a valid base
-(`initial_ownBase`, `Flat.initial_ownB`). -/
+(`initial_ownBase`, `Flat.initial_ownBase`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

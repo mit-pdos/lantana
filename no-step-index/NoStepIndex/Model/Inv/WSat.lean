@@ -43,7 +43,7 @@ theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
   · iapply bigSepL_nil.2
     iempintro
 
-theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
+theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ ownE (NSet.single k) ⊢ wsat S d ∗ d c ∗ ownD k := by
   unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, HE⟩
@@ -69,7 +69,7 @@ theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
   · ihave %h := ownE_disjoint $$ [$HE $HE']
     exact (NSet.not_disjoint_single k h).elim
 
-theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
+theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE (NSet.single k) := by
   unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, Hd, HD⟩
@@ -120,7 +120,7 @@ private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
 
 /-- Allocation at a label `c k` that may depend on the fresh name `k`: the body is established
 after the name and its tag are known, from the wand, which may use the tag. -/
-theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
+theorem tag_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
     (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ∗ (∀ k, ⌜φ k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢
       |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k (c k) := by
@@ -143,8 +143,8 @@ theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
 
 /-- Allocation of an open name at a label `c k` that may depend on the fresh name `k`: world
 satisfaction comes back once the enabled token of `k` is given, and the body is given later, when
-`k` is closed (`ownI_close`). -/
-theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
+`k` is closed (`tag_close`). -/
+theorem tag_alloc_open {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
     (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ⊢
       |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k (c k) ∗ ownD k := by

@@ -29,8 +29,8 @@ abbrev Logic : Type := FlatProp (HeapCam Loc (Option Val)) Loc
 /-- The heap of the flat world: ownership of the authoritative heap and of its fragments in the
 base. -/
 instance flatHeap : HeapG Logic Loc (Option Val) where
-  heapInterp σ := ownB (HeapCam.auth σ)
-  pointsToFrac l q v := ownB (HeapCam.fragFrac l q v)
+  heapInterp σ := ownBase (HeapCam.auth σ)
+  pointsToFrac l q v := ownBase (HeapCam.fragFrac l q v)
   pointsToFrac_lookup :=
     ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.lookup_of_valid_auth_op_fragFrac
   pointsToFrac_valid := ownOf_valid.trans <| pure_mono HeapCam.fragFrac_valid_iff.mp
@@ -45,12 +45,12 @@ instance flatHeap : HeapG Logic Loc (Option Val) where
       fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
 
 /-- Safety at any decoder: a program with a closed judgment over all names never gets stuck from
-the empty heap, in any thread (`pwp_progress`, `Flat.initial_ownB`). -/
+the empty heap, in any thread (`pwp_progress`, `Flat.initial_ownBase`). -/
 theorem flat_safety {e : Exp} {d : Loc → Logic}
     (h : ⊢ pwp NSet.univ d ∅ ⊥ NSet.univ e (fun _ => iprop(True)))
     (es : List Exp) (σ : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
-  pwp_progress (Flat.initial_ownB (HeapCam.auth_valid (heapOf default)))
+  pwp_progress (Flat.initial_ownBase (HeapCam.auth_valid (heapOf default)))
     (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)) hsteps
 
 /-- The layout of the flat world: every name, the label of the cell `l` is `l`, and the decoder

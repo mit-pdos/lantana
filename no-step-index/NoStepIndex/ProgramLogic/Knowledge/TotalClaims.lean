@@ -46,11 +46,11 @@ variable {A} {lt : C → C → Prop} {S : NSet Nm} {G : C → PROP} {c : C}
 theorem tvalid_intro {P : PROP}
     (h : A.RunsBelow lt S G c → P ⊢ A.total S G c) :
     P ⊢ A.tvalid lt S G c :=
-  Lattice.le_guard (M := PROP) h
+  Lattice.le_pureImp (M := PROP) h
 
 theorem tvalid_elim (h : A.RunsBelow lt S G c) :
     A.tvalid lt S G c ⊢ A.total S G c :=
-  Lattice.guard_le (M := PROP) h _
+  Lattice.pureImp_le (M := PROP) h _
 
 /-- For a well-founded order, a claim of a totally consistent knowledge gives its total judgment, by
 induction on the order. -/
@@ -79,14 +79,14 @@ the claims below it are runnable. -/
 theorem tknown_intro {P : PROP}
     (h : ∀ G, A.TGlobal lt S G → A.RunsBelow lt S G c →
       P ⊢ A.total S G c) : P ⊢ A.tknown lt S c :=
-  NoStepIndex.known_intro fun G hG => tvalid_intro (h G hG)
+  NoStepIndex.Lattice.known_intro fun G hG => tvalid_intro (h G hG)
 
 /-- Coinduction for one claim: `P` entails `c` if it entails its total judgment at every global
 knowledge of which it entails `c` and at which the claims below `c` are runnable. -/
 theorem tknown_fix {P : PROP}
     (h : ∀ G, A.TGlobal lt S G → (P ⊢ G c) → A.RunsBelow lt S G c →
       P ⊢ A.total S G c) : P ⊢ A.tknown lt S c :=
-  NoStepIndex.known_fix fun G hG hP => tvalid_intro (h G hG hP)
+  NoStepIndex.Lattice.known_cofix fun G hG hP => tvalid_intro (h G hG hP)
 
 end Claims
 

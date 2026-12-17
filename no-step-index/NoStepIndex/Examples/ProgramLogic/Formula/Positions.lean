@@ -83,7 +83,7 @@ theorem wrapper_run_known : x ↦ f ⊢ World.known (Claim.inject (task f Q)) -�
 (`Theory.known_of_subWorld`). -/
 theorem known_of_isolated : isolated f ⊢ World.known (Claim.inject (task f success)) :=
   theory.known_of_subWorld masks ∅ (S₀ := NSet.empty) (E₀ := NSet.empty)
-    (fun _ _ => SubWorld.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
+    (fun _ _ => FUpdLe.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
     (NSet.empty_subset _) (fun _ _ _ => .rfl)
 
 theorem wrapper_run_isolated :

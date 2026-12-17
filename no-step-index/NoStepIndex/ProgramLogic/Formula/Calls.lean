@@ -323,7 +323,7 @@ theorem Theory.known_fix_pure_step [Inhabited State] {P : IProp I B GF} {e' : Ex
 claim if every global world extends `(S₀, d)`, at a smaller mask and a stronger postcondition. -/
 theorem Theory.known_of_subWorld {S₀ E₀ : NSet (IName I)}
     {d : Label I B GF (Form S A) → IProp I B GF} {Φ : Val → IProp I B GF}
-    (hw : ∀ G, T.Global G → SubWorld S₀ d L.domain (L.dec G))
+    (hw : ∀ G, T.Global G → FUpdLe S₀ d L.domain (L.dec G))
     (hE : NSet.Subset E₀ (masks.read E))
     (hq : ∀ G, T.Global G → ∀ w, Φ w ⊢ (p w).pred G) :
     pwp S₀ d J ⊥ E₀ e Φ ⊢ T.known (Claim.inject (Encoded.claim E e p)) :=
@@ -364,7 +364,7 @@ theorem Theory.known_gwp_weaken {S' : NSet (IName I)}
     {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
     {r g : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {E : M} {e : Expr}
     {p : Val → Encoded L} {E' : NSet (IName I)} {Φ : Val → IProp I B GF}
-    (hw : SubWorld L.domain (L.dec T.known) S' d') (hJ : J ≤ J')
+    (hw : FUpdLe L.domain (L.dec T.known) S' d') (hJ : J ≤ J')
     (hE : NSet.Subset (masks.read E) E') :
     T.known (Claim.inject (Encoded.claim E e p)) ∗ (∀ w, (p w).pred T.known -∗ Φ w) ⊢
       gwp S' d' J' r g E' e Φ :=

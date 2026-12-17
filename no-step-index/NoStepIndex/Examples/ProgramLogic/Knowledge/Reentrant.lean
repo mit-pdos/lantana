@@ -109,7 +109,7 @@ theorem count_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
     (count_spec (S := S) (E := NSet.empty) (fun m => G (.step m)) stepV
       (cbSpec_le_iface (J := J) G) n ((upper d).post G (.count n))).trans <|
-    (upper d).valid_of_subWorld (c := .count n) (SubWorld.refl S d) (CallSpec.empty_le _)
+    (upper d).valid_of_subWorld (c := .count n) (FUpdLe.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
 
 theorem step_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :

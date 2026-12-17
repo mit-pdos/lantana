@@ -7,7 +7,7 @@ The order on worlds (`Model/Inv/FUpdLe.lean`) in the tower: a name admits only t
 its own rank, so over the names below `b` the decoders `dec D` and `dec D'` agree when `D` and
 `D'` agree on the labels of the ranks below `b` (`decAgree_dec`). The resulting extensions of
 worlds, to the names below a larger rank and an interpretation that agrees below the smaller one
-(`subWorld_below`, `subWorld_below_dec`), weaken a judgment to a larger rank and change the
+(`fupdLe_below`, `fupdLe_below_dec`), weaken a judgment to a larger rank and change the
 interpretation of the labels above a rank. -/
 
 noncomputable section
@@ -49,11 +49,11 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {d : Label I B GF U → IProp I B GF}
   {r b b' : I} {N : Name → Prop}
 
-theorem subWorld_below (h : b ≤ b') : SubWorld (below b) d (below b') d :=
+theorem fupdLe_below (h : b ≤ b') : FUpdLe (below b) d (below b') d :=
   .of_subset (below_mono h)
 
-theorem subWorld_below_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :
-    SubWorld (below b) (dec D) (below b') (dec D') :=
+theorem fupdLe_below_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :
+    FUpdLe (below b) (dec D) (below b') (dec D') :=
   .of_subset_decAgree (below_mono h) (decAgree_dec hD)
 
 end subWorld

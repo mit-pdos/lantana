@@ -207,7 +207,7 @@ theorem finish_valid : slotInv N r .finish ⊢ valid r G .finish := by
 token of that slot and puts back the claim `G finish` that it finds there, which it cannot
 unfold. -/
 theorem finish_update : slotInv N r .finish ⊢ update r .finish :=
-  known_intro fun _ _ => finish_valid
+  Lattice.known_intro fun _ _ => finish_valid
 
 theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
@@ -227,7 +227,7 @@ theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy 
 /-- `copy N c` is a stored update: it moves the claim `G c` into a fresh slot without running
 it. -/
 theorem copy_update (hN : NSet.Infinite N) : slotInv N' r c ⊢ update r (.copy N c) :=
-  known_intro fun _ _ => copy_valid hN
+  Lattice.known_intro fun _ _ => copy_valid hN
 
 /-! ## The closed instance -/
 
@@ -258,10 +258,10 @@ theorem main_adequate {φ : Prop} (h : (own .shot : SProp Nat) ⊢ ⌜φ⌝) : �
 /-! ## What cannot be had -/
 
 /-- A stored claim gives the proof of a claim nothing to run: what is known is valid at the
-knowledge where every claim is `True` (`known_elim_true`), where a slot holds its token and
+knowledge where every claim is `True` (`Lattice.known_elim_true`), where a slot holds its token and
 nothing else. -/
 theorem update_valid_true : update r c ⊢ valid r (fun _ => iprop(True)) c :=
-  known_elim_true c
+  Lattice.known_elim_true c
 
 theorem slotDec_true :
     slotDec r (fun _ => iprop(True)) r (.slot c) = iprop(tokState ∗ □ (True : SProp I)) :=

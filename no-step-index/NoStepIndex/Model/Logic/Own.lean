@@ -5,11 +5,11 @@ import NoStepIndex.Model.Logic.BI
 
 The laws of `Pred.ownM`, the basic update of ownership, and ownership through a component and
 under a name (`docs/two-foundations.md` §2, "Ownership"). Updates are stated for the validity
-without an index (`UpdV`): an update is a basic update of ownership in any algebra, with no
-discreteness (`bupd_ownM_updV`), and a frame-preserving update of Iris-Lean is one
-(`UpdV.of_update`). `ownOf c a` owns the image of `a` under the component `c`; its laws are
+without an index (`UpdateV`): an update is a basic update of ownership in any algebra, with no
+discreteness (`bupd_ownM_updateV`), and a frame-preserving update of Iris-Lean is one
+(`UpdateV.of_update`). `ownOf c a` owns the image of `a` under the component `c`; its laws are
 proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves a
-name free, so the unit updates to a singleton at a fresh name (`GenMap.alloc_updV`). A singleton
+name free, so the unit updates to a singleton at a fresh name (`GenMap.alloc_updateV`). A singleton
 is not a component (the unit is none), so `ownNamed c γ a` has laws of its own. -/
 
 namespace NoStepIndex
@@ -20,9 +20,9 @@ universe w u v v₁ v₂
 variable {M : Type _} [UORA M]
 
 /-- Every frame that is valid with `x` is valid with some `y` in `P`. -/
-def UpdV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y ∧ ✓ (y • z)
+def UpdateV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y ∧ ✓ (y • z)
 
-theorem UpdV.of_update {x y : M} (h : x ~~> y) : UpdV x (· = y) :=
+theorem UpdateV.of_update {x y : M} (h : x ~~> y) : UpdateV x (· = y) :=
   fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
 
 namespace Pred
@@ -54,7 +54,7 @@ instance ownM_persistent (a : M) [CoreId a] : Persistent (ownM a) where
 
 /-! ## Updates -/
 
-theorem bupd_ownM_updV {x : M} {P : M → Prop} (h : UpdV x P) :
+theorem bupd_ownM_updateV {x : M} {P : M → Prop} (h : UpdateV x P) :
     ownM x ⊢ |==> ∃ y, ⌜P y⌝ ∧ ownM y := by
   intro w ⟨hw, hxw⟩
   refine ⟨hw, fun f hf => ?_⟩
@@ -81,7 +81,7 @@ class Component (A : Type w) (B : Type v) [UCMRA A] [UCMRA B] where
   /-- The injection reflects the order. -/
   ord_of_inj_ord {a b : A} : inj a ≼ₒ inj b → a ≼ₒ b
   /-- The injection preserves updates. -/
-  inj_updV {a : A} {P : A → Prop} : UpdV a P → UpdV (inj a) fun y => ∃ b, y = inj b ∧ P b
+  inj_updateV {a : A} {P : A → Prop} : UpdateV a P → UpdateV (inj a) fun y => ∃ b, y = inj b ∧ P b
   /-- The injection preserves the elements that are their own core. -/
   coreId_inj (a : A) [CoreId a] : CoreId (inj a)
 
@@ -97,7 +97,7 @@ instance refl : Component A A where
   inj_unit := rfl
   valid_inj_iff := .rfl
   ord_of_inj_ord h := h
-  inj_updV h := fun z hz => let ⟨y, hy, hv⟩ := h z hz; ⟨y, ⟨y, rfl, hy⟩, hv⟩
+  inj_updateV h := fun z hz => let ⟨y, hy, hv⟩ := h z hz; ⟨y, ⟨y, rfl, hy⟩, hv⟩
   coreId_inj _ h := h
 
 /-- A component of the left factor is a component of the product. -/
@@ -107,8 +107,8 @@ instance left [Component A B₁] : Component A (B₁ × B₂) where
   inj_unit := Prod.ext inj_unit rfl
   valid_inj_iff := ⟨fun h => valid_inj_iff.1 h.1, fun h => ⟨valid_inj_iff.2 h, unit_valid⟩⟩
   ord_of_inj_ord h := ord_of_inj_ord h.1
-  inj_updV h := fun z hz =>
-    let ⟨y, ⟨b, e, hb⟩, hv⟩ := inj_updV h z.1 hz.1
+  inj_updateV h := fun z hz =>
+    let ⟨y, ⟨b, e, hb⟩, hv⟩ := inj_updateV h z.1 hz.1
     ⟨(y, unit), ⟨b, by rw [e], hb⟩, hv, hz.2⟩
   coreId_inj a _ := haveI := coreId_inj (B := B₁) a; inferInstance
 
@@ -119,8 +119,8 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
   inj_unit := Prod.ext rfl inj_unit
   valid_inj_iff := ⟨fun h => valid_inj_iff.1 h.2, fun h => ⟨unit_valid, valid_inj_iff.2 h⟩⟩
   ord_of_inj_ord h := ord_of_inj_ord h.2
-  inj_updV h := fun z hz =>
-    let ⟨y, ⟨b, e, hb⟩, hv⟩ := inj_updV h z.2 hz.2
+  inj_updateV h := fun z hz =>
+    let ⟨y, ⟨b, e, hb⟩, hv⟩ := inj_updateV h z.2 hz.2
     ⟨(unit, y), ⟨b, by rw [e], hb⟩, hz.1, hv⟩
   coreId_inj a _ := haveI := coreId_inj (B := B₂) a; inferInstance
 
@@ -132,8 +132,8 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
   inj_unit := by rw [c.inj_unit, d.inj_unit]
   valid_inj_iff := d.valid_inj_iff.trans c.valid_inj_iff
   ord_of_inj_ord h := c.ord_of_inj_ord (d.ord_of_inj_ord h)
-  inj_updV h := fun z hz =>
-    let ⟨_, ⟨_, e, a', e', hP⟩, hv⟩ := d.inj_updV (c.inj_updV h) z hz
+  inj_updateV h := fun z hz =>
+    let ⟨_, ⟨_, e, a', e', hP⟩, hv⟩ := d.inj_updateV (c.inj_updateV h) z hz
     ⟨_, ⟨a', by rw [e, e'], hP⟩, hv⟩
   coreId_inj a _ := haveI := c.coreId_inj a; d.coreId_inj _
 
@@ -156,18 +156,18 @@ theorem ownOf_valid : ownOf c a ⊢ ⌜✓ a⌝ :=
   (ownM_valid _).trans (pure_mono c.valid_inj_iff.1)
 
 /-- Ownership in a component takes every update of the component. -/
-theorem ownOf_updV {P : A → Prop} (h : UpdV a P) :
+theorem ownOf_updateV {P : A → Prop} (h : UpdateV a P) :
     ownOf c a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownOf c a' := by
-  refine (bupd_ownM_updV (c.inj_updV h)).trans (BIUpdate.mono ?_)
+  refine (bupd_ownM_updateV (c.inj_updateV h)).trans (BIUpdate.mono ?_)
   refine exists_elim fun _ => pure_elim_left fun ⟨a', e, hP⟩ => ?_
   subst e
   exact exists_intro_trans a' (and_intro (pure_intro hP) .rfl)
 
-theorem ownOf_updV_eq (h : UpdV a (· = a')) : ownOf c a ⊢ |==> ownOf c a' :=
-  (ownOf_updV h).trans (BIUpdate.mono (exists_elim fun _ => pure_elim_left fun e => e ▸ .rfl))
+theorem ownOf_updateV_eq (h : UpdateV a (· = a')) : ownOf c a ⊢ |==> ownOf c a' :=
+  (ownOf_updateV h).trans (BIUpdate.mono (exists_elim fun _ => pure_elim_left fun e => e ▸ .rfl))
 
 theorem ownOf_update (h : a ~~> a') : ownOf c a ⊢ |==> ownOf c a' :=
-  ownOf_updV_eq (UpdV.of_update h)
+  ownOf_updateV_eq (UpdateV.of_update h)
 
 instance ownOf_persistent [CoreId a] : Persistent (ownOf c a) :=
   haveI := c.coreId_inj a
@@ -227,8 +227,8 @@ theorem GenMap.not_singleton_ord_unit (γ : Nat) (a : β) :
   rw [GenMap.singleton_map_in] at h'
   exact Iris.Option.not_some_ord_none h'
 
-theorem GenMap.alloc_updV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
-    UpdV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := by
+theorem GenMap.alloc_updateV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
+    UpdateV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := by
   intro z hz
   have hz' : ✓ z := by rwa [unit_left_id] at hz
   obtain ⟨γ, hγ⟩ := z.exists_fresh
@@ -241,8 +241,8 @@ theorem GenMap.alloc_updV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
   · exact hf γ
   · exact hz' k
 
-theorem GenMap.singleton_updV {γ : Nat} {a a' : β} (h : a ~~> a') :
-    UpdV (GenMap.singleton γ a) (· = GenMap.singleton γ a') := by
+theorem GenMap.singleton_updateV {γ : Nat} {a a' : β} (h : a ~~> a') :
+    UpdateV (GenMap.singleton γ a) (· = GenMap.singleton γ a') := by
   intro z hz
   refine ⟨_, rfl, fun k => ?_⟩
   have hk := hz k
@@ -250,7 +250,7 @@ theorem GenMap.singleton_updV {γ : Nat} {a a' : β} (h : a ~~> a') :
   · subst e
     have hk' : ✓ ((GenMap.singleton k a).car k • z.car k) := hk
     rw [GenMap.singleton_map_in] at hk'
-    obtain ⟨_, rfl, hv⟩ := UpdV.of_update (Update.option a a' h) (z.car k) hk'
+    obtain ⟨_, rfl, hv⟩ := UpdateV.of_update (Update.option a a' h) (z.car k) hk'
     show ✓ ((GenMap.singleton k a').car k • z.car k)
     rw [GenMap.singleton_map_in]
     exact hv
@@ -283,13 +283,13 @@ theorem ownNamed_valid : ownNamed c γ a ⊢ ⌜✓ a⌝ :=
 /-- A fresh name for any valid element, which may depend on the name. -/
 theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ γ, ownNamed c γ (f γ) := by
   refine (ownOf_unit (c := c)).2.trans <|
-    (ownOf_updV (GenMap.alloc_updV hf)).trans (BIUpdate.mono ?_)
+    (ownOf_updateV (GenMap.alloc_updateV hf)).trans (BIUpdate.mono ?_)
   refine exists_elim fun _ => pure_elim_left fun ⟨γ, e⟩ => ?_
   subst e
   exact exists_intro_trans γ .rfl
 
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
-  ownOf_updV_eq (GenMap.singleton_updV h)
+  ownOf_updateV_eq (GenMap.singleton_updateV h)
 
 end OwnNamed
 

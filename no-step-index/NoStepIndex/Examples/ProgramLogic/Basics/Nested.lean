@@ -72,7 +72,7 @@ variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
 unbounded ranks. -/
 abbrev flag (n : Nat) : IProp Ordinal.{0} B GF :=
-  ownIn (F := Over U RegF) (ofNat n) (Slots.single 0 Cell.en)
+  ownIn (F := Over U RegF) (ofNat n) (Cells.single 0 Cell.en)
 
 /-- The one manual instance: every flag fits at the limit rank `ω`. -/
 scoped instance hasRank_exists_flag :

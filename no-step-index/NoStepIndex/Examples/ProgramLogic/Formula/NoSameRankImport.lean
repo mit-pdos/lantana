@@ -62,7 +62,7 @@ theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n
 /-- The world at the top knowledge does not extend the world at what is known: the invariant of
 `boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what
 is known. -/
-theorem not_subWorld_top : ¬SubWorld domain (level.dec World.known) domain (level.dec top) := by
+theorem not_subWorld_top : ¬FUpdLe domain (level.dec World.known) domain (level.dec top) := by
   intro ext
   have alloc : iprop(□ top (Claim.inject falseClaim)) ⊢
       fupd domain (level.dec top) domain domain (boxCode.handle NSet.univ) :=

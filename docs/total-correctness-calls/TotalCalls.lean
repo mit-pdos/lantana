@@ -374,7 +374,7 @@ theorem tknownJ_intro_run {P : PROP}
     (h : ∀ G, Generated (A.tvalidJ lt S J) G →
       P ⊢ twpJ S (A.dec G) (A.runBelow lt G c ∪ J) (A.mask c) (A.expr c) (A.post G c)) :
     P ⊢ A.tknownJ lt S J c :=
-  NoStepIndex.known_intro fun G hG => Lattice.le_guard (M := PROP) fun hrun => (h G hG).trans <|
+  Lattice.known_intro fun G hG => Lattice.le_pureImp (M := PROP) fun hrun => (h G hG).trans <|
     CallSpec.twpJ_close <| family_runOne_twpJ (Tk := fun c' => iprop(⌜lt c' c⌝ ∗ G c'))
       (fun c' => pure_elim _ sep_elim_left fun hlt => sep_elim_right.trans (hrun c' hlt))
 
@@ -619,7 +619,7 @@ theorem fits_twpJ_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.FitsAt b)
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twpJ S d J E e Φ) :=
-  fits_lfp_of (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ) (a := (E, e, Φ))
+  fits_lfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ) (a := (E, e, Φ))
     ⟨hE, hΦ⟩
 
 end TotalCalls

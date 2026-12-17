@@ -41,7 +41,7 @@ variable (A) in
 `(S₀, d)` gives the known claim if every global world extends `(S₀, d)` (`hw`), at a smaller mask
 (`hE`) and a stronger postcondition (`hq`). A claim proved in a lower world is known in this one. -/
 theorem known_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
-    (hw : ∀ G, A.Global S J G → SubWorld S₀ d S (A.dec G))
+    (hw : ∀ G, A.Global S J G → FUpdLe S₀ d S (A.dec G))
     (hE : NSet.Subset E (A.mask c))
     (hq : ∀ G, A.Global S J G → ∀ v, Φ v ⊢ A.post G c v) :
     pwp S₀ d J ⊥ E (A.expr c) Φ ⊢ A.known S J c :=
@@ -52,7 +52,7 @@ theorem known_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP
 the world at what is known (`hw`) and the postcondition at what is known entails the one at every
 global knowledge (`hq`). -/
 theorem stable_call
-    (hw : ∀ G, A.Global S J G → SubWorld S (A.dec (A.known S J)) S (A.dec G))
+    (hw : ∀ G, A.Global S J G → FUpdLe S (A.dec (A.known S J)) S (A.dec G))
     (hq : ∀ G, A.Global S J G → ∀ v, A.post (A.known S J) c v ⊢ A.post G c v) :
     A.plain S J (A.known S J) c ⊣⊢ A.known S J c :=
   ⟨known_of_plain fun G hG => (pwp_mono (hq G hG)).trans

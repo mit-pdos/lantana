@@ -51,7 +51,7 @@ theorem fits_eval (p : Fm) : Fits r' (L.eval K₀ p) :=
   (L.fits_eval h.fitsAll p).mono (Rank.succ_le_iff.2 h.lt)
 
 theorem subWorld [InvIn GF (Form S A)] (G : Claim S A (Carrier B GF r') → IProp I B GF) :
-    SubWorld L.domain (L.dec K₀) L'.domain (L'.dec G) :=
+    FUpdLe L.domain (L.dec K₀) L'.domain (L'.dec G) :=
   L.subWorld L' h.lt h.rest G
 
 end Level.Above

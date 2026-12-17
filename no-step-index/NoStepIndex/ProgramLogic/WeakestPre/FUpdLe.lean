@@ -7,7 +7,7 @@ Simulation: the image of the weakest precondition along a map into another compl
 right adjoint and mapping the closure into a closure there, is below a `gpaco` there when the image
 of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
 precondition in its whole world at once: domain, decoder, call specification, hypotheses and mask;
-and so the weakening of a specification to every extension of its world (`SubWorld`,
+and so the weakening of a specification to every extension of its world (`FUpdLe`,
 `Model/Inv/FUpdLe.lean`). See `docs/consistent-knowledge.md` §2.3. -/
 
 namespace NoStepIndex
@@ -113,11 +113,11 @@ variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
 
 /-- A specification proved in a world holds in every extension of it, against every larger call
 specification, at every larger mask and at every hypothesis. -/
-theorem pwp_weaken (hw : SubWorld S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_weaken (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' X E' e Φ :=
   pwp_mono_world hw.subset hw.fupd_le hJ (fun _ => false_elim) hE
 
-theorem pwp_weaken_wand (hw : SubWorld S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_weaken_wand (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S' d' J' X E' e Ψ :=
   pwp_wand.trans (pwp_weaken hw hJ hE)
 

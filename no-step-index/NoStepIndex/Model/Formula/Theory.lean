@@ -116,18 +116,18 @@ indices. -/
 theorem Theory.known_coind_map {X : Type _} (k : X → Key) {P : X → IProp I B GF}
     (h : ∀ G, T.Global G → (∀ x, P x ⊢ G (k x)) → ∀ x, P x ⊢ T.valid G (k x)) (x : X) :
     P x ⊢ T.known (k x) :=
-  NoStepIndex.known_coind_map k h x
+  NoStepIndex.Lattice.known_cofix_map k h x
 
 /-- Introduction: what is valid at every global knowledge is known. -/
 theorem Theory.known_intro {P : IProp I B GF} {k : Key} (h : ∀ G, T.Global G → P ⊢ T.valid G k) :
     P ⊢ T.known k :=
-  NoStepIndex.known_intro h
+  NoStepIndex.Lattice.known_intro h
 
 /-- Introduction with the recursive hypothesis: the claim at the global knowledge may be
 assumed. -/
 theorem Theory.known_fix {P : IProp I B GF} {k : Key}
     (h : ∀ G, T.Global G → (P ⊢ G k) → P ⊢ T.valid G k) : P ⊢ T.known k :=
-  NoStepIndex.known_fix h
+  NoStepIndex.Lattice.known_cofix h
 
 /-- Introduction in a mixed position: `F ⊢ K k -∗ K k'` if at every global knowledge `G`, `F`
 with `G k` gives the validity of `k'` at `G`. -/
@@ -224,8 +224,8 @@ them at `K` extends the world of `L` at `K`, at every knowledge of `L'`. -/
 theorem Level.subWorld (L : Level S A B GF r) {r' : I} (L' : Level S A B GF r') (hr : r < r')
     {K : Know} (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K s u)
     (G : Claim S A (Carrier B GF r') → IProp I B GF) :
-    SubWorld L.domain (L.dec K) L'.domain (L'.dec G) :=
-  subWorld_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) fun s hs u =>
+    FUpdLe L.domain (L.dec K) L'.domain (L'.dec G) :=
+  fupdLe_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) fun s hs u =>
     have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
     L'.interp_of_ne G hne u ▸ (hrest s hs u).symm
 

@@ -175,14 +175,14 @@ variable [NativeLabel U]
 /-- The invariant with body `P` in the namespace `N`: the invariant at the native label of the
 representative of `P`, at the rank found for `P`. -/
 abbrev invP (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] : IProp I B GF :=
-  invAt N r (NativeLabel.encode (repr r P))
+  invAt N r (NativeLabel.native (repr r P))
 
 variable {P : IProp I B GF} [ReadsNative D]
 
 /-- Allocation of the invariant with body `P` from `P`. -/
 theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
     P ⊢ fupd S (dec D) E E (invP N P) := by
-  have h := invAt_alloc (D := D) (E := E) (NativeLabel.encode (repr r P)) hN hS
+  have h := invAt_alloc (D := D) (E := E) (NativeLabel.native (repr r P)) hN hS
   rwa [ReadsNative.read_repr (D := D) HasRank.fits] at h
 
 /-- Opening the invariant with body `P` yields `P` itself and a way to close it with `P`. -/
@@ -190,7 +190,7 @@ theorem invP_acc [HasRank P r] (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     invP N P ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := invAt_acc (D := D) (NativeLabel.encode (repr r P)) hS hE
+  have h := invAt_acc (D := D) (NativeLabel.native (repr r P)) hS hE
   rwa [ReadsNative.read_repr (D := D) HasRank.fits] at h
 
 end Native

@@ -35,9 +35,9 @@ NoStepIndex.CallSpec: `CallS` is cased `Calls` elsewhere
 # A type, the names local to a rank (`Nat`), not a namespace constant.
 NoStepIndex.Name: namespace constant `N…` (write `fooN`)
 
-# With `ofPred`, a cast between an element of a carrier and the predicate on the world below that
+# With `ofFun`, a cast between an element of a carrier and the predicate on the world below that
 # it stands for: a conversion, named `toX`.
-NoStepIndex.toPred: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+NoStepIndex.toFun: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
 # One statement by the two routes of the table of positions, a negative position and a mixed one.
 NoStepIndex.Formula.Positions.wrapper_run_plain: same statement as Formula.Positions.wrapper_run_known (keep one name)

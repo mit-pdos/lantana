@@ -136,7 +136,7 @@ theorem gpaco_step (hF : Monotone F) : F (gpaco F clo g g) ≤ gpaco F clo r g :
 
 /-- The hypothesis usable at once may be added to the guarded one. -/
 theorem gpaco_gen_guard : gpaco F clo r (g ⊔ r) ≤ gpaco F clo r g :=
-  le_of_eq (by unfold gpaco; rw [sup_eq_left (le_sup_right : r ≤ g ⊔ r)])
+  le_of_eq (by unfold gpaco; rw [sup_of_le_left (le_sup_right : r ≤ g ⊔ r)])
 
 theorem gpaco_final (hF : Monotone F) : r ⊔ pgfp F g ≤ gpaco F clo r g := by
   refine sup_le gpaco_base (le_trans (pgfp_coind ?_) pgfp_le_gpaco)

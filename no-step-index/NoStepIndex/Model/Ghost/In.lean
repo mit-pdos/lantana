@@ -31,7 +31,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   ord_of_inj_ord h := by
     have h' := h.2 r
     rwa [World.point_snd_self, World.point_snd_self] at h'
-  inj_updV h := fun z hz => by
+  inj_updateV h := fun z hz => by
     obtain ⟨a', hP, ha'⟩ :=
       h (z.2 r) (by simpa only [World.op_snd, World.point_snd_self] using hz.2 r)
     refine ⟨World.point r a', ⟨a', rfl, hP⟩, hz.1, fun s => ?_⟩
@@ -72,7 +72,7 @@ theorem not_fits_ownIn (ha : ✓ a) (hu : ¬a ≼ₒ unit) : ¬Fits r (ownIn r a
   not_fits_of_point (ownOf_holds_inj ha) fun h => hu (ord_unit_of_ownOf_holds h)
 
 /-- Ownership at rank `r` that holds at a section below `r` owns an element below the unit. -/
-theorem ord_unit_of_ownIn_holds_sect {h : Hlt B GF r}
+theorem ord_unit_of_ownIn_holds_sect {h : WorldBelow B GF r}
     (hw : (ownIn r a : IProp I B GF).holds (sect r h)) : a ≼ₒ unit := by
   have h' := (World.ord_iff.mp (ownM_holds.mp hw).2).2 r
   change (World.point _ _).2 _ ≼ₒ _ at h'

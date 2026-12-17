@@ -85,7 +85,7 @@ theorem upper_twice {S' : NSet Nm} (hS : NSet.Subset S S') (f : Val) (n : Int) :
       (upper d E f).known S' ∅ (.twice n) :=
   (lower_known (S := S) (fun n => (upper d E f).known S' ∅ (.call n)) f n).trans <|
     Claims.known_le_known (c := n) rfl (NSet.Subset.refl _)
-      (fun _ _ => SubWorld.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
+      (fun _ _ => FUpdLe.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
     (upper d E f).known S ∅ (.twice n) ⊢ (upper d E f).known S ∅ (.above n) :=

@@ -13,7 +13,7 @@ unit tail (`sect`). The model is used only through the characterizations of
 `Model/Logic/Pred.lean` and the laws of `proj`, `sect` and `glue`.
 
 ## Main statements
-`Fits.iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
+`fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
 
 noncomputable section
 
@@ -41,30 +41,30 @@ def Fits (r : I) (P : IProp I B GF) : Prop :=
   ∀ w w', ✓ w → ✓ w' → proj r w = proj r w' → P.holds w → P.holds w'
 
 /-- The representative of `P` at rank `r`: a raw predicate on the world below `r`. -/
-def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofPred fun h => P.holds (sect r h)
+def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofFun fun h => P.holds (sect r h)
 
 /-- The proposition of a raw predicate on the world below `r`: its upward closure, pulled back
 along `proj r`. It is defined for every raw predicate, upward closed or not. -/
 def lift (r : I) (p : Carrier B GF r) : IProp I B GF where
-  holds w := ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toPred p h
+  holds w := ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toFun p h
   holds_valid h := h.1
   mono := fun ⟨_, h, hh, hp⟩ hww' hw' => ⟨hw', h, ord_trans hh (proj_mono_ord hww'), hp⟩
 
 variable {r r' : I} {P Q : IProp I B GF} {w w' : World I B GF}
 
 theorem lift_holds {p : Carrier B GF r} :
-    (lift r p).holds w ↔ ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toPred p h := .rfl
+    (lift r p).holds w ↔ ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toFun p h := .rfl
 
 /-- The representative, read back as a predicate. -/
-@[simp] theorem toPred_repr (r : I) (P : IProp I B GF) (h : Hlt B GF r) :
-    toPred (repr r P) h ↔ P.holds (sect r h) := by
-  rw [repr, toPred_ofPred]
+@[simp] theorem toFun_repr (r : I) (P : IProp I B GF) (h : WorldBelow B GF r) :
+    toFun (repr r P) h ↔ P.holds (sect r h) := by
+  rw [repr, toFun_ofFun]
 
 theorem Fits.holds_iff (hP : Fits r P) (hw : ✓ w) (hw' : ✓ w') (e : proj r w = proj r w') :
     P.holds w ↔ P.holds w' :=
   ⟨hP w w' hw hw' e, hP w' w hw' hw e.symm⟩
 
-theorem Fits.iff_holds_sect_proj :
+theorem fits_iff_holds_sect_proj :
     Fits r P ↔ ∀ w, ✓ w → (P.holds w ↔ P.holds (sect r (proj r w))) := by
   refine ⟨fun hP w hw => hP.holds_iff hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm,
     fun h w w' hw hw' e hPw => ?_⟩
@@ -81,19 +81,19 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
   rw [lift_holds]
   constructor
   · rintro ⟨hw, h, hh, hp⟩
-    rw [toPred_repr] at hp
+    rw [toFun_repr] at hp
     have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hw)
     have hP' : P.holds (sect r (proj r w)) := P.mono hp (sect_mono_ord hh) hs
     exact hP _ _ hs hw (proj_sect_proj r w) hP'
   · intro hPw
     have hw := P.holds_valid hPw
     refine ⟨hw, proj r w, ord_refl _, ?_⟩
-    rw [toPred_repr]
+    rw [toFun_repr]
     exact hP _ _ hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm hPw
 
 /-- The exact storage test: the propositions that fit at `r` are the lifts of the raw predicates
 of rank `r`. -/
-theorem Fits.iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
+theorem fits_iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
   ⟨fun hP => ⟨repr r P, (lift_repr hP).symm⟩, fun ⟨p, e⟩ => e ▸ fits_lift r p⟩
 
 theorem Fits.mono (hr : r ≤ r') (hP : Fits r P) : Fits r' P :=

@@ -38,7 +38,7 @@ def closedName (n : Name) : Bool :=
 elaborate). -/
 def mainTheorems : Array Name := #[
   -- ownership through a component and under a name (`Model/Logic/Own.lean`)
-  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV,
+  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updateV,
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
   ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.ReadsNative.read_repr,
   ``NoStepIndex.storable_nativeOnlyDec_iff, ``NoStepIndex.WithNative.storable_extend_iff,
@@ -58,7 +58,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Lattice.knownAmong_generated, ``NoStepIndex.Lattice.knownAmong_le_known,
   ``NoStepIndex.Lattice.knownStrat_consistent,
   -- where the two foundations meet (`Model/Combined/KnownFits.lean`)
-  ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
+  ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_known_of_fitsAll,
   ``NoStepIndex.two_routes,
   -- the closing of a call specification, and of two that call each other
   -- (`ProgramLogic/WeakestPre/Call.lean`)

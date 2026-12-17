@@ -4,7 +4,7 @@ import NoStepIndex.Model.Tower.Fits
 
 `floor s P := lift s (repr s P)`, the proposition `P` read on the world below `s`: the largest
 proposition below `P` that fits at `s` (`fits_floor`, `floor_elim`, `floor_intro`), and the
-identity exactly on what fits at `s` (`Fits.iff_floor_eq`). It is a notion of the model, which
+identity exactly on what fits at `s` (`fits_iff_floor_eq`). It is a notion of the model, which
 characterises fitting and states limits, not an operation of proofs
 (`docs/two-foundations.md` §2, "The floor"). -/
 
@@ -25,7 +25,7 @@ variable {s : I} {P Q Γ : IProp I B GF}
 
 theorem floor_holds_sect {w : World I B GF} :
     (floor s P).holds w ↔ ✓ w ∧ P.holds (sect s (proj s w)) := by
-  simp only [floor, lift_holds, toPred_repr]
+  simp only [floor, lift_holds, toFun_repr]
   constructor
   · rintro ⟨hv, h, hh, hP⟩
     exact ⟨hv, P.mono hP (sect_mono_ord hh) (sect_valid (proj_valid hv))⟩
@@ -48,7 +48,7 @@ theorem floor_mono (h : P ⊢ Q) : floor s P ⊢ floor s Q :=
 
 theorem floor_of_fits (hP : Fits s P) : floor s P = P := lift_repr hP
 
-theorem Fits.iff_floor_eq : Fits s P ↔ floor s P = P :=
+theorem fits_iff_floor_eq : Fits s P ↔ floor s P = P :=
   ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
 
 end NoStepIndex

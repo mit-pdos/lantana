@@ -3,10 +3,10 @@ import NoStepIndex.Model.Inv.Registry
 
 /-! # The slots of a registry
 
-`Slots K`, a registry cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the
+`Cells K`, a registry cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the
 labels `K`; the flat world owns it once (`Model/Inv/Flat.lean`), the tower at every rank
-(`Model/InvTower/Registry.lean`). `enF E`, the enabled tokens of the names in `E`, and
-`pendF S A`, the unregistered cells of the names of `S` outside `A`, have the laws that the
+(`Model/InvTower/Registry.lean`). `Cells.en E`, the enabled tokens of the names in `E`, and
+`Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have the laws that the
 registry asks of its masks and domains. -/
 
 noncomputable section
@@ -18,9 +18,9 @@ open ORA (core pcore unit)
 universe u
 
 /-- The slots of a registry: a cell for every name, a natural number. -/
-abbrev Slots (K : Type u) : Type u := Nat → Cell K
+abbrev Cells (K : Type u) : Type u := Nat → Cell K
 
-namespace Slots
+namespace Cells
 
 variable {K : Type u}
 
@@ -29,7 +29,7 @@ variable {K : Type u}
 section Single
 
 /-- The slots whose only cell is `x`, at the name `i`. -/
-def single (i : Nat) (x : Cell K) : Slots K := fun j => if j = i then x else unit
+def single (i : Nat) (x : Cell K) : Cells K := fun j => if j = i then x else unit
 
 variable {i j : Nat} {x y : Cell K}
 
@@ -78,66 +78,66 @@ section Families
 
 open Classical in
 /-- The enabled tokens of the names in `E`. -/
-def enF (E : NSet Nat) : Slots K := fun i => if E i then Cell.en else unit
+def en (E : NSet Nat) : Cells K := fun i => if E i then Cell.en else unit
 
 open Classical in
 /-- Every name of `S` outside `A` is unregistered. -/
-def pendF (S A : NSet Nat) : Slots K := fun i => if S i ∧ ¬ A i then Cell.fresh else unit
+def pend (S A : NSet Nat) : Cells K := fun i => if S i ∧ ¬ A i then Cell.fresh else unit
 
 variable {E₁ E₂ S T A A' : NSet Nat} {i : Nat}
 
 open Classical in
-theorem enF_apply (E : NSet Nat) (i : Nat) :
-    (enF E : Slots K) i = if E i then Cell.en else unit := rfl
+theorem en_apply (E : NSet Nat) (i : Nat) :
+    (en E : Cells K) i = if E i then Cell.en else unit := rfl
 
 open Classical in
-theorem pendF_apply (S A : NSet Nat) (i : Nat) :
-    (pendF S A : Slots K) i = if S i ∧ ¬ A i then Cell.fresh else unit := rfl
+theorem pend_apply (S A : NSet Nat) (i : Nat) :
+    (pend S A : Cells K) i = if S i ∧ ¬ A i then Cell.fresh else unit := rfl
 
-theorem enF_union (h : NSet.Disjoint E₁ E₂) :
-    (enF (NSet.union E₁ E₂) : Slots K) = enF E₁ • enF E₂ := by
+theorem en_union (h : NSet.Disjoint E₁ E₂) :
+    (en (NSet.union E₁ E₂) : Cells K) = en E₁ • en E₂ := by
   funext i
-  show enF (NSet.union E₁ E₂) i = (enF E₁ i • enF E₂ i : Cell K)
-  rw [enF_apply, enF_apply, enF_apply]
+  show en (NSet.union E₁ E₂) i = (en E₁ i • en E₂ i : Cell K)
+  rw [en_apply, en_apply, en_apply]
   by_cases h₁ : E₁ i <;> by_cases h₂ : E₂ i
   · exact (h _ h₁ h₂).elim
   all_goals simp [NSet.union, h₁, h₂, unit_left_id, unit_right_id]
 
-theorem disjoint_of_valid_enF (hv : ✓ (enF E₁ • enF E₂ : Slots K)) : NSet.Disjoint E₁ E₂ :=
+theorem disjoint_of_valid_en (hv : ✓ (en E₁ • en E₂ : Cells K)) : NSet.Disjoint E₁ E₂ :=
   fun k h₁ h₂ => by
-    have : ✓ ((enF E₁ : Slots K) k • enF E₂ k) := hv k
-    rw [enF_apply, enF_apply, ite_eq_left h₁, ite_eq_left h₂] at this
+    have : ✓ ((en E₁ : Cells K) k • en E₂ k) := hv k
+    rw [en_apply, en_apply, ite_eq_left h₁, ite_eq_left h₂] at this
     exact Cell.not_valid_en_op_en this
 
-theorem pendF_congr (h : ∀ k, S k → (A k ↔ A' k)) : (pendF S A : Slots K) = pendF S A' := by
+theorem pend_congr (h : ∀ k, S k → (A k ↔ A' k)) : (pend S A : Cells K) = pend S A' := by
   funext i
-  rw [pendF_apply, pendF_apply]
+  rw [pend_apply, pend_apply]
   by_cases hS : S i
   · rw [h _ hS]
   · rw [ite_eq_right (fun h => hS h.1), ite_eq_right (fun h => hS h.1)]
 
-theorem pendF_union (h : NSet.Disjoint S T) :
-    (pendF (NSet.union S T) A : Slots K) = pendF S A • pendF T A := by
+theorem pend_union (h : NSet.Disjoint S T) :
+    (pend (NSet.union S T) A : Cells K) = pend S A • pend T A := by
   funext i
-  show pendF (NSet.union S T) A i = (pendF S A i • pendF T A i : Cell K)
-  rw [pendF_apply, pendF_apply, pendF_apply]
+  show pend (NSet.union S T) A i = (pend S A i • pend T A i : Cell K)
+  rw [pend_apply, pend_apply, pend_apply]
   by_cases h₁ : S i <;> by_cases h₂ : T i
   · exact (h _ h₁ h₂).elim
   all_goals by_cases hA : A i <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
 
-theorem mem_of_valid_pendF_op_tag {c : K} (hS : S i)
-    (hv : ✓ (pendF S A • single i (Cell.tag c))) : A i := by
+theorem mem_of_valid_pend_op_tag {c : K} (hS : S i)
+    (hv : ✓ (pend S A • single i (Cell.tag c))) : A i := by
   refine Classical.byContradiction fun hA => ?_
-  have : ✓ ((pendF S A : Slots K) i • single i (Cell.tag c) i) := hv i
-  rw [pendF_apply, single_self, ite_eq_left ⟨hS, hA⟩] at this
+  have : ✓ ((pend S A : Cells K) i • single i (Cell.tag c) i) := hv i
+  rw [pend_apply, single_self, ite_eq_left ⟨hS, hA⟩] at this
   exact Cell.not_valid_fresh_op_tag c this
 
-theorem pendF_eq_op_single (hS : S i) (hA : ¬ A i) :
-    (pendF S A : Slots K) = pendF S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
+theorem pend_eq_op_single (hS : S i) (hA : ¬ A i) :
+    (pend S A : Cells K) = pend S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
   funext j
-  show (pendF S A : Slots K) j = pendF S (NSet.union A (NSet.single i)) j •
+  show (pend S A : Cells K) j = pend S (NSet.union A (NSet.single i)) j •
     single i Cell.fresh j
-  rw [pendF_apply, pendF_apply]
+  rw [pend_apply, pend_apply]
   by_cases hj : j = i
   · subst hj
     rw [single_self, ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)),
@@ -148,7 +148,7 @@ theorem pendF_eq_op_single (hS : S i) (hA : ¬ A i) :
 
 end Families
 
-end Slots
+end Cells
 
 end NoStepIndex
 

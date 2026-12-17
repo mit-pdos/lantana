@@ -225,7 +225,7 @@ theorem twice_safe (n : Int) (es : List Exp) (σ : State)
       ∀ v, es.head? = some (ofVal v) → v = hl_val(#((n + 2 : Int))) :=
   pwp_adequacy_heap (S := (level1 (ambient incrV)).domain)
     (φ := fun v => v = hl_val(#((n + 2 : Int))))
-    ((twice_above n).trans (pwp_weaken (SubWorld.refl _ _) (CallSpec.le_refl _)
+    ((twice_above n).trans (pwp_weaken (FUpdLe.refl _ _) (CallSpec.le_refl _)
       (below_mono (Rank.le_succ _)))) es σ hsteps
 
 end Formula.Ambient

@@ -181,7 +181,7 @@ with this section.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
 
-- `ownOf_updV`: an update of an element of a component is a basic update of its ownership.
+- `ownOf_updateV`: an update of an element of a component is a basic update of its ownership.
 - `ownNamed_alloc`: a fresh ghost name for any valid element, which may depend on the name.
 
 Ghost state, labels and saved propositions, in `Model/Ghost/`:
@@ -231,7 +231,7 @@ Where the two foundations meet, in `Model/Combined/KnownFits.lean`:
 
 - `fits_known`: if the validity preserves fitting at b, what is known fits at b.
 - `fits_knownAt`: so does what is known at a cut that fits at b.
-- `same_on_support`: validities that agree at the knowledges that fit know the same, if one
+- `same_known_of_fitsAll`: validities that agree at the knowledges that fit know the same, if one
   preserves fitting.
 - `two_routes`: a body read at what is known, which a label of rank r means at the knowledges
   that fit at succ r, is stored at r by that label, and it fits at succ r, where an
@@ -527,11 +527,11 @@ first and writes no label by hand. Where to start, by what the proof needs:
     any first-order ghost state (`HeapBase`), and progress is stated thread by thread: no thread
     of a reachable pool is stuck. `Formula.Factorial.factorial_result`
     (`Examples/ProgramLogic/Formula/Factorial.lean`).
-13. **Knowledge and claims in the proof mode.** `known_intro`, `known_fix`, `Claims.known_intro`,
-    `Claims.known_pwp` are entailments, and the rules of the lattice hold at each claim, where the
-    proof mode reads the order as entailment (`Lattice.asEmpValid_le`). A family of claims is best
-    an `abbrev`, so that the proof mode sees through its decoder and its expressions.
-    `Level.Above.import_plain` imports a result below, proved against an ambient call
+13. **Knowledge and claims in the proof mode.** `Lattice.known_intro`, `Lattice.known_cofix`,
+    `Claims.known_intro`, `Claims.known_pwp` are entailments, and the rules of the lattice hold at
+    each claim, where the proof mode reads the order as entailment (`Lattice.asEmpValid_le`). A
+    family of claims is best an `abbrev`, so that the proof mode sees through its decoder and its
+    expressions. `Level.Above.import_plain` imports a result below, proved against an ambient call
     specification, into the level above, against every larger one
     (`Examples/ProgramLogic/Formula/ImportReader.lean`), and `Level.Above.import_known` a known
     claim below, when each ambient call below is a call above or a run of a claim known above

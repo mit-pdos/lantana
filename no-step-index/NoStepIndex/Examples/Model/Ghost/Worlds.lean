@@ -96,7 +96,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
 `Nat`, with native labels only. -/
 abbrev ThreeGF : Type → Type :=
   GProd (Over NativeOnly RegF)
-    (GProd (GNamed (Over NativeOnly SavedF)) (GNamed (Over NativeOnly (SavedPredF Nat))))
+    (GProd (GNamed (Over NativeOnly SavedF)) (GNamed (Over NativeOnly (SavedFamF Nat))))
 
 /-- The propositions of that world: ranks `Nat` and the base `Unit`. -/
 abbrev ThreeProp : Type := IProp Nat Unit ThreeGF
@@ -104,7 +104,7 @@ abbrev ThreeProp : Type := IProp Nat Unit ThreeGF
 example : ∀ X, UCMRA (ThreeGF X) := inferInstance
 example : InvIn ThreeGF NativeOnly := inferInstance
 example : GhostIn (GNamed (Over NativeOnly SavedF)) ThreeGF := inferInstance
-example : GhostIn (GNamed (Over NativeOnly (SavedPredF Nat))) ThreeGF := inferInstance
+example : GhostIn (GNamed (Over NativeOnly (SavedFamF Nat))) ThreeGF := inferInstance
 
 /-- Put a saved proposition and a saved predicate in one invariant of rank `1`, open and close
 it, and read off through adequacy that its name has rank `1`. -/

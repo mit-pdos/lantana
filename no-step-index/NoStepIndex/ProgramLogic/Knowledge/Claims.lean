@@ -239,20 +239,20 @@ theorem global_known : A.Global S J (A.known S J) := Lattice.generated_known
 /-- Introduction: a claim that is valid at every global knowledge is known. -/
 theorem known_intro {P : PROP} (h : ∀ G, A.Global S J G → P ⊢ A.valid S J G c) :
     P ⊢ A.known S J c :=
-  NoStepIndex.known_intro h
+  NoStepIndex.Lattice.known_intro h
 
 /-- Coinduction for one claim: `P` entails `G c` if it entails its validity at every global
 knowledge of which it entails the claim. -/
 theorem known_fix {P : PROP} (h : ∀ G, A.Global S J G → (P ⊢ G c) → P ⊢ A.valid S J G c) :
     P ⊢ A.known S J c :=
-  NoStepIndex.known_fix h
+  NoStepIndex.Lattice.known_cofix h
 
 /-- Coinduction for a family `X` mapped into the claims by `ι`. Parts whose claims run each other
 are known together, each proving its own claims at every global knowledge that contains all. -/
 theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
     (h : ∀ G, A.Global S J G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ A.valid S J G (ι c'))
     (c' : C') : X c' ⊢ A.known S J (ι c') :=
-  NoStepIndex.known_coind_map ι h c'
+  NoStepIndex.Lattice.known_cofix_map ι h c'
 
 variable (A) in
 theorem known_intro_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.expr c -ᵖ-> e')
@@ -307,7 +307,7 @@ theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
 specification that contains `J`, at all hypotheses, with no licence. -/
 theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
     {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    {Φ : Val → PROP} (hw : SubWorld S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
+    {Φ : Val → PROP} (hw : FUpdLe S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
     (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
   (sep_mono_left known_pwp).trans <|
@@ -319,7 +319,7 @@ runs of claims from their validity, into judgments against the call specificatio
 Code that runs the licence of `G` after a step of its own is imported this way, which links
 libraries that call each other. -/
 theorem valid_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpec PROP Nm Expr Val}
-    {Φ : Val → PROP} (hw : SubWorld S₀ d S (A.dec G))
+    {Φ : Val → PROP} (hw : FUpdLe S₀ d S (A.dec G))
     (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.iface J G)
     (hE : NSet.Subset E (A.mask c)) (hq : ∀ v, Φ v ⊢ A.post G c v) :
     wpStep S₀ d J₀ (fun a => pwp S₀ d J₁ ⊥ a.1 a.2.1 a.2.2) (E, A.expr c, Φ) ⊢
@@ -340,7 +340,7 @@ known claim of `A'` (`hJ`). It links a lower library that runs the code of the l
 theorem known_le_known {C' : Type _}
     {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val} {c' : C'}
     (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
-    (hw : ∀ G', A'.Global S' J' G' → SubWorld S (A.dec (A.known S J)) S' (A'.dec G'))
+    (hw : ∀ G', A'.Global S' J' G' → FUpdLe S (A.dec (A.known S J)) S' (A'.dec G'))
     (hJ : ∀ G', A'.Global S' J' G' →
       J ≤ CallSpec.family (A'.known S' J') (A'.runOne G') ∪ J')
     (hpost : ∀ G', A'.Global S' J' G' → ∀ v, A.post (A.known S J) c v ⊢ A'.post G' c' v) :
