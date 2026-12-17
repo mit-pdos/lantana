@@ -220,8 +220,8 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, HU⟩
   rw [eraSpec_layer_secHalts]
   iapply wpThreadAt_fupd
-  imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
-    ⟨instr_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
+  imod Budget.pay (.seq instructionCost (.seq (.call flagWaitDepth) (.call exitDepth)))
+    ⟨instructionCost_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨Hj, HU⟩
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨Hw, Hex⟩
   imodintro

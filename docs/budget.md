@@ -557,20 +557,21 @@ A hart's instruction ends at a `jump`, its boundary, and the caller pays the bou
 large unit `hartLarge` of each obligation of the bill (`docs/toymach.md`, §6). The budgeted rules
 write that payment as a cost (`Lantana/Budget/ToyMach/Rules.lean`).
 
-    def instr : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
-    theorem instr_below (d : Depth) : instr.Below d
-    theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge
+    def instructionCost : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
+    theorem instructionCost_below (d : Depth) : instructionCost.Below d
+    theorem paid_instructionCost :
+        Budget.paid (PROP := PROP) B L instructionCost ⊢ |==> Obl.fuels B hartLarge
 
-Proved: `hartLarge ≤ instr.measure` (`hartLarge_le_instr`); the two measures differ in the order
-of one sum. `instr` has no call, so a unit of any depth pays it, and so does the gas of any
-block. The boundary has two forms.
+Proved: `hartLarge ≤ instructionCost.measure` (`hartLarge_le_instructionCost`); the two measures
+differ in the order of one sum. `instructionCost` has no call, so a unit of any depth pays it, and
+so does the gas of any block. The boundary has two forms.
 
     theorem wpHartAt_jump_paid {l : Label} :
-        Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
+        Budget.paid B L instructionCost ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
           wpHartAt γs g h i c B (.jump l) rh gh
-    theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
+    theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (boundaries l : Measure) < μ) :
         Budget.gas B L d μ ⊢@{PROP}
-          (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
+          (Budget.gas B L d (boundaries l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
           wpHartAt γs g h i c B (.jump l) rh gh
 
 Both conclude at the coinduction hypotheses `⟨rh, gh⟩` and ask for the code at `l` at
@@ -627,8 +628,8 @@ the hart at the exit, at any counts. So a caller pays the unit of the callee and
 what the code after the callee needs. `secondary_spec` pays one instruction and two calls from
 the unit of its promise.
 
-    imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
-      ⟨instr_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
+    imod Budget.pay (.seq instructionCost (.seq (.call flagWaitDepth) (.call exitDepth)))
+      ⟨instructionCost_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
 
 ### A wait in a block
 
@@ -728,7 +729,7 @@ column are under `Lantana/ToyMach/`, those of the last under `Lantana/Budget/Toy
 | `power_spec`, `toy_start` (`System/Programs.lean`) | no measure in the statements; `power_spec` is `power_spec_of_threads` at the three reserves | the same names (`System/Programs.lean`): `power_spec_of_threads` at the units of the three depths, and `toy_start_of_power` |
 | `lapFuels`, `lapMeasure`, `lapPackage` and their nine lemmas (`RulesAt.lean`) | the fuel of a lap, counted by hand | none; the gas of the core takes their place (`Budget.enter_wait_gas`, `Budget.gas_wait_ind`, `Budget.gas_fair_ind`) |
 | `wpHartAt_lift_moves`, `wpDevAt_lift_moves`, `wpHartAt_lift` (`BaseLemmas.lean`, `RulesAt.lean`) | the payment of a step, `Obl.fuels B hartLarge` or `Obl.fuels B ℵ` unless the step lands below | none; the rules of `RulesAt.lean` are proved from them, and no proof about a thread applies them |
-| `hartUnit`, `hartLarge`, `Covers`, `hartPackage_fill`, `hartPackage_release`, `hartPackage_refill`, `hartRank_below`, `hartRank_large`, `hartRank_step` (`Ledger.lean`) | the ledger's entry of a hart | none; they are the ledger's side, and `paid_instr` is where the budgeted rules meet `hartLarge` (`Rules.lean`) |
+| `hartUnit`, `hartLarge`, `Covers`, `hartPackage_fill`, `hartPackage_release`, `hartPackage_refill`, `fuels_hartUnit_mul_of_below`, `fuels_hartUnit_mul_of_hartLarge`, `fuels_hartUnit_mul_step` (`Ledger.lean`) | the ledger's entry of a hart | none; they are the ledger's side, and `paid_instructionCost` is where the budgeted rules meet `hartLarge` (`Rules.lean`) |
 
 `toy_theorem`, `toy_theorem_of_strongFair` and `toy_corollary` name no measure. They are proved
 again from the start of the proofs with units (`Budgeted.toy_start`), with the statements of the
@@ -755,8 +756,8 @@ power thread's loop with units of any depths.
 The rules of `Lantana/ToyMach/RulesAt.lean` ask raw fuel, `Obl.fuels B hartLarge` and
 `Obl.fuels B ℵ`. They are the machine's own rules, as `lwp_load` asks `Obl.fuels G 1` in
 HeapLang, and the rules of this section wrap them. Three statements of `Rules.lean` name a
-measure for that reason: `paid_instr` and `hartLarge_le_instr` name `hartLarge`, and
-`wpHartAt_jump_gas` takes the size of a gas, as `Budget.gas_pay` does.
+measure for that reason: `paid_instructionCost` and `hartLarge_le_instructionCost` name
+`hartLarge`, and `wpHartAt_jump_gas` takes the size of a gas, as `Budget.gas_pay` does.
 
 A wait on a fairness witness holds `Fair.fuels kw α ∅`: the witness's budget `α` and the empty
 package, as the core's `Budget.paid_fair_ind` asks.

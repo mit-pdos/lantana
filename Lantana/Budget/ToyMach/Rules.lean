@@ -9,10 +9,10 @@ public import Lantana.ToyMach.RulesAt
 
 /-! # ToyMach with units: the rules
 
-`instr` is the cost of one instruction of a hart, which a unit of any depth pays; a paid
-instruction gives a hart's large unit. `rank` ranks a label by its place in its block, and a
-boundary takes one instruction from the gas of the block (by the tactic `gas_jump`) or one that is
-paid. The device's rules take a paid `.large`, and an obligation can be made with a cost paid at
+`instructionCost` is the cost of one instruction of a hart, which a unit of any depth pays; a paid
+instruction gives a hart's large unit. `boundaries` ranks a label by its place in its block, and
+a boundary takes one instruction from the gas of the block (by the tactic `gas_jump`) or one that
+is paid. The device's rules take a paid `.large`, and an obligation can be made with a cost paid at
 its own layer. See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -33,12 +33,12 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-- The cost of one instruction of a hart: what its boundary takes for each obligation of the
 bill. -/
-def instr : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
+def instructionCost : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
 
 /-- An instruction calls nothing, so a unit of any depth pays it. -/
-theorem instr_below (d : Depth) : instr.Below d := ⟨trivial, trivial⟩
+theorem instructionCost_below (d : Depth) : instructionCost.Below d := ⟨trivial, trivial⟩
 
-theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
+theorem hartLarge_le_instructionCost : hartLarge ≤ instructionCost.measure := fun ℓ => by
   change Measure.rep ℓ ((1 + 1 * ▽) * ℵ + (1 + 1 * ▽)) ≤
     Measure.rep ℓ ((((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)) * ℵ +
       (((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)))
@@ -48,8 +48,9 @@ theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
 
 omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
   [TemporalInterp_gen Expr State Event PROP] in
-theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge :=
-  (Budget.fund_mono hartLarge_le_instr).trans (BIUpdate.mono (Budget.fund_fuels _))
+theorem paid_instructionCost :
+    Budget.paid (PROP := PROP) B L instructionCost ⊢ |==> Obl.fuels B hartLarge :=
+  (Budget.fund_mono hartLarge_le_instructionCost).trans (BIUpdate.mono (Budget.fund_fuels _))
 
 /-! ## The rank of a label -/
 
@@ -78,11 +79,11 @@ macro "rank_lt" : tactic =>
 /-- A boundary, paid: `jump l` takes one paid instruction, and the hart continues with the code at
 `l`. -/
 theorem wpHartAt_jump_paid {l : Label} :
-    Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
+    Budget.paid B L instructionCost ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HP K
   iapply wpThreadAt_fupd
-  imod paid_instr $$ HP with Hf
+  imod paid_instructionCost $$ HP with Hf
   imodintro
   iapply wpHartAt_jump $$ Hf K
 
@@ -94,7 +95,7 @@ theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < 
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HG K
   iapply wpThreadAt_fupd
-  imod Budget.gas_pay hl instr (instr_below d) $$ HG with ⟨HG, HP⟩
+  imod Budget.gas_pay hl instructionCost (instructionCost_below d) $$ HG with ⟨HG, HP⟩
   imodintro
   iapply wpHartAt_jump_paid $$ HP
   iapply K $$ HG
