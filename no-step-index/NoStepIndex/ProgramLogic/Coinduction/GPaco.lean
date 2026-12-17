@@ -44,7 +44,7 @@ theorem pgfp_unfold (hF : Monotone F) (r : L) : pgfp F r = F (r ⊔ pgfp F r) :=
 theorem pgfp_monotone (hF : Monotone F) : Monotone (pgfp F) :=
   fun _ _ h => gfp_mono fun _ => hF (sup_le_sup_right h)
 
-theorem pgfp_mono {G : L → L} {r : L} (h : ∀ x, F x ≤ G x) : pgfp F r ≤ pgfp G r :=
+theorem pgfp_mono {F' : L → L} {r : L} (h : ∀ x, F x ≤ F' x) : pgfp F r ≤ pgfp F' r :=
   sSup_le fun _ hx => le_sSup (le_trans hx (h _))
 
 end Paco
@@ -79,7 +79,7 @@ theorem rclo_mono {clo' : L → L} (hclo' : Monotone clo') (h : ∀ x, clo x ≤
 
 end RClo
 
-/-! ## The judgment -/
+/-! ## Generalized parameterized coinduction -/
 
 section GPaco
 variable {F F' clo : L → L} {r r' g g' l : L}
@@ -274,7 +274,7 @@ end Compatible
 
 /-! ## Simulation along an adjunction
 
-A judgment carried to another complete lattice along a map `ρ` with a right adjoint `ρ'` that maps
+A `gpaco` carried to another complete lattice along a map `ρ` with a right adjoint `ρ'` that maps
 the closure `clo₁` into `clo₂`: into another language, another type of propositions, or along a map
 of families. -/
 
@@ -283,10 +283,10 @@ variable {L₁ L₂ : Type _} [CompleteLattice L₁] [CompleteLattice L₂] {F�
   {F₂ clo₂ : L₂ → L₂} {ρ : L₁ → L₂} {ρ' : L₂ → L₁} {r₁ g₁ : L₁} {r₂ g₂ : L₂}
 
 theorem rclo_le_of_adjoint (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo₂ : Monotone clo₂)
-    (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x)) {y : L₁} {Z : L₂} (hZ : clo₂ Z ≤ Z) (hy : y ≤ ρ' Z) :
-    rclo clo₁ y ≤ ρ' Z :=
-  rclo_ind hy <| (hρ _ Z).1 <|
-    le_trans (hclo _) (le_trans (hclo₂ ((hρ _ _).2 (le_refl _))) hZ)
+    (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x)) {y : L₁} {z : L₂} (hz : clo₂ z ≤ z) (hy : y ≤ ρ' z) :
+    rclo clo₁ y ≤ ρ' z :=
+  rclo_ind hy <| (hρ _ z).1 <|
+    le_trans (hclo _) (le_trans (hclo₂ ((hρ _ _).2 (le_refl _))) hz)
 
 /-- Simulation between two `gpaco`s: if `ρ` maps `clo₁` into `clo₂` (`hclo`) and one step of `F₁`
 from any `x` into `gpaco F₂ clo₂ r₂ (ρ x)` (`hstep`), the image of `gpaco F₁ clo₁ r₁ g₁` is below
@@ -319,9 +319,9 @@ theorem gpaco_bot_le_rclo_step {F clo : L → L} (hF : Monotone F) :
   le_trans (gpaco_unfold hF) <| rclo_monotone <|
     sup_le (hF (gupaco_monotone hF (sup_le (bot_le _) (bot_le _)))) (bot_le _)
 
-/-- Simulation from a `gpaco` at the empty hypotheses: the image of `P = gpaco F₁ clo₁ ⊥ ⊥` is below
-`gpaco F₂ clo₂ r₂ g₂` if the image of one step from `P` is below `gpaco F₂ clo₂ r₂ g'` for every
-`g' ≥ g₂` that contains the image of `P`. No compatibility of `clo₁` with `F₁` is asked. -/
+/-- Simulation from a `gpaco` at the empty hypotheses: the image of `x = gpaco F₁ clo₁ ⊥ ⊥` is below
+`gpaco F₂ clo₂ r₂ g₂` if the image of one step from `x` is below `gpaco F₂ clo₂ r₂ g'` for every
+`g' ≥ g₂` that contains the image of `x`. No compatibility of `clo₁` with `F₁` is asked. -/
 theorem gpaco_bot_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
     (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
     (h : ∀ g', g₂ ≤ g' → ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ g' →
@@ -344,10 +344,10 @@ theorem gpaco_le_gpaco (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ 
     (hr : r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : g₁ ≤ g₂) : gpaco F₁ clo₁ r₁ g₁ ≤ gpaco F₂ clo₂ r₂ g₂ :=
   gpaco_sim (ρ := fun x => x) (ρ' := fun x => x) hF₁ hF₂ hclo₂ (fun _ _ => .rfl) hclo hstep hr hg
 
-/-- The closing theorem (`gpaco_bot_sim` at the identity): if one step of `F` from the judgment of
-`F` is a judgment of `F₀` under every guarded hypothesis that contains the judgment of `F`, the
-judgment of `F` is one of `F₀`. The closure need not be compatible with the step. It closes a call
-specification (`CallSpec.pwp_close`). -/
+/-- The closing theorem (`gpaco_bot_sim` at the identity): if one step of `F` from
+`gpaco F clo ⊥ ⊥` is below `gpaco F₀ clo ⊥ g` for every guarded hypothesis `g` that contains
+`gpaco F clo ⊥ ⊥`, then `gpaco F clo ⊥ ⊥` is below `gpaco F₀ clo ⊥ ⊥`. The closure need not be
+compatible with the step. It closes a call specification (`CallSpec.pwp_close`). -/
 theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : L → L} (hF : Monotone F)
     (hF₀ : Monotone F₀) (hclo : Monotone clo)
     (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
