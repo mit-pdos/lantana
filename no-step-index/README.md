@@ -448,7 +448,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    `Examples/ProgramLogic/Formula/NativeLeaves.lean`). A mask map reads the mask codes of the
    libraries that need masks (`MaskMap.ground`). A theory is the slot type of the asks, the
    table of their fragments and that of their validities, the slots `⟨slot, rfl⟩`, the
-   installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting, by cases on the slot: 27
+   installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting, by cases on the slot: 29
    lines of code for the calls and the stored updates (`Formula.MixedWorld.theory`); the theory of
    one fragment alone is `Theory.single`, and `callsTheory` for the calls alone. The calls are
    installed against an ambient call specification `J`, and the installation determines the mask
@@ -462,7 +462,11 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    it at the end by `CallSpec.pwp_close`. `Theory.above` makes the level of a higher rank above
    what a theory knows (`Formula.ImportReader.level1`), and `Level.above` above any knowledge that
    fits. HeapLang's program parameters fit at the least rank (`heapLangProgramRank`), and instance
-   search finds `RankLe Rank.zero (Rank.succ 0)`, the side condition of a level of rank `0`.
+   search finds `RankLe Rank.zero (Rank.succ 0)`, the side condition of a level of rank `0`. A
+   concrete world declares the algebras of its base and of its ghost state once, as scoped
+   instances at a high priority (`Formula.World.baseAlg`, `Formula.World.ghostAlg`), since the
+   type of every carrier mentions them and elaboration searches them at each mention; a client
+   activates them by `open` or `open scoped` of the world.
 4. **Replacement by composition.** One rule of `Moves` per connective (`Model/Logic/Polarity.lean`).
    The meaning of a code is made of connectives, so the rules apply to it as they are. A predicate
    that moves goes from a knowledge to the same with the claims of one fragment replaced, given

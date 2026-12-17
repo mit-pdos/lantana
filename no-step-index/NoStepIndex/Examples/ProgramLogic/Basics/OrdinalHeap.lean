@@ -20,6 +20,9 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Ordinals Ordinals.Ordinal
 
+/-- The algebra of the base of these worlds; the type of every carrier mentions it. -/
+scoped instance (priority := high) baseAlg : UCMRA (HeapBase Unit) := inferInstance
+
 /-- The propositions of the heap model at the ordinal ranks, for ghost state `GF` on `Type 1`. -/
 abbrev WProp (GF : Type 1 → Type 1)
     [∀ X, UCMRA (GF X)] : Type 1 := IProp Ordinal.{0} (HeapBase Unit) GF

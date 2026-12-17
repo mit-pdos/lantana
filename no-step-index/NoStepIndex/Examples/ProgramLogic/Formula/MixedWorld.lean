@@ -9,12 +9,13 @@ slots of the asks, over the node signature, the base and the masks of
 `Examples/ProgramLogic/Formula/World.lean`. One mask map reads the mask codes of both libraries,
 and one theory against the empty ambient call specification gives one knowledge to the claims of
 both; the installations are found by instance search, and rank inference sees through the decoder
-at what is known. A user writes 27 lines of code. 19 are the claims: the slot type (3), the table
+at what is known. A user writes 29 lines of code. 19 are the claims: the slot type (3), the table
 of fragments and the ask signature (4), the slots `⟨slot, rfl⟩` (2), the table of validities and
 the theory (4), the installations `⟨⟨rfl⟩⟩` (2) and the instance that the theory preserves
 fitting, by cases on the slot (4). 7 are the level, which depends on the ask signature: the ghost
-state, the algebras of the nodes, the level and the installations of the nodes. 1 is the mask map.
-The rest are abbreviations and tests. See `docs/two-foundations.md` §5. -/
+state, the algebras of the nodes, the level and the installations of the nodes. 2 are the
+algebras of the base and of the ghost state, as instances of the world. 1 is the mask map. The
+rest are abbreviations and tests. See `docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -51,6 +52,12 @@ abbrev U : Type 1 → Type 1 := Form nodes asks
 
 /-- The ghost state: invariants whose labels are formulas. -/
 abbrev GF : Type 1 → Type 1 := Over U RegF
+
+/-- The algebra of the base of this world; the type of every carrier mentions it. -/
+scoped instance (priority := high) baseAlg : UCMRA Base := inferInstance
+
+/-- The algebra of the ghost state of this world; the type of every carrier mentions it. -/
+scoped instance (priority := high) ghostAlg (X : Type 1) : UCMRA (GF X) := inferInstance
 
 /-- The propositions of the world. -/
 abbrev WProp : Type 1 := IProp Ordinal.{0} Base GF
