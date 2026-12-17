@@ -106,9 +106,9 @@ FOUNDATIONS = {
     # Libraries verified apart.  The contracts, the registration rule, the facade, the client and
     # the providers with the bodies of their callbacks import only the contracts and the tactics
     # of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.  The queue
-    # library uses ranks, and its task queue of known claims both.  The queue by knowledge, on the
-    # formula world, with its registration rule, its links and the pair of callbacks registered
-    # on it, uses both.
+    # library, its task queue included, uses ranks.  The queue by knowledge, on the formula
+    # world, with its registration rule, its links and the pair of callbacks registered on it,
+    # uses both.
     "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Registration": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Facade": "common",
@@ -121,7 +121,7 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Programs": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue": "combined",
+    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",

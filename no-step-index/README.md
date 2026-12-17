@@ -347,8 +347,8 @@ The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/Prog
   gives the claim exactly when the claim holds from nothing.
 - `Formula.PlainNotKnownTask.not_known_of_plain`: the plain weakest precondition does not give
   the known claim of a task whose β-redex takes a step on every heap either.
-- `Formula.PlainNotKnownTask.not_isTask_of_closedWp`: the same at the queue: its closed judgment
-  of the call does not give its task.
+- `Formula.PlainNotKnownTask.not_isTask_of_wp`: the same at the queue: the weakest precondition
+  of the call at what is known does not give its task.
 - `Formula.PlainNotKnownTask.ne_plain`: in the formula world, no knowledge equals at the call
   claims its plain weakest preconditions.
 - `Formula.PlainNotKnownTask.ne_valid`: in the formula world, no knowledge equals its validity.

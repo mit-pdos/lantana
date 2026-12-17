@@ -15,7 +15,7 @@ handle is allocated from a cell (`handle_inhabited`). So no rule turns the plain
 precondition of a task into its known claim, no knowledge equals at the call claims its plain
 weakest preconditions, and none equals its validity. A limit of `docs/two-foundations.md` §5.
 
-Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_closedWp`, `ne_valid` -/
+Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_wp`, `ne_valid` -/
 
 noncomputable section
 
@@ -162,10 +162,10 @@ theorem not_known_of_handle : ¬(handle (readTask x) ⊢ World.known (readTask x
 theorem not_known_of_plain : ¬(plain (readTask x) ⊢ World.known (readTask x)) :=
   not_plain_entails x _ (theory.known_plain _)
 
-/-- The queue's closed judgment of the call does not give the queue's task. -/
-theorem not_isTask_of_closedWp :
-    ¬(Modules.Queue.closedWp (readCall x) (fun _ => iprop(True)) ⊢
-      Modules.Queue.isTask World.known (reader x) hl_val(#())) :=
+/-- The weakest precondition of the call at what is known does not give the queue's task. -/
+theorem not_isTask_of_wp :
+    ¬(theory.wp full (readCall x) (fun _ => iprop(True)) ⊢
+      Modules.Queue.isTask level World.known (reader x) hl_val(#())) :=
   not_known_of_plain x
 
 /-- No negative elimination by the plain weakest precondition of the task. -/
