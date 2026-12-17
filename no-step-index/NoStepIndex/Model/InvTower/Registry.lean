@@ -246,6 +246,9 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
 
 variable {r : I} {i : Name} {k : IName I} {c : Label I B GF U} {E S A : NSet (IName I)}
 
+theorem tag_eq :
+    Registry.tag (PROP := IProp I B GF) k c = iprop(⌜c.1 = k.1⌝ ∧ tagAt c.1 k.2 c.2) := rfl
+
 theorem tag_mk {x : LabelAt B GF U r} :
     Registry.tag (PROP := IProp I B GF) (r, i) ⟨r, x⟩ ⊣⊢ tagAt r i x :=
   ⟨and_elim_r, and_intro (pure_intro rfl) .rfl⟩
@@ -283,22 +286,12 @@ def initW (b : B) (S : NSet (IName I)) : World I B GF :=
     World.ghostIn (F := Over U RegF) (enAt S))
 
 theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S : World I B GF) := by
-  unfold initW
-  rw [World.ghostIn_op]
-  refine ⟨?_, fun r => ?_⟩
-  · change ✓ (b • unit)
-    rw [unit_right_id]; exact hb
-  · rw [World.op_snd]
-    change ✓ (unit • Component.inj (B := GF (Carrier B GF r))
-      ((pendAt S NSet.empty r : RegF (LabelAt B GF U r)) • (enAt S r : RegF (LabelAt B GF U r))))
-    rw [unit_left_id]
-    refine Component.valid_inj_iff.2 fun i => ?_
-    change ✓ ((pendAt S NSet.empty r : RegF (LabelAt B GF U r)) i •
-      (enAt S r : RegF (LabelAt B GF U r)) i)
-    rw [pendAt, enAt, Cells.pend_apply, Cells.en_apply]
-    by_cases hS : S (r, i)
-    · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
-    · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
+  rw [initW, World.ghostIn_op, World.base_op_ghostIn_valid_iff]
+  refine ⟨hb, fun r i => ?_⟩
+  rw [DiscreteFun.op_apply, pendAt, enAt, Cells.pend_apply, Cells.en_apply]
+  by_cases hS : S (r, i)
+  · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
+  · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
 
 theorem initial_ownBase {b : B} {S : NSet (IName I)} (hb : ✓ b) :
     Initial S (ownBase b : IProp I B GF) :=

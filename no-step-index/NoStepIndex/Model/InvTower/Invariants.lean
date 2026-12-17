@@ -200,7 +200,7 @@ end Native
 /-! ## Handles and floors -/
 
 theorem invAt_of_tagAt {i : Name} (hi : N i) : tagAt r i x ⊢ invAt N r x := by
-  unfold invAt inv
+  rw [invAt, inv_eq]
   iintro #H
   iexists (r, i)
   isplitr
@@ -213,7 +213,7 @@ theorem invAt_holds_cell {i : Name} (hi : N i) : (invAt N r x).holds (World.tagP
 /-- Storing a handle as its floor at the rank of its label is possible and useless. -/
 theorem floor_invAt : floor r (invAt N r x) ⊢ iprop(False) := by
   refine floor_of_entails_exists_tag ?_
-  unfold invAt inv
+  rw [invAt, inv_eq]
   iintro ⟨%k, %hk, #Ht⟩
   iexists k, _
   isplit
@@ -225,9 +225,10 @@ world of its tag and not at the unit world. -/
 theorem not_fits_invAt (hN : ∃ i, N i) : ¬Fits r (invAt N r x) := by
   obtain ⟨i, hi⟩ := hN
   refine not_fits_of_point (invAt_holds_cell hi) fun hu => ?_
+  rw [invAt, inv_eq] at hu
   obtain ⟨k, hk⟩ := Pred.exists_holds.mp hu
-  have h : iprop(⌜nspace r N k⌝ ∗ tag k ⟨r, x⟩) ⊢ tagAt r k.2 x := sep_elim_right.trans and_elim_r
-  exact tagAt_not_holds_unit (h _ hk)
+  rw [tag_eq] at hk
+  exact tagAt_not_holds_unit ((sep_elim_right.trans and_elim_r : _ ⊢ tagAt r k.2 x) _ hk)
 
 end NoStepIndex
 

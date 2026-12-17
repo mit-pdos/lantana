@@ -103,6 +103,13 @@ theorem ghostIn_valid_iff {f : (r : I) → F (Carrier B GF r)} :
   ⟨fun h r => Component.valid_inj_iff.1 (h.2 r),
     fun h => ⟨unit_valid, fun r => Component.valid_inj_iff.2 (h r)⟩⟩
 
+theorem base_op_ghostIn_valid_iff {b : B} {f : (r : I) → F (Carrier B GF r)} :
+    ✓ (base b • ghostIn f : World I B GF) ↔ ✓ b ∧ ∀ r, ✓ f r := by
+  have e : (base b • ghostIn f : World I B GF) = (b, fun r => Component.inj (f r)) :=
+    Prod.ext unit_right_id (funext fun _ => unit_left_id)
+  rw [e]
+  exact and_congr_right fun _ => forall_congr' fun _ => Component.valid_inj_iff
+
 theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g r • a)
     (hs : ∀ s, s ≠ r → f s = g s) :
     (ghostIn f : World I B GF) = ghostIn g • point r (Component.inj a) := by

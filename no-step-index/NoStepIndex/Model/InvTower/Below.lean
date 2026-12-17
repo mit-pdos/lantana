@@ -60,9 +60,9 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
   obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
   subst hkr
+  rw [tag_eq] at ht
   obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
   obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  change s = k.1 at e
   subst e
   exact (tagAt_not_holds_sect ho).elim
 
