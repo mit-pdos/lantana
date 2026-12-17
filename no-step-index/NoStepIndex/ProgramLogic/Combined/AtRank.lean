@@ -3,12 +3,12 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 import NoStepIndex.Model.Combined.KnownFits
 
-/-! # Knowledge at a level of the tower
+/-! # Knowledge at a rank of the tower
 
-How claims about code meet the stratified model. The model contributes storage: for a validity that
-fits at a rank `b` at the knowledges that fit at `b`, what is known fits at `b` (`fits_known`,
+How claims about programs meet the stratified model. The model contributes storage: for a validity
+that fits at a rank `b` at the knowledges that fit at `b`, what is known fits at `b` (`fits_known`,
 `Model/Combined/KnownFits.lean`), and a proposition that fits at `Rank.succ r` can be the meaning of
-a label of rank `r`. A family of claims is at the level `b` (`Claims.AtRank`) when its masks lie
+a label of rank `r`. A family of claims is at the rank `b` (`Claims.AtRank`) when its masks lie
 below `b` and, at every knowledge that fits at `b`, world satisfaction over the names below `b`,
 the postconditions and the program parameters fit at `b`. Then validity against an ambient call
 specification that preserves fitting at `b` fits at `b`, and so does what is known. A weakest
@@ -37,9 +37,9 @@ variable {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C}
 
 namespace Claims
 
-/-! ## Claims at a level -/
+/-! ## Claims at a rank -/
 
-/-- The family of claims `A` is at the level `b`: its masks lie below `b`, and at every knowledge
+/-- The family of claims `A` is at the rank `b`: its masks lie below `b`, and at every knowledge
 that fits at `b`, world satisfaction over the names below `b`, the postconditions and the program
 parameters fit at `b`. -/
 structure AtRank (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C) (b : I) :
@@ -61,20 +61,20 @@ with `J`. -/
 theorem AtRank.fits_valid [J.PreservesFits b] (hA : A.AtRank b) (hG : FitsAll b G) :
     FitsAll b (A.valid (below b) J G) := fun c => by
   have hw := hA.fits_wsat G hG
-  have hrun : (A.licence G).PreservesFits b := ⟨fun X _ E e Q hQ => by
+  have hrun : (A.licence G).PreservesFits b := ⟨fun W _ E e Q hQ => by
     rw [licence_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.fits_post G hG c v).wand (hQ.2 v)))⟩
   exact fits_wpStep hw (NSet.Subset.refl _) hA.fits_stateInterp hA.fits_forkPost ‹_› _
     (fun a ha => fits_pwp hw (NSet.Subset.refl _) hA.fits_stateInterp hA.fits_forkPost
-      (CallSpec.PreservesFits.union (hC := hrun)) ha.1 ha.2) _
+      (CallSpec.PreservesFits.union (hJ := hrun)) ha.1 ha.2) _
     ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
 theorem AtRank.fits_generated [J.PreservesFits b] (hA : A.AtRank b)
     (hG : A.Generated (below b) J G) : FitsAll b G :=
   NoStepIndex.fits_generated (fun _ h => hA.fits_valid h) hG
 
-/-- What is known of claims at the level `b`, over the names below `b`, fits at `b`. -/
+/-- What is known of claims at the rank `b`, over the names below `b`, fits at `b`. -/
 theorem AtRank.fits_known [J.PreservesFits b] (hA : A.AtRank b) :
     FitsAll b (A.known (below b) J) :=
   hA.fits_generated generated_known
@@ -102,7 +102,7 @@ theorem AtRank.fits_tgenerated (hA : A.AtRank b) (hG : A.TGenerated lt (below b)
     FitsAll b G :=
   NoStepIndex.fits_generated (fun _ h => hA.fits_tvalid h) hG
 
-/-- What is known of total correctness of claims at the level `b` fits at `b`. -/
+/-- What is known of total correctness of claims at the rank `b` fits at `b`. -/
 theorem AtRank.fits_tknown (hA : A.AtRank b) : FitsAll b (A.tknown lt (below b)) :=
   hA.fits_tgenerated Lattice.generated_known
 
