@@ -14,9 +14,9 @@ public import Lantana.BaseLogic.Ranks.ClosedWorld
 HeapLang's ghost state at a world, `HeapStateGS GF` (the heap and the thread map) and
 `HeapGS GF` (with the temporal layer at the levels of the world), the forms at a world of
 `HeapStateGS_gen` and `HeapGS_gen`; its cameras before allocation at a world, `HeapStateGpreS GF`,
-given at every world with native labels by those of its ghost signature; and the ranks of HeapLang's assertions: the token
-`threadExpr i C e` and the state interpretation own ghost state in the base, so they have the
-least rank. -/
+given at every world with native labels by those of its ghost signature; and the ranks of
+HeapLang's assertions: the token `threadExpr i C e` and the state interpretation own ghost state
+in the base, so they have the least rank. -/
 
 @[expose] public noncomputable section
 
