@@ -5,15 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.ToyMach.System.Programs
-public import Lantana.ToyMach.Liveness
-public import Lantana.ToyMach.System.World
+public import Lantana.ToyMach.System.Liveness
 
 /-! # ToyMach with units: the toy's theorem
 
 The toy's theorem (`toy_theorem`), its form under strong fairness (`toy_theorem_of_strongFair`)
-and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.System.Liveness`, from
-the start of the proofs with units (`toy_start`) at the closed world `ToyGF`, whose contents are
-stored at their ranks in the tower.
+and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.System.Liveness`:
+`ToyMach.toy_theorem_of_start` at the start of the proofs with units (`toy_start`), whose contents
+are stored at their ranks in the tower.
 See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -28,15 +27,8 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
-    noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
-    (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsOrOver)
-    (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
-      (TrProp.and_intro always_toySpec_external_subset_resvSafe
-        (TrProp.and_intro always_toySpec_external_subset_secHaltsOrOver
-          always_toySpec_external_subset_devPopsOrOver)))
-    τ hbeh hfair hhold hpos hinit toy_start
-  exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsOrOver hbeh h₅⟩
+    noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ :=
+  toy_theorem_of_start toy_start τ hbeh hfair hhold hpos hinit
 
 /-- The toy's theorem under strong fairness, as `ToyMach.toy_theorem_of_strongFair`, from the proofs
 with units. -/
@@ -57,5 +49,10 @@ theorem toy_corollary (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavio
     (hon : powerStaysOn τ) : (◇ₜ (secHaltsPlain ∧ₜ bytesPlain)) τ :=
   have ⟨_, _, _, h₄, h₅⟩ := toy_theorem τ hbeh hfair hhold hpos hinit
   eventually_plain_of_live h₄ h₅ hon
+
+/-- The three theorems state what the plain ones state. -/
+example : @toy_theorem = @ToyMach.toy_theorem := rfl
+example : @toy_theorem_of_strongFair = @ToyMach.toy_theorem_of_strongFair := rfl
+example : @toy_corollary = @ToyMach.toy_corollary := rfl
 
 end Lantana.ToyMach.Budgeted
