@@ -71,7 +71,7 @@ def lwp.mupdAt (i : ThreadId) (E : CoPset) (e : Expr) (X : PROP) : PROP :=
 
 section mupdAt
 
-variable {s : Stuckness} {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
+variable {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
 
 theorem lwp.mupdAt_wand :
     (X -∗ Y) ⊢ lwp.mupdAt i E e X -∗ lwp.mupdAt i E e Y := by
