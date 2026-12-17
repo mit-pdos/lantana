@@ -1,7 +1,7 @@
 # Two foundations, and how they combine
 
 *What the prototype `no-step-index/` is built on, where the two ideas meet, and what to expect
-from the code.*
+from the package.*
 
 The prototype is a higher-order concurrent separation logic with invariants, higher-order ghost
 state and a program logic, built **with no step index and no later modality**: the later that
@@ -17,7 +17,7 @@ They meet in one short theorem (§4). Sections 2 to 4 explain the two ideas and 
 combination. Section 5 is one layer above the combination: an open formula language for the
 contracts of a rank, which libraries verified apart share and extend with operations and with
 kinds of claims of their own. Section 6 says what to
-expect from the code and which files matter, and §7 is a glossary.
+expect from the package and which files matter, and §7 is a glossary.
 
 This document gives the intuitions, the main definitions and the statements. The proofs about
 knowledge are in `docs/consistent-knowledge.md`, and every file is listed in
@@ -123,8 +123,9 @@ is built into the world. The example to read is `Examples/Model/Foundations/Stor
 lines).
 
 **Ownership** (`Model/Logic/Own.lean`, `Model/Ghost/`). A library does not choose the algebra of
-the world. It asks that its own algebra `A` be a *component* of an algebra `M` of the world
-(`Component A M`): an injection that preserves composition and the unit, preserves and reflects
+the world. It asks that its own algebra `A` be a *component* of an algebra `B` of the world
+(`Component A B`):
+ an injection that preserves composition and the unit, preserves and reflects
 validity, reflects the order, and preserves updates and the elements that are their own core.
 An algebra is a component of itself and of a product that has it on either side, and a component
 of a component is one. `ownOf c a` owns the element `a` of a component `c`, and `ownNamed c γ a`
@@ -1442,7 +1443,7 @@ theory with the calls installed (`Modules.Queue.sendAt`).
   the claims of total correctness (`ProgramLogic/Knowledge/TotalClaims.lean`) have no library of
   claims.
 
-## 6. What to expect from the code
+## 6. What to expect from the package
 
 **Size.** 153 files and about 24,300 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
@@ -1455,7 +1456,7 @@ theorems for the reader.
 | `Model/` | 52 | 8,000 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
 | `ProgramLogic/` | 21 | 4,900 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 72 | 10,200 | tests, more than a third of the code. |
+| `Examples/` | 72 | 10,200 | tests, more than a third of the lines. |
 
 `NoStepIndex/Core.lean` imports the 80 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
@@ -1661,7 +1662,8 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | limit | a negative result, in a module named `…Limit` or `No…` |
 | the core | the modules that are not examples, imported by `NoStepIndex/Core.lean` |
 
-**Letters.** One letter per kind of object, in the code and here.
+**Letters.** One letter per kind of object, in the Lean files and here.
+
 
 | Kind | Letter |
 |---|---|
