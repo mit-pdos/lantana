@@ -291,8 +291,8 @@ queue.
 - `TicketLock2Client.ticketLockClient_liveness_safety`: a starvation-free ticket lock.
 - `TicketLock2IfaceClient.ticketLockClient_liveness_safety`: the same, against its specification.
 - `TicketLock2IfaceContended.contendedClient_liveness_safety`: two threads contend for the lock.
-- `Queue.release_progress`: every operation that takes the queue's lock releases it.
-- `TaskQueue.release_progress`: the same for the task queue.
+- `Queue.release_progress`: every operation that takes the queue's lock releases it; the task
+  queue's guarantee is its queue's (`TaskQueue.taskQueueTrSpec`).
 - `TaskQueueClient.liveness_safety`: a reentrant task in the task queue sets a flag.
 - `TaskQueueFlagStableClient.taskQueueClient_flag_stays`: the same over the stable flag.
 - `QueueProviders.liveness_safety`: the reentrant task, by the captures of its provider.

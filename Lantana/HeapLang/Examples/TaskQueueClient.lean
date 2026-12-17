@@ -477,7 +477,7 @@ def gMain (flagTr : Loc → TrProp (EventCfg Exp State Empty)) (i : ThreadId) :
 theorem gMain_external_subset (i : ThreadId) :
     gMain Flag.flagTrSpec i ⊆ (rMain i ∧ₜ rQueue) := by
   intro τ ⟨hr, ⟨m, hm, ⟨⟨x, hx⟩, ⟨ql, hq⟩⟩, hbef⟩, _⟩
-  obtain ⟨-, -, next, curr, -, hrp⟩ := TaskQueue.release_progress ql _ hq
+  obtain ⟨-, -, next, curr, -, hrp⟩ := Queue.release_progress ql _ hq
   exact ⟨⟨hr, m, hm, ⟨x, Flag.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
 

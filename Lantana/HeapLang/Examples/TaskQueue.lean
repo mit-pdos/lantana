@@ -541,8 +541,8 @@ every task runs is expressed by obligations. -/
 
 section Guarantee
 
-/-- The guarantee of a task queue: that of its queue. -/
-def taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) := queueTrSpec ql
+/-- The guarantee of a task queue: that of its queue (so `Queue.release_progress` applies). -/
+abbrev taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) := queueTrSpec ql
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
@@ -557,14 +557,5 @@ instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : Queu
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isTaskQueueOf r X ql γ ℓ⟩
 
 end Guarantee
-
-/-! ## Progress of the task queue's lock, at the level of traces -/
-
-/-- Every `putTask` or `runTask` that takes the queue's lock eventually releases it. -/
-theorem release_progress (ql : Val) (τ : Trace (EventCfg Exp State Empty))
-    (h : taskQueueTrSpec ql τ) :
-    ∃ lhptr ltptr next curr : Loc,
-      ql = vQueue lhptr ltptr (vLock next curr) ∧ releaseProgress next curr τ :=
-  Queue.release_progress ql τ h
 
 end Lantana.HeapLang.Examples.TaskQueue

@@ -53,7 +53,6 @@ def mainTheorems : Array Name := #[
   `Lantana.HeapLang.Examples.TicketLock2IfaceClient.ticketLockClient_liveness_safety,
   `Lantana.HeapLang.Examples.TicketLock2IfaceContended.contendedClient_liveness_safety,
   `Lantana.HeapLang.Examples.Queue.release_progress,
-  `Lantana.HeapLang.Examples.TaskQueue.release_progress,
   `Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety,
   `Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays,
   `Lantana.HeapLang.Examples.QueueProviders.liveness_safety,
