@@ -74,6 +74,7 @@ variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 def oblAssigned (k : OblId) (q : Qp) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k q.half)
 
+/-- The obligation `k` is discharged, as the user sees it (persistent). -/
 def oblDischarged (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.discharged k)
 
@@ -81,6 +82,8 @@ def oblDischarged (k : OblId) : PROP :=
 def oblFuelVal (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OSat.fuel k α)
 
+/-- Fuel `μ` of `k` at layer `ℓ`, as the user sees it: the model fuel `modelFuel ℓ μ`, in which
+each unit of `μ` carries an extra `▽`. -/
 def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP :=
   oblFuelVal k (modelFuel ℓ μ)
 
@@ -88,9 +91,11 @@ def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP :=
 def oblShare (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
+/-- The bound of the witness of `k` is the model fuel `α` (persistent). -/
 def witBoundVal [OWitGS_gen G] (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.bound k α)
 
+/-- `a` credits of the witness of `k`, as model fuel. -/
 def witCred [OWitGS_gen G] (k : OblId) (a : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.cred k a)
 

@@ -53,9 +53,13 @@ structure OblNames where
 /-- The ghost state of obligations that a world provides: the state map, the name map, and the
 per-obligation cameras of the bound and of the bank (in `Type 2`). -/
 class OSatGpreS_gen (G : GSig) where
+  /-- The camera of the state map. -/
   [stateG : GhostMapG_gen G OblId Bool OblMap]
+  /-- The camera of the name map. -/
   [namesG : GhostMapG_gen G OblId OblNames OblMap]
+  /-- The camera of the agreed bound of one obligation. -/
   boundG : Ghost.ElemG G (Agree (DiscreteO Fuel))
+  /-- The camera of the fuel and the debt of one obligation. -/
   bankG : Ghost.ElemG G (Bank Fuel)
 
 attribute [reducible, instance] OSatGpreS_gen.stateG OSatGpreS_gen.namesG OSatGpreS_gen.boundG

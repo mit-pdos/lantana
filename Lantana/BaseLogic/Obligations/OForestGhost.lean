@@ -25,7 +25,9 @@ open Ordinals Ordinal
 
 /-- The status of a thread in the status ghost map. -/
 inductive ThreadStatus where
+  /-- The thread runs. -/
   | running
+  /-- The thread has terminated. -/
   | done
   deriving DecidableEq
 
@@ -34,8 +36,11 @@ abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
 /-- The ghost state of the forest that a world provides: the children, status and bill maps. -/
 class OForestGpreS_gen (G : GSig) where
+  /-- The camera of the children map. -/
   [kidsG : GhostMapG_gen G Parent OblIds ParentMap]
+  /-- The camera of the status map. -/
   [statusG : GhostMapG_gen G ThreadId ThreadStatus ThreadMap]
+  /-- The camera of the bill map. -/
   [billG : GhostMapG_gen G ThreadId OblIds ThreadMap]
 
 attribute [reducible, instance] OForestGpreS_gen.kidsG OForestGpreS_gen.statusG

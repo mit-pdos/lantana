@@ -20,7 +20,9 @@ namespace Lantana
 
 /-- A trace: a position in an infinite sequence of configurations. -/
 structure Trace (C : Type) where
+  /-- The current position. -/
   pos : Nat
+  /-- The configurations, at every position. -/
   seq : Nat → C
 
 namespace Trace

@@ -33,8 +33,11 @@ open Agree Auth BigSepM Excl Heap NoStepIndex
 
 universe u
 
+/-- The namespace of the invariant `invHeapInv`. -/
 def invHeapN : Namespace := nroot.@"inv_heap"
 
+/-- The camera of the invariant heap: at each location, an exclusive value (or none) and the
+agreed predicate on its values. -/
 abbrev InvHeapMapUR (V : Type _) (H : Type _ → Type _) : Type _ :=
   H (Option (Excl (DiscreteO V)) × Agree (DiscreteO (V → Prop)))
 
@@ -42,6 +45,7 @@ section toInvHeap
 
 variable {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
+/-- The element of the camera for a heap of values with their predicates. -/
 def toInvHeap (h : H (V × (V → Prop))) : InvHeapMapUR V H :=
   map (fun p => (some (.excl ⟨p.1⟩), toAgree ⟨p.2⟩)) h
 
@@ -86,15 +90,19 @@ theorem toInvHeap_insert [DecidableEq L] (l : L) (v : V) (I : V → Prop) (h : H
 
 end toInvHeap
 
+/-- The ghost state of the invariant heap that a world provides. -/
 class InvHeapGpreS_gen (L V : Type _) (G : GSig.{u}) (H : outParam <| Type _ → Type _)
     [LawfulFiniteMap H L] where
+  /-- The authoritative camera of the invariant heap. -/
   invHeap : Ghost.ElemG G (Auth (InvHeapMapUR V H))
 
 attribute [reducible, instance] InvHeapGpreS_gen.invHeap
 
+/-- The ghost state of the invariant heap: the name of its camera. -/
 class InvHeapGS_gen (L V : outParam <| Type _) (G : outParam <| GSig.{u})
     (H : outParam <| Type _ → Type _) [LawfulFiniteMap H L]
     extends toInvHeapGpreS : InvHeapGpreS_gen L V G H where
+  /-- The ghost name of the invariant heap. -/
   invHeapName : GName
 
 open InvHeapGS_gen
@@ -105,6 +113,8 @@ variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] {L 
   {H : Type _ → Type _} [LawfulFiniteMap H L]
 variable [DecGS PROP K] [genHeapGS_gen L V G H] [InvHeapGS_gen L V G H]
 
+/-- The body of `invHeapInv`: the authority of a heap of values with their predicates, and for
+each location the points-to of its value, which satisfies its predicate. -/
 @[reducible]
 def invHeapInvP : PROP := iprop%
   ∃ h : H (V × (V → Prop)),
@@ -116,10 +126,12 @@ def invHeapInvP : PROP := iprop%
 def invHeapInv {c : K} [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H := H)) c] : PROP :=
   inv invHeapN invHeapInvP
 
+/-- The location `l` holds `v`, and its values satisfy `I` (notation `l ↦_I v`). -/
 def invPointsToOwn (l : L) (v : V) (I : V → Prop) : PROP :=
   iOwn (E := InvHeapGpreS_gen.invHeap (L := L)) invHeapName
     (◯ {[l := (some (.excl ⟨v⟩), toAgree ⟨I⟩)]})
 
+/-- The values of the location `l` satisfy `I` (notation `l ↦_I □`); persistent. -/
 def invPointsTo (l : L) (I : V → Prop) : PROP :=
   iOwn (E := InvHeapGpreS_gen.invHeap (L := L)) invHeapName (◯ {[l := (none, toAgree ⟨I⟩)]})
 

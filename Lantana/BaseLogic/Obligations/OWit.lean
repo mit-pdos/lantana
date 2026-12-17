@@ -29,7 +29,9 @@ open Ordinals Ordinal
 /-- The ghost state of witnesses that a world provides: the name map and the per-obligation
 credit camera (in `Type 2`). -/
 class OWitGpreS_gen (G : GSig) where
+  /-- The camera of the map of credit names. -/
   [namesG : GhostMapG_gen G OblId GName OblMap]
+  /-- The camera of the credits of one obligation's witness. -/
   credG : Ghost.ElemG G (BCred Fuel)
 
 attribute [reducible, instance] OWitGpreS_gen.namesG OWitGpreS_gen.credG

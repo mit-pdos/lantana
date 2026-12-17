@@ -86,6 +86,7 @@ end ModelHistoryWf
 
 /-- The ghost state of the model history: a monotone list of events. -/
 class MHistGS_gen (G : GSig) where
+  /-- The camera of the monotone list of events. -/
   [elemG : MonoListG_gen G MEvent]
   /-- The ghost name of the model history. -/
   name : GName

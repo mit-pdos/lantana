@@ -32,10 +32,15 @@ open Fairness.FairnessAssumption (CounterMove)
 /-- The ghost state of the model that a world provides, with fairness assumptions indexed by
 `Idx`. -/
 class ModelGpreS_gen (Idx : outParam Type) (G : GSig) where
+  /-- The ghost state of obligations. -/
   [osatG : OSatGpreS_gen G]
+  /-- The ghost state of witnesses. -/
   [owitG : OWitGpreS_gen G]
+  /-- The ghost state of the forest. -/
   [oforestG : OForestGpreS_gen G]
+  /-- The ghost state of the model history. -/
   [mhistG : MHistGpreS_gen G]
+  /-- The ghost state of the fairness witnesses. -/
   [ofairG : OFairGpreS_gen Idx G]
 
 attribute [reducible, instance] ModelGpreS_gen.osatG ModelGpreS_gen.owitG ModelGpreS_gen.oforestG
@@ -44,10 +49,15 @@ attribute [reducible, instance] ModelGpreS_gen.osatG ModelGpreS_gen.owitG ModelG
 /-- The ghost state of the model: obligations, witnesses, the forest, the model history and the
 fairness witnesses of assumptions indexed by `Idx`. -/
 class ModelGS_gen (Idx : outParam Type) (G : GSig) where
+  /-- The ghost state of obligations, with its names. -/
   [toOSatGS : OSatGS_gen G]
+  /-- The ghost state of witnesses, with its names. -/
   [toOWitGS : OWitGS_gen G]
+  /-- The ghost state of the forest, with its names. -/
   [toOForestGS : OForestGS_gen G]
+  /-- The ghost state of the model history, with its name. -/
   [toMHistGS : MHistGS_gen G]
+  /-- The ghost state of the fairness witnesses, with its names. -/
   [toOFairGS : OFairGS_gen Idx G]
 
 attribute [reducible, instance] ModelGS_gen.toOSatGS ModelGS_gen.toOWitGS ModelGS_gen.toOForestGS

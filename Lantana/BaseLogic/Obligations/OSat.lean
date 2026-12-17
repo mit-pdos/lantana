@@ -26,7 +26,9 @@ open Ordinals Ordinal
 /-- The authoritative maps of statuses and of names of `osat Ω` have the domain of `Ω`, and the
 map of statuses records the statuses of `Ω`. -/
 structure OSatWf (Ω : Obligations) (S : OblMap Bool) (Ns : OblMap OblNames) : Prop where
+  /-- The map of statuses records whether each obligation of `Ω` is discharged. -/
   state : ∀ k, get? S k = (get? Ω k).map Obligation.isDischarged
+  /-- The map of names has the domain of `Ω`. -/
   names : ∀ k, (get? Ns k).isSome = (get? Ω k).isSome
 
 namespace OSatWf

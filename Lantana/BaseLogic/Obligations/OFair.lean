@@ -33,8 +33,11 @@ open scoped Lantana.Measure
 /-- The ghost state of fairness witnesses that a world provides: the cameras of `OWit` for the
 credits, a map of records and the counts of the assumptions. -/
 class OFairGpreS_gen (Idx : outParam Type) (G : GSig) where
+  /-- The cameras of `OWit`, for the credits of fairness witnesses. -/
   witG : OWitGpreS_gen G
+  /-- The camera of the map of records. -/
   recordG : GhostMapG_gen G FairWitId (Idx × Nat) FairWitMap
+  /-- The camera of the counts of the assumptions. -/
   countsG : Ghost.ElemG G (Idx → MonoNat)
 
 /-- The ghost state of fairness witnesses: the names of its two maps and of the counts. -/
