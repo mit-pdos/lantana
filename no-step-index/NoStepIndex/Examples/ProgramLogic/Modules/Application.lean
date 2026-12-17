@@ -5,9 +5,9 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 The ordinary client (`docs/two-foundations.md` §5, "What a user gets"): a program that creates a
 queue, schedules a counter and a pump through the facade, runs the queue and returns `#37`
 (`application_wp`). It sees only `Start`, `Jobs` and `Poll`, at the plain weakest precondition of
-any registry, domain, decoder and interface: no task predicate, no knowledge, no rank. The queue
-by knowledge and the mailbox link this same proof. The theorem is one of safety: `#37` is a
-literal of the program. -/
+any registry, domain, decoder and call specification: no task predicate, no knowledge, no rank.
+The queue by knowledge and the mailbox link this same proof. The theorem is one of safety: `#37`
+is a literal of the program. -/
 
 noncomputable section
 
@@ -20,8 +20,8 @@ open HeapLangNotation
 open Modules.Contracts
 
 /-- The application, over the operations `init`, `put` and `run` of a queue: create a queue,
-allocate the counter `y` and the cell `x` of the pump, schedule the counter and the pump behind
-the adapter, run the queue, return `#37`. -/
+allocate the cell of the counter and the cell of the pump, schedule the counter and the pump
+behind the adapter, run the queue, return `#37`. -/
 def application (init put run : Val) : Exp :=
   hl(let q := v(&init) #(); let y := ref(#0); let x := ref(v(&(twice run)));
     v(&put) q (v(&(repeatInc put)), (q, y));
@@ -34,35 +34,35 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP L
 
 /-- The application returns `#37`, at every instance of the program logic at which the queue
 starts, the jobs are scheduled and the queue runs. -/
-theorem application_wp (start : Start (plainWp S d J) H init)
-    (jobs : Jobs (plainWp S d J) H put run) (poll : Poll (plainWp S d J) H run) :
-    ⊢ plainWp S d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
-  unfold plainWp application
+theorem application_wp (start : Start (plain S d J) H init)
+    (jobs : Jobs (plain S d J) H put run) (poll : Poll (plain S d J) H run) :
+    ⊢ plain S d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
+  unfold plain application
   hl_bind
   iapply start.start
   iintro %q #Hq
   hl_pures
   hl_bind
   iapply gwp_alloc
-  iintro %y Hy
+  iintro %l Hl
   hl_pures
   hl_bind
   iapply gwp_alloc
-  iintro %x Hx
+  iintro %l' Hl'
   hl_pures
   iapply pwp_seq
-  iapply jobs.scheduleCounter q y
+  iapply jobs.scheduleCounter q l
   isplitl []
   · iexact Hq
-  isplitl [Hy]
-  · iexact Hy
+  isplitl [Hl]
+  · iexact Hl
   hl_pures
   iapply pwp_seq
-  iapply jobs.schedulePump q x
+  iapply jobs.schedulePump q l'
   isplitl []
   · iexact Hq
-  isplitl [Hx]
-  · iexact Hx
+  isplitl [Hl']
+  · iexact Hl'
   hl_pures
   iapply pwp_seq
   iapply pwp_wand (Φ := fun _ => iprop(True))

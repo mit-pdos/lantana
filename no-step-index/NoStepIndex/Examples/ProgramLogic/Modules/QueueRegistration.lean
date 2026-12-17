@@ -20,21 +20,21 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
-open QueueLibrary.Programs (putV runTaskV)
+open QueueLibrary.Programs (put runTask)
 open Modules.Queue Modules.Registration
 
 /-- The indexed registration rule of the queue by knowledge, by coinduction on the family of the
 claims of the callbacks, each from its resource. -/
 theorem groupRegistration :
-    GroupRegistration (isQueue level) (isTask level known) putV runTaskV where
-  register _ _ f a _ beta body :=
-    theory.known_cofix_map (fun j => task level (f j) (a j)) fun G hG hD j =>
-      (body domain (level.dec G) (callsRelative level masks ∅ G) (isTask level G) (sendAt G _)
-        (pollAt G _ (callAt G ∅)) (callAt G ∅) (fun g b => hG.known_le (task level g b))
-        hD j).trans (theory.valid_of_pure_step (E := full)
-          (p := fun _ => Code.pure True) (beta j))
+    GroupRegistration (isQueue level) (isTask level known) put runTask where
+  register _ _ f a _ hstep hbody := by
+    refine theory.known_cofix_map (fun i => task level (f i) (a i)) fun G hG hP i => ?_
+    refine .trans ?_ (theory.valid_of_pure_step (hstep i))
+    exact hbody domain (level.dec G) (callsRelative level masks ∅ G) (isTask level G)
+      (sendAt G _) (pollAt G _ (callAt G ∅)) (callAt G ∅)
+      (fun f' a' => hG.known_le (task level f' a')) hP i
 
-theorem registration : Registration (isQueue level) (isTask level known) putV runTaskV :=
+theorem registration : Registration (isQueue level) (isTask level known) put runTask :=
   groupRegistration.registration
 
 end Modules.QueueRegistration

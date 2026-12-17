@@ -5,9 +5,10 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 The pump, the counter and the adapter of `Examples/ProgramLogic/Modules/Contracts.lean`, each made
 a task by one use of the registration rule from the proof of the body of its callback
 (`docs/two-foundations.md` §5). A body is proved from the contracts alone, at the plain weakest
-precondition of any registry, domain, decoder and interface; each uses one hypothesis of the rule:
-the pump polls the queue (`Poll`), the counter puts itself back because its resource admits it
-again (`Send`), and the adapter calls the task it wraps, embedded at the instance (`Call`). -/
+precondition of any registry, domain, decoder and call specification; each uses one hypothesis of
+the rule: the pump polls the queue (`Poll`), the counter puts itself back because its resource
+admits it again (`Send`), and the adapter calls the task it wraps, embedded at the instance
+(`Call`). -/
 
 noncomputable section
 
@@ -33,9 +34,9 @@ theorem twice_beta (run q : Val) :
     hl(v(&(twice run)) v(&q)) -ᵖ-> twiceBody run q :=
   purePrimStep_beta
 
-theorem twiceBody_wp (poll : Poll (plainWp S d J) H run) (q : Val) :
-    □ H q ⊢ plainWp S d J (twiceBody run q) (fun _ => iprop(True)) := by
-  unfold plainWp twiceBody
+theorem twiceBody_wp (poll : Poll (plain S d J) H run) (q : Val) :
+    □ H q ⊢ plain S d J (twiceBody run q) (fun _ => iprop(True)) := by
+  unfold plain twiceBody
   iintro #Hq
   iapply pwp_seq
   iapply pwp_wand (Φ := fun _ => iprop(True))
@@ -49,82 +50,82 @@ theorem twiceBody_wp (poll : Poll (plainWp S d J) H run) (q : Val) :
 theorem registerPump (r : Registration H T put run) : Pump H T run where
   ready q := by
     apply r.register _ _ _ _ (twice_beta run q)
-    intro Nm K reg S d J U send poll call embed self
+    intro Nm K reg S d J T' send poll call embed self
     exact twiceBody_wp poll q
 
 /-! ## The counter -/
 
-/-- The body of `repeatInc put` on `(q, y)`: increment `y`, and put the counter back into `q`
-with the same argument. -/
-def repeatIncBody (put q : Val) (y : Loc) : Exp :=
-  hl(snd(v(&(pair q y))) ← !snd(v(&(pair q y))) + #1;
-     v(&put) (fst(v(&(pair q y)))) (v(&(repeatInc put)), v(&(pair q y))))
+/-- The body of `repeatInc put` on `(q, l)`: increment the cell `l`, and put the counter back
+into `q` with the same argument. -/
+def repeatIncBody (put q : Val) (l : Loc) : Exp :=
+  hl(snd(v(&(counterArg q l))) ← !snd(v(&(counterArg q l))) + #1;
+     v(&put) (fst(v(&(counterArg q l)))) (v(&(repeatInc put)), v(&(counterArg q l))))
 
-theorem repeatInc_beta (put q : Val) (y : Loc) :
-    hl(v(&(repeatInc put)) v(&(pair q y))) -ᵖ-> repeatIncBody put q y :=
+theorem repeatInc_beta (put q : Val) (l : Loc) :
+    hl(v(&(repeatInc put)) v(&(counterArg q l))) -ᵖ-> repeatIncBody put q l :=
   purePrimStep_beta
 
-/-- What the counter of `(q, y)` owns: the queue handle, and the cell `y` holding an integer. -/
-abbrev counterCapture (H : Handle PROP) (q : Val) (y : Loc) : PROP :=
-  iprop(□ H q ∗ ∃ n : Int, y ↦ hl_val(#n))
+/-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
+abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
+  iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n))
 
-theorem repeatIncBody_wp (send : Send (plainWp S d J) H T put) (q : Val) (y : Loc)
-    (repost : counterCapture H q y ⊢ T (repeatInc put) (pair q y)) :
-    counterCapture H q y ⊢ plainWp S d J (repeatIncBody put q y) (fun _ => iprop(True)) := by
-  unfold plainWp repeatIncBody
-  iintro ⟨#Hq,%n,Hy⟩
+theorem repeatIncBody_wp (send : Send (plain S d J) H T put) (q : Val) (l : Loc)
+    (repost : counterCapture H q l ⊢ T (repeatInc put) (counterArg q l)) :
+    counterCapture H q l ⊢ plain S d J (repeatIncBody put q l) (fun _ => iprop(True)) := by
+  unfold plain repeatIncBody
+  iintro ⟨#Hq,%n,Hl⟩
   hl_pures
   hl_bind
-  iapply gwp_load $$ Hy
-  iintro Hy
+  iapply gwp_load $$ Hl
+  iintro Hl
   hl_pures
   hl_bind
-  iapply gwp_store $$ Hy
-  iintro Hy
+  iapply gwp_store $$ Hl
+  iintro Hl
   hl_pures
-  iapply send.send q (repeatInc put) (pair q y)
+  iapply send.send q (repeatInc put) (counterArg q l)
   isplitl []
   · iexact Hq
-  isplitl [Hy]
+  isplitl [Hl]
   · iapply repost
     isplitl []
     · iexact Hq
     iexists n+1
-    iexact Hy
+    iexact Hl
   · itrivial
 
 theorem registerCounter (r : Registration H T put run) : Counter H T put where
-  ready q x := by
-    apply r.register _ _ _ _ (repeatInc_beta put q x)
-    intro Nm K reg S d J U send poll call embed self
-    exact repeatIncBody_wp send q x self
+  ready q l := by
+    apply r.register _ _ _ _ (repeatInc_beta put q l)
+    intro Nm K reg S d J T' send poll call embed self
+    exact repeatIncBody_wp send q l self
 
 /-! ## The adapter -/
 
-/-- The body of `through` on `(x, a)`: load the function from `x` and call it on `a`. -/
-def throughBody (x : Loc) (a : Val) : Exp :=
-  hl((!fst(v(&(indirect x a)))) (snd(v(&(indirect x a)))))
+/-- The body of `through` on `(l, a)`: load the function from the cell `l` and call it on `a`. -/
+def throughBody (l : Loc) (a : Val) : Exp :=
+  hl((!fst(v(&(adapterArg l a)))) (snd(v(&(adapterArg l a)))))
 
-theorem through_beta (x : Loc) (a : Val) :
-    hl(v(&through) v(&(indirect x a))) -ᵖ-> throughBody x a :=
+theorem through_beta (l : Loc) (a : Val) :
+    hl(v(&through) v(&(adapterArg l a))) -ᵖ-> throughBody l a :=
   purePrimStep_beta
 
-theorem throughBody_wp (call : Call (plainWp S d J) T) (x : Loc) (f a : Val) :
-    x ↦ f ∗ T f a ⊢ plainWp S d J (throughBody x a) (fun _ => iprop(True)) := by
-  unfold plainWp throughBody
-  iintro ⟨Hx, HT⟩
+theorem throughBody_wp (call : Call (plain S d J) T) (l : Loc) (f a : Val) :
+    l ↦ f ∗ T f a ⊢ plain S d J (throughBody l a) (fun _ => iprop(True)) := by
+  unfold plain throughBody
+  iintro ⟨Hl, Ht⟩
   hl_pures
   hl_bind
-  iapply gwp_load $$ Hx
+  iapply gwp_load $$ Hl
   iintro -
   iapply call.call f a
-  iexact HT
+  iexact Ht
 
 theorem registerAdapter (r : Registration H T put run) : Adapter T where
-  wrap x f a := by
-    apply r.register _ _ _ _ (through_beta x a)
-    intro Nm K reg S d J U send poll call embed self
-    exact (sep_mono_right (embed f a)).trans (throughBody_wp call x f a)
+  wrap l f a := by
+    apply r.register _ _ _ _ (through_beta l a)
+    intro Nm K reg S d J T' send poll call embed self
+    exact (sep_mono_right (embed f a)).trans (throughBody_wp call l f a)
 
 end Modules.Providers
 end NoStepIndex

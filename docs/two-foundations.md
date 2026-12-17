@@ -1066,12 +1066,13 @@ decoder reads as the body of the lock, of any family, with the handle `invAt N r
 `Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`). The task queue is proved at any decoder
 that reads such a label as the body of the lock over the queue's content, whose elements are the
 tasks of a task predicate (`QueueLibrary.TaskQueue.Layout`, its field `read`;
-`QueueLibrary.TaskQueue.Layout.putAt`, `QueueLibrary.TaskQueue.Layout.worker`,
-`QueueLibrary.TaskQueue.init`; `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In
-the formula world the decoder and the tasks are those of a knowledge, at every theory with the
-calls installed, and the label is the formula of a code: the body is written once with the
-constructors of codes (`Modules.Queue.bodyCode`), and the equation of the layout is the reading of
-the code at its own rank followed by its field `read` (`Modules.Queue.layout`, by
+`QueueLibrary.TaskQueue.Layout.putAt`, `QueueLibrary.TaskQueue.Layout.worker_spec`,
+`QueueLibrary.TaskQueue.init_spec`;
+`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In the formula world the decoder and
+the tasks are those of a knowledge, at every theory with the calls installed, and the label is the
+formula of a code: the body is written once with the constructors of codes
+(`Modules.Queue.bodyCode`), and the equation of the layout is the reading of the code at its own
+rank followed by its field `read` (`Modules.Queue.layout`, by
 `Level.interp_self` and `Code.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label appears
 in the contracts of the queue.
 

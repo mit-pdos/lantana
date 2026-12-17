@@ -20,19 +20,19 @@ open HeapLangNotation
 open Modules.Contracts Modules.Mailbox
 
 /-- A coinduction hypothesis of the weakest precondition of the mailbox. -/
-abbrev Hyp := NSet (IName Nat) × Exp × (Val → Logic) → Logic
+abbrev Hyp := NSet (IName Nat) × Exp × (Val → WProp) → WProp
 
 /-- The postcondition `True`. -/
-abbrev ok : Val → Logic := fun _ => iprop(True)
+abbrev ok : Val → WProp := fun _ => iprop(True)
 
 /-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. -/
 theorem invoke (g : Hyp)
-    (useRun : ∀ q, □ isQueue q ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&run) v(&q)) ok)
+    (useRun : ∀ q, □ isQueue q ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q)) ok)
     (j : Job) :
-    cap j ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&(func j)) v(&(arg j))) ok := by
+    capture j ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&(func j)) v(&(arg j))) ok := by
   induction j with
   | pump q =>
-    rw [cap, func, arg]
+    rw [capture, func, arg]
     iintro #Hq
     hl_rec
     iapply gwp_seq
@@ -41,37 +41,37 @@ theorem invoke (g : Hyp)
     · iapply useRun q $$ Hq
     iintro %v -
     iapply useRun q $$ Hq
-  | inc q x =>
-    rw [cap, func, arg]
-    iintro ⟨#Hq,%n,Hx⟩
+  | inc q l =>
+    rw [capture, func, arg]
+    iintro ⟨#Hq,%n,Hl⟩
     hl_rec
     hl_pures
     hl_bind
-    iapply gwp_load $$ Hx
-    iintro Hx
+    iapply gwp_load $$ Hl
+    iintro Hl
     hl_pures
     hl_bind
-    iapply gwp_store $$ Hx
-    iintro Hx
+    iapply gwp_store $$ Hl
+    iintro Hl
     hl_pures
     iapply gwp_of_pwp
     iapply gwp_of_pwp_bot
-    iapply send.send q (repeatInc put) (pair q x) ok
+    iapply send.send q (repeatInc put) (counterArg q l) ok
     isplitl []
     · iexact Hq
-    isplitl [Hx]
+    isplitl [Hl]
     · iapply counter.ready
       isplitl []
       · iexact Hq
-      · iexists (n+1); iexact Hx
+      · iexists (n+1); iexact Hl
     · itrivial
-  | wrap x j ih =>
-    rw [cap,func,arg]
-    iintro ⟨Hx,Hj⟩
+  | wrap l j ih =>
+    rw [capture,func,arg]
+    iintro ⟨Hl,Hj⟩
     hl_rec
     hl_pures
     hl_bind
-    iapply gwp_load $$ Hx
+    iapply gwp_load $$ Hl
     iintro -
     hl_pures
     iapply ih $$ Hj
@@ -80,21 +80,21 @@ theorem invoke (g : Hyp)
 queue. -/
 theorem poll : Poll closedWp isQueue run where
   poll q := by
-    unfold closedWp plainWp
+    unfold closedWp plain
     refine gwp_cofix_map (α := Val) (P := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
       (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
       (fun g _ hg q => ?_) q
-    have useRun (v : Val) :
-        □ isQueue v ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&run) v(&v)) ok :=
-      (hg v).trans gwp_base
-    show □ isQueue q ⊢ pwp domain (dec slotDec) ∅ g domain hl(v(&run) v(&q)) ok
+    have useRun (q' : Val) :
+        □ isQueue q' ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q')) ok :=
+      (hg q').trans gwp_base
+    show □ isQueue q ⊢ pwp domain (dec slotInterp) ∅ g domain hl(v(&run) v(&q)) ok
     iintro #Hq
-    icases Hq with ⟨%l,%h,#Hi⟩
+    icases Hq with ⟨%l,%h,#Hinv⟩
     subst q
     hl_rec_release
     hl_pures
     hl_bind
-    imod access l $$ Hi with ⟨(Hl|⟨%f,%a,Hl,Ht⟩),Hclose⟩
+    imod slotInv_acc l $$ Hinv with ⟨(Hl|⟨%f,%a,Hl,Ht⟩),Hclose⟩
     all_goals
       iapply gwp_xchg $$ Hl
       iintro Hl

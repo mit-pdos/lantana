@@ -8,8 +8,8 @@ and every published job, and links the application, but its tasks are a closed g
 so it rejects the safe callback `skip = λ _, #()` (`skip_unprovable`, by adequacy). Hence neither
 the registration rule nor a general conversion from a weakest precondition to a task follows from
 the contracts of the jobs (`no_registration`, `no_conversion`): a client that only schedules named
-jobs asks less of an implementation than an author of callbacks, so the two interfaces are given
-apart.
+jobs asks less of an implementation than an author of callbacks, so the two are given as separate
+contracts (`Jobs`, `Registration`).
 
 Main statements: `no_conversion`, `no_registration`. -/
 
@@ -27,11 +27,8 @@ open Modules.Contracts Modules.Mailbox Modules.MailboxRun
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())
 
-/-- The unit value, the argument of `skip`. -/
-abbrev unitV : Val := hl_val(#())
-
 theorem skip_wp : ⊢ closedWp hl(v(&skip) #()) ok := by
-  unfold closedWp plainWp
+  unfold closedWp plain
   hl_rec
   hl_value
   itrivial
@@ -39,32 +36,33 @@ theorem skip_wp : ⊢ closedWp hl(v(&skip) #()) ok := by
 theorem skip_ne (j : Job) : skip ≠ func j := by
   cases j <;> intro h <;> cases h
 
-theorem skip_rejected : isTask skip unitV ⊢ False := by
+theorem skip_rejected : isTask skip hl_val(#()) ⊢ False := by
   iintro ⟨%j,%h,-⟩
   exact (skip_ne j h.1).elim
 
 /-- `isTask skip #()` is not provable: a program that ends in a value would satisfy the
 postcondition `False`, against adequacy. -/
-theorem skip_unprovable : ¬ (⊢ isTask skip unitV) := by
+theorem skip_unprovable : ¬ (⊢ isTask skip hl_val(#())) := by
   intro h
-  have contradiction : ⊢ pwp domain (dec slotDec) ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝)) :=
+  have contradiction :
+      ⊢ pwp domain (dec slotInterp) ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝)) :=
     (h.trans skip_rejected).trans false_elim
   exact (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
-    contradiction [hl(#())] (default : State) .refl).2 unitV rfl
+    contradiction [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 /-- A safe call is not always a task of the mailbox. -/
 theorem no_conversion :
     ¬ (∀ f a : Val, closedWp hl(v(&f) v(&a)) ok ⊢ isTask f a) :=
-  fun convert => skip_unprovable (skip_wp.trans (convert skip unitV))
+  fun convert => skip_unprovable (skip_wp.trans (convert skip hl_val(#())))
 
 /-- The mailbox gives no registration rule: registration would make `skip` a task from `emp`. -/
 theorem no_registration : ¬ Registration isQueue isTask put run := by
   intro r
   apply skip_unprovable
   apply r.register _ _ _ hl(#()) purePrimStep_beta
-  intro Nm K reg S' d J U send poll call embed self
+  intro Nm K reg S d J T' send poll call embed self
   iintro -
-  unfold plainWp
+  unfold plain
   hl_value
   itrivial
 
