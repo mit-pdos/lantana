@@ -63,10 +63,10 @@ abbrev taskCell [FragmentIn (calls M Exp Val) A] (l : Loc) : Code L :=
   Code.existsData fun f : Val =>
     (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box
 
-variable (T : Theory L) (masks : MaskMap (0 : Ordinal.{0}) M)
+variable (T : Theory L) (masks : MaskMap (0 : Ordinal.{0}) M) [FragmentIn (calls M Exp Val) A]
   [Calls (Expr := Exp) (Val := Val) T masks ∅]
 
-omit [HeapIn Loc (Option Val) B] [InvIn GF (Form S A)] in
+omit [HeapIn Loc (Option Val) B] [InvIn GF (Form S A)] [FragmentIn (calls M Exp Val) A] in
 theorem sub_full (hfull : masks.read full = L.domain) (N : Name → Prop) :
     NSet.Subset (nspace 0 N) (masks.read full) :=
   hfull ▸ nspace_subset_below (Rank.lt_succ 0)
@@ -105,6 +105,7 @@ theorem exchange_run (l : Loc) :
   (exchange_known L full T masks hfull l).trans (Theory.known_wp _ _ _)
 
 omit hfull in
+include masks in
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
 theorem skip_known : ⊢ T.known (Claim.inject (unitCall L full skipV ())) :=
   T.known_intro_pure_step masks ∅ (e' := hl(#()))
@@ -165,7 +166,8 @@ theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : 
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
     (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (T := Ops))]
     (full : M) (T : Theory L) (masks : MaskMap (0 : Ordinal.{0}) M)
-    [Calls (Expr := Exp) (Val := Val) T masks ∅] (hfull : masks.read full = L.domain) :
+    [FragmentIn (calls M Exp Val) A] [Calls (Expr := Exp) (Val := Val) T masks ∅]
+    (hfull : masks.read full = L.domain) :
     Safe := fun es σ hsteps => by
   have h := demo_closed L full T masks hfull
   rw [Theory.wp_eq, hfull] at h

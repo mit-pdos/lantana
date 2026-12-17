@@ -37,7 +37,7 @@ def Theory.plainKnown [FragmentIn (calls M Expr Val) A] : Know :=
   replaceLocal T.known (T.plain masks J)
 
 section Installed
-variable [Calls T masks J]
+variable [FragmentIn (calls M Expr Val) A]
 
 theorem Theory.plainKnown_inject (a : Local (calls M Expr Val)) :
     T.plainKnown masks J (Claim.inject a) = T.plain masks J a :=
@@ -46,6 +46,8 @@ theorem Theory.plainKnown_inject (a : Local (calls M Expr Val)) :
 theorem Theory.plainKnown_of_ne {k : Cl} (hk : k.1 ≠ FragmentIn.slot (calls M Expr Val)) :
     T.plainKnown masks J k = T.known k :=
   replaceLocal_of_ne _ _ hk
+
+variable [Calls T masks J]
 
 /-- What is known entails, at every key, the same with the call claims run. -/
 theorem Theory.known_le_plainKnown (k : Cl) : T.known k ⊢ T.plainKnown masks J k := by

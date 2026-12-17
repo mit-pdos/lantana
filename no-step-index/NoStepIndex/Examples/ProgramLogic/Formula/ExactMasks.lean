@@ -62,7 +62,8 @@ variable {Expr Val : Type u} {S A : Signature.{u}} {B : Type u} [UCMRA B]
 precondition at what is known below gives the known promoted claim above. -/
 theorem project_import {L : Level S A B GF r} (T : Theory L) [T.PreservesFits]
     (H : (i : S.Slot) → Algebra S A B GF r' (S.part i)) (hr : r < r')
-    (T' : Theory (L.above T.known T.fits_known H)) [Calls T' (project r') J'] (hJ : J ≤ J')
+    (T' : Theory (L.above T.known T.fits_known H)) [FragmentIn (calls (NSet (IName I)) Expr Val) A]
+    [Calls T' (project r') J'] (hJ : J ≤ J')
     (a : Args (calls (NSet (IName I)) Expr Val) (Carrier B GF r) (Form S A (Carrier B GF r))) :
     T.plain (project r) J a ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
   (L.above_above T.known T.fits_known H hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ a

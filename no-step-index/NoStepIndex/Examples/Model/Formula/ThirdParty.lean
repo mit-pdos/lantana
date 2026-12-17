@@ -55,7 +55,7 @@ theorem holdsValidity_preservesFits (L : Level S A B GF r) (ι : Local holds →
   fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
 
 /-- The claims that a formula holds are installed in the theory `T`. -/
-class Holds {L : Level S A B GF r} (T : Theory L) extends FragmentIn holds A where
+class Holds {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] : Prop where
   /-- The judgment is installed in the theory. -/
   installed : ValidityIn T (holdsValidity L)
 
@@ -65,7 +65,7 @@ attribute [instance] Holds.installed
 abbrev holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
   Code.ask (F := holds) .holds fun _ => p
 
-variable {L : Level S A B GF r} (T : Theory L) [Holds T]
+variable {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] [Holds T]
 
 /-- Introduction: the claim that `p` holds is known when `p` means at every global knowledge. -/
 theorem holds_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
@@ -91,7 +91,8 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 
 /-- A known stored update whose postcondition is a stored update runs both in turn, at what is
 known. -/
-theorem storedUpdate_seq (T : Theory L) (masks : MaskMap r M) [Updates T masks] (E₁ E₂ E₃ : M)
+theorem storedUpdate_seq (T : Theory L) (masks : MaskMap r M) [FragmentIn (updates M) A]
+    [Updates T masks] (E₁ E₂ E₃ : M)
     (P : Code L) :
     (Code.storedUpdate E₁ E₂ (Code.storedUpdate E₂ E₃ P)).pred T.known ⊢
       fupd L.domain (L.dec T.known) (masks.read E₁) (masks.read E₃) (P.pred T.known) :=

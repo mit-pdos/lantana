@@ -45,9 +45,9 @@ def conjunctionAlgebra : Algebra S A B GF r conjunction.{max u v} where
   fits _ _ _ h := (h .left).and (h .right)
 
 /-- The conjunction is installed at the level `L`. -/
-class Conjunction (L : Level S A B GF r) extends FragmentIn conjunction.{max u v} S where
+class Conjunction (L : Level S A B GF r) [FragmentIn conjunction.{max u v} S] : Prop where
   /-- The algebra of the conjunction is installed at the level. -/
-  installed : AlgebraIn L (conjunctionAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S))
+  installed : AlgebraIn L conjunctionAlgebra
 
 attribute [instance] Conjunction.installed
 
@@ -60,7 +60,7 @@ open Formula.Link
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {L : Level S A B GF r}
-  [Conjunction L]
+  [FragmentIn conjunction.{max u v} S] [Conjunction L]
 
 open Formula.Notation
 
@@ -131,13 +131,13 @@ abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 abbrev Know : Type 1 := Claim sig asks Raw → IProp Ordinal.{0} Base GF
 
 /-- The connectives are the fragment at the slot `connectives`. -/
-instance instFragmentInLogic : FragmentIn (connectives El) sig := ⟨.connectives, rfl⟩
+instance : FragmentIn (connectives El) sig := ⟨.connectives, rfl⟩
 
 /-- The handles are the fragment at the slot `handles`. -/
-instance instFragmentInHandles : FragmentIn handles sig := ⟨.handles, rfl⟩
+instance : FragmentIn handles sig := ⟨.handles, rfl⟩
 
 /-- The conjunction is the fragment at the slot `conjunction`. -/
-instance instFragmentInConjunction : FragmentIn conjunction sig := ⟨.conjunction, rfl⟩
+instance : FragmentIn conjunction sig := ⟨.conjunction, rfl⟩
 
 /-- The algebras of the rank `0`: the connectives, the handles and the conjunction. -/
 def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.part i)
@@ -149,15 +149,13 @@ def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.pa
 abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
 
 /-- The connectives are installed at the level, over the binder codes `Ty optionOps`. -/
-instance instConnectivesLevel : Connectives level El :=
-  { instFragmentInLogic with installed := ⟨rfl⟩ }
+instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The handles are installed at the level. -/
-instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }
+instance : Handles level := ⟨⟨rfl⟩⟩
 
 /-- The conjunction is installed at the level. -/
-instance instConjunctionLevel : Conjunction level :=
-  { instFragmentInConjunction with installed := ⟨rfl⟩ }
+instance : Conjunction level := ⟨⟨rfl⟩⟩
 
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅

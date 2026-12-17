@@ -39,9 +39,10 @@ abbrev falseCode : Code L := Code.native iprop(False) (fits_false r)
 
 /-- Elimination at every global knowledge does not hold: at the global knowledge where every claim
 is `True`, the stored update of `False` from a mask read as the domain to itself would give a
-masked update to `False` from `True`, which `fupd_soundness` refutes. -/
-theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M) [Updates T masks]
-    {E : M} (hE : masks.read E = L.domain) :
+masked update to `False` from `True`, which `fupd_soundness` refutes. This holds in every
+theory, whatever its judgment of the stored updates. -/
+theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M)
+    [FragmentIn (updates M) A] {E : M} (hE : masks.read E = L.domain) :
     ¬ ∀ G, T.Generated G → (Code.storedUpdate E E (falseCode (L := L))).pred G ⊢
       fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((falseCode (L := L)).pred G) :=
   fun h => by
@@ -51,7 +52,6 @@ theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M) [Up
 
 /-! ## Unequal masks -/
 
-section Codes
 variable [FragmentIn (updates M) A]
 
 /-- The stored update from `F` to `E` of `True`. -/
@@ -60,8 +60,6 @@ def up (F E : M) : Code L :=
 
 /-- The stored update from `E` to `F` whose postcondition asks `up F E`. -/
 def down (F E : M) : Code L := Code.storedUpdate E F (up F E)
-
-end Codes
 
 variable (T : Theory L) (masks : MaskMap r M) [Updates T masks] {E F : M}
 

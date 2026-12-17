@@ -72,7 +72,8 @@ end Family
 section Installed
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   [InvIn GF (Form S A)] [Subsingleton A.Slot] {L : Level S A B GF r} (masks : MaskMap r M)
-  (T : Theory L) (J : CallSpec (IProp I B GF) (IName I) Expr Val) [Calls T masks J]
+  (T : Theory L) (J : CallSpec (IProp I B GF) (IName I) Expr Val) [FragmentIn (calls M Expr Val) A]
+  [Calls T masks J]
 
 /-- The restriction of the validity of the theory at `G` is the validity of the view at the
 restriction of `G`. -/

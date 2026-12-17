@@ -52,9 +52,9 @@ abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits 
   level.above (theoryAt J).known (theoryAt J).fits_known (algebrasAt (Rank.succ 0))
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
-instance instConnectivesLevel1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
-    [J.PreservesFits (Rank.succ 0)] : Connectives (level1 J) El :=
-  { instFragmentInLogic with installed := ⟨rfl⟩ }
+instance (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
+    Connectives (level1 J) El :=
+  ⟨⟨rfl⟩⟩
 
 theorem above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.PreservesFits (Rank.succ 0)] :
     level.Above (theoryAt J).known (level1 J) :=

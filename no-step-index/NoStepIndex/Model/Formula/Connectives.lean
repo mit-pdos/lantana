@@ -94,7 +94,7 @@ class Connectives (L : Level S A B GF r) {TyCode : outParam (Type (max u v))}
     (El : outParam (Type (max u v) → TyCode → Type (max u v)))
     extends FragmentIn (connectives.{max u v} El) S where
   /-- The algebra of the connectives is installed at the level. -/
-  installed : AlgebraIn L (connectivesAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S) El)
+  installed : AlgebraIn L (connectivesAlgebra El)
 
 attribute [instance] Connectives.installed
 

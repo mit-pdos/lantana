@@ -147,10 +147,12 @@ def callsValidity (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
     Validity L (calls M Expr Val) where
   valid ι G a := (callsClaims L masks G).valid L.domain J (fun z => G (ι z)) a
 
-/-- The calls are installed in the theory `T`, with the mask map `masks`, against the ambient
-call specification `J`: `calls` is in the claim signature, with `callsValidity L masks J`. -/
+/-- The calls, a fragment of the claim signature, are installed in the theory `T`, with the mask
+map `masks`, against the ambient call specification `J`: the judgment at their slot is
+`callsValidity L masks J`. -/
 class Calls {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M)
-    (J : CallSpec (IProp I B GF) (IName I) Expr Val) extends FragmentIn (calls M Expr Val) A where
+    (J : CallSpec (IProp I B GF) (IName I) Expr Val) [FragmentIn (calls M Expr Val) A] :
+    Prop where
   /-- The judgment of the calls is installed in the theory. -/
   installed : ValidityIn T (callsValidity L masks J)
 
@@ -211,7 +213,8 @@ end Wp
 /-! ## The rules of installed calls -/
 
 section Installed
-variable {L} (T : Theory L) (J : CallSpec (IProp I B GF) (IName I) Expr Val) [Calls T masks J]
+variable {L} (T : Theory L) (J : CallSpec (IProp I B GF) (IName I) Expr Val)
+  [FragmentIn (calls M Expr Val) A] [Calls T masks J]
 
 /-- The dispatch law of the calls: at the key of a call claim, the validity of the theory is the
 validity in the family frozen at `G`, whose knowledge is `G` at the keys of the call claims. -/
@@ -308,6 +311,7 @@ end Intro
 
 /-! ### Consequence -/
 
+include J in
 /-- Consequence: a known claim of `p` and a resource `F` give the known claim of `q` about the
 same expression at a larger mask, if at every global knowledge `F` and the meanings of `p` give
 those of `q` after a masked update at the mask of the claim of `p`. -/
@@ -399,8 +403,7 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
 def callsTheory : Theory L :=
   ⟨fun _ => callsValidity L masks J⟩
 
-instance calls_callsTheory : Calls (callsTheory L masks J) masks J :=
-  { fragmentIn_callsOnly with installed := ⟨rfl⟩ }
+instance calls_callsTheory : Calls (callsTheory L masks J) masks J := ⟨⟨rfl⟩⟩
 
 instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :

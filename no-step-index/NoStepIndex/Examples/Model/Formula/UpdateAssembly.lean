@@ -29,6 +29,9 @@ open Ghost (OneShot)
 /-- The node signature: the handles of invariants, at one slot. -/
 abbrev nodes : Signature.{0} := ⟨Unit, fun _ => handles⟩
 
+/-- The handles are the fragment at the one node slot. -/
+instance : FragmentIn handles nodes := ⟨(), rfl⟩
+
 /-- The mask codes: the masks of the rank `0`. -/
 abbrev Mask : Type := MaskAt (0 : Nat)
 
@@ -128,9 +131,6 @@ example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Code L}
       fupd_frame_left.trans (fupd_elim (h G hG))
 
 /-! ## A level -/
-
-/-- The handles are the fragment at the one node slot. -/
-instance : FragmentIn handles nodes := ⟨(), rfl⟩
 
 /-- The ground level of the rank `0`, with the algebra of the handles. -/
 abbrev level : Level nodes asks OneShot GF (0 : Nat) := Level.ground fun _ => handlesAlgebra

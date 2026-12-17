@@ -93,7 +93,7 @@ theorem updatesValidity_preservesFits (L : Level S A B GF r) (masks : MaskMap r 
 /-- The stored updates are installed in the theory `T`, with the mask codes read by `masks`:
 `updates M` is in the claim signature, with `updatesValidity`. -/
 class Updates {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M)
-    extends FragmentIn (updates M) A where
+    [FragmentIn (updates M) A] : Prop where
   /-- The judgment of the stored updates is installed in the theory. -/
   installed : ValidityIn T (updatesValidity L masks)
 
@@ -102,7 +102,8 @@ attribute [instance] Updates.installed
 /-! ## The rules -/
 
 section Rules
-variable {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M) [Updates T masks]
+variable {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M) [FragmentIn (updates M) A]
+  [Updates T masks]
 
 /-- The dispatch law at the claim of a stored update: the masked update at the decoder at `G`
 between the masks of its codes, of the reading of its postcondition at `G`. -/
@@ -130,6 +131,7 @@ theorem Theory.storedUpdate_elim (E₁ E₂ : M) (P : Code L) :
   rw [← P.read]
   exact T.known_inject_elim (updatesValidity L masks) _
 
+include masks in
 /-- A known key gives the known stored update of its code at equal masks. -/
 theorem Theory.storedUpdate_of_known (E : M) (k : Cl) :
     T.known k ⊢ (Code.storedUpdate E E (Code.ofClaim (L := L) k)).pred T.known :=
@@ -139,8 +141,8 @@ end Rules
 
 /-- A known stored update runs at every global knowledge, as consequence proofs use it. -/
 theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theory L}
-    (masks : MaskMap r M) [Updates T masks] {G : Know} (hG : T.Generated G) (E₁ E₂ : M)
-    (P : Code L) :
+    (masks : MaskMap r M) [FragmentIn (updates M) A] [Updates T masks] {G : Know}
+    (hG : T.Generated G) (E₁ E₂ : M) (P : Code L) :
     (Code.storedUpdate E₁ E₂ P).pred T.known ⊢
       fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G) := by
   rw [← P.read]

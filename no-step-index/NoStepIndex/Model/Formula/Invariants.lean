@@ -98,13 +98,13 @@ def handlesAlgebra : Algebra S A B GF r handles.{max u v} where
 
 /-- The handles are installed at the level `L`: `handles` is in the signature, with
 `handlesAlgebra`. -/
-class Handles (L : Level S A B GF r) extends FragmentIn handles.{max u v} S where
+class Handles (L : Level S A B GF r) [FragmentIn handles.{max u v} S] : Prop where
   /-- The algebra of the handles is installed at the level. -/
-  installed : AlgebraIn L (handlesAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S))
+  installed : AlgebraIn L handlesAlgebra
 
 attribute [instance] Handles.installed
 
-variable {L : Level S A B GF r} [Handles L]
+variable {L : Level S A B GF r} [FragmentIn handles.{max u v} S] [Handles L]
 
 /-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
 knowledge. -/

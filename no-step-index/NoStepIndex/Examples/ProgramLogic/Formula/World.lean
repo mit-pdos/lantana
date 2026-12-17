@@ -72,10 +72,10 @@ abbrev C : Type 1 := Args (calls Mask Exp Val) Raw (U Raw)
 abbrev Know : Type 1 := Key → Logic
 
 /-- The handles are the fragment at the slot `false`. -/
-instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
+instance : FragmentIn handles sig := ⟨false, rfl⟩
 
 /-- The connectives are the fragment at the slot `true`. -/
-instance instFragmentInLogic : FragmentIn (connectives El) sig := ⟨true, rfl⟩
+instance : FragmentIn (connectives El) sig := ⟨true, rfl⟩
 
 /-- The algebras of the rank `r`: the handles and the connectives. -/
 def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra sig asks Base GF r (sig.part i)
@@ -86,11 +86,10 @@ def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra sig asks Base GF r (si
 abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
 
 /-- The handles are installed at the level. -/
-instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }
+instance : Handles level := ⟨⟨rfl⟩⟩
 
 /-- The connectives are installed at the level, over the binder codes `Ty TyOps.none`. -/
-instance instConnectivesLevel : Connectives level El :=
-  { instFragmentInLogic with installed := ⟨rfl⟩ }
+instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The mask map: the masks are the sets of names they are. -/
 abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
