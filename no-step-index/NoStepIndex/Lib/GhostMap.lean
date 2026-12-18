@@ -3,7 +3,7 @@ module
 public import Iris.Algebra.HeapView
 public import Iris.BI.Lib.Fractional
 public import Iris.ProofMode
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.Model.Ghost.Named
 
 /-! # Ghost maps

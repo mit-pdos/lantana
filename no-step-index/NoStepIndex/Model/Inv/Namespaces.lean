@@ -15,17 +15,23 @@ below `N` is `(N .@ x) .@ y`.
 
 The facts are Iris-Lean's, read at names, under its names: the root is the full mask
 (`nclose_root`), a namespace below `N` is included in `N` (`nclose_subset`, Iris-Lean's
-`nclose_subseteq`), and the namespaces below one namespace at distinct components are disjoint
-(`ndot_ne_disjoint`). A namespace is infinite: the class `InfiniteNames`, of which the full mask
-and every namespace are instances (`InfiniteNames.univ`, `InfiniteNames.nclose`), gives the
-freshness hypothesis of allocation, `PredInfinite (· ∈ N)`, by instance search.
+`nclose_subseteq`) and so disjoint from what `N` is disjoint from (`ndot_preserve_disjoint_l`,
+`ndot_preserve_disjoint_r`), and the namespaces below one namespace at distinct components are
+disjoint (`ndot_ne_disjoint`). A namespace is infinite (`InfiniteNames.nclose`, Iris-Lean's
+`nclose_infinite`), so the rules of allocation, which take `[InfiniteNames N]`
+(`Model/Inv/Bound.lean`), allocate in it with no hypothesis written. The rest of Iris-Lean's file
+is not needed: `nclose_subseteq'` is `nclose_subset` followed by an inclusion, the name that a
+namespace has and the fresh one it has outside a finite set (`nclose_non_empty`, `coPpick_nclose`,
+`fresh_name`) are what `InfiniteNames.nclose` gives the rules of allocation, and the disjointness
+of two namespaces is that of their sets of names, with no instance of its own (`ndisjoint`).
 
 The tactic `solve_ndisj`, Iris's, closes the side conditions of the rules of invariants on masks
 and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, from these facts and
 the hypotheses; its docstring says which goals it closes.
 
 ## Main statements
-`nclose_root`, `nclose_subset`, `ndot_ne_disjoint`, `InfiniteNames.nclose`, `solve_ndisj` -/
+`nclose_root`, `nclose_subset`, `ndot_preserve_disjoint_l`, `ndot_preserve_disjoint_r`,
+`ndot_ne_disjoint`, `InfiniteNames.nclose`, `solve_ndisj` -/
 
 @[expose] public section
 
@@ -40,7 +46,7 @@ in Iris-Lean's set of positives of `N`, `↑N : CoPset`. -/
 
 instance : CoeOut Namespace (NSet Name) := ⟨nclose⟩
 
-variable {A : Type} [Pos.Countable A]
+variable {A : Type _} [Pos.Countable A]
 
 /-- A name is in a namespace when its positive is in Iris-Lean's set of positives of it. -/
 theorem mem_nclose {N : Namespace} {i : Name} :
@@ -56,35 +62,32 @@ theorem nclose_root : (↑nroot : NSet Name) = NSet.univ :=
 theorem nclose_subset (N : Namespace) (x : A) : (↑(N.@x) : NSet Name) ⊆ ↑N :=
   fun i => _root_.nclose_subseteq N x (Pos.ofNat i)
 
+/-- A namespace below `N` is disjoint from what `N` is disjoint from (Iris-Lean's
+`ndot_preserve_disjoint_l`). -/
+theorem ndot_preserve_disjoint_l {N : Namespace} {E : NSet Name} (x : A)
+    (h : (↑N : NSet Name) ## E) : (↑(N.@x) : NSet Name) ## E :=
+  disjoint_subset_left (nclose_subset N x) h
+
+/-- What is disjoint from `N` is disjoint from a namespace below it (Iris-Lean's
+`ndot_preserve_disjoint_r`). -/
+theorem ndot_preserve_disjoint_r {N : Namespace} {E : NSet Name} (x : A)
+    (h : E ## (↑N : NSet Name)) : E ## (↑(N.@x) : NSet Name) :=
+  disjoint_subset_right (nclose_subset N x) h
+
 /-- The namespaces below `N` at two distinct components are disjoint (Iris-Lean's
 `ndot_ne_disjoint`). -/
 theorem ndot_ne_disjoint (N : Namespace) {x y : A} (h : x ≠ y) :
     (↑(N.@x) : NSet Name) ## ↑(N.@y) :=
   fun i => _root_.ndot_ne_disjoint N h (Pos.ofNat i)
 
-/-! ## Sets with infinitely many names -/
-
-/-- The set of names `N` is infinite, so that an invariant is allocated in it at a fresh name:
-the hypothesis of allocation as a class, of which the full mask and every namespace are
-instances. -/
-class InfiniteNames (N : NSet Name) : Prop where
-  /-- Outside every list of names there is a name of `N`. -/
-  predInfinite : PredInfinite (· ∈ N)
-
-namespace InfiniteNames
-
-/-- The full mask is infinite. -/
-instance univ : InfiniteNames NSet.univ :=
-  ⟨NSet.predInfinite_univ⟩
+/-! ## A namespace is infinite -/
 
 /-- A namespace is infinite: Iris-Lean's `nclose_infinite`, read at names. -/
-instance nclose (N : Namespace) : InfiniteNames ↑N := by
+instance InfiniteNames.nclose (N : Namespace) : InfiniteNames ↑N := by
   refine ⟨fun l => ?_⟩
   obtain ⟨p, hp, hpl⟩ := not_finite_infinite.1 (nclose_infinite N) (l.map Pos.ofNat)
   exact ⟨p.toNat - 1, mem_nclose.2 (by rw [Pos.ofNat_toNat_sub_one]; exact hp),
     fun hl => hpl (List.mem_map.2 ⟨_, hl, Pos.ofNat_toNat_sub_one p⟩)⟩
-
-end InfiniteNames
 
 /-! ## The side conditions on masks and namespaces -/
 
@@ -123,8 +126,8 @@ elab_rules : tactic
         | (refine subset_trans ?_ union_subset_right; solve_ndisj)
         | (refine subset_trans (nclose_subset _ _) ?_; solve_ndisj)
         | (refine subset_trans diff_subset_left ?_; solve_ndisj)
-        | (refine disjoint_subset_left (nclose_subset _ _) ?_; solve_ndisj)
-        | (refine disjoint_subset_right (nclose_subset _ _) ?_; solve_ndisj)
+        | (refine ndot_preserve_disjoint_l _ ?_; solve_ndisj)
+        | (refine ndot_preserve_disjoint_r _ ?_; solve_ndisj)
         | fail "solve_ndisj: no rule closes the goal"))
 
 end NoStepIndex

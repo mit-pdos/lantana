@@ -83,10 +83,10 @@ theorem eval_wandCode_ne (c : Cl) :
 
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
 at `G` from `G c -∗ False` (`Code.handle_alloc`). -/
-theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : NSet Name} (hN : PredInfinite (· ∈ N))
+theorem wandCode_handle_alloc (G : Know) (c : Cl) (N : NSet Name) [InfiniteNames N]
     {E : NSet Name} :
     iprop(G c -∗ False) ⊢ fupd L.bound (L.dec G) E E ((wandCode L c).handle N) :=
-  (wandCode L c).handle_alloc G hN
+  (wandCode L c).handle_alloc G N
 
 variable [FragmentIn handles.{max u v} S] [Handles L]
 

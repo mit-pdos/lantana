@@ -7,12 +7,13 @@ public import NoStepIndex.Model.Inv.Invariants
 
 Iris-Lean's namespaces as the namespaces of invariants (`Model/Inv/Namespaces.lean`), at any rank
 type, any interpretation that reads the native labels and any bound that contains the ranks of the
-bodies. An invariant is allocated in a namespace with the freshness that instance search finds
-(`InfiniteNames.predInfinite`), and two invariants in the namespaces `N .@ "left"` and
+bodies. An invariant is allocated in a namespace, which instance search finds infinite
+(`InfiniteNames.nclose`), and two invariants in the namespaces `N .@ "left"` and
 `N .@ "right"` below `N` are opened at once with `invP_acc`. Every side condition on masks and
 namespaces is closed by `solve_ndisj`: the first opening asks `↑(N .@ "left") ⊆ E`, from the
 hypothesis `↑N ⊆ E`, and the second `↑(N .@ "right") ⊆ E \ ↑(N .@ "left")`, which also asks the
-two namespaces to be disjoint. -/
+two namespaces to be disjoint. A namespace deeper below `N` is disjoint from what the namespace
+above it is disjoint from. -/
 
 @[expose] public noncomputable section
 
@@ -32,8 +33,8 @@ once: the second at the mask that the first leaves. -/
 example (N : Namespace) {E : NSet Name} (hN : ↑N ⊆ E) :
     P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) E E R := by
   iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc (N := ↑(N.@"left")) InfiniteNames.predInfinite $$ HP with #Hl
-  imod invP_alloc (N := ↑(N.@"right")) InfiniteNames.predInfinite $$ HQ with #Hr
+  imod invP_alloc ↑(N.@"left") $$ HP with #Hl
+  imod invP_alloc ↑(N.@"right") $$ HQ with #Hr
   imod invP_acc (by solve_ndisj) $$ Hl with ⟨HP, Hclose⟩
   imod invP_acc (by solve_ndisj) $$ Hr with ⟨HQ, Hclose'⟩
   icases Huse $$ [$HP $HQ] with ⟨HP, HQ, HR⟩
@@ -46,8 +47,8 @@ example (N : Namespace) {E : NSet Name} (hN : ↑N ⊆ E) :
 hypothesis. -/
 example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) NSet.univ NSet.univ R := by
   iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc (N := ↑(nroot.@"left")) InfiniteNames.predInfinite $$ HP with #Hl
-  imod invP_alloc (N := ↑(nroot.@"right")) InfiniteNames.predInfinite $$ HQ with #Hr
+  imod invP_alloc ↑(nroot.@"left") $$ HP with #Hl
+  imod invP_alloc ↑(nroot.@"right") $$ HQ with #Hr
   imod invP_acc (by solve_ndisj) $$ Hl with ⟨HP, Hclose⟩
   imod invP_acc (by solve_ndisj) $$ Hr with ⟨HQ, Hclose'⟩
   icases Huse $$ [$HP $HQ] with ⟨HP, HQ, HR⟩
@@ -55,6 +56,14 @@ example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) NSet.univ
   imod Hclose $$ HP
   imodintro
   iexact HR
+
+/-- A namespace two levels below `N` is disjoint from the other side of `N` and from what `N` is
+disjoint from: `solve_ndisj` climbs to `N .@ "left"`, then to `N` (`ndot_preserve_disjoint_l`,
+`ndot_preserve_disjoint_r`). -/
+example (N : Namespace) {E : NSet Name} (h : ↑N ## E) :
+    (↑((N.@"left").@"a") : NSet Name) ## ↑(N.@"right") ∧
+      E ## (↑((N.@"left").@"a") : NSet Name) :=
+  ⟨by solve_ndisj, by solve_ndisj⟩
 
 end Inv.Namespaces
 end NoStepIndex

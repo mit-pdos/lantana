@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.Model.Inv.FUpd
 public import NoStepIndex.Model.Order.Lattice
 public import Iris.ProgramLogic.Language
@@ -10,8 +10,8 @@ public import Iris.ProgramLogic.Language
 The step functional `wpPre β d` of the weakest precondition under the bound `β` at the decoder
 `d`: the step functional of Iris's weakest precondition with every later modality dropped, whose
 masked updates are under `β` (`fupd`, `Model/Inv/FUpd.lean`). The logic is `iProp B GF`
-(`ProgramLogic/IProp.lean`), with the ghost state of invariants (`InvIn GF U`); the configurations
-(`Conf`) and the program parameters (`ProgramG`) are over the base `B` and the ghost state `GF`.
+(`IProp.lean`), with the ghost state of invariants (`InvIn GF U`); the configurations (`Conf`) and
+the program parameters (`ProgramG`) are over the base `B` and the ghost state `GF`.
 The weakest preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
@@ -22,7 +22,7 @@ runs at the full mask, as in Iris. The languages are Iris-Lean's (`Iris.ProgramL
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
+open Iris BI BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 open Ordinals (Ordinal)

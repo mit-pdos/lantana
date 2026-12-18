@@ -17,8 +17,7 @@ also those of the examples of `Examples/Model/Limits/`. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode ORA Pred Iris.Std.LawfulSet
-open ORA (unit)
+open Iris Iris.BI ORA Iris.Std.LawfulSet
 
 universe u v
 

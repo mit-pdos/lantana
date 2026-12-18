@@ -39,7 +39,7 @@ namespace NoStepIndex
 namespace HeapLangTactics
 
 open Iris BI Iris.ProofMode Iris.ProgramLogic
-open Iris.HeapLang (Exp Val ECtxItem Loc BaseLit)
+open Iris.HeapLang (Exp Val Loc BaseLit)
 
 public meta section
 open Lean Elab Tactic Meta Qq
@@ -474,7 +474,7 @@ elab "wp_apply_raw" colGt pmt:pmTerm : tactic => do
 `pwp` applies at a `gwp` goal. The premises of `t` are goals, with the expressions of their
 weakest preconditions simplified; `t` can be specialised with `$$`, and
 `wp_apply t with pats` introduces `pats` in the last goal. -/
-syntax (name := wpApply) "wp_apply " colGt pmTerm
+syntax (name := wpApply) "wp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 
 macro_rules

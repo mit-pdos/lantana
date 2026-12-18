@@ -15,8 +15,8 @@ assumes it. See `docs/two-foundations.md` §5, "Positions and replacement". -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic
 open Ordinals (Ordinal)
 
 namespace Claims

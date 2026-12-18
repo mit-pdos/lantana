@@ -93,7 +93,7 @@ invariant of the cell, whose handle gives the known wrapper, which carries into 
 knowledge. -/
 theorem wrapperUpdate_known (l : Loc) : l ↦ hl_val(#0) ⊢ (wrapperUpdate l).pred known :=
   theory.storedUpdate_intro fun G hG =>
-    ((cellCode l).handle_alloc G NSet.predInfinite_univ).trans
+    ((cellCode l).handle_alloc G NSet.univ).trans
       (fupd_mono ((wrapper_known l).trans (hG.known_le _)))
 
 /-- The allocation is known: at every generated knowledge the fresh cell gives the known stored

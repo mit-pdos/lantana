@@ -1,22 +1,19 @@
 module
 
-public import Ordinals.Ordinal.Basic
-public import Ordinals.Ordinal.Constructions
-
 /-! # Rank orders
 
 The ranks of the tower: a well-founded linear order with binary maxima, a successor above every rank
 and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply and
-an instance keeps its own order. The laws of the successor and of the least rank, the laws of
-maxima that core lacks (`max_lt`, `max_succ_succ`), and the instance for `Ordinals.Ordinal`: it is
-the instance clients use, and Iris-Lean already imports the ordinals. The examples add the
-naturals (`Examples/Model/Ranks/Naturals.lean`). -/
+an instance keeps its own order. The laws of the successor and of the least rank, and the laws of
+maxima that core lacks (`max_lt`, `max_succ_succ`). The model is stated at every rank order; the
+ordinals are the instance at which the program logic is stated (`Model/Inv/Ordinals.lean`), and the
+examples add the naturals (`Examples/Model/Ranks/Naturals.lean`). -/
 
 @[expose] public section
 
 namespace NoStepIndex
 
-universe u v
+universe u
 
 /-- A rank order: a well-founded linear order with binary maxima, a successor above every rank and
 a least rank. -/
@@ -64,16 +61,6 @@ theorem max_succ_succ (r s : I) : max (succ r) (succ s) = succ (max r s) := by
       Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (mt succ_le_succ_iff.1 h)]
 
 end Rank
-
-/-! ## The ordinals -/
-
-instance : Rank Ordinals.Ordinal.{v} where
-  lt_wf := Ordinals.Ordinal.lt_wf
-  succ := Ordinals.Ordinal.succ
-  lt_succ := Ordinals.Ordinal.lt_succ
-  succ_le_of_lt := Ordinals.Ordinal.succ_le_of_lt
-  zero := 0
-  zero_le := Ordinals.Ordinal.zero_le
 
 end NoStepIndex
 

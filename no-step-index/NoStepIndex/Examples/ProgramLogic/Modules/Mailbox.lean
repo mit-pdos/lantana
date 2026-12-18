@@ -186,7 +186,7 @@ theorem slotInv_acc (l : Loc) :
 theorem slotInv_alloc (l : Loc) :
     body l ⊢ fupd β (dec slotInterp) NSet.univ NSet.univ (slotInv l) := by
   have h := invAt_alloc (D := slotInterp) (β := β) (E := NSet.univ) (r := 0) (SlotU.slot l)
-    NSet.predInfinite_univ
+    NSet.univ
   rwa [slotInterp_zero] at h
 
 theorem start : Start (closedWp β) isQueue init where

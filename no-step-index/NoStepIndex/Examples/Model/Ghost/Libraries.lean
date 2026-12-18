@@ -69,13 +69,13 @@ abbrev flag (t γ : GName) : iProp Base GF :=
   iprop((γ ↪VAR{.own (1 : Qp).half} false) ∨ (token t ∗ γ ↪VAR{.own (1 : Qp).half} true))
 
 /-- A flag, allocated unset: its invariant, its token, and the other half of its variable. -/
-theorem flag_alloc (hN : PredInfinite (· ∈ N)) :
+theorem flag_alloc (N : NSet Name) [InfiniteNames N] :
     ⊢ fupd β (dec D) E E
       iprop(∃ t γ, invP N (flag t γ) ∗ token t ∗ γ ↪VAR{.own (1 : Qp).half} false) := by
   imod token_alloc with ⟨%t, Ht⟩
   imod ghostVar_alloc false with ⟨%γ, Hγ⟩
   icases Hγ with ⟨Hγ, Hγ'⟩
-  imod invP_alloc (P := flag t γ) hN $$ [Hγ'] with #Hinv
+  imod invP_alloc (P := flag t γ) N $$ [Hγ'] with #Hinv
   · ileft
     iexact Hγ'
   imodintro
@@ -118,10 +118,10 @@ theorem tokens_distinct : ⊢ (|==> ∃ t t', ⌜t ≠ t'⌝ ∗ token t ∗ tok
 abbrev counter (γ : GName) : iProp Base GF := iprop(∃ n, γ ↪●MN n)
 
 /-- A counter, allocated at `0`, with its invariant and the lower bound `0`. -/
-theorem counter_alloc (hN : PredInfinite (· ∈ N)) :
+theorem counter_alloc (N : NSet Name) [InfiniteNames N] :
     ⊢ fupd β (dec D) E E iprop(∃ γ, invP N (counter γ) ∗ γ ↪◯MN 0) := by
   imod monoNat_alloc 0 with ⟨%γ, Hγ, Hlb⟩
-  imod invP_alloc (P := counter γ) hN $$ [Hγ] with #Hinv
+  imod invP_alloc (P := counter γ) N $$ [Hγ] with #Hinv
   · iexists 0
     iexact Hγ
   imodintro

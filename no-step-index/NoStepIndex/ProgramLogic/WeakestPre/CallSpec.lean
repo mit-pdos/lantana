@@ -17,7 +17,7 @@ value in that context. Call specifications are ordered by inclusion of their cal
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Iris.Std.LawfulSet
+open Iris BI Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
 

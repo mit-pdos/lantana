@@ -25,7 +25,6 @@ facts about the algebra alone, for any type of labels. -/
 
 namespace NoStepIndex
 open Iris ORA Iris.Std.LawfulSet
-open ORA (unit)
 
 universe u
 

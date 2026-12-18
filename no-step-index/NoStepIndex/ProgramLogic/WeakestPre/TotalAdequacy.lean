@@ -18,9 +18,8 @@ terminates (`twp_total`). -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open ToVal (ofVal)
+open Iris Iris.BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]

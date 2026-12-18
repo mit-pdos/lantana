@@ -5,17 +5,21 @@ public import NoStepIndex.HeapLang.Laws
 /-! # HeapLang: evaluation contexts by instance search
 
 `Reshape e ctx e₁` splits `e` as `ctx e₁`, where `e₁` is the first subexpression to be evaluated
-that is not a value; its instances follow HeapLang's evaluation contexts. At the first redex, at any
-hypotheses: bind, a pure step and the β-step of a function given by name, after which the guarded
-hypothesis is usable at once, so a recursive call under an evaluation context is closed by the
-coinduction hypothesis. The `pwp` forms put the redex at the empty hypothesis `⊥`. -/
+that is not a value; its instances follow HeapLang's evaluation contexts. The tactics of the proof
+mode find their redex themselves (`HeapLang/Tactics.lean`); `Reshape` serves the laws stated at
+the first redex of an expression that is not written out: a pure step folded into any pre-fixed
+point of the step (`wpPre_fold_pure_reshape`), a pure step of the expression itself
+(`Reshape.pure_step`, `pure_step_app2`) and a fork whose thread is proved at the coinduction
+hypothesis (`pwp_fork_hyp_reshape`). Sequencing `e₁; e₂` runs all of `e₁` first (`gwp_seq`,
+`pwp_seq`). The pure step of a binary operation that the tactics find is here as well
+(`pureExec_binop`). -/
 
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
+open Iris BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
+open Iris.HeapLang (Loc Exp Val ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open Ordinals (Ordinal)
 
@@ -42,69 +46,73 @@ theorem Reshape.base {e : Exp} : Reshape e (fun x => x) e := ⟨instContext_id, 
 
 namespace Reshape
 
-variable {e r e₀ e₁ e₂ : Exp} {ctx : Exp → Exp} {v v₁ : Val} {op : BinOp} {uop : UnOp}
+variable {e e' e₀ e₁ e₂ : Exp} {ctx : Exp → Exp} {v v₁ : Val} {op : BinOp} {uop : UnOp}
 
 /-! The congruences, one per evaluation-context item: the recursive search fails exactly at a
 value, so the first argument in evaluation order that is not a value is entered. -/
 
-instance appR [h : Reshape e ctx r] :
-    Reshape (Exp.app e₁ e) (fun x => Exp.app e₁ (ctx x)) r := h.item (.appR e₁)
-instance appL [h : Reshape e ctx r] :
-    Reshape (Exp.app e (ofVal v)) (fun x => Exp.app (ctx x) (ofVal v)) r := h.item (.appL v)
-instance unOp [h : Reshape e ctx r] :
-    Reshape (Exp.unop uop e) (fun x => Exp.unop uop (ctx x)) r := h.item (.unOp uop)
-instance binOpR [h : Reshape e ctx r] :
-    Reshape (Exp.binop op e₁ e) (fun x => Exp.binop op e₁ (ctx x)) r := h.item (.binOpR op e₁)
-instance binOpL [h : Reshape e ctx r] :
-    Reshape (Exp.binop op e (ofVal v)) (fun x => Exp.binop op (ctx x) (ofVal v)) r :=
+instance appR [h : Reshape e ctx e'] :
+    Reshape (Exp.app e₁ e) (fun x => Exp.app e₁ (ctx x)) e' := h.item (.appR e₁)
+instance appL [h : Reshape e ctx e'] :
+    Reshape (Exp.app e (ofVal v)) (fun x => Exp.app (ctx x) (ofVal v)) e' := h.item (.appL v)
+instance unOp [h : Reshape e ctx e'] :
+    Reshape (Exp.unop uop e) (fun x => Exp.unop uop (ctx x)) e' := h.item (.unOp uop)
+instance binOpR [h : Reshape e ctx e'] :
+    Reshape (Exp.binop op e₁ e) (fun x => Exp.binop op e₁ (ctx x)) e' := h.item (.binOpR op e₁)
+instance binOpL [h : Reshape e ctx e'] :
+    Reshape (Exp.binop op e (ofVal v)) (fun x => Exp.binop op (ctx x) (ofVal v)) e' :=
   h.item (.binOpL op v)
-instance if_ [h : Reshape e ctx r] :
-    Reshape (Exp.if e e₁ e₂) (fun x => Exp.if (ctx x) e₁ e₂) r := h.item (.if e₁ e₂)
-instance pairR [h : Reshape e ctx r] :
-    Reshape (Exp.pair e₁ e) (fun x => Exp.pair e₁ (ctx x)) r := h.item (.pairR e₁)
-instance pairL [h : Reshape e ctx r] :
-    Reshape (Exp.pair e (ofVal v)) (fun x => Exp.pair (ctx x) (ofVal v)) r := h.item (.pairL v)
-instance fst [h : Reshape e ctx r] : Reshape (Exp.fst e) (fun x => Exp.fst (ctx x)) r := h.item .fst
-instance snd [h : Reshape e ctx r] : Reshape (Exp.snd e) (fun x => Exp.snd (ctx x)) r := h.item .snd
-instance injL [h : Reshape e ctx r] : Reshape (Exp.injL e) (fun x => Exp.injL (ctx x)) r :=
+instance if_ [h : Reshape e ctx e'] :
+    Reshape (Exp.if e e₁ e₂) (fun x => Exp.if (ctx x) e₁ e₂) e' := h.item (.if e₁ e₂)
+instance pairR [h : Reshape e ctx e'] :
+    Reshape (Exp.pair e₁ e) (fun x => Exp.pair e₁ (ctx x)) e' := h.item (.pairR e₁)
+instance pairL [h : Reshape e ctx e'] :
+    Reshape (Exp.pair e (ofVal v)) (fun x => Exp.pair (ctx x) (ofVal v)) e' := h.item (.pairL v)
+instance fst [h : Reshape e ctx e'] : Reshape (Exp.fst e) (fun x => Exp.fst (ctx x)) e' :=
+  h.item .fst
+instance snd [h : Reshape e ctx e'] : Reshape (Exp.snd e) (fun x => Exp.snd (ctx x)) e' :=
+  h.item .snd
+instance injL [h : Reshape e ctx e'] : Reshape (Exp.injL e) (fun x => Exp.injL (ctx x)) e' :=
   h.item .injL
-instance injR [h : Reshape e ctx r] : Reshape (Exp.injR e) (fun x => Exp.injR (ctx x)) r :=
+instance injR [h : Reshape e ctx e'] : Reshape (Exp.injR e) (fun x => Exp.injR (ctx x)) e' :=
   h.item .injR
-instance case [h : Reshape e ctx r] :
-    Reshape (Exp.case e e₁ e₂) (fun x => Exp.case (ctx x) e₁ e₂) r := h.item (.case e₁ e₂)
-instance allocNR [h : Reshape e ctx r] :
-    Reshape (Exp.allocN e₁ e) (fun x => Exp.allocN e₁ (ctx x)) r := h.item (.allocNR e₁)
-instance allocNL [h : Reshape e ctx r] :
-    Reshape (Exp.allocN e (ofVal v)) (fun x => Exp.allocN (ctx x) (ofVal v)) r :=
+instance case [h : Reshape e ctx e'] :
+    Reshape (Exp.case e e₁ e₂) (fun x => Exp.case (ctx x) e₁ e₂) e' := h.item (.case e₁ e₂)
+instance allocNR [h : Reshape e ctx e'] :
+    Reshape (Exp.allocN e₁ e) (fun x => Exp.allocN e₁ (ctx x)) e' := h.item (.allocNR e₁)
+instance allocNL [h : Reshape e ctx e'] :
+    Reshape (Exp.allocN e (ofVal v)) (fun x => Exp.allocN (ctx x) (ofVal v)) e' :=
   h.item (.allocNL v)
-instance free [h : Reshape e ctx r] : Reshape (Exp.free e) (fun x => Exp.free (ctx x)) r :=
+instance free [h : Reshape e ctx e'] : Reshape (Exp.free e) (fun x => Exp.free (ctx x)) e' :=
   h.item .free
-instance load [h : Reshape e ctx r] : Reshape (Exp.load e) (fun x => Exp.load (ctx x)) r :=
+instance load [h : Reshape e ctx e'] : Reshape (Exp.load e) (fun x => Exp.load (ctx x)) e' :=
   h.item .load
-instance storeR [h : Reshape e ctx r] :
-    Reshape (Exp.store e₁ e) (fun x => Exp.store e₁ (ctx x)) r := h.item (.storeR e₁)
-instance storeL [h : Reshape e ctx r] :
-    Reshape (Exp.store e (ofVal v)) (fun x => Exp.store (ctx x) (ofVal v)) r := h.item (.storeL v)
-instance xchgR [h : Reshape e ctx r] :
-    Reshape (Exp.xchg e₁ e) (fun x => Exp.xchg e₁ (ctx x)) r := h.item (.xchgR e₁)
-instance xchgL [h : Reshape e ctx r] :
-    Reshape (Exp.xchg e (ofVal v)) (fun x => Exp.xchg (ctx x) (ofVal v)) r := h.item (.xchgL v)
-instance cmpXchgR [h : Reshape e ctx r] :
-    Reshape (Exp.cmpXchg e₀ e₁ e) (fun x => Exp.cmpXchg e₀ e₁ (ctx x)) r := h.item (.cmpXchgR e₀ e₁)
-instance cmpXchgM [h : Reshape e ctx r] :
-    Reshape (Exp.cmpXchg e₀ e (ofVal v)) (fun x => Exp.cmpXchg e₀ (ctx x) (ofVal v)) r :=
+instance storeR [h : Reshape e ctx e'] :
+    Reshape (Exp.store e₁ e) (fun x => Exp.store e₁ (ctx x)) e' := h.item (.storeR e₁)
+instance storeL [h : Reshape e ctx e'] :
+    Reshape (Exp.store e (ofVal v)) (fun x => Exp.store (ctx x) (ofVal v)) e' := h.item (.storeL v)
+instance xchgR [h : Reshape e ctx e'] :
+    Reshape (Exp.xchg e₁ e) (fun x => Exp.xchg e₁ (ctx x)) e' := h.item (.xchgR e₁)
+instance xchgL [h : Reshape e ctx e'] :
+    Reshape (Exp.xchg e (ofVal v)) (fun x => Exp.xchg (ctx x) (ofVal v)) e' := h.item (.xchgL v)
+instance cmpXchgR [h : Reshape e ctx e'] :
+    Reshape (Exp.cmpXchg e₀ e₁ e) (fun x => Exp.cmpXchg e₀ e₁ (ctx x)) e' :=
+  h.item (.cmpXchgR e₀ e₁)
+instance cmpXchgM [h : Reshape e ctx e'] :
+    Reshape (Exp.cmpXchg e₀ e (ofVal v)) (fun x => Exp.cmpXchg e₀ (ctx x) (ofVal v)) e' :=
   h.item (.cmpXchgM e₀ v)
-instance cmpXchgL [h : Reshape e ctx r] :
+instance cmpXchgL [h : Reshape e ctx e'] :
     Reshape (Exp.cmpXchg e (ofVal v₁) (ofVal v))
-      (fun x => Exp.cmpXchg (ctx x) (ofVal v₁) (ofVal v)) r := h.item (.cmpXchgL v₁ v)
-instance faaR [h : Reshape e ctx r] :
-    Reshape (Exp.faa e₁ e) (fun x => Exp.faa e₁ (ctx x)) r := h.item (.faaR e₁)
-instance faaL [h : Reshape e ctx r] :
-    Reshape (Exp.faa e (ofVal v)) (fun x => Exp.faa (ctx x) (ofVal v)) r := h.item (.faaL v)
-instance resolveR [h : Reshape e ctx r] :
-    Reshape (Exp.resolve e₀ e₁ e) (fun x => Exp.resolve e₀ e₁ (ctx x)) r := h.item (.resolveR e₀ e₁)
-instance resolveM [h : Reshape e ctx r] :
-    Reshape (Exp.resolve e₀ e (ofVal v)) (fun x => Exp.resolve e₀ (ctx x) (ofVal v)) r :=
+      (fun x => Exp.cmpXchg (ctx x) (ofVal v₁) (ofVal v)) e' := h.item (.cmpXchgL v₁ v)
+instance faaR [h : Reshape e ctx e'] :
+    Reshape (Exp.faa e₁ e) (fun x => Exp.faa e₁ (ctx x)) e' := h.item (.faaR e₁)
+instance faaL [h : Reshape e ctx e'] :
+    Reshape (Exp.faa e (ofVal v)) (fun x => Exp.faa (ctx x) (ofVal v)) e' := h.item (.faaL v)
+instance resolveR [h : Reshape e ctx e'] :
+    Reshape (Exp.resolve e₀ e₁ e) (fun x => Exp.resolve e₀ e₁ (ctx x)) e' :=
+  h.item (.resolveR e₀ e₁)
+instance resolveM [h : Reshape e ctx e'] :
+    Reshape (Exp.resolve e₀ e (ofVal v)) (fun x => Exp.resolve e₀ (ctx x) (ofVal v)) e' :=
   h.item (.resolveM e₀ v)
 
 /-! The base cases, at low priority: every expression that is not a value is its own redex
@@ -148,8 +156,9 @@ instance (priority := low) baseResolve :
 
 end Reshape
 
-/-- A binary operation as a pure step whose result is computed (HeapLang's own instance leaves
-the result as an unconstrained output, which instance search cannot return). -/
+/-- A binary operation as a pure step whose result is computed, the instance that the pure steps
+of the proof mode find (`wp_binop`, `HeapLang/Tactics.lean`): HeapLang's own instance leaves the
+result as an unconstrained output, which instance search cannot return. -/
 instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
     PureExec ((BinOp.eval op v₁ v₂).isSome) 1 (Exp.binop op (ofVal v₁) (ofVal v₂))
       (ofVal ((BinOp.eval op v₁ v₂).getD v₁)) where
@@ -158,36 +167,14 @@ instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
     have := (HeapLang.instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
     simpa [hv'] using this
 
-/-! ## Bind at the first redex -/
-
-section reshapeBind
-
-variable {r g : Conf B GF Exp Val → iProp B GF} {e e₁ : Exp} {ctx : Exp → Exp}
-
-/-- Bind at the first redex, at any hypotheses: a coinduction hypothesis usable at once stays
-usable inside an evaluation context. -/
-theorem gwp_bind_reshape [h : Reshape e ctx e₁] :
-    gwp β d J r g E e₁ (fun v => gwp β d J r g E (ctx (ofVal v)) Φ) ⊢ gwp β d J r g E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact gwp_bind ctx
-
-/-- Bind at the first redex with the redex at the empty hypothesis, for a redex proved by a
-specification at `⊥`; `gwp_bind_reshape` keeps the hypotheses. -/
-theorem pwp_bind_reshape [h : Reshape e ctx e₁] :
-    pwp β d J ⊥ E e₁ (fun v => pwp β d J g E (ctx (ofVal v)) Φ) ⊢ pwp β d J g E e Φ :=
-  gwp_of_pwp_bot.trans gwp_bind_reshape
-
-end reshapeBind
-
-
-
 /-! ## A pure step at the first redex, for any pre-fixed point -/
 
 section reshapePreFixedPoint
 
 variable {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
+/-- A pure step at the first redex folds into every pre-fixed point `W` of the step: `gwpConf`,
+`twp`, or a weakest precondition of a proof's own. -/
 theorem wpPre_fold_pure_reshape {W : Conf B GF Exp Val → iProp B GF}
     (hW : ∀ a, wpPre β d W a ⊢ W a) [h : Reshape e ctx e₁] [hp : PureExec φ n e₁ e₂] (hφ : φ) :
     W (E, ctx e₂, Φ) ⊢ W (E, e, Φ) := by
@@ -196,32 +183,6 @@ theorem wpPre_fold_pure_reshape {W : Conf B GF Exp Val → iProp B GF}
   exact wpPre_fold_pure_steps hW ((Language.pureExec_fill ctx hp).pureExec hφ)
 
 end reshapePreFixedPoint
-
-/-! ## Pure steps of `gwp` and `pwp` at the first redex
-
-The `pwp` forms are those of `gwp` at `r = ⊥`: a pure step continues in `pwp` or ends in the
-coinduction hypothesis `g` (`pwp_pure_reshape_coind`). -/
-
-section reshapeGwp
-
-variable {r g : Conf B GF Exp Val → iProp B GF} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
-  {φ : Prop} {n : Nat}
-
-theorem gwp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
-    gwp β d J g g E (ctx e₂) Φ ⊢ gwp β d J r g E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact gwp_pure_steps ((Language.pureExec_fill ctx hp).pureExec hφ)
-
-/-- β-reduction of a named function `fv` at the first redex, after which the guarded hypothesis
-is usable at once: the first step of the proof of a recursive function by coinduction. -/
-theorem gwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    gwp β d J g g E (ctx ((body.subst f fv).subst x v)) Φ ⊢ gwp β d J r g E e Φ := by
-  subst hf
-  exact gwp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
-
-end reshapeGwp
 
 /-! ## Pure steps of the expression -/
 
@@ -240,23 +201,14 @@ theorem pure_step_app2 {fv v₁ v₂ : Val} {f x : Binder} {body : Exp} (hf : fv
   exact Reshape.pure_step (ctx := fun e => Exp.app e (ofVal v₂)) (hp := HeapLang.instPureExecBeta)
     trivial
 
-section reshapePwp
+/-! ## A fork at the first redex -/
 
-variable {g : Conf B GF Exp Val → iProp B GF} {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
+section reshapeFork
 
-theorem pwp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
-    pwp β d J g E (ctx e₂) Φ ⊢ pwp β d J g E e Φ :=
-  gwp_of_pwp.trans (gwp_pure_reshape hφ)
+variable {g : Conf B GF Exp Val → iProp B GF} {e : Exp} {ctx : Exp → Exp}
 
-theorem pwp_pure_reshape_coind [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
-    g (E, ctx e₂, Φ) ⊢ pwp β d J g E e Φ :=
-  gwp_base.trans (gwp_pure_reshape hφ)
-
-theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    pwp β d J g E (ctx ((body.subst f fv).subst x v)) Φ ⊢ pwp β d J g E e Φ :=
-  gwp_of_pwp.trans (gwp_rec_reshape hf)
-
+/-- A fork at the first redex, with the forked thread proved at the coinduction hypothesis `g` or
+by a weakest precondition at the full mask, and the rest at the unit. -/
 theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
     ⊢ (g (NSet.univ, ef, fun _ => iprop(True)) ∨ pwp β d J g NSet.univ ef (fun _ => iprop(True))) -∗
       pwp β d J g E (ctx hl_val(#())) Φ -∗ pwp β d J g E e Φ := by
@@ -265,12 +217,13 @@ theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
   exact (gwp_fork_ctx ctx).trans
     (wand_mono (or_elim gwp_base gwp_of_pwp) (wand_mono_left gwp_of_pwp))
 
-end reshapePwp
+end reshapeFork
 
 /-! ## Sequencing
 
-`hl_bind` focuses on the innermost redex, so it cannot focus on a call `f v₁ v₂` of a function of
-two arguments to use its specification; sequencing `e₁; e₂` focuses on all of `e₁`. -/
+`e₁; e₂` is `(λ _, e₂) e₁`: sequencing runs all of `e₁`, at its own postcondition, then takes the
+two pure steps to `e₂`, so a first expression proved by a specification, such as a call
+`f v₁ v₂`, is used in one law (in the proof mode, `wp_bind e₁` and then `wp_seq`). -/
 
 section seq
 

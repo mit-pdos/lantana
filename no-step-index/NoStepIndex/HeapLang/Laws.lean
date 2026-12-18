@@ -16,12 +16,11 @@ runs at the full mask `NSet.univ`. The same laws for `twp` are in `HeapLang/Tota
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.HeapLang (Loc Exp Val)
 open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
   primStep_reducible_of_baseStep_reducible)
-open ToVal (ofVal)
 open scoped HeapLangNotation
 open Ordinals (Ordinal)
 

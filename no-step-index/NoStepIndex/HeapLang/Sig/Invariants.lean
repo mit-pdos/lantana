@@ -53,13 +53,13 @@ variable {S : Sig} {G : S.Know} {E : NSet Name} {N : Namespace} {p : S.Code}
 /-- Allocate the invariant of the code `p` from its reading at `G`. -/
 theorem inv_alloc (N : Namespace) (p : S.Code) [h : p.Reads P] :
     P G ⊢ S.fupdAt G E E (S.inv N p) :=
-  h.pred_eq ▸ p.handle_alloc G InfiniteNames.predInfinite
+  h.pred_eq ▸ p.handle_alloc G ↑N
 
 /-- Allocate the invariant of the code `p` from its reading at `G`, which may use the invariant
 itself. -/
 theorem inv_alloc_self (N : Namespace) (p : S.Code) [h : p.Reads P] :
     (S.inv N p -∗ P G) ⊢ S.fupdAt G E E (S.inv N p) :=
-  h.pred_eq ▸ p.handle_alloc_self G InfiniteNames.predInfinite
+  h.pred_eq ▸ p.handle_alloc_self G ↑N
 
 /-- Allocate the invariant of the code `p` open: the namespace is taken from the mask until the
 body, read at `G`, closes it. -/
@@ -67,7 +67,7 @@ theorem inv_alloc_open (N : Namespace) (p : S.Code) [h : p.Reads P]
     (hNE : ↑N ⊆ E := by solve_ndisj) :
     ⊢ S.fupdAt G E (E \ ↑N) iprop(S.inv N p ∗ (P G -∗ S.fupdAt G (E \ ↑N) E emp)) := by
   have ho := invAt_alloc_open (D := S.level.interp G) (β := S.bound) p.form
-    (InfiniteNames.predInfinite (N := ↑N)) hNE
+    ↑N hNE
   rwa [S.level.interp_self G p.form, p.read G, h.pred_eq] at ho
 
 /-- Open the invariant of the code `p` at a mask that contains its namespace, at every

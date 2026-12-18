@@ -1,8 +1,14 @@
 module
 
+public import Ordinals.Ordinal.Basic
+public import Ordinals.Ordinal.Constructions
 public import NoStepIndex.Model.Inv.Bound
 
-/-! # Rank inference at the ordinals
+/-! # The ordinals as ranks
+
+The ordinals of the package `Ordinals`, which Iris-Lean imports, are a rank order (`Rank`): the
+instance at which the program logic is stated (`IProp.lean`), with the limit ranks that the
+naturals lack.
 
 The instances of rank inference (`Model/Tower/HasRank.lean`, `Model/Inv/Bound.lean`) compare ranks
 written with `Rank.zero`, `Rank.succ`, `max` and variables. At the ordinals a numeral `n` is the
@@ -15,11 +21,12 @@ that a finite rank is below another (`RankLe.of_ordNat`) and below `ω` (`RankLe
 bound that contains `ω` contains every finite rank (`RankIn.of_omega`), and computes a finite rank
 as a numeral (`RankEq.of_ordNat`), so that a hypothesis on the numeral applies to a rank written as
 a successor. The comparison is bounded by the depth of instance search, as at the naturals; `ω` is
-not finite, and at a variable rank these instances find nothing.
+not finite, and at a variable rank these instances find nothing. The tests are those of the
+ordinals in `Examples/Model/Ranks/RankInference.lean`.
 
 ## Main statements
 
-`RankLe.of_ordNat`, `RankIn.of_omega`, `RankEq.of_ordNat` -/
+`RankLe.of_ordNat`, `RankLe.le_omega`, `RankIn.of_omega`, `RankEq.of_ordNat` -/
 
 @[expose] public section
 
@@ -27,6 +34,18 @@ namespace NoStepIndex
 open Ordinals Ordinals.Ordinal
 
 universe w
+
+/-! ## The ordinals are a rank order -/
+
+/-- The ordinals are a rank order: well-founded, with the successor `succ` and the least rank
+`0`. -/
+instance : Rank Ordinal.{w} where
+  lt_wf := Ordinal.lt_wf
+  succ := Ordinal.succ
+  lt_succ := Ordinal.lt_succ
+  succ_le_of_lt := Ordinal.succ_le_of_lt
+  zero := 0
+  zero_le := Ordinal.zero_le
 
 /-! ## Natural numbers and finite ordinals -/
 
@@ -88,22 +107,6 @@ finite by its syntax. -/
 instance RankEq.of_ordNat {r : Ordinal.{w}} {n : Nat} [hr : OrdNat r n] :
     RankEq r (OfNat.ofNat n) :=
   ⟨hr.eq⟩
-
-/-! ## Tests
-
-A finite rank, written as a successor or as `ofNat n`, is in the bound `.rank (Rank.succ ω)`, which
-contains `ω`; the rank `1` is not in the bound of the rank `1`, which contains the rank `0`
-alone. -/
-
-example : RankIn (Rank.succ Rank.zero : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
-
-example : RankIn (Rank.succ (Rank.succ Rank.zero) : Ordinal.{0}) (.rank (Rank.succ ω)) :=
-  inferInstance
-
-example (n : Nat) : RankIn (ofNat n : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
-
-example : ¬RankIn (Rank.succ Rank.zero : Ordinal.{0}) (.rank (Rank.succ Rank.zero)) :=
-  fun h => Std.lt_irrefl h.lt
 
 end NoStepIndex
 

@@ -2,6 +2,7 @@ module
 
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Binders
+public import NoStepIndex.Model.Inv.Ordinals
 public import NoStepIndex.Examples.Model.Formula.TruthLibrary
 
 /-! # The formula layer at small worlds

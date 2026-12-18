@@ -111,10 +111,10 @@ abbrev clientNames : NSet Name := NSet.univ \ libNames
 
 /-- The namespace of the library is infinite: the double of a name that is not the half of one in
 a list is not in the list. -/
-theorem libNames_infinite : PredInfinite (· ∈ libNames) := fun xs =>
+instance libNames_infiniteNames : InfiniteNames libNames := ⟨fun xs =>
   let ⟨m, _, hm⟩ := PredInfinite.true (xs.map (· / 2))
   ⟨2 * m, Nat.mul_mod_right 2 m,
-    fun h => hm (List.mem_map.2 ⟨_, h, Nat.mul_div_cancel_left m Nat.two_pos⟩)⟩
+    fun h => hm (List.mem_map.2 ⟨_, h, Nat.mul_div_cancel_left m Nat.two_pos⟩)⟩⟩
 
 /-- The body of the invariant of the counter at the cell `l`: it holds a natural number. -/
 abbrev counterBody (l : Loc) : WProp := iprop(∃ n : Nat, l ↦# (n : Int))
@@ -180,7 +180,7 @@ theorem main_closed :
   unfold main
   wp_alloc l with Hl
   wp_pures
-  imod invP_alloc (P := counterBody l) libNames_infinite $$ [Hl] with #HI
+  imod invP_alloc (P := counterBody l) libNames $$ [Hl] with #HI
   · iexists 0
     iexact Hl
   iapply gwp_mask_mono (NSet.subset_univ _)

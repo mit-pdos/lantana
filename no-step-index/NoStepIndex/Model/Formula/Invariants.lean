@@ -49,13 +49,13 @@ theorem Level.inv_acc (x : Fm) (G : Know) (hNE : N ⊆ E) :
       iprop(L.eval G x ∗ (L.eval G x -∗ fupd L.bound (L.dec G) (E \ N) E emp)) :=
   L.interp_self G x ▸ invAt_acc x hNE
 
-theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
+theorem Level.inv_alloc_self (x : Fm) (G : Know) (N : NSet Name) [InfiniteNames N] :
     (invAt N r x -∗ L.eval G x) ⊢ fupd L.bound (L.dec G) E E (invAt N r x) :=
-  L.interp_self G x ▸ invAt_alloc_self x hN
+  L.interp_self G x ▸ invAt_alloc_self x N
 
-theorem Level.inv_alloc (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
+theorem Level.inv_alloc (x : Fm) (G : Know) (N : NSet Name) [InfiniteNames N] :
     L.eval G x ⊢ fupd L.bound (L.dec G) E E (invAt N r x) :=
-  L.interp_self G x ▸ invAt_alloc x hN
+  L.interp_self G x ▸ invAt_alloc x N
 
 end Level
 
@@ -74,13 +74,13 @@ theorem handle_acc (G : Know) (hNE : N ⊆ E) :
       iprop(p.pred G ∗ (p.pred G -∗ fupd L.bound (L.dec G) (E \ N) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hNE
 
-theorem handle_alloc (G : Know) (hN : PredInfinite (· ∈ N)) :
+theorem handle_alloc (G : Know) (N : NSet Name) [InfiniteNames N] :
     p.pred G ⊢ fupd L.bound (L.dec G) E E (p.handle N) :=
-  p.read G ▸ L.inv_alloc p.form G hN
+  p.read G ▸ L.inv_alloc p.form G N
 
-theorem handle_alloc_self (G : Know) (hN : PredInfinite (· ∈ N)) :
+theorem handle_alloc_self (G : Know) (N : NSet Name) [InfiniteNames N] :
     (p.handle N -∗ p.pred G) ⊢ fupd L.bound (L.dec G) E E (p.handle N) :=
-  p.read G ▸ L.inv_alloc_self p.form G hN
+  p.read G ▸ L.inv_alloc_self p.form G N
 
 /-- The handle of the native code of `P` is the invariant with body `P`, at the same rank. -/
 theorem native_handle (P : IProp I B GF) [HasRank P r] :

@@ -5,7 +5,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 /-! # Coinduction in the proof mode
 
 The coinduction of the weakest precondition (`gwp_cofix`) in the form of Iris's Löb induction, for
-the tactic `wp_cofix` of `HeapLang/Cofix.lean`. A goal `Δ ⊢ Q` whose context `Δ` is
+the tactic `wp_cofix` of `HeapLang/Tactics.lean`. A goal `Δ ⊢ Q` whose context `Δ` is
 intuitionistic and whose conclusion `Q` is a telescope `∀ x, H x -∗ gwp β d J r g (E x) (e x)
 (Φ x)` of universal quantifiers and wands that ends in a weakest precondition (`IntoCofix`; the
 hypotheses `r g` are those of every configuration of the telescope) holds if, at every guarded
@@ -20,7 +20,7 @@ hypothesis `▷ Q`, it is usable after a step.
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
+open Iris BI
 open Iris.ProgramLogic
 open Ordinals (Ordinal)
 

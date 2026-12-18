@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -8,11 +9,12 @@ Worked proofs in the proof mode, at the tower over any base with a heap, under e
 every decoder (`docs/two-foundations.md` §2). A sequential program under `pwp` and `twp`; a loop
 that runs for ever, which satisfies every postcondition under the partial `pwp` by coinduction and
 has no total `twp` at all; a countdown by induction; a cell shared with a forked thread, which
-runs at the full mask, through an invariant; and an invariant whose label depends on the name it
-is allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is
-open. The invariants are at labels of a rank `r` that the interpretation `D` reads as their
-bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance search) and
-that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
+runs at the full mask, through an invariant; an invariant whose label depends on the name it is
+allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is open;
+and a load of a location of the initial state, safe from the points-to assertion that adequacy
+gives (`load_safe`). The invariants are at labels of a rank `r` that the interpretation `D` reads
+as their bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance
+search) and that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
 
 @[expose] public section
 
@@ -137,8 +139,7 @@ the full mask `NSet.univ`, which contains every namespace. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
 theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r : Ordinal.{0}}
-    [RankIn r β] {N : NSet Name} {c : Loc → LabelAt B GF U r} (hN : PredInfinite (· ∈ N))
-    (hNE : N ⊆ E)
+    [RankIn r β] (N : NSet Name) [InfiniteNames N] {c : Loc → LabelAt B GF U r} (hNE : N ⊆ E)
     (hc : ∀ l, D r (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)) :
     ⊢ pwp β (dec D) ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
@@ -146,7 +147,7 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  imod invAt_alloc (c l) hN $$ [Hl] with #Hinv
+  imod invAt_alloc (c l) N $$ [Hl] with #Hinv
   · iapply (hc l).2
     iexists 0
     iframe Hl
@@ -190,12 +191,12 @@ The label `x i` of the invariant allocated at the name `i` reads as an update st
 
 omit [HeapIn Loc (Option Val) B] in
 theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF}
-    {r : Ordinal.{0}} [RankIn r β] {N : NSet Name} {x : Name → LabelAt B GF U r} {P Q : iProp B GF}
-    (hN : PredInfinite (· ∈ N)) (hNE : N ⊆ E)
+    {r : Ordinal.{0}} [RankIn r β] (N : NSet Name) [InfiniteNames N]
+    {x : Name → LabelAt B GF U r} {P Q : iProp B GF} (hNE : N ⊆ E)
     (hx : ∀ i, D r (x i) ⊣⊢ iprop(□ (P -∗ fupd β (dec D) (E \ {i}) (E \ {i}) Q))) :
     □ (∀ i, P -∗ fupd β (dec D) (E \ {i}) (E \ {i}) Q) ∗ P ⊢ fupd β (dec D) E E Q := by
   iintro ⟨#Hupd, HP⟩
-  imod invAt_alloc_dep x hN $$ [] with ⟨%i, %hi, #Ht⟩
+  imod invAt_alloc_dep x N $$ [] with ⟨%i, %hi, #Ht⟩
   · iintro %i %_ _
     iapply (hx i).2
     imodintro
@@ -209,6 +210,33 @@ theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp 
   · iapply (hx i).2 $$ Hd
   imodintro
   iexact HQ
+
+/-! ## 6. A location of the initial state
+
+Adequacy gives the proof the points-to assertions of distinct locations that the initial state
+holds, at their contents (`pwp_adequacy_heap_pointsTo`, `HeapLang/Adequacy.lean`), so a program
+may read a location it has not allocated. -/
+
+/-- Load the location `l`. -/
+def load (l : Loc) : Exp := hl(!#l)
+
+/-- From every state that holds `v` at `l`, no thread of `load l` is ever stuck, and if the main
+thread returns, it returns `v`: the proof starts from `l ↦ v`. -/
+theorem load_safe {d' : Label Ordinal.{0} (HeapBase Unit) GF U → iProp (HeapBase Unit) GF}
+    (σ : State) (l : Loc) (v : Val) (hσ : heapOf σ l = some (some v)) :
+    Adequate (load l) σ (fun w => w = v) :=
+  pwp_adequacy_heap_pointsTo (d := d') (β := ⊤) (ls := [l])
+    (List.nodup_cons.2 ⟨List.not_mem_nil, .nil⟩)
+    (fun l' hl' => by rw [List.mem_singleton.1 hl', hσ]; exact Option.some_ne_none _) <| by
+    iintro Hls
+    icases BigSepL.bigSepL_singleton.1 $$ Hls with ⟨%o, %ho, Hl⟩
+    rw [hσ] at ho
+    cases ho
+    unfold load
+    iapply gwp_load $$ Hl
+    iintro Hl
+    ipureintro
+    rfl
 
 end Basics.HeapLangBasic
 end NoStepIndex

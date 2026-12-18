@@ -18,8 +18,8 @@ so rest on the persistent hypotheses of a proof (`Claims.withdraw_persistent`,
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris BI
+open Iris.ProgramLogic
 open Ordinals (Ordinal)
 
 namespace Claims

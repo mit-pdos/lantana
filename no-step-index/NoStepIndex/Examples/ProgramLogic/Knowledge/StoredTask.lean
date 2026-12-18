@@ -67,9 +67,9 @@ abbrev cellInv (N : NSet Name) (r : Ordinal.{0}) (l : Loc) : WProp := invAt N r 
 variable {N : NSet Name} {r : Ordinal.{0}} {l : Loc} {t : Val} {β : Bound Ordinal.{0}}
   {E : NSet Name}
 
-theorem cellInv_alloc {G : Val → WProp} [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc {G : Val → WProp} [RankIn r β] (N : NSet Name) [InfiniteNames N] :
     cellInterp G r (.cell l) ⊢ fupd β (dec (cellInterp G)) E E (cellInv N r l) :=
-  invAt_alloc (CellU.cell l) hN
+  invAt_alloc (CellU.cell l) N
 
 theorem cellInv_acc {D : (r : Ordinal.{0}) → LabelAt Base CellGF CellU r → WProp} [RankIn r β]
     (hNE : N ⊆ E) :
@@ -151,9 +151,9 @@ theorem run_cell_pwp [RankIn r β] :
     cellInv N r l ⊢ pwp β (taskDec r) ∅ ⊥ NSet.univ hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => isTask_pwp.trans gwp_mono_bound
 
-theorem cellInv_alloc_task [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc_task [RankIn r β] (N : NSet Name) [InfiniteNames N] :
     iprop(l ↦ t ∗ □ isTask r t) ⊢ fupd β (taskDec r) E E (cellInv N r l) :=
-  (exists_intro (Ψ := fun t' => iprop(l ↦ t' ∗ □ isTask r t')) t).trans (cellInv_alloc hN)
+  (exists_intro (Ψ := fun t' => iprop(l ↦ t' ∗ □ isTask r t')) t).trans (cellInv_alloc N)
 
 theorem gwp_store_task [RankIn r β] {J : CallSpec Base CellGF Exp Val}
     {X Y : Conf Base CellGF Exp Val → WProp} {Φ : Val → WProp} :
@@ -221,14 +221,14 @@ loop through the store. -/
 def main : Exp := hl(let l := ref(v(&skip)); l ← (λ _, (!l) #()); (!l) #())
 
 /-- The closed program, under the top, with the heap cell at any rank `r`. -/
-theorem main_pwp (hN : PredInfinite (· ∈ N)) :
+theorem main_pwp (N : NSet Name) [InfiniteNames N] :
     ⊢ pwp ⊤ (taskDec r) ∅ ⊥ NSet.univ main (fun _ => iprop(True)) := by
   unfold main
   wp_bind
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  imod cellInv_alloc_task (N := N) (r := r) hN $$ [Hl] with #Hinv
+  imod cellInv_alloc_task (r := r) N $$ [Hl] with #Hinv
   · iframe Hl
     imodintro
     iapply skip_isTask
@@ -243,7 +243,7 @@ theorem main_pwp (hN : PredInfinite (· ∈ N)) :
 /-- From every state, no thread of `main` gets stuck (`pwp_adequacy_heap`, with the heap cell at
 the rank `0`). -/
 theorem main_safe (σ : State) : Adequate main σ fun _ => True :=
-  pwp_adequacy_heap (φ := fun _ => True) (main_pwp (r := (0 : Ordinal.{0})) NSet.predInfinite_univ)
+  pwp_adequacy_heap (φ := fun _ => True) (main_pwp (r := (0 : Ordinal.{0})) NSet.univ)
 
 /-! ## Two threads: one stores tasks for ever, the other runs the heap cell -/
 
@@ -294,14 +294,14 @@ def mainPar : Exp := hl(let l := ref(v(&skip)); fork(v(&storer) l); (!l) #())
 
 /-- The closed program with two threads, under the top; the storer is forked at the full
 mask. -/
-theorem mainPar_pwp (hN : PredInfinite (· ∈ N)) :
+theorem mainPar_pwp (N : NSet Name) [InfiniteNames N] :
     ⊢ pwp ⊤ (taskDec r) ∅ ⊥ NSet.univ mainPar (fun _ => iprop(True)) := by
   unfold mainPar
   wp_bind
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  imod cellInv_alloc_task (N := N) (r := r) hN $$ [Hl] with #Hinv
+  imod cellInv_alloc_task (r := r) N $$ [Hl] with #Hinv
   · iframe Hl
     imodintro
     iapply skip_isTask
@@ -315,7 +315,7 @@ theorem mainPar_pwp (hN : PredInfinite (· ∈ N)) :
 (`pwp_adequacy_heap`, with the heap cell at the rank `0`). -/
 theorem mainPar_safe (σ : State) : Adequate mainPar σ fun _ => True :=
   pwp_adequacy_heap (φ := fun _ => True)
-    (mainPar_pwp (r := (0 : Ordinal.{0})) NSet.predInfinite_univ)
+    (mainPar_pwp (r := (0 : Ordinal.{0})) NSet.univ)
 
 end Knowledge.StoredTask
 end NoStepIndex

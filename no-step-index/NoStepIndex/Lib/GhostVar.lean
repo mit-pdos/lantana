@@ -4,7 +4,7 @@ public import Iris.Algebra.IsOp
 public import Iris.Algebra.Lib.DFracAgree
 public import Iris.BI.Lib.Fractional
 public import Iris.ProofMode
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.Model.Ghost.Named
 
 /-! # Ghost variables

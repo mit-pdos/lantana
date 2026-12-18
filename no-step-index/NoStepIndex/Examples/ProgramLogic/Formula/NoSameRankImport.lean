@@ -79,7 +79,7 @@ theorem not_fupdLe_top :
   apply not_pwp_false (d := level.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)
   iintro _
-  imod boxCode.handle_alloc top NSet.predInfinite_univ $$ [] with #HI
+  imod boxCode.handle_alloc top NSet.univ $$ [] with #HI
   · imodintro
     itrivial
   imod acc $$ HI with ⟨#HK, Hclose⟩

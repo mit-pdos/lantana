@@ -31,7 +31,7 @@ adequacy and the rule of atomic expressions follow. See `docs/consistent-knowled
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 open Ordinals (Ordinal)
@@ -414,9 +414,10 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : iProp B GF) :
       (by haveI := h; exact gwp_atomic)
 
 /-- `iinv` in a `gwp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as Iris's `elim_acc_wp_atomic`. The goal becomes the weakest
-precondition against `∅` at the empty hypothesis at `E₂`, whose postcondition gives back the
-accessor's `β' x` (and its `mγ x`). -/
+is opened around the expression, as by the instance of `ElimAcc` at Iris-Lean's weakest
+precondition (`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes the weakest precondition
+against `∅` at the empty hypothesis at `E₂`, whose postcondition gives back the accessor's `β' x`
+(and its `mγ x`). -/
 instance elimAcc_gwp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
     ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
       (gwp β d J r g E₁ e Φ)

@@ -115,8 +115,8 @@ variable {mk : Loc → Loc → LabelAt B GF U r}
 /-- `init`, for a layout of every pair of cells at a decoder at which every task runs, at every
 mask: the invariant is allocated at the mask of the caller, and the worker is forked at the full
 mask. The label of the invariant `mk l c` depends on the cells. -/
-theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β]
-    (hN : PredInfinite (· ∈ N))
+theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β] (N : NSet Name)
+    [InfiniteNames N]
     (hrun : ∀ f a, T f a ⊢ pwp β d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
       pwp β d J ⊥ E hl(v(&init) #()) Φ := by
@@ -130,7 +130,7 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β]
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  imod Lock.lockInvAt_alloc (layouts l c).read hN $$ [Hl Hc] with #Hq
+  imod Lock.lockInvAt_alloc (layouts l c).read N $$ [Hl Hc] with #Hq
   · iframe Hl
     iexists []
     rw [Programs.listVal_nil]

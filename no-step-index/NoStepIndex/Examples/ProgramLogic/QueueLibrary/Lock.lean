@@ -114,9 +114,10 @@ theorem Access.of_invAt [RankIn r β] (he : d ⟨r, x⟩ = lockBody l P) :
 
 /-- The invariant of a label that the decoder reads as the body of the lock is allocated from a
 free lock and its resource, under every bound that contains its rank. -/
-theorem lockInvAt_alloc [RankIn r β] (he : d ⟨r, x⟩ = lockBody l P) (hN : PredInfinite (· ∈ N)) :
+theorem lockInvAt_alloc [RankIn r β] (he : d ⟨r, x⟩ = lockBody l P) (N : NSet Name)
+    [InfiniteNames N] :
     iprop(l ↦ hl_val(#false) ∗ P) ⊢ fupd β d E E (invAt N r x) := by
-  have h := invAt_alloc (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) x hN
+  have h := invAt_alloc (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) x N
   rw [he] at h
   unfold lockBody at h
   refine .trans ?_ h

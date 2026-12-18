@@ -12,10 +12,10 @@ updates under `.rank b` do (`fits_fupd_of_le`, `Model/Inv/Fits.lean`): they can 
 invariant at `b` or above, and are used under every larger bound (`gwp_mono_bound`,
 `pwp_mono_bound`, `twp_mono_bound`, `ProgramLogic/WeakestPre/Simulation.lean`). The lemmas of
 fitting are at every rank `m` from `b` up, as a postcondition or the program parameters may fit
-only above `b`. A call specification
-preserves fitting at `b` (`CallSpec.PreservesFits`) when, for a family that fits, its calls whose
-postcondition fits at `b` fit; the step functional and one step against such a call specification
-preserve the families that fit (`fits_wpPre`, `fits_wpStep`). The total weakest precondition is a
+only above `b`. A call specification preserves fitting at `b` (`CallSpec.PreservesFits`) when, for
+a family that fits, its calls whose postcondition fits at `b` fit; the step functional and one
+step against such a call specification preserve the families that fit (`fits_wpPre`,
+`fits_wpStep`). The total weakest precondition is a
 least fixed point and so fits (`fits_twp`); at the empty hypothesis `pwp` is the greatest fixed
 point of its step and so fits (`fits_pwp`); at another hypothesis its closure quantifies over
 intermediate postconditions, which need not fit. Rank inference (`HasRank.pwp`, `HasRank.twp`)
@@ -27,8 +27,8 @@ rank. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris
+open Iris.ProgramLogic
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]

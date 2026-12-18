@@ -21,9 +21,8 @@ a library so (`ProgramLogic/WeakestPre/Link.lean`). See `docs/consistent-knowled
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open ToVal (ofVal)
+open Iris BI BigSepL Iris.Std.LawfulSet
+open Iris.ProgramLogic
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]

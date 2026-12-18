@@ -102,8 +102,7 @@ theorem wandCode_alloc {E : NSet Name} :
     l ↦ f ⊢ fupd level.bound (level.dec World.known) E E
       ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle NSet.univ) :=
   (wrapper_known l f p).trans
-    ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known
-      NSet.predInfinite_univ)
+    ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known NSet.univ)
 
 theorem wands_of_pt :
     level.eval World.known (pt l f).form ⊢

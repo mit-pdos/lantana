@@ -70,16 +70,15 @@ variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → WProp GF}
 def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
 
 /-- The mark of `n` is allocated under every bound that contains its rank `n`. -/
-theorem mark_alloc {N : NSet Name} (hN : PredInfinite (· ∈ N)) (n : Nat) [RankIn (ofNat n) β]
+theorem mark_alloc (N : NSet Name) [InfiniteNames N] (n : Nat) [RankIn (ofNat n) β]
     {E : NSet Name} :
     ⊢ fupd β (dec D) E E (mark N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
-  exact invP_alloc hN
+  exact invP_alloc N
 
 /-- The counter, under every bound that contains `ω`: the invariant of rank `ω` is opened around
 the store and the load, and the store allocates an invariant of rank `1`. -/
-theorem counter_spec [RankIn ω β] {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
-    (hN' : PredInfinite (· ∈ N')) :
+theorem counter_spec [RankIn ω β] (N N' : NSet Name) [InfiniteNames N] [InfiniteNames N'] :
     ⊢ (pwp β (dec D) ∅ ⊥ NSet.univ counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
   unfold counter
@@ -87,15 +86,15 @@ theorem counter_spec [RankIn ω β] {N N' : NSet Name} (hN : PredInfinite (· �
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  imod mark_alloc hN' 0 with #Hm0
-  imod invP_alloc (P := counterBody N' l) hN $$ [Hl] with #Hinv
+  imod mark_alloc N' 0 with #Hm0
+  imod invP_alloc (P := counterBody N' l) N $$ [Hl] with #Hinv
   · iexists 0
     iframe Hl Hm0
   wp_bind
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
-  imod mark_alloc hN' 1 with #Hm1
+  imod mark_alloc N' 1 with #Hm1
   imod Hclose $$ [Hl]
   · iexists 1
     iframe Hl Hm1
@@ -121,7 +120,7 @@ natural number: the program at the world with native labels only, under the top
 theorem counter_safe (σ : State) :
     Adequate counter σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
-    (counter_spec NSet.predInfinite_univ NSet.predInfinite_univ)
+    (counter_spec NSet.univ NSet.univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex

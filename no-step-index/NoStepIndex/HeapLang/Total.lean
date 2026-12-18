@@ -6,16 +6,15 @@ public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 /-! # HeapLang: the total weakest precondition
 
 The laws of `twp` at HeapLang: the primitive laws, which are those of a pre-fixed point
-(`HeapLang/Laws.lean`) at `twp`; bind, a pure step and the β-step of a function given by name at
-the first redex (`HeapLang/Reshape.lean`); and sequencing (`twp_seq`). -/
+(`HeapLang/Laws.lean`) at `twp`, and sequencing (`twp_seq`), as that of `gwp`
+(`HeapLang/Reshape.lean`). -/
 
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
-open ToVal (ofVal)
+open Iris BI
+open Iris.ProgramLogic
+open Iris.HeapLang (Loc Exp Val ECtxItem)
 open scoped HeapLangNotation
 open Ordinals (Ordinal)
 
@@ -76,37 +75,23 @@ theorem twp_fork :
 
 end twp
 
-/-! ## Evaluation contexts and sequencing -/
+/-! ## Sequencing -/
 
-section reshape
+section seq
 
-variable {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
+variable {e₁ e₂ : Exp}
 
-theorem twp_bind_reshape [h : Reshape e ctx e₁] :
-    twp β d E e₁ (fun v => twp β d E (ctx (ofVal v)) Φ) ⊢ twp β d E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact twp_bind ctx
-
-theorem twp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ n e₁ e₂] (hφ : φ) :
-    twp β d E (ctx e₂) Φ ⊢ twp β d E e Φ :=
-  wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) hφ
-
-theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    twp β d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twp β d E e Φ := by
-  subst hf
-  exact twp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
-
+/-- Sequencing: `e₁` runs to a value, then the two pure steps of `e₁; e₂` lead to `e₂`, as
+`gwp_seq` (`HeapLang/Reshape.lean`). -/
 theorem twp_seq : twp β d E e₁ (fun _ => twp β d E e₂ Φ) ⊢ twp β d E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
   refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
-  refine Entails.trans ?_ (twp_pure_reshape trivial)
-  refine Entails.trans ?_ (twp_pure_reshape trivial)
+  refine Entails.trans ?_ (wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) trivial)
+  refine Entails.trans ?_ (wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) trivial)
   exact .rfl
 
-end reshape
+end seq
 
 end NoStepIndex
 

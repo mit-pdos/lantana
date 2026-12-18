@@ -90,17 +90,17 @@ def allocCell (N : NSet Name) : Code L := Code.storedUpdate NSet.univ NSet.univ 
 
 /-- The pending token gives the stored update that allocates the invariant holding it: at every
 generated knowledge the invariant is allocated at its decoder. -/
-theorem allocCell_known (hN : PredInfinite (· ∈ N)) :
+theorem allocCell_known (N : NSet Name) [InfiniteNames N] :
     ownBase OneShot.pending ⊢ (allocCell (L := L) N).pred (theory L).known :=
-  (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
+  (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G N)
 
 /-- At what is known the stored update runs: the invariant is allocated, opened at the decoder at
 what is known, and the token in it is shot. -/
-theorem allocCell_run (hN : PredInfinite (· ∈ N)) :
+theorem allocCell_run (N : NSet Name) [InfiniteNames N] :
     ownBase OneShot.pending ⊢
       fupd L.bound (L.dec (theory L).known) NSet.univ NSet.univ (ownBase OneShot.shot) := by
   iintro Hp
-  imod (allocCell_known hN).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
+  imod (allocCell_known N).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
   imod (cell (L := L)).handle_acc (theory L).known (NSet.subset_univ N) $$ Hinv
     with ⟨Htok, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
@@ -131,7 +131,7 @@ instance : Handles level := ⟨⟨rfl⟩⟩
 /-- Adequacy at the ground level: a pure consequence of the shot token is true. -/
 example {φ : Prop} (h : (ownBase OneShot.shot : WProp) ⊢ ⌜φ⌝) : φ :=
   fupd_soundness (b := OneShot.pending) trivial
-    ((allocCell_run (L := level) NSet.predInfinite_univ).trans (fupd_mono h))
+    ((allocCell_run (L := level) NSet.univ).trans (fupd_mono h))
 
 end Formula.UpdateWorld
 end NoStepIndex

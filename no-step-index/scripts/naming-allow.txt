@@ -36,7 +36,7 @@ NoStepIndex.Name: namespace constant `N…` (write `fooN`)
 
 # Iris's name for the propositions of its program logic (`iProp Σ`), which an Iris user writes:
 # the tower's propositions `IProp` at the ordinals, the logic of `ProgramLogic/`, `Lib/` and
-# `HeapLang/` (`ProgramLogic/IProp.lean`).
+# `HeapLang/` (`IProp.lean`).
 NoStepIndex.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)
 # The word of a signature for its propositions, `S.iProp`, as `iProp` above.
 NoStepIndex.Sig.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)

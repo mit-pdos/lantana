@@ -19,8 +19,7 @@ adequacy of the program logic is built on `fupd_soundness_of_holds`
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode ORA Pred Iris.Std.LawfulSet
-open ORA (unit)
+open Iris Iris.BI ORA Pred Iris.Std.LawfulSet
 
 universe u v
 

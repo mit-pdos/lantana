@@ -3,6 +3,7 @@ module
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Above
+public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # Levels and theories from sums of signatures
 

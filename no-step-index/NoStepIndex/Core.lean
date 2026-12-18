@@ -11,8 +11,9 @@ public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
 public import NoStepIndex.Model.Knowledge.Polarity
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
--- and saved propositions; invariants, and rank inference at the ordinals; the propositions of the
--- program logic, at the ordinals, and the weakest precondition in the tower
+-- and saved propositions; invariants, and the ordinals as ranks with rank inference at their
+-- numerals; the propositions of the program logic, at the ordinals, and the weakest precondition
+-- in the tower
 public import NoStepIndex.Model.Tower.Rank
 public import NoStepIndex.Model.Tower.World
 public import NoStepIndex.Model.Tower.Fits
@@ -36,7 +37,7 @@ public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.Limits
 public import NoStepIndex.Model.Inv.Ordinals
 public import NoStepIndex.Model.Inv.ProofMode
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step

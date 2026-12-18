@@ -74,7 +74,7 @@ theorem install_fact (l : Loc) :
     l ↦ fact l ⊢ fupd level.bound (level.dec World.known) NSet.univ NSet.univ
       ((factCell l).handle NSet.univ) := by
   iintro Hl
-  iapply (factCell l).handle_alloc_self World.known NSet.predInfinite_univ
+  iapply (factCell l).handle_alloc_self World.known NSet.univ
   iintro #H
   iexists fact l
   isplitl [Hl]

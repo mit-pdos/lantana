@@ -27,9 +27,9 @@ resource `P` from the context and leaves `Q` beside the rest (`tac_gwp_atomic`,
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
+open Iris BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.HeapLang (Loc Exp Val ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open scoped HeapLangNotation
 open Ordinals (Ordinal)

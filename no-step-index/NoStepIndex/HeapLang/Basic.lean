@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.ProgramLogic.WeakestPre.Core
+public import NoStepIndex.ProgramLogic.WeakestPre.Fits
 public import NoStepIndex.Lib.Heap.Heap
 public import Iris.HeapLang.Instances
 
@@ -9,17 +9,18 @@ public import Iris.HeapLang.Instances
 HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed location);
 `heapOf` reads it as a function. The program parameters `heapLangProgramG` take
 `heapInterp (heapOf σ)` as the state interpretation and `True` as the postcondition of forked
-threads, at every base that has HeapLang's heap (`HeapIn Loc (Option Val) B`). The notation
+threads, at every base that has HeapLang's heap (`HeapIn Loc (Option Val) B`). Both live in the
+base, so they fit at the least rank (`heapLangProgramRank`), the instance that the rank of a
+weakest precondition asks for (`ProgramRank`, `ProgramLogic/WeakestPre/Fits.lean`). The notation
 `l ↦ v`, `l ↦{q} v` and `l ↦# n` (for `pointsTo` and `pointsToFrac`, `Lib/Heap/Heap.lean`) is
 scoped in `NoStepIndex.HeapLangNotation`. The pure step of a β-redex is `purePrimStep_beta`. -/
 
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
-open ToVal (ofVal)
+open Iris
+open Iris.ProgramLogic Language.Notation
+open Iris.HeapLang (Loc Exp Val State Binder)
 
 /-! ## The state interpretation -/
 
@@ -52,6 +53,11 @@ noncomputable instance heapLangProgramG : ProgramG B GF State Val where
 
 theorem stateInterp_eq (σ : State) :
     stateInterp (B := B) (GF := GF) σ = heapInterp (heapOf σ) := rfl
+
+/-- HeapLang's program parameters fit at the least rank, at any ghost state. -/
+instance heapLangProgramRank : ProgramRank B GF State Val Rank.zero where
+  fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
+  fits_forkPost _ := fits_true _
 
 end programG
 

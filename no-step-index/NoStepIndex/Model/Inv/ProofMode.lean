@@ -5,7 +5,7 @@ public import NoStepIndex.Model.Inv.Namespaces
 
 /-! # The proof mode of invariants and of wands under the masked update
 
-Instances of Iris-Lean's classes of accessors (`ProofMode/Classes.lean`) by which its own tactic
+Instances of Iris-Lean's classes of accessors (`Iris/ProofMode/Classes.lean`) by which its own
 `iinv` opens the invariants of this package, as it opens Iris's: `iinv H with pat` opens the
 invariant `H` and destructs its body with `pat`, and `iinv H with pat Hclose` also gives the
 closing update `Hclose`; `iinv N with …` finds the invariant of the namespace `N : Namespace`
@@ -35,7 +35,7 @@ leaves, and `iframe` frames in the body of a masked update (`frame_fupd`).
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet
+open Iris Iris.BI Iris.ProofMode
 
 /-- The side conditions of the proof mode (Iris-Lean's `iSolveSidecondition`, which tries
 `trivial`) try `solve_ndisj`, as Iris's `iSolveSidecondition` does: the masks and namespaces of
@@ -57,6 +57,10 @@ variable {N E : NSet Name} {r : I} {β : Bound I} {D : (r : I) → LabelAt B GF 
 instance intoInv_invAt (N : Namespace) (x : LabelAt B GF U r) :
     IntoInv (invAt (↑N : NSet Name) r x) N := {}
 
+-- The mask `E`, the bound `β` and the interpretation `D` occur only in the outputs, the updates
+-- of the accessor; the elimination of the accessor in the goal (`ElimAcc`, by which
+-- `elimInv_acc_with_close` and `elimInv_acc_without_close` open it) fixes them, which the check of
+-- the order of synthesis does not see, as for Iris-Lean's `intoAcc_inv`.
 set_option synthInstance.checkSynthOrder false in
 /-- The invariant at the label `x` is an accessor from the mask `E` to `E \ N` whose body is
 `D r x`, under the bound `β` at the decoder `dec D` of the goal (`invAt_acc`). -/
@@ -73,6 +77,8 @@ instance intoAcc_invAt (x : LabelAt B GF U r) :
     iframe Hx
     iexact Hclose
 
+-- The mask, the bound and the interpretation are fixed by the elimination of the accessor in the
+-- goal, as for `intoAcc_invAt`.
 set_option synthInstance.checkSynthOrder false in
 /-- The invariant with body `P` is an accessor from the mask `E` to `E \ N` whose body is `P`
 itself, under an interpretation that reads the native labels (`invP_acc`). Before

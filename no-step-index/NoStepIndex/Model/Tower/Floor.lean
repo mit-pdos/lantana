@@ -16,7 +16,7 @@ of the core uses it: a decoder is asked to fit only below the rank in question (
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA
+open Iris
 
 universe u v
 

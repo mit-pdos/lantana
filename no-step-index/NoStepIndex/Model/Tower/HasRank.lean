@@ -21,7 +21,7 @@ numerals are compared by instances of each rank type: `Model/Inv/Ordinals.lean` 
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA
+open Iris
 
 universe u v
 

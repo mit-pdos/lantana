@@ -20,7 +20,7 @@ satisfies the postcondition (`Adequate`, `pwp_adequacy`). Termination is in
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL BigSepL2 Iris.Std.LawfulSet
+open Iris BI BigSepL2 Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 open Ordinals (Ordinal)
