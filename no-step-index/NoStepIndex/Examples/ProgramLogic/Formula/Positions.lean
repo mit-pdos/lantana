@@ -65,13 +65,13 @@ theorem wrapper_known :
   iapply pwp_of_callClaim rfl $$ Hf
 
 theorem wrapper_wp : l ↦ f ⊢ plain (callbackClaim f p) -∗ plain (wrapperClaim l p) := by
-  iintro Hx Hf
+  iintro Hx Hf Hpre
   iapply gwp_pure_step (e₁ := hl(v(&(indirect l)) #())) (e₂ := hl((!#l) #()))
     purePrimStep_beta
   wp_bind
   iapply gwp_load $$ Hx
   iintro -
-  iexact Hf
+  iapply Hf $$ Hpre
 
 theorem wrapper_run_plain :
     l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=

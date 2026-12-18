@@ -159,14 +159,15 @@ inductive Claim where
   | odd (n : Int)
 
 /-- The family: `even n` about `even odd #n`, with the postcondition `#(isEven n)`, and `odd n`
-about `odd even #n`, with `#(isOdd n)`, at the empty mask. The decoder is `d` at every
-knowledge. -/
+about `odd even #n`, with `#(isOdd n)`, both with no precondition, at the empty mask. The decoder
+is `d` at every knowledge. -/
 abbrev parity (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp Val Claim where
   dec _ := d
   mask _ := ∅
   expr
     | .even n => hl(v(&even) v(&odd) #n)
     | .odd n => hl(v(&odd) v(&even) #n)
+  pre _ _ := iprop(True)
   post _
     | .even n, v => iprop(⌜v = hl_val(#(isEven n))⌝)
     | .odd n, v => iprop(⌜v = hl_val(#(isOdd n))⌝)
@@ -186,14 +187,16 @@ theorem partSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iProp B 
   iframe HG
   isplitr
   · ipureintro; exact ⟨(he n).trans h.1, empty_subset, h.2.2⟩
+  isplitr
+  · itrivial
   · iintro %v Hv
     rw [hp n v]
     iapply HQ $$ Hv
 
 theorem even_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : Int) :
     G (.odd (n - 1)) ⊢ (parity d).valid β J G (.even n) :=
-  (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (even_spec (β := β) (E := ∅) (fun m => G (.odd m)) odd
+  (wand_intro <| sep_elim_left.trans <| (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
+    even_spec (β := β) (E := ∅) (fun m => G (.odd m)) odd
       (partSpec_le_relative (J := J) G odd even isOdd Claim.odd (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.even n))).trans <|
     (parity d).valid_of_fupdLe (c := .even n) (FUpdLe.refl β d) (CallSpec.empty_le _)
@@ -201,8 +204,8 @@ theorem even_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : I
 
 theorem odd_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : Int) :
     G (.even (n - 1)) ⊢ (parity d).valid β J G (.odd n) :=
-  (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (odd_spec (β := β) (E := ∅) (fun m => G (.even m)) even
+  (wand_intro <| sep_elim_left.trans <| (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
+    odd_spec (β := β) (E := ∅) (fun m => G (.even m)) even
       (partSpec_le_relative (J := J) G even odd isEven Claim.even (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.odd n))).trans <|
     (parity d).valid_of_fupdLe (c := .odd n) (FUpdLe.refl β d) (CallSpec.empty_le _)
@@ -219,7 +222,8 @@ theorem parity_known {J : CallSpec B GF Exp Val} (c : Claim) :
 theorem nine_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
     (fun v => iprop(⌜v = hl_val(#true)⌝)) :=
   (parity_known (β := β) (J := ∅) (.odd 9)).trans <|
-    Claims.known_plain.trans (gwp_mask_mono empty_subset)
+    Claims.known_plain.trans <| (sep_true_mpr.trans wand_elim_left).trans
+      (gwp_mask_mono empty_subset)
 
 /-- From every state no thread of `odd even #9` is stuck, and if the main thread returns, it
 returns `true` (`pwp_adequacy_heap`, at the world with native labels only). -/

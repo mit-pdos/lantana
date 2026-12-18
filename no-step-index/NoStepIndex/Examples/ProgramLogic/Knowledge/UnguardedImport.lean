@@ -32,12 +32,13 @@ variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,
-with the postcondition `#m`. -/
+with no precondition and the postcondition `#m`. -/
 abbrev calls (d : Label Ordinal.{0} B GF U → iProp B GF) (f : Val) :
     Claims B GF U Exp Val Int where
   dec _ := d
   mask _ := ∅
   expr m := hl(v(&f) #m)
+  pre _ _ := iprop(True)
   post _ m v := iprop(⌜v = hl_val(#m)⌝)
 
 variable (β) in
@@ -47,8 +48,8 @@ the call specification of the weakest precondition after it, whose calls may run
 def Unguarded {C : Type _} (A : Claims B GF U Exp Val C)
     (J : CallSpec B GF Exp Val) : Prop :=
   ∀ G c (J₁ : CallSpec B GF Exp Val), J₁ ≤ A.relative J G →
-    wpStep β (A.dec G) J₁ (pwpConf β (A.dec G) J₁ ⊥)
-      (A.mask c, A.expr c, A.post G c) ⊢ A.valid β J G c
+    (A.pre G c -∗ wpStep β (A.dec G) J₁ (pwpConf β (A.dec G) J₁ ⊥)
+      (A.mask c, A.expr c, A.post G c)) ⊢ A.valid β J G c
 
 /-- Without the guard every claim of the callback is known: the lower weakest precondition is one
 call of the callback, from the claim itself, and the calls of the callback are runs of the
@@ -57,7 +58,8 @@ theorem known_of_unguarded {f : Val} (h : Unguarded β (calls d f) ∅) (m : Int
     ⊢ (calls d f).known β ∅ m := by
   refine Claims.known_cofix fun G _ hG => hG.trans ?_
   refine Entails.trans ?_ (h G m (callbackSpec G f) ?_)
-  · refine Entails.trans ?_ pwp_unfold.1
+  · refine wand_intro (sep_elim_left.trans ?_)
+    refine Entails.trans ?_ pwp_unfold.1
     iintro HG
     iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
     iexists m
@@ -66,7 +68,11 @@ theorem known_of_unguarded {f : Val} (h : Unguarded β (calls d f) ∅) (m : Int
     · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
       ipureintro; exact hv
-  · exact CallSpec.le_union_left
+  · refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
+    rw [Claims.licence_spec]
+    iintro ⟨%m', Htok, Hh, HQ⟩
+    iexists m'
+    iframe Htok Hh HQ
 
 theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
@@ -86,7 +92,8 @@ theorem not_unguarded {M : Type} [UCMRA M] {GF : Type 1 → Type 1}
     ¬Unguarded β (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
-    Claims.known_plain.trans (gwp_mask_mono (NSet.subset_univ ∅))
+    Claims.known_plain.trans <| (sep_true_mpr.trans wand_elim_left).trans
+      (gwp_mask_mono (NSet.subset_univ ∅))
   have := (pwp_adequacy_heap (σ := default) hc).not_stuck .refl _ (List.mem_singleton_self _)
   rcases this with hv | hr
   · exact Bool.false_ne_true hv

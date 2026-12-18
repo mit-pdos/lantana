@@ -112,11 +112,17 @@ abbrev plainKnown : Know := theory.plainKnown
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)
 
-/-- The call claim of codes at the level of the world, `Code.callClaim` at `level` written by its
-definition, so that a claim defined by it unifies with the claim of a lemma about
-`Code.callClaim`. -/
+/-- The triple claim of codes at the level of the world, `Code.tripleClaim` at `level` written by
+its definition, so that a claim defined by it unifies with the claim of a lemma about
+`Code.tripleClaim`. -/
+abbrev tripleClaim (E : NSet Name) (e : Exp) (p : Code level) (q : Val → Code level) :
+    CallClaim :=
+  Formula.tripleClaim E e p.form fun w => (q w).form
+
+/-- The call claim of codes at the level of the world: the triple claim whose precondition is
+`True`, `Code.callClaim` at `level`. -/
 abbrev callClaim (E : NSet Name) (e : Exp) (p : Val → Code level) : CallClaim :=
-  Formula.callClaim E e fun w => (p w).form
+  World.tripleClaim E e (.native iprop(True) (fits_true 0)) p
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : CallClaim :=

@@ -84,14 +84,16 @@ inductive Claim where
   /-- The lower program at its callback, `count step #n`. -/
   | count (n : Int)
 
-/-- The family above: `step n` about `step #n` and `count n` about `count step #n`, both with
-the postcondition `#n`, at the empty mask. The decoder is `d` at every knowledge. -/
+/-- The family above: `step n` about `step #n` and `count n` about `count step #n`, both with no
+precondition and the postcondition `#n`, at the empty mask. The decoder is `d` at every
+knowledge. -/
 abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp Val Claim where
   dec _ := d
   mask _ := ∅
   expr
     | .step n => hl(v(&step) #n)
     | .count n => hl(v(&count) v(&step) #n)
+  pre _ _ := iprop(True)
   post _
     | .step n, v => iprop(⌜v = hl_val(#n)⌝)
     | .count n, v => iprop(⌜v = hl_val(#n)⌝)
@@ -101,24 +103,24 @@ theorem callbackSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iPro
     callbackSpec (fun m => G (.step m)) step ≤ (upper d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
   rw [Claims.licence_spec]
-  iintro ⟨%m, H⟩
+  iintro ⟨%m, Htok, Hh, HQ⟩
   iexists Claim.step m
-  iexact H
+  iframe Htok Hh HQ
 
 /-- The lower program at the callback is valid at every knowledge, from the claim of the callback
 at `n - 1`: the first step of `count_spec` is the guard (`Claims.valid_of_fupdLe`). -/
 theorem count_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : Int) :
     G (.step (n - 1)) ⊢ (upper d).valid β J G (.count n) :=
-  (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (count_spec (β := β) (E := ∅) (fun m => G (.step m)) step
+  (wand_intro <| sep_elim_left.trans <| (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
+    count_spec (β := β) (E := ∅) (fun m => G (.step m)) step
       (callbackSpec_le_relative (J := J) G) n ((upper d).post G (.count n))).trans <|
     (upper d).valid_of_fupdLe (c := .count n) (FUpdLe.refl β d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
 theorem step_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : Int) :
     G (.count n) ⊢ (upper d).valid β J G (.step n) :=
-  ((upper d).gwp_run_post (β := β) (c := .count n) CallSpec.le_union_left
-    subset_refl rfl).trans
+  (wand_intro ((upper d).gwp_run_post (β := β) (c := .count n) CallSpec.le_union_left
+    subset_refl rfl)).trans
     (Claims.valid_of_pure_step (A := upper d) (c := .step n)
       (e' := hl(v(&count) v(&step) #n))
       purePrimStep_beta)
@@ -135,7 +137,8 @@ theorem upper_known {J : CallSpec B GF Exp Val} (c : Claim) : ⊢ (upper d).know
 theorem four_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&step) #(4 : Int))
     (fun v => iprop(⌜v = hl_val(#(4 : Int))⌝)) :=
   (upper_known (β := β) (J := ∅) (.step 4)).trans <|
-    Claims.known_plain.trans (gwp_mask_mono empty_subset)
+    Claims.known_plain.trans <| (sep_true_mpr.trans wand_elim_left).trans
+      (gwp_mask_mono empty_subset)
 
 /-- From every state no thread of `step #4` is stuck, and if the main thread returns, it returns
 `#4` (`pwp_adequacy_heap`, at the world with native labels only). -/

@@ -84,18 +84,20 @@ theorem gwp_load_cell {G : Val × Nat → WProp} [RankIn r β] {J : CallSpec Bas
 /-! ## The claims: what is known under the bound `.rank (Rank.succ r)` -/
 
 /-- The claims: a claim is a pair `(f, n)` of a value and an argument; it is about the call
-`f #n` at the full mask, with the postcondition that the call returns `#(factorial n)`. (An
-`abbrev`, so that the proof mode sees the projections.) -/
+`f #n` at the full mask, with no precondition and the postcondition that the call returns
+`#(factorial n)`. (An `abbrev`, so that the proof mode sees the projections.) -/
 abbrev factClaims : Claims Base CellGF CellU Exp Val (Val × Nat) where
   dec G := dec (cellInterp G)
   mask _ := NSet.univ
   expr c := hl(v(&c.1) #(c.2))
+  pre _ _ := iprop(True)
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
 /-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
 `b`. -/
 theorem factClaims_atRank (b : Ordinal.{0}) : factClaims.AtRank b where
   decBelow _ hG := cellInterp_decBelow hG
+  fits_pre _ _ _ := fits_true b
   fits_post _ _ _ _ := fits_pure b _
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
@@ -120,7 +122,7 @@ theorem fits_isFact : Fits (Rank.succ r) (isFact r f n) :=
 theorem isFact_pwp :
     isFact r f n ⊢ pwp (.rank (Rank.succ r)) (factDec r) ∅ ⊥ NSet.univ hl(v(&f) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
-  Claims.known_plain
+  Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
 /-! ## Landin's knot computing the factorial -/
 
@@ -136,7 +138,7 @@ heap cell holds (`Claims.gwp_run`). -/
 theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
   refine factClaims.known_intro_pure_step
     purePrimStep_beta fun G _ => ?_
-  iintro #Hinv
+  iintro #Hinv -
   wp_expr_simp
   cases n with
   | zero =>
@@ -158,6 +160,8 @@ theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
       subset_refl rfl
     isplitl []
     · iapply Hf'
+    isplitr
+    · itrivial
     iintro %v %hv
     subst hv
     wp_pures
@@ -173,14 +177,16 @@ the heap cell and called, it diverges. -/
 theorem knot_isFact : cellInv N r l ⊢ isFact r (knot l) n := by
   refine factClaims.known_intro_pure_step
     purePrimStep_beta fun G _ => ?_
-  iintro #Hinv
+  iintro #Hinv -
   wp_expr_simp
   wp_bind
   iapply gwp_load_cell $$ Hinv
   iintro %f' #Hf'
   iapply factClaims.gwp_run_post (c := (f', n)) CallSpec.le_union_left
     subset_refl rfl
-  iapply Hf'
+  isplitl []
+  · iapply Hf'
+  · itrivial
 
 /-! ## A closed program: the factorial through the store -/
 
@@ -253,7 +259,7 @@ theorem fits_isFactT : Fits (Rank.succ r) (isFactT r f n) :=
 theorem isFactT_twp :
     isFactT r f n ⊢ twp (.rank (Rank.succ r)) (factDecT r) NSet.univ hl(v(&f) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
-  Claims.tknown_total factLt_wf (f, n)
+  (Claims.tknown_total factLt_wf (f, n)).trans (sep_true_mpr.trans wand_elim_left)
 
 theorem twp_load_cell {G : Val × Nat → WProp} [RankIn r β] {Φ : Val → WProp} :
     cellInv N r l ⊢ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) -∗
@@ -272,7 +278,7 @@ theorem twp_load_cell {G : Val × Nat → WProp} [RankIn r β] {Φ : Val → WPr
 (`Claims.tknown_intro`): the claim `(f', k)` it runs at `k + 1` is below `(fact l, k + 1)`. -/
 theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
   refine Claims.tknown_intro fun G _ hrun => ?_
-  iintro #Hinv
+  iintro #Hinv -
   wp_rec
   cases n with
   | zero =>
@@ -292,8 +298,9 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
     wp_bind
     iapply twp_wand
     isplitl []
-    · iapply hrun (f', k) (Nat.lt_succ_self k)
-      iapply Hf'
+    · ihave Hrun := hrun (f', k) (Nat.lt_succ_self k) $$ Hf'
+      iapply Hrun
+      itrivial
     iintro %v %hv
     subst hv
     wp_pures

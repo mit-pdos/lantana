@@ -32,20 +32,22 @@ abbrev WProp : Type 1 := iProp (HeapBase Unit) (Over NativeOnly RegF)
 /-- The call `(λ _, #()) #()`. -/
 abbrev call : Exp := hl(v(λ _, #()) #())
 
-/-- The claims, at the full mask: `true` is the call, with the postcondition "the result is
-`#()`, or `false` is known"; `false` is the value `#()` with a false postcondition. -/
+/-- The claims, at the full mask and with no precondition: `true` is the call, with the
+postcondition "the result is `#()`, or `false` is known"; `false` is the value `#()` with a false
+postcondition. -/
 abbrev family : Claims (HeapBase Unit) (Over NativeOnly RegF) NativeOnly Exp Val Bool where
   dec _ := dec nativeOnlyInterp
   mask _ := NSet.univ
   expr c := if c then call else hl(#())
+  pre _ _ := iprop(True)
   post G c v := if c then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
 
 /-- What is known of the family, under the top. -/
 abbrev known : Bool → WProp := family.known ⊤ ∅
 
 theorem known_call : ⊢ known true := by
-  refine Claims.known_of_plain (A := family) (c := true) fun G _ => ?_
-  change ⊢ pwp ⊤ _ ∅ ⊥ NSet.univ call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
+  refine Claims.known_of_plain (A := family) (c := true) fun G _ => entails_wand ?_
+  change iprop(True) ⊢ pwp ⊤ _ ∅ ⊥ NSet.univ call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
   refine Entails.trans ?_
     (gwp_pure_step purePrimStep_beta)
   refine Entails.trans ?_ (gwp_value (v := hl_val(#())))
@@ -56,7 +58,8 @@ theorem known_call : ⊢ known true := by
 
 theorem not_known_unit : ¬(⊢ known false) := fun h =>
   (pwp_adequacy_heap (σ := default)
-    (h.trans (Claims.known_plain (A := family) (c := false)))).result
+    (h.trans <| (Claims.known_plain (A := family) (c := false)).trans <|
+      sep_true_mpr.trans wand_elim_left)).result
     (v := hl_val(#())) (es' := []) .refl
 
 /-- The licence of what is known is closed. -/
@@ -83,6 +86,8 @@ theorem not_licence_le : ¬∀ G, family.Generated ⊤ ∅ G →
     · iapply known_call
     isplitr
     · ipureintro; exact ⟨rfl, subset_refl, rfl⟩
+    isplitr
+    · itrivial
     iintro %v Hv
     iexact Hv
   rw [Claims.licence_spec] at run
@@ -90,7 +95,7 @@ theorem not_licence_le : ¬∀ G, family.Generated ⊤ ∅ G →
   rw [CallSpec.union_spec, CallSpec.empty_spec] at got
   rw [Claims.family_runOne_spec] at got
   refine not_known_unit (got.trans ?_)
-  iintro (⟨%c, -, %hc, HQ⟩ | H)
+  iintro (⟨%c, -, %hc, -, HQ⟩ | H)
   · cases c with
     | false => have he : hl(#()) = call := hc.1; cases he
     | true =>

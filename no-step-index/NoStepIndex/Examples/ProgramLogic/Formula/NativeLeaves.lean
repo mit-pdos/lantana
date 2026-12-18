@@ -112,8 +112,9 @@ theorem ground_interp_native_true :
   ((Level.ground algs).interp_native G Rank.zero _).trans (lift_repr (fits_true Rank.zero))
 
 theorem ground_interp_call (E : NSet Name) (e : Expr)
+    (P : Form S A (Carrier B GF (Rank.zero : Ordinal.{0})))
     (Q : Val → Form S A (Carrier B GF (Rank.zero : Ordinal.{0}))) :
-    (Level.ground algs).interp G Rank.zero (Form.ofClaim (Claim.inject (callClaim E e Q))) =
+    (Level.ground algs).interp G Rank.zero (Form.ofClaim (Claim.inject (tripleClaim E e P Q))) =
       iprop(False) :=
   (Level.ground algs).interp_of_ne G (Std.ne_of_lt (Rank.lt_succ _)) _
 
@@ -150,8 +151,9 @@ theorem above_interp_native_true :
     levelTwo.interp G one (.native (repr one iprop(True))) = iprop(True) :=
   (levelTwo.interp_native G one _).trans (lift_repr (fits_true one))
 
-theorem above_interp_call (E : NSet Name) (e : Exp) (Q : Val → U (Carrier Base GF one)) :
-    levelTwo.interp G one (Form.ofClaim (Claim.inject (callClaim E e Q))) = iprop(False) :=
+theorem above_interp_call (E : NSet Name) (e : Exp) (P : U (Carrier Base GF one))
+    (Q : Val → U (Carrier Base GF one)) :
+    levelTwo.interp G one (Form.ofClaim (Claim.inject (tripleClaim E e P Q))) = iprop(False) :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt (Rank.lt_succ one)) _).trans
     (level.above_rest_of_not_lt _ theory.fits_known (algebrasAt two) (Std.lt_irrefl (a := one)) _)
 
