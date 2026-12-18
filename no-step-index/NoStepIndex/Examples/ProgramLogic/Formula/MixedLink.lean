@@ -16,7 +16,7 @@ the stored updates. See `docs/two-foundations.md` §5. -/
 namespace NoStepIndex
 open Iris Iris.BI ORA
 open Iris.HeapLang (Loc)
-open Foundations.Callback (exchange demo)
+open Knowledge.Callback (exchange demo)
 
 namespace Formula.MixedLink
 

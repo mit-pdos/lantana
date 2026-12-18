@@ -3,7 +3,7 @@ module
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Lib.Heap.HeapTower
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A library with a private invariant
 
@@ -54,19 +54,19 @@ abbrev body (U : Type u → Type u) (l : Loc) : WProp I U := iprop(l ↦ hl_val(
 
 /-- The private invariant: a native invariant of the least rank. -/
 abbrev cellInv (U : Type u → Type u) [NativeLabel U] (l : Loc) : WProp I U :=
-  invP NSet.univ (body U l) (r := Rank.zero)
+  invP NSet.univ (body U l)
 
 variable {U : Type u → Type u} [NativeLabel U] (D : Interp I U) [ReadsNative D] (l : Loc)
   [RankIn Rank.zero β]
 
 theorem cellInv_alloc {E : NSet Name} :
-    body U l ⊢ fupd (below β) (dec D) E E (cellInv U l) :=
+    body U l ⊢ fupd β (dec D) E E (cellInv U l) :=
   invP_alloc (P := body U l) NSet.predInfinite_univ
 
 /-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :
     cellInv U l ⊢
-      pwp (below β) (dec D) ∅ ⊥ NSet.univ (readCall l) (fun v => iprop(⌜Answer v⌝)) := by
+      pwp β (dec D) ∅ ⊥ NSet.univ (readCall l) (fun v => iprop(⌜Answer v⌝)) := by
   unfold readCall
   iintro #H
   hl_rec

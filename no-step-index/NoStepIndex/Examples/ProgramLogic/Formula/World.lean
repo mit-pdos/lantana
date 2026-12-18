@@ -17,8 +17,10 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 `Code.native` give one label to a native body. The ranks are in `Type 1` and the data in
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
-call nothing but claims. A mask is a set of names and the full mask is `NSet.univ`: the world
-declares nothing about masks. -/
+call nothing but claims. The masked updates and the weakest preconditions of the level are under
+its bound (`Level.bound`), which contains the rank `0` of its invariants, and adequacy takes them
+there. A mask is a set of names and the full mask is `NSet.univ`: the world declares nothing about
+masks or bounds. -/
 
 @[expose] public noncomputable section
 
@@ -92,9 +94,6 @@ instance : Connectives level El := ⟨⟨rfl⟩⟩
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level ∅
 
-/-- The domain of the level: the cells of the rank `0`, under the bound `.rank (Rank.succ 0)`. -/
-abbrev domain : NSet (IName Ordinal.{0}) := level.domain
-
 /-- A generated knowledge of the theory. -/
 abbrev Generated (G : Know) : Prop := theory.Generated G
 
@@ -136,17 +135,17 @@ abbrev makeCell (l : Loc) (α : Type) (ι : Val → α → CallClaim) : Code lev
 /-- The theory preserves fitting at the rank `1`, by instance search. -/
 example : theory.PreservesFits := inferInstance
 
-/-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0` at every pair of masks, through the decoder at what is known
-(`Theory.interp_known_stratified`). -/
+/-- Rank inference at what is known: a masked update under the bound of the level, over a
+proposition of rank `0`, has rank `Rank.succ 0` at every pair of masks, through the decoder at what
+is known (`Theory.interp_known_stratified`). -/
 example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
-    HasRank (fupd domain (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
+    HasRank (fupd level.bound (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, against the empty call
 specification, at every mask. -/
 example (E : NSet Name) (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
-    HasRank (pwp domain (level.dec known) ∅ ⊥ E e Φ) (Rank.succ 0) :=
+    HasRank (wp E e Φ) (Rank.succ 0) :=
   inferInstance
 
 end Formula.World

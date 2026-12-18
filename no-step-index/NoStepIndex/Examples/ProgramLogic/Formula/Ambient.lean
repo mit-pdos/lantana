@@ -38,7 +38,7 @@ open Ordinals
 /-! ## The operation and the stored program -/
 
 /-- The ambient call specification: a call `f #n` returns `#(n + 1)`. -/
-abbrev ambient (f : Val) : CallSpec WProp Name Exp Val := incrSpec f
+abbrev ambient (f : Val) : CallSpec WProp Exp Val := incrSpec f
 
 /-- The ambient specification preserves fitting at every rank. -/
 instance ambient_preservesFits (f : Val) (b : Ordinal.{0}) : (ambient f).PreservesFits b where
@@ -86,7 +86,7 @@ theorem call_above (f : Val) (l : Loc) (n : Int) :
       (plusTwo n)).trans ((above (ambient f)).known_wp (theory1 (ambient f)) _ _ _)
 
 theorem cell_alloc_above (f : Val) (l : Loc) :
-    l ↦ twice f ⊢ fupd (level1 (ambient f)).domain
+    l ↦ twice f ⊢ fupd (level1 (ambient f)).bound
       ((level1 (ambient f)).dec (theory1 (ambient f)).known) NSet.univ NSet.univ
       ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
@@ -124,7 +124,7 @@ theorem main_wp (f : Val) :
 /-- The program of `incr`, closed: its weakest precondition against `ambient incr` is one against
 the empty specification (`CallSpec.pwp_close`, at the implementation `incr_step`). -/
 theorem main_closed :
-    ⊢ pwp (level1 (ambient incr)).domain
+    ⊢ pwp (level1 (ambient incr)).bound
       ((level1 (ambient incr)).dec (theory1 (ambient incr)).known)
       ∅ ⊥ NSet.univ (main incr) (fun v => iprop(⌜v = hl_val(#2)⌝)) :=
   (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|

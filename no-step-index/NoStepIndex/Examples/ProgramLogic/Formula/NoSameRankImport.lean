@@ -4,15 +4,17 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # No import within one rank
 
-The witness of a limit of `docs/two-foundations.md` §5: a plain weakest precondition over a smaller
-domain and decoder gives a known claim when the domain and decoder at every generated knowledge
-extend them (`Theory.known_of_fupdLe`), and the smaller ones cannot be those at what is known in the
-same theory. At the world of `Examples/ProgramLogic/Formula/World.lean`, the code `boxCode` reads as
-`True` at the top knowledge `top`, which is generated, and as a known claim with the postcondition
-`False` at what is known; an invariant of it allocated at the top knowledge would give that claim
-from nothing (`not_fupdLe_top`). A proof is parametric in the generated knowledge it is given, and
-two generated knowledges have two decoders. So the import of a plain weakest precondition at a
-knowledge needs a higher rank (`Level.Above.import_plain`).
+The witness of a limit of `docs/two-foundations.md` §5: a plain weakest precondition under a bound
+`β₀` at a decoder `d` gives a known claim when, at every generated knowledge, the masked updates
+under `β₀` at `d` are masked updates under the bound of the level at the decoder of that knowledge
+(`Theory.known_of_fupdLe`), and `β₀` and `d` cannot be the bound of the level and the decoder at
+what is known in the same theory. At the world of `Examples/ProgramLogic/Formula/World.lean`, the
+code `boxCode` reads as `True` at the top knowledge `top`, which is generated, and as a known claim
+with the postcondition `False` at what is known; an invariant of it allocated at the top knowledge
+would give that claim from nothing (`not_fupdLe_top`), and the two decoders disagree under every
+bound that contains the rank `0` (`not_decAgree_top`). A proof is parametric in the generated
+knowledge it is given, and two generated knowledges have two decoders. So the import of a plain
+weakest precondition at a knowledge needs a higher rank (`Level.Above.import_plain`).
 
 Main statements: `not_fupdLe_top`, `not_decAgree_top`. -/
 
@@ -21,7 +23,7 @@ Main statements: `not_fupdLe_top`, `not_decAgree_top`. -/
 namespace NoStepIndex
 namespace Formula.NoSameRankImport
 open Formula.World Iris.Std.LawfulSet
-open Iris Iris.BI Iris.ProofMode ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -35,11 +37,11 @@ abbrev falseClaim : CallClaim := World.callClaim NSet.univ hl(#()) fun _ => Code
 abbrev boxCode : Code level :=
   (Code.call falseClaim).box
 
-/-- No closed weakest precondition has the postcondition `False`, at any decoder
-(`pwp_adequacy_heap`). -/
+/-- No closed weakest precondition of `#()` has the postcondition `False`, under the bound of the
+level at any decoder (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
-    (h : ⊢ pwp domain d ∅ ⊥ NSet.univ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
-  (pwp_adequacy_heap (S := domain) (φ := fun _ => False) h).result .refl
+    (h : ⊢ pwp level.bound d ∅ ⊥ NSet.univ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
+  (pwp_adequacy_heap (φ := fun _ => False) h).result .refl
 
 theorem dec_boxCode (G : Know) :
     level.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
@@ -47,12 +49,12 @@ theorem dec_boxCode (G : Know) :
   rw [level.interp_self]
   exact boxCode.read G
 
-/-- The decoders at what is known and at the top knowledge disagree on any set of cells that
-holds a cell of the rank `0`. -/
-theorem not_decAgree_top (S : NSet (IName Ordinal.{0})) {n : Name} (hn : (0, n) ∈ S) :
-    ¬DecAgree S (level.dec World.known) (level.dec top) := by
+/-- The decoders at what is known and at the top knowledge disagree under every bound that
+contains the rank `0`. -/
+theorem not_decAgree_top (β : Bound Ordinal.{0}) [RankIn 0 β] :
+    ¬DecAgree β (level.dec World.known) (level.dec top) := by
   intro h
-  have hd := h (0, n) ⟨0, (Code.call (L := level) falseClaim).form⟩ hn rfl
+  have hd := h ⟨0, (Code.call (L := level) falseClaim).form⟩ inferInstance
   change level.interp World.known 0 _ ⊣⊢ level.interp top 0 _ at hd
   rw [level.interp_self, level.interp_self,
     (Code.call falseClaim).read World.known, (Code.call falseClaim).read top] at hd
@@ -62,15 +64,15 @@ theorem not_decAgree_top (S : NSet (IName Ordinal.{0})) {n : Name} (hn : (0, n) 
 /-- The world at the top knowledge does not extend the world at what is known: the invariant of
 `boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what
 is known. -/
-theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.dec top) := by
+theorem not_fupdLe_top :
+    ¬FUpdLe level.bound (level.dec World.known) level.bound (level.dec top) := by
   intro ext
   have acc : boxCode.handle NSet.univ ⊢
-      fupd domain (level.dec top) NSet.univ (NSet.univ \ NSet.univ)
+      fupd level.bound (level.dec top) NSet.univ (NSet.univ \ NSet.univ)
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
-          fupd domain (level.dec top) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
-    dec_boxCode World.known ▸
-      ext.inv_acc (c := ⟨0, boxCode.form⟩) (fun _ hk => RankIn.mem_of_eq hk) subset_refl
-  have use : World.known falseClaim ⊢ pwp domain (level.dec top) ∅ ⊥ NSet.univ hl(#())
+          fupd level.bound (level.dec top) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
+    dec_boxCode World.known ▸ ext.invAt_acc boxCode.form subset_refl
+  have use : World.known falseClaim ⊢ pwp level.bound (level.dec top) ∅ ⊥ NSet.univ hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.known_plain falseClaim).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) subset_refl)

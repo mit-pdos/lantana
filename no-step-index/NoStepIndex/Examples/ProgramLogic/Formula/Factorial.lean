@@ -73,8 +73,8 @@ theorem factorial_known (l : Loc) (n : Nat) :
     rw [factorial_succ, Int.natCast_mul]
 
 theorem install_fact (l : Loc) :
-    l ↦ fact l ⊢
-      fupd domain (level.dec World.known) NSet.univ NSet.univ ((factCell l).handle NSet.univ) := by
+    l ↦ fact l ⊢ fupd level.bound (level.dec World.known) NSet.univ NSet.univ
+      ((factCell l).handle NSet.univ) := by
   iintro Hl
   iapply (factCell l).handle_alloc_self World.known NSet.predInfinite_univ
   iintro #H

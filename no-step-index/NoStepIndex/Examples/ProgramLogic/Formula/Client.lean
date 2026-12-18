@@ -3,12 +3,12 @@ module
 public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Binders
-public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.Callback
 public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at abstract signatures
 
-The callback `exchange` of `Examples/ProgramLogic/Foundations/Callback.lean`, on the codes of the
+The callback `exchange` of `Examples/ProgramLogic/Knowledge/Callback.lean`, on the codes of the
 formula language (`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a
 HeapLang world at the ordinals whose node signature has the connectives installed, and at every
 theory of it with the calls installed (`Calls`) against the empty ambient call specification, for
@@ -32,7 +32,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
-open Foundations.Callback (exchange skip demo)
+open Knowledge.Callback (exchange skip demo)
 
 section Level
 variable {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]

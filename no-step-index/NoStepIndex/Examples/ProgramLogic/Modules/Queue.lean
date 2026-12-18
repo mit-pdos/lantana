@@ -13,13 +13,13 @@ with the connectives installed (`docs/two-foundations.md` §5). At a knowledge `
 claim of `G` at the full mask (`isTask`). The body of the lock invariant of a queue is written
 once, by the constructors of codes, with its meaning stated (`bodyCode`); its formula is the label
 of the queue's invariant, which the decoder at every knowledge reads as the body (`layout`). The
-operations hold at every knowledge against every call specification, over the domain of the
-level, under the bound `.rank 1` that contains the rank `0` of the queue's invariant (`sendAt`,
-`pollAt`, `callAt`), and at what is known they give the contracts at the full mask (`start`,
-`send`, `poll`, `call`). The registration rule is proved by the coinduction of what is known on
-the claims of the callbacks, with the β-step of each call as the guard (`groupRegistration`). The
-world of the calls alone is an instance in `Examples/ProgramLogic/Modules/QueueLink.lean`, and the
-world of the calls and the stored updates in the examples at the end of this file. -/
+operations hold at every knowledge against every call specification, under the bound of the
+level, which contains the rank `0` of the queue's invariant (`sendAt`, `pollAt`, `callAt`), and
+at what is known they give the contracts at the full mask (`start`, `send`, `poll`, `call`). The
+registration rule is proved by the coinduction of what is known on the claims of the callbacks,
+with the β-step of each call as the guard (`groupRegistration`). The world of the calls alone is
+an instance in `Examples/ProgramLogic/Modules/QueueLink.lean`, and the world of the calls and the
+stored updates in the examples at the end of this file. -/
 
 @[expose] public noncomputable section
 
@@ -99,8 +99,8 @@ abbrev isQueue (q : Val) : IProp Ordinal.{0} Base GF :=
 
 /-! ## The operations at every knowledge -/
 
-theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Name Exp Val) :
-    Send (plain L.domain (L.dec G) J) (isQueue L) (isTask L G) put where
+theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val) :
+    Send (plain L.bound (L.dec G) J) (isQueue L) (isTask L G) put where
   send q f a Φ := by
     iintro ⟨#Hq, Ht, HΦ⟩
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
@@ -108,9 +108,9 @@ theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Name Exp Val
     iapply (layout l c G).putAt (NSet.subset_univ _) (f := f) (a := a)
     iframe Hinv Ht HΦ
 
-theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Name Exp Val)
-    (call : Call (plain L.domain (L.dec G) J) (isTask L G)) :
-    Poll (plain L.domain (L.dec G) J) (isQueue L) runTask where
+theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val)
+    (call : Call (plain L.bound (L.dec G) J) (isTask L G)) :
+    Poll (plain L.bound (L.dec G) J) (isQueue L) runTask where
   poll q := by
     iintro #Hq
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
@@ -119,14 +119,14 @@ theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Name Exp Val
 
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
 licence (`pwp_of_callClaim`). -/
-theorem callAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Name Exp Val) :
-    Call (plain L.domain (L.dec G) (callsRelative L J G)) (isTask L G) where
+theorem callAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val) :
+    Call (plain L.bound (L.dec G) (callsRelative L J G)) (isTask L G) where
   call _ _ := pwp_of_callClaim rfl
 
 /-! ## The contracts at what is known -/
 
 section Theory
-variable (T : Theory L) {J : CallSpec (IProp Ordinal.{0} Base GF) Name Exp Val}
+variable (T : Theory L) {J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val}
   [Calls (Expr := Exp) T J]
 
 theorem call : Call (T.wp NSet.univ) (isTask L T.known) where
@@ -157,7 +157,7 @@ theorem groupRegistration : GroupRegistration (isQueue L) (isTask L T.known) put
   register _ _ f a _ hstep hbody := by
     refine T.known_cofix_map (fun i => task L (f i) (a i)) fun G hG hP i => ?_
     refine .trans ?_ (T.valid_of_pure_step (hstep i))
-    exact hbody L.domain (L.dec G) (callsRelative L J G) (isTask L G)
+    exact hbody L.bound (L.dec G) (callsRelative L J G) (isTask L G)
       (sendAt G _) (pollAt G _ (callAt G J)) (callAt G J)
       (fun f' a' => hG.known_le (task L f' a')) hP i
 

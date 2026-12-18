@@ -99,9 +99,6 @@ instance : theory.PreservesFits where
     | .calls => callsValidity_preservesFits level ∅ _
     | .updates => updatesValidity_preservesFits level _
 
-/-- The domain of the level: the cells of the rank `0`, under the bound `.rank (Rank.succ 0)`. -/
-abbrev domain : NSet (IName Ordinal.{0}) := level.domain
-
 /-- What is known in the theory. -/
 abbrev known : Know := theory.known
 
@@ -111,25 +108,25 @@ abbrev wp (E : NSet Name) (e : Exp) (Φ : Val → WProp) : WProp := theory.wp E 
 /-- The dispatch law at a call claim, by `rfl`: the validity of the calls. -/
 example (G : Know) (a : CallClaim) :
     theory.valid G a =
-      (callsClaims level G).valid domain ∅ (fun b => G b) a :=
+      (callsClaims level G).valid level.bound ∅ (fun b => G b) a :=
   rfl
 
 /-- The dispatch law at a stored update, by `rfl`: the validity of the stored updates. -/
 example (G : Know) (E₁ E₂ : NSet Name) (x : U Raw) :
     theory.valid G (Claim.inject (storedUpdateClaim E₁ E₂ x)) =
-      fupd domain (level.dec G) E₁ E₂ (level.eval G x) :=
+      fupd level.bound (level.dec G) E₁ E₂ (level.eval G x) :=
   rfl
 
-/-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0` at every pair of masks, through the decoder at what is known
-(`Theory.interp_known_stratified`). -/
+/-- Rank inference at what is known: a masked update under the bound of the level, over a
+proposition of rank `0`, has rank `Rank.succ 0` at every pair of masks, through the decoder at what
+is known (`Theory.interp_known_stratified`). -/
 example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
-    HasRank (fupd domain (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
+    HasRank (fupd level.bound (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, at every mask. -/
 example (E : NSet Name) (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
-    HasRank (pwp domain (level.dec known) ∅ ⊥ E e Φ) (Rank.succ 0) :=
+    HasRank (wp E e Φ) (Rank.succ 0) :=
   inferInstance
 
 end Formula.MixedWorld

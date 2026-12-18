@@ -166,7 +166,7 @@ abbrev theory : Theory level := callsTheory level ∅
 
 section Client
 open HeapLangNotation
-open Foundations.Callback (exchange demo)
+open Knowledge.Callback (exchange demo)
 
 /-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
 of a task about it. -/
