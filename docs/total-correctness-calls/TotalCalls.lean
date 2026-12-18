@@ -636,13 +636,13 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val]
-variable {b : I} {β : Bound I} {E : NSet Name} {d : Label I B GF U → IProp I B GF}
+variable {b m : I} {E : NSet Name} {d : Label I B GF U → IProp I B GF}
   {e : Expr} {Φ : Val → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
 
-theorem fits_twpJ (hw : Fits b (wsat (below β) d)) (hb : Rank.zero < b)
-    (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b) (hΦ : PostFits b (E, e, Φ)) :
-    Fits b (twpJ β d J E e Φ) :=
-  fits_lfp_on (PostFits b) wpStep_monotone (fits_wpStep hw hb hP hJ) hΦ
+theorem fits_twpJ [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
+    (hP : ProgramRank I B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
+    Fits m (twpJ (.rank b) d J E e Φ) :=
+  fits_lfp_on (PostFits m) wpStep_monotone (fits_wpStep hbm hm hP hJ) hΦ
 
 end TotalCalls
 end NoStepIndex
