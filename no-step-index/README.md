@@ -25,6 +25,15 @@ it, one that cannot tell apart two worlds that agree below the rank (`Fits`, `st
 Storage is exact: two saved propositions under one ghost name are equal (`savedProp_agree`), and
 an invariant opens to its body, with no later (`invAt_acc`, `invP_acc`).
 
+**Invariants, masks and bounds** (§2, "Cells, names and bounds in the tower"). An invariant is
+registered at a cell, a rank and a name. A mask and a namespace are sets of names, and a name
+guards its cell at every rank, so two invariants open at once have disjoint namespaces, as in
+Iris. A statement is under a bound, a rank or the top `⊤`: the rules of invariants ask that the
+bound contain the rank of the invariant (`RankIn`), which instance search finds and which holds
+under the top, so a closed proof writes no rank. Only what is stored in an invariant names a rank:
+a masked update under the top fits at no rank (`not_fits_fupd_top`), and what is stated under a
+rank is used under every bound that contains it (`fupd_mono_bound`, `gwp_mono_bound`).
+
 **Consistent knowledge** says what a proposition means that refers to itself (§3). A *validity* is
 a map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
 that `V` generates from `⊤`. It is consistent, `known V ≤ V (known V)`
@@ -61,8 +70,8 @@ meaning (`Formula.Code.handle_acc`).
 1. [`docs/two-foundations.md`](../docs/two-foundations.md): the two foundations, their
    combination and the formula layer, what to expect from the Lean files, a glossary.
 2. [`docs/no-step-index-usage.md`](../docs/no-step-index-usage.md): how to use the logic: where
-   to start by what a proof needs, what a user meets, each with its shortest example, and the
-   rules of linking.
+   to start by what a proof needs, what a user meets, each with its shortest example, what a user
+   needs to know of ranks, and the rules of linking.
 3. [`docs/consistent-knowledge.md`](../docs/consistent-knowledge.md): consistent knowledge in
    full, with its proofs on paper.
 4. [`docs/no-step-index-review-guide.md`](../docs/no-step-index-review-guide.md): every file,
@@ -78,21 +87,23 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   closing theorem, simulation (`GPaco.lean`).
 - `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership
   through a component and under a name, soundness.
-- `Model/Inv/`: sets of names (`NSet.lean`), invariants over an abstract registry, the masked
-  update and its soundness, the extension of a domain and a decoder (`FUpdLe.lean`).
+- `Model/Inv/`: sets (`NSet.lean`), of names for masks and of cells for domains, invariants over
+  an abstract registry, the masked update and its soundness, the extension of a domain and a
+  decoder (`FUpdLe.lean`).
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
   inference.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
   family of labels and its interpretation, native labels as a capability, `NativeOnly`,
   `WithNative`), saved propositions.
-- `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
-  and a decoder that fits below one, the invariant at a label and at a native label.
+- `Model/InvTower/`: invariants in the tower: bounds and the cells under them (`Bound.lean`), the
+  registry as ghost state, with the enabled tokens at the rank zero, what fits under the bound of
+  a rank and a decoder that fits below one, the invariant at a label and at a native label.
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
   a well-founded order (`Strata.lean`); the monotone case and a measure; the predicates of a
   knowledge that move along a polarity (`Polarity.lean`).
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
 - `Model/Formula/`: the formula layer, with no language: formulas over two open signatures and
-  their reading at a level (`Syntax.lean`), mask maps (`Masks.lean`), validities, theories and
+  their reading at a level (`Syntax.lean`), validities, theories and
   the one knowledge of a theory (`Theory.lean`), the signature and the theory of one fragment
   alone (`Single.lean`), codes, the connectives and type codes, invariants and the fragment of
   their handles, replacement at the claims of one fragment, and the level above.
@@ -101,8 +112,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   extensions of the domain and the decoder (`Simulation.lean`), linking with a hidden library
   (`Link.lean`), adequacy, the total weakest precondition and its adequacy
   (`TotalWeakestPre.lean`, `TotalAdequacy.lean`).
-- `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and where it
-  fits.
+- `ProgramLogic/Ranks/`: the weakest precondition under a bound, and where it fits.
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
   replacement at a family of claims; total claims.
 - `ProgramLogic/Combined/`: claims in the tower.
@@ -178,11 +188,11 @@ Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants
 Invariants, in the tower and on a flat world, in `Model/InvTower/` and
 `Examples/Model/Inv/Flat.lean`, and the heap, in `Lib/Heap/HeapTower.lean`:
 
-- `instRegistry`: the registry of the tower, at any family of labels; a name of rank r takes a
-  label of rank r.
-- `fupd_soundness`: a pure fact under a masked update from the ownership of a valid base is true.
-- `fits_fupd`: a masked update over the names below b, at masks below b, of what fits at b fits
-  at b.
+- `instRegistry`: the registry of the tower, at any family of labels; a cell of rank r holds a
+  label of rank r, and a name guards its cell at every rank.
+- `fupd_soundness`: a pure fact under a masked update at the full mask from the ownership of a
+  valid base is true.
+- `fits_fupd`: a masked update under the bound of b, at every mask, of what fits at b fits at b.
 - `Inv.Flat.instRegistry`: the registry of the flat world, with no ranks.
 - `instHeapG`: the heap of the tower, a component of the base.
 
@@ -222,12 +232,12 @@ library that the client does not see, in `ProgramLogic/WeakestPre/Simulation.lea
 - `gwp_mono_callSpec_persistent`: a persistent proposition moves a weakest precondition to
   another call specification, when with it every call of the first satisfies the second with the
   proposition added to the family that the call is given.
-- `CallSpec.pwp_close_frame`: the closing, at a mask that contains given names of the domain,
-  of a call specification whose calls take their step there from persistent handles, when the
-  ambient calls keep the handles above those names.
+- `CallSpec.pwp_close_frame`: the closing, at a mask that contains a given set of names, of a
+  call specification whose calls take their step there from persistent handles, when the ambient
+  calls keep the handles above those names.
 - `CallSpec.pwp_link`: a client verified against the specification of a library is linked with
-  it, over more names and at larger masks, without seeing its persistent handles or its
-  invariants.
+  it, over the same domain and at its mask enlarged by the names of the library, without seeing
+  its persistent handles or its invariants.
 
 The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
 
@@ -283,8 +293,8 @@ The formula layer, in `Model/Formula/`, and the stored updates, in `Lib/Update.l
 - `Formula.Code.handle_acc`: the invariant of a code opens to its meaning at every knowledge.
 - `Formula.Code.native_handle`: the handle of the native code of a proposition is the
   invariant with that body, at the same rank, by definition.
-- `Formula.Theory.storedUpdate_elim`: a known stored update runs at what is known, from the mask
-  of its first code to that of its second.
+- `Formula.Theory.storedUpdate_elim`: a known stored update runs at what is known, from its
+  initial mask to its final mask.
 
 The library of the calls, in `ProgramLogic/Formula/`:
 

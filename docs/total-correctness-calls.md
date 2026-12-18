@@ -6,8 +6,9 @@ this says what exists, what is missing, what the port of Lantana needs of it, an
 
 Paths are relative to `no-step-index/NoStepIndex/`. Names marked *(proposed)* are not in the
 package. The proofs are in `docs/total-correctness-calls/TotalCalls.lean`, outside the library,
-which step 8 of `no-step-index/scripts/check-all.sh` elaborates against the built package: with
-no warning, so with no `sorry`, and with no axiom beyond the standard three.
+which imports only modules of the core and which step 8 of `no-step-index/scripts/check-all.sh`
+elaborates against the built package: with no warning, so with no `sorry`, and with no axiom
+beyond the standard three.
 There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the package's `twp`.
 
 ## What exists
@@ -123,8 +124,9 @@ contradicts `twp_total_heap`.
   generated `G`, the claim is known. The claims below are run by the rule of a call, as in
   `Claims.gwp_run`.
 
-**D5, adequacy at `∅`** (the guess is right). `twp_total` takes `twp S d ∅ S e Φ`.
-`twp_twptp` gains `wpStep_empty` and `fupd_wpPre`, or a rewrite by `twp_empty_eq`.
+**D5, adequacy at `∅`** (the guess is right). `twp_total` takes `twp S d ∅ NSet.univ e Φ`, at
+the full mask. `twp_twptp` gains `wpStep_empty` and `fupd_wpPre`, or a rewrite by
+`twp_empty_eq`.
 
 ## How to start
 
@@ -145,7 +147,8 @@ Estimate: core +210 lines, examples +170, documents about 30.
 **Test first:** `Example.fact_total` in the proof file. The factorial is a family
 `factSpec n`. Member `n + 1` calls member `n` (`factSpec_impl`, with no induction). A client
 calls member 5 (`client_twp`), D3 closes the family (`fact_closed`), and adequacy at `∅` gives
-termination. Next, `no_guarded_total_close`.
+termination, under the top and at the full mask, at the world of the core with native labels
+only. Next, `no_guarded_total_close`.
 
 **Pitfalls:**
 - The proof mode does not unfold a structure's `spec`: apply an introduction lemma

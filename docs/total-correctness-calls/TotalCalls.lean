@@ -2,8 +2,6 @@ import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 import NoStepIndex.HeapLang.Tactics
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
-import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 
 /-! # The total weakest precondition against a call specification: the proofs of the design
 
@@ -18,20 +16,20 @@ open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
-variable {S : NSet Nm} {d : K → PROP}
+variable {S : NSet Ce} {d : K → PROP}
 
 /-- Proposed: the total weakest precondition against the call specification `J`, the least fixed
 point of the step of `gwp`. -/
-def twpJ (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val) (E : NSet Nm) (e : Expr)
+def twpJ (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val) (E : NSet Nm) (e : Expr)
     (Φ : Val → PROP) : PROP :=
   Lattice.lfp (wpStep S d J) (E, e, Φ)
 
 /-- `twpJ` as a family of configurations. -/
-abbrev twpJConf (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val) :
+abbrev twpJConf (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val) :
     Conf PROP Nm Expr Val → PROP :=
   fun a => twpJ S d J a.1 a.2.1 a.2.2
 
@@ -308,28 +306,28 @@ open TotalCalls
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-variable {S : NSet Nm}
+variable {S : NSet Ce}
 
 variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
 /-- The total weakest precondition of a claim at the knowledge `G`, against `J`. -/
-abbrev totalJ (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
+abbrev totalJ (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
   twpJ S (A.dec G) J (A.mask c) (A.expr c) (A.post G c)
 
 /-- Proposed `Claims.tvalid lt S J`: the measured validity of the total weakest precondition
 against `J`. -/
-def tvalidJ (lt : C → C → Prop) (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP)
+def tvalidJ (lt : C → C → Prop) (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) (G : C → PROP)
     (c : C) : PROP :=
   Lattice.measured lt (A.totalJ S J) G c
 
-def TConsistentJ (lt : C → C → Prop) (S : NSet Nm) (J : CallSpec PROP Nm Expr Val)
+def TConsistentJ (lt : C → C → Prop) (S : NSet Ce) (J : CallSpec PROP Nm Expr Val)
     (G : C → PROP) : Prop :=
   ∀ c, G c ⊢ A.tvalidJ lt S J G c
 
-def tknownJ (lt : C → C → Prop) (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) : C → PROP :=
+def tknownJ (lt : C → C → Prop) (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) : C → PROP :=
   Lattice.known (A.tvalidJ lt S J)
 
 /-- The licence below `c`: runs of the claims of `G` below `c`. -/
@@ -408,9 +406,9 @@ open HeapLangNotation
 
 section heap
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
   {Φ : Val → PROP}
 variable {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
@@ -443,12 +441,22 @@ macro "hlJ_value" : tactic => `(tactic| hl_strict iapply twpJ_value)
 
 namespace Example
 
-open Knowledge.KnotFactorial (factorial factorial_succ)
 open Ordinals
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+/-- The factorial. -/
+def factorial : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * factorial n
+
+theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := rfl
+
+/-- The world of the closed theorems, in the core: the tower at the ordinals over the heap, with
+native labels only. -/
+abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
+
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-- The recursive factorial. -/
 def factV : Val := hl_val(rec f n := if n = #0 then #1 else n * f (n - #1))
@@ -526,20 +534,25 @@ theorem fact_closed :
   client_twp.trans (CallSpec.twpJ_close_wf (tok := fun _ => iprop(emp)) (lt := (· < ·))
     Nat.lt_wfRel.wf factSpec_impl)
 
-open Knowledge.StoredTask (WProp) in
 /-- The closed theorem: the run terminates from the empty heap (`twp_total_heap`, through
-`twpJ_empty_eq`). -/
+`twpJ_empty_eq`), under the top and at the full mask. -/
 theorem fact_total :
     Relation.StronglyNormalizing ErasedStep ([hl(v(&factV) #((5 : Nat)))], (default : State)) := by
-  have h := fact_closed (PROP := WProp Ordinal.{0}) (S := below (Rank.succ (0 : Ordinal.{0})))
-    (d := Knowledge.KnotFactorial.factDecT 0)
-    (E := below (Rank.succ (0 : Ordinal.{0})))
+  have h := fact_closed (PROP := WProp) (S := below ⊤) (d := dec nativeOnlyInterp)
+    (E := NSet.univ)
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h
   exact twp_total_heap h
 
 /-! ## Why the closing of the total weakest precondition cannot be guarded -/
 
-open Basics.HeapLangBasic (loopProg loopProg_step)
+/-- The function that calls itself forever. -/
+def loop : Val := hl_val(rec f x := f x)
+
+/-- The diverging program: it steps to itself. -/
+def loopProg : Exp := hl(v(&loop) #())
+
+theorem loopProg_step : loopProg -ᵖ-> loopProg :=
+  purePrimStep_beta
 
 /-- The operation "`loopProg` returns, with any postcondition". -/
 def loopSpec : CallSpec PROP Nm Exp Val where
@@ -575,31 +588,22 @@ theorem not_sn_loop (σ : State) :
     | intro x _ ih => intro hx; subst hx; exact ih _ hself rfl
   exact key _ hacc rfl
 
-open Knowledge.StoredTask (WProp) in
 /-- **No guarded closing for the total weakest precondition.** At the instance of `fact_total`,
 the statement of `CallSpec.pwp_close` with `twpJ` in place of `pwp` is false: at `loopSpec` its
 hypothesis holds (`loopSpec_guarded`) and its conclusion would make `loopProg` terminate. -/
 theorem no_guarded_total_close :
-    ¬ ∀ (J' J : CallSpec (WProp Ordinal.{0}) (IName Ordinal.{0}) Exp Val),
-      (∀ E e Q, J'.spec (twpJConf (below (Rank.succ (0 : Ordinal.{0})))
-          (Knowledge.KnotFactorial.factDecT 0) (J' ∪ J))
-          E e Q ⊢
-        wpStep (below (Rank.succ (0 : Ordinal.{0})))
-          (Knowledge.KnotFactorial.factDecT 0) J
-          (twpJConf (below (Rank.succ (0 : Ordinal.{0})))
-            (Knowledge.KnotFactorial.factDecT 0) (J' ∪ J))
-          (E, e, Q)) →
-      ∀ E e (Φ : Val → WProp Ordinal.{0}),
-        twpJ (below (Rank.succ (0 : Ordinal.{0})))
-            (Knowledge.KnotFactorial.factDecT 0) (J' ∪ J) E e Φ ⊢
-          twpJ (below (Rank.succ (0 : Ordinal.{0})))
-            (Knowledge.KnotFactorial.factDecT 0) J E e Φ := by
+    ¬ ∀ (J' J : CallSpec WProp Name Exp Val),
+      (∀ E e Q, J'.spec (twpJConf (below ⊤) (dec nativeOnlyInterp) (J' ∪ J)) E e Q ⊢
+        wpStep (below ⊤) (dec nativeOnlyInterp) J
+          (twpJConf (below ⊤) (dec nativeOnlyInterp) (J' ∪ J)) (E, e, Q)) →
+      ∀ E e (Φ : Val → WProp),
+        twpJ (below ⊤) (dec nativeOnlyInterp) (J' ∪ J) E e Φ ⊢
+          twpJ (below ⊤) (dec nativeOnlyInterp) J E e Φ := by
   intro hclose
-  have h := (CallSpec.twpJ_call_le (S := below (Rank.succ (0 : Ordinal.{0})))
-    (d := Knowledge.KnotFactorial.factDecT 0)
-    (E := below (Rank.succ (0 : Ordinal.{0}))) (e := loopProg) (Φ := fun _ => iprop(True))
+  have h := (CallSpec.twpJ_call_le (PROP := WProp) (S := below ⊤) (d := dec nativeOnlyInterp)
+    (E := NSet.univ) (e := loopProg) (Φ := fun _ => iprop(True))
     (J' := loopSpec) (J := loopSpec ∪ ∅) CallSpec.le_union_left)
-  have h' := (pure_intro (PROP := WProp Ordinal.{0}) (P := iprop(emp))
+  have h' := (pure_intro (PROP := WProp) (P := iprop(emp))
     (rfl : loopProg = loopProg)).trans
     (h.trans (hclose loopSpec ∅ loopSpec_guarded _ _ _))
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h'
@@ -623,13 +627,13 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val]
-variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e : Expr}
-  {Φ : Val → IProp I B GF} {J : CallSpec (IProp I B GF) (IName I) Expr Val}
+variable {b : I} {S : NSet (IName I)} {E : NSet Name} {d : Label I B GF U → IProp I B GF}
+  {e : Expr} {Φ : Val → IProp I B GF} {J : CallSpec (IProp I B GF) Name Expr Val}
 
-theorem fits_twpJ (hw : Fits b (wsat S d)) (hS : S ⊆ below b)
-    (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b) (ha : ConfBelow b (E, e, Φ)) :
+theorem fits_twpJ (hw : Fits b (wsat S d)) (hb : Rank.zero < b)
+    (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b) (hΦ : PostFits b (E, e, Φ)) :
     Fits b (twpJ S d J E e Φ) :=
-  fits_lfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hP hJ) ha
+  fits_lfp_on (PostFits b) wpStep_monotone (fits_wpStep hw hb hP hJ) hΦ
 
 end TotalCalls
 end NoStepIndex
