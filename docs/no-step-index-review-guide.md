@@ -11,10 +11,8 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 - **Order.** The core, then the examples. In the core: the model, the program logic, the
   libraries `Lib/`, the instance `HeapLang/`, each from the directories that use neither
   foundation through ranks and knowledge to their combination and the formula layer, and last
-  the root `Core.lean`; a directory imports only directories listed before it. Among the
-  examples, two directories import each other: one of them has a second heading,
-  "continued", with the file that needs what is listed between. `scripts/check-guide.py` checks
-  the order against the imports.
+  the root `Core.lean`. A directory imports only directories listed before it, in the core and
+  among the examples. `scripts/check-guide.py` checks the order against the imports.
 - **Foundations.** Under each heading of the core, the foundation of the directory, which
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories, of `Examples/ProgramLogic/Modules/` and of
@@ -34,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13850 |
-| the examples | 75 | 10642 |
+| the examples | 75 | 10647 |
 | marked ★ | 29 | 5943 |
 
 ## How to check
@@ -407,7 +405,7 @@ One callback that stores itself, proved once against an interface and closed on 
 | `CallbackTower.lean` | 187 | ★ The callback on the tower: its decoder reads the knowledge itself and fits below the bound at a knowledge that fits, and the program is safe (`Foundations.CallbackTower.demo_safe`). Native labels let a client keep a private proposition beside a task one rank up. |
 | `CallbackDecoder.lean` | 77 | ★ At rank 0, an interpretation that floors the knowledge at the rank above each label is stratified at every knowledge and knows the same tasks as the tower (`Foundations.CallbackDecoder.same_tasks`). Above rank 0 the floors need not disappear. |
 
-### `Examples/ProgramLogic/Knowledge/` (10 files, 1907 lines)
+### `Examples/ProgramLogic/Knowledge/` (11 files, 2025 lines)
 
 Claims about stored programs on HeapLang, with no formula language: stored tasks, an ambient
 call specification, and the ways to link parts verified apart.
@@ -424,6 +422,7 @@ call specification, and the ways to link parts verified apart.
 | `Reentrant.lean` | 150 | A lower library that runs a callback which re-enters it: in the family above, a call of the callback is a run of the licence, with the step of the lower program as the guard. Coinduction knows both, and the program is safe (`Knowledge.Reentrant.four_safe`). |
 | `UnguardedImport.lean` | 95 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
 | `HiddenLibrary.lean` | 199 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Knowledge.HiddenLibrary.main_safe`). |
+| `LinkingLimit.lean` | 118 | A limit: for two claims the licence of what is known is closed but not included in the runs of the known claims at the top knowledge (`Knowledge.LinkingLimit.not_licence_le`). Including a licence above asks more than closing it. |
 
 ### `Examples/ProgramLogic/QueueLibrary/` (4 files, 648 lines)
 
@@ -464,14 +463,6 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 | `MixedWorld.lean` | 140 | The template of a world with two libraries of claims that do not know each other, the calls and the stored updates, at two slots of the asks with one mask map and one knowledge (`Formula.MixedWorld.theory`). Instance search finds the installations. |
 | `Integration.lean` | 161 | Claims of the calls and of the stored updates that mention each other, with real resources, each known by introduction. The program runs at what is known by the two eliminations and returns 0 (`Formula.Integration.client_safe`). |
 | `MixedLink.lean` | 37 | The callback that stores itself, at the world with the stored updates, by the proof terms that `Link.lean` uses at the world of the calls alone, in two examples. The proofs never mention the stored updates, so a second library leaves them as they are. |
-
-### `Examples/ProgramLogic/Knowledge/`, continued (1 file, 113 lines)
-
-A limit of linking, stated at the world of `Examples/ProgramLogic/Formula/World.lean`.
-
-| File | Lines | What it is for |
-|---|---|---|
-| `LinkingLimit.lean` | 113 | A limit, over the formula world: for two claims the licence of what is known is closed but not included in the runs of the known claims at the top knowledge (`Knowledge.LinkingLimit.not_licence_le`). Including a licence above asks more than closing it. |
 
 ### `Examples/ProgramLogic/Modules/` (13 files, 1345 lines)
 

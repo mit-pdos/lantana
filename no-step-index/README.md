@@ -170,7 +170,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   `Examples/ProgramLogic/`: `Basics/`
   (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
-  `Knowledge/` (claims about stored programs, all but one with no formula language: against an
+  `Knowledge/` (claims about stored programs, with no formula language: against an
   ambient call specification, a lower library taken into the family above it, parts that call
   each other, a library the client does not see, a higher-order call specification, and the
   limits of linking), `Formula/` (the world of the calls, its formulas as labels and the readings
