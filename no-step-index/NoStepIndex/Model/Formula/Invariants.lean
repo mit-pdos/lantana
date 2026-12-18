@@ -31,7 +31,7 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 
 open Formula.Notation
 
-variable {N : Name → Prop} {E : NSet (IName I)}
+variable {N : NSet Name} {E : NSet (IName I)}
 
 /-! ## The invariant of a formula -/
 
@@ -40,22 +40,22 @@ variable (L : Level S A B GF r)
 
 omit [InvIn GF (Form S A)] in
 /-- Every namespace of the rank of a level is in its domain. -/
-theorem Level.nspace_subset_domain (N : Name → Prop) : NSet.Subset (nspace r N) L.domain :=
+theorem Level.nspace_subset_domain (N : NSet Name) : nspace r N ⊆ L.domain :=
   nspace_subset_below (Rank.lt_succ r)
 
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
-theorem Level.inv_acc (x : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
-    invAt N r x ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
+theorem Level.inv_acc (x : Fm) (G : Know) (hE : nspace r N ⊆ E) :
+    invAt N r x ⊢ fupd L.domain (L.dec G) E (E \ nspace r N)
       iprop(L.eval G x ∗
-        (L.eval G x -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
+        (L.eval G x -∗ fupd L.domain (L.dec G) (E \ nspace r N) E emp)) :=
   L.interp_self G x ▸ invAt_acc x (L.nspace_subset_domain N) hE
 
-theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : PredInfinite N) :
+theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
     (invAt N r x -∗ L.eval G x) ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc_self x hN (L.nspace_subset_domain N)
 
-theorem Level.inv_alloc (x : Fm) (G : Know) (hN : PredInfinite N) :
+theorem Level.inv_alloc (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
     L.eval G x ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc x hN (L.nspace_subset_domain N)
 
@@ -67,21 +67,21 @@ namespace Code
 variable {L : Level S A B GF r} (p : Code L)
 
 /-- The handle of the invariant of the code `p` in the namespace `N`. -/
-abbrev handle (N : Name → Prop) : IProp I B GF := invAt N r p.form
+abbrev handle (N : NSet Name) : IProp I B GF := invAt N r p.form
 
 /-- Open the invariant of a code at every knowledge `G`: the body is the meaning of the code at `G`.
 -/
-theorem handle_acc (G : Know) (hE : NSet.Subset (nspace r N) E) :
-    p.handle N ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
+theorem handle_acc (G : Know) (hE : nspace r N ⊆ E) :
+    p.handle N ⊢ fupd L.domain (L.dec G) E (E \ nspace r N)
       iprop(p.pred G ∗
-        (p.pred G -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
+        (p.pred G -∗ fupd L.domain (L.dec G) (E \ nspace r N) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hE
 
-theorem handle_alloc (G : Know) (hN : PredInfinite N) :
+theorem handle_alloc (G : Know) (hN : PredInfinite (· ∈ N)) :
     p.pred G ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc p.form G hN
 
-theorem handle_alloc_self (G : Know) (hN : PredInfinite N) :
+theorem handle_alloc_self (G : Know) (hN : PredInfinite (· ∈ N)) :
     (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc_self p.form G hN
 
@@ -95,7 +95,7 @@ end Code
 /-! ## The fragment of the handles -/
 
 /-- The fragment of the handles: an operation is a namespace, with one child. -/
-abbrev handles : Fragment.{x} := ⟨ULift.{x} (Name → Prop), fun _ _ => PUnit⟩
+abbrev handles : Fragment.{x} := ⟨ULift.{x} (NSet Name), fun _ _ => PUnit⟩
 
 section Handles
 
@@ -117,7 +117,7 @@ variable {L : Level S A B GF r} [FragmentIn handles.{max u v} S] [Handles L]
 
 /-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
 knowledge. -/
-abbrev Code.inv (p : Code L) (N : Name → Prop) : Code L :=
+abbrev Code.inv (p : Code L) (N : NSet Name) : Code L :=
   (Code.node handlesAlgebra ⟨N⟩ fun _ => p).stated fun _ => p.handle N
 
 end Handles

@@ -96,11 +96,12 @@ theorem pend_eq_op_single (hS : i ∈ S) (hA : i ∉ A) :
   by_cases hj : j = i
   · subst hj
     simp only [discreteFunSingleton_self]
-    rw [ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)), unit_left_id]
+    rw [ite_eq_left ⟨hS, hA⟩,
+      ite_eq_right (fun h => h.2 (mem_union.2 (.inr (mem_singleton.2 rfl)))), unit_left_id]
   · simp only [discreteFunSingleton_of_ne _ (Ne.symm hj)]
     rw [unit_right_id]
     congr 1
-    exact propext (and_congr_right fun _ => not_congr ⟨Or.inl, fun h => h.resolve_right hj⟩)
+    simp only [mem_union, mem_singleton, hj, or_false]
 
 end Cells
 

@@ -98,8 +98,8 @@ theorem pendAt_eq_op_single (hS : (r, i) ∈ S) (hA : (r, i) ∉ A) :
 
 theorem pendAt_of_ne {s : I} (hs : s ≠ r) :
     (pendAt S A s : RegF (LabelAt B GF U s)) = pendAt S (A ∪ {(r, i)}) s :=
-  Cells.pend_congr fun _ _ =>
-    ⟨Or.inl, fun h => h.resolve_right fun e => hs (Prod.ext_iff.mp e).1⟩
+  Cells.pend_congr fun _ _ => by
+    simp only [mem_localAt, mem_union, mem_singleton, Prod.ext_iff, hs, false_and, or_false]
 
 end Families
 

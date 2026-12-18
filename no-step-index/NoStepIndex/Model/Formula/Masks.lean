@@ -18,7 +18,7 @@ of the ranks from `Rank.succ r` to the rank above, so a full mask stays full (`M
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI ORA Iris.Std.LawfulSet
 
 universe u m
 
@@ -30,13 +30,13 @@ structure MaskMap (r : I) (M : Type m) where
   /-- The set of names of a mask code. -/
   read : M → NSet (IName I)
   /-- A mask code reads as a set of names below `Rank.succ r`. -/
-  subset : ∀ E, NSet.Subset (read E) (below (Rank.succ r))
+  subset : ∀ E, read E ⊆ below (Rank.succ r)
 
 /-- The masks of the rank `r`: the sets of names below `Rank.succ r`. -/
-abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // NSet.Subset E (below (Rank.succ r))}
+abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // E ⊆ below (Rank.succ r)}
 
 /-- The full mask of the rank `r`: every name below `Rank.succ r`. -/
-abbrev MaskAt.full (r : I) : MaskAt r := ⟨below (Rank.succ r), NSet.Subset.refl _⟩
+abbrev MaskAt.full (r : I) : MaskAt r := ⟨below (Rank.succ r), subset_refl⟩
 
 /-- The masks of the rank `r` as mask codes, each read as itself. -/
 abbrev MaskMap.ground (r : I) : MaskMap r (MaskAt r) :=
@@ -49,35 +49,33 @@ variable {M : Type m}
 
 /-- Every mask code reads under `masks'` as a larger set of names than under `masks`. -/
 def MaskMap.Le (masks : MaskMap r M) (masks' : MaskMap r' M) : Prop :=
-  ∀ E, NSet.Subset (masks.read E) (masks'.read E)
+  ∀ E, masks.read E ⊆ masks'.read E
 
 variable (masks : MaskMap r M) (hr : r ≤ r')
 
 /-- The mask map of the rank `r'` that reads every mask code as `masks` does. -/
 abbrev MaskMap.lift : MaskMap r' M :=
-  ⟨masks.read, fun E => (masks.subset E).trans (below_mono (Rank.succ_le_succ_iff.2 hr))⟩
+  ⟨masks.read, fun E => subset_trans (masks.subset E) (below_mono (Rank.succ_le_succ_iff.2 hr))⟩
 
-theorem MaskMap.le_lift : masks.Le (masks.lift hr) := fun _ =>
-  NSet.Subset.refl _
+theorem MaskMap.le_lift : masks.Le (masks.lift hr) := fun _ => subset_refl
 
 /-- The mask map of the rank `r'` above `masks`: a mask code reads as the names that `masks` reads
 and those of the ranks from `Rank.succ r` to `r'`. So no mask code reads above as a mask that
 leaves out the names of such a rank. -/
 abbrev MaskMap.above : MaskMap r' M where
-  read E := NSet.union (masks.read E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r)))
-  subset E k hk := hk.elim
+  read E := masks.read E ∪ (below (Rank.succ r') \ below (Rank.succ r))
+  subset E k hk := (mem_union.1 hk).elim
     (fun hk => below_mono (Rank.succ_le_succ_iff.2 hr) k (masks.subset E k hk))
-    (fun hk => hk.1)
+    (fun hk => (mem_diff.1 hk).1)
 
-theorem MaskMap.le_above : masks.Le (masks.above hr) := fun _ =>
-  NSet.subset_union_left _ _
+theorem MaskMap.le_above : masks.Le (masks.above hr) := fun _ => union_subset_left
 
 /-- A mask code that reads below as every name below `Rank.succ r` reads above as every name below
 `Rank.succ r'`. -/
 theorem MaskMap.above_read_eq {E : M} (hE : masks.read E = below (Rank.succ r)) :
     (masks.above hr).read E = below (Rank.succ r') :=
-  (congrArg (fun X => NSet.union X _) hE).trans
-    (NSet.union_diff_of_subset (below_mono (Rank.succ_le_succ_iff.2 hr)))
+  (congrArg (fun X => X ∪ _) hE).trans
+    (subset_union_diff (below_mono (Rank.succ_le_succ_iff.2 hr)))
 
 end Above
 
