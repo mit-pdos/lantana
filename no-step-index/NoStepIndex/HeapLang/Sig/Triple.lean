@@ -28,8 +28,16 @@ and names the knowledge `G`; then Iris-Lean's `iintro %Φ HP HΦ`. Its goal is t
 A triple at the full mask with the precondition `emp` and a pure postcondition is adequate
 (`Sig.triple_adequacy`).
 
+Inside a proposition, a triple is Iris-Lean's persistent proposition at the knowledge it names,
+`{{ P }} e @ G ; E {{ v, RET w; Q }}` for `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ S.wpAt G E e Φ`
+(`HeapLang/Sig/Notation.lean`), the specification of a function that a specification takes. It
+prints back as the triple (`Sig.delabTripleProp`); one whose `Φ` is in another place prints as it
+is.
+
 ## Main statements
-`Sig.triple_intro`, the tactic `wp_start`, `Sig.triple_adequacy` -/
+`Sig.triple_intro`, the tactic `wp_start`, `Sig.triple_adequacy`, the printing of a triple
+(`Sig.delabTriple`, `Sig.delabTotalTriple`) and of a triple in a proposition
+(`Sig.delabTripleProp`) -/
 
 @[expose] public noncomputable section
 
@@ -115,15 +123,38 @@ partial def delabTripleCont (Φ : Expr) (xs : Array TripleBinder) :
     let w ← withNaryArg 3 (withAppArg delab)
     return (xs, Q, w)
 
+/-- Whether `k` is the continuation `∀ xs, Q -∗ Φ w` of a triple, `Φ` the loose bound variable `i`,
+in no other place. -/
+partial def isTripleCont (k : Expr) (i : Nat) : Bool :=
+  if k.isAppOfArity ``BI.BIBase.forall 4 && (k.getArg! 3).isLambda then
+    isTripleCont (k.getArg! 3).bindingBody! (i + 1)
+  else if k.isAppOfArity ``BI.BIBase.wand 4 then
+    let w := k.getArg! 3
+    !(k.getArg! 2).hasLooseBVar i && w.isApp && w.appFn! == .bvar i && !w.appArg!.hasLooseBVar i
+  else false
+
+/-- Whether `b`, the body of `∀ Φ, b` with `Φ` the loose bound variable `0`, is the body
+`P -∗ (∀ xs, Q -∗ Φ w) -∗ W` of a triple: `Φ` is the postcondition of `W`, is applied in the
+continuation, and is in no other place. -/
+def isTripleBody (b : Expr) : Bool :=
+  if b.isAppOfArity ``BI.BIBase.wand 4 && (b.getArg! 3).isAppOfArity ``BI.BIBase.wand 4 then
+    let C := b.getArg! 3
+    let W := C.getArg! 3
+    !(b.getArg! 2).hasLooseBVar 0 && isTripleCont (C.getArg! 2) 0 && W.isApp &&
+      W.appArg! == .bvar 0 && !W.appFn!.hasLooseBVar 0
+  else false
+
 /-- The statement `⊢ ∀ Φ, P -∗ (∀ xs, Q -∗ Φ w) -∗ W` of a triple: Iris-Lean's triple
 `{{ P }} e @ E {{ xs, RET w; Q }}`, the total one when `W` is `S.twpAt`. The variables `bound`
 are those the triple quantifies over: `G r g` (or `r g`, the knowledge then printed) of a
-triple, `G` (or none) of a total one. -/
+triple, `G` (or none) of a total one. A statement of that shape in which `Φ` is in another place
+(in `P`, `Q` or `w`) is not a triple, and prints as it is. -/
 def delabTripleBody (bound : Array Expr) : Delab := do
   let e ← getExpr
   guard (e.isAppOfArity ``BI.BIBase.EmpValid 3)
   let A := e.getArg! 2
   guard (A.isAppOfArity ``BI.BIBase.forall 4 && (A.getArg! 3).isLambda)
+  guard (isTripleBody (A.getArg! 3).bindingBody!)
   withNaryArg 2 <| withNaryArg 3 <| withBindingBodyUnusedName fun _ => do
     let B ← getExpr
     guard (B.isAppOfArity ``BI.BIBase.wand 4)
@@ -181,6 +212,34 @@ def delabTriple : Delab := whenPPOption getPPNotation do
 `[{ P }] e @ G ; E [{ xs, RET w; Q }]`. -/
 @[scoped delab app.Iris.BI.BIBase.EmpValid]
 def delabTotalTriple : Delab := whenPPOption getPPNotation (delabTripleBody #[])
+
+/-- A triple in a proposition, `□ ∀ Φ, P -∗ (∀ xs, Q -∗ Φ w) -∗ S.wpAt G E e Φ`:
+`{{ P }} e @ G ; E {{ xs, RET w; Q }}`, and the total one at `S.twpAt G E e Φ`,
+`[{ P }] e @ G ; E [{ xs, RET w; Q }]`. A proposition of that shape at another weakest
+precondition, or in which `Φ` is in another place (in `P`, `Q` or `w`), prints as it is. -/
+@[scoped delab app.Iris.BI.BIBase.intuitionistically]
+def delabTripleProp : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 3)
+  let A := e.getArg! 2
+  guard (A.isAppOfArity ``BI.BIBase.forall 4 && (A.getArg! 3).isLambda)
+  let b := (A.getArg! 3).bindingBody!
+  guard (isTripleBody b)
+  let W := (b.getArg! 3).getArg! 3
+  let total := W.isAppOfArity ``Sig.twpAt 5
+  guard (total || W.isAppOfArity ``Sig.wpAt 5)
+  withNaryArg 2 <| withNaryArg 3 <| withBindingBodyUnusedName fun _ => do
+    let Φ := (((← getExpr).getArg! 3).getArg! 3).appArg!
+    let P ← unpackIprop (← withNaryArg 2 delab)
+    let (xs, Q, w) ← withNaryArg 3 <| withNaryArg 2 (delabTripleCont Φ #[])
+    let x ← withNaryArg 3 <| withNaryArg 3 do
+      `(Iris.wpExpr| $(← withNaryArg 3 delab):term @ $(← withNaryArg 1 delab) ;
+        $(← withNaryArg 2 delab))
+    match total, xs.isEmpty with
+    | false, true => `(iprop({{ $P }} $x:wpExpr {{ RET $w; $Q }}))
+    | false, false => `(iprop({{ $P }} $x:wpExpr {{ $xs* , RET $w; $Q }}))
+    | true, true => `(iprop([{ $P }] $x:wpExpr [{ RET $w; $Q }]))
+    | true, false => `(iprop([{ $P }] $x:wpExpr [{ $xs* , RET $w; $Q }]))
 
 end
 

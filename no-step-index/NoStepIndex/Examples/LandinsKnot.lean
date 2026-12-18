@@ -16,9 +16,9 @@ factorial (`factPost`), codes written as the propositions they mean.
   number; so the knot returns `120` (`main_wp`), from every state (`main_adequate`, at
   `heapSig`).
 - Total correctness: the functional gives the factorial at a natural number, and terminates, from
-  a function that does so at the smaller numbers (`factF_total_spec`), the measure being the
-  number (`natOf`); so the knot returns `120` and terminates (`main_twp`), from every state
-  (`main_terminates`).
+  the total triple of a function that does so at the smaller numbers, in its precondition
+  (`factF_total_spec`), the measure being the number (`natOf`); so the knot returns `120` and
+  terminates (`main_twp`), from every state (`main_terminates`).
 
 ## Main statements
 `main_wp`, `main_adequate`, `main_twp`, `main_terminates` -/
@@ -112,12 +112,12 @@ def natOf : Val → Nat
   | .lit (.int n) => n.toNat
   | _ => 0
 
-/-- The functional computes the factorial at a natural number from a function that computes it at
-the smaller numbers, and terminates. -/
+/-- The functional computes the factorial at a natural number, and terminates, from the total triple
+of a function that does so at the smaller numbers. -/
 theorem factF_total_spec {G : S.Know} (f v : Val) :
-    [{ (□ ∀ v' (Ψ : Val → S.iProp), ⌜natOf v' < natOf v⌝ -∗ ⌜∃ n : Nat, v' = hl_val(#(n : Int))⌝ -∗
-          (∀ u, ⌜∀ n : Nat, v' = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ -∗ Ψ u) -∗
-          WP hl(v(&f) v(&v')) @ G ; ⊤ [{ Ψ }]) ∗
+    [{ (□ ∀ v', [{ ⌜natOf v' < natOf v⌝ ∗ ⌜∃ n : Nat, v' = hl_val(#(n : Int))⌝ }]
+          hl(v(&f) v(&v')) @ G ; ⊤
+          [{ u, RET u; ⌜∀ n : Nat, v' = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }]) ∗
         ⌜∃ n : Nat, v = hl_val(#(n : Int))⌝ }]
       hl(v(&factF) v(&f) v(&v)) @ G ; ⊤
     [{ u, RET u; ⌜∀ n : Nat, v = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }] := by
@@ -140,10 +140,9 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     isimp only [hdec]
     wp_apply Hf with %u %hu
     · ipureintro
+      refine ⟨?_, k, rfl⟩
       change (k : Int).toNat < ((k + 1 : Nat) : Int).toNat
       omega
-    · ipureintro
-      exact ⟨k, rfl⟩
     obtain rfl := hu k rfl
     wp_pures
     iapply HΦ

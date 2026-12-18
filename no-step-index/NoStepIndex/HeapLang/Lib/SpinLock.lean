@@ -10,7 +10,8 @@ of `Lib/Token.lean`: `acquire` tries the compare and exchange of the cell of the
 finds the cell free. The lock protects a code `R`. The body of its invariant is the code written
 as the proposition it means, `lockInv γ l R := code(l ↦ #true ∨ l ↦ #false ∗ locked γ ∗ R)`, an
 abbreviation, so that what it means is found from the meaning of `R`; the handle `isLock γ lk R`
-is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`.
+is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`. The lock held,
+`locked γ`, is the token of `γ`, an abbreviation, so that `iframe` frames the token as it.
 
 The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
 meaning of `R`; the loop of `acquire` is proved by the coinduction of the weakest precondition
@@ -48,8 +49,8 @@ section Predicates
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base]
 
-/-- The lock of the name `γ` is held: its token. -/
-def locked (γ : GName) : S.iProp := token γ
+/-- The lock of the name `γ` is held: its token. An abbreviation, so that the token frames it. -/
+abbrev locked (γ : GName) : S.iProp := token γ
 
 /-- The token has the rank `0`. -/
 instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
@@ -93,8 +94,7 @@ theorem newlock_spec :
   imodintro
   iintro %R %E HR
   imod Sig.inv_alloc spinLockN (lockInv γ l R) $$ [Hl Hγ HR] with #Hinv
-  · unfold locked
-    iright
+  · iright
     iframe
   imodintro
   unfold isLock

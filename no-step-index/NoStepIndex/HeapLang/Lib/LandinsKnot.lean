@@ -23,13 +23,16 @@ taken in two forms:
 - Iris-Lean's (`wp_landinsKnot`), in the precondition of the knot: a known triple claim of `F` at
   every function and argument, whose precondition holds the claims of the function, and which
   runs at `G` (`Sig.known_le`, `Sig.known_wp_triple`).
+In both, `F` is given the claims of the function, where Iris-Lean's is given its triples: a claim
+gives the triple (`Sig.known_wp_triple`), and a functional that stores the function it is given,
+in an invariant, needs its claims, since a weakest precondition is not stored.
 
 The total version stores total triple claims, whose measure `μ v` decreases at each recursive call
-(`knotTotalInv`, `landinsKnot_total_spec`): the specification of `F` uses the function only at the
-arguments of a smaller measure. A total triple claim runs at what is known
+(`knotTotalInv`, `landinsKnot_total_spec`). A total triple claim runs at what is known
 (`Sig.known_twp_triple`), and those of a generated knowledge `G` of smaller measures in the proof
-of a claim of `G` (`Sig.known_of_twp_triple`): the specification of `F` takes the total triples
-of the function, and the knot's is at what is known.
+of a claim of `G` (`Sig.known_of_twp_triple`): the specification of `F` takes the total triples at
+`G` of the function at the arguments of a smaller measure, in its precondition (a triple in a
+proposition, `HeapLang/Sig/Notation.lean`), and the knot's is at what is known.
 
 ## Main statements
 `landinsKnot_spec`, `wp_landinsKnot`, `landinsKnot_total_spec` -/
@@ -167,8 +170,8 @@ a function that does so at every argument of a smaller measure, does so at every
 knowledge `G`. -/
 theorem landinsKnot_total_spec (F : Val)
     (hF : ∀ {G : S.Know} [S.Generated G] (f v : Val),
-      [{ (□ ∀ v' (Ψ : Val → S.iProp), ⌜μ v' < μ v⌝ -∗ P v' G -∗ (∀ u, Q u v' G -∗ Ψ u) -∗
-          WP hl(v(&f) v(&v')) @ G ; ⊤ [{ Ψ }]) ∗ P v G }]
+      [{ (□ ∀ v', [{ ⌜μ v' < μ v⌝ ∗ P v' G }] hl(v(&f) v(&v')) @ G ; ⊤
+          [{ u, RET u; Q u v' G }]) ∗ P v G }]
         hl(v(&F) v(&f) v(&v)) @ G ; ⊤ [{ u, RET u; Q u v G }])
     (v : Val) :
     [{ P v S.known }] hl(v(&landinsKnot) v(&F) v(&v)) @ S.known ; ⊤
@@ -189,12 +192,9 @@ theorem landinsKnot_total_spec (F : Val)
     imodintro
     wp_apply hF $$ [HP]
     · iframe HP
-      iintro !> %v' %Ψ %hlt HP' HΨ
-      iapply twp_wand
-      isplitr [HΨ]
-      · iapply hrun _ _ _ (p v') (fun u => q u v') hlt $$ [] HP'
-        iapply Hf
-      · iexact HΨ
+      iintro !> %v' !> %Ψ ⟨%hlt, HP'⟩ HΨ
+      ihave Hc := Hf $$ %v'
+      iapply hrun hlt $$ Hc HP' HΨ
     iintro %u Hu
     iexact Hu
   wp_start
@@ -211,10 +211,7 @@ theorem landinsKnot_total_spec (F : Val)
     iintro !> %v'
     iapply hknown l v' $$ Hinv
   ihave Hc := hknown l v $$ Hinv
-  iapply twp_wand
-  isplitr [HΦ]
-  · iapply Sig.known_twp_triple _ _ _ (p v) (fun u => q u v) $$ Hc HP
-  · iexact HΦ
+  wp_apply Sig.known_twp_triple $$ Hc HP HΦ
 
 end HeapLang.LandinsKnot
 end NoStepIndex
