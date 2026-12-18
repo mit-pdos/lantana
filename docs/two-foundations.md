@@ -1356,10 +1356,11 @@ a rank between the two, which it does not copy, a native leaf reads as its lift 
 `False` (`Formula.NativeLeaves.above_interp_call`).
 
 The masks belong to the theories. A theory above reads the mask codes by its own map, and an
-import asks that each mask code read above as a larger set than below (`MaskMap.Le`). One such
-map reads each mask code as below together with all the names of the ranks from `succ r` to the
-higher rank (`MaskMap.above`, `MaskMap.le_above`); under it no mask code reads inside a mask that
-leaves out an upper namespace, so a call claim cannot run above with an upper invariant open
+import asks that each mask code read above as a larger set than below (`MaskMap.Le`). The map
+lifted to the higher rank reads each mask code as below (`MaskMap.lift`, `MaskMap.le_lift`). The
+map above reads each mask code as below together with all the names of the ranks from `succ r` to
+the higher rank (`MaskMap.above`, `MaskMap.le_above`); under it no mask code reads inside a mask
+that leaves out an upper namespace, so a call claim cannot run above with an upper invariant open
 (`Formula.ExactMasks.not_mask_subset_diff`). Another reads the mask codes as the sets of names
 they are, each at a rank as its part below it, which reads every mask exactly and serves the
 import all the same (`Formula.ExactMasks.project_mask`, `Formula.ExactMasks.project_above`,

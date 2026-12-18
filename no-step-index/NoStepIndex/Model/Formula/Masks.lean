@@ -6,11 +6,13 @@ public import NoStepIndex.Model.Formula.Syntax
 
 A mask map (`MaskMap`) reads the mask codes of a library as sets of names below `Rank.succ r`.
 It is a parameter of the validities that need masks, so two libraries share a map or not, and the
-mask codes do not depend on the rank. The masks of a rank (`MaskAt`, `MaskAt.full`) are mask
-codes read as themselves (`MaskMap.ground`). An import asks that one map read every mask code as a
-larger set than another (`MaskMap.Le`); the map above (`MaskMap.above`) adds to every mask code the
-names of the ranks from `Rank.succ r` to the rank above, so a full mask stays full
-(`MaskMap.above_read_eq`). See `docs/two-foundations.md` §5. -/
+mask codes do not depend on the rank; the libraries whose claims carry masks use it, as the calls
+do (`ProgramLogic/Formula/Calls.lean`), and so does the import above a level. The masks of a rank
+(`MaskAt`, `MaskAt.full`) are mask codes read as themselves (`MaskMap.ground`). An import asks
+that one map read every mask code as a larger set than another (`MaskMap.Le`): the map lifted to
+a higher rank reads every mask code as below (`MaskMap.lift`), and the map above adds the names
+of the ranks from `Rank.succ r` to the rank above, so a full mask stays full (`MaskMap.above`,
+`MaskMap.above_read_eq`). See `docs/two-foundations.md` §5. -/
 
 @[expose] public section
 
@@ -50,6 +52,13 @@ def MaskMap.Le (masks : MaskMap r M) (masks' : MaskMap r' M) : Prop :=
   ∀ E, NSet.Subset (masks.read E) (masks'.read E)
 
 variable (masks : MaskMap r M) (hr : r ≤ r')
+
+/-- The mask map of the rank `r'` that reads every mask code as `masks` does. -/
+abbrev MaskMap.lift : MaskMap r' M :=
+  ⟨masks.read, fun E => (masks.subset E).trans (below_mono (Rank.succ_le_succ_iff.2 hr))⟩
+
+theorem MaskMap.le_lift : masks.Le (masks.lift hr) := fun _ =>
+  NSet.Subset.refl _
 
 /-- The mask map of the rank `r'` above `masks`: a mask code reads as the names that `masks` reads
 and those of the ranks from `Rank.succ r` to `r'`. So no mask code reads above as a mask that
