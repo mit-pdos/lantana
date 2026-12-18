@@ -88,9 +88,7 @@ theorem counter_spec {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
   imod mark_alloc hN' 0 with #Hm0
   imod invP_alloc (P := counterBody N' l) hN hNb $$ [Hl] with #Hinv
   · iexists 0
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Hm0
+    iframe Hl Hm0
   hl_bind
   imod invP_acc hNb hNb $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
@@ -98,9 +96,7 @@ theorem counter_spec {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
   imod mark_alloc hN' 1 with #Hm1
   imod Hclose $$ [Hl]
   · iexists 1
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Hm1
+    iframe Hl Hm1
   imodintro
   hl_pures
   imod invP_acc hNb hNb $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
@@ -108,9 +104,7 @@ theorem counter_spec {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists n
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Hm
+    iframe Hl Hm
   imodintro
   ipureintro
   exact ⟨n, rfl⟩

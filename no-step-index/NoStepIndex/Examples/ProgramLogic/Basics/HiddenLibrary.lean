@@ -45,10 +45,8 @@ abbrev incrSpec (c : Val) : CallSpec PROP Nm Exp Val where
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
     iintro ⟨⟨%he, HQ⟩, HQ'⟩
-    isplitr
-    · ipureintro; exact he
-    · iapply HQ'
-      iexact HQ
+    iframe %he
+    iapply HQ' $$ HQ
   not_value _ _ _ _ := by
     iintro ⟨%he, -⟩
     ipureintro; subst he; rfl
@@ -60,11 +58,10 @@ abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
     iintro ⟨⟨%he, HQ⟩, HQ'⟩
-    isplitr
-    · ipureintro; exact he
-    · iintro %n
-      iapply HQ'
-      iapply HQ
+    iframe %he
+    iintro %n
+    iapply HQ'
+    iapply HQ
   not_value _ _ _ _ := by
     iintro ⟨%he, -⟩
     ipureintro; subst he; rfl
@@ -182,10 +179,9 @@ theorem main_closed :
   iapply (gwp_mono_domain (NSet.subset_univ _)).trans (gwp_mask_mono (NSet.subset_univ _))
   iapply CallSpec.pwp_link (S := clientNames) (E := clientNames) CallSpec.Frames.empty
     fun E e Q hE => counter_step union_subset_right hE l _ e Q
-  isplitr
-  · iexact HI
-  · iapply gwp_mono_callSpec CallSpec.le_union_left
-    iapply client_spec hl_val(#l)
+  iframe HI
+  iapply gwp_mono_callSpec CallSpec.le_union_left
+  iapply client_spec hl_val(#l)
 
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
 returns a natural number (`pwp_adequacy_nativeOnly`). -/

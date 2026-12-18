@@ -55,8 +55,7 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
       iexact Htok
     imodintro
     iapply gwp_mask_mono (below_mono (by decide : (3 : Nat) ≤ 6))
-    iapply gwp_mono_below (by decide : (3 : Nat) ≤ 6)
-    iexact Hwp
+    iapply gwp_mono_below (by decide : (3 : Nat) ≤ 6) $$ Hwp
   · iexfalso
     iapply tok_exclusive
     iframe Htok Htok'
