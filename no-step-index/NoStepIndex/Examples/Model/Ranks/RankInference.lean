@@ -273,6 +273,15 @@ example : BoundLe (.rank (3 : Nat)) ⊤ := inferInstance
 /-- A bound that contains `3` is at least `.rank 3`, so what is stored at `3` is used under it. -/
 example (β : Bound Nat) [RankIn 3 β] : BoundLe (.rank 3) β := inferInstance
 
+/-- It is also at least `.rank (Rank.succ 3)`, the bound of what an invariant of rank `3` stores,
+which is so used under every bound that opens the invariant (`BoundLe.succ_of_rankIn`). Instance
+search finds it at the successor written `Rank.succ 3`, not at the numeral `4`. -/
+example (β : Bound Nat) [RankIn 3 β] : BoundLe (.rank (Rank.succ 3)) β := inferInstance
+
+example (β : Bound Nat) [RankIn 3 β] : True := by
+  fail_if_success have : BoundLe (.rank 4) β := inferInstance
+  trivial
+
 example : True := by
   fail_if_success have : BoundLe (⊤ : Bound Nat) (.rank 5) := inferInstance
   fail_if_success have : BoundLe (.rank (5 : Nat)) (.rank 3) := inferInstance
@@ -304,6 +313,7 @@ example : RankIn r (.rank (Rank.succ r)) := inferInstance
 example : RankIn r (⊤ : Bound I) := inferInstance
 example : BoundLe β ⊤ := inferInstance
 example [RankIn (Rank.succ r) β] : BoundLe (.rank (Rank.succ r)) β := inferInstance
+example [RankIn r β] : BoundLe (.rank (Rank.succ r)) β := inferInstance
 
 end
 
