@@ -129,6 +129,7 @@ public import NoStepIndex.Examples.Sig.Iterate
 public import NoStepIndex.Examples.Sig.Adequacy
 public import NoStepIndex.Examples.Sig.Printing
 public import NoStepIndex.Examples.Sig.Codes
+public import NoStepIndex.Examples.Sig.ClaimFamily
 public import NoStepIndex.Examples.LockClient
 public import NoStepIndex.Examples.LandinsKnot
 public import NoStepIndex.Examples.TwoLocks
