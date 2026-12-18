@@ -91,7 +91,7 @@ TABLE = {
     "ProgramLogic/Knowledge": (None, {"ProgramLogic/WeakestPre", "Model/Order",
                                       "Model/Knowledge", "Model/Combined"}),
     "ProgramLogic/Formula": (None, {"ProgramLogic/Knowledge", "Model/Formula"}),
-    "Lib": (None, {"ProgramLogic", "Model/Formula"}),
+    "Lib": (None, {"ProgramLogic", "Model/Ghost", "Model/Formula"}),
     "Lib/Heap": (None, {"ProgramLogic", "Model/Ghost"}),
     "HeapLang": (None, {"Lib/Heap", "ProgramLogic/WeakestPre"}),
     "Examples/Model": (None, None),

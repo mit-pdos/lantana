@@ -89,10 +89,15 @@ public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
 -- The libraries on the theory, which no theorem of the model or of the program logic rests on:
 -- the stored masked updates, a library of claims with no language; the heap, its algebra, its
--- interface, its model by ownership of the algebra and its model in the tower
+-- interface, its model by ownership of the algebra and its model in the tower; Iris's ghost state
+-- in the base: tokens, ghost variables, ghost maps, monotone natural numbers
 public import NoStepIndex.Lib.Update
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
+public import NoStepIndex.Lib.Token
+public import NoStepIndex.Lib.GhostVar
+public import NoStepIndex.Lib.GhostMap
+public import NoStepIndex.Lib.MonoNat
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
@@ -107,7 +112,8 @@ public import NoStepIndex.HeapLang.Adequacy
 The modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in the order of
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
 consistent knowledge (§3); their combination (§4); above it (§5), the formula layer and the
-calls; the libraries on the theory, the stored updates and the heap; and the instance,
+calls; the libraries on the theory, the stored updates, the heap and Iris's ghost state in the
+base; and the instance,
 HeapLang. The modules of `Model/` in a group use its foundation, which
 `scripts/check-layers.py` checks (rule R6): the base neither, the next two one each, the others
 both, so a directory may be split between groups. The modules of the program logic are in the
