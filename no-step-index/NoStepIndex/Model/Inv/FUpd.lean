@@ -27,6 +27,11 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
 def fupd (S : NSet Nm) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) : PROP :=
   iprop(wsat S d ∗ ownE E₁ -∗ |==> (wsat S d ∗ ownE E₂ ∗ P))
 
+omit [BIAffine PROP] in
+theorem fupd_eq (S : NSet Nm) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) :
+    fupd S d E₁ E₂ P = iprop(wsat S d ∗ ownE E₁ -∗ |==> (wsat S d ∗ ownE E₂ ∗ P)) :=
+  rfl
+
 section ownE
 
 omit [BIAffine PROP]

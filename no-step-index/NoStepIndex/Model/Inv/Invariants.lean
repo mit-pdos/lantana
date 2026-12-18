@@ -24,7 +24,7 @@ theorem tag_acc {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
     tag (PROP := PROP) k c ⊢ fupd S d E (NSet.diff E (NSet.single k))
       iprop(d c ∗ (d c -∗ fupd S d (NSet.diff E (NSet.single k)) E emp)) := by
   have hsplit := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkE)
-  unfold fupd
+  rw [fupd_eq, fupd_eq]
   iintro #Htag ⟨Hw, HE⟩
   icases hsplit.1 $$ HE with ⟨HE, Hk⟩
   icases tag_open hkS $$ [Hw Hk] with ⟨Hw, Hd, HD⟩
@@ -78,7 +78,7 @@ every invariant but its own. -/
 theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
     (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
     (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
-  unfold fupd
+  rw [fupd_eq]
   iintro Hd ⟨Hw, HE⟩
   imod tag_alloc_dep c N hfresh $$ [$Hw $Hd] with ⟨%k, %hk, Hw, #Htag⟩
   imodintro
@@ -136,7 +136,7 @@ theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
   have hfresh' : PredInfinite fun k => S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k (c k) :=
     fun l => let ⟨k, ⟨hkS, hkN, ha⟩, hkl⟩ := hfresh l; ⟨k, ⟨hkS, ⟨hkS, hkN⟩, ha⟩, hkl⟩
   have hE := ownE_diff_sep (PROP := PROP) hNE
-  unfold fupd
+  rw [fupd_eq, fupd_eq]
   iintro ⟨Hw, HE⟩
   imod tag_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
   obtain ⟨hkS, hkN⟩ := hk

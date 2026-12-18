@@ -50,11 +50,10 @@ theorem fupd_soundness_of_holds {S E : NSet Nm} {P : Pred M} {φ : Prop} (hP : I
     (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S E iprop(⌜φ⌝)) : φ := by
   obtain ⟨w, hw⟩ := hP
   have H : iprop(P ∗ pend S NSet.empty ∗ ownE S) ⊢ (iprop(⌜φ⌝) : Pred M) := by
-    have h' := h
-    unfold fupd at h'
+    simp only [fupd_eq] at h
     iintro ⟨HP, Hp, HE⟩
     iapply bupd_pure
-    imod h' $$ HP with ⟨%d, Hu⟩
+    imod h $$ HP with ⟨%d, Hu⟩
     ihave Hw := wsat_of_pend (d := d) $$ Hp
     imod Hu $$ [$Hw $HE] with ⟨_, _, %hφ⟩
     imodintro
