@@ -3,7 +3,7 @@ module
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
-public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.Fits
 public import NoStepIndex.Lib.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
@@ -20,7 +20,7 @@ another bound is brought to the top by `pwp_mono_bound` (`twp_mono_bound`,
 bound (`pwp_adequacy`, `ProgramLogic/WeakestPre/Adequacy.lean`). HeapLang's state interpretation
 and the postcondition of its forked threads live in the base, so they fit at the least rank
 (`heapLangProgramRank`), the instance that the rank of a weakest precondition asks for
-(`ProgramRank`, `ProgramLogic/Ranks/WeakestPre.lean`).
+(`ProgramRank`, `ProgramLogic/WeakestPre/Fits.lean`).
 
 ## Main statements
 `pwp_adequacy_heap`, `pwp_adequacy_nativeOnly`, `twp_total_heap` -/

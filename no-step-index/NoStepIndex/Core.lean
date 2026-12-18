@@ -2,7 +2,7 @@ module
 
 -- The base, which uses neither foundation: the additions to Iris-Lean, fixed points and
 -- coinduction up to a closure, the logic of predicates on a resource algebra and the predicates
--- of a knowledge that move along a polarity, the weakest precondition
+-- of a knowledge that move along a polarity
 public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Order.Lattice
 public import NoStepIndex.Model.Order.GPaco
@@ -10,16 +10,6 @@ public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
 public import NoStepIndex.Model.Knowledge.Polarity
-public import NoStepIndex.ProgramLogic.WeakestPre.Core
-public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
-public import NoStepIndex.ProgramLogic.WeakestPre.Step
-public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
-public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
-public import NoStepIndex.ProgramLogic.WeakestPre.Call
-public import NoStepIndex.ProgramLogic.WeakestPre.Link
-public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
-public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
 -- and saved propositions; invariants and the weakest precondition in the tower
 public import NoStepIndex.Model.Tower.Rank
@@ -42,7 +32,17 @@ public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.Limits
-public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.Core
+public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
+public import NoStepIndex.ProgramLogic.WeakestPre.Step
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
+public import NoStepIndex.ProgramLogic.WeakestPre.Call
+public import NoStepIndex.ProgramLogic.WeakestPre.Link
+public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
+public import NoStepIndex.ProgramLogic.WeakestPre.Fits
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
 -- monotone case and a measure; claims and their closing, their positions, replacement at a family
 -- of claims
