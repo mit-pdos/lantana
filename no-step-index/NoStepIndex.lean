@@ -138,6 +138,8 @@ public import NoStepIndex.Examples.ParClient
 public import NoStepIndex.Examples.Twice
 public import NoStepIndex.Examples.EvenOdd
 public import NoStepIndex.Examples.Reentrant
+public import NoStepIndex.Examples.StoredCallback
+public import NoStepIndex.Examples.StoredTask
 
 /-! # NoStepIndex
 
