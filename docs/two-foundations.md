@@ -1299,7 +1299,8 @@ is to replace what is known by `T.plainKnown`, and to *deposit* is the converse:
 | `Theory.positive`, `Theory.negative` | the same with no bridge, when no call claim has the sign that needs one |
 | `Theory.Generated.positive`, `Theory.Generated.negative` | at every theory: with no negative claim, `P` goes from what is known to every generated knowledge; with no positive claim, back |
 | `Theory.withdraw_persistent`, `Theory.deposit_persistent`, `Claims.withdraw_persistent`, `Claims.deposit_persistent` | at a theory and at a family of claims: the same with the bridges as a persistent proposition |
-| `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Polarity.replaces_replaceLocal` | when one knowledge replaces the other: at a family of claims, exactly where the bridges hold; at the claims of one fragment, exactly where the family replaces the knowledge at the local claims |
+| `Theory.replaces_known_plainKnown`, `Theory.replaces_plainKnown_known`, `Claims.replaces_known_plain`, `Claims.replaces_plain_known` | at a theory and at a family of claims: the one knowledge replaces the other exactly where the bridges hold |
+| `Polarity.replaces_replaceLocal` | a knowledge with the claims of one fragment replaced by a family replaces it exactly where the family replaces it at the local claims |
 
 In the first table, the eliminations and the introduction of a negative position are cases of
 these rules, or of a move between any two knowledges, one replacing the other by entailments

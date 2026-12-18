@@ -58,23 +58,34 @@ theorem Theory.known_le_plainKnown (c : Cl) : T.known c ⊢ T.plainKnown c := by
 
 variable {s : Polarity Cl} {P : PredK}
 
+/-- The call claims run replace what is known along `s` exactly where a bridge holds at every
+negative call claim. -/
+theorem Theory.replaces_known_plainKnown :
+    s.replaces T.known T.plainKnown ⊣⊢
+      iprop(∀ a, ⌜s.neg (Claim.inject a)⌝ → T.plain a -∗ T.known (Claim.inject a)) :=
+  Polarity.replaces_replaceLocal.trans ⟨and_elim_r, and_intro
+    (forall_intro fun a => imp_intro (wand_intro (sep_elim_right.trans (T.known_plain a)))) .rfl⟩
+
+/-- What is known replaces the call claims run along `s` exactly where a bridge holds at every
+positive call claim. -/
+theorem Theory.replaces_plainKnown_known :
+    s.replaces T.plainKnown T.known ⊣⊢
+      iprop(∀ a, ⌜s.pos (Claim.inject a)⌝ → T.plain a -∗ T.known (Claim.inject a)) :=
+  Polarity.replaces_flip.symm.trans (T.replaces_known_plainKnown (s := s.flip))
+
 /-- Withdraw with the bridges as a persistent proposition: a predicate that moves, at what is
 known, gives itself with the call claims run. -/
 theorem Theory.withdraw_persistent (hP : Moves s P) :
     □ (∀ a, ⌜s.neg (Claim.inject a)⌝ → T.plain a -∗ T.known (Claim.inject a)) ∗ P T.known ⊢
       P T.plainKnown :=
-  (sep_mono_left (intuitionistically_mono (.trans (and_intro (forall_intro fun a =>
-    imp_intro (wand_intro (sep_elim_right.trans (T.known_plain a)))) .rfl)
-      Polarity.replaces_replaceLocal.2))).trans (hP _ _)
+  (sep_mono_left (intuitionistically_mono T.replaces_known_plainKnown.2)).trans (hP _ _)
 
 /-- Deposit with the bridges as a persistent proposition: a predicate that moves, with the call
 claims run, gives itself at what is known. -/
 theorem Theory.deposit_persistent (hP : Moves s P) :
     □ (∀ a, ⌜s.pos (Claim.inject a)⌝ → T.plain a -∗ T.known (Claim.inject a)) ∗ P T.plainKnown ⊢
       P T.known :=
-  (sep_mono_left (intuitionistically_mono (.trans (and_intro (forall_intro fun a =>
-    imp_intro (wand_intro (sep_elim_right.trans (T.known_plain a)))) .rfl)
-      (Polarity.replaces_replaceLocal.2.trans Polarity.replaces_flip.1)))).trans (hP _ _)
+  (sep_mono_left (intuitionistically_mono T.replaces_plainKnown_known.2)).trans (hP _ _)
 
 /-- Withdraw: `Moves.to_replaceLocal`, with a known call claim run at the positive call claims
 (`Theory.known_plain`) and a bridge at every negative one. -/

@@ -42,8 +42,7 @@ where a bridge holds at every positive claim. -/
 theorem replaces_plain_known :
     s.replaces (A.plain S J (A.known S J)) (A.known S J) ⊣⊢
       iprop(∀ c, ⌜s.pos c⌝ → A.plain S J (A.known S J) c -∗ A.known S J c) :=
-  ⟨and_elim_l, and_intro .rfl
-    (forall_intro fun _ => imp_intro (wand_intro (sep_elim_right.trans known_plain)))⟩
+  Polarity.replaces_flip.symm.trans (replaces_known_plain (s := s.flip))
 
 /-- Withdraw with the bridges as a persistent proposition: a predicate that moves, at what is
 known, gives itself at the plain weakest preconditions at what is known. -/
