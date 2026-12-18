@@ -24,7 +24,7 @@ bound or decoder is not a signature's prints as it does without the scope.
 |---|---|
 | `fupd S.bound (S.level.dec S.known) E₁ E₂ P`, `S.fupd E₁ E₂ P` | `\|={E₁,E₂}=> P` (`\|={E}=> P`) |
 | `fupd S.bound (S.level.dec G) E₁ E₂ P`, `S.fupdAt G E₁ E₂ P` | `\|={E₁,E₂}=>[G] P` |
-| `pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ`, `gwp … ∅ ⊥ ⊥ …`, `S.wp E e Φ` | `WP e @ E {{ Φ }}` |
+| `pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ`, `gwp … ⊥ ⊥ …`, `S.wp E e Φ` | `WP e @ E {{ Φ }}` |
 | `pwp S.bound (S.level.dec G) ∅ ⊥ E e Φ`, `S.wpAt G ∅ E e Φ` | `WP e @ G; E {{ v, Q }}` |
 | `pwp … J ⊥ …`, `gwp … J ⊥ ⊥ …` | `WP[J] e @ … {{ v, Q }}` |
 | `gwp … J r g …` | `WP[J; r, g] e @ … {{ v, Q }}` |
@@ -187,6 +187,17 @@ def delabSigFupd : Delab := whenPPOption getPPNotation do
   guard (e.getAppNumArgs == 4)
   mkFupd none (e.getArg! 1 == e.getArg! 2)
     (← withNaryArg 1 delab) (← withNaryArg 2 delab) (← withNaryArg 3 delab)
+
+/-- The wand to a masked update at a knowledge, `P -∗ |={E₁,E₂}=>[G] Q`: `P ={E₁,E₂}=∗[G] Q`, as
+Iris-Lean prints the one at what is known. -/
+@[scoped delab app.Iris.BI.BIBase.wand]
+def delabWandFupdAt : Delab := whenPPOption getPPNotation do
+  guard ((← getExpr).getAppNumArgs == 4)
+  let P ← unpackIprop (← withNaryArg 2 delab)
+  match ← withNaryArg 3 delab with
+  | `(iprop(|={$E₁,$E₂}=>[$G] $Q)) => `(iprop($P ={$E₁,$E₂}=∗[$G] $Q))
+  | `(iprop(|={$E}=>[$G] $Q)) => `(iprop($P ={$E}=∗[$G] $Q))
+  | _ => failure
 
 /-! ## Weakest preconditions -/
 
@@ -423,30 +434,38 @@ def mkSigIProp (S : Term) : DelabM Term :=
   | `($S:ident) => return mkIdent (S.getId ++ `iProp)
   | _ => `(Sig.iProp $S)
 
-/-- The propositions of a signature, `IProp Ordinal (HeapBase S.Res) (Sig.GFOf …)`: `S.iProp`. -/
+/-- The signature of a base and a ghost constructor: `S.Base` and `S.GF`, or their unfoldings
+`HeapBase S.Res` and `Sig.GFOf … S.ExtGF`; the path to `S` in the base. -/
+def sigOfBaseGF? (B GF : Expr) : Option (Expr × List Nat) :=
+  let S? : Option (Expr × List Nat) :=
+    if B.isAppOfArity ``Sig.Base 1 then some (B.appArg!, [0])
+    else if B.isAppOfArity ``HeapBase 2 && (B.getArg! 0).isAppOfArity ``Sig.Res 1 then
+      some ((B.getArg! 0).appArg!, [0, 0])
+    else none
+  match S? with
+  | some (S, path) =>
+    if (GF.isAppOfArity ``Sig.GF 1 && GF.appArg! == S) ||
+        (GF.isAppOfArity ``Sig.GFOf 5 && GF.getArg! 4 == mkApp (mkConst ``Sig.ExtGF) S) then
+      some (S, path)
+    else none
+  | none => none
+
+/-- The propositions of a signature, `IProp Ordinal S.Base S.GF` (or with `HeapBase S.Res` and
+`Sig.GFOf …`): `S.iProp`. -/
 @[scoped delab app.NoStepIndex.IProp]
 def delabIProp : Delab := whenPPOption getPPNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 6)
-  let B := e.getArg! 2
-  guard (B.isAppOfArity ``HeapBase 2)
-  let R := B.getArg! 0
-  guard (R.isAppOfArity ``Sig.Res 1)
-  let S := R.appArg!
-  let GF := e.getArg! 4
-  guard (GF.isAppOfArity ``Sig.GFOf 5 && GF.getArg! 4 == mkApp (mkConst ``Sig.ExtGF) S)
-  mkSigIProp (← withNaryArg 2 (withNaryArg 0 (withNaryArg 0 delab)))
+  let some (_, path) := sigOfBaseGF? (e.getArg! 2) (e.getArg! 4) | failure
+  mkSigIProp (← withNaryArg 2 (delabAt path))
 
 /-- The propositions of a signature, `iProp S.Base S.GF`: `S.iProp`. -/
 @[scoped delab app.NoStepIndex.iProp]
 def delabIProp' : Delab := whenPPOption getPPNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 4)
-  let B := e.getArg! 0
-  guard (B.isAppOfArity ``Sig.Base 1)
-  let GF := e.getArg! 2
-  guard (GF.isAppOfArity ``Sig.GF 1 && GF.appArg! == B.appArg!)
-  mkSigIProp (← withNaryArg 0 (withNaryArg 0 delab))
+  let some (_, path) := sigOfBaseGF? (e.getArg! 0) (e.getArg! 2) | failure
+  mkSigIProp (← withNaryArg 0 (delabAt path))
 
 end
 

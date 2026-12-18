@@ -87,11 +87,12 @@ did not assign the hole. -/
 def elabSigDefault : TermElab := fun stx _ => do
   let m : MVarId := ⟨stx[1].getId⟩
   let unit := Lean.mkConst ``Unit.unit
-  if let .mvar m' ← instantiateMVars (mkMVar m) then
+  let S ← instantiateMVars (mkMVar m)
+  if S.getAppFn.isMVar then
     tryPostpone
     let sigs ← sigsOfContext
     if h : sigs.size = 1 then
-      unless ← isDefEq (mkMVar m') sigs[0] do
+      unless ← isDefEq S sigs[0] do
         throwError "the signature of this form is not the one of the context, {sigs[0]}"
     else if sigs.isEmpty then
       throwError "the signature of this form is not determined: write its type, \
@@ -174,7 +175,7 @@ coinduction. -/
 scoped syntax "WP[" term "; " term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
 
 /-- The invariant of the code (or the proposition) `p` in the namespace `N`. -/
-scoped syntax:max "inv " term:max ppSpace term:max : term
+scoped syntax:lead "inv " term:max ppSpace term:max : term
 
 /-- What is known of a claim: `known(c)` for a claim `c`, `known(WP e @ E {{ v, q }})` for a call
 claim, `known(WP e @ E [{ v, q }] at n)` for a total call claim of the measure `n`,
