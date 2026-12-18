@@ -8,7 +8,7 @@ public import NoStepIndex.Model.Tower.Fits
 (`docs/two-foundations.md` §2, "Rank inference"); the rank found is an upper bound, not the least
 one. It spares a client the proofs of fitting: each atom has its instance beside it
 (`HasRank.ownIn`, `HasRank.invAt`), and the masked update and the weakest precondition under the
-bound of a rank are ranked through it (`HasRank.fupd`, `ProgramLogic/Ranks/WeakestPre.lean`).
+bound of a rank are ranked through it (`HasRank.fupd`, `ProgramLogic/WeakestPre/Fits.lean`).
 A computed rank goes through `RankEq`: under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
 in the conclusion of an instance could not be the rank of the quantifier, so an instance concludes
 at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the greater rank where

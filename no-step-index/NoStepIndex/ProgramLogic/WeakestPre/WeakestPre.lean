@@ -4,14 +4,14 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Step
 
 /-! # The weakest precondition
 
-`gwp S d J r g E e Φ` is the weakest precondition over the domain `S` of cells at the decoder `d`,
-against the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
-usable after a step: generalized parameterized coinduction (`Lattice.gpaco`,
-`Model/Order/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
-(`ProgramLogic/WeakestPre/Step.lean`), with no step index and no later. `pwp S d J g` is
-`gwp S d J ⊥ g`, with the empty hypothesis `⊥` usable at once. A step is a step of the program or a
-call of `J`; the empty call specification `∅` has no call, and a program verified against it is
-closed.
+`gwp β d J r g E e Φ` is the weakest precondition under the bound `β` at the decoder `d`, against
+the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`, usable
+after a step: generalized parameterized coinduction (`Lattice.gpaco`, `Model/Order/GPaco.lean`) of
+one step `wpStep β d J` up to the closure `wpClo β d` (`ProgramLogic/WeakestPre/Step.lean`), with no
+step index and no later. `pwp β d J g` is `gwp β d J ⊥ g`, with the empty hypothesis `⊥` usable at
+once. A user writes `pwp ⊤ d ∅ ⊥ NSet.univ e Φ` or `pwp (.rank 3) d J ⊥ E e Φ`. A step is a step
+of the program or a call of `J`; the empty call specification `∅` has no call, and a program
+verified against it is closed.
 
 Five laws of `gpaco` give every rule against every call specification at all hypotheses: the
 hypothesis usable at once, a step, the closure (bind, consequence, masked updates), monotonicity in
@@ -26,10 +26,10 @@ adequacy and the rule of atomic expressions follow. See `docs/consistent-knowled
 
 `gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic` -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -37,13 +37,13 @@ open ToVal (ofVal)
 
 section noHyp
 
-variable {PROP : Type _} [BI PROP] {Nm Expr Val : Type _}
+variable {PROP : Type _} [BI PROP] {Expr Val : Type _}
 
 /-- The empty coinduction hypothesis: no configuration is assumed. An `abbrev` rather than
 `Lattice.bot`, so that the proof mode sees `False`. -/
-abbrev noHyp : Conf PROP Nm Expr Val → PROP := fun _ => iprop(False)
+abbrev noHyp : Conf PROP Expr Val → PROP := fun _ => iprop(False)
 
-theorem noHyp_eq_bot : (noHyp : Conf PROP Nm Expr Val → PROP) = Lattice.bot :=
+theorem noHyp_eq_bot : (noHyp : Conf PROP Expr Val → PROP) = Lattice.bot :=
   Lattice.pi_bot_eq.symm
 
 end noHyp
@@ -51,111 +51,116 @@ end noHyp
 /-- `⊥`, the empty coinduction hypothesis (`noHyp`). -/
 scoped notation "⊥" => noHyp
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
+universe u v
 
-variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val]
+
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
 
 /-! ## The weakest precondition -/
 
-/-- The weakest precondition over the domain `S` at the decoder `d`, against `J`, with the
+/-- The weakest precondition under the bound `β` at the decoder `d`, against `J`, with the
 coinduction hypotheses `r`, usable at once, and `g`, usable after a step. Its `g` is that of
 `Lattice.gpaco`: generalized parameterized coinduction. -/
-def gwp (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
-    (r g : Conf PROP Nm Expr Val → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
-    PROP :=
-  Lattice.gpaco (wpStep S d J) (wpClo S d) r g (E, e, Φ)
+def gwp (β : Bound I) (d : Label I B GF U → IProp I B GF) (J : CallSpec (IProp I B GF) Expr Val)
+    (r g : Conf (IProp I B GF) Expr Val → IProp I B GF) (E : NSet Name) (e : Expr)
+    (Φ : Val → IProp I B GF) : IProp I B GF :=
+  Lattice.gpaco (wpStep β d J) (wpClo β d) r g (E, e, Φ)
 
 /-- The weakest precondition with the coinduction hypothesis `g`, usable after a step, and none
 usable at once. Its `p` is that of `Lattice.pgfp`: parameterized coinduction. -/
-abbrev pwp (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
-    (g : Conf PROP Nm Expr Val → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
-    PROP :=
-  gwp S d J ⊥ g E e Φ
+abbrev pwp (β : Bound I) (d : Label I B GF U → IProp I B GF) (J : CallSpec (IProp I B GF) Expr Val)
+    (g : Conf (IProp I B GF) Expr Val → IProp I B GF) (E : NSet Name) (e : Expr)
+    (Φ : Val → IProp I B GF) : IProp I B GF :=
+  gwp β d J ⊥ g E e Φ
 
 /-- `gwp` as a family of configurations, the form that the step, the closure, the call
 specifications and coinduction take. -/
-abbrev gwpConf (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
-    (r g : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PROP :=
-  fun a => gwp S d J r g a.1 a.2.1 a.2.2
+abbrev gwpConf (β : Bound I) (d : Label I B GF U → IProp I B GF)
+    (J : CallSpec (IProp I B GF) Expr Val) (r g : Conf (IProp I B GF) Expr Val → IProp I B GF) :
+    Conf (IProp I B GF) Expr Val → IProp I B GF :=
+  fun a => gwp β d J r g a.1 a.2.1 a.2.2
 
 /-- `pwp` as a family of configurations. -/
-abbrev pwpConf (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
-    (g : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PROP :=
-  gwpConf S d J ⊥ g
+abbrev pwpConf (β : Bound I) (d : Label I B GF U → IProp I B GF)
+    (J : CallSpec (IProp I B GF) Expr Val) (g : Conf (IProp I B GF) Expr Val → IProp I B GF) :
+    Conf (IProp I B GF) Expr Val → IProp I B GF :=
+  gwpConf β d J ⊥ g
 
 section gwp
 
-variable {r g r' g' : Conf PROP Nm Expr Val → PROP} {E E₁ E₂ : NSet Nm}
-  {e e₁ e₂ : Expr} {v : Val} {Φ Ψ : Val → PROP}
+variable {r g r' g' : Conf (IProp I B GF) Expr Val → IProp I B GF} {E E₁ E₂ : NSet Name}
+  {e e₁ e₂ : Expr} {v : Val} {Φ Ψ : Val → IProp I B GF}
 
 /-! ## The hypothesis and a step -/
 
-theorem gwp_base : r (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+theorem gwp_base : r (E, e, Φ) ⊢ gwp β d J r g E e Φ :=
   Lattice.gpaco_base (r := r) (E, e, Φ)
 
 theorem gwp_step :
-    wpStep S d J (gwpConf S d J g g) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+    wpStep β d J (gwpConf β d J g g) (E, e, Φ) ⊢ gwp β d J r g E e Φ :=
   Lattice.gpaco_step wpStep_monotone (E, e, Φ)
 
 theorem wpPre_gwp :
-    wpPre S d (gwpConf S d J g g) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+    wpPre β d (gwpConf β d J g g) (E, e, Φ) ⊢ gwp β d J r g E e Φ :=
   wpPre_wpStep.trans gwp_step
 
 theorem call_gwp :
-    J.call (gwpConf S d J g g) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+    J.call (gwpConf β d J g g) (E, e, Φ) ⊢ gwp β d J r g E e Φ :=
   call_wpStep.trans gwp_step
 
 /-- `gwp` is a pre-fixed point of the step: the hypothesis of the rules `wpPre_fold_*`
 (`ProgramLogic/WeakestPre/Core.lean`). -/
-theorem wpStep_gwp_fold (a : Conf PROP Nm Expr Val) :
-    wpStep S d J (gwpConf S d J r g) a ⊢ gwpConf S d J r g a :=
+theorem wpStep_gwp_fold (a : Conf (IProp I B GF) Expr Val) :
+    wpStep β d J (gwpConf β d J r g) a ⊢ gwpConf β d J r g a :=
   Std.le_trans (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right
     Lattice.le_sup_left)) (Lattice.gpaco_step_gen wpStep_monotone) a
 
-theorem wpPre_gwp_fold (a : Conf PROP Nm Expr Val) :
-    wpPre S d (gwpConf S d J r g) a ⊢ gwpConf S d J r g a := by
+theorem wpPre_gwp_fold (a : Conf (IProp I B GF) Expr Val) :
+    wpPre β d (gwpConf β d J r g) a ⊢ gwpConf β d J r g a := by
   obtain ⟨E, e, Φ⟩ := a
   exact wpPre_wpStep.trans (wpStep_gwp_fold _)
 
-theorem gwp_value_fupd : fupd S d E E (Φ v) ⊢ gwp S d J r g E (ofVal v : Expr) Φ :=
+theorem gwp_value_fupd : fupd β d E E (Φ v) ⊢ gwp β d J r g E (ofVal v : Expr) Φ :=
   (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).2.trans wpPre_gwp
 
-theorem gwp_value : Φ v ⊢ gwp S d J r g E (ofVal v : Expr) Φ :=
+theorem gwp_value : Φ v ⊢ gwp β d J r g E (ofVal v : Expr) Φ :=
   fupd_intro.trans gwp_value_fupd
 
 /-! ## The closure -/
 
-theorem fupd_gwp : fupd S d E E (gwp S d J r g E e Φ) ⊢ gwp S d J r g E e Φ :=
-  (fupdClo_wpClo (W := gwpConf S d J r g) (E, e, Φ)).trans <|
+theorem fupd_gwp : fupd β d E E (gwp β d J r g E e Φ) ⊢ gwp β d J r g E e Φ :=
+  (fupdClo_wpClo (W := gwpConf β d J r g) (E, e, Φ)).trans <|
     Lattice.clo_gpaco_le wpClo_monotone (E, e, Φ)
 
 /-- Weakening at a smaller mask: the mask grows, and the postcondition is weakened through a masked
 update at the smaller mask. -/
 theorem gwp_weaken (hE : E₁ ⊆ E₂) :
-    gwp S d J r g E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₁ E₁ (Ψ v)) ⊢ gwp S d J r g E₂ e Ψ :=
-  (weakenClo_intro (W := gwpConf S d J r g) hE).trans <|
+    gwp β d J r g E₁ e Φ ∗ (∀ v, Φ v -∗ fupd β d E₁ E₁ (Ψ v)) ⊢ gwp β d J r g E₂ e Ψ :=
+  (weakenClo_intro (W := gwpConf β d J r g) hE).trans <|
     (weakenClo_wpClo _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E₂, e, Ψ)
 
 theorem gwp_bind_wand (ctx : Expr → Expr) [Context ctx] :
-    gwp S d J r g E e Ψ ∗ (∀ v, Ψ v -∗ gwp S d J r g E (ctx (ofVal v)) Φ) ⊢
-      gwp S d J r g E (ctx e) Φ :=
-  (bindClo_intro (W := gwpConf S d J r g) ctx).trans <|
-    (bindClo_wpClo (S := S) (d := d) _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E, ctx e, Φ)
+    gwp β d J r g E e Ψ ∗ (∀ v, Ψ v -∗ gwp β d J r g E (ctx (ofVal v)) Φ) ⊢
+      gwp β d J r g E (ctx e) Φ :=
+  (bindClo_intro (W := gwpConf β d J r g) ctx).trans <|
+    (bindClo_wpClo (β := β) (d := d) _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E, ctx e, Φ)
 
 /-- Bind. The continuation is at the hypotheses of the conclusion; to use the guarded hypothesis
 there, `gwp_bind_guarded`. -/
 theorem gwp_bind (ctx : Expr → Expr) [Context ctx] :
-    gwp S d J r g E e (fun v => gwp S d J r g E (ctx (ofVal v)) Φ) ⊢
-      gwp S d J r g E (ctx e) Φ := by
+    gwp β d J r g E e (fun v => gwp β d J r g E (ctx (ofVal v)) Φ) ⊢
+      gwp β d J r g E (ctx e) Φ := by
   iintro H
   iapply gwp_bind_wand ctx
   iframe H
   iintro %v H
   iexact H
 
-theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp S d J r g E e Φ ⊢ gwp S d J r g E e Ψ := by
+theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp β d J r g E e Φ ⊢ gwp β d J r g E e Ψ := by
   iintro H
   iapply gwp_weaken subset_refl
   iframe H
@@ -163,7 +168,7 @@ theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp S d J r g E e Φ ⊢ gwp S d J
   imodintro
   iapply h $$ Hv
 
-theorem gwp_mask_mono (hE : E₁ ⊆ E₂) : gwp S d J r g E₁ e Φ ⊢ gwp S d J r g E₂ e Φ := by
+theorem gwp_mask_mono (hE : E₁ ⊆ E₂) : gwp β d J r g E₁ e Φ ⊢ gwp β d J r g E₂ e Φ := by
   iintro H
   iapply gwp_weaken hE
   iframe H
@@ -171,14 +176,14 @@ theorem gwp_mask_mono (hE : E₁ ⊆ E₂) : gwp S d J r g E₁ e Φ ⊢ gwp S d
   imodintro
   iexact Hv
 
-theorem gwp_fupd : gwp S d J r g E e (fun v => fupd S d E E (Φ v)) ⊢ gwp S d J r g E e Φ := by
+theorem gwp_fupd : gwp β d J r g E e (fun v => fupd β d E E (Φ v)) ⊢ gwp β d J r g E e Φ := by
   iintro H
   iapply gwp_weaken subset_refl
   iframe H
   iintro %v Hv
   iexact Hv
 
-theorem gwp_wand : gwp S d J r g E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ gwp S d J r g E e Ψ := by
+theorem gwp_wand : gwp β d J r g E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ gwp β d J r g E e Ψ := by
   iintro ⟨H, HK⟩
   iapply gwp_weaken subset_refl
   iframe H
@@ -187,74 +192,73 @@ theorem gwp_wand : gwp S d J r g E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ gwp S d 
   iapply HK $$ Hv
 
 /-- `imod` on a masked update with an unchanged mask in a `gwp` goal at that mask. -/
-instance (priority := high) elimModal_fupd_gwp (p : Bool) (io : InOut) (P : PROP) :
-    ElimModal True p io false (fupd S d E E P) P (gwp S d J r g E e Φ)
-      (gwp S d J r g E e Φ) where
+instance (priority := high) elimModal_fupd_gwp (p : Bool) (io : InOut) (P : IProp I B GF) :
+    ElimModal True p io false (fupd β d E E P) P (gwp β d J r g E e Φ)
+      (gwp β d J r g E e Φ) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_gwp
 
 /-- `imod` on a basic update in a `gwp` goal. -/
-instance elimModal_bupd_gwp (p : Bool) (io : InOut) (P : PROP) :
-    ElimModal True p io false iprop(|==> P) P (gwp S d J r g E e Φ) (gwp S d J r g E e Φ) where
+instance elimModal_bupd_gwp (p : Bool) (io : InOut) (P : IProp I B GF) :
+    ElimModal True p io false iprop(|==> P) P (gwp β d J r g E e Φ) (gwp β d J r g E e Φ) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans bupd_fupd)).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_gwp
 
 /-- `ihave` and `ispecialize` with a `>` pattern in a `gwp` goal. -/
-instance addModal_fupd_gwp (P : PROP) : AddModal (fupd S d E E P) P (gwp S d J r g E e Φ) where
+instance addModal_fupd_gwp (P : IProp I B GF) :
+    AddModal (fupd β d E E P) P (gwp β d J r g E e Φ) where
   add_modal := fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_gwp
 
 /-! ## Monotonicity -/
 
 theorem gwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
-    gwp S d J r g E e Φ ⊢ gwp S d J r' g' E e Φ :=
+    gwp β d J r g E e Φ ⊢ gwp β d J r' g' E e Φ :=
   Lattice.gpaco_monotone wpStep_monotone hr hg (E, e, Φ)
 
 /-- A larger call specification, one whose calls include those of `J`, gives a weaker
 precondition. -/
-theorem gwp_mono_callSpec {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J') :
-    gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ :=
-  Lattice.gpaco_mono (F := wpStep S d J)
+theorem gwp_mono_callSpec {J' : CallSpec (IProp I B GF) Expr Val} (h : J ≤ J') :
+    gwp β d J r g E e Φ ⊢ gwp β d J' r g E e Φ :=
+  Lattice.gpaco_mono (F := wpStep β d J)
     (fun _ ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (CallSpec.call_le h _))) (E, e, Φ)
 
-theorem gwp_of_empty : gwp S d ∅ r g E e Φ ⊢ gwp S d J r g E e Φ :=
+theorem gwp_of_empty : gwp β d ∅ r g E e Φ ⊢ gwp β d J r g E e Φ :=
   gwp_mono_callSpec (CallSpec.empty_le J)
 
 /-! ## Coinduction -/
 
 /-- Coinduction: a family `l` satisfies `gwp` at the guarded hypothesis `g` if it does at every
 guarded hypothesis that contains `g` and `l`. -/
-theorem gwp_cofix {l : Conf PROP Nm Expr Val → PROP}
-    (h : ∀ g' : Conf PROP Nm Expr Val → PROP, (∀ a, g a ⊢ g' a) → (∀ a, l a ⊢ g' a) →
-      ∀ a, l a ⊢ gwpConf S d J r g' a) :
-    l (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+theorem gwp_cofix {l : Conf (IProp I B GF) Expr Val → IProp I B GF}
+    (h : ∀ g' : Conf (IProp I B GF) Expr Val → IProp I B GF, (∀ a, g a ⊢ g' a) → (∀ a, l a ⊢ g' a) →
+      ∀ a, l a ⊢ gwpConf β d J r g' a) :
+    l (E, e, Φ) ⊢ gwp β d J r g E e Φ :=
   Lattice.gpaco_cofix wpStep_monotone wpClo_monotone h (E, e, Φ)
 
-theorem gwp_cofix_map {α : Type _} {P : α → PROP} {E : α → NSet Nm} {e : α → Expr}
-    {Φ : α → Val → PROP}
-    (h : ∀ g' : Conf PROP Nm Expr Val → PROP, (∀ a, g a ⊢ g' a) →
-      (∀ i, P i ⊢ g' (E i, e i, Φ i)) → ∀ i, P i ⊢ gwp S d J r g' (E i) (e i) (Φ i))
-    (i : α) : P i ⊢ gwp S d J r g (E i) (e i) (Φ i) :=
+theorem gwp_cofix_map {α : Type _} {P : α → IProp I B GF} {E : α → NSet Name} {e : α → Expr}
+    {Φ : α → Val → IProp I B GF}
+    (h : ∀ g' : Conf (IProp I B GF) Expr Val → IProp I B GF, (∀ a, g a ⊢ g' a) →
+      (∀ i, P i ⊢ g' (E i, e i, Φ i)) → ∀ i, P i ⊢ gwp β d J r g' (E i) (e i) (Φ i))
+    (i : α) : P i ⊢ gwp β d J r g (E i) (e i) (Φ i) :=
   Lattice.gpaco_cofix_map wpStep_monotone wpClo_monotone (fun i => (E i, e i, Φ i)) h i
 
 /-- Accumulation into the guarded hypothesis; a loop inside a proof takes its loop head as `l`. -/
-theorem gwp_acc {l : Conf PROP Nm Expr Val → PROP}
-    (h : ∀ a, l a ⊢ gwpConf S d J r (fun a => iprop(g a ∨ l a)) a) :
-    l (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+theorem gwp_acc {l : Conf (IProp I B GF) Expr Val → IProp I B GF}
+    (h : ∀ a, l a ⊢ gwpConf β d J r (fun a => iprop(g a ∨ l a)) a) :
+    l (E, e, Φ) ⊢ gwp β d J r g E e Φ :=
   gwp_cofix (l := l) fun _ hg hl a =>
     (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun a => or_elim (hg a) (hl a))
 
 /-! ## Pure steps -/
 
-variable [BIAffine PROP]
-
 theorem gwp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
-    fupd S d E E (gwp S d J g g E e₂ Φ) ⊢ gwp S d J r g E e₁ Φ :=
+    fupd β d E E (gwp β d J g g E e₂ Φ) ⊢ gwp β d J r g E e₁ Φ :=
   (wpPre_lift_pure_det_step hsafe hdet).trans wpPre_gwp
 
 theorem gwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
-    gwp S d J g g E e₂ Φ ⊢ gwp S d J r g E e₁ Φ :=
+    gwp β d J g g E e₂ Φ ⊢ gwp β d J r g E e₁ Φ :=
   fupd_intro.trans <| gwp_lift_pure_det_step
     (fun σ => reducible_of_reducibleNoObs (hpure.safe σ))
     (fun hstep => by
@@ -262,7 +266,7 @@ theorem gwp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
       exact ⟨h₁.symm, h₂.symm, h₃⟩)
 
 theorem gwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n + 1] e₂) :
-    gwp S d J g g E e₂ Φ ⊢ gwp S d J r g E e₁ Φ := by
+    gwp β d J g g E e₂ Φ ⊢ gwp β d J r g E e₁ Φ := by
   induction n generalizing e₂ with
   | zero =>
     cases hpure with
@@ -275,9 +279,9 @@ theorem gwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n + 1] 
 
 /-- A configuration whose expression takes a pure step to itself, a program that runs for ever,
 satisfies `gwp` at all hypotheses, against every call specification, mask and postcondition. -/
-theorem gwp_of_pure_step_self [Inhabited State] (hpure : e -ᵖ-> e) : ⊢ gwp S d J r g E e Φ := by
+theorem gwp_of_pure_step_self [Inhabited State] (hpure : e -ᵖ-> e) : ⊢ gwp β d J r g E e Φ := by
   have h : ∀ a, iprop(⌜a = (E, e, Φ)⌝) ⊢
-      gwpConf S d J r (fun a => iprop(g a ∨ ⌜a = (E, e, Φ)⌝)) a := by
+      gwpConf β d J r (fun a => iprop(g a ∨ ⌜a = (E, e, Φ)⌝)) a := by
     intro a
     iintro %ha
     subst ha
@@ -297,25 +301,25 @@ hypothesis and end at any; `gwp_mono` and `gwp_wand` keep the hypotheses. -/
 
 section pwp
 
-variable {l r g : Conf PROP Nm Expr Val → PROP} {E : NSet Nm} {e : Expr}
-  {Φ Ψ : Val → PROP}
+variable {l r g : Conf (IProp I B GF) Expr Val → IProp I B GF} {E : NSet Name} {e : Expr}
+  {Φ Ψ : Val → IProp I B GF}
 
-theorem gwp_of_pwp : pwp S d J g E e Φ ⊢ gwp S d J r g E e Φ :=
+theorem gwp_of_pwp : pwp β d J g E e Φ ⊢ gwp β d J r g E e Φ :=
   gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl
 
-theorem gwp_of_pwp_bot : pwp S d J ⊥ E e Φ ⊢ gwp S d J r g E e Φ :=
+theorem gwp_of_pwp_bot : pwp β d J ⊥ E e Φ ⊢ gwp β d J r g E e Φ :=
   gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim
 
 /-- Parameterized coinduction: if every configuration of `l` satisfies `pwp` with the hypothesis
 `l`, it satisfies `pwp` at the empty hypothesis. -/
-theorem pwp_pcoind (h : ∀ a, l a ⊢ pwpConf S d J l a) :
-    l (E, e, Φ) ⊢ pwp S d J ⊥ E e Φ :=
+theorem pwp_pcoind (h : ∀ a, l a ⊢ pwpConf β d J l a) :
+    l (E, e, Φ) ⊢ pwp β d J ⊥ E e Φ :=
   gwp_acc (l := l) fun a => (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun _ => or_intro_r)
 
-theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp S d J ⊥ E e Φ ⊢ pwp S d J g E e Ψ :=
+theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp β d J ⊥ E e Φ ⊢ pwp β d J g E e Ψ :=
   gwp_of_pwp_bot.trans (gwp_mono h)
 
-theorem pwp_wand : pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S d J g E e Ψ :=
+theorem pwp_wand : pwp β d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp β d J g E e Ψ :=
   (sep_mono_left gwp_of_pwp_bot).trans gwp_wand
 
 end pwp
@@ -324,31 +328,29 @@ end pwp
 
 section gfp
 
-variable {r g : Conf PROP Nm Expr Val → PROP} {E : NSet Nm} {e : Expr} {v : Val}
-  {Φ Ψ : Val → PROP}
+variable {r g : Conf (IProp I B GF) Expr Val → IProp I B GF} {E : NSet Name} {e : Expr} {v : Val}
+  {Φ Ψ : Val → IProp I B GF}
 
 theorem pwp_bot_eq_gpaco :
-    pwpConf S d J ⊥ =
-      Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
-  change Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
+    pwpConf β d J ⊥ =
+      Lattice.gpaco (wpStep β d J) (wpClo β d) Lattice.bot Lattice.bot := by
+  change Lattice.gpaco (wpStep β d J) (wpClo β d) noHyp noHyp = _
   rw [noHyp_eq_bot]
 
-variable [BIAffine PROP]
-
 /-- At the empty hypotheses the weakest precondition is the greatest fixed point of the step. -/
-theorem pwp_eq_gfp : pwpConf S d J ⊥ = Lattice.gfp (wpStep S d J) :=
+theorem pwp_eq_gfp : pwpConf β d J ⊥ = Lattice.gfp (wpStep β d J) :=
   pwp_bot_eq_gpaco.trans (Lattice.gpaco_bot wpStep_monotone wpClo_wcompatible)
 
 /-- With no hypothesis usable at once, `pwp` is one step into `gwp` with the hypothesis usable at
 once. -/
 theorem pwp_unfold :
-    pwp S d J g E e Φ ⊣⊢ wpStep S d J (gwpConf S d J g g) (E, e, Φ) := by
+    pwp β d J g E e Φ ⊣⊢ wpStep β d J (gwpConf β d J g g) (E, e, Φ) := by
   have h := Lattice.gpaco_bot_eq_step (g := g) wpStep_monotone
-    (wpClo_wcompatible (S := S) (d := d) (J := J))
+    (wpClo_wcompatible (β := β) (d := d) (J := J))
   rw [← noHyp_eq_bot] at h
   exact BiEntails.of_eq (congrFun h (E, e, Φ))
 
-theorem pwp_value_inv : pwp S d J g E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
+theorem pwp_value_inv : pwp β d J g E (ofVal v : Expr) Φ ⊢ fupd β d E E (Φ v) := by
   refine (pwp_unfold.1.trans wpStep_elim).trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_trans)
   · exact (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
   · exact CallSpec.call_not_value.trans false_elim
@@ -357,11 +359,11 @@ theorem pwp_value_inv : pwp S d J g E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v
 (`pwp_unfold`), so its continuation may use the guarded hypothesis `g` at once. For a coinduction
 that reaches its back edge right after the expression returns. -/
 theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = none) :
-    gwp S d J ⊥ g E e Ψ ∗ (∀ v, Ψ v -∗ gwp S d J g g E (ctx (ofVal v)) Φ) ⊢
-      gwp S d J r g E (ctx e) Φ := by
+    gwp β d J ⊥ g E e Ψ ∗ (∀ v, Ψ v -∗ gwp β d J g g E (ctx (ofVal v)) Φ) ⊢
+      gwp β d J r g E (ctx e) Φ := by
   -- The step of `e` continues in `gwp` at `(g, g)`, where bind (`gwp_bind_wand`) holds.
-  have hW : ∀ e₂, iprop(gwp S d J g g E e₂ Ψ ∗ ∀ v, Ψ v -∗ gwp S d J g g E (ctx (ofVal v)) Φ) ⊢
-      gwp S d J g g E (ctx e₂) Φ := fun _ => gwp_bind_wand ctx
+  have hW : ∀ e₂, iprop(gwp β d J g g E e₂ Ψ ∗ ∀ v, Ψ v -∗ gwp β d J g g E (ctx (ofVal v)) Φ) ⊢
+      gwp β d J g g E (ctx e₂) Φ := fun _ => gwp_bind_wand ctx
   refine Entails.trans ?_ gwp_step
   iintro ⟨H, HK⟩
   icases (pwp_unfold (g := g)).1 $$ H with H
@@ -371,26 +373,26 @@ theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = non
   imodintro
   icases H with (H | H)
   · ileft
-    iapply wpPre_bind ctx (W := gwpConf S d J g g)
-      (W' := gwpConf S d J g g) (fun _ _ _ => .rfl) he
+    iapply wpPre_bind ctx (W := gwpConf β d J g g)
+      (W' := gwpConf β d J g g) (fun _ _ _ => .rfl) he
       subset_refl hW fun _ _ => .rfl
     iframe H HK
   · iright
-    iapply J.call_bind ctx (W := gwpConf S d J g g)
-      (W' := gwpConf S d J g g) subset_refl hW fun _ => .rfl
+    iapply J.call_bind ctx (W := gwpConf β d J g g)
+      (W' := gwpConf β d J g g) subset_refl hW fun _ => .rfl
     iframe H HK
 
 end gfp
 
 section emptyCallSpec
 
-variable [BIAffine PROP] {r g : Conf PROP Nm Expr Val → PROP} {E₁ E₂ : NSet Nm} {e : Expr}
-  {Φ : Val → PROP}
+variable {r g : Conf (IProp I B GF) Expr Val → IProp I B GF} {E₁ E₂ : NSet Name} {e : Expr}
+  {Φ : Val → IProp I B GF}
 
 /-- Against the empty call specification at the empty hypothesis, the weakest precondition is a
 fixed point of the step functional of the program, so the rules `wpPre_fp_*` hold of it. -/
-theorem pwp_empty_fp (a : Conf PROP Nm Expr Val) :
-    pwpConf S d ∅ ⊥ a ⊣⊢ wpPre S d (pwpConf S d ∅ ⊥) a := by
+theorem pwp_empty_fp (a : Conf (IProp I B GF) Expr Val) :
+    pwpConf β d ∅ ⊥ a ⊣⊢ wpPre β d (pwpConf β d ∅ ⊥) a := by
   obtain ⟨E, e, Φ⟩ := a
   exact ⟨(pwp_unfold.1.trans wpStep_elim).trans
     ((fupd_mono (or_elim .rfl ((CallSpec.call_empty _).trans false_elim))).trans fupd_wpPre),
@@ -400,16 +402,16 @@ theorem pwp_empty_fp (a : Conf PROP Nm Expr Val) :
 against the empty call specification at the empty hypothesis, not at `g`: a configuration of `g` at
 the inner mask is not one at the outer mask. -/
 theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
-    fupd S d E₁ E₂ (pwp S d ∅ ⊥ E₂ e (fun v => fupd S d E₂ E₁ (Φ v))) ⊢
-      gwp S d J r g E₁ e Φ :=
-  (wpPre_fp_atomic (W := pwpConf S d ∅ ⊥) pwp_empty_fp).trans <|
+    fupd β d E₁ E₂ (pwp β d ∅ ⊥ E₂ e (fun v => fupd β d E₂ E₁ (Φ v))) ⊢
+      gwp β d J r g E₁ e Φ :=
+  (wpPre_fp_atomic (W := pwpConf β d ∅ ⊥) pwp_empty_fp).trans <|
     gwp_of_pwp_bot.trans gwp_of_empty
 
 /-- `imod` on a mask-changing update in a `gwp` goal at an atomic expression; the goal becomes the
 weakest precondition against `∅` at the empty hypothesis at the inner mask. -/
-instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : PROP) :
-    ElimModal (Atomic (State := State) .WeaklyAtomic e) p io false (fupd S d E₁ E₂ P) P
-      (gwp S d J r g E₁ e Φ) (pwp S d ∅ ⊥ E₂ e fun v => fupd S d E₂ E₁ (Φ v)) where
+instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : IProp I B GF) :
+    ElimModal (Atomic (State := State) .WeaklyAtomic e) p io false (fupd β d E₁ E₂ P) P
+      (gwp β d J r g E₁ e Φ) (pwp β d ∅ ⊥ E₂ e fun v => fupd β d E₂ E₁ (Φ v)) where
   elim_modal h := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans
       (by haveI := h; exact gwp_atomic)

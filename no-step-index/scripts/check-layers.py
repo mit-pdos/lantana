@@ -81,8 +81,7 @@ TABLE = {
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/Inv", "Model/Knowledge", "Model/Combined"}),
-    "ProgramLogic/WeakestPre": ("common", {"Model/Order", "Model/Inv"}),
-    "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/WeakestPre", "Model/Tower", "Model/Inv"}),
+    "ProgramLogic/WeakestPre": ("ranks", {"Model/Order", "Model/Tower", "Model/Inv"}),
     "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/WeakestPre", "Model/Order",
                                              "Model/Knowledge"}),
     "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
@@ -91,7 +90,7 @@ TABLE = {
                                           "Model/Formula"}),
     "Lib": ("combined", {"Model/Formula"}),
     "Lib/Heap": ("ranks", {"Model/Logic", "Model/Tower", "Model/Ghost"}),
-    "HeapLang": ("ranks", {"Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
+    "HeapLang": ("ranks", {"Lib/Heap", "ProgramLogic/WeakestPre"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
 }

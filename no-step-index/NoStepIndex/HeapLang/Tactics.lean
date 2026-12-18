@@ -16,7 +16,7 @@ Iris-Lean's step-indexed weakest precondition. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)

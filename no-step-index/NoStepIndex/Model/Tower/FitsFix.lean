@@ -11,7 +11,7 @@ closed under the meets and joins of the lattice of families, so this is the clos
 Knaster–Tarski. The operators of the program logic preserve fitting only on some indices (masks
 below `r`, postconditions that fit at `r`), so the lemmas are stated relative to a set `T` of
 good indices (`fits_lfp_on`, `fits_gfp_on`). They give the weakest preconditions their rank
-(`ProgramLogic/Ranks/WeakestPre.lean`): the total one is a least fixed point, the partial one a
+(`ProgramLogic/WeakestPre/Fits.lean`): the total one is a least fixed point, the partial one a
 greatest. -/
 
 @[expose] public section

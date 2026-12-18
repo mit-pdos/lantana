@@ -6,16 +6,17 @@ public import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation
 
-HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed cell); `heapOf`
-reads it as a function. The program parameters `heapLangProgramG` take `heapInterp (heapOf σ)` as
-the state interpretation and `True` as the postcondition of forked threads. The notation
-`l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. The pure step of a
-β-redex is `purePrimStep_beta`. -/
+HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed location);
+`heapOf` reads it as a function. The program parameters `heapLangProgramG` take
+`heapInterp (heapOf σ)` as the state interpretation and `True` as the postcondition of forked
+threads, in every logic with the heap interface `HeapG`. The notation `l ↦ v`, `l ↦{q} v` and
+`l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. The pure step of a β-redex is
+`purePrimStep_beta`. -/
 
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
@@ -66,11 +67,11 @@ theorem purePrimStep_beta {f x : Binder} {e : Exp} {v : Val} :
 
 namespace HeapLangNotation
 
-/-- `l ↦ v`: the cell `l` holds the value `v`. -/
+/-- `l ↦ v`: the location `l` holds the value `v`. -/
 scoped notation:50 l:50 " ↦ " v:50 => HeapG.pointsTo l (some v)
-/-- `l ↦{q} v`: the fraction `q` of the cell `l`, which holds the value `v`. -/
+/-- `l ↦{q} v`: the fraction `q` of the location `l`, which holds the value `v`. -/
 scoped notation:50 l:50 " ↦{" q "} " v:50 => HeapG.pointsToFrac l q (some v)
-/-- `l ↦# n`: the cell `l` holds the literal `n` (an integer, a boolean, a location, …). -/
+/-- `l ↦# n`: the location `l` holds the literal `n` (an integer, a boolean, a location, …). -/
 scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.lit n))
 
 end HeapLangNotation
