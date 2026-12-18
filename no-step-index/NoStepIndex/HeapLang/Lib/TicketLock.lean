@@ -129,18 +129,37 @@ private theorem own_ticket_exclusive {γ : GName} {x : Nat} :
   own_op_valid.trans <| pure_elim' fun h => (disjoint_singleton_left.mp
     (valid_op_iff_disj.mp (Auth.frag_op_valid.mp h).2) (mem_singleton.mpr rfl)).elim
 
-/-- The token is held once (Iris-Lean's `locked_exclusive`). -/
+/-- The token is held once. -/
 theorem locked_exclusive (γ : GName) : locked (S := S) γ ∗ locked γ ⊢ False :=
   own_owner_exclusive
 
 end Predicates
 
+/-! ## To move to the interface
+
+Iris-Lean's `iOwn_alloc` for the ownership under a name in the base: `Model/Ghost/Named.lean`
+has the allocation only at `ownNamed c γ`, at a family of elements (`ownNamed_alloc`), whose
+component `c` the proof mode does not find from the goal. -/
+
+section ToMove
+
+universe u v w
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (GenMap A) B]
+
+/-- A valid element is owned at a fresh name, in the base. -/
+private theorem ownBaseNamed_alloc {a : A} (ha : ✓ a) :
+    ⊢ |==> ∃ γ, (ownBaseNamed γ a : IProp I B GF) :=
+  ownNamed_alloc fun _ => ha
+
+end ToMove
+
 section Specs
 
 variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}
 
-/-- Making a lock gives its handle for every code whose meaning is given: the initialization is
-delayed (Iris-Lean's `newlock_spec`). -/
+/-- Making a lock gives, for every code `R`, its handle from the meaning of `R`: the
+initialization is delayed. -/
 theorem newlock_spec :
     {{ True }} hl(v(&newlock) #()) @ G ; ⊤
     {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
@@ -149,8 +168,8 @@ theorem newlock_spec :
   wp_rec
   wp_alloc ln with Hln
   wp_alloc lo with Hlo
-  imod (ownNamed_alloc fun _ => Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _) :
-    ⊢ |==> ∃ γ, own (S := S) γ (auth 0 • owner)) with ⟨%γ, Hγ⟩
+  imod ownBaseNamed_alloc (a := auth 0 • owner)
+    (Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _)) with ⟨%γ, Hγ⟩
   wp_pures
   iapply HΦ $$ %_ %γ
   imodintro
@@ -167,8 +186,7 @@ theorem newlock_spec :
   iframe Hinv
   ipureintro; rfl
 
-/-- Waiting with the ticket `x` gives the token and the meaning of `R` once `x` is served
-(Iris-Lean's `waitLoop_spec`). -/
+/-- Waiting with the ticket `x` gives the token and the meaning of `R`, once `x` is served. -/
 theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
     {{ isLock γ lk R ∗ issued γ x }} hl(v(&waitLoop) #(x : Int) v(&lk)) @ G ; ⊤

@@ -204,11 +204,12 @@ theorem read_mono_spec (l : Loc) (j : Nat) :
 
 end MonoProof
 
-/-! ## The counter with contributions
+/-! ## To move to the interface
 
-Its ghost state is Iris-Lean's `FracAuth` over the natural numbers with addition, whose algebra
-Iris-Lean gives by scoped instances (`CommMonoidLike`); they are named here, in the scope of the
-namespace, as Iris-Lean's later credits name them for `Credit`. -/
+The algebra of the natural numbers with addition, the ghost state of the counter with
+contributions (`FracAuth` over it): Iris-Lean gives it by scoped instances on every commutative
+monoid (`CommMonoidLike`), and names them for `Nat` only for its later credits (`Credit`); they
+are named here, in the scope of this namespace. -/
 
 /-- The natural numbers are a discrete complete OFE. -/
 scoped instance : COFE Nat := COFE.ofDiscrete _
@@ -226,6 +227,8 @@ scoped instance : LeftCancelAdd Nat := ⟨Nat.add_left_cancel⟩
 scoped instance : UCMRA Nat := CommMonoidLike.instUCMRA
 /-- The natural numbers with addition are discrete. -/
 scoped instance : ORA.Discrete Nat := CommMonoidLike.instDiscrete
+
+/-! ## The counter with contributions -/
 
 section ContribProof
 
@@ -256,6 +259,11 @@ private theorem ccounter_valid {γ : GName} {c : Nat} {q : Qp} {n : Nat} :
       ⌜✓ ((●F c : FracAuth (A := Nat)) • ◯F{q} n)⌝ :=
   ownNamed_op.2.trans ownNamed_valid
 
+/-- The authority and the whole fraction at `0`, at a fresh name. -/
+private theorem ccounter_alloc : ⊢ |==> ∃ γ, ccounterAuth (S := S) γ 0 ∗ ccounter γ 1 0 :=
+  (ownNamed_alloc fun _ => FracAuth.valid trivial).trans
+    (BIUpdate.mono (exists_mono fun _ => ownNamed_op.1))
+
 /-- Making a counter with contributions gives its whole fraction, which has contributed `0`. -/
 theorem newcounter_contrib_spec :
     {{ True }} hl(v(&newcounter) #())
@@ -264,11 +272,7 @@ theorem newcounter_contrib_spec :
   iintro %Φ - HΦ
   wp_rec
   wp_alloc l with Hl
-  have hv : ✓ ((●F (0 : Nat) : FracAuth (A := Nat)) • (◯F (0 : Nat) : FracAuth (A := Nat))) :=
-    FracAuth.valid trivial
-  imod (ownNamed_alloc fun _ => hv :
-    ⊢ |==> ∃ γ, ownBaseNamed (B := S.Base) (GF := S.GF) γ _) with ⟨%γ, Hγ⟩
-  icases ownNamed_op.1 $$ Hγ with ⟨Hγ, Hγ'⟩
+  imod ccounter_alloc with ⟨%γ, Hγ, Hγ'⟩
   imod Sig.inv_alloc N (counterInv (ccounterAuth γ) l) $$ [Hl Hγ] with #Hinv
   · iexists 0; iframe
   imodintro
