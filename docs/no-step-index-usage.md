@@ -12,7 +12,8 @@ formula layer may drop `Formula.`; a declaration of an example is named with its
 
 ## What a user meets
 
-What a user meets, each with its shortest example. Program proofs are written in `IProp`. A body
+What a user meets, each with its shortest example. Program proofs are written in `iProp B GF`,
+the tower's propositions at the ordinals, over a base `B` and a ghost state `GF`. A body
 that fits at the rank that stores it goes into `invP` or a native saved proposition. A stored
 contract that refers to claims of its own rank is a code, built with `Code`, which carries the
 proof of what it means at every knowledge; in a formula world `invP` and `Code.native` use the
@@ -24,7 +25,8 @@ language meets `Code` first and writes no label by hand. Where to start, by what
 
 | What the proof needs | Start with |
 |---|---|
-| An assertion about an ordinary program | `IProp` and the weakest precondition (items 7 to 12) |
+| An assertion about an ordinary program | `iProp B GF` and the weakest precondition (items 7 to 12) |
+| First-order ghost state: a token, a ghost variable, a ghost map, a monotone counter | Iris-Lean's libraries in the base (`Lib/Token.lean`, `Lib/GhostVar.lean`, `Lib/GhostMap.lean`, `Lib/MonoNat.lean`; `Examples/Model/Ghost/Libraries.lean`, item 6) |
 | Storing a proposition that fits at the rank that stores it | native storage (`invP`, `savedProp_alloc_native`), or `Code.native` in a code |
 | A stored contract that mentions claims of its own rank, or needs a formula | a code (`Code` and its constructors) and its handle (`Code.handle`, `Code.inv`); the queue (item 15) |
 | A callback stored in a cell, proved and run | a call claim of codes (`Code.callClaim`) in the code of the cell (`Code.call`), known from a program proof (`Theory.known_of_plain`, `Theory.known_intro_pure_step`, `Theory.known_cofix_pure_step`), the cell allocated with its own handle (`Code.handle_alloc_self`), the claim run (`Theory.known_wp`) and adequacy (`pwp_adequacy_heap`): `Examples/ProgramLogic/Formula/Factorial.lean`, the shortest complete client (items 1 and 3) |
@@ -33,9 +35,10 @@ language meets `Code` first and writes no label by hand. Where to start, by what
 | Another kind of claim, which knowledge answers | a library of claims: a fragment of asks, its local claims and codes by `Code.ofClaim`, a validity with the proof that it preserves fitting, an installation class and the rules of the library (`Formula.TruthLibrary.Truth`, item 2) |
 | A masked update stored for later | a stored update (`Code.storedUpdate`), known from the update at every generated knowledge (`Theory.storedUpdate_intro`) and run at what is known (`Theory.storedUpdate_elim`; `Formula.UpdateWorld.allocCell_run`) |
 | A callback that reuses its own invariant | a claim, proved at every generated knowledge (`Claims.known_cofix_pure_step`; on codes, `Theory.known_cofix_pure_step`) |
+| A stored program that terminates | a total claim with a measure, run as a total weakest precondition (`Claims.tknown_total`; `Knowledge.KnotFactorial.main_total`); on codes, a total call claim (`Code.totalCallClaim`), introduced with its measure (`Theory.known_of_twp`) and run (`Theory.known_twp`) |
 | A stored program that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
 | A callback for a library that asks less than its provider proved | `Claims.known_consequence`; on codes, `Theory.known_consequence` (item 14) |
-| A lower library that runs the programs of the library above it | `Claims.known_le_known` (linking) |
+| A lower library that runs the programs of the library above it | `Claims.known_le_known`; on codes, `Theory.known_of_knownRuns` (linking) |
 | Two libraries that call each other | `CallSpec.pwp_close_union`, or claims of one family by `Claims.known_cofix_map` (linking) |
 | A library whose handles and invariants its client does not see | `CallSpec.pwp_link` (linking) |
 | A library verified at a lower rank, reused above | `Theory.above`, `Level.Above.import_plain`, `Level.Above.import_known` (item 13) |
@@ -84,12 +87,18 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    the slots `⟨slot, rfl⟩`, the installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting,
    by cases on the slot: 19 lines of code for the calls and the stored updates, 26 with the level
    (`Formula.MixedWorld.theory`); the theory of one fragment alone is `Theory.single`, and
-   `callsTheory` for the calls alone. The calls are installed against an ambient call specification
-   `J`, and the installation determines `J`: a theory has the weakest precondition and the plain
-   weakest precondition at a knowledge and at what is known, `T.wpAt G E e Φ`, `T.wp E e Φ`,
-   `T.plainAt G a`, `T.plain a` (`Theory.wp`), and the stored updates the masked update at a
-   knowledge, `T.fupdAt G E₁ E₂ P`. A statement over an abstract theory names the expressions of its
-   installation, `[Calls (Expr := Exp) T ∅]` (`Formula.Client.exchange_known`). The examples pass
+   `callsTheory` for the calls alone. Signatures that are sums of signatures of one fragment
+   (`S₁ ⊕ₛ S₂`) need none of these lines: instance search finds the slots, the installed algebras
+   and validities and the fitting of the theory (`Examples/Model/Formula/Sums.lean`); the calls,
+   whose installation names `J`, take one line, `instance : Calls T J := ⟨inferInstance⟩`, and
+   the total calls another, `instance : TotalCalls T Exp := ⟨inferInstance⟩`. A theory
+   has the weakest preconditions and the masked update of its level at a knowledge,
+   `T.gwpAt G J X Y E e Φ`, `T.twpAt G E e Φ`, `T.fupdAt G E₁ E₂ P`. The calls are installed
+   against an ambient call specification `J`, and the installation determines `J`: a theory has
+   the weakest precondition and the plain weakest precondition at a knowledge and at what is known,
+   `T.wpAt G E e Φ`, `T.wp E e Φ`, `T.plainAt G a`, `T.plain a` (`Theory.wp`). A statement over an
+   abstract theory names the expressions of its installation, `[Calls (Expr := Exp) T ∅]`
+   (`Formula.Client.exchange_known`). The examples pass
    `∅`, and `World.lean` keeps short names at `∅` (`Formula.World.known`, `Formula.World.wp`,
    `Formula.World.plain`); `Examples/ProgramLogic/Formula/Ambient.lean` takes another and closes it
    at the end by `CallSpec.pwp_close`. `Theory.above` makes the level of a higher rank above what a
@@ -113,7 +122,9 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    ranks is the greater where `RankLe` orders them, and the successor of a maximum for two
    successors (`RankEq.max_eq_left`, `RankEq.max_eq_right`, `RankEq.max_succ_succ`), at successors
    written `Rank.succ`: one written with the ordinals' own successor (`succ ω` after
-   `open Ordinals.Ordinal`) is not matched, and such a maximum stays as it is. For a masked update
+   `open Ordinals.Ordinal`) is not matched, and such a maximum stays as it is. A finite rank, a
+   numeral or `Rank.succ` of one, is compared as the natural number it is, and computed as a
+   numeral (`RankLe.of_ordNat`, `RankEq.of_ordNat`, `Model/Inv/Ordinals.lean`). For a masked update
    or a weakest precondition under the bound `.rank b` it asks that the decoder fit below `b`
    (`DecBelow`), which instance search finds for a stratified interpretation, at a level for
    the decoder at what is known in a theory that preserves fitting
@@ -134,9 +145,11 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    `ownOf` at it, with its laws proved once (`ownOf_op`, `ownOf_update`, `ownOf_mono`), and
    `ownBase`, `ownBaseIn`, `ownIn` are its cases; ownership under a ghost name is `ownNamed`, with
    `ownNamed_alloc` and `ownNamed_mono`, and `own`, `ownBaseNamed` are its cases. A library is
-   stated once for every world that holds it. Instance search picks a component by its type, so two
-   components of one type need named projections. `Examples/Model/Ghost/Worlds.lean`,
-   `Examples/Model/Ghost/BaseNames.lean`.
+   stated once for every world that holds it: Iris-Lean's tokens, ghost variables, ghost maps and
+   monotone natural numbers are in the base under a component (`Lib/Token.lean`, `token`), with
+   Iris-Lean's notation, and an invariant of any rank stores them. Instance search picks a
+   component by its type, so two components of one type need named projections.
+   `Examples/Model/Ghost/Worlds.lean`, `Examples/Model/Ghost/BaseNames.lean`.
 7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
    from its body (`invAt_alloc`), from a body that may use its own handle (`invAt_alloc_self`), or
    open, with the handle at once at the mask without its namespace and the body only when it is
@@ -203,9 +216,9 @@ language meets `Code` first and writes no label by hand. Where to start, by what
 12. **Adequacy closed at the instance.** `pwp_adequacy_heap`, `twp_total_heap`, `fupd_soundness`,
     `exists_heap_init`: a closed theorem is one line and names no model. It takes the weakest
     precondition at the full mask `NSet.univ`, the mask at which forked threads run, under every
-    bound, as the section on ranks below says. The base is the heap and any first-order ghost state
-    (`HeapBase`). Safety is adequacy for a pure postcondition
-    (`Adequate`): no thread of a reachable pool is stuck, so progress is stated thread by thread,
+    bound, as the section on ranks below says, and runs the program from every initial state.
+    The base is the heap and any first-order ghost state (`HeapBase`). Safety is adequacy for a
+    pure postcondition (`Adequate`): no thread of a reachable pool is stuck, so progress is stated thread by thread,
     and a value that the main thread returns satisfies the postcondition.
     `Formula.Factorial.factorial_safe` (`Examples/ProgramLogic/Formula/Factorial.lean`). The
     theorems they instantiate take the decoder after a basic update, so that it may read the ghost
@@ -254,14 +267,17 @@ language meets `Code` first and writes no label by hand. Where to start, by what
 What a user needs to know of ranks, at the invariants of the tower (`Model/Inv/`).
 
 **Masks and namespaces are sets of names.** A mask `E` and a namespace `N` are sets of names,
-`NSet Name`, and the full mask is `NSet.univ`. An invariant has a rank and a name in its
-namespace, and opening it takes the enabled token of its name, whatever its rank. So two
-invariants open at once have disjoint namespaces, as in Iris, whatever their ranks; opening one
-from the mask `E` asks `N ⊆ E` and leaves the mask `E \ N`.
+`NSet Name`, and the full mask is `NSet.univ`, written `⊤`. An Iris-Lean namespace `N` is the set
+`↑N` (`Model/Inv/Namespaces.lean`): `↑(N .@ x)` is included in `↑N`, two namespaces below `N` at
+distinct components are disjoint, and the tactic `solve_ndisj` closes the side conditions on masks
+and namespaces. An invariant has a rank and a name in its namespace, and opening it takes the
+enabled token of its name, whatever its rank. So two invariants open at once have disjoint
+namespaces, as in Iris, whatever their ranks; opening one from the mask `E` asks `N ⊆ E` and leaves
+the mask `E \ N`.
 
-**A statement is under a bound.** A bound `β : Bound I` is a rank `.rank b` or the top `⊤`. The
-masked update and the weakest preconditions are under a bound, at a decoder `d`, and the goals of
-a proof are
+**A statement is under a bound.** A bound `β : Bound Ordinal.{0}` is a rank `.rank b` or the top
+`⊤`. The masked update and the weakest preconditions are under a bound, at a decoder `d`, and the
+goals of a proof are
 
 ```lean
 fupd β d E₁ E₂ P
@@ -272,22 +288,24 @@ A proof is stated under a variable bound `β`, which its side conditions name, a
 is under the top, where every side condition holds and no rank is written. A proof that opens no
 invariant, such as a client proved against the specification of a library
 (`Basics.HiddenLibrary.client_spec`), keeps the bound and the decoder as variables and says
-nothing about them. HeapLang's adequacy is under every bound:
+nothing about them. HeapLang's adequacy is under every bound, from every initial state `σ`:
 
 ```lean
-theorem pwp_adequacy_heap {d : Label I (HeapBase M) GF U → IProp I (HeapBase M) GF}
-    (h : ⊢ pwp β d ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝)) : Adequate e default φ
+theorem pwp_adequacy_heap {φ : Val → Prop}
+    {d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF}
+    (h : ⊢ pwp β d ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝)) : Adequate e σ φ
 ```
 
 A closed proof under the top, or a closed program of a theory of the formula layer under the bound
 of its level, is passed as it is. A proof under every bound names the bound it is applied at:
-`Basics.HiddenLibrary.main_safe` is `pwp_adequacy_nativeOnly (β := ⊤) main_closed`.
+`Basics.HiddenLibrary.main_safe` is `pwp_adequacy_heap (β := ⊤) main_closed`.
 
 **An assertion has a rank, and an invariant one above it.** Instance search finds the rank of an
 assertion (`HasRank`, item 5). `invP N P` is the invariant whose body is `P`, at the rank `r`
 found for `P`, and its own rank is the successor of `r`. It is allocated and opened under every
 bound that contains `r`, `[RankIn r β]`, which instance search finds: under the top always
-(`RankIn.top`), under `.rank b` when `Rank.succ r ≤ b` (`RankIn.rank`).
+(`RankIn.top`), under `.rank b` when `Rank.succ r ≤ b` (`RankIn.rank`). The freshness `hN` of a
+namespace is found by instance search (`InfiniteNames.predInfinite`).
 
 ```lean
 theorem invP_alloc [HasRank P r] [RankIn r β] (hN : PredInfinite (· ∈ N)) :
@@ -306,7 +324,7 @@ fits at every mask at every rank `m` from `b` up, above zero, at which its parts
 
 ```lean
 theorem fits_pwp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
-    (hP : ProgramRank I B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
+    (hP : ProgramRank B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
     Fits m (pwp (.rank b) d J ⊥ E e Φ)
 ```
 
@@ -335,16 +353,16 @@ theorem twp_mono_bound [BoundLe β β'] : twp β d E e Φ ⊢ twp β' d E e Φ
 `[RankIn b β]`, `BoundLe (.rank b) β` (`BoundLe.of_rankIn`), and from `[RankIn r β]`,
 `BoundLe (.rank (Rank.succ r)) β` (`BoundLe.succ_of_rankIn`), so what an invariant of rank `r`
 stores, stated under `.rank (Rank.succ r)`, is used under every bound under which the invariant is
-opened. The successor is matched as it is written, as in rank inference (item 5): at the
-naturals, `BoundLe (.rank 4) β` is not found from `[RankIn 3 β]`. `imod` takes a masked update
-under a smaller bound in a masked update under a larger one (`elimModal_fupd_bound`).
+opened. The successor is matched as it is written, as in rank inference (item 5):
+`BoundLe (.rank 4) β` is not found from `[RankIn 3 β]`. `imod` takes a masked update under a
+smaller bound in a masked update under a larger one (`elimModal_fupd_bound`).
 
 **A worked example** (`Examples/ProgramLogic/Basics/Nested.lean`). A weakest precondition under
 `.rank 3`, stored in a one-shot invariant guarded by an exclusive token, is run under every bound
 that contains the rank `3` of its body. The rank of the body is found:
 
 ```lean
-example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
+example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
     HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) 3 :=
   inferInstance
 ```
@@ -354,7 +372,7 @@ the weakest precondition taken out is moved from `.rank 3` to `β` by `gwp_mono_
 their instances from `[RankIn 3 β]`:
 
 ```lean
-theorem nested {β : Bound Nat} [RankIn 3 β] (e : Expr) (Φ : Val → IProp Nat B GF)
+theorem nested {β : Bound Ordinal.{0}} [RankIn 3 β] (e : Expr) (Φ : Val → iProp B GF)
     [∀ v, HasRank (Φ v) 1] (N : NSet Name) (γ : GName) :
     invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
       pwp β (dec D) ∅ ⊥ NSet.univ e Φ := by
@@ -374,12 +392,12 @@ theorem nested {β : Bound Nat} [RankIn 3 β] (e : Expr) (Φ : Val → IProp Nat
 
 It is used under `.rank 6` and under the top as it is, `nested e Φ N γ`. The rank found for a
 weakest precondition under `.rank b` is at least `b`, so the bound `.rank b` does not contain the
-rank of an invariant that stores one: `example : ¬RankIn (max 6 1 : Nat) (.rank 6)`.
+rank of an invariant that stores one: `example : ¬RankIn (6 : Ordinal.{0}) (.rank 6)`.
 
 Instance search does not derive `RankIn r β` from `RankIn s β` at `r ≤ s`. A proof under a
 variable bound asks `RankIn` at each rank whose invariants it allocates or opens, or gives a local
-instance by `RankIn.of_le` (`Basics.OrdinalHeap.rankIn_ofNat`, a bound that contains `ω` contains
-every finite rank).
+instance by `RankIn.of_le`. A bound that contains `ω` contains every finite rank, which instance
+search finds (`RankIn.of_omega`; `Basics.OrdinalHeap.counter_spec`).
 
 ## Linking
 
@@ -396,13 +414,15 @@ Parts verified apart are put together by one rule each.
 | `CallSpec.pwp_link` | a library whose persistent handles and invariants the client does not see: each call, with the handles, at a mask that contains the namespaces of the invariants, takes one step; the client is under the same bound, and its mask is enlarged by those names | `Basics.HiddenLibrary.main_closed` |
 | `Level.Above.import_plain` | a level of a lower rank used by a level above | `Formula.ImportReader.readerCellInv_alloc`, `Formula.Ambient.call_above` |
 | `Level.Above.import_known` | the known claims of a lower level whose ambient calls the theory above serves, as calls or as runs of claims known above | `Formula.Ambient.twice_known_above` |
+| `Theory.known_of_knownRuns` | on codes, a program whose calls are runs of the claims known in the same theory, such as those of a library below specified by triples over them (`Theory.triples_le_knownRuns`) | |
 
 Each part of a cycle exports the weakest precondition of its program against a call
 specification that contains the calls of the other part, from any tokens, after a step of its own
 (`Knowledge.Mutual.even_spec`,
 `Knowledge.Reentrant.count_spec`). `known_le_known` and `Claims.known_of_fupdLe` are instances
-of `valid_of_fupdLe`, whose first step is the guard: without it a library and its callback prove
-anything (`Knowledge.UnguardedImport.not_unguarded`). `pwp_link` asks that the calls of `J` keep
-the handles at every mask that contains the hidden names (`CallSpec.Frames`), as every
-specification does that does not use the weakest preconditions it is given
-(`CallSpec.Frames.of_const`).
+of `valid_of_fupdLe`, and on codes `Theory.known_of_knownRuns`, `Theory.known_of_fupdLe` and
+`Level.Above.import_known` of `Theory.Generated.valid_of_fupdLe`, whose first step is the guard:
+without it a library and its callback prove anything (`Knowledge.UnguardedImport.not_unguarded`).
+`pwp_link` asks that the calls of `J` keep the handles at every mask that contains the hidden
+names (`CallSpec.Frames`), as every specification does that does not use the weakest
+preconditions it is given (`CallSpec.Frames.of_const`).
