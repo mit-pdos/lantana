@@ -93,9 +93,11 @@ TABLE = {
     "ProgramLogic/Formula": (None, {"ProgramLogic/Knowledge", "Model/Formula"}),
     "Lib": (None, {"ProgramLogic", "Model/Formula"}),
     "Lib/Heap": (None, {"ProgramLogic", "Model/Ghost"}),
-    "HeapLang": (None, {"Lib/Heap", "ProgramLogic/WeakestPre"}),
+    "HeapLang": (None, {"Lib", "Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Formula",
+                        "Model/Ghost", "Model/Inv", "Model/Formula"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
+    "Examples/Sig": (None, None),
 }
 # R7: the two root files.
 CORE = "NoStepIndex.Core"

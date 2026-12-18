@@ -68,7 +68,8 @@ public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 -- The formula layer, with no language: fragments, formulas and their reading at a level,
 -- validities, theories and the one knowledge of a theory, one fragment alone, sums of
 -- signatures, codes, the connectives, type codes, invariants and the fragment of their handles,
--- replacement at the claims of one fragment, the level above
+-- propositions as codes and the reading of a code, replacement at the claims of one fragment, the
+-- level above
 public import NoStepIndex.Model.Formula.Syntax
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Single
@@ -77,6 +78,7 @@ public import NoStepIndex.Model.Formula.Code
 public import NoStepIndex.Model.Formula.Connectives
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Reading
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
 -- The calls, the library of the claims about programs: its validity and rules, the calls alone as
@@ -93,7 +95,8 @@ public import NoStepIndex.ProgramLogic.Formula.Import
 public import NoStepIndex.Lib.Update
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
--- The instance: HeapLang, its laws, contexts, tactics and adequacy
+-- The instance: HeapLang, its laws, contexts, tactics and adequacy; the signature of a user, its
+-- words, its invariants and saved propositions, the standard signatures, adequacy at a signature
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
 public import NoStepIndex.HeapLang.Reshape
@@ -101,6 +104,10 @@ public import NoStepIndex.HeapLang.Total
 public import NoStepIndex.HeapLang.Tactics
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.HeapLang.Sig.Basic
+public import NoStepIndex.HeapLang.Sig.Invariants
+public import NoStepIndex.HeapLang.Sig.Standard
+public import NoStepIndex.HeapLang.Sig.Adequacy
 
 /-! # The core
 
