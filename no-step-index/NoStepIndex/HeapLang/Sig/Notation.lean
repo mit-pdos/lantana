@@ -1,0 +1,313 @@
+module
+
+public import NoStepIndex.HeapLang.Sig.Claims
+
+/-! # The notation of a signature
+
+Iris-Lean's syntax for the masked update, the weakest precondition, the invariant and the Texan
+triple, read at a signature `S : Sig`, with a place for what this logic has and Iris has not: a
+knowledge `G` (`S.known`, what is known, by default), a call specification `J` (`∅` by default)
+and the hypotheses `r g` of coinduction (`⊥` by default). The notation is scoped: `open scoped
+Sig` (or `open Sig`) gives it.
+
+| written | means |
+|---|---|
+| `\|={E₁,E₂}=> P`, `\|={E}=> P` | `S.fupd E₁ E₂ P`, `S.fupd E E P` |
+| `\|={E₁,E₂}=>[G] P`, `\|={E}=>[G] P` | `S.fupdAt G E₁ E₂ P`, `S.fupdAt G E E P` |
+| `P ={E₁,E₂}=∗ Q`, `P ={E}=∗ Q`, `P ={E₁,E₂}=∗[G] Q`, `P ={E}=∗[G] Q` | the wands to them |
+| `WP e @ E {{ v, Q }}`, `WP e {{ v, Q }}` | `S.wp E e (fun v => Q)`, at `⊤` |
+| `WP e @ G; E {{ v, Q }}` | `S.wpAt G ∅ E e (fun v => Q)` |
+| `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.wpAt S.known J …`, `S.wpAt G J …` |
+| `WP[J; r, g] e @ E {{ … }}`, `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt S.known J r g …`, `S.gwpAt G J r g …` |
+| `WP e @ E [{ v, Q }]`, `WP e @ G; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
+| `inv N P` | `S.inv N P`, for a code or a proposition `P` |
+| `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c` |
+| `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
+| `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
+| `known(\|={E₁,E₂}=> p)` | `S.known (S.storedUpdateClaim E₁ E₂ p)` |
+| `{{ P }} e @ E {{ v, RET w; Q }}` | the triple, `HeapLang/Sig/Triple.lean` |
+
+The mask is `⊤` when it is not written. In a code (`S.Code` expected), `known(c)` is the code of
+the claim, `Code.ofClaim c`, whose reading at `G` is `G c`.
+
+## The signature
+
+The signature of a form is not written: it is found by unification, from the type the form is
+expected to have (`S.iProp`), from a knowledge `G : S.Know`, from a postcondition or a body of
+type `S.iProp`. When nothing gives it, as in a closed statement `⊢ WP e {{ v, ⌜φ v⌝ }}`, it is
+the signature of the context, if there is one variable `S : Sig` there; otherwise the form is an
+error that says so, and the statement writes its type, `⊢@{S.iProp} WP e {{ … }}`.
+
+## A proposition where a code is expected
+
+Where a code is expected, a proposition is accepted: `inv N P` elaborates `P` as a code, and
+otherwise as a proposition of the signature, whose native code (`↑P`, `Code.ofProp`) it takes;
+`P` may be written `iprop(…)`. The coercion `↑P` at an expected code elaborates `P` as a
+proposition of the level of that code, so that `↑(body l)` and `↑iprop(…)` need no ascription
+(Lean's coercion elaborates `P` with no expected type, and an implicit signature of `P` is then
+not found).
+
+## Main statements
+The syntax, and the elaborators `Sig.elabSigHole`, `Sig.elabCodeOrProp`, `Sig.elabCoeCode`. -/
+
+@[expose] public section
+
+namespace NoStepIndex
+namespace Sig
+open Iris Iris.BI
+open Iris.HeapLang (Exp Val)
+open Formula
+
+public meta section
+open Lean Elab Term Meta
+
+/-! ## The signature of a form -/
+
+/-- The signature of a form of the notation: a metavariable that unification assigns, and that
+is the signature of the context when nothing assigns it. -/
+syntax (name := sigHole) "sig%" : term
+
+/-- The check of a signature hole `sig%`, run when the elaboration of the term ends: the hole
+named by the identifier is the signature of the context if nothing assigned it. -/
+syntax (name := sigDefault) "sig_default% " ident : term
+
+/-- The variables of the context whose type is `Sig`. -/
+def sigsOfContext : MetaM (Array Expr) := do
+  let mut r := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if (← instantiateMVars d.type).isConstOf ``Sig then r := r.push d.toExpr
+  return r
+
+/-- The end of the elaboration of a signature hole: the signature of the context, if unification
+did not assign the hole. -/
+@[term_elab sigDefault]
+def elabSigDefault : TermElab := fun stx _ => do
+  let m : MVarId := ⟨stx[1].getId⟩
+  let unit := Lean.mkConst ``Unit.unit
+  if (← instantiateMVars (mkMVar m)) matches .mvar _ then
+    tryPostpone
+    let sigs ← sigsOfContext
+    if h : sigs.size = 1 then
+      m.assign sigs[0]
+    else if sigs.isEmpty then
+      throwError "the signature of this form is not determined: write its type, \
+        `⊢@\{S.iProp} …` or `(… : S.iProp)`, or a knowledge `G : S.Know`"
+    else
+      throwError "the signature of this form is not determined, and the context has several: \
+        {sigs}; write its type, `⊢@\{S.iProp} …` or `(… : S.iProp)`"
+  return unit
+
+/-- A signature hole: a natural metavariable of type `Sig`, with a postponed check
+(`sig_default%`) that gives it the signature of the context if unification does not assign
+it. -/
+@[term_elab sigHole]
+def elabSigHole : TermElab := fun stx _ => do
+  let S ← mkFreshExprMVar (Lean.mkConst ``Sig)
+  let check ← mkFreshExprMVar (Lean.mkConst ``Unit) .syntheticOpaque
+  let ref ← withRef stx `(sig_default% $(mkIdent S.mvarId!.name))
+  registerSyntheticMVar ref check.mvarId! (.postponed (← saveContext))
+  return S
+
+/-! ## A code or a proposition -/
+
+/-- A code, or a proposition taken as its native code: `code% P`. -/
+syntax (name := codeOrProp) "code% " term:max : term
+
+/-- The level `L` of an expected type `Code L`, up to reducible definitions (`S.Code`). -/
+def codeLevel? (ty : Expr) : MetaM (Option Expr) := do
+  let ty ← whnfR (← instantiateMVars ty)
+  if ty.isAppOf ``Formula.Code then return some ty.appArg! else return none
+
+/-- The proposition `P` elaborated as a proposition of the level `L`, then its native code
+`Code.ofProp P` (`↑P`) at `L`, with its rank found by instance search. -/
+def elabNativeCode (P : Syntax) (L : Expr) (ety : Expr) : TermElabM Expr := do
+  let Lstx ← exprToSyntax L
+  let stx ← `(Formula.Code.ofProp (L := $Lstx) iprop($(⟨P⟩)))
+  elabTermEnsuringType stx ety
+
+/-- `code% P` at an expected code: `P` as a code if it elaborates as one, and otherwise as a
+proposition of the level of the code, whose native code it takes. -/
+@[term_elab codeOrProp]
+def elabCodeOrProp : TermElab := fun stx ety? => do
+  tryPostponeIfNoneOrMVar ety?
+  let P := stx[1]
+  let some ety := ety? | throwError "code%: the expected type is not known"
+  let some L ← codeLevel? ety | return ← elabTermEnsuringType P ety
+  let s ← saveState
+  try
+    let e ← withoutErrToSorry <| elabTermEnsuringType P ety
+    synthesizeSyntheticMVars (postpone := .yes)
+    return e
+  catch _ =>
+    s.restore
+    elabNativeCode P L ety
+
+/-- The coercion `↑P` at an expected code: `P` as a proposition of the level of the code, then
+its native code. At any other expected type, Lean's coercion. -/
+@[scoped term_elab coeNotation]
+def elabCoeCode : TermElab := fun stx ety? => do
+  tryPostponeIfNoneOrMVar ety?
+  let some ety := ety? | throwUnsupportedSyntax
+  let some L ← codeLevel? ety | throwUnsupportedSyntax
+  elabNativeCode stx[1] L ety
+
+end
+
+/-! ## Syntax -/
+
+/-- The masked update from `E₁` to `E₂` at the knowledge `G`. -/
+scoped syntax "|={" term "," term "}=>[" term "] " term : term
+/-- The masked update at the mask `E` at the knowledge `G`. -/
+scoped syntax "|={" term "}=>[" term "] " term : term
+/-- The wand to the masked update from `E₁` to `E₂` at the knowledge `G`. -/
+scoped syntax:25 term:26 " ={" term "," term "}=∗[" term "] " term:25 : term
+/-- The wand to the masked update at the mask `E` at the knowledge `G`. -/
+scoped syntax:25 term:26 " ={" term "}=∗[" term "] " term:25 : term
+
+/-- The weakest precondition against the call specification `J`. -/
+scoped syntax "WP[" term "] " Iris.wpExpr ppSpace wpPostcond : term
+/-- The weakest precondition against the call specification `J`, with the hypotheses `r g` of
+coinduction. -/
+scoped syntax "WP[" term "; " term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
+
+/-- The invariant of the code (or the proposition) `p` in the namespace `N`. -/
+scoped syntax:max "inv " term:max ppSpace term:max : term
+
+/-- What is known of a claim: `known(c)` for a claim `c`, `known(WP e @ E {{ v, q }})` for a call
+claim, `known(WP e @ E [{ v, q }] at n)` for a total call claim of the measure `n`,
+`known(|={E₁,E₂}=> p)` for a stored update. In a code, the code of the claim. -/
+scoped syntax "known(" term ")" : term
+/-- What the knowledge `G` holds of a claim: `G c`, with the claim written as in `known(…)`. -/
+scoped syntax "known[" term "](" term ")" : term
+/-- A total call claim of the measure `n`, inside `known(…)`. -/
+scoped syntax "WP " Iris.wpExpr ppSpace wpPostcond " at " term:max : term
+
+/-! ## Updates -/
+
+scoped macro_rules
+  | `(iprop(|={$E₁,$E₂}=> $P)) => ``(Sig.fupd sig% $E₁ $E₂ iprop($P))
+  | `(iprop(|={$E}=> $P)) => ``(Sig.fupd sig% $E $E iprop($P))
+  | `(iprop($P ={$E₁,$E₂}=∗ $Q)) => ``(BIBase.wand iprop($P) (Sig.fupd sig% $E₁ $E₂ iprop($Q)))
+  | `(iprop($P ={$E}=∗ $Q)) => ``(BIBase.wand iprop($P) (Sig.fupd sig% $E $E iprop($Q)))
+
+scoped macro_rules
+  | `(iprop(|={$E₁,$E₂}=>[$G] $P)) => ``(Sig.fupdAt sig% $G $E₁ $E₂ iprop($P))
+  | `(iprop(|={$E}=>[$G] $P)) => ``(Sig.fupdAt sig% $G $E $E iprop($P))
+  | `(iprop($P ={$E₁,$E₂}=∗[$G] $Q)) =>
+    ``(BIBase.wand iprop($P) (Sig.fupdAt sig% $G $E₁ $E₂ iprop($Q)))
+  | `(iprop($P ={$E}=∗[$G] $Q)) => ``(BIBase.wand iprop($P) (Sig.fupdAt sig% $G $E $E iprop($Q)))
+  | `(|={$E₁,$E₂}=>[$G] $P) => ``(iprop(|={$E₁,$E₂}=>[$G] $P))
+  | `(|={$E}=>[$G] $P) => ``(iprop(|={$E}=>[$G] $P))
+  | `($P ={$E₁,$E₂}=∗[$G] $Q) => ``(⊢ $P ={$E₁,$E₂}=∗[$G] $Q)
+  | `($P ={$E}=∗[$G] $Q) => ``(⊢ $P ={$E}=∗[$G] $Q)
+
+/-! ## Weakest preconditions -/
+
+open Lean in
+/-- The expression, the knowledge (if written) and the mask (`⊤` if not written) of Iris-Lean's
+`wpExpr`. -/
+meta def parseWpArgs : TSyntax ``Iris.wpExpr → MacroM (Term × Option Term × Term)
+  | `(Iris.wpExpr| $e @ $G ; $E) => return (e, some G, E)
+  | `(Iris.wpExpr| $e @ $E) => return (e, none, E)
+  | `(Iris.wpExpr| $e:term) => return (e, none, ← ``(⊤))
+  | _ => Macro.throwError "a weakest precondition of a signature is not stuck: no `?`"
+
+scoped macro_rules
+  | `(WP $x:wpExpr $post:wpPostcond) => do
+    let (e, G?, E) ← parseWpArgs x
+    let (Φ, total) ← Iris.parseWpPostcond post
+    match G?, total with
+    | none, false => ``(Sig.wp sig% $E $e $Φ)
+    | some G, false => ``(Sig.wpAt sig% $G ∅ $E $e $Φ)
+    | none, true => ``(Sig.twp sig% $E $e $Φ)
+    | some G, true => ``(Sig.twpAt sig% $G $E $e $Φ)
+  | `(WP[$J] $x:wpExpr $post:wpPostcond) => do
+    let (e, G?, E) ← parseWpArgs x
+    let (Φ, total) ← Iris.parseWpPostcond post
+    if total then Lean.Macro.throwError "a total weakest precondition has no call specification"
+    let G ← match G? with | some G => pure G | none => ``(Sig.known _)
+    ``(Sig.wpAt sig% $G $J $E $e $Φ)
+  | `(WP[$J; $r, $g] $x:wpExpr $post:wpPostcond) => do
+    let (e, G?, E) ← parseWpArgs x
+    let (Φ, total) ← Iris.parseWpPostcond post
+    if total then Lean.Macro.throwError "a total weakest precondition has no call specification"
+    let G ← match G? with | some G => pure G | none => ``(Sig.known _)
+    ``(Sig.gwpAt sig% $G $J $r $g $E $e $Φ)
+
+/-! ## Invariants -/
+
+scoped macro_rules
+  | `(inv $N $p) => ``(Sig.inv sig% $N (code% $p))
+
+/-! ## Claims -/
+
+open Lean in
+/-- The postcondition of a claim, a family of codes: `fun v => code% q`. -/
+meta def parseClaimPost : TSyntax `wpPostcond → MacroM (Term × Bool)
+  | `(wpPostcond| {{ $v:ident, $q }}) => return (← ``(fun $v => code% $q), false)
+  | `(wpPostcond| {{ $p:term }}) => return (p, false)
+  | `(wpPostcond| [{ $v:ident, $q }]) => return (← ``(fun $v => code% $q), true)
+  | `(wpPostcond| [{ $p:term }]) => return (p, true)
+  | _ => Macro.throwUnsupported
+
+open Lean in
+/-- The claim that `known(t)` names: a call claim, a total call claim, a stored update, or the
+claim `t` itself. -/
+meta def parseClaim (t : Term) : MacroM Term := do
+  match t with
+  | `(WP $x:wpExpr $post:wpPostcond at $n) => do
+    let (e, G?, E) ← parseWpArgs x
+    if G?.isSome then Macro.throwError "a claim has no knowledge: `known[G](…)`"
+    let (p, total) ← parseClaimPost post
+    unless total do Macro.throwError "a claim with a measure is total: `[{ … }]`"
+    ``(Sig.totalCallClaim sig% $E $e $n $p)
+  | `(WP $x:wpExpr $post:wpPostcond) => do
+    let (e, G?, E) ← parseWpArgs x
+    if G?.isSome then Macro.throwError "a claim has no knowledge: `known[G](…)`"
+    let (p, total) ← parseClaimPost post
+    if total then Macro.throwError "a total call claim has a measure: `… [{ … }] at n`"
+    ``(Sig.callClaim sig% $E $e $p)
+  | `(|={$E₁,$E₂}=> $p) => ``(Sig.storedUpdateClaim sig% $E₁ $E₂ (code% $p))
+  | `(|={$E}=> $p) => ``(Sig.storedUpdateClaim sig% $E $E (code% $p))
+  | _ => return t
+
+/-- What is known of a claim, or its code. -/
+syntax (name := knownClaim) "known_claim% " term:max : term
+/-- What a knowledge holds of a claim. -/
+syntax (name := knownAtClaim) "known_at% " term:max term:max : term
+
+scoped macro_rules
+  | `(known($t)) => do ``(known_claim% $(← parseClaim t))
+  | `(known[$G]($t)) => do ``(known_at% $G $(← parseClaim t))
+
+public meta section
+open Lean Elab Term Meta
+
+/-- `known_claim% c`: at an expected code, the code of the claim `c` (`Code.ofClaim c`); at any
+other expected type, what is known of it, `S.known c`. -/
+@[term_elab knownClaim]
+def elabKnownClaim : TermElab := fun stx ety? => do
+  tryPostponeIfNoneOrMVar ety?
+  let c : Term := ⟨stx[1]⟩
+  let isCode ← match ety? with
+    | some ety => pure (← codeLevel? ety).isSome
+    | none => pure false
+  if isCode then
+    elabTermEnsuringType (← `(Formula.Code.ofClaim $c)) ety?
+  else
+    elabTermEnsuringType (← `(Sig.known sig% $c)) ety?
+
+/-- `known_at% G c`: what the knowledge `G` holds of the claim `c`, `G c`. -/
+@[term_elab knownAtClaim]
+def elabKnownAtClaim : TermElab := fun stx ety? => do
+  let G : Term := ⟨stx[1]⟩
+  let c : Term := ⟨stx[2]⟩
+  elabTermEnsuringType (← `(($G : Sig.Know sig%) $c)) ety?
+
+end
+
+end Sig
+end NoStepIndex
+
+end
