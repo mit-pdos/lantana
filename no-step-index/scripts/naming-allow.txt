@@ -34,6 +34,11 @@ NoStepIndex.CallSpec: `CallS` is cased `Calls` elsewhere
 # A type, the names local to a rank (`Nat`), not a namespace constant.
 NoStepIndex.Name: namespace constant `N…` (write `fooN`)
 
+# Iris's name for the propositions of its program logic (`iProp Σ`), which an Iris user writes:
+# the tower's propositions `IProp` at the ordinals, the logic of `ProgramLogic/`, `Lib/` and
+# `HeapLang/` (`ProgramLogic/IProp.lean`).
+NoStepIndex.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)
+
 # Characterizations `Fits r P ↔ …`, named `foo_iff_bar` as in Mathlib: `Fits.iff` is the closure of
 # fitting under `↔`, one of the connective rules `Fits.and`, `Fits.or`, …, not a family.
 NoStepIndex.fits_iff_*: beside the family `Fits.iff…` (write `Fits.iff_*`)

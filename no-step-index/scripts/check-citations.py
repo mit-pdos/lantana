@@ -12,7 +12,9 @@
 #     dependencies), from `lake env lean --run scripts/AllNames.lean`;
 #   * the declarations found in the sources of ../.lake/packages (dependencies' modules that the
 #     package does not import);
-#   * the syntax keywords of those sources and of the toolchain (tactics such as `hl_norm`).
+#   * the syntax keywords of those sources and of the toolchain (tactics such as `hl_norm`);
+#   * the modules of the package and of its dependencies, by their full names
+#     (`Iris.Instances.Lib.Token`, the file Iris/Instances/Lib/Token.lean of a source root).
 # A citation matches a declaration when its components are the last components of the
 # declaration's name (so `Fits.mono` matches `NoStepIndex.Fits.mono`), or of a namespace. Spans
 # that are no citation, such as file names and `x.1`, are skipped (NOT_CITATION). A citation that
@@ -187,6 +189,12 @@ def source_decls(paths):
     return names, keywords
 
 
+def modules(root, files):
+    """The full names of the modules `files` under the source root `root`:
+    Iris/Instances/Lib/Token.lean is `Iris.Instances.Lib.Token`."""
+    return {".".join(f.relative_to(root).with_suffix("").parts) for f in files}
+
+
 def segments(names):
     """Every final segment, by components, of every name and of every namespace that contains
     one (a citation may name a namespace)."""
@@ -213,6 +221,9 @@ def main():
     _, core_kw = source_decls([pathlib.Path(sysroot.strip()) / "src" / "lean"])
     own, own_kw = source_decls([ROOT])
     known = segments(env | pkg | own) | pkg_kw | core_kw | own_kw
+    known |= modules(pathlib.Path("."), [ROOT.with_suffix(".lean"), *ROOT.rglob("*.lean")])
+    for r in DEP_ROOTS:
+        known |= modules(r, r.rglob("*.lean"))
     own_files = {f.relative_to(ROOT).as_posix() for f in ROOT.rglob("*")}
     file_names = {f.name for d in (ROOT, pathlib.Path("scripts"), pathlib.Path("../docs"))
                   for f in d.rglob("*")} | {f.name for f in pathlib.Path(".").iterdir()}

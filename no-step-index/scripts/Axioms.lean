@@ -48,8 +48,8 @@ def mainTheorems : Array Name := #[
   -- open, soundness, what fits under a rank and what fits at none (`Model/Inv/`)
   ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.invAt_alloc_open, ``NoStepIndex.fupd_soundness,
   ``NoStepIndex.fits_fupd, ``NoStepIndex.not_fits_fupd_top,
-  -- the heap, a component of the base (`Lib/Heap/HeapTower.lean`)
-  ``NoStepIndex.instHeapG,
+  -- the heap in the base: a write and an allocation (`Lib/Heap/Heap.lean`)
+  ``NoStepIndex.heap_update, ``NoStepIndex.heap_alloc,
   -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
   -- (`Model/Knowledge/`)
   ``NoStepIndex.Lattice.known_consistent, ``NoStepIndex.Lattice.known_coind,
@@ -89,10 +89,13 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
   -- the stored updates (`Lib/Update.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
-  -- the calls: run, replacement, import (`ProgramLogic/Formula/`)
+  -- the calls: run, validity from a guarded step, replacement, import; the total calls: run
+  -- (`ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,
+  ``NoStepIndex.Formula.Theory.Generated.valid_of_fupdLe,
   ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
   ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
+  ``NoStepIndex.Formula.Theory.known_total,
   -- the calls and the stored updates in one world
   -- (`Examples/ProgramLogic/Formula/Integration.lean`)
   ``NoStepIndex.Formula.Integration.client_safe,
