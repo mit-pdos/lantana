@@ -11,7 +11,7 @@ public import NoStepIndex.Examples.Model.Ranks.Naturals
 The base `B` of the world is first-order ghost state (`docs/two-foundations.md` §2): it holds no
 proposition, and owning it fits at every rank. A library asks that its algebra be a component of
 the base (`Component A B`), and with names the component is the finite maps from ghost names to
-the algebra (`BNamed A`). The file tests exclusive tokens in any base that has them, their least
+the algebra (`GenMap A`). The file tests exclusive tokens in any base that has them, their least
 rank, so that ghost state of any rank can store them, and a base with two components, a counter
 and a flag, found by instance search. -/
 
@@ -30,7 +30,7 @@ abbrev Tok (α : Type w) : Type w := Excl (DiscreteO α)
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {α : Type w} [Component (BNamed (Tok α)) B]
+  [∀ X, UCMRA (GF X)] {α : Type w} [Component (GenMap (Tok α)) B]
 
 /-- The token of the name `γ`, which holds `a`. -/
 def tok (γ : GName) (a : α) : IProp I B GF := ownBaseNamed γ (Excl.excl ⟨a⟩ : Tok α)
@@ -64,10 +64,10 @@ end
 /-! ## A base with two components -/
 
 /-- A base with two components: the tokens of `Nat`, and the tokens of `Bool`. -/
-abbrev TBase : Type := BNamed (Tok Nat) × BNamed (Tok Bool)
+abbrev TBase : Type := GenMap (Tok Nat) × GenMap (Tok Bool)
 
-example : Component (BNamed (Tok Nat)) TBase := inferInstance
-example : Component (BNamed (Tok Bool)) TBase := inferInstance
+example : Component (GenMap (Tok Nat)) TBase := inferInstance
+example : Component (GenMap (Tok Bool)) TBase := inferInstance
 
 section
 variable {GF : Type → Type} [∀ X, UCMRA (GF X)]

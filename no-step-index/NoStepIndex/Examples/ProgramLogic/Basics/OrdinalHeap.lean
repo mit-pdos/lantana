@@ -2,6 +2,7 @@ module
 
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A HeapLang program at ordinal ranks
 

@@ -12,9 +12,10 @@ ghost name, with no invariant, world satisfaction or mask. `saved r γ x`: the g
 rank `r` holds the label `x`. `savedProp D r γ P`: it holds a label that the interpretation `D`
 reads as `P`, any proposition that can be stored at `r` (`Storable`); for a family with native
 labels and an interpretation that reads them, every proposition that fits at `r`.
-`savedPred D r γ Φ` is the same for a family of propositions. Allocation is a basic update and
-agreement is equality, with no later; a saved proposition of rank `r` fits above `r` and not at
-`r`.
+`savedPred D r γ Φ` is the same for a family `Φ` of propositions over `A`: it is `saved` at the
+family of labels `FunLabels A U`, whose label is a function from `A` to the labels of `U`.
+Allocation is a basic update and agreement is equality, with no later; a saved proposition of rank
+`r` fits above `r` and not at `r`.
 
 ## Main statements
 `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` -/
@@ -116,33 +117,21 @@ end Labels
 
 /-! ## Saved predicates -/
 
-/-- The ghost state of one saved family of labels, indexed by `A`: an agreement. -/
-abbrev SavedFamF (A : Type w) (K : Type w) : Type w := Agree (DiscreteO (A → K))
+/-- The labels of `U` indexed by `A`: over the carrier `X`, the functions from `A` to `U X`. -/
+abbrev FunLabels (A : Type w) (U : Type w → Type w) (X : Type w) : Type w := A → U X
 
 section Pred
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} {A : Type (max u v)}
-  [GhostIn (GNamed (Over U (SavedFamF A))) GF]
+  [GhostIn (GNamed (Over (FunLabels A U) SavedF)) GF]
   {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r r' : I} {γ : GName}
   {Φ Ψ : A → IProp I B GF}
 
-/-- The ghost name `γ` of rank `r` holds the family of labels `x`. -/
-def savedFam (r : I) (γ : GName) (x : A → LabelAt B GF U r) : IProp I B GF :=
-  own (F := Over U (SavedFamF A)) r γ (toAgree ⟨x⟩)
-
-instance savedFam_persistent {x : A → LabelAt B GF U r} :
-    Persistent (savedFam r γ x : IProp I B GF) := by
-  unfold savedFam; infer_instance
-
-theorem savedFam_agree {x y : A → LabelAt B GF U r} :
-    (savedFam r γ x ∗ savedFam r γ y : IProp I B GF) ⊢ ⌜x = y⌝ := by
-  refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
-  exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
-
-/-- The ghost name `γ` of rank `r` holds a family of labels that `D` reads as `Φ`. -/
+/-- The ghost name `γ` of rank `r` holds a label of `FunLabels A U` that `D` reads pointwise as
+`Φ`. -/
 def savedPred (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (Φ : A → IProp I B GF) : IProp I B GF :=
-  iprop(∃ x : A → LabelAt B GF U r, ⌜∀ a, D r (x a) = Φ a⌝ ∧ savedFam r γ x)
+  iprop(∃ x : LabelAt B GF (FunLabels A U) r, ⌜∀ a, D r (x a) = Φ a⌝ ∧ saved r γ x)
 
 instance savedPred_persistent : Persistent (savedPred D r γ Φ) := by
   unfold savedPred; infer_instance
@@ -151,19 +140,18 @@ instance savedPred_persistent : Persistent (savedPred D r γ Φ) := by
 theorem savedPred_agree : savedPred D r γ Φ ∗ savedPred D r γ Ψ ⊢ ⌜Φ = Ψ⌝ := by
   unfold savedPred
   iintro ⟨⟨%x, %hx, H⟩, ⟨%y, %hy, H'⟩⟩
-  ihave %e := savedFam_agree $$ [$H $H']
+  ihave %e := saved_agree $$ [$H $H']
   ipureintro
   subst e
   exact funext fun a => (hx a).symm.trans (hy a)
 
 theorem savedPred_alloc (h : ∀ a, Storable D r (Φ a)) : ⊢ |==> ∃ γ, savedPred D r γ Φ := by
-  have hx : ⊢ |==> ∃ γ, savedFam r γ (fun a => (h a).choose) :=
-    ownNamed_alloc fun _ => Agree.toAgree_valid
-  refine hx.trans (BIUpdate.mono (exists_mono fun γ => ?_))
+  refine (saved_alloc (U := FunLabels A U) fun a => (h a).choose).trans
+    (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans _ (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
 
 theorem fits_savedPred (h : r < r') : Fits r' (savedPred D r γ Φ) :=
-  Fits.exists fun _ => Fits.and (fits_pure _ _) (fits_own (F := Over U (SavedFamF A)) h γ _)
+  Fits.exists fun _ => Fits.and (fits_pure _ _) (fits_saved h γ _)
 
 instance HasRank.savedPred {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (savedPred D r γ Φ) t :=

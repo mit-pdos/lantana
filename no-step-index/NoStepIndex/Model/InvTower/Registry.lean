@@ -9,13 +9,14 @@ public import NoStepIndex.Model.Ghost.Labels
 
 /-! # The registry of invariants, as ghost state of the tower
 
-The registry interface in the tower (`instRegistry`), for any world with the ghost state of
-invariants as a component (`InvIn GF U`): at every rank, the cells of a registry over the labels
-of that rank (`RegF`). The names are `IName I = I × Name` and the labels `Label I B GF U`; a name
-admits the labels of its own rank. Every atom owns that ghost state: a tag is the label of a
-cell at the rank of its name, and the enabled tokens and the unregistered cells own a family at
-all ranks at once (`enAt`, `pendAt`). All ten laws hold with no condition on the rest of the world.
-The last section is the model half of adequacy (`fupd_soundness`). -/
+The model of the registry interface (`Model/Inv/Registry.lean`) in the tower (`instRegistry`),
+through which the invariant library and the program logic apply there. A world has it when the
+ghost state of invariants is a component (`InvIn GF U`): at every rank, the cells of a registry
+over the labels of that rank (`RegF`). The names are `IName I = I × Name` and the labels
+`Label I B GF U`; a name admits the labels of its own rank. Every atom owns that ghost state: a
+tag is the label of a cell at the rank of its name, and the enabled tokens and the unregistered
+cells own a family at all ranks at once (`enAt`, `pendAt`). All ten laws hold with no condition
+on the rest of the world. The last section is the model half of adequacy (`fupd_soundness`). -/
 
 @[expose] public noncomputable section
 

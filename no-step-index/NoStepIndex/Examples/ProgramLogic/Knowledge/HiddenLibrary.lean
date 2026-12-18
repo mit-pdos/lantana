@@ -3,6 +3,7 @@ module
 public import NoStepIndex.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A client linked with a library it does not see

@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.Formula.Import
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The masks above, and exact masks
 
