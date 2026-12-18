@@ -28,7 +28,7 @@ Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
 namespace NoStepIndex
 namespace Formula.PlainNotKnown
 open Formula.World
-open Iris Iris.BI Iris.ProofMode ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -64,12 +64,12 @@ theorem cellClaim_known : l ↦ hl_val(#0) ⊢ World.known (cellClaim l) :=
 
 theorem cellClaim_run :
     World.known (cellClaim l) ⊢
-      fupd domain (level.dec World.known) hole hole iprop(l ↦ hl_val(#0)) := by
+      fupd level.bound (level.dec World.known) hole hole iprop(l ↦ hl_val(#0)) := by
   rw [← cellClaim_post l World.known hl_val(#())]
   exact (theory.known_plain _).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
-    l ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) NSet.univ NSet.univ (cellInv l) :=
+    l ↦ hl_val(#0) ⊢ fupd level.bound (level.dec World.known) NSet.univ NSet.univ (cellInv l) :=
   (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known
     NSet.predInfinite_univ)
 
@@ -87,7 +87,7 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   ipureintro
   trivial
 
-theorem cellInv_alloc_top : ⊢ fupd domain (level.dec top) NSet.univ NSet.univ (cellInv l) :=
+theorem cellInv_alloc_top : ⊢ fupd level.bound (level.dec top) NSet.univ NSet.univ (cellInv l) :=
   true_intro.trans ((Code.call (cellClaim l)).handle_alloc top NSet.predInfinite_univ)
 
 theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
@@ -115,7 +115,7 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   rw [wpPre_of_toVal_none none] at hv
   have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine fupd_soundness_mask (S := domain) (E := ∅)
+  refine fupd_soundness_mask (β := level.bound) (E := ∅)
     (d := level.dec top) (φ := False) hb ?_
   change (stateInterp (default : State) : WProp) ⊢ _
   iintro HSI

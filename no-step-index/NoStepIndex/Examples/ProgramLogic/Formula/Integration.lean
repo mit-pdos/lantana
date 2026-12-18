@@ -145,7 +145,7 @@ not known. -/
 example :
     ¬ ∀ G, theory.Generated G →
       (Code.storedUpdate NSet.univ NSet.univ (UpdateLimit.falseCode (L := level))).pred G ⊢
-        fupd domain (level.dec G) NSet.univ NSet.univ iprop(False) :=
+        fupd level.bound (level.dec G) NSet.univ NSet.univ iprop(False) :=
   UpdateLimit.not_storedUpdate_elim_generated theory
 
 example : ¬ ∀ G, theory.Generated G → ∀ c, G c ⊢ known c := fun h =>

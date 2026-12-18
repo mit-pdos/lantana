@@ -7,14 +7,15 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 Two callbacks, `member put true` and `member put false`, on one argument that holds a queue `q`, a
 cell `l` and both callbacks: each increments `l` and puts the other into `q`. Their preconditions
 differ (`capture`): the first needs the cell at an even integer, the second at an odd one, so the
-cell passes from one to the other at each run. The bodies are proved once at every instance of the
-program logic (`body_wp`), and the indexed rule over `Bool` makes both tasks together
-(`register_pair`). On the queue by knowledge, a program puts the first into a queue and runs it,
-safe from the empty heap (`main_safe`). See `docs/two-foundations.md` §5.
+cell passes from one to the other at each run. The bodies are proved once, under every bound, at
+every decoder and against every call specification where the other member is admitted
+(`body_wp`), as the registration rule asks, and the indexed rule over `Bool` makes both tasks
+together (`register_pair`). On the queue by knowledge, a program puts the first into a queue and
+runs it, safe from the empty heap (`main_safe`). See `docs/two-foundations.md` §5.
 
 Main statements: `register_pair`, `main_safe`. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.RegistrationPair
@@ -23,6 +24,8 @@ open Iris.ProgramLogic Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open Modules.Contracts Modules.Registration
+
+universe u v
 
 /-! ## The two callbacks -/
 
@@ -49,21 +52,24 @@ theorem member_beta (put p : Val) (b : Bool) : hl(v(&(member put b)) v(&p)) -ᵖ
 abbrev arg (put q : Val) (l : Loc) : Val :=
   hl_val(((&q, #l), (&(member put true), &(member put false))))
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
+  {H : Handle (IProp I B GF)} {T : TaskPred (IProp I B GF)} {put run : Val}
 
 /-- What the member `b` owns: the queue handle, and the cell `l` at an even integer for `true`,
 at an odd one for `false`. -/
-abbrev capture (H : Handle PROP) (q : Val) (l : Loc) (b : Bool) : PROP :=
+abbrev capture (H : Handle (IProp I B GF)) (q : Val) (l : Loc) (b : Bool) : IProp I B GF :=
   iprop(□ H q ∗ ∃ n : Int, ⌜n % 2 = bif b then 0 else 1⌝ ∗ l ↦ hl_val(#n))
 
-/-- The body of each member is safe from what it owns, at every instance where the other member
-is admitted from what it owns: increment the cell, and put the other member. -/
-theorem body_wp {Ce Nm K : Type _} [Registry PROP Ce Nm K] {S : NSet Ce} {d : K → PROP}
-    {J : CallSpec PROP Nm Exp Val} {T' : TaskPred PROP} (send : Send (plain S d J) H T' put)
-    (q : Val) (l : Loc) (b : Bool)
+/-- The body of each member is safe from what it owns, under every bound, at every decoder and
+against every call specification where the other member is admitted from what it owns: increment
+the cell, and put the other member. -/
+theorem body_wp {β : Bound I} {d : Label I B GF U → IProp I B GF}
+    {J : CallSpec (IProp I B GF) Exp Val} {T' : TaskPred (IProp I B GF)}
+    (send : Send (plain β d J) H T' put) (q : Val) (l : Loc) (b : Bool)
     (other : capture H q l (!b) ⊢ T' (member put (!b)) (arg put q l)) :
-    capture H q l b ⊢ plain S d J (body put (arg put q l) b) (fun _ => iprop(True)) := by
+    capture H q l b ⊢ plain β d J (body put (arg put q l) b) (fun _ => iprop(True)) := by
   cases b <;>
   · simp only [Bool.not_true, Bool.not_false] at other
     unfold body

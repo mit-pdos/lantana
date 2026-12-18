@@ -46,26 +46,26 @@ theorem known_of_cellInv (l : Loc) :
 /-! ## The level above -/
 
 /-- The theory of the calls at `level` against the ambient call specification `J`. -/
-abbrev theoryAt (J : CallSpec WProp Name Exp Val) : Theory level :=
+abbrev theoryAt (J : CallSpec WProp Exp Val) : Theory level :=
   callsTheory level J
 
 /-- The level above: the level of the rank `1` above `level` at what is known against `J`, made
 from the algebras of the rank `1`. -/
-abbrev level1 (J : CallSpec WProp Name Exp Val) [J.PreservesFits (Rank.succ 0)] :
+abbrev level1 (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Level nodes asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
   (theoryAt J).above (algebrasAt (Rank.succ 0))
 
 /-- The connectives are installed at the level above, over the type codes `Ty TyOps.none`. -/
-instance (J : CallSpec WProp Name Exp Val) [J.PreservesFits (Rank.succ 0)] :
+instance (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Connectives (level1 J) El :=
   ⟨⟨rfl⟩⟩
 
-theorem above (J : CallSpec WProp Name Exp Val) [J.PreservesFits (Rank.succ 0)] :
+theorem above (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
     level.Above (theoryAt J).known (level1 J) :=
   (theoryAt J).above_above _ (Rank.lt_succ 0)
 
 /-- The theory of the calls at the level above against `J`. -/
-abbrev theory1 (J : CallSpec WProp Name Exp Val) [J.PreservesFits (Rank.succ 0)] :
+abbrev theory1 (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Theory (level1 J) :=
   callsTheory (level1 J) J
 
@@ -88,7 +88,7 @@ abbrev readerCellInv (l : Loc) : WProp := (readerCellCode l).handle NSet.univ
 gives the invariant of the cell of the reader above (`Level.Above.import_plain`). -/
 theorem readerCellInv_alloc (l : Loc) (f : Val) :
     l ↦ f ∗ □ wp NSet.univ hl(v(&f) #()) ok ⊢
-      fupd (level1 ∅).domain ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
+      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
         (readerCellInv l) := by
   refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known NSet.predInfinite_univ)
   iintro ⟨Hy, #Hf⟩
@@ -118,7 +118,7 @@ theorem readerCellInv_wp (l : Loc) : readerCellInv l ⊢ wp1 hl((!#l) #()) ok :=
 its decoder. -/
 theorem cellInv_alloc_above (l : Loc) :
     body U l ⊢
-      fupd (level1 ∅).domain ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
+      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
         (cellInv U l) :=
   PrivateReader.cellInv_alloc ((level1 ∅).interp (theory1 ∅).known) l
 

@@ -22,7 +22,7 @@ Main statements: `plain_entails_iff`, `not_known_of_plain`, `ne_valid`. -/
 
 namespace NoStepIndex
 namespace Formula.PlainNotKnownTask
-open Iris Iris.BI Iris.ProofMode ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-! ## The criterion at any theory with the calls -/
@@ -33,7 +33,7 @@ variable {I : Type u} [Rank I] {Expr Val : Type l}
   {S A : Signature.{max u v l}} {B : Type (max v l)} [UCMRA B]
   {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {J : CallSpec (IProp I B GF) Name Expr Val}
+  {J : CallSpec (IProp I B GF) Expr Val}
 open Formula.Notation
 
 variable {L : Level S A B GF r} [FragmentIn (calls.{max u v} Expr Val) A]
@@ -103,7 +103,7 @@ theorem task_entails_iff (g a : Val) :
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
-      fupd domain (level.dec World.known) NSet.univ NSet.univ (World.known a) := by
+      fupd level.bound (level.dec World.known) NSet.univ NSet.univ (World.known a) := by
   iintro #Hi
   imod (boxCode a).handle_acc World.known (NSet.subset_univ _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ HK with -
@@ -186,7 +186,7 @@ theorem readTask_known :
 
 /-- The handle is allocated at what is known from the cell. -/
 theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
-    fupd domain (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l)) := by
+    fupd level.bound (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l)) := by
   iintro Hx
   imod (cellCode l).handle_alloc World.known NSet.predInfinite_univ $$ Hx with #Hi
   iapply (boxCode (readTask l)).handle_alloc World.known NSet.predInfinite_univ
@@ -197,7 +197,7 @@ theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
 after an update, the handle. -/
 theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
-      fupd domain (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l))) := by
+      fupd level.bound (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l))) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (B' := Unit)
     (heapOf_cellState_self l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (boxInv_alloc l))⟩
@@ -213,7 +213,7 @@ theorem ne_plain (G : Know) :
 /-- No knowledge is equal to its validity: it would be consistent, so its claims run, and the
 plain weakest precondition is valid. -/
 theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
-  have hG : (callsClaims level G).Consistent domain ∅ (restrictLocal G) := fun a =>
+  have hG : (callsClaims level G).Consistent level.bound ∅ (restrictLocal G) := fun a =>
     Std.le_of_eq ((congrFun h _).trans (theory.valid_call G a))
   not_plain_entails ⟨0⟩ G (hG.plain _) <|
     (theory.valid_of_plain (p := fun _ => Code.pure True)).trans

@@ -92,9 +92,6 @@ instance : Connectives level El := ⟨⟨rfl⟩⟩
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level ∅
 
-/-- The domain of the level: the cells of the rank `0`, under the bound `.rank (Rank.succ 0)`. -/
-abbrev domain : NSet (IName Ordinal.{0}) := level.domain
-
 /-- A generated knowledge of the theory. -/
 abbrev Generated (G : Know) : Prop := theory.Generated G
 
@@ -140,13 +137,13 @@ example : theory.PreservesFits := inferInstance
 has rank `Rank.succ 0` at every pair of masks, through the decoder at what is known
 (`Theory.interp_known_stratified`). -/
 example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
-    HasRank (fupd domain (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
+    HasRank (fupd level.bound (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, against the empty call
 specification, at every mask. -/
 example (E : NSet Name) (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
-    HasRank (pwp domain (level.dec known) ∅ ⊥ E e Φ) (Rank.succ 0) :=
+    HasRank (pwp level.bound (level.dec known) ∅ ⊥ E e Φ) (Rank.succ 0) :=
   inferInstance
 
 end Formula.World

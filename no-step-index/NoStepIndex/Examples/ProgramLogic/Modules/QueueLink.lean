@@ -29,7 +29,7 @@ open Iris.BI
 open Iris.HeapLang (Loc Val)
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
 open QueueLibrary.Programs (put runTask init)
-open Foundations.Callback (exchange)
+open Knowledge.Callback (exchange)
 
 theorem jobs : Jobs (theory.wp NSet.univ) (isQueue level) put runTask :=
   packageJobs (send theory) (registerPump (registration theory))
