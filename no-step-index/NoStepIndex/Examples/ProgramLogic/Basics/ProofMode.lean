@@ -7,10 +7,11 @@ public import NoStepIndex.HeapLang.HeapLang
 The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: one example per
 tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
-the empty `r`) and the total `twp`: pure steps, the heap, binding and the application of a
-specification (with its side conditions and instances after the rule is applied), the first step
-of a claim (`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the package, at
-a masked update and at an atomic expression. At a value the tactics leave the postcondition under
+the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
+`omega` from the context), the heap, binding and the application of a specification (with its
+side conditions and instances after the rule is applied), the first step of a claim
+(`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
+update and at an atomic expression. At a value the tactics leave the postcondition under
 the masked update of the goal's mask, as Iris's do, and the proof mode goes through that update:
 `iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the
 empty `r` and an application leave the continuation at the hypotheses `g g`, where the coinduction
@@ -115,6 +116,28 @@ example : ⊢ gwp β d J r g E hl((λ x, x) #7) (fun v => iprop(⌜v = hl_val(#7
   wp_lam
   ipureintro
   rfl
+
+/-- A test that is not of literals, decided by `omega` from the context: the test of a count
+`((k + 1 : Nat) : Int) = 0`, and an order from a hypothesis. -/
+example (k : Nat) (x : Int) (hx : 7 ≤ x) (Φ : Val → iProp B GF) :
+    Φ hl_val(#x) ⊢
+      twp β d E hl(if #(((k + 1 : Nat) : Int)) = #0 then #0 else if #x < #5 then #0 else #x) Φ := by
+  iintro HΦ
+  wp_pures
+  iexact HΦ
+
+/-- A test that the context does not decide stays; after a case split, `wp_expr_simp` decides
+it. -/
+example (x : Int) (Φ : Val → iProp B GF) (H₀ : ⊢ Φ hl_val(#0)) (H₁ : ⊢ Φ hl_val(#x)) :
+    ⊢ twp β d E hl(if #x = #0 then #0 else #x) Φ := by
+  wp_pures
+  by_cases hx : x = 0
+  · wp_expr_simp
+    wp_pures
+    iapply H₀
+  · wp_expr_simp
+    wp_pures
+    iapply H₁
 
 /-- `wp_value` at a value: the postcondition under the masked update of the mask. -/
 example (Φ : Val → iProp B GF) (v : Val) : Φ v ⊢ gwp β d J r g E (ToVal.ofVal v : Exp) Φ := by

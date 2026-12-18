@@ -45,7 +45,8 @@ the rules are stated with `ofVal`, the form the notation `hl(...)` produces. The
 (`Iris/HeapLang/ProofMode.lean`), restated because that module also loads Iris-Lean's
 step-indexed weakest precondition; the attribute `wp_expr_simp` is Iris-Lean's, from its
 `Iris/HeapLang/Tactic.lean`. The set adds the evaluation of the binary operations on integer
-literals. -/
+literals, and the decision by `omega` of a comparison of integers that is not of literals
+(`wpDecideOmega`), which the programs that count by a natural number meet. -/
 
 namespace HeapLangSimp
 
@@ -118,14 +119,13 @@ end HeapLangSimp
 /-! The library lemmas of the set, which only the tactics read: those of the side conditions of the
 substitutions, which every β-step needs (`ne_eq`, `Binder.named.injEq` and the connectives, as
 Iris-Lean's set, and `eq_self_iff_true`); of the evaluation of a binary operation, which every step
-of one needs (`BinOp.evalInt`, `Option`); of the test of a conditional on a comparison (`decide`);
-and `Int.natCast_zero`, the literal of a count `((0 : Nat) : Int)`, which only the programs at a
-natural number need. -/
+of one needs (`BinOp.evalInt`, `Option`); and of the test of a conditional on a comparison
+(`decide`). -/
 
 attribute [wp_expr_simp] HeapLang.BinOp.evalInt Option.map_some Option.getD_some
   Option.map_eq_map _root_.decide_true _root_.decide_false _root_.ne_eq _root_.not_false_eq_true
   _root_.not_true_eq_false HeapLang.Binder.named.injEq _root_.or_true _root_.true_or
-  _root_.or_false _root_.false_or Int.natCast_zero _root_.eq_self_iff_true
+  _root_.or_false _root_.false_or _root_.eq_self_iff_true
 
 /-! The evaluations on literals, as simprocs of the set. -/
 
@@ -147,6 +147,33 @@ simproc [wp_expr_simp] wpReduceNe (((_ : Int) ≠ _)) := Int.reduceNe
 simproc [wp_expr_simp] wpReduceStringEq (((_ : String) = _)) := String.reduceEq
 /-- The equality of two applications of distinct constructors, false: Lean's `reduceCtorEq`. -/
 simproc [wp_expr_simp] wpReduceCtorEq ((_ = _)) := reduceCtorEq
+
+/-! The test of a comparison that is not of literals, decided from the context. -/
+
+open Lean Meta Elab.Tactic.Omega in
+/-- The test `decide p` of a comparison `p` of integers (`=`, `≤`, `<`, those of `BinOp.evalInt`)
+that the simprocs of the literals leave, as `((k + 1 : Nat) : Int) = 0` in a program that counts
+by a natural number, decided by `omega` from the facts of the context: `true` when it proves `p`,
+`false` when it proves `¬ p`. It leaves any other test at once, and a comparison that `omega`
+decides neither way. -/
+simproc [wp_expr_simp] wpDecideOmega (decide _) := fun e => do
+  let_expr Decidable.decide p inst := e | return .continue
+  let comparison := match_expr p with
+    | Eq α _ _ => α.isConstOf ``Int
+    | LE.le α _ _ _ => α.isConstOf ``Int
+    | LT.lt α _ _ _ => α.isConstOf ``Int
+    | _ => false
+  unless comparison && !p.hasMVar do return .continue
+  let byOmega (q : Expr) : MetaM (Option Expr) := observing? do
+    let g ← mkFreshExprMVar q
+    let some g' ← g.mvarId!.falseOrByContra | failure
+    g'.withContext do omega (← getLocalHyps).toList g'
+    mkAuxTheorem q (← instantiateMVars g) (zetaDelta := true)
+  if let some h ← byOmega p then
+    return .done { expr := mkConst ``true, proof? := mkApp3 (mkConst ``decide_eq_true) p inst h }
+  if let some h ← byOmega (mkNot p) then
+    return .done { expr := mkConst ``false, proof? := mkApp3 (mkConst ``decide_eq_false) p inst h }
+  return .continue
 
 /-- A rewriting of the expression of a goal, of any weakest precondition `W`. -/
 theorem tac_wp_expr_eq {PROP : Type _} [BI PROP] {Δ : PROP} (W : Exp → PROP) {e e' : Exp}
