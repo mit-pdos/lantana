@@ -23,13 +23,14 @@ What a user writes to extend the syntax, in the order of this file:
    no child (`mailboxes`);
 2. its algebra, what a node means, from the formulas and the meanings of its children
    (`mailboxAlgebra`). The algebra is part of every signature with the node, so it is stated
-   before any signature, at every node and ask signatures, base and ghost constructor with what it
-   uses (the heap, the invariants of the formulas, the node), as Iris states the functor of a
-   ghost state of propositions before any `Σ`;
+   before any signature, at every node and ask signatures, base, ghost constructor and rank with
+   what it uses (the heap, the invariants of the formulas, the node), as Iris states the functor
+   of a ghost state of propositions before any `Σ`; these are implicit, found from the level at
+   which it is named;
 3. its declaration (`mailboxes_algebraFor`), so that a signature that names the node finds it;
 4. at a signature, the membership of the node and the installation of its algebra, as a library
    of ghost state asks `[Component A S.Base]`:
-   `[FragmentIn mailboxes S.nodes] [AlgebraIn S.level (S.algebra mailboxes)]`;
+   `[FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]`;
 5. the code of the formula of the node (`mailboxCode`), and what it means in the user's words
    (`mailboxCode_means`), by the local reduction law of the level, so that `iinv` gives it;
 6. at a concrete signature, the node by its name (`mailboxSig`).
@@ -92,7 +93,7 @@ end Algebra
 /-! ## The handle -/
 
 section Handle
-variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level (S.algebra mailboxes)]
+variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]
 
 /-- The code of the mailbox `l`: the formula of its node. -/
 abbrev mailboxCode (l : Loc) : S.Code :=
@@ -108,7 +109,7 @@ formula (`Code.handle_eq`). -/
 instance mailboxCode_means (l : Loc) :
     (mailboxCode (S := S) l).Means fun _ =>
       iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
-  ⟨funext fun G => (S.level.reduce (S.algebra mailboxes) G _ _).trans
+  ⟨funext fun G => (S.level.reduce mailboxAlgebra G _ _).trans
     (by simp only [isMailbox, Sig.inv, Code.handle_eq]; rfl)⟩
 
 end Handle
@@ -116,7 +117,7 @@ end Handle
 /-! ## The specifications -/
 
 section Specs
-variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level (S.algebra mailboxes)]
+variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]
 
 /-- Making a mailbox gives a mailbox. -/
 theorem newMailbox_spec : {{ True }} hl(v(&newMailbox) #()) {{ m, RET m; isMailbox m }} := by
@@ -192,7 +193,7 @@ def mailClient : Exp := hl(
 /-- At every signature with the mailboxes, the client is safe and returns an injection: what it
 takes from the outer mailbox is a mailbox, from which it takes. -/
 theorem mailClient_spec {S : Sig} [FragmentIn mailboxes S.nodes]
-    [AlgebraIn S.level (S.algebra mailboxes)] :
+    [AlgebraIn S.level mailboxAlgebra] :
     {{ emp }} mailClient {{ v, RET v; ⌜v = hl_val(injl(#())) ∨ ∃ m, v = hl_val(injr(&m))⌝ }} := by
   wp_start
   iintro %Φ - HΦ

@@ -582,7 +582,7 @@ info: @StoredCaller.known_callClaim_of_answer : ∀ {S : Sig} (f : Val),
 /--
 info: @RecursiveMailbox.take_spec : ∀ {S : Sig}
   [inst : FragmentIn RecursiveMailbox.mailboxes S.nodes]
-  [AlgebraIn S.level (S.algebra RecursiveMailbox.mailboxes)] (q : Val),
+  [AlgebraIn S.level RecursiveMailbox.mailboxAlgebra] (q : Val),
   {{ RecursiveMailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
     {{ v, RET v;
       ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗

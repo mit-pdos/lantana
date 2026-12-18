@@ -17,7 +17,7 @@ nothing else, `mailSig`:
 heapSig (ExtRes := GenMap MonoNat) (ExtGF := GNamed VarF) (extNodes := .single mailboxes)
 ```
 Instance search finds the membership of the node and the installation of its algebra (the one
-that its library declares, `mailSig.algebra mailboxes`) beside the user's other extensions, the
+that its library declares, `mailboxAlgebra`) beside the user's other extensions, the
 variables in the ghost constructor, the monotone numbers in the base, and the standard core; the
 clients proved at a variable signature are adequate at this one from every state
 (`varClient_adequate`, `counterClient_adequate`).
@@ -90,7 +90,7 @@ abbrev mailSig : Sig :=
 example : FragmentIn mailboxes mailSig.nodes := inferInstance
 
 /-- Its algebra is installed, from the declaration of its library. -/
-example : AlgebraIn mailSig.level (mailSig.algebra mailboxes) := inferInstance
+example : AlgebraIn mailSig.level mailboxAlgebra := inferInstance
 
 /-- The variables are in the ghost constructor. -/
 example : GhostIn (GNamed VarF) mailSig.GF := inferInstance
