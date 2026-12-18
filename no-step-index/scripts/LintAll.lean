@@ -39,7 +39,8 @@ def expected : List (Name × Name) :=
     (`unusedArguments, ``NoStepIndex.Formula.ValiditiesFor.single),
     (`unusedArguments, ``NoStepIndex.Formula.ValiditiesFor.sum),
     (`unusedArguments, ``NoStepIndex.Formula.Level.declared),
-    (`unusedArguments, ``NoStepIndex.Formula.Theory.declared)]
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.declared),
+    (`unusedArguments, ``NoStepIndex.heapSig)]
 
 run_cmd do
   let env ← getEnv

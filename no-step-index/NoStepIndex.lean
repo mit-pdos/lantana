@@ -111,6 +111,14 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
 public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
+public import NoStepIndex.Examples.Sig.Par
+public import NoStepIndex.Examples.Sig.SpinLock
+public import NoStepIndex.Examples.Sig.LockClients
+public import NoStepIndex.Examples.Sig.Mailbox
+public import NoStepIndex.Examples.Sig.Var
+public import NoStepIndex.Examples.Sig.Extended
+public import NoStepIndex.Examples.Sig.Total
+public import NoStepIndex.Examples.Sig.Saved
 
 /-! # NoStepIndex
 
