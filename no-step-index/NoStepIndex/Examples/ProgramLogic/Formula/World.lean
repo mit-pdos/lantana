@@ -121,10 +121,6 @@ abbrev plainKnown : Know := theory.plainKnown
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)
 
-/-- A namespace of the rank `0` is in the domain. -/
-theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
-  level.nspace_subset_domain N
-
 /-- The call claim of codes at the level of the world, `Code.callClaim` at `level` written by its
 definition, so that a claim defined by it unifies with the claim of a lemma about
 `Code.callClaim`. -/

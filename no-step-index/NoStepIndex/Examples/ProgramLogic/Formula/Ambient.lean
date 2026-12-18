@@ -25,7 +25,7 @@ Main statements: `main_safe`, `twice_known_above`, `twice_safe`. -/
 namespace NoStepIndex
 namespace Formula.Ambient
 open Formula.World
-open Knowledge.Ambient (incrSpec twice twice_spec incr incr_step)
+open Knowledge.Ambient (incrSpec twice twice_spec incr incr_step incr_wp)
 open Formula.ImportReader (theoryAt level1 above masks1 theory1 full_above)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
@@ -62,7 +62,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   hl_bind
-  imod (cell l).handle_acc (theoryAt (ambient f)).known (sub _) $$ H
+  imod (cell l).handle_acc (theoryAt (ambient f)).known (level.nspace_subset_domain _) $$ H
     with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -141,7 +141,7 @@ theorem main_safe : Adequate (main incr) default (fun v => v = hl_val(#2)) :=
 
 /-- The masks of the rank `0`, read at the rank `1` as the sets of names they are. -/
 abbrev exactMasks : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask :=
-  ⟨fun E => E.val, fun E => E.property.trans (below_mono (Rank.le_succ _))⟩
+  masks.lift (Rank.le_succ 0)
 
 /-- The theory of the calls above `level` at what is known against `ambient incr`, with the masks
 of the rank `0`, against the empty specification. -/
@@ -157,15 +157,6 @@ abbrev incrClaim (n : Int) :
       (U (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))) :=
   Code.callClaim (L := level1 (ambient incr)) empty hl(v(&incr) #n)
     fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
-
-theorem incr_wp {S : NSet (IName Ordinal.{0})} {d : Label Ordinal.{0} Base GF U → WProp}
-    {E : NSet (IName Ordinal.{0})} (n : Int) :
-    ⊢ pwp S d ∅ ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
-  unfold incr
-  hl_pures
-  hl_value
-  ipureintro
-  rfl
 
 theorem incr_known (n : Int) : ⊢ exactTheory.known (incrClaim n) :=
   exactTheory.known_of_plain fun _ _ => incr_wp n
@@ -193,7 +184,7 @@ theorem twice_known_above (n : Int) :
       (level.promoteCall (theoryAt (ambient incr)).known (Rank.succ 0) (addTwo (twice incr) n)) :=
   (twice_known incr n).trans <|
     (above (ambient incr)).import_known (theoryAt (ambient incr)) exactTheory
-      (show masks.Le exactMasks from fun _ => NSet.Subset.refl _) (fun G _ => ambient_le G) _
+      (masks.le_lift _) (fun G _ => ambient_le G) _
 
 theorem twice_above (n : Int) :
     ⊢ exactTheory.wp full hl(v(&(twice incr)) #n)

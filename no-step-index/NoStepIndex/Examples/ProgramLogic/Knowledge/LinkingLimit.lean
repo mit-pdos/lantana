@@ -1,11 +1,13 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Closing a licence asks less than including it above
 
-A family of two claims over the formula world: a call that returns `#()`, with the postcondition
-"the result is `#()`, or the other claim is known", and the value `#()` with a false
+A family of two claims at the world with native labels only: a call that returns `#()`, with the
+postcondition "the result is `#()`, or the other claim is known", and the value `#()` with a false
 postcondition. The first is known and the second is not. The licence of what is known is closed
 (`licence_closed`), but it is not included in the runs of the known claims at the top knowledge
 (`not_licence_le`): the order on call specifications tests the postcondition at every result, and
@@ -19,18 +21,26 @@ Main statements: `licence_closed`, `not_licence_le`. -/
 
 namespace NoStepIndex
 namespace Knowledge.LinkingLimit
-open Formula.World Iris Iris.BI Iris.ProofMode ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Exp Val State)
 open HeapLangNotation Ordinals
+
+/-- The propositions: the tower at the ordinal ranks, with native labels only. -/
+abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
+
+/-- Every name. -/
+abbrev domain : NSet (IName Ordinal.{0}) := NSet.univ
 
 /-- The call `(λ _, #()) #()`. -/
 abbrev call : Exp := hl(v(λ _, #()) #())
 
 /-- The claims: `true` is the call, with the postcondition "the result is `#()`, or `false` is
 known"; `false` is the value `#()` with a false postcondition. -/
-abbrev family : Claims WProp (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp Val Bool where
-  dec _ := level.dec Formula.World.known
+abbrev family :
+    Claims WProp (IName Ordinal.{0}) (Label Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
+      NativeOnly) Exp Val Bool where
+  dec _ := dec nativeOnlyInterp
   mask _ := domain
   expr c := if c then call else hl(#())
   post G c v := if c then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
@@ -50,16 +60,13 @@ theorem known_call : ⊢ known true := by
   rfl
 
 theorem not_known_unit : ¬(⊢ known false) := fun h =>
-  fupd_soundness (S := domain) (φ := False)
-    (show ✓ ((HeapCam.auth (heapOf default), unit) : Base) from ⟨HeapCam.auth_valid _, unit_valid⟩)
-    (affine.trans (h.trans
-      ((Claims.known_plain (A := family) (c := false) (S := domain) (J := ∅)).trans
-        (pwp_value_inv (v := hl_val(#()))))))
+  (pwp_adequacy_nativeOnly (h.trans (Claims.known_plain (A := family) (c := false)))).result
+    (v := hl_val(#())) (es' := []) .refl
 
 /-- The licence of what is known is closed. -/
 theorem licence_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Φ : Val → WProp) :
-    pwp domain (level.dec Formula.World.known) (family.licence known ∪ ∅) ⊥ E e Φ ⊢
-      pwp domain (level.dec Formula.World.known) ∅ ⊥ E e Φ :=
+    pwp domain (dec nativeOnlyInterp) (family.licence known ∪ ∅) ⊥ E e Φ ⊢
+      pwp domain (dec nativeOnlyInterp) ∅ ⊥ E e Φ :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
     (Lattice.known_consistent (V := family.valid domain ∅))
 
@@ -69,9 +76,7 @@ generated knowledge: at the top knowledge a run of `true` would give `known fals
 theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
     family.licence known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
   intro h
-  have top : family.Generated domain ∅ fun _ => iprop(True) :=
-    show Lattice.Generated (family.valid domain ∅) (fun _ => iprop(True)) from
-      Lattice.pi_top_eq (PROP := WProp) (A := Bool) ▸ Lattice.generated_top
+  have top : family.Generated domain ∅ fun _ => iprop(True) := Lattice.generated_true
   have hle := h _ top (fun _ => iprop(True)) domain call (family.post known true)
   rw [Claims.licence_spec] at hle
   have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) domain call
@@ -86,8 +91,7 @@ theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
     iexact Hv
   rw [Claims.licence_spec] at run
   have got := run.trans hle
-  change ⊢ iprop((CallSpec.family known (family.runOne fun _ => iprop(True))).spec
-    (fun _ => iprop(True)) domain call (family.post known true) ∨ False) at got
+  rw [CallSpec.union_spec, CallSpec.empty_spec] at got
   rw [Claims.family_runOne_spec] at got
   refine not_known_unit (got.trans ?_)
   iintro (⟨%c, -, %hc, HQ⟩ | H)

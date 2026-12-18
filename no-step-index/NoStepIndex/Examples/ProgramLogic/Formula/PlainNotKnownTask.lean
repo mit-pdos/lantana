@@ -1,6 +1,5 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
@@ -17,7 +16,7 @@ invariant is allocated from a cell (`boxInv_inhabited`). So no rule turns the pl
 precondition of a task into its known claim, no knowledge equals at the call claims its plain
 weakest preconditions, and none equals its validity. A limit of `docs/two-foundations.md` §5.
 
-Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_wp`, `ne_valid`. -/
+Main statements: `plain_entails_iff`, `not_known_of_plain`, `ne_valid`. -/
 
 @[expose] public noncomputable section
 
@@ -110,7 +109,7 @@ theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
       fupd domain (level.dec World.known) domain domain (World.known a) := by
   iintro #Hi
-  imod (boxCode a).handle_acc World.known (sub _) $$ Hi with ⟨#HK, Hclose⟩
+  imod (boxCode a).handle_acc World.known (level.nspace_subset_domain _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ [] with -
   · iexact HK
   imodintro
@@ -164,12 +163,6 @@ theorem not_known_of_boxInv : ¬(boxInv (readTask l) ⊢ World.known (readTask l
 theorem not_known_of_plain : ¬(plain (readTask l) ⊢ World.known (readTask l)) :=
   not_plain_entails l _ (theory.known_plain _)
 
-/-- The weakest precondition of the call at what is known does not give the queue's task. -/
-theorem not_isTask_of_wp :
-    ¬(theory.wp full (readCall l) (fun _ => iprop(True)) ⊢
-      Modules.Queue.isTask level World.known (reader l) hl_val(#())) :=
-  not_known_of_plain l
-
 /-- No negative elimination by the plain weakest precondition of the task. -/
 theorem not_negative_elim_plain :
     ¬∀ P : WProp,
@@ -188,7 +181,7 @@ theorem readTask_known :
   refine theory.known_of_plain (p := fun _ => Code.pure True) fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step l))
   iintro #Hi
-  imod (cellCode l).handle_acc G (sub _) $$ Hi with ⟨Hx, Hclose⟩
+  imod (cellCode l).handle_acc G (level.nspace_subset_domain _) $$ Hi with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx

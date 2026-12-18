@@ -75,7 +75,8 @@ theorem cellInv_alloc :
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   rw [plain, Theory.plain_callClaim]
   iintro #H
-  imod (Code.call (cellClaim l)).handle_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
+  imod (Code.call (cellClaim l)).handle_acc World.known (level.nspace_subset_domain _) $$ H
+      with ⟨HC, Hclose⟩
   imod cellClaim_run l $$ HC with Hx
   iapply gwp_load $$ Hx
   iintro Hx
@@ -109,7 +110,7 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
     h.trans (generated_top.known_le_valid _)
   rw [theory.valid_call top (loadClaim l)] at hv
   have none : toVal (callExpr (loadClaim l)) = Option.none := rfl
-  unfold Claims.valid at hv
+  rw [Claims.valid_eq] at hv
   replace hv := hv.trans wpStep_empty.1
   rw [wpPre_of_toVal_none none] at hv
   have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=

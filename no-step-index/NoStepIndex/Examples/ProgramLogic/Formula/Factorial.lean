@@ -5,13 +5,14 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 
 /-! # Landin's factorial through a cell of codes
 
-The factorial of `Examples/ProgramLogic/Knowledge/KnotFactorial.lean` proved again at the world
-of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5): there the
-interpretation of the cell is written by hand, with its stratification and its equation at what
-is known; here the cell is a code of the world (`makeCell`), whose reading is its meaning with no
-proof by its author. The factorial through the cell is known from the handle of the cell
-(`factorial_known`), the cell is allocated from a body that uses its own handle (`install_fact`),
-and from the empty heap the knot returns `#120` (`factorial_safe`). -/
+The program `Knowledge.KnotFactorial.main` of `Examples/ProgramLogic/Knowledge/KnotFactorial.lean`
+proved again at the world of `Examples/ProgramLogic/Formula/World.lean`
+(`docs/two-foundations.md` §5): there the interpretation of the cell is written by hand, with its
+stratification and its equation at what is known; here the cell is a code of the world
+(`makeCell`), whose reading is its meaning with no proof by its author. The factorial through the
+cell is known from the handle of the cell (`factorial_known`), the cell is allocated from a body
+that uses its own handle (`install_fact`), and from the empty heap the knot returns `#120`
+(`factorial_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -48,7 +49,8 @@ theorem factorial_known (l : Loc) (n : Nat) :
   | succ k =>
     hl_pures
     hl_bind
-    imod (factCell l).handle_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+    imod (factCell l).handle_acc G (level.nspace_subset_domain _) $$ Hinv
+        with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -89,7 +91,8 @@ theorem call_fact (l : Loc) (n : Nat) :
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
   iintro #Hinv
   hl_bind
-  imod (factCell l).handle_acc World.known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod (factCell l).handle_acc World.known (level.nspace_subset_domain _) $$ Hinv
+      with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]

@@ -168,15 +168,16 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   and the formula layer at small worlds: the stored updates and a third party's library of claims
   beside them (`Formula/`).
   `Examples/ProgramLogic/`: `Basics/`
-  (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
+  (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return, a
+  higher-order call specification, a library the client does not see),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
-  `Knowledge/` (claims about stored programs, all but one with no formula language: against an
+  `Knowledge/` (claims about stored programs, with no formula language: against an
   ambient call specification, a lower library taken into the family above it, parts that call
-  each other, a library the client does not see, a higher-order call specification, and the
-  limits of linking), `Formula/` (the world of the calls, its formulas as labels and the readings
-  of native leaves (`NativeLeaves.lean`), a client at abstract signatures linked at three worlds,
-  positions and replacement, an ambient call specification and the level above, the calls and the
-  stored updates in one world (`MixedWorld.lean`, `Integration.lean`), and the limits),
+  each other, and the limits of linking), `Formula/` (the world of the calls, its formulas as
+  labels and the readings of native leaves (`NativeLeaves.lean`), a client at abstract
+  signatures linked at three worlds, positions and replacement, an ambient call specification
+  and the level above, the calls and the stored updates in one world (`MixedWorld.lean`,
+  `Integration.lean`), and the limits),
   `Modules/` (libraries verified apart) and `QueueLibrary/` (the library under the queue).
 - `Core.lean`: the core, in the order of `docs/two-foundations.md`. `import NoStepIndex.Core`
   is the entry of the library, and `import NoStepIndex` (`../NoStepIndex.lean`) adds every
@@ -189,7 +190,7 @@ theorem states what a part of the package establishes, for a reader who does not
 proofs: a law of a foundation, a rule that the clients of a part build on, the point where two
 parts meet, or the witness of a stated limit. For the reader, `scripts/Axioms.lean` counts two
 lists, which that check covers like every other declaration: the 35 closed theorems, the
-statements about executions, and the 76 main theorems below; the gate compares the second list
+statements about executions, and the 75 main theorems below; the gate compares the second list
 with this section.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
@@ -364,8 +365,6 @@ The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/Prog
   gives the claim exactly when the claim holds from nothing.
 - `Formula.PlainNotKnownTask.not_known_of_plain`: the plain weakest precondition does not give
   the known claim of a task whose β-redex takes a step on every heap either.
-- `Formula.PlainNotKnownTask.not_isTask_of_wp`: the same at the queue: the weakest precondition
-  of the call at what is known does not give its task.
 - `Formula.PlainNotKnownTask.ne_plain`: in the formula world, no knowledge equals at the call
   claims its plain weakest preconditions.
 - `Formula.PlainNotKnownTask.ne_valid`: in the formula world, no knowledge equals its validity.
@@ -538,9 +537,9 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    function that runs its argument does. The laws of `CallSpec` hold at every family and not only
    at weakest preconditions, so such a
    specification states its own weakening: intermediate postconditions, a wand to the
-   postcondition, a smaller mask (`Knowledge.HigherOrder.twiceSpec`). Stored at a rank, it
+   postcondition, a smaller mask (`Basics.HigherOrder.twiceSpec`). Stored at a rank, it
    quantifies over intermediate postconditions that fit there, and so preserves fitting
-   (`Knowledge.HigherOrder.twiceSpec_preservesFits`). A specification may also
+   (`Basics.HigherOrder.twiceSpec_preservesFits`). A specification may also
    hand a weakest precondition to the component that implements it, as a task to a queue: over
    the names below `b`, against a specification that preserves fitting at `b`, the weakest
    precondition fits at `b` (`fits_pwp`), so the implementation can store it in an invariant that
@@ -632,7 +631,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
 | `CallSpec.pwp_close_family` | a family of parts that call each other, each member from its token | |
 | `Claims.valid_of_fupdLe` | a program proved over a domain and decoder that those of the knowledge extend, which runs the licence after a step of its own | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
 | `Claims.known_cofix_map` | parts that call each other as claims of one family: each proves its own claims at every generated knowledge that contains them all | `Knowledge.Mutual.nine_safe`, `Knowledge.Reentrant.four_safe` |
-| `CallSpec.pwp_link` | a library whose persistent handles and invariants the client does not see: each call, with the handles, at a mask that contains the names of the invariants, takes one step | `Knowledge.HiddenLibrary.main_safe` |
+| `CallSpec.pwp_link` | a library whose persistent handles and invariants the client does not see: each call, with the handles, at a mask that contains the names of the invariants, takes one step | `Basics.HiddenLibrary.main_safe` |
 | `Level.Above.import_plain` | a level of a lower rank used by a level above | `Formula.ImportReader.readerCellInv_alloc`, `Formula.Ambient.call_above` |
 | `Level.Above.import_known` | the known claims of a lower level whose ambient calls the theory above serves, as calls or as runs of claims known above | `Formula.Ambient.twice_known_above` |
 

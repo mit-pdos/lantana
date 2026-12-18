@@ -3,7 +3,6 @@ module
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A call specification of a higher-order operation
 
@@ -23,15 +22,17 @@ Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.HigherOrder
+namespace Basics.HigherOrder
 open Iris BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type → Type} [∀ X, UCMRA (GF X)]
+universe u
+
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type u → Type u} [∀ X, UCMRA (GF X)]
 
 /-! ## The specification -/
 
@@ -86,7 +87,8 @@ def addTwo (t : Val) : Val := hl_val(λ x, v(&t) v(&incr) x)
 /-- The client: `twice` with the callback `addTwo t` on `#0`, under the context `□ + #1`. -/
 def client (t : Val) : Exp := hl(v(&t) v(&(addTwo t)) #0 + #1)
 
-variable {U : Type → Type} [InvIn GF U] {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
+variable {U : Type u → Type u} [InvIn GF U] {S E : NSet (IName I)}
+  {d : Label I B GF U → IProp I B GF}
 
 theorem incr_wp {J : CallSpec (IProp I B GF) (IName I) Exp Val} (n : Int) :
     ⊢ pwp S d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
@@ -173,9 +175,9 @@ theorem client_closed (b : I) :
 /-- From the empty heap no thread of the client of `twice` is ever stuck, and if the main thread
 returns, it returns `#5`. -/
 theorem client_safe : Adequate (client twice) default (fun v => v = hl_val(#5)) :=
-  pwp_adequacy_nativeOnly (I := Nat) (client_closed 0)
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (client_closed 0)
 
-end Knowledge.HigherOrder
+end Basics.HigherOrder
 end NoStepIndex
 
 end

@@ -4,7 +4,6 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Model.InvTower.Invariants
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A client linked with a library it does not see
 
@@ -17,12 +16,12 @@ links it, over the names outside the library's, with the counter allocated befor
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.HiddenLibrary
+namespace Basics.HiddenLibrary
 open Iris BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 
 /-! ## The specification and the client -/
 
@@ -99,31 +98,32 @@ end client
 
 /-! ## The library -/
 
-/-- The propositions: the tower at the natural ranks, with native labels only. -/
-abbrev WProp : Type := IProp Nat (HeapBase Unit) (Over NativeOnly RegF)
+/-- The propositions: the tower at the ordinal ranks, with native labels only. -/
+abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
 
-/-- The names of the library: the even local names of the least rank. -/
-abbrev libNames : NSet (IName Nat) := nspace Rank.zero fun i => i % 2 = 0
+/-- The names of the library: those of the least rank. -/
+abbrev libNames : NSet (IName Ordinal.{0}) := nspace Rank.zero NSet.univ
 
 /-- The names of the client: all the others. -/
-abbrev clientNames : NSet (IName Nat) := NSet.diff NSet.univ libNames
+abbrev clientNames : NSet (IName Ordinal.{0}) := NSet.diff NSet.univ libNames
 
 /-- The body of the invariant of the counter at the cell `l`: it holds a natural number. -/
 abbrev counterBody (l : Loc) : WProp := iprop(∃ n : Nat, l ↦# (n : Int))
 
 /-- The private invariant of the counter, of the least rank, in the library's names. -/
-abbrev counterInv (l : Loc) : WProp := invP (fun i => i % 2 = 0) (counterBody l) (r := Rank.zero)
+abbrev counterInv (l : Loc) : WProp := invP NSet.univ (counterBody l) (r := Rank.zero)
 
 /-- The implementation of the counter `#l`, from the handle: each call takes its β-step, then
 opens the invariant around its atomic accesses, over any domain and into a weakest precondition
 against any specification. -/
-theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec WProp (IName Nat) Exp Val}
+theorem counter_step {S E : NSet (IName Ordinal.{0})}
+    {J : CallSpec WProp (IName Ordinal.{0}) Exp Val}
     (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
-    (W : Conf WProp (IName Nat) Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
+    (W : Conf WProp (IName Ordinal.{0}) Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep S (dec nativeOnlyInterp) ∅ (pwpConf S (dec nativeOnlyInterp) J ⊥)
         (E, e, Q) := by
-  change iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
+  rw [CallSpec.union_spec]
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep
@@ -170,13 +170,13 @@ counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
     ⊢ (pwp NSet.univ (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
-  have hu : ∀ E : NSet (IName Nat), NSet.Subset E NSet.univ := fun _ _ _ => trivial
+  have hu : ∀ E : NSet (IName Ordinal.{0}), NSet.Subset E NSet.univ := fun _ _ _ => trivial
   unfold main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invP_alloc (P := counterBody l) (E := NSet.univ) Ranks.Naturals.infinite_even
+  imod invP_alloc (N := NSet.univ) (P := counterBody l) (E := NSet.univ) PredInfinite.true
     (hu _) $$ [Hl] with #HI
   · iexists 0
     iexact Hl
@@ -191,9 +191,9 @@ theorem main_closed :
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
 returns a natural number (`pwp_adequacy_nativeOnly`). -/
 theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly (I := Nat) main_closed
+  pwp_adequacy_nativeOnly main_closed
 
-end Knowledge.HiddenLibrary
+end Basics.HiddenLibrary
 end NoStepIndex
 
 end

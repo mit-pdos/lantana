@@ -404,10 +404,10 @@ function that runs its argument does. The laws of `CallSpec` hold at every famil
 configurations and not only at weakest preconditions, so such a specification states its own
 weakening: intermediate postconditions, a wand to the
 postcondition, a smaller mask. To preserve fitting at a rank it quantifies over intermediate
-postconditions that fit there (`Knowledge.HigherOrder.twiceSpec`,
-`Knowledge.HigherOrder.twiceSpec_preservesFits`). It is closed by the same rule, under a client
-whose callback calls the function again (`Knowledge.HigherOrder.client_closed`,
-`Knowledge.HigherOrder.client_safe`).
+postconditions that fit there (`Basics.HigherOrder.twiceSpec`,
+`Basics.HigherOrder.twiceSpec_preservesFits`). It is closed by the same rule, under a client
+whose callback calls the function again (`Basics.HigherOrder.client_closed`,
+`Basics.HigherOrder.client_safe`).
 
 ### What it gives alone
 
@@ -474,9 +474,9 @@ domain and the mask. `gwp_mono_callSpec_persistent` (`ProgramLogic/WeakestPre/Si
 moves a weakest precondition to another call specification under a persistent proposition, with
 a hypothesis that
 `CallSpec.Frames.sep_spec` gives. A residual `J` that runs a continuation at a mask without `T`
-does not keep the frame. In `Examples/ProgramLogic/Knowledge/HiddenLibrary.lean` a client calls a
+does not keep the frame. In `Examples/ProgramLogic/Basics/HiddenLibrary.lean` a client calls a
 counter kept in a private invariant through its specification alone
-(`Knowledge.HiddenLibrary.main_safe`).
+(`Basics.HiddenLibrary.main_safe`).
 
 A callback that stores itself in a cell and runs the previous occupant, which may be itself, is
 proved **once**, with no rank anywhere, against an interface

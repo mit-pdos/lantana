@@ -20,7 +20,7 @@ open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 open Knowledge.Ambient (twice claims incr)
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
@@ -101,13 +101,7 @@ theorem upper_above (f : Val) (n : Int) :
 /-! ## The run -/
 
 theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known S ∅ (.call n) :=
-  Claims.known_of_plain fun _ _ => by
-    change ⊢ pwp S d ∅ ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝))
-    unfold incr
-    hl_pures
-    hl_value
-    ipureintro
-    rfl
+  Claims.known_of_plain fun _ _ => Ambient.incr_wp n
 
 theorem twice_closed :
     ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
@@ -121,7 +115,7 @@ theorem twice_closed :
 it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/
 theorem twice_safe :
     Adequate hl(v(&(twice incr)) #0) default (fun v => ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
-  pwp_adequacy_nativeOnly (I := Nat) twice_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) twice_closed
 
 end Knowledge.Linking
 end NoStepIndex
