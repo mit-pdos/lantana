@@ -23,6 +23,11 @@ universe u
 /-- The cells of a registry: a cell for every name, a natural number. -/
 abbrev Cells (K : Type u) : Type u := Nat → Cell K
 
+/-- The algebra of the cells, given once: the ghost state of invariants is made of cells, so the
+type of every carrier of a world with invariants mentions it, and instance search would build it
+from its parts at each mention. -/
+instance (priority := high) Cells.instUCMRA {K : Type u} : UCMRA (Cells K) := inferInstance
+
 namespace Cells
 
 variable {K : Type u}

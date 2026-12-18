@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Examples.Model.Inv.Flat
-public import NoStepIndex.Lib.Heap.HeapCam
+public import NoStepIndex.Lib.Heap.HeapPred
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
@@ -28,23 +28,8 @@ open Iris.HeapLang (Loc Exp Val State)
 /-- The propositions: the flat world over the heap, whose labels are the locations. -/
 abbrev WProp : Type := FlatProp (HeapCam Loc (Option Val)) Loc
 
-/-- The heap of the flat world: ownership of the authoritative heap and of its fragments in the
-base. -/
-instance flatHeap : HeapG WProp Loc (Option Val) where
-  heapInterp σ := ownBase (HeapCam.auth σ)
-  pointsToFrac l q v := ownBase (HeapCam.fragFrac l q v)
-  pointsToFrac_lookup :=
-    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.lookup_of_valid_auth_op_fragFrac
-  pointsToFrac_valid := ownOf_valid.trans <| pure_mono HeapCam.fragFrac_valid_iff.mp
-  pointsToFrac_agree :=
-    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
-  pointsToFrac_add {l q₁ q₂ v} := HeapCam.fragFrac_op_fragFrac l q₁ q₂ v ▸ ownOf_op
-  heap_update {σ l _} _ :=
-    ownOf_op.2.trans <| (ownOf_update (HeapCam.auth_op_frag_update (Heap.set_self σ l _)
-      fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
-  heap_alloc {σ l} _ hσ :=
-    (ownOf_update (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _)
-      fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
+/-- The heap of the flat world: the heap algebra, the left factor of the world. -/
+instance flatHeap : HeapG WProp Loc (Option Val) := HeapG.ofComponent Component.left
 
 /-- Safety at any decoder: a program with a closed weakest precondition over all names never gets
 stuck from the empty heap, in any thread (`pwp_progress`, `Inv.Flat.initial_ownBase`). -/

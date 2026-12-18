@@ -59,12 +59,6 @@ abbrev U : Type 1 → Type 1 := Form nodes asks
 /-- The ghost state: invariants whose labels are formulas. -/
 abbrev GF : Type 1 → Type 1 := Over U RegF
 
-/-- The algebra of the base of this world; the type of every carrier mentions it. -/
-scoped instance (priority := high) baseAlg : UCMRA Base := inferInstance
-
-/-- The algebra of the ghost state of this world; the type of every carrier mentions it. -/
-scoped instance (priority := high) ghostAlg (X : Type 1) : UCMRA (GF X) := inferInstance
-
 /-- The propositions of the world. -/
 abbrev WProp : Type 1 := IProp Ordinal.{0} Base GF
 

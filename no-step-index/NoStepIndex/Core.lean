@@ -87,10 +87,11 @@ public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
 -- The libraries on the theory, which no theorem of the model or of the program logic rests on:
 -- the stored masked updates, a library of claims with no language; the heap, its algebra, its
--- interface and its model in the tower
+-- interface, its model by ownership of the algebra and its model in the tower
 public import NoStepIndex.Lib.Update
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
+public import NoStepIndex.Lib.Heap.HeapPred
 public import NoStepIndex.Lib.Heap.HeapTower
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 public import NoStepIndex.HeapLang.Basic

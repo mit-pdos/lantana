@@ -1059,7 +1059,7 @@ abbrev asks : Signature.{1} := ⟨AskSlot, askParts⟩
 instance : FragmentIn (calls Mask Exp Val) asks := ⟨.calls, rfl⟩
 
 instance : FragmentIn (updates Mask) asks := ⟨.updates, rfl⟩
-  ..                            -- the ghost state and its two algebras, the level and its nodes
+  ..                                               -- the ghost state, the level and its nodes
 abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
 
 def validity : (i : AskSlot) → Validity level (asks.part i)
@@ -1083,7 +1083,7 @@ and the validities at the slots, which make the theory), and the instances: the 
 fragment, `⟨slot, rfl⟩`, then each installation, `⟨⟨rfl⟩⟩`, and the proof that the theory
 preserves fitting, by cases on the slot. The level comes between the ask signature and the
 validities, since the ghost state stores formulas over both signatures. By the module's own
-count a user writes 29 lines, 19 of them for the claims. The dispatch laws hold by `rfl`, and
+count a user writes 27 lines, 19 of them for the claims. The dispatch laws hold by `rfl`, and
 neither library imports the other or this world: the stored updates reach no program, and the
 calls do not know which other slots exist. The same proof term of the callback of
 `Examples/ProgramLogic/Formula/Client.lean`, proved over every theory with the calls installed,
@@ -1500,7 +1500,7 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/`, and its stored updates, `Lib/Update.lean` |
 
-Of the 80 modules of the core, 34 use neither foundation, 18 ranks alone, 11 knowledge alone,
+Of the 81 modules of the core, 35 use neither foundation, 18 ranks alone, 11 knowledge alone,
 and only 17 both, 15 of them the formula language and its stored updates. Two consequences are worth
 noticing. The weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They
 are written against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two
