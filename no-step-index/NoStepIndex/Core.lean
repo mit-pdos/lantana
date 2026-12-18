@@ -66,12 +66,11 @@ public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- The combination: what is known is stored at the rank it speaks of; claims in the tower
 public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.ProgramLogic.Combined.AtRank
--- The formula layer, with no language: fragments, formulas and their reading at a level, mask
--- maps, validities, theories and the one knowledge of a theory, one fragment alone, codes, the
+-- The formula layer, with no language: fragments, formulas and their reading at a level,
+-- validities, theories and the one knowledge of a theory, one fragment alone, codes, the
 -- connectives, type codes, invariants and the fragment of their handles, replacement at the
 -- claims of one fragment, the level above
 public import NoStepIndex.Model.Formula.Syntax
-public import NoStepIndex.Model.Formula.Masks
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Single
 public import NoStepIndex.Model.Formula.Code
