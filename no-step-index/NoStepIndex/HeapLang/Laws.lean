@@ -20,6 +20,7 @@ open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
   primStep_reducible_of_baseStep_reducible)
 open ToVal (ofVal)
+open scoped HeapLangNotation
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -64,7 +65,7 @@ theorem wpPre_fold_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
   exact baseStep_of_primStep_of_baseStep_reducible hred hstep
 
 theorem wpPre_fold_load {l : Loc} {q : Qp} {v : Val} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
+    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ v) -∗
       W (E, hl(!#l), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -86,7 +87,7 @@ theorem wpPre_fold_load {l : Loc} {q : Qp} {v : Val} :
   iapply HΦ $$ Hl
 
 theorem wpPre_fold_store {l : Loc} {v v' : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
       W (E, hl(#l ← v(&v')), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -107,7 +108,7 @@ theorem wpPre_fold_store {l : Loc} {v v' : Val} :
   iapply HΦ $$ Hl
 
 theorem wpPre_fold_alloc {v : Val} :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗ W (E, hl(ref(v(&v))), Φ) := by
+    ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗ W (E, hl(ref(v(&v))), Φ) := by
   iintro HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
@@ -150,7 +151,7 @@ theorem wpPre_fold_fork {e : Exp} :
     iexact He
 
 theorem wpPre_fold_free {l : Loc} {v : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       W (E, hl(free(#l)), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -171,7 +172,7 @@ theorem wpPre_fold_free {l : Loc} {v : Val} :
   iapply HΦ $$ Hl
 
 theorem wpPre_fold_xchg {l : Loc} {v v' : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ v) -∗
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
       W (E, hl(xchg(#l, v(&v'))), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -195,8 +196,7 @@ theorem wpPre_fold_xchg {l : Loc} {v v' : Val} :
   iapply HΦ $$ Hl
 
 theorem wpPre_fold_faa {l : Loc} {i₁ i₂ : Int} :
-    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
-      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+    ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
       W (E, hl(faa(#l, #i₂)), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -221,8 +221,7 @@ theorem wpPre_fold_faa {l : Loc} {i₁ i₂ : Int} :
 
 theorem wpPre_fold_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v ≠ v₁)
     (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗
-      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
+    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ hl_val((&v, #false))) -∗
       W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -248,7 +247,7 @@ theorem wpPre_fold_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v 
 
 theorem wpPre_fold_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
     (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+    ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
       W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
   iintro Hl HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
@@ -286,44 +285,42 @@ section gwpLaws
 variable {r g : Conf PROP Nm Exp Val → PROP} {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem gwp_alloc :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
+    ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗
       gwp S d J r g E hl(ref(v(&v))) Φ :=
   wpPre_fold_alloc (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_load {q : Qp} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
+    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ v) -∗
       gwp S d J r g E hl(!#l) Φ :=
   wpPre_fold_load (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_store :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
       gwp S d J r g E hl(#l ← v(&v')) Φ :=
   wpPre_fold_store (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_free :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       gwp S d J r g E hl(free(#l)) Φ :=
   wpPre_fold_free (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_xchg :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ v) -∗
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
       gwp S d J r g E hl(xchg(#l, v(&v'))) Φ :=
   wpPre_fold_xchg (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_faa {i₁ i₂ : Int} :
-    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
-      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+    ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
       gwp S d J r g E hl(faa(#l, #i₂)) Φ :=
   wpPre_fold_faa (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗
-      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
+    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ hl_val((&v, #false))) -∗
       gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_fail (W := gwpConf S d J r g) wpPre_gwp_fold hne hsafe
 
 theorem gwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+    ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
       gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_suc (W := gwpConf S d J r g) wpPre_gwp_fold heq hsafe
 
