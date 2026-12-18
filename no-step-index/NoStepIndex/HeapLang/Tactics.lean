@@ -661,7 +661,7 @@ def applyAtHyps (w : Wp iB iGF IU HI) (Δ : Expr) (err : IO.Ref MessageData)
 /-- The proof of `Δ ⊢ P` when `P` is syntactically `True` (the form `⌜True⌝` of `iprop(True)`), or
 `emp` and `Δ` is affine. Nothing is unfolded: a proposition that is `True` by its definition has
 none. -/
-def trivialPremise? {u : Level} {prop : Q(Type u)} (_bi : Q(BI $prop)) (Δ P : Q($prop)) :
+def trivialProof? {u : Level} {prop : Q(Type u)} (_bi : Q(BI $prop)) (Δ P : Q($prop)) :
     MetaM (Option Q($Δ ⊢ $P)) := do
   let P' := (← instantiateMVars P).consumeMData
   if P'.isAppOfArity ``BIBase.pure 3 && (P'.getArg! 2).isConstOf ``True then
@@ -674,13 +674,13 @@ def trivialPremise? {u : Level} {prop : Q(Type u)} (_bi : Q(BI $prop)) (Δ P : Q
   return none
 
 /-- Close each goal of the proof mode whose conclusion is syntactically `True` or `emp`
-(`trivialPremise?`). -/
+(`trivialProof?`). -/
 def closeTrivialGoals : ProofModeM Unit := do
   let goals ← (← get).goals.filterM fun m => do
     if ← m.isAssigned then return true
     let some { bi, e, goal, .. } := parseIrisGoal? (← instantiateMVars (← m.getType))
       | return true
-    let some pf ← trivialPremise? bi e goal | return true
+    let some pf ← trivialProof? bi e goal | return true
     m.assign pf
     return false
   modify fun s => { s with goals }
