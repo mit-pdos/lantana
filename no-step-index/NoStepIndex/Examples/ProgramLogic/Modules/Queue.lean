@@ -40,22 +40,17 @@ open QueueLibrary.LockedQueue (content)
 variable {S A : Signature.{1}} {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   [FragmentIn (calls Exp Val) A] (L : Level S A Base GF (0 : Ordinal.{0})) [Connectives L El]
 
-set_option hygiene false in
-/-- The knowledges of the rank `0`. -/
-local notation "Know" => Claim S A (Carrier Base GF (0 : Ordinal.{0})) → iProp Base GF
-
 /-! ## The tasks and the invariant -/
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
-abbrev task (f a : Val) : Args (calls Exp Val) (Carrier Base GF (0 : Ordinal.{0}))
-    (Form S A (Carrier Base GF (0 : Ordinal.{0}))) :=
+abbrev task (f a : Val) : L.Local (calls Exp Val) :=
   Code.callClaim (L := L) NSet.univ hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The tasks at the knowledge `G`: `isTask L G f a` is the claim of `G` that `f a` is a task. A
 safe call need not be a task: its plain weakest precondition does not give the known claim
 (`Formula.PlainNotKnownTask.not_known_of_plain`), as on the mailbox
 (`Modules.MailboxLimit.no_conversion`). -/
-abbrev isTask (G : Know) : TaskPred (iProp Base GF) :=
+abbrev isTask (G : L.Know) : TaskPred (iProp Base GF) :=
   fun f a => G (task L f a)
 
 variable {L}
@@ -85,7 +80,7 @@ abbrev bodyCode (l c : Loc) : Code L :=
 
 /-- The code is a layout of the queue at every knowledge: its formula, as a label, reads as the
 body of the invariant (`Level.interp_self`, `Code.read`). -/
-theorem layout (l c : Loc) (G : Know) :
+theorem layout (l c : Loc) (G : L.Know) :
     Layout (L.dec G) (isTask L G) 0 (bodyCode (L := L) l c).form l c :=
   ⟨(L.interp_self G _).trans ((bodyCode l c).read G)⟩
 
@@ -99,7 +94,7 @@ abbrev isQueue (q : Val) : iProp Base GF :=
 
 /-! ## The operations at every knowledge -/
 
-theorem sendAt (G : Know) (J : CallSpec Base GF Exp Val) :
+theorem sendAt (G : L.Know) (J : CallSpec Base GF Exp Val) :
     Send (plain L.bound (L.dec G) J) (isQueue L) (isTask L G) put where
   send q f a Φ := by
     iintro ⟨#Hq, Ht, HΦ⟩
@@ -108,7 +103,7 @@ theorem sendAt (G : Know) (J : CallSpec Base GF Exp Val) :
     iapply (layout l c G).putAt (NSet.subset_univ _) (f := f) (a := a)
     iframe Hinv Ht HΦ
 
-theorem pollAt (G : Know) (J : CallSpec Base GF Exp Val)
+theorem pollAt (G : L.Know) (J : CallSpec Base GF Exp Val)
     (call : Call (plain L.bound (L.dec G) J) (isTask L G)) :
     Poll (plain L.bound (L.dec G) J) (isQueue L) runTask where
   poll q := by
@@ -119,7 +114,7 @@ theorem pollAt (G : Know) (J : CallSpec Base GF Exp Val)
 
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
 licence (`pwp_of_callClaim`). -/
-theorem callAt (G : Know) (J : CallSpec Base GF Exp Val) :
+theorem callAt (G : L.Know) (J : CallSpec Base GF Exp Val) :
     Call (plain L.bound (L.dec G) (callsRelative L J G)) (isTask L G) where
   call _ _ := pwp_of_callClaim rfl
 

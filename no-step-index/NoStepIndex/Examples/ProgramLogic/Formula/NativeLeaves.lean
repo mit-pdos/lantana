@@ -144,7 +144,7 @@ theorem zero_lt_two : (0 : Ordinal.{0}) < two := Std.lt_trans (Rank.lt_succ 0) (
 abbrev levelTwo : Level nodes asks Base GF two :=
   theory.above (algebrasAt two)
 
-variable (G : Formula.Claim nodes asks (Carrier Base GF two) → WProp)
+variable (G : levelTwo.Know)
 
 theorem above_interp_native_true :
     levelTwo.interp G one (.native (repr one iprop(True))) = iprop(True) :=

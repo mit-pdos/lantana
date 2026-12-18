@@ -141,9 +141,7 @@ abbrev closedTheory : Theory (level1 (ambient incr)) :=
   callsTheory (level1 (ambient incr)) ∅
 
 /-- The claim above that the call `incr #n` at the empty mask returns `#(n + 1)`. -/
-abbrev incrClaim (n : Int) :
-    Args (calls Exp Val) (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))
-      (U (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))) :=
+abbrev incrClaim (n : Int) : (level1 (ambient incr)).Local (calls Exp Val) :=
   Code.callClaim (L := level1 (ambient incr)) ∅ hl(v(&incr) #n)
     fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
 

@@ -183,11 +183,10 @@ example : Handles (theory.above (algebras 1)) := inferInstance
 /-! ### The laws by `rfl`, and the lemma of the libraries -/
 
 section Laws
-variable (G : Claim nodes asks (Carrier Unit GF (0 : Ordinal.{0})) → IProp Ordinal.{0} Unit GF)
-  (φ : Prop)
+variable (G : level.Know) (φ : Prop)
 
 /-- The reduction law of a guard. -/
-example (x : Form nodes asks (Carrier Unit GF (0 : Ordinal.{0}))) :
+example (x : level.Fm) :
     level.eval G (Form.put (F := guard) ⟨φ⟩ fun _ => x) = iprop(⌜φ⌝ → level.eval G x) :=
   rfl
 
