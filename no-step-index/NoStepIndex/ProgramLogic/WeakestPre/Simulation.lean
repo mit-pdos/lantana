@@ -21,8 +21,8 @@ open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 /-! ## Simulation
@@ -32,7 +32,7 @@ lattice, for instance the weakest precondition of another language along a compi
 
 section simulation
 
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
   {ρ : (Conf PROP Nm Expr Val → PROP) → L₂}
   {ρ' : L₂ → Conf PROP Nm Expr Val → PROP}
@@ -55,12 +55,12 @@ variable [BIAffine PROP]
 
 /-! ## Joint monotonicity
 
-Along an extension of the domain and the decoder (`FUpdLe`). Forked threads run at the mask of the
-domain, which grows with it, so no condition on the call specification is needed. -/
+Along an extension of the domain and the decoder (`FUpdLe`). Forked threads run at the full mask,
+which is the same at every domain, so no condition on the call specification is needed. -/
 
 section joint
 
-variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
+variable {S S' : NSet Ce} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
   {r g r' g' : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
 /-- Joint monotonicity: to a domain and a decoder that extend `S` and `d` (`hw`), a larger call
@@ -73,21 +73,10 @@ theorem gwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hr : ∀ a, r a
     wpStep_monotone wpStep_monotone wpClo_monotone (fun W => wpClo_mono_fupdLe (W := W) hw.fupd_le)
     ?_ (fun a => (hr a).trans (Lattice.gpaco_base (r := r') a)) hg (E, e, Φ)
   rintro W ⟨E₀, e₀, Φ₀⟩
-  have hfork : ∀ e₁ Φ₁, W (S, e₁, Φ₁) ⊢
-      Lattice.gupaco (wpStep S' d' J') (wpClo S' d') W (S', e₁, Φ₁) := by
-    intro e₁ Φ₁
-    iintro H
-    iapply wpClo_gupaco_apply
-    iapply weakenClo_wpClo
-    iapply weakenClo_intro hw.subset (Ψ := Φ₁)
-    isplitl [H]
-    · iapply le_gupaco_apply $$ H
-    · iintro %v Hv
-      imodintro
-      iexact Hv
   refine ((hw.fupd_le _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
     (Lattice.gpaco_step wpStep_monotone (E₀, e₀, Φ₀))
-  · exact wpPre_mono_fupdLe hw.fupd_le subset_refl (fun _ _ => le_gupaco_apply _) hfork
+  · exact wpPre_mono_fupdLe hw.fupd_le subset_refl (fun _ _ => le_gupaco_apply _)
+      fun _ _ => le_gupaco_apply _
   · exact (CallSpec.call_le hJ _).trans (J'.call_monotone (fun a => le_gupaco_apply a) _)
 
 theorem gwp_mono_domain (h : S ⊆ S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
@@ -114,7 +103,7 @@ calls, so that under it the call specification may change (`gwp_sim` along `R �
 
 section frame
 
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {R : PROP} [Persistent R]
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {R : PROP} [Persistent R]
   {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- A persistent proposition enters the reduct and every forked thread of a step of the
@@ -126,8 +115,8 @@ theorem wpPre_sep_persistent :
     rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
     exact sep_elim_right
   | none =>
-    have hfork : ∀ efs : List Expr, R ∗ ([∗list] ef ∈ efs, W (S, ef, forkPost)) ⊢
-        [∗list] ef ∈ efs, iprop(R ∗ W (S, ef, forkPost)) := fun _ =>
+    have hfork : ∀ efs : List Expr, R ∗ ([∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)) ⊢
+        [∗list] ef ∈ efs, iprop(R ∗ W (NSet.univ, ef, forkPost)) := fun _ =>
       (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
         (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
     rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]

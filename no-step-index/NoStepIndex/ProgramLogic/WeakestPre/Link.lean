@@ -6,15 +6,16 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 /-! # Linking with a hidden library
 
 Linking is the closing of a call specification (`ProgramLogic/WeakestPre/Call.lean`) under a frame
-of handles and at larger masks; `CallSpec.pwp_close` is its case with no frame. A client verified
-over the names `S` against `J' ∪ J` does not see the library that implements `J'`: neither its
-persistent handles `R` nor its invariants, named in `T`. Linking gives the program over `S ∪ T`
-against `J`, every mask enlarged by `T` (`CallSpec.pwp_link`), when each call of `J'` at a mask that
-contains `T`, with `R`, takes one step against `J` into the weakest precondition that still has
-`J'`. The proof is simulation along `linkMap T R`: the handles, at the masks that contain `T`,
-closed upward in the mask. The calls of `J` must keep `R` and `T` for the weakest preconditions they
-mention (`CallSpec.Frames`), as every specification that mentions none does. See
-`docs/two-foundations.md` §3. -/
+of handles and at larger masks; `CallSpec.pwp_close` is its case with no frame. Linking hides a set
+of names. A client verified against `J' ∪ J` does not see the library that implements `J'`:
+neither its persistent handles `R` nor the names `T` of its invariants. Linking gives the program
+against `J` over the same domain, at its mask enlarged by `T` (`CallSpec.pwp_link`), when each call
+of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
+precondition that still has `J'`. Forked threads run at the full mask, which contains `T`, so no
+condition relates `T` and the domain. The proof is simulation along `linkMap T R`: the handles, at
+the masks that contain `T`, closed upward in the mask. The calls of `J` must keep `R` and `T` for
+the weakest preconditions they mention (`CallSpec.Frames`), as every specification that mentions
+none does. See `docs/two-foundations.md` §3. -/
 
 @[expose] public section
 
@@ -69,15 +70,15 @@ end frames
 
 end CallSpec
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 /-! ## The link map -/
 
 section linkMap
 
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {T : NSet Nm} {R : PROP}
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {T : NSet Nm} {R : PROP}
   {W W' : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- The link map: a family `W` with the handles `R`, at the masks that contain `T`, closed upward
@@ -86,14 +87,14 @@ def linkMap (T : NSet Nm) (R : PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP := fun a =>
   iprop(⌜T ⊆ a.1⌝ ∗ R ∗ ∃ E', ⌜E' ⊆ a.1⌝ ∗ W (E', a.2.1, a.2.2))
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+omit [BIUpdate PROP] [Registry PROP Ce Nm K] [ProgramG PROP State Val] in
 theorem linkMap_intro (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ W (E', e, Φ) ⊢ linkMap T R W (E, e, Φ) := by
   dsimp only [linkMap]
   iintro ⟨HR, HW⟩
   iframe HR HW %hT %hE
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+omit [BIUpdate PROP] [Registry PROP Ce Nm K] [ProgramG PROP State Val] in
 theorem linkMap_galois :
     linkMap T R W ≤ W' ↔ W ≤ fun a => iprop(∀ E, ⌜a.1 ⊆ E⌝ -∗ ⌜T ⊆ E⌝ -∗
       R -∗ W' (E, a.2.1, a.2.2)) := by
@@ -146,15 +147,14 @@ theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
     iframe HR H
 
 /-- One step against `J` at a smaller mask, with `R`, is one step against `J` into the link map at
-a mask that contains `T`: the reduct and the forked threads receive `R` (`wpPre_sep_persistent`),
-and a call of `J` keeps it (`hJ`). -/
-theorem wpStep_linkMap [Persistent R] (hTS : T ⊆ S) (hJ : J.Frames R T)
-    (hT : T ⊆ E) (hE : E' ⊆ E) :
+a mask that contains `T`: the reduct and the forked threads, at the full mask, receive `R`
+(`wpPre_sep_persistent`), and a call of `J` keeps it (`hJ`). -/
+theorem wpStep_linkMap [Persistent R] (hJ : J.Frames R T) (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ wpStep S d J W (E', e, Φ) ⊢ wpStep S d J (linkMap T R W) (E, e, Φ) := by
   refine (sep_mono_right (wpStep_elim.trans (fupd_mask_mono hE))).trans
     (fupd_frame_left.trans (fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_))))
   · exact wpPre_sep_persistent.trans (wpPre_mono_fupdLe (fun _ _ _ => .rfl) hE
-      (fun _ _ => linkMap_intro hT hE) fun _ _ => linkMap_intro hTS subset_refl)
+      (fun _ _ => linkMap_intro hT hE) fun _ _ => linkMap_intro (NSet.subset_univ T) subset_refl)
   · have hW : ∀ a, iprop(⌜T ⊆ a.1⌝ ∗ R ∗ W a) ⊢ linkMap T R W a := fun ⟨_, _, _⟩ =>
       pure_elim _ sep_elim_left fun h =>
         sep_elim_right.trans (linkMap_intro h subset_refl)
@@ -180,14 +180,14 @@ namespace CallSpec
 
 section link
 
-variable {S : NSet Nm} {d : K → PROP} {J' J : CallSpec PROP Nm Expr Val} {T : NSet Nm} {R : PROP}
+variable {S : NSet Ce} {d : K → PROP} {J' J : CallSpec PROP Nm Expr Val} {T : NSet Nm} {R : PROP}
   [Persistent R]
 
 /-- One step against `J' ∪ J` of the weakest precondition that has `J'`, with `R`, at a mask below
 one that contains `T`, is one step against `J` into the link map of that weakest precondition: a
 call of `J'` takes the step of its implementation (`hJ'`) in its evaluation context
 (`wpStep_bind`). -/
-theorem wpStep_link (hTS : T ⊆ S) (hJ : J.Frames R T)
+theorem wpStep_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
         wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
@@ -216,23 +216,23 @@ theorem wpStep_link (hTS : T ⊆ S) (hJ : J.Frames R T)
   refine (sep_mono_right (wpStep_elim.trans (fupd_mask_mono hE))).trans
     (fupd_frame_left.trans ((fupd_mono (Entails.trans ?_ wpStep_elim)).trans fupd_trans))
   iintro ⟨#HR, H | H⟩
-  · iapply wpStep_linkMap hTS hJ hT hE
+  · iapply wpStep_linkMap hJ hT hE
     iframe HR
     iapply wpPre_wpStep $$ H
   icases (call_union _).1 $$ H with (H | H)
-  · iapply wpStep_linkMap hTS hJ hT subset_refl
+  · iapply wpStep_linkMap hJ hT subset_refl
     iframe HR
     iapply hcall
     iframe HR H
-  · iapply wpStep_linkMap hTS hJ hT hE
+  · iapply wpStep_linkMap hJ hT hE
     iframe HR
     iapply call_wpStep $$ H
 
 /-- Closing a call specification whose implementation holds the persistent `R`: at a mask that
-contains `T ⊆ S`, `R` and the weakest precondition against `J' ∪ J` give one against `J` if each
-call of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
+contains the names `T`, `R` and the weakest precondition against `J' ∪ J` give one against `J` if
+each call of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
 precondition that still has `J'` (`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). -/
-theorem pwp_close_frame (hTS : T ⊆ S) (hJ : J.Frames R T)
+theorem pwp_close_frame (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
         wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
@@ -253,25 +253,24 @@ theorem pwp_close_frame (hTS : T ⊆ S) (hJ : J.Frames R T)
       refine Entails.trans ?_ gwp_step
       iintro ⟨%hT, #HR, %E₁, %hE₁, H⟩
       iapply wpStep_monotone hm (E', e', Φ')
-      iapply wpStep_link hTS hJ hJ' hT hE₁
+      iapply wpStep_link hJ hJ' hT hE₁
       iframe HR H
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
   exact (linkMap_intro hE subset_refl).trans (h (E, e, Φ))
 
-/-- Linking with a hidden library: a client verified over `S` against `J' ∪ J`, with the
-persistent handles `R` of a library whose invariants are named in `T`, is a weakest precondition
-over `S ∪ T` against `J` at its mask enlarged by `T`, if each call of `J'` at a mask that contains
-`T` takes one step against `J` into the weakest precondition over `S ∪ T` that still has `J'`
-(`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). No condition relates `S` and `T`. -/
+/-- Linking with a hidden library: a client verified against `J' ∪ J`, with the persistent handles
+`R` of a library whose invariants are named in `T`, is a weakest precondition against `J` over the
+same domain at its mask enlarged by `T`, if each call of `J'` at a mask that contains `T` takes one
+step against `J` into the weakest precondition that still has `J'` (`hJ'`), and the calls of `J`
+keep `R` above `T` (`hJ`). -/
 theorem pwp_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
-      R ∗ J'.spec (pwpConf (S ∪ T) d (J' ∪ J) ⊥) E e Q ⊢
-        wpStep (S ∪ T) d J (pwpConf (S ∪ T) d (J' ∪ J) ⊥) (E, e, Q))
+      R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
+        wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp (S ∪ T) d J ⊥ (E ∪ T) e Φ :=
-  (sep_mono_right ((gwp_mono_domain union_subset_left).trans
-    (gwp_mask_mono union_subset_left))).trans
-    (pwp_close_frame union_subset_right hJ hJ' union_subset_right)
+    R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ (E ∪ T) e Φ :=
+  (sep_mono_right (gwp_mask_mono union_subset_left)).trans
+    (pwp_close_frame hJ hJ' union_subset_right)
 
 end link
 

@@ -20,8 +20,8 @@ open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 /-! ## One step -/
@@ -29,11 +29,11 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 /-- One step of the weakest precondition against `J`, over the domain `S` at the decoder `d`: after
 a masked update with an unchanged mask, a step of the program into `W` or a call of `J` whose
 continuation is in `W`. -/
-def wpStep (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
+def wpStep (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (W : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PROP
   | (E, e, Φ) => fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J.call W (E, e, Φ))
 
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
 section wpStep
 
@@ -115,19 +115,19 @@ theorem wpStep_weaken {E' : NSet Nm} {W' : Conf PROP Nm Expr Val → PROP}
       iframe H HK
 
 /-- Monotonicity of one step in its domain and decoder, call specification, mask and postcondition:
-the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), and the continuation
-(`hW`), the forked threads (`hfork`) and the family that a call mentions (`hmono`) are carried
-over. -/
-theorem wpStep_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
+the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), the continuation is
+carried over (`hW`), and so are the forked threads, at the full mask, and the family that a call
+mentions (`hmono`). -/
+theorem wpStep_mono_fupdLe_post {S' : NSet Ce} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
     {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hJ : J ≤ J') (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v)
-    (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ')) (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ))
-    (hmono : ∀ a, W a ⊢ W' a) :
+    (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ')) (hmono : ∀ a, W a ⊢ W' a) :
     wpStep S d J W (E, e, Φ) ⊢ wpStep S' d' J' W' (E', e, Φ') :=
   (hfupd _ _ _).trans <| (fupd_mask_mono hE).trans <| fupd_mono <|
-    or_mono (wpPre_mono_fupdLe_post hfupd hE hΦ hW hfork) <| (CallSpec.call_le hJ _).trans <|
-      sep_emp.2.trans <| J'.call_bind (fun e => e) hE (fun e => sep_emp.1.trans (hW e)) hmono
+    or_mono (wpPre_mono_fupdLe_post hfupd hE hΦ hW fun _ _ => hmono _) <|
+      (CallSpec.call_le hJ _).trans <| sep_emp.2.trans <|
+        J'.call_bind (fun e => e) hE (fun e => sep_emp.1.trans (hW e)) hmono
 
 end wpStep
 
@@ -141,19 +141,19 @@ def bindClo (W : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PRO
 
 /-- Weakening: a configuration `(E', e, Ψ)` of `W` at a smaller mask whose returned values give `Φ`
 after a masked update at `E` gives `(E, e, Φ)`. -/
-def weakenClo (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
+def weakenClo (S : NSet Ce) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP
   | (E, e, Φ) => iprop(∃ (E' : NSet Nm) (Ψ : Val → PROP), ⌜E' ⊆ E⌝ ∗ W (E', e, Ψ) ∗
       ∀ v, Ψ v -∗ fupd S d E' E' (Φ v))
 
 /-- A masked update with an unchanged mask in front of a configuration of `W`. -/
-def fupdClo (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
+def fupdClo (S : NSet Ce) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP
   | (E, e, Φ) => fupd S d E E (W (E, e, Φ))
 
 /-- The up-to closure of the weakest precondition: the join of bind, weakening and masked
 updates. -/
-def wpClo (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
+def wpClo (S : NSet Ce) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP := fun a =>
   iprop(bindClo W a ∨ weakenClo S d W a ∨ fupdClo S d W a)
 
@@ -227,7 +227,7 @@ theorem weakenClo_wpClo (a : Conf PROP Nm Expr Val) :
 theorem fupdClo_wpClo (a : Conf PROP Nm Expr Val) : fupdClo S d W a ⊢ wpClo S d W a :=
   or_intro_r.trans or_intro_r
 
-theorem wpClo_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
+theorem wpClo_mono_fupdLe {S' : NSet Ce} {d' : K → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (a : Conf PROP Nm Expr Val) : wpClo S d W a ⊢ wpClo S' d' W a := by
   obtain ⟨E₀, e₀, Φ₀⟩ := a

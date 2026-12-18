@@ -18,21 +18,21 @@ open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
-variable {S : NSet Nm} {d : K → PROP}
+variable {S : NSet Ce} {d : K → PROP}
 
 /-! ## The least fixed point -/
 
 /-- The weakest precondition for total correctness (the `t` of `twp`) over the domain `S` at the
 decoder `d`: the least fixed point of the step functional. -/
-def twp (S : NSet Nm) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
+def twp (S : NSet Ce) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
   Lattice.lfp (wpPre S d) (E, e, Φ)
 
 /-- `twp` as a family of configurations. -/
-abbrev twpConf (S : NSet Nm) (d : K → PROP) : Conf PROP Nm Expr Val → PROP :=
+abbrev twpConf (S : NSet Ce) (d : K → PROP) : Conf PROP Nm Expr Val → PROP :=
   fun a => twp S d a.1 a.2.1 a.2.2
 
 section twp
