@@ -16,22 +16,20 @@ Iris-Lean asks it to be timeless); the proofs of `incr` and `read` are done once
 (`incr_spec`, `read_spec`), the loop of `incr` by the coinduction of the weakest precondition
 (`wp_cofix`), in the place of Löb induction.
 
-The monotone counter has a lower bound of the cell, `mcounter N l n`, persistent. Its ghost state
-is the monotone numbers of `Lib/MonoNat.lean`, `[Component (GenMap MonoNat) S.Base]`: Iris-Lean's
-`Auth MaxNat` with a fraction on the authority, whose rules (allocation, growth, a lower bound
-below the authority) that library proves; the proofs here use those rules, and no algebra.
+The monotone counter keeps the invariant `mcounterInv γ l` and has a lower bound of the cell,
+`mcounter N l n`, persistent. Its ghost state is the monotone numbers of `Lib/MonoNat.lean`,
+`[Component (GenMap MonoNat) S.Base]`: Iris-Lean's `Auth MaxNat` with a fraction on the
+authority, whose rules (allocation, growth, a lower bound below the authority) that library
+proves; the proofs here use those rules, and no algebra.
 
-The counter with contributions gives fractions of it, `ccounter γ q n`, each of which knows its
-own contribution `n`; the whole fraction knows the value. Its ghost state is Iris-Lean's
-`FracAuth` over the natural numbers with addition (`Nat.instUCMRA`, `Prelude/Iris.lean`),
-`[Component (GenMap (FracAuth (A := Nat))) S.Base]`.
+The counter with contributions keeps the invariant `ccounterInv γ l` and gives fractions of it,
+`ccounter γ q n`, each of which knows its own contribution `n`; the whole fraction knows the
+value. Its ghost state is Iris-Lean's `FracAuth` over the natural numbers with addition
+(`Nat.instUCMRA`, `Prelude/Iris.lean`), `[Component (GenMap (FracAuth (A := Nat))) S.Base]`.
 
 Iris-Lean's `MCounterRF`, `MCounterG`, `CCounterRF` and `CCounterG` have no counterpart: the
 ghost state is first-order, a member of the base. Nor have `mcounterAuth_timeless` and
-`ccounterAuth_timeless`, as there is no later to strip, nor the names `mcounterInv` and
-`ccounterInv`: the body of each invariant is written in place, `counterInv (mcounterAuth γ) l`,
-as instance search does not find the meaning of an abbreviation whose body is another abbreviation
-of an existential over data (it falls back to the meaning held by the code).
+`ccounterAuth_timeless`, as there is no later to strip.
 
 ## Main statements
 `newcounter_mono_spec`, `incr_mono_spec`, `read_mono_spec`, `newcounter_contrib_spec`,
@@ -138,9 +136,12 @@ abbrev mcounterAuth (γ : GName) (n : Nat) : S.iProp := γ ↪●MN n
 /-- A lower bound `n` of the monotone counter of the name `γ`. -/
 abbrev mcounterFrag (γ : GName) (n : Nat) : S.iProp := γ ↪◯MN n
 
+/-- The body of the invariant of the monotone counter of the name `γ` at the cell `l`. -/
+abbrev mcounterInv (γ : GName) (l : Loc) : S.Code := counterInv (mcounterAuth γ) l
+
 /-- The cell `l` is a monotone counter at least at `n`. -/
 @[reducible] def mcounter (l : Loc) (n : Nat) : S.iProp :=
-  iprop(∃ γ, inv N (counterInv (mcounterAuth γ) l) ∧ mcounterFrag γ n)
+  iprop(∃ γ, inv N (mcounterInv γ l) ∧ mcounterFrag γ n)
 
 /-- A lower bound of the counter is persistent. -/
 instance mcounter_persistent (l : Loc) (n : Nat) : Persistent (mcounter (S := S) N l n) := by
@@ -154,7 +155,7 @@ theorem newcounter_mono_spec :
   wp_rec
   wp_alloc l with Hl
   imod monoNat_alloc 0 with ⟨%γ, Hγ, Hγ'⟩
-  imod Sig.inv_alloc N (counterInv (mcounterAuth γ) l) $$ [Hl Hγ] with #Hinv
+  imod Sig.inv_alloc N (mcounterInv γ l) $$ [Hl Hγ] with #Hinv
   · iexists 0; iframe
   imodintro
   iapply HΦ
@@ -213,8 +214,11 @@ variable {S : Sig} [Component (GenMap (FracAuth (A := Nat))) S.Base] (N : Namesp
 /-- The authority over the counter with contributions of the name `γ`, at `n`. -/
 abbrev ccounterAuth (γ : GName) (n : Nat) : S.iProp := ownBaseNamed γ (●F n : FracAuth (A := Nat))
 
+/-- The body of the invariant of the counter with contributions of the name `γ` at the cell `l`. -/
+abbrev ccounterInv (γ : GName) (l : Loc) : S.Code := counterInv (ccounterAuth γ) l
+
 /-- The invariant of the counter with contributions of the name `γ` at the cell `l`. -/
-abbrev ccounterCtx (γ : GName) (l : Loc) : S.iProp := inv N (counterInv (ccounterAuth γ) l)
+abbrev ccounterCtx (γ : GName) (l : Loc) : S.iProp := inv N (ccounterInv γ l)
 
 /-- A fraction `q` of the counter of the name `γ`, which has contributed `n` to it. -/
 @[reducible] def ccounter (γ : GName) (q : Qp) (n : Nat) : S.iProp :=
@@ -249,7 +253,7 @@ theorem newcounter_contrib_spec :
   wp_rec
   wp_alloc l with Hl
   imod ccounter_alloc with ⟨%γ, Hγ, Hγ'⟩
-  imod Sig.inv_alloc N (counterInv (ccounterAuth γ) l) $$ [Hl Hγ] with #Hinv
+  imod Sig.inv_alloc N (ccounterInv γ l) $$ [Hl Hγ] with #Hinv
   · iexists 0; iframe
   imodintro
   iapply HΦ

@@ -1,5 +1,6 @@
 module
 
+public import NoStepIndex.HeapLang.Lib.Counter
 public import NoStepIndex.HeapLang.Lib.SpinLock
 
 /-! # Codes written as propositions, pinned
@@ -11,10 +12,13 @@ invariant `inv N P`, which reads its argument as a code, and the allocation of a
 code is written `code(…)`. The spin lock's invariant and Landin's knot's, written once, as
 abbreviations and in place, with their meanings found and one `iinv` on each, which gives the
 proposition as written (the bound variables of its binders named `x`, by the instances). The
-refusals are pinned by their messages: a proposition with no rank, one whose rank is not in the
-bound (a handle), a code under a connective that codes do not have, a leaf that is neither a code
-nor a proposition, a form whose type of codes is not known or is not one, data in a universe the
-level does not quantify over, and a proposition given to a rule that takes a code.
+meaning of each form found through abbreviations: under one, under two, and under two whose inner
+one is applied to arguments, as the counter's invariants are written (`mcounterInv`,
+`ccounterInv`). The refusals are pinned by their messages: a proposition with no rank, one whose
+rank is not in the bound (a handle), a code under a connective that codes do not have, a leaf that
+is neither a code nor a proposition, a form whose type of codes is not known or is not one, data
+in a universe the level does not quantify over, and a proposition given to a rule that takes a
+code.
 
 ## Main statements
 None: the file is a test. -/
@@ -397,6 +401,316 @@ example (Q : α → Val → S.Code) (l : Loc) : inv knotN (knotInv arg Q l) ⊢ 
   itrivial
 
 end Knot
+
+/-! ## Meanings through abbreviations
+
+A code is named, and the name used in the body of another: the counter's invariant,
+`mcounterInv γ l := counterInv (mcounterAuth γ) l` (`HeapLang/Lib/Counter.lean`). The meaning of
+each form is found under one abbreviation (`sepCode A`), under two (`again (sepCode A)`, `again`
+one abbreviation more), and under two whose inner one is applied to arguments that are not
+variables (`again (sepCode (l ↦ hl_val(#0)))`); then the shape of the counter's invariant, whose
+inner abbreviation is applied to a family, and the counter's invariants themselves. -/
+
+section Abbreviations
+variable {S : Sig}
+
+/-- The code `p` under one abbreviation more. -/
+abbrev again (p : S.Code) : S.Code := p
+
+/-- The native code of a proposition, named. -/
+abbrev nativeCode (A : S.iProp) [HasRank A Rank.zero] : S.Code := code(A)
+
+/-- A pure proposition, named. -/
+abbrev pureCode (φ : Prop) : S.Code := code(⌜φ⌝)
+
+/-- A claim, named. -/
+abbrev claimCode (e : Exp) : S.Code := code(known(WP e {{ v, ⌜v = v⌝ }}))
+
+/-- An invariant, named. -/
+abbrev invCode (N : Namespace) (A : S.iProp) [HasRank A Rank.zero] : S.Code := code(inv N A)
+
+/-- A separating conjunction, named. -/
+abbrev sepCode (A : S.iProp) [HasRank A Rank.zero] : S.Code := code(A ∗ True)
+
+/-- A magic wand, named. -/
+abbrev wandCode (A : S.iProp) [HasRank A Rank.zero] : S.Code := code(A -∗ True)
+
+/-- A disjunction, named. -/
+abbrev orCode (A : S.iProp) [HasRank A Rank.zero] : S.Code := code(A ∨ True)
+
+/-- The intuitionistic modality, named. -/
+abbrev boxCode (A : S.iProp) [HasRank A Rank.zero] : S.Code := code(□ A)
+
+/-- An existential quantifier over data, named. -/
+abbrev existsCode (B : Nat → S.iProp) [∀ n, HasRank (B n) Rank.zero] : S.Code :=
+  code(∃ n : Nat, B n)
+
+/-- A universal quantifier over data, named. -/
+abbrev forallCode (B : Nat → S.iProp) [∀ n, HasRank (B n) Rank.zero] : S.Code :=
+  code(∀ n : Nat, B n)
+
+/-- An existential quantifier over a type code, named. -/
+abbrev existsTyCode (A : S.iProp) [HasRank A Rank.zero] : S.Code :=
+  code(∃ x : .carrier, ⌜x = x⌝ ∗ A)
+
+/-- A universal quantifier over a type code, named. -/
+abbrev forallTyCode (A : S.iProp) [HasRank A Rank.zero] : S.Code :=
+  code(∀ x : .carrier, ⌜x = x⌝ ∗ A)
+
+/-- A finite separating conjunction, named. -/
+abbrev listCode (xs : List Loc) : S.Code := code([∗list] k ∈ xs, k ↦ hl_val(#0))
+
+/-- A conditional, named. -/
+abbrev iteCode (b : Bool) (A : S.iProp) [HasRank A Rank.zero] : S.Code :=
+  code(if b then A else True)
+
+/-- A dependent conditional, named. -/
+abbrev diteCode (b : Bool) (A : S.iProp) [HasRank A Rank.zero] : S.Code :=
+  code(if _h : b = true then A else True)
+
+/-- The shape of the counter's invariant: a family of propositions over its value. -/
+abbrev counterCode (B : Nat → S.iProp) [∀ n, HasRank (B n) Rank.zero] (l : Loc) : S.Code :=
+  code(∃ n : Nat, B n ∗ l ↦ hl_val(#n))
+
+/-- The shape of the counter's invariant, named again at a family that is a function. -/
+abbrev boundCode (k : Nat) (l : Loc) : S.Code := counterCode (fun n => iprop(⌜k ≤ n⌝)) l
+
+variable (l : Loc) (N : Namespace) (φ : Prop) (c : Exp) (b : Bool) (xs : List Loc)
+  (A : S.iProp) [HasRank A Rank.zero] (B : Nat → S.iProp) [∀ n, HasRank (B n) Rank.zero]
+
+-- Each form under one abbreviation, under two, and under two with arguments.
+/-- info: inferInstance : Code.Means (nativeCode A) fun x => A -/
+#guard_msgs in
+#check (inferInstance : (nativeCode A).Means _)
+/-- info: inferInstance : Code.Means (again (nativeCode A)) fun x => A -/
+#guard_msgs in
+#check (inferInstance : (again (nativeCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (nativeCode (l ↦ hl_val(#0)))) fun x =>
+  l ↦ hl_val(#0)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (nativeCode (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (pureCode φ) fun x => iprop(⌜φ⌝) -/
+#guard_msgs in
+#check (inferInstance : (pureCode (S := S) φ).Means _)
+/-- info: inferInstance : Code.Means (again (pureCode φ)) fun x => iprop(⌜φ⌝) -/
+#guard_msgs in
+#check (inferInstance : (again (pureCode (S := S) φ)).Means _)
+/-- info: inferInstance : Code.Means (again (pureCode (l = l))) fun x => iprop(⌜l = l⌝) -/
+#guard_msgs in
+#check (inferInstance : (again (pureCode (S := S) (l = l))).Means _)
+/-- info: inferInstance : Code.Means (claimCode c) fun G => known[G](WP c {{ v, ⌜v = v⌝ }}) -/
+#guard_msgs in
+#check (inferInstance : (claimCode (S := S) c).Means _)
+/--
+info: inferInstance : Code.Means (again (claimCode c)) fun G =>
+  known[G](WP c {{ v, ⌜v = v⌝ }})
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (claimCode (S := S) c)).Means _)
+/--
+info: inferInstance : Code.Means (again (claimCode hl(#0))) fun G =>
+  known[G](WP hl(#0) {{ v, ⌜v = v⌝ }})
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (claimCode (S := S) hl(#0))).Means _)
+/-- info: inferInstance : Code.Means (invCode N A) fun x => inv N A -/
+#guard_msgs in
+#check (inferInstance : (invCode N A).Means _)
+/-- info: inferInstance : Code.Means (again (invCode N A)) fun x => inv N A -/
+#guard_msgs in
+#check (inferInstance : (again (invCode N A)).Means _)
+/--
+info: inferInstance : Code.Means (again (invCode N (l ↦ hl_val(#0)))) fun x =>
+  inv N (l ↦ hl_val(#0))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (invCode (S := S) N (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (sepCode A) fun G => iprop(A ∗ True) -/
+#guard_msgs in
+#check (inferInstance : (sepCode A).Means _)
+/-- info: inferInstance : Code.Means (again (sepCode A)) fun G => iprop(A ∗ True) -/
+#guard_msgs in
+#check (inferInstance : (again (sepCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (sepCode (l ↦ hl_val(#0)))) fun G =>
+  iprop(l ↦ hl_val(#0) ∗ True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (sepCode (S := S) (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (wandCode A) fun G => iprop(A -∗ True) -/
+#guard_msgs in
+#check (inferInstance : (wandCode A).Means _)
+/-- info: inferInstance : Code.Means (again (wandCode A)) fun G => iprop(A -∗ True) -/
+#guard_msgs in
+#check (inferInstance : (again (wandCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (wandCode (l ↦ hl_val(#0)))) fun G =>
+  iprop(l ↦ hl_val(#0) -∗ True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (wandCode (S := S) (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (orCode A) fun G => iprop(A ∨ True) -/
+#guard_msgs in
+#check (inferInstance : (orCode A).Means _)
+/-- info: inferInstance : Code.Means (again (orCode A)) fun G => iprop(A ∨ True) -/
+#guard_msgs in
+#check (inferInstance : (again (orCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (orCode (l ↦ hl_val(#0)))) fun G =>
+  iprop(l ↦ hl_val(#0) ∨ True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (orCode (S := S) (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (boxCode A) fun G => iprop(□ A) -/
+#guard_msgs in
+#check (inferInstance : (boxCode A).Means _)
+/-- info: inferInstance : Code.Means (again (boxCode A)) fun G => iprop(□ A) -/
+#guard_msgs in
+#check (inferInstance : (again (boxCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (boxCode (l ↦ hl_val(#0)))) fun G =>
+  iprop(□ l ↦ hl_val(#0))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (boxCode (S := S) (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (existsCode B) fun G => iprop(∃ x, B x) -/
+#guard_msgs in
+#check (inferInstance : (existsCode B).Means _)
+/-- info: inferInstance : Code.Means (again (existsCode B)) fun G => iprop(∃ x, B x) -/
+#guard_msgs in
+#check (inferInstance : (again (existsCode B)).Means _)
+/--
+info: inferInstance : Code.Means (again (existsCode fun n =>
+  l ↦ hl_val(#↑n))) fun G => iprop(∃ x, l ↦ hl_val(#↑x))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (existsCode (S := S) fun n => l ↦ hl_val(#n))).Means _)
+/-- info: inferInstance : Code.Means (forallCode B) fun G => iprop(∀ x, B x) -/
+#guard_msgs in
+#check (inferInstance : (forallCode B).Means _)
+/-- info: inferInstance : Code.Means (again (forallCode B)) fun G => iprop(∀ x, B x) -/
+#guard_msgs in
+#check (inferInstance : (again (forallCode B)).Means _)
+/--
+info: inferInstance : Code.Means (again (forallCode fun n =>
+  l ↦ hl_val(#↑n))) fun G => iprop(∀ x, l ↦ hl_val(#↑x))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (forallCode (S := S) fun n => l ↦ hl_val(#n))).Means _)
+/-- info: inferInstance : Code.Means (existsTyCode A) fun G => iprop(∃ x, ⌜x = x⌝ ∗ A) -/
+#guard_msgs in
+#check (inferInstance : (existsTyCode A).Means _)
+/-- info: inferInstance : Code.Means (again (existsTyCode A)) fun G => iprop(∃ x, ⌜x = x⌝ ∗ A) -/
+#guard_msgs in
+#check (inferInstance : (again (existsTyCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (existsTyCode (l ↦ hl_val(#0)))) fun G =>
+  iprop(∃ x, ⌜x = x⌝ ∗ l ↦ hl_val(#0))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (existsTyCode (S := S) (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (forallTyCode A) fun G => iprop(∀ x, ⌜x = x⌝ ∗ A) -/
+#guard_msgs in
+#check (inferInstance : (forallTyCode A).Means _)
+/-- info: inferInstance : Code.Means (again (forallTyCode A)) fun G => iprop(∀ x, ⌜x = x⌝ ∗ A) -/
+#guard_msgs in
+#check (inferInstance : (again (forallTyCode A)).Means _)
+/--
+info: inferInstance : Code.Means (again (forallTyCode (l ↦ hl_val(#0)))) fun G =>
+  iprop(∀ x, ⌜x = x⌝ ∗ l ↦ hl_val(#0))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (forallTyCode (S := S) (l ↦ hl_val(#0)))).Means _)
+/-- info: inferInstance : Code.Means (listCode xs) fun G => [∗list] x ∈ xs, x ↦ hl_val(#0) -/
+#guard_msgs in
+#check (inferInstance : (listCode (S := S) xs).Means _)
+/--
+info: inferInstance : Code.Means (again (listCode xs)) fun G =>
+  [∗list] x ∈ xs, x ↦ hl_val(#0)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (listCode (S := S) xs)).Means _)
+/--
+info: inferInstance : Code.Means (again (listCode [l, l])) fun G =>
+  [∗list] x ∈ [l, l], x ↦ hl_val(#0)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (listCode (S := S) [l, l])).Means _)
+/-- info: inferInstance : Code.Means (iteCode b A) fun G => if b = true then A else iprop(True) -/
+#guard_msgs in
+#check (inferInstance : (iteCode b A).Means _)
+/--
+info: inferInstance : Code.Means (again (iteCode b A)) fun G =>
+  if b = true then A else iprop(True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (iteCode b A)).Means _)
+/--
+info: inferInstance : Code.Means (again (iteCode true (l ↦ hl_val(#0)))) fun G =>
+  if true = true then l ↦ hl_val(#0) else iprop(True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (iteCode (S := S) true (l ↦ hl_val(#0)))).Means _)
+/--
+info: inferInstance : Code.Means (diteCode b A) fun G =>
+  if h : b = true then A else iprop(True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (diteCode b A).Means _)
+/--
+info: inferInstance : Code.Means (again (diteCode b A)) fun G =>
+  if h : b = true then A else iprop(True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (diteCode b A)).Means _)
+/--
+info: inferInstance : Code.Means (again (diteCode true (l ↦ hl_val(#0)))) fun G =>
+  if h : true = true then l ↦ hl_val(#0) else iprop(True)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (diteCode (S := S) true (l ↦ hl_val(#0)))).Means _)
+
+-- The shape of the counter's invariant: its inner abbreviation applied to a family.
+/-- info: inferInstance : Code.Means (counterCode B l) fun G => iprop(∃ x, B x ∗ l ↦ hl_val(#↑x)) -/
+#guard_msgs in
+#check (inferInstance : (counterCode B l).Means _)
+/--
+info: inferInstance : Code.Means (boundCode 0 l) fun G =>
+  iprop(∃ x, ⌜0 ≤ x⌝ ∗ l ↦ hl_val(#↑x))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (boundCode (S := S) 0 l).Means _)
+/--
+info: inferInstance : Code.Means (again (boundCode 0 l)) fun G =>
+  iprop(∃ x, ⌜0 ≤ x⌝ ∗ l ↦ hl_val(#↑x))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (again (boundCode (S := S) 0 l)).Means _)
+
+end Abbreviations
+
+section Counter
+variable {S : Sig} [Component (GenMap MonoNat) S.Base]
+  [Component (GenMap (FracAuth (A := Nat))) S.Base] (γ : GName) (l : Loc)
+open HeapLang.Counter (mcounterInv mcounterAuth ccounterInv ccounterAuth)
+
+-- The counter's invariants, named as Iris-Lean names them.
+/--
+info: inferInstance : Code.Means (mcounterInv γ l) fun G =>
+  iprop(∃ x, mcounterAuth γ x ∗ l ↦ hl_val(#↑x))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (mcounterInv (S := S) γ l).Means _)
+/--
+info: inferInstance : Code.Means (ccounterInv γ l) fun G =>
+  iprop(∃ x, ccounterAuth γ x ∗ l ↦ hl_val(#↑x))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (ccounterInv (S := S) γ l).Means _)
+
+end Counter
 
 /-! ## The refusals -/
 
