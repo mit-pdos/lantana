@@ -218,8 +218,8 @@ language meets `Code` first and writes no label by hand. Where to start, by what
     precondition at the full mask `NSet.univ`, the mask at which forked threads run, under every
     bound, as the section on ranks below says, and runs the program from every initial state.
     The base is the heap and any first-order ghost state (`HeapBase`). Safety is adequacy for a
-    pure postcondition (`Adequate`): no thread of a reachable pool is stuck, so progress is stated thread by thread,
-    and a value that the main thread returns satisfies the postcondition.
+    pure postcondition (`Adequate`): no thread of a reachable pool is stuck, so progress is stated
+    thread by thread, and a value that the main thread returns satisfies the postcondition.
     `Formula.Factorial.factorial_safe` (`Examples/ProgramLogic/Formula/Factorial.lean`). The
     theorems they instantiate take the decoder after a basic update, so that it may read the ghost
     names allocated at the start (`fupd_soundness_of_holds`, `pwp_adequacy`, `twp_total`;
