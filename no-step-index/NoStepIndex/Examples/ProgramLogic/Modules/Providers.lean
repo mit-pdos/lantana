@@ -63,15 +63,15 @@ theorem repeatIncBody_wp (send : Send (plain β d J) H T put) (q : Val) (l : Loc
     counterCapture H q l ⊢ plain β d J (repeatIncBody put q l) (fun _ => iprop(True)) := by
   unfold repeatIncBody
   iintro ⟨#Hq,%n,Hl⟩
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_load $$ Hl
   iintro Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_store $$ Hl
   iintro Hl
-  hl_pures
+  wp_pures
   iapply send.send q (repeatInc put) (counterArg q l)
   iframe Hq
   isplitl [Hl]
@@ -98,8 +98,8 @@ theorem throughBody_wp (call : Call (plain β d J) T) (l : Loc) (f a : Val) :
     l ↦ f ∗ T f a ⊢ plain β d J (throughBody l a) (fun _ => iprop(True)) := by
   unfold throughBody
   iintro ⟨Hl, Ht⟩
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_load $$ Hl
   iintro -
   iapply call.call f a $$ Ht

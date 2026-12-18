@@ -35,12 +35,14 @@ public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.Limits
 public import NoStepIndex.Model.Inv.Ordinals
+public import NoStepIndex.Model.Inv.ProofMode
 public import NoStepIndex.ProgramLogic.IProp
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
+public import NoStepIndex.ProgramLogic.WeakestPre.Cofix
 public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 public import NoStepIndex.ProgramLogic.WeakestPre.Call
 public import NoStepIndex.ProgramLogic.WeakestPre.Link
@@ -103,6 +105,7 @@ public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
 public import NoStepIndex.HeapLang.Reshape
 public import NoStepIndex.HeapLang.Total
+public import NoStepIndex.HeapLang.TacticLemmas
 public import NoStepIndex.HeapLang.Tactics
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy

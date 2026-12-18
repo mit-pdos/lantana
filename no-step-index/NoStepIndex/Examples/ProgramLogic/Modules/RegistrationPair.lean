@@ -72,15 +72,15 @@ theorem body_wp {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp
   · simp only [Bool.not_true, Bool.not_false] at other
     unfold body
     iintro ⟨#Hq, %n, %hn, Hl⟩
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply gwp_load $$ Hl
     iintro Hl
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply gwp_store $$ Hl
     iintro Hl
-    hl_pures
+    wp_pures
     iapply send.send q _ (arg put q l)
     iframe Hq
     isplitl [Hl]
@@ -116,14 +116,14 @@ def main : Exp :=
 /-- The program is safe at what is known. -/
 theorem main_wp : ⊢ Formula.World.theory.wp NSet.univ main (fun _ => iprop(True)) := by
   unfold main
-  hl_bind
+  wp_bind
   iapply (start Formula.World.theory).start
   iintro %q #Hq
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   iapply pwp_seq
   iapply (send Formula.World.theory).send q (member put true) (arg put q l)
   iframe Hq
@@ -134,7 +134,7 @@ theorem main_wp : ⊢ Formula.World.theory.wp NSet.univ main (fun _ => iprop(Tru
     iexists 0
     iframe Hl
     ipureintro; rfl
-  · hl_pures
+  · wp_pures
     iapply (poll Formula.World.theory).poll q $$ Hq
 
 /-- From every state no thread of the program is ever stuck (`pwp_adequacy_heap`). -/

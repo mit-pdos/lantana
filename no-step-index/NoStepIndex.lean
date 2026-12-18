@@ -43,14 +43,15 @@ public import NoStepIndex.Examples.Model.Formula.NoRewriteUnderHandle
 
 -- The examples of the program logic
 -- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return,
--- a call specification of a higher-order operation, and a client linked with a library it does
--- not see
+-- a call specification of a higher-order operation, a client linked with a library it does not
+-- see, and the tactics of the proof mode of HeapLang
 public import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 public import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 public import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
 public import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
 public import NoStepIndex.Examples.ProgramLogic.Basics.HigherOrder
 public import NoStepIndex.Examples.ProgramLogic.Basics.HiddenLibrary
+public import NoStepIndex.Examples.ProgramLogic.Basics.ProofMode
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- a callback that stores itself and a decoder with a floor that knows the same tasks,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower

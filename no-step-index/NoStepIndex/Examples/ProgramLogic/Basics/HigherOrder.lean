@@ -87,8 +87,7 @@ variable {U : Type 1 → Type 1} [InvIn GF U] {β : Bound Ordinal.{0}} {E : NSet
 theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
     ⊢ pwp β d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
   unfold incr
-  hl_pures
-  hl_value
+  wp_pures
   ipureintro; rfl
 
 /-- The callback `addTwo t` adds two, against the specification. -/
@@ -96,7 +95,7 @@ theorem addTwo_wp (t : Val) (b : Ordinal.{0}) (n m : Int) (h : n + 2 = m) :
     ⊢ pwp β d (twiceSpec t b) ⊥ E hl(v(&(addTwo t)) #n)
       (fun v => iprop(⌜v = hl_val(#m)⌝)) := by
   unfold addTwo
-  hl_pures
+  wp_pures
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists incr, hl_val(#n), E, (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)),
     (fun v => iprop(⌜v = hl_val(#((n + 1 + 1 : Int)))⌝))
@@ -130,8 +129,7 @@ theorem client_wp (t : Val) (b : Ordinal.{0}) :
   · iintro %v %rfl
     iapply addTwo_wp t b 2 4 rfl
   · iintro %v %rfl
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro; rfl
 
 /-! ## The implementation, closed -/
@@ -148,9 +146,9 @@ theorem twice_step (b : Ordinal.{0}) (E' : NSet Name) (e : Exp) (Q : Val → iPr
   obtain ⟨rfl, hE, -⟩ := hp
   iapply wpPre_wpStep
   iapply wpPre_pure_step (pure_step_app2 (fv := twice) (v₁ := f) (v₂ := a) rfl)
-  hl_norm
-  hl_pures
-  hl_bind
+  wp_expr_simp
+  wp_pures
+  wp_bind
   iapply gwp_wand
   isplitl [Ha]
   · iapply gwp_mask_mono hE $$ Ha

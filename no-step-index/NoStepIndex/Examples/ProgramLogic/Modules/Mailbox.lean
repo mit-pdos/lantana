@@ -192,15 +192,14 @@ theorem slotInv_alloc (l : Loc) :
 theorem start : Start (closedWp β) isQueue init where
   start Φ := by
     iintro HΦ
-    hl_rec
-    hl_pures
-    hl_bind
+    wp_rec
+    wp_pures
+    wp_bind
     iapply gwp_alloc
     iintro %l Hl
     imod slotInv_alloc l $$ [Hl] with #Hinv
     · ileft; iexact Hl
-    hl_pures
-    hl_value
+    wp_pures
     iapply HΦ
     imodintro
     iexists l
@@ -212,8 +211,8 @@ theorem send : Send (closedWp β) isQueue isTask put where
     iintro ⟨#Hq,Ht,HΦ⟩
     icases Hq with ⟨%l,%h,#Hinv⟩
     subst q
-    hl_rec
-    hl_pures
+    wp_rec
+    wp_pures
     imod slotInv_acc l $$ Hinv with ⟨(Hl|⟨%f',%a',Hl,-⟩),Hclose⟩
     all_goals
       iapply gwp_store $$ Hl
@@ -239,7 +238,7 @@ theorem invoke (g : Conf (HeapBase Unit) SlotGF Exp Val → WProp)
   | pump q =>
     rw [capture, func, arg]
     iintro #Hq
-    hl_rec
+    wp_rec
     iapply gwp_seq
     iapply gwp_wand (Φ := ok)
     isplitl []
@@ -249,16 +248,16 @@ theorem invoke (g : Conf (HeapBase Unit) SlotGF Exp Val → WProp)
   | counter q l =>
     rw [capture, func, arg]
     iintro ⟨#Hq,%n,Hl⟩
-    hl_rec
-    hl_pures
-    hl_bind
+    wp_rec
+    wp_pures
+    wp_bind
     iapply gwp_load $$ Hl
     iintro Hl
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply gwp_store $$ Hl
     iintro Hl
-    hl_pures
+    wp_pures
     iapply gwp_of_pwp
     iapply gwp_of_pwp_bot
     iapply send.send q (repeatInc put) (counterArg q l) ok
@@ -272,12 +271,12 @@ theorem invoke (g : Conf (HeapBase Unit) SlotGF Exp Val → WProp)
   | adapter l j ih =>
     rw [capture,func,arg]
     iintro ⟨Hl,Hj⟩
-    hl_rec
-    hl_pures
-    hl_bind
+    wp_rec
+    wp_pures
+    wp_bind
     iapply gwp_load $$ Hl
     iintro -
-    hl_pures
+    wp_pures
     iapply ih $$ Hj
 
 /-- Running a queue, by coinduction: the coinduction hypothesis is the rule for running the
@@ -294,9 +293,9 @@ theorem poll : Poll (closedWp β) isQueue run where
     iintro #Hq
     icases Hq with ⟨%l,%h,#Hinv⟩
     subst q
-    hl_rec_release
-    hl_pures
-    hl_bind
+    wp_rec
+    wp_pures
+    wp_bind
     imod slotInv_acc l $$ Hinv with ⟨(Hl|⟨%f,%a,Hl,Ht⟩),Hclose⟩
     all_goals
       iapply gwp_xchg $$ Hl
@@ -304,9 +303,8 @@ theorem poll : Poll (closedWp β) isQueue run where
       imod Hclose $$ [Hl]
       · ileft; iexact Hl
       imodintro
-      hl_pures
-    · hl_value
-      itrivial
+      wp_pures
+    · itrivial
     · icases Ht with ⟨%j,%hj,Hj⟩
       rcases hj with ⟨rfl,rfl⟩
       iapply invoke g useRun j $$ Hj

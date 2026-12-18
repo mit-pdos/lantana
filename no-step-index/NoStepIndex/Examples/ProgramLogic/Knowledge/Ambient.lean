@@ -58,8 +58,8 @@ theorem twice_spec_of (tok : Int → iProp B GF) {E' : NSet Name} (hE' : E' ⊆ 
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   unfold twice
   iintro ⟨H₁, H₂⟩
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n
   iframe H₁
@@ -94,7 +94,7 @@ def client (f : Val) : Exp := hl(v(&(twice f)) (v(&(twice f)) #0))
 theorem client_spec (f : Val) :
     ⊢ pwp β d (incrSpec f) ⊥ E (client f) (fun v => iprop(⌜v = hl_val(#4)⌝)) := by
   unfold client
-  hl_bind
+  wp_bind
   iapply gwp_wand
   isplitl []
   · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 0)
@@ -117,8 +117,7 @@ def incr : Val := hl_val(λ x, x + #1)
 theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
     ⊢ pwp β d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
   unfold incr
-  hl_pures
-  hl_value
+  wp_pures
   ipureintro
   rfl
 
@@ -132,8 +131,7 @@ theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → iProp B GF) :
   iapply wpPre_wpStep
   iapply wpPre_pure_step (e₂ := hl(#n + #1))
     purePrimStep_beta
-  hl_pures
-  hl_value
+  wp_pures
   iapply HQ
   ipureintro; rfl
 

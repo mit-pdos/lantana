@@ -65,17 +65,16 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
   iapply wpPre_wpStep
   iapply wpPre_pure_step (pure_step_app2 rfl)
   dsimp only [pwpConf, gwpConf]
-  hl_norm
-  hl_pures
+  wp_expr_simp
+  wp_pures
   by_cases hn : n = 0
   · isimp only [show decide (n = 0) = true from decide_eq_true hn]
-    hl_pures
-    hl_value
+    wp_pures
     subst hn
     rw [h0]
     iexact HΦ
   · isimp only [show decide (n = 0) = false from decide_eq_false hn]
-    hl_pures
+    wp_pures
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
     iframe Htok

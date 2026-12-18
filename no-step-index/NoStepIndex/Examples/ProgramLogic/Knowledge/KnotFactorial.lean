@@ -136,28 +136,26 @@ heap cell holds (`Claims.gwp_run`). -/
 theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
   refine factClaims.known_intro_pure_step
     purePrimStep_beta fun G _ => ?_
-  hl_norm
   iintro #Hinv
+  wp_expr_simp
   cases n with
   | zero =>
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro
     rfl
   | succ k =>
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply gwp_load_cell $$ Hinv
     iintro %f' #Hf'
-    hl_bind
+    wp_bind
     iapply factClaims.gwp_run (c := (f', k)) CallSpec.le_union_left
       subset_refl rfl
     isplitl []
     · iapply Hf'
     iintro %v %hv
     subst hv
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
@@ -170,9 +168,9 @@ the heap cell and called, it diverges. -/
 theorem knot_isFact : cellInv N r l ⊢ isFact r (knot l) n := by
   refine factClaims.known_intro_pure_step
     purePrimStep_beta fun G _ => ?_
-  hl_norm
   iintro #Hinv
-  hl_bind
+  wp_expr_simp
+  wp_bind
   iapply gwp_load_cell $$ Hinv
   iintro %f' #Hf'
   iapply factClaims.gwp_run_post (c := (f', n)) CallSpec.le_union_left
@@ -192,22 +190,22 @@ the heap cell, known under the bound `.rank (Rank.succ r)`, runs under the top
 theorem main_pwp (hN : PredInfinite (· ∈ N)) :
     ⊢ pwp ⊤ (factDec r) ∅ ⊥ NSet.univ main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   rw [← fact_def]
   iapply gwp_store $$ Hl
   iintro Hl
-  hl_pures
+  wp_pures
   imod cellInv_alloc_self (G := factKnow r) (N := N) (r := r) hN $$ [Hl] with #Hinv
   · iframe Hl
     iintro #Hinv
     imodintro
     iintro %n
     iapply fact_isFact $$ Hinv
-  hl_bind
+  wp_bind
   iapply gwp_load_cell $$ Hinv
   iintro %f #Hf
   iapply gwp_wand
@@ -270,27 +268,25 @@ theorem twp_load_cell {G : Val × Nat → WProp} [RankIn r β] {Φ : Val → WPr
 theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
   refine Claims.tknown_intro fun G _ hrun => ?_
   iintro #Hinv
-  hl_rec
+  wp_rec
   cases n with
   | zero =>
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro
     rfl
   | succ k =>
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply twp_load_cell $$ Hinv
     iintro %f' #Hf'
-    hl_bind
+    wp_bind
     iapply twp_wand
     isplitl []
     · iapply hrun (f', k) (Nat.lt_succ_self k)
       iapply Hf'
     iintro %v %hv
     subst hv
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
@@ -301,22 +297,22 @@ theorem main_twp (hN : PredInfinite (· ∈ N)) :
     ⊢ twp ⊤ (factDecT r) NSet.univ main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
-  hl_bind
+  wp_bind
   iapply twp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   rw [← fact_def]
   iapply twp_store $$ Hl
   iintro Hl
-  hl_pures
+  wp_pures
   imod cellInv_alloc_self (G := factKnowT r) (N := N) (r := r) hN $$ [Hl] with #Hinv
   · iframe Hl
     iintro #Hinv
     imodintro
     iintro %n
     iapply fact_isFactT $$ Hinv
-  hl_bind
+  wp_bind
   iapply twp_load_cell $$ Hinv
   iintro %f #Hf
   iapply twp_wand

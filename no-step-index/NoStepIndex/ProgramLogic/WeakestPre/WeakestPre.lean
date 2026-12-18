@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
+public import NoStepIndex.Model.Inv.ProofMode
 
 /-! # The weakest precondition
 
@@ -24,7 +25,8 @@ adequacy and the rule of atomic expressions follow. See `docs/consistent-knowled
 
 ## Main statements
 
-`gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic` -/
+`gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic`,
+`elimAcc_gwp_atomic` -/
 
 @[expose] public noncomputable section
 
@@ -410,6 +412,34 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : iProp B GF) :
   elim_modal h := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans
       (by haveI := h; exact gwp_atomic)
+
+/-- `iinv` in a `gwp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
+is opened around the expression, as Iris's `elim_acc_wp_atomic`. The goal becomes the weakest
+precondition against `∅` at the empty hypothesis at `E₂`, whose postcondition gives back the
+accessor's `β' x` (and its `mγ x`). -/
+instance elimAcc_gwp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
+    ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
+      (gwp β d J r g E₁ e Φ)
+      (fun x => pwp β d ∅ ⊥ E₂ e fun v => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? Φ v))) where
+  elim_acc h := by
+    haveI := h
+    simp only [accessor, BIBase.wandM]
+    iintro Hinner Hacc
+    iapply gwp_atomic
+    imod Hacc with ⟨%x, Hα, Hclose⟩
+    imodintro
+    iapply pwp_wand
+    isplitl [Hinner Hα]
+    · iapply Hinner $$ %x Hα
+    iintro %v H
+    imod H with ⟨Hβ, HΦ⟩
+    imod Hclose $$ Hβ with Hγ
+    imodintro
+    cases (mγ x) with
+    | none => iexact HΦ
+    | some p =>
+      dsimp only [Option.getD]
+      iapply HΦ $$ Hγ
 
 end emptyCallSpec
 

@@ -125,7 +125,7 @@ theorem gwp_run_cell_of {G : Val → WProp} [RankIn r β] {J : CallSpec Base Cel
     cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
       (fun _ => iprop(True)) := by
   iintro #Hinv
-  hl_bind
+  wp_bind
   imod cellInv_acc (D := cellInterp G) (NSet.subset_univ N) $$ Hinv with ⟨⟨%t, Hl, #Ht⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -224,20 +224,20 @@ def main : Exp := hl(let l := ref(v(&skip)); l ← (λ _, (!l) #()); (!l) #())
 theorem main_pwp (hN : PredInfinite (· ∈ N)) :
     ⊢ pwp ⊤ (taskDec r) ∅ ⊥ NSet.univ main (fun _ => iprop(True)) := by
   unfold main
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod cellInv_alloc_task (N := N) (r := r) hN $$ [Hl] with #Hinv
   · iframe Hl
     imodintro
     iapply skip_isTask
-  hl_bind
+  wp_bind
   rw [← knot_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
     iapply knot_isTask $$ Hinv
-  hl_pures
+  wp_pures
   iapply run_cell_pwp $$ Hinv
 
 /-- From every state, no thread of `main` gets stuck (`pwp_adequacy_heap`, with the heap cell at
@@ -259,20 +259,20 @@ theorem storerHyp_pwp [RankIn r β] (a : Conf Base CellGF Exp Val) :
     storerHyp N r l a ⊢ pwpConf β (taskDec r) ∅ (storerHyp N r l) a := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
-  hl_rec_release
-  hl_pures
-  hl_bind
+  wp_rec
+  wp_pures
+  wp_bind
   rw [← storeSelf_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
     iapply storeSelf_isTask $$ Hinv
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   rw [← knot_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
     iapply knot_isTask $$ Hinv
-  hl_pures
+  wp_pures
   iapply gwp_base
   isplitr
   · ipureintro; rfl
@@ -297,18 +297,18 @@ mask. -/
 theorem mainPar_pwp (hN : PredInfinite (· ∈ N)) :
     ⊢ pwp ⊤ (taskDec r) ∅ ⊥ NSet.univ mainPar (fun _ => iprop(True)) := by
   unfold mainPar
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod cellInv_alloc_task (N := N) (r := r) hN $$ [Hl] with #Hinv
   · iframe Hl
     imodintro
     iapply skip_isTask
-  hl_bind
+  wp_bind
   iapply gwp_fork
   · iapply storer_pwp $$ Hinv
-  · hl_pures
+  · wp_pures
     iapply run_cell_pwp $$ Hinv
 
 /-- From every state, however the storer and the reader interleave, no thread gets stuck

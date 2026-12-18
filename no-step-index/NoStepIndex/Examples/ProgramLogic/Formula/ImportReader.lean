@@ -101,7 +101,7 @@ theorem readerCellInv_alloc (l : Loc) (f : Val) :
 
 theorem readerCellInv_wp (l : Loc) : readerCellInv l ⊢ wp1 hl((!#l) #()) ok := by
   iintro #H
-  hl_bind
+  wp_bind
   imod (readerCellCode l).handle_acc (theory1 ∅).known (NSet.subset_univ _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
@@ -130,14 +130,14 @@ def main : Exp := hl(let x := ref(#42); let y := ref(λ _, !x); (!y) #())
 
 theorem main_wp : ⊢ wp1 main ok := by
   unfold main
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_alloc
   iintro %l' Hl'
-  hl_pures
+  wp_pures
   imod cellInv_alloc_above l $$ Hl with #H
   have provider : cellInv U l ⊢ wp NSet.univ hl(v(&hl_val(λ _, !#l)) #()) ok :=
     PrivateReader.read (level.interp World.known) l

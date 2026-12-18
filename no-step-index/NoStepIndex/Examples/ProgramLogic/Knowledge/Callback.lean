@@ -157,7 +157,7 @@ theorem run_cell [RankIn r β] :
     handle (B := B) r l ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl((!#l) #())
       (fun _ => iprop(True)) := by
   iintro #H
-  hl_bind
+  wp_bind
   imod handle_acc (G := isTask r) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -174,7 +174,7 @@ theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
   refine tasks.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     purePrimStep_beta fun G _ hself => ?_
   iintro #H
-  hl_bind
+  wp_bind
   imod handle_acc (G := G) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
   iintro Hl
@@ -195,18 +195,18 @@ theorem skip_isTask : ⊢ isTask (B := B) r skip :=
 theorem demo_pwp :
     ⊢ pwp ⊤ (dec (taskInterp (B := B) r)) ∅ ⊥ NSet.univ demo (fun _ => iprop(True)) := by
   unfold demo
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pure
-  hl_pure
+  wp_pure
+  wp_pure
   imod handle_alloc (r := r) (G := isTask r) $$ [Hl] with #H
   · iexists skip
     iframe Hl
     imodintro
     iapply skip_isTask
   iapply pwp_seq
-  hl_pure
+  wp_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   iapply gwp_wand
   isplitl []

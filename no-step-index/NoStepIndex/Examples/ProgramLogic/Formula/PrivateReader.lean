@@ -68,7 +68,7 @@ theorem read :
       pwp β (dec D) ∅ ⊥ NSet.univ (readCall l) (fun v => iprop(⌜Answer v⌝)) := by
   unfold readCall
   iintro #H
-  hl_rec
+  wp_rec
   imod invP_acc (P := body U l) (NSet.subset_univ _) $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx

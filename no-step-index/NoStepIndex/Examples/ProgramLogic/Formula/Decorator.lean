@@ -171,13 +171,12 @@ theorem returned_known (f : Val) :
   refine theory.known_intro_pure_step (e' := hl(v(&f) #(); #42))
     purePrimStep_beta fun G hG => ?_
   iintro Hf
-  hl_bind
+  wp_bind
   iapply pwp_of_callClaim_wand (p := fun _ => Code.pure True) subset_refl rfl
   isplitl [Hf]
   · iapply hG.known_le $$ Hf
   iintro %v -
-  hl_pures
-  hl_value
+  wp_pures
   ipureintro
   rfl
 
@@ -186,8 +185,7 @@ theorem decorated_known (f : Val) :
   refine theory.known_intro_pure_step (e' := hl(λ _, v(&f) #(); #42))
     purePrimStep_beta fun G hG => ?_
   iintro H
-  hl_pures
-  hl_value
+  wp_pures
   iapply (returned_known f).trans (hG.known_le _) $$ H
 
 theorem contract_decorate : ⊢ contract decorate World.known := by

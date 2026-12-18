@@ -62,7 +62,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
     (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp NSet.univ hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
-  hl_bind
+  wp_bind
   imod (cell l).handle_acc (theoryAt (ambient f)).known (NSet.subset_univ _) $$ H
     with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
   iapply gwp_load $$ Hl
@@ -109,10 +109,10 @@ theorem main_wp (f : Val) :
     ⊢ (theory1 (ambient f)).wp NSet.univ (main f)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   unfold main
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod cell_alloc_above f l $$ Hl with #H
   iapply gwp_wand
   isplitl []

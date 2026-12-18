@@ -83,15 +83,15 @@ theorem counter_spec [RankIn ω β] {N N' : NSet Name} (hN : PredInfinite (· �
     ⊢ (pwp β (dec D) ∅ ⊥ NSet.univ counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
   unfold counter
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod mark_alloc hN' 0 with #Hm0
   imod invP_alloc (P := counterBody N' l) hN $$ [Hl] with #Hinv
   · iexists 0
     iframe Hl Hm0
-  hl_bind
+  wp_bind
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
@@ -100,7 +100,7 @@ theorem counter_spec [RankIn ω β] {N N' : NSet Name} (hN : PredInfinite (· �
   · iexists 1
     iframe Hl Hm1
   imodintro
-  hl_pures
+  wp_pures
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl

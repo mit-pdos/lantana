@@ -51,17 +51,16 @@ theorem count_spec (tok : Int → iProp B GF) (f : Val) {J : CallSpec B GF Exp V
   iapply wpPre_wpStep
   iapply wpPre_pure_step (pure_step_app2 (fv := count) (v₁ := f) (v₂ := hl_val(#n)) rfl)
   dsimp only [pwpConf, gwpConf]
-  hl_norm
-  hl_pures
+  wp_expr_simp
+  wp_pures
   by_cases hn : n = 0
   · isimp only [show decide (n = 0) = true from decide_eq_true hn]
-    hl_pures
-    hl_value
+    wp_pures
     subst hn
     iexact HΦ
   · isimp only [show decide (n = 0) = false from decide_eq_false hn]
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
     iframe Htok
@@ -69,8 +68,7 @@ theorem count_spec (tok : Int → iProp B GF) (f : Val) {J : CallSpec B GF Exp V
     · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
       subst hv
-      hl_pures
-      hl_value
+      wp_pures
       rw [Int.sub_add_cancel]
       iexact HΦ
 

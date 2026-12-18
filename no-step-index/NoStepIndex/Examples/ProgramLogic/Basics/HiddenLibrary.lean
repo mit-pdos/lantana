@@ -78,17 +78,17 @@ theorem client_spec {β : Bound Ordinal.{0}} {E : NSet Name}
     {d : Label Ordinal.{0} B GF U → iProp B GF} (c : Val) :
     ⊢ pwp β d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
-  hl_rec
+  wp_rec
   iapply pwp_seq
   iapply CallSpec.gwp_call_le CallSpec.le_union_left
   isplitr
   · ipureintro; rfl
-  hl_pures
+  wp_pures
   iapply pwp_seq
   iapply CallSpec.gwp_call_le CallSpec.le_union_left
   isplitr
   · ipureintro; rfl
-  hl_pures
+  wp_pures
   iapply CallSpec.gwp_call_le CallSpec.le_union_right
   isplitr
   · ipureintro; rfl
@@ -138,20 +138,17 @@ theorem counter_step {E : NSet Name}
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep
-    iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1))
-      purePrimStep_beta
-    hl_bind
-    imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
-    iapply gwp_load $$ Hl
-    iintro Hl
+    iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1)) purePrimStep_beta
+    wp_bind (!_)
+    iinv HI with ⟨%n, Hl⟩ Hclose
+    wp_load
     imod Hclose $$ [Hl]
     · iexists n
       iexact Hl
     imodintro
-    hl_pures
-    imod invP_acc hE $$ HI with ⟨⟨%m, Hl⟩, Hclose⟩
-    iapply gwp_store $$ Hl
-    iintro Hl
+    wp_pures
+    iinv HI with ⟨%m, Hl⟩ Hclose
+    wp_store
     imod Hclose $$ [Hl]
     · iexists n + 1
       rw [Int.natCast_add, Int.natCast_one]
@@ -160,11 +157,9 @@ theorem counter_step {E : NSet Name}
     iexact HQ
   · subst he
     iapply wpPre_wpStep
-    iapply wpPre_pure_step (e₂ := hl(!#l))
-      purePrimStep_beta
-    imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
-    iapply gwp_load $$ Hl
-    iintro Hl
+    iapply wpPre_pure_step (e₂ := hl(!#l)) purePrimStep_beta
+    iinv HI with ⟨%n, Hl⟩ Hclose
+    wp_load
     imod Hclose $$ [Hl]
     · iexists n
       iexact Hl
@@ -183,10 +178,8 @@ theorem main_closed :
     ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   unfold main
-  hl_bind
-  iapply gwp_alloc
-  iintro %l Hl
-  hl_pures
+  wp_alloc l with Hl
+  wp_pures
   imod invP_alloc (P := counterBody l) libNames_infinite $$ [Hl] with #HI
   · iexists 0
     iexact Hl

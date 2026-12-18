@@ -69,7 +69,7 @@ theorem exchange_known (l : Loc) :
   refine T.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     purePrimStep_beta fun G _ hself => ?_
   iintro #H
-  hl_bind
+  wp_bind
   imod (taskCell L l).handle_acc G (NSet.subset_univ _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
@@ -100,7 +100,7 @@ theorem run_cell (l : Loc) :
     (taskCell L l).handle NSet.univ ⊢
       T.wp NSet.univ hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #H
-  hl_bind
+  wp_bind
   imod (taskCell L l).handle_acc T.known (NSet.subset_univ _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
@@ -117,11 +117,11 @@ theorem run_cell (l : Loc) :
 include Ops in
 theorem demo_closed : ⊢ T.wp NSet.univ demo (fun _ => iprop(True)) := by
   unfold demo
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pure
-  hl_pure
+  wp_pure
+  wp_pure
   imod (taskCell L l).handle_alloc T.known NSet.predInfinite_univ $$ [Hl] with #H
   · iexists skip
     isplitl [Hl]
@@ -130,7 +130,7 @@ theorem demo_closed : ⊢ T.wp NSet.univ demo (fun _ => iprop(True)) := by
       iintro %a
       iapply skip_known L T
   iapply pwp_seq
-  hl_pure
+  wp_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   iapply gwp_wand
   isplitl []
