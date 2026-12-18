@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13853 |
-| the examples | 77 | 10606 |
+| the examples | 77 | 10588 |
 | marked ★ | 29 | 5918 |
 
 ## How to check
@@ -299,7 +299,7 @@ Each file tests one mechanism; a closed program ends in a theorem of safety, ter
 result. `Examples/Model/` reaches no language. The two directories `Foundations/` use each
 foundation alone, then both.
 
-### `Examples/Model/Ranks/` (3 files, 374 lines)
+### `Examples/Model/Ranks/` (3 files, 356 lines)
 
 The naturals as ranks, the limit rank ω of the ordinals, and rank inference in `example`s.
 
@@ -307,7 +307,7 @@ The naturals as ranks, the limit rank ω of the ordinals, and rank inference in 
 |---|---|---|
 | `Naturals.lean` | 37 | The natural numbers as ranks, for the examples that need no limit rank, with rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`). Its instances keep the namespaces of their classes. |
 | `Omega.lean` | 37 | The limit rank ω of the ordinals: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), which instance search cannot find. |
-| `RankInference.lean` | 300 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
+| `RankInference.lean` | 282 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
 ### `Examples/Model/Ghost/` (4 files, 614 lines)
 
