@@ -3,13 +3,13 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Formula.Client
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
 
-/-! # The callback at the world of the calls alone and at the world of two libraries
+/-! # The callback at the world of two libraries
 
 The callback of `Examples/ProgramLogic/Formula/Client.lean`, proved once over every theory with the
-calls installed, at the world of the calls alone (`Examples/ProgramLogic/Formula/World.lean`) and
-at the world that also has the stored updates (`Examples/ProgramLogic/Formula/MixedWorld.lean`):
-the same proof term at both, which never mentions the stored updates. See
-`docs/two-foundations.md` §5. -/
+calls installed, at the world that also has the stored updates
+(`Examples/ProgramLogic/Formula/MixedWorld.lean`), by the proof terms that
+`Examples/ProgramLogic/Formula/Link.lean` uses at the world of the calls alone: they never mention
+the stored updates. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -21,21 +21,11 @@ open Formula.World (full)
 
 namespace Formula.MixedLink
 
-/-- The callback is a known task at the world of the calls alone. -/
-example (l : Loc) :
-    (Client.taskCell World.level full l).handle NSet.univ ⊢
-      World.known (Client.unitClaim World.level full (exchange l) ()) :=
-  Client.exchange_known World.level full World.theory rfl l
-
 /-- The callback is a known task at the world of the two libraries. -/
 example (l : Loc) :
     (Client.taskCell MixedWorld.level full l).handle NSet.univ ⊢
       MixedWorld.known (Client.unitClaim MixedWorld.level full (exchange l) ()) :=
   Client.exchange_known MixedWorld.level full MixedWorld.theory rfl l
-
-/-- The program is safe from the empty heap at the world of the calls alone. -/
-example : Client.Safe :=
-  Client.exchange_safe World.level full World.theory rfl
 
 /-- The program is safe from the empty heap at the world of the two libraries. -/
 example : Client.Safe :=
