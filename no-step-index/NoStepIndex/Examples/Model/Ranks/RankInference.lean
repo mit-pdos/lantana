@@ -3,6 +3,7 @@ module
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Ranks.Omega
 public import NoStepIndex.Model.Inv.Limits
+public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # Rank inference
 
@@ -294,15 +295,15 @@ open Ordinals Ordinals.Ordinal
 example : RankIn (ω : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
 example : RankIn (ω : Ordinal.{0}) (.rank (Rank.succ (Rank.succ ω))) := inferInstance
 
-/-- A finite rank is not found below `ω` by instance search, as with `HasRank`; a proof gives the
-comparison as a local instance. -/
-example : True := by
-  fail_if_success have : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) := inferInstance
-  trivial
+/-- A finite rank is in the bound of `ω`, whether it is written `ofNat n`, as a numeral or as a
+successor: instance search reads it as a natural number (`Model/Inv/Ordinals.lean`). -/
+example : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) := inferInstance
+example : RankIn (2 : Ordinal.{0}) (.rank ω) := inferInstance
+example : RankIn (Rank.succ (Rank.succ Rank.zero) : Ordinal.{0}) (.rank ω) := inferInstance
 
-example : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) :=
-  have : RankLe (Rank.succ (ofNat 2 : Ordinal.{0})) ω := ⟨Rank.succ_le_of_lt (ofNat_lt_omega 2)⟩
-  inferInstance
+/-- Two numerals compare, and a rank written as a successor is computed as its numeral. -/
+example : RankLe (3 : Ordinal.{0}) 6 := inferInstance
+example : RankEq (Rank.succ (2 : Ordinal.{0})) 3 := inferInstance
 
 end
 

@@ -16,11 +16,13 @@
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
-#   R1  No module of Model/ or Lib/ reaches a module of ProgramLogic/ or HeapLang/, nor
-#       Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model may use Lib/; no
-#       module of Model/ or ProgramLogic/ reaches a module of Lib/.
+#   R1  No module of Model/ or Lib/ reaches a module of a subdirectory of ProgramLogic/ or of
+#       HeapLang/, nor Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model
+#       may use Lib/; no module of Model/ or ProgramLogic/ reaches a module of Lib/.  The one
+#       module of ProgramLogic/ itself, ProgramLogic/IProp.lean, is the propositions that
+#       ProgramLogic/, Lib/ and HeapLang/ are stated at: Lib/ reaches it, Model/ does not.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
-#       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
+#       of a subdirectory of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.

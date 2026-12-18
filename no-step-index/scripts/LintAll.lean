@@ -22,16 +22,24 @@ def linters : List Name :=
   [`unusedArguments, `docBlame, `checkType, `synTaut, `unusedHavesSuffices, `impossibleInstance,
     `nonClassInstance]
 
-/-- The findings that stay, as (linter, declaration). Each of these definitions takes an instance
+/-- The findings that stay, as (linter, declaration). Each of these declarations takes an instance
 that its body does not use: an instance of `HasRank`, which is how the rank `r` of the stored
-proposition is found, or an installation of the calls (`Formula.Calls`), which is how the ambient
-call specification and the types of the calls are found. -/
+proposition is found; an installation of the calls (`Formula.Calls`), which is how the ambient
+call specification and the types of the calls are found; or a declaration of a library
+(`Formula.AlgebraFor`, `Formula.ValidityFor` and the families found from them), which is how the
+algebras of a level and the validities of a theory are found from the signatures. -/
 def expected : List (Name × Name) :=
   [(`unusedArguments, ``NoStepIndex.invP),
     (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mutablePropAuth),
     (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mutableProp),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.wpAt),
-    (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns)]
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns),
+    (`unusedArguments, ``NoStepIndex.Formula.AlgebrasFor.single),
+    (`unusedArguments, ``NoStepIndex.Formula.AlgebrasFor.sum),
+    (`unusedArguments, ``NoStepIndex.Formula.ValiditiesFor.single),
+    (`unusedArguments, ``NoStepIndex.Formula.ValiditiesFor.sum),
+    (`unusedArguments, ``NoStepIndex.Formula.Level.declared),
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.declared)]
 
 run_cmd do
   let env ← getEnv

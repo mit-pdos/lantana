@@ -32,6 +32,7 @@ public import NoStepIndex.Examples.Model.Ranks.RankInference
 -- Formula: the formula layer at small worlds with no program: two toy validities, the stored
 -- updates alone and their limit, a third party's library of claims beside them, and no rewriting
 -- under a handle
+public import NoStepIndex.Examples.Model.Formula.Sums
 public import NoStepIndex.Examples.Model.Formula.TruthLibrary
 public import NoStepIndex.Examples.Model.Formula.SmallWorlds
 public import NoStepIndex.Examples.Model.Formula.UpdateWorld
