@@ -143,8 +143,7 @@ theorem main_wp : ⊢ wp1 main ok := by
   iapply gwp_alloc
   iintro %l' Hl'
   hl_pures
-  imod cellInv_alloc_above l $$ [Hl] with #H
-  · iexact Hl
+  imod cellInv_alloc_above l $$ Hl with #H
   have provider : cellInv U l ⊢ wp full hl(v(&hl_val(λ _, !#l)) #()) ok :=
     PrivateReader.read (level.interp World.known) l
   imod readerCellInv_alloc l' hl_val(λ _, !#l) $$ [Hl'] with #Hr

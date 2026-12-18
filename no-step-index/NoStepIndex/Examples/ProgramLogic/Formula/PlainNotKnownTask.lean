@@ -52,8 +52,7 @@ theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
   imod L.inv_acc x G (L.nspace_subset_domain _) $$ Hi with ⟨HK, Hclose⟩
   rw [hx]
   icases HK with #HK
-  imod Hclose $$ [] with -
-  · iexact HK
+  imod Hclose $$ HK with -
   imodintro
   iapply use $$ HK
 
@@ -107,8 +106,7 @@ theorem known_of_boxInv_fupd (a : CallClaim) :
       fupd domain (level.dec World.known) domain domain (World.known a) := by
   iintro #Hi
   imod (boxCode a).handle_acc World.known (level.nspace_subset_domain _) $$ Hi with ⟨#HK, Hclose⟩
-  imod Hclose $$ [] with -
-  · iexact HK
+  imod Hclose $$ HK with -
   imodintro
   iexact HK
 
