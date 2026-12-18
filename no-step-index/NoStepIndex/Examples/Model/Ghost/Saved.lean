@@ -122,8 +122,7 @@ theorem mutableProp_agree [HasRank P r] [HasRank Q s] :
     mutablePropAuth P ∗ mutableProp Q ⊢ ⌜P = Q⌝ := by
   unfold mutablePropAuth mutableProp
   iintro ⟨⟨%γ, Ha, H⟩, ⟨%γ', Hf, H'⟩⟩
-  ihave %e := ptr_agree $$ [Ha Hf]
-  · iframe Ha Hf
+  ihave %e := ptr_agree $$ [$Ha $Hf]
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
   iapply savedProp_agree
   iframe H H'
@@ -132,12 +131,10 @@ theorem mutableProp_update [HasRank P r] [HasRank Q s] [HasRank R t] :
     mutablePropAuth P ∗ mutableProp Q ⊢ |==> (mutablePropAuth R ∗ mutableProp R) := by
   unfold mutablePropAuth mutableProp
   iintro ⟨⟨%γ, Ha, _⟩, ⟨%γ', Hf, _⟩⟩
-  ihave %e := ptr_agree $$ [Ha Hf]
-  · iframe Ha Hf
+  ihave %e := ptr_agree $$ [$Ha $Hf]
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := R) with ⟨%γ'', #H⟩
-  imod ptr_update (r, γ) (t, γ'') $$ [Ha Hf] with ⟨Ha, Hf⟩
-  · iframe Ha Hf
+  imod ptr_update (r, γ) (t, γ'') $$ [$Ha $Hf] with ⟨Ha, Hf⟩
   imodintro
   isplitl [Ha]
   · iexists γ''
@@ -162,10 +159,8 @@ example (N : NSet Name) (P R : WProp Nat) [HasRank P 2] [HasRank R 2] :
   iintro ⟨#Hinv, Hf⟩
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
-  ihave %e := mutableProp_agree $$ [Ha Hf]
-  · iframe Ha Hf
-  imod mutableProp_update $$ [Ha Hf] with ⟨Ha, Hf⟩
-  · iframe Ha Hf
+  ihave %e := mutableProp_agree $$ [$Ha $Hf]
+  imod mutableProp_update $$ [$Ha $Hf] with ⟨Ha, Hf⟩
   imod Hclose $$ [Ha]
   · iexists ⟨R, HasRank.fits⟩
     iexact Ha

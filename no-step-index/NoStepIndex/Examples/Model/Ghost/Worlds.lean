@@ -71,8 +71,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
     with ⟨%γ, #Hs⟩
   imod invP_alloc
     (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
-    infinite_even (nspace_subset_below (by decide)) $$ [] with #Hinv
-  · iexact Hs
+    infinite_even (nspace_subset_below (by decide)) $$ Hs with #Hinv
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
   ihave %_ := savedProp_agree $$ [$Hs' $Hs]

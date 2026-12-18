@@ -42,16 +42,14 @@ example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc hN (nspace_subset_below (by decide)) $$ HP with #Hi
   imod invP_alloc (P := iprop(invP N P ∗ Q)) hN' (nspace_subset_below (by decide))
-    $$ [HQ] with #Ho
-  · iframe Hi HQ
+    $$ [$Hi $HQ] with #Ho
   imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below_diff (by decide) (by decide)) $$ Hi' with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
-  imod Hclose $$ [HQ]
-  · iframe Hi HQ
+  imod Hclose $$ [$Hi $HQ]
   imodintro
   iexact HR
 
@@ -109,8 +107,7 @@ example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc hN (nspace_subset_below hω) $$ HP with #Hi
   imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hN'
-    (nspace_subset_below ht) $$ [HQ] with #Ho
-  · iframe Hi HQ
+    (nspace_subset_below ht) $$ [$Hi $HQ] with #Ho
   imod invP_acc (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
   imod invP_acc (nspace_subset_below hω) (NSet.subset_diff_of_disjoint
@@ -118,8 +115,7 @@ example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
     with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
-  imod Hclose $$ [HQ]
-  · iframe Hi HQ
+  imod Hclose $$ [$Hi $HQ]
   imodintro
   iexact HR
 
