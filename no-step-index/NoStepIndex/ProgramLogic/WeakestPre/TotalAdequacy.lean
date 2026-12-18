@@ -13,7 +13,7 @@ under a masked update (`twptp_total`). The pure fact is extracted for all the su
 configuration at once (`fupd_pure_forall`). The threads run at the full mask `NSet.univ`, the
 forked ones as the main one. From a premise initial under the bound `β` with every name enabled
 (`Initial`, `Model/Inv/Soundness.lean`), a total weakest precondition under `β` at the full mask
-terminates (`twp_total`), under every bound. -/
+terminates (`twp_total`). -/
 
 @[expose] public noncomputable section
 

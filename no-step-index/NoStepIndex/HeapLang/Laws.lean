@@ -9,9 +9,9 @@ The laws of the heap and of fork, at the tower's logic with the heap interface
 `HeapG (IProp I B GF) Loc (Option Val)`, proved once for any pre-fixed point of the step functional
 (`wpPre_fold_*`) and stated for `gwp` under every bound `β` at every decoder `d`, at any call
 specification and at all hypotheses, which they keep, in the form
-`⊢ P -∗ (Q -∗ Φ v) -∗ gwp β d J r g E e Φ`. No law has a later. The laws that
-only read the cell take any fraction of it; the others take the whole points-to assertion. A forked
-thread runs at the full mask `NSet.univ`. The same laws for `twp` are in `HeapLang/Total.lean`. -/
+`⊢ P -∗ (Q -∗ Φ v) -∗ gwp β d J r g E e Φ`. No law has a later. The laws that only read the
+location take any fraction of it; the others take the whole points-to assertion. A forked thread
+runs at the full mask `NSet.univ`. The same laws for `twp` are in `HeapLang/Total.lean`. -/
 
 @[expose] public section
 

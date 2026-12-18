@@ -7,13 +7,13 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 /-! # The rank of a weakest precondition
 
 The weakest preconditions of `ProgramLogic/WeakestPre/` under the bound `.rank b` fit at `b` at
-every mask, as the enabled tokens are kept at the rank zero and world satisfaction over the cells
-of rank below `b` fits at `b` (`fits_wsat`, `Model/Inv/Fits.lean`): they can be stored in an
-invariant at `b` or above, and are used under every larger bound (`gwp_mono_bound`,
-`pwp_mono_bound`, `ProgramLogic/WeakestPre/Simulation.lean`). A call specification preserves
-fitting at `b` (`CallSpec.PreservesFits`) when, for a family that fits, its calls whose
-postcondition fits at `b` fit; the step functional and one step against such a call specification
-preserve the families that fit. At the empty hypothesis `pwp` is the greatest fixed point of its
+every mask, as the enabled tokens are kept at the rank zero and world satisfaction under the bound
+`.rank b` fits at `b` (`fits_wsat`, `Model/Inv/Fits.lean`): they can be stored in an invariant at
+`b` or above, and are used under every larger bound (`gwp_mono_bound`, `pwp_mono_bound`,
+`ProgramLogic/WeakestPre/Simulation.lean`). A call specification preserves fitting at `b`
+(`CallSpec.PreservesFits`) when, for a family that fits, its calls whose postcondition fits at `b`
+fit; the step functional and one step against such a call specification preserve the families that
+fit. At the empty hypothesis `pwp` is the greatest fixed point of its
 step and so fits (`fits_pwp`); at another hypothesis its closure quantifies over intermediate
 postconditions, which need not fit. Rank inference (`HasRank`) gives a weakest precondition under
 `.rank b` the maximum of `b`, of the rank of the program parameters (`ProgramRank`) and of the rank

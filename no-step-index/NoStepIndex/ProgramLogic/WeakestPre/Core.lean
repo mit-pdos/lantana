@@ -10,14 +10,13 @@ The step functional `wpPre β d` of the weakest precondition under the bound `β
 `d`: the step functional of Iris's weakest precondition with every later modality dropped, whose
 masked updates are under `β` (`fupd`, `Model/Inv/FUpd.lean`). The logic is the tower's,
 `IProp I B GF`, with the ghost state of invariants (`InvIn GF U`); the configurations (`Conf`) and
-the program parameters (`ProgramG`) are data over any logic. The weakest preconditions `gwp`
-(`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
+the program parameters (`ProgramG`) are data, with the logic as a parameter. The weakest
+preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
-fixed point or pre-fixed point hold of both.
-Guarded recursion and Löb induction become the Knaster–Tarski principles of
-`Model/Order/Lattice.lean`: induction for `twp`, coinduction for `gwp`. A mask is a set of names
-and the full mask is `NSet.univ` under every bound: a forked thread runs at the full mask, as in
-Iris. The languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
+fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
+Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for
+`gwp`. A mask is a set of names and the full mask is `NSet.univ` under every bound: a forked thread
+runs at the full mask, as in Iris. The languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
 
 @[expose] public noncomputable section
 

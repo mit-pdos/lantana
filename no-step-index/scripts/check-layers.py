@@ -81,7 +81,7 @@ TABLE = {
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/Inv", "Model/Knowledge", "Model/Combined"}),
-    "ProgramLogic/WeakestPre": ("common", {"Model/Order", "Model/Inv"}),
+    "ProgramLogic/WeakestPre": ("ranks", {"Model/Order", "Model/Inv"}),
     "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/WeakestPre", "Model/Tower", "Model/Inv"}),
     "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/WeakestPre", "Model/Order",
                                              "Model/Knowledge"}),

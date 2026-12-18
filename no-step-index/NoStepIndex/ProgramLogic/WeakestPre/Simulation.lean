@@ -109,8 +109,7 @@ theorem twp_mono_fupdLe (hw : FUpdLe β d β' d') : twp β d E e Φ ⊢ twp β' 
 /-! ## Under a larger bound
 
 What is stated under a bound holds under every larger bound (`BoundLe`, found by instance search),
-at the same decoder: the world satisfaction of the cells under the larger bound and not under the
-smaller one is framed (`fupdLe_below`, `Model/Inv/FUpdLe.lean`). -/
+at the same decoder, as a masked update does (`fupdLe_below`, `Model/Inv/FUpdLe.lean`). -/
 
 /-- A weakest precondition under a bound is one under every larger bound, at the same call
 specification, hypotheses and mask. -/
