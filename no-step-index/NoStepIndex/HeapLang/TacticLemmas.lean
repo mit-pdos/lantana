@@ -122,15 +122,15 @@ attribute [wp_expr_simp] HeapLang.BinOp.evalInt Option.map_some Option.getD_some
 
 /-! The evaluations on literals, as simprocs of the set. -/
 
-dsimproc [wp_expr_simp] reduceAdd_wp ((_ + _ : Int)) := Int.reduceAdd
-dsimproc [wp_expr_simp] reduceSub_wp ((_ - _ : Int)) := Int.reduceSub
-dsimproc [wp_expr_simp] reduceMul_wp ((_ * _ : Int)) := Int.reduceMul
-simproc [wp_expr_simp] reduceLE_wp (((_ : Int) ≤ _)) := Int.reduceLE
-simproc [wp_expr_simp] reduceLT_wp (((_ : Int) < _)) := Int.reduceLT
-simproc [wp_expr_simp] reduceEq_wp (((_ : Int) = _)) := Int.reduceEq
-simproc [wp_expr_simp] reduceNe_wp (((_ : Int) ≠ _)) := Int.reduceNe
-simproc [wp_expr_simp] reduceStringEq_wp (((_ : String) = _)) := String.reduceEq
-simproc [wp_expr_simp] reduceCtorEq_wp ((_ = _)) := reduceCtorEq
+dsimproc [wp_expr_simp] wpReduceAdd ((_ + _ : Int)) := Int.reduceAdd
+dsimproc [wp_expr_simp] wpReduceSub ((_ - _ : Int)) := Int.reduceSub
+dsimproc [wp_expr_simp] wpReduceMul ((_ * _ : Int)) := Int.reduceMul
+simproc [wp_expr_simp] wpReduceLE (((_ : Int) ≤ _)) := Int.reduceLE
+simproc [wp_expr_simp] wpReduceLT (((_ : Int) < _)) := Int.reduceLT
+simproc [wp_expr_simp] wpReduceEq (((_ : Int) = _)) := Int.reduceEq
+simproc [wp_expr_simp] wpReduceNe (((_ : Int) ≠ _)) := Int.reduceNe
+simproc [wp_expr_simp] wpReduceStringEq (((_ : String) = _)) := String.reduceEq
+simproc [wp_expr_simp] wpReduceCtorEq ((_ = _)) := reduceCtorEq
 
 /-- A rewriting of the expression of a goal, of any weakest precondition `W`. -/
 theorem tac_wp_expr_eq {PROP : Type _} [BI PROP] {Δ : PROP} (W : Exp → PROP) {e e' : Exp}

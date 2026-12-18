@@ -38,6 +38,8 @@ NoStepIndex.Name: namespace constant `N…` (write `fooN`)
 # the tower's propositions `IProp` at the ordinals, the logic of `ProgramLogic/`, `Lib/` and
 # `HeapLang/` (`ProgramLogic/IProp.lean`).
 NoStepIndex.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)
+# The word of a signature for its propositions, `S.iProp`, as `iProp` above.
+NoStepIndex.Sig.iProp: Type-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
 # Characterizations `Fits r P ↔ …`, named `foo_iff_bar` as in Mathlib: `Fits.iff` is the closure of
 # fitting under `↔`, one of the connective rules `Fits.and`, `Fits.or`, …, not a family.
