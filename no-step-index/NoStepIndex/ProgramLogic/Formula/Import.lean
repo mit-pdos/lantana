@@ -13,8 +13,10 @@ is a set of names at every rank, so a claim keeps its mask: against a theory abo
 installed, a plain weakest precondition under the bound of the level below at `G₀` gives the known
 promoted claim (`Level.Above.import_plain`, from `Level.Above.fupdLe`, `Model/Formula/Above.lean`),
 and so does a known claim below whose ambient calls are calls above or runs of claims known above
-(`Theory.knownRuns`, `Level.Above.import_known`). The import is one-way and needs a higher rank
-(`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See `docs/two-foundations.md` §5. -/
+(`Theory.knownRuns`, `Level.Above.import_known`): both are the validity above from a weakest
+precondition under the bound and the decoder below (`Theory.Generated.valid_of_fupdLe`). The import
+is one-way and needs a higher rank (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
+`docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -36,38 +38,6 @@ def Level.promoteCall (L : Level S A B GF r) (G₀ : Cl → iProp B GF) (r' : Or
     (a : Local (calls Expr Val)) :
     Args (calls Expr Val) (Carrier B GF r') (Form S A (Carrier B GF r')) :=
   callClaim (callMask a) (callExpr a) fun v => .native (repr r' (L.eval G₀ (callPost a v)))
-
-section Licence
-variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
-  [InvIn GF (Form S A)] {L : Level S A B GF r} [FragmentIn (calls Expr Val) A]
-
-/-- The runs of the call claims known in `T`, with their postconditions read at `G`: the token of
-a run is what is known of its claim. -/
-abbrev Theory.knownRuns (T : Theory L) {J : CallSpec B GF Expr Val} [Calls T J]
-    (G : Cl → iProp B GF) : CallSpec B GF Expr Val :=
-  CallSpec.family (fun a => T.known (Claim.inject a))
-    ((callsClaims L G).runOne fun a => G (Claim.inject a))
-
-variable {T : Theory L} {J : CallSpec B GF Expr Val} [Calls T J] {G : Cl → iProp B GF}
-
-/-- A known claim of a family of codes, at a mask that contains its mask, answers a call of the
-runs of the known claims with every postcondition that the meanings of the codes at `G` give. -/
-theorem Theory.knownRuns_spec_of_known {W : Conf B GF Expr Val → iProp B GF}
-    {E E' : NSet Name} {e : Expr} {p : Val → Code L} {Q : Val → iProp B GF} :
-    T.known (Claim.inject (Code.callClaim E e p)) ∗
-        iprop(⌜E ⊆ E' ∧ toVal e = none⌝) ∗ (∀ v, (p v).pred G -∗ Q v) ⊢
-      (T.knownRuns G).spec W E' e Q := by
-  rw [Claims.family_runOne_spec]
-  iintro ⟨Hc, %h, HQ⟩
-  iexists Code.callClaim E e p
-  iframe Hc
-  isplitr
-  · ipureintro; exact ⟨rfl, h⟩
-  · iintro %v Hv
-    iapply HQ
-    iapply (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).1 $$ Hv
-
-end Licence
 
 namespace Level.Above
 variable {L : Level S A B GF r} {G₀ : Cl → iProp B GF} {L' : Level S A B GF r'} (h : L.Above G₀ L')
@@ -127,10 +97,9 @@ theorem Level.Above.import_known (T : Theory L) [Calls T J] (h : L.Above T.known
     (T' : Theory L') [Calls T' J'] (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
     (a : Local (calls Expr Val)) :
     T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
-  T'.known_inject_intro (callsValidity L' J') fun G' hG' =>
-    T.callsClaims_consistent.valid_fupdLe (hG'.known_inject_le_valid (callsValidity L' J'))
-      (fun b => hG'.known_le (Claim.inject b)) (h.fupdLe G') (hJ G' hG') rfl subset_refl
-      fun v => (BiEntails.of_eq (h.eval_callPost_promoteCall G' a v)).2
+  T'.known_intro fun G' hG' => (T.known_plain a).trans <|
+    hG'.valid_of_fupdLe (h.fupdLe G') (hJ G' hG') subset_refl fun v =>
+      (BiEntails.of_eq (h.eval_callPost_promoteCall G' a v)).2
 
 end Known
 

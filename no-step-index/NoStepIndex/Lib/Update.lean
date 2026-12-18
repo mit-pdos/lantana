@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.IProp
-public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Formula.Code
 
 /-! # Stored masked updates: a library of claims
@@ -10,9 +10,13 @@ A library of claims over the formula layer, which reaches no language and on whi
 the core rests. A stored update is the claim of a masked update between two masks, sets of names,
 with a postcondition (the fragment `updates`). It is valid at a knowledge when that masked update,
 under the bound of the level and at the decoder of the knowledge, gives the postcondition
-(`updatesValidity`). Where it is installed (`Updates`), a known stored update runs at what is
-known (`Theory.storedUpdate_elim`), and the claim of a generated knowledge need not run there
-(`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md` §5. -/
+(`updatesValidity`), which preserves fitting with every injection. The library declares its
+validity (`updates_validityFor`), and the stored updates are installed wherever their validity is
+(`Updates.of_validityIn`), so a theory of a sum of ask signatures with that validity at one part
+installs them with no line (`Model/Formula/Sum.lean`). Where they are installed, a known stored
+update runs at what is known (`Theory.storedUpdate_elim`), and the claim of a generated knowledge
+need not run there (`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md` §5.
+-/
 
 @[expose] public noncomputable section
 
@@ -91,13 +95,23 @@ class Updates {L : Level S A B GF r} (T : Theory L) [FragmentIn updates A] : Pro
 
 attribute [instance] Updates.installed
 
-/-! ## The rules -/
+/-- The validity of the stored updates preserves fitting with every injection: the fitting of the
+validities of a sum of ask signatures with the stored updates at one part is found from it. -/
+instance updatesValidity_preservesFitsAll (L : Level S A B GF r) :
+    (updatesValidity L).PreservesFitsAll :=
+  ⟨updatesValidity_preservesFits L⟩
 
-/-- The masked update of a theory at the knowledge `G`: under the bound of its level, at the
-decoder at `G`, from the mask `E₁` to the mask `E₂`. -/
-abbrev Theory.fupdAt {L : Level S A B GF r} (_ : Theory L) (G : Cl → iProp B GF) (E₁ E₂ : NSet Name)
-    (P : iProp B GF) : iProp B GF :=
-  fupd L.bound (L.dec G) E₁ E₂ P
+/-- The library of the stored updates declares their validity, at every level. -/
+instance updates_validityFor (L : Level S A B GF r) : ValidityFor updates L (updatesValidity L) :=
+  ⟨⟩
+
+/-- The stored updates are installed where their validity is: instance search finds them in the
+theory of a family of validities (`Validities.theory_validityIn`). -/
+instance Updates.of_validityIn [FragmentIn updates A] {L : Level S A B GF r} {T : Theory L}
+    [ValidityIn T (updatesValidity L)] : Updates T :=
+  ⟨inferInstance⟩
+
+/-! ## The rules -/
 
 section Rules
 variable {L : Level S A B GF r} (T : Theory L) [FragmentIn updates A] [Updates T]

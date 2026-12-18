@@ -80,8 +80,10 @@ public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
 -- The calls, the library of the claims about programs: its validity and rules, the calls alone as
--- a family of claims, replacement at the calls, the import of the call claims of a lower level
+-- a family of claims, replacement at the calls, the import of the call claims of a lower level;
+-- the total calls, the library of the claims of total correctness about programs
 public import NoStepIndex.ProgramLogic.Formula.Calls
+public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone
 public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
