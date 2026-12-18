@@ -22,8 +22,8 @@ waiting: the contracts are of safety, and say nothing of delivery.
 The invariant of a mailbox has the rank `0` and the namespace of every name (`slotInv`). The
 operations hold under every bound `β` that contains the rank `0`, at the full mask, from which
 each operation opens the invariant of its mailbox: the side conditions of the rules of invariants
-are `RankIn 0 β`, a hypothesis of instance search, and `NSet.univ ⊆ NSet.univ`. A closed run takes
-the top, which contains every rank (`Examples/ProgramLogic/Modules/MailboxLink.lean`). -/
+are `RankIn 0 β`, found by instance search, and `NSet.univ ⊆ NSet.univ`. A closed run takes the
+top, which contains every rank (`Examples/ProgramLogic/Modules/MailboxLink.lean`). -/
 
 @[expose] public noncomputable section
 

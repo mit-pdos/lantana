@@ -9,11 +9,10 @@ A separating example (`docs/two-foundations.md` §5): the mailbox gives every co
 and every published job, under every bound that contains the rank of its invariants, and links the
 application, but its tasks are a closed grammar of jobs, so it rejects the callback
 `skip = λ _, #()`, safe under every bound (`skip_wp`), by adequacy under the top
-(`skip_unprovable`). Hence neither
-the registration rule nor a general conversion from a weakest precondition to a task follows from
-the contracts of the jobs (`no_registration`, `no_conversion`): a client that only schedules named
-jobs asks less of an implementation than an author of callbacks, so the two are given as separate
-contracts (`Jobs`, `Registration`).
+(`skip_unprovable`). Hence neither the registration rule nor a general conversion from a weakest
+precondition to a task follows from the contracts of the jobs (`no_registration`,
+`no_conversion`): a client that only schedules named jobs asks less of an implementation than an
+author of callbacks, so the two are given as separate contracts (`Jobs`, `Registration`).
 
 Main statements: `no_conversion`, `no_registration`. -/
 
