@@ -2,8 +2,7 @@ module
 
 -- The base, which uses neither foundation: the additions to Iris-Lean, fixed points and
 -- coinduction up to a closure, the logic of predicates on a resource algebra and the predicates
--- of a knowledge that move along a polarity, invariants over an abstract registry, the weakest
--- precondition
+-- of a knowledge that move along a polarity, the weakest precondition
 public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Order.Lattice
 public import NoStepIndex.Model.Order.GPaco
@@ -11,15 +10,6 @@ public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
 public import NoStepIndex.Model.Knowledge.Polarity
-public import NoStepIndex.Model.Inv.NSet
-public import NoStepIndex.Model.Inv.Registry
-public import NoStepIndex.Model.Inv.WSat
-public import NoStepIndex.Model.Inv.FUpd
-public import NoStepIndex.Model.Inv.Invariants
-public import NoStepIndex.Model.Inv.Soundness
-public import NoStepIndex.Model.Inv.FUpdLe
-public import NoStepIndex.Model.Inv.Cell
-public import NoStepIndex.Model.Inv.Cells
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
@@ -43,11 +33,15 @@ public import NoStepIndex.Model.Ghost.Base
 public import NoStepIndex.Model.Ghost.Named
 public import NoStepIndex.Model.Ghost.Labels
 public import NoStepIndex.Model.Ghost.Saved
-public import NoStepIndex.Model.InvTower.Bound
-public import NoStepIndex.Model.InvTower.Registry
-public import NoStepIndex.Model.InvTower.Below
-public import NoStepIndex.Model.InvTower.Invariants
-public import NoStepIndex.Model.InvTower.FUpdLe
+public import NoStepIndex.Model.Inv.Bound
+public import NoStepIndex.Model.Inv.Cells
+public import NoStepIndex.Model.Inv.WSat
+public import NoStepIndex.Model.Inv.FUpd
+public import NoStepIndex.Model.Inv.Fits
+public import NoStepIndex.Model.Inv.Invariants
+public import NoStepIndex.Model.Inv.FUpdLe
+public import NoStepIndex.Model.Inv.Soundness
+public import NoStepIndex.Model.Inv.Limits
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
 -- monotone case and a measure; claims and their closing, their positions, replacement at a family

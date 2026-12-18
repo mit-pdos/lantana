@@ -43,9 +43,9 @@ there; under the top it fits at no rank (`not_fits_fupd_top`).
 
 The files, in reading order: this one; `Cells.lean`, the resource algebra of the cells;
 `WSat.lean`, the ghost state of invariants, its atoms and world satisfaction; `FUpd.lean`, the
-masked update under a bound; `Invariants.lean`, the invariant at a label and at a proposition;
-`FUpdLe.lean`, a larger bound and another decoder; `Soundness.lean`, the model half of adequacy;
-`Fits.lean`, what fits under a bound and the limit at the top.
+masked update under a bound; `Fits.lean`, what fits under a rank; `Invariants.lean`, the
+invariant at a label and at a proposition; `FUpdLe.lean`, a larger bound and another decoder;
+`Soundness.lean`, the model half of adequacy; `Limits.lean`, what fits at no rank.
 
 The masks, the namespaces and the sets of cells are of the package's type `NSet α` of sets as
 predicates, since the cells under a bound are any predicate, where Iris-Lean's instances hold sets
