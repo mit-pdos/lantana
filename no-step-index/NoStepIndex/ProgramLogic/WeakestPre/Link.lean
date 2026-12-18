@@ -23,6 +23,10 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
 open ToVal (ofVal)
+open Ordinals (Ordinal)
+
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 
 /-! ## Specifications that keep a frame -/
 
@@ -30,38 +34,38 @@ namespace CallSpec
 
 section frames
 
-variable {PROP : Type _} [BI PROP] {Expr State Obs Val : Type _}
-  [Language Expr State Obs Val] {R : PROP} {T : NSet Name}
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] {R : iProp B GF}
+  {T : NSet Name}
 
 /-- `J` keeps `R` above `T`: at a mask that contains `T`, `R` and a call that satisfies `J` give a
 call that satisfies `J` whose weakest preconditions are at masks that contain `T` and hold `R`. -/
-def Frames (R : PROP) (T : NSet Name) (J : CallSpec PROP Expr Val) : Prop :=
+def Frames (R : iProp B GF) (T : NSet Name) (J : CallSpec B GF Expr Val) : Prop :=
   ∀ W E e Q, T ⊆ E →
     R ∗ J.spec W E e Q ⊢ J.spec (fun a => iprop(⌜T ⊆ a.1⌝ ∗ R ∗ W a)) E e Q
 
 /-- A specification that does not use the weakest preconditions it is given keeps every
 frame. -/
-theorem Frames.of_const [BIAffine PROP] {J : CallSpec PROP Expr Val}
+theorem Frames.of_const {J : CallSpec B GF Expr Val}
     (h : ∀ W W' E e Q, J.spec W E e Q ⊢ J.spec W' E e Q) : J.Frames R T :=
   fun _ E e Q _ => sep_elim_right.trans (h _ _ E e Q)
 
-theorem Frames.empty [BIAffine PROP] : (∅ : CallSpec PROP Expr Val).Frames R T :=
+theorem Frames.empty : (∅ : CallSpec B GF Expr Val).Frames R T :=
   Frames.of_const fun _ _ _ _ _ => .rfl
 
-theorem Frames.union {J J' : CallSpec PROP Expr Val} (hJ : J.Frames R T)
+theorem Frames.union {J J' : CallSpec B GF Expr Val} (hJ : J.Frames R T)
     (hJ' : J'.Frames R T) : (J ∪ J').Frames R T :=
   fun W E e Q hT => sep_or_left.1.trans (or_mono (hJ W E e Q hT) (hJ' W E e Q hT))
 
-theorem Frames.family {α : Type _} {tok : α → PROP} {J : α → CallSpec PROP Expr Val}
+theorem Frames.family {α : Type _} {tok : α → iProp B GF} {J : α → CallSpec B GF Expr Val}
     (h : ∀ i, (J i).Frames R T) : (family tok J).Frames R T :=
   fun W E e Q hT => sep_exists_left.1.trans <| exists_mono fun i =>
     sep_left_comm.1.trans (sep_mono_right (h i W E e Q hT))
 
 /-- The hypothesis of `gwp_mono_callSpec_persistent` from a specification `J` that keeps `R` and a
 containment of `J` in `J'` under `R`. -/
-theorem Frames.sep_spec [BIAffine PROP] {R : PROP} [Persistent R] {J J' : CallSpec PROP Expr Val}
+theorem Frames.sep_spec {R : iProp B GF} [Persistent R] {J J' : CallSpec B GF Expr Val}
     (hJ : J.Frames R ∅) (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec W E e Q)
-    (W : Conf PROP Expr Val → PROP) (E : NSet Name) (e : Expr) (Q : Val → PROP) :
+    (W : Conf B GF Expr Val → iProp B GF) (E : NSet Name) (e : Expr) (Q : Val → iProp B GF) :
     R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q :=
   (persistent_entails_right sep_elim_left).trans <| (sep_mono_right (hJ W E e Q
     empty_subset)).trans <| (h _ E e Q).trans (J'.mono (fun _ => sep_elim_right) E e Q)
@@ -70,35 +74,31 @@ end frames
 
 end CallSpec
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG B GF State Val]
 
 /-! ## The link map -/
 
 section linkMap
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
-  {T : NSet Name} {R : IProp I B GF} {W W' : Conf (IProp I B GF) Expr Val → IProp I B GF}
-  {E E' : NSet Name} {e : Expr} {Φ : Val → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
+  {T : NSet Name} {R : iProp B GF} {W W' : Conf B GF Expr Val → iProp B GF}
+  {E E' : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- The link map: a family `W` with the handles `R`, at the masks that contain `T`, closed upward
 in the mask. -/
-def linkMap (T : NSet Name) (R : IProp I B GF) (W : Conf (IProp I B GF) Expr Val → IProp I B GF) :
-    Conf (IProp I B GF) Expr Val → IProp I B GF := fun a =>
+def linkMap (T : NSet Name) (R : iProp B GF) (W : Conf B GF Expr Val → iProp B GF) :
+    Conf B GF Expr Val → iProp B GF := fun a =>
   iprop(⌜T ⊆ a.1⌝ ∗ R ∗ ∃ E', ⌜E' ⊆ a.1⌝ ∗ W (E', a.2.1, a.2.2))
 
-omit [ProgramG (IProp I B GF) State Val] in
+omit [ProgramG B GF State Val] in
 theorem linkMap_intro (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ W (E', e, Φ) ⊢ linkMap T R W (E, e, Φ) := by
   dsimp only [linkMap]
   iintro ⟨HR, HW⟩
   iframe HR HW %hT %hE
 
-omit [ProgramG (IProp I B GF) State Val] in
+omit [ProgramG B GF State Val] in
 theorem linkMap_galois :
     linkMap T R W ≤ W' ↔ W ≤ fun a => iprop(∀ E, ⌜a.1 ⊆ E⌝ -∗ ⌜T ⊆ E⌝ -∗
       R -∗ W' (E, a.2.1, a.2.2)) := by
@@ -114,10 +114,10 @@ theorem linkMap_galois :
     iintro ⟨%hT, HR, %E₁, %hE, HW⟩
     iapply (h (E₁, e₂, Φ₂)) $$ HW %E₂ %hE %hT HR
 
-omit [ProgramG (IProp I B GF) State Val] in
+omit [ProgramG B GF State Val] in
 /-- The link map carries the closure into the closure: bind and the masked update move to the
 larger mask, and the smaller mask of a weakening is absorbed by the map. -/
-theorem linkMap_wpClo [Persistent R] (a : Conf (IProp I B GF) Expr Val) :
+theorem linkMap_wpClo [Persistent R] (a : Conf B GF Expr Val) :
     linkMap T R (wpClo β d W) a ⊢ wpClo β d (linkMap T R W) a := by
   obtain ⟨E, e, Φ⟩ := a
   dsimp only [linkMap]
@@ -184,8 +184,8 @@ namespace CallSpec
 
 section link
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J' J : CallSpec (IProp I B GF) Expr Val}
-  {T : NSet Name} {R : IProp I B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J' J : CallSpec B GF Expr Val}
+  {T : NSet Name} {R : iProp B GF}
   [Persistent R]
 
 /-- One step against `J' ∪ J` of the weakest precondition that has `J'`, with `R`, at a mask below
@@ -196,7 +196,7 @@ theorem wpStep_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
         wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
-    {E E' : NSet Name} {e : Expr} {Φ : Val → IProp I B GF} (hT : T ⊆ E)
+    {E E' : NSet Name} {e : Expr} {Φ : Val → iProp B GF} (hT : T ⊆ E)
     (hE : E' ⊆ E) :
     R ∗ wpStep β d (J' ∪ J) (pwpConf β d (J' ∪ J) ⊥) (E', e, Φ) ⊢
       wpStep β d J (linkMap T R (pwpConf β d (J' ∪ J) ⊥)) (E, e, Φ) := by
@@ -241,7 +241,7 @@ theorem pwp_close_frame (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
         wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
-    {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF} (hE : T ⊆ E) :
+    {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF} (hE : T ⊆ E) :
     R ∗ pwp β d (J' ∪ J) ⊥ E e Φ ⊢ pwp β d J ⊥ E e Φ := by
   have h := Lattice.gpaco_bot_sim (F₁ := wpStep β d (J' ∪ J)) (clo₁ := wpClo β d)
     (F₂ := wpStep β d J) (clo₂ := wpClo β d) (ρ := linkMap T R) (r₂ := Lattice.bot)
@@ -272,7 +272,7 @@ theorem pwp_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
         wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
-    {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF} :
+    {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF} :
     R ∗ pwp β d (J' ∪ J) ⊥ E e Φ ⊢ pwp β d J ⊥ (E ∪ T) e Φ :=
   (sep_mono_right (gwp_mask_mono union_subset_left)).trans
     (pwp_close_frame hJ hJ' union_subset_right)

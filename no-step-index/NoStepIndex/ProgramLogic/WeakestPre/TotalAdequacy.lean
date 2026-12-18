@@ -21,17 +21,16 @@ namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG B GF State Val]
 
 section ThreadPool
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-- A step of the thread pool `t₁ ++ t₂` is, up to permutation of the result, a step of `t₁` or of
 `t₂`. A copy of Iris-Lean's `twptp.step_append_inv`, which is private there. -/
@@ -71,7 +70,7 @@ variable (β d) in
 /-- The step functional of the total weakest precondition of a thread pool: after any step from a
 state of the state interpretation, under a masked update at the full mask, the family holds of the
 new thread pool. -/
-def twptpPre (X : List Expr → IProp I B GF) (t : List Expr) : IProp I B GF :=
+def twptpPre (X : List Expr → iProp B GF) (t : List Expr) : iProp B GF :=
   iprop(∀ σ₁ obs t₂ σ₂, ⌜(t, σ₁) -<obs>->ₜₚ (t₂, σ₂)⌝ -∗ stateInterp σ₁ -∗
     fupd β d NSet.univ NSet.univ iprop(stateInterp σ₂ ∗ X t₂))
 
@@ -81,23 +80,23 @@ theorem twptpPre_monotone : Lattice.Monotone (twptpPre (Expr := Expr) β d) := f
 
 variable (β d) in
 /-- The total weakest precondition of a thread pool: the least fixed point of `twptpPre`. -/
-def twptp (t : List Expr) : IProp I B GF := Lattice.lfp (twptpPre β d) t
+def twptp (t : List Expr) : iProp B GF := Lattice.lfp (twptpPre β d) t
 
 theorem twptp_unfold {t : List Expr} : twptp β d t ⊣⊢ twptpPre β d (twptp β d) t :=
   .of_eq (congrFun (Lattice.lfp_unfold twptpPre_monotone) t)
 
 /-- Induction: `twptp` is below every pre-fixed point of its step functional. -/
-theorem twptp_ind {X : List Expr → IProp I B GF} (h : ∀ t, twptpPre β d X t ⊢ X t) (t : List Expr) :
+theorem twptp_ind {X : List Expr → iProp B GF} (h : ∀ t, twptpPre β d X t ⊢ X t) (t : List Expr) :
     twptp β d t ⊢ X t :=
   Lattice.lfp_ind (F := twptpPre β d) h t
 
 /-- Strong induction: the induction hypothesis comes with `twptp` itself. -/
-theorem twptp_ind_strong {X : List Expr → IProp I B GF}
+theorem twptp_ind_strong {X : List Expr → iProp B GF}
     (h : ∀ t, twptpPre β d (fun t => iprop(X t ∧ twptp β d t)) t ⊢ X t) (t : List Expr) :
     twptp β d t ⊢ X t :=
   Lattice.lfp_ind_strong (x := X) twptpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) t
 
-theorem twptpPre_intro {P : IProp I B GF} {X : List Expr → IProp I B GF} {t : List Expr}
+theorem twptpPre_intro {P : iProp B GF} {X : List Expr → iProp B GF} {t : List Expr}
     (h : ∀ σ₁ obs t₂ σ₂, (t, σ₁) -<obs>->ₜₚ (t₂, σ₂) →
       P ∗ stateInterp σ₁ ⊢ fupd β d NSet.univ NSet.univ iprop(stateInterp σ₂ ∗ X t₂)) :
     P ⊢ twptpPre β d X t := by
@@ -106,7 +105,7 @@ theorem twptpPre_intro {P : IProp I B GF} {X : List Expr → IProp I B GF} {t : 
   iapply h σ₁ obs t₂ σ₂ hs
   iframe HP HSI
 
-theorem twptpPre_elim {X : List Expr → IProp I B GF} {t t₂ : List Expr} {σ₁ σ₂ : State}
+theorem twptpPre_elim {X : List Expr → iProp B GF} {t t₂ : List Expr} {σ₁ σ₂ : State}
     {obs : List Obs} (h : (t, σ₁) -<obs>->ₜₚ (t₂, σ₂)) :
     twptpPre β d X t ∗ stateInterp σ₁ ⊢
       fupd β d NSet.univ NSet.univ iprop(stateInterp σ₂ ∗ X t₂) := by
@@ -180,7 +179,7 @@ theorem twptp_of_bigSepL (t : List Expr) :
     exact (BigSepL.bigSepL_cons (Φ := fun _ e => twptp β d [e])).1.trans
       ((sep_mono_right ih).trans (twptp_app [e] t))
 
-theorem twp_twptp {e : Expr} {Φ : Val → IProp I B GF} : twp β d NSet.univ e Φ ⊢ twptp β d [e] := by
+theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d NSet.univ e Φ ⊢ twptp β d [e] := by
   refine (twp_ind (X := fun a => iprop(⌜a.1 = NSet.univ⌝ -∗ twptp β d [a.2.1])) (fun a => ?_)).trans
     ?_
   · obtain ⟨E, e, Φ⟩ := a
@@ -239,14 +238,14 @@ end ThreadPool
 
 section Termination
 
-variable {β : Bound I} {P : IProp I B GF}
+variable {β : Bound Ordinal.{0}} {P : iProp B GF}
 
 /-- Total adequacy: a total weakest precondition at the full mask, established under a masked
 update from the full mask next to the state interpretation of `σ`, at a decoder chosen after a
 basic update, from a premise initial under the bound, terminates: every execution of `[e]` from
 `σ`, forked threads included, is finite. -/
-theorem twp_total (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → IProp I B GF}
-    (h : P ⊢ |==> ∃ d : Label I B GF U → IProp I B GF,
+theorem twp_total (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → iProp B GF}
+    (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF,
       fupd β d NSet.univ NSet.univ iprop(stateInterp σ ∗ twp β d NSet.univ e Φ)) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) := by
   refine fupd_soundness_of_holds (E := NSet.univ) hP

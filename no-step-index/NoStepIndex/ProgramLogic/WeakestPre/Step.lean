@@ -19,30 +19,29 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG B GF State Val]
 
 /-! ## One step -/
 
 /-- One step of the weakest precondition against `J`, under the bound `β` at the decoder `d`: after
 a masked update with an unchanged mask, a step of the program into `W` or a call of `J` whose
 continuation is in `W`. -/
-def wpStep (β : Bound I) (d : Label I B GF U → IProp I B GF)
-    (J : CallSpec (IProp I B GF) Expr Val) (W : Conf (IProp I B GF) Expr Val → IProp I B GF) :
-    Conf (IProp I B GF) Expr Val → IProp I B GF
+def wpStep (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (J : CallSpec B GF Expr Val) (W : Conf B GF Expr Val → iProp B GF) :
+    Conf B GF Expr Val → iProp B GF
   | (E, e, Φ) => fupd β d E E iprop(wpPre β d W (E, e, Φ) ∨ J.call W (E, e, Φ))
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
 
 section wpStep
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF} {E : NSet Name} {e : Expr}
-  {Φ : Val → IProp I B GF}
+variable {W : Conf B GF Expr Val → iProp B GF} {E : NSet Name} {e : Expr}
+  {Φ : Val → iProp B GF}
 
 theorem wpStep_eq :
     wpStep β d J W (E, e, Φ) = fupd β d E E iprop(wpPre β d W (E, e, Φ) ∨ J.call W (E, e, Φ)) :=
@@ -66,8 +65,8 @@ theorem wpStep_empty :
     wpStep β d ∅ W (E, e, Φ) ⊣⊢ fupd β d E E (wpPre β d W (E, e, Φ)) :=
   ⟨fupd_mono (or_elim .rfl ((CallSpec.call_empty _).trans false_elim)), fupd_mono or_intro_l⟩
 
-theorem wpStep_mono_callSpec {J' : CallSpec (IProp I B GF) Expr Val} (h : J ≤ J')
-    (a : Conf (IProp I B GF) Expr Val) : wpStep β d J W a ⊢ wpStep β d J' W a := by
+theorem wpStep_mono_callSpec {J' : CallSpec B GF Expr Val} (h : J ≤ J')
+    (a : Conf B GF Expr Val) : wpStep β d J W a ⊢ wpStep β d J' W a := by
   obtain ⟨E, e, Φ⟩ := a
   exact fupd_mono (or_mono .rfl (CallSpec.call_le h _))
 
@@ -75,7 +74,7 @@ theorem wpStep_mono_callSpec {J' : CallSpec (IProp I B GF) Expr Val} (h : J ≤ 
 (`hmono`), when each continuation with the frame is carried to the continuation in the context
 (`hW`): `wpPre_bind` for a step of the program, `CallSpec.call_bind` for a call. -/
 theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Name}
-    {W' : Conf (IProp I B GF) Expr Val → IProp I B GF} {Ψ : Val → IProp I B GF} {R : IProp I B GF}
+    {W' : Conf B GF Expr Val → iProp B GF} {Ψ : Val → iProp B GF} {R : iProp B GF}
     (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     wpStep β d J W (E, e, Ψ) ∗ R ⊢ wpStep β d J W' (E', ctx e, Φ) := by
@@ -94,8 +93,8 @@ theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Name}
 /-- Weakening of one step: at a larger mask and through a wand from `Ψ` to `Φ`, into a larger family
 (`hmono`), when each continuation with the wand is carried to the continuation at `E'` and `Φ`
 (`hW`). -/
-theorem wpStep_weaken {E' : NSet Name} {W' : Conf (IProp I B GF) Expr Val → IProp I B GF}
-    {Ψ : Val → IProp I B GF} (hE : E ⊆ E')
+theorem wpStep_weaken {E' : NSet Name} {W' : Conf B GF Expr Val → iProp B GF}
+    {Ψ : Val → iProp B GF} (hE : E ⊆ E')
     (hW : ∀ e₂, W (E, e₂, Ψ) ∗ (∀ v, Ψ v -∗ fupd β d E E (Φ v)) ⊢ W' (E', e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     wpStep β d J W (E, e, Ψ) ∗ (∀ v, Ψ v -∗ fupd β d E E (Φ v)) ⊢
@@ -121,10 +120,10 @@ theorem wpStep_weaken {E' : NSet Name} {W' : Conf (IProp I B GF) Expr Val → IP
 the masked updates under `β` at `d` are ones under `β'` at `d'` (`hfupd`), the continuation is
 carried over (`hW`), and so are the forked threads, at the full mask, and the family that a call
 mentions (`hmono`). -/
-theorem wpStep_mono_fupdLe_post {β' : Bound I} {d' : Label I B GF U → IProp I B GF}
-    {J' : CallSpec (IProp I B GF) Expr Val} {W' : Conf (IProp I B GF) Expr Val → IProp I B GF}
-    {E' : NSet Name} {Φ' : Val → IProp I B GF}
-    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : IProp I B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
+theorem wpStep_mono_fupdLe_post {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
+    {J' : CallSpec B GF Expr Val} {W' : Conf B GF Expr Val → iProp B GF}
+    {E' : NSet Name} {Φ' : Val → iProp B GF}
+    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (hJ : J ≤ J') (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v)
     (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ')) (hmono : ∀ a, W a ⊢ W' a) :
     wpStep β d J W (E, e, Φ) ⊢ wpStep β' d' J' W' (E', e, Φ') :=
@@ -139,55 +138,55 @@ end wpStep
 
 /-- Bind: a configuration `(E, e, Ψ)` of `W` whose returned values continue in `W` under the
 evaluation context `ctx` with the postcondition `Φ` gives `(E, ctx e, Φ)`. -/
-def bindClo (W : Conf (IProp I B GF) Expr Val → IProp I B GF) :
-    Conf (IProp I B GF) Expr Val → IProp I B GF
-  | (E, e', Φ) => iprop(∃ (ctx : Expr → Expr) (e : Expr) (Ψ : Val → IProp I B GF),
+def bindClo (W : Conf B GF Expr Val → iProp B GF) :
+    Conf B GF Expr Val → iProp B GF
+  | (E, e', Φ) => iprop(∃ (ctx : Expr → Expr) (e : Expr) (Ψ : Val → iProp B GF),
       ⌜Context ctx ∧ e' = ctx e⌝ ∗ W (E, e, Ψ) ∗ ∀ v, Ψ v -∗ W (E, ctx (ofVal v), Φ))
 
 /-- Weakening: a configuration `(E', e, Ψ)` of `W` at a smaller mask whose returned values give `Φ`
 after a masked update at `E` gives `(E, e, Φ)`. -/
-def weakenClo (β : Bound I) (d : Label I B GF U → IProp I B GF)
-    (W : Conf (IProp I B GF) Expr Val → IProp I B GF) : Conf (IProp I B GF) Expr Val → IProp I B GF
-  | (E, e, Φ) => iprop(∃ (E' : NSet Name) (Ψ : Val → IProp I B GF), ⌜E' ⊆ E⌝ ∗ W (E', e, Ψ) ∗
+def weakenClo (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (W : Conf B GF Expr Val → iProp B GF) : Conf B GF Expr Val → iProp B GF
+  | (E, e, Φ) => iprop(∃ (E' : NSet Name) (Ψ : Val → iProp B GF), ⌜E' ⊆ E⌝ ∗ W (E', e, Ψ) ∗
       ∀ v, Ψ v -∗ fupd β d E' E' (Φ v))
 
 /-- A masked update with an unchanged mask in front of a configuration of `W`. -/
-def fupdClo (β : Bound I) (d : Label I B GF U → IProp I B GF)
-    (W : Conf (IProp I B GF) Expr Val → IProp I B GF) : Conf (IProp I B GF) Expr Val → IProp I B GF
+def fupdClo (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (W : Conf B GF Expr Val → iProp B GF) : Conf B GF Expr Val → iProp B GF
   | (E, e, Φ) => fupd β d E E (W (E, e, Φ))
 
 /-- The up-to closure of the weakest precondition: the join of bind, weakening and masked
 updates. -/
-def wpClo (β : Bound I) (d : Label I B GF U → IProp I B GF)
-    (W : Conf (IProp I B GF) Expr Val → IProp I B GF) :
-    Conf (IProp I B GF) Expr Val → IProp I B GF := fun a =>
+def wpClo (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (W : Conf B GF Expr Val → iProp B GF) :
+    Conf B GF Expr Val → iProp B GF := fun a =>
   iprop(bindClo W a ∨ weakenClo β d W a ∨ fupdClo β d W a)
 
 section closure
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF} {E E' : NSet Name} {e e' : Expr}
-  {Φ Ψ : Val → IProp I B GF}
-omit [ProgramG (IProp I B GF) State Val]
+variable {W : Conf B GF Expr Val → iProp B GF} {E E' : NSet Name} {e e' : Expr}
+  {Φ Ψ : Val → iProp B GF}
+omit [ProgramG B GF State Val]
 
 theorem bindClo_eq :
-    bindClo W (E, e', Φ) = iprop(∃ (ctx : Expr → Expr) (e : Expr) (Ψ : Val → IProp I B GF),
+    bindClo W (E, e', Φ) = iprop(∃ (ctx : Expr → Expr) (e : Expr) (Ψ : Val → iProp B GF),
       ⌜Context ctx ∧ e' = ctx e⌝ ∗ W (E, e, Ψ) ∗ ∀ v, Ψ v -∗ W (E, ctx (ofVal v), Φ)) :=
   rfl
 
 theorem weakenClo_eq :
-    weakenClo β d W (E, e, Φ) = iprop(∃ (E' : NSet Name) (Ψ : Val → IProp I B GF), ⌜E' ⊆ E⌝ ∗
+    weakenClo β d W (E, e, Φ) = iprop(∃ (E' : NSet Name) (Ψ : Val → iProp B GF), ⌜E' ⊆ E⌝ ∗
       W (E', e, Ψ) ∗ ∀ v, Ψ v -∗ fupd β d E' E' (Φ v)) :=
   rfl
 
 theorem fupdClo_eq : fupdClo β d W (E, e, Φ) = fupd β d E E (W (E, e, Φ)) :=
   rfl
 
-theorem wpClo_eq (a : Conf (IProp I B GF) Expr Val) :
+theorem wpClo_eq (a : Conf B GF Expr Val) :
     wpClo β d W a = iprop(bindClo W a ∨ weakenClo β d W a ∨ fupdClo β d W a) :=
   rfl
 
 theorem bindClo_monotone :
-    Lattice.Monotone (bindClo (I := I) (B := B) (GF := GF) (Expr := Expr) (Val := Val)) := by
+    Lattice.Monotone (bindClo (B := B) (GF := GF) (Expr := Expr) (Val := Val)) := by
   rintro W W' h ⟨E, e', Φ⟩
   exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
     sep_mono_right (sep_mono (h _) (forall_mono fun _ => wand_mono_right (h _)))
@@ -220,19 +219,19 @@ theorem weakenClo_intro (hE : E' ⊆ E) :
   iexists E', Ψ
   iframe %hE H HK
 
-theorem bindClo_wpClo (a : Conf (IProp I B GF) Expr Val) : bindClo W a ⊢ wpClo β d W a :=
+theorem bindClo_wpClo (a : Conf B GF Expr Val) : bindClo W a ⊢ wpClo β d W a :=
   or_intro_l
 
-theorem weakenClo_wpClo (a : Conf (IProp I B GF) Expr Val) :
+theorem weakenClo_wpClo (a : Conf B GF Expr Val) :
     weakenClo β d W a ⊢ wpClo β d W a :=
   or_intro_l.trans or_intro_r
 
-theorem fupdClo_wpClo (a : Conf (IProp I B GF) Expr Val) : fupdClo β d W a ⊢ wpClo β d W a :=
+theorem fupdClo_wpClo (a : Conf B GF Expr Val) : fupdClo β d W a ⊢ wpClo β d W a :=
   or_intro_r.trans or_intro_r
 
-theorem wpClo_mono_fupdLe {β' : Bound I} {d' : Label I B GF U → IProp I B GF}
-    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : IProp I B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
-    (a : Conf (IProp I B GF) Expr Val) : wpClo β d W a ⊢ wpClo β' d' W a := by
+theorem wpClo_mono_fupdLe {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
+    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
+    (a : Conf B GF Expr Val) : wpClo β d W a ⊢ wpClo β' d' W a := by
   obtain ⟨E₀, e₀, Φ₀⟩ := a
   refine or_mono .rfl (or_mono ?_ (hfupd _ _ _))
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_right
@@ -244,17 +243,17 @@ end closure
 
 section gupaco
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF}
+variable {W : Conf B GF Expr Val → iProp B GF}
 
-theorem le_gupaco_apply (a : Conf (IProp I B GF) Expr Val) :
+theorem le_gupaco_apply (a : Conf B GF Expr Val) :
     W a ⊢ Lattice.gupaco (wpStep β d J) (wpClo β d) W a :=
   Lattice.gpaco_base (r := W) a
 
-theorem wpStep_le_gupaco_apply (a : Conf (IProp I B GF) Expr Val) :
+theorem wpStep_le_gupaco_apply (a : Conf B GF Expr Val) :
     wpStep β d J W a ⊢ Lattice.gupaco (wpStep β d J) (wpClo β d) W a :=
   Std.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone) a
 
-theorem wpClo_gupaco_apply (a : Conf (IProp I B GF) Expr Val) :
+theorem wpClo_gupaco_apply (a : Conf B GF Expr Val) :
     wpClo β d (Lattice.gupaco (wpStep β d J) (wpClo β d) W) a ⊢
       Lattice.gupaco (wpStep β d J) (wpClo β d) W a :=
   Lattice.clo_gpaco_le wpClo_monotone a
@@ -265,9 +264,9 @@ end gupaco
 
 section compatible
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF}
+variable {W : Conf B GF Expr Val → iProp B GF}
 
-theorem fupdClo_wpStep (a : Conf (IProp I B GF) Expr Val) :
+theorem fupdClo_wpStep (a : Conf B GF Expr Val) :
     fupdClo β d (wpStep β d J W) a ⊢
       wpStep β d J (Lattice.gupaco (wpStep β d J) (wpClo β d) W) a := by
   obtain ⟨E, e, Φ⟩ := a
@@ -275,7 +274,7 @@ theorem fupdClo_wpStep (a : Conf (IProp I B GF) Expr Val) :
     (wpStep_monotone (fun a => le_gupaco_apply (β := β) (d := d) (J := J) (W := W) a) (E, e, Φ))
   exact fupd_trans
 
-theorem bindClo_wpStep (a : Conf (IProp I B GF) Expr Val) :
+theorem bindClo_wpStep (a : Conf B GF Expr Val) :
     bindClo (wpStep β d J W) a ⊢
       wpStep β d J (Lattice.gupaco (wpStep β d J) (wpClo β d) W) a := by
   obtain ⟨E, e', Φ⟩ := a
@@ -318,7 +317,7 @@ theorem bindClo_wpStep (a : Conf (IProp I B GF) Expr Val) :
     · iexfalso
       iapply CallSpec.call_not_value $$ H
 
-theorem weakenClo_wpStep (a : Conf (IProp I B GF) Expr Val) :
+theorem weakenClo_wpStep (a : Conf B GF Expr Val) :
     weakenClo β d (wpStep β d J W) a ⊢
       wpStep β d J (Lattice.gupaco (wpStep β d J) (wpClo β d) W) a := by
   obtain ⟨E, e, Φ⟩ := a

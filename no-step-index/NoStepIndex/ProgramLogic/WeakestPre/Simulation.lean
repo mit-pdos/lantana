@@ -24,13 +24,12 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG B GF State Val]
 
 /-! ## Simulation
 
@@ -39,11 +38,11 @@ lattice, for instance the weakest precondition of another language along a compi
 
 section simulation
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
 variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
-  {ρ : (Conf (IProp I B GF) Expr Val → IProp I B GF) → L₂}
-  {ρ' : L₂ → Conf (IProp I B GF) Expr Val → IProp I B GF}
-  {r g : Conf (IProp I B GF) Expr Val → IProp I B GF} {r₂ g₂ : L₂}
+  {ρ : (Conf B GF Expr Val → iProp B GF) → L₂}
+  {ρ' : L₂ → Conf B GF Expr Val → iProp B GF}
+  {r g : Conf B GF Expr Val → iProp B GF} {r₂ g₂ : L₂}
 
 /-- Simulation: along an adjunction `ρ W ≤ y ↔ W ≤ ρ' y` whose left adjoint maps the closure into
 `clo₂` (`hclo`) and one step into `gpaco F₂ clo₂ r₂ (ρ W)` (`hstep`), the image of `gwp β d J r g`
@@ -65,10 +64,10 @@ the same under every bound, so no condition on the call specification is needed.
 
 section joint
 
-variable {β β' : Bound I} {d d' : Label I B GF U → IProp I B GF}
-  {J J' : CallSpec (IProp I B GF) Expr Val}
-  {r g r' g' : Conf (IProp I B GF) Expr Val → IProp I B GF} {E E' : NSet Name} {e : Expr}
-  {Φ Ψ : Val → IProp I B GF}
+variable {β β' : Bound Ordinal.{0}} {d d' : Label Ordinal.{0} B GF U → iProp B GF}
+  {J J' : CallSpec B GF Expr Val}
+  {r g r' g' : Conf B GF Expr Val → iProp B GF} {E E' : NSet Name} {e : Expr}
+  {Φ Ψ : Val → iProp B GF}
 
 /-- Joint monotonicity: to a bound and a decoder whose masked updates include those under `β` at
 `d` (`hw`), a larger call specification (`hJ`), larger hypotheses (`hr`, `hg`) and a larger
@@ -136,9 +135,9 @@ calls, so that under it the call specification may change (`gwp_sim` along `R �
 
 section frame
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
-  {R : IProp I B GF} [Persistent R] {W : Conf (IProp I B GF) Expr Val → IProp I B GF}
-  {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
+  {R : iProp B GF} [Persistent R] {W : Conf B GF Expr Val → iProp B GF}
+  {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- A persistent proposition enters the reduct and every forked thread of a step of the
 program. -/
@@ -165,9 +164,9 @@ theorem wpPre_sep_persistent :
     iapply hfork
     iframe HR Hefs
 
-omit [ProgramG (IProp I B GF) State Val] in
+omit [ProgramG B GF State Val] in
 /-- A persistent proposition enters the closure of the weakest precondition. -/
-theorem wpClo_sep_persistent (a : Conf (IProp I B GF) Expr Val) :
+theorem wpClo_sep_persistent (a : Conf B GF Expr Val) :
     R ∗ wpClo β d W a ⊢ wpClo β d (fun a => iprop(R ∗ W a)) a := by
   obtain ⟨E, e, Φ⟩ := a
   refine sep_or_left.1.trans (or_mono ?_ (sep_or_left.1.trans (or_mono ?_ fupd_frame_left)))
@@ -186,11 +185,11 @@ theorem wpClo_sep_persistent (a : Conf (IProp I B GF) Expr Val) :
 call that satisfies `J` satisfies `J'` with `R` added to the weakest preconditions it mentions
 (`h`), then `R` and a weakest precondition against `J` give one against `J'`, at the same
 hypotheses. -/
-theorem gwp_mono_callSpec_persistent {J' : CallSpec (IProp I B GF) Expr Val}
-    {r g : Conf (IProp I B GF) Expr Val → IProp I B GF}
+theorem gwp_mono_callSpec_persistent {J' : CallSpec B GF Expr Val}
+    {r g : Conf B GF Expr Val → iProp B GF}
     (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q) :
     R ∗ gwp β d J r g E e Φ ⊢ gwp β d J' r g E e Φ := by
-  have hρ : ∀ W W' : Conf (IProp I B GF) Expr Val → IProp I B GF,
+  have hρ : ∀ W W' : Conf B GF Expr Val → iProp B GF,
       (fun a => iprop(R ∗ W a)) ≤ W' ↔ W ≤ fun a => iprop(R -∗ W' a) := fun W W' => by
     rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
     exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩

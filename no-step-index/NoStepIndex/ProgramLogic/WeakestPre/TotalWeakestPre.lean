@@ -17,44 +17,43 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG B GF State Val]
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-! ## The least fixed point -/
 
 /-- The weakest precondition for total correctness (the `t` of `twp`) under the bound `β` at the
 decoder `d`: the least fixed point of the step functional. -/
-def twp (β : Bound I) (d : Label I B GF U → IProp I B GF) (E : NSet Name) (e : Expr)
-    (Φ : Val → IProp I B GF) : IProp I B GF :=
+def twp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (e : Expr)
+    (Φ : Val → iProp B GF) : iProp B GF :=
   Lattice.lfp (wpPre β d) (E, e, Φ)
 
 /-- `twp` as a family of configurations. -/
-abbrev twpConf (β : Bound I) (d : Label I B GF U → IProp I B GF) :
-    Conf (IProp I B GF) Expr Val → IProp I B GF :=
+abbrev twpConf (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF) :
+    Conf B GF Expr Val → iProp B GF :=
   fun a => twp β d a.1 a.2.1 a.2.2
 
 section twp
 
-variable {E E₁ E₂ : NSet Name} {e : Expr} {v : Val} {Φ : Val → IProp I B GF}
+variable {E E₁ E₂ : NSet Name} {e : Expr} {v : Val} {Φ : Val → iProp B GF}
 
-theorem twp_unfold (a : Conf (IProp I B GF) Expr Val) :
+theorem twp_unfold (a : Conf B GF Expr Val) :
     twpConf β d a ⊣⊢ wpPre β d (twpConf β d) a :=
   .of_eq (congrFun (Lattice.lfp_unfold wpPre_monotone) a)
 
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
-theorem twp_ind {X : Conf (IProp I B GF) Expr Val → IProp I B GF}
+theorem twp_ind {X : Conf B GF Expr Val → iProp B GF}
     (h : ∀ a, wpPre β d X a ⊢ X a) : twp β d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind (F := wpPre β d) h _
 
 /-- Strong induction: the induction hypothesis comes with `twp` itself. -/
-theorem twp_ind_strong {X : Conf (IProp I B GF) Expr Val → IProp I B GF}
+theorem twp_ind_strong {X : Conf B GF Expr Val → iProp B GF}
     (h : ∀ a, wpPre β d (fun a => iprop(X a ∧ twpConf β d a)) a ⊢ X a) :
     twp β d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind_strong (x := X) wpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) _
@@ -81,29 +80,29 @@ end twp
 
 section twpProofMode
 
-variable {E E₁ E₂ : NSet Name} {e : Expr} {Φ : Val → IProp I B GF}
+variable {E E₁ E₂ : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- `imod` on a masked update with an unchanged mask in a `twp` goal at that mask. -/
-instance (priority := high) elimModal_fupd_twp (p : Bool) (io : InOut) (P : IProp I B GF) :
+instance (priority := high) elimModal_fupd_twp (p : Bool) (io : InOut) (P : iProp B GF) :
     ElimModal True p io false (fupd β d E E P) P (twp β d E e Φ) (twp β d E e Φ) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_twp
 
 /-- `imod` on a basic update in a `twp` goal. -/
-instance elimModal_bupd_twp (p : Bool) (io : InOut) (P : IProp I B GF) :
+instance elimModal_bupd_twp (p : Bool) (io : InOut) (P : iProp B GF) :
     ElimModal True p io false iprop(|==> P) P (twp β d E e Φ) (twp β d E e Φ) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans bupd_fupd)).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_twp
 
 /-- `imod` on a mask-changing masked update in a `twp` goal of an atomic expression. -/
-instance elimModal_fupd_twp_atomic (p : Bool) (io : InOut) (P : IProp I B GF) :
+instance elimModal_fupd_twp_atomic (p : Bool) (io : InOut) (P : iProp B GF) :
     ElimModal (Atomic (State := State) .WeaklyAtomic e) p io false (fupd β d E₁ E₂ P) P
       (twp β d E₁ e Φ) (twp β d E₂ e fun v => fupd β d E₂ E₁ (Φ v)) where
   elim_modal h := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans (by haveI := h; exact twp_atomic)
 
 /-- `ihave` and `ispecialize` with a `>` pattern in a `twp` goal. -/
-instance addModal_fupd_twp (P : IProp I B GF) : AddModal (fupd β d E E P) P (twp β d E e Φ) where
+instance addModal_fupd_twp (P : iProp B GF) : AddModal (fupd β d E E P) P (twp β d E e Φ) where
   add_modal := fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_twp
 
 end twpProofMode
@@ -112,14 +111,14 @@ end twpProofMode
 
 section twpInd
 
-variable {E E₁ E₂ : NSet Name} {e : Expr} {Φ Ψ : Val → IProp I B GF}
+variable {E E₁ E₂ : NSet Name} {e : Expr} {Φ Ψ : Val → iProp B GF}
 
 theorem twp_strong_mono (hE : E₁ ⊆ E₂) :
     twp β d E₁ e Φ ∗ (∀ v, Φ v -∗ fupd β d E₂ E₂ (Ψ v)) ⊢ twp β d E₂ e Ψ := by
   have key : twp β d E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : E₁ ⊆ E₂),
       (∀ v, Φ v -∗ fupd β d E₂ E₂ (Ψ v)) -∗ twp β d E₂ e Ψ) := by
-    refine twp_ind_strong (X := fun (a : Conf (IProp I B GF) Expr Val) =>
-      iprop(∀ E₂ (Ψ : Val → IProp I B GF) (_ : a.1 ⊆ E₂),
+    refine twp_ind_strong (X := fun (a : Conf B GF Expr Val) =>
+      iprop(∀ E₂ (Ψ : Val → iProp B GF) (_ : a.1 ⊆ E₂),
         (∀ v, a.2.2 v -∗ fupd β d E₂ E₂ (Ψ v)) -∗ twp β d E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
     cases h : toVal e with
@@ -157,11 +156,11 @@ theorem twp_wand : twp β d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ twp β d E e 
 
 theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
     twp β d E e (fun v => twp β d E (ctx (ofVal v)) Φ) ⊢ twp β d E (ctx e) Φ := by
-  have key : ∀ {Ψ : Val → IProp I B GF}, twp β d E e Ψ ⊢ iprop(∀ Φ,
+  have key : ∀ {Ψ : Val → iProp B GF}, twp β d E e Ψ ⊢ iprop(∀ Φ,
       (∀ v, Ψ v -∗ twp β d E (ctx (ofVal v)) Φ) -∗ twp β d E (ctx e) Φ) := by
     intro Ψ
-    refine twp_ind_strong (X := fun (a : Conf (IProp I B GF) Expr Val) =>
-      iprop(∀ (Φ : Val → IProp I B GF),
+    refine twp_ind_strong (X := fun (a : Conf B GF Expr Val) =>
+      iprop(∀ (Φ : Val → iProp B GF),
         (∀ v, a.2.2 v -∗ twp β d a.1 (ctx (ofVal v)) Φ) -∗ twp β d a.1 (ctx a.2.1) Φ)) ?_
     rintro ⟨E, e, Ψ⟩
     cases h : toVal e with
@@ -189,8 +188,8 @@ end twpInd
 
 section twpGwp
 
-variable {J : CallSpec (IProp I B GF) Expr Val} {r g : Conf (IProp I B GF) Expr Val → IProp I B GF}
-  {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF}
+variable {J : CallSpec B GF Expr Val} {r g : Conf B GF Expr Val → iProp B GF}
+  {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- Total correctness gives the weakest precondition against any call specification, at any
 hypotheses. -/

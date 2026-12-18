@@ -1,5 +1,6 @@
 module
 
+public import NoStepIndex.ProgramLogic.IProp
 public import NoStepIndex.Model.Inv.FUpd
 public import NoStepIndex.Model.Order.Lattice
 public import Iris.ProgramLogic.Language
@@ -8,9 +9,10 @@ public import Iris.ProgramLogic.Language
 
 The step functional `wpPre β d` of the weakest precondition under the bound `β` at the decoder
 `d`: the step functional of Iris's weakest precondition with every later modality dropped, whose
-masked updates are under `β` (`fupd`, `Model/Inv/FUpd.lean`). The logic is the tower's,
-`IProp I B GF`, with the ghost state of invariants (`InvIn GF U`); the configurations (`Conf`) and
-the program parameters (`ProgramG`) are data, with the logic as a parameter. The weakest
+masked updates are under `β` (`fupd`, `Model/Inv/FUpd.lean`). The logic is `iProp B GF`
+(`ProgramLogic/IProp.lean`), with the ghost state of invariants (`InvIn GF U`); the configurations
+(`Conf`) and the program parameters (`ProgramG`) are over the base `B` and the ghost state `GF`.
+The weakest
 preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
@@ -24,27 +26,29 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
-
-universe u v
+open Ordinals (Ordinal)
 
 /-- The state interpretation and the postcondition of forked threads. -/
-class ProgramG (PROP : Type _) (State Val : outParam (Type _)) where
+class ProgramG (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (GF X)]
+    (State Val : outParam (Type _)) where
   /-- The interpretation of a physical state. -/
-  stateInterp : State → PROP
+  stateInterp : State → iProp B GF
   /-- The postcondition of forked threads. -/
-  forkPost : Val → PROP
+  forkPost : Val → iProp B GF
 
 export ProgramG (stateInterp forkPost)
 
 /-- A configuration of the weakest precondition: a mask, an expression and a postcondition. The
 weakest preconditions, their step and their coinduction hypotheses are families of
 configurations. -/
-abbrev Conf (PROP Expr Val : Type _) : Type _ := NSet Name × Expr × (Val → PROP)
+abbrev Conf (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (GF X)] (Expr Val : Type _) :
+    Type _ :=
+  NSet Name × Expr × (Val → iProp B GF)
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG B GF State Val]
 
 /-! ## The step functional -/
 
@@ -52,8 +56,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 family `W` of configurations. A value runs the masked update into its postcondition; a non-value
 is reducible in every state of the state interpretation, and after any step `W` holds of the
 reduct at the same mask and of every forked thread at the full mask. -/
-def wpPre (β : Bound I) (d : Label I B GF U → IProp I B GF)
-    (W : Conf (IProp I B GF) Expr Val → IProp I B GF) : Conf (IProp I B GF) Expr Val → IProp I B GF
+def wpPre (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (W : Conf B GF Expr Val → iProp B GF) : Conf B GF Expr Val → iProp B GF
   | (E, e, Φ) =>
     match toVal e with
     | some v => fupd β d E E (Φ v)
@@ -62,12 +66,12 @@ def wpPre (β : Bound I) (d : Label I B GF U → IProp I B GF)
           fupd β d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
             [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost))))
 
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 section wpPre
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF} {E : NSet Name} {e : Expr} {v : Val}
-  {Φ : Val → IProp I B GF}
+variable {W : Conf B GF Expr Val → iProp B GF} {E : NSet Name} {e : Expr} {v : Val}
+  {Φ : Val → iProp B GF}
 
 theorem wpPre_of_toVal_some (h : toVal e = some v) :
     wpPre β d W (E, e, Φ) = fupd β d E E (Φ v) := by
@@ -121,10 +125,10 @@ with a frame `R`: the masked updates under `β` at `d` are ones under `β'` at `
 reduct with the frame is carried to the reduct in the context at `E'` (`hW`), and the forked
 threads are carried over (`hfork`). It is bind of a step of the program (`R` the continuation) and,
 at the empty context, its weakening (`R` weakens the postcondition). -/
-theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {β' : Bound I}
-    {d' : Label I B GF U → IProp I B GF} {E' : NSet Name}
-    {W' : Conf (IProp I B GF) Expr Val → IProp I B GF} {Ψ : Val → IProp I B GF} {R : IProp I B GF}
-    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : IProp I B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
+theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {β' : Bound Ordinal.{0}}
+    {d' : Label Ordinal.{0} B GF U → iProp B GF} {E' : NSet Name}
+    {W' : Conf B GF Expr Val → iProp B GF} {Ψ : Val → iProp B GF} {R : iProp B GF}
+    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
     wpPre β d W (E, e, Ψ) ∗ R ⊢ wpPre β' d' W' (E', ctx e, Φ) := by
@@ -151,10 +155,10 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {β' : Bound I}
 /-- Monotonicity in the bound, the decoder and the postcondition: the masked updates under `β` at
 `d` are ones under `β'` at `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened
 (`hΦ`), and the reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
-theorem wpPre_mono_fupdLe_post {β' : Bound I} {d' : Label I B GF U → IProp I B GF}
-    {W' : Conf (IProp I B GF) Expr Val → IProp I B GF} {E' : NSet Name}
-    {Φ' : Val → IProp I B GF}
-    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : IProp I B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
+theorem wpPre_mono_fupdLe_post {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
+    {W' : Conf B GF Expr Val → iProp B GF} {E' : NSet Name}
+    {Φ' : Val → iProp B GF}
+    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
     (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
     wpPre β d W (E, e, Φ) ⊢ wpPre β' d' W' (E', e, Φ') := by
@@ -169,9 +173,9 @@ theorem wpPre_mono_fupdLe_post {β' : Bound I} {d' : Label I B GF U → IProp I 
 /-- Monotonicity in the bound and the decoder: the masked updates under `β` at `d` are ones under
 `β'` at `d'` (`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads
 (`hfork`) are carried over. -/
-theorem wpPre_mono_fupdLe {β' : Bound I} {d' : Label I B GF U → IProp I B GF}
-    {W' : Conf (IProp I B GF) Expr Val → IProp I B GF} {E' : NSet Name}
-    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : IProp I B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
+theorem wpPre_mono_fupdLe {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
+    {W' : Conf B GF Expr Val → iProp B GF} {E' : NSet Name}
+    (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (hE : E ⊆ E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
     (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
     wpPre β d W (E, e, Φ) ⊢ wpPre β' d' W' (E', e, Φ) :=
@@ -179,7 +183,7 @@ theorem wpPre_mono_fupdLe {β' : Bound I} {d' : Label I B GF U → IProp I B GF}
 
 /-- A pure, deterministic step that forks no thread, into any family; the rules of a pure step of a
 pre-fixed point and of `gwp` fold it. -/
-theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → IProp I B GF}
+theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → iProp B GF}
     (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
       σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = []) :
@@ -198,7 +202,7 @@ theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val 
   iframe HSI H
   iempintro
 
-theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → IProp I B GF}
+theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → iProp B GF}
     (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ wpPre β d W (E, e₁, Φ) :=
   fupd_intro.trans <| wpPre_lift_pure_det_step
@@ -209,7 +213,7 @@ theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → IProp
 
 /-- The converse of `wpPre_pure_step`: from any state, the family at the reduct. It runs the step in
 a proof by induction (`twp_ind`). -/
-theorem wpPre_pure_step_elim {e₁ e₂ : Expr} {Φ : Val → IProp I B GF} (hpure : e₁ -ᵖ-> e₂) :
+theorem wpPre_pure_step_elim {e₁ e₂ : Expr} {Φ : Val → iProp B GF} (hpure : e₁ -ᵖ-> e₂) :
     wpPre β d W (E, e₁, Φ) ⊢
       ∀ σ, stateInterp σ -∗ fupd β d E E iprop(stateInterp σ ∗ W (E, e₂, Φ)) := by
   iintro H %σ HSI
@@ -236,8 +240,8 @@ empty call specification at the empty hypothesis (`pwp_empty_fp`). -/
 
 section fixedPoint
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF} (hW : ∀ a, W a ⊣⊢ wpPre β d W a)
-variable {E E₁ E₂ : NSet Name} {e e₂ : Expr} {v : Val} {Φ : Val → IProp I B GF}
+variable {W : Conf B GF Expr Val → iProp B GF} (hW : ∀ a, W a ⊣⊢ wpPre β d W a)
+variable {E E₁ E₂ : NSet Name} {e e₂ : Expr} {v : Val} {Φ : Val → iProp B GF}
 include hW
 
 theorem wpPre_fp_of_toVal_some (h : toVal e = some v) : W (E, e, Φ) ⊣⊢ fupd β d E E (Φ v) :=
@@ -313,8 +317,8 @@ not a fixed point of `wpPre`. -/
 
 section preFixedPoint
 
-variable {W : Conf (IProp I B GF) Expr Val → IProp I B GF} (hW : ∀ a, wpPre β d W a ⊢ W a)
-variable {E : NSet Name} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → IProp I B GF}
+variable {W : Conf B GF Expr Val → iProp B GF} (hW : ∀ a, wpPre β d W a ⊢ W a)
+variable {E : NSet Name} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → iProp B GF}
 include hW
 
 theorem wpPre_fold_some (h : toVal e = some v) : fupd β d E E (Φ v) ⊢ W (E, e, Φ) :=
