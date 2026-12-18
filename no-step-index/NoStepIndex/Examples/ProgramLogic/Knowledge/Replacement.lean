@@ -15,18 +15,17 @@ namespace NoStepIndex
 namespace Knowledge.Replacement
 open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {C : Type _} {A : Claims I B GF U Expr Val C} {β : Bound I}
-  {J : CallSpec (IProp I B GF) Expr Val}
+  [ProgramG B GF State Val]
+variable {C : Type _} {A : Claims B GF U Expr Val C} {β : Bound Ordinal.{0}}
+  {J : CallSpec B GF Expr Val}
 
 /-- A negative position is deposited with no bridge: `Claims.negative` at one claim. -/
-example {c : C} (Q : IProp I B GF) :
+example {c : C} (Q : iProp B GF) :
     (A.plain β J (A.known β J) c -∗ Q) ⊢ (A.known β J c -∗ Q) :=
   Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ Q))
     (Moves.wand (Moves.claim rfl) (Moves.const Q)) fun _ h => h
@@ -41,7 +40,7 @@ example {c c' : C} (h : A.plain β J (A.known β J) c' ⊢ A.known β J c') :
 
 /-- `Claims.mixed_elim` is two moves, `Claims.positive` at the output and `Moves.elim` at the
 input: two, since `c` and `c'` may be one claim, in both positions. -/
-example {c c' : C} {Q : IProp I B GF} (h : Q ⊢ A.known β J c) :
+example {c c' : C} {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ A.known β J c') ⊢ (Q -∗ A.plain β J (A.known β J) c') :=
   (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known β J c -∗ G c'))
       (Moves.wand (Moves.const _) (Moves.claim rfl)) fun _ h => h).trans <|

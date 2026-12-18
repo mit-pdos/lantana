@@ -23,19 +23,18 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Knowledge.Reentrant (callbackSpec)
-
-universe u v
+open Ordinals (Ordinal)
 
 section Unguarded
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,
 with the postcondition `#m`. -/
-abbrev calls (d : Label I B GF U → IProp I B GF) (f : Val) : Claims I B GF U Exp Val Int where
+abbrev calls (d : Label Ordinal.{0} B GF U → iProp B GF) (f : Val) :
+    Claims B GF U Exp Val Int where
   dec _ := d
   mask _ := ∅
   expr m := hl(v(&f) #m)
@@ -45,9 +44,9 @@ variable (β) in
 /-- The import without the guard: `Claims.valid_of_fupdLe` with the first step against `J₁`,
 the call specification of the weakest precondition after it, whose calls may run the licence of
 `G`. -/
-def Unguarded {C : Type _} (A : Claims I B GF U Exp Val C)
-    (J : CallSpec (IProp I B GF) Exp Val) : Prop :=
-  ∀ G c (J₁ : CallSpec (IProp I B GF) Exp Val), J₁ ≤ A.relative J G →
+def Unguarded {C : Type _} (A : Claims B GF U Exp Val C)
+    (J : CallSpec B GF Exp Val) : Prop :=
+  ∀ G c (J₁ : CallSpec B GF Exp Val), J₁ ≤ A.relative J G →
     wpStep β (A.dec G) J₁ (pwpConf β (A.dec G) J₁ ⊥)
       (A.mask c, A.expr c, A.post G c) ⊢ A.valid β J G c
 
@@ -81,14 +80,14 @@ end Unguarded
 /-- The import without the guard is unsound, under every bound and at every decoder of every world
 with HeapLang's heap: it would prove a weakest precondition at the full mask of the stuck call
 `#0 #0`, which adequacy refutes (`pwp_adequacy_heap`). -/
-theorem not_unguarded {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u → Type u}
-    [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U] (β : Bound I)
-    (d : Label I (HeapBase M) GF U → IProp I (HeapBase M) GF) :
+theorem not_unguarded {M : Type} [UCMRA M] {GF : Type 1 → Type 1}
+    [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U] (β : Bound Ordinal.{0})
+    (d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF) :
     ¬Unguarded β (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
     Claims.known_plain.trans (gwp_mask_mono (NSet.subset_univ ∅))
-  have := (pwp_adequacy_heap hc).not_stuck .refl _ (List.mem_singleton_self _)
+  have := (pwp_adequacy_heap (σ := default) hc).not_stuck .refl _ (List.mem_singleton_self _)
   rcases this with hv | hr
   · exact Bool.false_ne_true hv
   · exact call_stuck hr
