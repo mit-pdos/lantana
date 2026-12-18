@@ -21,14 +21,11 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Modules.Contracts Modules.Mailbox
 
-/-- A coinduction hypothesis of the weakest precondition of the mailbox. -/
-abbrev Hyp := Conf WProp (IName Nat) Exp Val → WProp
-
 /-- The postcondition `True`. -/
 abbrev ok : Val → WProp := fun _ => iprop(True)
 
 /-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. -/
-theorem invoke (g : Hyp)
+theorem invoke (g : Conf WProp (IName Nat) Exp Val → WProp)
     (useRun : ∀ q, □ isQueue q ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q)) ok)
     (j : Job) :
     capture j ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&(func j)) v(&(arg j))) ok := by

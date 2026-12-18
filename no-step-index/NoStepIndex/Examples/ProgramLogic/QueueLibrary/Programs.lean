@@ -1,10 +1,8 @@
 module
 
 public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.Lib.Heap.HeapTower
-public import NoStepIndex.Model.InvTower.Registry
 
-/-! # The programs of the task queue, and their setting
+/-! # The programs of the task queue
 
 The programs of the task queue under `Examples/ProgramLogic/Modules/Queue.lean` and of its spin
 lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIFO:
@@ -19,9 +17,7 @@ lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIF
     runTask  := λ q, match take q with injl _ => #() | injr t => (fst t) (snd t)
     worker   := rec loop q := runTask q; loop q
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
-
-The setting: the configurations `Cfg` of the weakest precondition and the call specifications
-`Spec` of the tower at any rank type, over any base with a heap. -/
+-/
 
 @[expose] public noncomputable section
 
@@ -32,10 +28,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-
-universe u
-
-/-! ## Programs -/
 
 /-- The spin lock's acquire: exchange `#true` in until `#false` comes out. -/
 def acquire : Val := hl_val(rec loop l := if xchg(l, #true) then loop l else #())
@@ -76,19 +68,6 @@ theorem listVal_nil : listVal [] = hl_val(injl(#())) := rfl
 
 theorem listVal_cons (t : Val) (ts : List Val) :
     listVal (t :: ts) = hl_val(injr((&t, &(listVal ts)))) := rfl
-
-/-! ## The setting -/
-
-/-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
-abbrev Cfg (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
-    [∀ X, UCMRA (GF X)] : Type u :=
-  Conf (IProp I B GF) (IName I) Exp Val
-
-/-- A call specification of the programs of the queue: the operations of the components that a
-client uses without implementing them. -/
-abbrev Spec (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
-    [∀ X, UCMRA (GF X)] : Type u :=
-  CallSpec (IProp I B GF) (IName I) Exp Val
 
 end QueueLibrary.Programs
 end NoStepIndex

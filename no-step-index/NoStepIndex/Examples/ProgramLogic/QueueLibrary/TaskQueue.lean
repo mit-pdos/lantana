@@ -23,7 +23,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Programs (Cfg Spec put take runTask worker init listVal)
+open QueueLibrary.Programs (put take runTask worker init listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
@@ -32,8 +32,9 @@ universe u
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
   {S : NSet (IName I)} {r : I} {x : LabelAt B GF U r} {N : Name → Prop} {l c : Loc}
-  {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF} {J : Spec I B GF}
-  {X Y : Cfg I B GF → IProp I B GF} {Φ : Val → IProp I B GF}
+  {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
+  {J : CallSpec (IProp I B GF) (IName I) Exp Val}
+  {X Y : Conf (IProp I B GF) (IName I) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-! ## Tasks -/
 

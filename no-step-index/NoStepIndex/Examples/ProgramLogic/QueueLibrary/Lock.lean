@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs
+public import NoStepIndex.Lib.Heap.HeapTower
 public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
@@ -23,7 +24,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Programs (Cfg Spec acquire release)
+open QueueLibrary.Programs (acquire release)
 
 universe u
 
@@ -55,8 +56,8 @@ structure Access (S : NSet (IName I)) (d : Label I B GF U → IProp I B GF) (E' 
 section Client
 
 variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {l : Loc}
-  {R : IProp I B GF} [Persistent R] {J : Spec I B GF} {r g : Cfg I B GF → IProp I B GF}
-  {Φ : Val → IProp I B GF}
+  {R : IProp I B GF} [Persistent R] {J : CallSpec (IProp I B GF) (IName I) Exp Val}
+  {r g : Conf (IProp I B GF) (IName I) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call returns `#()` with `P`. While the lock is taken, the call spins,
