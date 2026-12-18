@@ -362,7 +362,7 @@ A blank file cell means the file of the row above.
 | simulation along a map with a right adjoint; from the fixed point itself, at the empty hypotheses | `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`, `Lattice.rclo_le_of_adjoint` | |
 | up to a closure: an operator that preserves every `gupaco` preserves every `gpaco`; up to `gupaco` itself the closure is no stronger;
  the join of two weakly compatible closures; under weak compatibility `gpaco` at the empty hypotheses unfolds | `Lattice.gpaco_uclo`, `Lattice.gpaco_weaken`, `Lattice.wcompatible_sup`, `Lattice.gpaco_bot_unfold` | |
-| at the weakest precondition, simulation and its monotonicity along an extension of the domain and the decoder; under a persistent proposition, in the call specification | `gwp_sim`, `gwp_mono_fupdLe`, `pwp_hyp_mono_fupdLe`, `gwp_mono_callSpec_persistent` | `ProgramLogic/WeakestPre/Simulation.lean` |
+| at the weakest precondition, simulation and its monotonicity along an extension of the domain and the decoder; under a persistent proposition, in the call specification | `gwp_sim`, `gwp_mono_fupdLe`, `pwp_mono_fupdLe`, `gwp_mono_callSpec_persistent` | `ProgramLogic/WeakestPre/Simulation.lean` |
 | §2, one step of the weakest precondition against a call specification; at the empty one | `wpStep`, `wpStep_empty` | `ProgramLogic/WeakestPre/Step.lean` |
 | §2, at the empty hypotheses the weakest precondition is the greatest fixed point of the step | `pwp_eq_gfp` | `ProgramLogic/WeakestPre/WeakestPre.lean` |
 | §2.1, the update relative to a world is neither monotone nor antitone in the world |

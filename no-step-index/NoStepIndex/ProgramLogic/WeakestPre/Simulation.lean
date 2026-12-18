@@ -8,9 +8,8 @@ public import NoStepIndex.Model.Inv.FUpdLe
 Simulation: the image of the weakest precondition along a map into another complete lattice, with a
 right adjoint and mapping the closure into a closure there, is below a `gpaco` there when the image
 of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
-precondition in its domain, decoder, call specification, hypotheses and mask at once; and so its
-transport from a domain and decoder `(S, d)` to every `(S', d')` that extends them (`FUpdLe`,
-`Model/Inv/FUpdLe.lean`). Under a persistent proposition the call specification may change
+precondition in its call specification, hypotheses and mask and along every `(S', d')` that
+extends its domain and decoder `(S, d)` (`FUpdLe`, `Model/Inv/FUpdLe.lean`), at once. Under a persistent proposition the call specification may change
 (`gwp_mono_callSpec_persistent`), by simulation along `R ∗ ·`; linking frames the handles of a
 library so (`ProgramLogic/WeakestPre/Link.lean`). See `docs/consistent-knowledge.md` §2.3. -/
 
@@ -55,26 +54,23 @@ variable [BIAffine PROP]
 
 /-! ## Joint monotonicity
 
-Forked threads run at the mask of the domain, which grows with it, so no condition on the call
-specification is needed. -/
+Along an extension of the domain and the decoder (`FUpdLe`). Forked threads run at the mask of the
+domain, which grows with it, so no condition on the call specification is needed. -/
 
 section joint
 
 variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
-  {r g r' g' : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr}
-  {Φ : Val → PROP}
+  {r g r' g' : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
-/-- Joint monotonicity: to a larger domain, a decoder whose masked updates include those of `d`
-(`hfupd`), a larger call specification (`hJ`), larger hypotheses (`hr`, `hg`) and a larger mask. -/
-theorem gwp_mono_fupdLe (hS : NSet.Subset S S')
-    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hJ : J ≤ J') (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a)
-    (hE : NSet.Subset E E') :
+/-- Joint monotonicity: to a domain and a decoder that extend `S` and `d` (`hw`), a larger call
+specification (`hJ`), larger hypotheses (`hr`, `hg`) and a larger mask. -/
+theorem gwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hr : ∀ a, r a ⊢ r' a)
+    (hg : ∀ a, g a ⊢ g' a) (hE : NSet.Subset E E') :
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
   refine Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J') (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g')
-    wpStep_monotone wpStep_monotone wpClo_monotone (fun W => wpClo_mono_fupdLe (W := W) hfupd) ?_
-    (fun a => (hr a).trans (Lattice.gpaco_base (r := r') a)) hg (E, e, Φ)
+    wpStep_monotone wpStep_monotone wpClo_monotone (fun W => wpClo_mono_fupdLe (W := W) hw.fupd_le)
+    ?_ (fun a => (hr a).trans (Lattice.gpaco_base (r := r') a)) hg (E, e, Φ)
   rintro W ⟨E₀, e₀, Φ₀⟩
   have hfork : ∀ e₁ Φ₁, W (S, e₁, Φ₁) ⊢
       Lattice.gupaco (wpStep S' d' J') (wpClo S' d') W (S', e₁, Φ₁) := by
@@ -82,49 +78,33 @@ theorem gwp_mono_fupdLe (hS : NSet.Subset S S')
     iintro H
     iapply wpClo_gupaco_apply
     iapply weakenClo_wpClo
-    iapply weakenClo_intro hS (Ψ := Φ₁)
+    iapply weakenClo_intro hw.subset (Ψ := Φ₁)
     isplitl [H]
-    · iapply le_gupaco_apply
-      iexact H
+    · iapply le_gupaco_apply $$ H
     · iintro %v Hv
       imodintro
       iexact Hv
-  refine ((hfupd _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
+  refine ((hw.fupd_le _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
     (Lattice.gpaco_step wpStep_monotone (E₀, e₀, Φ₀))
-  · exact wpPre_mono_fupdLe hfupd (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
+  · exact wpPre_mono_fupdLe hw.fupd_le (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
   · exact (CallSpec.call_le hJ _).trans (J'.call_monotone (fun a => le_gupaco_apply a) _)
 
-theorem pwp_hyp_mono_fupdLe (hS : NSet.Subset S S')
-    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hJ : J ≤ J') (hg : ∀ a, g a ⊢ g' a) (hE : NSet.Subset E E') :
-    pwp S d J g E e Φ ⊢ pwp S' d' J' g' E' e Φ :=
-  gwp_mono_fupdLe hS hfupd hJ (fun _ => .rfl) hg hE
-
 theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
-  gwp_mono_fupdLe h (fun _ _ _ => fupd_mono_domain h) (CallSpec.le_refl J) (fun _ => .rfl)
-    (fun _ => .rfl) (NSet.Subset.refl E)
-
-end joint
-
-/-! ## Extensions of the domain and the decoder -/
-
-section extension
-
-variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
-  {g : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
+  gwp_mono_fupdLe (FUpdLe.of_subset h) (CallSpec.le_refl J) (fun _ => .rfl) (fun _ => .rfl)
+    (NSet.Subset.refl E)
 
 /-- A weakest precondition at the empty hypothesis over `S` and `d` holds over every `(S', d')` that
 extends them, against every larger call specification, at every larger mask and at every
 hypothesis. -/
 theorem pwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' g E' e Φ :=
-  pwp_hyp_mono_fupdLe hw.subset hw.fupd_le hJ (fun _ => false_elim) hE
+  gwp_mono_fupdLe hw hJ (fun _ => .rfl) (fun _ => false_elim) hE
 
 theorem pwp_wand_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S' d' J' g E' e Ψ :=
   pwp_wand.trans (pwp_mono_fupdLe hw hJ hE)
 
-end extension
+end joint
 
 /-! ## A persistent frame
 
