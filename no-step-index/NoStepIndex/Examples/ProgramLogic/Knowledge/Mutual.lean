@@ -12,7 +12,8 @@ exports a specification against every call specification that contains the calls
 from any tokens (`even_spec`, `odd_spec`). They are linked twice (`docs/two-foundations.md` §3): as
 operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as claims of one family,
 where each part gives the validity of its own claims and coinduction knows them all
-(`Claims.known_cofix_map`, `parity_known`, `nine_safe`). -/
+(`Claims.known_cofix_map`, `parity_known`, `nine_safe`). Each statement holds under every bound and
+at every decoder; adequacy takes the closed programs under the top. -/
 
 @[expose] public noncomputable section
 
@@ -47,7 +48,8 @@ def odd : Val := hl_val(rec f o n := if n = #0 then #false else o f (n - #1))
 
 /-- The specification of the calls of a part: a call `f g #n`, from the token `tok n`, returns
 `#(p n)`. -/
-abbrev partSpec (tok : Int → IProp I B GF) (f g : Val) (p : Int → Bool) : CallSpec (IProp I B GF) Exp Val :=
+abbrev partSpec (tok : Int → IProp I B GF) (f g : Val) (p : Int → Bool) :
+    CallSpec (IProp I B GF) Exp Val :=
   CallSpec.triples tok (fun n => hl(v(&f) v(&g) #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#(p n))⌝)
 
@@ -56,8 +58,9 @@ abbrev partSpec (tok : Int → IProp I B GF) (f g : Val) (p : Int → Bool) : Ca
 then returns `#(p n)`, from the token of its call at `n - 1`. -/
 theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     (hf : fv = hl_val(rec f o n := if n = #0 then #b else o f (n - #1))) (h0 : p 0 = b)
-    (hpq : ∀ n, q (n - 1) = p n) (tok : Int → IProp I B GF) (o : Val) {J : CallSpec (IProp I B GF) Exp Val}
-    (hJ : partSpec tok o fv q ≤ J) (n : Int) (Φ : Val → IProp I B GF) :
+    (hpq : ∀ n, q (n - 1) = p n) (tok : Int → IProp I B GF) (o : Val)
+    {J : CallSpec (IProp I B GF) Exp Val} (hJ : partSpec tok o fv q ≤ J) (n : Int)
+    (Φ : Val → IProp I B GF) :
     tok (n - 1) ∗ Φ hl_val(#(p n)) ⊢
       wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&fv) v(&o) #n), Φ) := by
   subst hf
@@ -107,7 +110,8 @@ abbrev evenSpec : CallSpec (IProp I B GF) Exp Val := partSpec (fun _ => emp) eve
 abbrev oddSpec : CallSpec (IProp I B GF) Exp Val := partSpec (fun _ => emp) odd even isOdd
 
 /-- The two parts, closed together (`CallSpec.pwp_close_union`). -/
-theorem parity_close {J : CallSpec (IProp I B GF) Exp Val} {E' : NSet Name} {e : Exp} {Φ : Val → IProp I B GF} :
+theorem parity_close {J : CallSpec (IProp I B GF) Exp Val} {E' : NSet Name} {e : Exp}
+    {Φ : Val → IProp I B GF} :
     pwp β d (evenSpec ∪ oddSpec ∪ J) ⊥ E' e Φ ⊢ pwp β d J ⊥ E' e Φ :=
   CallSpec.pwp_close_union
     (fun _ _ _ => by
@@ -173,8 +177,8 @@ abbrev parity (d : Label I B GF U → IProp I B GF) : Claims I B GF U Exp Val Cl
 omit [InvIn GF U] [HeapG (IProp I B GF) Loc (Option Val)] in
 /-- At a knowledge, a call `f g #n` from `G (ι n)`, where `ι n` is about that call, is a run of
 the licence. -/
-theorem partSpec_le_relative {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) (f g : Val)
-    (p : Int → Bool) (ι : Int → Claim)
+theorem partSpec_le_relative {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF)
+    (f g : Val) (p : Int → Bool) (ι : Int → Claim)
     (he : ∀ n, (parity d).expr (ι n) = hl(v(&f) v(&g) #n))
     (hp : ∀ n v, (parity d).post G (ι n) v = iprop(⌜v = hl_val(#(p n))⌝)) :
     partSpec (fun n => G (ι n)) f g p ≤ (parity d).relative J G := by

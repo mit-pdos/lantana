@@ -12,16 +12,17 @@ knowledge (`docs/two-foundations.md` §4, `docs/consistent-knowledge.md` §2.3).
 is under the invariant of the label `.inr ⟨l⟩` of rank `r` (`handle`), whose interpretation at the
 knowledge `G` is the body of the heap cell, `∃ t, l ↦ t ∗ □ G t`, by definition. The claims
 "`t #()` is safe" are at the full mask; a task is a claim that is known under the bound
-`.rank (Rank.succ r)` (`isTask`), the one bound that the example names, because the tasks are
-stored in the invariants of rank `r`, and they fit there (`tasks_atRank`). The handle is opened and
-allocated under every bound that contains the rank `r` (`RankIn r β`, found by instance search).
+`.rank (Rank.succ r)` (`isTask`), the one bound at a rank that the example names, because the
+tasks are stored in the invariants of rank `r`, and they fit there (`tasks_atRank`). The handle is
+opened and allocated, and a task runs, under every bound that contains the rank `r` (`RankIn r β`,
+found by instance search; `isTask_run`, by `gwp_mono_bound`).
 
 `exchange l` is a task (`exchange_isTask`) by coinduction for one claim, against an arbitrary
 generated knowledge `G`: open the handle, exchange, close the invariant with the claim being
 proved, and run the claim of the previous occupant through the licence of `G`. The proof never
 learns what the previous occupant is. `demo` calls the callback, which runs `skip`, and then the
-occupant, which is the callback again and loops: its weakest precondition, under the top, where
-the tasks run (`gwp_mono_bound`), is one of safety, not of termination (`demo_safe`).
+occupant, which is the callback again and loops: its weakest precondition, under the top, is one
+of safety, not of termination (`demo_safe`).
 
 The labels are the heap cells beside the native labels (`WithNative CellU`), so the body of a heap
 cell at what is known is stored both as the interpretation of its label at rank `r` and natively
@@ -146,12 +147,14 @@ theorem isTask_pwp :
 
 /-- A task runs under every bound that contains the rank `r` (`gwp_mono_bound`). -/
 theorem isTask_run [RankIn r β] :
-    isTask (B := B) r t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #()) (fun _ => iprop(True)) :=
+    isTask (B := B) r t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
+      (fun _ => iprop(True)) :=
   isTask_pwp.trans gwp_mono_bound
 
 /-- Run the occupant of the heap cell, under every bound that contains the rank of its handle. -/
 theorem run_cell [RankIn r β] :
-    handle (B := B) r l ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl((!#l) #()) (fun _ => iprop(True)) := by
+    handle (B := B) r l ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl((!#l) #())
+      (fun _ => iprop(True)) := by
   iintro #H
   hl_bind
   imod handle_acc (G := isTask r) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩

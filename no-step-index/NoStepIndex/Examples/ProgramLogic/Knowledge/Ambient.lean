@@ -12,7 +12,8 @@ to a closed program (`docs/two-foundations.md` §3). Against the ambient specifi
 twice, are known by an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and
 a client runs them (`client_spec`). `incr` implements the specification by a pure step
 (`incr_step`), so the weakest precondition is one against the empty specification
-(`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). -/
+(`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). Each statement holds
+under every bound and at every decoder; adequacy takes the closed program under the top. -/
 
 @[expose] public noncomputable section
 

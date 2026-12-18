@@ -8,9 +8,10 @@ The claims of `Examples/ProgramLogic/Knowledge/Ambient.lean` about `twice f`, ve
 ambient specification whose calls run the program `f` of a library above, from a token
 (`lower_known`), and taken into the family of claims of that library, whose known claims about
 `f` implement those calls (`upper_twice`, `Claims.known_le_known`; `docs/two-foundations.md` §3).
-A client that needs less takes a consequence (`upper_above`, `Claims.known_consequence`). For
-`f = incr` the result is closed against the empty specification (`twice_closed`), and adequacy
-applies (`twice_safe`). -/
+Both families are known under the same bound and at the same decoder, so the link compares no
+masked updates (`FUpdLe.refl`). A client that needs less takes a consequence (`upper_above`,
+`Claims.known_consequence`). For `f = incr` the result is closed against the empty specification
+(`twice_closed`), and adequacy applies under the top (`twice_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -34,7 +35,8 @@ variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
 
 /-- The specification of the callback `f`, from a token: a call `f #n` at a mask that contains
 `E`, from the token `tok n`, returns `#(n + 1)`. -/
-abbrev callbackSpec (tok : Int → IProp I B GF) (E : NSet Name) (f : Val) : CallSpec (IProp I B GF) Exp Val :=
+abbrev callbackSpec (tok : Int → IProp I B GF) (E : NSet Name) (f : Val) :
+    CallSpec (IProp I B GF) Exp Val :=
   CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
@@ -57,7 +59,8 @@ inductive Claim where
 `twice n` about `twice f #n`, with the postcondition `#(n + 2)`; `above n` about `twice f #n` at
 the full mask, with the postcondition "an integer above `n`". The decoder is `d` at every
 knowledge. -/
-abbrev upper (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) : Claims I B GF U Exp Val Claim where
+abbrev upper (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
+    Claims I B GF U Exp Val Claim where
   dec _ := d
   mask
     | .call _ => E

@@ -11,8 +11,8 @@ Claims at a rank of the tower on HeapLang, with no formula language: the combina
 `docs/two-foundations.md` §4 for programs, and the test of `Claims.AtRank.fits_known`. The heap
 cell `l`, under the invariant of the label `cell l` of rank `r`, holds a value `t` and `□ G t` at
 the knowledge `G` (`cellInterp`). The claims "`t #()` is safe" are at the full mask; a task is a
-claim that is known under the bound `.rank (Rank.succ r)` (`isTask`), the one bound that the
-development names, because the tasks are stored in the invariants of rank `r`. A task fits at
+claim that is known under the bound `.rank (Rank.succ r)` (`isTask`), the one bound at a rank that
+the development names, because the tasks are stored in the invariants of rank `r`. A task fits at
 `Rank.succ r` (`fits_isTask`), so it is the interpretation of a label of rank `r`, while the handle
 does not fit at `r` (`floor_cellInv`): a specification that owns the handle is not a native body of
 rank `r`. The rules of the heap cells hold under every bound that contains the rank `r`

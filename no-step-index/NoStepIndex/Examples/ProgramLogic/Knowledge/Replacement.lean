@@ -5,9 +5,9 @@ public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 /-! # The rules of one claim, as cases of replacement
 
 The rules of one claim by its position are cases of the rules of replacement
-(`ProgramLogic/Knowledge/Replacement.lean`) at every family of claims, at a predicate of the
-knowledge with one claim or with a wand between two (`docs/two-foundations.md` §5, "Positions and
-replacement"; `docs/consistent-knowledge.md` §2.6). -/
+(`ProgramLogic/Knowledge/Replacement.lean`) at every family of claims and under every bound, at a
+predicate of the knowledge with one claim or with a wand between two (`docs/two-foundations.md`
+§5, "Positions and replacement"; `docs/consistent-knowledge.md` §2.6). -/
 
 @[expose] public section
 

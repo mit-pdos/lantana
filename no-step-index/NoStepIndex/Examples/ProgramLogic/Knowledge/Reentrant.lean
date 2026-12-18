@@ -12,7 +12,8 @@ Neither is known before the other, and on a negative integer neither returns, so
 induction on `n` either. The lower library is proved against every call specification that
 contains the callback (`count_spec`); in the family above a call of the callback is a run of the
 licence, the step of the lower program being the guard (`count_valid`), and coinduction over the
-family knows both (`upper_known`, `four_safe`). -/
+family knows both (`upper_known`, `four_safe`). Each statement holds under every bound and at every
+decoder; adequacy takes the closed program under the top. -/
 
 @[expose] public noncomputable section
 
