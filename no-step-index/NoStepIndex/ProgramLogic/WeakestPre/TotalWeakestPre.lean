@@ -182,6 +182,33 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
   iintro %v H'
   iexact H'
 
+/-- `iinv` in a `twp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
+is opened around the expression, as Iris's `elim_acc_wp_atomic`. The goal becomes `twp` at `E₂`,
+whose postcondition gives back the accessor's `β' x` (and its `mγ x`). -/
+instance elimAcc_twp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
+    ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
+      (twp β d E₁ e Φ)
+      (fun x => twp β d E₂ e fun v => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? Φ v))) where
+  elim_acc h := by
+    haveI := h
+    simp only [accessor, BIBase.wandM]
+    iintro Hinner Hacc
+    iapply twp_atomic
+    imod Hacc with ⟨%x, Hα, Hclose⟩
+    imodintro
+    iapply twp_wand
+    isplitl [Hinner Hα]
+    · iapply Hinner $$ %x Hα
+    iintro %v H
+    imod H with ⟨Hβ, HΦ⟩
+    imod Hclose $$ Hβ with Hγ
+    imodintro
+    cases (mγ x) with
+    | none => iexact HΦ
+    | some p =>
+      dsimp only [Option.getD]
+      iapply HΦ $$ Hγ
+
 end twpInd
 
 /-! ## Total and partial correctness -/
