@@ -67,7 +67,7 @@ private def initW (b : B) (β : Bound I) : World I B GF :=
       (Component.inj (Cells.en NSet.univ : RegF (LabelAt B GF U (Rank.zero : I)))))
 
 private theorem initW_valid {b : B} (hb : ✓ b) :
-    ✓ (initW (U := U) b β : World I B GF) := by
+    ✓ (initW b β : World I B GF) := by
   classical
   let f : (s : I) → RegF (LabelAt B GF U s) := fun s =>
     pendAt (below β) ∅ s •
@@ -97,8 +97,8 @@ private theorem initW_valid {b : B} (hb : ✓ b) :
     exact valid_op_left hp
 
 /-- The ownership of a valid base is initial under every bound. -/
-theorem initial_ownBase {b : B} (hb : ✓ b) : Initial (U := U) β (ownBase b : IProp I B GF) :=
-  ⟨initW (U := U) b β,
+theorem initial_ownBase {b : B} (hb : ✓ b) : Initial β (ownBase b : IProp I B GF) :=
+  ⟨initW b β,
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
 
 theorem fupd_soundness_mask {E : NSet Name} {b : B} (hb : ✓ b) {φ : Prop}

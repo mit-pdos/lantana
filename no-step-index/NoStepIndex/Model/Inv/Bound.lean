@@ -9,8 +9,8 @@ public import NoStepIndex.Model.Tower.HasRank
 (`Model/Ghost/`) as Iris-Lean's (`Iris/Instances/Lib/WSat.lean`, `FUpd.lean`, `Invariants.lean`)
 is built on `IProp GF`: plain definitions in the logic `IProp I B GF`, and one class, `InvIn GF U`,
 that the world has the ghost state of invariants. An invariant is opened with its body itself, with
-no later (`docs/two-foundations.md` §2): the body of an invariant of rank `r` is a label of rank
-`r`, read by a decoder, and what can be stored at a rank is what fits there.
+no later (`docs/two-foundations.md` §2): an invariant of rank `r` holds a label of rank `r`, whose
+reading by a decoder is its body, and what can be stored at a rank is what fits there.
 
 The words of the library are defined here.
 - A *name* (`Name`, a natural number) is what masks and namespaces contain. A *mask* is a set of
@@ -65,12 +65,12 @@ universe u
 
 /-- Sets of names or of cells, as predicates. A definition, not an abbreviation, so that the
 instance of the interface of sets is on this type alone and not on every predicate type. -/
-def NSet (Nm : Type _) := Nm → Prop
+def NSet (α : Type _) := α → Prop
 
 namespace NSet
-variable {Nm : Type _}
+variable {α : Type _}
 
-instance instLawfulSet : LawfulSet (NSet Nm) Nm where
+instance instLawfulSet : LawfulSet (NSet α) α where
   mem S k := S k
   singleton k := fun k' => k' = k
   union S T := fun k => S k ∨ T k
@@ -85,23 +85,23 @@ instance instLawfulSet : LawfulSet (NSet Nm) Nm where
   mem_diff := .rfl
 
 /-- The set of all elements: the full mask, when they are names. -/
-def univ : NSet Nm := fun _ => True
+def univ : NSet α := fun _ => True
 
-theorem mem_univ (k : Nm) : k ∈ (univ : NSet Nm) :=
+theorem mem_univ (k : α) : k ∈ (univ : NSet α) :=
   trivial
 
-theorem subset_univ (S : NSet Nm) : S ⊆ univ :=
+theorem subset_univ (S : NSet α) : S ⊆ univ :=
   fun k _ => mem_univ k
 
 /-- The set of all elements of an infinite type is infinite: the freshness hypothesis of
 allocation in it. -/
-theorem predInfinite_univ [InfiniteType Nm] : PredInfinite (· ∈ (univ : NSet Nm)) :=
+theorem predInfinite_univ [InfiniteType α] : PredInfinite (· ∈ (univ : NSet α)) :=
   PredInfinite.true
 
-theorem singleton_subset {S : NSet Nm} {k : Nm} (h : k ∈ S) : {k} ⊆ S :=
+theorem singleton_subset {S : NSet α} {k : α} (h : k ∈ S) : {k} ⊆ S :=
   fun _ h' => LawfulSet.mem_singleton.1 h' ▸ h
 
-theorem subset_diff_of_disjoint {S T U : NSet Nm} (hST : S ⊆ T) (hSU : S ## U) : S ⊆ T \ U :=
+theorem subset_diff_of_disjoint {S T U : NSet α} (hST : S ⊆ T) (hSU : S ## U) : S ⊆ T \ U :=
   fun k hk => LawfulSet.mem_diff.2 ⟨hST k hk, fun hkU => hSU k ⟨hk, hkU⟩⟩
 
 end NSet
