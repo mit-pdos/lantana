@@ -160,7 +160,7 @@ of one type need named projections.
 | `b ≼ₒ a → ownOf c a ⊢ ownOf c b`, and so under a name | `ownOf_mono`, `ownNamed_mono` |
 | `UpdateV a P → ownOf c a ⊢ \|==> ∃ a', ⌜P a'⌝ ∧ ownOf c a'` | `ownOf_updateV` |
 | `(∀ γ, ✓ f γ) → ⊢ \|==> ∃ γ, ownNamed c γ (f γ)`: the element may depend on the fresh name | `ownNamed_alloc` |
-| ownership in the base fits at every rank | `fits_ownBaseIn`, `fits_ownBaseNamed` |
+| ownership in the base fits at every rank | `fits_ownBase`, `fits_ownBaseIn`, `fits_ownBaseNamed` |
 | `s < r → Fits r (ownIn s a)`, and `✓ a → ¬ a ≼ₒ unit → ¬ Fits r (ownIn r a)` | `fits_ownIn`, `not_fits_ownIn` |
 | `s < r → Fits r (own s γ a)`, and `✓ a → ¬ Fits r (own r γ a)` | `fits_own`, `not_fits_own` |
 
@@ -177,7 +177,7 @@ label has a stratified interpretation and stores nothing, not even `True`
 |---|---|---|---|
 | `NativeOnly` | a carrier predicate, the native label | exactly what fits at it (`storable_nativeOnlyInterp_iff`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
-| a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
+| a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.CellU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
 
 **Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name `γ`

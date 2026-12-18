@@ -27,6 +27,9 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- Ownership of the base `b`. -/
 abbrev ownBase (b : B) : IProp I B GF := ownOf Component.base b
 
+theorem fits_ownBase (r : I) (b : B) : Fits r (ownBase b : IProp I B GF) :=
+  fits_ownM (livesBelow_base r b)
+
 instance HasRank.ownBase (b : B) : HasRank (ownBase b : IProp I B GF) Rank.zero :=
   HasRank.ownM_base b
 
