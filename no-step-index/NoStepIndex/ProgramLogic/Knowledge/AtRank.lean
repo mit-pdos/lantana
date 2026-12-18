@@ -28,16 +28,13 @@ bound `.rank (Rank.succ r)` opens the invariants of rank `r`, so the claims of
 namespace NoStepIndex
 open Iris Iris.BI ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {C : Type _} {b : I}
-variable {A : Claims I B GF U Expr Val C} {J : CallSpec (IProp I B GF) Expr Val}
-  {G : C → IProp I B GF}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
+variable {C : Type _} {b : Ordinal.{0}}
+variable {A : Claims B GF U Expr Val C} {J : CallSpec B GF Expr Val} {G : C → iProp B GF}
 
 namespace Claims
 
@@ -45,8 +42,8 @@ namespace Claims
 
 /-- The family of claims `A` is at the rank `b`: the program parameters fit at `b`, and at every
 knowledge that fits at `b`, the decoder fits below `b` and the postconditions fit at `b`. -/
-structure AtRank (A : Claims I B GF U Expr Val C) (b : I) : Prop
-    extends ProgramRank I B GF State Val b where
+structure AtRank (A : Claims B GF U Expr Val C) (b : Ordinal.{0}) : Prop
+    extends ProgramRank B GF State Val b where
   /-- The decoder of a knowledge that fits fits below `b`: the meaning of every label of a rank
   below `b` fits at `b`. -/
   decBelow : ∀ G, FitsAll b G → DecBelow (A.dec G) b

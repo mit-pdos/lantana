@@ -23,24 +23,24 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL BigSepL2 Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 section ThreadPool
 
-variable [ProgramG (IProp I B GF) State Val] {β : Bound I} {d : Label I B GF U → IProp I B GF}
+variable [ProgramG B GF State Val] {β : Bound Ordinal.{0}}
+  {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-- The weakest preconditions of a thread pool, against the empty call specification at the empty
 hypothesis, all at the full mask. -/
-abbrev wptp (β : Bound I) (d : Label I B GF U → IProp I B GF) (es : List Expr)
-    (Φs : List (Val → IProp I B GF)) : IProp I B GF :=
+abbrev wptp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF) (es : List Expr)
+    (Φs : List (Val → iProp B GF)) : iProp B GF :=
   iprop([∗list] e;Φ ∈ es;Φs, pwp β d ∅ ⊥ NSet.univ e Φ)
 
-theorem wptp_singleton {e : Expr} {Φ : Val → IProp I B GF} :
+theorem wptp_singleton {e : Expr} {Φ : Val → iProp B GF} :
     pwp β d ∅ ⊥ NSet.univ e Φ ⊣⊢ wptp β d [e] [Φ] :=
   (bigSepL2_singleton (Φ := fun _ e Φ => pwp β d ∅ ⊥ NSet.univ e Φ)).symm
 
@@ -49,7 +49,7 @@ theorem wptp_singleton {e : Expr} {Φ : Val → IProp I B GF} :
 /-- Preservation along one step; the forked threads are appended with the postcondition `forkPost`.
 -/
 theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
-    {Φs : List (Val → IProp I B GF)} (h : (es, σ) -<obs>->ₜₚ (es', σ')) :
+    {Φs : List (Val → iProp B GF)} (h : (es, σ) -<obs>->ₜₚ (es', σ')) :
     stateInterp σ ∗ wptp β d es Φs ⊢
       fupd β d NSet.univ NSet.univ iprop(∃ nt, stateInterp σ' ∗
         wptp β d es' (Φs ++ List.replicate nt forkPost)) := by
@@ -75,7 +75,7 @@ theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
   · iapply bigSepL2_replicate_right.2 $$ Hefs
 
 private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : List Obs}
-    (h : ρ -<obs>->ₜₚ^[n] ρ') {Φs : List (Val → IProp I B GF)} :
+    (h : ρ -<obs>->ₜₚ^[n] ρ') {Φs : List (Val → iProp B GF)} :
     stateInterp ρ.2 ∗ wptp β d ρ.1 Φs ⊢
       fupd β d NSet.univ NSet.univ iprop(∃ nt, stateInterp ρ'.2 ∗
         wptp β d ρ'.1 (Φs ++ List.replicate nt forkPost)) := by
@@ -96,7 +96,7 @@ private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : Li
     iframe HSI H
 
 theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
-    {Φs : List (Val → IProp I B GF)} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) :
+    {Φs : List (Val → iProp B GF)} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) :
     stateInterp σ ∗ wptp β d es Φs ⊢
       fupd β d NSet.univ NSet.univ iprop(∃ nt, stateInterp σ' ∗
         wptp β d es' (Φs ++ List.replicate nt forkPost)) :=
@@ -105,7 +105,7 @@ theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List O
 /-! ## Progress -/
 
 /-- A thread is a value or reducible in the current state; the mask ends at `∅`. -/
-theorem pwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → IProp I B GF} :
+theorem pwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → iProp B GF} :
     stateInterp σ ∗ pwp β d ∅ ⊥ E e Φ ⊢ fupd β d E ∅ iprop(⌜NotStuck (e, σ)⌝) := by
   cases h : toVal e with
   | some v =>
@@ -122,7 +122,7 @@ theorem pwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → IPro
     exact Or.inr hred
 
 /-- Progress: every thread of the pool is a value or reducible in the current state. -/
-theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → IProp I B GF)} {e : Expr}
+theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → iProp B GF)} {e : Expr}
     (he : e ∈ es) :
     stateInterp σ ∗ wptp β d es Φs ⊢ fupd β d NSet.univ ∅ iprop(⌜NotStuck (e, σ)⌝) := by
   obtain ⟨i, hi⟩ := List.getElem?_of_mem he
@@ -132,7 +132,7 @@ theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → IProp I
   iframe HSI H
 
 theorem wptp_progress_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
-    {Φs : List (Val → IProp I B GF)} {e : Expr} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ'))
+    {Φs : List (Val → iProp B GF)} {e : Expr} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ'))
     (he : e ∈ es') :
     stateInterp σ ∗ wptp β d es Φs ⊢ fupd β d NSet.univ ∅ iprop(⌜NotStuck (e, σ')⌝) := by
   iintro H
@@ -141,7 +141,7 @@ theorem wptp_progress_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs
 
 /-! ## Results -/
 
-theorem wptp_postconditions {es : List Expr} {Φs : List (Val → IProp I B GF)} :
+theorem wptp_postconditions {es : List Expr} {Φs : List (Val → iProp B GF)} :
     wptp β d es Φs ⊢
       fupd β d NSet.univ NSet.univ iprop([∗list] e;Φ ∈ es;Φs, (toVal e).elim iprop(True) Φ) := by
   induction es generalizing Φs with
@@ -189,7 +189,7 @@ structure Adequate (e : Expr) (σ : State) (φ : Val → Prop) : Prop where
 
 section Adequacy
 
-variable [ProgramG (IProp I B GF) State Val] {β : Bound I} {P : IProp I B GF}
+variable [ProgramG B GF State Val] {β : Bound Ordinal.{0}} {P : iProp B GF}
 
 /-- Strong adequacy: from a premise `P` initial under the bound `β` (`hP`), under a basic update to
 a decoder and a postcondition `Φ` and a masked update under `β` at that decoder from the full mask,
@@ -199,7 +199,7 @@ threads that are values to the pure fact `ψ` through a masked update ending at 
 holds. -/
 theorem pwp_strong_adequacy (hP : Initial β P) {e : Expr} {σ : State}
     {es' : List Expr} {σ' : State} {E : NSet Name} {ψ : Prop}
-    (h : P ⊢ |==> ∃ (d : Label I B GF U → IProp I B GF) (Φ : Val → IProp I B GF),
+    (h : P ⊢ |==> ∃ (d : Label Ordinal.{0} B GF U → iProp B GF) (Φ : Val → iProp B GF),
       fupd β d NSet.univ NSet.univ iprop(stateInterp σ ∗ pwp β d ∅ ⊥ NSet.univ e Φ ∗
         ∀ nt, stateInterp σ' -∗
           ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
@@ -220,7 +220,7 @@ theorem pwp_strong_adequacy (hP : Initial β P) {e : Expr} {σ : State}
 state interpretation and its postcondition at `v`, chosen with the decoder, holds. -/
 theorem pwp_invariance_result (hP : Initial β P) {e : Expr} {σ : State}
     {v : Val} {es' : List Expr} {σ' : State} {E : NSet Name} {ψ : Prop}
-    (h : P ⊢ |==> ∃ (d : Label I B GF U → IProp I B GF) (Φ : Val → IProp I B GF),
+    (h : P ⊢ |==> ∃ (d : Label Ordinal.{0} B GF U → iProp B GF) (Φ : Val → iProp B GF),
       fupd β d NSet.univ NSet.univ iprop(stateInterp σ ∗ pwp β d ∅ ⊥ NSet.univ e Φ ∗
         (stateInterp σ' -∗ Φ v -∗ fupd β d NSet.univ E iprop(⌜ψ⌝))))
     (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
@@ -232,8 +232,8 @@ theorem pwp_invariance_result (hP : Initial β P) {e : Expr} {σ : State}
   iapply HR $$ HSI HΦ
 
 /-- Progress: every thread of every reachable thread pool is a value or reducible. -/
-theorem pwp_progress (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → IProp I B GF}
-    (h : P ⊢ |==> ∃ d : Label I B GF U → IProp I B GF,
+theorem pwp_progress (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → iProp B GF}
+    (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF,
       fupd β d NSet.univ NSet.univ iprop(stateInterp σ ∗ pwp β d ∅ ⊥ NSet.univ e Φ))
     {es' : List Expr} {σ' : State} (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
@@ -247,7 +247,7 @@ pure postcondition `φ`, established under a masked update from the full mask ne
 interpretation of `σ`, at a decoder chosen after a basic update, from a premise initial under the
 bound, is adequate for `φ`. -/
 theorem pwp_adequacy (hP : Initial β P) {e : Expr} {σ : State} {φ : Val → Prop}
-    (h : P ⊢ |==> ∃ d : Label I B GF U → IProp I B GF, fupd β d NSet.univ NSet.univ
+    (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF, fupd β d NSet.univ NSet.univ
       iprop(stateInterp σ ∗ pwp β d ∅ ⊥ NSet.univ e (fun v => iprop(⌜φ v⌝)))) :
     Adequate e σ φ where
   not_stuck := pwp_progress hP h

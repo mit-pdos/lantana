@@ -20,18 +20,16 @@ so rest on the persistent hypotheses of a proof (`Claims.withdraw_persistent`,
 namespace NoStepIndex
 open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Ordinals (Ordinal)
 
 namespace Claims
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {C : Type _} {A : Claims I B GF U Expr Val C} {β : Bound I}
-  {J : CallSpec (IProp I B GF) Expr Val} {G : C → IProp I B GF} {s : Polarity C}
-  {P : (C → IProp I B GF) → IProp I B GF}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
+variable {C : Type _} {A : Claims B GF U Expr Val C} {β : Bound Ordinal.{0}}
+  {J : CallSpec B GF Expr Val} {G : C → iProp B GF} {s : Polarity C}
+  {P : (C → iProp B GF) → iProp B GF}
 
 /-- The plain weakest preconditions at what is known replace what is known along `s` exactly
 where a bridge holds at every negative claim. -/

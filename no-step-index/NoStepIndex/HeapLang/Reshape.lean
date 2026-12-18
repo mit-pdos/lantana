@@ -17,14 +17,12 @@ open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Exp Val}
-  {E : NSet Name} {Φ : Val → IProp I B GF}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Exp Val} {E : NSet Name} {Φ : Val → iProp B GF}
 
 /-! ## Evaluation contexts by instance search -/
 
@@ -164,7 +162,7 @@ instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
 
 section reshapeBind
 
-variable {r g : Conf (IProp I B GF) Exp Val → IProp I B GF} {e e₁ : Exp} {ctx : Exp → Exp}
+variable {r g : Conf B GF Exp Val → iProp B GF} {e e₁ : Exp} {ctx : Exp → Exp}
 
 /-- Bind at the first redex, at any hypotheses: a coinduction hypothesis usable at once stays
 usable inside an evaluation context. -/
@@ -190,7 +188,7 @@ section reshapePreFixedPoint
 
 variable {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
-theorem wpPre_fold_pure_reshape {W : Conf (IProp I B GF) Exp Val → IProp I B GF}
+theorem wpPre_fold_pure_reshape {W : Conf B GF Exp Val → iProp B GF}
     (hW : ∀ a, wpPre β d W a ⊢ W a) [h : Reshape e ctx e₁] [hp : PureExec φ n e₁ e₂] (hφ : φ) :
     W (E, ctx e₂, Φ) ⊢ W (E, e, Φ) := by
   have := h.context
@@ -206,7 +204,7 @@ coinduction hypothesis `g` (`pwp_pure_reshape_coind`). -/
 
 section reshapeGwp
 
-variable {r g : Conf (IProp I B GF) Exp Val → IProp I B GF} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
+variable {r g : Conf B GF Exp Val → iProp B GF} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
 
 theorem gwp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
@@ -244,8 +242,7 @@ theorem pure_step_app2 {fv v₁ v₂ : Val} {f x : Binder} {body : Exp} (hf : fv
 
 section reshapePwp
 
-variable {g : Conf (IProp I B GF) Exp Val → IProp I B GF} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
-  {φ : Prop} {n : Nat}
+variable {g : Conf B GF Exp Val → iProp B GF} {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
 theorem pwp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
     pwp β d J g E (ctx e₂) Φ ⊢ pwp β d J g E e Φ :=
@@ -281,7 +278,7 @@ variable {e₁ e₂ : Exp}
 
 /-- Sequencing with both expressions at the hypotheses of the goal; for a first expression proved
 by a specification at `⊥`, `pwp_seq`. -/
-theorem gwp_seq {r g : Conf (IProp I B GF) Exp Val → IProp I B GF} :
+theorem gwp_seq {r g : Conf B GF Exp Val → iProp B GF} :
     gwp β d J r g E e₁ (fun _ => gwp β d J r g E e₂ Φ) ⊢ gwp β d J r g E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
   refine Entails.trans (gwp_mono fun v => ?_) (gwp_bind (fun x => ECtxItem.fill (.appR _) x))
@@ -294,7 +291,7 @@ theorem gwp_seq {r g : Conf (IProp I B GF) Exp Val → IProp I B GF} :
 
 /-- Sequencing with the first expression at the empty hypothesis, the common case in a `pwp`
 goal. -/
-theorem pwp_seq {g : Conf (IProp I B GF) Exp Val → IProp I B GF} :
+theorem pwp_seq {g : Conf B GF Exp Val → iProp B GF} :
     pwp β d J ⊥ E e₁ (fun _ => pwp β d J g E e₂ Φ) ⊢ pwp β d J g E hl(&e₁; &e₂) Φ :=
   gwp_of_pwp_bot.trans gwp_seq
 

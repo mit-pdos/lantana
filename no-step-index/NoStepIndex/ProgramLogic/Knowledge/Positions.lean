@@ -17,20 +17,18 @@ assumes it. See `docs/two-foundations.md` §5, "Positions and replacement". -/
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Ordinals (Ordinal)
 
 namespace Claims
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {C : Type _} (A : Claims I B GF U Expr Val C)
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
+variable {C : Type _} (A : Claims B GF U Expr Val C)
 
 /-! ## Plain weakest preconditions -/
 
-variable {A} {β : Bound I} {J : CallSpec (IProp I B GF) Expr Val} {G : C → IProp I B GF} {c : C}
+variable {A} {β : Bound Ordinal.{0}} {J : CallSpec B GF Expr Val} {G : C → iProp B GF} {c : C}
 
 /-- A plain weakest precondition is valid: one step against `J` is taken before the licence is used,
 the guard. -/
@@ -39,7 +37,7 @@ theorem valid_of_plain : A.plain β J G c ⊢ A.valid β J G c :=
 
 /-- Introduction: a claim whose plain weakest precondition holds at every generated knowledge is
 known. -/
-theorem known_of_plain {P : IProp I B GF} (h : ∀ G, A.Generated β J G → P ⊢ A.plain β J G c) :
+theorem known_of_plain {P : iProp B GF} (h : ∀ G, A.Generated β J G → P ⊢ A.plain β J G c) :
     P ⊢ A.known β J c :=
   known_intro fun G hG => (h G hG).trans valid_of_plain
 
@@ -48,8 +46,9 @@ variable (A) in
 under `β₀` at `d` gives the known claim if the masked updates under `β` at `A.dec G` include those
 under `β₀` at `d` at every generated knowledge `G` (`hw`), at a smaller mask (`hE`) and a stronger
 postcondition (`hpost`). A claim proved over a lower library is known in this one. -/
-theorem known_of_fupdLe {β₀ : Bound I} {E : NSet Name} {d : Label I B GF U → IProp I B GF}
-    {Φ : Val → IProp I B GF}
+theorem known_of_fupdLe {β₀ : Bound Ordinal.{0}} {E : NSet Name}
+    {d : Label Ordinal.{0} B GF U → iProp B GF}
+    {Φ : Val → iProp B GF}
     (hw : ∀ G, A.Generated β J G → FUpdLe β₀ d β (A.dec G))
     (hE : E ⊆ A.mask c)
     (hpost : ∀ G, A.Generated β J G → ∀ v, Φ v ⊢ A.post G c v) :
@@ -70,7 +69,7 @@ theorem plain_known_of_fupdLe
 
 /-! ## A claim in a negative position -/
 
-theorem negative_elim (P : IProp I B GF) {Q : IProp I B GF} (h : Q ⊢ A.known β J c) :
+theorem negative_elim (P : iProp B GF) {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ P) ⊢ (Q -∗ P) :=
   wand_mono_left h
 
@@ -79,12 +78,12 @@ theorem negative_elim (P : IProp I B GF) {Q : IProp I B GF} (h : Q ⊢ A.known �
 /-- Introduction in a mixed position: `P ⊢ A.known β J c -∗ A.known β J c'` if at every generated
 knowledge `G`, `P` with `G c` gives the validity of `c'` at `G`. No plain weakest precondition of
 `c'` is needed. -/
-theorem mixed_intro {c c' : C} {P : IProp I B GF}
+theorem mixed_intro {c c' : C} {P : iProp B GF}
     (h : ∀ G, A.Generated β J G → P ∗ G c ⊢ A.valid β J G c') :
     P ⊢ A.known β J c -∗ A.known β J c' :=
   wand_intro <| known_intro fun G hG => (sep_mono_right (hG.known_le c)).trans (h G hG)
 
-theorem mixed_elim {c c' : C} {Q : IProp I B GF} (h : Q ⊢ A.known β J c) :
+theorem mixed_elim {c c' : C} {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ A.known β J c') ⊢ (Q -∗ A.plain β J (A.known β J) c') :=
   (wand_mono_left h).trans (wand_mono_right known_plain)
 

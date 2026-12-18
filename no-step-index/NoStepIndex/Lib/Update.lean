@@ -1,5 +1,6 @@
 module
 
+public import NoStepIndex.ProgramLogic.IProp
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Code
 
@@ -18,14 +19,14 @@ known (`Theory.storedUpdate_elim`), and the claim of a generated knowledge need 
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
-
-universe u v m
+open Ordinals (Ordinal)
 
 /-! ## The fragment -/
 
 /-- The operation of a stored update: the mask that it starts from and the mask that it ends at.
-It is a type of every universe, so that the fragment is in a signature of every universe. -/
-structure UpdateOp : Type m where
+It is in `Type 1`, so that the fragment is in the signatures of the program logic, which are in
+the universe of the propositions. -/
+structure UpdateOp : Type 1 where
   /-- The initial mask. -/
   initial : NSet Name
   /-- The final mask. -/
@@ -33,14 +34,14 @@ structure UpdateOp : Type m where
 
 /-- The fragment of the stored updates: an operation is the pair of masks, with one child, the
 postcondition. -/
-abbrev updates : Fragment.{m} := ⟨UpdateOp.{m}, fun _ _ => PUnit⟩
+abbrev updates : Fragment.{1} := ⟨UpdateOp, fun _ _ => PUnit⟩
 
 /-- The local claim of the stored update from the mask `E₁` to `E₂` of the postcondition `x`. -/
-abbrev storedUpdateClaim {X Y : Type m} (E₁ E₂ : NSet Name) (x : Y) : Args updates X Y :=
+abbrev storedUpdateClaim {X Y : Type 1} (E₁ E₂ : NSet Name) (x : Y) : Args updates X Y :=
   ⟨⟨E₁, E₂⟩, fun _ => x⟩
 
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {r : Ordinal.{0}}
 
 open Formula.Notation
 
@@ -54,7 +55,7 @@ the claim keeps the formula, the code its meaning. -/
 abbrev storedUpdateClaim (E₁ E₂ : NSet Name) (p : Code L) : Local updates :=
   Formula.storedUpdateClaim E₁ E₂ p.form
 
-variable [FragmentIn updates.{max u v} A]
+variable [FragmentIn updates A]
 
 /-- The code of the stored update from the mask `E₁` to `E₂` of the postcondition `p`: the ask of
 its claim. -/
@@ -84,7 +85,7 @@ theorem updatesValidity_preservesFits (L : Level S A B GF r) (ι : Local updates
 
 /-- The stored updates, a fragment of the ask signature, are installed in the theory `T`: the
 validity at their slot is `updatesValidity L`. -/
-class Updates {L : Level S A B GF r} (T : Theory L) [FragmentIn updates.{max u v} A] : Prop where
+class Updates {L : Level S A B GF r} (T : Theory L) [FragmentIn updates A] : Prop where
   /-- The validity of the stored updates is installed in the theory. -/
   installed : ValidityIn T (updatesValidity L)
 
@@ -94,22 +95,22 @@ attribute [instance] Updates.installed
 
 /-- The masked update of a theory at the knowledge `G`: under the bound of its level, at the
 decoder at `G`, from the mask `E₁` to the mask `E₂`. -/
-abbrev Theory.fupdAt {L : Level S A B GF r} (_ : Theory L) (G : Know) (E₁ E₂ : NSet Name)
-    (P : IProp I B GF) : IProp I B GF :=
+abbrev Theory.fupdAt {L : Level S A B GF r} (_ : Theory L) (G : Cl → iProp B GF) (E₁ E₂ : NSet Name)
+    (P : iProp B GF) : iProp B GF :=
   fupd L.bound (L.dec G) E₁ E₂ P
 
 section Rules
-variable {L : Level S A B GF r} (T : Theory L) [FragmentIn updates.{max u v} A] [Updates T]
+variable {L : Level S A B GF r} (T : Theory L) [FragmentIn updates A] [Updates T]
 
 /-- The dispatch law at the claim of a stored update: the masked update at the decoder at `G`
 between its masks, of the reading of its postcondition at `G`. -/
-theorem Theory.valid_storedUpdate (G : Know) (E₁ E₂ : NSet Name) (x : Fm) :
+theorem Theory.valid_storedUpdate (G : Cl → iProp B GF) (E₁ E₂ : NSet Name) (x : Fm) :
     T.valid G (Claim.inject (storedUpdateClaim E₁ E₂ x)) = T.fupdAt G E₁ E₂ (L.eval G x) :=
   T.valid_inject (updatesValidity L) G _
 
 /-- Introduction: a stored update is known when the masked update of its postcondition holds at
 every generated knowledge. -/
-theorem Theory.storedUpdate_intro {P : IProp I B GF} {E₁ E₂ : NSet Name} {p : Code L}
+theorem Theory.storedUpdate_intro {P : iProp B GF} {E₁ E₂ : NSet Name} {p : Code L}
     (h : ∀ G, T.Generated G → P ⊢ T.fupdAt G E₁ E₂ (p.pred G)) :
     P ⊢ T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) :=
   T.known_inject_intro (updatesValidity L) fun G hG => by
@@ -134,7 +135,7 @@ end Rules
 
 /-- A known stored update runs at every generated knowledge, as consequence proofs use it. -/
 theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theory L}
-    [FragmentIn updates.{max u v} A] [Updates T] {G : Know} (hG : T.Generated G)
+    [FragmentIn updates A] [Updates T] {G : Cl → iProp B GF} (hG : T.Generated G)
     (E₁ E₂ : NSet Name) (p : Code L) :
     T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) ⊢ T.fupdAt G E₁ E₂ (p.pred G) := by
   rw [← p.read]
