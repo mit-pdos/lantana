@@ -4,7 +4,9 @@ module
 
 `NSet Nm`, the sets of names as predicates, with the operations and the extensional facts by
 which the invariant library splits and reassembles masks (`Registry.ownE`) and domains
-(`Registry.pend`). The freshness hypothesis of allocation in a namespace `N` is Iris-Lean's
+(`Registry.pend`). The type is the package's own: Iris-Lean's `CoPset` holds sets of positives,
+while names here are of any type and a set is any predicate (the names below a rank, a
+namespace). The freshness hypothesis of allocation in a namespace `N` is Iris-Lean's
 `PredInfinite N`, a member outside every finite list. -/
 
 @[expose] public section

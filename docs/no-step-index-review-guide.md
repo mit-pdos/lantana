@@ -33,7 +33,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14314 |
+| the core | 81 | 14184 |
 | the examples | 75 | 10745 |
 | marked ★ | 29 | 6027 |
 
@@ -85,22 +85,22 @@ closure, with simulation and the closing theorem.
 | `BI.lean` | 179 | The predicates form a separation logic with a basic update (`Pred.instBI`), so the proof mode of Iris-Lean applies. It is sound: a valid pure proposition is true, also under a basic update, and false is not valid (`Pred.consistency`). |
 | `Own.lean` | 252 | Components, algebras contained in another through an injection, with ownership through one and under a ghost name (`Component`, `ownOf`, `ownNamed`). The laws of ownership through a component are proved once, for every component. |
 
-### `Model/Inv/` (9 files, 1252 lines)
+### `Model/Inv/` (9 files, 1122 lines)
 
 *common.* Invariants over an abstract registry, with no rank. Its model in the core is the tower
 (`Model/InvTower/`); the examples add a flat world (`Examples/Model/Inv/Flat.lean`).
 
 | File | Lines | What it is for |
 |---|---|---|
-| `NSet.lean` | 93 | Sets of names as predicates, with the operations and laws by which masks and domains split and join (`NSet`). The freshness hypothesis of allocation is Iris-Lean's `PredInfinite`. |
+| `NSet.lean` | 95 | Sets of names as predicates, with the operations and laws by which masks and domains split and join (`NSet`). The freshness hypothesis of allocation is Iris-Lean's `PredInfinite`. |
 | `Registry.lean` | 57 | The registry interface that invariants are written against: its atoms, the labels a name admits, and ten laws (`Registry`). A label is raw data, read by a decoder that is a parameter of world satisfaction and never of the registry. |
-| `Cell.lean` | 82 | The resource of one invariant name: a one-shot label, a disabled and an enabled token (`Cell`). Its laws are all the registry needs, such as agreement of tags (`Cell.tag_agree`) and the update of a fresh cell to a tag. |
+| `Cell.lean` | 81 | The resource of one invariant name: a one-shot label, a disabled and an enabled token (`Cell`). Its laws are all the registry needs, such as agreement of tags (`Cell.tag_agree`) and the update of a fresh cell to a tag. |
 | `Cells.lean` | 107 | The cells of a registry, one for every name, shared by the flat world and the tower (`Cells`). The enabled tokens of a mask and the unregistered cells of a domain have the laws the registry asks (`Cells.en`, `Cells.pend`). |
-| `WSat.lean` | 261 | World satisfaction over a domain at a decoder: each registered name is closed with its body or open (`wsat`). Opening yields the body with no later (`tag_open`), and only the labels its names admit are read (`wsat_congr_on`). |
-| `FUpd.lean` | 324 | The masked update over a domain at a decoder, with the laws of Iris's fancy update and no except-zero (`fupd`). It extends to a disjoint larger domain and reads the decoder only at labels the domain admits (`fupd_lift`, `fupd_congr_on`). |
-| `Invariants.lean` | 190 | Invariants over a registry: a name of a namespace registered with a label, whose body is what the decoder reads (`inv`). The label may depend on the fresh name, and opening yields the body itself (`inv_alloc_dep`, `inv_acc`). |
-| `Soundness.lean` | 69 | The model half of adequacy, for any registry: a pure proposition under a masked update from the full mask is true (`fupd_soundness_of_holds`). Its premise `Initial` asks that the proposition hold in some world with the registry at its start. |
-| `FUpdLe.lean` | 69 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
+| `WSat.lean` | 217 | World satisfaction over a domain at a decoder: each registered name is closed with its body or open (`wsat`). Opening yields the body with no later (`tag_open`), and only the labels its names admit are read (`wsat_congr_on`). |
+| `FUpd.lean` | 289 | The masked update over a domain at a decoder, with the laws of Iris's fancy update and no except-zero (`fupd`). It extends to a disjoint larger domain and reads the decoder only at labels the domain admits (`fupd_lift`, `fupd_congr_on`). |
+| `Invariants.lean` | 137 | Invariants over a registry: a name of a namespace registered with a label, whose body is what the decoder reads (`inv`). The label may depend on the fresh name, and opening yields the body itself (`inv_alloc_dep`, `inv_acc`). |
+| `Soundness.lean` | 68 | The model half of adequacy, for any registry: a pure proposition under a masked update from the full mask is true (`fupd_soundness_of_holds`). Its premise `Initial` asks that the proposition hold in some world with the registry at its start. |
+| `FUpdLe.lean` | 71 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
 
 ### `Model/Tower/` (6 files, 1039 lines)
 

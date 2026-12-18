@@ -21,7 +21,9 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
   [Registry PROP Nm K]
 
 /-- `(S', d')` extends `(S, d)`: the domain grows and every masked update over `S` at `d` is one
-over `S'` at `d'`. -/
+over `S'` at `d'`. The domain lets the decoder grow with it: `d'` is free on the labels admitted
+only by the names of `S'` outside `S` (`FUpdLe.of_subset_decAgree`), as at the names below a
+higher rank (`fupdLe_below_dec`). -/
 structure FUpdLe (S : NSet Nm) (d : K → PROP) (S' : NSet Nm) (d' : K → PROP) : Prop where
   /-- The domain grows. -/
   subset : NSet.Subset S S'

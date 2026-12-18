@@ -27,7 +27,9 @@ abbrev wsatEntry (d : K → PROP) (k : Nm) : PROP :=
   iprop(∃ c, tag k c ∗ ((d c ∗ ownD k) ∨ ownE (NSet.single k)))
 
 /-- World satisfaction over the domain `S`, at the decoder `d`. The list `l` enumerates the
-names of `S` registered so far. -/
+names of `S` registered so far. The domain lets one registry serve every rank: the tower takes the
+names below a rank `b`, so that world satisfaction fits at `b` (`fits_wsat`); Iris's world
+satisfaction is the one over every name. -/
 def wsat (S : NSet Nm) (d : K → PROP) : PROP :=
   iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗ [∗list] k ∈ l, wsatEntry d k)
 
