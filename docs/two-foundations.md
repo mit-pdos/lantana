@@ -277,12 +277,12 @@ knowledge that fits at `b`.
 | no masked update under the top to `False` fits at a rank | `not_fits_fupd_top` |
 
 So a masked update under `.rank b`, and a weakest precondition built from such updates, can be
-stored in an invariant at `b` or above, at every mask, and used under every bound that contains
-`b`. Under the top it fits at no rank: a masked update to `False` over a domain with a cell of
-rank `b` or above holds vacuously at the point world of that cell unregistered, with which no
-world satisfaction holds, and not at the unit world (`not_fits_fupd_of_mem`). So what is stored is stated
-under a rank. Pure propositions under masked updates combine by cases on whether they hold, with
-no hypothesis on the model (`fupd_pure_forall`, `fupd_pure_keep`, `Model/Inv/FUpd.lean`).
+stored in an invariant at `b` or above, at every mask, and used under every bound that contains `b`.
+Under the top it fits at no rank: a masked update to `False` over a domain with a cell of rank `b`
+or above holds vacuously at the point world of that cell unregistered, with which no world
+satisfaction holds, and not at the unit world (`not_fits_fupd_of_mem`). So what is stored is stated
+under a rank. Pure propositions under masked updates combine by cases on whether they hold, with no
+hypothesis on the model (`fupd_pure_forall`, `fupd_pure_keep`, `Model/Inv/FUpd.lean`).
 
 **The limit.** Higher-order ghost state is predicative. Owning a valid element of the ghost state
 of rank `r` that is not below the unit does not fit at `r` (`not_fits_ownIn`), nor does a saved
