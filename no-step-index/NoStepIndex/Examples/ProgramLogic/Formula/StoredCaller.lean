@@ -70,7 +70,8 @@ theorem answer_known : ⊢ World.known (callbackClaim answer) := by
   ipureintro
   rfl
 
-/-- The client: store `caller` in a new cell, load it, and call it with the callback `answer`. -/
+/-- The client: store `caller` in a cell it allocates, load it, and call it with the callback
+`answer`. -/
 def main : Exp := hl(let r := ref(#()); r ← v(&caller); (!r) v(&answer))
 
 /-- The client returns `#42`: the triple of the function loaded from the cell runs from the known
