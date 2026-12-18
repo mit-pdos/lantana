@@ -34,7 +34,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 81 | 13980 |
-| the examples | 73 | 10533 |
+| the examples | 73 | 10505 |
 | marked ★ | 29 | 5953 |
 
 ## How to check
@@ -423,7 +423,7 @@ call specification, and the ways to link parts verified apart.
 | `UnguardedImport.lean` | 95 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
 | `HiddenLibrary.lean` | 199 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Knowledge.HiddenLibrary.main_safe`). |
 
-### `Examples/ProgramLogic/QueueLibrary/` (4 files, 525 lines)
+### `Examples/ProgramLogic/QueueLibrary/` (4 files, 515 lines)
 
 *common*: `Programs.lean`. *ranks*: the other three. The task queue of
 `Examples/ProgramLogic/Modules/` as a library: its programs, a spin lock, the queue on the lock,
@@ -431,10 +431,10 @@ and the queue whose tasks own the handle of their queue.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Programs.lean` | 75 | The HeapLang programs of the task queue, a spin lock and a list in a cell with a forked worker (`QueueLibrary.Programs.take`). The next files verify them once, at any ranks and any base with a heap. |
-| `Lock.lean` | 142 | A spin lock opened by an accessor, with acquisition and release proved once per accessor against every call specification (`QueueLibrary.Lock.gwp_acquire`). An invariant at a label read as the lock body is an accessor, at any family of labels. |
-| `LockedQueue.lean` | 154 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
-| `TaskQueue.lean` | 154 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
+| `Programs.lean` | 72 | The HeapLang programs of the task queue, a spin lock and a list in a cell with a forked worker (`QueueLibrary.Programs.take`). The next files verify them once, at any ranks and any base with a heap. |
+| `Lock.lean` | 140 | A spin lock opened by an accessor, with acquisition and release proved once per accessor against every call specification (`QueueLibrary.Lock.gwp_acquire`). An invariant at a label read as the lock body is an accessor, at any family of labels. |
+| `LockedQueue.lean` | 152 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
+| `TaskQueue.lean` | 151 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
 ### `Examples/ProgramLogic/Formula/` (17 files, 2486 lines)
 
@@ -471,7 +471,7 @@ A limit of linking, stated at the world of `Examples/ProgramLogic/Formula/World.
 |---|---|---|
 | `LinkingLimit.lean` | 114 | A limit, over the formula world: for two claims the licence of what is known is closed but not included in the runs of the known claims at the top knowledge (`Knowledge.LinkingLimit.not_licence_le`). Including a licence above asks more than closing it. |
 
-### `Examples/ProgramLogic/Modules/` (11 files, 1291 lines)
+### `Examples/ProgramLogic/Modules/` (11 files, 1273 lines)
 
 A task queue, its clients and the authors of its callbacks, verified apart, none of whom sees a
 knowledge (`docs/two-foundations.md`, "What a user gets"). The contracts of the queue are safety
@@ -482,16 +482,16 @@ that discards every task satisfies them. *common*: the first five files. *ranks*
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Contracts.lean` | 129 | The public contracts of a task queue and its jobs, structures of Prop over an abstract weakest precondition, queue handle and task predicate (`Modules.Contracts.Jobs`). They name no rank, invariant or knowledge, so modules on them use neither foundation. |
+| `Contracts.lean` | 137 | The public contracts of a task queue and its jobs, structures of Prop over an abstract weakest precondition, queue handle and task predicate (`Modules.Contracts.Jobs`). They name no rank, invariant or knowledge, so modules on them use neither foundation. |
 | `Registration.lean` | 78 | The registration rule: a callback whose body is safe at every instance of the program logic where the queue's contracts hold is a task (`Modules.Registration`). Uniform in the registry, domain and decoder, the body cannot open an invariant it names. |
-| `Facade.lean` | 58 | The facade of the jobs, from the contract of sending and the three providers by entailments alone (`Modules.Facade.packageJobs`). The same theorem packages the jobs of the queue by knowledge and those of the mailbox. |
-| `Application.lean` | 81 | The ordinary client: a program that creates a queue, schedules a counter and a pump through the facade, runs the queue and returns 37 (`Modules.Application.application_wp`). It sees only the contracts, so both backends link this one proof. |
-| `Providers.lean` | 135 | The pump, the counter and the adapter, each made a task by one use of the registration rule from its body proved at an abstract program logic (`Modules.Providers.registerCounter`). Each body uses one hypothesis: polling, sending or calling. |
-| `Mailbox.lean` | 311 | A second backend of the contracts, on ranks with no knowledge: one mailbox per queue, whose tasks are a closed grammar of jobs (`Modules.Mailbox.Job`) under a stratified interpretation. It gives the providers and every contract, polling by the coinduction of the weakest precondition (`Modules.Mailbox.poll`). |
-| `MailboxLink.lean` | 36 | The facade and the application, proved once against the contracts, linked on the mailbox with no registration (`Modules.MailboxLink.application_safe`). From the empty heap no thread is stuck, and a value of the main thread is 37. |
-| `MailboxLimit.lean` | 71 | A limit: the mailbox meets every contract of the queue and every job but rejects the safe callback that does nothing. So registration does not follow from the contracts of the jobs (`Modules.MailboxLimit.no_registration`). |
-| `Queue.lean` | 186 | The queue by knowledge at every theory with the calls: a task is a claim, and the body of the queue's invariant is a code whose formula is its label (`Modules.Queue.layout`). The operations hold at every knowledge and give the contracts at what is known, and the registration rule is proved by the coinduction of what is known (`Modules.Queue.groupRegistration`). |
-| `QueueLink.lean` | 57 | The client proofs linked on the queue by knowledge with its registration rule, safe from the empty heap (`Modules.QueueLink.application_safe`). The queue also takes a task registration cannot admit, a callback opening the invariant of its cell. |
+| `Facade.lean` | 56 | The facade of the jobs, from the contract of sending and the three providers by entailments alone (`Modules.Facade.packageJobs`). The same theorem packages the jobs of the queue by knowledge and those of the mailbox. |
+| `Application.lean` | 80 | The ordinary client: a program that creates a queue, schedules a counter and a pump through the facade, runs the queue and returns 37 (`Modules.Application.application_wp`). It sees only the contracts, so both backends link this one proof. |
+| `Providers.lean` | 118 | The pump, the counter and the adapter, each made a task by one use of the registration rule from its body proved at an abstract program logic (`Modules.Providers.registerCounter`). Each body uses one hypothesis: polling, sending or calling. |
+| `Mailbox.lean` | 309 | A second backend of the contracts, on ranks with no knowledge: one mailbox per queue, whose tasks are a closed grammar of jobs (`Modules.Mailbox.Job`) under a stratified interpretation. It gives the providers and every contract, polling by the coinduction of the weakest precondition (`Modules.Mailbox.poll`). |
+| `MailboxLink.lean` | 33 | The facade and the application, proved once against the contracts, linked on the mailbox with no registration (`Modules.MailboxLink.application_safe`). From the empty heap no thread is stuck, and a value of the main thread is 37. |
+| `MailboxLimit.lean` | 68 | A limit: the mailbox meets every contract of the queue and every job but rejects the safe callback that does nothing. So registration does not follow from the contracts of the jobs (`Modules.MailboxLimit.no_registration`). |
+| `Queue.lean` | 190 | The queue by knowledge at every theory with the calls: a task is a claim, and the body of the queue's invariant is a code whose formula is its label (`Modules.Queue.layout`). The operations hold at every knowledge and give the contracts at what is known, and the registration rule is proved by the coinduction of what is known (`Modules.Queue.groupRegistration`). |
+| `QueueLink.lean` | 55 | The client proofs linked on the queue by knowledge with its registration rule, safe from the empty heap (`Modules.QueueLink.application_safe`). The queue also takes a task registration cannot admit, a callback opening the invariant of its cell. |
 | `RegistrationPair.lean` | 149 | Two callbacks with different preconditions that put each other into the queue, so that a cell passes between them, registered together over Bool. On the queue by knowledge the program is safe (`Modules.RegistrationPair.main_safe`). |
 
 ### `Examples/ProgramLogic/Formula/`, continued (1 file, 238 lines)
