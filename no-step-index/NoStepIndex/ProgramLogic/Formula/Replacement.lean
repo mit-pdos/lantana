@@ -29,7 +29,7 @@ variable {I : Type u} [Rank I] {Expr Val : Type l}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)] {r : I} [InvIn GF (Form S A)]
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {L : Level S A B GF r} (T : Theory L) {J : CallSpec (IProp I B GF) Name Expr Val}
+  {L : Level S A B GF r} (T : Theory L) {J : CallSpec (IProp I B GF) Expr Val}
 
 open Formula.Notation
 
