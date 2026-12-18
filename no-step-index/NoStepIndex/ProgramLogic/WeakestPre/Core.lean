@@ -12,8 +12,7 @@ The step functional `wpPre β d` of the weakest precondition under the bound `β
 masked updates are under `β` (`fupd`, `Model/Inv/FUpd.lean`). The logic is `iProp B GF`
 (`ProgramLogic/IProp.lean`), with the ghost state of invariants (`InvIn GF U`); the configurations
 (`Conf`) and the program parameters (`ProgramG`) are over the base `B` and the ghost state `GF`.
-The weakest
-preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
+The weakest preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
 Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for
@@ -47,8 +46,7 @@ abbrev Conf (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (GF X)] 
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 
 /-! ## The step functional -/
 

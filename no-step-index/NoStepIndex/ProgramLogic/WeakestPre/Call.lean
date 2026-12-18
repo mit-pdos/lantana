@@ -29,8 +29,7 @@ open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 
 /-! ## The rule of a call -/
 
@@ -38,8 +37,8 @@ namespace CallSpec
 
 section call
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J' : CallSpec B GF Expr Val}
-  {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J' : CallSpec B GF Expr Val} {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- The rule of a call against a call specification `J` that contains `J'`: a call that satisfies
 `J'`, with the weakest preconditions that it mentions at the guarded hypothesis, satisfies `gwp`
@@ -55,7 +54,8 @@ end call
 
 section close
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J' J : CallSpec B GF Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J' J : CallSpec B GF Expr Val}
 
 /-- One step against `J' ∪ J` into `W` is one step against `J` into `W`, if each call of `J'` takes
 one step against `J` (`hJ'`) and `W` has the law of bind (`hW`). -/

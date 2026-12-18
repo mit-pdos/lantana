@@ -56,8 +56,7 @@ namespace Claims
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 variable {C : Type _} (A : Claims B GF U Expr Val C)
 
 /-! ## The licence of a knowledge -/
@@ -338,7 +337,8 @@ those under `β` at `A.dec G` include (`hw`): a first step whose calls are calls
 claims from their validity, into weakest preconditions against the call specification relative to
 `G`. A program that runs the licence of `G` after a step of its own is imported this way, which
 links libraries that call each other. -/
-theorem valid_of_fupdLe {β₀ : Bound Ordinal.{0}} {E : NSet Name} {d : Label Ordinal.{0} B GF U → iProp B GF}
+theorem valid_of_fupdLe {β₀ : Bound Ordinal.{0}} {E : NSet Name}
+    {d : Label Ordinal.{0} B GF U → iProp B GF}
     {J₀ J₁ : CallSpec B GF Expr Val} {Φ : Val → iProp B GF}
     (hw : FUpdLe β₀ d β (A.dec G))
     (hJ₀ : J₀ ≤ CallSpec.family (A.valid β J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.relative J G)

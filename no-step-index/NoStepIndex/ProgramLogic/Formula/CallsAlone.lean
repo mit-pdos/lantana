@@ -31,8 +31,7 @@ section CallsOnly
 variable {Expr Val : Type} {S : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
   [∀ X, UCMRA (GF X)] {r : Ordinal.{0}} [InvIn GF (Form S (callsOnly Expr Val))]
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
-  (L : Level S (callsOnly Expr Val) B GF r)
-  (J : CallSpec B GF Expr Val)
+  (L : Level S (callsOnly Expr Val) B GF r) (J : CallSpec B GF Expr Val)
 
 /-- The theory whose one validity is that of the calls against `J`. -/
 abbrev callsTheory : Theory L :=

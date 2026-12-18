@@ -74,14 +74,14 @@ end frames
 
 end CallSpec
 
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 
 /-! ## The link map -/
 
 section linkMap
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Expr Val}
   {T : NSet Name} {R : iProp B GF} {W W' : Conf B GF Expr Val → iProp B GF}
   {E E' : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
@@ -184,9 +184,8 @@ namespace CallSpec
 
 section link
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J' J : CallSpec B GF Expr Val}
-  {T : NSet Name} {R : iProp B GF}
-  [Persistent R]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J' J : CallSpec B GF Expr Val} {T : NSet Name} {R : iProp B GF} [Persistent R]
 
 /-- One step against `J' ∪ J` of the weakest precondition that has `J'`, with `R`, at a mask below
 one that contains `T`, is one step against `J` into the link map of that weakest precondition: a

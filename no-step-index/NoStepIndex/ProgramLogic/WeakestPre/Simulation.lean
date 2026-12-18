@@ -28,8 +28,7 @@ open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 
 /-! ## Simulation
 
@@ -38,10 +37,10 @@ lattice, for instance the weakest precondition of another language along a compi
 
 section simulation
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Expr Val}
 variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
-  {ρ : (Conf B GF Expr Val → iProp B GF) → L₂}
-  {ρ' : L₂ → Conf B GF Expr Val → iProp B GF}
+  {ρ : (Conf B GF Expr Val → iProp B GF) → L₂} {ρ' : L₂ → Conf B GF Expr Val → iProp B GF}
   {r g : Conf B GF Expr Val → iProp B GF} {r₂ g₂ : L₂}
 
 /-- Simulation: along an adjunction `ρ W ≤ y ↔ W ≤ ρ' y` whose left adjoint maps the closure into
@@ -135,8 +134,8 @@ calls, so that under it the call specification may change (`gwp_sim` along `R �
 
 section frame
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
-  {R : iProp B GF} [Persistent R] {W : Conf B GF Expr Val → iProp B GF}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Expr Val} {R : iProp B GF} [Persistent R] {W : Conf B GF Expr Val → iProp B GF}
   {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- A persistent proposition enters the reduct and every forked thread of a step of the

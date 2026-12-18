@@ -23,8 +23,7 @@ namespace Claims
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 variable {C : Type _} (A : Claims B GF U Expr Val C)
 
 /-! ## Plain weakest preconditions -/
@@ -47,7 +46,8 @@ variable (A) in
 under `β₀` at `d` gives the known claim if the masked updates under `β` at `A.dec G` include those
 under `β₀` at `d` at every generated knowledge `G` (`hw`), at a smaller mask (`hE`) and a stronger
 postcondition (`hpost`). A claim proved over a lower library is known in this one. -/
-theorem known_of_fupdLe {β₀ : Bound Ordinal.{0}} {E : NSet Name} {d : Label Ordinal.{0} B GF U → iProp B GF}
+theorem known_of_fupdLe {β₀ : Bound Ordinal.{0}} {E : NSet Name}
+    {d : Label Ordinal.{0} B GF U → iProp B GF}
     {Φ : Val → iProp B GF}
     (hw : ∀ G, A.Generated β J G → FUpdLe β₀ d β (A.dec G))
     (hE : E ⊆ A.mask c)

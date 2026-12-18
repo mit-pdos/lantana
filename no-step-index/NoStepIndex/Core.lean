@@ -11,7 +11,8 @@ public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
 public import NoStepIndex.Model.Knowledge.Polarity
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
--- and saved propositions; invariants and the weakest precondition in the tower
+-- and saved propositions; invariants, and rank inference at the ordinals; the propositions of the
+-- program logic, at the ordinals, and the weakest precondition in the tower
 public import NoStepIndex.Model.Tower.Rank
 public import NoStepIndex.Model.Tower.World
 public import NoStepIndex.Model.Tower.Fits
@@ -32,6 +33,8 @@ public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.Limits
+public import NoStepIndex.Model.Inv.Ordinals
+public import NoStepIndex.ProgramLogic.IProp
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
@@ -86,8 +89,6 @@ public import NoStepIndex.ProgramLogic.Formula.Import
 public import NoStepIndex.Lib.Update
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
-public import NoStepIndex.Lib.Heap.HeapPred
-public import NoStepIndex.Lib.Heap.HeapTower
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws

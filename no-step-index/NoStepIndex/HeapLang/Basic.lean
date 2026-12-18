@@ -9,9 +9,9 @@ public import Iris.HeapLang.Instances
 HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed location);
 `heapOf` reads it as a function. The program parameters `heapLangProgramG` take
 `heapInterp (heapOf σ)` as the state interpretation and `True` as the postcondition of forked
-threads, in every logic with the heap interface `HeapG`. The notation `l ↦ v`, `l ↦{q} v` and
-`l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. The pure step of a β-redex is
-`purePrimStep_beta`. -/
+threads, at every base that has HeapLang's heap (`HeapIn Loc (Option Val) B`). The notation
+`l ↦ v`, `l ↦{q} v` and `l ↦# n` (for `pointsTo` and `pointsToFrac`, `Lib/Heap/Heap.lean`) is
+scoped in `NoStepIndex.HeapLangNotation`. The pure step of a β-redex is `purePrimStep_beta`. -/
 
 @[expose] public section
 
@@ -42,16 +42,16 @@ theorem heapOf_initHeap_one_self (σ : State) (l : Loc) (o : Option Val) :
 
 section programG
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [HeapIn Loc (Option Val) B]
 
 /-- HeapLang's program parameters: the state interpretation is the heap interpretation of the
 heap, and forked threads have the postcondition `True`. -/
-instance heapLangProgramG : ProgramG PROP State Val where
-  stateInterp σ := HeapG.heapInterp (heapOf σ)
+noncomputable instance heapLangProgramG : ProgramG B GF State Val where
+  stateInterp σ := heapInterp (heapOf σ)
   forkPost _ := iprop(True)
 
 theorem stateInterp_eq (σ : State) :
-    stateInterp (PROP := PROP) σ = HeapG.heapInterp (heapOf σ) := rfl
+    stateInterp (B := B) (GF := GF) σ = heapInterp (heapOf σ) := rfl
 
 end programG
 
@@ -68,11 +68,11 @@ theorem purePrimStep_beta {f x : Binder} {e : Exp} {v : Val} :
 namespace HeapLangNotation
 
 /-- `l ↦ v`: the location `l` holds the value `v`. -/
-scoped notation:50 l:50 " ↦ " v:50 => HeapG.pointsTo l (some v)
+scoped notation:50 l:50 " ↦ " v:50 => pointsTo l (some v)
 /-- `l ↦{q} v`: the fraction `q` of the location `l`, which holds the value `v`. -/
-scoped notation:50 l:50 " ↦{" q "} " v:50 => HeapG.pointsToFrac l q (some v)
+scoped notation:50 l:50 " ↦{" q "} " v:50 => pointsToFrac l q (some v)
 /-- `l ↦# n`: the location `l` holds the literal `n` (an integer, a boolean, a location, …). -/
-scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.lit n))
+scoped notation:50 l:50 " ↦# " n:50 => pointsTo l (some (HeapLang.Val.lit n))
 
 end HeapLangNotation
 

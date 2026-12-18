@@ -212,7 +212,8 @@ variable [FragmentIn (calls Expr Val) A] [Calls T J]
 
 /-- The plain weakest precondition at `G` of the claim of a family of codes has the meanings of
 the codes at `G` as its postcondition. -/
-theorem Theory.plainAt_callClaim (G : Cl → iProp B GF) (E : NSet Name) (e : Expr) (p : Val → Code L) :
+theorem Theory.plainAt_callClaim (G : Cl → iProp B GF) (E : NSet Name) (e : Expr)
+    (p : Val → Code L) :
     T.plainAt G (Code.callClaim E e p) = T.wpAt G E e fun v => (p v).pred G := by
   rw [Theory.plainAt, ← funext (Code.eval_callPost_callClaim G E e p)]
 
@@ -225,8 +226,7 @@ end Wp
 /-! ## The rules of installed calls -/
 
 section Installed
-variable {L} (T : Theory L) {J : CallSpec B GF Expr Val}
-  [FragmentIn (calls Expr Val) A] [Calls T J]
+variable {L} (T : Theory L) {J : CallSpec B GF Expr Val} [FragmentIn (calls Expr Val) A] [Calls T J]
 
 /-- The dispatch law of the calls: at the claim of a local call claim, the validity of the theory
 is the validity in the family frozen at `G`, whose knowledge is `G` at the claims of the local call
@@ -377,8 +377,7 @@ end Installed
 /-! ## The relative licence at a knowledge -/
 
 section Run
-variable {L} [FragmentIn (calls Expr Val) A] {G : Cl → iProp B GF}
-  {J' : CallSpec B GF Expr Val}
+variable {L} [FragmentIn (calls Expr Val) A] {G : Cl → iProp B GF} {J' : CallSpec B GF Expr Val}
   {X Y : Conf B GF Expr Val → iProp B GF} {E : NSet Name} {e : Expr}
   {p : Val → Code L} {E' : NSet Name}
 

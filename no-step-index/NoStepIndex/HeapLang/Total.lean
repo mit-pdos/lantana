@@ -17,13 +17,12 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open scoped HeapLangNotation
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name} {Φ : Val → IProp I B GF}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
+  {Φ : Val → iProp B GF}
 
 /-! ## Primitive laws for `twp` -/
 
@@ -47,7 +46,7 @@ theorem twp_store :
   wpPre_fold_store (fun a => (twp_unfold a).2)
 
 theorem twp_free :
-    ⊢ l ↦ v -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (pointsTo l none -∗ Φ hl_val(#())) -∗
       twp β d E hl(free(#l)) Φ :=
   wpPre_fold_free (fun a => (twp_unfold a).2)
 

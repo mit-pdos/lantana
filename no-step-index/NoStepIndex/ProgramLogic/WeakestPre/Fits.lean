@@ -35,8 +35,7 @@ variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   {d : Label Ordinal.{0} B GF U → iProp B GF} {b m r s t t' : Ordinal.{0}}
-  {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
-  {J J' : CallSpec B GF Expr Val}
+  {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF} {J J' : CallSpec B GF Expr Val}
 
 /-! ## Configurations whose postcondition fits -/
 

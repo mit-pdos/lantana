@@ -36,8 +36,7 @@ open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 
 /-! ## The empty hypothesis -/
 
@@ -51,21 +50,24 @@ theorem noHyp_eq_bot : (noHyp : Conf B GF Expr Val → iProp B GF) = Lattice.bot
 /-- `⊥`, the empty coinduction hypothesis (`noHyp`). -/
 scoped notation "⊥" => noHyp
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Expr Val}
 
 /-! ## The weakest precondition -/
 
 /-- The weakest precondition under the bound `β` at the decoder `d`, against `J`, with the
 coinduction hypotheses `r`, usable at once, and `g`, usable after a step. Its `g` is that of
 `Lattice.gpaco`: generalized parameterized coinduction. -/
-def gwp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF) (J : CallSpec B GF Expr Val)
+def gwp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (J : CallSpec B GF Expr Val)
     (r g : Conf B GF Expr Val → iProp B GF) (E : NSet Name) (e : Expr)
     (Φ : Val → iProp B GF) : iProp B GF :=
   Lattice.gpaco (wpStep β d J) (wpClo β d) r g (E, e, Φ)
 
 /-- The weakest precondition with the coinduction hypothesis `g`, usable after a step, and none
 usable at once. Its `p` is that of `Lattice.pgfp`: parameterized coinduction. -/
-abbrev pwp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF) (J : CallSpec B GF Expr Val)
+abbrev pwp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (J : CallSpec B GF Expr Val)
     (g : Conf B GF Expr Val → iProp B GF) (E : NSet Name) (e : Expr)
     (Φ : Val → iProp B GF) : iProp B GF :=
   gwp β d J ⊥ g E e Φ

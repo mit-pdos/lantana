@@ -23,8 +23,7 @@ open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 
 /-! ## One step -/
 
@@ -36,12 +35,12 @@ def wpStep (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF
     Conf B GF Expr Val → iProp B GF
   | (E, e, Φ) => fupd β d E E iprop(wpPre β d W (E, e, Φ) ∨ J.call W (E, e, Φ))
 
-variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Expr Val}
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Expr Val}
 
 section wpStep
 
-variable {W : Conf B GF Expr Val → iProp B GF} {E : NSet Name} {e : Expr}
-  {Φ : Val → iProp B GF}
+variable {W : Conf B GF Expr Val → iProp B GF} {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 theorem wpStep_eq :
     wpStep β d J W (E, e, Φ) = fupd β d E E iprop(wpPre β d W (E, e, Φ) ∨ J.call W (E, e, Φ)) :=
@@ -120,7 +119,8 @@ theorem wpStep_weaken {E' : NSet Name} {W' : Conf B GF Expr Val → iProp B GF}
 the masked updates under `β` at `d` are ones under `β'` at `d'` (`hfupd`), the continuation is
 carried over (`hW`), and so are the forked threads, at the full mask, and the family that a call
 mentions (`hmono`). -/
-theorem wpStep_mono_fupdLe_post {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
+theorem wpStep_mono_fupdLe_post {β' : Bound Ordinal.{0}}
+    {d' : Label Ordinal.{0} B GF U → iProp B GF}
     {J' : CallSpec B GF Expr Val} {W' : Conf B GF Expr Val → iProp B GF}
     {E' : NSet Name} {Φ' : Val → iProp B GF}
     (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)

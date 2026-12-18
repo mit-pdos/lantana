@@ -31,7 +31,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 section ThreadPool
 
-variable [ProgramG B GF State Val] {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+variable [ProgramG B GF State Val] {β : Bound Ordinal.{0}}
+  {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-- The weakest preconditions of a thread pool, against the empty call specification at the empty
 hypothesis, all at the full mask. -/

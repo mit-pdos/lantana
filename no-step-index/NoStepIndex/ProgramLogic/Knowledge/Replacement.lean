@@ -26,8 +26,7 @@ namespace Claims
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG B GF State Val]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
 variable {C : Type _} {A : Claims B GF U Expr Val C} {β : Bound Ordinal.{0}}
   {J : CallSpec B GF Expr Val} {G : C → iProp B GF} {s : Polarity C}
   {P : (C → iProp B GF) → iProp B GF}
