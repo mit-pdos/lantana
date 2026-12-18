@@ -69,7 +69,8 @@ theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.d
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           fupd domain (level.dec top) (NSet.diff domain (nspace 0 NSet.univ)) domain emp)) :=
     dec_boxCode World.known ▸
-      ext.inv_acc (c := ⟨0, boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
+      ext.inv_acc (c := ⟨0, boxCode.form⟩) (level.nspace_subset_domain _)
+        (level.nspace_subset_domain _)
   have use : World.known falseClaim ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.known_plain falseClaim).trans

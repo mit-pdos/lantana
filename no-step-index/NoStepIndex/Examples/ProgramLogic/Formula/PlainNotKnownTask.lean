@@ -110,7 +110,7 @@ theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
       fupd domain (level.dec World.known) domain domain (World.known a) := by
   iintro #Hi
-  imod (boxCode a).handle_acc World.known (sub _) $$ Hi with ⟨#HK, Hclose⟩
+  imod (boxCode a).handle_acc World.known (level.nspace_subset_domain _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ [] with -
   · iexact HK
   imodintro
@@ -188,7 +188,7 @@ theorem readTask_known :
   refine theory.known_of_plain (p := fun _ => Code.pure True) fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step l))
   iintro #Hi
-  imod (cellCode l).handle_acc G (sub _) $$ Hi with ⟨Hx, Hclose⟩
+  imod (cellCode l).handle_acc G (level.nspace_subset_domain _) $$ Hi with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx

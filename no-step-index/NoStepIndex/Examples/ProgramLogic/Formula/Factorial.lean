@@ -48,7 +48,8 @@ theorem factorial_known (l : Loc) (n : Nat) :
   | succ k =>
     hl_pures
     hl_bind
-    imod (factCell l).handle_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+    imod (factCell l).handle_acc G (level.nspace_subset_domain _) $$ Hinv
+        with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -89,7 +90,8 @@ theorem call_fact (l : Loc) (n : Nat) :
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
   iintro #Hinv
   hl_bind
-  imod (factCell l).handle_acc World.known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod (factCell l).handle_acc World.known (level.nspace_subset_domain _) $$ Hinv
+      with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]

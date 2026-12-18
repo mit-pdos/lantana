@@ -62,7 +62,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   hl_bind
-  imod (cell l).handle_acc (theoryAt (ambient f)).known (sub _) $$ H
+  imod (cell l).handle_acc (theoryAt (ambient f)).known (level.nspace_subset_domain _) $$ H
     with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl

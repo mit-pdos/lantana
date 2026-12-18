@@ -75,7 +75,8 @@ theorem cellInv_alloc :
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   rw [plain, Theory.plain_callClaim]
   iintro #H
-  imod (Code.call (cellClaim l)).handle_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
+  imod (Code.call (cellClaim l)).handle_acc World.known (level.nspace_subset_domain _) $$ H
+      with ⟨HC, Hclose⟩
   imod cellClaim_run l $$ HC with Hx
   iapply gwp_load $$ Hx
   iintro Hx
