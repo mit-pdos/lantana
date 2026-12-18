@@ -14,7 +14,8 @@
 #      it prints the table of the layers
 #   3. the citations (scripts/check-citations.py): every declaration and every path cited in a
 #      comment of the package, in README.md, in ../docs/two-foundations.md, in
-#      ../docs/consistent-knowledge.md and in ../docs/no-step-index-review-guide.md exists
+#      ../docs/no-step-index-usage.md, in ../docs/consistent-knowledge.md and in
+#      ../docs/no-step-index-review-guide.md exists
 #   4. the review guide (scripts/check-guide.py): it lists every file once, after the files it
 #      imports, with its number of lines
 #   5. Batteries' linters (scripts/LintAll.lean): exactly the findings listed there
@@ -53,9 +54,10 @@ names=$(mktemp)
 lake env lean --run scripts/AllNames.lean > "$names" || fail 3
 echo "in the comments of the package:"
 python3 scripts/check-citations.py --names "$names" || fail 3
-echo "in README.md and the three documents:"
+echo "in README.md and the four documents:"
 python3 scripts/check-citations.py --names "$names" README.md ../docs/two-foundations.md \
-  ../docs/consistent-knowledge.md ../docs/no-step-index-review-guide.md || fail 3
+  ../docs/no-step-index-usage.md ../docs/consistent-knowledge.md \
+  ../docs/no-step-index-review-guide.md || fail 3
 rm -f "$names"
 
 step "4. review guide"
