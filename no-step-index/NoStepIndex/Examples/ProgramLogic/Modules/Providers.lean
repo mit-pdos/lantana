@@ -32,10 +32,6 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP L
 def twiceBody (run q : Val) : Exp :=
   hl(v(&run) v(&q); v(&run) v(&q))
 
-theorem twice_beta (run q : Val) :
-    hl(v(&(twice run)) v(&q)) -ᵖ-> twiceBody run q :=
-  purePrimStep_beta
-
 theorem twiceBody_wp (poll : Poll (plain S d J) H run) (q : Val) :
     □ H q ⊢ plain S d J (twiceBody run q) (fun _ => iprop(True)) := by
   unfold twiceBody
@@ -51,7 +47,7 @@ theorem twiceBody_wp (poll : Poll (plain S d J) H run) (q : Val) :
 
 theorem registerPump (r : Registration H T put run) : Pump H T run where
   ready q := by
-    apply r.register _ _ _ _ (twice_beta run q)
+    apply r.register _ _ _ (twiceBody run q) purePrimStep_beta
     intro Nm K reg S d J T' send poll call embed self
     exact twiceBody_wp poll q
 
@@ -62,10 +58,6 @@ into `q` with the same argument. -/
 def repeatIncBody (put q : Val) (l : Loc) : Exp :=
   hl(snd(v(&(counterArg q l))) ← !snd(v(&(counterArg q l))) + #1;
      v(&put) (fst(v(&(counterArg q l)))) (v(&(repeatInc put)), v(&(counterArg q l))))
-
-theorem repeatInc_beta (put q : Val) (l : Loc) :
-    hl(v(&(repeatInc put)) v(&(counterArg q l))) -ᵖ-> repeatIncBody put q l :=
-  purePrimStep_beta
 
 /-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
 abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
@@ -98,7 +90,7 @@ theorem repeatIncBody_wp (send : Send (plain S d J) H T put) (q : Val) (l : Loc)
 
 theorem registerCounter (r : Registration H T put run) : Counter H T put where
   ready q l := by
-    apply r.register _ _ _ _ (repeatInc_beta put q l)
+    apply r.register _ _ _ (repeatIncBody put q l) purePrimStep_beta
     intro Nm K reg S d J T' send poll call embed self
     exact repeatIncBody_wp send q l self
 
@@ -107,10 +99,6 @@ theorem registerCounter (r : Registration H T put run) : Counter H T put where
 /-- The body of `through` on `(l, a)`: load the function from the cell `l` and call it on `a`. -/
 def throughBody (l : Loc) (a : Val) : Exp :=
   hl((!fst(v(&(adapterArg l a)))) (snd(v(&(adapterArg l a)))))
-
-theorem through_beta (l : Loc) (a : Val) :
-    hl(v(&through) v(&(adapterArg l a))) -ᵖ-> throughBody l a :=
-  purePrimStep_beta
 
 theorem throughBody_wp (call : Call (plain S d J) T) (l : Loc) (f a : Val) :
     l ↦ f ∗ T f a ⊢ plain S d J (throughBody l a) (fun _ => iprop(True)) := by
@@ -125,7 +113,7 @@ theorem throughBody_wp (call : Call (plain S d J) T) (l : Loc) (f a : Val) :
 
 theorem registerAdapter (r : Registration H T put run) : Adapter T where
   wrap l f a := by
-    apply r.register _ _ _ _ (through_beta l a)
+    apply r.register _ _ _ (throughBody l a) purePrimStep_beta
     intro Nm K reg S d J T' send poll call embed self
     exact (sep_mono_right (embed f a)).trans (throughBody_wp call l f a)
 
