@@ -9,8 +9,8 @@ then at the world of `Examples/Model/Formula/UpdateWorld.lean`; no program.
 
 A stored update is eliminated at what is known, not at every generated knowledge: the knowledge
 where every claim is `True` is generated, and there the stored update of `False` at the full mask
-would be a masked update to `False` from nothing, which `fupd_soundness` refutes
-(`not_storedUpdate_elim_generated`).
+`NSet.univ` would be a masked update to `False` from nothing, which `fupd_soundness` refutes
+(`not_storedUpdate_elim_generated`), over the domain of every level.
 
 The masks of a stored update are read in order, and a test fails if one is swapped or dropped:
 for `E' ⊆ E`, a stored update that joins the tokens of `E ∖ E'` to the mask (`up E' E`) and one
@@ -28,7 +28,7 @@ universe u v
 section Theory
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
-  {M : Type (max u v)} {L : Level S A B GF r}
+  {L : Level S A B GF r}
 
 /-! ## Elimination at a generated knowledge -/
 
@@ -36,49 +36,45 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 abbrev falseCode : Code L := Code.native iprop(False) (fits_false r)
 
 /-- Elimination at every generated knowledge does not hold: at the generated knowledge where every
-claim is `True`, the stored update of `False` from a mask read as the domain to itself would give a
-masked update to `False` from `True`, which `fupd_soundness` refutes. This holds in every
-theory, whatever its validity of the stored updates. -/
-theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M)
-    [FragmentIn (updates M) A] {E : M} (hE : masks.read E = L.domain) :
-    ¬ ∀ G, T.Generated G → (Code.storedUpdate E E (falseCode (L := L))).pred G ⊢
-      fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((falseCode (L := L)).pred G) :=
-  fun h => by
-  have h' := h _ T.generated_true
-  rw [hE] at h'
-  exact fupd_soundness unit_valid (true_intro.trans h')
+claim is `True`, the stored update of `False` from the full mask to itself would give a masked
+update to `False` from `True`, which `fupd_soundness` refutes. This holds in every theory, whatever
+its validity of the stored updates. -/
+theorem not_storedUpdate_elim_generated (T : Theory L) [FragmentIn updates A] :
+    ¬ ∀ G, T.Generated G → (Code.storedUpdate NSet.univ NSet.univ (falseCode (L := L))).pred G ⊢
+      fupd L.domain (L.dec G) NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
+  fun h => fupd_soundness unit_valid (true_intro.trans (h _ T.generated_true))
 
 /-! ## Unequal masks -/
 
-variable [FragmentIn (updates M) A]
+variable [FragmentIn updates A]
 
 /-- The stored update from `E'` to `E` of `True`. -/
-def up (E' E : M) : Code L :=
+def up (E' E : NSet Name) : Code L :=
   Code.storedUpdate E' E (Code.native iprop(True) (fits_true r))
 
 /-- The stored update from `E` to `E'` whose postcondition asks `up E' E`. -/
-def down (E' E : M) : Code L := Code.storedUpdate E E' (up E' E)
+def down (E' E : NSet Name) : Code L := Code.storedUpdate E E' (up E' E)
 
-variable (T : Theory L) {masks : MaskMap r M} [Updates T masks] {E E' : M}
+variable (T : Theory L) [Updates T] {E E' : NSet Name}
 
 /-- The enabled tokens of `E ∖ E'` give the known stored update from `E'` to `E`: at every generated
 knowledge they join the mask. -/
-theorem ownE_known_up (hE : masks.read E' ⊆ masks.read E) :
-    Registry.ownE (masks.read E \ masks.read E') ⊢ (up (L := L) E' E).pred T.known :=
+theorem ownE_known_up (hE : E' ⊆ E) :
+    Registry.ownE (E \ E') ⊢ (up (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ _ => (ownE_diff_fupd hE).trans (fupd_mono true_intro)
 
 /-- The stored update from `E` to `E'` that gives the known `up E' E` is known: at every generated
 knowledge it splits the tokens of `E ∖ E'` off the mask, and they give the known `up E' E`, which
 carries into the generated knowledge. -/
-theorem known_down (hE : masks.read E' ⊆ masks.read E) :
+theorem known_down (hE : E' ⊆ E) :
     ⊢ (down (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ hG => (fupd_ownE_diff hE).trans <| fupd_mono <|
     (ownE_known_up T hE).trans (hG.known_le _)
 
 /-- At what is known, `down E' E` and the `up E' E` that it gives run in turn, from `E` to `E'` and
 back to `E`. -/
-theorem known_down_run (hE : masks.read E' ⊆ masks.read E) :
-    ⊢ fupd L.domain (L.dec T.known) (masks.read E) (masks.read E) iprop(True) :=
+theorem known_down_run (hE : E' ⊆ E) :
+    ⊢ fupd L.domain (L.dec T.known) E E iprop(True) :=
   (known_down T hE).trans <| (T.storedUpdate_elim E E' _).trans <|
     fupd_elim (T.storedUpdate_elim E' E _)
 
@@ -91,21 +87,21 @@ open UpdateWorld
 variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF 0}
 
 example :
-    ¬ ∀ G, (theory L).Generated G → (Code.storedUpdate full full (falseCode (L := L))).pred G ⊢
-      fupd L.domain (L.dec G) (masks.read full) (masks.read full) ((falseCode (L := L)).pred G) :=
-  not_storedUpdate_elim_generated (theory L) masks rfl
+    ¬ ∀ G, (theory L).Generated G →
+      (Code.storedUpdate NSet.univ NSet.univ (falseCode (L := L))).pred G ⊢
+        fupd L.domain (L.dec G) NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
+  not_storedUpdate_elim_generated (theory L)
 
-/-- The masks of the rank `0` without the names of `N`. -/
-abbrev outside (N : NSet Name) : Mask :=
-  ⟨below (Rank.succ 0) \ nspace 0 N, diff_subset_left⟩
+/-- The full mask without the names of `N`. -/
+abbrev outside (N : NSet Name) : NSet Name := NSet.univ \ N
 
 example (N : NSet Name) :
-    Registry.ownE (masks.read full \ masks.read (outside N)) ⊢
-      (up (L := L) (outside N) full).pred (theory L).known :=
+    Registry.ownE (NSet.univ \ outside N) ⊢
+      (up (L := L) (outside N) NSet.univ).pred (theory L).known :=
   ownE_known_up (theory L) diff_subset_left
 
 example (N : NSet Name) :
-    ⊢ fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full) iprop(True) :=
+    ⊢ fupd L.domain (L.dec (theory L).known) NSet.univ NSet.univ iprop(True) :=
   known_down_run (E' := outside N) (theory L) diff_subset_left
 
 end Alone

@@ -32,10 +32,10 @@ example (S : Signature.{x}) : NativeLabel (Form S noSlots) := inferInstance
 example (S : Signature.{x}) : InvIn (Over (Form S noSlots) RegF) (Form S noSlots) :=
   inferInstance
 
-/-- A fragment whose operations hold a mask code of the rank `0` of the ordinals, in `Type 1`,
-and a number, and whose positions are numbers lifted from `Type`. -/
+/-- A fragment whose operations hold a bound of the ordinals, in `Type 1`, and a number, and whose
+positions are numbers lifted from `Type`. -/
 abbrev bigFrag : Fragment.{1} :=
-  ⟨ULift.{1} (MaskAt (0 : Ordinal.{0}) × Nat), fun _ _ => ULift.{1} Nat⟩
+  ⟨ULift.{1} (Bound Ordinal.{0} × Nat), fun _ _ => ULift.{1} Nat⟩
 
 /-- An ask signature with `bigFrag` at its one slot. -/
 abbrev bigAsks : Signature.{1} := ⟨Unit, fun _ => bigFrag⟩

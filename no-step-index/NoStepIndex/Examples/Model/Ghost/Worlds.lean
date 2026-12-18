@@ -11,17 +11,19 @@ library does not choose it: it asks for its own component (`GhostIn F GF`, or `I
 invariants), and the world of a development is the product of the components of its libraries
 (`GProd`), each found by instance search. The file builds worlds of one, two and three
 components, allocates and opens an invariant that holds saved propositions and predicates, and
-reads the rank and the namespace of its name off adequacy (`fupd_soundness`). The last two
-sections take the labels of a family beside the native labels (`WithNative`), and then a decoder
-chosen after a basic update, which reads those labels by the name of a saved proposition allocated
-there (`fupd_soundness_of_holds`); the formulas as labels are in
+reads the rank and the name of its cell off adequacy (`fupd_soundness`). Each run is under the
+top, `⊤`, from the full mask `NSet.univ`: the rules find the ranks by instance search, and the
+side condition of an opening is that its namespace is in the mask. The last two sections take
+the labels of a family beside the native labels (`WithNative`), and then a decoder chosen after a
+basic update, which reads those labels by the name of a saved proposition allocated there
+(`fupd_soundness_of_holds`); the formulas as labels are in
 `Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Ghost.Worlds
-open Iris Iris.BI Iris.ProofMode ORA Pred
+open Iris Iris.BI Iris.ProofMode ORA Pred Iris.Std.LawfulSet
 
 universe u v
 
@@ -62,18 +64,17 @@ example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF
   inferInstance
 
 /-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1`, open and close
-the invariant, and read off through adequacy that its name is an even name of rank `1`. -/
+the invariant, and read off through adequacy that its cell has rank `1` and an even name. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
-  refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) nativeOnlyInterp) (b := ())
-    trivial ?_
+  refine fupd_soundness (S := below (⊤ : Bound Nat)) (d := dec (GF := TwoGF) nativeOnlyInterp)
+    (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : TwoProp))
     with ⟨%γ, #Hs⟩
   imod invP_alloc
     (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
-    infinite_even (nspace_subset_below (by decide)) $$ Hs with #Hinv
-  imod invP_acc (nspace_subset_below (by decide))
-    (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
+    infinite_even $$ Hs with #Hinv
+  imod invP_acc (NSet.subset_univ even) $$ Hinv with ⟨Hs', Hclose⟩
   ihave %_ := savedProp_agree $$ [$Hs' $Hs]
   imod Hclose $$ Hs'
   icases invAt_name $$ Hinv with ⟨%k, %hk⟩
@@ -98,10 +99,10 @@ example : GhostIn (GNamed (Over NativeOnly SavedF)) ThreeGF := inferInstance
 example : GhostIn (GNamed (Over (FunLabels Nat NativeOnly) SavedF)) ThreeGF := inferInstance
 
 /-- Put a saved proposition and a saved predicate in one invariant of rank `1`, open and close
-it, and read off through adequacy that its name has rank `1`. -/
+it, and read off through adequacy that its cell has rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 := by
-  refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) nativeOnlyInterp) (b := ())
-    trivial ?_
+  refine fupd_soundness (S := below (⊤ : Bound Nat)) (d := dec (GF := ThreeGF) nativeOnlyInterp)
+    (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
     with ⟨%γ, #Hs⟩
@@ -110,12 +111,11 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   imod invP_alloc
     (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
       savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
-    NSet.predInfinite_univ (nspace_subset_below (by decide)) $$ [] with #Hinv
+    NSet.predInfinite_univ $$ [] with #Hinv
   · isplitl []
     · iexact Hs
     · iexact Hp
-  imod invP_acc (nspace_subset_below (by decide))
-    (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨Hs', Hp'⟩, Hclose⟩
+  imod invP_acc subset_refl $$ Hinv with ⟨⟨Hs', Hp'⟩, Hclose⟩
   ihave %_ := savedProp_agree $$ [$Hs' $Hs]
   ihave %_ := savedPred_agree $$ [$Hp' $Hp]
   imod Hclose $$ [$Hs' $Hp']
@@ -159,22 +159,18 @@ example (b : Nat) : DecBelow (dec (WithNative.extend boolInterp)) b :=
   DecBelow.extend_of_fits fun _ _ _ => fits_pure _ _
 
 /-- Allocate an invariant at a label of `BoolU` and one with a native body, open and close
-both, and read off through adequacy that the name of the first has rank `0`. -/
+both, and read off through adequacy that the cell of the first has rank `0`. -/
 example : ∃ k : IName Nat, k.1 = 0 := by
-  refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolInterp)) (b := ()) trivial
-    ?_
+  refine fupd_soundness (S := below ⊤) (d := dec (WithNative.extend boolInterp)) (b := ())
+    trivial ?_
   iintro _
-  imod invAt_alloc (r := 0) (.inr true) infinite_even
-    (nspace_subset_below (by decide)) $$ [] with #Hu
+  imod invAt_alloc (r := 0) (.inr true) infinite_even $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
-  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp))
-    NSet.predInfinite_univ (nspace_subset_below (by decide)) $$ [] with #Hp
+  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp)) NSet.predInfinite_univ $$ [] with #Hp
   · ipureintro; rfl
-  imod invAt_acc (.inr true) (nspace_subset_below (by decide))
-    (nspace_subset_below (by decide)) $$ Hu with ⟨Hb, Hclose⟩
+  imod invAt_acc (.inr true) (NSet.subset_univ even) $$ Hu with ⟨Hb, Hclose⟩
   imod Hclose $$ Hb
-  imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Hp
-    with ⟨H1, Hclose⟩
+  imod invP_acc subset_refl $$ Hp with ⟨H1, Hclose⟩
   imod Hclose $$ H1
   icases invAt_name $$ Hu with ⟨%k, %hk⟩
   imodintro
@@ -190,20 +186,18 @@ def savedInterp (γ : GName) (r : Nat) (_ : LabelAt Unit SumGF BoolU r) : SumPro
 
 /-- Allocate a saved proposition, then take the decoder that reads the labels of `BoolU` as it,
 allocate an invariant at such a label, open and close it, and read off through adequacy that its
-name has rank `0`. -/
+cell has rank `0`. -/
 example : ∃ k : IName Nat, k.1 = 0 := by
-  refine fupd_soundness_of_holds (S := below 1) (E := below 1) (P := (ownBase () : SumProp))
+  refine fupd_soundness_of_holds (S := below ⊤) (E := NSet.univ) (P := (ownBase () : SumProp))
     (initial_ownBase trivial) ?_
   iintro _
   imod savedProp_alloc_native (D := WithNative.extend boolInterp)
     (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
   imodintro
   iexists dec (WithNative.extend (savedInterp γ))
-  imod invAt_alloc (r := 0) (.inr true) NSet.predInfinite_univ
-    (nspace_subset_below (by decide)) $$ [] with #Hu
+  imod invAt_alloc (r := 0) (.inr true) NSet.predInfinite_univ $$ [] with #Hu
   · simp only [WithNative.extend_inr, savedInterp]; iexact Hs
-  imod invAt_acc (.inr true) (nspace_subset_below (by decide))
-    (nspace_subset_below (by decide)) $$ Hu with ⟨Hb, Hclose⟩
+  imod invAt_acc (.inr true) subset_refl $$ Hu with ⟨Hb, Hclose⟩
   imod Hclose $$ Hb
   icases invAt_name $$ Hu with ⟨%k, %hk⟩
   imodintro

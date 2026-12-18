@@ -8,9 +8,9 @@ public import NoStepIndex.Examples.Model.Ghost.OneShot
 /-! # A stored update, at the rank it speaks of
 
 The two foundations combined in the model, with no program (`docs/consistent-knowledge.md`
-§2.1). A masked update over the names below `b = Rank.succ r`, which may open every invariant of
-rank `r`, is what is known for its validity (`valid r`, `update r`). It is stored in a cell of
-rank `r` next to a one-shot token:
+§2.1). A masked update under the bound `.rank b`, `b = Rank.succ r`, from the full mask, which may
+open every invariant of rank `r`, is what is known for its validity (`valid r`, `update r`). It is
+stored in a cell of rank `r` next to a one-shot token:
 
     cell c  ↦  (ownBase pending ∨ ownBase shot) ∗ □ G c
 
@@ -71,11 +71,10 @@ def cellInterp (r : I) (G : Claim → WProp I) :
     (s : I) → LabelAt OneShot (Over CellU RegF) CellU s → WProp I
   | s, .cell c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
-/-- The validity: a claim is valid at `G` when its update holds, a masked update over the names
-below `Rank.succ r`, at the decoder of `G`, with all those names as both its masks. -/
+/-- The validity: a claim is valid at `G` when its update holds, a masked update under the bound
+`.rank (Rank.succ r)`, at the decoder of `G`, from the full mask to the full mask. -/
 def valid (r : I) (G : Claim → WProp I) (c : Claim) : WProp I :=
-  fupd (below (Rank.succ r)) (dec (cellInterp r G)) (below (Rank.succ r)) (below (Rank.succ r))
-    (post r c)
+  fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) NSet.univ NSet.univ (post r c)
 
 /-- The stored updates of rank `r`: what is known for the validity. -/
 def update (r : I) : Claim → WProp I := Lattice.known (valid r)
@@ -97,7 +96,7 @@ theorem fits_tokState (b : I) : Fits b (tokState : WProp I) :=
 theorem fits_post (r : I) (c : Claim) : Fits (Rank.succ r) (post r c : WProp I) := by
   cases c with
   | finish => exact fits_ownBase _ _
-  | copy N c => exact fits_inv (nspace_subset_below (Rank.lt_succ r))
+  | copy N c => exact fits_inv (Rank.lt_succ r)
 
 theorem cellInterp_stratified (hG : FitsAll (Rank.succ r) G) : Stratified (cellInterp r G) where
   fits s x := by
@@ -111,7 +110,7 @@ theorem cellInterp_stratified (hG : FitsAll (Rank.succ r) G) : Stratified (cellI
 theorem fits_valid (hG : FitsAll (Rank.succ r) G) : FitsAll (Rank.succ r) (valid r G) := by
   intro c
   haveI := cellInterp_stratified hG
-  exact fits_fupd subset_refl subset_refl (fits_post r c)
+  exact fits_fupd (Std.lt_of_le_of_lt (Rank.zero_le r) (Rank.lt_succ r)) (fits_post r c)
 
 /-- What is known fits at `Rank.succ r` (`fits_known`): a stored update of rank `r` is a
 proposition of the rank of the invariants that it opens. -/
@@ -124,23 +123,23 @@ instance cellInterp_update_stratified : Stratified (cellInterp r (update r : Cla
 
 /-! ## Cells -/
 
-theorem cellInv_acc {E : NSet (IName I)} (hE : nspace r N ⊆ E) :
-    cellInv N r c ⊢ fupd (below (Rank.succ r)) (dec (cellInterp r G)) E (E \ nspace r N)
+theorem cellInv_acc {E : NSet Name} (hNE : N ⊆ E) :
+    cellInv N r c ⊢ fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) E (E \ N)
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
-        fupd (below (Rank.succ r)) (dec (cellInterp r G)) (E \ nspace r N) E emp)) :=
-  cellInterp_self (G := G) ▸ invAt_acc _ (nspace_subset_below (Rank.lt_succ r)) hE
+        fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) (E \ N) E emp)) :=
+  cellInterp_self (G := G) ▸ invAt_acc _ hNE
 
-theorem cellInv_alloc {E : NSet (IName I)} (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc {E : NSet Name} (hN : PredInfinite (· ∈ N)) :
     iprop(tokState ∗ □ G c) ⊢
-      fupd (below (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
-  cellInterp_self (G := G) ▸ invAt_alloc _ hN (nspace_subset_below (Rank.lt_succ r))
+      fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) E E (cellInv N r c) :=
+  cellInterp_self (G := G) ▸ invAt_alloc _ hN
 
 /-- Allocation of a cell of rank `r` from a body that may use the handle of the cell itself
 (`invAt_alloc_self`). -/
-theorem cellInv_alloc_self {E : NSet (IName I)} (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc_self {E : NSet Name} (hN : PredInfinite (· ∈ N)) :
     (cellInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
-      fupd (below (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
-  cellInterp_self (G := G) ▸ invAt_alloc_self _ hN (nspace_subset_below (Rank.lt_succ r))
+      fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) E E (cellInv N r c) :=
+  cellInterp_self (G := G) ▸ invAt_alloc_self _ hN
 
 /-! ## 2. Whoever takes it out can run it -/
 
@@ -148,8 +147,7 @@ theorem cell_run_of (hG : ∀ c, G c ⊢ valid r G c) : cellInv N r c ⊢ valid 
   iintro #Hinv
   have hrun := hG c
   unfold valid at hrun ⊢
-  imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
-    with ⟨⟨Htok, #HG⟩, Hclose⟩
+  imod cellInv_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod Hclose $$ [$Htok $HG]
   iapply hrun $$ HG
 
@@ -157,8 +155,8 @@ theorem cell_run_of (hG : ∀ c, G c ⊢ valid r G c) : cellInv N r c ⊢ valid 
 the handle of a cell of `c` gives the update of `c` (`Lattice.known_consistent`), with no
 condition on the client. -/
 theorem cell_run :
-    cellInv N r c ⊢ fupd (below (Rank.succ r)) (dec (cellInterp r (update r)))
-      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
+    cellInv N r c ⊢ fupd (below (.rank (Rank.succ r))) (dec (cellInterp r (update r)))
+      NSet.univ NSet.univ (post r c) :=
   cell_run_of (Lattice.known_consistent (V := valid r))
 
 /-! ## 3. The condition is on the proof that puts it in -/
@@ -166,8 +164,7 @@ theorem cell_run :
 theorem finish_valid : cellInv N r .finish ⊢ valid r G .finish := by
   unfold valid post
   iintro #Hinv
-  imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
-    with ⟨⟨Htok, #HG⟩, Hclose⟩
+  imod cellInv_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ [$HG]
   · iright; iexact Hs
@@ -183,8 +180,7 @@ theorem finish_update : cellInv N r .finish ⊢ update r .finish :=
 theorem copy_valid (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
   iintro #Hinv
-  imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
-    with ⟨⟨Htok, #HG⟩, Hclose⟩
+  imod cellInv_acc (NSet.subset_univ N') $$ Hinv with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ [$HG]
   · iright; iexact Hs
@@ -203,8 +199,8 @@ theorem copy_update (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ update r
 from a body proved from its own handle (`finish_update`, a handle of rank `Rank.succ r`), then
 take the update out and run it (`cell_run`). -/
 theorem finish_run (r : I) :
-    (ownBase .pending : WProp I) ⊢ fupd (below (Rank.succ r)) (dec (cellInterp r (update r)))
-      (below (Rank.succ r)) (below (Rank.succ r)) (ownBase .shot) := by
+    (ownBase .pending : WProp I) ⊢ fupd (below (.rank (Rank.succ r)))
+      (dec (cellInterp r (update r))) NSet.univ NSet.univ (ownBase .shot) := by
   change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
   imod cellInv_alloc_self (c := .finish) NSet.predInfinite_univ $$ [Hp] with #Hinv
@@ -236,8 +232,8 @@ theorem fits_updateAt {u : Claim → WProp I} (hu : FitsAll (Rank.succ r) u) :
 
 /-- Whoever takes it out runs it, at a cut (`Lattice.knownAt_consistent`). -/
 theorem cell_runAt {u : Claim → WProp I} :
-    cellInv N r c ⊢ fupd (below (Rank.succ r)) (dec (cellInterp r (Lattice.knownAt u (valid r))))
-      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
+    cellInv N r c ⊢ fupd (below (.rank (Rank.succ r)))
+      (dec (cellInterp r (Lattice.knownAt u (valid r)))) NSet.univ NSet.univ (post r c) :=
   cell_run_of (Lattice.knownAt_consistent (V := valid r))
 
 end Foundations.StoredUpdate

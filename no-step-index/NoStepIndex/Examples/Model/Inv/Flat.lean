@@ -6,14 +6,16 @@ public import NoStepIndex.Model.Inv.Soundness
 /-! # Invariants on a flat world
 
 An example model of the registry interface, the case of Iris's world satisfaction: one registry
-for all names, with no rank. It shows that knowledge needs no rank: the callback of
-`Examples/ProgramLogic/Foundations/CallbackFlat.lean` runs on it. The world `FlatWorld B K` is a
-base `B` (a heap, for instance) and the cells of a registry over a type `K` of labels given
+for all cells, with no rank. Its cells are its names (`name := id`), as in Iris, where a mask is a
+set of the names of the invariants themselves. It shows that knowledge needs no rank: the callback
+of `Examples/ProgramLogic/Foundations/CallbackFlat.lean` runs on it. The world `FlatWorld B K` is
+a base `B` (a heap, for instance) and the cells of a registry over a type `K` of labels given
 beforehand; its propositions are `Pred (FlatWorld B K)`. Every atom of the registry owns cells and
-a name admits every label (`instRegistry`); ownership of a valid base is the premise of adequacy
-(`initial_ownBase`). The decoder is a parameter of world satisfaction, so the invariant rules and
-adequacy hold at every decoder. Labels are data of a type given beforehand, so an invariant holds
-what the decoder reads from a label, and no decoder reads every proposition of its own world
+a cell admits every label (`instRegistry`); ownership of a valid base is the premise of adequacy
+(`initial_ownBase`), and adequacy is from the full mask `NSet.univ` (`fupd_soundness`). The
+decoder is a parameter of world satisfaction, so the invariant rules and adequacy hold at every
+decoder. Labels are data of a type given beforehand, so an invariant holds what the decoder reads
+from a label, and no decoder reads every proposition of its own world
 (`Examples/Model/Limits/FlatDecoder.lean`; `docs/two-foundations.md` §3, "What it cannot do"). -/
 
 @[expose] public noncomputable section
@@ -51,8 +53,10 @@ end Ownership
 section Instance
 variable [UCMRA B]
 
-/-- The registry of the flat world: a name admits every label, and every atom owns cells. -/
-instance instRegistry : Registry (FlatProp B K) Nat K where
+/-- The registry of the flat world: a cell is its own name and admits every label, and every atom
+owns cells. -/
+instance instRegistry : Registry (FlatProp B K) Nat Nat K where
+  name := id
   tag k c := ownR (Cells.single k (Cell.tag c))
   admits _ _ := True
   ownE E := ownR (Cells.en E)
@@ -87,36 +91,38 @@ end Instance
 section Adequacy
 variable [UCMRA B]
 
-/-- The initial world of a run over the domain `S`: the base `b`, every name of `S` unregistered,
-and the enabled tokens of all of `S`. -/
+/-- The initial world of a run over the domain `S`: the base `b`, every cell of `S` unregistered,
+and the enabled tokens of every name. -/
 def initW (b : B) (S : NSet Nat) : FlatWorld B K :=
-  (b, unit) • ((unit, Cells.pend S ∅) • (unit, Cells.en S))
+  (b, unit) • ((unit, Cells.pend S ∅) • (unit, Cells.en NSet.univ))
 
 theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatWorld B K) := by
   refine ⟨?_, ?_⟩
   · change ✓ (b • (unit • unit))
     rwa [unit_left_id, unit_right_id]
-  · change ✓ (unit • (Cells.pend S ∅ • Cells.en S) : Cells K)
+  · change ✓ (unit • (Cells.pend S ∅ • Cells.en NSet.univ) : Cells K)
     rw [unit_left_id]
     intro i
-    change ✓ ((Cells.pend S ∅ : Cells K) i • (Cells.en S : Cells K) i)
-    rw [Cells.pend_apply, Cells.en_apply]
+    change ✓ ((Cells.pend S ∅ : Cells K) i • (Cells.en NSet.univ : Cells K) i)
+    rw [Cells.pend_apply, Cells.en_apply, ite_eq_left (NSet.mem_univ i)]
     by_cases hS : i ∈ S
-    · rw [ite_eq_left ⟨hS, mem_empty⟩, ite_eq_left hS]
+    · rw [ite_eq_left ⟨hS, mem_empty⟩]
       exact Cell.fresh_op_en_valid
-    · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]
-      exact unit_valid
+    · rw [ite_eq_right (fun h => hS h.1), unit_left_id]
+      exact valid_op_right _ _ Cell.fresh_op_en_valid
 
 theorem initial_ownBase {b : B} {S : NSet Nat} (hb : ✓ b) : Initial S (ownBase b : FlatProp B K) :=
   ⟨initW b S,
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
 
 theorem fupd_soundness_mask {S E : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓ b)
-    {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
+    {φ : Prop} (h : ownBase b ⊢ fupd S d NSet.univ E iprop(⌜φ⌝)) : φ :=
   fupd_soundness_of_holds (initial_ownBase hb) (bupd_exists_intro_trans d h)
 
+/-- Adequacy of masked updates on the flat world: a pure fact proved under a masked update over
+`S` from the full mask, from the ownership of a valid base, is true. -/
 theorem fupd_soundness {S : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓ b) {φ : Prop}
-    (h : ownBase b ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
+    (h : ownBase b ⊢ fupd S d NSet.univ NSet.univ iprop(⌜φ⌝)) : φ :=
   fupd_soundness_mask hb h
 
 end Adequacy
