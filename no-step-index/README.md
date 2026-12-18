@@ -154,7 +154,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   import of the call claims of a lower level (`Import.lean`).
 - `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
   stored masked updates, a library of claims of the formula layer (`Update.lean`), and
-  `Lib/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
+  `Lib/Heap/`: the heap interface, the algebra of the heap, the heap by ownership of the algebra
+  through a component (`HeapPred.lean`), and in the tower, a component of the base.
 - `HeapLang/`: the instance: the state interpretation and the notation `l ↦ v` (`Basic.lean`),
   the laws of the heap and of fork (`Laws.lean`), evaluation contexts by instance search
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy

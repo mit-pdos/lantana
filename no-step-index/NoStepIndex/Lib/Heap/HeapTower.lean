@@ -1,19 +1,17 @@
 module
 
-public import NoStepIndex.Lib.Heap.HeapCam
-public import NoStepIndex.Lib.Heap.Heap
+public import NoStepIndex.Lib.Heap.HeapPred
 public import NoStepIndex.Model.Tower.HasRank
 public import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
-The model of the heap interface `HeapG` in the tower, for any base that has the heap algebra
-`HeapCam Loc Val` as a component (`HeapIn Loc Val B`): the heap interpretation owns the authority
-and a points-to assertion owns a fragment. All the laws hold unconditionally (`instHeapG`), and
-everything lives in the base, so it fits at every rank and has the rank `Rank.zero`. The last
-section gives the initial resources of a run: a valid base that owns the heap interpretation of
-`σ` and the points-to assertions of a list of locations (`ownBase_heapInit`, `exists_heap_init`).
--/
+The heap interface `HeapG` in the tower, for any base that has the heap algebra `HeapCam Loc Val`
+as a component (`HeapIn Loc Val B`): the model of `Lib/Heap/HeapPred.lean` at the base
+(`instHeapG`). Everything lives in the base, so it fits at every rank and has the rank
+`Rank.zero`. The last section gives the initial resources of a run: a valid base that owns the
+heap interpretation of `σ` and the points-to assertions of a list of locations
+(`ownBase_heapInit`, `exists_heap_init`). -/
 
 @[expose] public noncomputable section
 
@@ -54,26 +52,8 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {Loc Val : Type v} [HeapIn Loc Val B]
 
 /-- The heap of the tower: the heap algebra, a component of the base. -/
-instance instHeapG : HeapG (IProp I B GF) Loc Val where
-  heapInterp σ := ownBaseIn (HeapCam.auth σ)
-  pointsToFrac l q v := ownBaseIn (HeapCam.fragFrac l q v)
-  pointsToFrac_lookup :=
-    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.lookup_of_valid_auth_op_fragFrac
-  pointsToFrac_valid := ownOf_valid.trans <| pure_mono HeapCam.fragFrac_valid_iff.mp
-  pointsToFrac_agree :=
-    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
-  pointsToFrac_add {l q₁ q₂ v} := by
-    change ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
-    rw [← HeapCam.fragFrac_op_fragFrac]
-    exact ownOf_op
-  heap_update {σ l v} v' :=
-    ownOf_op.2.trans <| (ownOf_update
-      (HeapCam.auth_op_frag_update (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
-        bupd_mono ownOf_op.1
-  heap_alloc {σ l} v hσ :=
-    (ownOf_update
-      (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
-        bupd_mono ownOf_op.1
+instance instHeapG : HeapG (IProp I B GF) Loc Val :=
+  HeapG.ofComponent (Component.base.comp inferInstance)
 
 end Instance
 

@@ -33,9 +33,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 13960 |
-| the examples | 75 | 10708 |
-| marked ★ | 29 | 5978 |
+| the core | 82 | 13985 |
+| the examples | 75 | 10693 |
+| marked ★ | 29 | 5963 |
 
 ## How to check
 
@@ -267,15 +267,17 @@ the stored masked updates, a library of claims of the formula layer, and the hea
 |---|---|---|
 | `Update.lean` | 172 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
 
-### `Lib/Heap/` (3 files, 651 lines)
+### `Lib/Heap/` (4 files, 675 lines)
 
-*ranks*; `HeapCam.lean` and `Heap.lean` use neither foundation. The heap, ghost state in the base.
+*ranks*; `HeapCam.lean`, `Heap.lean` and `HeapPred.lean` use neither foundation. The heap, ghost
+state in the base.
 
 | File | Lines | What it is for |
 |---|---|---|
 | `HeapCam.lean` | 335 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
 | `Heap.lean` | 118 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
-| `HeapTower.lean` | 198 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
+| `HeapPred.lean` | 44 | The heap interface modelled by ownership, in the predicates on any resource algebra with the heap algebra as a component (`HeapG.ofComponent`). The tower and the flat world of the examples take it at their bases. |
+| `HeapTower.lean` | 178 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
 
 ## 4. HeapLang, and the root of the core
 
@@ -294,14 +296,14 @@ core imports none of it.
 | `HeapLang.lean` | 23 | HeapLang in the program logic as one import: the weakest preconditions and the five files above, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It declares nothing. |
 | `Adequacy.lean` | 81 | ★ Adequacy of HeapLang programs from the empty heap, over the heap and any first-order ghost state: safety (`pwp_adequacy_heap`) and termination (`twp_total_heap`). The program parameters fit at the least rank (`heapLangProgramRank`), as rank inference asks. |
 
-### The root (1 file, 114 lines)
+### The root (1 file, 115 lines)
 
 `Core.lean` imports the core, the files above. `NoStepIndex.lean`, beside the directory,
 imports `Core.lean` and the examples.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Core.lean` | 114 | The core as one import: the modules of the model, the program logic and HeapLang, grouped by foundation from the base through stratification, consistent knowledge and their combination to the formula layer and the instance. Its build leaves out the examples. |
+| `Core.lean` | 115 | The core as one import: the modules of the model, the program logic and HeapLang, grouped by foundation from the base through stratification, consistent knowledge and their combination to the formula layer and the instance. Its build leaves out the examples. |
 
 ## 5. The examples
 
@@ -394,14 +396,14 @@ on programs.
 | `OrdinalHeap.lean` | 138 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
 | `BackEdge.lean` | 57 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`Basics.BackEdge.loop_pwp`). The conditional lemma shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
 
-### `Examples/ProgramLogic/Foundations/` (4 files, 537 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 522 lines)
 
 One callback that stores itself, proved once against an interface and closed on each foundation.
 
 | File | Lines | What it is for |
 |---|---|---|
 | `Callback.lean` | 190 | ★ Knowledge alone: a callback that stores itself in a cell and runs the previous occupant is a task by coinduction for one claim (`Foundations.Callback.Layout.Realizes.exchange_isTask`). The interface asks the decoder to read a cell as its body at the generated knowledges only. |
-| `CallbackFlat.lean` | 83 | ★ The callback on the flat world, with no rank: the decoder at a knowledge is the body of the cell, so the interface holds by definition. No equation between propositions is solved, and the program is safe (`Foundations.CallbackFlat.demo_safe`). |
+| `CallbackFlat.lean` | 68 | ★ The callback on the flat world, with no rank: the decoder at a knowledge is the body of the cell, so the interface holds by definition. No equation between propositions is solved, and the program is safe (`Foundations.CallbackFlat.demo_safe`). |
 | `CallbackTower.lean` | 187 | ★ The callback on the tower: its decoder reads the knowledge itself and fits below the bound at a knowledge that fits, and the program is safe (`Foundations.CallbackTower.demo_safe`). Native labels let a client keep a private proposition beside a task one rank up. |
 | `CallbackDecoder.lean` | 77 | ★ At rank 0, an interpretation that floors the knowledge at the rank above each label is stratified at every knowledge and knows the same tasks as the tower (`Foundations.CallbackDecoder.same_tasks`). Above rank 0 the floors need not disappear. |
 

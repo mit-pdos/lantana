@@ -1492,7 +1492,7 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/`, and its stored updates, `Lib/Update.lean` |
 
-Of the 80 modules of the core, 34 use neither foundation, 18 ranks alone, 11 knowledge alone,
+Of the 81 modules of the core, 35 use neither foundation, 18 ranks alone, 11 knowledge alone,
 and only 17 both, 15 of them the formula language and its stored updates. Two consequences are worth
 noticing. The weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They
 are written against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two
