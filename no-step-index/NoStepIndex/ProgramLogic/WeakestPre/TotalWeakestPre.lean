@@ -190,7 +190,7 @@ theorem twp_fupd : twp β d E e (fun v => fupd β d E E (Φ v)) ⊢ twp β d E e
   iexact HΦ
 
 /-- `iinv` in a `twp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as by Iris-Lean's `elimAcc_wp_atomic`
+is opened around the expression, as by Iris-Lean's atomic instance of `ElimAcc`
 (`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes `twp` at `E₂`, whose postcondition gives
 back the accessor's `β' x` (and its `mγ x`). At an accessor with one mask,
 `elimAcc_twp_nonatomic` is tried first. -/

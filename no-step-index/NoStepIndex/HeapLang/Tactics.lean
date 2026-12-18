@@ -33,7 +33,7 @@ The tactics differ from Iris-Lean's of the same names in:
   another count; Iris-Lean's allocates an array.
 * `wp_fork` is the law of `fork e` with the thread at the hypotheses `g g`; Iris-Lean has no such
   tactic.
-* There is no `wp_smart_apply` and no later: the pure steps take no `▷`.
+* There is no smart apply (Rocq Iris's wp_smart_apply) and no later: the pure steps take no `▷`.
 * `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`) is the coinduction that replaces `iloeb`.
 
 ## Main statements
@@ -694,7 +694,7 @@ def takePointsTo {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)
     | throwIPMError "cannot find a points-to `{l} ↦ _` in the spatial context"
   return { hyps', name, vid, ty, pf }
 
-/-- The continuation of a heap operation: the goal at the context `found.hyps'` with the
+/-- The continuation of a heap operation: the goal at the context that `found` leaves, with the
 points-to `P'` under the name of the one found (as it was written, if `P'` is that points-to), at
 the expression `fill K res`, finished; a `gwp` goal at the hypotheses `g g`. -/
 def heapCont {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps P : Q($prop)}
@@ -738,10 +738,12 @@ elab "wp_load" : tactic =>
       | .gwp J r g =>
         have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
-        return q(tac_gwp_atomic (r := $r) (e := Exp.load (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl (fun _ => gwp_load) $hsplit
+        return q(tac_gwp_atomic (r := $r) (e := Exp.load (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl
+          (fun _ => gwp_load) $hsplit
           $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢ twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
+        have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
+          twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
         return q(tac_twp_atomic $K (fun _ => twp_load) $hsplit $hcont)
 
 /-- Store at the location of the first `#l ← v`, with the points-to of `l` in the spatial context,
@@ -764,7 +766,8 @@ elab "wp_store" : tactic => do
       | .gwp J r g =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#()) : Exp)) $Φ) := hcont
-        return q(tac_gwp_atomic (r := $r) (e := Exp.store (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $vnew)) $K rfl
+        return q(tac_gwp_atomic (r := $r)
+          (e := Exp.store (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $vnew)) $K rfl
           (fun _ => gwp_store) $hsplit $hcont)
       | .twp =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
@@ -792,10 +795,12 @@ elab "wp_xchg" : tactic => do
       | .gwp J r g =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
-        return q(tac_gwp_atomic (r := $r) (e := Exp.xchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $vnew)) $K rfl
+        return q(tac_gwp_atomic (r := $r)
+          (e := Exp.xchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $vnew)) $K rfl
           (fun _ => gwp_xchg) $hsplit $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢ twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
+          twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
         return q(tac_twp_atomic $K (fun _ => twp_xchg) $hsplit $hcont)
   evalTactic (← `(tactic| try wp_seq))
 
@@ -821,7 +826,8 @@ elab "wp_faa" : tactic =>
       | .gwp J r g =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l (some hl_val(#($i₁ + $i₂))) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#$i₁) : Exp)) $Φ) := hcont
-        return q(tac_gwp_atomic (r := $r) (e := Exp.faa (ofVal (Val.lit (BaseLit.loc $l))) (ofVal (Val.lit (BaseLit.int $i₂)))) $K
+        return q(tac_gwp_atomic (r := $r)
+          (e := Exp.faa (ofVal (Val.lit (BaseLit.loc $l))) (ofVal (Val.lit (BaseLit.int $i₂)))) $K
           rfl (fun _ => gwp_faa) $hsplit $hcont)
       | .twp =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l (some hl_val(#($i₁ + $i₂))) ⊢
@@ -846,7 +852,8 @@ elab "wp_free" : tactic =>
       | .gwp J r g =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l none ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#()) : Exp)) $Φ) := hcont
-        return q(tac_gwp_atomic (r := $r) (e := Exp.free (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl (fun _ => gwp_free) $hsplit
+        return q(tac_gwp_atomic (r := $r) (e := Exp.free (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl
+          (fun _ => gwp_free) $hsplit
           $hcont)
       | .twp =>
         have hcont : Q($(found.eΔ') ∗ pointsTo $l none ⊢
@@ -882,7 +889,8 @@ def cmpXchgStep (suc : Bool) (w : WpGoal) (K : Q(List ECtxItem))
     | .gwp J r g =>
       have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $v₂) ⊢
         gwp $β $d $J $g $g $E (fill $K (ofVal hl_val((&$v, #true)) : Exp)) $Φ) := hcont
-      return q(tac_gwp_atomic (r := $r) (e := Exp.cmpXchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $v₁) (ofVal $v₂)) $K rfl
+      return q(tac_gwp_atomic (r := $r)
+        (e := Exp.cmpXchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $v₁) (ofVal $v₂)) $K rfl
         (fun _ => gwp_cmpXchg_suc $heq $hsafe) $hsplit $hcont)
     | .twp =>
       have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $v₂) ⊢
@@ -903,7 +911,8 @@ def cmpXchgStep (suc : Bool) (w : WpGoal) (K : Q(List ECtxItem))
     | .gwp J r g =>
       have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
         gwp $β $d $J $g $g $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) := hcont
-      return q(tac_gwp_atomic (r := $r) (e := Exp.cmpXchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $v₁) (ofVal $v₂)) $K rfl
+      return q(tac_gwp_atomic (r := $r)
+        (e := Exp.cmpXchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $v₁) (ofVal $v₂)) $K rfl
         (fun _ => gwp_cmpXchg_fail $hne $hsafe) $hsplit $hcont)
     | .twp =>
       have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
