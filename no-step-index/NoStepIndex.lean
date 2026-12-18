@@ -122,6 +122,8 @@ public import NoStepIndex.Examples.Sig.Saved
 public import NoStepIndex.Examples.Sig.Knot
 public import NoStepIndex.Examples.Sig.Counter
 public import NoStepIndex.Examples.Sig.Linking
+public import NoStepIndex.Examples.Sig.Adequacy
+public import NoStepIndex.Examples.Sig.Meaning
 public import NoStepIndex.Examples.Sig.Printing
 
 /-! # NoStepIndex

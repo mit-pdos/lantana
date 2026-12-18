@@ -28,11 +28,12 @@ from the declaration of its library (`factSig`); a client at every signature wit
 claim of a fact in an invariant and uses it (`evenClient_wp`, `evenClient_adequate`).
 
 A signature of a rank above `ω`, `heapSig (rank := Rank.succ ω)`, stores the propositions of the
-rank `ω`: the client of the variables at that rank is adequate there (`varClient_omega_adequate`).
+rank `ω`: the client of the variables holds there with a variable of that rank
+(`varClient_omega_wp`).
 
 ## Main statements
 `mailSig`, `mailClient_adequate`, `varClient_adequate`, `counterClient_adequate`, `factSig`,
-`evenClient_wp`, `evenClient_adequate`, `omegaSig`, `varClient_omega_adequate` -/
+`evenClient_wp`, `evenClient_adequate`, `omegaSig`, `varClient_omega_wp` -/
 
 @[expose] public noncomputable section
 
@@ -221,11 +222,10 @@ abbrev omegaSig : Sig := heapSig (ExtGF := GNamed VarF) (rank := Rank.succ ω)
 /-- Its bound contains the rank above `ω`. -/
 example : RankIn (Rank.succ ω) omegaSig.bound := inferInstance
 
-/-- The client of the variables, with a variable of the rank `ω`, is safe at it from every state
-and returns `1`. -/
-theorem varClient_omega_adequate (σ : State) :
-    Adequate varClient σ (fun v => v = hl_val(#1)) :=
-  Sig.wp_adequacy (varClient_wpAt (S := omegaSig) ω) σ
+/-- At it, the client of the variables returns `1` with a variable of the rank `ω`, whose body
+has the rank above `ω`. -/
+theorem varClient_omega_wp : ⊢@{omegaSig.iProp} WP varClient {{ v, ⌜v = hl_val(#1)⌝ }} :=
+  varClient_wpAt ω
 
 /-! ## The base: the user's resources and the heap -/
 

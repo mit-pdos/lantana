@@ -40,10 +40,12 @@ bound or decoder is not a signature's prints as it does without the scope.
 | `known[G](c)` | `G c`, `G : S.Know` |
 | `WP e @ E {{ v, q }}`, … in `known(…)` | the claims `S.callClaim E e p`, … |
 | `S.iProp` | `IProp Ordinal (Sig.BaseOf S.ExtRes) (Sig.GFOf …)`, `iProp S.Base S.GF` |
+| `S.Code`, `S.Know`, `S.Claim`, `S.bound` | `Code S.level`, `S.level.Know`, `S.level.Claim`, … |
 
 ## Main statements
 The delaborators `Sig.delabFupd`, `Sig.delabGwp`, `Sig.delabPwp`, `Sig.delabTwp`,
-`Sig.delabLevelGwpAt`, `Sig.delabTheoryWp`, `Sig.delabHandle`, `Sig.delabKnown`. -/
+`Sig.delabLevelGwpAt`, `Sig.delabTheoryWp`, `Sig.delabHandle`, `Sig.delabKnown`,
+`Sig.delabCode`. -/
 
 @[expose] public section
 
@@ -495,14 +497,48 @@ def delabOfClaim : Delab := whenPPOption getPPNotation do
   guard (sigOfLevel? (e.getArg! 9)).isSome
   `(known($(← withNaryArg 10 delabClaim)))
 
-/-- What a knowledge `G : S.Know`, a variable, holds of a claim: `known[G](c)`. -/
+/-- What a knowledge `G : S.Know` (or `G : S.level.Know`), a variable, holds of a claim:
+`known[G](c)`. -/
 @[scoped delab app]
 def delabKnowAt : Delab := whenPPOption getPPNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 1 && e.getAppFn.isFVar)
   let ty ← instantiateMVars (← inferType e.getAppFn)
-  guard (ty.isAppOfArity ``Sig.Know 1)
+  guard (ty.isAppOfArity ``Sig.Know 1 ||
+    (ty.isAppOfArity ``Level.Know 10 && (sigOfLevel? (ty.getArg! 9)).isSome))
   `(known[$(← withAppFn delab)]($(← withAppArg delabClaim)))
+
+/-! ## The types of a signature -/
+
+/-- The signature of a level printed: `S` for `S.level` and for `Sig.levelOf S.ExtRes …`. -/
+def delabLevelSig : Delab := do
+  let L ← getExpr
+  if L.isAppOfArity ``Sig.level 1 then withNaryArg 0 delab
+  else withNaryArg 0 (withNaryArg 0 delab)
+
+/-- A type or a bound of the level of a signature, its level at the argument `9` of ten: the word
+`w` of the signature. -/
+def delabLevelWord (w : Lean.Name) : Delab := do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 10)
+  guard (sigOfLevel? (e.getArg! 9)).isSome
+  mkSigWord (← withNaryArg 9 delabLevelSig) w
+
+/-- The codes of the level of a signature, `Code S.level`: `S.Code`. -/
+@[scoped delab app.NoStepIndex.Formula.Code]
+def delabCode : Delab := whenPPOption getPPNotation (delabLevelWord `Code)
+
+/-- The knowledges of the level of a signature, `S.level.Know`: `S.Know`. -/
+@[scoped delab app.NoStepIndex.Formula.Level.Know]
+def delabLevelKnow : Delab := whenPPOption getPPNotation (delabLevelWord `Know)
+
+/-- The claims of the level of a signature, `S.level.Claim`: `S.Claim`. -/
+@[scoped delab app.NoStepIndex.Formula.Level.Claim]
+def delabLevelClaim : Delab := whenPPOption getPPNotation (delabLevelWord `Claim)
+
+/-- The bound of the level of a signature, `S.level.bound`: `S.bound`. -/
+@[scoped delab app.NoStepIndex.Formula.Level.bound]
+def delabLevelBound : Delab := whenPPOption getPPNotation (delabLevelWord `bound)
 
 /-! ## The propositions of a signature -/
 

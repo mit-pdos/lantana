@@ -13,7 +13,7 @@ of distinct allocated locations of `σ` at their contents (`Sig.wpAt_adequacy_po
 `Sig.twpAt_total_pointsTo`, and at what is known). These are HeapLang's adequacy
 (`pwp_adequacy_heap_pointsTo`, `twp_total_heap_pointsTo`, `HeapLang/Adequacy.lean`) under the
 bound of the signature, at the decoder of the knowledge; each form at what is known is the form
-at the knowledge `S.known`.
+at the knowledge `S.known`. Each form is used in `Examples/Sig/Adequacy.lean`.
 
 ## Main statements
 `Sig.wpAt_adequacy_pointsTo`, `Sig.wp_adequacy`, `Sig.twpAt_total_pointsTo`, `Sig.twp_total` -/

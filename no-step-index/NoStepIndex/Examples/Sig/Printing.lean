@@ -5,16 +5,20 @@ public import NoStepIndex.Examples.Sig.LockClients
 public import NoStepIndex.Examples.Sig.Mailbox
 public import NoStepIndex.Examples.Sig.Total
 public import NoStepIndex.Examples.Sig.Saved
+public import NoStepIndex.Examples.Sig.Knot
+public import NoStepIndex.Examples.Sig.Linking
 
 /-! # The printing of a signature, pinned
 
 The forms of `HeapLang/Sig/Notation.lean` as they print (`HeapLang/Sig/Printing.lean`,
-`HeapLang/Sig/Triple.lean`): written, and in the spellings of the model that the rules and the
-tactics leave (`fupd`, `pwp`, `gwp`, `twp`, `Code.handle`, `Theory.known`); the error of a form
-whose signature is not determined; the statements of the tests of `Examples/Sig/`; the goals
-after Iris-Lean's tactics and those of HeapLang (`HeapLang/Tactics.lean`), `iinv` at a code
-variable and at a concrete code built from abbreviations, which gives the reading of the code.
-Each output is pinned by `#guard_msgs`.
+`HeapLang/Sig/Triple.lean`): written, in the spellings of the model that the rules and the
+tactics leave (`fupd`, `pwp`, `gwp`, `twp`, `Code.handle`, `Theory.known`), in the words of the
+signature and in the level's and the theory's words at its level and theory (`S.level.gwpAt`,
+`S.theory.wp`, …), and the types of its level (`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the
+error of a form whose signature is not determined; the statements of the tests of `Examples/Sig/`
+and of the rules of known claims; the goals after Iris-Lean's tactics and those of HeapLang
+(`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
+abbreviations, which gives what the code means. Each output is pinned by `#guard_msgs`.
 
 ## Main statements
 None: the file is a test. -/
@@ -137,7 +141,7 @@ info: known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp
 #guard_msgs in
 #check (known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp)
 /--
-info: (↑(l ↦ hl_val(#0))).sep known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : Code S.level
+info: (↑(l ↦ hl_val(#0))).sep known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.Code
 -/
 #guard_msgs in
 #check (Formula.Code.sep ↑(l ↦ hl_val(#0)) known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.Code)
@@ -198,6 +202,74 @@ info: fun x => x : S.iProp → S.iProp
 -/
 #guard_msgs in
 #check fun x : iProp S.Base S.GF => x
+-- The words of the signature, and the level's and the theory's words at its level and theory,
+-- as the rules of the formula tier leave them.
+/--
+info: iprop(|={E}=>[G] P) : S.iProp
+-/
+#guard_msgs in
+#check S.fupdAt G E E P
+/--
+info: iprop(|={E,∅}=>[G] P) : S.iProp
+-/
+#guard_msgs in
+#check S.level.fupdAt G E ∅ P
+/--
+info: WP e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check S.wpAt G E e Φ
+/--
+info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check S.gwpAt G J r g E e Φ
+/--
+info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check S.level.gwpAt G J r g E e Φ
+/--
+info: WP e @ G ; E [{ Φ }] : S.iProp
+-/
+#guard_msgs in
+#check S.level.twpAt G E e Φ
+/--
+info: WP e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check S.theory.wpAt (J := ∅) G E e Φ
+/--
+info: WP e @ E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check S.theory.wp (J := ∅) E e Φ
+/--
+info: WP e @ E [{ Φ }] : S.iProp
+-/
+#guard_msgs in
+#check S.theory.twp E e Φ
+/--
+info: S.known : S.Know
+-/
+#guard_msgs in
+#check S.theory.known
+-- The types of the level of the signature.
+/--
+info: fun G c => known[G](c) : S.Know → S.Claim → S.iProp
+-/
+#guard_msgs in
+#check fun (G : S.level.Know) (c : S.level.Claim) => G c
+/--
+info: Code.pure True : S.Code
+-/
+#guard_msgs in
+#check (Code.pure True : Code S.level)
+/--
+info: S.bound : Bound Ordinals.Ordinal
+-/
+#guard_msgs in
+#check S.level.bound
 
 end Forms
 
@@ -309,6 +381,70 @@ info: @Saved.stored_handle : ∀ {S : Sig} (l : Loc) (N N' : Namespace),
 -/
 #guard_msgs in
 #check @Saved.stored_handle
+/--
+info: @Knot.factorial_known : ∀ {S : Sig} (l : Loc) (n : Nat),
+  inv Knot.factN (Knot.factCell l) ⊢ known(Knot.factClaim (Knowledge.KnotFactorial.fact l) n)
+-/
+#guard_msgs (whitespace := lax) in
+#check @Knot.factorial_known
+/--
+info: @Linking.twice_wp : ∀ {S : Sig} (f : Val) (n : Int) (G : S.Know) (E : NSet Name),
+  ⊢ WP[Linking.incrSpec f] hl(v(&(Knowledge.Ambient.twice f)) #n) @ G ; E
+    {{ v, ⌜v = hl_val(#(n + 2))⌝ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Linking.twice_wp
+/--
+info: @Linking.client_closed : ∀ {S : Sig} (G : S.Know) (E : NSet Name),
+  ⊢ WP (Knowledge.Ambient.client Knowledge.Ambient.incr) @ G ; E {{ v, ⌜v = hl_val(#4)⌝ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Linking.client_closed
+
+/-! ## The statements of the rules of known claims -/
+
+/--
+info: @Sig.known_of_wp : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
+  {P : Val → S.Know → S.iProp}
+  [h : ∀ (v : Val), Code.Means (p v) (P v)] {Q : S.iProp},
+  (∀ (G : S.Know), S.theory.Generated G → Q ⊢ WP e @ G ; E {{ v, P v G }}) →
+    Q ⊢ known(WP e @ E {{ p }})
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.known_of_wp
+/--
+info: @Sig.known_intro_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
+  {P : Val → S.Know → S.iProp}
+  [h : ∀ (v : Val), Code.Means (p v) (P v)] {Q : S.iProp} {e' : Exp},
+  PurePrimStep e e' →
+    (∀ (G : S.Know), S.theory.Generated G → Q ⊢ WP[S.callsAt G] e' @ G ; E {{ v, P v G }}) → Q ⊢
+      known(WP e @ E {{ p }})
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.known_intro_pure_step
+/--
+info: @Sig.known_cofix_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
+  {P : Val → S.Know → S.iProp}
+  [h : ∀ (v : Val), Code.Means (p v) (P v)] {Q : S.iProp} {e' : Exp},
+  PurePrimStep e e' →
+    (∀ (G : S.Know),
+        S.theory.Generated G → (Q ⊢ known[G](WP e @ E {{ p }})) →
+          Q ⊢ WP[S.callsAt G] e' @ G ; E {{ v, P v G }}) →
+      Q ⊢ known(WP e @ E {{ p }})
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.known_cofix_pure_step
+/--
+info: @Sig.gwp_run : ∀ {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp} {p : Val → S.Code}
+  {P : Val → S.Know → S.iProp} [h : ∀ (v : Val), Code.Means (p v) (P v)] {E' : NSet Name}
+  {r g : Conf S.Base S.GF Exp Val → S.iProp} {Φ : Val → S.iProp},
+  E ⊆ E' →
+    toVal e = none →
+      ⊢ known[G](WP e @ E {{ p }}) -∗ (∀ v, P v G -∗ Φ v) -∗
+        WP[S.callsAt G; r, g] e @ G ; E' {{ Φ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.gwp_run
 
 /-! ## Goals after the tactics -/
 
@@ -390,7 +526,7 @@ example : ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
     · exact Or.inr rfl
 
 -- `wp_start`, `iintro`, `wp_cofix`, `wp_bind`, `iinv` at a concrete code built from abbreviations
--- (`lockCode l R`), which gives its reading; `wp_xchg`, `iapply`.
+-- (`lockCode l R`), which gives what it means; `wp_xchg`, `iapply`.
 /--
 trace: S : Sig
 G : S.Know
@@ -455,7 +591,7 @@ example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Means P
     wp_pures
     iapply HΦ $$ HR
 
--- `iinv` at a code variable gives its reading, at what is known and at a knowledge `G`.
+-- `iinv` at a code variable gives what it means, at what is known and at a knowledge `G`.
 /--
 trace: S : Sig
 N : Namespace
