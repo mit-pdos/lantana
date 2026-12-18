@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Ranks.Omega
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Limits
 
 /-! # Rank inference
 
@@ -262,7 +262,7 @@ example : RankIn (Rank.succ 1 : Nat) (.rank 5) := inferInstance
 /-- The top contains every rank. -/
 example : RankIn (6 : Nat) ⊤ := inferInstance
 
-/-- The bound `.rank 6` holds the cells of rank below `6`: it does not contain the rank `6`. -/
+/-- The bound `.rank 6` contains the ranks below `6`, and not the rank `6` itself. -/
 example : True := by
   fail_if_success have : RankIn (6 : Nat) (.rank 6) := inferInstance
   trivial
@@ -316,24 +316,24 @@ variable {B : Type} {GF : Type → Type} [UCMRA B] [∀ X, UCMRA (GF X)] {U : Ty
 
 /-- A masked update under the bound `.rank 3` has the rank `3`, at every pair of masks: a mask is a
 set of names, with no rank. -/
-example [HasRank P 1] : HasRank (fupd (below (.rank 3)) (dec D) E₁ E₂ P) 3 := inferInstance
+example [HasRank P 1] : HasRank (fupd (.rank 3) (dec D) E₁ E₂ P) 3 := inferInstance
 
 /-- With a postcondition of a higher rank, the rank of the postcondition. -/
-example [HasRank P 5] : HasRank (fupd (below (.rank 3)) (dec D) E₁ E₂ P) 5 := inferInstance
+example [HasRank P 5] : HasRank (fupd (.rank 3) (dec D) E₁ E₂ P) 5 := inferInstance
 
 /-- Its handle has the next rank. -/
 example [HasRank P 1] (N : NSet Name) [NativeLabel U] :
-    HasRank (invP N (fupd (below (.rank 3)) (dec D) E₁ E₂ P)) 4 := inferInstance
+    HasRank (invP N (fupd (.rank 3) (dec D) E₁ E₂ P)) 4 := inferInstance
 
 /-- A masked update under the top fits at no rank (`not_fits_fupd_top`): no rank is found, so it
 is not the body of an invariant `invP`. Under the bound `.rank 0` no rank is found either: the
 enabled tokens are kept at the rank zero. -/
 example [HasRank P 1] [NativeLabel U] : True := by
-  fail_if_success have : ∃ r, HasRank (fupd (below (⊤ : Bound Nat)) (dec D) E₁ E₂ P) r :=
+  fail_if_success have : ∃ r, HasRank (fupd (⊤ : Bound Nat) (dec D) E₁ E₂ P) r :=
     ⟨_, inferInstance⟩
   fail_if_success have : IProp Nat B GF :=
-    (invP NSet.univ (fupd (below (⊤ : Bound Nat)) (dec D) E₁ E₂ P))
-  fail_if_success have : ∃ r, HasRank (fupd (below (.rank (0 : Nat))) (dec D) E₁ E₂ P) r :=
+    (invP NSet.univ (fupd (⊤ : Bound Nat) (dec D) E₁ E₂ P))
+  fail_if_success have : ∃ r, HasRank (fupd (.rank (0 : Nat)) (dec D) E₁ E₂ P) r :=
     ⟨_, inferInstance⟩
   trivial
 
@@ -344,7 +344,7 @@ example {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Ty
     [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
     {d : Label I B GF U → IProp I B GF} {b r : I} [DecBelow d b] [RankLe (Rank.succ Rank.zero) b]
     (E₁ E₂ : NSet Name) (P : IProp I B GF) [HasRank P r] :
-    HasRank (fupd (below (.rank b)) d E₁ E₂ P) (max b r) :=
+    HasRank (fupd (.rank b) d E₁ E₂ P) (max b r) :=
   inferInstance
 
 /-! ## Maxima at any rank type -/
