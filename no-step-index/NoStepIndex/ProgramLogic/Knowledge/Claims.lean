@@ -34,7 +34,6 @@ against `J`. Total correctness is in `ProgramLogic/Knowledge/TotalClaims.lean`. 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open ToVal (ofVal)
 
 /-- A family of claims indexed by `C`, whose postcondition and decoder depend on the knowledge `G`.
 A family of a development is best an `abbrev`, so that the proof mode sees through `A.dec G` and
