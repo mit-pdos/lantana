@@ -9,15 +9,20 @@ public import NoStepIndex.Examples.Model.Ghost.BaseNames
 
 The invariants of the tower (`Model/InvTower/`, `docs/two-foundations.md` §2) for any world that
 has them and native labels (`[InvIn GF U] [NativeLabel U]`), at any interpretation that reads the
-native labels (`[ReadsNative D]`), with no rank written: the ranks are found by instance search.
-Nested invariants at `Nat` and across the limit rank `ω`, and a masked update stored in a one-shot
-invariant over the names below a lower rank and run below a higher one (`fupd_below_mono`). -/
+native labels (`[ReadsNative D]`), with no rank written in a proof: the ranks of the bodies are
+found by instance search, and so is `RankIn r β`, that the bound contains the rank of an
+invariant. A statement under a variable bound `β` asks `RankIn r β` for the ranks it uses; under
+the top, `⊤`, it asks nothing. Nested invariants at `Nat` under a variable bound and across the
+limit rank `ω` under the top: a name guards its cell at every rank, so two invariants open at once
+have disjoint namespaces, whatever their ranks. A masked update stored in a one-shot invariant is
+stated under the bound `.rank 3`, and run under every bound that contains the rank `3` (`imod`
+moves it there). -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Inv.Tower
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Ghost.BaseNames (Tok tok tok_exclusive)
 
 universe v
@@ -33,20 +38,19 @@ variable {B : Type} {GF : Type → Type}
 example (N : NSet Name) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
-/-- Nested invariants over the names below `5`. The two namespaces may overlap: the invariants
-have different ranks (`2` and `3`), so their names are disjoint. -/
-example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
-    (hN' : PredInfinite (· ∈ N')) (P Q R : IProp Nat B GF) [HasRank P 2]
-    [HasRank Q 3] :
-    P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (below 5) (dec D) (below 5) (below 5) R := by
+/-- Nested invariants under every bound that contains their ranks `2` and `3`, from the full
+mask. The namespaces are disjoint: the inner invariant is opened at the mask `NSet.univ \ N'` left
+by the outer one, though its rank is another. -/
+example {β : Bound Nat} [RankIn 2 β] [RankIn 3 β] (N N' : NSet Name)
+    (hN : PredInfinite (· ∈ N)) (hN' : PredInfinite (· ∈ N')) (hNN' : N ## N')
+    (P Q R : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
+    P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (below β) (dec D) NSet.univ NSet.univ R := by
   iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc hN (nspace_subset_below (by decide)) $$ HP with #Hi
-  imod invP_alloc (P := iprop(invP N P ∗ Q)) hN' (nspace_subset_below (by decide))
-    $$ [$Hi $HQ] with #Ho
-  imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
-    with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  imod invP_acc (nspace_subset_below (by decide))
-    (nspace_subset_below_diff (by decide) (by decide)) $$ Hi' with ⟨HP, Hclose'⟩
+  imod invP_alloc hN $$ HP with #Hi
+  imod invP_alloc (P := iprop(invP N P ∗ Q)) hN' $$ [$Hi $HQ] with #Ho
+  imod invP_acc (NSet.subset_univ N') $$ Ho with ⟨⟨#Hi', HQ⟩, Hclose⟩
+  imod invP_acc (NSet.subset_diff_of_disjoint (NSet.subset_univ N) hNN') $$ Hi'
+    with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
   imod Hclose $$ [$Hi $HQ]
@@ -69,49 +73,37 @@ variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
   [UCMRA B] {D : (r : Ordinal.{0}) → LabelAt B GF U r → IProp Ordinal.{0} B GF}
   [ReadsNative D]
 
-/-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
-unbounded ranks. -/
-abbrev flag (n : Nat) : IProp Ordinal.{0} B GF :=
-  ownIn (F := Over U RegF) (ofNat n) (Cells.single 0 Cell.en)
+/-- The flag of rank `n`: the element `e (ofNat n)` of the ghost state at the rank `ofNat n`. The
+flags have finite, unbounded ranks. -/
+abbrev flag (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (n : Nat) : IProp Ordinal.{0} B GF :=
+  Pred.ownM (World.point (ofNat n) (e (ofNat n)))
 
 /-- The one manual instance: every flag fits at the limit rank `ω`
 (`Ranks.Omega.hasRank_exists`). -/
-scoped instance hasRank_exists_flag :
-    HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ω :=
+scoped instance hasRank_exists_flag (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :
+    HasRank (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ω :=
   Ranks.Omega.hasRank_exists
 
 /-- The inner handle has rank `Rank.succ ω`, the outer body `max (Rank.succ ω) 2`. -/
-example (N : NSet Name) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
-    HasRank (iprop(invP N (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ∗ Q))
+example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (N : NSet Name)
+    (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
+    HasRank (iprop(invP N (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ∗ Q))
       (max (Rank.succ ω) 2) :=
   inferInstance
 
-/-- Nested invariants across a limit rank. The mask holds the names of rank in
-`[ω, Rank.succ (Rank.succ ω))`, so the flags, of finite rank, are outside it. -/
-example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
-    (hN' : PredInfinite (· ∈ N')) (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
-    (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
-      fupd (below (Rank.succ (Rank.succ ω))) (dec D)
-        (below (Rank.succ (Rank.succ ω)) \ below ω)
-        (below (Rank.succ (Rank.succ ω)) \ below ω) R := by
-  have hω : (ω : Ordinal.{0}) < Rank.succ (Rank.succ ω) :=
-    Std.lt_trans (Rank.lt_succ ω) (Rank.lt_succ _)
-  have hωt : (ω : Ordinal.{0}) ≤ max (Rank.succ ω) 2 :=
-    Std.le_trans (Rank.le_succ ω) Std.left_le_max
-  have ht : max (Rank.succ (ω : Ordinal.{0})) 2 < Rank.succ (Rank.succ ω) :=
-    Std.lt_of_le_of_lt
-      (Std.max_le_iff.2 ⟨Std.le_refl _, Std.le_of_lt (Ranks.Omega.ofNat_lt_succ_omega 2)⟩)
-      (Rank.lt_succ _)
-  have hne : (ω : Ordinal.{0}) ≠ max (Rank.succ ω) 2 :=
-    Std.ne_of_lt (Std.lt_of_lt_of_le (Rank.lt_succ ω) Std.left_le_max)
+/-- Nested invariants across a limit rank, under the top: the bound contains every rank, so no
+rank is written. The namespaces are disjoint. -/
+example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (N N' : NSet Name)
+    (hN : PredInfinite (· ∈ N)) (hN' : PredInfinite (· ∈ N')) (hNN' : N ## N')
+    (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
+    (∃ n : Nat, flag e n) ∗ Q ∗ ((∃ n : Nat, flag e n) -∗ (∃ n : Nat, flag e n) ∗ R) ⊢
+      fupd (below ⊤) (dec D) NSet.univ NSet.univ R := by
   iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc hN (nspace_subset_below hω) $$ HP with #Hi
-  imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hN'
-    (nspace_subset_below ht) $$ [$Hi $HQ] with #Ho
-  imod invP_acc (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
-    with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  imod invP_acc (nspace_subset_below hω) (NSet.subset_diff_of_disjoint
-      (nspace_subset_diff_below (Std.le_refl _) hω) (nspace_disjoint_of_ne hne)) $$ Hi'
+  imod invP_alloc hN $$ HP with #Hi
+  imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag e n)) ∗ Q)) hN' $$ [$Hi $HQ]
+    with #Ho
+  imod invP_acc (NSet.subset_univ N') $$ Ho with ⟨⟨#Hi', HQ⟩, Hclose⟩
+  imod invP_acc (NSet.subset_diff_of_disjoint (NSet.subset_univ N) hNN') $$ Hi'
     with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
@@ -129,26 +121,27 @@ variable {B : Type} {GF : Type → Type}
   {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
   [Component (GenMap (Tok Unit)) B]
 
-/-- The rank found for a masked update over the names below `3` is `3`, with a mask built by a
-difference. -/
-example (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name) :
-    HasRank (fupd (below 3) (dec D) (below 3) (below 3 \ nspace 1 N) R) 3 :=
+/-- The rank found for a masked update under the bound `.rank 3` is `3`, at every pair of masks:
+a mask is a set of names, with no rank. -/
+example (R : IProp Nat B GF) [HasRank R 1] (E₁ E₂ : NSet Name) :
+    HasRank (fupd (below (.rank 3)) (dec D) E₁ E₂ R) 3 :=
   inferInstance
 
-/-- A masked update over the names below `3`, stored in a one-shot invariant, is run over the
-names below `6` with the mask `below 6`. -/
-example (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name) (γ : GName) :
-    invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok γ ())) ∗ tok γ () ⊢
-      fupd (below 6) (dec D) (below 6) (below 6) R := by
+/-- A masked update under the bound `.rank 3`, stored in a one-shot invariant, is run under every
+bound that contains the rank `3`: `imod` moves it there (`elimModal_fupd_bound`). -/
+example {β : Bound Nat} [RankIn 3 β] (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name)
+    (γ : GName) :
+    invP N (iprop(fupd (below (.rank 3)) (dec D) NSet.univ NSet.univ R ∨ tok γ ())) ∗ tok γ () ⊢
+      fupd (below β) (dec D) NSet.univ NSet.univ R := by
   iintro ⟨#Hinv, Htok⟩
-  imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
-    $$ Hinv with ⟨Hbody, Hclose⟩
+  imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hu | Htok')
   · imod Hclose $$ [Htok]
     · iright
       iexact Htok
-    iapply fupd_mask_mono (below_mono (by decide : (3 : Nat) ≤ 6))
-    iapply fupd_below_mono (by decide : (3 : Nat) ≤ 6) $$ Hu
+    imod Hu
+    imodintro
+    iexact Hu
   · iexfalso
     iapply tok_exclusive
     iframe Htok Htok'
