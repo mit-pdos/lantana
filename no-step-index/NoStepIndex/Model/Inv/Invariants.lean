@@ -27,37 +27,14 @@ theorem tag_acc {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
   rw [fupd_eq, fupd_eq]
   iintro #Htag ⟨Hw, HE⟩
   icases hsplit.1 $$ HE with ⟨HE, Hk⟩
-  icases tag_open hkS $$ [Hw Hk] with ⟨Hw, Hd, HD⟩
-  · isplitl [Hw]
-    · iexact Hw
-    isplitr
-    · iexact Htag
-    · iexact Hk
+  icases tag_open hkS $$ [$Hw $Htag $Hk] with ⟨Hw, Hd, HD⟩
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  isplitl [Hd]
-  · iexact Hd
+  iframe
   iintro Hd ⟨Hw, HE⟩
-  icases tag_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
-  · isplitl [Hw]
-    · iexact Hw
-    isplitr
-    · iexact Htag
-    isplitl [Hd]
-    · iexact Hd
-    · iexact HD
+  icases tag_close hkS $$ [$Hw $Htag $Hd $HD] with ⟨Hw, Hk⟩
+  ihave HE := hsplit.2 $$ [$HE $Hk]
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE Hk]
-  · iapply hsplit.2
-    isplitl [HE]
-    · iexact HE
-    · iexact Hk
-  · itrivial
+  iframe
 
 /-- The invariant `c` in the namespace `N`: some name of `N` is registered with the label `c`.
 Its body is `d c` for the decoder `d` of the world satisfaction it is opened against. -/
@@ -82,14 +59,9 @@ theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
   iintro Hd ⟨Hw, HE⟩
   imod tag_alloc_dep c N hfresh $$ [$Hw $Hd] with ⟨%k, %hk, Hw, #Htag⟩
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  · iexists k
-    isplitr
-    · ipureintro; exact hk
-    · iexact Htag
+  iframe
+  iexists k
+  iframe %hk Htag
 
 theorem inv_alloc_self {E N : NSet Nm} {c : K}
     (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c) :
@@ -99,9 +71,7 @@ theorem inv_alloc_self {E N : NSet Nm} {c : K}
   iintro Hd %k %hk #Htag
   iapply Hd
   iexists k
-  isplitr
-  · ipureintro; exact hk
-  · iexact Htag
+  iframe %hk Htag
 
 theorem inv_alloc {E N : NSet Nm} {c : K}
     (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c) :
@@ -118,8 +88,7 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
   imod tag_acc (d := d) (hNS k hk) (hNE k hk) $$ Htag with ⟨Hd, Hclose⟩
   imod fupd_mask_subset (S := S) (d := d) hsub with Hrestore
   imodintro
-  isplitl [Hd]
-  · iexact Hd
+  iframe Hd
   iintro Hd
   imod Hrestore
   iapply Hclose
@@ -138,43 +107,21 @@ theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
   have hE := ownE_diff_sep (PROP := PROP) hNE
   rw [fupd_eq, fupd_eq]
   iintro ⟨Hw, HE⟩
-  imod tag_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
-  obtain ⟨hkS, hkN⟩ := hk
+  imod tag_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, ⟨%hkS, %hkN⟩, Hw, #Htag, HD⟩
   have hN := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkN)
   icases hE.1 $$ HE with ⟨HE, HN⟩
   icases hN.1 $$ HN with ⟨HN, Hk⟩
   ispecialize Hw $$ Hk
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
+  iframe
   iexists k
-  isplitr
-  · ipureintro; exact hkN
-  isplitr [HN HD]
-  · iexact Htag
+  iframe %hkN Htag
   iintro Hd ⟨Hw, HE⟩
-  icases tag_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
-  · isplitl [Hw]
-    · iexact Hw
-    isplitr
-    · iexact Htag
-    isplitl [Hd]
-    · iexact Hd
-    · iexact HD
+  icases tag_close hkS $$ [$Hw $Htag $Hd $HD] with ⟨Hw, Hk⟩
+  ihave HN := hN.2 $$ [$HN $Hk]
+  ihave HE := hE.2 $$ [$HE $HN]
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE HN Hk]
-  · iapply hE.2
-    isplitl [HE]
-    · iexact HE
-    iapply hN.2
-    isplitl [HN]
-    · iexact HN
-    · iexact Hk
-  · itrivial
+  iframe
 
 /-- Allocation of an open invariant in the namespace `N`: the handle is given at once, at the mask
 `E ∖ N`, and the body `d c` only when it is closed. -/

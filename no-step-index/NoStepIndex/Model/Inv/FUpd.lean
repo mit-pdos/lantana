@@ -56,11 +56,7 @@ theorem bupd_fupd : (|==> P) ⊢ fupd S d E E P := by
   iintro HP ⟨Hw, HE⟩
   imod HP
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  · iexact HP
+  iframe
 
 theorem fupd_intro : P ⊢ fupd S d E E P :=
   BIUpdate.intro.trans bupd_fupd
@@ -72,23 +68,14 @@ theorem fupd_trans : fupd S d E₁ E₂ (fupd S d E₂ E₃ P) ⊢ fupd S d E₁
   unfold fupd
   iintro H Hw
   imod H $$ Hw with ⟨Hw, HE, H⟩
-  iapply H
-  isplitl [Hw]
-  · iexact Hw
-  · iexact HE
+  iapply H $$ [$Hw $HE]
 
 theorem fupd_frame_right : fupd S d E₁ E₂ P ∗ R ⊢ fupd S d E₁ E₂ iprop(P ∗ R) := by
   unfold fupd
   iintro ⟨H, HR⟩ Hw
   imod H $$ Hw with ⟨Hw, HE, HP⟩
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  isplitl [HP]
-  · iexact HP
-  · iexact HR
+  iframe
 
 theorem fupd_frame_left : R ∗ fupd S d E₁ E₂ P ⊢ fupd S d E₁ E₂ iprop(R ∗ P) :=
   sep_comm.1.trans <| fupd_frame_right.trans <| fupd_mono sep_comm.1
@@ -112,20 +99,11 @@ theorem fupd_mask_intro_subset (h : NSet.Subset E₂ E₁) :
   iintro HP ⟨Hw, HE⟩
   icases (ownE_diff_sep h).1 $$ HE with ⟨HF, HE⟩
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
+  iframe Hw HE
   iintro ⟨Hw, HE⟩
+  ihave HE := (ownE_diff_sep h).2 $$ [$HF $HE]
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE HF]
-  · iapply (ownE_diff_sep h).2
-    isplitl [HF]
-    · iexact HF
-    · iexact HE
-  · iexact HP
+  iframe
 
 theorem fupd_mask_subset (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
   fupd_mask_intro_subset h
@@ -137,26 +115,16 @@ theorem fupd_ownE_diff (h : NSet.Subset E₂ E₁) :
   iintro ⟨Hw, HE⟩
   icases (ownE_diff_sep h).1 $$ HE with ⟨HD, HE⟩
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  · iexact HD
+  iframe
 
 /-- The enabled tokens of the difference take the mask from `E₂ ⊆ E₁` to `E₁`. -/
 theorem ownE_diff_fupd (h : NSet.Subset E₂ E₁) :
     ownE (NSet.diff E₁ E₂) ⊢ fupd S d E₂ E₁ emp := by
   unfold fupd
   iintro HD ⟨Hw, HE⟩
+  ihave HE := (ownE_diff_sep h).2 $$ [$HD $HE]
   imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HD HE]
-  · iapply (ownE_diff_sep h).2
-    isplitl [HD]
-    · iexact HD
-    · iexact HE
-  · iempintro
+  iframe
 
 end laws
 
@@ -209,18 +177,10 @@ theorem fupd_lift {S' E' : NSet Nm} (hSS' : NSet.Disjoint S S') (hE' : NSet.Disj
   icases (ownE_union hE').1 $$ HE with ⟨HE, HE'⟩
   imod H $$ [$HwS $HE] with ⟨HwS, HE, HP⟩
   ihave %hE₂ := ownE_disjoint $$ [$HE $HE']
+  ihave Hw := (wsat_union hSS').2 $$ [$HwS $HwS']
+  ihave HE := (ownE_union hE₂).2 $$ [$HE $HE']
   imodintro
-  isplitl [HwS HwS']
-  · iapply (wsat_union hSS').2
-    isplitl [HwS]
-    · iexact HwS
-    · iexact HwS'
-  isplitl [HE HE']
-  · iapply (ownE_union hE₂).2
-    isplitl [HE]
-    · iexact HE
-    · iexact HE'
-  · iexact HP
+  iframe
 
 theorem fupd_lift_domain {S' : NSet Nm} (hSS' : NSet.Disjoint S S') :
     fupd S d E₁ E₂ P ⊢ fupd (NSet.union S S') d E₁ E₂ P := by

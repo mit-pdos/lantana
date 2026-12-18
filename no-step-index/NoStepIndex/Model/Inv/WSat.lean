@@ -54,23 +54,19 @@ theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ ownE (NSet.single k) ⊢ wsat S d ∗ d c ∗ ownD k := by
   conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, HE⟩
-  ihave %hkl : ⌜k ∈ l⌝ $$ [Hpend Htag]
-  · iapply pend_tag hk; isplitl [Hpend] <;> iassumption
+  ihave %hkl := pend_tag hk $$ [$Hpend $Htag]
   icases bigSepL_mem_acc (Φ := wsatEntry d) hkl $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
-  ihave %hc : ⌜c = c'⌝ $$ [Htag Htag']
-  · iapply tag_agree; isplitl [Htag] <;> iassumption
+  ihave %hc := tag_agree (c' := c') $$ [$Htag $Htag']
   subst hc
   icases Hk with (⟨Hd, HD⟩ | HE')
-  · isplitr [Hd HD]
-    · iapply wsat_intro l hl fun _ _ => .rfl
-      isplitl [Hpend]
-      · iassumption
-      iapply Hl
-      iexists c
-      isplitr
-      · iassumption
-      iright; iassumption
-    · isplitl [Hd] <;> iassumption
+  · iframe
+    iapply wsat_intro l hl fun _ _ => .rfl
+    iframe
+    iapply Hl
+    iexists c
+    iframe Htag
+    iright
+    iexact HE
   · ihave %h := ownE_disjoint $$ [$HE $HE']
     exact (NSet.not_disjoint_single k h).elim
 
@@ -78,26 +74,21 @@ theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE (NSet.single k) := by
   conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, Hd, HD⟩
-  ihave %hkl : ⌜k ∈ l⌝ $$ [Hpend Htag]
-  · iapply pend_tag hk; isplitl [Hpend] <;> iassumption
+  ihave %hkl := pend_tag hk $$ [$Hpend $Htag]
   icases bigSepL_mem_acc (Φ := wsatEntry d) hkl $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
-  ihave %hc : ⌜c = c'⌝ $$ [Htag Htag']
-  · iapply tag_agree; isplitl [Htag] <;> iassumption
+  ihave %hc := tag_agree (c' := c') $$ [$Htag $Htag']
   subst hc
   icases Hk with (⟨Hd', HD'⟩ | HE)
   · iexfalso
-    iapply ownD_exclusive (k := k)
-    isplitl [HD] <;> iassumption
-  · isplitr [HE]
-    · iapply wsat_intro l hl fun _ _ => .rfl
-      isplitl [Hpend]
-      · iassumption
-      iapply Hl
-      iexists c
-      isplitr
-      · iassumption
-      ileft; isplitl [Hd] <;> iassumption
-    · iassumption
+    iapply ownD_exclusive (k := k) $$ [$HD $HD']
+  · iframe
+    iapply wsat_intro l hl fun _ _ => .rfl
+    iframe
+    iapply Hl
+    iexists c
+    iframe Htag
+    ileft
+    iframe
 
 /-- World satisfaction after the registration of a fresh name `k`, from its entry. -/
 private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
@@ -108,10 +99,7 @@ private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
   iapply wsat_intro (A := NSet.union (· ∈ l) (NSet.single k)) (k :: l)
     ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, fun _ hk' => (List.mem_cons.mp hk').elim (· ▸ hkS) (hl.2 _)⟩
     fun _ _ => by simp only [NSet.union, NSet.single, List.mem_cons]; exact Or.comm
-  isplitl [Hpend]
-  · iexact Hpend
-  iapply bigSepL_cons.2
-  isplitl [Hk] <;> iassumption
+  iframe
 
 /-- Allocation at a label `c k` that may depend on the fresh name `k`: the body is established
 after the name and its tag are known, from the wand, which may use the tag. -/
@@ -126,15 +114,12 @@ theorem tag_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm →
   ispecialize Hd $$ %k %hφ Htag
   imodintro
   iexists k
-  isplitr
-  · ipureintro; exact hφ
-  isplitl
-  · iapply wsat_cons hl hkl hkS $$ [$Hpend $Hl]
-    iexists c k
-    isplitr
-    · iassumption
-    ileft; isplitl [Hd] <;> iassumption
-  · iassumption
+  iframe %hφ Htag
+  iapply wsat_cons hl hkl hkS $$ [$Hpend $Hl]
+  iexists c k
+  iframe Htag
+  ileft
+  iframe
 
 /-- Allocation of an open name at a label `c k` that may depend on the fresh name `k`: world
 satisfaction comes back once the enabled token of `k` is given, and the body is given later, when
@@ -149,16 +134,13 @@ theorem tag_alloc_open {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
   imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
   imodintro
   iexists k
-  isplitr
-  · ipureintro; exact hφ
-  isplitr [HD]
-  · iintro HE
-    iapply wsat_cons hl hkl hkS $$ [$Hpend $Hl]
-    iexists c k
-    isplitr
-    · iassumption
-    iright; iassumption
-  · isplitr <;> iassumption
+  iframe %hφ Htag HD
+  iintro HE
+  iapply wsat_cons hl hkl hkS $$ [$Hpend $Hl]
+  iexists c k
+  iframe Htag
+  iright
+  iexact HE
 
 /-! ## Locality of the decoder -/
 
@@ -200,17 +182,13 @@ theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : NSet.Disjoint S S')
     · iapply wsat_intro (A := (· ∈ l)) (l.filter fun k => decide (S k))
         ⟨hl.1.sublist List.filter_sublist, fun k hk => by simpa using (List.mem_filter.mp hk).2⟩
         fun k hk => by simp [List.mem_filter, hk]
-      isplitl [HpS]
-      · iexact HpS
-      · iexact HlS
+      iframe
     · iapply wsat_intro (A := (· ∈ l)) (l.filter fun k => !decide (S k))
         ⟨hl.1.sublist List.filter_sublist, fun k hk => by
           have ⟨hkl, hkS⟩ := List.mem_filter.mp hk
           exact (hl.2 k hkl).resolve_left (by simpa using hkS)⟩
         fun k hk => by simpa [List.mem_filter] using fun _ h => hSS' k h hk
-      isplitl [HpS']
-      · iexact HpS'
-      · iexact HlS'
+      iframe
   · conv => lhs; unfold wsat
     iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lS', %hlS', HpS', HlS'⟩⟩
     iapply wsat_intro (S := NSet.union S S') (A := (· ∈ lS ++ lS')) (lS ++ lS')
@@ -230,9 +208,7 @@ theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : NSet.Disjoint S S')
         simp only [List.mem_append, iff_or_self]
         exact fun h => (hSS' k (hlS.2 k h) hk).elim
     · iapply bigSepL_append.2
-      isplitl [HlS]
-      · iexact HlS
-      · iexact HlS'
+      iframe
 
 end NoStepIndex
 
