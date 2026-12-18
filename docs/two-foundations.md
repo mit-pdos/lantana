@@ -620,28 +620,29 @@ promises are separate, and none implies another.
 | running a stored claim | the guard: a step of the program or a call of the ambient specification |
 
 **The worked example** is the callback of §3, on the tower
-(`Examples/ProgramLogic/Foundations/CallbackTower.lean`). Its labels are the heap cells beside the
-native labels (`WithNative CellU`): the meaning of a heap cell reads the knowledge as it is
-(`Foundations.CallbackTower.cellInterp`), and the interpretation of the world extends it by the
-native labels (`Foundations.CallbackTower.worldInterp`). That decoder fits below `succ r` at a
-knowledge that fits there (`Foundations.CallbackTower.worldInterp_decBelow`), so the claims are at
-the rank `succ r` (`Foundations.CallbackTower.tasks_atRank`), under the bound `.rank (succ r)`,
-and the body of a heap cell at what is known is stored both ways: by its label at rank `r`, and
-natively at `succ r` (`Foundations.CallbackTower.both_routes`,
-`Foundations.CallbackTower.save_both`). Then a client chooses a private proposition `P`, any that
-fits at `succ r`, ghost state included, keeps it next to a task in an ordinary invariant one rank
-up, `invP` at a native label, opens the invariant and runs the task, under every bound that
-contains the rank of that invariant (`Foundations.CallbackTower.outer_run`). The proof of the
-callback never sees `P`, and no label is added for it. `CallbackDecoder.lean` is
-`same_known_of_fitsAll` at work: at rank `0` a decoder that reads the knowledge through a floor,
-stratified at every knowledge, knows the same tasks (`Foundations.CallbackDecoder.same_tasks`).
+(`Examples/ProgramLogic/Knowledge/Callback.lean`). Its labels are the heap cells beside the native
+labels (`WithNative CellU`): the meaning of a heap cell reads the knowledge as it is
+(`Knowledge.Callback.cellInterp`), and the interpretation of the world extends it by the native
+labels (`Knowledge.Callback.worldInterp`). That decoder fits below `b` at a knowledge that fits at
+`b` (`Knowledge.Callback.worldInterp_decBelow`), so the claims are at every rank
+(`Knowledge.Callback.tasks_atRank`). A task is a claim known under the bound `.rank (succ r)`
+(`Knowledge.Callback.isTask`): it fits at `succ r`, and the body of a heap cell at what is known is
+stored both ways, by its label at rank `r` and natively at `succ r`
+(`Knowledge.Callback.both_routes`, `Knowledge.Callback.save_both`). Then a client chooses a private
+proposition `P`, any that fits at `succ r`, ghost state included, keeps it next to a task in an
+ordinary invariant one rank up, `invP` at a native label, opens the invariant and runs the task,
+under every bound that contains the rank of that invariant (`Knowledge.Callback.outer_run`). The
+proof of the callback never sees `P`, and no label is added for it.
+`Examples/ProgramLogic/Knowledge/CallbackDecoder.lean` is `same_known_of_fitsAll` at work: at rank
+`0` a decoder that reads the knowledge through a floor, stratified at every knowledge, knows the
+same tasks (`Knowledge.CallbackDecoder.same_tasks`).
 
 ## 5. One layer above: a language for the contracts of a rank
 
 **The problem.** Section 4 lets an invariant of rank `r` hold a claim about a program that opens
 the invariants of rank `r`. To store such a contract, a development needs a label of rank `r` for
 it and a decoder that reads the label, at every knowledge that fits at `succ r`, as a proposition
-that fits there. The example of §4 writes its own (`Foundations.CallbackTower.worldInterp`).
+that fits there. The example of §4 writes its own (`Knowledge.Callback.worldInterp`).
 That serves one program. Libraries verified apart need more: a queue, a callback stored in it
 and a client that schedules the callback are proved by different authors, and the contract that
 one stores, the others must read. They need one language for the contracts of a rank, with one
@@ -1591,7 +1592,7 @@ docstring lists.
 | `Model/Formula/Syntax.lean` | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level`, `Level.eval`; `Level.eval_ofClaim`, `Level.fits_eval`, `Level.reduce`, `Level.interp_native` |
 | `Model/Formula/Theory.lean`, `Code.lean` | `Validity`, `Theory`, `Theory.known`; `Theory.valid_inject`, `Theory.known_consistent`, `Theory.fits_known`; then `Code`, `Code.read`, `Code.ofForm` |
 | `ProgramLogic/Formula/Calls.lean` | `callsValidity`, `Calls`, `Theory.wp`; `Theory.callsClaims_consistent`, `Theory.known_plain`, `Theory.known_wp` |
-| the three files of `Examples/Model/Foundations/`, then the callback (`Examples/ProgramLogic/Foundations/CallbackTower.lean`) | each foundation alone in the model, then the two together; the callback of §3 on the tower (§4) |
+| the three files of `Examples/Model/Foundations/`, then the callback (`Examples/ProgramLogic/Knowledge/Callback.lean`) | each foundation alone in the model, then the two together; the callback of §3 on the tower (§4) |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.

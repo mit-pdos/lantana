@@ -804,22 +804,23 @@ decoder fits below every rank (`DecBelow.of_stratified`). A decoder that reads t
 below $b$ at a knowledge that fits at $b$ (`DecBelow.dec_of_fits`; extended by the native labels,
 `DecBelow.extend_of_fits`), and claims at the rank $b$ ask no more of it, since every generated
 knowledge fits at $b$. A callback that stores itself in a heap cell and runs the previous occupant
-is stored so (`Examples/ProgramLogic/Foundations/CallbackTower.lean`): the labels are the heap cells
-beside the native labels (`WithNative CellU`), the meaning of a heap cell of every rank reads the
-knowledge itself (`Foundations.CallbackTower.cellInterp`), the interpretation of the world extends
-it by the native labels (`Foundations.CallbackTower.worldInterp`), and its decoder fits below $b$ at
-a knowledge that fits at $b$ (`Foundations.CallbackTower.worldInterp_decBelow`), so the claims are
-at the rank $\mathrm{succ}\ r$, under the bound $.\mathrm{rank}\ (\mathrm{succ}\ r)$
-(`Foundations.CallbackTower.tasks_atRank`). A client then chooses any proposition $P$ that fits at
-$\mathrm{succ}\ r$ and keeps it next to a task in an invariant of rank $\mathrm{succ}\ r$, at a
-native label; under every bound that contains that rank it opens the invariant, puts $P$ back and
-runs the task (`Foundations.CallbackTower.outer_run`), and the proof of the callback never sees $P$.
-At rank $0$ an interpretation that reads the knowledge through the floor at the rank above each
-label is stratified at every knowledge (`Foundations.CallbackDecoder.flooredInterp_stratified`),
-and, extended by the native labels, it knows the same tasks, by `same_known_of_fitsAll`: at a
-knowledge that fits at $\mathrm{succ}\ 0$ the floor is the identity and the two interpretations are
-equal (`Foundations.CallbackDecoder.flooredInterp_eq_cellInterp`,
-`Foundations.CallbackDecoder.same_tasks`). The formula language reads the knowledge in the same way:
+is stored so (`Examples/ProgramLogic/Knowledge/Callback.lean`): the labels are the heap cells beside
+the native labels (`WithNative CellU`), the meaning of a heap cell of every rank reads the knowledge
+itself (`Knowledge.Callback.cellInterp`), the interpretation of the world extends it by the native
+labels (`Knowledge.Callback.worldInterp`), and its decoder fits below $b$ at a knowledge that fits
+at $b$ (`Knowledge.Callback.worldInterp_decBelow`), so the claims are at every rank
+(`Knowledge.Callback.tasks_atRank`), and the tasks, known under the bound
+$.\mathrm{rank}\ (\mathrm{succ}\ r)$, fit at $\mathrm{succ}\ r$. A client then chooses any
+proposition $P$ that fits at $\mathrm{succ}\ r$ and keeps it next to a task in an invariant of rank
+$\mathrm{succ}\ r$, at a native label; under every bound that contains that rank it opens the
+invariant, puts $P$ back and runs the task (`Knowledge.Callback.outer_run`), and the proof of the
+callback never sees $P$. At rank $0$ an interpretation that reads the knowledge through the floor at
+the rank above each label is stratified at every knowledge
+(`Knowledge.CallbackDecoder.flooredInterp_stratified`), and, extended by the native labels, it
+knows the same tasks, by `same_known_of_fitsAll`: at a knowledge that fits at $\mathrm{succ}\ 0$
+the floor is the identity and the two interpretations are equal
+(`Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp`, `Knowledge.CallbackDecoder.same_tasks`).
+The formula language reads the knowledge in the same way:
 an ask reads as the knowledge at its claim at every knowledge, the reading fits at
 $\mathrm{succ}\ r$ at every knowledge that fits there (`Formula.Level.fits_eval`), and when every
 validity of a theory preserves fitting, every generated knowledge of the theory fits there
@@ -1126,8 +1127,8 @@ A blank file cell means the file of the row above.
 | §2.2, a licence that is closed and not included in the runs of the known claims at the top knowledge | `Knowledge.LinkingLimit.licence_closed`, `Knowledge.LinkingLimit.not_licence_le` | `Examples/ProgramLogic/Knowledge/LinkingLimit.lean` |
 | §2.2, a client linked with a counter that it does not see | `Basics.HiddenLibrary.client_spec`, `Basics.HiddenLibrary.counter_step`, `Basics.HiddenLibrary.main_closed`, `Basics.HiddenLibrary.main_safe` | `Examples/ProgramLogic/Basics/HiddenLibrary.lean` |
 | §2.3, no decoder reads at the labels of a rank every proposition of its own world, a diagonal; for a decoder that reads the native labels, the diagonal at a rank does not fit at it | `Limits.Diagonal.diagonal`, `Limits.Diagonal.ne_diagonal`, `Limits.Diagonal.not_fits_diagonal` | `Examples/Model/Limits/Diagonal.lean` |
-| §2.3, the callback on the tower: the meaning of the cells reads the knowledge, the interpretation of the world extends it by the native labels, and its decoder fits below a rank at a knowledge that fits; the claims are at a rank; a client that stores a private proposition next to a task one rank up | `Foundations.CallbackTower.cellInterp`, `Foundations.CallbackTower.worldInterp`, `Foundations.CallbackTower.worldInterp_decBelow`, `Foundations.CallbackTower.tasks_atRank`, `Foundations.CallbackTower.demo_safe`, `Foundations.CallbackTower.both_routes`, `Foundations.CallbackTower.save_both`, `Foundations.CallbackTower.outer_alloc`, `Foundations.CallbackTower.outer_run` | `Examples/ProgramLogic/Foundations/CallbackTower.lean` |
-| §2.3, at rank $0$ an interpretation that reads the knowledge through a floor is stratified, equals the other at a knowledge that fits, and knows the same tasks; the interpretation that reads the knowledge itself is stratified at the tasks | `Foundations.CallbackDecoder.flooredInterp`, `Foundations.CallbackDecoder.flooredInterp_stratified`, `Foundations.CallbackDecoder.flooredInterp_eq_cellInterp`, `Foundations.CallbackDecoder.same_tasks`, `Foundations.CallbackDecoder.cellInterp_stratified` | `Examples/ProgramLogic/Foundations/CallbackDecoder.lean` |
+| §2.3, the callback on the tower: the meaning of the heap cells reads the knowledge, the interpretation of the world extends it by the native labels, and its decoder fits below a rank at a knowledge that fits; the claims are at every rank; the tasks; a client that stores a private proposition next to a task one rank up | `Knowledge.Callback.cellInterp`, `Knowledge.Callback.worldInterp`, `Knowledge.Callback.worldInterp_decBelow`, `Knowledge.Callback.tasks_atRank`, `Knowledge.Callback.isTask`, `Knowledge.Callback.exchange_isTask`, `Knowledge.Callback.demo_safe`, `Knowledge.Callback.both_routes`, `Knowledge.Callback.save_both`, `Knowledge.Callback.outer_alloc`, `Knowledge.Callback.outer_run` | `Examples/ProgramLogic/Knowledge/Callback.lean` |
+| §2.3, at rank $0$ an interpretation that reads the knowledge through a floor is stratified, equals the other at a knowledge that fits, and knows the same tasks; the interpretation that reads the knowledge itself is stratified at the tasks | `Knowledge.CallbackDecoder.flooredInterp`, `Knowledge.CallbackDecoder.flooredInterp_stratified`, `Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp`, `Knowledge.CallbackDecoder.same_tasks`, `Knowledge.CallbackDecoder.cellInterp_stratified` | `Examples/ProgramLogic/Knowledge/CallbackDecoder.lean` |
 | §2.6, stratification alone: a receipt is stored one rank up | `Foundations.Storage.receipt_rank`, `Foundations.Storage.save_twice` | `Examples/Model/Foundations/Storage.lean` |
 | §2.5, the plain weakest precondition (`Claims.plain`, above) is valid, it gives a known claim when it holds at every generated knowledge or under a bound and at a decoder that those at every generated knowledge extend, and it is the known claim in special cases (a known claim gives it: `Claims.known_plain`, above) | `Claims.valid_of_plain`, `Claims.known_of_plain`, `Claims.known_of_fupdLe`, `Claims.plain_known_of_fupdLe` | `ProgramLogic/Knowledge/Positions.lean` |
 | §2.6, the rules of a claim in a negative and in a mixed position | `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim` | |
