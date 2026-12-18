@@ -60,7 +60,7 @@ theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) (IName I) Expr V
     IProp I B GF} {E : M} {E' : NSet (IName I)} {e : Expr} {p : Val → Code L}
     {Q : Val → IProp I B GF} :
     T.known (Claim.inject (Code.callClaim E e p)) ∗
-        iprop(⌜NSet.Subset (masks.read E) E' ∧ toVal e = none⌝) ∗ (∀ v, (p v).pred G -∗ Q v) ⊢
+        iprop(⌜masks.read E ⊆ E' ∧ toVal e = none⌝) ∗ (∀ v, (p v).pred G -∗ Q v) ⊢
       (T.knownRuns G).spec W E' e Q := by
   rw [Claims.family_runOne_spec]
   iintro ⟨Hc, %h, HQ⟩

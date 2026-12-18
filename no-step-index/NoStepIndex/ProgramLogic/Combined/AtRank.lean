@@ -24,7 +24,7 @@ needs both. See `docs/consistent-knowledge.md` §2.3. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Registry
+open Iris Iris.BI ORA Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v
@@ -49,7 +49,7 @@ structure AtRank (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val 
   /-- World satisfaction over the names below `b`, at the decoder of a knowledge that fits, fits. -/
   fits_wsat : ∀ G, FitsAll b G → Fits b (wsat (below b) (A.dec G))
   /-- The masks of the claims lie below `b`. -/
-  mask_subset : ∀ c, NSet.Subset (A.mask c) (below b)
+  mask_subset : ∀ c, A.mask c ⊆ below b
   /-- The postconditions at a knowledge that fits fit. -/
   fits_post : ∀ G, FitsAll b G → ∀ c v, Fits b (A.post G c v)
 
@@ -63,8 +63,8 @@ theorem AtRank.fits_valid [J.PreservesFits b] (hA : A.AtRank b) (hG : FitsAll b 
     rw [licence_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.fits_post G hG c v).wand (hQ.2 v)))⟩
-  exact fits_wpStep hw (NSet.Subset.refl _) hA.toProgramRank ‹_› _
-    (fun _ ha => fits_pwp hw (NSet.Subset.refl _) hA.toProgramRank
+  exact fits_wpStep hw subset_refl hA.toProgramRank ‹_› _
+    (fun _ ha => fits_pwp hw subset_refl hA.toProgramRank
       (CallSpec.PreservesFits.union (hJ := hrun)) ha)
     _ ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
@@ -87,7 +87,7 @@ variable {lt : C → C → Prop}
 
 theorem AtRank.fits_tvalid (hA : A.AtRank b) (hG : FitsAll b G) :
     FitsAll b (A.tvalid lt (below b) G) := fun c =>
-  fits_pureImp fun _ => fits_twp (hA.fits_wsat G hG) (NSet.Subset.refl _)
+  fits_pureImp fun _ => fits_twp (hA.fits_wsat G hG) subset_refl
     hA.toProgramRank ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
 theorem AtRank.fits_tgenerated (hA : A.AtRank b) (hG : A.TGenerated lt (below b) G) :

@@ -22,7 +22,7 @@ and §2.2.
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -70,7 +70,7 @@ theorem wpStep_union {W : Conf PROP Nm Expr Val → PROP}
     sep_elim_right.trans (pure_elim _ (J'.not_value _ _ _ _) fun hv => ?_)
   obtain ⟨hctx, rfl⟩ := h
   exact (hJ' _ _ _).trans <| sep_emp.2.trans <|
-    wpStep_bind ctx hv (NSet.Subset.refl E) (fun _ => sep_emp.1.trans (hW ctx hctx _ _ _))
+    wpStep_bind ctx hv subset_refl (fun _ => sep_emp.1.trans (hW ctx hctx _ _ _))
       fun _ => .rfl
 
 /-- The hypothesis of the closing theorem: one step against `J' ∪ J` into the weakest precondition

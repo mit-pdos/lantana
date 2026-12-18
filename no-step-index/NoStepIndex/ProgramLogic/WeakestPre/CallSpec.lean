@@ -17,7 +17,7 @@ value in that context. Call specifications are ordered by inclusion of their cal
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
 
@@ -38,7 +38,7 @@ structure CallSpec (PROP : Type _) [BI PROP] (Nm Expr Val : Type _)
   /-- A call is not a value. -/
   not_value : ∀ W E e Q, spec W E e Q ⊢ ⌜toVal e = none⌝
   /-- A call at a mask is a call at any larger mask. -/
-  mask_mono : ∀ W E E' e Q, NSet.Subset E E' → spec W E e Q ⊢ spec W E' e Q
+  mask_mono : ∀ W E E' e Q, E ⊆ E' → spec W E e Q ⊢ spec W E' e Q
 
 namespace CallSpec
 
@@ -116,7 +116,7 @@ is not a value, at a mask that contains `E i`, from the precondition `P i`, retu
 satisfy `Φ i`. An `abbrev`, so that the proof mode sees through `spec`. -/
 abbrev triples {α : Type _} (P : α → PROP) (e : α → Expr) (E : α → NSet Nm) (Φ : α → Val → PROP) :
     CallSpec PROP Nm Expr Val where
-  spec _ E' e' Q := iprop(∃ i, P i ∗ ⌜e i = e' ∧ NSet.Subset (E i) E' ∧ toVal e' = none⌝ ∗
+  spec _ E' e' Q := iprop(∃ i, P i ∗ ⌜e i = e' ∧ E i ⊆ E' ∧ toVal e' = none⌝ ∗
     ∀ v, Φ i v -∗ Q v)
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
@@ -131,7 +131,7 @@ abbrev triples {α : Type _} (P : α → PROP) (e : α → Expr) (E : α → NSe
   not_value _ _ _ _ := exists_elim fun _ =>
     sep_elim_right.trans (sep_elim_left.trans (pure_mono fun h => h.2.2))
   mask_mono _ _ _ _ _ hE := exists_mono fun _ =>
-    sep_mono_right (sep_mono_left (pure_mono fun h => ⟨h.1, h.2.1.trans hE, h.2.2⟩))
+    sep_mono_right (sep_mono_left (pure_mono fun h => ⟨h.1, subset_trans h.2.1 hE, h.2.2⟩))
 
 /-! ## Calls -/
 
@@ -199,7 +199,7 @@ theorem call_not_value [BIAffine PROP] {v : Val} : J.call W (E, ofVal v, Φ) ⊢
 -/
 theorem call_bind [BIAffine PROP] (ctx : Expr → Expr) [hctx : Context ctx] {E' : NSet Nm}
     {W' : Conf PROP Nm Expr Val → PROP} {Ψ : Val → PROP} {R : PROP}
-    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
+    (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     J.call W (E, e, Ψ) ∗ R ⊢ J.call W' (E', ctx e, Φ) := by
   rw [call_eq, call_eq]

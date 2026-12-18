@@ -23,7 +23,7 @@ because the program logic keeps one foundation per directory. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Registry
+open Iris Iris.BI ORA Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v
@@ -40,7 +40,7 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 /-- The configuration `a` is below `b`: its mask lies below `b` and its postcondition fits at `b`.
 -/
 def ConfBelow (b : I) (a : Conf (IProp I B GF) (IName I) Expr Val) : Prop :=
-  NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)
+  a.1 ⊆ below b ∧ ∀ v, Fits b (a.2.2 v)
 
 /-- The family `W` fits at `b` at every configuration below `b`. -/
 def FitsConf (b : I) (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) : Prop :=
@@ -97,13 +97,13 @@ theorem gwp_mono_below (h : b ≤ b') :
     gwp (below b) d J X Y E e Φ ⊢ gwp (below b') d J X Y E e Φ :=
   gwp_mono_domain (below_mono h)
 
-theorem pwp_mono_below (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_mono_below (h : b ≤ b') (hJ : J ≤ J') (hE : E ⊆ E') :
     pwp (below b) d J ⊥ E e Φ ⊢ pwp (below b') d J' Y E' e Φ :=
   pwp_mono_fupdLe (fupdLe_below h) hJ hE
 
 /-! ## Weakest preconditions -/
 
-theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : S ⊆ below b)
     (hP : ProgramRank I B GF State Val b)
     (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) (hW : FitsConf b W) :
     FitsConf b (wpPre S d W) := by
@@ -115,18 +115,18 @@ theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
   | none =>
     rw [wpPre_of_toVal_none h]
     refine Fits.forall fun σ => (hP.fits_stateInterp σ).wand (fits_fupd_of_fits_wsat hw hE
-      (NSet.empty_subset _) ((fits_pure _ _).sep (Fits.forall fun obs => Fits.forall fun e₂ =>
+      empty_subset ((fits_pure _ _).sep (Fits.forall fun obs => Fits.forall fun e₂ =>
         Fits.forall fun σ₂ => Fits.forall fun efs => (fits_pure _ _).wand
-          (fits_fupd_of_fits_wsat hw (NSet.empty_subset _) hE
+          (fits_fupd_of_fits_wsat hw empty_subset hE
             ((hP.fits_stateInterp σ₂).sep ((hW (E, e₂, Φ) ⟨hE, hΦ⟩).sep
               (Fits.bigSepL fun _ ef => hW (S, ef, forkPost) ⟨hS, hP.fits_forkPost⟩)))))))
 
-theorem fits_twp (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_twp (hw : Fits b (wsat S d)) (hS : S ⊆ below b)
     (hP : ProgramRank I B GF State Val b) (ha : ConfBelow b (E, e, Φ)) :
     Fits b (twp S d E e Φ) :=
   fits_lfp_on (ConfBelow b) wpPre_monotone (fits_wpPre hw hS hP) ha
 
-theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : S ⊆ below b)
     (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b)
     (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) (hW : FitsConf b W) :
     FitsConf b (wpStep S d J W) := by
@@ -136,7 +136,7 @@ theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
 
 /-- A weakest precondition at the empty hypothesis over the names below `b` fits at `b` when its
 parts do: there it is the greatest fixed point of its step. -/
-theorem fits_pwp (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_pwp (hw : Fits b (wsat S d)) (hS : S ⊆ below b)
     (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b) (ha : ConfBelow b (E, e, Φ)) :
     Fits b (pwp S d J ⊥ E e Φ) := by
   change Fits b (pwpConf S d J ⊥ (E, e, Φ))

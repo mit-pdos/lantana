@@ -14,7 +14,7 @@ consequence, and is a weakest precondition against every call specification at a
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -111,12 +111,12 @@ section twpInd
 
 variable [BIAffine PROP] {E E₁ E₂ : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
-theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
+theorem twp_strong_mono (hE : E₁ ⊆ E₂) :
     twp S d E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ twp S d E₂ e Ψ := by
-  have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
+  have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : E₁ ⊆ E₂),
       (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ e Ψ) := by
     refine twp_ind_strong (X := fun (a : Conf PROP Nm Expr Val) =>
-      iprop(∀ E₂ (Ψ : Val → PROP) (_ : NSet.Subset a.1 E₂),
+      iprop(∀ E₂ (Ψ : Val → PROP) (_ : a.1 ⊆ E₂),
         (∀ v, a.2.2 v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
     cases h : toVal e with
@@ -138,7 +138,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
 
 theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : twp S d E e Φ ⊢ twp S d E e Ψ := by
   iintro Hwp
-  iapply twp_strong_mono (NSet.Subset.refl E)
+  iapply twp_strong_mono subset_refl
   iframe Hwp
   iintro %v HΦ
   imodintro
@@ -146,7 +146,7 @@ theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : twp S d E e Φ ⊢ twp S d E e Ψ 
 
 theorem twp_wand : twp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ twp S d E e Ψ := by
   iintro ⟨Hwp, H⟩
-  iapply twp_strong_mono (NSet.Subset.refl E)
+  iapply twp_strong_mono subset_refl
   iframe Hwp
   iintro %v HΦ
   imodintro
@@ -170,7 +170,7 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
       iapply HK $$ H
     | none =>
       refine forall_intro fun Φ => wand_intro <| Entails.trans ?_ (twp_unfold (E, ctx e, Φ)).2
-      refine wpPre_bind ctx (fun _ _ _ => .rfl) h (NSet.Subset.refl E) (fun _ => ?_)
+      refine wpPre_bind ctx (fun _ _ _ => .rfl) h subset_refl (fun _ => ?_)
         fun _ _ => and_elim_r
       iintro ⟨⟨H, -⟩, HK⟩
       iapply H $$ %Φ HK

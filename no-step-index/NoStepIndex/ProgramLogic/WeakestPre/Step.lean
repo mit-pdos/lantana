@@ -16,7 +16,7 @@ step (`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -73,7 +73,7 @@ variable [BIAffine PROP]
 (`hW`): `wpPre_bind` for a step of the program, `CallSpec.call_bind` for a call. -/
 theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
     {W' : Conf PROP Nm Expr Val → PROP} {Ψ : Val → PROP} {R : PROP} (he : toVal e = none)
-    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
+    (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     wpStep S d J W (E, e, Ψ) ∗ R ⊢ wpStep S d J W' (E', ctx e, Φ) := by
   rw [wpStep_eq, wpStep_eq]
@@ -92,7 +92,7 @@ theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
 (`hmono`), when each continuation with the wand is carried to the continuation at `E'` and `Φ`
 (`hW`). -/
 theorem wpStep_weaken {E' : NSet Nm} {W' : Conf PROP Nm Expr Val → PROP}
-    {Ψ : Val → PROP} (hE : NSet.Subset E E')
+    {Ψ : Val → PROP} (hE : E ⊆ E')
     (hW : ∀ e₂, W (E, e₂, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E E (Φ v)) ⊢ W' (E', e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     wpStep S d J W (E, e, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E E (Φ v)) ⊢
@@ -121,7 +121,7 @@ over. -/
 theorem wpStep_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
     {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hJ : J ≤ J') (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v)
+    (hJ : J ≤ J') (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v)
     (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ')) (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     wpStep S d J W (E, e, Φ) ⊢ wpStep S' d' J' W' (E', e, Φ') :=
@@ -143,7 +143,7 @@ def bindClo (W : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PRO
 after a masked update at `E` gives `(E, e, Φ)`. -/
 def weakenClo (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP
-  | (E, e, Φ) => iprop(∃ (E' : NSet Nm) (Ψ : Val → PROP), ⌜NSet.Subset E' E⌝ ∗ W (E', e, Ψ) ∗
+  | (E, e, Φ) => iprop(∃ (E' : NSet Nm) (Ψ : Val → PROP), ⌜E' ⊆ E⌝ ∗ W (E', e, Ψ) ∗
       ∀ v, Ψ v -∗ fupd S d E' E' (Φ v))
 
 /-- A masked update with an unchanged mask in front of a configuration of `W`. -/
@@ -170,7 +170,7 @@ theorem bindClo_eq :
   rfl
 
 theorem weakenClo_eq :
-    weakenClo S d W (E, e, Φ) = iprop(∃ (E' : NSet Nm) (Ψ : Val → PROP), ⌜NSet.Subset E' E⌝ ∗
+    weakenClo S d W (E, e, Φ) = iprop(∃ (E' : NSet Nm) (Ψ : Val → PROP), ⌜E' ⊆ E⌝ ∗
       W (E', e, Ψ) ∗ ∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) :=
   rfl
 
@@ -210,7 +210,7 @@ theorem bindClo_intro (ctx : Expr → Expr) [hctx : Context ctx] :
   ipureintro
   exact ⟨hctx, rfl⟩
 
-theorem weakenClo_intro (hE : NSet.Subset E' E) :
+theorem weakenClo_intro (hE : E' ⊆ E) :
     W (E', e, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) ⊢ weakenClo S d W (E, e, Φ) := by
   rw [weakenClo_eq]
   iintro ⟨H, HK⟩
@@ -296,7 +296,7 @@ theorem bindClo_wpStep (a : Conf PROP Nm Expr Val) :
       · iintro %v HΨ
         iapply wpStep_le_gupaco_apply
         iapply HK $$ HΨ
-    iapply wpStep_bind ctx h (NSet.Subset.refl E) hB le_gupaco_apply
+    iapply wpStep_bind ctx h subset_refl hB le_gupaco_apply
     iframe H HK
   | some v =>
     -- At a value, the continuation takes the step.
