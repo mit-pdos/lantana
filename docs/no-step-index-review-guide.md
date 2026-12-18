@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13853 |
-| the examples | 78 | 10578 |
+| the examples | 78 | 10574 |
 | marked ★ | 29 | 5917 |
 
 ## How to check
@@ -361,7 +361,7 @@ Knowledge along a well-founded order.
 |---|---|---|
 | `Strata.lean` | 47 | Two strata of knowledge, the upper one referring to itself negatively: the upper knowledge is what is known for its validity at the lower one (`Knowledge.Strata.upper_eq`). By consistency at both it holds only 0. |
 
-### `Examples/Model/Formula/` (6 files, 785 lines)
+### `Examples/Model/Formula/` (6 files, 781 lines)
 
 The formula layer with no program: a third party's library of claims, small worlds, the stored
 updates, the library beside them, and a limit of rewriting.
@@ -371,7 +371,7 @@ updates, the library beside them, and a limit of rewriting.
 | `TruthLibrary.lean` | 80 | A third party's library of claims, that a formula is true, written once for every theory where it is installed (`Formula.TruthLibrary.Truth`); a known claim gives the formula at what is known (`Formula.TruthLibrary.truth_elim`). |
 | `SmallWorlds.lean` | 187 | The formula layer at small worlds: native label and registry by instance search, injections of a fragment that compute and are injective, and a toy theory with the third party's library (`Formula.SmallWorlds.toyTheory`) whose dispatch law holds by rfl and whose claims nest, and a code over data in `Type` at a level of any universe. |
 | `UpdateWorld.lean` | 146 | The stored updates alone, at a world over the naturals with the one-shot cell, as a client writes it. From the pending token the stored update that allocates an invariant holding it is known and runs (`Formula.UpdateWorld.allocCell_run`). |
-| `UpdateLimit.lean` | 120 | A limit: a stored update is eliminated at what is known and not at every generated knowledge, since where every claim is True the stored update of False would give False (`Formula.UpdateLimit.not_storedUpdate_elim_generated`). Its two masks are read in order. |
+| `UpdateLimit.lean` | 116 | A limit: a stored update is eliminated at what is known and not at every generated knowledge, since where every claim is True the stored update of False would give False (`Formula.UpdateLimit.not_storedUpdate_elim_generated`). Its two masks are read in order. |
 | `ThirdParty.lean` | 149 | The third party's library beside the stored updates: at that world the claims of the two libraries nest both ways, and a lemma over every theory with the stored updates holds there and at the stored updates alone (`Formula.ThirdParty.storedUpdate_seq`). |
 | `NoRewriteUnderHandle.lean` | 103 | A limit: two formulas that read alike at every knowledge have distinct registry tags (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). So a child under a handle is not rewritten by its meaning, and allocating a handle owes the meaning of its child. |
 
