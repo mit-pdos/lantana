@@ -162,38 +162,67 @@ variable {S : Sig} (l : Loc) (N : Namespace) (c : S.Claim) (φ : Prop) [Decidabl
   (xs : List Loc) {p q : S.Code} {P Q : S.Know → S.iProp} [p.Means P] [q.Means Q]
   (A : S.iProp) [HasRank A Rank.zero]
 
-example : (code(p ∗ q ∨ p -∗ □ q) : S.Code).Means fun G => iprop(P G ∗ Q G ∨ P G -∗ □ Q G) :=
-  inferInstance
-example : (code(⌜φ⌝ ∗ True ∗ emp) : S.Code).Means fun _ => iprop(⌜φ⌝ ∗ ⌜True⌝ ∗ emp) :=
-  inferInstance
-example : (code(l ↦ hl_val(#0) ∗ A ∧ A) : S.Code).Means fun _ => iprop(l ↦ hl_val(#0) ∗ A ∧ A) :=
-  inferInstance
-example : (code(known(c) ∗ inv N p) : S.Code).Means fun G => iprop(G c ∗ inv N p) :=
-  inferInstance
-example : (code(∃ v : Val, l ↦ v ∗ p) : S.Code).Means fun G => iprop(∃ v : Val, l ↦ v ∗ P G) :=
-  inferInstance
-example : (code(∀ v : Val, ∃ w : Val, ⌜v = w⌝ -∗ q) : S.Code).Means
-    fun G => iprop(∀ v : Val, ∃ w : Val, ⌜v = w⌝ -∗ Q G) :=
-  inferInstance
-example : (code([∗list] k ∈ xs, k ↦ hl_val(#0) ∗ p) : S.Code).Means
-    fun G => iprop([∗list] k ∈ xs, k ↦ hl_val(#0) ∗ P G) :=
-  inferInstance
-example : (code(if b then p else q ∗ p) : S.Code).Means
-    fun G => if b then P G else iprop(Q G ∗ P G) :=
-  inferInstance
-example : (code(if _h : φ then p else q) : S.Code).Means fun G => if _h : φ then P G else Q G :=
-  inferInstance
-example : (code(∃ v : Val, if v = hl_val(#0) then l ↦ v else p) : S.Code).Means
-    fun G => iprop(∃ v : Val, if v = hl_val(#0) then l ↦ v else P G) :=
-  inferInstance
+-- The meaning that instance search finds, printed: a fall back to the default would print the
+-- code's predicate, `Code.pred`. The bound variables are named by the instances (`x`).
+/-- info: inferInstance : code(p ∗ q ∨ p -∗ □ q).Means fun G => iprop(P G ∗ Q G ∨ P G -∗ □ Q G) -/
+#guard_msgs in
+#check (inferInstance : (code(p ∗ q ∨ p -∗ □ q) : S.Code).Means _)
+/-- info: inferInstance : code(⌜φ⌝ ∗ True ∗ emp).Means fun G => iprop(⌜φ⌝ ∗ True ∗ emp) -/
+#guard_msgs in
+#check (inferInstance : (code(⌜φ⌝ ∗ True ∗ emp) : S.Code).Means _)
+/--
+info: inferInstance : code(l ↦ hl_val(#0) ∗ A ∧ A).Means fun G => iprop(l ↦ hl_val(#0) ∗ A ∧ A)
+-/
+#guard_msgs in
+#check (inferInstance : (code(l ↦ hl_val(#0) ∗ A ∧ A) : S.Code).Means _)
+/-- info: inferInstance : code(known(c) ∗ inv N p).Means fun G => iprop(known[G](c) ∗ inv N p) -/
+#guard_msgs in
+#check (inferInstance : (code(known(c) ∗ inv N p) : S.Code).Means _)
+/-- info: inferInstance : code(∃ v, l ↦ v ∗ p).Means fun G => iprop(∃ x, l ↦ x ∗ P G) -/
+#guard_msgs in
+#check (inferInstance : (code(∃ v : Val, l ↦ v ∗ p) : S.Code).Means _)
+/--
+info: inferInstance : code(∀ v, ∃ w, ⌜v = w⌝ -∗ q).Means fun G =>
+  iprop(∀ x, ∃ x_1, ⌜x = x_1⌝ -∗ Q G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code(∀ v : Val, ∃ w : Val, ⌜v = w⌝ -∗ q) : S.Code).Means _)
+/--
+info: inferInstance : code([∗list] k ∈ xs, k ↦ hl_val(#0) ∗ p).Means fun G =>
+  [∗list] x ∈ xs, iprop(x ↦ hl_val(#0) ∗ P G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code([∗list] k ∈ xs, k ↦ hl_val(#0) ∗ p) : S.Code).Means _)
+/--
+info: inferInstance : Code.Means code(if b = true then p else q ∗ p) fun G =>
+  if b = true then P G else iprop(Q G ∗ P G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code(if b then p else q ∗ p) : S.Code).Means _)
+/--
+info: inferInstance : Code.Means (if _h : φ then p else q) fun G =>
+  if h : φ then P G else Q G
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code(if _h : φ then p else q) : S.Code).Means _)
+/--
+info: inferInstance : code(∃ v, if v = hl_val(#0) then l ↦ v else p).Means fun G =>
+  iprop(∃ x, if x = hl_val(#0) then l ↦ x else P G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code(∃ v : Val, if v = hl_val(#0) then l ↦ v else p) : S.Code).Means _)
 
 /-- The native code under an abbreviation (`Code.Means.ofProp`). -/
 abbrev pointsToZero (l : Loc) : S.Code := ↑(l ↦ hl_val(#0))
 
-example : (pointsToZero (S := S) l).Means fun _ => iprop(l ↦ hl_val(#0)) := inferInstance
-example : (code(∀ k : Loc, pointsToZero k ∗ p) : S.Code).Means
-    fun G => iprop(∀ k : Loc, k ↦ hl_val(#0) ∗ P G) :=
-  inferInstance
+/-- info: inferInstance : Code.Means (pointsToZero l) fun x => l ↦ hl_val(#0) -/
+#guard_msgs in
+#check (inferInstance : (pointsToZero (S := S) l).Means _)
+/--
+info: inferInstance : code(∀ k, pointsToZero k ∗ p).Means fun G => iprop(∀ x, x ↦ hl_val(#0) ∗ P G)
+-/
+#guard_msgs in
+#check (inferInstance : (code(∀ k : Loc, pointsToZero k ∗ p) : S.Code).Means _)
 
 end Meanings
 
@@ -212,11 +241,14 @@ def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
   iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗
     inv spinLockN (l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R))
 
-/-- The meaning of the abbreviation, found. -/
-example (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    (lockInv γ l R).Means fun G =>
-      iprop(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ P G) :=
-  inferInstance
+-- The meaning of the abbreviation, found.
+variable (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] in
+/--
+info: inferInstance : Code.Means (lockInv γ l R) fun G =>
+  iprop(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ P G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (lockInv γ l R).Means _)
 
 /-- The invariant written in place is that of the abbreviation. -/
 example (γ : GName) (l : Loc) (R : S.Code) :
@@ -319,11 +351,14 @@ argument are known to end in `Q`. The binders over data have no universe written
 abbrev knotInv (Q : α → Val → S.Code) (l : Loc) : S.Code :=
   code(∃ f : Val, l ↦ f ∗ □ ∀ a : α, known(WP hl(v(&f) v(&(arg a))) {{ v, Q a v }}))
 
-/-- The meaning of the abbreviation, found. -/
-example (Q : α → Val → S.Code) (l : Loc) :
-    (knotInv arg Q l).Means fun G => iprop(∃ f : Val, l ↦ f ∗
-      □ ∀ a, known[G](WP hl(v(&f) v(&(arg a))) {{ v, Q a v }})) :=
-  inferInstance
+-- The meaning of the abbreviation, found, its bound variables named by the instances.
+variable (Q : α → Val → S.Code) (l : Loc) in
+/--
+info: inferInstance : Code.Means (knotInv arg Q l) fun G =>
+  iprop(∃ x, l ↦ x ∗ □ ∀ x_1, known[G](WP hl(v(&x) v(&(arg x_1))) {{ v, Q x_1 v }}))
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (knotInv arg Q l).Means _)
 
 /-- The abbreviation is the code written with the constructors. -/
 example (Q : α → Val → S.Code) (l : Loc) :

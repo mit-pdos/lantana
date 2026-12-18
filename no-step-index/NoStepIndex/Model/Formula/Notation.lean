@@ -24,18 +24,19 @@ term.
 | a code `p` | `p` |
 | a proposition `P` with a rank in the bound | `↑P` |
 
-The binders are explicit; several are nested (`∃ x y, P`). A proposition has, and a code has not,
-the connectives `∧`, `→`, `↔`, `∗-∗`, `¬`, the modalities `<pers>`, `<affine>`, `<absorb>`, `▷`,
-the big operators other than `[∗list] x ∈ xs`, and `-∗?`: a form with one of them is read as a
-proposition, the native code of that proposition when it has a rank in the bound, and is refused,
-with the connective named, when it is not a proposition (when a code is in it). A proposition with
-no rank, or with a rank outside the bound (an invariant, an update, a weakest precondition), is
-refused with its rank and the bound named (`code_rank%`).
+The binders are explicit, several nested (`∃ x y, P`); a type of data is written with no universe.
+A proposition has, and a code has not, the connectives `∧`, `→`, `↔`, `∗-∗`, `¬`, the modalities
+`<pers>`, `<affine>`, `<absorb>`, `▷`, the big operators other than `[∗list] x ∈ xs`, and `-∗?`:
+a form with one of them is read as a proposition, the native code of that proposition when it has
+a rank in the bound, and is refused, with the connective named, when it is not a proposition (when
+a code is in it). A proposition with no rank, or with a rank outside the bound (the handle of an
+invariant, whose code is `inv N p`), is refused with its rank and the bound named (`code_rank%`).
 
 The codes print in the same form, with Iris-Lean's precedences: `code(A ∗ B ∗ C)` for
 `Code.sep A (Code.sep B C)`, and the native code of a proposition `P` as `P` inside `code(…)`,
-`↑P` alone. A native code whose proposition is printed as a form of codes (`↑iprop(A ∗ B)`) keeps
-its arrow inside `code(…)`, so that what is printed reads back as the same code.
+`↑P` alone. A native code whose proposition would read as a form of codes prints as a leaf,
+`iprop(A ∗ B)`, or with its arrow, `↑(if c then P else Q)`, so that what is printed reads back as
+the same code.
 
 ## Main statements
 The syntax `code(…)`; the elaborators `Code.elabLeaf`, `Code.elabProp`, `Code.elabExists`,
