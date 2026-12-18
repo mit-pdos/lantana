@@ -25,11 +25,14 @@ claim itself among them for a recursive program (`Sig.known_intro_pure_step`,
 `Sig.known_cofix_pure_step`); a known total call claim gives its total weakest precondition
 (`Sig.known_twp`), and is known from it at every generated knowledge at which the claims of
 smaller measures run (`Sig.known_of_twp`). The stored updates are `Sig.storedUpdate_intro` and
-`Sig.storedUpdate_elim` (`HeapLang/Sig/Invariants.lean`).
+`Sig.storedUpdate_elim` (`HeapLang/Sig/Invariants.lean`). The programs that store functions and
+call themselves through a cell, Landin's factorial and the callback that stores itself, use them
+in `Examples/Sig/Knot.lean`.
 
 ## Main statements
 `Sig.callClaim`, `Sig.totalCallClaim`, `Sig.storedUpdateClaim`, `Sig.known_wp`,
-`Sig.known_of_wp`, `Sig.known_cofix_pure_step`, `Sig.known_twp`, `Sig.known_of_twp` -/
+`Sig.known_of_wp`, `Sig.known_intro_pure_step`, `Sig.known_cofix_pure_step`, `Sig.gwp_run`,
+`Sig.known_twp`, `Sig.known_of_twp` -/
 
 @[expose] public noncomputable section
 
@@ -128,16 +131,18 @@ theorem known_cofix_pure_step [h : ∀ v, (p v).Means (P v)] {Q : S.iProp} {e' :
     exact hP ▸ hQ G hG hself
 
 /-- At the calls at `G`, a call claim that `G` holds runs: from the mask of the claim or a larger
-one, at a program that is not a value, with what its postcondition means at `G`. -/
+one, at a program that is not a value, with what its postcondition means at `G`. In the form of
+`Sig.known_wp_wand`, which `wp_apply` takes with the claim: `wp_apply Sig.gwp_run (e := e) hE rfl
+$$ Hc`. -/
 theorem gwp_run [h : ∀ v, (p v).Means (P v)] {E' : NSet Name}
     {r g : Conf S.Base S.GF Exp Val → S.iProp} {Φ : Val → S.iProp} (hE : E ⊆ E')
     (hv : ToVal.toVal e = none) :
-    G (S.callClaim E e p) ∗ (∀ v, P v G -∗ Φ v) ⊢ S.gwpAt G (S.callsAt G) r g E' e Φ := by
+    ⊢ G (S.callClaim E e p) -∗ (∀ v, P v G -∗ Φ v) -∗ S.gwpAt G (S.callsAt G) r g E' e Φ := by
   have hP : ∀ v, (p v).pred G = P v G := fun v => congrFun (h v).pred_eq G
   have := Formula.gwp_run (L := S.level) (G := G) (J' := S.callsAt G) (X := r) (Y := g) (p := p)
     (Φ := Φ) CallSpec.le_union_left hE hv
   simp only [hP] at this
-  exact this
+  exact wand_intro (wand_intro (sep_assoc.1.trans (emp_sep.1.trans this)))
 
 /-- A known total call claim gives its total weakest precondition at what is known, with what its
 postcondition means there. -/

@@ -341,6 +341,12 @@ abbrev theory : Theory S.level :=
 /-- The propositions. -/
 abbrev iProp : Type 1 := NoStepIndex.iProp S.Base S.GF
 
+/-- The propositions are affine, found in one step: the proof mode asks it at every hypothesis it
+drops (`QuickAbsorbing`), and it is found otherwise from the order of the worlds, through the
+algebras of the base and of the ghost constructor. -/
+instance instBIAffine : BIAffine S.iProp :=
+  inferInstance
+
 /-- The claims: those of the level. -/
 abbrev Claim : Type 1 := S.level.Claim
 
