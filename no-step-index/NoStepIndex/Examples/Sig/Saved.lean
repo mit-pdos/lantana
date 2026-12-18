@@ -3,7 +3,7 @@ module
 public import NoStepIndex.HeapLang.Sig.Adequacy
 public import NoStepIndex.HeapLang.Tactics
 
-/-! # Saved propositions and stored updates, at every signature
+/-! # Saved propositions, stored updates and stored handles, at every signature
 
 A saved proposition of a signature holds the reading of a code at a knowledge: of a proposition
 (`saved_pointsTo`), or of what is known about a program (`saved_runs`); two saved propositions
@@ -15,8 +15,11 @@ at what is known with that reading (`Sig.storedUpdate_elim`). The stored update 
 allocates the invariant of a cell (`storedInv_known`), and runs in a proof at what is known
 (`storedInv_run`, `load_wp`).
 
+A handle, whose rank is above the signature's, is stored in an invariant through its code
+(`stored_handle`).
+
 ## Main statements
-`saved_runs`, `storedInv_known`, `storedInv_run` -/
+`saved_runs`, `storedInv_known`, `storedInv_run`, `stored_handle` -/
 
 @[expose] public noncomputable section
 
@@ -85,6 +88,19 @@ theorem load_wp (l : Loc) :
   imod Hclose $$ Hl
   imodintro
   ipureintro; rfl
+
+/-! ## A handle stored in an invariant -/
+
+/-- The handle of the invariant of the cell has the rank above the signature's, so it is stored
+in another invariant through the code of the handle, `Code.inv`, which opens to the handle. -/
+theorem stored_handle (l : Loc) (N N' : Namespace) :
+    S.inv N (Code.inv ↑(l ↦ hl_val(#0) : S.iProp) ↑N') ⊢
+      S.fupd ⊤ ⊤ (S.inv N' ↑(l ↦ hl_val(#0) : S.iProp)) := by
+  iintro #H
+  imod Sig.inv_acc $$ H with ⟨#H', Hclose⟩
+  imod Hclose $$ H'
+  imodintro
+  iexact H'
 
 end Examples.Sig.Saved
 end NoStepIndex

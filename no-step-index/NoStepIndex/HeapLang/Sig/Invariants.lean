@@ -18,9 +18,11 @@ connectives the proposition a user writes, `P G ∗ Q G` for `p.sep q`. The side
 are default arguments, closed by `solve_ndisj`; allocation needs no hypothesis of infinitude, a
 namespace being infinite.
 
-The invariant has the rank `Rank.succ S.rank`, above the signature's: it is stored in another
-invariant through its code, `Code.inv p ↑N`, whose node is the handles' (`Sig.inv_code`): the
-body `S.inv N (p.inv ↑N')` opens to `p.handle ↑N'`, which is `S.inv N' p`.
+The invariant is persistent and has the rank `Rank.succ S.rank`, above the signature's (the
+model's instances, `invAt_persistent`, `HasRank.invAt`): it is not a proposition of the rank of
+the signature, and is stored in another invariant through its code, `Code.inv p ↑N`, whose node
+is the handles': the body `S.inv N (p.inv ↑N')` opens to `p.handle ↑N'` (`Code.Reads.inv`),
+which is `S.inv N' p` by definition.
 
 A saved proposition of a signature, `S.savedProp G γ P`, is the model's (`savedProp`) at the
 interpretation of the labels at `G` and the rank of the signature; it is allocated for the reading
@@ -47,10 +49,6 @@ abbrev inv (S : Sig) (N : Namespace) (p : S.Code) : S.iProp :=
 
 variable {S : Sig} {G : S.Know} {E : NSet Name} {N : Namespace} {p : S.Code}
   {P : S.Know → S.iProp}
-
-/-- The invariant of a code is stored in another one through the code of its handle. -/
-theorem inv_code (N' : NSet Name) : (p.inv N').pred G = p.handle N' :=
-  rfl
 
 /-- Allocate the invariant of the code `p` from its reading at `G`. -/
 theorem inv_alloc (N : Namespace) (p : S.Code) [h : p.Reads P] :
