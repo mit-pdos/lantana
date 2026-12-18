@@ -110,7 +110,10 @@ public import NoStepIndex.Lib.MonoNat
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy; the signature of a user, its
 -- words, its invariants and saved propositions, the standard signatures, adequacy at a signature,
 -- its known claims, its notation (Iris-Lean's, read at the signature) and printing, its triples;
--- the verified libraries: the interface of a lock, the spin lock, Landin's knot
+-- the verified libraries: the interface of a lock, the spin lock, Landin's knot, the ticket lock,
+-- the counters, spawn and par, the assertion, unwrapping an option, a program that runs forever,
+-- a boolean chosen by a race, the minimum and the maximum, quicksort, the interface of a task
+-- queue, the queue on a lock, the mailbox
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
 public import NoStepIndex.HeapLang.Total
@@ -133,6 +136,12 @@ public import NoStepIndex.HeapLang.Lib.TicketLock
 public import NoStepIndex.HeapLang.Lib.Counter
 public import NoStepIndex.HeapLang.Lib.Spawn
 public import NoStepIndex.HeapLang.Lib.Par
+public import NoStepIndex.HeapLang.Lib.Assert
+public import NoStepIndex.HeapLang.Lib.Unwrap
+public import NoStepIndex.HeapLang.Lib.Diverge
+public import NoStepIndex.HeapLang.Lib.NondetBool
+public import NoStepIndex.HeapLang.Lib.Arith
+public import NoStepIndex.HeapLang.Lib.Quicksort
 public import NoStepIndex.HeapLang.Lib.TaskQueue
 public import NoStepIndex.HeapLang.Lib.LockedQueue
 public import NoStepIndex.HeapLang.Lib.Mailbox
