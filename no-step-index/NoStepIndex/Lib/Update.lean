@@ -94,7 +94,7 @@ attribute [instance] Updates.installed
 
 /-- The masked update of a theory at the knowledge `G`: under the bound of its level, at the
 decoder at `G`, from the mask `E₁` to the mask `E₂`. -/
-abbrev Theory.fupdAt {L : Level S A B GF r} (_ : Theory L) (G : Know) (E₁ E₂ : NSet Name)
+abbrev Theory.fupdAt {L : Level S A B GF r} (_ : Theory L) (G : Cl → iProp B GF) (E₁ E₂ : NSet Name)
     (P : IProp I B GF) : IProp I B GF :=
   fupd L.bound (L.dec G) E₁ E₂ P
 
@@ -103,7 +103,7 @@ variable {L : Level S A B GF r} (T : Theory L) [FragmentIn updates.{max u v} A] 
 
 /-- The dispatch law at the claim of a stored update: the masked update at the decoder at `G`
 between its masks, of the reading of its postcondition at `G`. -/
-theorem Theory.valid_storedUpdate (G : Know) (E₁ E₂ : NSet Name) (x : Fm) :
+theorem Theory.valid_storedUpdate (G : Cl → iProp B GF) (E₁ E₂ : NSet Name) (x : Fm) :
     T.valid G (Claim.inject (storedUpdateClaim E₁ E₂ x)) = T.fupdAt G E₁ E₂ (L.eval G x) :=
   T.valid_inject (updatesValidity L) G _
 
@@ -134,7 +134,7 @@ end Rules
 
 /-- A known stored update runs at every generated knowledge, as consequence proofs use it. -/
 theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theory L}
-    [FragmentIn updates.{max u v} A] [Updates T] {G : Know} (hG : T.Generated G)
+    [FragmentIn updates.{max u v} A] [Updates T] {G : Cl → iProp B GF} (hG : T.Generated G)
     (E₁ E₂ : NSet Name) (p : Code L) :
     T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) ⊢ T.fupdAt G E₁ E₂ (p.pred G) := by
   rw [← p.read]

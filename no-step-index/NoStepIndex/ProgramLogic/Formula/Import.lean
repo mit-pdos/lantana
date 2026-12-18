@@ -22,40 +22,38 @@ namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Ordinals (Ordinal)
 
-universe u v l
-
-variable {I : Type u} [Rank I] {Expr Val : Type l}
-  {S A : Signature.{max u v l}} {B : Type (max v l)} [UCMRA B]
-  {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)] {r r' : I}
+variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
+  [∀ X, UCMRA (GF X)] {r r' : Ordinal.{0}}
 
 open Formula.Notation
 
 /-- The local call claim `a` of the rank `r` as a local call claim of the rank `r'`: the same mask
 and expression, and at each value the native leaf of the rank `r'` that represents the
 postcondition of `a` read at `G₀`. -/
-def Level.promoteCall (L : Level S A B GF r) (G₀ : Know) (r' : I)
-    (a : Local (calls.{max u v} Expr Val)) :
-    Args (calls.{max u v} Expr Val) (Carrier B GF r') (Form S A (Carrier B GF r')) :=
+def Level.promoteCall (L : Level S A B GF r) (G₀ : Cl → iProp B GF) (r' : Ordinal.{0})
+    (a : Local (calls Expr Val)) :
+    Args (calls Expr Val) (Carrier B GF r') (Form S A (Carrier B GF r')) :=
   callClaim (callMask a) (callExpr a) fun v => .native (repr r' (L.eval G₀ (callPost a v)))
 
 section Licence
-variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [InvIn GF (Form S A)] {L : Level S A B GF r} [FragmentIn (calls.{max u v} Expr Val) A]
+variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
+  [InvIn GF (Form S A)] {L : Level S A B GF r} [FragmentIn (calls Expr Val) A]
 
 /-- The runs of the call claims known in `T`, with their postconditions read at `G`: the token of
 a run is what is known of its claim. -/
-abbrev Theory.knownRuns (T : Theory L) {J : CallSpec (IProp I B GF) Expr Val} [Calls T J]
-    (G : Know) : CallSpec (IProp I B GF) Expr Val :=
+abbrev Theory.knownRuns (T : Theory L) {J : CallSpec B GF Expr Val} [Calls T J]
+    (G : Cl → iProp B GF) : CallSpec B GF Expr Val :=
   CallSpec.family (fun a => T.known (Claim.inject a))
     ((callsClaims L G).runOne fun a => G (Claim.inject a))
 
-variable {T : Theory L} {J : CallSpec (IProp I B GF) Expr Val} [Calls T J] {G : Know}
+variable {T : Theory L} {J : CallSpec B GF Expr Val} [Calls T J] {G : Cl → iProp B GF}
 
 /-- A known claim of a family of codes, at a mask that contains its mask, answers a call of the
 runs of the known claims with every postcondition that the meanings of the codes at `G` give. -/
-theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) Expr Val → IProp I B GF}
-    {E E' : NSet Name} {e : Expr} {p : Val → Code L} {Q : Val → IProp I B GF} :
+theorem Theory.knownRuns_spec_of_known {W : Conf B GF Expr Val → iProp B GF}
+    {E E' : NSet Name} {e : Expr} {p : Val → Code L} {Q : Val → iProp B GF} :
     T.known (Claim.inject (Code.callClaim E e p)) ∗
         iprop(⌜E ⊆ E' ∧ toVal e = none⌝) ∗ (∀ v, (p v).pred G -∗ Q v) ⊢
       (T.knownRuns G).spec W E' e Q := by
@@ -72,19 +70,19 @@ theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) Expr Val → IPr
 end Licence
 
 namespace Level.Above
-variable {L : Level S A B GF r} {G₀ : Know} {L' : Level S A B GF r'} (h : L.Above G₀ L')
+variable {L : Level S A B GF r} {G₀ : Cl → iProp B GF} {L' : Level S A B GF r'} (h : L.Above G₀ L')
 include h
 
-theorem eval_callPost_promoteCall (G : Claim S A (Carrier B GF r') → IProp I B GF)
-    (a : Local (calls.{max u v} Expr Val)) (v : Val) :
+theorem eval_callPost_promoteCall (G : Claim S A (Carrier B GF r') → iProp B GF)
+    (a : Local (calls Expr Val)) (v : Val) :
     L'.eval G (callPost (L.promoteCall G₀ r' a) v) = L.eval G₀ (callPost a v) :=
   lift_repr (h.fits_eval (callPost a v))
 
 variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val] [FragmentIn (calls.{max u v} Expr Val) A]
+  [ProgramG B GF State Val] [FragmentIn (calls Expr Val) A]
 
 /-- The promoted claim of a family of codes runs above with the meanings of the codes at `G₀`. -/
-theorem known_wp (T' : Theory L') {J' : CallSpec (IProp I B GF) Expr Val} [Calls T' J']
+theorem known_wp (T' : Theory L') {J' : CallSpec B GF Expr Val} [Calls T' J']
     (E : NSet Name) (e : Expr) (p : Val → Code L) :
     T'.known (Claim.inject (L.promoteCall G₀ r' (Code.callClaim E e p))) ⊢
       T'.wp E e fun v => (p v).pred G₀ :=
@@ -92,14 +90,14 @@ theorem known_wp (T' : Theory L') {J' : CallSpec (IProp I B GF) Expr Val} [Calls
 
 /-- The promoted claim of a family of codes runs above with every postcondition that the meanings
 of the codes at `G₀` give. -/
-theorem known_wp_wand (T' : Theory L') {J' : CallSpec (IProp I B GF) Expr Val}
-    [Calls T' J'] {E : NSet Name} {e : Expr} {p : Val → Code L} {Φ : Val → IProp I B GF} :
+theorem known_wp_wand (T' : Theory L') {J' : CallSpec B GF Expr Val}
+    [Calls T' J'] {E : NSet Name} {e : Expr} {p : Val → Code L} {Φ : Val → iProp B GF} :
     T'.known (Claim.inject (L.promoteCall G₀ r' (Code.callClaim E e p))) ∗
         (∀ v, (p v).pred G₀ -∗ Φ v) ⊢
       T'.wp E e Φ :=
   (sep_mono_left (h.known_wp T' E e p)).trans pwp_wand
 
-variable {J J' : CallSpec (IProp I B GF) Expr Val}
+variable {J J' : CallSpec B GF Expr Val}
 
 /-- Import a plain weakest precondition: under the bound of the level below at `G₀`, of the claim
 of a family of codes at the mask `E`, it gives the known promoted claim at the mask `E` in every
@@ -117,8 +115,8 @@ end Level.Above
 
 section Known
 variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val] {L : Level S A B GF r} {L' : Level S A B GF r'}
-  {J J' : CallSpec (IProp I B GF) Expr Val} [FragmentIn (calls.{max u v} Expr Val) A]
+  [ProgramG B GF State Val] {L : Level S A B GF r} {L' : Level S A B GF r'}
+  {J J' : CallSpec B GF Expr Val} [FragmentIn (calls Expr Val) A]
 
 /-- Import a known claim: a call claim known in a theory `T` below gives the known promoted claim,
 at the same mask, in a theory `T'` above, if at every generated knowledge `G'` above each call of
@@ -127,7 +125,7 @@ shared ask signature, installed in both theories. The first step of the claim be
 above. -/
 theorem Level.Above.import_known (T : Theory L) [Calls T J] (h : L.Above T.known L')
     (T' : Theory L') [Calls T' J'] (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
-    (a : Local (calls.{max u v} Expr Val)) :
+    (a : Local (calls Expr Val)) :
     T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
   T'.known_inject_intro (callsValidity L' J') fun G' hG' =>
     T.callsClaims_consistent.valid_fupdLe (hG'.known_inject_le_valid (callsValidity L' J'))
