@@ -43,9 +43,9 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13801 |
+| the core | 82 | 13791 |
 | the examples | 76 | 10167 |
-| marked ★ | 29 | 6053 |
+| marked ★ | 29 | 6046 |
 
 ## How to check
 
@@ -137,16 +137,16 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Labels.lean` | 212 | ★ How a rank stores propositions, also about its own ghost state: by labels of a family the client chooses (`LabelAt`), read by an interpretation given after the tower is built, stratified when each meaning fits one rank up (`Stratified`). An interpretation that reads native labels stores all that fits (`storable_of_fits`), so native storage is a capability of a family. |
 | `Saved.lean` | 164 | ★ Saved propositions and predicates, the first library that stores propositions, with no invariant: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update and agreement is equality, with no later (`savedProp_agree`), and one of a rank does not fit at it (`not_fits_savedProp`). |
 
-### `Model/InvTower/` (4 files, 744 lines)
+### `Model/InvTower/` (4 files, 734 lines)
 
 *ranks.* The model of the registry in the tower, what fits over the names below a rank, and
 invariants in the form a client writes.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Registry.lean` | 325 | The model of the registry in the tower, through which invariants and the program logic apply there: the cells at each rank over its labels, a component of the ghost state (`InvIn`, `instRegistry`). A name admits only the labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
+| `Registry.lean` | 322 | The model of the registry in the tower, through which invariants and the program logic apply there: the cells at each rank over its labels, a component of the ghost state (`InvIn`, `instRegistry`). A name admits only the labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
 | `Below.lean` | 135 | ★ What lets a masked update, and later a weakest precondition, be stored at a rank: over the names below the rank, world satisfaction at a decoder that fits below it and masked updates fit there (`below`, `fits_wsat`, `fits_fupd`). Rank inference extends to these updates (`HasRank.fupd`). |
-| `Invariants.lean` | 219 | ★ The invariants a client writes in the tower: the invariant at a label of a rank (`invAt`), allocated and opened with no later at every family of labels and interpretation, and its native form at a body whose rank is inferred (`invP`). A handle does not fit at the rank of its label (`not_fits_invAt`), so the proof of a proposition stored at a rank cannot assume the handle that stores it. |
+| `Invariants.lean` | 212 | ★ The invariants a client writes in the tower: the invariant at a label of a rank (`invAt`), allocated and opened with no later at every family of labels and interpretation, and its native form at a body whose rank is inferred (`invP`). A handle does not fit at the rank of its label (`not_fits_invAt`), so the proof of a proposition stored at a rank cannot assume the handle that stores it. |
 | `FUpdLe.lean` | 65 | How a proof in the tower is carried to the names below a larger rank, or to an interpretation changed above a rank: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`, `fupdLe_below_dec`). The weakest precondition in the tower and the level above use it (`ProgramLogic/Ranks/WeakestPre.lean`, `Model/Formula/Above.lean`). |
 
 ### `Model/Knowledge/` (8 files, 781 lines)

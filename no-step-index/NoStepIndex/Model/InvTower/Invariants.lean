@@ -120,16 +120,13 @@ theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite (· �
     obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
     isimp only [dec_mk]
     iapply Hd $$ %i %hi
-    iapply tag_mk.1
-    iexact Ht
+    iapply tag_mk.1 $$ Ht
   · iintro ⟨%k, %hk, #Ht⟩
     obtain ⟨s, i⟩ := k
     obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
     iexists i
-    isplitr
-    · ipureintro; exact hi
-    · iapply tag_mk.1
-      iexact Ht
+    iframe %hi
+    iapply tag_mk.1 $$ Ht
 
 /-- Opening yields the body itself, with no later, and a way to close it with the body. -/
 theorem invAt_acc (x : LabelAt B GF U r) (hS : nspace r N ⊆ S) (hE : nspace r N ⊆ E) :
@@ -150,12 +147,8 @@ theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite 
   obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
   isimp only [dec_mk] at Hclose
   iexists i
-  isplitr
-  · ipureintro; exact hi
-  isplitr [Hclose]
-  · iapply tag_mk.1
-    iexact Ht
-  · iexact Hclose
+  iframe %hi Hclose
+  iapply tag_mk.1 $$ Ht
 
 /-- Allocation of an open invariant: the handle at once, the body only when it is closed. -/
 theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : PredInfinite (· ∈ N))
@@ -199,7 +192,7 @@ theorem invAt_of_tagAt {i : Name} (hi : i ∈ N) : tagAt r i x ⊢ invAt N r x :
   iexists (r, i)
   isplitr
   · ipureintro; exact mem_nspace.2 ⟨rfl, hi⟩
-  · iapply tag_mk.2; iexact H
+  · iapply tag_mk.2 $$ H
 
 theorem invAt_holds_cell {i : Name} (hi : i ∈ N) : (invAt N r x).holds (World.tagPoint r i x) :=
   invAt_of_tagAt hi _ tagAt_holds_point

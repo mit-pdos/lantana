@@ -225,10 +225,8 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     iintro ⟨Hp, %hs, Ht⟩
     subst hs
     ihave %hv := ownGhostIn_ownIn_valid (F := Over U RegF) (r := s)
-      (a := Cells.single i (Cell.tag x)) $$ [Hp Ht]
-    · isplitl [Hp]
-      · iexact Hp
-      · unfold tagAt; iexact Ht
+      (a := Cells.single i (Cell.tag x)) $$ [$Hp Ht]
+    · unfold tagAt; iexact Ht
     ipureintro
     exact Cells.mem_of_valid_pend_op_tag (A := localAt A s) hk hv
   pend_alloc {S A k c} hk hA hadm := by
@@ -247,8 +245,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     imod ownOf_update hup $$ Hf with Ht
     icases ownOf_op.1 $$ Ht with ⟨Ht, Hd⟩
     imodintro
-    isplitl [Hp]
-    · iexact Hp
+    iframe Hp
     isplitl [Ht]
     · isplit
       · ipureintro; rfl
