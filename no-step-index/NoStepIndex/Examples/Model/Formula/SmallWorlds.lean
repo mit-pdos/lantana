@@ -120,7 +120,7 @@ def toyTheory : Theory L where
     | .truth => truthValidity L
     | .fact => factValidity L
 
-instance : Truth (toyTheory L) := ⟨⟨rfl⟩⟩
+instance : Truth (toyTheory L) := ⟨rfl⟩
 
 instance : ValidityIn (toyTheory L) (factValidity L) := ⟨rfl⟩
 
@@ -135,13 +135,11 @@ abbrev factCode (φ : Prop) : Code L := Code.ask (F := factFrag) ⟨φ⟩ nofun
 variable {L}
 
 /-- The dispatch law at the slot of the claims that a formula is true, by `rfl`. -/
-example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
-    (x : Form S toyAsks (Carrier B GF r)) :
+example (G : L.Know) (x : L.Fm) :
     (toyTheory L).valid G (Claim.inject (F := truth) ⟨.truth, fun _ => x⟩) = L.eval G x :=
   rfl
 
-example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
-    (a : Args factFrag (Carrier B GF r) (Form S toyAsks (Carrier B GF r))) :
+example (G : L.Know) (a : L.Local factFrag) :
     (toyTheory L).valid G a = iprop(⌜a.op.down⌝) :=
   rfl
 
@@ -174,7 +172,7 @@ variable {I : Type (u + 1)} [Rank I] {S A : Signature.{u + 1}} {B : Type u} [UCM
   {L : Level.{u + 1, u} S A B GF r} [Connectives L (Ty.El (Ops := Ops))]
 
 /-- Quantifiers over the numbers, in `Type`, at a level whose data are in `Type u`. -/
-example (G : Claim S A (Carrier B GF r) → IProp I B GF) :
+example (G : L.Know) :
     (Code.forallData fun n : Nat => Code.existsData fun m : Nat =>
       Code.pure (L := L) (n < m)).pred G = iprop(∀ n : Nat, ∃ m : Nat, ⌜n < m⌝) :=
   rfl

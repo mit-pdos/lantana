@@ -33,10 +33,9 @@ variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type
   [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{0}}
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
   {J : CallSpec B GF Expr Val}
-open Formula.Notation
 
 variable {L : Level S A B GF r} [FragmentIn (calls Expr Val) A]
-  (T : Theory L) [Calls T J] {G : Cl → iProp B GF} {a : Local (calls Expr Val)} {x : Fm}
+  (T : Theory L) [Calls T J] {G : L.Know} {a : L.Local (calls Expr Val)} {x : L.Fm}
   (hx : L.eval G x = iprop(□ G a)) (hE : callMask a = NSet.univ)
   (use : G a ⊢ T.plainAt G a)
 include hx hE use
@@ -102,7 +101,7 @@ theorem task_entails_iff (g a : Val) :
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
-      fupd level.bound (level.dec World.known) NSet.univ NSet.univ (World.known a) := by
+      level.fupdAt World.known NSet.univ NSet.univ (World.known a) := by
   iintro #Hi
   imod (boxCode a).handle_acc World.known (NSet.subset_univ _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ HK with -
@@ -172,7 +171,7 @@ abbrev cellCode : Code level := pt l hl_val(#0)
 opens the invariant. -/
 theorem readTask_known :
     (cellCode l).handle NSet.univ ⊢ World.known (readTask l) := by
-  refine theory.known_of_plain (p := fun _ => Code.pure True) fun G _ => ?_
+  refine theory.known_of_wp (p := fun _ => Code.pure True) fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step l))
   iintro #Hi
   imod (cellCode l).handle_acc G (NSet.subset_univ _) $$ Hi with ⟨Hx, Hclose⟩
@@ -185,7 +184,7 @@ theorem readTask_known :
 
 /-- The handle is allocated at what is known from the cell. -/
 theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
-    fupd level.bound (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l)) := by
+    level.fupdAt World.known NSet.univ NSet.univ (boxInv (readTask l)) := by
   iintro Hx
   imod (cellCode l).handle_alloc World.known NSet.univ $$ Hx with #Hi
   iapply (boxCode (readTask l)).handle_alloc World.known NSet.univ
@@ -196,7 +195,7 @@ theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
 after an update, the handle. -/
 theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
-      fupd level.bound (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l))) := by
+      level.fupdAt World.known NSet.univ NSet.univ (boxInv (readTask l))) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (GF := GF) (B' := Unit)
     (heapOf_cellState_self l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (boxInv_alloc l))⟩
@@ -215,7 +214,7 @@ theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
   have hG : (callsClaims level G).Consistent level.bound ∅ (restrictLocal G) := fun a =>
     Std.le_of_eq ((congrFun h _).trans (theory.valid_call G a))
   not_plain_entails ⟨0⟩ G (hG.plain _) <|
-    (theory.valid_of_plain (p := fun _ => Code.pure True)).trans
+    (theory.valid_of_wp (p := fun _ => Code.pure True)).trans
       (Std.le_of_eq (congrFun h _).symm)
 
 end Formula.PlainNotKnownTask

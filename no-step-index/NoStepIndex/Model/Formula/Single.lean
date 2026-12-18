@@ -4,16 +4,15 @@ public import NoStepIndex.Model.Formula.Theory
 
 /-! # One fragment alone
 
-The signature of one fragment (`Signature.single`) and the theory of one validity
-(`Theory.single`), which installs it and preserves fitting when it does. In a signature with one
-slot a family on the claims and a family on the local claims of its fragment are the same
-(`restrictLocal`, `extendLocal`), so what is known restricts to what the installed validity knows
-on the local claims (`Theory.restrictLocal_known`, by `Lattice.known_comp`). The calls alone
+The signature of one fragment (`Signature.single`). In a signature with one slot a family on the
+claims and a family on the local claims of its fragment are the same (`restrictLocal`,
+`extendLocal`), so what is known in a theory restricts to what its installed validity knows on
+the local claims (`Theory.restrictLocal_known`, by `Lattice.known_comp`). A signature of one
+fragment is the one-part case of the sums of `Model/Formula/Sum.lean`, and the theory of one
+validity `V` is the theory of its family, `(Validities.single V).theory`, which installs it and
+preserves fitting when it does, by the instances of the sums. The calls alone
 (`ProgramLogic/Formula/CallsAlone.lean`) and the stored updates alone
-(`Examples/Model/Formula/UpdateWorld.lean`) are instances. A signature of one fragment is the
-one-part case of the sums of `Model/Formula/Sum.lean`, and the theory of one validity is the
-theory of the family of that validity (`Validities.theory_single`). See
-`docs/two-foundations.md` §5. -/
+(`Examples/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
 
 @[expose] public section
 
@@ -29,7 +28,8 @@ universe u v w x
 abbrev Signature.single (F : Fragment.{x}) : Signature.{x} :=
   ⟨Unit, fun _ => F⟩
 
-instance Signature.single_fragmentIn {F : Fragment.{x}} : FragmentIn F (Signature.single F) :=
+/-- The fragment of the signature of one fragment is in it. -/
+instance FragmentIn.single {F : Fragment.{x}} : FragmentIn F (Signature.single F) :=
   ⟨(), rfl⟩
 
 /-! ## Restriction and extension at one slot -/
@@ -76,53 +76,33 @@ theorem extendLocal_restrictLocal (G : Claim S A X → Y) :
 
 end OneSlot
 
-/-! ## The theory of one validity -/
+/-! ## What is known at the local claims -/
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {F : Fragment.{max u v}}
-
-open Formula.Notation
-
-section Single
-variable {L : Level S (Signature.single F) B GF r} (V : Validity L F)
-
-/-- The theory whose one validity is `V`. -/
-def Theory.single : Theory L :=
-  ⟨fun _ => V⟩
-
-instance Theory.single_validityIn : ValidityIn (Theory.single V) V :=
-  ⟨rfl⟩
-
-variable {V} in
-theorem Theory.single_preservesFits (hV : V.PreservesFits Claim.inject) :
-    (Theory.single V).PreservesFits :=
-  ⟨fun _ => hV⟩
-
-end Single
-
-/-! ## What is known at the local claims -/
 
 section OnLocal
 variable {L : Level S A B GF r} [FragmentIn F A] [Subsingleton A.Slot]
 
 /-- In a signature with one slot, the validity `V` on the local claims: at a family `H` on the
 local claims, the validity of `V` at the extension of `H`. -/
-def Validity.onLocal (V : Validity L F) (H : Local F → IProp I B GF) : Local F → IProp I B GF :=
+def Validity.onLocal (V : Validity L F) (H : L.Local F → IProp I B GF) :
+    L.Local F → IProp I B GF :=
   V.valid Claim.inject (extendLocal H)
 
 variable (T : Theory L) (V : Validity L F) [ValidityIn T V]
 
-theorem Theory.restrictLocal_valid (G : Know) :
+theorem Theory.restrictLocal_valid (G : L.Know) :
     restrictLocal (T.valid G) = V.onLocal (restrictLocal G) :=
   funext fun a => by
     rw [Validity.onLocal, extendLocal_restrictLocal]
     exact T.valid_inject V G a
 
-theorem Theory.generated_restrictLocal {G : Know} (hG : T.Generated G) :
+theorem Theory.generated_restrictLocal {G : L.Know} (hG : T.Generated G) :
     Lattice.Generated V.onLocal (restrictLocal G) :=
   Lattice.Generated.comp Claim.inject (T.restrictLocal_valid V) hG
 
-theorem Theory.generated_extendLocal {H : Local F → IProp I B GF}
+theorem Theory.generated_extendLocal {H : L.Local F → IProp I B GF}
     (hH : Lattice.Generated V.onLocal H) : T.Generated (extendLocal H) :=
   Lattice.Generated.comp Claim.project (fun H' => by
     have h := congrArg extendLocal (T.restrictLocal_valid V (extendLocal H'))

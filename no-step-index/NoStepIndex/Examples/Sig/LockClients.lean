@@ -16,7 +16,7 @@ Both clients are at a variable signature `S`, with no other binder, and apply th
   the lock, the main thread replaces it by another under the lock. Taking the lock gives
   `∃ f, c ↦ f ∗ known(runs f)`, which runs the stored program (`Sig.known_wp_wand`); the callbacks
   are known by their plain weakest preconditions at every generated knowledge
-  (`Sig.known_of_plain`).
+  (`Sig.known_of_wp`).
 
 Both are adequate from every state at every signature.
 
@@ -130,7 +130,7 @@ def callbackClient : Exp := hl(
 
 /-- The callback `idle` runs. -/
 theorem known_idle : ⊢ known(runs idle) :=
-  Sig.known_of_plain fun _ _ => by
+  Sig.known_of_wp fun _ _ => by
     iintro -
     unfold idle
     wp_rec
@@ -138,7 +138,7 @@ theorem known_idle : ⊢ known(runs idle) :=
 
 /-- The callback `alloc` runs. -/
 theorem known_alloc : ⊢ known(runs alloc) :=
-  Sig.known_of_plain fun _ _ => by
+  Sig.known_of_wp fun _ _ => by
     iintro -
     unfold alloc
     wp_rec

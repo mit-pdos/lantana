@@ -58,8 +58,8 @@ example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) NSet.univ
   iexact HR
 
 /-- A namespace two levels below `N` is disjoint from the other side of `N` and from what `N` is
-disjoint from: `solve_ndisj` climbs to `N .@ "left"`, then to `N` (`ndot_preserve_disjoint_l`,
-`ndot_preserve_disjoint_r`). -/
+disjoint from: `solve_ndisj` climbs to `N .@ "left"`, then to `N` (`ndot_preserve_disjoint_left`,
+`ndot_preserve_disjoint_right`). -/
 example (N : Namespace) {E : NSet Name} (h : ↑N ## E) :
     (↑((N.@"left").@"a") : NSet Name) ## ↑(N.@"right") ∧
       E ## (↑((N.@"left").@"a") : NSet Name) :=

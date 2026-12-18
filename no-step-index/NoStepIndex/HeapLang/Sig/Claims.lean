@@ -18,7 +18,7 @@ it holds at a knowledge `G` as `G c`, and at what is known as `S.known c`.
 
 The rules a user applies to them are stated with the reading of the codes (`Code.Reads`), the
 propositions a user writes: a known call claim gives its weakest precondition (`Sig.known_wp`,
-`Sig.known_wp_wand`), and is known from it at every generated knowledge (`Sig.known_of_plain`);
+`Sig.known_wp_wand`), and is known from it at every generated knowledge (`Sig.known_of_wp`);
 a known total call claim gives its total weakest precondition (`Sig.known_twp`), and is known from
 it at every generated knowledge at which the claims of smaller measures run
 (`Sig.known_of_twp`). The stored updates are `Sig.storedUpdate_intro` and `Sig.storedUpdate_elim`
@@ -26,7 +26,7 @@ it at every generated knowledge at which the claims of smaller measures run
 
 ## Main statements
 `Sig.callClaim`, `Sig.totalCallClaim`, `Sig.storedUpdateClaim`, `Sig.known_wp`,
-`Sig.known_of_plain`, `Sig.known_twp`, `Sig.known_of_twp` -/
+`Sig.known_of_wp`, `Sig.known_twp`, `Sig.known_of_twp` -/
 
 @[expose] public noncomputable section
 
@@ -85,10 +85,10 @@ theorem known_wp_wand [h : ∀ v, (p v).Reads (P v)] {Φ : Val → S.iProp} :
 
 /-- A call claim is known if its weakest precondition, with the reading of its postcondition,
 holds at every generated knowledge `G`. -/
-theorem known_of_plain [h : ∀ v, (p v).Reads (P v)] {Q : S.iProp}
+theorem known_of_wp [h : ∀ v, (p v).Reads (P v)] {Q : S.iProp}
     (hQ : ∀ G, S.theory.Generated G → Q ⊢ S.wpAt G ∅ E e fun v => P v G) :
     Q ⊢ S.known (S.callClaim E e p) :=
-  S.theory.known_of_plain fun G hG => by
+  S.theory.known_of_wp fun G hG => by
     have hP : (fun v => (p v).pred G) = fun v => P v G :=
       funext fun v => congrFun (h v).pred_eq G
     exact hP ▸ hQ G hG

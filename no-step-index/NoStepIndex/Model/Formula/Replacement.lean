@@ -93,13 +93,13 @@ end Inject
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 
-open Formula.Notation
-
 /-! ## The claims of one fragment -/
 
 section OneFragment
-variable {F : Fragment.{max u v}} [FragmentIn F A] {s : Polarity Cl} {P : PredK} {G : Know}
-  {H : Local F → IProp I B GF}
+variable {F : Fragment.{max u v}} [FragmentIn F A] {s : Polarity (Claim S A (Carrier B GF r))}
+  {P : (Claim S A (Carrier B GF r) → IProp I B GF) → IProp I B GF}
+  {G : Claim S A (Carrier B GF r) → IProp I B GF}
+  {H : Args F (Carrier B GF r) (Form S A (Carrier B GF r)) → IProp I B GF}
 
 /-- The knowledge `G` with the claims of one fragment replaced by `H` replaces `G` along `s` exactly
 when `H` replaces `G` at the local claims. -/
@@ -143,7 +143,7 @@ end OneFragment
 /-! ## What is known and a generated knowledge -/
 
 section Generated
-variable {L : Level S A B GF r} {T : Theory L} {G : Know} {s : Polarity Cl} {P : PredK}
+variable {L : Level S A B GF r} {T : Theory L} {G : L.Know} {s : Polarity L.Claim} {P : L.PredK}
 
 /-- A predicate that moves along a polarity with no negative claim goes from what is known to
 every generated knowledge. -/

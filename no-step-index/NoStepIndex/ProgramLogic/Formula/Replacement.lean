@@ -19,7 +19,7 @@ negative call claims (`Theory.withdraw`) and deposited back given one at the pos
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals (Ordinal)
 
@@ -28,31 +28,29 @@ variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
   {L : Level S A B GF r} (T : Theory L) {J : CallSpec B GF Expr Val}
 
-open Formula.Notation
-
 /-- What is known with each call claim replaced by its plain weakest precondition at what is
 known; the claims of the other slots are as they are known. -/
-def Theory.plainKnown [FragmentIn (calls Expr Val) A] [Calls T J] : Cl → iProp B GF :=
+def Theory.plainKnown [FragmentIn (calls Expr Val) A] [Calls T J] : L.Know :=
   replaceLocal T.known T.plain
 
 section Installed
 variable [FragmentIn (calls Expr Val) A] [Calls T J]
 
-theorem Theory.plainKnown_inject (a : Local (calls Expr Val)) :
+theorem Theory.plainKnown_inject (a : L.Local (calls Expr Val)) :
     T.plainKnown (Claim.inject a) = T.plain a :=
   replaceLocal_inject _ _ a
 
-theorem Theory.plainKnown_of_ne {c : Cl} (hc : c.1 ≠ FragmentIn.slot (calls Expr Val)) :
+theorem Theory.plainKnown_of_ne {c : L.Claim} (hc : c.1 ≠ FragmentIn.slot (calls Expr Val)) :
     T.plainKnown c = T.known c :=
   replaceLocal_of_ne _ _ hc
 
 /-- What is known entails, at every claim, the same with the call claims run. -/
-theorem Theory.known_le_plainKnown (c : Cl) : T.known c ⊢ T.plainKnown c := by
+theorem Theory.known_le_plainKnown (c : L.Claim) : T.known c ⊢ T.plainKnown c := by
   rcases replaceLocal_cases T.known T.plain c with ⟨a, rfl, h⟩ | h
   · exact (T.known_plain a).trans (BiEntails.of_eq h).2
   · exact (BiEntails.of_eq h).2
 
-variable {s : Polarity Cl} {P : (Cl → iProp B GF) → iProp B GF}
+variable {s : Polarity L.Claim} {P : L.PredK}
 
 /-- The call claims run replace what is known along `s` exactly where a bridge holds at every
 negative call claim. -/
@@ -98,26 +96,26 @@ theorem Theory.deposit (hP : Moves s P)
   hP.of_replaceLocal bridge fun a _ => T.known_plain a
 
 /-- `Theory.withdraw` along a polarity of the local call claims. -/
-theorem Theory.withdraw_inject {t : Polarity (Local (calls Expr Val))}
+theorem Theory.withdraw_inject {t : Polarity (L.Local (calls Expr Val))}
     (hP : Moves t.inject P)
     (bridge : ∀ a, t.neg a → T.plain a ⊢ T.known (Claim.inject a)) :
     P T.known ⊢ P T.plainKnown :=
   T.withdraw hP fun _ ha => bridge _ (Polarity.inject_neg.1 ha)
 
 /-- `Theory.deposit` along a polarity of the local call claims. -/
-theorem Theory.deposit_inject {t : Polarity (Local (calls Expr Val))}
+theorem Theory.deposit_inject {t : Polarity (L.Local (calls Expr Val))}
     (hP : Moves t.inject P)
     (bridge : ∀ a, t.pos a → T.plain a ⊢ T.known (Claim.inject a)) :
     P T.plainKnown ⊢ P T.known :=
   T.deposit hP fun _ ha => bridge _ (Polarity.inject_pos.1 ha)
 
 theorem Theory.positive (hP : Moves s P)
-    (h : ∀ a : Local (calls Expr Val), ¬ s.neg (Claim.inject a)) :
+    (h : ∀ a : L.Local (calls Expr Val), ¬ s.neg (Claim.inject a)) :
     P T.known ⊢ P T.plainKnown :=
   T.withdraw hP fun a ha => (h a ha).elim
 
 theorem Theory.negative (hP : Moves s P)
-    (h : ∀ a : Local (calls Expr Val), ¬ s.pos (Claim.inject a)) :
+    (h : ∀ a : L.Local (calls Expr Val), ¬ s.pos (Claim.inject a)) :
     P T.plainKnown ⊢ P T.known :=
   T.deposit hP fun a ha => (h a ha).elim
 

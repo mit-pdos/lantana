@@ -86,7 +86,7 @@ def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra nodes asks Base GF r (
 abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
 
 /-- The handles are installed at the level. -/
-instance : Handles level := ⟨⟨rfl⟩⟩
+instance : Handles level := ⟨rfl⟩
 
 /-- The connectives are installed at the level, over the type codes `Ty TyOps.none`. -/
 instance : Connectives level El := ⟨⟨rfl⟩⟩
@@ -139,7 +139,7 @@ example : theory.PreservesFits := inferInstance
 proposition of rank `0`, has rank `Rank.succ 0` at every pair of masks, through the decoder at what
 is known (`Theory.interp_known_stratified`). -/
 example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
-    HasRank (fupd level.bound (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
+    HasRank (level.fupdAt known E₁ E₂ R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, against the empty call

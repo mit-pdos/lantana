@@ -15,8 +15,8 @@ below `N` is `(N .@ x) .@ y`.
 
 The facts are Iris-Lean's, read at names, under its names: the root is the full mask
 (`nclose_root`), a namespace below `N` is included in `N` (`nclose_subset`, Iris-Lean's
-`nclose_subseteq`) and so disjoint from what `N` is disjoint from (`ndot_preserve_disjoint_l`,
-`ndot_preserve_disjoint_r`), and the namespaces below one namespace at distinct components are
+`nclose_subseteq`) and so disjoint from what `N` is disjoint from (`ndot_preserve_disjoint_left`,
+`ndot_preserve_disjoint_right`), and the namespaces below one namespace at distinct components are
 disjoint (`ndot_ne_disjoint`). A namespace is infinite (`InfiniteNames.nclose`, Iris-Lean's
 `nclose_infinite`), so the rules of allocation, which take `[InfiniteNames N]`
 (`Model/Inv/Bound.lean`), allocate in it with no hypothesis written. The rest of Iris-Lean's file
@@ -30,7 +30,7 @@ and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `�
 the hypotheses; its docstring says which goals it closes.
 
 ## Main statements
-`nclose_root`, `nclose_subset`, `ndot_preserve_disjoint_l`, `ndot_preserve_disjoint_r`,
+`nclose_root`, `nclose_subset`, `ndot_preserve_disjoint_left`, `ndot_preserve_disjoint_right`,
 `ndot_ne_disjoint`, `InfiniteNames.nclose`, `solve_ndisj` -/
 
 @[expose] public section
@@ -64,13 +64,13 @@ theorem nclose_subset (N : Namespace) (x : A) : (↑(N.@x) : NSet Name) ⊆ ↑N
 
 /-- A namespace below `N` is disjoint from what `N` is disjoint from (Iris-Lean's
 `ndot_preserve_disjoint_l`). -/
-theorem ndot_preserve_disjoint_l {N : Namespace} {E : NSet Name} (x : A)
+theorem ndot_preserve_disjoint_left {N : Namespace} {E : NSet Name} (x : A)
     (h : (↑N : NSet Name) ## E) : (↑(N.@x) : NSet Name) ## E :=
   disjoint_subset_left (nclose_subset N x) h
 
 /-- What is disjoint from `N` is disjoint from a namespace below it (Iris-Lean's
 `ndot_preserve_disjoint_r`). -/
-theorem ndot_preserve_disjoint_r {N : Namespace} {E : NSet Name} (x : A)
+theorem ndot_preserve_disjoint_right {N : Namespace} {E : NSet Name} (x : A)
     (h : E ## (↑N : NSet Name)) : E ## (↑(N.@x) : NSet Name) :=
   disjoint_subset_right (nclose_subset N x) h
 
@@ -126,8 +126,8 @@ elab_rules : tactic
         | (refine subset_trans ?_ union_subset_right; solve_ndisj)
         | (refine subset_trans (nclose_subset _ _) ?_; solve_ndisj)
         | (refine subset_trans diff_subset_left ?_; solve_ndisj)
-        | (refine ndot_preserve_disjoint_l _ ?_; solve_ndisj)
-        | (refine ndot_preserve_disjoint_r _ ?_; solve_ndisj)
+        | (refine ndot_preserve_disjoint_left _ ?_; solve_ndisj)
+        | (refine ndot_preserve_disjoint_right _ ?_; solve_ndisj)
         | fail "solve_ndisj: no rule closes the goal"))
 
 end NoStepIndex

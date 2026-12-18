@@ -114,11 +114,12 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   knowledge that move along a polarity (`Polarity.lean`).
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
 - `Model/Formula/`: the formula layer, with no language: formulas over two open signatures and
-  their reading at a level (`Syntax.lean`), validities, theories and
-  the one knowledge of a theory (`Theory.lean`), the signature and the theory of one fragment
-  alone (`Single.lean`), sums of signatures and the families of their parts (`Sum.lean`), codes,
-  the connectives and type codes, invariants and the fragment of their handles, replacement at the
-  claims of one fragment, and the level above.
+  their reading at a level, with the types and the masked update of a level (`Syntax.lean`),
+  validities, theories and the one knowledge of a theory (`Theory.lean`), the signature of one
+  fragment alone (`Single.lean`), sums of signatures and the families of their parts (`Sum.lean`),
+  codes, the connectives and type codes, invariants and the fragment of their handles, replacement
+  at the claims of one fragment, the level above, and the stored masked updates, a library of
+  claims (`Updates.lean`).
 - `IProp.lean`: the propositions of the program logic, `iProp B GF`, the tower's at the ordinals,
   at which `ProgramLogic/`, `Lib/` and `HeapLang/` are stated; a layer of one file, which reaches
   the model only.
@@ -130,14 +131,15 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
   replacement at a family of claims; total claims; claims at a rank, which fit there
   (`AtRank.lean`).
-- `ProgramLogic/Formula/`: the library of the calls, the claims about programs (`Calls.lean`):
-  its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, the
-  weakest preconditions of a theory, its rules, among them the introduction from runs of known
-  claims; the total calls, a library beside it (`TotalCalls.lean`); the calls alone, their theory
-  and the calls as a family of claims (`CallsAlone.lean`), replacement at the calls, the import of
-  the call claims of a lower level (`Import.lean`).
-- `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
-  stored masked updates, a library of claims of the formula layer (`Update.lean`), Iris's
+- `ProgramLogic/Formula/`: the weakest preconditions of a level at a knowledge and the family of
+  claims read there (`WeakestPre.lean`); the library of the calls, the claims about programs
+  (`Calls.lean`): its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a
+  knowledge, the weakest preconditions of a theory, its rules, among them the introduction from
+  runs of known claims; the total calls, a library beside it with the same shape
+  (`TotalCalls.lean`); the calls alone, their theory and the calls as a family of claims
+  (`CallsAlone.lean`), replacement at the calls, the import of the call claims of a lower level
+  (`Import.lean`).
+- `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: Iris's
   first-order ghost state in the base, tokens, ghost variables, ghost maps and monotone natural
   numbers (`Token.lean`, `GhostVar.lean`, `GhostMap.lean`, `MonoNat.lean`), and `Lib/Heap/`: the
   algebra of the heap, and the heap in the base, its points-to assertions and their laws
@@ -291,7 +293,7 @@ knowledge in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 - `Claims.Generated.positive`: a predicate that moves with no negative claim, at what is known,
   gives itself at every generated knowledge.
 
-The formula layer, in `Model/Formula/`, and the stored updates, in `Lib/Update.lean`:
+The formula layer, in `Model/Formula/`, with the stored updates of `Model/Formula/Updates.lean`:
 
 - `Formula.Level.eval_ofClaim`: an ask reads as the knowledge at its claim, at every knowledge.
 - `Formula.Level.fits_eval`: at a knowledge that fits at succ r, a formula reads as what fits

@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Lib.Update
+public import NoStepIndex.Model.Formula.Updates
 public import NoStepIndex.Model.Formula.Reading
 public import NoStepIndex.Model.Ghost.Saved
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone
@@ -41,7 +41,7 @@ at what is known, the weakest preconditions `S.gwpAt G J r g E e Φ`, `S.wpAt G 
 `S.wp E e Φ` (at what is known, against no call), `S.twpAt G E e Φ` and `S.twp E e Φ`. The
 updates and weakest preconditions unfold to `fupd`, `gwp`, `pwp` and `twp` at `S.bound` and
 `S.level.dec G`, so that a goal stated with them shows `S.bound` and `S.known`; they are those of
-the theory's words (`Theory.fupdAt`, `Theory.wp`, `Model/Formula/Theory.lean`,
+the level's and the theory's words (`Level.fupdAt`, `Theory.wp`, `Model/Formula/Syntax.lean`,
 `ProgramLogic/Formula/Calls.lean`) by unfolding, and every rule of either applies to both.
 The bound of every signature contains `ω`, so every finite rank (`RankIn.of_omega`): a library at
 a variable signature writes no hypothesis on a finite rank.
@@ -154,7 +154,7 @@ abbrev stdValidities {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Opt
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{0}}
     (L : Level S A B GF r) : Validities L stdAsks :=
   (Validities.single (callsValidity L ∅)).sum
-    ((Validities.single (totalCallsValidity (Expr := Exp) L)).sum (.single (updatesValidity L)))
+    ((Validities.single (totalCallsValidity Exp Val L)).sum (.single (updatesValidity L)))
 
 /-- The level of a signature: the ground level of the rank `r` of the standard algebras and the
 user's, `algs`. -/
@@ -177,7 +177,7 @@ variable {Res : Type} [UCMRA Res] {F : Type 1 → Type 1} [∀ X, UCMRA (F X)] {
 
 /-- The handles are installed at the level. -/
 instance levelOf_handles : Handles (levelOf Res F N Q r algs) :=
-  ⟨⟨rfl⟩⟩
+  ⟨rfl⟩
 
 /-- The connectives over the standard type codes are installed at the level. -/
 instance levelOf_connectives : Connectives (levelOf Res F N Q r algs) El :=
@@ -202,7 +202,7 @@ instance theoryOf_totalCalls : TotalCalls (theoryOf Res F N Q r algs vals) Exp :
 
 /-- The stored updates are installed in the theory. -/
 instance theoryOf_updates : Updates (theoryOf Res F N Q r algs vals) :=
-  ⟨⟨rfl⟩⟩
+  ⟨rfl⟩
 
 /-- A validity of the user's is installed in the theory. -/
 instance theoryOf_validityIn {F' : Fragment.{1}} [FragmentIn F' Q]
@@ -211,10 +211,10 @@ instance theoryOf_validityIn {F' : Fragment.{1}} [FragmentIn F' Q]
   ⟨h.agrees⟩
 
 /-- The theory preserves fitting when the user's validities do. -/
-instance theoryOf_preservesFits [vals.PreservesFits] :
+instance theoryOf_preservesFits [vals.PreservesFitsAll] :
     (theoryOf Res F N Q r algs vals).PreservesFits :=
-  have h : ((stdValidities (levelOf Res F N Q r algs)).sum vals).PreservesFits := inferInstance
-  ⟨fun i => h.validity_preservesFits i _⟩
+  have h : ((stdValidities (levelOf Res F N Q r algs)).sum vals).PreservesFitsAll := inferInstance
+  ⟨fun i => (h.validity_preservesFitsAll i).preservesFits _⟩
 
 end Whole
 
@@ -248,7 +248,7 @@ structure Sig where
   /-- The validities of the asks beside the standard ones. -/
   extValidities : Validities (Sig.levelOf Res ExtGF extNodes extAsks rank extAlgebras) extAsks
   /-- They preserve fitting. -/
-  [extValidities_preservesFits : extValidities.PreservesFits]
+  [extValidities_preservesFits : extValidities.PreservesFitsAll]
 
 attribute [instance] Sig.instUCMRARes Sig.instUCMRAExtGF Sig.omega_le
   Sig.extValidities_preservesFits

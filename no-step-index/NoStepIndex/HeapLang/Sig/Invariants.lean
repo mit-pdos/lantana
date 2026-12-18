@@ -27,8 +27,8 @@ which is `S.inv N' p` by definition.
 A saved proposition of a signature, `S.savedProp G γ dq P`, is the model's (`savedProp`) at the
 interpretation of the labels at `G` and the rank of the signature; it is allocated for the reading
 of every code (`Sig.savedProp_alloc`), and agrees by the model's rule (`savedProp_agree`). The
-stored update of a code (`Lib/Update.lean`) is introduced and run with the reading of the code at
-the signature's masked update (`Sig.storedUpdate_intro`, `Sig.storedUpdate_elim`).
+stored update of a code (`Model/Formula/Updates.lean`) is introduced and run with the reading of
+the code at the signature's masked update (`Sig.storedUpdate_intro`, `Sig.storedUpdate_elim`).
 
 ## Main statements
 `Sig.inv`, `Sig.inv_alloc`, `Sig.inv_acc`, `Sig.savedProp_alloc`, `Sig.storedUpdate_elim` -/

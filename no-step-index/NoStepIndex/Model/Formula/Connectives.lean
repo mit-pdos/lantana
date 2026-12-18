@@ -11,7 +11,8 @@ operations (`Connective`) are a pure proposition, the separating conjunction, th
 disjunction, the intuitionistic modality `□`, and the two quantifiers over the elements of a type
 code; a type code may decode to the carrier, so a formula may quantify over the propositions of the
 rank. Its algebra reads each connective as itself (`connectivesAlgebra`), and the library declares
-it (`connectives_algebraFor`, `Model/Formula/Sum.lean`). Where the connectives are installed
+it (`connectives_algebraFor`, an instance of `AlgebraFor`, `Model/Formula/Sum.lean`). Where the
+connectives are installed
 (`Connectives`, one line at a level built from a family of algebras), each is a reducible
 constructor of codes whose meaning is stated as the connective of the meanings; finite separating
 conjunctions are derived (`Code.bigSepL`). A fragment for clients: no theorem of the core rests on
@@ -117,8 +118,6 @@ instance connectives_algebraFor : AlgebraFor (connectives.{max u v} El) S A B GF
 /-! ## The constructors -/
 
 variable {El} {L : Level S A B GF r} [Connectives L El]
-
-open Formula.Notation
 
 namespace Code
 

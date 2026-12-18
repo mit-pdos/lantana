@@ -87,7 +87,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Theory.restrictLocal_known,
   ``NoStepIndex.Formula.Level.Above.fupdLe,
   ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
-  -- the stored updates (`Lib/Update.lean`)
+  -- the stored updates (`Model/Formula/Updates.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
   -- the calls: run, validity from a guarded step, replacement, import; the total calls: run
   -- (`ProgramLogic/Formula/`)

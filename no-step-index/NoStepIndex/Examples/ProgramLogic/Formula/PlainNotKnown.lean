@@ -14,7 +14,7 @@ the top knowledge, which is generated, it holds `True`, so a known claim of the 
 the empty heap, where the load is stuck. So no rule turns the plain weakest precondition into a
 known claim in a negative position (`not_negative_elim_plain`) or through a wand
 (`not_known_wand_of_plain_wand`); the rules that give a known claim ask for a plain weakest
-precondition at every generated knowledge (`Theory.known_of_plain`). At the level of lattices the
+precondition at every generated knowledge (`Theory.known_of_wp`). At the level of lattices the
 same fact is `Foundations.TwoClaims.second_not_known`.
 
 The load is stuck on the empty heap; the conversion fails also for a task that takes a step on
@@ -59,17 +59,17 @@ theorem cellClaim_post (G : Know) (v : Val) :
   Code.eval_callPost_callClaim G hole hl(#()) _ v
 
 theorem cellClaim_known : l ↦ hl_val(#0) ⊢ World.known (cellClaim l) :=
-  theory.known_of_plain fun _ _ =>
+  theory.known_of_wp fun _ _ =>
     gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(l ↦ hl_val(#0)))
 
 theorem cellClaim_run :
     World.known (cellClaim l) ⊢
-      fupd level.bound (level.dec World.known) hole hole iprop(l ↦ hl_val(#0)) := by
+      level.fupdAt World.known hole hole iprop(l ↦ hl_val(#0)) := by
   rw [← cellClaim_post l World.known hl_val(#())]
   exact (theory.known_plain _).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
-    l ↦ hl_val(#0) ⊢ fupd level.bound (level.dec World.known) NSet.univ NSet.univ (cellInv l) :=
+    l ↦ hl_val(#0) ⊢ level.fupdAt World.known NSet.univ NSet.univ (cellInv l) :=
   (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known NSet.univ)
 
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
@@ -86,7 +86,7 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   ipureintro
   trivial
 
-theorem cellInv_alloc_top : ⊢ fupd level.bound (level.dec top) NSet.univ NSet.univ (cellInv l) :=
+theorem cellInv_alloc_top : ⊢ level.fupdAt top NSet.univ NSet.univ (cellInv l) :=
   true_intro.trans ((Code.call (cellClaim l)).handle_alloc top NSet.univ)
 
 theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
@@ -129,7 +129,7 @@ theorem not_known_of_plain : ¬(plain (loadClaim l) ⊢ World.known (loadClaim l
   fun h => not_known_of_cellInv l ((plain_of_cellInv l).trans h)
 
 theorem known_of_cell : l ↦ hl_val(#0) ⊢ World.known (loadClaim l) := by
-  refine theory.known_of_plain fun G _ => ?_
+  refine theory.known_of_wp fun G _ => ?_
   iintro Hx
   iapply gwp_load $$ Hx
   iintro -

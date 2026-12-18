@@ -20,27 +20,25 @@ there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI
 
 universe u v
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r r' : I}
 
-open Formula.Notation
-
 /-! ## A level above a level -/
 
 /-- The level `L'` of the rank `r'` is above the level `L` at the knowledge `G₀`: `r < r'`, and
 the formulas of the ranks below `Rank.succ r` read as `L` reads them at `G₀`. -/
-structure Level.Above (L : Level S A B GF r) (G₀ : Know) (L' : Level S A B GF r') : Prop where
+structure Level.Above (L : Level S A B GF r) (G₀ : L.Know) (L' : Level S A B GF r') : Prop where
   /-- The rank above is higher. -/
   lt : r < r'
   /-- The formulas of the ranks below `Rank.succ r` read as `L` reads them at `G₀`. -/
   rest_equiv : ∀ s, s < Rank.succ r → ∀ x, L'.rest s x ⊣⊢ L.interp G₀ s x
 
 namespace Level.Above
-variable {L : Level S A B GF r} {G₀ : Know} {L' : Level S A B GF r'} (h : L.Above G₀ L')
+variable {L : Level S A B GF r} {G₀ : L.Know} {L' : Level S A B GF r'} (h : L.Above G₀ L')
 include h
 
 /-- The knowledge below fits at `Rank.succ r`: an ask of the rank `r` reads above as the
@@ -50,12 +48,12 @@ theorem fitsAll : FitsAll (Rank.succ r) G₀ := fun c =>
     BI.equiv_iff.2 (h.rest_equiv r (Rank.lt_succ r) (Form.ofClaim c))
   (heq.trans ((L.interp_self G₀ _).trans (L.eval_ofClaim G₀ c))) ▸ L'.fits_rest r _
 
-theorem fits_eval (x : Fm) : Fits r' (L.eval G₀ x) :=
+theorem fits_eval (x : L.Fm) : Fits r' (L.eval G₀ x) :=
   (L.fits_eval h.fitsAll x).mono (Rank.succ_le_iff.2 h.lt)
 
 /-- The bound and decoder of the level above, at every knowledge, extend those of the level below
 at `G₀`. -/
-theorem fupdLe [InvIn GF (Form S A)] (G : Claim S A (Carrier B GF r') → IProp I B GF) :
+theorem fupdLe [InvIn GF (Form S A)] (G : L'.Know) :
     FUpdLe L.bound (L.dec G₀) L'.bound (L'.dec G) :=
   fupdLe_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt h.lt)) fun s hs x =>
     have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) h.lt)
@@ -66,7 +64,7 @@ end Level.Above
 /-! ## The level above a level -/
 
 section Above
-variable (L : Level S A B GF r) (G₀ : Know) (hG₀ : FitsAll (Rank.succ r) G₀)
+variable (L : Level S A B GF r) (G₀ : L.Know) (hG₀ : FitsAll (Rank.succ r) G₀)
   (algs : (i : S.Slot) → Algebra S A B GF r' (S.part i))
 
 open Classical in

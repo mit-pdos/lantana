@@ -39,18 +39,12 @@ variable {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]
   [HeapIn Loc (Option Val) B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
   (L : Level S A B GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
 
-set_option hygiene false in
-/-- The local call claims of the rank `0`. -/
-local notation "CallClaim" =>
-  Args (calls Exp Val) (Carrier B GF (0 : Ordinal.{0}))
-    (Form S A (Carrier B GF (0 : Ordinal.{0})))
-
 /-- The code of a points-to `l ↦ v`: a native leaf. -/
 abbrev pt (l : Loc) (v : Val) : Code L :=
   Code.native iprop(l ↦ v) (fits_pointsTo 0 l (some v))
 
 /-- The claim of a task: the call `f #()` at the full mask, with the postcondition `True`. -/
-abbrev unitClaim (f : Val) (_ : Unit) : CallClaim :=
+abbrev unitClaim (f : Val) (_ : Unit) : L.Local (calls Exp Val) :=
   Code.callClaim (L := L) NSet.univ hl(v(&f) #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a

@@ -33,17 +33,14 @@ variable {Expr Val : Type} {S : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
   (L : Level S (callsOnly Expr Val) B GF r) (J : CallSpec B GF Expr Val)
 
-/-- The theory whose one validity is that of the calls against `J`. -/
+/-- The theory whose one validity is that of the calls against `J`: the theory of the family of
+that validity, which preserves fitting by the instances of the sums when `J` does. -/
 abbrev callsTheory : Theory L :=
-  Theory.single (callsValidity L J)
+  (Validities.single (callsValidity L J)).theory
 
+/-- The calls are installed in the theory of the calls alone. -/
 instance callsTheory_calls : Calls (callsTheory L J) J :=
   ⟨inferInstance⟩
-
-instance callsTheory_preservesFits {s : Ordinal.{0}} [ProgramRank B GF State Val s]
-    [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
-    (callsTheory L J).PreservesFits :=
-  Theory.single_preservesFits (callsValidity_preservesFits L J _)
 
 end CallsOnly
 
@@ -53,15 +50,12 @@ section View
 variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
   [∀ X, UCMRA (GF X)] {r : Ordinal.{0}}
 
-open Formula.Notation
-
 variable (L : Level S A B GF r) [FragmentIn (calls Expr Val) A] [Subsingleton A.Slot]
 
 /-- The call claims of an ask signature that holds the calls alone, as a family of claims over the
 local call claims: the decoder and the postconditions at the extension of its knowledge, the
 masks and the expressions of `callsClaims`. Reducible, as `callsClaims`. -/
-abbrev callsView : Claims B GF (Form S A) Expr Val
-    (Local (calls Expr Val)) where
+abbrev callsView : Claims B GF (Form S A) Expr Val (L.Local (calls Expr Val)) where
   dec H := L.dec (extendLocal H)
   mask a := callMask a
   expr a := callExpr a

@@ -16,29 +16,34 @@ part at the signatures `S A` (`Algebras`) and the validities of the fragments of
 whole node signature is the algebras of a level (`Level.ground`, `Level.above`), which installs
 each algebra of the family (`Level.ground_algebraIn`, `Level.above_algebraIn`, from `AlgebraOf`);
 a family of the whole ask signature is a theory (`Validities.theory`), which installs each
-validity of the family (`Validities.theory_validityIn`, from `ValidityOf`). A class of
-installation whose arguments instance search can find is an instance of the membership of the
-algebra or the validity that it wraps (`Handles.of_algebraIn`); one with an `outParam` takes a
-line per level (`Connectives`). A validity that preserves fitting with every injection
+validity of the family (`Validities.theory_validityIn`, from `ValidityOf`). The installation of a
+library whose arguments instance search finds is the membership of its algebra or its validity,
+by a reducible name (`Handles`, `Updates`); one with an `outParam` is a class that takes a line per
+level (`Connectives`). A validity that preserves fitting with every injection
 (`Validity.PreservesFitsAll`) declares so once, and the theory of a family of such validities
-preserves fitting (`Validities.theory_preservesFits`). The one-part case is the signature and the
-theory of `Model/Formula/Single.lean` (`Validities.theory_single`).
+preserves fitting (`Validities.theory_preservesFits`). The instances that close a class under the
+parts are named after the class and the part (`AlgebraOf.single`, `ValidityOf.left`,
+`Validities.PreservesFitsAll.sum`). The one-part case is the signature of
+`Model/Formula/Single.lean`, and the theory of one validity `V` is `(Validities.single V).theory`.
 
 A library also declares its algebra or its validity as the one of its fragment (`AlgebraFor`,
 `ValidityFor`), and the families of a signature are found from these declarations
 (`AlgebrasFor`, `ValiditiesFor`): the level and the theory that a client names by its signatures
 alone are `Level.declared` and `Theory.declared`. See `docs/two-foundations.md` §5.
 
+## Main definitions
+
+`Signature.sum`, `Algebras`, `Validities`, `Level.declared`, `Theory.declared`
+
 ## Main statements
 
-`Level.ground_algebraIn`, `Validities.theory_validityIn`, `Validities.theory_preservesFits`,
-`Validities.theory_single` -/
+`Level.ground_algebraIn`, `Validities.theory_validityIn`, `Validities.theory_preservesFits` -/
 
 @[expose] public section
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI
 
 universe u v x
 
@@ -106,7 +111,7 @@ class AlgebraOf (algs : Algebras S A B GF r P) [h : FragmentIn F P]
   agrees : cast (congrArg (Algebra S A B GF r) h.eq_part) alg = algs h.slot
 
 /-- The algebra of the part with one fragment is the algebra of the family. -/
-instance Algebras.single_algebraOf {alg : Algebra S A B GF r F} :
+instance AlgebraOf.single {alg : Algebra S A B GF r F} :
     AlgebraOf (Algebras.single alg) alg :=
   ⟨rfl⟩
 
@@ -167,7 +172,7 @@ class ValidityOf (vals : Validities L P) [h : FragmentIn F P] (V : Validity L F)
   agrees : cast (congrArg (Validity L) h.eq_part) V = vals h.slot
 
 /-- The validity of the part with one fragment is the validity of the family. -/
-instance Validities.single_validityOf {V : Validity L F} : ValidityOf (Validities.single V) V :=
+instance ValidityOf.single {V : Validity L F} : ValidityOf (Validities.single V) V :=
   ⟨rfl⟩
 
 /-- A validity of the family of the left part is the validity of the sum at its slot there. -/
@@ -186,11 +191,6 @@ instance Validities.theory_validityIn [FragmentIn F A] {vals : Validities L A} {
     [h : ValidityOf vals V] : ValidityIn vals.theory V :=
   ⟨h.agrees⟩
 
-/-- The theory of the family of one validity is the theory of that validity. -/
-theorem Validities.theory_single {L : Level S (Signature.single F) B GF r} (V : Validity L F) :
-    (Validities.single V).theory = Theory.single V :=
-  rfl
-
 /-! ### Preserving fitting -/
 
 /-- The validity `V` preserves fitting at `Rank.succ r` with every injection, as the validity of a
@@ -202,32 +202,33 @@ class Validity.PreservesFitsAll (V : Validity L F) : Prop where
 
 /-- Every validity of the family preserves fitting at `Rank.succ r` with every injection: with
 the injection of its slot in the whole ask signature in particular, which a part does not know. -/
-class Validities.PreservesFits (vals : Validities L P) : Prop where
+class Validities.PreservesFitsAll (vals : Validities L P) : Prop where
   /-- The validity at each slot preserves fitting with every injection. -/
-  validity_preservesFits : ∀ i ι, (vals i).PreservesFits ι
+  validity_preservesFitsAll : ∀ i, (vals i).PreservesFitsAll
 
 /-- The family of one validity that preserves fitting with every injection. -/
-instance Validities.single_preservesFits {V : Validity L F} [h : V.PreservesFitsAll] :
-    (Validities.single V).PreservesFits :=
-  ⟨fun _ => h.preservesFits⟩
+instance Validities.PreservesFitsAll.single {V : Validity L F} [h : V.PreservesFitsAll] :
+    (Validities.single V).PreservesFitsAll :=
+  ⟨fun _ => h⟩
 
 /-- The family of no validity. -/
-instance Validities.none_preservesFits : (Validities.none (L := L)).PreservesFits :=
+instance Validities.PreservesFitsAll.none : (Validities.none (L := L)).PreservesFitsAll :=
   ⟨nofun⟩
 
 /-- The family of a sum of parts, from the families of the parts. -/
-instance Validities.sum_preservesFits {vals₁ : Validities L P₁} {vals₂ : Validities L P₂}
-    [h₁ : vals₁.PreservesFits] [h₂ : vals₂.PreservesFits] : (vals₁.sum vals₂).PreservesFits :=
+instance Validities.PreservesFitsAll.sum {vals₁ : Validities L P₁} {vals₂ : Validities L P₂}
+    [h₁ : vals₁.PreservesFitsAll] [h₂ : vals₂.PreservesFitsAll] :
+    (vals₁.sum vals₂).PreservesFitsAll :=
   ⟨fun
-    | .inl i => h₁.validity_preservesFits i
-    | .inr i => h₂.validity_preservesFits i⟩
+    | .inl i => h₁.validity_preservesFitsAll i
+    | .inr i => h₂.validity_preservesFitsAll i⟩
 
 /-- The theory of a family whose validities preserve fitting preserves fitting: so instance search
 finds that what it knows fits at `Rank.succ r` (`Theory.fits_known`), and that its interpretation
 at what is known is stratified (`Theory.interp_known_stratified`). -/
-instance Validities.theory_preservesFits {vals : Validities L A} [h : vals.PreservesFits] :
+instance Validities.theory_preservesFits {vals : Validities L A} [h : vals.PreservesFitsAll] :
     vals.theory.PreservesFits :=
-  ⟨fun i => h.validity_preservesFits i _⟩
+  ⟨fun i => (h.validity_preservesFitsAll i).preservesFits _⟩
 
 end Validities
 
@@ -238,7 +239,9 @@ fragment (`ValidityFor`) once, at every signature and level where its statement 
 algebra and the validity are `outParam`s, so instance search writes the family of a signature
 into the level and the theory as a term of sums (`AlgebrasFor`, `ValiditiesFor`), at which the
 membership instances above find each algebra and each validity. A library whose validity depends
-on more than the level, the calls against an ambient call specification, declares none. -/
+on more than the level, the calls against an ambient call specification, declares none. The
+standard signatures of HeapLang (`heapSig`, `HeapLang/Sig/Standard.lean`) find the user's
+algebras and validities by `AlgebrasFor` and `ValiditiesFor`, and so by these declarations. -/
 
 section Declared
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}

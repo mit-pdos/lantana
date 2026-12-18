@@ -5,15 +5,15 @@
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
 # The package has eight parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
-# formula layer of Model/Formula/), the propositions of the program logic (IProp.lean, a layer of
-# one file: the tower's propositions at the ordinals), the program logic (ProgramLogic/, at those
-# propositions, up to the libraries of the calls and of the total calls of ProgramLogic/Formula/),
-# the libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the
-# stored masked updates, first-order ghost state and the heap, at the same propositions), the
-# instance (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
-# (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the imports of a
-# module of a dependency are read from its source under ../.lake/packages, and a module whose
-# source is not found there (Lean core, Std, ...) is a leaf.
+# formula layer of Model/Formula/ and its stored masked updates), the propositions of the program
+# logic (IProp.lean, a layer of one file: the tower's propositions at the ordinals), the program
+# logic (ProgramLogic/, at those propositions, up to the libraries of the calls and of the total
+# calls of ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or
+# ProgramLogic/ rests on (Lib/: first-order ghost state and the heap, at the same propositions),
+# the instance (HeapLang/), and the examples of the model (Examples/Model/) and of the program
+# logic (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the
+# imports of a module of a dependency are read from its source under ../.lake/packages, and a
+# module whose source is not found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
@@ -93,9 +93,9 @@ TABLE = {
     "ProgramLogic/Knowledge": (None, {"ProgramLogic/WeakestPre", "Model/Order",
                                       "Model/Knowledge", "Model/Combined"}),
     "ProgramLogic/Formula": (None, {"ProgramLogic/Knowledge", "Model/Formula"}),
-    "Lib": (None, {"IProp", "Model/Ghost", "Model/Formula"}),
+    "Lib": (None, {"IProp", "Model/Ghost"}),
     "Lib/Heap": (None, {"IProp", "Model/Ghost"}),
-    "HeapLang": (None, {"Lib", "Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Formula",
+    "HeapLang": (None, {"Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Formula",
                         "Model/Ghost", "Model/Inv", "Model/Formula"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),

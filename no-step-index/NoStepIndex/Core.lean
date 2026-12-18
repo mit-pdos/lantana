@@ -72,7 +72,7 @@ public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 -- validities, theories and the one knowledge of a theory, one fragment alone, sums of
 -- signatures, codes, the connectives, type codes, invariants and the fragment of their handles,
 -- propositions as codes and the reading of a code, replacement at the claims of one fragment, the
--- level above
+-- level above, the stored masked updates
 public import NoStepIndex.Model.Formula.Syntax
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Single
@@ -85,19 +85,21 @@ public import NoStepIndex.Model.Formula.Reading
 public import NoStepIndex.Model.Formula.ProofMode
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
--- The calls, the library of the claims about programs: its validity and rules, the calls alone as
--- a family of claims, replacement at the calls, the import of the call claims of a lower level;
+public import NoStepIndex.Model.Formula.Updates
+-- The weakest preconditions of a level at a knowledge, and the family of claims read there; the
+-- calls, the library of the claims about programs: its validity and rules, the calls alone as a
+-- family of claims, replacement at the calls, the import of the call claims of a lower level;
 -- the total calls, the library of the claims of total correctness about programs
+public import NoStepIndex.ProgramLogic.Formula.WeakestPre
 public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone
 public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
 -- The libraries on the theory, which no theorem of the model or of the program logic rests on:
--- the stored masked updates, a library of claims with no language; the heap, its algebra, its
--- interface, its model by ownership of the algebra and its model in the tower; Iris's ghost state
--- in the base: tokens, ghost variables, ghost maps, monotone natural numbers
-public import NoStepIndex.Lib.Update
+-- the heap, its algebra, its interface, its model by ownership of the algebra and its model in
+-- the tower; Iris's ghost state in the base: tokens, ghost variables, ghost maps, monotone natural
+-- numbers
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Lib.Token

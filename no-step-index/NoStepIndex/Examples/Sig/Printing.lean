@@ -12,9 +12,9 @@ The forms of `HeapLang/Sig/Notation.lean` as they print (`HeapLang/Sig/Printing.
 `HeapLang/Sig/Triple.lean`): written, and in the spellings of the model that the rules and the
 tactics leave (`fupd`, `pwp`, `gwp`, `twp`, `Code.handle`, `Theory.known`); the error of a form
 whose signature is not determined; the statements of the tests of `Examples/Sig/`; the goals
-after Iris-Lean's tactics and the `wp_` tactics, `iinv` at a code variable and at a concrete code
-built from abbreviations, which gives the reading of the code. Each output is pinned by
-`#guard_msgs`.
+after Iris-Lean's tactics and those of HeapLang (`HeapLang/Tactics.lean`), `iinv` at a code
+variable and at a concrete code built from abbreviations, which gives the reading of the code.
+Each output is pinned by `#guard_msgs`.
 
 ## Main statements
 None: the file is a test. -/

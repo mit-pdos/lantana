@@ -31,28 +31,24 @@ abbrev truth : Fragment.{x} := ⟨TruthOp, fun _ _ => PUnit⟩
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 
-open Formula.Notation
-
 /-- The validity of the claims that a formula is true: valid at a knowledge where the formula
 reads. The injection is not used. -/
 def truthValidity (L : Level S A B GF r) : Validity L truth where
   valid _ G a := L.eval G (a.kids ⟨⟩)
 
 /-- The validity preserves fitting at `Rank.succ r`, with every injection: the reading does. -/
-theorem truthValidity_preservesFits (L : Level S A B GF r) (ι : Local truth → Cl) :
+theorem truthValidity_preservesFits (L : Level S A B GF r) (ι : L.Local truth → L.Claim) :
     (truthValidity L).PreservesFits ι :=
   fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
 
-/-- The claims that a formula is true are installed in the theory `T`. -/
-class Truth {L : Level S A B GF r} (T : Theory L) [FragmentIn truth A] : Prop where
-  /-- The validity is installed in the theory. -/
-  installed : ValidityIn T (truthValidity L)
-
-attribute [instance] Truth.installed
+/-- The claims that a formula is true are installed in the theory `T`: a reducible name of the
+membership of their validity. -/
+abbrev Truth {L : Level S A B GF r} (T : Theory L) [FragmentIn truth A] : Prop :=
+  ValidityIn T (truthValidity L)
 
 /-- The local claim that the code `p` is true: the claim keeps the formula, the code its
 meaning. -/
-abbrev truthClaim {L : Level S A B GF r} (p : Code L) : Local truth := ⟨.truth, fun _ => p.form⟩
+abbrev truthClaim {L : Level S A B GF r} (p : Code L) : L.Local truth := ⟨.truth, fun _ => p.form⟩
 
 /-- The code of the claim that the code `p` is true. -/
 abbrev truthCode {L : Level S A B GF r} [FragmentIn truth A] (p : Code L) : Code L :=
