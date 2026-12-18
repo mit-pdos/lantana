@@ -39,18 +39,8 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package and runs the checks below; it
-ends with `all checks passed`.
-
-| Step | What it establishes |
-|---|---|
-| `lake build` | everything compiles, with no warning and no `sorry`, so with no finding of the linters that `lakefile.toml` switches on |
-| `scripts/check-layers.py` | the layering, the foundation of each directory and of each listed module (R6), the two root files (R7), and the module form of every file (R8) |
-| `scripts/check-citations.py` | the declarations and the paths cited in the comments, in the README, in the two documents and in this guide exist |
-| `scripts/check-guide.py` | this guide lists every file once, after the files it imports, with its length (`--fix` rewrites the numbers) |
-| `scripts/LintAll.lean` | Batteries' linters: six findings, all intended: an instance argument `HasRank P r` that only fixes a rank (`invP`, `Ghost.Saved.AuthPtr.mpropAuth`, `Ghost.Saved.AuthPtr.mprop`), and an installation of the calls or of the stored updates (`Formula.Calls`, `Formula.Updates`) that only fixes the mask map and the ambient call specification (`Formula.Theory.wpAt`, `Formula.Theory.fupdAt`, `Formula.Theory.knownRuns`) |
-| `scripts/Axioms.lean` | no axiom is declared, and no declaration of the package depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`; it counts the 35 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 76 main theorems (`mainTheorems`, the list of the README) |
-| `scripts/naming-lint.sh` | the names follow the conventions, but for the findings of `scripts/naming-allow.txt`, each with its reason, and no declaration name contains a part of `scripts/naming-dropped.txt`, a word the terminology does not use |
+From `no-step-index/`, `scripts/check-all.sh` runs the checks that the README lists under "How to
+check"; it ends with `all checks passed`.
 
 ## 1. The model
 

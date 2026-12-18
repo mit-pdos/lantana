@@ -409,14 +409,14 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the four documents of "Where to read" exists;
 4. the review guide lists every file once, after the files it imports, with its length
-   (`scripts/check-guide.py`);
+   (`scripts/check-guide.py`, whose option `--fix` rewrites the lengths);
 5. Batteries' linters report exactly the findings listed in `scripts/LintAll.lean`;
 6. no axiom is declared, nothing uses `sorry`, and no declaration of the package depends on an
    axiom other than `propext`, `Classical.choice`, `Quot.sound` (`scripts/Axioms.lean`), whose
    main theorems are those of this file;
 7. the naming lint reports exactly the findings of `scripts/naming-allow.txt`, each with its
-   reason, and no declaration name contains a part of `scripts/naming-dropped.txt`
-   (`scripts/naming-lint.sh`).
+   reason, and no declaration name contains a part of `scripts/naming-dropped.txt`, a word that
+   the terminology does not use (`scripts/naming-lint.sh`);
 8. the proofs of the design of total correctness against a call specification
    (`docs/total-correctness-calls.md`), in `../docs/total-correctness-calls/TotalCalls.lean`, a
    file outside the library, elaborate against the built package with no error and no warning,
