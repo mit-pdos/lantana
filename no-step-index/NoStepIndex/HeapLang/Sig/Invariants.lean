@@ -3,7 +3,7 @@ module
 public import NoStepIndex.HeapLang.Sig.Basic
 public import NoStepIndex.Model.Inv.Namespaces
 
-/-! # The invariants and the saved propositions of a signature
+/-! # The invariants, saved propositions and stored updates of a signature
 
 One invariant word: `S.inv N p`, the invariant of the code `p : S.Code` in the namespace `N`. A
 proposition `P : S.iProp` with a rank at most the signature's (every finite rank, `ω`) is a code,
@@ -23,11 +23,13 @@ invariant through its code, `Code.inv p ↑N`, whose node is the handles' (`Sig.
 body `S.inv N (p.inv ↑N')` opens to `p.handle ↑N'`, which is `S.inv N' p`.
 
 A saved proposition of a signature, `S.savedProp G γ P`, is the model's (`savedProp`) at the
-interpretation of the labels at `G` and the rank of the signature; it is allocated for the meaning
-of every code (`Sig.savedProp_alloc`), and agrees by the model's rule (`savedProp_agree`).
+interpretation of the labels at `G` and the rank of the signature; it is allocated for the reading
+of every code (`Sig.savedProp_alloc`), and agrees by the model's rule (`savedProp_agree`). The
+stored update of a code (`Lib/Update.lean`) is introduced and run with the reading of the code at
+the signature's masked update (`Sig.storedUpdate_intro`, `Sig.storedUpdate_elim`).
 
 ## Main statements
-`Sig.inv`, `Sig.inv_alloc`, `Sig.inv_acc`, `Sig.savedProp_alloc` -/
+`Sig.inv`, `Sig.inv_alloc`, `Sig.inv_acc`, `Sig.savedProp_alloc`, `Sig.storedUpdate_elim` -/
 
 @[expose] public noncomputable section
 
@@ -87,6 +89,21 @@ abbrev savedProp (S : Sig) (G : S.Know) (γ : GName) (P : S.iProp) : S.iProp :=
 theorem savedProp_alloc (p : S.Code) [h : p.Reads P] :
     ⊢ |==> ∃ γ, S.savedProp G γ (P G) :=
   NoStepIndex.savedProp_alloc ⟨p.form, by rw [S.level.interp_self G p.form, p.read G, h.pred_eq]⟩
+
+/-! ## Stored updates -/
+
+/-- Introduction: the stored update from `E₁` to `E₂` of the code `p` is known from `Q` when, at
+every generated knowledge `G`, the masked update of the reading of `p` at `G` holds. -/
+theorem storedUpdate_intro {Q : S.iProp} {E₁ E₂ : NSet Name} (p : S.Code) [h : p.Reads P]
+    (hQ : ∀ G, S.theory.Generated G → Q ⊢ S.fupdAt G E₁ E₂ (P G)) :
+    Q ⊢ S.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) :=
+  S.theory.storedUpdate_intro fun G hG => h.pred_eq ▸ hQ G hG
+
+/-- Elimination: a known stored update runs at what is known, from its initial mask to its final
+mask, with the reading of its code. -/
+theorem storedUpdate_elim (E₁ E₂ : NSet Name) (p : S.Code) [h : p.Reads P] :
+    S.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) ⊢ S.fupd E₁ E₂ (P S.known) :=
+  h.pred_eq ▸ S.theory.storedUpdate_elim E₁ E₂ p
 
 end Sig
 

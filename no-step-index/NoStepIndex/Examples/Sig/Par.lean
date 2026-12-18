@@ -75,6 +75,18 @@ theorem par_wp : ⊢ S.wp ⊤ par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_v
     · exact Or.inl rfl
     · exact Or.inr rfl
 
+/-- The invariant of the cell allocated open: the namespace is taken from the mask until the
+body closes it. -/
+example (l : Loc) : l ↦# (0 : Int) ⊢ S.fupd ⊤ ⊤ (S.inv parN ↑(parBody (S := S) l)) := by
+  iintro Hl
+  imod Sig.inv_alloc_open parN ↑(parBody (S := S) l) with ⟨#Hinv, Hclose⟩
+  imod Hclose $$ [Hl]
+  · iexists 0
+    iframe Hl
+    ipureintro; exact Or.inl rfl
+  imodintro
+  iexact Hinv
+
 /-- At every signature, `par` is safe from every state and returns `0` or `1`. -/
 theorem par_adequate (S : Sig) (σ : State) :
     Adequate par σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=

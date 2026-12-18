@@ -38,7 +38,11 @@ The words of a signature are abbreviations of the model's and the program logic'
 its parameters, each with one unfolding: `S.iProp`, `S.Fm`, `S.Claim`, `S.Know`, `S.Code`,
 `S.bound`, `S.known`, the masked update `S.fupdAt G E₁ E₂ P` at a knowledge and `S.fupd E₁ E₂ P`
 at what is known, the weakest preconditions `S.gwpAt G J r g E e Φ`, `S.wpAt G J E e Φ`,
-`S.wp E e Φ` (at what is known, against no call), `S.twpAt G E e Φ` and `S.twp E e Φ`.
+`S.wp E e Φ` (at what is known, against no call), `S.twpAt G E e Φ` and `S.twp E e Φ`. The
+updates and weakest preconditions unfold to `fupd`, `gwp`, `pwp` and `twp` at `S.bound` and
+`S.level.dec G`, so that a goal stated with them shows `S.bound` and `S.known`; they are those of
+the theory's words (`Theory.fupdAt`, `Theory.wp`, `Model/Formula/Theory.lean`,
+`ProgramLogic/Formula/Calls.lean`) by unfolding, and every rule of either applies to both.
 The bound of every signature contains `ω`, so every finite rank (`RankIn.of_omega`): a library at
 a variable signature writes no hypothesis on a finite rank.
 
@@ -141,16 +145,14 @@ end Parts
 
 /-- The algebras of the standard nodes at the rank `r`: the handles and the connectives. -/
 abbrev stdAlgebras {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
-    [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] [FragmentIn handles.{1} S]
-    [FragmentIn (connectives El) S] (r : Ordinal.{0}) : Algebras S A B GF r stdNodes :=
+    [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] (r : Ordinal.{0}) : Algebras S A B GF r stdNodes :=
   (Algebras.single handlesAlgebra).sum (.single (connectivesAlgebra El))
 
 /-- The validities of the standard asks at the level `L`: the calls against no call
 specification, the total calls and the stored updates. -/
 abbrev stdValidities {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{0}}
-    (L : Level S A B GF r) [FragmentIn (calls Exp Val) A] [FragmentIn (totalCalls Exp Val) A]
-    [FragmentIn updates A] : Validities L stdAsks :=
+    (L : Level S A B GF r) : Validities L stdAsks :=
   (Validities.single (callsValidity L ∅)).sum
     ((Validities.single (totalCallsValidity (Expr := Exp) L)).sum (.single (updatesValidity L)))
 
