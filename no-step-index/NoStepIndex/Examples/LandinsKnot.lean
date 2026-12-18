@@ -53,11 +53,6 @@ abbrev natPre (v : Val) : S.Code :=
 abbrev factPost (u v : Val) : S.Code :=
   code(⌜∀ n : Nat, v = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝)
 
-/-- Two natural numbers whose values are equal are equal. -/
-theorem eq_of_val_eq {m n : Nat} (h : hl_val(#(m : Int)) = hl_val(#(n : Int))) : m = n := by
-  simp at h
-  omega
-
 /-- The functional computes the factorial at a natural number from a function of which the
 knowledge `G` holds the claims at every argument. -/
 theorem factF_spec {G : S.Know} (f v : Val) :
@@ -76,7 +71,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl := eq_of_val_eq hm
+    obtain rfl : 0 = m := by simp at hm; omega
     rfl
   | succ k =>
     have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
@@ -94,7 +89,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl := eq_of_val_eq hm
+    obtain rfl : k + 1 = m := by simp at hm; omega
     rw [factorial, Int.natCast_mul]
 
 /-- The knot of the functional, at `5`. -/
@@ -140,7 +135,7 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl := eq_of_val_eq hm
+    obtain rfl : 0 = m := by simp at hm; omega
     rfl
   | succ k =>
     have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
@@ -151,7 +146,7 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     isimp only [hdec]
     wp_apply Hf with %u %hu
     · ipureintro
-      show (k : Int).toNat < ((k + 1 : Nat) : Int).toNat
+      change (k : Int).toNat < ((k + 1 : Nat) : Int).toNat
       omega
     · ipureintro
       exact ⟨k, rfl⟩
@@ -160,7 +155,7 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl := eq_of_val_eq hm
+    obtain rfl : k + 1 = m := by simp at hm; omega
     rw [factorial, Int.natCast_mul]
 
 /-- The knot computes the factorial and terminates. -/

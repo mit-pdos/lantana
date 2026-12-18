@@ -139,6 +139,11 @@ def delabTripleBody (bound : Array Expr) : Delab := do
     let named := bound.size + 2 == n
     guard (named || bound.size + 1 == n)
     guard (W.getAppArgs.extract (if named then 2 else 1) n == bound)
+    -- a knowledge the triple quantifies over is not printed, so its precondition and
+    -- postcondition do not mention it: one that does is printed at the knowledge it names
+    unless named do
+      let G := W.getArg! 1
+      guard (!(B.getArg! 2).containsFVar G.fvarId! && !(C.getArg! 2).containsFVar G.fvarId!)
     let G? ← if named then some <$> withNaryArg 3 (withNaryArg 3 (withNaryArg 1 delab))
       else pure none
     let P ← unpackIprop (← withNaryArg 2 delab)

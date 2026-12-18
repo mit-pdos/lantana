@@ -45,7 +45,7 @@ proposition equal to it at every knowledge with the same formula, and so the sam
 library whose handle Iris converts by `inv_iff`, as the lock's `is_lock_iff` changes its
 resource, keeps the code it was made with here, and a user converts what its rules give and take:
 taking the lock gives what its code means, which the user turns into what they need, and back
-before giving the lock back (`Examples/Sig/SpinLock.lean`).
+before giving the lock back (`Examples/Sig/Lock.lean`).
 
 An invariant whose body mentions its own name, as a body that stores an update at the mask
 `E \ {i}` of the name `i` it is allocated at, so that it opens every invariant but its own, is

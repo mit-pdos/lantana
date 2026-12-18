@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Lib.SpinLock
+public import NoStepIndex.HeapLang.Lib.LandinsKnot
 
 /-! # Codes written as propositions, pinned
 
@@ -8,13 +9,17 @@ The notation `code(…)` (`Model/Formula/Notation.lean`) at a variable signature
 constructor of codes it gives, by an equality of terms (`#guard_expr … =ₛ …`); the codes as they
 print; what each form means, found by instance search (`Code.Means`), under binders too; the
 invariant `inv N P`, which reads its argument as a code, and the allocation of an invariant whose
-code is written `code(…)`. The spin lock's invariant and Landin's knot's, written once, as
-abbreviations and in place, with their meanings found and one `iinv` on each, which gives the
-proposition as written (the bound variables of its binders named `x`, by the instances). The
+code is written `code(…)`. The invariants of the libraries, written once as abbreviations: the
+spin lock's, also in place, and Landin's knot's, with their meanings found and one `iinv` on
+each, which gives the proposition as written (the bound variables of its binders named `x`, by
+the instances). The
 refusals are pinned by their messages: a proposition with no rank, one whose rank is not in the
 bound (a handle), a code under a connective that codes do not have, a leaf that is neither a code
 nor a proposition, a form whose type of codes is not known or is not one, data in a universe the
-level does not quantify over, and a proposition given to a rule that takes a code.
+level does not quantify over, a proposition given to a rule that takes a code, in a term and in
+a tactic proof, and the refusals of the coercion of a proposition to a code (`↑P`). The codes
+that `code(…)` does not write are pinned with their meanings too: the default, which means the
+predicate of the code, a native code, and the quantifiers over the carrier.
 
 ## Main statements
 None: the file is a test. -/
@@ -212,6 +217,36 @@ info: inferInstance : code(∃ v, if v = hl_val(#0) then l ↦ v else p).Means f
 #guard_msgs (whitespace := lax) in
 #check (inferInstance : (code(∃ v : Val, if v = hl_val(#0) then l ↦ v else p) : S.Code).Means _)
 
+-- The codes that `code(…)` does not write: one with no other instance, which means its predicate
+-- (the default); a native code of a proposition that fits at the rank of the signature; the
+-- quantifiers over the carrier, whose body means a family of propositions.
+variable (x : S.level.Fm) in
+/--
+info: inferInstance : (Code.ofForm x).Means (Code.ofForm x).pred
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (Code.ofForm x : S.Code).Means _)
+variable (y : Carrier S.Base S.GF S.rank) in
+/--
+info: inferInstance : (Code.native (lift S.rank y) ⋯).Means fun x => lift S.rank y
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (Code.native (L := S.level) (lift S.rank y) (fits_lift S.rank y)).Means _)
+/--
+info: inferInstance : code(∀ y : Ty.carrier, Code.native (lift S.rank y) ⋯).Means fun G =>
+  iprop(∀ x, (Code.native (lift S.rank x) ⋯).pred G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (Code.forall (L := S.level) .carrier fun y =>
+  Code.native (lift S.rank y) (fits_lift S.rank y)).Means _)
+/--
+info: inferInstance : code(∃ y : Ty.carrier, Code.native (lift S.rank y) ⋯).Means fun G =>
+  iprop(∃ x, (Code.native (lift S.rank x) ⋯).pred G)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (Code.exists (L := S.level) .carrier fun y =>
+  Code.native (lift S.rank y) (fits_lift S.rank y)).Means _)
+
 /-- The native code under an abbreviation (`Code.Means.ofProp`). -/
 abbrev pointsToZero (l : Loc) : S.Code := ↑(l ↦ hl_val(#0))
 
@@ -230,11 +265,10 @@ end Meanings
 
 section Lock
 variable {S : Sig} [Component (GenMap TokenR) S.Base]
-open HeapLang.SpinLock (locked spinLockN)
+open HeapLang.SpinLock (locked spinLockN lockInv)
 
-/-- The body of the spin lock's invariant, written once. -/
-abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
-  code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
+-- The body of the spin lock's invariant is the library's abbreviation
+-- (`HeapLang/Lib/SpinLock.lean`), `code(l ↦ #true ∨ l ↦ #false ∗ locked γ ∗ R)`.
 
 /-- The handle of the lock, with the invariant written in place. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
@@ -341,52 +375,45 @@ end Lock
 /-! ## Landin's knot's invariant -/
 
 section Knot
-variable {S : Sig} {α : Type} (arg : α → Val)
+variable {S : Sig} (p : Val → S.Code) (q : Val → Val → S.Code) (l : Loc)
+open HeapLang.LandinsKnot (knotInv landinN)
 
-/-- The namespace of the knot's invariant. -/
-abbrev knotN : Namespace := nroot.@"knot"
-
-/-- The body of the knot's invariant, written once: the cell holds a function whose calls on each
-argument are known to end in `Q`. The binders over data have no universe written. -/
-abbrev knotInv (Q : α → Val → S.Code) (l : Loc) : S.Code :=
-  code(∃ f : Val, l ↦ f ∗ □ ∀ a : α, known(WP hl(v(&f) v(&(arg a))) {{ v, Q a v }}))
-
--- The meaning of the abbreviation, found, its bound variables named by the instances.
-variable (Q : α → Val → S.Code) (l : Loc) in
+-- The library's body of the invariant (`HeapLang/Lib/LandinsKnot.lean`), written once: the cell
+-- holds a function with its known triple claims at every argument. Its meaning, found, its bound
+-- variables named by the instances.
 /--
-info: inferInstance : Code.Means (knotInv arg Q l) fun G =>
-  iprop(∃ x, l ↦ x ∗ □ ∀ x_1, known[G](WP hl(v(&x) v(&(arg x_1))) {{ v, Q x_1 v }}))
+info: inferInstance : Code.Means (knotInv p q l) fun G =>
+  iprop(∃ x, l ↦ x ∗ □ ∀ x_1, known[G]({{ p x_1 }} hl(v(&x) v(&x_1)) {{ u, q u x_1 }}))
 -/
 #guard_msgs (whitespace := lax) in
-#check (inferInstance : (knotInv arg Q l).Means _)
+#check (inferInstance : (knotInv p q l).Means _)
 
 /-- The abbreviation is the code written with the constructors. -/
-example (Q : α → Val → S.Code) (l : Loc) :
-    knotInv arg Q l = Code.existsData fun f : Val => Code.sep ↑(l ↦ f)
-      (Code.box (Code.forallData fun a : α =>
-        known(WP hl(v(&f) v(&(arg a))) {{ v, Q a v }}))) :=
+example :
+    knotInv p q l = Code.existsData fun f : Val => Code.sep ↑(l ↦ f)
+      (Code.box (Code.forallData fun v : Val =>
+        known({{ p v }} hl(v(&f) v(&v)) {{ u, q u v }}))) :=
   rfl
 
 -- `iinv` gives what the code means: the proposition as written, its bound variables named by the
 -- instances of the meaning of the binders (`x`), which instance search introduces.
 /--
 trace: S : Sig
-α : Type
-arg : α → Val
-Q : α → Val → S.Code
+p : Val → S.Code
+q : Val → Val → S.Code
 l : Loc
 ✝ : Unit
 f : Val
-⊢
-  □H : inv knotN (knotInv arg Q l)
+⊢ 
+  □H : inv landinN (knotInv p q l)
   ∗Hl : l ↦ f
-  □Hf : ∀ x, known(WP hl(v(&f) v(&(arg x))) {{ v, Q x v }})
-  ∗Hclose : (∃ x, l ↦ x ∗ □ ∀ x_1, known(WP hl(v(&x) v(&(arg x_1))) {{ v, Q x_1 v }}))
-    ={⊤ \ ↑knotN,⊤}=∗ emp
-  ⊢ |={⊤ \ ↑knotN,⊤}=> True
+  □Hf : ∀ x, known({{ p x }} hl(v(&f) v(&x)) {{ u, q u x }})
+  ∗Hclose : (∃ x, l ↦ x ∗ □ ∀ x_1, known({{ p x_1 }} hl(v(&x) v(&x_1)) {{ u, q u x_1 }}))
+    ={⊤ \ ↑landinN,⊤}=∗ emp
+  ⊢ |={⊤ \ ↑landinN,⊤}=> True
 -/
 #guard_msgs (whitespace := lax) in
-example (Q : α → Val → S.Code) (l : Loc) : inv knotN (knotInv arg Q l) ⊢ |={⊤}=> True := by
+example : inv landinN (knotInv p q l) ⊢ |={⊤}=> True := by
   iintro #H
   iinv H with ⟨%f, Hl, #Hf⟩ Hclose
   trace_state
@@ -511,6 +538,60 @@ set_option pp.mvars false in
 example : True := by
   have := Sig.inv_alloc N (l ↦ hl_val(#0))
   trivial
+
+-- The same proposition in a tactic proof: the update to open is not found, and the code is
+-- written `code(…)` (or `↑(…)`).
+/--
+error: icases: IntoWand type class synthesis failed with iprop(?_ ?_ ={?_}=∗[?_] inv N ?_) and l ↦
+  hl_val(#0)
+-/
+#guard_msgs (whitespace := lax) in
+set_option pp.mvars false in
+example : (l ↦ hl_val(#0) : S.iProp) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0)) := by
+  iintro Hl
+  imod Sig.inv_alloc N (l ↦ hl_val(#0)) $$ Hl with #Hinv
+  iexact Hinv
+
+/-! ### The refusals of the coercion
+
+The coercion of a proposition to a code, `↑P` (`Code.coeDep_ofProp`), takes a proposition whose
+rank the bound of the signature contains. -/
+
+-- A handle has the rank above the signature's, which its bound does not contain.
+/--
+error: failed to synthesize instance of type class
+  RankIn (Rank.succ S.rank) S.bound
+Hint: Type class instance resolution failures can be inspected with the `set_option
+  trace.Meta.synthInstance true` command.
+-/
+#guard_msgs (whitespace := lax) in
+example : S.Code := ↑(inv N p : S.iProp)
+
+-- A proposition of no known rank.
+/--
+error: failed to synthesize instance of type class
+  HasRank B ?m.19
+Hint: Type class instance resolution failures can be inspected with the `set_option
+  trace.Meta.synthInstance true` command.
+-/
+#guard_msgs (whitespace := lax) in
+example (B : S.iProp) : S.Code := ↑B
+
+-- A proposition whose type is not yet the signature's: the coercion is not tried, and the
+-- proposition is given its type first, `(iprop(…) : S.iProp)`.
+/--
+error: Type mismatch
+  l ↦ hl_val(#0)
+has type
+  iProp ?m.9 ?m.11
+but is expected to have type
+  S.Code
+-/
+#guard_msgs in
+example : S.Code := iprop(l ↦ hl_val(#0))
+
+/-- With its type given, it is coerced. -/
+example : S.Code := (iprop(l ↦ hl_val(#0)) : S.iProp)
 
 end Refusals
 

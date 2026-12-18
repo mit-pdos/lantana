@@ -32,7 +32,6 @@ open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
-open Formula
 open scoped Sig
 open HeapLang (Lock)
 
@@ -103,11 +102,11 @@ theorem counterClient_spec [L : Lock S] :
 
 /-- The claim that the callback `f` runs from the full mask. -/
 abbrev runs (f : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) #()) fun _ => ↑iprop(True)
+  S.callClaim ⊤ hl(v(&f) #()) fun _ => code(True)
 
 /-- The body of the lock: the cell `c` holds a callback `f` of which it is known that it runs. -/
 abbrev callbackCode (c : Loc) : S.Code :=
-  Code.existsData.{0} fun f : Val => Code.sep ↑(c ↦ f) known(runs f)
+  code(∃ f : Val, c ↦ f ∗ known(runs f))
 
 /-- A callback that does nothing. -/
 def idle : Val := hl_val(λ _, #())
