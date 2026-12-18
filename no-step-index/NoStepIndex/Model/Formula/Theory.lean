@@ -17,7 +17,9 @@ claims of an installed validity follow: introduction, coinduction and use at wha
 (`Theory.known_inject_cofix_map`, `Theory.known_inject_elim`). Preserving fitting is a separate
 property (`Validity.PreservesFits`, `Theory.PreservesFits`): when every validity of a theory
 preserves fitting at `Rank.succ r`, what is known fits there (`Theory.fits_known`), and the
-interpretation at what is known is stratified. See `docs/two-foundations.md` §5.
+interpretation at what is known is stratified. The masked update of a theory at a knowledge is
+under the bound of its level, at the decoder at that knowledge (`Theory.fupdAt`): the word in
+which the libraries of claims state their rules. See `docs/two-foundations.md` §5.
 
 ## Main statements
 
@@ -214,6 +216,15 @@ instance Theory.interp_known_stratified : Stratified (L.interp T.known) :=
   L.stratified T.fits_known
 
 end PreservesFits
+
+/-! ## The masked update at a knowledge -/
+
+/-- The masked update of a theory at the knowledge `G`: under the bound of its level, at the
+decoder at `G`, from the mask `E₁` to the mask `E₂`. It depends on the level alone; it is named
+after the theory, whose rules it states. -/
+abbrev Theory.fupdAt [InvIn GF (Form S A)] (_ : Theory L) (G : Know) (E₁ E₂ : NSet Name)
+    (P : IProp I B GF) : IProp I B GF :=
+  fupd L.bound (L.dec G) E₁ E₂ P
 
 end Formula
 end NoStepIndex

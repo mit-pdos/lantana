@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Formula.Code
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
@@ -13,18 +13,31 @@ the rules for clients are stated; a mask is a set of names. The validity of the 
 call claims at a knowledge `G`: they are a family of claims of `ProgramLogic/Knowledge/Claims.lean`
 (`callsClaims`) whose decoder and postconditions are read at the whole of `G`, and a call claim is
 valid at `G` when it is valid in that family under the bound of the level (`callsValidity`,
-`Theory.valid_call`). Where it is installed (`Calls`), a theory has a weakest precondition at a
-knowledge and at what is known (`Theory.wpAt`, `Theory.wp`), under the bound of its level, at a
-mask. Adequacy applies to it as it is, at the full mask `NSet.univ` with no ambient call, and it
-holds under every larger bound (`pwp_mono_bound`, `ProgramLogic/WeakestPre/Simulation.lean`). The
-call part of what is known is consistent for the family frozen at it
-(`Theory.callsClaims_consistent`), so a known call runs as a plain weakest precondition against
-the ambient call specification alone, and no second knowledge is constructed. See
+`Theory.valid_call`); it preserves fitting with every injection. A theory has the weakest
+preconditions of its level at a knowledge: under the bound of the level, at the decoder at that
+knowledge (`Theory.gwpAt`, `Theory.twpAt`, beside the masked update `Theory.fupdAt`). Where the
+calls are installed (`Calls`), it has a weakest precondition at a knowledge and at what is known
+against the ambient call specification (`Theory.wpAt`, `Theory.wp`), at a mask. Adequacy applies
+to it as it is, at the full mask `NSet.univ` with no ambient call, and it holds under every larger
+bound (`pwp_mono_bound`, `ProgramLogic/WeakestPre/Simulation.lean`). The call part of what is known
+is consistent for the family frozen at it (`Theory.callsClaims_consistent`), so a known call runs
+as a plain weakest precondition against the ambient call specification alone, what is known closes
+its licence (`Theory.wp_close`), and no second knowledge is constructed.
+
+A specification of a library below, by triples over tokens, is in the licence of a knowledge when
+its calls are runs of call claims of that knowledge (`triples_le_callsRelative`), and in the runs
+of the claims known in the theory (`Theory.knownRuns`) when they are runs of known claims
+(`Theory.triples_le_knownRuns`). One rule gives the validity at a generated knowledge from a
+weakest precondition under a bound and a decoder that the level's extend, whose calls are calls
+of the ambient specification or runs of known claims (`Theory.Generated.valid_of_fupdLe`); the
+introductions from another bound and decoder (`Theory.known_of_fupdLe`) and from runs of known
+claims of the same theory (`Theory.known_of_knownRuns`) are its cases. See
 `docs/two-foundations.md` §5.
 
 ## Main statements
 
-`Theory.known_plain`, `Theory.known_wp` -/
+`Theory.known_plain`, `Theory.known_wp`, `Theory.Generated.valid_of_fupdLe`,
+`Theory.known_of_knownRuns` -/
 
 @[expose] public noncomputable section
 
@@ -132,6 +145,44 @@ abbrev callsRelative (J : CallSpec B GF Expr Val) (G : Cl → iProp B GF) :
     CallSpec B GF Expr Val :=
   callsLicence L G ∪ J
 
+variable {L} {G : Cl → iProp B GF} {α : Type _} {e : α → Expr} {E : α → NSet Name}
+  {Φ : α → Val → iProp B GF}
+
+omit [ProgramG B GF State Val] in
+/-- A call specification by triples whose call at `i` is a run of the call claim `ι i` from its
+token: of its expression, at a mask that contains its mask, with a postcondition that its
+postcondition read at `G` gives. It is in the family over the tokens of the runs of the call
+claims at `G`. -/
+theorem triples_le_family_runOne {tok : Local (calls Expr Val) → iProp B GF}
+    (ι : α → Local (calls Expr Val)) (he : ∀ i, callExpr (ι i) = e i)
+    (hE : ∀ i, callMask (ι i) ⊆ E i) (hΦ : ∀ i v, L.eval G (callPost (ι i) v) ⊢ Φ i v) :
+    CallSpec.triples (fun i => tok (ι i)) e E Φ ≤
+      CallSpec.family tok ((callsClaims L G).runOne fun a => G (Claim.inject a)) := by
+  intro W E' e' Q
+  rw [Claims.family_runOne_spec]
+  iintro ⟨%i, Htok, %h, HQ⟩
+  obtain ⟨rfl, hE', hv⟩ := h
+  iexists ι i
+  iframe Htok
+  isplitr
+  · ipureintro
+    exact ⟨he i, subset_trans (hE i) hE', hv⟩
+  · iintro %v Hv
+    iapply HQ
+    iapply hΦ i v
+    iexact Hv
+
+omit [ProgramG B GF State Val] in
+/-- A call specification by triples whose call at `i` is a run of the call claim `ι i` of `G` is
+in the call specification relative to `G`: a specification of a library below, stated over
+tokens, holds with the claims of `G` as the tokens, where a claim is introduced. -/
+theorem triples_le_callsRelative {J : CallSpec B GF Expr Val} (ι : α → Local (calls Expr Val))
+    (he : ∀ i, callExpr (ι i) = e i) (hE : ∀ i, callMask (ι i) ⊆ E i)
+    (hΦ : ∀ i v, L.eval G (callPost (ι i) v) ⊢ Φ i v) :
+    CallSpec.triples (fun i => G (Claim.inject (ι i))) e E Φ ≤ callsRelative L J G :=
+  CallSpec.le_trans (triples_le_family_runOne (tok := fun a => G (Claim.inject a)) ι he hE hΦ)
+    CallSpec.le_union_left
+
 end Licence
 
 variable [InvIn GF (Form S A)]
@@ -146,7 +197,10 @@ def callsValidity (J : CallSpec B GF Expr Val) :
 /-- The calls, a fragment of the ask signature, are installed in the theory `T` against the
 ambient call specification `J`: the validity at their slot is `callsValidity L J`. The theory
 determines the call specification and the types of the calls, so the rules find them from the
-installation. -/
+installation, and no instance gives the class from the membership of the validity: it would ask
+`Language ?Expr State ?Obs Val` with the expressions unknown. A theory of a family of validities
+installs the calls in one line, where instance search finds the rest:
+`instance : Calls T J := ⟨inferInstance⟩`. -/
 class Calls {L : Level S A B GF r} (T : Theory L) {Expr Val : outParam Type}
     {State Obs : outParam (Type _)} [Language Expr State Obs Val]
     [ProgramG B GF State Val]
@@ -179,12 +233,36 @@ theorem callsValidity_preservesFits {s : Ordinal.{0}} [ProgramRank B GF State Va
     (callsValidity L J).PreservesFits ι := fun _ hG a =>
   (callsClaims_atRank L hG).fits_valid (fun b => hG (ι b)) a
 
+/-- The validity of the calls preserves fitting with every injection, against a call
+specification that preserves fitting: the fitting of the validities of a sum of ask signatures with
+the calls at one part is found from it. -/
+instance callsValidity_preservesFitsAll {s : Ordinal.{0}} [ProgramRank B GF State Val s]
+    [RankLe s (Rank.succ r)] (J : CallSpec B GF Expr Val) [J.PreservesFits (Rank.succ r)] :
+    (callsValidity L J).PreservesFitsAll :=
+  ⟨callsValidity_preservesFits L J⟩
+
 end PreservesFits
 
-/-! ## The weakest precondition at a knowledge -/
+/-! ## The weakest preconditions at a knowledge -/
 
 section Wp
-variable {L} (T : Theory L) {J : CallSpec B GF Expr Val}
+variable {L}
+
+/-- The weakest precondition of a theory at the knowledge `G`: under the bound of its level, at
+the decoder at `G`, against the call specification `J`, with the coinduction hypotheses `X`, usable
+at once, and `Y`, usable after a step, at the mask `E`. It depends on the level alone. -/
+abbrev Theory.gwpAt (_ : Theory L) (G : Cl → iProp B GF) (J : CallSpec B GF Expr Val)
+    (X Y : Conf B GF Expr Val → iProp B GF) (E : NSet Name) (e : Expr) (Φ : Val → iProp B GF) :
+    iProp B GF :=
+  gwp L.bound (L.dec G) J X Y E e Φ
+
+/-- The total weakest precondition of a theory at the knowledge `G`: under the bound of its level,
+at the decoder at `G`, at the mask `E`. It depends on the level alone. -/
+abbrev Theory.twpAt (_ : Theory L) (G : Cl → iProp B GF) (E : NSet Name) (e : Expr)
+    (Φ : Val → iProp B GF) : iProp B GF :=
+  twp L.bound (L.dec G) E e Φ
+
+variable (T : Theory L) {J : CallSpec B GF Expr Val}
 
 /-- The weakest precondition of `T` at the knowledge `G`: under the bound of the level, at the
 decoder at `G`, against the call specification `J` of the installed calls, at the mask `E`. -/
@@ -222,6 +300,55 @@ theorem Theory.plain_callClaim (E : NSet Name) (e : Expr) (p : Val → Code L) :
   T.plainAt_callClaim T.known E e p
 
 end Wp
+
+/-! ## The runs of the known call claims -/
+
+section KnownRuns
+variable {L} [FragmentIn (calls Expr Val) A]
+
+/-- The runs of the call claims known in `T`, with their postconditions read at `G`: the token of
+a run is what is known of its claim. -/
+abbrev Theory.knownRuns (T : Theory L) {J : CallSpec B GF Expr Val} [Calls T J]
+    (G : Cl → iProp B GF) : CallSpec B GF Expr Val :=
+  CallSpec.family (fun a => T.known (Claim.inject a))
+    ((callsClaims L G).runOne fun a => G (Claim.inject a))
+
+variable {T : Theory L} {J : CallSpec B GF Expr Val} [Calls T J] {G : Cl → iProp B GF}
+
+/-- A known claim of a family of codes, at a mask that contains its mask, answers a call of the
+runs of the known claims with every postcondition that the meanings of the codes at `G` give. -/
+theorem Theory.knownRuns_spec_of_known {W : Conf B GF Expr Val → iProp B GF}
+    {E E' : NSet Name} {e : Expr} {p : Val → Code L} {Q : Val → iProp B GF} :
+    T.known (Claim.inject (Code.callClaim E e p)) ∗
+        iprop(⌜E ⊆ E' ∧ toVal e = none⌝) ∗ (∀ v, (p v).pred G -∗ Q v) ⊢
+      (T.knownRuns G).spec W E' e Q := by
+  rw [Claims.family_runOne_spec]
+  iintro ⟨Hc, %h, HQ⟩
+  iexists Code.callClaim E e p
+  iframe Hc
+  isplitr
+  · ipureintro; exact ⟨rfl, h⟩
+  · iintro %v Hv
+    iapply HQ
+    iapply (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).1 $$ Hv
+
+/-- A call specification by triples whose call at `i` is a run of the call claim `ι i` known in
+`T` is in the runs of the known claims: a specification of a library below, stated over tokens,
+holds with what is known as the tokens, where libraries of one theory are linked. -/
+theorem Theory.triples_le_knownRuns {α : Type _} (ι : α → Local (calls Expr Val))
+    {e : α → Expr} {E : α → NSet Name} {Φ : α → Val → iProp B GF}
+    (he : ∀ i, callExpr (ι i) = e i) (hE : ∀ i, callMask (ι i) ⊆ E i)
+    (hΦ : ∀ i v, L.eval G (callPost (ι i) v) ⊢ Φ i v) :
+    CallSpec.triples (fun i => T.known (Claim.inject (ι i))) e E Φ ≤ T.knownRuns G :=
+  triples_le_family_runOne (tok := fun a => T.known (Claim.inject a)) ι he hE hΦ
+
+/-- At a generated knowledge, the runs of the known claims are runs of its licence: what is known
+carries into it. -/
+theorem Theory.Generated.knownRuns_le_callsLicence (hG : T.Generated G) :
+    T.knownRuns G ≤ callsLicence L G :=
+  CallSpec.family_mono fun a => hG.known_le (Claim.inject a)
+
+end KnownRuns
 
 /-! ## The rules of installed calls -/
 
@@ -270,6 +397,12 @@ theorem Theory.known_wp_wand {E : NSet Name} {e : Expr} {p : Val → Code L}
       T.wp E e Φ :=
   (sep_mono_left (Theory.known_wp E e p)).trans pwp_wand
 
+/-- What is known closes its licence: a weakest precondition at what is known, relative to what is
+known, is one against `J` alone. -/
+theorem Theory.wp_close {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF} :
+    T.gwpAt T.known (callsRelative L J T.known) ⊥ ⊥ E e Φ ⊢ T.wp E e Φ :=
+  T.callsClaims_consistent.pwp_close
+
 section Intro
 variable {G : Cl → iProp B GF} {E : NSet Name} {e : Expr} {p : Val → Code L}
 
@@ -315,6 +448,30 @@ theorem Theory.known_cofix_pure_step [Inhabited State] {P : iProp B GF} {e' : Ex
     (h G hG hP).trans <| funext (Code.eval_callPost_callClaim G E e p) ▸
       Claims.valid_of_pure_step (A := callsClaims L G) (c := Code.callClaim E e p) hstep
 
+variable {T} in
+/-- Validity at a generated knowledge `G` from a weakest precondition under the bound `β₀` at the
+decoder `d`, whose masked updates those under the bound of the level at the decoder at `G` include
+(`hw`), at a smaller mask and a stronger postcondition, whose calls are calls of `J` or runs of
+claims known in `T` (`hJ`). What is known is valid at `G`, so a run of a known claim in the first
+step is the step of its validity, the guard, and later runs are runs of the licence of `G`. A run
+of a claim of `G` itself is not among them: with it the rule is unsound
+(`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`). -/
+theorem Theory.Generated.valid_of_fupdLe {G : Cl → iProp B GF} (hG : T.Generated G)
+    {β₀ : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF (Form S A) → iProp B GF}
+    {J₀ : CallSpec B GF Expr Val} {E₀ : NSet Name} {a : Local (calls Expr Val)}
+    {Φ : Val → iProp B GF} (hw : FUpdLe β₀ d L.bound (L.dec G)) (hJ : J₀ ≤ T.knownRuns G ∪ J)
+    (hE : E₀ ⊆ callMask a) (hpost : ∀ v, Φ v ⊢ L.eval G (callPost a v)) :
+    pwp β₀ d J₀ ⊥ E₀ (callExpr a) Φ ⊢ T.valid G (Claim.inject a) := by
+  rw [T.valid_call]
+  exact pwp_unfold.1.trans <| (callsClaims L G).valid_of_fupdLe (c := a) hw
+    (CallSpec.le_trans hJ <| CallSpec.union_le (CallSpec.le_trans
+      (CallSpec.family_mono (hG.known_inject_le_valid (callsValidity L J)))
+      CallSpec.le_union_left) CallSpec.le_union_right)
+    (CallSpec.le_trans hJ <| CallSpec.union_le
+      (CallSpec.le_trans hG.knownRuns_le_callsLicence CallSpec.le_union_left)
+      CallSpec.le_union_right)
+    hE hpost
+
 /-- Introduction from another bound and decoder: a weakest precondition under `β₀` at `d` gives
 the known claim if the masked updates under the bound of the level at the decoder at every
 generated knowledge include those under `β₀` at `d`, at a smaller mask and a stronger
@@ -324,11 +481,21 @@ theorem Theory.known_of_fupdLe {β₀ : Bound Ordinal.{0}} {E₀ : NSet Name}
     (hw : ∀ G, T.Generated G → FUpdLe β₀ d L.bound (L.dec G)) (hE : E₀ ⊆ E)
     (hpost : ∀ G, T.Generated G → ∀ v, Φ v ⊢ (p v).pred G) :
     pwp β₀ d J ⊥ E₀ e Φ ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_inject_intro (callsValidity L J) fun G hG =>
-    pwp_unfold.1.trans <|
-      (callsClaims L G).valid_of_fupdLe (c := Code.callClaim E e p) (hw G hG)
-        CallSpec.le_union_right CallSpec.le_union_right hE fun v =>
-          (hpost G hG v).trans (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).2
+  T.known_intro fun G hG => hG.valid_of_fupdLe (hw G hG) CallSpec.le_union_right hE fun v =>
+    (hpost G hG v).trans (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).2
+
+/-- Introduction from runs of known claims: the claim of a family of codes is known if, at every
+generated knowledge `G`, its expression runs, under the bound of the level at the decoder at `G`,
+against `J` and the runs of the claims known in `T`, with the meanings of the codes at `G`. It
+links the libraries of one theory: a program that calls known claims of the theory, a library
+below specified by triples over tokens among them (`Theory.triples_le_knownRuns`), gives a known
+claim (`Claims.known_le_known` at one decoder and one bound). -/
+theorem Theory.known_of_knownRuns {P : iProp B GF}
+    (h : ∀ G, T.Generated G → P ⊢ T.gwpAt G (T.knownRuns G ∪ J) ⊥ ⊥ E e fun v => (p v).pred G) :
+    P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
+  T.known_intro fun G hG => (h G hG).trans <|
+    hG.valid_of_fupdLe (FUpdLe.refl _ _) (CallSpec.le_refl _) subset_refl fun v =>
+      (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).2
 
 end Intro
 
