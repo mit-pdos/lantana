@@ -61,7 +61,7 @@ variable {T : Theory L} {masks : MaskMap r M} {J : CallSpec (IProp I B GF) (INam
 
 /-- A known claim of a family of codes, at a mask that contains its mask, answers a call of the
 runs of the known claims with every postcondition that the meanings of the codes at `G` give. -/
-theorem Theory.knownRuns_spec_of_known {W : NSet (IName I) × Expr × (Val → IProp I B GF) →
+theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) (IName I) Expr Val →
     IProp I B GF} {E : M} {E' : NSet (IName I)} {e : Expr} {p : Val → Code L}
     {Q : Val → IProp I B GF} :
     T.known (Claim.inject (Code.callClaim E e p)) ∗

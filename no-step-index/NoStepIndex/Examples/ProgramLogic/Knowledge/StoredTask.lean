@@ -117,7 +117,7 @@ theorem isTask_pwp :
 /-! ## Running and storing the content of the cell -/
 
 theorem gwp_run_cell_of {G : Val → WProp I B} {J : CallSpec (WProp I B) (IName I) Exp Val}
-    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B}
+    {X Y : Conf (WProp I B) (IName I) Exp Val → WProp I B}
     (hrun : ∀ t, G t ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
@@ -143,7 +143,7 @@ all that is known of the claim `G t` read from the cell is that it can be run
 (`Claims.gwp_run_post`). -/
 theorem gwp_run_cell {G : Val → WProp I B} {J : CallSpec (WProp I B) (IName I) Exp Val}
     (hJ : (tasks (Rank.succ r)).licence G ≤ J)
-    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B} :
+    {X Y : Conf (WProp I B) (IName I) Exp Val → WProp I B} :
     cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ =>
@@ -161,7 +161,7 @@ theorem cellInv_alloc_task {E : NSet (IName I)} (hN : NSet.Infinite N) :
     (cellInv_alloc hN (nspace_subset_below (Rank.lt_succ r)))
 
 theorem gwp_store_task {J : CallSpec (WProp I B) (IName I) Exp Val}
-    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B} {Φ : Val → WProp I B} :
+    {X Y : Conf (WProp I B) (IName I) Exp Val → WProp I B} {Φ : Val → WProp I B} :
     ⊢ cellInv N r l -∗ □ isTask r t -∗ Φ hl_val(#()) -∗
       gwp (below (Rank.succ r)) (taskDec r) J X Y (below (Rank.succ r)) hl(#l ← v(&t)) Φ := by
   iintro #Hinv #Ht HΦ
@@ -270,12 +270,12 @@ def storer : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ _
 
 /-- The coinduction hypothesis of the storer: its call at the cell `l`. -/
 abbrev storerHyp (N : Name → Prop) (r : I) (l : Loc) :
-    NSet (IName I) × Exp × (Val → WProp I B) → WProp I B := fun a =>
+    Conf (WProp I B) (IName I) Exp Val → WProp I B := fun a =>
   iprop(⌜a = (below (Rank.succ r), hl(v(&storer) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
 
-theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → WProp I B)) :
+theorem storerHyp_pwp (a : Conf (WProp I B) (IName I) Exp Val) :
     storerHyp N r l a ⊢
-      pwp (below (Rank.succ r)) (taskDec r) ∅ (storerHyp N r l) a.1 a.2.1 a.2.2 := by
+      pwpConf (below (Rank.succ r)) (taskDec r) ∅ (storerHyp N r l) a := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
   hl_rec_release

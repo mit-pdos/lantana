@@ -77,7 +77,7 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp I B} {E : NSet (IName I)}
     iexact Hinv
 
 theorem gwp_load_cell {G : Val × Nat → WProp I B} {J : CallSpec (WProp I B) (IName I) Exp Val}
-    {X Y : NSet (IName I) × Exp × (Val → WProp I B) → WProp I B} {Φ : Val → WProp I B} :
+    {X Y : Conf (WProp I B) (IName I) Exp Val → WProp I B} {Φ : Val → WProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
       gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩

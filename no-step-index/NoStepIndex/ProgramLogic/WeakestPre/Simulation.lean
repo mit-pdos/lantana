@@ -34,9 +34,9 @@ section simulation
 
 variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
-  {ρ : (NSet Nm × Expr × (Val → PROP) → PROP) → L₂}
-  {ρ' : L₂ → NSet Nm × Expr × (Val → PROP) → PROP}
-  {r g : NSet Nm × Expr × (Val → PROP) → PROP} {r₂ g₂ : L₂}
+  {ρ : (Conf PROP Nm Expr Val → PROP) → L₂}
+  {ρ' : L₂ → Conf PROP Nm Expr Val → PROP}
+  {r g : Conf PROP Nm Expr Val → PROP} {r₂ g₂ : L₂}
 
 /-- Simulation: along an adjunction `ρ W ≤ y ↔ W ≤ ρ' y` whose left adjoint maps the closure into
 `clo₂` (`hclo`) and one step into `gpaco F₂ clo₂ r₂ (ρ W)` (`hstep`), the image of `gwp S d J r g`
@@ -46,7 +46,7 @@ theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo�
     (hρ : ∀ W y, ρ W ≤ y ↔ W ≤ ρ' y) (hclo : ∀ W, ρ (wpClo S d W) ≤ clo₂ (ρ W))
     (hstep : ∀ W, ρ (wpStep S d J W) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ W))
     (hr : ρ r ≤ Lattice.gpaco F₂ clo₂ r₂ g₂) (hg : ρ g ≤ g₂) :
-    ρ (fun a => gwp S d J r g a.1 a.2.1 a.2.2) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ :=
+    ρ (gwpConf S d J r g) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ :=
   Lattice.gpaco_sim wpStep_monotone hF₂ hclo₂ hρ hclo hstep hr hg
 
 end simulation
@@ -61,7 +61,7 @@ specification is needed. -/
 section joint
 
 variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
-  {r g r' g' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr}
+  {r g r' g' : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
 /-- Joint monotonicity: to a larger domain, a decoder whose masked updates include those of `d`
@@ -111,7 +111,7 @@ end joint
 section extension
 
 variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
-  {g : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
+  {g : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
 /-- A weakest precondition at the empty hypothesis over `S` and `d` holds over every `(S', d')` that
 extends them, against every larger call specification, at every larger mask and at every
@@ -134,7 +134,7 @@ calls, so that under it the call specification may change (`gwp_sim` along `R �
 section frame
 
 variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {R : PROP} [Persistent R]
-  {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+  {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- A persistent proposition enters the reduct and every forked thread of a step of the
 program. -/
@@ -173,7 +173,7 @@ theorem wpPre_sep_persistent :
 
 omit [ProgramG PROP State Val] in
 /-- A persistent proposition enters the closure of the weakest precondition. -/
-theorem wpClo_sep_persistent (a : NSet Nm × Expr × (Val → PROP)) :
+theorem wpClo_sep_persistent (a : Conf PROP Nm Expr Val) :
     R ∗ wpClo S d W a ⊢ wpClo S d (fun a => iprop(R ∗ W a)) a := by
   obtain ⟨E, e, Φ⟩ := a
   refine sep_or_left.1.trans (or_mono ?_ (sep_or_left.1.trans (or_mono ?_ fupd_frame_left)))
@@ -207,10 +207,10 @@ call that satisfies `J` satisfies `J'` with `R` added to the weakest preconditio
 (`h`), then `R` and a weakest precondition against `J` give one against `J'`, at the same
 hypotheses. -/
 theorem gwp_mono_callSpec_persistent {J' : CallSpec PROP Nm Expr Val}
-    {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+    {r g : Conf PROP Nm Expr Val → PROP}
     (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q) :
     R ∗ gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ := by
-  have hρ : ∀ W W' : NSet Nm × Expr × (Val → PROP) → PROP,
+  have hρ : ∀ W W' : Conf PROP Nm Expr Val → PROP,
       (fun a => iprop(R ∗ W a)) ≤ W' ↔ W ≤ fun a => iprop(R -∗ W' a) := fun W W' => by
     rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
     exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
@@ -220,8 +220,8 @@ theorem gwp_mono_callSpec_persistent {J' : CallSpec PROP Nm Expr Val}
   · exact fun W => Lattice.pi_le_iff_entails.2 (wpClo_sep_persistent (W := W))
   · intro W
     refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
-    have hW : ∀ a, iprop(R ∗ W a) ⊢ gwp S d J' (fun a => iprop(R ∗ W a))
-        (fun a => iprop(R ∗ W a)) a.1 a.2.1 a.2.2 := fun ⟨_, _, _⟩ =>
+    have hW : ∀ a, iprop(R ∗ W a) ⊢
+        gwpConf S d J' (fun a => iprop(R ∗ W a)) (fun a => iprop(R ∗ W a)) a := fun ⟨_, _, _⟩ =>
       gwp_base (r := fun a => iprop(R ∗ W a))
     refine (sep_mono_right wpStep_elim).trans (Entails.trans ?_ gwp_step)
     refine fupd_frame_left.trans (fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_)))

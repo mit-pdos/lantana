@@ -33,9 +33,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 80 | 14407 |
+| the core | 80 | 14425 |
 | the examples | 74 | 10673 |
-| marked ★ | 29 | 6034 |
+| marked ★ | 29 | 6043 |
 
 ## How to check
 
@@ -186,7 +186,7 @@ meanings (`Moves`).
 specification, the closing of a call specification, linking and adequacy, claims about stored
 programs with their guard, and the library of the calls over the formula layer.
 
-### `ProgramLogic/WeakestPre/` (10 files, 2851 lines)
+### `ProgramLogic/WeakestPre/` (10 files, 2861 lines)
 
 *common.* The weakest precondition, over an abstract registry and any decoder, against any call
 specification, the closing of a call specification, linking, adequacy, and the total weakest
@@ -194,16 +194,16 @@ precondition.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Core.lean` | 378 | The program parameters and the step functional `wpPre` of the partial and total weakest preconditions, Iris's with every later modality dropped. Its bind law `wpPre_bind` moves a step under a context to a domain and decoder that extend the first. |
+| `Core.lean` | 380 | The program parameters and the step functional `wpPre` of the partial and total weakest preconditions, Iris's with every later modality dropped. Its bind law `wpPre_bind` moves a step under a context to a domain and decoder that extend the first. |
 | `CallSpec.lean` | 241 | ★ Call specifications (`CallSpec`): the operations a program uses without implementing them, with the empty one and unions. A step of the weakest precondition may be a call in an evaluation context (`CallSpec.call`), and a licence is a `CallSpec.family`. |
 | `Step.lean` | 339 | ★ One step against a call specification, of the program or a call (`wpStep`), and the up-to closure of bind, weakening and a masked update (`wpClo`). The closure is independent of the call specification and weakly compatible with the step (`wpClo_wcompatible`). |
-| `WeakestPre.lean` | 421 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
-| `Simulation.lean` | 257 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
-| `Call.lean` | 137 | ★ Closing a call specification (`CallSpec.pwp_close`): if each of its calls takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient alone. That step is the guard. |
+| `WeakestPre.lean` | 431 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
+| `Simulation.lean` | 253 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
+| `Call.lean` | 136 | ★ Closing a call specification (`CallSpec.pwp_close`): if each of its calls takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient alone. That step is the guard. |
 | `Link.lean` | 327 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
-| `Adequacy.lean` | 270 | Adequacy for any language: the weakest preconditions of a thread pool (`wptp`) are kept by its steps. From an initial premise, in a model with a registry, no reachable thread is stuck and the main thread's value satisfies its postcondition (`pwp_adequacy`). |
-| `TotalWeakestPre.lean` | 202 | The total weakest precondition `twp`, the least fixed point of the step functional, with Knaster–Tarski induction (`twp_ind`) where Iris uses Löb induction. It is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). |
-| `TotalAdequacy.lean` | 279 | Termination: the total weakest precondition of a thread gives that of its thread pool (`twptp`), which is strongly normalizing under a masked update. From an initial premise a total weakest precondition terminates (`twp_total`). |
+| `Adequacy.lean` | 271 | Adequacy for any language: the weakest preconditions of a thread pool (`wptp`) are kept by its steps. From an initial premise, in a model with a registry, no reachable thread is stuck and the main thread's value satisfies its postcondition (`pwp_adequacy`). |
+| `TotalWeakestPre.lean` | 206 | The total weakest precondition `twp`, the least fixed point of the step functional, with Knaster–Tarski induction (`twp_ind`) where Iris uses Löb induction. It is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). |
+| `TotalAdequacy.lean` | 277 | Termination: the total weakest precondition of a thread gives that of its thread pool (`twptp`), which is strongly normalizing under a masked update. From an initial premise a total weakest precondition terminates (`twp_total`). |
 
 ### `ProgramLogic/Ranks/` (1 file, 217 lines)
 
@@ -271,7 +271,7 @@ the stored masked updates, a library of claims of the formula layer, and the hea
 
 ## 4. HeapLang, and the root of the core
 
-### `HeapLang/` (7 files, 1126 lines)
+### `HeapLang/` (7 files, 1134 lines)
 
 *ranks*; six modules use neither foundation. The instance, Iris-Lean's HeapLang; the rest of the
 core imports none of it.
@@ -280,7 +280,7 @@ core imports none of it.
 |---|---|---|
 | `Basic.lean` | 80 | HeapLang's program parameters (`heapLangProgramG`): the heap interpretation of the state read as a function (`heapOf`), and True as the postcondition of forked threads. Beside them, the points-to notation. |
 | `Laws.lean` | 370 | The laws of the heap operations and of fork, proved once for any pre-fixed point of the step and stated at any call specification and hypotheses (`gwp_load`). After a fork in a context the guarded hypothesis is usable at once (`gwp_fork_ctx`). |
-| `Reshape.lean` | 294 | Evaluation contexts by instance search (`Reshape`): bind, pure steps and the β-step of a named function at the first redex. After the β-step the guarded hypothesis is usable at once, so a recursive call is closed by coinduction (`gwp_rec_reshape`). |
+| `Reshape.lean` | 302 | Evaluation contexts by instance search (`Reshape`): bind, pure steps and the β-step of a named function at the first redex. After the β-step the guarded hypothesis is usable at once, so a recursive call is closed by coinduction (`gwp_rec_reshape`). |
 | `Total.lean` | 112 | The HeapLang laws for the total weakest precondition: the heap operations and fork, bind, pure steps and the β-step at the first redex, and sequencing (`twp_load`, `twp_bind_reshape`, `twp_seq`). |
 | `Tactics.lean` | 161 | Proof-mode tactics for HeapLang goals of the three weakest preconditions alike: pure steps with normalisation (`hl_pure`), the β-step of a named function (`hl_rec`) and a focus on the next redex (`hl_bind`). After a step a guarded hypothesis is usable at once. |
 | `HeapLang.lean` | 22 | HeapLang in the program logic as one import: the weakest preconditions and the five files above, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It declares nothing. |

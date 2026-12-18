@@ -58,7 +58,7 @@ theorem Frames.family {α : Type _} {tok : α → PROP} {J : α → CallSpec PRO
 containment of `J` in `J'` under `R`. -/
 theorem Frames.sep_spec [BIAffine PROP] {R : PROP} [Persistent R] {J J' : CallSpec PROP Nm Expr Val}
     (hJ : J.Frames R NSet.empty) (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec W E e Q)
-    (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Q : Val → PROP) :
+    (W : Conf PROP Nm Expr Val → PROP) (E : NSet Nm) (e : Expr) (Q : Val → PROP) :
     R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q :=
   (persistent_entails_right sep_elim_left).trans <| (sep_mono_right (hJ W E e Q
     (NSet.empty_subset E))).trans <| (h _ E e Q).trans (J'.mono (fun _ => sep_elim_right) E e Q)
@@ -76,12 +76,12 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 section linkMap
 
 variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {T : NSet Nm} {R : PROP}
-  {W W' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP}
+  {W W' : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- The link map: a family `W` with the handles `R`, at the masks that contain `T`, closed upward
 in the mask. -/
-def linkMap (T : NSet Nm) (R : PROP) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
-    NSet Nm × Expr × (Val → PROP) → PROP := fun a =>
+def linkMap (T : NSet Nm) (R : PROP) (W : Conf PROP Nm Expr Val → PROP) :
+    Conf PROP Nm Expr Val → PROP := fun a =>
   iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ ∃ E', ⌜NSet.Subset E' a.1⌝ ∗ W (E', a.2.1, a.2.2))
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
@@ -119,7 +119,7 @@ theorem linkMap_galois :
 omit [ProgramG PROP State Val] in
 /-- The link map carries the closure into the closure: bind and the masked update move to the
 larger mask, and the smaller mask of a weakening is absorbed by the map. -/
-theorem linkMap_wpClo [Persistent R] (a : NSet Nm × Expr × (Val → PROP)) :
+theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
     linkMap T R (wpClo S d W) a ⊢ wpClo S d (linkMap T R W) a := by
   obtain ⟨E, e, Φ⟩ := a
   change iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
@@ -219,14 +219,14 @@ call of `J'` takes the step of its implementation (`hJ'`) in its evaluation cont
 (`wpStep_bind`). -/
 theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, NSet.Subset T E →
-      R ∗ J'.spec (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        wpStep S d J (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+      R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
+        wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
     {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP} (hT : NSet.Subset T E)
     (hE : NSet.Subset E' E) :
-    R ∗ wpStep S d (J' ∪ J) (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E', e, Φ) ⊢
-      wpStep S d J (linkMap T R fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) := by
-  have hcall : R ∗ J'.call (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E', e, Φ) ⊢
-      wpStep S d J (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Φ) := by
+    R ∗ wpStep S d (J' ∪ J) (pwpConf S d (J' ∪ J) ⊥) (E', e, Φ) ⊢
+      wpStep S d J (linkMap T R (pwpConf S d (J' ∪ J) ⊥)) (E, e, Φ) := by
+  have hcall : R ∗ J'.call (pwpConf S d (J' ∪ J) ⊥) (E', e, Φ) ⊢
+      wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Φ) := by
     rw [call_eq]
     iintro ⟨#HR, %ctx, %e', %h, H⟩
     obtain ⟨hctx, rfl⟩ := h
@@ -234,8 +234,8 @@ theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
     icases persistent_entails_right (J'.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
     iapply wpStep_bind ctx hnv (NSet.Subset.refl E) (R := emp)
       (Ψ := fun v => pwp S d (J' ∪ J) ⊥ E (ctx (ofVal v)) Φ)
-      (W := fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2)
-      (W' := fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2)
+      (W := pwpConf S d (J' ∪ J) ⊥)
+      (W' := pwpConf S d (J' ∪ J) ⊥)
       (fun _ => sep_emp.1.trans (gwp_bind ctx)) fun _ => .rfl
     isplitl [H]
     · iapply hJ' _ e' _ hT
@@ -274,8 +274,8 @@ call of `J'` at a mask that contains `T`, with `R`, takes one step against `J` i
 precondition that still has `J'` (`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). -/
 theorem pwp_close_frame (hTS : NSet.Subset T S) (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, NSet.Subset T E →
-      R ∗ J'.spec (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-        wpStep S d J (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+      R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
+        wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (hE : NSet.Subset T E) :
     R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ := by
   have h := Lattice.gpaco_bot_sim (F₁ := wpStep S d (J' ∪ J)) (clo₁ := wpClo S d)
@@ -286,11 +286,11 @@ theorem pwp_close_frame (hTS : NSet.Subset T S) (hJ : J.Frames R T)
       rw [← pwp_bot_eq_gpaco] at hg ⊢
       rw [← noHyp_eq_bot]
       refine Lattice.pi_le_iff_entails.2 fun ⟨E', e', Φ'⟩ => ?_
-      have hm : ∀ a, linkMap T R (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) a ⊢
-          gwp S d J g g a.1 a.2.1 a.2.2 := fun ⟨_, _, _⟩ =>
+      have hm : ∀ a, linkMap T R (pwpConf S d (J' ∪ J) ⊥) a ⊢
+          gwpConf S d J g g a := fun ⟨_, _, _⟩ =>
         (Lattice.pi_le_iff_entails.1 hg _).trans (gwp_base (r := g))
       change iprop(⌜NSet.Subset T E'⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E'⌝ ∗
-          wpStep S d (J' ∪ J) (fun a => pwp S d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E₁, e', Φ')) ⊢
+          wpStep S d (J' ∪ J) (pwpConf S d (J' ∪ J) ⊥) (E₁, e', Φ')) ⊢
         gwp S d J ⊥ g E' e' Φ'
       iintro ⟨%hT, #HR, %E₁, %hE₁, H⟩
       iapply gwp_step
@@ -309,9 +309,9 @@ over `S ∪ T` against `J` at its mask enlarged by `T`, if each call of `J'` at 
 (`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). No condition relates `S` and `T`. -/
 theorem pwp_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, NSet.Subset T E →
-      R ∗ J'.spec (fun a => pwp (NSet.union S T) d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      R ∗ J'.spec (pwpConf (NSet.union S T) d (J' ∪ J) ⊥) E e Q ⊢
         wpStep (NSet.union S T) d J
-          (fun a => pwp (NSet.union S T) d (J' ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+          (pwpConf (NSet.union S T) d (J' ∪ J) ⊥) (E, e, Q))
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
     R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J ⊥ (NSet.union E T) e Φ :=
   (sep_mono_right ((gwp_mono_domain (NSet.subset_union_left S T)).trans

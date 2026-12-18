@@ -29,7 +29,7 @@ variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet
 /-! ## Primitive laws for any pre-fixed point of the step functional -/
 
 /-- The postcondition of an atomic step to a value that forks no thread. -/
-private theorem post_value {W : NSet Nm × Exp × (Val → PROP) → PROP} {e : Exp} {v : Val}
+private theorem post_value {W : Conf PROP Nm Exp Val → PROP} {e : Exp} {v : Val}
     (h : toVal e = some v) :
     Φ v ⊢ (∃ v', ⌜toVal e = some v'⌝ ∗ Φ v') ∗
       [∗list] ef ∈ ([] : List Exp), W (S, ef, forkPost) := by
@@ -43,7 +43,7 @@ private theorem post_value {W : NSet Nm × Exp × (Val → PROP) → PROP} {e : 
 
 section preFixedPoint
 
-variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
+variable {W : Conf PROP Nm Exp Val → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
 include hW
 
 theorem wpPre_fold_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
@@ -283,54 +283,54 @@ Each law is the law of a pre-fixed point at `gwp S d J r g` (`wpPre_gwp_fold`); 
 
 section gwpLaws
 
-variable {r g : NSet Nm × Exp × (Val → PROP) → PROP} {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
+variable {r g : Conf PROP Nm Exp Val → PROP} {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem gwp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
       gwp S d J r g E hl(ref(v(&v))) Φ :=
-  wpPre_fold_alloc (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_alloc (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_load {q : Qp} :
     ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       gwp S d J r g E hl(!#l) Φ :=
-  wpPre_fold_load (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_load (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_store :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ hl_val(#())) -∗
       gwp S d J r g E hl(#l ← v(&v')) Φ :=
-  wpPre_fold_store (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_store (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_free :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       gwp S d J r g E hl(free(#l)) Φ :=
-  wpPre_fold_free (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_free (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_xchg :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ v) -∗
       gwp S d J r g E hl(xchg(#l, v(&v'))) Φ :=
-  wpPre_fold_xchg (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_xchg (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_faa {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
       gwp S d J r g E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fold_faa (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_faa (W := gwpConf S d J r g) wpPre_gwp_fold
 
 theorem gwp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsToFrac l q (some v) -∗
       (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
       gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fold_cmpXchg_fail (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold hne hsafe
+  wpPre_fold_cmpXchg_fail (W := gwpConf S d J r g) wpPre_gwp_fold hne hsafe
 
 theorem gwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
       gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fold_cmpXchg_suc (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold heq hsafe
+  wpPre_fold_cmpXchg_suc (W := gwpConf S d J r g) wpPre_gwp_fold heq hsafe
 
 theorem gwp_fork :
     ⊢ gwp S d J r g S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       gwp S d J r g E hl(fork(&e)) Φ :=
-  wpPre_fold_fork (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  wpPre_fold_fork (W := gwpConf S d J r g) wpPre_gwp_fold
 
 /-- Fork in an evaluation context, after which the guarded hypothesis is usable at once, in the
 forked thread and in the context: with `gwp_fork` the thread is at the hypotheses of the forking

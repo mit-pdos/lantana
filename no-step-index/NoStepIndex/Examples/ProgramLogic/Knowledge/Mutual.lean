@@ -57,12 +57,12 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     (hpq : ∀ n, q (n - 1) = p n) (tok : Int → PROP) (o : Val) {J : CallSpec PROP Nm Exp Val}
     (hJ : partSpec tok o fv q ≤ J) (n : Int) (Φ : Val → PROP) :
     tok (n - 1) ∗ Φ hl_val(#(p n)) ⊢
-      wpStep S d ∅ (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, hl(v(&fv) v(&o) #n), Φ) := by
+      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&fv) v(&o) #n), Φ) := by
   subst hf
   iintro ⟨Htok, HΦ⟩
   iapply wpPre_wpStep
   iapply wpPre_pure_step (pure_step_app2 rfl)
-  dsimp only
+  dsimp only [pwpConf, gwpConf]
   hl_norm
   hl_pures
   by_cases hn : n = 0
@@ -88,13 +88,13 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
 theorem even_spec (tok : Int → PROP) (o : Val) {J : CallSpec PROP Nm Exp Val}
     (hJ : partSpec tok o even isOdd ≤ J) (n : Int) (Φ : Val → PROP) :
     tok (n - 1) ∗ Φ hl_val(#(isEven n)) ⊢
-      wpStep S d ∅ (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, hl(v(&even) v(&o) #n), Φ) :=
+      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&even) v(&o) #n), Φ) :=
   part_spec rfl rfl (fun _ => decide_eq_decide.2 (by omega)) tok o hJ n Φ
 
 theorem odd_spec (tok : Int → PROP) (o : Val) {J : CallSpec PROP Nm Exp Val}
     (hJ : partSpec tok o odd isEven ≤ J) (n : Int) (Φ : Val → PROP) :
     tok (n - 1) ∗ Φ hl_val(#(isOdd n)) ⊢
-      wpStep S d ∅ (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, hl(v(&odd) v(&o) #n), Φ) :=
+      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&odd) v(&o) #n), Φ) :=
   part_spec rfl rfl (fun _ => decide_eq_decide.2 (by omega)) tok o hJ n Φ
 
 /-! ## Linked as operations -/

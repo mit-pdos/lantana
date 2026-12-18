@@ -118,8 +118,8 @@ def incr : Val := hl_val(λ x, x + #1)
 /-- The implementation meets the specification: each call `incr #n` takes a pure step into the
 weakest precondition against `incrSpec incr ∪ ∅`, where it returns `#(n + 1)`. -/
 theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
-    (incrSpec incr).spec (fun a => pwp S d (incrSpec incr ∪ ∅) ⊥ a.1 a.2.1 a.2.2) E' e Q ⊢
-      wpStep S d ∅ (fun a => pwp S d (incrSpec incr ∪ ∅) ⊥ a.1 a.2.1 a.2.2) (E', e, Q) := by
+    (incrSpec incr).spec (pwpConf S d (incrSpec incr ∪ ∅) ⊥) E' e Q ⊢
+      wpStep S d ∅ (pwpConf S d (incrSpec incr ∪ ∅) ⊥) (E', e, Q) := by
   iintro ⟨%n, -, %he, HQ⟩
   obtain ⟨rfl, -, -⟩ := he
   iapply wpPre_wpStep

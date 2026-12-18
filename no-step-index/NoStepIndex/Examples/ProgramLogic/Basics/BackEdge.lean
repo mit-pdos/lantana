@@ -36,7 +36,7 @@ theorem loop_pwp {ctx : Expr → Expr} [Context ctx] {e₀ : Expr} (he₀ : toVa
     (hspec : ⊢ pwp S d J ⊥ E e₀ fun v => iprop(⌜ctx (ofVal v) = ctx e₀⌝)) :
     ⊢ pwp S d J ⊥ E (ctx e₀) Φ := by
   have h : ∀ a, iprop(⌜a = (E, ctx e₀, Φ)⌝) ⊢
-      pwp S d J (fun a => iprop(⌜a = (E, ctx e₀, Φ)⌝)) a.1 a.2.1 a.2.2 := by
+      pwpConf S d J (fun a => iprop(⌜a = (E, ctx e₀, Φ)⌝)) a := by
     intro a
     iintro %ha
     subst ha
