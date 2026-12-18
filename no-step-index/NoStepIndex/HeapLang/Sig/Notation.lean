@@ -134,11 +134,10 @@ def elabCodeOrProp : TermElab := fun stx ety? => do
   let P := stx[1]
   let some ety := ety? | throwError "code%: the expected type is not known"
   let some L ← codeLevel? ety | return ← elabTermEnsuringType P ety
+  if (← instantiateMVars L).hasExprMVar then tryPostpone
   let s ← saveState
   try
-    let e ← withoutErrToSorry <| elabTermEnsuringType P ety
-    synthesizeSyntheticMVars (postpone := .yes)
-    return e
+    withoutErrToSorry <| withSynthesize <| elabTermEnsuringType P ety
   catch _ =>
     s.restore
     elabNativeCode P L ety
@@ -190,6 +189,8 @@ scoped macro_rules
   | `(iprop(|={$E}=> $P)) => ``(Sig.fupd sig% $E $E iprop($P))
   | `(iprop($P ={$E₁,$E₂}=∗ $Q)) => ``(BIBase.wand iprop($P) (Sig.fupd sig% $E₁ $E₂ iprop($Q)))
   | `(iprop($P ={$E}=∗ $Q)) => ``(BIBase.wand iprop($P) (Sig.fupd sig% $E $E iprop($Q)))
+  | `(|={$E₁,$E₂}=> $P) => ``(iprop(|={$E₁,$E₂}=> $P))
+  | `(|={$E}=> $P) => ``(iprop(|={$E}=> $P))
 
 scoped macro_rules
   | `(iprop(|={$E₁,$E₂}=>[$G] $P)) => ``(Sig.fupdAt sig% $G $E₁ $E₂ iprop($P))
@@ -219,19 +220,21 @@ scoped macro_rules
     let (Φ, total) ← Iris.parseWpPostcond post
     match G?, total with
     | none, false => ``(Sig.wp sig% $E $e $Φ)
-    | some G, false => ``(Sig.wpAt sig% $G ∅ $E $e $Φ)
+    | some G, false => ``(Sig.gwpAt sig% $G ∅ noHyp noHyp $E $e $Φ)
     | none, true => ``(Sig.twp sig% $E $e $Φ)
     | some G, true => ``(Sig.twpAt sig% $G $E $e $Φ)
   | `(WP[$J] $x:wpExpr $post:wpPostcond) => do
     let (e, G?, E) ← parseWpArgs x
     let (Φ, total) ← Iris.parseWpPostcond post
-    if total then Lean.Macro.throwError "a total weakest precondition has no call specification"
+    if total then
+      Lean.Macro.throwError "a total weakest precondition has no call specification"
     let G ← match G? with | some G => pure G | none => ``(Sig.known _)
-    ``(Sig.wpAt sig% $G $J $E $e $Φ)
+    ``(Sig.gwpAt sig% $G $J noHyp noHyp $E $e $Φ)
   | `(WP[$J; $r, $g] $x:wpExpr $post:wpPostcond) => do
     let (e, G?, E) ← parseWpArgs x
     let (Φ, total) ← Iris.parseWpPostcond post
-    if total then Lean.Macro.throwError "a total weakest precondition has no call specification"
+    if total then
+      Lean.Macro.throwError "a total weakest precondition has no call specification"
     let G ← match G? with | some G => pure G | none => ``(Sig.known _)
     ``(Sig.gwpAt sig% $G $J $r $g $E $e $Φ)
 
