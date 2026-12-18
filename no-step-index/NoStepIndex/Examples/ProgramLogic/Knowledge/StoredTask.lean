@@ -130,12 +130,9 @@ theorem gwp_run_cell_of {G : Val → WProp I} {J : CallSpec (WProp I) (IName I) 
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists t
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Ht
+    iframe Hl Ht
   imodintro
-  iapply hrun
-  iexact Ht
+  iapply hrun $$ Ht
 
 /-- Running the content of the cell against any call specification that contains the licence of
 `G`:
@@ -171,9 +168,7 @@ theorem gwp_store_task {J : CallSpec (WProp I) (IName I) Exp Val}
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists t
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Ht
+    iframe Hl Ht
   imodintro
   iexact HΦ
 
@@ -211,11 +206,9 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelf l) := by
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists storeSelf l
-    isplitl [Hl]
-    · iexact Hl
-    · imodintro
-      iapply hP
-      iexact Hinv
+    iframe Hl
+    imodintro
+    iapply hP $$ Hinv
   imodintro
   itrivial
 
@@ -239,19 +232,16 @@ theorem main_pwp (hN : PredInfinite (· ∈ N)) :
   iintro %l Hl
   hl_pures
   imod cellInv_alloc_task (N := N) (r := r) hN $$ [Hl] with #Hinv
-  · isplitl [Hl]
-    · iexact Hl
-    · imodintro
-      iapply skip_isTask
+  · iframe Hl
+    imodintro
+    iapply skip_isTask
   hl_bind
   rw [← knot_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
-    iapply knot_isTask
-    iexact Hinv
+    iapply knot_isTask $$ Hinv
   hl_pures
-  iapply run_cell_pwp
-  iexact Hinv
+  iapply run_cell_pwp $$ Hinv
 
 /-- From the empty heap, no thread of `main` gets stuck (`pwp_adequacy_heap`, with the cell at
 the rank `0`). -/
@@ -281,15 +271,13 @@ theorem storerHyp_pwp (a : Conf (WProp I) (IName I) Exp Val) :
   rw [← storeSelf_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
-    iapply storeSelf_isTask
-    iexact Hinv
+    iapply storeSelf_isTask $$ Hinv
   hl_pures
   hl_bind
   rw [← knot_def]
   iapply gwp_store_task $$ Hinv
   · imodintro
-    iapply knot_isTask
-    iexact Hinv
+    iapply knot_isTask $$ Hinv
   hl_pures
   iapply gwp_base
   isplitr
@@ -317,17 +305,14 @@ theorem mainPar_pwp (hN : PredInfinite (· ∈ N)) :
   iintro %l Hl
   hl_pures
   imod cellInv_alloc_task (N := N) (r := r) hN $$ [Hl] with #Hinv
-  · isplitl [Hl]
-    · iexact Hl
-    · imodintro
-      iapply skip_isTask
+  · iframe Hl
+    imodintro
+    iapply skip_isTask
   hl_bind
   iapply gwp_fork
-  · iapply storer_pwp
-    iexact Hinv
+  · iapply storer_pwp $$ Hinv
   · hl_pures
-    iapply run_cell_pwp
-    iexact Hinv
+    iapply run_cell_pwp $$ Hinv
 
 /-- From the empty heap, however the storer and the reader interleave, no thread gets stuck
 (`pwp_adequacy_heap`, with the cell at the rank `0`). -/

@@ -59,8 +59,7 @@ theorem known_of_unguarded {f : Val} (h : Unguarded S (calls d f) ∅) (m : Int)
     iintro HG
     iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
     iexists m
-    isplitl [HG]
-    · iexact HG
+    iframe HG
     isplitr
     · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv

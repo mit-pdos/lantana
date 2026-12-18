@@ -60,16 +60,14 @@ theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : E' ⊆ E) (f : 
   hl_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n
-  isplitl [H₁]
-  · iexact H₁
+  iframe H₁
   isplitr
   · ipureintro; exact ⟨rfl, hE', rfl⟩
   iintro %v %hv
   subst hv
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n + 1
-  isplitl [H₂]
-  · iexact H₂
+  iframe H₂
   isplitr
   · ipureintro; exact ⟨rfl, hE', rfl⟩
   iintro %v %hv

@@ -63,8 +63,7 @@ theorem count_spec (tok : Int → PROP) (f : Val) {J : CallSpec PROP Nm Exp Val}
     hl_bind
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
-    isplitl [Htok]
-    · iexact Htok
+    iframe Htok
     isplitr
     · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
