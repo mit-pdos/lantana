@@ -7,11 +7,15 @@ public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A client linked with a library it does not see
 
-The library is a counter whose cell is kept in a private invariant of the least rank
-(`counterInv`); its two operations are specified without the cell (`counterSpec`). The client is
-proved against the specification alone, over any names (`client_spec`), and `CallSpec.pwp_link`
-links it, over the names outside the library's, with the counter allocated before it
-(`main_closed`, `docs/two-foundations.md` §3); adequacy applies (`main_safe`). -/
+The library is a counter whose cell is kept in a private invariant of the least rank in the
+namespace of the library, the even names (`counterInv`, `libNames`); its two operations are
+specified without the cell (`counterSpec`). The client is proved against the specification alone,
+over every registry, domain and mask (`client_spec`). Two things are hidden from it: the handle of
+the invariant, and its namespace. The client runs at the mask of the other names
+(`clientNames`), and `CallSpec.pwp_link` links it with the counter allocated before it, over the
+same domain, at that mask enlarged by the library's namespace: the full mask (`main_closed`,
+`docs/two-foundations.md` §3). The program is proved under every bound that contains the least
+rank, and adequacy applies under the top (`main_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -36,8 +40,8 @@ def client : Val := hl_val(λ c, v(&incr) c; v(&incr) c; v(&read) c)
 
 section client
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
 
 /-- The increments of `c`: `incr c` returns `#()`. -/
 abbrev incrSpec (c : Val) : CallSpec PROP Nm Exp Val where
@@ -70,7 +74,7 @@ abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
 /-- The specification of the counter `c`: its two operations. -/
 abbrev counterSpec (c : Val) : CallSpec PROP Nm Exp Val := incrSpec c ∪ readSpec c
 
-theorem client_spec {S E : NSet Nm} {d : K → PROP} (c : Val) :
+theorem client_spec {S : NSet Ce} {E : NSet Nm} {d : K → PROP} (c : Val) :
     ⊢ pwp S d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
   hl_rec
@@ -98,27 +102,35 @@ end client
 /-- The propositions: the tower at the ordinal ranks, with native labels only. -/
 abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
 
-/-- The names of the library: those of the least rank. -/
-abbrev libNames : NSet (IName Ordinal.{0}) := nspace Rank.zero NSet.univ
+/-- The namespace of the library: the even names. -/
+abbrev libNames : NSet Name := fun i => i % 2 = 0
 
-/-- The names of the client: all the others. -/
-abbrev clientNames : NSet (IName Ordinal.{0}) := NSet.univ \ libNames
+/-- The mask of the client: the other names. -/
+abbrev clientNames : NSet Name := NSet.univ \ libNames
+
+/-- The namespace of the library is infinite: the double of a name that is not the half of one in
+a list is not in the list. -/
+theorem libNames_infinite : PredInfinite (· ∈ libNames) := fun xs =>
+  let ⟨m, _, hm⟩ := PredInfinite.true (xs.map (· / 2))
+  ⟨2 * m, Nat.mul_mod_right 2 m,
+    fun h => hm (List.mem_map.2 ⟨_, h, Nat.mul_div_cancel_left m Nat.two_pos⟩)⟩
 
 /-- The body of the invariant of the counter at the cell `l`: it holds a natural number. -/
 abbrev counterBody (l : Loc) : WProp := iprop(∃ n : Nat, l ↦# (n : Int))
 
-/-- The private invariant of the counter, of the least rank, in the library's names. -/
-abbrev counterInv (l : Loc) : WProp := invP NSet.univ (counterBody l) (r := Rank.zero)
+/-- The private invariant of the counter, of the least rank, in the library's namespace. -/
+abbrev counterInv (l : Loc) : WProp := invP libNames (counterBody l) (r := Rank.zero)
+
+variable {β : Bound Ordinal.{0}} [RankIn Rank.zero β]
 
 /-- The implementation of the counter `#l`, from the handle: each call takes its β-step, then
-opens the invariant around its atomic accesses, over any domain and into a weakest precondition
+opens the invariant around its atomic accesses, at every mask that contains the library's
+namespace, under every bound that contains the least rank, and into a weakest precondition
 against any specification. -/
-theorem counter_step {S E : NSet (IName Ordinal.{0})}
-    {J : CallSpec WProp (IName Ordinal.{0}) Exp Val}
-    (hS : libNames ⊆ S) (hE : libNames ⊆ E) (l : Loc)
-    (W : Conf WProp (IName Ordinal.{0}) Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
+theorem counter_step {E : NSet Name} {J : CallSpec WProp Name Exp Val} (hE : libNames ⊆ E)
+    (l : Loc) (W : Conf WProp Name Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
-      wpStep S (dec nativeOnlyInterp) ∅ (pwpConf S (dec nativeOnlyInterp) J ⊥)
+      wpStep (below β) (dec nativeOnlyInterp) ∅ (pwpConf (below β) (dec nativeOnlyInterp) J ⊥)
         (E, e, Q) := by
   rw [CallSpec.union_spec]
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
@@ -127,7 +139,7 @@ theorem counter_step {S E : NSet (IName Ordinal.{0})}
     iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1))
       purePrimStep_beta
     hl_bind
-    imod invP_acc hS hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
+    imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -135,7 +147,7 @@ theorem counter_step {S E : NSet (IName Ordinal.{0})}
       iexact Hl
     imodintro
     hl_pures
-    imod invP_acc hS hE $$ HI with ⟨⟨%m, Hl⟩, Hclose⟩
+    imod invP_acc hE $$ HI with ⟨⟨%m, Hl⟩, Hclose⟩
     iapply gwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -148,7 +160,7 @@ theorem counter_step {S E : NSet (IName Ordinal.{0})}
     iapply wpPre_wpStep
     iapply wpPre_pure_step (e₂ := hl(!#l))
       purePrimStep_beta
-    imod invP_acc hS hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
+    imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -162,31 +174,31 @@ theorem counter_step {S E : NSet (IName Ordinal.{0})}
 /-- The program: allocate the cell of the counter, then run the client on it. -/
 def main : Exp := hl(let c := ref(#0); v(&client) c)
 
-/-- The program, closed: link the client, over the names outside the library's, with the
-counter (`CallSpec.pwp_link`); the residual specification is empty. -/
+/-- The program, closed: the client, at the mask of the names outside the library's namespace,
+is linked with the counter (`CallSpec.pwp_link`), at that mask enlarged by the namespace, which is
+the full mask; the residual specification is empty. -/
 theorem main_closed :
-    ⊢ (pwp NSet.univ (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
+    ⊢ (pwp (below β) (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   unfold main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invP_alloc (P := counterBody l) (E := NSet.univ) NSet.predInfinite_univ
-    (NSet.subset_univ _) $$ [Hl] with #HI
+  imod invP_alloc (P := counterBody l) libNames_infinite $$ [Hl] with #HI
   · iexists 0
     iexact Hl
-  iapply (gwp_mono_domain (NSet.subset_univ _)).trans (gwp_mask_mono (NSet.subset_univ _))
-  iapply CallSpec.pwp_link (S := clientNames) (E := clientNames) CallSpec.Frames.empty
-    fun E e Q hE => counter_step union_subset_right hE l _ e Q
+  iapply gwp_mask_mono (NSet.subset_univ _)
+  iapply CallSpec.pwp_link (E := clientNames) CallSpec.Frames.empty
+    fun E e Q hE => counter_step hE l _ e Q
   iframe HI
   iapply gwp_mono_callSpec CallSpec.le_union_left
   iapply client_spec hl_val(#l)
 
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
-returns a natural number (`pwp_adequacy_nativeOnly`). -/
+returns a natural number: the program closed under the top (`pwp_adequacy_nativeOnly`). -/
 theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly main_closed
+  pwp_adequacy_nativeOnly (main_closed (β := ⊤))
 
 end Basics.HiddenLibrary
 end NoStepIndex
