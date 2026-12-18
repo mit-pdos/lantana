@@ -1682,10 +1682,11 @@ such as `Foundations.CallbackTower.demo_safe`.
 | withdraw, deposit | in a predicate that moves along a polarity, replace what is known by the plain weakest preconditions at what is known, or back, with a bridge at the claims of the sign that needs one (`Claims.withdraw`, `Claims.deposit`; at the call claims of a theory, `Theory.withdraw`, `Theory.deposit`) |
 | bridge | from the plain weakest precondition of a call claim at what is known to the known claim, `T.plain a ⊢ T.known ↑a`; it fails in general |
 | registration | the rule by which a callback whose body is safe at every instance of the program logic, uniformly in the registry, the domain and the decoder, is a task |
-| limit | a negative result, in a module named `…Limit` or `No…` |
+| limit | a negative result, stated in an example: the modules of `Examples/Model/Limits/` and the examples that the review guide calls limits |
 | the core | the modules that are not examples, imported by `NoStepIndex/Core.lean` |
 
-**Letters.** One letter per kind of object, in the Lean files and here.
+**Letters.** One letter per kind of object within an area, in the Lean files and here: two kinds
+share a letter only across areas that never meet in a statement, and the table gives both.
 
 | Kind | Letter |
 |---|---|
