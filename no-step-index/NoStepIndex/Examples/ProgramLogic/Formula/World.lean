@@ -18,7 +18,7 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
 call nothing but claims. The masked updates and the weakest preconditions of the level are under
-its bound, `level.bound`, which contains the rank `0` of its invariants, and adequacy takes them
+its bound (`Level.bound`), which contains the rank `0` of its invariants, and adequacy takes them
 there. A mask is a set of names and the full mask is `NSet.univ`: the world declares nothing about
 masks or bounds. -/
 
