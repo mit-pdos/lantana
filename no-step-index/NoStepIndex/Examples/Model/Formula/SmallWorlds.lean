@@ -3,16 +3,16 @@ module
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Masks
 public import NoStepIndex.Model.Formula.Binders
+public import NoStepIndex.Examples.Model.Formula.TruthLibrary
 
 /-! # The formula layer at small worlds
 
-Tests of `Model/Formula/`, with no program. The native label and the registry of a formula world are
-found by instance search at a signature with no ask and at one whose data live in a smaller universe
-than the carrier; the injections of a fragment compute at a concrete slot, are injective, and
-separate two installations of one fragment; and two toy validities installed in a toy theory have
-their dispatch law by `rfl`, their introduction and their use, which nest, and instance search finds
-that the interpretation at what is known is stratified; a code quantifies over data in `Type` at a
-level whose data are in any universe. -/
+Tests of `Model/Formula/`, with no program. Instance search finds the native label and the
+registry of a formula world at small signatures. The injections of a fragment compute, are
+injective and separate two installations of one fragment. A toy theory installs the third party's
+library of `TruthLibrary.lean` beside a fragment of pure facts: its dispatch law holds by `rfl`,
+its claims nest, and its interpretation at what is known is stratified by instance search. A code
+quantifies over data in `Type` at a level whose data are in any universe. -/
 
 @[expose] public noncomputable section
 
@@ -87,39 +87,28 @@ end Injections
 /-! ## A toy theory -/
 
 section Toy
-
-/-- The operation of the claim that a formula holds. -/
-inductive HoldsOp : Type x where
-  /-- The child holds. -/
-  | holds
-
-/-- The claims that a formula holds: one operation, one child. -/
-abbrev holdsFrag : Fragment.{x} := ⟨HoldsOp, fun _ _ => PUnit⟩
+open Formula.TruthLibrary
 
 /-- The claims of pure facts: a proposition, no child. -/
 abbrev factFrag : Fragment.{x} := ⟨ULift.{x} Prop, fun _ _ => PEmpty⟩
 
 /-- The slots of the toy theory. -/
 inductive ToySlot where
-  /-- The claims that a formula holds. -/
-  | holds
+  /-- The claims that a formula is true. -/
+  | truth
   /-- The claims of pure facts. -/
   | fact
 
 /-- The ask signature of the toy theory. -/
-abbrev toyAsks : Signature.{x} := ⟨ToySlot, fun | .holds => holdsFrag | .fact => factFrag⟩
+abbrev toyAsks : Signature.{x} := ⟨ToySlot, fun | .truth => truth | .fact => factFrag⟩
 
-instance : FragmentIn holdsFrag.{x} toyAsks.{x} := ⟨.holds, rfl⟩
+instance : FragmentIn truth.{x} toyAsks.{x} := ⟨.truth, rfl⟩
 
 instance : FragmentIn factFrag.{x} toyAsks.{x} := ⟨.fact, rfl⟩
 
 variable {I : Type u} [Rank I] {S : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
   (L : Level S toyAsks B GF r)
-
-/-- A claim that a formula holds is valid at a knowledge where the formula reads. -/
-def holdsValidity : Validity L holdsFrag where
-  valid _ G a := L.eval G (a.kids ⟨⟩)
 
 /-- A claim of a pure fact is valid when the fact holds. -/
 def factValidity : Validity L factFrag where
@@ -128,31 +117,27 @@ def factValidity : Validity L factFrag where
 /-- The toy theory: each validity at its slot. -/
 def toyTheory : Theory L where
   validity
-    | .holds => holdsValidity L
+    | .truth => truthValidity L
     | .fact => factValidity L
 
-instance : ValidityIn (toyTheory L) (holdsValidity L) := ⟨rfl⟩
+instance : Truth (toyTheory L) := ⟨⟨rfl⟩⟩
 
 instance : ValidityIn (toyTheory L) (factValidity L) := ⟨rfl⟩
 
 instance : (toyTheory L).PreservesFits where
   validity_preservesFits
-    | .holds => fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
+    | .truth => truthValidity_preservesFits L _
     | .fact => fun _ _ a => fits_pure _ a.op.down
-
-/-- The claim that the code `p` holds. -/
-abbrev holdsCode (p : Code L) : Code L :=
-  Code.ask (F := holdsFrag) HoldsOp.holds fun _ => p
 
 /-- The claim of the fact `φ`. -/
 abbrev factCode (φ : Prop) : Code L := Code.ask (F := factFrag) ⟨φ⟩ nofun
 
 variable {L}
 
-/-- The dispatch law at the slot of the claims that hold, by `rfl`. -/
+/-- The dispatch law at the slot of the claims that a formula is true, by `rfl`. -/
 example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
     (x : Form S toyAsks (Carrier B GF r)) :
-    (toyTheory L).valid G (Claim.inject (F := holdsFrag) ⟨.holds, fun _ => x⟩) = L.eval G x :=
+    (toyTheory L).valid G (Claim.inject (F := truth) ⟨.truth, fun _ => x⟩) = L.eval G x :=
   rfl
 
 example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
@@ -164,14 +149,9 @@ example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
 example : ⊢ (factCode L True).pred (toyTheory L).known :=
   (toyTheory L).known_inject_intro (factValidity L) fun _ _ => pure_intro trivial
 
-/-- A known claim that a code holds gives the meaning of the code at what is known. -/
-example (p : Code L) : (holdsCode L p).pred (toyTheory L).known ⊢ p.pred (toyTheory L).known :=
-  p.read _ ▸ (toyTheory L).known_inject_elim (holdsValidity L) _
-
-/-- The uses nest: a known claim that a fact is known gives the fact. -/
-example (φ : Prop) : (holdsCode L (factCode L φ)).pred (toyTheory L).known ⊢ ⌜φ⌝ :=
-  ((toyTheory L).known_inject_elim (holdsValidity L) _).trans
-    ((toyTheory L).known_inject_elim (factValidity L) _)
+/-- The uses nest: a known claim that the claim of a fact is true gives the fact. -/
+example (φ : Prop) : (truthCode (factCode L φ)).pred (toyTheory L).known ⊢ ⌜φ⌝ :=
+  (truth_elim _ _).trans ((toyTheory L).known_inject_elim (factValidity L) _)
 
 example : Stratified (L.interp (toyTheory L).known) := inferInstance
 
