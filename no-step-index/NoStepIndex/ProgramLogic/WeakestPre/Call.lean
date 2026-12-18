@@ -22,13 +22,16 @@ and §2.2.
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val]
 
 /-! ## The rule of a call -/
 
@@ -36,15 +39,15 @@ namespace CallSpec
 
 section call
 
-variable {S : NSet Ce} {d : K → PROP} {J' : CallSpec PROP Nm Expr Val} {E : NSet Nm} {e : Expr}
-  {Φ : Val → PROP}
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J' : CallSpec (IProp I B GF) Expr Val}
+  {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF}
 
 /-- The rule of a call against a call specification `J` that contains `J'`: a call that satisfies
 `J'`, with the weakest preconditions that it mentions at the guarded hypothesis, satisfies `gwp`
 against `J` at all hypotheses. -/
-theorem gwp_call_le {J : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
-    (h : J' ≤ J) :
-    J'.spec (gwpConf S d J g g) E e Φ ⊢ gwp S d J r g E e Φ :=
+theorem gwp_call_le {J : CallSpec (IProp I B GF) Expr Val}
+    {r g : Conf (IProp I B GF) Expr Val → IProp I B GF} (h : J' ≤ J) :
+    J'.spec (gwpConf β d J g g) E e Φ ⊢ gwp β d J r g E e Φ :=
   (J'.mono_post fun _ => gwp_value).trans <| call_intro.trans <| (call_le h _).trans call_gwp
 
 end call
@@ -53,15 +56,15 @@ end call
 
 section close
 
-variable [BIAffine PROP] {S : NSet Ce} {d : K → PROP} {J' J : CallSpec PROP Nm Expr Val}
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J' J : CallSpec (IProp I B GF) Expr Val}
 
 /-- One step against `J' ∪ J` into `W` is one step against `J` into `W`, if each call of `J'` takes
 one step against `J` (`hJ'`) and `W` has the law of bind (`hW`). -/
-theorem wpStep_union {W : Conf PROP Nm Expr Val → PROP}
+theorem wpStep_union {W : Conf (IProp I B GF) Expr Val → IProp I B GF}
     (hW : ∀ (ctx : Expr → Expr), Context ctx → ∀ E e Φ,
       W (E, e, fun v => W (E, ctx (ofVal v), Φ)) ⊢ W (E, ctx e, Φ))
-    (hJ' : ∀ E e Q, J'.spec W E e Q ⊢ wpStep S d J W (E, e, Q))
-    (a : Conf PROP Nm Expr Val) : wpStep S d (J' ∪ J) W a ⊢ wpStep S d J W a := by
+    (hJ' : ∀ E e Q, J'.spec W E e Q ⊢ wpStep β d J W (E, e, Q))
+    (a : Conf (IProp I B GF) Expr Val) : wpStep β d (J' ∪ J) W a ⊢ wpStep β d J W a := by
   obtain ⟨E, e, Φ⟩ := a
   refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_trans)
   refine or_elim wpPre_wpStep ((call_union _).1.trans (or_elim ?_ call_wpStep))
@@ -78,12 +81,12 @@ against `J' ∪ J` is a weakest precondition against `J` at every guarded hypoth
 weakest precondition against `J' ∪ J`, if each call of `J'` takes one step against `J` into it
 (`hJ'`). -/
 theorem wpStep_close
-    (hJ' : ∀ E e Q, J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
-      wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
-    {g : Conf PROP Nm Expr Val → PROP}
-    (hg : ∀ a, pwpConf S d (J' ∪ J) ⊥ a ⊢ g a) (a : Conf PROP Nm Expr Val) :
-    wpStep S d (J' ∪ J) (pwpConf S d (J' ∪ J) ⊥) a ⊢
-      gwpConf S d J ⊥ g a :=
+    (hJ' : ∀ E e Q, J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
+      wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
+    {g : Conf (IProp I B GF) Expr Val → IProp I B GF}
+    (hg : ∀ a, pwpConf β d (J' ∪ J) ⊥ a ⊢ g a) (a : Conf (IProp I B GF) Expr Val) :
+    wpStep β d (J' ∪ J) (pwpConf β d (J' ∪ J) ⊥) a ⊢
+      gwpConf β d J ⊥ g a :=
   (wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx) hJ' a).trans <|
     (wpStep_monotone (fun a' => (hg a').trans gwp_base) a).trans gwp_step
 
@@ -92,12 +95,12 @@ precondition against `J' ∪ J`, that weakest precondition is one against `J`. T
 of `J`, so a specification derived from another specification of the same operation closes over it.
 -/
 theorem pwp_close
-    (hJ' : ∀ E e Q, J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
-      wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
-    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ := by
-  have h := Lattice.gpaco_bot_le_gpaco_bot_of_apply_le (F := wpStep S d (J' ∪ J))
-    (F₀ := wpStep S d J) (clo := wpClo S d)
+    (hJ' : ∀ E e Q, J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
+      wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
+    {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF} :
+    pwp β d (J' ∪ J) ⊥ E e Φ ⊢ pwp β d J ⊥ E e Φ := by
+  have h := Lattice.gpaco_bot_le_gpaco_bot_of_apply_le (F := wpStep β d (J' ∪ J))
+    (F₀ := wpStep β d J) (clo := wpClo β d)
     wpStep_monotone wpStep_monotone wpClo_monotone fun g hg => by
       rw [← pwp_bot_eq_gpaco] at hg ⊢
       rw [← noHyp_eq_bot]
@@ -107,24 +110,25 @@ theorem pwp_close
 
 /-- Closing two call specifications that call each other: each call of `J₁` takes one step against
 `J`, each call of `J₂` one step against `J₁ ∪ J`, into the weakest precondition against both. -/
-theorem pwp_close_union {J₁ J₂ : CallSpec PROP Nm Expr Val}
-    (h₁ : ∀ E e Q, J₁.spec (pwpConf S d (J₁ ∪ J₂ ∪ J) ⊥) E e Q ⊢
-      wpStep S d J (pwpConf S d (J₁ ∪ J₂ ∪ J) ⊥) (E, e, Q))
-    (h₂ : ∀ E e Q, J₂.spec (pwpConf S d (J₁ ∪ J₂ ∪ J) ⊥) E e Q ⊢
-      wpStep S d (J₁ ∪ J) (pwpConf S d (J₁ ∪ J₂ ∪ J) ⊥) (E, e, Q))
-    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    pwp S d (J₁ ∪ J₂ ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ :=
+theorem pwp_close_union {J₁ J₂ : CallSpec (IProp I B GF) Expr Val}
+    (h₁ : ∀ E e Q, J₁.spec (pwpConf β d (J₁ ∪ J₂ ∪ J) ⊥) E e Q ⊢
+      wpStep β d J (pwpConf β d (J₁ ∪ J₂ ∪ J) ⊥) (E, e, Q))
+    (h₂ : ∀ E e Q, J₂.spec (pwpConf β d (J₁ ∪ J₂ ∪ J) ⊥) E e Q ⊢
+      wpStep β d (J₁ ∪ J) (pwpConf β d (J₁ ∪ J₂ ∪ J) ⊥) (E, e, Q))
+    {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF} :
+    pwp β d (J₁ ∪ J₂ ∪ J) ⊥ E e Φ ⊢ pwp β d J ⊥ E e Φ :=
   pwp_close fun E e Q => or_elim (h₁ E e Q)
     ((h₂ E e Q).trans (wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx) h₁ _))
 
 /-- Closing a family of call specifications that call each other: each member, from its token, takes
 one step against `J` into the weakest precondition against the family and `J`. -/
-theorem pwp_close_family {α : Type _} {tok : α → PROP} {J' : α → CallSpec PROP Nm Expr Val}
+theorem pwp_close_family {α : Type _} {tok : α → IProp I B GF}
+    {J' : α → CallSpec (IProp I B GF) Expr Val}
     (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec
-        (pwpConf S d (family tok J' ∪ J) ⊥) E e Q ⊢
-      wpStep S d J (pwpConf S d (family tok J' ∪ J) ⊥) (E, e, Q))
-    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    pwp S d (family tok J' ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ :=
+        (pwpConf β d (family tok J' ∪ J) ⊥) E e Q ⊢
+      wpStep β d J (pwpConf β d (family tok J' ∪ J) ⊥) (E, e, Q))
+    {E : NSet Name} {e : Expr} {Φ : Val → IProp I B GF} :
+    pwp β d (family tok J' ∪ J) ⊥ E e Φ ⊢ pwp β d J ⊥ E e Φ :=
   pwp_close fun E e Q => exists_elim fun i => hJ' i E e Q
 
 end close
