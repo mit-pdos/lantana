@@ -18,7 +18,7 @@ a client runs them (`client_spec`). `incr` implements the specification by a pur
 
 namespace NoStepIndex
 namespace Knowledge.Ambient
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -32,7 +32,7 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 
 /-- The specification of the operation `f`: a call `f #n` returns `#(n + 1)`. -/
 abbrev incrSpec (f : Val) : CallSpec PROP Nm Exp Val :=
-  CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => NSet.empty)
+  CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
 /-- The stored program: `f` applied twice. -/
@@ -49,7 +49,7 @@ abbrev claims (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Va
 /-- The stored program against an operation that asks for a token: if a call `f #n` asks for
 `tok n` at a mask that contains `E'`, `twice f #n` returns `#(n + 2)` from the tokens of its two
 calls. -/
-theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : NSet.Subset E' E) (f : Val)
+theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : E' ⊆ E) (f : Val)
     (n : Int) :
     tok n ∗ tok (n + 1) ⊢ pwp S d (CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E')
         fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(v(&(twice f)) #n)
@@ -81,7 +81,7 @@ theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : NSet.Subset E' 
 theorem twice_spec (f : Val) (n : Int) :
     ⊢ pwp S d (incrSpec f) ⊥ E hl(v(&(twice f)) #n)
         (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
-  emp_sep.2.trans (twice_spec_of (fun _ => emp) (NSet.empty_subset _) f n)
+  emp_sep.2.trans (twice_spec_of (fun _ => emp) empty_subset f n)
 
 theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known S (incrSpec f) n :=
   Claims.known_of_plain fun _ _ => twice_spec f n

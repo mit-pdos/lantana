@@ -42,7 +42,7 @@ example (X : Type (max u v)) : Over (Form S A) RegF X = RegF (Form S A X) := rfl
 example (X : Type (max u v)) : Over (Form S A) SavedF X = SavedF (Form S A X) := rfl
 
 /-- The label of `invP N P` is the native leaf of the representative of `P`. -/
-example [InvIn GF (Form S A)] (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] :
+example [InvIn GF (Form S A)] (N : NSet Name) (P : IProp I B GF) {r : I} [HasRank P r] :
     invP N P = invAt N r (Form.native (repr r P) : Form S A (Carrier B GF r)) :=
   rfl
 
@@ -78,7 +78,7 @@ example (r : Ordinal.{0}) : LabelAt Base GF U r = Form nodes asks (Carrier Base 
   rfl
 
 /-- The label of the handle of a code is its formula. -/
-example (p : Code level) (N : Name → Prop) : p.handle N = invAt N 0 (p.form : U Raw) :=
+example (p : Code level) (N : NSet Name) : p.handle N = invAt N 0 (p.form : U Raw) :=
   rfl
 
 /-- At every knowledge the interpretation of the level reads the native labels, so the decoder of

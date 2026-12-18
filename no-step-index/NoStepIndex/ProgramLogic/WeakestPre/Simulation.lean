@@ -17,7 +17,7 @@ simulation along `R ∗ ·`; linking frames the handles of a library so
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -66,7 +66,7 @@ variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
 /-- Joint monotonicity: to a domain and a decoder that extend `S` and `d` (`hw`), a larger call
 specification (`hJ`), larger hypotheses (`hr`, `hg`) and a larger mask. -/
 theorem gwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hr : ∀ a, r a ⊢ r' a)
-    (hg : ∀ a, g a ⊢ g' a) (hE : NSet.Subset E E') :
+    (hg : ∀ a, g a ⊢ g' a) (hE : E ⊆ E') :
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
   refine Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J') (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g')
@@ -87,21 +87,21 @@ theorem gwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hr : ∀ a, r a
       iexact Hv
   refine ((hw.fupd_le _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
     (Lattice.gpaco_step wpStep_monotone (E₀, e₀, Φ₀))
-  · exact wpPre_mono_fupdLe hw.fupd_le (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
+  · exact wpPre_mono_fupdLe hw.fupd_le subset_refl (fun _ _ => le_gupaco_apply _) hfork
   · exact (CallSpec.call_le hJ _).trans (J'.call_monotone (fun a => le_gupaco_apply a) _)
 
-theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
+theorem gwp_mono_domain (h : S ⊆ S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
   gwp_mono_fupdLe (FUpdLe.of_subset h) (CallSpec.le_refl J) (fun _ => .rfl) (fun _ => .rfl)
-    (NSet.Subset.refl E)
+    subset_refl
 
 /-- A weakest precondition at the empty hypothesis over `S` and `d` holds over every `(S', d')` that
 extends them, against every larger call specification, at every larger mask and at every
 hypothesis. -/
-theorem pwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_mono_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : E ⊆ E') :
     pwp S d J ⊥ E e Φ ⊢ pwp S' d' J' g E' e Φ :=
   gwp_mono_fupdLe hw hJ (fun _ => .rfl) (fun _ => false_elim) hE
 
-theorem pwp_wand_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+theorem pwp_wand_fupdLe (hw : FUpdLe S d S' d') (hJ : J ≤ J') (hE : E ⊆ E') :
     pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S' d' J' g E' e Ψ :=
   pwp_wand.trans (pwp_mono_fupdLe hw hJ hE)
 

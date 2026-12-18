@@ -23,7 +23,7 @@ Main statements: `floor_cellInv`, `knot_isTask`, `main_safe`, `mainPar_safe`. -/
 
 namespace NoStepIndex
 namespace Knowledge.StoredTask
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -61,19 +61,19 @@ theorem cellInterp_decBelow {G : Val → WProp I} {b : I} (hG : FitsAll b G) :
     | cell l => exact Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 /-- The invariant of the cell `l`: the label `cell l` at the rank `r`, in the namespace `N`. -/
-abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : WProp I := invAt N r (CellU.cell l)
+abbrev cellInv (N : NSet Name) (r : I) (l : Loc) : WProp I := invAt N r (CellU.cell l)
 
-variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
+variable {N : NSet Name} {r : I} {l : Loc} {t : Val}
 
-theorem cellInv_alloc {G : Val → WProp I} {S E : NSet (IName I)} (hN : PredInfinite N)
-    (hNS : NSet.Subset (nspace r N) S) :
+theorem cellInv_alloc {G : Val → WProp I} {S E : NSet (IName I)} (hN : PredInfinite (· ∈ N))
+    (hNS : nspace r N ⊆ S) :
     cellInterp G r (.cell l) ⊢ fupd S (dec (cellInterp G)) E E (cellInv N r l) :=
   invAt_alloc (CellU.cell l) hN hNS
 
 theorem cellInv_acc {D : (r : I) → LabelAt Base CellGF CellU r → WProp I} {S E : NSet (IName I)}
-    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    cellInv N r l ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
-      iprop(D r (.cell l) ∗ (D r (.cell l) -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+    (hS : nspace r N ⊆ S) (hE : nspace r N ⊆ E) :
+    cellInv N r l ⊢ fupd S (dec D) E (E \ nspace r N)
+      iprop(D r (.cell l) ∗ (D r (.cell l) -∗ fupd S (dec D) (E \ nspace r N) E emp)) :=
   invAt_acc (CellU.cell l) hS hE
 
 /-- The floor at `r` of the handle of a cell of rank `r` is `False`: no proposition that fits
@@ -95,7 +95,7 @@ abbrev tasks (b : I) : Claims (WProp I) (IName I) (Label I Base CellGF CellU) Ex
 
 theorem tasks_atRank (b : I) : (tasks b).AtRank b where
   fits_wsat _ hG := haveI := cellInterp_decBelow hG; fits_wsat
-  mask_subset _ := NSet.Subset.refl _
+  mask_subset _ := subset_refl
   fits_post _ _ _ _ := fits_true b
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
@@ -147,14 +147,14 @@ theorem gwp_run_cell {G : Val → WProp I} {J : CallSpec (WProp I) (IName I) Exp
     cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ =>
-    (tasks (Rank.succ r)).gwp_run_post hJ (NSet.Subset.refl _) rfl
+    (tasks (Rank.succ r)).gwp_run_post hJ subset_refl rfl
 
 theorem run_cell_pwp :
     cellInv N r l ⊢ pwp (below (Rank.succ r)) (taskDec r) ∅ ⊥ (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => isTask_pwp
 
-theorem cellInv_alloc_task {E : NSet (IName I)} (hN : PredInfinite N) :
+theorem cellInv_alloc_task {E : NSet (IName I)} (hN : PredInfinite (· ∈ N)) :
     iprop(l ↦ t ∗ □ isTask r t) ⊢
       fupd (below (Rank.succ r)) (taskDec r) E E (cellInv N r l) :=
   (exists_intro (Ψ := fun t' => iprop(l ↦ t' ∗ □ isTask r t')) t).trans
@@ -230,7 +230,7 @@ theorem skip_isTask : ⊢ isTask r skip :=
 through the store. -/
 def main : Exp := hl(let l := ref(v(&skip)); l ← (λ _, (!l) #()); (!l) #())
 
-theorem main_pwp (hN : PredInfinite N) :
+theorem main_pwp (hN : PredInfinite (· ∈ N)) :
     ⊢ pwp (below (Rank.succ r)) (taskDec r) ∅ ⊥ (below (Rank.succ r)) main
       (fun _ => iprop(True)) := by
   unfold main
@@ -257,7 +257,7 @@ theorem main_pwp (hN : PredInfinite N) :
 the rank `0`). -/
 theorem main_safe : Adequate main default fun _ => True :=
   pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0}))) (d := taskDec 0)
-    (φ := fun _ => True) (main_pwp (N := fun _ => True) PredInfinite.true)
+    (φ := fun _ => True) (main_pwp NSet.predInfinite_univ)
 
 /-! ## Two threads: one stores tasks for ever, the other runs the cell -/
 
@@ -266,7 +266,7 @@ for ever. -/
 def storer : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ _, (!l) #()); loop l)
 
 /-- The coinduction hypothesis of the storer: its call at the cell `l`. -/
-abbrev storerHyp (N : Name → Prop) (r : I) (l : Loc) :
+abbrev storerHyp (N : NSet Name) (r : I) (l : Loc) :
     Conf (WProp I) (IName I) Exp Val → WProp I := fun a =>
   iprop(⌜a = (below (Rank.succ r), hl(v(&storer) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
 
@@ -308,7 +308,7 @@ theorem storer_pwp :
 /-- Allocate a cell holding `skip`, fork the storer on it, and run the cell's content. -/
 def mainPar : Exp := hl(let l := ref(v(&skip)); fork(v(&storer) l); (!l) #())
 
-theorem mainPar_pwp (hN : PredInfinite N) :
+theorem mainPar_pwp (hN : PredInfinite (· ∈ N)) :
     ⊢ pwp (below (Rank.succ r)) (taskDec r) ∅ ⊥ (below (Rank.succ r)) mainPar
       (fun _ => iprop(True)) := by
   unfold mainPar
@@ -333,7 +333,7 @@ theorem mainPar_pwp (hN : PredInfinite N) :
 (`pwp_adequacy_heap`, with the cell at the rank `0`). -/
 theorem mainPar_safe : Adequate mainPar default fun _ => True :=
   pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0}))) (d := taskDec 0)
-    (φ := fun _ => True) (mainPar_pwp (N := fun _ => True) PredInfinite.true)
+    (φ := fun _ => True) (mainPar_pwp NSet.predInfinite_univ)
 
 end Knowledge.StoredTask
 end NoStepIndex

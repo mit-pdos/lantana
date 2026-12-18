@@ -90,20 +90,20 @@ example (P : WProp) [HasRank P 0] :
 /-- The native code of the token, pending or shot (`Ghost.OneShot.tokState`). -/
 abbrev cell : Code L := Code.native tokState HasRank.fits
 
-variable [Handles L] {N : Name → Prop}
+variable [Handles L] {N : NSet Name}
 
 /-- The stored update at the full mask that allocates the invariant of the cell in `N`. -/
-def allocCell (N : Name → Prop) : Code L := Code.storedUpdate full full (cell.inv N)
+def allocCell (N : NSet Name) : Code L := Code.storedUpdate full full (cell.inv N)
 
 /-- The pending token gives the stored update that allocates the invariant holding it: at every
 generated knowledge the invariant is allocated at its decoder. -/
-theorem allocCell_known (hN : PredInfinite N) :
+theorem allocCell_known (hN : PredInfinite (· ∈ N)) :
     ownBase OneShot.pending ⊢ (allocCell (L := L) N).pred (theory L).known :=
   (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
 
 /-- At what is known the stored update runs: the invariant is allocated, opened at the decoder at
 what is known, and the token in it is shot. -/
-theorem allocCell_run (hN : PredInfinite N) :
+theorem allocCell_run (hN : PredInfinite (· ∈ N)) :
     ownBase OneShot.pending ⊢
       fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full)
         (ownBase OneShot.shot) := by
@@ -138,7 +138,7 @@ instance : Handles level := ⟨⟨rfl⟩⟩
 /-- Adequacy at the ground level: a pure consequence of the shot token is true. -/
 example {φ : Prop} (h : (ownBase OneShot.shot : WProp) ⊢ ⌜φ⌝) : φ :=
   fupd_soundness (b := OneShot.pending) trivial
-    ((allocCell_run (L := level) PredInfinite.true).trans (fupd_mono h))
+    ((allocCell_run (L := level) NSet.predInfinite_univ).trans (fupd_mono h))
 
 end Formula.UpdateWorld
 end NoStepIndex

@@ -15,7 +15,7 @@ rank and change the interpretation of the labels above a rank. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Registry
+open Iris Iris.BI Registry Iris.Std.LawfulSet
 
 universe u v
 
@@ -27,7 +27,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
   {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {S : NSet (IName I)} {b : I}
 
-theorem decAgree_dec_of_subset (hS : NSet.Subset S (below b))
+theorem decAgree_dec_of_subset (hS : S ⊆ below b)
     (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) : DecAgree S (dec D) (dec D') := by
   intro k c hk ha
   obtain ⟨s, x⟩ := c
@@ -38,7 +38,7 @@ theorem decAgree_dec_of_subset (hS : NSet.Subset S (below b))
 
 theorem decAgree_dec (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :
     DecAgree (below b) (dec D) (dec D') :=
-  decAgree_dec_of_subset (NSet.Subset.refl _) h
+  decAgree_dec_of_subset subset_refl h
 
 end decoder
 

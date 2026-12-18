@@ -21,7 +21,7 @@ call runs in a second step (`withdraw_run`). The decorator `decorate` satisfies 
 
 namespace NoStepIndex
 namespace Formula.Decorator
-open Formula.World
+open Formula.World Iris.Std.LawfulSet
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Exp Val)
@@ -172,7 +172,7 @@ theorem returned_known (f : Val) :
     purePrimStep_beta fun G hG => ?_
   iintro Hf
   hl_bind
-  iapply pwp_of_callClaim_wand (p := fun _ => Code.pure True) (NSet.Subset.refl _) rfl
+  iapply pwp_of_callClaim_wand (p := fun _ => Code.pure True) subset_refl rfl
   isplitl [Hf]
   · iapply hG.known_le
     iexact Hf

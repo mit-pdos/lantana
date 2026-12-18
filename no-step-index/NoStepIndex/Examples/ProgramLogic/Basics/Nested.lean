@@ -41,7 +41,7 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (γ :
 
 /-- A weakest precondition over the names below `3`, stored in a one-shot invariant guarded by
 an exclusive token (`Ghost.BaseNames.tok`), is used over the names below `6`. -/
-example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
     invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok γ ())) ∗ tok γ () ⊢
       pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ := by
@@ -69,14 +69,14 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] :
 
 /-- The limit: an invariant storing a weakest precondition over the names below `6` has its
 names at rank `6`, so the accessor over the domain `below 6` does not apply to it. -/
-example (N : Name → Prop) (hN : ∃ i, N i) :
-    ¬NSet.Subset (nspace (max 6 1) N : NSet (IName Nat)) (below 6) :=
+example (N : NSet Name) (hN : ∃ i, i ∈ N) :
+    ¬(nspace (max 6 1) N : NSet (IName Nat)) ⊆ below 6 :=
   nspace_not_subset_below hN (by decide)
 
 /-- In general the rank found for a weakest precondition over the names below `b` is at least
 `b` (`HasRank.pwp`), so the names of an invariant storing it are never below `b`. -/
-example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
-    ¬NSet.Subset (nspace (max b r) N) (below b) :=
+example {I : Type} [Rank I] {b r : I} {N : NSet Name} (hN : ∃ i, i ∈ N) :
+    ¬nspace (max b r) N ⊆ below b :=
   nspace_not_subset_below hN Std.left_le_max
 
 end WeakestPre

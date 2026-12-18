@@ -18,7 +18,7 @@ where each part gives the validity of its own claims and coinduction knows them 
 
 namespace NoStepIndex
 namespace Knowledge.Mutual
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
@@ -45,7 +45,7 @@ def odd : Val := hl_val(rec f o n := if n = #0 then #false else o f (n - #1))
 /-- The specification of the calls of a part: a call `f g #n`, from the token `tok n`, returns
 `#(p n)`. -/
 abbrev partSpec (tok : Int → PROP) (f g : Val) (p : Int → Bool) : CallSpec PROP Nm Exp Val :=
-  CallSpec.triples tok (fun n => hl(v(&f) v(&g) #n)) (fun _ => NSet.empty)
+  CallSpec.triples tok (fun n => hl(v(&f) v(&g) #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#(p n))⌝)
 
 /-- The step of a part, for both: against every call specification that contains the calls
@@ -78,7 +78,7 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     isplitl [Htok]
     · iexact Htok
     isplitr
-    · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+    · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
       subst hv
       rw [hpq n]
@@ -136,7 +136,7 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
   isplitl []
   · iempintro
   isplitr
-  · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+  · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
   · iintro %v %hv
     ipureintro
     subst hv
@@ -162,7 +162,7 @@ about `odd even #n`, with `#(isOdd n)`, at the empty mask. The decoder is `d` at
 knowledge. -/
 abbrev parity (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
   dec _ := d
-  mask _ := NSet.empty
+  mask _ := ∅
   expr
     | .even n => hl(v(&even) v(&odd) #n)
     | .odd n => hl(v(&odd) v(&even) #n)
@@ -185,7 +185,7 @@ theorem partSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP)
   isplitl [HG]
   · iexact HG
   isplitr
-  · ipureintro; exact ⟨(he n).trans h.1, NSet.empty_subset E', h.2.2⟩
+  · ipureintro; exact ⟨(he n).trans h.1, empty_subset, h.2.2⟩
   · iintro %v Hv
     rw [hp n v]
     iapply HQ
@@ -194,20 +194,20 @@ theorem partSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP)
 theorem even_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.odd (n - 1)) ⊢ (parity d).valid S J G (.even n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (even_spec (S := S) (E := NSet.empty) (fun m => G (.odd m)) odd
+    (even_spec (S := S) (E := ∅) (fun m => G (.odd m)) odd
       (partSpec_le_relative (J := J) G odd even isOdd Claim.odd (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.even n))).trans <|
     (parity d).valid_of_fupdLe (c := .even n) (FUpdLe.refl S d) (CallSpec.empty_le _)
-      (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
+      (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
 theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.even (n - 1)) ⊢ (parity d).valid S J G (.odd n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (odd_spec (S := S) (E := NSet.empty) (fun m => G (.even m)) even
+    (odd_spec (S := S) (E := ∅) (fun m => G (.even m)) even
       (partSpec_le_relative (J := J) G even odd isEven Claim.even (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.odd n))).trans <|
     (parity d).valid_of_fupdLe (c := .odd n) (FUpdLe.refl S d) (CallSpec.empty_le _)
-      (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
+      (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
 /-- The two parts, linked: every claim of `parity` is known, by coinduction over the family
 (`Claims.known_cofix_map`). -/
@@ -220,7 +220,7 @@ theorem parity_known {J : CallSpec PROP Nm Exp Val} (c : Claim) :
 theorem nine_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
     (fun v => iprop(⌜v = hl_val(#true)⌝)) :=
   (parity_known (S := S) (J := ∅) (.odd 9)).trans <|
-    Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset E))
+    Claims.known_plain.trans (gwp_mask_mono empty_subset)
 
 /-- From the empty heap no thread of `odd even #9` is stuck, and if the main thread returns, it
 returns `true` (`pwp_adequacy_nativeOnly`). -/

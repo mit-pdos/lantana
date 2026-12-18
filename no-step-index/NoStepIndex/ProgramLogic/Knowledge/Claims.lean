@@ -31,7 +31,7 @@ against `J` (`Claims.known_plain`). Total correctness is in
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-- A family of claims indexed by `C`, whose postcondition and decoder depend on the knowledge `G`.
@@ -59,7 +59,7 @@ variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 /-- The specification of one run of `c` at `G`: its expression, not a value, at a mask that contains
 its mask, returns values that satisfy its postcondition. The licence adds the token `G c`. -/
 def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
-  spec _ E e Q := iprop(⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
+  spec _ E e Q := iprop(⌜A.expr c = e ∧ A.mask c ⊆ E ∧ toVal e = none⌝ ∗
     ∀ v, A.post G c v -∗ Q v)
   mono _ _ _ _ _ _ := .rfl
   wand _ E e Q Q' := by
@@ -85,13 +85,13 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 theorem family_runOne_spec {tok G : C → PROP} {W : Conf PROP Nm Expr Val → PROP}
     {E : NSet Nm} {e : Expr} {Q : Val → PROP} :
     (CallSpec.family tok (A.runOne G)).spec W E e Q = iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧
-      NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
+      A.mask c ⊆ E ∧ toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
   rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 theorem licence_spec {G : C → PROP} {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
     {e : Expr} {Q : Val → PROP} :
-    (A.licence G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
+    (A.licence G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ A.mask c ⊆ E ∧
       toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
   A.family_runOne_spec
 
@@ -148,7 +148,7 @@ hypotheses. The family is explicit, since elaboration would otherwise unify the 
 with `?A.expr ?c`. -/
 theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
     {E : NSet Nm} {Φ : Val → PROP} (hJ : A.licence G ≤ J')
-    (hE : NSet.Subset (A.mask c) E) (hv : toVal (A.expr c) = none) :
+    (hE : A.mask c ⊆ E) (hv : toVal (A.expr c) = none) :
     G c ∗ (∀ v, A.post G c v -∗ Φ v) ⊢ gwp S (A.dec G) J' r g E (A.expr c) Φ := by
   refine .trans ?_ (CallSpec.gwp_call_le hJ)
   rw [licence_spec]
@@ -162,7 +162,7 @@ theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val �
 
 variable (A) in
 theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
-    {E : NSet Nm} (hJ : A.licence G ≤ J') (hE : NSet.Subset (A.mask c) E)
+    {E : NSet Nm} (hJ : A.licence G ≤ J') (hE : A.mask c ⊆ E)
     (hv : toVal (A.expr c) = none) :
     G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
   (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
@@ -173,7 +173,7 @@ value gives its own weakest precondition by running itself. Without the step of 
 claim, one about a stuck expression included, would be valid. -/
 theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
     G c ⊢ pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
-  A.gwp_run_post CallSpec.le_union_left (NSet.Subset.refl _) hv
+  A.gwp_run_post CallSpec.le_union_left subset_refl hv
 
 /-! ## Closing
 
@@ -286,7 +286,7 @@ theorem known_plain : A.known S J c ⊢ A.plain S J (A.known S J) c :=
 claim `c'` about the same expression at a larger mask (`hE`), if `R` and the postcondition of `c`
 give that of `c'` (`hpost`). -/
 theorem valid_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
-    (hE : NSet.Subset (A.mask c) (A.mask c'))
+    (hE : A.mask c ⊆ A.mask c')
     (hpost : ∀ v, R ∗ A.post G c v ⊢ fupd S (A.dec G) (A.mask c) (A.mask c) (A.post G c' v)) :
     R ∗ A.valid S J G c ⊢ A.valid S J G c' := by
   unfold valid
@@ -307,7 +307,7 @@ theorem valid_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
 expression at a larger mask (`hE`), if at every generated knowledge `R` and the postcondition of `c`
 give that of `c'` (`hpost`). -/
 theorem known_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
-    (hE : NSet.Subset (A.mask c) (A.mask c'))
+    (hE : A.mask c ⊆ A.mask c')
     (hpost : ∀ G, A.Generated S J G → ∀ v,
       R ∗ A.post G c v ⊢ fupd S (A.dec G) (A.mask c) (A.mask c) (A.post G c' v)) :
     R ∗ A.known S J c ⊢ A.known S J c' :=
@@ -319,7 +319,7 @@ call specification that contains `J`, at all hypotheses, with no licence. -/
 theorem known_gwp_fupdLe {S' : NSet Nm} {d' : K → PROP}
     {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hw : FUpdLe S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
-    (hE : NSet.Subset (A.mask c) E) :
+    (hE : A.mask c ⊆ E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
   (sep_mono_left known_plain).trans <|
     (pwp_wand_fupdLe (g := g) hw hJ hE).trans gwp_of_pwp
@@ -332,15 +332,15 @@ is imported this way, which links libraries that call each other. -/
 theorem valid_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpec PROP Nm Expr Val}
     {Φ : Val → PROP} (hw : FUpdLe S₀ d S (A.dec G))
     (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.relative J G)
-    (hE : NSet.Subset E (A.mask c)) (hpost : ∀ v, Φ v ⊢ A.post G c v) :
+    (hE : E ⊆ A.mask c) (hpost : ∀ v, Φ v ⊢ A.post G c v) :
     wpStep S₀ d J₀ (pwpConf S₀ d J₁ ⊥) (E, A.expr c, Φ) ⊢
       A.valid S J G c := by
-  have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
+  have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), E₁ ⊆ E₂ →
       (∀ v, Φ₁ v ⊢ Φ₂ v) → pwp S₀ d J₁ ⊥ E₁ e Φ₁ ⊢ pwp S (A.dec G) (A.relative J G) ⊥ E₂ e Φ₂ :=
     fun _ _ _ _ _ h hΦ => (gwp_mono hΦ).trans (pwp_mono_fupdLe hw hJ₁ h)
   refine (wpStep_mono_fupdLe_post hw.fupd_le hJ₀ hE hpost (fun e => hW _ _ e _ _ hE hpost)
     (fun e _ => hW _ _ e _ _ hw.subset fun _ => .rfl)
-    (fun _ => hW _ _ _ _ _ (NSet.Subset.refl _) fun _ => .rfl)).trans ?_
+    (fun _ => hW _ _ _ _ _ subset_refl fun _ => .rfl)).trans ?_
   exact CallSpec.wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx)
     (family_runOne_step fun _ => .rfl) _
 
@@ -354,7 +354,7 @@ theorem Consistent.valid_fupdLe (hG : A.Consistent S J G) {C' : Type _}
     {G' tok : C' → PROP} {c' : C'} (hvalid : ∀ c', tok c' ⊢ A'.valid S' J' G' c')
     (hclaim : ∀ c', tok c' ⊢ G' c') (hw : FUpdLe S (A.dec G) S' (A'.dec G'))
     (hJ : J ≤ CallSpec.family tok (A'.runOne G') ∪ J') (he : A'.expr c' = A.expr c)
-    (hE : NSet.Subset (A.mask c) (A'.mask c')) (hpost : ∀ v, A.post G c v ⊢ A'.post G' c' v) :
+    (hE : A.mask c ⊆ A'.mask c') (hpost : ∀ v, A.post G c v ⊢ A'.post G' c' v) :
     G c ⊢ A'.valid S' J' G' c' := by
   have hJ₀ := CallSpec.le_trans hJ <| CallSpec.union_le
     (CallSpec.le_trans (CallSpec.family_mono hvalid) CallSpec.le_union_left)
@@ -372,7 +372,7 @@ postcondition is weaker (`hpost`), and each call of `J` is a call of `J'` or a r
 of `A'` (`hJ`). It links a lower library that runs the programs of the library above it. -/
 theorem known_le_known {C' : Type _}
     {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val} {c' : C'}
-    (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
+    (he : A'.expr c' = A.expr c) (hE : A.mask c ⊆ A'.mask c')
     (hw : ∀ G', A'.Generated S' J' G' → FUpdLe S (A.dec (A.known S J)) S' (A'.dec G'))
     (hJ : ∀ G', A'.Generated S' J' G' →
       J ≤ CallSpec.family (A'.known S' J') (A'.runOne G') ∪ J')

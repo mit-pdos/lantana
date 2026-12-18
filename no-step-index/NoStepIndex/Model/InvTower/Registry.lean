@@ -21,7 +21,7 @@ on the rest of the world. The last section is the model half of adequacy (`fupd_
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Pred
+open Iris Iris.BI ORA Pred Iris.Std.LawfulSet
 open ORA (core pcore unit)
 
 universe w u v
@@ -36,13 +36,20 @@ abbrev RegF (K : Type w) : Type w := Cells K
 /-- An invariant name: a rank and a name local to that rank. -/
 abbrev IName (I : Type u) : Type u := I × Name
 
+/-- The local names of the names of `E` of rank `r`. -/
+def localAt {I : Type u} (E : NSet (IName I)) (r : I) : NSet Name := fun i => (r, i) ∈ E
+
+theorem mem_localAt {I : Type u} {E : NSet (IName I)} {r : I} {i : Name} :
+    i ∈ localAt E r ↔ (r, i) ∈ E :=
+  .rfl
+
 section Below
 variable {I : Type u} [Rank I]
 
 /-- The names of rank below `b`. -/
 def below (b : I) : NSet (IName I) := fun k => k.1 < b
 
-theorem below_mono {b b' : I} (h : b ≤ b') : NSet.Subset (below b) (below b') :=
+theorem below_mono {b b' : I} (h : b ≤ b') : below b ⊆ below b' :=
   fun _ hk => Std.lt_of_lt_of_le hk h
 
 end Below
@@ -54,46 +61,45 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF U : Type (max u v) →
   [∀ X, UCMRA (GF X)]
 
 /-- The enabled tokens of the names in `E`, at the rank `r`. -/
-def enAt (E : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) := Cells.en fun i => E (r, i)
+def enAt (E : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) := Cells.en (localAt E r)
 
 /-- Every name of `S` outside `A` is unregistered, at the rank `r`. -/
 def pendAt (S A : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) :=
-  Cells.pend (fun i => S (r, i)) fun i => A (r, i)
+  Cells.pend (localAt S r) (localAt A r)
 
 variable {E₁ E₂ S S' A A' : NSet (IName I)} {r : I} {i : Name}
 
-theorem enAt_union (h : NSet.Disjoint E₁ E₂) :
-    (enAt (NSet.union E₁ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
+theorem enAt_union (h : E₁ ## E₂) :
+    (enAt (E₁ ∪ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
       fun r => (enAt E₁ r : RegF (LabelAt B GF U r)) • enAt E₂ r :=
   funext fun _ => Cells.en_union fun _ => h _
 
 theorem disjoint_of_valid_enAt
-    (hv : ∀ r, ✓ (enAt E₁ r • enAt E₂ r : RegF (LabelAt B GF U r))) : NSet.Disjoint E₁ E₂ :=
+    (hv : ∀ r, ✓ (enAt E₁ r • enAt E₂ r : RegF (LabelAt B GF U r))) : E₁ ## E₂ :=
   fun k => Cells.disjoint_of_valid_en (hv k.1) k.2
 
-theorem pendAt_congr (h : ∀ k, S k → (A k ↔ A' k)) :
+theorem pendAt_congr (h : ∀ k ∈ S, k ∈ A ↔ k ∈ A') :
     (pendAt S A : (r : I) → RegF (LabelAt B GF U r)) = pendAt S A' :=
   funext fun _ => Cells.pend_congr fun _ hS => h _ hS
 
-theorem pendAt_union (h : NSet.Disjoint S S') :
-    (pendAt (NSet.union S S') A : (r : I) → RegF (LabelAt B GF U r)) =
+theorem pendAt_union (h : S ## S') :
+    (pendAt (S ∪ S') A : (r : I) → RegF (LabelAt B GF U r)) =
       fun r => (pendAt S A r : RegF (LabelAt B GF U r)) • pendAt S' A r :=
   funext fun _ => Cells.pend_union fun _ => h _
 
-theorem pendAt_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
+theorem pendAt_eq_op_single (hS : (r, i) ∈ S) (hA : (r, i) ∉ A) :
     (pendAt S A r : RegF (LabelAt B GF U r)) =
-      (pendAt S (NSet.union A (NSet.single (r, i))) r : RegF (LabelAt B GF U r)) •
-        Cells.single i Cell.fresh := by
+      (pendAt S (A ∪ {(r, i)}) r : RegF (LabelAt B GF U r)) • Cells.single i Cell.fresh := by
   unfold pendAt
-  rw [Cells.pend_eq_op_single (S := fun j => S (r, j)) (A := fun j => A (r, j)) hS hA]
+  rw [Cells.pend_eq_op_single (S := localAt S r) (A := localAt A r) hS hA]
   congr 1
-  exact Cells.pend_congr fun _ _ => or_congr_right (by simp [NSet.single])
+  exact Cells.pend_congr fun _ _ => by
+    simp only [mem_localAt, mem_union, mem_singleton, Prod.ext_iff, true_and]
 
 theorem pendAt_of_ne {s : I} (hs : s ≠ r) :
-    (pendAt S A s : RegF (LabelAt B GF U s)) =
-      pendAt S (NSet.union A (NSet.single (r, i))) s :=
-  Cells.pend_congr fun _ _ =>
-    ⟨Or.inl, fun h => h.resolve_right fun e => hs (Prod.ext_iff.mp e).1⟩
+    (pendAt S A s : RegF (LabelAt B GF U s)) = pendAt S (A ∪ {(r, i)}) s :=
+  Cells.pend_congr fun _ _ => by
+    simp only [mem_localAt, mem_union, mem_singleton, Prod.ext_iff, hs, false_and, or_false]
 
 end Families
 
@@ -221,7 +227,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
       · iexact Hp
       · unfold tagAt; iexact Ht
     ipureintro
-    exact Cells.mem_of_valid_pend_op_tag (A := fun j => A (s, j)) hk hv
+    exact Cells.mem_of_valid_pend_op_tag (A := localAt A s) hk hv
   pend_alloc {S A k c} hk hA hadm := by
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
@@ -263,13 +269,11 @@ theorem fits_tagAt {b : I} (h : r < b) (x : LabelAt B GF U r) :
     Fits b (tagAt r i x : IProp I B GF) :=
   fits_ownIn h _
 
-theorem fits_ownE {b : I} (h : NSet.Subset E (below b)) :
-    Fits b (Registry.ownE E : IProp I B GF) :=
+theorem fits_ownE {b : I} (h : E ⊆ below b) : Fits b (Registry.ownE E : IProp I B GF) :=
   fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hE => hs (h (s, i) hE)
 
-theorem fits_pend {b : I} (h : NSet.Subset S (below b)) :
-    Fits b (Registry.pend S A : IProp I B GF) :=
+theorem fits_pend {b : I} (h : S ⊆ below b) : Fits b (Registry.pend S A : IProp I B GF) :=
   fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hS => hs (h (s, i) hS.1)
 
@@ -284,15 +288,16 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- The initial resource of a run over the domain `S`: the base `b`, every name of `S`
 unregistered, and the enabled tokens of all of `S`. -/
 def initW (b : B) (S : NSet (IName I)) : World I B GF :=
-  World.base b • (World.ghostIn (F := Over U RegF) (pendAt S NSet.empty) •
+  World.base b • (World.ghostIn (F := Over U RegF) (pendAt S ∅) •
     World.ghostIn (F := Over U RegF) (enAt S))
 
 theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S : World I B GF) := by
   rw [initW, World.ghostIn_op, World.base_op_ghostIn_valid_iff]
   refine ⟨hb, fun r i => ?_⟩
   rw [DiscreteFun.op_apply, pendAt, enAt, Cells.pend_apply, Cells.en_apply]
-  by_cases hS : S (r, i)
-  · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
+  by_cases hS : i ∈ localAt S r
+  · rw [ite_eq_left ⟨hS, fun h => mem_empty (mem_localAt.1 h)⟩, ite_eq_left hS]
+    exact Cell.fresh_op_en_valid
   · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
 
 theorem initial_ownBase {b : B} {S : NSet (IName I)} (hb : ✓ b) :

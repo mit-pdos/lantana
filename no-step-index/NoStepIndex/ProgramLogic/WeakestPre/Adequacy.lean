@@ -19,7 +19,7 @@ and a result satisfies the postcondition (`Adequate`, `pwp_adequacy`). Terminati
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL BigSepL2
+open Iris BI Iris.ProofMode Registry BigSepL BigSepL2 Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -103,11 +103,11 @@ theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List O
 
 /-- A thread is a value or reducible in the current state; the mask ends at `∅`. -/
 theorem pwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} :
-    stateInterp σ ∗ pwp S d ∅ ⊥ E e Φ ⊢ fupd S d E NSet.empty iprop(⌜NotStuck (e, σ)⌝) := by
+    stateInterp σ ∗ pwp S d ∅ ⊥ E e Φ ⊢ fupd S d E ∅ iprop(⌜NotStuck (e, σ)⌝) := by
   cases h : toVal e with
   | some v =>
     iintro -
-    imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with -
+    imod fupd_mask_subset (S := S) (d := d) empty_subset with -
     ipureintro
     exact Or.inl (by rw [h]; rfl)
   | none =>
@@ -121,7 +121,7 @@ theorem pwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} 
 /-- Progress: every thread of the pool is a value or reducible in the current state. -/
 theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → PROP)} {e : Expr}
     (he : e ∈ es) :
-    stateInterp σ ∗ wptp S d es Φs ⊢ fupd S d S NSet.empty iprop(⌜NotStuck (e, σ)⌝) := by
+    stateInterp σ ∗ wptp S d es Φs ⊢ fupd S d S ∅ iprop(⌜NotStuck (e, σ)⌝) := by
   obtain ⟨i, hi⟩ := List.getElem?_of_mem he
   iintro ⟨HSI, H⟩
   icases bigSepL2_lookup_left hi $$ H with ⟨%Φ, %-, H⟩
@@ -130,7 +130,7 @@ theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → PROP)} 
 
 theorem wptp_progress_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
     {Φs : List (Val → PROP)} {e : Expr} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) (he : e ∈ es') :
-    stateInterp σ ∗ wptp S d es Φs ⊢ fupd S d S NSet.empty iprop(⌜NotStuck (e, σ')⌝) := by
+    stateInterp σ ∗ wptp S d es Φs ⊢ fupd S d S ∅ iprop(⌜NotStuck (e, σ')⌝) := by
   iintro H
   imod wptp_steps h $$ H with ⟨%nt, H⟩
   iapply wptp_progress he $$ H
@@ -234,7 +234,7 @@ theorem pwp_progress (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pr
     ∀ e' ∈ es', NotStuck (e', σ') := by
   intro e' he'
   obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
-  exact fupd_soundness_of_holds (E := NSet.empty) hP (h.trans (bupd_mono (exists_mono fun _ =>
+  exact fupd_soundness_of_holds (E := ∅) hP (h.trans (bupd_mono (exists_mono fun _ =>
     fupd_elim ((sep_mono_right wptp_singleton.1).trans (wptp_progress_steps hn he')))))
 
 /-- Adequacy: a weakest precondition against `∅` at the empty hypothesis with a pure postcondition

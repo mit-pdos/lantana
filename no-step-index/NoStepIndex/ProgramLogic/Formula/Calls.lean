@@ -28,7 +28,7 @@ the ambient call specification alone, and no second knowledge is constructed. Se
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-! ## The fragment of the calls -/
@@ -327,7 +327,7 @@ smaller mask and a stronger postcondition. -/
 theorem Theory.known_of_fupdLe {S₀ E₀ : NSet (IName I)}
     {d : Label I B GF (Form S A) → IProp I B GF} {Φ : Val → IProp I B GF}
     (hw : ∀ G, T.Generated G → FUpdLe S₀ d L.domain (L.dec G))
-    (hE : NSet.Subset E₀ (masks.read E))
+    (hE : E₀ ⊆ masks.read E)
     (hpost : ∀ G, T.Generated G → ∀ v, Φ v ⊢ (p v).pred G) :
     pwp S₀ d J ⊥ E₀ e Φ ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
   T.known_inject_intro (callsValidity L masks J) fun G hG =>
@@ -345,7 +345,7 @@ include J in
 same expression at a larger mask, if at every generated knowledge `R` and the meanings of `p` give
 those of `q` after a masked update at the mask of the claim of `p`. -/
 theorem Theory.known_consequence {E E' : M} {e : Expr} {p q : Val → Code L} {R : IProp I B GF}
-    (hE : NSet.Subset (masks.read E) (masks.read E'))
+    (hE : masks.read E ⊆ masks.read E')
     (h : ∀ G, T.Generated G → ∀ v,
       R ∗ (p v).pred G ⊢ fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((q v).pred G)) :
     R ∗ T.known (Claim.inject (Code.callClaim E e p)) ⊢
@@ -368,7 +368,7 @@ theorem Theory.known_gwp_fupdLe {S' : NSet (IName I)}
     {X Y : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF} {E : M} {e : Expr}
     {p : Val → Code L} {E' : NSet (IName I)} {Φ : Val → IProp I B GF}
     (hw : FUpdLe L.domain (L.dec T.known) S' d') (hJ : J ≤ J')
-    (hE : NSet.Subset (masks.read E) E') :
+    (hE : masks.read E ⊆ E') :
     T.known (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p v).pred T.known -∗ Φ v) ⊢
       gwp S' d' J' X Y E' e Φ :=
   (sep_mono_left (Theory.known_wp E e p)).trans <|
@@ -392,14 +392,14 @@ variable {L} {masks} [FragmentIn (calls M Expr Val) A] {G : Know}
 /-- Running the claim of a family of codes, against a call specification `J'` that contains the
 licence of `G`, at all hypotheses. -/
 theorem gwp_run {Φ : Val → IProp I B GF} (hJ : callsLicence L masks G ≤ J')
-    (hE : NSet.Subset (masks.read E) E') (hv : toVal e = none) :
+    (hE : masks.read E ⊆ E') (hv : toVal e = none) :
     G (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p v).pred G -∗ Φ v) ⊢
       gwp L.domain (L.dec G) J' X Y E' e Φ :=
   (sep_mono_right (forall_mono fun v => wand_mono_left
     (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).1)).trans
     ((callsClaims L masks G).gwp_run (c := Code.callClaim E e p) hJ hE hv)
 
-theorem gwp_run_post (hJ : callsLicence L masks G ≤ J') (hE : NSet.Subset (masks.read E) E')
+theorem gwp_run_post (hJ : callsLicence L masks G ≤ J') (hE : masks.read E ⊆ E')
     (hv : toVal e = none) :
     G (Claim.inject (Code.callClaim E e p)) ⊢
       gwp L.domain (L.dec G) J' X Y E' e fun v => (p v).pred G := by
@@ -411,10 +411,10 @@ precondition by running itself: the reason for the guard of validity. -/
 theorem pwp_of_callClaim {J : CallSpec (IProp I B GF) (IName I) Expr Val} (hv : toVal e = none) :
     G (Claim.inject (Code.callClaim E e p)) ⊢
       pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e fun v => (p v).pred G :=
-  gwp_run_post CallSpec.le_union_left (NSet.Subset.refl _) hv
+  gwp_run_post CallSpec.le_union_left subset_refl hv
 
 theorem pwp_of_callClaim_wand {J : CallSpec (IProp I B GF) (IName I) Expr Val}
-    {Φ : Val → IProp I B GF} (hE : NSet.Subset (masks.read E) E') (hv : toVal e = none) :
+    {Φ : Val → IProp I B GF} (hE : masks.read E ⊆ E') (hv : toVal e = none) :
     G (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p v).pred G -∗ Φ v) ⊢
       pwp L.domain (L.dec G) (callsRelative L masks J G) Y E' e Φ :=
   gwp_run CallSpec.le_union_left hE hv

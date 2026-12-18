@@ -14,7 +14,7 @@ The proposed weakest precondition is `twpJ S d J`, beside the package's `twp S d
 
 namespace NoStepIndex
 namespace TotalCalls
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -145,7 +145,7 @@ theorem twpJ_bind (ctx : Expr → Expr) [Context ctx] :
         iexact H
     | none =>
       refine forall_intro fun Φ => wand_intro <| Entails.trans ?_ (twpJ_unfold (E, ctx e, Φ)).2
-      refine wpStep_bind ctx h (NSet.Subset.refl E) (fun _ => ?_) fun _ => and_elim_r
+      refine wpStep_bind ctx h subset_refl (fun _ => ?_) fun _ => and_elim_r
       iintro ⟨⟨H, -⟩, HK⟩
       iapply H $$ %Φ HK
   iintro H
@@ -155,12 +155,12 @@ theorem twpJ_bind (ctx : Expr → Expr) [Context ctx] :
   iexact H'
 
 /-- Weakening at a smaller mask (the form of `gwp_weaken`). -/
-theorem twpJ_weaken (hE : NSet.Subset E₁ E₂) :
+theorem twpJ_weaken (hE : E₁ ⊆ E₂) :
     twpJ S d J E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₁ E₁ (Ψ v)) ⊢ twpJ S d J E₂ e Ψ := by
-  have key : twpJ S d J E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
+  have key : twpJ S d J E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : E₁ ⊆ E₂),
       (∀ v, Φ v -∗ fupd S d E₁ E₁ (Ψ v)) -∗ twpJ S d J E₂ e Ψ) := by
     refine twpJ_ind_strong (X := fun (a : Conf PROP Nm Expr Val) =>
-      iprop(∀ E₂ (Ψ : Val → PROP) (_ : NSet.Subset a.1 E₂),
+      iprop(∀ E₂ (Ψ : Val → PROP) (_ : a.1 ⊆ E₂),
         (∀ v, a.2.2 v -∗ fupd S d a.1 a.1 (Ψ v)) -∗ twpJ S d J E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
     refine forall_intro fun E₂ => forall_intro fun Ψ => forall_intro fun hE => wand_intro ?_
@@ -173,12 +173,12 @@ theorem twpJ_weaken (hE : NSet.Subset E₁ E₂) :
   iapply H $$ %E₂ %Ψ %hE HΦ
 
 /-- Strong monotonicity, Iris's form (the wand at the larger mask), as `twp_strong_mono`. -/
-theorem twpJ_strong_mono (hE : NSet.Subset E₁ E₂) :
+theorem twpJ_strong_mono (hE : E₁ ⊆ E₂) :
     twpJ S d J E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ twpJ S d J E₂ e Ψ := by
-  have key : twpJ S d J E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
+  have key : twpJ S d J E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : E₁ ⊆ E₂),
       (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twpJ S d J E₂ e Ψ) := by
     refine twpJ_ind_strong (X := fun (a : Conf PROP Nm Expr Val) =>
-      iprop(∀ E₂ (Ψ : Val → PROP) (_ : NSet.Subset a.1 E₂),
+      iprop(∀ E₂ (Ψ : Val → PROP) (_ : a.1 ⊆ E₂),
         (∀ v, a.2.2 v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twpJ S d J E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
     cases h : toVal e with
@@ -626,7 +626,7 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e : Expr}
   {Φ : Val → IProp I B GF} {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
-theorem fits_twpJ (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
+theorem fits_twpJ (hw : Fits b (wsat S d)) (hS : S ⊆ below b)
     (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b) (ha : ConfBelow b (E, e, Φ)) :
     Fits b (twpJ S d J E e Φ) :=
   fits_lfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hP hJ) ha

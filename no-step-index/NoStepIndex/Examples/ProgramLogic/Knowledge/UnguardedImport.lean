@@ -17,7 +17,7 @@ Main statements: `known_of_unguarded`, `not_unguarded`. -/
 
 namespace NoStepIndex
 namespace Knowledge.UnguardedImport
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -34,7 +34,7 @@ variable {S : NSet Nm} {d : K → PROP}
 with the postcondition `#m`. -/
 abbrev calls (d : K → PROP) (f : Val) : Claims PROP Nm K Exp Val Int where
   dec _ := d
-  mask _ := NSet.empty
+  mask _ := ∅
   expr m := hl(v(&f) #m)
   post _ m v := iprop(⌜v = hl_val(#m)⌝)
 
@@ -62,7 +62,7 @@ theorem known_of_unguarded {f : Val} (h : Unguarded S (calls d f) ∅) (m : Int)
     isplitl [HG]
     · iexact HG
     isplitr
-    · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+    · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
       ipureintro; exact hv
   · exact CallSpec.le_union_left
@@ -83,7 +83,7 @@ theorem not_unguarded {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u �
     ¬Unguarded NSet.univ (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
-    Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset NSet.univ))
+    Claims.known_plain.trans (gwp_mask_mono (NSet.subset_univ ∅))
   have := (pwp_adequacy_heap hc).not_stuck .refl _ (List.mem_singleton_self _)
   rcases this with hv | hr
   · exact Bool.false_ne_true hv

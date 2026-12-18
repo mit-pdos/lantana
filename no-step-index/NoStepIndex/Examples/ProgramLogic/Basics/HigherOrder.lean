@@ -23,7 +23,7 @@ Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 
 namespace NoStepIndex
 namespace Basics.HigherOrder
-open Iris BI Iris.ProofMode ORA Registry
+open Iris BI Iris.ProofMode ORA Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
@@ -42,7 +42,7 @@ weakest precondition of `f a` holds with a postcondition `Φ`, the weakest preco
 with a postcondition `Ψ` follows from each `Φ v`, and `Q` from `Ψ`. -/
 abbrev twiceSpec (t : Val) (b : I) : CallSpec (IProp I B GF) (IName I) Exp Val where
   spec W E e Q := iprop(∃ (f a : Val) (E₀ : NSet (IName I)) (Φ Ψ : Val → IProp I B GF),
-    ⌜e = hl(v(&t) v(&f) v(&a)) ∧ NSet.Subset E₀ E ∧ ∀ v, Fits b (Φ v) ∧ Fits b (Ψ v)⌝ ∗
+    ⌜e = hl(v(&t) v(&f) v(&a)) ∧ E₀ ⊆ E ∧ ∀ v, Fits b (Φ v) ∧ Fits b (Ψ v)⌝ ∗
     W (E₀, hl(v(&f) v(&a)), Φ) ∗ (∀ v, Φ v -∗ W (E₀, hl(v(&f) v(&v)), Ψ)) ∗ ∀ v, Ψ v -∗ Q v)
   mono _ _ h _ _ _ := exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
     exists_mono fun _ => exists_mono fun _ => sep_mono_right <|
@@ -64,7 +64,7 @@ abbrev twiceSpec (t : Val) (b : I) : CallSpec (IProp I B GF) (IName I) Exp Val w
       pure_intro (by rw [hp.1]; rfl)
   mask_mono _ _ _ _ _ hE := exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
     exists_mono fun _ => exists_mono fun _ =>
-      sep_mono_left (pure_mono fun hp => ⟨hp.1, hp.2.1.trans hE, hp.2.2⟩)
+      sep_mono_left (pure_mono fun hp => ⟨hp.1, subset_trans hp.2.1 hE, hp.2.2⟩)
 
 /-- The specification preserves fitting at the rank of its intermediate postconditions. -/
 instance twiceSpec_preservesFits (t : Val) (b : I) :
@@ -72,8 +72,9 @@ instance twiceSpec_preservesFits (t : Val) (b : I) :
   fits _ hW _ _ _ ha :=
     Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
       Fits.exists fun _ => fits_pure_sep fun ⟨_, hE, hΦΨ⟩ =>
-        (hW _ ⟨hE.trans ha.1, fun v => (hΦΨ v).1⟩).sep <|
-          (Fits.forall fun v => (hΦΨ v).1.wand (hW _ ⟨hE.trans ha.1, fun v' => (hΦΨ v').2⟩)).sep <|
+        (hW _ ⟨subset_trans hE ha.1, fun v => (hΦΨ v).1⟩).sep <|
+          (Fits.forall fun v => (hΦΨ v).1.wand
+            (hW _ ⟨subset_trans hE ha.1, fun v' => (hΦΨ v').2⟩)).sep <|
             Fits.forall fun v => (hΦΨ v).2.wand (ha.2 v)
 
 /-! ## A client -/
@@ -106,7 +107,7 @@ theorem addTwo_wp (t : Val) (b : I) (n m : Int) (h : n + 2 = m) :
   iexists incr, hl_val(#n), E, (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)),
     (fun v => iprop(⌜v = hl_val(#((n + 1 + 1 : Int)))⌝))
   isplitr
-  · ipureintro; exact ⟨rfl, NSet.Subset.refl _, fun _ => ⟨fits_pure _ _, fits_pure _ _⟩⟩
+  · ipureintro; exact ⟨rfl, subset_refl, fun _ => ⟨fits_pure _ _, fits_pure _ _⟩⟩
   isplitr
   · iapply incr_wp
   isplitr
@@ -128,7 +129,7 @@ theorem client_wp (t : Val) (b : I) :
   iexists addTwo t, hl_val(#0), E, (fun v => iprop(⌜v = hl_val(#2)⌝)),
     (fun v => iprop(⌜v = hl_val(#4)⌝))
   isplitr
-  · ipureintro; exact ⟨rfl, NSet.Subset.refl _, fun _ => ⟨fits_pure _ _, fits_pure _ _⟩⟩
+  · ipureintro; exact ⟨rfl, subset_refl, fun _ => ⟨fits_pure _ _, fits_pure _ _⟩⟩
   isplitr
   · iapply addTwo_wp t b 0 2 rfl
   isplitr

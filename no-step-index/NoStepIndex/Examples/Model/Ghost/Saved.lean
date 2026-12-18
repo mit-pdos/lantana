@@ -159,7 +159,7 @@ example : HasRank (iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePro
 
 /-- A higher-order ghost variable shared through an invariant of rank `3`: opening it gives
 back `P` exactly, and the thread sets the variable to `R` before closing it. -/
-example (N : Name → Prop) (P R : WProp Nat) [HasRank P 2] [HasRank R 2] :
+example (N : NSet Name) (P R : WProp Nat) [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1) ∗ mutableProp P ⊢
       fupd (below 5) (dec nativeOnlyInterp) (below 5) (below 5) (mutableProp R) := by
   iintro ⟨#Hinv, Hf⟩

@@ -15,7 +15,7 @@ the laws that the registry asks of its masks and domains. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris ORA
+open Iris ORA Iris.Std.LawfulSet
 open ORA (unit)
 
 universe u
@@ -38,72 +38,70 @@ abbrev single (i : Nat) (x : Cell K) : Cells K := discreteFunSingleton i x
 
 open Classical in
 /-- The enabled tokens of the names in `E`. -/
-def en (E : NSet Nat) : Cells K := fun i => if E i then Cell.en else unit
+def en (E : NSet Nat) : Cells K := fun i => if i ∈ E then Cell.en else unit
 
 open Classical in
 /-- Every name of `S` outside `A` is unregistered. -/
-def pend (S A : NSet Nat) : Cells K := fun i => if S i ∧ ¬ A i then Cell.fresh else unit
+def pend (S A : NSet Nat) : Cells K := fun i => if i ∈ S ∧ i ∉ A then Cell.fresh else unit
 
 variable {E₁ E₂ S S' A A' : NSet Nat} {i : Nat}
 
 open Classical in
 theorem en_apply (E : NSet Nat) (i : Nat) :
-    (en E : Cells K) i = if E i then Cell.en else unit := rfl
+    (en E : Cells K) i = if i ∈ E then Cell.en else unit := rfl
 
 open Classical in
 theorem pend_apply (S A : NSet Nat) (i : Nat) :
-    (pend S A : Cells K) i = if S i ∧ ¬ A i then Cell.fresh else unit := rfl
+    (pend S A : Cells K) i = if i ∈ S ∧ i ∉ A then Cell.fresh else unit := rfl
 
-theorem en_union (h : NSet.Disjoint E₁ E₂) :
-    (en (NSet.union E₁ E₂) : Cells K) = en E₁ • en E₂ := by
+theorem en_union (h : E₁ ## E₂) : (en (E₁ ∪ E₂) : Cells K) = en E₁ • en E₂ := by
   funext i
   rw [DiscreteFun.op_apply, en_apply, en_apply, en_apply]
-  by_cases h₁ : E₁ i <;> by_cases h₂ : E₂ i
-  · exact (h _ h₁ h₂).elim
-  all_goals simp [NSet.union, h₁, h₂, unit_left_id, unit_right_id]
+  by_cases h₁ : i ∈ E₁ <;> by_cases h₂ : i ∈ E₂
+  · exact (h _ ⟨h₁, h₂⟩).elim
+  all_goals simp [mem_union, h₁, h₂, unit_left_id, unit_right_id]
 
-theorem disjoint_of_valid_en (hv : ✓ (en E₁ • en E₂ : Cells K)) : NSet.Disjoint E₁ E₂ :=
-  fun i h₁ h₂ => by
+theorem disjoint_of_valid_en (hv : ✓ (en E₁ • en E₂ : Cells K)) : E₁ ## E₂ :=
+  fun i ⟨h₁, h₂⟩ => by
     have : ✓ ((en E₁ : Cells K) i • en E₂ i) := hv i
     rw [en_apply, en_apply, ite_eq_left h₁, ite_eq_left h₂] at this
     exact Cell.not_valid_en_op_en this
 
-theorem pend_congr (h : ∀ i, S i → (A i ↔ A' i)) : (pend S A : Cells K) = pend S A' := by
+theorem pend_congr (h : ∀ i ∈ S, i ∈ A ↔ i ∈ A') : (pend S A : Cells K) = pend S A' := by
   funext i
   rw [pend_apply, pend_apply]
-  by_cases hS : S i
+  by_cases hS : i ∈ S
   · rw [h _ hS]
   · rw [ite_eq_right (fun h => hS h.1), ite_eq_right (fun h => hS h.1)]
 
-theorem pend_union (h : NSet.Disjoint S S') :
-    (pend (NSet.union S S') A : Cells K) = pend S A • pend S' A := by
+theorem pend_union (h : S ## S') : (pend (S ∪ S') A : Cells K) = pend S A • pend S' A := by
   funext i
   rw [DiscreteFun.op_apply, pend_apply, pend_apply, pend_apply]
-  by_cases h₁ : S i <;> by_cases h₂ : S' i
-  · exact (h _ h₁ h₂).elim
-  all_goals by_cases hA : A i <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
+  by_cases h₁ : i ∈ S <;> by_cases h₂ : i ∈ S'
+  · exact (h _ ⟨h₁, h₂⟩).elim
+  all_goals by_cases hA : i ∈ A <;> simp [mem_union, h₁, h₂, hA, unit_left_id, unit_right_id]
 
-theorem mem_of_valid_pend_op_tag {c : K} (hS : S i)
-    (hv : ✓ (pend S A • single i (Cell.tag c))) : A i := by
+theorem mem_of_valid_pend_op_tag {c : K} (hS : i ∈ S)
+    (hv : ✓ (pend S A • single i (Cell.tag c))) : i ∈ A := by
   refine Classical.byContradiction fun hA => ?_
   have := hv i
   rw [DiscreteFun.op_apply, pend_apply, ite_eq_left ⟨hS, hA⟩] at this
   simp only [discreteFunSingleton_self] at this
   exact Cell.not_valid_fresh_op_tag c this
 
-theorem pend_eq_op_single (hS : S i) (hA : ¬ A i) :
-    (pend S A : Cells K) =
-      pend S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
+theorem pend_eq_op_single (hS : i ∈ S) (hA : i ∉ A) :
+    (pend S A : Cells K) = pend S (A ∪ {i}) • single i Cell.fresh := by
   funext j
   rw [DiscreteFun.op_apply, pend_apply, pend_apply]
   by_cases hj : j = i
   · subst hj
     simp only [discreteFunSingleton_self]
-    rw [ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)), unit_left_id]
+    rw [ite_eq_left ⟨hS, hA⟩,
+      ite_eq_right (fun h => h.2 (mem_union.2 (.inr (mem_singleton.2 rfl)))), unit_left_id]
   · simp only [discreteFunSingleton_of_ne _ (Ne.symm hj)]
     rw [unit_right_id]
     congr 1
-    exact propext (and_congr_right fun _ => not_congr ⟨Or.inl, fun h => h.resolve_right hj⟩)
+    simp only [mem_union, mem_singleton, hj, or_false]
 
 end Cells
 

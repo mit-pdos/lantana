@@ -19,7 +19,7 @@ mention (`CallSpec.Frames`), as every specification that mentions none does. See
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
 open ToVal (ofVal)
 
@@ -35,8 +35,8 @@ variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
 /-- `J` keeps `R` above `T`: at a mask that contains `T`, `R` and a call that satisfies `J` give a
 call that satisfies `J` whose weakest preconditions are at masks that contain `T` and hold `R`. -/
 def Frames (R : PROP) (T : NSet Nm) (J : CallSpec PROP Nm Expr Val) : Prop :=
-  ∀ W E e Q, NSet.Subset T E →
-    R ∗ J.spec W E e Q ⊢ J.spec (fun a => iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ W a)) E e Q
+  ∀ W E e Q, T ⊆ E →
+    R ∗ J.spec W E e Q ⊢ J.spec (fun a => iprop(⌜T ⊆ a.1⌝ ∗ R ∗ W a)) E e Q
 
 /-- A specification that does not use the weakest preconditions it is given keeps every
 frame. -/
@@ -59,11 +59,11 @@ theorem Frames.family {α : Type _} {tok : α → PROP} {J : α → CallSpec PRO
 /-- The hypothesis of `gwp_mono_callSpec_persistent` from a specification `J` that keeps `R` and a
 containment of `J` in `J'` under `R`. -/
 theorem Frames.sep_spec [BIAffine PROP] {R : PROP} [Persistent R] {J J' : CallSpec PROP Nm Expr Val}
-    (hJ : J.Frames R NSet.empty) (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec W E e Q)
+    (hJ : J.Frames R ∅) (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec W E e Q)
     (W : Conf PROP Nm Expr Val → PROP) (E : NSet Nm) (e : Expr) (Q : Val → PROP) :
     R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q :=
   (persistent_entails_right sep_elim_left).trans <| (sep_mono_right (hJ W E e Q
-    (NSet.empty_subset E))).trans <| (h _ E e Q).trans (J'.mono (fun _ => sep_elim_right) E e Q)
+    empty_subset)).trans <| (h _ E e Q).trans (J'.mono (fun _ => sep_elim_right) E e Q)
 
 end frames
 
@@ -84,10 +84,10 @@ variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {T : NSe
 in the mask. -/
 def linkMap (T : NSet Nm) (R : PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP := fun a =>
-  iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ ∃ E', ⌜NSet.Subset E' a.1⌝ ∗ W (E', a.2.1, a.2.2))
+  iprop(⌜T ⊆ a.1⌝ ∗ R ∗ ∃ E', ⌜E' ⊆ a.1⌝ ∗ W (E', a.2.1, a.2.2))
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-theorem linkMap_intro (hT : NSet.Subset T E) (hE : NSet.Subset E' E) :
+theorem linkMap_intro (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ W (E', e, Φ) ⊢ linkMap T R W (E, e, Φ) := by
   dsimp only [linkMap]
   iintro ⟨HR, HW⟩
@@ -95,7 +95,7 @@ theorem linkMap_intro (hT : NSet.Subset T E) (hE : NSet.Subset E' E) :
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 theorem linkMap_galois :
-    linkMap T R W ≤ W' ↔ W ≤ fun a => iprop(∀ E, ⌜NSet.Subset a.1 E⌝ -∗ ⌜NSet.Subset T E⌝ -∗
+    linkMap T R W ≤ W' ↔ W ≤ fun a => iprop(∀ E, ⌜a.1 ⊆ E⌝ -∗ ⌜T ⊆ E⌝ -∗
       R -∗ W' (E, a.2.1, a.2.2)) := by
   rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
   constructor
@@ -132,12 +132,12 @@ theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
     ileft
     iexists E, Ψ
     isplitr
-    · ipureintro; exact NSet.Subset.refl E
+    · ipureintro; exact subset_refl
     isplitl [H]
-    · iapply linkMap_intro hT (h.trans hE)
+    · iapply linkMap_intro hT (subset_trans h hE)
       iframe HR H
     · iintro %v HΨ
-      iapply fupd_mask_mono (h.trans hE) $$ (HK $$ HΨ)
+      iapply fupd_mask_mono (subset_trans h hE) $$ (HK $$ HΨ)
   · iright
     iright
     iapply fupd_mask_mono hE
@@ -148,16 +148,16 @@ theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
 /-- One step against `J` at a smaller mask, with `R`, is one step against `J` into the link map at
 a mask that contains `T`: the reduct and the forked threads receive `R` (`wpPre_sep_persistent`),
 and a call of `J` keeps it (`hJ`). -/
-theorem wpStep_linkMap [Persistent R] (hTS : NSet.Subset T S) (hJ : J.Frames R T)
-    (hT : NSet.Subset T E) (hE : NSet.Subset E' E) :
+theorem wpStep_linkMap [Persistent R] (hTS : T ⊆ S) (hJ : J.Frames R T)
+    (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ wpStep S d J W (E', e, Φ) ⊢ wpStep S d J (linkMap T R W) (E, e, Φ) := by
   refine (sep_mono_right (wpStep_elim.trans (fupd_mask_mono hE))).trans
     (fupd_frame_left.trans (fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_))))
   · exact wpPre_sep_persistent.trans (wpPre_mono_fupdLe (fun _ _ _ => .rfl) hE
-      (fun _ _ => linkMap_intro hT hE) fun _ _ => linkMap_intro hTS (NSet.Subset.refl S))
-  · have hW : ∀ a, iprop(⌜NSet.Subset T a.1⌝ ∗ R ∗ W a) ⊢ linkMap T R W a := fun ⟨_, _, _⟩ =>
+      (fun _ _ => linkMap_intro hT hE) fun _ _ => linkMap_intro hTS subset_refl)
+  · have hW : ∀ a, iprop(⌜T ⊆ a.1⌝ ∗ R ∗ W a) ⊢ linkMap T R W a := fun ⟨_, _, _⟩ =>
       pure_elim _ sep_elim_left fun h =>
-        sep_elim_right.trans (linkMap_intro h (NSet.Subset.refl _))
+        sep_elim_right.trans (linkMap_intro h subset_refl)
     rw [CallSpec.call_eq, CallSpec.call_eq]
     iintro ⟨#HR, %ctx, %e', %hctx, H⟩
     iexists ctx, e'
@@ -187,12 +187,12 @@ variable {S : NSet Nm} {d : K → PROP} {J' J : CallSpec PROP Nm Expr Val} {T : 
 one that contains `T`, is one step against `J` into the link map of that weakest precondition: a
 call of `J'` takes the step of its implementation (`hJ'`) in its evaluation context
 (`wpStep_bind`). -/
-theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
-    (hJ' : ∀ E e Q, NSet.Subset T E →
+theorem wpStep_link (hTS : T ⊆ S) (hJ : J.Frames R T)
+    (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
         wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
-    {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP} (hT : NSet.Subset T E)
-    (hE : NSet.Subset E' E) :
+    {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP} (hT : T ⊆ E)
+    (hE : E' ⊆ E) :
     R ∗ wpStep S d (J' ∪ J) (pwpConf S d (J' ∪ J) ⊥) (E', e, Φ) ⊢
       wpStep S d J (linkMap T R (pwpConf S d (J' ∪ J) ⊥)) (E, e, Φ) := by
   have hcall : R ∗ J'.call (pwpConf S d (J' ∪ J) ⊥) (E', e, Φ) ⊢
@@ -202,7 +202,7 @@ theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
     obtain ⟨hctx, rfl⟩ := h
     haveI := hctx
     icases persistent_entails_right (J'.not_value _ _ _ _) $$ H with ⟨%hnv, H⟩
-    iapply wpStep_bind ctx hnv (NSet.Subset.refl E) (R := emp)
+    iapply wpStep_bind ctx hnv subset_refl (R := emp)
       (Ψ := fun v => pwp S d (J' ∪ J) ⊥ E (ctx (ofVal v)) Φ)
       (W := pwpConf S d (J' ∪ J) ⊥)
       (W' := pwpConf S d (J' ∪ J) ⊥)
@@ -220,7 +220,7 @@ theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
     iframe HR
     iapply wpPre_wpStep $$ H
   icases (call_union _).1 $$ H with (H | H)
-  · iapply wpStep_linkMap hTS hJ hT (NSet.Subset.refl E)
+  · iapply wpStep_linkMap hTS hJ hT subset_refl
     iframe HR
     iapply hcall
     iframe HR H
@@ -232,11 +232,11 @@ theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
 contains `T ⊆ S`, `R` and the weakest precondition against `J' ∪ J` give one against `J` if each
 call of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
 precondition that still has `J'` (`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). -/
-theorem pwp_close_frame (hTS : NSet.Subset T S) (hJ : J.Frames R T)
-    (hJ' : ∀ E e Q, NSet.Subset T E →
+theorem pwp_close_frame (hTS : T ⊆ S) (hJ : J.Frames R T)
+    (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf S d (J' ∪ J) ⊥) E e Q ⊢
         wpStep S d J (pwpConf S d (J' ∪ J) ⊥) (E, e, Q))
-    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (hE : NSet.Subset T E) :
+    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (hE : T ⊆ E) :
     R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ := by
   have h := Lattice.gpaco_bot_sim (F₁ := wpStep S d (J' ∪ J)) (clo₁ := wpClo S d)
     (F₂ := wpStep S d J) (clo₂ := wpClo S d) (ρ := linkMap T R) (r₂ := Lattice.bot)
@@ -256,7 +256,7 @@ theorem pwp_close_frame (hTS : NSet.Subset T S) (hJ : J.Frames R T)
       iapply wpStep_link hTS hJ hJ' hT hE₁
       iframe HR H
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
-  exact (linkMap_intro hE (NSet.Subset.refl E)).trans (h (E, e, Φ))
+  exact (linkMap_intro hE subset_refl).trans (h (E, e, Φ))
 
 /-- Linking with a hidden library: a client verified over `S` against `J' ∪ J`, with the
 persistent handles `R` of a library whose invariants are named in `T`, is a weakest precondition
@@ -264,15 +264,14 @@ over `S ∪ T` against `J` at its mask enlarged by `T`, if each call of `J'` at 
 `T` takes one step against `J` into the weakest precondition over `S ∪ T` that still has `J'`
 (`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). No condition relates `S` and `T`. -/
 theorem pwp_link (hJ : J.Frames R T)
-    (hJ' : ∀ E e Q, NSet.Subset T E →
-      R ∗ J'.spec (pwpConf (NSet.union S T) d (J' ∪ J) ⊥) E e Q ⊢
-        wpStep (NSet.union S T) d J
-          (pwpConf (NSet.union S T) d (J' ∪ J) ⊥) (E, e, Q))
+    (hJ' : ∀ E e Q, T ⊆ E →
+      R ∗ J'.spec (pwpConf (S ∪ T) d (J' ∪ J) ⊥) E e Q ⊢
+        wpStep (S ∪ T) d J (pwpConf (S ∪ T) d (J' ∪ J) ⊥) (E, e, Q))
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp (NSet.union S T) d J ⊥ (NSet.union E T) e Φ :=
-  (sep_mono_right ((gwp_mono_domain (NSet.subset_union_left S T)).trans
-    (gwp_mask_mono (NSet.subset_union_left E T)))).trans
-    (pwp_close_frame (fun _ => Or.inr) hJ hJ' fun _ => Or.inr)
+    R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp (S ∪ T) d J ⊥ (E ∪ T) e Φ :=
+  (sep_mono_right ((gwp_mono_domain union_subset_left).trans
+    (gwp_mask_mono union_subset_left))).trans
+    (pwp_close_frame union_subset_right hJ hJ' union_subset_right)
 
 end link
 

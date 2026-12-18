@@ -18,7 +18,7 @@ family knows both (`upper_known`, `four_safe`). -/
 
 namespace NoStepIndex
 namespace Knowledge.Reentrant
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -36,7 +36,7 @@ def count : Val := hl_val(λ f n, if n = #0 then #0 else f (n - #1) + #1)
 /-- The specification of the callback `f`, from a token: a call `f #m`, from the token `tok m`,
 returns `#m`. -/
 abbrev callbackSpec (tok : Int → PROP) (f : Val) : CallSpec PROP Nm Exp Val :=
-  CallSpec.triples tok (fun m => hl(v(&f) #m)) (fun _ => NSet.empty)
+  CallSpec.triples tok (fun m => hl(v(&f) #m)) (fun _ => ∅)
     fun m v => iprop(⌜v = hl_val(#m)⌝)
 
 /-- The lower library: against every call specification that contains the calls of the callback,
@@ -66,7 +66,7 @@ theorem count_spec (tok : Int → PROP) (f : Val) {J : CallSpec PROP Nm Exp Val}
     isplitl [Htok]
     · iexact Htok
     isplitr
-    · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+    · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
       subst hv
       hl_pures
@@ -90,7 +90,7 @@ inductive Claim where
 the postcondition `#n`, at the empty mask. The decoder is `d` at every knowledge. -/
 abbrev upper (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
   dec _ := d
-  mask _ := NSet.empty
+  mask _ := ∅
   expr
     | .step n => hl(v(&step) #n)
     | .count n => hl(v(&count) v(&step) #n)
@@ -112,15 +112,15 @@ at `n - 1`: the first step of `count_spec` is the guard (`Claims.valid_of_fupdLe
 theorem count_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.step (n - 1)) ⊢ (upper d).valid S J G (.count n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (count_spec (S := S) (E := NSet.empty) (fun m => G (.step m)) step
+    (count_spec (S := S) (E := ∅) (fun m => G (.step m)) step
       (callbackSpec_le_relative (J := J) G) n ((upper d).post G (.count n))).trans <|
     (upper d).valid_of_fupdLe (c := .count n) (FUpdLe.refl S d) (CallSpec.empty_le _)
-      (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
+      (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
 theorem step_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.count n) ⊢ (upper d).valid S J G (.step n) :=
   ((upper d).gwp_run_post (S := S) (c := .count n) CallSpec.le_union_left
-    (NSet.Subset.refl _) rfl).trans
+    subset_refl rfl).trans
     (Claims.valid_of_pure_step (A := upper d) (c := .step n)
       (e' := hl(v(&count) v(&step) #n))
       purePrimStep_beta)
@@ -137,7 +137,7 @@ theorem upper_known {J : CallSpec PROP Nm Exp Val} (c : Claim) : ⊢ (upper d).k
 theorem four_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&step) #(4 : Int))
     (fun v => iprop(⌜v = hl_val(#(4 : Int))⌝)) :=
   (upper_known (S := S) (J := ∅) (.step 4)).trans <|
-    Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset E))
+    Claims.known_plain.trans (gwp_mask_mono empty_subset)
 
 /-- From the empty heap no thread of `step #4` is stuck, and if the main thread returns, it
 returns `#4` (`pwp_adequacy_nativeOnly`). -/

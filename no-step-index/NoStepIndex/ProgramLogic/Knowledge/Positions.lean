@@ -15,7 +15,7 @@ bridge, fails in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`,
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 namespace Claims
@@ -47,7 +47,7 @@ knowledge `G` (`hw`), at a smaller mask (`hE`) and a stronger postcondition (`hp
 proved over a lower library is known in this one. -/
 theorem known_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
     (hw : ∀ G, A.Generated S J G → FUpdLe S₀ d S (A.dec G))
-    (hE : NSet.Subset E (A.mask c))
+    (hE : E ⊆ A.mask c)
     (hpost : ∀ G, A.Generated S J G → ∀ v, Φ v ⊢ A.post G c v) :
     pwp S₀ d J ⊥ E (A.expr c) Φ ⊢ A.known S J c :=
   known_intro fun G hG => pwp_unfold.1.trans <| A.valid_of_fupdLe (hw G hG)
@@ -61,7 +61,7 @@ theorem plain_known_of_fupdLe
     (hpost : ∀ G, A.Generated S J G → ∀ v, A.post (A.known S J) c v ⊢ A.post G c v) :
     A.plain S J (A.known S J) c ⊣⊢ A.known S J c :=
   ⟨known_of_plain fun G hG => (pwp_mono (hpost G hG)).trans
-      (pwp_mono_fupdLe (hw G hG) (CallSpec.le_refl _) (NSet.Subset.refl _)),
+      (pwp_mono_fupdLe (hw G hG) (CallSpec.le_refl _) subset_refl),
     known_plain⟩
 
 /-! ## A claim in a negative position -/

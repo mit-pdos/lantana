@@ -26,7 +26,7 @@ Main statements: `exchange_known`, `exchange_safe`. -/
 
 namespace NoStepIndex
 namespace Formula.Client
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
@@ -63,8 +63,8 @@ variable (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M} [FragmentIn (calls
   [Calls (Expr := Exp) T masks ∅]
 
 omit [HeapIn Loc (Option Val) B] [InvIn GF (Form S A)] [FragmentIn (calls M Exp Val) A] in
-theorem sub_full (hfull : masks.read full = L.domain) (N : Name → Prop) :
-    NSet.Subset (nspace 0 N) (masks.read full) :=
+theorem sub_full (hfull : masks.read full = L.domain) (N : NSet Name) :
+    nspace 0 N ⊆ masks.read full :=
   hfull ▸ L.nspace_subset_domain N
 
 variable (hfull : masks.read full = L.domain)
@@ -92,7 +92,7 @@ theorem exchange_known (l : Loc) :
       iapply hself
       iexact H
   imodintro
-  iapply gwp_run_post (G := G) CallSpec.le_union_left (NSet.Subset.refl _) rfl
+  iapply gwp_run_post (G := G) CallSpec.le_union_left subset_refl rfl
   iapply Hv $$ %()
 
 theorem exchange_run (l : Loc) :
@@ -134,7 +134,7 @@ theorem demo_closed : ⊢ T.wp full demo (fun _ => iprop(True)) := by
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell L full l).handle_alloc (N := NSet.univ) T.known PredInfinite.true $$ [Hl] with #H
+  imod (taskCell L full l).handle_alloc T.known NSet.predInfinite_univ $$ [Hl] with #H
   · iexists skip
     isplitl [Hl]
     · iexact Hl

@@ -12,14 +12,14 @@ outer body and opened while the outer one is open. -/
 
 namespace NoStepIndex
 namespace Inv.Opening
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {S E N : NSet Nm} {d : K → PROP} {c : K}
 
 /-- Open an invariant, run a basic update on its body that also produces `Q`, close it. -/
-example {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E) :
+example {Q : PROP} (hNS : N ⊆ S) (hNE : N ⊆ E) :
     inv N c ∗ (d c ==∗ d c ∗ Q) ⊢ fupd S d E E Q := by
   iintro ⟨#Hinv, Hstep⟩
   imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
@@ -30,11 +30,11 @@ example {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E) :
 
 /-- Nested invariants: the outer body holds the handle of the inner one, in a disjoint
 namespace, which is opened while the outer one is open (at the mask `E ∖ N`). -/
-example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
-    (hN'S : NSet.Subset N' S) (hN'E : NSet.Subset N' E) (hNN' : NSet.Disjoint N N')
+example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : N ⊆ S) (hNE : N ⊆ E)
+    (hN'S : N' ⊆ S) (hN'E : N' ⊆ E) (hNN' : N ## N')
     (hbody : d c ⊢ inv N' c' ∗ d c) :
     inv N c ∗ (d c ∗ d c' -∗ d c ∗ d c' ∗ Q) ⊢ fupd S d E E Q := by
-  have hN'E' : NSet.Subset N' (NSet.diff E N) := fun k h => ⟨hN'E k h, fun h' => hNN' k h' h⟩
+  have hN'E' : N' ⊆ E \ N := NSet.subset_diff_of_disjoint hN'E (disjoint_symm hNN')
   iintro ⟨#Hinv, Huse⟩
   imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
   icases hbody $$ Hd with ⟨#Hinv', Hd⟩

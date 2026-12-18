@@ -29,7 +29,7 @@ adequacy and the rule of atomic expressions follow. See `docs/consistent-knowled
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -133,7 +133,7 @@ theorem fupd_gwp : fupd S d E E (gwp S d J r g E e Φ) ⊢ gwp S d J r g E e Φ 
 
 /-- Weakening at a smaller mask: the mask grows, and the postcondition is weakened through a masked
 update at the smaller mask. -/
-theorem gwp_weaken (hE : NSet.Subset E₁ E₂) :
+theorem gwp_weaken (hE : E₁ ⊆ E₂) :
     gwp S d J r g E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₁ E₁ (Ψ v)) ⊢ gwp S d J r g E₂ e Ψ :=
   (weakenClo_intro (W := gwpConf S d J r g) hE).trans <|
     (weakenClo_wpClo _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E₂, e, Ψ)
@@ -157,13 +157,13 @@ theorem gwp_bind (ctx : Expr → Expr) [Context ctx] :
 
 theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp S d J r g E e Φ ⊢ gwp S d J r g E e Ψ := by
   iintro H
-  iapply gwp_weaken (NSet.Subset.refl E)
+  iapply gwp_weaken subset_refl
   iframe H
   iintro %v Hv
   imodintro
   iapply h $$ Hv
 
-theorem gwp_mask_mono (hE : NSet.Subset E₁ E₂) : gwp S d J r g E₁ e Φ ⊢ gwp S d J r g E₂ e Φ := by
+theorem gwp_mask_mono (hE : E₁ ⊆ E₂) : gwp S d J r g E₁ e Φ ⊢ gwp S d J r g E₂ e Φ := by
   iintro H
   iapply gwp_weaken hE
   iframe H
@@ -173,14 +173,14 @@ theorem gwp_mask_mono (hE : NSet.Subset E₁ E₂) : gwp S d J r g E₁ e Φ ⊢
 
 theorem gwp_fupd : gwp S d J r g E e (fun v => fupd S d E E (Φ v)) ⊢ gwp S d J r g E e Φ := by
   iintro H
-  iapply gwp_weaken (NSet.Subset.refl E)
+  iapply gwp_weaken subset_refl
   iframe H
   iintro %v Hv
   iexact Hv
 
 theorem gwp_wand : gwp S d J r g E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ gwp S d J r g E e Ψ := by
   iintro ⟨H, HK⟩
-  iapply gwp_weaken (NSet.Subset.refl E)
+  iapply gwp_weaken subset_refl
   iframe H
   iintro %v Hv
   imodintro
@@ -373,11 +373,11 @@ theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = non
   · ileft
     iapply wpPre_bind ctx (W := gwpConf S d J g g)
       (W' := gwpConf S d J g g) (fun _ _ _ => .rfl) he
-      (NSet.Subset.refl E) hW fun _ _ => .rfl
+      subset_refl hW fun _ _ => .rfl
     iframe H HK
   · iright
     iapply J.call_bind ctx (W := gwpConf S d J g g)
-      (W' := gwpConf S d J g g) (NSet.Subset.refl E) hW fun _ => .rfl
+      (W' := gwpConf S d J g g) subset_refl hW fun _ => .rfl
     iframe H HK
 
 end gfp

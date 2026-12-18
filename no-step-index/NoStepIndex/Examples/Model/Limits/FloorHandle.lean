@@ -45,7 +45,7 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   exact (tagAt_not_holds_sect ho).elim
 
 /-- The floor at `r` of the handle of an invariant at a label of rank `r` is `False`. -/
-theorem floor_invAt {N : Name → Prop} {r : I} {x : LabelAt B GF U r} :
+theorem floor_invAt {N : NSet Name} {r : I} {x : LabelAt B GF U r} :
     floor r (invAt N r x) ⊢ iprop(False) := by
   refine floor_of_entails_exists_tag ?_
   rw [invAt, inv_eq]

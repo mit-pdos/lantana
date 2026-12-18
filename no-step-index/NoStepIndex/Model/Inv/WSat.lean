@@ -14,7 +14,7 @@ satisfaction over `S` reads the decoder only at the labels admitted by the names
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI BigSepL
+open Iris BI BigSepL Iris.Std.LawfulSet
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
@@ -24,18 +24,19 @@ open Registry
 /-- The entry of world satisfaction for the registered name `k`: it carries some label `c`,
 and is either closed (the body `d c` and the disabled token) or open (the enabled token). -/
 abbrev wsatEntry (d : K → PROP) (k : Nm) : PROP :=
-  iprop(∃ c, tag k c ∗ ((d c ∗ ownD k) ∨ ownE (NSet.single k)))
+  iprop(∃ c, tag k c ∗ ((d c ∗ ownD k) ∨ ownE {k}))
 
 /-- World satisfaction over the domain `S`, at the decoder `d`. The list `l` enumerates the
 names of `S` registered so far. The domain lets one registry serve every rank: the tower takes the
 names below a rank `b`, so that world satisfaction fits at `b` (`fits_wsat`); Iris's world
 satisfaction is the one over every name. -/
 def wsat (S : NSet Nm) (d : K → PROP) : PROP :=
-  iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗ [∗list] k ∈ l, wsatEntry d k)
+  iprop(∃ l : List Nm,
+    ⌜l.Nodup ∧ ∀ k ∈ l, k ∈ S⌝ ∗ pend S (ofList l) ∗ [∗list] k ∈ l, wsatEntry d k)
 
 omit [BIAffine PROP] in
 theorem wsat_intro {S A : NSet Nm} {d : K → PROP} (l : List Nm)
-    (hl : l.Nodup ∧ ∀ k ∈ l, S k) (hA : ∀ k, S k → (A k ↔ k ∈ l)) :
+    (hl : l.Nodup ∧ ∀ k ∈ l, k ∈ S) (hA : ∀ k ∈ S, k ∈ A ↔ k ∈ l) :
     pend S A ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢ wsat S d := by
   unfold wsat
   iintro ⟨Hp, Hl⟩
@@ -43,26 +44,26 @@ theorem wsat_intro {S A : NSet Nm} {d : K → PROP} (l : List Nm)
   isplitr
   · ipureintro; exact hl
   isplitl [Hp]
-  · iapply pend_congr hA $$ Hp
+  · iapply pend_congr (fun k hk => (hA k hk).trans mem_ofList) $$ Hp
   · iexact Hl
 
 omit [BIAffine PROP] in
 theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
-    pend (PROP := PROP) S NSet.empty ⊢ wsat S d :=
+    pend (PROP := PROP) S ∅ ⊢ wsat S d :=
   (sep_emp.2.trans (sep_mono_right bigSepL_nil.2)).trans <|
     wsat_intro [] ⟨List.nodup_nil, nofun⟩ fun _ _ => ⟨False.elim, nofun⟩
 
-theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
-    wsat S d ∗ tag k c ∗ ownE (NSet.single k) ⊢ wsat S d ∗ d c ∗ ownD k := by
+theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : k ∈ S) :
+    wsat S d ∗ tag k c ∗ ownE {k} ⊢ wsat S d ∗ d c ∗ ownD k := by
   conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, HE⟩
   ihave %hkl := pend_tag hk $$ [$Hpend $Htag]
-  icases bigSepL_mem_acc (Φ := wsatEntry d) hkl $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
+  icases bigSepL_mem_acc (Φ := wsatEntry d) (mem_ofList.2 hkl) $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
   ihave %hc := tag_agree (c' := c') $$ [$Htag $Htag']
   subst hc
   icases Hk with (⟨Hd, HD⟩ | HE')
   · iframe
-    iapply wsat_intro l hl fun _ _ => .rfl
+    iapply wsat_intro l hl fun _ _ => mem_ofList.symm
     iframe
     iapply Hl
     iexists c
@@ -70,21 +71,21 @@ theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     iright
     iexact HE
   · ihave %h := ownE_disjoint $$ [$HE $HE']
-    exact (NSet.not_disjoint_single k h).elim
+    exact (disjoint_singleton_left.1 h (mem_singleton.2 rfl)).elim
 
-theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
-    wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE (NSet.single k) := by
+theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : k ∈ S) :
+    wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE {k} := by
   conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, Hd, HD⟩
   ihave %hkl := pend_tag hk $$ [$Hpend $Htag]
-  icases bigSepL_mem_acc (Φ := wsatEntry d) hkl $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
+  icases bigSepL_mem_acc (Φ := wsatEntry d) (mem_ofList.2 hkl) $$ Hl with ⟨⟨%c', #Htag', Hk⟩, Hl⟩
   ihave %hc := tag_agree (c' := c') $$ [$Htag $Htag']
   subst hc
   icases Hk with (⟨Hd', HD'⟩ | HE)
   · iexfalso
     iapply ownD_exclusive (k := k) $$ [$HD $HD']
   · iframe
-    iapply wsat_intro l hl fun _ _ => .rfl
+    iapply wsat_intro l hl fun _ _ => mem_ofList.symm
     iframe
     iapply Hl
     iexists c
@@ -94,25 +95,25 @@ theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
 
 /-- World satisfaction after the registration of a fresh name `k`, from its entry. -/
 private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
-    (hl : l.Nodup ∧ ∀ k ∈ l, S k) (hkl : k ∉ l) (hkS : S k) :
-    pend S (NSet.union (· ∈ l) (NSet.single k)) ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢
+    (hl : l.Nodup ∧ ∀ k ∈ l, k ∈ S) (hkl : k ∉ l) (hkS : k ∈ S) :
+    pend S (ofList l ∪ {k}) ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢
       wsatEntry d k -∗ wsat S d := by
   iintro ⟨Hpend, Hl⟩ Hk
-  iapply wsat_intro (A := NSet.union (· ∈ l) (NSet.single k)) (k :: l)
+  iapply wsat_intro (A := ofList l ∪ {k}) (k :: l)
     ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, fun _ hk' => (List.mem_cons.mp hk').elim (· ▸ hkS) (hl.2 _)⟩
-    fun _ _ => by simp only [NSet.union, NSet.single, List.mem_cons]; exact Or.comm
+    fun _ _ => by simp only [mem_union, ← mem_ofList, mem_singleton, List.mem_cons]; exact Or.comm
   iframe
 
 /-- Allocation at a label `c k` that may depend on the fresh name `k`: the body is established
 after the name and its tag are known, from the wand, which may use the tag. -/
 theorem tag_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
-    (hfresh : PredInfinite fun k => S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
+    (hfresh : PredInfinite fun k => k ∈ S ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ∗ (∀ k, ⌜φ k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢
       |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k (c k) := by
   conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, Hd⟩
   obtain ⟨k, ⟨hkS, hφ, hadm⟩, hkl⟩ := hfresh l
-  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  imod pend_alloc (A := ofList l) hkS (mt mem_ofList.2 hkl) hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
   ispecialize Hd $$ %k %hφ Htag
   imodintro
   iexists k
@@ -127,13 +128,13 @@ theorem tag_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm →
 satisfaction comes back once the enabled token of `k` is given, and the body is given later, when
 `k` is closed (`tag_close`). -/
 theorem tag_alloc_open {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
-    (hfresh : PredInfinite fun k => S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
+    (hfresh : PredInfinite fun k => k ∈ S ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ⊢
-      |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k (c k) ∗ ownD k := by
+      |==> ∃ k, ⌜φ k⌝ ∗ (ownE {k} -∗ wsat S d) ∗ tag k (c k) ∗ ownD k := by
   conv => lhs; unfold wsat
   iintro ⟨%l, %hl, Hpend, Hl⟩
   obtain ⟨k, ⟨hkS, hφ, hadm⟩, hkl⟩ := hfresh l
-  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  imod pend_alloc (A := ofList l) hkS (mt mem_ofList.2 hkl) hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
   imodintro
   iexists k
   iframe %hφ Htag HD
@@ -152,16 +153,16 @@ omit [BIAffine PROP]
 
 /-- The decoders agree on the labels admitted by the names of `S`. -/
 def DecAgree (S : NSet Nm) (d d' : K → PROP) : Prop :=
-  ∀ k c, S k → Registry.admits (PROP := PROP) k c → (d c ⊣⊢ d' c)
+  ∀ k c, k ∈ S → Registry.admits (PROP := PROP) k c → (d c ⊣⊢ d' c)
 
 variable {S : NSet Nm} {d d' : K → PROP}
 
-theorem wsat_mono_on (h : ∀ k c, S k → Registry.admits (PROP := PROP) k c → d c ⊢ d' c) :
+theorem wsat_mono_on (h : ∀ k c, k ∈ S → Registry.admits (PROP := PROP) k c → d c ⊢ d' c) :
     wsat S d ⊢ wsat S d' := by
   unfold wsat
   refine exists_mono fun l => pure_elim _ sep_elim_left fun hl => ?_
   refine sep_mono_right <| sep_mono_right <| bigSepL_mono fun {_ k} hi => ?_
-  have hk : S k := hl.2 k (List.mem_of_getElem? hi)
+  have hk : k ∈ S := hl.2 k (List.mem_of_getElem? hi)
   refine exists_mono fun c => pure_elim _ ((sep_mono_left tag_admits).trans sep_elim_left)
     fun ha => ?_
   exact sep_mono_right (or_mono (sep_mono_left (h k c hk ha)) .rfl)
@@ -171,44 +172,44 @@ theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
 
 end DecAgree
 
-theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : NSet.Disjoint S S') :
-    wsat (NSet.union S S') d ⊣⊢ wsat S d ∗ wsat S' d := by
+theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : S ## S') :
+    wsat (S ∪ S') d ⊣⊢ wsat S d ∗ wsat S' d := by
   classical
   constructor
   · conv => lhs; unfold wsat
     iintro ⟨%l, %hl, Hpend, Hl⟩
     icases (pend_union hSS').1 $$ Hpend with ⟨HpS, HpS'⟩
-    icases (bigSepL_filter_split (wsatEntry d) (fun k => decide (S k)) l).1 $$ Hl
+    icases (bigSepL_filter_split (wsatEntry d) (fun k => decide (k ∈ S)) l).1 $$ Hl
       with ⟨HlS, HlS'⟩
     isplitl [HpS HlS]
-    · iapply wsat_intro (A := (· ∈ l)) (l.filter fun k => decide (S k))
+    · iapply wsat_intro (A := ofList l) (l.filter fun k => decide (k ∈ S))
         ⟨hl.1.sublist List.filter_sublist, fun k hk => by simpa using (List.mem_filter.mp hk).2⟩
-        fun k hk => by simp [List.mem_filter, hk]
+        fun k hk => by simp [← mem_ofList, List.mem_filter, hk]
       iframe
-    · iapply wsat_intro (A := (· ∈ l)) (l.filter fun k => !decide (S k))
+    · iapply wsat_intro (A := ofList l) (l.filter fun k => !decide (k ∈ S))
         ⟨hl.1.sublist List.filter_sublist, fun k hk => by
           have ⟨hkl, hkS⟩ := List.mem_filter.mp hk
-          exact (hl.2 k hkl).resolve_left (by simpa using hkS)⟩
-        fun k hk => by simpa [List.mem_filter] using fun _ h => hSS' k h hk
+          exact (mem_union.1 (hl.2 k hkl)).resolve_left (by simpa using hkS)⟩
+        fun k hk => by simpa [← mem_ofList, List.mem_filter] using fun _ h => hSS' k ⟨h, hk⟩
       iframe
   · conv => lhs; unfold wsat
     iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lS', %hlS', HpS', HlS'⟩⟩
-    iapply wsat_intro (S := NSet.union S S') (A := (· ∈ lS ++ lS')) (lS ++ lS')
+    iapply wsat_intro (S := S ∪ S') (A := ofList (lS ++ lS')) (lS ++ lS')
       ⟨List.nodup_append.mpr ⟨hlS.1, hlS'.1, fun k hk _ hk' h =>
-        hSS' k (hlS.2 k hk) (h ▸ hlS'.2 _ hk')⟩,
+        hSS' k ⟨hlS.2 k hk, h ▸ hlS'.2 _ hk'⟩⟩,
         fun k hk => (List.mem_append.mp hk).imp (hlS.2 k) (hlS'.2 k)⟩
-      fun _ _ => .rfl
+      fun _ _ => mem_ofList.symm
     isplitl [HpS HpS']
     · iapply (pend_union hSS').2
       isplitl [HpS]
       · iapply pend_congr ?_ $$ HpS
         intro k hk
-        simp only [List.mem_append, iff_self_or]
-        exact fun h => (hSS' k hk (hlS'.2 k h)).elim
+        simp only [← mem_ofList, List.mem_append, iff_self_or]
+        exact fun h => (hSS' k ⟨hk, hlS'.2 k h⟩).elim
       · iapply pend_congr ?_ $$ HpS'
         intro k hk
-        simp only [List.mem_append, iff_or_self]
-        exact fun h => (hSS' k (hlS.2 k h) hk).elim
+        simp only [← mem_ofList, List.mem_append, iff_or_self]
+        exact fun h => (hSS' k ⟨hlS.2 k h, hk⟩).elim
     · iapply bigSepL_append.2
       iframe
 

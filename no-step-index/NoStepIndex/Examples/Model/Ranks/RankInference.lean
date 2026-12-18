@@ -104,7 +104,7 @@ example (b : B) : HasRank (iprop(Pred.ownM (World.base b) ∗ emp) : IProp Nat B
 
 /-- An invariant handle at a label of rank `r` has rank `Rank.succ r` and does not fit at `r`
 (`not_fits_invAt`). -/
-example {U : Type → Type} [InvIn GF U] {N : Name → Prop} (hN : ∃ i, N i) (r : Nat)
+example {U : Type → Type} [InvIn GF U] {N : NSet Name} (hN : ∃ i, i ∈ N) (r : Nat)
     (x : LabelAt B GF U r) : Fits (Rank.succ r) (invAt N r x) ∧ ¬Fits r (invAt N r x) :=
   ⟨HasRank.fits, not_fits_invAt hN⟩
 
@@ -127,7 +127,7 @@ theorem fits_defaultHandle : Fits 1 defaultHandle := by
 
 theorem not_fits_weakenedHandle : ¬Fits 1 weakenedHandle := by
   unfold weakenedHandle
-  exact not_fits_invAt ⟨0, trivial⟩
+  exact not_fits_invAt ⟨0, NSet.mem_univ 0⟩
 
 /-- A local bound changes the invariant that a handle denotes: `invP N P` is the invariant at
 the rank that `HasRank` finds for `P`, an upper bound. -/

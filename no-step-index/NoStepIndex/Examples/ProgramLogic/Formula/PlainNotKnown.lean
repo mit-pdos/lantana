@@ -28,7 +28,7 @@ Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
 namespace NoStepIndex
 namespace Formula.PlainNotKnown
 open Formula.World
-open Iris Iris.BI Iris.ProofMode ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -39,7 +39,7 @@ open Ordinals
 theorem generated_top : World.Generated top := theory.generated_true
 
 /-- The mask without the invariants of the rank `0` in the namespace of every local name. -/
-abbrev hole : Mask := ⟨NSet.diff domain (nspace 0 NSet.univ), fun _ hk => hk.1⟩
+abbrev hole : Mask := ⟨domain \ nspace 0 NSet.univ, diff_subset_left⟩
 
 /-- The claim of the cell `l`: the value `#()`, at the mask `hole`, with the native
 postcondition `l ↦ #0`. -/
@@ -70,7 +70,7 @@ theorem cellClaim_run :
 theorem cellInv_alloc :
     l ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) domain domain (cellInv l) :=
   (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known
-    PredInfinite.true)
+    NSet.predInfinite_univ)
 
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   rw [plain, Theory.plain_callClaim]
@@ -88,7 +88,7 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   trivial
 
 theorem cellInv_alloc_top : ⊢ fupd domain (level.dec top) domain domain (cellInv l) :=
-  true_intro.trans ((Code.call (cellClaim l)).handle_alloc top PredInfinite.true)
+  true_intro.trans ((Code.call (cellClaim l)).handle_alloc top NSet.predInfinite_univ)
 
 theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
@@ -115,7 +115,7 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   rw [wpPre_of_toVal_none none] at hv
   have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  refine fupd_soundness_mask (S := domain) (E := NSet.empty)
+  refine fupd_soundness_mask (S := domain) (E := ∅)
     (d := level.dec top) (φ := False) hb ?_
   change (stateInterp (default : State) : WProp) ⊢ _
   iintro HSI

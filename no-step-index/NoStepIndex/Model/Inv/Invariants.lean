@@ -13,17 +13,17 @@ mode. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 
 variable {S : NSet Nm} {d : K → PROP}
 
-theorem tag_acc {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
-    tag (PROP := PROP) k c ⊢ fupd S d E (NSet.diff E (NSet.single k))
-      iprop(d c ∗ (d c -∗ fupd S d (NSet.diff E (NSet.single k)) E emp)) := by
-  have hsplit := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkE)
+theorem tag_acc {E : NSet Nm} {k : Nm} {c : K} (hkS : k ∈ S) (hkE : k ∈ E) :
+    tag (PROP := PROP) k c ⊢
+      fupd S d E (E \ {k}) iprop(d c ∗ (d c -∗ fupd S d (E \ {k}) E emp)) := by
+  have hsplit := ownE_diff_sep (PROP := PROP) (NSet.singleton_subset hkE)
   rw [fupd_eq, fupd_eq]
   iintro #Htag ⟨Hw, HE⟩
   icases hsplit.1 $$ HE with ⟨HE, Hk⟩
@@ -39,10 +39,10 @@ theorem tag_acc {E : NSet Nm} {k : Nm} {c : K} (hkS : S k) (hkE : E k) :
 /-- The invariant `c` in the namespace `N`: some name of `N` is registered with the label `c`.
 Its body is `d c` for the decoder `d` of the world satisfaction it is opened against. -/
 def inv (N : NSet Nm) (c : K) : PROP :=
-  iprop(∃ k, ⌜N k⌝ ∗ tag k c)
+  iprop(∃ k, ⌜k ∈ N⌝ ∗ tag k c)
 
 omit [BIAffine PROP] in
-theorem inv_eq (N : NSet Nm) (c : K) : inv (PROP := PROP) N c = iprop(∃ k, ⌜N k⌝ ∗ tag k c) :=
+theorem inv_eq (N : NSet Nm) (c : K) : inv (PROP := PROP) N c = iprop(∃ k, ⌜k ∈ N⌝ ∗ tag k c) :=
   rfl
 
 omit [BIAffine PROP] in
@@ -53,8 +53,8 @@ instance inv_persistent (N : NSet Nm) (c : K) : Persistent (inv (PROP := PROP) N
 the name and its tag are known, so it may store an update at the mask `E ∖ {k}`, which opens
 every invariant but its own. -/
 theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
-    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
-    (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
+    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k (c k)) :
+    (∀ k, ⌜k ∈ N⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜k ∈ N⌝ ∗ tag k (c k)) := by
   rw [fupd_eq]
   iintro Hd ⟨Hw, HE⟩
   imod tag_alloc_dep c N hfresh $$ [$Hw $Hd] with ⟨%k, %hk, Hw, #Htag⟩
@@ -64,7 +64,7 @@ theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
   iframe %hk Htag
 
 theorem inv_alloc_self {E N : NSet Nm} {c : K}
-    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c) :
+    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k c) :
     (inv N c -∗ d c) ⊢ fupd S d E E (inv N c) := by
   refine Entails.trans ?_ (inv_alloc_dep (fun _ => c) hfresh)
   unfold inv
@@ -74,19 +74,17 @@ theorem inv_alloc_self {E N : NSet Nm} {c : K}
   iframe %hk Htag
 
 theorem inv_alloc {E N : NSet Nm} {c : K}
-    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c) :
+    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k c) :
     d c ⊢ fupd S d E E (inv N c) :=
   (wand_intro sep_elim_left).trans (inv_alloc_self hfresh)
 
-theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E) :
-    inv N c ⊢
-      fupd S d E (NSet.diff E N) iprop(d c ∗ (d c -∗ fupd S d (NSet.diff E N) E emp)) := by
+theorem inv_acc {E N : NSet Nm} {c : K} (hNS : N ⊆ S) (hNE : N ⊆ E) :
+    inv N c ⊢ fupd S d E (E \ N) iprop(d c ∗ (d c -∗ fupd S d (E \ N) E emp)) := by
   unfold inv
   iintro ⟨%k, %hk, #Htag⟩
-  have hsub : NSet.Subset (NSet.diff E N) (NSet.diff E (NSet.single k)) :=
-    fun k' h => ⟨h.1, fun hk' => h.2 (hk' ▸ hk)⟩
   imod tag_acc (d := d) (hNS k hk) (hNE k hk) $$ Htag with ⟨Hd, Hclose⟩
-  imod fupd_mask_subset (S := S) (d := d) hsub with Hrestore
+  imod fupd_mask_subset (S := S) (d := d) (diff_subset_diff_right (NSet.singleton_subset hk))
+    with Hrestore
   imodintro
   iframe Hd
   iintro Hd
@@ -98,17 +96,18 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
 fresh name `k`: the tag is given at once, at the mask `E ∖ N`, and the body only when it is
 closed. -/
 theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
-    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k))
-    (hNE : NSet.Subset N E) :
-    ⊢ fupd S d E (NSet.diff E N)
-      iprop(∃ k, ⌜N k⌝ ∗ tag k (c k) ∗ (d (c k) -∗ fupd S d (NSet.diff E N) E emp)) := by
-  have hfresh' : PredInfinite fun k => S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k (c k) :=
+    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k (c k))
+    (hNE : N ⊆ E) :
+    ⊢ fupd S d E (E \ N)
+      iprop(∃ k, ⌜k ∈ N⌝ ∗ tag k (c k) ∗ (d (c k) -∗ fupd S d (E \ N) E emp)) := by
+  have hfresh' : PredInfinite fun k => k ∈ S ∧ (k ∈ S ∧ k ∈ N) ∧ admits (PROP := PROP) k (c k) :=
     fun l => let ⟨k, ⟨hkS, hkN, ha⟩, hkl⟩ := hfresh l; ⟨k, ⟨hkS, ⟨hkS, hkN⟩, ha⟩, hkl⟩
   have hE := ownE_diff_sep (PROP := PROP) hNE
   rw [fupd_eq, fupd_eq]
   iintro ⟨Hw, HE⟩
-  imod tag_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, ⟨%hkS, %hkN⟩, Hw, #Htag, HD⟩
-  have hN := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkN)
+  imod tag_alloc_open c (fun k => k ∈ S ∧ k ∈ N) hfresh' $$ Hw
+    with ⟨%k, ⟨%hkS, %hkN⟩, Hw, #Htag, HD⟩
+  have hN := ownE_diff_sep (PROP := PROP) (NSet.singleton_subset hkN)
   icases hE.1 $$ HE with ⟨HE, HN⟩
   icases hN.1 $$ HN with ⟨HN, Hk⟩
   ispecialize Hw $$ Hk
@@ -126,11 +125,11 @@ theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
 /-- Allocation of an open invariant in the namespace `N`: the handle is given at once, at the mask
 `E ∖ N`, and the body `d c` only when it is closed. -/
 theorem inv_alloc_open {E N : NSet Nm} {c : K}
-    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c)
-    (hNE : NSet.Subset N E) :
-    ⊢ fupd S d E (NSet.diff E N) iprop(inv N c ∗ (d c -∗ fupd S d (NSet.diff E N) E emp)) :=
+    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k c)
+    (hNE : N ⊆ E) :
+    ⊢ fupd S d E (E \ N) iprop(inv N c ∗ (d c -∗ fupd S d (E \ N) E emp)) :=
   (inv_alloc_open_dep (fun _ => c) hfresh hNE).trans <| fupd_mono <| exists_elim fun k =>
-    sep_assoc.2.trans (sep_mono_left (exists_intro (Ψ := fun k => iprop(⌜N k⌝ ∗ tag k c)) k))
+    sep_assoc.2.trans (sep_mono_left (exists_intro (Ψ := fun k => iprop(⌜k ∈ N⌝ ∗ tag k c)) k))
 
 end NoStepIndex
 

@@ -30,13 +30,13 @@ variable {B : Type} {GF : Type → Type}
   {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [ReadsNative D]
 
 /-- The rank found for the outer body `invP N P ∗ Q` is `Rank.succ 2`, that is `3`. -/
-example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
+example (N : NSet Name) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
 /-- Nested invariants over the names below `5`. The two namespaces may overlap: the invariants
 have different ranks (`2` and `3`), so their names are disjoint. -/
-example (N N' : Name → Prop) (hN : PredInfinite N)
-    (hN' : PredInfinite N') (P Q R : IProp Nat B GF) [HasRank P 2]
+example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
+    (hN' : PredInfinite (· ∈ N')) (P Q R : IProp Nat B GF) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (below 5) (dec D) (below 5) (below 5) R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -58,7 +58,7 @@ example (N N' : Name → Prop) (hN : PredInfinite N)
 /-- The bound variable of a binder may occur in the namespace of a handle: the rank found does
 not depend on it. -/
 example (P : IProp Nat B GF) [HasRank P 2] :
-    HasRank (iprop(∀ i : Name, invP (· = i) P)) 3 := inferInstance
+    HasRank (iprop(∀ i : Name, invP {i} P)) 3 := inferInstance
 
 end Nat
 
@@ -83,19 +83,19 @@ scoped instance hasRank_exists_flag :
   Ranks.Omega.hasRank_exists
 
 /-- The inner handle has rank `Rank.succ ω`, the outer body `max (Rank.succ ω) 2`. -/
-example (N : Name → Prop) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
+example (N : NSet Name) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ∗ Q))
       (max (Rank.succ ω) 2) :=
   inferInstance
 
 /-- Nested invariants across a limit rank. The mask holds the names of rank in
 `[ω, Rank.succ (Rank.succ ω))`, so the flags, of finite rank, are outside it. -/
-example (N N' : Name → Prop) (hN : PredInfinite N)
-    (hN' : PredInfinite N') (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
+example (N N' : NSet Name) (hN : PredInfinite (· ∈ N))
+    (hN' : PredInfinite (· ∈ N')) (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
       fupd (below (Rank.succ (Rank.succ ω))) (dec D)
-        (NSet.diff (below (Rank.succ (Rank.succ ω))) (below ω))
-        (NSet.diff (below (Rank.succ (Rank.succ ω))) (below ω)) R := by
+        (below (Rank.succ (Rank.succ ω)) \ below ω)
+        (below (Rank.succ (Rank.succ ω)) \ below ω) R := by
   have hω : (ω : Ordinal.{0}) < Rank.succ (Rank.succ ω) :=
     Std.lt_trans (Rank.lt_succ ω) (Rank.lt_succ _)
   have hωt : (ω : Ordinal.{0}) ≤ max (Rank.succ ω) 2 :=
@@ -135,13 +135,13 @@ variable {B : Type} {GF : Type → Type}
 
 /-- The rank found for a masked update over the names below `3` is `3`, with a mask built by a
 difference. -/
-example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) :
-    HasRank (fupd (below 3) (dec D) (below 3) (NSet.diff (below 3) (nspace 1 N)) R) 3 :=
+example (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name) :
+    HasRank (fupd (below 3) (dec D) (below 3) (below 3 \ nspace 1 N) R) 3 :=
   inferInstance
 
 /-- A masked update over the names below `3`, stored in a one-shot invariant, is run over the
 names below `6` with the mask `below 6`. -/
-example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (γ : GName) :
+example (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name) (γ : GName) :
     invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok γ ())) ∗ tok γ () ⊢
       fupd (below 6) (dec D) (below 6) (below 6) R := by
   iintro ⟨#Hinv, Htok⟩

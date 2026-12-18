@@ -1,93 +1,61 @@
 module
 
+public import Iris.Std.GenSets
+
 /-! # Sets of names
 
-`NSet Nm`, the sets of names as predicates, with the operations and the extensional facts by
-which the invariant library splits and reassembles masks (`Registry.ownE`) and domains
-(`Registry.pend`). The type is the package's own: Iris-Lean's `CoPset` holds sets of positives,
-while names here are of any type and a set is any predicate (the names below a rank, a
-namespace). The freshness hypothesis of allocation in a namespace `N` is Iris-Lean's
-`PredInfinite N`, a member outside every finite list. -/
+`NSet Nm`, the sets of names of masks and domains, is the package's own type because its names
+are of any type (a rank and a local name) and its sets any predicate, such as the names below a
+rank, where Iris-Lean's instances hold sets of positives (`CoPset`) or finite sets
+(`ExtTreeSet`). Its operations are an instance of Iris-Lean's interface of sets (`LawfulSet`),
+whose notation (`∈ ⊆ ∪ \ ∅ {k} ##`) and lemmas the package uses, and freshness is Iris-Lean's
+`PredInfinite`; this file adds the set of all names and the facts that the interface lacks. -/
 
 @[expose] public section
 
 namespace NoStepIndex
+open Iris.Std
 
-/-- Sets of names, as predicates. -/
-abbrev NSet (Nm : Type _) := Nm → Prop
+/-- Sets of names, as predicates. A definition, not an abbreviation, so that the instance of the
+interface of sets is on this type alone and not on every predicate type. -/
+def NSet (Nm : Type _) := Nm → Prop
 
 namespace NSet
 variable {Nm : Type _}
 
-/-- The empty set. -/
-def empty : NSet Nm := fun _ => False
+instance instLawfulSet : LawfulSet (NSet Nm) Nm where
+  mem S k := S k
+  singleton k := fun k' => k' = k
+  union S T := fun k => S k ∨ T k
+  inter S T := fun k => S k ∧ T k
+  sdiff S T := fun k => S k ∧ ¬ T k
+  emptyCollection := fun _ => False
+  ext h := funext fun k => propext (h k)
+  mem_empty h := h
+  mem_singleton := .rfl
+  mem_union := .rfl
+  mem_inter := .rfl
+  mem_diff := .rfl
+
 /-- The set of all names. -/
 def univ : NSet Nm := fun _ => True
-/-- The singleton `{k}`. -/
-def single (k : Nm) : NSet Nm := fun k' => k' = k
-/-- Union. -/
-def union (S T : NSet Nm) : NSet Nm := fun k => S k ∨ T k
-/-- Difference. -/
-def diff (S T : NSet Nm) : NSet Nm := fun k => S k ∧ ¬ T k
-/-- Disjointness. -/
-def Disjoint (S T : NSet Nm) : Prop := ∀ k, S k → T k → False
-/-- Inclusion. -/
-def Subset (S T : NSet Nm) : Prop := ∀ k, S k → T k
 
-theorem ext {S T : NSet Nm} (h : ∀ k, S k ↔ T k) : S = T :=
-  funext fun k => propext (h k)
+theorem mem_univ (k : Nm) : k ∈ (univ : NSet Nm) :=
+  trivial
 
-theorem union_comm (S T : NSet Nm) : union S T = union T S :=
-  ext fun _ => Or.comm
+theorem subset_univ (S : NSet Nm) : S ⊆ univ :=
+  fun k _ => mem_univ k
 
-theorem diff_union_of_subset {S T : NSet Nm} (h : Subset T S) : union (diff S T) T = S :=
-  ext fun k => ⟨fun h' => h'.elim And.left (h k), fun hS => by
-    by_cases hT : T k
-    · exact Or.inr hT
-    · exact Or.inl ⟨hS, hT⟩⟩
+/-- The set of all names of an infinite type is infinite: the freshness hypothesis of allocation
+in it. -/
+theorem predInfinite_univ [InfiniteType Nm] : PredInfinite (· ∈ (univ : NSet Nm)) :=
+  PredInfinite.true
 
-theorem union_diff_of_subset {S S' : NSet Nm} (h : Subset S S') : union S (diff S' S) = S' :=
-  (union_comm _ _).trans (diff_union_of_subset h)
+theorem singleton_subset {S : NSet Nm} {k : Nm} (h : k ∈ S) : {k} ⊆ S :=
+  fun _ h' => LawfulSet.mem_singleton.1 h' ▸ h
 
-theorem Disjoint.symm {S T : NSet Nm} (h : Disjoint S T) : Disjoint T S :=
-  fun k hT hS => h k hS hT
-
-theorem disjoint_diff_left {S T : NSet Nm} : Disjoint (diff S T) T :=
-  fun _ h₁ h₂ => h₁.2 h₂
-
-theorem disjoint_diff_right {S T : NSet Nm} : Disjoint T (diff S T) :=
-  disjoint_diff_left.symm
-
-theorem not_disjoint_single (k : Nm) : ¬ Disjoint (single k) (single k) :=
-  fun h => h k rfl rfl
-
-theorem Subset.refl (S : NSet Nm) : Subset S S :=
-  fun _ => id
-
-theorem Subset.trans {S T U : NSet Nm} (h₁ : Subset S T) (h₂ : Subset T U) : Subset S U :=
-  fun k h => h₂ k (h₁ k h)
-
-theorem single_subset {S : NSet Nm} {k : Nm} (h : S k) : Subset (single k) S :=
-  fun _ h' => h' ▸ h
-
-theorem diff_subset (S T : NSet Nm) : Subset (diff S T) S :=
-  fun _ h => h.1
-
-theorem subset_diff_of_disjoint {X Y Z : NSet Nm} (hXY : Subset X Y) (hXZ : Disjoint X Z) :
-    Subset X (diff Y Z) :=
-  fun k hk => ⟨hXY k hk, hXZ k hk⟩
-
-theorem subset_union_left (S T : NSet Nm) : Subset S (union S T) :=
-  fun _ => Or.inl
-
-theorem union_empty (S : NSet Nm) : union S empty = S :=
-  ext fun _ => ⟨fun h => h.elim id False.elim, Or.inl⟩
-
-theorem disjoint_empty (S : NSet Nm) : Disjoint S empty :=
-  fun _ _ h => h
-
-theorem empty_subset (S : NSet Nm) : Subset empty S :=
-  fun _ h => h.elim
+theorem subset_diff_of_disjoint {S T U : NSet Nm} (hST : S ⊆ T) (hSU : S ## U) : S ⊆ T \ U :=
+  fun k hk => LawfulSet.mem_diff.2 ⟨hST k hk, fun hkU => hSU k ⟨hk, hkU⟩⟩
 
 end NSet
 end NoStepIndex

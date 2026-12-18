@@ -25,10 +25,13 @@ open Iris Iris.BI Iris.ProofMode ORA Pred
 
 universe u v
 
-/-- The even names, a namespace with a name outside every finite list. -/
-theorem infinite_even : PredInfinite fun i : Nat => i % 2 = 0 := fun l => by
+/-- The even names, a namespace. -/
+def even : NSet Name := fun i => i % 2 = 0
+
+theorem infinite_even : PredInfinite (· ∈ even) := fun l => by
   obtain ⟨i, -, hi⟩ := PredInfinite.true (l.map (· / 2))
-  exact ⟨2 * i, by omega, fun h => hi (List.mem_map.2 ⟨2 * i, h, by omega⟩)⟩
+  exact ⟨2 * i, Nat.mul_mod_right 2 i,
+    fun h => hi (List.mem_map.2 ⟨2 * i, h, Nat.mul_div_cancel_left i (by decide)⟩)⟩
 
 /-! ## The world of invariants -/
 
@@ -111,7 +114,7 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   imod invP_alloc
     (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
       savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
-    PredInfinite.true (nspace_subset_below (by decide)) $$ [] with #Hinv
+    NSet.predInfinite_univ (nspace_subset_below (by decide)) $$ [] with #Hinv
   · isplitl []
     · iexact Hs
     · iexact Hp
@@ -178,7 +181,7 @@ example : ∃ k : IName Nat, k.1 = 0 := by
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
   imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp))
-    PredInfinite.true (nspace_subset_below (by decide)) $$ [] with #Hp
+    NSet.predInfinite_univ (nspace_subset_below (by decide)) $$ [] with #Hp
   · ipureintro; rfl
   imod invAt_acc (.inr true) (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hu with ⟨Hb, Hclose⟩
@@ -209,7 +212,7 @@ example : ∃ k : IName Nat, k.1 = 0 := by
     (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
   imodintro
   iexists dec (WithNative.extend (savedInterp γ))
-  imod invAt_alloc (r := 0) (.inr true) PredInfinite.true
+  imod invAt_alloc (r := 0) (.inr true) NSet.predInfinite_univ
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, savedInterp]; iexact Hs
   imod invAt_acc (.inr true) (nspace_subset_below (by decide))

@@ -17,7 +17,7 @@ links it, over the names outside the library's, with the counter allocated befor
 
 namespace NoStepIndex
 namespace Basics.HiddenLibrary
-open Iris BI Iris.ProofMode ORA
+open Iris BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -105,7 +105,7 @@ abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF
 abbrev libNames : NSet (IName Ordinal.{0}) := nspace Rank.zero NSet.univ
 
 /-- The names of the client: all the others. -/
-abbrev clientNames : NSet (IName Ordinal.{0}) := NSet.diff NSet.univ libNames
+abbrev clientNames : NSet (IName Ordinal.{0}) := NSet.univ \ libNames
 
 /-- The body of the invariant of the counter at the cell `l`: it holds a natural number. -/
 abbrev counterBody (l : Loc) : WProp := iprop(∃ n : Nat, l ↦# (n : Int))
@@ -118,7 +118,7 @@ opens the invariant around its atomic accesses, over any domain and into a weake
 against any specification. -/
 theorem counter_step {S E : NSet (IName Ordinal.{0})}
     {J : CallSpec WProp (IName Ordinal.{0}) Exp Val}
-    (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
+    (hS : libNames ⊆ S) (hE : libNames ⊆ E) (l : Loc)
     (W : Conf WProp (IName Ordinal.{0}) Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep S (dec nativeOnlyInterp) ∅ (pwpConf S (dec nativeOnlyInterp) J ⊥)
@@ -170,19 +170,18 @@ counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
     ⊢ (pwp NSet.univ (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
-  have hu : ∀ E : NSet (IName Ordinal.{0}), NSet.Subset E NSet.univ := fun _ _ _ => trivial
   unfold main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invP_alloc (N := NSet.univ) (P := counterBody l) (E := NSet.univ) PredInfinite.true
-    (hu _) $$ [Hl] with #HI
+  imod invP_alloc (P := counterBody l) (E := NSet.univ) NSet.predInfinite_univ
+    (NSet.subset_univ _) $$ [Hl] with #HI
   · iexists 0
     iexact Hl
-  iapply (gwp_mono_domain (hu _)).trans (gwp_mask_mono (hu _))
+  iapply (gwp_mono_domain (NSet.subset_univ _)).trans (gwp_mask_mono (NSet.subset_univ _))
   iapply CallSpec.pwp_link (S := clientNames) (E := clientNames) CallSpec.Frames.empty
-    fun E e Q hE => counter_step (fun _ => Or.inr) hE l _ e Q
+    fun E e Q hE => counter_step union_subset_right hE l _ e Q
   isplitr
   · iexact HI
   · iapply gwp_mono_callSpec CallSpec.le_union_left

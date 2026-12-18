@@ -82,7 +82,7 @@ theorem eval_wandCode_ne (c : Cl) :
 
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
 at `G` from `G c -∗ False` (`Code.handle_alloc`). -/
-theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : PredInfinite N)
+theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : NSet Name} (hN : PredInfinite (· ∈ N))
     {E : NSet (IName I)} :
     iprop(G c -∗ False) ⊢ fupd L.domain (L.dec G) E E ((wandCode L c).handle N) :=
   (wandCode L c).handle_alloc G hN
@@ -91,7 +91,7 @@ variable [FragmentIn handles.{max u v} S] [Handles L]
 
 /-- The handle is stable in the knowledge: the code of the handle of the wand reads as the same
 handle at every two knowledges (`Code.inv`). -/
-theorem eval_inv_wandCode (c : Cl) (N : Name → Prop) (G G' : Know) :
+theorem eval_inv_wandCode (c : Cl) (N : NSet Name) (G G' : Know) :
     L.eval G ((wandCode L c).inv N).form = L.eval G' ((wandCode L c).inv N).form :=
   (((wandCode L c).inv N).read G).trans (((wandCode L c).inv N).read G').symm
 

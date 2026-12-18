@@ -14,7 +14,7 @@ laws for `twp` are in `HeapLang/Total.lean`. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
@@ -328,7 +328,7 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
   iapply wpPre_gwp
   rw [wpPre_of_toVal_none (hctx.toVal_eq_none_fill hf)]
   iintro %σ HSI
-  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) empty_subset with Hclose
   imodintro
   isplitr
   · ipureintro

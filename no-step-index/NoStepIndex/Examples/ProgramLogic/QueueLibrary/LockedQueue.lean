@@ -51,7 +51,7 @@ variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
 
 /-- `put` from an accessor of the lock: acquire, push the element `t` with `T t` onto the list in
 the cell, release. -/
-theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : NSet.Subset E' E) {t : Val} :
+theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) {t : Val} :
     iprop(R ∗ T t ∗ Φ hl_val(#())) ⊢
       gwp S d J r g E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ := by
   iintro ⟨#HR, Ht, HΦ⟩
@@ -86,7 +86,7 @@ theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : NSet.Subset E' 
 
 /-- `take` from an accessor of the lock: acquire, pop the first element with its `T` if there is
 one, release. -/
-theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : NSet.Subset E' E) :
+theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
     iprop(R ∗ ∀ v, takePost T v -∗ Φ v) ⊢
       gwp S d J r g E hl(v(&take) v(&hl_val((#l, #c)))) Φ := by
   iintro ⟨#HR, HΦ⟩
