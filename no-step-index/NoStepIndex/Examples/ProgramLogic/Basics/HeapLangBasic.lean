@@ -137,8 +137,7 @@ the full mask `NSet.univ`, which contains every namespace. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
 theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r : Ordinal.{0}}
-    [RankIn r β] {N : NSet Name} {c : Loc → LabelAt B GF U r} (hN : PredInfinite (· ∈ N))
-    (hNE : N ⊆ E)
+    [RankIn r β] (N : NSet Name) [InfiniteNames N] {c : Loc → LabelAt B GF U r} (hNE : N ⊆ E)
     (hc : ∀ l, D r (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)) :
     ⊢ pwp β (dec D) ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
@@ -146,7 +145,7 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  imod invAt_alloc (c l) hN $$ [Hl] with #Hinv
+  imod invAt_alloc (c l) N $$ [Hl] with #Hinv
   · iapply (hc l).2
     iexists 0
     iframe Hl
@@ -190,12 +189,12 @@ The label `x i` of the invariant allocated at the name `i` reads as an update st
 
 omit [HeapIn Loc (Option Val) B] in
 theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF}
-    {r : Ordinal.{0}} [RankIn r β] {N : NSet Name} {x : Name → LabelAt B GF U r} {P Q : iProp B GF}
-    (hN : PredInfinite (· ∈ N)) (hNE : N ⊆ E)
+    {r : Ordinal.{0}} [RankIn r β] (N : NSet Name) [InfiniteNames N]
+    {x : Name → LabelAt B GF U r} {P Q : iProp B GF} (hNE : N ⊆ E)
     (hx : ∀ i, D r (x i) ⊣⊢ iprop(□ (P -∗ fupd β (dec D) (E \ {i}) (E \ {i}) Q))) :
     □ (∀ i, P -∗ fupd β (dec D) (E \ {i}) (E \ {i}) Q) ∗ P ⊢ fupd β (dec D) E E Q := by
   iintro ⟨#Hupd, HP⟩
-  imod invAt_alloc_dep x hN $$ [] with ⟨%i, %hi, #Ht⟩
+  imod invAt_alloc_dep x N $$ [] with ⟨%i, %hi, #Ht⟩
   · iintro %i %_ _
     iapply (hx i).2
     imodintro

@@ -16,7 +16,9 @@ The words of the library are defined here.
 - A *name* (`Name`, a natural number) is what masks and namespaces contain. A *mask* is a set of
   names (`NSet Name`), those whose invariants may be opened; the full mask is `NSet.univ`. A
   *namespace* is a set of names too, in which an invariant is allocated at a name it does not
-  choose.
+  choose: it is infinite (`InfiniteNames N`), so that it has a name outside every finite set,
+  which instance search finds for the full mask (`InfiniteNames.univ`) and for every namespace of
+  Iris-Lean (`InfiniteNames.nclose`, `Model/Inv/Namespaces.lean`).
 - A *cell* (`IName I`, a rank and a name) is where an invariant is registered: the cell `(r, i)`
   holds an invariant of rank `r` and name `i`. The cells of one name at every rank are guarded by
   that name.
@@ -101,11 +103,6 @@ instance : Iris.Std.Top (NSet α) := ⟨univ⟩
 theorem top_eq_univ : (⊤ : NSet α) = univ :=
   rfl
 
-/-- The set of all elements of an infinite type is infinite: the freshness hypothesis of
-allocation in it. -/
-theorem predInfinite_univ [InfiniteType α] : PredInfinite (· ∈ (univ : NSet α)) :=
-  PredInfinite.true
-
 theorem singleton_subset {S : NSet α} {k : α} (h : k ∈ S) : {k} ⊆ S :=
   fun _ h' => LawfulSet.mem_singleton.1 h' ▸ h
 
@@ -118,6 +115,16 @@ end NSet
 
 /-- A name: what a mask and a namespace contain. A name guards its cell at every rank. -/
 abbrev Name := Nat
+
+/-- The set of names `N` is infinite, so that an invariant is allocated in it at a fresh name:
+the hypothesis of the rules of allocation, found by instance search. -/
+class InfiniteNames (N : NSet Name) : Prop where
+  /-- Outside every list of names there is a name of `N`. -/
+  predInfinite : PredInfinite (· ∈ N)
+
+/-- The full mask is infinite. -/
+instance InfiniteNames.univ : InfiniteNames NSet.univ :=
+  ⟨PredInfinite.true⟩
 
 /-- A cell: a rank and a name. The cell `(r, i)` is where an invariant of rank `r` with the name
 `i` is registered. -/

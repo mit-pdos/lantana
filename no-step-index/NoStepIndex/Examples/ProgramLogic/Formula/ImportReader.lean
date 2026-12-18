@@ -90,7 +90,7 @@ theorem readerCellInv_alloc (l : Loc) (f : Val) :
     l ↦ f ∗ □ wp NSet.univ hl(v(&f) #()) ok ⊢
       fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
         (readerCellInv l) := by
-  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known NSet.predInfinite_univ)
+  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known NSet.univ)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]

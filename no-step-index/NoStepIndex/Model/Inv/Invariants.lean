@@ -10,8 +10,9 @@ interpretation `D` of the world satisfaction it is opened against, at the decode
 handle has rank `Rank.succ r`, so it can be stored above `r` (`HasRank.invAt`). The rules are
 stated under a bound `β`, with two side conditions: `N ⊆ E` on the mask, and `RankIn r β`, found
 by instance search, that the bound contains the rank of the invariant; under the top it always
-holds. Allocation is from the body, from a body that may use the handle, or open with the body
-given only at the closing; opening takes the enabled tokens of the namespace, so the mask after it
+holds. Allocation is in a namespace `N` that the rule names, as in Iris, and that is infinite,
+`InfiniteNames N`, which instance search also finds (`Model/Inv/Bound.lean`); it is from the body,
+from a body that may use the handle, or open with the body given only at the closing; opening takes the enabled tokens of the namespace, so the mask after it
 is `E \ N`, and yields the body itself, with no later (`docs/two-foundations.md` §2), at every
 interpretation and every family of labels. `invP N P` is the invariant at the native label of `P`
 (rank inferred), for a family with native labels, opened and allocated with `P` itself under an
@@ -104,12 +105,13 @@ private theorem tagAt_acc [RankIn r β] {i : Name} (hiE : i ∈ E) :
 established after the cell and its tag are known, so it may store an update at the mask
 `E \ {i}`, which opens every invariant whose name is not `i`. The tag gives the handle
 (`invAt_of_tagAt`). -/
-theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) [RankIn r β] (N : NSet Name)
+    [InfiniteNames N] :
     (∀ i, ⌜i ∈ N⌝ -∗ tagAt r i (x i) -∗ D r (x i)) ⊢
       fupd β (dec D) E E iprop(∃ i, ⌜i ∈ N⌝ ∗ tagAt r i (x i)) := by
   have halloc : wsat (below β) (dec D) ∗ (∀ i, ⌜i ∈ N⌝ -∗ tagAt r i (x i) -∗ D r (x i)) ⊢
       |==> ∃ i, ⌜i ∈ N⌝ ∗ wsat (below β) (dec D) ∗ tagAt r i (x i) :=
-    tagAt_alloc_dep x (· ∈ N) RankIn.mem hN
+    tagAt_alloc_dep x (· ∈ N) RankIn.mem InfiniteNames.predInfinite
   unfold fupd
   iintro Hd ⟨Hw, HE⟩
   imod halloc $$ [$Hw $Hd] with ⟨%i, %hi, Hw, #Ht⟩
@@ -119,9 +121,9 @@ theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) [RankIn r β] (hN : Pred
   iframe %hi Ht
 
 /-- Allocation from a body that may use the handle of the invariant itself. -/
-theorem invAt_alloc_self (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem invAt_alloc_self (x : LabelAt B GF U r) [RankIn r β] (N : NSet Name) [InfiniteNames N] :
     (invAt N r x -∗ D r x) ⊢ fupd β (dec D) E E (invAt N r x) := by
-  refine Entails.trans ?_ ((invAt_alloc_dep (fun _ => x) hN).trans (fupd_mono ?_))
+  refine Entails.trans ?_ ((invAt_alloc_dep (fun _ => x) N).trans (fupd_mono ?_))
   · iintro Hd %i %hi #Ht
     iapply Hd
     iapply invAt_of_tagAt hi $$ Ht
@@ -129,9 +131,9 @@ theorem invAt_alloc_self (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite
     iapply invAt_of_tagAt hi $$ Ht
 
 /-- Allocation from the body. -/
-theorem invAt_alloc (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem invAt_alloc (x : LabelAt B GF U r) [RankIn r β] (N : NSet Name) [InfiniteNames N] :
     D r x ⊢ fupd β (dec D) E E (invAt N r x) :=
-  (wand_intro sep_elim_left).trans (invAt_alloc_self x hN)
+  (wand_intro sep_elim_left).trans (invAt_alloc_self x N)
 
 /-- Opening yields the body itself, with no later, and a way to close it with the body. -/
 theorem invAt_acc (x : LabelAt B GF U r) [RankIn r β] (hNE : N ⊆ E) :
@@ -151,14 +153,14 @@ theorem invAt_acc (x : LabelAt B GF U r) [RankIn r β] (hNE : N ⊆ E) :
 
 /-- Allocation of an open invariant at a label `x i` that may mention the name `i` of the fresh
 cell: the tag at once, at the mask `E \ N`, and the body only when it is closed. -/
-theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) [RankIn r β]
-    (hN : PredInfinite (· ∈ N)) (hNE : N ⊆ E) :
+theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) [RankIn r β] (N : NSet Name)
+    [InfiniteNames N] (hNE : N ⊆ E) :
     ⊢ fupd β (dec D) E (E \ N) iprop(∃ i, ⌜i ∈ N⌝ ∗ tagAt r i (x i) ∗
       (D r (x i) -∗ fupd β (dec D) (E \ N) E emp)) := by
   have hE : (ownE E : IProp I B GF) ⊣⊢ ownE (E \ N) ∗ ownE N := ownE_diff_sep hNE
   unfold fupd
   iintro ⟨Hw, HE⟩
-  imod tagAt_alloc_open (d := dec D) x (· ∈ N) RankIn.mem hN $$ Hw
+  imod tagAt_alloc_open (d := dec D) x (· ∈ N) RankIn.mem InfiniteNames.predInfinite $$ Hw
     with ⟨%i, %hi, Hw, #Ht, HD⟩
   have hNi : (ownE N : IProp I B GF) ⊣⊢ ownE (N \ {i}) ∗ ownE {i} :=
     ownE_diff_sep (NSet.singleton_subset hi)
@@ -180,11 +182,11 @@ theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) [RankIn r β]
   iframe
 
 /-- Allocation of an open invariant: the handle at once, the body only when it is closed. -/
-theorem invAt_alloc_open (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N))
+theorem invAt_alloc_open (x : LabelAt B GF U r) [RankIn r β] (N : NSet Name) [InfiniteNames N]
     (hNE : N ⊆ E) :
     ⊢ fupd β (dec D) E (E \ N)
       iprop(invAt N r x ∗ (D r x -∗ fupd β (dec D) (E \ N) E emp)) := by
-  refine (invAt_alloc_open_dep (fun _ => x) hN hNE).trans (fupd_mono ?_)
+  refine (invAt_alloc_open_dep (fun _ => x) N hNE).trans (fupd_mono ?_)
   iintro ⟨%i, %hi, #Ht, Hclose⟩
   iframe Hclose
   iapply invAt_of_tagAt hi $$ Ht
@@ -202,9 +204,9 @@ abbrev invP (N : NSet Name) (P : IProp I B GF) {r : I} [HasRank P r] : IProp I B
 variable {P : IProp I B GF} [ReadsNative D]
 
 /-- Allocation of the invariant with body `P` from `P`. -/
-theorem invP_alloc [HasRank P r] [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem invP_alloc [HasRank P r] [RankIn r β] (N : NSet Name) [InfiniteNames N] :
     P ⊢ fupd β (dec D) E E (invP N P) := by
-  have h := invAt_alloc (D := D) (β := β) (E := E) (NativeLabel.native (repr r P)) hN
+  have h := invAt_alloc (D := D) (β := β) (E := E) (NativeLabel.native (repr r P)) N
   rwa [ReadsNative.read_repr (D := D) HasRank.fits] at h
 
 /-- Opening the invariant with body `P` yields `P` itself and a way to close it with `P`. -/

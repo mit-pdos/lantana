@@ -31,10 +31,12 @@ universe u v
 /-- The even names, a namespace. -/
 def even : NSet Name := fun i => i % 2 = 0
 
-theorem infinite_even : PredInfinite (· ∈ even) := fun l => by
+/-- The even names are infinitely many: the double of a name that is not the half of one in a
+list is not in the list. -/
+instance even_infiniteNames : InfiniteNames even := ⟨fun l => by
   obtain ⟨i, -, hi⟩ := PredInfinite.true (l.map (· / 2))
   exact ⟨2 * i, Nat.mul_mod_right 2 i,
-    fun h => hi (List.mem_map.2 ⟨2 * i, h, Nat.mul_div_cancel_left i (by decide)⟩)⟩
+    fun h => hi (List.mem_map.2 ⟨2 * i, h, Nat.mul_div_cancel_left i (by decide)⟩)⟩⟩
 
 /-! ## The world of invariants -/
 
@@ -74,7 +76,7 @@ example : ∃ i : Name, i % 2 = 0 := by
     with ⟨%γ, #Hs⟩
   imod invP_alloc
     (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
-    infinite_even $$ Hs with #Hinv
+    even $$ Hs with #Hinv
   imod invP_acc (NSet.subset_univ even) $$ Hinv with ⟨Hs', Hclose⟩
   ihave %_ := savedProp_agree $$ [$Hs' $Hs]
   imod Hclose $$ Hs'
@@ -112,7 +114,7 @@ example : ∃ i : Name, i % 2 = 0 := by
   imod invP_alloc
     (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
       savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
-    infinite_even $$ [] with #Hinv
+    even $$ [] with #Hinv
   · isplitl []
     · iexact Hs
     · iexact Hp
@@ -165,9 +167,9 @@ example : ∃ i : Name, i % 2 = 0 := by
   refine fupd_soundness (β := ⊤) (d := dec (WithNative.extend boolInterp)) (b := ())
     trivial ?_
   iintro _
-  imod invAt_alloc (r := 0) (.inr true) infinite_even $$ [] with #Hu
+  imod invAt_alloc (r := 0) (.inr true) even $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
-  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp)) NSet.predInfinite_univ $$ [] with #Hp
+  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp)) NSet.univ $$ [] with #Hp
   · ipureintro; rfl
   imod invAt_acc (.inr true) (NSet.subset_univ even) $$ Hu with ⟨Hb, Hclose⟩
   imod Hclose $$ Hb
@@ -196,7 +198,7 @@ example : ∃ i : Name, i % 2 = 0 := by
     (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
   imodintro
   iexists dec (WithNative.extend (savedInterp γ))
-  imod invAt_alloc (r := 0) (.inr true) infinite_even $$ [] with #Hu
+  imod invAt_alloc (r := 0) (.inr true) even $$ [] with #Hu
   · simp only [WithNative.extend_inr, savedInterp]; iexact Hs
   imod invAt_acc (.inr true) (NSet.subset_univ even) $$ Hu with ⟨Hb, Hclose⟩
   imod Hclose $$ Hb

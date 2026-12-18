@@ -57,11 +57,11 @@ theorem cellInterp_decBelow {G : Val × Nat → WProp} {b : Ordinal.{0}} (hG : F
 variable {N : NSet Name} {r : Ordinal.{0}} {l : Loc} {f : Val} {n : Nat} {β : Bound Ordinal.{0}}
 
 theorem cellInv_alloc_self {G : Val × Nat → WProp} [RankIn r β] {E : NSet Name}
-    (hN : PredInfinite (· ∈ N)) :
+    (N : NSet Name) [InfiniteNames N] :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
       fupd β (dec (cellInterp G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply invAt_alloc_self (CellU.cell l) hN
+  iapply invAt_alloc_self (CellU.cell l) N
   iintro #Hinv
   iexists f
   iframe Hl
@@ -187,7 +187,7 @@ def main : Exp :=
 /-- The closed program, under the top, with the heap cell at any rank `r`: the claim read from
 the heap cell, known under the bound `.rank (Rank.succ r)`, runs under the top
 (`gwp_mono_bound`). -/
-theorem main_pwp (hN : PredInfinite (· ∈ N)) :
+theorem main_pwp (N : NSet Name) [InfiniteNames N] :
     ⊢ pwp ⊤ (factDec r) ∅ ⊥ NSet.univ main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
   wp_bind
@@ -199,7 +199,7 @@ theorem main_pwp (hN : PredInfinite (· ∈ N)) :
   iapply gwp_store $$ Hl
   iintro Hl
   wp_pures
-  imod cellInv_alloc_self (G := factKnow r) (N := N) (r := r) hN $$ [Hl] with #Hinv
+  imod cellInv_alloc_self (G := factKnow r) (r := r) N $$ [Hl] with #Hinv
   · iframe Hl
     iintro #Hinv
     imodintro
@@ -220,7 +220,7 @@ theorem main_pwp (hN : PredInfinite (· ∈ N)) :
 /-- From every state, no thread of `main` gets stuck, and if the main thread returns a value, it
 is `#120` (`pwp_adequacy_heap`, with the heap cell at the rank `0`). -/
 theorem main_safe (σ : State) : Adequate main σ (fun v => v = hl_val(#120)) :=
-  pwp_adequacy_heap (main_pwp (r := (0 : Ordinal.{0})) NSet.predInfinite_univ)
+  pwp_adequacy_heap (main_pwp (r := (0 : Ordinal.{0})) NSet.univ)
 
 /-! ## Total correctness: the claims ordered by the argument -/
 
@@ -293,7 +293,7 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
 /-- The closed program of total correctness, under the top, with the heap cell at any rank `r`:
 the claim read from the heap cell, known under the bound `.rank (Rank.succ r)`, terminates under
 the top (`twp_mono_bound`). -/
-theorem main_twp (hN : PredInfinite (· ∈ N)) :
+theorem main_twp (N : NSet Name) [InfiniteNames N] :
     ⊢ twp ⊤ (factDecT r) NSet.univ main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
@@ -306,7 +306,7 @@ theorem main_twp (hN : PredInfinite (· ∈ N)) :
   iapply twp_store $$ Hl
   iintro Hl
   wp_pures
-  imod cellInv_alloc_self (G := factKnowT r) (N := N) (r := r) hN $$ [Hl] with #Hinv
+  imod cellInv_alloc_self (G := factKnowT r) (r := r) N $$ [Hl] with #Hinv
   · iframe Hl
     iintro #Hinv
     imodintro
@@ -327,7 +327,7 @@ theorem main_twp (hN : PredInfinite (· ∈ N)) :
 /-- The run of `main` from every state terminates (`twp_total_heap`, with the heap cell at the
 rank `0`). -/
 theorem main_total (σ : State) : Relation.StronglyNormalizing ErasedStep ([main], σ) :=
-  twp_total_heap (main_twp (r := (0 : Ordinal.{0})) NSet.predInfinite_univ)
+  twp_total_heap (main_twp (r := (0 : Ordinal.{0})) NSet.univ)
 
 end Knowledge.KnotFactorial
 end NoStepIndex

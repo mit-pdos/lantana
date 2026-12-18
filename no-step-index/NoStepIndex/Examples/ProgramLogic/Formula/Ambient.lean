@@ -89,8 +89,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
     l ↦ twice f ⊢ fupd (level1 (ambient f)).bound
       ((level1 (ambient f)).dec (theory1 (ambient f)).known) NSet.univ NSet.univ
       ((cell l).handle NSet.univ) := by
-  refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
-    NSet.predInfinite_univ).trans
+  refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known NSet.univ).trans
       (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_le _ _ _))
   iintro Hl
   iexists twice f

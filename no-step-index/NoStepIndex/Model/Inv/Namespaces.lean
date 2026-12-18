@@ -16,9 +16,9 @@ below `N` is `(N .@ x) .@ y`.
 The facts are Iris-Lean's, read at names, under its names: the root is the full mask
 (`nclose_root`), a namespace below `N` is included in `N` (`nclose_subset`, Iris-Lean's
 `nclose_subseteq`), and the namespaces below one namespace at distinct components are disjoint
-(`ndot_ne_disjoint`). A namespace is infinite: the class `InfiniteNames`, of which the full mask
-and every namespace are instances (`InfiniteNames.univ`, `InfiniteNames.nclose`), gives the
-freshness hypothesis of allocation, `PredInfinite (· ∈ N)`, by instance search.
+(`ndot_ne_disjoint`). A namespace is infinite (`InfiniteNames.nclose`, Iris-Lean's
+`nclose_infinite`), so the rules of allocation, which take `[InfiniteNames N]`
+(`Model/Inv/Bound.lean`), allocate in it with no hypothesis written.
 
 The tactic `solve_ndisj`, Iris's, closes the side conditions of the rules of invariants on masks
 and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, from these facts and
@@ -62,29 +62,14 @@ theorem ndot_ne_disjoint (N : Namespace) {x y : A} (h : x ≠ y) :
     (↑(N.@x) : NSet Name) ## ↑(N.@y) :=
   fun i => _root_.ndot_ne_disjoint N h (Pos.ofNat i)
 
-/-! ## Sets with infinitely many names -/
-
-/-- The set of names `N` is infinite, so that an invariant is allocated in it at a fresh name:
-the hypothesis of allocation as a class, of which the full mask and every namespace are
-instances. -/
-class InfiniteNames (N : NSet Name) : Prop where
-  /-- Outside every list of names there is a name of `N`. -/
-  predInfinite : PredInfinite (· ∈ N)
-
-namespace InfiniteNames
-
-/-- The full mask is infinite. -/
-instance univ : InfiniteNames NSet.univ :=
-  ⟨NSet.predInfinite_univ⟩
+/-! ## A namespace is infinite -/
 
 /-- A namespace is infinite: Iris-Lean's `nclose_infinite`, read at names. -/
-instance nclose (N : Namespace) : InfiniteNames ↑N := by
+instance InfiniteNames.nclose (N : Namespace) : InfiniteNames ↑N := by
   refine ⟨fun l => ?_⟩
   obtain ⟨p, hp, hpl⟩ := not_finite_infinite.1 (nclose_infinite N) (l.map Pos.ofNat)
   exact ⟨p.toNat - 1, mem_nclose.2 (by rw [Pos.ofNat_toNat_sub_one]; exact hp),
     fun hl => hpl (List.mem_map.2 ⟨_, hl, Pos.ofNat_toNat_sub_one p⟩)⟩
-
-end InfiniteNames
 
 /-! ## The side conditions on masks and namespaces -/
 

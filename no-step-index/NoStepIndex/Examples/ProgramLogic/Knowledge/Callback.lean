@@ -137,7 +137,7 @@ theorem handle_acc [RankIn r β] {G : Val → WProp B} :
 cell. -/
 theorem handle_alloc [RankIn r β] {G : Val → WProp B} {E : NSet Name} :
     body G l ⊢ fupd β (dec (worldInterp G)) E E (handle r l) :=
-  invAt_alloc (D := worldInterp G) (.inr ⟨l⟩) NSet.predInfinite_univ
+  invAt_alloc (D := worldInterp G) (.inr ⟨l⟩) NSet.univ
 
 /-- A task runs under the bound of what is known: it is the weakest precondition of its claim
 (`Claims.known_plain`). -/
@@ -266,7 +266,7 @@ variable (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) [RankIn (Rank.succ r)
 /-- The invariant of the client is allocated under every bound that contains its rank. -/
 theorem outer_alloc {E : NSet Name} :
     package r P t ⊢ fupd β (dec (taskInterp r)) E E (outer r P t) :=
-  invP_alloc NSet.predInfinite_univ
+  invP_alloc NSet.univ
 
 /-- Run the task of the client, under every bound that contains the rank of its invariant: open
 the invariant, keep the task, close the invariant, and run the task, which is known under the

@@ -62,7 +62,7 @@ theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := 
   dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
   rw [hE] at h ⊢
   iapply fupd_gwp
-  imod L.inv_alloc_self x G NSet.predInfinite_univ $$ [] with Hi
+  imod L.inv_alloc_self x G NSet.univ $$ [] with Hi
   · iintro #Hi
     rw [hx]
     imodintro
@@ -187,8 +187,8 @@ theorem readTask_known :
 theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
     fupd level.bound (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l)) := by
   iintro Hx
-  imod (cellCode l).handle_alloc World.known NSet.predInfinite_univ $$ Hx with #Hi
-  iapply (boxCode (readTask l)).handle_alloc World.known NSet.predInfinite_univ
+  imod (cellCode l).handle_alloc World.known NSet.univ $$ Hx with #Hi
+  iapply (boxCode (readTask l)).handle_alloc World.known NSet.univ
   imodintro
   iapply readTask_known $$ Hi
 

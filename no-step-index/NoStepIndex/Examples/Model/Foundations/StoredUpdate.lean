@@ -130,17 +130,17 @@ theorem cellInv_acc {E : NSet Name} (hNE : N ⊆ E) :
         fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) (E \ N) E emp)) :=
   cellInterp_self (G := G) ▸ invAt_acc _ hNE
 
-theorem cellInv_alloc {E : NSet Name} (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc {E : NSet Name} (N : NSet Name) [InfiniteNames N] :
     iprop(tokState ∗ □ G c) ⊢
       fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
-  cellInterp_self (G := G) ▸ invAt_alloc _ hN
+  cellInterp_self (G := G) ▸ invAt_alloc _ N
 
 /-- Allocation of a cell of rank `r` from a body that may use the handle of the cell itself
 (`invAt_alloc_self`). -/
-theorem cellInv_alloc_self {E : NSet Name} (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc_self {E : NSet Name} (N : NSet Name) [InfiniteNames N] :
     (cellInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
       fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
-  cellInterp_self (G := G) ▸ invAt_alloc_self _ hN
+  cellInterp_self (G := G) ▸ invAt_alloc_self _ N
 
 /-! ## 2. Whoever takes it out can run it -/
 
@@ -178,21 +178,23 @@ unfold. -/
 theorem finish_update : cellInv N r .finish ⊢ update r .finish :=
   Lattice.known_intro fun _ _ => finish_valid
 
-theorem copy_valid (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ valid r G (.copy N c) := by
+theorem copy_valid (N : NSet Name) [InfiniteNames N] :
+    cellInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
   iintro #Hinv
   imod cellInv_acc (NSet.subset_univ N') $$ Hinv with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ [$HG]
   · iright; iexact Hs
-  iapply cellInv_alloc hN
+  iapply cellInv_alloc N
   iframe HG
   iright; iexact Hs
 
 /-- `copy N c` is a stored update: it moves the claim `G c` into a fresh cell without running
 it. -/
-theorem copy_update (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ update r (.copy N c) :=
-  Lattice.known_intro fun _ _ => copy_valid hN
+theorem copy_update (N : NSet Name) [InfiniteNames N] :
+    cellInv N' r c ⊢ update r (.copy N c) :=
+  Lattice.known_intro fun _ _ => copy_valid N
 
 /-! ## The closed instance -/
 
@@ -204,7 +206,7 @@ theorem finish_run (r : I) :
       (dec (cellInterp r (update r))) NSet.univ NSet.univ (ownBase .shot) := by
   change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
-  imod cellInv_alloc_self (c := .finish) NSet.predInfinite_univ $$ [Hp] with #Hinv
+  imod cellInv_alloc_self (c := .finish) NSet.univ $$ [Hp] with #Hinv
   · iintro #Hinv
     isplitl [Hp]
     · ileft; iexact Hp
