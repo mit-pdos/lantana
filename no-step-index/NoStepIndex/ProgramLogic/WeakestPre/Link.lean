@@ -122,13 +122,11 @@ larger mask, and the smaller mask of a weakening is absorbed by the map. -/
 theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
     linkMap T R (wpClo S d W) a ⊢ wpClo S d (linkMap T R W) a := by
   obtain ⟨E, e, Φ⟩ := a
-  change iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
-      (bindClo W (E₁, e, Φ) ∨ weakenClo S d W (E₁, e, Φ) ∨ fupdClo S d W (E₁, e, Φ))) ⊢
-    iprop(bindClo (linkMap T R W) (E, e, Φ) ∨ weakenClo S d (linkMap T R W) (E, e, Φ) ∨
-      fupdClo S d (linkMap T R W) (E, e, Φ))
+  dsimp only [linkMap]
+  simp only [wpClo_eq]
   iintro ⟨%hT, #HR, %E₁, %hE, (H | H | H)⟩
   · ileft
-    dsimp only [bindClo]
+    rw [bindClo_eq, bindClo_eq]
     icases H with ⟨%ctx, %e₀, %Ψ, %h, H, HK⟩
     iexists ctx, e₀, Ψ
     isplitr
@@ -146,7 +144,7 @@ theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
         iexact HΨ
   · iright
     ileft
-    dsimp only [weakenClo]
+    rw [weakenClo_eq, weakenClo_eq]
     icases H with ⟨%E₂, %Ψ, %h, H, HK⟩
     iexists E, Ψ
     isplitr
@@ -162,7 +160,7 @@ theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
       iexact HΨ
   · iright
     iright
-    dsimp only [fupdClo]
+    rw [fupdClo_eq, fupdClo_eq]
     iapply fupd_mask_mono hE
     iapply fupd_mono (linkMap_intro hT hE)
     iapply fupd_frame_left
@@ -289,16 +287,12 @@ theorem pwp_close_frame (hTS : NSet.Subset T S) (hJ : J.Frames R T)
       have hm : ∀ a, linkMap T R (pwpConf S d (J' ∪ J) ⊥) a ⊢
           gwpConf S d J g g a := fun ⟨_, _, _⟩ =>
         (Lattice.pi_le_iff_entails.1 hg _).trans (gwp_base (r := g))
-      change iprop(⌜NSet.Subset T E'⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E'⌝ ∗
-          wpStep S d (J' ∪ J) (pwpConf S d (J' ∪ J) ⊥) (E₁, e', Φ')) ⊢
-        gwp S d J ⊥ g E' e' Φ'
+      dsimp only [linkMap]
+      refine Entails.trans ?_ gwp_step
       iintro ⟨%hT, #HR, %E₁, %hE₁, H⟩
-      iapply gwp_step
       iapply wpStep_monotone hm (E', e', Φ')
       iapply wpStep_link hTS hJ hJ' hT hE₁
-      isplitr
-      · iexact HR
-      · iexact H
+      iframe HR H
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
   exact (linkMap_intro hE (NSet.Subset.refl E)).trans (h (E, e, Φ))
 

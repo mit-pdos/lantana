@@ -177,7 +177,7 @@ theorem wpClo_sep_persistent (a : Conf PROP Nm Expr Val) :
     R ∗ wpClo S d W a ⊢ wpClo S d (fun a => iprop(R ∗ W a)) a := by
   obtain ⟨E, e, Φ⟩ := a
   refine sep_or_left.1.trans (or_mono ?_ (sep_or_left.1.trans (or_mono ?_ fupd_frame_left)))
-  · dsimp only [bindClo]
+  · simp only [bindClo_eq]
     iintro ⟨#HR, %ctx, %e₀, %Ψ, %h, H, HK⟩
     iexists ctx, e₀, Ψ
     isplitr
@@ -191,7 +191,7 @@ theorem wpClo_sep_persistent (a : Conf PROP Nm Expr Val) :
       · iexact HR
       · iapply HK
         iexact HΨ
-  · dsimp only [weakenClo]
+  · simp only [weakenClo_eq]
     iintro ⟨#HR, %E', %Ψ, %h, H, HK⟩
     iexists E', Ψ
     isplitr

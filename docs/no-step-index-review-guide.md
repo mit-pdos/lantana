@@ -33,9 +33,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 80 | 14425 |
+| the core | 80 | 14437 |
 | the examples | 74 | 10673 |
-| marked ★ | 29 | 6043 |
+| marked ★ | 29 | 6061 |
 
 ## How to check
 
@@ -186,7 +186,7 @@ meanings (`Moves`).
 specification, the closing of a call specification, linking and adequacy, claims about stored
 programs with their guard, and the library of the calls over the formula layer.
 
-### `ProgramLogic/WeakestPre/` (10 files, 2861 lines)
+### `ProgramLogic/WeakestPre/` (10 files, 2873 lines)
 
 *common.* The weakest precondition, over an abstract registry and any decoder, against any call
 specification, the closing of a call specification, linking, adequacy, and the total weakest
@@ -196,11 +196,11 @@ precondition.
 |---|---|---|
 | `Core.lean` | 380 | The program parameters and the step functional `wpPre` of the partial and total weakest preconditions, Iris's with every later modality dropped. Its bind law `wpPre_bind` moves a step under a context to a domain and decoder that extend the first. |
 | `CallSpec.lean` | 241 | ★ Call specifications (`CallSpec`): the operations a program uses without implementing them, with the empty one and unions. A step of the weakest precondition may be a call in an evaluation context (`CallSpec.call`), and a licence is a `CallSpec.family`. |
-| `Step.lean` | 339 | ★ One step against a call specification, of the program or a call (`wpStep`), and the up-to closure of bind, weakening and a masked update (`wpClo`). The closure is independent of the call specification and weakly compatible with the step (`wpClo_wcompatible`). |
+| `Step.lean` | 357 | ★ One step against a call specification, of the program or a call (`wpStep`), and the up-to closure of bind, weakening and a masked update (`wpClo`). The closure is independent of the call specification and weakly compatible with the step (`wpClo_wcompatible`). |
 | `WeakestPre.lean` | 431 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
 | `Simulation.lean` | 253 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
 | `Call.lean` | 136 | ★ Closing a call specification (`CallSpec.pwp_close`): if each of its calls takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient alone. That step is the guard. |
-| `Link.lean` | 327 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
+| `Link.lean` | 321 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
 | `Adequacy.lean` | 271 | Adequacy for any language: the weakest preconditions of a thread pool (`wptp`) are kept by its steps. From an initial premise, in a model with a registry, no reachable thread is stuck and the main thread's value satisfies its postcondition (`pwp_adequacy`). |
 | `TotalWeakestPre.lean` | 206 | The total weakest precondition `twp`, the least fixed point of the step functional, with Knaster–Tarski induction (`twp_ind`) where Iris uses Löb induction. It is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). |
 | `TotalAdequacy.lean` | 277 | Termination: the total weakest precondition of a thread gives that of its thread pool (`twptp`), which is strongly normalizing under a masked update. From an initial premise a total weakest precondition terminates (`twp_total`). |

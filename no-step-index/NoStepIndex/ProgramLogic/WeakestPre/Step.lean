@@ -166,9 +166,27 @@ def wpClo (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
 
 section closure
 
-variable {W : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e : Expr}
+variable {W : Conf PROP Nm Expr Val → PROP} {E E' : NSet Nm} {e e' : Expr}
   {Φ Ψ : Val → PROP}
 omit [ProgramG PROP State Val]
+
+omit [BIUpdate PROP] in
+theorem bindClo_eq :
+    bindClo W (E, e', Φ) = iprop(∃ (ctx : Expr → Expr) (e : Expr) (Ψ : Val → PROP),
+      ⌜Context ctx ∧ e' = ctx e⌝ ∗ W (E, e, Ψ) ∗ ∀ v, Ψ v -∗ W (E, ctx (ofVal v), Φ)) :=
+  rfl
+
+theorem weakenClo_eq :
+    weakenClo S d W (E, e, Φ) = iprop(∃ (E' : NSet Nm) (Ψ : Val → PROP), ⌜NSet.Subset E' E⌝ ∗
+      W (E', e, Ψ) ∗ ∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) :=
+  rfl
+
+theorem fupdClo_eq : fupdClo S d W (E, e, Φ) = fupd S d E E (W (E, e, Φ)) :=
+  rfl
+
+theorem wpClo_eq (a : Conf PROP Nm Expr Val) :
+    wpClo S d W a = iprop(bindClo W a ∨ weakenClo S d W a ∨ fupdClo S d W a) :=
+  rfl
 
 omit [BIUpdate PROP] in
 theorem bindClo_monotone :
@@ -192,7 +210,7 @@ theorem wpClo_monotone : Lattice.Monotone (wpClo (Expr := Expr) (Val := Val) S d
 omit [BIUpdate PROP] in
 theorem bindClo_intro (ctx : Expr → Expr) [hctx : Context ctx] :
     W (E, e, Ψ) ∗ (∀ v, Ψ v -∗ W (E, ctx (ofVal v), Φ)) ⊢ bindClo W (E, ctx e, Φ) := by
-  dsimp only [bindClo]
+  rw [bindClo_eq]
   iintro ⟨H, HK⟩
   iexists ctx, e, Ψ
   isplitr
@@ -203,7 +221,7 @@ theorem bindClo_intro (ctx : Expr → Expr) [hctx : Context ctx] :
 
 theorem weakenClo_intro (hE : NSet.Subset E' E) :
     W (E', e, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) ⊢ weakenClo S d W (E, e, Φ) := by
-  dsimp only [weakenClo]
+  rw [weakenClo_eq]
   iintro ⟨H, HK⟩
   iexists E', Ψ
   isplitr
@@ -273,7 +291,7 @@ theorem bindClo_wpStep (a : Conf PROP Nm Expr Val) :
     bindClo (wpStep S d J W) a ⊢
       wpStep S d J (Lattice.gupaco (wpStep S d J) (wpClo S d) W) a := by
   obtain ⟨E, e', Φ⟩ := a
-  dsimp only [bindClo]
+  rw [bindClo_eq]
   iintro ⟨%ctx, %e, %Ψ, %h, H, HK⟩
   obtain ⟨hctx, rfl⟩ := h
   haveI := hctx
