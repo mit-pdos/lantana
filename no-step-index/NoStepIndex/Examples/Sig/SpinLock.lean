@@ -9,7 +9,7 @@ A library at a variable signature `S`, with no other binder: the spin lock on a 
 a code `R : S.Code`, and the body of its invariant is the code `lockCode l R`, the lock taken or
 free with `R`. The handle `isLock lk R` is `inv lockN (lockCode l R)` for the cell of `lk`, in
 the namespace of the library, as in Iris. Its three rules (`newLock_spec`, `acquire_spec`,
-`release_spec`) are Iris-Lean's triples `{{ P }} e @ G; ⊤ {{ v, RET w; Q }}`, at the full mask as
+`release_spec`) are Iris-Lean's triples `{{ P }} e @ G ; ⊤ {{ v, RET w; Q }}`, at the full mask as
 in Iris: they hold at every call specification and hypotheses of coinduction, and give or take
 what `R` means at the knowledge `G` they name, `P G` (`[R.Means P]`): for a proposition,
 `R := ↑Q`, it is `Q`, and for a code that mentions what is known, its meaning at `G`. As in
@@ -75,7 +75,7 @@ variable {G : S.Know} {lk : Val} {P : S.Know → S.iProp}
 
 /-- Making a lock takes what `R` means and gives a handle. -/
 theorem newLock_spec (R : S.Code) [R.Means P] :
-    {{ P G }} hl(v(&newLock) #()) @ G; ⊤ {{ lk, RET lk; isLock lk R }} := by
+    {{ P G }} hl(v(&newLock) #()) @ G ; ⊤ {{ lk, RET lk; isLock lk R }} := by
   wp_start
   iintro %Φ HR HΦ
   wp_rec
@@ -92,7 +92,7 @@ theorem newLock_spec (R : S.Code) [R.Means P] :
 /-- Taking the lock gives what `R` means: while the lock is taken, the call spins, by the
 coinduction of the weakest precondition. -/
 theorem acquire_spec (R : S.Code) [R.Means P] :
-    {{ isLock lk R }} hl(v(&acquire) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); P G }} := by
+    {{ isLock lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); P G }} := by
   wp_start
   iintro %Φ ⟨%l, %hlk, #Hinv⟩ HΦ
   subst hlk
@@ -115,7 +115,7 @@ theorem acquire_spec (R : S.Code) [R.Means P] :
 
 /-- Giving the lock back takes what `R` means. -/
 theorem release_spec (R : S.Code) [R.Means P] :
-    {{ isLock lk R ∗ P G }} hl(v(&release) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); emp }} := by
+    {{ isLock lk R ∗ P G }} hl(v(&release) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); emp }} := by
   wp_start
   iintro %Φ ⟨⟨%l, %hlk, #Hinv⟩, HR⟩ HΦ
   subst hlk
@@ -133,7 +133,7 @@ theorem release_spec (R : S.Code) [R.Means P] :
 
 /-- Taking the lock gives every proposition that what `R` means entails. -/
 theorem acquire_spec_wand (R : S.Code) [R.Means P] {Q : S.iProp} :
-    {{ isLock lk R ∗ □ (P G -∗ Q) }} hl(v(&acquire) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); Q }} := by
+    {{ isLock lk R ∗ □ (P G -∗ Q) }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); Q }} := by
   wp_start
   iintro %Φ ⟨Hlk, #Hc⟩ HΦ
   wp_apply acquire_spec R $$ Hlk with HR
@@ -142,7 +142,7 @@ theorem acquire_spec_wand (R : S.Code) [R.Means P] {Q : S.iProp} :
 
 /-- Giving the lock back takes every proposition that entails what `R` means. -/
 theorem release_spec_wand (R : S.Code) [R.Means P] {Q : S.iProp} :
-    {{ isLock lk R ∗ □ (Q -∗ P G) ∗ Q }} hl(v(&release) v(&lk)) @ G; ⊤
+    {{ isLock lk R ∗ □ (Q -∗ P G) ∗ Q }} hl(v(&release) v(&lk)) @ G ; ⊤
       {{ RET hl_val(#()); emp }} := by
   wp_start
   iintro %Φ ⟨Hlk, #Hc, HQ⟩ HΦ

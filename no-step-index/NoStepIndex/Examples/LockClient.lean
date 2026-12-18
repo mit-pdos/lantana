@@ -15,7 +15,8 @@ signature `S` with a lock `[L : Lock S]`, and apply its triples by `wp_apply`.
 - The lock protects a code that mentions what is known (`callbackClient_wp`, at what is known,
   where a known claim runs): a cell holding a callback `f` of which it is known that it runs,
   `known(runs f)`; a forked thread takes the callback it finds and runs it under the lock
-  (`Sig.known_wp_wand`), the main thread replaces it by another under the lock.
+  (`Sig.known_wp`), the main thread replaces it by another under the lock. Each callback is known
+  to run by its pure step (`known_idle`, `known_alloc`, `Sig.known_intro_pure_step`).
 
 Both are closed at the spin lock (`SpinLock.instLock`), at the standard signature with the tokens
 (`lockSig`), and are adequate from every state.
@@ -125,22 +126,20 @@ def callbackClient (S : Sig) [L : Lock S] : Exp := hl(
   c ← v(&alloc);
   v(&L.release) lk)
 
-/-- The callback `idle` runs. -/
-theorem known_idle : ⊢ known(runs (S := S) idle) :=
-  Sig.known_of_wp fun _ _ => by
-    iintro -
-    unfold idle
-    wp_rec
-    ipureintro; trivial
+/-- The callback `idle` runs: it returns after its pure step. -/
+theorem known_idle : ⊢ known(runs (S := S) idle) := by
+  refine Sig.known_intro_pure_step fun _ _ => ?_
+  iintro -
+  wp_pures
+  itrivial
 
-/-- The callback `alloc` runs. -/
-theorem known_alloc : ⊢ known(runs (S := S) alloc) :=
-  Sig.known_of_wp fun _ _ => by
-    iintro -
-    unfold alloc
-    wp_rec
-    wp_alloc _ with _
-    ipureintro; trivial
+/-- The callback `alloc` runs: after its pure step, it allocates. -/
+theorem known_alloc : ⊢ known(runs (S := S) alloc) := by
+  refine Sig.known_intro_pure_step fun _ _ => ?_
+  iintro -
+  wp_expr_simp
+  wp_alloc _ with _
+  itrivial
 
 /-- The client is safe: the forked thread runs the callback it finds, of which it is known that
 it runs. -/
@@ -162,7 +161,7 @@ theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }
     wp_pures
     wp_store
     wp_pures
-    wp_apply Sig.known_wp_wand $$ Hf
+    wp_apply Sig.known_wp $$ Hf
     iintro %_ -
     wp_pures
     wp_apply L.release_spec γ lk (callbackCode c) $$ [Hγ Hc]

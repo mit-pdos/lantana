@@ -82,17 +82,17 @@ info: WP e @ E {{ Φ }} : S.iProp
 info: WP e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check (WP e @ G; E {{ Φ }} : S.iProp)
+#check (WP e @ G ; E {{ Φ }} : S.iProp)
 /--
 info: WP[J] e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check (WP[J] e @ G; E {{ Φ }} : S.iProp)
+#check (WP[J] e @ G ; E {{ Φ }} : S.iProp)
 /--
 info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check (WP[J; r, g] e @ G; E {{ Φ }} : S.iProp)
+#check (WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp)
 /--
 info: WP e [{ Φ }] : S.iProp
 -/
@@ -102,7 +102,7 @@ info: WP e [{ Φ }] : S.iProp
 info: WP e @ G ; E [{ v, Φ v }] : S.iProp
 -/
 #guard_msgs in
-#check (WP e @ G; E [{ v, Φ v }] : S.iProp)
+#check (WP e @ G ; E [{ v, Φ v }] : S.iProp)
 -- The invariant, of a code and of a proposition, and the code of an invariant.
 /--
 info: inv N p : S.iProp
@@ -567,7 +567,7 @@ hg : ∀ (a : Conf S.Base S.GF Exp Val), ⊥ a ⊢ g' a
 -/
 #guard_msgs (whitespace := lax) in
 example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G; ⊤
+    {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤
       {{ RET hl_val(#()); P G }} := by
   wp_start
   trace_state

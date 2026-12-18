@@ -14,16 +14,17 @@ signature `S`, with the rules of known call claims a user applies there
 - Landin's factorial (`Knowledge.KnotFactorial.main`): the cell `l` holds a function `f` and the
   claims that `f #n` returns `#(factorial n)` at every `n` (`factCell`). The factorial through the
   cell is known from the invariant of the cell (`factorial_known`): by a pure step of its program
-  into a weakest precondition at the calls at a generated knowledge (`Sig.known_intro_pure_step`),
-  where the recursive call is a run of a claim the knowledge holds (`Sig.gwp_run`). The cell is
+  into a weakest precondition at a generated knowledge (`Sig.known_intro_pure_step`), where the
+  recursive call is a run of a claim the knowledge holds (`Sig.known_wp`). The cell is
   allocated from a body that uses its own invariant (`install_fact`, `Sig.inv_alloc_self`), and
   the knot returns `#120` from every state (`factorial_adequate`).
 - The callback that stores itself (`Knowledge.Callback.exchange`): the cell `l` holds a task, a
   function with the claim that it runs (`taskCell`). `exchange l` puts itself in the cell and runs
   the task it finds; it is a known task from the invariant of the cell, by coinduction for one
   claim (`exchange_known`, `Sig.known_cofix_pure_step`): the cell is closed with the claim being
-  proved, and the task found runs through the calls at the knowledge. The program `demo` that
-  installs it is safe from every state (`demo_adequate`).
+  proved, and the task found runs as a claim of the knowledge. The program `demo` that installs it
+  is safe from every state (`demo_adequate`); the task it starts with, `skip`, is known by its
+  pure step (`skip_known`).
 
 ## Main statements
 `factorial_known`, `install_fact`, `factorial_adequate`, `exchange_known`, `demo_adequate` -/
@@ -58,10 +59,10 @@ abbrev factCell (l : Loc) : S.Code :=
     Code.sep ↑(l ↦ f) (Code.box (Code.forallData.{0} fun n : Nat => known(factClaim f n)))
 
 /-- The factorial through the cell is known at every argument, from the invariant of the cell:
-the recursive call is a claim of the generated knowledge, run at the calls at it. -/
+the recursive call is a claim of the generated knowledge, run at it. -/
 theorem factorial_known (l : Loc) (n : Nat) :
     inv factN (factCell l) ⊢ known(factClaim (S := S) (fact l) n) := by
-  refine Sig.known_intro_pure_step purePrimStep_beta fun G _ => ?_
+  refine Sig.known_intro_pure_step fun G _ => ?_
   iintro #Hinv
   wp_expr_simp
   cases n with
@@ -84,7 +85,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
       iframe Hl Hf
     imodintro
     ihave Hk := Hf $$ %k
-    wp_apply Sig.gwp_run (e := hl(v(&f) #(k))) subset_refl rfl $$ Hk with %v %hv
+    wp_apply Sig.known_wp $$ Hk with %v %hv
     subst hv
     wp_pures
     ipureintro
@@ -114,7 +115,7 @@ theorem call_fact (l : Loc) (n : Nat) :
     iframe Hl Hf
   imodintro
   ihave Hn := Hf $$ %n
-  wp_apply Sig.known_wp_wand $$ Hn
+  wp_apply Sig.known_wp $$ Hn
   iintro %v %hv
   ipureintro; exact hv
 
@@ -150,13 +151,13 @@ abbrev taskCell (l : Loc) : S.Code :=
   Code.existsData.{0} fun f : Val => Code.sep ↑(l ↦ f) (Code.box known(runs f))
 
 /-- `exchange l` is a known task, from the invariant of its cell, by coinduction for one claim:
-the cell is closed with the claim being proved, and the task found runs at the calls at the
+the cell is closed with the claim being proved, and the task found runs as a claim of the
 knowledge. -/
 theorem exchange_known (l : Loc) :
     inv taskN (taskCell (S := S) l) ⊢ known(runs (S := S) (exchange l)) := by
-  refine Sig.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
-    purePrimStep_beta fun G _ hself => ?_
+  refine Sig.known_cofix_pure_step fun G _ hself => ?_
   iintro #H
+  wp_expr_simp
   wp_bind
   iinv H with ⟨%f, Hl, #Hf⟩ Hclose
   wp_xchg
@@ -166,16 +167,15 @@ theorem exchange_known (l : Loc) :
     imodintro
     iapply hself $$ H
   imodintro
-  wp_apply Sig.gwp_run (e := hl(v(&f) #())) subset_refl rfl $$ Hf with %_ -
+  wp_apply Sig.known_wp $$ Hf with %_ -
   itrivial
 
-/-- `skip` is a known task: its program returns at once. -/
-theorem skip_known : ⊢ known(runs (S := S) skip) :=
-  Sig.known_of_wp fun _ _ => by
-    iintro -
-    unfold skip
-    wp_rec
-    itrivial
+/-- `skip` is a known task: its program returns after its pure step. -/
+theorem skip_known : ⊢ known(runs (S := S) skip) := by
+  refine Sig.known_intro_pure_step fun _ _ => ?_
+  iintro -
+  wp_pures
+  itrivial
 
 /-- At every signature, `demo` is safe: it stores `skip`, runs `exchange l`, which installs
 itself, and runs what the cell holds. -/
@@ -192,7 +192,7 @@ theorem demo_wp : ⊢ WP demo {{ _v, True }} := by
   wp_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   ihave Hx := exchange_known l $$ H
-  wp_apply Sig.known_wp_wand $$ Hx with %_ -
+  wp_apply Sig.known_wp $$ Hx with %_ -
   wp_pures
   wp_bind
   iinv H with ⟨%f, Hl, #Hf⟩ Hclose
@@ -201,7 +201,7 @@ theorem demo_wp : ⊢ WP demo {{ _v, True }} := by
   · iexists f
     iframe Hl Hf
   imodintro
-  wp_apply Sig.known_wp_wand $$ Hf
+  wp_apply Sig.known_wp $$ Hf
   iintro %_ -
   itrivial
 

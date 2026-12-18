@@ -14,7 +14,7 @@ as triples. A client is written against the interface, `[L : Lock S]`, and close
 The protected resource is a code, `R : S.Code`, so that one interface covers a proposition with
 a rank, `↑P`, which means `P`, and a resource that mentions what is known, such as a stored
 program. The specifications take the meaning of `R` at the knowledge `G` of the weakest
-precondition (`[R.Means P]`, the meaning `P G`), so they name it: `{{ … }} e @ G; ⊤ {{ … }}`.
+precondition (`[R.Means P]`, the meaning `P G`), so they name it: `{{ … }} e @ G ; ⊤ {{ … }}`.
 
 Beside Iris-Lean's class: the ghost state of a lock is asked by its instance, not given by a field
 `lockG`; the token has the rank `0` (`locked_hasRank`), so that a code stores it, where Iris-Lean
@@ -58,16 +58,16 @@ class Lock (S : Sig) where
   /-- Making a lock gives its handle for every code whose meaning is given: the initialization
   is delayed. -/
   newlock_spec_delay_init {G : S.Know} :
-    {{ True }} hl(v(&newlock) #()) @ G; ⊤
+    {{ True }} hl(v(&newlock) #()) @ G ; ⊤
     {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }}
   /-- Taking the lock gives the token and the meaning of `R`. -/
   acquire_spec {G : S.Know} (γ : name) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }}
+    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }}
   /-- Giving the lock back takes the token and the meaning of `R`. -/
   release_spec {G : S.Know} (γ : name) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G; ⊤
+    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G ; ⊤
     {{ RET hl_val(#()); True }}
 
 attribute [instance] Lock.isLock_persistent Lock.locked_hasRank
@@ -78,7 +78,7 @@ variable {S : Sig} [L : Lock S] {G : S.Know} {P : S.Know → S.iProp}
 
 /-- Making a lock takes the meaning of `R` and gives the handle. -/
 theorem newlock_spec (R : S.Code) [h : R.Means P] :
-    {{ P G }} hl(v(&L.newlock) #()) @ G; ⊤ {{ lk γ, RET lk; L.isLock γ lk R }} := by
+    {{ P G }} hl(v(&L.newlock) #()) @ G ; ⊤ {{ lk γ, RET lk; L.isLock γ lk R }} := by
   wp_start
   iintro %Φ HR HΦ
   iapply gwp_fupd
