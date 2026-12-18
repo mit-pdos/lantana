@@ -22,8 +22,8 @@ A triple is applied as Iris-Lean applies one: `wp_apply spec` (or `iapply spec`)
 are those of the goal and whose `Φ` is the goal's postcondition. Its proof starts with `wp_start`
 (`Sig.triple_intro`), which fixes the hypotheses to `⊥`, those a proof that runs no loop needs,
 and names the knowledge `G`; then Iris-Lean's `iintro %Φ HP HΦ`. Its goal is then
-`WP e @ G ; E {{ v, Φ v }}`. A specification that runs a loop keeps `r` and `g`: it is proved
-without `wp_start`.
+`WP e @ G ; E {{ v, Φ v }}`. A specification that runs a loop is proved by `wp_cofix` after
+`wp_start`: the coinduction generalizes the hypotheses.
 
 A triple at the full mask with the precondition `emp` and a pure postcondition is adequate
 (`Sig.triple_adequacy`).
