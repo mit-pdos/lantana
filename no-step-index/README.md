@@ -362,7 +362,8 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
    every module, and every file is a module of the form of "Conventions", with its module
    docstring and no line over 100 characters;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
-   the package, in this file and in the four documents of "Where to read" exists;
+   the package, in this file and in the four documents of "Where to read" exists (the names of
+   the environment are dumped by `scripts/AllNames.lean`);
 4. the review guide lists every file once, after the files it imports, with its length
    (`scripts/check-guide.py`, whose option `--fix` rewrites the lengths);
 5. Batteries' linters report exactly the findings listed in `scripts/LintAll.lean`;
@@ -379,7 +380,8 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 
 ## Conventions
 
-- Paths in comments and documents are relative to `NoStepIndex/`.
+- Paths in comments and documents are relative to `NoStepIndex/`, or else to `no-step-index/`; a
+  document of `docs/` is named from the repository (`docs/two-foundations.md`).
 - Every file is a module: `module`, its imports, each a `public import`, its module docstring,
   and its declarations in one section, `@[expose] public section`, or
   `@[expose] public noncomputable section` in a file whose definitions are noncomputable, closed
