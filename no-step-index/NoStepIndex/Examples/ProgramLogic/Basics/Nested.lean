@@ -3,6 +3,8 @@ module
 public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Naturals
+public import NoStepIndex.Examples.Model.Ranks.Omega
+public import NoStepIndex.Examples.Model.Ghost.BaseNames
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
@@ -21,6 +23,7 @@ below `b` cannot open an invariant that stores one (the last examples of the thi
 namespace NoStepIndex
 namespace Basics.Nested
 open Iris Iris.BI Iris.ProofMode ORA
+open Ghost.BaseNames (Tok tok tok_exclusive)
 
 universe v
 
@@ -78,19 +81,17 @@ unbounded ranks. -/
 abbrev flag (n : Nat) : IProp Ordinal.{0} B GF :=
   ownIn (F := Over U RegF) (ofNat n) (Cells.single 0 Cell.en)
 
-/-- The one manual instance: every flag fits at the limit rank `ω`. -/
+/-- The one manual instance: every flag fits at the limit rank `ω`
+(`Ranks.Omega.hasRank_exists`). -/
 scoped instance hasRank_exists_flag :
     HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ω :=
-  ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
+  Ranks.Omega.hasRank_exists
 
 /-- The inner handle has rank `Rank.succ ω`, the outer body `max (Rank.succ ω) 2`. -/
 example (N : Name → Prop) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ∗ Q))
       (max (Rank.succ ω) 2) :=
   inferInstance
-
-private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
-  Std.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)
 
 /-- Nested invariants across a limit rank. The mask holds the names of rank in
 `[ω, Rank.succ (Rank.succ ω))`, so the flags, of finite rank, are outside it. -/
@@ -105,7 +106,8 @@ example (N N' : Name → Prop) (hN : PredInfinite N)
   have hωt : (ω : Ordinal.{0}) ≤ max (Rank.succ ω) 2 :=
     Std.le_trans (Rank.le_succ ω) Std.left_le_max
   have ht : max (Rank.succ (ω : Ordinal.{0})) 2 < Rank.succ (Rank.succ ω) :=
-    Std.lt_of_le_of_lt (Std.max_le_iff.2 ⟨Std.le_refl _, Std.le_of_lt two_lt_succ_omega⟩)
+    Std.lt_of_le_of_lt
+      (Std.max_le_iff.2 ⟨Std.le_refl _, Std.le_of_lt (Ranks.Omega.ofNat_lt_succ_omega 2)⟩)
       (Rank.lt_succ _)
   have hne : (ω : Ordinal.{0}) ≠ max (Rank.succ ω) 2 :=
     Std.ne_of_lt (Std.lt_of_lt_of_le (Rank.lt_succ ω) Std.left_le_max)
@@ -137,22 +139,17 @@ variable {B : Type} {GF : Type → Type}
   {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
 variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
   [ProgramG (IProp Nat B GF) State Val] [ProgramRank Nat B GF State Val Rank.zero]
-
-/-- An exclusive token of the base algebra. -/
-abbrev tok (a : B) : IProp Nat B GF := ownBase a
-
-theorem tok_exclusive {a : B} (ha : ¬✓ (a • a)) : tok (GF := GF) a ∗ tok a ⊢ False :=
-  ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h => (ha h).elim
+  [Component (GenMap (Tok Unit)) B]
 
 /-- The rank found for the body is `max 3 1`, that is `3`. -/
-example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (a : B) :
-    HasRank (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok a)) 3 := inferInstance
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
+    HasRank (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok γ ())) 3 := inferInstance
 
 /-- A weakest precondition over the names below `3`, stored in a one-shot invariant guarded by
-an exclusive token, is used over the names below `6`. -/
+an exclusive token (`Ghost.BaseNames.tok`), is used over the names below `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
-    (a : B) (ha : ¬✓ (a • a)) :
-    invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok a)) ∗ tok a ⊢
+    (γ : GName) :
+    invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok γ ())) ∗ tok γ () ⊢
       pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ := by
   iintro ⟨#Hinv, Htok⟩
   iapply fupd_gwp
@@ -167,7 +164,7 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
     iapply gwp_mono_below (by decide : (3 : Nat) ≤ 6)
     iexact Hwp
   · iexfalso
-    iapply tok_exclusive ha
+    iapply tok_exclusive
     iframe Htok Htok'
 
 /-! ### The predicativity limit -/
@@ -196,6 +193,7 @@ section StoredUpdate
 variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
   {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
+  [Component (GenMap (Tok Unit)) B]
 
 /-- The rank found for a masked update over the names below `3` is `3`, with a mask built by a
 difference. -/
@@ -205,8 +203,8 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) :
 
 /-- A masked update over the names below `3`, stored in a one-shot invariant, is run over the
 names below `6` with the mask `below 6`. -/
-example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (a : B) (ha : ¬✓ (a • a)) :
-    invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok a)) ∗ tok a ⊢
+example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (γ : GName) :
+    invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok γ ())) ∗ tok γ () ⊢
       fupd (below 6) (dec D) (below 6) (below 6) R := by
   iintro ⟨#Hinv, Htok⟩
   imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
@@ -219,7 +217,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (a : B) (ha : ¬�
     iapply fupd_below_mono (by decide : (3 : Nat) ≤ 6)
     iexact Hu
   · iexfalso
-    iapply tok_exclusive ha
+    iapply tok_exclusive
     iframe Htok Htok'
 
 end StoredUpdate

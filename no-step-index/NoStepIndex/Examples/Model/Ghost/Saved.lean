@@ -1,9 +1,7 @@
 module
 
-public import NoStepIndex.Model.Ghost.Saved
 public import Iris.Algebra.Lib.ExclAuth
-public import NoStepIndex.Model.InvTower.Invariants
-public import NoStepIndex.Examples.Model.Ranks.Naturals
+public import NoStepIndex.Examples.Model.Ghost.Worlds
 
 /-! # Saved propositions in the proof mode, and a higher-order ghost variable
 
@@ -54,18 +52,15 @@ end Nesting
 
 /-! ## A mutable higher-order ghost variable -/
 
-/-- The ghost state of the pointer: invariants and saved propositions, with native labels only.
--/
-abbrev SGF : Type u → Type u := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
-
 namespace AuthPtr
 variable {I : Type u} [Rank I]
 
 /-- The pointer: Iris-Lean's exclusive authoritative variable, which holds a name. -/
 abbrev Ptr (I : Type u) : Type u := ExclAuth.ExclAuthUR (A := DiscreteO (I × GName))
 
-/-- The propositions of the world whose base is the pointer, with the ghost state `SGF`. -/
-abbrev WProp (I : Type u) [Rank I] : Type u := IProp I (Ptr I) SGF
+/-- The propositions of the world whose base is the pointer, with the invariants and the saved
+propositions of `Worlds.TwoGF`. -/
+abbrev WProp (I : Type u) [Rank I] : Type u := IProp I (Ptr I) Worlds.TwoGF
 
 /-- The authority of the pointer: it holds the name `k`. -/
 def ptrAuth (k : I × GName) : WProp I := ownBase (ExclAuth.auth (DiscreteO.mk k))

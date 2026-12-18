@@ -122,9 +122,9 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   `Examples/Model/`: the limits of a logic with no step index, of a decoder fixed in advance and
   of the floor of a handle, the foundations in the model, ghost state and families of labels,
   invariants over any registry and the registry on a flat world (`Inv/Flat.lean`), knowledge
-  along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`) and rank inference,
-  and the formula layer at small worlds: the stored updates and a third party's library of claims
-  beside them (`Formula/`).
+  along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`), the limit rank ω of
+  the ordinals and rank inference, and the formula layer at small worlds: the stored updates and
+  a third party's library of claims beside them (`Formula/`).
   `Examples/ProgramLogic/`: `Basics/`
   (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return, a
   higher-order call specification, a library the client does not see),

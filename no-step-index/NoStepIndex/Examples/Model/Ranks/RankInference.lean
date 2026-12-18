@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.Examples.Model.Ranks.Naturals
+public import NoStepIndex.Examples.Model.Ranks.Omega
 public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Rank inference
@@ -166,8 +167,8 @@ example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.point 2 (x n))) -∗
           |==> (lift (succ ω) q ∧ <pers> Pred.ownM (World.point ω (y n))) ∨ ▷ False)) :
       IProp Ordinal.{0} B GF) :=
-  HasRank.fits_of_le (Std.max_le_iff.2
-    ⟨Rank.succ_le_of_lt (Std.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)), Std.le_refl _⟩)
+  HasRank.fits_of_le
+    (Std.max_le_iff.2 ⟨Rank.succ_le_of_lt (Ranks.Omega.ofNat_lt_succ_omega 2), Std.le_refl _⟩)
 
 /-- Higher-order quantification at a limit rank. -/
 example : ∃ r, HasRank (iprop(∀ q : Carrier B GF ω, lift ω q -∗ |==> lift ω q) :
@@ -194,10 +195,10 @@ example : True := by
     fun _ => ⟨_, inferInstance⟩
   trivial
 
-/-- The one manual instance: every flag fits at `ω`. -/
+/-- The one manual instance: every flag fits at `ω` (`Ranks.Omega.hasRank_exists`). -/
 scoped instance hasRank_exists_flag (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :
     HasRank (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ω :=
-  ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
+  Ranks.Omega.hasRank_exists
 
 /-- Used under an existential, with the rank found automatically: it is exactly `ω`. -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :

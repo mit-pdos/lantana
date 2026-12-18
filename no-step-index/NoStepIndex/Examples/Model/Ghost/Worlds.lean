@@ -38,7 +38,7 @@ example (U : Type → Type) : InvIn (Over U RegF) U := inferInstance
 /-! ## Two components: invariants and saved propositions -/
 
 /-- The ghost state of a world with invariants and saved propositions, with native labels only. -/
-abbrev TwoGF : Type → Type := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
+abbrev TwoGF : Type u → Type u := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
 
 /-- The propositions of that world: ranks `Nat` and the base `Unit`. -/
 abbrev TwoProp : Type := IProp Nat Unit TwoGF

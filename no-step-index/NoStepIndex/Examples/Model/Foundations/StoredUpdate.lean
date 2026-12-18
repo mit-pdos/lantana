@@ -31,6 +31,7 @@ namespace NoStepIndex
 namespace Foundations.StoredUpdate
 open Iris Iris.BI Iris.ProofMode ORA
 open Ghost (OneShot)
+open Ghost.OneShot (tokState tokState_shot)
 
 universe u
 
@@ -54,9 +55,6 @@ the ghost state of invariants whose labels are the slots. -/
 abbrev WProp (I : Type u) [Rank I] : Type u := IProp I OneShot (Over SlotU RegF)
 
 variable {I : Type u} [Rank I]
-
-/-- The token, pending or shot: the part of a slot that does not depend on the knowledge. -/
-abbrev tokState : WProp I := iprop(ownBase .pending ∨ ownBase .shot)
 
 /-- The handle of a slot of the claim `c`: the invariant of the label `slot c` at the rank `r`, in
 the namespace `N`. -/
@@ -130,16 +128,8 @@ instance slotInterp_update_stratified : Stratified (slotInterp r (update r : Cla
 
 /-! ## The token -/
 
-theorem ownBase_pending_shot : ownBase .pending ⊢ (|==> ownBase .shot : WProp I) :=
-  ownOf_update OneShot.pending_shot
-
 /-- The shot token is persistent. -/
 instance ownBase_shot_persistent : Persistent (ownBase .shot : WProp I) := inferInstance
-
-theorem tokState_shot : (tokState : WProp I) ⊢ |==> ownBase .shot := by
-  iintro (Hp | #Hs)
-  · iapply ownBase_pending_shot; iexact Hp
-  · imodintro; iexact Hs
 
 /-! ## Slots -/
 

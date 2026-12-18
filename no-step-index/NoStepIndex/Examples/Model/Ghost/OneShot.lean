@@ -3,18 +3,23 @@ module
 public import Iris.Algebra.CMRA
 public import Iris.Algebra.Csum
 public import Iris.Algebra.Excl
+public import Iris.ProofMode
+public import NoStepIndex.Model.Ghost.Base
 
 /-! # A one-shot cell
 
 `OneShot` is the resource algebra of a one-shot token, `Option (Csum (Excl Unit) Unit)`: the unit
 `empty`, the exclusive `pending` and the persistent `shot`; every other composition of non-units
 is invalid. A frame compatible with a pending token is compatible with a shot one, so a pending
-token may be shot (`pending_shot`). -/
+token may be shot (`pending_shot`). In a world whose base is the cell, the token pending or shot
+(`tokState`) is shot by a basic update (`tokState_shot`). -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris
+open Iris Iris.BI Iris.ProofMode
+
+universe u
 
 /-- The one-shot cell, the library's `Option (Csum (Excl Unit) Unit)`. It is a definition with
 its own instances, so that instance terms stay small. -/
@@ -71,6 +76,19 @@ theorem eq_shot_of_ord (h : shot ≼ₒ y) (hy : ✓ y) : y = shot := by
   rcases z with _ | ((_ | _) | _ | _)
   · rfl
   all_goals first | rfl | exact hy.elim
+
+section Token
+variable {I : Type u} [Rank I] {GF : Type u → Type u} [∀ X, UCMRA (GF X)]
+
+/-- The token, pending or shot, in a world whose base is the cell. -/
+abbrev tokState : IProp I OneShot GF := iprop(ownBase pending ∨ ownBase shot)
+
+theorem tokState_shot : (tokState : IProp I OneShot GF) ⊢ |==> ownBase shot := by
+  iintro (Hp | #Hs)
+  · iapply ownOf_update pending_shot; iexact Hp
+  · imodintro; iexact Hs
+
+end Token
 
 end Ghost.OneShot
 

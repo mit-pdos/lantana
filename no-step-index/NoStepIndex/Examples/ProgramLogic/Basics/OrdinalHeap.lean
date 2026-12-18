@@ -3,6 +3,7 @@ module
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Examples.Model.Ranks.Omega
 
 /-! # A HeapLang program at ordinal ranks
 
@@ -54,28 +55,23 @@ been allocated. -/
 abbrev counterBody (N : Name → Prop) (l : Loc) : WProp GF :=
   iprop(∃ n : Nat, l ↦# (n : Int) ∗ mark N n)
 
-/-- The one manual instance: the counter body has the limit rank `ω`. -/
+/-- The one manual instance: the counter body has the limit rank `ω`
+(`Ranks.Omega.hasRank_exists`). -/
 instance hasRank_counterBody (N : Name → Prop) (l : Loc) :
     HasRank (counterBody (GF := GF) N l) ω :=
-  ⟨Fits.exists fun n => (fits_pointsTo ω l _).sep
-    (HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n)))⟩
+  Ranks.Omega.hasRank_exists
 
 variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → WProp GF} [ReadsNative D]
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
 
-private theorem omega_lt_succ : (ω : Ordinal.{0}) < Rank.succ ω := Rank.lt_succ ω
-
-private theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{0}) < Rank.succ ω :=
-  Std.lt_trans (ofNat_lt_omega n) omega_lt_succ
-
 theorem mark_alloc {N : Name → Prop} (hN : PredInfinite N) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
     ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark (GF := GF) N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
   exact invP_alloc (P := iprop(emp)) (r := ofNat n) hN
-    (nspace_subset_below (ofNat_lt_succ_omega n))
+    (nspace_subset_below (Ranks.Omega.ofNat_lt_succ_omega n))
 
 /-- The counter, at the rank `Rank.succ ω`: the invariant of rank `ω` is opened around the
 store and the load, and the store allocates an invariant of rank `1`. -/
@@ -83,7 +79,7 @@ theorem counter_spec {N N' : Name → Prop} (hN : PredInfinite N)
     (hN' : PredInfinite N') :
     ⊢ (pwp (below (Rank.succ ω)) (dec D) ∅ ⊥ (below (Rank.succ ω)) counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
-  have hNb : NSet.Subset (nspace ω N) (below (Rank.succ ω)) := nspace_subset_below omega_lt_succ
+  have hNb : NSet.Subset (nspace ω N) (below (Rank.succ ω)) := nspace_subset_below (Rank.lt_succ ω)
   unfold counter
   hl_bind
   iapply gwp_alloc

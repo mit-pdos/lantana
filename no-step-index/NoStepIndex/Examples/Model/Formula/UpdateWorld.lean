@@ -29,6 +29,7 @@ namespace NoStepIndex
 namespace Formula.UpdateWorld
 open Iris Iris.BI Iris.ProofMode ORA
 open Ghost (OneShot)
+open Ghost.OneShot (tokState tokState_shot)
 
 /-! ## The world -/
 
@@ -86,15 +87,7 @@ example (P : WProp) [HasRank P 0] :
 
 /-! ## A stored update from a real resource -/
 
-/-- The token, pending or shot. -/
-abbrev tokState : WProp := iprop(ownBase OneShot.pending ∨ ownBase OneShot.shot)
-
-theorem tokState_shot : tokState ⊢ (|==> ownBase OneShot.shot : WProp) := by
-  iintro (Hp | #Hs)
-  · iapply ownOf_update OneShot.pending_shot; iexact Hp
-  · imodintro; iexact Hs
-
-/-- The native code of the token state. -/
+/-- The native code of the token, pending or shot (`Ghost.OneShot.tokState`). -/
 abbrev cell : Code L := Code.native tokState HasRank.fits
 
 variable [Handles L] {N : Name → Prop}
