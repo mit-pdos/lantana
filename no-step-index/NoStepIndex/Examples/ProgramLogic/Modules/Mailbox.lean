@@ -3,7 +3,6 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Model.Inv.Invariants
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # The mailbox: a second backend
 
@@ -32,6 +31,7 @@ namespace NoStepIndex
 namespace Modules.Mailbox
 open Iris.BI
 open Iris.HeapLang (Loc Exp Val)
+open Ordinals (Ordinal)
 open HeapLangNotation
 open Modules.Contracts
 
@@ -49,16 +49,15 @@ def run : Val := hl_val(λ q, match xchg(q, injl(#())) with
 /-! ## The world -/
 
 /-- The labels of every rank: the mailboxes; there is no native label. -/
-inductive SlotU (_ : Type) where
+inductive SlotU (_ : Type 1) : Type 1 where
   /-- The label of the mailbox `l`. -/
   | slot (l : Loc)
 
 /-- The ghost state: invariants whose labels are mailboxes. -/
-abbrev SlotGF : Type → Type := Over SlotU RegF
+abbrev SlotGF : Type 1 → Type 1 := Over SlotU RegF
 
-/-- The propositions: the tower at the ranks `Nat`, over the heap, with the ghost state
-`SlotGF`. -/
-abbrev WProp := IProp Nat (HeapBase Unit) SlotGF
+/-- The propositions: the tower at the ordinals, over the heap, with the ghost state `SlotGF`. -/
+abbrev WProp := iProp (HeapBase Unit) SlotGF
 
 /-- The invariant of the mailbox `l`, at rank `0`, in the namespace of every name. -/
 abbrev slotInv (l : Loc) : WProp := invAt NSet.univ 0 (SlotU.slot l)
@@ -105,9 +104,12 @@ abbrev body (l : Loc) : WProp :=
 
 /-- The interpretation of the labels: the label of the mailbox `l` at rank `0` is its body; a
 label of a higher rank is `False`. -/
-def slotInterp : (r : Nat) → LabelAt (HeapBase Unit) SlotGF SlotU r → WProp
-  | 0, .slot l => body l
-  | _+1, _ => iprop(False)
+def slotInterp (r : Ordinal.{0}) : LabelAt (HeapBase Unit) SlotGF SlotU r → WProp
+  | .slot l => if r = 0 then body l else iprop(False)
+
+/-- At the rank `0` the label of the mailbox `l` reads as its body. -/
+theorem slotInterp_zero (l : Loc) : slotInterp 0 (SlotU.slot l) = body l :=
+  ite_eq_left rfl
 
 theorem fits_isQueue (q : Val) : Fits 1 (isQueue q) :=
   Fits.exists fun _ => (fits_pure 1 _).sep HasRank.fits
@@ -125,12 +127,15 @@ theorem fits_isTask (f a : Val) : Fits 1 (isTask f a) :=
 /-- The interpretation of the labels is stratified: the body of a mailbox fits at rank `1`. -/
 instance slotInterp_stratified : Stratified slotInterp where
   fits r x := by
-    cases r with
-    | zero =>
-      cases x with
-      | slot l => exact (fits_pointsTo 1 _ _).or (Fits.exists fun f => Fits.exists fun a =>
+    cases x with
+    | slot l =>
+      by_cases h : r = 0
+      · subst h
+        rw [slotInterp_zero]
+        exact (fits_pointsTo 1 _ _).or (Fits.exists fun f => Fits.exists fun a =>
           (fits_pointsTo 1 _ _).sep (fits_isTask f a))
-    | succ _ => exact fits_false _
+      · rw [slotInterp, ite_eq_right h]
+        exact fits_false _
 
 theorem pump : Pump isQueue isTask run where
   ready q := by
@@ -163,22 +168,26 @@ theorem adapter : Adapter isTask where
 
 /-- The program logic of the mailbox under the bound `β`: the plain weakest precondition under
 `β`, at the decoder of `slotInterp`, against the empty call specification. -/
-abbrev closedWp (β : Bound Nat) : Wp WProp := plain β (dec slotInterp) ∅
+abbrev closedWp (β : Bound Ordinal.{0}) : Wp WProp := plain β (dec slotInterp) ∅
 
 section Bound
-variable {β : Bound Nat} [RankIn 0 β]
+variable {β : Bound Ordinal.{0}} [RankIn 0 β]
 
 /-- Opening the invariant of a mailbox takes every name, under a bound that contains its rank. -/
 theorem slotInv_acc (l : Loc) :
     slotInv l ⊢ fupd β (dec slotInterp) NSet.univ (NSet.univ \ NSet.univ)
       iprop(body l ∗
-        (body l -∗ fupd β (dec slotInterp) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
-  invAt_acc (SlotU.slot l) (NSet.subset_univ _)
+        (body l -∗ fupd β (dec slotInterp) (NSet.univ \ NSet.univ) NSet.univ emp)) := by
+  have h := invAt_acc (D := slotInterp) (β := β) (E := NSet.univ) (N := NSet.univ) (r := 0)
+    (SlotU.slot l) (NSet.subset_univ _)
+  rwa [slotInterp_zero] at h
 
 /-- Allocating the invariant of a mailbox from its body, under a bound that contains its rank. -/
 theorem slotInv_alloc (l : Loc) :
-    body l ⊢ fupd β (dec slotInterp) NSet.univ NSet.univ (slotInv l) :=
-  invAt_alloc (D := slotInterp) (r := 0) (SlotU.slot l) NSet.predInfinite_univ
+    body l ⊢ fupd β (dec slotInterp) NSet.univ NSet.univ (slotInv l) := by
+  have h := invAt_alloc (D := slotInterp) (β := β) (E := NSet.univ) (r := 0) (SlotU.slot l)
+    NSet.predInfinite_univ
+  rwa [slotInterp_zero] at h
 
 theorem start : Start (closedWp β) isQueue init where
   start Φ := by
@@ -220,7 +229,7 @@ abbrev ok : Val → WProp := fun _ => iprop(True)
 /-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. The bodies of
 the callbacks are proved here, not taken from `Examples/ProgramLogic/Modules/Providers.lean`: the
 mailbox is verified apart from the providers. -/
-theorem invoke (g : Conf WProp Exp Val → WProp)
+theorem invoke (g : Conf (HeapBase Unit) SlotGF Exp Val → WProp)
     (useRun : ∀ q,
       □ isQueue q ⊢ gwp β (dec slotInterp) ∅ g g NSet.univ hl(v(&run) v(&q)) ok)
     (j : Job) :

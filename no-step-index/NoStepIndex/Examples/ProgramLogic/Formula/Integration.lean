@@ -14,7 +14,7 @@ load, the stored update that gives the claim of the reader, deposited from the c
 its invariant under the update, and the allocation, whose postcondition asks that stored update.
 Each is known by introduction at every generated knowledge, where the only change of knowledge is
 that what is known carries into the generated knowledge; the program runs at what is known by the
-two eliminations, and from the empty heap it is safe and returns `#0`. In this theory too the
+two eliminations, and from every state it is safe and returns `#0`. In this theory too the
 knowledge where every claim is `True` is generated, so neither a stored update nor a claim of a
 generated knowledge can be used as if it were known. See `docs/two-foundations.md` §5.
 
@@ -130,9 +130,9 @@ theorem client_wp : ⊢ wp NSet.univ client fun v => iprop(⌜v = hl_val(#0)⌝)
   imod theory.storedUpdate_elim NSet.univ NSet.univ _ $$ Hu with Hw
   iapply theory.known_wp NSet.univ _ isZero $$ Hw
 
-/-- From the empty heap no thread of a reachable configuration of the program is stuck, and a value
+/-- From every state no thread of a reachable configuration of the program is stuck, and a value
 that the main thread returns is `#0` (`client_wp`, `pwp_adequacy_heap`). -/
-theorem client_safe : Adequate client default (fun v => v = hl_val(#0)) :=
+theorem client_safe (σ : State) : Adequate client σ (fun v => v = hl_val(#0)) :=
   pwp_adequacy_heap client_wp
 
 /-! ## The limit

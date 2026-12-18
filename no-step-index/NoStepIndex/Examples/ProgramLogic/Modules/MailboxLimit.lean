@@ -22,12 +22,13 @@ namespace NoStepIndex
 namespace Modules.MailboxLimit
 open Iris.BI
 open Iris.HeapLang (Val)
+open Ordinals (Ordinal)
 open Modules.Contracts Modules.Mailbox
 
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())
 
-variable {β : Bound Nat}
+variable {β : Bound Ordinal.{0}}
 
 /-- `skip` is safe under every bound. -/
 theorem skip_wp : ⊢ closedWp β hl(v(&skip) #()) ok := by
@@ -48,7 +49,7 @@ theorem skip_unprovable : ¬ (⊢ isTask skip hl_val(#())) := by
   intro h
   have contradiction : ⊢ closedWp ⊤ hl(#()) (fun _ => iprop(⌜False⌝)) :=
     (h.trans skip_rejected).trans false_elim
-  exact (pwp_adequacy_heap (φ := fun _ => False) contradiction).result .refl
+  exact (pwp_adequacy_heap (σ := default) (φ := fun _ => False) contradiction).result .refl
 
 /-- A safe call is not always a task of the mailbox, under every bound. -/
 theorem no_conversion :

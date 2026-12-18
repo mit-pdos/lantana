@@ -24,13 +24,11 @@ namespace NoStepIndex
 open Iris
 open Iris.ProgramLogic Language.Notation
 open Iris.HeapLang (Loc Exp Val)
+open Ordinals (Ordinal)
 open Modules.Contracts
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
 
 /-- The registration of a callback: a callback `f` on `a` that steps purely to `e` is a task from
 `P` when `e` is safe from `P` under every bound, at every decoder and against every call
@@ -38,13 +36,13 @@ specification at which the queue's operations hold, the tasks embed (`T f' a' �
 `P` admits the callback again (`P ⊢ T' f a`). The step is the guard: the body may assume its own
 admission because the call has taken a step. Both entailments consume their antecedent: nothing
 duplicates a resource. -/
-structure Modules.Registration (H : Handle (IProp I B GF)) (T : TaskPred (IProp I B GF))
+structure Modules.Registration (H : Handle (iProp B GF)) (T : TaskPred (iProp B GF))
     (put run : Val) : Prop where
   /-- The rule: the step `hstep`, and the body under every bound, at every decoder and call
   specification, give `P ⊢ T f a`. -/
-  register (P : IProp I B GF) (f a : Val) (e : Exp) (hstep : hl(v(&f) v(&a)) -ᵖ-> e)
-    (hbody : ∀ (β : Bound I) (d : Label I B GF U → IProp I B GF)
-      (J : CallSpec (IProp I B GF) Exp Val) (T' : TaskPred (IProp I B GF)),
+  register (P : iProp B GF) (f a : Val) (e : Exp) (hstep : hl(v(&f) v(&a)) -ᵖ-> e)
+    (hbody : ∀ (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+      (J : CallSpec B GF Exp Val) (T' : TaskPred (iProp B GF)),
       Send (plain β d J) H T' put → Poll (plain β d J) H run →
       Call (plain β d J) T' → (∀ f' a', T f' a' ⊢ T' f' a') →
       (P ⊢ T' f a) → P ⊢ plain β d J e (fun _ => iprop(True))) :
@@ -56,20 +54,20 @@ namespace Modules.Registration
 call specifications of `Registration`: the body of each member may assume that every member is
 admitted. The index may carry state of the proof alone; it need be neither finite nor recoverable
 from the function and the argument. -/
-structure GroupRegistration (H : Handle (IProp I B GF)) (T : TaskPred (IProp I B GF))
+structure GroupRegistration (H : Handle (iProp B GF)) (T : TaskPred (iProp B GF))
     (put run : Val) : Prop where
   /-- The rule: the steps `hstep`, and the bodies under every bound, at every decoder and call
   specification, give `P i ⊢ T (f i) (a i)` for every `i`. -/
-  register (α : Type) (P : α → IProp I B GF) (f a : α → Val) (e : α → Exp)
+  register (α : Type) (P : α → iProp B GF) (f a : α → Val) (e : α → Exp)
     (hstep : ∀ i, hl(v(&(f i)) v(&(a i))) -ᵖ-> e i)
-    (hbody : ∀ (β : Bound I) (d : Label I B GF U → IProp I B GF)
-      (J : CallSpec (IProp I B GF) Exp Val) (T' : TaskPred (IProp I B GF)),
+    (hbody : ∀ (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+      (J : CallSpec B GF Exp Val) (T' : TaskPred (iProp B GF)),
       Send (plain β d J) H T' put → Poll (plain β d J) H run →
       Call (plain β d J) T' → (∀ f' a', T f' a' ⊢ T' f' a') →
       (∀ i, P i ⊢ T' (f i) (a i)) → ∀ i, P i ⊢ plain β d J (e i) (fun _ => iprop(True)))
     (i : α) : P i ⊢ T (f i) (a i)
 
-variable {H : Handle (IProp I B GF)} {T : TaskPred (IProp I B GF)} {put run : Val}
+variable {H : Handle (iProp B GF)} {T : TaskPred (iProp B GF)} {put run : Val}
 
 /-- The single rule is a family of one member. -/
 theorem GroupRegistration.registration (r : GroupRegistration H T put run) :

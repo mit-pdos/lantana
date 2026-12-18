@@ -38,7 +38,7 @@ open Ordinals
 /-! ## The operation and the stored program -/
 
 /-- The ambient call specification: a call `f #n` returns `#(n + 1)`. -/
-abbrev ambient (f : Val) : CallSpec WProp Exp Val := incrSpec f
+abbrev ambient (f : Val) : CallSpec Base GF Exp Val := incrSpec f
 
 /-- The ambient specification preserves fitting at every rank. -/
 instance ambient_preservesFits (f : Val) (b : Ordinal.{0}) : (ambient f).PreservesFits b where
@@ -130,9 +130,9 @@ theorem main_closed :
   (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
 
-/-- From the empty heap no thread of `main incr` is stuck, and if the main thread returns, it
+/-- From every state no thread of `main incr` is stuck, and if the main thread returns, it
 returns `#2`. -/
-theorem main_safe : Adequate (main incr) default (fun v => v = hl_val(#2)) :=
+theorem main_safe (σ : State) : Adequate (main incr) σ (fun v => v = hl_val(#2)) :=
   pwp_adequacy_heap main_closed
 
 /-! ## The ambient calls run by claims known above -/
@@ -182,11 +182,11 @@ theorem twice_above (n : Int) :
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (twice_known_above n).trans ((above (ambient incr)).known_wp closedTheory _ _ _)
 
-/-- From the empty heap no thread of `twice incr #n` is stuck, and if the main thread returns, it
+/-- From every state no thread of `twice incr #n` is stuck, and if the main thread returns, it
 returns `#(n + 2)`: the weakest precondition above is against the empty specification from the
 start. -/
-theorem twice_safe (n : Int) :
-    Adequate hl(v(&(twice incr)) #n) default (fun v => v = hl_val(#((n + 2 : Int)))) :=
+theorem twice_safe (n : Int) (σ : State) :
+    Adequate hl(v(&(twice incr)) #n) σ (fun v => v = hl_val(#((n + 2 : Int)))) :=
   pwp_adequacy_heap (twice_above n)
 
 end Formula.Ambient

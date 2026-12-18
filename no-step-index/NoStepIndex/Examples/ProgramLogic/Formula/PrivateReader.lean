@@ -2,12 +2,12 @@ module
 
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Lib.Heap.HeapTower
+public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A library with a private invariant
 
-A third party's program, proved in a world of its own: any ranks, the heap, the invariants of a
+A third party's program, proved in a world of its own: the ordinals, the heap, the invariants of a
 family of labels `U` that it does not choose, with a native label for every carrier predicate,
 and any interpretation of the labels that reads the native labels as their lift; it imports
 neither the formula language nor its clients. The cell `l` holds `#42` under a native invariant
@@ -26,16 +26,15 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Ordinals (Ordinal)
 
-universe u
+/-- The propositions over the labels `U`. -/
+abbrev WProp (U : Type 1 → Type 1) : Type 1 :=
+  iProp (HeapBase Unit) (Over U RegF)
 
-/-- The propositions at the ranks `I`, over the labels `U`. -/
-abbrev WProp (I : Type u) [Rank I] (U : Type u → Type u) : Type u :=
-  IProp I (HeapBase Unit) (Over U RegF)
-
-/-- An interpretation of the labels `U`, at the ranks `I`. -/
-abbrev Interp (I : Type u) [Rank I] (U : Type u → Type u) : Type u :=
-  (r : I) → LabelAt (HeapBase Unit) (Over U RegF) U r → WProp I U
+/-- An interpretation of the labels `U`. -/
+abbrev Interp (U : Type 1 → Type 1) : Type 1 :=
+  (r : Ordinal.{0}) → LabelAt (HeapBase Unit) (Over U RegF) U r → WProp U
 
 /-- The reader of the cell `l`: `λ _, !l`. -/
 def reader (l : Loc) : Val := hl_val(λ _, !#l)
@@ -47,16 +46,16 @@ abbrev readCall (l : Loc) : Exp := hl(v(&(reader l)) #())
 def Answer (v : Val) : Prop := v = hl_val(#42)
 
 section
-variable {I : Type u} [Rank I] {β : Bound I}
+variable {β : Bound Ordinal.{0}}
 
 /-- The body of the private invariant: the cell `l` holds `#42`. -/
-abbrev body (U : Type u → Type u) (l : Loc) : WProp I U := iprop(l ↦ hl_val(#42))
+abbrev body (U : Type 1 → Type 1) (l : Loc) : WProp U := iprop(l ↦ hl_val(#42))
 
 /-- The private invariant: a native invariant of the least rank. -/
-abbrev cellInv (U : Type u → Type u) [NativeLabel U] (l : Loc) : WProp I U :=
+abbrev cellInv (U : Type 1 → Type 1) [NativeLabel U] (l : Loc) : WProp U :=
   invP NSet.univ (body U l)
 
-variable {U : Type u → Type u} [NativeLabel U] (D : Interp I U) [ReadsNative D] (l : Loc)
+variable {U : Type 1 → Type 1} [NativeLabel U] (D : Interp U) [ReadsNative D] (l : Loc)
   [RankIn Rank.zero β]
 
 theorem cellInv_alloc {E : NSet Name} :

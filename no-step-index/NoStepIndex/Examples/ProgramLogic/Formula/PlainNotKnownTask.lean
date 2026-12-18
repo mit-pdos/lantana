@@ -28,16 +28,15 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 /-! ## The criterion at any theory with the calls -/
 
 section General
-universe u v l
-variable {I : Type u} [Rank I] {Expr Val : Type l}
-  {S A : Signature.{max u v l}} {B : Type (max v l)} [UCMRA B]
-  {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {J : CallSpec (IProp I B GF) Expr Val}
+open Ordinals (Ordinal)
+variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{0}}
+  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
+  {J : CallSpec B GF Expr Val}
 open Formula.Notation
 
-variable {L : Level S A B GF r} [FragmentIn (calls.{max u v} Expr Val) A]
-  (T : Theory L) [Calls T J] {G : Know} {a : Local (calls.{max u v} Expr Val)} {x : Fm}
+variable {L : Level S A B GF r} [FragmentIn (calls Expr Val) A]
+  (T : Theory L) [Calls T J] {G : Cl → iProp B GF} {a : Local (calls Expr Val)} {x : Fm}
   (hx : L.eval G x = iprop(□ G a)) (hE : callMask a = NSet.univ)
   (use : G a ⊢ T.plainAt G a)
 include hx hE use
@@ -198,7 +197,7 @@ after an update, the handle. -/
 theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
       fupd level.bound (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l))) := by
-  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (B' := Unit)
+  obtain ⟨b, hb, h⟩ := exists_heap_init_one (GF := GF) (B' := Unit)
     (heapOf_cellState_self l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (boxInv_alloc l))⟩
 

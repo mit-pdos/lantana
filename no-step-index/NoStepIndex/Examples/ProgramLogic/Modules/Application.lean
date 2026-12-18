@@ -18,6 +18,7 @@ namespace NoStepIndex
 namespace Modules.Application
 open Iris Iris.BI
 open Iris.HeapLang (Loc Exp Val)
+open Ordinals (Ordinal)
 open Modules.Contracts
 
 /-- The application, over the operations `init`, `put` and `run` of a queue: create a queue,
@@ -29,13 +30,10 @@ def application (init put run : Val) : Exp :=
     v(&put) q (v(&through), (x, q));
     v(&run) q; #37)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)] {β : Bound I} {d : Label I B GF U → IProp I B GF}
-  {J : CallSpec (IProp I B GF) Exp Val}
-  {H : Handle (IProp I B GF)} {init put run : Val}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Exp Val}
+  {H : Handle (iProp B GF)} {init put run : Val}
 
 /-- The application returns `#37`, under every bound, at every decoder and call specification at
 which the queue starts, the jobs are scheduled and the queue runs. -/

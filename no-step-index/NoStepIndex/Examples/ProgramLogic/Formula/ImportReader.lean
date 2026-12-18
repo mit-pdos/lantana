@@ -16,7 +16,7 @@ holds the reader next to its imported claim (`readerCellInv_alloc`, `readerCellI
 keeps its mask, the full mask, at the level above (`Level.Above.import_plain`), and the private
 invariant is allocated above as below, under the bound of the level above
 (`cellInv_alloc_above`). The program `let x := ref #42; let y := ref (λ _, !x); (!y) #()` returns
-`#42` from the empty heap (`main_safe`). Within one rank this import is impossible
+`#42` from every state (`main_safe`). Within one rank this import is impossible
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). -/
 
 @[expose] public noncomputable section
@@ -46,26 +46,26 @@ theorem known_of_cellInv (l : Loc) :
 /-! ## The level above -/
 
 /-- The theory of the calls at `level` against the ambient call specification `J`. -/
-abbrev theoryAt (J : CallSpec WProp Exp Val) : Theory level :=
+abbrev theoryAt (J : CallSpec Base GF Exp Val) : Theory level :=
   callsTheory level J
 
 /-- The level above: the level of the rank `1` above `level` at what is known against `J`, made
 from the algebras of the rank `1`. -/
-abbrev level1 (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
+abbrev level1 (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Level nodes asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
   (theoryAt J).above (algebrasAt (Rank.succ 0))
 
 /-- The connectives are installed at the level above, over the type codes `Ty TyOps.none`. -/
-instance (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
+instance (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Connectives (level1 J) El :=
   ⟨⟨rfl⟩⟩
 
-theorem above (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
+theorem above (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
     level.Above (theoryAt J).known (level1 J) :=
   (theoryAt J).above_above _ (Rank.lt_succ 0)
 
 /-- The theory of the calls at the level above against `J`. -/
-abbrev theory1 (J : CallSpec WProp Exp Val) [J.PreservesFits (Rank.succ 0)] :
+abbrev theory1 (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Theory (level1 J) :=
   callsTheory (level1 J) J
 
@@ -147,8 +147,8 @@ theorem main_wp : ⊢ wp1 main ok := by
     iapply provider $$ H
   iapply readerCellInv_wp $$ Hr
 
-/-- From the empty heap no thread gets stuck, and the main thread returns `#42`. -/
-theorem main_safe : Adequate main default Answer :=
+/-- From every state no thread gets stuck, and the main thread returns `#42`. -/
+theorem main_safe (σ : State) : Adequate main σ Answer :=
   pwp_adequacy_heap main_wp
 
 end Formula.ImportReader

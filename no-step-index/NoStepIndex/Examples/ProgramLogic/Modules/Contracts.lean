@@ -28,6 +28,7 @@ namespace Modules.Contracts
 open Iris
 open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
+open Ordinals (Ordinal)
 
 /-- An abstract weakest precondition: an expression and a postcondition give a proposition. -/
 abbrev Wp (PROP : Type _) := Exp → (Val → PROP) → PROP
@@ -92,49 +93,46 @@ structure Pump (H : Handle PROP) (T : TaskPred PROP) (run : Val) : Prop where
   /-- From `□ H q`, `twice run` on `q` is a task. -/
   ready (q : Val) : □ H q ⊢ T (twice run) q
 
-variable [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [HeapIn Loc (Option Val) B]
 
 /-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
-abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
+abbrev counterCapture (H : Handle (iProp B GF)) (q : Val) (l : Loc) : iProp B GF :=
   iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n))
 
 /-- The contract of the counter: on a queue and a cell holding an integer, `repeatInc put` is a
 task. -/
-structure Counter (H : Handle PROP) (T : TaskPred PROP) (put : Val) : Prop where
+structure Counter (H : Handle (iProp B GF)) (T : TaskPred (iProp B GF)) (put : Val) : Prop where
   /-- From `□ H q` and the cell `l` holding an integer, `repeatInc put` on `(q, l)` is a
   task. -/
   ready (q : Val) (l : Loc) : counterCapture H q l ⊢ T (repeatInc put) (counterArg q l)
 
 /-- The contract of the adapter: a cell holding a task's function makes `through` a task. -/
-structure Adapter (T : TaskPred PROP) : Prop where
+structure Adapter (T : TaskPred (iProp B GF)) : Prop where
   /-- From `l ↦ f` and the task `T f a`, `through` on `(l, a)` is a task. -/
   wrap (l : Loc) (f a : Val) : l ↦ f ∗ T f a ⊢ T through (adapterArg l a)
 
 /-- The facade of the jobs, for a client that writes no callback of its own: it owns the private
 cells and names the jobs that it wants. No task predicate occurs. -/
-structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
+structure Jobs (W : Wp (iProp B GF)) (H : Handle (iProp B GF)) (put run : Val) : Prop where
   /-- Put the counter of the cell `l`, which holds `#0`, into the queue `q`. -/
-  schedule_counter (q : Val) (l : Loc) (Φ : Val → PROP) :
+  schedule_counter (q : Val) (l : Loc) (Φ : Val → iProp B GF) :
     iprop(□ H q ∗ l ↦ hl_val(#0) ∗ Φ hl_val(#())) ⊢
       W hl(v(&put) v(&q) v((&(repeatInc put), &(counterArg q l)))) Φ
   /-- Put the pump of `q`, behind the adapter of the cell `l`, into the queue `q`. -/
-  schedule_pump (q : Val) (l : Loc) (Φ : Val → PROP) :
+  schedule_pump (q : Val) (l : Loc) (Φ : Val → iProp B GF) :
     iprop(□ H q ∗ l ↦ twice run ∗ Φ hl_val(#())) ⊢
       W hl(v(&put) v(&q) v((&through, &(adapterArg l q)))) Φ
 
 end Jobs
-
-universe u v
 
 /-- The plain weakest precondition of the package under the bound `β`, at the decoder `d`, against
 the call specification `J`, at the full mask `NSet.univ`: the program logic at which the body of a
 callback is proved, for every bound, decoder and call specification. The mask is the full mask
 whatever the bound: an implementation opens its invariants from it, and a contract names none of
 them. -/
-abbrev plain {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-    [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-    [HeapG (IProp I B GF) Loc (Option Val)] (β : Bound I) (d : Label I B GF U → IProp I B GF)
-    (J : CallSpec (IProp I B GF) Exp Val) : Wp (IProp I B GF) :=
+abbrev plain {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+    {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B] (β : Bound Ordinal.{0})
+    (d : Label Ordinal.{0} B GF U → iProp B GF) (J : CallSpec B GF Exp Val) : Wp (iProp B GF) :=
   fun e Φ => pwp β d J ⊥ NSet.univ e Φ
 
 end Modules.Contracts

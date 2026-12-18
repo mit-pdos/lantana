@@ -10,7 +10,7 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 The links of the modules verified apart with the queue by knowledge and its registration rule:
 the facade is `packageJobs` at the queue's `send` and the three providers made by registration
-(`jobs`), and the application is `application_wp`, safe from the empty heap
+(`jobs`), and the application is `application_wp`, safe from every state
 (`application_safe`), as on the mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`). A
 link is a module of its own: it imports the client and the backend, and neither imports the
 other. Beyond registration, the queue takes a task that registration cannot admit
@@ -26,7 +26,7 @@ namespace Modules.QueueLink
 open Formula
 open Formula.World (WProp level theory)
 open Iris.BI
-open Iris.HeapLang (Loc Val)
+open Iris.HeapLang (Loc Val State)
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
 open QueueLibrary.Programs (put runTask init)
 open Knowledge.Callback (exchange)
@@ -35,10 +35,10 @@ theorem jobs : Jobs (theory.wp NSet.univ) (isQueue level) put runTask :=
   packageJobs (send theory) (registerPump (registration theory))
     (registerCounter (registration theory)) (registerAdapter (registration theory))
 
-/-- From the empty heap no thread of the application on the queue by knowledge gets stuck, and a
+/-- From every state no thread of the application on the queue by knowledge gets stuck, and a
 value of the main thread is `#37`. -/
-theorem application_safe :
-    Adequate (application init put runTask) default (fun v => v = hl_val(#37)) :=
+theorem application_safe (σ : State) :
+    Adequate (application init put runTask) σ (fun v => v = hl_val(#37)) :=
   pwp_adequacy_heap (application_wp (start theory) jobs (poll theory))
 
 /-- Put the callback that stores itself in a cell into a queue, from the handle of its cell: a

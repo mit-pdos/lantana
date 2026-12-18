@@ -148,7 +148,7 @@ theorem heapOf_cellState_self (l : Loc) (v : Val) : heapOf (cellState l v) l = s
 theorem known_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢
       stateInterp (cellState l hl_val(#0)) ∗ World.known (loadClaim l)) := by
-  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (B' := Unit)
+  obtain ⟨b, hb, h⟩ := exists_heap_init_one (GF := GF) (B' := Unit)
     (heapOf_cellState_self l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (known_of_cell l))⟩
 
