@@ -28,7 +28,7 @@ Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
 namespace NoStepIndex
 namespace Formula.PlainNotKnown
 open Formula.World
-open Iris Iris.BI Iris.ProofMode ORA Registry Iris.Std.LawfulSet
+open Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
