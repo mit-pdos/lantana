@@ -17,12 +17,13 @@ The library declares the algebra (`mailboxes_algebraFor`), and names its install
 The rest is at a variable signature with the mailboxes, `[FragmentIn mailboxes S.nodes]
 [Mailboxes S.level]`. The code of a mailbox (`mailboxCode`) is its node; a mailbox is a location
 whose code has its invariant, `inv mailN (mailboxCode l)` (`isMailbox`); what the code means is
-declared by one instance proved by `rfl` (`mailboxCode_means`), the body in those words, since the
-invariant of a code is that of its formula (`Code.handle_eq`); so `iinv` gives the body with its
-message a mailbox. The operations (`newMailbox_spec`, `send_spec`, `take_spec`) are Iris-Lean's
-triples: at every knowledge, call specification and coinduction hypotheses, at the full mask as in
-Iris. A client (`mailClient_wp`) sends one mailbox through another, applying them by `wp_apply`;
-it is closed at a concrete signature in `Examples/Sig/Extended.lean`.
+declared by one instance (`mailboxCode_means`), the body in those words, proved by the unfolding
+equation of the handle, the invariant of a code being that of its formula (`Code.handle_eq`); so
+`iinv` gives the body with its message a mailbox. The operations (`newMailbox_spec`, `send_spec`,
+`take_spec`) are Iris-Lean's triples: at every knowledge, call specification and coinduction
+hypotheses, at the full mask as in Iris. A client (`mailClient_wp`) sends one mailbox through
+another, applying them by `wp_apply`; it is closed at a concrete signature in
+`Examples/Sig/Extended.lean`.
 
 ## Main statements
 `mailboxAlgebra`, `Mailboxes`, `mailboxCode`, `mailboxCode_means`, `send_spec`, `take_spec`,
@@ -106,7 +107,7 @@ abbrev isMailbox (m : Val) : S.iProp :=
 instance mailboxCode_means (l : Loc) :
     Code.Means (mailboxCode (S := S) l) fun _ =>
       iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
-  ⟨rfl⟩
+  ⟨by simp only [isMailbox, Sig.inv, Code.handle_eq]⟩
 
 /-! ## The operations -/
 

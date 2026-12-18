@@ -72,7 +72,7 @@ example (r : Ordinal.{0}) : LabelAt Base GF U r = Form nodes asks (Carrier Base 
 
 /-- The label of the handle of a code is its formula. -/
 example (p : Code level) (N : NSet Name) : p.handle N = invAt N 0 (p.form : U Raw) :=
-  rfl
+  p.handle_eq N
 
 /-- At every knowledge the interpretation of the level reads the native labels, so the decoder of
 the level reads the native leaf of a proposition that fits at the rank as the proposition. -/

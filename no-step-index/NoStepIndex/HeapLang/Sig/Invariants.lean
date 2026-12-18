@@ -104,7 +104,7 @@ theorem inv_alloc_open (N : Namespace) (p : S.Code) [h : p.Means P]
     ⊢ S.fupdAt G E (E \ ↑N) iprop(S.inv N p ∗ (P G -∗ S.fupdAt G (E \ ↑N) E emp)) := by
   have ho := invAt_alloc_open (D := S.level.interp G) (β := S.bound) p.form
     ↑N hNE
-  rwa [S.level.interp_self G p.form, p.read G, h.pred_eq] at ho
+  rwa [S.level.interp_self G p.form, p.read G, h.pred_eq, ← p.handle_eq] at ho
 
 /-- Open the invariant of the code `p` at a mask that contains its namespace, at every
 knowledge `G`: its body, what `p` means at `G`, and the update that closes it. -/

@@ -71,7 +71,7 @@ theorem not_fupdLe_top :
       level.fupdAt top NSet.univ (NSet.univ \ NSet.univ)
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           level.fupdAt top (NSet.univ \ NSet.univ) NSet.univ emp)) :=
-    dec_boxCode World.known ▸ ext.invAt_acc boxCode.form subset_refl
+    boxCode.handle_eq _ ▸ dec_boxCode World.known ▸ ext.invAt_acc boxCode.form subset_refl
   have use : World.known falseClaim ⊢ level.gwpAt top ∅ ⊥ ⊥ NSet.univ hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.known_wp NSet.univ hl(#()) fun _ => Code.pure False).trans

@@ -15,17 +15,18 @@ public import NoStepIndex.HeapLang.Lib.SpinLock
 
 The forms of `HeapLang/Sig/Notation.lean` as they print (`HeapLang/Sig/Printing.lean`,
 `HeapLang/Sig/Triple.lean`): written, the known triple claims, the plain weakest precondition and
-the triples in a proposition among them, with the forms of that shape that are not triples, in
-the spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp`, `twp`,
+the triples in a proposition among them, with the forms of that shape that are not triples, in the
+spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp`, `twp`,
 `Code.handle`, `Theory.known`), in the words of the signature and in the level's and the theory's
 words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types of its level
-(`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not
-determined, and of a triple in a proposition that names no knowledge; the statements of the libraries, of the tests of `Examples/Sig/` and of the rules
-of known claims; the goals after Iris-Lean's tactics and those of HeapLang
-(`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
-abbreviations, which gives what the code means, the refusal of a known claim in the plain weakest
-precondition that an invariant opened around an atomic expression leaves, and a triple in a
-proposition in the context. Each output is pinned by `#guard_msgs`.
+(`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not determined,
+of a triple in a proposition that names no knowledge, and of a proposition given to a rule that
+takes a code; the statements of the libraries, of the tests of `Examples/Sig/` and of the rules of
+known claims; the goals after Iris-Lean's tactics and those of HeapLang (`HeapLang/Tactics.lean`),
+`iinv` at a code variable and at a concrete code built from abbreviations, which gives what the code
+means, the refusal of a known claim in the plain weakest precondition that an invariant opened
+around an atomic expression leaves, and a triple in a proposition in the context. Each output is
+pinned by `#guard_msgs`.
 
 ## Main statements
 None: the file is a test. -/
@@ -126,6 +127,37 @@ info: inv N (inv N (l ↦ hl_val(#0))) : S.iProp
 -/
 #guard_msgs in
 #check (inv N (inv N (l ↦ hl_val(#0))) : S.iProp)
+-- A proposition given to a rule that takes a code, at the expected type: the coercion waits for
+-- the type of the proposition, which the rule does not give, and the statement of the rule does not
+-- match, at once (the handle is sealed); the code is written `code(…)` (or `↑(…)`). In `inv N (…)`
+-- the signature is known, and the coercion is made.
+/--
+error: Type mismatch
+  Sig.inv_alloc N ?_
+has type
+  ?_ ?_ ⊢ |={?_}=>[?_] inv N ?_
+but is expected to have type
+  l ↦ hl_val(#0) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0))
+-/
+#guard_msgs in
+set_option pp.mvars false in
+example : (l ↦ hl_val(#0) : S.iProp) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0)) :=
+  Sig.inv_alloc N (l ↦ hl_val(#0))
+/--
+error: Type mismatch
+  Sig.inv_alloc_self N ?_
+has type
+  (inv N ?_ -∗ ?_ ?_) ⊢ |={?_}=>[?_] inv N ?_
+but is expected to have type
+  (inv N (l ↦ hl_val(#0)) -∗ l ↦ hl_val(#0)) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0))
+-/
+#guard_msgs in
+set_option pp.mvars false in
+example :
+    (inv N (l ↦ hl_val(#0)) -∗ (l ↦ hl_val(#0) : S.iProp)) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0)) :=
+  Sig.inv_alloc_self N (l ↦ hl_val(#0))
+example : (l ↦ hl_val(#0) : S.iProp) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0)) :=
+  Sig.inv_alloc N code(l ↦ hl_val(#0))
 -- The known claims.
 /--
 info: known(WP e @ E {{ v, ⌜v = hl_val(#0)⌝ }}) : S.iProp

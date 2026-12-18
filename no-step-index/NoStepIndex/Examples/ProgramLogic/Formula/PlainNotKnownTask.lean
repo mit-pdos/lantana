@@ -146,13 +146,15 @@ theorem not_plain_entails (G : Know)
   not_plain_of_emp l G (((plain_entails_iff theory ((boxCode _).read _) rfl use).1 back).trans use)
 
 /-- The handle gives the plain weakest precondition of the task at what is known. -/
-theorem plain_of_boxInv : boxInv (readTask l) ⊢ plain (readTask l) :=
-  plain_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _)
+theorem plain_of_boxInv : boxInv (readTask l) ⊢ plain (readTask l) := by
+  rw [boxInv, Code.handle_eq]
+  exact plain_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _)
 
 /-- The handle does not give the known task. -/
 theorem not_known_of_boxInv : ¬(boxInv (readTask l) ⊢ World.known (readTask l)) :=
   fun h => not_plain_of_emp l _
-    (free_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _) h)
+    (free_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _)
+      ((boxCode (readTask l)).handle_eq NSet.univ ▸ h))
 
 /-- The plain weakest precondition of the task does not give its known claim. -/
 theorem not_known_of_plain : ¬(plain (readTask l) ⊢ World.known (readTask l)) :=
