@@ -40,14 +40,11 @@ def client : Val := hl_val(λ c, v(&incr) c; v(&incr) c; v(&read) c)
 
 section client
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
 
 /-- The increments of `c`: `incr c` returns `#()`. -/
-abbrev incrSpec (c : Val) : CallSpec (IProp I B GF) Exp Val where
+abbrev incrSpec (c : Val) : CallSpec B GF Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&incr) v(&c))⌝ ∗ Q hl_val(#()))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
@@ -60,7 +57,7 @@ abbrev incrSpec (c : Val) : CallSpec (IProp I B GF) Exp Val where
   mask_mono _ _ _ _ _ _ := .rfl
 
 /-- The reads of `c`: `read c` returns a natural number. -/
-abbrev readSpec (c : Val) : CallSpec (IProp I B GF) Exp Val where
+abbrev readSpec (c : Val) : CallSpec B GF Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&read) v(&c))⌝ ∗ ∀ n : Nat, Q hl_val(#(n : Int)))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
@@ -75,9 +72,10 @@ abbrev readSpec (c : Val) : CallSpec (IProp I B GF) Exp Val where
   mask_mono _ _ _ _ _ _ := .rfl
 
 /-- The specification of the counter `c`: its two operations. -/
-abbrev counterSpec (c : Val) : CallSpec (IProp I B GF) Exp Val := incrSpec c ∪ readSpec c
+abbrev counterSpec (c : Val) : CallSpec B GF Exp Val := incrSpec c ∪ readSpec c
 
-theorem client_spec {β : Bound I} {E : NSet Name} {d : Label I B GF U → IProp I B GF} (c : Val) :
+theorem client_spec {β : Bound Ordinal.{0}} {E : NSet Name}
+    {d : Label Ordinal.{0} B GF U → iProp B GF} (c : Val) :
     ⊢ pwp β d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
   hl_rec
@@ -103,7 +101,7 @@ end client
 /-! ## The library -/
 
 /-- The propositions: the tower at the ordinal ranks, with native labels only. -/
-abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
+abbrev WProp : Type 1 := iProp (HeapBase Unit) (Over NativeOnly RegF)
 
 /-- The namespace of the library: the even names. -/
 abbrev libNames : NSet Name := fun i => i % 2 = 0
@@ -130,8 +128,9 @@ variable {β : Bound Ordinal.{0}} [RankIn Rank.zero β]
 opens the invariant around its atomic accesses, at every mask that contains the library's
 namespace, under every bound that contains the least rank, and into a weakest precondition
 against any specification. -/
-theorem counter_step {E : NSet Name} {J : CallSpec WProp Exp Val} (hE : libNames ⊆ E)
-    (l : Loc) (W : Conf WProp Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
+theorem counter_step {E : NSet Name}
+    {J : CallSpec (HeapBase Unit) (Over NativeOnly RegF) Exp Val} (hE : libNames ⊆ E) (l : Loc)
+    (W : Conf (HeapBase Unit) (Over NativeOnly RegF) Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep β (dec nativeOnlyInterp) ∅ (pwpConf β (dec nativeOnlyInterp) J ⊥)
         (E, e, Q) := by
@@ -198,10 +197,10 @@ theorem main_closed :
   iapply gwp_mono_callSpec CallSpec.le_union_left
   iapply client_spec hl_val(#l)
 
-/-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
-returns a natural number: the program closed under the top (`pwp_adequacy_nativeOnly`). -/
-theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly (β := ⊤) main_closed
+/-- From every state no thread of the program is stuck, and if the main thread returns, it
+returns a natural number: the program closed under the top (`pwp_adequacy_heap`). -/
+theorem main_safe (σ : State) : Adequate main σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
+  pwp_adequacy_heap (β := ⊤) main_closed
 
 end Basics.HiddenLibrary
 end NoStepIndex

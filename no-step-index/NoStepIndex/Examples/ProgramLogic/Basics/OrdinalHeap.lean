@@ -10,10 +10,10 @@ public import NoStepIndex.Examples.Model.Ranks.Omega
 The tower at the ranks `Ordinals.Ordinal.{0}` (in `Type 1`) over the HeapLang heap (in `Type`):
 the ranks and the base live in different universes (`docs/two-foundations.md` §2). The cell `l`
 holds `n` next to the handle of an invariant of the finite rank `n`; the ranks are unbounded, so
-one manual instance ranks the body at `ω` (`hasRank_counterBody`), and one says that a bound that
-contains `ω` contains every finite rank (`rankIn_ofNat`). `counter` is verified under every bound
-that contains the rank `ω` of its invariant, at the full mask (`counter_spec`), and closed from the
-empty heap under the top (`counter_safe`). -/
+one manual instance ranks the body at `ω` (`hasRank_counterBody`), and instance search finds that a
+bound that contains `ω` contains every finite rank (`RankIn.of_omega`, `Model/Inv/Ordinals.lean`).
+`counter` is verified under every bound that contains the rank `ω` of its invariant, at the full
+mask (`counter_spec`), and closed under the top, from every state (`counter_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -28,7 +28,7 @@ open Ordinals Ordinals.Ordinal
 
 /-- The propositions of the heap model at the ordinal ranks, for ghost state `GF` on `Type 1`. -/
 abbrev WProp (GF : Type 1 → Type 1)
-    [∀ X, UCMRA (GF X)] : Type 1 := IProp Ordinal.{0} (HeapBase Unit) GF
+    [∀ X, UCMRA (GF X)] : Type 1 := iProp (HeapBase Unit) GF
 
 section Spec
 variable {GF : Type 1 → Type 1}
@@ -62,10 +62,6 @@ abbrev counterBody (N : NSet Name) (l : Loc) : WProp GF :=
 instance hasRank_counterBody (N : NSet Name) (l : Loc) :
     HasRank (counterBody (GF := GF) N l) ω :=
   Ranks.Omega.hasRank_exists
-
-/-- A bound that contains the rank `ω` contains every finite rank. -/
-instance rankIn_ofNat {β : Bound Ordinal.{0}} [RankIn ω β] (n : Nat) : RankIn (ofNat n) β :=
-  RankIn.of_le (Std.le_of_lt (ofNat_lt_omega n))
 
 variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → WProp GF} [ReadsNative D]
   {β : Bound Ordinal.{0}}
@@ -119,11 +115,12 @@ end Spec
 
 /-! ## The closed world -/
 
-/-- From the empty heap no thread of `counter` is stuck, and if the main thread returns, it
-returns a natural number: the program at the world with native labels only, under the top
-(`pwp_adequacy_nativeOnly`). -/
-theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly (β := ⊤)
+/-- From every state no thread of `counter` is stuck, and if the main thread returns, it returns a
+natural number: the program at the world with native labels only, under the top
+(`pwp_adequacy_heap`). -/
+theorem counter_safe (σ : State) :
+    Adequate counter σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
+  pwp_adequacy_heap (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
     (counter_spec NSet.predInfinite_univ NSet.predInfinite_univ)
 
 end Basics.OrdinalHeap
