@@ -5,13 +5,14 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 
 /-! # Landin's factorial through a cell of codes
 
-The factorial of `Examples/ProgramLogic/Knowledge/KnotFactorial.lean` proved again at the world
-of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5): there the
-interpretation of the cell is written by hand, with its stratification and its equation at what
-is known; here the cell is a code of the world (`makeCell`), whose reading is its meaning with no
-proof by its author. The factorial through the cell is known from the handle of the cell
-(`factorial_known`), the cell is allocated from a body that uses its own handle (`install_fact`),
-and from the empty heap the knot returns `#120` (`factorial_safe`). -/
+The program `Knowledge.KnotFactorial.main` of `Examples/ProgramLogic/Knowledge/KnotFactorial.lean`
+proved again at the world of `Examples/ProgramLogic/Formula/World.lean`
+(`docs/two-foundations.md` §5): there the interpretation of the cell is written by hand, with its
+stratification and its equation at what is known; here the cell is a code of the world
+(`makeCell`), whose reading is its meaning with no proof by its author. The factorial through the
+cell is known from the handle of the cell (`factorial_known`), the cell is allocated from a body
+that uses its own handle (`install_fact`), and from the empty heap the knot returns `#120`
+(`factorial_safe`). -/
 
 @[expose] public noncomputable section
 
