@@ -63,7 +63,12 @@ theorem factF_spec (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (f : Val) (n 
     iapply HΦ
     ipureintro; rfl
   | succ k =>
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     wp_pures
+    isimp only [htest]
+    wp_pures
+    isimp only [hdec]
     wp_apply Hf with %v %hv
     subst hv
     wp_pures
@@ -107,7 +112,12 @@ theorem factF_total_spec (G : S.Know) (f : Val) (n : Nat) (Φ : Val → S.iProp)
     iapply HΦ
     ipureintro; rfl
   | succ k =>
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     wp_pures
+    isimp only [htest]
+    wp_pures
+    isimp only [hdec]
     wp_apply Hf with %v %hv
     · ipureintro; exact Nat.lt_succ_self k
     subst hv

@@ -383,7 +383,7 @@ end gfp
 
 section emptyCallSpec
 
-variable {r g : Conf B GF Expr Val → iProp B GF} {E₁ E₂ : NSet Name} {e : Expr}
+variable {r g : Conf B GF Expr Val → iProp B GF} {E E₁ E₂ : NSet Name} {e : Expr}
   {Φ : Val → iProp B GF}
 
 /-- Against the empty call specification at the empty hypothesis, the weakest precondition is a
@@ -398,7 +398,7 @@ theorem pwp_empty_fp (a : Conf B GF Expr Val) :
 /-- For an atomic expression the masks may change around it. The inner weakest precondition is
 against the empty call specification at the empty hypothesis, not at `g`: a configuration of `g` at
 the inner mask is not one at the outer mask. -/
-theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
+theorem gwp_atomic [hatomic : Atomic (State := State) .WeaklyAtomic e] :
     fupd β d E₁ E₂ (pwp β d ∅ ⊥ E₂ e (fun v => fupd β d E₂ E₁ (Φ v))) ⊢
       gwp β d J r g E₁ e Φ :=
   (wpPre_fp_atomic (W := pwpConf β d ∅ ⊥) pwp_empty_fp).trans <|
@@ -411,36 +411,29 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : iProp B GF) :
       (gwp β d J r g E₁ e Φ) (pwp β d ∅ ⊥ E₂ e fun v => fupd β d E₂ E₁ (Φ v)) where
   elim_modal h := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans
-      (by haveI := h; exact gwp_atomic)
+      (gwp_atomic (hatomic := h))
 
 /-- `iinv` in a `gwp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as by the instance of `ElimAcc` at Iris-Lean's weakest
-precondition (`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes the weakest precondition
-against `∅` at the empty hypothesis at `E₂`, whose postcondition gives back the accessor's `β' x`
-(and its `mγ x`). -/
-instance elimAcc_gwp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
+is opened around the expression, as by Iris-Lean's atomic instance of `ElimAcc`
+(`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes the weakest precondition against `∅` at the
+empty hypothesis at `E₂`, whose postcondition gives back the accessor's `β' x` (and its `mγ x`). At
+an accessor with one mask, `elimAcc_gwp_nonatomic` is tried first. -/
+instance (priority := low) elimAcc_gwp_atomic {X : Type} (α β' : X → iProp B GF)
+    (mγ : X → Option (iProp B GF)) :
     ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
       (gwp β d J r g E₁ e Φ)
       (fun x => pwp β d ∅ ⊥ E₂ e fun v => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? Φ v))) where
-  elim_acc h := by
-    haveI := h
-    simp only [accessor, BIBase.wandM]
-    iintro Hinner Hacc
-    iapply gwp_atomic
-    imod Hacc with ⟨%x, Hα, Hclose⟩
-    imodintro
-    iapply pwp_wand
-    isplitl [Hinner Hα]
-    · iapply Hinner $$ %x Hα
-    iintro %v H
-    imod H with ⟨Hβ, HΦ⟩
-    imod Hclose $$ Hβ with Hγ
-    imodintro
-    cases (mγ x) with
-    | none => iexact HΦ
-    | some p =>
-      dsimp only [Option.getD]
-      iapply HΦ $$ Hγ
+  elim_acc h := elimAcc_of_wp (pwp β d ∅ ⊥ E₂ e) (gwp_atomic (hatomic := h)) fun _ _ => pwp_wand
+
+/-- `iinv` in a `gwp` goal at any expression, with an accessor whose two masks are the goal's: as
+Iris-Lean's `elimAcc_wp_nonatomic`, the goal keeps its call specification and its hypotheses, and
+its postcondition gives back the accessor's `β' x` (and its `mγ x`). -/
+instance elimAcc_gwp_nonatomic {X : Type} (α β' : X → iProp B GF)
+    (mγ : X → Option (iProp B GF)) :
+    ElimAcc True (fupd β d E E) (fupd β d E E) α β' mγ (gwp β d J r g E e Φ)
+      (fun x => gwp β d J r g E e fun v => fupd β d E E iprop(β' x ∗ (mγ x -∗? Φ v))) where
+  elim_acc _ := elimAcc_of_wp (gwp β d J r g E e) ((fupd_mono gwp_fupd).trans fupd_gwp)
+    fun _ _ => gwp_wand
 
 end emptyCallSpec
 

@@ -14,21 +14,24 @@ of the expressions (the simp set `wp_expr_simp`, Iris-Lean's). Each lemma is a r
 
 At the hypotheses `r g` of `gwp`, a step of the program, pure or atomic, ends at the hypotheses
 `g g` (`gwp_pure_steps`, `gwp_bind_guarded`): after it the guarded coinduction hypothesis is usable
-at once, as the step strips the later from Iris's Löb hypothesis. Bind keeps the hypotheses. A
-`twp` goal stays one. A law `⊢ P -∗ (Q -∗ Φ w) -∗ gwp … e Φ` of an atomic expression `e` takes the
-resource `P` from the context and leaves `Q` beside the rest (`tac_gwp_atomic`,
-`tac_twp_atomic`).
+at once, as the step strips the later from Iris's Löb hypothesis. Bind keeps the hypotheses
+(`tac_gwp_bind`), or at the empty hypothesis `r = ⊥` and an expression that is not a value gives
+the continuation the hypotheses `g g` (`tac_gwp_bind_guarded`), as the step that the bound
+expression takes would. A fork leaves its thread at `g g` (`gwp_fork_guarded`). A `twp` goal stays
+one. A law `⊢ P -∗ (Q -∗ Ψ w) -∗ gwp … e Ψ` of an atomic expression `e` takes the resource `P` from
+the context and leaves `Q` beside the rest (`tac_gwp_atomic`, `tac_twp_atomic`).
 
 ## Main statements
-`tac_gwp_bind`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`, `tac_gwp_atomic`,
-`tac_gwp_load`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `tac_twp_bind`, `tac_twp_pure`,
-`tac_twp_value`, `tac_twp_atomic`, `tac_twp_load`, `tac_twp_alloc`, `tac_twp_cmpXchg` -/
+`tac_gwp_bind`, `tac_gwp_bind_guarded`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`,
+`tac_gwp_atomic`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `gwp_fork_guarded`, `tac_twp_bind`,
+`tac_twp_pure`, `tac_twp_value`, `tac_twp_atomic`, `tac_twp_alloc`, `tac_twp_cmpXchg`,
+`pureExec_binop` -/
 
 @[expose] public section
 
 namespace NoStepIndex
 open Iris BI
-open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
 open Iris.HeapLang (Loc Exp Val ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open scoped HeapLangNotation
@@ -37,10 +40,12 @@ open Ordinals (Ordinal)
 /-! ## The simp set of the expressions
 
 After a β-step the expression contains substitutions, and after a binary operation an evaluation;
-the rules are stated with `ofVal`, the form the notation `hl(...)` produces. They are those of
-Iris-Lean's simp set `wp_expr_simp` (`Iris/HeapLang/ProofMode.lean`, which is not imported because
-it loads Iris-Lean's step-indexed weakest precondition), with the evaluation of the binary
-operations on integer literals and on a counter `k + 1`. -/
+the rules are stated with `ofVal`, the form the notation `hl(...)` produces. The lemmas
+`subst_*` and the simprocs of strings and constructors are Iris-Lean's of the same names
+(`Iris/HeapLang/ProofMode.lean`), restated because that module also loads Iris-Lean's
+step-indexed weakest precondition; the attribute `wp_expr_simp` is Iris-Lean's, from its
+`Iris/HeapLang/Tactic.lean`. The set adds the evaluation of the binary operations on integer
+literals. -/
 
 namespace HeapLangSimp
 
@@ -50,14 +55,14 @@ variable {x : String} {v v' : Val} {e e₀ e₁ e₂ : Exp}
 @[wp_expr_simp] theorem subst_ofVal : Exp.subst (.named x) v (ofVal v') = ofVal v' := rfl
 @[wp_expr_simp] theorem subst_var_eq : Exp.subst (.named x) v (.var x) = ofVal v := by
   simp [Exp.subst, Exp.substStr]
-@[wp_expr_simp] theorem subst_var_ne {y : String} (h : x ≠ y) :
+@[wp_expr_simp] theorem subst_var_neq {y : String} (h : x ≠ y) :
     Exp.subst (.named x) v (.var y) = .var y := by
   simp [Exp.subst, Exp.substStr, h]
 @[wp_expr_simp] theorem subst_rec_eq {f y : Binder}
     (h : Binder.named x = f ∨ Binder.named x = y) :
     Exp.subst (.named x) v (.rec_ f y e) = .rec_ f y e := by
   simp only [Exp.subst, Exp.substStr]; split <;> grind
-@[wp_expr_simp] theorem subst_rec_ne {f y : Binder} (h₁ : Binder.named x ≠ f)
+@[wp_expr_simp] theorem subst_rec_neq {f y : Binder} (h₁ : Binder.named x ≠ f)
     (h₂ : Binder.named x ≠ y) :
     Exp.subst (.named x) v (.rec_ f y e) = .rec_ f y (e.subst (.named x) v) := by
   simp [Exp.subst, Exp.substStr, h₁, h₂]
@@ -99,21 +104,23 @@ variable {x : String} {v v' : Val} {e e₀ e₁ e₂ : Exp}
     .faa (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
 @[wp_expr_simp] theorem subst_fork : Exp.subst (.named x) v (.fork e) =
     .fork (e.subst (.named x) v) := rfl
+@[wp_expr_simp] theorem subst_newProph : Exp.subst (.named x) v .newProph = .newProph := rfl
+@[wp_expr_simp] theorem subst_resolve : Exp.subst (.named x) v (.resolve e₀ e₁ e₂) =
+    .resolve (e₀.subst (.named x) v) (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
 
 @[wp_expr_simp] theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {v : Val} :
     (BinOp.eval op (.lit (.int n₁)) (.lit (.int n₂))).getD v =
       ((Val.lit <$> op.evalInt n₁ n₂).getD v) := by
   rw [HeapLang.BinOp.eval_lit_int]
 
-/-! The test and the decrement of a counter `k + 1`. -/
-
-@[wp_expr_simp] theorem decide_natCast_succ_eq_zero (k : Nat) :
-    decide (((k + 1 : Nat) : Int) = 0) = false :=
-  decide_eq_false (by omega)
-@[wp_expr_simp] theorem natCast_succ_sub_one (k : Nat) : ((k + 1 : Nat) : Int) - 1 = k := by
-  omega
-
 end HeapLangSimp
+
+/-! The library lemmas of the set, which only the tactics read: those of the side conditions of the
+substitutions, which every β-step needs (`ne_eq`, `Binder.named.injEq` and the connectives, as
+Iris-Lean's set, and `eq_self_iff_true`); of the evaluation of a binary operation, which every step
+of one needs (`BinOp.evalInt`, `Option`); of the test of a conditional on a comparison (`decide`);
+and `Int.natCast_zero`, the literal of a count `((0 : Nat) : Int)`, which only the programs at a
+natural number need. -/
 
 attribute [wp_expr_simp] HeapLang.BinOp.evalInt Option.map_some Option.getD_some
   Option.map_eq_map _root_.decide_true _root_.decide_false _root_.ne_eq _root_.not_false_eq_true
@@ -142,6 +149,29 @@ variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Exp Val} {E : NSet Name} {Φ : Val → iProp B GF} {Δ Δ' : iProp B GF}
 
+/-! ## Pure steps -/
+
+/-- A binary operation as a pure step whose result is computed, the instance that the pure steps
+of the proof mode find (`wp_binop`): HeapLang's own instance leaves the result as an unconstrained
+output, which instance search cannot return. -/
+instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
+    PureExec ((BinOp.eval op v₁ v₂).isSome) 1 (Exp.binop op (ofVal v₁) (ofVal v₂))
+      (ofVal ((BinOp.eval op v₁ v₂).getD v₁)) where
+  pureExec h := by
+    obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.1 h
+    have := (HeapLang.instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
+    simpa [hv'] using this
+
+/-- The first step of a call `f v₁ v₂` of a function of two arguments is the β-step of `f v₁`, at
+the evaluation context of the second argument. -/
+theorem pure_step_app2 {fv v₁ v₂ : Val} {f x : Binder} {body : Exp} (hf : fv = .rec_ f x body) :
+    Exp.app (Exp.app (ofVal fv) (ofVal v₁)) (ofVal v₂) -ᵖ->
+      Exp.app ((body.subst f fv).subst x v₁) (ofVal v₂) := by
+  subst hf
+  haveI := EctxLanguage.instContextFill (Expr := Exp) [.appL v₂]
+  exact PureExec.one_step (hp := Language.pureExec_fill (fill (Expr := Exp) [.appL v₂])
+    HeapLang.instPureExecBeta) trivial
+
 /-! ## The lemmas of `gwp` -/
 
 section gwpTac
@@ -154,6 +184,21 @@ theorem tac_gwp_bind {e : Exp}
     Δ ⊢ gwp β d J r g E (fill K e) Φ :=
   haveI := EctxLanguage.instContextFill (Expr := Exp) K
   h.trans (gwp_bind (fill (Expr := Exp) K))
+
+/-- Bind at the evaluation context `K` an expression that is not a value, whose step gives the
+continuation the hypotheses `g g` (`gwp_bind_guarded`); the bound expression is at `⊥ g`, the
+hypotheses of the goal when `r = ⊥`. -/
+theorem tac_gwp_bind_guarded {e : Exp} (he : toVal e = none)
+    (h : Δ ⊢ gwp β d J ⊥ g E e (fun v => gwp β d J g g E (fill K (ofVal v : Exp)) Φ)) :
+    Δ ⊢ gwp β d J r g E (fill K e) Φ := by
+  haveI := EctxLanguage.instContextFill (Expr := Exp) K
+  refine h.trans (Entails.trans ?_ (gwp_bind_guarded
+    (Ψ := fun v => gwp β d J g g E (fill K (ofVal v : Exp)) Φ) (fill (Expr := Exp) K) he))
+  iintro H
+  isplitl [H]
+  · iexact H
+  · iintro %v Hv
+    iexact Hv
 
 /-- A pure step at the evaluation context `K`, after which the guarded hypothesis is usable at
 once (`gwp_pure_steps`). -/
@@ -205,47 +250,6 @@ theorem tac_gwp_atomic {e : Exp} (he : toVal e = none) {P Q : iProp B GF} {w : V
     iapply hcont
     iframe
 
-/-! The laws of `HeapLang/Laws.lean` at the evaluation context `K`. -/
-
-theorem tac_gwp_load {l : Loc} {q : Qp} {v : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦{q} v)
-    (hcont : Δ' ∗ l ↦{q} v ⊢ gwp β d J g g E (fill K (ofVal v : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(!#l)) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_load) hsplit hcont
-
-theorem tac_gwp_store {l : Loc} {v v' : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ l ↦ v' ⊢ gwp β d J g g E (fill K (ofVal hl_val(#()) : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(#l ← v(&v'))) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_store) hsplit hcont
-
-theorem tac_gwp_free {l : Loc} {v : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ pointsTo l none ⊢ gwp β d J g g E (fill K (ofVal hl_val(#()) : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(free(#l))) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_free) hsplit hcont
-
-theorem tac_gwp_xchg {l : Loc} {v v' : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ l ↦ v' ⊢ gwp β d J g g E (fill K (ofVal v : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(xchg(#l, v(&v')))) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_xchg) hsplit hcont
-
-theorem tac_gwp_faa {l : Loc} {i₁ i₂ : Int} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ hl_val(#i₁))
-    (hcont : Δ' ∗ l ↦ hl_val(#(i₁ + i₂)) ⊢
-      gwp β d J g g E (fill K (ofVal hl_val(#i₁) : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(faa(#l, #i₂))) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_faa) hsplit hcont
-
-theorem tac_gwp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
-    (hsafe : v.compareSafe v₁) (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ l ↦ v₂ ⊢ gwp β d J g g E (fill K (ofVal hl_val((&v, #true)) : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(cmpXchg(#l, v(&v₁), v(&v₂)))) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_cmpXchg_suc heq hsafe) hsplit hcont
-
-theorem tac_gwp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v ≠ v₁)
-    (hsafe : v.compareSafe v₁) (hsplit : Δ ⊣⊢ Δ' ∗ l ↦{q} v)
-    (hcont : Δ' ∗ l ↦{q} v ⊢
-      gwp β d J g g E (fill K (ofVal hl_val((&v, #false)) : Exp)) Φ) :
-    Δ ⊢ gwp β d J r g E (fill K hl(cmpXchg(#l, v(&v₁), v(&v₂)))) Φ :=
-  tac_gwp_atomic K rfl (fun _ => gwp_cmpXchg_fail hne hsafe) hsplit hcont
-
 /-- The allocation at the evaluation context `K`: the new location is introduced with its
 points-to (`gwp_alloc`). -/
 theorem tac_gwp_alloc {v : Val}
@@ -281,6 +285,16 @@ theorem tac_gwp_cmpXchg {l : Loc} {v v₁ v₂ : Val} (hsafe : v.compareSafe v�
     tac_gwp_atomic K rfl (fun _ => gwp_cmpXchg_suc heq hsafe) hsplit (hsuc heq)
   else
     tac_gwp_atomic K rfl (fun _ => gwp_cmpXchg_fail heq hsafe) hsplit (hfail heq)
+
+/-- The law of `fork e` at the redex with the forked thread at the hypotheses `g g`, the law that
+`wp_fork` applies (`gwp_fork_ctx` at the empty context): after the fork the guarded hypothesis is
+usable in the thread. -/
+theorem gwp_fork_guarded {e : Exp} :
+    ⊢ gwp β d J g g NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
+      gwp β d J r g E hl(fork(&e)) Φ :=
+  haveI := EctxLanguage.instContextFill (Expr := Exp) []
+  (gwp_fork_ctx (r := r) (E := E) (Φ := Φ) (fill (Expr := Exp) [])).trans
+    (wand_mono .rfl (wand_mono gwp_value .rfl))
 
 end gwpTac
 
@@ -324,45 +338,6 @@ theorem tac_twp_atomic {e : Exp} {P Q : iProp B GF} {w : Val}
   iintro HQ
   iapply hcont
   iframe
-
-/-! The laws of `HeapLang/Total.lean` at the evaluation context `K`. -/
-
-theorem tac_twp_load {l : Loc} {q : Qp} {v : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦{q} v)
-    (hcont : Δ' ∗ l ↦{q} v ⊢ twp β d E (fill K (ofVal v : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(!#l)) Φ :=
-  tac_twp_atomic K (fun _ => twp_load) hsplit hcont
-
-theorem tac_twp_store {l : Loc} {v v' : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ l ↦ v' ⊢ twp β d E (fill K (ofVal hl_val(#()) : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(#l ← v(&v'))) Φ :=
-  tac_twp_atomic K (fun _ => twp_store) hsplit hcont
-
-theorem tac_twp_free {l : Loc} {v : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ pointsTo l none ⊢ twp β d E (fill K (ofVal hl_val(#()) : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(free(#l))) Φ :=
-  tac_twp_atomic K (fun _ => twp_free) hsplit hcont
-
-theorem tac_twp_xchg {l : Loc} {v v' : Val} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ l ↦ v' ⊢ twp β d E (fill K (ofVal v : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(xchg(#l, v(&v')))) Φ :=
-  tac_twp_atomic K (fun _ => twp_xchg) hsplit hcont
-
-theorem tac_twp_faa {l : Loc} {i₁ i₂ : Int} (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ hl_val(#i₁))
-    (hcont : Δ' ∗ l ↦ hl_val(#(i₁ + i₂)) ⊢ twp β d E (fill K (ofVal hl_val(#i₁) : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(faa(#l, #i₂))) Φ :=
-  tac_twp_atomic K (fun _ => twp_faa) hsplit hcont
-
-theorem tac_twp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
-    (hsafe : v.compareSafe v₁) (hsplit : Δ ⊣⊢ Δ' ∗ l ↦ v)
-    (hcont : Δ' ∗ l ↦ v₂ ⊢ twp β d E (fill K (ofVal hl_val((&v, #true)) : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(cmpXchg(#l, v(&v₁), v(&v₂)))) Φ :=
-  tac_twp_atomic K (fun _ => twp_cmpXchg_suc heq hsafe) hsplit hcont
-
-theorem tac_twp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v ≠ v₁)
-    (hsafe : v.compareSafe v₁) (hsplit : Δ ⊣⊢ Δ' ∗ l ↦{q} v)
-    (hcont : Δ' ∗ l ↦{q} v ⊢ twp β d E (fill K (ofVal hl_val((&v, #false)) : Exp)) Φ) :
-    Δ ⊢ twp β d E (fill K hl(cmpXchg(#l, v(&v₁), v(&v₂)))) Φ :=
-  tac_twp_atomic K (fun _ => twp_cmpXchg_fail hne hsafe) hsplit hcont
 
 /-- The allocation at the evaluation context `K` (`twp_alloc`). -/
 theorem tac_twp_alloc {v : Val}

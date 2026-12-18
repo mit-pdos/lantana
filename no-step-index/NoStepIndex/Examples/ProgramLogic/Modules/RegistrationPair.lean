@@ -124,7 +124,7 @@ theorem main_wp : ⊢ Formula.World.theory.wp NSet.univ main (fun _ => iprop(Tru
   iapply gwp_alloc
   iintro %l Hl
   wp_pures
-  iapply pwp_seq
+  wp_bind
   iapply (send Formula.World.theory).send q (member put true) (arg put q l)
   iframe Hq
   isplitl [Hl]

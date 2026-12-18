@@ -239,11 +239,12 @@ theorem invoke (g : Conf (HeapBase Unit) SlotGF Exp Val → WProp)
     rw [capture, func, arg]
     iintro #Hq
     wp_rec
-    iapply gwp_seq
+    wp_bind
     iapply gwp_wand (Φ := ok)
     isplitl []
     · iapply useRun q $$ Hq
     iintro %v -
+    wp_pures
     iapply useRun q $$ Hq
   | counter q l =>
     rw [capture, func, arg]

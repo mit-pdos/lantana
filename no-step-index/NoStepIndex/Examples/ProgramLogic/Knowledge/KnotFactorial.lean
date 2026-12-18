@@ -144,7 +144,12 @@ theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
     ipureintro
     rfl
   | succ k =>
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     wp_pures
+    isimp only [htest]
+    wp_pures
+    isimp only [hdec]
     wp_bind
     iapply gwp_load_cell $$ Hinv
     iintro %f' #Hf'
@@ -275,7 +280,12 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
     ipureintro
     rfl
   | succ k =>
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     wp_pures
+    isimp only [htest]
+    wp_pures
+    isimp only [hdec]
     wp_bind
     iapply twp_load_cell $$ Hinv
     iintro %f' #Hf'

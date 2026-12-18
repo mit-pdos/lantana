@@ -123,13 +123,14 @@ theorem demo_closed : ⊢ T.wp NSet.univ demo (fun _ => iprop(True)) := by
     · imodintro
       iintro %a
       iapply skip_known L T
-  iapply pwp_seq
   wp_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
+  wp_bind
   iapply gwp_wand
   isplitl []
   · iapply exchange_run L T l $$ H
   iintro %v -
+  wp_pures
   iapply run_cell L T l $$ H
 
 end Level

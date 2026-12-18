@@ -115,9 +115,7 @@ theorem addTwo_wp (t : Val) (b : Ordinal.{0}) (n m : Int) (h : n + 2 = m) :
 theorem client_wp (t : Val) (b : Ordinal.{0}) :
     ⊢ pwp β d (twiceSpec t b) ⊥ E (client t) (fun v => iprop(⌜v = hl_val(#5)⌝)) := by
   unfold client
-  haveI : Context fun x => Exp.binop .plus x hl(#1) :=
-    (Reshape.base.item (e := hl(#0)) (.binOpL .plus hl_val(#1))).context
-  iapply gwp_bind fun x => Exp.binop .plus x hl(#1)
+  wp_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists addTwo t, hl_val(#0), E, (fun v => iprop(⌜v = hl_val(#2)⌝)),
     (fun v => iprop(⌜v = hl_val(#4)⌝))

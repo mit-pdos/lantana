@@ -37,11 +37,12 @@ theorem twiceBody_wp (poll : Poll (plain β d J) H run) (q : Val) :
     □ H q ⊢ plain β d J (twiceBody run q) (fun _ => iprop(True)) := by
   unfold twiceBody
   iintro #Hq
-  iapply pwp_seq
+  wp_bind
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
   · iapply poll.poll q $$ Hq
   iintro %v -
+  wp_pures
   iapply poll.poll q $$ Hq
 
 theorem registerPump (r : Registration H T put run) : Pump H T run where

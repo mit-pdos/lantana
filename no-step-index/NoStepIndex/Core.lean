@@ -112,7 +112,6 @@ public import NoStepIndex.Lib.MonoNat
 -- the verified libraries: the interface of a lock, the spin lock, Landin's knot
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
-public import NoStepIndex.HeapLang.Reshape
 public import NoStepIndex.HeapLang.Total
 public import NoStepIndex.HeapLang.TacticLemmas
 public import NoStepIndex.HeapLang.Tactics

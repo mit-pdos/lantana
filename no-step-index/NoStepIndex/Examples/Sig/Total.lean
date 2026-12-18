@@ -46,10 +46,15 @@ theorem countdown_spec {E : NSet Name} (n : Nat) (l : Loc) :
     wp_pures
     iapply HΦ $$ Hl
   | succ k ih =>
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     iintro %Φ Hl HΦ
     wp_rec
     wp_load
     wp_pures
+    isimp only [htest]
+    wp_pures
+    isimp only [hdec]
     wp_store
     wp_pures
     iapply ih $$ Hl HΦ

@@ -136,9 +136,8 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β] (
     rw [Programs.listVal_nil]
     iframe Hc
     iempintro
-  iapply pwp_fork_hyp_reshape $$ []
-  · iright
-    iapply (layouts l c).worker_spec hrun $$ Hq
+  wp_fork $$ []
+  · iapply (layouts l c).worker_spec hrun $$ Hq
   wp_pures
   iapply H $$ Hq
 

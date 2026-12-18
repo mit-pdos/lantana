@@ -70,7 +70,12 @@ theorem factorial_known (l : Loc) (n : Nat) :
     ipureintro
     rfl
   | succ k =>
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     wp_pures
+    isimp only [htest]
+    wp_pures
+    isimp only [hdec]
     wp_bind
     iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
     wp_load

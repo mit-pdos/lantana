@@ -79,12 +79,12 @@ theorem client_spec {β : Bound Ordinal.{0}} {E : NSet Name}
     ⊢ pwp β d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
   wp_rec
-  iapply pwp_seq
+  wp_bind
   iapply CallSpec.gwp_call_le CallSpec.le_union_left
   isplitr
   · ipureintro; rfl
   wp_pures
-  iapply pwp_seq
+  wp_bind
   iapply CallSpec.gwp_call_le CallSpec.le_union_left
   isplitr
   · ipureintro; rfl

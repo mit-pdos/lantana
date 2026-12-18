@@ -52,6 +52,7 @@ public import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
 public import NoStepIndex.Examples.ProgramLogic.Basics.HigherOrder
 public import NoStepIndex.Examples.ProgramLogic.Basics.HiddenLibrary
 public import NoStepIndex.Examples.ProgramLogic.Basics.ProofMode
+public import NoStepIndex.Examples.ProgramLogic.Basics.ProofModeErrors
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- a callback that stores itself and a decoder with a floor that knows the same tasks,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower

@@ -53,20 +53,20 @@ theorem application_wp (start : Start (plain β d J) H init)
   iapply gwp_alloc
   iintro %l' Hl'
   wp_pures
-  iapply pwp_seq
+  wp_bind
   iapply jobs.schedule_counter q l
   iframe Hq Hl
   wp_pures
-  iapply pwp_seq
+  wp_bind
   iapply jobs.schedule_pump q l'
   iframe Hq Hl'
   wp_pures
-  iapply pwp_seq
+  wp_bind
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
   · iapply poll.poll q $$ Hq
   iintro %v -
-  wp_value
+  wp_pures
   ipureintro; rfl
 
 end Modules.Application

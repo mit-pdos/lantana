@@ -57,7 +57,7 @@ theorem gwp_put (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) {t : 
   iintro ⟨#HR, Ht, HΦ⟩
   wp_rec
   wp_pures
-  iapply gwp_seq
+  wp_bind
   iapply gwp_acquire h hNE
   iframe HR
   iintro ⟨%ts, Hc, Hts⟩
@@ -84,7 +84,7 @@ theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
   iintro ⟨#HR, HΦ⟩
   wp_rec
   wp_pures
-  iapply gwp_seq
+  wp_bind
   iapply gwp_acquire h hNE
   iframe HR
   iintro ⟨%ts, Hc, Hts⟩
@@ -95,7 +95,7 @@ theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
     wp_pures
-    iapply gwp_seq
+    wp_bind
     iapply gwp_release h hNE
     iframe HR
     isplitl [Hc Hts]
@@ -113,7 +113,7 @@ theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
     iapply gwp_store $$ Hc
     iintro Hc
     wp_pures
-    iapply gwp_seq
+    wp_bind
     iapply gwp_release h hNE
     iframe HR
     isplitl [Hc Hts]
