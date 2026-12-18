@@ -151,14 +151,15 @@ open AuthPtr
 example : HasRank (iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1)) 3 :=
   inferInstance
 
-/-- A higher-order ghost variable shared through an invariant of rank `3`: opening it gives
-back `P` exactly, and the thread sets the variable to `R` before closing it. -/
-example (N : NSet Name) (P R : WProp Nat) [HasRank P 2] [HasRank R 2] :
+/-- A higher-order ghost variable shared through an invariant of rank `3`, under every bound that
+contains that rank and at every mask that contains its namespace: opening it gives back `P`
+exactly, and the thread sets the variable to `R` before closing it. -/
+example {β : Bound Nat} [RankIn 3 β] (N E : NSet Name) (hNE : N ⊆ E) (P R : WProp Nat)
+    [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1) ∗ mutableProp P ⊢
-      fupd (below 5) (dec nativeOnlyInterp) (below 5) (below 5) (mutableProp R) := by
+      fupd (below β) (dec nativeOnlyInterp) E E (mutableProp R) := by
   iintro ⟨#Hinv, Hf⟩
-  imod invP_acc (nspace_subset_below (by decide))
-    (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
+  imod invP_acc hNE $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
   ihave %e := mutableProp_agree $$ [$Ha $Hf]
   imod mutableProp_update $$ [$Ha $Hf] with ⟨Ha, Hf⟩
   imod Hclose $$ [Ha]

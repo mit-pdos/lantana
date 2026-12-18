@@ -8,13 +8,14 @@ public import NoStepIndex.Model.Formula.Connectives
 The witness of a limit of `docs/two-foundations.md` §5, at every level where the connectives are
 installed: a formula is more than its reading. Two formulas that read alike at every knowledge,
 the native leaf of `emp` and its separating conjunction with itself, have distinct registry tags
-at every name (`equal_reading_distinct_tags`), so they are not interchangeable under an operation
+in every cell of their rank (`equal_reading_distinct_tags`), so they are not interchangeable under
+an operation
 that observes the formulas of its children, as the handles do. The code of a handle reads as the
 same handle at every knowledge (`eval_inv_wandCode`), while the code under it, a wand from the ask
 of a claim, does not, and allocation owes the meaning of the child (`wandCode_handle_alloc`).
 Rewriting a goal by the meaning of a code is sound; replacing a child under such an operation
-needs a theorem of its own. The result is about registry tags: it does not say that every handle
-distinguishes every two names.
+needs a theorem of its own. The result is about registry tags: it does not say that the handles of
+two such formulas differ in every namespace.
 
 Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_handle_alloc`. -/
 
@@ -36,7 +37,8 @@ open Formula.Notation
 /-! ## Equal readings, distinct tags -/
 
 /-- Equal readings, distinct tags: the native leaf `x` of `emp` and the separating conjunction of
-`x` with itself read alike at every knowledge, and their registry tags differ at every name. -/
+`x` with itself read alike at every knowledge, and their registry tags differ in every cell of the
+rank `r`, whatever its name. -/
 theorem equal_reading_distinct_tags (L : Level S A B GF r) [Connectives L El] :
     ∃ x y : Fm, (∀ G : Know, L.eval G x = L.eval G y) ∧ x ≠ y ∧
       ∀ i, (tagAt r i x : IProp I B GF) ≠ tagAt r i y := by
@@ -83,7 +85,7 @@ theorem eval_wandCode_ne (c : Cl) :
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
 at `G` from `G c -∗ False` (`Code.handle_alloc`). -/
 theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : NSet Name} (hN : PredInfinite (· ∈ N))
-    {E : NSet (IName I)} :
+    {E : NSet Name} :
     iprop(G c -∗ False) ⊢ fupd L.domain (L.dec G) E E ((wandCode L c).handle N) :=
   (wandCode L c).handle_alloc G hN
 
