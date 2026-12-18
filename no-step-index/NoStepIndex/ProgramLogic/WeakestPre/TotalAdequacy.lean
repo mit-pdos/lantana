@@ -99,9 +99,7 @@ theorem twptpPre_intro {P : PROP} {X : List Expr → PROP} {t : List Expr}
   unfold twptpPre
   iintro HP %σ₁ %obs %t₂ %σ₂ %hs HSI
   iapply h σ₁ obs t₂ σ₂ hs
-  isplitl [HP]
-  · iexact HP
-  · iexact HSI
+  iframe HP HSI
 
 theorem twptpPre_elim {X : List Expr → PROP} {t t₂ : List Expr} {σ₁ σ₂ : State}
     {obs : List Obs} (h : (t, σ₁) -<obs>->ₜₚ (t₂, σ₂)) :
@@ -118,14 +116,10 @@ theorem twptp_perm {t₁ t₁' : List Expr} (hp : t₁.Perm t₁') : twptp S d t
     refine twptpPre_intro fun σ₁ obs t₂ σ₂ hs => ?_
     iintro ⟨⟨H, %htt'⟩, HSI⟩
     obtain ⟨t₂', h₂, hs'⟩ := perm_of_step htt'.symm hs
-    imod twptpPre_elim hs' $$ [H HSI] with ⟨HSI, HX⟩
-    · isplitl [H]
-      · iexact H
-      · iexact HSI
+    imod twptpPre_elim hs' $$ [$H $HSI] with ⟨HSI, HX⟩
     imodintro
-    isplitl [HSI]
-    · iexact HSI
-    · iapply HX $$ %t₂ %h₂.symm
+    iframe HSI
+    iapply HX $$ %t₂ %h₂.symm
   · iintro H
     iapply H $$ %t₁' %hp
 
@@ -144,27 +138,18 @@ private theorem twptp_app_inner (t₂ : List Expr) :
   refine twptpPre_intro fun σ₁ obs t' σ₂ hs => ?_
   rcases step_append_inv t₁ t₂ hs with ⟨t₁', hs₁, hp⟩ | ⟨t₂', hs₂, hp⟩
   · iintro ⟨⟨Ht₂, Ht₁⟩, HSI⟩
-    imod twptpPre_elim hs₁ $$ [Ht₁ HSI] with ⟨HSI, IH₁⟩
-    · isplitl [Ht₁]
-      · iexact Ht₁
-      · iexact HSI
+    imod twptpPre_elim hs₁ $$ [$Ht₁ $HSI] with ⟨HSI, IH₁⟩
     imodintro
-    isplitl [HSI]
-    · iexact HSI
+    iframe HSI
     iapply twptp_perm hp.symm
     icases IH₁ with ⟨IH₁, -⟩
     iapply IH₁
     iapply twptp_unfold.2
-    iapply twptpPre_monotone (fun _ => and_elim_r) t₂
-    iexact Ht₂
+    iapply twptpPre_monotone (fun _ => and_elim_r) t₂ $$ Ht₂
   · iintro ⟨⟨Ht₂, Ht₁⟩, HSI⟩
-    imod twptpPre_elim hs₂ $$ [Ht₂ HSI] with ⟨HSI, IH₂⟩
-    · isplitl [Ht₂]
-      · iexact Ht₂
-      · iexact HSI
+    imod twptpPre_elim hs₂ $$ [$Ht₂ $HSI] with ⟨HSI, IH₂⟩
     imodintro
-    isplitl [HSI]
-    · iexact HSI
+    iframe HSI
     iapply twptp_perm hp.symm
     icases IH₂ with ⟨IH₂, -⟩
     iapply IH₂ $$ %t₁ Ht₁
@@ -208,25 +193,18 @@ theorem twp_twptp {e : Expr} {Φ : Val → PROP} : twp S d S e Φ ⊢ twptp S d 
       imod H $$ %σ₁ HSI with ⟨-, H⟩
       imod H $$ %obs %e₂ %σ₂ %efs %hprim with ⟨HSI, H₂, Hefs⟩
       imodintro
-      isplitl [HSI]
-      · iexact HSI
+      iframe HSI
       rw [show e₂ :: efs = [e₂] ++ efs from rfl]
       iapply twptp_app [e₂] efs
       isplitl [H₂]
-      · iapply H₂
-        ipureintro
-        rfl
+      · iapply H₂ $$ %rfl
       · iapply twptp_of_bigSepL efs
         iapply BigSepL.bigSepL_mono (Φ := fun _ ef => iprop(⌜S = S⌝ -∗ twptp S d [ef]))
           (fun _ => ?_) $$ Hefs
         iintro H
-        iapply H
-        ipureintro
-        rfl
+        iapply H $$ %rfl
   · iintro H
-    iapply H
-    ipureintro
-    rfl
+    iapply H $$ %rfl
 
 /-- The total weakest precondition of a thread pool makes it strongly normalizing from any state of
 the state interpretation, under a masked update. -/

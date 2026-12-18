@@ -60,25 +60,17 @@ theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
   subst hΦs hΦs2
   icases bigSepL2_length $$ Hwptp1 with %hlen1
   imod wpPre_fp_step_inv (W := pwpConf S d ∅ ⊥) pwp_empty_fp hstep $$
-    [HSI Hwp] with ⟨HSI, Hwp, Hefs⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hwp
+    [$HSI $Hwp] with ⟨HSI, Hwp, Hefs⟩
   imodintro
   iexists efs.length
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   iapply (bigSepL2_append (Or.inr (List.length_replicate ..).symm)).2
   isplitl [Hwptp1 Hwp Hwptp3]
   · iapply (bigSepL2_append (Or.inl hlen1)).2
-    isplitl [Hwptp1]
-    · iexact Hwptp1
-    · iapply bigSepL2_cons.2
-      isplitl [Hwp]
-      · iexact Hwp
-      · iexact Hwptp3
-  · iapply bigSepL2_replicate_right.2
-    iexact Hefs
+    iframe Hwptp1
+    iapply bigSepL2_cons.2
+    iframe Hwp Hwptp3
+  · iapply bigSepL2_replicate_right.2 $$ Hefs
 
 private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : List Obs}
     (h : ρ -<obs>->ₜₚ^[n] ρ') {Φs : List (Val → PROP)} :
@@ -91,9 +83,7 @@ private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : Li
     imodintro
     iexists 0
     rw [List.replicate_zero, List.append_nil]
-    isplitl [HSI]
-    · iexact HSI
-    · iexact H
+    iframe HSI H
   | cons hstep _ ih =>
     iintro H
     imod wptp_step hstep $$ H with ⟨%nt₁, H⟩
@@ -101,9 +91,7 @@ private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : Li
     imodintro
     iexists nt₁ + nt₂
     rw [← List.replicate_append_replicate, ← List.append_assoc]
-    isplitl [HSI]
-    · iexact HSI
-    · iexact H
+    iframe HSI H
 
 theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
     {Φs : List (Val → PROP)} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) :
@@ -138,17 +126,14 @@ theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → PROP)} 
   iintro ⟨HSI, H⟩
   icases bigSepL2_lookup_left hi $$ H with ⟨%Φ, %-, H⟩
   iapply pwp_not_stuck
-  isplitl [HSI]
-  · iexact HSI
-  · iexact H
+  iframe HSI H
 
 theorem wptp_progress_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
     {Φs : List (Val → PROP)} {e : Expr} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) (he : e ∈ es') :
     stateInterp σ ∗ wptp S d es Φs ⊢ fupd S d S NSet.empty iprop(⌜NotStuck (e, σ')⌝) := by
   iintro H
   imod wptp_steps h $$ H with ⟨%nt, H⟩
-  iapply wptp_progress he
-  iexact H
+  iapply wptp_progress he $$ H
 
 /-! ## Results -/
 
@@ -221,10 +206,8 @@ theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State}
     (h.trans (bupd_mono (exists_mono fun _ => exists_elim fun Φ => fupd_elim ?_)))
   iintro ⟨HSI, Hwp, HR⟩
   imod wptp_steps (Φs := [Φ]) hn $$ [HSI Hwp] with ⟨%nt, HSI, Hwptp⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iapply wptp_singleton.1
-      iexact Hwp
+  · iframe HSI
+    iapply wptp_singleton.1 $$ Hwp
   rw [List.singleton_append]
   imod wptp_postconditions $$ Hwptp with Hposts
   iapply HR $$ %nt HSI Hposts

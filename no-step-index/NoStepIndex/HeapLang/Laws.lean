@@ -37,9 +37,7 @@ private theorem post_value {W : Conf PROP Nm Exp Val → PROP} {e : Exp} {v : Va
   iintro HΦ
   isplitl
   · iexists v
-    isplitr
-    · ipureintro; exact h
-    · iexact HΦ
+    iframe %h HΦ
   · iempintro
 
 section preFixedPoint
@@ -81,8 +79,7 @@ theorem wpPre_fold_load {l : Loc} {q : Qp} {v : Val} :
     simp only [heapOf] at hl
     simp_all [Option.pure_def, Option.bind_eq_bind]
   imodintro
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -101,9 +98,8 @@ theorem wpPre_fold_store {l : Loc} {v v' : Val} :
   | storeS _ _ _ _ _ =>
   imod HeapG.heap_update (some v') $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, heapOf_initHeap_one]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -122,9 +118,8 @@ theorem wpPre_fold_alloc {v : Val} :
     simpa [heapOf] using hfree 0 (Int.le_refl 0) Int.zero_lt_one
   imod HeapG.heap_alloc (some v) hl $$ HSI with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, heapOf_initHeap_one]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -140,13 +135,11 @@ theorem wpPre_fold_fork {e : Exp} :
   cases hstep with
   | forkS _ _ =>
   imodintro
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   isplitl [HΦ]
   · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iexact HΦ
+    iframe HΦ
+    ipureintro; rfl
   · iapply BigSepL.bigSepL_singleton.2
     iexact He
 
@@ -165,9 +158,8 @@ theorem wpPre_fold_free {l : Loc} {v : Val} :
   | freeS _ _ _ _ =>
   imod HeapG.heap_update none $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, heapOf_initHeap_one]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -189,9 +181,8 @@ theorem wpPre_fold_xchg {l : Loc} {v v' : Val} :
     simp_all [Option.pure_def, Option.bind_eq_bind]
   imod HeapG.heap_update (some v') $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, heapOf_initHeap_one]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -213,9 +204,8 @@ theorem wpPre_fold_faa {l : Loc} {i₁ i₂ : Int} :
     simp_all
   imod HeapG.heap_update (some hl_val(#(i₁ + i₂))) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, heapOf_initHeap_one]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -239,9 +229,8 @@ theorem wpPre_fold_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v 
     simp_all [Option.pure_def, Option.bind_eq_bind]
   obtain rfl : b = false := by simpa [hne] using hb.symm
   imodintro
-  isplitl [HSI]
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    iexact HSI
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -266,10 +255,9 @@ theorem wpPre_fold_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
   obtain rfl : b = true := by simpa [heq] using hb.symm
   imod HeapG.heap_update (some v₂) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · simp only [↓reduceIte]
-    rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  simp only [↓reduceIte]
+  rw [stateInterp_eq, heapOf_initHeap_one]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
@@ -353,12 +341,9 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
   | forkS _ _ =>
   imod Hclose
   imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [Hk]
-  · iexact Hk
-  · iapply BigSepL.bigSepL_singleton.2
-    iexact He
+  iframe HSI Hk
+  iapply BigSepL.bigSepL_singleton.2
+  iexact He
 
 end gwpLaws
 

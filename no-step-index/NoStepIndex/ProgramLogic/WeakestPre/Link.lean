@@ -89,14 +89,7 @@ theorem linkMap_intro (hT : NSet.Subset T E) (hE : NSet.Subset E' E) :
     R ∗ W (E', e, Φ) ⊢ linkMap T R W (E, e, Φ) := by
   dsimp only [linkMap]
   iintro ⟨HR, HW⟩
-  isplitr
-  · ipureintro; exact hT
-  isplitl [HR]
-  · iexact HR
-  iexists E'
-  isplitr
-  · ipureintro; exact hE
-  · iexact HW
+  iframe HR HW %hT %hE
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 theorem linkMap_galois :
@@ -108,9 +101,7 @@ theorem linkMap_galois :
     iintro HW %E₂ %hE %hT HR
     iapply h (E₂, e₁, Φ₁)
     iapply linkMap_intro hT hE
-    isplitl [HR]
-    · iexact HR
-    · iexact HW
+    iframe HR HW
   · rintro h ⟨E₂, e₂, Φ₂⟩
     dsimp only [linkMap]
     iintro ⟨%hT, HR, %E₁, %hE, HW⟩
@@ -123,50 +114,34 @@ theorem linkMap_wpClo [Persistent R] (a : Conf PROP Nm Expr Val) :
     linkMap T R (wpClo S d W) a ⊢ wpClo S d (linkMap T R W) a := by
   obtain ⟨E, e, Φ⟩ := a
   dsimp only [linkMap]
-  simp only [wpClo_eq]
-  iintro ⟨%hT, #HR, %E₁, %hE, (H | H | H)⟩
+  simp only [wpClo_eq, bindClo_eq, weakenClo_eq, fupdClo_eq]
+  iintro ⟨%hT, #HR, %E₁, %hE, (⟨%ctx, %e₀, %Ψ, %h, H, HK⟩ | ⟨%E₂, %Ψ, %h, H, HK⟩ | H)⟩
   · ileft
-    rw [bindClo_eq, bindClo_eq]
-    icases H with ⟨%ctx, %e₀, %Ψ, %h, H, HK⟩
     iexists ctx, e₀, Ψ
-    isplitr
-    · ipureintro; exact h
+    iframe %h
     isplitl [H]
     · iapply linkMap_intro hT hE
-      isplitr
-      · iexact HR
-      · iexact H
+      iframe HR H
     · iintro %v HΨ
       iapply linkMap_intro hT hE
-      isplitr
-      · iexact HR
-      · iapply HK
-        iexact HΨ
+      iframe HR
+      iapply HK $$ HΨ
   · iright
     ileft
-    rw [weakenClo_eq, weakenClo_eq]
-    icases H with ⟨%E₂, %Ψ, %h, H, HK⟩
     iexists E, Ψ
     isplitr
     · ipureintro; exact NSet.Subset.refl E
     isplitl [H]
     · iapply linkMap_intro hT (h.trans hE)
-      isplitr
-      · iexact HR
-      · iexact H
+      iframe HR H
     · iintro %v HΨ
-      iapply fupd_mask_mono (h.trans hE)
-      iapply HK
-      iexact HΨ
+      iapply fupd_mask_mono (h.trans hE) $$ (HK $$ HΨ)
   · iright
     iright
-    rw [fupdClo_eq, fupdClo_eq]
     iapply fupd_mask_mono hE
     iapply fupd_mono (linkMap_intro hT hE)
     iapply fupd_frame_left
-    isplitr
-    · iexact HR
-    · iexact H
+    iframe HR H
 
 /-- One step against `J` at a smaller mask, with `R`, is one step against `J` into the link map at
 a mask that contains `T`: the reduct and the forked threads receive `R` (`wpPre_sep_persistent`),
@@ -184,21 +159,16 @@ theorem wpStep_linkMap [Persistent R] (hTS : NSet.Subset T S) (hJ : J.Frames R T
     rw [CallSpec.call_eq, CallSpec.call_eq]
     iintro ⟨#HR, %ctx, %e', %hctx, H⟩
     iexists ctx, e'
-    isplitr
-    · ipureintro; exact hctx
+    iframe %hctx
     iapply J.mono hW
     iapply J.wand _ E e' (fun v => W (E', ctx (ofVal v), Φ))
     isplitl [H]
     · iapply hJ _ E e' _ hT
-      isplitr
-      · iexact HR
-      · iapply J.mask_mono _ E' E e' _ hE
-        iexact H
+      iframe HR
+      iapply J.mask_mono _ E' E e' _ hE $$ H
     · iintro %v Hv
       iapply linkMap_intro hT hE
-      isplitr
-      · iexact HR
-      · iexact Hv
+      iframe HR Hv
 
 end linkMap
 
@@ -237,34 +207,24 @@ theorem wpStep_link (hTS : NSet.Subset T S) (hJ : J.Frames R T)
       (fun _ => sep_emp.1.trans (gwp_bind ctx)) fun _ => .rfl
     isplitl [H]
     · iapply hJ' _ e' _ hT
-      isplitr
-      · iexact HR
-      · iapply J'.mask_mono _ E' E _ _ hE
-        iapply J'.mono_post fun _ => gwp_mask_mono hE
-        iexact H
+      iframe HR
+      iapply J'.mask_mono _ E' E _ _ hE
+      iapply J'.mono_post (fun _ => gwp_mask_mono hE) $$ H
     · iempintro
   refine (sep_mono_right (wpStep_elim.trans (fupd_mask_mono hE))).trans
     (fupd_frame_left.trans ((fupd_mono (Entails.trans ?_ wpStep_elim)).trans fupd_trans))
   iintro ⟨#HR, H | H⟩
   · iapply wpStep_linkMap hTS hJ hT hE
-    isplitr
-    · iexact HR
-    · iapply wpPre_wpStep
-      iexact H
-  ihave H := (call_union _).1 $$ H
-  icases H with (H | H)
+    iframe HR
+    iapply wpPre_wpStep $$ H
+  icases (call_union _).1 $$ H with (H | H)
   · iapply wpStep_linkMap hTS hJ hT (NSet.Subset.refl E)
-    isplitr
-    · iexact HR
-    · iapply hcall
-      isplitr
-      · iexact HR
-      · iexact H
+    iframe HR
+    iapply hcall
+    iframe HR H
   · iapply wpStep_linkMap hTS hJ hT hE
-    isplitr
-    · iexact HR
-    · iapply call_wpStep
-      iexact H
+    iframe HR
+    iapply call_wpStep $$ H
 
 /-- Closing a call specification whose implementation holds the persistent `R`: at a mask that
 contains `T ⊆ S`, `R` and the weakest precondition against `J' ∪ J` give one against `J` if each

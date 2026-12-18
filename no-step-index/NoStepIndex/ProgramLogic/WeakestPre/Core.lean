@@ -95,8 +95,7 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
     rw [wpPre_of_toVal_none h]
     iintro H %σ HSI
     imod H
-    iapply H
-    iexact HSI
+    iapply H $$ HSI
 
 /-! ## Evaluation contexts and pure steps -/
 
@@ -138,15 +137,11 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K �
   imod hfupd _ _ _ $$ H with ⟨HSI, H, Hefs⟩
   imod Hclose
   imodintro
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   isplitl [H HR]
   · iapply hW
-    isplitl [H]
-    · iexact H
-    · iexact HR
-  · iapply bigSepL_mono fun _ => hfork _ _
-    iexact Hefs
+    iframe H HR
+  · iapply bigSepL_mono (fun _ => hfork _ _) $$ Hefs
 
 /-- Monotonicity in the domain, the decoder and the postcondition: the masked updates over `S` and
 `d` are ones over `S'` and `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened
@@ -194,11 +189,8 @@ theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val 
   obtain ⟨rfl, rfl, rfl⟩ := hdet hstep
   imod Hclose
   imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [H]
-  · iexact H
-  · iempintro
+  iframe HSI H
+  iempintro
 
 theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → PROP} (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ wpPre S d W (E, e₁, Φ) :=
@@ -220,9 +212,7 @@ theorem wpPre_pure_step_elim {e₁ e₂ : Expr} {Φ : Val → PROP} (hpure : e�
   imod H $$ HSI with ⟨-, H⟩
   imod H $$ %(([] : List Obs)) %e₂ %σ %(([] : List Expr)) %hstep with ⟨HSI, HX, -⟩
   imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact HX
+  iframe HSI HX
 
 end wpPre
 
@@ -291,13 +281,10 @@ theorem wpPre_fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
       imod H
       imod H
       imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H]
-      · iapply (wpPre_fp_of_toVal_some hW h₂).2
-        imodintro
-        iexact H
-      · iexact Hefs
+      iframe HSI Hefs
+      iapply (wpPre_fp_of_toVal_some hW h₂).2
+      imodintro
+      iexact H
     | none =>
       icases (wpPre_fp_of_toVal_none hW h₂).1 $$ H with H
       imod H $$ HSI with ⟨%hred₂, -⟩
@@ -310,9 +297,7 @@ theorem wpPre_fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
   iintro ⟨HSI, H⟩
   icases (wpPre_fp_of_toVal_none hW (val_stuck hstep)).1 $$ H with H
   imod H $$ HSI with ⟨-, H⟩
-  iapply H
-  ipureintro
-  exact hstep
+  iapply H $$ %obs %e₂ %σ₂ %efs %hstep
 
 end fixedPoint
 
@@ -355,13 +340,10 @@ theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
   imod Hclose
   imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, ⟨%v, %hv, HΦ⟩, Hefs⟩
   imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [HΦ]
-  · iapply (wpPre_fold_some hW hv)
-    imodintro
-    iexact HΦ
-  · iexact Hefs
+  iframe HSI Hefs
+  iapply wpPre_fold_some hW hv
+  imodintro
+  iexact HΦ
 
 theorem wpPre_fold_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) :=

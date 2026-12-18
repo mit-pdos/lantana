@@ -109,14 +109,12 @@ abbrev triples {α : Type _} (P : α → PROP) (e : α → Expr) (E : α → NSe
   wand _ _ _ _ _ := by
     iintro ⟨⟨%i, HP, Hh, HΦ⟩, HQ⟩
     iexists i
-    isplitl [HP]
-    · iexact HP
+    iframe HP
     isplitl [Hh]
     · iexact Hh
     · iintro %v Hv
       iapply HQ
-      iapply HΦ
-      iexact Hv
+      iapply HΦ $$ Hv
   not_value _ _ _ _ := exists_elim fun _ =>
     sep_elim_right.trans (sep_elim_left.trans (pure_mono fun h => h.2.2))
   mask_mono _ _ _ _ _ hE := exists_mono fun _ =>
@@ -170,9 +168,8 @@ theorem call_intro : J.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ J.call W (E,
   rw [call_eq]
   iintro H
   iexists (fun x => x), e
-  isplitr
-  · ipureintro; exact ⟨context_id, rfl⟩
-  · iexact H
+  iframe H
+  ipureintro; exact ⟨context_id, rfl⟩
 
 theorem call_not_value [BIAffine PROP] {v : Val} : J.call W (E, ofVal v, Φ) ⊢ False := by
   rw [call_eq]
@@ -201,13 +198,10 @@ theorem call_bind [BIAffine PROP] (ctx : Expr → Expr) [hctx : Context ctx] {E'
   iapply J.wand
   isplitl [H]
   · iapply J.mono hmono
-    iapply J.mask_mono _ _ _ _ _ hE
-    iexact H
+    iapply J.mask_mono _ _ _ _ _ hE $$ H
   · iintro %v Hv
     iapply hW
-    isplitl [Hv]
-    · iexact Hv
-    · iexact HR
+    iframe Hv HR
 
 end call
 

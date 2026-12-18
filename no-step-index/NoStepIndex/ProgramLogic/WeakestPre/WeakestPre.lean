@@ -150,47 +150,40 @@ theorem gwp_bind (ctx : Expr → Expr) [Context ctx] :
       gwp S d J r g E (ctx e) Φ := by
   iintro H
   iapply gwp_bind_wand ctx
-  isplitl [H]
-  · iexact H
-  · iintro %v H
-    iexact H
+  iframe H
+  iintro %v H
+  iexact H
 
 theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp S d J r g E e Φ ⊢ gwp S d J r g E e Ψ := by
   iintro H
   iapply gwp_weaken (NSet.Subset.refl E)
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    imodintro
-    iapply h
-    iexact Hv
+  iframe H
+  iintro %v Hv
+  imodintro
+  iapply h $$ Hv
 
 theorem gwp_mask_mono (hE : NSet.Subset E₁ E₂) : gwp S d J r g E₁ e Φ ⊢ gwp S d J r g E₂ e Φ := by
   iintro H
   iapply gwp_weaken hE
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    imodintro
-    iexact Hv
+  iframe H
+  iintro %v Hv
+  imodintro
+  iexact Hv
 
 theorem gwp_fupd : gwp S d J r g E e (fun v => fupd S d E E (Φ v)) ⊢ gwp S d J r g E e Φ := by
   iintro H
   iapply gwp_weaken (NSet.Subset.refl E)
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    iexact Hv
+  iframe H
+  iintro %v Hv
+  iexact Hv
 
 theorem gwp_wand : gwp S d J r g E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ gwp S d J r g E e Ψ := by
   iintro ⟨H, HK⟩
   iapply gwp_weaken (NSet.Subset.refl E)
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    imodintro
-    iapply HK
-    iexact Hv
+  iframe H
+  iintro %v Hv
+  imodintro
+  iapply HK $$ Hv
 
 /-- `imod` on a masked update with an unchanged mask in a `gwp` goal at that mask. -/
 instance (priority := high) elimModal_fupd_gwp (p : Bool) (io : InOut) (P : PROP) :
@@ -380,15 +373,11 @@ theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = non
     iapply wpPre_bind ctx (W := gwpConf S d J g g)
       (W' := gwpConf S d J g g) (fun _ _ _ => .rfl) he
       (NSet.Subset.refl E) hW fun _ _ => .rfl
-    isplitl [H]
-    · iexact H
-    · iexact HK
+    iframe H HK
   · iright
     iapply J.call_bind ctx (W := gwpConf S d J g g)
       (W' := gwpConf S d J g g) (NSet.Subset.refl E) hW fun _ => .rfl
-    isplitl [H]
-    · iexact H
-    · iexact HK
+    iframe H HK
 
 end gfp
 
