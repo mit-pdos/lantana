@@ -29,7 +29,7 @@ Main statements: `tasks_atRank`, `realizes`, `demo_safe`, `both_routes`, `outer_
 
 namespace NoStepIndex
 namespace Foundations.CallbackTower
-open Foundations.Callback
+open Foundations.Callback Iris.Std.LawfulSet
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -83,7 +83,7 @@ abbrev cells : Layout (WProp I B) (IName I) (Label I B CellGF (WithNative CellU)
 `Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`). -/
 theorem tasks_atRank : (cells (B := B) r).tasks.AtRank (Rank.succ r) where
   fits_wsat _ hG := haveI := worldInterp_decBelow hG; fits_wsat
-  mask_subset _ := NSet.Subset.refl _
+  mask_subset _ := subset_refl
   fits_post _ _ _ _ := fits_true _
   fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
   fits_forkPost _ := fits_true _
@@ -92,7 +92,7 @@ theorem tasks_atRank : (cells (B := B) r).tasks.AtRank (Rank.succ r) where
 definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_below (Rank.lt_succ r)
-  fresh l := nspace_fresh (U := WithNative CellU) PredInfinite.true
+  fresh l := nspace_fresh (U := WithNative CellU) NSet.predInfinite_univ
     (nspace_subset_below (Rank.lt_succ r)) (.inr ⟨l⟩)
   read _ _ _ := rfl
 
@@ -155,7 +155,7 @@ variable (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val)
 theorem outer_alloc :
     package r P t ⊢ fupd (outerDomain r) (dec (taskInterp r)) (outerDomain r) (outerDomain r)
       (outer r P t) :=
-  invP_alloc PredInfinite.true (nspace_subset_below (Rank.lt_succ _))
+  invP_alloc NSet.predInfinite_univ (nspace_subset_below (Rank.lt_succ _))
 
 /-- Run the task of the client: open its invariant, keep the task, close the invariant, and run
 the task over the domain of the client (`pwp_mono_below`). -/
@@ -164,7 +164,7 @@ theorem outer_run :
       (fun _ => iprop(True)) := by
   iintro #H
   iapply fupd_gwp
-  have inc : NSet.Subset (nspace (Rank.succ r) NSet.univ) (outerDomain r) :=
+  have inc : nspace (Rank.succ r) NSet.univ ⊆ outerDomain r :=
     nspace_subset_below (Rank.lt_succ _)
   imod invP_acc inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
   imod Hclose $$ [HP]

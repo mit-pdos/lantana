@@ -214,11 +214,11 @@ example (p : Type → Code level) (G : Know) :
 
 /-- A code of the three fragments and the ask: the handle of the code `p` in the namespace `N`,
 and the call claim `a` next to the fact `φ`, under the conjunction. -/
-def handleAndClaim (p : Code level) (N : Name → Prop) (a : CallClaim) (φ : Prop) : Code level :=
+def handleAndClaim (p : Code level) (N : NSet Name) (a : CallClaim) (φ : Prop) : Code level :=
   (p.inv N).and ((Code.call a).sep (Code.pure φ))
 
 /-- The code of the three fragments reads at every knowledge as its meaning. -/
-theorem read_handleAndClaim (p : Code level) (N : Name → Prop) (a : CallClaim) (φ : Prop)
+theorem read_handleAndClaim (p : Code level) (N : NSet Name) (a : CallClaim) (φ : Prop)
     (G : Know) :
     level.eval G (handleAndClaim p N a φ).form = iprop(p.handle N ∧ (G a ∗ ⌜φ⌝)) :=
   (handleAndClaim p N a φ).read G

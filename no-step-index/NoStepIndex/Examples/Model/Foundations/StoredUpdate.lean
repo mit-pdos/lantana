@@ -28,7 +28,7 @@ Main statements: `fits_update`, `cell_run`, `finish_update`, `finish_adequate`, 
 
 namespace NoStepIndex
 namespace Foundations.StoredUpdate
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Ghost (OneShot)
 open Ghost.OneShot (tokState tokState_shot)
 
@@ -41,7 +41,7 @@ inductive Claim where
   /-- The update that shoots the token of the cell that stores it. -/
   | finish
   /-- The update that copies the claim `c` of a cell into a fresh cell in the namespace `N`. -/
-  | copy (N : Name → Prop) (c : Claim)
+  | copy (N : NSet Name) (c : Claim)
 
 /-- The labels: the labels of every rank are the cells, whatever the carrier, and there is no
 native label. A cell holds the token and a claim. -/
@@ -57,7 +57,7 @@ variable {I : Type u} [Rank I]
 
 /-- The handle of a cell of the claim `c`: the invariant of the label `cell c` at the rank `r`, in
 the namespace `N`. -/
-abbrev cellInv (N : Name → Prop) (r : I) (c : Claim) : WProp I := invAt N r (CellU.cell c)
+abbrev cellInv (N : NSet Name) (r : I) (c : Claim) : WProp I := invAt N r (CellU.cell c)
 
 /-- The postcondition of a claim of rank `r`: the shot token, or the handle of the fresh cell. -/
 def post (r : I) : Claim → WProp I
@@ -80,7 +80,7 @@ def valid (r : I) (G : Claim → WProp I) (c : Claim) : WProp I :=
 /-- The stored updates of rank `r`: what is known for the validity. -/
 def update (r : I) : Claim → WProp I := Lattice.known (valid r)
 
-variable {r : I} {G : Claim → WProp I} {c : Claim} {N N' : Name → Prop}
+variable {r : I} {G : Claim → WProp I} {c : Claim} {N N' : NSet Name}
 
 open Classical in
 theorem cellInterp_cell (s : I) :
@@ -111,7 +111,7 @@ theorem cellInterp_stratified (hG : FitsAll (Rank.succ r) G) : Stratified (cellI
 theorem fits_valid (hG : FitsAll (Rank.succ r) G) : FitsAll (Rank.succ r) (valid r G) := by
   intro c
   haveI := cellInterp_stratified hG
-  exact fits_fupd (NSet.Subset.refl _) (NSet.Subset.refl _) (fits_post r c)
+  exact fits_fupd subset_refl subset_refl (fits_post r c)
 
 /-- What is known fits at `Rank.succ r` (`fits_known`): a stored update of rank `r` is a
 proposition of the rank of the invariants that it opens. -/
@@ -124,20 +124,20 @@ instance cellInterp_update_stratified : Stratified (cellInterp r (update r : Cla
 
 /-! ## Cells -/
 
-theorem cellInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
-    cellInv N r c ⊢ fupd (below (Rank.succ r)) (dec (cellInterp r G)) E (NSet.diff E (nspace r N))
+theorem cellInv_acc {E : NSet (IName I)} (hE : nspace r N ⊆ E) :
+    cellInv N r c ⊢ fupd (below (Rank.succ r)) (dec (cellInterp r G)) E (E \ nspace r N)
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
-        fupd (below (Rank.succ r)) (dec (cellInterp r G)) (NSet.diff E (nspace r N)) E emp)) :=
+        fupd (below (Rank.succ r)) (dec (cellInterp r G)) (E \ nspace r N) E emp)) :=
   cellInterp_self (G := G) ▸ invAt_acc _ (nspace_subset_below (Rank.lt_succ r)) hE
 
-theorem cellInv_alloc {E : NSet (IName I)} (hN : PredInfinite N) :
+theorem cellInv_alloc {E : NSet (IName I)} (hN : PredInfinite (· ∈ N)) :
     iprop(tokState ∗ □ G c) ⊢
       fupd (below (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
   cellInterp_self (G := G) ▸ invAt_alloc _ hN (nspace_subset_below (Rank.lt_succ r))
 
 /-- Allocation of a cell of rank `r` from a body that may use the handle of the cell itself
 (`invAt_alloc_self`). -/
-theorem cellInv_alloc_self {E : NSet (IName I)} (hN : PredInfinite N) :
+theorem cellInv_alloc_self {E : NSet (IName I)} (hN : PredInfinite (· ∈ N)) :
     (cellInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
       fupd (below (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
   cellInterp_self (G := G) ▸ invAt_alloc_self _ hN (nspace_subset_below (Rank.lt_succ r))
@@ -186,7 +186,7 @@ unfold. -/
 theorem finish_update : cellInv N r .finish ⊢ update r .finish :=
   Lattice.known_intro fun _ _ => finish_valid
 
-theorem copy_valid (hN : PredInfinite N) : cellInv N' r c ⊢ valid r G (.copy N c) := by
+theorem copy_valid (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
   iintro #Hinv
   imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
@@ -203,7 +203,7 @@ theorem copy_valid (hN : PredInfinite N) : cellInv N' r c ⊢ valid r G (.copy N
 
 /-- `copy N c` is a stored update: it moves the claim `G c` into a fresh cell without running
 it. -/
-theorem copy_update (hN : PredInfinite N) : cellInv N' r c ⊢ update r (.copy N c) :=
+theorem copy_update (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ update r (.copy N c) :=
   Lattice.known_intro fun _ _ => copy_valid hN
 
 /-! ## The closed instance -/
@@ -216,7 +216,7 @@ theorem finish_run (r : I) :
       (below (Rank.succ r)) (below (Rank.succ r)) (ownBase .shot) := by
   change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
-  imod cellInv_alloc_self (c := .finish) PredInfinite.true $$ [Hp] with #Hinv
+  imod cellInv_alloc_self (c := .finish) NSet.predInfinite_univ $$ [Hp] with #Hinv
   · iintro #Hinv
     isplitl [Hp]
     · ileft; iexact Hp

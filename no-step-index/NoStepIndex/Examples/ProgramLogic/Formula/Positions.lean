@@ -19,7 +19,7 @@ between two claims is also a code (`wandCode`), deposited into an invariant (`wa
 
 namespace NoStepIndex
 namespace Formula.Positions
-open Formula.World
+open Formula.World Iris.Std.LawfulSet
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -47,7 +47,7 @@ abbrev success : Val → Code level := fun _ => Code.pure True
 /-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` over the
 empty domain, at the empty mask, with the postcondition `True`. -/
 abbrev isolated (f : Val) : WProp :=
-  pwp NSet.empty (level.dec World.known) ∅ ⊥ NSet.empty hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
+  pwp ∅ (level.dec World.known) ∅ ⊥ ∅ hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
 
 variable (l : Loc) (f : Val) (p : Val → Code level)
 
@@ -85,9 +85,9 @@ theorem wrapper_run_known :
 /-- A call that opens no invariant gives a known claim: the domain and decoder at every generated
 knowledge extend the empty domain (`Theory.known_of_fupdLe`). -/
 theorem known_of_isolated : isolated f ⊢ World.known (callbackClaim f success) :=
-  theory.known_of_fupdLe (S₀ := NSet.empty) (E₀ := NSet.empty)
-    (fun _ _ => FUpdLe.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
-    (NSet.empty_subset _) (fun _ _ _ => .rfl)
+  theory.known_of_fupdLe (S₀ := ∅) (E₀ := ∅)
+    (fun _ _ => FUpdLe.of_subset_decAgree empty_subset fun _ _ hk _ => (mem_empty hk).elim)
+    empty_subset (fun _ _ _ => .rfl)
 
 theorem wrapper_run_isolated :
     (World.known (callbackClaim f success) -∗ World.known (wrapperClaim l success))
@@ -99,7 +99,7 @@ theorem wandCode_alloc {E : NSet (IName Ordinal.{0})} :
       ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle NSet.univ) :=
   (wrapper_known l f p).trans
     ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known
-      PredInfinite.true)
+      NSet.predInfinite_univ)
 
 theorem wands_of_pt :
     level.eval World.known (pt l f).form ⊢

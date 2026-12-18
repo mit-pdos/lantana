@@ -21,7 +21,7 @@ they run in turn, from `E` to `E'` and back to `E` (`known_down_run`). -/
 
 namespace NoStepIndex
 namespace Formula.UpdateLimit
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 
 universe u v
 
@@ -63,21 +63,21 @@ variable (T : Theory L) {masks : MaskMap r M} [Updates T masks] {E E' : M}
 
 /-- The enabled tokens of `E ∖ E'` give the known stored update from `E'` to `E`: at every generated
 knowledge they join the mask. -/
-theorem ownE_known_up (hE : NSet.Subset (masks.read E') (masks.read E)) :
-    Registry.ownE (NSet.diff (masks.read E) (masks.read E')) ⊢ (up (L := L) E' E).pred T.known :=
+theorem ownE_known_up (hE : masks.read E' ⊆ masks.read E) :
+    Registry.ownE (masks.read E \ masks.read E') ⊢ (up (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ _ => (ownE_diff_fupd hE).trans (fupd_mono true_intro)
 
 /-- The stored update from `E` to `E'` that gives the known `up E' E` is known: at every generated
 knowledge it splits the tokens of `E ∖ E'` off the mask, and they give the known `up E' E`, which
 carries into the generated knowledge. -/
-theorem known_down (hE : NSet.Subset (masks.read E') (masks.read E)) :
+theorem known_down (hE : masks.read E' ⊆ masks.read E) :
     ⊢ (down (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ hG => (fupd_ownE_diff hE).trans <| fupd_mono <|
     (ownE_known_up T hE).trans (hG.known_le _)
 
 /-- At what is known, `down E' E` and the `up E' E` that it gives run in turn, from `E` to `E'` and
 back to `E`. -/
-theorem known_down_run (hE : NSet.Subset (masks.read E') (masks.read E)) :
+theorem known_down_run (hE : masks.read E' ⊆ masks.read E) :
     ⊢ fupd L.domain (L.dec T.known) (masks.read E) (masks.read E) iprop(True) :=
   (known_down T hE).trans <| (T.storedUpdate_elim E E' _).trans <|
     fupd_elim (T.storedUpdate_elim E' E _)
@@ -96,17 +96,17 @@ example :
   not_storedUpdate_elim_generated (theory L) masks rfl
 
 /-- The masks of the rank `0` without the names of `N`. -/
-abbrev outside (N : Name → Prop) : Mask :=
-  ⟨NSet.diff (below (Rank.succ 0)) (nspace 0 N), NSet.diff_subset _ _⟩
+abbrev outside (N : NSet Name) : Mask :=
+  ⟨below (Rank.succ 0) \ nspace 0 N, diff_subset_left⟩
 
-example (N : Name → Prop) :
-    Registry.ownE (NSet.diff (masks.read full) (masks.read (outside N))) ⊢
+example (N : NSet Name) :
+    Registry.ownE (masks.read full \ masks.read (outside N)) ⊢
       (up (L := L) (outside N) full).pred (theory L).known :=
-  ownE_known_up (theory L) (NSet.diff_subset _ _)
+  ownE_known_up (theory L) diff_subset_left
 
-example (N : Name → Prop) :
+example (N : NSet Name) :
     ⊢ fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full) iprop(True) :=
-  known_down_run (E' := outside N) (theory L) (NSet.diff_subset _ _)
+  known_down_run (E' := outside N) (theory L) diff_subset_left
 
 end Alone
 

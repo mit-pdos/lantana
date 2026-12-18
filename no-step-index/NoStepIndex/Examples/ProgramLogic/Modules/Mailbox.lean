@@ -59,7 +59,7 @@ abbrev domain : NSet (IName Nat) := below 1
 /-- The names of the invariants of the mailboxes: every name of rank `0`. -/
 abbrev ns : NSet (IName Nat) := nspace 0 NSet.univ
 
-theorem ns_subset_domain : NSet.Subset ns domain := nspace_subset_below (Rank.lt_succ 0)
+theorem ns_subset_domain : ns ⊆ domain := nspace_subset_below (Rank.lt_succ 0)
 
 /-- The invariant of the mailbox `l`. -/
 abbrev slotInv (l : Loc) : WProp := invAt NSet.univ 0 (SlotU.slot l)
@@ -167,13 +167,13 @@ the decoder of `slotInterp`, against the empty call specification. -/
 abbrev closedWp : Wp WProp := plain domain (dec slotInterp) ∅
 
 theorem slotInv_acc (l : Loc) :
-    slotInv l ⊢ fupd domain (dec slotInterp) domain (NSet.diff domain ns)
-      iprop(body l ∗ (body l -∗ fupd domain (dec slotInterp) (NSet.diff domain ns) domain emp)) :=
+    slotInv l ⊢ fupd domain (dec slotInterp) domain (domain \ ns)
+      iprop(body l ∗ (body l -∗ fupd domain (dec slotInterp) (domain \ ns) domain emp)) :=
   invAt_acc (SlotU.slot l) ns_subset_domain ns_subset_domain
 
 theorem slotInv_alloc (l : Loc) :
     body l ⊢ fupd domain (dec slotInterp) domain domain (slotInv l) :=
-  invAt_alloc (D := slotInterp) (SlotU.slot l) PredInfinite.true ns_subset_domain
+  invAt_alloc (D := slotInterp) (SlotU.slot l) NSet.predInfinite_univ ns_subset_domain
 
 theorem start : Start closedWp isQueue init where
   start Φ := by

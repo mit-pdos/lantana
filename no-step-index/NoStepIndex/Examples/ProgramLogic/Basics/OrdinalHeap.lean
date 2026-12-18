@@ -37,27 +37,27 @@ theorem hasRank_emp_ofNat (n : Nat) : HasRank (iprop(emp) : WProp GF) (ofNat n) 
 
 /-- The mark of `n`: the handle of an invariant of the finite rank `ofNat n`, in the namespace
 `N`. -/
-def mark (N : Name → Prop) (n : Nat) : WProp GF :=
+def mark (N : NSet Name) (n : Nat) : WProp GF :=
   haveI := hasRank_emp_ofNat (GF := GF) n
   invP N iprop(emp)
 
 /-- A mark is persistent. -/
-instance mark_persistent (N : Name → Prop) (n : Nat) : Persistent (mark (GF := GF) N n) := by
+instance mark_persistent (N : NSet Name) (n : Nat) : Persistent (mark (GF := GF) N n) := by
   unfold mark; infer_instance
 
 /-- The mark of `n` has the finite rank `Rank.succ (ofNat n)`. -/
-instance hasRank_mark (N : Name → Prop) (n : Nat) :
+instance hasRank_mark (N : NSet Name) (n : Nat) :
     HasRank (mark (GF := GF) N n) (Rank.succ (ofNat n)) := by
   unfold mark; infer_instance
 
 /-- The counter body: the cell `l` holds a natural number `n`, and an invariant of rank `n` has
 been allocated. -/
-abbrev counterBody (N : Name → Prop) (l : Loc) : WProp GF :=
+abbrev counterBody (N : NSet Name) (l : Loc) : WProp GF :=
   iprop(∃ n : Nat, l ↦# (n : Int) ∗ mark N n)
 
 /-- The one manual instance: the counter body has the limit rank `ω`
 (`Ranks.Omega.hasRank_exists`). -/
-instance hasRank_counterBody (N : Name → Prop) (l : Loc) :
+instance hasRank_counterBody (N : NSet Name) (l : Loc) :
     HasRank (counterBody (GF := GF) N l) ω :=
   Ranks.Omega.hasRank_exists
 
@@ -66,7 +66,7 @@ variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → WProp GF}
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
 
-theorem mark_alloc {N : Name → Prop} (hN : PredInfinite N) (n : Nat)
+theorem mark_alloc {N : NSet Name} (hN : PredInfinite (· ∈ N)) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
     ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
@@ -75,11 +75,11 @@ theorem mark_alloc {N : Name → Prop} (hN : PredInfinite N) (n : Nat)
 
 /-- The counter, at the rank `Rank.succ ω`: the invariant of rank `ω` is opened around the
 store and the load, and the store allocates an invariant of rank `1`. -/
-theorem counter_spec {N N' : Name → Prop} (hN : PredInfinite N)
-    (hN' : PredInfinite N') :
+theorem counter_spec {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
+    (hN' : PredInfinite (· ∈ N')) :
     ⊢ (pwp (below (Rank.succ ω)) (dec D) ∅ ⊥ (below (Rank.succ ω)) counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
-  have hNb : NSet.Subset (nspace ω N) (below (Rank.succ ω)) := nspace_subset_below (Rank.lt_succ ω)
+  have hNb : nspace ω N ⊆ below (Rank.succ ω) := nspace_subset_below (Rank.lt_succ ω)
   unfold counter
   hl_bind
   iapply gwp_alloc
@@ -123,7 +123,7 @@ end Spec
 returns a natural number (`pwp_adequacy_heap` over the names below `Rank.succ ω`). -/
 theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (GF := Over NativeOnly RegF)
-    (counter_spec (D := nativeOnlyInterp) PredInfinite.true PredInfinite.true)
+    (counter_spec (D := nativeOnlyInterp) NSet.predInfinite_univ NSet.predInfinite_univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex

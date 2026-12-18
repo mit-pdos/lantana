@@ -90,18 +90,18 @@ variable [UCMRA B]
 /-- The initial world of a run over the domain `S`: the base `b`, every name of `S` unregistered,
 and the enabled tokens of all of `S`. -/
 def initW (b : B) (S : NSet Nat) : FlatWorld B K :=
-  (b, unit) • ((unit, Cells.pend S NSet.empty) • (unit, Cells.en S))
+  (b, unit) • ((unit, Cells.pend S ∅) • (unit, Cells.en S))
 
 theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatWorld B K) := by
   refine ⟨?_, ?_⟩
   · change ✓ (b • (unit • unit))
     rwa [unit_left_id, unit_right_id]
-  · change ✓ (unit • (Cells.pend S NSet.empty • Cells.en S) : Cells K)
+  · change ✓ (unit • (Cells.pend S ∅ • Cells.en S) : Cells K)
     rw [unit_left_id]
     intro i
-    change ✓ ((Cells.pend S NSet.empty : Cells K) i • (Cells.en S : Cells K) i)
+    change ✓ ((Cells.pend S ∅ : Cells K) i • (Cells.en S : Cells K) i)
     rw [Cells.pend_apply, Cells.en_apply]
-    by_cases hS : S i
+    by_cases hS : i ∈ S
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]
       exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]

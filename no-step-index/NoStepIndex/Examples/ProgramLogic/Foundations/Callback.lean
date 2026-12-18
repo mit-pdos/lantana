@@ -26,7 +26,7 @@ Main statements: `Realizes.exchange_isTask`, `Realizes.demo_closed`. -/
 
 namespace NoStepIndex
 namespace Foundations.Callback
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -86,10 +86,10 @@ the label of a cell is its body at every generated knowledge. Nothing is asked a
 knowledge. -/
 structure Realizes : Prop where
   /-- The namespace is in the domain. -/
-  subset : NSet.Subset L.nspace L.domain
+  subset : L.nspace ⊆ L.domain
   /-- Outside any finite list of names, the namespace has a name of the domain that admits the
   label of the cell `l`. -/
-  fresh : ∀ l, PredInfinite fun k => L.domain k ∧ L.nspace k ∧
+  fresh : ∀ l, PredInfinite fun k => k ∈ L.domain ∧ k ∈ L.nspace ∧
     Registry.admits (PROP := PROP) k (L.label l)
   /-- At every generated knowledge the decoder at the label of a cell is its body. -/
   read : ∀ G, L.tasks.Generated L.domain ∅ G → ∀ l, L.dec G (L.label l) = body G l
@@ -102,9 +102,9 @@ namespace Realizes
 include h
 
 theorem access {G : Val → PROP} (hG : L.tasks.Generated L.domain ∅ G) :
-    L.handle l ⊢ fupd L.domain (L.dec G) L.domain (NSet.diff L.domain L.nspace)
+    L.handle l ⊢ fupd L.domain (L.dec G) L.domain (L.domain \ L.nspace)
       iprop(body G l ∗
-        (body G l -∗ fupd L.domain (L.dec G) (NSet.diff L.domain L.nspace) L.domain emp)) :=
+        (body G l -∗ fupd L.domain (L.dec G) (L.domain \ L.nspace) L.domain emp)) :=
   h.read G hG l ▸ inv_acc h.subset h.subset
 
 theorem allocate :
@@ -145,7 +145,7 @@ theorem exchange_isTask : L.handle l ⊢ L.isTask (exchange l) := by
       iapply hself
       iexact H
   imodintro
-  iapply L.tasks.gwp_run_post (c := v) CallSpec.le_union_left (NSet.Subset.refl _) rfl
+  iapply L.tasks.gwp_run_post (c := v) CallSpec.le_union_left subset_refl rfl
   iexact Hv
 
 theorem exchange_closed : L.handle l ⊢ L.closed hl(v(&(exchange l)) #()) :=

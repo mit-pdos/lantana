@@ -16,7 +16,7 @@ applies (`twice_safe`). -/
 
 namespace NoStepIndex
 namespace Knowledge.Linking
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -37,7 +37,7 @@ abbrev callbackSpec (tok : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP
 
 theorem lower_known (tok : Int → PROP) (f : Val) (n : Int) :
     tok n ∗ tok (n + 1) ⊢ (claims d E f).known S (callbackSpec tok E f) n :=
-  Claims.known_of_plain fun _ _ => Ambient.twice_spec_of tok (NSet.Subset.refl _) f n
+  Claims.known_of_plain fun _ _ => Ambient.twice_spec_of tok subset_refl f n
 
 /-! ## The library above -/
 
@@ -82,11 +82,11 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
 
 /-- The lower claim is a known claim above, over a larger domain (`lower_known` at the token
 "the claim `call n` is known", then `Claims.known_le_known`). -/
-theorem upper_twice {S' : NSet Nm} (hS : NSet.Subset S S') (f : Val) (n : Int) :
+theorem upper_twice {S' : NSet Nm} (hS : S ⊆ S') (f : Val) (n : Int) :
     (upper d E f).known S' ∅ (.call n) ∗ (upper d E f).known S' ∅ (.call (n + 1)) ⊢
       (upper d E f).known S' ∅ (.twice n) :=
   (lower_known (S := S) (fun n => (upper d E f).known S' ∅ (.call n)) f n).trans <|
-    Claims.known_le_known (c := n) rfl (NSet.Subset.refl _)
+    Claims.known_le_known (c := n) rfl subset_refl
       (fun _ _ => FUpdLe.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
@@ -107,7 +107,7 @@ theorem twice_closed :
     ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
         (fun v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ 0 < m⌝)) :=
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
-    (upper_twice (S := S) (E := NSet.univ) (NSet.Subset.refl S) incr 0).trans <|
+    (upper_twice (S := S) (E := NSet.univ) subset_refl incr 0).trans <|
       (upper_above incr 0).trans <|
         Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
 

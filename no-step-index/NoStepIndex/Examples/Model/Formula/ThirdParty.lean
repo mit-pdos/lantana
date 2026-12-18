@@ -43,7 +43,7 @@ end Seq
 
 section Alone
 open UpdateWorld
-variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF 0} [Handles L] {N : Name → Prop}
+variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF 0} [Handles L] {N : NSet Name}
 
 example :
     (Code.storedUpdate full full (allocCell (L := L) N)).pred (theory L).known ⊢

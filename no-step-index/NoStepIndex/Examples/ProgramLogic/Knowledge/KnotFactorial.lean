@@ -19,7 +19,7 @@ Main statements: `fact_isFact`, `knot_isFact`, `main_safe`, `main_total`. -/
 
 namespace NoStepIndex
 namespace Knowledge.KnotFactorial
-open Iris Iris.BI Iris.ProofMode ORA
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -54,10 +54,10 @@ theorem cellInterp_decBelow {G : Val × Nat → WProp I} {b : I} (hG : FitsAll b
     | cell l => exact Fits.exists fun f =>
         (fits_pointsTo _ _ _).sep (Fits.forall fun n => hG (f, n)).intuitionistically
 
-variable {N : Name → Prop} {r : I} {l : Loc} {f : Val} {n : Nat}
+variable {N : NSet Name} {r : I} {l : Loc} {f : Val} {n : Nat}
 
 theorem cellInv_alloc_self {G : Val × Nat → WProp I} {E : NSet (IName I)}
-    (hN : PredInfinite N) :
+    (hN : PredInfinite (· ∈ N)) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
       fupd (below (Rank.succ r)) (dec (cellInterp G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
@@ -101,7 +101,7 @@ abbrev factClaims (b : I) :
 
 theorem factClaims_atRank (b : I) : (factClaims b).AtRank b where
   fits_wsat _ hG := haveI := cellInterp_decBelow hG; fits_wsat
-  mask_subset _ := NSet.Subset.refl _
+  mask_subset _ := subset_refl
   fits_post _ _ _ _ := fits_pure b _
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
@@ -158,7 +158,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
     iintro %f' #Hf'
     hl_bind
     iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) CallSpec.le_union_left
-      (NSet.Subset.refl _) rfl
+      subset_refl rfl
     isplitl []
     · iapply Hf'
     iintro %v %hv
@@ -185,7 +185,7 @@ theorem knot_isFact : cellInv N r l ⊢ isFact r (knot l) n := by
   · iexact Hinv
   iintro %f' #Hf'
   iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) CallSpec.le_union_left
-    (NSet.Subset.refl _) rfl
+    subset_refl rfl
   iapply Hf'
 
 /-! ## A closed program: the factorial through the store -/
@@ -195,7 +195,7 @@ content of the cell at `#5`. -/
 def main : Exp :=
   hl(let r := ref(#0); r ← (λ n, if n = #0 then #1 else n * (!r) (n - #1)); (!r) #5)
 
-theorem main_pwp (hN : PredInfinite N) :
+theorem main_pwp (hN : PredInfinite (· ∈ N)) :
     ⊢ pwp (below (Rank.succ r)) (factDec r) ∅ ⊥ (below (Rank.succ r)) main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
@@ -235,7 +235,7 @@ it is `#120` (`pwp_adequacy_heap`, with the cell at the rank `0`). -/
 theorem main_safe : Adequate main default (fun v => v = hl_val(#120)) :=
   pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0})))
     (d := factDec 0)
-    (main_pwp (N := fun _ => True) PredInfinite.true)
+    (main_pwp NSet.predInfinite_univ)
 
 /-! ## Total correctness: the claims ordered by the argument -/
 
@@ -312,7 +312,7 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
-theorem main_twp (hN : PredInfinite N) :
+theorem main_twp (hN : PredInfinite (· ∈ N)) :
     ⊢ twp (below (Rank.succ r)) (factDecT r) (below (Rank.succ r)) main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
@@ -352,7 +352,7 @@ theorem main_twp (hN : PredInfinite N) :
 theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default : State)) :=
   twp_total_heap (S := below (Rank.succ (0 : Ordinal.{0})))
     (d := factDecT 0)
-    (main_twp (N := fun _ => True) PredInfinite.true)
+    (main_twp NSet.predInfinite_univ)
 
 end Knowledge.KnotFactorial
 end NoStepIndex

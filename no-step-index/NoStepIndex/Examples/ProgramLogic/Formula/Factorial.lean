@@ -18,7 +18,7 @@ that uses its own handle (`install_fact`), and from the empty heap the knot retu
 
 namespace NoStepIndex
 namespace Formula.Factorial
-open Formula.World
+open Formula.World Iris.Std.LawfulSet
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -61,7 +61,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     imodintro
     hl_bind
     iapply gwp_run (E := full) (e := hl(v(&f) #(k))) CallSpec.le_union_left
-      (NSet.Subset.refl _) rfl
+      subset_refl rfl
     isplitl []
     · iapply Hf $$ %k
     iintro %v
@@ -76,7 +76,7 @@ theorem install_fact (l : Loc) :
     l ↦ fact l ⊢
       fupd domain (level.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
-  iapply (factCell l).handle_alloc_self (N := NSet.univ) World.known PredInfinite.true
+  iapply (factCell l).handle_alloc_self World.known NSet.predInfinite_univ
   iintro #H
   iexists fact l
   isplitl [Hl]

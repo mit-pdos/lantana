@@ -21,7 +21,7 @@ Main statements: `licence_closed`, `not_licence_le`. -/
 
 namespace NoStepIndex
 namespace Knowledge.LinkingLimit
-open Iris Iris.BI Iris.ProofMode ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA Registry Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Exp Val State)
 open HeapLangNotation Ordinals
@@ -86,7 +86,7 @@ theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
     isplitl []
     · iapply known_call
     isplitr
-    · ipureintro; exact ⟨rfl, NSet.Subset.refl _, rfl⟩
+    · ipureintro; exact ⟨rfl, subset_refl, rfl⟩
     iintro %v Hv
     iexact Hv
   rw [Claims.licence_spec] at run

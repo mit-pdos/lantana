@@ -28,7 +28,7 @@ universe u
 
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-  {S : NSet (IName I)} {r : I} {x : LabelAt B GF U r} {N : Name → Prop} {l c : Loc}
+  {S : NSet (IName I)} {r : I} {x : LabelAt B GF U r} {N : NSet Name} {l c : Loc}
   {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
   {J : CallSpec (IProp I B GF) (IName I) Exp Val}
   {X Y : Conf (IProp I B GF) (IName I) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
@@ -51,7 +51,7 @@ namespace Layout
 variable (h : Layout d T r x l c)
 include h
 
-theorem putAt (hNS : NSet.Subset (nspace r N) S) {f a : Val} :
+theorem putAt (hNS : nspace r N ⊆ S) {f a : Val} :
     iprop(invAt N r x ∗ T f a ∗ Φ hl_val(#())) ⊢
       gwp S d J X Y S hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
@@ -67,7 +67,7 @@ theorem putAt (hNS : NSet.Subset (nspace r N) S) {f a : Val} :
 
 /-- Running a task, against a call specification at which every task runs: the lock is released
 before the task runs. -/
-theorem runAt (hNS : NSet.Subset (nspace r N) S)
+theorem runAt (hNS : nspace r N ⊆ S)
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
       pwp S d J ⊥ S hl(v(&runTask) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
@@ -88,7 +88,7 @@ theorem runAt (hNS : NSet.Subset (nspace r N) S)
 
 /-- The worker runs the tasks of the queue for ever, by the coinduction of the weakest
 precondition (`gwp_cofix_map`), independent of how the tasks run. -/
-theorem worker_spec (hNS : NSet.Subset (nspace r N) S)
+theorem worker_spec (hNS : nspace r N ⊆ S)
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
       pwp S d J ⊥ S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
@@ -118,7 +118,7 @@ variable {mk : Loc → Loc → LabelAt B GF U r}
 /-- `init`, for a layout of every pair of cells at a decoder at which every task runs: the label of
 the invariant `mk l c` depends on the cells. -/
 theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
-    (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N)
+    (hNS : nspace r N ⊆ S) (hN : PredInfinite (· ∈ N))
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
       pwp S d J ⊥ S hl(v(&init) #()) Φ := by

@@ -21,7 +21,7 @@ Main statements: `not_mask_subset_diff`, `project_mask`, `project_above`. -/
 
 namespace NoStepIndex
 namespace Formula.ExactMasks
-open Iris Iris.BI ORA Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris Iris.BI ORA Iris.ProgramLogic Iris.ProgramLogic.Language Iris.Std.LawfulSet
 
 universe u m
 variable {I : Type u} [Rank I] {r r' : I}
@@ -30,15 +30,16 @@ section Above
 variable {M : Type m} (masks : MaskMap r M) (hr : r < r')
 
 /-- Every mask code is read above with every namespace of the rank `r'`. -/
-theorem nspace_subset_mask (E : M) (N : Name → Prop) :
-    NSet.Subset (nspace r' N) ((masks.above (Std.le_of_lt hr)).read E) :=
-  fun a ha => Or.inr (nspace_subset_diff_below (Rank.succ_le_iff.2 hr) (Rank.lt_succ r') a ha)
+theorem nspace_subset_mask (E : M) (N : NSet Name) :
+    nspace r' N ⊆ (masks.above (Std.le_of_lt hr)).read E :=
+  subset_trans (nspace_subset_diff_below (Rank.succ_le_iff.2 hr) (Rank.lt_succ r'))
+    union_subset_right
 
 /-- No mask code is read above inside a mask without an inhabited namespace of the rank `r'`. -/
-theorem not_mask_subset_diff (E : M) (E' : NSet (IName I)) {N : Name → Prop} (hN : ∃ i, N i) :
-    ¬NSet.Subset ((masks.above (Std.le_of_lt hr)).read E) (NSet.diff E' (nspace r' N)) := fun sub =>
+theorem not_mask_subset_diff (E : M) (E' : NSet (IName I)) {N : NSet Name} (hN : ∃ i, i ∈ N) :
+    ¬(masks.above (Std.le_of_lt hr)).read E ⊆ E' \ nspace r' N := fun sub =>
   have ⟨i, hi⟩ := hN
-  have h : nspace r' N (r', i) := ⟨rfl, hi⟩
+  have h : (r', i) ∈ nspace r' N := ⟨rfl, hi⟩
   (sub _ (nspace_subset_mask masks hr E N _ h)).2 h
 
 end Above
@@ -50,12 +51,12 @@ section Exact
 lower rank reads it: at each rank it reads a code as its part below that rank, so one type of
 codes names the masks of every rank. -/
 abbrev project (r : I) : MaskMap r (NSet (IName I)) :=
-  ⟨fun E a => E a ∧ below (Rank.succ r) a, fun _ _ ha => ha.2⟩
+  ⟨fun E => E ∩ below (Rank.succ r), fun _ => inter_subset_right⟩
 
 /-- Every mask of the domain is read exactly. -/
-theorem project_mask {E : NSet (IName I)} (h : NSet.Subset E (below (Rank.succ r))) :
+theorem project_mask {E : NSet (IName I)} (h : E ⊆ below (Rank.succ r)) :
     (project r).read E = E :=
-  NSet.ext fun a => ⟨And.left, fun ha => ⟨ha, h a ha⟩⟩
+  inter_subset_absorption h
 
 /-- Read in the same way at a rank above, every code reads as a larger set. -/
 theorem project_above (hr : r ≤ r') : (project r).Le (project r') := fun _ a ha =>

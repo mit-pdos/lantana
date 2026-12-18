@@ -134,9 +134,9 @@ Each thread opens the invariant of the cell around its atomic access. -/
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
-theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
+theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
     (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
-    (hfresh : ∀ l, PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c l)) :
+    (hfresh : ∀ l, PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k (c l)) :
     ⊢ pwp S d ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
   hl_bind
@@ -188,12 +188,10 @@ The label reads as an update stored at the mask `E ∖ {k}`: it may open every i
 but its own (`inv_alloc_dep`, `tag_acc`). -/
 
 omit [HeapG PROP Loc (Option Val)] in
-theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.Subset N S)
-    (hNE : NSet.Subset N E)
-    (hc : ∀ k, d (c k) ⊣⊢ iprop(□ (P -∗ fupd S d (NSet.diff E (NSet.single k))
-      (NSet.diff E (NSet.single k)) Q)))
-    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
-    □ (∀ k, P -∗ fupd S d (NSet.diff E (NSet.single k)) (NSet.diff E (NSet.single k)) Q) ∗ P ⊢
+theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : N ⊆ S) (hNE : N ⊆ E)
+    (hc : ∀ k, d (c k) ⊣⊢ iprop(□ (P -∗ fupd S d (E \ {k}) (E \ {k}) Q)))
+    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k (c k)) :
+    □ (∀ k, P -∗ fupd S d (E \ {k}) (E \ {k}) Q) ∗ P ⊢
       fupd S d E E Q := by
   iintro ⟨#Hupd, HP⟩
   imod inv_alloc_dep c hfresh $$ [] with ⟨%k, %hk, #Ht⟩

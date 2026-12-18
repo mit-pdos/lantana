@@ -20,7 +20,7 @@ Main statements: `flat_adequacy`, `realizes`, `demo_safe`. -/
 
 namespace NoStepIndex
 namespace Foundations.CallbackFlat
-open Inv.Flat Foundations.Callback
+open Inv.Flat Foundations.Callback Iris.Std.LawfulSet
 open Iris Iris.BI
 open Iris.ProgramLogic Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -50,7 +50,7 @@ abbrev cells : Layout WProp Nat Loc where
 
 /-- The layout realizes the interface: the equation of the decoder is its definition. -/
 theorem realizes : cells.Realizes where
-  subset := NSet.Subset.refl _
+  subset := subset_refl
   fresh _ xs :=
     let ⟨k, _, hk⟩ := PredInfinite.true xs
     ⟨k, ⟨trivial, trivial, trivial⟩, hk⟩

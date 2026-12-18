@@ -58,14 +58,14 @@ abbrev body (U : Type u → Type u) (l : Loc) : WProp I U := iprop(l ↦ hl_val(
 abbrev cellInv (U : Type u → Type u) [NativeLabel U] (l : Loc) : WProp I U :=
   invP NSet.univ (body U l) (r := Rank.zero)
 
-theorem sub : NSet.Subset (nspace Rank.zero NSet.univ) (domain I) :=
+theorem sub : nspace Rank.zero NSet.univ ⊆ domain I :=
   nspace_subset_below (Rank.lt_succ Rank.zero)
 
 variable {U : Type u → Type u} [NativeLabel U] (D : Interp I U) [ReadsNative D] (l : Loc)
 
 theorem cellInv_alloc :
     body U l ⊢ fupd (domain I) (dec D) (domain I) (domain I) (cellInv U l) :=
-  invP_alloc (P := body U l) PredInfinite.true sub
+  invP_alloc (P := body U l) NSet.predInfinite_univ sub
 
 /-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :

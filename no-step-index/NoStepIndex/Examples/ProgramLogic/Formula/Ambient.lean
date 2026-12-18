@@ -24,7 +24,7 @@ Main statements: `main_safe`, `twice_known_above`, `twice_safe`. -/
 
 namespace NoStepIndex
 namespace Formula.Ambient
-open Formula.World
+open Formula.World Iris.Std.LawfulSet
 open Knowledge.Ambient (incrSpec twice twice_spec incr incr_step incr_wp)
 open Formula.ImportReader (theoryAt level1 above masks1 theory1 full_above)
 open Iris Iris.BI Iris.ProofMode ORA
@@ -89,7 +89,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
       ((level1 (ambient f)).dec (theory1 (ambient f)).known) (masks1.read full)
       (masks1.read full) ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
-    PredInfinite.true).trans
+    NSet.predInfinite_univ).trans
       (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_mask
         (masks.le_above _ full)))
   iintro Hl
@@ -149,7 +149,7 @@ abbrev exactTheory : Theory (level1 (ambient incr)) :=
   callsTheory (level1 (ambient incr)) exactMasks ∅
 
 /-- The empty mask. -/
-abbrev empty : Mask := ⟨NSet.empty, NSet.empty_subset _⟩
+abbrev empty : Mask := ⟨∅, empty_subset⟩
 
 /-- The claim above that the call `incr #n` at the empty mask returns `#(n + 1)`. -/
 abbrev incrClaim (n : Int) :
@@ -173,7 +173,7 @@ theorem ambient_le
   · iapply incr_known n
   isplitr
   · ipureintro
-    exact ⟨NSet.empty_subset _, hv⟩
+    exact ⟨empty_subset, hv⟩
   · iexact HQ
 
 /-- The claims of `twice incr`, known below against `ambient incr`, are known above against the

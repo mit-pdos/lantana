@@ -45,9 +45,9 @@ def lockBody (l : Loc) (P : IProp I B GF) : IProp I B GF :=
 structure Access (S : NSet (IName I)) (d : Label I B GF U → IProp I B GF) (E' : NSet (IName I))
     (l : Loc) (P R : IProp I B GF) : Prop where
   /-- Opening the lock invariant at a mask that contains the names `E'`, and closing it. -/
-  acc : ∀ {E : NSet (IName I)}, NSet.Subset E' E → R ⊢ fupd S d E (NSet.diff E E')
+  acc : ∀ {E : NSet (IName I)}, E' ⊆ E → R ⊢ fupd S d E (E \ E')
     iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) ∗
-      ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) -∗ fupd S d (NSet.diff E E') E emp))
+      ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) -∗ fupd S d (E \ E') E emp))
 
 /-! ## The rules for clients -/
 
@@ -60,7 +60,7 @@ variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {l : Lo
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call returns `#()` with `P`. While the lock is taken, the call spins,
 by the coinduction of the weakest precondition (`gwp_cofix_map`). -/
-theorem gwp_acquire (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
+theorem gwp_acquire (h : Access S d E' l P R) (hE : E' ⊆ E) :
     iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J r g E hl(v(&acquire) #l) Φ := by
   refine gwp_cofix_map (α := Unit) (P := fun _ => iprop(R ∗ (P -∗ Φ hl_val(#()))))
     (E := fun _ => E) (e := fun _ => hl(v(&acquire) #l)) (Φ := fun _ => Φ)
@@ -90,7 +90,7 @@ theorem gwp_acquire (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
 
 /-- The rule of `release` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call takes `P` and returns `#()`. -/
-theorem gwp_release (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
+theorem gwp_release (h : Access S d E' l P R) (hE : E' ⊆ E) :
     iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J r g E hl(v(&release) #l) Φ := by
   iintro ⟨#HR, HP, HΦ⟩
   hl_rec
@@ -109,18 +109,18 @@ end Client
 
 section Label
 
-variable {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {r : I} {N : Name → Prop}
+variable {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {r : I} {N : NSet Name}
   {x : LabelAt B GF U r} {l : Loc}
 
 theorem Access.of_invAt (he : d ⟨r, x⟩ = lockBody l P)
-    (hNS : NSet.Subset (nspace r N) S) : Access S d (nspace r N) l P (invAt N r x) := by
+    (hNS : nspace r N ⊆ S) : Access S d (nspace r N) l P (invAt N r x) := by
   refine ⟨fun {E} hNE => ?_⟩
   have h := inv_acc (d := d) (E := E) (c := ⟨r, x⟩) hNS hNE
   rw [he] at h
   exact h
 
-theorem lockInvAt_alloc (he : d ⟨r, x⟩ = lockBody l P) (hN : PredInfinite N)
-    (hNS : NSet.Subset (nspace r N) S) :
+theorem lockInvAt_alloc (he : d ⟨r, x⟩ = lockBody l P) (hN : PredInfinite (· ∈ N))
+    (hNS : nspace r N ⊆ S) :
     iprop(l ↦ hl_val(#false) ∗ P) ⊢ fupd S d E E (invAt N r x) := by
   have h := inv_alloc (d := d) (E := E) (c := ⟨r, x⟩) (nspace_fresh hN hNS _)
   rw [he] at h
