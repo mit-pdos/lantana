@@ -12,9 +12,10 @@ the code of "the cell `l` holds `true`, or it holds `false` with the token `lock
 and the handle `isLock γ lk R` is that invariant, in the namespace `spinLockN`, for the cell of
 `lk`.
 
-The specifications are Iris-Lean's, as triples at the knowledge `G` at which they read `R`; the
-loop of `acquire` is proved by the coinduction of the weakest precondition (`wp_cofix`), in the
-place of Löb induction. The spin lock is an instance of the interface of a lock (`instLock`).
+The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
+meaning of `R`; the loop of `acquire` is proved by the coinduction of the weakest precondition
+(`wp_cofix`), in the place of Löb induction. The spin lock is an instance of the interface of a
+lock (`instLock`).
 
 ## Main statements
 `newlock_spec`, `tryAcquire_spec`, `acquire_spec`, `release_spec`, `instLock` -/
@@ -60,7 +61,7 @@ instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
 def lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
   Code.or ↑(l ↦ hl_val(#true)) (Code.sep ↑(l ↦ hl_val(#false)) (Code.sep ↑(locked γ) R))
 
-/-- The body reads as Iris-Lean's `lockInv`, with the reading of `R`. -/
+/-- The body means Iris-Lean's `lockInv`, with the meaning of `R`. -/
 instance lockInv_reads (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
     (lockInv γ l R).Reads fun G =>
       iprop(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ P G) := by
@@ -85,7 +86,7 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 
-/-- Making a lock gives its handle for every code whose reading is given: the initialization is
+/-- Making a lock gives its handle for every code whose meaning is given: the initialization is
 delayed (Iris-Lean's `newlock_spec`). -/
 theorem newlock_spec :
     {{ True }} hl(v(&newlock) #()) @ G; ⊤
@@ -108,7 +109,7 @@ theorem newlock_spec :
   iframe Hinv
   ipureintro; rfl
 
-/-- Trying to take the lock gives the token and the reading of `R` if it succeeds (Iris-Lean's
+/-- Trying to take the lock gives the token and the meaning of `R` if it succeeds (Iris-Lean's
 `try_acquire_spec`). -/
 theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
     [R.Reads P] :
@@ -141,7 +142,7 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
     simp only [↓reduceIte]
     iframe
 
-/-- Taking the lock gives the token and the reading of `R`. -/
+/-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
     {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
@@ -156,7 +157,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     simp only [↓reduceIte]
     iapply HΦ $$ Hb
 
-/-- Giving the lock back takes the token and the reading of `R`. -/
+/-- Giving the lock back takes the token and the meaning of `R`. -/
 theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
     {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G; ⊤
     {{ RET hl_val(#()); True }} := by

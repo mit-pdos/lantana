@@ -9,7 +9,7 @@ public import NoStepIndex.HeapLang.Sig.Standard
 Landin's knot (`HeapLang/Lib/LandinsKnot.lean`) ties the functional of the factorial, `factF`,
 whose recursive call is the function it is given; `main` is the knot at `5`. The argument is a
 natural number `n` (the value `arg n`), and the postcondition the code of
-`⌜u = #(factorial n)⌝`.
+`⌜v = #(factorial n)⌝`.
 
 - Partial correctness: the functional gives the factorial at `n` from a function that gives it at
   every argument (`factF_spec`), with no induction on `n`; so the knot returns `120`
@@ -27,9 +27,8 @@ namespace NoStepIndex
 namespace Examples.LandinsKnot
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val State)
+open Iris.HeapLang (Exp Val State)
 open HeapLangNotation
-open Formula
 open scoped Sig
 open HeapLang.LandinsKnot
 
@@ -47,12 +46,13 @@ variable {S : Sig}
 /-- The argument `n`. -/
 abbrev arg (n : Nat) : Val := hl_val(#(n : Int))
 
-/-- The functional computes the factorial at `n` from a function that computes it below `n`. -/
+/-- The functional computes the factorial at `n` from a function that computes it at every
+argument. -/
 theorem factF_spec (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (f : Val) (n : Nat)
     (Φ : Val → S.iProp) :
-    ⊢ (□ ∀ n' (Ψ : Val → S.iProp), (∀ u, ⌜u = hl_val(#(factorial n' : Int))⌝ -∗ Ψ u) -∗
+    ⊢ (□ ∀ n' (Ψ : Val → S.iProp), (∀ v, ⌜v = hl_val(#(factorial n' : Int))⌝ -∗ Ψ v) -∗
         WP[J] hl(v(&f) v(&(arg n'))) @ G ; ⊤ {{ Ψ }}) -∗
-      (∀ u, ⌜u = hl_val(#(factorial n : Int))⌝ -∗ Φ u) -∗
+      (∀ v, ⌜v = hl_val(#(factorial n : Int))⌝ -∗ Φ v) -∗
         WP[J] hl(v(&factF) v(&f) v(&(arg n))) @ G ; ⊤ {{ Φ }} := by
   iintro #Hf HΦ
   unfold factF
@@ -64,8 +64,8 @@ theorem factF_spec (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (f : Val) (n 
     ipureintro; rfl
   | succ k =>
     wp_pures
-    wp_apply Hf with %u %hu
-    subst hu
+    wp_apply Hf with %v %hv
+    subst hv
     wp_pures
     iapply HΦ
     ipureintro
@@ -77,12 +77,12 @@ def main : Exp := hl(v(&landinsKnot) v(&factF) #5)
 /-- The knot computes the factorial. -/
 theorem main_wp : ⊢ WP main {{ v, ⌜v = hl_val(#120)⌝ }} := by
   unfold main
-  wp_apply landinsKnot_spec arg (fun n u => ↑iprop(⌜u = hl_val(#(factorial n : Int))⌝)) factF
+  wp_apply landinsKnot_spec arg (fun n v => ↑iprop(⌜v = hl_val(#(factorial n : Int))⌝)) factF
     factF_spec 5
   · itrivial
-  · iintro %u %hu
+  · iintro %v %hv
     ipureintro
-    exact hu
+    exact hv
 
 /-- From every state, the knot is safe and returns `120`. -/
 theorem main_adequate (σ : State) : Adequate main σ (fun v => v = hl_val(#120)) :=
@@ -94,9 +94,9 @@ theorem main_adequate (σ : State) : Adequate main σ (fun v => v = hl_val(#120)
 terminates. -/
 theorem factF_total_spec (G : S.Know) (f : Val) (n : Nat) (Φ : Val → S.iProp) :
     ⊢ (□ ∀ n' (Ψ : Val → S.iProp), ⌜n' < n⌝ -∗
-        (∀ u, ⌜u = hl_val(#(factorial n' : Int))⌝ -∗ Ψ u) -∗
+        (∀ v, ⌜v = hl_val(#(factorial n' : Int))⌝ -∗ Ψ v) -∗
         WP hl(v(&f) v(&(arg n'))) @ G ; ⊤ [{ Ψ }]) -∗
-      (∀ u, ⌜u = hl_val(#(factorial n : Int))⌝ -∗ Φ u) -∗
+      (∀ v, ⌜v = hl_val(#(factorial n : Int))⌝ -∗ Φ v) -∗
         WP hl(v(&factF) v(&f) v(&(arg n))) @ G ; ⊤ [{ Φ }] := by
   iintro #Hf HΦ
   unfold factF
@@ -108,9 +108,9 @@ theorem factF_total_spec (G : S.Know) (f : Val) (n : Nat) (Φ : Val → S.iProp)
     ipureintro; rfl
   | succ k =>
     wp_pures
-    wp_apply Hf with %u %hu
+    wp_apply Hf with %v %hv
     · ipureintro; exact Nat.lt_succ_self k
-    subst hu
+    subst hv
     wp_pures
     iapply HΦ
     ipureintro
@@ -120,11 +120,11 @@ theorem factF_total_spec (G : S.Know) (f : Val) (n : Nat) (Φ : Val → S.iProp)
 theorem main_twp : ⊢ WP main [{ v, ⌜v = hl_val(#120)⌝ }] := by
   unfold main
   wp_apply landinsKnot_total_spec arg id
-    (fun n u => ↑iprop(⌜u = hl_val(#(factorial n : Int))⌝)) factF factF_total_spec 5
+    (fun n v => ↑iprop(⌜v = hl_val(#(factorial n : Int))⌝)) factF factF_total_spec 5
   · itrivial
-  · iintro %u %hu
+  · iintro %v %hv
     ipureintro
-    exact hu
+    exact hv
 
 /-- From every state, the knot terminates. -/
 theorem main_terminates (σ : State) : Relation.StronglyNormalizing ErasedStep ([main], σ) :=
