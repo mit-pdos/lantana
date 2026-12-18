@@ -4,13 +4,13 @@ public import Iris.Algebra.Functions
 public import NoStepIndex.Model.Inv.Cell
 public import NoStepIndex.Model.Inv.Registry
 
-/-! # The cells of a registry
+/-! # A cell for every name
 
-`Cells K`, a registry cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the
-labels `K`; the tower owns it at every rank (`Model/InvTower/Registry.lean`), and the flat world
-of the examples once (`Examples/Model/Inv/Flat.lean`). `Cells.en E`, the enabled tokens of the
-names in `E`, and `Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have
-the laws that the registry asks of its masks and domains. -/
+`Cells K`, a cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the labels `K`;
+the tower owns it at every rank (`Model/InvTower/Registry.lean`), and the flat world of the
+examples once (`Examples/Model/Inv/Flat.lean`). `Cells.en E`, the enabled tokens of the names in
+`E`, and `Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have the laws
+that the registry asks of its masks and domains. -/
 
 @[expose] public noncomputable section
 
@@ -20,7 +20,7 @@ open ORA (unit)
 
 universe u
 
-/-- The cells of a registry: a cell for every name, a natural number. -/
+/-- A cell for every name, a natural number: the cells of one rank of the tower. -/
 abbrev Cells (K : Type u) : Type u := Nat → Cell K
 
 /-- The algebra of the cells, given once: the ghost state of invariants is made of cells, so the
@@ -32,7 +32,7 @@ namespace Cells
 
 variable {K : Type u}
 
-/-- The cells that hold `x` at the name `i` and the unit elsewhere: Iris-Lean's
+/-- The cells that hold `x` at the cell of the name `i` and the unit elsewhere: Iris-Lean's
 `discreteFunSingleton`, an `abbrev` that fixes its family of algebras, so that its laws apply. -/
 abbrev single (i : Nat) (x : Cell K) : Cells K := discreteFunSingleton i x
 
@@ -41,7 +41,7 @@ open Classical in
 def en (E : NSet Nat) : Cells K := fun i => if i ∈ E then Cell.en else unit
 
 open Classical in
-/-- Every name of `S` outside `A` is unregistered. -/
+/-- The cell of every name of `S` outside `A` is unregistered. -/
 def pend (S A : NSet Nat) : Cells K := fun i => if i ∈ S ∧ i ∉ A then Cell.fresh else unit
 
 variable {E₁ E₂ S S' A A' : NSet Nat} {i : Nat}

@@ -43,6 +43,7 @@ public import NoStepIndex.Model.Ghost.Base
 public import NoStepIndex.Model.Ghost.Named
 public import NoStepIndex.Model.Ghost.Labels
 public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.Model.InvTower.Bound
 public import NoStepIndex.Model.InvTower.Registry
 public import NoStepIndex.Model.InvTower.Below
 public import NoStepIndex.Model.InvTower.Invariants

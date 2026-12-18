@@ -2,22 +2,23 @@ module
 
 public import Iris.Std.GenSets
 
-/-! # Sets of names
+/-! # Sets of names and of cells
 
-`NSet Nm`, the sets of names of masks and domains, is the package's own type because its names
-are of any type (a rank and a local name) and its sets any predicate, such as the names below a
-rank, where Iris-Lean's instances hold sets of positives (`CoPset`) or finite sets
-(`ExtTreeSet`). Its operations are an instance of Iris-Lean's interface of sets (`LawfulSet`),
-whose notation (`∈ ⊆ ∪ \ ∅ {k} ##`) and lemmas the package uses, and freshness is Iris-Lean's
-`PredInfinite`; this file adds the set of all names and the facts that the interface lacks. -/
+`NSet α`, the sets of the masks and namespaces (of names) and of the domains (of cells), is the
+package's own type because its elements are of any type (a cell of the tower is a rank and a
+name) and its sets any predicate, such as the cells under a bound, where Iris-Lean's instances
+hold sets of positives (`CoPset`) or finite sets (`ExtTreeSet`). Its operations are an instance
+of Iris-Lean's interface of sets (`LawfulSet`), whose notation (`∈ ⊆ ∪ \ ∅ {k} ##`) and lemmas
+the package uses, and freshness is Iris-Lean's `PredInfinite`; this file adds the set of all
+elements, the full mask when its elements are names, and the facts that the interface lacks. -/
 
 @[expose] public section
 
 namespace NoStepIndex
 open Iris.Std
 
-/-- Sets of names, as predicates. A definition, not an abbreviation, so that the instance of the
-interface of sets is on this type alone and not on every predicate type. -/
+/-- Sets of names or of cells, as predicates. A definition, not an abbreviation, so that the
+instance of the interface of sets is on this type alone and not on every predicate type. -/
 def NSet (Nm : Type _) := Nm → Prop
 
 namespace NSet
@@ -37,7 +38,7 @@ instance instLawfulSet : LawfulSet (NSet Nm) Nm where
   mem_inter := .rfl
   mem_diff := .rfl
 
-/-- The set of all names. -/
+/-- The set of all elements: the full mask, when they are names. -/
 def univ : NSet Nm := fun _ => True
 
 theorem mem_univ (k : Nm) : k ∈ (univ : NSet Nm) :=
@@ -46,8 +47,8 @@ theorem mem_univ (k : Nm) : k ∈ (univ : NSet Nm) :=
 theorem subset_univ (S : NSet Nm) : S ⊆ univ :=
   fun k _ => mem_univ k
 
-/-- The set of all names of an infinite type is infinite: the freshness hypothesis of allocation
-in it. -/
+/-- The set of all elements of an infinite type is infinite: the freshness hypothesis of
+allocation in it. -/
 theorem predInfinite_univ [InfiniteType Nm] : PredInfinite (· ∈ (univ : NSet Nm)) :=
   PredInfinite.true
 

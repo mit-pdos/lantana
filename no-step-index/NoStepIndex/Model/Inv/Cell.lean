@@ -6,13 +6,15 @@ public import Iris.Algebra.Agree
 public import Iris.Algebra.Csum
 public import Iris.Algebra.Updates
 
-/-! # The registry cell of one invariant name
+/-! # The resource of one cell
 
-`Cell K`, the resource of one invariant name for any type `K` of labels: a one-shot label (pending,
-then a label agreed for ever) and two exclusive tokens, a disabled one and an enabled one. It is
-built from library algebras, so it is a discrete unital resource algebra by instance search; the
-laws here are all that the invariant library needs of a cell. A cell for every name makes the cells
-of a registry (`Model/Inv/Cells.lean`). -/
+`Cell K`, the resource of one cell of a registry for any type `K` of labels: a one-shot label
+(pending, then a label agreed for ever) and two exclusive tokens, a disabled one and an enabled
+one. The tower keeps the disabled token of a cell in that cell, and the enabled token of a name
+in the cell of that name at the rank zero (`Model/InvTower/Registry.lean`). It is built from
+library algebras, so it is a discrete unital resource algebra by instance search; the laws here
+are all that the invariant library needs of a cell. A cell for every name makes the cells of a
+rank (`Model/Inv/Cells.lean`). -/
 
 @[expose] public section
 
@@ -21,8 +23,8 @@ open Iris
 
 universe u
 
-/-- The registry cell of one invariant name with labels in `K`: a one-shot label, a disabled
-token and an enabled token. -/
+/-- The resource of one cell with labels in `K`: a one-shot label, a disabled token and an
+enabled token. -/
 abbrev Cell (K : Type u) : Type u :=
   Option (Csum (Excl Unit) (Agree (DiscreteO K))) × Option (Excl Unit) × Option (Excl Unit)
 
@@ -30,16 +32,16 @@ namespace Cell
 
 variable {K : Type u}
 
-/-- An unregistered name: the label is pending, and the disabled token is held. -/
+/-- An unregistered cell: the label is pending, and the disabled token is held. -/
 def fresh : Cell K := (some (.inl (.excl ())), some (.excl ()), none)
 
-/-- The name carries the label `c` (persistent). -/
+/-- The cell carries the label `c` (persistent). -/
 def tag (c : K) : Cell K := (some (.inr (toAgree ⟨c⟩)), none, none)
 
-/-- The disabled token of the name. -/
+/-- The disabled token of the cell. -/
 def dis : Cell K := (none, some (.excl ()), none)
 
-/-- The enabled token of the name. -/
+/-- The enabled token of a name, kept in a cell of that name. -/
 def en : Cell K := (none, none, some (.excl ()))
 
 instance (c : K) : ORA.CoreId (tag c) := ⟨rfl⟩
@@ -60,6 +62,8 @@ theorem not_tag_ord_unit (c : K) : ¬tag c ≼ₒ (ORA.unit : Cell K) :=
   fun h => Iris.Option.not_some_ord_none h.1
 
 theorem not_valid_fresh_op_tag (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
+
+theorem not_valid_fresh_op_fresh : ¬✓ (fresh • fresh : Cell K) := fun h => h.1
 
 theorem not_valid_dis_op_dis : ¬✓ (dis • dis : Cell K) := fun h => h.2.1
 
