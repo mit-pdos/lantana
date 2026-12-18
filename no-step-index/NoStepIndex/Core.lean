@@ -129,6 +129,10 @@ public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Lib.Lock
 public import NoStepIndex.HeapLang.Lib.SpinLock
 public import NoStepIndex.HeapLang.Lib.LandinsKnot
+public import NoStepIndex.HeapLang.Lib.TicketLock
+public import NoStepIndex.HeapLang.Lib.Counter
+public import NoStepIndex.HeapLang.Lib.Spawn
+public import NoStepIndex.HeapLang.Lib.Par
 
 /-! # The core
 
