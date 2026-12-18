@@ -63,7 +63,6 @@ theorem parClient_spec : {{ emp }} parClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }
   iintro %Φ - HΦ
   unfold parClient
   wp_apply newcounter_contrib_spec contribN with %γ %l ⟨#Hctx, Hγ⟩
-  · itrivial
   icases ccounter_split γ $$ Hγ with ⟨Hγ₁, Hγ₂⟩
   wp_pures
   wp_apply wp_par (fun _ => ↑(ccounter γ (Qp.half 1) 1)) (fun _ => ccounter γ (Qp.half 1) 1)

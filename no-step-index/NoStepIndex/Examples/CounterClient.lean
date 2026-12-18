@@ -49,7 +49,6 @@ theorem counterClient_spec :
   iintro %Φ - HΦ
   unfold counterClient
   wp_apply newcounter_mono_spec counterN with %l #Hc
-  · itrivial
   wp_pures
   wp_fork
   · -- The forked thread: add one.
