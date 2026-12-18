@@ -221,8 +221,6 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
       iframe
     imodintro
     wp_pures
-    isimp only [Int.natCast_inj, hxo, decide_false]
-    wp_pures
     iapply IH $$ Hissued HΦ
 
 /-- Taking the lock gives the token and the meaning of `R`. -/

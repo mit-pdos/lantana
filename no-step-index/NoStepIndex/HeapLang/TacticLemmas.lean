@@ -25,7 +25,7 @@ the context and leaves `Q` beside the rest (`tac_gwp_atomic`, `tac_twp_atomic`).
 `tac_gwp_bind`, `tac_gwp_bind_guarded`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`,
 `tac_gwp_atomic`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `gwp_fork_guarded`, `tac_twp_bind`,
 `tac_twp_pure`, `tac_twp_value`, `tac_twp_atomic`, `tac_twp_alloc`, `tac_twp_cmpXchg`,
-`pureExec_binop` -/
+`tac_pure_step`, `pureExec_binop` -/
 
 @[expose] public section
 
@@ -45,7 +45,8 @@ the rules are stated with `ofVal`, the form the notation `hl(...)` produces. The
 (`Iris/HeapLang/ProofMode.lean`), restated because that module also loads Iris-Lean's
 step-indexed weakest precondition; the attribute `wp_expr_simp` is Iris-Lean's, from its
 `Iris/HeapLang/Tactic.lean`. The set adds the evaluation of the binary operations on integer
-literals. -/
+literals, and the decision by `omega` of a comparison of integers that is not of literals
+(`wpDecideOmega`), which the programs that count by a natural number meet. -/
 
 namespace HeapLangSimp
 
@@ -118,14 +119,13 @@ end HeapLangSimp
 /-! The library lemmas of the set, which only the tactics read: those of the side conditions of the
 substitutions, which every β-step needs (`ne_eq`, `Binder.named.injEq` and the connectives, as
 Iris-Lean's set, and `eq_self_iff_true`); of the evaluation of a binary operation, which every step
-of one needs (`BinOp.evalInt`, `Option`); of the test of a conditional on a comparison (`decide`);
-and `Int.natCast_zero`, the literal of a count `((0 : Nat) : Int)`, which only the programs at a
-natural number need. -/
+of one needs (`BinOp.evalInt`, `Option`); and of the test of a conditional on a comparison
+(`decide`). -/
 
 attribute [wp_expr_simp] HeapLang.BinOp.evalInt Option.map_some Option.getD_some
   Option.map_eq_map _root_.decide_true _root_.decide_false _root_.ne_eq _root_.not_false_eq_true
   _root_.not_true_eq_false HeapLang.Binder.named.injEq _root_.or_true _root_.true_or
-  _root_.or_false _root_.false_or Int.natCast_zero _root_.eq_self_iff_true
+  _root_.or_false _root_.false_or _root_.eq_self_iff_true
 
 /-! The evaluations on literals, as simprocs of the set. -/
 
@@ -147,6 +147,33 @@ simproc [wp_expr_simp] wpReduceNe (((_ : Int) ≠ _)) := Int.reduceNe
 simproc [wp_expr_simp] wpReduceStringEq (((_ : String) = _)) := String.reduceEq
 /-- The equality of two applications of distinct constructors, false: Lean's `reduceCtorEq`. -/
 simproc [wp_expr_simp] wpReduceCtorEq ((_ = _)) := reduceCtorEq
+
+/-! The test of a comparison that is not of literals, decided from the context. -/
+
+open Lean Meta Elab.Tactic.Omega in
+/-- The test `decide p` of a comparison `p` of integers (`=`, `≤`, `<`, those of `BinOp.evalInt`)
+that the simprocs of the literals leave, as `((k + 1 : Nat) : Int) = 0` in a program that counts
+by a natural number, decided by `omega` from the facts of the context: `true` when it proves `p`,
+`false` when it proves `¬ p`. It leaves any other test at once, and a comparison that `omega`
+decides neither way. -/
+simproc [wp_expr_simp] wpDecideOmega (decide _) := fun e => do
+  let_expr Decidable.decide p inst := e | return .continue
+  let comparison := match_expr p with
+    | Eq α _ _ => α.isConstOf ``Int
+    | LE.le α _ _ _ => α.isConstOf ``Int
+    | LT.lt α _ _ _ => α.isConstOf ``Int
+    | _ => false
+  unless comparison && !p.hasMVar do return .continue
+  let byOmega (q : Expr) : MetaM (Option Expr) := observing? do
+    let g ← mkFreshExprMVar q
+    let some g' ← g.mvarId!.falseOrByContra | failure
+    g'.withContext do omega (← getLocalHyps).toList g'
+    mkAuxTheorem q (← instantiateMVars g) (zetaDelta := true)
+  if let some h ← byOmega p then
+    return .done { expr := mkConst ``true, proof? := mkApp3 (mkConst ``decide_eq_true) p inst h }
+  if let some h ← byOmega (mkNot p) then
+    return .done { expr := mkConst ``false, proof? := mkApp3 (mkConst ``decide_eq_false) p inst h }
+  return .continue
 
 /-- A rewriting of the expression of a goal, of any weakest precondition `W`. -/
 theorem tac_wp_expr_eq {PROP : Type _} [BI PROP] {Δ : PROP} (W : Exp → PROP) {e e' : Exp}
@@ -170,6 +197,14 @@ instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
     obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.1 h
     have := (HeapLang.instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
     simpa [hv'] using this
+
+/-- A pure step of one step at the evaluation context `K`, at its reduct written as `e'`: the lemma
+of the tactic `pure_step`, whose `e'` is the reduct simplified. -/
+theorem tac_pure_step (K : List ECtxItem) {e₁ e₂ e' : Exp} {φ : Prop} (hp : PureExec φ 1 e₁ e₂)
+    (hφ : φ) (heq : fill K e₂ = e') : fill K e₁ -ᵖ-> e' := by
+  subst heq
+  haveI := EctxLanguage.instContextFill (Expr := Exp) K
+  exact PureExec.one_step (hp := Language.pureExec_fill (fill (Expr := Exp) K) hp) hφ
 
 /-- The first step of a call `f v₁ v₂` of a function of two arguments is the β-step of `f v₁`, at
 the evaluation context of the second argument. -/

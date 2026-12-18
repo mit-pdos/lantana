@@ -652,11 +652,7 @@ trace: S : Sig
 f : Val
 G : S.Know
 x✝ : S.Generated G
-⊢ known(Knot.runs f) ⊢
-    WP
-      (Exp.subst hl_binder(x) hl_val(#HeapLang.BaseLit.unit)
-        (Exp.subst hl_binder(_) (hl_val(λ x, v(&f) x)) hl(v(&f) x))) @
-      G ; ⊤ {{ v, True }}
+⊢ known(Knot.runs f) ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
 ---
 trace: S : Sig
 f : Val
@@ -680,7 +676,6 @@ example (f : Val) :
   trace_state
   iintro Hf
   ihave Hc := Sig.known_le (G := G) _ $$ Hf
-  wp_expr_simp
   trace_state
   wp_apply Sig.known_wp $$ Hc
   trace_state

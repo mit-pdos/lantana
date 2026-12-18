@@ -7,20 +7,22 @@ public import NoStepIndex.HeapLang.HeapLang
 The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: one example per
 tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
-the empty `r`) and the total `twp`: pure steps, the heap, binding and the application of a
-specification, coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
-update and at an atomic expression. At a value the tactics leave the postcondition under the masked
-update of the goal's mask, as Iris's do, and the proof mode goes through that update: `iapply HΦ`,
-`iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the empty `r` and an
-application leave the continuation at the hypotheses `g g`, where the coinduction hypothesis is
-usable. The refusals of the tactics are in `ProofModeErrors.lean`. -/
+the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
+`omega` from the context), the heap, binding and the application of a specification (with its
+side conditions and instances after the rule is applied), the first step of a claim
+(`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
+update and at an atomic expression. At a value the tactics leave the postcondition under
+the masked update of the goal's mask, as Iris's do, and the proof mode goes through that update:
+`iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the
+empty `r` and an application leave the continuation at the hypotheses `g g`, where the coinduction
+hypothesis is usable. The refusals of the tactics are in `ProofModeErrors.lean`. -/
 
 @[expose] public section
 
 namespace NoStepIndex
 namespace Basics.ProofMode
 open Iris BI Iris.ProofMode
-open Iris.ProgramLogic
+open Iris.ProgramLogic Iris.ProgramLogic.Language.Notation
 open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open Ordinals (Ordinal)
@@ -114,6 +116,28 @@ example : ⊢ gwp β d J r g E hl((λ x, x) #7) (fun v => iprop(⌜v = hl_val(#7
   wp_lam
   ipureintro
   rfl
+
+/-- A test that is not of literals, decided by `omega` from the context: the test of a count
+`((k + 1 : Nat) : Int) = 0`, and an order from a hypothesis. -/
+example (k : Nat) (x : Int) (hx : 7 ≤ x) (Φ : Val → iProp B GF) :
+    Φ hl_val(#x) ⊢
+      twp β d E hl(if #(((k + 1 : Nat) : Int)) = #0 then #0 else if #x < #5 then #0 else #x) Φ := by
+  iintro HΦ
+  wp_pures
+  iexact HΦ
+
+/-- A test that the context does not decide stays; after a case split, `wp_expr_simp` decides
+it. -/
+example (x : Int) (Φ : Val → iProp B GF) (H₀ : ⊢ Φ hl_val(#0)) (H₁ : ⊢ Φ hl_val(#x)) :
+    ⊢ twp β d E hl(if #x = #0 then #0 else #x) Φ := by
+  wp_pures
+  by_cases hx : x = 0
+  · wp_expr_simp
+    wp_pures
+    iapply H₀
+  · wp_expr_simp
+    wp_pures
+    iapply H₁
 
 /-- `wp_value` at a value: the postcondition under the masked update of the mask. -/
 example (Φ : Val → iProp B GF) (v : Val) : Φ v ⊢ gwp β d J r g E (ToVal.ofVal v : Exp) Φ := by
@@ -397,6 +421,69 @@ example (P Q : iProp B GF) (Φ : Val → iProp B GF) :
   iintro H₁ H₂
   wp_pures
   iapply HΦ $$ H₁ H₂
+
+/-- A rule of the shape of the run of a known claim (`Sig.known_wp`): a weakest precondition at
+the mask `E` whose postcondition `p` has a pure meaning `φ`, given by an instance, runs at every
+larger mask, the inclusion closed by `solve_ndisj`. The instance is left pending by the elaborator,
+before the binders that follow it. -/
+theorem gwp_mask_mono_pure {E E' : NSet Name} {e : Exp} {p : Val → iProp B GF} {φ : Val → Prop}
+    [∀ v, IntoPure (p v) (φ v)] {Φ : Val → iProp B GF} (hE : E ⊆ E' := by solve_ndisj) :
+    ⊢ gwp β d J r g E e p -∗ (∀ v, ⌜φ v⌝ -∗ Φ v) -∗ gwp β d J r g E' e Φ := by
+  iintro Hwp HΦ
+  iapply gwp_mask_mono hE
+  iapply gwp_wand
+  isplitl [Hwp]
+  · iexact Hwp
+  · iintro %v Hp
+    icases Hp with %h
+    iapply HΦ
+    ipureintro
+    exact h
+
+/-- `wp_apply` of the rule at a premise from a hypothesis: its mask and postcondition are found
+from the hypothesis, then the instance and the inclusion, and no goal is left. -/
+example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF) :
+    gwp β d J r g ↑N hl(!#l) (fun v => iprop(⌜v = hl_val(#1)⌝)) ∗
+      (∀ v, ⌜v = hl_val(#1)⌝ -∗ Φ v) ⊢ gwp β d J r g E hl(!#l) Φ := by
+  iintro ⟨Hc, HΦ⟩
+  wp_apply gwp_mask_mono_pure $$ Hc HΦ
+
+/-- `wp_apply` of the rule at a premise left as a goal: the premise is the first goal, whose proof
+finds its mask and postcondition, and the instance and the inclusion, which wait for them, are the
+last goals. -/
+example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF)
+    (hc : ⊢ gwp β d J r g ↑N hl(!#l) (fun v => iprop(⌜v = hl_val(#1)⌝))) :
+    (∀ v, ⌜v = hl_val(#1)⌝ -∗ Φ v) ⊢ gwp β d J r g E hl(!#l) Φ := by
+  iintro HΦ
+  wp_apply gwp_mask_mono_pure $$ [] HΦ
+  · iapply hc
+  · exact fun _ => inferInstance
+  · solve_ndisj
+
+/-! ## The pure step of a claim: `pure_step` -/
+
+/-- A rule whose premise is at the reduct of a pure step that `pure_step` finds, as the
+introduction of a claim by its first step (`Sig.known_intro_pure_step`). -/
+theorem gwp_pure_step_reduct {e e' : Exp} {P : iProp B GF} {Φ : Val → iProp B GF}
+    (h : P ⊢ gwp β d J g g E e' Φ) (hstep : e -ᵖ-> e' := by pure_step) :
+    P ⊢ gwp β d J r g E e Φ :=
+  h.trans (gwp_pure_step hstep)
+
+/-- `pure_step` takes the β-step of a named function, which stays folded, and gives the reduct
+with the substitution computed, as `wp_rec` leaves it. -/
+example (P : iProp B GF) (Φ : Val → iProp B GF) (h : P ⊢ gwp β d J g g E hl(#41 + #1) Φ) :
+    P ⊢ gwp β d J r g E hl(v(&succ) #41) Φ := by
+  refine gwp_pure_step_reduct ?_
+  guard_target =ₛ P ⊢ gwp β d J g g E hl(#41 + #1) Φ
+  exact h
+
+/-- `pure_step` finds the step under an evaluation context, and gives the reduct in the form that
+`wp_pure` leaves. -/
+example (P : iProp B GF) (Φ : Val → iProp B GF) (h : P ⊢ gwp β d J g g E hl(#3 + #3) Φ) :
+    P ⊢ gwp β d J r g E hl((#1 + #2) + #3) Φ := by
+  refine gwp_pure_step_reduct ?_
+  guard_target =ₛ P ⊢ gwp β d J g g E hl(#3 + #3) Φ
+  exact h
 
 /-! ## Coinduction -/
 

@@ -84,7 +84,6 @@ theorem landinsKnot_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v).Mean
     refine .trans ?_ (Sig.known_le _)
     refine Sig.known_intro_pure_step fun G _ => ?_
     iintro #Hinv
-    wp_expr_simp
     wp_bind (!_)
     iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
     wp_load

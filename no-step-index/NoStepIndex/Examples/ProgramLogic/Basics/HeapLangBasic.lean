@@ -118,15 +118,12 @@ theorem countdown_twp (n : Nat) (l : Loc) :
     wp_pures
     iexact Hl
   | succ k ih =>
-    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
     have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
     iintro Hl
     wp_rec
     wp_bind
     iapply twp_load $$ Hl
     iintro Hl
-    wp_pures
-    isimp only [htest]
     wp_pures
     isimp only [hdec]
     wp_bind

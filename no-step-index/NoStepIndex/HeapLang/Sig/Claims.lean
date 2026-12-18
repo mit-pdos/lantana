@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Sig.Adequacy
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # The standard claims of a signature
 
@@ -25,7 +26,7 @@ The rules a user applies to them are stated with what the codes mean as the user
 - a call claim is known if its program takes a pure step into a weakest precondition at every
   generated knowledge `G` (`Sig.known_intro_pure_step`), where the claims of `G` run, the claim
   itself among them for a program that stores itself (`Sig.known_cofix_pure_step`); the step is
-  found by `pure_step`;
+  found by the tactic `pure_step` (`HeapLang/Tactics.lean`);
 - a known total call claim gives its total weakest precondition at what is known
   (`Sig.known_twp`), and is known from it at every generated knowledge at which the total call
   claims of smaller measures run (`Sig.known_of_twp`).
@@ -38,8 +39,7 @@ the callback that stores itself in `Examples/Sig/Knot.lean`, Landin's knot in
 
 ## Main statements
 `Sig.callClaim`, `Sig.totalCallClaim`, `Sig.storedUpdateClaim`, `Sig.known_le`, `Sig.known_wp`,
-`Sig.known_intro_pure_step`, `Sig.known_cofix_pure_step`, `Sig.known_twp`, `Sig.known_of_twp`,
-the tactic `pure_step` -/
+`Sig.known_intro_pure_step`, `Sig.known_cofix_pure_step`, `Sig.known_twp`, `Sig.known_of_twp` -/
 
 @[expose] public noncomputable section
 
@@ -72,48 +72,6 @@ abbrev storedUpdateClaim (E₁ E₂ : NSet Name) (p : S.Code) : S.Claim :=
   Claim.inject (Code.storedUpdateClaim E₁ E₂ p)
 
 end Words
-
-/-! ## The pure step of a claim -/
-
-public meta section
-open Lean Elab Tactic Meta Qq
-open ToVal (ofVal)
-
-/-- The β-step of a call `f a` whose function unfolds to a recursive function, `f` kept folded in
-the reduct, as `wp_rec` takes it: the reduct and the instance of `PureExec` of the step. -/
-def betaStep? (e₁ : Q(Exp)) : MetaM (Option ((e₂ : Q(Exp)) × Q(PureExec True 1 $e₁ $e₂))) := do
-  let ~q(Exp.app (ofVal $f) (ofVal $a)) := e₁ | return none
-  let f' : Q(Val) ← whnf f
-  let ~q(Val.rec_ $fb $xb $body) := f' | return none
-  have : $f' =Q $f := ⟨⟩
-  return some ⟨q(Exp.subst $xb $a (Exp.subst $fb $f $body)), q(Iris.HeapLang.instPureExecBeta)⟩
-
-/-- `pure_step`: close a goal `e -ᵖ-> e'` whose reduct `e'` may be to be found, the first step of
-the program of a claim. At a call `f v` whose function unfolds to a recursive function it is the
-β-step, with `f` kept folded in the reduct, as `wp_rec` takes it; otherwise the one step of an
-instance of `PureExec`, as `wp_pure` finds it, its side condition closed by `trivial`. -/
-elab "pure_step" : tactic => do
-  let goal ← getMainGoal
-  let tgt := (← instantiateMVars (← goal.getType)).consumeMData
-  unless tgt.isAppOf ``Language.PurePrimStep && tgt.getAppNumArgs ≥ 2 do
-    throwError "pure_step: the goal is not a pure step{indentExpr tgt}"
-  let e₁ : Q(Exp) := tgt.getArg! (tgt.getAppNumArgs - 2)
-  let e₂ := tgt.getArg! (tgt.getAppNumArgs - 1)
-  let inst? ← goal.withContext do
-    if let some ⟨e₂', inst⟩ ← betaStep? e₁ then
-      if ← isDefEq e₂ e₂' then return some inst
-    let φ ← mkFreshExprMVar (mkSort .zero)
-    let n ← mkFreshExprMVar (mkConst ``Nat)
-    let e₂' ← mkFreshExprMVar (mkConst ``Exp)
-    let some (inst, _) ← Iris.ProofMode.synthInstance? (← mkAppM ``PureExec #[φ, n, e₁, e₂'])
-      | return none
-    unless ← isDefEq n (mkNatLit 1) <&&> isDefEq e₂ e₂' do return none
-    return some inst
-  let some inst := inst? | throwError "pure_step: no pure step of{indentExpr e₁}"
-  let inst ← goal.withContext (Term.exprToSyntax inst)
-  evalTactic (← `(tactic| exact PureExec.one_step (hp := $inst) (by trivial)))
-
-end
 
 /-! ## The rules, with what the codes mean -/
 

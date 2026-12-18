@@ -137,7 +137,6 @@ theorem known_idle : ⊢ known(runs (S := S) idle) := by
 theorem known_alloc : ⊢ known(runs (S := S) alloc) := by
   refine Sig.known_intro_pure_step fun _ _ => ?_
   iintro -
-  wp_expr_simp
   wp_alloc _ with _
   itrivial
 
