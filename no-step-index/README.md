@@ -2,12 +2,13 @@
 
 A higher-order concurrent separation logic with invariants, higher-order ghost state and a
 program logic, built with no step index and no later modality, in Lean 4. It rests on two
-foundations that do not depend on each other, stratification and consistent knowledge, which
-meet in one theorem; above their combination, an open formula language, to which libraries add
-ways of building an assertion and kinds of claims, holds the contracts that libraries verified
-apart share. The program logic is general in the language, and HeapLang is its instance. The
-logic proves safety, and termination with the total weakest precondition; it has no fairness and
-no liveness.
+foundations, stratification and consistent knowledge, each a theory of its own in the model,
+where neither imports the other (rule R6 of `scripts/check-layers.py`); they meet in one theorem,
+and the program logic uses both. Above their combination, an open formula language, to which
+libraries add ways of building an assertion and kinds of claims, holds the contracts that
+libraries verified apart share. The program logic is general in the language, and HeapLang is its
+instance. The logic proves safety, and termination with the total weakest precondition; it has no
+fairness and no liveness.
 The package is separate from Lantana. It uses Transfinite Iris-Lean, at the revision Lantana pins,
 for its resource algebras, the `BI` interface, the proof mode and the definition of a language,
 and none of its step-indexed models. It has no `sorry` and no axiom beyond `propext`,
@@ -25,14 +26,17 @@ it, one that cannot tell apart two worlds that agree below the rank (`Fits`, `st
 Storage is exact: two saved propositions under one ghost name are equal (`savedProp_agree`), and
 an invariant opens to its body, with no later (`invAt_acc`, `invP_acc`).
 
-**Invariants, masks and bounds** (§2, "Cells, names and bounds in the tower"). An invariant is
-registered at a cell, a rank and a name. A mask and a namespace are sets of names, and a name
-guards its cell at every rank, so two invariants open at once have disjoint namespaces, as in
-Iris. A statement is under a bound, a rank or the top `⊤`: the rules of invariants ask that the
-bound contain the rank of the invariant (`RankIn`), which instance search finds and which holds
-under the top, so a closed proof writes no rank. Only what is stored in an invariant names a rank:
-a masked update under the top fits at no rank (`not_fits_fupd_top`), and what is stated under a
-rank is used under every bound that contains it (`fupd_mono_bound`, `gwp_mono_bound`).
+**Invariants, masks and bounds** (§2). Invariants are a library over the tower and its ghost
+state (`Model/Inv/`), as Iris-Lean's are over `IProp GF`: plain definitions in the logic of the
+tower, and one class, `InvIn`, that a world has the ghost state of invariants. An invariant has a
+rank and a name in its namespace. A mask and a namespace are sets of names, and opening an
+invariant takes the enabled token of its name, whatever its rank, so two invariants open at once
+have disjoint namespaces, as in Iris. A statement is under a bound, a rank or the top `⊤`:
+`fupd β d E₁ E₂ P`, `pwp β d J ⊥ E e Φ`. The rules of invariants ask that the bound contain the
+rank of the invariant (`RankIn`), which instance search finds and which holds under the top, so a
+closed proof writes no rank. Only what is stored in an invariant names a rank: a masked update
+under the top fits at no rank (`not_fits_fupd_top`), and what is stated under a rank is used under
+every bound that contains it (`fupd_mono_bound`, `gwp_mono_bound`).
 
 **Consistent knowledge** says what a proposition means that refers to itself (§3). A *validity* is
 a map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
@@ -87,17 +91,17 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   closing theorem, simulation (`GPaco.lean`).
 - `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership
   through a component and under a name, soundness.
-- `Model/Inv/`: sets (`NSet.lean`), of names for masks and of cells for domains, invariants over
-  an abstract registry, the masked update and its soundness, the extension of a domain and a
-  decoder (`FUpdLe.lean`).
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
-  inference.
+  inference, fixed points that stay at their rank.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
   family of labels and its interpretation, native labels as a capability, `NativeOnly`,
   `WithNative`), saved propositions.
-- `Model/InvTower/`: invariants in the tower: bounds and the cells under them (`Bound.lean`), the
-  registry as ghost state, with the enabled tokens at the rank zero, what fits under the bound of
-  a rank and a decoder that fits below one, the invariant at a label and at a native label.
+- `Model/Inv/`: invariants, a library over the tower and its ghost state: names, masks, cells and
+  bounds (`Bound.lean`), the resource algebra of the cells, the ghost state of invariants, with
+  the enabled tokens at the rank zero, and world satisfaction (`WSat.lean`), the masked update
+  under a bound, what fits under the bound of a rank, the invariant at a label and at a native
+  label (`Invariants.lean`), a larger bound and another decoder (`FUpdLe.lean`), soundness, and
+  what fits at no rank (`Limits.lean`).
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
   a well-founded order (`Strata.lean`); the monotone case and a measure; the predicates of a
   knowledge that move along a polarity (`Polarity.lean`).
@@ -107,15 +111,14 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   the one knowledge of a theory (`Theory.lean`), the signature and the theory of one fragment
   alone (`Single.lean`), codes, the connectives and type codes, invariants and the fragment of
   their handles, replacement at the claims of one fragment, and the level above.
-- `ProgramLogic/WeakestPre/`: the weakest precondition over any language against a call
-  specification, the rule of a call and the closing of a call specification, simulation and the
-  extensions of the domain and the decoder (`Simulation.lean`), linking with a hidden library
-  (`Link.lean`), adequacy, the total weakest precondition and its adequacy
-  (`TotalWeakestPre.lean`, `TotalAdequacy.lean`).
-- `ProgramLogic/Ranks/`: the weakest precondition under a bound, and where it fits.
+- `ProgramLogic/WeakestPre/`: the weakest precondition in the tower, over any language, under a
+  bound and against a call specification, the rule of a call and the closing of a call
+  specification, simulation, a larger bound and another decoder (`Simulation.lean`), linking with
+  a hidden library (`Link.lean`), adequacy, the total weakest precondition and its adequacy
+  (`TotalWeakestPre.lean`, `TotalAdequacy.lean`), and what fits under a rank (`Fits.lean`).
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
-  replacement at a family of claims; total claims.
-- `ProgramLogic/Combined/`: claims in the tower.
+  replacement at a family of claims; total claims; claims at a rank, which fit there
+  (`AtRank.lean`).
 - `ProgramLogic/Formula/`: the library of the calls, the claims about programs (`Calls.lean`):
   its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
   rules; the calls alone, their theory and the calls as a family of claims (`CallsAlone.lean`),
@@ -129,16 +132,17 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy
   from the empty heap (`Adequacy.lean`); `HeapLang.lean` imports them.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
-  `Examples/Model/`: the limits of a logic with no step index, of a decoder fixed in advance and
-  of the floor of a handle, the foundations in the model, ghost state and families of labels,
-  invariants over any registry and in the tower, the registry on a flat world (`Inv/Flat.lean`),
-  knowledge along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`), the limit
-  rank ω of the ordinals and rank inference, and the formula layer at small worlds: the stored
-  updates and a third party's library of claims beside them (`Formula/`).
+  `Examples/Model/`: the limits of a logic with no step index, of the diagonal of a decoder and
+  of the floor of a handle, each foundation alone in the model and then both (`Foundations/`),
+  ghost state and families of labels, invariants in the proof mode (`Inv/Tower.lean`), knowledge
+  along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`), the limit rank ω of
+  the ordinals and rank inference, and the formula layer at small worlds: the stored updates and
+  a third party's library of claims beside them (`Formula/`).
   `Examples/ProgramLogic/`: `Basics/` (HeapLang, a weakest precondition inside an invariant, a
   limit rank, the shape of a back edge right after a return, a higher-order call specification, a
   library the client does not see),
-  `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
+  `Foundations/` (one callback that stores itself, proved once by consistent knowledge and closed
+  in the tower),
   `Knowledge/` (claims about stored programs, with no formula language: against an
   ambient call specification, a lower library taken into the family above it, parts that call
   each other, and the limits of linking), `Formula/` (the world of the calls, its formulas as
@@ -157,8 +161,8 @@ The gate checks every declaration of the package for axioms (step 6 of "How to c
 theorem states what a part of the package establishes, for a reader who does not read its
 proofs: a law of a foundation, a rule that the clients of a part build on, the point where two
 parts meet, or the witness of a stated limit. For the reader, `scripts/Axioms.lean` counts two
-lists, which that check covers like every other declaration: the 35 closed theorems, the
-statements about executions, and the 75 main theorems below; the gate compares the second list
+lists, which that check covers like every other declaration: the 31 closed theorems, the
+statements about executions, and the 74 main theorems below; the gate compares the second list
 with this section.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
@@ -178,22 +182,19 @@ Ghost state, labels and saved propositions, in `Model/Ghost/`:
 - `savedProp_agree`: two saved propositions under one ghost name are equal.
 - `savedPred_agree`: two saved predicates under one ghost name are equal.
 
-Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants.lean`:
+Invariants and masked updates under a bound, in `Model/Inv/`, and the heap, in
+`Lib/Heap/HeapTower.lean`:
 
 - `fupd_pure_keep`: a pure fact proved under a masked update from a resource is proved with the
-  resource kept, with no property of the model.
-- `inv_alloc_open`: an invariant allocated open: its handle at once, at the mask without its
-  namespace, and its body only when it is closed.
-
-Invariants, in the tower and on a flat world, in `Model/InvTower/` and
-`Examples/Model/Inv/Flat.lean`, and the heap, in `Lib/Heap/HeapTower.lean`:
-
-- `instRegistry`: the registry of the tower, at any family of labels; a cell of rank r holds a
-  label of rank r, and a name guards its cell at every rank.
-- `fupd_soundness`: a pure fact under a masked update at the full mask from the ownership of a
-  valid base is true.
-- `fits_fupd`: a masked update under the bound of b, at every mask, of what fits at b fits at b.
-- `Inv.Flat.instRegistry`: the registry of the flat world, with no ranks.
+  resource kept, by cases on the fact.
+- `invAt_alloc_open`: an invariant allocated open, under every bound that contains its rank: its
+  handle at once, at the mask without its namespace, and its body only when it is closed.
+- `fupd_soundness`: a pure fact under a masked update under a bound, at the full mask, from the
+  ownership of a valid base is true.
+- `fits_fupd`: a masked update under the bound of the rank b, at every mask, of what fits at b
+  fits at b.
+- `not_fits_fupd_top`: a masked update under the top, to the false proposition, fits at no rank,
+  so what is stored in an invariant is stated under a rank.
 - `instHeapG`: the heap of the tower, a component of the base.
 
 What is known, at a cut, its characterization, along a well-founded order, in
@@ -236,7 +237,7 @@ library that the client does not see, in `ProgramLogic/WeakestPre/Simulation.lea
   call specification whose calls take their step there from persistent handles, when the ambient
   calls keep the handles above those names.
 - `CallSpec.pwp_link`: a client verified against the specification of a library is linked with
-  it, over the same domain and at its mask enlarged by the names of the library, without seeing
+  it, under the same bound and at its mask enlarged by the names of the library, without seeing
   its persistent handles or its invariants.
 
 The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
@@ -246,7 +247,7 @@ The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
   masked update.
 - `Claims.known_cofix_map`: coinduction over a family mapped into the claims: parts whose claims
   run each other are known together.
-- `Claims.valid_of_fupdLe`: a first step over a domain and decoder that those of the knowledge
+- `Claims.valid_of_fupdLe`: a first step under a bound and decoder that those of the knowledge
   extend, whose calls are calls of the ambient specification or runs of claims from their
   validity, gives the validity of a claim.
 
@@ -256,9 +257,9 @@ knowledge in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 
 - `Claims.known_of_plain`: the plain weakest precondition at every generated knowledge gives the
   known claim.
-- `Claims.known_of_fupdLe`: so does a weakest precondition over a domain and decoder that those of
+- `Claims.known_of_fupdLe`: so does a weakest precondition under a bound and decoder that those of
   every generated knowledge extend.
-- `Claims.plain_known_of_fupdLe`: where the domain and decoder of every generated knowledge extend
+- `Claims.plain_known_of_fupdLe`: where the bound and decoder of every generated knowledge extend
   those of what is known, the plain weakest precondition at what is known is the known claim.
 - `Claims.mixed_intro`: a wand between known claims, from the validity of its output at every
   generated knowledge.
@@ -287,7 +288,7 @@ The formula layer, in `Model/Formula/`, and the stored updates, in `Lib/Update.l
   is known fits there.
 - `Formula.Theory.restrictLocal_known`: in a signature with one slot, what is known, restricted
   to the local claims, is what the installed validity knows on the local claims.
-- `Formula.Level.Above.fupdLe`: the domain and decoder of a level above a level at a knowledge,
+- `Formula.Level.Above.fupdLe`: the bound and decoder of a level above a level at a knowledge,
   which reads the formulas of the ranks below as the lower level reads them there, extend at every
   knowledge those of the lower level at that knowledge.
 - `Formula.Code.handle_acc`: the invariant of a code opens to its meaning at every knowledge.
@@ -336,16 +337,16 @@ The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/Prog
 - `Formula.PlainNotKnownTask.ne_plain`: in the formula world, no knowledge equals at the call
   claims its plain weakest preconditions.
 - `Formula.PlainNotKnownTask.ne_valid`: in the formula world, no knowledge equals its validity.
-- `Formula.NoSameRankImport.not_fupdLe_top`: no import within one rank: the domain and decoder at
+- `Formula.NoSameRankImport.not_fupdLe_top`: no import within one rank: the bound and decoder at
   the top knowledge do not extend those at what is known.
 - `Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`: two formulas that read alike have
-  distinct registry tags.
+  distinct tags.
 
 The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 
 - `Knowledge.UnguardedImport.not_unguarded`: without the guard, the import of a weakest
-  precondition whose first step may already run the licence is unsound, at every domain and
-  decoder: a library and its callback would prove a stuck call safe.
+  precondition whose first step may already run the licence is unsound, under every bound and at
+  every decoder: a library and its callback would prove a stuck call safe.
 - `Knowledge.LinkingLimit.not_licence_le`: a licence that is closed need not be included in the
   runs of the known claims at the top knowledge.
 
@@ -368,9 +369,9 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
    program logic, the model and the program logic no library of `Lib/`, the program logic no
    object language, each directory imports exactly its row of the table, `Model/Knowledge/`
    assumes no monotonicity outside its monotone case and the comparison of a monotone map with
-   the envelope (`le_env_of_monotone`), the two foundations stay apart, the root files import
-   every module, and every file is a module of the form of "Conventions", with its module
-   docstring and no line over 100 characters;
+   the envelope (`le_env_of_monotone`), the two foundations stay apart in the model, the root
+   files import every module, and every file is a module of the form of "Conventions", with its
+   module docstring and no line over 100 characters;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the four documents of "Where to read" exists (the names of
    the environment are dumped by `scripts/AllNames.lean`);
