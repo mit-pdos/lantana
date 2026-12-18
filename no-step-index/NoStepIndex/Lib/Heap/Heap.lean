@@ -14,9 +14,9 @@ base (`heapInterp`, `pointsToFrac`, `pointsTo`), so every law is a law of the al
 validity, agreement, split and combine, update and allocation. The points-to assertion is
 fractional; only the whole one, at the fraction `1`, writes the location and is obtained by
 allocation. Everything lives in the base, so it fits at every rank and has the rank `Rank.zero`.
-The last section gives the initial resources of a run: a valid base that owns the heap
-interpretation of `σ` and the points-to assertions of a list of locations (`ownBase_heapInit`,
-`exists_heap_init`). -/
+The sections on initial resources give those of a run: a valid base that owns the heap
+interpretation of `σ` and the points-to assertions of a list of distinct locations at their
+contents in `σ` (`heapInit`, `ownBase_heapInit`, `exists_heap_init`). -/
 
 @[expose] public noncomputable section
 
@@ -33,10 +33,12 @@ abbrev Heap (Loc Val : Type _) := Loc → Option Val
 def Heap.set {Loc Val : Type _} (σ : Heap Loc Val) (l : Loc) (o : Option Val) : Heap Loc Val :=
   open Classical in fun l' => if l' = l then o else σ l'
 
+/-- The replaced location holds `o`. -/
 theorem Heap.set_self {Loc Val : Type _} (σ : Heap Loc Val) (l : Loc) (o : Option Val) :
     σ.set l o l = o := by
   simp [Heap.set]
 
+/-- The other locations keep their contents. -/
 theorem Heap.set_of_ne {Loc Val : Type _} (σ : Heap Loc Val) {l l' : Loc} (o : Option Val)
     (h : l' ≠ l) : σ.set l o l' = σ l' := by
   simp [Heap.set, h]
@@ -91,16 +93,16 @@ variable {σ : Heap Loc Val} {l l' : Loc} {q q₁ q₂ : Qp} {v v' : Val}
 
 /-- Lookup: any fraction of a location reads its content in the heap. -/
 theorem pointsToFrac_lookup :
-    heapInterp σ ∗ pointsToFrac l q v ⊢ (iprop(⌜σ l = some v⌝) : iProp B GF) :=
+    heapInterp σ ∗ pointsToFrac l q v ⊢ (⌜σ l = some v⌝ : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.lookup_of_valid_auth_op_fragFrac
 
 /-- A fraction of a location is valid (at most `1`). -/
-theorem pointsToFrac_valid : pointsToFrac l q v ⊢ (iprop(⌜✓ q⌝) : iProp B GF) :=
+theorem pointsToFrac_valid : pointsToFrac l q v ⊢ (⌜✓ q⌝ : iProp B GF) :=
   ownOf_valid.trans <| pure_mono HeapCam.fragFrac_valid_iff.mp
 
 /-- Two fractions of one location agree on its content. -/
 theorem pointsToFrac_agree :
-    pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v' ⊢ (iprop(⌜v = v'⌝) : iProp B GF) :=
+    pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v' ⊢ (⌜v = v'⌝ : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
 
 /-- Fractions of one location with one content split and combine. -/
@@ -112,43 +114,49 @@ theorem pointsToFrac_add :
 /-- Update: the whole of a location writes it. -/
 theorem heap_update (v' : Val) :
     heapInterp σ ∗ pointsTo l v ⊢
-      (iprop(|==> (heapInterp (σ.set l (some v')) ∗ pointsTo l v')) : iProp B GF) :=
+      (|==> (heapInterp (σ.set l (some v')) ∗ pointsTo l v') : iProp B GF) :=
   ownOf_op.2.trans <| (ownOf_update (HeapCam.auth_op_frag_update (Heap.set_self σ l _)
     fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
 
 /-- Allocation: an unallocated location is allocated, with the whole of it. -/
 theorem heap_alloc (v : Val) (hσ : σ l = none) :
-    heapInterp σ ⊢ (iprop(|==> (heapInterp (σ.set l (some v)) ∗ pointsTo l v)) : iProp B GF) :=
+    heapInterp σ ⊢ (|==> (heapInterp (σ.set l (some v)) ∗ pointsTo l v) : iProp B GF) :=
   (ownOf_update (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _)
     fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
 
-theorem pointsTo_lookup : heapInterp σ ∗ pointsTo l v ⊢ (iprop(⌜σ l = some v⌝) : iProp B GF) :=
+/-- Lookup with the whole of a location. -/
+theorem pointsTo_lookup : heapInterp σ ∗ pointsTo l v ⊢ (⌜σ l = some v⌝ : iProp B GF) :=
   pointsToFrac_lookup
 
+/-- Two fractions of one location sum to at most `1` and agree on its content. -/
 theorem pointsToFrac_valid_2 :
     pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v' ⊢
-      (iprop(⌜✓ (q₁ + q₂) ∧ v = v'⌝) : iProp B GF) := by
+      (⌜✓ (q₁ + q₂) ∧ v = v'⌝ : iProp B GF) := by
   refine (and_intro pointsToFrac_agree .rfl).trans (pure_elim_left fun e => ?_)
   subst e
   exact pointsToFrac_add.2.trans <| pointsToFrac_valid.trans <| pure_mono fun h => ⟨h, rfl⟩
 
+/-- Two fractions of one location combine into their sum, and agree on its content. -/
 theorem pointsToFrac_combine :
     pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v' ⊢
-      (iprop(pointsToFrac l (q₁ + q₂) v ∗ ⌜v = v'⌝) : iProp B GF) := by
+      (pointsToFrac l (q₁ + q₂) v ∗ ⌜v = v'⌝ : iProp B GF) := by
   refine (and_intro pointsToFrac_agree .rfl).trans (pure_elim_left fun e => ?_)
   subst e
   exact pointsToFrac_add.2.trans (sep_emp.2.trans (sep_mono_right (pure_intro rfl)))
 
+/-- The whole of a location excludes every other fraction of it. -/
 theorem pointsTo_exclusive_frac :
-    pointsTo l v ∗ pointsToFrac l q v' ⊢ (iprop(False) : iProp B GF) :=
+    pointsTo l v ∗ pointsToFrac l q v' ⊢ (False : iProp B GF) :=
   pointsToFrac_valid_2.trans <| pure_elim' fun ⟨h, _⟩ => by
     have := q.2
     simp only [Iris.Qp.valid_iff, Iris.Qp.val_add, Iris.Qp.val_one] at h
     grind
 
-theorem pointsTo_exclusive : pointsTo l v ∗ pointsTo l v' ⊢ (iprop(False) : iProp B GF) :=
+/-- The whole of a location is exclusive. -/
+theorem pointsTo_exclusive : pointsTo l v ∗ pointsTo l v' ⊢ (False : iProp B GF) :=
   pointsTo_exclusive_frac
 
+/-- The whole of a location is two halves. -/
 theorem pointsTo_split :
     (pointsTo l v : iProp B GF) ⊣⊢
       pointsToFrac l (1 : Qp).half v ∗ pointsToFrac l (1 : Qp).half v := by
@@ -156,14 +164,17 @@ theorem pointsTo_split :
     (q₂ := (1 : Qp).half) (v := v)
   rwa [Iris.Qp.half_add_half] at h
 
+/-- Two fractions of one location that sum to `1` combine into the whole, and agree on its
+content. -/
 theorem pointsTo_combine (h : q₁ + q₂ = 1) :
     pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v' ⊢
-      (iprop(pointsTo l v ∗ ⌜v = v'⌝) : iProp B GF) := by
+      (pointsTo l v ∗ ⌜v = v'⌝ : iProp B GF) := by
   have e := pointsToFrac_combine (B := B) (GF := GF) (l := l) (q₁ := q₁) (q₂ := q₂) (v := v)
     (v' := v')
   rwa [h] at e
 
-theorem pointsTo_ne : pointsTo l v ∗ pointsTo l' v' ⊢ (iprop(⌜l ≠ l'⌝) : iProp B GF) :=
+/-- The wholes of two locations are of distinct locations. -/
+theorem pointsTo_ne : pointsTo l v ∗ pointsTo l' v' ⊢ (⌜l ≠ l'⌝ : iProp B GF) :=
   (BI.imp_intro (pure_elim_right fun h => by
     subst h
     exact pointsTo_exclusive.trans false_elim)).trans pure_imp.2
@@ -174,22 +185,27 @@ end Laws
 
 section Rank
 
+/-- The heap interpretation fits at every rank. -/
 theorem fits_heapInterp (r : Ordinal.{0}) (σ : Heap Loc Val) :
     Fits r (heapInterp σ : iProp B GF) :=
   fits_ownBaseIn r _
 
+/-- A fraction of a location fits at every rank. -/
 theorem fits_pointsToFrac (r : Ordinal.{0}) (l : Loc) (q : Qp) (v : Val) :
     Fits r (pointsToFrac l q v : iProp B GF) :=
   fits_ownBaseIn r _
 
+/-- The whole of a location fits at every rank. -/
 theorem fits_pointsTo (r : Ordinal.{0}) (l : Loc) (v : Val) :
     Fits r (pointsTo l v : iProp B GF) :=
   fits_pointsToFrac r l 1 v
 
+/-- The heap interpretation has the least rank. -/
 instance HasRank.heapInterp (σ : Heap Loc Val) :
     HasRank (heapInterp σ : iProp B GF) Rank.zero :=
   ⟨fits_heapInterp _ σ⟩
 
+/-- A points-to assertion has the least rank. -/
 instance HasRank.pointsToFrac (l : Loc) (q : Qp) (v : Val) :
     HasRank (pointsToFrac l q v : iProp B GF) Rank.zero :=
   ⟨fits_pointsToFrac _ l q v⟩
@@ -202,6 +218,8 @@ section Init
 
 variable {σ : Heap Loc Val} {ls : List Loc}
 
+/-- The fragments of the distinct allocated locations of `ls` at their contents in `σ` are
+their points-to assertions. -/
 theorem ownBaseIn_frags (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBaseIn (HeapCam.frags σ ls) : iProp B GF) ⊢
       [∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ pointsTo l v := by
@@ -220,6 +238,8 @@ theorem ownBaseIn_frags (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     iexists v
     iframe %hv H
 
+/-- The authority of `σ` with the fragments of the distinct allocated locations of `ls` is the
+heap interpretation of `σ` and their points-to assertions. -/
 theorem ownBaseIn_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBaseIn (HeapCam.auth σ • HeapCam.frags σ ls) : iProp B GF) ⊢
       heapInterp σ ∗ [∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ pointsTo l v :=
@@ -238,20 +258,27 @@ locations of `ls` at their content in `σ`, and the element `b'` of the rest `B'
 def heapInit (σ : Heap Loc Val) (ls : List Loc) (b' : B') : HeapCam Loc Val × B' :=
   (HeapCam.auth σ • HeapCam.frags σ ls, b')
 
+/-- The initial base resource is valid when the rest `b'` is. -/
 theorem heapInit_valid (σ : Heap Loc Val) (ls : List Loc) (hb' : ✓ b') : ✓ heapInit σ ls b' :=
   ⟨HeapCam.auth_op_frags_valid σ ls, hb'⟩
 
+/-- The initial base resource owns the heap interpretation of `σ`, the points-to assertions of
+the distinct allocated locations of `ls` at their contents, and `b'`. -/
 theorem ownBase_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBase (heapInit σ ls b') : iProp (HeapCam Loc Val × B') GF) ⊢
       heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ pointsTo l v) ∗ ownBaseIn b' :=
   (ownBase_pair _ _).1.trans <| (sep_mono_left (ownBaseIn_heapInit hnd hls)).trans sep_assoc.1
 
+/-- A valid base resource that owns the heap interpretation of `σ`, the points-to assertions of
+the distinct allocated locations of `ls` at their contents, and `b'`: `heapInit`. -/
 theorem exists_heap_init (σ : Heap Loc Val) (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none)
     (hb' : ✓ b') : ∃ b : HeapCam Loc Val × B', ✓ b ∧
       ((ownBase b : iProp (HeapCam Loc Val × B') GF) ⊢
         heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ pointsTo l v) ∗ ownBaseIn b') :=
   ⟨heapInit σ ls b', heapInit_valid σ ls hb', ownBase_heapInit hnd hls⟩
 
+/-- A valid base resource that owns the heap interpretation of `σ` and the points-to assertion
+of one location `l` at its content `v`. -/
 theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
     ∃ b : HeapCam Loc Val × B', ✓ b ∧
       ((ownBase b : iProp (HeapCam Loc Val × B') GF) ⊢ heapInterp σ ∗ pointsTo l v) := by

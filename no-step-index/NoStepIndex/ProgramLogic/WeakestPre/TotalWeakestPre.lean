@@ -183,8 +183,8 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
   iexact H'
 
 /-- `iinv` in a `twp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as Iris's `elim_acc_wp_atomic`. The goal becomes `twp` at `E₂`,
-whose postcondition gives back the accessor's `β' x` (and its `mγ x`). -/
+is opened around the expression, as Iris-Lean's `elimAcc_wp_atomic`. The goal becomes `twp` at
+`E₂`, whose postcondition gives back the accessor's `β' x` (and its `mγ x`). -/
 instance elimAcc_twp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
     ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
       (twp β d E₁ e Φ)

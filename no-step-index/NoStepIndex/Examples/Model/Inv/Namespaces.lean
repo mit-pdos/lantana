@@ -12,7 +12,8 @@ bodies. An invariant is allocated in a namespace, which instance search finds in
 `N .@ "right"` below `N` are opened at once with `invP_acc`. Every side condition on masks and
 namespaces is closed by `solve_ndisj`: the first opening asks `↑(N .@ "left") ⊆ E`, from the
 hypothesis `↑N ⊆ E`, and the second `↑(N .@ "right") ⊆ E \ ↑(N .@ "left")`, which also asks the
-two namespaces to be disjoint. -/
+two namespaces to be disjoint. A namespace deeper below `N` is disjoint from what the namespace
+above it is disjoint from. -/
 
 @[expose] public noncomputable section
 
@@ -55,6 +56,14 @@ example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) NSet.univ
   imod Hclose $$ HP
   imodintro
   iexact HR
+
+/-- A namespace two levels below `N` is disjoint from the other side of `N` and from what `N` is
+disjoint from: `solve_ndisj` climbs to `N .@ "left"`, then to `N` (`ndot_preserve_disjoint_l`,
+`ndot_preserve_disjoint_r`). -/
+example (N : Namespace) {E : NSet Name} (h : ↑N ## E) :
+    (↑((N.@"left").@"a") : NSet Name) ## ↑(N.@"right") ∧
+      E ## (↑((N.@"left").@"a") : NSet Name) :=
+  ⟨by solve_ndisj, by solve_ndisj⟩
 
 end Inv.Namespaces
 end NoStepIndex

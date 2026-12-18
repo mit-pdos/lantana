@@ -48,8 +48,8 @@ The files, in reading order: this one; `Cells.lean`, the resource algebra of the
 masked update under a bound; `Fits.lean`, what fits under a rank; `Invariants.lean`, the
 invariant at a label and at a proposition; `FUpdLe.lean`, a larger bound and another decoder;
 `Soundness.lean`, the model half of adequacy; `Limits.lean`, what fits at no rank;
-`Namespaces.lean`, Iris-Lean's namespaces read as sets of names; `Ordinals.lean`, rank inference
-at the ordinals.
+`Namespaces.lean`, Iris-Lean's namespaces read as sets of names; `Ordinals.lean`, the ordinals as
+ranks and rank inference at their numerals.
 
 The masks, the namespaces and the sets of cells are of the package's type `NSet α` of sets as
 predicates, since the cells under a bound are any predicate, where Iris-Lean's instances hold sets

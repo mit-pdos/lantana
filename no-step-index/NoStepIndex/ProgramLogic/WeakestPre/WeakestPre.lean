@@ -414,7 +414,7 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : iProp B GF) :
       (by haveI := h; exact gwp_atomic)
 
 /-- `iinv` in a `gwp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as Iris's `elim_acc_wp_atomic`. The goal becomes the weakest
+is opened around the expression, as Iris-Lean's `elimAcc_wp_atomic`. The goal becomes the weakest
 precondition against `∅` at the empty hypothesis at `E₂`, whose postcondition gives back the
 accessor's `β' x` (and its `mγ x`). -/
 instance elimAcc_gwp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
