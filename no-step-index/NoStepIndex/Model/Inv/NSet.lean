@@ -4,12 +4,12 @@ public import Iris.Std.GenSets
 
 /-! # Sets of names
 
-`NSet Nm`, the sets of names in which the invariant library writes its masks and domains. The
-type is the package's own because names here are of any type and a set is any predicate (the
-names below a rank), where Iris-Lean's `CoPset` holds sets of positives. Its operations, their
-notation (`∈ ⊆ ∪ \ ∅ {k} ##`) and their lemmas are those of Iris-Lean's interface of sets
-(`LawfulSet`), and freshness is Iris-Lean's `PredInfinite`; this file adds the set of all names
-and the facts that the interface lacks. -/
+`NSet Nm`, the sets of names of masks and domains, is the package's own type because its names
+are of any type (a rank and a local name) and its sets any predicate, such as the names below a
+rank, where Iris-Lean's instances hold sets of positives (`CoPset`) or finite sets
+(`ExtTreeSet`). Its operations are an instance of Iris-Lean's interface of sets (`LawfulSet`),
+whose notation (`∈ ⊆ ∪ \ ∅ {k} ##`) and lemmas the package uses, and freshness is Iris-Lean's
+`PredInfinite`; this file adds the set of all names and the facts that the interface lacks. -/
 
 @[expose] public section
 
