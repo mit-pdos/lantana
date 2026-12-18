@@ -27,8 +27,8 @@ rank. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris
+open Iris.ProgramLogic
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]

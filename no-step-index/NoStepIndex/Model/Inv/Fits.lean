@@ -17,7 +17,7 @@ at no rank (`not_fits_fupd_top`, `Model/Inv/Limits.lean`). -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Iris.Std.LawfulSet
+open Iris Iris.Std.LawfulSet
 
 universe u v
 

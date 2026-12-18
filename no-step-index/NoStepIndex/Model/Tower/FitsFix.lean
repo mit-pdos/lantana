@@ -17,7 +17,7 @@ greatest. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA
+open Iris
 
 universe u v
 

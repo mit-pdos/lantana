@@ -35,7 +35,7 @@ leaves, and `iframe` frames in the body of a masked update (`frame_fupd`).
 @[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet
+open Iris Iris.BI Iris.ProofMode
 
 /-- The side conditions of the proof mode (Iris-Lean's `iSolveSidecondition`, which tries
 `trivial`) try `solve_ndisj`, as Iris's `iSolveSidecondition` does: the masks and namespaces of

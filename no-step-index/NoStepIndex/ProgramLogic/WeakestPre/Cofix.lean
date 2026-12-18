@@ -20,7 +20,7 @@ hypothesis `▷ Q`, it is usable after a step.
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
+open Iris BI
 open Iris.ProgramLogic
 open Ordinals (Ordinal)
 

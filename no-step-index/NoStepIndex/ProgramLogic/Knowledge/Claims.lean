@@ -34,8 +34,8 @@ include those at what is known (`Claims.known_gwp_fupdLe`). Total correctness is
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic Language.Notation
 open Ordinals (Ordinal)
 
 /-- A family of claims indexed by `C`, in the logic `iProp B GF`, whose postcondition and decoder

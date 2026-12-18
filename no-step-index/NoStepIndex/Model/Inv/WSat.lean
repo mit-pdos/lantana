@@ -37,8 +37,7 @@ the cells `below β` (`Model/Inv/FUpd.lean`). -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Pred BigSepL Iris.Std.LawfulSet
-open ORA (unit)
+open Iris Iris.BI BigSepL Iris.Std.LawfulSet
 
 universe w u v
 

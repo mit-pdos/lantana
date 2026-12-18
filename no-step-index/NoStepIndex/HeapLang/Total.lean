@@ -12,10 +12,9 @@ The laws of `twp` at HeapLang: the primitive laws, which are those of a pre-fixe
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
-open ToVal (ofVal)
+open Iris BI
+open Iris.ProgramLogic
+open Iris.HeapLang (Loc Exp Val ECtxItem)
 open scoped HeapLangNotation
 open Ordinals (Ordinal)
 

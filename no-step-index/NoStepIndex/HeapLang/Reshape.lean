@@ -17,9 +17,9 @@ hypothesis (`pwp_fork_hyp_reshape`). Sequencing `e₁; e₂` runs all of `e₁` 
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
+open Iris BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
+open Iris.HeapLang (Loc Exp Val ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open Ordinals (Ordinal)
 

@@ -39,7 +39,7 @@ namespace NoStepIndex
 namespace HeapLangTactics
 
 open Iris BI Iris.ProofMode Iris.ProgramLogic
-open Iris.HeapLang (Exp Val ECtxItem Loc BaseLit)
+open Iris.HeapLang (Exp Val Loc BaseLit)
 
 public meta section
 open Lean Elab Tactic Meta Qq

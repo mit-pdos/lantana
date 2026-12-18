@@ -16,8 +16,8 @@ step (`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
 open Ordinals (Ordinal)
 

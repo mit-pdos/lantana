@@ -26,7 +26,7 @@ native labels, opened and allocated with `P` itself under an interpretation that
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet
+open Iris Iris.BI Iris.Std.LawfulSet
 
 universe u v
 

@@ -22,8 +22,8 @@ and §2.2.
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
 open Ordinals (Ordinal)
 

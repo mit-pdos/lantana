@@ -21,7 +21,7 @@ contents in `σ` (`heapInit`, `ownBase_heapInit`, `exists_heap_init`). -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Pred
+open Iris Iris.BI ORA
 open Ordinals (Ordinal)
 
 /-! ## Heaps -/

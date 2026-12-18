@@ -27,10 +27,9 @@ interpretation.
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris Iris.BI ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
 open Ordinals (Ordinal)
 
 /-! ## From any state -/

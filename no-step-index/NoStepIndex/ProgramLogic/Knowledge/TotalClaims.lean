@@ -17,8 +17,8 @@ measure constrains which claims a claim runs, not which invariants it opens. See
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris
+open Iris.ProgramLogic
 open Ordinals (Ordinal)
 
 namespace Claims

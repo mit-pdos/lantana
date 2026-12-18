@@ -22,7 +22,7 @@ runs at the full mask, as in Iris. The languages are Iris-Lean's (`Iris.ProgramL
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode BigSepL Iris.Std.LawfulSet
+open Iris BI BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 open Ordinals (Ordinal)

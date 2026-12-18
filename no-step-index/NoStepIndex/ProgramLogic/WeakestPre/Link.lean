@@ -20,8 +20,8 @@ none does. See `docs/two-foundations.md` §3. -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Iris.Std.LawfulSet
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic
 open ToVal (ofVal)
 open Ordinals (Ordinal)
 

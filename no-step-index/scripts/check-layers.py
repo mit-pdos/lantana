@@ -11,9 +11,9 @@
 # the libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the
 # stored masked updates, first-order ghost state and the heap, at the same propositions), the
 # instance (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
-# (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the imports of a module of a dependency are read from its source
-# under ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a
-# leaf.
+# (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the imports of a
+# module of a dependency are read from its source under ../.lake/packages, and a module whose
+# source is not found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
@@ -60,14 +60,14 @@
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), or is a layer of one file at the root of NoStepIndex/ that the table names by its module
 # (IProp, for IProp.lean).  The row gives the foundation of the directory (R6), None for a
-# directory with none, and the directories that it imports directly besides itself.  The table is exact: the check fails
-# when a directory imports one that its row does not name, or names one that none of its modules
-# imports.  The table is on direct imports; since it holds of every module, it holds
-# transitively.  The foundation of a directory of ranks or of knowledge is a bound: such a
-# directory may hold modules that use neither (the predicates that move along a polarity, in
-# Model/Knowledge/).  The script prints the table with the number of modules of each directory,
-# then the foundations that the modules of each directory with a foundation use, then those of
-# the modules of Examples/Model/Foundations/.
+# directory with none, and the directories that it imports directly besides itself.  The table is
+# exact: the check fails when a directory imports one that its row does not name, or names one
+# that none of its modules imports.  The table is on direct imports; since it holds of every
+# module, it holds transitively.  The foundation of a directory of ranks or of knowledge is a
+# bound: such a directory may hold modules that use neither (the predicates that move along a
+# polarity, in Model/Knowledge/).  The script prints the table with the number of modules of each
+# directory, then the foundations that the modules of each directory with a foundation use, then
+# those of the modules of Examples/Model/Foundations/.
 #
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
