@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.Model.Formula.Code
+public import NoStepIndex.Model.Formula.Sum
 
 /-! # The connectives: a fragment over type codes
 
@@ -9,9 +10,11 @@ type codes: a type `TyCode` of type codes and their elements `El X t` at a carri
 operations (`Connective`) are a pure proposition, the separating conjunction, the wand, the
 disjunction, the intuitionistic modality `□`, and the two quantifiers over the elements of a type
 code; a type code may decode to the carrier, so a formula may quantify over the propositions of the
-rank. Its algebra reads each connective as itself (`connectivesAlgebra`). Where the connectives are
-installed (`Connectives`), each is a reducible constructor of codes whose meaning is stated as the
-connective of the meanings; finite separating conjunctions are derived (`Code.bigSepL`). A
+rank. Its algebra reads each connective as itself (`connectivesAlgebra`), and the library declares
+it (`connectives_algebraFor`, `Model/Formula/Sum.lean`). Where the connectives are installed
+(`Connectives`, one line at a level built from a family of algebras), each is a reducible
+constructor of codes whose meaning is stated as the connective of the meanings; finite separating
+conjunctions are derived (`Code.bigSepL`). A
 fragment for clients: no theorem of the core rests on it. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
@@ -93,7 +96,10 @@ def connectivesAlgebra : Algebra S A B GF r (connectives.{max u v} El) where
     | «exists» t => exact Fits.exists h
 
 /-- The connectives are installed at the level `L`: `connectives El` is in the signature, with
-`connectivesAlgebra`. The type codes are found from the level. -/
+`connectivesAlgebra`. The type codes are found from the level. So no instance gives the class from
+the membership of the algebra, which would ask `FragmentIn (connectives El) S` with `El` unknown,
+and a level built from a family of algebras installs the connectives in one line, where instance
+search finds the rest: `instance : Connectives L El := ⟨inferInstance⟩`. -/
 class Connectives (L : Level S A B GF r) {TyCode : outParam (Type (max u v))}
     (El : outParam (Type (max u v) → TyCode → Type (max u v)))
     extends FragmentIn (connectives.{max u v} El) S where
@@ -101,6 +107,12 @@ class Connectives (L : Level S A B GF r) {TyCode : outParam (Type (max u v))}
   installed : AlgebraIn L (connectivesAlgebra El)
 
 attribute [instance] Connectives.installed
+
+variable {El} in
+/-- The library of the connectives declares their algebra, at every pair of signatures. -/
+instance connectives_algebraFor : AlgebraFor (connectives.{max u v} El) S A B GF r
+    (connectivesAlgebra El) :=
+  ⟨⟩
 
 /-! ## The constructors -/
 

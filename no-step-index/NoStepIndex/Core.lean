@@ -62,12 +62,13 @@ public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 -- The formula layer, with no language: fragments, formulas and their reading at a level,
--- validities, theories and the one knowledge of a theory, one fragment alone, codes, the
--- connectives, type codes, invariants and the fragment of their handles, replacement at the
--- claims of one fragment, the level above
+-- validities, theories and the one knowledge of a theory, one fragment alone, sums of
+-- signatures, codes, the connectives, type codes, invariants and the fragment of their handles,
+-- replacement at the claims of one fragment, the level above
 public import NoStepIndex.Model.Formula.Syntax
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Single
+public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Formula.Code
 public import NoStepIndex.Model.Formula.Connectives
 public import NoStepIndex.Model.Formula.Binders
