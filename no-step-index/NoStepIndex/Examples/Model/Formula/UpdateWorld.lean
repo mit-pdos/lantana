@@ -9,7 +9,7 @@ public import NoStepIndex.Examples.Model.Ranks.Naturals
 /-! # The world of the stored updates alone
 
 Tests of `Lib/Update.lean` at a world with one slot of the asks, the stored updates, and
-no program. The world is the tower over the naturals with the one-shot cell; its labels are the
+no program. The world is the tower over the ordinals with the one-shot cell; its labels are the
 formulas whose nodes are the handles of invariants and whose asks are the stored updates between
 two masks, sets of names. The signatures and the theory are those of one fragment alone
 (`Model/Formula/Single.lean`); a client writes the installation, and the preservation of fitting
@@ -29,24 +29,25 @@ consequence of stored updates. -/
 namespace NoStepIndex
 namespace Formula.UpdateWorld
 open Iris Iris.BI Iris.ProofMode ORA
+open Ordinals (Ordinal)
 open Ghost (OneShot)
 open Ghost.OneShot (tokState tokState_shot)
 
 /-! ## The world -/
 
 /-- The node signature: the handles of invariants, at one slot. -/
-abbrev nodes : Signature.{0} := Signature.single handles
+abbrev nodes : Signature.{1} := Signature.single handles
 
 /-- The ask signature: the stored updates, at one slot. -/
-abbrev asks : Signature.{0} := Signature.single updates
+abbrev asks : Signature.{1} := Signature.single updates
 
 /-- The ghost state of the invariants whose labels are the formulas over `nodes` and `asks`. -/
-abbrev GF : Type → Type := Over (Form nodes asks) RegF
+abbrev GF : Type 1 → Type 1 := Over (Form nodes asks) RegF
 
-/-- The propositions: the tower over the naturals, with the one-shot cell. -/
-abbrev WProp : Type := IProp Nat OneShot GF
+/-- The propositions: the tower over the ordinals, with the one-shot cell. -/
+abbrev WProp : Type 1 := iProp OneShot GF
 
-variable (L : Level nodes asks OneShot GF (0 : Nat))
+variable (L : Level nodes asks OneShot GF (0 : Ordinal.{0}))
 
 /-- The theory: the validity of the stored updates alone. -/
 abbrev theory : Theory L := Theory.single (updatesValidity L)
@@ -123,7 +124,7 @@ example {R : WProp} {E₁ E₂ E₃ : NSet Name} {p q : Code L}
 /-! ## A level -/
 
 /-- The ground level of the rank `0`, with the algebra of the handles. -/
-abbrev level : Level nodes asks OneShot GF (0 : Nat) := Level.ground fun _ => handlesAlgebra
+abbrev level : Level nodes asks OneShot GF (0 : Ordinal.{0}) := Level.ground fun _ => handlesAlgebra
 
 instance : Handles level := ⟨⟨rfl⟩⟩
 

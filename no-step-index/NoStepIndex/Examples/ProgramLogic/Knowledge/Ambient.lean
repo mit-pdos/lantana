@@ -25,17 +25,15 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
+  [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
+  [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## The operation and the stored program -/
 
 /-- The specification of the operation `f`: a call `f #n` returns `#(n + 1)`. -/
-abbrev incrSpec (f : Val) : CallSpec (IProp I B GF) Exp Val :=
+abbrev incrSpec (f : Val) : CallSpec B GF Exp Val :=
   CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
@@ -44,8 +42,8 @@ def twice (f : Val) : Val := hl_val(λ x, v(&f) (v(&f) x))
 
 /-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with the postcondition
 `#(n + 2)`. The decoder is `d` at every knowledge. -/
-abbrev claims (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
-    Claims I B GF U Exp Val Int where
+abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
+    Claims B GF U Exp Val Int where
   dec _ := d
   mask _ := E
   expr n := hl(v(&(twice f)) #n)
@@ -54,7 +52,7 @@ abbrev claims (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
 /-- The stored program against an operation that asks for a token: if a call `f #n` asks for
 `tok n` at a mask that contains `E'`, `twice f #n` returns `#(n + 2)` from the tokens of its two
 calls. -/
-theorem twice_spec_of (tok : Int → IProp I B GF) {E' : NSet Name} (hE' : E' ⊆ E) (f : Val)
+theorem twice_spec_of (tok : Int → iProp B GF) {E' : NSet Name} (hE' : E' ⊆ E) (f : Val)
     (n : Int) :
     tok n ∗ tok (n + 1) ⊢ pwp β d (CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E')
         fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(v(&(twice f)) #n)
@@ -117,7 +115,7 @@ theorem client_spec (f : Val) :
 /-- The implementation of the operation: `λ x, x + #1`. -/
 def incr : Val := hl_val(λ x, x + #1)
 
-theorem incr_wp {J : CallSpec (IProp I B GF) Exp Val} (n : Int) :
+theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
     ⊢ pwp β d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
   unfold incr
   hl_pures
@@ -127,7 +125,7 @@ theorem incr_wp {J : CallSpec (IProp I B GF) Exp Val} (n : Int) :
 
 /-- The implementation meets the specification: each call `incr #n` takes a pure step into the
 weakest precondition against `incrSpec incr ∪ ∅`, where it returns `#(n + 1)`. -/
-theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → IProp I B GF) :
+theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → iProp B GF) :
     (incrSpec incr).spec (pwpConf β d (incrSpec incr ∪ ∅) ⊥) E' e Q ⊢
       wpStep β d ∅ (pwpConf β d (incrSpec incr ∪ ∅) ⊥) (E', e, Q) := by
   iintro ⟨%n, -, %he, HQ⟩
@@ -148,9 +146,10 @@ theorem client_closed :
     CallSpec.pwp_close incr_step
 
 /-- From the empty heap no thread of the client of `incr` is stuck, and if the main thread
-returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
+returns, it returns `#4` (`pwp_adequacy_heap`). -/
 theorem client_safe : Adequate (client incr) default (fun v => v = hl_val(#4)) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) client_closed
+  pwp_adequacy_heap (β := ⊤) (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp)
+    client_closed
 
 end Knowledge.Ambient
 end NoStepIndex

@@ -22,29 +22,28 @@ namespace NoStepIndex
 namespace QueueLibrary.TaskQueue
 open Iris
 open Iris.HeapLang (Loc Exp Val)
+open Ordinals (Ordinal)
 open QueueLibrary.Programs (put take runTask worker init listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
-universe u
-
-variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-  {β : Bound I} {r : I} {x : LabelAt B GF U r} {E N : NSet Name} {l c : Loc}
-  {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
-  {J : CallSpec (IProp I B GF) Exp Val}
-  {X Y : Conf (IProp I B GF) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
+  {β : Bound Ordinal.{0}} {r : Ordinal.{0}} {x : LabelAt B GF U r} {E N : NSet Name} {l c : Loc}
+  {d : Label Ordinal.{0} B GF U → iProp B GF} {T : Val → Val → iProp B GF}
+  {J : CallSpec B GF Exp Val}
+  {X Y : Conf B GF Exp Val → iProp B GF} {Φ : Val → iProp B GF}
 
 /-! ## Tasks -/
 
 /-- An element of the queue whose tasks are `T`: a task `(f, a)` with `T f a`. -/
-abbrev element (T : Val → Val → IProp I B GF) (t : Val) : IProp I B GF :=
+abbrev element (T : Val → Val → iProp B GF) (t : Val) : iProp B GF :=
   iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ T f a)
 
 /-- A layout of the queue `(#l, #c)` at the decoder `d` for the tasks `T`: `d` reads the label `x`
 of rank `r` as the lock invariant of the queue whose elements are tasks. -/
-structure Layout (d : Label I B GF U → IProp I B GF) (T : Val → Val → IProp I B GF) (r : I)
-    (x : LabelAt B GF U r) (l c : Loc) : Prop where
+structure Layout (d : Label Ordinal.{0} B GF U → iProp B GF) (T : Val → Val → iProp B GF)
+    (r : Ordinal.{0}) (x : LabelAt B GF U r) (l c : Loc) : Prop where
   /-- The label `x` reads as the lock invariant of the queue. -/
   read : d ⟨r, x⟩ = lockBody l (content (element T) c)
 

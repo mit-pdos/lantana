@@ -44,8 +44,6 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-universe u
-
 /-! ## The programs -/
 
 /-- The callback of the heap cell `l`: it puts itself in the cell and calls the previous
@@ -63,42 +61,42 @@ def demo : Exp :=
 /-! ## The setting: heap cells holding tasks -/
 
 /-- The labels of the heap cells: the locations, at every rank. -/
-abbrev CellU : Type u → Type u := fun _ => ULift Loc
+abbrev CellU : Type 1 → Type 1 := fun _ => ULift Loc
 
 /-- The ghost state: invariants and saved propositions whose labels are the heap cells and the
 native labels. -/
-abbrev CellGF : Type u → Type u :=
+abbrev CellGF : Type 1 → Type 1 :=
   GProd (Over (WithNative CellU) RegF) (GNamed (Over (WithNative CellU) SavedF))
 
-/-- The propositions: the tower at the ranks `I`, over the base `B`, with the ghost state
+/-- The propositions: the tower at the ordinals, over the base `B`, with the ghost state
 `CellGF`. -/
-abbrev WProp (I : Type u) [Rank I] (B : Type) [UCMRA B] : Type u := IProp I B CellGF
+abbrev WProp (B : Type) [UCMRA B] : Type 1 := iProp B CellGF
 
-variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The body of the heap cell `l` at the knowledge `G`: it holds a value `t` and the persistent
 claim `G t`. -/
-abbrev body (G : Val → WProp I B) (l : Loc) : WProp I B := iprop(∃ t : Val, l ↦ t ∗ □ G t)
+abbrev body (G : Val → WProp B) (l : Loc) : WProp B := iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 /-- The interpretation of the heap cells at the knowledge `G`: the label `x` of every rank is the
 body of the heap cell `x` at `G`. -/
-abbrev cellInterp (G : Val → WProp I B) (s : I) (x : LabelAt B CellGF CellU s) : WProp I B :=
+abbrev cellInterp (G : Val → WProp B) (s : Ordinal.{0}) (x : LabelAt B CellGF CellU s) : WProp B :=
   body G x.down
 
 /-- The interpretation of the world at the knowledge `G`: `cellInterp G` on the heap cells, the
 lift on the native labels. -/
-abbrev worldInterp (G : Val → WProp I B) :
-    (s : I) → LabelAt B CellGF (WithNative CellU) s → WProp I B :=
+abbrev worldInterp (G : Val → WProp B) :
+    (s : Ordinal.{0}) → LabelAt B CellGF (WithNative CellU) s → WProp B :=
   WithNative.extend (cellInterp G)
 
-theorem worldInterp_decBelow {G : Val → WProp I B} {b : I} (hG : FitsAll b G) :
+theorem worldInterp_decBelow {G : Val → WProp B} {b : Ordinal.{0}} (hG : FitsAll b G) :
     DecBelow (dec (worldInterp G)) b :=
   DecBelow.extend_of_fits fun _ _ _ =>
     Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 /-- The claims: a claim is a value `t`, about the call `t #()` at the full mask, with the
 postcondition `True`. (An `abbrev`, so that the proof mode sees the projections.) -/
-abbrev tasks : Claims I B CellGF (WithNative CellU) Exp Val Val where
+abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   dec G := dec (worldInterp G)
   mask _ := NSet.univ
   expr t := hl(v(&t) #())
@@ -106,7 +104,7 @@ abbrev tasks : Claims I B CellGF (WithNative CellU) Exp Val Val where
 
 /-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
 `b`. -/
-theorem tasks_atRank (b : I) : (tasks (I := I) (B := B)).AtRank b where
+theorem tasks_atRank (b : Ordinal.{0}) : (tasks (B := B)).AtRank b where
   decBelow _ hG := worldInterp_decBelow hG
   fits_post _ _ _ _ := fits_true _
   fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
@@ -114,21 +112,22 @@ theorem tasks_atRank (b : I) : (tasks (I := I) (B := B)).AtRank b where
 
 /-- `t` is a task of the rank `r`: a claim that is known under the bound `.rank (Rank.succ r)`,
 with no ambient call specification. -/
-def isTask (r : I) : Val → WProp I B := tasks.known (.rank (Rank.succ r)) ∅
+def isTask (r : Ordinal.{0}) : Val → WProp B := tasks.known (.rank (Rank.succ r)) ∅
 
 /-- The interpretation of the development: the heap cells hold tasks. -/
-abbrev taskInterp (r : I) : (s : I) → LabelAt B CellGF (WithNative CellU) s → WProp I B :=
+abbrev taskInterp (r : Ordinal.{0}) :
+    (s : Ordinal.{0}) → LabelAt B CellGF (WithNative CellU) s → WProp B :=
   worldInterp (isTask r)
 
 /-- The handle of the heap cell `l`: the invariant of the label `.inr ⟨l⟩` of rank `r`, with every
 name as its namespace. -/
-abbrev handle (r : I) (l : Loc) : WProp I B := invAt NSet.univ r (.inr ⟨l⟩)
+abbrev handle (r : Ordinal.{0}) (l : Loc) : WProp B := invAt NSet.univ r (.inr ⟨l⟩)
 
-variable {r : I} {l : Loc} {t : Val} {β : Bound I}
+variable {r : Ordinal.{0}} {l : Loc} {t : Val} {β : Bound Ordinal.{0}}
 
 /-- The handle is opened under every bound that contains its rank, at every knowledge: the
 interpretation of its label is the body of the heap cell. -/
-theorem handle_acc [RankIn r β] {G : Val → WProp I B} :
+theorem handle_acc [RankIn r β] {G : Val → WProp B} :
     handle r l ⊢ fupd β (dec (worldInterp G)) NSet.univ (NSet.univ \ NSet.univ)
       iprop(body G l ∗
         (body G l -∗ fupd β (dec (worldInterp G)) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
@@ -136,7 +135,7 @@ theorem handle_acc [RankIn r β] {G : Val → WProp I B} :
 
 /-- The handle is allocated under every bound that contains its rank, from the body of the heap
 cell. -/
-theorem handle_alloc [RankIn r β] {G : Val → WProp I B} {E : NSet Name} :
+theorem handle_alloc [RankIn r β] {G : Val → WProp B} {E : NSet Name} :
     body G l ⊢ fupd β (dec (worldInterp G)) E E (handle r l) :=
   invAt_alloc (D := worldInterp G) (.inr ⟨l⟩) NSet.predInfinite_univ
 
@@ -225,7 +224,7 @@ theorem demo_safe : Adequate demo default (fun _ => True) :=
 /-- Two routes: the body of the heap cell `l` at what is known is the interpretation of the label
 `.inr ⟨l⟩` of rank `r`, and it fits at `Rank.succ r` (`storable_and_fits_known`), where the native
 labels store what fits (`storable_of_fits`). -/
-theorem both_routes (r : I) (l : Loc) :
+theorem both_routes (r : Ordinal.{0}) (l : Loc) :
     Storable (taskInterp (B := B) r) r (body (isTask r) l) ∧
       Fits (Rank.succ r) (body (isTask (B := B) r) l) :=
   storable_and_fits_known (V := tasks.valid (.rank (Rank.succ r)) ∅) (r := r) worldInterp
@@ -235,13 +234,13 @@ theorem both_routes (r : I) (l : Loc) :
 
 variable (r) in
 /-- The package of a client: a private proposition `P` next to the task `t`. -/
-abbrev package (P : WProp I B) (t : Val) : WProp I B := iprop(P ∗ □ isTask r t)
+abbrev package (P : WProp B) (t : Val) : WProp B := iprop(P ∗ □ isTask r t)
 
-theorem fits_package (P : WProp I B) (hP : Fits (Rank.succ r) P) (t : Val) :
+theorem fits_package (P : WProp B) (hP : Fits (Rank.succ r) P) (t : Val) :
     Fits (Rank.succ r) (package r P t) :=
   hP.sep (((tasks_atRank (Rank.succ r)).fits_known t).intuitionistically)
 
-theorem save_both (l : Loc) (t : Val) (P : WProp I B) (hP : Fits (Rank.succ r) P) :
+theorem save_both (l : Loc) (t : Val) (P : WProp B) (hP : Fits (Rank.succ r) P) :
     ⊢ |==> ∃ γ γ', savedProp (taskInterp r) r γ (body (isTask r) l) ∗
       savedProp (taskInterp r) (Rank.succ r) γ' (package r P t) := by
   imod savedProp_alloc (both_routes r l).1 with ⟨%γ, H⟩
@@ -253,16 +252,16 @@ theorem save_both (l : Loc) (t : Val) (P : WProp I B) (hP : Fits (Rank.succ r) P
 /-! ## A client one rank up -/
 
 /-- The package has the rank `Rank.succ r` when `P` has it (`fits_package`). -/
-instance hasRank_package (P : WProp I B) [hP : HasRank P (Rank.succ r)] (t : Val) :
+instance hasRank_package (P : WProp B) [hP : HasRank P (Rank.succ r)] (t : Val) :
     HasRank (package r P t) (Rank.succ r) :=
   ⟨fits_package P hP.fits t⟩
 
 variable (r) in
 /-- The invariant of the client: the package, natively, at the rank `Rank.succ r`. -/
-abbrev outer (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val) : WProp I B :=
+abbrev outer (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) : WProp B :=
   invP NSet.univ (package r P t)
 
-variable (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val) [RankIn (Rank.succ r) β]
+variable (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) [RankIn (Rank.succ r) β]
 
 /-- The invariant of the client is allocated under every bound that contains its rank. -/
 theorem outer_alloc {E : NSet Name} :

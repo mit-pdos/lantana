@@ -33,32 +33,28 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-universe u
-
 /-! ## The setting: heap cells holding claims of a knowledge -/
 
 /-- The labels of every rank: the heap cells; there is no native label. -/
-inductive CellU (_ : Type u) : Type u where
+inductive CellU (_ : Type 1) : Type 1 where
   /-- The label of the heap cell `l`. -/
   | cell (l : Loc)
 
 /-- The ghost state: invariants whose labels are the heap cells. -/
-abbrev CellGF : Type u → Type u := Over CellU.{u} RegF
+abbrev CellGF : Type 1 → Type 1 := Over CellU RegF
 
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapBase Unit
 
 /-- The propositions of the example. -/
-abbrev WProp (I : Type u) [Rank I] : Type u := IProp I Base CellGF
-
-variable {I : Type u} [Rank I]
+abbrev WProp : Type 1 := iProp Base CellGF
 
 /-- The interpretation at the knowledge `G`: the heap cell `l` holds a value `t` together with a
 persistent claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellInterp (G : Val → WProp I) : (r : I) → LabelAt Base CellGF CellU r → WProp I
+abbrev cellInterp (G : Val → WProp) : (r : Ordinal.{0}) → LabelAt Base CellGF CellU r → WProp
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
-theorem cellInterp_decBelow {G : Val → WProp I} {b : I} (hG : FitsAll b G) :
+theorem cellInterp_decBelow {G : Val → WProp} {b : Ordinal.{0}} (hG : FitsAll b G) :
     DecBelow (dec (cellInterp G)) b :=
   DecBelow.dec_of_fits fun _ x _ => by
     cases x with
@@ -66,15 +62,16 @@ theorem cellInterp_decBelow {G : Val → WProp I} {b : I} (hG : FitsAll b G) :
 
 /-- The invariant of the heap cell `l`: the label `cell l` at the rank `r`, in the namespace
 `N`. -/
-abbrev cellInv (N : NSet Name) (r : I) (l : Loc) : WProp I := invAt N r (CellU.cell l)
+abbrev cellInv (N : NSet Name) (r : Ordinal.{0}) (l : Loc) : WProp := invAt N r (CellU.cell l)
 
-variable {N : NSet Name} {r : I} {l : Loc} {t : Val} {β : Bound I} {E : NSet Name}
+variable {N : NSet Name} {r : Ordinal.{0}} {l : Loc} {t : Val} {β : Bound Ordinal.{0}}
+  {E : NSet Name}
 
-theorem cellInv_alloc {G : Val → WProp I} [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+theorem cellInv_alloc {G : Val → WProp} [RankIn r β] (hN : PredInfinite (· ∈ N)) :
     cellInterp G r (.cell l) ⊢ fupd β (dec (cellInterp G)) E E (cellInv N r l) :=
   invAt_alloc (CellU.cell l) hN
 
-theorem cellInv_acc {D : (r : I) → LabelAt Base CellGF CellU r → WProp I} [RankIn r β]
+theorem cellInv_acc {D : (r : Ordinal.{0}) → LabelAt Base CellGF CellU r → WProp} [RankIn r β]
     (hNE : N ⊆ E) :
     cellInv N r l ⊢ fupd β (dec D) E (E \ N)
       iprop(D r (.cell l) ∗ (D r (.cell l) -∗ fupd β (dec D) (E \ N) E emp)) :=
@@ -90,7 +87,7 @@ theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
 
 /-- The claims: a claim is a value `t`; it is about the call `t #()` at the full mask, with the
 postcondition `True`. (An `abbrev`, so that the proof mode sees the projections.) -/
-abbrev tasks : Claims I Base CellGF CellU Exp Val Val where
+abbrev tasks : Claims Base CellGF CellU Exp Val Val where
   dec G := dec (cellInterp G)
   mask _ := NSet.univ
   expr t := hl(v(&t) #())
@@ -98,17 +95,18 @@ abbrev tasks : Claims I Base CellGF CellU Exp Val Val where
 
 /-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
 `b`. -/
-theorem tasks_atRank (b : I) : (tasks (I := I)).AtRank b where
+theorem tasks_atRank (b : Ordinal.{0}) : (tasks).AtRank b where
   decBelow _ hG := cellInterp_decBelow hG
   fits_post _ _ _ _ := fits_true b
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
 
 /-- `t` is a task of the rank `r`: a claim that is known under the bound `.rank (Rank.succ r)`. -/
-def isTask (r : I) (t : Val) : WProp I := tasks.known (.rank (Rank.succ r)) ∅ t
+def isTask (r : Ordinal.{0}) (t : Val) : WProp := tasks.known (.rank (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the heap cells hold tasks. -/
-abbrev taskDec (r : I) : Label I Base CellGF CellU → WProp I := dec (cellInterp (isTask r))
+abbrev taskDec (r : Ordinal.{0}) : Label Ordinal.{0} Base CellGF CellU → WProp :=
+  dec (cellInterp (isTask r))
 
 theorem fits_isTask : Fits (Rank.succ r) (isTask r t) :=
   (tasks_atRank (Rank.succ r)).fits_known t
@@ -120,8 +118,8 @@ theorem isTask_pwp :
 
 /-! ## Running and storing the content of the heap cell -/
 
-theorem gwp_run_cell_of {G : Val → WProp I} [RankIn r β] {J : CallSpec (WProp I) Exp Val}
-    {X Y : Conf (WProp I) Exp Val → WProp I}
+theorem gwp_run_cell_of {G : Val → WProp} [RankIn r β] {J : CallSpec Base CellGF Exp Val}
+    {X Y : Conf Base CellGF Exp Val → WProp}
     (hrun : ∀ t, G t ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl(v(&t) #())
       (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
@@ -140,8 +138,8 @@ theorem gwp_run_cell_of {G : Val → WProp I} [RankIn r β] {J : CallSpec (WProp
 /-- Running the content of the heap cell against any call specification that contains the
 licence of `G`: all that is known of the claim `G t` read from the heap cell is that it can be run
 (`Claims.gwp_run_post`). -/
-theorem gwp_run_cell {G : Val → WProp I} [RankIn r β] {J : CallSpec (WProp I) Exp Val}
-    (hJ : tasks.licence G ≤ J) {X Y : Conf (WProp I) Exp Val → WProp I} :
+theorem gwp_run_cell {G : Val → WProp} [RankIn r β] {J : CallSpec Base CellGF Exp Val}
+    (hJ : tasks.licence G ≤ J) {X Y : Conf Base CellGF Exp Val → WProp} :
     cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
       (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => tasks.gwp_run_post hJ subset_refl rfl
@@ -157,8 +155,8 @@ theorem cellInv_alloc_task [RankIn r β] (hN : PredInfinite (· ∈ N)) :
     iprop(l ↦ t ∗ □ isTask r t) ⊢ fupd β (taskDec r) E E (cellInv N r l) :=
   (exists_intro (Ψ := fun t' => iprop(l ↦ t' ∗ □ isTask r t')) t).trans (cellInv_alloc hN)
 
-theorem gwp_store_task [RankIn r β] {J : CallSpec (WProp I) Exp Val}
-    {X Y : Conf (WProp I) Exp Val → WProp I} {Φ : Val → WProp I} :
+theorem gwp_store_task [RankIn r β] {J : CallSpec Base CellGF Exp Val}
+    {X Y : Conf Base CellGF Exp Val → WProp} {Φ : Val → WProp} :
     ⊢ cellInv N r l -∗ □ isTask r t -∗ Φ hl_val(#()) -∗
       gwp β (taskDec r) J X Y NSet.univ hl(#l ← v(&t)) Φ := by
   iintro #Hinv #Ht HΦ
@@ -254,10 +252,10 @@ knot, for ever. -/
 def storer : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ _, (!l) #()); loop l)
 
 /-- The coinduction hypothesis of the storer: its call at the heap cell `l`, at the full mask. -/
-abbrev storerHyp (N : NSet Name) (r : I) (l : Loc) : Conf (WProp I) Exp Val → WProp I :=
+abbrev storerHyp (N : NSet Name) (r : Ordinal.{0}) (l : Loc) : Conf Base CellGF Exp Val → WProp :=
   fun a => iprop(⌜a = (NSet.univ, hl(v(&storer) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
 
-theorem storerHyp_pwp [RankIn r β] (a : Conf (WProp I) Exp Val) :
+theorem storerHyp_pwp [RankIn r β] (a : Conf Base CellGF Exp Val) :
     storerHyp N r l a ⊢ pwpConf β (taskDec r) ∅ (storerHyp N r l) a := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
