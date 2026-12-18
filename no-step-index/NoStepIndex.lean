@@ -135,6 +135,8 @@ public import NoStepIndex.Examples.LandinsKnot
 public import NoStepIndex.Examples.TwoLocks
 public import NoStepIndex.Examples.CounterClient
 public import NoStepIndex.Examples.ParClient
+public import NoStepIndex.Examples.TaskQueue.Clients
+public import NoStepIndex.Examples.TaskQueue.Closed
 
 /-! # NoStepIndex
 

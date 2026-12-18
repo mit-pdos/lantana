@@ -100,6 +100,7 @@ TABLE = {
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
     "Examples/Sig": (None, None),
+    "Examples/TaskQueue": (None, None),
     "Examples": (None, None),
 }
 # R7: the two root files.
