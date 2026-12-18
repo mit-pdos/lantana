@@ -32,24 +32,27 @@ def wsat (S : NSet Nm) (d : K → PROP) : PROP :=
   iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗ [∗list] k ∈ l, wsatEntry d k)
 
 omit [BIAffine PROP] in
-theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
-    pend (PROP := PROP) S NSet.empty ⊢ wsat S d := by
+theorem wsat_intro {S A : NSet Nm} {d : K → PROP} (l : List Nm)
+    (hl : l.Nodup ∧ ∀ k ∈ l, S k) (hA : ∀ k, S k → (A k ↔ k ∈ l)) :
+    pend S A ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢ wsat S d := by
   unfold wsat
-  iintro Hp
-  iexists []
+  iintro ⟨Hp, Hl⟩
+  iexists l
   isplitr
-  · ipureintro
-    exact ⟨List.nodup_nil, fun _ h => nomatch h⟩
+  · ipureintro; exact hl
   isplitl [Hp]
-  · iapply pend_congr ?_ $$ Hp
-    intro k _
-    simp [NSet.empty]
-  · iapply bigSepL_nil.2
-    iempintro
+  · iapply pend_congr hA $$ Hp
+  · iexact Hl
+
+omit [BIAffine PROP] in
+theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
+    pend (PROP := PROP) S NSet.empty ⊢ wsat S d :=
+  (sep_emp.2.trans (sep_mono_right bigSepL_nil.2)).trans <|
+    wsat_intro [] ⟨List.nodup_nil, nofun⟩ fun _ _ => ⟨False.elim, nofun⟩
 
 theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ ownE (NSet.single k) ⊢ wsat S d ∗ d c ∗ ownD k := by
-  unfold wsat
+  conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, HE⟩
   ihave %hkl : ⌜k ∈ l⌝ $$ [Hpend Htag]
   · iapply pend_tag hk; isplitl [Hpend] <;> iassumption
@@ -59,9 +62,7 @@ theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
   subst hc
   icases Hk with (⟨Hd, HD⟩ | HE')
   · isplitr [Hd HD]
-    · iexists l
-      isplitr
-      · ipureintro; exact hl
+    · iapply wsat_intro l hl fun _ _ => .rfl
       isplitl [Hpend]
       · iassumption
       iapply Hl
@@ -75,7 +76,7 @@ theorem tag_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
 
 theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE (NSet.single k) := by
-  unfold wsat
+  conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, #Htag, Hd, HD⟩
   ihave %hkl : ⌜k ∈ l⌝ $$ [Hpend Htag]
   · iapply pend_tag hk; isplitl [Hpend] <;> iassumption
@@ -88,9 +89,7 @@ theorem tag_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     iapply ownD_exclusive (k := k)
     isplitl [HD] <;> iassumption
   · isplitr [HE]
-    · iexists l
-      isplitr
-      · ipureintro; exact hl
+    · iapply wsat_intro l hl fun _ _ => .rfl
       isplitl [Hpend]
       · iassumption
       iapply Hl
@@ -105,20 +104,12 @@ private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
     (hl : l.Nodup ∧ ∀ k ∈ l, S k) (hkl : k ∉ l) (hkS : S k) :
     pend S (NSet.union (· ∈ l) (NSet.single k)) ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢
       wsatEntry d k -∗ wsat S d := by
-  unfold wsat
   iintro ⟨Hpend, Hl⟩ Hk
-  iexists k :: l
-  isplitr
-  · ipureintro
-    refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, fun k' hk' => ?_⟩
-    rcases List.mem_cons.mp hk' with rfl | hk'
-    · exact hkS
-    · exact hl.2 k' hk'
+  iapply wsat_intro (A := NSet.union (· ∈ l) (NSet.single k)) (k :: l)
+    ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, fun _ hk' => (List.mem_cons.mp hk').elim (· ▸ hkS) (hl.2 _)⟩
+    fun _ _ => by simp only [NSet.union, NSet.single, List.mem_cons]; exact Or.comm
   isplitl [Hpend]
-  · iapply pend_congr ?_ $$ Hpend
-    intro k' _
-    simp only [NSet.union, NSet.single, List.mem_cons]
-    exact Or.comm
+  · iexact Hpend
   iapply bigSepL_cons.2
   isplitl [Hk] <;> iassumption
 
@@ -199,47 +190,34 @@ end DecAgree
 theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : NSet.Disjoint S S') :
     wsat (NSet.union S S') d ⊣⊢ wsat S d ∗ wsat S' d := by
   classical
-  unfold wsat
   constructor
-  · iintro ⟨%l, %hl, Hpend, Hl⟩
+  · conv => lhs; unfold wsat
+    iintro ⟨%l, %hl, Hpend, Hl⟩
     icases (pend_union hSS').1 $$ Hpend with ⟨HpS, HpS'⟩
     icases (bigSepL_filter_split (wsatEntry d) (fun k => decide (S k)) l).1 $$ Hl
       with ⟨HlS, HlS'⟩
     isplitl [HpS HlS]
-    · iexists l.filter (fun k => decide (S k))
-      isplitr
-      · ipureintro
-        refine ⟨hl.1.sublist List.filter_sublist, fun k hk => ?_⟩
-        simpa using (List.mem_filter.mp hk).2
+    · iapply wsat_intro (A := (· ∈ l)) (l.filter fun k => decide (S k))
+        ⟨hl.1.sublist List.filter_sublist, fun k hk => by simpa using (List.mem_filter.mp hk).2⟩
+        fun k hk => by simp [List.mem_filter, hk]
       isplitl [HpS]
-      · iapply pend_congr ?_ $$ HpS
-        intro k hk
-        simp [List.mem_filter, hk]
+      · iexact HpS
       · iexact HlS
-    · iexists l.filter (fun k => !decide (S k))
-      isplitr
-      · ipureintro
-        refine ⟨hl.1.sublist List.filter_sublist, fun k hk => ?_⟩
-        have ⟨hkl, hkS⟩ := List.mem_filter.mp hk
-        simp only [Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not] at hkS
-        exact (hl.2 k hkl).resolve_left hkS
+    · iapply wsat_intro (A := (· ∈ l)) (l.filter fun k => !decide (S k))
+        ⟨hl.1.sublist List.filter_sublist, fun k hk => by
+          have ⟨hkl, hkS⟩ := List.mem_filter.mp hk
+          exact (hl.2 k hkl).resolve_left (by simpa using hkS)⟩
+        fun k hk => by simpa [List.mem_filter] using fun _ h => hSS' k h hk
       isplitl [HpS']
-      · iapply pend_congr ?_ $$ HpS'
-        intro k hk
-        simp only [List.mem_filter, Bool.not_eq_eq_eq_not, Bool.not_true,
-          decide_eq_false_iff_not, iff_self_and]
-        exact fun _ h => hSS' k h hk
+      · iexact HpS'
       · iexact HlS'
-  · iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lS', %hlS', HpS', HlS'⟩⟩
-    iexists lS ++ lS'
-    isplitr
-    · ipureintro
-      refine ⟨List.nodup_append.mpr ⟨hlS.1, hlS'.1, ?_⟩, fun k hk => ?_⟩
-      · rintro k hk k' hk' rfl
-        exact hSS' k (hlS.2 k hk) (hlS'.2 k hk')
-      · rcases List.mem_append.mp hk with hk | hk
-        · exact Or.inl (hlS.2 k hk)
-        · exact Or.inr (hlS'.2 k hk)
+  · conv => lhs; unfold wsat
+    iintro ⟨⟨%lS, %hlS, HpS, HlS⟩, ⟨%lS', %hlS', HpS', HlS'⟩⟩
+    iapply wsat_intro (S := NSet.union S S') (A := (· ∈ lS ++ lS')) (lS ++ lS')
+      ⟨List.nodup_append.mpr ⟨hlS.1, hlS'.1, fun k hk _ hk' h =>
+        hSS' k (hlS.2 k hk) (h ▸ hlS'.2 _ hk')⟩,
+        fun k hk => (List.mem_append.mp hk).imp (hlS.2 k) (hlS'.2 k)⟩
+      fun _ _ => .rfl
     isplitl [HpS HpS']
     · iapply (pend_union hSS').2
       isplitl [HpS]
