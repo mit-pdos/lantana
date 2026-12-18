@@ -61,7 +61,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Lattice.knownStrat_consistent,
   -- where the two foundations meet (`Model/Combined/KnownFits.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_known_of_fitsAll,
-  ``NoStepIndex.two_routes,
+  ``NoStepIndex.storable_and_fits_known,
   -- the closing of a call specification, and of two that call each other
   -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,

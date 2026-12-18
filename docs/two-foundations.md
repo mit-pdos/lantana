@@ -524,8 +524,8 @@ where it is asked for and nowhere else. No later is involved. The label decodes 
 
 Two corollaries in the same file are worth knowing.
 
-- `two_routes`: a body that reads what is known is the meaning of a label of rank `r`, of any
-  family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion, not
+- `storable_and_fits_known`: a body that reads what is known is the meaning of a label of rank
+  `r`, of any family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion, not
   storage: a family with native labels and an interpretation that reads them stores it natively
   at `succ r` (`storable_of_fits`), and a family without them need not.
 - `same_known_of_fitsAll`: two validities that agree at the knowledges that fit know the same. So
@@ -538,9 +538,9 @@ the names below `succ r`, against an ambient call specification that preserves f
 
 **Fitting is not storage.** To store a known claim at rank `r` one also needs a label of rank `r`
 that the decoder reads as it: a rank stores the image of its interpretation (`Storable`), and
-`two_routes` takes such a label and its equation as premises. In the formula language of §5 the
-ask of a claim is that label (`Level.eval_ofClaim`) and `Code.read` is the equation for a
-composite formula. So three
+`storable_and_fits_known` takes such a label and its equation as premises. In the formula
+language of §5 the ask of a claim is that label (`Level.eval_ofClaim`) and `Code.read` is the
+equation for a composite formula. So three
 promises are separate, and none implies another.
 
 | Promise | Lean |

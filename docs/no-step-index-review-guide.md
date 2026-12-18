@@ -165,7 +165,7 @@ induction").
 
 | File | Lines | What it is for |
 |---|---|---|
-| `KnownFits.lean` | 104 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`two_routes`). |
+| `KnownFits.lean` | 104 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`storable_and_fits_known`). |
 
 ### `Model/Formula/` (10 files, 1580 lines)
 

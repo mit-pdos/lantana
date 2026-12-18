@@ -19,7 +19,7 @@ one rank below it.
 invisible at the knowledges that fit at `b` does not change what is known
 (`same_known_of_fitsAll`), and
 the body of a label at what is known is stored under the label and fits one rank up
-(`two_routes`). -/
+(`storable_and_fits_known`). -/
 
 @[expose] public noncomputable section
 
@@ -72,9 +72,9 @@ theorem fits_knownAt {u : C → IProp I B GF} (hu : FitsAll b u)
 
 end Cut
 
-/-! ## A change of validity, and the two routes of storage -/
+/-! ## A change of validity, and storage at what is known -/
 
-section Routes
+section Storage
 variable {C : Type _} {r b : I} {V W : (C → IProp I B GF) → C → IProp I B GF}
 
 /-- A change of validity that is invisible at the knowledges that fit at `b` does not change what
@@ -83,10 +83,10 @@ theorem same_known_of_fitsAll (hV : ∀ G, FitsAll b G → FitsAll b (V G))
     (hW : ∀ G, FitsAll b G → V G = W G) : Lattice.known V = Lattice.known W :=
   Lattice.same_known fun _ hG => hW _ (fits_generated hV hG)
 
-/-- The two routes of storage: the body `P` at what is known is stored at rank `r` as the meaning
-of the label `x`, and it fits one rank up, where an interpretation that reads native labels
-stores it natively (`storable_of_fits`). -/
-theorem two_routes {U : Type (max u v) → Type (max u v)}
+/-- The body `P` at what is known is stored at rank `r` as the meaning of the label `x`, and it
+fits one rank up, where an interpretation that reads native labels stores it natively
+(`storable_of_fits`): two routes of storage. -/
+theorem storable_and_fits_known {U : Type (max u v) → Type (max u v)}
     (D : (C → IProp I B GF) → (s : I) → LabelAt B GF U s → IProp I B GF)
     (x : LabelAt B GF U r) (P : (C → IProp I B GF) → IProp I B GF)
     (hV : ∀ G, FitsAll (Rank.succ r) G → FitsAll (Rank.succ r) (V G))
@@ -97,7 +97,7 @@ theorem two_routes {U : Type (max u v) → Type (max u v)}
   have h := fits_known hV
   ⟨⟨x, hD _ h⟩, hP _ h⟩
 
-end Routes
+end Storage
 
 end NoStepIndex
 
