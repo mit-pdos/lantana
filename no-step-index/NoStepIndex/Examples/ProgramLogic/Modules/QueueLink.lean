@@ -3,7 +3,7 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Modules.Application
 public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 public import NoStepIndex.Examples.ProgramLogic.Modules.Providers
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 /-! # The application on the queue by knowledge
@@ -30,13 +30,12 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
-open Modules.QueueRegistration
 open QueueLibrary.Programs (put runTask init)
 open Foundations.Callback (exchange)
 
 theorem jobs : Jobs (theory.wp full) (isQueue level) put runTask :=
-  packageJobs (send theory) (registerPump registration) (registerCounter registration)
-    (registerAdapter registration)
+  packageJobs (send theory) (registerPump (registration theory))
+    (registerCounter (registration theory)) (registerAdapter (registration theory))
 
 /-- From the empty heap no thread of the application on the queue by knowledge gets stuck, and a
 value of the main thread is `#37`. -/

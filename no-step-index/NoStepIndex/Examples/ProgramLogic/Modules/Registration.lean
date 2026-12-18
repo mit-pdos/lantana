@@ -9,7 +9,7 @@ implementation of the queue gives it as a contract, and the author of a provider
 proof of the body (`Examples/ProgramLogic/Modules/Providers.lean`). The body is proved at every
 instance of the program logic at which the contracts of the queue hold, so it never sees the
 knowledge by which the queue admits it; a queue by knowledge proves the rule by the coinduction of
-what is known (`Examples/ProgramLogic/Modules/QueueRegistration.lean`). A client that only
+what is known (`Modules.Queue.groupRegistration`). A client that only
 schedules named jobs needs neither (`Examples/ProgramLogic/Modules/MailboxLimit.lean`).
 
 The limit (`docs/two-foundations.md` §5, "The limits"): the proof of a registered body is uniform

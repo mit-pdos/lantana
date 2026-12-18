@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 
 /-! # A registration of two callbacks that put each other into the queue
 
@@ -127,7 +127,7 @@ theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => 
   isplitl []
   · iexact Hq
   isplitl [Hl]
-  · iapply register_pair QueueRegistration.groupRegistration q l true
+  · iapply register_pair (groupRegistration Formula.World.theory) q l true
     isplitl []
     · iexact Hq
     iexists 0

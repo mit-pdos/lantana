@@ -135,7 +135,6 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair": "combined",
 }
