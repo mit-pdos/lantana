@@ -70,12 +70,10 @@ theorem cellInv_alloc {G : Val → WProp I} {S E : NSet (IName I)} (hN : PredInf
     cellInterp G r (.cell l) ⊢ fupd S (dec (cellInterp G)) E E (cellInv N r l) :=
   invAt_alloc (CellU.cell l) hN hNS
 
-theorem cellInv_acc {G : Val → WProp I} {S E : NSet (IName I)}
+theorem cellInv_acc {D : (r : I) → LabelAt Base CellGF CellU r → WProp I} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    cellInv N r l ⊢ fupd S (dec (cellInterp G)) E (NSet.diff E (nspace r N))
-      iprop(cellInterp G r (.cell l) ∗
-        (cellInterp G r (.cell l) -∗
-          fupd S (dec (cellInterp G)) (NSet.diff E (nspace r N)) E emp)) :=
+    cellInv N r l ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(D r (.cell l) ∗ (D r (.cell l) -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   invAt_acc (CellU.cell l) hS hE
 
 /-- The floor at `r` of the handle of a cell of rank `r` is `False`: no proposition that fits
@@ -126,7 +124,7 @@ theorem gwp_run_cell_of {G : Val → WProp I} {J : CallSpec (WProp I) (IName I) 
       hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
   hl_bind
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+  imod cellInv_acc (D := cellInterp G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, #Ht⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -167,7 +165,7 @@ theorem gwp_store_task {J : CallSpec (WProp I) (IName I) Exp Val}
     ⊢ cellInv N r l -∗ □ isTask r t -∗ Φ hl_val(#()) -∗
       gwp (below (Rank.succ r)) (taskDec r) J X Y (below (Rank.succ r)) hl(#l ← v(&t)) Φ := by
   iintro #Hinv #Ht HΦ
-  imod cellInv_acc (G := isTask r) (nspace_subset_below (Rank.lt_succ r))
+  imod cellInv_acc (D := cellInterp (isTask r)) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t', Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
@@ -207,7 +205,7 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelf l) := by
   refine (tasks (Rank.succ r)).known_cofix_pure_step (e' := hl(#l ← v(&(storeSelf l))))
     purePrimStep_beta fun G _ hP => ?_
   iintro #Hinv
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+  imod cellInv_acc (D := cellInterp G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl

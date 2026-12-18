@@ -24,7 +24,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
-open Knowledge.StoredTask (CellU CellGF Base WProp cellInv)
+open Knowledge.StoredTask (CellU CellGF Base WProp cellInv cellInv_acc)
 
 /-! ## The factorial -/
 
@@ -56,14 +56,6 @@ theorem cellInterp_decBelow {G : Val × Nat → WProp I} {b : I} (hG : FitsAll b
 
 variable {N : Name → Prop} {r : I} {l : Loc} {f : Val} {n : Nat}
 
-theorem cellInv_acc {G : Val × Nat → WProp I} {S E : NSet (IName I)}
-    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    cellInv N r l ⊢ fupd S (dec (cellInterp G)) E (NSet.diff E (nspace r N))
-      iprop(cellInterp G r (.cell l) ∗
-        (cellInterp G r (.cell l) -∗
-          fupd S (dec (cellInterp G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (CellU.cell l) hS hE
-
 theorem cellInv_alloc_self {G : Val × Nat → WProp I} {E : NSet (IName I)}
     (hN : PredInfinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
@@ -82,7 +74,7 @@ theorem gwp_load_cell {G : Val × Nat → WProp I} {J : CallSpec (WProp I) (INam
     cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
       gwp (below (Rank.succ r)) (dec (cellInterp G)) J X Y (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+  imod cellInv_acc (D := cellInterp G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -276,7 +268,7 @@ theorem twp_load_cell {G : Val × Nat → WProp I} {Φ : Val → WProp I} :
     cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
       twp (below (Rank.succ r)) (dec (cellInterp G)) (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+  imod cellInv_acc (D := cellInterp G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply twp_load $$ Hl
   iintro Hl
