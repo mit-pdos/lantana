@@ -1,6 +1,8 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # A lower library that runs a callback which re-enters it
 
