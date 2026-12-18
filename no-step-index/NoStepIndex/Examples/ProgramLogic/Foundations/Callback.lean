@@ -37,7 +37,7 @@ structure Layout (PROP Nm K : Type _) where
   /-- The domain of world satisfaction, and the mask of every claim. -/
   domain : NSet Nm
   /-- The namespace of the invariants of the cells. -/
-  ns : NSet Nm
+  nspace : NSet Nm
   /-- The label of the invariant of the cell `l`. -/
   label : Loc → K
   /-- The decoder at a knowledge `G`. -/
@@ -70,7 +70,7 @@ abbrev tasks : Claims PROP Nm K Exp Val Val where
 abbrev isTask : Val → PROP := L.tasks.known L.domain ∅
 
 /-- The handle of the cell `l`: the invariant of its label, in the namespace. -/
-abbrev handle (l : Loc) : PROP := inv L.ns (L.label l)
+abbrev handle (l : Loc) : PROP := inv L.nspace (L.label l)
 
 /-- A closed weakest precondition over the domain: at the decoder at the tasks, against the empty
 call specification, at no hypothesis. -/
@@ -86,10 +86,10 @@ the label of a cell is its body at every generated knowledge. Nothing is asked a
 knowledge. -/
 structure Realizes : Prop where
   /-- The namespace is in the domain. -/
-  subset : NSet.Subset L.ns L.domain
+  subset : NSet.Subset L.nspace L.domain
   /-- Outside any finite list of names, the namespace has a name of the domain that admits the
   label of the cell `l`. -/
-  fresh : ∀ l, PredInfinite fun k => L.domain k ∧ L.ns k ∧
+  fresh : ∀ l, PredInfinite fun k => L.domain k ∧ L.nspace k ∧
     Registry.admits (PROP := PROP) k (L.label l)
   /-- At every generated knowledge the decoder at the label of a cell is its body. -/
   read : ∀ G, L.tasks.Generated L.domain ∅ G → ∀ l, L.dec G (L.label l) = body G l
@@ -102,9 +102,9 @@ namespace Realizes
 include h
 
 theorem access {G : Val → PROP} (hG : L.tasks.Generated L.domain ∅ G) :
-    L.handle l ⊢ fupd L.domain (L.dec G) L.domain (NSet.diff L.domain L.ns)
+    L.handle l ⊢ fupd L.domain (L.dec G) L.domain (NSet.diff L.domain L.nspace)
       iprop(body G l ∗
-        (body G l -∗ fupd L.domain (L.dec G) (NSet.diff L.domain L.ns) L.domain emp)) :=
+        (body G l -∗ fupd L.domain (L.dec G) (NSet.diff L.domain L.nspace) L.domain emp)) :=
   h.read G hG l ▸ inv_acc h.subset h.subset
 
 theorem allocate :

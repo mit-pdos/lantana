@@ -89,28 +89,28 @@ theorem ptr_update (k k' : I × GName) :
 
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/
-def mpropAuth (P : WProp I) {r : I} [HasRank P r] : WProp I :=
+def mutablePropAuth (P : WProp I) {r : I} [HasRank P r] : WProp I :=
   iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp nativeOnlyInterp r γ P)
 
 /-- The exclusive fragment of a mutable saved proposition: the pointer holds the name `(r, γ)`,
 and `γ` saves `P` at the rank `r` of `P`. -/
-def mprop (P : WProp I) {r : I} [HasRank P r] : WProp I :=
+def mutableProp (P : WProp I) {r : I} [HasRank P r] : WProp I :=
   iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp nativeOnlyInterp r γ P)
 
 variable {P Q R : WProp I} {r s t : I}
 
-theorem fits_mpropAuth [HasRank P r] : Fits (Rank.succ r) (mpropAuth P) :=
+theorem fits_mutablePropAuth [HasRank P r] : Fits (Rank.succ r) (mutablePropAuth P) :=
   (inferInstance : HasRank iprop(∃ γ, ptrAuth (r, γ) ∗
     savedProp nativeOnlyInterp r γ P) (Rank.succ r)).fits
 
 /-- The authority of a mutable saved proposition of rank `r` has rank `Rank.succ r`, so it can be
 kept in an invariant above `r`. -/
-instance hasRank_mpropAuth [HasRank P r] [e : RankEq (Rank.succ r) t] :
-    HasRank (mpropAuth P) t :=
-  ⟨e.eq ▸ fits_mpropAuth⟩
+instance hasRank_mutablePropAuth [HasRank P r] [e : RankEq (Rank.succ r) t] :
+    HasRank (mutablePropAuth P) t :=
+  ⟨e.eq ▸ fits_mutablePropAuth⟩
 
-theorem mprop_alloc [HasRank P r] : ptrNone ⊢ |==> (mpropAuth P ∗ mprop P) := by
-  unfold mpropAuth mprop
+theorem mutableProp_alloc [HasRank P r] : ptrNone ⊢ |==> (mutablePropAuth P ∗ mutableProp P) := by
+  unfold mutablePropAuth mutableProp
   iintro Hn
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := P) with ⟨%γ, #H⟩
   imod ptr_alloc (r, γ) $$ Hn with ⟨Ha, Hf⟩
@@ -121,9 +121,9 @@ theorem mprop_alloc [HasRank P r] : ptrNone ⊢ |==> (mpropAuth P ∗ mprop P) :
   · iexists γ
     iframe Hf H
 
-theorem mprop_agree [HasRank P r] [HasRank Q s] :
-    mpropAuth P ∗ mprop Q ⊢ ⌜P = Q⌝ := by
-  unfold mpropAuth mprop
+theorem mutableProp_agree [HasRank P r] [HasRank Q s] :
+    mutablePropAuth P ∗ mutableProp Q ⊢ ⌜P = Q⌝ := by
+  unfold mutablePropAuth mutableProp
   iintro ⟨⟨%γ, Ha, H⟩, ⟨%γ', Hf, H'⟩⟩
   ihave %e := ptr_agree $$ [Ha Hf]
   · iframe Ha Hf
@@ -131,9 +131,9 @@ theorem mprop_agree [HasRank P r] [HasRank Q s] :
   iapply savedProp_agree
   iframe H H'
 
-theorem mprop_update [HasRank P r] [HasRank Q s] [HasRank R t] :
-    mpropAuth P ∗ mprop Q ⊢ |==> (mpropAuth R ∗ mprop R) := by
-  unfold mpropAuth mprop
+theorem mutableProp_update [HasRank P r] [HasRank Q s] [HasRank R t] :
+    mutablePropAuth P ∗ mutableProp Q ⊢ |==> (mutablePropAuth R ∗ mutableProp R) := by
+  unfold mutablePropAuth mutableProp
   iintro ⟨⟨%γ, Ha, _⟩, ⟨%γ', Hf, _⟩⟩
   ihave %e := ptr_agree $$ [Ha Hf]
   · iframe Ha Hf
@@ -154,20 +154,20 @@ section Shared
 open AuthPtr
 
 /-- The body of the invariant of a shared variable has rank `3`, by instance search. -/
-example : HasRank (iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mpropAuth Q.1)) 3 :=
+example : HasRank (iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1)) 3 :=
   inferInstance
 
 /-- A higher-order ghost variable shared through an invariant of rank `3`: opening it gives
 back `P` exactly, and the thread sets the variable to `R` before closing it. -/
 example (N : Name → Prop) (P R : WProp Nat) [HasRank P 2] [HasRank R 2] :
-    invP N iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
-      fupd (below 5) (dec nativeOnlyInterp) (below 5) (below 5) (mprop R) := by
+    invP N iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1) ∗ mutableProp P ⊢
+      fupd (below 5) (dec nativeOnlyInterp) (below 5) (below 5) (mutableProp R) := by
   iintro ⟨#Hinv, Hf⟩
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
-  ihave %e := mprop_agree $$ [Ha Hf]
+  ihave %e := mutableProp_agree $$ [Ha Hf]
   · iframe Ha Hf
-  imod mprop_update $$ [Ha Hf] with ⟨Ha, Hf⟩
+  imod mutableProp_update $$ [Ha Hf] with ⟨Ha, Hf⟩
   · iframe Ha Hf
   imod Hclose $$ [Ha]
   · iexists ⟨R, HasRank.fits⟩

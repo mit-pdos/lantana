@@ -75,7 +75,7 @@ rank `r`, the label of the cell `l` the label `.inr ⟨l⟩` of rank `r`, and th
 `worldInterp G`. -/
 abbrev cells : Layout (WProp I B) (IName I) (Label I B CellGF (WithNative CellU)) where
   domain := below (Rank.succ r)
-  ns := nspace r NSet.univ
+  nspace := nspace r NSet.univ
   label l := ⟨r, .inr ⟨l⟩⟩
   dec G := dec (worldInterp G)
 
@@ -122,7 +122,7 @@ theorem both_routes (l : Loc) :
 /-- The package of a client: a private proposition `P` next to the task `t`. -/
 abbrev package (P : WProp I B) (t : Val) : WProp I B := iprop(P ∗ □ (cells r).isTask t)
 
-theorem higher (P : WProp I B) (hP : Fits (Rank.succ r) P) (t : Val) :
+theorem fits_package (P : WProp I B) (hP : Fits (Rank.succ r) P) (t : Val) :
     Fits (Rank.succ r) (package r P t) :=
   hP.sep (((tasks_atRank r).fits_known t).intuitionistically)
 
@@ -130,17 +130,17 @@ theorem save_both (l : Loc) (t : Val) (P : WProp I B) (hP : Fits (Rank.succ r) P
     ⊢ |==> ∃ γ γ', savedProp (taskInterp r) r γ (Layout.body (cells r).isTask l) ∗
       savedProp (taskInterp r) (Rank.succ r) γ' (package r P t) := by
   imod savedProp_alloc (both_routes r l).1 with ⟨%γ, H⟩
-  imod savedProp_alloc (D := taskInterp r) (storable_of_fits (higher r P hP t)) with ⟨%γ', H'⟩
+  imod savedProp_alloc (D := taskInterp r) (storable_of_fits (fits_package r P hP t)) with ⟨%γ', H'⟩
   imodintro
   iexists γ, γ'
   iframe H H'
 
 /-! ## A client one rank up -/
 
-/-- The package has the rank `Rank.succ r` when `P` has it (`higher`). -/
+/-- The package has the rank `Rank.succ r` when `P` has it (`fits_package`). -/
 instance hasRank_package (P : WProp I B) [hP : HasRank P (Rank.succ r)] (t : Val) :
     HasRank (package r P t) (Rank.succ r) :=
-  ⟨higher r P hP.fits t⟩
+  ⟨fits_package r P hP.fits t⟩
 
 /-- The invariant of the client: the package, natively, at the rank `Rank.succ r`. -/
 abbrev outer (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val) : WProp I B :=

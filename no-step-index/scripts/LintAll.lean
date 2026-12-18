@@ -28,8 +28,8 @@ proposition is found, or an installation of the calls or of the stored updates (
 `Formula.Updates`), which is how the mask map and the ambient call specification are found. -/
 def expected : List (Name × Name) :=
   [(`unusedArguments, ``NoStepIndex.invP),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mpropAuth),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mprop),
+    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mutablePropAuth),
+    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mutableProp),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.wpAt),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.fupdAt),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns)]
