@@ -83,13 +83,14 @@ theorem wrapper_run_known :
     l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=
   (wrapper_known l f p).trans (theory.mixed_elim .rfl)
 
-/-- A call that opens no invariant gives a known claim: under the bound `.rank Rank.zero`, which
-contains no rank, every two decoders agree, and the bound of the level is larger
-(`Theory.known_of_fupdLe`). -/
+/-- A call that opens no invariant gives a known claim: the bound `.rank Rank.zero` contains no
+rank, so the masked updates under it at the decoder at what is known are masked updates under the
+larger bound of the level at the decoder of every knowledge (`fupdLe_below_dec`,
+`Theory.known_of_fupdLe`). -/
 theorem known_of_isolated : isolated f ⊢ World.known (callbackClaim f success) :=
   theory.known_of_fupdLe
-    (fun _ _ => (FUpdLe.of_decAgree fun _ hc =>
-      absurd (RankIn.lt (h := hc)) (Std.not_lt.2 (Rank.zero_le _))).trans fupdLe_below)
+    (fun _ _ => fupdLe_below_dec (Rank.zero_le _) fun _ h =>
+      absurd h (Std.not_lt.2 (Rank.zero_le _)))
     subset_refl (fun _ _ _ => .rfl)
 
 theorem wrapper_run_isolated :
