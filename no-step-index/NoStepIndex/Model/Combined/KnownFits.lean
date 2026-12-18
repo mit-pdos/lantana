@@ -3,6 +3,7 @@ module
 public import NoStepIndex.Model.Tower.Fits
 public import NoStepIndex.Model.Ghost.Labels
 public import NoStepIndex.Model.Knowledge.Cut
+public import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Consistent knowledge in the tower
 
@@ -71,6 +72,14 @@ theorem fits_knownAt {u : C → IProp I B GF} (hu : FitsAll b u)
   fits_known (V := Lattice.cutAt u V) fun _ hG => (hV _ (hG.inf hu)).inf hu
 
 end Cut
+
+/-! ## The measured validity -/
+
+/-- A proposition under a hypothesis of the meta-logic (`Lattice.pureImp`) fits if it fits when the
+hypothesis holds. -/
+theorem fits_pureImp {b : I} {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
+    Fits b (Lattice.pureImp φ P) :=
+  Fits.sForall fun _ hp => hp.2 ▸ h hp.1
 
 /-! ## A change of validity, and storage at what is known -/
 

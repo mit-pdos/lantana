@@ -87,12 +87,6 @@ end Claims
 
 /-! ## Total correctness -/
 
-/-- A proposition under a hypothesis of the meta-logic (`Lattice.pureImp`) fits if it fits when the
-hypothesis holds. -/
-theorem fits_pureImp {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
-    Fits b (Lattice.pureImp φ P) :=
-  Fits.sForall fun _ hp => hp.2 ▸ h hp.1
-
 namespace Claims
 
 variable {lt : C → C → Prop}
