@@ -45,7 +45,7 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 |---|---|---|
 | the core | 82 | 13811 |
 | the examples | 76 | 10371 |
-| marked ★ | 29 | 5906 |
+| marked ★ | 29 | 6080 |
 
 ## How to check
 
@@ -217,7 +217,7 @@ precondition.
 | `Call.lean` | 136 | ★ How the operations a program calls are implemented, by closing a call specification (`CallSpec.pwp_close`): if each call takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient one alone. That step is the guard, and parts that call each other are closed together (`CallSpec.pwp_close_union`). |
 | `Simulation.lean` | 205 | Simulation of the weakest precondition along an adjunction (`gwp_sim`), the one proof behind its monotonicity in every parameter at once, the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`) and linking. Under a persistent proposition the call specification may change (`gwp_mono_callSpec_persistent`), and so linking frames the handles of a library. |
 | `Link.lean` | 282 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
-| `Adequacy.lean` | 260 | What a weakest precondition proves about executions, for any language: from an initial premise, in a model with a registry, no reachable thread is stuck and a result of the main thread satisfies its postcondition (`Adequate`, `pwp_adequacy`). The weakest preconditions of a thread pool are kept by its steps (`wptp`), inside the logic. |
+| `Adequacy.lean` | 260 | ★ What a weakest precondition proves about executions, for any language: from an initial premise, in a model with a registry, no reachable thread is stuck and a result of the main thread satisfies its postcondition (`Adequate`, `pwp_adequacy`). The weakest preconditions of a thread pool are kept by its steps (`wptp`), inside the logic. |
 | `TotalWeakestPre.lean` | 201 | Total correctness: the total weakest precondition `twp`, the least fixed point of the step functional, proved by Knaster–Tarski induction (`twp_ind`) where Iris uses Löb induction. It has no call specification of its own, and gives the weakest precondition against every call specification at all hypotheses (`twp_gwp`). |
 | `TotalAdequacy.lean` | 255 | Termination: the total weakest precondition of a thread gives that of its thread pool (`twptp`), which is strongly normalizing under a masked update. From an initial premise a total weakest precondition terminates (`twp_total`). |
 
@@ -309,7 +309,7 @@ examples, off the critical path; the rest of the core imports none of it.
 | `Total.lean` | 111 | The HeapLang laws for the total weakest precondition: the heap operations and fork, bind, pure steps and the β-step at the first redex, and sequencing (`twp_load`, `twp_bind_reshape`, `twp_seq`). |
 | `Tactics.lean` | 163 | Proof-mode tactics for HeapLang goals of the three weakest preconditions alike: pure steps with normalisation (`hl_pure`), the β-step of a named function (`hl_rec`) and a focus on the next redex (`hl_bind`). After a step a guarded hypothesis is usable at once. |
 | `HeapLang.lean` | 23 | HeapLang in the program logic as the one import of the examples: the weakest preconditions and the five files above, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It leaves out `Adequacy.lean`, which needs the tower, so that an example on knowledge alone imports it (`Examples/ProgramLogic/Foundations/Callback.lean`). |
-| `Adequacy.lean` | 86 | ★ The closed statements of the examples, stated once: a closed weakest precondition run from the empty heap leaves no thread stuck and its result satisfies a pure postcondition (`pwp_adequacy_heap`), and a closed total one terminates (`twp_total_heap`). HeapLang's program parameters fit at the least rank (`heapLangProgramRank`), as rank inference asks. |
+| `Adequacy.lean` | 86 | The closed statements of the examples, stated once: a closed weakest precondition run from the empty heap leaves no thread stuck and its result satisfies a pure postcondition (`pwp_adequacy_heap`), and a closed total one terminates (`twp_total_heap`). HeapLang's program parameters fit at the least rank (`heapLangProgramRank`), as rank inference asks. |
 
 ### The root (1 file, 115 lines)
 

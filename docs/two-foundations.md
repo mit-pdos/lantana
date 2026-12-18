@@ -1511,31 +1511,32 @@ Each model proves that premise for the ownership of a valid base (`initial_ownBa
 (`Model/Logic/Own.lean`) is in the logic too; the tower only says where each component fits.
 
 **What is important.** The 29 files that the review guide marks ★ carry the design, about
-6,000 lines, a quarter of the package.
-In reading order:
+6,000 lines, a quarter of the package. In reading order, with what to read in each: its
+definitions and the statements to read first, among them every main statement that its module
+docstring lists.
 
 | File | Read |
 |---|---|
-| `Model/Tower/World.lean` | the docstring and `World` |
-| `Model/Tower/Fits.lean` | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
-| `Model/Ghost/Labels.lean` | `dec`, `Stratified`, `DecBelow`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
-| `Model/Ghost/Saved.lean` | `savedProp_alloc`, `savedProp_agree` |
-| `Model/InvTower/Invariants.lean` | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
-| `Model/InvTower/Below.lean` | `below`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
-| `Model/Knowledge/Cut.lean` | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
-| `Model/Combined/KnownFits.lean` | whole |
-| `ProgramLogic/WeakestPre/CallSpec.lean` | `CallSpec`, its laws and its order |
-| `ProgramLogic/WeakestPre/Step.lean` | `wpStep`, from `wpPre`, and `wpClo` |
-| `ProgramLogic/WeakestPre/WeakestPre.lean` | `gwp`, `gwp_cofix` |
-| `Model/Order/GPaco.lean` | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/WeakestPre/Call.lean` | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
-| `ProgramLogic/Knowledge/Claims.lean` | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
-| `ProgramLogic/Combined/AtRank.lean` | `Claims.AtRank.fits_known`, by `fits_wpStep` |
-| `Model/Formula/Syntax.lean` | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
-| `Model/Formula/Theory.lean`, `Code.lean` | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
-| `ProgramLogic/Formula/Calls.lean` | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
-| `HeapLang/Adequacy.lean` | `pwp_adequacy_heap`: what a closed theorem says |
+| `Model/Tower/World.lean` | the docstring, `Carrier` and `World` |
+| `Model/Tower/Fits.lean` | `IProp`, `Fits`; `fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` |
+| `Model/Ghost/Labels.lean` | `LabelAt`, `dec`, `Stratified`, `DecBelow`, `NativeLabel`, `ReadsNative`; `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
+| `Model/Ghost/Saved.lean` | `savedProp`, `savedPred`; `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` |
+| `Model/InvTower/Invariants.lean` | `invAt`, `invP`; `invAt_alloc`, `invAt_alloc_self`, `invAt_alloc_dep`, `invAt_alloc_open`, `invAt_acc`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
+| `Model/InvTower/Below.lean` | `below`, `fits_wsat`, `fits_fupd` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | the first whole, with `Lattice.known_consistent`, `Lattice.known_coind`, `Lattice.same_known`; then `Lattice.known_intro`, `Lattice.known_cofix_map` |
+| `Model/Knowledge/Cut.lean` | `Lattice.knownAt`; `Lattice.knownAt_consistent`, `Lattice.consistent_iff_exists_knownAt` |
+| `Model/Combined/KnownFits.lean` | whole: `fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `storable_and_fits_known` |
+| `ProgramLogic/WeakestPre/CallSpec.lean` | `CallSpec`, its laws and its order, `CallSpec.call` |
+| `ProgramLogic/WeakestPre/Step.lean` | `wpStep`, from `wpPre`, and `wpClo`; `wpClo_wcompatible` |
+| `ProgramLogic/WeakestPre/WeakestPre.lean` | `gwp`, `pwp`; `gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic` |
+| `Model/Order/GPaco.lean` | `Lattice.gpaco`; `Lattice.gpaco_cofix`, `Lattice.gpaco_bot`, `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`, `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
+| `ProgramLogic/WeakestPre/Call.lean` | `CallSpec.gwp_call_le`, `CallSpec.pwp_close`, `CallSpec.pwp_close_union`, `CallSpec.pwp_close_family` |
+| `ProgramLogic/WeakestPre/Adequacy.lean` | `Adequate`, `pwp_adequacy`: what a closed theorem says |
+| `ProgramLogic/Knowledge/Claims.lean` | `Claims`, `Claims.valid`, `Claims.licence`; `Claims.Consistent.pwp_close`, `Claims.known_plain`, `Claims.known_consequence`, `Claims.known_cofix_map`, `Claims.valid_of_fupdLe` |
+| `ProgramLogic/Combined/AtRank.lean` | `Claims.AtRank`, `Claims.AtRank.fits_known` |
+| `Model/Formula/Syntax.lean` | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level`, `Level.eval`; `Level.eval_ofClaim`, `Level.fits_eval`, `Level.reduce`, `Level.interp_native` |
+| `Model/Formula/Theory.lean`, `Code.lean` | `Validity`, `Theory`, `Theory.known`; `Theory.valid_inject`, `Theory.known_consistent`, `Theory.fits_known`; then `Code`, `Code.read`, `Code.ofForm` |
+| `ProgramLogic/Formula/Calls.lean` | `callsValidity`, `Calls`, `Theory.wp`; `Theory.callsClaims_consistent`, `Theory.known_plain`, `Theory.known_wp` |
 | the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
@@ -1553,9 +1554,8 @@ files.
   world is an example (`Examples/Model/Inv/Flat.lean`).
 - `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), simulation and
   monotonicity along an extension of the domain and the decoder (`Simulation.lean`), linking with a
-  hidden library (`Link.lean`), adequacy at any world with a registry, and the total weakest
-  precondition. `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and
-  its rank.
+  hidden library (`Link.lean`), and the total weakest precondition with its adequacy.
+  `ProgramLogic/Ranks/`: the weakest precondition over the names below a rank, and its rank.
   `ProgramLogic/Knowledge/TotalClaims.lean`: claims of total correctness, closed by a measure.
 - `Lib/`, the libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
   the stored masked updates (`Lib/Update.lean`) and the heap (`Lib/Heap/`).
