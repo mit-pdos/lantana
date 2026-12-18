@@ -442,6 +442,7 @@ macro "hlJ_value" : tactic => `(tactic| hl_strict iapply twpJ_value)
 namespace Example
 
 open Knowledge.KnotFactorial (factorial factorial_succ)
+open Ordinals
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -527,9 +528,9 @@ open Knowledge.StoredTask (WProp) in
 `twpJ_empty_eq`). -/
 theorem fact_total :
     Relation.StronglyNormalizing ErasedStep ([hl(v(&factV) #((5 : Nat)))], (default : State)) := by
-  have h := fact_closed (PROP := WProp Nat (HeapBase Unit)) (S := below (Rank.succ (0 : Nat)))
-    (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0)
-    (E := below (Rank.succ (0 : Nat)))
+  have h := fact_closed (PROP := WProp Ordinal.{0}) (S := below (Rank.succ (0 : Ordinal.{0})))
+    (d := Knowledge.KnotFactorial.factDecT 0)
+    (E := below (Rank.succ (0 : Ordinal.{0})))
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h
   exact twp_total_heap h
 
@@ -576,26 +577,26 @@ open Knowledge.StoredTask (WProp) in
 the statement of `CallSpec.pwp_close` with `twpJ` in place of `pwp` is false: at `loopSpec` its
 hypothesis holds (`loopSpec_guarded`) and its conclusion would make `loopProg` terminate. -/
 theorem no_guarded_total_close :
-    ¬ ∀ (J' J : CallSpec (WProp Nat (HeapBase Unit)) (IName Nat) Exp Val),
-      (∀ E e Q, J'.spec (twpJConf (below (Rank.succ (0 : Nat)))
-          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (J' ∪ J))
+    ¬ ∀ (J' J : CallSpec (WProp Ordinal.{0}) (IName Ordinal.{0}) Exp Val),
+      (∀ E e Q, J'.spec (twpJConf (below (Rank.succ (0 : Ordinal.{0})))
+          (Knowledge.KnotFactorial.factDecT 0) (J' ∪ J))
           E e Q ⊢
-        wpStep (below (Rank.succ (0 : Nat)))
-          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) J
-          (twpJConf (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (J' ∪ J))
+        wpStep (below (Rank.succ (0 : Ordinal.{0})))
+          (Knowledge.KnotFactorial.factDecT 0) J
+          (twpJConf (below (Rank.succ (0 : Ordinal.{0})))
+            (Knowledge.KnotFactorial.factDecT 0) (J' ∪ J))
           (E, e, Q)) →
-      ∀ E e (Φ : Val → WProp Nat (HeapBase Unit)),
-        twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (J' ∪ J) E e Φ ⊢
-          twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) J E e Φ := by
+      ∀ E e (Φ : Val → WProp Ordinal.{0}),
+        twpJ (below (Rank.succ (0 : Ordinal.{0})))
+            (Knowledge.KnotFactorial.factDecT 0) (J' ∪ J) E e Φ ⊢
+          twpJ (below (Rank.succ (0 : Ordinal.{0})))
+            (Knowledge.KnotFactorial.factDecT 0) J E e Φ := by
   intro hclose
-  have h := (CallSpec.twpJ_call_le (S := below (Rank.succ (0 : Nat)))
-    (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0)
-    (E := below (Rank.succ (0 : Nat))) (e := loopProg) (Φ := fun _ => iprop(True))
+  have h := (CallSpec.twpJ_call_le (S := below (Rank.succ (0 : Ordinal.{0})))
+    (d := Knowledge.KnotFactorial.factDecT 0)
+    (E := below (Rank.succ (0 : Ordinal.{0}))) (e := loopProg) (Φ := fun _ => iprop(True))
     (J' := loopSpec) (J := loopSpec ∪ ∅) CallSpec.le_union_left)
-  have h' := (pure_intro (PROP := WProp Nat (HeapBase Unit)) (P := iprop(emp))
+  have h' := (pure_intro (PROP := WProp Ordinal.{0}) (P := iprop(emp))
     (rfl : loopProg = loopProg)).trans
     (h.trans (hclose loopSpec ∅ loopSpec_guarded _ _ _))
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h'
