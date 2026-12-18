@@ -12,10 +12,11 @@ at a variable signature `S`, with no other binder (`par_wp`), stated and proved 
 notation and tactics: `WP par {{ v, … }}`, `wp_alloc`, `iinv`, `wp_store`, `wp_load`. Opening
 the invariant gives the proposition, `parBody l`; its namespace is taken from the full mask by
 `solve_ndisj`. It is adequate from every state at every signature (`par_adequate`), and at the
-standard one (`par_adequate_heapSig`).
+standard one (`par_adequate_heapSig`). A triple with the precondition `emp` and a pure
+postcondition is adequate (`allocLoad_spec`, `allocLoad_adequate`).
 
 ## Main statements
-`par_wp`, `par_adequate` -/
+`par_wp`, `par_adequate`, `allocLoad_adequate` -/
 
 @[expose] public noncomputable section
 
@@ -93,6 +94,25 @@ theorem par_adequate (S : Sig) (σ : State) :
 theorem par_adequate_heapSig (σ : State) :
     Adequate par σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
   par_adequate heapSig σ
+
+/-! ## A triple, adequate -/
+
+/-- Allocate a cell holding `1` and load it, as a triple: at every knowledge, call specification
+and hypotheses of coinduction. -/
+theorem allocLoad_spec : {{ emp }} hl(let x := ref(#1); !x) {{ v, RET v; ⌜v = hl_val(#1)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
+  wp_alloc l with Hl
+  wp_pures
+  wp_load
+  iapply HΦ
+  ipureintro; rfl
+
+/-- A triple at the full mask with the precondition `emp` and a pure postcondition is adequate:
+at the standard signature, the program is safe from every state and returns `1`. -/
+theorem allocLoad_adequate (σ : State) :
+    Adequate hl(let x := ref(#1); !x) σ (fun v => v = hl_val(#1)) :=
+  Sig.triple_adequacy (allocLoad_spec (S := heapSig)) σ
 
 end Examples.Interface.Par
 end NoStepIndex
