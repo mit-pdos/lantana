@@ -15,91 +15,46 @@ and none of its step-indexed models. It has no `sorry` and no axiom beyond `prop
 
 ## What it is
 
-**Stratification** says where a stored proposition lives. Ghost state of rank `r` stores only
-propositions about the world below `r`, so the world is a tower built by recursion on the rank
-(`Model/Tower/World.lean`). A proposition about the ghost state of rank `r` is held by a *label*
-of rank `r`, an element of `U (Carrier B GF r)` for the family of labels `U` that the world
-chooses, read by an interpretation `D` given after the tower is built (`dec D ⟨r, x⟩ = D r x`):
-rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capability of a
-family: a native label for every carrier predicate (`NativeLabel`), read as its lift
-(`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
-worlds that agree below `r` (`Fits`, `storable_of_fits`). The carrier of rank `r`, the predicates
-on the world below `r`, is in bijection with the propositions that fit at `r`: `lift` maps it onto
-them and `repr` back (`lift_repr`, `repr_lift`). With native labels only, a rank stores
-exactly what fits at it (`NativeOnly`, `storable_nativeOnlyInterp_iff`); `WithNative U'` adds
-them to the labels of `U'` (`WithNative.storable_extend_iff`); a formula world stores its
-formulas, whose native leaf is the native label. Storage is exact: two saved propositions under
-one ghost name are equal (`savedProp_agree`), and an invariant opens to its body, with no later
-(`invAt_acc`, `invP_acc`).
+Each paragraph names the section of the design, `docs/two-foundations.md`, that explains it.
 
-**Consistent knowledge** says what a proposition means that refers to itself. A *validity* is a
-map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
+**Stratification** says where a stored proposition lives (§2). Ghost state of rank `r` stores only
+propositions about the world below `r`, so the world is a tower built by recursion on the rank
+(`Model/Tower/World.lean`). A rank stores what an interpretation, given after the tower is built,
+reads its *labels* as (`Storable`); with native labels it stores every proposition that *fits* at
+it, one that cannot tell apart two worlds that agree below the rank (`Fits`, `storable_of_fits`).
+Storage is exact: two saved propositions under one ghost name are equal (`savedProp_agree`), and
+an invariant opens to its body, with no later (`invAt_acc`, `invP_acc`).
+
+**Consistent knowledge** says what a proposition means that refers to itself (§3). A *validity* is
+a map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
 that `V` generates from `⊤`. It is consistent, `known V ≤ V (known V)`
 (`Lattice.known_consistent`), and a claim is established by coinduction (`Lattice.known_coind`).
-The order on families of propositions is pointwise entailment, so these are entailments at each
-claim.
 
-**Their combination** is one induction: if `V` preserves fitting at `b`, every generated
+**Their combination** is one induction (§4): if `V` preserves fitting at `b`, every generated
 knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/KnownFits.lean`). At
 `b = succ r`, what is known can be what the interpretation reads a label of rank `r` as, while `V`
-speaks of the ghost state of rank `r`: a proposition is stored at the rank it refers to. Fitting
-is not storage: to store a known claim at rank `r` one also needs a label of rank `r` that the
-interpretation reads as it (`Storable`; `storable_and_fits_known` has both premises), and to store
-it natively at `succ r` an interpretation that reads native labels. So three promises are
-separate, and none implies another: a proposition has a rank bound (`Fits`, `HasRank`), a decoder
-represents it at a rank (`Storable`, `Code.read`), and a program proof admits a token that runs
-(`Claims.known_intro`, registration). For programs, claims about programs that open the
-invariants of rank `r` fit at `succ r` (`Claims.AtRank.fits_known`).
+speaks of the ghost state of rank `r`: a proposition is stored at the rank it refers to.
 
-**A known claim is a weakest precondition.** Claims are about programs that may call the
-operations of an *ambient* call specification `J`, which the claims do not implement (`J = ∅` for
-closed programs). A claim is valid at a knowledge when its expression takes one step of the
-weakest precondition against `J`, a step of the program or a call of `J`, into the weakest
-precondition that may also run the claims of that knowledge (the *licence*, `Claims.licence`,
-joined with `J` in `Claims.relative`): the step is the guard, and with it the proof of a claim may
-run the claims of its own knowledge. Without it, a claim about an expression that is not a value
-would justify itself by running itself (`Claims.pwp_of_claim`). A consistent knowledge implements
-its licence, so the closing of a call specification removes it (`Claims.Consistent.pwp_close`,
-from `CallSpec.pwp_close`, one application of the closing theorem of the coinduction,
-`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`): a known claim is a weakest precondition against
-`J` alone (`Claims.known_plain`). The later that the `BI` interface asks for is `True`
-(`Model/Logic/Pred.lean`), and no rule eliminates it: program proofs get their recursive
-hypotheses from guarded steps of the program, by coinduction, or from well-founded descent.
+**A known claim is a weakest precondition** (§3, "The guard"). A claim is valid at a knowledge
+when its expression takes one step of the weakest precondition, a step of the program or a call
+of the *ambient* call specification `J`, into the weakest precondition that may also run the
+claims of that knowledge, by its *licence*: the step is the guard. A consistent knowledge implements
+its licence, so a known claim is a weakest precondition against `J` alone (`Claims.known_plain`).
+The later that the `BI` interface asks for is `True` (`Model/Logic/Pred.lean`), and no rule
+eliminates it.
 
-**The formula language**, one layer above, writes the contracts of a rank as formulas over two
-open signatures of *fragments*, which libraries contribute and a world chooses. A *node* builds an
-assertion: a *level* gives its fragment an algebra, and a library reasons by the *local reduction
-law* (`Formula.Level.reduce`), so its rules hold at every level where its fragment is installed.
-An *ask* is a *claim* that the knowledge answers: it reads as the knowledge at that claim
-(`Formula.Level.eval_ofClaim`). The formulas are the labels of the world, and a native leaf is the
-native label. At every knowledge that fits at `succ r`, a formula reads as a proposition that fits
-there, with no proof by its author (`Formula.Level.fits_eval`); at every knowledge a native leaf
-of any rank reads as its lift (`Formula.Level.interp_native`), so the rules of `invP` hold at
-every level and knowledge. A *library of claims* brings a fragment of asks and its *validity*,
-which says when its local claims are valid at a knowledge (`Formula.Validity`). A *theory* has a
-validity at each slot of the asks (`Formula.Theory`): its validity gives each claim to the
-validity of its slot (`Formula.Theory.valid_inject`), and its knowledge, what is known for that
-validity, is one for all the libraries and consistent (`Formula.Theory.known_consistent`). A
-library proves its rules once, at every theory where its validity is installed, so libraries that
-do not know each other are installed together as they are. Preserving fitting is a separate
-theorem: when every validity of a theory preserves fitting at `succ r`, what is known fits there
-(`Formula.Theory.fits_known`). The language-independent part is in `Model/Formula/`, and the
-stored masked updates are a library of claims on it (`Lib/Update.lean`,
-`Formula.Theory.storedUpdate_elim`). The claims about programs are the library of the calls, in
-`ProgramLogic/Formula/`: a known call claim runs as a plain weakest precondition against the
-ambient call specification alone, by the consistency of the call part of what is known, with no
-second knowledge (`Formula.Theory.known_plain`). The pattern of fragments follows CRIS-lean (see
-`NOTICE`).
+**The formula language** (§5), one layer above, writes the contracts of a rank as formulas over
+two open signatures of *fragments*, which libraries contribute and a world chooses. A *node* builds
+an assertion, read by the algebra of its fragment (`Formula.Level.reduce`); an *ask* is a *claim*
+that the knowledge answers (`Formula.Level.eval_ofClaim`). A *theory* has a validity at each slot
+of the asks, and its knowledge is one for all the libraries and consistent
+(`Formula.Theory.known_consistent`), so libraries that do not know each other are installed
+together as they are. The pattern of fragments follows CRIS-lean (see `NOTICE`).
 
-**Codes** are the formulas a user writes. A `Formula.Code` is a formula, its meaning (a
-predicate of the knowledge) and the proof that the formula reads as the meaning at every
-knowledge (`Formula.Code.read`); its constructors build the three together, and the code of an
-ask means the knowledge at its claim (`Formula.Code.ask`). The user stores the formula and
-reasons about the meaning: the formula is the label of the invariant of the code
-(`Formula.Code.handle`), which opens to its meaning (`Formula.Code.handle_acc`), and the call
-claim of a family of codes runs with their meanings as its postcondition
-(`Formula.Theory.known_wp`). The handle of the native code of `P` is the invariant `invP` with
-body `P`, at the same rank and by definition (`Formula.Code.native_handle`).
+**Codes** are the formulas a user writes (§5, "Writing a contract"). A `Formula.Code` is a
+formula, its meaning and the proof that the formula reads as the meaning at every knowledge
+(`Formula.Code.read`); the formula is the label of the invariant of the code, which opens to its
+meaning (`Formula.Code.handle_acc`).
 
 ## Where to read
 
