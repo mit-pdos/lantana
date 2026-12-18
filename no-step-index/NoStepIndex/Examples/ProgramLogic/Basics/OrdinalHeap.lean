@@ -57,7 +57,7 @@ been allocated. -/
 abbrev counterBody (N : NSet Name) (l : Loc) : WProp GF :=
   iprop(∃ n : Nat, l ↦# (n : Int) ∗ mark N n)
 
-/-- The one manual instance: the counter body has the limit rank `ω`
+/-- The manual rank of the body: the counter body has the limit rank `ω`
 (`Ranks.Omega.hasRank_exists`). -/
 instance hasRank_counterBody (N : NSet Name) (l : Loc) :
     HasRank (counterBody (GF := GF) N l) ω :=
