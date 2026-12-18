@@ -20,14 +20,11 @@ open Iris Iris.BI ORA
 open Ordinals
 open Formula.TruthLibrary
 
-universe u v
-
 /-! ## A lemma over every theory with the stored updates -/
 
 section Seq
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
-  {L : Level S A B GF r}
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  [InvIn GF (Form S A)] {r : Ordinal.{0}} {L : Level S A B GF r}
 
 /-- A known stored update whose postcondition is a stored update runs both in turn, at what is
 known. -/
@@ -43,7 +40,8 @@ end Seq
 
 section Alone
 open UpdateWorld
-variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF 0} [Handles L] {N : NSet Name}
+variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF (0 : Ordinal.{0})} [Handles L]
+  {N : NSet Name}
 
 example :
     (Code.storedUpdate NSet.univ NSet.univ (allocCell (L := L) N)).pred (theory L).known ⊢

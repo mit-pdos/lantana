@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs
-public import NoStepIndex.Lib.Heap.HeapTower
+public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A spin lock, opened by an accessor
@@ -24,18 +24,17 @@ open Iris Iris.BI
 open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open QueueLibrary.Programs (acquire release)
+open Ordinals (Ordinal)
 
-universe u
-
-variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-  {P : IProp I B GF}
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
+  {P : iProp B GF}
 
 /-! ## The body of the lock invariant -/
 
 /-- The body of the lock invariant over the cell `l`: the lock is taken, or it is free and holds
 `P`. -/
-def lockBody (l : Loc) (P : IProp I B GF) : IProp I B GF :=
+def lockBody (l : Loc) (P : iProp B GF) : iProp B GF :=
   iprop(l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P))
 
 /-! ## Accessors -/
@@ -43,8 +42,8 @@ def lockBody (l : Loc) (P : IProp I B GF) : IProp I B GF :=
 /-- An accessor of the lock over the cell `l` protecting `P`, under the bound `β` at the decoder
 `d`, with the namespace `N` and the handle `R`: at every mask that contains `N`, `R` opens
 `lockBody l P`, unfolded, and the body closes it. -/
-structure Access (β : Bound I) (d : Label I B GF U → IProp I B GF) (N : NSet Name)
-    (l : Loc) (P R : IProp I B GF) : Prop where
+structure Access (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
+    (N : NSet Name) (l : Loc) (P R : iProp B GF) : Prop where
   /-- Opening the lock invariant at a mask that contains the namespace `N`, and closing it. -/
   acc : ∀ {E : NSet Name}, N ⊆ E → R ⊢ fupd β d E (E \ N)
     iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) ∗
@@ -54,9 +53,9 @@ structure Access (β : Bound I) (d : Label I B GF U → IProp I B GF) (N : NSet 
 
 section Client
 
-variable {β : Bound I} {E N : NSet Name} {d : Label I B GF U → IProp I B GF} {l : Loc}
-  {R : IProp I B GF} [Persistent R] {J : CallSpec (IProp I B GF) Exp Val}
-  {r g : Conf (IProp I B GF) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {E N : NSet Name} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {l : Loc} {R : iProp B GF} [Persistent R] {J : CallSpec B GF Exp Val}
+  {r g : Conf B GF Exp Val → iProp B GF} {Φ : Val → iProp B GF}
 
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call returns `#()` with `P`. While the lock is taken, the call spins,
@@ -110,8 +109,8 @@ end Client
 
 section Label
 
-variable {β : Bound I} {E : NSet Name} {d : Label I B GF U → IProp I B GF} {r : I}
-  {N : NSet Name} {x : LabelAt B GF U r} {l : Loc}
+variable {β : Bound Ordinal.{0}} {E : NSet Name} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {r : Ordinal.{0}} {N : NSet Name} {x : LabelAt B GF U r} {l : Loc}
 
 /-- The invariant of a label that the decoder reads as the body of the lock is an accessor of the
 lock under every bound that contains its rank. -/
