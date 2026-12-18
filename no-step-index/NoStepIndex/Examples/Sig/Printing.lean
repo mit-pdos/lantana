@@ -112,7 +112,7 @@ info: inv N p : S.iProp
 #guard_msgs in
 #check (inv N p : S.iProp)
 /--
-info: inv N iprop(l ↦ hl_val(#0) ∗ ⌜N = N⌝) : S.iProp
+info: inv N (l ↦ hl_val(#0) ∗ ⌜N = N⌝) : S.iProp
 -/
 #guard_msgs in
 #check (inv N (l ↦ hl_val(#0) ∗ ⌜N = N⌝) : S.iProp)
@@ -148,7 +148,7 @@ info: known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp
 #guard_msgs in
 #check (known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp)
 /--
-info: (↑(l ↦ hl_val(#0))).sep known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.Code
+info: code(l ↦ hl_val(#0) ∗ known(WP e {{ v, ⌜v = hl_val(#0)⌝ }})) : S.Code
 -/
 #guard_msgs in
 #check (Formula.Code.sep ↑(l ↦ hl_val(#0)) known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.Code)
@@ -291,7 +291,7 @@ info: fun G c => known[G](c) : S.Know → S.Claim → S.iProp
 #guard_msgs in
 #check fun (G : S.level.Know) (c : S.level.Claim) => G c
 /--
-info: Code.pure True : S.Code
+info: code(True) : S.Code
 -/
 #guard_msgs in
 #check (Code.pure True : Code S.level)

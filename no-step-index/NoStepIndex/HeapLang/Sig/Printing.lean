@@ -37,7 +37,7 @@ decoder is not a signature's prints as it does without the scope.
 | `S.level.gwpAt G J r g E e Φ` | `gwp S.bound (S.level.dec G) J r g …`, `pwp …`, other `J` |
 | `WP e @ … [{ v, Q }]` | `twp S.bound (S.level.dec G) …`, `S.twpAt G …`, `S.twp …` |
 | | `S.level.twpAt G …`, `S.theory.twp …` |
-| `inv N p` (`inv N P` for `p = ↑P`) | `Code.handle p ↑N`, `S.inv N p`, `Code.inv p ↑N` |
+| `inv N P` (`code(P)` is `p`) | `Code.handle p ↑N`, `S.inv N p`, `Code.inv p ↑N` |
 | `known(c)` | `S.known c`, `Theory.known S.theory c`, `Code.ofClaim c` |
 | `S.known` | `Theory.known S.theory` |
 | `known[G](c)` | `G c`, `G : S.Know` |
@@ -409,14 +409,19 @@ def delabCodeArg : Delab := do
   let p ← getExpr
   if p.isAppOfArity ``Code.ofProp 14 then withNaryArg 10 delab else delab
 
-/-- The invariant `inv N p`, from the code at the argument `pIdx` and the set of names at
+/-- The argument of the invariant, a code `p` printed as `P` with `code(P)` the code
+(`Code.unpackCode`): `inv N P` reads its argument as a code. -/
+def delabInvArg : Delab := do
+  Code.unpackCode (← delab)
+
+/-- The invariant `inv N P`, from the code at the argument `pIdx` and the set of names at
 `nIdx`: `N` for the namespace `↑N`. -/
 def mkInv (pIdx nIdx : Nat) : Delab := do
   let e ← getExpr
   let N := e.getArg! nIdx
   let Nstx ← if N.isAppOfArity ``NoStepIndex.nclose 1 then withNaryArg nIdx (withNaryArg 0 delab)
     else failure
-  let p ← withNaryArg pIdx delabCodeArg
+  let p ← withNaryArg pIdx delabInvArg
   `(inv $Nstx $p)
 
 /-- The handle of the invariant of a code at a signature, `Code.handle p ↑N`: `inv N p`. -/
@@ -440,7 +445,7 @@ def delabCodeInv : Delab := whenPPOption getPPNotation do
 @[scoped delab app.NoStepIndex.Sig.inv]
 def delabSigInv : Delab := whenPPOption getPPNotation do
   guard ((← getExpr).getAppNumArgs == 3)
-  let p ← withNaryArg 2 delabCodeArg
+  let p ← withNaryArg 2 delabInvArg
   `(inv $(← withNaryArg 1 delab) $p)
 
 /-! ## Claims -/

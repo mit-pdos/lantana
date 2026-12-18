@@ -68,6 +68,14 @@ instance (priority := low) Means.pred (p : Code L) : Means p p.pred :=
 instance Means.native (P : IProp I B GF) (h : Fits r P) : Means (native (L := L) P h) fun _ => P :=
   ⟨rfl⟩
 
+/-- The native code of a proposition with a rank means the proposition. Under a reducible
+definition, as `abbrev c : Code L := ↑P`, the instance `Means.native` would leave its proof
+argument unassigned (its type is a proposition, which the unifier equates by proof irrelevance),
+and instance search skips an answer with a metavariable. -/
+instance Means.ofProp (P : IProp I B GF) {s : I} [HasRank P s] [RankIn s L.bound] :
+    Means (ofProp (L := L) P) fun _ => P :=
+  ⟨rfl⟩
+
 /-- An ask means the knowledge at its claim. -/
 instance Means.ofClaim (c : L.Claim) : Means (ofClaim c) fun G => G c :=
   ⟨rfl⟩
@@ -78,6 +86,18 @@ variable {p q : Code L} {P Q : L.PredK}
 instance Means.inv [InvIn GF (Form S A)] [FragmentIn handles.{max u v} S] [Handles L]
     (N : NSet Name) : Means (p.inv N) fun _ => p.handle N :=
   ⟨rfl⟩
+
+/-- The conditional of two codes means the conditional of what they mean. -/
+instance Means.ite {c : Prop} [Decidable c] [hp : Means p P] [hq : Means q Q] :
+    Means (if c then p else q) fun G => if c then P G else Q G :=
+  ⟨by rw [← hp.pred_eq, ← hq.pred_eq]; split <;> rfl⟩
+
+/-- The dependent conditional of two codes means the conditional of what they mean. -/
+instance Means.dite {c : Prop} [Decidable c] {p : c → Code L} {q : ¬c → Code L}
+    {P : c → L.PredK} {Q : ¬c → L.PredK} [hp : ∀ h, Means (p h) (P h)]
+    [hq : ∀ h, Means (q h) (Q h)] :
+    Means (if h : c then p h else q h) fun G => if h : c then P h G else Q h G :=
+  ⟨by split <;> simp only [(hp _).pred_eq, (hq _).pred_eq, *]⟩
 
 section Connectives
 variable {TyCode : Type (max u v)} {El : Type (max u v) → TyCode → Type (max u v)}
