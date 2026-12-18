@@ -141,7 +141,7 @@ theorem main_safe : Adequate (main incr) default (fun v => v = hl_val(#2)) :=
 
 /-- The masks of the rank `0`, read at the rank `1` as the sets of names they are. -/
 abbrev exactMasks : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask :=
-  ⟨fun E => E.val, fun E => E.property.trans (below_mono (Rank.le_succ _))⟩
+  masks.lift (Rank.le_succ 0)
 
 /-- The theory of the calls above `level` at what is known against `ambient incr`, with the masks
 of the rank `0`, against the empty specification. -/
@@ -193,7 +193,7 @@ theorem twice_known_above (n : Int) :
       (level.promoteCall (theoryAt (ambient incr)).known (Rank.succ 0) (addTwo (twice incr) n)) :=
   (twice_known incr n).trans <|
     (above (ambient incr)).import_known (theoryAt (ambient incr)) exactTheory
-      (show masks.Le exactMasks from fun _ => NSet.Subset.refl _) (fun G _ => ambient_le G) _
+      (masks.le_lift _) (fun G _ => ambient_le G) _
 
 theorem twice_above (n : Int) :
     ⊢ exactTheory.wp full hl(v(&(twice incr)) #n)
