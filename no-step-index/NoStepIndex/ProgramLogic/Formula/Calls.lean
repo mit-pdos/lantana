@@ -42,9 +42,9 @@ structure CallOp.{m, l} (Expr : Type l) : Type (max m l) where
   expr : Expr
 
 /-- The fragment of the calls: an operation is a mask and an expression, a position is a value,
-and the child at a value is the postcondition there. Its universe comes first, so that code over
-a universe of expressions names it (`calls.{max u v} Expr Val`); at a universe of expressions
-that is a number it is inferred. -/
+and the child at a value is the postcondition there. Its universe comes first: code over a
+variable universe of expressions names it (`calls.{max u v} Expr Val`); elsewhere it is
+inferred. -/
 abbrev calls.{m, l} (Expr Val : Type l) : Fragment.{max m l} :=
   ⟨CallOp.{m} Expr, fun _ _ => ULift.{m} Val⟩
 
