@@ -20,9 +20,10 @@ at the level `L`, a word of the theory at `S.theory` or its unfolding `Sig.theor
 The knowledge `G` is what is known when it is `S.known`, or `Theory.known T` at the theory of `S`,
 and is printed otherwise (`@ G ;`, `=>[G]`). A weakest precondition is the signature's when its
 call specification is the calls at its knowledge (`S.callsAt G`, or `callsRelative L ∅ G`): it
-prints in the notation, with no call specification. Against another call specification it is the
-level's, and prints as the level's word, `S.level.gwpAt G J r g E e Φ`; so do the theory's words
-`S.theory.wpAt` and `S.theory.wp`, against no call, which print as themselves. The hypotheses of
+prints in the notation, with no call specification. Against no call and at no hypothesis it is the
+plain weakest precondition, and prints as `WP[plain] e @ G ; E {{ Φ }}`, as the theory's words
+`S.theory.wpAt` and `S.theory.wp` do. Against another call specification it is the level's, and
+prints as the level's word, `S.level.gwpAt G J r g E e Φ`. The hypotheses of
 coinduction are printed when one is not `⊥` (`noHyp`), the mask when it is not `⊤` (`NSet.univ`,
 Iris-Lean's `⊤`); the full mask prints `⊤` everywhere under the scope. A form whose bound or
 decoder is not a signature's prints as it does without the scope.
@@ -34,6 +35,7 @@ decoder is not a signature's prints as it does without the scope.
 | `WP e @ E {{ v, Q }}` | `pwp S.bound (S.level.dec S.known) (S.callsAt S.known) ⊥ …`, `S.wp …` |
 | `WP e @ G ; E {{ v, Q }}` | `pwp S.bound (S.level.dec G) (S.callsAt G) ⊥ …`, `S.wpAt G …` |
 | `WP[r, g] e @ … {{ v, Q }}` | `gwp … (S.callsAt G) r g …`, `S.gwpAt G r g …`, `S.level.gwpAt …` |
+| `WP[plain] e @ G ; E {{ v, Q }}` | `gwp … ∅ ⊥ ⊥ …`, `pwp … ∅ ⊥ …`, `S.theory.wpAt G …`, … |
 | `S.level.gwpAt G J r g E e Φ` | `gwp S.bound (S.level.dec G) J r g …`, `pwp …`, other `J` |
 | `WP e @ … [{ v, Q }]` | `twp S.bound (S.level.dec G) …`, `S.twpAt G …`, `S.twp …` |
 | | `S.level.twpAt G …`, `S.theory.twp …` |
@@ -41,6 +43,7 @@ decoder is not a signature's prints as it does without the scope.
 | `known(c)` | `S.known c`, `Theory.known S.theory c`, `Code.ofClaim c` |
 | `S.known` | `Theory.known S.theory` |
 | `known[G](c)` | `G c`, `G : S.Know` |
+| `{{ p }} e @ E {{ v, q }}` in `known(…)` | the claims `S.tripleClaim E e p q`, … |
 | `WP e @ E {{ v, q }}`, … in `known(…)` | the claims `S.callClaim E e p`, … |
 | `S.iProp` | `IProp Ordinal (Sig.BaseOf S.ExtRes) (Sig.GFOf …)`, `iProp S.Base S.GF` |
 | `S.Code`, `S.Know`, `S.Claim`, `S.bound` | `Code S.level`, `S.level.Know`, `S.level.Claim`, … |
@@ -48,7 +51,7 @@ decoder is not a signature's prints as it does without the scope.
 
 ## Main statements
 The delaborators `Sig.delabFupd`, `Sig.delabGwp`, `Sig.delabPwp`, `Sig.delabTwp`,
-`Sig.delabLevelGwpAt`, `Sig.delabHandle`, `Sig.delabKnown`, `Sig.delabCode`,
+`Sig.delabLevelGwpAt`, `Sig.delabTheoryWpAt`, `Sig.delabHandle`, `Sig.delabKnown`, `Sig.delabCode`,
 `Sig.delabHeapSig`. -/
 
 @[expose] public section
@@ -200,6 +203,16 @@ def mkLevelGwpAt (S G J r g E e Φ : Term) : DelabM Term := do
     | _ => `(($S).level.gwpAt)
   return Syntax.mkApp w #[G, J, r, g, E, e, Φ]
 
+/-- The plain weakest precondition from its parts, against no call and at no hypothesis: the
+knowledge when it is not what is known, the mask when it is not `⊤` or the knowledge is
+printed. -/
+def mkPlainWp (G? : Option Term) (full : Bool) (E e Φ : Term) : DelabM Term := do
+  let inner ← postInner Φ
+  let x ← match G? with
+    | some G => `(Iris.wpExpr| $e:term @ $G ; $E)
+    | none => if full then `(Iris.wpExpr| $e:term) else `(Iris.wpExpr| $e:term @ $E)
+  `(WP[plain] $x:wpExpr {{ $inner }})
+
 /-- The knowledge of a form at the signature `S`, at the path `p` of the decoder at the argument
 `i`: `none` when it is what is known. -/
 def delabKnow? (S : Expr) (i : Nat) (p : List Nat) : DelabM (Option Term) := do
@@ -277,6 +290,10 @@ def delabModelWp (total : Bool) (hyps : Nat) : Delab := do
   let hIdx := if total then jIdx else jIdx + 1
   let eIdx := hIdx + hyps
   let G := getAt (e.getArg! (i + 1)) p
+  let noHyps := (List.range hyps).all fun k => isNoHyp (e.getArg! (hIdx + k))
+  if !total && isEmptySpec (e.getArg! jIdx) && noHyps then
+    return ← mkPlainWp (← delabKnow? S (i + 1) p) (isFullMask (e.getArg! eIdx))
+      (← withNaryArg eIdx delab) (← withNaryArg (eIdx + 1) delab) (← withNaryArg (eIdx + 2) delab)
   if !total && !isCallsAt S G (e.getArg! jIdx) then
     -- the level is the argument before the knowledge in the decoder
     let Sstx ← withNaryArg (i + 1) (delabAtWith delabLevelSig (p.dropLast ++ [9]))
@@ -374,10 +391,37 @@ def delabLevelGwpAt : Delab := whenPPOption getPPNotation do
   let some S := sigOfLevel? (e.getArg! 13) | failure
   if isCallsAt S (e.getArg! 15) (e.getArg! 16) then
     delabWord S false (some 15) (some 17) 19
+  else if isEmptySpec (e.getArg! 16) && isNoHyp (e.getArg! 17) && isNoHyp (e.getArg! 18) then
+    let G? ← if isKnownOf S (e.getArg! 15) then pure none else some <$> withNaryArg 15 delab
+    mkPlainWp G? (isFullMask (e.getArg! 19)) (← withNaryArg 19 delab) (← withNaryArg 20 delab)
+      (← withNaryArg 21 delab)
   else
     mkLevelGwpAt (← withNaryArg 13 delabLevelSig) (← withNaryArg 15 delab)
       (← withNaryArg 16 delab) (← withNaryArg 17 delabHyp) (← withNaryArg 18 delabHyp)
       (← withNaryArg 19 delab) (← withNaryArg 20 delab) (← withNaryArg 21 delab)
+
+/-- The theory's word `T.wpAt G E e Φ` at the theory of a signature, against no call: the plain
+weakest precondition, `WP[plain] e @ G ; E {{ Φ }}`. -/
+@[scoped delab app.NoStepIndex.Formula.Theory.wpAt]
+def delabTheoryWpAt : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 23)
+  let some S := sigOfTheory? (e.getArg! 15) | failure
+  guard (isEmptySpec (e.getArg! 16))
+  let G? ← if isKnownOf S (e.getArg! 19) then pure none else some <$> withNaryArg 19 delab
+  mkPlainWp G? (isFullMask (e.getArg! 20)) (← withNaryArg 20 delab) (← withNaryArg 21 delab)
+    (← withNaryArg 22 delab)
+
+/-- The theory's word `T.wp E e Φ` at the theory of a signature, against no call: the plain
+weakest precondition at what is known, `WP[plain] e @ E {{ Φ }}`. -/
+@[scoped delab app.NoStepIndex.Formula.Theory.wp]
+def delabTheoryWp : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 22)
+  guard (sigOfTheory? (e.getArg! 15)).isSome
+  guard (isEmptySpec (e.getArg! 16))
+  mkPlainWp none (isFullMask (e.getArg! 19)) (← withNaryArg 19 delab) (← withNaryArg 20 delab)
+    (← withNaryArg 21 delab)
 
 /-- The level's word `L.twpAt G E e Φ` at the level of a signature. -/
 @[scoped delab app.NoStepIndex.Formula.Level.twpAt]
@@ -402,12 +446,6 @@ def delabUniv : Delab := whenPPOption getPPNotation do
   `(⊤)
 
 /-! ## Invariants -/
-
-/-- A code printed where the notation takes a code or a proposition: `P` for the native code
-`↑P`. -/
-def delabCodeArg : Delab := do
-  let p ← getExpr
-  if p.isAppOfArity ``Code.ofProp 14 then withNaryArg 10 delab else delab
 
 /-- The argument of the invariant, a code `p` printed as `P` with `code(P)` the code
 (`Code.unpackCode`): `inv N P` reads its argument as a code. -/
@@ -450,34 +488,60 @@ def delabSigInv : Delab := whenPPOption getPPNotation do
 
 /-! ## Claims -/
 
-/-- The postcondition of a claim, a family of codes `fun v => q`: `v, q`, with `q` printed as a
-proposition when it is the native code of one. -/
+/-- The postcondition of a claim, a family of codes `fun v => q`: `v, q`, with `q` printed in the
+form of `code(…)` (`Code.unpackCode`). -/
 def delabClaimPost (total : Bool) : DelabM (TSyntax `wpPostcond) := do
   let p ← getExpr
   let inner ← if p.isLambda then
       withBindingBodyUnusedName fun v => do
-        let q ← delabCodeArg
+        let q ← Code.unpackCode (← delab)
         `(wpPostcondInner| $(⟨v⟩):ident, $(← unpackIprop q))
     else `(wpPostcondInner| $(← delab):term)
   if total then `(wpPostcond| [{ $inner }]) else `(wpPostcond| {{ $inner }})
 
-/-- The claim of a code: a call claim as `WP e @ E {{ v, q }}`, a total call claim as
+/-- Whether the precondition of a claim is the one of the claims with no precondition, the native
+code of `True` (`Code.callClaim`). -/
+def isTruePre (p : Expr) : Bool :=
+  p.isAppOf ``Code.native && p.getAppNumArgs ≥ 1 &&
+    (p.getArg! (p.getAppNumArgs - 1)).isAppOf ``fits_true
+
+/-- The claim of a code: a triple claim as `{{ p }} e @ E {{ v, q }}`, a total triple claim as
+`[{ p }] e @ E [{ v, q }] at n`, the ones with no precondition as `WP e @ E {{ v, q }}` and
 `WP e @ E [{ v, q }] at n`, a stored update as `|={E₁,E₂}=> p`; any other claim as itself. The
-claim is `Claim.inject a` with `a` a claim of the formula tier, or a word of the signature. -/
+claim is `Claim.inject a` with `a` a claim of the formula tier, or a word of the signature. The
+codes are printed in the form of `code(…)` (`Code.unpackCode`). -/
 def delabClaim : Delab := do
   let c ← getExpr
   let wpx (E : Expr) (Ei : Nat) (ei : Nat) : DelabM (TSyntax ``Iris.wpExpr) := do
     let estx ← withNaryArg ei delab
     if isFullMask E then `(Iris.wpExpr| $estx:term)
     else `(Iris.wpExpr| $estx:term @ $(← withNaryArg Ei delab))
+  let code (i : Nat) : DelabM Term := do Code.unpackCode (← withNaryArg i delab)
   let upd (E₁ E₂ : Expr) (i : Nat) : DelabM Term := do
-    let p ← withNaryArg (i + 2) delabCodeArg
+    let p ← code (i + 2)
     if E₁ == E₂ then `(|={$(← withNaryArg i delab)}=> $p)
     else `(|={$(← withNaryArg i delab),$(← withNaryArg (i + 1) delab)}=> $p)
+  -- a triple claim, its mask at `i`, its precondition at `i + 2`, its postcondition at `i + 3`
+  let triple (a : Expr) (i : Nat) : DelabM Term := do
+    let x ← wpx (a.getArg! i) i (i + 1)
+    let post ← withNaryArg (i + 3) (delabClaimPost false)
+    if isTruePre (a.getArg! (i + 2)) then `(WP $x:wpExpr $post:wpPostcond)
+    else `({{ $(← code (i + 2)) }} $x:wpExpr $post:wpPostcond)
+  -- a total triple claim, its mask at `i`, its measure at `i + 2`, its precondition at `i + 3`
+  let totalTriple (a : Expr) (i : Nat) : DelabM Term := do
+    let x ← wpx (a.getArg! i) i (i + 1)
+    let post ← withNaryArg (i + 4) (delabClaimPost true)
+    let n ← withNaryArg (i + 2) delab
+    if isTruePre (a.getArg! (i + 3)) then `(WP $x:wpExpr $post:wpPostcond at $n)
+    else `([{ $(← code (i + 3)) }] $x:wpExpr $post:wpPostcond at $n)
+  if c.isAppOfArity ``Sig.tripleClaim 5 then
+    return ← triple c 1
   if c.isAppOfArity ``Sig.callClaim 4 then
     let x ← wpx (c.getArg! 1) 1 2
     let post ← withNaryArg 3 (delabClaimPost false)
     return ← `(WP $x:wpExpr $post:wpPostcond)
+  if c.isAppOfArity ``Sig.totalTripleClaim 6 then
+    return ← totalTriple c 1
   if c.isAppOfArity ``Sig.totalCallClaim 5 then
     let x ← wpx (c.getArg! 1) 1 2
     let post ← withNaryArg 4 (delabClaimPost true)
@@ -486,11 +550,15 @@ def delabClaim : Delab := do
     return ← upd (c.getArg! 1) (c.getArg! 2) 1
   if c.isAppOfArity ``Claim.inject 6 then
     let a := c.getArg! 5
+    if a.isAppOfArity ``Code.tripleClaim 14 && (sigOfLevel? (a.getArg! 9)).isSome then
+      return ← withNaryArg 5 (triple a 10)
     if a.isAppOfArity ``Code.callClaim 13 && (sigOfLevel? (a.getArg! 9)).isSome then
       return ← withNaryArg 5 do
         let x ← wpx (a.getArg! 10) 10 11
         let post ← withNaryArg 12 (delabClaimPost false)
         `(WP $x:wpExpr $post:wpPostcond)
+    if a.isAppOfArity ``Code.totalTripleClaim 15 && (sigOfLevel? (a.getArg! 9)).isSome then
+      return ← withNaryArg 5 (totalTriple a 10)
     if a.isAppOfArity ``Code.totalCallClaim 14 && (sigOfLevel? (a.getArg! 9)).isSome then
       return ← withNaryArg 5 do
         let x ← wpx (a.getArg! 10) 10 11
