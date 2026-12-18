@@ -20,11 +20,12 @@ public import NoStepIndex.Examples.Model.Foundations.StoredUpdate
 -- Knowledge: two strata along a well-founded order
 public import NoStepIndex.Examples.Model.Knowledge.Strata
 -- Ghost state: worlds as products of components found by instance search, named base state,
--- saved propositions, a one-shot cell
+-- saved propositions, a one-shot cell, the libraries of first-order ghost state
 public import NoStepIndex.Examples.Model.Ghost.Worlds
 public import NoStepIndex.Examples.Model.Ghost.BaseNames
 public import NoStepIndex.Examples.Model.Ghost.Saved
 public import NoStepIndex.Examples.Model.Ghost.OneShot
+public import NoStepIndex.Examples.Model.Ghost.Libraries
 -- Ranks: the naturals as ranks, rank inference
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Ranks.Omega
