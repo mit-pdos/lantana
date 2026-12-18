@@ -33,7 +33,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13985 |
+| the core | 82 | 13820 |
 | the examples | 75 | 10693 |
 | marked ★ | 29 | 5963 |
 
@@ -267,14 +267,14 @@ the stored masked updates, a library of claims of the formula layer, and the hea
 |---|---|---|
 | `Update.lean` | 172 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
 
-### `Lib/Heap/` (4 files, 675 lines)
+### `Lib/Heap/` (4 files, 510 lines)
 
 *ranks*; `HeapCam.lean`, `Heap.lean` and `HeapPred.lean` use neither foundation. The heap, ghost
 state in the base.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `HeapCam.lean` | 335 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
+| `HeapCam.lean` | 170 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
 | `Heap.lean` | 118 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
 | `HeapPred.lean` | 44 | The heap interface modelled by ownership, in the predicates on any resource algebra with the heap algebra as a component (`HeapG.ofComponent`). The tower and the flat world of the examples take it at their bases. |
 | `HeapTower.lean` | 178 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
