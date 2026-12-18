@@ -141,11 +141,11 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   `Examples/ProgramLogic/`: `Basics/` (HeapLang, a weakest precondition inside an invariant, a
   limit rank, the shape of a back edge right after a return, a higher-order call specification, a
   library the client does not see),
-  `Foundations/` (one callback that stores itself, proved once by consistent knowledge and closed
-  in the tower),
-  `Knowledge/` (claims about stored programs, with no formula language: against an
-  ambient call specification, a lower library taken into the family above it, parts that call
-  each other, and the limits of linking), `Formula/` (the world of the calls, its formulas as
+  `Knowledge/` (claims about stored programs, with no formula language: tasks stored in the
+  invariants they open, Landin's knot, a callback that stores itself (`Callback.lean`) and a
+  decoder with a floor that knows the same tasks, claims against an ambient call specification, a
+  lower library taken into the family above it, parts that call each other, and the limits of
+  linking), `Formula/` (the world of the calls, its formulas as
   labels and the readings of native leaves (`NativeLeaves.lean`), a client at abstract
   signatures linked at three worlds, positions and replacement, an ambient call specification
   and the level above, the calls and the stored updates in one world (`MixedWorld.lean`,
@@ -191,8 +191,8 @@ Invariants and masked updates under a bound, in `Model/Inv/`, and the heap, in
   handle at once, at the mask without its namespace, and its body only when it is closed.
 - `fupd_soundness`: a pure fact under a masked update under a bound, at the full mask, from the
   ownership of a valid base is true.
-- `fits_fupd`: a masked update under the bound of the rank b, at every mask, of what fits at b
-  fits at b.
+- `fits_fupd`: a masked update under the bound of the rank b, above the rank zero, at a decoder
+  that fits below b, at every mask, of what fits at b fits at b.
 - `not_fits_fupd_top`: a masked update under the top, to the false proposition, fits at no rank,
   so what is stored in an invariant is stated under a rank.
 - `instHeapG`: the heap of the tower, a component of the base.

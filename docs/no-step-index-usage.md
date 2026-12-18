@@ -169,9 +169,9 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    quantifies over intermediate postconditions that fit there, and so preserves fitting
    (`Basics.HigherOrder.twiceSpec_preservesFits`). A specification may also
    hand a weakest precondition to the component that implements it, as a task to a queue: under
-   the bound `.rank b`, against a specification that preserves fitting at `b`, the weakest
-   precondition fits at `b` (`fits_pwp`), so the implementation can store it in an invariant that
-   it opens.
+   the bound `.rank b`, at a decoder that fits below `b`, against a specification that preserves
+   fitting at `b`, the weakest precondition fits at `b` (`fits_pwp`), so the implementation can
+   store it in an invariant that it opens.
 9. **The rules of the weakest precondition.** `elimModal_fupd_gwp` lets `imod` take a masked
    update at the mask of the goal. Around an atomic step the masks may change:
    `elimModal_fupd_gwp_atomic` takes a mask-changing update, and the goal becomes the weakest
@@ -299,8 +299,17 @@ theorem invP_acc [HasRank P r] [RankIn r β] (hNE : N ⊆ E) :
 ```
 
 **What is stored names a rank.** A body stored in an invariant fits at a rank. A masked update or
-a weakest precondition under `.rank b` whose parts fit at `b` fits at `b`, at every mask
-(`fits_fupd`, `fits_pwp`), and instance search finds its rank (`HasRank.fupd`, `HasRank.pwp`).
+a weakest precondition under `.rank b`, at a decoder that fits below `b` (`DecBelow`, item 5),
+fits at every mask at every rank `m` from `b` up, above zero, at which its parts fit
+(`fits_fupd_of_le`, `fits_fupd`, `fits_pwp`), and instance search finds its rank
+(`HasRank.fupd`, `HasRank.pwp`):
+
+```lean
+theorem fits_pwp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
+    (hP : ProgramRank I B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
+    Fits m (pwp (.rank b) d J ⊥ E e Φ)
+```
+
 Under the top it fits at no rank:
 
 ```lean
