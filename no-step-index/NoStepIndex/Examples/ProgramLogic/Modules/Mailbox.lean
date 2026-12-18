@@ -214,7 +214,7 @@ theorem send : Send closedWp isQueue isTask put where
 abbrev ok : Val → WProp := fun _ => iprop(True)
 
 /-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. The bodies of
-the callbacks are proved here, apart from `Examples/ProgramLogic/Modules/Providers.lean`: the
+the callbacks are proved here, not taken from `Examples/ProgramLogic/Modules/Providers.lean`: the
 mailbox is verified apart from the providers. -/
 theorem invoke (g : Conf WProp (IName Nat) Exp Val → WProp)
     (useRun : ∀ q, □ isQueue q ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q)) ok)
