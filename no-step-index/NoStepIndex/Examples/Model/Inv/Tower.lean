@@ -39,8 +39,8 @@ example (N : NSet Name) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
 /-- Nested invariants under every bound that contains their ranks `2` and `3`, from the full
-mask. The namespaces are disjoint: the inner invariant is opened at the mask `NSet.univ \ N'` left
-by the outer one, though its rank is another. -/
+mask. The namespaces are disjoint, though the ranks differ: a name guards its cell at every rank,
+and the inner invariant is opened at the mask `NSet.univ \ N'` that the outer one leaves. -/
 example {β : Bound Nat} [RankIn 2 β] [RankIn 3 β] (N N' : NSet Name)
     (hN : PredInfinite (· ∈ N)) (hN' : PredInfinite (· ∈ N')) (hNN' : N ## N')
     (P Q R : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :

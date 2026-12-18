@@ -13,10 +13,10 @@ invariants), and the world of a development is the product of the components of 
 components, allocates and opens an invariant that holds saved propositions and predicates, and
 reads the rank and the name of its cell off adequacy (`fupd_soundness`). Each run is under the
 top, `⊤`, from the full mask `NSet.univ`: the rules find the ranks by instance search, and the
-side condition of an opening is that its namespace is in the mask. The last two
-sections take the labels of a family beside the native labels (`WithNative`), and then a decoder
-chosen after a basic update, which reads those labels by the name of a saved proposition allocated
-there (`fupd_soundness_of_holds`); the formulas as labels are in
+side condition of an opening is that its namespace is in the mask. The last two sections take
+the labels of a family beside the native labels (`WithNative`), and then a decoder chosen after a
+basic update, which reads those labels by the name of a saved proposition allocated there
+(`fupd_soundness_of_holds`); the formulas as labels are in
 `Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
 
 @[expose] public noncomputable section

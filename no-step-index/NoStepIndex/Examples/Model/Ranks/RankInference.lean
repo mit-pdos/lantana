@@ -13,7 +13,10 @@ big separating conjunctions are ranked with no annotation when the rank of a bod
 depend on its bound variable; one that does needs a manual instance, at the limit rank `ω`.
 Storing at a rank compares it with the rank found (`RankLe`). A handle denotes the invariant at
 the rank found for its body, an upper bound, so a local bound changes it
-(`defaultHandle_ne_weakenedHandle`). -/
+(`defaultHandle_ne_weakenedHandle`). The side conditions of the rules of invariants are found the
+same way: a bound contains a rank (`RankIn`), a bound is below another (`BoundLe`); and a masked
+update under the bound `.rank b` has a rank at every pair of masks, while one under the top has
+none (`not_fits_fupd_top`). -/
 
 @[expose] public noncomputable section
 
@@ -249,6 +252,100 @@ example : True := by
   trivial
 
 end
+
+/-! ## Ranks in a bound, and the order of bounds -/
+
+/-- At `Nat`, a bound contains the ranks below it, by comparing numerals. -/
+example : RankIn (2 : Nat) (.rank 3) := inferInstance
+example : RankIn (Rank.succ 1 : Nat) (.rank 5) := inferInstance
+
+/-- The top contains every rank. -/
+example : RankIn (6 : Nat) ⊤ := inferInstance
+
+/-- The bound `.rank 6` holds the cells of rank below `6`: it does not contain the rank `6`. -/
+example : True := by
+  fail_if_success have : RankIn (6 : Nat) (.rank 6) := inferInstance
+  trivial
+
+example : BoundLe (.rank (3 : Nat)) (.rank 5) := inferInstance
+example : BoundLe (.rank (3 : Nat)) ⊤ := inferInstance
+
+/-- A bound that contains `3` is at least `.rank 3`, so what is stored at `3` is used under it. -/
+example (β : Bound Nat) [RankIn 3 β] : BoundLe (.rank 3) β := inferInstance
+
+example : True := by
+  fail_if_success have : BoundLe (⊤ : Bound Nat) (.rank 5) := inferInstance
+  fail_if_success have : BoundLe (.rank (5 : Nat)) (.rank 3) := inferInstance
+  trivial
+
+section
+open Ordinals Ordinals.Ordinal
+
+/-- At the ordinals, the limit rank `ω` is in the bound of its successors. -/
+example : RankIn (ω : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
+example : RankIn (ω : Ordinal.{0}) (.rank (Rank.succ (Rank.succ ω))) := inferInstance
+
+/-- A finite rank is not found below `ω` by instance search, as with `HasRank`; a proof gives the
+comparison as a local instance. -/
+example : True := by
+  fail_if_success have : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) := inferInstance
+  trivial
+
+example : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) :=
+  have : RankLe (Rank.succ (ofNat 2 : Ordinal.{0})) ω := ⟨Rank.succ_le_of_lt (ofNat_lt_omega 2)⟩
+  inferInstance
+
+end
+
+section
+variable {I : Type u} [Rank I] (r : I) (β : Bound I)
+
+example : RankIn r (.rank (Rank.succ r)) := inferInstance
+example : RankIn r (⊤ : Bound I) := inferInstance
+example : BoundLe β ⊤ := inferInstance
+example [RankIn (Rank.succ r) β] : BoundLe (.rank (Rank.succ r)) β := inferInstance
+
+end
+
+/-! ## Masked updates under a bound -/
+
+section
+variable {B : Type} {GF : Type → Type} [UCMRA B] [∀ X, UCMRA (GF X)] {U : Type → Type}
+  [InvIn GF U] {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D]
+  (E₁ E₂ : NSet Name) (P : IProp Nat B GF)
+
+/-- A masked update under the bound `.rank 3` has the rank `3`, at every pair of masks: a mask is a
+set of names, with no rank. -/
+example [HasRank P 1] : HasRank (fupd (below (.rank 3)) (dec D) E₁ E₂ P) 3 := inferInstance
+
+/-- With a postcondition of a higher rank, the rank of the postcondition. -/
+example [HasRank P 5] : HasRank (fupd (below (.rank 3)) (dec D) E₁ E₂ P) 5 := inferInstance
+
+/-- Its handle has the next rank. -/
+example [HasRank P 1] (N : NSet Name) [NativeLabel U] :
+    HasRank (invP N (fupd (below (.rank 3)) (dec D) E₁ E₂ P)) 4 := inferInstance
+
+/-- A masked update under the top fits at no rank (`not_fits_fupd_top`): no rank is found, so it
+is not the body of an invariant `invP`. Under the bound `.rank 0` no rank is found either: the
+enabled tokens are kept at the rank zero. -/
+example [HasRank P 1] [NativeLabel U] : True := by
+  fail_if_success have : ∃ r, HasRank (fupd (below (⊤ : Bound Nat)) (dec D) E₁ E₂ P) r :=
+    ⟨_, inferInstance⟩
+  fail_if_success have : IProp Nat B GF :=
+    (invP NSet.univ (fupd (below (⊤ : Bound Nat)) (dec D) E₁ E₂ P))
+  fail_if_success have : ∃ r, HasRank (fupd (below (.rank (0 : Nat))) (dec D) E₁ E₂ P) r :=
+    ⟨_, inferInstance⟩
+  trivial
+
+end
+
+/-- At any rank type: the maximum of the bound and of the rank of the postcondition. -/
+example {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+    [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+    {d : Label I B GF U → IProp I B GF} {b r : I} [DecBelow d b] [RankLe (Rank.succ Rank.zero) b]
+    (E₁ E₂ : NSet Name) (P : IProp I B GF) [HasRank P r] :
+    HasRank (fupd (below (.rank b)) d E₁ E₂ P) (max b r) :=
+  inferInstance
 
 /-! ## Maxima at any rank type -/
 

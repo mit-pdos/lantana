@@ -33,7 +33,7 @@ variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Ty
 example (γ γ' : GName) (P : IProp Nat B GF) :
     HasRank (savedProp D 3 γ' (savedProp D 2 γ P)) 4 := inferInstance
 
-/-- Two saved propositions at one name of rank `3` agree, and with the inner one the second
+/-- Two saved propositions of rank `3` at one ghost name agree, and with the inner one the second
 gives back `P` exactly. -/
 example (γ γ' : GName) (P Q : IProp Nat B GF) :
     savedProp D 3 γ' (savedProp D 2 γ P) ∗ savedProp D 3 γ' (savedProp D 2 γ Q) ∗
