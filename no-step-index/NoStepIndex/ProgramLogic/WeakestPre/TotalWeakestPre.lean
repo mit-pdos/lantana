@@ -70,7 +70,7 @@ theorem twp_value : Φ v ⊢ twp β d E (ofVal v : Expr) Φ :=
 theorem fupd_twp : fupd β d E E (twp β d E e Φ) ⊢ twp β d E e Φ :=
   wpPre_fp_fupd twp_unfold
 
-theorem twp_atomic [Atomic (State := State) .WeaklyAtomic e] :
+theorem twp_atomic [hatomic : Atomic (State := State) .WeaklyAtomic e] :
     fupd β d E₁ E₂ (twp β d E₂ e fun v => fupd β d E₂ E₁ (Φ v)) ⊢ twp β d E₁ e Φ :=
   wpPre_fp_atomic twp_unfold
 
@@ -99,7 +99,7 @@ instance elimModal_fupd_twp_atomic (p : Bool) (io : InOut) (P : iProp B GF) :
     ElimModal (Atomic (State := State) .WeaklyAtomic e) p io false (fupd β d E₁ E₂ P) P
       (twp β d E₁ e Φ) (twp β d E₂ e fun v => fupd β d E₂ E₁ (Φ v)) where
   elim_modal h := (sep_mono_left intuitionisticallyIf_elim).trans <|
-    fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans (by haveI := h; exact twp_atomic)
+    fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans (twp_atomic (hatomic := h))
 
 /-- `ihave` and `ispecialize` with a `>` pattern in a `twp` goal. -/
 instance addModal_fupd_twp (P : iProp B GF) : AddModal (fupd β d E E P) P (twp β d E e Φ) where
@@ -182,33 +182,34 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
   iintro %v H'
   iexact H'
 
+theorem twp_fupd : twp β d E e (fun v => fupd β d E E (Φ v)) ⊢ twp β d E e Φ := by
+  iintro Hwp
+  iapply twp_strong_mono subset_refl
+  iframe Hwp
+  iintro %v HΦ
+  iexact HΦ
+
 /-- `iinv` in a `twp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as by the instance of `ElimAcc` at Iris-Lean's weakest
-precondition (`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes `twp` at `E₂`, whose
-postcondition gives back the accessor's `β' x` (and its `mγ x`). -/
-instance elimAcc_twp_atomic {X : Type} (α β' : X → iProp B GF) (mγ : X → Option (iProp B GF)) :
+is opened around the expression, as by Iris-Lean's `elimAcc_wp_atomic`
+(`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes `twp` at `E₂`, whose postcondition gives
+back the accessor's `β' x` (and its `mγ x`). At an accessor with one mask,
+`elimAcc_twp_nonatomic` is tried first. -/
+instance (priority := low) elimAcc_twp_atomic {X : Type} (α β' : X → iProp B GF)
+    (mγ : X → Option (iProp B GF)) :
     ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
       (twp β d E₁ e Φ)
       (fun x => twp β d E₂ e fun v => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? Φ v))) where
-  elim_acc h := by
-    haveI := h
-    simp only [accessor, BIBase.wandM]
-    iintro Hinner Hacc
-    iapply twp_atomic
-    imod Hacc with ⟨%x, Hα, Hclose⟩
-    imodintro
-    iapply twp_wand
-    isplitl [Hinner Hα]
-    · iapply Hinner $$ %x Hα
-    iintro %v H
-    imod H with ⟨Hβ, HΦ⟩
-    imod Hclose $$ Hβ with Hγ
-    imodintro
-    cases (mγ x) with
-    | none => iexact HΦ
-    | some p =>
-      dsimp only [Option.getD]
-      iapply HΦ $$ Hγ
+  elim_acc h := elimAcc_of_wp (twp β d E₂ e) (twp_atomic (hatomic := h)) fun _ _ => twp_wand
+
+/-- `iinv` in a `twp` goal at any expression, with an accessor whose two masks are the goal's, as
+Iris-Lean's `elimAcc_wp_nonatomic`: the postcondition gives back the accessor's `β' x` (and its
+`mγ x`). -/
+instance elimAcc_twp_nonatomic {X : Type} (α β' : X → iProp B GF)
+    (mγ : X → Option (iProp B GF)) :
+    ElimAcc True (fupd β d E E) (fupd β d E E) α β' mγ (twp β d E e Φ)
+      (fun x => twp β d E e fun v => fupd β d E E iprop(β' x ∗ (mγ x -∗? Φ v))) where
+  elim_acc _ := elimAcc_of_wp (twp β d E e) ((fupd_mono twp_fupd).trans fupd_twp)
+    fun _ _ => twp_wand
 
 end twpInd
 

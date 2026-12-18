@@ -1,6 +1,7 @@
 module
 
 public import Iris.Std.Namespaces
+public import Qq
 public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Inv.Bound
 
@@ -25,9 +26,11 @@ namespace has and the fresh one it has outside a finite set (`nclose_non_empty`,
 `fresh_name`) are what `InfiniteNames.nclose` gives the rules of allocation, and the disjointness
 of two namespaces is that of their sets of names, with no instance of its own (`ndisjoint`).
 
-The tactic `solve_ndisj`, Iris's, closes the side conditions of the rules of invariants on masks
-and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, from these facts and
-the hypotheses; its docstring says which goals it closes.
+The tactic `solve_ndisj`, Rocq Iris's, closes the side conditions of the rules of invariants on
+masks and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, from these
+facts and the hypotheses; its docstring says which goals it closes. In the namespace `NoStepIndex`
+it extends `trivial`, which Iris-Lean's solver of side conditions tries, so that the side
+conditions of `iinv` and of the rules on masks are closed by it.
 
 ## Main statements
 `nclose_root`, `nclose_subset`, `ndot_preserve_disjoint_l`, `ndot_preserve_disjoint_r`,
@@ -91,7 +94,15 @@ instance InfiniteNames.nclose (N : Namespace) : InfiniteNames ↑N := by
 
 /-! ## The side conditions on masks and namespaces -/
 
-/-- `solve_ndisj` closes a side condition on masks and namespaces, as Iris's `solve_ndisj`:
+open Qq in
+/-- Whether `P` is an inclusion or a disjointness of sets of names, the goals of `solve_ndisj`. -/
+meta def isNamesGoal (P : Q(Prop)) : Lean.Meta.MetaM Bool := do
+  match P with
+  | ~q(($S : NSet Name) ⊆ $T) => return true
+  | ~q(($S : NSet Name) ## $T) => return true
+  | _ => return false
+
+/-- `solve_ndisj` closes a side condition on masks and namespaces, as Rocq Iris's `solve_ndisj`:
 `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, for namespaces built by `.@` from
 `nroot`, variables and constants, with components that are literals (strings, numerals) or
 variables. It searches backwards from the facts of this file and the hypotheses in the context:
@@ -103,14 +114,18 @@ variables. It searches backwards from the facts of this file and the hypotheses 
 It closes no other goal: it does not chain hypotheses (`↑N ⊆ E'` and `E' ⊆ E`), nor prove a
 disjointness of masks that are not namespaces (`↑N ## E \ ↑N`) or of namespaces whose components
 have distinct types. It matches namespaces at reducible transparency, so that a namespace constant
-is seen through when it is an `abbrev` and is an atom otherwise. It fails on a goal with
-metavariables, so that it never chooses a mask. -/
+is seen through when it is an `abbrev` and is an atom otherwise. It fails at once on a goal that
+is not an inclusion or a disjointness of sets of names, and on a goal with metavariables, so that
+it never chooses a mask. -/
 syntax "solve_ndisj" : tactic
 
 open Lean Elab Tactic in
 elab_rules : tactic
   | `(tactic| solve_ndisj) => do
     let goal ← instantiateMVars (← getMainTarget)
+    unless ← isNamesGoal goal do
+      throwError "solve_ndisj: the goal is not an inclusion or a disjointness of sets of \
+        names{indentExpr goal}"
     if goal.hasExprMVar then
       throwError "solve_ndisj: the goal has metavariables{indentExpr goal}"
     evalTactic (← `(tactic| with_reducible
@@ -129,6 +144,13 @@ elab_rules : tactic
         | (refine ndot_preserve_disjoint_l _ ?_; solve_ndisj)
         | (refine ndot_preserve_disjoint_r _ ?_; solve_ndisj)
         | fail "solve_ndisj: no rule closes the goal"))
+
+/-- In the namespace `NoStepIndex`, `trivial` tries `solve_ndisj`: Iris-Lean's solver of the side
+conditions of the proof mode (`iSolveSidecondition`) tries `trivial`, so the side conditions on
+masks and namespaces of `iinv` and of the rules of invariants are closed by `solve_ndisj`, and left
+as goals when it does not close them. On any other goal `solve_ndisj` fails at once and `trivial`
+does what it does without this rule. -/
+scoped macro_rules | `(tactic| trivial) => `(tactic| solve_ndisj)
 
 end NoStepIndex
 

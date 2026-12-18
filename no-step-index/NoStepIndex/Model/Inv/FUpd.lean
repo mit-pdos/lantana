@@ -15,7 +15,12 @@ of all of them, and a pure fact proved from a resource is proved with the resour
 and join it (`fupd_ownE_diff`, `ownE_diff_fupd`); and an update under a bound is one under every
 larger bound, with both masks kept (`fupd_mono_bound`), which `imod` applies
 (`elimModal_fupd_bound`): world satisfaction over the cells under the larger bound is that over
-the cells under the smaller one and over the rest (`wsat_union`), which is framed. -/
+the cells under the smaller one and over the rest (`wsat_union`), which is framed.
+
+The proof mode of the masked update is here: Iris-Lean's instances of its classes are stated for a
+`BIFUpdate`, one masked update per `PROP`, and this one is indexed by the bound `β` and the decoder
+`d`, so its instances are restated (`elimModal_fupd_fupd`, `fromModal_fupd`, `elimAcc_fupd`,
+`intoWand_fupd_args`, `frame_fupd`, …), each as Iris-Lean's of the same name. -/
 
 @[expose] public noncomputable section
 
@@ -239,6 +244,98 @@ instance fromExists_fupd {A : Sort _} (P : IProp I B GF) (Φ : A → IProp I B G
     [h : FromExists P Φ] :
     FromExists (fupd β d E₁ E₂ P) (fun a => fupd β d E₁ E₂ (Φ a)) where
   from_exists := fupd_exists.trans (fupd_mono h.from_exists)
+
+/-- An accessor from `E₁` to `E₂` in a masked-update goal from `E₁`: the goal becomes a masked
+update at `E₂` that gives back the accessor's `β' x` (and its `mγ x`), as Iris-Lean's
+`elimAcc_fupd`. -/
+instance elimAcc_fupd {X : Type} (α β' : X → IProp I B GF)
+    (mγ : X → Option (IProp I B GF)) (Q : IProp I B GF) :
+    ElimAcc True (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ (fupd β d E₁ E Q)
+      (fun x => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? fupd β d E₁ E Q))) where
+  elim_acc := by
+    simp only [accessor, BIBase.wandM]
+    iintro %_ Hinner >⟨%x, Hα, Hclose⟩
+    ispecialize Hinner $$ %x Hα
+    cases (mγ x) with simp_all
+    | none =>
+      imod Hinner with ⟨Hβ, Hfin⟩
+      ispecialize Hclose $$ Hβ
+      imod Hclose
+      iexact Hfin
+    | some p =>
+      imod Hinner with ⟨Hβ, Hfin⟩
+      ispecialize Hclose $$ Hβ
+      imod Hclose
+      iapply Hfin $$ Hclose
+
+-- The bound, the decoder and the masks are fixed by the slot of the mode `s`, which instance
+-- search reads as an input; the check of the order of synthesis does not see it, as for
+-- Iris-Lean's `intoWand_fupd_args`.
+set_option synthInstance.checkSynthOrder false in
+/-- A wand from `P` to `Q` is one from the masked update of `P` to that of `Q`, as Iris-Lean's
+`intoWand_fupd_args`: `iapply HΦ` with `HΦ : P -∗ Φ v` in the goal `fupd β d E E (Φ v)`, which
+the last step of a program leaves, leaves the masked update of `P`. -/
+instance (priority := low) intoWand_fupd_args (p q : Bool) (s : WandMode.Side)
+    (R P Q : IProp I B GF) [h : IntoWand p false R (.matching s) P Q] :
+    IntoWand p q R (.matching s) (fupd β d E₁ E₂ P) (fupd β d E₁ E₂ Q) where
+  into_wand := wand_intro_left <|
+    (sep_mono intuitionisticallyIf_elim h.into_wand).trans <|
+      fupd_frame_right.trans (fupd_mono wand_elim_right)
+
+/-- The elimination of an accessor from `E₁` to `E₂` around a weakest precondition, from which the
+instances of `ElimAcc` at the weakest preconditions follow: `W` is the weakest precondition at the
+inner mask `E₂` as a function of its postcondition, monotone by `hwand`, and `hatomic` proves the
+goal `Q` from a masked update to `E₂` of `W` at a postcondition that closes back to `E₁` (the rule
+of an atomic expression, or at `E₁ = E₂` that of any expression). -/
+theorem elimAcc_of_wp {V : Type _} {X : Type} {α β' : X → IProp I B GF}
+    {mγ : X → Option (IProp I B GF)} {Q : IProp I B GF} {Φ : V → IProp I B GF}
+    (W : (V → IProp I B GF) → IProp I B GF)
+    (hatomic : fupd β d E₁ E₂ (W fun v => fupd β d E₂ E₁ (Φ v)) ⊢ Q)
+    (hwand : ∀ Φ Ψ : V → IProp I B GF, W Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ W Ψ) :
+    ⊢ (∀ x, α x -∗ W fun v => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? Φ v))) -∗
+      accessor (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ -∗ Q := by
+  simp only [accessor, BIBase.wandM]
+  iintro Hinner Hacc
+  iapply hatomic
+  imod Hacc with ⟨%x, Hα, Hclose⟩
+  imodintro
+  iapply hwand
+  isplitl [Hinner Hα]
+  · iapply Hinner $$ %x Hα
+  iintro %v H
+  imod H with ⟨Hβ, HΦ⟩
+  imod Hclose $$ Hβ with Hγ
+  imodintro
+  cases (mγ x) with
+  | none => iexact HΦ
+  | some p =>
+    dsimp only [Option.getD]
+    iapply HΦ $$ Hγ
+
+/-- `MakeFUpd β d E₁ E₂ P Q` computes `Q` as the masked update `fupd β d E₁ E₂ P`, simplified
+where it can be, as Iris-Lean's `MakeFUpd`: at one mask the update of `True` is `True`
+(`makeFUpd_true`), and otherwise it is the update itself (`makeFUpd_default`). -/
+class MakeFUpd (β : Bound I) (d : Label I B GF U → IProp I B GF) (E₁ E₂ : NSet Name)
+    (P : IProp I B GF) (Q : outParam (IProp I B GF)) : Prop where
+  make_fupd : fupd β d E₁ E₂ P ⊣⊢ Q
+
+/-- At one mask, the masked update of `True` is `True`, as Iris-Lean's `makeFUpd_True`. -/
+instance makeFUpd_true : MakeFUpd β d E E iprop(True) iprop(True) where
+  make_fupd := ⟨true_intro, fupd_intro⟩
+
+/-- Otherwise the masked update is left as it is, as Iris-Lean's `makeFUpd_default`. -/
+instance (priority := low) makeFUpd_default (P : IProp I B GF) :
+    MakeFUpd β d E₁ E₂ P (fupd β d E₁ E₂ P) where
+  make_fupd := .rfl
+
+/-- `iframe` frames a hypothesis in the body of a masked-update goal, as Iris-Lean's
+`frame_fupd`; what is left is simplified by `MakeFUpd`, so that framing the whole body at one mask
+closes the goal. -/
+@[ipm_backtrack]
+instance frame_fupd (p : Bool) (R P Q Q' : IProp I B GF) [h : Frame p R P Q]
+    [h₂ : MakeFUpd β d E₁ E₂ Q Q'] : Frame p R (fupd β d E₁ E₂ P) Q' where
+  frame := (sep_mono_right h₂.make_fupd.2).trans <|
+    fupd_frame_left.trans (fupd_mono h.frame)
 
 end ProofMode
 
