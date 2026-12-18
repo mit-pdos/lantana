@@ -150,7 +150,6 @@ $V$ holds of the claim under the hypothesis that the claims below it entail thei
 
 **Theorem 5 (inductive closing).** If $\prec$ is well founded and $y$ is consistent for $V_\prec$, then $y(c) \le V(y)(c)$ for every claim $c$. No law of $V$ is used. In particular, at every cut $u$, what is known for $V_\prec$ at $u$, written $\mathsf{known}_u$, satisfies $\mathsf{known}_u(c) \le V(\mathsf{known}_u)(c)$.
 
-
 *Proof.* Induction on $\prec$; the second statement is the first with Theorem 2(1). $\qquad\blacksquare$
 
 A proof of the claim $c$ may assume of the generated knowledge it is at that the claims below $c$ entail their validity by $V$, so it may use them, and Theorem 5 discharges the assumption at what is known.
@@ -351,8 +350,7 @@ A blank file cell means the file of the row above.
 | §1.4, the monotone envelope, the greatest monotone map below $V$; its greatest fixed point need not be a fixed point of $V$ | `Lattice.env`, `Lattice.env_monotone`, `Lattice.env_le`, `Lattice.le_env_of_monotone`, `Lattice.env_not`, `Lattice.exists_gfp_env_ne` | |
 | §1.4, what is known among a class is consistent where it is admissible; with every knowledge admissible, what is known for a constant validity is that constant | `Lattice.knownAmong_consistent`, `Lattice.knownAmong_const` | |
 | §1.4, knowledge along a well-founded order: consistent at every stratum where it is admissible, so with the generated class; the only solution when no stratum mentions itself | `Lattice.knownStrat`, `Lattice.knownStrat_eq`, `Lattice.knownStrat_consistent`, `Lattice.knownStrat_generated_consistent`, `Lattice.knownStrat_eq_of_const`, `Lattice.eq_knownStrat_of_const` | `Model/Knowledge/Strata.lean` |
-| §1.4, two strata, the upper one negative in itself |
- `Knowledge.Strata.upper_eq`, `Knowledge.Strata.upper_zero` | `Examples/Model/Knowledge/Strata.lean` |
+| §1.4, two strata, the upper one negative in itself | `Knowledge.Strata.upper_eq`, `Knowledge.Strata.upper_zero` | `Examples/Model/Knowledge/Strata.lean` |
 | Proposition 4 (1), (2) | `Lattice.le_knownAt_of_monotone`, `Lattice.knownAt_eq_apply_of_monotone` | `Model/Knowledge/Monotone.lean` |
 | Proposition 4 (3) | `Lattice.known_generated_eq_gfp`, `Lattice.knownAt_lfp`, `Lattice.lfp_le_knownAt` | |
 | Proposition 4 (4) | `Lattice.known_eq_apply` | `Model/Knowledge/Knowledge.lean` |
@@ -360,13 +358,11 @@ A blank file cell means the file of the row above.
 | Theorem 6: the closing theorem, up to a closure that need not be compatible with the step; accumulation, also along a map of indices | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `Lattice.gpaco_bot_le_rclo_step`, `Lattice.gpaco_cofix`, `Lattice.gpaco_cofix_map` | `Model/Order/GPaco.lean` |
 | simulation at the identity, from every family | `Lattice.gpaco_le_gpaco` | |
 | simulation along a map with a right adjoint; from the fixed point itself, at the empty hypotheses | `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`, `Lattice.rclo_le_of_adjoint` | |
-| up to a closure: an operator that preserves every `gupaco` preserves every `gpaco`; up to `gupaco` itself the closure is no stronger;
- the join of two weakly compatible closures; under weak compatibility `gpaco` at the empty hypotheses unfolds | `Lattice.gpaco_uclo`, `Lattice.gpaco_weaken`, `Lattice.wcompatible_sup`, `Lattice.gpaco_bot_unfold` | |
+| up to a closure: an operator that preserves every `gupaco` preserves every `gpaco`; up to `gupaco` itself the closure is no stronger; the join of two weakly compatible closures; under weak compatibility `gpaco` at the empty hypotheses unfolds | `Lattice.gpaco_uclo`, `Lattice.gpaco_weaken`, `Lattice.wcompatible_sup`, `Lattice.gpaco_bot_unfold` | |
 | at the weakest precondition, simulation and its monotonicity along an extension of the domain and the decoder; under a persistent proposition, in the call specification | `gwp_sim`, `gwp_mono_fupdLe`, `pwp_mono_fupdLe`, `gwp_mono_callSpec_persistent` | `ProgramLogic/WeakestPre/Simulation.lean` |
 | §2, one step of the weakest precondition against a call specification; at the empty one | `wpStep`, `wpStep_empty` | `ProgramLogic/WeakestPre/Step.lean` |
 | §2, at the empty hypotheses the weakest precondition is the greatest fixed point of the step | `pwp_eq_gfp` | `ProgramLogic/WeakestPre/WeakestPre.lean` |
-| §2.1, the update relative to a world is neither monotone nor antitone in the world |
- `Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd` | `Examples/Model/Limits/WorldUpdate.lean` |
+| §2.1, the update relative to a world is neither monotone nor antitone in the world | `Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd` | `Examples/Model/Limits/WorldUpdate.lean` |
 | §2.1, no solution | `Limits.NegativeFixpoint.no_negative_fixpoint` | `Examples/Model/Limits/NegativeFixpoint.lean` |
 | §2.1, what is known, in the logic: introduction, coinduction for one claim and along a map of claims, the two rules converse to each other; the knowledge where every claim is $\mathsf{True}$ is generated, and what is known is valid there | `Lattice.known_intro`, `Lattice.known_cofix`, `Lattice.known_cofix_map`, `Lattice.known_equiv_forall`, `Lattice.generated_true`, `Lattice.known_elim_true` | `Model/Knowledge/BIKnowledge.lean` |
 | §2.1, storage, where knowledge meets the tower | `FitsAll`, `FitsAll.sInf`, `FitsAll.inf`, `fits_generated`, `fits_known`, `fits_knownAt` | `Model/Combined/KnownFits.lean` |
@@ -411,7 +407,6 @@ A blank file cell means the file of the row above.
 | §2.6, the rules of a claim in a negative and in a mixed position | `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim` | |
 | §2.6, replacement: a polarity, replacement along it, a predicate that moves along it, one rule per connective | `Polarity`, `Polarity.flip`, `Polarity.replaces`, `Moves`, `Moves.const`, `Moves.claim`, `Moves.sep`, `Moves.wand`, `Moves.forall`, `Moves.comp`, `Moves.elim` | `Model/Knowledge/Polarity.lean` |
 | §2.6, withdraw and deposit, with bridges, also under a persistent context; with no bridge; from what is known to every generated knowledge | `Claims.withdraw`, `Claims.deposit`, `Claims.withdraw_persistent`, `Claims.deposit_persistent`, `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Claims.positive`, `Claims.negative`, `Claims.Generated.positive`, `Claims.Generated.negative` | `ProgramLogic/Knowledge/Replacement.lean` |
-
 | §2.5, the plain weakest precondition at what is known does not give the known claim | `Formula.PlainNotKnown.not_known_of_plain` | `Examples/ProgramLogic/Formula/PlainNotKnown.lean` |
 | §2.5, at the full mask the plain weakest precondition gives the known claim exactly for a claim known from nothing; a task for which it fails; no knowledge equals its plain weakest preconditions or its validity | `Formula.PlainNotKnownTask.plain_entails_iff`, `Formula.PlainNotKnownTask.not_known_of_plain`, `Formula.PlainNotKnownTask.ne_plain`, `Formula.PlainNotKnownTask.ne_valid` | `Examples/ProgramLogic/Formula/PlainNotKnownTask.lean` |
 | §2.5, two formulas that read alike have distinct registry tags | `Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`, `Formula.NoRewriteUnderHandle.eval_inv_wandCode` | `Examples/Model/Formula/NoRewriteUnderHandle.lean` |
