@@ -10,7 +10,7 @@ Both clients are written against the interface of a lock (`HeapLang/Lib/Lock.lea
 signature `S` with a lock `[L : Lock S]`, and apply its triples by `wp_apply`.
 
 - The lock protects a proposition (`counterClient_spec`, a triple at every knowledge):
-  `R := ↑(cellBody c)`, a cell holding `0` or `1`; a forked thread stores `1` under the lock, the
+  `R := cellBody c`, a cell holding `0` or `1`; a forked thread stores `1` under the lock, the
   main thread reads under the lock.
 - The lock protects a code that mentions what is known (`callbackClient_wp`, at what is known,
   where a known claim runs): a cell holding a callback `f` of which it is known that it runs,
@@ -40,8 +40,8 @@ variable {S : Sig}
 /-! ## A lock over a proposition -/
 
 /-- The cell `c` holds `0` or `1`. -/
-abbrev cellBody (c : Loc) : S.iProp :=
-  iprop(∃ n : Int, c ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)
+abbrev cellBody (c : Loc) : S.Code :=
+  code(∃ n : Int, c ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)
 
 /-- A cell protected by a lock: a forked thread stores `1` into it, the main thread reads it. -/
 def counterClient (S : Sig) [L : Lock S] : Exp := hl(
@@ -61,7 +61,7 @@ theorem counterClient_spec [L : Lock S] :
   unfold counterClient
   wp_alloc c with Hc
   wp_pures
-  wp_apply L.newlock_spec ↑(cellBody c) $$ [Hc]
+  wp_apply L.newlock_spec (cellBody c) $$ [Hc]
   · iexists 0
     iframe Hc
     ipureintro; exact Or.inl rfl
@@ -73,7 +73,7 @@ theorem counterClient_spec [L : Lock S] :
     wp_pures
     wp_store
     wp_pures
-    wp_apply L.release_spec γ lk ↑(cellBody c) $$ [Hγ Hc]
+    wp_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
     · iframe Hlk Hγ
       iexists 1
       iframe Hc
@@ -86,7 +86,7 @@ theorem counterClient_spec [L : Lock S] :
     wp_pures
     wp_load
     wp_pures
-    wp_apply L.release_spec γ lk ↑(cellBody c) $$ [Hγ Hc]
+    wp_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
     · iframe Hlk Hγ
       iexists n
       iframe Hc %hn
