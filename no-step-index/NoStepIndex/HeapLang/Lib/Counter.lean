@@ -23,8 +23,8 @@ below the authority) that library proves; the proofs here use those rules, and n
 
 The counter with contributions gives fractions of it, `ccounter γ q n`, each of which knows its
 own contribution `n`; the whole fraction knows the value. Its ghost state is Iris-Lean's
-`FracAuth` over the natural numbers with addition, `[Component (GenMap (FracAuth (A := Nat)))
-S.Base]`.
+`FracAuth` over the natural numbers with addition (`Nat.instUCMRA`, `Prelude/Iris.lean`),
+`[Component (GenMap (FracAuth (A := Nat))) S.Base]`.
 
 Iris-Lean's `MCounterRF`, `MCounterG`, `CCounterRF` and `CCounterG` have no counterpart: the
 ghost state is first-order, a member of the base. Nor have `mcounterAuth_timeless` and
@@ -203,30 +203,6 @@ theorem read_mono_spec (l : Loc) (j : Nat) :
   iframe Hinv Hγf
 
 end MonoProof
-
-/-! ## To move to the interface
-
-The algebra of the natural numbers with addition, the ghost state of the counter with
-contributions (`FracAuth` over it): Iris-Lean gives it by scoped instances on every commutative
-monoid (`CommMonoidLike`), and names them for `Nat` only for its later credits (`Credit`); they
-are named here, in the scope of this namespace. -/
-
-/-- The natural numbers are a discrete complete OFE. -/
-scoped instance : COFE Nat := COFE.ofDiscrete _
-/-- The natural numbers are discrete. -/
-scoped instance : OFE.Discrete Nat := ⟨fun h => h⟩
-/-- Addition is associative. -/
-scoped instance : Std.Associative (α := Nat) (· + ·) := ⟨Nat.add_assoc⟩
-/-- Addition is commutative. -/
-scoped instance : Std.Commutative (α := Nat) (· + ·) := ⟨Nat.add_comm⟩
-/-- `0` is a left identity of addition. -/
-scoped instance : Std.LawfulLeftIdentity (α := Nat) (· + ·) 0 := ⟨Nat.zero_add⟩
-/-- Addition cancels on the left. -/
-scoped instance : LeftCancelAdd Nat := ⟨Nat.add_left_cancel⟩
-/-- The natural numbers with addition, the core `0`. -/
-scoped instance : UCMRA Nat := CommMonoidLike.instUCMRA
-/-- The natural numbers with addition are discrete. -/
-scoped instance : ORA.Discrete Nat := CommMonoidLike.instDiscrete
 
 /-! ## The counter with contributions -/
 
