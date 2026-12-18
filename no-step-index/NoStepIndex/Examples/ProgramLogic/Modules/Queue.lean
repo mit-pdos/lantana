@@ -53,7 +53,7 @@ abbrev task (f a : Val) : Args (calls Mask Exp Val) (Carrier Base GF (0 : Ordina
   Code.callClaim (L := L) full hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The tasks at the knowledge `G`: `isTask L G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Contracts.Task (IProp Ordinal.{0} Base GF) :=
+abbrev isTask (G : Know) : TaskPred (IProp Ordinal.{0} Base GF) :=
   fun f a => G (task L f a)
 
 variable {L}

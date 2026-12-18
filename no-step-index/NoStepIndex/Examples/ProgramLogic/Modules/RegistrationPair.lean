@@ -50,7 +50,7 @@ abbrev arg (put q : Val) (l : Loc) : Val :=
   hl_val(((&q, #l), (&(member put true), &(member put false))))
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
+  {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
 
 /-- What the member `b` owns: the queue handle, and the cell `l` at an even integer for `true`,
 at an odd one for `false`. -/
@@ -60,7 +60,7 @@ abbrev capture (H : Handle PROP) (q : Val) (l : Loc) (b : Bool) : PROP :=
 /-- The body of each member is safe from what it owns, at every instance where the other member
 is admitted from what it owns: increment the cell, and put the other member. -/
 theorem body_wp {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
-    {J : CallSpec PROP Nm Exp Val} {T' : Contracts.Task PROP} (send : Send (plain S d J) H T' put)
+    {J : CallSpec PROP Nm Exp Val} {T' : TaskPred PROP} (send : Send (plain S d J) H T' put)
     (q : Val) (l : Loc) (b : Bool)
     (other : capture H q l (!b) ⊢ T' (member put (!b)) (arg put q l)) :
     capture H q l b ⊢ plain S d J (body put (arg put q l) b) (fun _ => iprop(True)) := by

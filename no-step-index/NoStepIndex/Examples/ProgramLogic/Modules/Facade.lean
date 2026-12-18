@@ -21,7 +21,7 @@ open HeapLangNotation
 open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {W : Wp PROP} {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
+  {W : Wp PROP} {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
 
 /-- The facade from the providers: the counter is the task of `Counter`, the pump the task that
 `Adapter` makes from the cell and the task of `Pump`. -/

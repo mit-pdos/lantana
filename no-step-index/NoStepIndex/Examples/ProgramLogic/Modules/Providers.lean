@@ -24,7 +24,7 @@ open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
-  {J : CallSpec PROP Nm Exp Val} {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
+  {J : CallSpec PROP Nm Exp Val} {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
 
 /-! ## The pump -/
 
