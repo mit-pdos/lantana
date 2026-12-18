@@ -6,14 +6,14 @@ public import Iris.ProgramLogic.Language
 
 /-! # The step functional
 
-The step functional `wpPre S d` of the weakest precondition over a domain `S` of invariant names at
-a decoder `d`: the step functional of Iris's weakest precondition with every later modality dropped.
+The step functional `wpPre S d` of the weakest precondition over a domain `S` of cells at a decoder
+`d`: the step functional of Iris's weakest precondition with every later modality dropped.
 The weakest preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
 Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for `gwp`.
-Masks are relative to the domain: forked threads run at the mask `S`, not at a top mask. The
-languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
+A mask is a set of names and the full mask is `NSet.univ` at every domain: a forked thread runs at
+the full mask, as in Iris. The languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
 
 @[expose] public section
 
@@ -36,8 +36,8 @@ weakest preconditions, their step and their coinduction hypotheses are families 
 configurations. -/
 abbrev Conf (PROP Nm Expr Val : Type _) : Type _ := NSet Nm × Expr × (Val → PROP)
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 /-! ## The step functional -/
@@ -45,8 +45,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 /-- The step functional of the weakest precondition over the domain `S` at the decoder `d`, for a
 family `W` of configurations. A value runs the masked update into its postcondition; a non-value
 is reducible in every state of the state interpretation, and after any step `W` holds of the
-reduct at the same mask and of every forked thread at the mask `S`. -/
-def wpPre (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
+reduct at the same mask and of every forked thread at the full mask. -/
+def wpPre (S : NSet Ce) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
     Conf PROP Nm Expr Val → PROP
   | (E, e, Φ) =>
     match toVal e with
@@ -54,9 +54,9 @@ def wpPre (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
     | none => iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
         iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
           fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-            [∗list] ef ∈ efs, W (S, ef, forkPost))))
+            [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost))))
 
-variable {S : NSet Nm} {d : K → PROP}
+variable {S : NSet Ce} {d : K → PROP}
 
 section wpPre
 
@@ -71,7 +71,7 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
     wpPre S d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-          [∗list] ef ∈ efs, W (S, ef, forkPost)))) := by
+          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) := by
   simp only [wpPre, h]
 
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
@@ -117,11 +117,11 @@ frame `R`: the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfu
 with the frame is carried to the reduct in the context at `E'` (`hW`), and the forked threads are
 carried over (`hfork`). It is bind of a step of the program (`R` the continuation) and, at the empty
 context, its weakening (`R` weakens the postcondition). -/
-theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K → PROP}
+theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Ce} {d' : K → PROP}
     {E' : NSet Nm} {W' : Conf PROP Nm Expr Val → PROP} {Ψ : Val → PROP} {R : PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
-    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
+    (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
     wpPre S d W (E, e, Ψ) ∗ R ⊢ wpPre S' d' W' (E', ctx e, Φ) := by
   rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
   iintro ⟨H, HR⟩ %σ HSI
@@ -146,11 +146,11 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K �
 /-- Monotonicity in the domain, the decoder and the postcondition: the masked updates over `S` and
 `d` are ones over `S'` and `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened
 (`hΦ`), and the reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
-theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
+theorem wpPre_mono_fupdLe_post {S' : NSet Ce} {d' : K → PROP}
     {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
-    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
+    (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ') := by
   cases h : toVal e with
   | some v =>
@@ -163,11 +163,11 @@ theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
 /-- Monotonicity in the domain and the decoder: the masked updates over `S` and `d` are ones over
 `S'` and `d'` (`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads
 (`hfork`) are carried over. -/
-theorem wpPre_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
+theorem wpPre_mono_fupdLe {S' : NSet Ce} {d' : K → PROP}
     {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hE : E ⊆ E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
-    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
+    (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
   wpPre_mono_fupdLe_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
@@ -240,7 +240,7 @@ theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
     W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-          [∗list] ef ∈ efs, W (S, ef, forkPost)))) :=
+          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_none h))
 
 theorem wpPre_fp_value : W (E, ofVal v, Φ) ⊣⊢ fupd S d E E (Φ v) :=
@@ -293,7 +293,7 @@ theorem wpPre_fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
 theorem wpPre_fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
     (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
     stateInterp σ ∗ W (E, e, Φ) ⊢ fupd S d E E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-      [∗list] ef ∈ efs, W (S, ef, forkPost)) := by
+      [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)) := by
   iintro ⟨HSI, H⟩
   icases (wpPre_fp_of_toVal_none hW (val_stuck hstep)).1 $$ H with H
   imod H $$ HSI with ⟨-, H⟩
@@ -319,7 +319,7 @@ theorem wpPre_fold_none (h : toVal e = none) :
     iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-          [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) :=
+          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
 
 variable [BIAffine PROP]
@@ -328,7 +328,7 @@ theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
+          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) ⊢ W (E, e, Φ) := by
   refine Entails.trans ?_ (wpPre_fold_none hW h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩

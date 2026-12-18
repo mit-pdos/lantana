@@ -4,7 +4,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Step
 
 /-! # The weakest precondition
 
-`gwp S d J r g E e Φ` is the weakest precondition over the invariant domain `S` at the decoder `d`,
+`gwp S d J r g E e Φ` is the weakest precondition over the domain `S` of cells at the decoder `d`,
 against the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
 usable after a step: generalized parameterized coinduction (`Lattice.gpaco`,
 `Model/Order/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
@@ -51,37 +51,37 @@ end noHyp
 /-- `⊥`, the empty coinduction hypothesis (`noHyp`). -/
 scoped notation "⊥" => noHyp
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
 /-! ## The weakest precondition -/
 
 /-- The weakest precondition over the domain `S` at the decoder `d`, against `J`, with the
 coinduction hypotheses `r`, usable at once, and `g`, usable after a step. Its `g` is that of
 `Lattice.gpaco`: generalized parameterized coinduction. -/
-def gwp (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
+def gwp (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (r g : Conf PROP Nm Expr Val → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
     PROP :=
   Lattice.gpaco (wpStep S d J) (wpClo S d) r g (E, e, Φ)
 
 /-- The weakest precondition with the coinduction hypothesis `g`, usable after a step, and none
 usable at once. Its `p` is that of `Lattice.pgfp`: parameterized coinduction. -/
-abbrev pwp (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
+abbrev pwp (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (g : Conf PROP Nm Expr Val → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
     PROP :=
   gwp S d J ⊥ g E e Φ
 
 /-- `gwp` as a family of configurations, the form that the step, the closure, the call
 specifications and coinduction take. -/
-abbrev gwpConf (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
+abbrev gwpConf (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (r g : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PROP :=
   fun a => gwp S d J r g a.1 a.2.1 a.2.2
 
 /-- `pwp` as a family of configurations. -/
-abbrev pwpConf (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
+abbrev pwpConf (S : NSet Ce) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (g : Conf PROP Nm Expr Val → PROP) : Conf PROP Nm Expr Val → PROP :=
   gwpConf S d J ⊥ g
 
