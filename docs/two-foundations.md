@@ -38,7 +38,8 @@ equation.
 `X = V(X)` on the meaning `X` of what the cell holds. The equation is not monotone: the content
 of the cell is *assumed* when the cell is opened and *owed* when it is closed, so `X` occurs on
 both sides of an implication. Knaster–Tarski does not apply, and in general there is no
-solution.
+solution: no proposition `P` is equivalent to `□ (P -∗ False)`
+(`Limits.NegativeFixpoint.no_negative_fixpoint`).
 
 Step-indexed logics such as Iris treat both with one device, the later modality `▷`: storage is
 solved up to a step, and so is every self-reference. The price is paid at every use. What comes
@@ -336,7 +337,8 @@ and at `⊤` every claim is `True`.
 
 **A small example** (`Examples/Model/Foundations/TwoClaims.lean`). There are two claims: `a` is
 always valid, and `b` is valid exactly when the knowledge does not contain `b`. No knowledge is
-equal to its own validity, since `b` would be in it exactly when it is not. The generated
+equal to its own validity, since `b` would be in it exactly when it is not
+(`Foundations.TwoClaims.no_solution`). The generated
 knowledges are `{a, b}` and `{a}`, so what is known is `{a}`. The sound claim is kept and the
 paradoxical one is dropped, and no equation was solved.
 
@@ -1588,15 +1590,15 @@ such as `Foundations.CallbackTower.demo_safe`.
   `later_false_impl_sExists` of the interface would be false. No rule eliminates this later.
   Program proofs get their recursive hypotheses from guarded steps of the program, where
   coinduction plays the part of Löb induction, or from well-founded descent. Iris-Lean is used
-  for its resource algebras, the `BI` interface, the proof mode and the definition of a language,
-  and not for its model.
+  for its resource algebras, the `BI` interface, the proof mode, the definition of a language and
+  HeapLang, and not for its model.
 - Fairness or liveness. The logic proves safety, and termination with the total weakest
   precondition.
 - Total correctness against a call specification. The total weakest precondition has none;
   `docs/total-correctness-calls.md` gives a design whose statements are proved.
 - An exact solution of `X = V(X)` in general. What is known is consistent,
-  `known V ≤ V (known V)`, and it is a fixed point only in special cases, a monotone `V` among
-  them.
+  `known V ≤ V (known V)`, and it is a fixed point only in special cases: when `V` at it is below
+  `V` at every generated knowledge (`Lattice.known_eq_apply`), as for a monotone `V`.
 - Anything built on the flat world. It is there to show that knowledge needs no rank.
 - Knowledge that grows while the program runs. What is known is fixed before the program runs;
   an instance created at run time is ghost state allocated by an update, as the queue of
@@ -1611,6 +1613,16 @@ such as `Foundations.CallbackTower.demo_safe`.
   asks with their validities, and a development adds its own of either kind.
 - A rule that makes the weakest precondition at what is known a known claim. It is false in
   general (§5).
+- Invariant names as ghost names. An invariant name is allocated through the registry
+  (`Registry`), not by `ownNamed_alloc`.
+- `Moves` by instance search: nothing finds it.
+- An example for every statement. No example uses `Claims.Generated.negative`,
+  `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Formula.Theory.negative`,
+  `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`,
+  `Theory.known_inject_cofix`, `Claims.tknown_cofix`, `invAt_alloc_dep`,
+  `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an invariant
+  (`inv_alloc_open`, `invAt_alloc_open`), and none moves the code of a handle (`Code.inv`,
+  `Moves.const`).
 
 ## 7. Glossary
 

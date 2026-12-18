@@ -386,73 +386,11 @@ The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 
 ## Limits
 
-- No proposition `P` is equivalent to `□ (P -∗ False)`
-  (`Limits.NegativeFixpoint.no_negative_fixpoint`), and an update of the world is neither
-  monotone nor antitone in it (`Limits.WorldUpdate.not_monotone_worldUpd`,
-  `Limits.WorldUpdate.not_antitone_worldUpd`): knowledge assumes no law of a validity.
-- Storage is predicative: owning ghost state of rank `r` does not fit at `r` (`not_fits_ownIn`,
-  `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`),
-  whose floor there is `False` (`Limits.FloorHandle.floor_invAt`).
-- A rank stores only what the interpretation reads its labels as (`Storable`): a family with no
-  label has a stratified interpretation and stores nothing, not even `True`
-  (`Foundations.Storage.not_storable_emptyInterp`); what fits is stored where the family has native
-  labels and the interpretation reads them (`storable_of_fits`). A saved proposition about the
-  cell that holds it does not fit at its rank, so only a label that is not native holds it, one
-  that the interpretation reads as that proposition (`Foundations.Storage.exists_savedProp_self`,
-  `Foundations.Storage.not_fits_selfInterp`).
-- Consistency alone does not choose a knowledge (`Lattice.exists_consistent_no_upper_bound`), and
-  a validity may have no fixed point, where what is known exists
-  (`Foundations.TwoClaims.no_solution`).
-- On the flat world a decoder is fixed before a client chooses what it stores: one decoder reads
-  every proposition that does not depend on the cells (`Limits.FlatDecoder.alloc_of_base`), and
-  none reads every proposition of its own world (`Limits.FlatDecoder.ne_diagonal`).
-- A claim of a library is used at what is known, not at every generated knowledge: the knowledge
-  where every claim is `True` is generated (`Formula.Theory.generated_true`), so at a generated
-  knowledge a stored update of `False` is not eliminated
-  (`Formula.UpdateLimit.not_storedUpdate_elim_generated`), and a claim need not be known.
-- For a call claim at the full mask, the plain weakest precondition at what is known gives the
-  known claim exactly when the claim holds from nothing
-  (`Formula.PlainNotKnownTask.plain_entails_iff`):
-  not for a load that is stuck on the empty heap (`Formula.PlainNotKnown.not_known_of_plain`), nor
-  for the task `(λ _, !#l) #()`, whose β-redex takes a step on every heap
-  (`Formula.PlainNotKnownTask.not_known_of_plain`), and no knowledge equals its own plain weakest
-  preconditions or its own validity (`Formula.PlainNotKnownTask.ne_plain`,
-  `Formula.PlainNotKnownTask.ne_valid`). There is no import within one rank
-  (`Formula.NoSameRankImport.not_fupdLe_top`), and no rewriting under a handle
-  (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`).
-- The mask map above (`MaskMap.above`) reads every mask code with all the names of the upper
-  ranks, so a claim of codes cannot run above with an upper invariant open
-  (`Formula.ExactMasks.not_mask_subset_diff`). A theory chooses its mask map: one whose codes are
-  sets of names, each read at a rank as its part below it, reads every mask exactly and serves the
-  import all the same (`Formula.ExactMasks.project_mask`, `Formula.ExactMasks.project_import`).
-- The known claims of a lower library cannot be imported into a cycle: their validity may begin
-  with a call of their ambient specification, which inside the cycle is a run of the licence
-  above. For a cycle the lower library exports the guarded weakest precondition of its program,
-  parametric in the tokens (`Knowledge.Reentrant.count_spec`). The hypothesis of
-  `Claims.known_le_known` on `J`, an inclusion at every generated knowledge above, is stronger
-  than closing `J` there: the order on call specifications tests every result of a continuation,
-  reachable or not (`Knowledge.LinkingLimit.not_licence_le`), so a lower library whose
-  postcondition depends on the knowledge needs an adapter.
-- `CallSpec.pwp_link` asks the calls of `J` to keep the frame: a `J` that runs a continuation at a
-  mask without the hidden names does not (`CallSpec.Frames`).
-- Registration is uniform in the registry, the domain and the decoder, so the proof of a
-  registered callback has no rule to open an invariant that it names. It may run a task admitted
-  directly that opens one, proved as a known claim (`Modules.QueueLink.scheduleExchange`). The
-  mailbox, on ranks alone, has no registration (`Modules.MailboxLimit.no_registration`).
-- The contracts of the queue are safety contracts: they say that what runs is safe and, if the
-  main thread returns, what it returns; a backend that discards every task satisfies them.
-- The call claims are of partial correctness only.
-
-Not done:
-
-- No example uses `Claims.Generated.negative`, `Claims.replaces_known_plain`,
-  `Claims.replaces_plain_known`, `Formula.Theory.negative`, `Formula.Theory.Generated.negative`,
-  `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`, `Claims.tknown_cofix`,
-  `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an
-  invariant (`inv_alloc_open`, `invAt_alloc_open`).
-- Nothing finds `Moves` by instance search.
-- Total correctness against a call specification: the total weakest precondition has none, and
-  `docs/total-correctness-calls.md` gives a design whose statements are proved.
+`docs/two-foundations.md` states each limit of the logic beside what it limits, with the example
+that proves it: in §1, that a meaning that refers to itself has no solution in general; in §2 and
+§3, what each foundation cannot do, and in §3 the limits of linking; in §5, those of the formula
+layer ("The limits"). What the package does not have is listed once, in its §6, "What you will
+not find". The main theorems above include the limits of the formula layer and of linking.
 
 ## How to check
 

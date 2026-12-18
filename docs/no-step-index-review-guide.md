@@ -505,30 +505,6 @@ A limit that uses the queue of `Examples/ProgramLogic/Modules/Queue.lean`.
 
 ## What is not here
 
-- A later or a step index: the later of the `BI` interface is `True`, and no rule eliminates it
-  (Iris-Lean gives the resource algebras, the `BI` interface, the proof mode, the definition of a
-  language and HeapLang, not a model); fairness and liveness; total correctness against a call
-  specification (`docs/total-correctness-calls.md` gives a design).
-- An exact solution of `X = V X` in general: what is known is consistent, and a fixed point when the
-  validity at it is below its value at every generated knowledge (`Lattice.known_eq_apply`).
-- Invariant names as ghost names (an invariant name is allocated through `Registry`, not by
-  `ownNamed_alloc`); formulas for claims of total correctness.
-- What the limits refute: a stored update eliminated at every generated knowledge
-  (`Formula.UpdateLimit.not_storedUpdate_elim_generated`), a known claim from the plain weakest
-  precondition at what is known, for a call claim at the full mask that does not hold from nothing
-  (`Formula.PlainNotKnownTask.plain_entails_iff`), an import within one rank
-  (`Formula.NoSameRankImport.not_fupdLe_top`), rewriting under a handle by meaning
-  (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`), a mask code above that leaves out an
-  upper namespace (`Formula.ExactMasks.not_mask_subset_diff`), the import of a weakest precondition
-  with no guard (`Knowledge.UnguardedImport.not_unguarded`), a decoder of the flat world that reads
-  every proposition of its world (`Limits.FlatDecoder.ne_diagonal`).
-- The known claims of a lower library inside a cycle (for a cycle the lower library exports its
-  guarded weakest precondition, `Knowledge.Reentrant.count_spec`); linking with a hidden library
-  under an ambient specification that runs a continuation at a mask without its names
-  (`CallSpec.Frames`).
-- A relation between the worlds of two signatures (linking is instantiation), and an example that
-  moves the code of a handle (`Code.inv`, `Moves.const`) or uses `Claims.replaces_known_plain`,
-  `Claims.replaces_plain_known`, `Claims.Generated.negative`, `Formula.Theory.negative`,
-  `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`,
-  `Claims.tknown_cofix`, `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the
-  open allocation of an invariant (`inv_alloc_open`, `invAt_alloc_open`).
+What the package does not have is listed once, in `docs/two-foundations.md` §6, "What you will
+not find"; the limits of the logic are stated beside what they limit, as the README's "Limits"
+says.
