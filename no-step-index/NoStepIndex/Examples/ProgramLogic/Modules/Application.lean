@@ -39,7 +39,7 @@ starts, the jobs are scheduled and the queue runs. -/
 theorem application_wp (start : Start (plain S d J) H init)
     (jobs : Jobs (plain S d J) H put run) (poll : Poll (plain S d J) H run) :
     ⊢ plain S d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
-  unfold plain application
+  unfold application
   hl_bind
   iapply start.start
   iintro %q #Hq

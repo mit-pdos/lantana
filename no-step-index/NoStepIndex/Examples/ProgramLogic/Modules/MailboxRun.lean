@@ -82,7 +82,6 @@ theorem invoke (g : Hyp)
 queue. -/
 theorem poll : Poll closedWp isQueue run where
   poll q := by
-    unfold closedWp plain
     refine gwp_cofix_map (α := Val) (P := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
       (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
       (fun g _ hg q => ?_) q

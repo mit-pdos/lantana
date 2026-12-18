@@ -38,7 +38,7 @@ theorem twice_beta (run q : Val) :
 
 theorem twiceBody_wp (poll : Poll (plain S d J) H run) (q : Val) :
     □ H q ⊢ plain S d J (twiceBody run q) (fun _ => iprop(True)) := by
-  unfold plain twiceBody
+  unfold twiceBody
   iintro #Hq
   iapply pwp_seq
   iapply pwp_wand (Φ := fun _ => iprop(True))
@@ -74,7 +74,7 @@ abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
 theorem repeatIncBody_wp (send : Send (plain S d J) H T put) (q : Val) (l : Loc)
     (repost : counterCapture H q l ⊢ T (repeatInc put) (counterArg q l)) :
     counterCapture H q l ⊢ plain S d J (repeatIncBody put q l) (fun _ => iprop(True)) := by
-  unfold plain repeatIncBody
+  unfold repeatIncBody
   iintro ⟨#Hq,%n,Hl⟩
   hl_pures
   hl_bind
@@ -114,7 +114,7 @@ theorem through_beta (l : Loc) (a : Val) :
 
 theorem throughBody_wp (call : Call (plain S d J) T) (l : Loc) (f a : Val) :
     l ↦ f ∗ T f a ⊢ plain S d J (throughBody l a) (fun _ => iprop(True)) := by
-  unfold plain throughBody
+  unfold throughBody
   iintro ⟨Hl, Ht⟩
   hl_pures
   hl_bind

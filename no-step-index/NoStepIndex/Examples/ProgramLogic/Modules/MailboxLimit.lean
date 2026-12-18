@@ -30,7 +30,6 @@ open Modules.Contracts Modules.Mailbox Modules.MailboxRun
 def skip : Val := hl_val(λ _, #())
 
 theorem skip_wp : ⊢ closedWp hl(v(&skip) #()) ok := by
-  unfold closedWp plain
   hl_rec
   hl_value
   itrivial
@@ -63,7 +62,6 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
   apply r.register _ _ _ hl(#()) purePrimStep_beta
   intro Nm K reg S d J T' send poll call embed self
   iintro -
-  unfold plain
   hl_value
   itrivial
 

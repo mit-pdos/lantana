@@ -66,7 +66,7 @@ theorem body_wp {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PR
     capture H q l b ⊢ plain S d J (body put (arg put q l) b) (fun _ => iprop(True)) := by
   cases b <;>
   · simp only [Bool.not_true, Bool.not_false] at other
-    unfold plain body
+    unfold body
     iintro ⟨#Hq, %n, %hn, Hl⟩
     hl_pures
     hl_bind
@@ -113,7 +113,7 @@ def main : Exp :=
 
 /-- The program is safe at what is known. -/
 theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => iprop(True)) := by
-  unfold Formula.Theory.wp Formula.Theory.wpAt main
+  unfold main
   hl_bind
   iapply (start Formula.World.theory).start
   iintro %q #Hq

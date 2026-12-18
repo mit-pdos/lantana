@@ -171,7 +171,6 @@ theorem adapter : Adapter isTask where
 
 theorem start : Start closedWp isQueue init where
   start Φ := by
-    unfold closedWp plain
     iintro HΦ
     hl_rec
     hl_pures
@@ -191,7 +190,6 @@ theorem start : Start closedWp isQueue init where
 
 theorem send : Send closedWp isQueue isTask put where
   send q f a Φ := by
-    unfold closedWp plain
     iintro ⟨#Hq,Ht,HΦ⟩
     icases Hq with ⟨%l,%h,#Hinv⟩
     subst q
