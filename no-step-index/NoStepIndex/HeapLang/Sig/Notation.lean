@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Sig.Claims
+public import NoStepIndex.Model.Formula.Notation
 
 /-! # The notation of a signature
 
@@ -20,7 +21,7 @@ Sig` (or `open Sig`) gives it.
 | `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.gwpAt S.known J ⊥ ⊥ …`, `S.gwpAt G J ⊥ ⊥ …` |
 | `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt G J r g …` (`S.known` if `G` is not written) |
 | `WP e @ E [{ v, Q }]`, `WP e @ G; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
-| `inv N P` | `S.inv N P`, for a code or a proposition `P`; in a code, the code of that handle |
+| `inv N P` | `S.inv N code(P)`, `P` read as a code (`code(…)`); in a code, the code of that handle |
 | `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
 | `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
 | `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
@@ -42,9 +43,10 @@ error that says so, and the statement writes its type, `⊢@{S.iProp} WP e {{ �
 
 ## A proposition where a code is expected
 
-Where a code is expected, a proposition is accepted: `inv N P` elaborates `P` as a code, and
-otherwise as a proposition of the signature, whose native code (`↑P`, `Code.ofProp`) it takes;
-`P` may be written `iprop(…)`. The coercion `↑P` at an expected code elaborates `P` as a
+Where a code is expected, a proposition is accepted: `inv N P` reads `P` as a code, `code(P)`
+(`Model/Formula/Notation.lean`), whose connectives are those of codes and whose leaves are codes
+or propositions of the signature with their native codes (`↑P`, `Code.ofProp`), as in
+`inv N (l ↦ v ∗ R)` for a code `R`. The coercion `↑P` at an expected code elaborates `P` as a
 proposition of the level of that code, so that `↑(body l)` and `↑iprop(…)` need no ascription
 (Lean's coercion elaborates `P` with no expected type, and an implicit signature of `P` is then
 not found).
@@ -175,7 +177,7 @@ scoped syntax "WP[" term "] " Iris.wpExpr ppSpace wpPostcond : term
 coinduction. -/
 scoped syntax "WP[" term "; " term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
 
-/-- The invariant of the code (or the proposition) `p` in the namespace `N`. -/
+/-- The invariant in the namespace `N` of the code written `p`, read as `code(p)`. -/
 scoped syntax:lead "inv " term:max ppSpace term:max : term
 
 /-- What is known of a claim: `known(c)` for a claim `c`, `known(WP e @ E {{ v, q }})` for a call
@@ -347,8 +349,8 @@ def elabKnownClaim : TermElab := fun stx ety? => do
   else
     elabTermEnsuringType (← `(Sig.known sig% $c)) ety?
 
-/-- `inv_or_code% N p`: at an expected code, the code of the invariant, `Code.inv p ↑N`, which
-means the invariant; at any other expected type, the invariant `S.inv N p`. -/
+/-- `inv_or_code% N p`: at an expected code, the code of the invariant, `Code.inv code(p) ↑N`,
+which means the invariant; at any other expected type, the invariant `S.inv N code(p)`. -/
 @[term_elab invOrCode]
 def elabInvOrCode : TermElab := fun stx ety? => do
   tryPostponeIfNoneOrMVar ety?
@@ -358,9 +360,9 @@ def elabInvOrCode : TermElab := fun stx ety? => do
     | some ety => pure (← codeLevel? ety).isSome
     | none => pure false
   if isCode then
-    elabTermEnsuringType (← `(Formula.Code.inv (code% $p) (NoStepIndex.nclose $N))) ety?
+    elabTermEnsuringType (← `(Formula.Code.inv code($p) (NoStepIndex.nclose $N))) ety?
   else
-    elabTermEnsuringType (← `(Sig.inv sig% $N (code% $p))) ety?
+    elabTermEnsuringType (← `(Sig.inv sig% $N code($p))) ety?
 
 /-- `known_at% G c`: what the knowledge `G` holds of the claim `c`, `G c`. -/
 @[term_elab knownAtClaim]
