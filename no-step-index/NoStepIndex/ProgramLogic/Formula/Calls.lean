@@ -168,11 +168,10 @@ section PreservesFits
 theorem callsClaims_atRank {s : I} [ProgramRank I B GF State Val s]
     [hs : RankLe s (Rank.succ r)] {G : Know} (hG : FitsAll (Rank.succ r) G) :
     (callsClaims (Expr := Expr) (Val := Val) L masks G).AtRank (Rank.succ r) where
+  toProgramRank := ProgramRank.mono ‹_› hs.le
   fits_wsat _ _ := haveI := L.stratified hG; fits_wsat
   mask_subset _ := masks.subset _
   fits_post _ _ _ _ := L.fits_eval hG _
-  fits_stateInterp σ := (ProgramRank.fits_stateInterp σ).mono hs.le
-  fits_forkPost v := (ProgramRank.fits_forkPost v).mono hs.le
 
 /-- The validity of the calls preserves fitting at `Rank.succ r`, for every injection, against a
 call specification that preserves fitting there. -/
