@@ -4,8 +4,8 @@ public import NoStepIndex.Examples.Model.Formula.UpdateWorld
 
 /-! # The limit of the stored updates
 
-Two tests of `Lib/Update.lean` at every theory where the stored updates are installed,
-then at the world of `Examples/Model/Formula/UpdateWorld.lean`; no program.
+Two tests of `Model/Formula/Updates.lean` at every theory where the stored updates are
+installed, then at the world of `Examples/Model/Formula/UpdateWorld.lean`; no program.
 
 A stored update is eliminated at what is known, not at every generated knowledge: the knowledge
 where every claim is `True` is generated, and there the stored update of `False` at the full mask
@@ -39,7 +39,7 @@ update to `False` from `True`, which `fupd_soundness` refutes. This holds in eve
 its validity of the stored updates. -/
 theorem not_storedUpdate_elim_generated (T : Theory L) [FragmentIn updates A] :
     ¬ ∀ G, T.Generated G → (Code.storedUpdate NSet.univ NSet.univ (falseCode (L := L))).pred G ⊢
-      fupd L.bound (L.dec G) NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
+      L.fupdAt G NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
   fun h => fupd_soundness unit_valid (true_intro.trans (h _ T.generated_true))
 
 /-! ## Unequal masks -/
@@ -72,7 +72,7 @@ theorem known_down (hE : E' ⊆ E) :
 /-- At what is known, `down E' E` and the `up E' E` that it gives run in turn, from `E` to `E'` and
 back to `E`. -/
 theorem known_down_run (hE : E' ⊆ E) :
-    ⊢ fupd L.bound (L.dec T.known) E E iprop(True) :=
+    ⊢ L.fupdAt T.known E E iprop(True) :=
   (known_down T hE).trans <| (T.storedUpdate_elim E E' _).trans <|
     fupd_elim (T.storedUpdate_elim E' E _)
 
@@ -87,7 +87,7 @@ variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF (0 : Ordinal.{0})}
 example :
     ¬ ∀ G, (theory L).Generated G →
       (Code.storedUpdate NSet.univ NSet.univ (falseCode (L := L))).pred G ⊢
-        fupd L.bound (L.dec G) NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
+        L.fupdAt G NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
   not_storedUpdate_elim_generated (theory L)
 
 /-- The full mask without the names of `N`. -/
@@ -99,7 +99,7 @@ example (N : NSet Name) :
   ownE_known_up (theory L) diff_subset_left
 
 example (N : NSet Name) :
-    ⊢ fupd L.bound (L.dec (theory L).known) NSet.univ NSet.univ iprop(True) :=
+    ⊢ L.fupdAt (theory L).known NSet.univ NSet.univ iprop(True) :=
   known_down_run (E' := outside N) (theory L) diff_subset_left
 
 end Alone

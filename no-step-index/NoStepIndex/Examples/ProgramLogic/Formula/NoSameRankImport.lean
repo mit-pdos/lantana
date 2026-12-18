@@ -68,11 +68,11 @@ theorem not_fupdLe_top :
     ¬FUpdLe level.bound (level.dec World.known) level.bound (level.dec top) := by
   intro ext
   have acc : boxCode.handle NSet.univ ⊢
-      fupd level.bound (level.dec top) NSet.univ (NSet.univ \ NSet.univ)
+      level.fupdAt top NSet.univ (NSet.univ \ NSet.univ)
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
-          fupd level.bound (level.dec top) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
+          level.fupdAt top (NSet.univ \ NSet.univ) NSet.univ emp)) :=
     dec_boxCode World.known ▸ ext.invAt_acc boxCode.form subset_refl
-  have use : World.known falseClaim ⊢ pwp level.bound (level.dec top) ∅ ⊥ NSet.univ hl(#())
+  have use : World.known falseClaim ⊢ level.gwpAt top ∅ ⊥ ⊥ NSet.univ hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.known_plain falseClaim).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) subset_refl)

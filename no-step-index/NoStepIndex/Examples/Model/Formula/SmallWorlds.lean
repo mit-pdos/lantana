@@ -119,7 +119,7 @@ def toyTheory : Theory L where
     | .truth => truthValidity L
     | .fact => factValidity L
 
-instance : Truth (toyTheory L) := ⟨⟨rfl⟩⟩
+instance : Truth (toyTheory L) := ⟨rfl⟩
 
 instance : ValidityIn (toyTheory L) (factValidity L) := ⟨rfl⟩
 

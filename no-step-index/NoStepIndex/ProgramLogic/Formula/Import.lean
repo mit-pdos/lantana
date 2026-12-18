@@ -22,7 +22,7 @@ is one-way and needs a higher rank (`Examples/ProgramLogic/Formula/NoSameRankImp
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA Iris.Std.LawfulSet
+open Iris Iris.BI Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals (Ordinal)
 

@@ -41,7 +41,7 @@ abbrev readClaim (f : Val) : CallClaim :=
 
 theorem known_of_cellInv (l : Loc) :
     cellInv U l ⊢ World.known (readClaim (reader l)) :=
-  theory.known_of_plain fun G _ => PrivateReader.read (level.interp G) l
+  theory.known_of_wp fun G _ => PrivateReader.read (level.interp G) l
 
 /-! ## The level above -/
 

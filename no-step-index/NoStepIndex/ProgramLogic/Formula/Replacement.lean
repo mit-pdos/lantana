@@ -19,7 +19,7 @@ negative call claims (`Theory.withdraw`) and deposited back given one at the pos
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Ordinals (Ordinal)
 

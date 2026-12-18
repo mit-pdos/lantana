@@ -99,7 +99,7 @@ theorem wrapper_run_isolated :
   theory.mixed_elim (known_of_isolated f)
 
 theorem wandCode_alloc {E : NSet Name} :
-    l ↦ f ⊢ fupd level.bound (level.dec World.known) E E
+    l ↦ f ⊢ level.fupdAt World.known E E
       ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle NSet.univ) :=
   (wrapper_known l f p).trans
     ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known

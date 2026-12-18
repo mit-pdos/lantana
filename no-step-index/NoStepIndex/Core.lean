@@ -84,9 +84,11 @@ public import NoStepIndex.Model.Formula.Reading
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
 public import NoStepIndex.Model.Formula.Updates
--- The calls, the library of the claims about programs: its validity and rules, the calls alone as
--- a family of claims, replacement at the calls, the import of the call claims of a lower level;
+-- The weakest preconditions of a level at a knowledge, and the family of claims read there; the
+-- calls, the library of the claims about programs: its validity and rules, the calls alone as a
+-- family of claims, replacement at the calls, the import of the call claims of a lower level;
 -- the total calls, the library of the claims of total correctness about programs
+public import NoStepIndex.ProgramLogic.Formula.WeakestPre
 public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone

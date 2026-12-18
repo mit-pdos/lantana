@@ -20,7 +20,7 @@ there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI
 
 universe u v
 

@@ -231,10 +231,15 @@ example : Stratified (declaredLevel.interp declaredTheory.known) := inferInstanc
 
 /-! ## One part, no part, and a fragment in both parts -/
 
-/-- The theory of one validity is the theory of the family of one fragment. -/
+/-- The theory of one validity is the theory of the family of one fragment: instance search finds
+that it installs the validity and preserves fitting. -/
 example (L : Level nodes (Signature.single facts) Unit GF (0 : Ordinal.{0})) :
-    (Validities.single (factsValidity L)).theory = Theory.single (factsValidity L) :=
-  Validities.theory_single _
+    ValidityIn (Validities.single (factsValidity L)).theory (factsValidity L) :=
+  inferInstance
+
+example (L : Level nodes (Signature.single facts) Unit GF (0 : Ordinal.{0})) :
+    (Validities.single (factsValidity L)).theory.PreservesFits :=
+  inferInstance
 
 /-- A part with no fragment adds none, and a theory of no ask preserves fitting. -/
 example : AlgebrasFor (Signature.none ⊕ₛ Signature.single guard) nodes asks Unit GF

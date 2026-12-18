@@ -53,7 +53,7 @@ abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim NSet.univ hl(v(&
 
 theorem twice_known (f : Val) (n : Int) :
     ⊢ (theoryAt (ambient f)).known (addTwo (twice f) n) :=
-  (theoryAt (ambient f)).known_of_plain fun _ _ => twice_spec f n
+  (theoryAt (ambient f)).known_of_wp fun _ _ => twice_spec f n
 
 /-- The cell: `l` holds a value `g` next to the claims `addTwo g n` at every `n`. -/
 abbrev cell (l : Loc) : Code level := makeCell l Int addTwo
@@ -86,8 +86,7 @@ theorem call_above (f : Val) (l : Loc) (n : Int) :
       (plusTwo n)).trans ((above (ambient f)).known_wp (theory1 (ambient f)) _ _ _)
 
 theorem cell_alloc_above (f : Val) (l : Loc) :
-    l ↦ twice f ⊢ fupd (level1 (ambient f)).bound
-      ((level1 (ambient f)).dec (theory1 (ambient f)).known) NSet.univ NSet.univ
+    l ↦ twice f ⊢ (level1 (ambient f)).fupdAt (theory1 (ambient f)).known NSet.univ NSet.univ
       ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
     NSet.predInfinite_univ).trans
@@ -124,9 +123,8 @@ theorem main_wp (f : Val) :
 /-- The program of `incr`, closed: its weakest precondition against `ambient incr` is one against
 the empty specification (`CallSpec.pwp_close`, at the implementation `incr_step`). -/
 theorem main_closed :
-    ⊢ pwp (level1 (ambient incr)).bound
-      ((level1 (ambient incr)).dec (theory1 (ambient incr)).known)
-      ∅ ⊥ NSet.univ (main incr) (fun v => iprop(⌜v = hl_val(#2)⌝)) :=
+    ⊢ (level1 (ambient incr)).gwpAt (theory1 (ambient incr)).known ∅ ⊥ ⊥ NSet.univ (main incr)
+      (fun v => iprop(⌜v = hl_val(#2)⌝)) :=
   (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
 
@@ -150,7 +148,7 @@ abbrev incrClaim (n : Int) :
     fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
 
 theorem incr_known (n : Int) : ⊢ closedTheory.known (incrClaim n) :=
-  closedTheory.known_of_plain fun _ _ => incr_wp n
+  closedTheory.known_of_wp fun _ _ => incr_wp n
 
 /-- Each call of `ambient incr` is a run of a claim known above. -/
 theorem ambient_le

@@ -44,12 +44,10 @@ def conjunctionAlgebra : Algebra S A B GF r conjunction where
   eval _ _ vs := iprop(vs .left ∧ vs .right)
   fits _ _ _ h := (h .left).and (h .right)
 
-/-- The conjunction is installed at the level `L`. -/
-class Conjunction (L : Level S A B GF r) [FragmentIn conjunction S] : Prop where
-  /-- The algebra of the conjunction is installed at the level. -/
-  installed : AlgebraIn L conjunctionAlgebra
-
-attribute [instance] Conjunction.installed
+/-- The conjunction is installed at the level `L`: a reducible name of the membership of its
+algebra. -/
+abbrev Conjunction (L : Level S A B GF r) [FragmentIn conjunction S] : Prop :=
+  AlgebraIn L conjunctionAlgebra
 
 end Conjunction
 
@@ -62,15 +60,13 @@ variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [�
   {r : Ordinal.{0}} {L : Level S A B GF r}
   [FragmentIn conjunction S] [Conjunction L]
 
-open Formula.Notation
-
 /-- The conjunction of two codes: the node of the conjunction over them. -/
 abbrev and (p q : Code L) : Code L :=
   node conjunctionAlgebra ⟨⟩ fun | .left => p | .right => q
 
 /-- The reading of a conjunction at every knowledge is the conjunction of the readings of its
 children. -/
-theorem read_and (p q : Code L) (G : Cl → iProp B GF) :
+theorem read_and (p q : Code L) (G : L.Know) :
     L.eval G (p.and q).form = iprop(L.eval G p.form ∧ L.eval G q.form) := by
   rw [(p.and q).read G, p.read G, q.read G]
   rfl
@@ -152,10 +148,10 @@ abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground algebr
 instance : Connectives level El := ⟨⟨rfl⟩⟩
 
 /-- The handles are installed at the level. -/
-instance : Handles level := ⟨⟨rfl⟩⟩
+instance : Handles level := ⟨rfl⟩
 
 /-- The conjunction is installed at the level. -/
-instance : Conjunction level := ⟨⟨rfl⟩⟩
+instance : Conjunction level := ⟨rfl⟩
 
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level ∅

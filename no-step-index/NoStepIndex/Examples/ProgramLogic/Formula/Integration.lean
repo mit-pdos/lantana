@@ -70,7 +70,7 @@ abbrev allocator : CallClaim :=
 /-- The handle of the cell gives the known load: at every generated knowledge the load opens the
 invariant. -/
 theorem load_known (l : Loc) : (cellCode l).handle NSet.univ ⊢ known (loadClaim l) := by
-  refine theory.known_of_plain fun G _ => ?_
+  refine theory.known_of_wp fun G _ => ?_
   iintro #H
   imod (cellCode l).handle_acc G (NSet.subset_univ _) $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
@@ -99,7 +99,7 @@ theorem wrapperUpdate_known (l : Loc) : l ↦ hl_val(#0) ⊢ (wrapperUpdate l).p
 /-- The allocation is known: at every generated knowledge the fresh cell gives the known stored
 update, which carries into the generated knowledge. -/
 theorem allocator_known : ⊢ known allocator :=
-  theory.known_of_plain fun G hG => by
+  theory.known_of_wp fun G hG => by
     iintro -
     iapply gwp_alloc
     iintro %l Hl
@@ -145,7 +145,7 @@ not known. -/
 example :
     ¬ ∀ G, theory.Generated G →
       (Code.storedUpdate NSet.univ NSet.univ (UpdateLimit.falseCode (L := level))).pred G ⊢
-        fupd level.bound (level.dec G) NSet.univ NSet.univ iprop(False) :=
+        level.fupdAt G NSet.univ NSet.univ iprop(False) :=
   UpdateLimit.not_storedUpdate_elim_generated theory
 
 example : ¬ ∀ G, theory.Generated G → ∀ c, G c ⊢ known c := fun h =>

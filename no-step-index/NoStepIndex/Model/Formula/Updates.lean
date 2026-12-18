@@ -21,7 +21,7 @@ there (`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md`
 
 namespace NoStepIndex
 namespace Formula
-open Iris Iris.BI ORA
+open Iris Iris.BI
 
 universe u v x
 
