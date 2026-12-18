@@ -8,8 +8,10 @@ public import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 public import NoStepIndex.Examples.Model.Limits.WorldUpdate
 public import NoStepIndex.Examples.Model.Limits.Diagonal
 public import NoStepIndex.Examples.Model.Limits.FloorHandle
--- Invariants: opening, using and closing, one and two nested, under a bound; a stored update
+-- Invariants: opening, using and closing, one and two nested, under a bound; a stored update;
+-- invariants allocated and opened in namespaces
 public import NoStepIndex.Examples.Model.Inv.Tower
+public import NoStepIndex.Examples.Model.Inv.Namespaces
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
 public import NoStepIndex.Examples.Model.Foundations.Storage

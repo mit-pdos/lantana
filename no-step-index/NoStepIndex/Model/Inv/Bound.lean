@@ -45,7 +45,8 @@ The files, in reading order: this one; `Cells.lean`, the resource algebra of the
 `WSat.lean`, the ghost state of invariants, its atoms and world satisfaction; `FUpd.lean`, the
 masked update under a bound; `Fits.lean`, what fits under a rank; `Invariants.lean`, the
 invariant at a label and at a proposition; `FUpdLe.lean`, a larger bound and another decoder;
-`Soundness.lean`, the model half of adequacy; `Limits.lean`, what fits at no rank.
+`Soundness.lean`, the model half of adequacy; `Limits.lean`, what fits at no rank;
+`Namespaces.lean`, Iris-Lean's namespaces read as sets of names.
 
 The masks, the namespaces and the sets of cells are of the package's type `NSet α` of sets as
 predicates, since the cells under a bound are any predicate, where Iris-Lean's instances hold sets
@@ -92,6 +93,12 @@ theorem mem_univ (k : α) : k ∈ (univ : NSet α) :=
 
 theorem subset_univ (S : NSet α) : S ⊆ univ :=
   fun k _ => mem_univ k
+
+/-- The full mask is written `⊤`, as in Iris. -/
+instance : Iris.Std.Top (NSet α) := ⟨univ⟩
+
+theorem top_eq_univ : (⊤ : NSet α) = univ :=
+  rfl
 
 /-- The set of all elements of an infinite type is infinite: the freshness hypothesis of
 allocation in it. -/
