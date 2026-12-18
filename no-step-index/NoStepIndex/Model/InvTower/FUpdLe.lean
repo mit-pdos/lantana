@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.InvTower.Registry
 public import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # Extending the domain and the decoder in the tower
