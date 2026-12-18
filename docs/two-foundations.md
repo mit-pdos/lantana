@@ -766,11 +766,10 @@ search. At a knowledge that fits at `succ r` the reading fits there
 (`Level.stratified`). A level reads every formula at every knowledge before any validity exists,
 so a validity may use `L.eval` and `L.dec`.
 
-**Masks in claims.** A claim that carries a mask, such as a call claim or a stored update, holds
-a set of names, `NSet Name`, the same at every rank and every level, and a validity takes no
-parameter to read it. The operations of the libraries are structures of their own (`CallOp`,
-`UpdateOp`) in every universe above that of their data, so a mask serves at every world of the
-package and no client writes a lift.
+**Masks in claims.** A claim that carries a mask, such as a call claim or a stored update, holds a
+set of names, `NSet Name`, the same at every rank and every level. The operations of the libraries
+are structures of their own (`CallOp`, `UpdateOp`) in every universe above that of their data, so a
+mask serves at every world of the package and no client writes a lift.
 
 **Native leaves at every rank.** A native leaf reads as its lift at the rank of the level, by
 `Level.eval`, and at every other rank, by `Level.rest_native`. So the interpretation of a level
@@ -1405,7 +1404,7 @@ a rank between the two, which it does not copy, a native leaf reads as its lift 
 `False` (`Formula.NativeLeaves.above_interp_call`).
 
 A mask is a set of names at every rank, and a name guards its cells at every rank, so a claim
-keeps its mask when it is imported to a level above, and no theory reads masks of its own.
+keeps its mask when it is imported to a level above.
 
 **Importing the calls** (`ProgramLogic/Formula/Import.lean`). A local call claim below is
 promoted to a call claim above with the same mask and expression, whose postcondition at each
