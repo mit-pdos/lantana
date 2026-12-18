@@ -60,8 +60,7 @@ theorem wrapper_known :
   hl_bind
   iapply gwp_load $$ Hx
   iintro -
-  iapply pwp_of_callClaim rfl
-  iexact Hf
+  iapply pwp_of_callClaim rfl $$ Hf
 
 theorem wrapper_wp : l ↦ f ⊢ plain (callbackClaim f p) -∗ plain (wrapperClaim l p) := by
   iintro Hx Hf

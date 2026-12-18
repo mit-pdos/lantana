@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13794 |
-| the examples | 76 | 10311 |
+| the examples | 76 | 10289 |
 | marked ★ | 29 | 5889 |
 
 ## How to check
@@ -431,7 +431,7 @@ and the queue whose tasks own the handle of their queue.
 | `LockedQueue.lean` | 152 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
 | `TaskQueue.lean` | 151 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
-### `Examples/ProgramLogic/Formula/` (18 files, 2671 lines)
+### `Examples/ProgramLogic/Formula/` (18 files, 2649 lines)
 
 The formula layer at the HeapLang world of the calls (`World.lean`): its formulas as labels and
 the readings of native leaves, a client proved once and linked at three worlds, positions and
@@ -442,21 +442,21 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 |---|---|---|
 | `World.lean` | 162 | The HeapLang world of the formula examples: ordinal ranks, the handles and connectives as nodes, the calls as the one ask, and the ground level of rank 0 (`Formula.World.level`). Its formulas are its labels, and its theory has the calls alone. |
 | `NativeLeaves.lean` | 180 | The formulas as labels: a native leaf reads as its lift at every knowledge, at a level's rank, below a ground level, and between a level above and the level it imports. An ask or a node of a rank that the level does not read reads as False. |
-| `Client.lean` | 175 | The callback on codes, proved once at every level of rank 0 with the connectives and every theory with the calls installed, by the local reduction law. Its safety names no syntax, knowledge or world (`Formula.Client.exchange_safe`). |
+| `Client.lean` | 172 | The callback on codes, proved once at every level of rank 0 with the connectives and every theory with the calls installed, by the local reduction law. Its safety names no syntax, knowledge or world (`Formula.Client.exchange_safe`). |
 | `Link.lean` | 229 | Linking is instantiation: the client is closed at the world of the examples and at a second world with a third party's conjunction and type codes extended by Option (`Formula.Link.exchange_safe`). Nothing relates the two worlds. |
-| `Factorial.lean` | 134 | Landin's factorial on codes: the cell is a code whose reading is its meaning, so its author proves no equation of the cell. From the empty heap the program returns 120 (`Formula.Factorial.factorial_safe`). |
-| `Positions.lean` | 114 | A wrapper of a callback, whose claim follows from the callback's by a wand between known claims, a mixed position, and by one between plain weakest preconditions (`Formula.Positions.wrapper_known`). The routes meet at the output, and the converse needs a bridge. |
-| `Decorator.lean` | 215 | Replacement at the meaning of a code: the contract of a decorator, with a negative input and a returned call, moves along a polarity (`Formula.Decorator.moves_contract`). Withdrawn, it needs a bridge unless its input stays known. |
+| `Factorial.lean` | 132 | Landin's factorial on codes: the cell is a code whose reading is its meaning, so its author proves no equation of the cell. From the empty heap the program returns 120 (`Formula.Factorial.factorial_safe`). |
+| `Positions.lean` | 113 | A wrapper of a callback, whose claim follows from the callback's by a wand between known claims, a mixed position, and by one between plain weakest preconditions (`Formula.Positions.wrapper_known`). The routes meet at the output, and the converse needs a bridge. |
+| `Decorator.lean` | 211 | Replacement at the meaning of a code: the contract of a decorator, with a negative input and a returned call, moves along a polarity (`Formula.Decorator.moves_contract`). Withdrawn, it needs a bridge unless its input stays known. |
 | `CellList.lean` | 63 | A code by recursion on a list of cells, whose equations hold by computation. Every claim in it is positive, so it is withdrawn with no bridge and goes from what is known to every generated knowledge (`Formula.CellList.cells_generated`). |
 | `PrivateReader.lean` | 91 | A third party's library in a world of its own: the reader of a cell under a private native invariant of the least rank returns 42 at every interpretation that reads the native labels (`Formula.PrivateReader.read`). It imports no formula language. |
-| `ImportReader.lean` | 167 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
+| `ImportReader.lean` | 163 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
 | `ExactMasks.lean` | 86 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
-| `Ambient.lean` | 206 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
-| `PlainNotKnown.lean` | 187 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
-| `PlainNotKnownTask.lean` | 231 | The limit settled: at any theory with the calls, the plain weakest precondition of a full-mask call claim gives the claim exactly when the claim holds from nothing (`Formula.PlainNotKnownTask.plain_entails_iff`). So it fails for a task that steps on every heap. |
+| `Ambient.lean` | 205 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
+| `PlainNotKnown.lean` | 186 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
+| `PlainNotKnownTask.lean` | 227 | The limit settled: at any theory with the calls, the plain weakest precondition of a full-mask call claim gives the claim exactly when the claim holds from nothing (`Formula.PlainNotKnownTask.plain_entails_iff`). So it fails for a task that steps on every heap. |
 | `NoSameRankImport.lean` | 93 | A limit: within one rank the domain and decoder at the top knowledge do not extend those at what is known (`Formula.NoSameRankImport.not_fupdLe_top`). So an import needs a rank above. |
 | `MixedWorld.lean` | 140 | The template of a world with two libraries of claims that do not know each other, the calls and the stored updates, at two slots of the asks with one mask map and one knowledge (`Formula.MixedWorld.theory`). Instance search finds the installations. |
-| `Integration.lean` | 161 | Claims of the calls and of the stored updates that mention each other, with real resources, each known by introduction. The program runs at what is known by the two eliminations and returns 0 (`Formula.Integration.client_safe`). |
+| `Integration.lean` | 159 | Claims of the calls and of the stored updates that mention each other, with real resources, each known by introduction. The program runs at what is known by the two eliminations and returns 0 (`Formula.Integration.client_safe`). |
 | `MixedLink.lean` | 37 | The callback that stores itself, at the world with the stored updates, by the proof terms that `Link.lean` uses at the world of the calls alone, in two examples. The proofs never mention the stored updates, so a second library leaves them as they are. |
 
 ### `Examples/ProgramLogic/Modules/` (11 files, 1274 lines)

@@ -89,8 +89,7 @@ theorem exchange_known (l : Loc) :
     · iexact Hl
     · imodintro
       iintro %a
-      iapply hself
-      iexact H
+      iapply hself $$ H
   imodintro
   iapply gwp_run_post (G := G) CallSpec.le_union_left subset_refl rfl
   iapply Hv $$ %()
@@ -146,11 +145,9 @@ theorem demo_closed : ⊢ T.wp full demo (fun _ => iprop(True)) := by
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   iapply gwp_wand
   isplitl []
-  · iapply exchange_run L full T hfull l
-    iexact H
+  · iapply exchange_run L full T hfull l $$ H
   iintro %v -
-  iapply run_cell L full T hfull l
-  iexact H
+  iapply run_cell L full T hfull l $$ H
 
 end Level
 

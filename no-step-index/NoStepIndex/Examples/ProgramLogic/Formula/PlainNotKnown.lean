@@ -81,8 +81,7 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ [Hx]
-  · iapply cellClaim_known l
-    iexact Hx
+  · iapply cellClaim_known l $$ Hx
   imodintro
   ipureintro
   trivial

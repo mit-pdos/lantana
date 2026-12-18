@@ -83,8 +83,7 @@ theorem install_fact (l : Loc) :
   · iexact Hl
   · imodintro
     iintro %n
-    iapply factorial_known l n
-    iexact H
+    iapply factorial_known l n $$ H
 
 theorem call_fact (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ wp full hl((!#l) #(n))
@@ -120,8 +119,7 @@ theorem factorial_main :
   imod install_fact l $$ Hl with Hinv
   have call : (factCell l).handle NSet.univ ⊢ wp full hl((!#l) #5)
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := call_fact l 5
-  iapply call
-  iexact Hinv
+  iapply call $$ Hinv
 
 /-- From the empty heap, no thread gets stuck, and the main thread returns `#120`. -/
 theorem factorial_safe :

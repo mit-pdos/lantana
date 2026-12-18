@@ -55,8 +55,7 @@ theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
   imod Hclose $$ [] with -
   · iexact HK
   imodintro
-  iapply use
-  iexact HK
+  iapply use $$ HK
 
 /-- If that handle gives `G a`, the plain weakest precondition of `a` holds from nothing: the
 invariant is allocated with its own handle. -/
@@ -69,11 +68,9 @@ theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := 
   · iintro #Hi
     rw [hx]
     imodintro
-    iapply back
-    iexact Hi
+    iapply back $$ Hi
   imodintro
-  iapply h
-  iexact Hi
+  iapply h $$ Hi
 
 /-- The criterion: the plain weakest precondition of a full-mask claim gives the claim
 exactly when the claim holds from nothing. -/
@@ -196,8 +193,7 @@ theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
   imod (cellCode l).handle_alloc World.known NSet.predInfinite_univ $$ Hx with #Hi
   iapply (boxCode (readTask l)).handle_alloc World.known NSet.predInfinite_univ
   imodintro
-  iapply readTask_known
-  iexact Hi
+  iapply readTask_known $$ Hi
 
 /-- The handle is inhabited: a valid initial resource owns a heap with the cell `l` and,
 after an update, the handle. -/

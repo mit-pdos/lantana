@@ -116,8 +116,7 @@ theorem main_wp (f : Val) :
   imod cell_alloc_above f l $$ Hl with #H
   iapply gwp_wand
   isplitl []
-  · iapply call_above f l 0
-    iexact H
+  · iapply call_above f l 0 $$ H
   iintro %v %hv
   ipureintro
   exact hv
