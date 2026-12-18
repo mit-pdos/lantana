@@ -12,7 +12,13 @@ Nothing here names a model, a rank, an invariant or a knowledge, and the modules
 contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A contract is a
 structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
 theorem to the proofs that an implementation gives. The body of a callback is proved at
-`plain S d J` for every registry, domain, decoder and call specification. -/
+`plain S d J` for every registry, domain, decoder and call specification.
+
+The files of `Examples/ProgramLogic/Modules/` are read from this one, by role: the registration
+rule (`Registration.lean`), the facade (`Facade.lean`), the client (`Application.lean`) and the
+providers (`Providers.lean`); then the mailbox, a backend on ranks alone (`Mailbox.lean`,
+`MailboxLink.lean`, `MailboxLimit.lean`); then the queue by knowledge (`Queue.lean`, on the library
+`Examples/ProgramLogic/QueueLibrary/`), `QueueLink.lean` and `RegistrationPair.lean`. -/
 
 @[expose] public noncomputable section
 

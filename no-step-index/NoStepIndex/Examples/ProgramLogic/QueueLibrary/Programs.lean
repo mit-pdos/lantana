@@ -5,7 +5,8 @@ public import NoStepIndex.HeapLang.HeapLang
 /-! # The programs of the task queue
 
 The programs of the task queue under `Examples/ProgramLogic/Modules/Queue.lean` and of its spin
-lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIFO:
+lock, which `Lock.lean`, `LockedQueue.lean` and `TaskQueue.lean` verify, in that order; the queue
+is `q = (lock, cell)`, and the cell holds a functional list, LIFO:
 
     acquire  := rec loop l := if xchg(l, #true) then loop l else #()
     release  := λ l, l ← #false
