@@ -43,7 +43,7 @@ abbrev heapSig (Res : Type := Unit) [UCMRA Res] (GF : Type 1 → Type 1 := fun _
     [AlgebrasFor nodes (Sig.nodesOf nodes) (Sig.asksOf asks) (HeapBase Res)
       (Sig.GFOf nodes asks GF) rank algs]
     {vals : Validities (Sig.levelOf Res GF nodes asks rank algs) asks}
-    [ValiditiesFor asks (Sig.levelOf Res GF nodes asks rank algs) vals] [vals.PreservesFits] :
+    [ValiditiesFor asks (Sig.levelOf Res GF nodes asks rank algs) vals] [vals.PreservesFitsAll] :
     Sig :=
   ⟨Res, GF, nodes, asks, rank, algs, vals⟩
 

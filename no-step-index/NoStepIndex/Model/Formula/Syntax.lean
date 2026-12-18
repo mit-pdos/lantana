@@ -16,8 +16,11 @@ installed for its fragment, so a library proves its rules from these local laws 
 where its fragment is installed. At a knowledge that fits at `Rank.succ r` the reading fits
 there, with no proof by the author of a formula, and every level reads a native leaf of any rank
 as its lift; the interpretation, the decoder and the bound of a level follow (`Level.interp`,
-`Level.dec`, `Level.bound`, the bound `.rank (Rank.succ r)`, which contains the rank `r`). The
-pattern of fragments follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md` §5.
+`Level.dec`, `Level.bound`, the bound `.rank (Rank.succ r)`, which contains the rank `r`), and the
+masked update at a knowledge under them (`Level.fupdAt`). A level names the types of its rank:
+the formulas `L.Fm`, the claims `L.Claim`, the knowledges `L.Know`, the propositions parametric
+in a knowledge `L.PredK`, and the local claims `L.Local F` of a fragment. The pattern of
+fragments follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md` §5.
 
 ## Main statements
 
@@ -149,36 +152,6 @@ end Restrict
 instance Form.nativeLabel {S A : Signature.{x}} : NativeLabel (Form S A) :=
   ⟨Form.native⟩
 
-/-! ## Notation
-
-The formulas, the claims and the knowledges of the rank `r`, the propositions parametric in a
-knowledge, and the local claims of a fragment `F`, for the files that `open Formula.Notation`.
-They capture the names of the variables in scope: `I S A B GF r`. -/
-
-namespace Notation
-
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-scoped notation "Fm" => Form S A (Carrier B GF r)
-
-set_option hygiene false in
-/-- The claims of the rank `r`, at which a knowledge is a proposition. -/
-scoped notation "Cl" => Claim S A (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-scoped notation "Know" => Claim S A (Carrier B GF r) → IProp I B GF
-
-set_option hygiene false in
-/-- The propositions parametric in a knowledge of the rank `r`. -/
-scoped notation "PredK" => (Claim S A (Carrier B GF r) → IProp I B GF) → IProp I B GF
-
-set_option hygiene false in
-/-- The local claims of the fragment `F` at the rank `r`. -/
-scoped notation "Local " F:max => Args F (Carrier B GF r) (Form S A (Carrier B GF r))
-
-end Notation
-
 /-! ## A level -/
 
 variable {I : Type u} [Rank I]
@@ -213,25 +186,50 @@ variable {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
 variable {r : I} (L : Level S A B GF r)
 
-open Formula.Notation
+/-! ### The types of a level
+
+The formulas, the claims and the knowledges of the rank of a level, the propositions parametric
+in a knowledge, and the local claims of a fragment: abbreviations, so that a statement at a level
+names them and instance search, `simp` and the proof mode see the types they stand for. -/
+
+/-- The formulas of a level: those of its rank `r`. -/
+abbrev Level.Fm (_ : Level S A B GF r) : Type (max u v) :=
+  Form S A (Carrier B GF r)
+
+/-- The claims of a level, at which a knowledge is a proposition. -/
+abbrev Level.Claim (_ : Level S A B GF r) : Type (max u v) :=
+  Formula.Claim S A (Carrier B GF r)
+
+/-- The knowledges of a level: a proposition at each claim. -/
+abbrev Level.Know : Type (max u v) :=
+  L.Claim → IProp I B GF
+
+/-- The propositions of a level parametric in a knowledge. -/
+abbrev Level.PredK : Type (max u v) :=
+  L.Know → IProp I B GF
+
+/-- The local claims of the fragment `F` at a level: an operation of `F` with a formula of the
+level at each position. -/
+abbrev Level.Local (F : Fragment.{max u v}) : Type (max u v) :=
+  Args F (Carrier B GF r) L.Fm
 
 /-! ### Reading a formula -/
 
 /-- The reading of a formula of the rank `r` at the knowledge `G`: a native leaf is lifted, an
 ask is the knowledge at its claim, and a node is read by the algebra of its slot, from its
 children and their readings. -/
-def Level.eval (G : Know) : Fm → IProp I B GF
+def Level.eval (G : L.Know) : L.Fm → IProp I B GF
   | .native p => lift r p
   | .ask i o kids => G ⟨i, ⟨o, kids⟩⟩
   | .node i o kids => (L.algebra i).eval o kids (fun j => Level.eval G (kids j))
 
 /-- An ask reads as the knowledge at its claim. -/
-theorem Level.eval_ofClaim (G : Know) (c : Cl) : L.eval G (Form.ofClaim c) = G c :=
+theorem Level.eval_ofClaim (G : L.Know) (c : L.Claim) : L.eval G (Form.ofClaim c) = G c :=
   rfl
 
 /-- The reading fits at `Rank.succ r` at a knowledge that fits there: a native leaf fits at `r`,
 an ask by the knowledge, a node by its algebra. -/
-theorem Level.fits_eval {G : Know} (hG : FitsAll (Rank.succ r) G) (x : Fm) :
+theorem Level.fits_eval {G : L.Know} (hG : FitsAll (Rank.succ r) G) (x : L.Fm) :
     Fits (Rank.succ r) (L.eval G x) := by
   induction x with
   | native p => exact (fits_lift r p).mono (Rank.le_succ r)
@@ -248,7 +246,7 @@ class AlgebraIn (L : Level S A B GF r) {F : Fragment.{max u v}} [h : FragmentIn 
 /-- The local reduction law: a node of a fragment in the signature reads by the algebra installed
 for it, from its children and their readings. -/
 theorem Level.reduce {F : Fragment.{max u v}} [h : FragmentIn F S] (alg : Algebra S A B GF r F)
-    [halg : AlgebraIn L alg] (G : Know) (o : F.Op) (kids : F.Pos o (Carrier B GF r) → Fm) :
+    [halg : AlgebraIn L alg] (G : L.Know) (o : F.Op) (kids : F.Pos o (Carrier B GF r) → L.Fm) :
     L.eval G (Form.put o kids) = alg.eval o kids (fun j => L.eval G (kids j)) := by
   obtain ⟨i, hi⟩ := h
   subst hi
@@ -262,22 +260,23 @@ theorem Level.reduce {F : Fragment.{max u v}} [h : FragmentIn F S] (alg : Algebr
 open Classical in
 /-- The interpretation of the labels at the knowledge `G`: a formula of the rank `r` is read by
 `L.eval G`, a formula of another rank by `L.rest`. The test `s = r` is classical. -/
-noncomputable def Level.interp (G : Know) (s : I) (x : Form S A (Carrier B GF s)) :
+noncomputable def Level.interp (G : L.Know) (s : I) (x : Form S A (Carrier B GF s)) :
     IProp I B GF :=
   if h : s = r then L.eval G (h ▸ x) else L.rest s x
 
 /-- At the rank of the level the interpretation is the reading. -/
-theorem Level.interp_self (G : Know) (x : Fm) : L.interp G r x = L.eval G x :=
+theorem Level.interp_self (G : L.Know) (x : L.Fm) : L.interp G r x = L.eval G x :=
   dite_eq_left rfl
 
 /-- At another rank the interpretation is the reading of the other ranks. -/
-theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r) (x : Form S A (Carrier B GF s)) :
+theorem Level.interp_of_ne (G : L.Know) {s : I} (h : s ≠ r) (x : Form S A (Carrier B GF s)) :
     L.interp G s x = L.rest s x :=
   dite_eq_right h
 
 /-- At a knowledge that fits at `Rank.succ r` the interpretation is stratified: the reading of
 the rank `r` by `Level.fits_eval`, the others by `Level.fits_rest`. -/
-theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified (L.interp G) where
+theorem Level.stratified {G : L.Know} (hG : FitsAll (Rank.succ r) G) :
+    Stratified (L.interp G) where
   fits s x := by
     by_cases h : s = r
     · subst h; rw [L.interp_self]; exact L.fits_eval hG x
@@ -285,7 +284,7 @@ theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified 
 
 /-- A native leaf of any rank reads as its lift, at every knowledge: at the rank of the level by
 `Level.eval`, at another rank by `Level.rest_native`. -/
-theorem Level.interp_native (G : Know) (s : I) (p : Carrier B GF s) :
+theorem Level.interp_native (G : L.Know) (s : I) (p : Carrier B GF s) :
     L.interp G s (.native p) = lift s p := by
   by_cases h : s = r
   · subst h
@@ -293,12 +292,12 @@ theorem Level.interp_native (G : Know) (s : I) (p : Carrier B GF s) :
   · exact (L.interp_of_ne G h (.native p)).trans (L.rest_native s p)
 
 /-- The interpretation reads the native labels, at every knowledge. -/
-instance Level.interp_readsNative (G : Know) : ReadsNative (L.interp G) :=
+instance Level.interp_readsNative (G : L.Know) : ReadsNative (L.interp G) :=
   ⟨L.interp_native G⟩
 
 /-- The decoder of the level at the knowledge `G`: the decoder of `L.interp G`. Reducible, so
 that instance search sees the interpretation. -/
-noncomputable abbrev Level.dec (G : Know) : Label I B GF (Form S A) → IProp I B GF :=
+noncomputable abbrev Level.dec (G : L.Know) : Label I B GF (Form S A) → IProp I B GF :=
   NoStepIndex.dec (L.interp G)
 
 /-- The bound of a level: `.rank (Rank.succ r)`, which contains the rank `r`. Every masked update
@@ -306,6 +305,13 @@ of the level is under it, and every invariant of the rank `r` is allocated and o
 Reducible, so that instance search finds `RankIn r L.bound`. -/
 abbrev Level.bound (_ : Level S A B GF r) : Bound I :=
   .rank (Rank.succ r)
+
+/-- The masked update of a level at the knowledge `G`: under the bound of the level, at the
+decoder at `G`, from the mask `E₁` to the mask `E₂`. The word in which the invariants of formulas
+and the libraries of claims state their rules. -/
+noncomputable abbrev Level.fupdAt [InvIn GF (Form S A)] (G : L.Know) (E₁ E₂ : NSet Name)
+    (P : IProp I B GF) : IProp I B GF :=
+  fupd L.bound (L.dec G) E₁ E₂ P
 
 /-! ### The default reading of the other ranks -/
 

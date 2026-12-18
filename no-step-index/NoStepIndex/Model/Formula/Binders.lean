@@ -72,8 +72,6 @@ variable {I : Type (max d e + 1)} [Rank I] {S A : Signature.{max d e + 1}} {B : 
   {Ops : TyOps.{max d e}} {L : Level.{max d e + 1, max d e} S A B GF r}
   [Connectives L (Ty.El (Ops := Ops))]
 
-open Formula.Notation
-
 private theorem exists_uLift {α : Type e} (Φ : α → IProp I B GF) :
     iprop(∃ i : ULift.{max d e + 1} (ULift.{d} α), Φ i.down.down) = iprop(∃ x : α, Φ x) :=
   Pred.ext fun _ => by

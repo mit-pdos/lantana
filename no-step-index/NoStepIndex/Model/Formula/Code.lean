@@ -28,15 +28,13 @@ universe u v
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 
-open Formula.Notation
-
 /-- A code at the level `L`: a formula, its meaning, and the proof that the formula reads as the
 meaning at every knowledge. -/
 structure Code (L : Level S A B GF r) where
   /-- The formula. -/
-  form : Fm
+  form : L.Fm
   /-- The meaning, parametric in the knowledge. -/
-  pred : PredK
+  pred : L.PredK
   /-- The formula reads as the meaning at every knowledge. -/
   read : ∀ G, L.eval G form = pred G
 
@@ -46,7 +44,7 @@ variable {L : Level S A B GF r}
 /-! ## Leaves and nodes -/
 
 /-- The code of the formula `x`, whose meaning is its reading: every formula is a code. -/
-abbrev ofForm (x : Fm) : Code L where
+abbrev ofForm (x : L.Fm) : Code L where
   form := x
   pred G := L.eval G x
   read _ := rfl
@@ -58,7 +56,7 @@ abbrev native (P : IProp I B GF) (hP : Fits r P) : Code L where
   read _ := lift_repr hP
 
 /-- The ask of the claim `c`: its meaning is the knowledge at `c`. -/
-abbrev ofClaim (c : Cl) : Code L where
+abbrev ofClaim (c : L.Claim) : Code L where
   form := Form.ofClaim c
   pred G := G c
   read G := L.eval_ofClaim G c
@@ -82,7 +80,7 @@ abbrev node {F : Fragment.{max u v}} [FragmentIn F S] (alg : Algebra S A B GF r 
 
 /-- The code `p` with its meaning stated as `P`, by `rfl` when it is so by computation, so that
 the meaning that instance search and the proof mode see is `P`. -/
-abbrev stated (p : Code L) (P : PredK) (h : p.pred = P := by rfl) : Code L where
+abbrev stated (p : Code L) (P : L.PredK) (h : p.pred = P := by rfl) : Code L where
   form := p.form
   pred := P
   read G := h ▸ p.read G

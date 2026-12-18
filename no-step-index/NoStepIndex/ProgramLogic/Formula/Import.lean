@@ -29,22 +29,19 @@ open Ordinals (Ordinal)
 variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
   [∀ X, UCMRA (GF X)] {r r' : Ordinal.{0}}
 
-open Formula.Notation
-
 /-- The local call claim `a` of the rank `r` as a local call claim of the rank `r'`: the same mask
 and expression, and at each value the native leaf of the rank `r'` that represents the
 postcondition of `a` read at `G₀`. -/
-def Level.promoteCall (L : Level S A B GF r) (G₀ : Cl → iProp B GF) (r' : Ordinal.{0})
-    (a : Local (calls Expr Val)) :
+def Level.promoteCall (L : Level S A B GF r) (G₀ : L.Know) (r' : Ordinal.{0})
+    (a : L.Local (calls Expr Val)) :
     Args (calls Expr Val) (Carrier B GF r') (Form S A (Carrier B GF r')) :=
   callClaim (callMask a) (callExpr a) fun v => .native (repr r' (L.eval G₀ (callPost a v)))
 
 namespace Level.Above
-variable {L : Level S A B GF r} {G₀ : Cl → iProp B GF} {L' : Level S A B GF r'} (h : L.Above G₀ L')
+variable {L : Level S A B GF r} {G₀ : L.Know} {L' : Level S A B GF r'} (h : L.Above G₀ L')
 include h
 
-theorem eval_callPost_promoteCall (G : Claim S A (Carrier B GF r') → iProp B GF)
-    (a : Local (calls Expr Val)) (v : Val) :
+theorem eval_callPost_promoteCall (G : L'.Know) (a : L.Local (calls Expr Val)) (v : Val) :
     L'.eval G (callPost (L.promoteCall G₀ r' a) v) = L.eval G₀ (callPost a v) :=
   lift_repr (h.fits_eval (callPost a v))
 
@@ -74,7 +71,7 @@ of a family of codes at the mask `E`, it gives the known promoted claim at the m
 theory above with the calls installed against a call specification that contains `J`. -/
 theorem import_plain (T' : Theory L') [Calls T' J'] (hJ : J ≤ J') (E : NSet Name) (e : Expr)
     (p : Val → Code L) :
-    pwp L.bound (L.dec G₀) J ⊥ E e (fun v => (p v).pred G₀) ⊢
+    L.gwpAt G₀ J ⊥ ⊥ E e (fun v => (p v).pred G₀) ⊢
       T'.known (Claim.inject (L.promoteCall G₀ r' (Code.callClaim E e p))) :=
   (gwp_mono_callSpec hJ).trans <|
     T'.known_of_fupdLe
@@ -95,7 +92,7 @@ shared ask signature, installed in both theories. The first step of the claim be
 above. -/
 theorem Level.Above.import_known (T : Theory L) [Calls T J] (h : L.Above T.known L')
     (T' : Theory L') [Calls T' J'] (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
-    (a : Local (calls Expr Val)) :
+    (a : L.Local (calls Expr Val)) :
     T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
   T'.known_intro fun G' hG' => (T.known_plain a).trans <|
     hG'.valid_of_fupdLe (h.fupdLe G') (hJ G' hG') subset_refl fun v =>

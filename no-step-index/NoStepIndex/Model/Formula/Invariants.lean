@@ -16,10 +16,11 @@ allocated at every knowledge with the reading, or the meaning, as body. A native
 native label of the family, so the handle of a native code is `invP` at the same rank
 (`Code.native_handle`). The fragment `handles` puts the handles into the syntax (`handlesAlgebra`,
 `Handles`): its algebra observes the formula of the child and ignores its meaning, so the code of
-a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. The handles
-are installed wherever their algebra is (`Handles.of_algebraIn`), and their library declares the
-algebra (`handles_algebraFor`, `Model/Formula/Sum.lean`). For clients: no theorem of the core
-rests on it. See `docs/two-foundations.md` §5. -/
+a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. The
+installation of the handles is the membership of their algebra (`Handles`, a reducible name), and
+their library declares the algebra (`handles_algebraFor`, an instance of `AlgebraFor`,
+`Model/Formula/Sum.lean`). For clients: no theorem of the core rests on it. See
+`docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -33,8 +34,6 @@ section Invariant
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
 
-open Formula.Notation
-
 variable {N E : NSet Name}
 
 /-! ## The invariant of a formula -/
@@ -44,17 +43,17 @@ variable (L : Level S A B GF r)
 
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
-theorem Level.inv_acc (x : Fm) (G : Know) (hNE : N ⊆ E) :
-    invAt N r x ⊢ fupd L.bound (L.dec G) E (E \ N)
-      iprop(L.eval G x ∗ (L.eval G x -∗ fupd L.bound (L.dec G) (E \ N) E emp)) :=
+theorem Level.inv_acc (x : L.Fm) (G : L.Know) (hNE : N ⊆ E) :
+    invAt N r x ⊢
+      L.fupdAt G E (E \ N) iprop(L.eval G x ∗ (L.eval G x -∗ L.fupdAt G (E \ N) E emp)) :=
   L.interp_self G x ▸ invAt_acc x hNE
 
-theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
-    (invAt N r x -∗ L.eval G x) ⊢ fupd L.bound (L.dec G) E E (invAt N r x) :=
+theorem Level.inv_alloc_self (x : L.Fm) (G : L.Know) (hN : PredInfinite (· ∈ N)) :
+    (invAt N r x -∗ L.eval G x) ⊢ L.fupdAt G E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc_self x hN
 
-theorem Level.inv_alloc (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
-    L.eval G x ⊢ fupd L.bound (L.dec G) E E (invAt N r x) :=
+theorem Level.inv_alloc (x : L.Fm) (G : L.Know) (hN : PredInfinite (· ∈ N)) :
+    L.eval G x ⊢ L.fupdAt G E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc x hN
 
 end Level
@@ -69,17 +68,16 @@ abbrev handle (N : NSet Name) : IProp I B GF := invAt N r p.form
 
 /-- Open the invariant of a code at every knowledge `G`: the body is the meaning of the code at `G`.
 -/
-theorem handle_acc (G : Know) (hNE : N ⊆ E) :
-    p.handle N ⊢ fupd L.bound (L.dec G) E (E \ N)
-      iprop(p.pred G ∗ (p.pred G -∗ fupd L.bound (L.dec G) (E \ N) E emp)) :=
+theorem handle_acc (G : L.Know) (hNE : N ⊆ E) :
+    p.handle N ⊢ L.fupdAt G E (E \ N) iprop(p.pred G ∗ (p.pred G -∗ L.fupdAt G (E \ N) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hNE
 
-theorem handle_alloc (G : Know) (hN : PredInfinite (· ∈ N)) :
-    p.pred G ⊢ fupd L.bound (L.dec G) E E (p.handle N) :=
+theorem handle_alloc (G : L.Know) (hN : PredInfinite (· ∈ N)) :
+    p.pred G ⊢ L.fupdAt G E E (p.handle N) :=
   p.read G ▸ L.inv_alloc p.form G hN
 
-theorem handle_alloc_self (G : Know) (hN : PredInfinite (· ∈ N)) :
-    (p.handle N -∗ p.pred G) ⊢ fupd L.bound (L.dec G) E E (p.handle N) :=
+theorem handle_alloc_self (G : L.Know) (hN : PredInfinite (· ∈ N)) :
+    (p.handle N -∗ p.pred G) ⊢ L.fupdAt G E E (p.handle N) :=
   p.read G ▸ L.inv_alloc_self p.form G hN
 
 /-- The handle of the native code of `P` is the invariant with body `P`, at the same rank. -/
@@ -103,18 +101,11 @@ def handlesAlgebra : Algebra S A B GF r handles.{max u v} where
   fits _ _ _ _ := HasRank.fits
 
 /-- The handles, a fragment of the node signature, are installed at the level `L`: the algebra at
-their slot is `handlesAlgebra`. -/
-class Handles (L : Level S A B GF r) [FragmentIn handles.{max u v} S] : Prop where
-  /-- The algebra of the handles is installed at the level. -/
-  installed : AlgebraIn L handlesAlgebra
-
-attribute [instance] Handles.installed
-
-/-- The handles are installed where their algebra is: instance search finds them at a level
-built from a family of algebras (`Level.ground_algebraIn`). -/
-instance Handles.of_algebraIn [FragmentIn handles.{max u v} S] {L : Level S A B GF r}
-    [AlgebraIn L handlesAlgebra] : Handles L :=
-  ⟨inferInstance⟩
+their slot is `handlesAlgebra`. A reducible name of the membership of the algebra, so that
+instance search finds the installation where it finds the membership, at a level built from a
+family of algebras by `Level.ground_algebraIn`. -/
+abbrev Handles (L : Level S A B GF r) [FragmentIn handles.{max u v} S] : Prop :=
+  AlgebraIn L handlesAlgebra
 
 /-- The library of the handles declares their algebra, at every pair of signatures with the
 ghost state of invariants of their formulas. -/
