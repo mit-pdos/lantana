@@ -30,6 +30,7 @@ the hypotheses. A `twp` goal stays one.
   `wp_cmpxchg_fail`, `wp_cmpxchg with h₁ h₂`: the heap, with the points-to of the location found
   in the spatial context.
 * `wp_apply t`, `wp_fork`: a rule or specification applied at its subexpression.
+* `wp_cofix as IH`: coinduction, in the place of Iris's Löb induction (`iloeb`).
 * `fail_on_error t`: `t`, failing if it reported an error. -/
 
 @[expose] public section
