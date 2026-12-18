@@ -1,8 +1,8 @@
 module
 
-public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Above
 
 /-! # Levels and theories from sums of signatures
 
@@ -12,8 +12,9 @@ fact (`guard`), and the claims that a fact holds and that it does not (`facts`, 
 A world puts them beside the handles and the connectives of the model, at the rank `0` of the
 ordinals: its signatures are sums of signatures of one fragment, with no slot type, no
 `FragmentIn` instance and no proof of fitting of its own. Instance search finds every membership,
-every installed algebra and validity, the handles, the fitting of the theory and the
-stratification of its interpretation at what is known; the connectives take one line. The
+every installed algebra and validity, the handles, the fitting of the theory, the stratification
+of its interpretation at what is known, and the algebras of the level above what it knows; the
+connectives take one line. The
 reduction and dispatch laws hold by `rfl`, and a lemma of the libraries, proved at every level and
 theory that installs them (`guard_fact`), applies. The same world is built again from its
 signatures alone, from the algebras and validities that the libraries declare. A fragment in both
@@ -132,10 +133,14 @@ abbrev asks : Signature.{1} := Signature.single facts ⊕ₛ Signature.single re
 /-- The ghost state of the invariants whose labels are the formulas over `nodes` and `asks`. -/
 abbrev GF : Type 1 → Type 1 := Over (Form nodes asks) RegF
 
-/-- The level: the sum of the algebras of the parts. -/
+/-- The algebras of the nodes at the rank `r`: the sum of the algebras of the parts. -/
+abbrev algebras (r : Ordinal.{0}) : Algebras nodes asks Unit GF r nodes :=
+  (Algebras.single handlesAlgebra).sum
+    ((Algebras.single (connectivesAlgebra El)).sum (.single guardAlgebra))
+
+/-- The level of the rank `0`. -/
 abbrev level : Level nodes asks Unit GF (0 : Ordinal.{0}) :=
-  Level.ground ((Algebras.single handlesAlgebra).sum
-    ((Algebras.single (connectivesAlgebra El)).sum (.single guardAlgebra)))
+  Level.ground (algebras 0)
 
 /-- The theory: the sum of the validities of the parts. -/
 abbrev theory : Theory level :=
@@ -164,6 +169,11 @@ example : ValidityIn theory (refutationsValidity level) := inferInstance
 example : theory.PreservesFits := inferInstance
 example : Stratified (level.interp theory.known) := inferInstance
 example : DecBelow (level.dec theory.known) (Rank.succ 0) := inferInstance
+
+/-- The level of the rank `1` above what the theory knows, from the algebras of that rank,
+installs them too. -/
+example : AlgebraIn (theory.above (algebras 1)) guardAlgebra := inferInstance
+example : Handles (theory.above (algebras 1)) := inferInstance
 
 /-! ### The laws by `rfl`, and the lemma of the libraries -/
 
@@ -217,9 +227,13 @@ example (L : Level nodes (Signature.single facts) Unit GF (0 : Ordinal.{0})) :
     (Validities.single (factsValidity L)).theory = Theory.single (factsValidity L) :=
   Validities.theory_single _
 
-/-- A part with no fragment adds none. -/
+/-- A part with no fragment adds none, and a theory of no ask preserves fitting. -/
 example : AlgebrasFor (Signature.none ⊕ₛ Signature.single guard) nodes asks Unit GF
     (0 : Ordinal.{0}) (Algebras.none.sum (.single guardAlgebra)) :=
+  inferInstance
+
+example (L : Level nodes Signature.none Unit GF (0 : Ordinal.{0})) :
+    (Theory.declared L).PreservesFits :=
   inferInstance
 
 /-- One operation with one child. -/

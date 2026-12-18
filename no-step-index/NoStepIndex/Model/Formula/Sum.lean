@@ -13,13 +13,16 @@ A library states the algebra of its fragment at every pair of signatures and its
 every level, so the families of a part are stated at the whole: the algebras of the fragments of a
 part at the signatures `S A` (`Algebras`) and the validities of the fragments of a part at a level
 (`Validities`), each with its sum, the family of one fragment and that of none. A family of the
-whole node signature is the algebras of a level (`Level.ground`), which installs each algebra of
-the family (`Level.ground_algebraIn`, from `AlgebraOf`); a family of the whole ask signature is a
-theory (`Validities.theory`), which installs each validity of the family
-(`Validities.theory_validityIn`, from `ValidityOf`). A validity that preserves fitting with every
-injection (`Validity.PreservesFitsAll`) declares so once, and the theory of a family of such
-validities preserves fitting (`Validities.theory_preservesFits`). The one-part case is the
-signature and the theory of `Model/Formula/Single.lean` (`Validities.theory_single`).
+whole node signature is the algebras of a level (`Level.ground`, `Level.above`), which installs
+each algebra of the family (`Level.ground_algebraIn`, `Level.above_algebraIn`, from `AlgebraOf`);
+a family of the whole ask signature is a theory (`Validities.theory`), which installs each
+validity of the family (`Validities.theory_validityIn`, from `ValidityOf`). A class of
+installation whose arguments instance search can find is an instance of the membership of the
+algebra or the validity that it wraps (`Handles.of_algebraIn`); one with an `outParam` takes a
+line per level (`Connectives`). A validity that preserves fitting with every injection
+(`Validity.PreservesFitsAll`) declares so once, and the theory of a family of such validities
+preserves fitting (`Validities.theory_preservesFits`). The one-part case is the signature and the
+theory of `Model/Formula/Single.lean` (`Validities.theory_single`).
 
 A library also declares its algebra or its validity as the one of its fragment (`AlgebraFor`,
 `ValidityFor`), and the families of a signature are found from these declarations
@@ -203,13 +206,16 @@ class Validities.PreservesFits (vals : Validities L P) : Prop where
   /-- The validity at each slot preserves fitting with every injection. -/
   validity_preservesFits : ∀ i ι, (vals i).PreservesFits ι
 
+/-- The family of one validity that preserves fitting with every injection. -/
 instance Validities.single_preservesFits {V : Validity L F} [h : V.PreservesFitsAll] :
     (Validities.single V).PreservesFits :=
   ⟨fun _ => h.preservesFits⟩
 
+/-- The family of no validity. -/
 instance Validities.none_preservesFits : (Validities.none (L := L)).PreservesFits :=
   ⟨nofun⟩
 
+/-- The family of a sum of parts, from the families of the parts. -/
 instance Validities.sum_preservesFits {vals₁ : Validities L P₁} {vals₂ : Validities L P₂}
     [h₁ : vals₁.PreservesFits] [h₂ : vals₂.PreservesFits] : (vals₁.sum vals₂).PreservesFits :=
   ⟨fun
@@ -249,13 +255,16 @@ class AlgebrasFor (P S A : Signature.{max u v}) (B : Type v) [UCMRA B]
     (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)] (r : I)
     (algs : outParam (Algebras S A B GF r P)) : Prop
 
+/-- The algebras of the part with one fragment: the algebra that its library declares. -/
 instance AlgebrasFor.single {alg : Algebra S A B GF r F} [AlgebraFor F S A B GF r alg] :
     AlgebrasFor (Signature.single F) S A B GF r (.single alg) :=
   ⟨⟩
 
+/-- The algebras of the part with no fragment. -/
 instance AlgebrasFor.none : AlgebrasFor Signature.none S A B GF r .none :=
   ⟨⟩
 
+/-- The algebras of a sum of parts: the sum of those of the parts. -/
 instance AlgebrasFor.sum {algs₁ : Algebras S A B GF r P₁} {algs₂ : Algebras S A B GF r P₂}
     [AlgebrasFor P₁ S A B GF r algs₁] [AlgebrasFor P₂ S A B GF r algs₂] :
     AlgebrasFor (P₁ ⊕ₛ P₂) S A B GF r (algs₁.sum algs₂) :=
@@ -270,26 +279,30 @@ fragments declare. -/
 class ValiditiesFor (P : Signature.{max u v}) (L : Level S A B GF r)
     (vals : outParam (Validities L P)) : Prop
 
+/-- The validities of the part with one fragment: the validity that its library declares. -/
 instance ValiditiesFor.single {L : Level S A B GF r} {V : Validity L F} [ValidityFor F L V] :
     ValiditiesFor (Signature.single F) L (.single V) :=
   ⟨⟩
 
+/-- The validities of the part with no fragment. -/
 instance ValiditiesFor.none {L : Level S A B GF r} : ValiditiesFor Signature.none L .none :=
   ⟨⟩
 
+/-- The validities of a sum of parts: the sum of those of the parts. -/
 instance ValiditiesFor.sum {L : Level S A B GF r} {vals₁ : Validities L P₁}
     {vals₂ : Validities L P₂} [ValiditiesFor P₁ L vals₁] [ValiditiesFor P₂ L vals₂] :
     ValiditiesFor (P₁ ⊕ₛ P₂) L (vals₁.sum vals₂) :=
   ⟨⟩
 
 /-- The ground level whose algebras are the ones that the libraries of the fragments of `S`
-declare. -/
+declare, found by instance search. -/
 abbrev Level.declared (S A : Signature.{max u v}) (B : Type v) [UCMRA B]
     (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)] (r : I)
     {algs : Algebras S A B GF r S} [AlgebrasFor S S A B GF r algs] : Level S A B GF r :=
   Level.ground algs
 
-/-- The theory whose validities are the ones that the libraries of the fragments of `A` declare. -/
+/-- The theory whose validities are the ones that the libraries of the fragments of `A` declare,
+found by instance search. -/
 abbrev Theory.declared (L : Level S A B GF r) {vals : Validities L A} [ValiditiesFor A L vals] :
     Theory L :=
   vals.theory
