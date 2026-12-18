@@ -66,20 +66,9 @@ theorem MaskMap.le_above : masks.Le (masks.above hr) := fun _ =>
 /-- A mask code that reads below as every name below `Rank.succ r` reads above as every name below
 `Rank.succ r'`. -/
 theorem MaskMap.above_read_eq {E : M} (hE : masks.read E = below (Rank.succ r)) :
-    (masks.above hr).read E = below (Rank.succ r') := by
-  change NSet.union (masks.read E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
-    below (Rank.succ r')
-  rw [hE]
-  funext k
-  apply propext
-  constructor
-  · intro hk
-    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 hr) k hk)
-      (fun hk => hk.1)
-  · intro hk
-    by_cases hb : below (Rank.succ r) k
-    · exact Or.inl hb
-    · exact Or.inr ⟨hk, hb⟩
+    (masks.above hr).read E = below (Rank.succ r') :=
+  (congrArg (fun X => NSet.union X _) hE).trans
+    (NSet.union_diff_of_subset (below_mono (Rank.succ_le_succ_iff.2 hr)))
 
 end Above
 
