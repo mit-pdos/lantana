@@ -22,8 +22,9 @@ each by default nothing beside the core, and the rank `ω`: `heapSig`, or
 `heapSig (ExtGF := GNamed F) (extNodes := .single F')`. A library is stated at a variable signature
 `{S : Sig}` and asks what it needs of the whole, in one form for the four kinds:
 `[Component A S.Base]`, `[GhostIn F S.GF]`, `[FragmentIn F S.nodes]`, `[FragmentIn F S.asks]`
-(and `[AlgebraIn S.level alg]`, `[ValidityIn S.theory V]` for an algebra or a validity of its own);
-instance search finds each at a concrete signature from the user's extension.
+(and `[AlgebraIn S.level (S.algebra F)]`, `[ValidityIn S.theory V]` for the algebra of its node,
+the one it declares, or a validity of its own); instance search finds each at a concrete
+signature from the user's extension.
 
 The words a user writes are abbreviations, each with one unfolding to the level's or the theory's
 word at the signature (`Model/Formula/Syntax.lean`, `ProgramLogic/Formula/WeakestPre.lean`,
@@ -54,14 +55,16 @@ contains `ω`, so every finite rank (`RankIn.of_omega`): a library at a variable
 hypothesis on a finite rank.
 
 A program proved at a variable signature and closed at `heapSig`: `Examples/Sig/Par.lean`; a
-signature with each kind of extension: `Examples/Sig/Extended.lean`.
+signature with each kind of extension: `Examples/Sig/Extended.lean`; a user's node, step by step:
+`Examples/RecursiveMailbox.lean`.
 
 The formulas, the level, the theory and the masked update do not depend on the language; the
 signature is stated here, at HeapLang, because its asks contain the calls of HeapLang and its base
 the heap.
 
 ## Main statements
-`Sig`, `heapSig`, `Sig.level`, `Sig.theory`, `Sig.gwpAt`, `Sig.wp`, `Sig.Generated` -/
+`Sig`, `heapSig`, `Sig.level`, `Sig.theory`, `Sig.gwpAt`, `Sig.wp`, `Sig.Generated`,
+`Sig.algebra` -/
 
 @[expose] public noncomputable section
 
@@ -417,6 +420,19 @@ abbrev twpAt (G : S.Know) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.i
 /-- The total weakest precondition at what is known: that of the theory, `S.theory.twp`. -/
 abbrev twp (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
   S.twpAt S.known E e Φ
+
+/-! ## A node of the user's -/
+
+/-- The algebra of the node fragment `F` at the signature `S`: the one that the library of `F`
+declares (`AlgebraFor`), at the nodes, the asks, the base, the ghost constructor and the rank of
+`S`. A library of a node asks its membership and the installation of its algebra,
+`[FragmentIn F S.nodes] [AlgebraIn S.level (S.algebra F)]`, and builds its codes over it,
+`Code.node (S.algebra F) o p`; at a signature that names the node, `heapSig (extNodes := .single
+F)`, both are found. -/
+abbrev algebra (F : Fragment.{1}) {alg : Algebra S.nodes S.asks S.Base S.GF S.rank F}
+    [AlgebraFor F S.nodes S.asks S.Base S.GF S.rank alg] :
+    Algebra S.nodes S.asks S.Base S.GF S.rank F :=
+  alg
 
 end Sig
 

@@ -117,7 +117,6 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 public import NoStepIndex.Examples.Sig.Par
 public import NoStepIndex.Examples.Sig.Lock
-public import NoStepIndex.Examples.Sig.Mailbox
 public import NoStepIndex.Examples.Sig.Var
 public import NoStepIndex.Examples.Sig.Extended
 public import NoStepIndex.Examples.Sig.Total
@@ -137,6 +136,7 @@ public import NoStepIndex.Examples.CounterClient
 public import NoStepIndex.Examples.ParClient
 public import NoStepIndex.Examples.TaskQueue.Clients
 public import NoStepIndex.Examples.TaskQueue.Closed
+public import NoStepIndex.Examples.RecursiveMailbox
 
 /-! # NoStepIndex
 

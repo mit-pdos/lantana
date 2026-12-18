@@ -19,27 +19,19 @@ Three tasks, each with the known claim of what it owns:
   (`through_known`).
 
 The application (`application`) starts a queue, puts the counter and the adapter of the pump into
-it, runs a task and returns `#37` (`application_wp`). The pair (`member`) is two tasks on one
+it, runs a task and returns `#37` (`application_spec`). The pair (`member`) is two tasks on one
 cell, each of which increments the cell and puts the other: their claims are known together, by
-coinduction over the family of both (`known_cofix_map_pure_step`, in the section "To move to the
-interface"); a program puts the first and runs a task (`pairMain_wp`).
+coinduction over the family of both (`member_known`, by `Sig.known_cofix_map_pure_step`, whose
+families are found from the statement for every member); a program puts the first and runs a
+task (`pairMain_spec`).
 
-A client that puts a known task is stated at what is known, `⊢ WP e {{ v, Φ v }}`, whose claims
-are the known claims, and closed by `Sig.wp_adequacy`: a triple holds at every knowledge `G`, and
-a known claim is a claim of `G` when `G` is generated (`Sig.known_le`).
-
-## To move to the interface
-
-`known_cofix_map_pure_step`, the coinduction over a family of call claims by a pure step of each:
-the interface has the rule for one claim (`Sig.known_cofix_pure_step`), and the pair needs the
-claims of its two members at once, since the proof of each puts the other. The goal it is applied
-to: `capture q l b ⊢ known(task (member S b) (pairArg S q l))` for `b : Bool`. The families of
-masks, programs and postconditions are given at the use: Lean does not find a family from its
-instance at one index.
+A client that puts a known task is a triple at every generated knowledge `G`, under
+`[S.Generated G]`, where a known claim is a claim of `G` (`Sig.known_le`), and is closed at what
+is known by `Sig.triple_adequacy`.
 
 ## Main statements
-`twice_known`, `repeatInc_known`, `through_known`, `application_wp`,
-`known_cofix_map_pure_step`, `member_known`, `pairMain_wp` -/
+`twice_known`, `repeatInc_known`, `through_known`, `application_spec`, `member_known`,
+`pairMain_spec` -/
 
 @[expose] public noncomputable section
 
@@ -55,25 +47,6 @@ open HeapLang.TaskQueue (task)
 open scoped Sig
 
 variable {S : Sig}
-
-/-! ## To move to the interface -/
-
-/-- Coinduction over a family of call claims, by a pure step of each program `e i` to `e' i`:
-the claim of every index is known from the resource `R i` if, at every generated knowledge `G`
-at which every `R j` gives the claim of `j`, the reduct of every index runs at `G`, with what its
-postcondition means. -/
-theorem known_cofix_map_pure_step {α : Type} {E : α → NSet Name} {e e' : α → Exp}
-    {p : α → Val → S.Code} {P : α → Val → S.Know → S.iProp} [h : ∀ i v, (p i v).Means (P i v)]
-    {R : α → S.iProp}
-    (hR : ∀ G [S.Generated G], (∀ j, R j ⊢ G (S.callClaim (E j) (e j) (p j))) →
-      ∀ i, R i ⊢ S.wpAt G (E i) (e' i) fun v => P i v G)
-    (hstep : ∀ i, e i -ᵖ-> e' i) (i : α) :
-    R i ⊢ S.known (S.callClaim (E i) (e i) (p i)) :=
-  S.theory.known_cofix_map (fun i => S.callClaim (E i) (e i) (p i))
-    (fun G hG hself i => by
-      have hP : (fun v => (p i v).pred G) = fun v => P i v G :=
-        funext fun v => congrFun (h i v).pred_eq G
-      exact (hP ▸ @hR G ⟨hG⟩ hself i).trans (S.theory.valid_of_pure_step (hstep i))) i
 
 /-! ## Three tasks -/
 
@@ -141,8 +114,12 @@ def application (S : Sig) [Q : TaskQueue S] : Exp :=
     v(&Q.put) q (v(&through), (x, q));
     v(&Q.run) q; #37)
 
-/-- The application is safe and returns `#37`. -/
-theorem application_wp : ⊢ WP (application S) {{ v, ⌜v = hl_val(#37)⌝ }} := by
+/-- The application returns `#37`, at every generated knowledge, where the known claims of its
+tasks are claims of the knowledge. -/
+theorem application_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} (application S) @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#37)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold application
   wp_apply TaskQueue.start_spec with %q #Hq
   wp_pures
@@ -152,6 +129,7 @@ theorem application_wp : ⊢ WP (application S) {{ v, ⌜v = hl_val(#37)⌝ }} :
   wp_pures
   wp_apply Q.put_spec q (repeatInc S) hl_val((&q, #y)) $$ [Hy] with -
   · iframe Hq
+    iapply Sig.known_le
     iapply repeatInc_known
     iframe Hq
     iexists 0
@@ -159,12 +137,14 @@ theorem application_wp : ⊢ WP (application S) {{ v, ⌜v = hl_val(#37)⌝ }} :
   wp_pures
   wp_apply Q.put_spec q through hl_val((#x, &q)) $$ [Hx] with -
   · iframe Hq
+    iapply Sig.known_le
     iapply through_known
     iframe Hx
     iapply twice_known $$ Hq
   wp_pures
   wp_apply TaskQueue.run_spec $$ Hq with %v -
   wp_pures
+  iapply HΦ
   ipureintro; rfl
 
 /-! ## The pair -/
@@ -201,11 +181,9 @@ abbrev capture (q : Val) (l : Loc) (b : Bool) : S.iProp :=
 
 /-- Each member of the pair runs from what it owns: both claims at once, since each member puts
 the other. -/
-theorem member_known (q : Val) (l : Loc) (b : Bool) :
-    capture q l b ⊢ known(task (member S b) (pairArg S q l)) := by
-  refine known_cofix_map_pure_step (E := fun _ => ⊤)
-    (e := fun b => hl(v(&(member S b)) v(&(pairArg S q l)))) (p := fun _ _ => code(True))
-    (R := capture q l) (fun G _ IH b => ?_) (fun b => member_beta _ b) b
+theorem member_known (q : Val) (l : Loc) :
+    ∀ b, capture q l b ⊢ known(task (member S b) (pairArg S q l)) := by
+  refine Sig.known_cofix_map_pure_step (fun G _ IH b => ?_) (member_beta _)
   cases b <;>
   · iintro ⟨#Hq, %n, %hn, Hl⟩
     unfold memberBody
@@ -231,8 +209,11 @@ def pairMain (S : Sig) [Q : TaskQueue S] : Exp :=
     v(&Q.put) q (v(&(member S true)), ((q, x), (v(&(member S true)), v(&(member S false)))));
     v(&Q.run) q)
 
-/-- The program of the pair is safe. -/
-theorem pairMain_wp : ⊢ WP (pairMain S) {{ _v, True }} := by
+/-- The program of the pair is safe, at every generated knowledge. -/
+theorem pairMain_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} (pairMain S) @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold pairMain
   wp_apply TaskQueue.start_spec with %q #Hq
   wp_pures
@@ -240,6 +221,7 @@ theorem pairMain_wp : ⊢ WP (pairMain S) {{ _v, True }} := by
   wp_pures
   wp_apply Q.put_spec q (member S true) (pairArg S q l) $$ [Hl] with -
   · iframe Hq
+    iapply Sig.known_le
     iapply member_known
     unfold capture
     iframe Hq
@@ -248,6 +230,7 @@ theorem pairMain_wp : ⊢ WP (pairMain S) {{ _v, True }} := by
     ipureintro; rfl
   wp_pures
   wp_apply TaskQueue.run_spec $$ Hq with %v -
+  iapply HΦ
   itrivial
 
 end Examples.TaskQueue.Clients

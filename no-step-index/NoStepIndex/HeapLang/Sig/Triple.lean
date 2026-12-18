@@ -25,8 +25,12 @@ and names the knowledge `G`; then Iris-Lean's `iintro %Φ HP HΦ`. Its goal is t
 `WP e @ G ; E {{ v, Φ v }}`. A specification that runs a loop is proved by `wp_cofix` after
 `wp_start`: the coinduction generalizes the hypotheses.
 
-A triple at the full mask with the precondition `emp` and a pure postcondition is adequate
-(`Sig.triple_adequacy`).
+A triple at what is known, at the full mask, with the precondition `emp` and a pure
+postcondition is adequate (`Sig.triple_adequacy`):
+`{{ emp }} e @ S.known ; ⊤ {{ v, RET v; ⌜φ v⌝ }}`, of which a triple at every knowledge,
+`{{ emp }} e {{ v, RET v; ⌜φ v⌝ }}`, and one at every generated knowledge, under
+`[S.Generated G]`, are cases, given as they are. So a program that uses a known claim of its own
+is a triple at every generated knowledge, and is closed by it.
 
 Inside a proposition, a triple is Iris-Lean's persistent proposition at the knowledge it names,
 `{{ P }} e @ G ; E {{ v, RET w; Q }}` for `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ S.wpAt G E e Φ`
@@ -59,11 +63,13 @@ theorem triple_intro (h : ⊢ ∀ Φ, P -∗ K Φ -∗ S.wpAt G E e Φ) :
   iapply gwp_of_pwp_bot
   iapply h $$ HP HK
 
-/-- Adequacy of a triple at the full mask with the precondition `emp` and a pure postcondition:
-from every state, no thread gets stuck and a value returned by the main thread satisfies `φ`. -/
-theorem triple_adequacy {φ : Val → Prop} (h : {{ emp }} e {{ v, RET v; ⌜φ v⌝ }}) (σ : State) :
-    Adequate e σ φ :=
-  wp_adequacy ((@h S.known noHyp noHyp).trans <| by
+/-- Adequacy of a triple at what is known, at the full mask, with the precondition `emp` and a
+pure postcondition: from every state, no thread gets stuck and a value returned by the main
+thread satisfies `φ`. A triple at every knowledge, or at every generated one, is given as it is:
+its knowledge is what is known. -/
+theorem triple_adequacy {φ : Val → Prop}
+    (h : {{ emp }} e @ S.known ; ⊤ {{ v, RET v; ⌜φ v⌝ }}) (σ : State) : Adequate e σ φ :=
+  wp_adequacy ((@h noHyp noHyp).trans <| by
     iintro H
     iapply H $$ []
     · itrivial

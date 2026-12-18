@@ -32,7 +32,9 @@ case with no precondition, whose statement has no precondition:
   generated knowledge `G` under what its precondition means at `G`
   (`Sig.known_intro_pure_step_triple`, `Sig.known_intro_pure_step`), where the claims of `G` run,
   the claim itself among them for a program that stores itself
-  (`Sig.known_cofix_pure_step_triple`, `Sig.known_cofix_pure_step`); the step is
+  (`Sig.known_cofix_pure_step_triple`, `Sig.known_cofix_pure_step`), and the claims of a family
+  together, for programs whose proofs need each other (`Sig.known_cofix_map_pure_step_triple`,
+  `Sig.known_cofix_map_pure_step`, of which the rules of one claim are the case); the step is
   found by the tactic `pure_step` (`HeapLang/Tactics.lean`);
 - a known triple claim gives a known one with a stronger precondition and a weaker postcondition
   (`Sig.known_consequence_triple`; a call claim is the case `p := True`);
@@ -53,8 +55,10 @@ programs that store functions and call themselves through a cell use them: Landi
 `Sig.tripleClaim`, `Sig.callClaim`, `Sig.totalTripleClaim`, `Sig.totalCallClaim`,
 `Sig.storedUpdateClaim`, `Sig.known_le`, `Sig.known_wp_triple`, `Sig.known_wp`,
 `Sig.known_intro_pure_step_triple`, `Sig.known_intro_pure_step`,
-`Sig.known_cofix_pure_step_triple`, `Sig.known_cofix_pure_step`, `Sig.known_consequence_triple`,
-`Sig.known_twp_triple`, `Sig.known_twp`, `Sig.known_of_twp_triple`, `Sig.known_of_twp` -/
+`Sig.known_cofix_pure_step_triple`, `Sig.known_cofix_pure_step`,
+`Sig.known_cofix_map_pure_step_triple`, `Sig.known_cofix_map_pure_step`,
+`Sig.known_consequence_triple`, `Sig.known_twp_triple`, `Sig.known_twp`,
+`Sig.known_of_twp_triple`, `Sig.known_of_twp` -/
 
 @[expose] public noncomputable section
 
@@ -143,18 +147,37 @@ theorem known_intro_pure_step_triple [hp : p.Means P] [hq : ∀ v, (q v).Means (
     simp only [congrFun hp.pred_eq G, fun v => congrFun (hq v).pred_eq G]
     exact @hR G ⟨hG⟩
 
+/-- A family of triple claims is known by coinduction: if the program `e i` of every index `i`
+takes a pure step to `e' i`, and at every generated knowledge `G` at which every `R j` gives the
+claim of `j`, from what the precondition of `i` means at `G`, the weakest precondition of `e' i`
+at `G` holds, with what the postcondition of `i` means. The claims of programs whose proofs need
+each other, such as two programs that each store the other, are known together. -/
+theorem known_cofix_map_pure_step_triple {α : Type _} {E : α → NSet Name} {e e' : α → Exp}
+    {p : α → S.Code} {q : α → Val → S.Code} {P : α → S.Know → S.iProp}
+    {Q : α → Val → S.Know → S.iProp} [hp : ∀ i, (p i).Means (P i)]
+    [hq : ∀ i v, (q i v).Means (Q i v)] {R : α → S.iProp}
+    (hR : ∀ G [S.Generated G], (∀ j, R j ⊢ G (S.tripleClaim (E j) (e j) (p j) (q j))) →
+      ∀ i, R i ⊢ P i G -∗ S.wpAt G (E i) (e' i) fun v => Q i v G)
+    (hstep : ∀ i, e i -ᵖ-> e' i) (i : α) :
+    R i ⊢ S.known (S.tripleClaim (E i) (e i) (p i) (q i)) :=
+  S.theory.known_cofix_map (fun i => S.tripleClaim (E i) (e i) (p i) (q i))
+    (fun G hG hself i => by
+      have := @hR G ⟨hG⟩ hself i
+      simp only [← congrFun (hp i).pred_eq G, ← fun v => congrFun (hq i v).pred_eq G] at this
+      exact this.trans (S.theory.valid_of_pure_step_triple (hstep i))) i
+
 /-- A triple claim is known by coinduction: if its program `e` takes a pure step to `e'` (found
 by `pure_step`), and at every generated knowledge `G` at which `R` gives the claim itself, from
-what the precondition means at `G`, the weakest precondition of `e'` at `G` holds. -/
-theorem known_cofix_pure_step_triple [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)]
-    {R : S.iProp} {e' : Exp}
+what the precondition means at `G`, the weakest precondition of `e'` at `G` holds. The case of
+one claim of `Sig.known_cofix_map_pure_step_triple`. -/
+theorem known_cofix_pure_step_triple [p.Means P] [∀ v, (q v).Means (Q v)] {R : S.iProp}
+    {e' : Exp}
     (hR : ∀ G [S.Generated G], (R ⊢ G (S.tripleClaim E e p q)) →
       R ⊢ P G -∗ S.wpAt G E e' fun v => Q v G)
     (hstep : e -ᵖ-> e' := by pure_step) :
     R ⊢ S.known (S.tripleClaim E e p q) :=
-  S.theory.known_cofix_pure_step_triple hstep fun G hG hself => by
-    simp only [congrFun hp.pred_eq G, fun v => congrFun (hq v).pred_eq G]
-    exact @hR G ⟨hG⟩ hself
+  known_cofix_map_pure_step_triple (p := fun _ => p) (q := fun _ => q)
+    (fun G _ hself _ => hR G (hself ())) (fun _ => hstep) ()
 
 /-- The consequence: with the resource `R`, a known triple claim of `p` and `q` gives the known
 triple claim of `p'` and `q'` about the same program at a larger mask, if at every generated
@@ -209,18 +232,34 @@ theorem known_intro_pure_step [h : ∀ v, (p v).Means (P v)] {R : S.iProp} {e' :
       funext fun v => congrFun (h v).pred_eq G
     exact hP ▸ @hR G ⟨hG⟩
 
+/-- A family of call claims is known by coinduction: if the program `e i` of every index `i` takes
+a pure step to `e' i`, and at every generated knowledge `G` at which every `R j` gives the claim
+of `j`, the weakest precondition of `e' i` at `G` holds, with what the postcondition of `i`
+means. -/
+theorem known_cofix_map_pure_step {α : Type _} {E : α → NSet Name} {e e' : α → Exp}
+    {p : α → Val → S.Code} {P : α → Val → S.Know → S.iProp} [h : ∀ i v, (p i v).Means (P i v)]
+    {R : α → S.iProp}
+    (hR : ∀ G [S.Generated G], (∀ j, R j ⊢ G (S.callClaim (E j) (e j) (p j))) →
+      ∀ i, R i ⊢ S.wpAt G (E i) (e' i) fun v => P i v G)
+    (hstep : ∀ i, e i -ᵖ-> e' i) (i : α) :
+    R i ⊢ S.known (S.callClaim (E i) (e i) (p i)) :=
+  S.theory.known_cofix_map (fun i => S.callClaim (E i) (e i) (p i))
+    (fun G hG hself i => by
+      have hP : (fun v => (p i v).pred G) = fun v => P i v G :=
+        funext fun v => congrFun (h i v).pred_eq G
+      exact (hP ▸ @hR G ⟨hG⟩ hself i).trans (S.theory.valid_of_pure_step (hstep i))) i
+
 /-- A call claim is known by coinduction: if its program `e` takes a pure step to `e'` (found by
 `pure_step`), and at every generated knowledge `G` at which `R` gives the claim itself, the
-weakest precondition of `e'` at `G` holds. -/
-theorem known_cofix_pure_step [h : ∀ v, (p v).Means (P v)] {R : S.iProp} {e' : Exp}
+weakest precondition of `e'` at `G` holds. The case of one claim of
+`Sig.known_cofix_map_pure_step`. -/
+theorem known_cofix_pure_step [∀ v, (p v).Means (P v)] {R : S.iProp} {e' : Exp}
     (hR : ∀ G [S.Generated G], (R ⊢ G (S.callClaim E e p)) →
       R ⊢ S.wpAt G E e' fun v => P v G)
     (hstep : e -ᵖ-> e' := by pure_step) :
     R ⊢ S.known (S.callClaim E e p) :=
-  S.theory.known_cofix_pure_step hstep fun G hG hself => by
-    have hP : (fun v => (p v).pred G) = fun v => P v G :=
-      funext fun v => congrFun (h v).pred_eq G
-    exact hP ▸ @hR G ⟨hG⟩ hself
+  known_cofix_map_pure_step (p := fun _ => p) (fun G _ hself _ => hR G (hself ()))
+    (fun _ => hstep) ()
 
 end Call
 
