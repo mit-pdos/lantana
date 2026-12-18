@@ -301,6 +301,16 @@ example : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) := inferInstance
 example : RankIn (2 : Ordinal.{0}) (.rank ω) := inferInstance
 example : RankIn (Rank.succ (Rank.succ Rank.zero) : Ordinal.{0}) (.rank ω) := inferInstance
 
+/-- A finite rank, written as a successor or as `ofNat n` at a variable `n`, is in the bound
+`.rank (Rank.succ ω)`, which contains `ω` (`RankIn.of_omega`); the rank `1` is not in the bound of
+the rank `1`, which contains the rank `0` alone. -/
+example : RankIn (Rank.succ Rank.zero : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
+example : RankIn (Rank.succ (Rank.succ Rank.zero) : Ordinal.{0}) (.rank (Rank.succ ω)) :=
+  inferInstance
+example (n : Nat) : RankIn (ofNat n : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
+example : ¬RankIn (Rank.succ Rank.zero : Ordinal.{0}) (.rank (Rank.succ Rank.zero)) :=
+  fun h => Std.lt_irrefl h.lt
+
 /-- Two numerals compare, and a rank written as a successor is computed as its numeral. -/
 example : RankLe (3 : Ordinal.{0}) 6 := inferInstance
 example : RankEq (Rank.succ (2 : Ordinal.{0})) 3 := inferInstance

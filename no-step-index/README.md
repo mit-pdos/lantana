@@ -119,8 +119,9 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   alone (`Single.lean`), sums of signatures and the families of their parts (`Sum.lean`), codes,
   the connectives and type codes, invariants and the fragment of their handles, replacement at the
   claims of one fragment, and the level above.
-- `ProgramLogic/IProp.lean`: the propositions of the program logic, `iProp B GF`, the tower's at
-  the ordinals, at which `ProgramLogic/`, `Lib/` and `HeapLang/` are stated.
+- `IProp.lean`: the propositions of the program logic, `iProp B GF`, the tower's at the ordinals,
+  at which `ProgramLogic/`, `Lib/` and `HeapLang/` are stated; a layer of one file, which reaches
+  the model only.
 - `ProgramLogic/WeakestPre/`: the weakest precondition in the tower, over any language, under a
   bound and against a call specification, the rule of a call and the closing of a call
   specification, simulation, a larger bound and another decoder (`Simulation.lean`), linking with

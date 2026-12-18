@@ -80,7 +80,7 @@ abbrev World : Type (max u v) := B × ((r : I) → GF (Carrier B GF r))
 **There is one type of propositions**, `IProp I B GF`: the predicates on the whole world. A
 proposition does not carry a rank in its type, so the connectives and the proof mode of
 Iris-Lean work as usual. The program logic writes it at the ordinals, `iProp B GF`
-(`ProgramLogic/IProp.lean`), as Iris writes `iProp Σ`.
+(`IProp.lean`), as Iris writes `iProp Σ`.
 
 **Fitting is the test for storage** (`Model/Tower/Fits.lean`).
 

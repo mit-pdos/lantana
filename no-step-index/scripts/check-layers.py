@@ -4,26 +4,26 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
-# The package has seven parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
-# formula layer of Model/Formula/), the program logic (ProgramLogic/, at the ordinals and at the
-# propositions of ProgramLogic/IProp.lean, up to the libraries of the calls and of the total calls
-# of ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or ProgramLogic/
-# rests on (Lib/: the stored masked updates, first-order ghost state and the heap), the instance
-# (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
-# (Examples/ProgramLogic/).  "Reaches" is through the
-# import lines, transitively; the imports of a module of a dependency are read from its source
+# The package has eight parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
+# formula layer of Model/Formula/), the propositions of the program logic (IProp.lean, a layer of
+# one file: the tower's propositions at the ordinals), the program logic (ProgramLogic/, at those
+# propositions, up to the libraries of the calls and of the total calls of ProgramLogic/Formula/),
+# the libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the
+# stored masked updates, first-order ghost state and the heap, at the same propositions), the
+# instance (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
+# (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the imports of a module of a dependency are read from its source
 # under ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a
 # leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
-#   R1  No module of Model/ or Lib/ reaches a module of a subdirectory of ProgramLogic/ or of
+#   R1  No module of Model/, of IProp.lean or of Lib/ reaches a module of ProgramLogic/ or of
 #       HeapLang/, nor Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model
-#       may use Lib/; no module of Model/ or ProgramLogic/ reaches a module of Lib/.  The one
-#       module of ProgramLogic/ itself, ProgramLogic/IProp.lean, is the propositions that
-#       ProgramLogic/, Lib/ and HeapLang/ are stated at: Lib/ reaches it, Model/ does not.
+#       may use Lib/; no module of Model/, of IProp.lean or of ProgramLogic/ reaches a module of
+#       Lib/.  So IProp.lean, the propositions that ProgramLogic/, Lib/ and HeapLang/ are stated
+#       at, reaches no module of the package above the model.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
-#       of a subdirectory of ProgramLogic/ reaches Iris.ProgramLogic.Language.
+#       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.
@@ -39,15 +39,15 @@
 #       every module uses both.  So the order theory of knowledge (Model/Knowledge/) reaches no
 #       rank, the tower, its ghost state and the invariants (Model/Tower/, Model/Ghost/,
 #       Model/Inv/) reach no knowledge, and the two meet in Model/Combined/ and Model/Formula/.
-#       The directories of ProgramLogic/, Lib/ and HeapLang/ and those of the examples have no
-#       foundation: a module there may use either or both.  But each module of
+#       IProp.lean, the directories of ProgramLogic/, Lib/ and HeapLang/ and those of the
+#       examples have no foundation: a module there may use either or both.  But each module of
 #       Examples/Model/Foundations/, which shows each foundation alone in the model and then both,
 #       has the foundation listed for it (FOUNDATIONS) and uses exactly that; a module of that
 #       directory that is not listed is a violation, and so is a listed module that does not
 #       exist.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Prelude/, Model/,
-#       ProgramLogic/, Lib/ and HeapLang/, and nothing else; NoStepIndex.lean imports
-#       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
+#       ProgramLogic/, Lib/, HeapLang/ and IProp.lean, and nothing else; NoStepIndex.lean
+#       imports NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
 #       of one form: its first token is `module`, every import is `public import`, the imports
@@ -58,8 +58,9 @@
 #       every definition unfolds for an importer.  No line of a file is over 100 characters.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
-# one), whose row gives the foundation of the directory (R6), None for a directory with none, and
-# the directories that it imports directly besides itself.  The table is exact: the check fails
+# one), or is a layer of one file at the root of NoStepIndex/ that the table names by its module
+# (IProp, for IProp.lean).  The row gives the foundation of the directory (R6), None for a
+# directory with none, and the directories that it imports directly besides itself.  The table is exact: the check fails
 # when a directory imports one that its row does not name, or names one that none of its modules
 # imports.  The table is on direct imports; since it holds of every module, it holds
 # transitively.  The foundation of a directory of ranks or of knowledge is a bound: such a
@@ -87,13 +88,13 @@ TABLE = {
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/Inv", "Model/Knowledge", "Model/Combined"}),
-    "ProgramLogic": (None, {"Model/Inv"}),
-    "ProgramLogic/WeakestPre": (None, {"ProgramLogic", "Model/Order", "Model/Tower", "Model/Inv"}),
+    "IProp": (None, {"Model/Inv"}),
+    "ProgramLogic/WeakestPre": (None, {"IProp", "Model/Order", "Model/Tower", "Model/Inv"}),
     "ProgramLogic/Knowledge": (None, {"ProgramLogic/WeakestPre", "Model/Order",
                                       "Model/Knowledge", "Model/Combined"}),
     "ProgramLogic/Formula": (None, {"ProgramLogic/Knowledge", "Model/Formula"}),
-    "Lib": (None, {"ProgramLogic", "Model/Ghost", "Model/Formula"}),
-    "Lib/Heap": (None, {"ProgramLogic", "Model/Ghost"}),
+    "Lib": (None, {"IProp", "Model/Ghost", "Model/Formula"}),
+    "Lib/Heap": (None, {"IProp", "Model/Ghost"}),
     "HeapLang": (None, {"Lib/Heap", "ProgramLogic/WeakestPre"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
@@ -121,8 +122,11 @@ VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:[\w']+\.)*(?:Monotone|A
 
 
 def directory(mod):
-    """The directory of the table that a module of the package is in, or None."""
+    """The directory of the table that a module of the package is in, the layer of one file of the
+    table that it is, or None."""
     parts = mod.split(".")[1:-1]
+    if not parts:
+        return mod.split(".")[-1] if mod.split(".")[-1] in TABLE else None
     if parts[:1] == ["HeapLang"]:
         return "HeapLang"
     d = "/".join(parts[:2])
@@ -349,13 +353,13 @@ for mod in package:
     in_pkg = {m: directory(m) for m in reach if m in pkg}
     lang = language(reach)
     heap = [m for m in lang if under(m, "Iris.HeapLang")]
-    if d.split("/")[0] in ("Model", "Lib"):
+    if d.split("/")[0] in ("Model", "IProp", "Lib"):
         for m, e in sorted(in_pkg.items()):
-            if e and (e.startswith("ProgramLogic/") or e == "HeapLang"):
+            if e and e.split("/")[0] in ("ProgramLogic", "HeapLang"):
                 bad.append(f"R1: {mod} reaches {m} ({e})")
         if lang:
             bad.append(f"R1: {mod} reaches {lang[0]}")
-    if d.split("/")[0] in ("Model", "ProgramLogic"):
+    if d.split("/")[0] in ("Model", "IProp", "ProgramLogic"):
         for m, e in sorted(in_pkg.items()):
             if e and e.split("/")[0] == "Lib":
                 bad.append(f"R1: {mod} reaches {m} ({e})")

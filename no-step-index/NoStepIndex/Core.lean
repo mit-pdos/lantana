@@ -36,7 +36,7 @@ public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.Limits
 public import NoStepIndex.Model.Inv.Ordinals
 public import NoStepIndex.Model.Inv.ProofMode
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step

@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Formula.Code
 

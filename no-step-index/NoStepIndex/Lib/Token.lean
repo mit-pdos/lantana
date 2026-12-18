@@ -2,7 +2,7 @@ module
 
 public import Iris.Algebra.Excl
 public import Iris.ProofMode
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.Model.Ghost.Named
 
 /-! # Tokens

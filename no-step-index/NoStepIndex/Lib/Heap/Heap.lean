@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.ProgramLogic.IProp
+public import NoStepIndex.IProp
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Model.Ghost.Base
 public import Iris.ProofMode

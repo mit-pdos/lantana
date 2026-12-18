@@ -128,11 +128,12 @@ scoped instance hasRank_exists_flag (e : (r : Ordinal.{0}) → GF (Carrier B GF 
     HasRank (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ω :=
   Ranks.Omega.hasRank_exists
 
-/-- The inner handle has rank `Rank.succ ω`, the outer body `max (Rank.succ ω) 2`. -/
+/-- The inner handle has rank `Rank.succ ω`, and so has the outer body: the rank `2` of `Q` is
+below `ω`, which instance search finds by reading the numeral (`Model/Inv/Ordinals.lean`). -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (N : NSet Name)
     (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ∗ Q))
-      (max (Rank.succ ω) 2) :=
+      (Rank.succ ω) :=
   inferInstance
 
 /-- Nested invariants across a limit rank, under the top: the bound contains every rank, so no
