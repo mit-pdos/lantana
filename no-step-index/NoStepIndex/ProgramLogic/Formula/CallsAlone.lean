@@ -20,57 +20,57 @@ namespace Formula
 open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u v l m
+/-- The ask signature whose one slot holds the calls. Its universe comes first, as that of
+`calls`. -/
+abbrev callsOnly.{m, l} (Expr Val : Type l) : Signature.{max m l} :=
+  Signature.single (calls.{m} Expr Val)
 
-/-- The ask signature whose one slot holds the calls. -/
-abbrev callsOnly (M : Type m) (Expr Val : Type l) : Signature.{max m l} :=
-  Signature.single (calls M Expr Val)
+universe u v l
 
 /-! ## The theory of the calls alone -/
 
 section CallsOnly
-variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
+variable {I : Type u} [Rank I] {Expr Val : Type l}
   {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r : I} [InvIn GF (Form S (callsOnly M Expr Val))]
+  [∀ X, UCMRA (GF X)] {r : I} [InvIn GF (Form S (callsOnly.{max u v} Expr Val))]
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  (L : Level S (callsOnly M Expr Val) B GF r) (masks : MaskMap r M)
-  (J : CallSpec (IProp I B GF) (IName I) Expr Val)
+  (L : Level S (callsOnly.{max u v} Expr Val) B GF r)
+  (J : CallSpec (IProp I B GF) Name Expr Val)
 
 /-- The theory whose one validity is that of the calls against `J`. -/
 abbrev callsTheory : Theory L :=
-  Theory.single (callsValidity L masks J)
+  Theory.single (callsValidity L J)
 
-instance callsTheory_calls : Calls (callsTheory L masks J) masks J :=
+instance callsTheory_calls : Calls (callsTheory L J) J :=
   ⟨inferInstance⟩
 
 instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
-    (callsTheory L masks J).PreservesFits :=
-  Theory.single_preservesFits (callsValidity_preservesFits L masks J _)
+    (callsTheory L J).PreservesFits :=
+  Theory.single_preservesFits (callsValidity_preservesFits L J _)
 
 end CallsOnly
 
 /-! ## The calls as a family of claims -/
 
 section View
-variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
+variable {I : Type u} [Rank I] {Expr Val : Type l}
   {S A : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)] {r : I}
 
 open Formula.Notation
 
-variable (L : Level S A B GF r) (masks : MaskMap r M) [FragmentIn (calls M Expr Val) A]
-  [Subsingleton A.Slot]
+variable (L : Level S A B GF r) [FragmentIn (calls.{max u v} Expr Val) A] [Subsingleton A.Slot]
 
 /-- The call claims of an ask signature that holds the calls alone, as a family of claims over the
 local call claims: the decoder and the postconditions at the extension of its knowledge, the
 masks and the expressions of `callsClaims`. Reducible, as `callsClaims`. -/
-abbrev callsView : Claims (IProp I B GF) (IName I) (Label I B GF (Form S A)) Expr Val
-    (Local (calls M Expr Val)) where
+abbrev callsView : Claims (IProp I B GF) Name (Label I B GF (Form S A)) Expr Val
+    (Local (calls.{max u v} Expr Val)) where
   dec H := L.dec (extendLocal H)
-  mask a := masks.read (callMask a)
+  mask a := callMask a
   expr a := callExpr a
   post H a v := L.eval (extendLocal H) (callPost a v)
 
@@ -78,19 +78,18 @@ variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B
   [InvIn GF (Form S A)]
 
 /-- The validity of the view is the validity of the calls on the local claims. -/
-theorem callsView_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
-    (callsView L masks).valid L.domain J = (callsValidity L masks J).onLocal :=
+theorem callsView_valid (J : CallSpec (IProp I B GF) Name Expr Val) :
+    (callsView L).valid L.domain J = (callsValidity L J).onLocal :=
   funext fun H => funext fun a =>
-    congrArg (fun H' => (callsClaims L masks (extendLocal H)).valid L.domain J H' a)
+    congrArg (fun H' => (callsClaims L (extendLocal H)).valid L.domain J H' a)
       (restrictLocal_extendLocal H).symm
 
-variable {L masks} in
+variable {L} in
 /-- What the view knows is the restriction of what a theory with the calls installed knows. -/
-theorem callsView_known (T : Theory L) {J : CallSpec (IProp I B GF) (IName I) Expr Val}
-    [Calls T masks J] :
-    (callsView L masks).known L.domain J = restrictLocal T.known := by
-  rw [T.restrictLocal_known (callsValidity L masks J)]
-  exact congrArg Lattice.known (callsView_valid L masks J)
+theorem callsView_known (T : Theory L) {J : CallSpec (IProp I B GF) Name Expr Val} [Calls T J] :
+    (callsView L).known L.domain J = restrictLocal T.known := by
+  rw [T.restrictLocal_known (callsValidity L J)]
+  exact congrArg Lattice.known (callsView_valid L J)
 
 end View
 

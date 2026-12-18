@@ -22,30 +22,30 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 namespace Claims
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
 /-- The total weakest precondition of `c` at `G`: that of its expression at its mask and
 postcondition, at the decoder at `G`. -/
-abbrev total (S : NSet Nm) (G : C → PROP) (c : C) : PROP :=
+abbrev total (S : NSet Ce) (G : C → PROP) (c : C) : PROP :=
   twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)
 
 /-- The claims of `G` below `c` are runnable: each entails its total weakest precondition. -/
-def RunsBelow (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) (c : C) : Prop :=
+def RunsBelow (lt : C → C → Prop) (S : NSet Ce) (G : C → PROP) (c : C) : Prop :=
   ∀ c', lt c' c → G c' ⊢ A.total S G c'
 
 /-- The claim `c` is totally valid at `G`: if the claims of `G` below `c` are runnable, it gives its
 total weakest precondition. -/
-def tvalid (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) (c : C) : PROP :=
+def tvalid (lt : C → C → Prop) (S : NSet Ce) (G : C → PROP) (c : C) : PROP :=
   Lattice.measured lt (A.total S) G c
 
 /-- The knowledge `G` is totally consistent: each of its claims is totally valid at it. -/
-def TConsistent (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
+def TConsistent (lt : C → C → Prop) (S : NSet Ce) (G : C → PROP) : Prop :=
   ∀ c, G c ⊢ A.tvalid lt S G c
 
-variable {A} {lt : C → C → Prop} {S : NSet Nm} {G : C → PROP} {c : C}
+variable {A} {lt : C → C → Prop} {S : NSet Ce} {G : C → PROP} {c : C}
 
 theorem tvalid_intro {P : PROP}
     (h : A.RunsBelow lt S G c → P ⊢ A.total S G c) :
@@ -64,14 +64,14 @@ theorem TConsistent.total (hwf : WellFounded lt) (hG : A.TConsistent lt S G) (c 
 
 variable (A) in
 /-- The generated knowledges of total correctness: those that total validity generates. -/
-abbrev TGenerated (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
+abbrev TGenerated (lt : C → C → Prop) (S : NSet Ce) (G : C → PROP) : Prop :=
   Lattice.Generated (A.tvalid lt S) G
 
 variable (A) in
 /-- What is known of total correctness for the order `lt`. It says something about termination only
 for a well-founded `lt` (`tknown_total`): with `lt c c` the claim `c` is known from anything
 (`tknown_cofix` with the hypothesis itself). -/
-def tknown (lt : C → C → Prop) (S : NSet Nm) : C → PROP := Lattice.known (A.tvalid lt S)
+def tknown (lt : C → C → Prop) (S : NSet Ce) : C → PROP := Lattice.known (A.tvalid lt S)
 
 /-- Use: for a well-founded order, a known claim gives its total weakest precondition at what is
 known. -/

@@ -49,8 +49,8 @@ structure Claims (PROP : Type _) (Nm K Expr Val C : Type _) where
 
 namespace Claims
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
@@ -79,14 +79,14 @@ def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
 def licence (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+omit [BIUpdate PROP] [Registry PROP Ce Nm K] [ProgramG PROP State Val] in
 theorem family_runOne_spec {tok G : C → PROP} {W : Conf PROP Nm Expr Val → PROP}
     {E : NSet Nm} {e : Expr} {Q : Val → PROP} :
     (CallSpec.family tok (A.runOne G)).spec W E e Q = iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧
       A.mask c ⊆ E ∧ toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
   rfl
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+omit [BIUpdate PROP] [Registry PROP Ce Nm K] [ProgramG PROP State Val] in
 theorem licence_spec {G : C → PROP} {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
     {e : Expr} {Q : Val → PROP} :
     (A.licence G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ A.mask c ⊆ E ∧
@@ -102,20 +102,20 @@ abbrev relative (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : CallSpec PROP
 
 /-- The claim `c` is valid at `G`: its expression takes one step against `J`, a step of the program
 or a call of `J`, into the weakest precondition against `A.relative J G` at the decoder at `G`. -/
-def valid (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
+def valid (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
   wpStep S (A.dec G) J (pwpConf S (A.dec G) (A.relative J G) ⊥)
     (A.mask c, A.expr c, A.post G c)
 
 /-- The plain weakest precondition of `c` at `G`: of its expression at its mask and postcondition,
 at the decoder at `G`, against `J` alone; it runs no claim. -/
-abbrev plain (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
+abbrev plain (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
   pwp S (A.dec G) J ⊥ (A.mask c) (A.expr c) (A.post G c)
 
 /-- The knowledge `G` is consistent: each of its claims is valid at it. -/
-def Consistent (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
+def Consistent (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
   ∀ c, G c ⊢ A.valid S J G c
 
-variable {A} {S : NSet Nm} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
+variable {A} {S : NSet Ce} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
 
 theorem valid_eq :
     A.valid S J G c = wpStep S (A.dec G) J (pwpConf S (A.dec G) (A.relative J G) ⊥)
@@ -230,13 +230,13 @@ theorem Consistent.plain (hG : A.Consistent S J G) (c : C) : G c ⊢ A.plain S J
 
 variable (A) in
 /-- The generated knowledges: the knowledges that validity generates (`Lattice.Generated`). -/
-abbrev Generated (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
+abbrev Generated (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
   Lattice.Generated (A.valid S J) G
 
 variable (A) in
 /-- What is known: the greatest knowledge whose claims are valid at every generated knowledge above
 it. -/
-def known (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) : C → PROP := Lattice.known (A.valid S J)
+def known (S : NSet Ce) (J : CallSpec PROP Nm Expr Val) : C → PROP := Lattice.known (A.valid S J)
 
 theorem generated_known : A.Generated S J (A.known S J) := Lattice.generated_known
 
@@ -306,7 +306,7 @@ theorem known_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
 
 /-- A known claim runs over every `(S', d')` that extends `(S, A.dec (A.known S J))`, against every
 call specification that contains `J`, at all hypotheses, with no licence. -/
-theorem known_gwp_fupdLe {S' : NSet Nm} {d' : K → PROP}
+theorem known_gwp_fupdLe {S' : NSet Ce} {d' : K → PROP}
     {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hw : FUpdLe S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
     (hE : A.mask c ⊆ E) :
@@ -319,8 +319,8 @@ variable (A) in
 calls are calls of `J` or runs of claims from their validity, into weakest preconditions against the
 call specification relative to `G`. A program that runs the licence of `G` after a step of its own
 is imported this way, which links libraries that call each other. -/
-theorem valid_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpec PROP Nm Expr Val}
-    {Φ : Val → PROP} (hw : FUpdLe S₀ d S (A.dec G))
+theorem valid_of_fupdLe {S₀ : NSet Ce} {E : NSet Nm} {d : K → PROP}
+    {J₀ J₁ : CallSpec PROP Nm Expr Val} {Φ : Val → PROP} (hw : FUpdLe S₀ d S (A.dec G))
     (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.relative J G)
     (hE : E ⊆ A.mask c) (hpost : ∀ v, Φ v ⊢ A.post G c v) :
     wpStep S₀ d J₀ (pwpConf S₀ d J₁ ⊥) (E, A.expr c, Φ) ⊢
@@ -329,7 +329,6 @@ theorem valid_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpe
       (∀ v, Φ₁ v ⊢ Φ₂ v) → pwp S₀ d J₁ ⊥ E₁ e Φ₁ ⊢ pwp S (A.dec G) (A.relative J G) ⊥ E₂ e Φ₂ :=
     fun _ _ _ _ _ h hΦ => (gwp_mono hΦ).trans (pwp_mono_fupdLe hw hJ₁ h)
   refine (wpStep_mono_fupdLe_post hw.fupd_le hJ₀ hE hpost (fun e => hW _ _ e _ _ hE hpost)
-    (fun e _ => hW _ _ e _ _ hw.subset fun _ => .rfl)
     (fun _ => hW _ _ _ _ _ subset_refl fun _ => .rfl)).trans ?_
   exact CallSpec.wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx)
     (family_runOne_step fun _ => .rfl) _
@@ -340,7 +339,7 @@ gives the validity at `G'` of a claim `c'` of `A'` about the same expression at 
 (`hw`) and each call of `J` is a call of `J'` or a run of a claim of `A'` whose token gives its
 validity and its claim at `G'` (`hJ`). -/
 theorem Consistent.valid_fupdLe (hG : A.Consistent S J G) {C' : Type _}
-    {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val}
+    {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Ce} {J' : CallSpec PROP Nm Expr Val}
     {G' tok : C' → PROP} {c' : C'} (hvalid : ∀ c', tok c' ⊢ A'.valid S' J' G' c')
     (hclaim : ∀ c', tok c' ⊢ G' c') (hw : FUpdLe S (A.dec G) S' (A'.dec G'))
     (hJ : J ≤ CallSpec.family tok (A'.runOne G') ∪ J') (he : A'.expr c' = A.expr c)
@@ -361,7 +360,8 @@ larger mask (`he`, `hE`), its domain and decoders extend those at what is known 
 postcondition is weaker (`hpost`), and each call of `J` is a call of `J'` or a run of a known claim
 of `A'` (`hJ`). It links a lower library that runs the programs of the library above it. -/
 theorem known_le_known {C' : Type _}
-    {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val} {c' : C'}
+    {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Ce} {J' : CallSpec PROP Nm Expr Val}
+    {c' : C'}
     (he : A'.expr c' = A.expr c) (hE : A.mask c ⊆ A'.mask c')
     (hw : ∀ G', A'.Generated S' J' G' → FUpdLe S (A.dec (A.known S J)) S' (A'.dec G'))
     (hJ : ∀ G', A'.Generated S' J' G' →
