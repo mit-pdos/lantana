@@ -174,7 +174,7 @@ induction"), in a directory of its own, as each directory has one foundation.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `KnownFits.lean` | 112 | ★ The theorem where the foundations meet: if the validity preserves fitting at a rank, every generated knowledge, and so what is known, fits there (`fits_known`). So a body read at what is known is stored under a label of the rank below and fits one rank up (`storable_and_fits_known`). |
+| `KnownFits.lean` | 112 | ★ The theorem where the foundations meet: if the validity preserves fitting at a rank, every generated knowledge, and so what is known, fits there (`fits_known`). So a body read at what is known is stored at a rank by a label and fits one rank up (`storable_and_fits_known`). |
 
 ### `Model/Formula/` (10 files, 1568 lines)
 
