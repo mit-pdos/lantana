@@ -92,10 +92,10 @@ theorem layout (l c : Loc) (G : Know) :
 variable [InvIn GF (Form S A)]
 
 variable (L) in
-/-- The handle of a queue: `q` is a pair of cells `(#l, #c)`, with the invariant of the code of
-their body. -/
+/-- The handle of a queue: `q` is a pair of cells `(#l, #c)`, with the invariant of the formula
+of the code of their body, the label of the task queue's rules. -/
 abbrev isQueue (q : Val) : iProp Base GF :=
-  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ (bodyCode (L := L) l c).handle NSet.univ)
+  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ invAt NSet.univ 0 (bodyCode (L := L) l c).form)
 
 /-! ## The operations at every knowledge -/
 

@@ -133,6 +133,12 @@ the signature's parameters, by definition. -/
 abbrev isMailbox (m : Val) : S.iProp :=
   iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ S.inv mailN (mailboxCode l))
 
+/-- The handle of a mailbox is the invariant of its node that the body of a mailbox states: the
+handle of a code is the invariant of its formula (`Code.handle_eq`). -/
+theorem isMailbox_iff (m : Val) :
+    isMailbox (S := S) m ⊣⊢ isMailboxAt (S := S.nodes) (A := S.asks) (r := S.rank) m :=
+  BiEntails.of_eq rfl
+
 variable {G : S.Know} {J : CallSpec S.Base S.GF Exp Val} {r g : Conf S.Base S.GF Exp Val → S.iProp}
   {E : NSet Name} {Φ : Val → S.iProp} {q m : Val}
 
@@ -166,7 +172,7 @@ theorem send_spec (hNE : ↑mailN ⊆ E := by solve_ndisj) :
     iapply gwp_store $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
-    · iright; iexists m; iframe Hl Hm
+    · iright; iexists m; iframe Hl; iapply (isMailbox_iff m).1 $$ Hm
     imodintro
     iexact HΦ
 
@@ -193,8 +199,10 @@ theorem take_spec (hNE : ↑mailN ⊆ E := by solve_ndisj) :
     · ileft; iexact Hl
     imodintro
     iapply HΦ
-    iright; iexists m'; iframe Hm
-    ipureintro; rfl
+    iright; iexists m'
+    isplit
+    · ipureintro; rfl
+    · iapply (isMailbox_iff m').2 $$ Hm
 
 /-! ## A client -/
 
