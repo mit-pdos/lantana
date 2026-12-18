@@ -21,7 +21,7 @@ Sig` (or `open Sig`) gives it.
 | `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.gwpAt S.known J ⊥ ⊥ …`, `S.gwpAt G J ⊥ ⊥ …` |
 | `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt G J r g …` (`S.known` if `G` is not written) |
 | `WP e @ E [{ v, Q }]`, `WP e @ G; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
-| `inv N P` | `S.inv N code(P)`, `P` read as a code (`code(…)`); in a code, the code of that handle |
+| `inv N P` | `S.inv N code(P)`; in a code, the code of that handle |
 | `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
 | `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
 | `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |

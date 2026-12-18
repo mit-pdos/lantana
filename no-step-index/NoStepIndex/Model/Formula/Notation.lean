@@ -16,7 +16,7 @@ term.
 |---|---|
 | `P ∗ Q`, `P -∗ Q`, `P ∨ Q`, `□ P` | `Code.sep`, `Code.wand`, `Code.or`, `Code.box` |
 | `⌜φ⌝`, `True`, `False` | `Code.pure φ`, `Code.pure True`, `Code.pure False` |
-| `∃ x : α, P`, `∀ x : α, P`, for a type `α` (or none written) | `Code.existsData`, `Code.forallData` |
+| `∃ x : α, P`, `∀ x : α, P`, for a type `α` or none | `Code.existsData`, `Code.forallData` |
 | `∃ x : t, P`, `∀ x : t, P`, for a type code `t` | `Code.exists t`, `Code.forall t` |
 | `[∗list] x ∈ xs, P` | `Code.bigSepL (fun x => P) xs` |
 | `if c then P else Q`, `if h : c then P else Q` | the conditional of the two codes |
@@ -104,7 +104,7 @@ meta def Code.forallBinderList (bs : Array Syntax) (type? : Option Term) :
   let mut r := #[]
   for b in bs do
     if b.getKind == ``Lean.Parser.Term.explicitBinder then
-      let t? : Option Term := if b[2].isNone then none else some ⟨b[2][0][1]⟩
+      let t? : Option Term := if b[2].isNone then none else some ⟨b[2][1]⟩
       for x in b[1].getArgs do
         r := r.push (binderVar x, t?)
     else if b.isIdent || b.getKind == ``Lean.binderIdent || b.getKind == ``Lean.Parser.Term.hole
@@ -218,7 +218,8 @@ def mkNative (L P : Expr) (ref : Syntax) : TermElabM Expr := do
 
 /-- The level of the codes that a form of `code(…)` is expected to be, or an error. -/
 def expectedLevel (ety? : Option Expr) : TermElabM Expr := do
-  let some ety := ety? |
+  let ety? ← ety?.mapM instantiateMVars
+  let some ety := ety?.filter (!·.isMVar) |
     throwError "code(…): the type of the code is not known; write it, `(code(…) : S.Code)`"
   let some L ← levelOf? ety |
     throwError "code(…) is a code, and the expected type is not a type of codes:{indentExpr ety}"
@@ -263,8 +264,8 @@ def elabProp : TermElab := fun stx ety? => do
       withoutErrToSorry <| withSynthesize (postpone := .partial) <|
         elabTermEnsuringType (← `(iprop($t))) (← propTypeOf L)
     catch ex =>
-      throwError "a code has no {c}: the form is read as a proposition, its native code, and it \
-        is not a proposition of the level:{indentD ex.toMessageData}"
+      throwError "a code has no {c}, and the form is not a proposition of the level of the \
+        codes:{indentD ex.toMessageData}"
   mkNative L P stx
 
 /-- Whether the annotation `τ` of a binder of `code(…)` is a type code (`Code.exists t`), not a
@@ -312,17 +313,27 @@ def elabRank : TermElab := fun stx _ => do
   let hTy ← instantiateMVars (← inferType h)
   let P := hTy.getArg! 6
   if P.hasExprMVar then tryPostpone
-  if h.hasExprMVar then
-    match ← trySynthInstance hTy with
-    | .some v => discard <| isDefEq h v
-    | _ => throwError "the proposition{indentExpr P}\nhas no rank (no instance of \
-        `HasRank`), so it is not a code"
-  if (← instantiateMVars hs).hasExprMVar then
-    let hsTy ← instantiateMVars (← inferType hs)
-    match ← trySynthInstance hsTy with
-    | .some v => discard <| isDefEq hs v
-    | _ => throwError "the proposition{indentExpr P}\nhas the rank{indentExpr (hsTy.getArg! 2)}\n\
-        which is not in the bound{indentExpr (hsTy.getArg! 3)}\nof the codes, so it is not a code"
+  try
+    if h.hasExprMVar then
+      match ← trySynthInstance hTy with
+      | .some v => discard <| isDefEq h v
+      | .undef => throwError "the rank of the proposition{indentExpr P}\nis not determined"
+      | .none => throwError "the proposition{indentExpr P}\nhas no rank (no instance of \
+          `HasRank`), so it is not a code"
+    if (← instantiateMVars hs).hasExprMVar then
+      let hsTy ← instantiateMVars (← inferType hs)
+      match ← trySynthInstance hsTy with
+      | .some v => discard <| isDefEq hs v
+      | _ => throwError "the proposition{indentExpr P}\nhas the rank\
+          {indentExpr (hsTy.getArg! 2)}\nwhich is not in the bound{indentExpr (hsTy.getArg! 3)}\n\
+          of the codes, so it is not a code"
+  catch ex =>
+    -- The metavariables are `sorry` when the error is reported, as the elaborator's own are.
+    for m in [hTy.getArg! 7, h, hs] do
+      let m ← instantiateMVars m
+      if m.hasExprMVar then discard <| isDefEq m (← mkSorry (← inferType m) true)
+    unless (← readThe Term.Context).errToSorry do throw ex
+    logException ex
   return mkConst ``Unit.unit
 
 end Code
