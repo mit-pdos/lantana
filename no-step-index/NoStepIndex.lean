@@ -120,6 +120,8 @@ public import NoStepIndex.Examples.Sig.Extended
 public import NoStepIndex.Examples.Sig.Total
 public import NoStepIndex.Examples.Sig.Saved
 public import NoStepIndex.Examples.Sig.Printing
+public import NoStepIndex.Examples.LockClient
+public import NoStepIndex.Examples.LandinsKnot
 
 /-! # NoStepIndex
 

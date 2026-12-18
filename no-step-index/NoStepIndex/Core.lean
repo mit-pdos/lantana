@@ -108,7 +108,8 @@ public import NoStepIndex.Lib.GhostMap
 public import NoStepIndex.Lib.MonoNat
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy; the signature of a user, its
 -- words, its invariants and saved propositions, the standard signatures, adequacy at a signature,
--- its known claims, its notation (Iris-Lean's, read at the signature) and printing, its triples
+-- its known claims, its notation (Iris-Lean's, read at the signature) and printing, its triples;
+-- the verified libraries: the interface of a lock, the spin lock, Landin's knot
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
 public import NoStepIndex.HeapLang.Reshape
@@ -125,6 +126,9 @@ public import NoStepIndex.HeapLang.Sig.Claims
 public import NoStepIndex.HeapLang.Sig.Notation
 public import NoStepIndex.HeapLang.Sig.Printing
 public import NoStepIndex.HeapLang.Sig.Triple
+public import NoStepIndex.HeapLang.Lib.Lock
+public import NoStepIndex.HeapLang.Lib.SpinLock
+public import NoStepIndex.HeapLang.Lib.LandinsKnot
 
 /-! # The core
 
@@ -132,8 +136,8 @@ The modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
 consistent knowledge (§3); their combination (§4); above it (§5), the formula layer and the
 calls; the libraries on the theory, the stored updates, the heap and Iris's ghost state in the
-base; and the instance,
-HeapLang. The modules of `Model/` in a group use its foundation, which
+base; and the instance, HeapLang, with its verified libraries (`HeapLang/Lib/`). The modules of
+`Model/` in a group use its foundation, which
 `scripts/check-layers.py` checks (rule R6): the base neither, the next two one each, the others
 both, so a directory may be split between groups. The modules of the program logic are in the
 group whose section presents them: the weakest preconditions, which are under a bound, with
