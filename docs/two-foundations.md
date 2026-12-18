@@ -1464,7 +1464,7 @@ theory with the calls installed (`Modules.Queue.sendAt`).
 
 ## 6. What to expect from the package
 
-**Size.** 154 files and about 25,000 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 155 files and about 25,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package under the linters of Iris-Lean and checks this for every
 declaration of the package; it also checks the layering and the declarations cited in the
@@ -1472,13 +1472,14 @@ documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
+| `Prelude/` | 1 | 100 | facts about Iris-Lean's types that Iris-Lean does not have, in its namespaces. |
 | `Model/` | 48 | 7,700 | the logic, the tower, ghost state, knowledge, and the formula language above the combination. It has no notion of a program. |
 | `ProgramLogic/` | 20 | 4,700 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `Lib/` | 4 | 800 | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, and the heap. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
 | `Examples/` | 74 | 10,700 | tests, more than a third of the lines. |
 
-`NoStepIndex/Core.lean` imports the 79 modules of the core, in the order of this document; it is
+`NoStepIndex/Core.lean` imports the 80 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
 
 **The separation is checked.** Every directory of the core has one foundation, and the layer
@@ -1486,12 +1487,12 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 
 | Foundation | Directories |
 |---|---|
-| neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/WeakestPre/` |
+| neither | `Prelude/`, `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/WeakestPre/` |
 | ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `ProgramLogic/Ranks/`, `Lib/Heap/`, `HeapLang/` |
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/`, and its stored updates, `Lib/Update.lean` |
 
-Of the 79 modules of the core, 33 use neither foundation, 18 ranks alone, 11 knowledge alone,
+Of the 80 modules of the core, 34 use neither foundation, 18 ranks alone, 11 knowledge alone,
 and only 17 both, 15 of them the formula language and its stored updates. Two consequences are worth
 noticing. The weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They
 are written against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two

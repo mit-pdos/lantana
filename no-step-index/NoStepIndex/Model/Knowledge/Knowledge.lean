@@ -23,6 +23,7 @@ characterization as the greatest robust knowledge is in `Model/Knowledge/Robust.
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_antisymm)
 
 /-! ## The generated knowledges and what is known -/
 

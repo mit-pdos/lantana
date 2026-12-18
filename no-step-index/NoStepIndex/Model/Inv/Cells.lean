@@ -1,5 +1,6 @@
 module
 
+public import Iris.Algebra.Functions
 public import NoStepIndex.Model.Inv.Cell
 public import NoStepIndex.Model.Inv.Registry
 
@@ -15,7 +16,7 @@ the laws that the registry asks of its masks and domains. -/
 
 namespace NoStepIndex
 open Iris ORA
-open ORA (core pcore unit)
+open ORA (unit)
 
 universe u
 
@@ -26,57 +27,9 @@ namespace Cells
 
 variable {K : Type u}
 
-/-! ## One cell -/
-
-section Single
-
-/-- The cells that are the unit but at the name `i`, where the cell is `x`. -/
-def single (i : Nat) (x : Cell K) : Cells K := fun j => if j = i then x else unit
-
-variable {i j : Nat} {x y : Cell K}
-
-/-- The cell at its own name. -/
-@[simp] theorem single_self (i : Nat) (x : Cell K) : single i x i = x := ite_eq_left rfl
-
-theorem single_of_ne (h : j ≠ i) (x : Cell K) : single i x j = unit := ite_eq_right h
-
-theorem single_op (i : Nat) (x y : Cell K) : single i x • single i y = single i (x • y) := by
-  funext j
-  change single i x j • single i y j = single i (x • y) j
-  by_cases hj : j = i
-  · subst hj; simp only [single_self]
-  · rw [single_of_ne hj, single_of_ne hj, single_of_ne hj]; exact unit_left_id
-
-theorem single_valid_iff : ✓ single i x ↔ ✓ x := by
-  refine ⟨fun h => single_self i x ▸ h i, fun hx j => ?_⟩
-  by_cases hj : j = i
-  · subst hj; rw [single_self]; exact hx
-  · rw [single_of_ne hj]; exact unit_valid
-
-instance single_coreId (i : Nat) (x : Cell K) [CoreId x] : CoreId (single i x) where
-  core_id := by
-    rw [ORA.pcore_eq_core]
-    refine congrArg some (funext fun j => ?_)
-    change core (single i x j) = single i x j
-    by_cases hj : j = i
-    · subst hj; rw [single_self]; exact core_eqv_self x
-    · rw [single_of_ne hj]; exact ORA.core_eqv_self _
-
-theorem single_update (h : x ~~> y) : single i x ~~> single i y := by
-  refine Update.total.mpr fun n z hz j => ?_
-  have hj : ✓{n} (single i x j • z j) := hz j
-  change ✓{n} (single i y j • z j)
-  by_cases e : j = i
-  · subst e
-    rw [single_self] at hj ⊢
-    exact Update.total.mp h n _ hj
-  · rwa [single_of_ne e] at hj ⊢
-
-end Single
-
-/-! ## The enabled tokens and the unregistered cells -/
-
-section Families
+/-- The cells that hold `x` at the name `i` and the unit elsewhere: Iris-Lean's
+`discreteFunSingleton`, an `abbrev` that fixes its family of algebras, so that its laws apply. -/
+abbrev single (i : Nat) (x : Cell K) : Cells K := discreteFunSingleton i x
 
 open Classical in
 /-- The enabled tokens of the names in `E`. -/
@@ -99,8 +52,7 @@ theorem pend_apply (S A : NSet Nat) (i : Nat) :
 theorem en_union (h : NSet.Disjoint E₁ E₂) :
     (en (NSet.union E₁ E₂) : Cells K) = en E₁ • en E₂ := by
   funext i
-  change en (NSet.union E₁ E₂) i = (en E₁ i • en E₂ i : Cell K)
-  rw [en_apply, en_apply, en_apply]
+  rw [DiscreteFun.op_apply, en_apply, en_apply, en_apply]
   by_cases h₁ : E₁ i <;> by_cases h₂ : E₂ i
   · exact (h _ h₁ h₂).elim
   all_goals simp [NSet.union, h₁, h₂, unit_left_id, unit_right_id]
@@ -121,8 +73,7 @@ theorem pend_congr (h : ∀ i, S i → (A i ↔ A' i)) : (pend S A : Cells K) = 
 theorem pend_union (h : NSet.Disjoint S S') :
     (pend (NSet.union S S') A : Cells K) = pend S A • pend S' A := by
   funext i
-  change pend (NSet.union S S') A i = (pend S A i • pend S' A i : Cell K)
-  rw [pend_apply, pend_apply, pend_apply]
+  rw [DiscreteFun.op_apply, pend_apply, pend_apply, pend_apply]
   by_cases h₁ : S i <;> by_cases h₂ : S' i
   · exact (h _ h₁ h₂).elim
   all_goals by_cases hA : A i <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
@@ -130,25 +81,24 @@ theorem pend_union (h : NSet.Disjoint S S') :
 theorem mem_of_valid_pend_op_tag {c : K} (hS : S i)
     (hv : ✓ (pend S A • single i (Cell.tag c))) : A i := by
   refine Classical.byContradiction fun hA => ?_
-  have : ✓ ((pend S A : Cells K) i • single i (Cell.tag c) i) := hv i
-  rw [pend_apply, single_self, ite_eq_left ⟨hS, hA⟩] at this
+  have := hv i
+  rw [DiscreteFun.op_apply, pend_apply, ite_eq_left ⟨hS, hA⟩] at this
+  simp only [discreteFunSingleton_self] at this
   exact Cell.not_valid_fresh_op_tag c this
 
 theorem pend_eq_op_single (hS : S i) (hA : ¬ A i) :
-    (pend S A : Cells K) = pend S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
+    (pend S A : Cells K) =
+      pend S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
   funext j
-  change (pend S A : Cells K) j = pend S (NSet.union A (NSet.single i)) j •
-    single i Cell.fresh j
-  rw [pend_apply, pend_apply]
+  rw [DiscreteFun.op_apply, pend_apply, pend_apply]
   by_cases hj : j = i
   · subst hj
-    rw [single_self, ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)),
-      unit_left_id]
-  · rw [single_of_ne hj, unit_right_id]
+    simp only [discreteFunSingleton_self]
+    rw [ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)), unit_left_id]
+  · simp only [discreteFunSingleton_of_ne _ (Ne.symm hj)]
+    rw [unit_right_id]
     congr 1
     exact propext (and_congr_right fun _ => not_congr ⟨Or.inl, fun h => h.resolve_right hj⟩)
-
-end Families
 
 end Cells
 

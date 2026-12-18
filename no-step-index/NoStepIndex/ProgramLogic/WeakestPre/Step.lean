@@ -244,7 +244,7 @@ theorem le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
 
 theorem wpStep_le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J W a ⊢ Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone) a
+  Std.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone) a
 
 theorem wpClo_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     wpClo S d (Lattice.gupaco (wpStep S d J) (wpClo S d) W) a ⊢

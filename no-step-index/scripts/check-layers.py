@@ -4,11 +4,12 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
-# The package has six parts: the model (Model/, up to the formula layer of Model/Formula/), the
-# program logic (ProgramLogic/, up to the library of the calls of ProgramLogic/Formula/), the
-# libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the stored
-# masked updates and the heap), the instance (HeapLang/), and the examples of the model
-# (Examples/Model/) and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the
+# The package has seven parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
+# formula layer of Model/Formula/), the program logic (ProgramLogic/, up to the library of the
+# calls of ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or
+# ProgramLogic/ rests on (Lib/: the stored masked updates and the heap), the instance (HeapLang/),
+# and the examples of the model (Examples/Model/) and of the program logic
+# (Examples/ProgramLogic/).  "Reaches" is through the
 # import lines, transitively; the imports of a module of a dependency are read from its source
 # under ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a
 # leaf.
@@ -39,7 +40,7 @@
 #       not listed is a violation, and so is a listed module that does not exist.  So a module of
 #       Modules/ listed as common (a contract, a client, a provider) is checked to use neither
 #       foundation: it is proved at an abstract program logic, and sees no rank and no knowledge.
-#   R7  The two root files.  NoStepIndex/Core.lean imports every module of Model/,
+#   R7  The two root files.  NoStepIndex/Core.lean imports every module of Prelude/, Model/,
 #       ProgramLogic/, Lib/ and HeapLang/, and nothing else; NoStepIndex.lean imports
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
@@ -71,9 +72,10 @@ PACKAGES = pathlib.Path("../.lake/packages")
 
 # The table: directory -> (foundation, the directories it imports besides itself).
 TABLE = {
+    "Prelude": ("common", set()),
     "Model/Order": ("common", set()),
-    "Model/Logic": ("common", set()),
-    "Model/Inv": ("common", {"Model/Logic"}),
+    "Model/Logic": ("common", {"Prelude"}),
+    "Model/Inv": ("common", {"Prelude", "Model/Logic"}),
     "Model/Tower": ("ranks", {"Model/Order", "Model/Logic"}),
     "Model/Ghost": ("ranks", {"Model/Tower"}),
     "Model/InvTower": ("ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),

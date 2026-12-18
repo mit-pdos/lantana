@@ -96,7 +96,7 @@ theorem call_gwp :
 (`ProgramLogic/WeakestPre/Core.lean`). -/
 theorem wpStep_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J (fun a => gwp S d J r g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
-  Lattice.le_trans (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right
+  Std.le_trans (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right
     Lattice.le_sup_left)) (Lattice.gpaco_step_gen wpStep_monotone) a
 
 theorem wpPre_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :

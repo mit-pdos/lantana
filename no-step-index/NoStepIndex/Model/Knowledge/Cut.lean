@@ -15,6 +15,7 @@ so the consistent knowledges are exactly the values of `knownAt · V`
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_refl le_trans le_antisymm)
 
 variable {L : Type _} [CompleteLattice L]
 
