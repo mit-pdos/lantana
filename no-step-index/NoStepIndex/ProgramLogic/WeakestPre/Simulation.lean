@@ -9,9 +9,10 @@ Simulation: the image of the weakest precondition along a map into another compl
 right adjoint and mapping the closure into a closure there, is below a `gpaco` there when the image
 of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
 precondition in its call specification, hypotheses and mask and along every `(S', d')` that
-extends its domain and decoder `(S, d)` (`FUpdLe`, `Model/Inv/FUpdLe.lean`), at once. Under a persistent proposition the call specification may change
-(`gwp_mono_callSpec_persistent`), by simulation along `R ∗ ·`; linking frames the handles of a
-library so (`ProgramLogic/WeakestPre/Link.lean`). See `docs/consistent-knowledge.md` §2.3. -/
+extends its domain and decoder `(S, d)` (`FUpdLe`, `Model/Inv/FUpdLe.lean`), at once. Under a
+persistent proposition the call specification may change (`gwp_mono_callSpec_persistent`), by
+simulation along `R ∗ ·`; linking frames the handles of a library so
+(`ProgramLogic/WeakestPre/Link.lean`). See `docs/consistent-knowledge.md` §2.3. -/
 
 @[expose] public section
 

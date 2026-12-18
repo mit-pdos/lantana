@@ -33,7 +33,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14340 |
+| the core | 81 | 14341 |
 | the examples | 75 | 10740 |
 | marked ★ | 29 | 6028 |
 
@@ -194,7 +194,7 @@ meanings (`Moves`).
 specification, the closing of a call specification, linking and adequacy, claims about stored
 programs with their guard, and the library of the calls over the formula layer.
 
-### `ProgramLogic/WeakestPre/` (10 files, 2853 lines)
+### `ProgramLogic/WeakestPre/` (10 files, 2854 lines)
 
 *common.* The weakest precondition, over an abstract registry and any decoder, against any call
 specification, the closing of a call specification, linking, adequacy, and the total weakest
@@ -206,7 +206,7 @@ precondition.
 | `CallSpec.lean` | 241 | ★ Call specifications (`CallSpec`): the operations a program uses without implementing them, with the empty one and unions. A step of the weakest precondition may be a call in an evaluation context (`CallSpec.call`), and a licence is a `CallSpec.family`. |
 | `Step.lean` | 357 | ★ One step against a call specification, of the program or a call (`wpStep`), and the up-to closure of bind, weakening and a masked update (`wpClo`). The closure is independent of the call specification and weakly compatible with the step (`wpClo_wcompatible`). |
 | `WeakestPre.lean` | 431 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
-| `Simulation.lean` | 233 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
+| `Simulation.lean` | 234 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
 | `Call.lean` | 136 | ★ Closing a call specification (`CallSpec.pwp_close`): if each of its calls takes one step against the ambient one into the weakest precondition against both, that weakest precondition holds against the ambient alone. That step is the guard. |
 | `Link.lean` | 321 | Linking with a library the client does not see (`CallSpec.pwp_link`): its call specification is closed, its handles framed and its invariant names added to every mask. The side condition is that the ambient calls keep the handles (`CallSpec.Frames`). |
 | `Adequacy.lean` | 271 | Adequacy for any language: the weakest preconditions of a thread pool (`wptp`) are kept by its steps. From an initial premise, in a model with a registry, no reachable thread is stuck and the main thread's value satisfies its postcondition (`pwp_adequacy`). |
