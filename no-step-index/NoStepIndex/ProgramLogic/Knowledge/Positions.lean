@@ -20,14 +20,14 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 namespace Claims
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
 /-! ## Plain weakest preconditions -/
 
-variable {A} {S : NSet Nm} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
+variable {A} {S : NSet Ce} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
 
 /-- A plain weakest precondition is valid: one step against `J` is taken before the licence is used,
 the guard. -/
@@ -45,7 +45,7 @@ variable (A) in
 over `(S₀, d)` gives the known claim if `(S, A.dec G)` extends `(S₀, d)` at every generated
 knowledge `G` (`hw`), at a smaller mask (`hE`) and a stronger postcondition (`hpost`). A claim
 proved over a lower library is known in this one. -/
-theorem known_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
+theorem known_of_fupdLe {S₀ : NSet Ce} {E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
     (hw : ∀ G, A.Generated S J G → FUpdLe S₀ d S (A.dec G))
     (hE : E ⊆ A.mask c)
     (hpost : ∀ G, A.Generated S J G → ∀ v, Φ v ⊢ A.post G c v) :
