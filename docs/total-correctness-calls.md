@@ -82,7 +82,9 @@ here. `def twp β d J E e Φ := Lattice.lfp (wpStep β d J) (E, e, Φ)`. Rules, 
 - Calls: `call_twp` and `CallSpec.twp_call_le (h : J' ≤ J) : J'.spec (twpConf β d J) E e Φ ⊢ …`.
 - `twp_mono_callSpec` (by `lfp_mono`, with no monotonicity premise), `twp_bind` (`wpStep_bind`),
   `twp_weaken` (`wpStep_weaken`), `twp_strong_mono` and `twp_gwp`.
-- `fits_twp` with `hJ : J.PreservesFits b`.
+- `fits_twp`, as `fits_pwp`: under `.rank b`, at a decoder that fits below `b`, it fits at every
+  rank `m` from `b` up, above the rank zero, with `hJ : J.PreservesFits m` (`fits_twpJ` in the
+  proof file).
 - *Correction to the guess:* `twp_atomic` takes the inner weakest precondition at `∅`, as
   `gwp_atomic` does, because `twp β d J` is not a fixed point of `wpPre`:
   `fupd β d E₁ E₂ (twp β d ∅ E₂ e fun v => fupd β d E₂ E₁ (Φ v)) ⊢ twp β d J E₁ e Φ`.
