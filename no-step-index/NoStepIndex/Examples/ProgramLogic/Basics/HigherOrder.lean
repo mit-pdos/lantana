@@ -171,7 +171,7 @@ theorem client_closed (b : I) :
 /-- From the empty heap no thread of the client of `twice` is ever stuck, and if the main thread
 returns, it returns `#5`: the client closed under the top. -/
 theorem client_safe : Adequate (client twice) default (fun v => v = hl_val(#5)) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (client_closed 0)
+  pwp_adequacy_nativeOnly (β := (⊤ : Bound Ordinal.{0})) (client_closed 0)
 
 end Basics.HigherOrder
 end NoStepIndex

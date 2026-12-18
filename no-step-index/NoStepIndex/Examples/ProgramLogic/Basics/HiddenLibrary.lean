@@ -201,7 +201,7 @@ theorem main_closed :
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
 returns a natural number: the program closed under the top (`pwp_adequacy_nativeOnly`). -/
 theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly main_closed
+  pwp_adequacy_nativeOnly (β := ⊤) main_closed
 
 end Basics.HiddenLibrary
 end NoStepIndex

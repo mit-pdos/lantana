@@ -123,7 +123,8 @@ end Spec
 returns a natural number: the program at the world with native labels only, under the top
 (`pwp_adequacy_nativeOnly`). -/
 theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly (counter_spec NSet.predInfinite_univ NSet.predInfinite_univ)
+  pwp_adequacy_nativeOnly (β := ⊤)
+    (counter_spec NSet.predInfinite_univ NSet.predInfinite_univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex

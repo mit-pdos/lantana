@@ -25,7 +25,7 @@ open Modules.Application Modules.Facade Modules.Mailbox
 the main thread is `#37`: the operations under the top, which contains every rank. -/
 theorem application_safe :
     Adequate (application init put run) default (fun v => v = hl_val(#37)) :=
-  pwp_adequacy_heap
+  pwp_adequacy_heap (β := ⊤)
     (application_wp start (packageJobs send pump counter adapter) poll)
 
 end Modules.MailboxLink

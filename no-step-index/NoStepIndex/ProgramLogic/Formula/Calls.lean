@@ -15,9 +15,8 @@ call claims at a knowledge `G`: they are a family of claims of `ProgramLogic/Kno
 valid at `G` when it is valid in that family under the bound of the level (`callsValidity`,
 `Theory.valid_call`). Where it is installed (`Calls`), a theory has a weakest precondition at a
 knowledge and at what is known (`Theory.wpAt`, `Theory.wp`), under the bound of its level, at a
-mask. It holds under every larger bound (`pwp_mono_bound`,
-`ProgramLogic/WeakestPre/Simulation.lean`), the top included, where adequacy applies to it at the
-full mask `NSet.univ` with no ambient call. The call part of what is known is consistent for the
+mask. Adequacy applies to it as it is, at the full mask `NSet.univ` with no ambient call, and it
+holds under every larger bound (`pwp_mono_bound`, `ProgramLogic/WeakestPre/Simulation.lean`). The call part of what is known is consistent for the
 family frozen at it (`Theory.callsClaims_consistent`), so a known call runs as a plain weakest
 precondition against the ambient call specification alone, and no second knowledge is
 constructed. See `docs/two-foundations.md` §5.
