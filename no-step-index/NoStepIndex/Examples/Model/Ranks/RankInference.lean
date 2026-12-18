@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.Examples.Model.Ranks.Naturals
+public import NoStepIndex.Examples.Model.Ranks.Omega
 public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Rank inference
@@ -33,16 +34,7 @@ example (b : B) (x : GF (Carrier B GF 2)) :
   inferInstance
 
 /-- Nested connectives, modalities and binders; the bound variable occurs in the body but not in
-its rank. -/
-example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 0))
-    (q : Carrier B GF 4) :
-    ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.point 2 (x n))) -∗
-          |==> (lift 4 q ∧ <pers> Pred.ownM (World.point 0 (y n))) ∨ ▷ False)) :
-      IProp Nat B GF) r :=
-  ⟨_, inferInstance⟩
-
-/-- The rank found is `4`: the maxima of numerals are computed. -/
+its rank. The rank found is `4`: the maxima of numerals are computed. -/
 example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 0))
     (q : Carrier B GF 4) :
     HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
@@ -149,25 +141,16 @@ open Ordinals Ordinals.Ordinal
 variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)} [UCMRA B] [∀ X, UCMRA (GF X)]
 
 /-- The same composite proposition at the ordinals, with ghost state at the limit rank `ω` and a
-lift from `ω + 1`. -/
-example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF ω))
-    (q : Carrier B GF (succ ω)) :
-    ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.point 2 (x n))) -∗
-          |==> (lift (succ ω) q ∧ <pers> Pred.ownM (World.point ω (y n))) ∨ ▷ False)) :
-      IProp Ordinal.{0} B GF) r :=
-  ⟨_, inferInstance⟩
-
-/-- The rank found is `max (Rank.succ 2) (succ ω)`; it is stored at `succ ω` by the order
-laws. -/
+lift from `ω + 1`. The rank found is `max (Rank.succ 2) (succ ω)`; it is stored at `succ ω` by the
+order laws. -/
 example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF ω))
     (q : Carrier B GF (succ ω)) :
     Fits (succ ω) (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.point 2 (x n))) -∗
           |==> (lift (succ ω) q ∧ <pers> Pred.ownM (World.point ω (y n))) ∨ ▷ False)) :
       IProp Ordinal.{0} B GF) :=
-  HasRank.fits_of_le (Std.max_le_iff.2
-    ⟨Rank.succ_le_of_lt (Std.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)), Std.le_refl _⟩)
+  HasRank.fits_of_le
+    (Std.max_le_iff.2 ⟨Rank.succ_le_of_lt (Ranks.Omega.ofNat_lt_succ_omega 2), Std.le_refl _⟩)
 
 /-- Higher-order quantification at a limit rank. -/
 example : ∃ r, HasRank (iprop(∀ q : Carrier B GF ω, lift ω q -∗ |==> lift ω q) :
@@ -194,10 +177,10 @@ example : True := by
     fun _ => ⟨_, inferInstance⟩
   trivial
 
-/-- The one manual instance: every flag fits at `ω`. -/
+/-- The one manual instance: every flag fits at `ω` (`Ranks.Omega.hasRank_exists`). -/
 scoped instance hasRank_exists_flag (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :
     HasRank (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ω :=
-  ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
+  Ranks.Omega.hasRank_exists
 
 /-- Used under an existential, with the rank found automatically: it is exactly `ω`. -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :

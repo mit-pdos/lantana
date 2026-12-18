@@ -160,7 +160,7 @@ of one type need named projections.
 | `b ≼ₒ a → ownOf c a ⊢ ownOf c b`, and so under a name | `ownOf_mono`, `ownNamed_mono` |
 | `UpdateV a P → ownOf c a ⊢ \|==> ∃ a', ⌜P a'⌝ ∧ ownOf c a'` | `ownOf_updateV` |
 | `(∀ γ, ✓ f γ) → ⊢ \|==> ∃ γ, ownNamed c γ (f γ)`: the element may depend on the fresh name | `ownNamed_alloc` |
-| ownership in the base fits at every rank | `fits_ownBaseIn`, `fits_ownBaseNamed` |
+| ownership in the base fits at every rank | `fits_ownBase`, `fits_ownBaseIn`, `fits_ownBaseNamed` |
 | `s < r → Fits r (ownIn s a)`, and `✓ a → ¬ a ≼ₒ unit → ¬ Fits r (ownIn r a)` | `fits_ownIn`, `not_fits_ownIn` |
 | `s < r → Fits r (own s γ a)`, and `✓ a → ¬ Fits r (own r γ a)` | `fits_own`, `not_fits_own` |
 
@@ -177,7 +177,7 @@ label has a stratified interpretation and stores nothing, not even `True`
 |---|---|---|---|
 | `NativeOnly` | a carrier predicate, the native label | exactly what fits at it (`storable_nativeOnlyInterp_iff`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
-| a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
+| a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.CellU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
 
 **Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name `γ`
@@ -274,7 +274,8 @@ rank depends on a bound variable, for a proposition defined by `def` (an instanc
 for an invariant at a label and a saved proposition, whose rank is an argument (`invAt N r x`,
 `savedProp D r γ P`), for a mask not built as above (a local `MaskBelow`), and for a decoder that
 fits below `b` only at some knowledges (a local `DecBelow`). The tests are
-`Examples/Model/Ranks/RankInference.lean` and `Examples/ProgramLogic/Basics/Nested.lean`.
+`Examples/Model/Ranks/RankInference.lean`, `Examples/Model/Inv/Tower.lean` and
+`Examples/ProgramLogic/Basics/Nested.lean`.
 
 ### What it cannot do
 
@@ -680,7 +681,7 @@ so two claims whose postconditions read alike are two claims. The connectives st
 known is consistent and not a fixed point (§3), so a connective read through the knowledge would
 not satisfy its own law, where a node satisfies it at every knowledge. A library that wants
 knowledge indexed by a whole formula adds a fragment of asks with one child
-(`Formula.ThirdParty.holds`, below).
+(`Formula.TruthLibrary.truth`, below).
 
 **A level** (`Level`, at a rank `r`) gives the node signature its meaning: an *algebra* for each
 slot of `S`, and how the formulas of the other ranks are read (`rest`), a native leaf as its
@@ -968,63 +969,63 @@ masks are read in order (`Formula.UpdateLimit.known_down_run`).
 A library of claims is written once, over every signature pair, every level and every theory
 where it is installed, and it changes nothing in the shared syntax, reading, knowledge or other
 libraries. Its author writes six things. The worked case is a third party's library
-(`Examples/Model/Formula/ThirdParty.lean`): the claims that a formula holds, whose validity is
-the reading of the formula, so that a known claim that `p` holds gives `p` at what is known.
+(`Examples/Model/Formula/TruthLibrary.lean`): the claims that a formula is true, whose validity is
+the reading of the formula, so that a known claim that `p` is true gives `p` at what is known.
 
 ```lean
-inductive HoldsOp : Type x where
-  | holds
+inductive TruthOp : Type x where
+  | truth
 
-abbrev holds : Fragment.{x} := ⟨HoldsOp, fun _ _ => PUnit⟩
+abbrev truth : Fragment.{x} := ⟨TruthOp, fun _ _ => PUnit⟩
 
-def holdsValidity (L : Level S A B GF r) : Validity L holds where
+def truthValidity (L : Level S A B GF r) : Validity L truth where
   valid _ G a := L.eval G (a.kids ⟨⟩)
 
-theorem holdsValidity_preservesFits (L : Level S A B GF r) (ι : Local holds → Cl) :
-    (holdsValidity L).PreservesFits ι :=
+theorem truthValidity_preservesFits (L : Level S A B GF r) (ι : Local truth → Cl) :
+    (truthValidity L).PreservesFits ι :=
   fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
 
-class Holds {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] : Prop where
-  installed : ValidityIn T (holdsValidity L)
+class Truth {L : Level S A B GF r} (T : Theory L) [FragmentIn truth A] : Prop where
+  installed : ValidityIn T (truthValidity L)
 
-attribute [instance] Holds.installed
+attribute [instance] Truth.installed
 
-abbrev holdsClaim {L : Level S A B GF r} (p : Code L) : Local holds := ⟨.holds, fun _ => p.form⟩
+abbrev truthClaim {L : Level S A B GF r} (p : Code L) : Local truth := ⟨.truth, fun _ => p.form⟩
 
-abbrev holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
-  Code.ofClaim (holdsClaim p)
+abbrev truthCode {L : Level S A B GF r} [FragmentIn truth A] (p : Code L) : Code L :=
+  Code.ofClaim (truthClaim p)
 
-theorem holds_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
-    R ⊢ T.known (holdsClaim p) := ..
-theorem holds_elim (p : Code L) : T.known (holdsClaim p) ⊢ p.pred T.known := ..
+theorem truth_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
+    R ⊢ T.known (truthClaim p) := ..
+theorem truth_elim (p : Code L) : T.known (truthClaim p) ⊢ p.pred T.known := ..
 ```
 
-1. *A fragment of asks* (`Formula.ThirdParty.holds`): an operation type and the positions of its
+1. *A fragment of asks* (`Formula.TruthLibrary.truth`): an operation type and the positions of its
    children. The operation is a type of its own, so that the fragments of two libraries of the
    same shape are distinct and instance search tells them apart; its data are in the universe of
    the carrier.
-2. *A validity* (`Formula.ThirdParty.holdsValidity`): the validity of a local claim at a
+2. *A validity* (`Formula.TruthLibrary.truthValidity`): the validity of a local claim at a
    knowledge `G`, given the injection. It may read the children at `G` (`L.eval G`), use the
    decoder at `G` (`L.dec G`), take a mask map or an ambient call specification as parameters,
    and name its own claims through the injection, as the calls do for their licence.
 3. *A proof that the validity preserves fitting*
-   (`Formula.ThirdParty.holdsValidity_preservesFits`): at a knowledge that fits at `succ r` the
+   (`Formula.TruthLibrary.truthValidity_preservesFits`): at a knowledge that fits at `succ r` the
    validity fits there, for every injection, from `Level.fits_eval` and the fitting of what the
    validity builds.
-4. *An installation class* (`Formula.ThirdParty.Holds`): a class of `Prop` over the membership of
+4. *An installation class* (`Formula.TruthLibrary.Truth`): a class of `Prop` over the membership of
    the fragment, whose field is the installation of the validity, with the instance attribute on
    the field. The parameters of a validity that the theory determines are output parameters of
    its class (`Updates T masks`, `Calls T masks J`), so a rule finds them from the theory.
-5. *The local claim of codes and its ask* (`Formula.ThirdParty.holdsClaim`,
-   `Formula.ThirdParty.holdsCode`): the local claim keeps the formulas of the codes, and its ask,
+5. *The local claim of codes and its ask* (`Formula.TruthLibrary.truthClaim`,
+   `Formula.TruthLibrary.truthCode`): the local claim keeps the formulas of the codes, and its ask,
    by `Code.ofClaim` through the coercion, means the knowledge at the injected claim. The ask
    takes the membership of the fragment only (`FragmentIn`): an installation class there would
    name a theory that nothing determines.
 6. *Its rules*, from the local rules of an installed validity (above) and the reading of the
    codes: an introduction at every generated knowledge (`Theory.known_inject_intro`;
-   `Formula.ThirdParty.holds_intro`) and an elimination at what is known
-   (`Theory.known_inject_elim`; `Formula.ThirdParty.holds_elim`), stated at the known local
-   claim of codes, `T.known ↑(holdsClaim p)`, with the meanings of the codes. A library also
+   `Formula.TruthLibrary.truth_intro`) and an elimination at what is known
+   (`Theory.known_inject_elim`; `Formula.TruthLibrary.truth_elim`), stated at the known local
+   claim of codes, `T.known ↑(truthClaim p)`, with the meanings of the codes. A library also
    gives its dispatch law as a lemma (`Theory.valid_storedUpdate`, `Theory.valid_call`), so that
    no client unfolds its validity.
 
@@ -1032,8 +1033,9 @@ A definition of a code takes `FragmentIn`, and a theorem takes the installation 
 same membership. A lemma proved over every theory where a library is installed holds at every
 theory that installs it: a stored update whose postcondition is a stored update runs both in
 turn (`Formula.ThirdParty.storedUpdate_seq`), at the theory of the stored updates alone and at
-the theory of the stored updates with the claims that hold, where the claims of the two
-libraries nest in both directions.
+the theory of the stored updates with the claims that a formula is true
+(`Examples/Model/Formula/ThirdParty.lean`), where the claims of the two libraries nest in both
+directions.
 
 **What a world writes.** The final program chooses the slots of its asks and installs one
 validity at each. The worked case is the HeapLang world with the calls and the stored updates
@@ -1169,7 +1171,7 @@ What a library owes for each kind of extension:
 | a contract by recursion | a recursion that returns codes, as `Code.bigSepL` | nothing; its equations hold by `rfl` |
 | the handle of an invariant | `Code.inv`, where the world installs `Handles` | the meaning of the child, to allocate the invariant |
 | an operation of its own | a fragment of nodes, its algebra and `Code.node` (`Formula.Code.and`) | that the algebra fits at `succ r` when the meanings of the children do; a rule of replacement (`Moves`) for its algebra, if its code is to be replaced |
-| a kind of claim of its own | a fragment of asks, its validity, its local claim of codes and `Code.ofClaim` (`Formula.ThirdParty.holdsCode`) | that the validity preserves fitting; its introduction and elimination rules (above) |
+| a kind of claim of its own | a fragment of asks, its validity, its local claim of codes and `Code.ofClaim` (`Formula.TruthLibrary.truthCode`) | that the validity preserves fitting; its introduction and elimination rules (above) |
 
 *What is not automated.* No tactic turns a proposition into a code: a contract is written with
 the constructors. A native leaf needs a proof that its proposition fits (`HasRank.fits`, where

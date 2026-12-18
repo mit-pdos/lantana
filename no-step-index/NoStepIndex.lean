@@ -12,6 +12,7 @@ public import NoStepIndex.Examples.Model.Limits.FloorHandle
 -- Invariants: opening, using and closing, one and two nested, over any registry; the registry on
 -- a flat world
 public import NoStepIndex.Examples.Model.Inv.Opening
+public import NoStepIndex.Examples.Model.Inv.Tower
 public import NoStepIndex.Examples.Model.Inv.Flat
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
@@ -28,10 +29,12 @@ public import NoStepIndex.Examples.Model.Ghost.Saved
 public import NoStepIndex.Examples.Model.Ghost.OneShot
 -- Ranks: the naturals as ranks, rank inference
 public import NoStepIndex.Examples.Model.Ranks.Naturals
+public import NoStepIndex.Examples.Model.Ranks.Omega
 public import NoStepIndex.Examples.Model.Ranks.RankInference
 -- Formula: the formula layer at small worlds with no program: two toy validities, the stored
 -- updates alone and their limit, a third party's library of claims beside them, and no rewriting
 -- under a handle
+public import NoStepIndex.Examples.Model.Formula.TruthLibrary
 public import NoStepIndex.Examples.Model.Formula.SmallWorlds
 public import NoStepIndex.Examples.Model.Formula.UpdateWorld
 public import NoStepIndex.Examples.Model.Formula.UpdateLimit

@@ -25,6 +25,11 @@ open Iris Iris.BI Iris.ProofMode ORA Pred
 
 universe u v
 
+/-- The even names, a namespace with a name outside every finite list. -/
+theorem infinite_even : PredInfinite fun i : Nat => i % 2 = 0 := fun l => by
+  obtain ⟨i, -, hi⟩ := PredInfinite.true (l.map (· / 2))
+  exact ⟨2 * i, by omega, fun h => hi (List.mem_map.2 ⟨2 * i, h, by omega⟩)⟩
+
 /-! ## The world of invariants -/
 
 /-- The world over the ghost state of invariants alone is a base and, at every rank, a cell of
@@ -38,7 +43,7 @@ example (U : Type → Type) : InvIn (Over U RegF) U := inferInstance
 /-! ## Two components: invariants and saved propositions -/
 
 /-- The ghost state of a world with invariants and saved propositions, with native labels only. -/
-abbrev TwoGF : Type → Type := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
+abbrev TwoGF : Type u → Type u := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
 
 /-- The propositions of that world: ranks `Nat` and the base `Unit`. -/
 abbrev TwoProp : Type := IProp Nat Unit TwoGF
@@ -53,26 +58,6 @@ example : GhostIn (GNamed (Over NativeOnly SavedF)) TwoGF := inferInstance
 example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF)) U :=
   inferInstance
 
-/-- A saved proposition of rank `0`. -/
-example : ⊢ (|==> ∃ γ, savedProp nativeOnlyInterp 0 γ iprop(⌜1 = 1⌝) : TwoProp) :=
-  savedProp_alloc (storable_of_fits (fits_pure 0 _))
-
-/-- Agreement of saved propositions is equality, with no later. -/
-example (γ : GName) (P Q : TwoProp) :
-    savedProp nativeOnlyInterp 0 γ P ∗ savedProp nativeOnlyInterp 0 γ Q ⊢ ⌜P = Q⌝ :=
-  savedProp_agree
-
-/-- Ghost state of rank `1` holds a saved proposition of rank `0` and gives it back exactly. -/
-example (γ : GName) (P : TwoProp) :
-    nativeOnlyInterp 1 (repr 1 (savedProp nativeOnlyInterp 0 γ P)) =
-      savedProp nativeOnlyInterp 0 γ P :=
-  ReadsNative.read_repr (D := nativeOnlyInterp) (fits_savedProp Nat.zero_lt_one)
-
-/-- A saved proposition of rank `1` that holds a saved proposition of rank `0`. -/
-example (γ : GName) (P : TwoProp) :
-    ⊢ (|==> ∃ γ', savedProp nativeOnlyInterp 1 γ' (savedProp nativeOnlyInterp 0 γ P) : TwoProp) :=
-  savedProp_alloc (storable_of_fits (fits_savedProp Nat.zero_lt_one))
-
 /-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1`, open and close
 the invariant, and read off through adequacy that its name is an even name of rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
@@ -81,9 +66,9 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : TwoProp))
     with ⟨%γ, #Hs⟩
-  imod invP_alloc (N := fun i => i % 2 = 0)
+  imod invP_alloc
     (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
-    Ranks.Naturals.infinite_even (nspace_subset_below (by decide)) $$ [] with #Hinv
+    infinite_even (nspace_subset_below (by decide)) $$ [] with #Hinv
   · iexact Hs
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
@@ -121,10 +106,9 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
     with ⟨%γ, #Hs⟩
-  imod savedPred_alloc (D := nativeOnlyInterp) (r := 0)
-    (Φ := fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp))
+  imod savedPred_alloc (D := nativeOnlyInterp)
     (fun _ => storable_of_fits (fits_pure 0 _)) with ⟨%δ, #Hp⟩
-  imod invP_alloc (N := fun _ => True)
+  imod invP_alloc
     (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
       savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
     PredInfinite.true (nspace_subset_below (by decide)) $$ [] with #Hinv
@@ -190,10 +174,10 @@ example : ∃ k : IName Nat, k.1 = 0 := by
   refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolInterp)) (b := ()) trivial
     ?_
   iintro _
-  imod invAt_alloc (N := fun i => i % 2 = 0) (r := 0) (.inr true) Ranks.Naturals.infinite_even
+  imod invAt_alloc (r := 0) (.inr true) infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
-  imod invP_alloc (N := fun _ => True) (P := (iprop(⌜1 = 1⌝) : SumProp))
+  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp))
     PredInfinite.true (nspace_subset_below (by decide)) $$ [] with #Hp
   · ipureintro; rfl
   imod invAt_acc (.inr true) (nspace_subset_below (by decide))
@@ -225,7 +209,7 @@ example : ∃ k : IName Nat, k.1 = 0 := by
     (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
   imodintro
   iexists dec (WithNative.extend (savedInterp γ))
-  imod invAt_alloc (N := fun _ => True) (r := 0) (.inr true) PredInfinite.true
+  imod invAt_alloc (r := 0) (.inr true) PredInfinite.true
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, savedInterp]; iexact Hs
   imod invAt_acc (.inr true) (nspace_subset_below (by decide))

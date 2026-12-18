@@ -12,14 +12,10 @@ where every claim is `True` is generated, and there the stored update of `False`
 would be a masked update to `False` from nothing, which `fupd_soundness` refutes
 (`not_storedUpdate_elim_generated`).
 
-The masks of a stored update are read in order, and a test fails if one is swapped or dropped. Of
-two masks read as `E' ⊆ E`, the stored update `up E' E` of `True` goes from `E'` to `E`, and
-`down E' E` goes from `E` to `E'` with a postcondition that asks `up E' E`. The enabled tokens of
-`E ∖ E'` give the known `up E' E`, which joins them to the mask (`ownE_known_up`); `emp` gives the
-known `down E' E`, which splits them off the mask and gives the known `up E' E` in their place
-(`known_down`); at what is known the two run in turn, from `E` to `E'` and back to `E`
-(`known_down_run`), by the two laws of the tokens of a difference of masks (`fupd_ownE_diff`,
-`ownE_diff_fupd`). -/
+The masks of a stored update are read in order, and a test fails if one is swapped or dropped:
+for `E' ⊆ E`, a stored update that joins the tokens of `E ∖ E'` to the mask (`up E' E`) and one
+that splits them off (`down E' E`) are known, from the tokens and from `emp`, and at what is known
+they run in turn, from `E` to `E'` and back to `E` (`known_down_run`). -/
 
 @[expose] public noncomputable section
 
@@ -50,7 +46,7 @@ theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M)
   fun h => by
   have h' := h _ T.generated_true
   rw [hE] at h'
-  exact fupd_soundness (b := unit) unit_valid (true_intro.trans h')
+  exact fupd_soundness unit_valid (true_intro.trans h')
 
 /-! ## Unequal masks -/
 

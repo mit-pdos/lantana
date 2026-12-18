@@ -30,7 +30,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
 | A callback stored in a cell, proved and run | a call claim of codes (`Code.callClaim`) in the code of the cell (`Code.call`), known from a program proof (`Theory.known_of_plain`, `Theory.known_intro_pure_step`, `Theory.known_cofix_pure_step`), the cell allocated with its own handle (`Code.handle_alloc_self`), the claim run (`Theory.known_wp`) and adequacy (`pwp_adequacy_heap`): `Examples/ProgramLogic/Formula/Factorial.lean`, the shortest complete client (items 1 and 3) |
 | A finite list or tree of contracts | a code by structural recursion (`Formula.CellList.cells`) |
 | Another connective, or another operation that the language lacks | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), installed in the signature, codes by `Code.node`, the rules of `Moves` that the proof uses (item 2) |
-| Another kind of claim, which knowledge answers | a library of claims: a fragment of asks, its local claims and codes by `Code.ofClaim`, a validity with the proof that it preserves fitting, an installation class and the rules of the library (`Formula.ThirdParty.Holds`, item 2) |
+| Another kind of claim, which knowledge answers | a library of claims: a fragment of asks, its local claims and codes by `Code.ofClaim`, a validity with the proof that it preserves fitting, an installation class and the rules of the library (`Formula.TruthLibrary.Truth`, item 2) |
 | A masked update stored for later | a stored update (`Code.storedUpdate`), known from the update at every generated knowledge (`Theory.storedUpdate_intro`) and run at what is known (`Theory.storedUpdate_elim`; `Formula.UpdateWorld.allocCell_run`) |
 | A callback that reuses its own invariant | a claim, proved at every generated knowledge (`Claims.known_cofix_pure_step`; on codes, `Theory.known_cofix_pure_step`) |
 | A stored program that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
@@ -63,17 +63,17 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    of a library of claims (`Calls`, `Updates`) let the rules of the library find its slot and its
    validity. `Examples/ProgramLogic/Formula/Link.lean` adds a third party's fragment of nodes
    (`Formula.Link.Conjunction`), and `Examples/Model/Formula/ThirdParty.lean` a third party's
-   library of claims beside the stored updates (`Formula.ThirdParty.Holds`). A library of claims
-   is a fragment of asks, the local claim of a family of codes and its code by `Code.ofClaim`
-   (`Formula.ThirdParty.holdsClaim`, `Formula.ThirdParty.holdsCode`), a validity with the proof
-   that it preserves fitting (`Validity.PreservesFits`), an installation class, a `Prop` class
-   over the membership of its fragment (`[FragmentIn F A]`) whose one field installs the validity,
-   and its rules, proved once from the local rules of an installed validity
-   (`Theory.known_inject_intro`, `Theory.known_inject_cofix_map`, `Theory.known_inject_elim`) at
-   every theory where it is installed. A fragment installed at two slots of a signature gives
-   formulas with equal readings and different codes, and a handle observes the code, so its
-   membership (`FragmentIn`) may be given explicitly, and libraries that share a handle use the
-   same one.
+   library of claims (`Examples/Model/Formula/TruthLibrary.lean`, `Formula.TruthLibrary.Truth`)
+   beside the stored updates. A library of claims is a fragment of asks, the local claim of a
+   family of codes and its code by `Code.ofClaim` (`Formula.TruthLibrary.truthClaim`,
+   `Formula.TruthLibrary.truthCode`), a validity with the proof that it preserves fitting
+   (`Validity.PreservesFits`), an installation class, a `Prop` class over the membership of its
+   fragment (`[FragmentIn F A]`) whose one field installs the validity, and its rules, proved once
+   from the local rules of an installed validity (`Theory.known_inject_intro`,
+   `Theory.known_inject_cofix_map`, `Theory.known_inject_elim`) at every theory where it is
+   installed. A fragment installed at two slots of a signature gives formulas with equal readings
+   and different codes, and a handle observes the code, so its membership (`FragmentIn`) may be
+   given explicitly, and libraries that share a handle use the same one.
 3. **A world in a few lines.** A level from the algebras of its nodes (`Level.ground`,
    `Formula.World.level` in `Examples/ProgramLogic/Formula/World.lean`) reads the formulas of the
    ranks it does not otherwise read by `defaultRest`: a native leaf as its lift, an ask and a node
@@ -148,7 +148,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    (`Knowledge.StoredTask.cellInv`), and so does a label `a` of `U'` in `WithNative U'`, as
    `invAt N r (.inr a)`. `imod invP_acc … with ⟨HP, Hclose⟩`
    opens an invariant, and the masked update is in the proof mode (`Model/Inv/FUpd.lean`).
-   `Examples/ProgramLogic/Basics/Nested.lean`; over any registry,
+   `Examples/Model/Inv/Tower.lean`; over any registry,
    `Examples/Model/Inv/Opening.lean`. At a label that depends on the fresh name (`inv_alloc_dep`,
    `invAt_alloc_dep`) the body may store an update at the mask without that name
    (`Basics.HeapLangBasic.stored_update_run`). Pure facts under masked updates combine by cases

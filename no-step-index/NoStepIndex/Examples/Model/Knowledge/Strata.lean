@@ -31,13 +31,13 @@ def valid : (r : Bool) → (∀ s, Below s r → Nat → Prop) → (Nat → Prop
   | true, lower, G => fun n => lower false ⟨rfl, rfl⟩ n ∧ ¬G (n + 1)
 
 /-- The knowledge of the two strata, with the generated knowledges admissible. -/
-abbrev G : (r : Bool) → Nat → Prop :=
+abbrev Known : (r : Bool) → Nat → Prop :=
   knownStrat below_wf (fun r lower => Generated (valid r lower)) valid
 
-theorem upper_eq : G true = known (valid true fun s _ => G s) :=
+theorem upper_eq : Known true = known (valid true fun s _ => Known s) :=
   (knownStrat_eq true).trans knownAmong_generated
 
-theorem upper_zero {n : Nat} (h : G true n) : n = 0 :=
+theorem upper_zero {n : Nat} (h : Known true n) : n = 0 :=
   set_le_iff.mp (knownStrat_generated_consistent false) n
     (set_le_iff.mp (knownStrat_generated_consistent true) n h).1
 

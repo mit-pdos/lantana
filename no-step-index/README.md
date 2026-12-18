@@ -121,13 +121,13 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
   `Examples/Model/`: the limits of a logic with no step index, of a decoder fixed in advance and
   of the floor of a handle, the foundations in the model, ghost state and families of labels,
-  invariants over any registry and the registry on a flat world (`Inv/Flat.lean`), knowledge
-  along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`) and rank inference,
-  and the formula layer at small worlds: the stored updates and a third party's library of claims
-  beside them (`Formula/`).
-  `Examples/ProgramLogic/`: `Basics/`
-  (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return, a
-  higher-order call specification, a library the client does not see),
+  invariants over any registry and in the tower, the registry on a flat world (`Inv/Flat.lean`),
+  knowledge along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`), the limit
+  rank ω of the ordinals and rank inference, and the formula layer at small worlds: the stored
+  updates and a third party's library of claims beside them (`Formula/`).
+  `Examples/ProgramLogic/`: `Basics/` (HeapLang, a weakest precondition inside an invariant, a
+  limit rank, the shape of a back edge right after a return, a higher-order call specification, a
+  library the client does not see),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
   `Knowledge/` (claims about stored programs, with no formula language: against an
   ambient call specification, a lower library taken into the family above it, parts that call

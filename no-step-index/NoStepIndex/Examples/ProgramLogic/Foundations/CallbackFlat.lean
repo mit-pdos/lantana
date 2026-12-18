@@ -44,7 +44,7 @@ theorem flat_adequacy {e : Exp} {d : Loc → WProp}
 at a knowledge `G` is the body of the cell at `G`. -/
 abbrev cells : Layout WProp Nat Loc where
   domain := NSet.univ
-  ns := NSet.univ
+  nspace := NSet.univ
   label := id
   dec G := Layout.body G
 
