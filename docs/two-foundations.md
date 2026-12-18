@@ -4,7 +4,7 @@
 from the package.*
 
 The prototype is a higher-order concurrent separation logic with invariants, higher-order ghost
-state and a program logic, built **with no step index and no later modality**: the later that
+state and a program logic, built with no step index and no later modality: the later that
 the `BI` interface asks for is `True` (§6). It rests on two ideas that do not depend on each
 other.
 
@@ -89,7 +89,7 @@ def Fits (r : I) (P : IProp I B GF) : Prop :=
 
 `P` *fits at* `r` when it cannot tell apart two worlds that agree below `r`. The propositions
 that fit at `r` are exactly what ghost state of rank `r` can hold (`fits_iff_exists_lift`,
-`lift_repr`). So storage is **exact**: what is read back is the proposition that was stored,
+`lift_repr`). So storage is *exact*: what is read back is the proposition that was stored,
 itself, with no later. Fitting is closed under the connectives, the basic update and the big
 separating conjunctions (`Fits.sep`, `Fits.wand`, `Fits.forall`, `Fits.bupd`, …), and it is
 monotone in the rank (`Fits.mono`).
@@ -290,14 +290,14 @@ does not fit at the rank of its native body (`not_fits_invAt`).
 **The idea.** Call a guess at the meaning of all the stored claims a *knowledge*. Write the
 specification as a function `V` on knowledges: `V G` is what is *valid* when the stored claims
 are read by `G`. We would like `G = V G`. Do not solve it. Keep the claims that are justified
-**whatever the knowledge turns out to be**, among the knowledges that `V` itself can produce.
+whatever the knowledge turns out to be, among the knowledges that `V` itself can produce.
 
 This is order theory. It needs no rank, no logic and no program.
 
 ### The main concepts
 
 All of it is in `Model/Knowledge/Knowledge.lean`. Take a complete lattice `L` of
-knowledges (in the logic, the families `C → PROP` over a type `C` of *claims*) and **any** map
+knowledges (in the logic, the families `C → PROP` over a type `C` of *claims*) and any map
 `V : L → L`. No law is assumed of `V`.
 
 ```lean
@@ -476,7 +476,7 @@ gives. A residual `J` that runs a continuation at a mask without `T` does not ke
 invariant through its specification alone (`Knowledge.HiddenLibrary.main_safe`).
 
 A callback that stores itself in a cell and runs the previous occupant, which may be itself, is
-proved **once**, with no rank anywhere, against an interface
+proved once, with no rank anywhere, against an interface
 (`Foundations.Callback.Layout.Realizes`, `Examples/ProgramLogic/Foundations/Callback.lean`).
 Apart from the supply of invariant names, the interface asks one thing: at every generated
 knowledge, the decoder reads the label of a cell as its body. On a world with no ranks at all
@@ -513,8 +513,8 @@ The bridge is one theorem (`Model/Combined/KnownFits.lean`).
 
 The proof is the induction rule of §3: fitting is preserved by meets, and by `V` by hypothesis.
 
-Take `b = succ r`. Then `known V` is a legitimate meaning for the labels of rank `r`, **while `V`
-speaks of the ghost state of rank `r`**, the invariants of rank `r` that hold those labels
+Take `b = succ r`. Then `known V` is a legitimate meaning for the labels of rank `r`, while `V`
+speaks of the ghost state of rank `r`, the invariants of rank `r` that hold those labels
 included. This is a proposition stored at the rank that it refers to: impredicativity, obtained
 where it is asked for and nowhere else. No later is involved. The label decodes to `known V`, and
 `known V` unfolds by elimination.

@@ -1,7 +1,7 @@
 # NoStepIndex: a separation logic with no step index
 
 A higher-order concurrent separation logic with invariants, higher-order ghost state and a
-program logic, built **with no step index and no later modality**, in Lean 4. It rests on two
+program logic, built with no step index and no later modality, in Lean 4. It rests on two
 foundations that do not depend on each other, stratification and consistent knowledge, which
 meet in one theorem; above their combination, an open formula language, to which libraries add
 ways of building an assertion and kinds of claims, holds the contracts that libraries verified

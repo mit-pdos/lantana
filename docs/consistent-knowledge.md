@@ -47,16 +47,16 @@ mechanized in the package `no-step-index/`.
 
 ## 1. Order theory
 
-Throughout, $(L,\le)$ is a complete lattice, whose elements are called **knowledges**, and
+Throughout, $(L,\le)$ is a complete lattice, whose elements are called *knowledges*, and
 $V : L \to L$ is an arbitrary map: no law is assumed of it. Read $x \le y$ as "$y$ knows at least
-what $x$ knows" and $V(y)$ as "what is **valid** when the knowledge is $y$". In the application $L$
+what $x$ knows" and $V(y)$ as "what is *valid* when the knowledge is $y$". In the application $L$
 is a lattice of families of propositions indexed by *claims*, $y(c)$ is what the holder of the claim
 $c$ holds, and $V(y)(c)$ says that the claim $c$ is justified when the stored claims are read by
 $y$.
 
 ### 1.1 Consistency is not enough
 
-A knowledge $x$ is **consistent** if
+A knowledge $x$ is *consistent* if
 
 $$
 x \le V(x) ,
@@ -80,9 +80,9 @@ claims cannot go on to establish more.
 ### 1.2 What is known
 
 Let $\mathcal G$ be the least subset of $L$ that is closed under $V$ and under arbitrary meets: the
-knowledges **generated** by $V$. It contains $\top$ (the empty meet), $V(\top)$, $V(V(\top))$, their
+knowledges *generated* by $V$. It contains $\top$ (the empty meet), $V(\top)$, $V(V(\top))$, their
 meets, and so on through the ordinals. A claim is proved against the generated knowledges, and
-**what is known** is their meet:
+*what is known* is their meet:
 
 $$
 \mathsf{known} \;=\; \bigwedge \mathcal G .
@@ -142,14 +142,14 @@ validity that preserves fitting at a rank, it is enough that they agree at the k
 ### 1.3 Knowledge at a cut
 
 What is known is taken at the cut $\top$: a proof of a claim must hold at every generated knowledge,
-$\top$ included, at which everything is known. Take instead a knowledge $u$, the **cut**: knowledge
+$\top$ included, at which everything is known. Take instead a knowledge $u$, the *cut*: knowledge
 is read below $u$, and only what is below $u$ is valid. The validity at the cut $u$ is
 
 $$
 V_u(y) \;=\; V(y \wedge u) \wedge u ,
 $$
 
-and **what is known at the cut** $u$, written $\mathsf{known}_u$, is what is known for $V_u$: the
+and *what is known at the cut* $u$, written $\mathsf{known}_u$, is what is known for $V_u$: the
 meet of the knowledges that $V_u$ generates. These are the *knowledges generated at the cut* $u$. No
 law is asked of $V$, and none of $u$.
 
@@ -177,7 +177,7 @@ $\mathsf{known}_x \le x$ by (1). Conversely, if $y \ge x$ then $y \wedge x = x$,
 so $x \le \mathsf{known}_x$ by (2). (4) $y \wedge \top = y$. (5) is (1) and antisymmetry.
 $\qquad\blacksquare$
 
-A sixth rule, **storage**, is where knowledge meets the stratified model, and it is in §2.1: what is
+A sixth rule, *storage*, is where knowledge meets the stratified model, and it is in §2.1: what is
 known at a cut that fits at a rank can be stored at that rank.
 
 *Knowledges combine at one cut and not across cuts.* At one cut, knowledges that are justified
@@ -201,21 +201,21 @@ of admissible knowledges in place of the generated one, and shows that $\mathsf{
 greatest robust knowledge for the generated class and that no other class that $V$ and meets
 preserve knows more.
 
-Fix a set $A \subseteq L$ of **admissible** knowledges (it may be all of $L$). A knowledge $x$ is
-**robust** if it is valid at every admissible knowledge above it:
+Fix a set $A \subseteq L$ of *admissible* knowledges (it may be all of $L$). A knowledge $x$ is
+*robust* if it is valid at every admissible knowledge above it:
 
 $$
 \forall y \in A.\quad x \le y \;\Longrightarrow\; x \le V(y) .
 $$
 
-The justification of a robust knowledge does not depend on what else is known. The **robust form**
+The justification of a robust knowledge does not depend on what else is known. The *robust form*
 of $V$ is
 
 $$
 \hat V(x) \;=\; \bigwedge\ \{\, V(y) \mid y \in A,\ x \le y \,\} ,
 $$
 
-and **what is known among** $A$, written $\mathsf{known}_A$, is the greatest fixed point of
+and *what is known among* $A$, written $\mathsf{known}_A$, is the greatest fixed point of
 $\hat V$. With every knowledge admissible it is written $\mathsf{known}_L$.
 
 **Theorem 3 (robust knowledge).** For every map $V$ and every set $A$:
@@ -263,7 +263,7 @@ the knowledge it is proved against except that it contains what is known; this i
 relation transition systems. With the generated class, a proof also knows everything that $V$ and
 meets preserve, and no side condition remains: this is the derivability of Nola, whose model is
 literally $\mathcal G$ and $\bigwedge \mathcal G$ (§3). Optimality says that the second choice loses
-nothing against any class in between. **The rest of this note uses the generated class**: what is
+nothing against any class in between. The rest of this note uses the generated class: what is
 known is $\mathsf{known}$ of §1.2, which is defined with no robust form, and the properties that a
 model wants of a knowledge (in Part 2: that it fits at a rank) are obtained by the induction of
 Theorem 1(5) and are not part of the definition.
@@ -286,7 +286,7 @@ variance or a measure is a library on the core (Theorem 1(7), §1.5, §1.6).
 
 ### 1.5 The monotone regime
 
-The monotone regime says what knowledge at a cut is for a monotone validity. A cut $u$ is **closed**
+The monotone regime says what knowledge at a cut is for a monotone validity. A cut $u$ is *closed*
 when $V(u) \le u$.
 
 **Proposition 4 (the monotone regime).** Let $V$ be monotone.
@@ -327,7 +327,7 @@ Theorem 2(2)), and a claim of $G$ that the proof finds does not unfold, because 
 what is known and the proof is not at what is known. Since $\top$ is generated, the proof must in
 particular hold where every claim is $\top$, and there a claim found gives nothing. There are two
 ways to let a proof of a claim use the claims of the knowledge that it is proved against. A
-**measure** is order theory, and it belongs to the model. A **guard** is a step of a program, and it
+*measure* is order theory, and it belongs to the model. A *guard* is a step of a program, and it
 is what the program logic adds.
 
 **A measure.** Let $\prec$ be a well-founded order on the claims and $V$ a validity, any map:
@@ -355,7 +355,7 @@ known.
 **A guard.** Let $L'$ be a second complete lattice, of *families of configurations*, and let a plain
 weakest precondition be a greatest fixed point $\nu F_0$ of a monotone step $F_0 : L' \to L'$. A
 weakest precondition *relative to* a knowledge $x$ has, besides the plain steps, the moves that $x$
-**licenses**: for the knowledge of §2.2 the move "run the program of a claim that you hold". It is
+*licenses*: for the knowledge of §2.2 the move "run the program of a claim that you hold". It is
 the greatest fixed point of a larger monotone step $F_x \ge F_{0}$ (in general both depend on $x$,
 since the knowledge also fixes what the stored propositions mean). Validity is defined through the
 relative weakest precondition: $V(x) = \mathrm{val}_x(\nu F_x)$, where $\mathrm{val}_x(W)$ is the
@@ -395,7 +395,7 @@ precondition across a translation of programs.
 
 The content of Theorem 6 is in its two hypotheses. The licence law is a property of the program
 logic (a licensed move under an evaluation context is replaced by the plain step of the claim,
-followed by the context; §2.2). The plain step in $\mathrm{val}$ is the **guard**. Without it
+followed by the context; §2.2). The plain step in $\mathrm{val}$ is the *guard*. Without it
 validity would be $x \mapsto$ "the claims whose program is in $\nu F_x$", and every knowledge of
 claims about programs that are not values would be consistent, since a claim that one holds is run
 by its own licence. (A claim about a value with a false postcondition is not.) In the program logic
@@ -410,8 +410,8 @@ cell, and then calls it, has a consistent knowledge and does not terminate (Land
 licence is then replaced by the hypothesis of the measured validity, and the guard by the measure
 (Theorem 5).
 
-The two theorems are the two halves of one statement: **the guard is the coinductive closing, and a
-measure is the inductive closing**. The order constrains which stored programs the program of a
+The two theorems are the two halves of one statement: the guard is the coinductive closing, and a
+measure is the inductive closing. The order constrains which stored programs the program of a
 claim *runs*. It does not constrain what the claim mentions, opens or stores: that is still governed
 by the knowledge. The two are in different parts. A measure needs no step; it is a library of the
 model. A guard is a step; Theorem 6 is in the core of the program logic, with the weakest
@@ -423,7 +423,7 @@ The setting is the prototype of `no-step-index/` (its `README.md`; paths below a
 `no-step-index/NoStepIndex/`): a separation logic whose later modality is trivial, with invariants
 over a *stratified* world, or over a world with no ranks (§2.3). World satisfaction, masked updates
 $\mathsf{fupd}_{S,d}$ and the weakest precondition $\mathsf{pwp}_{S,d}\,J\ldots$ are parameterized
-by a domain $S$ of invariant names, a **decoder** $d$ from the labels of invariants to propositions,
+by a domain $S$ of invariant names, a *decoder* $d$ from the labels of invariants to propositions,
 and a *call specification* $J$ of the operations that the program uses without implementing them.
 One step of the weakest precondition against $J$, $\mathsf{wpStep}_{S,d}\,J\,W$, is a masked update
 followed by a step of the program into the family $W$ or a call of $J$ in an evaluation context
@@ -473,7 +473,7 @@ parameter. The knowledges that fit at $b$ are closed under meets. So, for any va
 knowledges that fit at $b$ to knowledges that fit at $b$, every generated knowledge fits at $b$ by
 the induction of Theorem 1(5), and what is known is one of them (`fits_generated`, `fits_known`).
 The same holds at a cut that fits at $b$, since the meet of two knowledges that fit fits
-(`fits_knownAt`). This is the sixth rule of the theory, **storage**. At $b = \mathrm{succ}\ r$, what
+(`fits_knownAt`). This is the sixth rule of the theory, storage. At $b = \mathrm{succ}\ r$, what
 is known is the meaning of a label of rank $r$, while its validity speaks of the ghost state of rank
 $r$. More generally, let a label of rank $r$, of any family, mean a body that reads the knowledge
 and that fits at $\mathrm{succ}\ r$ when the knowledge does. The body at what is known is then
@@ -533,7 +533,7 @@ The weakest precondition of the program logic is a greatest fixed point of a mon
 to coinduction hypotheses and a call specification. What the program logic adds is the guard, and
 claims about stored programs are where it is used.
 
-*The decoder of a knowledge.* Fix a type $C$ of **claims**. The claim $c$ is about an expression
+*The decoder of a knowledge.* Fix a type $C$ of *claims*. The claim $c$ is about an expression
 $e_c$, a mask $E_c$ and a postcondition. A knowledge is a family $G : C \to \mathit{Prop}$; $G(c)$
 is what a holder of $c$ holds. The decoder is a function $d_G$ of the knowledge: the body of an
 invariant mentions $G(c)$ where it would mention the weakest precondition of $e_c$. For a fixed $G$
@@ -542,7 +542,7 @@ nothing is circular.
 *The licence.* "Run a claim" is a call specification: from $G(c)$, the token of the claim, the
 expression $e_c$ returns values that satisfy the postcondition of $c$. The stored programs may also
 call operations that the knowledge does not implement, an operation of the environment or a library
-linked later. They form the **ambient** call specification $J$, fixed with the claims; with
+linked later. They form the *ambient* call specification $J$, fixed with the claims; with
 $J = \emptyset$ the stored programs are closed. The weakest precondition relative to $G$ is
 $\mathsf{pwp}_{S,d_G}$ against the licence joined with the ambient specification,
 $\mathsf{licence}_G \cup J$.
@@ -840,7 +840,7 @@ knowledge, a validity, a way to obtain a consistent knowledge, and a closing.
 | call specification (`CallSpec`) | operations that the program uses without implementing them | the specification of each call | monotone | a hypothesis of the proof | an implementation whose calls each take a step (`CallSpec.pwp_close`); a closed program is against the empty one |
 | invariants | the registry of names and labels, growing at run time | world satisfaction | — | allocation | adequacy, from the empty registry |
 | native storage | none: the rank | | only lower ranks | recursion on the rank, exact | none |
-| **claims** | a family $C \to \mathit{Prop}$ | one step against the ambient specification into the weakest precondition over the decoder at the knowledge, against its licence and the ambient specification | mixed | what is known (§1.2), the inclusion only | Theorem 6 (the guard): the closing of its licence; or a measure (Theorem 5) |
+| claims | a family $C \to \mathit{Prop}$ | one step against the ambient specification into the weakest precondition over the decoder at the knowledge, against its licence and the ambient specification | mixed | what is known (§1.2), the inclusion only | Theorem 6 (the guard): the closing of its licence; or a measure (Theorem 5) |
 
 The first row is the greatest fixed point of a monotone step, the weakest precondition itself. The
 second is used by the rule of a call (`CallSpec.gwp_call_le`) and closed by an implementation: a
