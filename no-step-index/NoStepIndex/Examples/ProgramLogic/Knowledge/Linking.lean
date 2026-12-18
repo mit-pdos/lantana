@@ -91,7 +91,7 @@ theorem upper_twice {S' : NSet Nm} (hS : S ⊆ S') (f : Val) (n : Int) :
 
 theorem upper_above (f : Val) (n : Int) :
     (upper d E f).known S ∅ (.twice n) ⊢ (upper d E f).known S ∅ (.above n) :=
-  emp_sep.2.trans <| Claims.known_consequence (R := emp) rfl (fun _ _ => trivial)
+  emp_sep.2.trans <| Claims.known_consequence (R := emp) rfl (NSet.subset_univ _)
     fun _ _ v => by
       iintro ⟨-, %hv⟩
       imodintro

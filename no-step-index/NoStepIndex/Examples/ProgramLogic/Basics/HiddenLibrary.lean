@@ -170,17 +170,16 @@ counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
     ⊢ (pwp NSet.univ (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
-  have hu : ∀ E : NSet (IName Ordinal.{0}), E ⊆ NSet.univ := fun _ _ _ => trivial
   unfold main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod invP_alloc (P := counterBody l) (E := NSet.univ) NSet.predInfinite_univ
-    (hu _) $$ [Hl] with #HI
+    (NSet.subset_univ _) $$ [Hl] with #HI
   · iexists 0
     iexact Hl
-  iapply (gwp_mono_domain (hu _)).trans (gwp_mask_mono (hu _))
+  iapply (gwp_mono_domain (NSet.subset_univ _)).trans (gwp_mask_mono (NSet.subset_univ _))
   iapply CallSpec.pwp_link (S := clientNames) (E := clientNames) CallSpec.Frames.empty
     fun E e Q hE => counter_step union_subset_right hE l _ e Q
   isplitr

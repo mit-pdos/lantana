@@ -127,7 +127,7 @@ theorem fits_defaultHandle : Fits 1 defaultHandle := by
 
 theorem not_fits_weakenedHandle : ¬Fits 1 weakenedHandle := by
   unfold weakenedHandle
-  exact not_fits_invAt ⟨0, trivial⟩
+  exact not_fits_invAt ⟨0, NSet.mem_univ 0⟩
 
 /-- A local bound changes the invariant that a handle denotes: `invP N P` is the invariant at
 the rank that `HasRank` finds for `P`, an upper bound. -/

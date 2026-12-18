@@ -53,7 +53,7 @@ theorem realizes : cells.Realizes where
   subset := subset_refl
   fresh _ xs :=
     let ⟨k, _, hk⟩ := PredInfinite.true xs
-    ⟨k, ⟨trivial, trivial, trivial⟩, hk⟩
+    ⟨k, ⟨NSet.mem_univ k, NSet.mem_univ k, trivial⟩, hk⟩
   read _ _ _ := rfl
 
 /-- From the empty heap no thread of `demo` gets stuck. The second call of the callback loops. -/

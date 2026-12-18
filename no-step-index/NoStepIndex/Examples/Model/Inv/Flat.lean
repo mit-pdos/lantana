@@ -20,7 +20,7 @@ what the decoder reads from a label, and no decoder reads every proposition of i
 
 namespace NoStepIndex
 namespace Inv.Flat
-open Iris Iris.BI ORA Pred
+open Iris Iris.BI ORA Pred Iris.Std.LawfulSet
 open ORA (core pcore unit)
 
 universe u v
@@ -102,7 +102,7 @@ theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatW
     change ✓ ((Cells.pend S ∅ : Cells K) i • (Cells.en S : Cells K) i)
     rw [Cells.pend_apply, Cells.en_apply]
     by_cases hS : i ∈ S
-    · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]
+    · rw [ite_eq_left ⟨hS, mem_empty⟩, ite_eq_left hS]
       exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]
       exact unit_valid

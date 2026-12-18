@@ -21,7 +21,7 @@ proposition stored at `r` cannot assume the handle of the invariant that stores 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Registry
+open Iris Iris.BI ORA Registry Iris.Std.LawfulSet
 
 universe u v
 
@@ -45,7 +45,7 @@ theorem nspace_subset_below (h : r < b) : nspace r N ⊆ below b :=
   fun k hk => show k.1 < b from hk.1 ▸ h
 
 theorem nspace_subset_diff_below (h₁ : b ≤ r) (h₂ : r < b') : nspace r N ⊆ below b' \ below b :=
-  fun k hk => ⟨nspace_subset_below h₂ k hk,
+  fun k hk => mem_diff.2 ⟨nspace_subset_below h₂ k hk,
     fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ show k.1 < b from h)⟩
 
 theorem nspace_not_subset_below (hN : ∃ i, i ∈ N) (h : b ≤ r) : ¬nspace r N ⊆ below b :=

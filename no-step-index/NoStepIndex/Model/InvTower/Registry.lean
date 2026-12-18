@@ -298,7 +298,8 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
   refine ⟨hb, fun r i => ?_⟩
   rw [DiscreteFun.op_apply, pendAt, enAt, Cells.pend_apply, Cells.en_apply]
   by_cases hS : i ∈ localAt S r
-  · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
+  · rw [ite_eq_left ⟨hS, fun h => mem_empty (mem_localAt.1 h)⟩, ite_eq_left hS]
+    exact Cell.fresh_op_en_valid
   · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
 
 theorem initial_ownBase {b : B} {S : NSet (IName I)} (hb : ✓ b) :
