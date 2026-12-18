@@ -76,28 +76,28 @@ inductive Job where
   /-- The pump on the queue `q`. -/
   | pump (q : Val)
   /-- The counter on the queue `q` and the cell `l`. -/
-  | inc (q : Val) (l : Loc)
+  | counter (q : Val) (l : Loc)
   /-- The adapter of the cell `l`, which holds the function of the job `j`. -/
-  | wrap (l : Loc) (j : Job)
+  | adapter (l : Loc) (j : Job)
 
 /-- The function of a job. -/
 def func : Job → Val
   | .pump _ => twice run
-  | .inc _ _ => repeatInc put
-  | .wrap _ _ => through
+  | .counter _ _ => repeatInc put
+  | .adapter _ _ => through
 
 /-- The argument of a job. -/
 def arg : Job → Val
   | .pump q => q
-  | .inc q l => counterArg q l
-  | .wrap l j => adapterArg l (arg j)
+  | .counter q l => counterArg q l
+  | .adapter l j => adapterArg l (arg j)
 
 /-- What a job owns: the handle of its queue; and the cell of a counter, or the cell of an
 adapter with what the inner job owns. -/
 def capture : Job → WProp
   | .pump q => iprop(□ isQueue q)
-  | .inc q l => iprop(□ isQueue q ∗ ∃ n : Int, l ↦ hl_val(#n))
-  | .wrap l j => iprop(l ↦ func j ∗ capture j)
+  | .counter q l => iprop(□ isQueue q ∗ ∃ n : Int, l ↦ hl_val(#n))
+  | .adapter l j => iprop(l ↦ func j ∗ capture j)
 
 /-- The tasks: `f a` is the call of a job, with what the job owns. -/
 abbrev isTask (f a : Val) : WProp := iprop(∃ j : Job, ⌜f = func j ∧ a = arg j⌝ ∗ capture j)
@@ -118,9 +118,9 @@ theorem fits_isQueue (q : Val) : Fits 1 (isQueue q) :=
 theorem fits_capture (j : Job) : Fits 1 (capture j) := by
   induction j with
   | pump q => exact (fits_isQueue q).intuitionistically
-  | inc q l =>
+  | counter q l =>
     exact (fits_isQueue q).intuitionistically.sep (Fits.exists fun _ => fits_pointsTo 1 _ _)
-  | wrap l j ih => exact (fits_pointsTo 1 _ _).sep ih
+  | adapter l j ih => exact (fits_pointsTo 1 _ _).sep ih
 
 theorem fits_isTask (f a : Val) : Fits 1 (isTask f a) :=
   Fits.exists fun j => (fits_pure 1 _).sep (fits_capture j)
@@ -146,18 +146,18 @@ theorem pump : Pump isQueue isTask run where
 theorem counter : Counter isQueue isTask put where
   ready q l := by
     iintro Hl
-    iexists Job.inc q l
+    iexists Job.counter q l
     isplitr
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [capture]; iexact Hl
 
-/-- The adapter makes a task: the job `wrap l j`, around the job `j` of the task that it
+/-- The adapter makes a task: the job `adapter l j`, around the job `j` of the task that it
 wraps. -/
 theorem adapter : Adapter isTask where
   wrap l f a := by
     iintro ⟨Hl, %j, %h, Hj⟩
     rcases h with ⟨rfl,rfl⟩
-    iexists Job.wrap l j
+    iexists Job.adapter l j
     isplitr
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [capture]; iframe
@@ -233,7 +233,7 @@ theorem invoke (g : Conf WProp (IName Nat) Exp Val → WProp)
     · iapply useRun q $$ Hq
     iintro %v -
     iapply useRun q $$ Hq
-  | inc q l =>
+  | counter q l =>
     rw [capture, func, arg]
     iintro ⟨#Hq,%n,Hl⟩
     hl_rec
@@ -257,7 +257,7 @@ theorem invoke (g : Conf WProp (IName Nat) Exp Val → WProp)
       · iexact Hq
       · iexists (n+1); iexact Hl
     · itrivial
-  | wrap l j ih =>
+  | adapter l j ih =>
     rw [capture,func,arg]
     iintro ⟨Hl,Hj⟩
     hl_rec

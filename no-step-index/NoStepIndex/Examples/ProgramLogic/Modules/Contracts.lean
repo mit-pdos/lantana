@@ -105,11 +105,11 @@ structure Adapter (T : TaskPred PROP) : Prop where
 cells and names the jobs that it wants. No task predicate occurs. -/
 structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
   /-- Put the counter of the cell `l`, which holds `#0`, into the queue `q`. -/
-  scheduleCounter (q : Val) (l : Loc) (Φ : Val → PROP) :
+  schedule_counter (q : Val) (l : Loc) (Φ : Val → PROP) :
     iprop(□ H q ∗ l ↦ hl_val(#0) ∗ Φ hl_val(#())) ⊢
       W hl(v(&put) v(&q) v((&(repeatInc put), &(counterArg q l)))) Φ
   /-- Put the pump of `q`, behind the adapter of the cell `l`, into the queue `q`. -/
-  schedulePump (q : Val) (l : Loc) (Φ : Val → PROP) :
+  schedule_pump (q : Val) (l : Loc) (Φ : Val → PROP) :
     iprop(□ H q ∗ l ↦ twice run ∗ Φ hl_val(#())) ⊢
       W hl(v(&put) v(&q) v((&through, &(adapterArg l q)))) Φ
 

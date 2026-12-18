@@ -53,14 +53,14 @@ theorem application_wp (start : Start (plain S d J) H init)
   iintro %l' Hl'
   hl_pures
   iapply pwp_seq
-  iapply jobs.scheduleCounter q l
+  iapply jobs.schedule_counter q l
   isplitl []
   · iexact Hq
   isplitl [Hl]
   · iexact Hl
   hl_pures
   iapply pwp_seq
-  iapply jobs.schedulePump q l'
+  iapply jobs.schedule_pump q l'
   isplitl []
   · iexact Hq
   isplitl [Hl']
