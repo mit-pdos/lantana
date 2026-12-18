@@ -64,8 +64,7 @@ theorem same_tasks : (cells (B := B) (Rank.zero : I)).isTask = floored.isTask :=
   have e : (cells Rank.zero).tasks.dec G = (floored (B := B)).tasks.dec G :=
     congrArg (fun D => dec (WithNative.extend D)) (flooredInterp_eq_cellInterp G h).symm
   funext c
-  unfold Claims.valid
-  rw [e]
+  rw [Claims.valid_eq, Claims.valid_eq, e]
   rfl
 
 /-- The interpretation with no floor is stratified at the tasks: the tasks fit at
