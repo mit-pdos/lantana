@@ -18,9 +18,12 @@ by default). The notation is scoped: `open scoped Sig` (or `open Sig`) gives it.
 | `WP e @ E {{ v, Q }}`, `WP e {{ v, Q }}` | `S.wp E e (fun v => Q)`, at `⊤` |
 | `WP e @ G ; E {{ v, Q }}` | `S.wpAt G E e (fun v => Q)` |
 | `WP[r, g] e @ G ; E {{ … }}` | `S.gwpAt G r g E e …` (`S.known` if `G` is not written) |
+| `WP[plain] e @ G ; E {{ … }}`, `WP[plain] e {{ … }}` | `S.theory.wpAt G E e …`, `S.theory.wp …` |
 | `WP e @ E [{ v, Q }]`, `WP e @ G ; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
 | `inv N P` | `S.inv N code(P)`; in a code, the code of that handle |
 | `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
+| `known({{ p }} e @ E {{ v, q }})` | `S.known (S.tripleClaim E e p fun v => q)` |
+| `known([{ p }] e @ E [{ v, q }] at n)` | `S.known (S.totalTripleClaim E e n p fun v => q)` |
 | `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
 | `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
 | `known(\|={E₁,E₂}=> p)` | `S.known (S.storedUpdateClaim E₁ E₂ p)` |
@@ -28,11 +31,26 @@ by default). The notation is scoped: `open scoped Sig` (or `open Sig`) gives it.
 
 The mask is `⊤` when it is not written; the knowledge is written `@ G ; E`, Iris-Lean's spelling,
 the one its formatter prints and its whitespace linter accepts. The weakest precondition at `G`
-is against the calls at `G`, which no form writes (`HeapLang/Sig/Basic.lean`). In a code
-(`S.Code` expected), `known(c)` is the code of the claim, `Code.ofClaim c`, which means `G c` at
-the knowledge `G`, and `inv N p` the code of the invariant, `Code.inv p ↑N`, which means the
-invariant `inv N p`: the notation is the one way to write the invariant and its code, the
+is against the calls at `G`, which no form writes (`HeapLang/Sig/Basic.lean`). In a claim, the
+precondition `p` and the postcondition `q` are codes, read as `code(p)` and `code(q)`
+(`Model/Formula/Notation.lean`); a claim has no `RET`, a triple has one, and the claim with no
+precondition is written as the weakest precondition it gives, `WP e {{ v, q }}`.
+
+In a code (`S.Code` expected), `known(c)` is the code of the claim, `Code.ofClaim c`, which means
+`G c` at the knowledge `G`, and `inv N p` the code of the invariant, `Code.inv p ↑N`, which means
+the invariant `inv N p`: the notation is the one way to write the invariant and its code, the
 namespace first.
+
+## The plain weakest precondition
+
+The plain weakest precondition, `WP[plain] e @ G ; E {{ Φ }}`, is against no call: the weakest
+precondition of the theory of the signature (`S.theory.wpAt G`), which runs no claim. It is the
+goal inside an invariant opened around an atomic expression (`iinv`, `imod` of an invariant's
+masked update), and the rules and tactics of the heap apply to it as to every weakest
+precondition. A triple does not apply there: its conclusion is a weakest precondition against the
+calls at its knowledge, and a call does not run across the change of mask of an opened invariant
+(`gwp_atomic`, `ProgramLogic/WeakestPre/WeakestPre.lean`), since the run of a claim is a step of
+its program, which is not atomic.
 
 ## The signature
 
@@ -53,8 +71,8 @@ proposition of the level of that code, so that `↑(body l)` and `↑iprop(…)`
 not found).
 
 ## Main statements
-The syntax, and the elaborators `Sig.elabSigHole`, `Sig.elabCodeOrProp`, `Sig.elabCoeCode`,
-`Sig.elabInvOrCode`, `Sig.elabKnownClaim`. -/
+The syntax, and the elaborators `Sig.elabSigHole`, `Sig.elabCoeCode`, `Sig.elabInvOrCode`,
+`Sig.elabKnownClaim`. -/
 
 @[expose] public section
 
@@ -117,10 +135,7 @@ def elabSigHole : TermElab := fun stx _ => do
   registerSyntheticMVar ref check.mvarId! (.postponed (← saveContext))
   return S
 
-/-! ## A code or a proposition -/
-
-/-- A code, or a proposition taken as its native code: `code% P`. -/
-syntax (name := codeOrProp) "code% " term:max : term
+/-! ## Codes -/
 
 /-- The level `L` of an expected type `Code L`, up to reducible definitions (`S.Code`). -/
 def codeLevel? (ty : Expr) : MetaM (Option Expr) := do
@@ -133,22 +148,6 @@ def elabNativeCode (P : Syntax) (L : Expr) (ety : Expr) : TermElabM Expr := do
   let Lstx ← exprToSyntax L
   let stx ← `(Formula.Code.ofProp (L := $Lstx) iprop($(⟨P⟩)))
   elabTermEnsuringType stx ety
-
-/-- `code% P` at an expected code: `P` as a code if it elaborates as one, and otherwise as a
-proposition of the level of the code, whose native code it takes. -/
-@[term_elab codeOrProp]
-def elabCodeOrProp : TermElab := fun stx ety? => do
-  tryPostponeIfNoneOrMVar ety?
-  let P := stx[1]
-  let some ety := ety? | throwError "code%: the expected type is not known"
-  let some L ← codeLevel? ety | return ← elabTermEnsuringType P ety
-  if (← instantiateMVars L).hasExprMVar then tryPostpone
-  let s ← saveState
-  try
-    withoutErrToSorry <| withSynthesize <| elabTermEnsuringType P ety
-  catch _ =>
-    s.restore
-    elabNativeCode P L ety
 
 /-- The coercion `↑P` at an expected code: `P` as a proposition of the level of the code, then
 its native code. At any other expected type, Lean's coercion. -/
@@ -188,6 +187,15 @@ scoped syntax "known[" term "](" term ")" : term
 /-- A total call claim of the measure `n`, inside `known(…)`: `n` is a term, `at μ a` with no
 parentheses. -/
 scoped syntax "WP " Iris.wpExpr ppSpace wpPostcond " at " term : term
+/-- A triple claim, inside `known(…)`: `{{ p }} e @ E {{ v, q }}`, the precondition `p` and the
+postcondition `q` read as codes. A triple has `RET`, a triple claim has none. -/
+scoped syntax texanPrecond ppSpace Iris.wpExpr ppSpace wpPostcond : term
+/-- A total triple claim of the measure `n`, inside `known(…)`: `[{ p }] e @ E [{ v, q }] at n`. -/
+scoped syntax totalTexanPrecond ppSpace Iris.wpExpr ppSpace wpPostcond " at " term : term
+
+/-- The plain weakest precondition, against no call and with no hypothesis of coinduction, at the
+knowledge `G` (`S.known` if it is not written): it runs no claim. -/
+scoped syntax "WP[" &"plain" "] " Iris.wpExpr ppSpace wpPostcond : term
 
 /-! ## Updates -/
 
@@ -237,6 +245,14 @@ scoped macro_rules
       Lean.Macro.throwError "a total weakest precondition has no hypothesis of coinduction"
     let G ← match G? with | some G => pure G | none => ``(Sig.known _)
     ``(Sig.gwpAt sig% $G $r $g $E $e $Φ)
+  | `(WP[plain] $x:wpExpr $post:wpPostcond) => do
+    let (e, G?, E) ← parseWpArgs x
+    let (Φ, total) ← Iris.parseWpPostcond post
+    if total then
+      Lean.Macro.throwError "the plain weakest precondition is partial: `{{ … }}`"
+    match G? with
+    | none => ``(Formula.Theory.wp (Sig.theory sig%) $E $e $Φ)
+    | some G => ``(Formula.Theory.wpAt (Sig.theory sig%) $G $E $e $Φ)
 
 /-! ## Triples -/
 
@@ -287,19 +303,31 @@ scoped macro_rules
 /-! ## Claims -/
 
 open Lean in
-/-- The postcondition of a claim, a family of codes: `fun v => code% q`. -/
+/-- The postcondition of a claim, a family of codes: `fun v => code(q)`. -/
 meta def parseClaimPost : TSyntax `wpPostcond → MacroM (Term × Bool)
-  | `(wpPostcond| {{ $v:ident, $q }}) => return (← ``(fun $v => code% $q), false)
+  | `(wpPostcond| {{ $v:ident, $q }}) => return (← ``(fun $v => code($q)), false)
   | `(wpPostcond| {{ $p:term }}) => return (p, false)
-  | `(wpPostcond| [{ $v:ident, $q }]) => return (← ``(fun $v => code% $q), true)
+  | `(wpPostcond| [{ $v:ident, $q }]) => return (← ``(fun $v => code($q)), true)
   | `(wpPostcond| [{ $p:term }]) => return (p, true)
   | _ => Macro.throwUnsupported
 
 open Lean in
-/-- The claim that `known(t)` names: a call claim, a total call claim, a stored update, or the
-claim `t` itself. -/
+/-- The claim that `known(t)` names: a triple claim, a total triple claim, a call claim, a total
+call claim, a stored update, or the claim `t` itself. -/
 meta def parseClaim (t : Term) : MacroM Term := do
   match t with
+  | `({{ $p }} $x:wpExpr $post:wpPostcond) => do
+    let (e, G?, E) ← parseWpArgs x
+    if G?.isSome then Macro.throwError "a claim has no knowledge: `known[G](…)`"
+    let (q, total) ← parseClaimPost post
+    if total then Macro.throwError "a total triple claim is written `[{ p }] e [{ v, q }] at n`"
+    ``(Sig.tripleClaim sig% $E $e code($p) $q)
+  | `([{ $p }] $x:wpExpr $post:wpPostcond at $n) => do
+    let (e, G?, E) ← parseWpArgs x
+    if G?.isSome then Macro.throwError "a claim has no knowledge: `known[G](…)`"
+    let (q, total) ← parseClaimPost post
+    unless total do Macro.throwError "a total triple claim is written `[{ p }] e [{ v, q }] at n`"
+    ``(Sig.totalTripleClaim sig% $E $e $n code($p) $q)
   | `(WP $x:wpExpr $post:wpPostcond at $n) => do
     let (e, G?, E) ← parseWpArgs x
     if G?.isSome then Macro.throwError "a claim has no knowledge: `known[G](…)`"
@@ -312,14 +340,21 @@ meta def parseClaim (t : Term) : MacroM Term := do
     let (p, total) ← parseClaimPost post
     if total then Macro.throwError "a total call claim has a measure: `… [{ … }] at n`"
     ``(Sig.callClaim sig% $E $e $p)
-  | `(|={$E₁,$E₂}=> $p) => ``(Sig.storedUpdateClaim sig% $E₁ $E₂ (code% $p))
-  | `(|={$E}=> $p) => ``(Sig.storedUpdateClaim sig% $E $E (code% $p))
+  | `(|={$E₁,$E₂}=> $p) => ``(Sig.storedUpdateClaim sig% $E₁ $E₂ code($p))
+  | `(|={$E}=> $p) => ``(Sig.storedUpdateClaim sig% $E $E code($p))
   | _ => return t
 
 /-- What is known of a claim, or its code. -/
 syntax (name := knownClaim) "known_claim% " term:max : term
 /-- What a knowledge holds of a claim. -/
 syntax (name := knownAtClaim) "known_at% " term:max term:max : term
+
+scoped macro_rules
+  | `({{ $_ }} $_:wpExpr $_:wpPostcond) =>
+    Lean.Macro.throwError "a triple claim is written in `known(…)` or `known[G](…)`; a triple has \
+      `RET`: `{{ P }} e {{ v, RET v; Q }}`"
+  | `([{ $_ }] $_:wpExpr $_:wpPostcond at $_) =>
+    Lean.Macro.throwError "a total triple claim is written in `known(…)` or `known[G](…)`"
 
 scoped macro_rules
   | `(known($t)) => do ``(known_claim% $(← parseClaim t))

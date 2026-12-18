@@ -7,10 +7,10 @@ public import NoStepIndex.Lib.Token
 
 Iris-Lean's spin lock (`Iris.HeapLang.Lib.SpinLock`) at a signature `S` whose base has the tokens
 of `Lib/Token.lean`: `acquire` tries the compare and exchange of the cell of the lock until it
-finds the cell free. The lock protects a code `R`. The body of its invariant, `lockInv γ l R`, is
-the code of "the cell `l` holds `true`, or it holds `false` with the token `locked γ` and `R`",
-and the handle `isLock γ lk R` is that invariant, in the namespace `spinLockN`, for the cell of
-`lk`.
+finds the cell free. The lock protects a code `R`. The body of its invariant is the code written
+as the proposition it means, `lockInv γ l R := code(l ↦ #true ∨ l ↦ #false ∗ locked γ ∗ R)`, an
+abbreviation, so that what it means is found from the meaning of `R`; the handle `isLock γ lk R`
+is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`.
 
 The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
 meaning of `R`; the loop of `acquire` is proved by the coinduction of the weakest precondition
@@ -27,7 +27,6 @@ namespace HeapLang.SpinLock
 open Iris Iris.BI Iris.ProofMode
 open Iris.HeapLang (Loc Val)
 open HeapLangNotation
-open Formula
 open scoped Sig
 
 /-- Make a lock: a free cell. -/
@@ -58,14 +57,8 @@ instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
 
 /-- The body of the invariant of the lock of the cell `l`, which protects `R`: the cell holds
 `true`, or it holds `false` with the token and `R`. -/
-def lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
-  Code.or ↑(l ↦ hl_val(#true)) (Code.sep ↑(l ↦ hl_val(#false)) (Code.sep ↑(locked γ) R))
-
-/-- The body means Iris-Lean's `lockInv`, with the meaning of `R`. -/
-instance lockInv_means (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    (lockInv γ l R).Means fun G =>
-      iprop(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ P G) := by
-  unfold lockInv; infer_instance
+abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
+  code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
 
 /-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=

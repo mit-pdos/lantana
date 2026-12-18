@@ -82,13 +82,13 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
   wp_pures
   wp_alloc c₂ with Hc₂
   wp_pures
-  wp_apply L₁.newlock_spec ↑(cellBody c₁) $$ [Hc₁]
+  wp_apply L₁.newlock_spec (cellBody c₁) $$ [Hc₁]
   · iexists 0
     iframe Hc₁
     ipureintro; exact Or.inl rfl
   iintro %lk₁ %γ₁ #Hlk₁
   wp_pures
-  wp_apply L₂.newlock_spec ↑(cellBody c₂) $$ [Hc₂]
+  wp_apply L₂.newlock_spec (cellBody c₂) $$ [Hc₂]
   · iexists 0
     iframe Hc₂
     ipureintro; exact Or.inl rfl
@@ -100,7 +100,7 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     wp_pures
     wp_store
     wp_pures
-    wp_apply L₁.release_spec γ₁ lk₁ ↑(cellBody c₁) $$ [Hγ Hc]
+    wp_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
     · iframe Hlk₁ Hγ
       iexists 1
       iframe Hc
@@ -111,7 +111,7 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     wp_pures
     wp_store
     wp_pures
-    wp_apply L₂.release_spec γ₂ lk₂ ↑(cellBody c₂) $$ [Hγ Hc]
+    wp_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
     · iframe Hlk₂ Hγ
       iexists 1
       iframe Hc
@@ -124,7 +124,7 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     wp_pures
     wp_load
     wp_pures
-    wp_apply L₁.release_spec γ₁ lk₁ ↑(cellBody c₁) $$ [Hγ Hc]
+    wp_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
     · iframe Hlk₁ Hγ
       iexists n₁
       iframe Hc %hn₁
@@ -134,7 +134,7 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     wp_pures
     wp_load
     wp_pures
-    wp_apply L₂.release_spec γ₂ lk₂ ↑(cellBody c₂) $$ [Hγ Hc]
+    wp_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
     · iframe Hlk₂ Hγ
       iexists n₂
       iframe Hc %hn₂
