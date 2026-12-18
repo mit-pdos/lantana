@@ -189,7 +189,7 @@ theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }
 /-! ## Closed at the spin lock -/
 
 /-- The standard signature with the tokens of the spin lock. -/
-abbrev lockSig : Sig := heapSig (Res := GenMap TokenR)
+abbrev lockSig : Sig := heapSig (ExtRes := GenMap TokenR)
 
 /-- The lock of `lockSig`: the spin lock. -/
 instance : Lock lockSig := HeapLang.SpinLock.instLock

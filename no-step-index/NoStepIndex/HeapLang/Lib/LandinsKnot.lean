@@ -57,15 +57,15 @@ def knotInv (Q : α → Val → S.Code) (l : Loc) : S.Code :=
       known(WP hl(v(&f) v(&(arg a))) {{ v, Q a v }})))
 
 /-- The body means, at `G`, that the cell holds a function of which `G` holds the claims. -/
-instance knotInv_reads (Q : α → Val → S.Code) (l : Loc) :
-    (knotInv arg Q l).Reads fun G => iprop(∃ f : Val, l ↦ f ∗
+instance knotInv_means (Q : α → Val → S.Code) (l : Loc) :
+    (knotInv arg Q l).Means fun G => iprop(∃ f : Val, l ↦ f ∗
       □ ∀ a, known[G](WP hl(v(&f) v(&(arg a))) {{ v, Q a v }})) := by
   unfold knotInv; infer_instance
 
 /-- The knot of `F` returns `Q a` at `arg a` if `F`, given a function that returns `Q a'` at every
 `arg a'`, returns `Q a` at `arg a`, at every knowledge `G` and call specification `J` (Iris-Lean's
 `wp_landinsKnot`). -/
-theorem landinsKnot_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v).Reads (P a v)] (F : Val)
+theorem landinsKnot_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v).Means (P a v)] (F : Val)
     (hF : ∀ (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (f : Val) (a : α)
       (Φ : Val → S.iProp),
       ⊢ (□ ∀ a' (Ψ : Val → S.iProp), (∀ v, P a' v G -∗ Ψ v) -∗
@@ -129,15 +129,15 @@ def knotTotalInv (Q : α → Val → S.Code) (l : Loc) : S.Code :=
 
 /-- The body means, at `G`, that the cell holds a function of which `G` holds the total
 claims. -/
-instance knotTotalInv_reads (Q : α → Val → S.Code) (l : Loc) :
-    (knotTotalInv arg μ Q l).Reads fun G => iprop(∃ f : Val, l ↦ f ∗
+instance knotTotalInv_means (Q : α → Val → S.Code) (l : Loc) :
+    (knotTotalInv arg μ Q l).Means fun G => iprop(∃ f : Val, l ↦ f ∗
       □ ∀ a, known[G](WP hl(v(&f) v(&(arg a))) [{ v, Q a v }] at (μ a))) := by
   unfold knotTotalInv; infer_instance
 
 /-- The knot of `F` returns `Q a` at `arg a` and terminates if `F`, given a function that returns
 `Q a'` at every `arg a'` of a smaller measure and terminates, returns `Q a` at `arg a` and
 terminates, at every knowledge `G`. -/
-theorem landinsKnot_total_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v).Reads (P a v)]
+theorem landinsKnot_total_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v).Means (P a v)]
     (F : Val)
     (hF : ∀ (G : S.Know) (f : Val) (a : α) (Φ : Val → S.iProp),
       ⊢ (□ ∀ a' (Ψ : Val → S.iProp), ⌜μ a' < μ a⌝ -∗ (∀ v, P a' v G -∗ Ψ v) -∗

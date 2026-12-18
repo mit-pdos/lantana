@@ -16,11 +16,11 @@ Sig` (or `open Sig`) gives it.
 | `\|={E₁,E₂}=>[G] P`, `\|={E}=>[G] P` | `S.fupdAt G E₁ E₂ P`, `S.fupdAt G E E P` |
 | `P ={E₁,E₂}=∗ Q`, `P ={E}=∗ Q`, and with `[G]` | the wands to them |
 | `WP e @ E {{ v, Q }}`, `WP e {{ v, Q }}` | `S.wp E e (fun v => Q)`, at `⊤` |
-| `WP e @ G; E {{ v, Q }}` | `S.gwpAt G ∅ ⊥ ⊥ E e (fun v => Q)` |
+| `WP e @ G; E {{ v, Q }}` | `S.wpAt G E e (fun v => Q)` |
 | `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.gwpAt S.known J ⊥ ⊥ …`, `S.gwpAt G J ⊥ ⊥ …` |
 | `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt G J r g …` (`S.known` if `G` is not written) |
 | `WP e @ E [{ v, Q }]`, `WP e @ G; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
-| `inv N P` | `S.inv N P`, for a code or a proposition `P`; in a code, `Code.inv P ↑N` |
+| `inv N P` | `S.inv N P`, for a code or a proposition `P`; in a code, the code of that handle |
 | `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
 | `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
 | `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
@@ -28,8 +28,9 @@ Sig` (or `open Sig`) gives it.
 | `{{ P }} e @ E {{ v, RET w; Q }}` | the triple, `HeapLang/Sig/Triple.lean` |
 
 The mask is `⊤` when it is not written. In a code (`S.Code` expected), `known(c)` is the code of
-the claim, `Code.ofClaim c`, whose reading at `G` is `G c`, and `inv N p` the code of the
-invariant, `Code.inv p ↑N`, whose reading is the invariant.
+the claim, `Code.ofClaim c`, which means `G c` at the knowledge `G`, and `inv N p` the code of the
+invariant, `Code.inv p ↑N`, which means the invariant `inv N p`: the notation is the one way to
+write the invariant and its code, the namespace first.
 
 ## The signature
 
@@ -224,7 +225,7 @@ scoped macro_rules
     let (Φ, total) ← Iris.parseWpPostcond post
     match G?, total with
     | none, false => ``(Sig.wp sig% $E $e $Φ)
-    | some G, false => ``(Sig.gwpAt sig% $G ∅ noHyp noHyp $E $e $Φ)
+    | some G, false => ``(Sig.wpAt sig% $G $E $e $Φ)
     | none, true => ``(Sig.twp sig% $E $e $Φ)
     | some G, true => ``(Sig.twpAt sig% $G $E $e $Φ)
   | `(WP[$J] $x:wpExpr $post:wpPostcond) => do
@@ -346,8 +347,8 @@ def elabKnownClaim : TermElab := fun stx ety? => do
   else
     elabTermEnsuringType (← `(Sig.known sig% $c)) ety?
 
-/-- `inv_or_code% N p`: at an expected code, the code of the invariant, `Code.inv p ↑N`, whose
-reading is the invariant; at any other expected type, the invariant `S.inv N p`. -/
+/-- `inv_or_code% N p`: at an expected code, the code of the invariant, `Code.inv p ↑N`, which
+means the invariant; at any other expected type, the invariant `S.inv N p`. -/
 @[term_elab invOrCode]
 def elabInvOrCode : TermElab := fun stx ety? => do
   tryPostponeIfNoneOrMVar ety?

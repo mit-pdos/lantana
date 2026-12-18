@@ -13,8 +13,8 @@ Iris-Lean's Texan triple, read at a signature `S` (`HeapLang/Sig/Notation.lean`)
 ```
 so it holds inside a claim (at every `G`), inside a program run against operations implemented
 later (every `J`), and inside a loop (every `r g`). The form `{{ P }} e @ G; E {{ v, RET w; Q }}`
-names the knowledge, for a specification whose precondition or postcondition reads a code at it
-(`P G` under `[p.Reads P]`); it quantifies over `J r g` alone. The total triple
+names the knowledge, for a specification whose precondition or postcondition is what a code means
+at it (`P G` under `[p.Means P]`); it quantifies over `J r g` alone. The total triple
 `[{ P }] e @ E [{ v, RET w; Q }]` is `∀ {G}, ⊢ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ S.twpAt G E e Φ`. Unlike
 Iris's, the continuation has no later: this logic has no step index.
 
@@ -46,7 +46,7 @@ variable {S : Sig} {G : S.Know} {J : CallSpec S.Base S.GF Exp Val}
 
 /-- A triple's statement at `G J r g` from its statement against no call specification and at no
 hypothesis of coinduction. -/
-theorem triple_intro (h : ⊢ ∀ Φ, P -∗ K Φ -∗ S.gwpAt G ∅ noHyp noHyp E e Φ) :
+theorem triple_intro (h : ⊢ ∀ Φ, P -∗ K Φ -∗ S.wpAt G E e Φ) :
     ⊢ ∀ Φ, P -∗ K Φ -∗ S.gwpAt G J r g E e Φ := by
   iintro %Φ HP HK
   iapply gwp_of_empty

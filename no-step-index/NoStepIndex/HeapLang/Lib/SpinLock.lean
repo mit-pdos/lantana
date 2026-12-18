@@ -62,8 +62,8 @@ def lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
   Code.or ↑(l ↦ hl_val(#true)) (Code.sep ↑(l ↦ hl_val(#false)) (Code.sep ↑(locked γ) R))
 
 /-- The body means Iris-Lean's `lockInv`, with the meaning of `R`. -/
-instance lockInv_reads (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
-    (lockInv γ l R).Reads fun G =>
+instance lockInv_means (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    (lockInv γ l R).Means fun G =>
       iprop(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ P G) := by
   unfold lockInv; infer_instance
 
@@ -112,7 +112,7 @@ theorem newlock_spec :
 /-- Trying to take the lock gives the token and the meaning of `R` if it succeeds (Iris-Lean's
 `try_acquire_spec`). -/
 theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
-    [R.Reads P] :
+    [R.Means P] :
     {{ isLock γ lk R }} hl(v(&tryAcquire) v(&lk)) @ G; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then locked γ ∗ P G else True }} := by
   wp_start
@@ -143,7 +143,7 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
     iframe
 
 /-- Taking the lock gives the token and the meaning of `R`. -/
-theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
+theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   iintro %Φ #Hlock HΦ
@@ -158,7 +158,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     iapply HΦ $$ Hb
 
 /-- Giving the lock back takes the token and the meaning of `R`. -/
-theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
+theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start

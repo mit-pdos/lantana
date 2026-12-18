@@ -5,14 +5,18 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # Saved propositions, stored updates and stored handles, at every signature
 
-A saved proposition of a signature holds the reading of a code at a knowledge: of a proposition
-(`saved_pointsTo`), or of what is known about a program, `known(runs f)` (`saved_runs`); two
-saved propositions under one name agree (`savedProp_agree`, the model's rule, at the signature's
-words).
+A saved proposition of a signature holds what a code means at a knowledge: a proposition
+(`saved_pointsTo`), or what is known about a program, `known(runs f)` (`saved_runs`). Its whole
+is written to what another code means (`saved_write`, `Sig.savedProp_update`), as its two halves
+are together (`saved_halves`, `Sig.savedProp_update_halves`); the model's rules apply at the
+signature's words as they are: a fraction is discarded to a persistent one (`savedProp_persist`),
+and two saved propositions under one name agree (`savedProp_agree`), as an equality of the
+propositions, `⌜P = Q⌝`, where Iris's `saved_prop_agree` gives `▷ (P ≡ Q)`: with no step index,
+the proposition is stored as it is.
 
 A stored update is a claim of the theory, `|={E₁,E₂}=> p` in `known(…)`: known when the masked
-update of the reading of its code holds at every generated knowledge (`Sig.storedUpdate_intro`),
-and run at what is known with that reading (`Sig.storedUpdate_elim`). The stored update of
+update of what its code means holds at every generated knowledge (`Sig.storedUpdate_intro`),
+and run at what is known with that meaning (`Sig.storedUpdate_elim`). The stored update of
 `storedInv l` allocates the invariant of a cell (`storedInv_known`), and runs in a proof at what
 is known (`storedInv_run`, `load_wp`).
 
@@ -21,7 +25,7 @@ A handle, whose rank is above the signature's, is stored in an invariant through
 (`stored_handle`).
 
 ## Main statements
-`saved_runs`, `storedInv_known`, `storedInv_run`, `stored_handle` -/
+`saved_runs`, `saved_write`, `saved_halves`, `storedInv_known`, `storedInv_run`, `stored_handle` -/
 
 @[expose] public noncomputable section
 
@@ -56,6 +60,26 @@ theorem saved_runs (f : Val) :
 example (γ : GName) (dq₁ dq₂ : DFrac) (P Q : S.iProp) :
     S.savedProp S.known γ dq₁ P ∗ S.savedProp S.known γ dq₂ Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
+
+/-- A whole saved proposition of a cell, written to what is known about a program, and discarded
+to a persistent one. -/
+theorem saved_write (l : Loc) (f : Val) :
+    ⊢ |==> ∃ γ, S.savedProp S.known γ .discard known(runs f) := by
+  imod Sig.savedProp_alloc (G := S.known) ↑(l ↦ hl_val(#0)) (.own 1) DFrac.valid_own_one
+    with ⟨%γ, H⟩
+  imod Sig.savedProp_update known(runs f) $$ H with H
+  imod savedProp_persist $$ H with H
+  imodintro
+  iexists γ
+  iexact H
+
+/-- The two halves of a saved proposition, written together to what a code means. -/
+theorem saved_halves (γ : GName) (l : Loc) (Q₁ Q₂ : S.iProp) :
+    S.savedProp S.known γ (.own (1 : Qp).half) Q₁ ∗
+        S.savedProp S.known γ (.own (1 : Qp).half) Q₂ ⊢
+      |==> (S.savedProp S.known γ (.own (1 : Qp).half) (l ↦ hl_val(#0)) ∗
+        S.savedProp S.known γ (.own (1 : Qp).half) (l ↦ hl_val(#0))) :=
+  Sig.savedProp_update_halves ↑(l ↦ hl_val(#0))
 
 /-! ## Stored updates -/
 

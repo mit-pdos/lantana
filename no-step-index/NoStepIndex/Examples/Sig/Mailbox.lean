@@ -5,24 +5,28 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A user's node: the mailbox, at every signature that has it
 
-A library of a node of its own: the name of a mailbox is a node of the syntax (`mailboxes`, a
-leaf: an operation is a location, with no child), whose algebra (`mailboxAlgebra`) reads the node
-of `l` as the body of the mailbox `l`: empty, or holding a message that is itself a mailbox, whose
-invariant it mentions through the formula of its node. The body, the algebra and its declaration
-(`mailboxes_algebraFor`) are stated at every level with the fragment; the class `Mailboxes L`
-says that the algebra is installed at `L`, found wherever the algebra is
-(`Mailboxes.of_algebraIn`).
+A library of a node of its own. The node is written once at every level with the fragment, as the
+model writes the handles: the name of a mailbox is a node of the syntax (`mailboxes`, a leaf: an
+operation is a location, with no child), whose algebra (`mailboxAlgebra`) reads the node of `l`
+as the body of the mailbox `l` (`mailboxBody`): empty, or holding a message that is itself a
+mailbox, whose invariant it mentions through the formula of its node. The algebra is stated before
+any level, so its body states the invariant of that formula (`invAt`), over any base with a heap.
+The library declares the algebra (`mailboxes_algebraFor`), and names its installation at a level,
+`Mailboxes L`, a reducible name of `AlgebraIn L mailboxAlgebra`, as `Handles L` is.
 
-The code of a mailbox (`mailboxCode`) is its node, which reads as the body; the handle of a
-mailbox is the one invariant word of a signature over that code, `inv mailN (mailboxCode l)`.
-The operations (`newMailbox_spec`, `send_spec`, `take_spec`) are Iris-Lean's triples at a variable
-signature with the two hypotheses `[FragmentIn mailboxes S.nodes] [Mailboxes S.level]`: at every
-knowledge, call specification and coinduction hypotheses, at the full mask as in Iris. A client
-(`mailClient_wp`) sends one mailbox through another, applying them by `wp_apply`; it is closed at
-a concrete signature in `Examples/Sig/Extended.lean`.
+The rest is at a variable signature with the mailboxes, `[FragmentIn mailboxes S.nodes]
+[Mailboxes S.level]`. The code of a mailbox (`mailboxCode`) is its node; a mailbox is a location
+whose code has its invariant, `inv mailN (mailboxCode l)` (`isMailbox`); what the code means is
+declared by one instance proved by `rfl` (`mailboxCode_means`), the body in those words, since the
+invariant of a code is that of its formula (`Code.handle_eq`); so `iinv` gives the body with its
+message a mailbox. The operations (`newMailbox_spec`, `send_spec`, `take_spec`) are Iris-Lean's
+triples: at every knowledge, call specification and coinduction hypotheses, at the full mask as in
+Iris. A client (`mailClient_wp`) sends one mailbox through another, applying them by `wp_apply`;
+it is closed at a concrete signature in `Examples/Sig/Extended.lean`.
 
 ## Main statements
-`mailboxAlgebra`, `Mailboxes`, `mailboxCode`, `send_spec`, `take_spec`, `mailClient_wp` -/
+`mailboxAlgebra`, `Mailboxes`, `mailboxCode`, `mailboxCode_means`, `send_spec`, `take_spec`,
+`mailClient_wp` -/
 
 @[expose] public noncomputable section
 
@@ -45,78 +49,66 @@ abbrev mailboxes : Fragment.{1} := ⟨ULift.{1} Loc, fun _ _ => PEmpty⟩
 abbrev mailN : Namespace := nroot.@"mailbox"
 
 section Body
-variable {S A : Signature.{1}} {M : Type} [UCMRA M] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  [InvIn GF (Form S A)] [FragmentIn mailboxes S] {r : Ordinal.{0}}
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] [FragmentIn mailboxes S]
+  {r : Ordinal.{0}}
 
 /-- The formula of the mailbox `l`: its node. -/
-abbrev mailboxForm (l : Loc) : Form S A (Carrier (HeapBase M) GF r) :=
+abbrev mailboxForm (l : Loc) : Form S A (Carrier B GF r) :=
   Form.put (F := mailboxes) ⟨l⟩ nofun
 
-/-- The message `m` is a mailbox: a location whose node has its invariant. -/
-abbrev isMailboxAt (m : Val) : IProp Ordinal.{0} (HeapBase M) GF :=
-  iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ invAt ↑mailN r (mailboxForm (S := S) (A := A) l))
-
-/-- The body of the mailbox `l`: empty, or holding a mailbox. -/
-abbrev mailboxBody (l : Loc) : IProp Ordinal.{0} (HeapBase M) GF :=
-  iprop(l ↦ hl_val(injl(#())) ∨
-    ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailboxAt (S := S) (A := A) (r := r) m)
+/-- The body of the mailbox `l`: empty, or holding a location whose node has its invariant. -/
+abbrev mailboxBody (l : Loc) : IProp Ordinal.{0} B GF :=
+  iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗
+    ∃ l' : Loc, ⌜m = hl_val(#l')⌝ ∗ invAt ↑mailN r (mailboxForm (S := S) (A := A) l'))
 
 /-- The body fits at the rank above `r`: the invariant of a formula of the rank `r` has that
 rank. -/
 theorem fits_mailboxBody (l : Loc) :
-    Fits (Rank.succ r) (mailboxBody (S := S) (A := A) (M := M) (GF := GF) (r := r) l) :=
+    Fits (Rank.succ r) (mailboxBody (S := S) (A := A) (B := B) (GF := GF) (r := r) l) :=
   (fits_pointsTo _ _ _).or (Fits.exists fun _ => (fits_pointsTo _ _ _).sep
     (Fits.exists fun _ => (fits_pure _ _).sep HasRank.fits))
 
-variable (S A M GF r) in
+variable (S A B GF r) in
 /-- The algebra of the mailboxes at the rank `r`: the node of `l` reads as the body of the mailbox
 `l`, at every knowledge. -/
-def mailboxAlgebra : Algebra S A (HeapBase M) GF r mailboxes where
+def mailboxAlgebra : Algebra S A B GF r mailboxes where
   eval o _ _ := mailboxBody o.down
   fits o _ _ _ := fits_mailboxBody o.down
 
 /-- The library declares the algebra of its fragment, so that a signature with the fragment finds
 it (`heapSig`). -/
-instance mailboxes_algebraFor :
-    AlgebraFor mailboxes S A (HeapBase M) GF r (mailboxAlgebra S A M GF r) := ⟨⟩
+instance mailboxes_algebraFor : AlgebraFor mailboxes S A B GF r (mailboxAlgebra S A B GF r) :=
+  ⟨⟩
+
+/-- The mailboxes are installed at the level `L`: a reducible name of the installation of their
+algebra. -/
+abbrev Mailboxes (L : Level S A B GF r) : Prop :=
+  AlgebraIn L (mailboxAlgebra S A B GF r)
 
 end Body
 
-/-- The mailboxes are installed at the level `L`: the algebra at their slot is
-`mailboxAlgebra`. -/
-class Mailboxes {S A : Signature.{1}} {M : Type} [UCMRA M] {GF : Type 1 → Type 1}
-    [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] [FragmentIn mailboxes S] {r : Ordinal.{0}}
-    (L : Level S A (HeapBase M) GF r) : Prop where
-  /-- The algebra is installed. -/
-  installed : AlgebraIn L (mailboxAlgebra S A M GF r)
+/-! ## The code, at every signature with the mailboxes -/
 
-attribute [instance] Mailboxes.installed
-
-section Code
-variable {S A : Signature.{1}} {M : Type} [UCMRA M] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  [InvIn GF (Form S A)] [FragmentIn mailboxes S] {r : Ordinal.{0}}
-  {L : Level S A (HeapBase M) GF r}
-
-/-- The mailboxes are installed wherever their algebra is. -/
-instance Mailboxes.of_algebraIn [AlgebraIn L (mailboxAlgebra S A M GF r)] : Mailboxes L :=
-  ⟨inferInstance⟩
-
-variable [Mailboxes L]
+variable {S : Sig} [FragmentIn mailboxes S.nodes] [Mailboxes S.level]
 
 /-- The code of the mailbox `l`: its node, which reads as its body by the local reduction law. -/
-abbrev mailboxCode (l : Loc) : Code L where
+abbrev mailboxCode (l : Loc) : S.Code where
   form := mailboxForm l
   pred _ := mailboxBody l
-  read G := L.reduce (mailboxAlgebra S A M GF r) G _ _
+  read G := S.level.reduce (mailboxAlgebra S.nodes S.asks S.Base S.GF S.rank) G _ _
 
-/-- The code of a mailbox reads as its body. -/
-instance mailboxCode_reads (l : Loc) :
-    Code.Reads (mailboxCode (L := L) l) fun _ => mailboxBody (S := S) (A := A) (r := r) l :=
+/-- The value `m` is a mailbox: a location whose code has its invariant. -/
+abbrev isMailbox (m : Val) : S.iProp :=
+  iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ inv mailN (mailboxCode l))
+
+/-- The code of a mailbox means its body in the words of a user: empty, or holding a mailbox. -/
+instance mailboxCode_means (l : Loc) :
+    Code.Means (mailboxCode (S := S) l) fun _ =>
+      iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
   ⟨rfl⟩
 
-end Code
-
-/-! ## The operations, at every signature with the mailboxes -/
+/-! ## The operations -/
 
 /-- Make an empty mailbox. -/
 def newMailbox : Val := hl_val(λ _, let l := ref(injl(#())); l)
@@ -126,19 +118,6 @@ def send : Val := hl_val(λ q m, q ← injr(m))
 
 /-- Take what the mailbox `q` holds, leaving it empty. -/
 def take : Val := hl_val(λ q, xchg(q, injl(#())))
-
-variable {S : Sig} [FragmentIn mailboxes S.nodes] [Mailboxes S.level]
-
-/-- The value `m` is a mailbox: a location whose code has its invariant. It is `isMailboxAt` at
-the signature's parameters, by definition. -/
-abbrev isMailbox (m : Val) : S.iProp :=
-  iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ S.inv mailN (mailboxCode l))
-
-/-- The handle of a mailbox is the invariant of its node that the body of a mailbox states: the
-handle of a code is the invariant of its formula (`Code.handle_eq`). -/
-theorem isMailbox_iff (m : Val) :
-    isMailbox (S := S) m ⊣⊢ isMailboxAt (S := S.nodes) (A := S.asks) (r := S.rank) m :=
-  BiEntails.of_eq rfl
 
 variable {q m : Val}
 
@@ -170,7 +149,7 @@ theorem send_spec :
   all_goals
     wp_store
     imod Hclose $$ [Hl]
-    · iright; iexists m; iframe Hl; iapply (isMailbox_iff m).1 $$ Hm
+    · iright; iexists m; iframe Hl Hm
     imodintro
     iapply HΦ
     iempintro
@@ -199,7 +178,7 @@ theorem take_spec :
     iright; iexists m'
     isplit
     · ipureintro; rfl
-    · iapply (isMailbox_iff m').2 $$ Hm
+    · iexact Hm
 
 /-! ## A client -/
 

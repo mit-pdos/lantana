@@ -119,6 +119,11 @@ public import NoStepIndex.Examples.Sig.Var
 public import NoStepIndex.Examples.Sig.Extended
 public import NoStepIndex.Examples.Sig.Total
 public import NoStepIndex.Examples.Sig.Saved
+public import NoStepIndex.Examples.Sig.Knot
+public import NoStepIndex.Examples.Sig.Counter
+public import NoStepIndex.Examples.Sig.Linking
+public import NoStepIndex.Examples.Sig.Adequacy
+public import NoStepIndex.Examples.Sig.Meaning
 public import NoStepIndex.Examples.Sig.Printing
 public import NoStepIndex.Examples.LockClient
 public import NoStepIndex.Examples.LandinsKnot

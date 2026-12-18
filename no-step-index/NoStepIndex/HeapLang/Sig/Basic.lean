@@ -2,52 +2,61 @@ module
 
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Model.Formula.Updates
-public import NoStepIndex.Model.Formula.Reading
+public import NoStepIndex.Model.Formula.Meaning
 public import NoStepIndex.Model.Ghost.Saved
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone
 public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 
 /-! # The signature of a HeapLang user, and its words
 
-A signature `S : Sig` is what a user of HeapLang chooses once: their resources, their syntax and a
-rank. Its fields are the user's extension of the standard core, and nothing else: the first-order
-resources beside the heap (`S.Res`; the base is `S.Base`, `HeapBase S.Res`), a ghost constructor
-beside the standard one (`S.ExtGF`), node and ask signatures beside the standard ones
-(`S.extNodes`, `S.extAsks`) with the algebras of the nodes and the validities of the asks
-(`S.extAlgebras`, `S.extValidities`, the validities preserving fitting), and the rank of the
-formulas, at least `ω` (`S.rank`, `S.omega_le`).
+A signature `S : Sig` is what a user of HeapLang chooses once: what they add to the standard core
+of the logic, and the rank of the formulas. Its fields are that extension and nothing else, and
+say so: the first-order resources beside the heap (`S.ExtRes`), the ghost constructor beside the
+standard one (`S.ExtGF`), the node and ask signatures beside the standard ones (`S.extNodes`,
+`S.extAsks`) with the algebras of the nodes and the validities of the asks (`S.extAlgebras`,
+`S.extValidities`, which preserve fitting), and the rank of the formulas, at least `ω`
+(`S.rank`, `S.omega_le`).
 
-The whole is defined from the extension, so that there is no signature without the core:
-- the nodes, `S.nodes`: the handles of invariants and the connectives over the standard type
-  codes (`Sig.stdNodes`), and the user's;
-- the asks, `S.asks`: the calls of HeapLang, the total calls and the stored updates
-  (`Sig.stdAsks`), and the user's;
-- the ghost constructor, `S.GF`: the invariants and the saved propositions over the formulas
-  (`Sig.StdGF`), and the user's, composed by `GProd`;
-- the level, `S.level`: the ground level of the standard algebras and the user's;
-- the theory, `S.theory`: the calls against no call specification, the total calls, the stored
-  updates, and the user's validities.
-Each is a definition of the extension (`Sig.nodesOf`, `Sig.asksOf`, `Sig.GFOf`, `Sig.levelOf`,
-`Sig.theoryOf`) applied to the fields, and every part of the core is an instance about that
-definition, stated once: so instance search finds the core at a variable signature with no
-binder, and finds the user's memberships and installations at a concrete one from those of the
-extension (`Sig.nodesOf_fragmentIn`, `Sig.GFOf.ghostIn`, `Sig.levelOf_algebraIn`,
-`Sig.theoryOf_validityIn`), with no unfolding of a sum in a goal.
+A user gets one from `heapSig` (`HeapLang/Sig/Standard.lean`), whose arguments are the fields,
+each by default nothing beside the core, and the rank `ω`: `heapSig`, or
+`heapSig (ExtGF := GNamed F) (extNodes := .single F')`. A library is stated at a variable signature
+`{S : Sig}` and asks what it needs of the whole, in one form for the four kinds:
+`[Component A S.Base]`, `[GhostIn F S.GF]`, `[FragmentIn F S.nodes]`, `[FragmentIn F S.asks]`
+(and `[AlgebraIn S.level alg]`, `[ValidityIn S.theory V]` for an algebra or a validity of its own);
+instance search finds each at a concrete signature from the user's extension.
 
-The words of a signature are abbreviations of the model's and the program logic's constants at
-its parameters, each with one unfolding: `S.iProp`, `S.Fm`, `S.Claim`, `S.Know`, `S.Code`,
-`S.bound`, `S.known`, the masked update `S.fupdAt G E₁ E₂ P` at a knowledge and `S.fupd E₁ E₂ P`
-at what is known, the weakest preconditions `S.gwpAt G J r g E e Φ`, `S.wpAt G J E e Φ`,
-`S.wp E e Φ` (at what is known, against no call), `S.twpAt G E e Φ` and `S.twp E e Φ`. The
-updates and weakest preconditions unfold to `fupd`, `gwp`, `pwp` and `twp` at `S.bound` and
-`S.level.dec G`, so that a goal stated with them shows `S.bound` and `S.known`; they are those of
-the level's and the theory's words (`Level.fupdAt`, `Theory.wp`, `Model/Formula/Syntax.lean`,
-`ProgramLogic/Formula/Calls.lean`) by unfolding, and every rule of either applies to both.
-The bound of every signature contains `ω`, so every finite rank (`RankIn.of_omega`): a library at
-a variable signature writes no hypothesis on a finite rank.
+The words a user writes are abbreviations, each with one unfolding to the level's or the theory's
+word at the signature (`Model/Formula/Syntax.lean`, `ProgramLogic/Formula/WeakestPre.lean`,
+`ProgramLogic/Formula/Calls.lean`, `ProgramLogic/Formula/TotalCalls.lean`); "at" is "at a
+knowledge":
+- `S.iProp`, the propositions: `iProp S.Base S.GF`;
+- `S.Claim`, `S.Know`, `S.Code`, the claims, the knowledges and the codes: `S.level.Claim`,
+  `S.level.Know`, `Formula.Code S.level`;
+- `S.bound`, the bound, `S.level.bound`; `S.known`, what is known, `S.theory.known`;
+- `S.fupdAt G E₁ E₂ P`, the masked update at the knowledge `G`: `S.level.fupdAt G E₁ E₂ P`;
+  `S.fupd E₁ E₂ P` at what is known;
+- `S.gwpAt G J r g E e Φ`, the weakest precondition at `G` against the call specification `J`
+  with the coinduction hypotheses `r` and `g`: `S.level.gwpAt G J r g E e Φ`, the one word
+  against a call specification;
+- `S.wpAt G E e Φ`, the weakest precondition at `G` against no call: `S.theory.wpAt G E e Φ`;
+  `S.wp E e Φ` at what is known, `S.wpAt S.known E e Φ`, which is `S.theory.wp E e Φ`;
+- `S.twpAt G E e Φ`, the total weakest precondition at `G`: `S.level.twpAt G E e Φ`;
+  `S.twp E e Φ` at what is known, `S.twpAt S.known E e Φ`, which is `S.theory.twp E e Φ`.
+So every rule of the level and of the theory applies to the words with no conversion, and what
+such a rule leaves in a goal prints as the notation of the signature
+(`HeapLang/Sig/Notation.lean`, `HeapLang/Sig/Printing.lean`). The bound of every signature
+contains `ω`, so every finite rank (`RankIn.of_omega`): a library at a variable signature writes no
+hypothesis on a finite rank.
+
+A program proved at a variable signature and closed at `heapSig`: `Examples/Sig/Par.lean`; a
+signature with each kind of extension: `Examples/Sig/Extended.lean`.
+
+The formulas, the level, the theory and the masked update do not depend on the language; the
+signature is stated here, at HeapLang, because its asks contain the calls of HeapLang and its base
+the heap.
 
 ## Main statements
-`Sig`, `Sig.level`, `Sig.theory`, `Sig.wp` -/
+`Sig`, `heapSig`, `Sig.level`, `Sig.theory`, `Sig.wp` -/
 
 @[expose] public noncomputable section
 
@@ -58,11 +67,37 @@ open Iris.HeapLang (Loc Exp Val)
 open Ordinals Ordinals.Ordinal
 open Formula
 
-/-! ## The standard core -/
+/-! ## The construction
+
+The whole of a signature is defined from its extension, so that there is no signature without the
+core:
+- the base, `S.Base`: the heap and the user's first-order resources;
+- the nodes, `S.nodes`: the handles of invariants and the connectives over the standard type
+  codes (`Sig.stdNodes`), and the user's;
+- the asks, `S.asks`: the calls of HeapLang, the total calls and the stored updates
+  (`Sig.stdAsks`), and the user's;
+- the ghost constructor, `S.GF`: the invariants and the saved propositions over the formulas
+  (`Sig.StdGF`), and the user's, composed by `GProd`;
+- the level, `S.level`: the ground level of the standard algebras and the user's;
+- the theory, `S.theory`: the calls against no call specification, the total calls, the stored
+  updates, and the user's validities.
+
+Each is a definition of the extension (`Sig.BaseOf`, `Sig.nodesOf`, `Sig.asksOf`, `Sig.GFOf`,
+`Sig.levelOf`, `Sig.theoryOf`) applied to the fields, and every part of the core is an instance
+about that definition, stated once. Instance search does not unfold a definition, so it finds the
+core at a variable signature with no binder, the user's memberships and installations at a
+concrete one from those of the extension (`Sig.BaseOf.component`, `Sig.GFOf.ghostIn`,
+`Sig.nodesOf_fragmentIn`, `Sig.levelOf_algebraIn`, `Sig.theoryOf_validityIn`), and the algebras of
+the base and of the ghost constructor in one step (`Sig.BaseOf.instUCMRA`, `Sig.GFOf.instUCMRA`),
+with no sum and no product taken apart in a goal. -/
 
 namespace Sig
 
-/-- The elements of the standard type codes of the connectives. -/
+/-! ### The standard core -/
+
+/-- The elements of the standard type codes of the connectives: `Ty.El` at the type codes with
+no operation of their own (`TyOps.none`), the argument the connectives of a signature take
+(`Connectives S.level El`). -/
 abbrev El : Type 1 → Ty TyOps.none.{0} → Type 1 := Ty.El
 
 /-- The standard nodes: the handles of invariants and the connectives. -/
@@ -77,7 +112,29 @@ propositions. -/
 abbrev StdGF (U : Type 1 → Type 1) : Type 1 → Type 1 :=
   GProd (Over U RegF) (GNamed (Over U SavedF))
 
-/-! ## The whole, as a definition of the extension -/
+/-! ### The whole, as a definition of the extension -/
+
+/-- The base of a signature whose own first-order resources are `Res`: the heap and `Res`. -/
+def BaseOf (Res : Type) : Type := HeapBase Res
+
+section Base
+variable {Res : Type} [UCMRA Res]
+
+/-- The algebra of the base, found in one step: the type of every proposition mentions it, and
+the product it stands for would be taken apart, down to the algebra of the heap, by every search
+for an order or an algebra of the propositions. -/
+instance BaseOf.instUCMRA : UCMRA (BaseOf Res) := by
+  unfold BaseOf; infer_instance
+
+/-- The base has the heap. -/
+instance BaseOf.heapIn : HeapIn Loc (Option Val) (BaseOf Res) := by
+  unfold BaseOf; infer_instance
+
+/-- A component of the user's first-order resources is one of the base. -/
+instance BaseOf.component {A : Type} [UCMRA A] [Component A Res] : Component A (BaseOf Res) :=
+  Component.right (B₁ := HeapCam Loc (Option Val))
+
+end Base
 
 /-- The nodes of a signature whose own nodes are `N`: the standard ones and `N`. -/
 def nodesOf (N : Signature.{1}) : Signature.{1} := stdNodes ⊕ₛ N
@@ -93,8 +150,9 @@ def GFOf (N Q : Signature.{1}) (F : Type 1 → Type 1) : Type 1 → Type 1 :=
 section Parts
 variable {N Q : Signature.{1}} {F : Type 1 → Type 1} [∀ X, UCMRA (F X)]
 
-/-- The algebra of the ghost constructor, given once: the type of every carrier mentions it. -/
-instance (priority := high) GFOf.instUCMRA (X : Type 1) : UCMRA (GFOf N Q F X) := by
+/-- The algebra of the ghost constructor, found in one step: the type of every carrier mentions
+it. -/
+instance GFOf.instUCMRA (X : Type 1) : UCMRA (GFOf N Q F X) := by
   unfold GFOf; infer_instance
 
 /-- The ghost constructor holds the invariants of the formulas. -/
@@ -107,9 +165,9 @@ instance GFOf.ghostIn_saved :
   unfold GFOf; infer_instance
 
 /-- A component of the user's ghost constructor is one of the whole. -/
-instance GFOf.ghostIn {F' : Type 1 → Type 1} [∀ X, UCMRA (F' X)] [h : GhostIn F' F] :
+instance GFOf.ghostIn {F' : Type 1 → Type 1} [∀ X, UCMRA (F' X)] [GhostIn F' F] :
     GhostIn F' (GFOf N Q F) :=
-  fun X => @Component.right _ _ _ _ _ _ (h X)
+  fun X => Component.right (A := F' X) (B₁ := StdGF (Form (nodesOf N) (asksOf Q)) X)
 
 /-- The handles are nodes. -/
 instance handles_fragmentIn : FragmentIn handles.{1} (nodesOf N) := by
@@ -160,20 +218,20 @@ abbrev stdValidities {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Opt
 user's, `algs`. -/
 def levelOf (Res : Type) [UCMRA Res] (F : Type 1 → Type 1) [∀ X, UCMRA (F X)]
     (N Q : Signature.{1}) (r : Ordinal.{0})
-    (algs : Algebras (nodesOf N) (asksOf Q) (HeapBase Res) (GFOf N Q F) r N) :
-    Level (nodesOf N) (asksOf Q) (HeapBase Res) (GFOf N Q F) r :=
+    (algs : Algebras (nodesOf N) (asksOf Q) (BaseOf Res) (GFOf N Q F) r N) :
+    Level (nodesOf N) (asksOf Q) (BaseOf Res) (GFOf N Q F) r :=
   Level.ground ((stdAlgebras r).sum algs)
 
 /-- The theory of a signature: the standard validities and the user's, `vals`. -/
 def theoryOf (Res : Type) [UCMRA Res] (F : Type 1 → Type 1) [∀ X, UCMRA (F X)]
     (N Q : Signature.{1}) (r : Ordinal.{0})
-    (algs : Algebras (nodesOf N) (asksOf Q) (HeapBase Res) (GFOf N Q F) r N)
+    (algs : Algebras (nodesOf N) (asksOf Q) (BaseOf Res) (GFOf N Q F) r N)
     (vals : Validities (levelOf Res F N Q r algs) Q) : Theory (levelOf Res F N Q r algs) :=
   ((stdValidities (levelOf Res F N Q r algs)).sum vals).theory
 
 section Whole
 variable {Res : Type} [UCMRA Res] {F : Type 1 → Type 1} [∀ X, UCMRA (F X)] {N Q : Signature.{1}}
-  {r : Ordinal.{0}} {algs : Algebras (nodesOf N) (asksOf Q) (HeapBase Res) (GFOf N Q F) r N}
+  {r : Ordinal.{0}} {algs : Algebras (nodesOf N) (asksOf Q) (BaseOf Res) (GFOf N Q F) r N}
 
 /-- The handles are installed at the level. -/
 instance levelOf_handles : Handles (levelOf Res F N Q r algs) :=
@@ -185,7 +243,7 @@ instance levelOf_connectives : Connectives (levelOf Res F N Q r algs) El :=
 
 /-- An algebra of the user's is installed at the level. -/
 instance levelOf_algebraIn {F' : Fragment.{1}} [FragmentIn F' N]
-    {alg : Algebra (nodesOf N) (asksOf Q) (HeapBase Res) (GFOf N Q F) r F'}
+    {alg : Algebra (nodesOf N) (asksOf Q) (BaseOf Res) (GFOf N Q F) r F'}
     [h : AlgebraOf algs alg] : AlgebraIn (levelOf Res F N Q r algs) alg :=
   ⟨h.agrees⟩
 
@@ -193,7 +251,7 @@ variable {vals : Validities (levelOf Res F N Q r algs) Q}
 
 /-- The calls of HeapLang are installed in the theory, against no call specification. -/
 instance theoryOf_calls :
-    Calls (theoryOf Res F N Q r algs vals) (∅ : CallSpec (HeapBase Res) (GFOf N Q F) Exp Val) :=
+    Calls (theoryOf Res F N Q r algs vals) (∅ : CallSpec (BaseOf Res) (GFOf N Q F) Exp Val) :=
   ⟨⟨rfl⟩⟩
 
 /-- The total calls of HeapLang are installed in the theory. -/
@@ -227,9 +285,9 @@ asks beside the standard ones, with the algebras of the nodes and the validities
 the rank of the formulas, at least `ω`. -/
 structure Sig where
   /-- The first-order resources beside the heap. -/
-  Res : Type
+  ExtRes : Type
   /-- Their algebra. -/
-  [instUCMRARes : UCMRA Res]
+  [instUCMRAExtRes : UCMRA ExtRes]
   /-- The ghost constructor beside the standard one. -/
   ExtGF : Type 1 → Type 1
   /-- Its algebra. -/
@@ -243,14 +301,14 @@ structure Sig where
   /-- The rank is at least `ω`. -/
   [omega_le : RankLe ω rank]
   /-- The algebras of the nodes beside the standard ones. -/
-  extAlgebras : Algebras (Sig.nodesOf extNodes) (Sig.asksOf extAsks) (HeapBase Res)
+  extAlgebras : Algebras (Sig.nodesOf extNodes) (Sig.asksOf extAsks) (Sig.BaseOf ExtRes)
     (Sig.GFOf extNodes extAsks ExtGF) rank extNodes
   /-- The validities of the asks beside the standard ones. -/
-  extValidities : Validities (Sig.levelOf Res ExtGF extNodes extAsks rank extAlgebras) extAsks
+  extValidities : Validities (Sig.levelOf ExtRes ExtGF extNodes extAsks rank extAlgebras) extAsks
   /-- They preserve fitting. -/
   [extValidities_preservesFits : extValidities.PreservesFitsAll]
 
-attribute [instance] Sig.instUCMRARes Sig.instUCMRAExtGF Sig.omega_le
+attribute [instance] Sig.instUCMRAExtRes Sig.instUCMRAExtGF Sig.omega_le
   Sig.extValidities_preservesFits
 
 namespace Sig
@@ -264,33 +322,36 @@ abbrev nodes : Signature.{1} := nodesOf S.extNodes
 /-- The asks: the standard ones and the user's. -/
 abbrev asks : Signature.{1} := asksOf S.extAsks
 
-/-- The base: the heap and the first-order resources. -/
-abbrev Base : Type := HeapBase S.Res
+/-- The base: the heap and the user's first-order resources. -/
+abbrev Base : Type := BaseOf S.ExtRes
 
 /-- The ghost constructor: the standard one and the user's. -/
 abbrev GF : Type 1 → Type 1 := GFOf S.extNodes S.extAsks S.ExtGF
 
 /-- The level of the rank of the signature. -/
 abbrev level : Level S.nodes S.asks S.Base S.GF S.rank :=
-  levelOf S.Res S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
+  levelOf S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
 
 /-- The theory. -/
 abbrev theory : Theory S.level :=
-  theoryOf S.Res S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras S.extValidities
+  theoryOf S.ExtRes S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras S.extValidities
 
 /-! ## The words -/
 
 /-- The propositions. -/
 abbrev iProp : Type 1 := NoStepIndex.iProp S.Base S.GF
 
-/-- The formulas. -/
-abbrev Fm : Type 1 := Form S.nodes S.asks (Carrier S.Base S.GF S.rank)
+/-- The propositions are affine, found in one step: the proof mode asks it at every hypothesis it
+drops (`QuickAbsorbing`), and it is found otherwise from the order of the worlds, through the
+algebras of the base and of the ghost constructor. -/
+instance instBIAffine : BIAffine S.iProp :=
+  inferInstance
 
-/-- The claims. -/
-abbrev Claim : Type 1 := Formula.Claim S.nodes S.asks (Carrier S.Base S.GF S.rank)
+/-- The claims: those of the level. -/
+abbrev Claim : Type 1 := S.level.Claim
 
-/-- The knowledges. -/
-abbrev Know : Type 1 := S.Claim → S.iProp
+/-- The knowledges: those of the level, a proposition at each claim. -/
+abbrev Know : Type 1 := S.level.Know
 
 /-- The codes. -/
 abbrev Code : Type 1 := Formula.Code S.level
@@ -302,35 +363,35 @@ abbrev bound : Bound Ordinal.{0} := S.level.bound
 /-- What is known: the one knowledge of the theory. -/
 abbrev known : S.Know := S.theory.known
 
-/-- The masked update at the knowledge `G`. -/
+/-- The masked update at the knowledge `G`: that of the level. -/
 abbrev fupdAt (G : S.Know) (E₁ E₂ : NSet Name) (P : S.iProp) : S.iProp :=
-  NoStepIndex.fupd S.bound (S.level.dec G) E₁ E₂ P
+  S.level.fupdAt G E₁ E₂ P
 
 /-- The masked update at what is known. -/
 abbrev fupd (E₁ E₂ : NSet Name) (P : S.iProp) : S.iProp :=
   S.fupdAt S.known E₁ E₂ P
 
-/-- The weakest precondition at the knowledge `G`, against `J`, with the coinduction hypotheses
-`r` and `g`. -/
+/-- The weakest precondition at the knowledge `G`, against the call specification `J`, with the
+coinduction hypotheses `r`, usable at once, and `g`, usable after a step: that of the level. -/
 abbrev gwpAt (G : S.Know) (J : CallSpec S.Base S.GF Exp Val)
     (r g : Conf S.Base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) :
     S.iProp :=
-  gwp S.bound (S.level.dec G) J r g E e Φ
+  S.level.gwpAt G J r g E e Φ
 
-/-- The weakest precondition at the knowledge `G`, against `J`, with no hypothesis. -/
-abbrev wpAt (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (E : NSet Name) (e : Exp)
-    (Φ : Val → S.iProp) : S.iProp :=
-  pwp S.bound (S.level.dec G) J ⊥ E e Φ
+/-- The weakest precondition at the knowledge `G`, against no call: that of the theory. -/
+abbrev wpAt (G : S.Know) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
+  S.theory.wpAt G E e Φ
 
-/-- The weakest precondition at what is known, against no call. -/
+/-- The weakest precondition at what is known, against no call: that of the theory,
+`S.theory.wp`. -/
 abbrev wp (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
-  S.wpAt S.known ∅ E e Φ
+  S.wpAt S.known E e Φ
 
-/-- The total weakest precondition at the knowledge `G`. -/
+/-- The total weakest precondition at the knowledge `G`: that of the level. -/
 abbrev twpAt (G : S.Know) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
-  NoStepIndex.twp S.bound (S.level.dec G) E e Φ
+  S.level.twpAt G E e Φ
 
-/-- The total weakest precondition at what is known. -/
+/-- The total weakest precondition at what is known: that of the theory, `S.theory.twp`. -/
 abbrev twp (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
   S.twpAt S.known E e Φ
 
