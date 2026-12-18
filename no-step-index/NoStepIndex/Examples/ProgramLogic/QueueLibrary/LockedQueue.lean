@@ -55,21 +55,21 @@ theorem gwp_put (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) {t : 
     iprop(R ∗ T t ∗ Φ hl_val(#())) ⊢
       gwp β d J r g E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ := by
   iintro ⟨#HR, Ht, HΦ⟩
-  hl_rec
-  hl_pures
+  wp_rec
+  wp_pures
   iapply gwp_seq
   iapply gwp_acquire h hNE
   iframe HR
   iintro ⟨%ts, Hc, Hts⟩
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_load $$ Hc
   iintro Hc
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_store $$ Hc
   iintro Hc
-  hl_pures
+  wp_pures
   iapply gwp_release h hNE
   iframe HR HΦ
   iexists t :: ts
@@ -82,19 +82,19 @@ theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
     iprop(R ∗ ∀ v, takePost T v -∗ Φ v) ⊢
       gwp β d J r g E hl(v(&take) v(&hl_val((#l, #c)))) Φ := by
   iintro ⟨#HR, HΦ⟩
-  hl_rec
-  hl_pures
+  wp_rec
+  wp_pures
   iapply gwp_seq
   iapply gwp_acquire h hNE
   iframe HR
   iintro ⟨%ts, Hc, Hts⟩
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_load $$ Hc
   iintro Hc
   rcases ts with _ | ⟨t, ts⟩
   · rw [listVal_nil]
-    hl_pures
+    wp_pures
     iapply gwp_seq
     iapply gwp_release h hNE
     iframe HR
@@ -102,26 +102,24 @@ theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
     · iexists []
       rw [listVal_nil]
       iframe Hc Hts
-    hl_pures
-    hl_value
+    wp_pures
     iapply HΦ
     ileft
     ipureintro; rfl
   · rw [listVal_cons]
     icases Hts with ⟨Ht, Hts⟩
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply gwp_store $$ Hc
     iintro Hc
-    hl_pures
+    wp_pures
     iapply gwp_seq
     iapply gwp_release h hNE
     iframe HR
     isplitl [Hc Hts]
     · iexists ts
       iframe Hc Hts
-    hl_pures
-    hl_value
+    wp_pures
     iapply HΦ
     iright
     iexists t

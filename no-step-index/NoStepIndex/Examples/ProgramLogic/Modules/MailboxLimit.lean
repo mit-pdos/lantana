@@ -32,8 +32,7 @@ variable {β : Bound Ordinal.{0}}
 
 /-- `skip` is safe under every bound. -/
 theorem skip_wp : ⊢ closedWp β hl(v(&skip) #()) ok := by
-  hl_rec
-  hl_value
+  wp_rec
   itrivial
 
 theorem skip_ne (j : Job) : skip ≠ func j := by
@@ -63,7 +62,7 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
   apply r.register _ _ _ hl(#()) purePrimStep_beta
   intro β d J T' send poll call embed self
   iintro -
-  hl_value
+  wp_value
   itrivial
 
 end Modules.MailboxLimit

@@ -117,15 +117,15 @@ theorem allocator_known : ⊢ known allocator :=
 returns runs at what is known, and the call of the reader that this gives runs. -/
 theorem client_wp : ⊢ wp NSet.univ client fun v => iprop(⌜v = hl_val(#0)⌝) := by
   unfold client
-  hl_bind
+  wp_bind
   iapply theory.known_wp_wand
   isplitl []
   · iapply allocator_known
   iintro %v ⟨%l, %hv, Hu⟩
   subst hv
-  hl_pure
-  hl_pure
-  hl_pure
+  wp_pure
+  wp_pure
+  wp_pure
   rw [show hl_val(λ _, !#l) = reader l from rfl]
   imod theory.storedUpdate_elim NSet.univ NSet.univ _ $$ Hu with Hw
   iapply theory.known_wp NSet.univ _ isZero $$ Hw

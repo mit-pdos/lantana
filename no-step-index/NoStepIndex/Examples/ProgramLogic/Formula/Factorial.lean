@@ -38,17 +38,16 @@ recursive call is a claim of the generated knowledge, run through the licence. -
 theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (factClaim (fact l) n) := by
   refine theory.known_intro_pure_step purePrimStep_beta fun G _ => ?_
-  hl_norm
   iintro #Hinv
+  wp_expr_simp
   cases n with
   | zero =>
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro
     rfl
   | succ k =>
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     imod (factCell l).handle_acc G (NSet.subset_univ _) $$ Hinv
         with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl
@@ -59,7 +58,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
       · iexact Hl
       · iexact Hf
     imodintro
-    hl_bind
+    wp_bind
     iapply gwp_run (E := NSet.univ) (e := hl(v(&f) #(k))) CallSpec.le_union_left
       subset_refl rfl
     isplitl []
@@ -67,8 +66,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     iintro %v
     iintro %hv
     subst hv
-    hl_pures
-    hl_value
+    wp_pures
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
@@ -89,7 +87,7 @@ theorem call_fact (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ wp NSet.univ hl((!#l) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
   iintro #Hinv
-  hl_bind
+  wp_bind
   imod (factCell l).handle_acc World.known (NSet.subset_univ _) $$ Hinv
       with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
@@ -107,15 +105,15 @@ theorem call_fact (l : Loc) (n : Nat) :
 theorem factorial_main :
     ⊢ wp NSet.univ Knowledge.KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold Knowledge.KnotFactorial.main
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   rw [← Knowledge.KnotFactorial.fact_def]
   iapply gwp_store $$ Hl
   iintro Hl
-  hl_pures
+  wp_pures
   imod install_fact l $$ Hl with Hinv
   have call : (factCell l).handle NSet.univ ⊢ wp NSet.univ hl((!#l) #5)
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := call_fact l 5

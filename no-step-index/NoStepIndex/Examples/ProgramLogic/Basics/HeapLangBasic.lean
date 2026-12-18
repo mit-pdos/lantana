@@ -36,14 +36,14 @@ def seq : Exp := hl(let x := ref(#0); x ← #42; !x)
 
 theorem seq_pwp : ⊢ pwp β d ∅ ⊥ E seq (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
   unfold seq
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_store $$ Hl
   iintro Hl
-  hl_pures
+  wp_pures
   iapply gwp_load $$ Hl
   iintro Hl
   ipureintro
@@ -51,14 +51,14 @@ theorem seq_pwp : ⊢ pwp β d ∅ ⊥ E seq (fun v => iprop(⌜v = hl_val(#42)�
 
 theorem seq_twp : ⊢ twp β d E seq (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
   unfold seq
-  hl_bind
+  wp_bind
   iapply twp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply twp_store $$ Hl
   iintro Hl
-  hl_pures
+  wp_pures
   iapply twp_load $$ Hl
   iintro Hl
   ipureintro
@@ -109,24 +109,23 @@ theorem countdown_twp (n : Nat) (l : Loc) :
   induction n with
   | zero =>
     iintro Hl
-    hl_rec
-    hl_bind
+    wp_rec
+    wp_bind
     iapply twp_load $$ Hl
     iintro Hl
-    hl_pures
-    hl_value
+    wp_pures
     iexact Hl
   | succ k ih =>
     iintro Hl
-    hl_rec
-    hl_bind
+    wp_rec
+    wp_bind
     iapply twp_load $$ Hl
     iintro Hl
-    hl_pures
-    hl_bind
+    wp_pures
+    wp_bind
     iapply twp_store $$ Hl
     iintro Hl
-    hl_pures
+    wp_pures
     iapply ih $$ Hl
 
 /-! ## 4. A cell shared with a forked thread, through an invariant
@@ -143,16 +142,16 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
     (hc : ∀ l, D r (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)) :
     ⊢ pwp β (dec D) ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod invAt_alloc (c l) hN $$ [Hl] with #Hinv
   · iapply (hc l).2
     iexists 0
     iframe Hl
     ipureintro; exact Or.inl rfl
-  hl_bind
+  wp_bind
   iapply gwp_fork
   · -- The forked thread, at the full mask: open, store `1`, close.
     imod invAt_acc (c l) (NSet.subset_univ N) $$ Hinv with ⟨Hd, Hclose⟩
@@ -167,7 +166,7 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
     imodintro
     itrivial
   · -- The main thread: open, load, close with the value read.
-    hl_pures
+    wp_pures
     imod invAt_acc (c l) hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
     iapply gwp_load $$ Hl

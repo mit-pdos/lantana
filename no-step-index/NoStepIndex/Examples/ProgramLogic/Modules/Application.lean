@@ -41,32 +41,32 @@ theorem application_wp (start : Start (plain β d J) H init)
     (jobs : Jobs (plain β d J) H put run) (poll : Poll (plain β d J) H run) :
     ⊢ plain β d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
   unfold application
-  hl_bind
+  wp_bind
   iapply start.start
   iintro %q #Hq
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
-  hl_bind
+  wp_pures
+  wp_bind
   iapply gwp_alloc
   iintro %l' Hl'
-  hl_pures
+  wp_pures
   iapply pwp_seq
   iapply jobs.schedule_counter q l
   iframe Hq Hl
-  hl_pures
+  wp_pures
   iapply pwp_seq
   iapply jobs.schedule_pump q l'
   iframe Hq Hl'
-  hl_pures
+  wp_pures
   iapply pwp_seq
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
   · iapply poll.poll q $$ Hq
   iintro %v -
-  hl_value
+  wp_value
   ipureintro; rfl
 
 end Modules.Application

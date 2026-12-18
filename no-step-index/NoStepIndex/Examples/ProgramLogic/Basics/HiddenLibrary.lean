@@ -78,17 +78,17 @@ theorem client_spec {β : Bound Ordinal.{0}} {E : NSet Name}
     {d : Label Ordinal.{0} B GF U → iProp B GF} (c : Val) :
     ⊢ pwp β d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
-  hl_rec
+  wp_rec
   iapply pwp_seq
   iapply CallSpec.gwp_call_le CallSpec.le_union_left
   isplitr
   · ipureintro; rfl
-  hl_pures
+  wp_pures
   iapply pwp_seq
   iapply CallSpec.gwp_call_le CallSpec.le_union_left
   isplitr
   · ipureintro; rfl
-  hl_pures
+  wp_pures
   iapply CallSpec.gwp_call_le CallSpec.le_union_right
   isplitr
   · ipureintro; rfl
@@ -140,7 +140,7 @@ theorem counter_step {E : NSet Name}
     iapply wpPre_wpStep
     iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1))
       purePrimStep_beta
-    hl_bind
+    wp_bind
     imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
@@ -148,7 +148,7 @@ theorem counter_step {E : NSet Name}
     · iexists n
       iexact Hl
     imodintro
-    hl_pures
+    wp_pures
     imod invP_acc hE $$ HI with ⟨⟨%m, Hl⟩, Hclose⟩
     iapply gwp_store $$ Hl
     iintro Hl
@@ -183,10 +183,10 @@ theorem main_closed :
     ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   unfold main
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod invP_alloc (P := counterBody l) libNames_infinite $$ [Hl] with #HI
   · iexists 0
     iexact Hl

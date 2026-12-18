@@ -3,7 +3,7 @@ module
 public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Model.Inv.Namespaces
 
-/-! # The proof mode of invariants: `iinv`
+/-! # The proof mode of invariants and of wands under the masked update
 
 Instances of Iris-Lean's classes of accessors (`ProofMode/Classes.lean`) by which its own tactic
 `iinv` opens the invariants of this package, as it opens Iris's: `iinv H with pat` opens the
@@ -24,8 +24,13 @@ accessor's update as a modality, by the `ElimModal` instances of the goal (`elim
 The side conditions of the proof mode try `solve_ndisj`, as Iris's do (the extension of `trivial`
 below): `↑N ⊆ E` is closed when `solve_ndisj` closes it, and left as a goal otherwise.
 
+A wand is one between masked updates (`intoWand_fupd_args`, Iris's `into_wand_fupd_args`), so
+that `iapply HΦ` proves the masked update of the postcondition that the last step of a program
+leaves, and `iframe` frames in the body of a masked update (`frame_fupd`).
+
 ## Main statements
-`intoInv_invAt`, `intoAcc_invAt`, `intoAcc_invP`, `elimAcc_fupd` -/
+`intoInv_invAt`, `intoAcc_invAt`, `intoAcc_invP`, `elimAcc_fupd`, `intoWand_fupd_args`,
+`frame_fupd` -/
 
 @[expose] public section
 
@@ -113,6 +118,30 @@ instance elimAcc_fupd {X : Type} {E₁ E₂ E : NSet Name} (α β' : X → IProp
       ispecialize Hclose $$ Hβ
       imod Hclose
       iapply Hfin $$ Hclose
+
+/-! ## Wands under a masked update -/
+
+variable {E₁ E₂ : NSet Name}
+
+-- The bound, the decoder and the masks are fixed by the slot of the mode `s`, which instance
+-- search reads as an input; the check of the order of synthesis does not see it, as for
+-- Iris-Lean's `intoWand_fupd_args`.
+set_option synthInstance.checkSynthOrder false in
+/-- A wand from `P` to `Q` is one from the masked update of `P` to that of `Q`, as Iris's
+`into_wand_fupd_args`: `iapply HΦ` with `HΦ : P -∗ Φ v` in the goal `fupd β d E E (Φ v)`, which
+the last step of a program leaves, leaves the masked update of `P`. -/
+instance (priority := low) intoWand_fupd_args (p q : Bool) (s : WandMode.Side)
+    (R P Q : IProp I B GF) [h : IntoWand p false R (.matching s) P Q] :
+    IntoWand p q R (.matching s) (fupd β d E₁ E₂ P) (fupd β d E₁ E₂ Q) where
+  into_wand := wand_intro_left <|
+    (sep_mono intuitionisticallyIf_elim h.into_wand).trans <|
+      fupd_frame_right.trans (fupd_mono wand_elim_right)
+
+/-- `iframe` frames a hypothesis in the body of a masked-update goal, as Iris's `frame_fupd`. -/
+@[ipm_backtrack]
+instance frame_fupd (p : Bool) (R P Q : IProp I B GF) [h : Frame p R P Q] :
+    Frame p R (fupd β d E₁ E₂ P) (fupd β d E₁ E₂ Q) where
+  frame := fupd_frame_left.trans (fupd_mono h.frame)
 
 end NoStepIndex
 

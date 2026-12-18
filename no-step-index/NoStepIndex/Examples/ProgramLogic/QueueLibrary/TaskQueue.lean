@@ -70,17 +70,16 @@ theorem runAt
     invAt N r x ⊢ pwp β d J ⊥ NSet.univ hl(v(&runTask) v(&hl_val((#l, #c))))
       (fun _ => iprop(True)) := by
   iintro #Hq
-  hl_rec
-  hl_bind
+  wp_rec
+  wp_bind
   iapply LockedQueue.gwp_take (Lock.Access.of_invAt h.read) (NSet.subset_univ N)
   iframe Hq
   iintro %v (%hv | ⟨%t, %hv, ⟨%f, %a, %ht, Hwp⟩⟩)
   · subst hv
-    hl_pures
-    hl_value
+    wp_pures
     itrivial
   · subst hv ht
-    hl_pures
+    wp_pures
     iapply hrun $$ Hwp
 
 /-- The worker runs the tasks of the queue for ever, at the full mask, where a forked thread
@@ -96,15 +95,15 @@ theorem worker_spec
   change invAt N r x ⊢
     pwp β d J g NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
-  hl_rec
-  hl_bind
-  iapply pwp_wand (Φ := fun _ => iprop(True))
+  wp_rec
+  wp_bind
+  iapply gwp_wand (Φ := fun _ => iprop(True))
   isplitl []
-  · iapply h.runAt hrun $$ Hq
+  · iapply gwp_of_pwp_bot
+    iapply h.runAt hrun $$ Hq
   iintro %v -
-  hl_pure_step
-  iapply pwp_pure_reshape_coind trivial
-  hl_norm
+  wp_pures
+  iapply gwp_base
   iapply hg () $$ Hq
 
 end Layout
@@ -122,15 +121,15 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β]
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
       pwp β d J ⊥ E hl(v(&init) #()) Φ := by
   iintro H
-  hl_rec
-  hl_pures
-  hl_bind
+  wp_rec
+  wp_pures
+  wp_bind
   iapply gwp_alloc
   iintro %c Hc
-  hl_bind
+  wp_bind
   iapply gwp_alloc
   iintro %l Hl
-  hl_pures
+  wp_pures
   imod Lock.lockInvAt_alloc (layouts l c).read hN $$ [Hl Hc] with #Hq
   · iframe Hl
     iexists []
@@ -140,8 +139,7 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β]
   iapply pwp_fork_hyp_reshape $$ []
   · iright
     iapply (layouts l c).worker_spec hrun $$ Hq
-  hl_pures
-  hl_value
+  wp_pures
   iapply H $$ Hq
 
 end QueueLibrary.TaskQueue

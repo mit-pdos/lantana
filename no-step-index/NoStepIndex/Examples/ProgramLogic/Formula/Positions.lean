@@ -59,7 +59,7 @@ theorem wrapper_known :
   refine Entails.trans ?_ (theory.valid_of_pure_step (G := G) (e' := hl((!#l) #()))
     purePrimStep_beta)
   iintro ⟨Hx, Hf⟩
-  hl_bind
+  wp_bind
   iapply gwp_load $$ Hx
   iintro -
   iapply pwp_of_callClaim rfl $$ Hf
@@ -68,7 +68,7 @@ theorem wrapper_wp : l ↦ f ⊢ plain (callbackClaim f p) -∗ plain (wrapperCl
   iintro Hx Hf
   iapply gwp_pure_step (e₁ := hl(v(&(indirect l)) #())) (e₂ := hl((!#l) #()))
     purePrimStep_beta
-  hl_bind
+  wp_bind
   iapply gwp_load $$ Hx
   iintro -
   iexact Hf

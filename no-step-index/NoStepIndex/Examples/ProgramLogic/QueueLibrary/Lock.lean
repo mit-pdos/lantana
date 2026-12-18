@@ -67,15 +67,15 @@ theorem gwp_acquire (h : Access β d N l P R) (hNE : N ⊆ E) :
     (fun g' _ hg _ => ?_) ()
   change iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp β d J r g' E hl(v(&acquire) #l) Φ
   iintro ⟨#HR, HΦ⟩
-  hl_rec
-  hl_bind
+  wp_rec
+  wp_bind
   imod h.acc hNE $$ HR with ⟨(Hl | ⟨Hl, HP⟩), Hclose⟩
   · iapply gwp_xchg $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
-    hl_pure_step
+    wp_pure
     iapply gwp_base
     iapply hg ()
     iframe HR HΦ
@@ -84,8 +84,7 @@ theorem gwp_acquire (h : Access β d N l P R) (hNE : N ⊆ E) :
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
-    hl_pures
-    hl_value
+    wp_pures
     iapply HΦ $$ HP
 
 /-- The rule of `release` for clients, against every call specification and at all hypotheses:
@@ -93,7 +92,7 @@ from the handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access β d N l P R) (hNE : N ⊆ E) :
     iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp β d J r g E hl(v(&release) #l) Φ := by
   iintro ⟨#HR, HP, HΦ⟩
-  hl_rec
+  wp_rec
   imod h.acc hNE $$ HR with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
   all_goals
     iapply gwp_store $$ Hl

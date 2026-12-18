@@ -431,13 +431,13 @@ theorem twpJ_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
 end heap
 
 macro "hlJ_pure" : tactic => `(tactic| ((first
-  | hl_strict iapply twpJ_pure_reshape trivial
-  | hl_strict iapply twpJ_pure_reshape rfl); try hl_norm))
+  | fail_on_error iapply twpJ_pure_reshape trivial
+  | fail_on_error iapply twpJ_pure_reshape rfl); try isimp only [wp_expr_simp]))
 macro "hlJ_pures" : tactic => `(tactic| repeat hlJ_pure)
 macro "hlJ_rec" : tactic =>
-  `(tactic| ((hl_strict iapply twpJ_rec_reshape (by rfl)); try hl_norm))
-macro "hlJ_bind" : tactic => `(tactic| hl_strict iapply twpJ_bind_reshape)
-macro "hlJ_value" : tactic => `(tactic| hl_strict iapply twpJ_value)
+  `(tactic| ((fail_on_error iapply twpJ_rec_reshape (by rfl)); try isimp only [wp_expr_simp]))
+macro "hlJ_bind" : tactic => `(tactic| fail_on_error iapply twpJ_bind_reshape)
+macro "hlJ_value" : tactic => `(tactic| fail_on_error iapply twpJ_value)
 
 namespace Example
 
