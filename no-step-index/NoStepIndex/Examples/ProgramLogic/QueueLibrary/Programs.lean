@@ -82,7 +82,7 @@ theorem listVal_cons (t : Val) (ts : List Val) :
 /-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
 abbrev Cfg (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
-  NSet (IName I) × Exp × (Val → IProp I B GF)
+  Conf (IProp I B GF) (IName I) Exp Val
 
 /-- A call specification of the programs of the queue: the operations of the components that a
 client uses without implementing them. -/

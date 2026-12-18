@@ -29,9 +29,9 @@ weakest preconditions that it mentions (a callback is `W` at the configuration o
 structure CallSpec (PROP : Type _) [BI PROP] (Nm Expr Val : Type _)
     {State Obs : Type _} [Language Expr State Obs Val] where
   /-- The specification. -/
-  spec : (NSet Nm × Expr × (Val → PROP) → PROP) → NSet Nm → Expr → (Val → PROP) → PROP
+  spec : (Conf PROP Nm Expr Val → PROP) → NSet Nm → Expr → (Val → PROP) → PROP
   /-- A call specification is monotone in the family of weakest preconditions. -/
-  mono : ∀ ⦃W W' : NSet Nm × Expr × (Val → PROP) → PROP⦄, (∀ a, W a ⊢ W' a) →
+  mono : ∀ ⦃W W' : Conf PROP Nm Expr Val → PROP⦄, (∀ a, W a ⊢ W' a) →
     ∀ E e Q, spec W E e Q ⊢ spec W' E e Q
   /-- The postcondition of a call may be weakened by a wand. -/
   wand : ∀ W E e (Q Q' : Val → PROP), spec W E e Q ∗ (∀ v, Q v -∗ Q' v) ⊢ spec W E e Q'
@@ -91,7 +91,7 @@ theorem union_le (h : J ≤ J'') (h' : J' ≤ J'') : J ∪ J' ≤ J'' :=
 end order
 
 theorem mono_post (J : CallSpec PROP Nm Expr Val)
-    {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q Q' : Val → PROP}
+    {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm} {e : Expr} {Q Q' : Val → PROP}
     (h : ∀ v, Q v ⊢ Q' v) : J.spec W E e Q ⊢ J.spec W E e Q' :=
   (sep_emp.2.trans (sep_mono_right
     (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (J.wand W E e Q Q')
@@ -126,14 +126,14 @@ abbrev triples {α : Type _} (P : α → PROP) (e : α → Expr) (E : α → NSe
 
 /-- A call of `J`: the configuration is a call in an evaluation context, which continues with the
 returned value in that context, in the family `W`. -/
-def call (J : CallSpec PROP Nm Expr Val) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
-    NSet Nm × Expr × (Val → PROP) → PROP
+def call (J : CallSpec PROP Nm Expr Val) (W : Conf PROP Nm Expr Val → PROP) :
+    Conf PROP Nm Expr Val → PROP
   | (E, e, Φ) => iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
       J.spec W E e' (fun v => W (E, ctx (ofVal v), Φ)))
 
 section call
 
-variable {J : CallSpec PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+variable {J : CallSpec PROP Nm Expr Val} {W : Conf PROP Nm Expr Val → PROP}
   {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 theorem call_eq :
@@ -147,16 +147,16 @@ theorem call_monotone (J : CallSpec PROP Nm Expr Val) : Lattice.Monotone J.call 
     ((J.mono h _ _ _).trans (J.mono_post fun _ => h _))
 
 theorem call_le {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J')
-    (a : NSet Nm × Expr × (Val → PROP)) : J.call W a ⊢ J'.call W a := by
+    (a : Conf PROP Nm Expr Val) : J.call W a ⊢ J'.call W a := by
   obtain ⟨E, e, Φ⟩ := a
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
 
-theorem call_empty (a : NSet Nm × Expr × (Val → PROP)) :
+theorem call_empty (a : Conf PROP Nm Expr Val) :
     (∅ : CallSpec PROP Nm Expr Val).call W a ⊢ False := by
   obtain ⟨E, e, Φ⟩ := a
   exact exists_elim fun _ => exists_elim fun _ => sep_comm.1.trans (wand_elim false_elim)
 
-theorem call_union {J' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
+theorem call_union {J' : CallSpec PROP Nm Expr Val} (a : Conf PROP Nm Expr Val) :
     (J ∪ J').call W a ⊣⊢ iprop(J.call W a ∨ J'.call W a) := by
   obtain ⟨E, e, Φ⟩ := a
   refine ⟨?_, or_elim (call_le le_union_left _) (call_le le_union_right _)⟩
@@ -188,7 +188,7 @@ theorem call_not_value [BIAffine PROP] {v : Val} : J.call W (E, ofVal v, Φ) ⊢
 (`hW`): the case of a call in bind and weakening, as `wpPre_bind` is that of a step of the program.
 -/
 theorem call_bind [BIAffine PROP] (ctx : Expr → Expr) [hctx : Context ctx] {E' : NSet Nm}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {R : PROP}
+    {W' : Conf PROP Nm Expr Val → PROP} {Ψ : Val → PROP} {R : PROP}
     (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     J.call W (E, e, Ψ) ∗ R ⊢ J.call W' (E', ctx e, Φ) := by

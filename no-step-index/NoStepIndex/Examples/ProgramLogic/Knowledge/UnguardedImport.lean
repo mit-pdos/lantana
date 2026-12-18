@@ -45,7 +45,7 @@ the call specification of the weakest precondition after it, whose calls may run
 def Unguarded {C : Type _} (A : Claims PROP Nm K Exp Val C) (J : CallSpec PROP Nm Exp Val) :
     Prop :=
   ∀ G c (J₁ : CallSpec PROP Nm Exp Val), J₁ ≤ A.relative J G →
-    wpStep S (A.dec G) J₁ (fun a => pwp S (A.dec G) J₁ ⊥ a.1 a.2.1 a.2.2)
+    wpStep S (A.dec G) J₁ (pwpConf S (A.dec G) J₁ ⊥)
       (A.mask c, A.expr c, A.post G c) ⊢ A.valid S J G c
 
 /-- Without the guard every claim of the callback is known: the lower weakest precondition is one

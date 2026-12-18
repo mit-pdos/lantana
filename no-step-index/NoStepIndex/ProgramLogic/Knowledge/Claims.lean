@@ -84,14 +84,14 @@ def licence (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-theorem family_runOne_spec {tok G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+theorem family_runOne_spec {tok G : C → PROP} {W : Conf PROP Nm Expr Val → PROP}
     {E : NSet Nm} {e : Expr} {Q : Val → PROP} :
     (CallSpec.family tok (A.runOne G)).spec W E e Q = iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧
       NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
   rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-theorem licence_spec {G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+theorem licence_spec {G : C → PROP} {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
     {e : Expr} {Q : Val → PROP} :
     (A.licence G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
       toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
@@ -107,7 +107,7 @@ abbrev relative (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : CallSpec PROP
 /-- The claim `c` is valid at `G`: its expression takes one step against `J`, a step of the program
 or a call of `J`, into the weakest precondition against `A.relative J G` at the decoder at `G`. -/
 def valid (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
-  wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+  wpStep S (A.dec G) J (pwpConf S (A.dec G) (A.relative J G) ⊥)
     (A.mask c, A.expr c, A.post G c)
 
 /-- The plain weakest precondition of `c` at `G`: of its expression at its mask and postcondition,
@@ -129,21 +129,21 @@ theorem valid_pwp :
 after a masked update. -/
 theorem valid_of_wpPre :
     fupd S (A.dec G) (A.mask c) (A.mask c)
-        (wpPre S (A.dec G) (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+        (wpPre S (A.dec G) (pwpConf S (A.dec G) (A.relative J G) ⊥)
           (A.mask c, A.expr c, A.post G c)) ⊢
       A.valid S J G c :=
   fupd_mono or_intro_l
 
 theorem valid_of_pure_step [Inhabited State] {e' : Expr} (h : A.expr c -ᵖ-> e') :
     pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) e' (A.post G c) ⊢ A.valid S J G c :=
-  (wpPre_pure_step (W := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+  (wpPre_pure_step (W := pwpConf S (A.dec G) (A.relative J G) ⊥)
     h).trans wpPre_wpStep
 
 variable (A) in
 /-- Running a claim, against a call specification `J'` that contains the licence of `G`, at all
 hypotheses. The family is explicit, since elaboration would otherwise unify the goal's expression
 with `?A.expr ?c`. -/
-theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
     {E : NSet Nm} {Φ : Val → PROP} (hJ : A.licence G ≤ J')
     (hE : NSet.Subset (A.mask c) E) (hv : toVal (A.expr c) = none) :
     G c ∗ (∀ v, A.post G c v -∗ Φ v) ⊢ gwp S (A.dec G) J' r g E (A.expr c) Φ := by
@@ -158,7 +158,7 @@ theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val 
   · iexact HΦ
 
 variable (A) in
-theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
     {E : NSet Nm} (hJ : A.licence G ≤ J') (hE : NSet.Subset (A.mask c) E)
     (hv : toVal (A.expr c) = none) :
     G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
@@ -181,16 +181,16 @@ postcondition, is the step of that validity, weakened. -/
 theorem family_runOne_step {tok : C → PROP} (htok : ∀ c, tok c ⊢ A.valid S J G c) (E : NSet Nm)
     (e : Expr) (Q : Val → PROP) :
     (CallSpec.family tok (A.runOne G)).spec
-        (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+        (pwpConf S (A.dec G) (A.relative J G) ⊥) E e Q ⊢
+      wpStep S (A.dec G) J (pwpConf S (A.dec G) (A.relative J G) ⊥)
         (E, e, Q) := by
   unfold valid at htok
   change iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
     ∀ v, A.post G c v -∗ Q v) ⊢ _
   iintro ⟨%c, Htok, %hc, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hc
-  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
-    (W' := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c) (Φ := Q)
+  iapply wpStep_weaken (W := pwpConf S (A.dec G) (A.relative J G) ⊥)
+    (W' := pwpConf S (A.dec G) (A.relative J G) ⊥) (Ψ := A.post G c) (Φ := Q)
     hE (fun _ => gwp_weaken hE) fun _ => .rfl
   isplitl [Htok]
   · iapply htok c
@@ -203,8 +203,8 @@ theorem family_runOne_step {tok : C → PROP} (htok : ∀ c, tok c ⊢ A.valid S
 /-- A consistent knowledge implements its licence: a run of a claim is the step of its validity. -/
 theorem Consistent.licence_step (hG : A.Consistent S J G) (E : NSet Nm) (e : Expr)
     (Q : Val → PROP) :
-    (A.licence G).spec (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
+    (A.licence G).spec (pwpConf S (A.dec G) (A.relative J G) ⊥) E e Q ⊢
+      wpStep S (A.dec G) J (pwpConf S (A.dec G) (A.relative J G) ⊥)
         (E, e, Q) :=
   family_runOne_step hG E e Q
 
@@ -212,12 +212,12 @@ theorem Consistent.licence_step (hG : A.Consistent S J G) (E : NSet Nm) (e : Exp
 itself is a weakest precondition against `J` at every guarded hypothesis that contains the relative
 weakest precondition. -/
 theorem Consistent.wpStep_relative (hG : A.Consistent S J G)
-    {g : NSet Nm × Expr × (Val → PROP) → PROP}
-    (hg : ∀ a, pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2 ⊢ g a)
-    (a : NSet Nm × Expr × (Val → PROP)) :
+    {g : Conf PROP Nm Expr Val → PROP}
+    (hg : ∀ a, pwpConf S (A.dec G) (A.relative J G) ⊥ a ⊢ g a)
+    (a : Conf PROP Nm Expr Val) :
     wpStep S (A.dec G) (A.relative J G)
-        (fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) a ⊢
-      gwp S (A.dec G) J ⊥ g a.1 a.2.1 a.2.2 :=
+        (pwpConf S (A.dec G) (A.relative J G) ⊥) a ⊢
+      gwpConf S (A.dec G) J ⊥ g a :=
   CallSpec.wpStep_close hG.licence_step hg a
 
 /-- A consistent knowledge closes its own licence: the relative weakest precondition is one against
@@ -290,8 +290,8 @@ theorem valid_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
   unfold valid
   rw [he]
   iintro ⟨HR, H⟩
-  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2)
-    (W' := fun a => pwp S (A.dec G) (A.relative J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c)
+  iapply wpStep_weaken (W := pwpConf S (A.dec G) (A.relative J G) ⊥)
+    (W' := pwpConf S (A.dec G) (A.relative J G) ⊥) (Ψ := A.post G c)
     (Φ := A.post G c') hE (fun _ => gwp_weaken hE) fun _ => .rfl
   isplitl [H]
   · iexact H
@@ -315,7 +315,7 @@ theorem known_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
 /-- A known claim runs over every `(S', d')` that extends `(S, A.dec (A.known S J))`, against every
 call specification that contains `J`, at all hypotheses, with no licence. -/
 theorem known_gwp_fupdLe {S' : NSet Nm} {d' : K → PROP}
-    {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
+    {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hw : FUpdLe S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
     (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
@@ -331,7 +331,7 @@ theorem valid_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpe
     {Φ : Val → PROP} (hw : FUpdLe S₀ d S (A.dec G))
     (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.relative J G)
     (hE : NSet.Subset E (A.mask c)) (hpost : ∀ v, Φ v ⊢ A.post G c v) :
-    wpStep S₀ d J₀ (fun a => pwp S₀ d J₁ ⊥ a.1 a.2.1 a.2.2) (E, A.expr c, Φ) ⊢
+    wpStep S₀ d J₀ (pwpConf S₀ d J₁ ⊥) (E, A.expr c, Φ) ⊢
       A.valid S J G c := by
   have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
       (∀ v, Φ₁ v ⊢ Φ₂ v) → pwp S₀ d J₁ ⊥ E₁ e Φ₁ ⊢ pwp S (A.dec G) (A.relative J G) ⊥ E₂ e Φ₂ :=

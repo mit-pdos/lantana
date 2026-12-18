@@ -145,8 +145,8 @@ def twice : Val := hl_val(λ f a, f (f a))
 /-- Each call of `twice` takes its β-step, then runs the callback on the argument and on its
 result, at the larger mask. -/
 theorem twice_step (b : I) (E' : NSet (IName I)) (e : Exp) (Q : Val → IProp I B GF) :
-    (twiceSpec twice b).spec (fun a => pwp S d (twiceSpec twice b ∪ ∅) ⊥ a.1 a.2.1 a.2.2) E' e Q ⊢
-      wpStep S d ∅ (fun a => pwp S d (twiceSpec twice b ∪ ∅) ⊥ a.1 a.2.1 a.2.2) (E', e, Q) := by
+    (twiceSpec twice b).spec (pwpConf S d (twiceSpec twice b ∪ ∅) ⊥) E' e Q ⊢
+      wpStep S d ∅ (pwpConf S d (twiceSpec twice b ∪ ∅) ⊥) (E', e, Q) := by
   iintro ⟨%f, %a, %E₀, %Φ, %Ψ, %hp, Ha, Hv, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hp
   iapply wpPre_wpStep

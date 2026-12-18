@@ -376,7 +376,7 @@ is known, against every call specification that contains `J`, at all hypotheses,
 theorem Theory.known_gwp_fupdLe {S' : NSet (IName I)}
     {d' : Label I B GF (Form S A) → IProp I B GF}
     {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
-    {X Y : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {E : M} {e : Expr}
+    {X Y : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF} {E : M} {e : Expr}
     {p : Val → Code L} {E' : NSet (IName I)} {Φ : Val → IProp I B GF}
     (hw : FUpdLe L.domain (L.dec T.known) S' d') (hJ : J ≤ J')
     (hE : NSet.Subset (masks.read E) E') :
@@ -397,7 +397,7 @@ end Installed
 section Run
 variable {L} {masks} [FragmentIn (calls M Expr Val) A] {G : Know}
   {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
-  {X Y : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {E : M} {e : Expr}
+  {X Y : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF} {E : M} {e : Expr}
   {p : Val → Code L} {E' : NSet (IName I)}
 
 /-- Running the claim of a family of codes, against a call specification `J'` that contains the

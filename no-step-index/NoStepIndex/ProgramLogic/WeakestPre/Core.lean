@@ -31,19 +31,23 @@ class ProgramG (PROP : Type _) (State Val : outParam (Type _)) where
 
 export ProgramG (stateInterp forkPost)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+/-- A configuration of the weakest precondition: a mask, an expression and a postcondition. The
+weakest preconditions, their step and their coinduction hypotheses are families of
+configurations. -/
+abbrev Conf (PROP Nm Expr Val : Type _) : Type _ := NSet Nm × Expr × (Val → PROP)
+
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 /-! ## The step functional -/
 
 /-- The step functional of the weakest precondition over the domain `S` at the decoder `d`, for a
-family `W` of configurations (a mask, an expression and a postcondition). A value runs the masked
-update into its postcondition; a non-value is reducible in every state of the state interpretation,
-and after any step `W` holds of the reduct at the same mask and of every forked thread at the mask
-`S`. -/
-def wpPre (S : NSet Nm) (d : K → PROP) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
-    NSet Nm × Expr × (Val → PROP) → PROP
+family `W` of configurations. A value runs the masked update into its postcondition; a non-value
+is reducible in every state of the state interpretation, and after any step `W` holds of the
+reduct at the same mask and of every forked thread at the mask `S`. -/
+def wpPre (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
+    Conf PROP Nm Expr Val → PROP
   | (E, e, Φ) =>
     match toVal e with
     | some v => fupd S d E E (Φ v)
@@ -56,15 +60,13 @@ variable {S : NSet Nm} {d : K → PROP}
 
 section wpPre
 
-variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {v : Val}
+variable {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm} {e : Expr} {v : Val}
   {Φ : Val → PROP}
 
-omit [BIAffine PROP] in
 theorem wpPre_of_toVal_some (h : toVal e = some v) :
     wpPre S d W (E, e, Φ) = fupd S d E E (Φ v) := by
   simp only [wpPre, h]
 
-omit [BIAffine PROP] in
 theorem wpPre_of_toVal_none (h : toVal e = none) :
     wpPre S d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
@@ -72,7 +74,6 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) := by
   simp only [wpPre, h]
 
-omit [BIAffine PROP] in
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
   intro W W' hW ⟨E, e, Φ⟩
   change wpPre S d W (E, e, Φ) ⊢ wpPre S d W' (E, e, Φ)
@@ -84,6 +85,8 @@ theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
       forall_mono fun obs => forall_mono fun e₂ => forall_mono fun σ₂ => forall_mono fun efs =>
         wand_mono_right <| fupd_mono <| sep_mono_right <| sep_mono (hW _) <|
           bigSepL_mono fun _ => hW _
+
+variable [BIAffine PROP]
 
 theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e, Φ) := by
   cases h : toVal e with
@@ -116,7 +119,7 @@ with the frame is carried to the reduct in the context at `E'` (`hW`), and the f
 carried over (`hfork`). It is bind of a step of the program (`R` the continuation) and, at the empty
 context, its weakening (`R` weakens the postcondition). -/
 theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K → PROP}
-    {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {R : PROP}
+    {E' : NSet Nm} {W' : Conf PROP Nm Expr Val → PROP} {Ψ : Val → PROP} {R : PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (he : toVal e = none) (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
@@ -149,7 +152,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K �
 `d` are ones over `S'` and `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened
 (`hΦ`), and the reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
 theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
+    {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
@@ -166,7 +169,7 @@ theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
 `S'` and `d'` (`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads
 (`hfork`) are carried over. -/
 theorem wpPre_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm}
+    {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
     (hE : NSet.Subset E E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
@@ -236,15 +239,13 @@ empty call specification at the empty hypothesis (`pwp_empty_fp`). -/
 
 section fixedPoint
 
-variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, W a ⊣⊢ wpPre S d W a)
+variable {W : Conf PROP Nm Expr Val → PROP} (hW : ∀ a, W a ⊣⊢ wpPre S d W a)
 variable {E E₁ E₂ : NSet Nm} {e e₂ : Expr} {v : Val} {Φ : Val → PROP}
 include hW
 
-omit [BIAffine PROP] in
 theorem wpPre_fp_of_toVal_some (h : toVal e = some v) : W (E, e, Φ) ⊣⊢ fupd S d E E (Φ v) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_some h))
 
-omit [BIAffine PROP] in
 theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
     W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
@@ -252,9 +253,10 @@ theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_none h))
 
-omit [BIAffine PROP] in
 theorem wpPre_fp_value : W (E, ofVal v, Φ) ⊣⊢ fupd S d E E (Φ v) :=
   wpPre_fp_of_toVal_some hW (toVal_coe v)
+
+variable [BIAffine PROP]
 
 theorem wpPre_fp_fupd : fupd S d E E (W (E, e, Φ)) ⊢ W (E, e, Φ) :=
   (fupd_mono (hW _).1).trans fupd_wpPre |>.trans (hW _).2
@@ -321,21 +323,21 @@ not a fixed point of `wpPre`. -/
 
 section preFixedPoint
 
-variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
+variable {W : Conf PROP Nm Expr Val → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
 variable {E : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PROP}
 include hW
 
-omit [BIAffine PROP] in
 theorem wpPre_fold_some (h : toVal e = some v) : fupd S d E E (Φ v) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_some h)).2.trans (hW _)
 
-omit [BIAffine PROP] in
 theorem wpPre_fold_none (h : toVal e = none) :
     iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
+
+variable [BIAffine PROP]
 
 theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E

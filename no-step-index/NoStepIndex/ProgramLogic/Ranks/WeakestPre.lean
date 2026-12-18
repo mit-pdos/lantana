@@ -39,7 +39,7 @@ variable {d : Label I B GF U → IProp I B GF} {b b' : I}
 variable [ProgramG (IProp I B GF) State Val] {E : NSet (IName I)} {e : Expr}
   {Φ : Val → IProp I B GF}
   {J : CallSpec (IProp I B GF) (IName I) Expr Val}
-  {r g : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF}
+  {r g : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF}
 
 theorem gwp_below_mono (h : b ≤ b') : gwp (below b) d J r g E e Φ ⊢ gwp (below b') d J r g E e Φ :=
   gwp_mono_domain (below_mono h)
@@ -50,7 +50,7 @@ section pwpMonoBelow
 
 variable [ProgramG (IProp I B GF) State Val]
 variable {d : Label I B GF U → IProp I B GF} {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
-  {g : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {b b' : I}
+  {g : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF} {b b' : I}
   {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
 
 theorem pwp_mono_below (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
@@ -63,11 +63,11 @@ end pwpMonoBelow
 
 /-- The configuration `a` is below `b`: its mask lies below `b` and its postcondition fits at `b`.
 -/
-def ConfBelow (b : I) (a : NSet (IName I) × Expr × (Val → IProp I B GF)) : Prop :=
+def ConfBelow (b : I) (a : Conf (IProp I B GF) (IName I) Expr Val) : Prop :=
   NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)
 
 /-- The family `W` fits at `b` at every configuration below `b`. -/
-def FitsConf (b : I) (W : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) : Prop :=
+def FitsConf (b : I) (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) : Prop :=
   ∀ a, ConfBelow b a → Fits b (W a)
 
 /-! ## Call specifications that preserve fitting -/
@@ -80,7 +80,7 @@ variable {b : I}
 configuration below `b` fits at `b`. -/
 class CallSpec.PreservesFits (J : CallSpec (IProp I B GF) (IName I) Expr Val) (b : I) : Prop where
   /-- The specification preserves fitting at `b`. -/
-  fits : ∀ W : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF, FitsConf b W →
+  fits : ∀ W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF, FitsConf b W →
     ∀ E e Q, ConfBelow b (E, e, Q) → Fits b (J.spec W E e Q)
 
 /-- The empty call specification preserves fitting at every rank. -/
@@ -94,7 +94,7 @@ instance CallSpec.PreservesFits.union {J J' : CallSpec (IProp I B GF) (IName I) 
   fits W hW E e Q ha := (hJ.fits W hW E e Q ha).or (hJ'.fits W hW E e Q ha)
 
 theorem fits_call {J : CallSpec (IProp I B GF) (IName I) Expr Val} (hJ : J.PreservesFits b)
-    (W : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hW : FitsConf b W) :
+    (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) (hW : FitsConf b W) :
     FitsConf b (J.call W) := by
   rintro ⟨E, e, Φ⟩ ha
   rw [CallSpec.call_eq]
@@ -114,7 +114,7 @@ variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e
 theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (W : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hW : FitsConf b W) :
+    (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) (hW : FitsConf b W) :
     FitsConf b (wpPre S d W) := by
   rintro ⟨E, e, Φ⟩ ⟨hE, hΦ⟩
   cases h : toVal e with
@@ -141,7 +141,7 @@ variable {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.PreservesFits b)
-    (W : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hW : FitsConf b W) :
+    (W : Conf (IProp I B GF) (IName I) Expr Val → IProp I B GF) (hW : FitsConf b W) :
     FitsConf b (wpStep S d J W) := by
   rintro ⟨E, e, Φ⟩ ha
   exact fits_fupd_of_fits_wsat hw ha.1 ha.1

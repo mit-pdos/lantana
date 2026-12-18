@@ -43,11 +43,11 @@ abbrev callbackSpec (tok : Int → PROP) (f : Val) : CallSpec PROP Nm Exp Val :=
 theorem count_spec (tok : Int → PROP) (f : Val) {J : CallSpec PROP Nm Exp Val}
     (hJ : callbackSpec tok f ≤ J) (n : Int) (Φ : Val → PROP) :
     tok (n - 1) ∗ Φ hl_val(#n) ⊢
-      wpStep S d ∅ (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E, hl(v(&count) v(&f) #n), Φ) := by
+      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&count) v(&f) #n), Φ) := by
   iintro ⟨Htok, HΦ⟩
   iapply wpPre_wpStep
   iapply wpPre_pure_step (pure_step_app2 (fv := count) (v₁ := f) (v₂ := hl_val(#n)) rfl)
-  dsimp only
+  dsimp only [pwpConf, gwpConf]
   hl_norm
   hl_pures
   by_cases hn : n = 0

@@ -66,7 +66,7 @@ variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {l : Lo
 /-- One round of `acquire`: exchange `#true` into the lock; with `#true` out, call `acquire` again
 by the hypothesis, after the step of the `if`; with `#false` out, `P` is taken. -/
 theorem acquireHyp_pwp (h : Access S d E' l P R) (hE : NSet.Subset E' E) (a : Cfg I B GF) :
-    acquireHyp E R l P a ⊢ pwp S d ∅ (acquireHyp E R l P) a.1 a.2.1 a.2.2 := by
+    acquireHyp E R l P a ⊢ pwpConf S d ∅ (acquireHyp E R l P) a := by
   iintro ⟨%ha, #HR⟩
   subst ha
   hl_rec

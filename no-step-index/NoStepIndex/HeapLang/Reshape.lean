@@ -18,7 +18,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
 variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
   {Φ : Val → PROP}
@@ -157,13 +157,37 @@ instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
     have := (HeapLang.instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
     simpa [hv'] using this
 
+/-! ## Bind at the first redex -/
+
+section reshapeBind
+
+variable {r g : Conf PROP Nm Exp Val → PROP} {e e₁ : Exp} {ctx : Exp → Exp}
+
+/-- Bind at the first redex, at any hypotheses: a coinduction hypothesis usable at once stays
+usable inside an evaluation context. -/
+theorem gwp_bind_reshape [h : Reshape e ctx e₁] :
+    gwp S d J r g E e₁ (fun v => gwp S d J r g E (ctx (ofVal v)) Φ) ⊢ gwp S d J r g E e Φ := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact gwp_bind ctx
+
+/-- Bind at the first redex with the redex at the empty hypothesis, for a redex proved by a
+specification at `⊥`; `gwp_bind_reshape` keeps the hypotheses. -/
+theorem pwp_bind_reshape [h : Reshape e ctx e₁] :
+    pwp S d J ⊥ E e₁ (fun v => pwp S d J g E (ctx (ofVal v)) Φ) ⊢ pwp S d J g E e Φ :=
+  gwp_of_pwp_bot.trans gwp_bind_reshape
+
+end reshapeBind
+
+variable [BIAffine PROP]
+
 /-! ## A pure step at the first redex, for any pre-fixed point -/
 
 section reshapePreFixedPoint
 
 variable {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
-theorem wpPre_fold_pure_reshape {W : NSet Nm × Exp × (Val → PROP) → PROP}
+theorem wpPre_fold_pure_reshape {W : Conf PROP Nm Exp Val → PROP}
     (hW : ∀ a, wpPre S d W a ⊢ W a) [h : Reshape e ctx e₁] [hp : PureExec φ n e₁ e₂] (hφ : φ) :
     W (E, ctx e₂, Φ) ⊢ W (E, e, Φ) := by
   have := h.context
@@ -172,24 +196,15 @@ theorem wpPre_fold_pure_reshape {W : NSet Nm × Exp × (Val → PROP) → PROP}
 
 end reshapePreFixedPoint
 
-/-! ## Evaluation contexts and pure steps of `gwp` and `pwp`
+/-! ## Pure steps of `gwp` and `pwp` at the first redex
 
 The `pwp` forms are those of `gwp` at `r = ⊥`: a pure step continues in `pwp` or ends in the
 coinduction hypothesis `g` (`pwp_pure_reshape_coind`). -/
 
 section reshapeGwp
 
-variable {r g : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
+variable {r g : Conf PROP Nm Exp Val → PROP} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
-
-omit [BIAffine PROP] in
-/-- Bind at the first redex, at any hypotheses: a coinduction hypothesis usable at once stays
-usable inside an evaluation context. -/
-theorem gwp_bind_reshape [h : Reshape e ctx e₁] :
-    gwp S d J r g E e₁ (fun v => gwp S d J r g E (ctx (ofVal v)) Φ) ⊢ gwp S d J r g E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact gwp_bind ctx
 
 theorem gwp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
     gwp S d J g g E (ctx e₂) Φ ⊢ gwp S d J r g E e Φ := by
@@ -226,15 +241,8 @@ theorem pure_step_app2 {fv v₁ v₂ : Val} {f x : Binder} {body : Exp} (hf : fv
 
 section reshapePwp
 
-variable {g : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
+variable {g : Conf PROP Nm Exp Val → PROP} {e e₁ e₂ : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
-
-omit [BIAffine PROP] in
-/-- Bind at the first redex with the redex at the empty hypothesis, for a redex proved by a
-specification at `⊥`; `gwp_bind_reshape` keeps the hypotheses. -/
-theorem pwp_bind_reshape [h : Reshape e ctx e₁] :
-    pwp S d J ⊥ E e₁ (fun v => pwp S d J g E (ctx (ofVal v)) Φ) ⊢ pwp S d J g E e Φ :=
-  gwp_of_pwp_bot.trans gwp_bind_reshape
 
 theorem pwp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ (n + 1) e₁ e₂] (hφ : φ) :
     pwp S d J g E (ctx e₂) Φ ⊢ pwp S d J g E e Φ :=
@@ -270,20 +278,20 @@ variable {e₁ e₂ : Exp}
 
 /-- Sequencing with both expressions at the hypotheses of the goal; for a first expression proved
 by a specification at `⊥`, `pwp_seq`. -/
-theorem gwp_seq {r g : NSet Nm × Exp × (Val → PROP) → PROP} :
+theorem gwp_seq {r g : Conf PROP Nm Exp Val → PROP} :
     gwp S d J r g E e₁ (fun _ => gwp S d J r g E e₂ Φ) ⊢ gwp S d J r g E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
   refine Entails.trans (gwp_mono fun v => ?_) (gwp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
   refine Entails.trans ?_
-    (wpPre_fold_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
+    (wpPre_fold_pure_reshape (W := gwpConf S d J r g) wpPre_gwp_fold trivial)
   refine Entails.trans ?_
-    (wpPre_fold_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
+    (wpPre_fold_pure_reshape (W := gwpConf S d J r g) wpPre_gwp_fold trivial)
   exact .rfl
 
 /-- Sequencing with the first expression at the empty hypothesis, the common case in a `pwp`
 goal. -/
-theorem pwp_seq {g : NSet Nm × Exp × (Val → PROP) → PROP} :
+theorem pwp_seq {g : Conf PROP Nm Exp Val → PROP} :
     pwp S d J ⊥ E e₁ (fun _ => pwp S d J g E e₂ Φ) ⊢ pwp S d J g E hl(&e₁; &e₂) Φ :=
   gwp_of_pwp_bot.trans gwp_seq
 

@@ -22,7 +22,7 @@ open ToVal (ofVal)
 
 section ThreadPool
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {S : NSet Nm} {d : K → PROP}
@@ -68,10 +68,29 @@ def twptpPre (X : List Expr → PROP) (t : List Expr) : PROP :=
   iprop(∀ σ₁ obs t₂ σ₂, ⌜(t, σ₁) -<obs>->ₜₚ (t₂, σ₂)⌝ -∗ stateInterp σ₁ -∗
     fupd S d S S iprop(stateInterp σ₂ ∗ X t₂))
 
-omit [BIAffine PROP] in
 theorem twptpPre_monotone : Lattice.Monotone (twptpPre (Expr := Expr) S d) := fun _ _ h _ =>
   forall_mono fun _ => forall_mono fun _ => forall_mono fun t₂ => forall_mono fun _ =>
     wand_mono_right <| wand_mono_right <| fupd_mono <| sep_mono_right (h t₂)
+
+variable (S d) in
+/-- The total weakest precondition of a thread pool: the least fixed point of `twptpPre`. -/
+def twptp (t : List Expr) : PROP := Lattice.lfp (twptpPre S d) t
+
+theorem twptp_unfold {t : List Expr} : twptp S d t ⊣⊢ twptpPre S d (twptp S d) t :=
+  .of_eq (congrFun (Lattice.lfp_unfold twptpPre_monotone) t)
+
+/-- Induction: `twptp` is below every pre-fixed point of its step functional. -/
+theorem twptp_ind {X : List Expr → PROP} (h : ∀ t, twptpPre S d X t ⊢ X t) (t : List Expr) :
+    twptp S d t ⊢ X t :=
+  Lattice.lfp_ind (F := twptpPre S d) h t
+
+/-- Strong induction: the induction hypothesis comes with `twptp` itself. -/
+theorem twptp_ind_strong {X : List Expr → PROP}
+    (h : ∀ t, twptpPre S d (fun t => iprop(X t ∧ twptp S d t)) t ⊢ X t) (t : List Expr) :
+    twptp S d t ⊢ X t :=
+  Lattice.lfp_ind_strong (x := X) twptpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) t
+
+variable [BIAffine PROP]
 
 theorem twptpPre_intro {P : PROP} {X : List Expr → PROP} {t : List Expr}
     (h : ∀ σ₁ obs t₂ σ₂, (t, σ₁) -<obs>->ₜₚ (t₂, σ₂) →
@@ -90,27 +109,6 @@ theorem twptpPre_elim {X : List Expr → PROP} {t t₂ : List Expr} {σ₁ σ₂
   unfold twptpPre
   iintro ⟨H, HSI⟩
   iapply H $$ %σ₁ %obs %t₂ %σ₂ %h HSI
-
-variable (S d) in
-/-- The total weakest precondition of a thread pool: the least fixed point of `twptpPre`. -/
-def twptp (t : List Expr) : PROP := Lattice.lfp (twptpPre S d) t
-
-omit [BIAffine PROP] in
-theorem twptp_unfold {t : List Expr} : twptp S d t ⊣⊢ twptpPre S d (twptp S d) t :=
-  .of_eq (congrFun (Lattice.lfp_unfold twptpPre_monotone) t)
-
-omit [BIAffine PROP] in
-/-- Induction: `twptp` is below every pre-fixed point of its step functional. -/
-theorem twptp_ind {X : List Expr → PROP} (h : ∀ t, twptpPre S d X t ⊢ X t) (t : List Expr) :
-    twptp S d t ⊢ X t :=
-  Lattice.lfp_ind (F := twptpPre S d) h t
-
-omit [BIAffine PROP] in
-/-- Strong induction: the induction hypothesis comes with `twptp` itself. -/
-theorem twptp_ind_strong {X : List Expr → PROP}
-    (h : ∀ t, twptpPre S d (fun t => iprop(X t ∧ twptp S d t)) t ⊢ X t) (t : List Expr) :
-    twptp S d t ⊢ X t :=
-  Lattice.lfp_ind_strong (x := X) twptpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) t
 
 theorem twptp_perm {t₁ t₁' : List Expr} (hp : t₁.Perm t₁') : twptp S d t₁ ⊢ twptp S d t₁' := by
   refine (twptp_ind (X := fun t => iprop(∀ t', ⌜t.Perm t'⌝ -∗ twptp S d t')) (fun t => ?_) t₁).trans

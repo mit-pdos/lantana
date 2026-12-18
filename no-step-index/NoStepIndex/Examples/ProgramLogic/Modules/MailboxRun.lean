@@ -22,7 +22,7 @@ open HeapLangNotation
 open Modules.Contracts Modules.Mailbox
 
 /-- A coinduction hypothesis of the weakest precondition of the mailbox. -/
-abbrev Hyp := NSet (IName Nat) × Exp × (Val → WProp) → WProp
+abbrev Hyp := Conf WProp (IName Nat) Exp Val → WProp
 
 /-- The postcondition `True`. -/
 abbrev ok : Val → WProp := fun _ => iprop(True)

@@ -89,7 +89,7 @@ here. `def twp S d J E e Φ := Lattice.lfp (wpStep S d J) (E, e, Φ)`. Rules, al
 measure; the proof is `twp_ind` with `twp_bind`. Its premise is exact (`twp_close_iff`, proved).
 ```lean
 theorem CallSpec.twp_close
-    (hJ' : ∀ E e Q, J'.spec (fun a => twp S d J a.1 a.2.1 a.2.2) E e Q ⊢ twp S d J E e Q) :
+    (hJ' : ∀ E e Q, J'.spec (twpConf S d J) E e Q ⊢ twp S d J E e Q) :
     twp S d (J' ∪ J) E e Φ ⊢ twp S d J E e Φ
 ```
 Callbacks are proved at `twp S d J`. A callback is a sub-derivation of the client, and the
@@ -103,7 +103,7 @@ def CallSpec.below (tok : α → PROP) (lt : α → α → Prop)
     (J' : α → CallSpec PROP Nm Expr Val) (i : α) : CallSpec PROP Nm Expr Val :=
   CallSpec.family (fun i' => iprop(⌜lt i' i⌝ ∗ tok i')) J'
 theorem CallSpec.twp_close_wf (hwf : WellFounded lt)
-    (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec (fun a => twp S d J a.1 a.2.1 a.2.2) E e Q ⊢
+    (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec (twpConf S d J) E e Q ⊢
       twp S d (CallSpec.below tok lt J' i ∪ J) E e Q) :
     twp S d (CallSpec.family tok J' ∪ J) E e Φ ⊢ twp S d J E e Φ
 ```

@@ -27,7 +27,7 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 section InLogic
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [Registry PROP Nm K]
   [ProgramG PROP State Val]
 variable {S : NSet Nm} {d : K → PROP}
 
@@ -36,9 +36,10 @@ hypothesis, all at the mask `S`. -/
 abbrev wptp (S : NSet Nm) (d : K → PROP) (es : List Expr) (Φs : List (Val → PROP)) : PROP :=
   iprop([∗list] e;Φ ∈ es;Φs, pwp S d ∅ ⊥ S e Φ)
 
-omit [BIAffine PROP] in
 theorem wptp_singleton {e : Expr} {Φ : Val → PROP} : pwp S d ∅ ⊥ S e Φ ⊣⊢ wptp S d [e] [Φ] :=
   (bigSepL2_singleton (Φ := fun _ e Φ => pwp S d ∅ ⊥ S e Φ)).symm
+
+variable [BIAffine PROP]
 
 /-! ## Preservation -/
 
@@ -57,7 +58,7 @@ theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
   icases bigSepL2_cons_inv_left $$ Hwptp2 with ⟨%Φ, %Φs2', %hΦs2, Hwp, Hwptp3⟩
   subst hΦs hΦs2
   icases bigSepL2_length $$ Hwptp1 with %hlen1
-  imod wpPre_fp_step_inv (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp hstep $$
+  imod wpPre_fp_step_inv (W := pwpConf S d ∅ ⊥) pwp_empty_fp hstep $$
     [HSI Hwp] with ⟨HSI, Hwp, Hefs⟩
   · isplitl [HSI]
     · iexact HSI
@@ -122,7 +123,7 @@ theorem pwp_not_stuck {E : NSet Nm} {e : Expr} {σ : State} {Φ : Val → PROP} 
     exact Or.inl (by rw [h]; rfl)
   | none =>
     iintro ⟨HSI, H⟩
-    icases (wpPre_fp_of_toVal_none (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp
+    icases (wpPre_fp_of_toVal_none (W := pwpConf S d ∅ ⊥) pwp_empty_fp
       h).1 $$ H with H
     imod H $$ HSI with ⟨%hred, -⟩
     ipureintro
@@ -173,7 +174,7 @@ theorem wptp_postconditions {es : List Expr} {Φs : List (Val → PROP)} :
         trivial
       | some v =>
         obtain rfl := coe_of_toVal_eq_some h
-        imod (wpPre_fp_value (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp).1 $$ Hwp
+        imod (wpPre_fp_value (W := pwpConf S d ∅ ⊥) pwp_empty_fp).1 $$ Hwp
     with HΦ
         imodintro
         simp only [Option.elim_some]

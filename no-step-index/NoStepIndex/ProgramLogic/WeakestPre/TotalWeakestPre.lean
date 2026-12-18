@@ -30,22 +30,26 @@ decoder `d`: the least fixed point of the step functional. -/
 def twp (S : NSet Nm) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
   Lattice.lfp (wpPre S d) (E, e, Φ)
 
+/-- `twp` as a family of configurations. -/
+abbrev twpConf (S : NSet Nm) (d : K → PROP) : Conf PROP Nm Expr Val → PROP :=
+  fun a => twp S d a.1 a.2.1 a.2.2
+
 section twp
 
 variable {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val} {Φ : Val → PROP}
 
-theorem twp_unfold (a : NSet Nm × Expr × (Val → PROP)) :
-    twp S d a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => twp S d a.1 a.2.1 a.2.2) a :=
+theorem twp_unfold (a : Conf PROP Nm Expr Val) :
+    twpConf S d a ⊣⊢ wpPre S d (twpConf S d) a :=
   .of_eq (congrFun (Lattice.lfp_unfold wpPre_monotone) a)
 
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
-theorem twp_ind {X : NSet Nm × Expr × (Val → PROP) → PROP}
+theorem twp_ind {X : Conf PROP Nm Expr Val → PROP}
     (h : ∀ a, wpPre S d X a ⊢ X a) : twp S d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind (F := wpPre S d) h _
 
 /-- Strong induction: the induction hypothesis comes with `twp` itself. -/
-theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twp S d a.1 a.2.1 a.2.2)) a ⊢ X a) :
+theorem twp_ind_strong {X : Conf PROP Nm Expr Val → PROP}
+    (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twpConf S d a)) a ⊢ X a) :
     twp S d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind_strong (x := X) wpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) _
 
@@ -110,7 +114,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
     twp S d E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ twp S d E₂ e Ψ := by
   have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
       (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ e Ψ) := by
-    refine twp_ind_strong (X := fun (a : NSet Nm × Expr × (Val → PROP)) =>
+    refine twp_ind_strong (X := fun (a : Conf PROP Nm Expr Val) =>
       iprop(∀ E₂ (Ψ : Val → PROP) (_ : NSet.Subset a.1 E₂),
         (∀ v, a.2.2 v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
@@ -157,7 +161,7 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
   have key : ∀ {Ψ : Val → PROP}, twp S d E e Ψ ⊢ iprop(∀ Φ,
       (∀ v, Ψ v -∗ twp S d E (ctx (ofVal v)) Φ) -∗ twp S d E (ctx e) Φ) := by
     intro Ψ
-    refine twp_ind_strong (X := fun (a : NSet Nm × Expr × (Val → PROP)) =>
+    refine twp_ind_strong (X := fun (a : Conf PROP Nm Expr Val) =>
       iprop(∀ (Φ : Val → PROP),
         (∀ v, a.2.2 v -∗ twp S d a.1 (ctx (ofVal v)) Φ) -∗ twp S d a.1 (ctx a.2.1) Φ)) ?_
     rintro ⟨E, e, Ψ⟩
@@ -187,13 +191,13 @@ end twpInd
 
 section twpGwp
 
-variable {J : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+variable {J : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
   {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- Total correctness gives the weakest precondition against any call specification, at any
 hypotheses. -/
 theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  twp_ind (X := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+  twp_ind (X := gwpConf S d J r g) wpPre_gwp_fold
 
 end twpGwp
 
