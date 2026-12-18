@@ -33,7 +33,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14341 |
+| the core | 81 | 14338 |
 | the examples | 75 | 10745 |
 | marked ★ | 29 | 6029 |
 
@@ -116,7 +116,7 @@ closure, with simulation and the closing theorem.
 | `Floor.lean` | 56 | The floor at a rank, the greatest proposition below a given one that fits there, the identity exactly on what fits (`floor`, `fits_iff_floor_eq`). It characterises fitting and states limits, and is not an operation of proofs. |
 | `FitsFix.lean` | 65 | Fixed points of a monotone operator that preserves fitting at a rank fit there (`fits_gfp`, `fits_lfp`). The program logic uses the form relative to a set of indices, as only some masks and postconditions fit (`fits_gfp_on`). |
 
-### `Model/Ghost/` (5 files, 697 lines)
+### `Model/Ghost/` (5 files, 694 lines)
 
 *ranks.* Ghost state in the tower: its two components, the base and the ghost state of a rank,
 ghost names in them, families of labels and saved propositions. Every ownership is `ownOf` at a
@@ -126,7 +126,7 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 |---|---|---|
 | `In.lean` | 172 | The ghost state of a rank as a component of the world (`Component.point`), and libraries of ghost state found in the world by instance search (`GhostIn`). Ownership at a rank fits above it and not at it (`not_fits_ownIn`). |
 | `Base.lean` | 64 | First-order ghost state: the base as a component of the world, with ownership of the base and of a component of it (`Component.base`, `ownBaseIn`). It holds no proposition, so its ownership fits at every rank (`fits_ownBaseIn`). |
-| `Named.lean` | 75 | Ownership under a ghost name in the tower: in the ghost state of a rank, where it fits above that rank and not at it, and in the base, where it fits at every rank (`own`, `not_fits_own`, `ownBaseNamed`). |
+| `Named.lean` | 72 | Ownership under a ghost name in the tower: in the ghost state of a rank, where it fits above that rank and not at it, and in the base, where it fits at every rank (`own`, `not_fits_own`, `ownBaseNamed`). |
 | `Labels.lean` | 210 | ★ Labels and decoders: a label of a rank lies in a family of labels at its carrier (`LabelAt`), and an interpretation is stratified when each meaning fits one rank up (`Stratified`). One that reads native labels stores all that fits (`storable_of_fits`). |
 | `Saved.lean` | 176 | ★ Saved propositions and predicates: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update, agreement is equality with no later, and one of a rank does not fit at it (`not_fits_savedProp`). |
 

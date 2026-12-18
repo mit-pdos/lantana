@@ -7,7 +7,7 @@ public import NoStepIndex.Model.Ghost.In
 
 Ownership under a name, `ownNamed c γ a` (`Model/Logic/Own.lean`), at a rank and in the base:
 `own r γ a` owns `a` under the name `γ` in the component `GNamed F` of the ghost state of rank
-`r`, and `ownBaseNamed γ a` in the component `BNamed A` of the base, where it fits at every
+`r`, and `ownBaseNamed γ a` in the component `GenMap A` of the base, where it fits at every
 rank. -/
 
 @[expose] public noncomputable section
@@ -49,26 +49,23 @@ end GNamed
 
 /-! ## Names in the base -/
 
-/-- First-order ghost state with names: finite maps from names to elements of `A`. -/
-abbrev BNamed (A : Type w) : Type w := GenMap A
-
-section BNamed
+section BaseNamed
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (BNamed A) B]
+  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (GenMap A) B]
 
 /-- Ownership of the element `a` of `A` under the ghost name `γ`, in the base. -/
 abbrev ownBaseNamed (γ : GName) (a : A) : IProp I B GF :=
-  ownBaseIn (A := BNamed A) (GenMap.singleton γ a)
+  ownBaseIn (A := GenMap A) (GenMap.singleton γ a)
 
 theorem fits_ownBaseNamed (r : I) (γ : GName) (a : A) :
     Fits r (ownBaseNamed γ a : IProp I B GF) :=
-  fits_ownBaseIn (A := BNamed A) r _
+  fits_ownBaseIn (A := GenMap A) r _
 
 instance HasRank.ownBaseNamed (γ : GName) (a : A) :
     HasRank (ownBaseNamed γ a : IProp I B GF) Rank.zero :=
-  HasRank.ownBaseIn (A := BNamed A) _
+  HasRank.ownBaseIn (A := GenMap A) _
 
-end BNamed
+end BaseNamed
 
 end NoStepIndex
 
