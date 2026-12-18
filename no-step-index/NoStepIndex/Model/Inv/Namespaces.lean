@@ -10,7 +10,8 @@ Iris-Lean's namespaces (`Iris/Std/Namespaces.lean`: the type `Namespace`, the ro
 namespace `N .@ x` below `N`) read as sets of names, the namespaces and masks of `Model/Inv/`: the
 name `i` is in `↑N : NSet Name` when the positive `Pos.ofNat i` is in Iris-Lean's `↑N : CoPset`.
 A namespace is so written wherever a mask or the namespace of an invariant is expected:
-`invP ↑N P`, `↑N ⊆ E`, `E \ ↑N`.
+`invP ↑N P`, `↑N ⊆ E`, `E \ ↑N`. Iris-Lean's `.@` does not associate: the namespace two levels
+below `N` is `(N .@ x) .@ y`.
 
 The facts are Iris-Lean's, read at names, under its names: the root is the full mask
 (`nclose_root`), a namespace below `N` is included in `N` (`nclose_subset`, Iris-Lean's
@@ -33,25 +34,30 @@ open Iris.Std Iris.Std.LawfulSet
 
 /-! ## A namespace as a set of names -/
 
-/-- The names of the namespace `N`: those whose positive is in Iris-Lean's set of positives of
-`N` (`nclose`). -/
+/-- The names of the namespace `N`, written `↑N`: the names `i` whose positive `Pos.ofNat i` is
+in Iris-Lean's set of positives of `N`, `↑N : CoPset`. -/
 @[coe] def nclose (N : Namespace) : NSet Name := fun i => Pos.ofNat i ∈ (↑N : CoPset)
 
 instance : CoeOut Namespace (NSet Name) := ⟨nclose⟩
 
 variable {A : Type} [Pos.Countable A]
 
+/-- A name is in a namespace when its positive is in Iris-Lean's set of positives of it. -/
 theorem mem_nclose {N : Namespace} {i : Name} :
     i ∈ (↑N : NSet Name) ↔ Pos.ofNat i ∈ (↑N : CoPset) :=
   .rfl
 
+/-- The root namespace is the full mask (Iris-Lean's `nclose_root`). -/
 theorem nclose_root : (↑nroot : NSet Name) = NSet.univ :=
   LawfulSet.ext fun i =>
     ⟨fun _ => NSet.mem_univ i, fun _ => mem_nclose.2 (_root_.nclose_root ▸ CoPset.mem_full)⟩
 
+/-- A namespace below `N` is included in `N` (Iris-Lean's `nclose_subseteq`). -/
 theorem nclose_subset (N : Namespace) (x : A) : (↑(N.@x) : NSet Name) ⊆ ↑N :=
   fun i => _root_.nclose_subseteq N x (Pos.ofNat i)
 
+/-- The namespaces below `N` at two distinct components are disjoint (Iris-Lean's
+`ndot_ne_disjoint`). -/
 theorem ndot_ne_disjoint (N : Namespace) {x y : A} (h : x ≠ y) :
     (↑(N.@x) : NSet Name) ## ↑(N.@y) :=
   fun i => _root_.ndot_ne_disjoint N h (Pos.ofNat i)
@@ -67,6 +73,7 @@ class InfiniteNames (N : NSet Name) : Prop where
 
 namespace InfiniteNames
 
+/-- The full mask is infinite. -/
 instance univ : InfiniteNames NSet.univ :=
   ⟨NSet.predInfinite_univ⟩
 
@@ -82,16 +89,18 @@ end InfiniteNames
 /-! ## The side conditions on masks and namespaces -/
 
 /-- `solve_ndisj` closes a side condition on masks and namespaces, as Iris's `solve_ndisj`:
-`↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, where `N` and `N'` are namespaces
-built from `nroot`, constants and variables by `.@`. It searches backwards, from the facts of
-this file and the hypotheses in the context:
-- a goal that is a hypothesis, or a disjointness whose symmetric is one, `S ⊆ NSet.univ`,
-  `S ⊆ S`, and `↑(N .@ x) ## ↑(N .@ y)` when `x ≠ y` is proved by `decide` or is a hypothesis;
-- `S ⊆ T \ U` from `S ⊆ T` and `S ## U`; `S ⊆ T ∪ U` from `S ⊆ T` or from `S ⊆ U`;
-- `↑(N .@ x) ⊆ E` from `↑N ⊆ E`, `S \ U ⊆ E` from `S ⊆ E`, `↑(N .@ x) ## T` from `↑N ## T`, and
-  `T ## ↑(N .@ x)` from `T ## ↑N`.
-It closes no other goal: not a disjointness of masks that are not namespaces, nor one of a union
-or a difference, nor `↑N ⊆ ↑N'` from a hypothesis about other sets. It fails on a goal with
+`↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, for namespaces built by `.@` from
+`nroot`, variables and constants, with components that are literals (strings, numerals) or
+variables. It searches backwards from the facts of this file and the hypotheses in the context:
+- it closes a goal that is a hypothesis, a disjointness whose symmetric is one, `S ⊆ NSet.univ`,
+  `S ⊆ S`, and `↑(N .@ x) ## ↑(N .@ y)` when `x ≠ y` holds by `decide` or by a hypothesis;
+- it reduces `S ⊆ T \ U` to `S ⊆ T` and `S ## U`, and `S ⊆ T ∪ U` to `S ⊆ T` or to `S ⊆ U`;
+- it reduces `↑(N .@ x) ⊆ E` to `↑N ⊆ E`, `S \ U ⊆ E` to `S ⊆ E`, `↑(N .@ x) ## T` to
+  `↑N ## T`, and `T ## ↑(N .@ x)` to `T ## ↑N`.
+It closes no other goal: it does not chain hypotheses (`↑N ⊆ E'` and `E' ⊆ E`), nor prove a
+disjointness of masks that are not namespaces (`↑N ## E \ ↑N`) or of namespaces whose components
+have distinct types. It matches namespaces at reducible transparency, so that a namespace constant
+is seen through when it is an `abbrev` and is an atom otherwise. It fails on a goal with
 metavariables, so that it never chooses a mask. -/
 syntax "solve_ndisj" : tactic
 
@@ -106,6 +115,7 @@ elab_rules : tactic
       all_goals first
         | assumption
         | (apply disjoint_symm; assumption)
+        -- the full mask also where an instance names it
         | with_reducible_and_instances exact NSet.subset_univ _
         | exact subset_refl
         | exact ndot_ne_disjoint _ (by first | decide | assumption | exact Ne.symm (by assumption))

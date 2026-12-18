@@ -24,6 +24,7 @@ public import NoStepIndex.Model.Ghost.Named
 public import NoStepIndex.Model.Ghost.Labels
 public import NoStepIndex.Model.Ghost.Saved
 public import NoStepIndex.Model.Inv.Bound
+public import NoStepIndex.Model.Inv.Namespaces
 public import NoStepIndex.Model.Inv.Cells
 public import NoStepIndex.Model.Inv.WSat
 public import NoStepIndex.Model.Inv.FUpd
