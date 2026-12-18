@@ -135,29 +135,29 @@ def World.tagPoint (r : I) (i : Name) (x : LabelAt B GF U r) : World I B GF :=
 
 theorem tagAt_holds_point {r : I} {i : Name} {x : LabelAt B GF U r} :
     (tagAt r i x).holds (World.tagPoint r i x) :=
-  ownOf_holds_inj (Cells.single_valid_iff.2 (Cell.tag_valid x))
+  ownOf_holds_inj ((discreteFunSingleton_valid_iff _).2 (Cell.tag_valid x))
 
 theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
     ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
   have h₂ := ord_unit_of_ownOf_holds h i
-  rw [Cells.single_self] at h₂
+  simp only [discreteFunSingleton_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 
 theorem tagAt_not_holds_sect {r : I} {i : Name} {x : LabelAt B GF U r} {u : WorldBelow B GF r} :
     ¬(tagAt r i x).holds (sect r u) := fun hw => by
   have h₂ := ord_unit_of_ownIn_holds_sect hw i
-  rw [Cells.single_self] at h₂
+  simp only [discreteFunSingleton_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 
 theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
     (h : (tagAt r j x).holds (World.tagPoint r i y)) : j = i ∧ x = y := by
   have h₂ := ord_of_ownOf_holds h j
-  rw [Cells.single_self] at h₂
+  simp only [discreteFunSingleton_self] at h₂
   by_cases hj : j = i
   · subst hj
-    rw [Cells.single_self] at h₂
+    simp only [discreteFunSingleton_self] at h₂
     exact ⟨rfl, Cell.eq_of_tag_inc_tag (OrdInc.ord_inc h₂)⟩
-  · rw [Cells.single_of_ne hj] at h₂
+  · simp only [discreteFunSingleton_of_ne _ (Ne.symm hj)] at h₂
     exact (Cell.not_tag_ord_unit x h₂).elim
 
 /-- The disabled token of the name `i` of rank `r`. -/
@@ -171,7 +171,7 @@ instance tagAt_persistent (r : I) (i : Name) (x : LabelAt B GF U r) :
 theorem tagAt_agree {r : I} {i : Name} {x y : LabelAt B GF U r} :
     (tagAt r i x ∗ tagAt r i y : IProp I B GF) ⊢ ⌜x = y⌝ :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by
-    rw [Cells.single_op, Cells.single_valid_iff] at hv
+    rw [discreteFunSingleton_op_eq, discreteFunSingleton_valid_iff] at hv
     exact Cell.tag_agree hv
 
 /-- The registry of the tower. A name `(r, i)` takes a label of its own rank `r`, which is
@@ -201,7 +201,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
       ownGhostIn_valid.trans <| pure_mono disjoint_of_valid_enAt
   ownD_exclusive := by
     refine ownOf_op.2.trans (ownOf_valid.trans (pure_elim' fun hv => ?_))
-    rw [Cells.single_op, Cells.single_valid_iff] at hv
+    rw [discreteFunSingleton_op_eq, discreteFunSingleton_valid_iff] at hv
     exact (Cell.not_valid_dis_op_dis hv).elim
   pend_congr h := by
     rw [pendAt_congr h]
@@ -232,7 +232,8 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     have hup : (Cells.single i (Cell.fresh : Cell (LabelAt B GF U s))) ~~>
         (Cells.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
           (Cells.single i Cell.dis : RegF (LabelAt B GF U s)) := by
-      rw [Cells.single_op]; exact Cells.single_update (Cell.fresh_update_tag x)
+      rw [discreteFunSingleton_op_eq]
+      exact discreteFunSingleton_update (Cell.fresh_update_tag x)
     imod ownOf_update hup $$ Hf with Ht
     icases ownOf_op.1 $$ Ht with ⟨Ht, Hd⟩
     imodintro

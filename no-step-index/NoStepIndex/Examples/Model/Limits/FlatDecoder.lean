@@ -76,12 +76,13 @@ theorem ne_diagonal (d : K → FlatProp B K) (c : K) : d c ≠ diagonal d := by
     intro hc
     obtain ⟨_, c', hc', hn⟩ := (e ▸ hc : (diagonal d).holds (point c))
     have ht : Cells.single 0 (Cell.tag c') 0 ≼ₒ Cells.single 0 (Cell.tag c) 0 := hc'.2 0
-    rw [Cells.single_self, Cells.single_self] at ht
+    simp only [discreteFunSingleton_self] at ht
     obtain rfl := Cell.eq_of_tag_inc_tag (OrdInc.ord_inc ht)
     exact hn hc
   apply no
   rw [e]
-  exact ⟨⟨unit_valid, Cells.single_valid_iff.2 (Cell.tag_valid c)⟩, c, ord_refl _, no⟩
+  exact ⟨⟨unit_valid, (discreteFunSingleton_valid_iff _).2 (Cell.tag_valid c)⟩, c, ord_refl _,
+    no⟩
 
 end Limits.FlatDecoder
 end NoStepIndex

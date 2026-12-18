@@ -60,13 +60,13 @@ instance instRegistry : Registry (FlatProp B K) Nat K where
   pend S A := ownR (Cells.pend S A)
   tag_persistent _ _ := inferInstance
   tag_agree := ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by
-    rw [Cells.single_op, Cells.single_valid_iff] at hv
+    rw [discreteFunSingleton_op_eq, discreteFunSingleton_valid_iff] at hv
     exact Cell.tag_agree hv
   tag_admits := pure_intro trivial
   ownE_union h := Cells.en_union h ▸ ownOf_op
   ownE_disjoint := ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono Cells.disjoint_of_valid_en
   ownD_exclusive := ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun hv => by
-    rw [Cells.single_op, Cells.single_valid_iff] at hv
+    rw [discreteFunSingleton_op_eq, discreteFunSingleton_valid_iff] at hv
     exact (Cell.not_valid_dis_op_dis hv).elim
   pend_congr h := Cells.pend_congr h ▸ .rfl
   pend_union h := Cells.pend_union h ▸ ownOf_op
@@ -75,8 +75,9 @@ instance instRegistry : Registry (FlatProp B K) Nat K where
   pend_alloc {S A k c} hk hA _ := by
     rw [Cells.pend_eq_op_single hk hA]
     refine ownOf_op.1.trans <| (sep_mono_right ?_).trans bupd_frame_left
-    refine (ownOf_update (Cells.single_update (Cell.fresh_update_tag c))).trans (bupd_mono ?_)
-    rw [← Cells.single_op]
+    refine (ownOf_update (discreteFunSingleton_update (β := fun _ => Cell K)
+      (Cell.fresh_update_tag c))).trans (bupd_mono ?_)
+    rw [← discreteFunSingleton_op_eq]
     exact ownOf_op.1
 
 end Instance
