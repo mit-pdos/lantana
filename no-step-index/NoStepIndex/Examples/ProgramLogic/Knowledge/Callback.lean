@@ -140,6 +140,8 @@ theorem handle_alloc [RankIn r β] {G : Val → WProp I B} {E : NSet Name} :
     body G l ⊢ fupd β (dec (worldInterp G)) E E (handle r l) :=
   invAt_alloc (D := worldInterp G) (.inr ⟨l⟩) NSet.predInfinite_univ
 
+/-- A task runs under the bound of what is known: it is the weakest precondition of its claim
+(`Claims.known_plain`). -/
 theorem isTask_pwp :
     isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
       (fun _ => iprop(True)) :=
