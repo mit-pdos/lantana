@@ -189,7 +189,7 @@ theorem states what a part of the package establishes, for a reader who does not
 proofs: a law of a foundation, a rule that the clients of a part build on, the point where two
 parts meet, or the witness of a stated limit. For the reader, `scripts/Axioms.lean` counts two
 lists, which that check covers like every other declaration: the 35 closed theorems, the
-statements about executions, and the 76 main theorems below; the gate compares the second list
+statements about executions, and the 75 main theorems below; the gate compares the second list
 with this section.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
@@ -364,8 +364,6 @@ The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/Prog
   gives the claim exactly when the claim holds from nothing.
 - `Formula.PlainNotKnownTask.not_known_of_plain`: the plain weakest precondition does not give
   the known claim of a task whose β-redex takes a step on every heap either.
-- `Formula.PlainNotKnownTask.not_isTask_of_wp`: the same at the queue: the weakest precondition
-  of the call at what is known does not give its task.
 - `Formula.PlainNotKnownTask.ne_plain`: in the formula world, no knowledge equals at the call
   claims its plain weakest preconditions.
 - `Formula.PlainNotKnownTask.ne_valid`: in the formula world, no knowledge equals its validity.

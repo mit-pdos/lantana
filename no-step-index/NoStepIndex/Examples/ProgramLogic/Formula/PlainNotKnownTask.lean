@@ -1,6 +1,5 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
@@ -17,7 +16,7 @@ invariant is allocated from a cell (`boxInv_inhabited`). So no rule turns the pl
 precondition of a task into its known claim, no knowledge equals at the call claims its plain
 weakest preconditions, and none equals its validity. A limit of `docs/two-foundations.md` §5.
 
-Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_wp`, `ne_valid`. -/
+Main statements: `plain_entails_iff`, `not_known_of_plain`, `ne_valid`. -/
 
 @[expose] public noncomputable section
 
@@ -163,12 +162,6 @@ theorem not_known_of_boxInv : ¬(boxInv (readTask l) ⊢ World.known (readTask l
 /-- The plain weakest precondition of the task does not give its known claim. -/
 theorem not_known_of_plain : ¬(plain (readTask l) ⊢ World.known (readTask l)) :=
   not_plain_entails l _ (theory.known_plain _)
-
-/-- The weakest precondition of the call at what is known does not give the queue's task. -/
-theorem not_isTask_of_wp :
-    ¬(theory.wp full (readCall l) (fun _ => iprop(True)) ⊢
-      Modules.Queue.isTask level World.known (reader l) hl_val(#())) :=
-  not_known_of_plain l
 
 /-- No negative elimination by the plain weakest precondition of the task. -/
 theorem not_negative_elim_plain :

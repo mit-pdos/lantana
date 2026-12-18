@@ -106,7 +106,6 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
   ``NoStepIndex.Formula.PlainNotKnownTask.plain_entails_iff,
   ``NoStepIndex.Formula.PlainNotKnownTask.not_known_of_plain,
-  ``NoStepIndex.Formula.PlainNotKnownTask.not_isTask_of_wp,
   ``NoStepIndex.Formula.PlainNotKnownTask.ne_plain,
   ``NoStepIndex.Formula.PlainNotKnownTask.ne_valid,
   ``NoStepIndex.Formula.NoSameRankImport.not_fupdLe_top,
