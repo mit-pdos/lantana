@@ -52,7 +52,7 @@ theorem floor_invAt {N : NSet Name} {r : I} {x : LabelAt B GF U r} :
   iintro ⟨%k, %hk, #Ht⟩
   iexists k, _
   isplit
-  · ipureintro; exact hk.1
+  · ipureintro; exact (mem_nspace.1 hk).1
   · iexact Ht
 
 end Limits.FloorHandle

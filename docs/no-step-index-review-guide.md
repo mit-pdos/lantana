@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13804 |
+| the core | 82 | 13811 |
 | the examples | 76 | 10371 |
-| marked ★ | 29 | 5906 |
+| marked ★ | 29 | 5910 |
 
 ## How to check
 
@@ -118,15 +118,15 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Labels.lean` | 212 | ★ Labels and decoders: a label of a rank lies in a family of labels at its carrier (`LabelAt`), and an interpretation is stratified when each meaning fits one rank up (`Stratified`). One that reads native labels stores all that fits (`storable_of_fits`). |
 | `Saved.lean` | 164 | ★ Saved propositions and predicates: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update, agreement is equality with no later, and one of a rank does not fit at it (`not_fits_savedProp`). |
 
-### `Model/InvTower/` (4 files, 737 lines)
+### `Model/InvTower/` (4 files, 744 lines)
 
 *ranks.* The registry as ghost state of the tower, and invariants in the form a client writes.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Registry.lean` | 322 | The registry as ghost state of the tower, the cells at each rank over its labels (`InvIn`, `instRegistry`), with the names below a rank. A name admits only labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
+| `Registry.lean` | 325 | The registry as ghost state of the tower, the cells at each rank over its labels (`InvIn`, `instRegistry`), with the names below a rank. A name admits only labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
 | `Below.lean` | 135 | ★ What lives over the names below a rank fits at it: tags, invariants, world satisfaction at a decoder that fits below it, and masked updates (`fits_wsat`, `fits_fupd`). So such an update can be stored at that rank. |
-| `Invariants.lean` | 215 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
+| `Invariants.lean` | 219 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 65 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
 
 ### `Model/Knowledge/` (8 files, 781 lines)

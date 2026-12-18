@@ -33,7 +33,7 @@ theorem decAgree_dec_of_subset (hS : S ⊆ below b)
   obtain ⟨s, x⟩ := c
   have hs : s < b := by
     rw [show s = k.1 from admits_iff.mp ha]
-    exact hS k hk
+    exact mem_below.1 (hS k hk)
   exact h s hs x
 
 theorem decAgree_dec (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :

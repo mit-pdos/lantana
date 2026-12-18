@@ -49,6 +49,9 @@ variable {I : Type u} [Rank I]
 /-- The names of rank below `b`. -/
 def below (b : I) : NSet (IName I) := fun k => k.1 < b
 
+theorem mem_below {b : I} {k : IName I} : k ∈ below b ↔ k.1 < b :=
+  .rfl
+
 theorem below_mono {b b' : I} (h : b ≤ b') : below b ⊆ below b' :=
   fun _ hk => Std.lt_of_lt_of_le hk h
 
@@ -271,11 +274,11 @@ theorem fits_tagAt {b : I} (h : r < b) (x : LabelAt B GF U r) :
 
 theorem fits_ownE {b : I} (h : E ⊆ below b) : Fits b (Registry.ownE E : IProp I B GF) :=
   fits_ownGhostIn fun s hs =>
-    funext fun i => ite_eq_right fun hE => hs (h (s, i) hE)
+    funext fun i => ite_eq_right fun hE => hs (mem_below.1 (h (s, i) hE))
 
 theorem fits_pend {b : I} (h : S ⊆ below b) : Fits b (Registry.pend S A : IProp I B GF) :=
   fits_ownGhostIn fun s hs =>
-    funext fun i => ite_eq_right fun hS => hs (h (s, i) hS.1)
+    funext fun i => ite_eq_right fun hS => hs (mem_below.1 (h (s, i) hS.1))
 
 end Instance
 
