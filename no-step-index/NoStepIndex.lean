@@ -132,6 +132,9 @@ public import NoStepIndex.Examples.Sig.Printing
 public import NoStepIndex.Examples.Sig.Codes
 public import NoStepIndex.Examples.LockClient
 public import NoStepIndex.Examples.LandinsKnot
+public import NoStepIndex.Examples.TwoLocks
+public import NoStepIndex.Examples.CounterClient
+public import NoStepIndex.Examples.ParClient
 
 /-! # NoStepIndex
 

@@ -75,16 +75,15 @@ theorem par_spec (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [�
   iapply HΦ
   iframe
 
-/-- Running `e₁` and `e₂` in parallel, `e₁ ‖ e₂`, gives the pair of their results, with the
-meaning of `Ψ₁` at the first and `Ψ₂` at the second. -/
+/-- Running `e₁` and `e₂` in parallel gives the pair of their results, with the meaning of `Ψ₁`
+at the first and `Ψ₂` at the second: `e₁ ‖ e₂` once its thunks are closures. -/
 theorem wp_par (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [∀ v, (Ψ₁ v).Means (P₁ v)]
     (Ψ₂ : Val → S.iProp) (e₁ e₂ : Exp) :
     {{ WP hl(&e₁) @ G ; ⊤ {{ v, P₁ v G }} ∗ WP hl(&e₂) @ G ; ⊤ {{ v, Ψ₂ v }} }}
-      hl(&e₁ ‖ &e₂) @ G ; ⊤
+      hl(v(&par) v(λ _, &e₁) v(λ _, &e₂)) @ G ; ⊤
     {{ v₁ v₂, RET hl_val((&v₁, &v₂)); P₁ v₁ G ∗ Ψ₂ v₂ }} := by
   wp_start
   iintro %Φ ⟨H₁, H₂⟩ HΦ
-  wp_pures
   wp_apply par_spec Ψ₁ Ψ₂ $$ [H₁ H₂] with %v₁ %v₂ H
   · isplitl [H₁]
     · wp_pures; iexact H₁
