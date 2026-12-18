@@ -21,13 +21,9 @@ open Iris BI Iris.ProofMode Registry BigSepL
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-
-section gwp
-
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
 /-! ## Simulation
 
@@ -36,12 +32,12 @@ lattice, for instance the weakest precondition of another language along a compi
 
 section simulation
 
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
   {ρ : (NSet Nm × Expr × (Val → PROP) → PROP) → L₂}
   {ρ' : L₂ → NSet Nm × Expr × (Val → PROP) → PROP}
   {r g : NSet Nm × Expr × (Val → PROP) → PROP} {r₂ g₂ : L₂}
 
-omit [BIAffine PROP] in
 /-- Simulation: along an adjunction `ρ W ≤ y ↔ W ≤ ρ' y` whose left adjoint maps the closure into
 `clo₂` (`hclo`) and one step into `gpaco F₂ clo₂ r₂ (ρ W)` (`hstep`), the image of `gwp S d J r g`
 is below `gpaco F₂ clo₂ r₂ g₂` when the image of `r` is (`hr`) and that of `g` is below `g₂` (`hg`).
@@ -55,6 +51,8 @@ theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo�
 
 end simulation
 
+variable [BIAffine PROP]
+
 /-! ## Joint monotonicity
 
 Forked threads run at the mask of the domain, which grows with it, so no condition on the call
@@ -62,7 +60,7 @@ specification is needed. -/
 
 section joint
 
-variable {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
+variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
   {r g r' g' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
@@ -107,8 +105,6 @@ theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S'
     (fun _ => .rfl) (NSet.Subset.refl E)
 
 end joint
-
-end gwp
 
 /-! ## Extensions of the domain and the decoder -/
 

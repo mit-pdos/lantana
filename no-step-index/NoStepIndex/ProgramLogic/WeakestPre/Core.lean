@@ -31,7 +31,7 @@ class ProgramG (PROP : Type _) (State Val : outParam (Type _)) where
 
 export ProgramG (stateInterp forkPost)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
@@ -59,12 +59,10 @@ section wpPre
 variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {v : Val}
   {Φ : Val → PROP}
 
-omit [BIAffine PROP] in
 theorem wpPre_of_toVal_some (h : toVal e = some v) :
     wpPre S d W (E, e, Φ) = fupd S d E E (Φ v) := by
   simp only [wpPre, h]
 
-omit [BIAffine PROP] in
 theorem wpPre_of_toVal_none (h : toVal e = none) :
     wpPre S d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
@@ -72,7 +70,6 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) := by
   simp only [wpPre, h]
 
-omit [BIAffine PROP] in
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
   intro W W' hW ⟨E, e, Φ⟩
   change wpPre S d W (E, e, Φ) ⊢ wpPre S d W' (E, e, Φ)
@@ -84,6 +81,8 @@ theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
       forall_mono fun obs => forall_mono fun e₂ => forall_mono fun σ₂ => forall_mono fun efs =>
         wand_mono_right <| fupd_mono <| sep_mono_right <| sep_mono (hW _) <|
           bigSepL_mono fun _ => hW _
+
+variable [BIAffine PROP]
 
 theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e, Φ) := by
   cases h : toVal e with
@@ -240,11 +239,9 @@ variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, W a ⊣�
 variable {E E₁ E₂ : NSet Nm} {e e₂ : Expr} {v : Val} {Φ : Val → PROP}
 include hW
 
-omit [BIAffine PROP] in
 theorem wpPre_fp_of_toVal_some (h : toVal e = some v) : W (E, e, Φ) ⊣⊢ fupd S d E E (Φ v) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_some h))
 
-omit [BIAffine PROP] in
 theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
     W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
@@ -252,9 +249,10 @@ theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_none h))
 
-omit [BIAffine PROP] in
 theorem wpPre_fp_value : W (E, ofVal v, Φ) ⊣⊢ fupd S d E E (Φ v) :=
   wpPre_fp_of_toVal_some hW (toVal_coe v)
+
+variable [BIAffine PROP]
 
 theorem wpPre_fp_fupd : fupd S d E E (W (E, e, Φ)) ⊢ W (E, e, Φ) :=
   (fupd_mono (hW _).1).trans fupd_wpPre |>.trans (hW _).2
@@ -325,17 +323,17 @@ variable {W : NSet Nm × Expr × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d
 variable {E : NSet Nm} {e e₁ e₂ : Expr} {v : Val} {Φ : Val → PROP}
 include hW
 
-omit [BIAffine PROP] in
 theorem wpPre_fold_some (h : toVal e = some v) : fupd S d E E (Φ v) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_some h)).2.trans (hW _)
 
-omit [BIAffine PROP] in
 theorem wpPre_fold_none (h : toVal e = none) :
     iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
+
+variable [BIAffine PROP]
 
 theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E

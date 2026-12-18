@@ -42,6 +42,9 @@ variable {PROP : Type _} [BI PROP] {Nm Expr Val : Type _}
 /-- The empty coinduction hypothesis: no configuration is assumed. -/
 abbrev noHyp : NSet Nm × Expr × (Val → PROP) → PROP := fun _ => iprop(False)
 
+theorem noHyp_eq_bot : (noHyp : NSet Nm × Expr × (Val → PROP) → PROP) = Lattice.bot :=
+  Lattice.pi_bot_eq.symm
+
 end noHyp
 
 /-- `⊥`, the empty coinduction hypothesis (`noHyp`). -/
@@ -313,10 +316,6 @@ theorem pwp_wand : pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S d 
 end pwp
 
 /-! ## The greatest fixed point -/
-
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-theorem noHyp_eq_bot : (noHyp : NSet Nm × Expr × (Val → PROP) → PROP) = Lattice.bot :=
-  Lattice.pi_bot_eq.symm
 
 section gfp
 

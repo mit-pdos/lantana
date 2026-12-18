@@ -26,7 +26,7 @@ open Iris BI Iris.ProofMode Registry BigSepL
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
@@ -39,7 +39,6 @@ section call
 variable {S : NSet Nm} {d : K → PROP} {J' : CallSpec PROP Nm Expr Val} {E : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
-omit [BIAffine PROP] in
 /-- The rule of a call against a call specification `J` that contains `J'`: a call that satisfies
 `J'`, with the weakest preconditions that it mentions at the guarded hypothesis, satisfies `gwp`
 against `J` at all hypotheses. -/
@@ -54,7 +53,7 @@ end call
 
 section close
 
-variable {S : NSet Nm} {d : K → PROP} {J' J : CallSpec PROP Nm Expr Val}
+variable [BIAffine PROP] {S : NSet Nm} {d : K → PROP} {J' J : CallSpec PROP Nm Expr Val}
 
 /-- One step against `J' ∪ J` into `W` is one step against `J` into `W`, if each call of `J'` takes
 one step against `J` (`hJ'`) and `W` has the law of bind (`hW`). -/

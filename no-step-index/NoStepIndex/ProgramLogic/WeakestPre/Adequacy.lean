@@ -27,7 +27,7 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 section InLogic
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [Registry PROP Nm K]
   [ProgramG PROP State Val]
 variable {S : NSet Nm} {d : K → PROP}
 
@@ -36,9 +36,10 @@ hypothesis, all at the mask `S`. -/
 abbrev wptp (S : NSet Nm) (d : K → PROP) (es : List Expr) (Φs : List (Val → PROP)) : PROP :=
   iprop([∗list] e;Φ ∈ es;Φs, pwp S d ∅ ⊥ S e Φ)
 
-omit [BIAffine PROP] in
 theorem wptp_singleton {e : Expr} {Φ : Val → PROP} : pwp S d ∅ ⊥ S e Φ ⊣⊢ wptp S d [e] [Φ] :=
   (bigSepL2_singleton (Φ := fun _ e Φ => pwp S d ∅ ⊥ S e Φ)).symm
+
+variable [BIAffine PROP]
 
 /-! ## Preservation -/
 
