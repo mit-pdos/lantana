@@ -46,10 +46,10 @@ NoStepIndex.Formula.Positions.wrapper_run_known: same statement as Formula.Posit
 NoStepIndex.Formula.Factorial.factorial_safe: same statement as Knowledge.KnotFactorial.main_safe (keep one name)
 NoStepIndex.Knowledge.KnotFactorial.main_safe: same statement as Formula.Factorial.factorial_safe (keep one name)
 
-# One closed result of the callback that stores itself, by a layout written by hand on the tower
-# and by codes.
-NoStepIndex.Foundations.CallbackTower.demo_safe: same statement as Formula.Link.exchange_safe (keep one name)
-NoStepIndex.Formula.Link.exchange_safe: same statement as Foundations.CallbackTower.demo_safe (keep one name)
+# One closed result of the callback that stores itself, by claims of the knowledge layer at the
+# tower and by codes.
+NoStepIndex.Knowledge.Callback.demo_safe: same statement as Formula.Link.exchange_safe (keep one name)
+NoStepIndex.Formula.Link.exchange_safe: same statement as Knowledge.Callback.demo_safe (keep one name)
 
 # An addition to Iris-Lean in its namespace, named as Iris-Lean names the laws beside it
 # (`Iris.BI.BigSepL.bigSepL_perm`, `bigSepL_append`).
