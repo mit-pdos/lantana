@@ -12,9 +12,11 @@ files at the top of `NoStepIndex/` (`Core.lean`) are the rows of a table under t
 "| the examples | files | lines |" and "| marked ★ | files | lines |".
 
 This script reports a file of `NoStepIndex/` with no row or with several, a row with no file, a
-row listed before a file that its file imports, and a number of lines, a total in a heading or a
-size that differs from the tree. With `--fix` it rewrites the numbers, then checks again: what it
-cannot repair (a file without a row, a row without a file, the order) still fails.
+row listed before a file that its file imports, a row whose explanation has more than two
+sentences, and a number of lines, a total in a heading or a size that differs from the tree. A
+sentence ends at `.`, `!` or `?` before a space and a character that is not a lowercase letter or
+a digit, outside code spans. With `--fix` it rewrites the numbers, then checks again: what it
+cannot repair (a file without a row, a row without a file, the order, a long row) still fails.
 
 Usage, from the package directory: python3 scripts/check-guide.py [--fix]
 """
@@ -39,9 +41,17 @@ for p in src.rglob("*.lean"):
 heading = re.compile(
     r"^### (?:`([\w/]+)/`(, continued)?|The root) \((\d+) files?, (\d+) lines\)$")
 row = re.compile(r"^\| `([\w/]+\.lean)` \| (\d+) \| (★ )?")
+code = re.compile(r"`[^`]*`")
+sentence_break = re.compile(r"(?<=[.!?])\s+(?=[^\sa-z0-9])")
 size = re.compile(r"^\| (the core|the examples|marked ★) \| (\d+) \| (\d+) \|$")
 out, seen, starred, sizes, problems = [], {}, set(), {}, 0
 directory, head_at, rows = None, None, []
+
+
+def sentences(cell):
+    """The number of sentences of the explanation `cell`, its code spans masked."""
+    text = code.sub("C", cell).strip()
+    return len([s for s in sentence_break.split(text) if s])
 
 
 def close():
@@ -82,6 +92,10 @@ for line in guide.read_text().split("\n"):
                         problems += 1
                         print(f"{f}: listed before {g}, which it imports")
                 rows.append(f)
+                n = sentences(line[r.end():].rstrip().removesuffix("|"))
+                if n > 2:
+                    problems += 1
+                    print(f"{f}: the row has {n} sentences, more than two")
                 if r.group(3):
                     starred.add(f)
                 if int(r.group(2)) != lines_of[f]:

@@ -364,8 +364,9 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the four documents of "Where to read" exists (the names of
    the environment are dumped by `scripts/AllNames.lean`);
-4. the review guide lists every file once, after the files it imports, with its length
-   (`scripts/check-guide.py`, whose option `--fix` rewrites the lengths);
+4. the review guide lists every file once, after the files it imports, with its length and
+   what it is for in at most two sentences (`scripts/check-guide.py`, whose option `--fix`
+   rewrites the lengths);
 5. Batteries' linters report exactly the findings listed in `scripts/LintAll.lean`;
 6. no axiom is declared, nothing uses `sorry`, and no declaration of the package depends on an
    axiom other than `propext`, `Classical.choice`, `Quot.sound` (`scripts/Axioms.lean`), whose
