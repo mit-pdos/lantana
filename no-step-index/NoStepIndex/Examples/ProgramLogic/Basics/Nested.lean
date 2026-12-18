@@ -3,7 +3,7 @@ module
 public import NoStepIndex.ProgramLogic.WeakestPre.Fits
 public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 public import NoStepIndex.Model.Inv.Invariants
-public import NoStepIndex.Examples.Model.Ghost.BaseNames
+public import NoStepIndex.Lib.Token
 
 /-! # A weakest precondition inside an invariant
 
@@ -26,7 +26,6 @@ and that invariant is opened only under a larger bound (the last examples). -/
 namespace NoStepIndex
 namespace Basics.Nested
 open Iris Iris.BI Iris.ProofMode ORA
-open Ghost.BaseNames (Tok tok tok_exclusive)
 open Ordinals (Ordinal)
 
 /-! ## A weakest precondition inside an invariant, generic over the language -/
@@ -38,20 +37,20 @@ variable {B : Type} {GF : Type 1 → Type 1}
   {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} [Stratified D] [ReadsNative D]
 variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
   [ProgramG B GF State Val] [ProgramRank B GF State Val Rank.zero]
-  [Component (GenMap (Tok Unit)) B]
+  [Component (GenMap TokenR) B]
 
 /-- The rank found for the body is `max 3 1`, that is `3`. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
-    HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) 3 :=
+    HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) 3 :=
   inferInstance
 
-/-- A weakest precondition under the bound `.rank 3`, stored in a one-shot invariant guarded by an
-exclusive token (`Ghost.BaseNames.tok`), is run under every bound `β` that contains the rank `3`:
-the invariant is opened under `β` (`invP_acc`), and the weakest precondition is taken from
-`.rank 3` to `β` (`gwp_mono_bound`), both by instance search. -/
+/-- A weakest precondition under the bound `.rank 3`, stored in a one-shot invariant guarded by a
+token of `Lib/Token.lean`, is run under every bound `β` that contains the rank `3`: the invariant
+is opened under `β` (`invP_acc`), and the weakest precondition is taken from `.rank 3` to `β`
+(`gwp_mono_bound`), both by instance search. -/
 theorem nested {β : Bound Ordinal.{0}} [RankIn 3 β] (e : Expr) (Φ : Val → iProp B GF)
     [∀ v, HasRank (Φ v) 1] (N : NSet Name) (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) ∗ token γ ⊢
       pwp β (dec D) ∅ ⊥ NSet.univ e Φ := by
   iintro ⟨#Hinv, Htok⟩
   iapply fupd_gwp
@@ -63,20 +62,20 @@ theorem nested {β : Bound Ordinal.{0}} [RankIn 3 β] (e : Expr) (Φ : Val → i
     imodintro
     iapply gwp_mono_bound $$ Hwp
   · iexfalso
-    iapply tok_exclusive
+    iapply token_exclusive
     iframe Htok Htok'
 
 /-- Under the bound `.rank 6`. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) ∗ token γ ⊢
       pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ :=
   nested e Φ N γ
 
 /-- Under the top, the bound of a closed proof. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) ∗ token γ ⊢
       pwp ⊤ (dec D) ∅ ⊥ NSet.univ e Φ :=
   nested e Φ N γ
 

@@ -21,8 +21,13 @@ bound that contains that rank, with no side condition.
   holder of the token sets the flag and gives the token up to the invariant.
 - `counter_alloc`, `counter_tick`: a monotone counter, an invariant over the authority of a
   monotone natural number. Ticking it grows it by one and gives a lower bound above the one held.
+- `tokens_distinct`: two tokens at distinct names, the second allocated outside a list of names.
 - `ghostMap_lookup_update`: the authority of a ghost map and one of its elements, looked up and
-  updated. -/
+  updated.
+- `ghostMap_alloc_delete_big`: a ghost map allocated with the elements of a map, which delete
+  their keys together.
+- `pointsToFrac_halves`: the proof mode on two halves of a location of the heap, which agree on
+  its content and combine. -/
 
 @[expose] public noncomputable section
 
@@ -38,13 +43,13 @@ abbrev NatMap : Type → Type := (_root_.Std.ExtTreeMap Nat · compare)
 booleans, ghost maps of natural numbers, and monotone natural numbers. -/
 abbrev Base : Type :=
   HeapCam Nat Nat × GenMap TokenR × GenMap (GhostVarR Bool) × GenMap (GhostMapR Nat Nat NatMap) ×
-    GenMap Iris.MonoNat
+    GenMap MonoNat
 
 example : HeapIn Nat Nat Base := inferInstance
 example : Component (GenMap TokenR) Base := inferInstance
 example : Component (GenMap (GhostVarR Bool)) Base := inferInstance
 example : GhostMapIn Nat Nat NatMap Base := inferInstance
-example : Component (GenMap Iris.MonoNat) Base := inferInstance
+example : Component (GenMap MonoNat) Base := inferInstance
 
 variable {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
   [NativeLabel U] {D : (r : Ordinal.{0}) → LabelAt Base GF U r → iProp Base GF} [ReadsNative D]
@@ -97,6 +102,16 @@ theorem flag_set (hNE : N ⊆ E) (t γ : GName) :
   · icombine Ht Ht' gives %h
     exact h.elim
 
+/-- Two tokens at distinct names: the second is allocated outside the list of the first. -/
+theorem tokens_distinct : ⊢ (|==> ∃ t t', ⌜t ≠ t'⌝ ∗ token t ∗ token t' : iProp Base GF) := by
+  imod token_alloc with ⟨%t, Ht⟩
+  imod token_alloc_cofinite [t] with ⟨%t', %ht', Ht'⟩
+  imodintro
+  iexists t, t'
+  iframe Ht Ht'
+  ipureintro
+  exact fun e => ht' (by simp [e])
+
 /-! ## A monotone counter -/
 
 /-- The counter `γ`: the whole authority over a monotone natural number. -/
@@ -105,7 +120,7 @@ abbrev counter (γ : GName) : iProp Base GF := iprop(∃ n, γ ↪●MN n)
 /-- A counter, allocated at `0`, with its invariant and the lower bound `0`. -/
 theorem counter_alloc (hN : PredInfinite (· ∈ N)) :
     ⊢ fupd β (dec D) E E iprop(∃ γ, invP N (counter γ) ∗ γ ↪◯MN 0) := by
-  imod MonoNat.own_alloc 0 with ⟨%γ, Hγ, Hlb⟩
+  imod monoNat_alloc 0 with ⟨%γ, Hγ, Hlb⟩
   imod invP_alloc (P := counter γ) hN $$ [Hγ] with #Hinv
   · iexists 0
     iexact Hγ
@@ -119,16 +134,16 @@ theorem counter_tick (hNE : N ⊆ E) (γ : GName) (m : Nat) :
     invP N (counter γ) ∗ (γ ↪◯MN m) ⊢ fupd β (dec D) E E (γ ↪◯MN (m + 1)) := by
   iintro ⟨#Hinv, Hlb⟩
   imod invP_acc hNE $$ Hinv with ⟨⟨%n, Hγ⟩, Hclose⟩
-  ihave %hmn := MonoNat.authOwn_lbOwn_valid $$ [Hγ Hlb]
+  ihave %hmn := monoNat_auth_lb_valid $$ [Hγ Hlb]
   · isplitl [Hγ]
     · iexact Hγ
     · iexact Hlb
-  imod MonoNat.own_update (n' := n + 1) (Nat.le_succ n) $$ Hγ with ⟨Hγ, Hlb'⟩
+  imod monoNatAuth_update (n' := n + 1) (Nat.le_succ n) $$ Hγ with ⟨Hγ, Hlb'⟩
   imod Hclose $$ [Hγ]
   · iexists n + 1
     iexact Hγ
   imodintro
-  iapply MonoNat.lbOwn_le (Nat.succ_le_succ hmn.2) $$ Hlb'
+  iapply monoNatLb_le (Nat.succ_le_succ hmn.2) $$ Hlb'
 
 /-! ## A ghost map -/
 
@@ -149,6 +164,35 @@ theorem ghostMap_lookup_update (γ : GName) (m : NatMap Nat) (k v w : Nat) :
   · ipureintro
     exact hk
   · iframe Hm Hk
+
+/-- A ghost map allocated with the elements of the map `m`: together, the elements delete their
+keys, and the map that is left has none of them. The difference is the one of Iris-Lean's finite
+maps (`PartialMap.difference`), not the one of the tree maps. -/
+theorem ghostMap_alloc_delete_big (m : NatMap Nat) :
+    ⊢ (|==> ∃ γ, γ ↪●MAP (PartialMap.difference m m) : iProp Base GF) := by
+  imod ghostMap_alloc m with ⟨%γ, Hm, Hel⟩
+  imod ghostMap_delete_big m $$ [Hm Hel] with Hm
+  · isplitl [Hm]
+    · iexact Hm
+    · iexact Hel
+  imodintro
+  iexists γ
+  iexact Hm
+
+/-! ## The heap -/
+
+/-- Two halves of a location of the heap agree on its content, and `icombine` makes the whole of
+it. -/
+theorem pointsToFrac_halves (l v v' : Nat) :
+    pointsToFrac l (1 : Qp).half v ∗ pointsToFrac l (1 : Qp).half v' ⊢
+      (iprop(⌜v = v'⌝ ∗ pointsTo l v) : iProp Base GF) := by
+  iintro ⟨H₁, H₂⟩
+  icombine H₁ H₂ gives %h
+  icombine H₁ H₂ as H
+  rw [Qp.half_add_half]
+  iframe H
+  ipureintro
+  exact h.2
 
 end Ghost.Libraries
 end NoStepIndex

@@ -4,6 +4,7 @@ public import NoStepIndex.ProgramLogic.IProp
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Model.Ghost.Base
 public import Iris.ProofMode
+public import Iris.BI.Lib.Fractional
 
 /-! # The heap
 
@@ -266,6 +267,53 @@ theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
   iframe HSI Hl
 
 end InitProd
+
+/-! ## The proof mode on the points-to assertions
+
+The instances that the ghost variables and the elements of a ghost map have (`Lib/GhostVar.lean`,
+`Lib/GhostMap.lean`), for the points-to assertions, as Iris-Lean's `Iris.BI.Lib.GenHeap` gives
+them: the fractions of a location are fractional, `icombine` combines two of them, and `iframe`
+takes one out of a larger one. They apply to the whole points-to assertion, an abbreviation. -/
+
+section ProofMode
+open Iris.ProofMode
+
+variable {l : Loc} {q q₁ q₂ : Qp} {v v₁ v₂ : Val}
+
+/-- The fractions of a location are fractional (Iris-Lean's `instFractionalPointsTo`). -/
+instance pointsToFrac_fractional (l : Loc) (v : Val) :
+    Fractional (fun q : Qp => (pointsToFrac l q v : iProp B GF)) where
+  fractional _ _ := pointsToFrac_add
+
+/-- A fraction of a location, as a fractional proposition (Iris-Lean's
+`instAsFractionalPointsTo`). -/
+instance asFractional_pointsToFrac {ioΦ ioq : InOut} (l : Loc) (v : Val) (q : Qp) :
+    AsFractional (pointsToFrac l q v : iProp B GF) ioΦ (fun q => pointsToFrac l q v) ioq q where
+  as_fractional := .rfl
+  as_fractional_fractional := pointsToFrac_fractional l v
+
+/-- `icombine` on two fractions of one location gives the validity of their sum and the agreement
+of their contents (Iris-Lean's `instCombineSepGivesPointsTo`). -/
+instance combineSepGives_pointsToFrac :
+    CombineSepGives (pointsToFrac l q₁ v₁ : iProp B GF) (pointsToFrac l q₂ v₂)
+      iprop(⌜✓ (q₁ + q₂) ∧ v₁ = v₂⌝) where
+  combine_sep_gives := pointsToFrac_valid_2.trans persistently_pure.2
+
+/-- `icombine` on two fractions of one location gives their sum, at the content of the first.
+Below the instance of fractional propositions, which applies when the two contents are written
+alike (Iris-Lean's `instCombineSepAsPointsTo`). -/
+instance (priority := default - 15) combineSepAs_pointsToFrac :
+    CombineSepAs (pointsToFrac l q₁ v₁ : iProp B GF) (pointsToFrac l q₂ v₂)
+      (pointsToFrac l (q₁ + q₂) v₁) where
+  combine_sep_as := pointsToFrac_combine.trans sep_elim_left
+
+/-- `iframe` takes a fraction of a location out of a larger one (Iris-Lean's
+`instFramePointsTo`). -/
+instance (priority := high) frame_pointsToFrac (p : Bool) [FrameFractionalQp q₁ q₂ q] :
+    Frame p (pointsToFrac l q₁ v : iProp B GF) (pointsToFrac l q₂ v) (pointsToFrac l q v) :=
+  frame_fractional (fun q => pointsToFrac l q v) q₁ q₂ q
+
+end ProofMode
 
 end NoStepIndex
 
