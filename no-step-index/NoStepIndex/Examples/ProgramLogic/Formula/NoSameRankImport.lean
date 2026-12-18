@@ -37,8 +37,8 @@ abbrev falseClaim : CallClaim := World.callClaim NSet.univ hl(#()) fun _ => Code
 abbrev boxCode : Code level :=
   (Code.call falseClaim).box
 
-/-- No closed weakest precondition has the postcondition `False`, at any decoder
-(`pwp_adequacy_heap`). -/
+/-- No closed weakest precondition of `#()` has the postcondition `False`, under the bound of the
+level at any decoder (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
     (h : ⊢ pwp level.bound d ∅ ⊥ NSet.univ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
   (pwp_adequacy_heap (φ := fun _ => False) h).result .refl

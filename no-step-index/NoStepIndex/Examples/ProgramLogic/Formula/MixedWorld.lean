@@ -117,16 +117,16 @@ example (G : Know) (E₁ E₂ : NSet Name) (x : U Raw) :
       fupd level.bound (level.dec G) E₁ E₂ (level.eval G x) :=
   rfl
 
-/-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0` at every pair of masks, through the decoder at what is known
-(`Theory.interp_known_stratified`). -/
+/-- Rank inference at what is known: a masked update under the bound of the level, over a
+proposition of rank `0`, has rank `Rank.succ 0` at every pair of masks, through the decoder at what
+is known (`Theory.interp_known_stratified`). -/
 example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
     HasRank (fupd level.bound (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, at every mask. -/
 example (E : NSet Name) (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
-    HasRank (pwp level.bound (level.dec known) ∅ ⊥ E e Φ) (Rank.succ 0) :=
+    HasRank (wp E e Φ) (Rank.succ 0) :=
   inferInstance
 
 end Formula.MixedWorld
