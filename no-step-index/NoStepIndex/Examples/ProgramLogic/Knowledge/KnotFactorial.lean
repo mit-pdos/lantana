@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 open Knowledge.StoredTask (CellU CellGF WProp cellInv)
 
 /-! ## The factorial -/
@@ -37,7 +37,9 @@ theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := 
 
 /-! ## The setting: a cell holding a function and its claims -/
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+universe u
+
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The interpretation at the knowledge `G`: the cell `l` holds a value `f` together with the
 persistent claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
@@ -239,8 +241,8 @@ theorem main_pwp (hN : PredInfinite N) :
 /-- From the empty heap, no thread of `main` gets stuck, and if the main thread returns a value,
 it is `#120` (`pwp_adequacy_heap`, with the cell at the rank `0`). -/
 theorem main_safe : Adequate main default (fun v => v = hl_val(#120)) :=
-  pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
-    (d := factDec (I := Nat) (B := HeapBase Unit) 0)
+  pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0})))
+    (d := factDec (I := Ordinal.{0}) (B := HeapBase Unit) 0)
     (main_pwp (N := fun _ => True) PredInfinite.true)
 
 /-! ## Total correctness: the claims ordered by the argument -/
@@ -356,8 +358,8 @@ theorem main_twp (hN : PredInfinite N) :
 /-- The run of `main` from the empty heap terminates (`twp_total_heap`, with the cell at the rank
 `0`). -/
 theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default : State)) :=
-  twp_total_heap (S := below (Rank.succ (0 : Nat)))
-    (d := factDecT (I := Nat) (B := HeapBase Unit) 0)
+  twp_total_heap (S := below (Rank.succ (0 : Ordinal.{0})))
+    (d := factDecT (I := Ordinal.{0}) (B := HeapBase Unit) 0)
     (main_twp (N := fun _ => True) PredInfinite.true)
 
 end Knowledge.KnotFactorial

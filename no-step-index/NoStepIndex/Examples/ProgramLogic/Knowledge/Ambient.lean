@@ -3,7 +3,6 @@ module
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Known claims against an ambient call specification, closed
 
@@ -23,7 +22,7 @@ open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -140,7 +139,7 @@ theorem client_closed :
 /-- From the empty heap no thread of the client of `incr` is stuck, and if the main thread
 returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem client_safe : Adequate (client incr) default (fun v => v = hl_val(#4)) :=
-  pwp_adequacy_nativeOnly (I := Nat) client_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) client_closed
 
 end Knowledge.Ambient
 end NoStepIndex

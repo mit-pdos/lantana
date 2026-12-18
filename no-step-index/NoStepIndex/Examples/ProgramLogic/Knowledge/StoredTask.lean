@@ -3,7 +3,6 @@ module
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.ProgramLogic.Combined.AtRank
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Limits.FloorHandle
 
 /-! # A task stored in the invariant it opens
@@ -28,22 +27,24 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
+
+universe u
 
 /-! ## The setting: cells holding claims of a knowledge -/
 
 /-- The labels of every rank: the cells; there is no native label. -/
-inductive CellU (_ : Type) where
+inductive CellU (_ : Type u) : Type u where
   /-- The label of the cell `l`. -/
   | cell (l : Loc)
 
 /-- The ghost state: invariants whose labels are the cells. -/
-abbrev CellGF : Type → Type := Over CellU RegF
+abbrev CellGF : Type u → Type u := Over CellU.{u} RegF
 
 /-- The propositions of the example, over any base `B` with a heap. -/
-abbrev WProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B CellGF
+abbrev WProp (I : Type u) [Rank I] (B : Type) [UCMRA B] : Type u := IProp I B CellGF
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The interpretation at the knowledge `G`: the cell `l` holds a value `t` together with a
 persistent claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
@@ -258,8 +259,8 @@ the rank `0`). -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
-    (d := taskDec (I := Nat) (B := HeapBase Unit) 0)
+  (pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0})))
+    (d := taskDec (I := Ordinal.{0}) (B := HeapBase Unit) 0)
     (φ := fun _ => True) (main_pwp (N := fun _ => True) PredInfinite.true)).not_stuck hsteps
 
 /-! ## Two threads: one stores tasks for ever, the other runs the cell -/
@@ -337,8 +338,8 @@ theorem mainPar_pwp (hN : PredInfinite N) :
 theorem mainPar_safe (es' : List Exp) (σ' : State)
     (hsteps : ([mainPar], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
-    (d := taskDec (I := Nat) (B := HeapBase Unit) 0) (φ := fun _ => True)
+  (pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0})))
+    (d := taskDec (I := Ordinal.{0}) (B := HeapBase Unit) 0) (φ := fun _ => True)
     (mainPar_pwp (N := fun _ => True) PredInfinite.true)).not_stuck hsteps
 
 end Knowledge.StoredTask

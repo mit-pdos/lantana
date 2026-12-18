@@ -3,7 +3,6 @@ module
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Two parts that call each other
 
@@ -23,7 +22,7 @@ open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -147,7 +146,7 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
 it returns `true` (`pwp_adequacy_nativeOnly`). -/
 theorem ten_safe :
     Adequate hl(v(&even) v(&odd) #(10 : Int)) default (fun v => v = hl_val(#true)) :=
-  pwp_adequacy_nativeOnly (I := Nat) ten_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) ten_closed
 
 /-! ## Linked as claims of one family -/
 
@@ -227,7 +226,7 @@ theorem nine_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
 returns `true` (`pwp_adequacy_nativeOnly`). -/
 theorem nine_safe :
     Adequate hl(v(&odd) v(&even) #(9 : Int)) default (fun v => v = hl_val(#true)) :=
-  pwp_adequacy_nativeOnly (I := Nat) nine_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) nine_closed
 
 end Knowledge.Mutual
 end NoStepIndex

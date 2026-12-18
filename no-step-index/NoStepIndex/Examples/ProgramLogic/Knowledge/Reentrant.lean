@@ -20,7 +20,7 @@ open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
-open HeapLangNotation
+open HeapLangNotation Ordinals
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -140,7 +140,7 @@ theorem four_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&step) #(4 : Int))
 /-- From the empty heap no thread of `step #4` is stuck, and if the main thread returns, it
 returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem four_safe : Adequate hl(v(&step) #(4 : Int)) default (fun v => v = hl_val(#(4 : Int))) :=
-  pwp_adequacy_nativeOnly (I := Nat) four_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) four_closed
 
 end Knowledge.Reentrant
 end NoStepIndex

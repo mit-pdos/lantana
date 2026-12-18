@@ -3,7 +3,6 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Formula.World
 public import NoStepIndex.Model.Formula.Above
 public import NoStepIndex.Model.Ghost.Saved
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # Native leaves: the formulas as labels, and their readings
 
@@ -59,7 +58,8 @@ example : NativeLabel (Form bigSig (callsOnly (ULift.{1} Nat) Nat Nat)) := infer
 /-- A signature with no slot. -/
 abbrev smallSig : Signature.{0} := ⟨Empty, fun e => nomatch e⟩
 
-/-- The formulas over it and the calls at the ranks `Nat`. -/
+/-- The formulas over it, with the calls whose mask codes are `Unit` and whose expressions and
+values are `Nat`. -/
 abbrev FormU : Type → Type := Form smallSig (callsOnly Unit Nat Nat)
 
 /-- The ghost state of a world with invariants and saved propositions over formulas. -/
@@ -104,27 +104,31 @@ theorem level_interp_native_true (G : Know) :
 
 end Self
 
-/-! ### A ground level of rank `1` -/
+/-! ### A ground level of the rank `Rank.succ Rank.zero`, at any ranks -/
 
 section Ground
-variable {M Expr Val : Type v} {S A : Signature.{v}} {B : Type v} [UCMRA B]
-  {GF : Type v → Type v} [∀ X, UCMRA (GF X)]
-  [FragmentIn (calls M Expr Val) A] (algs : (i : S.Slot) → Algebra S A B GF (1 : Nat) (S.part i))
-  (G : Claim S A (Carrier B GF (1 : Nat)) → IProp Nat B GF)
+variable {I : Type u} [Rank I] {M Expr Val : Type (max u v)} {S A : Signature.{max u v}}
+  {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
+  [FragmentIn (calls M Expr Val) A]
+  (algs : (i : S.Slot) → Algebra S A B GF (Rank.succ (Rank.zero : I)) (S.part i))
+  (G : Claim S A (Carrier B GF (Rank.succ (Rank.zero : I))) → IProp I B GF)
 
 theorem ground_interp_native_true :
-    (Level.ground algs).interp G 0 (.native (repr 0 iprop(True))) = iprop(True) :=
-  ((Level.ground algs).interp_native G 0 _).trans (lift_repr (fits_true 0))
+    (Level.ground algs).interp G Rank.zero (.native (repr Rank.zero iprop(True))) =
+      iprop(True) :=
+  ((Level.ground algs).interp_native G Rank.zero _).trans (lift_repr (fits_true Rank.zero))
 
-theorem ground_interp_call (E : M) (e : Expr) (Q : Val → Form S A (Carrier B GF (0 : Nat))) :
-    (Level.ground algs).interp G 0 (Form.ofClaim (Claim.inject (callClaim E e Q))) =
+theorem ground_interp_call (E : M) (e : Expr)
+    (Q : Val → Form S A (Carrier B GF (Rank.zero : I))) :
+    (Level.ground algs).interp G Rank.zero (Form.ofClaim (Claim.inject (callClaim E e Q))) =
       iprop(False) :=
-  (Level.ground algs).interp_of_ne G (by decide) _
+  (Level.ground algs).interp_of_ne G (Std.ne_of_lt (Rank.lt_succ _)) _
 
 theorem ground_interp_node (i : S.Slot) (o : (S.part i).Op)
-    (kids : (S.part i).Pos o (Carrier B GF (0 : Nat)) → Form S A (Carrier B GF (0 : Nat))) :
-    (Level.ground algs).interp G 0 (.node i o kids) = iprop(False) :=
-  (Level.ground algs).interp_of_ne G (by decide) _
+    (kids : (S.part i).Pos o (Carrier B GF (Rank.zero : I)) →
+      Form S A (Carrier B GF (Rank.zero : I))) :
+    (Level.ground algs).interp G Rank.zero (.node i o kids) = iprop(False) :=
+  (Level.ground algs).interp_of_ne G (Std.ne_of_lt (Rank.lt_succ _)) _
 
 end Ground
 
