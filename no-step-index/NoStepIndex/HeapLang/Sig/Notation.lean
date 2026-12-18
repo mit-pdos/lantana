@@ -85,11 +85,12 @@ did not assign the hole. -/
 def elabSigDefault : TermElab := fun stx _ => do
   let m : MVarId := ⟨stx[1].getId⟩
   let unit := Lean.mkConst ``Unit.unit
-  if (← instantiateMVars (mkMVar m)) matches .mvar _ then
+  if let .mvar m' ← instantiateMVars (mkMVar m) then
     tryPostpone
     let sigs ← sigsOfContext
     if h : sigs.size = 1 then
-      m.assign sigs[0]
+      unless ← isDefEq (mkMVar m') sigs[0] do
+        throwError "the signature of this form is not the one of the context, {sigs[0]}"
     else if sigs.isEmpty then
       throwError "the signature of this form is not determined: write its type, \
         `⊢@\{S.iProp} …` or `(… : S.iProp)`, or a knowledge `G : S.Know`"

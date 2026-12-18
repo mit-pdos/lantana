@@ -81,6 +81,7 @@ public import NoStepIndex.Model.Formula.Connectives
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Reading
+public import NoStepIndex.Model.Formula.ProofMode
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
 -- The calls, the library of the claims about programs: its validity and rules, the calls alone as
@@ -103,7 +104,8 @@ public import NoStepIndex.Lib.GhostVar
 public import NoStepIndex.Lib.GhostMap
 public import NoStepIndex.Lib.MonoNat
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy; the signature of a user, its
--- words, its invariants and saved propositions, the standard signatures, adequacy at a signature
+-- words, its invariants and saved propositions, the standard signatures, adequacy at a signature,
+-- its known claims, its notation (Iris-Lean's, read at the signature) and printing, its triples
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
 public import NoStepIndex.HeapLang.Reshape
@@ -116,6 +118,10 @@ public import NoStepIndex.HeapLang.Sig.Basic
 public import NoStepIndex.HeapLang.Sig.Invariants
 public import NoStepIndex.HeapLang.Sig.Standard
 public import NoStepIndex.HeapLang.Sig.Adequacy
+public import NoStepIndex.HeapLang.Sig.Claims
+public import NoStepIndex.HeapLang.Sig.Notation
+public import NoStepIndex.HeapLang.Sig.Printing
+public import NoStepIndex.HeapLang.Sig.Triple
 
 /-! # The core
 

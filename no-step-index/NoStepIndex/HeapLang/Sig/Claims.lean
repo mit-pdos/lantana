@@ -74,13 +74,14 @@ theorem known_wp (E : NSet Name) (e : Exp) (p : Val → S.Code) [h : ∀ v, (p v
   exact hP ▸ S.theory.known_wp E e p
 
 /-- A known call claim gives its weakest precondition at what is known, for every postcondition
-that the reading of its own gives. -/
+that the reading of its own gives: a wand, so that `iapply Sig.known_wp_wand $$ H` (or
+`wp_apply`) finds the claim, and the reading, in the hypothesis `H`. -/
 theorem known_wp_wand [h : ∀ v, (p v).Reads (P v)] {Φ : Val → S.iProp} :
-    S.known (S.callClaim E e p) ∗ (∀ v, P v S.known -∗ Φ v) ⊢ S.wp E e Φ := by
+    ⊢ S.known (S.callClaim E e p) -∗ (∀ v, P v S.known -∗ Φ v) -∗ S.wp E e Φ := by
   have hP : ∀ v, (p v).pred S.known = P v S.known := fun v => congrFun (h v).pred_eq S.known
   have := S.theory.known_wp_wand (E := E) (e := e) (p := p) (Φ := Φ)
   simp only [hP] at this
-  exact this
+  exact wand_intro (wand_intro (sep_assoc.1.trans (emp_sep.1.trans this)))
 
 /-- A call claim is known if its weakest precondition, with the reading of its postcondition,
 holds at every generated knowledge `G`. -/

@@ -4,19 +4,19 @@ public import NoStepIndex.Examples.Sig.SpinLock
 
 /-! # Two clients of the spin lock, at every signature
 
-Both clients are at a variable signature `S`, with no other binder, and use the rules of
-`Examples/Sig/SpinLock.lean` at what is known, `G := S.known`.
+Both clients are at a variable signature `S`, with no other binder, and apply the triples of
+`Examples/Sig/SpinLock.lean` by `wp_apply`, at what is known.
 
 - The lock protects a proposition (`counterClient_wp`): `R := ↑(cellBody c)`, a cell holding `0`
   or `1`; a forked thread stores `1` under the lock, the main thread reads under the lock. Taking
   the lock gives `cellBody c`.
 - The lock protects a code that mentions what is known (`callbackClient_wp`): a cell holding a
-  callback `f` of which it is known that it runs (`Code.ofClaim`, the ask of the call claim of
-  `f #()`); a forked thread takes the callback it finds and runs it under the lock, the main
-  thread replaces it by another under the lock. Taking the lock gives
-  `∃ f, c ↦ f ∗ S.known (runs f)`, which runs the stored program (`Theory.known_wp_wand`); the
-  callbacks are known by their plain weakest preconditions at every generated knowledge
-  (`Theory.known_of_plain`).
+  callback `f` of which it is known that it runs, `known(runs f)`, the claim
+  `WP f #() {{ v, True }}` known; a forked thread takes the callback it finds and runs it under
+  the lock, the main thread replaces it by another under the lock. Taking the lock gives
+  `∃ f, c ↦ f ∗ known(runs f)`, which runs the stored program (`Sig.known_wp_wand`); the callbacks
+  are known by their plain weakest preconditions at every generated knowledge
+  (`Sig.known_of_plain`).
 
 Both are adequate from every state at every signature.
 
@@ -26,20 +26,18 @@ Both are adequate from every state at every signature.
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Sig.LockClients
+namespace Examples.Interface.LockClients
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Formula
 open SpinLock
+open scoped Sig
 
 variable {S : Sig}
 
 /-! ## A lock over a proposition -/
-
-/-- The namespace of the lock. -/
-abbrev lockN : Namespace := nroot.@"lock"
 
 /-- The cell `c` holds `0` or `1`. -/
 abbrev cellBody (c : Loc) : S.iProp :=
@@ -56,50 +54,42 @@ def counterClient : Exp := hl(
   n)
 
 /-- At every signature, the client returns `0` or `1`. -/
-theorem counterClient_wp :
-    ⊢ S.wp ⊤ counterClient (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
+theorem counterClient_wp : ⊢ WP counterClient {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
   unfold counterClient
-  wp_bind
-  iapply gwp_alloc
-  iintro %c Hc
+  wp_alloc c with Hc
   wp_pures
-  wp_bind
-  iapply newLock_spec lockN ↑(cellBody (S := S) c) $$ [Hc]
+  wp_apply newLock_spec ↑(cellBody c) $$ [Hc]
   · iexists 0
     iframe Hc
     ipureintro; exact Or.inl rfl
   iintro %lk #Hlk
   wp_pures
-  wp_bind
-  iapply gwp_fork
+  wp_fork
   · -- The forked thread: take the lock, store `1`, give it back.
-    wp_bind
-    iapply acquire_spec $$ Hlk
-    iintro ⟨%n, Hc, %_⟩
+    wp_apply acquire_spec $$ Hlk with ⟨%n, Hc, %_⟩
     wp_pures
-    wp_bind
-    iapply gwp_store $$ Hc
-    iintro Hc
+    wp_store
     wp_pures
-    iapply release_spec $$ Hlk [Hc]
-    · iexists 1
+    wp_apply release_spec ↑(cellBody c) $$ [Hc]
+    · isplit
+      · iexact Hlk
+      iexists 1
       iframe Hc
       ipureintro; exact Or.inr rfl
+    iintro -
     itrivial
   · -- The main thread: take the lock, read, give it back.
     wp_pures
-    wp_bind
-    iapply acquire_spec $$ Hlk
-    iintro ⟨%n, Hc, %hn⟩
+    wp_apply acquire_spec $$ Hlk with ⟨%n, Hc, %hn⟩
     wp_pures
-    wp_bind
-    iapply gwp_load $$ Hc
-    iintro Hc
+    wp_load
     wp_pures
-    wp_bind
-    iapply release_spec $$ Hlk [Hc]
-    · iexists n
+    wp_apply release_spec ↑(cellBody c) $$ [Hc]
+    · isplit
+      · iexact Hlk
+      iexists n
       iframe Hc %hn
+    iintro -
     wp_pures
     ipureintro
     rcases hn with rfl | rfl
@@ -115,11 +105,11 @@ theorem counterClient_adequate (S : Sig) (σ : State) :
 
 /-- The claim that the callback `f` runs from the full mask. -/
 abbrev runs (f : Val) : S.Claim :=
-  Claim.inject (Code.callClaim (L := S.level) ⊤ hl(v(&f) #()) fun _ : Val => Code.pure True)
+  S.callClaim ⊤ hl(v(&f) #()) fun _ => ↑iprop(True)
 
 /-- The body of the lock: the cell `c` holds a callback `f` of which it is known that it runs. -/
 abbrev callbackCode (c : Loc) : S.Code :=
-  Code.existsData.{0} fun f : Val => Code.sep (↑(c ↦ f : S.iProp)) (Code.ofClaim (runs f))
+  Code.existsData.{0} fun f : Val => Code.sep ↑(c ↦ f) known(runs f)
 
 /-- A callback that does nothing. -/
 def idle : Val := hl_val(λ _, #())
@@ -139,77 +129,66 @@ def callbackClient : Exp := hl(
   v(&release) lk)
 
 /-- The callback `idle` runs. -/
-theorem known_idle : ⊢ S.known (runs idle) :=
-  S.theory.known_of_plain fun _ _ => by
+theorem known_idle : ⊢ known(runs idle) :=
+  Sig.known_of_plain fun _ _ => by
     iintro -
     unfold idle
     wp_rec
     ipureintro; trivial
 
 /-- The callback `alloc` runs. -/
-theorem known_alloc : ⊢ S.known (runs alloc) :=
-  S.theory.known_of_plain fun _ _ => by
+theorem known_alloc : ⊢ known(runs alloc) :=
+  Sig.known_of_plain fun _ _ => by
     iintro -
     unfold alloc
     wp_rec
-    iapply gwp_alloc
-    iintro %_ _
+    wp_alloc _ with _
     ipureintro; trivial
 
 /-- At every signature, the client is safe: the forked thread runs the callback it finds, of
 which it is known that it runs. -/
-theorem callbackClient_wp : ⊢ S.wp ⊤ callbackClient (fun _ => iprop(True)) := by
+theorem callbackClient_wp : ⊢ WP callbackClient {{ _v, True }} := by
   unfold callbackClient
-  wp_bind
-  iapply gwp_alloc
-  iintro %c Hc
+  wp_alloc c with Hc
   wp_pures
-  wp_bind
-  iapply newLock_spec lockN (callbackCode (S := S) c) $$ [Hc]
+  wp_apply newLock_spec (callbackCode c) $$ [Hc]
   · iexists idle
     iframe Hc
     iapply known_idle
   iintro %lk #Hlk
   wp_pures
-  wp_bind
-  iapply gwp_fork
+  wp_fork
   · -- The forked thread: take the lock and the callback, put back `idle`, run the callback.
-    wp_bind
-    iapply acquire_spec $$ Hlk
-    iintro ⟨%f, Hc, Hf⟩
+    wp_apply acquire_spec $$ Hlk with ⟨%f, Hc, Hf⟩
     wp_pures
-    wp_bind
-    iapply gwp_load $$ Hc
-    iintro Hc
+    wp_load
     wp_pures
-    wp_bind
-    iapply gwp_store $$ Hc
-    iintro Hc
+    wp_store
     wp_pures
-    wp_bind
-    iapply S.theory.known_wp_wand
-    iframe Hf
+    wp_apply Sig.known_wp_wand $$ Hf
     iintro %_ -
     wp_pures
-    iapply release_spec $$ Hlk [Hc]
-    · iexists idle
+    wp_apply release_spec (callbackCode c) $$ [Hc]
+    · isplit
+      · iexact Hlk
+      iexists idle
       iframe Hc
       iapply known_idle
+    iintro -
     itrivial
   · -- The main thread: take the lock, store another callback, give the lock back.
     wp_pures
-    wp_bind
-    iapply acquire_spec $$ Hlk
-    iintro ⟨%f, Hc, -⟩
+    wp_apply acquire_spec $$ Hlk with ⟨%f, Hc, -⟩
     wp_pures
-    wp_bind
-    iapply gwp_store $$ Hc
-    iintro Hc
+    wp_store
     wp_pures
-    iapply release_spec $$ Hlk [Hc]
-    · iexists alloc
+    wp_apply release_spec (callbackCode c) $$ [Hc]
+    · isplit
+      · iexact Hlk
+      iexists alloc
       iframe Hc
       iapply known_alloc
+    iintro -
     itrivial
 
 /-- At every signature, the client is safe from every state. -/
@@ -217,7 +196,7 @@ theorem callbackClient_adequate (S : Sig) (σ : State) :
     Adequate callbackClient σ (fun _ => True) :=
   Sig.wp_adequacy (callbackClient_wp (S := S)) σ
 
-end Examples.Sig.LockClients
+end Examples.Interface.LockClients
 end NoStepIndex
 
 end

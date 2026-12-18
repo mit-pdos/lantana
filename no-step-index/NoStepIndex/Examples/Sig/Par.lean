@@ -1,15 +1,16 @@
 module
 
-public import NoStepIndex.HeapLang.Sig.Adequacy
+public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
 
 /-! # A closed program with a forked thread, at every signature
 
-The cell of `par` is shared with a forked thread through one invariant over a points-to: the
-Iris invariant, `S.inv parN ↑(parBody l)`, of a proposition, which is a code. The proof is at a
-variable signature `S`, with no other binder (`par_wp`): the invariant, the bound that contains
-its rank, the calls and the masks are found or closed with no hypothesis; opening the invariant
-gives the proposition, `parBody l`, and its namespace is taken from the full mask by
+The cell of `par` is shared with a forked thread through one invariant over a points-to, written
+as in Iris: `inv parN (parBody l)`, a proposition where the invariant takes a code (`↑(parBody l)`
+in the argument of a rule). The proof is
+at a variable signature `S`, with no other binder (`par_wp`), stated and proved in Iris-Lean's
+notation and tactics: `WP par {{ v, … }}`, `wp_alloc`, `iinv`, `wp_store`, `wp_load`. Opening
+the invariant gives the proposition, `parBody l`; its namespace is taken from the full mask by
 `solve_ndisj`. It is adequate from every state at every signature (`par_adequate`), and at the
 standard one (`par_adequate_heapSig`).
 
@@ -19,11 +20,12 @@ standard one (`par_adequate_heapSig`).
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Sig.Par
+namespace Examples.Interface.Par
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open scoped Sig
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
@@ -39,22 +41,18 @@ abbrev parBody (l : Loc) : S.iProp :=
 
 /-- At every signature, `par` returns `0` or `1`: each thread opens the invariant of the cell
 around its access. -/
-theorem par_wp : ⊢ S.wp ⊤ par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
+theorem par_wp : ⊢ WP par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
   unfold par
-  wp_bind
-  iapply gwp_alloc
-  iintro %l Hl
+  wp_alloc l with Hl
   wp_pures
-  imod Sig.inv_alloc parN ↑(parBody (S := S) l) $$ [Hl] with #Hinv
+  imod Sig.inv_alloc parN ↑(parBody l) $$ [Hl] with #Hinv
   · iexists 0
     iframe Hl
     ipureintro; exact Or.inl rfl
-  wp_bind
-  iapply gwp_fork
+  wp_fork
   · -- The forked thread, at the full mask: open, store `1`, close.
-    imod Sig.inv_acc $$ Hinv with ⟨⟨%n, Hl, %_⟩, Hclose⟩
-    iapply gwp_store $$ Hl
-    iintro Hl
+    iinv Hinv with ⟨%n, Hl, %_⟩ Hclose
+    wp_store
     imod Hclose $$ [Hl]
     · iexists 1
       iframe Hl
@@ -63,9 +61,8 @@ theorem par_wp : ⊢ S.wp ⊤ par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_v
     itrivial
   · -- The main thread: open, load, close with the value read.
     wp_pures
-    imod Sig.inv_acc $$ Hinv with ⟨⟨%n, Hl, %hn⟩, Hclose⟩
-    iapply gwp_load $$ Hl
-    iintro Hl
+    iinv Hinv with ⟨%n, Hl, %hn⟩ Hclose
+    wp_load
     imod Hclose $$ [Hl]
     · iexists n
       iframe Hl %hn
@@ -77,9 +74,9 @@ theorem par_wp : ⊢ S.wp ⊤ par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_v
 
 /-- The invariant of the cell allocated open: the namespace is taken from the mask until the
 body closes it. -/
-example (l : Loc) : l ↦# (0 : Int) ⊢ S.fupd ⊤ ⊤ (S.inv parN ↑(parBody (S := S) l)) := by
+example (l : Loc) : l ↦# (0 : Int) ⊢ |={⊤}=> inv parN (parBody l) := by
   iintro Hl
-  imod Sig.inv_alloc_open parN ↑(parBody (S := S) l) with ⟨#Hinv, Hclose⟩
+  imod Sig.inv_alloc_open parN ↑(parBody l) with ⟨#Hinv, Hclose⟩
   imod Hclose $$ [Hl]
   · iexists 0
     iframe Hl
@@ -97,7 +94,7 @@ theorem par_adequate_heapSig (σ : State) :
     Adequate par σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
   par_adequate heapSig σ
 
-end Examples.Sig.Par
+end Examples.Interface.Par
 end NoStepIndex
 
 end

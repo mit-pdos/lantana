@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Sig.Printing
+public import NoStepIndex.Model.Formula.ProofMode
 
 /-! # The triple of a signature
 
