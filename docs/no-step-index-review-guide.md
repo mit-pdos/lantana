@@ -333,8 +333,8 @@ The naturals as ranks, the limit rank ω of the ordinals, and rank inference in 
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Naturals.lean` | 37 | The natural numbers as ranks, for the examples that need no limit rank, with rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`). Its instances keep the namespaces of their classes. |
-| `Omega.lean` | 37 | The limit rank ω of the ordinals: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), which instance search cannot find. |
+| `Naturals.lean` | 37 | The natural numbers as the rank order of the examples that need no limit rank, kept out of the core, which gives the ordinals, with rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`). Its instances keep the namespaces of their classes. |
+| `Omega.lean` | 37 | The facts at the limit rank ω that the examples use: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), a rank that instance search cannot find. |
 | `RankInference.lean` | 282 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
 ### `Examples/Model/Ghost/` (4 files, 616 lines)
@@ -344,7 +344,7 @@ examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 229 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
+| `Worlds.lean` | 229 | Worlds as products of components found by instance search, so that a library never chooses the world: two or three libraries of ghost state (`Ghost.Worlds.TwoGF`), or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy, the last at a decoder chosen after a basic update. |
 | `BaseNames.lean` | 107 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
 | `Saved.lean` | 183 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mutableProp_update`). |
 | `OneShot.lean` | 97 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
@@ -357,7 +357,7 @@ Invariants over any registry and in the tower, in the proof mode, and the regist
 |---|---|---|
 | `Opening.lean` | 54 | Invariants over any registry in the proof mode: one opened, its body used and closed again, and two nested ones, the inner handle kept in the outer body and opened while the outer one is open. |
 | `Tower.lean` | 166 | Invariants of the tower in the proof mode, with the ranks found by instance search: nested ones, also across ω, and a masked update stored in an invariant and run below a higher rank. |
-| `Flat.lean` | 127 | The registry on a flat world, a base beside the cells over labels of a type given beforehand, with no rank (`Inv.Flat.instRegistry`). Its masked updates are sound, but no decoder reads every proposition of its own world. |
+| `Flat.lean` | 127 | A second model of the registry, with no rank, to show that knowledge needs none: a flat world, a base beside the cells over labels of a type given beforehand (`Inv.Flat.instRegistry`), the case of Iris's world satisfaction. No decoder reads every proposition of its own world (`Examples/Model/Limits/FlatDecoder.lean`), the limit that stratification removes. |
 
 ### `Examples/Model/Limits/` (4 files, 307 lines)
 
@@ -367,8 +367,8 @@ label.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `NegativeFixpoint.lean` | 48 | A limit: no proposition is equivalent to the persistent statement that it entails falsity (`Limits.NegativeFixpoint.no_negative_fixpoint`). So a specification that refers to itself negatively, as a lock holding a program that acquires it, has no solution in general. |
-| `WorldUpdate.lean` | 108 | A limit: an update relative to a world is neither monotone nor antitone in the world (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`). So an invariant that stores a program is an equation of mixed variance. |
+| `NegativeFixpoint.lean` | 48 | A limit: no proposition is equivalent to the persistent statement that it entails falsity (`Limits.NegativeFixpoint.no_negative_fixpoint`). So a specification that refers to itself negatively, as a lock holding a program that acquires it, has no solution in general, and the core solves no such equation. |
+| `WorldUpdate.lean` | 108 | A limit: an update relative to a world is neither monotone nor antitone in the world (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`). So an invariant that stores a program is an equation of mixed variance, and knowledge assumes no law of the validity. |
 | `FlatDecoder.lean` | 90 | A limit on the flat world: a decoder fixed in advance reads every proposition that does not depend on the cells, but none reads every proposition of its own world (`Limits.FlatDecoder.ne_diagonal`). Stratification removes this limit. |
 | `FloorHandle.lean` | 61 | A limit: the floor at a rank of the handle of an invariant at a label of that rank is false (`Limits.FloorHandle.floor_invAt`). So native storage, with or without the floor, holds no body that owns a handle of its own rank. |
 
@@ -397,8 +397,8 @@ updates, the library beside them, and a limit of rewriting.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `TruthLibrary.lean` | 80 | A third party's library of claims, that a formula is true, written once for every theory where it is installed (`Formula.TruthLibrary.Truth`); a known claim gives the formula at what is known (`Formula.TruthLibrary.truth_elim`). |
-| `SmallWorlds.lean` | 187 | The formula layer at small worlds: native label and registry by instance search, injections of a fragment that compute and are injective, and a toy theory with the third party's library (`Formula.SmallWorlds.toyTheory`) whose dispatch law holds by rfl and whose claims nest, and a code over data in `Type` at a level of any universe. |
+| `TruthLibrary.lean` | 80 | How a third party adds a library of claims with nothing shared changed: the claims that a formula is true, written once for every theory where they are installed (`Formula.TruthLibrary.Truth`). A known claim gives the formula at what is known (`Formula.TruthLibrary.truth_elim`). |
+| `SmallWorlds.lean` | 187 | Tests of the formula layer at small worlds: instance search finds the native label and the registry, and the injections of a fragment compute and are injective. A toy theory with the third party's library (`Formula.SmallWorlds.toyTheory`) has its dispatch law by `rfl` and claims that nest, and a code quantifies over data in `Type` at a level of any universe. |
 | `UpdateWorld.lean` | 146 | The stored updates alone, at a world over the naturals with the one-shot cell, as a client writes it. From the pending token the stored update that allocates an invariant holding it is known and runs (`Formula.UpdateWorld.allocCell_run`). |
 | `UpdateLimit.lean` | 116 | A limit: a stored update is eliminated at what is known and not at every generated knowledge, since where every claim is True the stored update of False would give False (`Formula.UpdateLimit.not_storedUpdate_elim_generated`). Its two masks are read in order. |
 | `ThirdParty.lean` | 149 | The third party's library beside the stored updates: at that world the claims of the two libraries nest both ways, and a lemma over every theory with the stored updates holds there and at the stored updates alone (`Formula.ThirdParty.storedUpdate_seq`). |
