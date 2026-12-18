@@ -74,7 +74,8 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkingLimit
 -- leaves, a client at abstract signatures and its link at a second world, the factorial,
 -- positions and replacement of codes, a library with a private invariant imported by the level
 -- above, the masks above, a stored program that calls an ambient operation at a level and above
--- it, and the limits
+-- it, the limits, a stored function whose precondition is a claim, and Landin's knot with
+-- Iris's statement
 public import NoStepIndex.Examples.ProgramLogic.Formula.World
 public import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
 public import NoStepIndex.Examples.ProgramLogic.Formula.Client
@@ -89,6 +90,8 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
 public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask
 public import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
+public import NoStepIndex.Examples.ProgramLogic.Formula.StoredCaller
+public import NoStepIndex.Examples.ProgramLogic.Formula.KnotTriple
 -- Formula, two libraries of claims: the world of the calls and the stored updates, claims of the
 -- two that mention each other, and the callback at the world of one library and at that of two
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld

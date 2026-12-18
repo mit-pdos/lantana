@@ -45,14 +45,14 @@ of `a`. -/
 theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
   dsimp only [Theory.plainAt, Theory.wpAt] at use ⊢
   rw [hE] at use ⊢
-  iintro #Hi
+  iintro #Hi Hpre
   iapply fupd_gwp
   imod L.inv_acc x G (NSet.subset_univ _) $$ Hi with ⟨HK, Hclose⟩
   rw [hx]
   icases HK with #HK
   imod Hclose $$ HK with -
   imodintro
-  iapply use $$ HK
+  iapply use $$ HK Hpre
 
 /-- If that handle gives `G a`, the plain weakest precondition of `a` holds from nothing: the
 invariant is allocated with its own handle. -/
@@ -60,6 +60,7 @@ theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := 
   have h := plain_of_inv T hx hE use
   dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
   rw [hE] at h ⊢
+  iintro Hpre
   iapply fupd_gwp
   imod L.inv_alloc_self x G NSet.univ $$ [] with Hi
   · iintro #Hi
@@ -67,7 +68,7 @@ theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := 
     imodintro
     iapply back $$ Hi
   imodintro
-  iapply h $$ Hi
+  iapply h $$ Hi Hpre
 
 /-- The criterion: the plain weakest precondition of a full-mask claim gives the claim
 exactly when the claim holds from nothing. -/
@@ -129,6 +130,7 @@ the call steps to a load that is stuck. -/
 theorem not_plain_of_emp (G : Know) :
     ¬(⊢ theory.plainAt G (readTask l)) := by
   intro h
+  rw [Theory.plainAt_callClaim] at h
   obtain ⟨e, σ, es, s⟩ := (readCall_pure_step l).safe default
   obtain ⟨_, rfl, rfl, rfl⟩ := (readCall_pure_step l).deterministic s
   rcases (pwp_adequacy_heap (φ := fun _ => True) h).not_stuck
@@ -214,8 +216,9 @@ theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
   have hG : (callsClaims level G).Consistent level.bound ∅ (restrictLocal G) := fun a =>
     Std.le_of_eq ((congrFun h _).trans (theory.valid_call G a))
   not_plain_entails ⟨0⟩ G (hG.plain _) <|
-    (theory.valid_of_wp (p := fun _ => Code.pure True)).trans
-      (Std.le_of_eq (congrFun h _).symm)
+    (Std.le_of_eq (theory.plainAt_callClaim G _ _ _)).trans <|
+      (theory.valid_of_wp (p := fun _ => Code.pure True)).trans
+        (Std.le_of_eq (congrFun h _).symm)
 
 end Formula.PlainNotKnownTask
 end NoStepIndex

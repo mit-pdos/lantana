@@ -39,7 +39,8 @@ abbrev callbackSpec (tok : Int → iProp B GF) (E : NSet Name) (f : Val) :
 
 theorem lower_known (tok : Int → iProp B GF) (f : Val) (n : Int) :
     tok n ∗ tok (n + 1) ⊢ (claims d E f).known β (callbackSpec tok E f) n :=
-  Claims.known_of_plain fun _ _ => Ambient.twice_spec_of tok subset_refl f n
+  Claims.known_of_plain fun _ _ =>
+    wand_intro (sep_elim_left.trans (Ambient.twice_spec_of tok subset_refl f n))
 
 /-! ## The library above -/
 
@@ -52,10 +53,10 @@ inductive Claim where
   /-- The call `twice f #n`, at the full mask, with a weaker postcondition. -/
   | above (n : Int)
 
-/-- The claims of the library above: `call n` about `f #n`, with the postcondition `#(n + 1)`;
-`twice n` about `twice f #n`, with the postcondition `#(n + 2)`; `above n` about `twice f #n` at
-the full mask, with the postcondition "an integer above `n`". The decoder is `d` at every
-knowledge. -/
+/-- The claims of the library above, with no precondition: `call n` about `f #n`, with the
+postcondition `#(n + 1)`; `twice n` about `twice f #n`, with the postcondition `#(n + 2)`;
+`above n` about `twice f #n` at the full mask, with the postcondition "an integer above `n`". The
+decoder is `d` at every knowledge. -/
 abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
     Claims B GF U Exp Val Claim where
   dec _ := d
@@ -67,6 +68,7 @@ abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : 
     | .call n => hl(v(&f) #n)
     | .twice n => hl(v(&(twice f)) #n)
     | .above n => hl(v(&(twice f)) #n)
+  pre _ _ := iprop(True)
   post _
     | .call n, v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
     | .twice n, v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
@@ -79,9 +81,9 @@ theorem callback_le (f : Val) (G : Claim → iProp B GF) :
       CallSpec.family ((upper d E f).known β ∅) ((upper d E f).runOne G) ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
   rw [Claims.family_runOne_spec]
-  iintro ⟨%n, H⟩
+  iintro ⟨%n, Htok, Hh, HQ⟩
   iexists Claim.call n
-  iexact H
+  iframe Htok Hh HQ
 
 /-- The lower claim is a known claim above (`lower_known` at the token "the claim `call n` is
 known", then `Claims.known_le_known`). -/
@@ -90,13 +92,18 @@ theorem upper_twice (f : Val) (n : Int) :
       (upper d E f).known β ∅ (.twice n) :=
   (lower_known (fun n => (upper d E f).known β ∅ (.call n)) f n).trans <|
     Claims.known_le_known (c := n) rfl subset_refl
-      (fun _ _ => FUpdLe.refl β d) (fun G _ => callback_le f G) fun _ _ _ => .rfl
+      (fun _ _ => FUpdLe.refl β d) (fun G _ => callback_le f G) (fun _ _ => .rfl)
+      fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
     (upper d E f).known β ∅ (.twice n) ⊢ (upper d E f).known β ∅ (.above n) :=
   emp_sep.2.trans <| Claims.known_consequence (R := emp) rfl (NSet.subset_univ _)
-    fun _ _ v => by
-      iintro ⟨-, %hv⟩
+    fun _ _ => by
+      iintro ⟨-, -⟩
+      imodintro
+      isplitr
+      · itrivial
+      iintro %v %hv
       imodintro
       ipureintro
       exact ⟨n + 2, hv, Int.lt_add_of_pos_right n (by decide)⟩
@@ -104,7 +111,7 @@ theorem upper_above (f : Val) (n : Int) :
 /-! ## The run -/
 
 theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known β ∅ (.call n) :=
-  Claims.known_of_plain fun _ _ => Ambient.incr_wp n
+  Claims.known_of_plain fun _ _ => wand_intro (sep_elim_left.trans (Ambient.incr_wp n))
 
 theorem twice_closed :
     ⊢ pwp β d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
@@ -112,7 +119,8 @@ theorem twice_closed :
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
     (upper_twice (β := β) (E := NSet.univ) incr 0).trans <|
       (upper_above incr 0).trans <|
-        Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
+        (Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)).trans
+          (sep_true_mpr.trans wand_elim_left)
 
 /-- From every state no thread of `twice incr #0` is stuck, and if the main thread returns, it
 returns an integer above `0` (`pwp_adequacy_heap`, at the world with native labels only). -/

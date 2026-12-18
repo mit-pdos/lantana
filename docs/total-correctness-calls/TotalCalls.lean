@@ -309,10 +309,11 @@ variable {β : Bound Ordinal.{0}}
 
 variable {C : Type _} (A : Claims B GF U Expr Val C)
 
-/-- The total weakest precondition of a claim at the knowledge `G`, against `J`. -/
+/-- The total weakest precondition of a claim at the knowledge `G`, against `J`, under its
+precondition. -/
 noncomputable abbrev totalJ (β : Bound Ordinal.{0}) (J : CallSpec B GF Expr Val)
     (G : C → iProp B GF) (c : C) : iProp B GF :=
-  twpJ β (A.dec G) J (A.mask c) (A.expr c) (A.post G c)
+  iprop(A.pre G c -∗ twpJ β (A.dec G) J (A.mask c) (A.expr c) (A.post G c))
 
 /-- Proposed `Claims.tvalid lt β J`: the measured validity of the total weakest precondition
 against `J`. -/
@@ -338,29 +339,28 @@ variable {A} {lt : C → C → Prop} {J : CallSpec B GF Expr Val} {G : C → iPr
 
 /-- Theorem 5 against `J`, unchanged. -/
 theorem TConsistentJ.total (hwf : WellFounded lt) (hG : A.TConsistentJ lt β J G) (c : C) :
-    G c ⊢ twpJ β (A.dec G) J (A.mask c) (A.expr c) (A.post G c) :=
+    G c ⊢ A.pre G c -∗ twpJ β (A.dec G) J (A.mask c) (A.expr c) (A.post G c) :=
   Lattice.le_of_le_measured hwf (V := A.totalJ β J) (G := G) hG c
 
 theorem tknownJ_total (hwf : WellFounded lt) (c : C) :
-    A.tknownJ lt β J c ⊢ twpJ β (A.dec (A.tknownJ lt β J)) J (A.mask c) (A.expr c)
-      (A.post (A.tknownJ lt β J) c) :=
+    A.tknownJ lt β J c ⊢ A.pre (A.tknownJ lt β J) c -∗
+      twpJ β (A.dec (A.tknownJ lt β J)) J (A.mask c) (A.expr c) (A.post (A.tknownJ lt β J) c) :=
   TConsistentJ.total hwf (Lattice.known_consistent (V := A.tvalidJ lt β J)) c
 
-/-- A run of a claim from a token that gives its total weakest precondition against `J` is
-admissible in that weakest precondition. -/
+/-- A run of a claim from a token that gives its total weakest precondition against `J` under its
+precondition is admissible in that weakest precondition. -/
 theorem family_runOne_twpJ {tok : C → iProp B GF}
-    (htok : ∀ c, tok c ⊢ twpJ β (A.dec G) J (A.mask c) (A.expr c) (A.post G c))
+    (htok : ∀ c, tok c ⊢ A.pre G c -∗ twpJ β (A.dec G) J (A.mask c) (A.expr c) (A.post G c))
     (E : NSet Name) (e : Expr) (Q : Val → iProp B GF) :
     (CallSpec.family tok (A.runOne G)).spec
         (twpJConf β (A.dec G) J) E e Q ⊢
       twpJ β (A.dec G) J E e Q := by
   rw [A.family_runOne_spec]
-  iintro ⟨%c, HT, %hc, HQ⟩
+  iintro ⟨%c, HT, %hc, Hpre, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hc
   iapply twpJ_weaken hE
-  isplitl [HT]
-  · iapply htok c
-    iexact HT
+  isplitl [HT Hpre]
+  · iapply htok c $$ HT Hpre
   · iintro %v Hv
     imodintro
     iapply HQ
@@ -374,14 +374,16 @@ theorem TConsistentJ.twp_close (hwf : WellFounded lt) (hG : A.TConsistentJ lt β
   CallSpec.twpJ_close (family_runOne_twpJ (TConsistentJ.total hwf hG))
 
 /-- Proposed usability rule: a claim is known of total correctness if, at every generated
-knowledge, its expression satisfies the total weakest precondition against the runs of the claims
-below it and `J` (the claims below are called by the rule of a call, as `Claims.gwp_run`). -/
+knowledge, under its precondition, its expression satisfies the total weakest precondition against
+the runs of the claims below it and `J` (the claims below are called by the rule of a call, as
+`Claims.gwp_run`). -/
 theorem tknownJ_intro_run {P : iProp B GF}
     (h : ∀ G, Lattice.Generated (A.tvalidJ lt β J) G →
-      P ⊢ twpJ β (A.dec G) (A.runBelow lt G c ∪ J) (A.mask c) (A.expr c) (A.post G c)) :
+      P ⊢ A.pre G c -∗
+        twpJ β (A.dec G) (A.runBelow lt G c ∪ J) (A.mask c) (A.expr c) (A.post G c)) :
     P ⊢ A.tknownJ lt β J c :=
   Lattice.known_intro fun G hG => Lattice.le_pureImp (L := iProp B GF) fun hrun =>
-    (h G hG).trans <|
+    (h G hG).trans <| wand_mono_right <|
       CallSpec.twpJ_close <| family_runOne_twpJ (tok := fun c' => iprop(⌜lt c' c⌝ ∗ G c'))
         (fun c' => pure_elim _ sep_elim_left fun hlt => sep_elim_right.trans (hrun c' hlt))
 

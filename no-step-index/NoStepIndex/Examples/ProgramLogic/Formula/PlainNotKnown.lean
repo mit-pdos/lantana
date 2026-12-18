@@ -64,9 +64,8 @@ theorem cellClaim_known : l ↦ hl_val(#0) ⊢ World.known (cellClaim l) :=
 
 theorem cellClaim_run :
     World.known (cellClaim l) ⊢
-      level.fupdAt World.known hole hole iprop(l ↦ hl_val(#0)) := by
-  rw [← cellClaim_post l World.known hl_val(#())]
-  exact (theory.known_plain _).trans (pwp_value_inv (v := hl_val(#())))
+      level.fupdAt World.known hole hole iprop(l ↦ hl_val(#0)) :=
+  (theory.known_wp hole hl(#()) fun _ => pt l hl_val(#0)).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
     l ↦ hl_val(#0) ⊢ level.fupdAt World.known NSet.univ NSet.univ (cellInv l) :=
@@ -110,7 +109,10 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   rw [theory.valid_call top (loadClaim l)] at hv
   have none : toVal (callExpr (loadClaim l)) = Option.none := rfl
   rw [Claims.valid_eq] at hv
-  replace hv := hv.trans wpStep_empty.1
+  have hpre := Code.eval_callPre_callClaim (L := level) top NSet.univ hl(!#l)
+    fun _ : Val => Code.pure True
+  replace hv := (sep_true_mpr.trans <| (sep_mono_right (BiEntails.of_eq hpre).2).trans
+    (wand_elim hv)).trans wpStep_empty.1
   rw [wpPre_of_toVal_none none] at hv
   have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩

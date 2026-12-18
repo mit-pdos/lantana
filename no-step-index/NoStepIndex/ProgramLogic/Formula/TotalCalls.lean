@@ -8,33 +8,36 @@ public import NoStepIndex.ProgramLogic.Formula.WeakestPre
 
 The claims of total correctness about programs, a library of claims beside the calls
 (`ProgramLogic/Formula/Calls.lean`), with the same shape: one fragment of the asks
-(`totalCalls`), whose operation is a mask, an expression and a measure, a natural number. A total
-call claim (`totalCallClaim`; of a family of codes, `Code.totalCallClaim`) is frozen at a
-knowledge `G` as a call claim is: a family of claims of `ProgramLogic/Knowledge/Claims.lean` at
-`G` (`totalCallsClaims`, by `Level.claimsAt`) whose decoder and postconditions are read at `G`.
-Its validity is the measured validity of `ProgramLogic/Knowledge/TotalClaims.lean`, ordered by the
-measures, under the bound of the level (`totalCallsValidity`): a total call claim is valid at `G`
-when it gives its total weakest precondition at `G` if the claims of `G` of smaller measures give
-theirs. A total weakest precondition runs no claim of its own measure, so the measure takes the
-place of the guard of the calls. The validity preserves fitting with every injection, and the
-library declares it (`totalCalls_validityFor`).
+(`totalCalls`), whose operation is a mask, an expression and a measure, a natural number, and whose
+children are a precondition and a postcondition. A total call claim is a triple
+(`totalTripleClaim`; of codes, `Code.totalTripleClaim`), and the one with no precondition is the
+case of the precondition `True` (`Code.totalCallClaim`). It is frozen at a knowledge `G` as a call
+claim is: a family of claims of `ProgramLogic/Knowledge/Claims.lean` at `G` (`totalCallsClaims`,
+by `Level.claimsAt`) whose decoder, preconditions and postconditions are read at `G`. Its validity
+is the measured validity of `ProgramLogic/Knowledge/TotalClaims.lean`, ordered by the measures,
+under the bound of the level (`totalCallsValidity`): a total call claim is valid at `G` when it
+gives its total weakest precondition at `G` under its precondition if the claims of `G` of smaller
+measures give theirs. A total weakest precondition runs no claim of its own measure, so the measure
+takes the place of the guard of the calls. The validity preserves fitting with every injection, and
+the library declares it (`totalCalls_validityFor`).
 
 A theory has the total weakest precondition of its level at what is known (`Theory.twp`; at a
 knowledge, `Level.twpAt`, `ProgramLogic/Formula/WeakestPre.lean`), and the total weakest
-precondition of a total call claim at a knowledge and at what is known (`Level.totalAt`,
-`Theory.total`). Where the total calls are installed (`TotalCalls`), what is known is totally
-consistent for the family frozen at it (`Theory.totalCallsClaims_consistent`), so a known total
-call claim gives its total weakest precondition at what is known, by induction on the measure
-(`Theory.known_total`; of a family of codes, `Theory.known_twp`), and a total call claim is
-introduced by its total weakest precondition at every generated knowledge at which the total call
-claims of smaller measures run (`Theory.known_of_twp`): the rules `Theory.known_plain`,
-`Theory.known_wp` and `Theory.known_of_wp` of the calls. The total calls and the calls install
-beside each other in a theory of a sum of ask signatures (`Model/Formula/Sum.lean`). See
-`docs/total-correctness-calls.md`.
+precondition of a total call claim under its precondition at a knowledge and at what is known
+(`Level.totalAt`, `Theory.total`). Where the total calls are installed (`TotalCalls`), what is
+known is totally consistent for the family frozen at it (`Theory.totalCallsClaims_consistent`), so
+a known total call claim gives its total weakest precondition under its precondition at what is
+known, by induction on the measure (`Theory.known_total`; of codes, `Theory.known_twp_triple`,
+`Theory.known_twp`), and a total call claim is introduced by its total weakest precondition at
+every generated knowledge at which the total call claims of smaller measures run
+(`Theory.known_of_twp_triple`, `Theory.known_of_twp`): the rules `Theory.known_plain`,
+`Theory.known_wp_triple` and `Theory.known_of_wp_triple` of the calls. The total calls and the
+calls install beside each other in a theory of a sum of ask signatures (`Model/Formula/Sum.lean`).
+See `docs/total-correctness-calls.md`.
 
 ## Main statements
 
-`Theory.known_total`, `Theory.known_of_twp` -/
+`Theory.known_total`, `Theory.known_of_twp_triple` -/
 
 @[expose] public noncomputable section
 
@@ -56,20 +59,21 @@ structure TotalCallOp (Expr : Type) : Type 1 where
   /-- The measure: a total call claim runs the total call claims of smaller measures. -/
   measure : Nat
 
-/-- The fragment of the total calls: an operation is a mask, an expression and a measure, a
-position is a value, and the child at a value is the postcondition there. -/
+/-- The fragment of the total calls: an operation is a mask, an expression and a measure, and its
+children are the precondition and the postcondition at each value (`CallPos`). -/
 abbrev totalCalls (Expr Val : Type) : Fragment.{1} :=
-  ⟨TotalCallOp Expr, fun _ _ => ULift Val⟩
+  ⟨TotalCallOp Expr, fun _ _ => CallPos Val⟩
 
 /-! ## Total call claims -/
 
 section TotalCallClaims
 variable {Expr Val : Type} {X Y : Type 1}
 
-/-- The total call claim about `e` at the mask `E` of the measure `n` with the postcondition `Q`. -/
-abbrev totalCallClaim (E : NSet Name) (e : Expr) (n : Nat) (Q : Val → Y) :
+/-- The total triple claim about `e` at the mask `E` of the measure `n` with the precondition `P`
+and the postcondition `Q`. -/
+abbrev totalTripleClaim (E : NSet Name) (e : Expr) (n : Nat) (P : Y) (Q : Val → Y) :
     Args (totalCalls Expr Val) X Y :=
-  ⟨⟨E, e, n⟩, fun v => Q v.down⟩
+  ⟨⟨E, e, n⟩, fun | .pre => P | .post v => Q v⟩
 
 /-- The mask of a total call claim. -/
 abbrev totalCallMask (a : Args (totalCalls Expr Val) X Y) : NSet Name :=
@@ -79,9 +83,13 @@ abbrev totalCallMask (a : Args (totalCalls Expr Val) X Y) : NSet Name :=
 abbrev totalCallExpr (a : Args (totalCalls Expr Val) X Y) : Expr :=
   a.op.expr
 
+/-- The precondition of a total call claim. -/
+abbrev totalCallPre (a : Args (totalCalls Expr Val) X Y) : Y :=
+  a.kids .pre
+
 /-- The postcondition of a total call claim at the value `v`. -/
 abbrev totalCallPost (a : Args (totalCalls Expr Val) X Y) (v : Val) : Y :=
-  a.kids ⟨v⟩
+  a.kids (.post v)
 
 /-- The order of the total call claims: by their measures. -/
 abbrev TotalCallsLt (a b : Args (totalCalls Expr Val) X Y) : Prop :=
@@ -102,11 +110,32 @@ variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type
 namespace Code
 variable {L : Level S A B GF r}
 
+/-- The total triple claim about `e` at the mask `E` of the measure `n` whose precondition is the
+code `p` and whose postcondition is the family of codes `q`: the claim keeps the formulas, the codes
+their meanings. -/
+abbrev totalTripleClaim (E : NSet Name) (e : Expr) (n : Nat) (p : Code L) (q : Val → Code L) :
+    L.Local (totalCalls Expr Val) :=
+  Formula.totalTripleClaim E e n p.form fun v => (q v).form
+
 /-- The total call claim about `e` at the mask `E` of the measure `n` whose postcondition is the
-family of codes `p`: the claim keeps the formulas, the codes their meanings. -/
+family of codes `p`: the total triple claim whose precondition is `True`. -/
 abbrev totalCallClaim (E : NSet Name) (e : Expr) (n : Nat) (p : Val → Code L) :
     L.Local (totalCalls Expr Val) :=
-  Formula.totalCallClaim E e n fun v => (p v).form
+  totalTripleClaim E e n (.native iprop(True) (fits_true r)) p
+
+/-- The precondition of the total triple claim of codes reads, at every knowledge, as the meaning
+of its code. -/
+theorem eval_totalCallPre_totalTripleClaim (G : L.Know) (E : NSet Name) (e : Expr) (n : Nat)
+    (p : Code L) (q : Val → Code L) :
+    L.eval G (totalCallPre (totalTripleClaim E e n p q)) = p.pred G :=
+  p.read G
+
+/-- The postcondition of the total triple claim of codes reads, at every knowledge, as the
+meanings of its codes. -/
+theorem eval_totalCallPost_totalTripleClaim (G : L.Know) (E : NSet Name) (e : Expr) (n : Nat)
+    (p : Code L) (q : Val → Code L) (v : Val) :
+    L.eval G (totalCallPost (totalTripleClaim E e n p q) v) = (q v).pred G :=
+  (q v).read G
 
 /-- The postcondition of the claim of a family of codes reads, at every knowledge, as the
 meanings of the codes. -/
@@ -129,10 +158,10 @@ variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State
 variable (L : Level S A B GF r)
 
 /-- The total call claims frozen at the knowledge `G`: the family of claims at `G` of their masks,
-their expressions and their postconditions. -/
+their expressions, their preconditions and their postconditions. -/
 abbrev totalCallsClaims (G : L.Know) :
     Claims B GF (Form S A) Expr Val (L.Local (totalCalls Expr Val)) :=
-  L.claimsAt G totalCallMask totalCallExpr totalCallPost
+  L.claimsAt G totalCallMask totalCallExpr totalCallPre totalCallPost
 
 variable [InvIn GF (Form S A)]
 
@@ -191,10 +220,11 @@ abbrev Theory.twp (T : Theory L) (E : NSet Name) (e : Expr) (Φ : Val → iProp 
   L.twpAt T.known E e Φ
 
 variable (L) in
-/-- The total weakest precondition of a total call claim at the knowledge `G`, with its
-postcondition read at `G`. -/
+/-- The total weakest precondition of a total call claim at the knowledge `G`, under its
+precondition, with its precondition and its postcondition read at `G`. -/
 abbrev Level.totalAt (G : L.Know) (a : L.Local (totalCalls Expr Val)) : iProp B GF :=
-  L.twpAt G (totalCallMask a) (totalCallExpr a) fun v => L.eval G (totalCallPost a v)
+  iprop(L.eval G (totalCallPre a) -∗
+    L.twpAt G (totalCallMask a) (totalCallExpr a) fun v => L.eval G (totalCallPost a v))
 
 /-- The total weakest precondition of a total call claim at what is known. -/
 abbrev Theory.total (T : Theory L) (a : L.Local (totalCalls Expr Val)) : iProp B GF :=
@@ -214,12 +244,24 @@ theorem Theory.totalCallsClaims_consistent :
       fun a : L.Local (totalCalls Expr Val) => T.known (Claim.inject a) :=
   T.known_inject_elim (totalCallsValidity Expr Val L)
 
-/-- A known total call claim gives its total weakest precondition at what is known, with its
-postcondition read there: what is known is totally consistent, and a claim runs the claims of
-smaller measures, by induction on the measure. -/
+/-- A known total call claim gives its total weakest precondition at what is known, under its
+precondition, with its precondition and its postcondition read there: what is known is totally
+consistent, and a claim runs the claims of smaller measures, by induction on the measure. -/
 theorem Theory.known_total (a : L.Local (totalCalls Expr Val)) :
     T.known (Claim.inject a) ⊢ T.total a :=
   T.totalCallsClaims_consistent.total totalCallsLt_wf a
+
+variable {T} in
+/-- A known total triple claim of codes gives its total weakest precondition at what is known, from
+the meaning of its precondition, with the meanings of its postcondition there. -/
+theorem Theory.known_twp_triple (E : NSet Name) (e : Expr) (n : Nat) (p : Code L)
+    (q : Val → Code L) :
+    T.known (Claim.inject (Code.totalTripleClaim E e n p q)) ⊢
+      p.pred T.known -∗ T.twp E e fun v => (q v).pred T.known :=
+  (T.known_total (Code.totalTripleClaim E e n p q)).trans <| wand_mono
+    (BiEntails.of_eq (Code.eval_totalCallPre_totalTripleClaim T.known E e n p q)).2
+    (twp_mono fun v =>
+      (BiEntails.of_eq (Code.eval_totalCallPost_totalTripleClaim T.known E e n p q v)).1)
 
 variable {T} in
 /-- A known total call claim of a family of codes gives its total weakest precondition at what is
@@ -227,8 +269,27 @@ known, with the meanings of the codes there. -/
 theorem Theory.known_twp (E : NSet Name) (e : Expr) (n : Nat) (p : Val → Code L) :
     T.known (Claim.inject (Code.totalCallClaim E e n p)) ⊢
       T.twp E e fun v => (p v).pred T.known :=
-  (T.known_total (Code.totalCallClaim E e n p)).trans <|
-    twp_mono fun v => (BiEntails.of_eq (Code.eval_totalCallPost_totalCallClaim T.known E e n p v)).1
+  sep_true_mpr.trans (wand_elim (Theory.known_twp_triple E e n _ p))
+
+/-- Introduction, with the measure: the total triple claim of codes of the measure `n` is known if
+its total weakest precondition, under the meaning of its precondition, with the meanings of its
+postcondition, holds at every generated knowledge `G` at which the total triple claims of `G` of
+smaller measures give theirs. -/
+theorem Theory.known_of_twp_triple {P : iProp B GF} {E : NSet Name} {e : Expr} {n : Nat}
+    {p : Code L} {q : Val → Code L}
+    (h : ∀ G, T.Generated G →
+      (∀ (E' : NSet Name) (e' : Expr) (m : Nat) (p' : Code L) (q' : Val → Code L), m < n →
+        G (Claim.inject (Code.totalTripleClaim E' e' m p' q')) ⊢
+          p'.pred G -∗ L.twpAt G E' e' fun v => (q' v).pred G) →
+      P ⊢ p.pred G -∗ L.twpAt G E e fun v => (q v).pred G) :
+    P ⊢ T.known (Claim.inject (Code.totalTripleClaim E e n p q)) :=
+  T.known_inject_intro (totalCallsValidity Expr Val L) fun G hG =>
+    Claims.tvalid_intro fun hrun =>
+      (h G hG fun E' e' m p' q' hm => (hrun (Code.totalTripleClaim E' e' m p' q') hm).trans <|
+        wand_mono (BiEntails.of_eq (p'.read G)).2
+          (twp_mono fun v => (BiEntails.of_eq ((q' v).read G)).1)).trans <|
+      wand_mono (BiEntails.of_eq (p.read G)).1
+        (twp_mono fun v => (BiEntails.of_eq ((q v).read G)).2)
 
 /-- Introduction, with the measure: the total call claim of a family of codes of the measure `n`
 is known if its total weakest precondition, with the meanings of the codes, holds at every
@@ -241,11 +302,8 @@ theorem Theory.known_of_twp {P : iProp B GF} {E : NSet Name} {e : Expr} {n : Nat
           L.twpAt G E' e' fun v => (q v).pred G) →
       P ⊢ L.twpAt G E e fun v => (p v).pred G) :
     P ⊢ T.known (Claim.inject (Code.totalCallClaim E e n p)) :=
-  T.known_inject_intro (totalCallsValidity Expr Val L) fun G hG =>
-    Claims.tvalid_intro fun hrun =>
-      (h G hG fun E' e' m q hm => (hrun (Code.totalCallClaim E' e' m q) hm).trans
-        (twp_mono fun v => (BiEntails.of_eq ((q v).read G)).1)).trans <|
-      twp_mono fun v => (BiEntails.of_eq ((p v).read G)).2
+  T.known_of_twp_triple fun G hG hrun => wand_intro <| sep_elim_left.trans <|
+    h G hG fun E' e' m q hm => sep_true_mpr.trans (wand_elim (hrun E' e' m _ q hm))
 
 end Installed
 

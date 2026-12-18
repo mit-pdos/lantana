@@ -95,17 +95,20 @@ theorem worldInterp_decBelow {G : Val → WProp B} {b : Ordinal.{0}} (hG : FitsA
     Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 /-- The claims: a claim is a value `t`, about the call `t #()` at the full mask, with the
-postcondition `True`. (An `abbrev`, so that the proof mode sees the projections.) -/
+precondition and the postcondition `True`. (An `abbrev`, so that the proof mode sees the
+projections.) -/
 abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   dec G := dec (worldInterp G)
   mask _ := NSet.univ
   expr t := hl(v(&t) #())
+  pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
 
 /-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
 `b`. -/
 theorem tasks_atRank (b : Ordinal.{0}) : (tasks (B := B)).AtRank b where
   decBelow _ hG := worldInterp_decBelow hG
+  fits_pre _ _ _ := fits_true _
   fits_post _ _ _ _ := fits_true _
   fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
   fits_forkPost _ := fits_true _
@@ -144,7 +147,7 @@ theorem handle_alloc [RankIn r β] {G : Val → WProp B} {E : NSet Name} :
 theorem isTask_pwp :
     isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
       (fun _ => iprop(True)) :=
-  Claims.known_plain
+  Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
 /-- A task runs under every bound that contains the rank `r` (`gwp_mono_bound`). -/
 theorem isTask_run [RankIn r β] :
@@ -173,7 +176,7 @@ callback, runs through the licence of the same arbitrary generated knowledge. -/
 theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
   refine tasks.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     purePrimStep_beta fun G _ hself => ?_
-  iintro #H
+  iintro #H -
   wp_bind
   imod handle_acc (G := G) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
@@ -184,12 +187,13 @@ theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
     imodintro
     iapply hself $$ H
   imodintro
-  iapply tasks.gwp_run_post (c := v) CallSpec.le_union_left subset_refl rfl $$ Hv
+  iapply (sep_true_mpr.trans (tasks.gwp_run_post (c := v) CallSpec.le_union_left subset_refl rfl))
+    $$ Hv
 
 theorem skip_isTask : ⊢ isTask (B := B) r skip :=
   tasks.known_intro_pure_step
     purePrimStep_beta
-    fun _ _ => true_intro.trans (gwp_value (Φ := fun _ => iprop(True)))
+    fun _ _ => wand_intro (true_intro.trans (gwp_value (Φ := fun _ => iprop(True))))
 
 /-- The program is safe, under the top, with the heap cell at any rank `r`. -/
 theorem demo_pwp :

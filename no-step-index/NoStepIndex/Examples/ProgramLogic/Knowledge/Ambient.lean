@@ -39,13 +39,14 @@ abbrev incrSpec (f : Val) : CallSpec B GF Exp Val :=
 /-- The stored program: `f` applied twice. -/
 def twice (f : Val) : Val := hl_val(λ x, v(&f) (v(&f) x))
 
-/-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with the postcondition
-`#(n + 2)`. The decoder is `d` at every knowledge. -/
+/-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with no precondition and
+the postcondition `#(n + 2)`. The decoder is `d` at every knowledge. -/
 abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
     Claims B GF U Exp Val Int where
   dec _ := d
   mask _ := E
   expr n := hl(v(&(twice f)) #n)
+  pre _ _ := iprop(True)
   post _ n v := iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
 
 /-- The stored program against an operation that asks for a token: if a call `f #n` asks for
@@ -84,7 +85,7 @@ theorem twice_spec (f : Val) (n : Int) :
   emp_sep.2.trans (twice_spec_of (fun _ => emp) empty_subset f n)
 
 theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known β (incrSpec f) n :=
-  Claims.known_of_plain fun _ _ => twice_spec f n
+  Claims.known_of_plain fun _ _ => wand_intro (sep_elim_left.trans (twice_spec f n))
 
 /-! ## The client -/
 
@@ -99,12 +100,14 @@ theorem client_spec (f : Val) :
   isplitl []
   · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 0)
     iapply twice_known f 0
+    itrivial
   · iintro %v %hv
     obtain rfl : v = hl_val(#(2 : Int)) := hv
     iapply gwp_wand
     isplitl []
     · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 2)
       iapply twice_known f 2
+      itrivial
     · iintro %v %hv
       ipureintro
       exact hv

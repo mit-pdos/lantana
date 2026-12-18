@@ -86,17 +86,20 @@ theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
 /-! ## Tasks: what is known under the bound `.rank (Rank.succ r)` -/
 
 /-- The claims: a claim is a value `t`; it is about the call `t #()` at the full mask, with the
-postcondition `True`. (An `abbrev`, so that the proof mode sees the projections.) -/
+precondition and the postcondition `True`. (An `abbrev`, so that the proof mode sees the
+projections.) -/
 abbrev tasks : Claims Base CellGF CellU Exp Val Val where
   dec G := dec (cellInterp G)
   mask _ := NSet.univ
   expr t := hl(v(&t) #())
+  pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
 
 /-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
 `b`. -/
 theorem tasks_atRank (b : Ordinal.{0}) : tasks.AtRank b where
   decBelow _ hG := cellInterp_decBelow hG
+  fits_pre _ _ _ := fits_true b
   fits_post _ _ _ _ := fits_true b
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
@@ -114,7 +117,7 @@ theorem fits_isTask : Fits (Rank.succ r) (isTask r t) :=
 theorem isTask_pwp :
     isTask r t ⊢ pwp (.rank (Rank.succ r)) (taskDec r) ∅ ⊥ NSet.univ hl(v(&t) #())
       (fun _ => iprop(True)) :=
-  Claims.known_plain
+  Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
 /-! ## Running and storing the content of the heap cell -/
 
@@ -142,7 +145,7 @@ theorem gwp_run_cell {G : Val → WProp} [RankIn r β] {J : CallSpec Base CellGF
     (hJ : tasks.licence G ≤ J) {X Y : Conf Base CellGF Exp Val → WProp} :
     cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
       (fun _ => iprop(True)) :=
-  gwp_run_cell_of fun _ => tasks.gwp_run_post hJ subset_refl rfl
+  gwp_run_cell_of fun _ => sep_true_mpr.trans (tasks.gwp_run_post hJ subset_refl rfl)
 
 /-- The run of the content of the heap cell, under every bound that contains the rank of the heap
 cell: the task read from the heap cell is known under the bound `.rank (Rank.succ r)`, and runs
@@ -190,14 +193,14 @@ the heap cell (`gwp_run_cell`), whatever it is. -/
 theorem knot_isTask : cellInv N r l ⊢ isTask r (knot l) :=
   tasks.known_intro_pure_step (e' := hl((!#l) #()))
     purePrimStep_beta
-    fun _ _ => gwp_run_cell CallSpec.le_union_left
+    fun _ _ => wand_intro (sep_elim_left.trans (gwp_run_cell CallSpec.le_union_left))
 
 /-- The self-storing task is a task, by coinduction for one claim (`Claims.known_cofix_pure_step`):
 the claim that closes the invariant after the store is the one being proved. -/
 theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelf l) := by
   refine tasks.known_cofix_pure_step (e' := hl(#l ← v(&(storeSelf l))))
     purePrimStep_beta fun G _ hP => ?_
-  iintro #Hinv
+  iintro #Hinv -
   imod cellInv_acc (D := cellInterp G) (NSet.subset_univ N) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
@@ -212,7 +215,8 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelf l) := by
 theorem skip_isTask : ⊢ isTask r skip :=
   tasks.known_intro_pure_step (e' := hl(#()))
     purePrimStep_beta
-    fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
+    fun _ _ => wand_intro (true_intro.trans
+      (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True))))
 
 /-! ## A closed program: the knot through the store -/
 
