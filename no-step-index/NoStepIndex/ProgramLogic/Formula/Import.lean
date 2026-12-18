@@ -5,21 +5,16 @@ public import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # Importing the call claims of a lower level
 
-Above a level at a knowledge `G₀` (`Level.Above`), a local call claim of the lower rank is
-promoted to a call claim of the rank above with the same mask code and expression, whose
-postcondition at each value is the native leaf of its reading at `G₀` (`Level.promoteCall`). The
-runs of the call claims known in a theory are a call specification (`Theory.knownRuns`), whose
-calls a known claim answers (`Theory.knownRuns_spec_of_known`). A promoted claim reads above as it
-reads below (`Level.Above.eval_callPost_promoteCall`) and runs above (`Level.Above.known_wp`).
-Against a theory above with the calls installed, at a mask map that reads every mask code as a
-larger set (`MaskMap.Le`), a plain weakest precondition at `G₀` gives the known promoted claim
-(`Level.Above.import_plain`), and so does a known claim of a theory below whose ambient calls are
-calls above or runs of claims known above (`Level.Above.import_known`). Neither theory need have
-only the calls. See `docs/two-foundations.md` §5.
-
-## Main statements
-
-`Level.Above.import_plain`, `Level.Above.import_known`, `Level.Above.known_wp` -/
+How a library verified at a lower rank is used above. Above a level at a knowledge `G₀`
+(`Level.Above`), a local call claim of the lower rank is promoted to one of the rank above with
+the same mask code and expression, whose postcondition is the native leaf of its reading at `G₀`
+(`Level.promoteCall`), so it reads above as below and runs above (`Level.Above.known_wp`). Against
+a theory above with the calls installed, at a mask map that reads every mask code as a larger set
+(`MaskMap.Le`), a plain weakest precondition at `G₀` gives the known promoted claim
+(`Level.Above.import_plain`), and so does a known claim below whose ambient calls are calls above
+or runs of claims known above (`Theory.knownRuns`, `Level.Above.import_known`). The import is
+one-way and needs a higher rank (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
+`docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 

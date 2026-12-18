@@ -8,26 +8,21 @@ public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # The weakest precondition as a library of claims
 
-The claims about programs are one fragment of the asks (`calls`): an operation is a mask code and
-an expression, a position is a value, and the children are the postcondition. Its call claims
-(`callClaim`) and those of families of codes (`Code.callClaim`), with the meanings of the codes as
-postconditions, are the form in which the rules for clients are stated. At a knowledge `G` the call
-claims are a family of claims of `ProgramLogic/Knowledge/Claims.lean` (`callsClaims`) whose decoder
-and postconditions are read at the whole of `G`, with the licence of `G` (`callsLicence`,
-`callsRelative`); the validity of the calls (`callsValidity`) is the validity of that family, with
-`G` at the injected claims as its knowledge, and it preserves fitting
-(`callsValidity_preservesFits`). Where it is installed (`Calls`), a theory has a weakest
-precondition at a knowledge and at what is known (`Theory.wpAt`, `Theory.wp`); the call part of
-what is known is consistent for the family frozen at it, so a known call runs as a plain weakest
-precondition against the ambient call specification alone (`Theory.known_plain`,
-`Theory.known_wp`), and no second knowledge is constructed. Introduction, consequence and the run
-of a known claim over an extension follow; at a candidate knowledge a claim runs against a call
-specification that contains its licence (`gwp_run`). See `docs/two-foundations.md` §5.
+The claims about programs are one fragment of the asks (`calls`): a call claim (`callClaim`; of a
+family of codes, `Code.callClaim`) is a mask code, an expression and a postcondition, the form in
+which the rules for clients are stated. The validity of the calls freezes the call claims at a
+knowledge `G`: they are a family of claims of `ProgramLogic/Knowledge/Claims.lean`
+(`callsClaims`) whose decoder and postconditions are read at the whole of `G`, and a call claim is
+valid at `G` when it is valid in that family (`callsValidity`, `Theory.valid_call`). Where it is
+installed (`Calls`), a theory has a weakest precondition at a knowledge and at what is known
+(`Theory.wpAt`, `Theory.wp`). The call part of what is known is consistent for the family frozen at
+it (`Theory.callsClaims_consistent`), so a known call runs as a plain weakest precondition against
+the ambient call specification alone, and no second knowledge is constructed. See
+`docs/two-foundations.md` §5.
 
 ## Main statements
 
-`Theory.valid_call`, `Theory.callsClaims_consistent`, `Theory.known_plain`,
-`callsValidity_preservesFits`, `Theory.known_cofix_pure_step`, `Theory.known_wp` -/
+`Theory.known_plain`, `Theory.known_wp` -/
 
 @[expose] public noncomputable section
 

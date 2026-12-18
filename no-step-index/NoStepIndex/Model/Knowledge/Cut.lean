@@ -9,7 +9,11 @@ what is known for the validity `cutAt u V`, where knowledge is read below `u` an
 below `u` is valid. The cut accounts for every consistent knowledge: what is known at a cut is
 consistent for `V` itself (`knownAt_consistent`), every consistent knowledge is known at itself,
 so the consistent knowledges are exactly the values of `knownAt · V`
-(`consistent_iff_exists_knownAt`), and at the cut `⊤` it is `known V` (`knownAt_top`). -/
+(`consistent_iff_exists_knownAt`), and at the cut `⊤` it is `known V` (`knownAt_top`).
+
+## Main statements
+
+`knownAt_consistent` -/
 
 @[expose] public section
 

@@ -11,13 +11,15 @@ knowledges, an operator `V : L → L` with no law gives what is valid at each kn
 knowledges *generated* by `V` are the least class closed under `V` and under meets, and what is
 *known*, `known V`, is their meet: it is generated, the least of them, so it is valid at each and
 consistent with no hypothesis. Introduction is induction on the generation and lets the candidate
-assume itself. Consistent knowledges have no join in general, and `V` need not have a fixed point.
+assume itself. Consistent knowledges have no join in general
+(`exists_consistent_no_upper_bound`), and `V` need not have a fixed point.
 On the families `C → PROP` of a logic these are the rules of what is known, claim by claim; the
 closing by a guard, after a step of a program, is not in the model, which has no step. The
 characterization as the greatest robust knowledge is in `Model/Knowledge/Robust.lean`.
 
 ## Main statements
-`known_consistent`, `known_coind`, `same_known`, `exists_consistent_no_upper_bound` -/
+
+`known_consistent`, `known_coind`, `same_known` -/
 
 @[expose] public section
 

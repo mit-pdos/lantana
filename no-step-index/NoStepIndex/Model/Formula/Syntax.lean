@@ -6,21 +6,18 @@ public import NoStepIndex.Model.Combined.KnownFits
 /-! # Formulas and their reading at a level
 
 The labels of a rank `r` are formulas (`Form`) over two open signatures of fragments
-(`Fragment`, `Signature`): a native leaf (a proposition of the rank, the native label of the
-family), the asks of `A`, each a claim (`Claim`) that the knowledge answers, and the nodes of `S`,
-which build an assertion. A fragment in a signature (`FragmentIn`) has its nodes (`Form.put`) and
-the injection of its local claims into the claims (`Claim.inject`, also a coercion), along which a
-family on the claims restricts to the local claims (`restrictLocal`). A level (`Level`) gives `S`
-its meaning at `r`: an algebra per slot (`Algebra`) and a reading of the formulas of the other
-ranks that reads a native leaf as its lift. A formula reads at a knowledge (`Level.eval`), an ask
-as the knowledge at its claim (`Level.eval_ofClaim`), and the reading fits at `Rank.succ r` at a
-knowledge that fits there (`Level.fits_eval`). A node reads by the algebra installed for its
-fragment (`AlgebraIn`, `Level.reduce`): a library proves its rules from these local laws at every
-level where its fragment is installed. The interpretation of the labels (`Level.interp`) is
-stratified at a knowledge that fits (`Level.stratified`) and reads the native leaves as their lift
-(`Level.interp_native`); the decoder and the domain of a level follow (`Level.dec`,
-`Level.domain`). The ground level reads the other ranks by `defaultRest` (`Level.ground`). The
-pattern of fragments follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md` §5.
+(`Fragment`, `Signature`), which libraries contribute and a world chooses: the nodes of `S` build
+an assertion, the asks of `A` are claims (`Claim`) that the knowledge answers, and a native leaf
+is a proposition of the rank, the native label of the family. A fragment in a signature
+(`FragmentIn`) has its nodes (`Form.put`) and the injection of its local claims into the claims
+(`Claim.inject`, also a coercion). A level (`Level`) gives each slot of `S` an algebra and reads a
+formula at a knowledge (`Level.eval`): an ask as the knowledge at its claim, a node by the algebra
+installed for its fragment, so a library proves its rules from these local laws at every level
+where its fragment is installed. At a knowledge that fits at `Rank.succ r` the reading fits
+there, with no proof by the author of a formula, and every level reads a native leaf of any rank
+as its lift; the interpretation, the decoder and the domain of a level follow (`Level.interp`,
+`Level.dec`, `Level.domain`). The pattern of fragments follows CRIS-lean (`NOTICE`). See
+`docs/two-foundations.md` §5.
 
 ## Main statements
 

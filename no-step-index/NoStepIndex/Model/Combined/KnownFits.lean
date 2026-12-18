@@ -11,16 +11,15 @@ Where consistent knowledge meets the ranks (`docs/two-foundations.md` §4). A kn
 rank `b` when each of its claims fits at `b` (`FitsAll b`). The knowledges that fit at `b` are
 closed under the meets of the lattice of families, so for a validity that preserves fitting at
 `b` every generated knowledge fits at `b`, by induction on the generation, and what is known is
-one of them (`fits_known`); the same holds at a cut that fits at `b` (`fits_knownAt`). What is
-known at `Rank.succ r` can be the meaning of a label of rank `r`: what fits at a rank is stored
-one rank below it.
+one of them; the same holds at a cut that fits at `b`. What is known at `Rank.succ r` can be the
+meaning of a label of rank `r`: what fits at a rank is stored one rank below it. A change of
+validity that is invisible at the knowledges that fit does not change what is known. A directory
+of its own because the layer check gives each directory one foundation
+(`scripts/check-layers.py`, R6), and this file needs both.
 
 ## Main statements
-`fits_known`, `fits_knownAt`, and two consequences of storage: a change of validity that is
-invisible at the knowledges that fit at `b` does not change what is known
-(`same_known_of_fitsAll`), and
-the body of a label at what is known is stored under the label and fits one rank up
-(`storable_and_fits_known`). -/
+
+`fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `storable_and_fits_known` -/
 
 @[expose] public noncomputable section
 

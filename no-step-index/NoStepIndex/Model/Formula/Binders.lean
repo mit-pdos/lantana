@@ -10,8 +10,8 @@ types of data themselves, the carrier, functions and lists of type codes, or a t
 that a development adds (`TyOps`), applied to type codes of any library, so a type constructor of
 one development may wrap the types of another; its elements at a carrier are given by `Ty.El`. The
 quantifiers over a type of data in any universe not above that of the level's data hide its
-liftings to the universe of the carrier (`Code.existsData`, `Code.forallData`).
--/
+liftings to the universe of the carrier (`Code.existsData`, `Code.forallData`). A library for
+clients: no theorem of the core rests on it. -/
 
 @[expose] public section
 

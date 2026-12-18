@@ -14,8 +14,8 @@ allocated at every knowledge with the reading, or the meaning, as body. A native
 native label of the family, so the handle of a native code is `invP` at the same rank
 (`Code.native_handle`). The fragment `handles` puts the handles into the syntax (`handlesAlgebra`,
 `Handles`): its algebra observes the formula of the child and ignores its meaning, so the code of
-a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. See
-`docs/two-foundations.md` §5. -/
+a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. For
+clients: no theorem of the core rests on it. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
