@@ -78,7 +78,7 @@ TABLE = {
     "Model/Inv": ("common", {"Prelude", "Model/Logic"}),
     "Model/Tower": ("ranks", {"Model/Order", "Model/Logic"}),
     "Model/Ghost": ("ranks", {"Model/Tower"}),
-    "Model/InvTower": ("ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
+    "Model/InvTower": ("ranks", {"Model/Inv", "Model/Ghost"}),
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/InvTower", "Model/Knowledge", "Model/Combined"}),

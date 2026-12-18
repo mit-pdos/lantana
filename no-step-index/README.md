@@ -160,11 +160,12 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy
   from the empty heap (`Adequacy.lean`); `HeapLang.lean` imports them.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
-  `Examples/Model/`: the limits of a logic with no step index and of a decoder fixed in advance,
-  the foundations in the model, ghost state and families of labels, invariants over any registry
-  and the registry on a flat world (`Inv/Flat.lean`), knowledge along a well-founded order, the
-  naturals as ranks (`Ranks/Naturals.lean`) and rank inference, and the formula layer at small
-  worlds: the stored updates and a third party's library of claims beside them (`Formula/`).
+  `Examples/Model/`: the limits of a logic with no step index, of a decoder fixed in advance and
+  of the floor of a handle, the foundations in the model, ghost state and families of labels,
+  invariants over any registry and the registry on a flat world (`Inv/Flat.lean`), knowledge
+  along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`) and rank inference,
+  and the formula layer at small worlds: the stored updates and a third party's library of claims
+  beside them (`Formula/`).
   `Examples/ProgramLogic/`: `Basics/`
   (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
@@ -647,7 +648,8 @@ use the weakest preconditions it is given (`CallSpec.Frames.of_const`).
   monotone nor antitone in it (`Limits.WorldUpdate.not_monotone_worldUpd`,
   `Limits.WorldUpdate.not_antitone_worldUpd`): knowledge assumes no law of a validity.
 - Storage is predicative: owning ghost state of rank `r` does not fit at `r` (`not_fits_ownIn`,
-  `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`).
+  `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`),
+  whose floor there is `False` (`Limits.FloorHandle.floor_invAt`).
 - A rank stores only what the interpretation reads its labels as (`Storable`): a family with no
   label has a stratified interpretation and stores nothing, not even `True`
   (`Foundations.Storage.not_storable_emptyInterp`); what fits is stored where the family has native

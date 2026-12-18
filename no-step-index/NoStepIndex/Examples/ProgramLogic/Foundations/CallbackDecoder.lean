@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
+public import NoStepIndex.Model.Tower.Floor
 
 /-! # A decoder with a floor selects the same tasks
 

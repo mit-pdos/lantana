@@ -4,11 +4,14 @@ public import NoStepIndex.Model.Tower.Fits
 
 /-! # The floor of a proposition at a rank
 
-`floor r P := lift r (repr r P)`, the proposition `P` read on the world below `r`: the largest
+`floor r P := lift r (repr r P)`, the proposition `P` read on the world below `r`: the greatest
 proposition below `P` that fits at `r` (`fits_floor`, `floor_elim`, `floor_intro`), and the
-identity exactly on what fits at `r` (`fits_iff_floor_eq`). It is a notion of the model, which
-characterises fitting and states limits, not an operation of proofs
-(`docs/two-foundations.md` §2, "The floor"). -/
+identity exactly on what fits at `r` (`fits_iff_floor_eq`). It characterises fitting, states limits
+(`Examples/Model/Limits/FloorHandle.lean`), and makes an interpretation stratified when each label
+is read through the floor at the rank above it
+(`Examples/ProgramLogic/Foundations/CallbackDecoder.lean`). No rule of proofs and no other module
+of the core uses it: a decoder is asked to fit only below the rank in question (`DecBelow`;
+`docs/two-foundations.md` §2, "The floor"). -/
 
 @[expose] public noncomputable section
 

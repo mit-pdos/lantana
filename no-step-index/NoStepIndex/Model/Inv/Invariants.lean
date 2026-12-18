@@ -65,6 +65,10 @@ def inv (N : NSet Nm) (c : K) : PROP :=
   iprop(∃ k, ⌜N k⌝ ∗ tag k c)
 
 omit [BIAffine PROP] in
+theorem inv_eq (N : NSet Nm) (c : K) : inv (PROP := PROP) N c = iprop(∃ k, ⌜N k⌝ ∗ tag k c) :=
+  rfl
+
+omit [BIAffine PROP] in
 instance inv_persistent (N : NSet Nm) (c : K) : Persistent (inv (PROP := PROP) N c) := by
   unfold inv; infer_instance
 

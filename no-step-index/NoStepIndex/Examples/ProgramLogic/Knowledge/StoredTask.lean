@@ -4,6 +4,7 @@ public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.ProgramLogic.Combined.AtRank
 public import NoStepIndex.Examples.Model.Ranks.Naturals
+public import NoStepIndex.Examples.Model.Limits.FloorHandle
 
 /-! # A task stored in the invariant it opens
 
@@ -79,8 +80,10 @@ theorem cellInv_acc {G : Val → WProp I B} {S E : NSet (IName I)}
 
 omit [HeapIn Loc (Option Val) B] in
 /-- The floor at `r` of the handle of a cell of rank `r` is `False`: no proposition that fits
-at `r` and entails the handle holds, so no native body of rank `r` owns it (`floor_invAt`). -/
-theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) := floor_invAt
+at `r` and entails the handle holds, so no native body of rank `r` owns it
+(`Limits.FloorHandle.floor_invAt`). -/
+theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) :=
+  Limits.FloorHandle.floor_invAt
 
 /-! ## Tasks: what is known at the rank `Rank.succ r` -/
 
