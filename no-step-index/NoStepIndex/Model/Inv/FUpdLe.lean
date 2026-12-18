@@ -15,7 +15,7 @@ names. The weakest precondition is monotone in this order
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Registry
+open Iris BI Registry Iris.Std.LawfulSet
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
@@ -26,7 +26,7 @@ only by the names of `S'` outside `S` (`FUpdLe.of_subset_decAgree`), as at the n
 higher rank (`fupdLe_below_dec`). -/
 structure FUpdLe (S : NSet Nm) (d : K → PROP) (S' : NSet Nm) (d' : K → PROP) : Prop where
   /-- The domain grows. -/
-  subset : NSet.Subset S S'
+  subset : S ⊆ S'
   /-- Every masked update over `S` at `d` is one over `S'` at `d'`. -/
   fupd_le : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P
 
@@ -36,31 +36,29 @@ variable {S S' S'' : NSet Nm} {d d' d'' : K → PROP}
 
 omit [BIAffine PROP] in
 theorem refl (S : NSet Nm) (d : K → PROP) : FUpdLe S d S d :=
-  ⟨NSet.Subset.refl S, fun _ _ _ => .rfl⟩
+  ⟨subset_refl, fun _ _ _ => .rfl⟩
 
 omit [BIAffine PROP] in
 theorem trans (h₁ : FUpdLe S d S' d') (h₂ : FUpdLe S' d' S'' d'') : FUpdLe S d S'' d'' :=
-  ⟨h₁.subset.trans h₂.subset, fun E₁ E₂ P => (h₁.fupd_le E₁ E₂ P).trans (h₂.fupd_le E₁ E₂ P)⟩
+  ⟨subset_trans h₁.subset h₂.subset, fun E₁ E₂ P => (h₁.fupd_le E₁ E₂ P).trans (h₂.fupd_le E₁ E₂ P)⟩
 
-theorem of_subset (h : NSet.Subset S S') : FUpdLe S d S' d :=
+theorem of_subset (h : S ⊆ S') : FUpdLe S d S' d :=
   ⟨h, fun _ _ _ => fupd_mono_domain h⟩
 
 omit [BIAffine PROP] in
 theorem of_decAgree (h : DecAgree S d d') : FUpdLe S d S d' :=
-  ⟨NSet.Subset.refl S, fun _ _ _ => (fupd_congr_on h).1⟩
+  ⟨subset_refl, fun _ _ _ => (fupd_congr_on h).1⟩
 
-theorem of_subset_decAgree (hS : NSet.Subset S S') (h : DecAgree S d d') : FUpdLe S d S' d' :=
+theorem of_subset_decAgree (hS : S ⊆ S') (h : DecAgree S d d') : FUpdLe S d S' d' :=
   (of_decAgree h).trans (of_subset hS)
 
 omit [BIAffine PROP] in
-theorem fupd_mask (h : FUpdLe S d S' d') {E E' : NSet Nm} {P : PROP}
-    (hE : NSet.Subset E E') : fupd S d E E P ⊢ fupd S' d' E' E' P :=
+theorem fupd_mask (h : FUpdLe S d S' d') {E E' : NSet Nm} {P : PROP} (hE : E ⊆ E') :
+    fupd S d E E P ⊢ fupd S' d' E' E' P :=
   (h.fupd_le E E P).trans (fupd_mask_mono hE)
 
-theorem inv_acc (h : FUpdLe S d S' d') {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S)
-    (hNE : NSet.Subset N E) :
-    inv N c ⊢
-      fupd S' d' E (NSet.diff E N) iprop(d c ∗ (d c -∗ fupd S' d' (NSet.diff E N) E emp)) :=
+theorem inv_acc (h : FUpdLe S d S' d') {E N : NSet Nm} {c : K} (hNS : N ⊆ S) (hNE : N ⊆ E) :
+    inv N c ⊢ fupd S' d' E (E \ N) iprop(d c ∗ (d c -∗ fupd S' d' (E \ N) E emp)) :=
   (NoStepIndex.inv_acc hNS hNE).trans <|
     (fupd_mono (sep_mono_right (wand_mono_right (h.fupd_le _ _ _)))).trans (h.fupd_le _ _ _)
 

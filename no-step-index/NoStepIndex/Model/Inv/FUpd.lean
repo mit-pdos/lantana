@@ -17,7 +17,7 @@ admitted by the names of its domain (`fupd_congr_on`). -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
@@ -36,10 +36,10 @@ section ownE
 
 omit [BIAffine PROP]
 
-theorem ownE_diff_sep {E₁ E₂ : NSet Nm} (h : NSet.Subset E₂ E₁) :
-    ownE (PROP := PROP) E₁ ⊣⊢ ownE (NSet.diff E₁ E₂) ∗ ownE E₂ := by
-  conv => lhs; rw [← NSet.diff_union_of_subset h]
-  exact ownE_union NSet.disjoint_diff_left
+theorem ownE_diff_sep {E₁ E₂ : NSet Nm} (h : E₂ ⊆ E₁) :
+    ownE (PROP := PROP) E₁ ⊣⊢ ownE (E₁ \ E₂) ∗ ownE E₂ := by
+  conv => lhs; rw [diff_subset_decomp h]
+  exact ownE_union (disjoint_symm disjoint_diff_right)
 
 end ownE
 
@@ -93,7 +93,7 @@ theorem fupd_exists {A : Sort _} {Φ : A → PROP} :
     (∃ a, fupd S d E₁ E₂ (Φ a)) ⊢ fupd S d E₁ E₂ iprop(∃ a, Φ a) :=
   exists_elim fun a => fupd_mono (exists_intro a)
 
-theorem fupd_mask_intro_subset (h : NSet.Subset E₂ E₁) :
+theorem fupd_mask_intro_subset (h : E₂ ⊆ E₁) :
     P ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ P) := by
   unfold fupd
   iintro HP ⟨Hw, HE⟩
@@ -105,12 +105,11 @@ theorem fupd_mask_intro_subset (h : NSet.Subset E₂ E₁) :
   imodintro
   iframe
 
-theorem fupd_mask_subset (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
+theorem fupd_mask_subset (h : E₂ ⊆ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
   fupd_mask_intro_subset h
 
 /-- The mask goes from `E₁` to `E₂ ⊆ E₁`, with the enabled tokens of the difference. -/
-theorem fupd_ownE_diff (h : NSet.Subset E₂ E₁) :
-    ⊢ fupd S d E₁ E₂ (ownE (NSet.diff E₁ E₂)) := by
+theorem fupd_ownE_diff (h : E₂ ⊆ E₁) : ⊢ fupd S d E₁ E₂ (ownE (E₁ \ E₂)) := by
   unfold fupd
   iintro ⟨Hw, HE⟩
   icases (ownE_diff_sep h).1 $$ HE with ⟨HD, HE⟩
@@ -118,8 +117,7 @@ theorem fupd_ownE_diff (h : NSet.Subset E₂ E₁) :
   iframe
 
 /-- The enabled tokens of the difference take the mask from `E₂ ⊆ E₁` to `E₁`. -/
-theorem ownE_diff_fupd (h : NSet.Subset E₂ E₁) :
-    ownE (NSet.diff E₁ E₂) ⊢ fupd S d E₂ E₁ emp := by
+theorem ownE_diff_fupd (h : E₂ ⊆ E₁) : ownE (E₁ \ E₂) ⊢ fupd S d E₂ E₁ emp := by
   unfold fupd
   iintro HD ⟨Hw, HE⟩
   ihave HE := (ownE_diff_sep h).2 $$ [$HD $HE]
@@ -169,8 +167,8 @@ section lift
 variable {E₁ E₂ : NSet Nm} {P : PROP}
 
 /-- Disjointness of `E₂` and `E'` is not assumed: it follows from the tokens. -/
-theorem fupd_lift {S' E' : NSet Nm} (hSS' : NSet.Disjoint S S') (hE' : NSet.Disjoint E₁ E') :
-    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S S') d (NSet.union E₁ E') (NSet.union E₂ E') P := by
+theorem fupd_lift {S' E' : NSet Nm} (hSS' : S ## S') (hE' : E₁ ## E') :
+    fupd S d E₁ E₂ P ⊢ fupd (S ∪ S') d (E₁ ∪ E') (E₂ ∪ E') P := by
   unfold fupd
   iintro H ⟨Hw, HE⟩
   icases (wsat_union hSS').1 $$ Hw with ⟨HwS, HwS'⟩
@@ -182,17 +180,17 @@ theorem fupd_lift {S' E' : NSet Nm} (hSS' : NSet.Disjoint S S') (hE' : NSet.Disj
   imodintro
   iframe
 
-theorem fupd_lift_domain {S' : NSet Nm} (hSS' : NSet.Disjoint S S') :
-    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S S') d E₁ E₂ P := by
-  have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hSS' (NSet.disjoint_empty E₁)
-  rwa [NSet.union_empty, NSet.union_empty] at h
+theorem fupd_lift_domain {S' : NSet Nm} (hSS' : S ## S') :
+    fupd S d E₁ E₂ P ⊢ fupd (S ∪ S') d E₁ E₂ P := by
+  have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hSS' disjoint_empty_right
+  rwa [union_empty_right, union_empty_right] at h
 
 variable {S' : NSet Nm} in
-theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : NSet.Subset S S') :
+theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : S ⊆ S') :
     fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
-  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (S' := NSet.diff S' S)
-    NSet.disjoint_diff_right
-  rwa [NSet.union_diff_of_subset h] at this
+  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (S' := S' \ S)
+    disjoint_diff_right
+  rwa [subset_union_diff h] at this
 
 end lift
 
@@ -274,7 +272,7 @@ omit [BIAffine PROP]
 
 variable {E₁ E₂ : NSet Nm} {P : PROP}
 
-theorem fupd_mask_mono (h : NSet.Subset E₁ E₂) : fupd S d E₁ E₁ P ⊢ fupd S d E₂ E₂ P := by
+theorem fupd_mask_mono (h : E₁ ⊆ E₂) : fupd S d E₁ E₁ P ⊢ fupd S d E₂ E₂ P := by
   iintro H
   imod fupd_mask_subset (S := S) (d := d) h with Hclose
   imod H

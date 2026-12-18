@@ -15,7 +15,7 @@ search (`MaskBelow`). -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA Registry
+open Iris Iris.BI ORA Registry Iris.Std.LawfulSet
 
 universe u v
 
@@ -50,7 +50,7 @@ theorem fits_tag (hk : k.1 < b) : Fits b (Registry.tag (PROP := IProp I B GF) k 
 theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) k) :=
   fits_ownIn (F := Over U RegF) hk _
 
-theorem fits_inv (h : NSet.Subset N (below b)) : Fits b (inv (PROP := IProp I B GF) N c) :=
+theorem fits_inv (h : N ⊆ below b) : Fits b (inv (PROP := IProp I B GF) N c) :=
   Fits.exists fun k => fits_pure_sep fun hk => fits_tag (h k hk)
 
 end Atoms
@@ -66,26 +66,26 @@ theorem fits_wsatEntry [DecBelow d b] (hk : k.1 < b) : Fits b (wsatEntry d k) :=
   refine Fits.exists fun c => ?_
   by_cases e : c.1 = k.1
   · exact (fits_tag hk).sep (((DecBelow.fits c (e ▸ hk)).sep (fits_ownD hk)).or
-      (fits_ownE (NSet.single_subset (S := below b) hk)))
+      (fits_ownE (NSet.singleton_subset (S := below b) hk)))
   · exact fits_of_forall_not_holds
       (sep_not_holds_of_left fun _ hw => e (rank_eq_of_tag_holds hw)) b
 
-theorem fits_wsat_of_subset [DecBelow d b] (hS : NSet.Subset S (below b)) : Fits b (wsat S d) := by
+theorem fits_wsat_of_subset [DecBelow d b] (hS : S ⊆ below b) : Fits b (wsat S d) := by
   unfold wsat
   exact Fits.exists fun l => fits_pure_sep fun hl =>
     (fits_pend hS).sep (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (hS k (hl.2 k hk)))
 
 theorem fits_wsat [DecBelow d b] : Fits b (wsat (below b) d) :=
-  fits_wsat_of_subset (NSet.Subset.refl _)
+  fits_wsat_of_subset subset_refl
 
-theorem fits_fupd_of_fits_wsat (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b))
-    (h₂ : NSet.Subset E₂ (below b)) (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
+theorem fits_fupd_of_fits_wsat (hw : Fits b (wsat S d)) (h₁ : E₁ ⊆ below b) (h₂ : E₂ ⊆ below b)
+    (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
   (hw.sep (fits_ownE h₁)).wand (hw.sep ((fits_ownE h₂).sep hP)).bupd
 
 /-- A masked update over the names below `b`, with masks below `b` and a postcondition that fits
 at `b`, fits at `b`. -/
-theorem fits_fupd [DecBelow d b] (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
-    (hP : Fits b P) : Fits b (fupd (below b) d E₁ E₂ P) :=
+theorem fits_fupd [DecBelow d b] (h₁ : E₁ ⊆ below b) (h₂ : E₂ ⊆ below b) (hP : Fits b P) :
+    Fits b (fupd (below b) d E₁ E₂ P) :=
   fits_fupd_of_fits_wsat fits_wsat h₁ h₂ hP
 
 end WSat
@@ -96,25 +96,24 @@ end WSat
 empty mask, differences and unions. -/
 class MaskBelow (E : NSet (IName I)) (b : I) : Prop where
   /-- The mask is contained in `below b`. -/
-  subset : NSet.Subset E (below b)
+  subset : E ⊆ below b
 
 namespace MaskBelow
 
-instance refl (b : I) : MaskBelow (below b) b := ⟨NSet.Subset.refl _⟩
+instance refl (b : I) : MaskBelow (below b) b := ⟨subset_refl⟩
 
-instance empty (b : I) : MaskBelow (NSet.empty : NSet (IName I)) b := ⟨NSet.empty_subset _⟩
+instance empty (b : I) : MaskBelow (∅ : NSet (IName I)) b := ⟨empty_subset⟩
 
-instance diff {E E' : NSet (IName I)} {b : I} [h : MaskBelow E b] :
-    MaskBelow (NSet.diff E E') b :=
-  ⟨(NSet.diff_subset E E').trans h.subset⟩
+instance diff {E E' : NSet (IName I)} {b : I} [h : MaskBelow E b] : MaskBelow (E \ E') b :=
+  ⟨subset_trans diff_subset_left h.subset⟩
 
 instance union {E E' : NSet (IName I)} {b : I} [hE : MaskBelow E b] [hE' : MaskBelow E' b] :
-    MaskBelow (NSet.union E E') b :=
-  ⟨fun k hk => hk.elim (hE.subset k) (hE'.subset k)⟩
+    MaskBelow (E ∪ E') b :=
+  ⟨fun k hk => (mem_union.1 hk).elim (hE.subset k) (hE'.subset k)⟩
 
 theorem mono {E : NSet (IName I)} {b b' : I} [h : MaskBelow E b] (hb : b ≤ b') :
-    NSet.Subset E (NoStepIndex.below b') :=
-  h.subset.trans (below_mono hb)
+    E ⊆ NoStepIndex.below b' :=
+  subset_trans h.subset (below_mono hb)
 
 end MaskBelow
 

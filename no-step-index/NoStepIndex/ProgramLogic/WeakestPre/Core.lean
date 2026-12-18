@@ -18,7 +18,7 @@ languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
+open Iris BI Iris.ProofMode Registry BigSepL Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -51,9 +51,9 @@ def wpPre (S : NSet Nm) (d : K → PROP) (W : Conf PROP Nm Expr Val → PROP) :
   | (E, e, Φ) =>
     match toVal e with
     | some v => fupd S d E E (Φ v)
-    | none => iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
+    | none => iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
         iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-          fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
+          fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
             [∗list] ef ∈ efs, W (S, ef, forkPost))))
 
 variable {S : NSet Nm} {d : K → PROP}
@@ -68,9 +68,9 @@ theorem wpPre_of_toVal_some (h : toVal e = some v) :
   simp only [wpPre, h]
 
 theorem wpPre_of_toVal_none (h : toVal e = none) :
-    wpPre S d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
+    wpPre S d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
+        fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) := by
   simp only [wpPre, h]
 
@@ -120,7 +120,7 @@ context, its weakening (`R` weakens the postcondition). -/
 theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K → PROP}
     {E' : NSet Nm} {W' : Conf PROP Nm Expr Val → PROP} {Ψ : Val → PROP} {R : PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (he : toVal e = none) (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
+    (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
     wpPre S d W (E, e, Ψ) ∗ R ⊢ wpPre S' d' W' (E', ctx e, Φ) := by
   rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
@@ -149,7 +149,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K �
 theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
     {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
+    (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ') := by
   cases h : toVal e with
@@ -166,7 +166,7 @@ theorem wpPre_mono_fupdLe_post {S' : NSet Nm} {d' : K → PROP}
 theorem wpPre_mono_fupdLe {S' : NSet Nm} {d' : K → PROP}
     {W' : Conf PROP Nm Expr Val → PROP} {E' : NSet Nm}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hE : NSet.Subset E E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
+    (hE : E ⊆ E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
   wpPre_mono_fupdLe_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
@@ -181,7 +181,7 @@ theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val 
   rw [wpPre_of_toVal_none (toVal_none_of_reducible (hsafe default))]
   iintro H %σ HSI
   imod H
-  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) empty_subset with Hclose
   imodintro
   isplitr
   · ipureintro; exact hsafe σ
@@ -237,9 +237,9 @@ theorem wpPre_fp_of_toVal_some (h : toVal e = some v) : W (E, e, Φ) ⊣⊢ fupd
   (hW _).trans (.of_eq (wpPre_of_toVal_some h))
 
 theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
-    W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
+    W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
+        fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_none h))
 
@@ -316,9 +316,9 @@ theorem wpPre_fold_some (h : toVal e = some v) : fupd S d E E (Φ v) ⊢ W (E, e
   (BiEntails.of_eq (wpPre_of_toVal_some h)).2.trans (hW _)
 
 theorem wpPre_fold_none (h : toVal e = none) :
-    iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
+    iprop(∀ σ, stateInterp σ -∗ fupd S d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
+        fupd S d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
           [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
 
@@ -332,7 +332,7 @@ theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
   refine Entails.trans ?_ (wpPre_fold_none hW h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
-  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) empty_subset with Hclose
   imodintro
   isplitr
   · ipureintro; exact hred

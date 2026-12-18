@@ -37,18 +37,16 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
   tag_persistent (k : Nm) (c : K) : Persistent (tag k c)
   tag_agree {k : Nm} {c c' : K} : tag k c ∗ tag k c' ⊢ ⌜c = c'⌝
   tag_admits {k : Nm} {c : K} : tag k c ⊢ ⌜admits k c⌝
-  ownE_union {E₁ E₂ : NSet Nm} :
-    NSet.Disjoint E₁ E₂ → ownE (NSet.union E₁ E₂) ⊣⊢ ownE E₁ ∗ ownE E₂
-  ownE_disjoint {E₁ E₂ : NSet Nm} : ownE E₁ ∗ ownE E₂ ⊢ ⌜NSet.Disjoint E₁ E₂⌝
+  ownE_union {E₁ E₂ : NSet Nm} : E₁ ## E₂ → ownE (E₁ ∪ E₂) ⊣⊢ ownE E₁ ∗ ownE E₂
+  ownE_disjoint {E₁ E₂ : NSet Nm} : ownE E₁ ∗ ownE E₂ ⊢ ⌜E₁ ## E₂⌝
   ownD_exclusive {k : Nm} : ownD k ∗ ownD k ⊢ False
-  pend_congr {S A A' : NSet Nm} : (∀ k, S k → (A k ↔ A' k)) → pend S A ⊢ pend S A'
+  pend_congr {S A A' : NSet Nm} : (∀ k ∈ S, k ∈ A ↔ k ∈ A') → pend S A ⊢ pend S A'
   /-- Domains compose, so a masked update over the names below a rank is reused over the names
   below a higher one. -/
-  pend_union {S S' A : NSet Nm} :
-    NSet.Disjoint S S' → pend (NSet.union S S') A ⊣⊢ pend S A ∗ pend S' A
-  pend_tag {S A : NSet Nm} {k : Nm} {c : K} : S k → pend S A ∗ tag k c ⊢ ⌜A k⌝
-  pend_alloc {S A : NSet Nm} {k : Nm} {c : K} : S k → ¬ A k → admits k c →
-    pend S A ⊢ |==> (pend S (NSet.union A (NSet.single k)) ∗ tag k c ∗ ownD k)
+  pend_union {S S' A : NSet Nm} : S ## S' → pend (S ∪ S') A ⊣⊢ pend S A ∗ pend S' A
+  pend_tag {S A : NSet Nm} {k : Nm} {c : K} : k ∈ S → pend S A ∗ tag k c ⊢ ⌜k ∈ A⌝
+  pend_alloc {S A : NSet Nm} {k : Nm} {c : K} : k ∈ S → k ∉ A → admits k c →
+    pend S A ⊢ |==> (pend S (A ∪ {k}) ∗ tag k c ∗ ownD k)
 
 attribute [instance] Registry.tag_persistent
 

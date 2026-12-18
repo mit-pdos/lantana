@@ -44,12 +44,12 @@ variable {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
 /-- The premise of adequacy: `P` holds in some world together with the registry at its start, every
 name of the domain `S` enabled and none allocated. -/
 def Initial (S : NSet Nm) (P : Pred M) : Prop :=
-  ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w
+  ∃ w, (iprop(P ∗ pend S ∅ ∗ ownE S) : Pred M).holds w
 
 theorem fupd_soundness_of_holds {S E : NSet Nm} {P : Pred M} {φ : Prop} (hP : Initial S P)
     (h : P ⊢ |==> ∃ d : K → Pred M, fupd S d S E iprop(⌜φ⌝)) : φ := by
   obtain ⟨w, hw⟩ := hP
-  have H : iprop(P ∗ pend S NSet.empty ∗ ownE S) ⊢ (iprop(⌜φ⌝) : Pred M) := by
+  have H : iprop(P ∗ pend S ∅ ∗ ownE S) ⊢ (iprop(⌜φ⌝) : Pred M) := by
     simp only [fupd_eq] at h
     iintro ⟨HP, Hp, HE⟩
     iapply bupd_pure
