@@ -3,7 +3,7 @@ module
 public import NoStepIndex.Examples.ProgramLogic.Modules.Application
 public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 public import NoStepIndex.Examples.ProgramLogic.Modules.Providers
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 public import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 /-! # The application on the queue by knowledge
@@ -11,32 +11,29 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.Link
 The links of the modules verified apart with the queue by knowledge and its registration rule:
 the facade is `packageJobs` at the queue's `send` and the three providers made by registration
 (`jobs`), and the application is `application_wp`, safe from the empty heap
-(`application_safe`), as on the mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`).
-Beyond registration, the queue takes a task that registration cannot admit
+(`application_safe`), as on the mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`). A
+link is a module of its own: it imports the client and the backend, and neither imports the
+other. Beyond registration, the queue takes a task that registration cannot admit
 (`docs/two-foundations.md` §5, "The limits"): the proof of a registered body has no rule to open
 an invariant that it names, while `exchange l`, which opens the invariant of its cell, is a known
 task from the handle of that cell (`Formula.Link.exchange_known`), put into a queue by `Send`
 (`scheduleExchange`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.QueueLink
 open Formula
 open Formula.World (WProp level theory domain full)
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
-open HeapLangNotation
+open Iris.BI
+open Iris.HeapLang (Loc Val)
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
-open Modules.QueueRegistration
 open QueueLibrary.Programs (put runTask init)
 open Foundations.Callback (exchange)
 
 theorem jobs : Jobs (theory.wp full) (isQueue level) put runTask :=
-  packageJobs (send theory) (registerPump registration) (registerCounter registration)
-    (registerAdapter registration)
+  packageJobs (send theory) (registerPump (registration theory))
+    (registerCounter (registration theory)) (registerAdapter (registration theory))
 
 /-- From the empty heap no thread of the application on the queue by knowledge gets stuck, and a
 value of the main thread is `#37`. -/

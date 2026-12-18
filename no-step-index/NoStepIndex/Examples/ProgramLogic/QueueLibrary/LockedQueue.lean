@@ -18,12 +18,10 @@ names of the lock, and at all hypotheses. Safety only (partial `pwp`). -/
 
 namespace NoStepIndex
 namespace QueueLibrary.LockedQueue
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit)
-open ToVal (ofVal)
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
-open QueueLibrary.Programs (Cfg Spec put take listVal listVal_nil listVal_cons)
+open QueueLibrary.Programs (put take listVal listVal_nil listVal_cons)
 open QueueLibrary.Lock (gwp_acquire gwp_release)
 
 universe u
@@ -46,9 +44,10 @@ abbrev takePost (T : Val → IProp I B GF) (v : Val) : IProp I B GF :=
 
 section Ops
 
-variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {J : Spec I B GF}
-  {R : IProp I B GF} [Persistent R] {T : Val → IProp I B GF} {l c : Loc}
-  {r g : Cfg I B GF → IProp I B GF} {Φ : Val → IProp I B GF}
+variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
+  {J : CallSpec (IProp I B GF) (IName I) Exp Val} {R : IProp I B GF} [Persistent R]
+  {T : Val → IProp I B GF} {l c : Loc} {r g : Conf (IProp I B GF) (IName I) Exp Val → IProp I B GF}
+  {Φ : Val → IProp I B GF}
 
 /-- `put` from an accessor of the lock: acquire, push the element `t` with `T t` onto the list in
 the cell, release. -/

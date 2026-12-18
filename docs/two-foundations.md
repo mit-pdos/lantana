@@ -1215,11 +1215,11 @@ discards every task satisfies them.
 | a client | the contracts of the queue and of its jobs, as plain weakest preconditions | `Modules.Application.application_wp` |
 | a library that combines jobs | the contracts only; its proof is a composition of entailments, with no rule of the program logic | `Modules.Facade.packageJobs` |
 | the author of a callback | a registration rule (`Modules.Registration`), proved at an abstract program logic: the callback is a task when its body is safe at every registry, domain, decoder, call specification and task predicate where the queue's operations hold | `Providers.lean` |
-| the implementer of the queue | the formula world, the codes and the knowledge | `Queue.lean`, `QueueRegistration.lean` |
+| the implementer of the queue | the formula world, the codes and the knowledge | `Queue.lean` |
 
 Neither the client nor the author of a callback sees a knowledge or a rank. The queue whose
 tasks are known claims, on the formula world, gives the contracts and proves the registration
-rule by the coinduction of what is known (`Modules.QueueRegistration.groupRegistration`). Two
+rule by the coinduction of what is known (`Modules.Queue.groupRegistration`). Two
 callbacks with different preconditions, each of which puts the other into the queue, become
 tasks together (`Modules.RegistrationPair.register_pair`, `Modules.RegistrationPair.main_safe`).
 The same client proof links with it and with a second backend, the mailbox, which uses ranks
@@ -1575,8 +1575,7 @@ table of §5) and at the claims of one fragment (`Model/Formula/Replacement.lean
 with `Integration.lean`; `Examples/ProgramLogic/Formula/NativeLeaves.lean` (the formulas as
 labels, and the readings of native leaves), `Client.lean`, `Link.lean` and `MixedLink.lean`; and
 the modules verified apart, `Examples/ProgramLogic/Modules/`: `Contracts.lean`,
-`Registration.lean`, `Application.lean`, and the queue that implements them, `Queue.lean` and
-`QueueRegistration.lean`.
+`Registration.lean`, `Application.lean`, and the queue that implements them, `Queue.lean`.
 
 **What the examples are.** Each tests one mechanism, from theorems about lattices in under fifty
 lines to a task queue on a spin lock (`Examples/ProgramLogic/QueueLibrary/`). A closed program ends

@@ -106,11 +106,9 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 public import NoStepIndex.Examples.ProgramLogic.Modules.Application
 public import NoStepIndex.Examples.ProgramLogic.Modules.Providers
 public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
 public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 

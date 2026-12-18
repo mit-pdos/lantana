@@ -12,15 +12,20 @@ Nothing here names a model, a rank, an invariant or a knowledge, and the modules
 contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A contract is a
 structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
 theorem to the proofs that an implementation gives. The body of a callback is proved at
-`plain S d J` for every registry, domain, decoder and call specification. -/
+`plain S d J` for every registry, domain, decoder and call specification.
 
-@[expose] public noncomputable section
+The files of `Examples/ProgramLogic/Modules/` are read from this one, by role: the registration
+rule (`Registration.lean`), the facade (`Facade.lean`), the client (`Application.lean`) and the
+providers (`Providers.lean`); then the mailbox, a backend on ranks alone (`Mailbox.lean`,
+`MailboxLink.lean`, `MailboxLimit.lean`); then the queue by knowledge (`Queue.lean`, on the library
+`Examples/ProgramLogic/QueueLibrary/`), `QueueLink.lean` and `RegistrationPair.lean`. -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Contracts
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
+open Iris
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 
 /-- An abstract weakest precondition: an expression and a postcondition give a proposition. -/
@@ -28,7 +33,7 @@ abbrev Wp (PROP : Type _) := Exp → (Val → PROP) → PROP
 /-- An abstract queue handle: `H q` says that `q` is a queue. -/
 abbrev Handle (PROP : Type _) := Val → PROP
 /-- An abstract task predicate: `T f a` admits one run of `f a`. -/
-abbrev Task (PROP : Type _) := Val → Val → PROP
+abbrev TaskPred (PROP : Type _) := Val → Val → PROP
 
 section Queue
 
@@ -40,7 +45,7 @@ structure Start (W : Wp PROP) (H : Handle PROP) (init : Val) : Prop where
   start (Φ : Val → PROP) : (∀ q : Val, □ H q -∗ Φ q) ⊢ W hl(v(&init) #()) Φ
 
 /-- Putting a task into a queue. -/
-structure Send (W : Wp PROP) (H : Handle PROP) (T : Task PROP) (put : Val) : Prop where
+structure Send (W : Wp PROP) (H : Handle PROP) (T : TaskPred PROP) (put : Val) : Prop where
   /-- `put q (f, a)` takes the task `T f a` and returns `#()`. -/
   send (q f a : Val) (Φ : Val → PROP) : iprop(□ H q ∗ T f a ∗ Φ hl_val(#())) ⊢
     W hl(v(&put) v(&q) v((&f,&a))) Φ
@@ -51,7 +56,7 @@ structure Poll (W : Wp PROP) (H : Handle PROP) (run : Val) : Prop where
   poll (q : Val) : □ H q ⊢ W hl(v(&run) v(&q)) (fun _ => iprop(True))
 
 /-- Running a task. -/
-structure Call (W : Wp PROP) (T : Task PROP) : Prop where
+structure Call (W : Wp PROP) (T : TaskPred PROP) : Prop where
   /-- `f a` is safe on the task `T f a`. -/
   call (f a : Val) : T f a ⊢ W hl(v(&f) v(&a)) (fun _ => iprop(True))
 
@@ -82,22 +87,25 @@ section Jobs
 variable {PROP : Type _} [BI PROP]
 
 /-- The contract of the pump: on a queue, `twice run` is a task. -/
-structure Pump (H : Handle PROP) (T : Task PROP) (run : Val) : Prop where
+structure Pump (H : Handle PROP) (T : TaskPred PROP) (run : Val) : Prop where
   /-- From `□ H q`, `twice run` on `q` is a task. -/
   ready (q : Val) : □ H q ⊢ T (twice run) q
 
 variable [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 
+/-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
+abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
+  iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n))
+
 /-- The contract of the counter: on a queue and a cell holding an integer, `repeatInc put` is a
 task. -/
-structure Counter (H : Handle PROP) (T : Task PROP) (put : Val) : Prop where
+structure Counter (H : Handle PROP) (T : TaskPred PROP) (put : Val) : Prop where
   /-- From `□ H q` and the cell `l` holding an integer, `repeatInc put` on `(q, l)` is a
   task. -/
-  ready (q : Val) (l : Loc) :
-    iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n)) ⊢ T (repeatInc put) (counterArg q l)
+  ready (q : Val) (l : Loc) : counterCapture H q l ⊢ T (repeatInc put) (counterArg q l)
 
 /-- The contract of the adapter: a cell holding a task's function makes `through` a task. -/
-structure Adapter (T : Task PROP) : Prop where
+structure Adapter (T : TaskPred PROP) : Prop where
   /-- From `l ↦ f` and the task `T f a`, `through` on `(l, a)` is a task. -/
   wrap (l : Loc) (f a : Val) : l ↦ f ∗ T f a ⊢ T through (adapterArg l a)
 
@@ -105,11 +113,11 @@ structure Adapter (T : Task PROP) : Prop where
 cells and names the jobs that it wants. No task predicate occurs. -/
 structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
   /-- Put the counter of the cell `l`, which holds `#0`, into the queue `q`. -/
-  scheduleCounter (q : Val) (l : Loc) (Φ : Val → PROP) :
+  schedule_counter (q : Val) (l : Loc) (Φ : Val → PROP) :
     iprop(□ H q ∗ l ↦ hl_val(#0) ∗ Φ hl_val(#())) ⊢
       W hl(v(&put) v(&q) v((&(repeatInc put), &(counterArg q l)))) Φ
   /-- Put the pump of `q`, behind the adapter of the cell `l`, into the queue `q`. -/
-  schedulePump (q : Val) (l : Loc) (Φ : Val → PROP) :
+  schedule_pump (q : Val) (l : Loc) (Φ : Val → PROP) :
     iprop(□ H q ∗ l ↦ twice run ∗ Φ hl_val(#())) ⊢
       W hl(v(&put) v(&q) v((&through, &(adapterArg l q)))) Φ
 

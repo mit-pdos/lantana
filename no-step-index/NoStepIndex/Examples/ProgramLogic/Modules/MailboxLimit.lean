@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The mailbox admits no registration
@@ -15,22 +15,18 @@ contracts (`Jobs`, `Registration`).
 
 Main statements: `no_conversion`, `no_registration`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.MailboxLimit
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
-open HeapLangNotation
-open Modules.Contracts Modules.Mailbox Modules.MailboxRun
+open Iris.BI
+open Iris.HeapLang (Val)
+open Modules.Contracts Modules.Mailbox
 
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())
 
 theorem skip_wp : ⊢ closedWp hl(v(&skip) #()) ok := by
-  unfold closedWp plain
   hl_rec
   hl_value
   itrivial
@@ -63,7 +59,6 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
   apply r.register _ _ _ hl(#()) purePrimStep_beta
   intro Nm K reg S d J T' send poll call embed self
   iintro -
-  unfold plain
   hl_value
   itrivial
 

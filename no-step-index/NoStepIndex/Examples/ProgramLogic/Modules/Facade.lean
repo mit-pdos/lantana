@@ -10,24 +10,22 @@ two ordinary weakest preconditions that a client uses to schedule a counter and 
 the proof is a composition of entailments, with no rule of the program logic. The same theorem
 packages the jobs of the queue by knowledge and those of the mailbox. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Facade
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val State)
-open HeapLangNotation
+open Iris
+open Iris.HeapLang (Loc Val)
 open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {W : Wp PROP} {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
+  {W : Wp PROP} {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
 
 /-- The facade from the providers: the counter is the task of `Counter`, the pump the task that
 `Adapter` makes from the cell and the task of `Pump`. -/
 theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
     (counter : Counter H T put) (adapter : Adapter T) : Jobs W H put run where
-  scheduleCounter q l Φ := by
+  schedule_counter q l Φ := by
     iintro ⟨#Hq,Hl,HΦ⟩
     iapply send.send q (repeatInc put) (counterArg q l) Φ
     isplitl []
@@ -39,7 +37,7 @@ theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
       · iexists (0 : Int)
         iexact Hl
     · iexact HΦ
-  schedulePump q l Φ := by
+  schedule_pump q l Φ := by
     iintro ⟨#Hq,Hl,HΦ⟩
     iapply send.send q through (adapterArg l q) Φ
     isplitl []

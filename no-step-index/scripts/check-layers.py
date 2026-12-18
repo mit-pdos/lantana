@@ -117,25 +117,23 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder": "combined",
     # Libraries verified apart.  The contracts, the registration rule, the facade, the client and
     # the providers with the bodies of their callbacks import only the contracts and the tactics
-    # of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.  The queue
-    # library, its task queue included, uses ranks.  The queue by knowledge, on the formula
-    # world, with its registration rule, its links and the pair of callbacks registered on it,
-    # uses both.
+    # of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.  The programs
+    # of the queue library use neither; its lock and its queues use ranks.  The queue by
+    # knowledge, on the formula world, with its registration rule, its links and the pair of
+    # callbacks registered on it, uses both.
     "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Registration": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Facade": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Application": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Providers": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Mailbox": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs": "common",
     "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock": "ranks",
     "NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair": "combined",
 }

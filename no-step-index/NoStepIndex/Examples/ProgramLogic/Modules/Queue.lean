@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 public import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
 public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue
 
@@ -14,9 +14,12 @@ calls installed, at a level of the rank `0` over the base and the masks of
 the lock invariant of a queue is written once, by the constructors of codes, with its meaning
 stated (`bodyCode`); its formula is the label of the queue's invariant, which the decoder at
 every knowledge reads as the body (`layout`). The operations hold at every knowledge against
-every call specification (`sendAt`, `pollAt`, `callAt`), which the registration rule uses, and
-at what is known they give the contracts (`start`, `send`, `poll`, `call`). The world of the calls
-alone and the world of the calls and the stored updates are instances. -/
+every call specification (`sendAt`, `pollAt`, `callAt`), and at what is known they give the
+contracts (`start`, `send`, `poll`, `call`). The registration rule is proved by the coinduction
+of what is known on the claims of the callbacks, with the β-step of each call as the guard
+(`groupRegistration`). The world of the calls alone is an instance in
+`Examples/ProgramLogic/Modules/QueueLink.lean`, and the world of the calls and the stored updates
+in the examples at the end of this file. -/
 
 @[expose] public noncomputable section
 
@@ -24,12 +27,11 @@ namespace NoStepIndex
 namespace Modules.Queue
 open Formula
 open Formula.World (Base Mask El full masks)
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open Ordinals
-open Modules.Contracts
+open Modules.Contracts Modules.Registration
 open QueueLibrary.Programs (put runTask init listVal)
 open QueueLibrary.TaskQueue (Layout element)
 open QueueLibrary.Lock (lockBody)
@@ -49,8 +51,11 @@ abbrev task (f a : Val) : Args (calls Mask Exp Val) (Carrier Base GF (0 : Ordina
     (Form S A (Carrier Base GF (0 : Ordinal.{0}))) :=
   Code.callClaim (L := L) full hl(v(&f) v(&a)) fun _ => Code.pure True
 
-/-- The tasks at the knowledge `G`: `isTask L G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Contracts.Task (IProp Ordinal.{0} Base GF) :=
+/-- The tasks at the knowledge `G`: `isTask L G f a` is the claim of `G` that `f a` is a task. A
+safe call need not be a task: its plain weakest precondition does not give the known claim
+(`Formula.PlainNotKnownTask.not_known_of_plain`), as on the mailbox
+(`Modules.MailboxLimit.no_conversion`). -/
+abbrev isTask (G : Know) : TaskPred (IProp Ordinal.{0} Base GF) :=
   fun f a => G (task L f a)
 
 variable {L}
@@ -150,6 +155,22 @@ theorem start : Start (T.wp full) (isQueue L) init where
     · ipureintro; rfl
     · iexact Hq
 
+include J in
+/-- The indexed registration rule of the queue: at a generated knowledge that contains the claims
+of the callbacks, each body is given the operations at that knowledge, and the β-step of its call
+is the guard of validity (`Theory.valid_of_pure_step`). -/
+theorem groupRegistration : GroupRegistration (isQueue L) (isTask L T.known) put runTask where
+  register _ _ f a _ hstep hbody := by
+    refine T.known_cofix_map (fun i => task L (f i) (a i)) fun G hG hP i => ?_
+    refine .trans ?_ (T.valid_of_pure_step (hstep i))
+    exact hbody L.domain (L.dec G) (callsRelative L masks J G) (isTask L G)
+      (sendAt G _) (pollAt G _ (callAt G J)) (callAt G J)
+      (fun f' a' => hG.known_le (task L f' a')) hP i
+
+include J in
+theorem registration : Registration (isQueue L) (isTask L T.known) put runTask :=
+  (groupRegistration T).registration
+
 end Theory
 
 /-! ## The world of the calls and the stored updates -/
@@ -160,6 +181,10 @@ example : Start (MixedWorld.wp full) (isQueue MixedWorld.level) init :=
 example : Send (MixedWorld.wp full) (isQueue MixedWorld.level)
     (isTask MixedWorld.level MixedWorld.known) put :=
   send MixedWorld.theory
+
+example : Registration (isQueue MixedWorld.level) (isTask MixedWorld.level MixedWorld.known)
+    put runTask :=
+  registration MixedWorld.theory
 
 end Modules.Queue
 end NoStepIndex

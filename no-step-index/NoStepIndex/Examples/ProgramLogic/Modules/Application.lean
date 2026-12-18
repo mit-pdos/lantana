@@ -8,17 +8,16 @@ The ordinary client (`docs/two-foundations.md` §5, "What a user gets"): a progr
 queue, schedules a counter and a pump through the facade, runs the queue and returns `#37`
 (`application_wp`). It sees only `Start`, `Jobs` and `Poll`, at the plain weakest precondition of
 any registry, domain, decoder and call specification: no task predicate, no knowledge, no rank.
-The queue by knowledge and the mailbox link this same proof. The theorem is one of safety: `#37`
-is a literal of the program. -/
+It does not import the facade (`Examples/ProgramLogic/Modules/Facade.lean`): it sees the contract
+`Jobs` alone, and a link gives it. The queue by knowledge and the mailbox link this same proof.
+The theorem is one of safety: `#37` is a literal of the program. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Application
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val State)
-open HeapLangNotation
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open Modules.Contracts
 
 /-- The application, over the operations `init`, `put` and `run` of a queue: create a queue,
@@ -39,7 +38,7 @@ starts, the jobs are scheduled and the queue runs. -/
 theorem application_wp (start : Start (plain S d J) H init)
     (jobs : Jobs (plain S d J) H put run) (poll : Poll (plain S d J) H run) :
     ⊢ plain S d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
-  unfold plain application
+  unfold application
   hl_bind
   iapply start.start
   iintro %q #Hq
@@ -53,14 +52,14 @@ theorem application_wp (start : Start (plain S d J) H init)
   iintro %l' Hl'
   hl_pures
   iapply pwp_seq
-  iapply jobs.scheduleCounter q l
+  iapply jobs.schedule_counter q l
   isplitl []
   · iexact Hq
   isplitl [Hl]
   · iexact Hl
   hl_pures
   iapply pwp_seq
-  iapply jobs.schedulePump q l'
+  iapply jobs.schedule_pump q l'
   isplitl []
   · iexact Hq
   isplitl [Hl']
