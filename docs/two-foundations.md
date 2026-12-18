@@ -59,7 +59,7 @@ built by recursion on the rank.
 **The world is a tower** (`Model/Tower/World.lean`).
 
 ```lean
-World I B GF  =  B × ((r : I) → GF (Carrier B GF r))
+abbrev World : Type (max u v) := B × ((r : I) → GF (Carrier B GF r))
 ```
 
     rank 2    GF (predicates on: base, rank 0, rank 1)
