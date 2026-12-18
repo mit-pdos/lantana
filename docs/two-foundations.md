@@ -69,8 +69,8 @@ abbrev World : Type (max u v) := B × ((r : I) → GF (Carrier B GF r))
 
 - `I` is the type of ranks (`Rank I`): a linear order with `max`, in the order classes of core
   Lean, that is well-founded and has a successor above every rank and a least rank. The ordinals
-  are the instance of the core, and the examples add the naturals
-  (`Examples/Model/Ranks/Naturals.lean`).
+  are the instance of the core, at which the program logic is stated, and the examples of the
+  model add the naturals (`Examples/Model/Ranks/Naturals.lean`).
 - `B` is the *base*: first-order state such as the heap. It contains no proposition.
 - `GF` is any constructor of ghost state (invariants, saved propositions, a product of several).
   At each rank `r` it is applied to `Carrier B GF r`, the upward-closed predicates on valid
@@ -79,7 +79,8 @@ abbrev World : Type (max u v) := B × ((r : I) → GF (Carrier B GF r))
 
 **There is one type of propositions**, `IProp I B GF`: the predicates on the whole world. A
 proposition does not carry a rank in its type, so the connectives and the proof mode of
-Iris-Lean work as usual.
+Iris-Lean work as usual. The program logic writes it at the ordinals, `iProp B GF`
+(`ProgramLogic/IProp.lean`), as Iris writes `iProp Σ`.
 
 **Fitting is the test for storage** (`Model/Tower/Fits.lean`).
 
@@ -197,19 +198,21 @@ class, `InvIn GF U`, that the ghost state of invariants is a component of the wo
 (`Model/Inv/WSat.lean`). A *name* (`Name`, a natural number) is what masks and namespaces
 contain: a *mask* is a set of names, those whose invariants may be opened, and the *full mask* is
 `NSet.univ`; a *namespace* is a set of names in which an invariant is allocated at a name it does
-not choose. A *cell* (`IName I`, a rank and a name) is where an invariant is registered: the cell
-`(r, i)` holds a label of rank `r`, and its name is `i`. The tag of a cell (`tagAt r i x`) and its
-disabled token (`ownD`) are kept at the rank of the cell, the unregistered cells (`pend`) at every
-rank, and the enabled token of a name (`ownE`) once, at the rank zero, so that the enabled tokens
-of a mask fit at every rank above zero (`fits_ownE`). World satisfaction is over a set of cells:
-every registered cell of it is closed, with its body and its disabled token, or open, with the
-enabled token of its name (`wsat`, `wsatEntry`). One enabled token per name, for its cells at
-every rank, is sound as Iris's enabled tokens are: the token is exclusive and world satisfaction
-keeps the token of the name of every open cell, so at most one cell of a name is open at a time,
-and opening a cell whose name is enabled finds it closed. A mask says nothing of the rank of an
-invariant, so two invariants open at once have disjoint namespaces, as in Iris. A label is raw
-data; the decoder is a parameter of world satisfaction and not of the ghost state, so a decoder
-can be defined afterwards, by a fixed point that mentions the atoms.
+not choose. An Iris-Lean namespace `N` is the set `↑N`, and the tactic `solve_ndisj` closes the
+side conditions on masks and namespaces (`Model/Inv/Namespaces.lean`). A *cell* (`IName I`, a rank
+and a name) is where an invariant is registered: the cell `(r, i)` holds a label of rank `r`, and
+its name is `i`. The tag of a cell (`tagAt r i x`) and its disabled token (`ownD`) are kept at the
+rank of the cell, the unregistered cells (`pend`) at every rank, and the enabled token of a name
+(`ownE`) once, at the rank zero, so that the enabled tokens of a mask fit at every rank above zero
+(`fits_ownE`). World satisfaction is over a set of cells: every registered cell of it is closed,
+with its body and its disabled token, or open, with the enabled token of its name (`wsat`,
+`wsatEntry`). One enabled token per name, for its cells at every rank, is sound as Iris's enabled
+tokens are: the token is exclusive and world satisfaction keeps the token of the name of every open
+cell, so at most one cell of a name is open at a time, and opening a cell whose name is enabled
+finds it closed. A mask says nothing of the rank of an invariant, so two invariants open at once
+have disjoint namespaces, as in Iris. A label is raw data; the decoder is a parameter of world
+satisfaction and not of the ghost state, so a decoder can be defined afterwards, by a fixed point
+that mentions the atoms.
 
 A statement is under a *bound* (`Model/Inv/Bound.lean`), a rank or *the top* `⊤`: `below β` is
 the set of the cells of rank below the bound, every cell under the top.
@@ -332,8 +335,11 @@ own), for an invariant at a label and a saved proposition, whose rank is an argu
 (`invAt N r x`, `savedProp D r γ P`), for the bound `.rank b` of what is stored, and for a decoder
 that fits below `b` only at some knowledges (a local `DecBelow`). A statement under a variable
 bound `β` asks `[RankIn r β]` for each rank `r` of an invariant it allocates or opens: instance
-search does not derive `RankIn r β` from `RankIn s β` at `r ≤ s` (`RankIn.of_le` is a theorem;
-a local instance, `Basics.OrdinalHeap.rankIn_ofNat`). The tests are
+search does not derive `RankIn r β` from `RankIn s β` at `r ≤ s` (`RankIn.of_le` is a theorem),
+but finds that a bound that contains `ω` contains every finite rank (`RankIn.of_omega`;
+`Basics.OrdinalHeap.counter_spec`). At the ordinals it compares two finite ranks as natural
+numbers and computes a finite rank as a numeral (`RankLe.of_ordNat`, `RankEq.of_ordNat`,
+`Model/Inv/Ordinals.lean`). The tests are
 `Examples/Model/Ranks/RankInference.lean`, `Examples/Model/Inv/Tower.lean` and
 `Examples/ProgramLogic/Basics/Nested.lean`.
 
@@ -474,8 +480,8 @@ whose callback calls the function again (`Basics.HigherOrder.client_closed`,
 ### What it gives
 
 The claims about programs are knowledge over the weakest preconditions, which are those of the
-tower: a family of claims (`Claims I B GF U Expr Val C`) is stated under a bound. Their rules below
-use no fitting, and hold under every bound.
+tower at the ordinals: a family of claims (`Claims B GF U Expr Val C`) is stated under a bound.
+Their rules below use no fitting, and hold under every bound.
 
 **The rules of a known claim** (`ProgramLogic/Knowledge/Claims.lean`) hold at every ambient
 call specification `J`. Write `known c` for the known claim `c`, `A.known β J c`.
@@ -495,7 +501,7 @@ both: a lower library is verified once against the specification of a callback, 
 call of the callback is a run of one of them (`Knowledge.Linking.callback_le`), so the lower
 claims are known claims above (`Knowledge.Linking.upper_twice`); a client weakens one by
 consequence (`Knowledge.Linking.upper_above`), and with a callback that increments, the program
-is safe from the empty heap (`Knowledge.Linking.twice_safe`). The hypothesis of
+is safe from every state (`Knowledge.Linking.twice_safe`). The hypothesis of
 `known_le_known` on `J`, an inclusion at every generated knowledge of `A'`, is stronger than closing
 `J` there: the order on call specifications tests a postcondition at every result, reachable or
 not. A licence can be closed and yet not be included in the runs of the known claims at the top
@@ -515,12 +521,13 @@ specification that contains the calls of the other part, from any tokens, after 
 | `Claims.valid_of_fupdLe` | under a `(β₀, d)` that `(β, A.dec G)` extends, a first step whose calls are calls of `J` or runs of claims from their validity, into the weakest precondition relative to `G`, is the validity of a claim at `G` | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
 | `Claims.known_cofix_map` | coinduction over a family mapped into the claims: each part proves its own claims at every generated knowledge that contains them all | `Knowledge.Mutual.parity_known`, `Knowledge.Reentrant.upper_known`, `Knowledge.Reentrant.four_safe` |
 
-`known_le_known` and `Claims.known_of_fupdLe` are instances of `valid_of_fupdLe`. Its first
-step is the guard: without it a library and its callback prove anything
-(`Knowledge.UnguardedImport.not_unguarded`). So the known claims of a lower library cannot be
-imported into a cycle, since their validity may begin with a call of their ambient specification,
-which inside the cycle is a run of the licence above. For a cycle the lower library exports the
-guarded weakest precondition of its program, parametric in the tokens
+`known_le_known` and `Claims.known_of_fupdLe` are instances of `valid_of_fupdLe`, and on codes
+`Theory.known_of_knownRuns`, `Theory.known_of_fupdLe` and `Level.Above.import_known` of
+`Theory.Generated.valid_of_fupdLe` (§5). Its first step is the guard: without it a library and its
+callback prove anything (`Knowledge.UnguardedImport.not_unguarded`). So the known claims of a lower
+library cannot be imported into a cycle, since their validity may begin with a call of their ambient
+specification, which inside the cycle is a run of the licence above. For a cycle the lower library
+exports the guarded weakest precondition of its program, parametric in the tokens
 (`Knowledge.Reentrant.count_spec`).
 
 **Linking with a hidden library** (`ProgramLogic/WeakestPre/Link.lean`). A client verified under a
@@ -671,10 +678,10 @@ included. This is exactly where the two foundations meet, used once, in the libr
 (`Model/Formula/Theory.lean`). A library reasons by local laws, one for its nodes and one for
 its claims, so it is proved once and holds at every world that installs it. The language is in
 `Model/Formula/` and reaches no program; the claims about programs are one library of claims
-(`ProgramLogic/Formula/Calls.lean`), and the stored masked updates another
-(`Lib/Update.lean`), which do not know each other. The pattern of fragments, their
-installation and the local reduction law follows the extensible syntax of CRIS-lean
-(https://github.com/snu-sf/CRIS-lean, commit ab32103, `CRIS/CRIS/Lib/SAT.lean`; see the
+(`ProgramLogic/Formula/Calls.lean`, with the total calls beside it, `TotalCalls.lean`), and the
+stored masked updates another (`Lib/Update.lean`), which do not know each other. The pattern of
+fragments, their installation and the local reduction law follows the extensible syntax of
+CRIS-lean (https://github.com/snu-sf/CRIS-lean, commit ab32103, `CRIS/CRIS/Lib/SAT.lean`; see the
 repository `NOTICE`). The language is not a third foundation: it is one layer above the
 combination, proved from §2 to §4.
 
@@ -920,7 +927,7 @@ claim of codes and its ask: `Code.callClaim` and `Code.call`, `Code.storedUpdate
   `Examples/ProgramLogic/Formula/MixedWorld.lean` has the same nodes and both libraries of
   claims below.
 
-### The two libraries of claims
+### The libraries of claims
 
 **The calls** (`ProgramLogic/Formula/Calls.lean`) are the claims about programs of §3, as one
 fragment of asks (`calls Expr Val`): an operation is a mask, a set of names, and an expression
@@ -938,15 +945,15 @@ validity of that family against the ambient call specification `J`, with the kno
 injected call claims as the family whose licence it may run.
 
 ```lean
-abbrev callsClaims (G : Know) : Claims I B GF (Form S A) Expr Val
-    (Local (calls.{max u v} Expr Val)) where
+abbrev callsClaims (G : Cl → iProp B GF) : Claims B GF (Form S A) Expr Val
+    (Local (calls Expr Val)) where
   dec _ := L.dec G
   mask a := callMask a
   expr a := callExpr a
   post _ a v := L.eval G (callPost a v)
 
-def callsValidity (J : CallSpec (IProp I B GF) Expr Val) :
-    Validity L (calls.{max u v} Expr Val) where
+def callsValidity (J : CallSpec B GF Expr Val) :
+    Validity L (calls Expr Val) where
   valid ι G a := (callsClaims L G).valid L.bound J (fun b => G (ι b)) a
 ```
 
@@ -957,16 +964,17 @@ over the membership `FragmentIn (calls Expr Val) A`. The theory determines the c
 and the types of the calls, which are output parameters of the class, so the rules find them from
 the theory. The dispatch law is `Theory.valid_call`.
 
-*The weakest preconditions of a theory.* Where the calls are installed, `T.wpAt G E e Φ` is
-`pwp L.bound (L.dec G) J ⊥ E e Φ`: the weakest precondition under the bound of the level, at the
-decoder at `G`, at the mask `E` (`Theory.wpAt`). At what is known it is `T.wp E e Φ`
-(`Theory.wp`); at the full mask `NSet.univ`, against the empty call specification, adequacy
-applies to it as it is (`pwp_adequacy_heap`, under every bound), and it holds under every larger
-bound (`pwp_mono_bound`). The plain weakest precondition of a
-local call claim `a` at `G`, with its postcondition read at `G`, is `T.plainAt G a`
-(`Theory.plainAt`), and at what is known `T.plain a` (`Theory.plain`); at the claim of a family
-of codes both have the meanings of the codes as postcondition (`Theory.plainAt_callClaim`,
-`Theory.plain_callClaim`).
+*The weakest preconditions of a theory.* A theory has the weakest preconditions of its level at
+a knowledge `G`, under the bound of the level at the decoder at `G`, `T.gwpAt G J X Y E e Φ` and
+`T.twpAt G E e Φ` (`Theory.gwpAt`, `Theory.twpAt`). Where the calls are installed, `T.wpAt G E e Φ`
+is `pwp L.bound (L.dec G) J ⊥ E e Φ`: the weakest precondition under the bound of the level, at the
+decoder at `G`, at the mask `E` (`Theory.wpAt`). At what is known it is `T.wp E e Φ` (`Theory.wp`);
+at the full mask `NSet.univ`, against the empty call specification, adequacy applies to it as it is
+(`pwp_adequacy_heap`, under every bound), and it holds under every larger bound (`pwp_mono_bound`).
+The plain weakest precondition of a local call claim `a` at `G`, with its postcondition read at `G`,
+is `T.plainAt G a` (`Theory.plainAt`), and at what is known `T.plain a` (`Theory.plain`); at the
+claim of a family of codes both have the meanings of the codes as postcondition
+(`Theory.plainAt_callClaim`, `Theory.plain_callClaim`).
 
 *Why a known call runs.* At what is known the consistency of the theory,
 `T.known c ⊢ T.valid T.known c`, at the claim of a call is, by the dispatch law, the validity of
@@ -992,7 +1000,8 @@ of the codes as postconditions, so a client rewrites no reading. Write `c` for t
 | relative to `G`, the claim `G c` about an expression that is not a value gives its own weakest precondition by running itself, also with a wand: the reason for the guard; it runs against every call specification that contains the licence of `G` | `pwp_of_callClaim`, `pwp_of_callClaim_wand`, `gwp_run`, `gwp_run_post` |
 | a resource and the known claim of `p` give the known claim of `q` about the same expression at a larger mask, if at every generated knowledge they give the meanings of `q` after a masked update | `Theory.known_consequence` |
 | a known claim runs under every `(β', d')` that extends `(L.bound, L.dec T.known)` (`FUpdLe`), against every call specification that contains `J` | `Theory.known_gwp_fupdLe` |
-| a weakest precondition under a `(β₀, d)` that `(L.bound, L.dec G)` extends at every generated `G` gives the known claim | `Theory.known_of_fupdLe` |
+| a weakest precondition under a `(β₀, d)` that `(L.bound, L.dec G)` extends at every generated `G` gives the known claim; one whose calls are calls of `J` or runs of the claims known in `T` (`Theory.knownRuns`) is valid at every generated `G`, and at the bound and decoder of the level gives the known claim, which links the libraries of one theory | `Theory.known_of_fupdLe`, `Theory.Generated.valid_of_fupdLe`, `Theory.known_of_knownRuns` |
+| a weakest precondition at what is known relative to what is known is one against `J` alone: what is known closes its licence | `Theory.wp_close` |
 | the validity preserves fitting, for every injection, against a `J` that does, when the program parameters fit at a rank `s ≤ succ r` | `callsValidity_preservesFits`, from `callsClaims_atRank` |
 
 The theory of the calls alone is `callsTheory L J`, the theory of one validity (below),
@@ -1008,10 +1017,10 @@ the reading of its postcondition at `G`; it does not use its injection, and it p
 with every injection, as a masked update under `.rank (succ r)`, at the decoder at a knowledge
 that fits at `succ r`, which fits below it, fits at `succ r` at every mask
 (`updatesValidity_preservesFits`, by `fits_fupd`). Its installation class is `Updates T`, a class
-of `Prop` over the membership `FragmentIn updates A`. Where it is installed, the masked update of
-the theory at a knowledge `G` is `T.fupdAt G E₁ E₂ P`, that is `fupd L.bound (L.dec G) E₁ E₂ P`
-(`Theory.fupdAt`). The local claim of the stored update of a code `p` is
-`Code.storedUpdateClaim E₁ E₂ p`, its ask is `Code.storedUpdate E₁ E₂ p`, and its rules are
+of `Prop` over the membership `FragmentIn updates A`. The masked update of a theory at a
+knowledge `G` is `T.fupdAt G E₁ E₂ P`, that is `fupd L.bound (L.dec G) E₁ E₂ P`
+(`Theory.fupdAt`, `Model/Formula/Theory.lean`). The local claim of the stored update of a code `p`
+is `Code.storedUpdateClaim E₁ E₂ p`, its ask is `Code.storedUpdate E₁ E₂ p`, and its rules are
 these.
 
 | Rule | Statement | Lean |
@@ -1028,6 +1037,19 @@ what is known, by consistency, and not at a generated knowledge
 real resource and run, the invariant it allocates opened
 (`Formula.UpdateWorld.allocCell_known`, `Formula.UpdateWorld.allocCell_run`), and the two
 masks are taken in order (`Formula.UpdateLimit.known_down_run`).
+
+**The total calls** (`ProgramLogic/Formula/TotalCalls.lean`) are the claims of total correctness
+about programs, closed by a measure (`ProgramLogic/Knowledge/TotalClaims.lean`), as a library of
+claims beside the calls: the fragment `totalCalls Expr Val`, whose operation is a mask, an
+expression and a measure, a natural number, with the postcondition at each value
+(`Code.totalCallClaim E e n p`). Its validity is the measured validity under the bound of the
+level (`totalCallsValidity`): a total call claim is valid at `G` when it gives its total weakest
+precondition at `G` if the total call claims of `G` of smaller measures give theirs. The measure
+takes the place of the guard, and there is no licence and no ambient call specification. Where they
+are installed (`TotalCalls T Expr`), a known total call claim gives its total weakest precondition
+at what is known, by induction on the measure (`Theory.known_total`, `Theory.known_twp`), and a
+total call claim is known if its total weakest precondition holds at every generated knowledge at
+which those of smaller measures run (`Theory.known_of_twp`).
 
 ### Adding a library of claims
 
@@ -1149,6 +1171,13 @@ exist. The same proof term of the callback of
 holds at the world of the calls alone and at this one
 (`Examples/ProgramLogic/Formula/MixedLink.lean`).
 
+A world whose signatures are sums of signatures of one fragment (`Signature.sum`, written
+`S₁ ⊕ₛ S₂`, `Model/Formula/Sum.lean`) writes none of these lines. Instance search finds the slot
+of each fragment, each installed algebra and validity, and the fitting of the theory; a class of
+installation with an output parameter takes one line; and the level and the theory are named by
+the signatures alone, from the algebras and validities that the libraries declare
+(`Level.declared`, `Theory.declared`; `Examples/Model/Formula/Sums.lean`).
+
 The integration test (`Examples/ProgramLogic/Formula/Integration.lean`) uses both libraries with
 real resources, for the program `let x := ref #0 in (λ _, !x) #()`. Four claims mention each
 other across the two libraries: the load of the cell (`Formula.Integration.load_known`); the call
@@ -1159,7 +1188,7 @@ deposited from the cell by allocating its invariant under the update
 stored update (`Formula.Integration.allocator_known`). Each is known by introduction at every
 generated knowledge, where the one property used of the knowledge is that what is known carries
 into it. The program runs at what is known by the two eliminations
-(`Formula.Integration.client_wp`), and from the empty heap it is safe and returns `#0`
+(`Formula.Integration.client_wp`), and from every state it is safe and returns `#0`
 (`Formula.Integration.client_safe`).
 
 ### Writing a contract
@@ -1174,7 +1203,7 @@ Which path a user takes depends on what the stored body needs.
 | a kind of claim the libraries lack | a library of claims, installed in the theory (above) |
 | a library of ghost state of its own, or a backend | a family of labels of its own, with `invAt` and `Storable` |
 
-Program proofs are written in `IProp`, and an ordinary formula client works with codes: it
+Program proofs are written in `iProp B GF`, and an ordinary formula client works with codes: it
 writes no label by hand.
 
 The queue is the worked example of the layers. The lock is proved at any label `x` that its
@@ -1261,7 +1290,7 @@ An author of a library proves it once, at abstract signatures. The callback of �
 every level of rank `0` of a HeapLang world whose node signature has the connectives installed,
 and at every theory of it with the calls installed against the empty ambient call specification,
 by the local laws alone (`Examples/ProgramLogic/Formula/Client.lean`). Its closed theorem says
-that the program is safe from the empty heap, and it mentions no syntax, knowledge or world
+that the program is safe from every state, and it mentions no syntax, knowledge or world
 (`Formula.Client.exchange_safe`). Linking is instantiation: `Link.lean` builds a node
 signature that the author did not know, with a conjunction of a third party, and the theorem
 holds there (`Formula.Link.exchange_safe`) as it holds at the world of the examples;
@@ -1517,13 +1546,15 @@ theory with the calls installed (`Modules.Queue.sendAt`).
   an arbitrary decoder the label of an invariant means nothing in particular. It may run a task
   admitted directly that opens one. Such a task is proved directly
   as a known claim and put into the queue by `Send` (`Modules.QueueLink.scheduleExchange`).
-- *Partial correctness only.* The weakest precondition of the calls is the partial one, `pwp`;
-  the claims of total correctness (`ProgramLogic/Knowledge/TotalClaims.lean`) have no library of
-  claims.
+- *Total calls with no call specification.* The total call claims
+  (`ProgramLogic/Formula/TotalCalls.lean`) are the claims of total correctness
+  (`ProgramLogic/Knowledge/TotalClaims.lean`) as a library of claims: a known one gives its total
+  weakest precondition at what is known (`Theory.known_total`), which has no call specification,
+  so a total call claim calls no ambient operation and runs no claim of its own measure.
 
 ## 6. What to expect from the package
 
-**Size.** About 24,000 lines of Lean 4, with no `sorry` and no axiom beyond `propext`,
+**Size.** About 26,000 lines of Lean 4, with no `sorry` and no axiom beyond `propext`,
 `Classical.choice` and `Quot.sound`; the review guide gives the length of every file and
 directory. One command, `scripts/check-all.sh` in `no-step-index/`, builds the package under the
 linters of Iris-Lean and checks this for every declaration of the package; it also checks the
@@ -1534,12 +1565,12 @@ The README lists the main theorems for the reader.
 |---|---|
 | `Prelude/` | facts about Iris-Lean's types that Iris-Lean does not have, in its namespaces. |
 | `Model/` | the logic, the tower, ghost state and invariants, knowledge, and the formula language above the combination. It has no notion of a program. |
-| `ProgramLogic/` | the weakest precondition against a call specification, its adequacy and the closing of a call specification (`WeakestPre/`); the guard, claims, their positions and replacement (`Knowledge/`); and the library of the call claims of the formula language, with the import of a lower level (`Formula/`). It is general in the language. |
-| `Lib/` | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, and the heap. |
+| `ProgramLogic/` | the weakest precondition against a call specification, its adequacy and the closing of a call specification (`WeakestPre/`); the guard, claims, their positions and replacement (`Knowledge/`); and the libraries of the call claims and of the total call claims of the formula language, with the import of a lower level (`Formula/`). It is at the ordinals and in the propositions `iProp B GF` (`IProp.lean`), and general in the language. |
+| `Lib/` | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, Iris-Lean's first-order ghost state, and the heap. |
 | `HeapLang/` | the instance. |
 | `Examples/` | tests, more than a third of the lines. |
 
-`NoStepIndex/Core.lean` imports the 76 modules of the core, in the order of this document; it is
+`NoStepIndex/Core.lean` imports the 83 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
 
 **The separation is checked in the model.** Every directory of `Model/` has a foundation, and
@@ -1550,9 +1581,9 @@ reaches `Model/Knowledge/Knowledge.lean`.
 | Foundation | Directories | Their modules |
 |---|---|---|
 | neither | `Model/Order/`, `Model/Logic/` | 5, which use neither |
-| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/Inv/` | 20, which use ranks alone |
+| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/Inv/` | 22, which use ranks alone |
 | knowledge | `Model/Knowledge/` | 7 use knowledge alone, and the polarities (`Polarity.lean`) neither |
-| both | `Model/Combined/`; the layer above it, `Model/Formula/` | 10, which use both |
+| both | `Model/Combined/`; the layer above it, `Model/Formula/` | 11, which use both |
 
 So the theory of knowledge (plain and guarded validity, generation, consistency, the cut) reaches
 no rank and no program, and the tower, its ghost state, invariants and masked updates reach no
@@ -1566,7 +1597,7 @@ of invariants at its start, no cell under the bound registered and every name en
 `pwp_adequacy`, `ProgramLogic/WeakestPre/Adequacy.lean`). The decoder is chosen after a basic
 update from that premise, so that it may read the ghost names allocated at the start
 (`fupd_soundness_of_holds`). The ownership of a valid base is such a premise under every bound
-(`initial_ownBase`), and HeapLang from the empty heap is the instance (`pwp_adequacy_heap`).
+(`initial_ownBase`), and HeapLang from every initial state is the instance (`pwp_adequacy_heap`).
 Ownership through a component (`Model/Logic/Own.lean`) is in the logic; the tower only says where
 each component fits.
 
@@ -1620,17 +1651,19 @@ files.
   weakest precondition fits under a rank, with its rank (`Fits.lean`).
   `ProgramLogic/Knowledge/TotalClaims.lean`: claims of total correctness, closed by a measure.
 - `Lib/`, the libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
-  the stored masked updates (`Lib/Update.lean`) and the heap (`Lib/Heap/`).
+  the stored masked updates (`Lib/Update.lean`), Iris-Lean's tokens, ghost variables, ghost maps
+  and monotone natural numbers in the base (`Lib/Token.lean`, …), and the heap (`Lib/Heap/`).
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
-  from the empty heap.
+  from every initial state.
 
 **The layer above, to read next** (§5): after `Model/Formula/Syntax.lean`, `Theory.lean`,
 `Code.lean` and `ProgramLogic/Formula/Calls.lean`, the stored updates (`Lib/Update.lean`), the
 connectives and the type codes (`Model/Formula/Connectives.lean`, `Model/Formula/Binders.lean`),
 the fragment of the handles (`Model/Formula/Invariants.lean`), the level above
 (`Model/Formula/Above.lean`, `ProgramLogic/Formula/Import.lean`), one fragment alone and the calls
-as a family of claims (`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsAlone.lean`), and
-replacement: the polarities (`Model/Knowledge/Polarity.lean`), their rules at a family of claims
+as a family of claims (`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsAlone.lean`), sums
+of signatures (`Model/Formula/Sum.lean`), the total calls (`ProgramLogic/Formula/TotalCalls.lean`),
+and replacement: the polarities (`Model/Knowledge/Polarity.lean`), their rules at a family of claims
 (`ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose rules are the position
 table of §5) and at the claims of one fragment (`Model/Formula/Replacement.lean`,
 `ProgramLogic/Formula/Replacement.lean`). Then the worlds,
@@ -1642,7 +1675,7 @@ the modules verified apart, `Examples/ProgramLogic/Modules/`: `Contracts.lean`,
 
 **What the examples are.** Each tests one mechanism, from theorems about lattices in under fifty
 lines to a task queue on a spin lock (`Examples/ProgramLogic/QueueLibrary/`). A closed program ends
-in a theorem of safety or termination from the empty heap (`pwp_adequacy_heap`, `twp_total_heap`),
+in a theorem of safety or termination from every state (`pwp_adequacy_heap`, `twp_total_heap`),
 such as `Basics.HiddenLibrary.main_safe`.
 
 **What you will not find.**
@@ -1681,8 +1714,9 @@ such as `Basics.HiddenLibrary.main_safe`.
   `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Formula.Theory.negative`,
   `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`,
   `Theory.known_inject_cofix`, `Claims.tknown_cofix`, `CallSpec.pwp_close_family`,
-  `fupd_pure_keep` or the open allocation of an invariant (`invAt_alloc_open`), and none moves the
-  code of a handle (`Code.inv`, `Moves.const`).
+  `fupd_pure_keep`, `Theory.known_of_knownRuns`, `Theory.wp_close`, the total call claims
+  (`Theory.known_total`, `Theory.known_of_twp`) or the open allocation of an invariant
+  (`invAt_alloc_open`), and none moves the code of a handle (`Code.inv`, `Moves.const`).
 
 ## 7. Glossary
 
@@ -1702,7 +1736,7 @@ such as `Basics.HiddenLibrary.main_safe`.
 | stratified | an interpretation in which the meaning of every label of rank `r` fits at `succ r` (`Stratified`) |
 | cell | where an invariant is registered, a rank and a name, `(r, i) : IName I`: it holds a label of rank `r`; a word of `Model/Inv/` |
 | name | what a mask and a namespace contain (`Name`, a natural number); a name guards its cells at every rank, and opening a cell takes the enabled token of its name |
-| mask, namespace | a set of names (`NSet Name`): the enabled tokens that a masked update holds; the names where an invariant may be registered. The full mask is `NSet.univ`, under every bound |
+| mask, namespace | a set of names (`NSet Name`): the enabled tokens that a masked update holds; the names where an invariant may be registered. The full mask is `NSet.univ`, written `⊤`, under every bound; an Iris-Lean namespace `N` is the set `↑N` |
 | domain | inside `Model/Inv/`: the set of cells over which world satisfaction holds (`wsat S d`); under the bound `β` it is `below β` |
 | cells | the ghost state of the invariants of one rank: a cell for every name, over the labels of the rank (`Cells`, `Model/Inv/Cells.lean`) |
 | bound, the top | a rank `.rank b` or the top `⊤` (`Bound I`); `below β` is the set of the cells of rank below the bound, every cell under the top. A statement is *under the bound `β`*, as `fupd β d E₁ E₂ P` and `pwp β d J ⊥ E e Φ`; a closed proof is under the top. `RankIn r β`: the bound contains the rank `r`, so invariants of rank `r` are allocated and opened under it; `BoundLe β β'`: what is stated under `β` is used under `β'` |
@@ -1730,7 +1764,7 @@ such as `Basics.HiddenLibrary.main_safe`.
 | closing a call specification | if each call of `J'` takes one step of the weakest precondition against `J` into the weakest precondition against `J' ∪ J`, that weakest precondition is one against `J` (`CallSpec.pwp_close`); the licence of a consistent knowledge is closed in this way |
 | weaken | make the mask larger or the postcondition weaker (`gwp_weaken`, `weakenClo`) |
 | plain weakest precondition | the weakest precondition of a claim at a knowledge, against the ambient specification alone: it runs no claim (`Claims.plain`, `Theory.plainAt`, `Theory.plain`) |
-| weakest precondition of a theory | where the calls are installed, the weakest precondition under the bound of the level at the decoder of a knowledge, against the call specification of the calls (`Theory.wpAt`); at what is known, `Theory.wp` |
+| weakest precondition of a theory | the weakest preconditions under the bound of the level at the decoder of a knowledge (`Theory.gwpAt`, `Theory.twpAt`); where the calls are installed, the one against the call specification of the calls (`Theory.wpAt`); at what is known, `Theory.wp` |
 | fragment | a type of operations of the formula language, with the positions of the children of each (`Fragment`, letter `F`); a library contributes it as a fragment of nodes or of asks |
 | signature, slot | a family of fragments, one at each slot (`Signature`, `Signature.Slot`); a formula world fixes two, the node signature `S` and the ask signature `A` |
 | formula | a label of a formula world: a tree of native leaves, asks and nodes (`Form S A`) |

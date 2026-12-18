@@ -31,6 +31,10 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the
   `Claims.TGenerated`, `Claims.tknown`, `Claims.tknown_total`, `Claims.tknown_intro`,
   `Claims.tknown_cofix`. There is no licence and no ambient `J`. A claim runs the claims below it
   by applying the Lean hypothesis `RunsBelow` (`Knowledge.KnotFactorial.fact_isFactT`).
+- Total call claims (`ProgramLogic/Formula/TotalCalls.lean`): the total claims as a library of
+  claims of the formula layer, beside the calls, valid by the measured validity
+  (`Formula.totalCallsValidity`), run as `twp` (`Formula.Theory.known_total`,
+  `Formula.Theory.known_twp`) and introduced with their measure (`Formula.Theory.known_of_twp`).
 - Users: `fits_twp`, `HasRank.twp` (`ProgramLogic/WeakestPre/Fits.lean`),
   `Claims.AtRank.fits_tvalid` and `Claims.AtRank.fits_tknown`
   (`ProgramLogic/Knowledge/AtRank.lean`), `HeapLang/Total.lean`, the tactics `hl_pure`,
@@ -41,9 +45,10 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the
 
 - `twp` takes no `J`. It has no rule of a call, no monotonicity in the call specification and no
   closing, so a total client cannot be proved against a library's specification.
-- Total claims have no ambient `J` and no licence form. The formula layer is partial only: the
-  call claims of `ProgramLogic/Formula/Calls.lean` run as `pwp` (`Formula.Theory.known_plain`,
-  `Formula.Theory.wp`), and `docs/two-foundations.md` §5, "The limits", says so.
+- Total claims have no ambient `J` and no licence form, and neither have the total call claims
+  of the formula layer: the call claims of `ProgramLogic/Formula/Calls.lean` run as `pwp` against
+  `J` (`Formula.Theory.known_plain`, `Formula.Theory.wp`), the total call claims as `twp` against
+  none (`Formula.Theory.known_total`), and `docs/two-foundations.md` §5, "The limits", says so.
 - Nothing says why `CallSpec.pwp_close` has no total counterpart.
 
 ## What the port needs
@@ -93,7 +98,7 @@ here. `def twp β d J E e Φ := Lattice.lfp (wpStep β d J) (E, e, Φ)`. Rules, 
 measure; the proof is `twp_ind` with `twp_bind`. Its premise is exact (`twp_close_iff`, proved).
 In the proof file:
 ```lean
-theorem CallSpec.twpJ_close {J' J : CallSpec (IProp I B GF) Expr Val}
+theorem CallSpec.twpJ_close {J' J : CallSpec B GF Expr Val}
     (hJ' : ∀ E e Q, J'.spec (twpJConf β d J) E e Q ⊢ twpJ β d J E e Q) :
     twpJ β d (J' ∪ J) E e Φ ⊢ twpJ β d J E e Φ
 ```
@@ -105,13 +110,13 @@ closing is an induction over the client's derivation.
 follows from D2 in 20 lines (`WellFounded.induction`), and a call need not take a step. In the
 proof file:
 ```lean
-noncomputable def CallSpec.below {α : Type _} (tok : α → IProp I B GF) (lt : α → α → Prop)
-    (J' : α → CallSpec (IProp I B GF) Expr Val) (i : α) : CallSpec (IProp I B GF) Expr Val :=
+noncomputable def CallSpec.below {α : Type _} (tok : α → iProp B GF) (lt : α → α → Prop)
+    (J' : α → CallSpec B GF Expr Val) (i : α) : CallSpec B GF Expr Val :=
   CallSpec.family (fun i' => iprop(⌜lt i' i⌝ ∗ tok i')) J'
 
-theorem CallSpec.twpJ_close_wf {α : Type _} {tok : α → IProp I B GF} {lt : α → α → Prop}
-    (hwf : WellFounded lt) {J' : α → CallSpec (IProp I B GF) Expr Val}
-    {J : CallSpec (IProp I B GF) Expr Val}
+theorem CallSpec.twpJ_close_wf {α : Type _} {tok : α → iProp B GF} {lt : α → α → Prop}
+    (hwf : WellFounded lt) {J' : α → CallSpec B GF Expr Val}
+    {J : CallSpec B GF Expr Val}
     (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec (twpJConf β d J) E e Q ⊢
       twpJ β d (CallSpec.below tok lt J' i ∪ J) E e Q) :
     twpJ β d (CallSpec.family tok J' ∪ J) E e Φ ⊢ twpJ β d J E e Φ
@@ -144,7 +149,8 @@ the full mask. `twp_twptp` gains `wpStep_empty` and `fupd_wpPre`, or a rewrite b
 3. Mechanical: `TotalAdequacy.lean`; `HeapLang/Total.lean` (ten uses of `(twp_unfold a).2`,
    which becomes `wpPre_twp_fold`); `HeapLang/Adequacy.lean`; `[J.PreservesFits _]` in
    `WeakestPre/Fits.lean` and `Knowledge/AtRank.lean`; `elimModal_fupd_twp_atomic` at `∅`.
-4. `TotalClaims.lean`: D4, about +55 lines.
+4. `TotalClaims.lean`: D4, about +55 lines; the total call claims
+   (`ProgramLogic/Formula/TotalCalls.lean`) at `∅`.
 5. Examples: `∅` in `HeapLangBasic` and `KnotFactorial`. The `hl_*` tactics keep working.
 6. Documents: `docs/consistent-knowledge.md` §2.2 (the paragraph *Total correctness*), the README,
    `docs/two-foundations.md` (§5, "The limits"; §6, "What you will not find"),
@@ -177,4 +183,5 @@ only. Next, `no_guarded_total_close`.
   - whether D3 sits in the core or in the user layer;
   - whether to keep `twp_weaken` beside `twp_strong_mono`, and `Claims.tknown_intro_run`.
 - *Not designed:* a total `known_le_known`, where the calls of `J` would have to be runs of
-  claims below `c'` in the other family's order. Also total claims in the formula layer.
+  claims below `c'` in the other family's order. Also total call claims against `J` in the
+  formula layer.

@@ -6,9 +6,11 @@ foundations, stratification and consistent knowledge, each a theory of its own i
 where neither imports the other (rule R6 of `scripts/check-layers.py`); they meet in one theorem,
 and the program logic uses both. Above their combination, an open formula language, to which
 libraries add ways of building an assertion and kinds of claims, holds the contracts that
-libraries verified apart share. The program logic is general in the language, and HeapLang is its
-instance. The logic proves safety, and termination with the total weakest precondition; it has no
-fairness and no liveness.
+libraries verified apart share. The model is general in the type of the ranks and in its logic;
+the program logic fixes both, the ranks at the ordinals and the logic at the tower's propositions
+`iProp B GF`, as Iris fixes its step index and `iProp Σ`, and is general in the language, of which
+HeapLang is the instance. The logic proves safety, and termination with the total weakest
+precondition; it has no fairness and no liveness.
 The package is separate from Lantana. It uses Transfinite Iris-Lean, at the revision Lantana pins,
 for its resource algebras, the `BI` interface, the proof mode and the definition of a language,
 and none of its step-indexed models. It has no `sorry` and no axiom beyond `propext`,
@@ -29,14 +31,16 @@ an invariant opens to its body, with no later (`invAt_acc`, `invP_acc`).
 **Invariants, masks and bounds** (§2). Invariants are a library over the tower and its ghost
 state (`Model/Inv/`), as Iris-Lean's are over `IProp GF`: plain definitions in the logic of the
 tower, and one class, `InvIn`, that a world has the ghost state of invariants. An invariant has a
-rank and a name in its namespace. A mask and a namespace are sets of names, and opening an
-invariant takes the enabled token of its name, whatever its rank, so two invariants open at once
-have disjoint namespaces, as in Iris. A statement is under a bound, a rank or the top `⊤`:
+rank and a name in its namespace. A mask and a namespace are sets of names, an Iris-Lean
+namespace `N` is read as the set `↑N` (`Model/Inv/Namespaces.lean`), and opening an invariant
+takes the enabled token of its name, whatever its rank, so two invariants open at once have
+disjoint namespaces, as in Iris. A statement is under a bound, a rank or the top `⊤`:
 `fupd β d E₁ E₂ P`, `pwp β d J ⊥ E e Φ`. The rules of invariants ask that the bound contain the
-rank of the invariant (`RankIn`), which instance search finds and which holds under the top, so a
-closed proof writes no rank. Only what is stored in an invariant names a rank: a masked update
-under the top fits at no rank (`not_fits_fupd_top`), and what is stated under a rank is used under
-every bound that contains it (`fupd_mono_bound`, `gwp_mono_bound`).
+rank of the invariant (`RankIn`), which instance search finds, also for a finite rank under a
+bound that contains `ω` (`RankIn.of_omega`), and which holds under the top, so a closed proof
+writes no rank. Only what is stored in an invariant names a rank: a masked update under the top
+fits at no rank (`not_fits_fupd_top`), and what is stated under a rank is used under every bound
+that contains it (`fupd_mono_bound`, `gwp_mono_bound`).
 
 **Consistent knowledge** says what a proposition means that refers to itself (§3). A *validity* is
 a map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
@@ -62,7 +66,8 @@ an assertion, read by the algebra of its fragment (`Formula.Level.reduce`); an *
 that the knowledge answers (`Formula.Level.eval_ofClaim`). A *theory* has a validity at each slot
 of the asks, and its knowledge is one for all the libraries and consistent
 (`Formula.Theory.known_consistent`), so libraries that do not know each other are installed
-together as they are. The pattern of fragments follows CRIS-lean (see `NOTICE`).
+together as they are, in a sum of their signatures (`Formula.Signature.sum`). The pattern of
+fragments follows CRIS-lean (see `NOTICE`).
 
 **Codes** are the formulas a user writes (§5, "Writing a contract"). A `Formula.Code` is a
 formula, its meaning and the proof that the formula reads as the meaning at every knowledge
@@ -100,8 +105,10 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   bounds (`Bound.lean`), the resource algebra of the cells, the ghost state of invariants, with
   the enabled tokens at the rank zero, and world satisfaction (`WSat.lean`), the masked update
   under a bound, what fits under the bound of a rank, the invariant at a label and at a native
-  label (`Invariants.lean`), a larger bound and another decoder (`FUpdLe.lean`), soundness, and
-  what fits at no rank (`Limits.lean`).
+  label (`Invariants.lean`), a larger bound and another decoder (`FUpdLe.lean`), soundness, what
+  fits at no rank (`Limits.lean`), Iris-Lean's namespaces as sets of names and the tactic
+  `solve_ndisj` (`Namespaces.lean`), and rank inference at the numerals of the ordinals
+  (`Ordinals.lean`).
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
   a well-founded order (`Strata.lean`); the monotone case and a measure; the predicates of a
   knowledge that move along a polarity (`Polarity.lean`).
@@ -109,8 +116,11 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `Model/Formula/`: the formula layer, with no language: formulas over two open signatures and
   their reading at a level (`Syntax.lean`), validities, theories and
   the one knowledge of a theory (`Theory.lean`), the signature and the theory of one fragment
-  alone (`Single.lean`), codes, the connectives and type codes, invariants and the fragment of
-  their handles, replacement at the claims of one fragment, and the level above.
+  alone (`Single.lean`), sums of signatures and the families of their parts (`Sum.lean`), codes,
+  the connectives and type codes, invariants and the fragment of their handles, replacement at the
+  claims of one fragment, and the level above.
+- `ProgramLogic/IProp.lean`: the propositions of the program logic, `iProp B GF`, the tower's at
+  the ordinals, at which `ProgramLogic/`, `Lib/` and `HeapLang/` are stated.
 - `ProgramLogic/WeakestPre/`: the weakest precondition in the tower, over any language, under a
   bound and against a call specification, the rule of a call and the closing of a call
   specification, simulation, a larger bound and another decoder (`Simulation.lean`), linking with
@@ -120,24 +130,30 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   replacement at a family of claims; total claims; claims at a rank, which fit there
   (`AtRank.lean`).
 - `ProgramLogic/Formula/`: the library of the calls, the claims about programs (`Calls.lean`):
-  its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
-  rules; the calls alone, their theory and the calls as a family of claims (`CallsAlone.lean`),
-  replacement at the calls, the import of the call claims of a lower level (`Import.lean`).
+  its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, the
+  weakest preconditions of a theory, its rules, among them the introduction from runs of known
+  claims; the total calls, a library beside it (`TotalCalls.lean`); the calls alone, their theory
+  and the calls as a family of claims (`CallsAlone.lean`), replacement at the calls, the import of
+  the call claims of a lower level (`Import.lean`).
 - `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
-  stored masked updates, a library of claims of the formula layer (`Update.lean`), and
-  `Lib/Heap/`: the heap interface, the algebra of the heap, the heap by ownership of the algebra
-  through a component (`HeapPred.lean`), and in the tower, a component of the base.
+  stored masked updates, a library of claims of the formula layer (`Update.lean`), Iris's
+  first-order ghost state in the base, tokens, ghost variables, ghost maps and monotone natural
+  numbers (`Token.lean`, `GhostVar.lean`, `GhostMap.lean`, `MonoNat.lean`), and `Lib/Heap/`: the
+  algebra of the heap, and the heap in the base, its points-to assertions and their laws
+  (`Heap.lean`).
 - `HeapLang/`: the instance: the state interpretation and the notation `l ↦ v` (`Basic.lean`),
   the laws of the heap and of fork (`Laws.lean`), evaluation contexts by instance search
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy
-  from the empty heap (`Adequacy.lean`); `HeapLang.lean` imports them.
+  from every initial state (`Adequacy.lean`); `HeapLang.lean` imports them.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
   `Examples/Model/`: the limits of a logic with no step index, of the diagonal of a decoder and
   of the floor of a handle, each foundation alone in the model and then both (`Foundations/`),
-  ghost state and families of labels, invariants in the proof mode (`Inv/Tower.lean`), knowledge
-  along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`), the limit rank ω of
-  the ordinals and rank inference, and the formula layer at small worlds: the stored updates and
-  a third party's library of claims beside them (`Formula/`).
+  ghost state and families of labels, the ghost-state libraries of `Lib/` (`Ghost/Libraries.lean`),
+  invariants in the proof mode (`Inv/Tower.lean`) and in namespaces (`Inv/Namespaces.lean`),
+  knowledge along a well-founded order, the naturals as ranks (`Ranks/Naturals.lean`), the limit
+  rank ω of the ordinals and rank inference, and the formula layer at small worlds: levels and
+  theories from sums of signatures (`Formula/Sums.lean`), the stored updates and a third party's
+  library of claims beside them (`Formula/`).
   `Examples/ProgramLogic/`: `Basics/` (HeapLang, a weakest precondition inside an invariant, a
   limit rank, the shape of a back edge right after a return, a higher-order call specification, a
   library the client does not see),
@@ -161,8 +177,8 @@ The gate checks every declaration of the package for axioms (step 6 of "How to c
 theorem states what a part of the package establishes, for a reader who does not read its
 proofs: a law of a foundation, a rule that the clients of a part build on, the point where two
 parts meet, or the witness of a stated limit. For the reader, `scripts/Axioms.lean` counts two
-lists, which that check covers like every other declaration: the 31 closed theorems, the
-statements about executions, and the 74 main theorems below; the gate compares the second list
+lists, which that check covers like every other declaration: the 30 closed theorems, the
+statements about executions, and the 77 main theorems below; the gate compares the second list
 with this section.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
@@ -183,7 +199,7 @@ Ghost state, labels and saved propositions, in `Model/Ghost/`:
 - `savedPred_agree`: two saved predicates under one ghost name are equal.
 
 Invariants and masked updates under a bound, in `Model/Inv/`, and the heap, in
-`Lib/Heap/HeapTower.lean`:
+`Lib/Heap/Heap.lean`:
 
 - `fupd_pure_keep`: a pure fact proved under a masked update from a resource is proved with the
   resource kept, by cases on the fact.
@@ -195,7 +211,9 @@ Invariants and masked updates under a bound, in `Model/Inv/`, and the heap, in
   that fits below b, at every mask, of what fits at b fits at b.
 - `not_fits_fupd_top`: a masked update under the top, to the false proposition, fits at no rank,
   so what is stored in an invariant is stated under a rank.
-- `instHeapG`: the heap of the tower, a component of the base.
+- `heap_update`: the whole points-to assertion of a location writes it, by an update of the heap
+  algebra in the base.
+- `heap_alloc`: an unallocated location is allocated, with its whole points-to assertion.
 
 What is known, at a cut, its characterization, along a well-founded order, in
 `Model/Knowledge/`:
@@ -297,12 +315,15 @@ The formula layer, in `Model/Formula/`, and the stored updates, in `Lib/Update.l
 - `Formula.Theory.storedUpdate_elim`: a known stored update runs at what is known, from its
   initial mask to its final mask.
 
-The library of the calls, in `ProgramLogic/Formula/`:
+The libraries of the calls and of the total calls, in `ProgramLogic/Formula/`:
 
 - `Formula.Theory.known_plain`: a known call claim gives its plain weakest precondition at what is
   known, against the ambient call specification alone.
 - `Formula.Theory.known_wp`: the call claim of a family of codes runs with their meanings as its
   postcondition.
+- `Formula.Theory.Generated.valid_of_fupdLe`: a first step under a bound and decoder that those of
+  a generated knowledge extend, whose calls are calls of the ambient specification or runs of the
+  claims known in the theory, gives the validity of a call claim at that knowledge.
 - `Formula.Theory.withdraw`: a predicate that moves, at what is known, gives itself with the call
   claims run, given bridges at its negative call claims.
 - `Formula.Theory.deposit`: a predicate that moves, with the call claims run, gives itself at
@@ -312,12 +333,14 @@ The library of the calls, in `ProgramLogic/Formula/`:
   calls are installed against a larger one.
 - `Formula.Level.Above.import_known`: a call claim known below gives its known claim above, when
   each ambient call below is a call above or a run of a claim known above.
+- `Formula.Theory.known_total`: a known total call claim gives its total weakest precondition at
+  what is known, by induction on its measure.
 
 The calls and the stored updates in one world, in
 `Examples/ProgramLogic/Formula/Integration.lean`:
 
 - `Formula.Integration.client_safe`: a program proved by claims of the two libraries that mention
-  each other is safe from the empty heap and returns zero.
+  each other is safe from every state and returns zero.
 
 The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/ProgramLogic/Formula/`:
 
@@ -372,9 +395,9 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
    the envelope (`le_env_of_monotone`), the two foundations stay apart in the model, the root
    files import every module, and every file is a module of the form of "Conventions", with its
    module docstring and no line over 100 characters;
-3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
-   the package, in this file and in the four documents of "Where to read" exists (the names of
-   the environment are dumped by `scripts/AllNames.lean`);
+3. the citations (`scripts/check-citations.py`): every declaration, module and path cited in a
+   comment of the package, in this file and in the four documents of "Where to read" exists (the
+   names of the environment are dumped by `scripts/AllNames.lean`);
 4. the review guide lists every file once, after the files it imports, with its length and
    what it is for in at most two sentences (`scripts/check-guide.py`, whose option `--fix`
    rewrites the lengths);
