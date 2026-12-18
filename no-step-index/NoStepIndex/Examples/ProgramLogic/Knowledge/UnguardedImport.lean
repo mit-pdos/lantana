@@ -13,46 +13,49 @@ refutes (`not_unguarded`).
 
 Main statements: `known_of_unguarded`, `not_unguarded`. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.UnguardedImport
-open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Knowledge.Reentrant (callbackSpec)
 
-universe u
+universe u v
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Ce} {d : K → PROP}
+section Unguarded
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,
 with the postcondition `#m`. -/
-abbrev calls (d : K → PROP) (f : Val) : Claims PROP Nm K Exp Val Int where
+abbrev calls (d : Label I B GF U → IProp I B GF) (f : Val) : Claims I B GF U Exp Val Int where
   dec _ := d
   mask _ := ∅
   expr m := hl(v(&f) #m)
   post _ m v := iprop(⌜v = hl_val(#m)⌝)
 
-variable (S) in
+variable (β) in
 /-- The import without the guard: `Claims.valid_of_fupdLe` with the first step against `J₁`,
 the call specification of the weakest precondition after it, whose calls may run the licence of
 `G`. -/
-def Unguarded {C : Type _} (A : Claims PROP Nm K Exp Val C) (J : CallSpec PROP Nm Exp Val) :
-    Prop :=
-  ∀ G c (J₁ : CallSpec PROP Nm Exp Val), J₁ ≤ A.relative J G →
-    wpStep S (A.dec G) J₁ (pwpConf S (A.dec G) J₁ ⊥)
-      (A.mask c, A.expr c, A.post G c) ⊢ A.valid S J G c
+def Unguarded {C : Type _} (A : Claims I B GF U Exp Val C)
+    (J : CallSpec (IProp I B GF) Exp Val) : Prop :=
+  ∀ G c (J₁ : CallSpec (IProp I B GF) Exp Val), J₁ ≤ A.relative J G →
+    wpStep β (A.dec G) J₁ (pwpConf β (A.dec G) J₁ ⊥)
+      (A.mask c, A.expr c, A.post G c) ⊢ A.valid β J G c
 
 /-- Without the guard every claim of the callback is known: the lower weakest precondition is one
 call of the callback, from the claim itself, and the calls of the callback are runs of the
 licence. -/
-theorem known_of_unguarded {f : Val} (h : Unguarded S (calls d f) ∅) (m : Int) :
-    ⊢ (calls d f).known S ∅ m := by
+theorem known_of_unguarded {f : Val} (h : Unguarded β (calls d f) ∅) (m : Int) :
+    ⊢ (calls d f).known β ∅ m := by
   refine Claims.known_cofix fun G _ hG => hG.trans ?_
   refine Entails.trans ?_ (h G m (callbackSpec G f) ?_)
   · refine Entails.trans ?_ pwp_unfold.1
@@ -73,13 +76,15 @@ theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (defaul
       cases Ki <;> cases heq <;> rfl
   cases EctxLanguage.baseStep_of_primStep hstep hsub
 
-/-- The import without the guard is unsound, at every domain and every decoder of every world
+end Unguarded
+
+/-- The import without the guard is unsound, under every bound and at every decoder of every world
 with HeapLang's heap: it would prove a weakest precondition at the full mask of the stuck call
 `#0 #0`, which adequacy refutes (`pwp_adequacy_heap`). -/
 theorem not_unguarded {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u → Type u}
-    [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U] (S : NSet (IName I))
+    [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U] (β : Bound I)
     (d : Label I (HeapBase M) GF U → IProp I (HeapBase M) GF) :
-    ¬Unguarded S (calls d hl_val(#(0 : Int))) ∅ := by
+    ¬Unguarded β (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
     Claims.known_plain.trans (gwp_mask_mono (NSet.subset_univ ∅))

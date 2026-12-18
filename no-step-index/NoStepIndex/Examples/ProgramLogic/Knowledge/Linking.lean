@@ -8,35 +8,40 @@ The claims of `Examples/ProgramLogic/Knowledge/Ambient.lean` about `twice f`, ve
 ambient specification whose calls run the program `f` of a library above, from a token
 (`lower_known`), and taken into the family of claims of that library, whose known claims about
 `f` implement those calls (`upper_twice`, `Claims.known_le_known`; `docs/two-foundations.md` §3).
-A client that needs less takes a consequence (`upper_above`, `Claims.known_consequence`). For
-`f = incr` the result is closed against the empty specification (`twice_closed`), and adequacy
-applies (`twice_safe`). -/
+Both families are known under the same bound and at the same decoder, so the link compares no
+masked updates (`FUpdLe.refl`). A client that needs less takes a consequence (`upper_above`,
+`Claims.known_consequence`). For `f = incr` the result is closed against the empty specification
+(`twice_closed`), and adequacy applies under the top (`twice_safe`). -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Linking
-open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 open Knowledge.Ambient (twice claims incr)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
 
 /-! ## The lower library -/
 
 /-- The specification of the callback `f`, from a token: a call `f #n` at a mask that contains
 `E`, from the token `tok n`, returns `#(n + 1)`. -/
-abbrev callbackSpec (tok : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP Nm Exp Val :=
+abbrev callbackSpec (tok : Int → IProp I B GF) (E : NSet Name) (f : Val) :
+    CallSpec (IProp I B GF) Exp Val :=
   CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
-theorem lower_known (tok : Int → PROP) (f : Val) (n : Int) :
-    tok n ∗ tok (n + 1) ⊢ (claims d E f).known S (callbackSpec tok E f) n :=
+theorem lower_known (tok : Int → IProp I B GF) (f : Val) (n : Int) :
+    tok n ∗ tok (n + 1) ⊢ (claims d E f).known β (callbackSpec tok E f) n :=
   Claims.known_of_plain fun _ _ => Ambient.twice_spec_of tok subset_refl f n
 
 /-! ## The library above -/
@@ -54,7 +59,8 @@ inductive Claim where
 `twice n` about `twice f #n`, with the postcondition `#(n + 2)`; `above n` about `twice f #n` at
 the full mask, with the postcondition "an integer above `n`". The decoder is `d` at every
 knowledge. -/
-abbrev upper (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Val Claim where
+abbrev upper (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
+    Claims I B GF U Exp Val Claim where
   dec _ := d
   mask
     | .call _ => E
@@ -71,9 +77,9 @@ abbrev upper (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Val
 
 /-- Each call of the callback is a run of a known claim above: at the token "the claim `call n`
 is known", a call `f #n` of `callbackSpec` is a run of the claim `call n`. -/
-theorem callback_le (f : Val) (G : Claim → PROP) :
-    callbackSpec (fun n => (upper d E f).known S ∅ (.call n)) E f ≤
-      CallSpec.family ((upper d E f).known S ∅) ((upper d E f).runOne G) ∪ ∅ := by
+theorem callback_le (f : Val) (G : Claim → IProp I B GF) :
+    callbackSpec (fun n => (upper d E f).known β ∅ (.call n)) E f ≤
+      CallSpec.family ((upper d E f).known β ∅) ((upper d E f).runOne G) ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
   rw [Claims.family_runOne_spec]
   iintro ⟨%n, H⟩
@@ -83,14 +89,14 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
 /-- The lower claim is a known claim above (`lower_known` at the token "the claim `call n` is
 known", then `Claims.known_le_known`). -/
 theorem upper_twice (f : Val) (n : Int) :
-    (upper d E f).known S ∅ (.call n) ∗ (upper d E f).known S ∅ (.call (n + 1)) ⊢
-      (upper d E f).known S ∅ (.twice n) :=
-  (lower_known (fun n => (upper d E f).known S ∅ (.call n)) f n).trans <|
+    (upper d E f).known β ∅ (.call n) ∗ (upper d E f).known β ∅ (.call (n + 1)) ⊢
+      (upper d E f).known β ∅ (.twice n) :=
+  (lower_known (fun n => (upper d E f).known β ∅ (.call n)) f n).trans <|
     Claims.known_le_known (c := n) rfl subset_refl
-      (fun _ _ => FUpdLe.refl S d) (fun G _ => callback_le f G) fun _ _ _ => .rfl
+      (fun _ _ => FUpdLe.refl β d) (fun G _ => callback_le f G) fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
-    (upper d E f).known S ∅ (.twice n) ⊢ (upper d E f).known S ∅ (.above n) :=
+    (upper d E f).known β ∅ (.twice n) ⊢ (upper d E f).known β ∅ (.above n) :=
   emp_sep.2.trans <| Claims.known_consequence (R := emp) rfl (NSet.subset_univ _)
     fun _ _ v => by
       iintro ⟨-, %hv⟩
@@ -100,14 +106,14 @@ theorem upper_above (f : Val) (n : Int) :
 
 /-! ## The run -/
 
-theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known S ∅ (.call n) :=
+theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known β ∅ (.call n) :=
   Claims.known_of_plain fun _ _ => Ambient.incr_wp n
 
 theorem twice_closed :
-    ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
+    ⊢ pwp β d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
         (fun v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ 0 < m⌝)) :=
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
-    (upper_twice (S := S) (E := NSet.univ) incr 0).trans <|
+    (upper_twice (β := β) (E := NSet.univ) incr 0).trans <|
       (upper_above incr 0).trans <|
         Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
 
@@ -115,7 +121,7 @@ theorem twice_closed :
 it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/
 theorem twice_safe :
     Adequate hl(v(&(twice incr)) #0) default (fun v => ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) twice_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) twice_closed
 
 end Knowledge.Linking
 end NoStepIndex
