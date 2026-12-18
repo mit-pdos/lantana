@@ -10,7 +10,10 @@ slot a family on the claims and a family on the local claims of its fragment are
 (`restrictLocal`, `extendLocal`), so what is known restricts to what the installed validity knows
 on the local claims (`Theory.restrictLocal_known`, by `Lattice.known_comp`). The calls alone
 (`ProgramLogic/Formula/CallsAlone.lean`) and the stored updates alone
-(`Examples/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
+(`Examples/Model/Formula/UpdateWorld.lean`) are instances. A signature of one fragment is the
+one-part case of the sums of `Model/Formula/Sum.lean`, and the theory of one validity is the
+theory of the family of that validity (`Validities.theory_single`). See
+`docs/two-foundations.md` §5. -/
 
 @[expose] public section
 

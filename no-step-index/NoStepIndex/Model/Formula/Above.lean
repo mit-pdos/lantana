@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Formula.Theory
+public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # A level above a level
@@ -11,9 +11,10 @@ at `G₀`. Then `G₀` fits at `Rank.succ r` (`Level.Above.fitsAll`), and the bo
 `L'` at every knowledge extend those of `L` at `G₀` (`Level.Above.fupdLe`), so a library imports
 what holds below as it is (`ProgramLogic/Formula/Import.lean`). `Level.above` builds such a level
 from algebras at every knowledge that fits at `Rank.succ r`, as what is known in a theory that
-preserves fitting does; `Theory.above` is the level above what a theory knows. The import is
-one-way, and within one rank there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`).
-See `docs/two-foundations.md` §5. -/
+preserves fitting does, and installs each algebra of a family of them (`Level.above_algebraIn`);
+`Theory.above` is the level above what a theory knows. The import is one-way, and within one rank
+there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
+`docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -95,6 +96,13 @@ theorem Level.above_rest_of_not_lt {s : I} (hs : ¬s < Rank.succ r)
 theorem Level.above_above (hr : r < r') : L.Above G₀ (L.above G₀ hG₀ algs) where
   lt := hr
   rest_equiv _ hs x := .of_eq (L.above_rest_of_lt G₀ hG₀ algs hs x)
+
+variable {L G₀ hG₀ algs} in
+/-- The level above from a family of algebras installs each algebra of the family, as the ground
+level does (`Level.ground_algebraIn`). -/
+instance Level.above_algebraIn {F : Fragment.{max u v}} [FragmentIn F S]
+    {alg : Algebra S A B GF r' F} [h : AlgebraOf algs alg] : AlgebraIn (L.above G₀ hG₀ algs) alg :=
+  ⟨h.agrees⟩
 
 end Above
 

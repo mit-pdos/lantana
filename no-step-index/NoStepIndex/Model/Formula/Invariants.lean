@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.Model.Formula.Code
+public import NoStepIndex.Model.Formula.Sum
 public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Invariants of formulas, and the fragment of their handles
@@ -15,8 +16,10 @@ allocated at every knowledge with the reading, or the meaning, as body. A native
 native label of the family, so the handle of a native code is `invP` at the same rank
 (`Code.native_handle`). The fragment `handles` puts the handles into the syntax (`handlesAlgebra`,
 `Handles`): its algebra observes the formula of the child and ignores its meaning, so the code of
-a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. For
-clients: no theorem of the core rests on it. See `docs/two-foundations.md` §5. -/
+a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. The handles
+are installed wherever their algebra is (`Handles.of_algebraIn`), and their library declares the
+algebra (`handles_algebraFor`, `Model/Formula/Sum.lean`). For clients: no theorem of the core
+rests on it. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -106,6 +109,17 @@ class Handles (L : Level S A B GF r) [FragmentIn handles.{max u v} S] : Prop whe
   installed : AlgebraIn L handlesAlgebra
 
 attribute [instance] Handles.installed
+
+/-- The handles are installed where their algebra is: instance search finds them at a level
+built from a family of algebras (`Level.ground_algebraIn`). -/
+instance Handles.of_algebraIn [FragmentIn handles.{max u v} S] {L : Level S A B GF r}
+    [AlgebraIn L handlesAlgebra] : Handles L :=
+  ⟨inferInstance⟩
+
+/-- The library of the handles declares their algebra, at every pair of signatures with the
+ghost state of invariants of their formulas. -/
+instance handles_algebraFor : AlgebraFor handles.{max u v} S A B GF r handlesAlgebra :=
+  ⟨⟩
 
 variable {L : Level S A B GF r} [FragmentIn handles.{max u v} S] [Handles L]
 
