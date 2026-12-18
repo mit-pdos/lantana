@@ -7,8 +7,8 @@ public import NoStepIndex.HeapLang.Lib.TaskQueue
 Clients written once against the interface of a task queue, `[Q : TaskQueue S]`
 (`HeapLang/Lib/TaskQueue.lean`), and closed at two implementations in
 `Examples/TaskQueue/Closed.lean`. A task is a stored program whose claim is known from what it
-owns, the handle of the queue among it, and which may put tasks into the queue, itself among
-them.
+owns; what it owns may include the handle of the queue, so that it may put tasks into the queue,
+itself among them.
 
 Three tasks, each with the known claim of what it owns:
 - the pump `twice S` on the queue `q` runs two tasks of `q` (`twice_known`, by
@@ -24,16 +24,18 @@ cell, each of which increments the cell and puts the other: their claims are kno
 coinduction over the family of both (`known_cofix_map_pure_step`, in the section "To move to the
 interface"); a program puts the first and runs a task (`pairMain_wp`).
 
-A client that puts a task whose claim it knows is stated at what is known
-(`⊢ WP e {{ v, Φ v }}`), where the known claims are the claims of the knowledge: a triple holds
-at every knowledge, of which a known claim need not be one.
+A client that puts a known task is stated at what is known, `⊢ WP e {{ v, Φ v }}`, whose claims
+are the known claims, and closed by `Sig.wp_adequacy`: a triple holds at every knowledge `G`, and
+a known claim is a claim of `G` when `G` is generated (`Sig.known_le`).
 
 ## To move to the interface
 
 `known_cofix_map_pure_step`, the coinduction over a family of call claims by a pure step of each:
 the interface has the rule for one claim (`Sig.known_cofix_pure_step`), and the pair needs the
 claims of its two members at once, since the proof of each puts the other. The goal it is applied
-to: `capture q l b ⊢ known(task (member S b) (pairArg S q l))` for `b : Bool`.
+to: `capture q l b ⊢ known(task (member S b) (pairArg S q l))` for `b : Bool`. The families of
+masks, programs and postconditions are given at the use: Lean does not find a family from its
+instance at one index.
 
 ## Main statements
 `twice_known`, `repeatInc_known`, `through_known`, `application_wp`,

@@ -9,7 +9,8 @@ A queue of values, written against the interface of a lock (`HeapLang/Lib/Lock.l
 lock `L : Lock S`: the queue is a pair `(lk, c)` of a lock `lk` and a cell `c` that holds a
 list, `injl #()` for the empty list and `injr (t, ts)` for `t :: ts` (`listVal`); `push q t` puts
 `t` in front of the list under the lock, and `pop q` takes the first element out, if there is
-one. Iris-Lean has no such library.
+one (so the element taken is the one put last; the specifications say nothing of the order).
+Iris-Lean has no such library.
 
 The elements are a family of codes, `Φ : Val → S.Code`, so that an element may be a stored
 program. The lock protects the code of "the cell holds a list whose elements satisfy `Φ`",
@@ -39,23 +40,23 @@ def listVal : List Val → Val
   | [] => hl_val(injl(#()))
   | t :: ts => hl_val(injr((&t, &(listVal ts))))
 
-variable {S : Sig}
-
 /-- Make a queue: a cell holding the empty list, and a lock. -/
-def newQueue (L : Lock S) : Val :=
+def newQueue (S : Sig) [L : Lock S] : Val :=
   hl_val(λ _, let c := ref(injl(#())); let lk := v(&L.newlock) #(); (lk, c))
 
 /-- Put `t` in front of the list of the queue `q`, under its lock. -/
-def push (L : Lock S) : Val :=
+def push (S : Sig) [L : Lock S] : Val :=
   hl_val(λ q t, v(&L.acquire) (fst(q)); snd(q) ← injr((t, !snd(q))); v(&L.release) (fst(q)))
 
 /-- Take the first element out of the queue `q`, under its lock: `injl #()` if the list is empty,
 `injr t` for its first element `t`. -/
-def pop (L : Lock S) : Val :=
+def pop (S : Sig) [L : Lock S] : Val :=
   hl_val(λ q, v(&L.acquire) (fst(q));
     match !snd(q) with
     | injl(_) => v(&L.release) (fst(q)); injl(#())
     | injr(p) => snd(q) ← snd(p); v(&L.release) (fst(q)); injr(fst(p)))
+
+variable {S : Sig}
 
 section Predicates
 
@@ -84,7 +85,7 @@ variable [L : Lock S] {G : S.Know}
 
 /-- Making a queue gives its handle, for every family of codes of its elements. -/
 theorem newQueue_spec (Φ : Val → S.Code) :
-    {{ True }} hl(v(&(newQueue L)) #()) {{ q, RET q; isQueue Φ q }} := by
+    {{ True }} hl(v(&(newQueue S)) #()) {{ q, RET q; isQueue Φ q }} := by
   wp_start
   iintro %Ψ - HΨ
   wp_rec
@@ -105,7 +106,7 @@ theorem newQueue_spec (Φ : Val → S.Code) :
 /-- Putting an element takes what its code means. -/
 theorem push_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t, (Φ t).Means (P t)]
     (q t : Val) :
-    {{ isQueue Φ q ∗ P t G }} hl(v(&(push L)) v(&q) v(&t)) @ G ; ⊤
+    {{ isQueue Φ q ∗ P t G }} hl(v(&(push S)) v(&q) v(&t)) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isQueue
@@ -129,7 +130,7 @@ theorem push_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t,
 /-- Taking an element gives none, or an element with what its code means. -/
 theorem pop_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t, (Φ t).Means (P t)]
     (q : Val) :
-    {{ isQueue Φ q }} hl(v(&(pop L)) v(&q)) @ G ; ⊤
+    {{ isQueue Φ q }} hl(v(&(pop S)) v(&q)) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ P t G }} := by
   wp_start
   unfold isQueue
@@ -178,7 +179,7 @@ variable [L : Lock S] {G : S.Know}
 
 /-- Putting a task takes its claim. -/
 theorem put_spec (q f a : Val) :
-    {{ isQueue taskCode q ∗ known[G](task f a) }} hl(v(&(push L)) v(&q) v((&f, &a))) @ G ; ⊤
+    {{ isQueue taskCode q ∗ known[G](task f a) }} hl(v(&(push S)) v(&q) v((&f, &a))) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Ψ ⟨#Hq, Ht⟩ HΨ
@@ -192,7 +193,7 @@ theorem put_spec (q f a : Val) :
 
 /-- Taking a task gives none, or a task with its claim. -/
 theorem take_spec (q : Val) :
-    {{ isQueue taskCode q }} hl(v(&(pop L)) v(&q)) @ G ; ⊤
+    {{ isQueue taskCode q }} hl(v(&(pop S)) v(&q)) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨
       ∃ f a : Val, ⌜v = hl_val(injr((&f, &a)))⌝ ∗ known[G](task f a) }} := by
   wp_start
@@ -211,9 +212,9 @@ theorem take_spec (q : Val) :
 /-- The queue on the lock `L`, with the tasks as elements, an instance of the interface of a task
 queue. -/
 @[instance_reducible] def instTaskQueue : TaskQueue S where
-  newQueue := newQueue L
-  put := push L
-  take := pop L
+  newQueue := newQueue S
+  put := push S
+  take := pop S
   isQueue := isQueue taskCode
   isQueue_persistent := isQueue_persistent taskCode
   newQueue_spec := newQueue_spec taskCode

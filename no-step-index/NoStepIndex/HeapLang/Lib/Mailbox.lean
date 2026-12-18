@@ -19,6 +19,10 @@ S.nodes]`, with its algebra installed, `[Mailboxes S.level]`, and declares the a
 `heapSig (extNodes := .single mailboxes)`, has both. The code of the body is the node
 (`mailboxInv`), whose meaning is declared once (`mailboxInv_means`), so `iinv` gives it in the
 words of a user; the handle `isMailbox Φ q` is its invariant, `inv mailboxN (mailboxInv Φ l)`.
+The same body is also a code of the notation,
+`code(l ↦ injl #() ∨ ∃ m : Val, l ↦ injr m ∗ Φ m)`, of the same meaning: the node is not needed
+by the mailbox, it is the example of a library that extends the syntax. A node whose algebra
+mentions its own formula, which no code writes, is tested in `Examples/Sig/Mailbox.lean`.
 
 The specifications are triples at the knowledge `G` at which they take and give what `Φ m`
 means. With the tasks as messages (`TaskQueue.taskCode`), the mailbox is a task queue that keeps

@@ -14,13 +14,14 @@ specifications of the programs as triples. A client is written against the inter
 (`LockedQueue.instTaskQueue`) and the mailbox (`Mailbox.instTaskQueue`).
 
 A task is a stored program: the pair `(f, a)` with the known claim that the call `f a` runs
-(`TaskQueue.task f a`, the claim of Iris's `WP f a {{ _, True }}`). What the task owns is the
-resource from which its claim is known, the handle of the queue that it is put into among it, so
-a task may put tasks, itself among them (by `Sig.known_cofix_pure_step`). A task is put and taken
-with its claim at the knowledge `G` of the weakest precondition, `known[G](task f a)`, so that the
-proof of a claim, at a generated knowledge, puts and runs the claims of that knowledge: the
-specifications of `put` and `take` name `G`. A queue stores a task as the code of a task value
-(`TaskQueue.taskCode`), which means at `G` the pair with the claim of `G`.
+(`TaskQueue.task f a`, the claim of Iris's `WP f a {{ _, True }}`). What a task owns is the
+resource from which its claim is known; the handle of the queue that the task is put into may be
+part of it, so that a task may put tasks, itself among them (by `Sig.known_cofix_pure_step`). A
+task is put and taken with its claim at the knowledge `G` of the weakest precondition,
+`known[G](task f a)`, so that the proof of a claim, at a generated knowledge, puts and runs the
+claims of that knowledge: the specifications of `put` and `take` name `G`. A queue stores a task
+as the code of a task value (`TaskQueue.taskCode`), which means at `G` the pair with the claim of
+`G`.
 
 Running one task, `Q.run q`, running the tasks of a queue for ever, `Q.worker q`, and making a
 queue with its worker in a thread of its own, `Q.start #()`, are programs over the interface,
@@ -143,6 +144,7 @@ theorem start_spec : {{ True }} hl(v(&Q.start) #()) {{ q, RET q; Q.isQueue q }} 
     itrivial
   · wp_pures
     iapply HΦ $$ Hq
+
 end TaskQueue
 
 end HeapLang
