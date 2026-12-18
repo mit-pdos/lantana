@@ -12,11 +12,11 @@ Facts about Iris-Lean's types that Iris-Lean does not have, stated in its namesp
 positive is the image of a natural number (`Pos.ofNat_toNat_sub_one`), the validity, the core, the
 order and the frame-preserving update of a singleton of the finite maps of ghost names
 (`GenMap.singleton_valid_iff`, `GenMap.singleton_update`), the update of the unit to a singleton
-of a unit (`GenMap.unit_update_singleton`), the persistence of a discarded authority of a heap view
-(`HeapView.auth_discard_coreId`), the order of an equality
-(`ORA.ord_of_eq`), a big separating conjunction split by a filter
-(`BigSepL.bigSepL_filter_split`), and an existential introduced under a basic update
-(`bupd_exists_intro_trans`). -/
+of a unit (`GenMap.unit_update_singleton`), a nondeterministic update of a discrete algebra at a
+singleton (`GenMap.singleton_updateP_valid`), the persistence of a discarded authority of a heap
+view (`HeapView.auth_discard_coreId`), the order of an equality (`ORA.ord_of_eq`), a big separating
+conjunction split by a filter (`BigSepL.bigSepL_filter_split`), and an existential introduced under
+a basic update (`bupd_exists_intro_trans`). -/
 
 @[expose] public section
 
@@ -91,6 +91,24 @@ theorem GenMap.unit_update_singleton {ε : β} [IsUnit ε] (γ : Nat) :
       exact h ▸ hz k
   · rw [GenMap.singleton_map_none e]
     exact (unit_left_id (x := z.car k)).symm ▸ hz k
+
+/-- A nondeterministic update of a discrete algebra, at a singleton, against every frame of the
+validity that has no step index. -/
+theorem GenMap.singleton_updateP_valid [Discrete β] {γ : Nat} {a : β} {P : β → Prop}
+    (h : a ~~>: P) (z : GenMap β) (hz : ✓ (GenMap.singleton γ a • z)) :
+    ∃ y, (∃ a', P a' ∧ y = GenMap.singleton γ a') ∧ ✓ (y • z) := by
+  have hγ : ✓ ((GenMap.singleton γ a).car γ • z.car γ) := hz γ
+  rw [GenMap.singleton_map_in] at hγ
+  obtain ⟨a', ha', hv⟩ := UpdateP.discrete.mp h (z.car γ) (by
+    cases e : z.car γ <;> rw [e] at hγ <;> exact hγ)
+  refine ⟨GenMap.singleton γ a', ⟨a', ha', rfl⟩, fun k => ?_⟩
+  change ✓ ((GenMap.singleton γ a').car k • z.car k)
+  by_cases e : k = γ
+  · subst e
+    rw [GenMap.singleton_map_in]
+    cases e' : z.car k <;> rw [e'] at hv <;> exact hv
+  · have hk : ✓ ((GenMap.singleton γ a).car k • z.car k) := hz k
+    rwa [GenMap.singleton_map_none e] at hk ⊢
 
 end GenMap
 

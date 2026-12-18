@@ -85,6 +85,7 @@ theorem ghostVar_split :
 theorem ghostVar_alloc (a : A) : ⊢ (|==> ∃ γ, γ ↪VAR a : iProp B GF) :=
   ownNamed_alloc fun _ => DFracAgree.mk_valid.mpr DFrac.valid_own_one
 
+/-- Two fractions of one variable sum to a valid fraction and agree on its value. -/
 theorem ghostVar_valid_2 :
     (γ ↪VAR{dq₁} a₁) ∗ (γ ↪VAR{dq₂} a₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ a₁ = a₂⌝ : iProp B GF) :=
   ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
@@ -138,6 +139,12 @@ theorem ghostVar_update_halves (b : A) :
 /-- A fraction of a variable is discarded, and becomes persistent. -/
 theorem ghostVar_persist : (γ ↪VAR{dq} a) ⊢ (|==> γ ↪VAR{.discard} a : iProp B GF) :=
   ownNamed_update DFracAgree.persist
+
+/-- A discarded fraction gives back an owned one. -/
+theorem ghostVar_unpersist : (γ ↪VAR{.discard} a) ⊢ (|==> ∃ q, γ ↪VAR{.own q} a : iProp B GF) :=
+  (ownOf_updateV fun z hz => GenMap.singleton_updateP_valid DFracAgree.unpersist z hz).trans <|
+    bupd_mono <| exists_elim fun _ => pure_elim_left fun ⟨_, ⟨q, e⟩, ey⟩ => by
+      subst ey e; exact exists_intro (Ψ := fun q => γ ↪VAR{.own q} a) q
 
 end NoStepIndex
 

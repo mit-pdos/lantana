@@ -111,9 +111,11 @@ instance asFractional_ghostMapElem {ioΦ ioq : InOut} (γ : GName) (k : K) (v : 
   as_fractional := .rfl
   as_fractional_fractional := ghostMapElem_fractional γ k v
 
+/-- The fraction of an element is valid. -/
 theorem ghostMapElem_valid : (γ ↪◯MAP[k]{dq} v) ⊢ (⌜✓ dq⌝ : iProp B GF) :=
   ownNamed_valid.trans <| pure_mono fun h => (HeapView.frag_valid_iff.mp h).1
 
+/-- Two fractions of one element sum to a valid fraction and agree on its value. -/
 theorem ghostMapElem_valid_2 :
     (γ ↪◯MAP[k]{dq₁} v₁) ∗ (γ ↪◯MAP[k]{dq₂} v₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ v₁ = v₂⌝ : iProp B GF) :=
   ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
@@ -167,6 +169,14 @@ theorem ghostMapElem_persist :
     (γ ↪◯MAP[k]{dq} v) ⊢ (|==> γ ↪◯MAP[k]{.discard} v : iProp B GF) :=
   ownNamed_update HeapView.update_frag_discard
 
+/-- A discarded fraction of an element gives back an owned one. -/
+theorem ghostMapElem_unpersist :
+    (γ ↪◯MAP[k]{.discard} v) ⊢ (|==> ∃ q, γ ↪◯MAP[k]{.own q} v : iProp B GF) :=
+  (ownOf_updateV fun z hz =>
+    GenMap.singleton_updateP_valid HeapView.update_frag_acquire z hz).trans <|
+    bupd_mono <| exists_elim fun _ => pure_elim_left fun ⟨_, ⟨q, e⟩, ey⟩ => by
+      subst ey e; exact exists_intro (Ψ := fun q => γ ↪◯MAP[k]{.own q} v) q
+
 /-! ## The authority -/
 
 /-- The authority lives in the base, so it fits at every rank. -/
@@ -199,9 +209,11 @@ instance asFractional_ghostMapAuth {ioΦ ioq : InOut} (γ : GName) (m : H V) (q 
 theorem ghostMap_alloc_empty : ⊢ (|==> ∃ γ, γ ↪●MAP (∅ : H V) : iProp B GF) :=
   ownNamed_alloc fun _ => HeapView.auth_valid_iff.mpr DFrac.valid_own_one
 
+/-- The fraction of the authority is valid. -/
 theorem ghostMapAuth_valid : (γ ↪●MAP{dq} m) ⊢ (⌜✓ dq⌝ : iProp B GF) :=
   ownNamed_valid.trans <| pure_mono HeapView.auth_valid_iff.mp
 
+/-- Two fractions of the authority sum to a valid fraction and agree on the map. -/
 theorem ghostMapAuth_valid_2 :
     (γ ↪●MAP{dq₁} m₁) ∗ (γ ↪●MAP{dq₂} m₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ m₁ = m₂⌝ : iProp B GF) :=
   ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
@@ -218,6 +230,14 @@ theorem ghostMapAuth_agree :
 /-- A fraction of the authority is discarded, and becomes persistent. -/
 theorem ghostMapAuth_persist : (γ ↪●MAP{dq} m) ⊢ (|==> γ ↪●MAP{.discard} m : iProp B GF) :=
   ownNamed_update HeapView.auth_dfrac_discard
+
+/-- A discarded fraction of the authority gives back an owned one. -/
+theorem ghostMapAuth_unpersist :
+    (γ ↪●MAP{.discard} m) ⊢ (|==> ∃ q, γ ↪●MAP{.own q} m : iProp B GF) :=
+  (ownOf_updateV fun z hz =>
+    GenMap.singleton_updateP_valid HeapView.auth_dfrac_acquire z hz).trans <|
+    bupd_mono <| exists_elim fun _ => pure_elim_left fun ⟨_, ⟨q, e⟩, ey⟩ => by
+      subst ey e; exact exists_intro (Ψ := fun q => γ ↪●MAP{.own q} m) q
 
 /-! ## The authority and the elements -/
 
