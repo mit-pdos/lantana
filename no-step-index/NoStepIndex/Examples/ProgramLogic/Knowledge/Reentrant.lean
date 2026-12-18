@@ -14,7 +14,7 @@ contains the callback (`count_spec`); in the family above a call of the callback
 licence, the step of the lower program being the guard (`count_valid`), and coinduction over the
 family knows both (`upper_known`, `four_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Reentrant
@@ -63,8 +63,7 @@ theorem count_spec (tok : Int → PROP) (f : Val) {J : CallSpec PROP Nm Exp Val}
     hl_bind
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
-    isplitl [Htok]
-    · iexact Htok
+    iframe Htok
     isplitr
     · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv

@@ -14,7 +14,7 @@ good indices (`fits_lfp_on`, `fits_gfp_on`). They give the weakest preconditions
 (`ProgramLogic/Ranks/WeakestPre.lean`): the total one is a least fixed point, the partial one a
 greatest. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

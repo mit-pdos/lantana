@@ -14,7 +14,7 @@ operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as cla
 where each part gives the validity of its own claims and coinduction knows them all
 (`Claims.known_cofix_map`, `parity_known`, `nine_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Mutual
@@ -75,8 +75,7 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     hl_pures
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
-    isplitl [Htok]
-    · iexact Htok
+    iframe Htok
     isplitr
     · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
     · iintro %v %hv
@@ -113,19 +112,17 @@ theorem parity_close {J : CallSpec PROP Nm Exp Val} {E' : NSet Nm} {e : Exp} {Φ
       obtain ⟨rfl, -, -⟩ := he
       iapply wpStep_mono_callSpec (CallSpec.empty_le J)
       iapply even_spec _ odd (CallSpec.le_trans CallSpec.le_union_right CallSpec.le_union_left)
-      isplitl [Htok]
-      · iexact Htok
-      · iapply HQ
-        ipureintro; rfl)
+      iframe Htok
+      iapply HQ
+      ipureintro; rfl)
     (fun _ _ _ => by
       iintro ⟨%n, Htok, %he, HQ⟩
       obtain ⟨rfl, -, -⟩ := he
       iapply wpStep_mono_callSpec (CallSpec.empty_le _)
       iapply odd_spec _ even (CallSpec.le_trans CallSpec.le_union_left CallSpec.le_union_left)
-      isplitl [Htok]
-      · iexact Htok
-      · iapply HQ
-        ipureintro; rfl)
+      iframe Htok
+      iapply HQ
+      ipureintro; rfl)
 
 theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
     (fun v => iprop(⌜v = hl_val(#true)⌝)) := by
@@ -182,14 +179,12 @@ theorem partSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP)
   rw [Claims.licence_spec]
   iintro ⟨%n, HG, %h, HQ⟩
   iexists ι n
-  isplitl [HG]
-  · iexact HG
+  iframe HG
   isplitr
   · ipureintro; exact ⟨(he n).trans h.1, empty_subset, h.2.2⟩
   · iintro %v Hv
     rw [hp n v]
-    iapply HQ
-    iexact Hv
+    iapply HQ $$ Hv
 
 theorem even_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.odd (n - 1)) ⊢ (parity d).valid S J G (.even n) :=

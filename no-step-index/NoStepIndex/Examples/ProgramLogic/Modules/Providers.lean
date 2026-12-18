@@ -38,11 +38,9 @@ theorem twiceBody_wp (poll : Poll (plain S d J) H run) (q : Val) :
   iapply pwp_seq
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
-  · iapply poll.poll q
-    iexact Hq
+  · iapply poll.poll q $$ Hq
   iintro %v -
-  iapply poll.poll q
-  iexact Hq
+  iapply poll.poll q $$ Hq
 
 theorem registerPump (r : Registration H T put run) : Pump H T run where
   ready q := by
@@ -73,8 +71,7 @@ theorem repeatIncBody_wp (send : Send (plain S d J) H T put) (q : Val) (l : Loc)
   iintro Hl
   hl_pures
   iapply send.send q (repeatInc put) (counterArg q l)
-  isplitl []
-  · iexact Hq
+  iframe Hq
   isplitl [Hl]
   · iapply repost
     isplitl []
@@ -103,8 +100,7 @@ theorem throughBody_wp (call : Call (plain S d J) T) (l : Loc) (f a : Val) :
   hl_bind
   iapply gwp_load $$ Hl
   iintro -
-  iapply call.call f a
-  iexact Ht
+  iapply call.call f a $$ Ht
 
 theorem registerAdapter (r : Registration H T put run) : Adapter T where
   wrap l f a := by

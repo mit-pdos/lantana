@@ -77,8 +77,7 @@ theorem read :
   imod invP_acc (P := body U l) sub sub $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
-  imod Hclose $$ [Hx]
-  · iexact Hx
+  imod Hclose $$ Hx
   imodintro
   ipureintro
   rfl

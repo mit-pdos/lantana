@@ -25,7 +25,7 @@ invariants (`docs/two-foundations.md` §2).
 `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`,
 `WithNative.storable_extend_iff` -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI

@@ -78,16 +78,14 @@ theorem body_wp {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PR
     iintro Hl
     hl_pures
     iapply send.send q _ (arg put q l)
-    isplitl []
-    · iexact Hq
+    iframe Hq
     isplitl [Hl]
     · iapply other
       isplitl []
       · iexact Hq
       iexists n + 1
-      isplitr
-      · ipureintro; simp only [Bool.cond_true, Bool.cond_false] at hn ⊢; omega
-      · iexact Hl
+      iframe Hl
+      ipureintro; simp only [Bool.cond_true, Bool.cond_false] at hn ⊢; omega
     · itrivial
 
 /-- The two members registered together over `Bool`: each is a task from what it owns. -/
@@ -124,19 +122,16 @@ theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => 
   hl_pures
   iapply pwp_seq
   iapply (send Formula.World.theory).send q (member put true) (arg put q l)
-  isplitl []
-  · iexact Hq
+  iframe Hq
   isplitl [Hl]
   · iapply register_pair (groupRegistration Formula.World.theory) q l true
     isplitl []
     · iexact Hq
     iexists 0
-    isplitr
-    · ipureintro; rfl
-    · iexact Hl
+    iframe Hl
+    ipureintro; rfl
   · hl_pures
-    iapply (poll Formula.World.theory).poll q
-    iexact Hq
+    iapply (poll Formula.World.theory).poll q $$ Hq
 
 /-- From the empty heap no thread of the program is ever stuck (`pwp_adequacy_heap`). -/
 theorem main_safe : Adequate main default fun _ => True :=

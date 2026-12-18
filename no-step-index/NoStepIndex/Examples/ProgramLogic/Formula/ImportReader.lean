@@ -118,8 +118,7 @@ theorem readerCellInv_wp (l : Loc) : readerCellInv l ⊢ wp1 hl((!#l) #()) ok :=
     · iexact Hv
   imodintro
   rw [← (theory1 ∅).wp_eq_pwp_domain full_above]
-  iapply (above ∅).known_wp (theory1 ∅) full _ fun v => Code.pure (Answer v)
-  iexact Hv
+  iapply (above ∅).known_wp (theory1 ∅) full _ (fun v => Code.pure (Answer v)) $$ Hv
 
 theorem cellInv_alloc_above (l : Loc) :
     body U l ⊢
@@ -144,18 +143,14 @@ theorem main_wp : ⊢ wp1 main ok := by
   iapply gwp_alloc
   iintro %l' Hl'
   hl_pures
-  imod cellInv_alloc_above l $$ [Hl] with #H
-  · iexact Hl
+  imod cellInv_alloc_above l $$ Hl with #H
   have provider : cellInv U l ⊢ wp full hl(v(&hl_val(λ _, !#l)) #()) ok :=
     PrivateReader.read (level.interp World.known) l
   imod readerCellInv_alloc l' hl_val(λ _, !#l) $$ [Hl'] with #Hr
-  · isplitl [Hl']
-    · iexact Hl'
-    · imodintro
-      iapply provider
-      iexact H
-  iapply readerCellInv_wp
-  iexact Hr
+  · iframe Hl'
+    imodintro
+    iapply provider $$ H
+  iapply readerCellInv_wp $$ Hr
 
 /-- From the empty heap no thread gets stuck, and the main thread returns `#42`. -/
 theorem main_safe : Adequate main default Answer :=

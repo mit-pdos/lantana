@@ -174,8 +174,7 @@ theorem returned_known (f : Val) :
   hl_bind
   iapply pwp_of_callClaim_wand (p := fun _ => Code.pure True) subset_refl rfl
   isplitl [Hf]
-  · iapply hG.known_le
-    iexact Hf
+  · iapply hG.known_le $$ Hf
   iintro %v -
   hl_pures
   hl_value
@@ -189,14 +188,12 @@ theorem decorated_known (f : Val) :
   iintro H
   hl_pures
   hl_value
-  iapply (returned_known f).trans (hG.known_le _)
-  iexact H
+  iapply (returned_known f).trans (hG.known_le _) $$ H
 
 theorem contract_decorate : ⊢ contract decorate World.known := by
   imodintro
   iintro %f Hf
-  iapply decorated_known f
-  iexact Hf
+  iapply decorated_known f $$ Hf
 
 /-- A client with a provider of its input runs `decorate` on it, the returned function included:
 only the local proof of the provider is needed, no bridge. -/
@@ -206,8 +203,7 @@ theorem decorate_client (f : Val) (R : WProp) (provider : R ⊢ World.known (inp
   iintro HR
   ihave #Hapi := api
   iapply Hapi $$ %f
-  iapply provider
-  iexact HR
+  iapply provider $$ HR
 
 end Formula.Decorator
 end NoStepIndex

@@ -85,9 +85,7 @@ example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp I TBas
   imod tok_update true $$ H' with H'
   imodintro
   iexists γ, γ'
-  isplitl [H]
-  · iexact H
-  · iexact H'
+  iframe H H'
 
 /-- A counter and a flag may have the same ghost name: they are in different components. Two
 counters may not. -/
@@ -95,9 +93,7 @@ example (γ : GName) :
     (tok γ (1 : Nat) ∗ tok γ true ∗ tok γ (2 : Nat) : IProp I TBase GF) ⊢ False := by
   iintro ⟨H, -, H'⟩
   iapply tok_exclusive
-  isplitl [H]
-  · iexact H
-  · iexact H'
+  iframe H H'
 
 end
 

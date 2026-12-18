@@ -14,7 +14,7 @@ is invalid. A frame compatible with a pending token is compatible with a shot on
 token may be shot (`pending_shot`). In a world whose base is the cell, the token pending or shot
 (`tokState`) is shot by a basic update (`tokState_shot`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
@@ -85,7 +85,7 @@ abbrev tokState : IProp I OneShot GF := iprop(ownBase pending ∨ ownBase shot)
 
 theorem tokState_shot : (tokState : IProp I OneShot GF) ⊢ |==> ownBase shot := by
   iintro (Hp | #Hs)
-  · iapply ownOf_update pending_shot; iexact Hp
+  · iapply ownOf_update pending_shot $$ Hp
   · imodintro; iexact Hs
 
 end Token

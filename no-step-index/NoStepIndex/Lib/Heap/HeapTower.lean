@@ -116,9 +116,7 @@ theorem ownBaseIn_frags (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
         (Φ := fun _ l => iprop(∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v))).2
     iintro H
     iexists v
-    isplitr
-    · ipureintro; exact hv
-    · iexact H
+    iframe %hv H
 
 theorem ownBaseIn_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBaseIn (HeapCam.auth σ • HeapCam.frags σ ls) : IProp I B GF) ⊢
@@ -167,9 +165,7 @@ theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
   icases BigSepL.bigSepL_singleton.1 $$ Hls with ⟨%v', %hv', Hl⟩
   rw [hσ] at hv'
   cases hv'
-  isplitl [HSI]
-  · iexact HSI
-  · iexact Hl
+  iframe HSI Hl
 
 end InitProd
 

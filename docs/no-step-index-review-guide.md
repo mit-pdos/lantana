@@ -43,9 +43,9 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13811 |
-| the examples | 76 | 10371 |
-| marked ★ | 29 | 6080 |
+| the core | 82 | 13801 |
+| the examples | 76 | 10167 |
+| marked ★ | 29 | 6053 |
 
 ## How to check
 
@@ -137,16 +137,16 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Labels.lean` | 212 | ★ How a rank stores propositions, also about its own ghost state: by labels of a family the client chooses (`LabelAt`), read by an interpretation given after the tower is built, stratified when each meaning fits one rank up (`Stratified`). An interpretation that reads native labels stores all that fits (`storable_of_fits`), so native storage is a capability of a family. |
 | `Saved.lean` | 164 | ★ Saved propositions and predicates, the first library that stores propositions, with no invariant: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update and agreement is equality, with no later (`savedProp_agree`), and one of a rank does not fit at it (`not_fits_savedProp`). |
 
-### `Model/InvTower/` (4 files, 737 lines)
+### `Model/InvTower/` (4 files, 744 lines)
 
 *ranks.* The model of the registry in the tower, what fits over the names below a rank, and
 invariants in the form a client writes.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Registry.lean` | 322 | The model of the registry in the tower, through which invariants and the program logic apply there: the cells at each rank over its labels, a component of the ghost state (`InvIn`, `instRegistry`). A name admits only the labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
+| `Registry.lean` | 325 | The model of the registry in the tower, through which invariants and the program logic apply there: the cells at each rank over its labels, a component of the ghost state (`InvIn`, `instRegistry`). A name admits only the labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
 | `Below.lean` | 135 | ★ What lets a masked update, and later a weakest precondition, be stored at a rank: over the names below the rank, world satisfaction at a decoder that fits below it and masked updates fit there (`below`, `fits_wsat`, `fits_fupd`). Rank inference extends to these updates (`HasRank.fupd`). |
-| `Invariants.lean` | 215 | ★ The invariants a client writes in the tower: the invariant at a label of a rank (`invAt`), allocated and opened with no later at every family of labels and interpretation, and its native form at a body whose rank is inferred (`invP`). A handle does not fit at the rank of its label (`not_fits_invAt`), so the proof of a proposition stored at a rank cannot assume the handle that stores it. |
+| `Invariants.lean` | 219 | ★ The invariants a client writes in the tower: the invariant at a label of a rank (`invAt`), allocated and opened with no later at every family of labels and interpretation, and its native form at a body whose rank is inferred (`invP`). A handle does not fit at the rank of its label (`not_fits_invAt`), so the proof of a proposition stored at a rank cannot assume the handle that stores it. |
 | `FUpdLe.lean` | 65 | How a proof in the tower is carried to the names below a larger rank, or to an interpretation changed above a rank: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`, `fupdLe_below_dec`). The weakest precondition in the tower and the level above use it (`ProgramLogic/Ranks/WeakestPre.lean`, `Model/Formula/Above.lean`). |
 
 ### `Model/Knowledge/` (8 files, 781 lines)
@@ -230,7 +230,7 @@ one foundation.
 |---|---|---|
 | `WeakestPre.lean` | 179 | What lets a weakest precondition be stored in an invariant: over the names below a rank, against a call specification that preserves fitting there (`CallSpec.PreservesFits`), the weakest precondition at the empty hypothesis fits at the rank (`fits_pwp`). Rank inference ranks one by its domain, program parameters and postcondition. |
 
-### `ProgramLogic/Knowledge/` (4 files, 678 lines)
+### `ProgramLogic/Knowledge/` (4 files, 668 lines)
 
 *knowledge.* Claims about stored programs (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement"), and claims of total
@@ -238,7 +238,7 @@ correctness.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Claims.lean` | 389 | ★ How a stored program that opens the invariant holding it is specified with no step index: claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim is a weakest precondition against the ambient call specification alone (`Claims.known_plain`). |
+| `Claims.lean` | 379 | ★ How a stored program that opens the invariant holding it is specified with no step index: claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim is a weakest precondition against the ambient call specification alone (`Claims.known_plain`). |
 | `Positions.lean` | 91 | The rules a client uses for a known claim by its position, alone, left of a wand or on both sides of one, through the plain weakest precondition (`Claims.plain`). None assumes the bridge back to the known claim, which fails in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`). |
 | `Replacement.lean` | 98 | Replacement at a family of claims, by which a proof exchanges what is known and the plain weakest preconditions inside a proposition: a predicate that moves along a polarity goes from one to the other and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
 | `TotalClaims.lean` | 100 | Claims of total correctness, where a well-founded order on the claims takes the place of the guard: a claim runs only the claims below it (`Claims.RunsBelow`), and the measured validity closes them (`Model/Knowledge/Measure.lean`). A known claim is a total weakest precondition (`Claims.tknown_total`). |
@@ -252,7 +252,7 @@ foundation.
 |---|---|---|
 | `AtRank.lean` | 105 | ★ Where claims meet the tower, so that a claim is stored at the rank whose invariants it opens: for claims at a rank bound (`Claims.AtRank`), against a call specification that preserves fitting, the validity preserves fitting and what is known fits at the bound (`Claims.AtRank.fits_known`). |
 
-### `ProgramLogic/Formula/` (4 files, 826 lines)
+### `ProgramLogic/Formula/` (4 files, 823 lines)
 
 *combined.* The library of the calls, the claims about programs, over the formula layer of
 `Model/Formula/`: its validity is that of the claims of `ProgramLogic/Knowledge/` frozen at a
@@ -263,7 +263,7 @@ knowledge, and a known call runs by the consistency of the call part of what is 
 | `Calls.lean` | 429 | ★ The claims about programs as a library of the formula layer, so that a stored contract may mention them: the calls, whose validity freezes the call claims at a knowledge (`callsValidity`), with the weakest precondition of a theory (`Theory.wp`). The call part of what is known is consistent (`Theory.callsClaims_consistent`), so a known call claim runs as its plain weakest precondition (`Theory.known_plain`). |
 | `CallsAlone.lean` | 100 | The theory of the calls alone (`callsTheory`), that of the formula world of the examples, where the calls are a family of claims of `ProgramLogic/Knowledge/` that knows what the theory knows (`callsView`, `callsView_known`). So a library written over a family of claims runs on the calls alone. |
 | `Replacement.lean` | 131 | Replacement at the call claims of a theory, as at a family of claims: a predicate that moves along a polarity is withdrawn from what is known to what is known with each call claim replaced by its plain weakest precondition (`Theory.plainKnown`, `Theory.withdraw`), and deposited back (`Theory.deposit`). Each asks a bridge at the call claims of one sign. |
-| `Import.lean` | 166 | How a library verified at a lower rank is used above: a call claim of the lower level is promoted to the level above, where it reads as below and runs (`Level.promoteCall`). With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
+| `Import.lean` | 163 | How a library verified at a lower rank is used above: a call claim of the lower level is promoted to the level above, where it reads as below and runs (`Level.promoteCall`). With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
 
 ## 4. The libraries
 
@@ -279,7 +279,7 @@ the formula layer, and the heap, which HeapLang and the examples use.
 |---|---|---|
 | `Update.lean` | 155 | A second library of claims beside the calls, with no language, for a masked update stored for later: a stored update is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). A known one runs at what is known (`Theory.storedUpdate_elim`), and not at every generated knowledge (`Examples/Model/Formula/UpdateLimit.lean`). |
 
-### `Lib/Heap/` (4 files, 510 lines)
+### `Lib/Heap/` (4 files, 506 lines)
 
 *ranks*; `Heap.lean`, `HeapCam.lean` and `HeapPred.lean` use neither foundation. The heap, ghost
 state behind an interface as the registry is, modelled by an algebra on Iris-Lean's `Auth` and,
@@ -290,7 +290,7 @@ in the tower, in the base.
 | `Heap.lean` | 118 | The heap interface that HeapLang's program logic is stated against, over any logic with a basic update (`HeapG`), so that its rules hold in every model of it. Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
 | `HeapCam.lean` | 170 | The algebra that models the heap interface, on Iris-Lean's authoritative algebra: at every location an authority and fractional points-to fragments of an agreed value (`HeapCam`). A fragment agrees with the authority, and only the whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
 | `HeapPred.lean` | 44 | The heap interface modelled by ownership, in the predicates on any resource algebra with the heap algebra as a component (`HeapG.ofComponent`). The tower and the flat world of the examples take it at their bases. |
-| `HeapTower.lean` | 178 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
+| `HeapTower.lean` | 174 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
 
 ## 5. HeapLang, and the root of the core
 
@@ -337,29 +337,29 @@ The naturals as ranks, the limit rank ω of the ordinals, and rank inference in 
 | `Omega.lean` | 37 | The facts at the limit rank ω that the examples use: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), a rank that instance search cannot find. |
 | `RankInference.lean` | 282 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
-### `Examples/Model/Ghost/` (4 files, 616 lines)
+### `Examples/Model/Ghost/` (4 files, 591 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 229 | Worlds as products of components found by instance search, so that a library never chooses the world: two or three libraries of ghost state (`Ghost.Worlds.TwoGF`), or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy, the last at a decoder chosen after a basic update. |
-| `BaseNames.lean` | 107 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
-| `Saved.lean` | 183 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mutableProp_update`). |
+| `Worlds.lean` | 216 | Worlds as products of components found by instance search, so that a library never chooses the world: two or three libraries of ghost state (`Ghost.Worlds.TwoGF`), or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy, the last at a decoder chosen after a basic update. |
+| `BaseNames.lean` | 103 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
+| `Saved.lean` | 175 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mutableProp_update`). |
 | `OneShot.lean` | 97 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
 
-### `Examples/Model/Inv/` (3 files, 347 lines)
+### `Examples/Model/Inv/` (3 files, 339 lines)
 
 Invariants over any registry and in the tower, in the proof mode, and the registry on a flat world.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Opening.lean` | 54 | Invariants over any registry in the proof mode: one opened, its body used and closed again, and two nested ones, the inner handle kept in the outer body and opened while the outer one is open. |
-| `Tower.lean` | 166 | Invariants of the tower in the proof mode, with the ranks found by instance search: nested ones, also across ω, and a masked update stored in an invariant and run below a higher rank. |
+| `Opening.lean` | 51 | Invariants over any registry in the proof mode: one opened, its body used and closed again, and two nested ones, the inner handle kept in the outer body and opened while the outer one is open. |
+| `Tower.lean` | 161 | Invariants of the tower in the proof mode, with the ranks found by instance search: nested ones, also across ω, and a masked update stored in an invariant and run below a higher rank. |
 | `Flat.lean` | 127 | A second model of the registry, with no rank, to show that knowledge needs none: a flat world, a base beside the cells over labels of a type given beforehand (`Inv.Flat.instRegistry`), the case of Iris's world satisfaction. No decoder reads every proposition of its own world (`Examples/Model/Limits/FlatDecoder.lean`), the limit that stratification removes. |
 
-### `Examples/Model/Limits/` (4 files, 307 lines)
+### `Examples/Model/Limits/` (4 files, 306 lines)
 
 The witnesses of the limits that justify the design: what a logic without step-indexing cannot
 have, what a decoder fixed in advance cannot read, and the floor of a handle at the rank of its
@@ -370,9 +370,9 @@ label.
 | `NegativeFixpoint.lean` | 48 | A limit: no proposition is equivalent to the persistent statement that it entails falsity (`Limits.NegativeFixpoint.no_negative_fixpoint`). So a specification that refers to itself negatively, as a lock holding a program that acquires it, has no solution in general, and the core solves no such equation. |
 | `WorldUpdate.lean` | 108 | A limit: an update relative to a world is neither monotone nor antitone in the world (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`). So an invariant that stores a program is an equation of mixed variance, and knowledge assumes no law of the validity. |
 | `FlatDecoder.lean` | 90 | A limit on the flat world: a decoder fixed in advance reads every proposition that does not depend on the cells, but none reads every proposition of its own world (`Limits.FlatDecoder.ne_diagonal`). Stratification removes this limit. |
-| `FloorHandle.lean` | 61 | A limit: the floor at a rank of the handle of an invariant at a label of that rank is false (`Limits.FloorHandle.floor_invAt`). So native storage, with or without the floor, holds no body that owns a handle of its own rank. |
+| `FloorHandle.lean` | 60 | A limit: the floor at a rank of the handle of an invariant at a label of that rank is false (`Limits.FloorHandle.floor_invAt`). So native storage, with or without the floor, holds no body that owns a handle of its own rank. |
 
-### `Examples/Model/Foundations/` (3 files, 432 lines)
+### `Examples/Model/Foundations/` (3 files, 421 lines)
 
 The foundations in the model, with no program: each alone, then both.
 
@@ -380,7 +380,7 @@ The foundations in the model, with no program: each alone, then both.
 |---|---|---|
 | `Storage.lean` | 125 | ★ Stratification alone, at three families of labels: with native labels only a rank stores what fits, a label may speak of its own cell, and with no label nothing is stored (`Foundations.Storage.not_storable_emptyInterp`). Native storage is a capability of a family. |
 | `TwoClaims.lean` | 50 | ★ Knowledge alone, on the lattice of sets of two claims: the claim valid everywhere is known and the one that refers to itself negatively is not (`Foundations.TwoClaims.second_not_known`). No knowledge is an exact solution, yet what is known exists. |
-| `StoredUpdate.lean` | 257 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
+| `StoredUpdate.lean` | 246 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
 
 ### `Examples/Model/Knowledge/` (1 file, 47 lines)
 
@@ -404,7 +404,7 @@ updates, the library beside them, and a limit of rewriting.
 | `ThirdParty.lean` | 149 | The third party's library beside the stored updates: at that world the claims of the two libraries nest both ways, and a lemma over every theory with the stored updates holds there and at the stored updates alone (`Formula.ThirdParty.storedUpdate_seq`). |
 | `NoRewriteUnderHandle.lean` | 103 | A limit: two formulas that read alike at every knowledge have distinct registry tags (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). So a child under a handle is not rewritten by its meaning, and allocating a handle owes the meaning of its child. |
 
-### `Examples/ProgramLogic/Basics/` (6 files, 873 lines)
+### `Examples/ProgramLogic/Basics/` (6 files, 848 lines)
 
 The weakest precondition on small programs, HeapLang's and one rule over any language, ranks
 on programs, a call specification of a higher-order operation, and a library linked with a client
@@ -412,42 +412,42 @@ that does not see it.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `HeapLangBasic.lean` | 216 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
-| `Nested.lean` | 87 | Ranks on programs: a weakest precondition stored in an invariant and used below a higher rank, over any language. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
-| `OrdinalHeap.lean` | 131 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
+| `HeapLangBasic.lean` | 208 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
+| `Nested.lean` | 86 | Ranks on programs: a weakest precondition stored in an invariant and used below a higher rank, over any language. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
+| `OrdinalHeap.lean` | 125 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
 | `BackEdge.lean` | 57 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`Basics.BackEdge.loop_pwp`). The conditional lemma shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
-| `HigherOrder.lean` | 184 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Basics.HigherOrder.client_safe`). |
-| `HiddenLibrary.lean` | 198 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Basics.HiddenLibrary.main_safe`). |
+| `HigherOrder.lean` | 178 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Basics.HigherOrder.client_safe`). |
+| `HiddenLibrary.lean` | 194 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Basics.HiddenLibrary.main_safe`). |
 
-### `Examples/ProgramLogic/Foundations/` (4 files, 524 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 514 lines)
 
 One callback that stores itself, proved once against an interface and closed on each foundation.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Callback.lean` | 190 | ★ Knowledge alone: a callback that stores itself in a cell and runs the previous occupant is a task by coinduction for one claim (`Foundations.Callback.Layout.Realizes.exchange_isTask`). The interface asks the decoder to read a cell as its body at the generated knowledges only. |
+| `Callback.lean` | 181 | ★ Knowledge alone: a callback that stores itself in a cell and runs the previous occupant is a task by coinduction for one claim (`Foundations.Callback.Layout.Realizes.exchange_isTask`). The interface asks the decoder to read a cell as its body at the generated knowledges only. |
 | `CallbackFlat.lean` | 68 | ★ The callback on the flat world, with no rank: the decoder at a knowledge is the body of the cell, so the interface holds by definition. No equation between propositions is solved, and the program is safe (`Foundations.CallbackFlat.demo_safe`). |
-| `CallbackTower.lean` | 186 | ★ The callback on the tower: its decoder reads the knowledge itself and fits below the bound at a knowledge that fits, and the program is safe (`Foundations.CallbackTower.demo_safe`). Native labels let a client keep a private proposition beside a task one rank up. |
+| `CallbackTower.lean` | 185 | ★ The callback on the tower: its decoder reads the knowledge itself and fits below the bound at a knowledge that fits, and the program is safe (`Foundations.CallbackTower.demo_safe`). Native labels let a client keep a private proposition beside a task one rank up. |
 | `CallbackDecoder.lean` | 80 | ★ At rank 0, an interpretation that floors the knowledge at the rank above each label is stratified at every knowledge and knows the same tasks as the tower (`Foundations.CallbackDecoder.same_tasks`). Above rank 0 the floors need not disappear. |
 
-### `Examples/ProgramLogic/Knowledge/` (9 files, 1628 lines)
+### `Examples/ProgramLogic/Knowledge/` (9 files, 1587 lines)
 
 Claims about stored programs on HeapLang, with no formula language: stored tasks, an ambient
 call specification, and the ways to link parts verified apart.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `StoredTask.lean` | 341 | Claims at a rank of the tower on HeapLang, with the cells as the only labels: a task is a known claim and fits one rank up. Landin's knot and a task that stores itself are tasks, safe from the empty heap (`Knowledge.StoredTask.main_safe`). |
-| `KnotFactorial.lean` | 360 | Claims with an argument and a result: Landin's knot computes the factorial by the guard, with no induction (`Knowledge.KnotFactorial.main_safe`). Total claims ordered by the argument give termination (`Knowledge.KnotFactorial.main_total`). |
+| `StoredTask.lean` | 326 | Claims at a rank of the tower on HeapLang, with the cells as the only labels: a task is a known claim and fits one rank up. Landin's knot and a task that stores itself are tasks, safe from the empty heap (`Knowledge.StoredTask.main_safe`). |
+| `KnotFactorial.lean` | 343 | Claims with an argument and a result: Landin's knot computes the factorial by the guard, with no induction (`Knowledge.KnotFactorial.main_safe`). Total claims ordered by the argument give termination (`Knowledge.KnotFactorial.main_total`). |
 | `Replacement.lean` | 52 | The rules of one claim by its position, as cases of replacement, in three examples at any family of claims. A negative position is deposited with no bridge, and a wand between two claims with a bridge at its output only. |
-| `Ambient.lean` | 155 | Claims against an ambient call specification: those of a stored program that calls an operation the knowledge does not implement are known from an ordinary weakest precondition. Implementing the operation closes the specification (`Knowledge.Ambient.client_safe`). |
+| `Ambient.lean` | 153 | Claims against an ambient call specification: those of a stored program that calls an operation the knowledge does not implement are known from an ordinary weakest precondition. Implementing the operation closes the specification (`Knowledge.Ambient.client_safe`). |
 | `Linking.lean` | 123 | A lower library verified against the specification of a callback from above: its claims are known above, where the known claims about the callback implement its calls. Closed at the increment, it is safe (`Knowledge.Linking.twice_safe`). |
-| `Mutual.lean` | 234 | Two parts that call each other, each proved against the calls of the other, linked as operations closed together and as claims of one family. Coinduction knows the family, and its program is safe (`Knowledge.Mutual.nine_safe`). |
-| `Reentrant.lean` | 150 | A lower library that runs a callback which re-enters it: in the family above, a call of the callback is a run of the licence, with the step of the lower program as the guard. Coinduction knows both, and the program is safe (`Knowledge.Reentrant.four_safe`). |
-| `UnguardedImport.lean` | 95 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
+| `Mutual.lean` | 229 | Two parts that call each other, each proved against the calls of the other, linked as operations closed together and as claims of one family. Coinduction knows the family, and its program is safe (`Knowledge.Mutual.nine_safe`). |
+| `Reentrant.lean` | 149 | A lower library that runs a callback which re-enters it: in the family above, a call of the callback is a run of the licence, with the step of the lower program as the guard. Coinduction knows both, and the program is safe (`Knowledge.Reentrant.four_safe`). |
+| `UnguardedImport.lean` | 94 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
 | `LinkingLimit.lean` | 118 | A limit: for two claims the licence of what is known is closed but not included in the runs of the known claims at the top knowledge (`Knowledge.LinkingLimit.not_licence_le`). Including a licence above asks more than closing it. |
 
-### `Examples/ProgramLogic/Formula/` (18 files, 2671 lines)
+### `Examples/ProgramLogic/Formula/` (18 files, 2644 lines)
 
 The formula layer at the HeapLang world of the calls (`World.lean`): its formulas as labels and
 the readings of native leaves, a client proved once and linked at three worlds, positions and
@@ -458,24 +458,24 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 |---|---|---|
 | `World.lean` | 162 | The HeapLang world of the formula examples: ordinal ranks, the handles and connectives as nodes, the calls as the one ask, and the ground level of rank 0 (`Formula.World.level`). Its formulas are its labels, and its theory has the calls alone. |
 | `NativeLeaves.lean` | 180 | The formulas as labels: a native leaf reads as its lift at every knowledge, at a level's rank, below a ground level, and between a level above and the level it imports. An ask or a node of a rank that the level does not read reads as False. |
-| `Client.lean` | 175 | The callback on codes, proved once at every level of rank 0 with the connectives and every theory with the calls installed, by the local reduction law. Its safety names no syntax, knowledge or world (`Formula.Client.exchange_safe`). |
+| `Client.lean` | 172 | The callback on codes, proved once at every level of rank 0 with the connectives and every theory with the calls installed, by the local reduction law. Its safety names no syntax, knowledge or world (`Formula.Client.exchange_safe`). |
 | `Link.lean` | 229 | Linking is instantiation: the client is closed at the world of the examples and at a second world with a third party's conjunction and type codes extended by Option (`Formula.Link.exchange_safe`). Nothing relates the two worlds. |
-| `Factorial.lean` | 134 | Landin's factorial on codes: the cell is a code whose reading is its meaning, so its author proves no equation of the cell. From the empty heap the program returns 120 (`Formula.Factorial.factorial_safe`). |
-| `Positions.lean` | 114 | A wrapper of a callback, whose claim follows from the callback's by a wand between known claims, a mixed position, and by one between plain weakest preconditions (`Formula.Positions.wrapper_known`). The routes meet at the output, and the converse needs a bridge. |
-| `Decorator.lean` | 215 | Replacement at the meaning of a code: the contract of a decorator, with a negative input and a returned call, moves along a polarity (`Formula.Decorator.moves_contract`). Withdrawn, it needs a bridge unless its input stays known. |
+| `Factorial.lean` | 132 | Landin's factorial on codes: the cell is a code whose reading is its meaning, so its author proves no equation of the cell. From the empty heap the program returns 120 (`Formula.Factorial.factorial_safe`). |
+| `Positions.lean` | 113 | A wrapper of a callback, whose claim follows from the callback's by a wand between known claims, a mixed position, and by one between plain weakest preconditions (`Formula.Positions.wrapper_known`). The routes meet at the output, and the converse needs a bridge. |
+| `Decorator.lean` | 211 | Replacement at the meaning of a code: the contract of a decorator, with a negative input and a returned call, moves along a polarity (`Formula.Decorator.moves_contract`). Withdrawn, it needs a bridge unless its input stays known. |
 | `CellList.lean` | 63 | A code by recursion on a list of cells, whose equations hold by computation. Every claim in it is positive, so it is withdrawn with no bridge and goes from what is known to every generated knowledge (`Formula.CellList.cells_generated`). |
-| `PrivateReader.lean` | 91 | A third party's library in a world of its own: the reader of a cell under a private native invariant of the least rank returns 42 at every interpretation that reads the native labels (`Formula.PrivateReader.read`). It imports no formula language. |
-| `ImportReader.lean` | 167 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
+| `PrivateReader.lean` | 90 | A third party's library in a world of its own: the reader of a cell under a private native invariant of the least rank returns 42 at every interpretation that reads the native labels (`Formula.PrivateReader.read`). It imports no formula language. |
+| `ImportReader.lean` | 162 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
 | `ExactMasks.lean` | 86 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
-| `Ambient.lean` | 206 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
-| `PlainNotKnown.lean` | 187 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
-| `PlainNotKnownTask.lean` | 231 | The limit settled: at any theory with the calls, the plain weakest precondition of a full-mask call claim gives the claim exactly when the claim holds from nothing (`Formula.PlainNotKnownTask.plain_entails_iff`). So it fails for a task that steps on every heap. |
-| `NoSameRankImport.lean` | 93 | A limit: within one rank the domain and decoder at the top knowledge do not extend those at what is known (`Formula.NoSameRankImport.not_fupdLe_top`). So an import needs a rank above. |
+| `Ambient.lean` | 205 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
+| `PlainNotKnown.lean` | 186 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
+| `PlainNotKnownTask.lean` | 225 | The limit settled: at any theory with the calls, the plain weakest precondition of a full-mask call claim gives the claim exactly when the claim holds from nothing (`Formula.PlainNotKnownTask.plain_entails_iff`). So it fails for a task that steps on every heap. |
+| `NoSameRankImport.lean` | 92 | A limit: within one rank the domain and decoder at the top knowledge do not extend those at what is known (`Formula.NoSameRankImport.not_fupdLe_top`). So an import needs a rank above. |
 | `MixedWorld.lean` | 140 | The template of a world with two libraries of claims that do not know each other, the calls and the stored updates, at two slots of the asks with one mask map and one knowledge (`Formula.MixedWorld.theory`). Instance search finds the installations. |
-| `Integration.lean` | 161 | Claims of the calls and of the stored updates that mention each other, with real resources, each known by introduction. The program runs at what is known by the two eliminations and returns 0 (`Formula.Integration.client_safe`). |
+| `Integration.lean` | 159 | Claims of the calls and of the stored updates that mention each other, with real resources, each known by introduction. The program runs at what is known by the two eliminations and returns 0 (`Formula.Integration.client_safe`). |
 | `MixedLink.lean` | 37 | The callback that stores itself, at the world with the stored updates, by the proof terms that `Link.lean` uses at the world of the calls alone, in two examples. The proofs never mention the stored updates, so a second library leaves them as they are. |
 
-### `Examples/ProgramLogic/QueueLibrary/` (4 files, 515 lines)
+### `Examples/ProgramLogic/QueueLibrary/` (4 files, 491 lines)
 
 *common*: `Programs.lean`. *ranks*: the other three. The task queue of
 `Examples/ProgramLogic/Modules/` as a library: its programs, a spin lock, the queue on the lock,
@@ -484,11 +484,11 @@ and the queue whose tasks own the handle of their queue.
 | File | Lines | What it is for |
 |---|---|---|
 | `Programs.lean` | 72 | The HeapLang programs of the task queue, a spin lock and a list in a cell with a forked worker (`QueueLibrary.Programs.take`). The next files verify them once, at any ranks and any base with a heap. |
-| `Lock.lean` | 140 | A spin lock opened by an accessor, with acquisition and release proved once per accessor against every call specification (`QueueLibrary.Lock.gwp_acquire`). An invariant at a label read as the lock body is an accessor, at any family of labels. |
-| `LockedQueue.lean` | 152 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
-| `TaskQueue.lean` | 151 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
+| `Lock.lean` | 138 | A spin lock opened by an accessor, with acquisition and release proved once per accessor against every call specification (`QueueLibrary.Lock.gwp_acquire`). An invariant at a label read as the lock body is an accessor, at any family of labels. |
+| `LockedQueue.lean` | 136 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
+| `TaskQueue.lean` | 145 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
-### `Examples/ProgramLogic/Modules/` (11 files, 1274 lines)
+### `Examples/ProgramLogic/Modules/` (11 files, 1242 lines)
 
 A task queue, its clients and the authors of its callbacks, verified apart, none of whom sees a
 knowledge (`docs/two-foundations.md`, "What a user gets"). The contracts of the queue are safety
@@ -501,15 +501,15 @@ that discards every task satisfies them. *common*: the first five files. *ranks*
 |---|---|---|
 | `Contracts.lean` | 137 | The public contracts of a task queue and its jobs, structures of Prop over an abstract weakest precondition, queue handle and task predicate (`Modules.Contracts.Jobs`). They name no rank, invariant or knowledge, so modules on them use neither foundation. |
 | `Registration.lean` | 78 | The registration rule: a callback whose body is safe at every instance of the program logic where the queue's contracts hold is a task (`Modules.Registration`). Uniform in the registry, domain and decoder, the body cannot open an invariant it names. |
-| `Facade.lean` | 56 | The facade of the jobs, from the contract of sending and the three providers by entailments alone (`Modules.Facade.packageJobs`). The same theorem packages the jobs of the queue by knowledge and those of the mailbox. |
-| `Application.lean` | 80 | The ordinary client: a program that creates a queue, schedules a counter and a pump through the facade, runs the queue and returns 37 (`Modules.Application.application_wp`). It sees only the contracts, so both backends link this one proof. |
-| `Providers.lean` | 118 | The pump, the counter and the adapter, each made a task by one use of the registration rule from its body proved at an abstract program logic (`Modules.Providers.registerCounter`). Each body uses one hypothesis: polling, sending or calling. |
-| `Mailbox.lean` | 309 | A second backend of the contracts, on ranks with no knowledge: one mailbox per queue, whose tasks are a closed grammar of jobs (`Modules.Mailbox.Job`) under a stratified interpretation. It gives the providers and every contract, polling by the coinduction of the weakest precondition (`Modules.Mailbox.poll`). |
+| `Facade.lean` | 48 | The facade of the jobs, from the contract of sending and the three providers by entailments alone (`Modules.Facade.packageJobs`). The same theorem packages the jobs of the queue by knowledge and those of the mailbox. |
+| `Application.lean` | 73 | The ordinary client: a program that creates a queue, schedules a counter and a pump through the facade, runs the queue and returns 37 (`Modules.Application.application_wp`). It sees only the contracts, so both backends link this one proof. |
+| `Providers.lean` | 114 | The pump, the counter and the adapter, each made a task by one use of the registration rule from its body proved at an abstract program logic (`Modules.Providers.registerCounter`). Each body uses one hypothesis: polling, sending or calling. |
+| `Mailbox.lean` | 307 | A second backend of the contracts, on ranks with no knowledge: one mailbox per queue, whose tasks are a closed grammar of jobs (`Modules.Mailbox.Job`) under a stratified interpretation. It gives the providers and every contract, polling by the coinduction of the weakest precondition (`Modules.Mailbox.poll`). |
 | `MailboxLink.lean` | 33 | The facade and the application, proved once against the contracts, linked on the mailbox with no registration (`Modules.MailboxLink.application_safe`). From the empty heap no thread is stuck, and a value of the main thread is 37. |
 | `MailboxLimit.lean` | 68 | A limit: the mailbox meets every contract of the queue and every job but rejects the safe callback that does nothing. So registration does not follow from the contracts of the jobs (`Modules.MailboxLimit.no_registration`). |
-| `Queue.lean` | 192 | The queue by knowledge at every theory with the calls: a task is a claim, and the body of the queue's invariant is a code whose formula is its label (`Modules.Queue.layout`). The operations hold at every knowledge and give the contracts at what is known, and the registration rule is proved by the coinduction of what is known (`Modules.Queue.groupRegistration`). |
+| `Queue.lean` | 186 | The queue by knowledge at every theory with the calls: a task is a claim, and the body of the queue's invariant is a code whose formula is its label (`Modules.Queue.layout`). The operations hold at every knowledge and give the contracts at what is known, and the registration rule is proved by the coinduction of what is known (`Modules.Queue.groupRegistration`). |
 | `QueueLink.lean` | 55 | The client proofs linked on the queue by knowledge with its registration rule, safe from the empty heap (`Modules.QueueLink.application_safe`). The queue also takes a task registration cannot admit, a callback opening the invariant of its cell. |
-| `RegistrationPair.lean` | 148 | Two callbacks with different preconditions that put each other into the queue, so that a cell passes between them, registered together over Bool. On the queue by knowledge the program is safe (`Modules.RegistrationPair.main_safe`). |
+| `RegistrationPair.lean` | 143 | Two callbacks with different preconditions that put each other into the queue, so that a cell passes between them, registered together over Bool. On the queue by knowledge the program is safe (`Modules.RegistrationPair.main_safe`). |
 
 ## What is not here
 

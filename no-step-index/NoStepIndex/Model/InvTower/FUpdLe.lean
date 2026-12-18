@@ -12,7 +12,7 @@ resulting extensions, to the names below a larger rank and an interpretation tha
 the smaller one (`fupdLe_below`, `fupdLe_below_dec`), carry a weakest precondition to a larger
 rank and change the interpretation of the labels above a rank. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI Registry Iris.Std.LawfulSet
@@ -33,7 +33,7 @@ theorem decAgree_dec_of_subset (hS : S ⊆ below b)
   obtain ⟨s, x⟩ := c
   have hs : s < b := by
     rw [show s = k.1 from admits_iff.mp ha]
-    exact hS k hk
+    exact mem_below.1 (hS k hk)
   exact h s hs x
 
 theorem decAgree_dec (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :

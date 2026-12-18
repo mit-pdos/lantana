@@ -28,27 +28,19 @@ theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
   schedule_counter q l Φ := by
     iintro ⟨#Hq,Hl,HΦ⟩
     iapply send.send q (repeatInc put) (counterArg q l) Φ
+    iframe Hq HΦ
+    iapply counter.ready
     isplitl []
     · iexact Hq
-    isplitl [Hl]
-    · iapply counter.ready
-      isplitl []
-      · iexact Hq
-      · iexists (0 : Int)
-        iexact Hl
-    · iexact HΦ
+    iexists (0 : Int)
+    iexact Hl
   schedule_pump q l Φ := by
     iintro ⟨#Hq,Hl,HΦ⟩
     iapply send.send q through (adapterArg l q) Φ
-    isplitl []
-    · iexact Hq
-    isplitl [Hl]
-    · iapply adapter.wrap l (twice run) q
-      isplitl [Hl]
-      · iexact Hl
-      · iapply pump.ready q
-        iexact Hq
-    · iexact HΦ
+    iframe Hq HΦ
+    iapply adapter.wrap l (twice run) q
+    iframe Hl
+    iapply pump.ready q $$ Hq
 
 end Modules.Facade
 end NoStepIndex

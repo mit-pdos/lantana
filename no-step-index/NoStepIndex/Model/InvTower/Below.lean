@@ -12,7 +12,7 @@ or above, and reused over the names below a larger rank (`fupd_below_mono`). Ran
 extends to masked updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance
 search (`MaskBelow`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry Iris.Std.LawfulSet
@@ -51,7 +51,7 @@ theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) 
   fits_ownIn (F := Over U RegF) hk _
 
 theorem fits_inv (h : N ⊆ below b) : Fits b (inv (PROP := IProp I B GF) N c) :=
-  Fits.exists fun k => fits_pure_sep fun hk => fits_tag (h k hk)
+  Fits.exists fun k => fits_pure_sep fun hk => fits_tag (mem_below.1 (h k hk))
 
 end Atoms
 
@@ -66,14 +66,14 @@ theorem fits_wsatEntry [DecBelow d b] (hk : k.1 < b) : Fits b (wsatEntry d k) :=
   refine Fits.exists fun c => ?_
   by_cases e : c.1 = k.1
   · exact (fits_tag hk).sep (((DecBelow.fits c (e ▸ hk)).sep (fits_ownD hk)).or
-      (fits_ownE (NSet.singleton_subset (S := below b) hk)))
+      (fits_ownE (NSet.singleton_subset (mem_below.2 hk))))
   · exact fits_of_forall_not_holds
       (sep_not_holds_of_left fun _ hw => e (rank_eq_of_tag_holds hw)) b
 
 theorem fits_wsat_of_subset [DecBelow d b] (hS : S ⊆ below b) : Fits b (wsat S d) := by
   unfold wsat
-  exact Fits.exists fun l => fits_pure_sep fun hl =>
-    (fits_pend hS).sep (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (hS k (hl.2 k hk)))
+  exact Fits.exists fun l => fits_pure_sep fun hl => (fits_pend hS).sep
+    (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (mem_below.1 (hS k (hl.2 k hk))))
 
 theorem fits_wsat [DecBelow d b] : Fits b (wsat (below b) d) :=
   fits_wsat_of_subset subset_refl

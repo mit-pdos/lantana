@@ -109,8 +109,7 @@ theorem allocator_known : ⊢ known allocator :=
       rfl
     · have h : l ↦ hl_val(#0) ⊢ (wrapperUpdate l).pred G :=
         (wrapperUpdate_known l).trans (hG.known_le _)
-      iapply h
-      iexact Hl
+      iapply h $$ Hl
 
 /-! ## The program at what is known -/
 
@@ -129,8 +128,7 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_pure
   rw [show hl_val(λ _, !#l) = reader l from rfl]
   imod theory.storedUpdate_elim full full _ $$ Hu with Hw
-  iapply theory.known_wp full _ isZero
-  iexact Hw
+  iapply theory.known_wp full _ isZero $$ Hw
 
 /-- From the empty heap no thread of a reachable configuration of the program is stuck, and a value
 that the main thread returns is `#0` (`client_wp`, `pwp_adequacy_heap`). -/

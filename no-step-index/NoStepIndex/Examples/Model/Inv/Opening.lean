@@ -39,10 +39,7 @@ example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : N ⊆ S) (hNE : N ⊆ E)
   imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
   icases hbody $$ Hd with ⟨#Hinv', Hd⟩
   imod inv_acc hN'S hN'E' $$ Hinv' with ⟨Hd', Hclose'⟩
-  icases Huse $$ [Hd Hd'] with ⟨Hd, Hd', HQ⟩
-  · isplitl [Hd]
-    · iexact Hd
-    · iexact Hd'
+  icases Huse $$ [$Hd $Hd'] with ⟨Hd, Hd', HQ⟩
   imod Hclose' $$ Hd'
   imod Hclose $$ Hd
   imodintro

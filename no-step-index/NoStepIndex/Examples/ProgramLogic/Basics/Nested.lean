@@ -17,7 +17,7 @@ The witness of a limit, the predicativity limit for programs: the rank found for
 precondition over the names below `b` is at least `b`, so a weakest precondition over the names
 below `b` cannot open an invariant that stores one (the last examples). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Basics.Nested
@@ -55,8 +55,7 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
       iexact Htok
     imodintro
     iapply gwp_mask_mono (below_mono (by decide : (3 : Nat) ≤ 6))
-    iapply gwp_mono_below (by decide : (3 : Nat) ≤ 6)
-    iexact Hwp
+    iapply gwp_mono_below (by decide : (3 : Nat) ≤ 6) $$ Hwp
   · iexfalso
     iapply tok_exclusive
     iframe Htok Htok'

@@ -36,20 +36,23 @@ def nspace (r : I) (N : NSet Name) : NSet (IName I) := fun k => k.1 = r ∧ k.2 
 
 variable {r s : I} {N N' : NSet Name}
 
+theorem mem_nspace {k : IName I} : k ∈ nspace r N ↔ k.1 = r ∧ k.2 ∈ N :=
+  .rfl
+
 theorem nspace_disjoint_of_ne (h : r ≠ s) : nspace r N ## nspace s N' :=
   fun _ ⟨hr, hs⟩ => h (hr.1.symm.trans hs.1)
 
 variable [Rank I] {b b' : I}
 
 theorem nspace_subset_below (h : r < b) : nspace r N ⊆ below b :=
-  fun k hk => show k.1 < b from hk.1 ▸ h
+  fun _ hk => mem_below.2 (hk.1 ▸ h)
 
 theorem nspace_subset_diff_below (h₁ : b ≤ r) (h₂ : r < b') : nspace r N ⊆ below b' \ below b :=
   fun k hk => mem_diff.2 ⟨nspace_subset_below h₂ k hk,
-    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ show k.1 < b from h)⟩
+    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ mem_below.1 h)⟩
 
 theorem nspace_not_subset_below (hN : ∃ i, i ∈ N) (h : b ≤ r) : ¬nspace r N ⊆ below b :=
-  fun hS => let ⟨i, hi⟩ := hN; Std.not_lt_of_ge h (hS (r, i) ⟨rfl, hi⟩)
+  fun hS => let ⟨i, hi⟩ := hN; Std.not_lt_of_ge h (mem_below.1 (hS (r, i) ⟨rfl, hi⟩))
 
 theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) : nspace r N ⊆ below b \ nspace s N' :=
   NSet.subset_diff_of_disjoint (nspace_subset_below h) (nspace_disjoint_of_ne hrs)
@@ -78,14 +81,15 @@ instance HasRank.invAt {t : I} [e : RankEq (Rank.succ r) t] :
 
 /-- A handle names a name of rank `r` in the namespace `N`. -/
 theorem invAt_name : invAt N r x ⊢ ∃ k : IName I, ⌜k.1 = r ∧ k.2 ∈ N⌝ :=
-  exists_mono fun _ => sep_elim_left
+  exists_mono fun _ => sep_elim_left.trans (pure_mono mem_nspace.1)
 
 theorem nspace_fresh_dep (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S)
     (x : Name → LabelAt B GF U r) :
     PredInfinite fun k => k ∈ S ∧ k ∈ nspace r N ∧ admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
   intro l
   obtain ⟨i, hNi, hi⟩ := hN (l.map Prod.snd)
-  exact ⟨(r, i), ⟨hS _ ⟨rfl, hNi⟩, ⟨rfl, hNi⟩, rfl⟩,
+  have hk : (r, i) ∈ nspace r N := mem_nspace.2 ⟨rfl, hNi⟩
+  exact ⟨(r, i), ⟨hS _ hk, hk, rfl⟩,
     fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩)⟩
 
 theorem nspace_fresh (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S) (x : LabelAt B GF U r) :
@@ -113,14 +117,14 @@ theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite (· �
     (fupd_mono ?_))
   · iintro Hd %k %hk #Ht
     obtain ⟨s, i⟩ := k
-    obtain ⟨rfl, hi⟩ := hk
+    obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
     isimp only [dec_mk]
     iapply Hd $$ %i %hi
     iapply tag_mk.1
     iexact Ht
   · iintro ⟨%k, %hk, #Ht⟩
     obtain ⟨s, i⟩ := k
-    obtain ⟨rfl, hi⟩ := hk
+    obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
     iexists i
     isplitr
     · ipureintro; exact hi
@@ -143,7 +147,7 @@ theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite 
     (fupd_mono ?_)
   iintro ⟨%k, %hk, #Ht, Hclose⟩
   obtain ⟨s, i⟩ := k
-  obtain ⟨rfl, hi⟩ := hk
+  obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
   isimp only [dec_mk] at Hclose
   iexists i
   isplitr
@@ -194,7 +198,7 @@ theorem invAt_of_tagAt {i : Name} (hi : i ∈ N) : tagAt r i x ⊢ invAt N r x :
   iintro #H
   iexists (r, i)
   isplitr
-  · ipureintro; exact ⟨rfl, hi⟩
+  · ipureintro; exact mem_nspace.2 ⟨rfl, hi⟩
   · iapply tag_mk.2; iexact H
 
 theorem invAt_holds_cell {i : Name} (hi : i ∈ N) : (invAt N r x).holds (World.tagPoint r i x) :=

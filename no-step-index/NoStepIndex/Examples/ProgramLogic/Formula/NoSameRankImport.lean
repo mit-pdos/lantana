@@ -82,8 +82,7 @@ theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.d
   · imodintro
     itrivial
   imod acc $$ HI with ⟨#HK, Hclose⟩
-  imod Hclose $$ [] with _
-  · iexact HK
+  imod Hclose $$ HK with _
   imodintro
   iexact HK
 

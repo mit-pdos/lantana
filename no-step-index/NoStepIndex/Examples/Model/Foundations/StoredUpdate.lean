@@ -150,12 +150,8 @@ theorem cell_run_of (hG : ∀ c, G c ⊢ valid r G c) : cellInv N r c ⊢ valid 
   unfold valid at hrun ⊢
   imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
-  imod Hclose $$ [Htok]
-  · isplitl [Htok]
-    · iexact Htok
-    · iexact HG
-  iapply hrun
-  iexact HG
+  imod Hclose $$ [$Htok $HG]
+  iapply hrun $$ HG
 
 /-- Whoever takes a stored update out runs it: at the decoder of the stored updates of rank `r`,
 the handle of a cell of `c` gives the update of `c` (`Lattice.known_consistent`), with no
@@ -173,10 +169,8 @@ theorem finish_valid : cellInv N r .finish ⊢ valid r G .finish := by
   imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
-  imod Hclose $$ []
-  · isplitl []
-    · iright; iexact Hs
-    · iexact HG
+  imod Hclose $$ [$HG]
+  · iright; iexact Hs
   imodintro
   iexact Hs
 
@@ -192,14 +186,11 @@ theorem copy_valid (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ valid r G
   imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
-  imod Hclose $$ []
-  · isplitl []
-    · iright; iexact Hs
-    · iexact HG
-  iapply cellInv_alloc hN
-  isplitl []
+  imod Hclose $$ [$HG]
   · iright; iexact Hs
-  · iexact HG
+  iapply cellInv_alloc hN
+  iframe HG
+  iright; iexact Hs
 
 /-- `copy N c` is a stored update: it moves the claim `G c` into a fresh cell without running
 it. -/
@@ -221,10 +212,8 @@ theorem finish_run (r : I) :
     isplitl [Hp]
     · ileft; iexact Hp
     · imodintro
-      iapply finish_update
-      iexact Hinv
-  iapply cell_run
-  iexact Hinv
+      iapply finish_update $$ Hinv
+  iapply cell_run $$ Hinv
 
 /-- Adequacy of the closed instance: a pure consequence of the shot token is true
 (`fupd_soundness`). -/

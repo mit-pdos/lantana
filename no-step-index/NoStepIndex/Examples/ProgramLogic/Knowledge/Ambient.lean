@@ -14,7 +14,7 @@ a client runs them (`client_spec`). `incr` implements the specification by a pur
 (`incr_step`), so the weakest precondition is one against the empty specification
 (`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Ambient
@@ -60,16 +60,14 @@ theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : E' ⊆ E) (f : 
   hl_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n
-  isplitl [H₁]
-  · iexact H₁
+  iframe H₁
   isplitr
   · ipureintro; exact ⟨rfl, hE', rfl⟩
   iintro %v %hv
   subst hv
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n + 1
-  isplitl [H₂]
-  · iexact H₂
+  iframe H₂
   isplitr
   · ipureintro; exact ⟨rfl, hE', rfl⟩
   iintro %v %hv

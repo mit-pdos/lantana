@@ -177,8 +177,7 @@ theorem outer_run :
     pwp_mono_below (Rank.le_succ (Rank.succ r)) (CallSpec.le_refl _)
       (below_mono (Rank.le_succ (Rank.succ r)))
   iapply lift
-  iapply Layout.isTask_closed
-  iexact HT
+  iapply Layout.isTask_closed $$ HT
 
 end Foundations.CallbackTower
 end NoStepIndex

@@ -128,9 +128,7 @@ theorem lockInvAt_alloc (he : d ⟨r, x⟩ = lockBody l P) (hN : PredInfinite (�
   refine .trans ?_ h
   iintro ⟨Hl, HP⟩
   iright
-  isplitl [Hl]
-  · iexact Hl
-  · iexact HP
+  iframe Hl HP
 
 end Label
 

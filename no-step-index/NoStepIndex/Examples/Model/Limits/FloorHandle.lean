@@ -17,7 +17,7 @@ invariants of its rank is stored there through what is known (`docs/two-foundati
 
 Main statements: `floor_of_entails_exists_tag`, `floor_invAt`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Limits.FloorHandle
@@ -51,9 +51,8 @@ theorem floor_invAt {N : NSet Name} {r : I} {x : LabelAt B GF U r} :
   rw [invAt, inv_eq]
   iintro ⟨%k, %hk, #Ht⟩
   iexists k, _
-  isplit
-  · ipureintro; exact hk.1
-  · iexact Ht
+  iframe Ht
+  ipureintro; exact (mem_nspace.1 hk).1
 
 end Limits.FloorHandle
 end NoStepIndex

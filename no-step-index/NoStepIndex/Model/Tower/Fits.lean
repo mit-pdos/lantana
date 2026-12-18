@@ -17,7 +17,7 @@ characterizations of `Model/Logic/Pred.lean` and the laws of `proj`, `sect` and 
 ## Main statements
 `fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

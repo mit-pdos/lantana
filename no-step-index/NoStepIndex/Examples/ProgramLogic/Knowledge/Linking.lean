@@ -12,7 +12,7 @@ A client that needs less takes a consequence (`upper_above`, `Claims.known_conse
 `f = incr` the result is closed against the empty specification (`twice_closed`), and adequacy
 applies (`twice_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Linking

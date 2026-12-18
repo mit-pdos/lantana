@@ -17,7 +17,7 @@ for `E' ⊆ E`, a stored update that joins the tokens of `E ∖ E'` to the mask 
 that splits them off (`down E' E`) are known, from the tokens and from `emp`, and at what is known
 they run in turn, from `E` to `E'` and back to `E` (`known_down_run`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula.UpdateLimit

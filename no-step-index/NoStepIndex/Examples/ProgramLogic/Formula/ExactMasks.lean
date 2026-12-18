@@ -39,7 +39,7 @@ theorem nspace_subset_mask (E : M) (N : NSet Name) :
 theorem not_mask_subset_diff (E : M) (E' : NSet (IName I)) {N : NSet Name} (hN : ∃ i, i ∈ N) :
     ¬(masks.above (Std.le_of_lt hr)).read E ⊆ E' \ nspace r' N := fun sub =>
   have ⟨i, hi⟩ := hN
-  have h : (r', i) ∈ nspace r' N := ⟨rfl, hi⟩
+  have h : (r', i) ∈ nspace r' N := mem_nspace.2 ⟨rfl, hi⟩
   (sub _ (nspace_subset_mask masks hr E N _ h)).2 h
 
 end Above

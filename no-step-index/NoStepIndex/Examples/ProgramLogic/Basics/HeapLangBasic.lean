@@ -85,8 +85,7 @@ theorem loop_twp_false {Φ : Val → PROP} :
     · subst he
       iintro H %σ HSI
       imod wpPre_pure_step_elim loopProg_step $$ H HSI with ⟨HSI, H⟩
-      iapply H
-      iexact HSI
+      iapply H $$ HSI
     · iintro - %σ -
       imodintro
       ipureintro
@@ -124,8 +123,7 @@ theorem countdown_twp (n : Nat) (l : Loc) :
     iapply twp_store $$ Hl
     iintro Hl
     hl_pures
-    iapply ih
-    iexact Hl
+    iapply ih $$ Hl
 
 /-! ## 4. A cell shared with a forked thread, through an invariant
 
@@ -146,9 +144,8 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
   imod inv_alloc (hfresh l) $$ [Hl] with #Hinv
   · iapply (hc l).2
     iexists 0
-    isplitl [Hl]
-    · iexact Hl
-    · ipureintro; exact Or.inl rfl
+    iframe Hl
+    ipureintro; exact Or.inl rfl
   hl_bind
   iapply gwp_fork
   · -- The forked thread, at the mask `S`: open, store `1`, close.
@@ -159,9 +156,8 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
     imod Hclose $$ [Hl]
     · iapply (hc l).2
       iexists 1
-      isplitl [Hl]
-      · iexact Hl
-      · ipureintro; exact Or.inr rfl
+      iframe Hl
+      ipureintro; exact Or.inr rfl
     imodintro
     itrivial
   · -- The main thread: open, load, close with the value read.
@@ -173,9 +169,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
     imod Hclose $$ [Hl]
     · iapply (hc l).2
       iexists n
-      isplitl [Hl]
-      · iexact Hl
-      · ipureintro; exact hn
+      iframe Hl %hn
     imodintro
     ipureintro
     rcases hn with rfl | rfl
@@ -199,14 +193,12 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : N ⊆
     iapply (hc k).2
     imodintro
     iintro HP
-    iapply Hupd
-    iexact HP
+    iapply Hupd $$ HP
   imod tag_acc (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
   icases (hc k).1 $$ Hd with #Hd
   imod Hd $$ HP with HQ
   imod Hclose $$ [Hd]
-  · iapply (hc k).2
-    iexact Hd
+  · iapply (hc k).2 $$ Hd
   imodintro
   iexact HQ
 

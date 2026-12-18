@@ -53,23 +53,16 @@ theorem application_wp (start : Start (plain S d J) H init)
   hl_pures
   iapply pwp_seq
   iapply jobs.schedule_counter q l
-  isplitl []
-  · iexact Hq
-  isplitl [Hl]
-  · iexact Hl
+  iframe Hq Hl
   hl_pures
   iapply pwp_seq
   iapply jobs.schedule_pump q l'
-  isplitl []
-  · iexact Hq
-  isplitl [Hl']
-  · iexact Hl'
+  iframe Hq Hl'
   hl_pures
   iapply pwp_seq
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
-  · iapply poll.poll q
-    iexact Hq
+  · iapply poll.poll q $$ Hq
   iintro %v -
   hl_value
   ipureintro; rfl

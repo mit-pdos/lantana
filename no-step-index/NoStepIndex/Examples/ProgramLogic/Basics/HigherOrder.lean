@@ -19,7 +19,7 @@ calls `twice` under an evaluation context with a callback that calls `twice` its
 
 Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Basics.HigherOrder
@@ -50,15 +50,10 @@ abbrev twiceSpec (t : Val) (b : I) : CallSpec (IProp I B GF) (IName I) Exp Val w
   wand _ _ _ _ _ := by
     iintro ⟨⟨%f, %a, %E₀, %Φ, %Ψ, %hp, Ha, Hv, HQ⟩, HQ'⟩
     iexists f, a, E₀, Φ, Ψ
-    isplitr
-    · ipureintro; exact hp
-    isplitl [Ha]
-    · iexact Ha
-    isplitl [Hv]
-    · iexact Hv
-    · iintro %v HΨ
-      iapply HQ'
-      iapply HQ $$ HΨ
+    iframe %hp Ha Hv
+    iintro %v HΨ
+    iapply HQ'
+    iapply HQ $$ HΨ
   not_value _ _ _ _ := exists_elim fun _ => exists_elim fun _ => exists_elim fun _ =>
     exists_elim fun _ => exists_elim fun _ => pure_elim _ sep_elim_left fun hp =>
       pure_intro (by rw [hp.1]; rfl)
@@ -162,10 +157,9 @@ theorem twice_step (b : I) (E' : NSet (IName I)) (e : Exp) (Q : Val → IProp I 
   · iapply gwp_mask_mono hE $$ Ha
   iintro %v HΦ
   iapply gwp_wand
-  isplitl [Hv HΦ]
-  · iapply gwp_mask_mono hE $$ [Hv HΦ]
-    iapply Hv $$ HΦ
-  · iexact HQ
+  iframe HQ
+  iapply gwp_mask_mono hE
+  iapply Hv $$ HΦ
 
 /-- The client of `twice`, closed (`CallSpec.pwp_close`). -/
 theorem client_closed (b : I) :

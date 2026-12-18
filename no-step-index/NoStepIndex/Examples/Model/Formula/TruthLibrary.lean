@@ -12,7 +12,7 @@ formula is true is valid at a knowledge where the formula reads (`truthValidity`
 gives the formula at what is known (`truth_elim`): up to its operation and position, it is
 knowledge indexed by a formula. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula.TruthLibrary

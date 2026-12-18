@@ -17,7 +17,7 @@ at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the 
 tests are `Examples/Model/Ranks/RankInference.lean`, at the ordinals and at the naturals, whose
 instances compare the numerals (`Examples/Model/Ranks/Naturals.lean`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

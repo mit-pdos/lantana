@@ -59,8 +59,7 @@ theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) {t : 
   hl_pures
   iapply gwp_seq
   iapply gwp_acquire h hE
-  isplitl []
-  · iexact HR
+  iframe HR
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
@@ -72,17 +71,10 @@ theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) {t : 
   iintro Hc
   hl_pures
   iapply gwp_release h hE
-  isplitl []
-  · iexact HR
-  isplitr [HΦ]
-  · iexists t :: ts
-    isplitl [Hc]
-    · rw [listVal_cons]
-      iexact Hc
-    isplitl [Ht]
-    · iexact Ht
-    · iexact Hts
-  · iexact HΦ
+  iframe HR HΦ
+  iexists t :: ts
+  rw [listVal_cons]
+  iframe Hc Ht Hts
 
 /-- `take` from an accessor of the lock: acquire, pop the first element with its `T` if there is
 one, release. -/
@@ -94,8 +86,7 @@ theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
   hl_pures
   iapply gwp_seq
   iapply gwp_acquire h hE
-  isplitl []
-  · iexact HR
+  iframe HR
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
   hl_bind
@@ -106,14 +97,11 @@ theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
     hl_pures
     iapply gwp_seq
     iapply gwp_release h hE
-    isplitl []
-    · iexact HR
+    iframe HR
     isplitl [Hc Hts]
     · iexists []
-      isplitl [Hc]
-      · rw [listVal_nil]
-        iexact Hc
-      · iexact Hts
+      rw [listVal_nil]
+      iframe Hc Hts
     hl_pures
     hl_value
     iapply HΦ
@@ -128,21 +116,17 @@ theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
     hl_pures
     iapply gwp_seq
     iapply gwp_release h hE
-    isplitl []
-    · iexact HR
+    iframe HR
     isplitl [Hc Hts]
     · iexists ts
-      isplitl [Hc]
-      · iexact Hc
-      · iexact Hts
+      iframe Hc Hts
     hl_pures
     hl_value
     iapply HΦ
     iright
     iexists t
-    isplitr
-    · ipureintro; rfl
-    · iexact Ht
+    iframe Ht
+    ipureintro; rfl
 
 end Ops
 

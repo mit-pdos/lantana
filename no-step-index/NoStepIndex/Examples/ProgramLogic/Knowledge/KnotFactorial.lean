@@ -64,10 +64,8 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp I} {E : NSet (IName I)}
   iapply invAt_alloc_self (CellU.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
   iexists f
-  isplitl [Hl]
-  · iexact Hl
-  · iapply Hf
-    iexact Hinv
+  iframe Hl
+  iapply Hf $$ Hinv
 
 theorem gwp_load_cell {G : Val × Nat → WProp I} {J : CallSpec (WProp I) (IName I) Exp Val}
     {X Y : Conf (WProp I) (IName I) Exp Val → WProp I} {Φ : Val → WProp I} :
@@ -80,12 +78,9 @@ theorem gwp_load_cell {G : Val × Nat → WProp I} {J : CallSpec (WProp I) (INam
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists f
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Hf
+    iframe Hl Hf
   imodintro
-  iapply HΦ
-  iexact Hf
+  iapply HΦ $$ Hf
 
 /-! ## The claims: what is known at the rank `Rank.succ r` -/
 
@@ -153,8 +148,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
     hl_pures
     hl_bind
     iapply gwp_load_cell
-    isplitl []
-    · iexact Hinv
+    iframe Hinv
     iintro %f' #Hf'
     hl_bind
     iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) CallSpec.le_union_left
@@ -181,8 +175,7 @@ theorem knot_isFact : cellInv N r l ⊢ isFact r (knot l) n := by
   iintro #Hinv
   hl_bind
   iapply gwp_load_cell
-  isplitl []
-  · iexact Hinv
+  iframe Hinv
   iintro %f' #Hf'
   iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) CallSpec.le_union_left
     subset_refl rfl
@@ -209,17 +202,14 @@ theorem main_pwp (hN : PredInfinite (· ∈ N)) :
   iintro Hl
   hl_pures
   imod cellInv_alloc_self (G := factKnow r) (N := N) (r := r) hN $$ [Hl] with #Hinv
-  · isplitl [Hl]
-    · iexact Hl
-    · iintro #Hinv
-      imodintro
-      iintro %n
-      iapply fact_isFact
-      iexact Hinv
+  · iframe Hl
+    iintro #Hinv
+    imodintro
+    iintro %n
+    iapply fact_isFact $$ Hinv
   hl_bind
   iapply gwp_load_cell
-  isplitl []
-  · iexact Hinv
+  iframe Hinv
   iintro %f #Hf
   iapply gwp_wand
   isplitl []
@@ -274,12 +264,9 @@ theorem twp_load_cell {G : Val × Nat → WProp I} {Φ : Val → WProp I} :
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists f
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Hf
+    iframe Hl Hf
   imodintro
-  iapply HΦ
-  iexact Hf
+  iapply HΦ $$ Hf
 
 /-- `fact l` computes the factorial and terminates, from the handle of the cell
 (`Claims.tknown_intro`): the claim `(f', k)` it runs at `k + 1` is below `(fact l, k + 1)`. -/
@@ -297,8 +284,7 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
     hl_pures
     hl_bind
     iapply twp_load_cell
-    isplitl []
-    · iexact Hinv
+    iframe Hinv
     iintro %f' #Hf'
     hl_bind
     iapply twp_wand
@@ -326,17 +312,14 @@ theorem main_twp (hN : PredInfinite (· ∈ N)) :
   iintro Hl
   hl_pures
   imod cellInv_alloc_self (G := factKnowT r) (N := N) (r := r) hN $$ [Hl] with #Hinv
-  · isplitl [Hl]
-    · iexact Hl
-    · iintro #Hinv
-      imodintro
-      iintro %n
-      iapply fact_isFactT
-      iexact Hinv
+  · iframe Hl
+    iintro #Hinv
+    imodintro
+    iintro %n
+    iapply fact_isFactT $$ Hinv
   hl_bind
   iapply twp_load_cell
-  isplitl []
-  · iexact Hinv
+  iframe Hinv
   iintro %f #Hf
   iapply twp_wand
   isplitl []
