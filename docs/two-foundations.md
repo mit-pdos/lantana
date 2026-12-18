@@ -279,8 +279,8 @@ knowledge that fits at `b`.
 So a masked update under `.rank b`, and a weakest precondition built from such updates, can be
 stored in an invariant at `b` or above, at every mask, and used under every bound that contains
 `b`. Under the top it fits at no rank: a masked update to `False` over a domain with a cell of
-rank `b` or above holds at the point world of that cell unregistered, which refutes world
-satisfaction, and not at the unit world (`not_fits_fupd_of_mem`). So what is stored is stated
+rank `b` or above holds vacuously at the point world of that cell unregistered, with which no
+world satisfaction holds, and not at the unit world (`not_fits_fupd_of_mem`). So what is stored is stated
 under a rank. Pure propositions under masked updates combine by cases on whether they hold, with
 no hypothesis on the model (`fupd_pure_forall`, `fupd_pure_keep`, `Model/Inv/FUpd.lean`).
 
