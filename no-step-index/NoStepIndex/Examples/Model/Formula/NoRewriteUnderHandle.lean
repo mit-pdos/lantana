@@ -82,7 +82,7 @@ theorem eval_wandCode_ne (c : Cl) :
 
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
 at `G` from `G c -∗ False` (`Code.handle_alloc`). -/
-theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : NSet.Infinite N)
+theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : PredInfinite N)
     {E : NSet (IName I)} :
     iprop(G c -∗ False) ⊢ fupd L.domain (L.dec G) E E ((wandCode L c).handle N) :=
   (wandCode L c).handle_alloc G hN

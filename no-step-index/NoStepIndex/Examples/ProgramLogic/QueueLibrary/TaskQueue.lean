@@ -57,7 +57,7 @@ theorem take_spec (he : d ⟨r, x⟩ = lockBody l (content T c))
 /-- The allocation of the handle, from the free lock cell and the cell of the empty list, whatever
 the elements. -/
 theorem queue_alloc (he : d ⟨r, x⟩ = lockBody l (content T c))
-    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
+    (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N) :
     iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢ fupd S d E E (invAt N r x) := by
   iintro ⟨Hl, Hc⟩
   iapply Lock.lockInvAt_alloc he hN hNS
@@ -90,7 +90,7 @@ namespace Layout
 variable (h : Layout d T r x l c)
 include h
 
-theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
+theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N) :
     iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢ fupd S d E E (invAt N r x) :=
   queue_alloc h.read hNS hN
 
@@ -162,7 +162,7 @@ variable {mk : Loc → Loc → LabelAt B GF U r}
 /-- `init`, for a layout of every pair of cells at a decoder at which every task runs: the label of
 the invariant `mk l c` depends on the cells. -/
 theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
-    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) {J : Spec I B GF}
+    (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N) {J : Spec I B GF}
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True)))
     {Φ : Val → IProp I B GF} :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢

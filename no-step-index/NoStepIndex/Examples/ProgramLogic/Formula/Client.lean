@@ -140,7 +140,7 @@ theorem demo_closed : ⊢ T.wp full demo (fun _ => iprop(True)) := by
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell L full l).handle_alloc T.known NSet.infinite_univ $$ [Hl] with #H
+  imod (taskCell L full l).handle_alloc (N := NSet.univ) T.known PredInfinite.true $$ [Hl] with #H
   · iexists skip
     isplitl [Hl]
     · iexact Hl

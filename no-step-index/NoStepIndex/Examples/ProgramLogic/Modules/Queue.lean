@@ -142,7 +142,7 @@ theorem poll : Poll (T.wp full) (isQueue L) runTask :=
 theorem start : Start (T.wp full) (isQueue L) init where
   start Φ := by
     refine Entails.trans ?_ (QueueLibrary.TaskQueue.init_spec (fun l c => layout l c T.known)
-      (L.nspace_subset_domain _) NSet.infinite_univ (call T).call)
+      (L.nspace_subset_domain NSet.univ) PredInfinite.true (call T).call)
     iintro HΦ %l %c #Hq
     iapply HΦ
     imodintro

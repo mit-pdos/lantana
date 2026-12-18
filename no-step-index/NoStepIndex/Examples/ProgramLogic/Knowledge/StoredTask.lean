@@ -65,7 +65,7 @@ abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : WProp I B := invAt N r (C
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 
-theorem cellInv_alloc {G : Val → WProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
+theorem cellInv_alloc {G : Val → WProp I B} {S E : NSet (IName I)} (hN : PredInfinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellInterp G r (.cell l) ⊢ fupd S (dec (cellInterp G)) E E (cellInv N r l) :=
   invAt_alloc (CellU.cell l) hN hNS
@@ -157,7 +157,7 @@ theorem run_cell_pwp :
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => isTask_pwp
 
-theorem cellInv_alloc_task {E : NSet (IName I)} (hN : NSet.Infinite N) :
+theorem cellInv_alloc_task {E : NSet (IName I)} (hN : PredInfinite N) :
     iprop(l ↦ t ∗ □ isTask (B := B) r t) ⊢
       fupd (below (Rank.succ r)) (taskDec r) E E (cellInv N r l) :=
   (exists_intro (Ψ := fun t' => iprop(l ↦ t' ∗ □ isTask r t')) t).trans
@@ -233,7 +233,7 @@ theorem skip_isTask : ⊢ isTask (B := B) r skip :=
 through the store. -/
 def main : Exp := hl(let l := ref(v(&skip)); l ← (λ _, (!l) #()); (!l) #())
 
-theorem main_pwp (hN : NSet.Infinite N) :
+theorem main_pwp (hN : PredInfinite N) :
     ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) main
       (fun _ => iprop(True)) := by
   unfold main
@@ -263,7 +263,7 @@ theorem main_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := taskDec (I := Nat) (B := HeapBase Unit) 0)
-    (φ := fun _ => True) (main_pwp (N := fun _ => True) NSet.infinite_univ)).not_stuck hsteps
+    (φ := fun _ => True) (main_pwp (N := fun _ => True) PredInfinite.true)).not_stuck hsteps
 
 /-! ## Two threads: one stores tasks for ever, the other runs the cell -/
 
@@ -314,7 +314,7 @@ theorem storer_pwp :
 /-- Allocate a cell holding `skip`, fork the storer on it, and run the cell's content. -/
 def mainPar : Exp := hl(let l := ref(v(&skip)); fork(v(&storer) l); (!l) #())
 
-theorem mainPar_pwp (hN : NSet.Infinite N) :
+theorem mainPar_pwp (hN : PredInfinite N) :
     ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) mainPar
       (fun _ => iprop(True)) := by
   unfold mainPar
@@ -342,7 +342,7 @@ theorem mainPar_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := taskDec (I := Nat) (B := HeapBase Unit) 0) (φ := fun _ => True)
-    (mainPar_pwp (N := fun _ => True) NSet.infinite_univ)).not_stuck hsteps
+    (mainPar_pwp (N := fun _ => True) PredInfinite.true)).not_stuck hsteps
 
 end Knowledge.StoredTask
 end NoStepIndex

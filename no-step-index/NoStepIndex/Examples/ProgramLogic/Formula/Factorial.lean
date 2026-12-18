@@ -74,7 +74,7 @@ theorem install_fact (l : Loc) :
     l ↦ fact l ⊢
       fupd domain (level.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
-  iapply (factCell l).handle_alloc_self World.known NSet.infinite_univ
+  iapply (factCell l).handle_alloc_self (N := NSet.univ) World.known PredInfinite.true
   iintro #H
   iexists fact l
   isplitl [Hl]

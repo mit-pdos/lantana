@@ -51,11 +51,11 @@ theorem Level.inv_acc (x : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
         (L.eval G x -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
   L.interp_self G x ▸ invAt_acc x (L.nspace_subset_domain N) hE
 
-theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : NSet.Infinite N) :
+theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : PredInfinite N) :
     (invAt N r x -∗ L.eval G x) ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc_self x hN (L.nspace_subset_domain N)
 
-theorem Level.inv_alloc (x : Fm) (G : Know) (hN : NSet.Infinite N) :
+theorem Level.inv_alloc (x : Fm) (G : Know) (hN : PredInfinite N) :
     L.eval G x ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc x hN (L.nspace_subset_domain N)
 
@@ -77,11 +77,11 @@ theorem handle_acc (G : Know) (hE : NSet.Subset (nspace r N) E) :
         (p.pred G -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hE
 
-theorem handle_alloc (G : Know) (hN : NSet.Infinite N) :
+theorem handle_alloc (G : Know) (hN : PredInfinite N) :
     p.pred G ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc p.form G hN
 
-theorem handle_alloc_self (G : Know) (hN : NSet.Infinite N) :
+theorem handle_alloc_self (G : Know) (hN : PredInfinite N) :
     (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc_self p.form G hN
 

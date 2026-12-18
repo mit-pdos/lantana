@@ -52,8 +52,8 @@ theorem alloc_of_base (P : FlatProp B (Pred B))
   have halloc : fromBase (restrictBase P) ⊢
       fupd NSet.univ fromBase NSet.univ NSet.univ (inv NSet.univ (restrictBase P)) :=
     inv_alloc fun l =>
-      have ⟨i, hi, _⟩ := NSet.infinite_univ l
-      ⟨i, hi, trivial, trivial, trivial⟩
+      have ⟨i, _, hi⟩ := PredInfinite.true l
+      ⟨i, ⟨trivial, trivial, trivial⟩, hi⟩
   rwa [base_image P h] at halloc
 
 /-- The world with the tag `c` at the cell `0` and nothing else. -/

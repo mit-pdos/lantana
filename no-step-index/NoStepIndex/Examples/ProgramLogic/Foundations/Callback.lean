@@ -89,7 +89,7 @@ structure Realizes : Prop where
   subset : NSet.Subset L.ns L.domain
   /-- Outside any finite list of names, the namespace has a name of the domain that admits the
   label of the cell `l`. -/
-  fresh : ∀ l xs, ∃ k, k ∉ (xs : List Nm) ∧ L.domain k ∧ L.ns k ∧
+  fresh : ∀ l, PredInfinite fun k => L.domain k ∧ L.ns k ∧
     Registry.admits (PROP := PROP) k (L.label l)
   /-- At every generated knowledge the decoder at the label of a cell is its body. -/
   read : ∀ G, L.tasks.Generated L.domain ∅ G → ∀ l, L.dec G (L.label l) = body G l

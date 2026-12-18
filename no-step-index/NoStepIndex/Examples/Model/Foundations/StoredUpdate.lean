@@ -148,14 +148,14 @@ theorem slotInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
         fupd (below (Rank.succ r)) (dec (slotInterp r G)) (NSet.diff E (nspace r N)) E emp)) :=
   slotInterp_self (G := G) ▸ invAt_acc _ (nspace_subset_below (Rank.lt_succ r)) hE
 
-theorem slotInv_alloc {E : NSet (IName I)} (hN : NSet.Infinite N) :
+theorem slotInv_alloc {E : NSet (IName I)} (hN : PredInfinite N) :
     iprop(tokState ∗ □ G c) ⊢
       fupd (below (Rank.succ r)) (dec (slotInterp r G)) E E (slotInv N r c) :=
   slotInterp_self (G := G) ▸ invAt_alloc _ hN (nspace_subset_below (Rank.lt_succ r))
 
 /-- Allocation of a slot of rank `r` from a body that may use the handle of the slot itself
 (`invAt_alloc_self`). -/
-theorem slotInv_alloc_self {E : NSet (IName I)} (hN : NSet.Infinite N) :
+theorem slotInv_alloc_self {E : NSet (IName I)} (hN : PredInfinite N) :
     (slotInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
       fupd (below (Rank.succ r)) (dec (slotInterp r G)) E E (slotInv N r c) :=
   slotInterp_self (G := G) ▸ invAt_alloc_self _ hN (nspace_subset_below (Rank.lt_succ r))
@@ -209,7 +209,7 @@ unfold. -/
 theorem finish_update : slotInv N r .finish ⊢ update r .finish :=
   Lattice.known_intro fun _ _ => finish_valid
 
-theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy N c) := by
+theorem copy_valid (hN : PredInfinite N) : slotInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
   iintro #Hinv
   imod slotInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
@@ -226,7 +226,7 @@ theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy 
 
 /-- `copy N c` is a stored update: it moves the claim `G c` into a fresh slot without running
 it. -/
-theorem copy_update (hN : NSet.Infinite N) : slotInv N' r c ⊢ update r (.copy N c) :=
+theorem copy_update (hN : PredInfinite N) : slotInv N' r c ⊢ update r (.copy N c) :=
   Lattice.known_intro fun _ _ => copy_valid hN
 
 /-! ## The closed instance -/
@@ -241,7 +241,7 @@ theorem finish_run :
     (post 0 .finish)
   iintro Hp
   imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
-    NSet.infinite_univ $$ [Hp] with #Hinv
+    PredInfinite.true $$ [Hp] with #Hinv
   · iintro #Hinv
     isplitl [Hp]
     · ileft; iexact Hp

@@ -95,7 +95,7 @@ theorem readerCellInv_alloc (l : Loc) (f : Val) :
     l ↦ f ∗ □ wp full hl(v(&f) #()) ok ⊢
       fupd (level1 ∅).domain ((level1 ∅).dec (theory1 ∅).known) (level1 ∅).domain
         (level1 ∅).domain (readerCellInv l) := by
-  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known NSet.infinite_univ)
+  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known PredInfinite.true)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]

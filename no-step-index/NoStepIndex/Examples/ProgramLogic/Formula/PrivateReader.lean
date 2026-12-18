@@ -72,7 +72,7 @@ variable {U : Type u → Type u} [NativeLabel U] (D : Interp I U) [ReadsNative D
 
 theorem cellInv_alloc :
     body U l ⊢ fupd (domain I) (dec D) (domain I) (domain I) (cellInv U l) :=
-  invP_alloc (P := body U l) NSet.infinite_univ sub
+  invP_alloc (P := body U l) PredInfinite.true sub
 
 /-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :
