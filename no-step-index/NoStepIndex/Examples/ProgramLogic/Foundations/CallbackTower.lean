@@ -10,18 +10,21 @@ public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 The callback of `Examples/ProgramLogic/Foundations/Callback.lean` in the tower of worlds, where
 stratification meets consistent knowledge (`docs/two-foundations.md` §4). The layout of rank `r`
-has the domain `below (Rank.succ r)`, and its decoder reads the knowledge itself at a cell of
-every rank; at a knowledge that fits at `b` it fits below `b` (`worldInterp_decBelow`), so the
-claims are at the rank `Rank.succ r` (`tasks_atRank`), the layout realizes the interface by
+registers the invariants of the heap cells at the rank `r`, with every name as their namespace.
+Its decoder reads the knowledge itself at the label of a heap cell of every rank; at a knowledge
+that fits at `b` it fits below `b` (`worldInterp_decBelow`). The tasks are stored in the
+invariants of rank `r`, so they fit at `Rank.succ r` (`tasks_atRank`) and the domain is the bound
+`.rank (Rank.succ r)`: the one rank that the layout names. The layout realizes the interface by
 definition (`realizes`), and the program is safe by the proof of the interface (`demo_safe`).
 
-What the tower adds: the labels are the cells beside the native labels (`WithNative CellU`), so
-the body of a cell at what is known is stored both as the interpretation of the label of the cell
-at rank `r` and natively one rank up (`both_routes`). A client chooses a private proposition `P`
-that fits at `Rank.succ r` after the tasks are fixed, keeps it next to a task in a native
-invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`): no label is added
-for `P`, and no equation of the callback is solved again. Everything but `demo_safe` holds at any
-rank order and any base with a heap.
+What the tower adds: the labels are the heap cells beside the native labels
+(`WithNative CellU`), so the body of a heap cell at what is known is stored both as the
+interpretation of its label at rank `r` and natively one rank up (`both_routes`). A client chooses
+a private proposition `P` that fits at `Rank.succ r` after the tasks are fixed, keeps it next to a
+task in a native invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`),
+under every bound that contains the rank of that invariant: no label is added for `P`, and no
+equation of the callback is solved again. Everything but `demo_safe` holds at any rank order and
+any base with a heap.
 
 Main statements: `tasks_atRank`, `realizes`, `demo_safe`, `both_routes`, `outer_run`. -/
 
@@ -38,11 +41,11 @@ open HeapLangNotation Ordinals
 
 universe u
 
-/-- The labels of the cells: the locations, at every rank. -/
+/-- The labels of the heap cells: the locations, at every rank. -/
 abbrev CellU : Type u → Type u := fun _ => ULift Loc
 
-/-- The ghost state: invariants and saved propositions whose labels are the cells and the native
-labels. -/
+/-- The ghost state: invariants and saved propositions whose labels are the heap cells and the
+native labels. -/
 abbrev CellGF : Type u → Type u :=
   GProd (Over (WithNative CellU) RegF) (GNamed (Over (WithNative CellU) SavedF))
 
@@ -52,8 +55,8 @@ abbrev WProp (I : Type u) [Rank I] (B : Type) [UCMRA B] : Type u := IProp I B Ce
 
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The interpretation of the cells at the knowledge `G`: the label `x` of every rank is the body
-of the cell `x` at `G`. -/
+/-- The interpretation of the heap cells at the knowledge `G`: the label `x` of every rank is the
+body of the heap cell `x` at `G`. -/
 abbrev cellInterp (G : Val → WProp I B) (s : I) (x : LabelAt B CellGF CellU s) : WProp I B :=
   Layout.body G x.down
 
@@ -70,45 +73,44 @@ theorem worldInterp_decBelow {G : Val → WProp I B} {b : I} (hG : FitsAll b G) 
 
 variable (r : I)
 
-/-- The layout of rank `r`: the domain is `below (Rank.succ r)`, the namespace the names of
-rank `r`, the label of the cell `l` the label `.inr ⟨l⟩` of rank `r`, and the decoder at `G` is
-`worldInterp G`. -/
-abbrev cells : Layout (WProp I B) (IName I) (Label I B CellGF (WithNative CellU)) where
-  domain := below (Rank.succ r)
-  nspace := nspace r NSet.univ
+/-- The layout of rank `r`: the domain is the bound `.rank (Rank.succ r)` of the tasks, the
+namespace every name, the label of the heap cell `l` the label `.inr ⟨l⟩` of rank `r`, and the
+decoder at `G` is `worldInterp G`. -/
+abbrev cells : Layout (WProp I B) (IName I) Name (Label I B CellGF (WithNative CellU)) where
+  domain := below (.rank (Rank.succ r))
+  nspace := NSet.univ
   label l := ⟨r, .inr ⟨l⟩⟩
   dec G := dec (worldInterp G)
 
-/-- The claims are at the rank `Rank.succ r`: world satisfaction over the names below
+/-- The claims are at the rank `Rank.succ r`: world satisfaction over the cells of rank below
 `Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`). -/
 theorem tasks_atRank : (cells (B := B) r).tasks.AtRank (Rank.succ r) where
   fits_wsat _ hG := haveI := worldInterp_decBelow hG; fits_wsat
-  mask_subset _ := subset_refl
   fits_post _ _ _ _ := fits_true _
   fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
   fits_forkPost _ := fits_true _
 
-/-- The layout realizes the interface: the decoder at the label of a cell is its body, by
-definition. -/
+/-- The layout realizes the interface: the bound `.rank (Rank.succ r)` contains the rank `r` of the
+labels of the heap cells (`RankIn`, by instance search), so it has room for their invariants, and
+the decoder at the label of a heap cell is its body, by definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
-  subset := nspace_subset_below (Rank.lt_succ r)
-  fresh l := nspace_fresh (U := WithNative CellU) NSet.predInfinite_univ
-    (nspace_subset_below (Rank.lt_succ r)) (.inr ⟨l⟩)
+  mem_domain _ _ hk := RankIn.mem_of_eq (β := .rank (Rank.succ r)) hk
+  fresh l := fresh_cell (U := WithNative CellU) (β := .rank (Rank.succ r)) NSet.predInfinite_univ
+    (.inr ⟨l⟩)
   read _ _ _ := rfl
 
 /-- From the empty heap no thread of `demo` gets stuck, at the ordinals, the layout of rank `0` and
 the base `HeapBase Unit`, by the proof of the interface (`Realizes.demo_closed`). -/
 theorem demo_safe : Adequate demo default (fun _ => True) :=
-  pwp_adequacy_heap (S := (cells (B := HeapBase Unit) (0 : Ordinal.{0})).domain)
-    (realizes 0).demo_closed
+  pwp_adequacy_heap (realizes (B := HeapBase Unit) (0 : Ordinal.{0})).demo_closed
 
 /-! ## What the tower adds -/
 
-/-- The interpretation of the development: the cells hold tasks. -/
+/-- The interpretation of the development: the heap cells hold tasks. -/
 abbrev taskInterp : (s : I) → LabelAt B CellGF (WithNative CellU) s → WProp I B :=
   worldInterp (cells r).isTask
 
-/-- Two routes: the body of the cell `l` at what is known is the interpretation of the label
+/-- Two routes: the body of the heap cell `l` at what is known is the interpretation of the label
 `.inr ⟨l⟩` of rank `r`, and it fits at `Rank.succ r` (`storable_and_fits_known`), where the native
 labels store what fits (`storable_of_fits`). -/
 theorem both_routes (l : Loc) :
@@ -146,38 +148,29 @@ instance hasRank_package (P : WProp I B) [hP : HasRank P (Rank.succ r)] (t : Val
 abbrev outer (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val) : WProp I B :=
   invP NSet.univ (package r P t)
 
-/-- The domain of the client: the names below `Rank.succ (Rank.succ r)`, which holds the invariants
-of the cells and the invariant of the client. -/
-abbrev outerDomain : NSet (IName I) := below (Rank.succ (Rank.succ r))
+variable (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val) {β : Bound I}
+  [RankIn (Rank.succ r) β]
 
-variable (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val)
+/-- The invariant of the client is allocated under every bound that contains its rank. -/
+theorem outer_alloc {E : NSet Name} :
+    package r P t ⊢ fupd (below β) (dec (taskInterp r)) E E (outer r P t) :=
+  invP_alloc NSet.predInfinite_univ
 
-theorem outer_alloc :
-    package r P t ⊢ fupd (outerDomain r) (dec (taskInterp r)) (outerDomain r) (outerDomain r)
-      (outer r P t) :=
-  invP_alloc NSet.predInfinite_univ (nspace_subset_below (Rank.lt_succ _))
-
-/-- Run the task of the client: open its invariant, keep the task, close the invariant, and run
-the task over the domain of the client (`pwp_mono_below`). -/
+/-- Run the task of the client, under every bound that contains the rank of its invariant: open
+the invariant, keep the task, close the invariant, and run the task, which is known under the
+bound `.rank (Rank.succ r)`, under the larger bound (`gwp_mono_bound`). -/
 theorem outer_run :
-    outer r P t ⊢ pwp (outerDomain r) (dec (taskInterp r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
+    outer r P t ⊢ pwp (below β) (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
       (fun _ => iprop(True)) := by
   iintro #H
   iapply fupd_gwp
-  have inc : nspace (Rank.succ r) NSet.univ ⊆ outerDomain r :=
-    nspace_subset_below (Rank.lt_succ _)
-  imod invP_acc inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
+  imod invP_acc (NSet.subset_univ _) $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
   imod Hclose $$ [HP]
   · unfold package
     iframe HP HT
   imodintro
-  have lift : (cells (B := B) r).closed hl(v(&t) #()) ⊢
-      pwp (outerDomain r) (dec (taskInterp r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
-        (fun _ => iprop(True)) :=
-    pwp_mono_below (Rank.le_succ (Rank.succ r)) (CallSpec.le_refl _)
-      (below_mono (Rank.le_succ (Rank.succ r)))
-  iapply lift
-  iapply Layout.isTask_closed $$ HT
+  ihave Hrun := Layout.isTask_closed $$ HT
+  iapply gwp_mono_bound $$ Hrun
 
 end Foundations.CallbackTower
 end NoStepIndex

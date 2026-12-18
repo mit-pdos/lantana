@@ -32,7 +32,7 @@ universe u
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The interpretation with a floor at the knowledge `G`: the label `x` of rank `s` is the body of
-the cell `x` at `G` floored at `Rank.succ s`. -/
+the heap cell `x` at `G` floored at `Rank.succ s`. -/
 abbrev flooredInterp (G : Val → WProp I B) (s : I) (x : LabelAt B CellGF CellU s) : WProp I B :=
   Layout.body (fun t => floor (Rank.succ s) (G t)) x.down
 
@@ -42,7 +42,7 @@ instance flooredInterp_stratified (G : Val → WProp I B) : Stratified (flooredI
 
 /-- The floored layout: the layout of the least rank, with the interpretation with a floor
 extended to the native labels. -/
-abbrev floored : Layout (WProp I B) (IName I) (Label I B CellGF (WithNative CellU)) :=
+abbrev floored : Layout (WProp I B) (IName I) Name (Label I B CellGF (WithNative CellU)) :=
   { cells Rank.zero with dec := fun G => dec (WithNative.extend (flooredInterp G)) }
 
 /-- At a knowledge that fits at `Rank.succ Rank.zero` the two interpretations are equal: it fits
