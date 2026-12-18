@@ -277,7 +277,7 @@ top, is shown in `Examples/Model/Inv/Tower.lean`.
 | `invAt N r x ⊢ fupd β (dec D) E (E \ N) iprop(D r x ∗ (D r x -∗ fupd β (dec D) (E \ N) E emp))` when `N ⊆ E`, under every bound that contains `r`: opening gives the body itself, and closing takes it; at every family and every interpretation `D` | `invAt_acc` |
 | `⊢ fupd β (dec D) E (E \ N) iprop(invAt N r x ∗ (D r x -∗ fupd β (dec D) (E \ N) E emp))` for an infinite namespace `N ⊆ E`: the handle at once, the body at the closing | `invAt_alloc_open` |
 | `P ⊢ fupd β (dec D) E E (invP N P)`, and opening `invP N P` gives `P`; for a family with native labels (`NativeLabel U`), an interpretation that reads them (`ReadsNative D`) and a bound that contains the rank of `P` | `invP_alloc`, `invP_acc` |
-| `Fits b (wsat (below (.rank b)) d)` at a decoder that fits below `b`, and `Fits b (fupd (.rank b) d E₁ E₂ P)` at every mask when `P` fits at `b`, for `b` above the rank zero | `fits_wsat`, `fits_fupd` |
+| `Fits b (wsat (below (.rank b)) d)` at a decoder that fits below `b`, and there `Fits m (fupd (.rank b) d E₁ E₂ P)` at every mask when `P` fits at `m`, for `b ≤ m` and `m` above the rank zero, so `Fits b (fupd (.rank b) d E₁ E₂ P)` when `P` fits at `b` | `fits_wsat`, `fits_fupd_of_le`, `fits_fupd` |
 | `fupd β d E₁ E₂ P ⊢ fupd β' d E₁ E₂ P` when `BoundLe β β'`, and `imod` takes an update under a smaller bound in a goal under a larger one | `fupd_mono_bound`, `elimModal_fupd_bound` |
 | `¬Fits b (fupd ⊤ d E₁ E₂ iprop(⌜False⌝))`: no masked update under the top to `False` fits at a rank | `not_fits_fupd_top` |
 
@@ -593,9 +593,11 @@ Two corollaries in the same file are worth knowing.
   what a decoder does off the knowledges that fit does not matter.
 
 For programs the same induction is `Claims.AtRank.fits_known`
-(`ProgramLogic/Knowledge/AtRank.lean`): claims about programs whose weakest precondition is under
+(`ProgramLogic/Knowledge/AtRank.lean`). A family of claims about programs is at the rank `succ r`
+(`Claims.AtRank`) when, at every knowledge that fits there, its decoder fits below `succ r` and its
+postconditions fit at `succ r`, and so do the program parameters. Then what is known of it under
 the bound `.rank (succ r)`, against an ambient call specification that preserves fitting at
-`succ r`, fit at `succ r`, at every mask, and their programs open the invariants of rank `r`.
+`succ r`, fits at `succ r`, at every mask, and its programs open the invariants of rank `r`.
 
 **Fitting is not storage.** To store a known claim at rank `r` one also needs a label of rank `r`
 that the decoder reads as it: a rank stores the image of its interpretation (`Storable`), and
@@ -991,7 +993,7 @@ of the codes as postconditions, so a client rewrites no reading. Write `c` for t
 | a resource and the known claim of `p` give the known claim of `q` about the same expression at a larger mask, if at every generated knowledge they give the meanings of `q` after a masked update | `Theory.known_consequence` |
 | a known claim runs under every `(β', d')` that extends `(L.bound, L.dec T.known)` (`FUpdLe`), against every call specification that contains `J` | `Theory.known_gwp_fupdLe` |
 | a weakest precondition under a `(β₀, d)` that `(L.bound, L.dec G)` extends at every generated `G` gives the known claim | `Theory.known_of_fupdLe` |
-| the validity preserves fitting, for every injection, against a `J` that does, when the program parameters fit below `succ r` | `callsValidity_preservesFits`, from `callsClaims_atRank` |
+| the validity preserves fitting, for every injection, against a `J` that does, when the program parameters fit at a rank `s ≤ succ r` | `callsValidity_preservesFits`, from `callsClaims_atRank` |
 
 The theory of the calls alone is `callsTheory L J`, the theory of one validity (below),
 with its installation and the proof that it preserves fitting found by instance search
@@ -1003,7 +1005,8 @@ postcondition: the fragment `updates`, whose operation is the pair of masks (`Up
 one child is the postcondition (`storedUpdateClaim`). Its validity (`updatesValidity L`) makes a
 stored update valid at `G` when the masked update at the decoder at `G`, between its masks, gives
 the reading of its postcondition at `G`; it does not use its injection, and it preserves fitting
-with every injection, as a masked update under `.rank (succ r)` fits at `succ r` at every mask
+with every injection, as a masked update under `.rank (succ r)`, at the decoder at a knowledge
+that fits at `succ r`, which fits below it, fits at `succ r` at every mask
 (`updatesValidity_preservesFits`, by `fits_fupd`). Its installation class is `Updates T`, a class
 of `Prop` over the membership `FragmentIn updates A`. Where it is installed, the masked update of
 the theory at a knowledge `G` is `T.fupdAt G E₁ E₂ P`, that is `fupd L.bound (L.dec G) E₁ E₂ P`
@@ -1215,7 +1218,7 @@ slot and its algebra in whatever world the library is linked, and `Theory.known_
 validity of the calls and their call specification in whatever theory. The side condition under
 which what is known fits at `succ r` is that the theory preserves fitting
 (`Theory.PreservesFits`), an instance of the world; for the calls it asks that the program
-parameters fit below `succ r` (`ProgramRank`, `RankLe`) and that `J` preserves fitting
+parameters fit at a rank up to `succ r` (`ProgramRank`, `RankLe`) and that `J` preserves fitting
 (`CallSpec.PreservesFits`), found the same way.
 
 What a library owes for each kind of extension:
@@ -1469,15 +1472,17 @@ theory with the calls installed (`Modules.Queue.sendAt`).
   (`Formula.PlainNotKnown.not_known_of_plain`). For a call claim at the full mask, the plain
   weakest precondition at what is known gives the known claim exactly when the known claim is
   provable from nothing, at every level whose asks contain the calls. So it fails for the task
-  `(λ _, !#x) #()` with the postcondition `True`, whose β-redex takes a step on every heap, and
+  `(λ _, !#l) #()` with the postcondition `True`, whose β-redex takes a step on every heap, and
   no knowledge equals its own plain weakest preconditions or its own validity in the formula
   world (`Formula.PlainNotKnownTask.plain_entails_iff`,
   `Formula.PlainNotKnownTask.not_known_of_plain`, `Formula.PlainNotKnownTask.ne_plain`,
   `Formula.PlainNotKnownTask.ne_valid`). The invariant of the cell does give that task
   (`Formula.PlainNotKnownTask.readTask_known`). So there is no bridge in general, and neither
   negative elimination nor mixed introduction holds from plain weakest preconditions. For the
-  same reason the decoder at the knowledge where every claim is `True` does not extend the
-  decoder at what is known (`Formula.NoSameRankImport.not_fupdLe_top`): a closed result is
+  same reason, under the bound of the level, the decoder at the knowledge where every claim is
+  `True` does not extend the decoder at what is known (`Formula.NoSameRankImport.not_fupdLe_top`),
+  and the two disagree under every bound that contains the rank `0`
+  (`Formula.NoSameRankImport.not_decAgree_top`): a closed result is
   imported only by a level of a higher rank. A weakest precondition is made of masked updates,
   and an update relative to a proposition `W` that it takes and gives back,
   `W -∗ |==> (W ∗ Q)`, is neither monotone nor antitone in `W`
@@ -1576,7 +1581,7 @@ docstring lists.
 | `Model/Tower/Fits.lean` | `IProp`, `Fits`; `fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` |
 | `Model/Ghost/Labels.lean` | `LabelAt`, `dec`, `Stratified`, `DecBelow`, `NativeLabel`, `ReadsNative`; `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | `savedProp`, `savedPred`; `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` |
-| `Model/Inv/Bound.lean`, `Fits.lean` | `Bound`, `below`, `RankIn`, `BoundLe`; `fits_wsat`, `fits_fupd`; with `fupd` and `fupd_mono_bound` of `FUpd.lean` and `not_fits_fupd_top` of `Limits.lean` |
+| `Model/Inv/Bound.lean`, `Fits.lean` | `Bound`, `below`, `RankIn`, `BoundLe`; `fits_wsat`, `fits_fupd_of_le`, `fits_fupd`; with `fupd` and `fupd_mono_bound` of `FUpd.lean` and `not_fits_fupd_top` of `Limits.lean` |
 | `Model/Inv/Invariants.lean` | `invAt`, `invP`; `invAt_alloc`, `invAt_alloc_self`, `invAt_alloc_dep`, `invAt_alloc_open`, `invAt_acc`, `invP_alloc`, `invP_acc`; with `not_fits_invAt` of `Limits.lean` |
 | `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | the first whole, with `Lattice.known_consistent`, `Lattice.known_coind`, `Lattice.same_known`; then `Lattice.known_intro`, `Lattice.known_cofix_map` |
 | `Model/Knowledge/Cut.lean` | `Lattice.knownAt`; `Lattice.knownAt_consistent`, `Lattice.consistent_iff_exists_knownAt` |
@@ -1701,7 +1706,7 @@ such as `Basics.HiddenLibrary.main_safe`.
 | domain | inside `Model/Inv/`: the set of cells over which world satisfaction holds (`wsat S d`); under the bound `β` it is `below β` |
 | cells | the ghost state of the invariants of one rank: a cell for every name, over the labels of the rank (`Cells`, `Model/Inv/Cells.lean`) |
 | bound, the top | a rank `.rank b` or the top `⊤` (`Bound I`); `below β` is the set of the cells of rank below the bound, every cell under the top. A statement is *under the bound `β`*, as `fupd β d E₁ E₂ P` and `pwp β d J ⊥ E e Φ`; a closed proof is under the top. `RankIn r β`: the bound contains the rank `r`, so invariants of rank `r` are allocated and opened under it; `BoundLe β β'`: what is stated under `β` is used under `β'` |
-| fits below `b` | of a decoder: the meaning of every label of a rank below `b` fits at `b` (`DecBelow`); what world satisfaction under the bound `.rank b` asks of its decoder |
+| fits below `b` | of a decoder: the meaning of every label of a rank below `b` fits at `b` (`DecBelow`); what world satisfaction under the bound `.rank b` asks of its decoder to fit at `b`, and so what a masked update or a weakest precondition under that bound asks to fit (`fits_fupd`, `fits_pwp`) |
 | invariant at a label | `invAt N r x`: a cell of rank `r` whose name is in the namespace `N` is registered with the label `x`, and its body is the meaning `D r x` of the label; `invP N P` is the invariant at the native label of `P` |
 | extends | `(β', d')` extends `(β, d)` when the bound grows and every masked update under `β` at `d` is one under `β'` at `d'` (`FUpdLe`); the rules that move along it end in `_fupdLe` |
 | claim | the index `c : C` of a stored specification, for instance "this value is a task"; in the formula language, a slot of the ask signature with an operation of its fragment and a formula at each position (`Claim`, notation `Cl`) |
