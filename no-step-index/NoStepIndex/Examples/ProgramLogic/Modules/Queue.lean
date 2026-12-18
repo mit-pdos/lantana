@@ -28,9 +28,8 @@ namespace Modules.Queue
 open Formula
 open Formula.World (Base Mask El full masks)
 open scoped Formula.World Formula.MixedWorld
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open Ordinals
 open Modules.Contracts Modules.Registration

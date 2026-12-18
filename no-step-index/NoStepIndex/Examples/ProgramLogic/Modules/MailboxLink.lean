@@ -17,11 +17,7 @@ imports the client and the backend, and neither imports the other. -/
 
 namespace NoStepIndex
 namespace Modules.MailboxLink
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
-open HeapLangNotation
+open Iris.HeapLang (Val)
 open Modules.Application Modules.Facade Modules.Mailbox
 
 /-- From the empty heap no thread of the application on the mailbox gets stuck, and a value of

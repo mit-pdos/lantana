@@ -16,10 +16,8 @@ The theorem is one of safety: `#37` is a literal of the program. -/
 
 namespace NoStepIndex
 namespace Modules.Application
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val State)
-open HeapLangNotation
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open Modules.Contracts
 
 /-- The application, over the operations `init`, `put` and `run` of a queue: create a queue,

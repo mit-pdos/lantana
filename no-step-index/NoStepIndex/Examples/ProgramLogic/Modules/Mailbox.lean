@@ -23,10 +23,8 @@ contracts are of safety, and say nothing of delivery. -/
 
 namespace NoStepIndex
 namespace Modules.Mailbox
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
+open Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open Modules.Contracts
 

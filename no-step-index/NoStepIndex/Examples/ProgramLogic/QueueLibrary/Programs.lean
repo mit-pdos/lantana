@@ -23,11 +23,7 @@ lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIF
 
 namespace NoStepIndex
 namespace QueueLibrary.Programs
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit)
-open ToVal (ofVal)
-open HeapLangNotation
+open Iris.HeapLang (Val)
 
 /-- The spin lock's acquire: exchange `#true` in until `#false` comes out. -/
 def acquire : Val := hl_val(rec loop l := if xchg(l, #true) then loop l else #())

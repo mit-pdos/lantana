@@ -19,11 +19,8 @@ Main statements: `no_conversion`, `no_registration`. -/
 
 namespace NoStepIndex
 namespace Modules.MailboxLimit
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
-open HeapLangNotation
+open Iris.BI
+open Iris.HeapLang (Val)
 open Modules.Contracts Modules.Mailbox
 
 /-- The callback that does nothing. -/

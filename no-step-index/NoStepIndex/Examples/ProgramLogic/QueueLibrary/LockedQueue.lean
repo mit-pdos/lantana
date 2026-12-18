@@ -18,10 +18,8 @@ names of the lock, and at all hypotheses. Safety only (partial `pwp`). -/
 
 namespace NoStepIndex
 namespace QueueLibrary.LockedQueue
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit)
-open ToVal (ofVal)
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open QueueLibrary.Programs (put take listVal listVal_nil listVal_cons)
 open QueueLibrary.Lock (gwp_acquire gwp_release)

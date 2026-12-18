@@ -18,11 +18,8 @@ and `init` creates a queue (`init_spec`). A client chooses the decoder and the t
 
 namespace NoStepIndex
 namespace QueueLibrary.TaskQueue
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit)
-open ToVal (ofVal)
-open HeapLangNotation
+open Iris
+open Iris.HeapLang (Loc Exp Val)
 open QueueLibrary.Programs (put take runTask worker init listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)

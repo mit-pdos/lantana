@@ -18,9 +18,8 @@ theorem to the proofs that an implementation gives. The body of a callback is pr
 
 namespace NoStepIndex
 namespace Modules.Contracts
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
+open Iris
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 
 /-- An abstract weakest precondition: an expression and a postcondition give a proposition. -/

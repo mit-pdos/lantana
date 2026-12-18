@@ -18,8 +18,8 @@ Main statements: `register_pair`, `main_safe`. -/
 
 namespace NoStepIndex
 namespace Modules.RegistrationPair
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris Iris.BI
+open Iris.ProgramLogic Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Modules.Contracts Modules.Registration

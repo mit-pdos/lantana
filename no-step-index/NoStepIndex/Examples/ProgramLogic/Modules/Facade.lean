@@ -14,10 +14,8 @@ packages the jobs of the queue by knowledge and those of the mailbox. -/
 
 namespace NoStepIndex
 namespace Modules.Facade
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val State)
-open HeapLangNotation
+open Iris
+open Iris.HeapLang (Loc Val)
 open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]

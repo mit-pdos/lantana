@@ -19,10 +19,8 @@ layout. Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
 namespace NoStepIndex
 namespace QueueLibrary.Lock
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State BaseLit)
-open ToVal (ofVal)
+open Iris Iris.BI
+open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open QueueLibrary.Programs (acquire release)
 

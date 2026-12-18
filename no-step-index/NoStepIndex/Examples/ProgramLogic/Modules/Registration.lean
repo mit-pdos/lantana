@@ -20,10 +20,9 @@ It may still run a task that opens one and was admitted directly, as `exchange` 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open HeapLangNotation
+open Iris
+open Iris.ProgramLogic Language.Notation
+open Iris.HeapLang (Loc Exp Val)
 open Modules.Contracts
 
 universe u

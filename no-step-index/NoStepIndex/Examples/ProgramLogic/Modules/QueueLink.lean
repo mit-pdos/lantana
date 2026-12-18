@@ -25,11 +25,8 @@ namespace NoStepIndex
 namespace Modules.QueueLink
 open Formula
 open Formula.World (WProp level theory domain full)
-open Iris Iris.BI Iris.ProofMode ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
-open HeapLangNotation
+open Iris.BI
+open Iris.HeapLang (Loc Val)
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
 open QueueLibrary.Programs (put runTask init)
 open Foundations.Callback (exchange)
