@@ -12,9 +12,9 @@ at `G₀`. Then `G₀` fits at `Rank.succ r` (`Level.Above.fitsAll`), and the bo
 what holds below as it is (`ProgramLogic/Formula/Import.lean`). `Level.above` builds such a level
 from algebras at every knowledge that fits at `Rank.succ r`, as what is known in a theory that
 preserves fitting does, and installs each algebra of a family of them (`Level.above_algebraIn`);
-`Theory.above` is the level above what a theory knows. The import is
-one-way, and within one rank there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`).
-See `docs/two-foundations.md` §5. -/
+`Theory.above` is the level above what a theory knows. The import is one-way, and within one rank
+there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
+`docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 

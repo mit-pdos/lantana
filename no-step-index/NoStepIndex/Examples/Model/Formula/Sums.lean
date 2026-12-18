@@ -74,20 +74,25 @@ def refutationsValidity (L : Level S A B GF r) : Validity L refutations.{max u v
 
 /-! ### What the libraries declare -/
 
+/-- The library of the guards declares their algebra. -/
 instance guard_algebraFor : AlgebraFor guard.{max u v} S A B GF r guardAlgebra :=
   ⟨⟩
 
+/-- The library of the facts declares their validity. -/
 instance facts_validityFor (L : Level S A B GF r) : ValidityFor facts L (factsValidity L) :=
   ⟨⟩
 
+/-- The library of the refutations declares their validity. -/
 instance refutations_validityFor (L : Level S A B GF r) :
     ValidityFor refutations L (refutationsValidity L) :=
   ⟨⟩
 
+/-- A claim of a fact is valid at a pure proposition, which fits at every rank. -/
 instance factsValidity_preservesFitsAll (L : Level S A B GF r) :
     (factsValidity L).PreservesFitsAll :=
   ⟨fun _ _ _ a => fits_pure _ a.op.fact⟩
 
+/-- So is a claim of a refuted fact. -/
 instance refutationsValidity_preservesFitsAll (L : Level S A B GF r) :
     (refutationsValidity L).PreservesFitsAll :=
   ⟨fun _ _ _ a => fits_pure _ (¬a.op.fact)⟩
@@ -192,6 +197,10 @@ example : theory.valid G (Claim.inject (F := facts) ⟨⟨φ⟩, nofun⟩) = ipr
 
 example : theory.valid G (Claim.inject (F := refutations) ⟨⟨φ⟩, nofun⟩) = iprop(⌜¬φ⌝) :=
   rfl
+
+/-- A true fact is known, from nothing, by the rule of an installed validity. -/
+example : ⊢ (factCode level True).pred theory.known :=
+  theory.known_inject_intro (factsValidity level) fun _ _ => pure_intro trivial
 
 /-- The lemma of the libraries at this world, over the code of the handle of a code. -/
 example (p : Code level) (N : NSet Name) :
