@@ -24,7 +24,7 @@ bound or decoder is not a signature's prints as it does without the scope.
 |---|---|
 | `fupd S.bound (S.level.dec S.known) E₁ E₂ P`, `S.fupd E₁ E₂ P` | `\|={E₁,E₂}=> P` (`\|={E}=> P`) |
 | `fupd S.bound (S.level.dec G) E₁ E₂ P`, `S.fupdAt G E₁ E₂ P` | `\|={E₁,E₂}=>[G] P` |
-| `pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ`, `gwp … ∅ ⊥ ⊥ …`, `S.wp E e Φ` | `WP e @ E {{ v, Q }}` |
+| `pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ`, `gwp … ∅ ⊥ ⊥ …`, `S.wp E e Φ` | `WP e @ E {{ Φ }}` |
 | `pwp S.bound (S.level.dec G) ∅ ⊥ E e Φ`, `S.wpAt G ∅ E e Φ` | `WP e @ G; E {{ v, Q }}` |
 | `pwp … J ⊥ …`, `gwp … J ⊥ ⊥ …` | `WP[J] e @ … {{ v, Q }}` |
 | `gwp … J r g …` | `WP[J; r, g] e @ … {{ v, Q }}` |

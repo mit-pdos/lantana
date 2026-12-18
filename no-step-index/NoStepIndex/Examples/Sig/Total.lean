@@ -1,27 +1,29 @@
 module
 
-public import NoStepIndex.HeapLang.Sig.Adequacy
+public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
 
 /-! # Total proofs at every signature
 
-The total weakest precondition of a signature, `S.twpAt G E e Φ` at a knowledge and `S.twp E e Φ`
-at what is known, takes the same rules as the partial one: a countdown loop by induction, at
-every knowledge (`countdown_twpAt`), and a program whose cell is in an invariant, opened and
-closed around each access in the total weakest precondition (`total_twp`). Termination holds from
-every state, at every signature (`total_terminates`).
+The total weakest precondition of a signature, `WP e @ G; E [{ v, Q }]` at a knowledge and
+`WP e @ E [{ v, Q }]` at what is known, takes the same notation and tactics as the partial one: a
+countdown loop by induction, as a total triple at every knowledge (`countdown_spec`), and a
+program whose cell is in an invariant, opened (`iinv`) and closed around each access in the total
+weakest precondition (`total_twp`). Termination holds from every state, at every signature
+(`total_terminates`).
 
 ## Main statements
-`countdown_twpAt`, `total_twp`, `total_terminates` -/
+`countdown_spec`, `total_twp`, `total_terminates` -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Sig.Total
+namespace Examples.Interface.Total
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open scoped Sig
 
 variable {S : Sig}
 
@@ -31,31 +33,26 @@ variable {S : Sig}
 def countdown : Val :=
   hl_val(rec f l := let n := !l; if n = #0 then #() else (l ← n - #1; f l))
 
-/-- At every signature and knowledge, the countdown from `n` terminates with the cell at `0`, by
-induction on `n`. -/
-theorem countdown_twpAt {G : S.Know} {E : NSet Name} (n : Nat) (l : Loc) :
-    l ↦# (n : Int) ⊢ S.twpAt G E hl(v(&countdown) #l) (fun _ => iprop(l ↦# (0 : Int))) := by
+/-- At every signature, knowledge and mask, the countdown from `n` terminates with the cell at
+`0`, by induction on `n`. -/
+theorem countdown_spec {E : NSet Name} (n : Nat) (l : Loc) :
+    [{ l ↦# (n : Int) }] hl(v(&countdown) #l) @ E [{ RET hl_val(#()); l ↦# (0 : Int) }] := by
+  wp_start
   induction n with
   | zero =>
-    iintro Hl
+    iintro %Φ Hl HΦ
     wp_rec
-    wp_bind
-    iapply twp_load $$ Hl
-    iintro Hl
+    wp_load
     wp_pures
-    iexact Hl
+    iapply HΦ $$ Hl
   | succ k ih =>
-    iintro Hl
+    iintro %Φ Hl HΦ
     wp_rec
-    wp_bind
-    iapply twp_load $$ Hl
-    iintro Hl
+    wp_load
     wp_pures
-    wp_bind
-    iapply twp_store $$ Hl
-    iintro Hl
+    wp_store
     wp_pures
-    iapply ih $$ Hl
+    iapply ih $$ Hl HΦ
 
 /-! ## An invariant in a total proof -/
 
@@ -72,20 +69,17 @@ def total : Exp :=
 
 /-- At every signature, the program returns a natural number, with its cell in an invariant
 opened around each access. -/
-theorem total_twp : ⊢ S.twp ⊤ total (fun v => iprop(∃ n : Int, ⌜v = hl_val(#n) ∧ 0 ≤ n⌝)) := by
+theorem total_twp : ⊢ WP total [{ v, ∃ n : Int, ⌜v = hl_val(#n) ∧ 0 ≤ n⌝ }] := by
   unfold total
-  wp_bind
-  iapply twp_alloc
-  iintro %l Hl
+  wp_alloc l with Hl
   wp_pures
-  imod Sig.inv_alloc totalN ↑(totalBody (S := S) l) $$ [Hl] with #Hinv
+  imod Sig.inv_alloc totalN ↑(totalBody l) $$ [Hl] with #Hinv
   · iexists 0
     iframe Hl
     ipureintro; exact Int.le_refl 0
   wp_bind
-  imod Sig.inv_acc $$ Hinv with ⟨⟨%n, Hl, %_⟩, Hclose⟩
-  iapply twp_store $$ Hl
-  iintro Hl
+  iinv Hinv with ⟨%n, Hl, %_⟩ Hclose
+  wp_store
   imod Hclose $$ [Hl]
   · iexists 5
     iframe Hl
@@ -93,18 +87,16 @@ theorem total_twp : ⊢ S.twp ⊤ total (fun v => iprop(∃ n : Int, ⌜v = hl_v
   imodintro
   wp_pures
   wp_bind
-  imod Sig.inv_acc $$ Hinv with ⟨⟨%n, Hl, %hn⟩, Hclose⟩
-  iapply twp_load $$ Hl
-  iintro Hl
+  iinv Hinv with ⟨%n, Hl, %hn⟩ Hclose
+  wp_load
   imod Hclose $$ [Hl]
   · iexists n
     iframe Hl %hn
   imodintro
   wp_pures
   wp_bind
-  imod Sig.inv_acc $$ Hinv with ⟨⟨%m, Hl, %_⟩, Hclose⟩
-  iapply twp_store $$ Hl
-  iintro Hl
+  iinv Hinv with ⟨%m, Hl, %_⟩ Hclose
+  wp_store
   imod Hclose $$ [Hl]
   · iexists 0
     iframe Hl
@@ -119,7 +111,7 @@ theorem total_terminates (S : Sig) (σ : State) :
     Relation.StronglyNormalizing ErasedStep ([total], σ) :=
   Sig.twp_total (total_twp (S := S)) σ
 
-end Examples.Sig.Total
+end Examples.Interface.Total
 end NoStepIndex
 
 end

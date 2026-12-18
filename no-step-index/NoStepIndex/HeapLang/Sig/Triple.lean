@@ -97,11 +97,13 @@ elab "wp_start" : tactic => do
 
 open PrettyPrinter Delaborator SubExpr
 
+/-- A binder of the postcondition of a triple. -/
+abbrev TripleBinder := TSyntax [`Lean.binderIdent, `Lean.Parser.Term.bracketedBinder]
+
 /-- The body `∀ xs, Q -∗ Φ w` of the continuation of a triple at the postcondition `Φ`: its
 binders, `Q` and `w`. -/
-partial def delabTripleCont (Φ : Expr) (xs : Array (TSyntax [`Lean.binderIdent,
-    `Lean.Parser.Term.bracketedBinder])) :
-    DelabM (Array (TSyntax [`Lean.binderIdent, `Lean.Parser.Term.bracketedBinder]) × Term × Term) := do
+partial def delabTripleCont (Φ : Expr) (xs : Array TripleBinder) :
+    DelabM (Array TripleBinder × Term × Term) := do
   let k ← getExpr
   if k.isAppOfArity ``BI.BIBase.forall 4 && (k.getArg! 3).isLambda then
     withNaryArg 3 <| withBindingBodyUnusedName fun x => do

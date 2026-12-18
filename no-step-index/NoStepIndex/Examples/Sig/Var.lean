@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.HeapLang.Sig.Adequacy
+public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
 public import Iris.Algebra.Lib.ExclAuth
 
@@ -16,7 +16,8 @@ The client (`varClient_wp`) is at a variable signature with the one hypothesis
 `[GhostIn (GNamed VarF) S.GF]`: the body of its invariant, `varBody γ`, holds the proposition of
 the rank `0` that the variable `γ` holds, so it has the rank `1`, and is a code by the bound of
 the signature, which contains every finite rank. It is closed at a concrete signature in
-`Examples/Sig/Extended.lean`.
+`Examples/Sig/Extended.lean`. It is stated and proved in Iris-Lean's notation and tactics
+(`WP varClient {{ v, … }}`, `wp_alloc`, `iinv`, `wp_store`, `wp_load`).
 
 ## Main statements
 `Var.alloc`, `Var.agree`, `Var.update`, `varClient_wp` -/
@@ -24,12 +25,13 @@ the signature, which contains every finite rank. It is closed at a concrete sign
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Sig.Var
+namespace Examples.Interface.Var
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
+open scoped Sig
 
 /-! ## The constructor -/
 
@@ -101,25 +103,22 @@ abbrev cell (l : Loc) (n : Int) : Carrier S.Base S.GF (0 : Ordinal.{0}) :=
 /-- At every signature with the variables, the client returns `1`: the cell is in the invariant
 under the variable, whose fragment the thread keeps, so the thread knows what the invariant holds
 and changes it. -/
-theorem varClient_wp : ⊢ S.wp ⊤ varClient (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+theorem varClient_wp : ⊢ WP varClient {{ v, ⌜v = hl_val(#1)⌝ }} := by
   unfold varClient
-  wp_bind
-  iapply gwp_alloc
-  iintro %l Hl
+  wp_alloc l with Hl
   wp_pures
   imod alloc (cell (S := S) l 0) with ⟨%γ, Ha, Hf⟩
-  imod Sig.inv_alloc varN ↑(varBody (S := S) γ) $$ [Ha Hl] with #Hinv
+  imod Sig.inv_alloc varN ↑(varBody γ) $$ [Ha Hl] with #Hinv
   · iexists cell l 0
     iframe Ha
     rw [lift_repr HasRank.fits]
     iexact Hl
   wp_bind
-  imod Sig.inv_acc $$ Hinv with ⟨⟨%p, Ha, Hp⟩, Hclose⟩
+  iinv Hinv with ⟨%p, Ha, Hp⟩ Hclose
   ihave %e := agree $$ [$Ha $Hf]
   subst e
   ihave Hl := (BiEntails.of_eq (lift_repr HasRank.fits)).1 $$ Hp
-  iapply gwp_store $$ Hl
-  iintro Hl
+  wp_store
   imod update (cell l 1) $$ [$Ha $Hf] with ⟨Ha, Hf⟩
   imod Hclose $$ [Ha Hl]
   · iexists cell l 1
@@ -128,12 +127,11 @@ theorem varClient_wp : ⊢ S.wp ⊤ varClient (fun v => iprop(⌜v = hl_val(#1)�
     iexact Hl
   imodintro
   wp_pures
-  imod Sig.inv_acc $$ Hinv with ⟨⟨%p, Ha, Hp⟩, Hclose⟩
+  iinv Hinv with ⟨%p, Ha, Hp⟩ Hclose
   ihave %e := agree $$ [$Ha $Hf]
   subst e
   ihave Hl := (BiEntails.of_eq (lift_repr HasRank.fits)).1 $$ Hp
-  iapply gwp_load $$ Hl
-  iintro Hl
+  wp_load
   imod Hclose $$ [Ha Hl]
   · iexists cell l 1
     iframe Ha
@@ -142,7 +140,7 @@ theorem varClient_wp : ⊢ S.wp ⊤ varClient (fun v => iprop(⌜v = hl_val(#1)�
   imodintro
   ipureintro; rfl
 
-end Examples.Sig.Var
+end Examples.Interface.Var
 end NoStepIndex
 
 end

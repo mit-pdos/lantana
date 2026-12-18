@@ -14,21 +14,22 @@ Sig` (or `open Sig`) gives it.
 |---|---|
 | `\|={E₁,E₂}=> P`, `\|={E}=> P` | `S.fupd E₁ E₂ P`, `S.fupd E E P` |
 | `\|={E₁,E₂}=>[G] P`, `\|={E}=>[G] P` | `S.fupdAt G E₁ E₂ P`, `S.fupdAt G E E P` |
-| `P ={E₁,E₂}=∗ Q`, `P ={E}=∗ Q`, `P ={E₁,E₂}=∗[G] Q`, `P ={E}=∗[G] Q` | the wands to them |
+| `P ={E₁,E₂}=∗ Q`, `P ={E}=∗ Q`, and with `[G]` | the wands to them |
 | `WP e @ E {{ v, Q }}`, `WP e {{ v, Q }}` | `S.wp E e (fun v => Q)`, at `⊤` |
-| `WP e @ G; E {{ v, Q }}` | `S.wpAt G ∅ E e (fun v => Q)` |
-| `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.wpAt S.known J …`, `S.wpAt G J …` |
-| `WP[J; r, g] e @ E {{ … }}`, `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt S.known J r g …`, `S.gwpAt G J r g …` |
+| `WP e @ G; E {{ v, Q }}` | `S.gwpAt G ∅ ⊥ ⊥ E e (fun v => Q)` |
+| `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.gwpAt S.known J ⊥ ⊥ …`, `S.gwpAt G J ⊥ ⊥ …` |
+| `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt G J r g …` (`S.known` if `G` is not written) |
 | `WP e @ E [{ v, Q }]`, `WP e @ G; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
-| `inv N P` | `S.inv N P`, for a code or a proposition `P` |
-| `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c` |
+| `inv N P` | `S.inv N P`, for a code or a proposition `P`; in a code, `Code.inv P ↑N` |
+| `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
 | `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
 | `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
 | `known(\|={E₁,E₂}=> p)` | `S.known (S.storedUpdateClaim E₁ E₂ p)` |
 | `{{ P }} e @ E {{ v, RET w; Q }}` | the triple, `HeapLang/Sig/Triple.lean` |
 
 The mask is `⊤` when it is not written. In a code (`S.Code` expected), `known(c)` is the code of
-the claim, `Code.ofClaim c`, whose reading at `G` is `G c`.
+the claim, `Code.ofClaim c`, whose reading at `G` is `G c`, and `inv N p` the code of the
+invariant, `Code.inv p ↑N`, whose reading is the invariant.
 
 ## The signature
 
@@ -48,7 +49,8 @@ proposition of the level of that code, so that `↑(body l)` and `↑iprop(…)`
 not found).
 
 ## Main statements
-The syntax, and the elaborators `Sig.elabSigHole`, `Sig.elabCodeOrProp`, `Sig.elabCoeCode`. -/
+The syntax, and the elaborators `Sig.elabSigHole`, `Sig.elabCodeOrProp`, `Sig.elabCoeCode`,
+`Sig.elabInvOrCode`, `Sig.elabKnownClaim`. -/
 
 @[expose] public section
 
@@ -279,8 +281,11 @@ scoped macro_rules
 
 /-! ## Invariants -/
 
+/-- The invariant `inv N p`, or its code. -/
+syntax (name := invOrCode) "inv_or_code% " term:max ppSpace term:max : term
+
 scoped macro_rules
-  | `(inv $N $p) => ``(Sig.inv sig% $N (code% $p))
+  | `(inv $N $p) => ``(inv_or_code% $N $p)
 
 /-! ## Claims -/
 
@@ -339,6 +344,21 @@ def elabKnownClaim : TermElab := fun stx ety? => do
     elabTermEnsuringType (← `(Formula.Code.ofClaim $c)) ety?
   else
     elabTermEnsuringType (← `(Sig.known sig% $c)) ety?
+
+/-- `inv_or_code% N p`: at an expected code, the code of the invariant, `Code.inv p ↑N`, whose
+reading is the invariant; at any other expected type, the invariant `S.inv N p`. -/
+@[term_elab invOrCode]
+def elabInvOrCode : TermElab := fun stx ety? => do
+  tryPostponeIfNoneOrMVar ety?
+  let N : Term := ⟨stx[1]⟩
+  let p : Term := ⟨stx[2]⟩
+  let isCode ← match ety? with
+    | some ety => pure (← codeLevel? ety).isSome
+    | none => pure false
+  if isCode then
+    elabTermEnsuringType (← `(Formula.Code.inv (code% $p) (NoStepIndex.nclose $N))) ety?
+  else
+    elabTermEnsuringType (← `(Sig.inv sig% $N (code% $p))) ety?
 
 /-- `known_at% G c`: what the knowledge `G` holds of the claim `c`, `G c`. -/
 @[term_elab knownAtClaim]

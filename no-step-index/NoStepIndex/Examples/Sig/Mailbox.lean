@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.HeapLang.Sig.Adequacy
+public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
 
 /-! # A user's node: the mailbox, at every signature that has it
@@ -14,12 +14,12 @@ says that the algebra is installed at `L`, found wherever the algebra is
 (`Mailboxes.of_algebraIn`).
 
 The code of a mailbox (`mailboxCode`) is its node, which reads as the body; the handle of a
-mailbox is the one invariant word of a signature over that code, `S.inv mailN (mailboxCode l)`.
-The operations (`newMailbox_spec`, `send_spec`, `take_spec`) are stated at a variable signature
-with the two hypotheses `[FragmentIn mailboxes S.nodes] [Mailboxes S.level]`, at every knowledge,
-call specification, coinduction hypotheses and mask that contains the namespace. A client
-(`mailClient_wp`) sends one mailbox through another; it is closed at a concrete signature in
-`Examples/Sig/Extended.lean`.
+mailbox is the one invariant word of a signature over that code, `inv mailN (mailboxCode l)`.
+The operations (`newMailbox_spec`, `send_spec`, `take_spec`) are Iris-Lean's triples at a variable
+signature with the two hypotheses `[FragmentIn mailboxes S.nodes] [Mailboxes S.level]`: at every
+knowledge, call specification and coinduction hypotheses, at the full mask as in Iris. A client
+(`mailClient_wp`) sends one mailbox through another, applying them by `wp_apply`; it is closed at
+a concrete signature in `Examples/Sig/Extended.lean`.
 
 ## Main statements
 `mailboxAlgebra`, `Mailboxes`, `mailboxCode`, `send_spec`, `take_spec`, `mailClient_wp` -/
@@ -27,13 +27,14 @@ call specification, coinduction hypotheses and mask that contains the namespace.
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Sig.Mailbox
+namespace Examples.Interface.Mailbox
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 open Formula
+open scoped Sig
 
 /-! ## The node -/
 
@@ -139,20 +140,18 @@ theorem isMailbox_iff (m : Val) :
     isMailbox (S := S) m ⊣⊢ isMailboxAt (S := S.nodes) (A := S.asks) (r := S.rank) m :=
   BiEntails.of_eq rfl
 
-variable {G : S.Know} {J : CallSpec S.Base S.GF Exp Val} {r g : Conf S.Base S.GF Exp Val → S.iProp}
-  {E : NSet Name} {Φ : Val → S.iProp} {q m : Val}
+variable {q m : Val}
 
 /-- Making a mailbox gives a mailbox. -/
 theorem newMailbox_spec :
-    ⊢ (∀ m, isMailbox m -∗ Φ m) -∗ S.gwpAt G J r g E hl(v(&newMailbox) #()) Φ := by
-  iintro HΦ
+    {{ emp }} hl(v(&newMailbox) #()) {{ m, RET m; isMailbox m }} := by
+  wp_start
+  iintro %Φ - HΦ
   wp_rec
   wp_pures
-  wp_bind
-  iapply gwp_alloc
-  iintro %l Hl
+  wp_alloc l with Hl
   wp_pures
-  imod Sig.inv_alloc mailN (mailboxCode (L := S.level) l) $$ [Hl] with #Hinv
+  imod Sig.inv_alloc mailN (mailboxCode l) $$ [Hl] with #Hinv
   · ileft; iexact Hl
   iapply HΦ
   iexists l
@@ -160,41 +159,39 @@ theorem newMailbox_spec :
   ipureintro; rfl
 
 /-- Sending a mailbox to a mailbox. -/
-theorem send_spec (hNE : ↑mailN ⊆ E := by solve_ndisj) :
-    ⊢ isMailbox q -∗ isMailbox m -∗ Φ hl_val(#()) -∗
-      S.gwpAt G J r g E hl(v(&send) v(&q) v(&m)) Φ := by
-  iintro ⟨%l, %hq, #Hinv⟩ #Hm HΦ
+theorem send_spec :
+    {{ isMailbox q ∗ isMailbox m }} hl(v(&send) v(&q) v(&m)) {{ RET hl_val(#()); emp }} := by
+  wp_start
+  iintro %Φ ⟨⟨%l, %hq, #Hinv⟩, #Hm⟩ HΦ
   subst hq
   wp_rec
   wp_pures
-  imod Sig.inv_acc hNE $$ Hinv with ⟨(Hl | ⟨%m', Hl, -⟩), Hclose⟩
+  iinv Hinv with (Hl | ⟨%m', Hl, -⟩) Hclose
   all_goals
-    iapply gwp_store $$ Hl
-    iintro Hl
+    wp_store
     imod Hclose $$ [Hl]
     · iright; iexists m; iframe Hl; iapply (isMailbox_iff m).1 $$ Hm
     imodintro
-    iexact HΦ
+    iapply HΦ
+    iempintro
 
 /-- Taking from a mailbox gives nothing or a mailbox. -/
-theorem take_spec (hNE : ↑mailN ⊆ E := by solve_ndisj) :
-    ⊢ isMailbox q -∗
-      (∀ v, iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m) -∗ Φ v) -∗
-      S.gwpAt G J r g E hl(v(&take) v(&q)) Φ := by
-  iintro ⟨%l, %hq, #Hinv⟩ HΦ
+theorem take_spec :
+    {{ isMailbox q }} hl(v(&take) v(&q))
+      {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m }} := by
+  wp_start
+  iintro %Φ ⟨%l, %hq, #Hinv⟩ HΦ
   subst hq
   wp_rec
   wp_pures
-  imod Sig.inv_acc hNE $$ Hinv with ⟨(Hl | ⟨%m', Hl, #Hm⟩), Hclose⟩
-  · iapply gwp_xchg $$ Hl
-    iintro Hl
+  iinv Hinv with (Hl | ⟨%m', Hl, #Hm⟩) Hclose
+  · wp_xchg
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
     iapply HΦ
     ileft; ipureintro; rfl
-  · iapply gwp_xchg $$ Hl
-    iintro Hl
+  · wp_xchg
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
@@ -215,25 +212,24 @@ def mailClient : Exp := hl(
 
 /-- At every signature with the mailboxes, the client is safe and returns nothing or a mailbox. -/
 theorem mailClient_wp :
-    ⊢ S.wp ⊤ mailClient (fun v => iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
-      isMailbox (S := S) m)) := by
+    ⊢ WP mailClient {{ v, ⌜v = hl_val(injl(#()))⌝ ∨
+        ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m }} := by
   unfold mailClient
-  wp_bind
-  iapply newMailbox_spec
-  iintro %q #Hq
+  wp_apply newMailbox_spec $$ [] with %q #Hq
+  · iempintro
   wp_pures
-  wp_bind
-  iapply newMailbox_spec
-  iintro %q' #Hq'
+  wp_apply newMailbox_spec $$ [] with %q' #Hq'
+  · iempintro
   wp_pures
-  iapply pwp_seq
-  iapply send_spec $$ Hq Hq'
+  wp_apply send_spec $$ [] with -
+  · isplit
+    · iexact Hq
+    · iexact Hq'
   wp_pures
-  iapply take_spec $$ Hq
-  iintro %v Hv
+  wp_apply take_spec $$ Hq with %v Hv
   iexact Hv
 
-end Examples.Sig.Mailbox
+end Examples.Interface.Mailbox
 end NoStepIndex
 
 end
