@@ -3,17 +3,23 @@ module
 public import Iris.Algebra.GenMap
 public import Iris.Algebra.Updates
 public import Iris.BI
+public import Iris.Std.Positives
 
 /-! # Additions to Iris-Lean
 
-Facts about Iris-Lean's types that Iris-Lean does not have, stated in its namespaces: the
-validity, the core, the order and the frame-preserving update of a singleton of the finite maps of
-ghost names (`GenMap.singleton_valid_iff`, `GenMap.singleton_update`), the order of an equality
+Facts about Iris-Lean's types that Iris-Lean does not have, stated in its namespaces: every
+positive is the image of a natural number (`Pos.ofNat_toNat_sub_one`), the validity, the core, the
+order and the frame-preserving update of a singleton of the finite maps of ghost names
+(`GenMap.singleton_valid_iff`, `GenMap.singleton_update`), the order of an equality
 (`ORA.ord_of_eq`), a big separating conjunction split by a filter
 (`BigSepL.bigSepL_filter_split`), and an existential introduced under a basic update
 (`bupd_exists_intro_trans`). -/
 
 @[expose] public section
+
+/-- `Pos.ofNat`, which sends `n` to the positive `n + 1`, is onto. -/
+theorem Pos.ofNat_toNat_sub_one (p : Pos) : Pos.ofNat (p.toNat - 1) = p :=
+  Pos.Pos_toNat_inj (by rw [Pos.toNat_ofNat]; have := Pos.Pos_toNat_pos p; omega)
 
 namespace Iris
 
