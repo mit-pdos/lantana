@@ -238,6 +238,44 @@ scoped macro_rules
     let G ← match G? with | some G => pure G | none => ``(Sig.known _)
     ``(Sig.gwpAt sig% $G $J $r $g $E $e $Φ)
 
+/-! ## Triples -/
+
+open Lean in
+/-- The binders of the postcondition of a Texan triple, as Iris-Lean takes them. -/
+meta def tripleBinders
+    (xs : Array (TSyntax [`Lean.binderIdent, `Lean.Parser.Term.bracketedBinder])) :
+    MacroM <| TSyntaxArray [`ident, `Lean.Parser.Term.hole, `Lean.Parser.Term.bracketedBinder] :=
+  xs.mapM fun
+    | `(binderIdent| _) => `(hole| _)
+    | `(binderIdent| $i:ident) => `(ident| $i)
+    | `(bracketedBinder| $x) => `(bracketedBinder| $x)
+
+open Lean in
+/-- The continuation of a Texan triple: `∀ xs, Q -∗ Φ w`. -/
+meta def tripleCont (Φ : Term)
+    (xs : Option (Array (TSyntax [`Lean.binderIdent, `Lean.Parser.Term.bracketedBinder])))
+    (pat Q : Term) : MacroM Term :=
+  match xs with
+  | some xs => do `(iprop(∀ $(← tripleBinders xs)*, $Q -∗ $Φ $pat))
+  | none => `(iprop($Q -∗ $Φ $pat))
+
+scoped macro_rules
+  | `({{ $P }} $x:wpExpr {{ $[$[$xs]* ,]? RET $pat ; $Q }}) => do
+    let (e, G?, E) ← parseWpArgs x
+    let Φ : Lean.Ident := ⟨(← `(Φ)).raw⟩
+    let k ← tripleCont Φ xs pat Q
+    match G? with
+    | none =>
+      `(∀ {G : Sig.Know sig%} {J r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt _ G J r g $E $e $Φ)
+    | some G => `(∀ {J r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt sig% $G J r g $E $e $Φ)
+  | `([{ $P }] $x:wpExpr [{ $[$[$xs]* ,]? RET $pat ; $Q }]) => do
+    let (e, G?, E) ← parseWpArgs x
+    let Φ : Lean.Ident := ⟨(← `(Φ)).raw⟩
+    let k ← tripleCont Φ xs pat Q
+    match G? with
+    | none => `(∀ {G : Sig.Know sig%}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.twpAt _ G $E $e $Φ)
+    | some G => `(⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.twpAt sig% $G $E $e $Φ)
+
 /-! ## Invariants -/
 
 scoped macro_rules
