@@ -9,12 +9,15 @@ below `r`, so a proposition about the ghost state of rank `r` itself is held by 
 of `U (Carrier B GF r)` (`LabelAt`), for a family `U` of labels chosen by the client. The decoder
 `dec D` reads a label `x` of rank `r` as `D r x`, for an interpretation `D` supplied after the tower
 is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`, so it
-may speak of the cell that holds the label. A rank stores the image of `D` at it (`Storable`). A
-family may have a native label for each carrier predicate (`NativeLabel`), and an interpretation
-that reads it as its lift (`ReadsNative`) stores every proposition that fits at the rank.
-`NativeOnly` has only native labels; `WithNative U'` adds them to the labels of `U'`. A library of
-ghost state that stores propositions is written for a type of labels and placed in the world by
-`GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
+may speak of the cell that holds the label. Its bounded form `DecBelow d b` asks that the meaning
+of every label of a rank below `b` fit at `b`: world satisfaction over the names below `b` needs
+no more, and a decoder that reads a knowledge has it at every knowledge that fits at `b`. A rank
+stores the image of `D` at it (`Storable`). A family may have a native label for each carrier
+predicate (`NativeLabel`), and an interpretation that reads it as its lift (`ReadsNative`) stores
+every proposition that fits at the rank. `NativeOnly` has only native labels; `WithNative U'`
+adds them to the labels of `U'`. A library of ghost state that stores propositions is written for
+a type of labels and placed in the world by `GhostIn (Over U F) GF`. Nothing here depends on
+invariants (`docs/two-foundations.md` §2).
 
 ## Main statements
 `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`,
@@ -56,7 +59,7 @@ class Stratified (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Prop wher
   /-- The interpretation of a label of rank `r` fits at `Rank.succ r`. -/
   fits : ∀ r x, Fits (Rank.succ r) (D r x)
 
-variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r : I} {P : IProp I B GF}
+variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r b : I} {P : IProp I B GF}
 
 @[simp] theorem dec_mk (x : LabelAt B GF U r) : dec D ⟨r, x⟩ = D r x := rfl
 
@@ -64,6 +67,19 @@ variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r : I} {P : IProp 
 theorem fits_dec [Stratified D] (c : Label I B GF U) : Fits (Rank.succ c.1) (dec D c) := by
   obtain ⟨r, x⟩ := c
   exact Stratified.fits r x
+
+/-- The decoder `d` fits below `b`: the meaning of every label of a rank below `b` fits at `b`.
+It is not monotone in `b`: the labels of the ranks between `b` and a larger rank are not covered.
+-/
+class DecBelow (d : Label I B GF U → IProp I B GF) (b : I) : Prop where
+  /-- The meaning of a label of a rank below `b` fits at `b`. -/
+  fits : ∀ c : Label I B GF U, c.1 < b → Fits b (d c)
+
+theorem DecBelow.dec_of_fits (h : ∀ r x, r < b → Fits b (D r x)) : DecBelow (dec D) b :=
+  ⟨fun ⟨r, x⟩ hc => h r x hc⟩
+
+instance DecBelow.of_stratified [Stratified D] : DecBelow (dec D) b :=
+  ⟨fun c hc => (fits_dec c).mono (Rank.succ_le_of_lt hc)⟩
 
 /-- What can be stored at rank `r` under `D`: the meaning `D r x` of some label `x` of rank `r`.
 -/
@@ -156,7 +172,7 @@ def WithNative.extend (D : (r : I) → LabelAt B GF U' r → IProp I B GF) :
   | r, .inl p => lift r p
   | r, .inr x => D r x
 
-variable {D : (r : I) → LabelAt B GF U' r → IProp I B GF} {r : I} {P : IProp I B GF}
+variable {D : (r : I) → LabelAt B GF U' r → IProp I B GF} {r b : I} {P : IProp I B GF}
 
 @[simp] theorem WithNative.extend_inl (p : Carrier B GF r) :
     WithNative.extend D r (.inl p) = lift r p := rfl
@@ -170,6 +186,13 @@ instance WithNative.extend_stratified [Stratified D] : Stratified (WithNative.ex
   fits r
     | .inl p => (fits_lift r p).mono (Rank.le_succ r)
     | .inr x => Stratified.fits r x
+
+/-- A local bound on the labels of `U'` gives one on their extension by the native labels. -/
+theorem DecBelow.extend_of_fits (h : ∀ r x, r < b → Fits b (D r x)) :
+    DecBelow (dec (WithNative.extend D)) b :=
+  DecBelow.dec_of_fits fun r x hr => match x with
+    | .inl p => (fits_lift r p).mono (Std.le_of_lt hr)
+    | .inr x => h r x hr
 
 /-- What a rank can store under the extension of `D`: exactly the propositions that fit at it
 and the meanings of the labels of `U'`. -/

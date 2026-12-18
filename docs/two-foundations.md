@@ -218,7 +218,7 @@ In `WithNative U'` the invariant at a label `x` of `U'` is `invAt N r (.inr x)`,
 meaning `D' r x` under `WithNative.extend D'` (`WithNative.extend_inr`). World satisfaction
 over `below b`, the names of rank below `b`, reads the labels of those ranks only, so it asks of
 its decoder `d` that it *fit below* `b`: the meaning of every label of a rank below `b` fits at
-`b` (`DecBelow d b`, `Model/InvTower/Below.lean`). A stratified interpretation fits below every
+`b` (`DecBelow d b`, `Model/Ghost/Labels.lean`). A stratified interpretation fits below every
 rank (`DecBelow.of_stratified`), and `dec D` fits below `b` when the labels of the ranks below
 `b` mean propositions that fit at `b` (`DecBelow.dec_of_fits`; for `WithNative.extend D'`, when
 the labels of `U'` do, `DecBelow.extend_of_fits`), as a decoder that reads a knowledge does at a
@@ -1512,10 +1512,10 @@ In reading order:
 |---|---|---|
 | `Model/Tower/World.lean` | 329 | the docstring and `World` |
 | `Model/Tower/Fits.lean` | 320 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
-| `Model/Ghost/Labels.lean` | 187 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
+| `Model/Ghost/Labels.lean` | 187 | `dec`, `Stratified`, `DecBelow`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | 176 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 234 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
-| `Model/InvTower/Below.lean` | 179 | `below`, `DecBelow`, `fits_wsat` |
+| `Model/InvTower/Below.lean` | 179 | `below`, `fits_wsat` |
 | `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 207 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
 | `Model/Knowledge/Cut.lean` | 69 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
 | `Model/Combined/KnownFits.lean` | 104 | whole |

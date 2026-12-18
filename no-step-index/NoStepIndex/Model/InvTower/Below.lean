@@ -6,11 +6,11 @@ public import NoStepIndex.Model.InvTower.Registry
 
 The invariant machinery over `below b`, the names of rank below `b`, observes only the world
 below `b` (`docs/two-foundations.md` §2): the atoms of those names, world satisfaction at a
-decoder that fits below `b` (`DecBelow`), and masked updates with masks below `b` (`fits_fupd`).
-So a masked update over the names below `b` can be stored in an invariant at `b` or above, and
-reused over the names below a larger rank (`fupd_below_mono`). Rank inference extends to masked
-updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance search
-(`MaskBelow`). -/
+decoder that fits below `b` (`DecBelow`, `fits_wsat`), and masked updates with masks below `b`
+(`fits_fupd`). So a masked update over the names below `b` can be stored in an invariant at `b`
+or above, and reused over the names below a larger rank (`fupd_below_mono`). Rank inference
+extends to masked updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance
+search (`MaskBelow`). -/
 
 @[expose] public noncomputable section
 
@@ -59,32 +59,8 @@ end Atoms
 
 section WSat
 
-variable {d : Label I B GF U → IProp I B GF} {D : (r : I) → LabelAt B GF U r → IProp I B GF}
-  {b : I} {k : IName I} {S E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
-
-omit [InvIn GF U] in
-/-- The decoder `d` fits below `b`: the meaning of every label of a rank below `b` fits at `b`.
-It is not monotone in `b`: the labels of the ranks between `b` and a larger rank are not covered.
--/
-class DecBelow (d : Label I B GF U → IProp I B GF) (b : I) : Prop where
-  /-- The meaning of a label of a rank below `b` fits at `b`. -/
-  fits : ∀ c : Label I B GF U, c.1 < b → Fits b (d c)
-
-omit [InvIn GF U] in
-theorem DecBelow.dec_of_fits (h : ∀ r x, r < b → Fits b (D r x)) : DecBelow (dec D) b :=
-  ⟨fun ⟨r, x⟩ hc => h r x hc⟩
-
-/-- A local bound on the labels of `U'` gives one on their extension by the native labels. -/
-theorem DecBelow.extend_of_fits {U' : Type (max u v) → Type (max u v)}
-    {D' : (r : I) → LabelAt B GF U' r → IProp I B GF} (h : ∀ r x, r < b → Fits b (D' r x)) :
-    DecBelow (dec (WithNative.extend D')) b :=
-  DecBelow.dec_of_fits fun r x hr => match x with
-    | .inl p => (fits_lift r p).mono (Std.le_of_lt hr)
-    | .inr x => h r x hr
-
-omit [InvIn GF U] in
-instance DecBelow.of_stratified [Stratified D] : DecBelow (dec D) b :=
-  ⟨fun c hc => (fits_dec c).mono (Rank.succ_le_of_lt hc)⟩
+variable {d : Label I B GF U → IProp I B GF} {b : I} {k : IName I} {S E₁ E₂ : NSet (IName I)}
+  {P : IProp I B GF}
 
 theorem fits_wsatEntry [DecBelow d b] (hk : k.1 < b) : Fits b (wsatEntry d k) := by
   refine Fits.exists fun c => ?_
