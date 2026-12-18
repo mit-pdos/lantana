@@ -12,11 +12,10 @@ family of labels `U` that it does not choose, with a native label for every carr
 and any interpretation of the labels that reads the native labels as their lift; it imports
 neither the formula language nor its clients. The cell `l` holds `#42` under a native invariant
 of the least rank, and the call of the reader `λ _, !l` returns `#42` at the full mask, at every
-such interpretation and under every bound that contains the least rank (`read`): the library
-names the rank of its invariant and nothing else about ranks or masks. A client uses the result
-at every generated knowledge or once, imported by the level above
-(`Examples/ProgramLogic/Formula/ImportReader.lean`, `docs/two-foundations.md` §5, "The level
-above"). -/
+such interpretation and under every bound that contains the least rank (`read`); of ranks the
+library writes only that of its invariant. A client uses the result at every generated knowledge
+or once, imported by the level above (`Examples/ProgramLogic/Formula/ImportReader.lean`,
+`docs/two-foundations.md` §5, "The level above"). -/
 
 @[expose] public noncomputable section
 

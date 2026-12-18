@@ -17,8 +17,8 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 `Code.native` give one label to a native body. The ranks are in `Type 1` and the data in
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
-call nothing but claims. The mask of a claim is a set of names, at the full mask `NSet.univ` as
-at any other, and the world declares nothing about masks. -/
+call nothing but claims. A mask is a set of names and the full mask is `NSet.univ`: the world
+declares nothing about masks. -/
 
 @[expose] public noncomputable section
 
@@ -92,7 +92,7 @@ instance : Connectives level El := ⟨⟨rfl⟩⟩
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level ∅
 
-/-- The domain of the level: the cells of rank below `1`, under the bound `.rank 1`. -/
+/-- The domain of the level: the cells of the rank `0`, under the bound `.rank (Rank.succ 0)`. -/
 abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 
 /-- A generated knowledge of the theory. -/

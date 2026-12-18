@@ -6,17 +6,17 @@ public import NoStepIndex.Lib.Update
 /-! # The HeapLang world with the calls and the stored updates
 
 The template of a world with two libraries of claims that do not know each other: the calls of
-`ProgramLogic/Formula/Calls.lean` and the stored updates of `Lib/Update.lean`, at two
-slots of the asks, over the node signature and the base of
-`Examples/ProgramLogic/Formula/World.lean`. The claims of both libraries take masks that are sets
-of names, and one theory against the empty ambient call specification gives one knowledge to the
-claims of both; the installations are found by instance search, and rank inference sees through
-the decoder at what is known. A user writes 26 lines of code. 19 are the claims: the slot type
-(3), the table of fragments and the ask signature (4), the slots `⟨slot, rfl⟩` (2), the table of
-validities and the theory (4), the installations `⟨⟨rfl⟩⟩` (2) and the instance that the theory
-preserves fitting, by cases on the slot (4). 7 are the level, which depends on the ask signature:
-the ghost state, the algebras of the nodes, the level and the installations of the nodes. Nothing
-is written about masks. The rest are abbreviations and tests. See `docs/two-foundations.md` §5. -/
+`ProgramLogic/Formula/Calls.lean` and the stored updates of `Lib/Update.lean`, at two slots of the
+asks, over the node signature and the base of `Examples/ProgramLogic/Formula/World.lean`. The
+claims of both libraries take masks that are sets of names, and one theory against the empty
+ambient call specification gives one knowledge to the claims of both; the installations are found
+by instance search, and rank inference sees through the decoder at what is known. A user writes 26
+lines of code. 19 are the claims: the slot type (3), the table of fragments and the ask signature
+(4), the slots `⟨slot, rfl⟩` (2), the table of validities and the theory (4), the installations
+`⟨⟨rfl⟩⟩` (2) and the instance that the theory preserves fitting, by cases on the slot (4). 7 are
+the level, which depends on the ask signature: the ghost state, the algebras of the nodes, the
+level and the installations of the nodes. None is about masks. The rest are abbreviations and
+tests. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -99,7 +99,7 @@ instance : theory.PreservesFits where
     | .calls => callsValidity_preservesFits level ∅ _
     | .updates => updatesValidity_preservesFits level _
 
-/-- The domain of the level: the cells of rank below `1`, under the bound `.rank 1`. -/
+/-- The domain of the level: the cells of the rank `0`, under the bound `.rank (Rank.succ 0)`. -/
 abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 
 /-- What is known in the theory. -/

@@ -38,15 +38,15 @@ open Formula.Notation
 
 variable {L : Level S A B GF r} [FragmentIn (calls.{max u v} Expr Val) A]
   (T : Theory L) [Calls T J] {G : Know} {a : Local (calls.{max u v} Expr Val)} {x : Fm}
-  (hx : L.eval G x = iprop(□ G a)) (full : callMask a = NSet.univ)
+  (hx : L.eval G x = iprop(□ G a)) (hE : callMask a = NSet.univ)
   (use : G a ⊢ T.plainAt G a)
-include hx full use
+include hx hE use
 
 /-- The handle of an invariant whose formula reads as `□ G a` gives the plain weakest precondition
 of `a`. -/
 theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
   dsimp only [Theory.plainAt, Theory.wpAt] at use ⊢
-  rw [full] at use ⊢
+  rw [hE] at use ⊢
   iintro #Hi
   iapply fupd_gwp
   imod L.inv_acc x G (NSet.subset_univ _) $$ Hi with ⟨HK, Hclose⟩
@@ -59,9 +59,9 @@ theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
 /-- If that handle gives `G a`, the plain weakest precondition of `a` holds from nothing: the
 invariant is allocated with its own handle. -/
 theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := by
-  have h := plain_of_inv T hx full use
+  have h := plain_of_inv T hx hE use
   dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
-  rw [full] at h ⊢
+  rw [hE] at h ⊢
   iapply fupd_gwp
   imod L.inv_alloc_self x G NSet.predInfinite_univ $$ [] with Hi
   · iintro #Hi
@@ -74,7 +74,7 @@ theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := 
 /-- The criterion: the plain weakest precondition of a full-mask claim gives the claim
 exactly when the claim holds from nothing. -/
 theorem plain_entails_iff : (T.plainAt G a ⊢ G a) ↔ (⊢ G a) :=
-  ⟨fun back => (free_of_inv T hx full use ((plain_of_inv T hx full use).trans back)).trans back,
+  ⟨fun back => (free_of_inv T hx hE use ((plain_of_inv T hx hE use).trans back)).trans back,
    fun free => affine.trans free⟩
 
 end General
