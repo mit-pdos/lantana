@@ -18,9 +18,9 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
   {Φ : Val → PROP}
 
 /-! ## Evaluation contexts by instance search -/
@@ -258,7 +258,7 @@ theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
   gwp_of_pwp.trans (gwp_rec_reshape hf)
 
 theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
-    ⊢ (g (S, ef, fun _ => iprop(True)) ∨ pwp S d J g S ef (fun _ => iprop(True))) -∗
+    ⊢ (g (NSet.univ, ef, fun _ => iprop(True)) ∨ pwp S d J g NSet.univ ef (fun _ => iprop(True))) -∗
       pwp S d J g E (ctx hl_val(#())) Φ -∗ pwp S d J g E e Φ := by
   have := h.context
   rw [← h.fill_eq]

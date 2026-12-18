@@ -18,9 +18,9 @@ open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open scoped HeapLangNotation
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
 
 /-! ## Primitive laws for `twp` -/
 
@@ -69,7 +69,7 @@ theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
   wpPre_fold_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
 
 theorem twp_fork :
-    ⊢ twp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
+    ⊢ twp S d NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
   wpPre_fold_fork (fun a => (twp_unfold a).2)
 
 end twp

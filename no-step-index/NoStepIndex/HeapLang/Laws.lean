@@ -8,8 +8,8 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 The laws of the heap and of fork, proved once for any pre-fixed point of the step functional
 (`wpPre_fold_*`) and stated for `gwp` at any call specification and at all hypotheses, which they
 keep, in the form `⊢ P -∗ (Q -∗ Φ v) -∗ gwp S d J r g E e Φ`. No law has a later. The laws that
-only read the cell take any fraction of it; the others take the whole points-to assertion. The same
-laws for `twp` are in `HeapLang/Total.lean`. -/
+only read the cell take any fraction of it; the others take the whole points-to assertion. A forked
+thread runs at the full mask `NSet.univ`. The same laws for `twp` are in `HeapLang/Total.lean`. -/
 
 @[expose] public section
 
@@ -22,9 +22,9 @@ open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
 open ToVal (ofVal)
 open scoped HeapLangNotation
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
   {Φ : Val → PROP}
 
 /-! ## Primitive laws for any pre-fixed point of the step functional -/
@@ -33,7 +33,7 @@ variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet
 private theorem post_value {W : Conf PROP Nm Exp Val → PROP} {e : Exp} {v : Val}
     (h : toVal e = some v) :
     Φ v ⊢ (∃ v', ⌜toVal e = some v'⌝ ∗ Φ v') ∗
-      [∗list] ef ∈ ([] : List Exp), W (S, ef, forkPost) := by
+      [∗list] ef ∈ ([] : List Exp), W (NSet.univ, ef, forkPost) := by
   iintro HΦ
   isplitl
   · iexists v
@@ -49,7 +49,7 @@ theorem wpPre_fold_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E iprop(⌜ProgramLogic.BaseStep.Reducible (e, σ)⌝ ∗
       ∀ obs e₂ σ₂ efs, ⌜HeapLang.BaseStep e σ obs e₂ σ₂ efs⌝ -∗
         fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
+          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) ⊢ W (E, e, Φ) := by
   iintro H
   iapply wpPre_fold_lift_atomic_step hW h
   iintro %σ HSI
@@ -124,7 +124,7 @@ theorem wpPre_fold_alloc {v : Val} :
   iapply HΦ $$ Hl
 
 theorem wpPre_fold_fork {e : Exp} :
-    ⊢ W (S, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
+    ⊢ W (NSet.univ, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
   iintro He HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
@@ -313,15 +313,15 @@ theorem gwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
   wpPre_fold_cmpXchg_suc (W := gwpConf S d J r g) wpPre_gwp_fold heq hsafe
 
 theorem gwp_fork :
-    ⊢ gwp S d J r g S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
+    ⊢ gwp S d J r g NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       gwp S d J r g E hl(fork(&e)) Φ :=
   wpPre_fold_fork (W := gwpConf S d J r g) wpPre_gwp_fold
 
 /-- Fork in an evaluation context, after which the guarded hypothesis is usable at once, in the
-forked thread and in the context: with `gwp_fork` the thread is at the hypotheses of the forking
-thread, where the guarded hypothesis is not usable yet. -/
+forked thread, at the full mask, and in the context: with `gwp_fork` the thread is at the
+hypotheses of the forking thread, where the guarded hypothesis is not usable yet. -/
 theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
-    ⊢ gwp S d J g g S e (fun _ => iprop(True)) -∗ gwp S d J g g E (ctx hl_val(#())) Φ -∗
+    ⊢ gwp S d J g g NSet.univ e (fun _ => iprop(True)) -∗ gwp S d J g g E (ctx hl_val(#())) Φ -∗
       gwp S d J r g E (ctx hl(fork(&e))) Φ := by
   have hf : toVal hl(fork(&e)) = none := rfl
   iintro He Hk
