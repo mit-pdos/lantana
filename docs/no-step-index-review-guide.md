@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13850 |
-| the examples | 75 | 10647 |
+| the examples | 75 | 10638 |
 | marked ★ | 29 | 5943 |
 
 ## How to check
@@ -382,10 +382,11 @@ claims beside them, and a limit of rewriting.
 | `ThirdParty.lean` | 216 | A third party's library of claims, that a formula holds, written once for every theory where it is installed (`Formula.ThirdParty.Holds`). At a world beside the stored updates, the claims of the two libraries nest both ways. |
 | `NoRewriteUnderHandle.lean` | 103 | A limit: two formulas that read alike at every knowledge have distinct registry tags (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). So a child under a handle is not rewritten by its meaning, and allocating a handle owes the meaning of its child. |
 
-### `Examples/ProgramLogic/Basics/` (4 files, 641 lines)
+### `Examples/ProgramLogic/Basics/` (6 files, 1023 lines)
 
-The weakest precondition on small programs, HeapLang's and one rule over any language, and ranks
-on programs.
+The weakest precondition on small programs, HeapLang's and one rule over any language, ranks
+on programs, a call specification of a higher-order operation, and a library linked with a client
+that does not see it.
 
 | File | Lines | What it is for |
 |---|---|---|
@@ -393,6 +394,8 @@ on programs.
 | `Nested.lean` | 230 | Ranks on programs: nested invariants ranked by instance search, also across ω, and a weakest precondition stored in an invariant and used below a higher rank. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
 | `OrdinalHeap.lean` | 135 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
 | `BackEdge.lean` | 57 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`Basics.BackEdge.loop_pwp`). The conditional lemma shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
+| `HigherOrder.lean` | 183 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Basics.HigherOrder.client_safe`). |
+| `HiddenLibrary.lean` | 199 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Basics.HiddenLibrary.main_safe`). |
 
 ### `Examples/ProgramLogic/Foundations/` (4 files, 522 lines)
 
@@ -405,23 +408,21 @@ One callback that stores itself, proved once against an interface and closed on 
 | `CallbackTower.lean` | 187 | ★ The callback on the tower: its decoder reads the knowledge itself and fits below the bound at a knowledge that fits, and the program is safe (`Foundations.CallbackTower.demo_safe`). Native labels let a client keep a private proposition beside a task one rank up. |
 | `CallbackDecoder.lean` | 77 | ★ At rank 0, an interpretation that floors the knowledge at the rank above each label is stratified at every knowledge and knows the same tasks as the tower (`Foundations.CallbackDecoder.same_tasks`). Above rank 0 the floors need not disappear. |
 
-### `Examples/ProgramLogic/Knowledge/` (11 files, 2025 lines)
+### `Examples/ProgramLogic/Knowledge/` (9 files, 1634 lines)
 
 Claims about stored programs on HeapLang, with no formula language: stored tasks, an ambient
 call specification, and the ways to link parts verified apart.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `StoredTask.lean` | 348 | Claims at a rank of the tower on HeapLang, with the cells as the only labels: a task is a known claim and fits one rank up. Landin's knot and a task that stores itself are tasks, safe from the empty heap (`Knowledge.StoredTask.main_safe`). |
-| `KnotFactorial.lean` | 368 | Claims with an argument and a result: Landin's knot computes the factorial by the guard, with no induction (`Knowledge.KnotFactorial.main_safe`). Total claims ordered by the argument give termination (`Knowledge.KnotFactorial.main_total`). |
+| `StoredTask.lean` | 347 | Claims at a rank of the tower on HeapLang, with the cells as the only labels: a task is a known claim and fits one rank up. Landin's knot and a task that stores itself are tasks, safe from the empty heap (`Knowledge.StoredTask.main_safe`). |
+| `KnotFactorial.lean` | 360 | Claims with an argument and a result: Landin's knot computes the factorial by the guard, with no induction (`Knowledge.KnotFactorial.main_safe`). Total claims ordered by the argument give termination (`Knowledge.KnotFactorial.main_total`). |
 | `Replacement.lean` | 52 | The rules of one claim by its position, as cases of replacement, in three examples at any family of claims. A negative position is deposited with no bridge, and a wand between two claims with a bridge at its output only. |
 | `Ambient.lean` | 155 | Claims against an ambient call specification: those of a stored program that calls an operation the knowledge does not implement are known from an ordinary weakest precondition. Implementing the operation closes the specification (`Knowledge.Ambient.client_safe`). |
 | `Linking.lean` | 123 | A lower library verified against the specification of a callback from above: its claims are known above, where the known claims about the callback implement its calls. Closed at the increment, it is safe (`Knowledge.Linking.twice_safe`). |
-| `HigherOrder.lean` | 183 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Knowledge.HigherOrder.client_safe`). |
 | `Mutual.lean` | 234 | Two parts that call each other, each proved against the calls of the other, linked as operations closed together and as claims of one family. Coinduction knows the family, and its program is safe (`Knowledge.Mutual.nine_safe`). |
 | `Reentrant.lean` | 150 | A lower library that runs a callback which re-enters it: in the family above, a call of the callback is a run of the licence, with the step of the lower program as the guard. Coinduction knows both, and the program is safe (`Knowledge.Reentrant.four_safe`). |
 | `UnguardedImport.lean` | 95 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
-| `HiddenLibrary.lean` | 199 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Knowledge.HiddenLibrary.main_safe`). |
 | `LinkingLimit.lean` | 118 | A limit: for two claims the licence of what is known is closed but not included in the runs of the known claims at the top knowledge (`Knowledge.LinkingLimit.not_licence_le`). Including a licence above asks more than closing it. |
 
 ### `Examples/ProgramLogic/QueueLibrary/` (4 files, 648 lines)

@@ -39,11 +39,15 @@ public import NoStepIndex.Examples.Model.Formula.ThirdParty
 public import NoStepIndex.Examples.Model.Formula.NoRewriteUnderHandle
 
 -- The examples of the program logic
--- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
+-- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return,
+-- a call specification of a higher-order operation, and a client linked with a library it does
+-- not see
 public import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 public import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 public import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
 public import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
+public import NoStepIndex.Examples.ProgramLogic.Basics.HigherOrder
+public import NoStepIndex.Examples.ProgramLogic.Basics.HiddenLibrary
 -- Foundations: a callback that stores itself, proved once and realized by knowledge alone, on a
 -- flat world, in the tower, and with a decoder that has a floor
 public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
@@ -53,9 +57,8 @@ public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
 -- library that runs the programs of the library above it, parts that call each other, a lower
--- library whose callback re-enters it, the import without the guard, a client linked with a
--- library it does not see, a call specification of a higher-order operation, and a closed licence
--- that the runs of what is known at the top knowledge do not include
+-- library whose callback re-enters it, the import without the guard, and a closed licence that
+-- the runs of what is known at the top knowledge do not include
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
@@ -64,8 +67,6 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.Linking
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkingLimit
 -- Formula, the calls: the world of the calls, its formulas as labels and the readings of native
 -- leaves, a client at abstract signatures and its link at a second world, the factorial,

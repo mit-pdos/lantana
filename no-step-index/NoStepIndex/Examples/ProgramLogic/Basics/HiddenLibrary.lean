@@ -16,7 +16,7 @@ links it, over the names outside the library's, with the counter allocated befor
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.HiddenLibrary
+namespace Basics.HiddenLibrary
 open Iris BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -193,7 +193,7 @@ returns a natural number (`pwp_adequacy_nativeOnly`). -/
 theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_nativeOnly main_closed
 
-end Knowledge.HiddenLibrary
+end Basics.HiddenLibrary
 end NoStepIndex
 
 end

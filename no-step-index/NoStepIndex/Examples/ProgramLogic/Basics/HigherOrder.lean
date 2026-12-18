@@ -22,7 +22,7 @@ Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.HigherOrder
+namespace Basics.HigherOrder
 open Iris BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
@@ -177,7 +177,7 @@ returns, it returns `#5`. -/
 theorem client_safe : Adequate (client twice) default (fun v => v = hl_val(#5)) :=
   pwp_adequacy_nativeOnly (I := Ordinal.{0}) (client_closed 0)
 
-end Knowledge.HigherOrder
+end Basics.HigherOrder
 end NoStepIndex
 
 end
