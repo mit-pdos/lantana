@@ -14,8 +14,11 @@ registers the invariants of the heap cells at the rank `r`, with every name as t
 Its decoder reads the knowledge itself at the label of a heap cell of every rank; at a knowledge
 that fits at `b` it fits below `b` (`worldInterp_decBelow`). The tasks are stored in the
 invariants of rank `r`, so they fit at `Rank.succ r` (`tasks_atRank`) and the domain is the bound
-`.rank (Rank.succ r)`: the one rank that the layout names. The layout realizes the interface by
-definition (`realizes`), and the program is safe by the proof of the interface (`demo_safe`).
+`.rank (Rank.succ r)`: the one rank that the layout names. Against the flat layout
+(`Examples/ProgramLogic/Foundations/CallbackFlat.lean`) the namespace and the masks are the same,
+every name and the full mask; the domain and the ranks of the labels differ. The layout realizes
+the interface by definition (`realizes`), and the program is safe by the proof of the interface
+(`demo_safe`).
 
 What the tower adds: the labels are the heap cells beside the native labels
 (`WithNative CellU`), so the body of a heap cell at what is known is stored both as the
