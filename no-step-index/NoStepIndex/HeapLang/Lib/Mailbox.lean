@@ -2,35 +2,27 @@ module
 
 public import NoStepIndex.HeapLang.Lib.TaskQueue
 
-/-! # A mailbox, with a node of its own
+/-! # A mailbox
 
 A mailbox is a cell that holds one message or none: `send q m` writes the message `m` into the
 mailbox `q`, dropping a message that waits there, and `take q` empties the mailbox and returns
 what it held, `injl #()` for none and `injr m` for a message `m`. Iris-Lean has no such library.
 
 The messages are a family of codes, `Φ : Val → S.Code`, so that a message may be a stored
-program. The body of the invariant of the mailbox `l` is a node of the library's own in the
-syntax of the formulas (`mailboxes`): its operation is the location `l`, with a child at every
-value `m`, the code of the message `m`, and its algebra reads it as "`l` holds no message, or a
-message `m` with what the child at `m` means" (`mailboxAlgebra`). A user extends the syntax as
-they extend the ghost state: the library asks the node by membership, `[FragmentIn mailboxes
-S.nodes]`, with its algebra installed, `[Mailboxes S.level]`, and declares the algebra
-(`mailboxes_algebraFor`), so that the signature of a user who names the node,
-`heapSig (extNodes := .single mailboxes)`, has both. The code of the body is the node
-(`mailboxInv`), whose meaning is declared once (`mailboxInv_means`), so `iinv` gives it in the
-words of a user; the handle `isMailbox Φ q` is its invariant, `inv mailboxN (mailboxInv Φ l)`.
-The same body is also a code of the notation,
-`code(l ↦ injl #() ∨ ∃ m : Val, l ↦ injr m ∗ Φ m)`, of the same meaning: the node is not needed
-by the mailbox, it is the example of a library that extends the syntax. A node whose algebra
-mentions its own formula, which no code writes, is tested in `Examples/Sig/Mailbox.lean`.
+program. The body of the invariant of the mailbox `l` is the code written as the proposition it
+means, `mailboxInv Φ l := code(l ↦ injl #() ∨ ∃ m, l ↦ injr m ∗ Φ m)`, an abbreviation, so that
+what it means is found from what the codes of the messages mean; the handle `isMailbox Φ q` is
+its invariant, `inv mailboxN (mailboxInv Φ l)`, for the cell of `q`. A mailbox whose messages
+are mailboxes is a predicate that mentions its own invariant, which Iris writes as a guarded
+fixpoint and no code writes: it is the case study `Examples/RecursiveMailbox.lean`, with a node
+of the syntax of its own.
 
 The specifications are triples at the knowledge `G` at which they take and give what `Φ m`
 means. With the tasks as messages (`TaskQueue.taskCode`), the mailbox is a task queue that keeps
 one waiting task (`instTaskQueue`).
 
 ## Main statements
-`mailboxes`, `mailboxAlgebra`, `mailboxInv_means`, `newMailbox_spec`, `send_spec`, `take_spec`,
-`instTaskQueue` -/
+`newMailbox_spec`, `send_spec`, `take_spec`, `instTaskQueue` -/
 
 @[expose] public noncomputable section
 
@@ -39,8 +31,6 @@ namespace HeapLang.Mailbox
 open Iris Iris.BI Iris.ProofMode
 open Iris.HeapLang (Loc Val)
 open HeapLangNotation
-open Ordinals (Ordinal)
-open Formula
 open scoped Sig
 
 /-- Make an empty mailbox. -/
@@ -55,52 +45,15 @@ def take : Val := hl_val(λ q, xchg(q, injl(#())))
 /-- The namespace of the invariants of the mailboxes. -/
 abbrev mailboxN : Namespace := nroot.@"mailbox"
 
-/-! ## The node -/
-
-/-- The fragment of the mailboxes: an operation is a location, with a child at every value, the
-message that the mailbox may hold. -/
-abbrev mailboxes : Fragment.{1} := ⟨ULift.{1} Loc, fun _ _ => ULift.{1} Val⟩
-
-section Algebra
-variable {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {r : Ordinal.{0}}
-
-variable (S A B GF r) in
-/-- The algebra of the mailboxes at the rank `r`: the node of `l` reads as "`l` holds no message,
-or a message `m` with what the child at `m` means". -/
-def mailboxAlgebra : Algebra S A B GF r mailboxes where
-  eval o _ vs := iprop(o.down ↦ hl_val(injl(#())) ∨ ∃ m : Val, o.down ↦ hl_val(injr(&m)) ∗ vs ⟨m⟩)
-  fits _ _ _ h := (fits_pointsTo _ _ _).or (Fits.exists fun m => (fits_pointsTo _ _ _).sep (h ⟨m⟩))
-
-/-- The library declares the algebra of its fragment, so that a signature with the fragment finds
-it (`heapSig`). -/
-instance mailboxes_algebraFor : AlgebraFor mailboxes S A B GF r (mailboxAlgebra S A B GF r) :=
-  ⟨⟩
-
-/-- The mailboxes are installed at the level `L`: a reducible name of the installation of their
-algebra. -/
-abbrev Mailboxes [FragmentIn mailboxes S] (L : Level S A B GF r) : Prop :=
-  AlgebraIn L (mailboxAlgebra S A B GF r)
-
-end Algebra
-
 /-! ## The invariant -/
 
 section Predicates
-variable {S : Sig} [FragmentIn mailboxes S.nodes] [Mailboxes S.level]
+variable {S : Sig}
 
-/-- The body of the invariant of the mailbox `l` whose messages satisfy `Φ`: its node, over the
-codes of the messages. -/
+/-- The body of the invariant of the mailbox `l` whose messages satisfy `Φ`: the cell holds no
+message, or a message `m` with what its code means. -/
 abbrev mailboxInv (Φ : Val → S.Code) (l : Loc) : S.Code :=
-  Code.node (mailboxAlgebra S.nodes S.asks S.Base S.GF S.rank) ⟨l⟩ fun m => Φ m.down
-
-/-- The body of the invariant of a mailbox means "`l` holds no message, or a message `m` with what
-its code means". -/
-instance mailboxInv_means (Φ : Val → S.Code) {P : Val → S.Know → S.iProp}
-    [hP : ∀ m, (Φ m).Means (P m)] (l : Loc) :
-    (mailboxInv Φ l).Means fun G =>
-      iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ P m G) :=
-  ⟨funext fun G => by simp only [fun m => (hP m).pred_eq]; rfl⟩
+  code(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ Φ m)
 
 /-- The value `q` is a mailbox whose messages satisfy `Φ`: a location with the invariant of its
 body. -/
@@ -116,7 +69,7 @@ end Predicates
 /-! ## The specifications -/
 
 section Specs
-variable {S : Sig} [FragmentIn mailboxes S.nodes] [Mailboxes S.level] {G : S.Know}
+variable {S : Sig} {G : S.Know}
 
 /-- Making a mailbox gives its handle, for every family of codes of its messages. -/
 theorem newMailbox_spec (Φ : Val → S.Code) :
@@ -187,7 +140,7 @@ section TaskQueue
 
 open TaskQueue (task taskCode)
 
-variable {S : Sig} [FragmentIn mailboxes S.nodes] [Mailboxes S.level] {G : S.Know}
+variable {S : Sig} {G : S.Know}
 
 /-- Putting a task takes its claim. -/
 theorem put_spec (q f a : Val) :
