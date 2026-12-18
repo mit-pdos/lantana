@@ -109,11 +109,11 @@ section Instance
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-- Name `i` of rank `r` is registered with the label `x`. -/
+/-- The cell `(r, i)` is registered with the label `x`. -/
 def tagAt (r : I) (i : Name) (x : LabelAt B GF U r) : IProp I B GF :=
   ownIn (F := Over U RegF) r (Cells.single i (Cell.tag x))
 
-/-- The point world of the label `x` of the name `i` of rank `r`. -/
+/-- The point world of the label `x` of the cell `(r, i)`. -/
 def World.tagPoint (r : I) (i : Name) (x : LabelAt B GF U r) : World I B GF :=
   World.point r (Component.inj (Cells.single i (Cell.tag x)))
 
