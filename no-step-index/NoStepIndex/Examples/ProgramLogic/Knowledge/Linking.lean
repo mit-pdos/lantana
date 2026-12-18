@@ -101,13 +101,7 @@ theorem upper_above (f : Val) (n : Int) :
 /-! ## The run -/
 
 theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known S ∅ (.call n) :=
-  Claims.known_of_plain fun _ _ => by
-    change ⊢ pwp S d ∅ ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝))
-    unfold incr
-    hl_pures
-    hl_value
-    ipureintro
-    rfl
+  Claims.known_of_plain fun _ _ => Ambient.incr_wp n
 
 theorem twice_closed :
     ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)

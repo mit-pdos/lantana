@@ -114,6 +114,14 @@ theorem client_spec (f : Val) :
 /-- The implementation of the operation: `λ x, x + #1`. -/
 def incr : Val := hl_val(λ x, x + #1)
 
+theorem incr_wp {J : CallSpec PROP Nm Exp Val} (n : Int) :
+    ⊢ pwp S d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
+  unfold incr
+  hl_pures
+  hl_value
+  ipureintro
+  rfl
+
 /-- The implementation meets the specification: each call `incr #n` takes a pure step into the
 weakest precondition against `incrSpec incr ∪ ∅`, where it returns `#(n + 1)`. -/
 theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :

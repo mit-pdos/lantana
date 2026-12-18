@@ -25,7 +25,7 @@ Main statements: `main_safe`, `twice_known_above`, `twice_safe`. -/
 namespace NoStepIndex
 namespace Formula.Ambient
 open Formula.World
-open Knowledge.Ambient (incrSpec twice twice_spec incr incr_step)
+open Knowledge.Ambient (incrSpec twice twice_spec incr incr_step incr_wp)
 open Formula.ImportReader (theoryAt level1 above masks1 theory1 full_above)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
@@ -157,15 +157,6 @@ abbrev incrClaim (n : Int) :
       (U (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))) :=
   Code.callClaim (L := level1 (ambient incr)) empty hl(v(&incr) #n)
     fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
-
-theorem incr_wp {S : NSet (IName Ordinal.{0})} {d : Label Ordinal.{0} Base GF U → WProp}
-    {E : NSet (IName Ordinal.{0})} (n : Int) :
-    ⊢ pwp S d ∅ ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
-  unfold incr
-  hl_pures
-  hl_value
-  ipureintro
-  rfl
 
 theorem incr_known (n : Int) : ⊢ exactTheory.known (incrClaim n) :=
   exactTheory.known_of_plain fun _ _ => incr_wp n
