@@ -24,9 +24,9 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-! ## The lower library -/
 
@@ -97,7 +97,7 @@ abbrev upper (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
     | .step n, v => iprop(⌜v = hl_val(#n)⌝)
     | .count n, v => iprop(⌜v = hl_val(#n)⌝)
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [HeapG PROP Loc (Option Val)] in
+omit [BIUpdate PROP] [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)] in
 theorem callbackSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) :
     callbackSpec (fun m => G (.step m)) step ≤ (upper d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left

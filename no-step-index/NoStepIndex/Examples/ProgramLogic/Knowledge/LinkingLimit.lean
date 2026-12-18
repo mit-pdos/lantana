@@ -29,19 +29,19 @@ open HeapLangNotation Ordinals
 /-- The propositions: the tower at the ordinal ranks, with native labels only. -/
 abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
 
-/-- Every name. -/
+/-- The domain: every cell. -/
 abbrev domain : NSet (IName Ordinal.{0}) := NSet.univ
 
 /-- The call `(λ _, #()) #()`. -/
 abbrev call : Exp := hl(v(λ _, #()) #())
 
-/-- The claims: `true` is the call, with the postcondition "the result is `#()`, or `false` is
-known"; `false` is the value `#()` with a false postcondition. -/
+/-- The claims, at the full mask: `true` is the call, with the postcondition "the result is
+`#()`, or `false` is known"; `false` is the value `#()` with a false postcondition. -/
 abbrev family :
-    Claims WProp (IName Ordinal.{0}) (Label Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
-      NativeOnly) Exp Val Bool where
+    Claims WProp Name (Label Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF) NativeOnly) Exp
+      Val Bool where
   dec _ := dec nativeOnlyInterp
-  mask _ := domain
+  mask _ := NSet.univ
   expr c := if c then call else hl(#())
   post G c v := if c then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
 
@@ -50,7 +50,7 @@ abbrev known : Bool → WProp := family.known domain ∅
 
 theorem known_call : ⊢ known true := by
   refine Claims.known_of_plain (A := family) (c := true) fun G _ => ?_
-  change ⊢ pwp domain _ ∅ ⊥ domain call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
+  change ⊢ pwp domain _ ∅ ⊥ NSet.univ call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
   refine Entails.trans ?_
     (gwp_pure_step purePrimStep_beta)
   refine Entails.trans ?_ (gwp_value (v := hl_val(#())))
@@ -64,7 +64,7 @@ theorem not_known_unit : ¬(⊢ known false) := fun h =>
     (v := hl_val(#())) (es' := []) .refl
 
 /-- The licence of what is known is closed. -/
-theorem licence_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Φ : Val → WProp) :
+theorem licence_closed (E : NSet Name) (e : Exp) (Φ : Val → WProp) :
     pwp domain (dec nativeOnlyInterp) (family.licence known ∪ ∅) ⊥ E e Φ ⊢
       pwp domain (dec nativeOnlyInterp) ∅ ⊥ E e Φ :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
@@ -77,9 +77,9 @@ theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
     family.licence known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
   intro h
   have top : family.Generated domain ∅ fun _ => iprop(True) := Lattice.generated_true
-  have hle := h _ top (fun _ => iprop(True)) domain call (family.post known true)
+  have hle := h _ top (fun _ => iprop(True)) NSet.univ call (family.post known true)
   rw [Claims.licence_spec] at hle
-  have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) domain call
+  have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) NSet.univ call
       (family.post known true) := by
     rw [Claims.licence_spec]
     iexists true

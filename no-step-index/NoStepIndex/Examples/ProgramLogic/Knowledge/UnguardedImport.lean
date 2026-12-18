@@ -26,9 +26,9 @@ open Knowledge.Reentrant (callbackSpec)
 
 universe u
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP}
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,
 with the postcondition `#m`. -/
@@ -73,13 +73,13 @@ theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (defaul
       cases Ki <;> cases heq <;> rfl
   cases EctxLanguage.baseStep_of_primStep hstep hsub
 
-/-- The import without the guard is unsound, at every decoder of every world with HeapLang's
-heap: it would prove a closed weakest precondition of the stuck call `#0 #0`, which adequacy
-refutes (`pwp_adequacy_heap`). -/
+/-- The import without the guard is unsound, at every domain and every decoder of every world
+with HeapLang's heap: it would prove a weakest precondition at the full mask of the stuck call
+`#0 #0`, which adequacy refutes (`pwp_adequacy_heap`). -/
 theorem not_unguarded {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u → Type u}
-    [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
+    [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U] (S : NSet (IName I))
     (d : Label I (HeapBase M) GF U → IProp I (HeapBase M) GF) :
-    ¬Unguarded NSet.univ (calls d hl_val(#(0 : Int))) ∅ := by
+    ¬Unguarded S (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
     Claims.known_plain.trans (gwp_mask_mono (NSet.subset_univ ∅))

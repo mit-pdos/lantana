@@ -23,9 +23,9 @@ open ToVal (ofVal)
 open HeapLangNotation Ordinals
 open Knowledge.Ambient (twice claims incr)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-! ## The lower library -/
 
@@ -47,12 +47,12 @@ inductive Claim where
   | call (n : Int)
   /-- The call `twice f #n` of the lower library. -/
   | twice (n : Int)
-  /-- The call `twice f #n`, at the whole mask, with a weaker postcondition. -/
+  /-- The call `twice f #n`, at the full mask, with a weaker postcondition. -/
   | above (n : Int)
 
 /-- The claims of the library above: `call n` about `f #n`, with the postcondition `#(n + 1)`;
 `twice n` about `twice f #n`, with the postcondition `#(n + 2)`; `above n` about `twice f #n` at
-the whole mask, with the postcondition "an integer above `n`". The decoder is `d` at every
+the full mask, with the postcondition "an integer above `n`". The decoder is `d` at every
 knowledge. -/
 abbrev upper (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Val Claim where
   dec _ := d
@@ -82,7 +82,7 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
 
 /-- The lower claim is a known claim above, over a larger domain (`lower_known` at the token
 "the claim `call n` is known", then `Claims.known_le_known`). -/
-theorem upper_twice {S' : NSet Nm} (hS : S ⊆ S') (f : Val) (n : Int) :
+theorem upper_twice {S' : NSet Ce} (hS : S ⊆ S') (f : Val) (n : Int) :
     (upper d E f).known S' ∅ (.call n) ∗ (upper d E f).known S' ∅ (.call (n + 1)) ⊢
       (upper d E f).known S' ∅ (.twice n) :=
   (lower_known (S := S) (fun n => (upper d E f).known S' ∅ (.call n)) f n).trans <|

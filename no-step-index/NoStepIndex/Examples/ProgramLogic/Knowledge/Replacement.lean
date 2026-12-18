@@ -16,10 +16,10 @@ namespace Knowledge.Replacement
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
+variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Ce}
   {J : CallSpec PROP Nm Expr Val}
 
 /-- A negative position is deposited with no bridge: `Claims.negative` at one claim. -/
