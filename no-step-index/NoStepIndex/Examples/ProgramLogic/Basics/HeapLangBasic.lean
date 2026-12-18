@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -8,11 +9,12 @@ Worked proofs in the proof mode, at the tower over any base with a heap, under e
 every decoder (`docs/two-foundations.md` §2). A sequential program under `pwp` and `twp`; a loop
 that runs for ever, which satisfies every postcondition under the partial `pwp` by coinduction and
 has no total `twp` at all; a countdown by induction; a cell shared with a forked thread, which
-runs at the full mask, through an invariant; and an invariant whose label depends on the name it
-is allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is
-open. The invariants are at labels of a rank `r` that the interpretation `D` reads as their
-bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance search) and
-that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
+runs at the full mask, through an invariant; an invariant whose label depends on the name it is
+allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is open;
+and a load of a location of the initial state, safe from the points-to assertion that adequacy
+gives (`load_safe`). The invariants are at labels of a rank `r` that the interpretation `D` reads
+as their bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance
+search) and that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
 
 @[expose] public section
 
@@ -208,6 +210,33 @@ theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp 
   · iapply (hx i).2 $$ Hd
   imodintro
   iexact HQ
+
+/-! ## 6. A location of the initial state
+
+Adequacy gives the proof the points-to assertions of distinct locations that the initial state
+holds, at their contents (`pwp_adequacy_heap_pointsTo`, `HeapLang/Adequacy.lean`), so a program
+may read a location it has not allocated. -/
+
+/-- Load the location `l`. -/
+def load (l : Loc) : Exp := hl(!#l)
+
+/-- From every state that holds `v` at `l`, no thread of `load l` is ever stuck, and if the main
+thread returns, it returns `v`: the proof starts from `l ↦ v`. -/
+theorem load_safe {d' : Label Ordinal.{0} (HeapBase Unit) GF U → iProp (HeapBase Unit) GF}
+    (σ : State) (l : Loc) (v : Val) (hσ : heapOf σ l = some (some v)) :
+    Adequate (load l) σ (fun w => w = v) :=
+  pwp_adequacy_heap_pointsTo (d := d') (β := ⊤) (ls := [l])
+    (List.nodup_cons.2 ⟨List.not_mem_nil, .nil⟩)
+    (fun l' hl' => by rw [List.mem_singleton.1 hl', hσ]; exact Option.some_ne_none _) <| by
+    iintro Hls
+    icases BigSepL.bigSepL_singleton.1 $$ Hls with ⟨%o, %ho, Hl⟩
+    rw [hσ] at ho
+    cases ho
+    unfold load
+    iapply gwp_load $$ Hl
+    iintro Hl
+    ipureintro
+    rfl
 
 end Basics.HeapLangBasic
 end NoStepIndex
