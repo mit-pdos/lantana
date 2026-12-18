@@ -17,7 +17,7 @@ in the registry, the domain and the decoder, so it has no rule to open an invari
 It may still run a task that opens one and was admitted directly, as `exchange` is in
 `Examples/ProgramLogic/Modules/QueueLink.lean` (`scheduleExchange`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris

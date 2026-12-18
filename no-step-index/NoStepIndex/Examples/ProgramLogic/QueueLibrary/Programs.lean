@@ -20,7 +20,7 @@ is `q = (lock, cell)`, and the cell holds a functional list, LIFO:
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
 -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace QueueLibrary.Programs

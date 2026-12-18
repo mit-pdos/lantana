@@ -20,7 +20,7 @@ providers (`Providers.lean`); then the mailbox, a backend on ranks alone (`Mailb
 `MailboxLink.lean`, `MailboxLimit.lean`); then the queue by knowledge (`Queue.lean`, on the library
 `Examples/ProgramLogic/QueueLibrary/`), `QueueLink.lean` and `RegistrationPair.lean`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Contracts

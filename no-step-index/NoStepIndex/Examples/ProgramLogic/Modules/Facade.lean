@@ -10,7 +10,7 @@ two ordinary weakest preconditions that a client uses to schedule a counter and 
 the proof is a composition of entailments, with no rule of the program logic. The same theorem
 packages the jobs of the queue by knowledge and those of the mailbox. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Facade

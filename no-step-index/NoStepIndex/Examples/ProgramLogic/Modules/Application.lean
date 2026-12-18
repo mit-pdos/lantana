@@ -12,7 +12,7 @@ It does not import the facade (`Examples/ProgramLogic/Modules/Facade.lean`): it 
 `Jobs` alone, and a link gives it. The queue by knowledge and the mailbox link this same proof.
 The theorem is one of safety: `#37` is a literal of the program. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Application

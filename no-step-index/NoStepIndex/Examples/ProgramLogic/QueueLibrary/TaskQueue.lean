@@ -14,7 +14,7 @@ and `init` creates a queue (`init_spec`). A client chooses the decoder and the t
 (`Examples/ProgramLogic/Modules/Queue.lean`, `docs/two-foundations.md` §5). Safety only (partial
 `pwp`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace QueueLibrary.TaskQueue

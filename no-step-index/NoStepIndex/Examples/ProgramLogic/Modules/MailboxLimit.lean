@@ -15,7 +15,7 @@ contracts (`Jobs`, `Registration`).
 
 Main statements: `no_conversion`, `no_registration`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.MailboxLimit

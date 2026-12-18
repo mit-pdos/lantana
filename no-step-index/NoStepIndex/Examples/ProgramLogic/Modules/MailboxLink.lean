@@ -13,7 +13,7 @@ queue by knowledge. The application is safe from the empty heap (`application_sa
 registration is assumed: the mailbox gives its jobs directly. A link is a module of its own: it
 imports the client and the backend, and neither imports the other. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.MailboxLink

@@ -14,7 +14,7 @@ safe from the empty heap (`main_safe`). See `docs/two-foundations.md` §5.
 
 Main statements: `register_pair`, `main_safe`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.RegistrationPair

@@ -19,7 +19,7 @@ an invariant that it names, while `exchange l`, which opens the invariant of its
 task from the handle of that cell (`Formula.Link.exchange_known`), put into a queue by `Send`
 (`scheduleExchange`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.QueueLink

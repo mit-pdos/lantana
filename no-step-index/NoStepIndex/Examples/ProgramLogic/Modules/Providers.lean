@@ -12,7 +12,7 @@ the rule: the pump polls the queue (`Poll`), the counter puts itself back becaus
 admits it again (`Send`), and the adapter calls the task it wraps, embedded at the instance
 (`Call`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Modules.Providers
