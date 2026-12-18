@@ -1,13 +1,13 @@
 # Total correctness against a call specification
 
-A report for the agent who adds calls to the total weakest precondition of `no-step-index/`. The
-total weakest precondition has no call specification; this says what exists, what is missing,
-what the port of Lantana needs of it, and a design whose statements are all proved.
+A design for calls in the total weakest precondition of `no-step-index/`, whose statements the
+Lean file beside this document proves. The total weakest precondition has no call specification;
+this says what exists, what is missing, what the port of Lantana needs of it, and the design.
 
 Paths are relative to `no-step-index/NoStepIndex/`. Names marked *(proposed)* are not in the
-package. The proofs are in `docs/total-correctness-calls/TotalCalls.lean` (not part of the
-build), which checks against the built package with no `sorry` and no axiom beyond the standard
-three: `cd no-step-index && lake env lean ../docs/total-correctness-calls/TotalCalls.lean`.
+package. The proofs are in `docs/total-correctness-calls/TotalCalls.lean`, outside the library,
+which step 8 of `no-step-index/scripts/check-all.sh` elaborates against the built package: with
+no warning, so with no `sorry`, and with no axiom beyond the standard three.
 There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the package's `twp`.
 
 ## What exists

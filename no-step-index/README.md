@@ -716,7 +716,7 @@ Not done:
 ## How to check
 
 From `no-step-index/`: `lake build` builds the package (its dependencies are read from
-`../.lake/packages`), and `scripts/check-all.sh` runs seven steps, each of which can fail:
+`../.lake/packages`), and `scripts/check-all.sh` runs eight steps, each of which can fail:
 
 1. the build, with no warning and no `sorry`, so with no finding of the linters that
    `lakefile.toml` switches on;
@@ -738,6 +738,10 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 7. the naming lint reports exactly the findings of `scripts/naming-allow.txt`, each with its
    reason, and no declaration name contains a part of `scripts/naming-dropped.txt`
    (`scripts/naming-lint.sh`).
+8. the proofs of the design of total correctness against a call specification
+   (`docs/total-correctness-calls.md`), in `../docs/total-correctness-calls/TotalCalls.lean`, a
+   file outside the library, elaborate against the built package with no error and no warning,
+   and depend on no axiom other than those three.
 
 ## Conventions
 

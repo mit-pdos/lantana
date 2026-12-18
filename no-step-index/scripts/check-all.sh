@@ -25,6 +25,10 @@
 #      README.md
 #   7. the naming lint (scripts/naming-lint.sh): exactly the findings of scripts/naming-allow.txt,
 #      and no declaration name that contains a part of scripts/naming-dropped.txt
+#   8. the design of total correctness against a call specification: its proofs,
+#      ../docs/total-correctness-calls/TotalCalls.lean, a file outside the library, elaborate
+#      against the built package with no error and no warning, and the theorems whose axioms it
+#      prints depend on no axiom other than propext, Classical.choice and Quot.sound
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"
@@ -77,6 +81,16 @@ fi
 
 step "7. naming"
 scripts/naming-lint.sh || fail 7
+
+step "8. total correctness against calls"
+out=$(lake env lean ../docs/total-correctness-calls/TotalCalls.lean 2>&1)
+status=$?
+echo "$out" | grep -v '^$'
+others=$(echo "$out" | sed -n 's/.* depends on axioms: \[\(.*\)\]$/\1/p' | tr ',' '\n' \
+  | tr -d ' ' | grep -vx 'propext\|Classical\.choice\|Quot\.sound')
+if [ $status -ne 0 ] || echo "$out" | grep -q ': error\|: warning' || [ -n "$others" ]; then
+  fail 8
+fi
 
 if [ ${#failed[@]} -eq 0 ]; then
   printf '\nall checks passed\n'
