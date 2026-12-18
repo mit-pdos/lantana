@@ -7,23 +7,25 @@ public import NoStepIndex.Examples.Sig.Saved
 public import NoStepIndex.Examples.Sig.Callback
 public import NoStepIndex.Examples.Sig.StoredCaller
 public import NoStepIndex.Examples.Sig.Linking
+public import NoStepIndex.Examples.Sig.Iterate
 public import NoStepIndex.HeapLang.Lib.LandinsKnot
 public import NoStepIndex.HeapLang.Lib.SpinLock
 
 /-! # The printing of a signature, pinned
 
 The forms of `HeapLang/Sig/Notation.lean` as they print (`HeapLang/Sig/Printing.lean`,
-`HeapLang/Sig/Triple.lean`): written, the known triple claims and the plain weakest precondition
-among them, in the spellings of the model that the rules and the tactics leave (`fupd`, `pwp`,
-`gwp`, `twp`, `Code.handle`, `Theory.known`), in the words of the signature and in the level's
-and the theory's words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types
-of its level (`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is
-not determined; the statements of the libraries, of the tests of `Examples/Sig/` and of the rules
+`HeapLang/Sig/Triple.lean`): written, the known triple claims, the plain weakest precondition and
+the triples in a proposition among them, with the forms of that shape that are not triples, in
+the spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp`, `twp`,
+`Code.handle`, `Theory.known`), in the words of the signature and in the level's and the theory's
+words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types of its level
+(`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not
+determined, and of a triple in a proposition that names no knowledge; the statements of the libraries, of the tests of `Examples/Sig/` and of the rules
 of known claims; the goals after Iris-Lean's tactics and those of HeapLang
 (`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
-abbreviations, which gives what the code means, and the refusal of a known claim in the plain
-weakest precondition that an invariant opened around an atomic expression leaves. Each output is
-pinned by `#guard_msgs`.
+abbreviations, which gives what the code means, the refusal of a known claim in the plain weakest
+precondition that an invariant opened around an atomic expression leaves, and a triple in a
+proposition in the context. Each output is pinned by `#guard_msgs`.
 
 ## Main statements
 None: the file is a test. -/
@@ -182,6 +184,82 @@ info: known(WP e @ E {{ v, l ↦ v }}) : S.iProp
 -/
 #guard_msgs in
 #check S.known (S.tripleClaim E e (.native iprop(True) (fits_true _)) fun v => ↑(l ↦ v))
+-- A triple in a proposition, at the knowledge it names: Iris-Lean's persistent proposition, with
+-- no later; partial and total, with binders, at what is known, under a quantifier.
+/--
+info: iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.iProp)
+#guard_expr (iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.iProp) =ₛ
+  (iprop(□ ∀ Ψ, P -∗ (∀ v, l ↦ v -∗ Ψ v) -∗ WP e @ G ; E {{ Ψ }}) : S.iProp)
+/--
+info: iprop({{ P }} e @ G ; ⊤ {{ RET hl_val(#0); Q }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop({{ P }} e @ G ; ⊤ {{ RET hl_val(#0); Q }}) : S.iProp)
+/--
+info: iprop([{ P }] e @ G ; E [{ b m, RET hl_val((#b, #m)); Q }]) : S.iProp
+-/
+#guard_msgs in
+#check (iprop([{ P }] e @ G ; E [{ (b : Bool) (m : Int), RET hl_val((#b, #m)); Q }]) : S.iProp)
+#guard_expr (iprop([{ P }] e @ G ; E [{ v, RET v; l ↦ v }]) : S.iProp) =ₛ
+  (iprop(□ ∀ Ψ, P -∗ (∀ v, l ↦ v -∗ Ψ v) -∗ WP e @ G ; E [{ Ψ }]) : S.iProp)
+/--
+info: iprop({{ P }} e @ S.known ; E {{ v, RET v; l ↦ v }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop({{ P }} e @ S.known ; E {{ v, RET v; l ↦ v }}) : S.iProp)
+/--
+info: iprop(□ ∀ v, {{ l ↦ v }} e @ G ; E {{ RET v; Q }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop(□ ∀ v : Val, {{ l ↦ v }} e @ G ; E {{ RET v; Q }}) : S.iProp)
+-- A proposition of that shape that is not a triple prints as it is: the postcondition `Ψ` in the
+-- precondition, in the continuation, not that of the weakest precondition; a weakest precondition
+-- at what is known in its own word (`S.wp`).
+/--
+info: iprop(□ ∀ Ψ, Ψ hl_val(#0) -∗ (∀ v, P -∗ Ψ v) -∗ WP e @ G ; E {{ Ψ }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop(□ ∀ Ψ : Val → S.iProp, Ψ hl_val(#0) -∗ (∀ v, P -∗ Ψ v) -∗ WP e @ G ; E {{ Ψ }}) :
+  S.iProp)
+/--
+info: iprop(□ ∀ Ψ, P -∗ (∀ v, Ψ v -∗ Ψ v) -∗ WP e @ G ; E {{ Ψ }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop(□ ∀ Ψ : Val → S.iProp, P -∗ (∀ v, Ψ v -∗ Ψ v) -∗ WP e @ G ; E {{ Ψ }}) : S.iProp)
+/--
+info: iprop(□ ∀ Ψ, P -∗ (∀ v, Q -∗ Ψ v) -∗ WP e @ G ; E {{ Φ }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop(□ ∀ Ψ : Val → S.iProp, P -∗ (∀ v, Q -∗ Ψ v) -∗ WP e @ G ; E {{ Φ }}) : S.iProp)
+/--
+info: iprop(□ ∀ Ψ, P -∗ (∀ v, Q -∗ Ψ v) -∗ WP e @ E {{ Ψ }}) : S.iProp
+-/
+#guard_msgs in
+#check (iprop(□ ∀ Ψ : Val → S.iProp, P -∗ (∀ v, Q -∗ Ψ v) -∗ WP e @ E {{ Ψ }}) : S.iProp)
+-- A triple in a proposition names its knowledge; a code does not take it, a weakest precondition
+-- being no code.
+/--
+error: a triple in a proposition names its knowledge: `{{ P }} e @ G ; E {{ v, RET w; Q }}`
+-/
+#guard_msgs in
+#check (iprop({{ P }} e @ E {{ v, RET v; l ↦ v }}) : S.iProp)
+/--
+error: a triple in a proposition names its knowledge: `[{ P }] e @ G ; E [{ v, RET w; Q }]`
+-/
+#guard_msgs in
+#check (iprop([{ P }] e [{ v, RET v; l ↦ v }]) : S.iProp)
+/--
+error: the proposition
+  iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }})
+has no rank (no instance of `HasRank`), so it is not a code
+---
+info: ↑iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.Code
+-/
+#guard_msgs in
+#check (code({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.Code)
 -- The plain weakest precondition, against no call.
 /--
 info: WP[plain] e @ G ; E {{ Φ }} : S.iProp
@@ -524,11 +602,36 @@ info: @Linking.client_closed : ∀ {S : Sig} (G : S.Know) (E : NSet Name),
 #check @Linking.client_closed
 /--
 info: @Linking.twice_spec : ∀ {S : Sig} (f : Val) (n : Int) {G : S.Know} {E : NSet Name},
-  {{ □ ∀ m Ψ, (∀ v, ⌜v = hl_val(#(m + 1))⌝ -∗ Ψ v) -∗ WP hl(v(&f) #m) @ G ; E {{ Ψ }} }}
+  {{ □ ∀ m, {{ True }} hl(v(&f) #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }} }}
     hl(v(&(Knowledge.Ambient.twice f)) #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#(n + 2))⌝ }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @Linking.twice_spec
+/--
+info: @Linking.incr_spec : ∀ {S : Sig} {G : S.Know} {E : NSet Name},
+  ⊢ □ ∀ m, {{ True }} hl(v(&Knowledge.Ambient.incr) #m) @ G ; E
+    {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Linking.incr_spec
+/--
+info: @Iterate.iter_spec : ∀ {S : Sig} (f : Val) (n m : Int),
+  0 ≤ n →
+    ∀ {G : S.Know} {E : NSet Name},
+      {{ (□ ∀ k, {{ ⌜0 ≤ k⌝ }} hl(v(&f) #k) @ G ; E {{ v, RET v; ⌜v = hl_val(#(k + 1))⌝ }}) ∗
+          ⌜0 ≤ m⌝ }}
+        hl(v(&Iterate.iter) v(&f) #n #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#(m + n))⌝ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Iterate.iter_spec
+/--
+info: @Iterate.incr_triple : ∀ {S : Sig} {G : S.Know},
+  (□ ∀ m, known[G](Iterate.incrClaim m)) ⊢
+    □ ∀ m, {{ ⌜0 ≤ m⌝ }} hl(v(&Knowledge.Ambient.incr) #m) @ G ; ⊤
+      {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Iterate.incr_triple
 /--
 info: @HeapLang.LandinsKnot.landinsKnot_spec : ∀ {S : Sig} (p : Val → S.Code)
   (q : Val → Val → S.Code)
@@ -562,18 +665,18 @@ info: @HeapLang.LandinsKnot.wp_landinsKnot : ∀ {S : Sig} (p : Val → S.Code) 
 #guard_msgs (whitespace := lax) in
 #check @HeapLang.LandinsKnot.wp_landinsKnot
 /--
-info: @HeapLang.LandinsKnot.landinsKnot_total_spec : ∀ {S : Sig} (p : Val → S.Code)
-  (q : Val → Val → S.Code)
-  {P : Val → S.Know → S.iProp} {Q : Val → Val → S.Know → S.iProp}
-    [∀ (v : Val), Code.Means (p v) (P v)]
+info: @HeapLang.LandinsKnot.landinsKnot_total_spec : ∀ {S : Sig} (p : Val → S.Code) (q : Val → Val
+  → S.Code)
+  {P : Val → S.Know → S.iProp} {Q : Val → Val → S.Know → S.iProp} [∀ (v : Val), Code.Means (p v)
+    (P v)]
   [∀ (u v : Val), Code.Means (q u v) (Q u v)] (μ : Val → Nat) (F : Val),
   (∀ {G : S.Know} [S.Generated G] (f v : Val),
-      [{ (□ ∀ v' Ψ, ⌜μ v' < μ v⌝ -∗ P v' G -∗ (∀ u, Q u v' G -∗ Ψ u) -∗ WP hl(v(&f) v(&v')) @ G ; ⊤
-        [{ Ψ }]) ∗ P v G }]
+      [{ (□ ∀ v', [{ ⌜μ v' < μ v⌝ ∗ P v' G }] hl(v(&f) v(&v')) @ G ; ⊤ [{ u, RET u; Q u v' G }]) ∗
+        P v G }]
         hl(v(&F) v(&f) v(&v)) @ G ; ⊤ [{ u, RET u; Q u v G }]) →
     ∀ (v : Val),
-      [{ P v S.known }] hl(v(&HeapLang.LandinsKnot.landinsKnot) v(&F) v(&v)) @ S.known ; ⊤
-        [{ u, RET u; Q u v S.known }]
+      [{ P v S.known }] hl(v(&HeapLang.LandinsKnot.landinsKnot) v(&F) v(&v)) @ S.known ; ⊤ [{ u,
+        RET u; Q u v S.known }]
 -/
 #guard_msgs (whitespace := lax) in
 #check @HeapLang.LandinsKnot.landinsKnot_total_spec
@@ -669,47 +772,51 @@ info: @Sig.known_consequence_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_consequence_triple
 /--
-info: @Sig.known_twp_triple : ∀ {S : Sig} (E : NSet Name) (e : Exp) (n : Nat) (p : S.Code)
-  (q : Val → S.Code)
-  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P]
-    [hq : ∀ (v : Val), Code.Means (q v) (Q v)],
-  known([{ p }] e @ E [{ q }] at n) ⊢ P S.known -∗ WP e @ E [{ v, Q v S.known }]
+info: @Sig.known_twp_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : S.Code} {q :
+  Val → S.Code}
+  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P] [hq : ∀ (v : Val),
+    Code.Means (q v) (Q v)]
+  {Φ : Val → S.iProp}, ⊢ known([{ p }] e @ E [{ q }] at n) -∗ P S.known -∗ (∀ v, Q v S.known -∗ Φ
+    v) -∗ WP e @ E [{ Φ }]
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_twp_triple
 /--
-info: @Sig.known_twp : ∀ {S : Sig} {P : Val → S.Know → S.iProp} (E : NSet Name) (e : Exp) (n : Nat)
-  (p : Val → S.Code)
-  [h : ∀ (v : Val), Code.Means (p v) (P v)], known(WP e @ E [{ p }] at n) ⊢ WP e @ E
-    [{ v, P v S.known }]
+info: @Sig.known_twp : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : Val → S.Code} {P : Val
+  → S.Know → S.iProp}
+  [h : ∀ (v : Val), Code.Means (p v) (P v)] {Φ : Val → S.iProp},
+  ⊢ known(WP e @ E [{ p }] at n) -∗ (∀ v, P v S.known -∗ Φ v) -∗ WP e @ E [{ Φ }]
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_twp
 /--
-info: @Sig.known_of_twp_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : S.Code}
-  {q : Val → S.Code}
-  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P]
-    [hq : ∀ (v : Val), Code.Means (q v) (Q v)]
+info: @Sig.known_of_twp_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : S.Code} {q :
+  Val → S.Code}
+  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P] [hq : ∀ (v : Val),
+    Code.Means (q v) (Q v)]
   {R : S.iProp},
   (∀ (G : S.Know) [S.Generated G],
-      (∀ (E' : NSet Name) (e' : Exp) (m : Nat) (p' : S.Code) (q' : Val → S.Code)
-        {P' : S.Know → S.iProp}
-          {Q' : Val → S.Know → S.iProp} [Code.Means p' P'] [∀ (v : Val), Code.Means (q' v) (Q' v)],
-          m < n → known[G]([{ p' }] e' @ E' [{ q' }] at m) ⊢ P' G -∗ WP e' @ G ; E' [{ v, Q' v G }])
-            →
+      (∀ {E' : NSet Name} {e' : Exp} {m : Nat} {p' : S.Code} {q' : Val → S.Code} {P' : S.Know →
+        S.iProp}
+          {Q' : Val → S.Know → S.iProp} [Code.Means p' P'] [∀ (v : Val), Code.Means (q' v) (Q' v)]
+            {Φ : Val → S.iProp},
+          m < n →
+            ⊢ known[G]([{ p' }] e' @ E' [{ q' }] at m) -∗ P' G -∗ (∀ v, Q' v G -∗ Φ v) -∗ WP e' @
+              G ; E' [{ Φ }]) →
         R ⊢ P G -∗ WP e @ G ; E [{ v, Q v G }]) →
     R ⊢ known([{ p }] e @ E [{ q }] at n)
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_of_twp_triple
 /--
-info: @Sig.known_of_twp : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : Val → S.Code}
-  {P : Val → S.Know → S.iProp}
+info: @Sig.known_of_twp : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : Val → S.Code} {P :
+  Val → S.Know → S.iProp}
   [h : ∀ (v : Val), Code.Means (p v) (P v)] {R : S.iProp},
   (∀ (G : S.Know) [S.Generated G],
-      (∀ (E' : NSet Name) (e' : Exp) (m : Nat) (q : Val → S.Code) {Q : Val → S.Know → S.iProp}
-          [∀ (v : Val), Code.Means (q v) (Q v)],
-          m < n → known[G](WP e' @ E' [{ q }] at m) ⊢ WP e' @ G ; E' [{ v, Q v G }]) →
+      (∀ {E' : NSet Name} {e' : Exp} {m : Nat} {q : Val → S.Code} {Q : Val → S.Know → S.iProp}
+          [∀ (v : Val), Code.Means (q v) (Q v)] {Φ : Val → S.iProp},
+          m < n → ⊢ known[G](WP e' @ E' [{ q }] at m) -∗ (∀ v, Q v G -∗ Φ v) -∗ WP e' @ G ; E' [{
+            Φ }]) →
         R ⊢ WP e @ G ; E [{ v, P v G }]) →
     R ⊢ known(WP e @ E [{ p }] at n)
 -/
@@ -1114,6 +1221,78 @@ example [Component (GenMap TokenR) S.Base] (γ : GName) (lk : Val) (R : S.Code)
   ispecialize HP $$ HR
   trace_state
   iexact HP
+
+-- A triple in a proposition in the context: under a quantifier, it prints as the triple; a
+-- triple taken as an intuitionistic hypothesis prints as the proposition under its `□`, as in
+-- Iris-Lean. `wp_apply` of the one under the quantifier, under a bind, gives the postcondition.
+/--
+trace: S : Sig
+f : Val
+G : S.Know
+E : NSet Name
+k : Int
+hk : 0 ≤ k
+Φ : Val → S.iProp
+⊢ 
+  □Hf : ∀ k, {{ ⌜0 ≤ k⌝ }} hl(v(&f) #k) @ G ; E {{ v, RET v; ⌜v = hl_val(#(k + 1))⌝ }}
+  ∗HΦ : ∀ v, ⌜v = hl_val(#(k + 2))⌝ -∗ Φ v
+  ⊢ WP hl(v(&f) (v(&f) #k)) @ G ; E {{ Φ }}
+---
+trace: S : Sig
+f : Val
+G : S.Know
+E : NSet Name
+k : Int
+hk : 0 ≤ k
+Φ : Val → S.iProp
+v : Val
+hv : v = hl_val(#(k + 1))
+⊢ 
+  □Hf : ∀ k, {{ ⌜0 ≤ k⌝ }} hl(v(&f) #k) @ G ; E {{ v, RET v; ⌜v = hl_val(#(k + 1))⌝ }}
+  ∗HΦ : ∀ v, ⌜v = hl_val(#(k + 2))⌝ -∗ Φ v
+  ⊢ WP hl(v(&f) v(&v)) @ G ; E {{ Φ }}
+-/
+#guard_msgs (whitespace := lax) in
+example (f : Val) {G : S.Know} {E : NSet Name} (k : Int) (hk : 0 ≤ k) :
+    {{ □ ∀ k : Int, {{ ⌜0 ≤ k⌝ }} hl(v(&f) #k) @ G ; E
+        {{ v, RET v; ⌜v = hl_val(#((k + 1 : Int)))⌝ }} }}
+      hl(v(&f) (v(&f) #k)) @ G ; E {{ v, RET v; ⌜v = hl_val(#((k + 2 : Int)))⌝ }} := by
+  wp_start
+  iintro %Φ #Hf HΦ
+  trace_state
+  wp_apply Hf $$ [] with %v %hv
+  · ipureintro
+    exact hk
+  trace_state
+  subst hv
+  wp_apply Hf $$ [] with %u %hu
+  · ipureintro
+    omega
+  iapply HΦ
+  ipureintro
+  rw [hu]
+  congr 2
+  omega
+/--
+trace: S : Sig
+G : S.Know
+E : NSet Name
+e : Exp
+P : S.iProp
+Φ : Val → S.iProp
+⊢ 
+  □H : ∀ Φ_1, P -∗ (∀ v, Φ v -∗ Φ_1 v) -∗ WP e @ G ; E {{ Φ_1 }}
+  ∗HP : P
+  ⊢ WP e @ G ; E {{ Φ }}
+-/
+#guard_msgs (whitespace := lax) in
+example (G : S.Know) (E : NSet Name) (e : Exp) (P : S.iProp) (Φ : Val → S.iProp) :
+    ({{ P }} e @ G ; E {{ v, RET v; Φ v }}) ⊢ P -∗ WP e @ G ; E {{ Φ }} := by
+  iintro #H HP
+  trace_state
+  iapply H $$ HP
+  iintro %v Hv
+  iexact Hv
 
 end Goals
 

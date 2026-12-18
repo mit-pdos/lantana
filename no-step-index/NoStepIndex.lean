@@ -126,6 +126,7 @@ public import NoStepIndex.Examples.Sig.Callback
 public import NoStepIndex.Examples.Sig.StoredCaller
 public import NoStepIndex.Examples.Sig.Counter
 public import NoStepIndex.Examples.Sig.Linking
+public import NoStepIndex.Examples.Sig.Iterate
 public import NoStepIndex.Examples.Sig.Adequacy
 public import NoStepIndex.Examples.Sig.Printing
 public import NoStepIndex.Examples.Sig.Codes

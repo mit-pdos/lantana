@@ -8,7 +8,7 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 A library proved against a call specification, a client of it, and the two closed into the
 weakest precondition of the signature, at every signature `S`; then the same library and client
-as Iris states them, with the specification of the operation a persistent hypothesis.
+as Iris states them, with the triple of the operation in their precondition.
 
 - Against a call specification: the specification `incrSpec f` of
   `Examples/ProgramLogic/Knowledge/Ambient.lean` asks that a call `f #n` return `#(n + 1)`; the
@@ -21,11 +21,11 @@ as Iris states them, with the specification of the operation a persistent hypoth
   is one against no call specification (`CallSpec.pwp_close`), so against the calls at the
   knowledge, the weakest precondition of the signature (`client_closed`), and the client is
   adequate at every signature (`client_adequate`).
-- As Iris states them: the library and the client take the specification of `f`, a weakest
-  precondition at every argument, as a persistent precondition (`twice_spec`, `client_spec`),
-  with no call specification; `incr` meets it by its pure steps (`incr_spec`), which closes the
-  client of `incr` (`client_incr_spec`), a triple with the precondition `emp`: adequate by
-  `Sig.triple_adequacy`.
+- As Iris states them: the library and the client take the specification of `f`, its triple at
+  every argument, in their precondition (`twice_spec`, `client_spec`; a triple in a proposition,
+  `HeapLang/Sig/Notation.lean`), with no call specification; `incr` meets it by its pure steps
+  (`incr_spec`), which closes the client of `incr` (`client_incr_spec`), a triple with the
+  precondition `emp`: adequate by `Sig.triple_adequacy`.
 
 ## Main statements
 `twice_wp`, `client_wp`, `client_closed`, `client_adequate`, `twice_spec`, `client_spec`,
@@ -108,29 +108,31 @@ theorem client_adequate (S : Sig) (σ : State) :
 
 /-! ## As Iris states them -/
 
-/-- The library, from the specification of `f` as Iris states it, a persistent precondition:
-`twice f #n` returns `#(n + 2)`, from the two calls of `f`. -/
+/-- The library, from the triple of `f` in its precondition, as Iris states it: `twice f #n`
+returns `#(n + 2)`, from the two calls of `f`. -/
 theorem twice_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
-    {{ □ ∀ (m : Int) (Ψ : Val → S.iProp), (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Ψ v) -∗
-        WP hl(v(&f) #m) @ G ; E {{ Ψ }} }}
+    {{ □ ∀ m : Int, {{ True }} hl(v(&f) #m) @ G ; E
+        {{ v, RET v; ⌜v = hl_val(#((m + 1 : Int)))⌝ }} }}
       hl(v(&(twice f)) #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#((n + 2 : Int)))⌝ }} := by
   wp_start
   iintro %Φ #Hf HΦ
   unfold twice
   wp_pures
   wp_apply Hf with %v %hv
+  · itrivial
   subst hv
   wp_apply Hf with %v %hv
+  · itrivial
   subst hv
   iapply HΦ
   ipureintro
   rw [Int.add_assoc]
   rfl
 
-/-- The client, from the specification of `f` as Iris states it: it returns `#4`. -/
+/-- The client, from the triple of `f` in its precondition: it returns `#4`. -/
 theorem client_spec (f : Val) {G : S.Know} {E : NSet Name} :
-    {{ □ ∀ (m : Int) (Ψ : Val → S.iProp), (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Ψ v) -∗
-        WP hl(v(&f) #m) @ G ; E {{ Ψ }} }}
+    {{ □ ∀ m : Int, {{ True }} hl(v(&f) #m) @ G ; E
+        {{ v, RET v; ⌜v = hl_val(#((m + 1 : Int)))⌝ }} }}
       (client f) @ G ; E {{ v, RET v; ⌜v = hl_val(#4)⌝ }} := by
   wp_start
   iintro %Φ #Hf HΦ
@@ -142,18 +144,18 @@ theorem client_spec (f : Val) {G : S.Know} {E : NSet Name} :
   ipureintro
   exact hv
 
-/-- The operation `incr` meets the specification as Iris states it, by its pure steps. -/
+/-- The triple of the operation `incr` at every argument, by its pure steps. -/
 theorem incr_spec {G : S.Know} {E : NSet Name} :
-    ⊢@{S.iProp} □ ∀ (m : Int) (Ψ : Val → S.iProp), (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Ψ v) -∗
-      WP hl(v(&incr) #m) @ G ; E {{ Ψ }} := by
-  iintro !> %m %Ψ HΨ
+    ⊢@{S.iProp} □ ∀ m : Int, {{ True }} hl(v(&incr) #m) @ G ; E
+      {{ v, RET v; ⌜v = hl_val(#((m + 1 : Int)))⌝ }} := by
+  iintro !> %m !> %Φ - HΦ
   unfold incr
   wp_pures
-  iapply HΨ
+  iapply HΦ
   ipureintro
   rfl
 
-/-- The client of `incr`: it returns `#4`, from the specification of `incr`. -/
+/-- The client of `incr`: it returns `#4`, from the triple of `incr`. -/
 theorem client_incr_spec : {{ emp }} (client incr) {{ v, RET v; ⌜v = hl_val(#4)⌝ }} := by
   wp_start
   iintro %Φ - HΦ

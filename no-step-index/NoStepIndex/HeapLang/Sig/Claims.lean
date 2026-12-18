@@ -36,10 +36,11 @@ case with no precondition, whose statement has no precondition:
   found by the tactic `pure_step` (`HeapLang/Tactics.lean`);
 - a known triple claim gives a known one with a stronger precondition and a weaker postcondition
   (`Sig.known_consequence_triple`; a call claim is the case `p := True`);
-- a known total triple claim gives its total weakest precondition at what is known
-  (`Sig.known_twp_triple`, `Sig.known_twp`), and is known from it at every generated knowledge at
-  which the total triple claims of smaller measures run (`Sig.known_of_twp_triple`,
-  `Sig.known_of_twp`).
+- a known total triple claim runs at what is known (`Sig.known_twp_triple`, `Sig.known_twp`), and
+  is known from its total weakest precondition at every generated knowledge at which the total
+  triple claims of smaller measures run (`Sig.known_of_twp_triple`, `Sig.known_of_twp`); in each,
+  a claim runs as a wand from the claim, what its precondition means and the continuation, as in
+  `Sig.known_wp_triple`.
 The step is the guard of the validity of a claim: before it, the claims of `G` do not run, so a
 claim is not known from its weakest precondition at `G` alone. The stored updates are
 `Sig.storedUpdate_intro` and `Sig.storedUpdate_elim` (`HeapLang/Sig/Invariants.lean`). The
@@ -228,64 +229,85 @@ end Call
 section Total
 variable {n : Nat}
 
-/-- A known total triple claim gives its total weakest precondition at what is known, from what its
-precondition means there, with what its postcondition means there. -/
-theorem known_twp_triple (E : NSet Name) (e : Exp) (n : Nat) (p : S.Code) (q : Val → S.Code)
-    {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : p.Means P]
-    [hq : ∀ v, (q v).Means (Q v)] :
-    S.known (S.totalTripleClaim E e n p q) ⊢ P S.known -∗ S.twp E e fun v => Q v S.known := by
+/-- A known total triple claim runs at what is known, from what its precondition means there,
+with what its postcondition means there. A wand, which `wp_apply` takes with the claim and the
+precondition, `wp_apply Sig.known_twp_triple $$ Hc HP`. -/
+theorem known_twp_triple {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iProp}
+    {Q : Val → S.Know → S.iProp} [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)]
+    {Φ : Val → S.iProp} :
+    ⊢ S.known (S.totalTripleClaim E e n p q) -∗ P S.known -∗ (∀ v, Q v S.known -∗ Φ v) -∗
+      S.twp E e Φ := by
   have := Theory.known_twp_triple (T := S.theory) E e n p q
   simp only [congrFun hp.pred_eq S.known, fun v => congrFun (hq v).pred_eq S.known] at this
-  exact this
+  iintro Hc HP HΦ
+  iapply twp_wand
+  isplitr [HΦ]
+  · iapply this $$ Hc HP
+  · iexact HΦ
 
 /-- A total triple claim of the measure `n` is known if, at every generated knowledge `G` at which
-the total triple claims of `G` of smaller measures give their total weakest preconditions, from
-what the precondition means at `G`, its total weakest precondition at `G` holds, with what the
-postcondition means. -/
+the total triple claims of `G` of smaller measures run, from what the precondition means at `G`,
+its total weakest precondition at `G` holds, with what the postcondition means. A claim of a
+smaller measure runs as `Sig.known_twp_triple` runs one, with the claim and the precondition,
+`iapply hrun hm $$ Hc HP HΦ`. -/
 theorem known_of_twp_triple {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iProp}
     {Q : Val → S.Know → S.iProp} [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)] {R : S.iProp}
     (hR : ∀ G [S.Generated G],
-      (∀ (E' : NSet Name) (e' : Exp) (m : Nat) (p' : S.Code) (q' : Val → S.Code)
+      (∀ {E' : NSet Name} {e' : Exp} {m : Nat} {p' : S.Code} {q' : Val → S.Code}
         {P' : S.Know → S.iProp} {Q' : Val → S.Know → S.iProp} [p'.Means P']
-        [∀ v, (q' v).Means (Q' v)], m < n →
-        G (S.totalTripleClaim E' e' m p' q') ⊢ P' G -∗ S.twpAt G E' e' fun v => Q' v G) →
+        [∀ v, (q' v).Means (Q' v)] {Φ : Val → S.iProp}, m < n →
+        ⊢ G (S.totalTripleClaim E' e' m p' q') -∗ P' G -∗ (∀ v, Q' v G -∗ Φ v) -∗
+          S.twpAt G E' e' Φ) →
       R ⊢ P G -∗ S.twpAt G E e fun v => Q v G) :
     R ⊢ S.known (S.totalTripleClaim E e n p q) :=
   S.theory.known_of_twp_triple fun G hG hrun => by
     simp only [congrFun hp.pred_eq G, fun v => congrFun (hq v).pred_eq G]
-    refine @hR G ⟨hG⟩ fun E' e' m p' q' P' Q' hp' hq' hm => ?_
+    refine @hR G ⟨hG⟩ fun {E' e' m p' q' P' Q'} hp' hq' {Φ} hm => ?_
     have := hrun E' e' m p' q' hm
     simp only [congrFun hp'.pred_eq G, fun v => congrFun (hq' v).pred_eq G] at this
-    exact this
+    iintro Hc HP HΦ
+    iapply twp_wand
+    isplitr [HΦ]
+    · iapply this $$ Hc HP
+    · iexact HΦ
 
 variable {p : Val → S.Code} {P : Val → S.Know → S.iProp}
 
-/-- A known total call claim gives its total weakest precondition at what is known, with what its
-postcondition means there. -/
-theorem known_twp (E : NSet Name) (e : Exp) (n : Nat) (p : Val → S.Code)
-    [h : ∀ v, (p v).Means (P v)] :
-    S.known (S.totalCallClaim E e n p) ⊢ S.twp E e fun v => P v S.known := by
+/-- A known total call claim runs at what is known, with what its postcondition means there. A
+wand, which `wp_apply` takes with the claim, `wp_apply Sig.known_twp $$ Hc`. -/
+theorem known_twp [h : ∀ v, (p v).Means (P v)] {Φ : Val → S.iProp} :
+    ⊢ S.known (S.totalCallClaim E e n p) -∗ (∀ v, P v S.known -∗ Φ v) -∗ S.twp E e Φ := by
   have hP : (fun v => (p v).pred S.known) = fun v => P v S.known :=
     funext fun v => congrFun (h v).pred_eq S.known
-  exact hP ▸ Theory.known_twp E e n p
+  have := hP ▸ Theory.known_twp (T := S.theory) E e n p
+  iintro Hc HΦ
+  iapply twp_wand
+  isplitr [HΦ]
+  · iapply this $$ Hc
+  · iexact HΦ
 
 /-- A total call claim of the measure `n` is known if its total weakest precondition, with what its
 postcondition means, holds at every generated knowledge `G` at which the total call claims of `G`
-of smaller measures give theirs, with what their postconditions mean. -/
+of smaller measures run, as `Sig.known_twp` runs one. -/
 theorem known_of_twp [h : ∀ v, (p v).Means (P v)] {R : S.iProp}
     (hR : ∀ G [S.Generated G],
-      (∀ (E' : NSet Name) (e' : Exp) (m : Nat) (q : Val → S.Code) {Q : Val → S.Know → S.iProp}
-        [∀ v, (q v).Means (Q v)], m < n →
-        G (S.totalCallClaim E' e' m q) ⊢ S.twpAt G E' e' fun v => Q v G) →
+      (∀ {E' : NSet Name} {e' : Exp} {m : Nat} {q : Val → S.Code} {Q : Val → S.Know → S.iProp}
+        [∀ v, (q v).Means (Q v)] {Φ : Val → S.iProp}, m < n →
+        ⊢ G (S.totalCallClaim E' e' m q) -∗ (∀ v, Q v G -∗ Φ v) -∗ S.twpAt G E' e' Φ) →
       R ⊢ S.twpAt G E e fun v => P v G) :
     R ⊢ S.known (S.totalCallClaim E e n p) :=
   S.theory.known_of_twp fun G hG hrun => by
     have hP : (fun v => (p v).pred G) = fun v => P v G :=
       funext fun v => congrFun (h v).pred_eq G
-    refine hP ▸ @hR G ⟨hG⟩ fun E' e' m q Q hQ hm => ?_
+    refine hP ▸ @hR G ⟨hG⟩ fun {E' e' m q Q} hQ {Φ} hm => ?_
     have hQ' : (fun v => (q v).pred G) = fun v => Q v G :=
       funext fun v => congrFun (hQ v).pred_eq G
-    exact hQ' ▸ hrun E' e' m q hm
+    have := hQ' ▸ hrun E' e' m q hm
+    iintro Hc HΦ
+    iapply twp_wand
+    isplitr [HΦ]
+    · iapply this $$ Hc
+    · iexact HΦ
 
 end Total
 

@@ -28,6 +28,8 @@ by default). The notation is scoped: `open scoped Sig` (or `open Sig`) gives it.
 | `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
 | `known(\|={E₁,E₂}=> p)` | `S.known (S.storedUpdateClaim E₁ E₂ p)` |
 | `{{ P }} e @ E {{ v, RET w; Q }}` | the triple, `HeapLang/Sig/Triple.lean` |
+| in a proposition, `{{ P }} e @ G ; E {{ v, RET w; Q }}` | `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ …` |
+| in a proposition, `[{ P }] e @ G ; E [{ v, RET w; Q }]` | the same, total |
 
 The mask is `⊤` when it is not written; the knowledge is written `@ G ; E`, Iris-Lean's spelling,
 the one its formatter prints and its whitespace linter accepts. The weakest precondition at `G`
@@ -51,6 +53,21 @@ precondition. A triple does not apply there: its conclusion is a weakest precond
 calls at its knowledge, and a call does not run across the change of mask of an opened invariant
 (`gwp_atomic`, `ProgramLogic/WeakestPre/WeakestPre.lean`), since the run of a claim is a step of
 its program, which is not atomic.
+
+## A triple in a proposition
+
+Inside a proposition (`iprop(…)`, so in a precondition, a postcondition, a hypothesis of the proof
+mode), a triple is Iris-Lean's persistent proposition: `{{ P }} e @ G ; E {{ v, RET w; Q }}` is
+`□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ WP e @ G ; E {{ Φ }}`, and `[{ P }] e @ G ; E [{ v, RET w; Q }]`
+the same at the total weakest precondition, with no later in the continuation. It is at the
+knowledge `G` that it names: a proposition does not quantify over the knowledge, and a triple that
+names none is refused there. Its weakest precondition is at the hypotheses `⊥` of coinduction
+(`S.wpAt G`), so it is proved as Iris proves one, `iintro !> %Φ HP HΦ`, and `wp_apply` applies it
+at a goal at every hypotheses, inside a loop and after a bind (`HeapLang/Tactics.lean`, the rule
+applied at `⊥`). It is the specification of a function that a specification takes, as Iris
+writes it (`Examples/Sig/Iterate.lean`). A code does not take it: a weakest precondition is not
+stored, a claim is, and a triple claim that `G` holds gives the triple at `G`
+(`Sig.known_wp_triple`).
 
 ## The signature
 
@@ -291,6 +308,24 @@ scoped macro_rules
     match G? with
     | none => `(∀ {G : Sig.Know sig%}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.twpAt _ G $E $e $Φ)
     | some G => `(⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.twpAt sig% $G $E $e $Φ)
+
+/-! ## Triples in a proposition -/
+
+scoped macro_rules
+  | `(iprop({{ $P }} $x:wpExpr {{ $[$[$xs]* ,]? RET $pat ; $Q }})) => do
+    let (e, G?, E) ← parseWpArgs x
+    let some G := G? | Lean.Macro.throwError "a triple in a proposition names its knowledge: \
+      `{{ P }} e @ G ; E {{ v, RET w; Q }}`"
+    let Φ : Lean.Ident := ⟨(← `(Φ)).raw⟩
+    let k ← tripleCont Φ xs pat Q
+    `(iprop(□ ∀ $Φ:ident, $P -∗ $k -∗ Sig.wpAt sig% $G $E $e $Φ))
+  | `(iprop([{ $P }] $x:wpExpr [{ $[$[$xs]* ,]? RET $pat ; $Q }])) => do
+    let (e, G?, E) ← parseWpArgs x
+    let some G := G? | Lean.Macro.throwError "a triple in a proposition names its knowledge: \
+      `[{ P }] e @ G ; E [{ v, RET w; Q }]`"
+    let Φ : Lean.Ident := ⟨(← `(Φ)).raw⟩
+    let k ← tripleCont Φ xs pat Q
+    `(iprop(□ ∀ $Φ:ident, $P -∗ $k -∗ Sig.twpAt sig% $G $E $e $Φ))
 
 /-! ## Invariants -/
 
