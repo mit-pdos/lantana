@@ -131,20 +131,18 @@ itself, one rank more than what fits at `r`. A rank stores the image of `D` at i
 ### What it gives alone: ghost state
 
 Ghost state is general: saved propositions and invariants are two libraries of it, and neither
-is built into the world. The example to read is `Examples/Model/Foundations/Storage.lean` (123
-lines).
+is built into the world. The example to read is `Examples/Model/Foundations/Storage.lean`.
 
-**Ownership** (`Model/Logic/Own.lean`, `Model/Ghost/`). A library does not choose the algebra of
-the world. It asks that its own algebra `A` be a *component* of an algebra `B` of the world
-(`Component A B`):
- an injection that preserves composition and the unit, preserves and reflects
-validity, reflects the order, and preserves updates and the elements that are their own core.
-An algebra is a component of itself and of a product that has it on either side, and a component
-of a component is one. `ownOf c a` owns the element `a` of a component `c`, and `ownNamed c γ a`
-owns `a` under a ghost name `γ`, in a component of finite maps of names. Their laws are proved
-once, in the logic, for every component; they do not use the tower. Updates are stated for the
-validity of the model, which has no step index (`UpdateV`); a frame-preserving update of Iris-Lean
-is one (`UpdateV.of_update`).
+**Ownership** (`Model/Logic/Own.lean`, `Model/Ghost/`). A library does not choose the algebra of the
+world. It asks that its own algebra `A` be a *component* of an algebra `B` of the world
+(`Component A B`): an injection that preserves composition and the unit, preserves and reflects
+validity, reflects the order, and preserves updates and the elements that are their own core. An
+algebra is a component of itself and of a product that has it on either side, and a component of a
+component is one. `ownOf c a` owns the element `a` of a component `c`, and `ownNamed c γ a` owns `a`
+under a ghost name `γ`, in a component of finite maps of names. Their laws are proved once, in the
+logic, for every component; they do not use the tower. Updates are stated for the validity of the
+model, which has no step index (`UpdateV`); a frame-preserving update of Iris-Lean is one
+(`UpdateV.of_update`).
 
 The world of the tower has two components: the base (`Component.base`) and the ghost state of
 each rank (`Component.point r`). A library of ghost state asks that its constructor `F` be a
@@ -181,9 +179,8 @@ label has a stratified interpretation and stores nothing, not even `True`
 | a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
 
-**Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name
-`γ` of rank `r` holds a label `x` that `D` reads as `P`, `D r x = P`.
- Agreement is equality, and
+**Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name `γ`
+of rank `r` holds a label `x` that `D` reads as `P`, `D r x = P`. Agreement is equality, and
 allocation is a basic update, with no invariant, no mask and no hypothesis on the interpretation.
 
 | Rule | Lean |
@@ -280,12 +277,12 @@ fits below `b` only at some knowledges (a local `DecBelow`). The tests are
 
 ### What it cannot do
 
-Stratification says where a meaning lives. It does not produce one. `Stratified D` is a
-condition on an interpretation `D` that somebody has to define. When the meaning of a label of
-rank `r` must mention the meanings of the labels of rank `r` (the cell that holds a program that
-opens the cell), defining `D` means solving an equation at one rank, and recursion on the rank is of no
-help, because nothing gets smaller. Native storage refuses the self-reference outright: the
-handle of an invariant does not fit at the rank of its native body (`not_fits_invAt`).
+Stratification says where a meaning lives. It does not produce one. `Stratified D` is a condition on
+an interpretation `D` that somebody has to define. When the meaning of a label of rank `r` must
+mention the meanings of the labels of rank `r` (the cell that holds a program that opens the cell),
+defining `D` means solving an equation at one rank, and recursion on the rank is of no help, because
+nothing gets smaller. Native storage refuses the self-reference outright: the handle of an invariant
+does not fit at the rank of its native body (`not_fits_invAt`).
 
 ## 3. The second foundation: consistent knowledge
 
@@ -298,7 +295,7 @@ This is order theory. It needs no rank, no logic and no program.
 
 ### The main concepts
 
-All of it is in `Model/Knowledge/Knowledge.lean` (142 lines). Take a complete lattice `L` of
+All of it is in `Model/Knowledge/Knowledge.lean`. Take a complete lattice `L` of
 knowledges (in the logic, the families `C → PROP` over a type `C` of *claims*) and **any** map
 `V : L → L`. No law is assumed of `V`.
 
@@ -419,7 +416,6 @@ call specification `J`. Write `known c` for the known claim `c`, `A.known S J c`
 | `P ⊢ known c` if `P` gives the validity of `c` at every generated knowledge `G`, or, by coinduction, at every one of which it gives `G c` | `Claims.known_intro`, `Claims.known_cofix` |
 | `known c` is a weakest precondition at what is known against `J`, and runs over every `(S', d')` that extends `(S, A.dec (A.known S J))`, against every call specification that contains `J` | `Claims.known_plain`, `Claims.known_gwp_fupdLe` |
 | `R ∗ known c ⊢ known c'` for a claim `c'` about the same expression at a larger mask, if at every generated knowledge `R` and the postcondition of `c` give that of `c'` after a masked update at the mask of `c` | `Claims.known_consequence` |
-
 | `known c` gives a known claim `c'` of another family `A'` against `J'`, about the same expression at a larger mask, if at each generated knowledge `G'` of `A'` the domain and decoder of `A'` extend those at what is known for `A`, the postcondition is weaker, and each call of `J` is a call of `J'` or a run at `G'` of a claim of `A'` from the token of what is known for `A'` (`J ≤ J'` suffices) | `Claims.known_le_known` |
 
 The rule of consequence serves a callback handed to a library that asks less than its provider
@@ -467,16 +463,15 @@ handles `R` nor its invariants, named in `T`.
 > still has `J'`, and `J` keeps `R` above `T` (`CallSpec.pwp_link`).
 
 `CallSpec.Frames R T J` is the last condition. A specification that does not use the weakest
-preconditions it is given keeps every frame (`CallSpec.Frames.of_const`, `CallSpec.Frames.empty`), and frames are
-kept by unions and families (`CallSpec.Frames.union`, `CallSpec.Frames.family`). `pwp_link`
-follows from `CallSpec.pwp_close_frame`, the same closing when the names `T` are already in the
-domain and the mask. `gwp_mono_callSpec_persistent` (`ProgramLogic/WeakestPre/Simulation.lean`)
-moves a weakest precondition to another call specification under a persistent proposition, with
-a hypothesis that
-`CallSpec.Frames.sep_spec` gives. A residual `J` that runs a continuation at a mask without `T`
-does not keep the frame. In `Examples/ProgramLogic/Knowledge/HiddenLibrary.lean` a client calls a
-counter kept in a private invariant through its specification alone
-(`Knowledge.HiddenLibrary.main_safe`).
+preconditions it is given keeps every frame (`CallSpec.Frames.of_const`, `CallSpec.Frames.empty`),
+and frames are kept by unions and families (`CallSpec.Frames.union`, `CallSpec.Frames.family`).
+`pwp_link` follows from `CallSpec.pwp_close_frame`, the same closing when the names `T` are already
+in the domain and the mask. `gwp_mono_callSpec_persistent`
+(`ProgramLogic/WeakestPre/Simulation.lean`) moves a weakest precondition to another call
+specification under a persistent proposition, with a hypothesis that `CallSpec.Frames.sep_spec`
+gives. A residual `J` that runs a continuation at a mask without `T` does not keep the frame. In
+`Examples/ProgramLogic/Knowledge/HiddenLibrary.lean` a client calls a counter kept in a private
+invariant through its specification alone (`Knowledge.HiddenLibrary.main_safe`).
 
 A callback that stores itself in a cell and runs the previous occupant, which may be itself, is
 proved **once**, with no rank anywhere, against an interface
@@ -508,7 +503,7 @@ Put the two side by side.
   the meaning when it is recursive?
 - Knowledge: `known V` is a meaning for recursive claims. But does it fit anywhere?
 
-The bridge is one theorem (`Model/Combined/KnownFits.lean`, 100 lines).
+The bridge is one theorem (`Model/Combined/KnownFits.lean`).
 
 > If `V` preserves fitting at `b`, that is, if it maps the knowledges whose claims all fit at `b`
 > to knowledges of that kind, then every generated knowledge fits at `b`, and so does `known V`
@@ -524,9 +519,9 @@ where it is asked for and nowhere else. No later is involved. The label decodes 
 
 Two corollaries in the same file are worth knowing.
 
-- `storable_and_fits_known`: a body that reads what is known is the meaning of a label of rank
-  `r`, of any family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion, not
-  storage: a family with native labels and an interpretation that reads them stores it natively
+- `storable_and_fits_known`: a body that reads what is known is the meaning of a label of rank `r`,
+  of any family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion,
+  not storage: a family with native labels and an interpretation that reads them stores it natively
   at `succ r` (`storable_of_fits`), and a family without them need not.
 - `same_known_of_fitsAll`: two validities that agree at the knowledges that fit know the same. So
   what a decoder does off the knowledges that fit does not matter.
@@ -558,24 +553,21 @@ promises are separate, and none implies another.
 | that this meaning is stored at the rank that it speaks of | the induction of this section |
 | running a stored claim | the guard: a step of the program or a call of the ambient specification |
 
-**The worked example** is the callback again.
-`Examples/ProgramLogic/Foundations/CallbackTower.lean` realizes the same interface on the tower,
-so the proof of the callback is used unchanged. Its labels are the cells beside the native labels
-(`WithNative CellU`): the meaning of a cell reads the knowledge as it is
-(`Foundations.CallbackTower.cellInterp`), and the interpretation of the world extends it by the
-native labels (`Foundations.CallbackTower.worldInterp`). That decoder fits below `succ r` at a
-knowledge that fits there (`Foundations.CallbackTower.worldInterp_decBelow`), so the claims are at
-the rank `succ r` (`Foundations.CallbackTower.tasks_atRank`),
- and the body of a cell at what is
-known is stored both ways: by the label of the cell at rank `r`, and natively at `succ r`
-(`Foundations.CallbackTower.both_routes`, `Foundations.CallbackTower.save_both`). Then it does
-what the flat world cannot: a client chooses a private proposition `P`, any that fits at
-`succ r`, ghost state included, keeps it next to a task in an ordinary invariant one rank up,
-`invP` at a native label, opens the invariant and runs the task
-(`Foundations.CallbackTower.outer_run`). The proof of the callback never sees `P`, and no label
-is added for it. `CallbackDecoder.lean` is `same_known_of_fitsAll` at work: at rank `0` a decoder
-that reads the knowledge through a floor, stratified at every knowledge, knows the same tasks
-(`Foundations.CallbackDecoder.same_tasks`).
+**The worked example** is the callback again. `Examples/ProgramLogic/Foundations/CallbackTower.lean`
+realizes the same interface on the tower, so the proof of the callback is used unchanged. Its labels
+are the cells beside the native labels (`WithNative CellU`): the meaning of a cell reads the
+knowledge as it is (`Foundations.CallbackTower.cellInterp`), and the interpretation of the world
+extends it by the native labels (`Foundations.CallbackTower.worldInterp`). That decoder fits below
+`succ r` at a knowledge that fits there (`Foundations.CallbackTower.worldInterp_decBelow`), so the
+claims are at the rank `succ r` (`Foundations.CallbackTower.tasks_atRank`), and the body of a cell
+at what is known is stored both ways: by the label of the cell at rank `r`, and natively at `succ r`
+(`Foundations.CallbackTower.both_routes`, `Foundations.CallbackTower.save_both`). Then it does what
+the flat world cannot: a client chooses a private proposition `P`, any that fits at `succ r`, ghost
+state included, keeps it next to a task in an ordinary invariant one rank up, `invP` at a native
+label, opens the invariant and runs the task (`Foundations.CallbackTower.outer_run`). The proof of
+the callback never sees `P`, and no label is added for it. `CallbackDecoder.lean` is
+`same_known_of_fitsAll` at work: at rank `0` a decoder that reads the knowledge through a floor,
+stratified at every knowledge, knows the same tasks (`Foundations.CallbackDecoder.same_tasks`).
 
 ## 5. One layer above: a language for the contracts of a rank
 
@@ -1472,20 +1464,21 @@ theory with the calls installed (`Modules.Queue.sendAt`).
 
 ## 6. What to expect from the package
 
-**Size.** 155 files and about 25,000 lines of Lean 4, with no `sorry` and no axiom beyond
-`propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
-`no-step-index/`, builds the package under the linters of Iris-Lean and checks this for every
-declaration of the package; it also checks the layering and the declarations cited in the
-documents. The README lists the main theorems for the reader.
+**Size.** About 25,000 lines of Lean 4, with no `sorry` and no axiom beyond `propext`,
+`Classical.choice` and `Quot.sound`; the review guide gives the length of every file and
+directory. One command, `scripts/check-all.sh` in `no-step-index/`, builds the package under the
+linters of Iris-Lean and checks this for every declaration of the package; it also checks the
+layering, the declarations cited in the documents and the lengths that the review guide gives.
+The README lists the main theorems for the reader.
 
-| Part | Files | Lines | What it is |
-|---|---|---|---|
-| `Prelude/` | 1 | 100 | facts about Iris-Lean's types that Iris-Lean does not have, in its namespaces. |
-| `Model/` | 48 | 7,700 | the logic, the tower, ghost state, knowledge, and the formula language above the combination. It has no notion of a program. |
-| `ProgramLogic/` | 20 | 4,700 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
-| `Lib/` | 4 | 800 | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, and the heap. |
-| `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 74 | 10,700 | tests, more than a third of the lines. |
+| Part | What it is |
+|---|---|
+| `Prelude/` | facts about Iris-Lean's types that Iris-Lean does not have, in its namespaces. |
+| `Model/` | the logic, the tower, ghost state, knowledge, and the formula language above the combination. It has no notion of a program. |
+| `ProgramLogic/` | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
+| `Lib/` | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, and the heap. |
+| `HeapLang/` | the instance. |
+| `Examples/` | tests, more than a third of the lines. |
 
 `NoStepIndex/Core.lean` imports the 80 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
@@ -1517,35 +1510,35 @@ Each model proves that premise for the ownership of a valid base (`initial_ownBa
 6,000 lines, a quarter of the package.
 In reading order:
 
-| File | Lines | Read |
-|---|---|---|
-| `Model/Tower/World.lean` | 329 | the docstring and `World` |
-| `Model/Tower/Fits.lean` | 320 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
-| `Model/Ghost/Labels.lean` | 187 | `dec`, `Stratified`, `DecBelow`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
-| `Model/Ghost/Saved.lean` | 176 | `savedProp_alloc`, `savedProp_agree` |
-| `Model/InvTower/Invariants.lean` | 234 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
-| `Model/InvTower/Below.lean` | 179 | `below`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 207 | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
-| `Model/Knowledge/Cut.lean` | 69 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
-| `Model/Combined/KnownFits.lean` | 104 | whole |
-| `ProgramLogic/WeakestPre/CallSpec.lean` | 241 | `CallSpec`, its laws and its order |
-| `ProgramLogic/WeakestPre/Step.lean` | 339 | `wpStep`, from `wpPre`, and `wpClo` |
-| `ProgramLogic/WeakestPre/WeakestPre.lean` | 421 | `gwp`, `gwp_cofix` |
-| `Model/Order/GPaco.lean` | 382 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/WeakestPre/Call.lean` | 137 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
-| `ProgramLogic/Knowledge/Claims.lean` | 387 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
-| `ProgramLogic/Combined/AtRank.lean` | 117 | `Claims.AtRank.fits_known`, by `fits_wpStep` |
-| `Model/Formula/Syntax.lean` | 341 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
-| `Model/Formula/Theory.lean`, `Code.lean` | 316 | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
-| `ProgramLogic/Formula/Calls.lean` | 465 | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
-| `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 996 | each foundation alone, then the two together |
+| File | Read |
+|---|---|
+| `Model/Tower/World.lean` | the docstring and `World` |
+| `Model/Tower/Fits.lean` | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
+| `Model/Ghost/Labels.lean` | `dec`, `Stratified`, `DecBelow`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
+| `Model/Ghost/Saved.lean` | `savedProp_alloc`, `savedProp_agree` |
+| `Model/InvTower/Invariants.lean` | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
+| `Model/InvTower/Below.lean` | `below`, `fits_wsat` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | the first whole; then `Lattice.known_intro`, `Lattice.known_cofix` |
+| `Model/Knowledge/Cut.lean` | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
+| `Model/Combined/KnownFits.lean` | whole |
+| `ProgramLogic/WeakestPre/CallSpec.lean` | `CallSpec`, its laws and its order |
+| `ProgramLogic/WeakestPre/Step.lean` | `wpStep`, from `wpPre`, and `wpClo` |
+| `ProgramLogic/WeakestPre/WeakestPre.lean` | `gwp`, `gwp_cofix` |
+| `Model/Order/GPaco.lean` | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
+| `ProgramLogic/WeakestPre/Call.lean` | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
+| `ProgramLogic/Knowledge/Claims.lean` | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_plain` |
+| `ProgramLogic/Combined/AtRank.lean` | `Claims.AtRank.fits_known`, by `fits_wpStep` |
+| `Model/Formula/Syntax.lean` | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
+| `Model/Formula/Theory.lean`, `Code.lean` | `Validity`, `Theory`, `Theory.valid_inject`, `Theory.fits_generated`; `Code`, `Code.ofForm` |
+| `ProgramLogic/Formula/Calls.lean` | `callsValidity`, `Calls`, `Theory.wp`, `Theory.callsClaims_consistent`, `Theory.known_plain` |
+| `HeapLang/Adequacy.lean` | `pwp_adequacy_heap`: what a closed theorem says |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
 
-- `Model/Knowledge/Robust.lean`, `Strata.lean`, `Monotone.lean`, `Measure.lean`: why this
-  knowledge; knowledge in strata along a well-founded order; the monotone case, where the least and the
+- `Model/Knowledge/Robust.lean`, `Strata.lean`, `Monotone.lean`, `Measure.lean`: why this knowledge;
+  knowledge in strata along a well-founded order; the monotone case, where the least and the
   greatest fixed points are two cuts; the measure, the closing that the model has.
 - `Model/Tower/HasRank.lean`, `Floor.lean`, `FitsFix.lean`: rank inference, the floor, which
   characterises fitting, and the fixed points that stay at a rank.
@@ -1583,11 +1576,10 @@ the modules verified apart, `Examples/ProgramLogic/Modules/`: `Contracts.lean`,
 `Registration.lean`, `Application.lean`, and the queue that implements them, `Queue.lean` and
 `QueueRegistration.lean`.
 
-**What the examples are.** Each tests one mechanism, from theorems about lattices in under fifty lines
-
-to a task queue on a spin lock (`Examples/ProgramLogic/QueueLibrary/`). A closed program
-ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_heap`,
-`twp_total_heap`), such as `Foundations.CallbackTower.demo_safe`.
+**What the examples are.** Each tests one mechanism, from theorems about lattices in under fifty
+lines to a task queue on a spin lock (`Examples/ProgramLogic/QueueLibrary/`). A closed program ends
+in a theorem of safety or termination from the empty heap (`pwp_adequacy_heap`, `twp_total_heap`),
+such as `Foundations.CallbackTower.demo_safe`.
 
 **What you will not find.**
 
@@ -1617,7 +1609,6 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 - A fixed list of operations or of kinds of claims. The connectives and the handles of
   invariants are fragments of nodes, the call claims and the stored updates are fragments of
   asks with their validities, and a development adds its own of either kind.
-
 - A rule that makes the weakest precondition at what is known a known claim. It is false in
   general (§5).
 
