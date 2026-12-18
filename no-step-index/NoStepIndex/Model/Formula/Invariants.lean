@@ -64,8 +64,25 @@ end Level
 namespace Code
 variable {L : Level S A B GF r} (p : Code L)
 
-/-- The handle of the invariant of the code `p` in the namespace `N`. -/
-abbrev handle (N : NSet Name) : IProp I B GF := invAt N r p.form
+/-- The handle of the invariant of the code `p` in the namespace `N`: the invariant of its
+formula (`handle_eq`). A definition, not an abbreviation, so that instance search indexes it by
+its own constant and not by the formula of the code, which a code built from abbreviations
+reduces to: the proof mode opens it with the reading of the code
+(`Model/Formula/ProofMode.lean`). -/
+def handle (N : NSet Name) : IProp I B GF := invAt N r p.form
+
+/-- The handle is the invariant of the formula of the code. -/
+theorem handle_eq (N : NSet Name) : p.handle N = invAt N r p.form :=
+  rfl
+
+/-- The handle is persistent. -/
+instance handle_persistent (N : NSet Name) : Persistent (p.handle N) :=
+  inferInstanceAs (Persistent (invAt N r p.form))
+
+/-- The handle has the rank above the code's, `Rank.succ r`. -/
+instance HasRank.handle {t : I} [RankEq (Rank.succ r) t] (N : NSet Name) :
+    HasRank (p.handle N) t :=
+  inferInstanceAs (HasRank (invAt N r p.form) t)
 
 /-- Open the invariant of a code at every knowledge `G`: the body is the meaning of the code at `G`.
 -/

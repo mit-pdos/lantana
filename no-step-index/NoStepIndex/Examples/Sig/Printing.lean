@@ -1,0 +1,560 @@
+module
+
+public import NoStepIndex.Examples.Sig.Par
+public import NoStepIndex.Examples.Sig.LockClients
+public import NoStepIndex.Examples.Sig.Mailbox
+public import NoStepIndex.Examples.Sig.Total
+public import NoStepIndex.Examples.Sig.Saved
+
+/-! # The printing of a signature, pinned
+
+The forms of `HeapLang/Sig/Notation.lean` as they print (`HeapLang/Sig/Printing.lean`,
+`HeapLang/Sig/Triple.lean`): written, and in the spellings of the model that the rules and the
+tactics leave (`fupd`, `pwp`, `gwp`, `twp`, `Code.handle`, `Theory.known`); the error of a form
+whose signature is not determined; the statements of the tests of `Examples/Sig/`; the goals
+after Iris-Lean's tactics and the `wp_` tactics, `iinv` at a code variable and at a concrete code
+built from abbreviations, which gives the reading of the code. Each output is pinned by
+`#guard_msgs`.
+
+## Main statements
+None: the file is a test. -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace Examples.Interface.Printing
+open Iris Iris.BI Iris.ProofMode
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.HeapLang (Loc Exp Val State)
+open HeapLangNotation
+open Formula
+open scoped Sig
+
+/-! ## The forms, written and printed -/
+
+section Forms
+variable {S : Sig} (G : S.Know) (J : CallSpec S.Base S.GF Exp Val)
+  (r g : Conf S.Base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp)
+  (P Q : S.iProp) (N : Namespace) (p : S.Code) (l : Loc)
+
+-- The masked update, at what is known and at a knowledge.
+/--
+info: iprop(|={E}=> P) : S.iProp
+-/
+#guard_msgs in
+#check (|={E}=> P : S.iProp)
+/--
+info: iprop(|={E,∅}=> P) : S.iProp
+-/
+#guard_msgs in
+#check (|={E,∅}=> P : S.iProp)
+/--
+info: iprop(|={E,∅}=>[G] P) : S.iProp
+-/
+#guard_msgs in
+#check (|={E,∅}=>[G] P : S.iProp)
+/--
+info: ⊢ P ={⊤}=∗ Q : Prop
+-/
+#guard_msgs in
+#check (P ={⊤}=∗ Q)
+/--
+info: ⊢ P ={⊤,∅}=∗[G] Q : Prop
+-/
+#guard_msgs in
+#check (P ={⊤,∅}=∗[G] Q)
+-- The weakest preconditions.
+/--
+info: WP e {{ v, Φ v }} : S.iProp
+-/
+#guard_msgs in
+#check (WP e {{ v, Φ v }} : S.iProp)
+/--
+info: WP e @ E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check (WP e @ E {{ Φ }} : S.iProp)
+/--
+info: WP e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check (WP e @ G; E {{ Φ }} : S.iProp)
+/--
+info: WP[J] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check (WP[J] e @ G; E {{ Φ }} : S.iProp)
+/--
+info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check (WP[J; r, g] e @ G; E {{ Φ }} : S.iProp)
+/--
+info: WP e [{ Φ }] : S.iProp
+-/
+#guard_msgs in
+#check (WP e [{ Φ }] : S.iProp)
+/--
+info: WP e @ G ; E [{ v, Φ v }] : S.iProp
+-/
+#guard_msgs in
+#check (WP e @ G; E [{ v, Φ v }] : S.iProp)
+-- The invariant, of a code and of a proposition, and the code of an invariant.
+/--
+info: inv N p : S.iProp
+-/
+#guard_msgs in
+#check (inv N p : S.iProp)
+/--
+info: inv N iprop(l ↦ hl_val(#0) ∗ ⌜N = N⌝) : S.iProp
+-/
+#guard_msgs in
+#check (inv N (l ↦ hl_val(#0) ∗ ⌜N = N⌝) : S.iProp)
+/--
+info: inv N (inv N (l ↦ hl_val(#0))) : S.iProp
+-/
+#guard_msgs in
+#check (inv N (inv N (l ↦ hl_val(#0))) : S.iProp)
+-- The known claims.
+/--
+info: known(WP e @ E {{ v, ⌜v = hl_val(#0)⌝ }}) : S.iProp
+-/
+#guard_msgs in
+#check (known(WP e @ E {{ v, ⌜v = hl_val(#0)⌝ }}) : S.iProp)
+/--
+info: known[G](WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.iProp
+-/
+#guard_msgs in
+#check (known[G](WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.iProp)
+/--
+info: known(WP e [{ v, l ↦ v }] at 3) : S.iProp
+-/
+#guard_msgs in
+#check (known(WP e [{ v, l ↦ v }] at 3) : S.iProp)
+/--
+info: known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp
+-/
+#guard_msgs in
+#check (known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp)
+/--
+info: (↑(l ↦ hl_val(#0))).sep known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : Code S.level
+-/
+#guard_msgs in
+#check (Formula.Code.sep ↑(l ↦ hl_val(#0)) known(WP e {{ v, ⌜v = hl_val(#0)⌝ }}) : S.Code)
+
+-- The model's spellings, as the rules and the tactics leave them.
+/--
+info: iprop(|={E,∅}=> P) : S.iProp
+-/
+#guard_msgs in
+#check fupd S.bound (S.level.dec S.known) E ∅ P
+/--
+info: iprop(|={E}=>[G] P) : S.iProp
+-/
+#guard_msgs in
+#check fupd S.level.bound (S.level.dec G) E E P
+/--
+info: WP e @ E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ
+/--
+info: WP e {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check gwp S.bound (S.level.dec S.known) ∅ ⊥ ⊥ NSet.univ e Φ
+/--
+info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check gwp S.bound (S.level.dec G) J r g E e Φ
+/--
+info: WP e @ G ; E [{ Φ }] : S.iProp
+-/
+#guard_msgs in
+#check twp S.bound (S.level.dec G) E e Φ
+/--
+info: inv N p : S.iProp
+-/
+#guard_msgs in
+#check p.handle ↑N
+/--
+info: inv N (l ↦ hl_val(#0)) : S.iProp
+-/
+#guard_msgs in
+#check S.inv N ↑(l ↦ hl_val(#0))
+/--
+info: known(WP e @ E {{ v, l ↦ v }}) : S.iProp
+-/
+#guard_msgs in
+#check S.known (S.callClaim E e fun v => ↑(l ↦ v))
+/--
+info: known(|={E}=> p) : S.iProp
+-/
+#guard_msgs in
+#check S.theory.known (S.storedUpdateClaim E E p)
+/--
+info: fun x => x : S.iProp → S.iProp
+-/
+#guard_msgs in
+#check fun x : iProp S.Base S.GF => x
+
+end Forms
+
+/-! ## The signature of a form -/
+
+-- With no signature in the context, a closed form says so.
+/--
+error: the signature of this form is not determined: write its type, `⊢@{S.iProp} …` or `(… :
+  S.iProp)`, or a knowledge `G : S.Know`
+---
+info: ⊢ WP Par.par {{ v, ⌜v = hl_val(#0)⌝ }} : Prop
+-/
+#guard_msgs (whitespace := lax) in
+#check ⊢ WP Par.par {{ v, ⌜v = hl_val(#0)⌝ }}
+-- With two, it says which.
+/--
+error: the signature of this form is not determined, and the context has several: [S,
+ _S']; write its type, `⊢@{S.iProp} …` or `(… : S.iProp)`
+---
+info: fun S _S' => ⊢ WP Par.par {{ v, ⌜v = hl_val(#0)⌝ }} : Sig → Sig → Prop
+-/
+#guard_msgs in
+#check fun (S _S' : Sig) => ⊢ WP Par.par {{ v, ⌜v = hl_val(#0)⌝ }}
+-- A type names it.
+/--
+info: fun _S S' => ⊢ WP Par.par {{ v, ⌜v = hl_val(#0)⌝ }} : Sig → Sig → Prop
+-/
+#guard_msgs in
+#check fun (_S S' : Sig) => ⊢@{S'.iProp} WP Par.par {{ v, ⌜v = hl_val(#0)⌝ }}
+
+/-! ## The statements of the tests -/
+
+/--
+info: @Par.par_wp : ∀ {S : Sig}, ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }}
+-/
+#guard_msgs in
+#check @Par.par_wp
+/--
+info: @SpinLock.newLock_spec : ∀ {S : Sig} {G : S.Know} {P : S.Know → S.iProp} (R : S.Code)
+  [Code.Reads R P],
+  {{ P G }} hl(v(&SpinLock.newLock) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ lk, RET lk; SpinLock.isLock
+    lk R }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @SpinLock.newLock_spec
+/--
+info: @SpinLock.acquire_spec : ∀ {S : Sig} {G : S.Know} {lk : Val} {P : S.Know → S.iProp} (R :
+  S.Code) [Code.Reads R P],
+  {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤ {{ RET
+    hl_val(#HeapLang.BaseLit.unit); P G }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @SpinLock.acquire_spec
+/--
+info: @SpinLock.release_spec : ∀ {S : Sig} {G : S.Know} {lk : Val} {P : S.Know → S.iProp} (R :
+  S.Code) [Code.Reads R P],
+  {{ SpinLock.isLock lk R ∗ P G }} hl(v(&SpinLock.release) v(&lk)) @ G ; ⊤ {{ RET
+    hl_val(#HeapLang.BaseLit.unit); emp }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @SpinLock.release_spec
+/--
+info: @LockClients.callbackClient_wp : ∀ {S : Sig}, ⊢ WP LockClients.callbackClient {{ _v, True }}
+-/
+#guard_msgs in
+#check @LockClients.callbackClient_wp
+/--
+info: @LockClients.known_idle : ∀ {S : Sig}, ⊢ known(LockClients.runs LockClients.idle)
+-/
+#guard_msgs in
+#check @LockClients.known_idle
+/--
+info: @Mailbox.take_spec : ∀ {S : Sig} [inst : FragmentIn Mailbox.mailboxes S.nodes] [inst_1 :
+  Mailbox.Mailboxes S.level]
+  {q : Val},
+  {{ Mailbox.isMailbox q }} hl(v(&Mailbox.take) v(&q))
+    {{ v, RET v; ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
+      Mailbox.isMailbox m }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Mailbox.take_spec
+/--
+info: @Total.countdown_spec : ∀ {S : Sig} {E : NSet Name} (n : Nat) (l : Loc),
+  [{ l ↦ hl_val(#↑n) }] hl(v(&Total.countdown) #l) @ E [{ RET hl_val(#HeapLang.BaseLit.unit); l ↦
+    hl_val(#0) }]
+-/
+#guard_msgs (whitespace := lax) in
+#check @Total.countdown_spec
+/--
+info: @Total.total_twp : ∀ {S : Sig}, ⊢ WP Total.total [{ v, ∃ n, ⌜v = hl_val(#n) ∧ 0 ≤ n⌝ }]
+-/
+#guard_msgs in
+#check @Total.total_twp
+/--
+info: @Saved.saved_runs : ∀ {S : Sig} (f : Val), ⊢ |==> ∃ γ, S.savedProp S.known γ
+  DFrac.discard known(Saved.runs f)
+-/
+#guard_msgs (whitespace := lax) in
+#check @Saved.saved_runs
+/--
+info: @Saved.storedInv_run : ∀ {S : Sig} (l : Loc), known(Saved.storedInv l) ⊢ |={⊤}=> inv
+  Saved.cellN (l ↦ hl_val(#0))
+-/
+#guard_msgs (whitespace := lax) in
+#check @Saved.storedInv_run
+/--
+info: @Saved.stored_handle : ∀ {S : Sig} (l : Loc) (N N' : Namespace),
+  inv N (inv N' (l ↦ hl_val(#0))) ⊢ |={⊤}=> inv N' (l ↦ hl_val(#0))
+-/
+#guard_msgs in
+#check @Saved.stored_handle
+
+/-! ## Goals after the tactics -/
+
+section Goals
+variable {S : Sig}
+
+-- `iintro`, `wp_alloc`, `wp_pures`, `imod`, `wp_fork`, `iinv`, `wp_store`, `wp_load`.
+/--
+trace: S : Sig
+l : Loc
+⊢ 
+  ∗Hl : l ↦ hl_val(#0)
+  ⊢ WP hl(fork(#l ← #1); !#l) {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }}
+---
+trace: S : Sig
+l : Loc
+✝ : Unit
+n : Int
+a✝ : n = 0 ∨ n = 1
+⊢ 
+  □Hinv : inv Par.parN (Par.parBody l)
+  ∗Hl : l ↦ hl_val(#n)
+  ∗Hclose : Par.parBody l ={⊤ \ ↑Par.parN,⊤}=∗ emp
+  ⊢ WP hl(#l ← #1) @ (⊤ \ ↑Par.parN) {{ v, |={⊤ \ ↑Par.parN,⊤}=> True }}
+---
+trace: S : Sig
+l : Loc
+✝ : Unit
+n : Int
+a✝ : n = 0 ∨ n = 1
+⊢ 
+  □Hinv : inv Par.parN (Par.parBody l)
+  ∗Hclose : Par.parBody l ={⊤ \ ↑Par.parN,⊤}=∗ emp
+  ∗Hl : l ↦ hl_val(#1)
+  ⊢ |={⊤ \ ↑Par.parN,⊤}=> True
+---
+trace: S : Sig
+l : Loc
+✝ : Unit
+n : Int
+hn : n = 0 ∨ n = 1
+⊢ 
+  □Hinv : inv Par.parN (Par.parBody l)
+  ∗Hclose : emp
+  ⊢ |={⊤}=> ⌜hl_val(#n) = hl_val(#0) ∨ hl_val(#n) = hl_val(#1)⌝
+-/
+#guard_msgs in
+example : ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
+  unfold Par.par
+  wp_alloc l with Hl
+  wp_pures
+  trace_state
+  imod Sig.inv_alloc Par.parN ↑(Par.parBody l) $$ [Hl] with #Hinv
+  · iexists 0
+    iframe Hl
+    ipureintro; exact Or.inl rfl
+  wp_fork
+  · iinv Hinv with ⟨%n, Hl, %_⟩ Hclose
+    trace_state
+    wp_store
+    trace_state
+    imod Hclose $$ [Hl]
+    · iexists 1
+      iframe Hl
+      ipureintro; exact Or.inr rfl
+    imodintro
+    itrivial
+  · wp_pures
+    iinv Hinv with ⟨%n, Hl, %hn⟩ Hclose
+    wp_load
+    imod Hclose $$ [Hl]
+    · iexists n
+      iframe Hl %hn
+    trace_state
+    imodintro
+    ipureintro
+    rcases hn with rfl | rfl
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+
+-- `wp_start`, `iintro`, `wp_cofix`, `wp_bind`, `iinv` at a concrete code built from abbreviations
+-- (`lockCode l R`), which gives its reading; `wp_xchg`, `iapply`.
+/--
+trace: S : Sig
+G : S.Know
+lk : Val
+R : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads R P
+⊢ ⊢
+    ∀ Φ,
+      SpinLock.isLock lk R -∗
+        (P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗ WP hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤ {{
+          Φ }}
+---
+trace: S : Sig
+G : S.Know
+R : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads R P
+Φ : Val → S.iProp
+l : Loc
+g' : Conf S.Base S.GF Exp Val → S.iProp
+hg : ∀ (a : Conf S.Base S.GF Exp Val), ⊥ a ⊢ g' a
+✝ : Unit
+⊢ 
+  □Hinv : inv SpinLock.lockN (SpinLock.lockCode l R)
+  □IH : (P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗ WP[∅; g', g'] hl(v(&SpinLock.acquire) #l) @ G
+    ; ⊤ {{ Φ }}
+  ∗HΦ : P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)
+  ∗Hl : l ↦ hl_val(#true)
+  ∗Hclose : l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ P G ={⊤ \ ↑SpinLock.lockN,⊤}=∗[G] emp
+  ⊢
+  WP hl(xchg(#l, #true)) @ G ; (⊤ \ ↑SpinLock.lockN)
+    {{
+      v,
+        |={⊤ \ ↑SpinLock.lockN,⊤}=>[G]
+          WP[∅; g', g'] hl(if v(&v) then v(&SpinLock.acquire) #l else #HeapLang.BaseLit.unit) @ G
+            ; ⊤ {{ Φ }} }}
+-/
+#guard_msgs (whitespace := lax) in
+example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
+    {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G; ⊤
+      {{ RET hl_val(#()); P G }} := by
+  wp_start
+  trace_state
+  iintro %Φ ⟨%l, %hlk, #Hinv⟩ HΦ
+  subst hlk
+  wp_cofix as IH
+  wp_rec
+  wp_bind
+  iinv Hinv with (Hl | ⟨Hl, HR⟩) Hclose
+  · trace_state
+    wp_xchg
+    imod Hclose $$ [Hl]
+    · ileft; iexact Hl
+    imodintro
+    wp_pures
+    iapply IH $$ HΦ
+  · wp_xchg
+    imod Hclose $$ [Hl]
+    · ileft; iexact Hl
+    imodintro
+    wp_pures
+    iapply HΦ $$ HR
+
+-- `iinv` at a code variable gives its reading, at what is known and at a knowledge `G`.
+/--
+trace: S : Sig
+N : Namespace
+p : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads p P
+✝ : Unit
+⊢ 
+  □H : inv N p
+  ∗HP : P S.known
+  ∗Hclose : P S.known ={⊤ \ ↑N,⊤}=∗ emp
+  ⊢ |={⊤ \ ↑N,⊤}=> True
+-/
+#guard_msgs in
+example (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Reads P] :
+    inv N p ⊢ |={⊤}=> True := by
+  iintro #H
+  iinv H with HP Hclose
+  trace_state
+  imod Hclose $$ HP
+  imodintro
+  itrivial
+
+/--
+trace: S : Sig
+G : S.Know
+N : Namespace
+p : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads p P
+✝ : Unit
+⊢ 
+  □H : inv N p
+  ∗HP : P G
+  ∗Hclose : P G ={⊤ \ ↑N,⊤}=∗[G] emp
+  ⊢ |={⊤ \ ↑N,⊤}=>[G] True
+-/
+#guard_msgs in
+example (G : S.Know) (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Reads P] :
+    inv N p ⊢ |={⊤}=>[G] True := by
+  iintro #H
+  iinv N with HP Hclose
+  trace_state
+  imod Hclose $$ HP
+  imodintro
+  itrivial
+
+-- `wp_apply` of a triple, `ispecialize`, `simp only`.
+/--
+trace: S : Sig
+lk : Val
+R : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads R P
+Q : S.iProp
+⊢ 
+  □Hlk : ∃ l, ⌜lk = hl_val(#l)⌝ ∗ inv SpinLock.lockN (SpinLock.lockCode l R)
+  ∗HP : P S.known -∗ Q
+  ⊢ WP hl(v(&SpinLock.acquire) v(&lk)) {{ _v, Q }}
+---
+trace: S : Sig
+lk : Val
+R : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads R P
+Q : S.iProp
+⊢ 
+  □Hlk : ∃ l, ⌜lk = hl_val(#l)⌝ ∗ inv SpinLock.lockN (SpinLock.lockCode l R)
+  ∗HP : P S.known -∗ Q
+  ∗HR : P S.known
+  ⊢ Q
+---
+trace: S : Sig
+lk : Val
+R : S.Code
+P : S.Know → S.iProp
+inst✝ : Code.Reads R P
+Q : S.iProp
+⊢ 
+  □Hlk : ∃ l, ⌜lk = hl_val(#l)⌝ ∗ inv SpinLock.lockN (SpinLock.lockCode l R)
+  ∗HP : Q
+  ⊢ Q
+-/
+#guard_msgs in
+example (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] (Q : S.iProp) :
+    ⊢ SpinLock.isLock lk R -∗ (P S.known -∗ Q) -∗
+      WP hl(v(&SpinLock.acquire) v(&lk)) {{ _v, Q }} := by
+  iintro #Hlk HP
+  simp only [SpinLock.isLock]
+  trace_state
+  wp_apply SpinLock.acquire_spec R $$ Hlk with HR
+  trace_state
+  ispecialize HP $$ HR
+  trace_state
+  iexact HP
+
+end Goals
+
+end Examples.Interface.Printing
+end NoStepIndex
+
+end

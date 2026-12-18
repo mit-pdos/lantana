@@ -29,7 +29,7 @@ base's: `heapSig (Res := A)`, whose base
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Sig.Extended
+namespace Examples.Interface.Extended
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -43,7 +43,7 @@ open Mailbox Var
 Every part of the standard core is found at a variable signature, with no binder. -/
 
 section Variable
-variable {S : NoStepIndex.Sig}
+variable {S : Sig}
 
 /-- The invariants of the formulas are in the ghost constructor. -/
 example : InvIn S.GF (Form S.nodes S.asks) := inferInstance
@@ -52,7 +52,7 @@ example : InvIn S.GF (Form S.nodes S.asks) := inferInstance
 example : GhostIn (GNamed (Over (Form S.nodes S.asks) SavedF)) S.GF := inferInstance
 
 /-- The connectives are installed. -/
-example : Connectives S.level NoStepIndex.Sig.El := inferInstance
+example : Connectives S.level Sig.El := inferInstance
 
 /-- The handles, the calls against no call specification, the total calls and the stored updates
 are installed, the theory preserves fitting, the bound contains `ω`, every finite rank and the
@@ -69,7 +69,7 @@ end Variable
 /-! ## The signature -/
 
 /-- The signature of a user of the mailboxes and the variables. -/
-abbrev mailSig : NoStepIndex.Sig := heapSig (GF := GNamed VarF) (nodes := .single mailboxes)
+abbrev mailSig : Sig := heapSig (GF := GNamed VarF) (nodes := .single mailboxes)
 
 /-- The node is a node of the signature. -/
 example : FragmentIn mailboxes mailSig.nodes := inferInstance
@@ -81,7 +81,7 @@ example : Mailboxes mailSig.level := inferInstance
 example : GhostIn (GNamed VarF) mailSig.GF := inferInstance
 
 /-- The connectives are installed. -/
-example : Connectives mailSig.level NoStepIndex.Sig.El := inferInstance
+example : Connectives mailSig.level Sig.El := inferInstance
 
 /-- The handles, the calls against no call specification, the total calls and the stored updates
 are installed, the theory preserves fitting, and the bound contains the rank `3`. -/
@@ -96,7 +96,7 @@ example : Handles mailSig.level ∧
 /-- The client of the mailboxes is safe from every state and returns an injection. -/
 theorem mailClient_adequate (σ : State) :
     Adequate mailClient σ (fun v => v = hl_val(injl(#())) ∨ ∃ m, v = hl_val(injr(&m))) := by
-  refine NoStepIndex.Sig.wp_adequacy (S := mailSig) ?_ σ
+  refine Sig.wp_adequacy (S := mailSig) ?_ σ
   iapply pwp_wand
   isplitl []
   · iapply mailClient_wp (S := mailSig)
@@ -106,13 +106,13 @@ theorem mailClient_adequate (σ : State) :
 
 /-- The client of the variables is safe from every state and returns `1`. -/
 theorem varClient_adequate (σ : State) : Adequate varClient σ (fun v => v = hl_val(#1)) :=
-  NoStepIndex.Sig.wp_adequacy (S := mailSig) varClient_wp σ
+  Sig.wp_adequacy (S := mailSig) varClient_wp σ
 
 /-! ## A user's ask -/
 
 /-- The signature of a user of the facts of `Examples/Model/Formula/Sums.lean`, an ask whose
 validity its library declares. -/
-abbrev factSig : NoStepIndex.Sig := heapSig (asks := .single Formula.Sums.facts)
+abbrev factSig : Sig := heapSig (asks := .single Formula.Sums.facts)
 
 /-- The ask is an ask of the signature. -/
 example : FragmentIn Formula.Sums.facts factSig.asks := inferInstance
@@ -126,9 +126,9 @@ example : ValidityIn factSig.theory (Formula.Sums.factsValidity factSig.level) :
 example : Component MaxNat (heapSig (Res := MaxNat)).Base := inferInstance
 
 /-- At a variable signature, a component of the first-order resources is one of the base. -/
-example {S : NoStepIndex.Sig} [Component MaxNat S.Res] : Component MaxNat S.Base := inferInstance
+example {S : Sig} [Component MaxNat S.Res] : Component MaxNat S.Base := inferInstance
 
-end Examples.Sig.Extended
+end Examples.Interface.Extended
 end NoStepIndex
 
 end
