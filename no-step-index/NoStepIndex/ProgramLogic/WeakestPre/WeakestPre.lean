@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
+public import NoStepIndex.Model.Inv.ProofMode
 
 /-! # The weakest precondition
 
@@ -24,7 +25,8 @@ adequacy and the rule of atomic expressions follow. See `docs/consistent-knowled
 
 ## Main statements
 
-`gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic` -/
+`gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic`,
+`elimAcc_gwp_atomic` -/
 
 @[expose] public noncomputable section
 

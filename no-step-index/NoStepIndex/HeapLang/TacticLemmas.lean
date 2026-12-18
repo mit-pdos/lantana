@@ -20,8 +20,9 @@ resource `P` from the context and leaves `Q` beside the rest (`tac_gwp_atomic`,
 `tac_twp_atomic`).
 
 ## Main statements
-`tac_gwp_bind`, `tac_gwp_pure`, `tac_gwp_atomic`, `tac_twp_bind`, `tac_twp_pure`,
-`tac_twp_atomic` -/
+`tac_gwp_bind`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`, `tac_gwp_atomic`,
+`tac_gwp_load`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `tac_twp_bind`, `tac_twp_pure`,
+`tac_twp_value`, `tac_twp_atomic`, `tac_twp_load`, `tac_twp_alloc`, `tac_twp_cmpXchg` -/
 
 @[expose] public section
 
@@ -160,6 +161,16 @@ theorem tac_gwp_pure {e₁ e₂ : Exp} {φ : Prop} {n : Nat} (hp : PureExec φ (
     (hφ : φ) (h : Δ ⊢ gwp β d J g g E (fill K e₂) Φ) :
     Δ ⊢ gwp β d J r g E (fill K e₁) Φ :=
   h.trans (gwp_pure_steps ((EctxLanguage.pureExec_fill _ _ hp).pureExec hφ))
+
+/-- The goal at the hypotheses `⊥ g`, the `pwp` of `g` (`gwp_of_pwp`): a rule stated for `pwp`
+applies there. -/
+theorem tac_gwp_of_pwp {e : Exp} (h : Δ ⊢ pwp β d J g E e Φ) : Δ ⊢ gwp β d J r g E e Φ :=
+  h.trans gwp_of_pwp
+
+/-- The goal at the hypotheses `⊥ ⊥`, the `pwp` of `⊥` (`gwp_of_pwp_bot`). -/
+theorem tac_gwp_of_pwp_bot {e : Exp} (h : Δ ⊢ pwp β d J ⊥ E e Φ) :
+    Δ ⊢ gwp β d J r g E e Φ :=
+  h.trans gwp_of_pwp_bot
 
 /-- At a value, the postcondition after a masked update (`gwp_value_fupd`). -/
 theorem tac_gwp_value {v : Val} (h : Δ ⊢ fupd β d E E (Φ v)) :
