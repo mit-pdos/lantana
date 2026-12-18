@@ -9,8 +9,9 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 The link of the application of `Examples/ProgramLogic/Modules/Application.lean` with the mailbox:
 the facade `packageJobs` at the mailbox's `send` and its three providers, and the application at its
 `start` and `poll`, the same proofs that `Examples/ProgramLogic/Modules/QueueLink.lean` links on the
-queue by knowledge. The application is safe from the empty heap (`application_safe`). No
-registration is assumed: the mailbox gives its jobs directly. A link is a module of its own: it
+queue by knowledge. The application is safe from the empty heap, with the operations of the
+mailbox under the top (`application_safe`): the only bound written is `⊤`. No registration is
+assumed: the mailbox gives its jobs directly. A link is a module of its own: it
 imports the client and the backend, and neither imports the other. -/
 
 @[expose] public section

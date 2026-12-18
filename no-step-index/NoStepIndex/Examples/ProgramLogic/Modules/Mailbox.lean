@@ -8,16 +8,22 @@ public import NoStepIndex.Examples.Model.Ranks.Naturals
 /-! # The mailbox: a second backend
 
 A second implementation of the contracts of the queue, written apart from the queue by knowledge,
-on ranks alone (`docs/two-foundations.md` §5): one mailbox cell per queue, in which `put` writes a
-task and from which `run` takes the waiting task, if any, and calls it. A task is the ownership of
-a job of a closed grammar (`Job`), so the three providers are tasks by definition and no other
-callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`), and a task runs by induction on
-its job, given a rule for running the queue (`invoke`). `run` loops through the pumps, so `Poll`
-is proved by the coinduction of the weakest precondition (`gwp_cofix_map`), with the hypothesis
-as that rule: the loop is in the proof of the operation only, and no knowledge is used. The body
-of the invariant of a mailbox holds resources only, which fit at rank `1`, so the interpretation
-of its labels is stratified (`slotInterp`). `put` drops a task that is still waiting: the
-contracts are of safety, and say nothing of delivery. -/
+on ranks alone (`docs/two-foundations.md` §5): one heap cell per queue, the mailbox, in which `put`
+writes a task and from which `run` takes the waiting task, if any, and calls it. A task is the
+ownership of a job of a closed grammar (`Job`), so the three providers are tasks by definition and
+no other callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`), and a task runs by
+induction on its job, given a rule for running the queue (`invoke`). `run` loops through the
+pumps, so `Poll` is proved by the coinduction of the weakest precondition (`gwp_cofix_map`), with
+the hypothesis as that rule: the loop is in the proof of the operation only, and no knowledge is
+used. The body of the invariant of a mailbox holds resources only, which fit at rank `1`, so the
+interpretation of its labels is stratified (`slotInterp`). `put` drops a task that is still
+waiting: the contracts are of safety, and say nothing of delivery.
+
+The invariant of a mailbox has the rank `0` and the namespace of every name (`slotInv`). The
+operations hold under every bound `β` that contains the rank `0`, at the full mask, from which
+each operation opens the invariant of its mailbox: the side conditions of the rules of invariants
+are `RankIn 0 β`, a hypothesis of instance search, and `NSet.univ ⊆ NSet.univ`. A closed run takes
+the top, which contains every rank (`Examples/ProgramLogic/Modules/MailboxLink.lean`). -/
 
 @[expose] public noncomputable section
 
@@ -168,6 +174,7 @@ theorem slotInv_acc (l : Loc) :
         (body l -∗ fupd (below β) (dec slotInterp) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
   invAt_acc (SlotU.slot l) (NSet.subset_univ _)
 
+/-- Allocating the invariant of a mailbox from its body, under a bound that contains its rank. -/
 theorem slotInv_alloc (l : Loc) :
     body l ⊢ fupd (below β) (dec slotInterp) NSet.univ NSet.univ (slotInv l) :=
   invAt_alloc (D := slotInterp) (r := 0) (SlotU.slot l) NSet.predInfinite_univ

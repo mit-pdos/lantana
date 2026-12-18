@@ -12,7 +12,7 @@ Nothing here names a model, a rank, an invariant or a knowledge, and the modules
 contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A contract is a
 structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
 theorem to the proofs that an implementation gives. The body of a callback is proved at
-`plain S d J` for every registry, domain, decoder and call specification.
+`plain S d J`, at the full mask, for every registry, domain, decoder and call specification.
 
 The files of `Examples/ProgramLogic/Modules/` are read from this one, by role: the registration
 rule (`Registration.lean`), the facade (`Facade.lean`), the client (`Application.lean`) and the
@@ -126,8 +126,8 @@ end Jobs
 /-- The plain weakest precondition of the package over a registry, the domain `S`, at the
 decoder `d`, against the call specification `J`, at the full mask `NSet.univ`: the program logic
 at which the body of a callback is proved, for every registry, domain, decoder and call
-specification. The mask is the full mask at every domain, so a contract says nothing of the
-names that an implementation keeps for its invariants. -/
+specification. The mask is the full mask whatever the domain: an implementation opens its
+invariants from it, and a contract names none of them. -/
 abbrev plain {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
     {Ce Nm K : Type _} [Registry PROP Ce Nm K] (S : NSet Ce) (d : K → PROP)
     (J : CallSpec PROP Nm Exp Val) : Wp PROP :=
