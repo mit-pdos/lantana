@@ -115,8 +115,9 @@ theorem both_routes (l : Loc) :
     Storable (taskInterp (B := B) r) r (Layout.body (cells r).isTask l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).isTask l) :=
   storable_and_fits_known (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) worldInterp
-    (.inr ⟨l⟩) (fun G => Layout.body G l) (fun _ h => (tasks_atRank r).fits_valid h) (fun _ _ => rfl)
-    fun _ h => Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
+    (.inr ⟨l⟩) (fun G => Layout.body G l) (fun _ h => (tasks_atRank r).fits_valid h)
+    (fun _ _ => rfl) fun _ h =>
+      Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
 
 /-- The package of a client: a private proposition `P` next to the task `t`. -/
 abbrev package (P : WProp I B) (t : Val) : WProp I B := iprop(P ∗ □ (cells r).isTask t)
