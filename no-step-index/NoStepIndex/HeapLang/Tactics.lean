@@ -25,10 +25,13 @@ of the heap, ends at the hypotheses `g g`: the guarded hypothesis is usable afte
 The tactics differ from Iris-Lean's of the same names in:
 * `wp_bind` without an argument binds at the head redex, extended to the whole call when the
   redex is the first application of a curried call `f v₁ … vₙ`; Iris-Lean's takes an argument.
-* `wp_bind` and `wp_apply` give the continuation the hypotheses `g g` at `r = ⊥`, as above, and
-  `wp_apply` also applies a rule stated for `pwp g` or `pwp ⊥` at a `gwp r g` goal; it postpones
-  the side conditions of the rule given by tactics (`(h : φ := by tac)`) and its instance
-  arguments until the rule is applied, and leaves those that remain open after the other goals.
+* `wp_bind` and `wp_apply` give the continuation the hypotheses `g g` at `r = ⊥`, as above.
+* `wp_apply` also applies a rule stated for `pwp g` or `pwp ⊥` at a `gwp r g` goal. It leaves a
+  premise of the rule left open (`?_`) after the main goals, where Iris-Lean's leaves it first, so
+  that the proofs of the main goals fix the variables that it mentions. It postpones the side
+  conditions of the rule given by tactics (`(h : φ := by tac)`) and its instance arguments until
+  the rule is applied, and leaves those that remain open last. It closes a premise that is
+  syntactically `True` or `emp`, as the precondition `True` of a triple, which Iris-Lean's leaves.
 * No step takes a `▷`: there is no later.
 * `wp_alloc` refuses an allocation of another count than one by its name (there is no law of
   `allocN` at another count), where Iris-Lean's finds no redex.
@@ -552,23 +555,28 @@ macro "wp_match" : tactic => `(tactic| (wp_case; wp_closure; wp_pure (_ _)))
 
 /-! ## Applying a rule -/
 
-/-- The side conditions of a rule that `wp_apply` postpones until the rule is applied: its
-instance arguments, those that the elaborator of the term left pending and those of the binders of
-its statement, and its arguments given by a tactic (`(h : φ := by tac)`), with the tactic. -/
+/-- The side conditions of a rule that `wp_apply` postpones until the rule is applied: its premises
+left open (an argument `?_` or `_` that is a proof, or a premise not given), its instance
+arguments, those that the elaborator of the term left pending and those of the binders of its
+statement, and its arguments given by a tactic (`(h : φ := by tac)`), with the tactic. -/
 structure SideConditions where
+  /-- The premises left open. -/
+  premises : Array MVarId := #[]
   /-- The instance arguments. -/
   insts : Array MVarId := #[]
   /-- The arguments given by a tactic. -/
   tactics : Array (MVarId × Syntax × Term.SavedContext × Term.TacticMVarKind) := #[]
 
-/-- The side conditions after the rule is applied: each instance synthesised and each tactic run;
-those that remain open are goals, after the others. -/
-def SideConditions.close (s : SideConditions) : ProofModeM Unit := do
+/-- The side conditions after the rule is applied: the premises left open are goals; each instance
+is synthesised and each tactic run, and those that remain open are goals after the premises. The
+goals it leaves, in that order. -/
+def SideConditions.close (s : SideConditions) : ProofModeM (Array MVarId) := do
+  let mut left ← s.premises.filterM fun m => return !(← m.isAssigned)
   for m in s.insts do
     unless ← m.isAssigned do
       match ← observing? (synthInstance (← instantiateMVars (← m.getType))) with
       | some inst => m.assign inst
-      | none => addMVarGoal m
+      | none => left := left.push m
   for (m, code, ctx, kind) in s.tactics do
     unless ← m.isAssigned do
       let saved ← saveState
@@ -578,7 +586,10 @@ def SideConditions.close (s : SideConditions) : ProofModeM Unit := do
         catch _ => pure false
       unless ok do
         saved.restore
-        addMVarGoal m
+        left := left.push m
+  for m in left do
+    addMVarGoal m
+  return left
 
 /-- The rule `pmt` asserted, as Iris-Lean's `iHave`: a hypothesis, or a Lean term whose side
 conditions are postponed (`SideConditions`), then specialised with the patterns of `pmt`. -/
@@ -606,9 +617,10 @@ def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
   let val := mkAppN val args
   for (m, b) in args.zip binders do
     if b.isInstImplicit then side := { side with insts := side.insts.push m.mvarId! }
-    else addMVarGoal m.mvarId!
   for m in ← getMVarsNoDelayed val do
-    unless side.insts.contains m || postponed.contains m do addMVarGoal m
+    unless side.insts.contains m || postponed.contains m do
+      if ← isProof (.mvar m) then side := { side with premises := side.premises.push m }
+      else addMVarGoal m
   let ty ← instantiateMVars (← inferType val)
   unless ← Meta.isProp ty do throwIPMError "{val} is not a proposition"
   have ty : Q(Prop) := ty
@@ -646,10 +658,40 @@ def applyAtHyps (w : Wp iB iGF IU HI) (Δ : Expr) (err : IO.Ref MessageData)
       return q(tac_gwp_of_pwp_bot (r := $r) (g := $g) $pf)
   failure
 
+/-- The proof of `Δ ⊢ P` when `P` is syntactically `True` (the form `⌜True⌝` of `iprop(True)`), or
+`emp` and `Δ` is affine. Nothing is unfolded: a proposition that is `True` by its definition has
+none. -/
+def trivialPremise? {u : Level} {prop : Q(Type u)} (_bi : Q(BI $prop)) (Δ P : Q($prop)) :
+    MetaM (Option Q($Δ ⊢ $P)) := do
+  let P' := (← instantiateMVars P).consumeMData
+  if P'.isAppOfArity ``BIBase.pure 3 && (P'.getArg! 2).isConstOf ``True then
+    have : $P =Q iprop(True) := ⟨⟩
+    return some q(true_intro)
+  if P'.isAppOfArity ``BIBase.emp 2 then
+    have : $P =Q emp := ⟨⟩
+    let .some _ ← trySynthInstanceQ q(Affine $Δ) | return none
+    return some q(affine)
+  return none
+
+/-- Close each goal of the proof mode whose conclusion is syntactically `True` or `emp`
+(`trivialPremise?`). -/
+def closeTrivialGoals : ProofModeM Unit := do
+  let goals ← (← get).goals.filterM fun m => do
+    if ← m.isAssigned then return true
+    let some { bi, e, goal, .. } := parseIrisGoal? (← instantiateMVars (← m.getType))
+      | return true
+    let some pf ← trivialPremise? bi e goal | return true
+    m.assign pf
+    return false
+  modify fun s => { s with goals }
+
 /-- Iris-Lean's `iWpApplyCore`: the rule `pmt` applied at the first evaluation context, from the
 outside, at which its conclusion unifies with the bound goal (`wpBind`, `applyAtHyps`); its
-postponed side conditions are closed after (`SideConditions.close`). -/
-def wpApplyCore (w : WpGoal) (pmt : PMTerm) : ProofModeM Expr := do
+postponed side conditions are closed after (`SideConditions.close`), and so are its premises in
+the proof mode that are syntactically `True` or `emp` (`closeTrivialGoals`), as the precondition
+`True` of a triple. The proof, and the goals that follow the main goals: the premises left open and
+the side conditions that remain open. -/
+def wpApplyCore (w : WpGoal) (pmt : PMTerm) : ProofModeM (Expr × Array MVarId) := do
   let { prop, hyps, wp, .. } := w
   have goal : Q($prop) := wp.toExpr
   let ⟨eΔ, hyps', p, A, posePf, side⟩ ← assertRule hyps goal pmt
@@ -662,33 +704,45 @@ def wpApplyCore (w : WpGoal) (pmt : PMTerm) : ProofModeM Expr := do
           iApply hyps' p A P
     | throwIPMError "cannot apply {A} at a subexpression of {wp.e}:{indentD (← err.get)}"
   have pf : Q($eΔ ∗ □?$p $A ⊢ $goal) := pf
-  side.close
-  return q($posePf $pf)
+  let later ← side.close
+  closeTrivialGoals
+  return (q($posePf $pf), later)
 
-/-- `wp_apply` without its last steps. -/
-elab "wp_apply_raw" colGt pmt:pmTerm : tactic => do
-  let pmt ← liftMacroM <| PMTerm.parse pmt
+/-- `wp_apply` without its last steps: the rule `pmt` applied at the main goal (`wpApplyCore`), its
+main goals left, and the goals that follow them returned. -/
+def wpApplyRaw (pmt : PMTerm) : TacticM (List MVarId) := do
+  let later ← IO.mkRef #[]
   runTacticWp `wp_apply fun mvar w => do
-    mvar.assign (← wpApplyCore w pmt)
+    let (pf, goals) ← wpApplyCore w pmt
+    later.set goals
+    mvar.assign pf
+  let later := (← later.get).toList
+  setGoals ((← getGoals).filter (!later.contains ·))
+  return later
 
 /-- `wp_apply t` binds at the subexpression at which the conclusion of the rule or specification
 `t`, a weakest precondition, unifies with the goal, and applies `t` there; a rule stated for
-`pwp g` or `pwp ⊥` applies at a `gwp r g` goal. The premises of `t` are goals, with the
-expressions of their weakest preconditions simplified; `t` can be specialised with `$$`, and
-`wp_apply t with pats` introduces `pats` in the last goal. The continuation is at the hypotheses
-of `wp_bind`: `g g` at a goal at `⊥ g` when the subexpression is not a value. The side conditions
-of `t` given by a tactic and its instance arguments are solved after `t` is applied, and those
-that remain open are the last goals. Iris-Lean's `wp_apply`, which keeps its hypotheses, takes a
-`▷`, and solves the side conditions when it elaborates `t`. -/
+`pwp g` or `pwp ⊥` applies at a `gwp r g` goal. The premises of `t` in the proof mode are the main
+goals, with the expressions of their weakest preconditions simplified, except those that are
+syntactically `True` or `emp`, which are closed; `t` can be specialised with `$$`, and
+`wp_apply t with pats` introduces `pats` in the last main goal. The continuation is at the
+hypotheses of `wp_bind`: `g g` at a goal at `⊥ g` when the subexpression is not a value. A premise
+of `t` that is a proof left open (`?_`, `_`, or not given) is a goal after the main goals, as it is
+stated, under the name that Lean gives it: the proofs of the main goals fix the variables it
+mentions. The side conditions of `t` given by a tactic and its instance arguments are solved after
+`t` is applied, and those that remain open are the last goals. Iris-Lean's `wp_apply`, which keeps
+its hypotheses, takes a `▷`, solves the side conditions when it elaborates `t`, leaves the
+premises left open before the others, and leaves a premise `True` as a goal. -/
 syntax (name := wpApply) "wp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 
-macro_rules
-  | `(tactic| wp_apply $pmt:pmTerm $[with $pats*]?) => do
-    let t : TSyntax `tactic ←
-      if let some pats := pats then `(tactic| focusLastIrisGoal (iintro $pats*))
-      else `(tactic| skip)
-    `(tactic| focus (((wp_apply_raw $pmt) <;> (try wp_expr_simp)); $t:tactic))
+elab_rules : tactic
+  | `(tactic| wp_apply $pmt:pmTerm $[with $pats*]?) => focus do
+    let later ← wpApplyRaw (← liftMacroM <| PMTerm.parse pmt)
+    evalTactic (← `(tactic| all_goals try wp_expr_simp))
+    if let some pats := pats then
+      evalTactic (← `(tactic| focusLastIrisGoal (iintro $pats*)))
+    setGoals ((← getUnsolvedGoals) ++ (← later.filterM fun m => return !(← m.isAssigned)))
 
 /-- The step of `fork e`: its law applied (`wp_apply`), whose first premise is the forked thread at
 the full mask, at the hypotheses `g g` of a `gwp` goal (`gwp_fork_guarded`), given the resources

@@ -9,7 +9,8 @@ tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specificat
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
 the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
 `omega` from the context), the heap, binding and the application of a specification (with its
-side conditions and instances after the rule is applied), the first step of a claim
+side conditions and instances after the rule is applied, its Lean premises left open after the
+main goals, and its premises `True` and `emp` closed), the first step of a claim
 (`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
 update and at an atomic expression. At a value the tactics leave the postcondition under
 the masked update of the goal's mask, as Iris's do, and the proof mode goes through that update:
@@ -459,6 +460,109 @@ example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF)
   · iapply hc
   · exact fun _ => inferInstance
   · solve_ndisj
+
+/-- A specification with a Lean premise `hupd`, an exchange of the resource `A` that only the
+precondition fixes: the shape of the counter's `incr_spec` (`HeapLang/Lib/Counter.lean`). -/
+theorem exchange_spec {A : Nat → iProp B GF} (P Q : iProp B GF)
+    (hupd : ∀ c : Nat, A c ∗ P ⊢ A (c + 1) ∗ Q) (Φ : Val → iProp B GF) :
+    (∃ c, A c) -∗ P -∗ ((∃ c, A c) ∗ Q -∗ Φ hl_val(#0)) -∗ gwp β d J r g E hl(#0 + #0) Φ := by
+  iintro ⟨%c, HA⟩ HP HΦ
+  wp_pures
+  ihave ⟨HA, HQ⟩ := hupd c $$ [$HA $HP]
+  iapply HΦ
+  iframe HQ
+  iexists c + 1
+  iexact HA
+
+/-- `wp_apply` of the rule with its premise left open (`?_`): the premise is the goal after the
+main goal, at the resource `A` that the hypothesis `HA` given with `$$` fixes, and the proof mode
+proves it. -/
+example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c + 1))
+    (Φ : Val → iProp B GF) :
+    iprop(∃ c, own c) ∗ P ∗ (iprop(∃ c, own c) ∗ P -∗ Φ hl_val(#1)) ⊢
+      gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro ⟨HA, HP, HΦ⟩
+  wp_apply exchange_spec P P ?_ $$ HA HP with HP
+  · wp_pures
+    iapply HΦ $$ HP
+  · guard_target =ₛ ∀ c : Nat, own c ∗ P ⊢ own (c + 1) ∗ P
+    iintro %c ⟨Hc, HP⟩
+    iframe HP
+    iapply h $$ Hc
+
+/-- `wp_apply` of the rule with its premise not given, and the resource `A` fixed only by the proof
+of the goal of the precondition (`$$ [HA]`): the premise, named `hupd` as Lean's `apply` names
+it, comes after the main goals, whose proofs fix `A`. -/
+example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c + 1))
+    (Φ : Val → iProp B GF) :
+    iprop(∃ c, own c) ∗ P ∗ (iprop(∃ c, own c) ∗ P -∗ Φ hl_val(#1)) ⊢
+      gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro ⟨HA, HP, HΦ⟩
+  wp_apply exchange_spec P P $$ [HA] HP with HP
+  · iexact HA
+  · wp_pures
+    iapply HΦ $$ HP
+  case hupd =>
+    iintro %c ⟨Hc, HP⟩
+    iframe HP
+    iapply h $$ Hc
+
+/-- A specification whose precondition is `True`, the shape of `{{ True }} e {{ … }}`. -/
+theorem true_spec (Φ : Val → iProp B GF) :
+    True -∗ (∀ v, ⌜v = hl_val(#0)⌝ -∗ Φ v) -∗ gwp β d J r g E hl(#0 + #0) Φ := by
+  iintro - HΦ
+  wp_pures
+  iapply HΦ
+  ipureintro
+  rfl
+
+/-- `wp_apply` closes the precondition `True` (`iprop(True)`, which is `⌜True⌝`): the
+continuation is the one goal. -/
+example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro HΦ
+  wp_apply true_spec with %v %hv
+  subst hv
+  wp_pures
+  iexact HΦ
+
+/-- A specification whose precondition is `emp`. -/
+theorem emp_spec (Φ : Val → iProp B GF) :
+    emp -∗ (∀ v, ⌜v = hl_val(#0)⌝ -∗ Φ v) -∗ gwp β d J r g E hl(#0 + #0) Φ := by
+  iintro - HΦ
+  wp_pures
+  iapply HΦ
+  ipureintro
+  rfl
+
+/-- `wp_apply` closes the precondition `emp`, whose goal has an affine context. -/
+example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro HΦ
+  wp_apply emp_spec with %v %hv
+  subst hv
+  wp_pures
+  iexact HΦ
+
+/-- A proposition that is `True` by its definition. -/
+abbrev trueByDef : iProp B GF := iprop(True)
+
+/-- A specification whose precondition unfolds to `True`. -/
+theorem trueByDef_spec (Φ : Val → iProp B GF) :
+    trueByDef -∗ (∀ v, ⌜v = hl_val(#0)⌝ -∗ Φ v) -∗ gwp β d J r g E hl(#0 + #0) Φ := by
+  iintro - HΦ
+  wp_pures
+  iapply HΦ
+  ipureintro
+  rfl
+
+/-- `wp_apply` leaves a precondition that only unfolds to `True` as a goal, the first: it closes a
+premise that is syntactically `True`, and nothing else. -/
+example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro HΦ
+  wp_apply trueByDef_spec with %v %hv
+  · itrivial
+  subst hv
+  wp_pures
+  iexact HΦ
 
 /-! ## The pure step of a claim: `pure_step` -/
 

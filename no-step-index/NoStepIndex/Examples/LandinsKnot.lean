@@ -82,7 +82,6 @@ theorem main_wp : ⊢ WP main {{ v, ⌜v = hl_val(#120)⌝ }} := by
   unfold main
   wp_apply landinsKnot_spec arg (fun n v => ↑iprop(⌜v = hl_val(#(factorial n : Int))⌝)) factF
     factF_spec 5
-  · itrivial
   · iintro %v %hv
     ipureintro
     exact hv
@@ -127,7 +126,6 @@ theorem main_twp : ⊢ WP main [{ v, ⌜v = hl_val(#120)⌝ }] := by
   unfold main
   wp_apply landinsKnot_total_spec arg id
     (fun n v => ↑iprop(⌜v = hl_val(#(factorial n : Int))⌝)) factF factF_total_spec 5
-  · itrivial
   · iintro %v %hv
     ipureintro
     exact hv
