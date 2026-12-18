@@ -25,12 +25,10 @@ open Modules.Application Modules.Facade Modules.Mailbox Modules.MailboxRun
 
 /-- From the empty heap no thread of the application on the mailbox gets stuck, and a value of
 the main thread is `#37`. -/
-theorem application_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([application init put run], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#37))
-    (application_wp start (packageJobs send pump counter adapter) poll) es' σ' hsteps
+theorem application_safe :
+    Adequate (application init put run) default (fun v => v = hl_val(#37)) :=
+  pwp_adequacy_heap (S := domain)
+    (application_wp start (packageJobs send pump counter adapter) poll)
 
 end Modules.MailboxLink
 end NoStepIndex

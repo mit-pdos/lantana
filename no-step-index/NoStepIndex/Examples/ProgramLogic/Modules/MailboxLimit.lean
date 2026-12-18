@@ -49,8 +49,7 @@ theorem skip_unprovable : ¬ (⊢ isTask skip hl_val(#())) := by
   have contradiction :
       ⊢ pwp domain (dec slotInterp) ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝)) :=
     (h.trans skip_rejected).trans false_elim
-  exact (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
-    contradiction [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
+  exact (pwp_adequacy_heap (S := domain) (φ := fun _ => False) contradiction).result .refl
 
 /-- A safe call is not always a task of the mailbox. -/
 theorem no_conversion :

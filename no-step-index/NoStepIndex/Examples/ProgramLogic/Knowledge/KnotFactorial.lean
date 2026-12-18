@@ -239,13 +239,10 @@ theorem main_pwp (hN : NSet.Infinite N) :
 
 /-- From the empty heap, no thread of `main` gets stuck, and if the main thread returns a value,
 it is `#120` (`pwp_adequacy_heap`, with the cell at the rank `0`). -/
-theorem main_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#120) :=
+theorem main_safe : Adequate main default (fun v => v = hl_val(#120)) :=
   pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := factDec (I := Nat) (B := HeapBase Unit) 0)
     (φ := fun v => v = hl_val(#120)) (main_pwp (N := fun _ => True) NSet.infinite_univ)
-    es' σ' hsteps
 
 /-! ## Total correctness: the claims ordered by the argument -/
 

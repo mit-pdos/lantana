@@ -101,7 +101,7 @@ theorem demo_safe (es' : List Exp) (σ' : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := (cells (B := HeapBase Unit) r).domain) (φ := fun _ => True)
-    (realizes r).demo_closed es' σ' hsteps).1
+    (realizes r).demo_closed).not_stuck hsteps
 
 /-! ## What the tower adds -/
 

@@ -119,11 +119,9 @@ theorem twice_closed :
 
 /-- From the empty heap no thread of `twice incr #0` is stuck, and if the main thread returns,
 it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/
-theorem twice_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&(twice incr)) #0)], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
-  pwp_adequacy_nativeOnly (I := Nat) twice_closed es' σ' hsteps
+theorem twice_safe :
+    Adequate hl(v(&(twice incr)) #0) default (fun v => ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
+  pwp_adequacy_nativeOnly (I := Nat) twice_closed
 
 end Knowledge.Linking
 end NoStepIndex

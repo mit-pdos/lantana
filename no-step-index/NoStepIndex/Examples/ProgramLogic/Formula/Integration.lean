@@ -134,10 +134,8 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
 
 /-- From the empty heap no thread of a reachable configuration of the program is stuck, and a value
 that the main thread returns is `#0` (`client_wp`, `pwp_adequacy_heap`). -/
-theorem client_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([client], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#0) :=
-  pwp_adequacy_heap client_wp es' σ' hsteps
+theorem client_safe : Adequate client default (fun v => v = hl_val(#0)) :=
+  pwp_adequacy_heap client_wp
 
 /-! ## The limit
 

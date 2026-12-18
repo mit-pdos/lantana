@@ -573,8 +573,10 @@ language meets `Code` first and writes no label by hand. Where to start, by what
     one program under both.
 12. **Adequacy closed at the instance.** `pwp_adequacy_heap`, `twp_total_heap`, `fupd_soundness`,
     `exists_heap_init`: a closed theorem is one line and names no model. The base is the heap and
-    any first-order ghost state (`HeapBase`), and progress is stated thread by thread: no thread
-    of a reachable pool is stuck. `Formula.Factorial.factorial_safe`
+    any first-order ghost state (`HeapBase`). Safety is adequacy for a pure postcondition
+    (`Adequate`): no thread of a reachable pool is stuck, so progress is stated thread by thread,
+    and a value that the main thread returns satisfies the postcondition.
+    `Formula.Factorial.factorial_safe`
     (`Examples/ProgramLogic/Formula/Factorial.lean`). The theorems they instantiate take the
     decoder after a basic update, so that it may read the ghost names allocated at the start
     (`fupd_soundness_of_holds`, `pwp_adequacy`, `twp_total`; `Examples/Model/Ghost/Worlds.lean`).

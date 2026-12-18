@@ -158,10 +158,8 @@ theorem main_wp : ⊢ wp1 main ok := by
   iexact Hr
 
 /-- From the empty heap no thread gets stuck, and the main thread returns `#42`. -/
-theorem main_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → Answer v :=
-  pwp_adequacy_heap (S := (level1 ∅).domain) (φ := Answer) main_wp es' σ' hsteps
+theorem main_safe : Adequate main default Answer :=
+  pwp_adequacy_heap (S := (level1 ∅).domain) main_wp
 
 end Formula.ImportReader
 end NoStepIndex

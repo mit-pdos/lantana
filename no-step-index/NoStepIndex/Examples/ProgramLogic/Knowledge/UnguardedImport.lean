@@ -84,8 +84,7 @@ theorem not_unguarded {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u �
   intro h
   have hc := (known_of_unguarded h 0).trans <|
     Claims.known_plain.trans (gwp_mask_mono (NSet.empty_subset NSet.univ))
-  have := (pwp_adequacy_heap hc [_] default .refl).1 _
-    (List.mem_singleton_self _)
+  have := (pwp_adequacy_heap hc).not_stuck .refl _ (List.mem_singleton_self _)
   rcases this with hv | hr
   · exact Bool.false_ne_true hv
   · exact call_stuck hr

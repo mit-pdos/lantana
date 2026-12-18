@@ -172,10 +172,8 @@ theorem client_closed (b : I) :
 
 /-- From the empty heap no thread of the client of `twice` is ever stuck, and if the main thread
 returns, it returns `#5`. -/
-theorem client_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([client twice], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#5)) :=
-  pwp_adequacy_nativeOnly (I := Nat) (client_closed 0) es' σ' hsteps
+theorem client_safe : Adequate (client twice) default (fun v => v = hl_val(#5)) :=
+  pwp_adequacy_nativeOnly (I := Nat) (client_closed 0)
 
 end Knowledge.HigherOrder
 end NoStepIndex
