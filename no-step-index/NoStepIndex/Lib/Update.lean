@@ -8,7 +8,7 @@ public import NoStepIndex.Model.Formula.Code
 A library of claims over the formula layer, which reaches no language and on which no theorem of
 the core rests. A stored update is the claim of a masked update between two masks, sets of names,
 with a postcondition (the fragment `updates`). It is valid at a knowledge when that masked update,
-over the domain of the level and at the decoder of the knowledge, gives the postcondition
+under the bound of the level and at the decoder of the knowledge, gives the postcondition
 (`updatesValidity`). Where it is installed (`Updates`), a known stored update runs at what is
 known (`Theory.storedUpdate_elim`), and the claim of a generated knowledge need not run there
 (`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md` §5. -/
@@ -68,11 +68,11 @@ end Code
 variable [InvIn GF (Form S A)]
 
 /-- The validity of the stored updates at the level `L`: a stored update is valid at the knowledge
-`G` when the masked update over the domain of the level, at the decoder at `G`, from its initial
+`G` when the masked update under the bound of the level, at the decoder at `G`, from its initial
 mask to its final mask, gives the reading of its postcondition at `G`. The injection is not used.
 -/
 def updatesValidity (L : Level S A B GF r) : Validity L updates where
-  valid _ G a := fupd L.domain (L.dec G) a.op.initial a.op.final (L.eval G (a.kids ⟨⟩))
+  valid _ G a := fupd L.bound (L.dec G) a.op.initial a.op.final (L.eval G (a.kids ⟨⟩))
 
 /-- The validity of the stored updates preserves fitting at `Rank.succ r`, with every injection:
 the masked update of a reading that fits, under the bound `.rank (Rank.succ r)`, at a stratified
@@ -92,11 +92,11 @@ attribute [instance] Updates.installed
 
 /-! ## The rules -/
 
-/-- The masked update of a theory at the knowledge `G`: over the domain of its level, at the
+/-- The masked update of a theory at the knowledge `G`: under the bound of its level, at the
 decoder at `G`, from the mask `E₁` to the mask `E₂`. -/
 abbrev Theory.fupdAt {L : Level S A B GF r} (_ : Theory L) (G : Know) (E₁ E₂ : NSet Name)
     (P : IProp I B GF) : IProp I B GF :=
-  fupd L.domain (L.dec G) E₁ E₂ P
+  fupd L.bound (L.dec G) E₁ E₂ P
 
 section Rules
 variable {L : Level S A B GF r} (T : Theory L) [FragmentIn updates.{max u v} A] [Updates T]

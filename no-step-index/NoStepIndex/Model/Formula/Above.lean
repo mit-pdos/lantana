@@ -1,13 +1,13 @@
 module
 
 public import NoStepIndex.Model.Formula.Theory
-public import NoStepIndex.Model.InvTower.FUpdLe
+public import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # A level above a level
 
 A level `L'` of a higher rank over the same signatures is above a level `L` at a knowledge `G₀`
 of `L` (`Level.Above`) when its formulas of the ranks below `Rank.succ r` read as `L` reads them
-at `G₀`. Then `G₀` fits at `Rank.succ r` (`Level.Above.fitsAll`), and the domain and decoder of
+at `G₀`. Then `G₀` fits at `Rank.succ r` (`Level.Above.fitsAll`), and the bound and decoder of
 `L'` at every knowledge extend those of `L` at `G₀` (`Level.Above.fupdLe`), so a library imports
 what holds below as it is (`ProgramLogic/Formula/Import.lean`). `Level.above` builds such a level
 from algebras at every knowledge that fits at `Rank.succ r`, as what is known in a theory that
@@ -52,10 +52,10 @@ theorem fitsAll : FitsAll (Rank.succ r) G₀ := fun c =>
 theorem fits_eval (x : Fm) : Fits r' (L.eval G₀ x) :=
   (L.fits_eval h.fitsAll x).mono (Rank.succ_le_iff.2 h.lt)
 
-/-- The domain and decoder of the level above, at every knowledge, extend those of the level below
+/-- The bound and decoder of the level above, at every knowledge, extend those of the level below
 at `G₀`. -/
 theorem fupdLe [InvIn GF (Form S A)] (G : Claim S A (Carrier B GF r') → IProp I B GF) :
-    FUpdLe L.domain (L.dec G₀) L'.domain (L'.dec G) :=
+    FUpdLe L.bound (L.dec G₀) L'.bound (L'.dec G) :=
   fupdLe_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt h.lt)) fun s hs x =>
     have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) h.lt)
     L'.interp_of_ne G hne x ▸ (h.rest_equiv s hs x).symm
