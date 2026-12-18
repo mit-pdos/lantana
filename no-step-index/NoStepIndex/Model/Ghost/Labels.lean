@@ -11,11 +11,13 @@ of `U (Carrier B GF r)` (`LabelAt`), for a family `U` of labels chosen by the cl
 is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`, so it
 may speak of the cell that holds the label. Its bounded form `DecBelow d b` asks that the meaning
 of every label of a rank below `b` fit at `b`: world satisfaction over the names below `b` needs
-no more, and a decoder that reads a knowledge has it at every knowledge that fits at `b`. A rank
-stores the image of `D` at it (`Storable`). A family may have a native label for each carrier
-predicate (`NativeLabel`), and an interpretation that reads it as its lift (`ReadsNative`) stores
-every proposition that fits at the rank. `NativeOnly` has only native labels; `WithNative U'`
-adds them to the labels of `U'`. A library of ghost state that stores propositions is written for
+no more, and a decoder that reads a knowledge has it at every knowledge that fits at `b`. Both are
+classes, so that rank inference finds the bounded form for a stratified interpretation
+(`DecBelow.of_stratified`). A rank stores the image of `D` at it (`Storable`). A family may have a
+native label for each carrier predicate (`NativeLabel`), and an interpretation that reads it as
+its lift (`ReadsNative`) stores every proposition that fits at the rank. `NativeOnly` has only
+native labels, for a client with no labels of its own, and `WithNative U'` adds them to the
+labels `U'` of a client. A library of ghost state that stores propositions is written for
 a type of labels and placed in the world by `GhostIn (Over U F) GF`. Nothing here depends on
 invariants (`docs/two-foundations.md` §2).
 
