@@ -24,9 +24,9 @@ open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-! ## The two parts -/
 
@@ -167,7 +167,7 @@ abbrev parity (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
     | .even n, v => iprop(⌜v = hl_val(#(isEven n))⌝)
     | .odd n, v => iprop(⌜v = hl_val(#(isOdd n))⌝)
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [HeapG PROP Loc (Option Val)] in
+omit [BIUpdate PROP] [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)] in
 /-- At a knowledge, a call `f g #n` from `G (ι n)`, where `ι n` is about that call, is a run of
 the licence. -/
 theorem partSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (f g : Val)

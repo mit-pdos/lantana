@@ -24,9 +24,9 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-! ## The operation and the stored program -/
 

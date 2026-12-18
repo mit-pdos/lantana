@@ -23,9 +23,9 @@ open ToVal (ofVal)
 open HeapLangNotation Ordinals
 open Knowledge.Ambient (twice claims incr)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-! ## The lower library -/
 
@@ -47,12 +47,12 @@ inductive Claim where
   | call (n : Int)
   /-- The call `twice f #n` of the lower library. -/
   | twice (n : Int)
-  /-- The call `twice f #n`, at the whole mask, with a weaker postcondition. -/
+  /-- The call `twice f #n`, at the full mask, with a weaker postcondition. -/
   | above (n : Int)
 
 /-- The claims of the library above: `call n` about `f #n`, with the postcondition `#(n + 1)`;
 `twice n` about `twice f #n`, with the postcondition `#(n + 2)`; `above n` about `twice f #n` at
-the whole mask, with the postcondition "an integer above `n`". The decoder is `d` at every
+the full mask, with the postcondition "an integer above `n`". The decoder is `d` at every
 knowledge. -/
 abbrev upper (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Val Claim where
   dec _ := d
@@ -80,14 +80,14 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
   iexists Claim.call n
   iexact H
 
-/-- The lower claim is a known claim above, over a larger domain (`lower_known` at the token
-"the claim `call n` is known", then `Claims.known_le_known`). -/
-theorem upper_twice {S' : NSet Nm} (hS : S ⊆ S') (f : Val) (n : Int) :
-    (upper d E f).known S' ∅ (.call n) ∗ (upper d E f).known S' ∅ (.call (n + 1)) ⊢
-      (upper d E f).known S' ∅ (.twice n) :=
-  (lower_known (S := S) (fun n => (upper d E f).known S' ∅ (.call n)) f n).trans <|
+/-- The lower claim is a known claim above (`lower_known` at the token "the claim `call n` is
+known", then `Claims.known_le_known`). -/
+theorem upper_twice (f : Val) (n : Int) :
+    (upper d E f).known S ∅ (.call n) ∗ (upper d E f).known S ∅ (.call (n + 1)) ⊢
+      (upper d E f).known S ∅ (.twice n) :=
+  (lower_known (fun n => (upper d E f).known S ∅ (.call n)) f n).trans <|
     Claims.known_le_known (c := n) rfl subset_refl
-      (fun _ _ => FUpdLe.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
+      (fun _ _ => FUpdLe.refl S d) (fun G _ => callback_le f G) fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
     (upper d E f).known S ∅ (.twice n) ⊢ (upper d E f).known S ∅ (.above n) :=
@@ -107,7 +107,7 @@ theorem twice_closed :
     ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
         (fun v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ 0 < m⌝)) :=
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
-    (upper_twice (S := S) (E := NSet.univ) subset_refl incr 0).trans <|
+    (upper_twice (S := S) (E := NSet.univ) incr 0).trans <|
       (upper_above incr 0).trans <|
         Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
 
