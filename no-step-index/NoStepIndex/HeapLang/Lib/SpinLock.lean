@@ -6,22 +6,23 @@ public import NoStepIndex.Lib.Token
 /-! # A spin lock
 
 Iris-Lean's spin lock (`Iris.HeapLang.Lib.SpinLock`) at a signature `S` whose base has the tokens
-(`Lib/Token.lean`): `acquire` tries the compare and exchange of the cell of the lock until it
-finds it free. The lock protects a code `R`; the body of its invariant, `lockInv γ l R`, is the
-code of "the cell holds `true`, or it holds `false` with the token `locked γ` and `R`", and the
-handle `isLock γ lk R` is that invariant for the cell of `lk`, in the namespace `spinlockN`.
+of `Lib/Token.lean`: `acquire` tries the compare and exchange of the cell of the lock until it
+finds the cell free. The lock protects a code `R`. The body of its invariant, `lockInv γ l R`, is
+the code of "the cell `l` holds `true`, or it holds `false` with the token `locked γ` and `R`",
+and the handle `isLock γ lk R` is that invariant, in the namespace `spinLockN`, for the cell of
+`lk`.
 
-The specifications are Iris-Lean's, as triples at the knowledge `G` they read `R` at; the loop of
-`acquire` is proved by the coinduction of the weakest precondition (`wp_cofix`), in the place of
-Löb induction. The spin lock is an instance of the interface of a lock (`instLock`).
+The specifications are Iris-Lean's, as triples at the knowledge `G` at which they read `R`; the
+loop of `acquire` is proved by the coinduction of the weakest precondition (`wp_cofix`), in the
+place of Löb induction. The spin lock is an instance of the interface of a lock (`instLock`).
 
 ## Main statements
-`isLock`, `newlock_spec`, `tryAcquire_spec`, `acquire_spec`, `release_spec`, `instLock` -/
+`newlock_spec`, `tryAcquire_spec`, `acquire_spec`, `release_spec`, `instLock` -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace SpinLock
+namespace HeapLang.SpinLock
 open Iris Iris.BI Iris.ProofMode
 open Iris.HeapLang (Loc Val)
 open HeapLangNotation
@@ -31,7 +32,7 @@ open scoped Sig
 /-- Make a lock: a free cell. -/
 def newlock : Val := hl_val(λ _, ref(#false))
 
-/-- Try to take the lock once. -/
+/-- Try once to take the lock. -/
 def tryAcquire : Val := hl_val(λ l, snd(cmpXchg(l, #false, #true)))
 
 /-- Take the lock, trying until it is free. -/
@@ -40,36 +41,38 @@ def acquire : Val := hl_val(rec acquire l := if v(&tryAcquire) l then #() else a
 /-- Give the lock back. -/
 def release : Val := hl_val(λ l, l ← #false)
 
-/-- The namespace of the invariants of the spin locks. -/
-abbrev spinlockN : Namespace := nroot.@"spinlock"
+/-- The namespace of the invariants of the spin locks (Iris-Lean's `spinlockN`). -/
+abbrev spinLockN : Namespace := nroot.@"spinlock"
 
 section Predicates
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base]
 
-/-- The lock under the name `γ` is held: its token. -/
+/-- The lock of the name `γ` is held: its token. -/
 def locked (γ : GName) : S.iProp := token γ
 
-/-- The token is first-order. -/
-instance HasRank.locked (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
+/-- The token has the rank `0`. -/
+instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
   HasRank.token γ
 
-/-- The body of the invariant of the lock on the cell `l` protecting `R`: the cell holds `true`,
-or it holds `false` with the token and `R`. -/
+/-- The body of the invariant of the lock of the cell `l`, which protects `R`: the cell holds
+`true`, or it holds `false` with the token and `R`. -/
 def lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
   Code.or ↑(l ↦ hl_val(#true)) (Code.sep ↑(l ↦ hl_val(#false)) (Code.sep ↑(locked γ) R))
 
-/-- The body reads as the proposition of Iris-Lean's `lockInv`, with the reading of `R`. -/
+/-- The body reads as Iris-Lean's `lockInv`, with the reading of `R`. -/
 instance lockInv_reads (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
     (lockInv γ l R).Reads fun G =>
       iprop(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ P G) := by
   unfold lockInv; infer_instance
 
-/-- The lock `lk`, under the name `γ`, protects `R`. -/
+/-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
-  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinlockN (lockInv γ l R))
+  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R))
 
-instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) : Persistent (isLock γ lk R) := by
+/-- The handle is persistent. -/
+instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
+    Persistent (isLock γ lk R) := by
   unfold isLock; infer_instance
 
 /-- The token is held once (Iris-Lean's `instLockedExclusive`). -/
@@ -82,8 +85,8 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 
-/-- Making a lock gives its handle for every code, once the reading of the code is given (Iris-Lean's
-`newlock_spec`, the delayed initialization). -/
+/-- Making a lock gives its handle for every code whose reading is given: the initialization is
+delayed (Iris-Lean's `newlock_spec`). -/
 theorem newlock_spec :
     {{ True }} hl(v(&newlock) #()) @ G; ⊤
     {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
@@ -95,7 +98,7 @@ theorem newlock_spec :
   iapply HΦ $$ %_ %γ
   imodintro
   iintro %R %E HR
-  imod Sig.inv_alloc spinlockN (lockInv γ l R) $$ [Hl Hγ HR] with #Hinv
+  imod Sig.inv_alloc spinLockN (lockInv γ l R) $$ [Hl Hγ HR] with #Hinv
   · unfold locked
     iright
     iframe
@@ -105,8 +108,10 @@ theorem newlock_spec :
   iframe Hinv
   ipureintro; rfl
 
-/-- Trying to take the lock gives, if it succeeds, the token and the reading of `R`. -/
-theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
+/-- Trying to take the lock gives the token and the reading of `R` if it succeeds (Iris-Lean's
+`try_acquire_spec`). -/
+theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
+    [R.Reads P] :
     {{ isLock γ lk R }} hl(v(&tryAcquire) v(&lk)) @ G; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then locked γ ∗ P G else True }} := by
   wp_start
@@ -172,8 +177,8 @@ theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
 
 end Specs
 
-/-- The spin lock as an instance of the interface of a lock. -/
-@[reducible] def instLock {S : Sig} [Component (GenMap TokenR) S.Base] : Lock S where
+/-- The spin lock, an instance of the interface of a lock. -/
+@[instance_reducible] def instLock {S : Sig} [Component (GenMap TokenR) S.Base] : Lock S where
   newlock := newlock
   acquire := acquire
   release := release
@@ -181,13 +186,13 @@ end Specs
   isLock := isLock
   locked := locked
   isLock_persistent := isLock_persistent
-  locked_hasRank := HasRank.locked
+  locked_hasRank := locked_hasRank
   locked_exclusive := locked_exclusive
   newlock_spec_delay_init := newlock_spec
   acquire_spec := acquire_spec
   release_spec := release_spec
 
-end SpinLock
+end HeapLang.SpinLock
 end NoStepIndex
 
 end
