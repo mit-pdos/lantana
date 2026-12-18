@@ -30,10 +30,8 @@ open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-universe u
-
-variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type u → Type u} [∀ X, UCMRA (GF X)]
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 
 /-! ## The specification -/
 
@@ -41,8 +39,8 @@ variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 `b`: a call `t f a` at the mask `E` returns values that satisfy `Q` when, at a smaller mask, the
 weakest precondition of `f a` holds with a postcondition `Φ`, the weakest precondition of `f v`
 with a postcondition `Ψ` follows from each `Φ v`, and `Q` from `Ψ`. -/
-abbrev twiceSpec (t : Val) (b : I) : CallSpec (IProp I B GF) Exp Val where
-  spec W E e Q := iprop(∃ (f a : Val) (E₀ : NSet Name) (Φ Ψ : Val → IProp I B GF),
+abbrev twiceSpec (t : Val) (b : Ordinal.{0}) : CallSpec B GF Exp Val where
+  spec W E e Q := iprop(∃ (f a : Val) (E₀ : NSet Name) (Φ Ψ : Val → iProp B GF),
     ⌜e = hl(v(&t) v(&f) v(&a)) ∧ E₀ ⊆ E ∧ ∀ v, Fits b (Φ v) ∧ Fits b (Ψ v)⌝ ∗
     W (E₀, hl(v(&f) v(&a)), Φ) ∗ (∀ v, Φ v -∗ W (E₀, hl(v(&f) v(&v)), Ψ)) ∗ ∀ v, Ψ v -∗ Q v)
   mono _ _ h _ _ _ := exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
@@ -63,7 +61,7 @@ abbrev twiceSpec (t : Val) (b : I) : CallSpec (IProp I B GF) Exp Val where
       sep_mono_left (pure_mono fun hp => ⟨hp.1, subset_trans hp.2.1 hE, hp.2.2⟩)
 
 /-- The specification preserves fitting at the rank of its intermediate postconditions. -/
-instance twiceSpec_preservesFits (t : Val) (b : I) :
+instance twiceSpec_preservesFits (t : Val) (b : Ordinal.{0}) :
     (twiceSpec (B := B) (GF := GF) t b).PreservesFits b where
   fits _ hW _ _ _ ha :=
     Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
@@ -83,10 +81,10 @@ def addTwo (t : Val) : Val := hl_val(λ x, v(&t) v(&incr) x)
 /-- The client: `twice` with the callback `addTwo t` on `#0`, under the context `□ + #1`. -/
 def client (t : Val) : Exp := hl(v(&t) v(&(addTwo t)) #0 + #1)
 
-variable {U : Type u → Type u} [InvIn GF U] {β : Bound I} {E : NSet Name}
-  {d : Label I B GF U → IProp I B GF}
+variable {U : Type 1 → Type 1} [InvIn GF U] {β : Bound Ordinal.{0}} {E : NSet Name}
+  {d : Label Ordinal.{0} B GF U → iProp B GF}
 
-theorem incr_wp {J : CallSpec (IProp I B GF) Exp Val} (n : Int) :
+theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
     ⊢ pwp β d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
   unfold incr
   hl_pures
@@ -94,7 +92,7 @@ theorem incr_wp {J : CallSpec (IProp I B GF) Exp Val} (n : Int) :
   ipureintro; rfl
 
 /-- The callback `addTwo t` adds two, against the specification. -/
-theorem addTwo_wp (t : Val) (b : I) (n m : Int) (h : n + 2 = m) :
+theorem addTwo_wp (t : Val) (b : Ordinal.{0}) (n m : Int) (h : n + 2 = m) :
     ⊢ pwp β d (twiceSpec t b) ⊥ E hl(v(&(addTwo t)) #n)
       (fun v => iprop(⌜v = hl_val(#m)⌝)) := by
   unfold addTwo
@@ -115,7 +113,7 @@ theorem addTwo_wp (t : Val) (b : I) (n m : Int) (h : n + 2 = m) :
     rfl
 
 /-- The client returns `#5` against the specification. -/
-theorem client_wp (t : Val) (b : I) :
+theorem client_wp (t : Val) (b : Ordinal.{0}) :
     ⊢ pwp β d (twiceSpec t b) ⊥ E (client t) (fun v => iprop(⌜v = hl_val(#5)⌝)) := by
   unfold client
   haveI : Context fun x => Exp.binop .plus x hl(#1) :=
@@ -143,7 +141,7 @@ def twice : Val := hl_val(λ f a, f (f a))
 
 /-- Each call of `twice` takes its β-step, then runs the callback on the argument and on its
 result, at the larger mask. -/
-theorem twice_step (b : I) (E' : NSet Name) (e : Exp) (Q : Val → IProp I B GF) :
+theorem twice_step (b : Ordinal.{0}) (E' : NSet Name) (e : Exp) (Q : Val → iProp B GF) :
     (twiceSpec twice b).spec (pwpConf β d (twiceSpec twice b ∪ ∅) ⊥) E' e Q ⊢
       wpStep β d ∅ (pwpConf β d (twiceSpec twice b ∪ ∅) ⊥) (E', e, Q) := by
   iintro ⟨%f, %a, %E₀, %Φ, %Ψ, %hp, Ha, Hv, HQ⟩
@@ -163,15 +161,17 @@ theorem twice_step (b : I) (E' : NSet Name) (e : Exp) (Q : Val → IProp I B GF)
   iapply Hv $$ HΦ
 
 /-- The client of `twice`, closed (`CallSpec.pwp_close`), under every bound. -/
-theorem client_closed (b : I) :
+theorem client_closed (b : Ordinal.{0}) :
     ⊢ pwp β d ∅ ⊥ E (client twice) (fun v => iprop(⌜v = hl_val(#5)⌝)) :=
   (client_wp twice b).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close (twice_step b)
 
-/-- From the empty heap no thread of the client of `twice` is ever stuck, and if the main thread
-returns, it returns `#5`: the client closed under the top. -/
-theorem client_safe : Adequate (client twice) default (fun v => v = hl_val(#5)) :=
-  pwp_adequacy_nativeOnly (β := (⊤ : Bound Ordinal.{0})) (client_closed 0)
+/-- From every state no thread of the client of `twice` is ever stuck, and if the main thread
+returns, it returns `#5`: the client closed under the top, at the world with native labels
+only. -/
+theorem client_safe (σ : State) : Adequate (client twice) σ (fun v => v = hl_val(#5)) :=
+  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
+    (client_closed 0)
 
 end Basics.HigherOrder
 end NoStepIndex

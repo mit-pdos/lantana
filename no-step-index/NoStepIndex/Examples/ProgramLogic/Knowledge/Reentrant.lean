@@ -25,12 +25,9 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## The lower library -/
 
@@ -39,15 +36,15 @@ def count : Val := hl_val(λ f n, if n = #0 then #0 else f (n - #1) + #1)
 
 /-- The specification of the callback `f`, from a token: a call `f #m`, from the token `tok m`,
 returns `#m`. -/
-abbrev callbackSpec (tok : Int → IProp I B GF) (f : Val) : CallSpec (IProp I B GF) Exp Val :=
+abbrev callbackSpec (tok : Int → iProp B GF) (f : Val) : CallSpec B GF Exp Val :=
   CallSpec.triples tok (fun m => hl(v(&f) #m)) (fun _ => ∅)
     fun m v => iprop(⌜v = hl_val(#m)⌝)
 
 /-- The lower library: against every call specification that contains the calls of the callback,
 `count f #n` takes a step of the program and then returns `#n`, from the token of its call at
 `n - 1`. -/
-theorem count_spec (tok : Int → IProp I B GF) (f : Val) {J : CallSpec (IProp I B GF) Exp Val}
-    (hJ : callbackSpec tok f ≤ J) (n : Int) (Φ : Val → IProp I B GF) :
+theorem count_spec (tok : Int → iProp B GF) (f : Val) {J : CallSpec B GF Exp Val}
+    (hJ : callbackSpec tok f ≤ J) (n : Int) (Φ : Val → iProp B GF) :
     tok (n - 1) ∗ Φ hl_val(#n) ⊢
       wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&count) v(&f) #n), Φ) := by
   iintro ⟨Htok, HΦ⟩
@@ -91,7 +88,7 @@ inductive Claim where
 
 /-- The family above: `step n` about `step #n` and `count n` about `count step #n`, both with
 the postcondition `#n`, at the empty mask. The decoder is `d` at every knowledge. -/
-abbrev upper (d : Label I B GF U → IProp I B GF) : Claims I B GF U Exp Val Claim where
+abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp Val Claim where
   dec _ := d
   mask _ := ∅
   expr
@@ -101,8 +98,8 @@ abbrev upper (d : Label I B GF U → IProp I B GF) : Claims I B GF U Exp Val Cla
     | .step n, v => iprop(⌜v = hl_val(#n)⌝)
     | .count n, v => iprop(⌜v = hl_val(#n)⌝)
 
-omit [InvIn GF U] [HeapG (IProp I B GF) Loc (Option Val)] in
-theorem callbackSpec_le_relative {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) :
+omit [InvIn GF U] [HeapIn Loc (Option Val) B] in
+theorem callbackSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) :
     callbackSpec (fun m => G (.step m)) step ≤ (upper d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
   rw [Claims.licence_spec]
@@ -112,7 +109,7 @@ theorem callbackSpec_le_relative {J : CallSpec (IProp I B GF) Exp Val} (G : Clai
 
 /-- The lower program at the callback is valid at every knowledge, from the claim of the callback
 at `n - 1`: the first step of `count_spec` is the guard (`Claims.valid_of_fupdLe`). -/
-theorem count_valid {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) (n : Int) :
+theorem count_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : Int) :
     G (.step (n - 1)) ⊢ (upper d).valid β J G (.count n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
     (count_spec (β := β) (E := ∅) (fun m => G (.step m)) step
@@ -120,7 +117,7 @@ theorem count_valid {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I
     (upper d).valid_of_fupdLe (c := .count n) (FUpdLe.refl β d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
-theorem step_valid {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) (n : Int) :
+theorem step_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : Int) :
     G (.count n) ⊢ (upper d).valid β J G (.step n) :=
   ((upper d).gwp_run_post (β := β) (c := .count n) CallSpec.le_union_left
     subset_refl rfl).trans
@@ -132,7 +129,7 @@ theorem step_valid {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I 
 
 /-- The two libraries, linked: every claim of `upper` is known, by coinduction over the family
 (`Claims.known_cofix_map`). -/
-theorem upper_known {J : CallSpec (IProp I B GF) Exp Val} (c : Claim) : ⊢ (upper d).known β J c :=
+theorem upper_known {J : CallSpec B GF Exp Val} (c : Claim) : ⊢ (upper d).known β J c :=
   Claims.known_cofix_map (P := fun _ => emp) id (fun G _ hP c => match c with
     | .step n => (hP (.count n)).trans (step_valid G n)
     | .count n => (hP (.step (n - 1))).trans (count_valid G n)) c
@@ -142,10 +139,12 @@ theorem four_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&step) #(4 : Int))
   (upper_known (β := β) (J := ∅) (.step 4)).trans <|
     Claims.known_plain.trans (gwp_mask_mono empty_subset)
 
-/-- From the empty heap no thread of `step #4` is stuck, and if the main thread returns, it
-returns `#4` (`pwp_adequacy_nativeOnly`). -/
-theorem four_safe : Adequate hl(v(&step) #(4 : Int)) default (fun v => v = hl_val(#(4 : Int))) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) four_closed
+/-- From every state no thread of `step #4` is stuck, and if the main thread returns, it returns
+`#4` (`pwp_adequacy_heap`, at the world with native labels only). -/
+theorem four_safe (σ : State) :
+    Adequate hl(v(&step) #(4 : Int)) σ (fun v => v = hl_val(#(4 : Int))) :=
+  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
+    four_closed
 
 end Knowledge.Reentrant
 end NoStepIndex

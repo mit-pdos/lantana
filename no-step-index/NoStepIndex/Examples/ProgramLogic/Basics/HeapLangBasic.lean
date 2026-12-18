@@ -4,7 +4,7 @@ public import NoStepIndex.HeapLang.HeapLang
 
 /-! # HeapLang programs in the later-free program logic
 
-Worked proofs in the proof mode, at the tower with any heap interface, under every bound and at
+Worked proofs in the proof mode, at the tower over any base with a heap, under every bound and at
 every decoder (`docs/two-foundations.md` §2). A sequential program under `pwp` and `twp`; a loop
 that runs for ever, which satisfies every postcondition under the partial `pwp` by coinduction and
 has no total `twp` at all; a countdown by induction; a cell shared with a forked thread, which
@@ -23,13 +23,11 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## 1. A sequential program -/
 
@@ -77,12 +75,12 @@ def loopProg : Exp := hl(v(&loop) #())
 theorem loopProg_step : loopProg -ᵖ-> loopProg :=
   purePrimStep_beta
 
-theorem loop_pwp {Φ : Val → IProp I B GF} : ⊢ pwp β d ∅ ⊥ E loopProg Φ :=
+theorem loop_pwp {Φ : Val → iProp B GF} : ⊢ pwp β d ∅ ⊥ E loopProg Φ :=
   gwp_of_pure_step_self loopProg_step
 
 /-- Under the total `twp` the diverging program yields `False` inside a masked update (with world
 satisfaction, which adequacy provides, `False` itself), by induction (`twp_ind`). -/
-theorem loop_twp_false {Φ : Val → IProp I B GF} :
+theorem loop_twp_false {Φ : Val → iProp B GF} :
     twp β d E loopProg Φ ⊢ ∀ σ, stateInterp σ -∗ fupd β d E E iprop(False) := by
   refine Entails.trans (twp_ind (X := fun a => iprop(∀ σ, stateInterp σ -∗
     fupd β d a.1 a.1 iprop(⌜a.2.1 ≠ loopProg⌝))) ?_) ?_
@@ -139,8 +137,9 @@ the full mask `NSet.univ`, which contains every namespace. -/
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
-theorem par_pwp {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r : I} [RankIn r β]
-    {N : NSet Name} {c : Loc → LabelAt B GF U r} (hN : PredInfinite (· ∈ N)) (hNE : N ⊆ E)
+theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r : Ordinal.{0}}
+    [RankIn r β] {N : NSet Name} {c : Loc → LabelAt B GF U r} (hN : PredInfinite (· ∈ N))
+    (hNE : N ⊆ E)
     (hc : ∀ l, D r (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)) :
     ⊢ pwp β (dec D) ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
@@ -190,9 +189,9 @@ The label `x i` of the invariant allocated at the name `i` reads as an update st
 (`invAt_alloc_dep`). The tag of the name `i` gives the invariant in the namespace `{i}`
 (`invAt_of_tagAt`), which is opened at the mask `E` and leaves `E \ {i}` (`invAt_acc`). -/
 
-omit [HeapG (IProp I B GF) Loc (Option Val)] in
-theorem stored_update_run {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r : I} [RankIn r β]
-    {N : NSet Name} {x : Name → LabelAt B GF U r} {P Q : IProp I B GF}
+omit [HeapIn Loc (Option Val) B] in
+theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF}
+    {r : Ordinal.{0}} [RankIn r β] {N : NSet Name} {x : Name → LabelAt B GF U r} {P Q : iProp B GF}
     (hN : PredInfinite (· ∈ N)) (hNE : N ⊆ E)
     (hx : ∀ i, D r (x i) ⊣⊢ iprop(□ (P -∗ fupd β (dec D) (E \ {i}) (E \ {i}) Q))) :
     □ (∀ i, P -∗ fupd β (dec D) (E \ {i}) (E \ {i}) Q) ∗ P ⊢ fupd β (dec D) E E Q := by

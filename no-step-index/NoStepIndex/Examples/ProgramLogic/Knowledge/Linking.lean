@@ -24,23 +24,20 @@ open ToVal (ofVal)
 open HeapLangNotation Ordinals
 open Knowledge.Ambient (twice claims incr)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## The lower library -/
 
 /-- The specification of the callback `f`, from a token: a call `f #n` at a mask that contains
 `E`, from the token `tok n`, returns `#(n + 1)`. -/
-abbrev callbackSpec (tok : Int → IProp I B GF) (E : NSet Name) (f : Val) :
-    CallSpec (IProp I B GF) Exp Val :=
+abbrev callbackSpec (tok : Int → iProp B GF) (E : NSet Name) (f : Val) :
+    CallSpec B GF Exp Val :=
   CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
-theorem lower_known (tok : Int → IProp I B GF) (f : Val) (n : Int) :
+theorem lower_known (tok : Int → iProp B GF) (f : Val) (n : Int) :
     tok n ∗ tok (n + 1) ⊢ (claims d E f).known β (callbackSpec tok E f) n :=
   Claims.known_of_plain fun _ _ => Ambient.twice_spec_of tok subset_refl f n
 
@@ -59,8 +56,8 @@ inductive Claim where
 `twice n` about `twice f #n`, with the postcondition `#(n + 2)`; `above n` about `twice f #n` at
 the full mask, with the postcondition "an integer above `n`". The decoder is `d` at every
 knowledge. -/
-abbrev upper (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
-    Claims I B GF U Exp Val Claim where
+abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
+    Claims B GF U Exp Val Claim where
   dec _ := d
   mask
     | .call _ => E
@@ -77,7 +74,7 @@ abbrev upper (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
 
 /-- Each call of the callback is a run of a known claim above: at the token "the claim `call n`
 is known", a call `f #n` of `callbackSpec` is a run of the claim `call n`. -/
-theorem callback_le (f : Val) (G : Claim → IProp I B GF) :
+theorem callback_le (f : Val) (G : Claim → iProp B GF) :
     callbackSpec (fun n => (upper d E f).known β ∅ (.call n)) E f ≤
       CallSpec.family ((upper d E f).known β ∅) ((upper d E f).runOne G) ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
@@ -117,11 +114,12 @@ theorem twice_closed :
       (upper_above incr 0).trans <|
         Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
 
-/-- From the empty heap no thread of `twice incr #0` is stuck, and if the main thread returns,
-it returns an integer above `0` (`pwp_adequacy_nativeOnly`). -/
-theorem twice_safe :
-    Adequate hl(v(&(twice incr)) #0) default (fun v => ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) twice_closed
+/-- From every state no thread of `twice incr #0` is stuck, and if the main thread returns, it
+returns an integer above `0` (`pwp_adequacy_heap`, at the world with native labels only). -/
+theorem twice_safe (σ : State) :
+    Adequate hl(v(&(twice incr)) #0) σ (fun v => ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
+  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
+    twice_closed
 
 end Knowledge.Linking
 end NoStepIndex

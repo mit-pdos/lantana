@@ -22,13 +22,11 @@ they run in turn, from `E` to `E'` and back to `E` (`known_down_run`). -/
 namespace NoStepIndex
 namespace Formula.UpdateLimit
 open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
-
-universe u v
+open Ordinals (Ordinal)
 
 section Theory
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
-  {L : Level S A B GF r}
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  [InvIn GF (Form S A)] {r : Ordinal.{0}} {L : Level S A B GF r}
 
 /-! ## Elimination at a generated knowledge -/
 
@@ -84,7 +82,7 @@ end Theory
 
 section Alone
 open UpdateWorld
-variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF 0}
+variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF (0 : Ordinal.{0})}
 
 example :
     ¬ ∀ G, (theory L).Generated G →

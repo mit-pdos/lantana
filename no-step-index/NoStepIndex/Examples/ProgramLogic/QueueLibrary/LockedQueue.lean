@@ -24,31 +24,30 @@ open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open QueueLibrary.Programs (put take listVal listVal_nil listVal_cons)
 open QueueLibrary.Lock (gwp_acquire gwp_release)
+open Ordinals (Ordinal)
 
-universe u
-
-variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
 
 /-! ## The content -/
 
 /-- The content of a queue whose elements satisfy `T`, while its lock is free: the resource of the
 queue's lock. -/
-abbrev content (T : Val → IProp I B GF) (c : Loc) : IProp I B GF :=
+abbrev content (T : Val → iProp B GF) (c : Loc) : iProp B GF :=
   iprop(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t)
 
 /-- The postcondition of `take`: the queue was empty, or an element `t` comes out with `T t`. -/
-abbrev takePost (T : Val → IProp I B GF) (v : Val) : IProp I B GF :=
+abbrev takePost (T : Val → iProp B GF) (v : Val) : iProp B GF :=
   iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ T t)
 
 /-! ## The operations, from an accessor of the lock -/
 
 section Ops
 
-variable {β : Bound I} {E N : NSet Name} {d : Label I B GF U → IProp I B GF}
-  {J : CallSpec (IProp I B GF) Exp Val} {R : IProp I B GF} [Persistent R]
-  {T : Val → IProp I B GF} {l c : Loc} {r g : Conf (IProp I B GF) Exp Val → IProp I B GF}
-  {Φ : Val → IProp I B GF}
+variable {β : Bound Ordinal.{0}} {E N : NSet Name} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Exp Val} {R : iProp B GF} [Persistent R]
+  {T : Val → iProp B GF} {l c : Loc} {r g : Conf B GF Exp Val → iProp B GF}
+  {Φ : Val → iProp B GF}
 
 /-- `put` from an accessor of the lock: acquire, push the element `t` with `T t` onto the list in
 the cell, release. -/

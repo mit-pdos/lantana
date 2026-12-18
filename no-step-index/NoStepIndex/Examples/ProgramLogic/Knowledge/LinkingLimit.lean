@@ -27,15 +27,14 @@ open Iris.HeapLang (Exp Val State)
 open HeapLangNotation Ordinals
 
 /-- The propositions: the tower at the ordinal ranks, with native labels only. -/
-abbrev WProp : Type 1 := IProp Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF)
+abbrev WProp : Type 1 := iProp (HeapBase Unit) (Over NativeOnly RegF)
 
 /-- The call `(λ _, #()) #()`. -/
 abbrev call : Exp := hl(v(λ _, #()) #())
 
 /-- The claims, at the full mask: `true` is the call, with the postcondition "the result is
 `#()`, or `false` is known"; `false` is the value `#()` with a false postcondition. -/
-abbrev family :
-    Claims Ordinal.{0} (HeapBase Unit) (Over NativeOnly RegF) NativeOnly Exp Val Bool where
+abbrev family : Claims (HeapBase Unit) (Over NativeOnly RegF) NativeOnly Exp Val Bool where
   dec _ := dec nativeOnlyInterp
   mask _ := NSet.univ
   expr c := if c then call else hl(#())
@@ -56,7 +55,8 @@ theorem known_call : ⊢ known true := by
   rfl
 
 theorem not_known_unit : ¬(⊢ known false) := fun h =>
-  (pwp_adequacy_nativeOnly (h.trans (Claims.known_plain (A := family) (c := false)))).result
+  (pwp_adequacy_heap (σ := default)
+    (h.trans (Claims.known_plain (A := family) (c := false)))).result
     (v := hl_val(#())) (es' := []) .refl
 
 /-- The licence of what is known is closed. -/

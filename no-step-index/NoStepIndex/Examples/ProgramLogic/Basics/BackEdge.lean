@@ -22,15 +22,14 @@ namespace Basics.BackEdge
 open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
+open Ordinals (Ordinal)
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {J : CallSpec (IProp I B GF) Expr Val}
-  {E : NSet Name} {Φ : Val → IProp I B GF}
+  [ProgramG B GF State Val]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Expr Val} {E : NSet Name} {Φ : Val → iProp B GF}
 
 /-- The loop satisfies every postcondition: its head is the candidate of the coinduction
 (`pwp_pcoind`), reached from the return of `e₀` with no step between (`gwp_bind_guarded`). -/
