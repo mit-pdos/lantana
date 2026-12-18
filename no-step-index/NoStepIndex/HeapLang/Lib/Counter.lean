@@ -70,7 +70,7 @@ variable {S : Sig}
 /-- The body of the invariant of the counter: the cell `l` holds `n`, tracked by `A n`, a
 proposition of the base (of the rank `0`). -/
 abbrev counterInv (A : Nat → S.iProp) [∀ n, HasRank (A n) Rank.zero] (l : Loc) : S.Code :=
-  code(∃ n : Nat, A n ∗ l ↦ hl_val(#(n : Int)))
+  code(∃ n : Nat, A n ∗ l ↦ hl_val(#n))
 
 variable (N : Namespace) {A : Nat → S.iProp} [∀ n, HasRank (A n) Rank.zero]
 
@@ -112,7 +112,7 @@ private theorem incr_spec (P Q : S.iProp) (l : Loc)
 private theorem read_spec (P : S.iProp) (Ψ : Nat → S.iProp) (l : Loc)
     (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A c ∗ Ψ c)) :
     {{ inv N (counterInv A l) ∧ P }} hl(v(&read) #l)
-    {{ (c : Nat), RET hl_val(#(c : Int)); Ψ c }} := by
+    {{ (c : Nat), RET hl_val(#c); Ψ c }} := by
   wp_start
   iintro %Φ ⟨#Hinv, HP⟩ HΦ
   wp_rec
@@ -183,7 +183,7 @@ theorem incr_mono_spec (l : Loc) (n : Nat) :
 /-- Reading a monotone counter at least at `j` gives a number `i ≥ j`, at which it is. -/
 theorem read_mono_spec (l : Loc) (j : Nat) :
     {{ mcounter (S := S) N l j }} hl(v(&read) #l)
-    {{ (i : Nat), RET hl_val(#(i : Int)); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
+    {{ (i : Nat), RET hl_val(#i); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
   have hupd (c : Nat) : mcounterAuth γ c ∗ mcounterFrag γ j ⊢
@@ -300,7 +300,7 @@ theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
 /-- Reading through a fraction gives a number at least its contribution. -/
 theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(v(&read) #l)
-    {{ (c : Nat), RET hl_val(#(c : Int)); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
+    {{ (c : Nat), RET hl_val(#c); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
   have hupd (c : Nat) : ccounterAuth γ c ∗ ccounter γ q n ⊢
@@ -321,7 +321,7 @@ theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
 /-- Reading through the whole fraction gives its contribution. -/
 theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
     {{ ccounterCtx (S := S) N γ l ∗ ccounter γ 1 n }} hl(v(&read) #l)
-    {{ RET hl_val(#(n : Int)); ccounter γ 1 n }} := by
+    {{ RET hl_val(#n); ccounter γ 1 n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
   have hupd (c : Nat) : ccounterAuth γ c ∗ ccounter γ 1 n ⊢

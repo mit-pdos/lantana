@@ -90,7 +90,7 @@ abbrev ticket (x : Nat) : TicketR := ◯ (none, .valid {x})
 ticket), which protects `R`: the authority over the tickets below `n`, and either the right to
 enter with `R`, or the ticket served. -/
 abbrev lockInv (γ : GName) (lo ln : Loc) (R : S.Code) : S.Code :=
-  code(∃ o n : Nat, lo ↦ hl_val(#(o : Int)) ∗ ln ↦ hl_val(#(n : Int)) ∗ own γ (auth n) ∗
+  code(∃ o n : Nat, lo ↦ hl_val(#o) ∗ ln ↦ hl_val(#n) ∗ own γ (auth n) ∗
     (own γ owner ∗ R ∨ own γ (ticket o)))
 
 /-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its two cells. -/
@@ -189,7 +189,7 @@ theorem newlock_spec :
 /-- Waiting with the ticket `x` gives the token and the meaning of `R`, once `x` is served. -/
 theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R ∗ issued γ x }} hl(v(&waitLoop) #(x : Int) v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R ∗ issued γ x }} hl(v(&waitLoop) #x v(&lk)) @ G ; ⊤
     {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock issued locked

@@ -44,7 +44,7 @@ variable {S : Sig} [Component (GenMap MonoNat) S.Base]
 /-- The client reads at least `2`, at every knowledge. -/
 theorem counterClient_spec :
     {{ emp }} counterClient
-    {{ v, RET v; ⌜∃ n : Nat, v = hl_val(#(n : Int)) ∧ 2 ≤ n⌝ }} := by
+    {{ v, RET v; ⌜∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n⌝ }} := by
   wp_start
   iintro %Φ - HΦ
   unfold counterClient
@@ -73,7 +73,7 @@ abbrev counterSig : Sig := heapSig (ExtRes := GenMap MonoNat)
 
 /-- The client is safe from every state and reads at least `2`. -/
 theorem counterClient_adequate (σ : State) :
-    Adequate counterClient σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int)) ∧ 2 ≤ n) :=
+    Adequate counterClient σ (fun v => ∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n) :=
   Sig.triple_adequacy (S := counterSig) counterClient_spec σ
 
 end Examples.CounterClient
