@@ -17,7 +17,8 @@ a call specification preserve the families that fit. At the empty hypothesis `pw
 fixed point of its step and so fits (`fits_pwp`); at another hypothesis its closure quantifies
 over intermediate postconditions, which need not fit. Rank inference (`HasRank`) gives a weakest
 precondition the maximum of the rank of its domain, of the program parameters (`ProgramRank`) and of
-its postcondition. -/
+its postcondition. This is `ProgramLogic/WeakestPre/` in the tower; it has a directory of its own
+because the program logic keeps one foundation per directory. -/
 
 @[expose] public section
 

@@ -4,11 +4,12 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # Total correctness
 
-`twp S d E e Φ`, the least fixed point of the step functional `wpPre S d` in the lattice of families
-(`Lattice.lfp`): the weakest precondition for total correctness, proved by Knaster–Tarski induction
-(`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and consequence,
-and is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). Its
-adequacy is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
+The weakest precondition `pwp`, a greatest fixed point, proves safety; `twp` proves termination
+too. `twp S d E e Φ`, the least fixed point of the step functional `wpPre S d` in the lattice of
+families (`Lattice.lfp`): the weakest precondition for total correctness, proved by Knaster–Tarski
+induction (`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and
+consequence, and is a weakest precondition against every call specification at all hypotheses
+(`twp_gwp`). Its adequacy is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
 
 @[expose] public section
 

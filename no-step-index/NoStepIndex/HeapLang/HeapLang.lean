@@ -17,6 +17,7 @@ public import NoStepIndex.HeapLang.Tactics
 
 The weakest preconditions of `ProgramLogic/WeakestPre/` at Iris-Lean's HeapLang, whose syntax,
 semantics, evaluation contexts and `PureExec`/`Atomic` instances are reused as they are, over any
-`PROP` with a registry and the heap interface `HeapG PROP Loc (Option Val)`. This file imports the
-parts: the state interpretation, the heap laws, evaluation contexts by instance search, total
-correctness and the tactics. -/
+`PROP` with a registry and the heap interface `HeapG PROP Loc (Option Val)`. This file is the one
+import of the examples: it imports the parts, the state interpretation, the heap laws, evaluation
+contexts by instance search, total correctness and the tactics. Adequacy
+(`HeapLang/Adequacy.lean`) is stated at the tower, so it is imported apart. -/

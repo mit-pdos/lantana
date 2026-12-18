@@ -39,7 +39,8 @@ section noHyp
 
 variable {PROP : Type _} [BI PROP] {Nm Expr Val : Type _}
 
-/-- The empty coinduction hypothesis: no configuration is assumed. -/
+/-- The empty coinduction hypothesis: no configuration is assumed. An `abbrev` rather than
+`Lattice.bot`, so that the proof mode sees `False`. -/
 abbrev noHyp : Conf PROP Nm Expr Val → PROP := fun _ => iprop(False)
 
 theorem noHyp_eq_bot : (noHyp : Conf PROP Nm Expr Val → PROP) = Lattice.bot :=

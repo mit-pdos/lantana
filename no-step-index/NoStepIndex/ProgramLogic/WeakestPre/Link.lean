@@ -5,14 +5,16 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 
 /-! # Linking with a hidden library
 
-A client verified over the names `S` against `J' ∪ J` does not see the library that implements
-`J'`: neither its persistent handles `R` nor its invariants, named in `T`. Linking gives the
-program over `S ∪ T` against `J`, every mask enlarged by `T` (`CallSpec.pwp_link`), when each
-call of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
-precondition that still has `J'`, as in `CallSpec.pwp_close`. The proof is simulation along
-`linkMap T R`: the handles, at the masks that contain `T`, closed upward in the mask. The calls of
-`J` must keep `R` and `T` for the weakest preconditions they mention (`CallSpec.Frames`), as every
-specification that mentions none does. See `docs/two-foundations.md` §3. -/
+Linking is the closing of a call specification (`ProgramLogic/WeakestPre/Call.lean`) under a frame
+of handles and at larger masks; `CallSpec.pwp_close` is its case with no frame. A client verified
+over the names `S` against `J' ∪ J` does not see the library that implements `J'`: neither its
+persistent handles `R` nor its invariants, named in `T`. Linking gives the program over `S ∪ T`
+against `J`, every mask enlarged by `T` (`CallSpec.pwp_link`), when each call of `J'` at a mask that
+contains `T`, with `R`, takes one step against `J` into the weakest precondition that still has
+`J'`. The proof is simulation along `linkMap T R`: the handles, at the masks that contain `T`,
+closed upward in the mask. The calls of `J` must keep `R` and `T` for the weakest preconditions they
+mention (`CallSpec.Frames`), as every specification that mentions none does. See
+`docs/two-foundations.md` §3. -/
 
 @[expose] public section
 

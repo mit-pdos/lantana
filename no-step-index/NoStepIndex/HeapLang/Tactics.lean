@@ -9,7 +9,9 @@ Tactics of the proof mode, for `pwp`, `gwp` and `twp` goals alike: `hl_pure` tak
 step and normalises the expression with `hl_norm` (lemmas in `HeapLangSimp`), `hl_pures` repeats
 it, `hl_rec` β-reduces a call of a named function, `hl_bind` focuses on the next redex and
 `hl_value` finishes at a value. A `pwp` goal stays one; a `gwp` goal keeps its hypotheses, and
-after a step its guarded hypothesis is usable at once. -/
+after a step its guarded hypothesis is usable at once. The substitution lemmas are those of
+Iris-Lean's simp set in `Iris/HeapLang/ProofMode.lean`, which is not imported because it loads
+Iris-Lean's step-indexed weakest precondition. -/
 
 @[expose] public section
 
