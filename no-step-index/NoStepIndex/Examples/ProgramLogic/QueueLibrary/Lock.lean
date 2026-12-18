@@ -59,28 +59,21 @@ variable {β : Bound Ordinal.{0}} {E N : NSet Name} {d : Label Ordinal.{0} B GF 
 
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call returns `#()` with `P`. While the lock is taken, the call spins,
-by the coinduction of the weakest precondition (`gwp_cofix_map`). -/
+by the coinduction of the weakest precondition (`wp_cofix`). -/
 theorem gwp_acquire (h : Access β d N l P R) (hNE : N ⊆ E) :
     iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp β d J r g E hl(v(&acquire) #l) Φ := by
-  refine gwp_cofix_map (α := Unit) (P := fun _ => iprop(R ∗ (P -∗ Φ hl_val(#()))))
-    (E := fun _ => E) (e := fun _ => hl(v(&acquire) #l)) (Φ := fun _ => Φ)
-    (fun g' _ hg _ => ?_) ()
-  change iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp β d J r g' E hl(v(&acquire) #l) Φ
   iintro ⟨#HR, HΦ⟩
+  wp_cofix as IH
   wp_rec
   wp_bind
   imod h.acc hNE $$ HR with ⟨(Hl | ⟨Hl, HP⟩), Hclose⟩
-  · iapply gwp_xchg $$ Hl
-    iintro Hl
+  · wp_xchg
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
     wp_pure
-    iapply gwp_base
-    iapply hg ()
-    iframe HR HΦ
-  · iapply gwp_xchg $$ Hl
-    iintro Hl
+    iapply IH $$ HΦ
+  · wp_xchg
     imod Hclose $$ [Hl]
     · ileft; iexact Hl
     imodintro
@@ -95,8 +88,7 @@ theorem gwp_release (h : Access β d N l P R) (hNE : N ⊆ E) :
   wp_rec
   imod h.acc hNE $$ HR with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
   all_goals
-    iapply gwp_store $$ Hl
-    iintro Hl
+    wp_store
     imod Hclose $$ [Hl HP]
     · iright; iframe
     imodintro

@@ -47,7 +47,8 @@ class IntoCofix {U : outParam (Type 1 → Type 1)} [IU : InvIn GF U]
     ∀ a, P a -∗ @gwpConf B _ GF _ U IU Expr State Obs Val Λ PG β d J r' g' a
 
 variable {U : Type 1 → Type 1} [InvIn GF U]
-variable {Expr : Type _} {State : Type _} {Obs : Type _} {Val : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
+variable {Expr : Type _} {State : Type _} {Obs : Type _} {Val : Type _}
+  [Language Expr State Obs Val] [ProgramG B GF State Val]
   {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Expr Val} {r g : Conf B GF Expr Val → iProp B GF}
   {P : Conf B GF Expr Val → iProp B GF}

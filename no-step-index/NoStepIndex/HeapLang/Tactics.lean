@@ -216,18 +216,24 @@ def asVal? (e : Expr) : MetaM (Option Expr) := do
 
 /-- Whether a masked update `F` of `G` is eliminated at the goal `G` (an instance of `ElimModal`
 whose side condition is solved), as Iris-Lean's `iWpValueHead` asks. -/
-def elimsFUpd {u : Level} {prop : Q(Type u)} (bi : Q(BI $prop)) (F G : Q($prop)) : ProofModeM Bool := do
+def elimsFUpd {u : Level} {prop : Q(Type u)} (bi : Q(BI $prop)) (F G : Q($prop)) :
+    ProofModeM Bool := do
   let c ← mkFreshExprMVarQ q(Prop)
   let p' ← mkFreshExprMVarQ q(Bool)
   let A' ← mkFreshExprMVarQ q($prop)
   let Q' ← mkFreshExprMVarQ q($prop)
-  let .some _ ← trySynthInstance q(ElimModal $c false .out $p' $F $A' $G $Q') | return false
-  return (← observing? (iSolveSidecondition c)).isSome
+  let s ← saveState
+  let ok := (← observing? do
+    let some _ ← ProofModeM.trySynthInstanceQ q(ElimModal $c false .out $p' $F $A' $G $Q')
+      | throwError "no instance"
+    iSolveSidecondition c).isSome
+  restoreState s
+  return ok
 
 /-- Iris-Lean's `iWpValueHead`: at a value `v`, the goal `Φ v` if it eliminates the masked update
 `fupd β d E E (Φ v)`, and that update otherwise. -/
-def valueHead? {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps : Q($prop)} (hyps : Hyps bi ehyps)
-    (wp : Wp) : ProofModeM (Option Expr) := do
+def valueHead? {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps : Q($prop)}
+    (hyps : Hyps bi ehyps) (wp : Wp) : ProofModeM (Option Expr) := do
   let some v ← asVal? wp.e | return none
   let t ← TacApp.new (if wp.total then ``tac_twp_value else ``tac_gwp_value)
   t.set `v v
@@ -245,8 +251,8 @@ def valueHead? {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps : Q($pro
 
 /-- Iris-Lean's `iWpFinish`: the goal `Δ ⊢ wp` with its expression simplified, and at a value
 its postcondition (`valueHead?`). -/
-def wpFinish {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps : Q($prop)} (hyps : Hyps bi ehyps)
-    (wp : Wp) : ProofModeM Expr := do
+def wpFinish {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps : Q($prop)}
+    (hyps : Hyps bi ehyps) (wp : Wp) : ProofModeM Expr := do
   let (e', heq?) ← simpExp (← instantiateMVars wp.e)
   let wp' := wp.withExp e'
   let pf ← match ← valueHead? hyps wp' with
@@ -498,7 +504,8 @@ def runTacticHeap (tacName : Lean.Name) (k : MVarId → WpGoal → ProofModeM Un
   runTacticWp tacName k
 
 /-- The redex at which `pat` gives the arguments of the lemma, with its evaluation context. -/
-def findRedex (wp : Wp) (what : MessageData) (pat : Expr → MetaM (Option (List (Lean.Name × Expr)))) :
+def findRedex (wp : Wp) (what : MessageData)
+    (pat : Expr → MetaM (Option (List (Lean.Name × Expr)))) :
     ProofModeM (List (Lean.Name × Expr) × Expr) := do
   let some { result, K, .. } ← Iris.HeapLang.findECtx wp.e fun _ e₁ => do
       let some args ← pat e₁ | failure

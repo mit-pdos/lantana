@@ -138,20 +138,17 @@ theorem counter_step {E : NSet Name}
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep
-    iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1))
-      purePrimStep_beta
-    wp_bind
-    imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
-    iapply gwp_load $$ Hl
-    iintro Hl
+    iapply wpPre_pure_step (e₂ := hl(#l ← !#l + #1)) purePrimStep_beta
+    wp_bind (!_)
+    iinv HI with ⟨%n, Hl⟩ Hclose
+    wp_load
     imod Hclose $$ [Hl]
     · iexists n
       iexact Hl
     imodintro
     wp_pures
-    imod invP_acc hE $$ HI with ⟨⟨%m, Hl⟩, Hclose⟩
-    iapply gwp_store $$ Hl
-    iintro Hl
+    iinv HI with ⟨%m, Hl⟩ Hclose
+    wp_store
     imod Hclose $$ [Hl]
     · iexists n + 1
       rw [Int.natCast_add, Int.natCast_one]
@@ -160,11 +157,9 @@ theorem counter_step {E : NSet Name}
     iexact HQ
   · subst he
     iapply wpPre_wpStep
-    iapply wpPre_pure_step (e₂ := hl(!#l))
-      purePrimStep_beta
-    imod invP_acc hE $$ HI with ⟨⟨%n, Hl⟩, Hclose⟩
-    iapply gwp_load $$ Hl
-    iintro Hl
+    iapply wpPre_pure_step (e₂ := hl(!#l)) purePrimStep_beta
+    iinv HI with ⟨%n, Hl⟩ Hclose
+    wp_load
     imod Hclose $$ [Hl]
     · iexists n
       iexact Hl
@@ -183,9 +178,7 @@ theorem main_closed :
     ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   unfold main
-  wp_bind
-  iapply gwp_alloc
-  iintro %l Hl
+  wp_alloc l with Hl
   wp_pures
   imod invP_alloc (P := counterBody l) libNames_infinite $$ [Hl] with #HI
   · iexists 0
