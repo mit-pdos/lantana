@@ -64,7 +64,6 @@ theorem factorial_known (l : Loc) (n : Nat) :
     inv factN (factCell l) ⊢ known(factClaim (S := S) (fact l) n) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
   iintro #Hinv
-  wp_expr_simp
   cases n with
   | zero =>
     wp_pures
@@ -157,7 +156,6 @@ theorem exchange_known (l : Loc) :
     inv taskN (taskCell (S := S) l) ⊢ known(runs (S := S) (exchange l)) := by
   refine Sig.known_cofix_pure_step fun G _ hself => ?_
   iintro #H
-  wp_expr_simp
   wp_bind
   iinv H with ⟨%f, Hl, #Hf⟩ Hclose
   wp_xchg

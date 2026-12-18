@@ -25,7 +25,7 @@ the context and leaves `Q` beside the rest (`tac_gwp_atomic`, `tac_twp_atomic`).
 `tac_gwp_bind`, `tac_gwp_bind_guarded`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`,
 `tac_gwp_atomic`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `gwp_fork_guarded`, `tac_twp_bind`,
 `tac_twp_pure`, `tac_twp_value`, `tac_twp_atomic`, `tac_twp_alloc`, `tac_twp_cmpXchg`,
-`pureExec_binop` -/
+`tac_pure_step`, `pureExec_binop` -/
 
 @[expose] public section
 
@@ -170,6 +170,14 @@ instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
     obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.1 h
     have := (HeapLang.instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
     simpa [hv'] using this
+
+/-- A pure step of one step at the evaluation context `K`, at its reduct written as `e'`: the lemma
+of the tactic `pure_step`, whose `e'` is the reduct simplified. -/
+theorem tac_pure_step (K : List ECtxItem) {e₁ e₂ e' : Exp} {φ : Prop} (hp : PureExec φ 1 e₁ e₂)
+    (hφ : φ) (heq : fill K e₂ = e') : fill K e₁ -ᵖ-> e' := by
+  subst heq
+  haveI := EctxLanguage.instContextFill (Expr := Exp) K
+  exact PureExec.one_step (hp := Language.pureExec_fill (fill (Expr := Exp) K) hp) hφ
 
 /-- The first step of a call `f v₁ v₂` of a function of two arguments is the β-step of `f v₁`, at
 the evaluation context of the second argument. -/

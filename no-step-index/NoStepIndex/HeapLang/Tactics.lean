@@ -33,8 +33,8 @@ The tactics differ from Iris-Lean's of the same names in:
 * `wp_alloc` refuses an allocation of another count than one by its name (there is no law of
   `allocN` at another count), where Iris-Lean's finds no redex.
 * `wp_value` is Iris-Lean's `wp_value_head`.
-* `wp_fork` is the law of `fork e` with the thread at the hypotheses `g g`; Iris-Lean has no such
-  tactic.
+* `wp_fork` is the law of `fork e` with the thread at the hypotheses `g g`, and `pure_step` the
+  first step of the program of a claim; Iris-Lean has neither.
 * Iris-Lean's wp_smart_apply has no counterpart.
 * `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`) is the coinduction that replaces `iloeb`.
 
@@ -47,7 +47,9 @@ The tactics differ from Iris-Lean's of the same names in:
 * `wp_alloc l with H`, `wp_load`, `wp_store`, `wp_xchg`, `wp_faa`, `wp_free`, `wp_cmpxchg_suc`,
   `wp_cmpxchg_fail`, `wp_cmpxchg with h₁ h₂`: the heap, with the points-to of the location found
   in the spatial context.
-* `wp_apply t`, `wp_fork`: a rule or specification applied at its subexpression. -/
+* `wp_apply t`, `wp_fork`: a rule or specification applied at its subexpression.
+* `pure_step`: the pure step `e -ᵖ-> e'` of the program of a claim, at its reduct in the form that
+  `wp_pure` leaves. -/
 
 @[expose] public section
 
@@ -480,6 +482,42 @@ elab "wp_rec" : tactic =>
   runTacticWp `wp_rec fun mvar w => do
     mvar.assign (← wpPure w false recStep)
 
+/-- The pure step of `e` that `wp_rec` or `wp_pure` takes, at the first redex from the outside
+that has one, if it is one step: the proof of `e -ᵖ-> e'`, its side condition solved, at the reduct
+`e'` in the form that `wp_pure` leaves (`fill K e₂` simplified by `wp_expr_simp`). -/
+def pureStep (e : Q(Exp)) : ProofModeM ((e' : Q(Exp)) × Q(Language.PurePrimStep $e $e')) := do
+  let some { result := (φ, n, e₂, inst), K, e' := e₁, .. } ←
+      Iris.HeapLang.findECtx (α := Q(Prop) × Q(Nat) × Q(Exp) × Expr) e fun _ e₁ => do
+        let ⟨φ, n, e₂, inst⟩ ← recStep e₁ <|> findAnyPureExec e₁
+        return (φ, n, e₂, inst)
+    | throwIPMError "no pure step in {e}"
+  let ~q(1) := n | throwIPMError "the reduction of {e₁} is not one step"
+  have inst : Q(PureExec $φ 1 $e₁ $e₂) := inst
+  let hφ ← iSolveSidecondition φ
+  let ⟨inner, _⟩ ← Iris.HeapLang.fillQ K e₂
+  let ⟨e', heq⟩ := (← simpExp inner).getD ⟨inner, q(rfl)⟩
+  have heq : Q(fill $K $e₂ = $e') := heq
+  return ⟨e', q(tac_pure_step $K $inst $hφ $heq)⟩
+
+/-- Close a goal `e -ᵖ-> e'` whose reduct `e'` is to be found, the first step of the program of a
+claim (`Sig.known_intro_pure_step`): the step that `wp_rec` or `wp_pure` takes at the first redex
+of `e` that has one, from the outside, if it is one step (the β-step of a call whose function
+unfolds to a recursive one, kept folded in the body, or an instance of `PureExec`), its side
+condition solved, with the reduct in the form that `wp_pure` leaves, so that the goal of the
+weakest precondition of the reduct needs no `wp_expr_simp`. Iris-Lean has no such tactic. -/
+elab "pure_step" : tactic => do
+  let goal ← getMainGoal
+  goal.withContext do
+    have tgt : Q(Prop) := (← instantiateMVars (← goal.getType)).consumeMData
+    let ~q(@Language.PurePrimStep Exp Val Iris.HeapLang.State _ _ $e $e₂) := tgt
+      | throwError "pure_step: the goal is not a pure step of HeapLang{indentExpr tgt}"
+    let (⟨e', pf⟩, { goals }) ← ((pureStep e).run { tacName := `pure_step }).run {}
+    unless goals.isEmpty do throwError "pure_step: the step of{indentExpr e}\nleaves goals"
+    unless ← isDefEq e₂ e' do
+      throwError "pure_step: the step of{indentExpr e}\nis to{indentExpr e'}\nnot to{indentExpr e₂}"
+    goal.assign pf
+    replaceMainGoal []
+
 /-- The step of a conditional. This macro and those down to `wp_match` are Iris-Lean's, with the
 hypotheses of `wp_pure e`. -/
 macro "wp_if" : tactic => `(tactic| wp_pure (if _ then _ else _))
@@ -515,7 +553,8 @@ macro "wp_match" : tactic => `(tactic| (wp_case; wp_closure; wp_pure (_ _)))
 /-! ## Applying a rule -/
 
 /-- The side conditions of a rule that `wp_apply` postpones until the rule is applied: its
-instance arguments, and its arguments given by a tactic (`(h : φ := by tac)`), with the tactic. -/
+instance arguments, those that the elaborator of the term left pending and those of the binders of
+its statement, and its arguments given by a tactic (`(h : φ := by tac)`), with the tactic. -/
 structure SideConditions where
   /-- The instance arguments. -/
   insts : Array MVarId := #[]
@@ -555,9 +594,12 @@ def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
   let mut side : SideConditions := {}
   for m in (← getThe Term.State).pendingMVars do
     unless pending.contains m do
-      if let some { kind := .tactic code ctx kind .., .. } ← Term.getSyntheticMVarDecl? m then
+      match ← Term.getSyntheticMVarDecl? m with
+      | some { kind := .tactic code ctx kind .., .. } =>
         side := { side with tactics := side.tactics.push (m, code, ctx, kind) }
-  let postponed := side.tactics.map (·.1)
+      | some { kind := .typeClass .., .. } => side := { side with insts := side.insts.push m }
+      | _ => pure ()
+  let postponed := side.tactics.map (·.1) ++ side.insts
   modifyThe Term.State fun s =>
     { s with pendingMVars := s.pendingMVars.filter (!postponed.contains ·) }
   let (args, binders, _) ← forallMetaTelescope (← instantiateMVars (← inferType val))

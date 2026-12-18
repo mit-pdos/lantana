@@ -111,6 +111,13 @@ error: wp_pure: failed to solve side condition (HeapLang.BinOp.plus.eval v hl_va
 example (v : Val) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(v(&v) + #1) Φ := by
   wp_pure +!failOnUnsolved
 
+-- `pure_step` at a value.
+/-- error: pure_step: no pure step in hl(#1) -/
+#guard_msgs in
+example : Iris.ProgramLogic.Language.PurePrimStep hl(#1 + #1) hl(#2) ∧
+    Iris.ProgramLogic.Language.PurePrimStep hl(#1) hl(#1) :=
+  ⟨by pure_step, by pure_step⟩
+
 section Inv
 
 variable [NativeLabel U] {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} [ReadsNative D]
