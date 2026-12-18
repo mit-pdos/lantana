@@ -149,7 +149,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   iintro %Φ #Hlock HΦ
   wp_cofix as IH
   wp_rec
-  wp_apply tryAcquire_spec γ lk R $$ Hlock with %b Hb
+  wp_apply tryAcquire_spec $$ Hlock with %b Hb
   cases b
   · wp_pure
     iapply IH $$ HΦ
