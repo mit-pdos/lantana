@@ -46,7 +46,9 @@ end Above
 section Exact
 
 /-- The mask map of the rank `r` whose codes are the sets of names, each read as its part below
-`Rank.succ r`. -/
+`Rank.succ r`. It is no lifted map (`MaskMap.lift`), which reads a code at a higher rank as the
+lower rank reads it: at each rank it reads a code as its part below that rank, so one type of
+codes names the masks of every rank. -/
 abbrev project (r : I) : MaskMap r (NSet (IName I)) :=
   ⟨fun E a => E a ∧ below (Rank.succ r) a, fun _ _ ha => ha.2⟩
 

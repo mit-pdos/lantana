@@ -111,13 +111,13 @@ abbrev taskInterp : (s : Nat) → LabelAt B CellGF (WithNative CellU) s → WPro
   worldInterp (cells r).isTask
 
 /-- Two routes: the body of the cell `l` at what is known is the interpretation of the label
-`.inr l` of rank `r`, and it fits at `Rank.succ r` (`two_routes`), where the native labels store
-what fits (`storable_of_fits`). -/
+`.inr l` of rank `r`, and it fits at `Rank.succ r` (`storable_and_fits_known`), where the native
+labels store what fits (`storable_of_fits`). -/
 theorem both_routes (l : Loc) :
     Storable (taskInterp (B := B) r) r (Layout.body (cells r).isTask l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).isTask l) :=
-  two_routes (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) worldInterp (.inr l)
-    (fun G => Layout.body G l) (fun _ h => (tasks_atRank r).fits_valid h) (fun _ _ => rfl)
+  storable_and_fits_known (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) worldInterp
+    (.inr l) (fun G => Layout.body G l) (fun _ h => (tasks_atRank r).fits_valid h) (fun _ _ => rfl)
     fun _ h => Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
 
 /-- The package of a client: a private proposition `P` next to the task `t`. -/

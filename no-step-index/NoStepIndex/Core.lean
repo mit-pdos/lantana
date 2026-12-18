@@ -82,7 +82,7 @@ public import NoStepIndex.Model.Formula.Above
 -- The calls, the library of the claims about programs: its validity and rules, the calls alone as
 -- a family of claims, replacement at the calls, the import of the call claims of a lower level
 public import NoStepIndex.ProgramLogic.Formula.Calls
-public import NoStepIndex.ProgramLogic.Formula.CallsView
+public import NoStepIndex.ProgramLogic.Formula.CallsAlone
 public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
 -- The libraries on the theory, which no theorem of the model or of the program logic rests on:

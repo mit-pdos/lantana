@@ -62,6 +62,19 @@ instance : Union (CallSpec PROP Nm Expr Val) :=
       not_value W E e Q := or_elim (J.not_value W E e Q) (J'.not_value W E e Q)
       mask_mono W E E' e Q hE := or_mono (J.mask_mono W E E' e Q hE) (J'.mask_mono W E E' e Q hE) }⟩
 
+section spec
+
+variable {J J' : CallSpec PROP Nm Expr Val} {W : Conf PROP Nm Expr Val → PROP} {E : NSet Nm}
+  {e : Expr} {Q : Val → PROP}
+
+theorem empty_spec : (∅ : CallSpec PROP Nm Expr Val).spec W E e Q = iprop(False) :=
+  rfl
+
+theorem union_spec : (J ∪ J').spec W E e Q = iprop(J.spec W E e Q ∨ J'.spec W E e Q) :=
+  rfl
+
+end spec
+
 /-- The order on call specifications: `J ≤ J'` when every call of `J` is one of `J'`. -/
 instance : LE (CallSpec PROP Nm Expr Val) :=
   ⟨fun J J' => ∀ W E e Q, J.spec W E e Q ⊢ J'.spec W E e Q⟩

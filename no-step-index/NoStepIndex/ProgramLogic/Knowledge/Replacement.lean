@@ -5,11 +5,13 @@ public import NoStepIndex.Model.Knowledge.Polarity
 
 /-! # Replacement at a family of claims
 
-A predicate of the knowledge that moves along a polarity (`Moves`,
-`Model/Knowledge/Polarity.lean`) is withdrawn from what is known to the plain weakest
-preconditions at what is known, or deposited back, at any family of claims against any ambient
-call specification, given a bridge at the claims of one sign
-(`ProgramLogic/Knowledge/Positions.lean`), the bridge also under a persistent context
+Withdraw and deposit at any family of claims, against any ambient call specification: a predicate
+of the knowledge that moves along a polarity (`Model/Knowledge/Polarity.lean`) goes from what is
+known to the plain weakest preconditions at what is known (`Claims.withdraw`), and back
+(`Claims.deposit`). A known claim gives its plain weakest precondition (`Claims.known_plain`), so
+withdraw is free at the positive claims and deposit at the negative ones; at the others they ask a
+bridge back to the known claim, which fails in general (`ProgramLogic/Knowledge/Positions.lean`).
+The bridges may be a persistent proposition, and so rest on the persistent hypotheses of a proof
 (`Claims.withdraw_persistent`, `Claims.deposit_persistent`). See `docs/two-foundations.md` §5,
 "Positions and replacement". -/
 
@@ -27,50 +29,49 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
   {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {s : Polarity C} {P : (C → PROP) → PROP}
 
-/-- What is known and the plain weakest preconditions at what is known are related along `s` under
-`□ Q`, given a bridge at every negative claim. So `hP (Claims.rel_withdraw h)` is
-`□ Q ∗ P (A.known S J) ⊢ P (A.plain S J (A.known S J))`. -/
-theorem rel_withdraw {Q : PROP}
-    (h : ∀ c, s.neg c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
-    s.Rel Q (A.known S J) (A.plain S J (A.known S J)) :=
-  ⟨fun _ _ => sep_elim_right.trans known_plain, h⟩
+/-- The plain weakest preconditions at what is known replace what is known along `s` exactly
+where a bridge holds at every negative claim. -/
+theorem replaces_known_plain :
+    s.replaces (A.known S J) (A.plain S J (A.known S J)) ⊣⊢
+      iprop(∀ c, ⌜s.neg c⌝ → A.plain S J (A.known S J) c -∗ A.known S J c) :=
+  ⟨and_elim_r, and_intro
+    (forall_intro fun _ => imp_intro (wand_intro (sep_elim_right.trans known_plain))) .rfl⟩
 
-/-- The plain weakest preconditions at what is known and what is known are related along `s` under
-`□ Q`, given a bridge at every positive claim. -/
-theorem rel_deposit {Q : PROP}
-    (h : ∀ c, s.pos c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
-    s.Rel Q (A.plain S J (A.known S J)) (A.known S J) :=
-  ⟨h, fun _ _ => sep_elim_right.trans known_plain⟩
+/-- What is known replaces the plain weakest preconditions at what is known along `s` exactly
+where a bridge holds at every positive claim. -/
+theorem replaces_plain_known :
+    s.replaces (A.plain S J (A.known S J)) (A.known S J) ⊣⊢
+      iprop(∀ c, ⌜s.pos c⌝ → A.plain S J (A.known S J) c -∗ A.known S J c) :=
+  Polarity.replaces_flip.symm.trans (replaces_known_plain (s := s.flip))
 
-/-- Withdraw under the context `□ Q`: a predicate that moves, at what is known, gives itself at
-the plain weakest preconditions at what is known, given under `□ Q` a bridge at every negative
-claim (`h`). -/
-theorem withdraw_persistent {Q : PROP} (hP : Moves s P)
-    (h : ∀ c, s.neg c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
-    □ Q ∗ P (A.known S J) ⊢ P (A.plain S J (A.known S J)) :=
-  hP (rel_withdraw h)
+/-- Withdraw with the bridges as a persistent proposition: a predicate that moves, at what is
+known, gives itself at the plain weakest preconditions at what is known. -/
+theorem withdraw_persistent (hP : Moves s P) :
+    □ (∀ c, ⌜s.neg c⌝ → A.plain S J (A.known S J) c -∗ A.known S J c) ∗ P (A.known S J) ⊢
+      P (A.plain S J (A.known S J)) :=
+  (sep_mono_left (intuitionistically_mono replaces_known_plain.2)).trans (hP _ _)
 
-/-- Deposit under the context `□ Q`: a predicate that moves, at the plain weakest preconditions at
-what is known, gives itself at what is known, given under `□ Q` a bridge at every positive claim
-(`h`). -/
-theorem deposit_persistent {Q : PROP} (hP : Moves s P)
-    (h : ∀ c, s.pos c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
-    □ Q ∗ P (A.plain S J (A.known S J)) ⊢ P (A.known S J) :=
-  hP (rel_deposit h)
+/-- Deposit with the bridges as a persistent proposition: a predicate that moves, at the plain
+weakest preconditions at what is known, gives itself at what is known. -/
+theorem deposit_persistent (hP : Moves s P) :
+    □ (∀ c, ⌜s.pos c⌝ → A.plain S J (A.known S J) c -∗ A.known S J c) ∗
+        P (A.plain S J (A.known S J)) ⊢
+      P (A.known S J) :=
+  (sep_mono_left (intuitionistically_mono replaces_plain_known.2)).trans (hP _ _)
 
-/-- Withdraw: `Claims.withdraw_persistent` with no context. -/
+/-- Withdraw: `Moves.elim`, with a known claim run at the positive claims (`Claims.known_plain`)
+and a bridge at every negative claim. -/
 theorem withdraw (hP : Moves s P)
     (h : ∀ c, s.neg c → A.plain S J (A.known S J) c ⊢ A.known S J c) :
     P (A.known S J) ⊢ P (A.plain S J (A.known S J)) :=
-  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
-    withdraw_persistent (Q := iprop(emp)) hP fun c hc => sep_elim_right.trans (h c hc)
+  hP.elim (fun _ _ => known_plain) h
 
-/-- Deposit: `Claims.deposit_persistent` with no context. -/
+/-- Deposit: `Moves.elim`, with a bridge at every positive claim and a known claim run at the
+negative claims. -/
 theorem deposit (hP : Moves s P)
     (h : ∀ c, s.pos c → A.plain S J (A.known S J) c ⊢ A.known S J c) :
     P (A.plain S J (A.known S J)) ⊢ P (A.known S J) :=
-  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
-    deposit_persistent (Q := iprop(emp)) hP fun c hc => sep_elim_right.trans (h c hc)
+  hP.elim h fun _ _ => known_plain
 
 theorem positive (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S J) ⊢ P (A.plain S J (A.known S J)) :=

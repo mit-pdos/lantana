@@ -6,30 +6,13 @@ public import NoStepIndex.Model.Formula.Masks
 
 /-! # Stored masked updates: a library of claims
 
-A library of claims over the formula layer; it reaches no language. A stored update is the claim of
-a masked update between two mask codes, with a postcondition: the fragment `updates M`, whose
-operation is the pair of mask codes (`UpdateOp`) and whose one child is the postcondition
-(`storedUpdateClaim`). The mask codes are in the universe of the carrier, which holds the masks of
-a rank (`MaskAt`) when the ranks are in the larger universe. The local claim of a stored update
-whose codes give the children (`Code.storedUpdateClaim E₁ E₂ p`) has a code that means the
-knowledge at its claim (`Code.storedUpdate E₁ E₂ p`). The validity of the stored updates
-(`updatesValidity L masks`) reads the mask codes by the mask map `masks`: a stored update is valid
-at a knowledge `G` when the masked update at the decoder at `G` gives the reading of the
-postcondition at `G`. It does not use its injection, and it preserves fitting at every injection
-(`updatesValidity_preservesFits`). Where it is installed (`Updates T masks`), with the masked
-update of the theory at a knowledge (`Theory.fupdAt`) and the dispatch law
-(`Theory.valid_storedUpdate`), a stored update is known when its masked update holds at every
-generated knowledge (`Theory.storedUpdate_intro`), and a known one runs at what is known, by
-consistency (`Theory.storedUpdate_elim`); a known claim gives the known stored update of its code
-at equal masks (`Theory.storedUpdate_of_known`); a known stored update runs at every generated
-knowledge (`Theory.Generated.storedUpdate_le_valid`). The claim at a generated knowledge does not
-give the masked update there (`Examples/Model/Formula/UpdateLimit.lean`). See
-`docs/two-foundations.md` §5.
-
-## Main statements
-
-`Theory.valid_storedUpdate`, `Theory.storedUpdate_intro`, `Theory.storedUpdate_elim`,
-`Theory.storedUpdate_of_known`, `updatesValidity_preservesFits` -/
+A library of claims over the formula layer, which reaches no language and on which no theorem of
+the core rests. A stored update is the claim of a masked update between two mask codes, with a
+postcondition (the fragment `updates M`). It is valid at a knowledge when that masked update, at
+the decoder of the knowledge and between the masks that a mask map reads, gives the postcondition
+(`updatesValidity`). Where it is installed (`Updates`), a known stored update runs at what is
+known (`Theory.storedUpdate_elim`), and the claim of a generated knowledge need not run there
+(`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 

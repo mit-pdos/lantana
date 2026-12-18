@@ -6,11 +6,13 @@ public import NoStepIndex.Model.Formula.Syntax
 
 A mask map (`MaskMap`) reads the mask codes of a library as sets of names below `Rank.succ r`.
 It is a parameter of the validities that need masks, so two libraries share a map or not, and the
-mask codes do not depend on the rank. The masks of a rank (`MaskAt`, `MaskAt.full`) are mask
-codes read as themselves (`MaskMap.ground`). An import asks that one map read every mask code as a
-larger set than another (`MaskMap.Le`); the map above (`MaskMap.above`) adds to every mask code the
-names of the ranks from `Rank.succ r` to the rank above, so a full mask stays full
-(`MaskMap.above_read_eq`). See `docs/two-foundations.md` §5. -/
+mask codes do not depend on the rank; the libraries whose claims carry masks use it, as the calls
+do (`ProgramLogic/Formula/Calls.lean`), and so does the import above a level. The masks of a rank
+(`MaskAt`, `MaskAt.full`) are mask codes read as themselves (`MaskMap.ground`). An import asks
+that one map read every mask code as a larger set than another (`MaskMap.Le`): the map lifted to
+a higher rank reads every mask code as below (`MaskMap.lift`), and the map above adds the names
+of the ranks from `Rank.succ r` to the rank above, so a full mask stays full (`MaskMap.above`,
+`MaskMap.above_read_eq`). See `docs/two-foundations.md` §5. -/
 
 @[expose] public section
 
@@ -51,6 +53,13 @@ def MaskMap.Le (masks : MaskMap r M) (masks' : MaskMap r' M) : Prop :=
 
 variable (masks : MaskMap r M) (hr : r ≤ r')
 
+/-- The mask map of the rank `r'` that reads every mask code as `masks` does. -/
+abbrev MaskMap.lift : MaskMap r' M :=
+  ⟨masks.read, fun E => (masks.subset E).trans (below_mono (Rank.succ_le_succ_iff.2 hr))⟩
+
+theorem MaskMap.le_lift : masks.Le (masks.lift hr) := fun _ =>
+  NSet.Subset.refl _
+
 /-- The mask map of the rank `r'` above `masks`: a mask code reads as the names that `masks` reads
 and those of the ranks from `Rank.succ r` to `r'`. So no mask code reads above as a mask that
 leaves out the names of such a rank. -/
@@ -66,20 +75,9 @@ theorem MaskMap.le_above : masks.Le (masks.above hr) := fun _ =>
 /-- A mask code that reads below as every name below `Rank.succ r` reads above as every name below
 `Rank.succ r'`. -/
 theorem MaskMap.above_read_eq {E : M} (hE : masks.read E = below (Rank.succ r)) :
-    (masks.above hr).read E = below (Rank.succ r') := by
-  change NSet.union (masks.read E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
-    below (Rank.succ r')
-  rw [hE]
-  funext k
-  apply propext
-  constructor
-  · intro hk
-    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 hr) k hk)
-      (fun hk => hk.1)
-  · intro hk
-    by_cases hb : below (Rank.succ r) k
-    · exact Or.inl hb
-    · exact Or.inr ⟨hk, hb⟩
+    (masks.above hr).read E = below (Rank.succ r') :=
+  (congrArg (fun X => NSet.union X _) hE).trans
+    (NSet.union_diff_of_subset (below_mono (Rank.succ_le_succ_iff.2 hr)))
 
 end Above
 

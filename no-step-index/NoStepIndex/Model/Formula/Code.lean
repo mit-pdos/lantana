@@ -13,8 +13,9 @@ codes covers every formula; a native leaf is a code whose meaning is its proposi
 (`Code.native`); an ask is a code whose meaning is the knowledge at its claim (`Code.ofClaim`,
 `Code.ask`); a node is read by its algebra (`Code.node`). A meaning stated as another definition
 is compared with the computed one by `rfl` (`Code.stated`). Each meaning unfolds to connectives,
-so the rules of replacement (`Moves`, `Model/Knowledge/Polarity.lean`) apply to it as they are. See
-`docs/two-foundations.md` §5. -/
+so the rules of replacement (`Moves`, `Model/Knowledge/Polarity.lean`) apply to it as they are.
+The theory of `Model/Formula/Theory.lean` does not use codes; they are the form in which a library
+states its rules. See `docs/two-foundations.md` §5. -/
 
 @[expose] public section
 

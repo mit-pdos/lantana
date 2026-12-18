@@ -524,8 +524,8 @@ where it is asked for and nowhere else. No later is involved. The label decodes 
 
 Two corollaries in the same file are worth knowing.
 
-- `two_routes`: a body that reads what is known is the meaning of a label of rank `r`, of any
-  family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion, not
+- `storable_and_fits_known`: a body that reads what is known is the meaning of a label of rank
+  `r`, of any family, so it is stored at `r`, and it fits at `succ r`. Fitting is its second conclusion, not
   storage: a family with native labels and an interpretation that reads them stores it natively
   at `succ r` (`storable_of_fits`), and a family without them need not.
 - `same_known_of_fitsAll`: two validities that agree at the knowledges that fit know the same. So
@@ -538,9 +538,9 @@ the names below `succ r`, against an ambient call specification that preserves f
 
 **Fitting is not storage.** To store a known claim at rank `r` one also needs a label of rank `r`
 that the decoder reads as it: a rank stores the image of its interpretation (`Storable`), and
-`two_routes` takes such a label and its equation as premises. In the formula language of §5 the
-ask of a claim is that label (`Level.eval_ofClaim`) and `Code.read` is the equation for a
-composite formula. So three
+`storable_and_fits_known` takes such a label and its equation as premises. In the formula
+language of §5 the ask of a claim is that label (`Level.eval_ofClaim`) and `Code.read` is the
+equation for a composite formula. So three
 promises are separate, and none implies another.
 
 | Promise | Lean |
@@ -1260,11 +1260,15 @@ foundation (`Model/Knowledge/Polarity.lean`), and its rules at a family of claim
 knowledge foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax,
 too: the syntax is open, and a traversal of the formulas would not know the operations that a
 library adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a
-negative one; a claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`)
-when `P G` gives `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and
-`G' c` gives `G c` at the negative ones, all under a context `□ Q`. The context is persistent and
-affine in every BI, so the rules need no affinity. There is one rule per connective, and the
-left of a wand moves along the flipped polarity (`Moves.sep`, `Moves.wand`, …).
+negative one; a claim in a mixed position is in both. `G'` *replaces* `G` along a polarity
+(`Polarity.replaces s G G'`, a proposition) when `G c` gives `G' c` at the positive claims and
+`G' c` gives `G c` at the negative ones, and `P` *moves along* the polarity (`Moves s P`) when
+`P G` gives `P G'` under `□ Polarity.replaces s G G'`, as Iris-Lean's monotone predicates
+(`BIMonoPred`) take their premise. The modality lets the rules of `∗` and `-∗` use the
+replacement twice and those of `□` and `→` under a modality, and it is affine in every BI, so the
+rules need no affinity; a replacement may rest on the persistent hypotheses of a proof. There is
+one rule per connective, and the left of a wand moves along the flipped polarity (`Moves.sep`,
+`Moves.wand`, …).
 
 At a theory a polarity is one of the claims of all its libraries. A library replaces its own
 claims and leaves the others: `replaceLocal G H` is `G` with the claims of one fragment replaced
@@ -1294,12 +1298,14 @@ is to replace what is known by `T.plainKnown`, and to *deposit* is the converse:
 | `Theory.withdraw_inject`, `Theory.deposit_inject` | the same along a polarity of the local call claims |
 | `Theory.positive`, `Theory.negative` | the same with no bridge, when no call claim has the sign that needs one |
 | `Theory.Generated.positive`, `Theory.Generated.negative` | at every theory: with no negative claim, `P` goes from what is known to every generated knowledge; with no positive claim, back |
-| `Theory.withdraw_persistent`, `Theory.deposit_persistent`, `Claims.withdraw_persistent`, `Claims.deposit_persistent` | at a theory and at a family of claims: the same under a persistent context `□ Q` that gives the bridges |
-| `Claims.rel_withdraw`, `Claims.rel_deposit`, `Polarity.rel_replaceLocal` | the relation between the two knowledges under `□ Q`, at a family of claims and at the claims of one fragment |
+| `Theory.withdraw_persistent`, `Theory.deposit_persistent`, `Claims.withdraw_persistent`, `Claims.deposit_persistent` | at a theory and at a family of claims: the same with the bridges as a persistent proposition |
+| `Theory.replaces_known_plainKnown`, `Theory.replaces_plainKnown_known`, `Claims.replaces_known_plain`, `Claims.replaces_plain_known` | at a theory and at a family of claims: the one knowledge replaces the other exactly where the bridges hold |
+| `Polarity.replaces_replaceLocal` | a knowledge with the claims of one fragment replaced by a family replaces it exactly where the family replaces it at the local claims |
 
 In the first table, the eliminations and the introduction of a negative position are cases of
-these rules, or of a move between any two knowledges related along the polarity (`Moves.elim`),
-at one claim or at a wand between two (`Examples/ProgramLogic/Knowledge/Replacement.lean`).
+these rules, or of a move between any two knowledges, one replacing the other by entailments
+(`Moves.elim`), at one claim or at a wand between two
+(`Examples/ProgramLogic/Knowledge/Replacement.lean`).
 
 For codes the rules are the same: the meaning of every constructor unfolds by `rfl` to its
 connective (that of `Code.bigSepL` to a `[∗list]`, `Moves.bigSepL`), so they apply to the
@@ -1351,10 +1357,11 @@ a rank between the two, which it does not copy, a native leaf reads as its lift 
 `False` (`Formula.NativeLeaves.above_interp_call`).
 
 The masks belong to the theories. A theory above reads the mask codes by its own map, and an
-import asks that each mask code read above as a larger set than below (`MaskMap.Le`). One such
-map reads each mask code as below together with all the names of the ranks from `succ r` to the
-higher rank (`MaskMap.above`, `MaskMap.le_above`); under it no mask code reads inside a mask that
-leaves out an upper namespace, so a call claim cannot run above with an upper invariant open
+import asks that each mask code read above as a larger set than below (`MaskMap.Le`). The map
+lifted to the higher rank reads each mask code as below (`MaskMap.lift`, `MaskMap.le_lift`). The
+map above reads each mask code as below together with all the names of the ranks from `succ r` to
+the higher rank (`MaskMap.above`, `MaskMap.le_above`); under it no mask code reads inside a mask
+that leaves out an upper namespace, so a call claim cannot run above with an upper invariant open
 (`Formula.ExactMasks.not_mask_subset_diff`). Another reads the mask codes as the sets of names
 they are, each at a rank as its part below it, which reads every mask exactly and serves the
 import all the same (`Formula.ExactMasks.project_mask`, `Formula.ExactMasks.project_above`,
@@ -1386,7 +1393,7 @@ claims below are imported against the empty specification from the start
 within one rank there is none (the limits below).
 
 **One fragment alone, and the calls as a family of claims** (`Model/Formula/Single.lean`,
-`ProgramLogic/Formula/CallsView.lean`). A signature may hold one fragment (`Signature.single`),
+`ProgramLogic/Formula/CallsAlone.lean`). A signature may hold one fragment (`Signature.single`),
 and a theory one validity (`Theory.single`); the theory of the calls alone is that theory
 (`callsTheory`), and so is the theory of the stored updates alone
 (`Examples/Model/Formula/UpdateWorld.lean`). In a signature with one slot a knowledge on the
@@ -1398,9 +1405,10 @@ validity of the theory to that of its installed validity on the local claims
 (`Theory.generated_restrictLocal`, `Theory.generated_extendLocal`), and what is known restricts to
 what that validity knows (`Theory.restrictLocal_known`, by the lattice theorem
 `Lattice.known_comp`). For the calls, the local call claims carry a family of claims of §3 whose
-decoder and postconditions are read at the extension of its knowledge (`callsView L masks`), and
-its validity is that of the calls on the local claims (`callsView_valid`): a library written over
-a family of claims runs on the calls alone. It asks for one slot: with a second library the
+decoder and postconditions are read at the extension of its knowledge (`callsView L masks`); its
+validity is that of the calls on the local claims (`callsView_valid`), so what it knows is the
+restriction of what the theory knows (`callsView_known`): a library written over a family of
+claims runs on the calls alone. It asks for one slot: with a second library the
 decoder reads the claims of both, which a family on the call claims does not determine. The queue
 does not go through the view: it is stated at the decoder and the claims of a knowledge, at every
 theory with the calls installed (`Modules.Queue.sendAt`).
@@ -1563,7 +1571,7 @@ the stored updates (`Lib/Update.lean`), the connectives and the type codes
 (`Model/Formula/Connectives.lean`, `Model/Formula/Binders.lean`), the fragment of the handles
 (`Model/Formula/Invariants.lean`), the level above (`Model/Formula/Above.lean`,
 `ProgramLogic/Formula/Import.lean`), one fragment alone and the calls as a family of claims
-(`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsView.lean`), and replacement: the
+(`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsAlone.lean`), and replacement: the
 polarities (`Model/Knowledge/Polarity.lean`), their rules at a family of claims
 (`ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose rules are the position
 table of §5) and at the claims of one fragment (`Model/Formula/Replacement.lean`,

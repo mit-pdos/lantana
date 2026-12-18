@@ -33,9 +33,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 13960 |
-| the examples | 75 | 10708 |
-| marked ★ | 29 | 5978 |
+| the core | 81 | 13980 |
+| the examples | 75 | 10711 |
+| marked ★ | 29 | 5953 |
 
 ## How to check
 
@@ -141,7 +141,7 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Invariants.lean` | 224 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 65 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
 
-### `Model/Knowledge/` (8 files, 752 lines)
+### `Model/Knowledge/` (8 files, 781 lines)
 
 *knowledge.* Consistent knowledge, with no law of the validity (`docs/two-foundations.md`, "The
 second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order theory"), and
@@ -149,25 +149,25 @@ the predicates of a knowledge that move along a polarity, which use neither foun
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Knowledge.lean` | 149 | ★ Consistent knowledge with no law of the validity: the generated knowledges and their meet, what is known, consistent and introduced by coinduction (`Lattice.known`, `Lattice.known_coind`). Consistent knowledges need not have a consistent upper bound. |
-| `Cut.lean` | 70 | ★ Knowledge at a cut: what is known when knowledge is read below the cut and only what is below it is valid (`Lattice.knownAt`). The consistent knowledges are exactly those known at a cut (`Lattice.consistent_iff_exists_knownAt`). |
-| `Robust.lean` | 125 | Why this knowledge: what is known is the greatest robust knowledge among the generated ones (`Lattice.knownAmong_generated`). No class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). |
-| `Strata.lean` | 73 | Knowledge along a well-founded order, each stratum with its own lattice, read exactly at the strata below and robustly at its own (`Lattice.knownStrat`). It is consistent wherever it is admissible (`Lattice.knownStrat_consistent`). |
-| `BIKnowledge.lean` | 59 | ★ Consistent knowledge on families of propositions over the claims, ordered by entailment claim by claim. Its rules in the logic are introduction and coinduction, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`). |
-| `Polarity.lean` | 171 | Polarities, the claims in positive and in negative position, and the predicates of the knowledge that move along one, in any BI (`Polarity`, `Moves`). Each connective has a rule, and a wand flips the polarity on its left (`Moves.wand`). |
+| `Knowledge.lean` | 151 | ★ Consistent knowledge with no law of the validity: the generated knowledges and their meet, what is known, consistent and introduced by coinduction (`Lattice.known`, `Lattice.known_coind`). Consistent knowledges need not have a consistent upper bound. |
+| `Cut.lean` | 74 | ★ Knowledge at a cut: what is known when knowledge is read below the cut and only what is below it is valid (`Lattice.knownAt`). The consistent knowledges are exactly those known at a cut (`Lattice.consistent_iff_exists_knownAt`). |
+| `Robust.lean` | 127 | Why this knowledge: what is known is the greatest robust knowledge among the generated ones (`Lattice.knownAmong_generated`). No class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). |
+| `Strata.lean` | 74 | Knowledge along a well-founded order, each stratum with its own lattice, read exactly at the strata below and robustly at its own (`Lattice.knownStrat`). It is consistent wherever it is admissible (`Lattice.knownStrat_consistent`). |
+| `BIKnowledge.lean` | 56 | ★ Consistent knowledge on families of propositions over the claims, ordered by entailment claim by claim. Its rules in the logic are introduction and coinduction, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`). |
+| `Polarity.lean` | 194 | Polarities, the claims in positive and in negative position, and the predicates of the knowledge that move along one, in any BI (`Polarity`, `Moves`). Each connective has a rule, and a wand flips the polarity on its left (`Moves.wand`). |
 | `Monotone.lean` | 42 | Knowledge for a monotone validity, an ordinary coinductive definition: what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`). At the least closed cut it is the least fixed point (`Lattice.knownAt_lfp`). |
 | `Measure.lean` | 63 | The measured validity, where a claim may use the claims below it in a well-founded order (`Lattice.measured`). A knowledge consistent for it is consistent for the validity, a closing with no step (`Lattice.le_of_le_measured`). |
 
-### `Model/Combined/` (1 file, 104 lines)
+### `Model/Combined/` (1 file, 112 lines)
 
 *combined.* Where knowledge meets the tower (`docs/two-foundations.md`, "How they combine: one
 induction").
 
 | File | Lines | What it is for |
 |---|---|---|
-| `KnownFits.lean` | 104 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`two_routes`). |
+| `KnownFits.lean` | 112 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`storable_and_fits_known`). |
 
-### `Model/Formula/` (10 files, 1580 lines)
+### `Model/Formula/` (10 files, 1570 lines)
 
 *combined.* The formula layer, with no language (`docs/two-foundations.md` §5): formulas over
 two open signatures, the nodes read by the algebras of a level and the asks answered by one
@@ -177,15 +177,15 @@ meanings (`Moves`).
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Syntax.lean` | 341 | ★ Formulas over a signature of nodes and one of asks, with native leaves (`Form`), read at a level, an algebra per slot of the nodes (`Level.eval`). A node reads by its installed algebra (`Level.reduce`), an ask as the knowledge at its claim. |
-| `Masks.lean` | 89 | Mask maps, reading the mask codes of a library as sets of names below the successor of the rank (`MaskMap`). An import asks one map to read each code as a larger set (`MaskMap.Le`), and the map above keeps a full mask full. |
-| `Theory.lean` | 222 | ★ A validity of a fragment and a theory, a validity at each slot of the asks, with one knowledge for all its libraries (`Theory.known`). A library reasons through the dispatch law `Theory.valid_inject`, and preserving fitting gives `Theory.fits_known`. |
-| `Single.lean` | 146 | One fragment alone: its signature and the theory of one installed validity (`Signature.single`, `Theory.single`). At one slot what is known restricts to what the installed validity knows on the local claims (`Theory.restrictLocal_known`). |
-| `Code.lean` | 94 | ★ Codes: a formula with its meaning, a predicate of the knowledge, and a proof that the formula reads as that meaning at every knowledge (`Code`, `Code.read`). The constructors are reducible, so the proof mode and replacement see the meaning. |
+| `Syntax.lean` | 338 | ★ Formulas over a signature of nodes and one of asks, with native leaves (`Form`), read at a level, an algebra per slot of the nodes (`Level.eval`). A node reads by its installed algebra (`Level.reduce`), an ask as the knowledge at its claim. |
+| `Masks.lean` | 87 | Mask maps, reading the mask codes of a library as sets of names below the successor of the rank (`MaskMap`). An import asks one map to read each code as a larger set (`MaskMap.Le`), and the map above keeps a full mask full. |
+| `Theory.lean` | 221 | ★ A validity of a fragment and a theory, a validity at each slot of the asks, with one knowledge for all its libraries (`Theory.known`). A library reasons through the dispatch law `Theory.valid_inject`, and preserving fitting gives `Theory.fits_known`. |
+| `Single.lean` | 139 | One fragment alone: its signature and the theory of one installed validity (`Signature.single`, `Theory.single`). At one slot what is known restricts to what the installed validity knows on the local claims (`Theory.restrictLocal_known`). |
+| `Code.lean` | 95 | ★ Codes: a formula with its meaning, a predicate of the knowledge, and a proof that the formula reads as that meaning at every knowledge (`Code`, `Code.read`). The constructors are reducible, so the proof mode and replacement see the meaning. |
 | `Connectives.lean` | 162 | The connectives as one fragment of nodes over type codes, read as themselves (`connectives`, `connectivesAlgebra`). Where installed each is a reducible code meaning the connective, and finite separating conjunctions are derived (`Code.bigSepL`). |
 | `Binders.lean` | 117 | Open type codes: data, the types of data, the carrier, functions, lists and the type constructors a development adds (`Ty`, `TyOps`). The quantifiers over data hide its lift to the universe of the carrier (`Code.existsData`). |
 | `Invariants.lean` | 130 | The invariant of a formula and the handle of a code, opened and allocated at every level and knowledge (`Level.inv_acc`, `Code.handle`). The fragment of handles puts them into the syntax, as codes that ignore the knowledge (`Code.inv`). |
-| `Replacement.lean` | 160 | Replacement at the claims of one fragment: a predicate that moves along a polarity goes to a knowledge with those claims replaced, and back (`replaceLocal`, `Moves.to_replaceLocal`). The bridges are needed only at the local claims. |
+| `Replacement.lean` | 162 | Replacement at the claims of one fragment: a predicate that moves along a polarity goes to a knowledge with those claims replaced, and back (`replaceLocal`, `Moves.to_replaceLocal`). The bridges are needed only at the local claims. |
 | `Above.lean` | 119 | A level above a level at a knowledge: a level of a higher rank that reads the formulas of the lower ranks as the lower one reads them there (`Level.Above`). Its domain and decoder extend those below, which an import uses (`Level.Above.fupdLe`). |
 
 ## 2. The program logic
@@ -194,7 +194,7 @@ meanings (`Moves`).
 specification, the closing of a call specification, linking and adequacy, claims about stored
 programs with their guard, and the library of the calls over the formula layer.
 
-### `ProgramLogic/WeakestPre/` (10 files, 2697 lines)
+### `ProgramLogic/WeakestPre/` (10 files, 2710 lines)
 
 *common.* The weakest precondition, over an abstract registry and any decoder, against any call
 specification, the closing of a call specification, linking, adequacy, and the total weakest
@@ -203,7 +203,7 @@ precondition.
 | File | Lines | What it is for |
 |---|---|---|
 | `Core.lean` | 362 | The program parameters and the step functional `wpPre` of the partial and total weakest preconditions, Iris's with every later modality dropped. Its bind law `wpPre_bind` moves a step under a context to a domain and decoder that extend the first. |
-| `CallSpec.lean` | 235 | ★ Call specifications (`CallSpec`): the operations a program uses without implementing them, with the empty one and unions. A step of the weakest precondition may be a call in an evaluation context (`CallSpec.call`), and a licence is a `CallSpec.family`. |
+| `CallSpec.lean` | 248 | ★ Call specifications (`CallSpec`): the operations a program uses without implementing them, with the empty one and unions. A step of the weakest precondition may be a call in an evaluation context (`CallSpec.call`), and a licence is a `CallSpec.family`. |
 | `Step.lean` | 339 | ★ One step against a call specification, of the program or a call (`wpStep`), and the up-to closure of bind, weakening and a masked update (`wpClo`). The closure is independent of the call specification and weakly compatible with the step (`wpClo_wcompatible`). |
 | `WeakestPre.lean` | 421 | ★ The weakest precondition `gwp` against a call specification, coinduction of one step up to the closure with no later modality. Coinduction plays the part of Löb induction (`gwp_cofix`), and at the empty hypothesis it is the greatest fixed point of the step (`pwp_eq_gfp`). |
 | `Simulation.lean` | 205 | Simulation of the weakest precondition along an adjunction (`gwp_sim`). At the identity it gives monotonicity in all its parameters at once, and the move to a domain and decoder that extend the first (`pwp_mono_fupdLe`). |
@@ -221,27 +221,27 @@ precondition.
 |---|---|---|
 | `WeakestPre.lean` | 179 | Weakest preconditions at the empty hypothesis over the names below a rank fit at it (`fits_pwp`), against a call specification that preserves fitting (`CallSpec.PreservesFits`). Rank inference ranks one by its domain, program parameters and postcondition. |
 
-### `ProgramLogic/Knowledge/` (4 files, 675 lines)
+### `ProgramLogic/Knowledge/` (4 files, 678 lines)
 
 *knowledge.* Claims about stored programs (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement").
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Claims.lean` | 387 | ★ Claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim runs. |
+| `Claims.lean` | 389 | ★ Claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim runs. |
 | `TotalClaims.lean` | 100 | Claims of total correctness: a well-founded order on the claims takes the place of the guard, and a claim runs only the claims below it (`Claims.RunsBelow`). A known claim is a total weakest precondition (`Claims.tknown_total`). |
 | `Positions.lean` | 91 | The rules of a known claim by its position, alone, left of a wand or on both sides of one, through the plain weakest precondition (`Claims.valid_of_plain`). None assumes the bridge back to the known claim, which fails in general. |
-| `Replacement.lean` | 97 | Replacement at a family of claims: a predicate that moves along a polarity goes from what is known to the plain weakest preconditions at what is known and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
+| `Replacement.lean` | 98 | Replacement at a family of claims: a predicate that moves along a polarity goes from what is known to the plain weakest preconditions at what is known and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
 
-### `ProgramLogic/Combined/` (1 file, 117 lines)
+### `ProgramLogic/Combined/` (1 file, 105 lines)
 
 *combined.* Where claims meet the tower.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `AtRank.lean` | 117 | ★ Claims at a rank bound (`Claims.AtRank`): against a call specification that preserves fitting, their validity preserves fitting and what is known fits at the bound (`Claims.AtRank.fits_known`). A claim is thus stored at the rank that it opens. |
+| `AtRank.lean` | 105 | ★ Claims at a rank bound (`Claims.AtRank`): against a call specification that preserves fitting, their validity preserves fitting and what is known fits at the bound (`Claims.AtRank.fits_known`). A claim is thus stored at the rank that it opens. |
 
-### `ProgramLogic/Formula/` (4 files, 820 lines)
+### `ProgramLogic/Formula/` (4 files, 826 lines)
 
 *combined.* The library of the calls, the claims about programs, over the formula layer of
 `Model/Formula/`: its validity is that of the claims of `ProgramLogic/Knowledge/` frozen at a
@@ -249,23 +249,23 @@ knowledge, and a known call runs by the consistency of the call part of what is 
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Calls.lean` | 465 | ★ The calls, the library of claims about programs, whose validity freezes the call claims at a knowledge (`callsValidity`), and the weakest precondition of a theory. The call part of what is known is consistent (`Theory.callsClaims_consistent`), so a known call runs. |
-| `CallsView.lean` | 65 | The calls alone as a family of claims (`callsView`), in a theory whose ask signature has one slot, the calls, with the validity of the calls (`callsView_valid`). So a library over a family of claims runs on the calls of a theory. |
-| `Replacement.lean` | 119 | Replacement at the calls: what is known with each call claim replaced by its plain weakest precondition (`Theory.plainKnown`). A predicate that moves along a polarity is withdrawn to it and deposited back, with a bridge at the call claims of one sign (`Theory.withdraw`). |
-| `Import.lean` | 171 | Importing call claims from a lower level (`Level.promoteCall`): a promoted claim reads as below and runs above. With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
+| `Calls.lean` | 429 | ★ The calls, the library of claims about programs, whose validity freezes the call claims at a knowledge (`callsValidity`), and the weakest precondition of a theory. The call part of what is known is consistent (`Theory.callsClaims_consistent`), so a known call runs. |
+| `CallsAlone.lean` | 100 | The calls alone: their ask signature and theory (`callsTheory`), and the calls as a family of claims (`callsView`), which knows what the theory knows on the call claims (`callsView_known`). So a library over a family of claims runs on the calls of a theory. |
+| `Replacement.lean` | 131 | Replacement at the calls: what is known with each call claim replaced by its plain weakest precondition (`Theory.plainKnown`). A predicate that moves along a polarity is withdrawn to it and deposited back, with a bridge at the call claims of one sign (`Theory.withdraw`). |
+| `Import.lean` | 166 | Importing call claims from a lower level (`Level.promoteCall`): a promoted claim reads as below and runs above. With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
 
 ## 3. The libraries
 
 `Lib/` holds libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
 the stored masked updates, a library of claims of the formula layer, and the heap.
 
-### `Lib/` (1 file, 172 lines)
+### `Lib/` (1 file, 155 lines)
 
 *combined.* The stored masked updates.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Update.lean` | 172 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
+| `Update.lean` | 155 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
 
 ### `Lib/Heap/` (3 files, 651 lines)
 
@@ -435,7 +435,7 @@ lock, the queue on the lock, and the queue whose tasks own the handle of their q
 | `LockedQueue.lean` | 153 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
 | `TaskQueue.lean` | 196 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
-### `Examples/ProgramLogic/Formula/` (17 files, 2483 lines)
+### `Examples/ProgramLogic/Formula/` (17 files, 2486 lines)
 
 The formula layer at the HeapLang world of the calls (`World.lean`): its formulas as labels and
 the readings of native leaves, a client proved once and linked at three worlds, positions and
@@ -444,7 +444,7 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 
 | File | Lines | What it is for |
 |---|---|---|
-| `World.lean` | 171 | The HeapLang world of the formula examples: ordinal ranks, the handles and connectives as nodes, the calls as the one ask, and the ground level of rank 0 (`Formula.World.level`). Its formulas are its labels, and its theory has the calls alone. |
+| `World.lean` | 172 | The HeapLang world of the formula examples: ordinal ranks, the handles and connectives as nodes, the calls as the one ask, and the ground level of rank 0 (`Formula.World.level`). Its formulas are its labels, and its theory has the calls alone. |
 | `NativeLeaves.lean` | 176 | The formulas as labels: a native leaf reads as its lift at every knowledge, at a level's rank, below a ground level, and between a level above and the level it imports. An ask or a node of a rank that the level does not read reads as False. |
 | `Client.lean` | 181 | The callback on codes, proved once at every level of rank 0 with the connectives and every theory with the calls installed, by the local reduction law. Its safety names no syntax, knowledge or world (`Formula.Client.exchange_safe`). |
 | `Link.lean` | 236 | Linking is instantiation: the client is closed at the world of the examples and at a second world with a third party's conjunction and type codes extended by Option (`Formula.Link.exchange_safe`). Nothing relates the two worlds. |
@@ -454,7 +454,7 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 | `CellList.lean` | 63 | A code by recursion on a list of cells, whose equations hold by computation. Every claim in it is positive, so it is withdrawn with no bridge and goes from what is known to every generated knowledge (`Formula.CellList.cells_generated`). |
 | `PrivateReader.lean` | 98 | A third party's library in a world of its own: the reader of a cell under a private native invariant of the least rank returns 42 at every interpretation that reads the native labels (`Formula.PrivateReader.read`). It imports no formula language. |
 | `ImportReader.lean` | 167 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
-| `ExactMasks.lean` | 83 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
+| `ExactMasks.lean` | 85 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
 | `Ambient.lean` | 215 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
 | `PlainNotKnown.lean` | 186 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
 | `NoSameRankImport.lean` | 92 | A limit: within one rank the domain and decoder at the top knowledge do not extend those at what is known (`Formula.NoSameRankImport.not_fupdLe_top`). So an import needs a rank above. |
@@ -527,8 +527,8 @@ A limit that uses the queue of `Examples/ProgramLogic/Modules/Queue.lean`.
   under an ambient specification that runs a continuation at a mask without its names
   (`CallSpec.Frames`).
 - A relation between the worlds of two signatures (linking is instantiation), and an example that
-  moves the code of a handle (`Code.inv`, `Moves.const`) or uses `Claims.rel_withdraw`,
-  `Claims.rel_deposit`, `Claims.Generated.negative`, `Formula.Theory.negative`,
+  moves the code of a handle (`Code.inv`, `Moves.const`) or uses `Claims.replaces_known_plain`,
+  `Claims.replaces_plain_known`, `Claims.Generated.negative`, `Formula.Theory.negative`,
   `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`,
   `Claims.tknown_cofix`, `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the
   open allocation of an invariant (`inv_alloc_open`, `invAt_alloc_open`).

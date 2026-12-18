@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Formula.Single
+public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Code
 public import NoStepIndex.Model.Formula.Masks
 public import NoStepIndex.ProgramLogic.Combined.AtRank
@@ -8,27 +8,21 @@ public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # The weakest precondition as a library of claims
 
-The claims about programs are one fragment of the asks (`calls`): an operation is a mask code and
-an expression, a position is a value, and the children are the postcondition. Its call claims
-(`callClaim`) and those of families of codes (`Code.callClaim`), with the meanings of the codes as
-postconditions, are the form in which the rules for clients are stated. At a knowledge `G` the call
-claims are a family of claims of `ProgramLogic/Knowledge/Claims.lean` (`callsClaims`) whose decoder
-and postconditions are read at the whole of `G`, with the licence of `G` (`callsLicence`,
-`callsRelative`); the validity of the calls (`callsValidity`) is the validity of that family, with
-`G` at the injected claims as its knowledge, and it preserves fitting
-(`callsValidity_preservesFits`). Where it is installed (`Calls`), a theory has a weakest
-precondition at a knowledge and at what is known (`Theory.wpAt`, `Theory.wp`); the call part of
-what is known is consistent for the family frozen at it, so a known call runs as a plain weakest
-precondition against the ambient call specification alone (`Theory.known_plain`,
-`Theory.known_wp`), and no second knowledge is constructed. Introduction, consequence and the run
-of a known claim over an extension follow; at a candidate knowledge a claim runs against a call
-specification that contains its licence (`gwp_run`). The theory of the calls alone is the theory of
-one validity (`callsTheory`). See `docs/two-foundations.md` §5.
+The claims about programs are one fragment of the asks (`calls`): a call claim (`callClaim`; of a
+family of codes, `Code.callClaim`) is a mask code, an expression and a postcondition, the form in
+which the rules for clients are stated. The validity of the calls freezes the call claims at a
+knowledge `G`: they are a family of claims of `ProgramLogic/Knowledge/Claims.lean`
+(`callsClaims`) whose decoder and postconditions are read at the whole of `G`, and a call claim is
+valid at `G` when it is valid in that family (`callsValidity`, `Theory.valid_call`). Where it is
+installed (`Calls`), a theory has a weakest precondition at a knowledge and at what is known
+(`Theory.wpAt`, `Theory.wp`). The call part of what is known is consistent for the family frozen at
+it (`Theory.callsClaims_consistent`), so a known call runs as a plain weakest precondition against
+the ambient call specification alone, and no second knowledge is constructed. See
+`docs/two-foundations.md` §5.
 
 ## Main statements
 
-`Theory.valid_call`, `Theory.callsClaims_consistent`, `Theory.known_plain`,
-`callsValidity_preservesFits`, `Theory.known_cofix_pure_step`, `Theory.known_wp` -/
+`Theory.known_plain`, `Theory.known_wp` -/
 
 @[expose] public noncomputable section
 
@@ -52,10 +46,6 @@ structure CallOp (M : Type m) (Expr : Type l) : Type (max m l) where
 value, and the child at a value is the postcondition there. -/
 abbrev calls (M : Type m) (Expr Val : Type l) : Fragment.{max m l} :=
   ⟨CallOp M Expr, fun _ _ => ULift.{m} Val⟩
-
-/-- The ask signature whose one slot holds the calls. -/
-abbrev callsOnly (M : Type m) (Expr Val : Type l) : Signature.{max m l} :=
-  Signature.single (calls M Expr Val)
 
 /-! ## Call claims -/
 
@@ -173,11 +163,10 @@ section PreservesFits
 theorem callsClaims_atRank {s : I} [ProgramRank I B GF State Val s]
     [hs : RankLe s (Rank.succ r)] {G : Know} (hG : FitsAll (Rank.succ r) G) :
     (callsClaims (Expr := Expr) (Val := Val) L masks G).AtRank (Rank.succ r) where
+  toProgramRank := ProgramRank.mono ‹_› hs.le
   fits_wsat _ _ := haveI := L.stratified hG; fits_wsat
   mask_subset _ := masks.subset _
   fits_post _ _ _ _ := L.fits_eval hG _
-  fits_stateInterp σ := (ProgramRank.fits_stateInterp σ).mono hs.le
-  fits_forkPost v := (ProgramRank.fits_forkPost v).mono hs.le
 
 /-- The validity of the calls preserves fitting at `Rank.succ r`, for every injection, against a
 call specification that preserves fitting there. -/
@@ -433,31 +422,6 @@ theorem pwp_of_callClaim_wand {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 end Run
 
 end Calls
-
-/-! ## The theory of the calls alone -/
-
-section CallsOnly
-variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
-  {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r : I} [InvIn GF (Form S (callsOnly M Expr Val))]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  (L : Level S (callsOnly M Expr Val) B GF r) (masks : MaskMap r M)
-  (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-
-/-- The theory whose one validity is that of the calls against `J`. -/
-abbrev callsTheory : Theory L :=
-  Theory.single (callsValidity L masks J)
-
-instance callsTheory_calls : Calls (callsTheory L masks J) masks J :=
-  ⟨inferInstance⟩
-
-instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
-    [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
-    (callsTheory L masks J).PreservesFits :=
-  Theory.single_preservesFits (callsValidity_preservesFits L masks J _)
-
-end CallsOnly
 
 end Formula
 end NoStepIndex

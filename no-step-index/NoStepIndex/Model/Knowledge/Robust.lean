@@ -9,7 +9,9 @@ admissible knowledges knows more (`docs/consistent-knowledge.md` §1.4). `Robust
 at every admissible `y` above `x`. The robust knowledges are the post-fixed points of the robust
 form `robust A V`, which is monotone whatever `V` is, and `knownAmong A V` is its greatest fixed
 point. With every knowledge admissible the robust form is the monotone envelope `env V`, whose
-greatest fixed point need not be a fixed point of `V`. -/
+greatest fixed point need not be a fixed point of `V`. The file says why the definition of what is
+known is this one (Theorem 3); of the core only knowledge along a well-founded order
+(`Model/Knowledge/Strata.lean`) rests on it. -/
 
 @[expose] public section
 

@@ -15,13 +15,11 @@ below `b` and, at every knowledge that fits at `b`, world satisfaction over the 
 the postconditions and the program parameters fit at `b`. Then validity against an ambient call
 specification that preserves fitting at `b` fits at `b`, and so does what is known. A weakest
 precondition over the names below `Rank.succ r` opens the invariants of rank `r`, so the claims of
-`A.known (below b) J` are stored at the rank that they open. The rules of the claims are those of
-`ProgramLogic/Knowledge/Claims.lean` at the domain `below b`. See `docs/consistent-knowledge.md`
-§2.3.
-
-## Main statements
-
-`Claims.AtRank.fits_valid`, `Claims.AtRank.fits_known`, `Claims.AtRank.fits_tknown` -/
+`A.known (below b) J` are stored at the rank that they open (`Claims.AtRank.fits_known`; for total
+correctness, `Claims.AtRank.fits_tknown`). The rules of the claims are those of
+`ProgramLogic/Knowledge/Claims.lean` at the domain `below b`. A directory of its own because the
+layer check gives each directory one foundation (`scripts/check-layers.py`, R6), and this file
+needs both. See `docs/consistent-knowledge.md` §2.3. -/
 
 @[expose] public section
 
@@ -43,21 +41,17 @@ namespace Claims
 
 /-! ## Claims at a rank -/
 
-/-- The family of claims `A` is at the rank `b`: its masks lie below `b`, and at every knowledge
-that fits at `b`, world satisfaction over the names below `b`, the postconditions and the program
-parameters fit at `b`. -/
-structure AtRank (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C) (b : I) :
-    Prop where
+/-- The family of claims `A` is at the rank `b`: the program parameters fit at `b`, its masks lie
+below `b`, and at every knowledge that fits at `b`, world satisfaction over the names below `b`
+and the postconditions fit at `b`. -/
+structure AtRank (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C) (b : I) : Prop
+    extends ProgramRank I B GF State Val b where
   /-- World satisfaction over the names below `b`, at the decoder of a knowledge that fits, fits. -/
   fits_wsat : ∀ G, FitsAll b G → Fits b (wsat (below b) (A.dec G))
   /-- The masks of the claims lie below `b`. -/
   mask_subset : ∀ c, NSet.Subset (A.mask c) (below b)
   /-- The postconditions at a knowledge that fits fit. -/
   fits_post : ∀ G, FitsAll b G → ∀ c v, Fits b (A.post G c v)
-  /-- The state interpretation fits. -/
-  fits_stateInterp : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ)
-  /-- The postcondition of forked threads fits. -/
-  fits_forkPost : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)
 
 /-- Validity at a knowledge that fits at `b`, over the names below `b`, against a call specification
 that preserves fitting at `b`, fits at `b`: the licence preserves fitting, and so does its union
@@ -69,9 +63,9 @@ theorem AtRank.fits_valid [J.PreservesFits b] (hA : A.AtRank b) (hG : FitsAll b 
     rw [licence_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.fits_post G hG c v).wand (hQ.2 v)))⟩
-  have hP : ProgramRank I B GF State Val b := ⟨hA.fits_stateInterp, hA.fits_forkPost⟩
-  exact fits_wpStep hw (NSet.Subset.refl _) hP ‹_› _
-    (fun _ ha => fits_pwp hw (NSet.Subset.refl _) hP (CallSpec.PreservesFits.union (hJ := hrun)) ha)
+  exact fits_wpStep hw (NSet.Subset.refl _) hA.toProgramRank ‹_› _
+    (fun _ ha => fits_pwp hw (NSet.Subset.refl _) hA.toProgramRank
+      (CallSpec.PreservesFits.union (hJ := hrun)) ha)
     _ ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
 theorem AtRank.fits_generated [J.PreservesFits b] (hA : A.AtRank b)
@@ -87,12 +81,6 @@ end Claims
 
 /-! ## Total correctness -/
 
-/-- A proposition under a hypothesis of the meta-logic (`Lattice.pureImp`) fits if it fits when the
-hypothesis holds. -/
-theorem fits_pureImp {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
-    Fits b (Lattice.pureImp φ P) :=
-  Fits.sForall fun _ hp => hp.2 ▸ h hp.1
-
 namespace Claims
 
 variable {lt : C → C → Prop}
@@ -100,7 +88,7 @@ variable {lt : C → C → Prop}
 theorem AtRank.fits_tvalid (hA : A.AtRank b) (hG : FitsAll b G) :
     FitsAll b (A.tvalid lt (below b) G) := fun c =>
   fits_pureImp fun _ => fits_twp (hA.fits_wsat G hG) (NSet.Subset.refl _)
-    ⟨hA.fits_stateInterp, hA.fits_forkPost⟩ ⟨hA.mask_subset c, hA.fits_post G hG c⟩
+    hA.toProgramRank ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
 theorem AtRank.fits_tgenerated (hA : A.AtRank b) (hG : A.TGenerated lt (below b) G) :
     FitsAll b G :=

@@ -21,8 +21,7 @@ interpretation at what is known is stratified. See `docs/two-foundations.md` §5
 
 ## Main statements
 
-`Theory.valid_inject`, `Theory.known_consistent`, `Theory.known_inject_cofix_map`,
-`Theory.known_inject_elim`, `Theory.fits_known` -/
+`Theory.valid_inject`, `Theory.known_consistent`, `Theory.fits_known` -/
 
 @[expose] public noncomputable section
 

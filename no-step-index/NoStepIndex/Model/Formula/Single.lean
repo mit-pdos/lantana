@@ -4,20 +4,13 @@ public import NoStepIndex.Model.Formula.Theory
 
 /-! # One fragment alone
 
-The signature of one fragment (`Signature.single`). In a signature with one slot a family on the
-claims and a family on the local claims of its fragment are the same: the restriction along the
-injection (`restrictLocal`) and the extension along its inverse (`Claim.project`, `extendLocal`)
-are inverse to each other. The theory of one validity (`Theory.single`) installs it, and preserves
-fitting when it does. At one slot the validity of a theory restricts to that of its installed
-validity on the local claims (`Validity.onLocal`, `Theory.restrictLocal_valid`), so the generated
-knowledges correspond and what is known restricts to what that validity knows
-(`Theory.restrictLocal_known`, by `Lattice.known_comp`). The calls alone (`callsTheory`) and the
-stored updates alone (`Examples/Model/Formula/UpdateWorld.lean`) are instances. See
-`docs/two-foundations.md` §5.
-
-## Main statements
-
-`Theory.restrictLocal_known` -/
+The signature of one fragment (`Signature.single`) and the theory of one validity
+(`Theory.single`), which installs it and preserves fitting when it does. In a signature with one
+slot a family on the claims and a family on the local claims of its fragment are the same
+(`restrictLocal`, `extendLocal`), so what is known restricts to what the installed validity knows
+on the local claims (`Theory.restrictLocal_known`, by `Lattice.known_comp`). The calls alone
+(`ProgramLogic/Formula/CallsAlone.lean`) and the stored updates alone
+(`Examples/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 

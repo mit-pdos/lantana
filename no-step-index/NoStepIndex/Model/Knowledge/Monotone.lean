@@ -7,7 +7,7 @@ public import NoStepIndex.Model.Knowledge.Cut
 Consistent knowledge when the validity `V` is monotone, the case of an ordinary coinductive
 definition (`docs/consistent-knowledge.md` §1.2 and §1.5): what is known is the greatest fixed
 point (`known_generated_eq_gfp`), and at the least closed cut it is the least fixed point
-(`knownAt_lfp`). -/
+(`knownAt_lfp`). No theorem of the core rests on it. -/
 
 @[expose] public section
 

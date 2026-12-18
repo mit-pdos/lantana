@@ -44,10 +44,10 @@ knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/Know
 `b = succ r`, what is known can be what the interpretation reads a label of rank `r` as, while `V`
 speaks of the ghost state of rank `r`: a proposition is stored at the rank it refers to. Fitting
 is not storage: to store a known claim at rank `r` one also needs a label of rank `r` that the
-interpretation reads as it (`Storable`; `two_routes` has both premises), and to store it natively
-at `succ r` an interpretation that reads native labels. So three promises are separate, and none
-implies another: a proposition has a rank bound (`Fits`, `HasRank`), a decoder represents it at a
-rank (`Storable`, `Code.read`), and a program proof admits a token that runs
+interpretation reads as it (`Storable`; `storable_and_fits_known` has both premises), and to store
+it natively at `succ r` an interpretation that reads native labels. So three promises are
+separate, and none implies another: a proposition has a rank bound (`Fits`, `HasRank`), a decoder
+represents it at a rank (`Storable`, `Code.read`), and a program proof admits a token that runs
 (`Claims.known_intro`, registration). For programs, claims about programs that open the
 invariants of rank `r` fit at `succ r` (`Claims.AtRank.fits_known`).
 
@@ -150,8 +150,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `ProgramLogic/Combined/`: claims in the tower.
 - `ProgramLogic/Formula/`: the library of the calls, the claims about programs (`Calls.lean`):
   its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
-  rules; the calls alone as a family of claims (`CallsView.lean`), replacement at the calls, the
-  import of the call claims of a lower level (`Import.lean`).
+  rules; the calls alone, their theory and the calls as a family of claims (`CallsAlone.lean`),
+  replacement at the calls, the import of the call claims of a lower level (`Import.lean`).
 - `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
   stored masked updates, a library of claims of the formula layer (`Update.lean`), and
   `Lib/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
@@ -245,9 +245,9 @@ Where the two foundations meet, in `Model/Combined/KnownFits.lean`:
 - `fits_knownAt`: so does what is known at a cut that fits at b.
 - `same_known_of_fitsAll`: validities that agree at the knowledges that fit know the same, if one
   preserves fitting.
-- `two_routes`: a body read at what is known, as which the interpretation reads a label of rank r
-  at the knowledges that fit at succ r, is stored at r by that label, and it fits at succ r, where
-  an interpretation that reads native labels stores it.
+- `storable_and_fits_known`: a body read at what is known, as which the interpretation reads a
+  label of rank r at the knowledges that fit at succ r, is stored at r by that label, and it fits
+  at succ r, where an interpretation that reads native labels stores it.
 
 The closing of a call specification, in `ProgramLogic/WeakestPre/Call.lean`, and linking with a
 library that the client does not see, in `ProgramLogic/WeakestPre/Simulation.lean` and
@@ -704,11 +704,11 @@ use the weakest preconditions it is given (`CallSpec.Frames.of_const`).
 
 Not done:
 
-- No example uses `Claims.Generated.negative`, `Claims.rel_withdraw`, `Claims.rel_deposit`,
-  `Formula.Theory.negative`, `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`,
-  `Theory.known_inject_cofix`, `Claims.tknown_cofix`, `invAt_alloc_dep`,
-  `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an invariant
-  (`inv_alloc_open`, `invAt_alloc_open`).
+- No example uses `Claims.Generated.negative`, `Claims.replaces_known_plain`,
+  `Claims.replaces_plain_known`, `Formula.Theory.negative`, `Formula.Theory.Generated.negative`,
+  `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`, `Claims.tknown_cofix`,
+  `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an
+  invariant (`inv_alloc_open`, `invAt_alloc_open`).
 - Nothing finds `Moves` by instance search.
 - Total correctness against a call specification: the total weakest precondition has none, and
   `docs/total-correctness-calls.md` gives a design whose statements are proved.

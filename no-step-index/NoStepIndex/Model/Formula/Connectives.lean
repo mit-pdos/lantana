@@ -11,8 +11,8 @@ disjunction, the intuitionistic modality `□`, and the two quantifiers over the
 code; a type code may decode to the carrier, so a formula may quantify over the propositions of the
 rank. Its algebra reads each connective as itself (`connectivesAlgebra`). Where the connectives are
 installed (`Connectives`), each is a reducible constructor of codes whose meaning is stated as the
-connective of the meanings; finite separating conjunctions are derived (`Code.bigSepL`). See
-`docs/two-foundations.md` §5. -/
+connective of the meanings; finite separating conjunctions are derived (`Code.bigSepL`). A
+fragment for clients: no theorem of the core rests on it. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 

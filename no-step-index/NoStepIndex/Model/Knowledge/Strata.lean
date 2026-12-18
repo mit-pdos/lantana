@@ -10,7 +10,8 @@ below. `knownStrat` takes, stratum by stratum, what is known among the admissibl
 the stratum (`Model/Knowledge/Robust.lean`) at the knowledge already taken below: a stratum
 mentions the strata below exactly and itself robustly. It is consistent at every stratum where it
 is admissible, so always with the generated knowledges, and if no stratum mentions itself it is
-the only solution of the recursion on the strata. -/
+the only solution of the recursion on the strata. No theorem of the core rests on it; the example
+`Examples/Model/Knowledge/Strata.lean` instantiates it. -/
 
 @[expose] public section
 
