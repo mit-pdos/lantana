@@ -31,48 +31,11 @@ universe u
 
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-  {S E : NSet (IName I)} {r : I} {x : LabelAt B GF U r} {N : Name → Prop} {l c : Loc}
-
-/-! ## The queue on a lock in the invariant of a label -/
-
-section Label
-
-variable {d : Label I B GF U → IProp I B GF} {T : Val → IProp I B GF} {J : Spec I B GF}
+  {S : NSet (IName I)} {r : I} {x : LabelAt B GF U r} {N : Name → Prop} {l c : Loc}
+  {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF} {J : Spec I B GF}
   {X Y : Cfg I B GF → IProp I B GF} {Φ : Val → IProp I B GF}
 
-/-- `put` by the handle `invAt N r x`, at a decoder that reads `x` as the lock invariant of the
-queue (`LockedQueue.gwp_put`, at the accessor `Lock.Access.of_invAt`). -/
-theorem put_spec (he : d ⟨r, x⟩ = lockBody l (content T c))
-    (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) {t : Val} :
-    iprop(invAt N r x ∗ T t ∗ Φ hl_val(#())) ⊢
-      gwp S d J X Y E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ :=
-  LockedQueue.gwp_put (Lock.Access.of_invAt he hNS) hNE
-
-theorem take_spec (he : d ⟨r, x⟩ = lockBody l (content T c))
-    (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
-    iprop(invAt N r x ∗ ∀ v, takePost T v -∗ Φ v) ⊢
-      gwp S d J X Y E hl(v(&take) v(&hl_val((#l, #c)))) Φ :=
-  LockedQueue.gwp_take (Lock.Access.of_invAt he hNS) hNE
-
-/-- The allocation of the handle, from the free lock cell and the cell of the empty list, whatever
-the elements. -/
-theorem queue_alloc (he : d ⟨r, x⟩ = lockBody l (content T c))
-    (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N) :
-    iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢ fupd S d E E (invAt N r x) := by
-  iintro ⟨Hl, Hc⟩
-  iapply Lock.lockInvAt_alloc he hN hNS
-  isplitl [Hl]
-  · iexact Hl
-  · iexists []
-    isplitl [Hc]
-    · iexact Hc
-    · iempintro
-
-end Label
-
 /-! ## Tasks -/
-
-variable {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
 
 /-- An element of the queue whose tasks are `T`: a task `(f, a)` with `T f a`. -/
 abbrev element (T : Val → Val → IProp I B GF) (t : Val) : IProp I B GF :=
@@ -90,16 +53,11 @@ namespace Layout
 variable (h : Layout d T r x l c)
 include h
 
-theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N) :
-    iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢ fupd S d E E (invAt N r x) :=
-  queue_alloc h.read hNS hN
-
-theorem putAt (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
-    {X Y : Cfg I B GF → IProp I B GF} {f a : Val} {Φ : Val → IProp I B GF} :
+theorem putAt (hNS : NSet.Subset (nspace r N) S) {f a : Val} :
     iprop(invAt N r x ∗ T f a ∗ Φ hl_val(#())) ⊢
       gwp S d J X Y S hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
-  iapply put_spec h.read hNS hNS
+  iapply LockedQueue.gwp_put (Lock.Access.of_invAt h.read hNS) hNS
   isplitl []
   · iexact Hq
   isplitr [HΦ]
@@ -111,14 +69,14 @@ theorem putAt (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
 
 /-- Running a task, against a call specification at which every task runs: the lock is released
 before the task runs. -/
-theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
+theorem runAt (hNS : NSet.Subset (nspace r N) S)
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
       pwp S d J ⊥ S hl(v(&runTask) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   iintro #Hq
   hl_rec
   hl_bind
-  iapply take_spec h.read hNS hNS
+  iapply LockedQueue.gwp_take (Lock.Access.of_invAt h.read hNS) hNS
   isplitl []
   · iexact Hq
   iintro %v (%hv | ⟨%t, %hv, ⟨%f, %a, %ht, Hwp⟩⟩)
@@ -132,7 +90,7 @@ theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
 
 /-- The worker runs the tasks of the queue for ever, by the coinduction of the weakest
 precondition (`gwp_cofix_map`), independent of how the tasks run. -/
-theorem worker_spec (hNS : NSet.Subset (nspace r N) S) {J : Spec I B GF}
+theorem worker_spec (hNS : NSet.Subset (nspace r N) S)
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
       pwp S d J ⊥ S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
@@ -162,9 +120,8 @@ variable {mk : Loc → Loc → LabelAt B GF U r}
 /-- `init`, for a layout of every pair of cells at a decoder at which every task runs: the label of
 the invariant `mk l c` depends on the cells. -/
 theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
-    (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N) {J : Spec I B GF}
-    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True)))
-    {Φ : Val → IProp I B GF} :
+    (hNS : NSet.Subset (nspace r N) S) (hN : PredInfinite N)
+    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
       pwp S d J ⊥ S hl(v(&init) #()) Φ := by
   iintro H
@@ -177,15 +134,15 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  have h := layouts l c
-  imod h.alloc (E := S) hNS hN $$ [Hl Hc] with #Hq
-  · isplitl [Hl]
-    · iexact Hl
-    · rw [Programs.listVal_nil]
-      iexact Hc
+  imod Lock.lockInvAt_alloc (E := S) (layouts l c).read hN hNS $$ [Hl Hc] with #Hq
+  · iframe Hl
+    iexists []
+    rw [Programs.listVal_nil]
+    iframe Hc
+    iempintro
   iapply pwp_fork_hyp_reshape $$ []
   · iright
-    iapply h.worker_spec hNS hrun $$ Hq
+    iapply (layouts l c).worker_spec hNS hrun $$ Hq
   hl_pures
   hl_value
   iapply H $$ Hq
