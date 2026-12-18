@@ -4,31 +4,33 @@ public import NoStepIndex.Model.Inv.WSat
 
 /-! # Masked updates without a later
 
-`fupd S d E₁ E₂ P`, the masked update over the domain `S` at the decoder `d`: from world
-satisfaction and the enabled tokens of `E₁`, a basic update to world satisfaction, the enabled
-tokens of `E₂` and `P` (`docs/two-foundations.md` §2). There is no except-zero modality, as there
-is no later. Beside the laws of Iris's fancy update: the updates of the pure facts of a family are
-one update of all of them, and a pure fact proved from a resource is proved with the resource kept
-(`fupd_pure_forall`, `fupd_pure_keep`); the enabled tokens of a difference of masks leave the mask
-and join it (`fupd_ownE_diff`, `ownE_diff_fupd`); an update over a domain is one over any disjoint
-enlargement, with a disjoint mask framed (`fupd_lift`); and it reads its decoder only at the labels
-admitted by the names of its domain (`fupd_congr_on`). -/
+`fupd S d E₁ E₂ P`, the masked update over the domain `S` (a set of cells) at the decoder `d`,
+from the mask `E₁` to the mask `E₂` (sets of names): from world satisfaction and the enabled
+tokens of `E₁`, a basic update to world satisfaction, the enabled tokens of `E₂` and `P`
+(`docs/two-foundations.md` §2). There is no except-zero modality, as there is no later. The masks
+do not depend on the domain: the full mask is `NSet.univ` at every domain. Beside the laws of
+Iris's fancy update: the updates of the pure facts of a family are one update of all of them, and
+a pure fact proved from a resource is proved with the resource kept (`fupd_pure_forall`,
+`fupd_pure_keep`); the enabled tokens of a difference of masks leave the mask and join it
+(`fupd_ownE_diff`, `ownE_diff_fupd`); an update over a domain is one over every larger domain,
+with both masks kept (`fupd_lift`, `fupd_mono_domain`); and it reads its decoder only at the
+labels admitted by the cells of its domain (`fupd_congr_on`). -/
 
 @[expose] public section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 
 /-- The masked update over the domain `S` at the decoder `d`, from the mask `E₁` to the mask
 `E₂`. -/
-def fupd (S : NSet Nm) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) : PROP :=
+def fupd (S : NSet Ce) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) : PROP :=
   iprop(wsat S d ∗ ownE E₁ -∗ |==> (wsat S d ∗ ownE E₂ ∗ P))
 
 omit [BIAffine PROP] in
-theorem fupd_eq (S : NSet Nm) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) :
+theorem fupd_eq (S : NSet Ce) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) :
     fupd S d E₁ E₂ P = iprop(wsat S d ∗ ownE E₁ -∗ |==> (wsat S d ∗ ownE E₂ ∗ P)) :=
   rfl
 
@@ -43,7 +45,7 @@ theorem ownE_diff_sep {E₁ E₂ : NSet Nm} (h : E₂ ⊆ E₁) :
 
 end ownE
 
-variable {S : NSet Nm} {d : K → PROP}
+variable {S : NSet Ce} {d : K → PROP}
 
 section laws
 
@@ -165,30 +167,21 @@ section lift
 
 variable {E₁ E₂ : NSet Nm} {P : PROP}
 
-/-- Disjointness of `E₂` and `E'` is not assumed: it follows from the tokens. -/
-theorem fupd_lift {S' E' : NSet Nm} (hSS' : S ## S') (hE' : E₁ ## E') :
-    fupd S d E₁ E₂ P ⊢ fupd (S ∪ S') d (E₁ ∪ E') (E₂ ∪ E') P := by
+/-- An update over a domain is one over a disjoint union with another, with both masks kept: the
+world satisfaction of the other domain is framed. -/
+theorem fupd_lift {S' : NSet Ce} (hSS' : S ## S') :
+    fupd S d E₁ E₂ P ⊢ fupd (S ∪ S') d E₁ E₂ P := by
   unfold fupd
   iintro H ⟨Hw, HE⟩
   icases (wsat_union hSS').1 $$ Hw with ⟨HwS, HwS'⟩
-  icases (ownE_union hE').1 $$ HE with ⟨HE, HE'⟩
   imod H $$ [$HwS $HE] with ⟨HwS, HE, HP⟩
-  ihave %hE₂ := ownE_disjoint $$ [$HE $HE']
   ihave Hw := (wsat_union hSS').2 $$ [$HwS $HwS']
-  ihave HE := (ownE_union hE₂).2 $$ [$HE $HE']
   imodintro
   iframe
 
-theorem fupd_lift_domain {S' : NSet Nm} (hSS' : S ## S') :
-    fupd S d E₁ E₂ P ⊢ fupd (S ∪ S') d E₁ E₂ P := by
-  have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hSS' disjoint_empty_right
-  rwa [union_empty_right, union_empty_right] at h
-
-variable {S' : NSet Nm} in
-theorem fupd_mono_domain {E₁ E₂ : NSet Nm} {P : PROP} (h : S ⊆ S') :
-    fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
-  have := fupd_lift_domain (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (S' := S' \ S)
-    disjoint_diff_right
+variable {S' : NSet Ce} in
+theorem fupd_mono_domain (h : S ⊆ S') : fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
+  have := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (S' := S' \ S) disjoint_diff_right
   rwa [subset_union_diff h] at this
 
 end lift

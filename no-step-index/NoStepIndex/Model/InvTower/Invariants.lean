@@ -6,13 +6,16 @@ public import NoStepIndex.Model.InvTower.Below
 
 The invariant library (`Model/Inv/Invariants.lean`) at the decoder `dec D`, in the form a client
 writes (`docs/two-foundations.md` §2). `invAt N r x` is the invariant at a label `x` of rank `r`
-in the namespace `N`; its handle has rank `Rank.succ r`, so it can be stored above `r`.
-Allocation is from the body, from a body that may use the handle, or open with the body given
-only at the closing, and opening yields the body with no later, at every interpretation and every
-family of labels. `invP N P` is the invariant at the native label of `P` (rank inferred), for a
-family with native labels, opened and allocated with `P` itself under an interpretation that
-reads them. A handle does not fit at the rank of its label (`not_fits_invAt`): the proof of a
-proposition stored at `r` cannot assume the handle of the invariant that stores it.
+in the namespace `N`, a set of names: some cell `(r, i)` with `i ∈ N` holds `x`. Its handle has
+rank `Rank.succ r`, so it can be stored above `r`. The rules are stated under a bound `β`, with
+two side conditions: `N ⊆ E` on the mask, and `RankIn r β`, found by instance search, that the
+bound contains the rank of the invariant; under the top it always holds. Allocation is from the
+body, from a body that may use the handle, or open with the body given only at the closing, and
+opening yields the body with no later, at every interpretation and every family of labels.
+`invP N P` is the invariant at the native label of `P` (rank inferred), for a family with native
+labels, opened and allocated with `P` itself under an interpretation that reads them. A handle
+does not fit at the rank of its label (`not_fits_invAt`): the proof of a proposition stored at
+`r` cannot assume the handle of the invariant that stores it.
 
 ## Main statements
 `invAt_alloc`, `invAt_alloc_self`, `invAt_alloc_dep`, `invAt_alloc_open`, `invAt_acc`,
@@ -25,137 +28,113 @@ open Iris Iris.BI ORA Registry Iris.Std.LawfulSet
 
 universe u v
 
-/-! ## Namespaces of a rank -/
-
-section nspace
-
-variable {I : Type u}
-
-/-- The names of rank `r` whose local name is in `N`. -/
-def nspace (r : I) (N : NSet Name) : NSet (IName I) := fun k => k.1 = r ∧ k.2 ∈ N
-
-variable {r s : I} {N N' : NSet Name}
-
-theorem mem_nspace {k : IName I} : k ∈ nspace r N ↔ k.1 = r ∧ k.2 ∈ N :=
-  .rfl
-
-theorem nspace_disjoint_of_ne (h : r ≠ s) : nspace r N ## nspace s N' :=
-  fun _ ⟨hr, hs⟩ => h (hr.1.symm.trans hs.1)
-
-variable [Rank I] {b b' : I}
-
-theorem nspace_subset_below (h : r < b) : nspace r N ⊆ below b :=
-  fun _ hk => mem_below.2 (hk.1 ▸ h)
-
-theorem nspace_subset_diff_below (h₁ : b ≤ r) (h₂ : r < b') : nspace r N ⊆ below b' \ below b :=
-  fun k hk => mem_diff.2 ⟨nspace_subset_below h₂ k hk,
-    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ mem_below.1 h)⟩
-
-theorem nspace_not_subset_below (hN : ∃ i, i ∈ N) (h : b ≤ r) : ¬nspace r N ⊆ below b :=
-  fun hS => let ⟨i, hi⟩ := hN; Std.not_lt_of_ge h (mem_below.1 (hS (r, i) ⟨rfl, hi⟩))
-
-theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) : nspace r N ⊆ below b \ nspace s N' :=
-  NSet.subset_diff_of_disjoint (nspace_subset_below h) (nspace_disjoint_of_ne hrs)
-
-end nspace
-
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
 /-! ## The invariant at a label -/
 
-/-- The invariant at the label `x` of rank `r` in the namespace `N` of local names: some name of
-rank `r` in `N` is registered with `x`. Its body is `D r x` for the interpretation `D` of the
+/-- The invariant at the label `x` of rank `r` in the namespace `N`: some cell of rank `r` whose
+name is in `N` is registered with `x`. Its body is `D r x` for the interpretation `D` of the
 world satisfaction it is opened against. -/
 def invAt (N : NSet Name) (r : I) (x : LabelAt B GF U r) : IProp I B GF :=
-  inv (nspace r N) ⟨r, x⟩
+  inv N ⟨r, x⟩
 
-variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {S E : NSet (IName I)}
+variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {β : Bound I} {E : NSet Name}
   {N : NSet Name} {r : I} {x : LabelAt B GF U r}
 
 instance invAt_persistent : Persistent (invAt N r x) := inv_persistent _ _
 
 instance HasRank.invAt {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (NoStepIndex.invAt N r x) t :=
-  ⟨e.eq ▸ fits_inv (nspace_subset_below (Rank.lt_succ r))⟩
+  ⟨e.eq ▸ fits_inv (Rank.lt_succ r)⟩
 
-/-- A handle names a name of rank `r` in the namespace `N`. -/
-theorem invAt_name : invAt N r x ⊢ ∃ k : IName I, ⌜k.1 = r ∧ k.2 ∈ N⌝ :=
-  exists_mono fun _ => sep_elim_left.trans (pure_mono mem_nspace.1)
+/-- A handle names a cell of rank `r` whose name is in `N`. -/
+theorem invAt_name : invAt N r x ⊢ ∃ k : IName I, ⌜k.1 = r ∧ k.2 ∈ N⌝ := by
+  rw [invAt, inv_eq]
+  iintro ⟨%k, %hk, #Ht⟩
+  ihave %hr := tag_admits $$ Ht
+  iexists k
+  ipureintro
+  exact ⟨hr.symm, hk⟩
 
-theorem nspace_fresh_dep (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S)
-    (x : Name → LabelAt B GF U r) :
-    PredInfinite fun k => k ∈ S ∧ k ∈ nspace r N ∧ admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
+/-- Under a bound that contains the rank `r`, a fresh cell of rank `r` with a name in `N` is found
+for every list of cells, when `N` is infinite. -/
+theorem fresh_cell_dep [RankIn r β] (hN : PredInfinite (· ∈ N)) (x : Name → LabelAt B GF U r) :
+    PredInfinite fun k : IName I => k ∈ below β ∧ name (PROP := IProp I B GF) k ∈ N ∧
+      admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
   intro l
   obtain ⟨i, hNi, hi⟩ := hN (l.map Prod.snd)
-  have hk : (r, i) ∈ nspace r N := mem_nspace.2 ⟨rfl, hNi⟩
-  exact ⟨(r, i), ⟨hS _ hk, hk, rfl⟩,
-    fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩)⟩
+  exact ⟨(r, i), ⟨RankIn.mem i, hNi, rfl⟩, fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩)⟩
 
-theorem nspace_fresh (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S) (x : LabelAt B GF U r) :
-    PredInfinite fun k => k ∈ S ∧ k ∈ nspace r N ∧ admits (PROP := IProp I B GF) k ⟨r, x⟩ :=
-  nspace_fresh_dep hN hS fun _ => x
+theorem fresh_cell [RankIn r β] (hN : PredInfinite (· ∈ N)) (x : LabelAt B GF U r) :
+    PredInfinite fun k : IName I => k ∈ below β ∧ name (PROP := IProp I B GF) k ∈ N ∧
+      admits (PROP := IProp I B GF) k ⟨r, x⟩ :=
+  fresh_cell_dep hN fun _ => x
 
-/-- Allocation from a body that may use the handle of the invariant itself, over any domain that
-contains the names of rank `r` in `N`. -/
-theorem invAt_alloc_self (x : LabelAt B GF U r) (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S) :
-    (invAt N r x -∗ D r x) ⊢ fupd S (dec D) E E (invAt N r x) :=
-  inv_alloc_self (d := dec D) (nspace_fresh hN hS x)
+/-- Allocation from a body that may use the handle of the invariant itself. -/
+theorem invAt_alloc_self (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+    (invAt N r x -∗ D r x) ⊢ fupd (below β) (dec D) E E (invAt N r x) :=
+  inv_alloc_self (d := dec D) (fresh_cell hN x)
 
-/-- Allocation from the body, over any domain that contains the names of rank `r` in `N`. -/
-theorem invAt_alloc (x : LabelAt B GF U r) (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S) :
-    D r x ⊢ fupd S (dec D) E E (invAt N r x) :=
-  inv_alloc (d := dec D) (nspace_fresh hN hS x)
+/-- Allocation from the body. -/
+theorem invAt_alloc (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+    D r x ⊢ fupd (below β) (dec D) E E (invAt N r x) :=
+  inv_alloc (d := dec D) (fresh_cell hN x)
 
-/-- Allocation at a label `x i` that may mention the fresh name `i`: the body is established
-after the name and its tag are known. The tag gives the handle (`invAt_of_tagAt`). -/
-theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite (· ∈ N))
-    (hS : nspace r N ⊆ S) :
+/-- Allocation at a label `x i` that may mention the name `i` of the fresh cell: the body is
+established after the cell and its tag are known. The tag gives the handle (`invAt_of_tagAt`). -/
+theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N)) :
     (∀ i, ⌜i ∈ N⌝ -∗ tagAt r i (x i) -∗ D r (x i)) ⊢
-      fupd S (dec D) E E iprop(∃ i, ⌜i ∈ N⌝ ∗ tagAt r i (x i)) := by
-  refine Entails.trans ?_ ((inv_alloc_dep (fun k => ⟨r, x k.2⟩) (nspace_fresh_dep hN hS x)).trans
+      fupd (below β) (dec D) E E iprop(∃ i, ⌜i ∈ N⌝ ∗ tagAt r i (x i)) := by
+  refine Entails.trans ?_ ((inv_alloc_dep (fun k => ⟨r, x k.2⟩) (fresh_cell_dep hN x)).trans
     (fupd_mono ?_))
   · iintro Hd %k %hk #Ht
     obtain ⟨s, i⟩ := k
-    obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
+    ihave %hs := tag_admits $$ Ht
+    change r = s at hs
+    subst hs
     isimp only [dec_mk]
-    iapply Hd $$ %i %hi
+    iapply Hd $$ %i %hk
     iapply tag_mk.1 $$ Ht
   · iintro ⟨%k, %hk, #Ht⟩
     obtain ⟨s, i⟩ := k
-    obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
+    ihave %hs := tag_admits $$ Ht
+    change r = s at hs
+    subst hs
     iexists i
-    iframe %hi
+    iframe %hk
     iapply tag_mk.1 $$ Ht
 
 /-- Opening yields the body itself, with no later, and a way to close it with the body. -/
-theorem invAt_acc (x : LabelAt B GF U r) (hS : nspace r N ⊆ S) (hE : nspace r N ⊆ E) :
-    invAt N r x ⊢ fupd S (dec D) E (E \ nspace r N)
-      iprop(D r x ∗ (D r x -∗ fupd S (dec D) (E \ nspace r N) E emp)) :=
-  inv_acc hS hE
+theorem invAt_acc (x : LabelAt B GF U r) [RankIn r β] (hNE : N ⊆ E) :
+    invAt N r x ⊢ fupd (below β) (dec D) E (E \ N)
+      iprop(D r x ∗ (D r x -∗ fupd (below β) (dec D) (E \ N) E emp)) :=
+  inv_acc (fun _ hk => RankIn.mem_of_eq hk) hNE
 
-/-- Allocation of an open invariant at a label `x i` that may mention the fresh name `i`: the tag
-at once, the body only when it is closed. -/
-theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite (· ∈ N))
-    (hS : nspace r N ⊆ S) (hE : nspace r N ⊆ E) :
-    ⊢ fupd S (dec D) E (E \ nspace r N) iprop(∃ i, ⌜i ∈ N⌝ ∗ tagAt r i (x i) ∗
-      (D r (x i) -∗ fupd S (dec D) (E \ nspace r N) E emp)) := by
-  refine (inv_alloc_open_dep (fun k => ⟨r, x k.2⟩) (nspace_fresh_dep hN hS x) hE).trans
+/-- Allocation of an open invariant at a label `x i` that may mention the name `i` of the fresh
+cell: the tag at once, the body only when it is closed. -/
+theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) [RankIn r β]
+    (hN : PredInfinite (· ∈ N)) (hNE : N ⊆ E) :
+    ⊢ fupd (below β) (dec D) E (E \ N) iprop(∃ i, ⌜i ∈ N⌝ ∗ tagAt r i (x i) ∗
+      (D r (x i) -∗ fupd (below β) (dec D) (E \ N) E emp)) := by
+  refine (inv_alloc_open_dep (fun k => ⟨r, x k.2⟩) (fresh_cell_dep hN x) hNE).trans
     (fupd_mono ?_)
   iintro ⟨%k, %hk, #Ht, Hclose⟩
   obtain ⟨s, i⟩ := k
-  obtain ⟨rfl, hi⟩ := mem_nspace.1 hk
+  ihave %hs := tag_admits $$ Ht
+  change r = s at hs
+  subst hs
   isimp only [dec_mk] at Hclose
   iexists i
-  iframe %hi Hclose
+  iframe %hk Hclose
   iapply tag_mk.1 $$ Ht
 
 /-- Allocation of an open invariant: the handle at once, the body only when it is closed. -/
-theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : PredInfinite (· ∈ N))
-    (hS : nspace r N ⊆ S) (hE : nspace r N ⊆ E) :
-    ⊢ fupd S (dec D) E (E \ nspace r N)
-      iprop(invAt N r x ∗ (D r x -∗ fupd S (dec D) (E \ nspace r N) E emp)) :=
-  inv_alloc_open (nspace_fresh hN hS x) hE
+theorem invAt_alloc_open (x : LabelAt B GF U r) [RankIn r β] (hN : PredInfinite (· ∈ N))
+    (hNE : N ⊆ E) :
+    ⊢ fupd (below β) (dec D) E (E \ N)
+      iprop(invAt N r x ∗ (D r x -∗ fupd (below β) (dec D) (E \ N) E emp)) :=
+  inv_alloc_open (fresh_cell hN x) hNE
 
 /-! ## Invariants with a native body -/
 
@@ -170,16 +149,16 @@ abbrev invP (N : NSet Name) (P : IProp I B GF) {r : I} [HasRank P r] : IProp I B
 variable {P : IProp I B GF} [ReadsNative D]
 
 /-- Allocation of the invariant with body `P` from `P`. -/
-theorem invP_alloc [HasRank P r] (hN : PredInfinite (· ∈ N)) (hS : nspace r N ⊆ S) :
-    P ⊢ fupd S (dec D) E E (invP N P) := by
-  have h := invAt_alloc (D := D) (E := E) (NativeLabel.native (repr r P)) hN hS
+theorem invP_alloc [HasRank P r] [RankIn r β] (hN : PredInfinite (· ∈ N)) :
+    P ⊢ fupd (below β) (dec D) E E (invP N P) := by
+  have h := invAt_alloc (D := D) (β := β) (E := E) (NativeLabel.native (repr r P)) hN
   rwa [ReadsNative.read_repr (D := D) HasRank.fits] at h
 
 /-- Opening the invariant with body `P` yields `P` itself and a way to close it with `P`. -/
-theorem invP_acc [HasRank P r] (hS : nspace r N ⊆ S) (hE : nspace r N ⊆ E) :
-    invP N P ⊢ fupd S (dec D) E (E \ nspace r N)
-      iprop(P ∗ (P -∗ fupd S (dec D) (E \ nspace r N) E emp)) := by
-  have h := invAt_acc (D := D) (NativeLabel.native (repr r P)) hS hE
+theorem invP_acc [HasRank P r] [RankIn r β] (hNE : N ⊆ E) :
+    invP N P ⊢ fupd (below β) (dec D) E (E \ N)
+      iprop(P ∗ (P -∗ fupd (below β) (dec D) (E \ N) E emp)) := by
+  have h := invAt_acc (D := D) (β := β) (NativeLabel.native (repr r P)) hNE
   rwa [ReadsNative.read_repr (D := D) HasRank.fits] at h
 
 end Native
@@ -191,7 +170,7 @@ theorem invAt_of_tagAt {i : Name} (hi : i ∈ N) : tagAt r i x ⊢ invAt N r x :
   iintro #H
   iexists (r, i)
   isplitr
-  · ipureintro; exact mem_nspace.2 ⟨rfl, hi⟩
+  · ipureintro; exact hi
   · iapply tag_mk.2 $$ H
 
 theorem invAt_holds_cell {i : Name} (hi : i ∈ N) : (invAt N r x).holds (World.tagPoint r i x) :=
