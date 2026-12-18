@@ -32,8 +32,8 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13853 |
-| the examples | 77 | 10588 |
-| marked ★ | 29 | 5918 |
+| the examples | 77 | 10585 |
+| marked ★ | 29 | 5917 |
 
 ## How to check
 
@@ -309,14 +309,14 @@ The naturals as ranks, the limit rank ω of the ordinals, and rank inference in 
 | `Omega.lean` | 37 | The limit rank ω of the ordinals: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), which instance search cannot find. |
 | `RankInference.lean` | 282 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
-### `Examples/Model/Ghost/` (4 files, 614 lines)
+### `Examples/Model/Ghost/` (4 files, 613 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 227 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
+| `Worlds.lean` | 226 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
 | `BaseNames.lean` | 107 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
 | `Saved.lean` | 183 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mprop_update`). |
 | `OneShot.lean` | 97 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
@@ -343,7 +343,7 @@ what the floor of a handle at the rank of its label is.
 | `FlatDecoder.lean` | 90 | A limit on the flat world: a decoder fixed in advance reads every proposition that does not depend on the cells, but none reads every proposition of its own world (`Limits.FlatDecoder.ne_diagonal`). Stratification removes this limit. |
 | `FloorHandle.lean` | 61 | A limit: the floor at a rank of the handle of an invariant at a label of that rank is false (`Limits.FloorHandle.floor_invAt`). So native storage, with or without the floor, holds no body that owns a handle of its own rank. |
 
-### `Examples/Model/Foundations/` (3 files, 433 lines)
+### `Examples/Model/Foundations/` (3 files, 432 lines)
 
 The foundations in the model, with no program: each alone, then both.
 
@@ -351,7 +351,7 @@ The foundations in the model, with no program: each alone, then both.
 |---|---|---|
 | `Storage.lean` | 125 | ★ Stratification alone, at three families of labels: with native labels only a rank stores what fits, a label may speak of its own cell, and with no label nothing is stored (`Foundations.Storage.not_storable_emptyInterp`). Native storage is a capability of a family. |
 | `TwoClaims.lean` | 50 | ★ Knowledge alone, on the lattice of sets of two claims: the claim valid everywhere is known and the one that refers to itself negatively is not (`Foundations.TwoClaims.second_not_known`). No knowledge is an exact solution, yet what is known exists. |
-| `StoredUpdate.lean` | 258 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
+| `StoredUpdate.lean` | 257 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
 
 ### `Examples/Model/Knowledge/` (1 file, 47 lines)
 
@@ -374,7 +374,7 @@ claims beside them, and a limit of rewriting.
 | `ThirdParty.lean` | 216 | A third party's library of claims, that a formula holds, written once for every theory where it is installed (`Formula.ThirdParty.Holds`). At a world beside the stored updates, the claims of the two libraries nest both ways. |
 | `NoRewriteUnderHandle.lean` | 103 | A limit: two formulas that read alike at every knowledge have distinct registry tags (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). So a child under a handle is not rewritten by its meaning, and allocating a handle owes the meaning of its child. |
 
-### `Examples/ProgramLogic/Basics/` (6 files, 876 lines)
+### `Examples/ProgramLogic/Basics/` (6 files, 875 lines)
 
 The weakest precondition on small programs, HeapLang's and one rule over any language, ranks
 on programs, a call specification of a higher-order operation, and a library linked with a client
@@ -382,7 +382,7 @@ that does not see it.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `HeapLangBasic.lean` | 219 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
+| `HeapLangBasic.lean` | 218 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
 | `Nested.lean` | 87 | Ranks on programs: a weakest precondition stored in an invariant and used below a higher rank, over any language. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
 | `OrdinalHeap.lean` | 131 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
 | `BackEdge.lean` | 57 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`Basics.BackEdge.loop_pwp`). The conditional lemma shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |

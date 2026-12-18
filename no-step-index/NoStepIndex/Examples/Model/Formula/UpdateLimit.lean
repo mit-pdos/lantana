@@ -50,7 +50,7 @@ theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M)
   fun h => by
   have h' := h _ T.generated_true
   rw [hE] at h'
-  exact fupd_soundness (b := unit) unit_valid (true_intro.trans h')
+  exact fupd_soundness unit_valid (true_intro.trans h')
 
 /-! ## Unequal masks -/
 

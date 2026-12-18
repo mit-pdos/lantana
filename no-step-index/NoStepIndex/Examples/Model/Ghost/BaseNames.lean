@@ -40,7 +40,7 @@ theorem tok_alloc (a : α) : ⊢ (|==> ∃ γ, tok γ a : IProp I B GF) :=
 theorem tok_exclusive {γ : GName} {a b : α} : (tok γ a ∗ tok γ b : IProp I B GF) ⊢ False := by
   unfold tok
   refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_elim' fun h => ?_))
-  exact absurd h.validN (exclusive0_l (x := (Excl.excl ⟨a⟩ : Tok α)) _)
+  exact absurd h.validN (exclusive0_l _)
 
 theorem tok_update {γ : GName} {a : α} (b : α) : (tok γ a : IProp I B GF) ⊢ |==> tok γ b :=
   ownNamed_update (Update.exclusive (show ✓ (Excl.excl ⟨b⟩ : Tok α) from trivial))

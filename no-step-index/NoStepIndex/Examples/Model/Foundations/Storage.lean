@@ -68,7 +68,7 @@ variable [GhostIn (GNamed (Over SelfU.{max u v} SavedF)) GF]
 
 /-- The interpretation of the label `γ`: the ghost name `γ` holds the label `γ`. -/
 def selfInterp (r : I) (x : LabelAt B GF SelfU.{max u v} r) : IProp I B GF :=
-  saved (U := SelfU.{max u v}) r x.down x
+  saved r x.down x
 
 /-- The interpretation speaks of the ghost state of rank `r`, and of no rank above. -/
 instance selfInterp_stratified : Stratified (selfInterp (I := I) (B := B) (GF := GF)) :=

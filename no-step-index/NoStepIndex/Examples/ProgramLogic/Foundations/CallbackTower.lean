@@ -92,7 +92,7 @@ theorem tasks_atRank : (cells (B := B) r).tasks.AtRank (Rank.succ r) where
 definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_below (Rank.lt_succ r)
-  fresh l := nspace_fresh (B := B) (GF := CellGF) (U := WithNative CellU) PredInfinite.true
+  fresh l := nspace_fresh (U := WithNative CellU) PredInfinite.true
     (nspace_subset_below (Rank.lt_succ r)) (.inr ⟨l⟩)
   read _ _ _ := rfl
 
@@ -144,7 +144,7 @@ instance hasRank_package (P : WProp I B) [hP : HasRank P (Rank.succ r)] (t : Val
 
 /-- The invariant of the client: the package, natively, at the rank `Rank.succ r`. -/
 abbrev outer (P : WProp I B) [HasRank P (Rank.succ r)] (t : Val) : WProp I B :=
-  invP NSet.univ (package r P t) (r := Rank.succ r)
+  invP NSet.univ (package r P t)
 
 /-- The domain of the client: the names below `Rank.succ (Rank.succ r)`, which holds the invariants
 of the cells and the invariant of the client. -/
@@ -166,7 +166,7 @@ theorem outer_run :
   iapply fupd_gwp
   have inc : NSet.Subset (nspace (Rank.succ r) NSet.univ) (outerDomain r) :=
     nspace_subset_below (Rank.lt_succ _)
-  imod invP_acc (P := package r P t) inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
+  imod invP_acc inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
   imod Hclose $$ [HP]
   · unfold package
     iframe HP HT
@@ -177,7 +177,7 @@ theorem outer_run :
     pwp_mono_below (Rank.le_succ (Rank.succ r)) (CallSpec.le_refl _)
       (below_mono (Rank.le_succ (Rank.succ r)))
   iapply lift
-  iapply Layout.isTask_closed (L := cells (B := B) r)
+  iapply Layout.isTask_closed
   iexact HT
 
 end Foundations.CallbackTower

@@ -33,13 +33,13 @@ variable {GF : Type 1 → Type 1}
   [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U] [NativeLabel U]
 
 theorem hasRank_emp_ofNat (n : Nat) : HasRank (iprop(emp) : WProp GF) (ofNat n) :=
-  HasRank.mono (P := iprop(emp)) (Rank.zero_le _)
+  HasRank.mono (Rank.zero_le _)
 
 /-- The mark of `n`: the handle of an invariant of the finite rank `ofNat n`, in the namespace
 `N`. -/
 def mark (N : Name → Prop) (n : Nat) : WProp GF :=
   haveI := hasRank_emp_ofNat (GF := GF) n
-  invP N iprop(emp) (r := ofNat n)
+  invP N iprop(emp)
 
 /-- A mark is persistent. -/
 instance mark_persistent (N : Name → Prop) (n : Nat) : Persistent (mark (GF := GF) N n) := by
@@ -68,9 +68,9 @@ def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
 
 theorem mark_alloc {N : Name → Prop} (hN : PredInfinite N) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
-    ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark (GF := GF) N n) := by
+    ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
-  exact invP_alloc (P := iprop(emp)) (r := ofNat n) hN
+  exact invP_alloc hN
     (nspace_subset_below (Ranks.Omega.ofNat_lt_succ_omega n))
 
 /-- The counter, at the rank `Rank.succ ω`: the invariant of rank `ω` is opened around the
@@ -122,7 +122,7 @@ end Spec
 /-- From the empty heap no thread of `counter` is stuck, and if the main thread returns, it
 returns a natural number (`pwp_adequacy_heap` over the names below `Rank.succ ω`). -/
 theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (I := Ordinal.{0}) (M := Unit) (GF := Over NativeOnly RegF)
+  pwp_adequacy_heap (GF := Over NativeOnly RegF)
     (counter_spec (D := nativeOnlyInterp) PredInfinite.true PredInfinite.true)
 
 end Basics.OrdinalHeap

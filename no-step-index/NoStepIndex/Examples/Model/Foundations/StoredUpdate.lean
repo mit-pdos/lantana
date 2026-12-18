@@ -148,7 +148,7 @@ theorem cell_run_of (hG : ∀ c, G c ⊢ valid r G c) : cellInv N r c ⊢ valid 
   iintro #Hinv
   have hrun := hG c
   unfold valid at hrun ⊢
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
+  imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod Hclose $$ [Htok]
   · isplitl [Htok]
@@ -170,7 +170,7 @@ theorem cell_run :
 theorem finish_valid : cellInv N r .finish ⊢ valid r G .finish := by
   unfold valid post
   iintro #Hinv
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
+  imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ []
@@ -189,7 +189,7 @@ theorem finish_update : cellInv N r .finish ⊢ update r .finish :=
 theorem copy_valid (hN : PredInfinite N) : cellInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
   iintro #Hinv
-  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
+  imod cellInv_acc (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ []
@@ -216,8 +216,7 @@ theorem finish_run (r : I) :
       (below (Rank.succ r)) (below (Rank.succ r)) (ownBase .shot) := by
   change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
-  imod cellInv_alloc_self (G := update r) (N := fun _ => True) (r := r) (c := .finish)
-    PredInfinite.true $$ [Hp] with #Hinv
+  imod cellInv_alloc_self (c := .finish) PredInfinite.true $$ [Hp] with #Hinv
   · iintro #Hinv
     isplitl [Hp]
     · ileft; iexact Hp
@@ -230,7 +229,7 @@ theorem finish_run (r : I) :
 /-- Adequacy of the closed instance: a pure consequence of the shot token is true
 (`fupd_soundness`). -/
 theorem finish_adequate {φ : Prop} (h : (ownBase .shot : WProp I) ⊢ ⌜φ⌝) : φ :=
-  fupd_soundness (b := OneShot.pending) trivial ((finish_run Rank.zero).trans (fupd_mono h))
+  fupd_soundness trivial ((finish_run Rank.zero).trans (fupd_mono h))
 
 /-! ## What cannot be had -/
 

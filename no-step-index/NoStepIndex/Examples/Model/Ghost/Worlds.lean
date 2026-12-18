@@ -66,7 +66,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : TwoProp))
     with ⟨%γ, #Hs⟩
-  imod invP_alloc (N := fun i => i % 2 = 0)
+  imod invP_alloc
     (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
     infinite_even (nspace_subset_below (by decide)) $$ [] with #Hinv
   · iexact Hs
@@ -106,10 +106,9 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
     with ⟨%γ, #Hs⟩
-  imod savedPred_alloc (D := nativeOnlyInterp) (r := 0)
-    (Φ := fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp))
+  imod savedPred_alloc (D := nativeOnlyInterp)
     (fun _ => storable_of_fits (fits_pure 0 _)) with ⟨%δ, #Hp⟩
-  imod invP_alloc (N := fun _ => True)
+  imod invP_alloc
     (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
       savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
     PredInfinite.true (nspace_subset_below (by decide)) $$ [] with #Hinv
@@ -175,10 +174,10 @@ example : ∃ k : IName Nat, k.1 = 0 := by
   refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolInterp)) (b := ()) trivial
     ?_
   iintro _
-  imod invAt_alloc (N := fun i => i % 2 = 0) (r := 0) (.inr true) infinite_even
+  imod invAt_alloc (r := 0) (.inr true) infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
-  imod invP_alloc (N := fun _ => True) (P := (iprop(⌜1 = 1⌝) : SumProp))
+  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp))
     PredInfinite.true (nspace_subset_below (by decide)) $$ [] with #Hp
   · ipureintro; rfl
   imod invAt_acc (.inr true) (nspace_subset_below (by decide))
@@ -210,7 +209,7 @@ example : ∃ k : IName Nat, k.1 = 0 := by
     (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
   imodintro
   iexists dec (WithNative.extend (savedInterp γ))
-  imod invAt_alloc (N := fun _ => True) (r := 0) (.inr true) PredInfinite.true
+  imod invAt_alloc (r := 0) (.inr true) PredInfinite.true
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, savedInterp]; iexact Hs
   imod invAt_acc (.inr true) (nspace_subset_below (by decide))

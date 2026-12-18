@@ -69,8 +69,7 @@ def loop : Val := hl_val(rec f x := f x)
 def loopProg : Exp := hl(v(&loop) #())
 
 theorem loopProg_step : loopProg -ᵖ-> loopProg :=
-  purePrimStep_beta (f := .named "f") (x := .named "x") (e := .app (.var "f") (.var "x"))
-    (v := hl_val(#()))
+  purePrimStep_beta
 
 theorem loop_pwp {Φ : Val → PROP} : ⊢ pwp S d ∅ ⊥ E loopProg Φ :=
   gwp_of_pure_step_self loopProg_step
