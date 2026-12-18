@@ -16,8 +16,8 @@ installed for its fragment, so a library proves its rules from these local laws 
 where its fragment is installed. At a knowledge that fits at `Rank.succ r` the reading fits
 there, with no proof by the author of a formula, and every level reads a native leaf of any rank
 as its lift; the interpretation, the decoder and the domain of a level follow (`Level.interp`,
-`Level.dec`, `Level.domain`). The pattern of fragments follows CRIS-lean (`NOTICE`). See
-`docs/two-foundations.md` §5.
+`Level.dec`, `Level.domain`, the cells under the bound `.rank (Rank.succ r)`). The pattern of
+fragments follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md` §5.
 
 ## Main statements
 
@@ -301,9 +301,10 @@ that instance search sees the interpretation. -/
 noncomputable abbrev Level.dec (G : Know) : Label I B GF (Form S A) → IProp I B GF :=
   NoStepIndex.dec (L.interp G)
 
-/-- The domain of a level: the names below `Rank.succ r`. -/
+/-- The domain of a level: the cells of rank below `Rank.succ r`, under the bound
+`.rank (Rank.succ r)`. Every invariant of the rank `r` is allocated and opened there. -/
 abbrev Level.domain (_ : Level S A B GF r) : NSet (IName I) :=
-  below (Rank.succ r)
+  below (.rank (Rank.succ r))
 
 /-! ### The default reading of the other ranks -/
 

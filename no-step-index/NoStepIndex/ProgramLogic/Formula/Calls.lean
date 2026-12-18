@@ -2,7 +2,6 @@ module
 
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Code
-public import NoStepIndex.Model.Formula.Masks
 public import NoStepIndex.ProgramLogic.Combined.AtRank
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
