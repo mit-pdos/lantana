@@ -129,14 +129,23 @@ attribute [wp_expr_simp] HeapLang.BinOp.evalInt Option.map_some Option.getD_some
 
 /-! The evaluations on literals, as simprocs of the set. -/
 
+/-- The sum of two integer literals, Lean's `Int.reduceAdd`. -/
 dsimproc [wp_expr_simp] wpReduceAdd ((_ + _ : Int)) := Int.reduceAdd
+/-- The difference of two integer literals, Lean's `Int.reduceSub`. -/
 dsimproc [wp_expr_simp] wpReduceSub ((_ - _ : Int)) := Int.reduceSub
+/-- The product of two integer literals, Lean's `Int.reduceMul`. -/
 dsimproc [wp_expr_simp] wpReduceMul ((_ * _ : Int)) := Int.reduceMul
+/-- The order `≤` of two integer literals, decided: Lean's `Int.reduceLE`. -/
 simproc [wp_expr_simp] wpReduceLE (((_ : Int) ≤ _)) := Int.reduceLE
+/-- The order `<` of two integer literals, decided: Lean's `Int.reduceLT`. -/
 simproc [wp_expr_simp] wpReduceLT (((_ : Int) < _)) := Int.reduceLT
+/-- The equality of two integer literals, decided: Lean's `Int.reduceEq`. -/
 simproc [wp_expr_simp] wpReduceEq (((_ : Int) = _)) := Int.reduceEq
+/-- The disequality of two integer literals, decided: Lean's `Int.reduceNe`. -/
 simproc [wp_expr_simp] wpReduceNe (((_ : Int) ≠ _)) := Int.reduceNe
+/-- The equality of two string literals, decided: Lean's `String.reduceEq`. -/
 simproc [wp_expr_simp] wpReduceStringEq (((_ : String) = _)) := String.reduceEq
+/-- The equality of two applications of distinct constructors, false: Lean's `reduceCtorEq`. -/
 simproc [wp_expr_simp] wpReduceCtorEq ((_ = _)) := reduceCtorEq
 
 /-- A rewriting of the expression of a goal, of any weakest precondition `W`. -/

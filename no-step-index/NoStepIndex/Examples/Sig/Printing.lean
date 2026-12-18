@@ -7,6 +7,8 @@ public import NoStepIndex.Examples.Sig.Total
 public import NoStepIndex.Examples.Sig.Saved
 public import NoStepIndex.Examples.Sig.Knot
 public import NoStepIndex.Examples.Sig.Linking
+public import NoStepIndex.HeapLang.Lib.LandinsKnot
+public import NoStepIndex.HeapLang.Lib.SpinLock
 
 /-! # The printing of a signature, pinned
 
@@ -39,7 +41,7 @@ open scoped Sig
 section Forms
 variable {S : Sig} (G : S.Know) (J : CallSpec S.Base S.GF Exp Val)
   (r g : Conf S.Base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp)
-  (P Q : S.iProp) (N : Namespace) (p : S.Code) (l : Loc)
+  (P Q : S.iProp) (N : Namespace) (p : S.Code) (l : Loc) (n : Nat)
 
 -- The masked update, at what is known and at a knowledge.
 /--
@@ -82,17 +84,17 @@ info: WP e @ E {{ Φ }} : S.iProp
 info: WP e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check (WP e @ G; E {{ Φ }} : S.iProp)
+#check (WP e @ G ; E {{ Φ }} : S.iProp)
 /--
-info: WP[J] e @ G ; E {{ Φ }} : S.iProp
+info: WP[r, g] e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check (WP[J] e @ G; E {{ Φ }} : S.iProp)
+#check (WP[r, g] e @ G ; E {{ Φ }} : S.iProp)
 /--
-info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+info: WP[r, g] e @ E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check (WP[J; r, g] e @ G; E {{ Φ }} : S.iProp)
+#check (WP[r, g] e @ E {{ Φ }} : S.iProp)
 /--
 info: WP e [{ Φ }] : S.iProp
 -/
@@ -102,7 +104,7 @@ info: WP e [{ Φ }] : S.iProp
 info: WP e @ G ; E [{ v, Φ v }] : S.iProp
 -/
 #guard_msgs in
-#check (WP e @ G; E [{ v, Φ v }] : S.iProp)
+#check (WP e @ G ; E [{ v, Φ v }] : S.iProp)
 -- The invariant, of a code and of a proposition, and the code of an invariant.
 /--
 info: inv N p : S.iProp
@@ -136,6 +138,11 @@ info: known(WP e [{ v, l ↦ v }] at 3) : S.iProp
 #guard_msgs in
 #check (known(WP e [{ v, l ↦ v }] at 3) : S.iProp)
 /--
+info: known(WP e [{ v, l ↦ v }] at n + 1) : S.iProp
+-/
+#guard_msgs in
+#check (known(WP e [{ v, l ↦ v }] at n + 1) : S.iProp)
+/--
 info: known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp
 -/
 #guard_msgs in
@@ -161,14 +168,31 @@ info: iprop(|={E}=>[G] P) : S.iProp
 info: WP e @ E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ
+#check pwp S.bound (S.level.dec S.known) (S.callsAt S.known) ⊥ E e Φ
 /--
 info: WP e {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check gwp S.bound (S.level.dec S.known) ∅ ⊥ ⊥ NSet.univ e Φ
+#check gwp S.bound (S.level.dec S.known) (callsRelative S.level ∅ S.known) ⊥ ⊥ NSet.univ e Φ
 /--
-info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+info: WP[r, g] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check gwp S.bound (S.level.dec G) (S.callsAt G) r g E e Φ
+-- Against another call specification, the level's word: at no call, at the calls at another
+-- knowledge, at any `J`.
+/--
+info: S.level.gwpAt S.known ∅ ⊥ ⊥ E e Φ : S.iProp
+-/
+#guard_msgs in
+#check pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ
+/--
+info: S.level.gwpAt G (S.callsAt S.known) ⊥ ⊥ ⊤ e Φ : S.iProp
+-/
+#guard_msgs in
+#check gwp S.bound (S.level.dec G) (S.callsAt S.known) ⊥ ⊥ NSet.univ e Φ
+/--
+info: S.level.gwpAt G J r g E e Φ : S.iProp
 -/
 #guard_msgs in
 #check gwp S.bound (S.level.dec G) J r g E e Φ
@@ -220,12 +244,17 @@ info: WP e @ G ; E {{ Φ }} : S.iProp
 #guard_msgs in
 #check S.wpAt G E e Φ
 /--
-info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+info: WP[r, g] e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
-#check S.gwpAt G J r g E e Φ
+#check S.gwpAt G r g E e Φ
 /--
-info: WP[J; r, g] e @ G ; E {{ Φ }} : S.iProp
+info: WP[r, g] e @ G ; E {{ Φ }} : S.iProp
+-/
+#guard_msgs in
+#check S.level.gwpAt G (S.callsAt G) r g E e Φ
+/--
+info: S.level.gwpAt G J r g E e Φ : S.iProp
 -/
 #guard_msgs in
 #check S.level.gwpAt G J r g E e Φ
@@ -234,13 +263,14 @@ info: WP e @ G ; E [{ Φ }] : S.iProp
 -/
 #guard_msgs in
 #check S.level.twpAt G E e Φ
+-- The theory's weakest preconditions, against no call: not the signature's.
 /--
-info: WP e @ G ; E {{ Φ }} : S.iProp
+info: S.theory.wpAt G E e Φ : S.iProp
 -/
 #guard_msgs in
 #check S.theory.wpAt (J := ∅) G E e Φ
 /--
-info: WP e @ E {{ Φ }} : S.iProp
+info: S.theory.wp E e Φ : S.iProp
 -/
 #guard_msgs in
 #check S.theory.wp (J := ∅) E e Φ
@@ -272,6 +302,18 @@ info: S.bound : Bound Ordinals.Ordinal
 #check S.level.bound
 
 end Forms
+
+-- The standard signature, its arguments at their defaults not printed.
+/--
+info: heapSig : Sig
+-/
+#guard_msgs in
+#check (heapSig : Sig)
+/--
+info: heapSig (ExtRes := GenMap TokenR) : Sig
+-/
+#guard_msgs in
+#check (heapSig (ExtRes := GenMap TokenR) : Sig)
 
 /-! ## The signature of a form -/
 
@@ -389,8 +431,8 @@ info: @Knot.factorial_known : ∀ {S : Sig} (l : Loc) (n : Nat),
 #check @Knot.factorial_known
 /--
 info: @Linking.twice_wp : ∀ {S : Sig} (f : Val) (n : Int) (G : S.Know) (E : NSet Name),
-  ⊢ WP[Linking.incrSpec f] hl(v(&(Knowledge.Ambient.twice f)) #n) @ G ; E
-    {{ v, ⌜v = hl_val(#(n + 2))⌝ }}
+  ⊢ S.level.gwpAt G (Linking.incrSpec f) ⊥ ⊥ E hl(v(&(Knowledge.Ambient.twice f)) #n) fun v =>
+      iprop(⌜v = hl_val(#(n + 2))⌝)
 -/
 #guard_msgs (whitespace := lax) in
 #check @Linking.twice_wp
@@ -400,25 +442,51 @@ info: @Linking.client_closed : ∀ {S : Sig} (G : S.Know) (E : NSet Name),
 -/
 #guard_msgs (whitespace := lax) in
 #check @Linking.client_closed
+/--
+info: @Linking.twice_spec : ∀ {S : Sig} (f : Val) (n : Int) {G : S.Know} {E : NSet Name},
+  {{ □ ∀ m Ψ, (∀ v, ⌜v = hl_val(#(m + 1))⌝ -∗ Ψ v) -∗ WP hl(v(&f) #m) @ G ; E {{ Ψ }} }}
+    hl(v(&(Knowledge.Ambient.twice f)) #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#(n + 2))⌝ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Linking.twice_spec
+/--
+info: @HeapLang.LandinsKnot.landinsKnot_spec : ∀ {S : Sig} {α : Type} (arg : α → Val)
+  {P : α → Val → S.Know → S.iProp} (Q : α → Val → S.Code)
+  [hQ : ∀ (a : α) (v : Val), Code.Means (Q a v) (P a v)] (F : Val),
+  (∀ {G : S.Know} [S.Generated G] (f : Val) (a : α),
+      {{ □ ∀ a', known[G](WP hl(v(&f) v(&(arg a'))) {{ v, Q a' v }}) }}
+        hl(v(&F) v(&f) v(&(arg a))) @ G ; ⊤ {{ v, RET v; P a v G }}) →
+    ∀ {G : S.Know} [S.Generated G] (a : α),
+      {{ True }} hl(v(&HeapLang.LandinsKnot.landinsKnot) v(&F) v(&(arg a))) @ G ; ⊤
+        {{ v, RET v; P a v G }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @HeapLang.LandinsKnot.landinsKnot_spec
 
 /-! ## The statements of the rules of known claims -/
 
 /--
-info: @Sig.known_of_wp : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
-  {P : Val → S.Know → S.iProp}
-  [h : ∀ (v : Val), Code.Means (p v) (P v)] {Q : S.iProp},
-  (∀ (G : S.Know), S.theory.Generated G → Q ⊢ WP e @ G ; E {{ v, P v G }}) →
-    Q ⊢ known(WP e @ E {{ p }})
+info: @Sig.known_le : ∀ {S : Sig} {G : S.Know} [h : S.Generated G] (c : S.Claim),
+  known(c) ⊢ known[G](c)
 -/
 #guard_msgs (whitespace := lax) in
-#check @Sig.known_of_wp
+#check @Sig.known_le
+/--
+info: @Sig.known_wp : ∀ {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp} {p : Val → S.Code}
+  {P : Val → S.Know → S.iProp} [h : ∀ (v : Val), Code.Means (p v) (P v)] {E' : NSet Name}
+  {r g : Conf S.Base S.GF Exp Val → S.iProp} {Φ : Val → S.iProp},
+  autoParam (E ⊆ E') Sig.known_wp._auto_1 →
+    autoParam (toVal e = none) Sig.known_wp._auto_3 →
+      ⊢ known[G](WP e @ E {{ p }}) -∗ (∀ v, P v G -∗ Φ v) -∗ WP[r, g] e @ G ; E' {{ Φ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.known_wp
 /--
 info: @Sig.known_intro_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
   {P : Val → S.Know → S.iProp}
   [h : ∀ (v : Val), Code.Means (p v) (P v)] {Q : S.iProp} {e' : Exp},
-  PurePrimStep e e' →
-    (∀ (G : S.Know), S.theory.Generated G → Q ⊢ WP[S.callsAt G] e' @ G ; E {{ v, P v G }}) → Q ⊢
-      known(WP e @ E {{ p }})
+  (∀ (G : S.Know) [S.Generated G], Q ⊢ WP e' @ G ; E {{ v, P v G }}) →
+    autoParam (PurePrimStep e e') Sig.known_intro_pure_step._auto_1 → Q ⊢ known(WP e @ E {{ p }})
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_intro_pure_step
@@ -426,25 +494,12 @@ info: @Sig.known_intro_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : 
 info: @Sig.known_cofix_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
   {P : Val → S.Know → S.iProp}
   [h : ∀ (v : Val), Code.Means (p v) (P v)] {Q : S.iProp} {e' : Exp},
-  PurePrimStep e e' →
-    (∀ (G : S.Know),
-        S.theory.Generated G → (Q ⊢ known[G](WP e @ E {{ p }})) →
-          Q ⊢ WP[S.callsAt G] e' @ G ; E {{ v, P v G }}) →
-      Q ⊢ known(WP e @ E {{ p }})
+  (∀ (G : S.Know) [S.Generated G], (Q ⊢ known[G](WP e @ E {{ p }})) →
+      Q ⊢ WP e' @ G ; E {{ v, P v G }}) →
+    autoParam (PurePrimStep e e') Sig.known_cofix_pure_step._auto_1 → Q ⊢ known(WP e @ E {{ p }})
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_cofix_pure_step
-/--
-info: @Sig.gwp_run : ∀ {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp} {p : Val → S.Code}
-  {P : Val → S.Know → S.iProp} [h : ∀ (v : Val), Code.Means (p v) (P v)] {E' : NSet Name}
-  {r g : Conf S.Base S.GF Exp Val → S.iProp} {Φ : Val → S.iProp},
-  E ⊆ E' →
-    toVal e = none →
-      ⊢ known[G](WP e @ E {{ p }}) -∗ (∀ v, P v G -∗ Φ v) -∗
-        WP[S.callsAt G; r, g] e @ G ; E' {{ Φ }}
--/
-#guard_msgs (whitespace := lax) in
-#check @Sig.gwp_run
 
 /-! ## Goals after the tactics -/
 
@@ -468,7 +523,8 @@ a✝ : n = 0 ∨ n = 1
   □Hinv : inv Par.parN (Par.parBody l)
   ∗Hl : l ↦ hl_val(#n)
   ∗Hclose : Par.parBody l ={⊤ \ ↑Par.parN,⊤}=∗ emp
-  ⊢ WP hl(#l ← #1) @ (⊤ \ ↑Par.parN) {{ v, |={⊤ \ ↑Par.parN,⊤}=> True }}
+  ⊢ S.level.gwpAt S.known ∅ ⊥ ⊥ (⊤ \ ↑Par.parN) hl(#l ← #1) fun v =>
+    iprop(|={⊤ \ ↑Par.parN,⊤}=> True)
 ---
 trace: S : Sig
 l : Loc
@@ -491,7 +547,7 @@ hn : n = 0 ∨ n = 1
   ∗Hclose : emp
   ⊢ |={⊤}=> ⌜hl_val(#n) = hl_val(#0) ∨ hl_val(#n) = hl_val(#1)⌝
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example : ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
   unfold Par.par
   wp_alloc l with Hl
@@ -537,8 +593,8 @@ inst✝ : Code.Means R P
 ⊢ ⊢
     ∀ Φ,
       SpinLock.isLock lk R -∗
-        (P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗ WP hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤ {{
-          Φ }}
+        (P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗ WP hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤
+          {{ Φ }}
 ---
 trace: S : Sig
 G : S.Know
@@ -552,22 +608,20 @@ hg : ∀ (a : Conf S.Base S.GF Exp Val), ⊥ a ⊢ g' a
 ✝ : Unit
 ⊢ 
   □Hinv : inv SpinLock.lockN (SpinLock.lockCode l R)
-  □IH : (P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗ WP[∅; g', g'] hl(v(&SpinLock.acquire) #l) @ G
-    ; ⊤ {{ Φ }}
+  □IH : (P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗ WP[g', g'] hl(v(&SpinLock.acquire) #l) @ G ;
+    ⊤ {{ Φ }}
   ∗HΦ : P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)
   ∗Hl : l ↦ hl_val(#true)
   ∗Hclose : l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ P G ={⊤ \ ↑SpinLock.lockN,⊤}=∗[G] emp
   ⊢
-  WP hl(xchg(#l, #true)) @ G ; (⊤ \ ↑SpinLock.lockN)
-    {{
-      v,
-        |={⊤ \ ↑SpinLock.lockN,⊤}=>[G]
-          WP[∅; g', g'] hl(if v(&v) then v(&SpinLock.acquire) #l else #HeapLang.BaseLit.unit) @ G
-            ; ⊤ {{ Φ }} }}
+  S.level.gwpAt G ∅ ⊥ ⊥ (⊤ \ ↑SpinLock.lockN) hl(xchg(#l, #true)) fun v =>
+    iprop(|={⊤ \ ↑SpinLock.lockN,⊤}=>[G]
+        WP[g', g'] hl(if v(&v) then v(&SpinLock.acquire) #l else #HeapLang.BaseLit.unit) @ G ;
+          ⊤ {{ Φ }})
 -/
 #guard_msgs (whitespace := lax) in
 example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G; ⊤
+    {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤
       {{ RET hl_val(#()); P G }} := by
   wp_start
   trace_state
@@ -590,6 +644,48 @@ example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Means P
     imodintro
     wp_pures
     iapply HΦ $$ HR
+
+-- `Sig.known_intro_pure_step`, `Sig.known_le` and `wp_apply Sig.known_wp`: the goals are the
+-- signature's weakest preconditions at the generated knowledge, its calls not printed.
+/--
+trace: S : Sig
+f : Val
+G : S.Know
+x✝ : S.Generated G
+⊢ known(Knot.runs f) ⊢
+    WP
+      (Exp.subst hl_binder(x) hl_val(#HeapLang.BaseLit.unit)
+        (Exp.subst hl_binder(_) (hl_val(λ x, v(&f) x)) hl(v(&f) x))) @
+      G ; ⊤ {{ v, True }}
+---
+trace: S : Sig
+f : Val
+G : S.Know
+x✝ : S.Generated G
+⊢ 
+  ∗Hc : known[G](Knot.runs f)
+  ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
+---
+trace: S : Sig
+f : Val
+G : S.Know
+x✝ : S.Generated G
+⊢ 
+  ⊢ ∀ v, True -∗ True
+-/
+#guard_msgs (whitespace := lax) in
+example (f : Val) :
+    known(Knot.runs (S := S) f) ⊢ known(Knot.runs (S := S) hl_val(λ x, v(&f) x)) := by
+  refine Sig.known_intro_pure_step fun G _ => ?_
+  trace_state
+  iintro Hf
+  ihave Hc := Sig.known_le (G := G) _ $$ Hf
+  wp_expr_simp
+  trace_state
+  wp_apply Sig.known_wp $$ Hc
+  trace_state
+  iintro %_ -
+  itrivial
 
 -- `iinv` at a code variable gives what it means, at what is known and at a knowledge `G`.
 /--

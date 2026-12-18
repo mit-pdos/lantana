@@ -11,9 +11,10 @@ whose recursive call is the function it is given; `main` is the knot at `5`. The
 natural number `n` (the value `arg n`), and the postcondition the code of
 `⌜v = #(factorial n)⌝`.
 
-- Partial correctness: the functional gives the factorial at `n` from a function that gives it at
-  every argument (`factF_spec`), with no induction on `n`; so the knot returns `120`
-  (`main_wp`), from every state (`main_adequate`, at `heapSig`).
+- Partial correctness: the functional gives the factorial at `n` from a function of which the
+  knowledge holds the claims that it gives it at every argument (`factF_spec`), with no induction
+  on `n`; so the knot returns `120` (`main_wp`), from every state (`main_adequate`, at
+  `heapSig`).
 - Total correctness: the functional gives the factorial at `n`, and terminates, from a function
   that does so below `n` (`factF_total_spec`), the measure being `n` itself; so the knot returns
   `120` and terminates (`main_twp`), from every state (`main_terminates`).
@@ -46,15 +47,14 @@ variable {S : Sig}
 /-- The argument `n`. -/
 abbrev arg (n : Nat) : Val := hl_val(#(n : Int))
 
-/-- The functional computes the factorial at `n` from a function that computes it at every
-argument. -/
-theorem factF_spec (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (f : Val) (n : Nat)
-    (Φ : Val → S.iProp) :
-    ⊢ (□ ∀ n' (Ψ : Val → S.iProp), (∀ v, ⌜v = hl_val(#(factorial n' : Int))⌝ -∗ Ψ v) -∗
-        WP[J] hl(v(&f) v(&(arg n'))) @ G ; ⊤ {{ Ψ }}) -∗
-      (∀ v, ⌜v = hl_val(#(factorial n : Int))⌝ -∗ Φ v) -∗
-        WP[J] hl(v(&factF) v(&f) v(&(arg n))) @ G ; ⊤ {{ Φ }} := by
-  iintro #Hf HΦ
+/-- The functional computes the factorial at `n` from a function of which the knowledge `G` holds
+the claims that it computes it at every argument. -/
+theorem factF_spec {G : S.Know} (f : Val) (n : Nat) :
+    {{ □ ∀ n', known[G](WP hl(v(&f) v(&(arg n'))) {{ v, ⌜v = hl_val(#(factorial n' : Int))⌝ }}) }}
+      hl(v(&factF) v(&f) v(&(arg n))) @ G ; ⊤
+    {{ v, RET v; ⌜v = hl_val(#(factorial n : Int))⌝ }} := by
+  wp_start
+  iintro %Φ #Hf HΦ
   unfold factF
   wp_rec
   cases n with
@@ -69,7 +69,8 @@ theorem factF_spec (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (f : Val) (n 
     isimp only [htest]
     wp_pures
     isimp only [hdec]
-    wp_apply Hf with %v %hv
+    ihave Hk := Hf $$ %k
+    wp_apply Sig.known_wp $$ Hk with %v %hv
     subst hv
     wp_pures
     iapply HΦ
@@ -97,13 +98,14 @@ theorem main_adequate (σ : State) : Adequate main σ (fun v => v = hl_val(#120)
 
 /-- The functional computes the factorial at `n` from a function that computes it below `n`, and
 terminates. -/
-theorem factF_total_spec (G : S.Know) (f : Val) (n : Nat) (Φ : Val → S.iProp) :
-    ⊢ (□ ∀ n' (Ψ : Val → S.iProp), ⌜n' < n⌝ -∗
+theorem factF_total_spec {G : S.Know} (f : Val) (n : Nat) :
+    [{ □ ∀ n' (Ψ : Val → S.iProp), ⌜n' < n⌝ -∗
         (∀ v, ⌜v = hl_val(#(factorial n' : Int))⌝ -∗ Ψ v) -∗
-        WP hl(v(&f) v(&(arg n'))) @ G ; ⊤ [{ Ψ }]) -∗
-      (∀ v, ⌜v = hl_val(#(factorial n : Int))⌝ -∗ Φ v) -∗
-        WP hl(v(&factF) v(&f) v(&(arg n))) @ G ; ⊤ [{ Φ }] := by
-  iintro #Hf HΦ
+        WP hl(v(&f) v(&(arg n'))) @ G ; ⊤ [{ Ψ }] }]
+      hl(v(&factF) v(&f) v(&(arg n))) @ G ; ⊤
+    [{ v, RET v; ⌜v = hl_val(#(factorial n : Int))⌝ }] := by
+  wp_start
+  iintro %Φ #Hf HΦ
   unfold factF
   wp_rec
   cases n with

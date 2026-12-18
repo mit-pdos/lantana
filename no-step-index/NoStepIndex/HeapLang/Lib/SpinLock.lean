@@ -89,7 +89,7 @@ variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 /-- Making a lock gives its handle for every code whose meaning is given: the initialization is
 delayed (Iris-Lean's `newlock_spec`). -/
 theorem newlock_spec :
-    {{ True }} hl(v(&newlock) #()) @ G; ⊤
+    {{ True }} hl(v(&newlock) #()) @ G ; ⊤
     {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
   wp_start
   iintro %Φ - HΦ
@@ -113,7 +113,7 @@ theorem newlock_spec :
 `try_acquire_spec`). -/
 theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&tryAcquire) v(&lk)) @ G; ⊤
+    {{ isLock γ lk R }} hl(v(&tryAcquire) v(&lk)) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then locked γ ∗ P G else True }} := by
   wp_start
   iintro %Φ #Hlock HΦ
@@ -144,7 +144,7 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
 
 /-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   iintro %Φ #Hlock HΦ
   wp_cofix as IH
@@ -159,7 +159,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
 
 /-- Giving the lock back takes the token and the meaning of `R`. -/
 theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G; ⊤
+    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ ⟨#Hlock, Hγ, HR⟩ HΦ

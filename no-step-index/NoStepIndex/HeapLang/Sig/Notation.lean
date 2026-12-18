@@ -6,9 +6,8 @@ public import NoStepIndex.HeapLang.Sig.Claims
 
 Iris-Lean's syntax for the masked update, the weakest precondition, the invariant and the Texan
 triple, read at a signature `S : Sig`, with a place for what this logic has and Iris has not: a
-knowledge `G` (`S.known`, what is known, by default), a call specification `J` (`∅` by default)
-and the hypotheses `r g` of coinduction (`⊥` by default). The notation is scoped: `open scoped
-Sig` (or `open Sig`) gives it.
+knowledge `G` (`S.known`, what is known, by default) and the hypotheses `r g` of coinduction (`⊥`
+by default). The notation is scoped: `open scoped Sig` (or `open Sig`) gives it.
 
 | written | means |
 |---|---|
@@ -16,10 +15,9 @@ Sig` (or `open Sig`) gives it.
 | `\|={E₁,E₂}=>[G] P`, `\|={E}=>[G] P` | `S.fupdAt G E₁ E₂ P`, `S.fupdAt G E E P` |
 | `P ={E₁,E₂}=∗ Q`, `P ={E}=∗ Q`, and with `[G]` | the wands to them |
 | `WP e @ E {{ v, Q }}`, `WP e {{ v, Q }}` | `S.wp E e (fun v => Q)`, at `⊤` |
-| `WP e @ G; E {{ v, Q }}` | `S.wpAt G E e (fun v => Q)` |
-| `WP[J] e @ E {{ … }}`, `WP[J] e @ G; E {{ … }}` | `S.gwpAt S.known J ⊥ ⊥ …`, `S.gwpAt G J ⊥ ⊥ …` |
-| `WP[J; r, g] e @ G; E {{ … }}` | `S.gwpAt G J r g …` (`S.known` if `G` is not written) |
-| `WP e @ E [{ v, Q }]`, `WP e @ G; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
+| `WP e @ G ; E {{ v, Q }}` | `S.wpAt G E e (fun v => Q)` |
+| `WP[r, g] e @ G ; E {{ … }}` | `S.gwpAt G r g E e …` (`S.known` if `G` is not written) |
+| `WP e @ E [{ v, Q }]`, `WP e @ G ; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
 | `inv N P` | `S.inv N P`, for a code or a proposition `P`; in a code, the code of that handle |
 | `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
 | `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
@@ -27,10 +25,13 @@ Sig` (or `open Sig`) gives it.
 | `known(\|={E₁,E₂}=> p)` | `S.known (S.storedUpdateClaim E₁ E₂ p)` |
 | `{{ P }} e @ E {{ v, RET w; Q }}` | the triple, `HeapLang/Sig/Triple.lean` |
 
-The mask is `⊤` when it is not written. In a code (`S.Code` expected), `known(c)` is the code of
-the claim, `Code.ofClaim c`, which means `G c` at the knowledge `G`, and `inv N p` the code of the
-invariant, `Code.inv p ↑N`, which means the invariant `inv N p`: the notation is the one way to
-write the invariant and its code, the namespace first.
+The mask is `⊤` when it is not written; the knowledge is written `@ G ; E`, Iris-Lean's spelling,
+the one its formatter prints and its whitespace linter accepts. The weakest precondition at `G`
+is against the calls at `G`, which no form writes (`HeapLang/Sig/Basic.lean`). In a code
+(`S.Code` expected), `known(c)` is the code of the claim, `Code.ofClaim c`, which means `G c` at
+the knowledge `G`, and `inv N p` the code of the invariant, `Code.inv p ↑N`, which means the
+invariant `inv N p`: the notation is the one way to write the invariant and its code, the
+namespace first.
 
 ## The signature
 
@@ -169,11 +170,9 @@ scoped syntax:25 term:26 " ={" term "," term "}=∗[" term "] " term:25 : term
 /-- The wand to the masked update at the mask `E` at the knowledge `G`. -/
 scoped syntax:25 term:26 " ={" term "}=∗[" term "] " term:25 : term
 
-/-- The weakest precondition against the call specification `J`. -/
-scoped syntax "WP[" term "] " Iris.wpExpr ppSpace wpPostcond : term
-/-- The weakest precondition against the call specification `J`, with the hypotheses `r g` of
-coinduction. -/
-scoped syntax "WP[" term "; " term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
+/-- The weakest precondition with the hypotheses `r`, usable at once, and `g`, usable after a step,
+of coinduction. -/
+scoped syntax "WP[" term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
 
 /-- The invariant of the code (or the proposition) `p` in the namespace `N`. -/
 scoped syntax:lead "inv " term:max ppSpace term:max : term
@@ -184,8 +183,9 @@ claim, `known(WP e @ E [{ v, q }] at n)` for a total call claim of the measure `
 scoped syntax "known(" term ")" : term
 /-- What the knowledge `G` holds of a claim: `G c`, with the claim written as in `known(…)`. -/
 scoped syntax "known[" term "](" term ")" : term
-/-- A total call claim of the measure `n`, inside `known(…)`. -/
-scoped syntax "WP " Iris.wpExpr ppSpace wpPostcond " at " term:max : term
+/-- A total call claim of the measure `n`, inside `known(…)`: `n` is a term, `at μ a` with no
+parentheses. -/
+scoped syntax "WP " Iris.wpExpr ppSpace wpPostcond " at " term : term
 
 /-! ## Updates -/
 
@@ -228,20 +228,13 @@ scoped macro_rules
     | some G, false => ``(Sig.wpAt sig% $G $E $e $Φ)
     | none, true => ``(Sig.twp sig% $E $e $Φ)
     | some G, true => ``(Sig.twpAt sig% $G $E $e $Φ)
-  | `(WP[$J] $x:wpExpr $post:wpPostcond) => do
+  | `(WP[$r, $g] $x:wpExpr $post:wpPostcond) => do
     let (e, G?, E) ← parseWpArgs x
     let (Φ, total) ← Iris.parseWpPostcond post
     if total then
-      Lean.Macro.throwError "a total weakest precondition has no call specification"
+      Lean.Macro.throwError "a total weakest precondition has no hypothesis of coinduction"
     let G ← match G? with | some G => pure G | none => ``(Sig.known _)
-    ``(Sig.gwpAt sig% $G $J noHyp noHyp $E $e $Φ)
-  | `(WP[$J; $r, $g] $x:wpExpr $post:wpPostcond) => do
-    let (e, G?, E) ← parseWpArgs x
-    let (Φ, total) ← Iris.parseWpPostcond post
-    if total then
-      Lean.Macro.throwError "a total weakest precondition has no call specification"
-    let G ← match G? with | some G => pure G | none => ``(Sig.known _)
-    ``(Sig.gwpAt sig% $G $J $r $g $E $e $Φ)
+    ``(Sig.gwpAt sig% $G $r $g $E $e $Φ)
 
 /-! ## Triples -/
 
@@ -271,8 +264,8 @@ scoped macro_rules
     let k ← tripleCont Φ xs pat Q
     match G? with
     | none =>
-      `(∀ {G : Sig.Know sig%} {J r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt _ G J r g $E $e $Φ)
-    | some G => `(∀ {J r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt sig% $G J r g $E $e $Φ)
+      `(∀ {G : Sig.Know sig%} {r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt _ G r g $E $e $Φ)
+    | some G => `(∀ {r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt sig% $G r g $E $e $Φ)
   | `([{ $P }] $x:wpExpr [{ $[$[$xs]* ,]? RET $pat ; $Q }]) => do
     let (e, G?, E) ← parseWpArgs x
     let Φ : Lean.Ident := ⟨(← `(Φ)).raw⟩

@@ -4,22 +4,22 @@ public import NoStepIndex.Examples.Sig.Total
 
 /-! # The adequacy forms at a signature
 
-Each form of adequacy of `HeapLang/Sig/Adequacy.lean`, at every signature: at a knowledge and at
-what is known, of the weakest precondition and of the total one, from no assertion and from the
-points-to assertions of locations that the initial state holds.
+Each form of adequacy of `HeapLang/Sig/Adequacy.lean`, at every signature: of the weakest
+precondition at what is known, and of the total one at a knowledge and at what is known, from no
+assertion and from the points-to assertions of locations that the initial state holds.
 
 A program that loads a location it has not allocated, `load l`, returns what the initial state
-holds there, from the points-to assertion that adequacy gives (`load_adequateAt`,
-`load_adequate`), and terminates (`load_terminates`); the countdown of `Examples/Sig/Total.lean`
-terminates from every state that holds a natural number at its cell, by its total triple at a
-knowledge (`countdown_terminatesAt`). A program that allocates its cell and loads it returns what
-it stored, from every state, at every knowledge (`allocLoad_adequateAt`), and terminates
-(`allocLoad_terminatesAt`); the forms at what is known from no assertion are used by the other
-tests of `Examples/Sig/` (`Sig.wp_adequacy`, `Sig.twp_total`).
+holds there, from the points-to assertion that adequacy gives (`load_adequate`), and terminates
+(`load_terminates`); the countdown of `Examples/Sig/Total.lean` terminates from every state that
+holds a natural number at its cell, by its total triple at a knowledge
+(`countdown_terminatesAt`). A program that allocates its cell and loads it returns what it
+stored, from every state (`allocLoad_adequate`), and terminates, at every knowledge
+(`allocLoad_terminatesAt`); the total form at what is known from no assertion is used by the
+other tests of `Examples/Sig/` (`Sig.twp_total`).
 
 ## Main statements
-`load_adequateAt`, `load_adequate`, `load_terminates`, `countdown_terminatesAt`,
-`allocLoad_adequateAt`, `allocLoad_terminatesAt` -/
+`load_adequate`, `load_terminates`, `countdown_terminatesAt`, `allocLoad_adequate`,
+`allocLoad_terminatesAt` -/
 
 @[expose] public noncomputable section
 
@@ -40,7 +40,7 @@ def load (l : Loc) : Exp := hl(!#l)
 
 /-- At every knowledge, the load from `l ↦ v` returns `v`. -/
 theorem load_wpAt (G : S.Know) (l : Loc) (v : Val) :
-    l ↦ v ⊢ WP (load l) @ G; ⊤ {{ w, ⌜w = v⌝ }} := by
+    l ↦ v ⊢ WP (load l) @ G ; ⊤ {{ w, ⌜w = v⌝ }} := by
   iintro Hl
   unfold load
   wp_load
@@ -48,7 +48,7 @@ theorem load_wpAt (G : S.Know) (l : Loc) (v : Val) :
 
 /-- At every knowledge, the load from `l ↦ v` terminates and returns `v`. -/
 theorem load_twpAt (G : S.Know) (l : Loc) (v : Val) :
-    l ↦ v ⊢ WP (load l) @ G; ⊤ [{ w, ⌜w = v⌝ }] := by
+    l ↦ v ⊢ WP (load l) @ G ; ⊤ [{ w, ⌜w = v⌝ }] := by
   iintro Hl
   unfold load
   wp_load
@@ -72,14 +72,8 @@ theorem initial_allocated {σ : State} {l : Loc} {v : Val} (hσ : heapOf σ l = 
     ∀ l' ∈ [l], heapOf σ l' ≠ none := fun l' hl' => by
   rw [List.mem_singleton.1 hl', hσ]; exact Option.some_ne_none _
 
-/-- At every signature and knowledge, from every state that holds `v` at `l`, no thread of
-`load l` gets stuck, and the main thread returns `v`. -/
-theorem load_adequateAt (S : Sig) (G : S.Know) {σ : State} {l : Loc} {v : Val}
-    (hσ : heapOf σ l = some (some v)) : Adequate (load l) σ (fun w => w = v) :=
-  Sig.wpAt_adequacy_pointsTo (initial_nodup l) (initial_allocated hσ)
-    ((initial_pointsTo hσ).trans (load_wpAt G l v))
-
-/-- The same at what is known. -/
+/-- At every signature, from every state that holds `v` at `l`, no thread of `load l` gets stuck,
+and the main thread returns `v`. -/
 theorem load_adequate (S : Sig) {σ : State} {l : Loc} {v : Val}
     (hσ : heapOf σ l = some (some v)) : Adequate (load l) σ (fun w => w = v) :=
   Sig.wp_adequacy_pointsTo (S := S) (initial_nodup l) (initial_allocated hσ)
@@ -108,11 +102,11 @@ theorem countdown_terminatesAt (S : Sig) (G : S.Know) {σ : State} {l : Loc} (n 
 /-- Allocate a cell holding `#1` and load it. -/
 def allocLoad : Exp := hl(let l := ref(#1); !l)
 
-/-- At every signature and knowledge, from every state, no thread of the program gets stuck, and
-the main thread returns `#1`. -/
-theorem allocLoad_adequateAt (S : Sig) (G : S.Know) (σ : State) :
+/-- At every signature, from every state, no thread of the program gets stuck, and the main thread
+returns `#1`. -/
+theorem allocLoad_adequate (S : Sig) (σ : State) :
     Adequate allocLoad σ (fun v => v = hl_val(#1)) :=
-  Sig.wpAt_adequacy (G := G) (by
+  Sig.wp_adequacy (S := S) (by
     unfold allocLoad
     wp_alloc l with Hl
     wp_pures

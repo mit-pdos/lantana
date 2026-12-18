@@ -5,7 +5,7 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # Total proofs at every signature
 
-The total weakest precondition of a signature, `WP e @ G; E [{ v, Q }]` at a knowledge and
+The total weakest precondition of a signature, `WP e @ G ; E [{ v, Q }]` at a knowledge and
 `WP e @ E [{ v, Q }]` at what is known, takes the same notation and tactics as the partial one: a
 countdown loop by induction, as a total triple at every knowledge (`countdown_spec`), and a
 program whose cell is in an invariant, opened (`iinv`) and closed around each access in the total

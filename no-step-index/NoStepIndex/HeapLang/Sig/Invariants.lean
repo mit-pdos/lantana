@@ -146,9 +146,9 @@ theorem savedProp_update_halves {γ : GName} {Q₁ Q₂ : S.iProp} (p : S.Code) 
 /-- Introduction: the stored update from `E₁` to `E₂` of the code `p` is known from `Q` when, at
 every generated knowledge `G`, the masked update of what `p` means at `G` holds. -/
 theorem storedUpdate_intro {Q : S.iProp} {E₁ E₂ : NSet Name} (p : S.Code) [h : p.Means P]
-    (hQ : ∀ G, S.theory.Generated G → Q ⊢ S.fupdAt G E₁ E₂ (P G)) :
+    (hQ : ∀ G [S.Generated G], Q ⊢ S.fupdAt G E₁ E₂ (P G)) :
     Q ⊢ S.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) :=
-  S.theory.storedUpdate_intro fun G hG => h.pred_eq ▸ hQ G hG
+  S.theory.storedUpdate_intro fun G hG => h.pred_eq ▸ @hQ G ⟨hG⟩
 
 /-- Elimination: a known stored update runs at what is known, from its initial mask to its final
 mask, with what its code means. -/
