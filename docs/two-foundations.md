@@ -1391,7 +1391,7 @@ claims below are imported against the empty specification from the start
 within one rank there is none (the limits below).
 
 **One fragment alone, and the calls as a family of claims** (`Model/Formula/Single.lean`,
-`ProgramLogic/Formula/CallsView.lean`). A signature may hold one fragment (`Signature.single`),
+`ProgramLogic/Formula/CallsAlone.lean`). A signature may hold one fragment (`Signature.single`),
 and a theory one validity (`Theory.single`); the theory of the calls alone is that theory
 (`callsTheory`), and so is the theory of the stored updates alone
 (`Examples/Model/Formula/UpdateWorld.lean`). In a signature with one slot a knowledge on the
@@ -1403,9 +1403,10 @@ validity of the theory to that of its installed validity on the local claims
 (`Theory.generated_restrictLocal`, `Theory.generated_extendLocal`), and what is known restricts to
 what that validity knows (`Theory.restrictLocal_known`, by the lattice theorem
 `Lattice.known_comp`). For the calls, the local call claims carry a family of claims of §3 whose
-decoder and postconditions are read at the extension of its knowledge (`callsView L masks`), and
-its validity is that of the calls on the local claims (`callsView_valid`): a library written over
-a family of claims runs on the calls alone. It asks for one slot: with a second library the
+decoder and postconditions are read at the extension of its knowledge (`callsView L masks`); its
+validity is that of the calls on the local claims (`callsView_valid`), so what it knows is the
+restriction of what the theory knows (`callsView_known`): a library written over a family of
+claims runs on the calls alone. It asks for one slot: with a second library the
 decoder reads the claims of both, which a family on the call claims does not determine. The queue
 does not go through the view: it is stated at the decoder and the claims of a knowledge, at every
 theory with the calls installed (`Modules.Queue.sendAt`).
@@ -1568,7 +1569,7 @@ the stored updates (`Lib/Update.lean`), the connectives and the type codes
 (`Model/Formula/Connectives.lean`, `Model/Formula/Binders.lean`), the fragment of the handles
 (`Model/Formula/Invariants.lean`), the level above (`Model/Formula/Above.lean`,
 `ProgramLogic/Formula/Import.lean`), one fragment alone and the calls as a family of claims
-(`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsView.lean`), and replacement: the
+(`Model/Formula/Single.lean`, `ProgramLogic/Formula/CallsAlone.lean`), and replacement: the
 polarities (`Model/Knowledge/Polarity.lean`), their rules at a family of claims
 (`ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose rules are the position
 table of §5) and at the claims of one fragment (`Model/Formula/Replacement.lean`,

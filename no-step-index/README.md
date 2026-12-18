@@ -150,8 +150,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `ProgramLogic/Combined/`: claims in the tower.
 - `ProgramLogic/Formula/`: the library of the calls, the claims about programs (`Calls.lean`):
   its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
-  rules; the calls alone as a family of claims (`CallsView.lean`), replacement at the calls, the
-  import of the call claims of a lower level (`Import.lean`).
+  rules; the calls alone, their theory and the calls as a family of claims (`CallsAlone.lean`),
+  replacement at the calls, the import of the call claims of a lower level (`Import.lean`).
 - `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
   stored masked updates, a library of claims of the formula layer (`Update.lean`), and
   `Lib/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.

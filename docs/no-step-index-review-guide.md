@@ -250,7 +250,7 @@ knowledge, and a known call runs by the consistency of the call part of what is 
 | File | Lines | What it is for |
 |---|---|---|
 | `Calls.lean` | 465 | ★ The calls, the library of claims about programs, whose validity freezes the call claims at a knowledge (`callsValidity`), and the weakest precondition of a theory. The call part of what is known is consistent (`Theory.callsClaims_consistent`), so a known call runs. |
-| `CallsView.lean` | 65 | The calls alone as a family of claims (`callsView`), in a theory whose ask signature has one slot, the calls, with the validity of the calls (`callsView_valid`). So a library over a family of claims runs on the calls of a theory. |
+| `CallsAlone.lean` | 65 | The calls alone: their ask signature and theory (`callsTheory`), and the calls as a family of claims (`callsView`), which knows what the theory knows on the call claims (`callsView_known`). So a library over a family of claims runs on the calls of a theory. |
 | `Replacement.lean` | 119 | Replacement at the calls: what is known with each call claim replaced by its plain weakest precondition (`Theory.plainKnown`). A predicate that moves along a polarity is withdrawn to it and deposited back, with a bridge at the call claims of one sign (`Theory.withdraw`). |
 | `Import.lean` | 171 | Importing call claims from a lower level (`Level.promoteCall`): a promoted claim reads as below and runs above. With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
 

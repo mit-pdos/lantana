@@ -1,6 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.Formula.Replacement
+public import NoStepIndex.ProgramLogic.Formula.CallsAlone
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.HeapLang.Adequacy

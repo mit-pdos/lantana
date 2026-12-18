@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Formula.Single
+public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Code
 public import NoStepIndex.Model.Formula.Masks
 public import NoStepIndex.ProgramLogic.Combined.AtRank
@@ -22,8 +22,7 @@ what is known is consistent for the family frozen at it, so a known call runs as
 precondition against the ambient call specification alone (`Theory.known_plain`,
 `Theory.known_wp`), and no second knowledge is constructed. Introduction, consequence and the run
 of a known claim over an extension follow; at a candidate knowledge a claim runs against a call
-specification that contains its licence (`gwp_run`). The theory of the calls alone is the theory of
-one validity (`callsTheory`). See `docs/two-foundations.md` §5.
+specification that contains its licence (`gwp_run`). See `docs/two-foundations.md` §5.
 
 ## Main statements
 
@@ -52,10 +51,6 @@ structure CallOp (M : Type m) (Expr : Type l) : Type (max m l) where
 value, and the child at a value is the postcondition there. -/
 abbrev calls (M : Type m) (Expr Val : Type l) : Fragment.{max m l} :=
   ⟨CallOp M Expr, fun _ _ => ULift.{m} Val⟩
-
-/-- The ask signature whose one slot holds the calls. -/
-abbrev callsOnly (M : Type m) (Expr Val : Type l) : Signature.{max m l} :=
-  Signature.single (calls M Expr Val)
 
 /-! ## Call claims -/
 
@@ -433,31 +428,6 @@ theorem pwp_of_callClaim_wand {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 end Run
 
 end Calls
-
-/-! ## The theory of the calls alone -/
-
-section CallsOnly
-variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
-  {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r : I} [InvIn GF (Form S (callsOnly M Expr Val))]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  (L : Level S (callsOnly M Expr Val) B GF r) (masks : MaskMap r M)
-  (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-
-/-- The theory whose one validity is that of the calls against `J`. -/
-abbrev callsTheory : Theory L :=
-  Theory.single (callsValidity L masks J)
-
-instance callsTheory_calls : Calls (callsTheory L masks J) masks J :=
-  ⟨inferInstance⟩
-
-instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
-    [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
-    (callsTheory L masks J).PreservesFits :=
-  Theory.single_preservesFits (callsValidity_preservesFits L masks J _)
-
-end CallsOnly
 
 end Formula
 end NoStepIndex
