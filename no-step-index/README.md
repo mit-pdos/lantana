@@ -191,8 +191,8 @@ Invariants and masked updates under a bound, in `Model/Inv/`, and the heap, in
   handle at once, at the mask without its namespace, and its body only when it is closed.
 - `fupd_soundness`: a pure fact under a masked update under a bound, at the full mask, from the
   ownership of a valid base is true.
-- `fits_fupd`: a masked update under the bound of the rank b, at every mask, of what fits at b
-  fits at b.
+- `fits_fupd`: a masked update under the bound of the rank b, above the rank zero, at a decoder
+  that fits below b, at every mask, of what fits at b fits at b.
 - `not_fits_fupd_top`: a masked update under the top, to the false proposition, fits at no rank,
   so what is stored in an invariant is stated under a rank.
 - `instHeapG`: the heap of the tower, a component of the base.
