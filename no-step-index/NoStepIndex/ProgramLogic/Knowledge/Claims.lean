@@ -64,12 +64,10 @@ def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
   mono _ _ _ _ _ _ := .rfl
   wand _ E e Q Q' := by
     iintro ⟨⟨%h, HQ⟩, HQ'⟩
-    isplitr
-    · ipureintro; exact h
-    · iintro %v Hv
-      iapply HQ'
-      iapply HQ
-      iexact Hv
+    iframe %h
+    iintro %v Hv
+    iapply HQ'
+    iapply HQ $$ Hv
   not_value _ E e Q := by
     iintro ⟨%h, -⟩
     ipureintro; exact h.2.2
@@ -154,11 +152,8 @@ theorem gwp_run {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val �
   rw [licence_spec]
   iintro ⟨HG, HΦ⟩
   iexists c
-  isplitl [HG]
-  · iexact HG
-  isplitr
-  · ipureintro; exact ⟨rfl, hE, hv⟩
-  · iexact HΦ
+  iframe HG HΦ
+  ipureintro; exact ⟨rfl, hE, hv⟩
 
 variable (A) in
 theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : Conf PROP Nm Expr Val → PROP}
@@ -194,13 +189,11 @@ theorem family_runOne_step {tok : C → PROP} (htok : ∀ c, tok c ⊢ A.valid S
   iapply wpStep_weaken (W := pwpConf S (A.dec G) (A.relative J G) ⊥)
     (W' := pwpConf S (A.dec G) (A.relative J G) ⊥) (Ψ := A.post G c) (Φ := Q)
     hE (fun _ => gwp_weaken hE) fun _ => .rfl
-  isplitl [Htok]
-  · iapply htok c
-    iexact Htok
-  · iintro %v Hv
-    imodintro
-    iapply HQ
-    iexact Hv
+  ihave Htok := htok c $$ Htok
+  iframe Htok
+  iintro %v Hv
+  imodintro
+  iapply HQ $$ Hv
 
 /-- A consistent knowledge implements its licence: a run of a claim is the step of its validity. -/
 theorem Consistent.licence_step (hG : A.Consistent S J G) (E : NSet Nm) (e : Expr)
@@ -295,13 +288,10 @@ theorem valid_consequence {c' : C} {R : PROP} (he : A.expr c' = A.expr c)
   iapply wpStep_weaken (W := pwpConf S (A.dec G) (A.relative J G) ⊥)
     (W' := pwpConf S (A.dec G) (A.relative J G) ⊥) (Ψ := A.post G c)
     (Φ := A.post G c') hE (fun _ => gwp_weaken hE) fun _ => .rfl
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    iapply hpost v
-    isplitl [HR]
-    · iexact HR
-    · iexact Hv
+  iframe H
+  iintro %v Hv
+  iapply hpost v
+  iframe HR Hv
 
 /-- Consequence: a known claim and a resource `R` give the known claim `c'` about the same
 expression at a larger mask (`hE`), if at every generated knowledge `R` and the postcondition of `c`
