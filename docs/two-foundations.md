@@ -533,11 +533,11 @@ counter kept in a private invariant through its specification alone: the client 
 of the names outside the library's namespace, and the link gives the program at the full mask
 (`Basics.HiddenLibrary.main_closed`, `Basics.HiddenLibrary.main_safe`).
 
-A callback that stores itself in a cell and runs the previous occupant, which may be itself, is
-proved once, with no rank anywhere, against an interface
+A callback that stores itself in a heap cell and runs the previous occupant, which may be itself,
+is proved once, with no rank anywhere, against an interface
 (`Foundations.Callback.Layout.Realizes`, `Examples/ProgramLogic/Foundations/Callback.lean`).
-Apart from the supply of names for its invariants, the interface asks one thing: at every generated
-knowledge, the decoder reads the label of a cell as its body. On a world with no ranks at all
+Apart from room in the domain for its invariants, the interface asks one thing: at every generated
+knowledge, the decoder reads the label of a heap cell as its body. On a world with no ranks at all
 (`Examples/Model/Inv/Flat.lean`: a base and one cell for every name) the interface
 holds by definition, and the program is safe from the empty heap
 (`Foundations.CallbackFlat.demo_safe`).
@@ -615,19 +615,21 @@ promises are separate, and none implies another.
 
 **The worked example** is the callback again. `Examples/ProgramLogic/Foundations/CallbackTower.lean`
 realizes the same interface on the tower, so the proof of the callback is used unchanged. Its labels
-are the cells beside the native labels (`WithNative CellU`): the meaning of a cell reads the
-knowledge as it is (`Foundations.CallbackTower.cellInterp`), and the interpretation of the world
-extends it by the native labels (`Foundations.CallbackTower.worldInterp`). That decoder fits below
-`succ r` at a knowledge that fits there (`Foundations.CallbackTower.worldInterp_decBelow`), so the
-claims are at the rank `succ r` (`Foundations.CallbackTower.tasks_atRank`), and the body of a cell
-at what is known is stored both ways: by the label of the cell at rank `r`, and natively at `succ r`
-(`Foundations.CallbackTower.both_routes`, `Foundations.CallbackTower.save_both`). Then it does what
-the flat world cannot: a client chooses a private proposition `P`, any that fits at `succ r`, ghost
-state included, keeps it next to a task in an ordinary invariant one rank up, `invP` at a native
-label, opens the invariant and runs the task (`Foundations.CallbackTower.outer_run`). The proof of
-the callback never sees `P`, and no label is added for it. `CallbackDecoder.lean` is
-`same_known_of_fitsAll` at work: at rank `0` a decoder that reads the knowledge through a floor,
-stratified at every knowledge, knows the same tasks (`Foundations.CallbackDecoder.same_tasks`).
+are the heap cells beside the native labels (`WithNative CellU`): the meaning of a heap cell reads
+the knowledge as it is (`Foundations.CallbackTower.cellInterp`), and the interpretation of the
+world extends it by the native labels (`Foundations.CallbackTower.worldInterp`). That decoder fits
+below `succ r` at a knowledge that fits there (`Foundations.CallbackTower.worldInterp_decBelow`),
+so the claims are at the rank `succ r` (`Foundations.CallbackTower.tasks_atRank`), over the cells
+under the bound `.rank (succ r)`, and the body of a heap cell at what is known is stored both ways:
+by its label at rank `r`, and natively at `succ r` (`Foundations.CallbackTower.both_routes`,
+`Foundations.CallbackTower.save_both`). Then it does what the flat world cannot: a client chooses
+a private proposition `P`, any that fits at `succ r`, ghost state included, keeps it next to a
+task in an ordinary invariant one rank up, `invP` at a native label, opens the invariant and runs
+the task, under every bound that contains the rank of that invariant
+(`Foundations.CallbackTower.outer_run`). The proof of the callback never sees `P`, and no label
+is added for it. `CallbackDecoder.lean` is `same_known_of_fitsAll` at work: at rank `0` a decoder
+that reads the knowledge through a floor, stratified at every knowledge, knows the same tasks
+(`Foundations.CallbackDecoder.same_tasks`).
 
 ## 5. One layer above: a language for the contracts of a rank
 

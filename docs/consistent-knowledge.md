@@ -812,18 +812,20 @@ stratified decoder fits below every rank (`DecBelow.of_stratified`). A decoder t
 knowledge fits below $b$ at a knowledge that fits at $b$ (`DecBelow.dec_of_fits`; extended by the
 native labels, `DecBelow.extend_of_fits`), and claims at the rank $b$ ask no more of it, since every
 generated knowledge fits at $b$. The proof of the callback holds on the tower as it is
-(`Examples/ProgramLogic/Foundations/CallbackTower.lean`): the labels are the cells beside the native
-labels (`WithNative CellU`), the meaning of a cell of every rank reads the knowledge itself
-(`Foundations.CallbackTower.cellInterp`), the interpretation of the world extends it by the native
-labels (`Foundations.CallbackTower.worldInterp`), and its decoder fits below $b$ at a knowledge that
-fits at $b$ (`Foundations.CallbackTower.worldInterp_decBelow`), so the claims are at the rank
-$\mathrm{succ}\ r$ (`Foundations.CallbackTower.tasks_atRank`), and the decoder at the label of a
-cell is its body by definition (`Foundations.CallbackTower.realizes`). A client then chooses any
-proposition $P$ that fits at $\mathrm{succ}\ r$ and keeps it next to a task in an invariant of rank
-$\mathrm{succ}\ r$, at a native label; it opens the invariant, puts $P$ back and runs the task
-(`Foundations.CallbackTower.outer_run`), and the proof of the callback never sees $P$. At rank $0$
-an interpretation that reads the knowledge through the floor at the rank above each label is
-stratified at every knowledge (`Foundations.CallbackDecoder.flooredInterp_stratified`), and,
+(`Examples/ProgramLogic/Foundations/CallbackTower.lean`): the labels are the heap cells beside the
+native labels (`WithNative CellU`), the meaning of a heap cell of every rank reads the knowledge
+itself (`Foundations.CallbackTower.cellInterp`), the interpretation of the world extends it by the
+native labels (`Foundations.CallbackTower.worldInterp`), and its decoder fits below $b$ at a
+knowledge that fits at $b$ (`Foundations.CallbackTower.worldInterp_decBelow`), so the claims are at
+the rank $\mathrm{succ}\ r$, over the cells of rank below it
+(`Foundations.CallbackTower.tasks_atRank`), and the decoder at the label of a heap cell is its body
+by definition (`Foundations.CallbackTower.realizes`). A client then chooses any proposition $P$
+that fits at $\mathrm{succ}\ r$ and keeps it next to a task in an invariant of rank
+$\mathrm{succ}\ r$, at a native label; under every bound that contains that rank it opens the
+invariant, puts $P$ back and runs the task (`Foundations.CallbackTower.outer_run`), and the proof
+of the callback never sees $P$. At rank $0$ an interpretation that reads the knowledge through the
+floor at the rank above each label is stratified at every knowledge
+(`Foundations.CallbackDecoder.flooredInterp_stratified`), and,
 extended by the native labels, it knows the same tasks, by `same_known_of_fitsAll`: at a knowledge
 that fits at $\mathrm{succ}\ 0$ the floor is the identity and the two interpretations are equal
 (`Foundations.CallbackDecoder.flooredInterp_eq_cellInterp`,

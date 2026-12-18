@@ -344,8 +344,8 @@ The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/Prog
 The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 
 - `Knowledge.UnguardedImport.not_unguarded`: without the guard, the import of a weakest
-  precondition whose first step may already run the licence is unsound, at every decoder: a
-  library and its callback would prove a stuck call safe.
+  precondition whose first step may already run the licence is unsound, at every domain and
+  decoder: a library and its callback would prove a stuck call safe.
 - `Knowledge.LinkingLimit.not_licence_le`: a licence that is closed need not be included in the
   runs of the known claims at the top knowledge.
 
