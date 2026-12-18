@@ -266,8 +266,7 @@ over `S ∪ T` against `J` at its mask enlarged by `T`, if each call of `J'` at 
 theorem pwp_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf (S ∪ T) d (J' ∪ J) ⊥) E e Q ⊢
-        wpStep (S ∪ T) d J
-          (pwpConf (S ∪ T) d (J' ∪ J) ⊥) (E, e, Q))
+        wpStep (S ∪ T) d J (pwpConf (S ∪ T) d (J' ∪ J) ⊥) (E, e, Q))
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
     R ∗ pwp S d (J' ∪ J) ⊥ E e Φ ⊢ pwp (S ∪ T) d J ⊥ (E ∪ T) e Φ :=
   (sep_mono_right ((gwp_mono_domain union_subset_left).trans

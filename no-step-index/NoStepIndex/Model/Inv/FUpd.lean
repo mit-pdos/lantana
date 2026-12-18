@@ -93,8 +93,7 @@ theorem fupd_exists {A : Sort _} {Φ : A → PROP} :
     (∃ a, fupd S d E₁ E₂ (Φ a)) ⊢ fupd S d E₁ E₂ iprop(∃ a, Φ a) :=
   exists_elim fun a => fupd_mono (exists_intro a)
 
-theorem fupd_mask_intro_subset (h : E₂ ⊆ E₁) :
-    P ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ P) := by
+theorem fupd_mask_intro_subset (h : E₂ ⊆ E₁) : P ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ P) := by
   unfold fupd
   iintro HP ⟨Hw, HE⟩
   icases (ownE_diff_sep h).1 $$ HE with ⟨HF, HE⟩

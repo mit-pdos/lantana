@@ -79,8 +79,7 @@ theorem inv_alloc {E N : NSet Nm} {c : K}
   (wand_intro sep_elim_left).trans (inv_alloc_self hfresh)
 
 theorem inv_acc {E N : NSet Nm} {c : K} (hNS : N ⊆ S) (hNE : N ⊆ E) :
-    inv N c ⊢
-      fupd S d E (E \ N) iprop(d c ∗ (d c -∗ fupd S d (E \ N) E emp)) := by
+    inv N c ⊢ fupd S d E (E \ N) iprop(d c ∗ (d c -∗ fupd S d (E \ N) E emp)) := by
   unfold inv
   iintro ⟨%k, %hk, #Htag⟩
   imod tag_acc (d := d) (hNS k hk) (hNE k hk) $$ Htag with ⟨Hd, Hclose⟩

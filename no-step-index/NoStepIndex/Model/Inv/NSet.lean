@@ -54,8 +54,7 @@ theorem predInfinite_univ [InfiniteType Nm] : PredInfinite (· ∈ (univ : NSet 
 theorem singleton_subset {S : NSet Nm} {k : Nm} (h : k ∈ S) : {k} ⊆ S :=
   fun _ h' => LawfulSet.mem_singleton.1 h' ▸ h
 
-theorem subset_diff_of_disjoint {S T U : NSet Nm} (hST : S ⊆ T) (hSU : S ## U) :
-    S ⊆ T \ U :=
+theorem subset_diff_of_disjoint {S T U : NSet Nm} (hST : S ⊆ T) (hSU : S ## U) : S ⊆ T \ U :=
   fun k hk => LawfulSet.mem_diff.2 ⟨hST k hk, fun hkU => hSU k ⟨hk, hkU⟩⟩
 
 end NSet

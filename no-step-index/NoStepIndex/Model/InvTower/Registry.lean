@@ -269,13 +269,11 @@ theorem fits_tagAt {b : I} (h : r < b) (x : LabelAt B GF U r) :
     Fits b (tagAt r i x : IProp I B GF) :=
   fits_ownIn h _
 
-theorem fits_ownE {b : I} (h : E ⊆ below b) :
-    Fits b (Registry.ownE E : IProp I B GF) :=
+theorem fits_ownE {b : I} (h : E ⊆ below b) : Fits b (Registry.ownE E : IProp I B GF) :=
   fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hE => hs (h (s, i) hE)
 
-theorem fits_pend {b : I} (h : S ⊆ below b) :
-    Fits b (Registry.pend S A : IProp I B GF) :=
+theorem fits_pend {b : I} (h : S ⊆ below b) : Fits b (Registry.pend S A : IProp I B GF) :=
   fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hS => hs (h (s, i) hS.1)
 
