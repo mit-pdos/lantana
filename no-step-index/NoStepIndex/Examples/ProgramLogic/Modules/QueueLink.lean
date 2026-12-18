@@ -24,14 +24,14 @@ task from the handle of that cell (`Formula.Link.exchange_known`), put into a qu
 namespace NoStepIndex
 namespace Modules.QueueLink
 open Formula
-open Formula.World (WProp level theory domain full)
+open Formula.World (WProp level theory)
 open Iris.BI
 open Iris.HeapLang (Loc Val)
 open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
 open QueueLibrary.Programs (put runTask init)
 open Foundations.Callback (exchange)
 
-theorem jobs : Jobs (theory.wp full) (isQueue level) put runTask :=
+theorem jobs : Jobs (theory.wp NSet.univ) (isQueue level) put runTask :=
   packageJobs (send theory) (registerPump (registration theory))
     (registerCounter (registration theory)) (registerAdapter (registration theory))
 
@@ -39,13 +39,13 @@ theorem jobs : Jobs (theory.wp full) (isQueue level) put runTask :=
 value of the main thread is `#37`. -/
 theorem application_safe :
     Adequate (application init put runTask) default (fun v => v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain) (application_wp (start theory) jobs (poll theory))
+  pwp_adequacy_heap (application_wp (start theory) jobs (poll theory))
 
 /-- Put the callback that stores itself in a cell into a queue, from the handle of its cell: a
 task admitted directly, not by registration. -/
 theorem scheduleExchange (q : Val) (l : Loc) (Φ : Val → WProp) :
     iprop(□ isQueue level q ∗ (Link.taskCell l).handle NSet.univ ∗ Φ hl_val(#())) ⊢
-      theory.wp full hl(v(&put) v(&q) v((&(exchange l), #()))) Φ :=
+      theory.wp NSet.univ hl(v(&put) v(&q) v((&(exchange l), #()))) Φ :=
   (sep_mono_right (sep_mono_left (Link.exchange_known l))).trans
     ((send theory).send q (exchange l) hl_val(#()) Φ)
 

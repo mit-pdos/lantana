@@ -92,9 +92,6 @@ def optionOps : TyOps.{0} where
 /-- `Option` of a type code. -/
 abbrev option (a : Ty optionOps) : Ty optionOps := .app ⟨⟩ fun _ => a
 
-/-- The masks: the sets of names below the rank `1`. -/
-abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})
-
 /-- The elements of the type codes, with the type constructor `Option`. -/
 abbrev El : Type 1 → Ty optionOps → Type 1 := Ty.El
 
@@ -118,7 +115,7 @@ def nodeParts : NodeSlot → Fragment.{1}
 abbrev nodes : Signature.{1} := ⟨NodeSlot, nodeParts⟩
 
 /-- The ask signature of the world: the calls alone. -/
-abbrev asks : Signature.{1} := callsOnly Mask Exp Val
+abbrev asks : Signature.{1} := callsOnly Exp Val
 
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapBase Unit
@@ -130,7 +127,7 @@ abbrev GF : Type 1 → Type 1 := Over (Form nodes asks) RegF
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 
 /-- The local call claims. -/
-abbrev CallClaim : Type 1 := Args (calls Mask Exp Val) Raw (Form nodes asks Raw)
+abbrev CallClaim : Type 1 := Args (calls Exp Val) Raw (Form nodes asks Raw)
 
 /-- The knowledges. -/
 abbrev Know : Type 1 := Claim nodes asks Raw → IProp Ordinal.{0} Base GF
@@ -163,7 +160,7 @@ instance : Handles level := ⟨⟨rfl⟩⟩
 instance : Conjunction level := ⟨⟨rfl⟩⟩
 
 /-- The theory: the calls alone, against the empty ambient call specification. -/
-abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅
+abbrev theory : Theory level := callsTheory level ∅
 
 /-! ## The client at the world of the examples and at this world -/
 
@@ -179,15 +176,15 @@ abbrev taskCell (l : Loc) : Code World.level :=
 theorem exchange_known (l : Loc) :
     (taskCell l).handle NSet.univ ⊢
       World.known (World.task (exchange l) hl_val(#())) :=
-  Client.exchange_known World.level World.full World.theory rfl l
+  Client.exchange_known World.level World.theory l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
 example : Adequate demo default fun _ => True :=
-  Client.exchange_safe World.level World.full World.theory rfl
+  Client.exchange_safe World.level World.theory
 
 /-- The client at this world is safe from the empty heap. -/
 theorem exchange_safe : Adequate demo default fun _ => True :=
-  Client.exchange_safe level (MaskAt.full 0) theory rfl
+  Client.exchange_safe level theory
 
 end Client
 

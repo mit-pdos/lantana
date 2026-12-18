@@ -29,7 +29,7 @@ open HeapLangNotation
 open Ordinals
 
 /-- The claim of `#()` at the full mask, with the postcondition `False`. -/
-abbrev falseClaim : CallClaim := World.callClaim full hl(#()) fun _ => Code.pure False
+abbrev falseClaim : CallClaim := World.callClaim NSet.univ hl(#()) fun _ => Code.pure False
 
 /-- The code of the persistent claim `falseClaim`: the ask of the call claim under `□`. -/
 abbrev boxCode : Code level :=
@@ -38,7 +38,7 @@ abbrev boxCode : Code level :=
 /-- No closed weakest precondition has the postcondition `False`, at any decoder
 (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
-    (h : ⊢ pwp domain d ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
+    (h : ⊢ pwp domain d ∅ ⊥ NSet.univ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
   (pwp_adequacy_heap (S := domain) (φ := fun _ => False) h).result .refl
 
 theorem dec_boxCode (G : Know) :
@@ -47,8 +47,8 @@ theorem dec_boxCode (G : Know) :
   rw [level.interp_self]
   exact boxCode.read G
 
-/-- The decoders at what is known and at the top knowledge disagree on any set of names that
-holds a name of the rank `0`. -/
+/-- The decoders at what is known and at the top knowledge disagree on any set of cells that
+holds a cell of the rank `0`. -/
 theorem not_decAgree_top (S : NSet (IName Ordinal.{0})) {n : Name} (hn : (0, n) ∈ S) :
     ¬DecAgree S (level.dec World.known) (level.dec top) := by
   intro h
@@ -65,13 +65,12 @@ is known. -/
 theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.dec top) := by
   intro ext
   have acc : boxCode.handle NSet.univ ⊢
-      fupd domain (level.dec top) domain (domain \ nspace 0 NSet.univ)
+      fupd domain (level.dec top) NSet.univ (NSet.univ \ NSet.univ)
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
-          fupd domain (level.dec top) (domain \ nspace 0 NSet.univ) domain emp)) :=
+          fupd domain (level.dec top) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
     dec_boxCode World.known ▸
-      ext.inv_acc (c := ⟨0, boxCode.form⟩) (level.nspace_subset_domain _)
-        (level.nspace_subset_domain _)
-  have use : World.known falseClaim ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
+      ext.inv_acc (c := ⟨0, boxCode.form⟩) (fun _ hk => RankIn.mem_of_eq hk) subset_refl
+  have use : World.known falseClaim ⊢ pwp domain (level.dec top) ∅ ⊥ NSet.univ hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.known_plain falseClaim).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) subset_refl)

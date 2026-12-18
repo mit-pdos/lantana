@@ -28,7 +28,7 @@ Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
 namespace NoStepIndex
 namespace Formula.PlainNotKnown
 open Formula.World
-open Iris Iris.BI Iris.ProofMode ORA Registry Iris.Std.LawfulSet
+open Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
@@ -38,8 +38,9 @@ open Ordinals
 /-- The top knowledge is generated: it is the meet of nothing. -/
 theorem generated_top : World.Generated top := theory.generated_true
 
-/-- The mask without the invariants of the rank `0` in the namespace of every local name. -/
-abbrev hole : Mask := ⟨domain \ nspace 0 NSet.univ, diff_subset_left⟩
+/-- The mask inside the invariant `cellInv l`: the full mask without its namespace, which is every
+name. -/
+abbrev hole : NSet Name := NSet.univ \ NSet.univ
 
 /-- The claim of the cell `l`: the value `#()`, at the mask `hole`, with the native
 postcondition `l ↦ #0`. -/
@@ -49,7 +50,7 @@ abbrev cellClaim (l : Loc) : CallClaim := World.callClaim hole hl(#()) fun _ => 
 abbrev cellInv (l : Loc) : WProp := (Code.call (L := level) (cellClaim l)).handle NSet.univ
 
 /-- The claim of the load `!l`, at the full mask, with the postcondition `True`. -/
-abbrev loadClaim (l : Loc) : CallClaim := World.callClaim full hl(!#l) fun _ => Code.pure True
+abbrev loadClaim (l : Loc) : CallClaim := World.callClaim NSet.univ hl(!#l) fun _ => Code.pure True
 
 variable (l : Loc)
 
@@ -63,19 +64,19 @@ theorem cellClaim_known : l ↦ hl_val(#0) ⊢ World.known (cellClaim l) :=
 
 theorem cellClaim_run :
     World.known (cellClaim l) ⊢
-      fupd domain (level.dec World.known) hole.val hole.val iprop(l ↦ hl_val(#0)) := by
+      fupd domain (level.dec World.known) hole hole iprop(l ↦ hl_val(#0)) := by
   rw [← cellClaim_post l World.known hl_val(#())]
   exact (theory.known_plain _).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
-    l ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) domain domain (cellInv l) :=
+    l ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) NSet.univ NSet.univ (cellInv l) :=
   (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known
     NSet.predInfinite_univ)
 
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   rw [plain, Theory.plain_callClaim]
   iintro #H
-  imod (Code.call (cellClaim l)).handle_acc World.known (level.nspace_subset_domain _) $$ H
+  imod (Code.call (cellClaim l)).handle_acc World.known (NSet.subset_univ _) $$ H
       with ⟨HC, Hclose⟩
   imod cellClaim_run l $$ HC with Hx
   iapply gwp_load $$ Hx
@@ -86,7 +87,7 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   ipureintro
   trivial
 
-theorem cellInv_alloc_top : ⊢ fupd domain (level.dec top) domain domain (cellInv l) :=
+theorem cellInv_alloc_top : ⊢ fupd domain (level.dec top) NSet.univ NSet.univ (cellInv l) :=
   true_intro.trans ((Code.call (cellClaim l)).handle_alloc top NSet.predInfinite_univ)
 
 theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by

@@ -17,19 +17,18 @@ namespace NoStepIndex
 open Iris Iris.BI ORA
 open Iris.HeapLang (Loc)
 open Foundations.Callback (exchange demo)
-open Formula.World (full)
 
 namespace Formula.MixedLink
 
 /-- The callback is a known task at the world of the two libraries. -/
 example (l : Loc) :
-    (Client.taskCell MixedWorld.level full l).handle NSet.univ ⊢
-      MixedWorld.known (Client.unitClaim MixedWorld.level full (exchange l) ()) :=
-  Client.exchange_known MixedWorld.level full MixedWorld.theory rfl l
+    (Client.taskCell MixedWorld.level l).handle NSet.univ ⊢
+      MixedWorld.known (Client.unitClaim MixedWorld.level (exchange l) ()) :=
+  Client.exchange_known MixedWorld.level MixedWorld.theory l
 
 /-- The program is safe from the empty heap at the world of the two libraries. -/
 example : Adequate demo default fun _ => True :=
-  Client.exchange_safe MixedWorld.level full MixedWorld.theory rfl
+  Client.exchange_safe MixedWorld.level MixedWorld.theory
 
 end Formula.MixedLink
 end NoStepIndex

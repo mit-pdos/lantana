@@ -59,7 +59,7 @@ abbrev capture (H : Handle PROP) (q : Val) (l : Loc) (b : Bool) : PROP :=
 
 /-- The body of each member is safe from what it owns, at every instance where the other member
 is admitted from what it owns: increment the cell, and put the other member. -/
-theorem body_wp {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
+theorem body_wp {Ce Nm K : Type _} [Registry PROP Ce Nm K] {S : NSet Ce} {d : K → PROP}
     {J : CallSpec PROP Nm Exp Val} {T' : TaskPred PROP} (send : Send (plain S d J) H T' put)
     (q : Val) (l : Loc) (b : Bool)
     (other : capture H q l (!b) ⊢ T' (member put (!b)) (arg put q l)) :
@@ -110,7 +110,7 @@ def main : Exp :=
     v(&runTask) q)
 
 /-- The program is safe at what is known. -/
-theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => iprop(True)) := by
+theorem main_wp : ⊢ Formula.World.theory.wp NSet.univ main (fun _ => iprop(True)) := by
   unfold main
   hl_bind
   iapply (start Formula.World.theory).start
@@ -135,7 +135,7 @@ theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => 
 
 /-- From the empty heap no thread of the program is ever stuck (`pwp_adequacy_heap`). -/
 theorem main_safe : Adequate main default fun _ => True :=
-  pwp_adequacy_heap (S := Formula.World.domain) main_wp
+  pwp_adequacy_heap main_wp
 
 end Modules.RegistrationPair
 end NoStepIndex

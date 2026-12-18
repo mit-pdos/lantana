@@ -17,7 +17,8 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 `Code.native` give one label to a native body. The ranks are in `Type 1` and the data in
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
-call nothing but claims. -/
+call nothing but claims. A mask is a set of names and the full mask is `NSet.univ`: the world
+declares nothing about masks. -/
 
 @[expose] public noncomputable section
 
@@ -33,12 +34,6 @@ namespace Formula.World
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapBase Unit
 
-/-- The masks: the sets of names below the rank `1`. -/
-abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})
-
-/-- The full mask: every name below the rank `1`. -/
-abbrev full : Mask := MaskAt.full 0
-
 /-- The elements of the type codes, with no added type constructor. -/
 abbrev El : Type 1 → Ty TyOps.none.{0} → Type 1 := Ty.El
 
@@ -51,7 +46,7 @@ def nodeParts : Bool → Fragment.{1}
 abbrev nodes : Signature.{1} := ⟨Bool, nodeParts⟩
 
 /-- The ask signature of the world: the calls alone. -/
-abbrev asks : Signature.{1} := callsOnly Mask Exp Val
+abbrev asks : Signature.{1} := callsOnly Exp Val
 
 /-- The labels of every rank: the formulas. -/
 abbrev U : Type 1 → Type 1 := Form nodes asks
@@ -69,7 +64,7 @@ abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 abbrev Claim : Type 1 := Formula.Claim nodes asks Raw
 
 /-- The local call claims. -/
-abbrev CallClaim : Type 1 := Args (calls Mask Exp Val) Raw (U Raw)
+abbrev CallClaim : Type 1 := Args (calls Exp Val) Raw (U Raw)
 
 /-- The knowledges. -/
 abbrev Know : Type 1 := Claim → WProp
@@ -94,13 +89,10 @@ instance : Handles level := ⟨⟨rfl⟩⟩
 /-- The connectives are installed at the level, over the type codes `Ty TyOps.none`. -/
 instance : Connectives level El := ⟨⟨rfl⟩⟩
 
-/-- The mask map: the masks are the sets of names they are. -/
-abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
-
 /-- The theory: the calls alone, against the empty ambient call specification. -/
-abbrev theory : Theory level := callsTheory level masks ∅
+abbrev theory : Theory level := callsTheory level ∅
 
-/-- The domain of the level: the names below the rank `1`. -/
+/-- The domain of the level: the cells of the rank `0`, under the bound `.rank (Rank.succ 0)`. -/
 abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 
 /-- A generated knowledge of the theory. -/
@@ -110,7 +102,7 @@ abbrev Generated (G : Know) : Prop := theory.Generated G
 abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
-abbrev wp (E : Mask) (e : Exp) (Φ : Val → WProp) : WProp := theory.wp E e Φ
+abbrev wp (E : NSet Name) (e : Exp) (Φ : Val → WProp) : WProp := theory.wp E e Φ
 
 /-- The plain weakest precondition of a call claim at what is known (`Theory.plain`). -/
 abbrev plain : CallClaim → WProp := theory.plain
@@ -124,12 +116,12 @@ abbrev top : Know := fun _ => iprop(True)
 /-- The call claim of codes at the level of the world, `Code.callClaim` at `level` written by its
 definition, so that a claim defined by it unifies with the claim of a lemma about
 `Code.callClaim`. -/
-abbrev callClaim (E : Mask) (e : Exp) (p : Val → Code level) : CallClaim :=
+abbrev callClaim (E : NSet Name) (e : Exp) (p : Val → Code level) : CallClaim :=
   Formula.callClaim E e fun w => (p w).form
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : CallClaim :=
-  World.callClaim full hl(v(&f) v(&a)) fun _ => Code.pure True
+  World.callClaim NSet.univ hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The code of a points-to: a native leaf. -/
 abbrev pt (l : Loc) (v : Val) : Code level :=
@@ -145,15 +137,16 @@ abbrev makeCell (l : Loc) (α : Type) (ι : Val → α → CallClaim) : Code lev
 example : theory.PreservesFits := inferInstance
 
 /-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0`, through the decoder at what is known (`Theory.interp_known_stratified`). -/
-example (R : WProp) [HasRank R 0] :
-    HasRank (fupd domain (level.dec known) domain domain R) (Rank.succ 0) :=
+has rank `Rank.succ 0` at every pair of masks, through the decoder at what is known
+(`Theory.interp_known_stratified`). -/
+example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
+    HasRank (fupd domain (level.dec known) E₁ E₂ R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, against the empty call
-specification. -/
-example (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
-    HasRank (pwp domain (level.dec known) ∅ ⊥ domain e Φ) (Rank.succ 0) :=
+specification, at every mask. -/
+example (E : NSet Name) (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
+    HasRank (pwp domain (level.dec known) ∅ ⊥ E e Φ) (Rank.succ 0) :=
   inferInstance
 
 end Formula.World
