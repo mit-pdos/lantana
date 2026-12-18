@@ -47,12 +47,13 @@ def lbOwn (γ : GName) (n : Nat) : iProp B GF :=
 variable {γ : GName} {dq dq₁ dq₂ : DFrac} {n n' n₁ n₂ m : Nat}
 
 /-- The authority lives in the base, so it fits at every rank. -/
-instance HasRank.authOwn (γ : GName) (dq : DFrac) (n : Nat) :
+instance _root_.NoStepIndex.HasRank.monoNatAuthOwn (γ : GName) (dq : DFrac) (n : Nat) :
     HasRank (authOwn γ dq n : iProp B GF) Rank.zero :=
   HasRank.ownBaseNamed γ _
 
 /-- A lower bound lives in the base, so it fits at every rank. -/
-instance HasRank.lbOwn (γ : GName) (n : Nat) : HasRank (lbOwn γ n : iProp B GF) Rank.zero :=
+instance _root_.NoStepIndex.HasRank.monoNatLbOwn (γ : GName) (n : Nat) :
+    HasRank (lbOwn γ n : iProp B GF) Rank.zero :=
   HasRank.ownBaseNamed γ _
 
 /-- A discarded fraction of the authority is persistent. -/
