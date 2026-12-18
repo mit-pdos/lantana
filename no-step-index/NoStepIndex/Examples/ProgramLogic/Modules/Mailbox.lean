@@ -96,7 +96,7 @@ def arg : Job → Val
 adapter with what the inner job owns. -/
 def capture : Job → WProp
   | .pump q => iprop(□ isQueue q)
-  | .counter q l => iprop(□ isQueue q ∗ ∃ n : Int, l ↦ hl_val(#n))
+  | .counter q l => counterCapture isQueue q l
   | .adapter l j => iprop(l ↦ func j ∗ capture j)
 
 /-- The tasks: `f a` is the call of a job, with what the job owns. -/

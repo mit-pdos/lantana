@@ -59,10 +59,6 @@ def repeatIncBody (put q : Val) (l : Loc) : Exp :=
   hl(snd(v(&(counterArg q l))) ← !snd(v(&(counterArg q l))) + #1;
      v(&put) (fst(v(&(counterArg q l)))) (v(&(repeatInc put)), v(&(counterArg q l))))
 
-/-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
-abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
-  iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n))
-
 theorem repeatIncBody_wp (send : Send (plain S d J) H T put) (q : Val) (l : Loc)
     (repost : counterCapture H q l ⊢ T (repeatInc put) (counterArg q l)) :
     counterCapture H q l ⊢ plain S d J (repeatIncBody put q l) (fun _ => iprop(True)) := by

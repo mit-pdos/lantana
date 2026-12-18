@@ -88,13 +88,16 @@ structure Pump (H : Handle PROP) (T : TaskPred PROP) (run : Val) : Prop where
 
 variable [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 
+/-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
+abbrev counterCapture (H : Handle PROP) (q : Val) (l : Loc) : PROP :=
+  iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n))
+
 /-- The contract of the counter: on a queue and a cell holding an integer, `repeatInc put` is a
 task. -/
 structure Counter (H : Handle PROP) (T : TaskPred PROP) (put : Val) : Prop where
   /-- From `□ H q` and the cell `l` holding an integer, `repeatInc put` on `(q, l)` is a
   task. -/
-  ready (q : Val) (l : Loc) :
-    iprop(□ H q ∗ ∃ n : Int, l ↦ hl_val(#n)) ⊢ T (repeatInc put) (counterArg q l)
+  ready (q : Val) (l : Loc) : counterCapture H q l ⊢ T (repeatInc put) (counterArg q l)
 
 /-- The contract of the adapter: a cell holding a task's function makes `through` a task. -/
 structure Adapter (T : TaskPred PROP) : Prop where
