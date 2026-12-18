@@ -34,20 +34,22 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 `r` is not stored at `r`, since it observes the ghost state of rank `r`; it is stored at
 `Rank.succ r`. -/
 theorem receipt_rank (γ : GName) (x : LabelAt B GF NativeOnly r) :
-    ¬Storable nativeOnlyInterp r (saved r γ x : IProp I B GF) ∧
-      Storable nativeOnlyInterp (Rank.succ r) (saved r γ x : IProp I B GF) :=
-  ⟨fun h => not_fits_saved γ x (storable_nativeOnlyInterp_iff.mp h),
-    storable_of_fits (fits_saved (Rank.lt_succ r) γ x)⟩
+    ¬Storable nativeOnlyInterp r (saved r γ .discard x : IProp I B GF) ∧
+      Storable nativeOnlyInterp (Rank.succ r) (saved r γ .discard x : IProp I B GF) :=
+  ⟨fun h => not_fits_saved DFrac.valid_discard γ x (storable_nativeOnlyInterp_iff.mp h),
+    storable_of_fits (fits_saved (Rank.lt_succ r) γ .discard x)⟩
 
 /-- Save a proposition, then save its receipt: any proposition `P` that fits at `r` is saved
-under a ghost name `γ` of rank `r`, and the receipt `savedProp nativeOnlyInterp r γ P` under a ghost
-name `γ'` of rank `Rank.succ r`. -/
+under a ghost name `γ` of rank `r`, and the receipt `savedProp nativeOnlyInterp r γ .discard P`
+under a ghost name `γ'` of rank `Rank.succ r`. -/
 theorem save_twice (hP : Fits r P) :
-    ⊢ |==> ∃ γ γ', savedProp nativeOnlyInterp r γ P ∗
-      savedProp nativeOnlyInterp (Rank.succ r) γ' (savedProp nativeOnlyInterp r γ P) := by
-  imod savedProp_alloc (storable_nativeOnlyInterp_iff.mpr hP) with ⟨%γ, H⟩
+    ⊢ |==> ∃ γ γ', savedProp nativeOnlyInterp r γ .discard P ∗
+      savedProp nativeOnlyInterp (Rank.succ r) γ' .discard
+        (savedProp nativeOnlyInterp r γ .discard P) := by
+  imod savedProp_alloc (storable_nativeOnlyInterp_iff.mpr hP) .discard DFrac.valid_discard
+    with ⟨%γ, H⟩
   imod savedProp_alloc (storable_of_fits (D := nativeOnlyInterp) (fits_savedProp (Rank.lt_succ r)))
-    with ⟨%γ', H'⟩
+    .discard DFrac.valid_discard with ⟨%γ', H'⟩
   imodintro
   iexists γ, γ'
   iframe H H'
@@ -68,28 +70,29 @@ variable [GhostIn (GNamed (Over SelfU.{max u v} SavedF)) GF]
 
 /-- The interpretation of the label `γ`: the ghost name `γ` holds the label `γ`. -/
 def selfInterp (r : I) (x : LabelAt B GF SelfU.{max u v} r) : IProp I B GF :=
-  saved r x.down x
+  saved r x.down .discard x
 
 /-- The interpretation speaks of the ghost state of rank `r`, and of no rank above. -/
 instance selfInterp_stratified : Stratified (selfInterp (I := I) (B := B) (GF := GF)) :=
-  ⟨fun r _ => fits_saved (Rank.lt_succ r) _ _⟩
+  ⟨fun r _ => fits_saved (Rank.lt_succ r) _ _ _⟩
 
 /-- A cell of rank `r` that holds a proposition about itself: the proposition says that the
 cell holds its label. -/
 theorem exists_savedProp_self (r : I) :
-    ⊢ (|==> ∃ γ, savedProp selfInterp r γ (selfInterp r ⟨γ⟩) : IProp I B GF) := by
-  refine (saved_alloc_dep (U := SelfU.{max u v}) (r := r) fun γ => ⟨γ⟩).trans
+    ⊢ (|==> ∃ γ, savedProp selfInterp r γ .discard (selfInterp r ⟨γ⟩) : IProp I B GF) := by
+  refine (saved_alloc_dep (U := SelfU.{max u v}) (r := r) (fun γ => ⟨γ⟩) .discard
+    DFrac.valid_discard).trans
     (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans ⟨γ⟩ (and_intro (pure_intro rfl) .rfl)
 
 /-- Agreement holds for a family with no native label. -/
 example (r : I) (γ : GName) (P Q : IProp I B GF) :
-    savedProp selfInterp r γ P ∗ savedProp selfInterp r γ Q ⊢ ⌜P = Q⌝ :=
+    savedProp selfInterp r γ .discard P ∗ savedProp selfInterp r γ .discard Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
 /-- That proposition does not fit at `r`: no cell of rank `r` stores it natively. -/
 theorem not_fits_selfInterp (r : I) (γ : GName) : ¬Fits r (selfInterp r ⟨γ⟩ : IProp I B GF) :=
-  not_fits_saved γ _
+  not_fits_saved DFrac.valid_discard γ _
 
 end Label
 
