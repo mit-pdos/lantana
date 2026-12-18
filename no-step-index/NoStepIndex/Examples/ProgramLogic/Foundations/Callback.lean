@@ -119,12 +119,9 @@ theorem run_cell : L.handle l ⊢ L.closed hl((!#l) #()) := by
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists v
-    isplitl [Hl]
-    · iexact Hl
-    · iexact Hv
+    iframe Hl Hv
   imodintro
-  iapply isTask_closed
-  iexact Hv
+  iapply isTask_closed $$ Hv
 
 /-- The callback is a task, from the handle of its cell, by coinduction for one claim: the
 invariant is closed with the claim being proved, and the previous occupant, which may be the same
@@ -139,14 +136,11 @@ theorem exchange_isTask : L.handle l ⊢ L.isTask (exchange l) := by
   iintro Hl
   imod Hclose $$ [Hl]
   · iexists exchange l
-    isplitl [Hl]
-    · iexact Hl
-    · imodintro
-      iapply hself
-      iexact H
+    iframe Hl
+    imodintro
+    iapply hself $$ H
   imodintro
-  iapply L.tasks.gwp_run_post (c := v) CallSpec.le_union_left subset_refl rfl
-  iexact Hv
+  iapply L.tasks.gwp_run_post (c := v) CallSpec.le_union_left subset_refl rfl $$ Hv
 
 theorem exchange_closed : L.handle l ⊢ L.closed hl(v(&(exchange l)) #()) :=
   h.exchange_isTask.trans isTask_closed
@@ -167,20 +161,17 @@ theorem demo_closed : ⊢ L.closed demo := by
   hl_pure
   imod h.allocate $$ [Hl] with #H
   · iexists skip
-    isplitl [Hl]
-    · iexact Hl
-    · imodintro
-      iapply skip_isTask
+    iframe Hl
+    imodintro
+    iapply skip_isTask
   iapply pwp_seq
   hl_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   iapply gwp_wand
   isplitl []
-  · iapply h.exchange_closed
-    iexact H
+  · iapply h.exchange_closed $$ H
   iintro %v -
-  iapply h.run_cell
-  iexact H
+  iapply h.run_cell $$ H
 
 end Realizes
 end Layout
