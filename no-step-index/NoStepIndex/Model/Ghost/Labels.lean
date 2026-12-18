@@ -10,9 +10,9 @@ of `U (Carrier B GF r)` (`LabelAt`), for a family `U` of labels chosen by the cl
 `dec D` reads a label `x` of rank `r` as `D r x`, for an interpretation `D` supplied after the tower
 is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`, so it
 may speak of the cell that holds the label. Its bounded form `DecBelow d b` asks that the meaning
-of every label of a rank below `b` fit at `b`: world satisfaction over the names below `b` needs
-no more, and a decoder that reads a knowledge has it at every knowledge that fits at `b`. Both are
-classes, so that rank inference finds the bounded form for a stratified interpretation
+of every label of a rank below `b` fit at `b`: world satisfaction over the cells of rank below `b`
+needs no more, and a decoder that reads a knowledge has it at every knowledge that fits at `b`.
+Both are classes, so that rank inference finds the bounded form for a stratified interpretation
 (`DecBelow.of_stratified`). A rank stores the image of `D` at it (`Storable`). A family may have a
 native label for each carrier predicate (`NativeLabel`), and an interpretation that reads it as
 its lift (`ReadsNative`) stores every proposition that fits at the rank. `NativeOnly` has only
