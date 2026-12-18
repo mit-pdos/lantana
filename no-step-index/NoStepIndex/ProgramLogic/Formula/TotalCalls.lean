@@ -66,12 +66,12 @@ abbrev Code.totalCallClaim {L : Level S A B GF r} (E : NSet Name) (e : Expr) (n 
   ⟨⟨E, e, n⟩, fun v => (p v.down).form⟩
 
 /-- The order of the total call claims: by their measures. -/
-abbrev measureLt {X Y : Type 1} (a b : Args (totalCalls Expr Val) X Y) : Prop :=
+abbrev TotalCallsLt {X Y : Type 1} (a b : Args (totalCalls Expr Val) X Y) : Prop :=
   a.op.measure < b.op.measure
 
 /-- The order of the measures is well-founded. -/
-theorem measureLt_wf {X Y : Type 1} :
-    WellFounded (measureLt (Expr := Expr) (Val := Val) (X := X) (Y := Y)) :=
+theorem totalCallsLt_wf {X Y : Type 1} :
+    WellFounded (TotalCallsLt (Expr := Expr) (Val := Val) (X := X) (Y := Y)) :=
   (measure fun a : Args (totalCalls Expr Val) X Y => a.op.measure).wf
 
 /-! ## The family frozen at a knowledge, and the validity -/
@@ -94,16 +94,16 @@ variable [InvIn GF (Form S A)]
 when it is totally valid in the family frozen at `G`, whose knowledge is `G` at the injected
 claims, for the order of the measures, under the bound of the level. -/
 def totalCallsValidity : Validity L (totalCalls Expr Val) where
-  valid ι G a := (totalCallsClaims L G).tvalid measureLt L.bound (fun b => G (ι b)) a
+  valid ι G a := (totalCallsClaims L G).tvalid TotalCallsLt L.bound (fun b => G (ι b)) a
 
-/-- The total calls, a fragment of the ask signature, are installed in the theory `T`: the validity
-at their slot is `totalCallsValidity L`. The theory determines the types of the total calls, so
-the rules find them from the installation, and no instance gives the class from the membership of
-the validity: it would ask `Language ?Expr State ?Obs Val` with the expressions unknown. A theory
-of a family of validities installs the total calls in one line, where instance search finds the
-rest: `instance : TotalCalls T := ⟨inferInstance⟩`. -/
-class TotalCalls {L : Level S A B GF r} (T : Theory L) {Expr Val : outParam Type}
-    {State Obs : outParam (Type _)} [Language Expr State Obs Val] [ProgramG B GF State Val]
+/-- The total calls of the expressions `Expr`, a fragment of the ask signature, are installed in
+the theory `T`: the validity at their slot is `totalCallsValidity L`. The expressions are given,
+and the language determines the rest; no instance gives the class from the membership of the
+validity, which would ask `Language ?Expr State ?Obs Val` with the expressions unknown. A theory of
+a family of validities installs the total calls in one line, where instance search finds the
+rest: `instance : TotalCalls T Expr := ⟨inferInstance⟩`. -/
+class TotalCalls {L : Level S A B GF r} (T : Theory L) (Expr : Type) {Val : Type}
+    {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
     [FragmentIn (totalCalls Expr Val) A] : Prop where
   /-- The validity of the total calls is installed in the theory. -/
   installed : ValidityIn T (totalCallsValidity (Expr := Expr) (Val := Val) L)
@@ -147,8 +147,7 @@ end PreservesFits
 /-! ## The rules of installed total calls -/
 
 section Installed
-variable {L} (T : Theory L) [FragmentIn (totalCalls Expr Val) A]
-  [TotalCalls (Expr := Expr) (Val := Val) T]
+variable {L} (T : Theory L) [FragmentIn (totalCalls Expr Val) A] [TotalCalls T Expr]
 
 /-- A known total call claim gives its total weakest precondition at what is known, with its
 postcondition read there: what is known is totally consistent, and a claim runs the claims of
@@ -157,7 +156,7 @@ theorem Theory.known_total (a : Local (totalCalls Expr Val)) :
     T.known (Claim.inject a) ⊢
       T.twpAt T.known a.op.mask a.op.expr fun v => L.eval T.known (a.kids ⟨v⟩) :=
   Claims.TConsistent.total (A := totalCallsClaims L T.known)
-    measureLt_wf
+    totalCallsLt_wf
     (T.known_inject_elim (totalCallsValidity L)) a
 
 variable {T} in

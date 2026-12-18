@@ -487,8 +487,9 @@ theorem Theory.known_of_fupdLe {β₀ : Bound Ordinal.{0}} {E₀ : NSet Name}
 /-- Introduction from runs of known claims: the claim of a family of codes is known if, at every
 generated knowledge `G`, its expression runs, under the bound of the level at the decoder at `G`,
 against `J` and the runs of the claims known in `T`, with the meanings of the codes at `G`. It
-links two libraries of one theory, a library below run by the claims of the library above it
-(`Claims.known_le_known` at one decoder and one bound). -/
+links the libraries of one theory: a program that calls known claims of the theory, a library
+below specified by triples over tokens among them (`Theory.triples_le_knownRuns`), gives a known
+claim (`Claims.known_le_known` at one decoder and one bound). -/
 theorem Theory.known_of_knownRuns {P : iProp B GF}
     (h : ∀ G, T.Generated G → P ⊢ T.gwpAt G (T.knownRuns G ∪ J) ⊥ ⊥ E e fun v => (p v).pred G) :
     P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
