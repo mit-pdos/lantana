@@ -133,7 +133,7 @@ the signature's parameters, by definition. -/
 abbrev isMailbox (m : Val) : S.iProp :=
   iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ S.inv mailN (mailboxCode l))
 
-variable {G : S.Know} {J : CallSpec S.base S.GF Exp Val} {r g : Conf S.base S.GF Exp Val → S.iProp}
+variable {G : S.Know} {J : CallSpec S.Base S.GF Exp Val} {r g : Conf S.Base S.GF Exp Val → S.iProp}
   {E : NSet Name} {Φ : Val → S.iProp} {q m : Val}
 
 /-- Making a mailbox gives a mailbox. -/

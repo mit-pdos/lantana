@@ -54,7 +54,7 @@ abbrev isLock (N : Namespace) (lk : Val) (R : S.Code) : S.iProp :=
 
 /-! ## The rules -/
 
-variable {G : S.Know} {J : CallSpec S.base S.GF Exp Val} {r g : Conf S.base S.GF Exp Val → S.iProp}
+variable {G : S.Know} {J : CallSpec S.Base S.GF Exp Val} {r g : Conf S.Base S.GF Exp Val → S.iProp}
   {E : NSet Name} {Φ : Val → S.iProp} {N : Namespace} {lk : Val} {R : S.Code}
   {P : S.Know → S.iProp}
 

@@ -7,9 +7,9 @@ public import NoStepIndex.HeapLang.Sig.Invariants
 `heapSig` is the signature of a user who adds nothing: the heap, the standard ghost constructor,
 the standard nodes and asks, the rank `ω`. A user who adds something names it, and only it:
 - first-order resources, `heapSig (Res := M)`: a library asks `[Component A S.Res]`, and finds
-  `Component A S.base` from it (`Component.right`);
+  `Component A S.Base` from it (`Component.right`);
 - a ghost constructor, `heapSig (GF := F)`: a library asks `[GhostIn F' S.GF]`, found from
-  `GhostIn F' F` (`Sig.GFOf_ghostIn`);
+  `GhostIn F' F` (`Sig.GFOf.ghostIn`);
 - nodes, `heapSig (nodes := .single mailboxes)`, and asks, `heapSig (asks := …)`: a library asks
   their membership and installation (`[FragmentIn mailboxes S.nodes] [Mailboxes S.level]`),
   found from the membership in the user's part (`Sig.nodesOf_fragmentIn`) and from the algebras

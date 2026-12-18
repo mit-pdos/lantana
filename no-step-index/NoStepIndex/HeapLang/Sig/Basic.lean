@@ -11,11 +11,11 @@ public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 
 A signature `S : Sig` is what a user of HeapLang chooses once: their resources, their syntax and a
 rank. Its fields are the user's extension of the standard core, and nothing else: the first-order
-resources beside the heap (`S.Res`; the base is `HeapBase S.Res`), a ghost constructor beside the
-standard one (`S.ExtGF`), node and ask signatures beside the standard ones (`S.extNodes`,
-`S.extAsks`) with the algebras of the nodes and the validities of the asks (`S.extAlgebras`,
-`S.extValidities`, the validities preserving fitting), and the rank of the formulas, at least `ω`
-(`S.rank`, `S.omega_le`).
+resources beside the heap (`S.Res`; the base is `S.Base`, `HeapBase S.Res`), a ghost constructor
+beside the standard one (`S.ExtGF`), node and ask signatures beside the standard ones
+(`S.extNodes`, `S.extAsks`) with the algebras of the nodes and the validities of the asks
+(`S.extAlgebras`, `S.extValidities`, the validities preserving fitting), and the rank of the
+formulas, at least `ω` (`S.rank`, `S.omega_le`).
 
 The whole is defined from the extension, so that there is no signature without the core:
 - the nodes, `S.nodes`: the handles of invariants and the connectives over the standard type
@@ -31,7 +31,7 @@ Each is a definition of the extension (`Sig.nodesOf`, `Sig.asksOf`, `Sig.GFOf`, 
 `Sig.theoryOf`) applied to the fields, and every part of the core is an instance about that
 definition, stated once: so instance search finds the core at a variable signature with no
 binder, and finds the user's memberships and installations at a concrete one from those of the
-extension (`Sig.nodesOf_fragmentIn`, `Sig.GFOf_ghostIn`, `Sig.levelOf_algebraIn`,
+extension (`Sig.nodesOf_fragmentIn`, `Sig.GFOf.ghostIn`, `Sig.levelOf_algebraIn`,
 `Sig.theoryOf_validityIn`), with no unfolding of a sum in a goal.
 
 The words of a signature are abbreviations of the model's and the program logic's constants at
@@ -98,16 +98,16 @@ instance (priority := high) GFOf.instUCMRA (X : Type 1) : UCMRA (GFOf N Q F X) :
   unfold GFOf; infer_instance
 
 /-- The ghost constructor holds the invariants of the formulas. -/
-instance GFOf_invIn : InvIn (GFOf N Q F) (Form (nodesOf N) (asksOf Q)) := by
+instance GFOf.invIn : InvIn (GFOf N Q F) (Form (nodesOf N) (asksOf Q)) := by
   unfold GFOf; infer_instance
 
 /-- The ghost constructor holds the saved propositions of the formulas. -/
-instance GFOf_ghostIn_saved :
+instance GFOf.ghostIn_saved :
     GhostIn (GNamed (Over (Form (nodesOf N) (asksOf Q)) SavedF)) (GFOf N Q F) := by
   unfold GFOf; infer_instance
 
 /-- A component of the user's ghost constructor is one of the whole. -/
-instance GFOf_ghostIn {F' : Type 1 → Type 1} [∀ X, UCMRA (F' X)] [h : GhostIn F' F] :
+instance GFOf.ghostIn {F' : Type 1 → Type 1} [∀ X, UCMRA (F' X)] [h : GhostIn F' F] :
     GhostIn F' (GFOf N Q F) :=
   fun X => @Component.right _ _ _ _ _ _ (h X)
 
@@ -265,13 +265,13 @@ abbrev nodes : Signature.{1} := nodesOf S.extNodes
 abbrev asks : Signature.{1} := asksOf S.extAsks
 
 /-- The base: the heap and the first-order resources. -/
-abbrev base : Type := HeapBase S.Res
+abbrev Base : Type := HeapBase S.Res
 
 /-- The ghost constructor: the standard one and the user's. -/
 abbrev GF : Type 1 → Type 1 := GFOf S.extNodes S.extAsks S.ExtGF
 
 /-- The level of the rank of the signature. -/
-abbrev level : Level S.nodes S.asks S.base S.GF S.rank :=
+abbrev level : Level S.nodes S.asks S.Base S.GF S.rank :=
   levelOf S.Res S.ExtGF S.extNodes S.extAsks S.rank S.extAlgebras
 
 /-- The theory. -/
@@ -281,13 +281,13 @@ abbrev theory : Theory S.level :=
 /-! ## The words -/
 
 /-- The propositions. -/
-abbrev iProp : Type 1 := NoStepIndex.iProp S.base S.GF
+abbrev iProp : Type 1 := NoStepIndex.iProp S.Base S.GF
 
 /-- The formulas. -/
-abbrev Fm : Type 1 := Form S.nodes S.asks (Carrier S.base S.GF S.rank)
+abbrev Fm : Type 1 := Form S.nodes S.asks (Carrier S.Base S.GF S.rank)
 
 /-- The claims. -/
-abbrev Claim : Type 1 := Formula.Claim S.nodes S.asks (Carrier S.base S.GF S.rank)
+abbrev Claim : Type 1 := Formula.Claim S.nodes S.asks (Carrier S.Base S.GF S.rank)
 
 /-- The knowledges. -/
 abbrev Know : Type 1 := S.Claim → S.iProp
@@ -312,13 +312,13 @@ abbrev fupd (E₁ E₂ : NSet Name) (P : S.iProp) : S.iProp :=
 
 /-- The weakest precondition at the knowledge `G`, against `J`, with the coinduction hypotheses
 `r` and `g`. -/
-abbrev gwpAt (G : S.Know) (J : CallSpec S.base S.GF Exp Val)
-    (r g : Conf S.base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) :
+abbrev gwpAt (G : S.Know) (J : CallSpec S.Base S.GF Exp Val)
+    (r g : Conf S.Base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) :
     S.iProp :=
   gwp S.bound (S.level.dec G) J r g E e Φ
 
 /-- The weakest precondition at the knowledge `G`, against `J`, with no hypothesis. -/
-abbrev wpAt (G : S.Know) (J : CallSpec S.base S.GF Exp Val) (E : NSet Name) (e : Exp)
+abbrev wpAt (G : S.Know) (J : CallSpec S.Base S.GF Exp Val) (E : NSet Name) (e : Exp)
     (Φ : Val → S.iProp) : S.iProp :=
   pwp S.bound (S.level.dec G) J ⊥ E e Φ
 

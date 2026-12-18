@@ -20,8 +20,8 @@ this one from every state (`mailClient_adequate`, `varClient_adequate`).
 A user's ask is named in the same way, `heapSig (asks := .single facts)`, its validity found
 from the declaration of its library (`factSig`). A first-order resource beside the heap is the
 base's: `heapSig (Res := A)`, whose base
-`HeapBase A` contains `A` (`Component A S.base`); a library at a variable signature asks
-`[Component A S.Res]`, from which `Component A S.base` is found.
+`HeapBase A` contains `A` (`Component A S.Base`); a library at a variable signature asks
+`[Component A S.Res]`, from which `Component A S.Base` is found.
 
 ## Main statements
 `mailSig`, `mailClient_adequate`, `varClient_adequate` -/
@@ -57,7 +57,7 @@ example : Connectives S.level NoStepIndex.Sig.El := inferInstance
 /-- The handles, the calls against no call specification, the total calls and the stored updates
 are installed, the theory preserves fitting, the bound contains `ω`, every finite rank and the
 rank of the signature, and the interpretation at what is known is stratified. -/
-example : Handles S.level ∧ Calls S.theory (∅ : CallSpec S.base S.GF Exp Val) ∧
+example : Handles S.level ∧ Calls S.theory (∅ : CallSpec S.Base S.GF Exp Val) ∧
     TotalCalls S.theory Exp ∧ Updates S.theory ∧ S.theory.PreservesFits ∧
     RankIn ω S.bound ∧ RankIn 3 S.bound ∧ RankIn S.rank S.bound ∧
     Stratified (S.level.interp S.known) :=
@@ -86,7 +86,7 @@ example : Connectives mailSig.level NoStepIndex.Sig.El := inferInstance
 /-- The handles, the calls against no call specification, the total calls and the stored updates
 are installed, the theory preserves fitting, and the bound contains the rank `3`. -/
 example : Handles mailSig.level ∧
-    Calls mailSig.theory (∅ : CallSpec mailSig.base mailSig.GF Exp Val) ∧
+    Calls mailSig.theory (∅ : CallSpec mailSig.Base mailSig.GF Exp Val) ∧
     TotalCalls mailSig.theory Exp ∧ Updates mailSig.theory ∧ mailSig.theory.PreservesFits ∧
     RankIn 3 mailSig.bound :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
@@ -123,10 +123,10 @@ example : ValidityIn factSig.theory (Formula.Sums.factsValidity factSig.level) :
 /-! ## First-order resources -/
 
 /-- The first-order resources of `heapSig (Res := MaxNat)` are in its base. -/
-example : Component MaxNat (heapSig (Res := MaxNat)).base := inferInstance
+example : Component MaxNat (heapSig (Res := MaxNat)).Base := inferInstance
 
 /-- At a variable signature, a component of the first-order resources is one of the base. -/
-example {S : NoStepIndex.Sig} [Component MaxNat S.Res] : Component MaxNat S.base := inferInstance
+example {S : NoStepIndex.Sig} [Component MaxNat S.Res] : Component MaxNat S.Base := inferInstance
 
 end Examples.Sig.Extended
 end NoStepIndex

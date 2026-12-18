@@ -10,7 +10,7 @@ A library of a ghost constructor of its own: `VarF X`, Iris-Lean's exclusive aut
 element over `X`, which uses its argument: a variable holds a proposition of a rank, as an
 element of the carrier of that rank. Its rules (`Var.alloc`, `Var.agree`, `Var.update`) are
 stated at every ghost constructor that has it, `[GhostIn (GNamed VarF) GF]`; a signature has it
-when its user's ghost constructor does (`Sig.GFOf_ghostIn`), as `heapSig (GF := GNamed VarF)`.
+when its user's ghost constructor does (`Sig.GFOf.ghostIn`), as `heapSig (GF := GNamed VarF)`.
 
 The client (`varClient_wp`) is at a variable signature with the one hypothesis
 `[GhostIn (GNamed VarF) S.GF]`: the body of its invariant, `varBody γ`, holds the proposition of
@@ -92,10 +92,10 @@ variable {S : Sig} [GhostIn (GNamed VarF) S.GF]
 /-- The body of the invariant: the variable `γ` holds a proposition of the rank `0`, which
 holds. -/
 abbrev varBody (γ : GName) : S.iProp :=
-  iprop(∃ p : Carrier S.base S.GF (0 : Ordinal.{0}), auth 0 γ p ∗ lift 0 p)
+  iprop(∃ p : Carrier S.Base S.GF (0 : Ordinal.{0}), auth 0 γ p ∗ lift 0 p)
 
 /-- The cell holding `n`, as a proposition of the rank `0`. -/
-abbrev cell (l : Loc) (n : Int) : Carrier S.base S.GF (0 : Ordinal.{0}) :=
+abbrev cell (l : Loc) (n : Int) : Carrier S.Base S.GF (0 : Ordinal.{0}) :=
   repr 0 iprop(l ↦# n)
 
 /-- At every signature with the variables, the client returns `1`: the cell is in the invariant
