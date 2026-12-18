@@ -107,7 +107,6 @@ public import NoStepIndex.Lib.MonoNat
 -- words, its invariants and saved propositions, the standard signatures, adequacy at a signature
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Laws
-public import NoStepIndex.HeapLang.Reshape
 public import NoStepIndex.HeapLang.Total
 public import NoStepIndex.HeapLang.TacticLemmas
 public import NoStepIndex.HeapLang.Tactics

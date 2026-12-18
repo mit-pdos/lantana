@@ -1,13 +1,12 @@
 module
 
-public import NoStepIndex.HeapLang.Reshape
+public import NoStepIndex.HeapLang.Laws
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 
 /-! # HeapLang: the total weakest precondition
 
 The laws of `twp` at HeapLang: the primitive laws, which are those of a pre-fixed point
-(`HeapLang/Laws.lean`) at `twp`, and sequencing (`twp_seq`), as that of `gwp`
-(`HeapLang/Reshape.lean`). -/
+(`HeapLang/Laws.lean`) at `twp`. -/
 
 @[expose] public section
 
@@ -74,24 +73,6 @@ theorem twp_fork :
   wpPre_fold_fork (fun a => (twp_unfold a).2)
 
 end twp
-
-/-! ## Sequencing -/
-
-section seq
-
-variable {e₁ e₂ : Exp}
-
-/-- Sequencing: `e₁` runs to a value, then the two pure steps of `e₁; e₂` lead to `e₂`, as
-`gwp_seq` (`HeapLang/Reshape.lean`). -/
-theorem twp_seq : twp β d E e₁ (fun _ => twp β d E e₂ Φ) ⊢ twp β d E hl(&e₁; &e₂) Φ := by
-  haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
-  refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
-  simp only [ECtxItem.fill]
-  refine Entails.trans ?_ (wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) trivial)
-  refine Entails.trans ?_ (wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) trivial)
-  exact .rfl
-
-end seq
 
 end NoStepIndex
 

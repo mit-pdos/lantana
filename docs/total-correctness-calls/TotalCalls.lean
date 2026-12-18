@@ -410,34 +410,101 @@ variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Exp Val} {E : NSet Name} {Φ : Val → iProp B GF}
-variable {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
+variable {e e' : Exp} {φ : Prop} {n : Nat}
 
-theorem twpJ_bind_reshape [h : Reshape e ctx r] :
-    twpJ β d J E r (fun v => twpJ β d J E (ctx (ofVal v)) Φ) ⊢ twpJ β d J E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact twpJ_bind ctx
+/-- Bind at the evaluation context `K`. -/
+theorem twpJ_bind_fill (K : List ECtxItem) :
+    twpJ β d J E e (fun v => twpJ β d J E (fill K (ofVal v : Exp)) Φ) ⊢
+      twpJ β d J E (fill K e) Φ :=
+  haveI := EctxLanguage.instContextFill (Expr := Exp) K
+  twpJ_bind (fill K)
 
-theorem twpJ_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    twpJ β d J E (ctx r') Φ ⊢ twpJ β d J E e Φ :=
-  wpPre_fold_pure_reshape (W := twpJConf β d J) wpPre_twpJ_fold hφ
+/-- A pure step at the evaluation context `K`. -/
+theorem twpJ_pure_fill (K : List ECtxItem) [hp : PureExec φ n e e'] (hφ : φ) :
+    twpJ β d J E (fill K e') Φ ⊢ twpJ β d J E (fill K e) Φ :=
+  wpPre_fold_pure_steps (W := twpJConf β d J) wpPre_twpJ_fold
+    ((EctxLanguage.pureExec_fill (Expr := Exp) (K := K) φ n hp).pureExec hφ)
 
-theorem twpJ_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    twpJ β d J E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twpJ β d J E e Φ := by
+/-- The β-step of a call `fv v` at the evaluation context `K`. -/
+theorem twpJ_rec_fill (K : List ECtxItem) {fv v : Val} {f x : Binder} {body : Exp}
+    (hf : fv = .rec_ f x body) :
+    twpJ β d J E (fill K ((body.subst f fv).subst x v)) Φ ⊢
+      twpJ β d J E (fill K (Exp.app (ofVal fv) (ofVal v))) Φ := by
   subst hf
-  exact twpJ_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+  exact twpJ_pure_fill K (hp := HeapLang.instPureExecBeta) trivial
 
 end heap
 
-macro "hlJ_pure" : tactic => `(tactic| ((first
-  | fail_on_error iapply twpJ_pure_reshape trivial
-  | fail_on_error iapply twpJ_pure_reshape rfl); try isimp only [wp_expr_simp]))
-macro "hlJ_pures" : tactic => `(tactic| repeat hlJ_pure)
-macro "hlJ_rec" : tactic =>
-  `(tactic| ((fail_on_error iapply twpJ_rec_reshape (by rfl)); try isimp only [wp_expr_simp]))
-macro "hlJ_bind" : tactic => `(tactic| fail_on_error iapply twpJ_bind_reshape)
-macro "hlJ_value" : tactic => `(tactic| fail_on_error iapply twpJ_value)
+/-! ## Tactics at `twpJ`
+
+The tactics of `HeapLang/Tactics.lean` at a goal `Δ ⊢ twpJ β d J E e Φ` of HeapLang, with the
+redex found as they find it (Iris-Lean's `findECtx`): `hlJ_pure` takes the first pure step, or the
+β-step of a call of a named function, at the first evaluation context, from the outside, that has
+one (`twpJ_pure_fill`); `hlJ_bind` binds at the head redex, the whole call of a curried function
+(`twpJ_bind_fill`). -/
+
+section tactics
+open Lean Elab Tactic Meta Qq HeapLangTactics
+
+/-- The proof of the goal `Δ ⊢ twpJ β d J E e Φ` of HeapLang from `k` at its components, with
+`add`, which adds a goal at the context `Δ`. -/
+def hlJRun (tacName : Lean.Name)
+    (k : {B : Q(Type)} → {_iB : Q(UCMRA $B)} → {GF : Q(Type 1 → Type 1)} →
+      {_iGF : Q(∀ X, UCMRA ($GF X))} → {U : Q(Type 1 → Type 1)} → (IU : Q(InvIn $GF $U)) →
+      (HI : Q(HeapIn Loc (Option Val) $B)) → (Δ : Q(iProp $B $GF)) →
+      (add : (P : Q(iProp $B $GF)) → ProofModeM Q($Δ ⊢ $P)) → (β : Q(Bound Ordinal.{0})) →
+      (d : Q(Label Ordinal.{0} $B $GF $U → iProp $B $GF)) → (J : Q(CallSpec $B $GF Exp Val)) →
+      (E : Q(NSet Name)) → (e : Q(Exp)) → (Φ : Q(Val → iProp $B $GF)) → ProofModeM Expr) :
+    TacticM Unit :=
+  ProofModeM.runTactic tacName fun mvar { u, prop, bi, e := Δ, hyps, goal, .. } => do
+    let notTwpJ : ProofModeM Unit :=
+      throwIPMError "the goal {goal} is not a `twpJ` of HeapLang"
+    let .defEq _ ← isLevelDefEqQ u 1 | notTwpJ
+    let ~q(@iProp $B $iB $GF $iGF) := prop | notTwpJ
+    let ~q(Pred.instBI) := bi | notTwpJ
+    let ~q(@twpJ _ _ _ _ $U $IU Exp Iris.HeapLang.State _ Val _ (@heapLangProgramG _ _ _ _ $HI)
+        $β $d $J $E $e $Φ) := goal | notTwpJ
+    let add (P : Q(iProp $B $GF)) : ProofModeM Q($Δ ⊢ $P) := addBIGoal hyps P
+    mvar.assign (← k IU HI Δ add β d J E e Φ)
+
+/-- The pure step that `find` gives at the first evaluation context that has one
+(`twpJ_pure_fill`), its side condition solved; then the expression is simplified. -/
+def hlJPure (tacName : Lean.Name) (find : (e₁ : Q(Exp)) → ProofModeM (PureStep e₁)) :
+    TacticM Unit := do
+  hlJRun tacName fun _ _ Δ add β d J E e Φ => do
+    let some { result := (φ, n, e₂, inst), K, e' := e₁, .. } ←
+        Iris.HeapLang.findECtx (α := Q(Prop) × Q(Nat) × Q(Exp) × Expr) e fun _ e₁ => do
+          let ⟨φ, n, e₂, inst⟩ ← find e₁
+          return (φ, n, e₂, inst)
+      | throwIPMError "no pure step in {e}"
+    have inst : Q(PureExec $φ $n $e₁ $e₂) := inst
+    let hφ ← iSolveSidecondition φ
+    let ⟨inner, _⟩ ← Iris.HeapLang.fillQ K e₂
+    have pf : Q($Δ ⊢ twpJ $β $d $J $E (fill $K $e₂) $Φ) := ← add q(twpJ $β $d $J $E $inner $Φ)
+    return q(($pf).trans (twpJ_pure_fill $K (hp := $inst) $hφ))
+  evalTactic (← `(tactic| try isimp only [wp_expr_simp]))
+
+/-- The first pure step, at the first evaluation context that has one, its side condition
+solved; then the expression is simplified. -/
+elab "hlJ_pure" : tactic => hlJPure `hlJ_pure findAnyPureExec
+
+/-- The β-step of the first call of a named function (`recStep`); then the expression is
+simplified. -/
+elab "hlJ_rec" : tactic => hlJPure `hlJ_rec recStep
+
+/-- Bind at the head redex, extended to the whole call of a curried function
+(`twpJ_bind_fill`). -/
+elab "hlJ_bind" : tactic =>
+  hlJRun `hlJ_bind fun {B _ GF _ _} _ _ _ add β d J E e Φ => do
+    let some (K, e₁) ← headRedex? e | throwIPMError "there is no redex left in {e}"
+    let Ψ : Q(Val → iProp $B $GF) ← withLocalDeclDQ `v q(Val) fun v => do
+      let ⟨inner, _⟩ ← Iris.HeapLang.fillQ K q((ofVal $v : Exp))
+      mkLambdaFVars #[v] q(twpJ $β $d $J $E $inner $Φ)
+    have : $Ψ =Q fun v => twpJ $β $d $J $E (fill $K (ofVal v : Exp)) $Φ := ⟨⟩
+    let pf ← add q(twpJ $β $d $J $E $e₁ $Ψ)
+    return q(($pf).trans (twpJ_bind_fill $K))
+
+end tactics
 
 namespace Example
 
@@ -495,18 +562,23 @@ theorem factSpec_impl (n : Nat) (E : NSet Name) (e : Exp) (Q : Val → iProp B G
   hlJ_rec
   cases n with
   | zero =>
-    hlJ_pures
-    hlJ_value
+    repeat hlJ_pure
+    iapply twpJ_value
     rw [show (hl_val(#1) : Val) = hl_val(#((factorial 0 : Nat))) from rfl]
     iexact HQ
   | succ k =>
-    hlJ_pures
+    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
+    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
+    hlJ_pure
+    isimp only [htest]
+    repeat hlJ_pure
+    isimp only [hdec]
     hlJ_bind
     iapply CallSpec.twpJ_call_le (J' := factSpec k)
       (CallSpec.le_below_union (Nat.lt_succ_self k))
     iapply factSpec_intro
-    hlJ_pures
-    hlJ_value
+    repeat hlJ_pure
+    iapply twpJ_value
     rw [show ((k + 1 : Nat) : Int) * (factorial k : Int) = ((factorial (k + 1) : Nat) : Int) by
       rw [factorial_succ, Int.natCast_mul]]
     iexact HQ

@@ -218,7 +218,7 @@ theorem mailClient_wp :
   iapply newMailbox_spec
   iintro %q' #Hq'
   wp_pures
-  iapply pwp_seq
+  wp_bind
   iapply send_spec $$ Hq Hq'
   wp_pures
   iapply take_spec $$ Hq

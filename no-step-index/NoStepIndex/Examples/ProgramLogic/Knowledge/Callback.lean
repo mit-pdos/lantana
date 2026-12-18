@@ -205,13 +205,14 @@ theorem demo_pwp :
     iframe Hl
     imodintro
     iapply skip_isTask
-  iapply pwp_seq
   wp_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
+  wp_bind
   iapply gwp_wand
   isplitl []
   · iapply (exchange_isTask.trans isTask_run) $$ H
   iintro %v -
+  wp_pures
   iapply run_cell $$ H
 
 /-- From every state no thread of `demo` gets stuck, with the heap cell at the rank `0` and the
