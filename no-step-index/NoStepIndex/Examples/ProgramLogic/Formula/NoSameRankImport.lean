@@ -41,7 +41,7 @@ abbrev boxCode : Code level :=
 level at any decoder (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
     (h : ⊢ pwp level.bound d ∅ ⊥ NSet.univ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
-  (pwp_adequacy_heap (φ := fun _ => False) h).result .refl
+  (pwp_adequacy_heap (σ := default) (φ := fun _ => False) h).result .refl
 
 theorem dec_boxCode (G : Know) :
     level.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by

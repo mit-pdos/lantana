@@ -18,16 +18,14 @@ namespace NoStepIndex
 namespace Modules.Providers
 open Iris Iris.BI
 open Iris.HeapLang (Loc Exp Val)
+open Ordinals (Ordinal)
 open HeapLangNotation
 open Modules.Contracts
 
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [HeapG (IProp I B GF) Loc (Option Val)] {β : Bound I} {d : Label I B GF U → IProp I B GF}
-  {J : CallSpec (IProp I B GF) Exp Val}
-  {H : Handle (IProp I B GF)} {T : TaskPred (IProp I B GF)} {put run : Val}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {J : CallSpec B GF Exp Val}
+  {H : Handle (iProp B GF)} {T : TaskPred (iProp B GF)} {put run : Val}
 
 /-! ## The pump -/
 

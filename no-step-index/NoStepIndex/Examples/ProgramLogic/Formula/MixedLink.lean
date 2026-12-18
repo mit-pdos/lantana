@@ -15,7 +15,7 @@ the stored updates. See `docs/two-foundations.md` §5. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
-open Iris.HeapLang (Loc)
+open Iris.HeapLang (Loc State)
 open Knowledge.Callback (exchange demo)
 
 namespace Formula.MixedLink
@@ -26,9 +26,9 @@ example (l : Loc) :
       MixedWorld.known (Client.unitClaim MixedWorld.level (exchange l) ()) :=
   Client.exchange_known MixedWorld.level MixedWorld.theory l
 
-/-- The program is safe from the empty heap at the world of the two libraries. -/
-example : Adequate demo default fun _ => True :=
-  Client.exchange_safe MixedWorld.level MixedWorld.theory
+/-- The program is safe from every state at the world of the two libraries. -/
+example (σ : State) : Adequate demo σ fun _ => True :=
+  Client.exchange_safe MixedWorld.level MixedWorld.theory σ
 
 end Formula.MixedLink
 end NoStepIndex

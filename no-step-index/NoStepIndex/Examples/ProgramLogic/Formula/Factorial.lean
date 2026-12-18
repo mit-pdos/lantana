@@ -11,7 +11,7 @@ proved again at the world of `Examples/ProgramLogic/Formula/World.lean`
 stratification and its equation at what is known; here the cell is a code of the world
 (`makeCell`), whose reading is its meaning with no proof by its author. The factorial through the
 cell is known from the handle of the cell (`factorial_known`), the cell is allocated from a body
-that uses its own handle (`install_fact`), and from the empty heap the knot returns `#120`
+that uses its own handle (`install_fact`), and from every state the knot returns `#120`
 (`factorial_safe`). -/
 
 @[expose] public noncomputable section
@@ -121,9 +121,9 @@ theorem factorial_main :
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := call_fact l 5
   iapply call $$ Hinv
 
-/-- From the empty heap, no thread gets stuck, and the main thread returns `#120`. -/
-theorem factorial_safe :
-    Adequate Knowledge.KnotFactorial.main default (fun v => v = hl_val(#120)) :=
+/-- From every state, no thread gets stuck, and the main thread returns `#120`. -/
+theorem factorial_safe (σ : State) :
+    Adequate Knowledge.KnotFactorial.main σ (fun v => v = hl_val(#120)) :=
   pwp_adequacy_heap factorial_main
 
 end Formula.Factorial

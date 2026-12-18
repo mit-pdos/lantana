@@ -24,45 +24,39 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Exp Val)
 open Ordinals
 
-universe u v
-
 /-! ## Formulas as labels -/
 
 section Formulas
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 
 /-- The labels of a formula world are the formulas, and its components store formulas, by
 definition. -/
-example (r : I) : LabelAt B GF (Form S A) r = Form S A (Carrier B GF r) :=
+example (r : Ordinal.{0}) : LabelAt B GF (Form S A) r = Form S A (Carrier B GF r) :=
   rfl
 
-example (X : Type (max u v)) : Over (Form S A) RegF X = RegF (Form S A X) := rfl
+example (X : Type 1) : Over (Form S A) RegF X = RegF (Form S A X) := rfl
 
-example (X : Type (max u v)) : Over (Form S A) SavedF X = SavedF (Form S A X) := rfl
+example (X : Type 1) : Over (Form S A) SavedF X = SavedF (Form S A X) := rfl
 
 /-- The label of `invP N P` is the native leaf of the representative of `P`. -/
-example [InvIn GF (Form S A)] (N : NSet Name) (P : IProp I B GF) {r : I} [HasRank P r] :
+example [InvIn GF (Form S A)] (N : NSet Name) (P : iProp B GF) {r : Ordinal.{0}} [HasRank P r] :
     invP N P = invAt N r (Form.native (repr r P) : Form S A (Carrier B GF r)) :=
   rfl
 
 end Formulas
 
-/-- A signature with no slot, at the universe `1`. -/
+/-- A signature with no slot. -/
 abbrev bigSig : Signature.{1} := ⟨Empty, fun e => nomatch e⟩
 
 /-- The native label of the formulas is found when the universes of the expressions and the carrier
 differ, as in a world over the ordinals. -/
 example : NativeLabel (Form bigSig (callsOnly Nat Nat)) := inferInstance
 
-/-- A signature with no slot. -/
-abbrev smallSig : Signature.{0} := ⟨Empty, fun e => nomatch e⟩
-
 /-- The formulas over it, with the calls whose expressions and values are `Nat`. -/
-abbrev FormU : Type → Type := Form smallSig (callsOnly Nat Nat)
+abbrev FormU : Type 1 → Type 1 := Form bigSig (callsOnly Nat Nat)
 
 /-- The ghost state of a world with invariants and saved propositions over formulas. -/
-abbrev FormGF : Type → Type := GProd (Over FormU RegF) (GNamed (Over FormU SavedF))
+abbrev FormGF : Type 1 → Type 1 := GProd (Over FormU RegF) (GNamed (Over FormU SavedF))
 
 example : InvIn FormGF FormU := inferInstance
 example : NativeLabel FormU := inferInstance
@@ -103,14 +97,14 @@ theorem level_interp_native_true (G : Know) :
 
 end Self
 
-/-! ### A ground level of the rank `Rank.succ Rank.zero`, at any ranks -/
+/-! ### A ground level of the rank `Rank.succ Rank.zero` -/
 
 section Ground
-variable {I : Type u} [Rank I] {Expr Val : Type (max u v)} {S A : Signature.{max u v}}
-  {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
+variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1}
+  [∀ X, UCMRA (GF X)]
   [FragmentIn (calls Expr Val) A]
-  (algs : (i : S.Slot) → Algebra S A B GF (Rank.succ (Rank.zero : I)) (S.part i))
-  (G : Claim S A (Carrier B GF (Rank.succ (Rank.zero : I))) → IProp I B GF)
+  (algs : (i : S.Slot) → Algebra S A B GF (Rank.succ (Rank.zero : Ordinal.{0})) (S.part i))
+  (G : Claim S A (Carrier B GF (Rank.succ (Rank.zero : Ordinal.{0}))) → iProp B GF)
 
 theorem ground_interp_native_true :
     (Level.ground algs).interp G Rank.zero (.native (repr Rank.zero iprop(True))) =
@@ -118,14 +112,14 @@ theorem ground_interp_native_true :
   ((Level.ground algs).interp_native G Rank.zero _).trans (lift_repr (fits_true Rank.zero))
 
 theorem ground_interp_call (E : NSet Name) (e : Expr)
-    (Q : Val → Form S A (Carrier B GF (Rank.zero : I))) :
+    (Q : Val → Form S A (Carrier B GF (Rank.zero : Ordinal.{0}))) :
     (Level.ground algs).interp G Rank.zero (Form.ofClaim (Claim.inject (callClaim E e Q))) =
       iprop(False) :=
   (Level.ground algs).interp_of_ne G (Std.ne_of_lt (Rank.lt_succ _)) _
 
 theorem ground_interp_node (i : S.Slot) (o : (S.part i).Op)
-    (kids : (S.part i).Pos o (Carrier B GF (Rank.zero : I)) →
-      Form S A (Carrier B GF (Rank.zero : I))) :
+    (kids : (S.part i).Pos o (Carrier B GF (Rank.zero : Ordinal.{0})) →
+      Form S A (Carrier B GF (Rank.zero : Ordinal.{0}))) :
     (Level.ground algs).interp G Rank.zero (.node i o kids) = iprop(False) :=
   (Level.ground algs).interp_of_ne G (Std.ne_of_lt (Rank.lt_succ _)) _
 

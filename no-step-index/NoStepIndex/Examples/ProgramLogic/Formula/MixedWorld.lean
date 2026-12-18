@@ -55,7 +55,7 @@ abbrev U : Type 1 → Type 1 := Form nodes asks
 abbrev GF : Type 1 → Type 1 := Over U RegF
 
 /-- The propositions of the world. -/
-abbrev WProp : Type 1 := IProp Ordinal.{0} Base GF
+abbrev WProp : Type 1 := iProp Base GF
 
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})

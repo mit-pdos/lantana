@@ -18,8 +18,8 @@ open Iris
 open Iris.HeapLang (Loc Val)
 open Modules.Contracts
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {W : Wp PROP} {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [HeapIn Loc (Option Val) B]
+  {W : Wp (iProp B GF)} {H : Handle (iProp B GF)} {T : TaskPred (iProp B GF)} {put run : Val}
 
 /-- The facade from the providers: the counter is the task of `Counter`, the pump the task that
 `Adapter` makes from the cell and the task of `Pump`. -/

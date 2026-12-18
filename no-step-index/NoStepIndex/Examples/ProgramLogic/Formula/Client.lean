@@ -18,7 +18,7 @@ meanings, and the handle of the cell is a proposition next to the formulas, so t
 handles need not be installed. The claims are at the full mask `NSet.univ`, and the cell is opened
 there by `NSet.subset_univ`; the theory's weakest precondition at the full mask is the one that
 adequacy takes. `exchange l` is a known task from the handle of its cell, by coinduction for one
-claim (`exchange_known`), and the program `demo` is safe from the empty heap at every such theory
+claim (`exchange_known`), and the program `demo` is safe from every state at every such theory
 (`exchange_safe`), so at the two worlds of `Examples/ProgramLogic/Formula/Link.lean`.
 
 Main statements: `exchange_known`, `exchange_safe`. -/
@@ -140,14 +140,14 @@ theorem demo_closed : ⊢ T.wp NSet.univ demo (fun _ => iprop(True)) := by
 
 end Level
 
-/-- The program is safe from the empty heap at every theory with the calls installed against the
+/-- The program is safe from every state at every theory with the calls installed against the
 empty ambient call specification, at a level of the rank `0` of a HeapLang world at the ordinals
 whose node signature has the connectives (`demo_closed`, `pwp_adequacy_heap`). -/
 theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
     (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
-    (T : Theory L) [FragmentIn (calls Exp Val) A] [Calls (Expr := Exp) T ∅] :
-    Adequate demo default fun _ => True :=
+    (T : Theory L) [FragmentIn (calls Exp Val) A] [Calls (Expr := Exp) T ∅] (σ : State) :
+    Adequate demo σ fun _ => True :=
   pwp_adequacy_heap (demo_closed L T)
 
 end Formula.Client

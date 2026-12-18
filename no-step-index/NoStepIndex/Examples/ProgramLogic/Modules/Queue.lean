@@ -42,7 +42,7 @@ variable {S A : Signature.{1}} {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 
 set_option hygiene false in
 /-- The knowledges of the rank `0`. -/
-local notation "Know" => Claim S A (Carrier Base GF (0 : Ordinal.{0})) → IProp Ordinal.{0} Base GF
+local notation "Know" => Claim S A (Carrier Base GF (0 : Ordinal.{0})) → iProp Base GF
 
 /-! ## The tasks and the invariant -/
 
@@ -55,7 +55,7 @@ abbrev task (f a : Val) : Args (calls Exp Val) (Carrier Base GF (0 : Ordinal.{0}
 safe call need not be a task: its plain weakest precondition does not give the known claim
 (`Formula.PlainNotKnownTask.not_known_of_plain`), as on the mailbox
 (`Modules.MailboxLimit.no_conversion`). -/
-abbrev isTask (G : Know) : TaskPred (IProp Ordinal.{0} Base GF) :=
+abbrev isTask (G : Know) : TaskPred (iProp Base GF) :=
   fun f a => G (task L f a)
 
 variable {L}
@@ -94,12 +94,12 @@ variable [InvIn GF (Form S A)]
 variable (L) in
 /-- The handle of a queue: `q` is a pair of cells `(#l, #c)`, with the invariant of the code of
 their body. -/
-abbrev isQueue (q : Val) : IProp Ordinal.{0} Base GF :=
+abbrev isQueue (q : Val) : iProp Base GF :=
   iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ (bodyCode (L := L) l c).handle NSet.univ)
 
 /-! ## The operations at every knowledge -/
 
-theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val) :
+theorem sendAt (G : Know) (J : CallSpec Base GF Exp Val) :
     Send (plain L.bound (L.dec G) J) (isQueue L) (isTask L G) put where
   send q f a Φ := by
     iintro ⟨#Hq, Ht, HΦ⟩
@@ -108,7 +108,7 @@ theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val) :
     iapply (layout l c G).putAt (NSet.subset_univ _) (f := f) (a := a)
     iframe Hinv Ht HΦ
 
-theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val)
+theorem pollAt (G : Know) (J : CallSpec Base GF Exp Val)
     (call : Call (plain L.bound (L.dec G) J) (isTask L G)) :
     Poll (plain L.bound (L.dec G) J) (isQueue L) runTask where
   poll q := by
@@ -119,14 +119,14 @@ theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val)
 
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
 licence (`pwp_of_callClaim`). -/
-theorem callAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val) :
+theorem callAt (G : Know) (J : CallSpec Base GF Exp Val) :
     Call (plain L.bound (L.dec G) (callsRelative L J G)) (isTask L G) where
   call _ _ := pwp_of_callClaim rfl
 
 /-! ## The contracts at what is known -/
 
 section Theory
-variable (T : Theory L) {J : CallSpec (IProp Ordinal.{0} Base GF) Exp Val}
+variable (T : Theory L) {J : CallSpec Base GF Exp Val}
   [Calls (Expr := Exp) T J]
 
 theorem call : Call (T.wp NSet.univ) (isTask L T.known) where

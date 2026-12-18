@@ -24,30 +24,28 @@ Main statements: `exchange_safe`, `read_handleAndClaim`. -/
 namespace NoStepIndex
 open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val)
+open Iris.HeapLang (Loc Exp Val State)
 open Ordinals
-
-universe u v x
 
 /-! ## The conjunction, a fragment of a third party -/
 
 namespace Formula.Link
 
 /-- The fragment of the conjunction: one operation, with two children. -/
-abbrev conjunction : Fragment.{x} := ⟨PUnit, fun _ _ => Side⟩
+abbrev conjunction : Fragment.{1} := ⟨PUnit, fun _ _ => Side⟩
 
 section Conjunction
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {r : Ordinal.{0}}
 
 /-- The algebra of the conjunction at the rank `r`: the conjunction of the meanings of the two
 children. -/
-def conjunctionAlgebra : Algebra S A B GF r conjunction.{max u v} where
+def conjunctionAlgebra : Algebra S A B GF r conjunction where
   eval _ _ vs := iprop(vs .left ∧ vs .right)
   fits _ _ _ h := (h .left).and (h .right)
 
 /-- The conjunction is installed at the level `L`. -/
-class Conjunction (L : Level S A B GF r) [FragmentIn conjunction.{max u v} S] : Prop where
+class Conjunction (L : Level S A B GF r) [FragmentIn conjunction S] : Prop where
   /-- The algebra of the conjunction is installed at the level. -/
   installed : AlgebraIn L conjunctionAlgebra
 
@@ -60,9 +58,9 @@ end Formula.Link
 namespace Formula.Code
 open Formula.Link
 
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {L : Level S A B GF r}
-  [FragmentIn conjunction.{max u v} S] [Conjunction L]
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {r : Ordinal.{0}} {L : Level S A B GF r}
+  [FragmentIn conjunction S] [Conjunction L]
 
 open Formula.Notation
 
@@ -72,7 +70,7 @@ abbrev and (p q : Code L) : Code L :=
 
 /-- The reading of a conjunction at every knowledge is the conjunction of the readings of its
 children. -/
-theorem read_and (p q : Code L) (G : Know) :
+theorem read_and (p q : Code L) (G : Cl → iProp B GF) :
     L.eval G (p.and q).form = iprop(L.eval G p.form ∧ L.eval G q.form) := by
   rw [(p.and q).read G, p.read G, q.read G]
   rfl
@@ -130,7 +128,7 @@ abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 abbrev CallClaim : Type 1 := Args (calls Exp Val) Raw (Form nodes asks Raw)
 
 /-- The knowledges. -/
-abbrev Know : Type 1 := Claim nodes asks Raw → IProp Ordinal.{0} Base GF
+abbrev Know : Type 1 := Claim nodes asks Raw → iProp Base GF
 
 /-- The connectives are the fragment at the slot `connectives`. -/
 instance : FragmentIn (connectives El) nodes := ⟨.connectives, rfl⟩
@@ -178,13 +176,13 @@ theorem exchange_known (l : Loc) :
       World.known (World.task (exchange l) hl_val(#())) :=
   Client.exchange_known World.level World.theory l
 
-/-- The client at the world of the examples is safe from the empty heap. -/
-example : Adequate demo default fun _ => True :=
-  Client.exchange_safe World.level World.theory
+/-- The client at the world of the examples is safe from every state. -/
+example (σ : State) : Adequate demo σ fun _ => True :=
+  Client.exchange_safe World.level World.theory σ
 
-/-- The client at this world is safe from the empty heap. -/
-theorem exchange_safe : Adequate demo default fun _ => True :=
-  Client.exchange_safe level theory
+/-- The client at this world is safe from every state. -/
+theorem exchange_safe (σ : State) : Adequate demo σ fun _ => True :=
+  Client.exchange_safe level theory σ
 
 end Client
 
