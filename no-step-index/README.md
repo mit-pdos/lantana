@@ -141,11 +141,11 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   `Examples/ProgramLogic/`: `Basics/` (HeapLang, a weakest precondition inside an invariant, a
   limit rank, the shape of a back edge right after a return, a higher-order call specification, a
   library the client does not see),
-  `Foundations/` (one callback that stores itself, proved once by consistent knowledge and closed
-  in the tower),
-  `Knowledge/` (claims about stored programs, with no formula language: against an
-  ambient call specification, a lower library taken into the family above it, parts that call
-  each other, and the limits of linking), `Formula/` (the world of the calls, its formulas as
+  `Knowledge/` (claims about stored programs, with no formula language: tasks stored in the
+  invariants they open, Landin's knot, a callback that stores itself (`Callback.lean`) and a
+  decoder with a floor that knows the same tasks, claims against an ambient call specification, a
+  lower library taken into the family above it, parts that call each other, and the limits of
+  linking), `Formula/` (the world of the calls, its formulas as
   labels and the readings of native leaves (`NativeLeaves.lean`), a client at abstract
   signatures linked at three worlds, positions and replacement, an ambient call specification
   and the level above, the calls and the stored updates in one world (`MixedWorld.lean`,
