@@ -7,11 +7,11 @@ public import NoStepIndex.Examples.Model.Formula.TruthLibrary
 /-! # The formula layer at small worlds
 
 Tests of `Model/Formula/`, with no program. Instance search finds the native label and the
-registry of a formula world at small signatures. The injections of a fragment compute, are
-injective and separate two installations of one fragment. A toy theory installs the third party's
-library of `TruthLibrary.lean` beside a fragment of pure facts: its dispatch law holds by `rfl`,
-its claims nest, and its interpretation at what is known is stratified by instance search. A code
-quantifies over data in `Type` at a level whose data are in any universe. -/
+ghost state of invariants of a formula world at small signatures. The injections of a fragment
+compute, are injective and separate two installations of one fragment. A toy theory installs the
+third party's library of `TruthLibrary.lean` beside a fragment of pure facts: its dispatch law
+holds by `rfl`, its claims nest, and its interpretation at what is known is stratified by instance
+search. A code quantifies over data in `Type` at a level whose data are in any universe. -/
 
 @[expose] public noncomputable section
 

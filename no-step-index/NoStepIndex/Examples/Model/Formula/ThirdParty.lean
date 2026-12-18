@@ -34,7 +34,7 @@ known. -/
 theorem storedUpdate_seq (T : Theory L) [FragmentIn updates A] [Updates T]
     (E₁ E₂ E₃ : NSet Name) (p : Code L) :
     (Code.storedUpdate E₁ E₂ (Code.storedUpdate E₂ E₃ p)).pred T.known ⊢
-      fupd L.domain (L.dec T.known) E₁ E₃ (p.pred T.known) :=
+      fupd L.bound (L.dec T.known) E₁ E₃ (p.pred T.known) :=
   (T.storedUpdate_elim E₁ E₂ _).trans (fupd_elim (T.storedUpdate_elim E₂ E₃ p))
 
 end Seq
@@ -47,7 +47,7 @@ variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF 0} [Handles L] {N : 
 
 example :
     (Code.storedUpdate NSet.univ NSet.univ (allocCell (L := L) N)).pred (theory L).known ⊢
-      fupd L.domain (L.dec (theory L).known) NSet.univ NSet.univ ((cell (L := L)).handle N) :=
+      fupd L.bound (L.dec (theory L).known) NSet.univ NSet.univ ((cell (L := L)).handle N) :=
   storedUpdate_seq (theory L) NSet.univ NSet.univ NSet.univ _
 
 end Alone
@@ -108,7 +108,7 @@ stored update of a claim that `p` is true gives `p` at what is known. -/
 example (p : Code L) :
     (Code.storedUpdate NSet.univ NSet.univ
         (Code.storedUpdate NSet.univ NSet.univ (truthCode p))).pred (theory L).known ⊢
-      fupd L.domain (L.dec (theory L).known) NSet.univ NSet.univ (p.pred (theory L).known) :=
+      fupd L.bound (L.dec (theory L).known) NSet.univ NSet.univ (p.pred (theory L).known) :=
   (storedUpdate_seq (theory L) NSet.univ NSet.univ NSet.univ _).trans
     (fupd_mono (truth_elim _ p))
 
@@ -116,7 +116,7 @@ example (p : Code L) :
 update at what is known. -/
 example (E₁ E₂ : NSet Name) (p : Code L) :
     (truthCode (Code.storedUpdate E₁ E₂ p)).pred (theory L).known ⊢
-      fupd L.domain (L.dec (theory L).known) E₁ E₂ (p.pred (theory L).known) :=
+      fupd L.bound (L.dec (theory L).known) E₁ E₂ (p.pred (theory L).known) :=
   (truth_elim _ _).trans ((theory L).storedUpdate_elim E₁ E₂ p)
 
 /-- A known claim of the other library gives the known stored update of its code at equal masks. -/

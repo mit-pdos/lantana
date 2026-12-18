@@ -3,17 +3,13 @@ module
 public import NoStepIndex.Core
 -- The examples of the model
 -- Limits: no proposition is equivalent to its own refutation; an update of mixed variance;
--- what a decoder fixed in advance reads on the flat world; the floor of a handle at the rank of
--- its label
+-- the diagonal that no decoder reads; the floor of a handle at the rank of its label
 public import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 public import NoStepIndex.Examples.Model.Limits.WorldUpdate
-public import NoStepIndex.Examples.Model.Limits.FlatDecoder
+public import NoStepIndex.Examples.Model.Limits.Diagonal
 public import NoStepIndex.Examples.Model.Limits.FloorHandle
--- Invariants: opening, using and closing, one and two nested, over any registry; the registry on
--- a flat world
-public import NoStepIndex.Examples.Model.Inv.Opening
+-- Invariants: opening, using and closing, one and two nested, under a bound; a stored update
 public import NoStepIndex.Examples.Model.Inv.Tower
-public import NoStepIndex.Examples.Model.Inv.Flat
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
 public import NoStepIndex.Examples.Model.Foundations.Storage

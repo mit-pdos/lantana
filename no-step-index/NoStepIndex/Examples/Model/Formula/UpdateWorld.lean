@@ -66,16 +66,16 @@ example : restrictLocal (theory L).known = Lattice.known (updatesValidity L).onL
 example (G : Claim nodes asks (Carrier OneShot GF 0) → WProp) (E₁ E₂ : NSet Name)
     (x : Form nodes asks (Carrier OneShot GF 0)) :
     (theory L).valid G (Claim.inject (storedUpdateClaim E₁ E₂ x)) =
-      fupd L.domain (L.dec G) E₁ E₂ (L.eval G x) :=
+      fupd L.bound (L.dec G) E₁ E₂ (L.eval G x) :=
   rfl
 
 /-- Rank inference sees through the decoder at what is known. -/
 example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
 
-/-- A masked update over the domain of the level, at the decoder at what is known, has the rank
+/-- A masked update under the bound of the level, at the decoder at what is known, has the rank
 `Rank.succ 0` at every pair of masks: a mask has no rank. -/
 example (P : WProp) [HasRank P 0] (E₁ E₂ : NSet Name) :
-    HasRank (fupd L.domain (L.dec (theory L).known) E₁ E₂ P) (Rank.succ 0) :=
+    HasRank (fupd L.bound (L.dec (theory L).known) E₁ E₂ P) (Rank.succ 0) :=
   inferInstance
 
 /-! ## A stored update from a real resource -/
@@ -98,7 +98,7 @@ theorem allocCell_known (hN : PredInfinite (· ∈ N)) :
 what is known, and the token in it is shot. -/
 theorem allocCell_run (hN : PredInfinite (· ∈ N)) :
     ownBase OneShot.pending ⊢
-      fupd L.domain (L.dec (theory L).known) NSet.univ NSet.univ (ownBase OneShot.shot) := by
+      fupd L.bound (L.dec (theory L).known) NSet.univ NSet.univ (ownBase OneShot.shot) := by
   iintro Hp
   imod (allocCell_known hN).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
   imod (cell (L := L)).handle_acc (theory L).known (NSet.subset_univ N) $$ Hinv
@@ -113,7 +113,7 @@ theorem allocCell_run (hN : PredInfinite (· ∈ N)) :
 a resource give the known stored update of a postcondition that follows from theirs. -/
 example {R : WProp} {E₁ E₂ E₃ : NSet Name} {p q : Code L}
     (h : ∀ G, (theory L).Generated G →
-      R ∗ p.pred G ⊢ fupd L.domain (L.dec G) E₂ E₃ (q.pred G)) :
+      R ∗ p.pred G ⊢ fupd L.bound (L.dec G) E₂ E₃ (q.pred G)) :
     R ∗ (Code.storedUpdate E₁ E₂ p).pred (theory L).known ⊢
       (Code.storedUpdate E₁ E₃ q).pred (theory L).known :=
   (theory L).storedUpdate_intro fun G hG =>

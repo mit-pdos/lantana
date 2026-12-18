@@ -1,12 +1,12 @@
 module
 
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Limits
 public import NoStepIndex.Model.Tower.Floor
 
 /-! # The floor of a handle at the rank of its label
 
-The floor at `r` of a proposition that owns the tag of a cell of rank `r` is `False`
-(`floor_of_entails_exists_tag`), since the world below `r` holds no cell of rank `r`; so is the
+The floor at `r` of a proposition that owns a tag of rank `r` (`tagAt r i x`) is `False`
+(`floor_of_entails_exists_tag`), since the world below `r` holds no tag of rank `r`; so is the
 floor at `r` of the handle of an invariant at a label of rank `r` (`floor_invAt`). The handle
 does not fit at `r` (`not_fits_invAt`), and the greatest proposition below it that fits there
 holds nowhere: native storage at `r`, with or without the floor, holds no body that owns a handle
@@ -21,39 +21,30 @@ Main statements: `floor_of_entails_exists_tag`, `floor_invAt`. -/
 
 namespace NoStepIndex
 namespace Limits.FloorHandle
-open Iris Iris.BI ORA Registry
+open Iris Iris.BI Iris.ProofMode ORA
 
 universe u v
 
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-- The floor at `r` of a proposition that owns a tag of a cell of rank `r` is `False`. -/
+/-- The floor at `r` of a proposition that owns a tag of rank `r` is `False`. -/
 theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c) :
+    (hP : P ⊢ ∃ (i : Name) (x : LabelAt B GF U r), tagAt r i x) :
     floor r P ⊢ iprop(False) := fun w hw => by
   obtain ⟨-, hP'⟩ := floor_holds_sect.mp hw
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ hP')
-  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
-  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
-  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
-  subst hkr
-  rw [tag_eq] at ht
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  subst e
-  exact (tagAt_not_holds_sect ho).elim
+  obtain ⟨i, hi⟩ := Pred.exists_holds.mp (hP _ hP')
+  obtain ⟨x, ht⟩ := Pred.exists_holds.mp hi
+  exact (tagAt_not_holds_sect ht).elim
 
 /-- The floor at `r` of the handle of an invariant at a label of rank `r` is `False`. -/
 theorem floor_invAt {N : NSet Name} {r : I} {x : LabelAt B GF U r} :
     floor r (invAt N r x) ⊢ iprop(False) := by
   refine floor_of_entails_exists_tag ?_
-  rw [invAt, inv_eq]
-  iintro ⟨%k, -, #Ht⟩
-  ihave %hr := tag_admits $$ Ht
-  iexists k, _
-  iframe Ht
-  ipureintro; exact (admits_iff.1 hr).symm
+  unfold invAt
+  iintro ⟨%i, -, #Ht⟩
+  iexists i, x
+  iexact Ht
 
 end Limits.FloorHandle
 end NoStepIndex

@@ -157,7 +157,7 @@ exactly, and the thread sets the variable to `R` before closing it. -/
 example {β : Bound Nat} [RankIn 3 β] (N E : NSet Name) (hNE : N ⊆ E) (P R : WProp Nat)
     [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1) ∗ mutableProp P ⊢
-      fupd (below β) (dec nativeOnlyInterp) E E (mutableProp R) := by
+      fupd β (dec nativeOnlyInterp) E E (mutableProp R) := by
   iintro ⟨#Hinv, Hf⟩
   imod invP_acc hNE $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
   ihave %e := mutableProp_agree $$ [$Ha $Hf]

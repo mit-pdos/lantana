@@ -1,6 +1,7 @@
 module
 
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
+public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.Model.Knowledge.BIKnowledge
 public import NoStepIndex.Examples.Model.Ghost.OneShot
@@ -74,7 +75,7 @@ def cellInterp (r : I) (G : Claim → WProp I) :
 /-- The validity: a claim is valid at `G` when its update holds, a masked update under the bound
 `.rank (Rank.succ r)`, at the decoder of `G`, from the full mask to the full mask. -/
 def valid (r : I) (G : Claim → WProp I) (c : Claim) : WProp I :=
-  fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) NSet.univ NSet.univ (post r c)
+  fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) NSet.univ NSet.univ (post r c)
 
 /-- The stored updates of rank `r`: what is known for the validity. -/
 def update (r : I) : Claim → WProp I := Lattice.known (valid r)
@@ -96,7 +97,7 @@ theorem fits_tokState (b : I) : Fits b (tokState : WProp I) :=
 theorem fits_post (r : I) (c : Claim) : Fits (Rank.succ r) (post r c : WProp I) := by
   cases c with
   | finish => exact fits_ownBase _ _
-  | copy N c => exact fits_inv (Rank.lt_succ r)
+  | copy N c => exact fits_invAt (Rank.lt_succ r)
 
 theorem cellInterp_stratified (hG : FitsAll (Rank.succ r) G) : Stratified (cellInterp r G) where
   fits s x := by
@@ -124,21 +125,21 @@ instance cellInterp_update_stratified : Stratified (cellInterp r (update r : Cla
 /-! ## Cells -/
 
 theorem cellInv_acc {E : NSet Name} (hNE : N ⊆ E) :
-    cellInv N r c ⊢ fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) E (E \ N)
+    cellInv N r c ⊢ fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E (E \ N)
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
-        fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) (E \ N) E emp)) :=
+        fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) (E \ N) E emp)) :=
   cellInterp_self (G := G) ▸ invAt_acc _ hNE
 
 theorem cellInv_alloc {E : NSet Name} (hN : PredInfinite (· ∈ N)) :
     iprop(tokState ∗ □ G c) ⊢
-      fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) E E (cellInv N r c) :=
+      fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
   cellInterp_self (G := G) ▸ invAt_alloc _ hN
 
 /-- Allocation of a cell of rank `r` from a body that may use the handle of the cell itself
 (`invAt_alloc_self`). -/
 theorem cellInv_alloc_self {E : NSet Name} (hN : PredInfinite (· ∈ N)) :
     (cellInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
-      fupd (below (.rank (Rank.succ r))) (dec (cellInterp r G)) E E (cellInv N r c) :=
+      fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
   cellInterp_self (G := G) ▸ invAt_alloc_self _ hN
 
 /-! ## 2. Whoever takes it out can run it -/
@@ -155,7 +156,7 @@ theorem cell_run_of (hG : ∀ c, G c ⊢ valid r G c) : cellInv N r c ⊢ valid 
 the handle of a cell of `c` gives the update of `c` (`Lattice.known_consistent`), with no
 condition on the client. -/
 theorem cell_run :
-    cellInv N r c ⊢ fupd (below (.rank (Rank.succ r))) (dec (cellInterp r (update r)))
+    cellInv N r c ⊢ fupd (.rank (Rank.succ r)) (dec (cellInterp r (update r)))
       NSet.univ NSet.univ (post r c) :=
   cell_run_of (Lattice.known_consistent (V := valid r))
 
@@ -199,7 +200,7 @@ theorem copy_update (hN : PredInfinite (· ∈ N)) : cellInv N' r c ⊢ update r
 from a body proved from its own handle (`finish_update`, a handle of rank `Rank.succ r`), then
 take the update out and run it (`cell_run`). -/
 theorem finish_run (r : I) :
-    (ownBase .pending : WProp I) ⊢ fupd (below (.rank (Rank.succ r)))
+    (ownBase .pending : WProp I) ⊢ fupd (.rank (Rank.succ r))
       (dec (cellInterp r (update r))) NSet.univ NSet.univ (ownBase .shot) := by
   change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
@@ -232,7 +233,7 @@ theorem fits_updateAt {u : Claim → WProp I} (hu : FitsAll (Rank.succ r) u) :
 
 /-- Whoever takes it out runs it, at a cut (`Lattice.knownAt_consistent`). -/
 theorem cell_runAt {u : Claim → WProp I} :
-    cellInv N r c ⊢ fupd (below (.rank (Rank.succ r)))
+    cellInv N r c ⊢ fupd (.rank (Rank.succ r))
       (dec (cellInterp r (Lattice.knownAt u (valid r)))) NSet.univ NSet.univ (post r c) :=
   cell_run_of (Lattice.knownAt_consistent (V := valid r))
 
