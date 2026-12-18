@@ -19,8 +19,6 @@ hold at each claim; this file has those that say more in the logic.
 namespace NoStepIndex
 open Iris BI
 
-export Lattice (Generated)
-
 variable {PROP : Type _} [BI PROP] {C : Type _} {V : (C → PROP) → C → PROP}
 
 theorem Lattice.generated_true : Generated V fun _ => iprop(True) :=
