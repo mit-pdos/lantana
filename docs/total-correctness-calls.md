@@ -1,13 +1,13 @@
 # Total correctness against a call specification
 
-A report for the agent who adds calls to the total weakest precondition of `no-step-index/`. The
-total weakest precondition has no call specification; this says what exists, what is missing,
-what the port of Lantana needs of it, and a design whose statements are all proved.
+A design for calls in the total weakest precondition of `no-step-index/`, whose statements the
+Lean file beside this document proves. The total weakest precondition has no call specification;
+this says what exists, what is missing, what the port of Lantana needs of it, and the design.
 
 Paths are relative to `no-step-index/NoStepIndex/`. Names marked *(proposed)* are not in the
-package. The proofs are in `docs/total-correctness-calls/TotalCalls.lean` (not part of the
-build), which checks against the built package with no `sorry` and no axiom beyond the standard
-three: `cd no-step-index && lake env lean ../docs/total-correctness-calls/TotalCalls.lean`.
+package. The proofs are in `docs/total-correctness-calls/TotalCalls.lean`, outside the library,
+which step 8 of `no-step-index/scripts/check-all.sh` elaborates against the built package: with
+no warning, so with no `sorry`, and with no axiom beyond the standard three.
 There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the package's `twp`.
 
 ## What exists
@@ -41,7 +41,7 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside the
   closing, so a total client cannot be proved against a library's specification.
 - Total claims have no ambient `J` and no licence form. The formula layer is partial only: the
   call claims of `ProgramLogic/Formula/Calls.lean` run as `pwp` (`Formula.Theory.known_plain`,
-  `Formula.Theory.wp`), and the README's Limits say so.
+  `Formula.Theory.wp`), and `docs/two-foundations.md` §5, "The limits", says so.
 - Nothing says why `CallSpec.pwp_close` has no total counterpart.
 
 ## What the port needs
@@ -136,9 +136,9 @@ contradicts `twp_total_heap`.
    `Ranks/WeakestPre.lean` and `Combined/AtRank.lean`; `elimModal_fupd_twp_atomic` at `∅`.
 4. `TotalClaims.lean`: D4, about +55 lines.
 5. Examples: `∅` in `HeapLangBasic` and `KnotFactorial`. The `hl_*` tactics keep working.
-6. Documents: `docs/consistent-knowledge.md` §2.2 (the paragraph *Total correctness*), the README
-   (Limits, Not done), `docs/two-foundations.md`, `docs/no-step-index-review-guide.md`,
-   `docs/naming.md`, and `scripts/check-citations.py`.
+6. Documents: `docs/consistent-knowledge.md` §2.2 (the paragraph *Total correctness*), the README,
+   `docs/two-foundations.md` (§5, "The limits"; §6, "What you will not find"),
+   `docs/no-step-index-review-guide.md`, `docs/naming.md`, and `scripts/check-citations.py`.
 
 Estimate: core +210 lines, examples +170, documents about 30.
 

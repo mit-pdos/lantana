@@ -5,10 +5,11 @@ import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 
-/-! # The total weakest precondition against a call specification: the proofs of the report
+/-! # The total weakest precondition against a call specification: the proofs of the design
 
-The proofs behind `docs/total-correctness-calls.md`. Not part of the build; it checks against the
-package with `cd no-step-index && lake env lean ../docs/total-correctness-calls/TotalCalls.lean`.
+The proofs behind `docs/total-correctness-calls.md`. Not part of the library: step 8 of
+`scripts/check-all.sh` elaborates it against the built package, by
+`lake env lean ../docs/total-correctness-calls/TotalCalls.lean` from `no-step-index/`.
 The proposed weakest precondition is `twpJ S d J`, beside the package's `twp S d`. -/
 
 namespace NoStepIndex
@@ -258,6 +259,7 @@ def CallSpec.below {α : Type _} (tok : α → PROP) (lt : α → α → Prop)
     (J' : α → CallSpec PROP Nm Expr Val) (i : α) : CallSpec PROP Nm Expr Val :=
   CallSpec.family (fun i' => iprop(⌜lt i' i⌝ ∗ tok i')) J'
 
+omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
 /-- A member below `i` is a call of the members below `i` (tokens `emp`), joined with any `J`. -/
 theorem CallSpec.le_below_union {α : Type _} {lt : α → α → Prop}
     {J' : α → CallSpec PROP Nm Expr Val} {i i' : α} (hlt : lt i' i)
@@ -468,6 +470,7 @@ def factSpec (n : Nat) : CallSpec PROP Nm Exp Val where
     rfl
   mask_mono _ _ _ _ _ _ := .rfl
 
+omit [BIUpdate PROP] [HeapG PROP Loc (Option Val)] in
 theorem factSpec_intro {k : Nat} {W : Conf PROP Nm Exp Val → PROP} {E : NSet Nm}
     {Q : Val → PROP} :
     Q hl_val(#(factorial k)) ⊢ (factSpec k).spec W E hl(v(&factV) #(k)) Q :=

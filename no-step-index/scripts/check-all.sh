@@ -14,7 +14,8 @@
 #      it prints the table of the layers
 #   3. the citations (scripts/check-citations.py): every declaration and every path cited in a
 #      comment of the package, in README.md, in ../docs/two-foundations.md, in
-#      ../docs/consistent-knowledge.md and in ../docs/no-step-index-review-guide.md exists
+#      ../docs/no-step-index-usage.md, in ../docs/consistent-knowledge.md and in
+#      ../docs/no-step-index-review-guide.md exists
 #   4. the review guide (scripts/check-guide.py): it lists every file once, after the files it
 #      imports, with its number of lines
 #   5. Batteries' linters (scripts/LintAll.lean): exactly the findings listed there
@@ -25,6 +26,10 @@
 #      README.md
 #   7. the naming lint (scripts/naming-lint.sh): exactly the findings of scripts/naming-allow.txt,
 #      and no declaration name that contains a part of scripts/naming-dropped.txt
+#   8. the design of total correctness against a call specification: its proofs,
+#      ../docs/total-correctness-calls/TotalCalls.lean, a file outside the library, elaborate
+#      against the built package with no error and no warning, and the theorems whose axioms it
+#      prints depend on no axiom other than propext, Classical.choice and Quot.sound
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"
@@ -49,9 +54,10 @@ names=$(mktemp)
 lake env lean --run scripts/AllNames.lean > "$names" || fail 3
 echo "in the comments of the package:"
 python3 scripts/check-citations.py --names "$names" || fail 3
-echo "in README.md and the three documents:"
+echo "in README.md and the four documents:"
 python3 scripts/check-citations.py --names "$names" README.md ../docs/two-foundations.md \
-  ../docs/consistent-knowledge.md ../docs/no-step-index-review-guide.md || fail 3
+  ../docs/no-step-index-usage.md ../docs/consistent-knowledge.md \
+  ../docs/no-step-index-review-guide.md || fail 3
 rm -f "$names"
 
 step "4. review guide"
@@ -77,6 +83,16 @@ fi
 
 step "7. naming"
 scripts/naming-lint.sh || fail 7
+
+step "8. total correctness against calls"
+out=$(lake env lean ../docs/total-correctness-calls/TotalCalls.lean 2>&1)
+status=$?
+echo "$out" | grep -v '^$'
+others=$(echo "$out" | sed -n 's/.* depends on axioms: \[\(.*\)\]$/\1/p' | tr ',' '\n' \
+  | tr -d ' ' | grep -vx 'propext\|Classical\.choice\|Quot\.sound')
+if [ $status -ne 0 ] || echo "$out" | grep -q ': error\|: warning' || [ -n "$others" ]; then
+  fail 8
+fi
 
 if [ ${#failed[@]} -eq 0 ]; then
   printf '\nall checks passed\n'

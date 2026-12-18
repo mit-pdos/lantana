@@ -37,18 +37,8 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package and runs the checks below; it
-ends with `all checks passed`.
-
-| Step | What it establishes |
-|---|---|
-| `lake build` | everything compiles, with no warning and no `sorry`, so with no finding of the linters that `lakefile.toml` switches on |
-| `scripts/check-layers.py` | the layering, the foundation of each directory and of each listed module (R6), the two root files (R7), and the module form of every file (R8) |
-| `scripts/check-citations.py` | the declarations and the paths cited in the comments, in the README, in the two documents and in this guide exist |
-| `scripts/check-guide.py` | this guide lists every file once, after the files it imports, with its length (`--fix` rewrites the numbers) |
-| `scripts/LintAll.lean` | Batteries' linters: six findings, all intended: an instance argument `HasRank P r` that only fixes a rank (`invP`, `Ghost.Saved.AuthPtr.mpropAuth`, `Ghost.Saved.AuthPtr.mprop`), and an installation of the calls or of the stored updates (`Formula.Calls`, `Formula.Updates`) that only fixes the mask map and the ambient call specification (`Formula.Theory.wpAt`, `Formula.Theory.fupdAt`, `Formula.Theory.knownRuns`) |
-| `scripts/Axioms.lean` | no axiom is declared, and no declaration of the package depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`; it counts the 35 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 76 main theorems (`mainTheorems`, the list of the README) |
-| `scripts/naming-lint.sh` | the names follow the conventions, but for the findings of `scripts/naming-allow.txt`, each with its reason, and no declaration name contains a part of `scripts/naming-dropped.txt`, a word the terminology does not use |
+From `no-step-index/`, `scripts/check-all.sh` runs the checks that the README lists under "How to
+check"; it ends with `all checks passed`.
 
 ## 1. The model
 
@@ -492,30 +482,6 @@ that discards every task satisfies them. *common*: the first five files. *ranks*
 
 ## What is not here
 
-- A later or a step index: the later of the `BI` interface is `True`, and no rule eliminates it
-  (Iris-Lean gives the resource algebras, the `BI` interface, the proof mode, the definition of a
-  language and HeapLang, not a model); fairness and liveness; total correctness against a call
-  specification (`docs/total-correctness-calls.md` gives a design).
-- An exact solution of `X = V X` in general: what is known is consistent, and a fixed point when the
-  validity at it is below its value at every generated knowledge (`Lattice.known_eq_apply`).
-- Invariant names as ghost names (an invariant name is allocated through `Registry`, not by
-  `ownNamed_alloc`); formulas for claims of total correctness.
-- What the limits refute: a stored update eliminated at every generated knowledge
-  (`Formula.UpdateLimit.not_storedUpdate_elim_generated`), a known claim from the plain weakest
-  precondition at what is known, for a call claim at the full mask that does not hold from nothing
-  (`Formula.PlainNotKnownTask.plain_entails_iff`), an import within one rank
-  (`Formula.NoSameRankImport.not_fupdLe_top`), rewriting under a handle by meaning
-  (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`), a mask code above that leaves out an
-  upper namespace (`Formula.ExactMasks.not_mask_subset_diff`), the import of a weakest precondition
-  with no guard (`Knowledge.UnguardedImport.not_unguarded`), a decoder of the flat world that reads
-  every proposition of its world (`Limits.FlatDecoder.ne_diagonal`).
-- The known claims of a lower library inside a cycle (for a cycle the lower library exports its
-  guarded weakest precondition, `Knowledge.Reentrant.count_spec`); linking with a hidden library
-  under an ambient specification that runs a continuation at a mask without its names
-  (`CallSpec.Frames`).
-- A relation between the worlds of two signatures (linking is instantiation), and an example that
-  moves the code of a handle (`Code.inv`, `Moves.const`) or uses `Claims.replaces_known_plain`,
-  `Claims.replaces_plain_known`, `Claims.Generated.negative`, `Formula.Theory.negative`,
-  `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`,
-  `Claims.tknown_cofix`, `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the
-  open allocation of an invariant (`inv_alloc_open`, `invAt_alloc_open`).
+What the package does not have is listed once, in `docs/two-foundations.md` §6, "What you will
+not find"; the limits of the logic are stated beside what they limit, as the README's "Limits"
+says.
