@@ -85,7 +85,7 @@ abbrev tokState : IProp I OneShot GF := iprop(ownBase pending ∨ ownBase shot)
 
 theorem tokState_shot : (tokState : IProp I OneShot GF) ⊢ |==> ownBase shot := by
   iintro (Hp | #Hs)
-  · iapply ownOf_update pending_shot; iexact Hp
+  · iapply ownOf_update pending_shot $$ Hp
   · imodintro; iexact Hs
 
 end Token
