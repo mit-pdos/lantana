@@ -83,37 +83,36 @@ instance HasRank.invAt {t : I} [e : RankEq (Rank.succ r) t] :
 theorem invAt_name : invAt N r x ⊢ ∃ k : IName I, ⌜k.1 = r ∧ N k.2⌝ :=
   exists_mono fun _ => sep_elim_left
 
-theorem nspace_fresh_dep (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
+theorem nspace_fresh_dep (hN : PredInfinite N) (hS : NSet.Subset (nspace r N) S)
     (x : Name → LabelAt B GF U r) :
-    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
+    PredInfinite fun k =>
+      S k ∧ nspace r N k ∧ admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
   intro l
-  obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
-  exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
-    ⟨rfl, hNi⟩, rfl⟩
+  obtain ⟨i, hNi, hi⟩ := hN (l.map Prod.snd)
+  exact ⟨(r, i), ⟨hS _ ⟨rfl, hNi⟩, ⟨rfl, hNi⟩, rfl⟩,
+    fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩)⟩
 
-theorem nspace_fresh (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
+theorem nspace_fresh (hN : PredInfinite N) (hS : NSet.Subset (nspace r N) S)
     (x : LabelAt B GF U r) :
-    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B GF) k ⟨r, x⟩ :=
+    PredInfinite fun k => S k ∧ nspace r N k ∧ admits (PROP := IProp I B GF) k ⟨r, x⟩ :=
   nspace_fresh_dep hN hS fun _ => x
 
 /-- Allocation from a body that may use the handle of the invariant itself, over any domain that
 contains the names of rank `r` in `N`. -/
-theorem invAt_alloc_self (x : LabelAt B GF U r) (hN : NSet.Infinite N)
+theorem invAt_alloc_self (x : LabelAt B GF U r) (hN : PredInfinite N)
     (hS : NSet.Subset (nspace r N) S) :
     (invAt N r x -∗ D r x) ⊢ fupd S (dec D) E E (invAt N r x) :=
   inv_alloc_self (d := dec D) (nspace_fresh hN hS x)
 
 /-- Allocation from the body, over any domain that contains the names of rank `r` in `N`. -/
-theorem invAt_alloc (x : LabelAt B GF U r) (hN : NSet.Infinite N)
+theorem invAt_alloc (x : LabelAt B GF U r) (hN : PredInfinite N)
     (hS : NSet.Subset (nspace r N) S) :
     D r x ⊢ fupd S (dec D) E E (invAt N r x) :=
   inv_alloc (d := dec D) (nspace_fresh hN hS x)
 
 /-- Allocation at a label `x i` that may mention the fresh name `i`: the body is established
 after the name and its tag are known. The tag gives the handle (`invAt_of_tagAt`). -/
-theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) (hN : NSet.Infinite N)
+theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite N)
     (hS : NSet.Subset (nspace r N) S) :
     (∀ i, ⌜N i⌝ -∗ tagAt r i (x i) -∗ D r (x i)) ⊢
       fupd S (dec D) E E iprop(∃ i, ⌜N i⌝ ∗ tagAt r i (x i)) := by
@@ -144,7 +143,7 @@ theorem invAt_acc (x : LabelAt B GF U r) (hS : NSet.Subset (nspace r N) S)
 
 /-- Allocation of an open invariant at a label `x i` that may mention the fresh name `i`: the tag
 at once, the body only when it is closed. -/
-theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : NSet.Infinite N)
+theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : PredInfinite N)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     ⊢ fupd S (dec D) E (NSet.diff E (nspace r N)) iprop(∃ i, ⌜N i⌝ ∗ tagAt r i (x i) ∗
       (D r (x i) -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
@@ -163,7 +162,7 @@ theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : NSet.Infinite
   · iexact Hclose
 
 /-- Allocation of an open invariant: the handle at once, the body only when it is closed. -/
-theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : NSet.Infinite N)
+theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : PredInfinite N)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(invAt N r x ∗ (D r x -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
@@ -182,7 +181,7 @@ abbrev invP (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] : IProp
 variable {P : IProp I B GF} [ReadsNative D]
 
 /-- Allocation of the invariant with body `P` from `P`. -/
-theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
+theorem invP_alloc [HasRank P r] (hN : PredInfinite N) (hS : NSet.Subset (nspace r N) S) :
     P ⊢ fupd S (dec D) E E (invP N P) := by
   have h := invAt_alloc (D := D) (E := E) (NativeLabel.native (repr r P)) hN hS
   rwa [ReadsNative.read_repr (D := D) HasRank.fits] at h

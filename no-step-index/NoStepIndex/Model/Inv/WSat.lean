@@ -125,12 +125,12 @@ private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
 /-- Allocation at a label `c k` that may depend on the fresh name `k`: the body is established
 after the name and its tag are known, from the wand, which may use the tag. -/
 theorem tag_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
+    (hfresh : PredInfinite fun k => S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ∗ (∀ k, ⌜φ k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢
       |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k (c k) := by
   conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, Hd⟩
-  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  obtain ⟨k, ⟨hkS, hφ, hadm⟩, hkl⟩ := hfresh l
   imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
   ispecialize Hd $$ %k %hφ Htag
   imodintro
@@ -149,12 +149,12 @@ theorem tag_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm →
 satisfaction comes back once the enabled token of `k` is given, and the body is given later, when
 `k` is closed (`tag_close`). -/
 theorem tag_alloc_open {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
+    (hfresh : PredInfinite fun k => S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ⊢
       |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k (c k) ∗ ownD k := by
   conv => lhs; unfold wsat
   iintro ⟨%l, %hl, Hpend, Hl⟩
-  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  obtain ⟨k, ⟨hkS, hφ, hadm⟩, hkl⟩ := hfresh l
   imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
   imodintro
   iexists k

@@ -67,8 +67,8 @@ abbrev cells : Layout WProp Nat Loc where
 theorem realizes : cells.Realizes where
   subset := NSet.Subset.refl _
   fresh _ xs :=
-    let ⟨k, hk, _⟩ := NSet.infinite_univ xs
-    ⟨k, hk, trivial, trivial, trivial⟩
+    let ⟨k, _, hk⟩ := PredInfinite.true xs
+    ⟨k, ⟨trivial, trivial, trivial⟩, hk⟩
   read _ _ _ := rfl
 
 /-- From the empty heap no thread of `demo` gets stuck. The second call of the callback loops. -/

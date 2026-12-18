@@ -90,7 +90,7 @@ theorem tasks_atRank : (cells (B := B) r).tasks.AtRank (Rank.succ r) where
 definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_below (Rank.lt_succ r)
-  fresh l := nspace_fresh (B := B) (GF := CellGF) (U := WithNative CellU) NSet.infinite_univ
+  fresh l := nspace_fresh (B := B) (GF := CellGF) (U := WithNative CellU) PredInfinite.true
     (nspace_subset_below (Rank.lt_succ r)) (.inr l)
   read _ _ _ := rfl
 
@@ -155,7 +155,7 @@ variable (P : WProp B) [HasRank P (Rank.succ r)] (t : Val)
 theorem outer_alloc :
     package r P t ⊢ fupd (outerDomain r) (dec (taskInterp r)) (outerDomain r) (outerDomain r)
       (outer r P t) :=
-  invP_alloc NSet.infinite_univ (nspace_subset_below (Rank.lt_succ _))
+  invP_alloc PredInfinite.true (nspace_subset_below (Rank.lt_succ _))
 
 /-- Run the task of the client: open its invariant, keep the task, close the invariant, and run
 the task over the domain of the client (`pwp_mono_below`). -/

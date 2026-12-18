@@ -137,7 +137,7 @@ def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
 theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
     (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
-    (hfresh : ∀ l (ls : List Nm), ∃ k, k ∉ ls ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c l)) :
+    (hfresh : ∀ l, PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c l)) :
     ⊢ pwp S d ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
   hl_bind
@@ -193,7 +193,7 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.
     (hNE : NSet.Subset N E)
     (hc : ∀ k, d (c k) ⊣⊢ iprop(□ (P -∗ fupd S d (NSet.diff E (NSet.single k))
       (NSet.diff E (NSet.single k)) Q)))
-    (hfresh : ∀ ls : List Nm, ∃ k, k ∉ ls ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
+    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
     □ (∀ k, P -∗ fupd S d (NSet.diff E (NSet.single k)) (NSet.diff E (NSet.single k)) Q) ∗ P ⊢
       fupd S d E E Q := by
   iintro ⟨#Hupd, HP⟩

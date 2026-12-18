@@ -70,7 +70,7 @@ theorem cellClaim_run :
 theorem cellInv_alloc :
     l ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) domain domain (cellInv l) :=
   (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known
-    NSet.infinite_univ)
+    PredInfinite.true)
 
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   rw [plain, Theory.plain_callClaim]
@@ -87,7 +87,7 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   trivial
 
 theorem cellInv_alloc_top : ⊢ fupd domain (level.dec top) domain domain (cellInv l) :=
-  true_intro.trans ((Code.call (cellClaim l)).handle_alloc top NSet.infinite_univ)
+  true_intro.trans ((Code.call (cellClaim l)).handle_alloc top PredInfinite.true)
 
 theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩

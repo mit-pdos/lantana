@@ -36,8 +36,8 @@ example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
 
 /-- Nested invariants over the names below `5`. The two namespaces may overlap: the invariants
 have different ranks (`2` and `3`), so their names are disjoint. -/
-example (N N' : Name → Prop) (hN : NSet.Infinite N)
-    (hN' : NSet.Infinite N') (P Q R : IProp Nat B GF) [HasRank P 2]
+example (N N' : Name → Prop) (hN : PredInfinite N)
+    (hN' : PredInfinite N') (P Q R : IProp Nat B GF) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (below 5) (dec D) (below 5) (below 5) R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -93,8 +93,8 @@ private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
 
 /-- Nested invariants across a limit rank. The mask holds the names of rank in
 `[ω, Rank.succ (Rank.succ ω))`, so the flags, of finite rank, are outside it. -/
-example (N N' : Name → Prop) (hN : NSet.Infinite N)
-    (hN' : NSet.Infinite N') (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
+example (N N' : Name → Prop) (hN : PredInfinite N)
+    (hN' : PredInfinite N') (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
       fupd (below (Rank.succ (Rank.succ ω))) (dec D)
         (NSet.diff (below (Rank.succ (Rank.succ ω))) (below ω))

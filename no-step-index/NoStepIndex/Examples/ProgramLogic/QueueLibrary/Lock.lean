@@ -182,7 +182,7 @@ theorem Access.of_invAt (he : d ⟨r, x⟩ = lockBody l P)
   rw [he] at h
   exact h
 
-theorem lockInvAt_alloc (he : d ⟨r, x⟩ = lockBody l P) (hN : NSet.Infinite N)
+theorem lockInvAt_alloc (he : d ⟨r, x⟩ = lockBody l P) (hN : PredInfinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     iprop(l ↦ hl_val(#false) ∗ P) ⊢ fupd S d E E (invAt N r x) := by
   have h := inv_alloc (d := d) (E := E) (c := ⟨r, x⟩) (nspace_fresh hN hNS _)

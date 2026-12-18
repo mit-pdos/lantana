@@ -78,7 +78,7 @@ theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.d
   apply not_pwp_false (d := level.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)
   iintro _
-  imod boxCode.handle_alloc top NSet.infinite_univ $$ [] with #HI
+  imod boxCode.handle_alloc (N := NSet.univ) top PredInfinite.true $$ [] with #HI
   · imodintro
     itrivial
   imod acc $$ HI with ⟨#HK, Hclose⟩

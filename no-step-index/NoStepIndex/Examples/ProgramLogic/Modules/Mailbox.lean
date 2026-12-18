@@ -140,7 +140,7 @@ theorem slotInv_acc (l : Loc) :
 
 theorem slotInv_alloc (l : Loc) :
     body l ⊢ fupd domain (dec slotInterp) domain domain (slotInv l) :=
-  invAt_alloc (D := slotInterp) (SlotU.slot l) NSet.infinite_univ ns_subset_domain
+  invAt_alloc (D := slotInterp) (SlotU.slot l) PredInfinite.true ns_subset_domain
 
 theorem pump : Pump isQueue isTask run where
   ready q := by

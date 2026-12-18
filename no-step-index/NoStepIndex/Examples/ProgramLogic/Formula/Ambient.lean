@@ -89,7 +89,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
       ((level1 (ambient f)).dec (theory1 (ambient f)).known) (masks1.read full)
       (masks1.read full) ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
-    NSet.infinite_univ).trans
+    PredInfinite.true).trans
       (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_mask
         (masks.le_above _ full)))
   iintro Hl

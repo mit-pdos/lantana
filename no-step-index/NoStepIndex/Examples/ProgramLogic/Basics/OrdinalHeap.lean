@@ -72,7 +72,7 @@ private theorem omega_lt_succ : (ω : Ordinal.{0}) < Rank.succ ω := Rank.lt_suc
 private theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{0}) < Rank.succ ω :=
   Std.lt_trans (ofNat_lt_omega n) omega_lt_succ
 
-theorem mark_alloc {N : Name → Prop} (hN : NSet.Infinite N) (n : Nat)
+theorem mark_alloc {N : Name → Prop} (hN : PredInfinite N) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
     ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark (GF := GF) N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
@@ -81,8 +81,8 @@ theorem mark_alloc {N : Name → Prop} (hN : NSet.Infinite N) (n : Nat)
 
 /-- The counter, at the rank `Rank.succ ω`: the invariant of rank `ω` is opened around the
 store and the load, and the store allocates an invariant of rank `1`. -/
-theorem counter_spec {N N' : Name → Prop} (hN : NSet.Infinite N)
-    (hN' : NSet.Infinite N') :
+theorem counter_spec {N N' : Name → Prop} (hN : PredInfinite N)
+    (hN' : PredInfinite N') :
     ⊢ (pwp (below (Rank.succ ω)) (dec D) ∅ ⊥ (below (Rank.succ ω)) counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
   have hNb : NSet.Subset (nspace ω N) (below (Rank.succ ω)) := nspace_subset_below omega_lt_succ
@@ -132,7 +132,7 @@ theorem counter_safe (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (I := Ordinal.{0}) (M := Unit) (GF := Over NativeOnly RegF)
-    (counter_spec (D := nativeOnlyInterp) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+    (counter_spec (D := nativeOnlyInterp) PredInfinite.true PredInfinite.true) es' σ' hsteps
 
 end Basics.OrdinalHeap
 end NoStepIndex

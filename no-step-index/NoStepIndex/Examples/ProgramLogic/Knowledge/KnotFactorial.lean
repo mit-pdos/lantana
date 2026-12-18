@@ -64,7 +64,7 @@ theorem cellInv_acc {G : Val × Nat → WProp I B} {S E : NSet (IName I)}
   invAt_acc (CellU.cell l) hS hE
 
 theorem cellInv_alloc_self {G : Val × Nat → WProp I B} {E : NSet (IName I)}
-    (hN : NSet.Infinite N) :
+    (hN : PredInfinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
       fupd (below (Rank.succ r)) (dec (cellInterp G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
@@ -202,7 +202,7 @@ content of the cell at `#5`. -/
 def main : Exp :=
   hl(let r := ref(#0); r ← (λ n, if n = #0 then #1 else n * (!r) (n - #1)); (!r) #5)
 
-theorem main_pwp (hN : NSet.Infinite N) :
+theorem main_pwp (hN : PredInfinite N) :
     ⊢ pwp (below (Rank.succ r)) (factDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
@@ -244,7 +244,7 @@ theorem main_safe (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#120) :=
   pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := factDec (I := Nat) (B := HeapBase Unit) 0)
-    (φ := fun v => v = hl_val(#120)) (main_pwp (N := fun _ => True) NSet.infinite_univ)
+    (φ := fun v => v = hl_val(#120)) (main_pwp (N := fun _ => True) PredInfinite.true)
     es' σ' hsteps
 
 /-! ## Total correctness: the claims ordered by the argument -/
@@ -322,7 +322,7 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT (B := B) r (fact l) n := by
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
-theorem main_twp (hN : NSet.Infinite N) :
+theorem main_twp (hN : PredInfinite N) :
     ⊢ twp (below (Rank.succ r)) (factDecT (B := B) r) (below (Rank.succ r)) main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
@@ -362,7 +362,7 @@ theorem main_twp (hN : NSet.Infinite N) :
 theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default : State)) :=
   twp_total_heap (S := below (Rank.succ (0 : Nat)))
     (d := factDecT (I := Nat) (B := HeapBase Unit) 0)
-    (main_twp (N := fun _ => True) NSet.infinite_univ)
+    (main_twp (N := fun _ => True) PredInfinite.true)
 
 end Knowledge.KnotFactorial
 end NoStepIndex

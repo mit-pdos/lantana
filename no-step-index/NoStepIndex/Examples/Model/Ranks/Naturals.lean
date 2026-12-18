@@ -9,7 +9,8 @@ rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`), since `
 reduce at the transparency of instances. The core is general in the rank order and gives the
 instance at the ordinals (`Model/Tower/Rank.lean`). The instances here keep the namespaces of the
 classes they instantiate, `NoStepIndex` and `NoStepIndex.RankLe`, and not the namespace of an
-example. -/
+example. The even naturals are a namespace of local names with a member outside every finite list
+(`Ranks.Naturals.infinite_even`), for the examples that allocate in a part of the names. -/
 
 @[expose] public section
 
@@ -31,6 +32,10 @@ instance nat_succ {r s : Nat} [h : RankLe r s] : RankLe (r + 1) (s + 1) :=
   ⟨Nat.succ_le_succ h.le⟩
 
 end RankLe
+
+theorem Ranks.Naturals.infinite_even : PredInfinite fun i : Nat => i % 2 = 0 := fun l => by
+  obtain ⟨i, -, hi⟩ := PredInfinite.true (l.map (· / 2))
+  exact ⟨2 * i, by omega, fun h => hi (List.mem_map.2 ⟨2 * i, h, by omega⟩)⟩
 
 end NoStepIndex
 

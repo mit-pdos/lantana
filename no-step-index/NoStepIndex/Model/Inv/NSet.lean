@@ -4,8 +4,8 @@ module
 
 `NSet Nm`, the sets of names as predicates, with the operations and the extensional facts by
 which the invariant library splits and reassembles masks (`Registry.ownE`) and domains
-(`Registry.pend`). `NSet.Infinite`, a member outside every finite list, is the freshness
-hypothesis of allocation in a namespace. -/
+(`Registry.pend`). The freshness hypothesis of allocation in a namespace `N` is Iris-Lean's
+`PredInfinite N`, a member outside every finite list. -/
 
 @[expose] public section
 
@@ -86,32 +86,6 @@ theorem disjoint_empty (S : NSet Nm) : Disjoint S empty :=
 
 theorem empty_subset (S : NSet Nm) : Subset empty S :=
   fun _ h => h.elim
-
-/-! ## Infinite sets -/
-
-/-- The set `N` has a member outside every finite list. -/
-def Infinite (N : NSet Nm) : Prop := ∀ l : List Nm, ∃ k, k ∉ l ∧ N k
-
-theorem infinite_univ : (univ : NSet Nat).Infinite := fun l => by
-  refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
-  have key : ∀ l : List Nat, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
-    intro l
-    induction l with
-    | nil => exact fun _ h => nomatch h
-    | cons j l ih =>
-      intro i hi
-      rcases List.mem_cons.mp hi with rfl | hi
-      · exact Nat.le_add_right _ _
-      · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
-  exact Nat.not_succ_le_self _ (key l _ h)
-
-theorem infinite_even : NSet.Infinite fun i : Nat => i % 2 = 0 := fun l => by
-  obtain ⟨i, hi, -⟩ := infinite_univ (l.map (· / 2))
-  refine ⟨2 * i, fun h => hi (List.mem_map.2 ⟨2 * i, h, ?_⟩), ?_⟩
-  · show (2 * i : Nat) / 2 = i
-    omega
-  · show (2 * i : Nat) % 2 = 0
-    omega
 
 end NSet
 end NoStepIndex

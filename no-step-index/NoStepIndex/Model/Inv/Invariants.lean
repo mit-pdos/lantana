@@ -76,7 +76,7 @@ instance inv_persistent (N : NSet Nm) (c : K) : Persistent (inv (PROP := PROP) N
 the name and its tag are known, so it may store an update at the mask `E ∖ {k}`, which opens
 every invariant but its own. -/
 theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
+    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
     (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
   unfold fupd
   iintro Hd ⟨Hw, HE⟩
@@ -92,7 +92,7 @@ theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
     · iexact Htag
 
 theorem inv_alloc_self {E N : NSet Nm} {c : K}
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c) :
+    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c) :
     (inv N c -∗ d c) ⊢ fupd S d E E (inv N c) := by
   refine Entails.trans ?_ (inv_alloc_dep (fun _ => c) hfresh)
   unfold inv
@@ -104,7 +104,7 @@ theorem inv_alloc_self {E N : NSet Nm} {c : K}
   · iexact Htag
 
 theorem inv_alloc {E N : NSet Nm} {c : K}
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c) :
+    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c) :
     d c ⊢ fupd S d E E (inv N c) :=
   (wand_intro sep_elim_left).trans (inv_alloc_self hfresh)
 
@@ -129,12 +129,12 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
 fresh name `k`: the tag is given at once, at the mask `E ∖ N`, and the body only when it is
 closed. -/
 theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k))
+    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k (c k))
     (hNE : NSet.Subset N E) :
     ⊢ fupd S d E (NSet.diff E N)
       iprop(∃ k, ⌜N k⌝ ∗ tag k (c k) ∗ (d (c k) -∗ fupd S d (NSet.diff E N) E emp)) := by
-  have hfresh' : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k (c k) :=
-    fun l => let ⟨k, hkl, hkS, hkN, ha⟩ := hfresh l; ⟨k, hkl, hkS, ⟨hkS, hkN⟩, ha⟩
+  have hfresh' : PredInfinite fun k => S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k (c k) :=
+    fun l => let ⟨k, ⟨hkS, hkN, ha⟩, hkl⟩ := hfresh l; ⟨k, ⟨hkS, ⟨hkS, hkN⟩, ha⟩, hkl⟩
   have hE := ownE_diff_sep (PROP := PROP) hNE
   unfold fupd
   iintro ⟨Hw, HE⟩
@@ -179,7 +179,7 @@ theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
 /-- Allocation of an open invariant in the namespace `N`: the handle is given at once, at the mask
 `E ∖ N`, and the body `d c` only when it is closed. -/
 theorem inv_alloc_open {E N : NSet Nm} {c : K}
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c)
+    (hfresh : PredInfinite fun k => S k ∧ N k ∧ admits (PROP := PROP) k c)
     (hNE : NSet.Subset N E) :
     ⊢ fupd S d E (NSet.diff E N) iprop(inv N c ∗ (d c -∗ fupd S d (NSet.diff E N) E emp)) :=
   (inv_alloc_open_dep (fun _ => c) hfresh hNE).trans <| fupd_mono <| exists_elim fun k =>
