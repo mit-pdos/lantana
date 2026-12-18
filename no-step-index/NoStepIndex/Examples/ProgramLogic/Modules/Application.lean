@@ -8,8 +8,9 @@ The ordinary client (`docs/two-foundations.md` §5, "What a user gets"): a progr
 queue, schedules a counter and a pump through the facade, runs the queue and returns `#37`
 (`application_wp`). It sees only `Start`, `Jobs` and `Poll`, at the plain weakest precondition of
 any registry, domain, decoder and call specification: no task predicate, no knowledge, no rank.
-The queue by knowledge and the mailbox link this same proof. The theorem is one of safety: `#37`
-is a literal of the program. -/
+It does not import the facade (`Examples/ProgramLogic/Modules/Facade.lean`): it sees the contract
+`Jobs` alone, and a link gives it. The queue by knowledge and the mailbox link this same proof.
+The theorem is one of safety: `#37` is a literal of the program. -/
 
 @[expose] public noncomputable section
 

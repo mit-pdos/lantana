@@ -11,8 +11,9 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.Link
 The links of the modules verified apart with the queue by knowledge and its registration rule:
 the facade is `packageJobs` at the queue's `send` and the three providers made by registration
 (`jobs`), and the application is `application_wp`, safe from the empty heap
-(`application_safe`), as on the mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`).
-Beyond registration, the queue takes a task that registration cannot admit
+(`application_safe`), as on the mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`). A
+link is a module of its own: it imports the client and the backend, and neither imports the
+other. Beyond registration, the queue takes a task that registration cannot admit
 (`docs/two-foundations.md` §5, "The limits"): the proof of a registered body has no rule to open
 an invariant that it names, while `exchange l`, which opens the invariant of its cell, is a known
 task from the handle of that cell (`Formula.Link.exchange_known`), put into a queue by `Send`

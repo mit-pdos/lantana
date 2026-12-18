@@ -32,7 +32,8 @@ variable {PROP : Type u} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 
 /-- The registration of a callback: a callback `f` on `a` that steps purely to `e` is a task from
 `P` when `e` is safe from `P` at every instance at which the queue's operations hold, the tasks
-embed (`T f' a' ⊢ T' f' a'`), and `P` admits the callback again (`P ⊢ T' f a`). Both entailments
+embed (`T f' a' ⊢ T' f' a'`), and `P` admits the callback again (`P ⊢ T' f a`). The step is the
+guard: the body may assume its own admission because the call has taken a step. Both entailments
 consume their antecedent: nothing duplicates a resource. -/
 structure Modules.Registration (H : Handle PROP) (T : TaskPred PROP) (put run : Val) : Prop where
   /-- The rule: the step `hstep`, and the body at every instance, give `P ⊢ T f a`. -/

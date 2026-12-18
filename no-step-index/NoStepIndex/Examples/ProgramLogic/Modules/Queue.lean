@@ -17,8 +17,9 @@ every knowledge reads as the body (`layout`). The operations hold at every knowl
 every call specification (`sendAt`, `pollAt`, `callAt`), and at what is known they give the
 contracts (`start`, `send`, `poll`, `call`). The registration rule is proved by the coinduction
 of what is known on the claims of the callbacks, with the β-step of each call as the guard
-(`groupRegistration`). The world of the calls alone and the world of the calls and the stored
-updates are instances. -/
+(`groupRegistration`). The world of the calls alone is an instance in
+`Examples/ProgramLogic/Modules/QueueLink.lean`, and the world of the calls and the stored updates
+in the examples at the end of this file. -/
 
 @[expose] public noncomputable section
 
@@ -179,6 +180,10 @@ example : Start (MixedWorld.wp full) (isQueue MixedWorld.level) init :=
 example : Send (MixedWorld.wp full) (isQueue MixedWorld.level)
     (isTask MixedWorld.level MixedWorld.known) put :=
   send MixedWorld.theory
+
+example : Registration (isQueue MixedWorld.level) (isTask MixedWorld.level MixedWorld.known)
+    put runTask :=
+  registration MixedWorld.theory
 
 end Modules.Queue
 end NoStepIndex
