@@ -10,7 +10,7 @@ A library of a ghost constructor of its own: `VarF X`, Iris-Lean's exclusive aut
 element over `X`, which uses its argument: a variable holds a proposition of a rank, as an
 element of the carrier of that rank. Its rules (`Var.alloc`, `Var.agree`, `Var.update`) are
 stated at every ghost constructor that has it, `[GhostIn (GNamed VarF) GF]`; a signature has it
-when its user's ghost constructor does (`Sig.GFOf.ghostIn`), as `heapSig (GF := GNamed VarF)`.
+when its user's ghost constructor does (`Sig.GFOf.ghostIn`), as `heapSig (ExtGF := GNamed VarF)`.
 
 The client (`varClient_wp`) is at a variable signature with the one hypothesis
 `[GhostIn (GNamed VarF) S.GF]`: the body of its invariant, `varBody γ`, holds the proposition of

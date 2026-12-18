@@ -5,39 +5,45 @@ public import NoStepIndex.HeapLang.Sig.Notation
 /-! # The printing of a signature
 
 Delaborators that print a goal at a signature in the notation of `HeapLang/Sig/Notation.lean`, as
-it is written: the model's and the program logic's constants (`fupd`, `gwp`, `pwp`, `twp`, the
-handle of a code, the propositions `IProp`), and the words of a signature (`S.fupdAt`, `S.wp`,
-`S.inv`, …), whatever spelling the elaborator, the rules and the tactics leave. They are scoped
+it is written, whatever spelling the elaborator, the rules and the tactics leave: the model's and
+the program logic's constants (`fupd`, `gwp`, `pwp`, `twp`, the handle of a code, the
+propositions `IProp`), the level's and the theory's words at the level and the theory of a
+signature (`Level.fupdAt`, `Level.gwpAt`, `Level.twpAt`, `Theory.wpAt`, `Theory.wp`,
+`Theory.twp`), and the words of a signature (`S.fupdAt`, `S.wp`, `S.inv`, …). They are scoped
 with the notation (`open scoped Sig`).
 
 A form is printed in the notation when its bound and its decoder are those of one signature `S`:
 - the bound is `S.bound` or `Level.bound L`;
 - the decoder is `Level.dec L G` or `dec (Level.interp L G)`;
-where `L` is `S.level` or its unfolding `Sig.levelOf S.Res …`. The knowledge `G` is what is known
-when it is `S.known`, or `Theory.known T` at `T` the theory of `S` (`S.theory`, `Sig.theoryOf
-S.Res …`), and is printed otherwise (`@ G;`, `=>[G]`). The call specification is printed when it is
-not `∅`, the hypotheses of coinduction when one is not `⊥` (`noHyp`), the mask when it is not `⊤`
+where `L` is `S.level` or its unfolding `Sig.levelOf S.ExtRes …`. A word of the level is printed
+at the level `L`, a word of the theory at `S.theory` or its unfolding `Sig.theoryOf S.ExtRes …`.
+The knowledge `G` is what is known when it is `S.known`, or `Theory.known T` at the theory of `S`,
+and is printed otherwise (`@ G;`, `=>[G]`). The call specification is printed when it is not `∅`,
+the hypotheses of coinduction when one is not `⊥` (`noHyp`), the mask when it is not `⊤`
 (`NSet.univ`, Iris-Lean's `⊤`); the full mask prints `⊤` everywhere under the scope. A form whose
 bound or decoder is not a signature's prints as it does without the scope.
 
-| term | printed |
+| printed | terms |
 |---|---|
-| `fupd S.bound (S.level.dec S.known) E₁ E₂ P`, `S.fupd E₁ E₂ P` | `\|={E₁,E₂}=> P` (`\|={E}=> P`) |
-| `fupd S.bound (S.level.dec G) E₁ E₂ P`, `S.fupdAt G E₁ E₂ P` | `\|={E₁,E₂}=>[G] P` |
-| `pwp S.bound (S.level.dec S.known) ∅ ⊥ E e Φ`, `gwp … ⊥ ⊥ …`, `S.wp E e Φ` | `WP e @ E {{ Φ }}` |
-| `pwp S.bound (S.level.dec G) ∅ ⊥ E e Φ`, `S.wpAt G ∅ E e Φ` | `WP e @ G; E {{ v, Q }}` |
-| `pwp … J ⊥ …`, `gwp … J ⊥ ⊥ …` | `WP[J] e @ … {{ v, Q }}` |
-| `gwp … J r g …` | `WP[J; r, g] e @ … {{ v, Q }}` |
-| `twp S.bound (S.level.dec G) E e Φ`, `S.twp E e Φ`, `S.twpAt G E e Φ` | `WP e @ … [{ v, Q }]` |
-| `Code.handle p ↑N`, `S.inv N p`, `Code.inv p ↑N` | `inv N p` (`inv N P` for `p = ↑P`) |
-| `S.known c`, `Theory.known S.theory c`, `Code.ofClaim c` | `known(c)` |
-| `G c`, `G : S.Know` | `known[G](c)` |
-| the claims `S.callClaim E e p`, … in `known(…)` | `WP e @ E {{ v, q }}`, … |
-| `IProp Ordinal (HeapBase S.Res) (Sig.GFOf …)`, `iProp S.Base S.GF` | `S.iProp` |
+| `\|={E₁,E₂}=> P`, `\|={E}=> P` | `fupd S.bound (S.level.dec S.known) E₁ E₂ P`, `S.fupd E₁ E₂ P` |
+| `\|={E₁,E₂}=>[G] P` | `fupd S.bound (S.level.dec G) …`, `S.fupdAt G …`, `S.level.fupdAt G …` |
+| `WP e @ E {{ v, Q }}` | `pwp S.bound (S.level.dec S.known) ∅ ⊥ …`, `gwp … ∅ ⊥ ⊥ …`, `S.wp …` |
+| | `S.theory.wp …`, `S.theory.wpAt S.known …` |
+| `WP e @ G; E {{ v, Q }}` | `pwp S.bound (S.level.dec G) ∅ ⊥ …`, `S.wpAt G …`, `S.theory.wpAt G` |
+| `WP[J] e @ … {{ v, Q }}` | `pwp … J ⊥ …`, `gwp … J ⊥ ⊥ …`, `S.gwpAt G J ⊥ ⊥ …` |
+| `WP[J; r, g] e @ … {{ v, Q }}` | `gwp … J r g …`, `S.gwpAt G J r g …`, `S.level.gwpAt …` |
+| `WP e @ … [{ v, Q }]` | `twp S.bound (S.level.dec G) …`, `S.twpAt G …`, `S.twp …` |
+| | `S.level.twpAt G …`, `S.theory.twp …` |
+| `inv N p` (`inv N P` for `p = ↑P`) | `Code.handle p ↑N`, `S.inv N p`, `Code.inv p ↑N` |
+| `known(c)` | `S.known c`, `Theory.known S.theory c`, `Code.ofClaim c` |
+| `S.known` | `Theory.known S.theory` |
+| `known[G](c)` | `G c`, `G : S.Know` |
+| `WP e @ E {{ v, q }}`, … in `known(…)` | the claims `S.callClaim E e p`, … |
+| `S.iProp` | `IProp Ordinal (Sig.BaseOf S.ExtRes) (Sig.GFOf …)`, `iProp S.Base S.GF` |
 
 ## Main statements
 The delaborators `Sig.delabFupd`, `Sig.delabGwp`, `Sig.delabPwp`, `Sig.delabTwp`,
-`Sig.delabHandle`, `Sig.delabKnown`. -/
+`Sig.delabLevelGwpAt`, `Sig.delabTheoryWp`, `Sig.delabHandle`, `Sig.delabKnown`. -/
 
 @[expose] public section
 
@@ -51,12 +57,12 @@ open Lean Meta PrettyPrinter Delaborator SubExpr
 
 /-! ## The arguments a signature fixes -/
 
-/-- The signature of a level: `S.level`, or its unfolding `Sig.levelOf S.Res …`. -/
+/-- The signature of a level: `S.level`, or its unfolding `Sig.levelOf S.ExtRes …`. -/
 def sigOfLevel? (L : Expr) : Option Expr :=
   if L.isAppOfArity ``Sig.level 1 then some L.appArg!
   else if L.isAppOfArity ``Sig.levelOf 8 then
     let R := L.getArg! 0
-    if R.isAppOfArity ``Sig.Res 1 then some R.appArg! else none
+    if R.isAppOfArity ``Sig.ExtRes 1 then some R.appArg! else none
   else none
 
 /-- The signature of a bound: `S.bound`, or the bound of a signature's level. -/
@@ -76,12 +82,12 @@ def sigOfDec? (d : Expr) : Option (Expr × List Nat) :=
     else none
   else none
 
-/-- The signature of a theory: `S.theory`, or its unfolding `Sig.theoryOf S.Res …`. -/
+/-- The signature of a theory: `S.theory`, or its unfolding `Sig.theoryOf S.ExtRes …`. -/
 def sigOfTheory? (T : Expr) : Option Expr :=
   if T.isAppOfArity ``Sig.theory 1 then some T.appArg!
   else if T.isAppOfArity ``Sig.theoryOf 9 then
     let R := T.getArg! 0
-    if R.isAppOfArity ``Sig.Res 1 then some R.appArg! else none
+    if R.isAppOfArity ``Sig.ExtRes 1 then some R.appArg! else none
   else none
 
 /-- Whether the knowledge `G` is what is known at the signature `S`: `S.known`, or
@@ -113,6 +119,18 @@ def getAt (e : Expr) : List Nat → Expr
   | i :: is => getAt (e.getArg! i) is
 
 /-! ## Building the syntax -/
+
+/-- The word `w` of the printed signature `S`: `S.w`, or `Sig.w S` when `S` is not a name. -/
+def mkSigWord (S : Term) (w : Lean.Name) : DelabM Term :=
+  match S with
+  | `($S:ident) => return mkIdent (S.getId ++ w)
+  | _ => return Syntax.mkApp (mkIdent (`Sig ++ w)) #[S]
+
+/-- The signature of a theory printed: `S` for `S.theory` and for `Sig.theoryOf S.ExtRes …`. -/
+def delabTheorySig : Delab := do
+  let T ← getExpr
+  if T.isAppOfArity ``Sig.theory 1 then withNaryArg 0 delab
+  else withNaryArg 0 (withNaryArg 0 delab)
 
 /-- The inner postcondition of Iris-Lean's syntax from a delaborated function `fun v => Q`. -/
 def postInner (Φ : Term) : DelabM (TSyntax `wpPostcondInner) := do
@@ -180,6 +198,17 @@ def delabFupdAt : Delab := whenPPOption getPPNotation do
   mkFupd G? (e.getArg! 2 == e.getArg! 3)
     (← withNaryArg 2 delab) (← withNaryArg 3 delab) (← withNaryArg 4 delab)
 
+/-- The level's word `L.fupdAt G E₁ E₂ P` at the level of a signature. -/
+@[scoped delab app.NoStepIndex.Formula.Level.fupdAt]
+def delabLevelFupdAt : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 15)
+  let some S := sigOfLevel? (e.getArg! 9) | failure
+  let G? ← if isKnownOf S (e.getArg! 11) then pure none
+    else some <$> withNaryArg 11 delab
+  mkFupd G? (e.getArg! 12 == e.getArg! 13)
+    (← withNaryArg 12 delab) (← withNaryArg 13 delab) (← withNaryArg 14 delab)
+
 /-- The word `S.fupd E₁ E₂ P`. -/
 @[scoped delab app.NoStepIndex.Sig.fupd]
 def delabSigFupd : Delab := whenPPOption getPPNotation do
@@ -244,12 +273,11 @@ def delabTwp : Delab := whenPPOption getPPNotation do
   guard ((← getExpr).getAppNumArgs == 17)
   delabModelWp true 0
 
-/-- The words of the weakest preconditions: `S.gwpAt G J r g E e Φ`, `S.wpAt G J E e Φ`,
-`S.wp E e Φ`, `S.twpAt G E e Φ`, `S.twp E e Φ`; the index of the knowledge (or none), of the
-call specification (or none), of the hypotheses `r g` (or none), of the mask. -/
-def delabWord (total : Bool) (gIdx jIdx rIdx : Option Nat) (eIdx : Nat) : Delab := do
+/-- A word of the weakest preconditions at the signature `S`, from the indices of its knowledge
+(none: what is known), of its call specification (none: `∅`), of its hypotheses `r g` (none:
+`⊥`), and of its mask. -/
+def delabWord (S : Expr) (total : Bool) (gIdx jIdx rIdx : Option Nat) (eIdx : Nat) : Delab := do
   let e ← getExpr
-  let S := e.getArg! 0
   let G? ← match gIdx with
     | some i => if isKnownOf S (e.getArg! i) then pure none else some <$> withNaryArg i delab
     | none => pure none
@@ -267,32 +295,79 @@ def delabWord (total : Bool) (gIdx jIdx rIdx : Option Nat) (eIdx : Nat) : Delab 
 /-- The word `S.gwpAt G J r g E e Φ`. -/
 @[scoped delab app.NoStepIndex.Sig.gwpAt]
 def delabGwpAt : Delab := whenPPOption getPPNotation do
-  guard ((← getExpr).getAppNumArgs == 8)
-  delabWord false (some 1) (some 2) (some 3) 5
+  let e ← getExpr
+  guard (e.getAppNumArgs == 8)
+  delabWord (e.getArg! 0) false (some 1) (some 2) (some 3) 5
 
-/-- The word `S.wpAt G J E e Φ`. -/
+/-- The word `S.wpAt G E e Φ`. -/
 @[scoped delab app.NoStepIndex.Sig.wpAt]
 def delabWpAt : Delab := whenPPOption getPPNotation do
-  guard ((← getExpr).getAppNumArgs == 6)
-  delabWord false (some 1) (some 2) none 3
+  let e ← getExpr
+  guard (e.getAppNumArgs == 5)
+  delabWord (e.getArg! 0) false (some 1) none none 2
 
 /-- The word `S.wp E e Φ`. -/
 @[scoped delab app.NoStepIndex.Sig.wp]
 def delabWp : Delab := whenPPOption getPPNotation do
-  guard ((← getExpr).getAppNumArgs == 4)
-  delabWord false none none none 1
+  let e ← getExpr
+  guard (e.getAppNumArgs == 4)
+  delabWord (e.getArg! 0) false none none none 1
 
 /-- The word `S.twpAt G E e Φ`. -/
 @[scoped delab app.NoStepIndex.Sig.twpAt]
 def delabTwpAt : Delab := whenPPOption getPPNotation do
-  guard ((← getExpr).getAppNumArgs == 5)
-  delabWord true (some 1) none none 2
+  let e ← getExpr
+  guard (e.getAppNumArgs == 5)
+  delabWord (e.getArg! 0) true (some 1) none none 2
 
 /-- The word `S.twp E e Φ`. -/
 @[scoped delab app.NoStepIndex.Sig.twp]
 def delabSigTwp : Delab := whenPPOption getPPNotation do
-  guard ((← getExpr).getAppNumArgs == 4)
-  delabWord true none none none 1
+  let e ← getExpr
+  guard (e.getAppNumArgs == 4)
+  delabWord (e.getArg! 0) true none none none 1
+
+/-- The level's word `L.gwpAt G J r g E e Φ` at the level of a signature. -/
+@[scoped delab app.NoStepIndex.Formula.Level.gwpAt]
+def delabLevelGwpAt : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 22)
+  let some S := sigOfLevel? (e.getArg! 13) | failure
+  delabWord S false (some 15) (some 16) (some 17) 19
+
+/-- The level's word `L.twpAt G E e Φ` at the level of a signature. -/
+@[scoped delab app.NoStepIndex.Formula.Level.twpAt]
+def delabLevelTwpAt : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 19)
+  let some S := sigOfLevel? (e.getArg! 13) | failure
+  delabWord S true (some 15) none none 16
+
+/-- The theory's word `T.wpAt G E e Φ` at the theory of a signature. -/
+@[scoped delab app.NoStepIndex.Formula.Theory.wpAt]
+def delabTheoryWpAt : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 23)
+  let some S := sigOfTheory? (e.getArg! 15) | failure
+  guard (isEmptySpec (e.getArg! 16))
+  delabWord S false (some 19) none none 20
+
+/-- The theory's word `T.wp E e Φ` at the theory of a signature. -/
+@[scoped delab app.NoStepIndex.Formula.Theory.wp]
+def delabTheoryWp : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 22)
+  let some S := sigOfTheory? (e.getArg! 15) | failure
+  guard (isEmptySpec (e.getArg! 16))
+  delabWord S false none none none 19
+
+/-- The theory's word `T.twp E e Φ` at the theory of a signature. -/
+@[scoped delab app.NoStepIndex.Formula.Theory.twp]
+def delabTheoryTwp : Delab := whenPPOption getPPNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 19)
+  let some S := sigOfTheory? (e.getArg! 15) | failure
+  delabWord S true none none none 16
 
 /-- The full mask prints as `⊤`. -/
 @[scoped delab app.NoStepIndex.NSet.univ]
@@ -401,13 +476,16 @@ def delabKnown : Delab := whenPPOption getPPNotation do
   guard ((← getExpr).getAppNumArgs == 2)
   `(known($(← withNaryArg 1 delabClaim)))
 
-/-- What is known of a claim, `Theory.known T c` at the theory of a signature: `known(c)`. -/
+/-- What is known at the theory of a signature, `Theory.known T`: `S.known`; of a claim,
+`Theory.known T c`: `known(c)`. -/
 @[scoped delab app.NoStepIndex.Formula.Theory.known]
 def delabTheoryKnown : Delab := whenPPOption getPPNotation do
   let e ← getExpr
-  guard (e.getAppNumArgs == 12)
   guard (sigOfTheory? (e.getArg! 10)).isSome
-  `(known($(← withNaryArg 11 delabClaim)))
+  match e.getAppNumArgs with
+  | 11 => mkSigWord (← withNaryArg 10 delabTheorySig) `known
+  | 12 => `(known($(← withNaryArg 11 delabClaim)))
+  | _ => failure
 
 /-- The code of a claim at a signature, `Code.ofClaim c`: `known(c)`. -/
 @[scoped delab app.NoStepIndex.Formula.Code.ofClaim]
@@ -428,19 +506,14 @@ def delabKnowAt : Delab := whenPPOption getPPNotation do
 
 /-! ## The propositions of a signature -/
 
-/-- `S.iProp`, from the printed signature `S`. -/
-def mkSigIProp (S : Term) : DelabM Term :=
-  match S with
-  | `($S:ident) => return mkIdent (S.getId ++ `iProp)
-  | _ => `(Sig.iProp $S)
 
 /-- The signature of a base and a ghost constructor: `S.Base` and `S.GF`, or their unfoldings
-`HeapBase S.Res` and `Sig.GFOf … S.ExtGF`; the path to `S` in the base. -/
+`Sig.BaseOf S.ExtRes` and `Sig.GFOf … S.ExtGF`; the path to `S` in the base. -/
 def sigOfBaseGF? (B GF : Expr) : Option (Expr × List Nat) :=
   let S? : Option (Expr × List Nat) :=
     if B.isAppOfArity ``Sig.Base 1 then some (B.appArg!, [0])
-    else if B.isAppOfArity ``HeapBase 2 && (B.getArg! 0).isAppOfArity ``Sig.Res 1 then
-      some ((B.getArg! 0).appArg!, [0, 0])
+    else if B.isAppOfArity ``Sig.BaseOf 1 && B.appArg!.isAppOfArity ``Sig.ExtRes 1 then
+      some (B.appArg!.appArg!, [0, 0])
     else none
   match S? with
   | some (S, path) =>
@@ -450,14 +523,14 @@ def sigOfBaseGF? (B GF : Expr) : Option (Expr × List Nat) :=
     else none
   | none => none
 
-/-- The propositions of a signature, `IProp Ordinal S.Base S.GF` (or with `HeapBase S.Res` and
-`Sig.GFOf …`): `S.iProp`. -/
+/-- The propositions of a signature, `IProp Ordinal S.Base S.GF` (or with `Sig.BaseOf S.ExtRes`
+and `Sig.GFOf …`): `S.iProp`. -/
 @[scoped delab app.NoStepIndex.IProp]
 def delabIProp : Delab := whenPPOption getPPNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 6)
   let some (_, path) := sigOfBaseGF? (e.getArg! 2) (e.getArg! 4) | failure
-  mkSigIProp (← withNaryArg 2 (delabAt path))
+  mkSigWord (← withNaryArg 2 (delabAt path)) `iProp
 
 /-- The propositions of a signature, `iProp S.Base S.GF`: `S.iProp`. -/
 @[scoped delab app.NoStepIndex.iProp]
@@ -465,7 +538,7 @@ def delabIProp' : Delab := whenPPOption getPPNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 4)
   let some (_, path) := sigOfBaseGF? (e.getArg! 0) (e.getArg! 2) | failure
-  mkSigIProp (← withNaryArg 0 (delabAt path))
+  mkSigWord (← withNaryArg 0 (delabAt path)) `iProp
 
 end
 

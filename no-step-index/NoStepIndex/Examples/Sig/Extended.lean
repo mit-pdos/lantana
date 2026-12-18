@@ -69,7 +69,7 @@ end Variable
 /-! ## The signature -/
 
 /-- The signature of a user of the mailboxes and the variables. -/
-abbrev mailSig : Sig := heapSig (GF := GNamed VarF) (nodes := .single mailboxes)
+abbrev mailSig : Sig := heapSig (ExtGF := GNamed VarF) (extNodes := .single mailboxes)
 
 /-- The node is a node of the signature. -/
 example : FragmentIn mailboxes mailSig.nodes := inferInstance
@@ -112,7 +112,7 @@ theorem varClient_adequate (σ : State) : Adequate varClient σ (fun v => v = hl
 
 /-- The signature of a user of the facts of `Examples/Model/Formula/Sums.lean`, an ask whose
 validity its library declares. -/
-abbrev factSig : Sig := heapSig (asks := .single Formula.Sums.facts)
+abbrev factSig : Sig := heapSig (extAsks := .single Formula.Sums.facts)
 
 /-- The ask is an ask of the signature. -/
 example : FragmentIn Formula.Sums.facts factSig.asks := inferInstance
@@ -122,11 +122,11 @@ example : ValidityIn factSig.theory (Formula.Sums.factsValidity factSig.level) :
 
 /-! ## First-order resources -/
 
-/-- The first-order resources of `heapSig (Res := MaxNat)` are in its base. -/
-example : Component MaxNat (heapSig (Res := MaxNat)).Base := inferInstance
+/-- The first-order resources of `heapSig (ExtRes := MaxNat)` are in its base. -/
+example : Component MaxNat (heapSig (ExtRes := MaxNat)).Base := inferInstance
 
 /-- At a variable signature, a component of the first-order resources is one of the base. -/
-example {S : Sig} [Component MaxNat S.Res] : Component MaxNat S.Base := inferInstance
+example {S : Sig} [Component MaxNat S.ExtRes] : Component MaxNat S.Base := inferInstance
 
 end Examples.Interface.Extended
 end NoStepIndex

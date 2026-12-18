@@ -1,17 +1,17 @@
 module
 
-public import NoStepIndex.Model.Formula.Reading
+public import NoStepIndex.Model.Formula.Meaning
 public import NoStepIndex.Model.Inv.ProofMode
 
 /-! # The proof mode of the invariant of a code
 
 Iris-Lean's tactic `iinv` opens the handle of the invariant of a code, `p.handle N`
-(`Model/Formula/Invariants.lean`), as it opens an invariant of Iris: the body it gives is the
-reading of the code at the knowledge of the goal, the proposition a user writes (`Code.Reads`,
-`Model/Formula/Reading.lean`), and not the decoder's reading of the label of the formula.
+(`Model/Formula/Invariants.lean`), as it opens an invariant of Iris: the body it gives is what the
+code means at the knowledge of the goal, the proposition as the user wrote it (`Code.Means`,
+`Model/Formula/Meaning.lean`), and not the decoder's reading of the label of the formula.
 
 The accessor is `Code.handle_acc` at the knowledge `G` of the goal: from the mask `E`, a masked
-update to `E \ N` under the bound of the level at the decoder at `G`, that gives the reading `P G`
+update to `E \ N` under the bound of the level at the decoder at `G`, that gives the meaning `P G`
 and takes it back (`intoAcc_handle`); the side condition is `N ⊆ E`, which `solve_ndisj` closes.
 The masked update and the weakest precondition at an atomic expression eliminate it
 (`Model/Inv/ProofMode.lean`, `ProgramLogic/WeakestPre/`), and fix `G` and `E`. `iinv N with …`
@@ -43,12 +43,11 @@ instance intoInv_handle (p : Code L) (N : Namespace) : IntoInv (p.handle ↑N) N
 set_option synthInstance.checkSynthOrder false in
 /-- The handle of the invariant of the code `p` in `N` is an accessor from the mask `E` to
 `E \ N` under the bound of the level at the decoder at the knowledge `G` of the goal, whose body
-is the reading `P G` of `p` (`Code.handle_acc`). -/
-instance intoAcc_handle (p : Code L) {P : (Claim S A (Carrier B GF r) → IProp I B GF) →
-    IProp I B GF} [h : p.Reads P] (N : NSet Name) {E : NSet Name}
-    {G : Claim S A (Carrier B GF r) → IProp I B GF} :
+is what `p` means at `G`, `P G` (`Code.handle_acc`). -/
+instance intoAcc_handle (p : Code L) {P : L.PredK} [h : p.Means P] (N : NSet Name)
+    {E : NSet Name} {G : L.Know} :
     IntoAcc (X := Unit) (p.handle N) (N ⊆ E) iprop(True)
-      (fupd L.bound (L.dec G) E (E \ N)) (fupd L.bound (L.dec G) (E \ N) E)
+      (L.fupdAt G E (E \ N)) (L.fupdAt G (E \ N) E)
       (fun _ => P G) (fun _ => P G) (fun _ => none) where
   into_acc hNE := by
     dsimp only [accessor, Option.getD]

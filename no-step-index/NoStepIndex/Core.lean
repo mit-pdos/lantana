@@ -81,7 +81,7 @@ public import NoStepIndex.Model.Formula.Code
 public import NoStepIndex.Model.Formula.Connectives
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
-public import NoStepIndex.Model.Formula.Reading
+public import NoStepIndex.Model.Formula.Meaning
 public import NoStepIndex.Model.Formula.ProofMode
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above

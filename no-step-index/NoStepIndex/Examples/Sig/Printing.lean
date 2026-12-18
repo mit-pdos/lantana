@@ -237,7 +237,7 @@ info: @Par.par_wp : ∀ {S : Sig}, ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v 
 #check @Par.par_wp
 /--
 info: @SpinLock.newLock_spec : ∀ {S : Sig} {G : S.Know} {P : S.Know → S.iProp} (R : S.Code)
-  [Code.Reads R P],
+  [Code.Means R P],
   {{ P G }} hl(v(&SpinLock.newLock) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ lk, RET lk; SpinLock.isLock
     lk R }}
 -/
@@ -245,7 +245,7 @@ info: @SpinLock.newLock_spec : ∀ {S : Sig} {G : S.Know} {P : S.Know → S.iPro
 #check @SpinLock.newLock_spec
 /--
 info: @SpinLock.acquire_spec : ∀ {S : Sig} {G : S.Know} {lk : Val} {P : S.Know → S.iProp} (R :
-  S.Code) [Code.Reads R P],
+  S.Code) [Code.Means R P],
   {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G ; ⊤ {{ RET
     hl_val(#HeapLang.BaseLit.unit); P G }}
 -/
@@ -253,7 +253,7 @@ info: @SpinLock.acquire_spec : ∀ {S : Sig} {G : S.Know} {lk : Val} {P : S.Know
 #check @SpinLock.acquire_spec
 /--
 info: @SpinLock.release_spec : ∀ {S : Sig} {G : S.Know} {lk : Val} {P : S.Know → S.iProp} (R :
-  S.Code) [Code.Reads R P],
+  S.Code) [Code.Means R P],
   {{ SpinLock.isLock lk R ∗ P G }} hl(v(&SpinLock.release) v(&lk)) @ G ; ⊤ {{ RET
     hl_val(#HeapLang.BaseLit.unit); emp }}
 -/
@@ -397,7 +397,7 @@ G : S.Know
 lk : Val
 R : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads R P
+inst✝ : Code.Means R P
 ⊢ ⊢
     ∀ Φ,
       SpinLock.isLock lk R -∗
@@ -408,7 +408,7 @@ trace: S : Sig
 G : S.Know
 R : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads R P
+inst✝ : Code.Means R P
 Φ : Val → S.iProp
 l : Loc
 g' : Conf S.Base S.GF Exp Val → S.iProp
@@ -430,7 +430,7 @@ hg : ∀ (a : Conf S.Base S.GF Exp Val), ⊥ a ⊢ g' a
             ; ⊤ {{ Φ }} }}
 -/
 #guard_msgs (whitespace := lax) in
-example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] :
+example {G : S.Know} {lk : Val} (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ SpinLock.isLock lk R }} hl(v(&SpinLock.acquire) v(&lk)) @ G; ⊤
       {{ RET hl_val(#()); P G }} := by
   wp_start
@@ -461,7 +461,7 @@ trace: S : Sig
 N : Namespace
 p : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads p P
+inst✝ : Code.Means p P
 ✝ : Unit
 ⊢ 
   □H : inv N p
@@ -470,7 +470,7 @@ inst✝ : Code.Reads p P
   ⊢ |={⊤ \ ↑N,⊤}=> True
 -/
 #guard_msgs in
-example (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Reads P] :
+example (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Means P] :
     inv N p ⊢ |={⊤}=> True := by
   iintro #H
   iinv H with HP Hclose
@@ -485,7 +485,7 @@ G : S.Know
 N : Namespace
 p : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads p P
+inst✝ : Code.Means p P
 ✝ : Unit
 ⊢ 
   □H : inv N p
@@ -494,7 +494,7 @@ inst✝ : Code.Reads p P
   ⊢ |={⊤ \ ↑N,⊤}=>[G] True
 -/
 #guard_msgs in
-example (G : S.Know) (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Reads P] :
+example (G : S.Know) (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Means P] :
     inv N p ⊢ |={⊤}=>[G] True := by
   iintro #H
   iinv N with HP Hclose
@@ -509,7 +509,7 @@ trace: S : Sig
 lk : Val
 R : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads R P
+inst✝ : Code.Means R P
 Q : S.iProp
 ⊢ 
   □Hlk : ∃ l, ⌜lk = hl_val(#l)⌝ ∗ inv SpinLock.lockN (SpinLock.lockCode l R)
@@ -520,7 +520,7 @@ trace: S : Sig
 lk : Val
 R : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads R P
+inst✝ : Code.Means R P
 Q : S.iProp
 ⊢ 
   □Hlk : ∃ l, ⌜lk = hl_val(#l)⌝ ∗ inv SpinLock.lockN (SpinLock.lockCode l R)
@@ -532,7 +532,7 @@ trace: S : Sig
 lk : Val
 R : S.Code
 P : S.Know → S.iProp
-inst✝ : Code.Reads R P
+inst✝ : Code.Means R P
 Q : S.iProp
 ⊢ 
   □Hlk : ∃ l, ⌜lk = hl_val(#l)⌝ ∗ inv SpinLock.lockN (SpinLock.lockCode l R)
@@ -540,7 +540,7 @@ Q : S.iProp
   ⊢ Q
 -/
 #guard_msgs in
-example (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Reads P] (Q : S.iProp) :
+example (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] (Q : S.iProp) :
     ⊢ SpinLock.isLock lk R -∗ (P S.known -∗ Q) -∗
       WP hl(v(&SpinLock.acquire) v(&lk)) {{ _v, Q }} := by
   iintro #Hlk HP
