@@ -5,15 +5,16 @@ public import Iris.Algebra.Lib.ExclAuth
 public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 
-/-! # Saved propositions: the discipline of ranks, and a higher-order ghost variable
+/-! # Saved propositions in the proof mode, and a higher-order ghost variable
 
 The saved propositions of `Model/Ghost/Saved.lean` in the proof mode (`docs/two-foundations.md`
-§2): allocation is a basic update, and agreement is equality, with no later. A saved proposition
-of rank `2` owns ghost state of rank `2`, so it has rank `3`: ghost state of rank `3` saves it,
-and ghost state of rank `2` cannot. A saved proposition never changes, but a first-order pointer
-to its name may: the second part builds a mutable higher-order ghost variable from Iris-Lean's
-exclusive authoritative variable of names in the base, and shares it through an invariant whose
-body quantifies over the propositions of rank `2`. -/
+§2): a saved proposition of rank `2` has rank `3`, found by instance search, and agreement through
+a nested saved proposition gives back the inner one exactly. The discipline of ranks itself, what a
+rank stores and where a receipt is stored, is `Examples/Model/Foundations/Storage.lean`. A saved
+proposition never changes, but a first-order pointer to its name may: the second part builds a
+mutable higher-order ghost variable from Iris-Lean's exclusive authoritative variable of names in
+the base, and shares it through an invariant whose body quantifies over the propositions of rank
+`2`. -/
 
 @[expose] public noncomputable section
 
@@ -23,7 +24,7 @@ open Iris Iris.BI Iris.ProofMode ORA
 
 universe u
 
-/-! ## Nesting: the discipline of ranks -/
+/-! ## Nesting -/
 
 section Nesting
 variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type}
@@ -33,16 +34,6 @@ variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Ty
 `4`, both by instance search. -/
 example (γ γ' : GName) (P : IProp Nat B GF) :
     HasRank (savedProp D 3 γ' (savedProp D 2 γ P)) 4 := inferInstance
-
-/-- Ghost state of rank `3` saves a saved proposition of rank `2`, under an interpretation that
-reads native labels. -/
-example [NativeLabel U] [ReadsNative D] (P : IProp Nat B GF) [HasRank P 2] :
-    ⊢ |==> ∃ γ γ', savedProp D 2 γ P ∗ savedProp D 3 γ' (savedProp D 2 γ P) := by
-  imod savedProp_alloc_native (D := D) (P := P) with ⟨%γ, #H⟩
-  imod savedProp_alloc_native (D := D) (P := savedProp D 2 γ P) with ⟨%γ', #H'⟩
-  imodintro
-  iexists γ, γ'
-  iframe H H'
 
 /-- Two saved propositions at one name of rank `3` agree, and with the inner one the second
 gives back `P` exactly. -/
@@ -59,27 +50,7 @@ example (γ γ' : GName) (P Q : IProp Nat B GF) :
   · iapply h
     iexact H
 
-/-- A saved proposition of rank `2` does not fit at `2`, so ghost state of rank `2` cannot save
-it (`not_fits_savedProp`). -/
-example [NativeLabel U] [ReadsNative D] (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
-    ¬Fits 2 (savedProp D 2 γ P) :=
-  not_fits_savedProp (storable_of_fits HasRank.fits)
-
 end Nesting
-
-section NestingNativeOnly
-variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
-  [GhostIn (GNamed (Over NativeOnly SavedF)) GF]
-
-/-- With native labels only, a saved proposition of rank `2` cannot be saved at rank `2` at all.
--/
-example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
-    ¬Storable (U := NativeOnly) nativeOnlyInterp 2
-      (savedProp (U := NativeOnly) nativeOnlyInterp 2 γ P) :=
-  fun h =>
-    not_fits_savedProp (storable_of_fits HasRank.fits) (storable_nativeOnlyInterp_iff.mp h)
-
-end NestingNativeOnly
 
 /-! ## A mutable higher-order ghost variable -/
 

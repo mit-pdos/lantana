@@ -53,26 +53,6 @@ example : GhostIn (GNamed (Over NativeOnly SavedF)) TwoGF := inferInstance
 example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF)) U :=
   inferInstance
 
-/-- A saved proposition of rank `0`. -/
-example : ⊢ (|==> ∃ γ, savedProp nativeOnlyInterp 0 γ iprop(⌜1 = 1⌝) : TwoProp) :=
-  savedProp_alloc (storable_of_fits (fits_pure 0 _))
-
-/-- Agreement of saved propositions is equality, with no later. -/
-example (γ : GName) (P Q : TwoProp) :
-    savedProp nativeOnlyInterp 0 γ P ∗ savedProp nativeOnlyInterp 0 γ Q ⊢ ⌜P = Q⌝ :=
-  savedProp_agree
-
-/-- Ghost state of rank `1` holds a saved proposition of rank `0` and gives it back exactly. -/
-example (γ : GName) (P : TwoProp) :
-    nativeOnlyInterp 1 (repr 1 (savedProp nativeOnlyInterp 0 γ P)) =
-      savedProp nativeOnlyInterp 0 γ P :=
-  ReadsNative.read_repr (D := nativeOnlyInterp) (fits_savedProp Nat.zero_lt_one)
-
-/-- A saved proposition of rank `1` that holds a saved proposition of rank `0`. -/
-example (γ : GName) (P : TwoProp) :
-    ⊢ (|==> ∃ γ', savedProp nativeOnlyInterp 1 γ' (savedProp nativeOnlyInterp 0 γ P) : TwoProp) :=
-  savedProp_alloc (storable_of_fits (fits_savedProp Nat.zero_lt_one))
-
 /-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1`, open and close
 the invariant, and read off through adequacy that its name is an even name of rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
