@@ -139,11 +139,8 @@ theorem four_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&step) #(4 : Int))
 
 /-- From the empty heap no thread of `step #4` is stuck, and if the main thread returns, it
 returns `#4` (`pwp_adequacy_nativeOnly`). -/
-theorem four_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&step) #(4 : Int))], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → v = hl_val(#(4 : Int))) :=
-  pwp_adequacy_nativeOnly (I := Nat) four_closed es' σ' hsteps
+theorem four_safe : Adequate hl(v(&step) #(4 : Int)) default (fun v => v = hl_val(#(4 : Int))) :=
+  pwp_adequacy_nativeOnly (I := Nat) four_closed
 
 end Knowledge.Reentrant
 end NoStepIndex

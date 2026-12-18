@@ -128,12 +128,9 @@ end Spec
 
 /-- From the empty heap no thread of `counter` is stuck, and if the main thread returns, it
 returns a natural number (`pwp_adequacy_heap` over the names below `Rank.succ ω`). -/
-theorem counter_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([counter], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
+theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (I := Ordinal.{0}) (M := Unit) (GF := Over NativeOnly RegF)
-    (counter_spec (D := nativeOnlyInterp) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+    (counter_spec (D := nativeOnlyInterp) NSet.infinite_univ NSet.infinite_univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex

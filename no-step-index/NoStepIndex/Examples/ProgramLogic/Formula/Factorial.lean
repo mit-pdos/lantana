@@ -121,10 +121,9 @@ theorem factorial_main :
   iexact Hinv
 
 /-- From the empty heap, no thread gets stuck, and the main thread returns `#120`. -/
-theorem factorial_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#120) :=
-  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#120)) factorial_main es' σ' hsteps
+theorem factorial_safe :
+    Adequate Knowledge.KnotFactorial.main default (fun v => v = hl_val(#120)) :=
+  pwp_adequacy_heap (S := domain) factorial_main
 
 end Formula.Factorial
 end NoStepIndex

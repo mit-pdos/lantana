@@ -139,8 +139,8 @@ theorem not_plain_of_emp (G : Know) :
   intro h
   obtain ⟨e, σ, es, s⟩ := (readCall_pure_step l).safe default
   obtain ⟨_, rfl, rfl, rfl⟩ := (readCall_pure_step l).deterministic s
-  rcases (pwp_adequacy_heap (S := domain) (φ := fun _ => True) h _ _
-    (.single ⟨[], Language.Step.atomic s [] []⟩)).1 _ List.mem_cons_self with hv | hr
+  rcases (pwp_adequacy_heap (S := domain) (φ := fun _ => True) h).not_stuck
+    (.single ⟨[], Language.Step.atomic s [] []⟩) _ List.mem_cons_self with hv | hr
   · cases hv
   · exact load_stuck l hr
 

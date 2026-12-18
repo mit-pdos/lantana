@@ -623,11 +623,9 @@ variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e
   {Φ : Val → IProp I B GF} {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
 theorem fits_twpJ (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJ : J.PreservesFits b)
-    (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twpJ S d J E e Φ) :=
-  fits_lfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ) (a := (E, e, Φ))
-    ⟨hE, hΦ⟩
+    (hP : ProgramRank I B GF State Val b) (hJ : J.PreservesFits b) (ha : ConfBelow b (E, e, Φ)) :
+    Fits b (twpJ S d J E e Φ) :=
+  fits_lfp_on (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hP hJ) ha
 
 end TotalCalls
 end NoStepIndex

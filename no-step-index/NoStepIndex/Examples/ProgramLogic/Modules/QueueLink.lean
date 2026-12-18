@@ -40,12 +40,9 @@ theorem jobs : Jobs (theory.wp full) (isQueue level) put runTask :=
 
 /-- From the empty heap no thread of the application on the queue by knowledge gets stuck, and a
 value of the main thread is `#37`. -/
-theorem application_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([application init put runTask], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#37))
-    (application_wp (start theory) jobs (poll theory)) es' σ' hsteps
+theorem application_safe :
+    Adequate (application init put runTask) default (fun v => v = hl_val(#37)) :=
+  pwp_adequacy_heap (S := domain) (application_wp (start theory) jobs (poll theory))
 
 /-- Put the callback that stores itself in a cell into a queue, from the handle of its cell: a
 task admitted directly, not by registration. -/

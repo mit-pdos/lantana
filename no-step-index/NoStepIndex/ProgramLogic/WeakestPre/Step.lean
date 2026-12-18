@@ -83,14 +83,10 @@ theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
   icases H with (H | H)
   · ileft
     iapply wpPre_bind ctx (fun _ _ _ => .rfl) he hE hW fun _ _ => hmono _
-    isplitl [H]
-    · iexact H
-    · iexact HR
+    iframe H HR
   · iright
     iapply J.call_bind ctx hE hW hmono
-    isplitl [H]
-    · iexact H
-    · iexact HR
+    iframe H HR
 
 /-- Weakening of one step: at a larger mask and through a wand from `Ψ` to `Φ`, into a larger family
 (`hmono`), when each continuation with the wand is carried to the continuation at `E'` and `Φ`
@@ -113,13 +109,10 @@ theorem wpStep_weaken {E' : NSet Nm} {W' : Conf PROP Nm Expr Val → PROP}
     · ileft
       iapply fupd_mask_mono hE
       imod H
-      iapply HK
-      iexact H
+      iapply HK $$ H
     · iright
       iapply J.call_bind (fun e => e) hE hW hmono
-      isplitl [H]
-      · iexact H
-      · iexact HK
+      iframe H HK
 
 /-- Monotonicity of one step in its domain and decoder, call specification, mask and postcondition:
 the masked updates over `S` and `d` are ones over `S'` and `d'` (`hfupd`), and the continuation
@@ -213,22 +206,16 @@ theorem bindClo_intro (ctx : Expr → Expr) [hctx : Context ctx] :
   rw [bindClo_eq]
   iintro ⟨H, HK⟩
   iexists ctx, e, Ψ
-  isplitr
-  · ipureintro; exact ⟨hctx, rfl⟩
-  isplitl [H]
-  · iexact H
-  · iexact HK
+  iframe H HK
+  ipureintro
+  exact ⟨hctx, rfl⟩
 
 theorem weakenClo_intro (hE : NSet.Subset E' E) :
     W (E', e, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) ⊢ weakenClo S d W (E, e, Φ) := by
   rw [weakenClo_eq]
   iintro ⟨H, HK⟩
   iexists E', Ψ
-  isplitr
-  · ipureintro; exact hE
-  isplitl [H]
-  · iexact H
-  · iexact HK
+  iframe %hE H HK
 
 theorem bindClo_wpClo (a : Conf PROP Nm Expr Val) : bindClo W a ⊢ wpClo S d W a :=
   or_intro_l
@@ -305,16 +292,12 @@ theorem bindClo_wpStep (a : Conf PROP Nm Expr Val) :
       iapply bindClo_wpClo
       iapply bindClo_intro ctx (Ψ := Ψ)
       isplitl [H]
-      · iapply le_gupaco_apply
-        iexact H
+      · iapply le_gupaco_apply $$ H
       · iintro %v HΨ
         iapply wpStep_le_gupaco_apply
-        iapply HK
-        iexact HΨ
+        iapply HK $$ HΨ
     iapply wpStep_bind ctx h (NSet.Subset.refl E) hB le_gupaco_apply
-    isplitl [H]
-    · iexact H
-    · iexact HK
+    iframe H HK
   | some v =>
     -- At a value, the continuation takes the step.
     obtain rfl := coe_of_toVal_eq_some h
@@ -332,8 +315,7 @@ theorem bindClo_wpStep (a : Conf PROP Nm Expr Val) :
         (J.call_monotone (fun a => le_gupaco_apply a) _)
       iexact HK
     · iexfalso
-      iapply CallSpec.call_not_value
-      iexact H
+      iapply CallSpec.call_not_value $$ H
 
 theorem weakenClo_wpStep (a : Conf PROP Nm Expr Val) :
     weakenClo S d (wpStep S d J W) a ⊢

@@ -132,25 +132,15 @@ theorem wpPre_sep_persistent :
         (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
     rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
     iintro ⟨#HR, H⟩ %σ HSI
-    ihave H := H $$ HSI
-    imod H with ⟨%hred, H⟩
+    imod H $$ HSI with ⟨%hred, H⟩
     imodintro
-    isplitr
-    · ipureintro; exact hred
+    iframe %hred
     iintro %obs %e₂ %σ₂ %efs %hstep
-    ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
-    imod H with ⟨HSI, H, Hefs⟩
+    imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, H, Hefs⟩
     imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [H]
-    · isplitr
-      · iexact HR
-      · iexact H
-    · iapply hfork
-      isplitr
-      · iexact HR
-      · iexact Hefs
+    iframe HSI HR H
+    iapply hfork
+    iframe HR Hefs
 
 omit [ProgramG PROP State Val] in
 /-- A persistent proposition enters the closure of the weakest precondition. -/
@@ -161,27 +151,13 @@ theorem wpClo_sep_persistent (a : Conf PROP Nm Expr Val) :
   · simp only [bindClo_eq]
     iintro ⟨#HR, %ctx, %e₀, %Ψ, %h, H, HK⟩
     iexists ctx, e₀, Ψ
-    isplitr
-    · ipureintro; exact h
-    isplitl [H]
-    · isplitr
-      · iexact HR
-      · iexact H
-    · iintro %v HΨ
-      isplitr
-      · iexact HR
-      · iapply HK
-        iexact HΨ
+    iframe %h HR H
+    iintro %v HΨ
+    iapply HK $$ HΨ
   · simp only [weakenClo_eq]
     iintro ⟨#HR, %E', %Ψ, %h, H, HK⟩
     iexists E', Ψ
-    isplitr
-    · ipureintro; exact h
-    isplitl [H]
-    · isplitr
-      · iexact HR
-      · iexact H
-    · iexact HK
+    iframe %h HR H HK
 
 /-- Monotonicity in the call specification under a persistent proposition: if, with `R`, every
 call that satisfies `J` satisfies `J'` with `R` added to the weakest preconditions it mentions
@@ -210,20 +186,15 @@ theorem gwp_mono_callSpec_persistent {J' : CallSpec PROP Nm Expr Val}
     · rw [CallSpec.call_eq, CallSpec.call_eq]
       iintro ⟨#HR, %ctx, %e', %hctx, H⟩
       iexists ctx, e'
-      isplitr
-      · ipureintro; exact hctx
+      iframe %hctx
       iapply J'.mono hW
       iapply J'.wand
       isplitl [H]
       · iapply h
-        isplitr
-        · iexact HR
-        · iexact H
+        iframe HR H
       · iintro %v Hv
         iapply hW
-        isplitr
-        · iexact HR
-        · iexact Hv
+        iframe HR Hv
   · exact Lattice.pi_le_iff_entails.2 fun ⟨_, _, _⟩ => sep_elim_right.trans gwp_base
   · exact Lattice.pi_le_iff_entails.2 fun _ => sep_elim_right
 

@@ -12,7 +12,8 @@ point of the step functional (`pwp_empty_fp`). Progress ends at the empty mask, 
 opens the masked update to `∅` until its step, so it is stated thread by thread. In a model `Pred M`
 with a registry, a pure fact proved under a masked update, at a decoder chosen after a basic update,
 from a premise that is initial over the whole domain (`Initial`, `Model/Inv/Soundness.lean`) holds,
-which gives adequacy for any language and any state interpretation. Termination is in
+which gives adequacy for any language and any state interpretation: no reachable thread is stuck
+and a result satisfies the postcondition (`Adequate`, `pwp_adequacy`). Termination is in
 `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
 
 @[expose] public section
@@ -59,25 +60,17 @@ theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
   subst hΦs hΦs2
   icases bigSepL2_length $$ Hwptp1 with %hlen1
   imod wpPre_fp_step_inv (W := pwpConf S d ∅ ⊥) pwp_empty_fp hstep $$
-    [HSI Hwp] with ⟨HSI, Hwp, Hefs⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hwp
+    [$HSI $Hwp] with ⟨HSI, Hwp, Hefs⟩
   imodintro
   iexists efs.length
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   iapply (bigSepL2_append (Or.inr (List.length_replicate ..).symm)).2
   isplitl [Hwptp1 Hwp Hwptp3]
   · iapply (bigSepL2_append (Or.inl hlen1)).2
-    isplitl [Hwptp1]
-    · iexact Hwptp1
-    · iapply bigSepL2_cons.2
-      isplitl [Hwp]
-      · iexact Hwp
-      · iexact Hwptp3
-  · iapply bigSepL2_replicate_right.2
-    iexact Hefs
+    iframe Hwptp1
+    iapply bigSepL2_cons.2
+    iframe Hwp Hwptp3
+  · iapply bigSepL2_replicate_right.2 $$ Hefs
 
 private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : List Obs}
     (h : ρ -<obs>->ₜₚ^[n] ρ') {Φs : List (Val → PROP)} :
@@ -90,9 +83,7 @@ private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : Li
     imodintro
     iexists 0
     rw [List.replicate_zero, List.append_nil]
-    isplitl [HSI]
-    · iexact HSI
-    · iexact H
+    iframe HSI H
   | cons hstep _ ih =>
     iintro H
     imod wptp_step hstep $$ H with ⟨%nt₁, H⟩
@@ -100,9 +91,7 @@ private theorem wptp_steps_aux {n : Nat} {ρ ρ' : List Expr × State} {obs : Li
     imodintro
     iexists nt₁ + nt₂
     rw [← List.replicate_append_replicate, ← List.append_assoc]
-    isplitl [HSI]
-    · iexact HSI
-    · iexact H
+    iframe HSI H
 
 theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
     {Φs : List (Val → PROP)} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) :
@@ -137,17 +126,14 @@ theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → PROP)} 
   iintro ⟨HSI, H⟩
   icases bigSepL2_lookup_left hi $$ H with ⟨%Φ, %-, H⟩
   iapply pwp_not_stuck
-  isplitl [HSI]
-  · iexact HSI
-  · iexact H
+  iframe HSI H
 
 theorem wptp_progress_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs}
     {Φs : List (Val → PROP)} {e : Expr} (h : (es, σ) -<obs>->ₜₚ^[n] (es', σ')) (he : e ∈ es') :
     stateInterp σ ∗ wptp S d es Φs ⊢ fupd S d S NSet.empty iprop(⌜NotStuck (e, σ')⌝) := by
   iintro H
   imod wptp_steps h $$ H with ⟨%nt, H⟩
-  iapply wptp_progress he
-  iexact H
+  iapply wptp_progress he $$ H
 
 /-! ## Results -/
 
@@ -184,6 +170,17 @@ theorem wptp_postconditions {es : List Expr} {Φs : List (Val → PROP)} :
 
 end InLogic
 
+/-! ## Adequate programs -/
+
+/-- The program `e` run from the state `σ` is adequate for `φ`: no thread of a thread pool reachable
+from `[e]` is stuck, and a value that the main thread returns satisfies `φ`. It is Iris-Lean's
+`adequate` at `NotStuck`, which lives with its step-indexed weakest precondition. -/
+structure Adequate (e : Expr) (σ : State) (φ : Val → Prop) : Prop where
+  /-- No thread of a reachable thread pool is stuck. -/
+  not_stuck : ∀ {es' σ'}, ([e], σ) -·->ₜₚ* (es', σ') → ∀ e' ∈ es', NotStuck (e', σ')
+  /-- A value that the main thread of a reachable thread pool returns satisfies `φ`. -/
+  result : ∀ {v es' σ'}, ([e], σ) -·->ₜₚ* (ofVal v :: es', σ') → φ v
+
 /-! ## Adequacy in a model -/
 
 section Model
@@ -209,10 +206,8 @@ theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State}
     (h.trans (bupd_mono (exists_mono fun _ => exists_elim fun Φ => fupd_elim ?_)))
   iintro ⟨HSI, Hwp, HR⟩
   imod wptp_steps (Φs := [Φ]) hn $$ [HSI Hwp] with ⟨%nt, HSI, Hwptp⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iapply wptp_singleton.1
-      iexact Hwp
+  · iframe HSI
+    iapply wptp_singleton.1 $$ Hwp
   rw [List.singleton_append]
   imod wptp_postconditions $$ Hwptp with Hposts
   iapply HR $$ %nt HSI Hposts
@@ -244,25 +239,19 @@ theorem pwp_progress (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pr
 
 /-- Adequacy: a weakest precondition against `∅` at the empty hypothesis with a pure postcondition
 `φ`, established under a masked update next to the state interpretation of `σ`, at a decoder chosen
-after a basic update, from a premise initial over the domain, is adequate: no reachable thread is
-stuck, and a result `v` of the main thread satisfies `φ v`. -/
+after a basic update, from a premise initial over the domain, is adequate for `φ`. -/
 theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Prop}
     (h : P ⊢ |==> ∃ d : K → Pred M,
       fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e (fun v => iprop(⌜φ v⌝)))) :
-    ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
-      (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
-  intro es' σ' hsteps
-  refine ⟨pwp_progress hP h hsteps, fun v hv => ?_⟩
-  obtain ⟨es'', rfl⟩ : ∃ es'', es' = ofVal v :: es'' := by
-    cases es' with
-    | nil => exact nomatch hv
-    | cons e' es'' => exact ⟨es'', by rw [Option.some.inj hv]⟩
-  refine pwp_invariance_result (ψ := φ v) (E := S) hP (h.trans (bupd_mono (exists_mono fun _ =>
-    exists_intro_trans (fun v => iprop(⌜φ v⌝))
-      (fupd_mono ((sep_mono_right sep_emp.2).trans (sep_mono_right (sep_mono_right ?_))))))) hsteps
-  iintro - - %hφ
-  ipureintro
-  exact hφ
+    Adequate e σ φ where
+  not_stuck := pwp_progress hP h
+  result {v} _ _ hsteps := by
+    refine pwp_invariance_result (ψ := φ v) (E := S) hP (h.trans (bupd_mono (exists_mono fun _ =>
+      exists_intro_trans (fun v => iprop(⌜φ v⌝)) (fupd_mono
+        ((sep_mono_right sep_emp.2).trans (sep_mono_right (sep_mono_right ?_))))))) hsteps
+    iintro - - %hφ
+    ipureintro
+    exact hφ
 
 end Model
 

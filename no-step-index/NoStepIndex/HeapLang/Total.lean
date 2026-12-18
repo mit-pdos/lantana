@@ -16,6 +16,7 @@ open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
+open scoped HeapLangNotation
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -28,44 +29,42 @@ section twp
 variable {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem twp_alloc :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
+    ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗
       twp S d E hl(ref(v(&v))) Φ :=
   wpPre_fold_alloc (fun a => (twp_unfold a).2)
 
 theorem twp_load {q : Qp} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
+    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ v) -∗
       twp S d E hl(!#l) Φ :=
   wpPre_fold_load (fun a => (twp_unfold a).2)
 
 theorem twp_store :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
       twp S d E hl(#l ← v(&v')) Φ :=
   wpPre_fold_store (fun a => (twp_unfold a).2)
 
 theorem twp_free :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       twp S d E hl(free(#l)) Φ :=
   wpPre_fold_free (fun a => (twp_unfold a).2)
 
 theorem twp_xchg :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ v) -∗
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
       twp S d E hl(xchg(#l, v(&v'))) Φ :=
   wpPre_fold_xchg (fun a => (twp_unfold a).2)
 
 theorem twp_faa {i₁ i₂ : Int} :
-    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
-      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+    ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
       twp S d E hl(faa(#l, #i₂)) Φ :=
   wpPre_fold_faa (fun a => (twp_unfold a).2)
 
 theorem twp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗
-      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
+    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ hl_val((&v, #false))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_fail (fun a => (twp_unfold a).2) hne hsafe
 
 theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+    ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
 

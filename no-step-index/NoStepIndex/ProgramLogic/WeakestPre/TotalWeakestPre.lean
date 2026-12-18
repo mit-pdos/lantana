@@ -4,11 +4,12 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # Total correctness
 
-`twp S d E e Φ`, the least fixed point of the step functional `wpPre S d` in the lattice of families
-(`Lattice.lfp`): the weakest precondition for total correctness, proved by Knaster–Tarski induction
-(`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and consequence,
-and is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). Its
-adequacy is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
+The weakest precondition `pwp`, a greatest fixed point, proves safety; `twp` proves termination
+too. `twp S d E e Φ`, the least fixed point of the step functional `wpPre S d` in the lattice of
+families (`Lattice.lfp`): the weakest precondition for total correctness, proved by Knaster–Tarski
+induction (`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and
+consequence, and is a weakest precondition against every call specification at all hypotheses
+(`twp_gwp`). Its adequacy is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
 
 @[expose] public section
 
@@ -124,8 +125,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
       iintro H %E₂ %Ψ %hE HΦ
       iapply (twp_of_toVal_some h).2
       imod fupd_mask_mono hE $$ H with H
-      iapply HΦ
-      iexact H
+      iapply HΦ $$ H
     | none =>
       refine forall_intro fun E₂ => forall_intro fun Ψ => forall_intro fun hE => wand_intro <|
         Entails.trans ?_ (twp_unfold (E₂, e, Ψ)).2
@@ -139,22 +139,18 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
 theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : twp S d E e Φ ⊢ twp S d E e Ψ := by
   iintro Hwp
   iapply twp_strong_mono (NSet.Subset.refl E)
-  isplitl [Hwp]
-  · iexact Hwp
+  iframe Hwp
   iintro %v HΦ
   imodintro
-  iapply h
-  iexact HΦ
+  iapply h $$ HΦ
 
 theorem twp_wand : twp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ twp S d E e Ψ := by
   iintro ⟨Hwp, H⟩
   iapply twp_strong_mono (NSet.Subset.refl E)
-  isplitl [Hwp]
-  · iexact Hwp
+  iframe Hwp
   iintro %v HΦ
   imodintro
-  iapply H
-  iexact HΦ
+  iapply H $$ HΦ
 
 theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
     twp S d E e (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E (ctx e) Φ := by
@@ -171,8 +167,7 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
       obtain rfl := coe_of_toVal_eq_some h
       iintro H %Φ HK
       imod H
-      iapply HK
-      iexact H
+      iapply HK $$ H
     | none =>
       refine forall_intro fun Φ => wand_intro <| Entails.trans ?_ (twp_unfold (E, ctx e, Φ)).2
       refine wpPre_bind ctx (fun _ _ _ => .rfl) h (NSet.Subset.refl E) (fun _ => ?_)

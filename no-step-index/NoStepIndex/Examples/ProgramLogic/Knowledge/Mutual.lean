@@ -145,12 +145,9 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
 
 /-- From the empty heap no thread of `even odd #10` is stuck, and if the main thread returns,
 it returns `true` (`pwp_adequacy_nativeOnly`). -/
-theorem ten_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&even) v(&odd) #(10 : Int))], (default : State)) -·->ₜₚ*
-      (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → v = hl_val(#true)) :=
-  pwp_adequacy_nativeOnly (I := Nat) ten_closed es' σ' hsteps
+theorem ten_safe :
+    Adequate hl(v(&even) v(&odd) #(10 : Int)) default (fun v => v = hl_val(#true)) :=
+  pwp_adequacy_nativeOnly (I := Nat) ten_closed
 
 /-! ## Linked as claims of one family -/
 
@@ -228,12 +225,9 @@ theorem nine_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
 
 /-- From the empty heap no thread of `odd even #9` is stuck, and if the main thread returns, it
 returns `true` (`pwp_adequacy_nativeOnly`). -/
-theorem nine_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&odd) v(&even) #(9 : Int))], (default : State)) -·->ₜₚ*
-      (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → v = hl_val(#true)) :=
-  pwp_adequacy_nativeOnly (I := Nat) nine_closed es' σ' hsteps
+theorem nine_safe :
+    Adequate hl(v(&odd) v(&even) #(9 : Int)) default (fun v => v = hl_val(#true)) :=
+  pwp_adequacy_nativeOnly (I := Nat) nine_closed
 
 end Knowledge.Mutual
 end NoStepIndex

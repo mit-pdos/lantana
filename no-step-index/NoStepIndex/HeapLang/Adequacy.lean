@@ -49,28 +49,22 @@ variable {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u → Type u}
 
 variable {U : Type u → Type u} [InvIn GF U]
 
-/-- Adequacy from the empty heap: a closed weakest precondition with a pure postcondition leaves no
-thread of a reachable configuration stuck, and a value returned by the main thread satisfies `φ`.
--/
+/-- Adequacy from the empty heap: a closed weakest precondition with a pure postcondition `φ` is
+adequate for `φ` from the empty heap. -/
 theorem pwp_adequacy_heap {S : NSet (IName I)}
     {d : Label I (HeapBase M) GF U → IProp I (HeapBase M) GF}
-    (h : ⊢ pwp S d ∅ ⊥ S e fun v => iprop(⌜φ v⌝)) (es' : List Exp) (σ' : State)
-    (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+    (h : ⊢ pwp S d ∅ ⊥ S e fun v => iprop(⌜φ v⌝)) : Adequate e default φ :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapBase M) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
   pwp_adequacy (initial_ownBase hx)
     (bupd_exists_intro_trans d (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)))
-    es' σ' hsteps
 
 /-- Adequacy at the world with native labels only (`nativeOnlyInterp`), over every name and no
 first-order ghost state. -/
 theorem pwp_adequacy_nativeOnly
     (h : ⊢ (pwp NSet.univ (dec nativeOnlyInterp) ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝) :
-      IProp I (HeapBase Unit) (Over NativeOnly RegF)))
-    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
-  pwp_adequacy_heap h es' σ' hsteps
+      IProp I (HeapBase Unit) (Over NativeOnly RegF))) : Adequate e default φ :=
+  pwp_adequacy_heap h
 
 /-- Termination from the empty heap: the thread pool `[e]` is strongly normalizing. -/
 theorem twp_total_heap {S : NSet (IName I)}

@@ -139,10 +139,8 @@ theorem client_closed :
 
 /-- From the empty heap no thread of the client of `incr` is stuck, and if the main thread
 returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
-theorem client_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([client incr], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#4)) :=
-  pwp_adequacy_nativeOnly (I := Nat) client_closed es' σ' hsteps
+theorem client_safe : Adequate (client incr) default (fun v => v = hl_val(#4)) :=
+  pwp_adequacy_nativeOnly (I := Nat) client_closed
 
 end Knowledge.Ambient
 end NoStepIndex

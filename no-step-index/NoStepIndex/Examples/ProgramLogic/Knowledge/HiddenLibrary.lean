@@ -190,11 +190,8 @@ theorem main_closed :
 
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
 returns a natural number (`pwp_adequacy_nativeOnly`). -/
-theorem main_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly (I := Nat) main_closed es' σ' hsteps
+theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
+  pwp_adequacy_nativeOnly (I := Nat) main_closed
 
 end Knowledge.HiddenLibrary
 end NoStepIndex

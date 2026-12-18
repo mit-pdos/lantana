@@ -69,10 +69,10 @@ theorem AtRank.fits_valid [J.PreservesFits b] (hA : A.AtRank b) (hG : FitsAll b 
     rw [licence_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.fits_post G hG c v).wand (hQ.2 v)))⟩
-  exact fits_wpStep hw (NSet.Subset.refl _) hA.fits_stateInterp hA.fits_forkPost ‹_› _
-    (fun a ha => fits_pwp hw (NSet.Subset.refl _) hA.fits_stateInterp hA.fits_forkPost
-      (CallSpec.PreservesFits.union (hJ := hrun)) ha.1 ha.2) _
-    ⟨hA.mask_subset c, hA.fits_post G hG c⟩
+  have hP : ProgramRank I B GF State Val b := ⟨hA.fits_stateInterp, hA.fits_forkPost⟩
+  exact fits_wpStep hw (NSet.Subset.refl _) hP ‹_› _
+    (fun _ ha => fits_pwp hw (NSet.Subset.refl _) hP (CallSpec.PreservesFits.union (hJ := hrun)) ha)
+    _ ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
 theorem AtRank.fits_generated [J.PreservesFits b] (hA : A.AtRank b)
     (hG : A.Generated (below b) J G) : FitsAll b G :=
@@ -99,8 +99,8 @@ variable {lt : C → C → Prop}
 
 theorem AtRank.fits_tvalid (hA : A.AtRank b) (hG : FitsAll b G) :
     FitsAll b (A.tvalid lt (below b) G) := fun c =>
-  fits_pureImp fun _ => fits_twp (hA.fits_wsat G hG) (NSet.Subset.refl _) hA.fits_stateInterp
-    hA.fits_forkPost (hA.mask_subset c) (hA.fits_post G hG c)
+  fits_pureImp fun _ => fits_twp (hA.fits_wsat G hG) (NSet.Subset.refl _)
+    ⟨hA.fits_stateInterp, hA.fits_forkPost⟩ ⟨hA.mask_subset c, hA.fits_post G hG c⟩
 
 theorem AtRank.fits_tgenerated (hA : A.AtRank b) (hG : A.TGenerated lt (below b) G) :
     FitsAll b G :=

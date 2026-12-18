@@ -141,7 +141,7 @@ theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => 
 /-- From the empty heap no thread of the program is ever stuck. -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := Formula.World.domain) (φ := fun _ => True) main_wp es' σ' hsteps).1
+  (pwp_adequacy_heap (S := Formula.World.domain) (φ := fun _ => True) main_wp).not_stuck hsteps
 
 end Modules.RegistrationPair
 end NoStepIndex

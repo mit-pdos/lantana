@@ -134,10 +134,8 @@ theorem main_closed :
 
 /-- From the empty heap no thread of `main incr` is stuck, and if the main thread returns, it
 returns `#2`. -/
-theorem main_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([main incr], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#2) :=
-  pwp_adequacy_heap (φ := fun v => v = hl_val(#2)) main_closed es' σ' hsteps
+theorem main_safe : Adequate (main incr) default (fun v => v = hl_val(#2)) :=
+  pwp_adequacy_heap main_closed
 
 /-! ## The ambient calls run by claims known above -/
 
@@ -205,14 +203,11 @@ theorem twice_above (n : Int) :
 /-- From the empty heap no thread of `twice incr #n` is stuck, and if the main thread returns, it
 returns `#(n + 2)`: the weakest precondition above is against the empty specification from the
 start. -/
-theorem twice_safe (n : Int) (es' : List Exp) (σ' : State)
-    (hsteps : ([hl(v(&(twice incr)) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧
-      ∀ v, es'.head? = some (ofVal v) → v = hl_val(#((n + 2 : Int))) :=
+theorem twice_safe (n : Int) :
+    Adequate hl(v(&(twice incr)) #n) default (fun v => v = hl_val(#((n + 2 : Int)))) :=
   pwp_adequacy_heap (S := (level1 (ambient incr)).domain)
-    (φ := fun v => v = hl_val(#((n + 2 : Int))))
     ((twice_above n).trans (pwp_mono_fupdLe (FUpdLe.refl _ _) (CallSpec.le_refl _)
-      (below_mono (Rank.le_succ _)))) es' σ' hsteps
+      (below_mono (Rank.le_succ _))))
 
 end Formula.Ambient
 end NoStepIndex

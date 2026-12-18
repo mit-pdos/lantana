@@ -263,7 +263,7 @@ theorem main_safe (es' : List Exp) (σ' : State)
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := taskDec (I := Nat) (B := HeapBase Unit) 0)
-    (φ := fun _ => True) (main_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
+    (φ := fun _ => True) (main_pwp (N := fun _ => True) NSet.infinite_univ)).not_stuck hsteps
 
 /-! ## Two threads: one stores tasks for ever, the other runs the cell -/
 
@@ -341,8 +341,8 @@ theorem mainPar_safe (es' : List Exp) (σ' : State)
     (hsteps : ([mainPar], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
-    (d := taskDec (I := Nat) (B := HeapBase Unit) 0)
-    (φ := fun _ => True) (mainPar_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
+    (d := taskDec (I := Nat) (B := HeapBase Unit) 0) (φ := fun _ => True)
+    (mainPar_pwp (N := fun _ => True) NSet.infinite_univ)).not_stuck hsteps
 
 end Knowledge.StoredTask
 end NoStepIndex
