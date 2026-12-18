@@ -100,7 +100,7 @@ TABLE = {
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
     "Examples/Sig": (None, None),
-    "Examples/Lib": (None, None),
+    "Examples": (None, None),
 }
 # R7: the two root files.
 CORE = "NoStepIndex.Core"
@@ -322,8 +322,8 @@ for d, (_, allowed) in TABLE.items():
         bad.append(f"the table lets {d} import {e}, and no module of {d} does")
 
 # R7: the root files import exactly the core, and the core with the examples.
-core = {m for m in package if directory(m) and not directory(m).startswith("Examples/")}
-examples = {m for m in package if directory(m) and directory(m).startswith("Examples/")}
+core = {m for m in package if directory(m) and directory(m).split("/")[0] != "Examples"}
+examples = {m for m in package if directory(m) and directory(m).split("/")[0] == "Examples"}
 for root, want in ((CORE, core), (PACKAGE, {CORE} | examples)):
     got = imports(root)
     if source(root) is None:

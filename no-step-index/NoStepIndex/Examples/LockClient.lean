@@ -7,20 +7,21 @@ public import NoStepIndex.HeapLang.Sig.Standard
 /-! # Two clients of a lock
 
 Both clients are written against the interface of a lock (`HeapLang/Lib/Lock.lean`), at a
-signature `S` with a lock `[L : Lock S]`, and apply its triples by `wp_apply`, at what is known.
+signature `S` with a lock `[L : Lock S]`, and apply its triples by `wp_apply`.
 
-- The lock protects a proposition (`counterClient_wp`): `R := ↑(cellBody c)`, a cell holding `0`
-  or `1`; a forked thread stores `1` under the lock, the main thread reads under the lock.
-- The lock protects a code that mentions what is known (`callbackClient_wp`): a cell holding a
-  callback `f` of which it is known that it runs, `known(runs f)`; a forked thread takes the
-  callback it finds and runs it under the lock (`Sig.known_wp_wand`), the main thread replaces it
-  by another under the lock.
+- The lock protects a proposition (`counterClient_spec`, a triple at every knowledge):
+  `R := ↑(cellBody c)`, a cell holding `0` or `1`; a forked thread stores `1` under the lock, the
+  main thread reads under the lock.
+- The lock protects a code that mentions what is known (`callbackClient_wp`, at what is known,
+  where a known claim runs): a cell holding a callback `f` of which it is known that it runs,
+  `known(runs f)`; a forked thread takes the callback it finds and runs it under the lock
+  (`Sig.known_wp_wand`), the main thread replaces it by another under the lock.
 
 Both are closed at the spin lock (`SpinLock.instLock`), at the standard signature with the tokens
 (`lockSig`), and are adequate from every state.
 
 ## Main statements
-`counterClient_wp`, `counterClient_adequate`, `callbackClient_wp`, `callbackClient_adequate` -/
+`counterClient_spec`, `counterClient_adequate`, `callbackClient_wp`, `callbackClient_adequate` -/
 
 @[expose] public noncomputable section
 
@@ -52,9 +53,11 @@ def counterClient (S : Sig) [L : Lock S] : Exp := hl(
   v(&L.release) lk;
   n)
 
-/-- The client returns `0` or `1`. -/
-theorem counterClient_wp [L : Lock S] :
-    ⊢ WP (counterClient S) {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
+/-- The client returns `0` or `1`, at every knowledge. -/
+theorem counterClient_spec [L : Lock S] :
+    {{ emp }} (counterClient S) {{ v, RET v; ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold counterClient
   wp_alloc c with Hc
   wp_pures
@@ -89,6 +92,7 @@ theorem counterClient_wp [L : Lock S] :
       iframe Hc %hn
     iintro -
     wp_pures
+    iapply HΦ
     ipureintro
     rcases hn with rfl | rfl
     · exact Or.inl rfl
@@ -193,7 +197,7 @@ instance : Lock lockSig := HeapLang.SpinLock.instLock
 /-- The client with the spin lock is safe from every state and returns `0` or `1`. -/
 theorem counterClient_adequate (σ : State) :
     Adequate (counterClient lockSig) σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
-  Sig.wp_adequacy counterClient_wp σ
+  Sig.triple_adequacy counterClient_spec σ
 
 /-- The client with the spin lock is safe from every state. -/
 theorem callbackClient_adequate (σ : State) :

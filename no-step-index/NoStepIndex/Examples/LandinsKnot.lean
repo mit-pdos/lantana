@@ -24,7 +24,7 @@ natural number `n` (the value `arg n`), and the postcondition the code of
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Factorial
+namespace Examples.LandinsKnot
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -130,7 +130,7 @@ theorem main_twp : ⊢ WP main [{ v, ⌜v = hl_val(#120)⌝ }] := by
 theorem main_terminates (σ : State) : Relation.StronglyNormalizing ErasedStep ([main], σ) :=
   Sig.twp_total (main_twp (S := heapSig)) σ
 
-end Examples.Factorial
+end Examples.LandinsKnot
 end NoStepIndex
 
 end
