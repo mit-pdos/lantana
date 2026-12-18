@@ -17,8 +17,6 @@ would be false. -/
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
-theorem ord_of_eq {M : Type _} [UORA M] {a b : M} (h : a = b) : a ≼ₒ b := h ▸ ord_refl a
-
 /-- Upward-closed predicates on the valid elements of `M`. -/
 structure Pred (M : Type _) [UORA M] where
   /-- The predicate itself. -/

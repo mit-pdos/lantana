@@ -11,8 +11,8 @@ without an index (`UpdateV`): an update is a basic update of ownership in any al
 discreteness (`bupd_ownM_updateV`), and a frame-preserving update of Iris-Lean is one
 (`UpdateV.of_update`). `ownOf c a` owns the image of `a` under the component `c`; its laws are
 proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves a
-name free, so the unit updates to a singleton at a fresh name (`GenMap.alloc_updateV`). A singleton
-is not a component (the unit is none), so `ownNamed c γ a` has laws of its own. -/
+name free, so the unit updates to a singleton at a fresh name (`UpdateV.genMap_alloc`). A
+singleton is not a component (the unit is none), so `ownNamed c γ a` has laws of its own. -/
 
 @[expose] public section
 
@@ -204,72 +204,13 @@ end OwnOf
 
 /-! ## Finite maps of names -/
 
-section GenMap
-variable {β : Type _} [CMRA β]
-
-theorem GenMap.singleton_valid_iff {γ : Nat} {a : β} : ✓ (GenMap.singleton γ a) ↔ ✓ a := by
-  constructor
-  · intro h
-    have := h γ
-    rwa [GenMap.singleton_map_in] at this
-  · intro ha k
-    by_cases hk : k = γ
-    · subst hk; rw [GenMap.singleton_map_in]; exact ha
-    · rw [GenMap.singleton_map_none hk]; trivial
-
-instance GenMap.singleton_coreId (γ : Nat) (a : β) [CoreId a] :
-    CoreId (GenMap.singleton γ a) where
-  core_id := by
-    change some _ = some _
-    refine congrArg some (GenMap.ext (funext fun k => ?_))
-    by_cases hk : k = γ
-    · subst hk
-      change core ((GenMap.singleton k a).car k) = (GenMap.singleton k a).car k
-      rw [GenMap.singleton_map_in]
-      exact core_eqv_self (some a)
-    · change core ((GenMap.singleton γ a).car k) = (GenMap.singleton γ a).car k
-      rw [GenMap.singleton_map_none hk]
-      rfl
-
-theorem GenMap.not_singleton_ord_unit (γ : Nat) (a : β) :
-    ¬(GenMap.singleton γ a : GenMap β) ≼ₒ unit := fun h => by
-  have h' := h γ
-  rw [GenMap.singleton_map_in] at h'
-  exact Iris.Option.not_some_ord_none h'
-
-theorem GenMap.alloc_updateV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
-    UpdateV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := by
-  intro z hz
-  have hz' : ✓ z := by rwa [unit_left_id] at hz
+theorem UpdateV.genMap_alloc {β : Type _} [ORA β] {f : GName → β} (hf : ∀ γ, ✓ f γ) :
+    UpdateV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := fun z hz => by
+  rw [unit_left_id] at hz
   obtain ⟨γ, hγ⟩ := z.exists_fresh
-  refine ⟨GenMap.singleton γ (f γ), ⟨γ, rfl⟩, ?_⟩
+  refine ⟨_, ⟨γ, rfl⟩, ?_⟩
   rw [GenMap.op_singleton_comm _ _ hγ]
-  intro k
-  change ✓ (Iris.alter z.car γ (some (f γ)) k)
-  unfold Iris.alter
-  split
-  · exact hf γ
-  · exact hz' k
-
-theorem GenMap.singleton_updateV {γ : Nat} {a a' : β} (h : a ~~> a') :
-    UpdateV (GenMap.singleton γ a) (· = GenMap.singleton γ a') := by
-  intro z hz
-  refine ⟨_, rfl, fun k => ?_⟩
-  have hk := hz k
-  by_cases e : k = γ
-  · subst e
-    have hk' : ✓ ((GenMap.singleton k a).car k • z.car k) := hk
-    rw [GenMap.singleton_map_in] at hk'
-    obtain ⟨_, rfl, hv⟩ := UpdateV.of_update (Update.option a a' h) (z.car k) hk'
-    change ✓ ((GenMap.singleton k a').car k • z.car k)
-    rw [GenMap.singleton_map_in]
-    exact hv
-  · have hk' : ✓ ((GenMap.singleton γ a).car k • z.car k) := hk
-    change ✓ ((GenMap.singleton γ a').car k • z.car k)
-    rw [GenMap.singleton_map_none e] at hk' ⊢
-    exact hk'
-
-end GenMap
+  exact valid_iff_validN.2 fun _ => GenMap.alter_valid _ (hf γ).validN hz.validN
 
 /-! ## Ownership under a name -/
 
@@ -296,13 +237,13 @@ theorem ownNamed_valid : ownNamed c γ a ⊢ ⌜✓ a⌝ :=
 /-- A fresh name for any valid element, which may depend on the name. -/
 theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ γ, ownNamed c γ (f γ) := by
   refine (ownOf_unit (c := c)).2.trans <|
-    (ownOf_updateV (GenMap.alloc_updateV hf)).trans (BIUpdate.mono ?_)
+    (ownOf_updateV (UpdateV.genMap_alloc hf)).trans (BIUpdate.mono ?_)
   refine exists_elim fun _ => pure_elim_left fun ⟨γ, e⟩ => ?_
   subst e
   exact exists_intro_trans γ .rfl
 
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
-  ownOf_updateV_eq (GenMap.singleton_updateV h)
+  ownOf_update (GenMap.singleton_update h)
 
 end OwnNamed
 

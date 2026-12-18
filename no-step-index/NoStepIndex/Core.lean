@@ -1,8 +1,10 @@
 module
 
--- The base, which uses neither foundation: fixed points and coinduction up to a closure, the
--- logic of predicates on a resource algebra and the predicates of a knowledge that move along a
--- polarity, invariants over an abstract registry, the weakest precondition
+-- The base, which uses neither foundation: the additions to Iris-Lean, fixed points and
+-- coinduction up to a closure, the logic of predicates on a resource algebra and the predicates
+-- of a knowledge that move along a polarity, invariants over an abstract registry, the weakest
+-- precondition
+public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Order.Lattice
 public import NoStepIndex.Model.Order.GPaco
 public import NoStepIndex.Model.Logic.Pred
@@ -101,7 +103,7 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The core
 
-The modules of `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in the order of
+The modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in the order of
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
 consistent knowledge (§3); their combination (§4); above it (§5), the formula layer and the
 calls; the libraries on the theory, the stored updates and the heap; and the instance,

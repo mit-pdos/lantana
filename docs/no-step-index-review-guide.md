@@ -33,9 +33,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 80 | 14407 |
+| the core | 81 | 14410 |
 | the examples | 74 | 10673 |
-| marked ★ | 29 | 6034 |
+| marked ★ | 29 | 6037 |
 
 ## How to check
 
@@ -57,27 +57,35 @@ ends with `all checks passed`.
 `Model/` is the logic, the tower, ghost state, invariants, knowledge, where knowledge meets the
 tower, and the formula layer above them, with no notion of a program.
 
-### `Model/Order/` (2 files, 678 lines)
+### `Prelude/` (1 file, 86 lines)
+
+*common.* What the package needs of Iris-Lean's types and Iris-Lean does not have.
+
+| File | Lines | What it is for |
+|---|---|---|
+| `Iris.lean` | 86 | Facts about Iris-Lean's types that Iris-Lean does not have, stated in its namespaces. They are the laws of a singleton of the finite maps of ghost names (`GenMap.singleton_valid_iff`, `GenMap.singleton_update`), the order of an equality, a big separating conjunction split by a filter, and an existential introduced under a basic update. |
+
+### `Model/Order/` (2 files, 663 lines)
 
 *common.* Complete lattices and their fixed points, and parameterized coinduction up to a
 closure, with simulation and the closing theorem.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Lattice.lean` | 296 | Complete lattices, monotone maps and Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`, `Lattice.gfp_coind`). Families of propositions form one under pointwise entailment, which the proof mode reads as entailment, and a family has an image along a map of its index (`Lattice.image_le_iff`). |
-| `GPaco.lean` | 382 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
+| `Lattice.lean` | 280 | Complete lattices, monotone maps and Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`, `Lattice.gfp_coind`). Families of propositions form one under pointwise entailment, which the proof mode reads as entailment, and a family has an image along a map of its index (`Lattice.image_le_iff`). |
+| `GPaco.lean` | 383 | ★ Generalized parameterized coinduction (`Lattice.gpaco`): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure. Its closing theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` asks no compatibility of the closure. |
 
-### `Model/Logic/` (3 files, 709 lines)
+### `Model/Logic/` (3 files, 646 lines)
 
 *common.* The base logic, with no step index, and ownership through a component.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Pred.lean` | 217 | Upward-closed predicates on a unital resource algebra, true only at valid elements, with the connectives, the basic update and ownership (`Pred`, `Pred.ownM`). Later files reason through one characterization per connective (`Pred.sep_holds`). |
-| `BI.lean` | 178 | The predicates form a separation logic with a basic update (`Pred.instBI`), so the proof mode of Iris-Lean applies. It is sound: a valid pure proposition is true, also under a basic update, and false is not valid (`Pred.consistency`). |
-| `Own.lean` | 314 | Components, algebras contained in another through an injection, with ownership through one and under a ghost name (`Component`, `ownOf`, `ownNamed`). The laws of ownership through a component are proved once, for every component. |
+| `Pred.lean` | 215 | Upward-closed predicates on a unital resource algebra, true only at valid elements, with the connectives, the basic update and ownership (`Pred`, `Pred.ownM`). Later files reason through one characterization per connective (`Pred.sep_holds`). |
+| `BI.lean` | 179 | The predicates form a separation logic with a basic update (`Pred.instBI`), so the proof mode of Iris-Lean applies. It is sound: a valid pure proposition is true, also under a basic update, and false is not valid (`Pred.consistency`). |
+| `Own.lean` | 252 | Components, algebras contained in another through an injection, with ownership through one and under a ghost name (`Component`, `ownOf`, `ownNamed`). The laws of ownership through a component are proved once, for every component. |
 
-### `Model/Inv/` (9 files, 1336 lines)
+### `Model/Inv/` (9 files, 1324 lines)
 
 *common.* Invariants over an abstract registry, with no rank. Its model in the core is the tower
 (`Model/InvTower/`); the examples add a flat world (`Examples/Model/Inv/Flat.lean`).
@@ -88,10 +96,10 @@ closure, with simulation and the closing theorem.
 | `Registry.lean` | 57 | The registry interface that invariants are written against: its atoms, the labels a name admits, and ten laws (`Registry`). A label is raw data, read by a decoder that is a parameter of world satisfaction and never of the registry. |
 | `Cell.lean` | 82 | The resource of one invariant name: a one-shot label, a disabled and an enabled token (`Cell`). Its laws are all the registry needs, such as agreement of tags (`Cell.tag_agree`) and the update of a fresh cell to a tag. |
 | `Cells.lean` | 157 | The cells of a registry, one for every name, shared by the flat world and the tower (`Cells`). The enabled tokens of a mask and the unregistered cells of a domain have the laws the registry asks (`Cells.en`, `Cells.pend`). |
-| `WSat.lean` | 267 | World satisfaction over a domain at a decoder: each registered name is closed with its body or open (`wsat`). Opening yields the body with no later (`tag_open`), and only the labels its names admit are read (`wsat_congr_on`). |
+| `WSat.lean` | 261 | World satisfaction over a domain at a decoder: each registered name is closed with its body or open (`wsat`). Opening yields the body with no later (`tag_open`), and only the labels its names admit are read (`wsat_congr_on`). |
 | `FUpd.lean` | 324 | The masked update over a domain at a decoder, with the laws of Iris's fancy update and no except-zero (`fupd`). It extends to a disjoint larger domain and reads the decoder only at labels the domain admits (`fupd_lift`, `fupd_congr_on`). |
 | `Invariants.lean` | 186 | Invariants over a registry: a name of a namespace registered with a label, whose body is what the decoder reads (`inv`). The label may depend on the fresh name, and opening yields the body itself (`inv_alloc_dep`, `inv_acc`). |
-| `Soundness.lean` | 75 | The model half of adequacy, for any registry: a pure proposition under a masked update from the full mask is true (`fupd_soundness_of_holds`). Its premise `Initial` asks that the proposition hold in some world with the registry at its start. |
+| `Soundness.lean` | 69 | The model half of adequacy, for any registry: a pure proposition under a masked update from the full mask is true (`fupd_soundness_of_holds`). Its premise `Initial` asks that the proposition hold in some world with the registry at its start. |
 | `FUpdLe.lean` | 69 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
 
 ### `Model/Tower/` (6 files, 1044 lines)
@@ -133,7 +141,7 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Invariants.lean` | 234 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 65 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
 
-### `Model/Knowledge/` (8 files, 747 lines)
+### `Model/Knowledge/` (8 files, 752 lines)
 
 *knowledge.* Consistent knowledge, with no law of the validity (`docs/two-foundations.md`, "The
 second foundation: consistent knowledge"; `docs/consistent-knowledge.md`, "Order theory"), and
@@ -141,14 +149,14 @@ the predicates of a knowledge that move along a polarity, which use neither foun
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Knowledge.lean` | 148 | ★ Consistent knowledge with no law of the validity: the generated knowledges and their meet, what is known, consistent and introduced by coinduction (`Lattice.known`, `Lattice.known_coind`). Consistent knowledges need not have a consistent upper bound. |
-| `Cut.lean` | 69 | ★ Knowledge at a cut: what is known when knowledge is read below the cut and only what is below it is valid (`Lattice.knownAt`). The consistent knowledges are exactly those known at a cut (`Lattice.consistent_iff_exists_knownAt`). |
-| `Robust.lean` | 124 | Why this knowledge: what is known is the greatest robust knowledge among the generated ones (`Lattice.knownAmong_generated`). No class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). |
+| `Knowledge.lean` | 149 | ★ Consistent knowledge with no law of the validity: the generated knowledges and their meet, what is known, consistent and introduced by coinduction (`Lattice.known`, `Lattice.known_coind`). Consistent knowledges need not have a consistent upper bound. |
+| `Cut.lean` | 70 | ★ Knowledge at a cut: what is known when knowledge is read below the cut and only what is below it is valid (`Lattice.knownAt`). The consistent knowledges are exactly those known at a cut (`Lattice.consistent_iff_exists_knownAt`). |
+| `Robust.lean` | 125 | Why this knowledge: what is known is the greatest robust knowledge among the generated ones (`Lattice.knownAmong_generated`). No class of admissible knowledges closed under the validity and meets knows more (`Lattice.knownAmong_le_known`). |
 | `Strata.lean` | 73 | Knowledge along a well-founded order, each stratum with its own lattice, read exactly at the strata below and robustly at its own (`Lattice.knownStrat`). It is consistent wherever it is admissible (`Lattice.knownStrat_consistent`). |
 | `BIKnowledge.lean` | 59 | ★ Consistent knowledge on families of propositions over the claims, ordered by entailment claim by claim. Its rules in the logic are introduction and coinduction, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`). |
 | `Polarity.lean` | 171 | Polarities, the claims in positive and in negative position, and the predicates of the knowledge that move along one, in any BI (`Polarity`, `Moves`). Each connective has a rule, and a wand flips the polarity on its left (`Moves.wand`). |
-| `Monotone.lean` | 41 | Knowledge for a monotone validity, an ordinary coinductive definition: what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`). At the least closed cut it is the least fixed point (`Lattice.knownAt_lfp`). |
-| `Measure.lean` | 62 | The measured validity, where a claim may use the claims below it in a well-founded order (`Lattice.measured`). A knowledge consistent for it is consistent for the validity, a closing with no step (`Lattice.le_of_le_measured`). |
+| `Monotone.lean` | 42 | Knowledge for a monotone validity, an ordinary coinductive definition: what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`). At the least closed cut it is the least fixed point (`Lattice.knownAt_lfp`). |
+| `Measure.lean` | 63 | The measured validity, where a claim may use the claims below it in a well-founded order (`Lattice.measured`). A knowledge consistent for it is consistent for the validity, a closing with no step (`Lattice.le_of_le_measured`). |
 
 ### `Model/Combined/` (1 file, 104 lines)
 
@@ -286,14 +294,14 @@ core imports none of it.
 | `HeapLang.lean` | 22 | HeapLang in the program logic as one import: the weakest preconditions and the five files above, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It declares nothing. |
 | `Adequacy.lean` | 87 | ★ Adequacy of HeapLang programs from the empty heap, over the heap and any first-order ghost state: safety (`pwp_adequacy_heap`) and termination (`twp_total_heap`). The program parameters fit at the least rank (`heapLangProgramRank`), as rank inference asks. |
 
-### The root (1 file, 112 lines)
+### The root (1 file, 114 lines)
 
 `Core.lean` imports the core, the files above. `NoStepIndex.lean`, beside the directory,
 imports `Core.lean` and the examples.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Core.lean` | 112 | The core as one import: the modules of the model, the program logic and HeapLang, grouped by foundation from the base through stratification, consistent knowledge and their combination to the formula layer and the instance. Its build leaves out the examples. |
+| `Core.lean` | 114 | The core as one import: the modules of the model, the program logic and HeapLang, grouped by foundation from the base through stratification, consistent knowledge and their combination to the formula layer and the instance. Its build leaves out the examples. |
 
 ## 5. The examples
 

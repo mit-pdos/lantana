@@ -38,12 +38,6 @@ theorem fupd_pure_elim {φ : Prop} :
     fupd S d E E iprop(⌜φ⌝) ∗ wsat S d ∗ ownE E ⊢ (iprop(⌜φ⌝) : PROP) :=
   wand_elim_left.trans <| (bupd_mono (sep_elim_right.trans sep_elim_right)).trans (bupd_pure φ)
 
-omit [BUpdPure PROP] in
-/-- The hypothesis of soundness and adequacy, from a decoder fixed in advance. -/
-theorem bupd_exists_intro_trans {α : Sort _} {P : PROP} {Ψ : α → PROP} (a : α) (h : P ⊢ Ψ a) :
-    P ⊢ |==> ∃ a, Ψ a :=
-  (exists_intro_trans a h).trans bupd_intro
-
 section Model
 variable {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
 

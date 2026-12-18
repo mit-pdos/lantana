@@ -115,6 +115,7 @@ body `P`, at the same rank and by definition (`Formula.Code.native_handle`).
 Paths are relative to `NoStepIndex/`. The table of the layers, with the foundation of each
 directory and the directories it imports, is printed by `python3 scripts/check-layers.py`.
 
+- `Prelude/`: facts about Iris-Lean's types that Iris-Lean does not have, in its namespaces.
 - `Model/Order/`: complete lattices and their fixed points; coinduction up to a closure, the
   closing theorem, simulation (`GPaco.lean`).
 - `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership
@@ -747,10 +748,11 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
   theorems.
 - The package builds under the linters of Iris-Lean: the options of `lakefile.toml` are those of
   `../lakefile.toml`.
-- The core declares in `NoStepIndex`, an example in `NoStepIndex.<Directory>.<File>`, and the
-  documents cite an example so (`Knowledge.StoredTask.main_safe`). Two exceptions: as the pattern
-  of a third party's fragment, `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`), and
-  the instances at the naturals, in the namespaces of their classes (`RankLe.nat_zero`,
+- The core declares in `NoStepIndex`, but for `Prelude/`, which declares in the namespaces of
+  Iris-Lean's types; an example declares in `NoStepIndex.<Directory>.<File>`, and the documents
+  cite an example so (`Knowledge.StoredTask.main_safe`). Two exceptions: as the pattern of a third
+  party's fragment, `Formula.Code.and` (`Examples/ProgramLogic/Formula/Link.lean`), and the
+  instances at the naturals, in the namespaces of their classes (`RankLe.nat_zero`,
   `Examples/Model/Ranks/Naturals.lean`).
 - Names follow Iris-Lean's conventions, which are Mathlib's (`docs/naming.md`).
 - A module docstring says what its file declares; a docstring is there only where the name and

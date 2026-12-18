@@ -1,7 +1,7 @@
 module
 
+public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Inv.Registry
-public import Iris.BI.BigOp
 
 /-! # World satisfaction without a later
 
@@ -195,12 +195,6 @@ theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
   ⟨wsat_mono_on fun k c hk ha => (h k c hk ha).1, wsat_mono_on fun k c hk ha => (h k c hk ha).2⟩
 
 end DecAgree
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] in
-theorem bigSepL_filter_split {A : Type _} (Φ : A → PROP) (p : A → Bool) (l : List A) :
-    ([∗list] x ∈ l, Φ x) ⊣⊢
-      ([∗list] x ∈ l.filter p, Φ x) ∗ [∗list] x ∈ l.filter (fun x => !p x), Φ x :=
-  (bigSepL_perm (List.filter_append_perm p l).symm).trans bigSepL_append
 
 theorem wsat_union {S S' : NSet Nm} {d : K → PROP} (hSS' : NSet.Disjoint S S') :
     wsat (NSet.union S S') d ⊣⊢ wsat S d ∗ wsat S' d := by

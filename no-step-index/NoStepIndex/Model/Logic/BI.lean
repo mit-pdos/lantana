@@ -1,5 +1,6 @@
 module
 
+public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Logic.Pred
 
 /-! # `Pred M` is a separation logic
