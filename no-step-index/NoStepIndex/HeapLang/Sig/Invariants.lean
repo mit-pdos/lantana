@@ -24,7 +24,7 @@ the signature, and is stored in another invariant through its code, `Code.inv p 
 is the handles': the body `S.inv N (p.inv ↑N')` opens to `p.handle ↑N'` (`Code.Reads.inv`),
 which is `S.inv N' p` by definition.
 
-A saved proposition of a signature, `S.savedProp G γ P`, is the model's (`savedProp`) at the
+A saved proposition of a signature, `S.savedProp G γ dq P`, is the model's (`savedProp`) at the
 interpretation of the labels at `G` and the rank of the signature; it is allocated for the reading
 of every code (`Sig.savedProp_alloc`), and agrees by the model's rule (`savedProp_agree`). The
 stored update of a code (`Lib/Update.lean`) is introduced and run with the reading of the code at
@@ -78,15 +78,16 @@ theorem inv_acc [h : p.Reads P] (hNE : ↑N ⊆ E := by solve_ndisj) :
 
 /-! ## Saved propositions -/
 
-/-- The saved proposition `P` under the ghost name `γ`, at the knowledge `G`: the name holds a
-formula of the signature's rank that reads as `P` at `G`. -/
-abbrev savedProp (S : Sig) (G : S.Know) (γ : GName) (P : S.iProp) : S.iProp :=
-  NoStepIndex.savedProp (S.level.interp G) S.rank γ P
+/-- The fraction `dq` of the saved proposition `P` under the ghost name `γ`, at the knowledge `G`:
+the name holds a formula of the signature's rank that reads as `P` at `G`. -/
+abbrev savedProp (S : Sig) (G : S.Know) (γ : GName) (dq : DFrac) (P : S.iProp) : S.iProp :=
+  NoStepIndex.savedProp (S.level.interp G) S.rank γ dq P
 
-/-- Allocate a saved proposition: the reading at `G` of a code. -/
-theorem savedProp_alloc (p : S.Code) [h : p.Reads P] :
-    ⊢ |==> ∃ γ, S.savedProp G γ (P G) :=
-  NoStepIndex.savedProp_alloc ⟨p.form, by rw [S.level.interp_self G p.form, p.read G, h.pred_eq]⟩
+/-- Allocate the valid fraction `dq` of a saved proposition: the reading at `G` of a code. -/
+theorem savedProp_alloc (p : S.Code) [h : p.Reads P] (dq : DFrac) (hdq : ✓ dq) :
+    ⊢ |==> ∃ γ, S.savedProp G γ dq (P G) :=
+  NoStepIndex.savedProp_alloc
+    ⟨p.form, by rw [S.level.interp_self G p.form, p.read G, h.pred_eq]⟩ dq hdq
 
 /-! ## Stored updates -/
 

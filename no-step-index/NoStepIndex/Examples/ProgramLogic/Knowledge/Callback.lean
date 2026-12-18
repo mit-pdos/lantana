@@ -241,10 +241,11 @@ theorem fits_package (P : WProp B) (hP : Fits (Rank.succ r) P) (t : Val) :
   hP.sep (((tasks_atRank (Rank.succ r)).fits_known t).intuitionistically)
 
 theorem save_both (l : Loc) (t : Val) (P : WProp B) (hP : Fits (Rank.succ r) P) :
-    ⊢ |==> ∃ γ γ', savedProp (taskInterp r) r γ (body (isTask r) l) ∗
-      savedProp (taskInterp r) (Rank.succ r) γ' (package r P t) := by
-  imod savedProp_alloc (both_routes r l).1 with ⟨%γ, H⟩
-  imod savedProp_alloc (D := taskInterp r) (storable_of_fits (fits_package P hP t)) with ⟨%γ', H'⟩
+    ⊢ |==> ∃ γ γ', savedProp (taskInterp r) r γ .discard (body (isTask r) l) ∗
+      savedProp (taskInterp r) (Rank.succ r) γ' .discard (package r P t) := by
+  imod savedProp_alloc (both_routes r l).1 .discard DFrac.valid_discard with ⟨%γ, H⟩
+  imod savedProp_alloc (D := taskInterp r) (storable_of_fits (fits_package P hP t)) .discard
+    DFrac.valid_discard with ⟨%γ', H'⟩
   imodintro
   iexists γ, γ'
   iframe H H'

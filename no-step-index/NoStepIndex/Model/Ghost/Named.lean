@@ -8,7 +8,11 @@ public import NoStepIndex.Model.Ghost.In
 Ownership under a name, `ownNamed c γ a` (`Model/Logic/Own.lean`), at a rank and in the base:
 `own r γ a` owns `a` under the name `γ` in the component `GNamed F` of the ghost state of rank
 `r`, and `ownBaseNamed γ a` in the component `GenMap A` of the base, where it fits at every
-rank. -/
+rank. Both are ownership under a name in a component, so the laws of `ownNamed` are theirs:
+allocation at a fresh name that satisfies an infinite predicate (`ownNamed_alloc_strong`) or is
+outside a list (`ownNamed_alloc_cofinite`), updates (`ownNamed_update`, `ownNamed_updateP`), and
+big operations (`ownNamed_bigOpM`, `bigSepM_ownNamed`); the ghost-state libraries of `Lib/` apply
+them to `ownBaseNamed`. -/
 
 @[expose] public noncomputable section
 

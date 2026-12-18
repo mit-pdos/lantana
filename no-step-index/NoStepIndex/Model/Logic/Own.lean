@@ -10,9 +10,14 @@ under a name (`docs/two-foundations.md` §2, "Ownership"). Updates are stated fo
 without an index (`UpdateV`): an update is a basic update of ownership in any algebra, with no
 discreteness (`bupd_ownM_updateV`), and a frame-preserving update of Iris-Lean is one
 (`UpdateV.of_update`). `ownOf c a` owns the image of `a` under the component `c`; its laws are
-proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves a
-name free, so the unit updates to a singleton at a fresh name (`UpdateV.genMap_alloc`). A
-singleton is not a component (the unit is none), so `ownNamed c γ a` has laws of its own. -/
+proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves
+infinitely many names free, so the unit updates to a singleton at a fresh name that satisfies any
+infinite predicate (`UpdateV.genMap_alloc`). A singleton is not a component (the unit is none),
+so `ownNamed c γ a` has laws of its own, Iris-Lean's laws of `iOwn`: allocation at a fresh name
+(`ownNamed_alloc_strong`, `ownNamed_alloc_cofinite`, `ownNamed_alloc`), updates
+(`ownNamed_update`, and `ownNamed_updateP` for a discrete algebra), the unit at every name
+(`ownNamed_unit`), and the ownership of a big operation over a finite map, which is that of its
+parts (`ownNamed_bigOpM`, `bigSepM_ownNamed`). -/
 
 @[expose] public section
 
@@ -204,13 +209,34 @@ end OwnOf
 
 /-! ## Finite maps of names -/
 
-theorem UpdateV.genMap_alloc {β : Type _} [ORA β] {f : GName → β} (hf : ∀ γ, ✓ f γ) :
-    UpdateV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := fun z hz => by
+/-- The unit updates to a singleton at a fresh name that satisfies the infinite predicate `P`, of
+an element that may depend on the name. -/
+theorem UpdateV.genMap_alloc {β : Type _} [ORA β] {P : GName → Prop} (hP : PredInfinite P)
+    {f : GName → β} (hf : ∀ γ, P γ → ✓ f γ) :
+    UpdateV (unit : GenMap β) fun m => ∃ γ, P γ ∧ m = GenMap.singleton γ (f γ) := fun z hz => by
   rw [unit_left_id] at hz
-  obtain ⟨γ, hγ⟩ := z.exists_fresh
-  refine ⟨_, ⟨γ, rfl⟩, ?_⟩
+  obtain ⟨γ, hγ, hPγ⟩ := z.exists_fresh_sat hP.exists_ge
+  refine ⟨_, ⟨γ, hPγ, rfl⟩, ?_⟩
   rw [GenMap.op_singleton_comm _ _ hγ]
-  exact valid_iff_validN.2 fun _ => GenMap.alter_valid _ (hf γ).validN hz.validN
+  exact valid_iff_validN.2 fun _ => GenMap.alter_valid _ (hf γ hPγ).validN hz.validN
+
+/-- A singleton of a discrete algebra takes every nondeterministic update of its element. -/
+theorem UpdateV.genMap_singleton {β : Type _} [ORA β] [Discrete β] {γ : GName} {a : β}
+    {P : β → Prop} (h : a ~~>: P) :
+    UpdateV (GenMap.singleton γ a) fun m => ∃ a', P a' ∧ m = GenMap.singleton γ a' := by
+  intro z hz
+  have hγ : ✓ ((GenMap.singleton γ a).car γ • z.car γ) := hz γ
+  rw [GenMap.singleton_map_in] at hγ
+  obtain ⟨a', ha', hv⟩ := UpdateP.discrete.mp h (z.car γ) (by
+    cases e : z.car γ <;> rw [e] at hγ <;> exact hγ)
+  refine ⟨GenMap.singleton γ a', ⟨a', ha', rfl⟩, fun k => ?_⟩
+  change ✓ ((GenMap.singleton γ a').car k • z.car k)
+  by_cases e : k = γ
+  · subst e
+    rw [GenMap.singleton_map_in]
+    cases e' : z.car k <;> rw [e'] at hv <;> exact hv
+  · have hk : ✓ ((GenMap.singleton γ a).car k • z.car k) := hz k
+    rwa [GenMap.singleton_map_none e] at hk ⊢
 
 /-! ## Ownership under a name -/
 
@@ -234,18 +260,73 @@ theorem ownNamed_op : ownNamed c γ (a • a') ⊣⊢ ownNamed c γ a ∗ ownNam
 theorem ownNamed_valid : ownNamed c γ a ⊢ ⌜✓ a⌝ :=
   ownOf_valid.trans (pure_mono GenMap.singleton_valid_iff.1)
 
-/-- A fresh name for any valid element, which may depend on the name. -/
-theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ γ, ownNamed c γ (f γ) := by
+/-- A fresh name that satisfies the infinite predicate `P`, for any element that is valid there,
+which may depend on the name (Iris-Lean's `iOwn_alloc_strong_dep`). -/
+theorem ownNamed_alloc_strong {P : GName → Prop} (hP : PredInfinite P) {f : GName → A}
+    (hf : ∀ γ, P γ → ✓ f γ) : ⊢ |==> ∃ γ, ⌜P γ⌝ ∧ ownNamed c γ (f γ) := by
   refine (ownOf_unit (c := c)).2.trans <|
-    (ownOf_updateV (UpdateV.genMap_alloc hf)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun _ => pure_elim_left fun ⟨γ, e⟩ => ?_
+    (ownOf_updateV (UpdateV.genMap_alloc hP hf)).trans (BIUpdate.mono ?_)
+  refine exists_elim fun _ => pure_elim_left fun ⟨γ, hγ, e⟩ => ?_
   subst e
-  exact exists_intro_trans γ .rfl
+  exact exists_intro_trans γ (and_intro (pure_intro hγ) .rfl)
+
+/-- A fresh name outside the list `G` (Iris-Lean's `iOwn_alloc_cofinite_dep`). -/
+theorem ownNamed_alloc_cofinite (G : List GName) {f : GName → A} (hf : ∀ γ, γ ∉ G → ✓ f γ) :
+    ⊢ |==> ∃ γ, ⌜γ ∉ G⌝ ∧ ownNamed c γ (f γ) :=
+  ownNamed_alloc_strong (PredInfinite.not_mem G) hf
+
+/-- A fresh name for any valid element, which may depend on the name (Iris-Lean's
+`iOwn_alloc_dep`). -/
+theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ γ, ownNamed c γ (f γ) :=
+  (ownNamed_alloc_strong PredInfinite.true fun γ _ => hf γ).trans <|
+    BIUpdate.mono (exists_mono fun _ => and_elim_r)
 
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
   ownOf_update (GenMap.singleton_update h)
 
+/-- Ownership under a name takes every nondeterministic update of a discrete algebra (Iris-Lean's
+`iOwn_updateP`). -/
+theorem ownNamed_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
+    ownNamed c γ a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownNamed c γ a' := by
+  refine (ownOf_updateV (UpdateV.genMap_singleton h)).trans (BIUpdate.mono ?_)
+  refine exists_elim fun _ => pure_elim_left fun ⟨a', ha', e⟩ => ?_
+  subst e
+  exact exists_intro_trans a' (and_intro (pure_intro ha') .rfl)
+
+/-- A unit is owned under every name (Iris-Lean's `iOwn_unit`). -/
+theorem ownNamed_unit {ε : A} [IsUnit ε] : ⊢ |==> ownNamed c γ ε :=
+  (ownOf_unit (c := c)).2.trans (ownOf_update (GenMap.unit_update_singleton γ))
+
 end OwnNamed
+
+/-! ## Big operations under a name -/
+
+section BigOp
+open Iris.Algebra Iris.Std
+variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {c : Component (GenMap A) M}
+  {γ : GName} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
+
+/-- Ownership of a big operation over a finite map, under a name, is the ownership of its parts
+(Iris-Lean's `bigOpM_iOwn_entail`). -/
+theorem ownNamed_bigOpM (g : K → V → A) (m : H V) :
+    ownNamed c γ ([^ op map] k ↦ x ∈ m, g k x) ⊢ [∗map] k ↦ x ∈ m, ownNamed c γ (g k x) := by
+  unfold bigSepM bigOpM
+  induction toList m with
+  | nil => exact (ownOf_mono (GenMap.unit_ord_singleton γ unit)).trans ownOf_unit.1
+  | cons _ _ ih => exact ownNamed_op.1.trans (sep_mono_right ih)
+
+/-- The ownership of the parts of a big operation over a finite map, under a name, gives the
+ownership of the big operation, by a basic update for the empty map (Iris-Lean's
+`bigOpM_iOwn` at a map that is not empty, and `iOwn_unit`). -/
+theorem bigSepM_ownNamed (g : K → V → A) (m : H V) :
+    ([∗map] k ↦ x ∈ m, ownNamed c γ (g k x)) ⊢ |==> ownNamed c γ ([^ op map] k ↦ x ∈ m, g k x) := by
+  unfold bigSepM bigOpM
+  induction toList m with
+  | nil => exact ownNamed_unit (ε := unit)
+  | cons _ _ ih =>
+    exact (sep_mono_right ih).trans <| bupd_frame_left.trans (BIUpdate.mono ownNamed_op.2)
+
+end BigOp
 
 end NoStepIndex
 

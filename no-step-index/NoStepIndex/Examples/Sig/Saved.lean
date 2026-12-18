@@ -37,20 +37,21 @@ variable {S : Sig}
 
 /-- A saved proposition of a proposition. -/
 theorem saved_pointsTo (l : Loc) :
-    ⊢ |==> ∃ γ, S.savedProp S.known γ (l ↦ hl_val(#0)) :=
-  (Sig.savedProp_alloc (S := S) ↑(l ↦ hl_val(#0) : S.iProp) :)
+    ⊢ |==> ∃ γ, S.savedProp S.known γ .discard (l ↦ hl_val(#0)) :=
+  (Sig.savedProp_alloc (S := S) ↑(l ↦ hl_val(#0) : S.iProp) .discard DFrac.valid_discard :)
 
 /-- The claim that `f #()` runs from the full mask. -/
 abbrev runs (f : Val) : S.Claim :=
   Claim.inject (Code.callClaim (L := S.level) ⊤ hl(v(&f) #()) fun _ : Val => Code.pure True)
 
 /-- A saved proposition of what is known about a program. -/
-theorem saved_runs (f : Val) : ⊢ |==> ∃ γ, S.savedProp S.known γ (S.known (runs f)) :=
-  (Sig.savedProp_alloc (S := S) (Code.ofClaim (runs f)) :)
+theorem saved_runs (f : Val) :
+    ⊢ |==> ∃ γ, S.savedProp S.known γ .discard (S.known (runs f)) :=
+  (Sig.savedProp_alloc (S := S) (Code.ofClaim (runs f)) .discard DFrac.valid_discard :)
 
 /-- Two saved propositions under one name agree. -/
-example (γ : GName) (P Q : S.iProp) :
-    S.savedProp S.known γ P ∗ S.savedProp S.known γ Q ⊢ ⌜P = Q⌝ :=
+example (γ : GName) (dq₁ dq₂ : DFrac) (P Q : S.iProp) :
+    S.savedProp S.known γ dq₁ P ∗ S.savedProp S.known γ dq₂ Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
 /-! ## Stored updates -/

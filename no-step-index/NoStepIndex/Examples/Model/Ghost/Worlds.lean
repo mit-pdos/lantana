@@ -71,9 +71,9 @@ example : ∃ i : Name, i % 2 = 0 := by
     (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : TwoProp))
-    with ⟨%γ, #Hs⟩
+    .discard DFrac.valid_discard with ⟨%γ, #Hs⟩
   imod invP_alloc
-    (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
+    (P := savedProp nativeOnlyInterp Rank.zero γ .discard (iprop(⌜1 = 1⌝) : TwoProp))
     infinite_even $$ Hs with #Hinv
   imod invP_acc (NSet.subset_univ even) $$ Hinv with ⟨Hs', Hclose⟩
   ihave %_ := savedProp_agree $$ [$Hs' $Hs]
@@ -106,12 +106,12 @@ example : ∃ i : Name, i % 2 = 0 := by
     (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
-    with ⟨%γ, #Hs⟩
+    .discard DFrac.valid_discard with ⟨%γ, #Hs⟩
   imod savedPred_alloc (D := nativeOnlyInterp)
-    (fun _ => storable_of_fits (fits_pure 0 _)) with ⟨%δ, #Hp⟩
+    (fun _ => storable_of_fits (fits_pure 0 _)) .discard DFrac.valid_discard with ⟨%δ, #Hp⟩
   imod invP_alloc
-    (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
-      savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
+    (P := iprop(savedProp nativeOnlyInterp Rank.zero γ .discard (iprop(⌜1 = 1⌝) : ThreeProp) ∗
+      savedPred nativeOnlyInterp 0 δ .discard fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
     infinite_even $$ [] with #Hinv
   · isplitl []
     · iexact Hs
@@ -183,7 +183,7 @@ example : ∃ i : Name, i % 2 = 0 := by
 /-- The interpretation that reads every label of `BoolU` as the saved proposition `⌜1 = 1⌝` of
 rank `0` under the name `γ`. -/
 def savedInterp (γ : GName) (r : Nat) (_ : LabelAt Unit SumGF BoolU r) : SumProp :=
-  savedProp (WithNative.extend boolInterp) Rank.zero γ iprop(⌜1 = 1⌝)
+  savedProp (WithNative.extend boolInterp) Rank.zero γ .discard iprop(⌜1 = 1⌝)
 
 /-- Allocate a saved proposition, then take the decoder that reads the labels of `BoolU` as it,
 allocate an invariant at such a label in the even names, open and close it, and read off through
@@ -193,7 +193,7 @@ example : ∃ i : Name, i % 2 = 0 := by
     (initial_ownBase trivial) ?_
   iintro _
   imod savedProp_alloc_native (D := WithNative.extend boolInterp)
-    (P := (iprop(⌜1 = 1⌝) : SumProp)) with ⟨%γ, #Hs⟩
+    (P := (iprop(⌜1 = 1⌝) : SumProp)) .discard DFrac.valid_discard with ⟨%γ, #Hs⟩
   imodintro
   iexists dec (WithNative.extend (savedInterp γ))
   imod invAt_alloc (r := 0) (.inr true) infinite_even $$ [] with #Hu

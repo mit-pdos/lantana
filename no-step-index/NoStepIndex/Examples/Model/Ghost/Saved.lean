@@ -7,12 +7,13 @@ public import NoStepIndex.Examples.Model.Ghost.Worlds
 
 The saved propositions of `Model/Ghost/Saved.lean` in the proof mode (`docs/two-foundations.md`
 §2): a saved proposition of rank `2` has rank `3`, found by instance search, and agreement through
-a nested saved proposition gives back the inner one exactly. The discipline of ranks itself, what a
-rank stores and where a receipt is stored, is `Examples/Model/Foundations/Storage.lean`. A saved
-proposition never changes, but a first-order pointer to its name may: the second part builds a
-mutable higher-order ghost variable from Iris-Lean's exclusive authoritative variable of names in
-the base, and shares it through an invariant whose body quantifies over the propositions of rank
-`2`. -/
+a nested saved proposition gives back the inner one exactly, and the whole of a saved proposition
+writes it in place, at its rank. The discipline of ranks itself, what a rank stores and where a
+receipt is stored, is `Examples/Model/Foundations/Storage.lean`. A saved proposition keeps its
+rank, but a first-order pointer to its name may change it: the second part builds a mutable
+higher-order ghost variable, whose rank changes, from Iris-Lean's exclusive authoritative variable
+of names in the base, and shares it through an invariant whose body quantifies over the
+propositions of rank `2`. -/
 
 @[expose] public noncomputable section
 
@@ -31,19 +32,30 @@ variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Ty
 /-- A saved proposition of rank `2` has rank `3`, and one of rank `3` that saves it has rank
 `4`, both by instance search. -/
 example (γ γ' : GName) (P : IProp Nat B GF) :
-    HasRank (savedProp D 3 γ' (savedProp D 2 γ P)) 4 := inferInstance
+    HasRank (savedProp D 3 γ' .discard (savedProp D 2 γ .discard P)) 4 := inferInstance
 
-/-- Two saved propositions of rank `3` at one ghost name agree, and with the inner one the second
+/-- Two fractions of a saved proposition of rank `3` agree, and with the inner one the second
 gives back `P` exactly. -/
-example (γ γ' : GName) (P Q : IProp Nat B GF) :
-    savedProp D 3 γ' (savedProp D 2 γ P) ∗ savedProp D 3 γ' (savedProp D 2 γ Q) ∗
-      savedProp D 2 γ P ⊢ ⌜P = Q⌝ := by
+example (γ γ' : GName) (dq₁ dq₂ : DFrac) (P Q : IProp Nat B GF) :
+    savedProp D 3 γ' dq₁ (savedProp D 2 γ .discard P) ∗
+      savedProp D 3 γ' dq₂ (savedProp D 2 γ .discard Q) ∗ savedProp D 2 γ .discard P ⊢
+        ⌜P = Q⌝ := by
   iintro ⟨H₁, H₂, #H⟩
   ihave %e := savedProp_agree $$ [$H₁ $H₂]
-  have h : savedProp D 2 γ P ⊢ savedProp D 2 γ Q := e ▸ .rfl
+  have h : savedProp D 2 γ .discard P ⊢ savedProp D 2 γ .discard Q := e ▸ .rfl
   iapply savedProp_agree
   iframe H
   iapply h $$ H
+
+/-- The whole of a saved proposition of rank `2` writes it in place, with any proposition that
+can be stored at rank `2`, and splits in two halves that agree on it. -/
+example (γ : GName) (P R : IProp Nat B GF) (h : Storable D 2 R) :
+    savedProp D 2 γ (.own 1) P ⊢
+      |==> (savedProp D 2 γ (.own (1 : Qp).half) R ∗ savedProp D 2 γ (.own (1 : Qp).half) R) := by
+  iintro H
+  imod savedProp_update h $$ H with ⟨H₁, H₂⟩
+  imodintro
+  iframe H₁ H₂
 
 end Nesting
 
@@ -87,18 +99,18 @@ theorem ptr_update (k k' : I × GName) :
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/
 def mutablePropAuth (P : WProp I) {r : I} [HasRank P r] : WProp I :=
-  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp nativeOnlyInterp r γ P)
+  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp nativeOnlyInterp r γ .discard P)
 
 /-- The exclusive fragment of a mutable saved proposition: the pointer holds the name `(r, γ)`,
 and `γ` saves `P` at the rank `r` of `P`. -/
 def mutableProp (P : WProp I) {r : I} [HasRank P r] : WProp I :=
-  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp nativeOnlyInterp r γ P)
+  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp nativeOnlyInterp r γ .discard P)
 
 variable {P Q R : WProp I} {r s t : I}
 
 theorem fits_mutablePropAuth [HasRank P r] : Fits (Rank.succ r) (mutablePropAuth P) :=
   (inferInstance : HasRank iprop(∃ γ, ptrAuth (r, γ) ∗
-    savedProp nativeOnlyInterp r γ P) (Rank.succ r)).fits
+    savedProp nativeOnlyInterp r γ .discard P) (Rank.succ r)).fits
 
 /-- The authority of a mutable saved proposition of rank `r` has rank `Rank.succ r`, so it can be
 kept in an invariant above `r`. -/
@@ -109,7 +121,8 @@ instance hasRank_mutablePropAuth [HasRank P r] [e : RankEq (Rank.succ r) t] :
 theorem mutableProp_alloc [HasRank P r] : ptrNone ⊢ |==> (mutablePropAuth P ∗ mutableProp P) := by
   unfold mutablePropAuth mutableProp
   iintro Hn
-  imod savedProp_alloc_native (D := nativeOnlyInterp) (P := P) with ⟨%γ, #H⟩
+  imod savedProp_alloc_native (D := nativeOnlyInterp) (P := P) .discard DFrac.valid_discard
+    with ⟨%γ, #H⟩
   imod ptr_alloc (r, γ) $$ Hn with ⟨Ha, Hf⟩
   imodintro
   isplitl [Ha]
@@ -133,7 +146,8 @@ theorem mutableProp_update [HasRank P r] [HasRank Q s] [HasRank R t] :
   iintro ⟨⟨%γ, Ha, _⟩, ⟨%γ', Hf, _⟩⟩
   ihave %e := ptr_agree $$ [$Ha $Hf]
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-  imod savedProp_alloc_native (D := nativeOnlyInterp) (P := R) with ⟨%γ'', #H⟩
+  imod savedProp_alloc_native (D := nativeOnlyInterp) (P := R) .discard DFrac.valid_discard
+    with ⟨%γ'', #H⟩
   imod ptr_update (r, γ) (t, γ'') $$ [$Ha $Hf] with ⟨Ha, Hf⟩
   imodintro
   isplitl [Ha]
