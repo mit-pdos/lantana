@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13811 |
+| the core | 82 | 13794 |
 | the examples | 76 | 10371 |
-| marked ★ | 29 | 5910 |
+| marked ★ | 29 | 5900 |
 
 ## How to check
 
@@ -209,14 +209,14 @@ precondition.
 |---|---|---|
 | `WeakestPre.lean` | 179 | Weakest preconditions at the empty hypothesis over the names below a rank fit at it (`fits_pwp`), against a call specification that preserves fitting (`CallSpec.PreservesFits`). Rank inference ranks one by its domain, program parameters and postcondition. |
 
-### `ProgramLogic/Knowledge/` (4 files, 678 lines)
+### `ProgramLogic/Knowledge/` (4 files, 668 lines)
 
 *knowledge.* Claims about stored programs (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement").
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Claims.lean` | 389 | ★ Claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim runs. |
+| `Claims.lean` | 379 | ★ Claims about stored programs (`Claims`), valid at a knowledge when the expression takes one step, the guard, into the weakest precondition relative to it. A consistent knowledge closes its licence (`Claims.Consistent.pwp_close`), so a known claim runs. |
 | `TotalClaims.lean` | 100 | Claims of total correctness: a well-founded order on the claims takes the place of the guard, and a claim runs only the claims below it (`Claims.RunsBelow`). A known claim is a total weakest precondition (`Claims.tknown_total`). |
 | `Positions.lean` | 91 | The rules of a known claim by its position, alone, left of a wand or on both sides of one, through the plain weakest precondition (`Claims.valid_of_plain`). None assumes the bridge back to the known claim, which fails in general. |
 | `Replacement.lean` | 98 | Replacement at a family of claims: a predicate that moves along a polarity goes from what is known to the plain weakest preconditions at what is known and back (`Claims.withdraw`, `Claims.deposit`). Each asks a bridge at the claims of one sign only. |
@@ -229,7 +229,7 @@ replacement (`docs/two-foundations.md`, "Positions and replacement").
 |---|---|---|
 | `AtRank.lean` | 105 | ★ Claims at a rank bound (`Claims.AtRank`): against a call specification that preserves fitting, their validity preserves fitting and what is known fits at the bound (`Claims.AtRank.fits_known`). A claim is thus stored at the rank that it opens. |
 
-### `ProgramLogic/Formula/` (4 files, 826 lines)
+### `ProgramLogic/Formula/` (4 files, 823 lines)
 
 *combined.* The library of the calls, the claims about programs, over the formula layer of
 `Model/Formula/`: its validity is that of the claims of `ProgramLogic/Knowledge/` frozen at a
@@ -240,7 +240,7 @@ knowledge, and a known call runs by the consistency of the call part of what is 
 | `Calls.lean` | 429 | ★ The calls, the library of claims about programs, whose validity freezes the call claims at a knowledge (`callsValidity`), and the weakest precondition of a theory. The call part of what is known is consistent (`Theory.callsClaims_consistent`), so a known call runs. |
 | `CallsAlone.lean` | 100 | The calls alone: their ask signature and theory (`callsTheory`), and the calls as a family of claims (`callsView`), which knows what the theory knows on the call claims (`callsView_known`). So a library over a family of claims runs on the calls of a theory. |
 | `Replacement.lean` | 131 | Replacement at the calls: what is known with each call claim replaced by its plain weakest precondition (`Theory.plainKnown`). A predicate that moves along a polarity is withdrawn to it and deposited back, with a bridge at the call claims of one sign (`Theory.withdraw`). |
-| `Import.lean` | 166 | Importing call claims from a lower level (`Level.promoteCall`): a promoted claim reads as below and runs above. With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
+| `Import.lean` | 163 | Importing call claims from a lower level (`Level.promoteCall`): a promoted claim reads as below and runs above. With the calls installed above at larger masks, a plain weakest precondition below gives the known promoted claim (`Level.Above.import_plain`). |
 
 ## 3. The libraries
 
@@ -255,7 +255,7 @@ the stored masked updates, a library of claims of the formula layer, and the hea
 |---|---|---|
 | `Update.lean` | 155 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
 
-### `Lib/Heap/` (4 files, 510 lines)
+### `Lib/Heap/` (4 files, 506 lines)
 
 *ranks*; `HeapCam.lean`, `Heap.lean` and `HeapPred.lean` use neither foundation. The heap, ghost
 state in the base.
@@ -265,7 +265,7 @@ state in the base.
 | `HeapCam.lean` | 170 | The heap algebra, fractional points-to with an authority over any locations and values (`HeapCam`). A fragment agrees with the authority, and only a whole fragment changes the content (`HeapCam.auth_op_frag_update`). |
 | `Heap.lean` | 118 | The heap interface over any logic with a basic update: the heap interpretation and fractional points-to, with their laws as fields (`HeapG`). Lookup, exclusivity, split and combine are derived (`HeapG.pointsTo_exclusive`). |
 | `HeapPred.lean` | 44 | The heap interface modelled by ownership, in the predicates on any resource algebra with the heap algebra as a component (`HeapG.ofComponent`). The tower and the flat world of the examples take it at their bases. |
-| `HeapTower.lean` | 178 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
+| `HeapTower.lean` | 174 | The heap interface modelled in the tower, for any base with the heap algebra as a component, all at rank zero (`HeapIn`, `instHeapG`). It gives the initial resources of a run (`exists_heap_init`). |
 
 ## 4. HeapLang, and the root of the core
 
