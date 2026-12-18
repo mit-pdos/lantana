@@ -28,18 +28,20 @@
 #       one of them, in the text of the files with comments removed), except in
 #       Model/Knowledge/Monotone.lean, the monotone case, and in le_env_of_monotone of
 #       Model/Knowledge/Robust.lean, where the monotone map is compared with the envelope.
-#   R6  The two foundations are separate.  A module uses *stratification* if it reaches
-#       Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean (or is
-#       that module).  Every directory of the core has a foundation: in a *common* directory no
-#       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
-#       *knowledge* none uses stratification, and in a *combined* directory every module uses
-#       both.  The examples may use both, but for the modules of the *listed* directories, the
-#       two Foundations/ directories, Examples/ProgramLogic/Modules/ and
-#       Examples/ProgramLogic/QueueLibrary/: each has the foundation
-#       listed for it (FOUNDATIONS) and uses exactly that; a module of a listed directory that is
-#       not listed is a violation, and so is a listed module that does not exist.  So a module of
-#       Modules/ listed as common (a contract, a client, a provider) is checked to use neither
-#       foundation: it is proved at an abstract program logic, and sees no rank and no knowledge.
+#   R6  The two foundations are separate in the model.  A module uses *stratification* if it
+#       reaches Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean
+#       (or is that module).  Every directory of Prelude/ and Model/ has a foundation: in a
+#       *common* directory no module uses either, in a directory of *ranks* none uses knowledge,
+#       in a directory of *knowledge* none uses stratification, and in a *combined* directory
+#       every module uses both.  So the order theory of knowledge (Model/Knowledge/) reaches no
+#       rank, the tower, its ghost state and the invariants (Model/Tower/, Model/Ghost/,
+#       Model/Inv/) reach no knowledge, and the two meet in Model/Combined/ and Model/Formula/.
+#       The directories of ProgramLogic/, Lib/ and HeapLang/ and those of the examples have no
+#       foundation: a module there may use either or both.  But each module of
+#       Examples/Model/Foundations/, which shows each foundation alone in the model and then both,
+#       has the foundation listed for it (FOUNDATIONS) and uses exactly that; a module of that
+#       directory that is not listed is a violation, and so is a listed module that does not
+#       exist.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Prelude/, Model/,
 #       ProgramLogic/, Lib/ and HeapLang/, and nothing else; NoStepIndex.lean imports
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
@@ -53,14 +55,15 @@
 #       every definition unfolds for an importer.  No line of a file is over 100 characters.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
-# one), whose row gives the foundation of the directory (R6) and the directories that it imports
-# directly besides itself.  The table is exact: the check fails when a directory imports one that
-# its row does not name, or names one that none of its modules imports.  The table is on direct
-# imports; since it holds of every module, it holds transitively.  The foundation of a directory
-# of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
-# algebra of the heap in Lib/Heap/).  The script prints the table with the number of modules of
-# each directory, then the foundations that the modules of each directory use, then the listed
-# directories.
+# one), whose row gives the foundation of the directory (R6), None for a directory with none, and
+# the directories that it imports directly besides itself.  The table is exact: the check fails
+# when a directory imports one that its row does not name, or names one that none of its modules
+# imports.  The table is on direct imports; since it holds of every module, it holds
+# transitively.  The foundation of a directory of ranks or of knowledge is a bound: such a
+# directory may hold modules that use neither (the predicates that move along a polarity, in
+# Model/Knowledge/).  The script prints the table with the number of modules of each directory,
+# then the foundations that the modules of each directory with a foundation use, then those of
+# the modules of Examples/Model/Foundations/.
 #
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
@@ -81,56 +84,28 @@ TABLE = {
     "Model/Knowledge": ("knowledge", {"Model/Order"}),
     "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "Model/Formula": ("combined", {"Model/Inv", "Model/Knowledge", "Model/Combined"}),
-    "ProgramLogic/WeakestPre": ("ranks", {"Model/Order", "Model/Tower", "Model/Inv"}),
-    "ProgramLogic/Knowledge": ("combined", {"ProgramLogic/WeakestPre", "Model/Order",
-                                            "Model/Knowledge", "Model/Combined"}),
-    "ProgramLogic/Formula": ("combined", {"ProgramLogic/Knowledge", "Model/Formula"}),
-    "Lib": ("combined", {"Model/Formula"}),
-    "Lib/Heap": ("ranks", {"Model/Logic", "Model/Tower", "Model/Ghost"}),
-    "HeapLang": ("ranks", {"Lib/Heap", "ProgramLogic/WeakestPre"}),
+    "ProgramLogic/WeakestPre": (None, {"Model/Order", "Model/Tower", "Model/Inv"}),
+    "ProgramLogic/Knowledge": (None, {"ProgramLogic/WeakestPre", "Model/Order",
+                                      "Model/Knowledge", "Model/Combined"}),
+    "ProgramLogic/Formula": (None, {"ProgramLogic/Knowledge", "Model/Formula"}),
+    "Lib": (None, {"Model/Formula"}),
+    "Lib/Heap": (None, {"Model/Logic", "Model/Tower", "Model/Ghost"}),
+    "HeapLang": (None, {"Lib/Heap", "ProgramLogic/WeakestPre"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
 }
 # R7: the two root files.
 CORE = "NoStepIndex.Core"
 PACKAGE = "NoStepIndex"
-# R6: the two markers, the listed directories of the examples, and the foundation of every module
-# of them (each uses exactly its own).
+# R6: the two markers, the listed directory of the examples, and the foundation of every module
+# of it (each uses exactly its own).
 RANKS = "NoStepIndex.Model.Tower.Rank"
 KNOWLEDGE = "NoStepIndex.Model.Knowledge.Knowledge"
-LISTED = ("NoStepIndex.Examples.Model.Foundations.",
-          "NoStepIndex.Examples.ProgramLogic.Foundations.",
-          "NoStepIndex.Examples.ProgramLogic.Modules.",
-          "NoStepIndex.Examples.ProgramLogic.QueueLibrary.")
+LISTED = "NoStepIndex.Examples.Model.Foundations."
 FOUNDATIONS = {
     "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
     "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
     "NoStepIndex.Examples.Model.Foundations.StoredUpdate": "combined",
-    "NoStepIndex.Examples.ProgramLogic.Foundations.Callback": "knowledge",
-    "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat": "knowledge",
-    "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower": "combined",
-    "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder": "combined",
-    # Libraries verified apart.  The contracts, the registration rule, the facade, the client and
-    # the providers with the bodies of their callbacks import only the contracts and the tactics
-    # of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.  The programs
-    # of the queue library use neither; its lock and its queues use ranks.  The queue by
-    # knowledge, on the formula world, with its registration rule, its links and the pair of
-    # callbacks registered on it, uses both.
-    "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Registration": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Facade": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Application": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Providers": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Mailbox": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs": "common",
-    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Lock": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.QueueLibrary.TaskQueue": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
-    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
-    "NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair": "combined",
 }
 # R5 holds in every file of Model/Knowledge/ but this one, the monotone case, and in every
 # declaration of the others but this one: the envelope is above every monotone map below it.
@@ -396,32 +371,34 @@ for mod in package:
         bad.append(f"R4: {mod} does not reach a language")
 
 
+FOUNDATION = ("common", "ranks", "knowledge", "combined")
+
+
 def uses(mod):
     """The foundations that a module uses: common, ranks, knowledge or combined."""
     reach = closure(mod) | {mod}
-    return ("common", "ranks", "knowledge", "combined")[(RANKS in reach) + 2 * (KNOWLEDGE in reach)]
+    return FOUNDATION[(RANKS in reach) + 2 * (KNOWLEDGE in reach)]
 
 
 ALLOWED = {"common": {"common"}, "ranks": {"common", "ranks"},
            "knowledge": {"common", "knowledge"}, "combined": {"combined"}}
-used = {}
+used, listed = {}, {}
 for mod in package:
     d = directory(mod)
-    if d is None:
-        continue
-    u = uses(mod)
-    used.setdefault(d, {}).setdefault(u, 0)
-    used[d][u] += 1
     if mod.startswith(LISTED):
+        u = uses(mod)
+        listed[u] = listed.get(u, 0) + 1
         want = FOUNDATIONS.get(mod)
         if want is None:
-            bad.append(f"R6: {mod}: a module of a listed directory with no foundation listed")
+            bad.append(f"R6: {mod}: a module of the listed directory with no foundation listed")
         elif u != want:
             bad.append(f"R6: {mod}: uses {u}, and its foundation is {want}")
-        continue
-    want = TABLE[d][0]
-    if want is not None and u not in ALLOWED[want]:
-        bad.append(f"R6: {mod} ({d}, {want}): uses {u}")
+    elif d is not None and TABLE[d][0] is not None:
+        u, want = uses(mod), TABLE[d][0]
+        used.setdefault(d, {})
+        used[d][u] = used[d].get(u, 0) + 1
+        if u not in ALLOWED[want]:
+            bad.append(f"R6: {mod} ({d}, {want}): uses {u}")
 for mod in sorted(set(FOUNDATIONS) - pkg):
     bad.append(f"R6: {mod}: listed with a foundation, and not a module of the package")
 for d, (want, _) in TABLE.items():
@@ -454,20 +431,19 @@ for d, (found, allowed) in TABLE.items():
 print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core, "
       f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
 print(f"the form of a module (R8): checked in the {len(files)} files")
-print("the foundations that the modules of each directory use (R6):")
-for d in TABLE:
-    u = used.get(d, {})
-    print(f"{d + ':':27s} " + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge",
-                                                              "combined") if u.get(k)))
-print("the listed directories, each module with its own foundation (R6):")
-for prefix in LISTED:
-    u = {}
-    for mod in package:
-        if mod.startswith(prefix):
-            u[uses(mod)] = u.get(uses(mod), 0) + 1
-    print(f"{'/'.join(prefix.split('.')[1:-1]) + ':':36s} "
-          + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge", "combined")
-                      if u.get(k)))
+
+
+def counts(u):
+    return ", ".join(f"{u[k]} {k}" for k in FOUNDATION if u.get(k))
+
+
+print("the foundations that the modules of each directory with a foundation use (R6):")
+for d, (want, _) in TABLE.items():
+    if want is not None:
+        print(f"{d + ':':27s} {counts(used.get(d, {}))}")
+LISTED_DIR = "/".join(LISTED.split(".")[1:-1])
+print(f"the modules of {LISTED_DIR}/, each with its own foundation (R6):")
+print(f"{LISTED_DIR + ':':27s} {counts(listed)}")
 for b in bad:
     print("VIOLATION:", b)
 print("layering:", "ok" if not bad else "FAILED")
