@@ -10,8 +10,7 @@ The model of the heap interface `HeapG` in the predicates `Pred M` on any resour
 that has the heap algebra `HeapCam Loc Val` as a component (`HeapG.ofComponent`): the heap
 interpretation owns the authority and a points-to assertion owns a fragment, so every law of the
 interface is a law of the algebra. The tower takes it at its base (`instHeapG`,
-`Lib/Heap/HeapTower.lean`), and the flat world of the examples at the left factor of its world
-(`Examples/ProgramLogic/Foundations/CallbackFlat.lean`). -/
+`Lib/Heap/HeapTower.lean`). -/
 
 @[expose] public noncomputable section
 

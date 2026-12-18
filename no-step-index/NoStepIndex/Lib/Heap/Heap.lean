@@ -7,11 +7,11 @@ public import Iris.Algebra.Frac
 /-! # The heap interface of the program logic
 
 The points-to assertion and the interpretation of the physical heap (`HeapG`), as an interface
-over any separation logic with a basic update: like the registry (`Model/Inv/Registry.lean`), it
-is ghost state behind an interface, which the program logic of a language uses and the tower
-models (`Lib/Heap/HeapTower.lean`). A heap is a function from locations to optional values. The
-points-to assertion is fractional; only the whole one, at the fraction `1`, writes the location
-and is obtained by allocation. The derived laws: lookup, exclusivity, split and combine. -/
+over any separation logic with a basic update: ghost state behind an interface, which the program
+logic of a language uses and the tower models (`Lib/Heap/HeapTower.lean`). A heap is a function
+from locations to optional values. The points-to assertion is fractional; only the whole one, at
+the fraction `1`, writes the location and is obtained by allocation. The derived laws: lookup,
+exclusivity, split and combine. -/
 
 @[expose] public section
 

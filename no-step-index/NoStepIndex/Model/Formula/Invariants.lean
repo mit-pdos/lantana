@@ -1,23 +1,22 @@
 module
 
 public import NoStepIndex.Model.Formula.Code
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Invariants of formulas, and the fragment of their handles
 
 A formula `x` of the rank `r` is a label of the rank `r`, and its invariant in a namespace `N`, a
-set of names, is `invAt N r x` (`Model/InvTower/Invariants.lean`). The domain of a level of the
-rank `r` is under the bound `.rank (Rank.succ r)`, which contains the rank `r`, so the rules of
-the tower apply there with instance search for the rank and `N ⊆ E` on the mask. The decoder of a
-level reads that label as the reading of `x` at the knowledge, so at every level of the rank `r`
-the invariant of a formula (`Level.inv_acc`, `Level.inv_alloc`), and the handle of a code
-(`Code.handle`), are opened and allocated at every knowledge with the reading, or the meaning, as
-body. A native leaf is the native label of the family, so the handle of a native code is `invP` at
-the same rank (`Code.native_handle`). The fragment `handles` puts the handles into the syntax
-(`handlesAlgebra`, `Handles`): its algebra observes the formula of the child and ignores its
-meaning, so the code of a handle (`Code.inv`) does not depend on the knowledge and moves along
-every polarity. For clients: no theorem of the core rests on it. See `docs/two-foundations.md`
-§5. -/
+set of names, is `invAt N r x` (`Model/Inv/Invariants.lean`). The bound of a level of the rank
+`r`, `.rank (Rank.succ r)`, contains the rank `r`, so the rules of `invAt` apply under it, with
+instance search for the rank and `N ⊆ E` on the mask. The decoder of a level reads that label as
+the reading of `x` at the knowledge, so at every level of the rank `r` the invariant of a formula
+(`Level.inv_acc`, `Level.inv_alloc`), and the handle of a code (`Code.handle`), are opened and
+allocated at every knowledge with the reading, or the meaning, as body. A native leaf is the
+native label of the family, so the handle of a native code is `invP` at the same rank
+(`Code.native_handle`). The fragment `handles` puts the handles into the syntax (`handlesAlgebra`,
+`Handles`): its algebra observes the formula of the child and ignores its meaning, so the code of
+a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. For
+clients: no theorem of the core rests on it. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -43,16 +42,16 @@ variable (L : Level S A B GF r)
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
 theorem Level.inv_acc (x : Fm) (G : Know) (hNE : N ⊆ E) :
-    invAt N r x ⊢ fupd L.domain (L.dec G) E (E \ N)
-      iprop(L.eval G x ∗ (L.eval G x -∗ fupd L.domain (L.dec G) (E \ N) E emp)) :=
+    invAt N r x ⊢ fupd L.bound (L.dec G) E (E \ N)
+      iprop(L.eval G x ∗ (L.eval G x -∗ fupd L.bound (L.dec G) (E \ N) E emp)) :=
   L.interp_self G x ▸ invAt_acc x hNE
 
 theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
-    (invAt N r x -∗ L.eval G x) ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
+    (invAt N r x -∗ L.eval G x) ⊢ fupd L.bound (L.dec G) E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc_self x hN
 
 theorem Level.inv_alloc (x : Fm) (G : Know) (hN : PredInfinite (· ∈ N)) :
-    L.eval G x ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
+    L.eval G x ⊢ fupd L.bound (L.dec G) E E (invAt N r x) :=
   L.interp_self G x ▸ invAt_alloc x hN
 
 end Level
@@ -68,16 +67,16 @@ abbrev handle (N : NSet Name) : IProp I B GF := invAt N r p.form
 /-- Open the invariant of a code at every knowledge `G`: the body is the meaning of the code at `G`.
 -/
 theorem handle_acc (G : Know) (hNE : N ⊆ E) :
-    p.handle N ⊢ fupd L.domain (L.dec G) E (E \ N)
-      iprop(p.pred G ∗ (p.pred G -∗ fupd L.domain (L.dec G) (E \ N) E emp)) :=
+    p.handle N ⊢ fupd L.bound (L.dec G) E (E \ N)
+      iprop(p.pred G ∗ (p.pred G -∗ fupd L.bound (L.dec G) (E \ N) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hNE
 
 theorem handle_alloc (G : Know) (hN : PredInfinite (· ∈ N)) :
-    p.pred G ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
+    p.pred G ⊢ fupd L.bound (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc p.form G hN
 
 theorem handle_alloc_self (G : Know) (hN : PredInfinite (· ∈ N)) :
-    (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
+    (p.handle N -∗ p.pred G) ⊢ fupd L.bound (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc_self p.form G hN
 
 /-- The handle of the native code of `P` is the invariant with body `P`, at the same rank. -/
