@@ -135,6 +135,9 @@ public import NoStepIndex.Examples.LandinsKnot
 public import NoStepIndex.Examples.TwoLocks
 public import NoStepIndex.Examples.CounterClient
 public import NoStepIndex.Examples.ParClient
+public import NoStepIndex.Examples.Twice
+public import NoStepIndex.Examples.EvenOdd
+public import NoStepIndex.Examples.Reentrant
 
 /-! # NoStepIndex
 
