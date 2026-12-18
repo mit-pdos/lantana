@@ -8,8 +8,11 @@ Worked proofs in the proof mode, generic over the logic, the registry, the domai
 and the heap interface: no model is needed (`docs/two-foundations.md` §2). A sequential program
 under `pwp` and `twp`; a loop that runs for ever, which satisfies every postcondition under the
 partial `pwp` by coinduction and has no total `twp` at all; a countdown by induction; a cell
-shared with a forked thread through an invariant; and an invariant whose label names its own name
-(`inv_alloc_dep`), which stores an update that runs while the invariant is open. -/
+shared with a forked thread, which runs at the full mask, through an invariant; and an invariant
+whose label names its own cell (`inv_alloc_dep`), which stores an update that runs while the
+invariant is open. Over a registry the invariant rules ask that the cells that can hold the label
+are cells of the domain, and that the namespace is in the mask; the tower gives them under a
+bound, where the first is found by instance search (`Model/InvTower/Invariants.lean`). -/
 
 @[expose] public section
 
@@ -21,9 +24,9 @@ open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
 
 /-! ## 1. A sequential program -/
 
@@ -127,14 +130,16 @@ theorem countdown_twp (n : Nat) (l : Loc) :
 
 /-! ## 4. A cell shared with a forked thread, through an invariant
 
-Each thread opens the invariant of the cell around its atomic access. -/
+Each thread opens the invariant of the cell around its atomic access; the forked thread runs at
+the full mask `NSet.univ`, which contains every namespace. -/
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
 
-theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
-    (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
-    (hfresh : ∀ l, PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k (c l)) :
+theorem par_pwp {N : NSet Nm} {c : Loc → K} (hS : ∀ l k, admits (PROP := PROP) k (c l) → k ∈ S)
+    (hNE : N ⊆ E) (hc : ∀ l, d (c l) ⊣⊢ iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝))
+    (hfresh : ∀ l, PredInfinite fun k =>
+      k ∈ S ∧ name (PROP := PROP) k ∈ N ∧ admits (PROP := PROP) k (c l)) :
     ⊢ pwp S d ∅ ⊥ E par (fun v => iprop(⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝)) := by
   unfold par
   hl_bind
@@ -148,8 +153,8 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
     ipureintro; exact Or.inl rfl
   hl_bind
   iapply gwp_fork
-  · -- The forked thread, at the mask `S`: open, store `1`, close.
-    imod inv_acc hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
+  · -- The forked thread, at the full mask: open, store `1`, close.
+    imod inv_acc (hS l) (NSet.subset_univ N) $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
     iapply gwp_store $$ Hl
     iintro Hl
@@ -162,7 +167,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
     itrivial
   · -- The main thread: open, load, close with the value read.
     hl_pures
-    imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
+    imod inv_acc (hS l) hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
     iapply gwp_load $$ Hl
     iintro Hl
@@ -176,16 +181,20 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : N ⊆ S) (hNE : N ⊆ E)
     · exact Or.inl rfl
     · exact Or.inr rfl
 
-/-! ## 5. An invariant whose label names its own name
+/-! ## 5. An invariant whose label names its own cell
 
-The label reads as an update stored at the mask `E ∖ {k}`: it may open every invariant of `E`
-but its own (`inv_alloc_dep`, `tag_acc`). -/
+The label of the fresh cell `k` reads as an update stored at the mask `E ∖ {name k}`: it may open
+every invariant of `E` but those of the name of `k`, its own among them (`inv_alloc_dep`,
+`tag_acc`). -/
 
 omit [HeapG PROP Loc (Option Val)] in
-theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : N ⊆ S) (hNE : N ⊆ E)
-    (hc : ∀ k, d (c k) ⊣⊢ iprop(□ (P -∗ fupd S d (E \ {k}) (E \ {k}) Q)))
-    (hfresh : PredInfinite fun k => k ∈ S ∧ k ∈ N ∧ admits (PROP := PROP) k (c k)) :
-    □ (∀ k, P -∗ fupd S d (E \ {k}) (E \ {k}) Q) ∗ P ⊢
+theorem stored_update_run {N : NSet Nm} {c : Ce → K} {P Q : PROP}
+    (hS : ∀ k, admits (PROP := PROP) k (c k) → k ∈ S) (hNE : N ⊆ E)
+    (hc : ∀ k, d (c k) ⊣⊢
+      iprop(□ (P -∗ fupd S d (E \ {name (PROP := PROP) k}) (E \ {name (PROP := PROP) k}) Q)))
+    (hfresh : PredInfinite fun k =>
+      k ∈ S ∧ name (PROP := PROP) k ∈ N ∧ admits (PROP := PROP) k (c k)) :
+    □ (∀ k, P -∗ fupd S d (E \ {name (PROP := PROP) k}) (E \ {name (PROP := PROP) k}) Q) ∗ P ⊢
       fupd S d E E Q := by
   iintro ⟨#Hupd, HP⟩
   imod inv_alloc_dep c hfresh $$ [] with ⟨%k, %hk, #Ht⟩
@@ -194,7 +203,8 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : N ⊆
     imodintro
     iintro HP
     iapply Hupd $$ HP
-  imod tag_acc (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
+  ihave %ha := tag_admits $$ Ht
+  imod tag_acc (hS k ha) (hNE _ hk) $$ Ht with ⟨Hd, Hclose⟩
   icases (hc k).1 $$ Hd with #Hd
   imod Hd $$ HP with HQ
   imod Hclose $$ [Hd]
