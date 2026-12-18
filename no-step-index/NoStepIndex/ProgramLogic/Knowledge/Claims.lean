@@ -120,6 +120,11 @@ def Consistent (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : 
 
 variable {A} {S : NSet Nm} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
 
+theorem valid_eq :
+    A.valid S J G c = wpStep S (A.dec G) J (pwpConf S (A.dec G) (A.relative J G) ⊥)
+      (A.mask c, A.expr c, A.post G c) :=
+  rfl
+
 theorem valid_pwp :
     A.valid S J G c ⊢ pwp S (A.dec G) (A.relative J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
   (wpStep_mono_callSpec CallSpec.le_union_right _).trans (wpStep_gwp_fold (r := ⊥) (g := ⊥) _)
