@@ -33,12 +33,6 @@ open HeapLangNotation
 open Ordinals
 open Foundations.Callback (exchange skip demo)
 
-/-- From the empty heap, no thread of a reachable configuration of `demo` is stuck: a statement
-that mentions no syntax, knowledge or world. -/
-def Safe : Prop :=
-  ∀ (es' : List Exp) (σ' : State),
-    ([demo], (default : State)) -·->ₜₚ* (es', σ') → ∀ e' ∈ es', NotStuck (e', σ')
-
 section Level
 variable {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : Type} [UCMRA B]
   [HeapIn Loc (Option Val) B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
@@ -170,10 +164,10 @@ theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : 
     (full : M) (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M}
     [FragmentIn (calls M Exp Val) A] [Calls (Expr := Exp) T masks ∅]
     (hfull : masks.read full = L.domain) :
-    Safe := fun es' σ' hsteps => by
+    Adequate demo default fun _ => True := by
   have h := demo_closed L full T hfull
   rw [T.wp_eq_pwp_domain hfull] at h
-  exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h).not_stuck hsteps
+  exact pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h
 
 end Formula.Client
 end NoStepIndex

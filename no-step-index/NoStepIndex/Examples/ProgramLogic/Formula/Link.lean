@@ -169,7 +169,7 @@ abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅
 
 section Client
 open HeapLangNotation
-open Foundations.Callback (exchange)
+open Foundations.Callback (exchange demo)
 
 /-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
 of a task about it. -/
@@ -182,11 +182,11 @@ theorem exchange_known (l : Loc) :
   Client.exchange_known World.level World.full World.theory rfl l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
-example : Client.Safe :=
+example : Adequate demo default fun _ => True :=
   Client.exchange_safe World.level World.full World.theory rfl
 
 /-- The client at this world is safe from the empty heap. -/
-theorem exchange_safe : Client.Safe :=
+theorem exchange_safe : Adequate demo default fun _ => True :=
   Client.exchange_safe level (MaskAt.full 0) theory rfl
 
 end Client

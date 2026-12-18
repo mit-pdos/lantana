@@ -255,12 +255,9 @@ theorem main_pwp (hN : PredInfinite N) :
 
 /-- From the empty heap, no thread of `main` gets stuck (`pwp_adequacy_heap`, with the cell at
 the rank `0`). -/
-theorem main_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0})))
-    (d := taskDec 0)
-    (φ := fun _ => True) (main_pwp (N := fun _ => True) PredInfinite.true)).not_stuck hsteps
+theorem main_safe : Adequate main default fun _ => True :=
+  pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0}))) (d := taskDec 0)
+    (φ := fun _ => True) (main_pwp (N := fun _ => True) PredInfinite.true)
 
 /-! ## Two threads: one stores tasks for ever, the other runs the cell -/
 
@@ -334,12 +331,9 @@ theorem mainPar_pwp (hN : PredInfinite N) :
 
 /-- From the empty heap, however the storer and the reader interleave, no thread gets stuck
 (`pwp_adequacy_heap`, with the cell at the rank `0`). -/
-theorem mainPar_safe (es' : List Exp) (σ' : State)
-    (hsteps : ([mainPar], (default : State)) -·->ₜₚ* (es', σ')) :
-    ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0})))
-    (d := taskDec 0) (φ := fun _ => True)
-    (mainPar_pwp (N := fun _ => True) PredInfinite.true)).not_stuck hsteps
+theorem mainPar_safe : Adequate mainPar default fun _ => True :=
+  pwp_adequacy_heap (S := below (Rank.succ (0 : Ordinal.{0}))) (d := taskDec 0)
+    (φ := fun _ => True) (mainPar_pwp (N := fun _ => True) PredInfinite.true)
 
 end Knowledge.StoredTask
 end NoStepIndex
