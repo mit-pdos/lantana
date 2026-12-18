@@ -569,10 +569,7 @@ theorem factSpec_impl (n : Nat) (E : NSet Name) (e : Exp) (Q : Val → iProp B G
     rw [show (hl_val(#1) : Val) = hl_val(#((factorial 0 : Nat))) from rfl]
     iexact HQ
   | succ k =>
-    have htest : decide (((k + 1 : Nat) : Int) = 0) = false := decide_eq_false (by omega)
     have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
-    hlJ_pure
-    isimp only [htest]
     repeat hlJ_pure
     isimp only [hdec]
     hlJ_bind
