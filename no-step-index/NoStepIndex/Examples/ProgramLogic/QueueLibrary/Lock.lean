@@ -40,8 +40,6 @@ def lockBody (l : Loc) (P : IProp I B GF) : IProp I B GF :=
 
 /-! ## Accessors -/
 
-section Accessor
-
 /-- An accessor of the lock over the cell `l` protecting `P`, over the domain `S` at the decoder
 `d`, with the names `E'` and the handle `R`: at every mask that contains `E'`, `R` opens
 `lockBody l P`, unfolded, and the body closes it. -/
@@ -52,84 +50,6 @@ structure Access (S : NSet (IName I)) (d : Label I B GF U → IProp I B GF) (E' 
     iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) ∗
       ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) -∗ fupd S d (NSet.diff E E') E emp))
 
-/-- The coinduction hypothesis of `acquire` on the cell `l`: its call at the mask `E`, with the
-handle `R` of the lock. -/
-abbrev acquireHyp (E : NSet (IName I)) (R : IProp I B GF) (l : Loc) (P : IProp I B GF) :
-    Cfg I B GF → IProp I B GF := fun a =>
-  iprop(⌜a = (E, hl(v(&acquire) #l), fun v => iprop(⌜v = hl_val(#())⌝ ∗ P))⌝ ∗ R)
-
-namespace Access
-
-variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {l : Loc}
-  {R : IProp I B GF} [Persistent R]
-
-/-- One round of `acquire`: exchange `#true` into the lock; with `#true` out, call `acquire` again
-by the hypothesis, after the step of the `if`; with `#false` out, `P` is taken. -/
-theorem acquireHyp_pwp (h : Access S d E' l P R) (hE : NSet.Subset E' E) (a : Cfg I B GF) :
-    acquireHyp E R l P a ⊢ pwpConf S d ∅ (acquireHyp E R l P) a := by
-  iintro ⟨%ha, #HR⟩
-  subst ha
-  hl_rec
-  hl_bind
-  imod h.acc hE $$ HR with ⟨(Hl | ⟨Hl, HP⟩), Hclose⟩
-  · iapply gwp_xchg $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl]
-    · ileft; iexact Hl
-    imodintro
-    iapply pwp_pure_reshape_coind trivial
-    isplitr
-    · ipureintro; rfl
-    · iexact HR
-  · iapply gwp_xchg $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl]
-    · ileft; iexact Hl
-    imodintro
-    hl_pures
-    hl_value
-    isplitr
-    · ipureintro; rfl
-    · iexact HP
-
-/-- `acquire` spins until the lock is free and then returns `#()` with `P` (parameterized
-coinduction, at its call). -/
-theorem acquire_spec (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
-    R ⊢ pwp S d ∅ ⊥ E hl(v(&acquire) #l) (fun v => iprop(⌜v = hl_val(#())⌝ ∗ P)) := by
-  iintro #HR
-  iapply pwp_pcoind (h.acquireHyp_pwp hE)
-  isplitr
-  · ipureintro; rfl
-  · iexact HR
-
-theorem release_spec (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
-    R ⊢ P -∗ pwp S d ∅ ⊥ E hl(v(&release) #l) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
-  iintro #HR HP
-  hl_rec
-  imod h.acc hE $$ HR with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
-  · iapply gwp_store $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl HP]
-    · iright
-      isplitl [Hl]
-      · iexact Hl
-      · iexact HP
-    imodintro
-    ipureintro; rfl
-  · iapply gwp_store $$ Hl
-    iintro Hl
-    imod Hclose $$ [Hl HP]
-    · iright
-      isplitl [Hl]
-      · iexact Hl
-      · iexact HP
-    imodintro
-    ipureintro; rfl
-
-end Access
-
-end Accessor
-
 /-! ## The rules for clients -/
 
 section Client
@@ -139,31 +59,49 @@ variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {l : Lo
   {Φ : Val → IProp I B GF}
 
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
-from the handle `R`, the call returns `#()` with `P`. -/
+from the handle `R`, the call returns `#()` with `P`. While the lock is taken, the call spins,
+by the coinduction of the weakest precondition (`gwp_cofix_map`). -/
 theorem gwp_acquire (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
     iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J r g E hl(v(&acquire) #l) Φ := by
-  refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    (gwp_of_pwp_bot.trans gwp_of_empty)
-  iintro ⟨#HR, H⟩
-  iapply pwp_wand
-  isplitl []
-  · iapply h.acquire_spec hE $$ HR
-  · iintro %v ⟨%hv, HP⟩
-    subst hv
-    iapply H $$ HP
+  refine gwp_cofix_map (α := Unit) (P := fun _ => iprop(R ∗ (P -∗ Φ hl_val(#()))))
+    (E := fun _ => E) (e := fun _ => hl(v(&acquire) #l)) (Φ := fun _ => Φ)
+    (fun g' _ hg _ => ?_) ()
+  change iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J r g' E hl(v(&acquire) #l) Φ
+  iintro ⟨#HR, HΦ⟩
+  hl_rec
+  hl_bind
+  imod h.acc hE $$ HR with ⟨(Hl | ⟨Hl, HP⟩), Hclose⟩
+  · iapply gwp_xchg $$ Hl
+    iintro Hl
+    imod Hclose $$ [Hl]
+    · ileft; iexact Hl
+    imodintro
+    hl_pure_step
+    iapply gwp_base
+    iapply hg ()
+    iframe HR HΦ
+  · iapply gwp_xchg $$ Hl
+    iintro Hl
+    imod Hclose $$ [Hl]
+    · ileft; iexact Hl
+    imodintro
+    hl_pures
+    hl_value
+    iapply HΦ $$ HP
 
 /-- The rule of `release` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access S d E' l P R) (hE : NSet.Subset E' E) :
     iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J r g E hl(v(&release) #l) Φ := by
-  refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    (gwp_of_pwp_bot.trans gwp_of_empty)
   iintro ⟨#HR, HP, HΦ⟩
-  iapply pwp_wand
-  isplitl [HP]
-  · iapply h.release_spec hE $$ HR HP
-  · iintro %v %hv
-    subst hv
+  hl_rec
+  imod h.acc hE $$ HR with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
+  all_goals
+    iapply gwp_store $$ Hl
+    iintro Hl
+    imod Hclose $$ [Hl HP]
+    · iright; iframe
+    imodintro
     iexact HΦ
 
 end Client
