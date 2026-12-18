@@ -11,8 +11,9 @@ content of the queue:
 
     content T c   :=  ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t
 
-`gwp_put` and `gwp_take` hold against every call specification, at every mask that contains the
-names of the lock, and at all hypotheses. Safety only (partial `pwp`). -/
+`gwp_put` and `gwp_take` hold under the bound of the accessor, against every call specification,
+at every mask that contains the namespace of the lock, and at all hypotheses. Safety only (partial
+`pwp`). -/
 
 @[expose] public noncomputable section
 
@@ -44,21 +45,21 @@ abbrev takePost (T : Val → IProp I B GF) (v : Val) : IProp I B GF :=
 
 section Ops
 
-variable {S E E' : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
-  {J : CallSpec (IProp I B GF) (IName I) Exp Val} {R : IProp I B GF} [Persistent R]
-  {T : Val → IProp I B GF} {l c : Loc} {r g : Conf (IProp I B GF) (IName I) Exp Val → IProp I B GF}
+variable {β : Bound I} {E N : NSet Name} {d : Label I B GF U → IProp I B GF}
+  {J : CallSpec (IProp I B GF) Name Exp Val} {R : IProp I B GF} [Persistent R]
+  {T : Val → IProp I B GF} {l c : Loc} {r g : Conf (IProp I B GF) Name Exp Val → IProp I B GF}
   {Φ : Val → IProp I B GF}
 
 /-- `put` from an accessor of the lock: acquire, push the element `t` with `T t` onto the list in
 the cell, release. -/
-theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) {t : Val} :
+theorem gwp_put (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) {t : Val} :
     iprop(R ∗ T t ∗ Φ hl_val(#())) ⊢
-      gwp S d J r g E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ := by
+      gwp (below β) d J r g E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ := by
   iintro ⟨#HR, Ht, HΦ⟩
   hl_rec
   hl_pures
   iapply gwp_seq
-  iapply gwp_acquire h hE
+  iapply gwp_acquire h hNE
   iframe HR
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
@@ -70,7 +71,7 @@ theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) {t : 
   iapply gwp_store $$ Hc
   iintro Hc
   hl_pures
-  iapply gwp_release h hE
+  iapply gwp_release h hNE
   iframe HR HΦ
   iexists t :: ts
   rw [listVal_cons]
@@ -78,14 +79,14 @@ theorem gwp_put (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) {t : 
 
 /-- `take` from an accessor of the lock: acquire, pop the first element with its `T` if there is
 one, release. -/
-theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
+theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
     iprop(R ∗ ∀ v, takePost T v -∗ Φ v) ⊢
-      gwp S d J r g E hl(v(&take) v(&hl_val((#l, #c)))) Φ := by
+      gwp (below β) d J r g E hl(v(&take) v(&hl_val((#l, #c)))) Φ := by
   iintro ⟨#HR, HΦ⟩
   hl_rec
   hl_pures
   iapply gwp_seq
-  iapply gwp_acquire h hE
+  iapply gwp_acquire h hNE
   iframe HR
   iintro ⟨%ts, Hc, Hts⟩
   hl_pures
@@ -96,7 +97,7 @@ theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
   · rw [listVal_nil]
     hl_pures
     iapply gwp_seq
-    iapply gwp_release h hE
+    iapply gwp_release h hNE
     iframe HR
     isplitl [Hc Hts]
     · iexists []
@@ -115,7 +116,7 @@ theorem gwp_take (h : Lock.Access S d E' l (content T c) R) (hE : E' ⊆ E) :
     iintro Hc
     hl_pures
     iapply gwp_seq
-    iapply gwp_release h hE
+    iapply gwp_release h hNE
     iframe HR
     isplitl [Hc Hts]
     · iexists ts

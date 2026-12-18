@@ -10,8 +10,10 @@ public import NoStepIndex.Examples.Model.Ranks.Omega
 The tower at the ranks `Ordinals.Ordinal.{0}` (in `Type 1`) over the HeapLang heap (in `Type`):
 the ranks and the base live in different universes (`docs/two-foundations.md` §2). The cell `l`
 holds `n` next to the handle of an invariant of the finite rank `n`; the ranks are unbounded, so
-one manual instance ranks the body at `ω` (`hasRank_counterBody`). `counter` is verified at the
-rank `Rank.succ ω` (`counter_spec`) and closed from the empty heap (`counter_safe`). -/
+one manual instance ranks the body at `ω` (`hasRank_counterBody`), and one says that a bound that
+contains `ω` contains every finite rank (`rankIn_ofNat`). `counter` is verified under every bound
+that contains the rank `ω` of its invariant, at the full mask (`counter_spec`), and closed from the
+empty heap under the top (`counter_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -55,42 +57,46 @@ been allocated. -/
 abbrev counterBody (N : NSet Name) (l : Loc) : WProp GF :=
   iprop(∃ n : Nat, l ↦# (n : Int) ∗ mark N n)
 
-/-- The one manual instance: the counter body has the limit rank `ω`
+/-- The manual rank of the body: the counter body has the limit rank `ω`
 (`Ranks.Omega.hasRank_exists`). -/
 instance hasRank_counterBody (N : NSet Name) (l : Loc) :
     HasRank (counterBody (GF := GF) N l) ω :=
   Ranks.Omega.hasRank_exists
 
+/-- A bound that contains the rank `ω` contains every finite rank. -/
+instance rankIn_ofNat {β : Bound Ordinal.{0}} [RankIn ω β] (n : Nat) : RankIn (ofNat n) β :=
+  RankIn.of_le (Std.le_of_lt (ofNat_lt_omega n))
+
 variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → WProp GF} [ReadsNative D]
+  {β : Bound Ordinal.{0}}
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
 
-theorem mark_alloc {N : NSet Name} (hN : PredInfinite (· ∈ N)) (n : Nat)
-    {E : NSet (IName Ordinal.{0})} :
-    ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark N n) := by
+/-- The mark of `n` is allocated under every bound that contains its rank `n`. -/
+theorem mark_alloc {N : NSet Name} (hN : PredInfinite (· ∈ N)) (n : Nat) [RankIn (ofNat n) β]
+    {E : NSet Name} :
+    ⊢ fupd (below β) (dec D) E E (mark N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
   exact invP_alloc hN
-    (nspace_subset_below (Ranks.Omega.ofNat_lt_succ_omega n))
 
-/-- The counter, at the rank `Rank.succ ω`: the invariant of rank `ω` is opened around the
-store and the load, and the store allocates an invariant of rank `1`. -/
-theorem counter_spec {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
+/-- The counter, under every bound that contains `ω`: the invariant of rank `ω` is opened around
+the store and the load, and the store allocates an invariant of rank `1`. -/
+theorem counter_spec [RankIn ω β] {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
     (hN' : PredInfinite (· ∈ N')) :
-    ⊢ (pwp (below (Rank.succ ω)) (dec D) ∅ ⊥ (below (Rank.succ ω)) counter
+    ⊢ (pwp (below β) (dec D) ∅ ⊥ NSet.univ counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
-  have hNb : nspace ω N ⊆ below (Rank.succ ω) := nspace_subset_below (Rank.lt_succ ω)
   unfold counter
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
   imod mark_alloc hN' 0 with #Hm0
-  imod invP_alloc (P := counterBody N' l) hN hNb $$ [Hl] with #Hinv
+  imod invP_alloc (P := counterBody N' l) hN $$ [Hl] with #Hinv
   · iexists 0
     iframe Hl Hm0
   hl_bind
-  imod invP_acc hNb hNb $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
+  imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
   imod mark_alloc hN' 1 with #Hm1
@@ -99,7 +105,7 @@ theorem counter_spec {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
     iframe Hl Hm1
   imodintro
   hl_pures
-  imod invP_acc hNb hNb $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
+  imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -114,10 +120,10 @@ end Spec
 /-! ## The closed world -/
 
 /-- From the empty heap no thread of `counter` is stuck, and if the main thread returns, it
-returns a natural number (`pwp_adequacy_heap` over the names below `Rank.succ ω`). -/
+returns a natural number (`pwp_adequacy_heap` under the top). -/
 theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (GF := Over NativeOnly RegF)
-    (counter_spec (D := nativeOnlyInterp) NSet.predInfinite_univ NSet.predInfinite_univ)
+    (counter_spec (β := ⊤) (D := nativeOnlyInterp) NSet.predInfinite_univ NSet.predInfinite_univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex

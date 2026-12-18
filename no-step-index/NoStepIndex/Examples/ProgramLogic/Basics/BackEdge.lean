@@ -6,9 +6,8 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 Coinduction of the weakest precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`), generic over
 the language, the logic, the registry and the call specification. A loop `ctx e₀` reaches its head
-again when
-`e₀`, which is not a value, returns with no step of the context between (`hspec`), as on a
-machine whose return lands on the head of the loop. The head is closed by the hypothesis of the
+again when `e₀`, which is not a value, returns with no step of the context between (`hspec`), as
+on a machine whose return lands on the head of the loop. The head is closed by the hypothesis of the
 coinduction, which the continuation of `gwp_bind` cannot use and that of `gwp_bind_guarded` can,
 since `e₀` takes a step before it returns.
 
@@ -24,10 +23,10 @@ open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
+  [Registry PROP Ce Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {E : NSet Nm}
+variable {S : NSet Ce} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {E : NSet Nm}
   {Φ : Val → PROP}
 
 /-- The loop satisfies every postcondition: its head is the candidate of the coinduction

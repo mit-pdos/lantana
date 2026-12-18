@@ -7,12 +7,14 @@ public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.LockedQueue
 The task queue of `Examples/ProgramLogic/QueueLibrary/Programs.lean`, on the lock of
 `Examples/ProgramLogic/QueueLibrary/Lock.lean`, at a decoder `d` and a task predicate
 `T`: an element is a task `(f, a)` with `T f a`, and the handle of the queue is `invAt N r x` at a
-label `x` that `d` reads as the lock invariant over the content (`Layout`), so a task can own the
-handle of its own queue. A task is put with its predicate (`Layout.putAt`); given that every task
-runs, a task is run (`Layout.runAt`), the worker runs the queue for ever (`Layout.worker_spec`),
-and `init` creates a queue (`init_spec`). A client chooses the decoder and the tasks at a knowledge
-(`Examples/ProgramLogic/Modules/Queue.lean`, `docs/two-foundations.md` §5). Safety only (partial
-`pwp`). -/
+label `x` of rank `r` that `d` reads as the lock invariant over the content (`Layout`), so a task
+can own the handle of its own queue. The specifications hold under every bound `β` that contains
+the rank `r` (`RankIn r β`, found by instance search). A task is put with its predicate, at every
+mask that contains the namespace `N` (`Layout.putAt`); given that every task runs at the full mask,
+a task is run (`Layout.runAt`) and the worker runs the queue for ever (`Layout.worker_spec`), at
+the full mask, and `init` creates a queue and forks its worker, at every mask (`init_spec`). A
+client chooses the decoder and the tasks at a knowledge (`Examples/ProgramLogic/Modules/Queue.lean`,
+`docs/two-foundations.md` §5). Safety only (partial `pwp`). -/
 
 @[expose] public section
 
@@ -28,10 +30,10 @@ universe u
 
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-  {S : NSet (IName I)} {r : I} {x : LabelAt B GF U r} {N : NSet Name} {l c : Loc}
+  {β : Bound I} {r : I} {x : LabelAt B GF U r} {E N : NSet Name} {l c : Loc}
   {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
-  {J : CallSpec (IProp I B GF) (IName I) Exp Val}
-  {X Y : Conf (IProp I B GF) (IName I) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
+  {J : CallSpec (IProp I B GF) Name Exp Val}
+  {X Y : Conf (IProp I B GF) Name Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-! ## Tasks -/
 
@@ -48,29 +50,30 @@ structure Layout (d : Label I B GF U → IProp I B GF) (T : Val → Val → IPro
 
 namespace Layout
 
-variable (h : Layout d T r x l c)
+variable (h : Layout d T r x l c) [RankIn r β]
 include h
 
-theorem putAt (hNS : nspace r N ⊆ S) {f a : Val} :
+/-- Putting a task, at every mask that contains the namespace of the queue. -/
+theorem putAt (hNE : N ⊆ E) {f a : Val} :
     iprop(invAt N r x ∗ T f a ∗ Φ hl_val(#())) ⊢
-      gwp S d J X Y S hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
+      gwp (below β) d J X Y E hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
-  iapply LockedQueue.gwp_put (Lock.Access.of_invAt h.read hNS) hNS
+  iapply LockedQueue.gwp_put (Lock.Access.of_invAt h.read) hNE
   iframe Hq HΦ
   iexists f, a
   iframe Ht
   ipureintro; rfl
 
-/-- Running a task, against a call specification at which every task runs: the lock is released
-before the task runs. -/
-theorem runAt (hNS : nspace r N ⊆ S)
-    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
-    invAt N r x ⊢
-      pwp S d J ⊥ S hl(v(&runTask) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
+/-- Running a task, at the full mask, against a call specification at which every task runs
+there: the lock is released before the task runs. -/
+theorem runAt
+    (hrun : ∀ f a, T f a ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+    invAt N r x ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&runTask) v(&hl_val((#l, #c))))
+      (fun _ => iprop(True)) := by
   iintro #Hq
   hl_rec
   hl_bind
-  iapply LockedQueue.gwp_take (Lock.Access.of_invAt h.read hNS) hNS
+  iapply LockedQueue.gwp_take (Lock.Access.of_invAt h.read) (NSet.subset_univ N)
   iframe Hq
   iintro %v (%hv | ⟨%t, %hv, ⟨%f, %a, %ht, Hwp⟩⟩)
   · subst hv
@@ -81,22 +84,24 @@ theorem runAt (hNS : nspace r N ⊆ S)
     hl_pures
     iapply hrun $$ Hwp
 
-/-- The worker runs the tasks of the queue for ever, by the coinduction of the weakest
-precondition (`gwp_cofix_map`), independent of how the tasks run. -/
-theorem worker_spec (hNS : nspace r N ⊆ S)
-    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+/-- The worker runs the tasks of the queue for ever, at the full mask, where a forked thread
+runs, by the coinduction of the weakest precondition (`gwp_cofix_map`), independent of how the
+tasks run. -/
+theorem worker_spec
+    (hrun : ∀ f a, T f a ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
-      pwp S d J ⊥ S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
-  refine gwp_cofix_map (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
+      pwp (below β) d J ⊥ NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
+  refine gwp_cofix_map (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => NSet.univ)
     (e := fun _ => hl(v(&worker) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g _ hg _ => ?_) ()
-  change invAt N r x ⊢ pwp S d J g S hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
+  change invAt N r x ⊢
+    pwp (below β) d J g NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
   hl_bind
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
-  · iapply h.runAt hNS hrun $$ Hq
+  · iapply h.runAt hrun $$ Hq
   iintro %v -
   hl_pure_step
   iapply pwp_pure_reshape_coind trivial
@@ -109,13 +114,14 @@ end Layout
 
 variable {mk : Loc → Loc → LabelAt B GF U r}
 
-/-- `init`, for a layout of every pair of cells at a decoder at which every task runs: the label of
-the invariant `mk l c` depends on the cells. -/
-theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
-    (hNS : nspace r N ⊆ S) (hN : PredInfinite (· ∈ N))
-    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+/-- `init`, for a layout of every pair of cells at a decoder at which every task runs, at every
+mask: the invariant is allocated at the mask of the caller, and the worker is forked at the full
+mask. The label of the invariant `mk l c` depends on the cells. -/
+theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β]
+    (hN : PredInfinite (· ∈ N))
+    (hrun : ∀ f a, T f a ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
-      pwp S d J ⊥ S hl(v(&init) #()) Φ := by
+      pwp (below β) d J ⊥ E hl(v(&init) #()) Φ := by
   iintro H
   hl_rec
   hl_pures
@@ -126,7 +132,7 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod Lock.lockInvAt_alloc (E := S) (layouts l c).read hN hNS $$ [Hl Hc] with #Hq
+  imod Lock.lockInvAt_alloc (layouts l c).read hN $$ [Hl Hc] with #Hq
   · iframe Hl
     iexists []
     rw [Programs.listVal_nil]
@@ -134,7 +140,7 @@ theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c)
     iempintro
   iapply pwp_fork_hyp_reshape $$ []
   · iright
-    iapply (layouts l c).worker_spec hNS hrun $$ Hq
+    iapply (layouts l c).worker_spec hrun $$ Hq
   hl_pures
   hl_value
   iapply H $$ Hq
