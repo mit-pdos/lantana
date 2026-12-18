@@ -274,7 +274,8 @@ rank depends on a bound variable, for a proposition defined by `def` (an instanc
 for an invariant at a label and a saved proposition, whose rank is an argument (`invAt N r x`,
 `savedProp D r γ P`), for a mask not built as above (a local `MaskBelow`), and for a decoder that
 fits below `b` only at some knowledges (a local `DecBelow`). The tests are
-`Examples/Model/Ranks/RankInference.lean` and `Examples/ProgramLogic/Basics/Nested.lean`.
+`Examples/Model/Ranks/RankInference.lean`, `Examples/Model/Inv/Tower.lean` and
+`Examples/ProgramLogic/Basics/Nested.lean`.
 
 ### What it cannot do
 

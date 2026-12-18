@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13850 |
-| the examples | 76 | 10599 |
+| the examples | 77 | 10624 |
 | marked ★ | 29 | 5936 |
 
 ## How to check
@@ -299,35 +299,36 @@ Each file tests one mechanism; a closed program ends in a theorem of safety, ter
 result. `Examples/Model/` reaches no language. The two directories `Foundations/` use each
 foundation alone, then both.
 
-### `Examples/Model/Ranks/` (3 files, 379 lines)
+### `Examples/Model/Ranks/` (3 files, 374 lines)
 
 The naturals as ranks, the limit rank ω of the ordinals, and rank inference in `example`s.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Naturals.lean` | 42 | The natural numbers as ranks, for the examples that need no limit rank, with rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`). Its instances keep the namespaces of their classes. |
+| `Naturals.lean` | 37 | The natural numbers as ranks, for the examples that need no limit rank, with rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`). Its instances keep the namespaces of their classes. |
 | `Omega.lean` | 37 | The limit rank ω of the ordinals: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), which instance search cannot find. |
 | `RankInference.lean` | 300 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
-### `Examples/Model/Ghost/` (4 files, 609 lines)
+### `Examples/Model/Ghost/` (4 files, 614 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 222 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
+| `Worlds.lean` | 227 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
 | `BaseNames.lean` | 107 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
 | `Saved.lean` | 183 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mprop_update`). |
 | `OneShot.lean` | 97 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
 
-### `Examples/Model/Inv/` (2 files, 181 lines)
+### `Examples/Model/Inv/` (3 files, 347 lines)
 
-Invariants over any registry, in the proof mode, and the registry on a flat world.
+Invariants over any registry and in the tower, in the proof mode, and the registry on a flat world.
 
 | File | Lines | What it is for |
 |---|---|---|
 | `Opening.lean` | 54 | Invariants over any registry in the proof mode: one opened, its body used and closed again, and two nested ones, the inner handle kept in the outer body and opened while the outer one is open. |
+| `Tower.lean` | 166 | Invariants of the tower in the proof mode, with the ranks found by instance search: nested ones, also across ω, and a masked update stored in an invariant and run below a higher rank. |
 | `Flat.lean` | 127 | The registry on a flat world, a base beside the cells over labels of a type given beforehand, with no rank (`Inv.Flat.instRegistry`). Its masked updates are sound, but no decoder reads every proposition of its own world. |
 
 ### `Examples/Model/Limits/` (4 files, 307 lines)
@@ -373,7 +374,7 @@ claims beside them, and a limit of rewriting.
 | `ThirdParty.lean` | 216 | A third party's library of claims, that a formula holds, written once for every theory where it is installed (`Formula.ThirdParty.Holds`). At a world beside the stored updates, the claims of the two libraries nest both ways. |
 | `NoRewriteUnderHandle.lean` | 103 | A limit: two formulas that read alike at every knowledge have distinct registry tags (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). So a child under a handle is not rewritten by its meaning, and allocating a handle owes the meaning of its child. |
 
-### `Examples/ProgramLogic/Basics/` (6 files, 1017 lines)
+### `Examples/ProgramLogic/Basics/` (6 files, 876 lines)
 
 The weakest precondition on small programs, HeapLang's and one rule over any language, ranks
 on programs, a call specification of a higher-order operation, and a library linked with a client
@@ -382,7 +383,7 @@ that does not see it.
 | File | Lines | What it is for |
 |---|---|---|
 | `HeapLangBasic.lean` | 219 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
-| `Nested.lean` | 228 | Ranks on programs: nested invariants ranked by instance search, also across ω, and a weakest precondition stored in an invariant and used below a higher rank. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
+| `Nested.lean` | 87 | Ranks on programs: a weakest precondition stored in an invariant and used below a higher rank, over any language. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
 | `OrdinalHeap.lean` | 131 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
 | `BackEdge.lean` | 57 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`Basics.BackEdge.loop_pwp`). The conditional lemma shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
 | `HigherOrder.lean` | 183 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Basics.HigherOrder.client_safe`). |

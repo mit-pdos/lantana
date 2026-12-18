@@ -12,6 +12,7 @@ public import NoStepIndex.Examples.Model.Limits.FloorHandle
 -- Invariants: opening, using and closing, one and two nested, over any registry; the registry on
 -- a flat world
 public import NoStepIndex.Examples.Model.Inv.Opening
+public import NoStepIndex.Examples.Model.Inv.Tower
 public import NoStepIndex.Examples.Model.Inv.Flat
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of

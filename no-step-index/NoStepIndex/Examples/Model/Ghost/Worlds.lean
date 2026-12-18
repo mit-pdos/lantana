@@ -25,6 +25,11 @@ open Iris Iris.BI Iris.ProofMode ORA Pred
 
 universe u v
 
+/-- The even names, a namespace with a name outside every finite list. -/
+theorem infinite_even : PredInfinite fun i : Nat => i % 2 = 0 := fun l => by
+  obtain ⟨i, -, hi⟩ := PredInfinite.true (l.map (· / 2))
+  exact ⟨2 * i, by omega, fun h => hi (List.mem_map.2 ⟨2 * i, h, by omega⟩)⟩
+
 /-! ## The world of invariants -/
 
 /-- The world over the ghost state of invariants alone is a base and, at every rank, a cell of
@@ -63,7 +68,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
     with ⟨%γ, #Hs⟩
   imod invP_alloc (N := fun i => i % 2 = 0)
     (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp))
-    Ranks.Naturals.infinite_even (nspace_subset_below (by decide)) $$ [] with #Hinv
+    infinite_even (nspace_subset_below (by decide)) $$ [] with #Hinv
   · iexact Hs
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
@@ -170,7 +175,7 @@ example : ∃ k : IName Nat, k.1 = 0 := by
   refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolInterp)) (b := ()) trivial
     ?_
   iintro _
-  imod invAt_alloc (N := fun i => i % 2 = 0) (r := 0) (.inr true) Ranks.Naturals.infinite_even
+  imod invAt_alloc (N := fun i => i % 2 = 0) (r := 0) (.inr true) infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
   imod invP_alloc (N := fun _ => True) (P := (iprop(⌜1 = 1⌝) : SumProp))

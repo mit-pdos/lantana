@@ -148,7 +148,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    (`Knowledge.StoredTask.cellInv`), and so does a label `a` of `U'` in `WithNative U'`, as
    `invAt N r (.inr a)`. `imod invP_acc … with ⟨HP, Hclose⟩`
    opens an invariant, and the masked update is in the proof mode (`Model/Inv/FUpd.lean`).
-   `Examples/ProgramLogic/Basics/Nested.lean`; over any registry,
+   `Examples/Model/Inv/Tower.lean`; over any registry,
    `Examples/Model/Inv/Opening.lean`. At a label that depends on the fresh name (`inv_alloc_dep`,
    `invAt_alloc_dep`) the body may store an update at the mask without that name
    (`Basics.HeapLangBasic.stored_update_run`). Pure facts under masked updates combine by cases
