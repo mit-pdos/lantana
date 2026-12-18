@@ -15,7 +15,7 @@ given only at the closing; opening takes the enabled tokens of the namespace, so
 is `E \ N`, and yields the body itself, with no later (`docs/two-foundations.md` §2), at every
 interpretation and every family of labels. `invP N P` is the invariant at the native label of `P`
 (rank inferred), for a family with native labels, opened and allocated with `P` itself under an
-interpretation that reads them. `Examples/Model/Inv/Opening.lean` shows the use in the proof mode.
+interpretation that reads them. `Examples/Model/Inv/Tower.lean` shows the use in the proof mode.
 
 ## Main statements
 `invAt_alloc`, `invAt_alloc_self`, `invAt_alloc_dep`, `invAt_alloc_open`,
