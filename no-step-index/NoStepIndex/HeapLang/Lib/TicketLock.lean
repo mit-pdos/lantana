@@ -135,25 +135,6 @@ theorem locked_exclusive (γ : GName) : locked (S := S) γ ∗ locked γ ⊢ Fal
 
 end Predicates
 
-/-! ## To move to the interface
-
-Iris-Lean's `iOwn_alloc` for the ownership under a name in the base: `Model/Ghost/Named.lean`
-has the allocation only at `ownNamed c γ`, at a family of elements (`ownNamed_alloc`), whose
-component `c` the proof mode does not find from the goal. -/
-
-section ToMove
-
-universe u v w
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (GenMap A) B]
-
-/-- A valid element is owned at a fresh name, in the base. -/
-private theorem ownBaseNamed_alloc {a : A} (ha : ✓ a) :
-    ⊢ |==> ∃ γ, (ownBaseNamed γ a : IProp I B GF) :=
-  ownNamed_alloc fun _ => ha
-
-end ToMove
-
 section Specs
 
 variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}

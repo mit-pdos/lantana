@@ -261,7 +261,7 @@ private theorem ccounter_valid {γ : GName} {c : Nat} {q : Qp} {n : Nat} :
 
 /-- The authority and the whole fraction at `0`, at a fresh name. -/
 private theorem ccounter_alloc : ⊢ |==> ∃ γ, ccounterAuth (S := S) γ 0 ∗ ccounter γ 1 0 :=
-  (ownNamed_alloc fun _ => FracAuth.valid trivial).trans
+  (ownBaseNamed_alloc (FracAuth.valid trivial)).trans
     (BIUpdate.mono (exists_mono fun _ => ownNamed_op.1))
 
 /-- Making a counter with contributions gives its whole fraction, which has contributed `0`. -/
