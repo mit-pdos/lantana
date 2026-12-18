@@ -140,7 +140,6 @@ theorem landinsKnot_total_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v
     (a : α) :
     [{ True }] hl(v(&landinsKnot) v(&F) v(&(arg a))) @ S.known ; ⊤
     [{ v, RET v; P a v S.known }] := by
-  wp_start
   -- The total claims of the tied function, from the invariant of its cell.
   have hknown : ∀ (l : Loc) (a : α), inv landinN (knotTotalInv arg μ Q l) ⊢
       known(WP hl(v(&(hl_val(λ x, v(&F) (!#l) x))) v(&(arg a))) [{ v, Q a v }] at μ a) := by
@@ -164,6 +163,7 @@ theorem landinsKnot_total_spec (Q : α → Val → S.Code) [hQ : ∀ a v, (Q a v
       · iexact HΨ
     · iintro %v Hv
       iexact Hv
+  wp_start
   iintro %Φ - HΦ
   wp_bind (v(&landinsKnot) _)
   wp_rec

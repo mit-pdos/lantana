@@ -41,7 +41,7 @@ open scoped Sig
 section Forms
 variable {S : Sig} (G : S.Know) (J : CallSpec S.Base S.GF Exp Val)
   (r g : Conf S.Base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp)
-  (P Q : S.iProp) (N : Namespace) (p : S.Code) (l : Loc)
+  (P Q : S.iProp) (N : Namespace) (p : S.Code) (l : Loc) (n : Nat)
 
 -- The masked update, at what is known and at a knowledge.
 /--
@@ -137,6 +137,11 @@ info: known(WP e [{ v, l ↦ v }] at 3) : S.iProp
 -/
 #guard_msgs in
 #check (known(WP e [{ v, l ↦ v }] at 3) : S.iProp)
+/--
+info: known(WP e [{ v, l ↦ v }] at n + 1) : S.iProp
+-/
+#guard_msgs in
+#check (known(WP e [{ v, l ↦ v }] at n + 1) : S.iProp)
 /--
 info: known(|={E,∅}=> l ↦ hl_val(#0)) : S.iProp
 -/
