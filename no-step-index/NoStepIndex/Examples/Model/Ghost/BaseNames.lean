@@ -4,7 +4,6 @@ public import Iris.Algebra.Excl
 public import Iris.ProofMode
 public import NoStepIndex.Model.Ghost.Named
 public import NoStepIndex.Model.Ghost.Labels
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # First-order ghost state with names
 
@@ -70,18 +69,18 @@ example : Component (GenMap (Tok Nat)) TBase := inferInstance
 example : Component (GenMap (Tok Bool)) TBase := inferInstance
 
 section
-variable {GF : Type → Type} [∀ X, UCMRA (GF X)]
+variable {I : Type u} [Rank I] {GF : Type u → Type u} [∀ X, UCMRA (GF X)]
 
 /-- A counter and a flag, each with the least rank, found by instance search. -/
 example (γ γ' : GName) :
-    HasRank (iprop(tok γ (3 : Nat) ∗ tok γ' true) : IProp Nat TBase GF) Rank.zero :=
+    HasRank (iprop(tok γ (3 : Nat) ∗ tok γ' true) : IProp I TBase GF) Rank.zero :=
   inferInstance
 
 /-- Allocate a counter at `0` and a flag at `false`, at names of their own, then set the counter
 to `1` and the flag to `true`. -/
-example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp Nat TBase GF) := by
-  imod tok_alloc (I := Nat) (B := TBase) (GF := GF) (0 : Nat) with ⟨%γ, H⟩
-  imod tok_alloc (I := Nat) (B := TBase) (GF := GF) false with ⟨%γ', H'⟩
+example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp I TBase GF) := by
+  imod tok_alloc (0 : Nat) with ⟨%γ, H⟩
+  imod tok_alloc false with ⟨%γ', H'⟩
   imod tok_update 1 $$ H with H
   imod tok_update true $$ H' with H'
   imodintro
@@ -93,7 +92,7 @@ example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp Nat TB
 /-- A counter and a flag may have the same ghost name: they are in different components. Two
 counters may not. -/
 example (γ : GName) :
-    (tok γ (1 : Nat) ∗ tok γ true ∗ tok γ (2 : Nat) : IProp Nat TBase GF) ⊢ False := by
+    (tok γ (1 : Nat) ∗ tok γ true ∗ tok γ (2 : Nat) : IProp I TBase GF) ⊢ False := by
   iintro ⟨H, -, H'⟩
   iapply tok_exclusive
   isplitl [H]

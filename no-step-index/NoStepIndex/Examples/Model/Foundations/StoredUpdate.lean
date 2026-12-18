@@ -4,7 +4,6 @@ public import NoStepIndex.Model.InvTower.Invariants
 public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.Model.Knowledge.BIKnowledge
 public import NoStepIndex.Examples.Model.Ghost.OneShot
-public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # A stored update, at the rank it speaks of
 
@@ -19,8 +18,8 @@ The validity is neither monotone nor antitone (`Examples/Model/Limits/WorldUpdat
 variance of it is used. The update can be stored (`fits_update`, by `fits_known`); whoever takes
 it out runs it (`slot_run`); its own proof may move a stored claim but not run it
 (`finish_update`, `copy_update`), because the knowledge at which every claim is `True` is
-generated (`update_valid_true`). The closed instance at rank `0` allocates the slot from its own
-handle and runs it (`finish_run`); the last section does the same at a cut. An update whose proof
+generated (`update_valid_true`). The closed instance allocates the slot from its own handle and
+runs it (`finish_run`); the last section does the same at a cut. An update whose proof
 runs a stored update of its own rank needs a measure or a step of a program; no negative theorem
 is proved here.
 
@@ -33,6 +32,8 @@ namespace Foundations.StoredUpdate
 open Iris Iris.BI Iris.ProofMode ORA
 open Ghost (OneShot)
 
+universe u
+
 /-! ## The setting -/
 
 /-- The claims: what a stored update does. -/
@@ -44,15 +45,15 @@ inductive Claim where
 
 /-- The labels: the labels of every rank are the slots, whatever the carrier, and there is no
 native label. A slot holds the token and a claim. -/
-inductive SlotU (_ : Type) where
+inductive SlotU (_ : Type u) : Type u where
   /-- The slot of the claim `c`. -/
   | slot (c : Claim)
 
 /-- The propositions of the example: the tower at the rank type `I`, over the one-shot cell, with
 the ghost state of invariants whose labels are the slots. -/
-abbrev WProp (I : Type) [Rank I] : Type := IProp I OneShot (Over SlotU RegF)
+abbrev WProp (I : Type u) [Rank I] : Type u := IProp I OneShot (Over SlotU RegF)
 
-variable {I : Type} [Rank I]
+variable {I : Type u} [Rank I]
 
 /-- The token, pending or shot: the part of a slot that does not depend on the knowledge. -/
 abbrev tokState : WProp I := iprop(ownBase .pending ∨ ownBase .shot)
@@ -231,16 +232,15 @@ theorem copy_update (hN : PredInfinite N) : slotInv N' r c ⊢ update r (.copy N
 
 /-! ## The closed instance -/
 
-/-- The stored update, run: from the pending token, allocate the slot of `finish` at rank `0`
-from a body proved from its own handle (`finish_update`, a handle of rank `1`), then take the
-update out and run it (`slot_run`). -/
-theorem finish_run :
-    (ownBase .pending : WProp Nat) ⊢
-      fupd (below 1) (dec (slotInterp 0 (update 0))) (below 1) (below 1) (ownBase .shot) := by
-  change _ ⊢ fupd (below (Rank.succ 0)) _ (below (Rank.succ 0)) (below (Rank.succ 0))
-    (post 0 .finish)
+/-- The stored update, run: from the pending token, allocate the slot of `finish` at rank `r`
+from a body proved from its own handle (`finish_update`, a handle of rank `Rank.succ r`), then
+take the update out and run it (`slot_run`). -/
+theorem finish_run (r : I) :
+    (ownBase .pending : WProp I) ⊢ fupd (below (Rank.succ r)) (dec (slotInterp r (update r)))
+      (below (Rank.succ r)) (below (Rank.succ r)) (ownBase .shot) := by
+  change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
-  imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
+  imod slotInv_alloc_self (G := update r) (N := fun _ => True) (r := r) (c := .finish)
     PredInfinite.true $$ [Hp] with #Hinv
   · iintro #Hinv
     isplitl [Hp]
@@ -253,8 +253,8 @@ theorem finish_run :
 
 /-- Adequacy of the closed instance: a pure consequence of the shot token is true
 (`fupd_soundness`). -/
-theorem finish_adequate {φ : Prop} (h : (ownBase .shot : WProp Nat) ⊢ ⌜φ⌝) : φ :=
-  fupd_soundness (b := OneShot.pending) trivial (finish_run.trans (fupd_mono h))
+theorem finish_adequate {φ : Prop} (h : (ownBase .shot : WProp I) ⊢ ⌜φ⌝) : φ :=
+  fupd_soundness (b := OneShot.pending) trivial ((finish_run Rank.zero).trans (fupd_mono h))
 
 /-! ## What cannot be had -/
 
