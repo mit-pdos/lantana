@@ -197,7 +197,7 @@ theorem invP_acc [HasRank P r] (hS : NSet.Subset (nspace r N) S)
 
 end Native
 
-/-! ## Handles and floors -/
+/-! ## Handles -/
 
 theorem invAt_of_tagAt {i : Name} (hi : N i) : tagAt r i x ⊢ invAt N r x := by
   rw [invAt, inv_eq]
@@ -209,16 +209,6 @@ theorem invAt_of_tagAt {i : Name} (hi : N i) : tagAt r i x ⊢ invAt N r x := by
 
 theorem invAt_holds_cell {i : Name} (hi : N i) : (invAt N r x).holds (World.tagPoint r i x) :=
   invAt_of_tagAt hi _ tagAt_holds_point
-
-/-- Storing a handle as its floor at the rank of its label is possible and useless. -/
-theorem floor_invAt : floor r (invAt N r x) ⊢ iprop(False) := by
-  refine floor_of_entails_exists_tag ?_
-  rw [invAt, inv_eq]
-  iintro ⟨%k, %hk, #Ht⟩
-  iexists k, _
-  isplit
-  · ipureintro; exact hk.1
-  · iexact Ht
 
 /-- The handle of an invariant at a label of rank `r` does not fit at `r`: it holds at the point
 world of its tag and not at the unit world. -/

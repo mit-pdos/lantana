@@ -1,7 +1,6 @@
 module
 
 public import NoStepIndex.Model.InvTower.Registry
-public import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits over the names below a rank
 
@@ -11,8 +10,7 @@ decoder that fits below `b` (`DecBelow`), and masked updates with masks below `b
 So a masked update over the names below `b` can be stored in an invariant at `b` or above, and
 reused over the names below a larger rank (`fupd_below_mono`). Rank inference extends to masked
 updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance search
-(`MaskBelow`). Conversely the floor at `r` of a proposition that owns a tag of rank `r` is
-`False` (`floor_of_entails_exists_tag`). -/
+(`MaskBelow`). -/
 
 @[expose] public noncomputable section
 
@@ -48,23 +46,6 @@ theorem rank_eq_of_tag_holds {w : World I B GF}
 
 theorem fits_tag (hk : k.1 < b) : Fits b (Registry.tag (PROP := IProp I B GF) k c) :=
   fits_pure_and fun (e : c.1 = k.1) => fits_tagAt (e ▸ hk) c.2
-
-/-- The floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`: the
-truncation below `r` erases the cells of rank `r`. -/
-theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c) :
-    floor r P ⊢ iprop(False) := fun w hw => by
-  obtain ⟨-, hP'⟩ := floor_holds_sect.mp hw
-  obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ hP')
-  obtain ⟨⟨s, x⟩, hc⟩ := Pred.exists_holds.mp hk
-  obtain ⟨hkr, ht⟩ := Pred.and_holds.mp hc
-  obtain ⟨hkr, -⟩ := Pred.pure_holds.mp hkr
-  subst hkr
-  rw [tag_eq] at ht
-  obtain ⟨he, ho⟩ := Pred.and_holds.mp ht
-  obtain ⟨e, -⟩ := Pred.pure_holds.mp he
-  subst e
-  exact (tagAt_not_holds_sect ho).elim
 
 theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) k) :=
   fits_ownIn (F := Over U RegF) hk _

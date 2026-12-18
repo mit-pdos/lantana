@@ -250,10 +250,10 @@ it (`Foundations.Storage.not_fits_selfInterp`).
 **The floor.** `floor r P` is the greatest proposition below `P` that fits at `r`
 (`Model/Tower/Floor.lean`: `fits_floor`, `floor_elim`, `floor_intro`), the identity on what fits
 at `r` (`floor_of_fits`, `fits_iff_floor_eq`). It is a notion of the model, not an operation of
-proofs: it characterises fitting and states limits sharply (`floor_invAt`: the floor at `r` of
-the handle of an invariant at a label of rank `r` is `False`). No decoder needs it: a decoder is
-asked to fit only below the rank in question (`DecBelow`), which one that reads a knowledge does
-at the knowledges that fit.
+proofs: it characterises fitting and states limits sharply (`Limits.FloorHandle.floor_invAt`:
+the floor at `r` of the handle of an invariant at a label of rank `r` is `False`). No decoder
+needs it: a decoder is asked to fit only below the rank in question (`DecBelow`), which one that
+reads a knowledge does at the knowledges that fit.
 
 ### Rank inference
 
