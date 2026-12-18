@@ -127,7 +127,6 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.Application": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Providers": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Mailbox": "ranks",
-    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
     "NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs": "common",

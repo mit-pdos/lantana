@@ -550,8 +550,8 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    the inner mask, against the empty call specification at the empty hypothesis (`gwp_atomic`),
    since a configuration of a hypothesis at the inner mask is not one at the outer mask.
    `gwp_cofix`, `gwp_cofix_map`, `pwp_pcoind` prove a loop or a server in one step:
-   coinduction plays the part of Löb induction. `Modules.MailboxRun.poll`
-   (`Examples/ProgramLogic/Modules/MailboxRun.lean`). The continuation of an expression that
+   coinduction plays the part of Löb induction. `Modules.Mailbox.poll`
+   (`Examples/ProgramLogic/Modules/Mailbox.lean`). The continuation of an expression that
    takes a step may use the guarded hypothesis at once (`gwp_bind_guarded`), for a back edge right
    after a return (`Basics.BackEdge.loop_pwp`, a conditional lemma that shows the shape). A
    weakest precondition at the empty hypothesis is one at any hypotheses (`gwp_of_pwp_bot`).

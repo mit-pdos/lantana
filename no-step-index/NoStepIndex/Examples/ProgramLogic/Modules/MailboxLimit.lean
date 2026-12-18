@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The mailbox admits no registration
@@ -24,7 +24,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Modules.Contracts Modules.Mailbox Modules.MailboxRun
+open Modules.Contracts Modules.Mailbox
 
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())

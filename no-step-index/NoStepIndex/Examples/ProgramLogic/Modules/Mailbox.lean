@@ -11,11 +11,13 @@ A second implementation of the contracts of the queue, written apart from the qu
 on ranks alone (`docs/two-foundations.md` §5): one mailbox cell per queue, in which `put` writes a
 task and from which `run` takes the waiting task, if any, and calls it. A task is the ownership of
 a job of a closed grammar (`Job`), so the three providers are tasks by definition and no other
-callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`). The body of the invariant of a
-mailbox holds resources only, which fit at rank `1`, so the interpretation of its labels is
-stratified (`slotInterp`). This file gives `Start`, `Send` and the providers;
-`Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll` and `Call`. `put` drops a task that
-is still waiting: the contracts are of safety, and say nothing of delivery. -/
+callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`), and a task runs by induction on
+its job, given a rule for running the queue (`invoke`). `run` loops through the pumps, so `Poll`
+is proved by the coinduction of the weakest precondition (`gwp_cofix_map`), with the hypothesis
+as that rule: the loop is in the proof of the operation only, and no knowledge is used. The body
+of the invariant of a mailbox holds resources only, which fit at rank `1`, so the interpretation
+of its labels is stratified (`slotInterp`). `put` drops a task that is still waiting: the
+contracts are of safety, and say nothing of delivery. -/
 
 @[expose] public noncomputable section
 
@@ -38,6 +40,8 @@ def put : Val := hl_val(λ q t, q ← injr(t))
 def run : Val := hl_val(λ q, match xchg(q, injl(#())) with
   | injl(_) => #()
   | injr(t) => (fst(t)) (snd(t)))
+
+/-! ## The world -/
 
 /-- The labels of every rank: the mailboxes; there is no native label. -/
 inductive SlotU (_ : Type) where
@@ -64,6 +68,8 @@ abbrev slotInv (l : Loc) : WProp := invAt NSet.univ 0 (SlotU.slot l)
 
 /-- The handle of a queue: `q` is a mailbox `#l`, with its invariant. -/
 abbrev isQueue (q : Val) : WProp := iprop(∃ l : Loc, ⌜q = hl_val(#l)⌝ ∗ slotInv l)
+
+/-! ## The tasks -/
 
 /-- The jobs: a pump on a queue, a counter on a queue and a cell, an adapter around a job. -/
 inductive Job where
@@ -129,19 +135,6 @@ instance slotInterp_stratified : Stratified slotInterp where
           (fits_pointsTo 1 _ _).sep (fits_isTask f a))
     | succ _ => exact fits_false _
 
-/-- The program logic of the mailbox: the plain weakest precondition over the names below `1`, at
-the decoder of `slotInterp`, against the empty call specification. -/
-abbrev closedWp : Wp WProp := plain domain (dec slotInterp) ∅
-
-theorem slotInv_acc (l : Loc) :
-    slotInv l ⊢ fupd domain (dec slotInterp) domain (NSet.diff domain ns)
-      iprop(body l ∗ (body l -∗ fupd domain (dec slotInterp) (NSet.diff domain ns) domain emp)) :=
-  invAt_acc (SlotU.slot l) ns_subset_domain ns_subset_domain
-
-theorem slotInv_alloc (l : Loc) :
-    body l ⊢ fupd domain (dec slotInterp) domain domain (slotInv l) :=
-  invAt_alloc (D := slotInterp) (SlotU.slot l) PredInfinite.true ns_subset_domain
-
 theorem pump : Pump isQueue isTask run where
   ready q := by
     iintro Hq
@@ -168,6 +161,21 @@ theorem adapter : Adapter isTask where
     isplitr
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [capture]; iframe
+
+/-! ## The operations -/
+
+/-- The program logic of the mailbox: the plain weakest precondition over the names below `1`, at
+the decoder of `slotInterp`, against the empty call specification. -/
+abbrev closedWp : Wp WProp := plain domain (dec slotInterp) ∅
+
+theorem slotInv_acc (l : Loc) :
+    slotInv l ⊢ fupd domain (dec slotInterp) domain (NSet.diff domain ns)
+      iprop(body l ∗ (body l -∗ fupd domain (dec slotInterp) (NSet.diff domain ns) domain emp)) :=
+  invAt_acc (SlotU.slot l) ns_subset_domain ns_subset_domain
+
+theorem slotInv_alloc (l : Loc) :
+    body l ⊢ fupd domain (dec slotInterp) domain domain (slotInv l) :=
+  invAt_alloc (D := slotInterp) (SlotU.slot l) PredInfinite.true ns_subset_domain
 
 theorem start : Start closedWp isQueue init where
   start Φ := by
@@ -203,6 +211,99 @@ theorem send : Send closedWp isQueue isTask put where
       · iright; iexists f,a; iframe
       imodintro
       iexact HΦ
+
+/-- The postcondition `True`. -/
+abbrev ok : Val → WProp := fun _ => iprop(True)
+
+/-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. The bodies of
+the callbacks are proved here, apart from `Examples/ProgramLogic/Modules/Providers.lean`: the
+mailbox is verified apart from the providers. -/
+theorem invoke (g : Conf WProp (IName Nat) Exp Val → WProp)
+    (useRun : ∀ q, □ isQueue q ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q)) ok)
+    (j : Job) :
+    capture j ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&(func j)) v(&(arg j))) ok := by
+  induction j with
+  | pump q =>
+    rw [capture, func, arg]
+    iintro #Hq
+    hl_rec
+    iapply gwp_seq
+    iapply gwp_wand (Φ := ok)
+    isplitl []
+    · iapply useRun q $$ Hq
+    iintro %v -
+    iapply useRun q $$ Hq
+  | inc q l =>
+    rw [capture, func, arg]
+    iintro ⟨#Hq,%n,Hl⟩
+    hl_rec
+    hl_pures
+    hl_bind
+    iapply gwp_load $$ Hl
+    iintro Hl
+    hl_pures
+    hl_bind
+    iapply gwp_store $$ Hl
+    iintro Hl
+    hl_pures
+    iapply gwp_of_pwp
+    iapply gwp_of_pwp_bot
+    iapply send.send q (repeatInc put) (counterArg q l) ok
+    isplitl []
+    · iexact Hq
+    isplitl [Hl]
+    · iapply counter.ready
+      isplitl []
+      · iexact Hq
+      · iexists (n+1); iexact Hl
+    · itrivial
+  | wrap l j ih =>
+    rw [capture,func,arg]
+    iintro ⟨Hl,Hj⟩
+    hl_rec
+    hl_pures
+    hl_bind
+    iapply gwp_load $$ Hl
+    iintro -
+    hl_pures
+    iapply ih $$ Hj
+
+/-- Running a queue, by coinduction: the coinduction hypothesis is the rule for running the
+queue. -/
+theorem poll : Poll closedWp isQueue run where
+  poll q := by
+    refine gwp_cofix_map (α := Val) (P := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
+      (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
+      (fun g _ hg q => ?_) q
+    have useRun (q' : Val) :
+        □ isQueue q' ⊢ gwp domain (dec slotInterp) ∅ g g domain hl(v(&run) v(&q')) ok :=
+      (hg q').trans gwp_base
+    change □ isQueue q ⊢ pwp domain (dec slotInterp) ∅ g domain hl(v(&run) v(&q)) ok
+    iintro #Hq
+    icases Hq with ⟨%l,%h,#Hinv⟩
+    subst q
+    hl_rec_release
+    hl_pures
+    hl_bind
+    imod slotInv_acc l $$ Hinv with ⟨(Hl|⟨%f,%a,Hl,Ht⟩),Hclose⟩
+    all_goals
+      iapply gwp_xchg $$ Hl
+      iintro Hl
+      imod Hclose $$ [Hl]
+      · ileft; iexact Hl
+      imodintro
+      hl_pures
+    · hl_value
+      itrivial
+    · icases Ht with ⟨%j,%hj,Hj⟩
+      rcases hj with ⟨rfl,rfl⟩
+      iapply invoke g useRun j $$ Hj
+
+theorem call : Call closedWp isTask where
+  call f a := by
+    iintro ⟨%j,%hj,Hj⟩
+    rcases hj with ⟨rfl,rfl⟩
+    iapply invoke ⊥ poll.poll j $$ Hj
 
 end Modules.Mailbox
 end NoStepIndex

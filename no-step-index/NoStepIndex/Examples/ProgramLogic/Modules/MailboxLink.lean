@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.Examples.ProgramLogic.Modules.Application
 public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 
 /-! # The application on the mailbox
 
@@ -21,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Modules.Application Modules.Facade Modules.Mailbox Modules.MailboxRun
+open Modules.Application Modules.Facade Modules.Mailbox
 
 /-- From the empty heap no thread of the application on the mailbox gets stuck, and a value of
 the main thread is `#37`. -/
