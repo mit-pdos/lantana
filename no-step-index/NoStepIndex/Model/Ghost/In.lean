@@ -92,22 +92,20 @@ namespace World
 
 /-- The world with the unit base whose ghost state is the family `f` of the component `F`. -/
 def ghostIn (f : (r : I) → F (Carrier B GF r)) : World I B GF :=
-  (unit, fun r => Component.inj (f r))
+  ghost fun r => Component.inj (f r)
 
 theorem ghostIn_op (f g : (r : I) → F (Carrier B GF r)) :
     (ghostIn f • ghostIn g : World I B GF) = ghostIn (fun r => f r • g r) :=
-  Prod.ext unit_left_id (funext fun r => (Component.inj_op (f r) (g r)).symm)
+  (ghost_op _ _).trans
+    (congrArg ghost (funext fun r => (Component.inj_op (f r) (g r)).symm))
 
 theorem ghostIn_valid_iff {f : (r : I) → F (Carrier B GF r)} :
     ✓ (ghostIn f : World I B GF) ↔ ∀ r, ✓ f r :=
-  ⟨fun h r => Component.valid_inj_iff.1 (h.2 r),
-    fun h => ⟨unit_valid, fun r => Component.valid_inj_iff.2 (h r)⟩⟩
+  ghost_valid_iff.trans (forall_congr' fun _ => Component.valid_inj_iff)
 
 theorem base_op_ghostIn_valid_iff {b : B} {f : (r : I) → F (Carrier B GF r)} :
     ✓ (base b • ghostIn f : World I B GF) ↔ ✓ b ∧ ∀ r, ✓ f r := by
-  have e : (base b • ghostIn f : World I B GF) = (b, fun r => Component.inj (f r)) :=
-    Prod.ext unit_right_id (funext fun _ => unit_left_id)
-  rw [e]
+  rw [ghostIn, base_op_ghost]
   exact and_congr_right fun _ => forall_congr' fun _ => Component.valid_inj_iff
 
 theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g r • a)
@@ -162,7 +160,7 @@ theorem ownGhostIn_ownIn_valid {f : (s : I) → F (Carrier B GF s)} :
 
 theorem fits_ownGhostIn {f : (s : I) → F (Carrier B GF s)} (hf : ∀ s, ¬s < r → f s = unit) :
     Fits r (ownGhostIn f : IProp I B GF) :=
-  fits_ownM (livesBelow_iff.mpr fun s hs =>
+  fits_ownM (livesBelow_ghost fun s hs =>
     (congrArg Component.inj (hf s hs)).trans Component.inj_unit)
 
 end Ownership

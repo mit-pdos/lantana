@@ -43,9 +43,9 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13791 |
+| the core | 82 | 13813 |
 | the examples | 76 | 10167 |
-| marked ★ | 29 | 6046 |
+| marked ★ | 29 | 6070 |
 
 ## How to check
 
@@ -109,7 +109,7 @@ the tower (`Model/InvTower/`); the examples add a flat world (`Examples/Model/In
 | `Cell.lean` | 81 | The resource of one invariant name, from which the models of the registry are built: a one-shot label and a disabled and an enabled token (`Cell`). Its laws are all that a model of the registry needs of a cell, such as the agreement of tags (`Cell.tag_agree`). |
 | `Cells.lean` | 110 | The cells of a registry, a cell for every name (`Cells`), which the tower owns at every rank and the flat world of the examples once, so that both prove the laws of the registry from this file. The enabled tokens of a mask and the unregistered cells of a domain have the laws the registry asks (`Cells.en`, `Cells.pend`). |
 
-### `Model/Tower/` (6 files, 1044 lines)
+### `Model/Tower/` (6 files, 1068 lines)
 
 *ranks.* The first foundation: the stratified world, its propositions, the storage test and rank
 inference (`docs/two-foundations.md`, "The first foundation: stratification").
@@ -117,13 +117,13 @@ inference (`docs/two-foundations.md`, "The first foundation: stratification").
 | File | Lines | What it is for |
 |---|---|---|
 | `Rank.lean` | 80 | The index of the tower, the parameter `I` of every file of stratification: a well-founded linear order with binary maxima, a successor above every rank and a least rank, on the order classes of core Lean (`Rank`). The ordinals are the instance clients use; the examples add the naturals (`Examples/Model/Ranks/Naturals.lean`). |
-| `World.lean` | 325 | ★ The tower, which lets the ghost state of a rank hold propositions about the world below it: by well-founded recursion on the rank, the carrier predicates below a rank and the world, a base with ghost state at every rank (`Carrier`, `World`). The base holds what no stored proposition mentions, such as the heap, so owning it fits at every rank; the storage test rests on the laws of projecting, sectioning and gluing worlds. |
-| `Fits.lean` | 316 | ★ The one type of propositions, with no rank (`IProp`), and the storage test that decides what the ghost state of a rank may hold: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`fits_iff_exists_lift`), and fitting is closed under every connective. |
+| `World.lean` | 345 | ★ The tower, which lets the ghost state of a rank hold propositions about the world below it: by well-founded recursion on the rank, the carrier predicates below a rank and the world, a base with ghost state at every rank (`Carrier`, `World`). The base holds what no stored proposition mentions, such as the heap, so owning it fits at every rank; the storage test rests on the laws of projecting, sectioning and gluing worlds. |
+| `Fits.lean` | 320 | ★ The one type of propositions, with no rank (`IProp`), and the storage test that decides what the ghost state of a rank may hold: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`fits_iff_exists_lift`), and fitting is closed under every connective. |
 | `Floor.lean` | 56 | The floor at a rank, the greatest proposition below a given one that fits there (`floor`), which characterises fitting (`fits_iff_floor_eq`) and states limits (`Examples/Model/Limits/FloorHandle.lean`). No rule of proofs uses it: a decoder is asked to fit only below the rank in question (`DecBelow`). |
 | `FitsFix.lean` | 67 | What gives the weakest preconditions their rank (`ProgramLogic/Ranks/WeakestPre.lean`): the fixed points of a monotone operator that preserves fitting at a rank fit there (`fits_gfp`, `fits_lfp`). The program logic uses the form relative to a set of indices, as only some masks and postconditions fit (`fits_gfp_on`). |
 | `HasRank.lean` | 200 | Rank inference, which spares a client the proofs of fitting: a rank at which a proposition fits, an upper bound found by instance search, with one instance per connective and that of each atom beside it (`HasRank`). Ranks are computed and compared by instance search too (`RankEq`, `RankLe`). |
 
-### `Model/Ghost/` (5 files, 687 lines)
+### `Model/Ghost/` (5 files, 685 lines)
 
 *ranks.* Ghost state in the tower: its two components, the base and the ghost state of a rank,
 ghost names in them, families of labels and saved propositions. Every ownership is `ownOf` at a
@@ -132,7 +132,7 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | File | Lines | What it is for |
 |---|---|---|
 | `Base.lean` | 67 | Where first-order ghost state and the heap live: the base as a component of the world, whose components a library asks for (`Component.base`, `ownBaseIn`). It holds no proposition, so its ownership fits at every rank, the least included (`fits_ownBase`). |
-| `In.lean` | 172 | Where higher-order ghost state lives: the ghost state of a rank as a component of the world (`Component.point`), in which a library finds its own constructor by instance search (`GhostIn`). Ownership at a rank fits above it and not at it (`not_fits_ownIn`). |
+| `In.lean` | 170 | Where higher-order ghost state lives: the ghost state of a rank as a component of the world (`Component.point`), in which a library finds its own constructor by instance search (`GhostIn`). Ownership at a rank fits above it and not at it (`not_fits_ownIn`). |
 | `Named.lean` | 72 | Ownership under a ghost name in the tower, by which a library allocates instances of its ghost state: in the ghost state of a rank, where it fits above that rank and not at it (`own`), and in the base, where it fits at every rank (`ownBaseNamed`). |
 | `Labels.lean` | 212 | ★ How a rank stores propositions, also about its own ghost state: by labels of a family the client chooses (`LabelAt`), read by an interpretation given after the tower is built, stratified when each meaning fits one rank up (`Stratified`). An interpretation that reads native labels stores all that fits (`storable_of_fits`), so native storage is a capability of a family. |
 | `Saved.lean` | 164 | ★ Saved propositions and predicates, the first library that stores propositions, with no invariant: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update and agreement is equality, with no later (`savedProp_agree`), and one of a rank does not fit at it (`not_fits_savedProp`). |

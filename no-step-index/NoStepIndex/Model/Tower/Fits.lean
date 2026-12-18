@@ -295,6 +295,10 @@ theorem livesBelow_point {s : I} (hs : s < r) (a : GF (Carrier B GF s)) :
     LivesBelow r (World.point s a) :=
   livesBelow_iff.mpr fun t ht => World.point_snd_of_ne (fun (e : t = s) => ht (e ▸ hs)) a
 
+theorem livesBelow_ghost {f : (s : I) → GF (Carrier B GF s)}
+    (hf : ∀ s, ¬s < r → f s = unit) : LivesBelow r (World.ghost f) :=
+  livesBelow_iff.mpr hf
+
 /-- Ownership of a resource that lives below `r` fits at `r`. -/
 theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a) := by
   intro w w' _ hw' e h

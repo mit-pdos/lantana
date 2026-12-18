@@ -20,8 +20,9 @@ functor or positivity law on `GF` is needed. Only `Carrier` recurses on ranks, a
 `toPred` and `ofPred` expose its equation. `WorldBelow B GF r` and `World I B GF` are unital
 resource algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`,
 `sect r` fills it with units, and `glue r u w` takes the base and the ranks below `r` from `u` and
-the others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
-relate them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2).
+the others from `w`. A world is built from a base (`World.base`), from ghost state at every rank
+(`World.ghost`) and from ghost state at one rank (`World.point`). The laws of all of these relate
+them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2).
 
 The base holds the state that no stored proposition mentions, such as the heap: it lies below
 every rank, the least included, so owning it fits at every rank, while ghost state of rank `r`
@@ -262,19 +263,41 @@ theorem sect_proj_ord (r : I) (w : World I B GF) : sect r (proj r w) ≼ₒ w :=
   have h := glue_mono_ord (r := r) (ORA.ord_refl (proj r w)) (World.unit_ord w)
   rwa [glue_proj] at h
 
-/-! ## Point elements -/
+/-! ## Embeddings
+
+A world is a base and ghost state at every rank: `World.base` and `World.ghost` embed the two, and
+every world is the composition of one of each (`World.base_op_ghost`). `World.point` is the ghost
+state of one rank. -/
 
 namespace World
+
+/-- The world with base `b` and no ghost state. -/
+def base (b : B) : World I B GF := (b, unit)
+
+/-- The world with the unit base and ghost state `f r` at every rank `r`. A library owns the family
+of its own algebra through a component (`World.ghostIn`, `Model/Ghost/In.lean`), as the registry
+owns the enabled names of a mask. -/
+def ghost (f : (r : I) → GF (Carrier B GF r)) : World I B GF := (unit, f)
+
+theorem ghost_op (f g : (r : I) → GF (Carrier B GF r)) :
+    ghost f • ghost g = ghost (f • g) := Prod.ext ORA.unit_left_id rfl
+
+theorem ghost_valid_iff {f : (r : I) → GF (Carrier B GF r)} :
+    ✓ ghost f ↔ ∀ r, ✓ f r := ⟨fun hv => hv.2, fun hf => ⟨ORA.unit_valid, hf⟩⟩
+
+theorem base_op_ghost (b : B) (f : (r : I) → GF (Carrier B GF r)) :
+    base b • ghost f = (b, f) :=
+  Prod.ext ORA.unit_right_id (funext fun _ => ORA.unit_left_id)
 
 open Classical in
 /-- The world that is the unit everywhere except at the ghost state of rank `r`, which is `a`. -/
 def point (r : I) (a : GF (Carrier B GF r)) : World I B GF :=
-  (unit, fun s => if e : r = s then e ▸ a else unit)
+  ghost fun s => if e : r = s then e ▸ a else unit
 
 variable {a : GF (Carrier B GF r)}
 
 @[simp] theorem point_snd_self (r : I) (a : GF (Carrier B GF r)) : (point r a).2 r = a := by
-  simp [point]
+  simp [point, ghost]
 
 theorem point_snd_of_ne {s : I} (hs : s ≠ r) (a : GF (Carrier B GF r)) :
     (point r a).2 s = unit :=
@@ -312,9 +335,6 @@ theorem point_valid_iff : ✓ point r a ↔ ✓ a := by
 theorem proj_point_of_not_lt (hr : ¬r < r') (a : GF (Carrier B GF r)) :
     proj r' (point r a) = unit :=
   Prod.ext rfl (funext fun s => point_snd_of_ne (fun (e : s.1 = r) => hr (e ▸ s.2)) a)
-
-/-- The world with base `b` and no ghost state. -/
-def base (b : B) : World I B GF := (b, unit)
 
 end World
 
