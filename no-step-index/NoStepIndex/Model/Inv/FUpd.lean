@@ -4,98 +4,84 @@ public import NoStepIndex.Model.Inv.WSat
 
 /-! # Masked updates without a later
 
-`fupd S d E₁ E₂ P`, the masked update over the domain `S` (a set of cells) at the decoder `d`,
-from the mask `E₁` to the mask `E₂` (sets of names): from world satisfaction and the enabled
-tokens of `E₁`, a basic update to world satisfaction, the enabled tokens of `E₂` and `P`
-(`docs/two-foundations.md` §2). There is no except-zero modality, as there is no later. The masks
-do not depend on the domain: the full mask is `NSet.univ` at every domain. Beside the laws of
-Iris's fancy update: the updates of the pure facts of a family are one update of all of them, and
-a pure fact proved from a resource is proved with the resource kept (`fupd_pure_forall`,
-`fupd_pure_keep`); the enabled tokens of a difference of masks leave the mask and join it
-(`fupd_ownE_diff`, `ownE_diff_fupd`); an update over a domain is one over every larger domain,
-with both masks kept (`fupd_lift`, `fupd_mono_domain`); and it reads its decoder only at the
-labels admitted by the cells of its domain (`fupd_congr_on`). -/
+`fupd β d E₁ E₂ P`, the masked update under the bound `β` at the decoder `d`, from the mask `E₁`
+to the mask `E₂`: from world satisfaction over the cells under `β` and the enabled tokens of `E₁`,
+a basic update to world satisfaction, the enabled tokens of `E₂` and `P`, as Iris-Lean's
+`uPred_fupd` (`docs/two-foundations.md` §2). There is no except-zero modality, as there is no
+later. The masks do not depend on the bound: the full mask is `NSet.univ` under every bound.
+Beside the laws of Iris's fancy update: the updates of the pure facts of a family are one update
+of all of them, and a pure fact proved from a resource is proved with the resource kept
+(`fupd_pure_forall`, `fupd_pure_keep`); the enabled tokens of a difference of masks leave the mask
+and join it (`fupd_ownE_diff`, `ownE_diff_fupd`); and an update under a bound is one under every
+larger bound, with both masks kept (`fupd_mono_bound`), which `imod` applies
+(`elimModal_fupd_bound`): world satisfaction over the cells under the larger bound is that over
+the cells under the smaller one and over the rest (`wsat_union`), which is framed. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
+open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K]
+universe u v
 
-/-- The masked update over the domain `S` at the decoder `d`, from the mask `E₁` to the mask
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+
+/-- The masked update under the bound `β` at the decoder `d`, from the mask `E₁` to the mask
 `E₂`. -/
-def fupd (S : NSet Ce) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) : PROP :=
-  iprop(wsat S d ∗ ownE E₁ -∗ |==> (wsat S d ∗ ownE E₂ ∗ P))
+def fupd (β : Bound I) (d : Label I B GF U → IProp I B GF) (E₁ E₂ : NSet Name)
+    (P : IProp I B GF) : IProp I B GF :=
+  iprop(wsat (below β) d ∗ ownE E₁ -∗ |==> (wsat (below β) d ∗ ownE E₂ ∗ P))
 
-omit [BIAffine PROP] in
-theorem fupd_eq (S : NSet Ce) (d : K → PROP) (E₁ E₂ : NSet Nm) (P : PROP) :
-    fupd S d E₁ E₂ P = iprop(wsat S d ∗ ownE E₁ -∗ |==> (wsat S d ∗ ownE E₂ ∗ P)) :=
-  rfl
-
-section ownE
-
-omit [BIAffine PROP]
-
-theorem ownE_diff_sep {E₁ E₂ : NSet Nm} (h : E₂ ⊆ E₁) :
-    ownE (PROP := PROP) E₁ ⊣⊢ ownE (E₁ \ E₂) ∗ ownE E₂ := by
-  conv => lhs; rw [diff_subset_decomp h]
-  exact ownE_union (disjoint_symm disjoint_diff_right)
-
-end ownE
-
-variable {S : NSet Ce} {d : K → PROP}
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
 
 section laws
 
-variable {E E₁ E₂ E₃ : NSet Nm} {P Q R : PROP}
+variable {E E₁ E₂ E₃ : NSet Name} {P Q R : IProp I B GF}
 
-omit [BIAffine PROP]
-
-theorem bupd_fupd : (|==> P) ⊢ fupd S d E E P := by
+theorem bupd_fupd : (|==> P) ⊢ fupd β d E E P := by
   unfold fupd
   iintro HP ⟨Hw, HE⟩
   imod HP
   imodintro
   iframe
 
-theorem fupd_intro : P ⊢ fupd S d E E P :=
+theorem fupd_intro : P ⊢ fupd β d E E P :=
   BIUpdate.intro.trans bupd_fupd
 
-theorem fupd_mono (h : P ⊢ Q) : fupd S d E₁ E₂ P ⊢ fupd S d E₁ E₂ Q :=
+theorem fupd_mono (h : P ⊢ Q) : fupd β d E₁ E₂ P ⊢ fupd β d E₁ E₂ Q :=
   wand_mono_right (bupd_mono (sep_mono_right (sep_mono_right h)))
 
-theorem fupd_trans : fupd S d E₁ E₂ (fupd S d E₂ E₃ P) ⊢ fupd S d E₁ E₃ P := by
+theorem fupd_trans : fupd β d E₁ E₂ (fupd β d E₂ E₃ P) ⊢ fupd β d E₁ E₃ P := by
   unfold fupd
   iintro H Hw
   imod H $$ Hw with ⟨Hw, HE, H⟩
   iapply H $$ [$Hw $HE]
 
-theorem fupd_frame_right : fupd S d E₁ E₂ P ∗ R ⊢ fupd S d E₁ E₂ iprop(P ∗ R) := by
+theorem fupd_frame_right : fupd β d E₁ E₂ P ∗ R ⊢ fupd β d E₁ E₂ iprop(P ∗ R) := by
   unfold fupd
   iintro ⟨H, HR⟩ Hw
   imod H $$ Hw with ⟨Hw, HE, HP⟩
   imodintro
   iframe
 
-theorem fupd_frame_left : R ∗ fupd S d E₁ E₂ P ⊢ fupd S d E₁ E₂ iprop(R ∗ P) :=
+theorem fupd_frame_left : R ∗ fupd β d E₁ E₂ P ⊢ fupd β d E₁ E₂ iprop(R ∗ P) :=
   sep_comm.1.trans <| fupd_frame_right.trans <| fupd_mono sep_comm.1
 
-theorem fupd_elim (h : Q ⊢ fupd S d E₂ E₃ P) : fupd S d E₁ E₂ Q ⊢ fupd S d E₁ E₃ P :=
+theorem fupd_elim (h : Q ⊢ fupd β d E₂ E₃ P) : fupd β d E₁ E₂ Q ⊢ fupd β d E₁ E₃ P :=
   (fupd_mono h).trans fupd_trans
 
-theorem fupd_sep : fupd S d E E P ∗ fupd S d E E Q ⊢ fupd S d E E iprop(P ∗ Q) :=
+theorem fupd_sep : fupd β d E E P ∗ fupd β d E E Q ⊢ fupd β d E E iprop(P ∗ Q) :=
   fupd_frame_left.trans <| (fupd_mono fupd_frame_right).trans fupd_trans
 
-theorem fupd_or : fupd S d E₁ E₂ P ∨ fupd S d E₁ E₂ Q ⊢ fupd S d E₁ E₂ iprop(P ∨ Q) :=
+theorem fupd_or : fupd β d E₁ E₂ P ∨ fupd β d E₁ E₂ Q ⊢ fupd β d E₁ E₂ iprop(P ∨ Q) :=
   or_elim (fupd_mono or_intro_l) (fupd_mono or_intro_r)
 
-theorem fupd_exists {A : Sort _} {Φ : A → PROP} :
-    (∃ a, fupd S d E₁ E₂ (Φ a)) ⊢ fupd S d E₁ E₂ iprop(∃ a, Φ a) :=
+theorem fupd_exists {A : Sort _} {Φ : A → IProp I B GF} :
+    (∃ a, fupd β d E₁ E₂ (Φ a)) ⊢ fupd β d E₁ E₂ iprop(∃ a, Φ a) :=
   exists_elim fun a => fupd_mono (exists_intro a)
 
-theorem fupd_mask_intro_subset (h : E₂ ⊆ E₁) : P ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ P) := by
+theorem fupd_mask_intro_subset (h : E₂ ⊆ E₁) : P ⊢ fupd β d E₁ E₂ (fupd β d E₂ E₁ P) := by
   unfold fupd
   iintro HP ⟨Hw, HE⟩
   icases (ownE_diff_sep h).1 $$ HE with ⟨HF, HE⟩
@@ -106,11 +92,11 @@ theorem fupd_mask_intro_subset (h : E₂ ⊆ E₁) : P ⊢ fupd S d E₁ E₂ (f
   imodintro
   iframe
 
-theorem fupd_mask_subset (h : E₂ ⊆ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
+theorem fupd_mask_subset (h : E₂ ⊆ E₁) : ⊢ fupd β d E₁ E₂ (fupd β d E₂ E₁ emp) :=
   fupd_mask_intro_subset h
 
 /-- The mask goes from `E₁` to `E₂ ⊆ E₁`, with the enabled tokens of the difference. -/
-theorem fupd_ownE_diff (h : E₂ ⊆ E₁) : ⊢ fupd S d E₁ E₂ (ownE (E₁ \ E₂)) := by
+theorem fupd_ownE_diff (h : E₂ ⊆ E₁) : ⊢ fupd β d E₁ E₂ (ownE (E₁ \ E₂)) := by
   unfold fupd
   iintro ⟨Hw, HE⟩
   icases (ownE_diff_sep h).1 $$ HE with ⟨HD, HE⟩
@@ -118,7 +104,7 @@ theorem fupd_ownE_diff (h : E₂ ⊆ E₁) : ⊢ fupd S d E₁ E₂ (ownE (E₁ 
   iframe
 
 /-- The enabled tokens of the difference take the mask from `E₂ ⊆ E₁` to `E₁`. -/
-theorem ownE_diff_fupd (h : E₂ ⊆ E₁) : ownE (E₁ \ E₂) ⊢ fupd S d E₂ E₁ emp := by
+theorem ownE_diff_fupd (h : E₂ ⊆ E₁) : ownE (E₁ \ E₂) ⊢ fupd β d E₂ E₁ emp := by
   unfold fupd
   iintro HD ⟨Hw, HE⟩
   ihave HE := (ownE_diff_sep h).2 $$ [$HD $HE]
@@ -131,13 +117,12 @@ end laws
 
 section pure
 
-variable {E : NSet Nm} {R : PROP}
+variable {E : NSet Name} {R : IProp I B GF}
 
-omit [BIAffine PROP] in
 /-- Masked updates of each fact of a family are one masked update of all of them, by cases on
 whether they all hold: an update of a false fact proves anything. -/
 theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
-    (iprop(∀ a, fupd S d E E iprop(⌜φ a⌝)) : PROP) ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝) := by
+    (iprop(∀ a, fupd β d E E iprop(⌜φ a⌝)) : IProp I B GF) ⊢ fupd β d E E iprop(⌜∀ a, φ a⌝) := by
   by_cases hφ : ∀ a, φ a
   · exact (pure_intro hφ).trans fupd_intro
   · obtain ⟨a, ha⟩ := Classical.not_forall.mp hφ
@@ -146,14 +131,14 @@ theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
 /-- A pure fact proved by a masked update from `R` is proved with `R` kept, by cases on the
 fact. -/
 theorem fupd_pure_keep {φ : Prop} :
-    (R -∗ fupd S d E E iprop(⌜φ⌝)) ∗ R ⊢ fupd S d E E iprop(⌜φ⌝ ∗ R) := by
+    (R -∗ fupd β d E E iprop(⌜φ⌝)) ∗ R ⊢ fupd β d E E iprop(⌜φ⌝ ∗ R) := by
   by_cases hφ : φ
   · exact sep_elim_right.trans <|
       (emp_sep.2.trans (sep_mono_left (pure_intro hφ))).trans fupd_intro
   · exact wand_elim_left.trans <| fupd_mono <| pure_elim' fun h => (hφ h).elim
 
 theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
-    (∀ a, R -∗ fupd S d E E iprop(⌜φ a⌝)) ∗ R ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝ ∗ R) := by
+    (∀ a, R -∗ fupd β d E E iprop(⌜φ a⌝)) ∗ R ⊢ fupd β d E E iprop(⌜∀ a, φ a⌝ ∗ R) := by
   by_cases hφ : ∀ a, φ a
   · exact sep_elim_right.trans <|
       (emp_sep.2.trans (sep_mono_left (pure_intro hφ))).trans fupd_intro
@@ -163,95 +148,91 @@ theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
 
 end pure
 
-section lift
+/-! ## Under a larger bound -/
 
-variable {E₁ E₂ : NSet Nm} {P : PROP}
+section MonoBound
 
-/-- An update over a domain is one over a disjoint union with another, with both masks kept: the
-world satisfaction of the other domain is framed. -/
-theorem fupd_lift {S' : NSet Ce} (hSS' : S ## S') :
-    fupd S d E₁ E₂ P ⊢ fupd (S ∪ S') d E₁ E₂ P := by
+variable {β' : Bound I} {E₁ E₂ : NSet Name} {P : IProp I B GF}
+
+/-- A masked update under a bound is one under every larger bound, with both masks kept: world
+satisfaction over the cells under `β'` and not under `β` is framed. -/
+theorem fupd_mono_bound [h : BoundLe β β'] : fupd β d E₁ E₂ P ⊢ fupd β' d E₁ E₂ P := by
+  have hw : wsat (below β') d ⊣⊢ wsat (below β) d ∗ wsat (below β' \ below β) d := by
+    have := wsat_union (d := d) (disjoint_diff_right (s₁ := below β) (s₂ := below β'))
+    rwa [subset_union_diff h.subset] at this
   unfold fupd
   iintro H ⟨Hw, HE⟩
-  icases (wsat_union hSS').1 $$ Hw with ⟨HwS, HwS'⟩
-  imod H $$ [$HwS $HE] with ⟨HwS, HE, HP⟩
-  ihave Hw := (wsat_union hSS').2 $$ [$HwS $HwS']
+  icases hw.1 $$ Hw with ⟨Hw, Hw'⟩
+  imod H $$ [$Hw $HE] with ⟨Hw, HE, HP⟩
+  ihave Hw := hw.2 $$ [$Hw $Hw']
   imodintro
   iframe
 
-variable {S' : NSet Ce} in
-theorem fupd_mono_domain (h : S ⊆ S') : fupd S d E₁ E₂ P ⊢ fupd S' d E₁ E₂ P := by
-  have := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) (S' := S' \ S) disjoint_diff_right
-  rwa [subset_union_diff h] at this
-
-end lift
-
-section locality
-
-omit [BIAffine PROP]
-
-variable {d' : K → PROP} {E₁ E₂ : NSet Nm} {P : PROP}
-
-theorem fupd_congr_on (h : DecAgree S d d') : fupd S d E₁ E₂ P ⊣⊢ fupd S d' E₁ E₂ P :=
-  wand_congr (sep_congr_left (wsat_congr_on h))
-    ⟨bupd_mono (sep_mono_left (wsat_congr_on h).1), bupd_mono (sep_mono_left (wsat_congr_on h).2)⟩
-
-end locality
+end MonoBound
 
 /-! ## Proof-mode instances -/
 
 section ProofMode
 
-omit [BIAffine PROP]
+variable {E E₁ E₂ E₃ : NSet Name}
 
-variable {E E₁ E₂ E₃ : NSet Nm}
-
-/-- `imod` on a masked update in a masked-update goal of the same domain and decoder: the goal's
+/-- `imod` on a masked update in a masked-update goal under the same bound and decoder: the goal's
 starting mask must be the hypothesis's starting mask, and becomes its final mask. -/
-instance (priority := high) elimModal_fupd_fupd (p : Bool) (io : InOut) (P Q : PROP) :
-    ElimModal True p io false (fupd S d E₁ E₂ P) P (fupd S d E₁ E₃ Q) (fupd S d E₂ E₃ Q) where
+instance (priority := high) elimModal_fupd_fupd (p : Bool) (io : InOut) (P Q : IProp I B GF) :
+    ElimModal True p io false (fupd β d E₁ E₂ P) P (fupd β d E₁ E₃ Q) (fupd β d E₂ E₃ Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_trans
 
+/-- `imod` on a masked update stated under a smaller bound, in a masked-update goal under a larger
+one: the comparison of the bounds is the side condition, found by instance search. The instance
+of one bound (`elimModal_fupd_fupd`) takes the case of equal bounds. -/
+instance elimModal_fupd_bound {β' : Bound I} (p : Bool) (io : InOut) (P Q : IProp I B GF) :
+    ElimModal (BoundLe β β') p io false (fupd β d E₁ E₂ P) P
+      (fupd β' d E₁ E₃ Q) (fupd β' d E₂ E₃ Q) where
+  elim_modal h := (sep_mono_left (intuitionisticallyIf_elim.trans
+    (haveI := h; fupd_mono_bound))).trans <|
+      fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_trans
+
 /-- `imod` on a basic update in a masked-update goal. -/
-instance elimModal_bupd_fupd (p : Bool) (io : InOut) (P Q : PROP) :
-    ElimModal True p io false iprop(|==> P) P (fupd S d E₁ E₂ Q) (fupd S d E₁ E₂ Q) where
+instance elimModal_bupd_fupd (p : Bool) (io : InOut) (P Q : IProp I B GF) :
+    ElimModal True p io false iprop(|==> P) P (fupd β d E₁ E₂ Q) (fupd β d E₁ E₂ Q) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans bupd_fupd)).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_trans
 
 /-- `imodintro` on a masked update with an unchanged mask. -/
-instance fromModal_fupd (io : InOut) (P : PROP) :
-    FromModal io modality_id True (fupd S d E E P) (fupd S d E E P) P where
+instance fromModal_fupd (io : InOut) (P : IProp I B GF) :
+    FromModal io modality_id True (fupd β d E E P) (fupd β d E E P) P where
   from_modal _ := by simp [modality_id]; exact fupd_intro
 
 /-- `ihave`/`ispecialize` with a `>` pattern in a masked-update goal. -/
-instance addModal_fupd (P Q : PROP) :
-    AddModal (fupd S d E₁ E₁ P) P (fupd S d E₁ E₂ Q) where
+instance addModal_fupd (P Q : IProp I B GF) :
+    AddModal (fupd β d E₁ E₁ P) P (fupd β d E₁ E₂ Q) where
   add_modal := fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_trans
 
 /-- `iexact`/`iassumption` into a masked-update goal with an unchanged mask. -/
-instance fromAssumption_fupd (p : Bool) (ioP : InOut) (P Q : PROP)
-    [h : FromAssumption p ioP P iprop(|==> Q)] : FromAssumption p ioP P (fupd S d E E Q) where
+instance fromAssumption_fupd (p : Bool) (ioP : InOut) (P Q : IProp I B GF)
+    [h : FromAssumption p ioP P iprop(|==> Q)] : FromAssumption p ioP P (fupd β d E E Q) where
   from_assumption := h.from_assumption.trans bupd_fupd
 
 /-- `ipureintro` in a masked-update goal with an unchanged mask. -/
-instance fromPure_fupd (a : Bool) (io : InOut) (P : PROP) (φ : Prop)
-    [h : FromPure a P io φ] : FromPure a (fupd S d E₁ E₁ P) io φ where
+instance fromPure_fupd (a : Bool) (io : InOut) (P : IProp I B GF) (φ : Prop)
+    [h : FromPure a P io φ] : FromPure a (fupd β d E₁ E₁ P) io φ where
   from_pure := h.from_pure.trans fupd_intro
 
 /-- `isplit` in a masked-update goal with an unchanged mask (the updates run in turn). -/
-instance fromSep_fupd (P Q₁ Q₂ : PROP) [h : FromSep P Q₁ Q₂] :
-    FromSep (fupd S d E E P) (fupd S d E E Q₁) (fupd S d E E Q₂) where
+instance fromSep_fupd (P Q₁ Q₂ : IProp I B GF) [h : FromSep P Q₁ Q₂] :
+    FromSep (fupd β d E E P) (fupd β d E E Q₁) (fupd β d E E Q₂) where
   from_sep := fupd_sep.trans (fupd_mono h.from_sep)
 
 /-- `ileft`/`iright` in a masked-update goal. -/
-instance fromOr_fupd (P Q₁ Q₂ : PROP) [h : FromOr P Q₁ Q₂] :
-    FromOr (fupd S d E₁ E₂ P) (fupd S d E₁ E₂ Q₁) (fupd S d E₁ E₂ Q₂) where
+instance fromOr_fupd (P Q₁ Q₂ : IProp I B GF) [h : FromOr P Q₁ Q₂] :
+    FromOr (fupd β d E₁ E₂ P) (fupd β d E₁ E₂ Q₁) (fupd β d E₁ E₂ Q₂) where
   from_or := fupd_or.trans (fupd_mono h.from_or)
 
 /-- `iexists` in a masked-update goal. -/
-instance fromExists_fupd {A : Sort _} (P : PROP) (Φ : A → PROP) [h : FromExists P Φ] :
-    FromExists (fupd S d E₁ E₂ P) (fun a => fupd S d E₁ E₂ (Φ a)) where
+instance fromExists_fupd {A : Sort _} (P : IProp I B GF) (Φ : A → IProp I B GF)
+    [h : FromExists P Φ] :
+    FromExists (fupd β d E₁ E₂ P) (fun a => fupd β d E₁ E₂ (Φ a)) where
   from_exists := fupd_exists.trans (fupd_mono h.from_exists)
 
 end ProofMode
@@ -260,13 +241,11 @@ end ProofMode
 
 section derived
 
-omit [BIAffine PROP]
+variable {E₁ E₂ : NSet Name} {P : IProp I B GF}
 
-variable {E₁ E₂ : NSet Nm} {P : PROP}
-
-theorem fupd_mask_mono (h : E₁ ⊆ E₂) : fupd S d E₁ E₁ P ⊢ fupd S d E₂ E₂ P := by
+theorem fupd_mask_mono (h : E₁ ⊆ E₂) : fupd β d E₁ E₁ P ⊢ fupd β d E₂ E₂ P := by
   iintro H
-  imod fupd_mask_subset (S := S) (d := d) h with Hclose
+  imod fupd_mask_subset (β := β) (d := d) h with Hclose
   imod H
   imod Hclose
   imodintro

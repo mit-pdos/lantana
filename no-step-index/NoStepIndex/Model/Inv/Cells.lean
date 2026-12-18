@@ -1,16 +1,25 @@
 module
 
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Excl
+public import Iris.Algebra.Agree
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Updates
 public import Iris.Algebra.Functions
-public import NoStepIndex.Model.Inv.Cell
-public import NoStepIndex.Model.Inv.Registry
+public import NoStepIndex.Model.Inv.Bound
 
-/-! # A cell for every name
+/-! # The resource algebra of the cells
 
-`Cells K`, a cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the labels `K`;
-the tower owns it at every rank (`Model/InvTower/Registry.lean`), and the flat world of the
-examples once (`Examples/Model/Inv/Flat.lean`). `Cells.en E`, the enabled tokens of the names in
-`E`, and `Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have the laws
-that the registry asks of its masks and domains. -/
+`Cell K`, the resource of one cell for any type `K` of labels: a one-shot label (pending, then a
+label agreed for ever) and two exclusive tokens, a disabled one and an enabled one. `Cells K`, a
+cell for every name: the ghost state of invariants at one rank (`RegF`, `Model/Inv/WSat.lean`).
+The tower keeps the label and the disabled token of the cell `(r, i)` at the name `i` of the
+cells of rank `r`, and the enabled token of the name `i` at the name `i` of the cells of the rank
+zero. `Cells.en E`, the enabled tokens of the names in `E`, and `Cells.pend S A`, the
+unregistered cells of the names of `S` outside `A`, are what the masks and world satisfaction
+own. The algebras are built from library algebras, so they are discrete unital resource algebras
+by instance search; the laws here are all that the atoms of invariants need of them. They are
+facts about the algebra alone, for any type of labels. -/
 
 @[expose] public noncomputable section
 
@@ -20,8 +29,69 @@ open ORA (unit)
 
 universe u
 
-/-- A cell for every name, a natural number: the cells of one rank of the tower. -/
-abbrev Cells (K : Type u) : Type u := Nat → Cell K
+/-! ## One cell -/
+
+/-- The resource of one cell with labels in `K`: a one-shot label, a disabled token and an
+enabled token. -/
+abbrev Cell (K : Type u) : Type u :=
+  Option (Csum (Excl Unit) (Agree (DiscreteO K))) × Option (Excl Unit) × Option (Excl Unit)
+
+namespace Cell
+
+variable {K : Type u}
+
+/-- An unregistered cell: the label is pending, and the disabled token is held. -/
+def fresh : Cell K := (some (.inl (.excl ())), some (.excl ()), none)
+
+/-- The cell carries the label `c` (persistent). -/
+def tag (c : K) : Cell K := (some (.inr (toAgree ⟨c⟩)), none, none)
+
+/-- The disabled token of the cell. -/
+def dis : Cell K := (none, some (.excl ()), none)
+
+/-- The enabled token of a name, kept in a cell of that name. -/
+def en : Cell K := (none, none, some (.excl ()))
+
+instance (c : K) : ORA.CoreId (tag c) := ⟨rfl⟩
+
+theorem tag_op_tag (c : K) : tag c • tag c = tag c := ORA.op_self (tag c)
+
+theorem tag_agree {c c' : K} (h : ✓ (tag c • tag c')) : c = c' := by
+  have h₁ : ✓ (toAgree (⟨c⟩ : DiscreteO K) • toAgree (⟨c'⟩ : DiscreteO K)) := h.1
+  exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h₁)
+
+theorem eq_of_tag_inc_tag {c c' : K} (h : tag c ≼ tag c') : c = c' := by
+  obtain ⟨z, hz⟩ := h
+  refine tag_agree ?_
+  rw [hz, ORA.assoc', tag_op_tag, ← hz]
+  exact ⟨Agree.toAgree_valid, trivial, trivial⟩
+
+theorem not_tag_ord_unit (c : K) : ¬tag c ≼ₒ (ORA.unit : Cell K) :=
+  fun h => Iris.Option.not_some_ord_none h.1
+
+theorem not_valid_fresh_op_tag (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
+
+theorem not_valid_fresh_op_fresh : ¬✓ (fresh • fresh : Cell K) := fun h => h.1
+
+theorem not_valid_dis_op_dis : ¬✓ (dis • dis : Cell K) := fun h => h.2.1
+
+theorem not_valid_en_op_en : ¬✓ (en • en : Cell K) := fun h => h.2.2
+
+theorem tag_valid (c : K) : ✓ tag c := ⟨Agree.toAgree_valid, trivial, trivial⟩
+
+theorem fresh_op_en_valid : ✓ (fresh • en : Cell K) := ⟨trivial, trivial, trivial⟩
+
+theorem fresh_update_tag (c : K) : fresh ~~> tag c • dis := by
+  refine Update.prod fresh ?_ ?_
+  · exact Update.option _ _ (Update.exclusive Agree.toAgree_valid)
+  · exact Update.id
+
+end Cell
+
+/-! ## A cell for every name -/
+
+/-- A cell for every name: the cells of one rank of the tower. -/
+abbrev Cells (K : Type u) : Type u := Name → Cell K
 
 /-- The algebra of the cells, given once: the ghost state of invariants is made of cells, so the
 type of every carrier of a world with invariants mentions it, and instance search would build it
@@ -34,24 +104,24 @@ variable {K : Type u}
 
 /-- The cells that hold `x` at the cell of the name `i` and the unit elsewhere: Iris-Lean's
 `discreteFunSingleton`, an `abbrev` that fixes its family of algebras, so that its laws apply. -/
-abbrev single (i : Nat) (x : Cell K) : Cells K := discreteFunSingleton i x
+abbrev single (i : Name) (x : Cell K) : Cells K := discreteFunSingleton i x
 
 open Classical in
 /-- The enabled tokens of the names in `E`. -/
-def en (E : NSet Nat) : Cells K := fun i => if i ∈ E then Cell.en else unit
+def en (E : NSet Name) : Cells K := fun i => if i ∈ E then Cell.en else unit
 
 open Classical in
 /-- The cell of every name of `S` outside `A` is unregistered. -/
-def pend (S A : NSet Nat) : Cells K := fun i => if i ∈ S ∧ i ∉ A then Cell.fresh else unit
+def pend (S A : NSet Name) : Cells K := fun i => if i ∈ S ∧ i ∉ A then Cell.fresh else unit
 
-variable {E₁ E₂ S S' A A' : NSet Nat} {i : Nat}
+variable {E₁ E₂ S S' A A' : NSet Name} {i : Name}
 
 open Classical in
-theorem en_apply (E : NSet Nat) (i : Nat) :
+theorem en_apply (E : NSet Name) (i : Name) :
     (en E : Cells K) i = if i ∈ E then Cell.en else unit := rfl
 
 open Classical in
-theorem pend_apply (S A : NSet Nat) (i : Nat) :
+theorem pend_apply (S A : NSet Name) (i : Name) :
     (pend S A : Cells K) i = if i ∈ S ∧ i ∉ A then Cell.fresh else unit := rfl
 
 theorem en_union (h : E₁ ## E₂) : (en (E₁ ∪ E₂) : Cells K) = en E₁ • en E₂ := by
