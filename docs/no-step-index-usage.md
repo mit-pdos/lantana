@@ -82,7 +82,7 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    `Examples/ProgramLogic/Formula/NativeLeaves.lean`). The masks of the claims are sets of names. A
    theory is the slot type of the asks, the table of their fragments and that of their validities,
    the slots `⟨slot, rfl⟩`, the installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting,
-   by cases on the slot: 26 lines of code for the calls and the stored updates
+   by cases on the slot: 19 lines of code for the calls and the stored updates, 26 with the level
    (`Formula.MixedWorld.theory`); the theory of one fragment alone is `Theory.single`, and
    `callsTheory` for the calls alone. The calls are installed against an ambient call specification
    `J`, and the installation determines `J`: a theory has the weakest precondition and the plain
