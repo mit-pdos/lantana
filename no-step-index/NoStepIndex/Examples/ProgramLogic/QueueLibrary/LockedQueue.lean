@@ -46,15 +46,15 @@ abbrev takePost (T : Val → IProp I B GF) (v : Val) : IProp I B GF :=
 section Ops
 
 variable {β : Bound I} {E N : NSet Name} {d : Label I B GF U → IProp I B GF}
-  {J : CallSpec (IProp I B GF) Name Exp Val} {R : IProp I B GF} [Persistent R]
-  {T : Val → IProp I B GF} {l c : Loc} {r g : Conf (IProp I B GF) Name Exp Val → IProp I B GF}
+  {J : CallSpec (IProp I B GF) Exp Val} {R : IProp I B GF} [Persistent R]
+  {T : Val → IProp I B GF} {l c : Loc} {r g : Conf (IProp I B GF) Exp Val → IProp I B GF}
   {Φ : Val → IProp I B GF}
 
 /-- `put` from an accessor of the lock: acquire, push the element `t` with `T t` onto the list in
 the cell, release. -/
 theorem gwp_put (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) {t : Val} :
     iprop(R ∗ T t ∗ Φ hl_val(#())) ⊢
-      gwp (below β) d J r g E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ := by
+      gwp β d J r g E hl(v(&put) v(&hl_val((#l, #c))) v(&t)) Φ := by
   iintro ⟨#HR, Ht, HΦ⟩
   hl_rec
   hl_pures
@@ -81,7 +81,7 @@ theorem gwp_put (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) {t : 
 one, release. -/
 theorem gwp_take (h : Lock.Access β d N l (content T c) R) (hNE : N ⊆ E) :
     iprop(R ∗ ∀ v, takePost T v -∗ Φ v) ⊢
-      gwp (below β) d J r g E hl(v(&take) v(&hl_val((#l, #c)))) Φ := by
+      gwp β d J r g E hl(v(&take) v(&hl_val((#l, #c)))) Φ := by
   iintro ⟨#HR, HΦ⟩
   hl_rec
   hl_pures

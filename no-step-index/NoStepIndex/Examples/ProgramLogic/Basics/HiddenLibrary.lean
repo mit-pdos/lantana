@@ -3,17 +3,17 @@ module
 public import NoStepIndex.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A client linked with a library it does not see
 
 The library is a counter whose cell is kept in a private invariant of the least rank in the
 namespace of the library, the even names (`counterInv`, `libNames`); its two operations are
 specified without the cell (`counterSpec`). The client is proved against the specification alone,
-over every registry, domain and mask (`client_spec`). Two things are hidden from it: the handle of
-the invariant, and its namespace. The client runs at the mask of the other names
-(`clientNames`), and `CallSpec.pwp_link` links it with the counter allocated before it, over the
-same domain, at that mask enlarged by the library's namespace: the full mask (`main_closed`,
+under every bound, at every decoder and mask (`client_spec`). Two things are hidden from it: the
+handle of the invariant, and its namespace. The client runs at the mask of the other names
+(`clientNames`), and `CallSpec.pwp_link` links it with the counter allocated before it, under the
+same bound, at that mask enlarged by the library's namespace: the full mask (`main_closed`,
 `docs/two-foundations.md` §3). The program is proved under every bound that contains the least
 rank, and adequacy applies under the top (`main_safe`). -/
 
@@ -40,11 +40,14 @@ def client : Val := hl_val(λ c, v(&incr) c; v(&incr) c; v(&read) c)
 
 section client
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
 
 /-- The increments of `c`: `incr c` returns `#()`. -/
-abbrev incrSpec (c : Val) : CallSpec PROP Nm Exp Val where
+abbrev incrSpec (c : Val) : CallSpec (IProp I B GF) Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&incr) v(&c))⌝ ∗ Q hl_val(#()))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
@@ -57,7 +60,7 @@ abbrev incrSpec (c : Val) : CallSpec PROP Nm Exp Val where
   mask_mono _ _ _ _ _ _ := .rfl
 
 /-- The reads of `c`: `read c` returns a natural number. -/
-abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
+abbrev readSpec (c : Val) : CallSpec (IProp I B GF) Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&read) v(&c))⌝ ∗ ∀ n : Nat, Q hl_val(#(n : Int)))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
@@ -72,10 +75,10 @@ abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
   mask_mono _ _ _ _ _ _ := .rfl
 
 /-- The specification of the counter `c`: its two operations. -/
-abbrev counterSpec (c : Val) : CallSpec PROP Nm Exp Val := incrSpec c ∪ readSpec c
+abbrev counterSpec (c : Val) : CallSpec (IProp I B GF) Exp Val := incrSpec c ∪ readSpec c
 
-theorem client_spec {S : NSet Ce} {E : NSet Nm} {d : K → PROP} (c : Val) :
-    ⊢ pwp S d (counterSpec c) ⊥ E hl(v(&client) v(&c))
+theorem client_spec {β : Bound I} {E : NSet Name} {d : Label I B GF U → IProp I B GF} (c : Val) :
+    ⊢ pwp β d (counterSpec c) ⊥ E hl(v(&client) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
   hl_rec
   iapply pwp_seq
@@ -127,10 +130,10 @@ variable {β : Bound Ordinal.{0}} [RankIn Rank.zero β]
 opens the invariant around its atomic accesses, at every mask that contains the library's
 namespace, under every bound that contains the least rank, and into a weakest precondition
 against any specification. -/
-theorem counter_step {E : NSet Name} {J : CallSpec WProp Name Exp Val} (hE : libNames ⊆ E)
-    (l : Loc) (W : Conf WProp Name Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
+theorem counter_step {E : NSet Name} {J : CallSpec WProp Exp Val} (hE : libNames ⊆ E)
+    (l : Loc) (W : Conf WProp Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
-      wpStep (below β) (dec nativeOnlyInterp) ∅ (pwpConf (below β) (dec nativeOnlyInterp) J ⊥)
+      wpStep β (dec nativeOnlyInterp) ∅ (pwpConf β (dec nativeOnlyInterp) J ⊥)
         (E, e, Q) := by
   rw [CallSpec.union_spec]
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
@@ -178,7 +181,7 @@ def main : Exp := hl(let c := ref(#0); v(&client) c)
 is linked with the counter (`CallSpec.pwp_link`), at that mask enlarged by the namespace, which is
 the full mask; the residual specification is empty. -/
 theorem main_closed :
-    ⊢ (pwp (below β) (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
+    ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   unfold main
   hl_bind
@@ -198,7 +201,7 @@ theorem main_closed :
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
 returns a natural number: the program closed under the top (`pwp_adequacy_nativeOnly`). -/
 theorem main_safe : Adequate main default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_nativeOnly (main_closed (β := ⊤))
+  pwp_adequacy_nativeOnly main_closed
 
 end Basics.HiddenLibrary
 end NoStepIndex

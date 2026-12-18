@@ -1,7 +1,8 @@
 module
 
-public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.ProgramLogic.WeakestPre.Fits
+public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
+public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 public import NoStepIndex.Examples.Model.Ghost.BaseNames
 
@@ -41,7 +42,7 @@ variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
 
 /-- The rank found for the body is `max 3 1`, that is `3`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
-    HasRank (iprop(pwp (below (.rank 3)) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) 3 :=
+    HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) 3 :=
   inferInstance
 
 /-- A weakest precondition under the bound `.rank 3`, stored in a one-shot invariant guarded by an
@@ -50,8 +51,8 @@ the invariant is opened under `β` (`invP_acc`), and the weakest precondition is
 `.rank 3` to `β` (`gwp_mono_bound`), both by instance search. -/
 theorem nested {β : Bound Nat} [RankIn 3 β] (e : Expr) (Φ : Val → IProp Nat B GF)
     [∀ v, HasRank (Φ v) 1] (N : NSet Name) (γ : GName) :
-    invP N (iprop(pwp (below (.rank 3)) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
-      pwp (below β) (dec D) ∅ ⊥ NSet.univ e Φ := by
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
+      pwp β (dec D) ∅ ⊥ NSet.univ e Φ := by
   iintro ⟨#Hinv, Htok⟩
   iapply fupd_gwp
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨Hbody, Hclose⟩
@@ -68,22 +69,22 @@ theorem nested {β : Bound Nat} [RankIn 3 β] (e : Expr) (Φ : Val → IProp Nat
 /-- Under the bound `.rank 6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(pwp (below (.rank 3)) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
-      pwp (below (.rank 6)) (dec D) ∅ ⊥ NSet.univ e Φ :=
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
+      pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ :=
   nested e Φ N γ
 
 /-- Under the top, the bound of a closed proof. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(pwp (below (.rank 3)) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
-      pwp (below ⊤) (dec D) ∅ ⊥ NSet.univ e Φ :=
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
+      pwp ⊤ (dec D) ∅ ⊥ NSet.univ e Φ :=
   nested e Φ N γ
 
 /-! ### The predicativity limit -/
 
 /-- The rank found for a weakest precondition under the bound `.rank 6` is `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] :
-    HasRank (pwp (below (.rank 6)) (dec D) ∅ ⊥ NSet.univ e Φ) (max 6 1) := inferInstance
+    HasRank (pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ) (max 6 1) := inferInstance
 
 /-- The limit: an invariant storing a weakest precondition under `.rank 6` has the rank `6`, which
 the bound `.rank 6` does not contain, so the invariant is not opened under it. -/
@@ -98,8 +99,8 @@ example {I : Type} [Rank I] {b r : I} : ¬RankIn (max b r) (.rank b) :=
 /-- Under `.rank 7`, which contains the rank `6`, that invariant opens, and the weakest
 precondition taken out runs there. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name) :
-    invP N iprop(□ pwp (below (.rank 6)) (dec D) ∅ ⊥ NSet.univ e Φ) ⊢
-      pwp (below (.rank 7)) (dec D) ∅ ⊥ NSet.univ e Φ := by
+    invP N iprop(□ pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ) ⊢
+      pwp (.rank 7) (dec D) ∅ ⊥ NSet.univ e Φ := by
   iintro #Hinv
   iapply fupd_gwp
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨#Hwp, Hclose⟩

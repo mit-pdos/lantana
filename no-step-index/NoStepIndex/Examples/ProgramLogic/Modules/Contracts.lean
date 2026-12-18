@@ -7,20 +7,21 @@ public import NoStepIndex.HeapLang.Tactics
 What a client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`
 §5, "What a user gets"). Every contract is an ordinary specification over an abstract weakest
 precondition `W`, an abstract queue handle `H` and an abstract task predicate `T`, all chosen by
-the implementation: `□ H q` says that `q` is a queue, and `T f a` admits one run of `f a`.
-Nothing here names a model, a rank, an invariant or a knowledge, and the modules built on these
-contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A contract is a
-structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
-theorem to the proofs that an implementation gives. The body of a callback is proved at
-`plain S d J`, at the full mask, for every registry, domain, decoder and call specification.
+the implementation: `□ H q` says that `q` is a queue, and `T f a` admits one run of `f a`. A
+contract names no rank, invariant or knowledge. A contract is a structure of `Prop`; a module that
+needs one takes it as a hypothesis, and a link applies the theorem to the proofs that an
+implementation gives. The body of a callback is proved at `plain β d J`, the weakest precondition
+of the tower under the bound `β`, at the decoder `d` and against the call specification `J`, at
+the full mask, for every bound, decoder and call specification.
 
-The files of `Examples/ProgramLogic/Modules/` are read from this one, by role: the registration
-rule (`Registration.lean`), the facade (`Facade.lean`), the client (`Application.lean`) and the
-providers (`Providers.lean`); then the mailbox, a backend on ranks alone (`Mailbox.lean`,
-`MailboxLink.lean`, `MailboxLimit.lean`); then the queue by knowledge (`Queue.lean`, on the library
-`Examples/ProgramLogic/QueueLibrary/`), `QueueLink.lean` and `RegistrationPair.lean`. -/
+The files of `Examples/ProgramLogic/Modules/` are read from this one, by role: the registration rule
+(`Registration.lean`), the facade (`Facade.lean`), the client (`Application.lean`) and the providers
+(`Providers.lean`); then the mailbox, a backend whose tasks are a closed grammar of jobs
+(`Mailbox.lean`, `MailboxLink.lean`, `MailboxLimit.lean`); then the queue by knowledge
+(`Queue.lean`, on the library `Examples/ProgramLogic/QueueLibrary/`), `QueueLink.lean` and
+`RegistrationPair.lean`. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Contracts
@@ -123,15 +124,18 @@ structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
 
 end Jobs
 
-/-- The plain weakest precondition of the package over a registry, the domain `S`, at the
-decoder `d`, against the call specification `J`, at the full mask `NSet.univ`: the program logic
-at which the body of a callback is proved, for every registry, domain, decoder and call
-specification. The mask is the full mask whatever the domain: an implementation opens its
-invariants from it, and a contract names none of them. -/
-abbrev plain {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-    {Ce Nm K : Type _} [Registry PROP Ce Nm K] (S : NSet Ce) (d : K → PROP)
-    (J : CallSpec PROP Nm Exp Val) : Wp PROP :=
-  fun e Φ => pwp S d J ⊥ NSet.univ e Φ
+universe u v
+
+/-- The plain weakest precondition of the package under the bound `β`, at the decoder `d`, against
+the call specification `J`, at the full mask `NSet.univ`: the program logic at which the body of a
+callback is proved, for every bound, decoder and call specification. The mask is the full mask
+whatever the bound: an implementation opens its invariants from it, and a contract names none of
+them. -/
+abbrev plain {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+    [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+    [HeapG (IProp I B GF) Loc (Option Val)] (β : Bound I) (d : Label I B GF U → IProp I B GF)
+    (J : CallSpec (IProp I B GF) Exp Val) : Wp (IProp I B GF) :=
+  fun e Φ => pwp β d J ⊥ NSet.univ e Φ
 
 end Modules.Contracts
 end NoStepIndex
