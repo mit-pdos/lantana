@@ -12,15 +12,18 @@ the first redex (`HeapLang/Reshape.lean`); and sequencing (`twp_seq`). -/
 @[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 open scoped HeapLangNotation
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name} {Φ : Val → IProp I B GF}
 
 /-! ## Primitive laws for `twp` -/
 
@@ -30,46 +33,46 @@ variable {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem twp_alloc :
     ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗
-      twp S d E hl(ref(v(&v))) Φ :=
+      twp β d E hl(ref(v(&v))) Φ :=
   wpPre_fold_alloc (fun a => (twp_unfold a).2)
 
 theorem twp_load {q : Qp} :
     ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ v) -∗
-      twp S d E hl(!#l) Φ :=
+      twp β d E hl(!#l) Φ :=
   wpPre_fold_load (fun a => (twp_unfold a).2)
 
 theorem twp_store :
     ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
-      twp S d E hl(#l ← v(&v')) Φ :=
+      twp β d E hl(#l ← v(&v')) Φ :=
   wpPre_fold_store (fun a => (twp_unfold a).2)
 
 theorem twp_free :
     ⊢ l ↦ v -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
-      twp S d E hl(free(#l)) Φ :=
+      twp β d E hl(free(#l)) Φ :=
   wpPre_fold_free (fun a => (twp_unfold a).2)
 
 theorem twp_xchg :
     ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
-      twp S d E hl(xchg(#l, v(&v'))) Φ :=
+      twp β d E hl(xchg(#l, v(&v'))) Φ :=
   wpPre_fold_xchg (fun a => (twp_unfold a).2)
 
 theorem twp_faa {i₁ i₂ : Int} :
     ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
-      twp S d E hl(faa(#l, #i₂)) Φ :=
+      twp β d E hl(faa(#l, #i₂)) Φ :=
   wpPre_fold_faa (fun a => (twp_unfold a).2)
 
 theorem twp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ hl_val((&v, #false))) -∗
-      twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+      twp β d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_fail (fun a => (twp_unfold a).2) hne hsafe
 
 theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
-      twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+      twp β d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
 
 theorem twp_fork :
-    ⊢ twp S d NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
+    ⊢ twp β d NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp β d E hl(fork(&e)) Φ :=
   wpPre_fold_fork (fun a => (twp_unfold a).2)
 
 end twp
@@ -81,22 +84,22 @@ section reshape
 variable {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
 theorem twp_bind_reshape [h : Reshape e ctx e₁] :
-    twp S d E e₁ (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
+    twp β d E e₁ (fun v => twp β d E (ctx (ofVal v)) Φ) ⊢ twp β d E e Φ := by
   have := h.context
   rw [← h.fill_eq]
   exact twp_bind ctx
 
 theorem twp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ n e₁ e₂] (hφ : φ) :
-    twp S d E (ctx e₂) Φ ⊢ twp S d E e Φ :=
+    twp β d E (ctx e₂) Φ ⊢ twp β d E e Φ :=
   wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) hφ
 
 theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
     [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    twp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twp S d E e Φ := by
+    twp β d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twp β d E e Φ := by
   subst hf
   exact twp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
-theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&e₁; &e₂) Φ := by
+theorem twp_seq : twp β d E e₁ (fun _ => twp β d E e₂ Φ) ⊢ twp β d E hl(&e₁; &e₂) Φ := by
   haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
   refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
