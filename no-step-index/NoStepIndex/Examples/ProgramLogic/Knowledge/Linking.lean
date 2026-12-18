@@ -80,14 +80,14 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
   iexists Claim.call n
   iexact H
 
-/-- The lower claim is a known claim above, over a larger domain (`lower_known` at the token
-"the claim `call n` is known", then `Claims.known_le_known`). -/
-theorem upper_twice {S' : NSet Ce} (hS : S ⊆ S') (f : Val) (n : Int) :
-    (upper d E f).known S' ∅ (.call n) ∗ (upper d E f).known S' ∅ (.call (n + 1)) ⊢
-      (upper d E f).known S' ∅ (.twice n) :=
-  (lower_known (S := S) (fun n => (upper d E f).known S' ∅ (.call n)) f n).trans <|
+/-- The lower claim is a known claim above (`lower_known` at the token "the claim `call n` is
+known", then `Claims.known_le_known`). -/
+theorem upper_twice (f : Val) (n : Int) :
+    (upper d E f).known S ∅ (.call n) ∗ (upper d E f).known S ∅ (.call (n + 1)) ⊢
+      (upper d E f).known S ∅ (.twice n) :=
+  (lower_known (fun n => (upper d E f).known S ∅ (.call n)) f n).trans <|
     Claims.known_le_known (c := n) rfl subset_refl
-      (fun _ _ => FUpdLe.of_subset hS) (fun G _ => callback_le f G) fun _ _ _ => .rfl
+      (fun _ _ => FUpdLe.refl S d) (fun G _ => callback_le f G) fun _ _ _ => .rfl
 
 theorem upper_above (f : Val) (n : Int) :
     (upper d E f).known S ∅ (.twice n) ⊢ (upper d E f).known S ∅ (.above n) :=
@@ -107,7 +107,7 @@ theorem twice_closed :
     ⊢ pwp S d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
         (fun v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ 0 < m⌝)) :=
   (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
-    (upper_twice (S := S) (E := NSet.univ) subset_refl incr 0).trans <|
+    (upper_twice (S := S) (E := NSet.univ) incr 0).trans <|
       (upper_above incr 0).trans <|
         Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)
 
