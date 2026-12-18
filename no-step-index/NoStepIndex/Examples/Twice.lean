@@ -8,26 +8,29 @@ public import NoStepIndex.HeapLang.Tactics
 
 `twice f x` applies `f` to `x`, then to its result. Its specification takes that of `f` once, as
 Iris writes it: in its precondition, the persistent triple of `f` from each stage `P k` of a
-family to the next, at the knowledge of the specification (`twice_spec`). Three clients, each
+family to the next, at the knowledge of the specification (`twice_spec`). Four clients, each
 adequate from every state:
 - a pure `f`, a callback that calls `twice` itself: `twice addTwo #0 + #1` returns `#5`
   (`twiceClient_spec`, `twiceClient_adequate`);
 - a stateful `f`, which adds one to a cell: from `0`, the cell holds `2` (`tickClient_spec`,
   `tickClient_adequate`);
 - `twice` stored in a cell, loaded and called at `incr` from `0`, and again: `#4`
-  (`storedClient_wp`, `storedClient_adequate`).
+  (`storedClient_wp`, `storedClient_adequate`);
+- the claim of `twice` at `incr`, weakened by the consequence into a claim from no precondition,
+  with an integer above the argument (`twice_known_above`), runs: from `0`, above `0`
+  (`aboveClient_wp`, `aboveClient_adequate`).
 
 Iris keeps a stored function with its triple in the invariant of the cell,
-`inv N (∃ t, r ↦ t ∗ □ ∀ f x, {{ … }} t f x {{ … }})`, and runs the triple after the load, under a
-later. Here the invariant keeps the known triple claim of the function (`twiceCell`), which runs at
-what is known (`Sig.known_wp_triple`), and its precondition, a code, holds the known triple claims
-of `f` where Iris has the triple of `f` (`twiceClaim`). The claim of `twice` is known by its first
-step, after which the claims of `f` that the knowledge holds run as the triple of `f` does in
-`twice_spec` (`twice_known`); a client weakens it by the consequence (`twice_known_above`).
+`inv N (∃ t, r ↦ t ∗ □ ∀ f x, {{ … }} t f x {{ … }})`, the load that reads the cell taking off the
+later under which the invariant gives the triple. Here the invariant keeps the known triple claim
+of the function (`twiceCell`), which runs at what is known (`Sig.known_wp_triple`), and its
+precondition, a code, holds the known triple claims of `f` where Iris has the triple of `f`
+(`twiceClaim`). The claim of `twice` is known by its first step, after which the claims of `f`
+that the knowledge holds run as the triple of `f` does in `twice_spec` (`twice_known`).
 
 ## Main statements
 `twice_spec`, `twiceClient_adequate`, `tickClient_adequate`, `twice_known`,
-`twice_known_above`, `storedClient_adequate` -/
+`storedClient_adequate`, `twice_known_above`, `aboveClient_adequate` -/
 
 @[expose] public noncomputable section
 
@@ -224,6 +227,23 @@ theorem twice_known_above (n : Int) :
       imodintro
       ipureintro
       exact ⟨n + 2, hz, by omega⟩
+
+/-- `twice incr` from `0`. -/
+def aboveClient : Exp := hl(v(&twice) v(&incr) #0)
+
+/-- The client returns an integer above `0`: the weakened claim runs. -/
+theorem aboveClient_wp : ⊢ WP aboveClient {{ z, ⌜∃ m : Int, z = hl_val(#m) ∧ 0 < m⌝ }} := by
+  unfold aboveClient
+  ihave Hk := twice_known (S := S) intStage incr hl_val(#0) 0
+  ihave Hc := twice_known_above 0 $$ Hk
+  wp_apply Sig.known_wp $$ Hc with %z %hz
+  ipureintro
+  exact hz
+
+/-- From every state, the client returns an integer above `0`. -/
+theorem aboveClient_adequate (σ : State) :
+    Adequate aboveClient σ (fun z => ∃ m : Int, z = hl_val(#m) ∧ 0 < m) :=
+  Sig.wp_adequacy (aboveClient_wp (S := heapSig)) σ
 
 /-- Store `twice` in a cell, then call what the cell holds at `incr`, from `0`, and again. -/
 def storedClient : Exp :=
