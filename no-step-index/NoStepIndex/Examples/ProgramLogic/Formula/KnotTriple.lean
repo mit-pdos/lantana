@@ -19,7 +19,7 @@ is known from `R` and the handle, by its first step (`tied_known`), and the knot
 `{{ P v }} knot F v {{ u, Q u v }}` is known from `R` (`knot_known`): at `G`, the cell is allocated
 with its own handle, and the function read from it runs through the licence of `G`. Iris-Lean's
 statement, whose precondition holds the triples of `F`, is the case where `R` is the known claims
-of `F` (`functionalClaim`, `knot_wp`): Iris's premise
+of `F` (`functionalClaim`, `knot_spec`): Iris's premise
 `∀ f v, {{ (∀ v', {{ P v' }} f v' {{ u, Q u v' }}) ∗ P v }} F f v {{ u, Q u v }}`, as known claims.
 The factorial is a closed instance (`factorial_wp`, `factorial_safe`). -/
 
@@ -171,7 +171,7 @@ theorem functionalRule_of_known (F : Val) :
 
 /-- Iris-Lean's statement of the knot (`wp_landinsKnot`): from the triples of the functional and
 `P v`, the knot of `F` at `v` returns `Q · v`. -/
-theorem knot_wp (F v : Val) :
+theorem knot_spec (F v : Val) :
     iprop((□ ∀ f v', World.known (functionalClaim P Q F f v')) ∗ (P v).pred World.known) ⊢
       wp NSet.univ hl(v(&knot) v(&F) v(&v)) fun u => (Q u v).pred World.known :=
   (sep_mono_left (knot_known (functionalRule_of_known F) v)).trans <|
@@ -233,12 +233,12 @@ theorem factF_known (f v : Val) :
       obtain rfl := eq_of_val_eq hm
       rw [factorial_succ, Int.natCast_mul]
 
-/-- The knot of the factorial at `#5` returns `#120` (`knot_wp`). -/
+/-- The knot of the factorial at `#5` returns `#120` (`knot_spec`). -/
 theorem factorial_wp :
     ⊢ wp NSet.univ hl(v(&knot) v(&factF) #5) (fun u => iprop(⌜u = hl_val(#120)⌝)) := by
   refine Entails.trans ?_ (pwp_mono (Φ := fun u => (factPost u hl_val(#5)).pred World.known)
     fun u => pure_mono fun hu => hu 5 rfl)
-  refine Entails.trans ?_ (knot_wp (P := natPre) (Q := factPost) factF hl_val(#5))
+  refine Entails.trans ?_ (knot_spec (P := natPre) (Q := factPost) factF hl_val(#5))
   iintro -
   isplitl []
   · imodintro
