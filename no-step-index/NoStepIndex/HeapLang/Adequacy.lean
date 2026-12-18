@@ -44,6 +44,11 @@ instance heapLangProgramRank {I : Type u} [Rank I] {B : Type} [UCMRA B]
 /-- The base of a world with HeapLang's heap: the heap, and the first-order ghost state `M`. -/
 abbrev HeapBase (M : Type) : Type := HeapCam Loc (Option Val) × M
 
+/-- The algebra of the base, given once: the type of every carrier of a world over it mentions
+it, and instance search would build it from its parts at each mention. -/
+instance (priority := high) HeapBase.instUCMRA {M : Type} [UCMRA M] : UCMRA (HeapBase M) :=
+  inferInstance
+
 variable {I : Type u} [Rank I] {M : Type} [UCMRA M] {GF : Type u → Type u}
   [∀ X, UCMRA (GF X)] {e : Exp} {φ : Val → Prop}
 

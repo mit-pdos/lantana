@@ -25,7 +25,6 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Knowledge.StoredTask (CellU CellGF WProp cellInv)
-open scoped Knowledge.StoredTask
 
 /-! ## The factorial -/
 
