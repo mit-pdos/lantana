@@ -2,23 +2,25 @@ module
 
 public import Iris.Algebra.GenMap
 public import Iris.Algebra.HeapView
+public import Iris.Algebra.Numbers
 public import Iris.Algebra.Updates
 public import Iris.BI
 public import Iris.Std.Positives
 
 /-! # Additions to Iris-Lean
 
-Facts about Iris-Lean's types that Iris-Lean does not have, stated in its namespaces: every
-positive is the image of a natural number (`Pos.ofNat_toNat_sub_one`), the validity, the core, the
-order and the frame-preserving update of a singleton of the finite maps of ghost names
+Facts about Iris-Lean's types that Iris-Lean does not have, stated in the namespaces of the types:
+every positive is the image of a natural number (`Pos.ofNat_toNat_sub_one`), the validity, the
+core, the order and the frame-preserving update of a singleton of the finite maps of ghost names
 (`GenMap.singleton_valid_iff`, `GenMap.singleton_update`), the update of the unit to a singleton
 of a unit (`GenMap.unit_update_singleton`) and the unit below a singleton
 (`GenMap.unit_ord_singleton`), the persistence of a discarded authority of a heap
 view (`HeapView.auth_discard_coreId`), the order of an equality (`ORA.ord_of_eq`), a big separating
-conjunction split by a filter (`BigSepL.bigSepL_filter_split`), and an existential introduced under
-a basic update (`bupd_exists_intro_trans`). -/
+conjunction split by a filter (`BigSepL.bigSepL_filter_split`), an existential introduced under
+a basic update (`bupd_exists_intro_trans`), and the resource algebra of the natural numbers with
+addition (`Nat.instUCMRA`), which Iris-Lean gives only by scoped instances. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 /-- `Pos.ofNat`, which sends `n` to the positive `n + 1`, is onto. -/
 theorem Pos.ofNat_toNat_sub_one (p : Pos) : Pos.ofNat (p.toNat - 1) = p :=
@@ -125,5 +127,33 @@ theorem bigSepL_filter_split {PROP : Type _} [BI PROP] {A : Type _} (Φ : A → 
 end BI.BigSepL
 
 end Iris
+
+/-! ## The natural numbers with addition
+
+The resource algebra of the natural numbers whose operation is addition and whose unit is `0`, as
+in Rocq's Iris: Iris-Lean's algebra of a commutative monoid (`CommMonoidLike.instUCMRA`), which
+Iris-Lean declares scoped, for every such monoid, and names at the natural numbers only for its
+later credits (`Iris.Instances.Lib.LaterCredits`, in the scope of `Iris`), with which this one is
+equal at the transparency of instances. -/
+
+namespace Nat
+open Iris
+
+/-- The natural numbers are a discrete complete OFE. -/
+instance instCOFE : COFE Nat := COFE.ofDiscrete _
+
+/-- The natural numbers are discrete. -/
+instance instOFEDiscrete : OFE.Discrete Nat := ⟨fun h => h⟩
+
+/-- Addition cancels on the left. -/
+instance instLeftCancelAdd : LeftCancelAdd Nat := ⟨Nat.add_left_cancel⟩
+
+/-- The natural numbers with addition, whose unit is `0`. -/
+instance instUCMRA : UCMRA Nat := CommMonoidLike.instUCMRA
+
+/-- The natural numbers with addition are discrete. -/
+instance instORADiscrete : ORA.Discrete Nat := CommMonoidLike.instDiscrete
+
+end Nat
 
 end

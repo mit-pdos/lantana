@@ -64,7 +64,16 @@ def Ty.El {Ops : TyOps.{d}} (X : Type (d + 1)) : Ty Ops → Type (d + 1)
 /-! ## The quantifiers over a type of data
 
 Data in a concrete universe above `Type` that equals that of the level's data leave the universe
-`d` open (`max ?d 1 =?= 1`), so a use gives it: `Code.existsData.{1}`. -/
+`d` open (`max ?d 1 =?= 1`), so a use gives it: `Code.existsData.{1}`.
+
+The family of a quantifier is composed with the lowerings, `p ∘ ULift.down ∘ ULift.down`.
+Applied under a binder, as `fun i => p i.down.down`, it would apply `p` to a term that is not a
+variable, which the unifier does not solve for `p`; under two abbreviations, where the unifier
+unfolds the quantifier of the instance (`Code.Means.existsData`) before it reaches that of the
+abbreviations, the meaning would then not be found. Instance search does not unfold a composition
+(`Function.comp` unfolds at the default transparency, not at that of instances), so `p` stays its
+argument, and the meaning is found through any number of abbreviations
+(`Examples/Sig/Codes.lean`). -/
 
 section Data
 variable {I : Type (max d e + 1)} [Rank I] {S A : Signature.{max d e + 1}} {B : Type (max d e)}
@@ -88,22 +97,20 @@ private theorem forall_uLift {α : Type e} (Φ : α → IProp I B GF) :
 namespace Code
 
 /-- The existential quantifier over a type of data `α` in any universe not above that of the
-level's data: its meaning is `∃ x : α, …`, the liftings hidden. -/
-abbrev existsData {α : Type e} (p : α → Code L) : Code L where
-  form := («exists» (Ty.data (ULift.{d} α)) fun i => p i.down.down).form
-  pred G := iprop(∃ x : α, (p x).pred G)
-  read G := by
-    rw [(«exists» (Ty.data (ULift.{d} α)) fun i => p i.down.down).read G]
-    exact exists_uLift.{d} fun x => (p x).pred G
+level's data: the quantifier over its type code, of the family `p` composed with the lowerings,
+with its meaning stated as `∃ x : α, …`, the liftings hidden. -/
+abbrev existsData {α : Type e} (p : α → Code L) : Code L :=
+  («exists» (Ty.data (ULift.{d} α)) (p ∘ ULift.down ∘ ULift.down)).stated
+    (fun G => iprop(∃ x : α, (p x).pred G))
+    (by funext G; exact exists_uLift.{d} fun x => (p x).pred G)
 
 /-- The universal quantifier over a type of data `α` in any universe not above that of the
-level's data: its meaning is `∀ x : α, …`, the liftings hidden. -/
-abbrev forallData {α : Type e} (p : α → Code L) : Code L where
-  form := («forall» (Ty.data (ULift.{d} α)) fun i => p i.down.down).form
-  pred G := iprop(∀ x : α, (p x).pred G)
-  read G := by
-    rw [(«forall» (Ty.data (ULift.{d} α)) fun i => p i.down.down).read G]
-    exact forall_uLift.{d} fun x => (p x).pred G
+level's data: the quantifier over its type code, of the family `p` composed with the lowerings,
+with its meaning stated as `∀ x : α, …`, the liftings hidden. -/
+abbrev forallData {α : Type e} (p : α → Code L) : Code L :=
+  («forall» (Ty.data (ULift.{d} α)) (p ∘ ULift.down ∘ ULift.down)).stated
+    (fun G => iprop(∀ x : α, (p x).pred G))
+    (by funext G; exact forall_uLift.{d} fun x => (p x).pred G)
 
 end Code
 
