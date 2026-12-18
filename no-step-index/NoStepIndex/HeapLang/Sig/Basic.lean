@@ -302,7 +302,7 @@ abbrev known : S.Know := S.theory.known
 
 /-- The masked update at the knowledge `G`. -/
 abbrev fupdAt (G : S.Know) (E₁ E₂ : NSet Name) (P : S.iProp) : S.iProp :=
-  S.theory.fupdAt G E₁ E₂ P
+  NoStepIndex.fupd S.bound (S.level.dec G) E₁ E₂ P
 
 /-- The masked update at what is known. -/
 abbrev fupd (E₁ E₂ : NSet Name) (P : S.iProp) : S.iProp :=
@@ -313,20 +313,20 @@ abbrev fupd (E₁ E₂ : NSet Name) (P : S.iProp) : S.iProp :=
 abbrev gwpAt (G : S.Know) (J : CallSpec S.base S.GF Exp Val)
     (r g : Conf S.base S.GF Exp Val → S.iProp) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) :
     S.iProp :=
-  S.theory.gwpAt G J r g E e Φ
+  gwp S.bound (S.level.dec G) J r g E e Φ
 
 /-- The weakest precondition at the knowledge `G`, against `J`, with no hypothesis. -/
 abbrev wpAt (G : S.Know) (J : CallSpec S.base S.GF Exp Val) (E : NSet Name) (e : Exp)
     (Φ : Val → S.iProp) : S.iProp :=
-  pwp S.level.bound (S.level.dec G) J ⊥ E e Φ
+  pwp S.bound (S.level.dec G) J ⊥ E e Φ
 
 /-- The weakest precondition at what is known, against no call. -/
 abbrev wp (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
-  S.theory.wp E e Φ
+  S.wpAt S.known ∅ E e Φ
 
 /-- The total weakest precondition at the knowledge `G`. -/
 abbrev twpAt (G : S.Know) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
-  S.theory.twpAt G E e Φ
+  NoStepIndex.twp S.bound (S.level.dec G) E e Φ
 
 /-- The total weakest precondition at what is known. -/
 abbrev twp (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
