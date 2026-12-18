@@ -39,14 +39,11 @@ example (γ γ' : GName) (P Q : IProp Nat B GF) :
     savedProp D 3 γ' (savedProp D 2 γ P) ∗ savedProp D 3 γ' (savedProp D 2 γ Q) ∗
       savedProp D 2 γ P ⊢ ⌜P = Q⌝ := by
   iintro ⟨H₁, H₂, #H⟩
-  ihave %e := savedProp_agree $$ [H₁ H₂]
-  · iframe H₁ H₂
+  ihave %e := savedProp_agree $$ [$H₁ $H₂]
   have h : savedProp D 2 γ P ⊢ savedProp D 2 γ Q := e ▸ .rfl
   iapply savedProp_agree
-  isplitl []
-  · iexact H
-  · iapply h
-    iexact H
+  iframe H
+  iapply h $$ H
 
 end Nesting
 

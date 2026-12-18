@@ -75,10 +75,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
   · iexact Hs
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
-  ihave %_ := savedProp_agree $$ [Hs']
-  · isplitl []
-    · iexact Hs
-    · iexact Hs'
+  ihave %_ := savedProp_agree $$ [$Hs' $Hs]
   imod Hclose $$ Hs'
   icases invAt_name $$ Hinv with ⟨%k, %hk⟩
   imodintro
@@ -120,18 +117,9 @@ example : ∃ k : IName Nat, k.1 = 1 := by
     · iexact Hp
   imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨Hs', Hp'⟩, Hclose⟩
-  ihave %_ := savedProp_agree $$ [Hs']
-  · isplitl []
-    · iexact Hs
-    · iexact Hs'
-  ihave %_ := savedPred_agree $$ [Hp']
-  · isplitl []
-    · iexact Hp
-    · iexact Hp'
-  imod Hclose $$ [Hs' Hp']
-  · isplitl [Hs']
-    · iexact Hs'
-    · iexact Hp'
+  ihave %_ := savedProp_agree $$ [$Hs' $Hs]
+  ihave %_ := savedPred_agree $$ [$Hp' $Hp]
+  imod Hclose $$ [$Hs' $Hp']
   icases invAt_name $$ Hinv with ⟨%k, %hk⟩
   imodintro
   ipureintro

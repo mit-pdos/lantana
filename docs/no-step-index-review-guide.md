@@ -32,8 +32,8 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13794 |
-| the examples | 76 | 10371 |
-| marked ★ | 29 | 5900 |
+| the examples | 76 | 10336 |
+| marked ★ | 29 | 5889 |
 
 ## How to check
 
@@ -309,29 +309,29 @@ The naturals as ranks, the limit rank ω of the ordinals, and rank inference in 
 | `Omega.lean` | 37 | The limit rank ω of the ordinals: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), which instance search cannot find. |
 | `RankInference.lean` | 282 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
-### `Examples/Model/Ghost/` (4 files, 616 lines)
+### `Examples/Model/Ghost/` (4 files, 597 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 229 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
-| `BaseNames.lean` | 107 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
-| `Saved.lean` | 183 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mutableProp_update`). |
+| `Worlds.lean` | 217 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
+| `BaseNames.lean` | 103 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
+| `Saved.lean` | 180 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mutableProp_update`). |
 | `OneShot.lean` | 97 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
 
-### `Examples/Model/Inv/` (3 files, 347 lines)
+### `Examples/Model/Inv/` (3 files, 343 lines)
 
 Invariants over any registry and in the tower, in the proof mode, and the registry on a flat world.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Opening.lean` | 54 | Invariants over any registry in the proof mode: one opened, its body used and closed again, and two nested ones, the inner handle kept in the outer body and opened while the outer one is open. |
-| `Tower.lean` | 166 | Invariants of the tower in the proof mode, with the ranks found by instance search: nested ones, also across ω, and a masked update stored in an invariant and run below a higher rank. |
+| `Opening.lean` | 51 | Invariants over any registry in the proof mode: one opened, its body used and closed again, and two nested ones, the inner handle kept in the outer body and opened while the outer one is open. |
+| `Tower.lean` | 165 | Invariants of the tower in the proof mode, with the ranks found by instance search: nested ones, also across ω, and a masked update stored in an invariant and run below a higher rank. |
 | `Flat.lean` | 127 | The registry on a flat world, a base beside the cells over labels of a type given beforehand, with no rank (`Inv.Flat.instRegistry`). Its masked updates are sound, but no decoder reads every proposition of its own world. |
 
-### `Examples/Model/Limits/` (4 files, 307 lines)
+### `Examples/Model/Limits/` (4 files, 306 lines)
 
 What a logic without step-indexing cannot have, what a decoder fixed in advance cannot read, and
 what the floor of a handle at the rank of its label is.
@@ -341,9 +341,9 @@ what the floor of a handle at the rank of its label is.
 | `NegativeFixpoint.lean` | 48 | A limit: no proposition is equivalent to the persistent statement that it entails falsity (`Limits.NegativeFixpoint.no_negative_fixpoint`). So a specification that refers to itself negatively, as a lock holding a program that acquires it, has no solution in general. |
 | `WorldUpdate.lean` | 108 | A limit: an update relative to a world is neither monotone nor antitone in the world (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`). So an invariant that stores a program is an equation of mixed variance. |
 | `FlatDecoder.lean` | 90 | A limit on the flat world: a decoder fixed in advance reads every proposition that does not depend on the cells, but none reads every proposition of its own world (`Limits.FlatDecoder.ne_diagonal`). Stratification removes this limit. |
-| `FloorHandle.lean` | 61 | A limit: the floor at a rank of the handle of an invariant at a label of that rank is false (`Limits.FloorHandle.floor_invAt`). So native storage, with or without the floor, holds no body that owns a handle of its own rank. |
+| `FloorHandle.lean` | 60 | A limit: the floor at a rank of the handle of an invariant at a label of that rank is false (`Limits.FloorHandle.floor_invAt`). So native storage, with or without the floor, holds no body that owns a handle of its own rank. |
 
-### `Examples/Model/Foundations/` (3 files, 432 lines)
+### `Examples/Model/Foundations/` (3 files, 421 lines)
 
 The foundations in the model, with no program: each alone, then both.
 
@@ -351,7 +351,7 @@ The foundations in the model, with no program: each alone, then both.
 |---|---|---|
 | `Storage.lean` | 125 | ★ Stratification alone, at three families of labels: with native labels only a rank stores what fits, a label may speak of its own cell, and with no label nothing is stored (`Foundations.Storage.not_storable_emptyInterp`). Native storage is a capability of a family. |
 | `TwoClaims.lean` | 50 | ★ Knowledge alone, on the lattice of sets of two claims: the claim valid everywhere is known and the one that refers to itself negatively is not (`Foundations.TwoClaims.second_not_known`). No knowledge is an exact solution, yet what is known exists. |
-| `StoredUpdate.lean` | 257 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
+| `StoredUpdate.lean` | 246 | ★ Both foundations in the model: a masked update, what is known for its validity, is stored at the rank it opens (`Foundations.StoredUpdate.fits_update`) and run by whoever takes it out. The closed instance is `Foundations.StoredUpdate.finish_adequate`. |
 
 ### `Examples/Model/Knowledge/` (1 file, 47 lines)
 

@@ -152,8 +152,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name) (γ : GName) :
     · iright
       iexact Htok
     iapply fupd_mask_mono (below_mono (by decide : (3 : Nat) ≤ 6))
-    iapply fupd_below_mono (by decide : (3 : Nat) ≤ 6)
-    iexact Hu
+    iapply fupd_below_mono (by decide : (3 : Nat) ≤ 6) $$ Hu
   · iexfalso
     iapply tok_exclusive
     iframe Htok Htok'

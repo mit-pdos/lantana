@@ -51,9 +51,8 @@ theorem floor_invAt {N : NSet Name} {r : I} {x : LabelAt B GF U r} :
   rw [invAt, inv_eq]
   iintro ⟨%k, %hk, #Ht⟩
   iexists k, _
-  isplit
-  · ipureintro; exact (mem_nspace.1 hk).1
-  · iexact Ht
+  iframe Ht
+  ipureintro; exact (mem_nspace.1 hk).1
 
 end Limits.FloorHandle
 end NoStepIndex
