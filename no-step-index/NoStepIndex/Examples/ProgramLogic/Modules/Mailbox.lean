@@ -2,22 +2,23 @@ module
 
 public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Naturals
 
 /-! # The mailbox: a second backend
 
 A second implementation of the contracts of the queue, written apart from the queue by knowledge,
-on ranks alone (`docs/two-foundations.md` §5): one heap cell per queue, the mailbox, in which `put`
-writes a task and from which `run` takes the waiting task, if any, and calls it. A task is the
-ownership of a job of a closed grammar (`Job`), so the three providers are tasks by definition and
-no other callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`), and a task runs by
-induction on its job, given a rule for running the queue (`invoke`). `run` loops through the
-pumps, so `Poll` is proved by the coinduction of the weakest precondition (`gwp_cofix_map`), with
-the hypothesis as that rule: the loop is in the proof of the operation only, and no knowledge is
-used. The body of the invariant of a mailbox holds resources only, which fit at rank `1`, so the
-interpretation of its labels is stratified (`slotInterp`). `put` drops a task that is still
-waiting: the contracts are of safety, and say nothing of delivery.
+with an invariant per queue and no knowledge (`docs/two-foundations.md` §5): one heap cell per
+queue, the mailbox, in which `put` writes a task and from which `run` takes the waiting task, if
+any, and calls it. A task is the ownership of a job of a closed grammar (`Job`), so the three
+providers are tasks by definition and no other callback is
+(`Examples/ProgramLogic/Modules/MailboxLimit.lean`), and a task runs by induction on its job,
+given a rule for running the queue (`invoke`). `run` loops through the pumps, so `Poll` is proved
+by the coinduction of the weakest precondition (`gwp_cofix_map`), with the hypothesis as that
+rule: the loop is in the proof of the operation only. The body of the invariant of a mailbox holds
+resources only, which fit at rank `1`, so the interpretation of its labels is stratified
+(`slotInterp`). `put` drops a task that is still waiting: the contracts are of safety, and say
+nothing of delivery.
 
 The invariant of a mailbox has the rank `0` and the namespace of every name (`slotInv`). The
 operations hold under every bound `β` that contains the rank `0`, at the full mask, from which
@@ -160,23 +161,23 @@ theorem adapter : Adapter isTask where
 
 /-! ## The operations -/
 
-/-- The program logic of the mailbox under the bound `β`: the plain weakest precondition over the
-cells under `β`, at the decoder of `slotInterp`, against the empty call specification. -/
-abbrev closedWp (β : Bound Nat) : Wp WProp := plain (below β) (dec slotInterp) ∅
+/-- The program logic of the mailbox under the bound `β`: the plain weakest precondition under
+`β`, at the decoder of `slotInterp`, against the empty call specification. -/
+abbrev closedWp (β : Bound Nat) : Wp WProp := plain β (dec slotInterp) ∅
 
 section Bound
 variable {β : Bound Nat} [RankIn 0 β]
 
 /-- Opening the invariant of a mailbox takes every name, under a bound that contains its rank. -/
 theorem slotInv_acc (l : Loc) :
-    slotInv l ⊢ fupd (below β) (dec slotInterp) NSet.univ (NSet.univ \ NSet.univ)
+    slotInv l ⊢ fupd β (dec slotInterp) NSet.univ (NSet.univ \ NSet.univ)
       iprop(body l ∗
-        (body l -∗ fupd (below β) (dec slotInterp) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
+        (body l -∗ fupd β (dec slotInterp) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
   invAt_acc (SlotU.slot l) (NSet.subset_univ _)
 
 /-- Allocating the invariant of a mailbox from its body, under a bound that contains its rank. -/
 theorem slotInv_alloc (l : Loc) :
-    body l ⊢ fupd (below β) (dec slotInterp) NSet.univ NSet.univ (slotInv l) :=
+    body l ⊢ fupd β (dec slotInterp) NSet.univ NSet.univ (slotInv l) :=
   invAt_alloc (D := slotInterp) (r := 0) (SlotU.slot l) NSet.predInfinite_univ
 
 theorem start : Start (closedWp β) isQueue init where
@@ -219,12 +220,12 @@ abbrev ok : Val → WProp := fun _ => iprop(True)
 /-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. The bodies of
 the callbacks are proved here, not taken from `Examples/ProgramLogic/Modules/Providers.lean`: the
 mailbox is verified apart from the providers. -/
-theorem invoke (g : Conf WProp Name Exp Val → WProp)
+theorem invoke (g : Conf WProp Exp Val → WProp)
     (useRun : ∀ q,
-      □ isQueue q ⊢ gwp (below β) (dec slotInterp) ∅ g g NSet.univ hl(v(&run) v(&q)) ok)
+      □ isQueue q ⊢ gwp β (dec slotInterp) ∅ g g NSet.univ hl(v(&run) v(&q)) ok)
     (j : Job) :
     capture j ⊢
-      gwp (below β) (dec slotInterp) ∅ g g NSet.univ hl(v(&(func j)) v(&(arg j))) ok := by
+      gwp β (dec slotInterp) ∅ g g NSet.univ hl(v(&(func j)) v(&(arg j))) ok := by
   induction j with
   | pump q =>
     rw [capture, func, arg]
@@ -278,9 +279,9 @@ theorem poll : Poll (closedWp β) isQueue run where
       (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
       (fun g _ hg q => ?_) q
     have useRun (q' : Val) :
-        □ isQueue q' ⊢ gwp (below β) (dec slotInterp) ∅ g g NSet.univ hl(v(&run) v(&q')) ok :=
+        □ isQueue q' ⊢ gwp β (dec slotInterp) ∅ g g NSet.univ hl(v(&run) v(&q')) ok :=
       (hg q').trans gwp_base
-    change □ isQueue q ⊢ pwp (below β) (dec slotInterp) ∅ g NSet.univ hl(v(&run) v(&q)) ok
+    change □ isQueue q ⊢ pwp β (dec slotInterp) ∅ g NSet.univ hl(v(&run) v(&q)) ok
     iintro #Hq
     icases Hq with ⟨%l,%h,#Hinv⟩
     subst q

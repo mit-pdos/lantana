@@ -6,11 +6,11 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 The ordinary client (`docs/two-foundations.md` §5, "What a user gets"): a program that creates a
 queue, schedules a counter and a pump through the facade, runs the queue and returns `#37`
-(`application_wp`). It sees only `Start`, `Jobs` and `Poll`, at the plain weakest precondition of
-any registry, domain, decoder and call specification: no task predicate, no knowledge, no rank.
-It does not import the facade (`Examples/ProgramLogic/Modules/Facade.lean`): it sees the contract
-`Jobs` alone, and a link gives it. The queue by knowledge and the mailbox link this same proof.
-The theorem is one of safety: `#37` is a literal of the program. -/
+(`application_wp`). It sees only `Start`, `Jobs` and `Poll`, at the plain weakest precondition under
+every bound, at every decoder and call specification: it names no task predicate, invariant or
+knowledge. It does not import the facade (`Examples/ProgramLogic/Modules/Facade.lean`): it sees the
+contract `Jobs` alone, and a link gives it. The queue by knowledge and the mailbox link this same
+proof. The theorem is one of safety: `#37` is a literal of the program. -/
 
 @[expose] public section
 
@@ -29,15 +29,19 @@ def application (init put run : Val) : Exp :=
     v(&put) q (v(&through), (x, q));
     v(&run) q; #37)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {Ce Nm K : Type _} [Registry PROP Ce Nm K] {S : NSet Ce} {d : K → PROP}
-  {J : CallSpec PROP Nm Exp Val} {H : Handle PROP} {init put run : Val}
+universe u v
 
-/-- The application returns `#37`, at every instance of the program logic at which the queue
-starts, the jobs are scheduled and the queue runs. -/
-theorem application_wp (start : Start (plain S d J) H init)
-    (jobs : Jobs (plain S d J) H put run) (poll : Poll (plain S d J) H run) :
-    ⊢ plain S d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)] {β : Bound I} {d : Label I B GF U → IProp I B GF}
+  {J : CallSpec (IProp I B GF) Exp Val}
+  {H : Handle (IProp I B GF)} {init put run : Val}
+
+/-- The application returns `#37`, under every bound, at every decoder and call specification at
+which the queue starts, the jobs are scheduled and the queue runs. -/
+theorem application_wp (start : Start (plain β d J) H init)
+    (jobs : Jobs (plain β d J) H put run) (poll : Poll (plain β d J) H run) :
+    ⊢ plain β d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by
   unfold application
   hl_bind
   iapply start.start

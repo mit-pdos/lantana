@@ -32,8 +32,8 @@ variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
   {β : Bound I} {r : I} {x : LabelAt B GF U r} {E N : NSet Name} {l c : Loc}
   {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
-  {J : CallSpec (IProp I B GF) Name Exp Val}
-  {X Y : Conf (IProp I B GF) Name Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
+  {J : CallSpec (IProp I B GF) Exp Val}
+  {X Y : Conf (IProp I B GF) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-! ## Tasks -/
 
@@ -56,7 +56,7 @@ include h
 /-- Putting a task, at every mask that contains the namespace of the queue. -/
 theorem putAt (hNE : N ⊆ E) {f a : Val} :
     iprop(invAt N r x ∗ T f a ∗ Φ hl_val(#())) ⊢
-      gwp (below β) d J X Y E hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
+      gwp β d J X Y E hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
   iapply LockedQueue.gwp_put (Lock.Access.of_invAt h.read) hNE
   iframe Hq HΦ
@@ -67,8 +67,8 @@ theorem putAt (hNE : N ⊆ E) {f a : Val} :
 /-- Running a task, at the full mask, against a call specification at which every task runs
 there: the lock is released before the task runs. -/
 theorem runAt
-    (hrun : ∀ f a, T f a ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
-    invAt N r x ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&runTask) v(&hl_val((#l, #c))))
+    (hrun : ∀ f a, T f a ⊢ pwp β d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+    invAt N r x ⊢ pwp β d J ⊥ NSet.univ hl(v(&runTask) v(&hl_val((#l, #c))))
       (fun _ => iprop(True)) := by
   iintro #Hq
   hl_rec
@@ -88,14 +88,14 @@ theorem runAt
 runs, by the coinduction of the weakest precondition (`gwp_cofix_map`), independent of how the
 tasks run. -/
 theorem worker_spec
-    (hrun : ∀ f a, T f a ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+    (hrun : ∀ f a, T f a ⊢ pwp β d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
-      pwp (below β) d J ⊥ NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
+      pwp β d J ⊥ NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   refine gwp_cofix_map (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => NSet.univ)
     (e := fun _ => hl(v(&worker) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g _ hg _ => ?_) ()
   change invAt N r x ⊢
-    pwp (below β) d J g NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
+    pwp β d J g NSet.univ hl(v(&worker) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
   hl_bind
@@ -119,9 +119,9 @@ mask: the invariant is allocated at the mask of the caller, and the worker is fo
 mask. The label of the invariant `mk l c` depends on the cells. -/
 theorem init_spec (layouts : ∀ l c, Layout d T r (mk l c) l c) [RankIn r β]
     (hN : PredInfinite (· ∈ N))
-    (hrun : ∀ f a, T f a ⊢ pwp (below β) d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+    (hrun : ∀ f a, T f a ⊢ pwp β d J ⊥ NSet.univ hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
-      pwp (below β) d J ⊥ E hl(v(&init) #()) Φ := by
+      pwp β d J ⊥ E hl(v(&init) #()) Φ := by
   iintro H
   hl_rec
   hl_pures

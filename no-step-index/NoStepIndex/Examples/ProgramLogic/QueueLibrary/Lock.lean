@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.Examples.ProgramLogic.QueueLibrary.Programs
 public import NoStepIndex.Lib.Heap.HeapTower
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A spin lock, opened by an accessor
 
@@ -46,27 +46,27 @@ def lockBody (l : Loc) (P : IProp I B GF) : IProp I B GF :=
 structure Access (β : Bound I) (d : Label I B GF U → IProp I B GF) (N : NSet Name)
     (l : Loc) (P R : IProp I B GF) : Prop where
   /-- Opening the lock invariant at a mask that contains the namespace `N`, and closing it. -/
-  acc : ∀ {E : NSet Name}, N ⊆ E → R ⊢ fupd (below β) d E (E \ N)
+  acc : ∀ {E : NSet Name}, N ⊆ E → R ⊢ fupd β d E (E \ N)
     iprop((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) ∗
-      ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) -∗ fupd (below β) d (E \ N) E emp))
+      ((l ↦ hl_val(#true) ∨ (l ↦ hl_val(#false) ∗ P)) -∗ fupd β d (E \ N) E emp))
 
 /-! ## The rules for clients -/
 
 section Client
 
 variable {β : Bound I} {E N : NSet Name} {d : Label I B GF U → IProp I B GF} {l : Loc}
-  {R : IProp I B GF} [Persistent R] {J : CallSpec (IProp I B GF) Name Exp Val}
-  {r g : Conf (IProp I B GF) Name Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
+  {R : IProp I B GF} [Persistent R] {J : CallSpec (IProp I B GF) Exp Val}
+  {r g : Conf (IProp I B GF) Exp Val → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-- The rule of `acquire` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call returns `#()` with `P`. While the lock is taken, the call spins,
 by the coinduction of the weakest precondition (`gwp_cofix_map`). -/
 theorem gwp_acquire (h : Access β d N l P R) (hNE : N ⊆ E) :
-    iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp (below β) d J r g E hl(v(&acquire) #l) Φ := by
+    iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp β d J r g E hl(v(&acquire) #l) Φ := by
   refine gwp_cofix_map (α := Unit) (P := fun _ => iprop(R ∗ (P -∗ Φ hl_val(#()))))
     (E := fun _ => E) (e := fun _ => hl(v(&acquire) #l)) (Φ := fun _ => Φ)
     (fun g' _ hg _ => ?_) ()
-  change iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp (below β) d J r g' E hl(v(&acquire) #l) Φ
+  change iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp β d J r g' E hl(v(&acquire) #l) Φ
   iintro ⟨#HR, HΦ⟩
   hl_rec
   hl_bind
@@ -92,7 +92,7 @@ theorem gwp_acquire (h : Access β d N l P R) (hNE : N ⊆ E) :
 /-- The rule of `release` for clients, against every call specification and at all hypotheses:
 from the handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access β d N l P R) (hNE : N ⊆ E) :
-    iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp (below β) d J r g E hl(v(&release) #l) Φ := by
+    iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp β d J r g E hl(v(&release) #l) Φ := by
   iintro ⟨#HR, HP, HΦ⟩
   hl_rec
   imod h.acc hNE $$ HR with ⟨(Hl | ⟨Hl, -⟩), Hclose⟩
@@ -118,16 +118,15 @@ lock under every bound that contains its rank. -/
 theorem Access.of_invAt [RankIn r β] (he : d ⟨r, x⟩ = lockBody l P) :
     Access β d N l P (invAt N r x) := by
   refine ⟨fun {E} hNE => ?_⟩
-  have h := inv_acc (S := below β) (d := d) (E := E) (c := ⟨r, x⟩)
-    (fun _ hk => RankIn.mem_of_eq hk) hNE
+  have h := invAt_acc (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) x hNE
   rw [he] at h
   exact h
 
 /-- The invariant of a label that the decoder reads as the body of the lock is allocated from a
 free lock and its resource, under every bound that contains its rank. -/
 theorem lockInvAt_alloc [RankIn r β] (he : d ⟨r, x⟩ = lockBody l P) (hN : PredInfinite (· ∈ N)) :
-    iprop(l ↦ hl_val(#false) ∗ P) ⊢ fupd (below β) d E E (invAt N r x) := by
-  have h := inv_alloc (d := d) (E := E) (c := ⟨r, x⟩) (fresh_cell (β := β) hN x)
+    iprop(l ↦ hl_val(#false) ∗ P) ⊢ fupd β d E E (invAt N r x) := by
+  have h := invAt_alloc (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) x hN
   rw [he] at h
   unfold lockBody at h
   refine .trans ?_ h

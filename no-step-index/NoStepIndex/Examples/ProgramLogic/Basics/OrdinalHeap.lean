@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Examples.Model.Ranks.Omega
 
 /-! # A HeapLang program at ordinal ranks
@@ -76,7 +76,7 @@ def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
 /-- The mark of `n` is allocated under every bound that contains its rank `n`. -/
 theorem mark_alloc {N : NSet Name} (hN : PredInfinite (· ∈ N)) (n : Nat) [RankIn (ofNat n) β]
     {E : NSet Name} :
-    ⊢ fupd (below β) (dec D) E E (mark N n) := by
+    ⊢ fupd β (dec D) E E (mark N n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
   exact invP_alloc hN
 
@@ -84,7 +84,7 @@ theorem mark_alloc {N : NSet Name} (hN : PredInfinite (· ∈ N)) (n : Nat) [Ran
 the store and the load, and the store allocates an invariant of rank `1`. -/
 theorem counter_spec [RankIn ω β] {N N' : NSet Name} (hN : PredInfinite (· ∈ N))
     (hN' : PredInfinite (· ∈ N')) :
-    ⊢ (pwp (below β) (dec D) ∅ ⊥ NSet.univ counter
+    ⊢ (pwp β (dec D) ∅ ⊥ NSet.univ counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
   unfold counter
   hl_bind
@@ -120,10 +120,10 @@ end Spec
 /-! ## The closed world -/
 
 /-- From the empty heap no thread of `counter` is stuck, and if the main thread returns, it
-returns a natural number (`pwp_adequacy_heap` under the top). -/
+returns a natural number: the program at the world with native labels only, under the top
+(`pwp_adequacy_nativeOnly`). -/
 theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (GF := Over NativeOnly RegF)
-    (counter_spec (β := ⊤) (D := nativeOnlyInterp) NSet.predInfinite_univ NSet.predInfinite_univ)
+  pwp_adequacy_nativeOnly (counter_spec NSet.predInfinite_univ NSet.predInfinite_univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex
