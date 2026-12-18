@@ -139,18 +139,29 @@ def parseWp? (P : Q(iProp $B $GF)) : MetaM (Option ((U : Q(Type 1 → Type 1)) �
 /-- A goal `Δ ⊢ W` of the proof mode whose conclusion `W` is a weakest precondition of HeapLang,
 in the propositions `iProp B GF`. -/
 structure WpGoal where
+  /-- The universe of the propositions of the proof mode. -/
   {u : Level}
+  /-- The propositions of the proof mode. -/
   {prop : Q(Type u)}
+  /-- Their BI. -/
   {bi : Q(BI $prop)}
+  /-- The proposition of the context `Δ`. -/
   {ehyps : Q($prop)}
   /-- The context `Δ`. -/
   hyps : Hyps bi ehyps
+  /-- The first-order resources. -/
   {B : Q(Type)}
+  /-- Their camera. -/
   {iB : Q(UCMRA $B)}
+  /-- The ghost constructor. -/
   {GF : Q(Type 1 → Type 1)}
+  /-- Its cameras. -/
   {iGF : Q(∀ X, UCMRA ($GF X))}
+  /-- The family of the labels of the invariants. -/
   {U : Q(Type 1 → Type 1)}
+  /-- The ghost state of the invariants in the ghost constructor. -/
   {IU : Q(InvIn $GF $U)}
+  /-- The heap in the first-order resources. -/
   {HI : Q(HeapIn Loc (Option Val) $B)}
   /-- The conclusion `W`. -/
   wp : Wp iB iGF IU HI
@@ -366,7 +377,9 @@ partial def headRedex? (e : Q(Exp)) : ProofModeM (Option (Q(List ECtxItem) × Q(
   let some { K, e', .. } ← Iris.HeapLang.findECtxRev e fun _ e => do
       guard (← asVal? e).isNone
     | return none
-  let rec extend (K : Q(List ECtxItem)) (e₁ : Q(Exp)) : MetaM (Q(List ECtxItem) × Q(Exp)) := do
+  let rec
+    /-- The redex `e₁` at the context `K` extended by the arguments that `K` applies it to. -/
+    extend (K : Q(List ECtxItem)) (e₁ : Q(Exp)) : MetaM (Q(List ECtxItem) × Q(Exp)) := do
     let ~q(Exp.app _ _) := e₁ | return (K, e₁)
     let ~q(ECtxItem.appL $v :: $K') := K | return (K, e₁)
     extend K' q(Exp.app $e₁ (ofVal $v))

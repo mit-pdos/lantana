@@ -27,10 +27,11 @@ by default). The notation is scoped: `open scoped Sig` (or `open Sig`) gives it.
 
 The mask is `⊤` when it is not written; the knowledge is written `@ G ; E`, Iris-Lean's spelling,
 the one its formatter prints and its whitespace linter accepts. The weakest precondition at `G`
-is against the calls at `G`, which no form writes (`HeapLang/Sig/Basic.lean`). In a code (`S.Code` expected), `known(c)` is the code of
-the claim, `Code.ofClaim c`, which means `G c` at the knowledge `G`, and `inv N p` the code of the
-invariant, `Code.inv p ↑N`, which means the invariant `inv N p`: the notation is the one way to
-write the invariant and its code, the namespace first.
+is against the calls at `G`, which no form writes (`HeapLang/Sig/Basic.lean`). In a code
+(`S.Code` expected), `known(c)` is the code of the claim, `Code.ofClaim c`, which means `G c` at
+the knowledge `G`, and `inv N p` the code of the invariant, `Code.inv p ↑N`, which means the
+invariant `inv N p`: the notation is the one way to write the invariant and its code, the
+namespace first.
 
 ## The signature
 

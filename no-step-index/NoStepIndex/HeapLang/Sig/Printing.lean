@@ -34,7 +34,7 @@ decoder is not a signature's prints as it does without the scope.
 | `WP e @ E {{ v, Q }}` | `pwp S.bound (S.level.dec S.known) (S.callsAt S.known) ⊥ …`, `S.wp …` |
 | `WP e @ G ; E {{ v, Q }}` | `pwp S.bound (S.level.dec G) (S.callsAt G) ⊥ …`, `S.wpAt G …` |
 | `WP[r, g] e @ … {{ v, Q }}` | `gwp … (S.callsAt G) r g …`, `S.gwpAt G r g …`, `S.level.gwpAt …` |
-| `S.level.gwpAt G J r g E e Φ` | `gwp S.bound (S.level.dec G) J r g …`, `pwp …`, `J` not the calls |
+| `S.level.gwpAt G J r g E e Φ` | `gwp S.bound (S.level.dec G) J r g …`, `pwp …`, other `J` |
 | `WP e @ … [{ v, Q }]` | `twp S.bound (S.level.dec G) …`, `S.twpAt G …`, `S.twp …` |
 | | `S.level.twpAt G …`, `S.theory.twp …` |
 | `inv N p` (`inv N P` for `p = ↑P`) | `Code.handle p ↑N`, `S.inv N p`, `Code.inv p ↑N` |

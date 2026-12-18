@@ -23,12 +23,13 @@ as Iris states them, with the specification of the operation a persistent hypoth
   adequate at every signature (`client_adequate`).
 - As Iris states them: the library and the client take the specification of `f`, a weakest
   precondition at every argument, as a persistent precondition (`twice_spec`, `client_spec`),
-  with no call specification; `incr` meets it by its pure steps (`incr_spec`), and the client of
-  `incr` is adequate (`client_incr_adequate`).
+  with no call specification; `incr` meets it by its pure steps (`incr_spec`), which closes the
+  client of `incr` (`client_incr_spec`), a triple with the precondition `emp`: adequate by
+  `Sig.triple_adequacy`.
 
 ## Main statements
 `twice_wp`, `client_wp`, `client_closed`, `client_adequate`, `twice_spec`, `client_spec`,
-`client_incr_adequate` -/
+`client_incr_spec` -/
 
 @[expose] public noncomputable section
 
@@ -158,12 +159,6 @@ theorem client_incr_spec : {{ emp }} (client incr) {{ v, RET v; ⌜v = hl_val(#4
   iintro %Φ - HΦ
   wp_apply client_spec incr $$ [] HΦ
   iapply incr_spec
-
-/-- At every signature, from every state, no thread of the client of `incr` is stuck, and the
-client returns `#4`. -/
-theorem client_incr_adequate (S : Sig) (σ : State) :
-    Adequate (client incr) σ (fun v => v = hl_val(#4)) :=
-  Sig.triple_adequacy (client_incr_spec (S := S)) σ
 
 end Examples.Interface.Linking
 end NoStepIndex

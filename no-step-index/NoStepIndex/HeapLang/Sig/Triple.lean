@@ -40,7 +40,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Exp Val State)
 open Formula
 
-variable {S : Sig} {G : S.Know} {r g : Conf S.Base S.GF Exp Val → S.iProp} {E : NSet Name} {e : Exp} {P : S.iProp}
+variable {S : Sig} {G : S.Know} {r g : Conf S.Base S.GF Exp Val → S.iProp} {E : NSet Name}
+  {e : Exp} {P : S.iProp}
   {K : (Val → S.iProp) → S.iProp}
 
 /-- A triple's statement at the hypotheses `r g` of coinduction from its statement at none. -/

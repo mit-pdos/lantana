@@ -461,7 +461,8 @@ info: @HeapLang.LandinsKnot.landinsKnot_spec : ∀ {S : Sig} {α : Type} (arg : 
 /-! ## The statements of the rules of known claims -/
 
 /--
-info: @Sig.known_le : ∀ {S : Sig} {G : S.Know} [h : S.Generated G] (c : S.Claim), known(c) ⊢ known[G](c)
+info: @Sig.known_le : ∀ {S : Sig} {G : S.Know} [h : S.Generated G] (c : S.Claim),
+  known(c) ⊢ known[G](c)
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_le
@@ -668,7 +669,8 @@ x✝ : S.Generated G
   ⊢ ∀ v, True -∗ True
 -/
 #guard_msgs (whitespace := lax) in
-example (f : Val) : known(Knot.runs (S := S) f) ⊢ known(Knot.runs (S := S) hl_val(λ x, v(&f) x)) := by
+example (f : Val) :
+    known(Knot.runs (S := S) f) ⊢ known(Knot.runs (S := S) hl_val(λ x, v(&f) x)) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
   trace_state
   iintro Hf
