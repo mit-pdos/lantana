@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 82 | 13853 |
-| the examples | 76 | 10369 |
-| marked ★ | 29 | 5916 |
+| the core | 82 | 13809 |
+| the examples | 76 | 10372 |
+| marked ★ | 29 | 5906 |
 
 ## How to check
 
@@ -73,22 +73,22 @@ closure, with simulation and the closing theorem.
 | `BI.lean` | 179 | The predicates form a separation logic with a basic update (`Pred.instBI`), so the proof mode of Iris-Lean applies. It is sound: a valid pure proposition is true, also under a basic update, and false is not valid (`Pred.consistency`). |
 | `Own.lean` | 252 | Components, algebras contained in another through an injection, with ownership through one and under a ghost name (`Component`, `ownOf`, `ownNamed`). The laws of ownership through a component are proved once, for every component. |
 
-### `Model/Inv/` (9 files, 1127 lines)
+### `Model/Inv/` (9 files, 1089 lines)
 
 *common.* Invariants over an abstract registry, with no rank. Its model in the core is the tower
 (`Model/InvTower/`); the examples add a flat world (`Examples/Model/Inv/Flat.lean`).
 
 | File | Lines | What it is for |
 |---|---|---|
-| `NSet.lean` | 95 | Sets of names as predicates, with the operations and laws by which masks and domains split and join (`NSet`). The freshness hypothesis of allocation is Iris-Lean's `PredInfinite`. |
-| `Registry.lean` | 57 | The registry interface that invariants are written against: its atoms, the labels a name admits, and ten laws (`Registry`). A label is raw data, read by a decoder that is a parameter of world satisfaction and never of the registry. |
+| `NSet.lean` | 64 | Sets of names as predicates (`NSet`), an instance of Iris-Lean's interface of sets (`LawfulSet`), in whose notation and laws masks and domains split and join; the set of all names and the facts the interface lacks. The freshness hypothesis of allocation is Iris-Lean's `PredInfinite`. |
+| `Registry.lean` | 55 | The registry interface that invariants are written against: its atoms, the labels a name admits, and ten laws (`Registry`). A label is raw data, read by a decoder that is a parameter of world satisfaction and never of the registry. |
 | `Cell.lean` | 81 | The resource of one invariant name: a one-shot label, a disabled and an enabled token (`Cell`). Its laws are all the registry needs, such as agreement of tags (`Cell.tag_agree`) and the update of a fresh cell to a tag. |
-| `Cells.lean` | 112 | The cells of a registry, one for every name, shared by the flat world and the tower (`Cells`). The enabled tokens of a mask and the unregistered cells of a domain have the laws the registry asks (`Cells.en`, `Cells.pend`). |
-| `WSat.lean` | 217 | World satisfaction over a domain at a decoder: each registered name is closed with its body or open (`wsat`). Opening yields the body with no later (`tag_open`), and only the labels its names admit are read (`wsat_congr_on`). |
-| `FUpd.lean` | 289 | The masked update over a domain at a decoder, with the laws of Iris's fancy update and no except-zero (`fupd`). It extends to a disjoint larger domain and reads the decoder only at labels the domain admits (`fupd_lift`, `fupd_congr_on`). |
+| `Cells.lean` | 110 | The cells of a registry, one for every name, shared by the flat world and the tower (`Cells`). The enabled tokens of a mask and the unregistered cells of a domain have the laws the registry asks (`Cells.en`, `Cells.pend`). |
+| `WSat.lean` | 218 | World satisfaction over a domain at a decoder: each registered name is closed with its body or open (`wsat`). Opening yields the body with no later (`tag_open`), and only the labels its names admit are read (`wsat_congr_on`). |
+| `FUpd.lean` | 287 | The masked update over a domain at a decoder, with the laws of Iris's fancy update and no except-zero (`fupd`). It extends to a disjoint larger domain and reads the decoder only at labels the domain admits (`fupd_lift`, `fupd_congr_on`). |
 | `Invariants.lean` | 137 | Invariants over a registry: a name of a namespace registered with a label, whose body is what the decoder reads (`inv`). The label may depend on the fresh name, and opening yields the body itself (`inv_alloc_dep`, `inv_acc`). |
 | `Soundness.lean` | 68 | The model half of adequacy, for any registry: a pure proposition under a masked update from the full mask is true (`fupd_soundness_of_holds`). Its premise `Initial` asks that the proposition hold in some world with the registry at its start. |
-| `FUpdLe.lean` | 71 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
+| `FUpdLe.lean` | 69 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
 
 ### `Model/Tower/` (6 files, 1044 lines)
 
@@ -118,15 +118,15 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `Labels.lean` | 212 | ★ Labels and decoders: a label of a rank lies in a family of labels at its carrier (`LabelAt`), and an interpretation is stratified when each meaning fits one rank up (`Stratified`). One that reads native labels stores all that fits (`storable_of_fits`). |
 | `Saved.lean` | 164 | ★ Saved propositions and predicates: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update, agreement is equality with no later, and one of a rank does not fit at it (`not_fits_savedProp`). |
 
-### `Model/InvTower/` (4 files, 742 lines)
+### `Model/InvTower/` (4 files, 738 lines)
 
 *ranks.* The registry as ghost state of the tower, and invariants in the form a client writes.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Registry.lean` | 317 | The registry as ghost state of the tower, the cells at each rank over its labels (`InvIn`, `instRegistry`), with the names below a rank. A name admits only labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
-| `Below.lean` | 136 | ★ What lives over the names below a rank fits at it: tags, invariants, world satisfaction at a decoder that fits below it, and masked updates (`fits_wsat`, `fits_fupd`). So such an update can be stored at that rank. |
-| `Invariants.lean` | 224 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
+| `Registry.lean` | 323 | The registry as ghost state of the tower, the cells at each rank over its labels (`InvIn`, `instRegistry`), with the names below a rank. A name admits only labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
+| `Below.lean` | 135 | ★ What lives over the names below a rank fits at it: tags, invariants, world satisfaction at a decoder that fits below it, and masked updates (`fits_wsat`, `fits_fupd`). So such an update can be stored at that rank. |
+| `Invariants.lean` | 215 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 65 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
 
 ### `Model/Knowledge/` (8 files, 781 lines)
@@ -155,7 +155,7 @@ induction").
 |---|---|---|
 | `KnownFits.lean` | 112 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`storable_and_fits_known`). |
 
-### `Model/Formula/` (10 files, 1570 lines)
+### `Model/Formula/` (10 files, 1568 lines)
 
 *combined.* The formula layer, with no language (`docs/two-foundations.md` §5): formulas over
 two open signatures, the nodes read by the algebras of a level and the asks answered by one
@@ -166,7 +166,7 @@ meanings (`Moves`).
 | File | Lines | What it is for |
 |---|---|---|
 | `Syntax.lean` | 338 | ★ Formulas over a signature of nodes and one of asks, with native leaves (`Form`), read at a level, an algebra per slot of the nodes (`Level.eval`). A node reads by its installed algebra (`Level.reduce`), an ask as the knowledge at its claim. |
-| `Masks.lean` | 87 | Mask maps, reading the mask codes of a library as sets of names below the successor of the rank (`MaskMap`). An import asks one map to read each code as a larger set (`MaskMap.Le`), and the map above keeps a full mask full. |
+| `Masks.lean` | 85 | Mask maps, reading the mask codes of a library as sets of names below the successor of the rank (`MaskMap`). An import asks one map to read each code as a larger set (`MaskMap.Le`), and the map above keeps a full mask full. |
 | `Theory.lean` | 221 | ★ A validity of a fragment and a theory, a validity at each slot of the asks, with one knowledge for all its libraries (`Theory.known`). A library reasons through the dispatch law `Theory.valid_inject`, and preserving fitting gives `Theory.fits_known`. |
 | `Single.lean` | 139 | One fragment alone: its signature and the theory of one installed validity (`Signature.single`, `Theory.single`). At one slot what is known restricts to what the installed validity knows on the local claims (`Theory.restrictLocal_known`). |
 | `Code.lean` | 95 | ★ Codes: a formula with its meaning, a predicate of the knowledge, and a proof that the formula reads as that meaning at every knowledge (`Code`, `Code.read`). The constructors are reducible, so the proof mode and replacement see the meaning. |
@@ -309,14 +309,14 @@ The naturals as ranks, the limit rank ω of the ordinals, and rank inference in 
 | `Omega.lean` | 37 | The limit rank ω of the ordinals: every finite rank is below the successor of ω, and an existential over a family of unbounded finite ranks has the rank ω (`Ranks.Omega.hasRank_exists`), which instance search cannot find. |
 | `RankInference.lean` | 282 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
-### `Examples/Model/Ghost/` (4 files, 613 lines)
+### `Examples/Model/Ghost/` (4 files, 616 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 226 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
+| `Worlds.lean` | 229 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
 | `BaseNames.lean` | 107 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
 | `Saved.lean` | 183 | Saved propositions in the proof mode: one of rank 2 has rank 3 by instance search, and agreement through a nested one gives back the inner one. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mutableProp_update`). |
 | `OneShot.lean` | 97 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |
@@ -375,7 +375,7 @@ updates, the library beside them, and a limit of rewriting.
 | `ThirdParty.lean` | 149 | The third party's library beside the stored updates: at that world the claims of the two libraries nest both ways, and a lemma over every theory with the stored updates holds there and at the stored updates alone (`Formula.ThirdParty.storedUpdate_seq`). |
 | `NoRewriteUnderHandle.lean` | 103 | A limit: two formulas that read alike at every knowledge have distinct registry tags (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). So a child under a handle is not rewritten by its meaning, and allocating a handle owes the meaning of its child. |
 
-### `Examples/ProgramLogic/Basics/` (6 files, 875 lines)
+### `Examples/ProgramLogic/Basics/` (6 files, 874 lines)
 
 The weakest precondition on small programs, HeapLang's and one rule over any language, ranks
 on programs, a call specification of a higher-order operation, and a library linked with a client
@@ -383,11 +383,11 @@ that does not see it.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `HeapLangBasic.lean` | 218 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
+| `HeapLangBasic.lean` | 216 | Weakest preconditions of small HeapLang programs at any logic, among them a forked thread and an invariant whose label names its own name. A loop is safe by coinduction yet has no total weakest precondition (`Basics.HeapLangBasic.loop_twp_false`). |
 | `Nested.lean` | 87 | Ranks on programs: a weakest precondition stored in an invariant and used below a higher rank, over any language. The limit: a weakest precondition below a bound cannot open an invariant that stores it. |
 | `OrdinalHeap.lean` | 131 | A HeapLang program at the ordinal ranks, whose invariant body holds the handle of an invariant of any finite rank and is ranked by hand at ω. Verified at the successor of ω, it is safe from the empty heap (`Basics.OrdinalHeap.counter_safe`). |
 | `BackEdge.lean` | 57 | Over any language, a loop whose head is reached again right after its inner program returns satisfies every postcondition (`Basics.BackEdge.loop_pwp`). The conditional lemma shows the shape of the guarded bind rule, whose continuation may use the hypothesis at once. |
-| `HigherOrder.lean` | 183 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Basics.HigherOrder.client_safe`). |
+| `HigherOrder.lean` | 184 | A call specification of a higher-order operation that uses the weakest preconditions it is given and states its own weakening, so it preserves fitting at a rank. A client whose callback calls it is safe (`Basics.HigherOrder.client_safe`). |
 | `HiddenLibrary.lean` | 199 | A client linked with a library it does not see: a counter keeps its cell in a private invariant of the least rank, and the client sees its specification alone. Linked over the other names, the program is safe (`Basics.HiddenLibrary.main_safe`). |
 
 ### `Examples/ProgramLogic/Foundations/` (4 files, 524 lines)
@@ -431,7 +431,7 @@ and the queue whose tasks own the handle of their queue.
 | `LockedQueue.lean` | 152 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
 | `TaskQueue.lean` | 151 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
-### `Examples/ProgramLogic/Formula/` (18 files, 2670 lines)
+### `Examples/ProgramLogic/Formula/` (18 files, 2671 lines)
 
 The formula layer at the HeapLang world of the calls (`World.lean`): its formulas as labels and
 the readings of native leaves, a client proved once and linked at three worlds, positions and
@@ -450,7 +450,7 @@ calls and the stored updates in one world (`MixedWorld.lean`).
 | `CellList.lean` | 63 | A code by recursion on a list of cells, whose equations hold by computation. Every claim in it is positive, so it is withdrawn with no bridge and goes from what is known to every generated knowledge (`Formula.CellList.cells_generated`). |
 | `PrivateReader.lean` | 91 | A third party's library in a world of its own: the reader of a cell under a private native invariant of the least rank returns 42 at every interpretation that reads the native labels (`Formula.PrivateReader.read`). It imports no formula language. |
 | `ImportReader.lean` | 167 | The private reader at the formula world, used at every generated knowledge and imported once by the theory of the level above, at rank 1. A cell holds it next to its imported claim, and the program returns 42 (`Formula.ImportReader.main_safe`). |
-| `ExactMasks.lean` | 85 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
+| `ExactMasks.lean` | 86 | A limit: the mask map above reads every mask code with the names of the upper ranks, so none is read inside a mask without an upper namespace (`Formula.ExactMasks.not_mask_subset_diff`). Masks that are sets of names read exactly and serve the import. |
 | `Ambient.lean` | 206 | An ambient operation in the formula language: known claims of a stored program, imported by the level above and closed by implementing it (`Formula.Ambient.main_safe`). A theory above that knows the operation imports them against the empty specification. |
 | `PlainNotKnown.lean` | 187 | A limit: for a load, the plain weakest precondition at what is known does not give the known claim (`Formula.PlainNotKnown.not_known_of_plain`), nor through a wand. The generated top knowledge separates them, since the load is stuck on the empty heap. |
 | `PlainNotKnownTask.lean` | 231 | The limit settled: at any theory with the calls, the plain weakest precondition of a full-mask call claim gives the claim exactly when the claim holds from nothing (`Formula.PlainNotKnownTask.plain_entails_iff`). So it fails for a task that steps on every heap. |
