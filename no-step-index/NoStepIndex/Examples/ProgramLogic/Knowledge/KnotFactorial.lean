@@ -96,10 +96,10 @@ abbrev factClaims : Claims I Base CellGF CellU Exp Val (Val × Nat) where
   expr c := hl(v(&c.1) #(c.2))
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
-/-- The claims are at every rank `b`: under the bound `.rank b`, world satisfaction at a knowledge
-that fits at `b` fits at `b`. -/
+/-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
+`b`. -/
 theorem factClaims_atRank (b : I) : (factClaims (I := I)).AtRank b where
-  fits_wsat _ hG := haveI := cellInterp_decBelow hG; fits_wsat
+  decBelow _ hG := cellInterp_decBelow hG
   fits_post _ _ _ _ := fits_pure b _
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b

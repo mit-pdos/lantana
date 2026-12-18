@@ -104,10 +104,10 @@ abbrev tasks : Claims I B CellGF (WithNative CellU) Exp Val Val where
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
-/-- The claims are at every rank `b`: under the bound `.rank b`, world satisfaction at a knowledge
-that fits at `b` fits at `b` (`fits_wsat`). -/
+/-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
+`b`. -/
 theorem tasks_atRank (b : I) : (tasks (I := I) (B := B)).AtRank b where
-  fits_wsat _ hG := haveI := worldInterp_decBelow hG; fits_wsat
+  decBelow _ hG := worldInterp_decBelow hG
   fits_post _ _ _ _ := fits_true _
   fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
   fits_forkPost _ := fits_true _

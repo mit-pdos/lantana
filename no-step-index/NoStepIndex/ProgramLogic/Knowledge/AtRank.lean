@@ -12,7 +12,7 @@ stored there. The model contributes storage: for a validity that fits at a rank 
 knowledges that fit at `b`, what is known fits at `b` (`fits_known`,
 `Model/Combined/KnownFits.lean`), and a proposition that fits at `Rank.succ r` can be the meaning of
 a label of rank `r`. A family of claims is at the rank `b` (`Claims.AtRank`) when, at every
-knowledge that fits at `b`, world satisfaction under the bound `.rank b`, the postconditions and
+knowledge that fits at `b`, its decoder fits below `b` (`DecBelow`) and the postconditions and
 the program parameters fit at `b`. A mask has no rank: the enabled tokens are kept at the rank
 zero, so a masked update fits at every `b` above it, at every mask. Then validity under the bound
 `.rank b`, against an ambient call specification that preserves fitting at `b`, fits at `b`
@@ -44,13 +44,12 @@ namespace Claims
 /-! ## Claims at a rank -/
 
 /-- The family of claims `A` is at the rank `b`: the program parameters fit at `b`, and at every
-knowledge that fits at `b`, world satisfaction under the bound `.rank b` and the postconditions fit
-at `b`. -/
+knowledge that fits at `b`, the decoder fits below `b` and the postconditions fit at `b`. -/
 structure AtRank (A : Claims I B GF U Expr Val C) (b : I) : Prop
     extends ProgramRank I B GF State Val b where
-  /-- World satisfaction under the bound `.rank b`, at the decoder of a knowledge that fits,
-  fits. -/
-  fits_wsat : ∀ G, FitsAll b G → Fits b (wsat (below (.rank b)) (A.dec G))
+  /-- The decoder of a knowledge that fits fits below `b`: the meaning of every label of a rank
+  below `b` fits at `b`. -/
+  decBelow : ∀ G, FitsAll b G → DecBelow (A.dec G) b
   /-- The postconditions at a knowledge that fits fit. -/
   fits_post : ∀ G, FitsAll b G → ∀ c v, Fits b (A.post G c v)
 
@@ -59,14 +58,15 @@ a call specification that preserves fitting at `b`, fits at `b`: the licence pre
 and so does its union with `J`. -/
 theorem AtRank.fits_valid [h : RankLe (Rank.succ Rank.zero) b] [J.PreservesFits b]
     (hA : A.AtRank b) (hG : FitsAll b G) : FitsAll b (A.valid (.rank b) J G) := fun c => by
-  have hw := hA.fits_wsat G hG
+  haveI := hA.decBelow G hG
+  have hbb : b ≤ b := Std.le_refl b
   have hb := Rank.succ_le_iff.1 h.le
   have hrun : (A.licence G).PreservesFits b := ⟨fun W _ E e Q hQ => by
     rw [licence_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.fits_post G hG c v).wand (hQ v)))⟩
-  exact fits_wpStep hw hb hA.toProgramRank ‹_› _
-    (fun _ ha => fits_pwp hw hb hA.toProgramRank (CallSpec.PreservesFits.union (hJ := hrun)) ha)
+  exact fits_wpStep hbb hb hA.toProgramRank ‹_› _
+    (fun _ ha => fits_pwp hbb hb hA.toProgramRank (CallSpec.PreservesFits.union (hJ := hrun)) ha)
     _ (hA.fits_post G hG c)
 
 theorem AtRank.fits_generated [RankLe (Rank.succ Rank.zero) b] [J.PreservesFits b]
@@ -88,7 +88,8 @@ variable {lt : C → C → Prop}
 
 theorem AtRank.fits_tvalid [h : RankLe (Rank.succ Rank.zero) b] (hA : A.AtRank b)
     (hG : FitsAll b G) : FitsAll b (A.tvalid lt (.rank b) G) := fun c =>
-  fits_pureImp fun _ => fits_twp (hA.fits_wsat G hG) (Rank.succ_le_iff.1 h.le)
+  haveI := hA.decBelow G hG
+  fits_pureImp fun _ => fits_twp (Std.le_refl b) (Rank.succ_le_iff.1 h.le)
     hA.toProgramRank (hA.fits_post G hG c)
 
 theorem AtRank.fits_tgenerated [RankLe (Rank.succ Rank.zero) b] (hA : A.AtRank b)

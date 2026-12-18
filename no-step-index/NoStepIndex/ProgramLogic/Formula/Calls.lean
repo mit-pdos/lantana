@@ -165,13 +165,14 @@ attribute [instance] Calls.installed
 
 section PreservesFits
 
+omit [InvIn GF (Form S A)] in
 /-- At a knowledge that fits at `Rank.succ r`, the call claims frozen at it are at the rank
 `Rank.succ r`, when the program parameters fit at a rank `s ≤ Rank.succ r`. -/
 theorem callsClaims_atRank {s : I} [ProgramRank I B GF State Val s]
     [hs : RankLe s (Rank.succ r)] {G : Know} (hG : FitsAll (Rank.succ r) G) :
     (callsClaims (Expr := Expr) (Val := Val) L G).AtRank (Rank.succ r) where
   toProgramRank := ProgramRank.mono ‹_› hs.le
-  fits_wsat _ _ := haveI := L.stratified hG; fits_wsat
+  decBelow _ _ := haveI := L.stratified hG; (inferInstance : DecBelow (L.dec G) (Rank.succ r))
   fits_post _ _ _ _ := L.fits_eval hG _
 
 /-- The validity of the calls preserves fitting at `Rank.succ r`, for every injection, against a

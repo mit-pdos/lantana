@@ -50,7 +50,7 @@ end Atoms
 
 section WSat
 
-variable {d : Label I B GF U → IProp I B GF} {β : Bound I} {b : I} {k : IName I}
+variable {d : Label I B GF U → IProp I B GF} {b m : I} {k : IName I}
   {E₁ E₂ : NSet Name} {P : IProp I B GF}
 
 /-- The entry of a cell of rank below `b` fits at `b`: its label is of the rank of the cell. -/
@@ -65,16 +65,18 @@ theorem fits_wsat [DecBelow d b] : Fits b (wsat (below (.rank b)) d) := by
   exact Fits.exists fun l => fits_pure_sep fun hl => (fits_pend subset_refl).sep
     (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (mem_below_rank.1 (hl.2 k hk)))
 
-/-- A masked update under a bound whose world satisfaction fits at `b`, with a postcondition that
-fits at `b`, fits at `b`, at every mask: the enabled tokens fit at every rank above zero. -/
-theorem fits_fupd_of_fits_wsat (hw : Fits b (wsat (below β) d)) (hb : Rank.zero < b)
-    (hP : Fits b P) : Fits b (fupd β d E₁ E₂ P) :=
-  (hw.sep (fits_ownE hb)).wand (hw.sep ((fits_ownE hb).sep hP)).bupd
+/-- A masked update under `.rank b`, at a decoder that fits below `b`, fits at every rank `m` from
+`b` up and above zero at which its postcondition fits, at every mask: world satisfaction fits at
+`b`, and the enabled tokens at every rank above zero. -/
+theorem fits_fupd_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m) (hP : Fits m P) :
+    Fits m (fupd (.rank b) d E₁ E₂ P) :=
+  have hw : Fits m (wsat (below (.rank b)) d) := fits_wsat.mono hbm
+  (hw.sep (fits_ownE hm)).wand (hw.sep ((fits_ownE hm).sep hP)).bupd
 
 /-- A masked update under `.rank b`, with a postcondition that fits at `b`, fits at `b`. -/
 theorem fits_fupd [DecBelow d b] (hb : Rank.zero < b) (hP : Fits b P) :
     Fits b (fupd (.rank b) d E₁ E₂ P) :=
-  fits_fupd_of_fits_wsat fits_wsat hb hP
+  fits_fupd_of_le (Std.le_refl b) hb hP
 
 end WSat
 
@@ -86,7 +88,7 @@ variable {d : Label I B GF U → IProp I B GF} {b r t : I} {E₁ E₂ : NSet Nam
 
 instance fupd [DecBelow d b] [HasRank P r] [h : RankLe (Rank.succ Rank.zero) b]
     [e : RankEq (max b r) t] : HasRank (NoStepIndex.fupd (.rank b) d E₁ E₂ P) t :=
-  ⟨e.eq ▸ fits_fupd_of_fits_wsat (fits_wsat.mono Std.left_le_max)
+  ⟨e.eq ▸ fits_fupd_of_le Std.left_le_max
     (Std.lt_of_lt_of_le (Rank.succ_le_iff.1 h.le) Std.left_le_max) (fits_of_le Std.right_le_max)⟩
 
 end HasRank
