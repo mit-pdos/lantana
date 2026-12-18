@@ -17,9 +17,12 @@ sorts it and checks it; from every state it is safe and returns `#true` (`sortAn
 by the adequacy of the weakest precondition at the standard signature `heapSig`, as Iris-Lean's by
 its adequacy at `HeapLangS`.
 
-The recursive functions are proved by the coinduction of the weakest precondition (`wp_cofix`) where
-Iris-Lean has Löb induction (`iloeb`), with the same variables generalized and the hypothesis used
-at the recursive call, after the step of the call. `makeList` is a Lean function, proved by Lean's
+The recursive functions are proved by the coinduction of the weakest precondition (`wp_cofix`)
+where Iris-Lean has Löb induction (`iloeb`), with the same variables generalized and the hypothesis
+used at the recursive call, after the step of the call. `append`, `partition` and `checkSorted`
+recurse on the tail, so a structural induction on the list would serve as well; the coinduction is
+kept for the proof to have Iris-Lean's shape, and because `quicksort` recurses on the two parts of
+the partition, which are not tails of the list. `makeList` is a Lean function, proved by Lean's
 induction on the list where Iris-Lean has `iinduction`.
 
 Beside Iris-Lean's file: the triples are stated with no knowledge, so `wp_apply` applies them at any

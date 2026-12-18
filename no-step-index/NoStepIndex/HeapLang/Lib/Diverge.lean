@@ -11,8 +11,8 @@ among them, as it returns no value (`wp_diverge`, Iris-Lean's statement). The pr
 coinduction of the weakest precondition (`wp_cofix`) where Iris-Lean has Löb induction
 (`iloeb`): the coinduction hypothesis is the goal itself, usable after the step of the call.
 
-The total weakest precondition says nothing of `diverge v`: the program does not terminate, and
-a closed total weakest precondition at the full mask would make it terminate
+The total weakest precondition has no rule for `diverge v`: the program does not terminate, and a
+total weakest precondition of it, closed at the full mask, would make it terminate
 (`Sig.twpAt_total`). Beside Iris-Lean's rule: it is stated at a knowledge `G`, and it has no
 `Stuckness` argument, as the weakest precondition of this logic is the one that does not get
 stuck.
