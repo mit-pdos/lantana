@@ -203,8 +203,8 @@ language meets `Code` first and writes no label by hand. Where to start, by what
     function); then `hl_bind` and the law of the redex (`iapply gwp_load $$ Hl`, …); at an atomic
     redex, open invariants with `imod invP_acc …` before the law and close them in its
     continuation; finish with `hl_value`. The `gwp` rules keep the hypotheses of the goal, and the
-    guarded hypothesis is usable at once after `gwp_pure_reshape`, `gwp_rec_reshape` and
-    `gwp_fork_ctx`; `pwp_bind_reshape` and `pwp_seq` put the bound expression at `⊥`. Where a
+    guarded hypothesis is usable at once after a pure step and after `gwp_fork_ctx`; `pwp_seq`
+    puts the first expression of a sequence at `⊥`. Where a
     proof gives the step of a validity or of a call itself (`wpPre_pure_step`), a pure step at
     the first redex is one of the expression (`Reshape.pure_step`), and the first step of a call
     `f v₁ v₂` of a function of two arguments is the β-step of `f v₁` (`pure_step_app2`;
