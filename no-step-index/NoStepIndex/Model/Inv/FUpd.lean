@@ -33,6 +33,11 @@ def fupd (β : Bound I) (d : Label I B GF U → IProp I B GF) (E₁ E₂ : NSet 
     (P : IProp I B GF) : IProp I B GF :=
   iprop(wsat (below β) d ∗ ownE E₁ -∗ |==> (wsat (below β) d ∗ ownE E₂ ∗ P))
 
+theorem fupd_eq (β : Bound I) (d : Label I B GF U → IProp I B GF) (E₁ E₂ : NSet Name)
+    (P : IProp I B GF) :
+    fupd β d E₁ E₂ P = iprop(wsat (below β) d ∗ ownE E₁ -∗ |==> (wsat (below β) d ∗ ownE E₂ ∗ P)) :=
+  rfl
+
 variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
 
 section laws
