@@ -18,7 +18,7 @@ distinguishes every two names.
 
 Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_handle_alloc`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula.NoRewriteUnderHandle

@@ -17,7 +17,7 @@ invariants of its rank is stored there through what is known (`docs/two-foundati
 
 Main statements: `floor_of_entails_exists_tag`, `floor_invAt`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Limits.FloorHandle

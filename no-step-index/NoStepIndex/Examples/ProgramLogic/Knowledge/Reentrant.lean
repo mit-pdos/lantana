@@ -14,7 +14,7 @@ contains the callback (`count_spec`); in the family above a call of the callback
 licence, the step of the lower program being the guard (`count_valid`), and coinduction over the
 family knows both (`upper_known`, `four_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Reentrant

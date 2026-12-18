@@ -22,7 +22,7 @@ not of termination.
 
 Main statements: `Realizes.exchange_isTask`, `Realizes.demo_closed`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Foundations.Callback

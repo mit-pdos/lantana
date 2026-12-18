@@ -11,7 +11,7 @@ calls installed, at the world that also has the stored updates
 `Examples/ProgramLogic/Formula/Link.lean` uses at the world of the calls alone: they never mention
 the stored updates. See `docs/two-foundations.md` §5. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

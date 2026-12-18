@@ -14,7 +14,7 @@ operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as cla
 where each part gives the validity of its own claims and coinduction knows them all
 (`Claims.known_cofix_map`, `parity_known`, `nine_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Mutual

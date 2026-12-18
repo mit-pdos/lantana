@@ -17,7 +17,7 @@ The witness of a limit, the predicativity limit for programs: the rank found for
 precondition over the names below `b` is at least `b`, so a weakest precondition over the names
 below `b` cannot open an invariant that stores one (the last examples). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Basics.Nested

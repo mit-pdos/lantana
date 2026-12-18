@@ -13,7 +13,7 @@ refutes (`not_unguarded`).
 
 Main statements: `known_of_unguarded`, `not_unguarded`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.UnguardedImport

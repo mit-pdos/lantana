@@ -19,7 +19,7 @@ calls `twice` under an evaluation context with a callback that calls `twice` its
 
 Main statements: `twiceSpec_preservesFits`, `client_closed`, `client_safe`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Basics.HigherOrder

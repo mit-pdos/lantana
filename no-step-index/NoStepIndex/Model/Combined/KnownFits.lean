@@ -21,7 +21,7 @@ of its own because the layer check gives each directory one foundation
 
 `fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `storable_and_fits_known` -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI

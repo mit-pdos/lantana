@@ -14,7 +14,7 @@ a client runs them (`client_spec`). `incr` implements the specification by a pur
 (`incr_step`), so the weakest precondition is one against the empty specification
 (`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Knowledge.Ambient

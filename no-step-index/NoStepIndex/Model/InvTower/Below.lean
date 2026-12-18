@@ -12,7 +12,7 @@ or above, and reused over the names below a larger rank (`fupd_below_mono`). Ran
 extends to masked updates over `below b` (`HasRank.fupd`), with masks found below `b` by instance
 search (`MaskBelow`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry Iris.Std.LawfulSet

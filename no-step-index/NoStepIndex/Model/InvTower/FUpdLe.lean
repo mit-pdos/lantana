@@ -12,7 +12,7 @@ resulting extensions, to the names below a larger rank and an interpretation tha
 the smaller one (`fupdLe_below`, `fupdLe_below_dec`), carry a weakest precondition to a larger
 rank and change the interpretation of the labels above a rank. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI Registry Iris.Std.LawfulSet

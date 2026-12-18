@@ -13,7 +13,7 @@ is; as `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone
 
 Main statements: `not_monotone_worldUpd`, `not_antitone_worldUpd`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Limits.WorldUpdate

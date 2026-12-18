@@ -12,7 +12,7 @@ on the local claims (`Theory.restrictLocal_known`, by `Lattice.known_comp`). The
 (`ProgramLogic/Formula/CallsAlone.lean`) and the stored updates alone
 (`Examples/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Formula

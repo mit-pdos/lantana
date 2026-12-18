@@ -14,7 +14,7 @@ built from library algebras, so it is a discrete unital resource algebra by inst
 laws here are all that the invariant library needs of a cell. A cell for every name makes the cells
 of a registry (`Model/Inv/Cells.lean`). -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris
