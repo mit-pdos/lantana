@@ -44,13 +44,10 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.ReadsNative.read_repr,
   ``NoStepIndex.storable_nativeOnlyInterp_iff, ``NoStepIndex.WithNative.storable_extend_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
-  -- invariants over any registry: a pure update keeps its resource, allocation open
-  -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
-  ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.inv_alloc_open,
-  -- invariants: in the tower and on a flat world (`Model/InvTower/`,
-  -- `Examples/Model/Inv/Flat.lean`)
-  ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
-  ``NoStepIndex.Inv.Flat.instRegistry,
+  -- invariants and masked updates under a bound: a pure update keeps its resource, allocation
+  -- open, soundness, what fits under a rank and what fits at none (`Model/Inv/`)
+  ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.invAt_alloc_open, ``NoStepIndex.fupd_soundness,
+  ``NoStepIndex.fits_fupd, ``NoStepIndex.not_fits_fupd_top,
   -- the heap, a component of the base (`Lib/Heap/HeapTower.lean`)
   ``NoStepIndex.instHeapG,
   -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
@@ -71,7 +68,7 @@ def mainTheorems : Array Name := #[
   -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
-  -- step over a domain and decoder that those of the knowledge extend
+  -- step under a bound and decoder that those of the knowledge extend
   -- (`ProgramLogic/Knowledge/Claims.lean`)
   ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_cofix_map,
   ``NoStepIndex.Claims.valid_of_fupdLe,
