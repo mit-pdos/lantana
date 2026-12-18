@@ -145,6 +145,8 @@ public import NoStepIndex.HeapLang.Lib.Quicksort
 public import NoStepIndex.HeapLang.Lib.TaskQueue
 public import NoStepIndex.HeapLang.Lib.LockedQueue
 public import NoStepIndex.HeapLang.Lib.Mailbox
+public import NoStepIndex.HeapLang.Lib.RwLock
+public import NoStepIndex.HeapLang.Lib.RwSpinLock
 
 /-! # The core
 
