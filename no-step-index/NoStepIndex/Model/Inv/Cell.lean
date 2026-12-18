@@ -47,7 +47,7 @@ instance (c : K) : ORA.CoreId (tag c) := ⟨rfl⟩
 theorem tag_op_tag (c : K) : tag c • tag c = tag c := ORA.op_self (tag c)
 
 theorem tag_agree {c c' : K} (h : ✓ (tag c • tag c')) : c = c' := by
-  have h₁ : ✓ (Iris.toAgree (⟨c⟩ : DiscreteO K) • Iris.toAgree (⟨c'⟩ : DiscreteO K)) := h.1
+  have h₁ : ✓ (toAgree (⟨c⟩ : DiscreteO K) • toAgree (⟨c'⟩ : DiscreteO K)) := h.1
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h₁)
 
 theorem eq_of_tag_inc_tag {c c' : K} (h : tag c ≼ tag c') : c = c' := by
@@ -56,8 +56,7 @@ theorem eq_of_tag_inc_tag {c c' : K} (h : tag c ≼ tag c') : c = c' := by
   rw [hz, ORA.assoc', tag_op_tag, ← hz]
   exact ⟨Agree.toAgree_valid, trivial, trivial⟩
 
-open ORA in
-theorem not_tag_ord_unit {K : Type u} (c : K) : ¬(Cell.tag c : Cell K) ≼ₒ unit :=
+theorem not_tag_ord_unit (c : K) : ¬tag c ≼ₒ (ORA.unit : Cell K) :=
   fun h => Iris.Option.not_some_ord_none h.1
 
 theorem not_valid_fresh_op_tag (c : K) : ¬✓ (fresh • tag c) := fun h => h.1
