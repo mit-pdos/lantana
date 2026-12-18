@@ -22,12 +22,14 @@ proof of a claim, at a generated knowledge, puts and runs the claims of that kno
 specifications of `put` and `take` name `G`. A queue stores a task as the code of a task value
 (`TaskQueue.taskCode`), which means at `G` the pair with the claim of `G`.
 
-Running one task, `Q.run q`, and running the tasks of a queue for ever, `Q.worker q`, are programs
-over the interface, proved once (`TaskQueue.run_spec`, by `Sig.known_wp`;
-`TaskQueue.worker_spec`, by `wp_cofix`).
+Running one task, `Q.run q`, running the tasks of a queue for ever, `Q.worker q`, and making a
+queue with its worker in a thread of its own, `Q.start #()`, are programs over the interface,
+proved once (`TaskQueue.run_spec`, by `Sig.known_wp`; `TaskQueue.worker_spec`, by `wp_cofix`;
+`TaskQueue.start_spec`).
 
 ## Main statements
-`TaskQueue`, `TaskQueue.task`, `TaskQueue.run_spec`, `TaskQueue.worker_spec` -/
+`TaskQueue`, `TaskQueue.task`, `TaskQueue.run_spec`, `TaskQueue.worker_spec`,
+`TaskQueue.start_spec` -/
 
 @[expose] public noncomputable section
 
@@ -98,6 +100,10 @@ def run (Q : TaskQueue S) : Val :=
 def worker (Q : TaskQueue S) : Val :=
   hl_val(rec worker q := v(&Q.run) q; worker q)
 
+/-- Make a queue and fork its worker. -/
+def start (Q : TaskQueue S) : Val :=
+  hl_val(λ _, let q := v(&Q.newQueue) #(); fork(v(&Q.worker) q); q)
+
 variable [Q : TaskQueue S]
 
 /-- Running one task is safe: the task taken runs by its claim. -/
@@ -124,6 +130,19 @@ theorem worker_spec (q : Val) : {{ Q.isQueue q }} hl(v(&Q.worker) v(&q)) {{ v, R
   wp_apply run_spec $$ Hq with %v -
   wp_pures
   iapply IH
+
+/-- Starting a queue gives its handle; its worker runs in a thread of its own. -/
+theorem start_spec : {{ True }} hl(v(&Q.start) #()) {{ q, RET q; Q.isQueue q }} := by
+  wp_start
+  iintro %Φ - HΦ
+  wp_rec
+  wp_apply Q.newQueue_spec with %q #Hq
+  wp_pures
+  wp_fork
+  · wp_apply worker_spec $$ Hq with %v -
+    itrivial
+  · wp_pures
+    iapply HΦ $$ Hq
 end TaskQueue
 
 end HeapLang

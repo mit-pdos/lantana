@@ -133,6 +133,9 @@ public import NoStepIndex.HeapLang.Lib.TicketLock
 public import NoStepIndex.HeapLang.Lib.Counter
 public import NoStepIndex.HeapLang.Lib.Spawn
 public import NoStepIndex.HeapLang.Lib.Par
+public import NoStepIndex.HeapLang.Lib.TaskQueue
+public import NoStepIndex.HeapLang.Lib.LockedQueue
+public import NoStepIndex.HeapLang.Lib.Mailbox
 
 /-! # The core
 

@@ -472,7 +472,7 @@ info: @StoredCaller.known_callClaim_of_answer : ∀ {S : Sig} (f : Val),
 info: @Mailbox.take_spec : ∀ {S : Sig} [inst : FragmentIn Mailbox.mailboxes S.nodes]
   [inst_1 : Mailbox.Mailboxes S.level]
   {q : Val},
-  {{ Mailbox.isMailbox q }} hl(v(&Mailbox.take) v(&q))
+  {{ Mailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
     {{ v, RET v; ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
       Mailbox.isMailbox m }}
 -/

@@ -1,7 +1,6 @@
 module
 
-public import NoStepIndex.HeapLang.Sig.Triple
-public import NoStepIndex.HeapLang.Tactics
+public import NoStepIndex.HeapLang.Lib.Mailbox
 
 /-! # A user's node: the mailbox, at every signature that has it
 
@@ -39,6 +38,7 @@ open HeapLangNotation
 open Ordinals
 open Formula
 open scoped Sig
+open HeapLang.Mailbox (newMailbox send take)
 
 /-! ## The node -/
 
@@ -108,16 +108,11 @@ instance mailboxCode_means (l : Loc) :
       iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
   ⟨rfl⟩
 
-/-! ## The operations -/
+/-! ## The operations
 
-/-- Make an empty mailbox. -/
-def newMailbox : Val := hl_val(λ _, let l := ref(injl(#())); l)
-
-/-- Send the message `m` to the mailbox `q`. -/
-def send : Val := hl_val(λ q m, q ← injr(m))
-
-/-- Take what the mailbox `q` holds, leaving it empty. -/
-def take : Val := hl_val(λ q, xchg(q, injl(#())))
+The programs are those of the library of mailboxes (`HeapLang/Lib/Mailbox.lean`), whose node has
+a child at every message, so that a message may be a stored program; the node here is a leaf, whose
+algebra mentions its own formula. -/
 
 variable {q m : Val}
 
@@ -129,7 +124,6 @@ theorem newMailbox_spec :
   wp_rec
   wp_pures
   wp_alloc l with Hl
-  wp_pures
   imod Sig.inv_alloc mailN (mailboxCode l) $$ [Hl] with #Hinv
   · ileft; iexact Hl
   iapply HΦ
