@@ -395,9 +395,7 @@ theorem ghostMap_update_big [DecidableEq K] (m₀ m₁ : H V)
 `ghost_map_alloc_strong_empty`, which asks of `P` an element above every number). -/
 theorem ghostMap_alloc_strong_empty (hP : PredInfinite P) :
     ⊢ (|==> ∃ γ, ⌜P γ⌝ ∗ γ ↪●MAP (∅ : H V) : iProp B GF) :=
-  (ownNamed_alloc_strong hP fun _ _ => HeapView.auth_valid_iff.mpr DFrac.valid_own_one :
-    ⊢ (|==> ∃ γ, ⌜P γ⌝ ∧ γ ↪●MAP (∅ : H V) : iProp B GF)).trans <|
-      bupd_mono <| exists_mono fun _ => persistent_and_sep_mp
+  ownBaseNamed_alloc_strong hP (HeapView.auth_valid_iff.mpr DFrac.valid_own_one)
 
 /-- A ghost map at a fresh name that satisfies the infinite predicate `P`: the whole authority of
 the map `m` and the whole elements of its keys (Iris-Lean's `ghost_map_alloc_strong`, which asks
@@ -428,7 +426,7 @@ theorem ghostMap_alloc [DecidableEq K] (m : H V) :
 
 /-- A ghost map with no key, at a fresh name (Iris-Lean's `ghost_map_alloc_empty`). -/
 theorem ghostMap_alloc_empty : ⊢ (|==> ∃ γ, γ ↪●MAP (∅ : H V) : iProp B GF) :=
-  ownNamed_alloc fun _ => HeapView.auth_valid_iff.mpr DFrac.valid_own_one
+  ownBaseNamed_alloc (HeapView.auth_valid_iff.mpr DFrac.valid_own_one)
 
 end NoStepIndex
 

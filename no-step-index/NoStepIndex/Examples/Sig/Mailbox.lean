@@ -194,9 +194,9 @@ theorem mailClient_wp :
     ⊢ WP mailClient {{ v, ⌜v = hl_val(injl(#()))⌝ ∨
         ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m }} := by
   unfold mailClient
-  wp_apply newMailbox_spec $$ [] with %q #Hq
+  wp_apply newMailbox_spec with %q #Hq
   wp_pures
-  wp_apply newMailbox_spec $$ [] with %q' #Hq'
+  wp_apply newMailbox_spec with %q' #Hq'
   wp_pures
   wp_apply send_spec $$ [] with -
   · isplit

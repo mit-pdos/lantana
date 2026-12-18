@@ -48,9 +48,7 @@ instance HasRank.token (γ : GName) : HasRank (token γ : iProp B GF) Rank.zero 
 /-- A token at a fresh name that satisfies the infinite predicate `P`. -/
 theorem token_alloc_strong {P : GName → Prop} (hP : PredInfinite P) :
     ⊢ (|==> ∃ γ, ⌜P γ⌝ ∗ token γ : iProp B GF) :=
-  (ownNamed_alloc_strong hP fun _ _ => (show ✓ (Excl.excl () : TokenR) from trivial) :
-    ⊢ (|==> ∃ γ, ⌜P γ⌝ ∧ token γ : iProp B GF)).trans <|
-      bupd_mono <| exists_mono fun _ => persistent_and_sep_mp
+  ownBaseNamed_alloc_strong hP (show ✓ (Excl.excl () : TokenR) from trivial)
 
 /-- A token at a fresh name outside the list `G` (Iris-Lean has none: its `token_alloc_strong`
 at `PredInfinite.not_mem`). -/
@@ -60,7 +58,7 @@ theorem token_alloc_cofinite (G : List GName) :
 
 /-- A token at a fresh name. -/
 theorem token_alloc : ⊢ (|==> ∃ γ, token γ : iProp B GF) :=
-  ownNamed_alloc fun _ => (show ✓ (Excl.excl () : TokenR) from trivial)
+  ownBaseNamed_alloc (show ✓ (Excl.excl () : TokenR) from trivial)
 
 /-- There is only one token of each name. -/
 theorem token_exclusive (γ : GName) : (token γ ∗ token γ : iProp B GF) ⊢ False :=

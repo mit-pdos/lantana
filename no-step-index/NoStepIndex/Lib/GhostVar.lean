@@ -94,9 +94,7 @@ theorem ghostVar_split :
 (Iris-Lean's `ghost_var_alloc_strong`). -/
 theorem ghostVar_alloc_strong (a : A) {P : GName → Prop} (hP : PredInfinite P) :
     ⊢ (|==> ∃ γ, ⌜P γ⌝ ∗ γ ↪VAR a : iProp B GF) :=
-  (ownNamed_alloc_strong hP fun _ _ => DFracAgree.mk_valid.mpr DFrac.valid_own_one :
-    ⊢ (|==> ∃ γ, ⌜P γ⌝ ∧ γ ↪VAR a : iProp B GF)).trans <|
-      bupd_mono <| exists_mono fun _ => persistent_and_sep_mp
+  ownBaseNamed_alloc_strong hP (DFracAgree.mk_valid.mpr DFrac.valid_own_one)
 
 /-- A whole variable that holds `a`, at a fresh name outside the list `G` (Iris-Lean has none:
 its `ghost_var_alloc_strong` at `PredInfinite.not_mem`). -/
@@ -106,7 +104,7 @@ theorem ghostVar_alloc_cofinite (a : A) (G : List GName) :
 
 /-- A whole variable that holds `a`, at a fresh name (Iris-Lean's `ghost_var_alloc`). -/
 theorem ghostVar_alloc (a : A) : ⊢ (|==> ∃ γ, γ ↪VAR a : iProp B GF) :=
-  ownNamed_alloc fun _ => DFracAgree.mk_valid.mpr DFrac.valid_own_one
+  ownBaseNamed_alloc (DFracAgree.mk_valid.mpr DFrac.valid_own_one)
 
 /-- Two fractions of one variable sum to a valid fraction and agree on its value (Iris-Lean's
 `ghost_var_valid_2`). -/

@@ -167,19 +167,16 @@ theorem incr_mono_spec (l : Loc) (n : Nat) :
     {{ mcounter (S := S) N l n }} hl(v(&incr) #l) {{ RET hl_val(#()); mcounter N l (n + 1) }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
-  have hupd (c : Nat) : mcounterAuth γ c ∗ mcounterFrag γ n ⊢
-      |==> (mcounterAuth γ (c + 1) ∗ mcounterFrag (S := S) γ (n + 1)) := by
-    iintro ⟨Hγ, Hγf⟩
+  wp_apply incr_spec N (mcounterFrag γ n) (mcounterFrag γ (n + 1)) l $$ [$Hinv $Hγf] with Hγf
+  · iapply HΦ
+    iexists γ
+    iframe Hinv Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
     ihave %h := monoNat_auth_lb_valid $$ [$Hγ $Hγf]
     imod monoNatAuth_update (Nat.le_succ c) $$ Hγ with ⟨Hγ, Hγf⟩
     imodintro
     iframe Hγ
     iapply monoNatLb_le (by omega) $$ Hγf
-  wp_apply incr_spec N _ _ l hupd $$ [Hγf] with Hγf
-  · iframe Hγf; iexact Hinv
-  iapply HΦ
-  iexists γ
-  iframe Hinv Hγf
 
 /-- Reading a monotone counter at least at `j` gives a number `i ≥ j`, at which it is. -/
 theorem read_mono_spec (l : Loc) (j : Nat) :
@@ -187,21 +184,18 @@ theorem read_mono_spec (l : Loc) (j : Nat) :
     {{ (i : Nat), RET hl_val(#i); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
-  have hupd (c : Nat) : mcounterAuth γ c ∗ mcounterFrag γ j ⊢
-      |==> (mcounterAuth γ c ∗ iprop(⌜j ≤ c⌝ ∗ mcounterFrag (S := S) γ c)) := by
-    iintro ⟨Hγ, Hγf⟩
+  wp_apply read_spec N (mcounterFrag γ j) (fun c => iprop(⌜j ≤ c⌝ ∗ mcounterFrag γ c)) l
+    $$ [$Hinv $Hγf] with %c ⟨%hle, Hγf⟩
+  · iapply HΦ
+    iframe %hle
+    iexists γ
+    iframe Hinv Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
     ihave %h := monoNat_auth_lb_valid $$ [$Hγ $Hγf]
     imod monoNatAuth_update (Nat.le_refl c) $$ Hγ with ⟨Hγ, Hγc⟩
     imodintro
     iframe Hγ Hγc
     ipureintro; exact h.2
-  wp_apply read_spec N _ (fun c => iprop(⌜j ≤ c⌝ ∗ mcounterFrag γ c)) l hupd $$ [Hγf]
-    with %c ⟨%hle, Hγf⟩
-  · iframe Hγf; iexact Hinv
-  iapply HΦ
-  iframe %hle
-  iexists γ
-  iframe Hinv Hγf
 
 end MonoProof
 
@@ -265,17 +259,14 @@ theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ RET hl_val(#()); ccounter γ q (n + 1) }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
-  have hupd (c : Nat) : ccounterAuth γ c ∗ ccounter γ q n ⊢
-      |==> (ccounterAuth γ (c + 1) ∗ ccounter (S := S) γ q (n + 1)) := by
-    have hu : ((●F c : FracAuth (A := Nat)) • ◯F{q} n) ~~> (●F (c + 1)) • ◯F{q} (n + 1) :=
-      FracAuth.update (CommMonoidLike.leftCancelAdd_local_update (by grind))
-    iintro H
-    ihave H := ownNamed_op.2 $$ H
-    imod ownNamed_update hu $$ H with H
-    iapply ownNamed_op.1 $$ H
-  wp_apply incr_spec N _ _ l hupd $$ [Hγf] with Hγf
-  · iframe Hγf; iexact Hctx
-  iapply HΦ $$ Hγf
+  wp_apply incr_spec N (ccounter γ q n) (ccounter γ q (n + 1)) l $$ [$Hctx $Hγf] HΦ
+  intro c
+  have hu : ((●F c : FracAuth (A := Nat)) • ◯F{q} n) ~~> (●F (c + 1)) • ◯F{q} (n + 1) :=
+    FracAuth.update (CommMonoidLike.leftCancelAdd_local_update (by grind))
+  iintro H
+  ihave H := ownNamed_op.2 $$ H
+  imod ownNamed_update hu $$ H with H
+  iapply ownNamed_op.1 $$ H
 
 /-- Reading through a fraction gives a number at least its contribution. -/
 theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
@@ -283,20 +274,17 @@ theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ (c : Nat), RET hl_val(#c); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
-  have hupd (c : Nat) : ccounterAuth γ c ∗ ccounter γ q n ⊢
-      |==> (ccounterAuth γ c ∗ iprop(⌜n ≤ c⌝ ∗ ccounter (S := S) γ q n)) := by
-    iintro ⟨Hγ, Hγf⟩
+  wp_apply read_spec N (ccounter γ q n) (fun c => iprop(⌜n ≤ c⌝ ∗ ccounter γ q n)) l
+    $$ [$Hctx $Hγf] with %c ⟨%hle, Hγf⟩
+  · iapply HΦ
+    iframe %hle Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
     ihave %Hv := ccounter_valid $$ [$Hγ $Hγf]
     imodintro
     iframe Hγ Hγf
     ipureintro
     have ⟨z, hz⟩ := CommMonoidLike.ord_iff.mp (FracAuth.ord_total Hv)
     omega
-  wp_apply read_spec N _ (fun c => iprop(⌜n ≤ c⌝ ∗ ccounter γ q n)) l hupd $$ [Hγf]
-    with %c ⟨%hle, Hγf⟩
-  · iframe Hγf; iexact Hctx
-  iapply HΦ
-  iframe %hle Hγf
 
 /-- Reading through the whole fraction gives its contribution. -/
 theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
@@ -304,19 +292,16 @@ theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
     {{ RET hl_val(#n); ccounter γ 1 n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
-  have hupd (c : Nat) : ccounterAuth γ c ∗ ccounter γ 1 n ⊢
-      |==> (ccounterAuth γ c ∗ iprop(⌜c = n⌝ ∗ ccounter (S := S) γ 1 n)) := by
-    iintro ⟨Hγ, Hγf⟩
+  wp_apply read_spec N (ccounter γ 1 n) (fun c => iprop(⌜c = n⌝ ∗ ccounter γ 1 n)) l
+    $$ [$Hctx $Hγf] with %c ⟨%heq, Hγf⟩
+  · subst heq
+    iapply HΦ $$ Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
     ihave %Hv := ccounter_valid $$ [$Hγ $Hγf]
     imodintro
     iframe Hγ Hγf
     ipureintro
     exact FracAuth.agree Hv
-  wp_apply read_spec N _ (fun c => iprop(⌜c = n⌝ ∗ ccounter γ 1 n)) l hupd $$ [Hγf]
-    with %c ⟨%heq, Hγf⟩
-  · iframe Hγf; iexact Hctx
-  subst heq
-  iapply HΦ $$ Hγf
 
 end ContribProof
 

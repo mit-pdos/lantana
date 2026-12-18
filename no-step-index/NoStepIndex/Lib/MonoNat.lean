@@ -131,8 +131,8 @@ infinite predicate `P` (Iris-Lean's `MonoNat.own_alloc_strong`, which asks of `P
 above every number). -/
 theorem monoNat_alloc_strong (n : Nat) (hP : PredInfinite P) :
     ⊢ (|==> ∃ γ, ⌜P γ⌝ ∗ (γ ↪●MN n) ∗ (γ ↪◯MN n) : iProp B GF) :=
-  (ownNamed_alloc_strong hP fun _ _ => (MonoNat.both_valid ..).mpr (Nat.le_refl n)).trans <|
-    bupd_mono <| exists_mono fun _ => persistent_and_sep_mp.trans (sep_mono_right ownNamed_op.1)
+  (ownBaseNamed_alloc_strong hP ((MonoNat.both_valid ..).mpr (Nat.le_refl n))).trans <|
+    bupd_mono <| exists_mono fun _ => sep_mono_right ownNamed_op.1
 
 /-- A whole authority and its lower bound at the value `n`, at a fresh name outside the list `G`
 (Iris-Lean has none: its `MonoNat.own_alloc_strong` at a predicate that leaves out the names of
@@ -144,7 +144,7 @@ theorem monoNat_alloc_cofinite (n : Nat) (G : List GName) :
 /-- A whole authority and its lower bound at the value `n`, at a fresh name (Iris-Lean's
 `MonoNat.own_alloc`). -/
 theorem monoNat_alloc (n : Nat) : ⊢ (|==> ∃ γ, (γ ↪●MN n) ∗ (γ ↪◯MN n) : iProp B GF) :=
-  (ownNamed_alloc fun _ => (MonoNat.both_valid ..).mpr (Nat.le_refl n)).trans <|
+  (ownBaseNamed_alloc ((MonoNat.both_valid ..).mpr (Nat.le_refl n))).trans <|
     bupd_mono <| exists_mono fun _ => ownNamed_op.1
 
 /-- A whole authority grows, and gives its new number as a lower bound (Iris-Lean's
