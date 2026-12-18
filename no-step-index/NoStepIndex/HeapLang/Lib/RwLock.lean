@@ -19,12 +19,14 @@ whole, `Φ 1`. The specifications take what each code means at the knowledge `G`
 precondition (`[∀ q, (Φ q).Means (P q)]`, the meaning `P q G`), so they name it:
 `{{ … }} e @ G ; ⊤ {{ … }}`.
 
-The family is fractional at every knowledge, `[∀ G, Fractional fun q => P q G]`, Iris-Lean's class
-`Fractional` at each knowledge, asked once, by `newlock_spec`, as Iris-Lean asks
-`[AsFractional P ioΦ Φ ioq 1]` there. Instance search finds it for a client's family, as
-`fun q => l ↦{q} v`, from the heap's instance (`pointsToFrac_fractional`). The first half of
-Iris-Lean's `AsFractional`, that the precondition is `Φ 1`, is the meaning: the precondition of
-`newlock_spec` is `P 1 G`, what `Φ 1` means, in the form the user wrote it.
+The family is fractional at every knowledge, `[∀ G, Fractional fun q => P q G]`: Iris-Lean's class
+`Fractional` at each knowledge, as the handle is used at every knowledge. It is asked once, by
+`newlock_spec`, as Iris-Lean asks `[AsFractional P ioΦ Φ ioq 1]` there, and an implementation
+keeps it in its handle, so that taking and giving back a fraction ask nothing more. Instance
+search finds it for a client's family, as `fun q => l ↦{q} v`, from the heap's instance
+(`pointsToFrac_fractional`). The first half of Iris-Lean's `AsFractional`, that the precondition
+is `Φ 1`, is the meaning: the precondition of `newlock_spec` is `P 1 G`, what `Φ 1` means, in the
+form the user wrote it.
 
 Beside Iris-Lean's structure: the interface is a class at a signature, as `Lock` is; the ghost
 state of a lock is asked by its instance, not given by a field `rwlockG`; the two tokens have the
