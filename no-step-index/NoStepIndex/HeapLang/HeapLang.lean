@@ -19,7 +19,7 @@ The weakest preconditions of `ProgramLogic/WeakestPre/` at Iris-Lean's HeapLang,
 semantics, evaluation contexts and `PureExec`/`Atomic` instances are reused as they are, at the
 tower's logic `IProp I B GF` with the ghost state of invariants and the heap interface
 `HeapG (IProp I B GF) Loc (Option Val)`, under every bound. This file is the one import of the
-examples: it imports the parts, the state interpretation, the heap laws, evaluation contexts by
-instance search, total correctness and the tactics. Adequacy (`HeapLang/Adequacy.lean`) fixes the
-base of the world, the heap and a first-order ghost state, and the rank of HeapLang's program
-parameters, so it is imported apart. -/
+examples: it imports the parts, the state interpretation, the heap laws, the evaluation contexts
+found by instance search, total correctness and the tactics. Adequacy (`HeapLang/Adequacy.lean`)
+fixes the base of the world, the heap and a first-order ghost state, and the rank of HeapLang's
+program parameters, so it is imported apart. -/
