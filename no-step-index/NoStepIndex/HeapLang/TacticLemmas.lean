@@ -115,9 +115,12 @@ variable {x : String} {v v' : Val} {e e₀ e₁ e₂ : Exp}
 
 end HeapLangSimp
 
-/-! The library lemmas of the evaluation: of a binary operation (`BinOp.evalInt`, `Option`), of
-the test of a conditional (`decide`), and of the side conditions of the substitutions (`ne_eq`,
-`Binder.named.injEq` and the connectives, as Iris-Lean's set). -/
+/-! The library lemmas of the set, which only the tactics read: those of the side conditions of the
+substitutions, which every β-step needs (`ne_eq`, `Binder.named.injEq` and the connectives, as
+Iris-Lean's set, and `eq_self_iff_true`); of the evaluation of a binary operation, which every step
+of one needs (`BinOp.evalInt`, `Option`); of the test of a conditional on a comparison (`decide`);
+and `Int.natCast_zero`, the literal of a count `((0 : Nat) : Int)`, which only the programs at a
+natural number need. -/
 
 attribute [wp_expr_simp] HeapLang.BinOp.evalInt Option.map_some Option.getD_some
   Option.map_eq_map _root_.decide_true _root_.decide_false _root_.ne_eq _root_.not_false_eq_true

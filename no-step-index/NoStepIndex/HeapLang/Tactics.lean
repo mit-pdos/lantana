@@ -29,11 +29,13 @@ The tactics differ from Iris-Lean's of the same names in:
   `wp_apply` also applies a rule stated for `pwp g` or `pwp ⊥` at a `gwp r g` goal; it postpones
   the side conditions of the rule given by tactics (`(h : φ := by tac)`) and its instance
   arguments until the rule is applied, and leaves those that remain open after the other goals.
-* `wp_alloc` allocates one location (`ref(v)`, `allocN #1 v`): there is no law of `allocN` at
-  another count; Iris-Lean's allocates an array.
+* No step takes a `▷`: there is no later.
+* `wp_alloc` refuses an allocation of another count than one by its name (there is no law of
+  `allocN` at another count), where Iris-Lean's finds no redex.
+* `wp_value` is Iris-Lean's `wp_value_head`.
 * `wp_fork` is the law of `fork e` with the thread at the hypotheses `g g`; Iris-Lean has no such
   tactic.
-* There is no smart apply (Rocq Iris's wp_smart_apply) and no later: the pure steps take no `▷`.
+* Iris-Lean's wp_smart_apply has no counterpart.
 * `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`) is the coinduction that replaces `iloeb`.
 
 ## Main statements
@@ -279,7 +281,8 @@ def wpFinish (w : WpGoal) : ProofModeM Expr := do
   let some heq := heq? | return pf
   return wrapExprEq w.wp w.ehyps e' heq pf
 
-/-- Simplify the expression of the weakest precondition with the simp set `wp_expr_simp`. -/
+/-- Simplify the expression of the weakest precondition with the simp set `wp_expr_simp`. As
+Iris-Lean's. -/
 elab "wp_expr_simp" : tactic =>
   runTacticWp `wp_expr_simp fun mvar w => do
     let some ⟨e', heq⟩ ← simpExp w.wp.e | throwIPMError "no progress"
@@ -287,13 +290,14 @@ elab "wp_expr_simp" : tactic =>
     mvar.assign (wrapExprEq w.wp w.ehyps e' heq pf)
 
 /-- Simplify the expression of the weakest precondition and, at a value, leave the postcondition:
-`Φ v` if the goal eliminates the masked update, `fupd β d E E (Φ v)` otherwise. -/
+`Φ v` if the goal eliminates the masked update, `fupd β d E E (Φ v)` otherwise. As Iris-Lean's, at
+the masked update of the package. -/
 elab "wp_finish" : tactic =>
   runTacticWp `wp_finish fun mvar w => do
     mvar.assign (← wpFinish w)
 
-/-- At a value, after simplification, leave the postcondition as `wp_finish` does; fail
-elsewhere. -/
+/-- At a value, after simplification, leave the postcondition as `wp_finish` does; fail elsewhere.
+Iris-Lean's `wp_value_head`. -/
 elab "wp_value" : tactic =>
   runTacticWp `wp_value fun mvar w => do
     let (e', heq?) := match ← simpExp w.wp.e with
@@ -428,17 +432,20 @@ elab "wp_pure" failOnUnsolved:("+!failOnUnsolved")? colGt ppSpace focus:hl_exp:1
       guard (← isDefEq e₁ focus)
       findAnyPureExec e₁)
 
-/-- Take the first pure step and simplify (`wp_pure _`). -/
+/-- Take the first pure step and simplify (`wp_pure _`). A `gwp` goal continues at the
+hypotheses `g g`. -/
 macro "wp_pure" : tactic => `(tactic| wp_pure _)
 
-/-- Take the first pure step whose side condition is solved, and simplify. -/
+/-- Take the first pure step whose side condition is solved, and simplify. A `gwp` goal continues at
+the hypotheses `g g`. -/
 macro "wp_pure" "+!failOnUnsolved" : tactic => `(tactic| wp_pure +!failOnUnsolved _)
 
 -- The macros from `wp_pures` to `wp_match` are Iris-Lean's text (`Iris/HeapLang/ProofMode.lean`),
 -- which is not imported (see the module docstring).
 
-/-- Take every pure step whose side condition is solved, then simplify and, at a value, leave
-the postcondition (`wp_finish`). -/
+/-- Take every pure step whose side condition is solved, then simplify and, at a value, leave the
+postcondition (`wp_finish`). As Iris-Lean's; a `gwp` goal that takes a step ends at the hypotheses
+`g g`. -/
 macro "wp_pures" : tactic =>
   `(tactic| first
     | (wp_pure +!failOnUnsolved; repeat wp_pure +!failOnUnsolved)
@@ -454,13 +461,14 @@ def recStep (e₁ : Q(Exp)) : ProofModeM (PureStep e₁) := do
   let e₂ := q(Exp.subst $xb $a (Exp.subst $fb $f $body))
   return ⟨_, _, e₂, q(Iris.HeapLang.instPureExecBeta)⟩
 
-/-- β-reduce the first call of a function, whose head is unfolded to find it and stays folded in
-the body (`recStep`). -/
+/-- β-reduce the first call of a function, whose head is unfolded to find it and stays folded in the
+body (`recStep`). As Iris-Lean's; a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_rec" : tactic =>
   runTacticWp `wp_rec fun mvar w => do
     mvar.assign (← wpPure w false recStep)
 
-/-- The step of a conditional. -/
+/-- The step of a conditional. This macro and those down to `wp_match` are Iris-Lean's, with the
+hypotheses of `wp_pure e`. -/
 macro "wp_if" : tactic => `(tactic| wp_pure (if _ then _ else _))
 /-- The step of a conditional on `#true`. -/
 macro "wp_if_true" : tactic => `(tactic| wp_pure (if #true then _ else _))
@@ -558,13 +566,19 @@ def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
 
 /-- The proof of `Δ ⊢ W` for the weakest precondition `W` of `w`, by `k` at `W` or, for a `gwp`,
 at the hypotheses `⊥ g` (`pwp g`, `tac_gwp_of_pwp`) and `⊥ ⊥` (`pwp ⊥`, `tac_gwp_of_pwp_bot`), so
-that a rule stated for `pwp` applies; the error of the last attempt is kept in `err`. -/
+that a rule stated for `pwp` applies; a failed attempt is undone, and its error kept in `err`. -/
 def applyAtHyps (w : Wp iB iGF IU HI) (Δ : Expr) (err : IO.Ref MessageData)
     (k : Q(iProp $B $GF) → ProofModeM Expr) : ProofModeM Expr := do
   let { β, d, kind, E, e, Φ } := w
   have Δ : Q(iProp $B $GF) := Δ
   let attempt (P : Q(iProp $B $GF)) : ProofModeM (Option Expr) := do
-    try return some (← k P) catch ex => err.set ex.toMessageData; return none
+    let saved ← saveState
+    let goals ← get
+    try return some (← k P) catch ex =>
+      err.set ex.toMessageData
+      saved.restore
+      set goals
+      return none
   if let some pf ← attempt w.toExpr then return pf
   let .gwp J r g := kind | failure
   unless ← isNoHyp r do
@@ -718,8 +732,8 @@ def heapStep {α : Type} (tacName : Lean.Name) (what : MessageData) (pat : Q(Exp
     let (a, K) ← findRedex w.wp.e what pat
     mvar.assign (← step w K a)
 
-/-- Load from the location of the first `!#l`, with the points-to of `l` in the spatial
-context. -/
+/-- Load from the location of the first `!#l`, with the points-to of `l` in the spatial context. As
+Iris-Lean's, with no later; a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_load" : tactic =>
   heapStep `wp_load "load" (fun e => do
       let ~q(Exp.load $e₁) := e | return none
@@ -747,7 +761,8 @@ elab "wp_load" : tactic =>
         return q(tac_twp_atomic $K (fun _ => twp_load) $hsplit $hcont)
 
 /-- Store at the location of the first `#l ← v`, with the points-to of `l` in the spatial context,
-then take the step of a sequence (`wp_seq`) if there is one. -/
+then take the step of a sequence (`wp_seq`) if there is one. As Iris-Lean's, with no later; a `gwp`
+goal continues at the hypotheses `g g`. -/
 elab "wp_store" : tactic => do
   heapStep `wp_store "store" (fun e => do
       let ~q(Exp.store $e₁ $e₂) := e | return none
@@ -776,7 +791,8 @@ elab "wp_store" : tactic => do
   evalTactic (← `(tactic| try wp_seq))
 
 /-- Exchange at the location of the first `xchg(#l, v)`, with the points-to of `l` in the spatial
-context, then take the step of a sequence (`wp_seq`) if there is one. -/
+context, then take the step of a sequence (`wp_seq`) if there is one. As Iris-Lean's, with no later;
+a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_xchg" : tactic => do
   heapStep `wp_xchg "exchange" (fun e => do
       let ~q(Exp.xchg $e₁ $e₂) := e | return none
@@ -804,8 +820,9 @@ elab "wp_xchg" : tactic => do
         return q(tac_twp_atomic $K (fun _ => twp_xchg) $hsplit $hcont)
   evalTactic (← `(tactic| try wp_seq))
 
-/-- Fetch and add at the location of the first `faa(#l, #i)`, with the points-to of `l`, which
-holds an integer, in the spatial context. -/
+/-- Fetch and add at the location of the first `faa(#l, #i)`, with the points-to of `l`, which holds
+an integer, in the spatial context. As Iris-Lean's, with no later; a `gwp` goal continues at the
+hypotheses `g g`. -/
 elab "wp_faa" : tactic =>
   heapStep `wp_faa "fetch and add" (fun e => do
       let ~q(Exp.faa $e₁ $e₂) := e | return none
@@ -835,7 +852,8 @@ elab "wp_faa" : tactic =>
         return q(tac_twp_atomic $K (fun _ => twp_faa) $hsplit $hcont)
 
 /-- Free the location of the first `free(#l)`, with the points-to of `l` in the spatial context,
-which becomes the points-to of a freed location. -/
+which becomes the points-to of a freed location. As Iris-Lean's, with no later; a `gwp` goal
+continues at the hypotheses `g g`. -/
 elab "wp_free" : tactic =>
   heapStep `wp_free "free" (fun e => do
       let ~q(Exp.free $e₁) := e | return none
@@ -921,20 +939,21 @@ def cmpXchgStep (suc : Bool) (w : WpGoal) (K : Q(List ECtxItem))
         $hcont)
 
 /-- The successful compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of
-`l` in the spatial context; the equality of the values and the safety of their comparison are
-solved or left as goals. -/
+`l` in the spatial context; the equality of the values and the safety of their comparison are solved
+or left as goals. As Iris-Lean's, with no later; a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_cmpxchg_suc" : tactic =>
   heapStep `wp_cmpxchg_suc "compare and exchange" cmpXchgRedex (cmpXchgStep true)
 
-/-- The failing compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of
-`l` in the spatial context; the difference of the values and the safety of their comparison are
-solved or left as goals. -/
+/-- The failing compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of `l`
+in the spatial context; the difference of the values and the safety of their comparison are solved
+or left as goals. As Iris-Lean's, with no later; a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_cmpxchg_fail" : tactic =>
   heapStep `wp_cmpxchg_fail "compare and exchange" cmpXchgRedex (cmpXchgStep false)
 
 /-- The compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of `l` in the
 spatial context, by cases on the comparison: the success with `h₁ : v = v₁`, the failure with
-`h₂ : v ≠ v₁`; the safety of the comparison is solved or left as a goal. -/
+`h₂ : v ≠ v₁`; the safety of the comparison is solved or left as a goal. As Iris-Lean's, with no
+later; a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_cmpxchg" " with" colGt ppSpace h₁:binderIdent colGt ppSpace h₂:binderIdent : tactic =>
   heapStep `wp_cmpxchg "compare and exchange" cmpXchgRedex fun w K (l, v₁, v₂) => do
     let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
@@ -967,7 +986,8 @@ elab "wp_cmpxchg" " with" colGt ppSpace h₁:binderIdent colGt ppSpace h₂:bind
       return q(tac_twp_cmpXchg $K $hsafe $hsplit $hsuc $hfail)
 
 /-- Allocate a location `l` at the first `ref(v)` (`allocN #1 v`), with its points-to as the
-hypothesis `H`. An allocation of another count is refused: there is no law of it. -/
+hypothesis `H`. An allocation of another count is refused: there is no law of it. As Iris-Lean's,
+with no later; a `gwp` goal continues at the hypotheses `g g`. -/
 elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderIdent : tactic =>
   heapStep `wp_alloc "allocation" (fun e => do
       let ~q(Exp.allocN $e₁ $e₂) := e | return none
@@ -999,7 +1019,8 @@ elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderId
           twp $β $d $E (fill $K (ofVal hl_val(#l) : Exp)) $Φ) := ← cont .twp
         return q(tac_twp_alloc $K $hcont)
 
-/-- Allocate a location `l` at the first `ref(v)`, with its points-to as a hypothesis. -/
+/-- Allocate a location `l` at the first `ref(v)`, with its points-to as a hypothesis. As
+Iris-Lean's. -/
 macro "wp_alloc" colGt ppSpace loc:binderIdent : tactic => `(tactic| wp_alloc $loc with _)
 
 end

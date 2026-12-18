@@ -4,14 +4,16 @@ public import NoStepIndex.HeapLang.HeapLang
 
 /-! # The proof mode of HeapLang
 
-The tactics of `HeapLang/Tactics.lean` on small goals, at an explicit bound `β`, decoder `d`,
-call specification `J` and coinduction hypotheses `r g`, for the weakest precondition `gwp` (and
-`pwp`, the case of the empty `r`) and for the total `twp`: pure steps, the heap, binding and the
-application of a specification, coinduction (`wp_cofix`), and Iris-Lean's `iinv` at the
-invariants of the package, at a masked update and at an atomic expression, one and two at once.
-At a value the tactics leave the postcondition under the masked update of the goal's mask, as
-Iris's do, and the proof mode goes through that update: `iapply HΦ`, `iexact`, `ipureintro`,
-`iframe` (`Model/Inv/ProofMode.lean`). -/
+The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: one example per
+tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
+coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
+the empty `r`) and the total `twp`: pure steps, the heap, binding and the application of a
+specification, coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
+update and at an atomic expression. At a value the tactics leave the postcondition under the masked
+update of the goal's mask, as Iris's do, and the proof mode goes through that update: `iapply HΦ`,
+`iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the empty `r` and an
+application leave the continuation at the hypotheses `g g`, where the coinduction hypothesis is
+usable. The refusals of the tactics are in `ProofModeErrors.lean`. -/
 
 @[expose] public section
 
@@ -33,6 +35,7 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 /-- The successor, a named function. -/
 def succ : Val := hl_val(λ x, x + #1)
 
+/-- The pure tactics one by one, at `gwp`. -/
 example : ⊢ gwp β d J r g E
     hl(let x := #1; let y := x + #2; if y = #3 then (x, y) else (#0, #0))
     (fun v => iprop(⌜v = hl_val((#1, #3))⌝)) := by
@@ -45,12 +48,46 @@ example : ⊢ gwp β d J r g E
   ipureintro
   rfl
 
+/-- `wp_pures` at `twp`. -/
 example : ⊢ twp β d E hl(let x := #1; let y := x + #2; if y = #3 then (x, y) else (#0, #0))
     (fun v => iprop(⌜v = hl_val((#1, #3))⌝)) := by
   wp_pures
   ipureintro
   rfl
 
+/-- `wp_pures` at `pwp`. -/
+example : ⊢ pwp β d J g E hl(let x := #1; x + #1) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+  wp_pures
+  ipureintro
+  rfl
+
+/-- `wp_pure e` at the subexpression `e`, then the next pure step. -/
+example : ⊢ gwp β d J r g E hl((#1 + #2) + (#3 + #4)) (fun v => iprop(⌜v = hl_val(#10)⌝)) := by
+  wp_pure (#3 + #4)
+  wp_pure
+  wp_pure +!failOnUnsolved
+  ipureintro
+  rfl
+
+/-- A side condition that the solver does not close is left as a goal, before the main goal. -/
+example (v : Val) (h : v = hl_val(#1)) (Φ : Val → iProp B GF)
+    (HΦ : ⊢ Φ ((Iris.HeapLang.BinOp.eval .plus v hl_val(#1)).getD v)) :
+    ⊢ gwp β d J r g E hl(v(&v) + #1) Φ := by
+  wp_pure
+  · subst h
+    rfl
+  · iapply HΦ
+
+/-- `wp_expr_simp` simplifies the substitution of a β-step written out; `wp_finish` leaves the
+postcondition at a value. -/
+example : ⊢ gwp β d J r g E (Exp.subst (.named "x") hl_val(#1) (.var "x"))
+    (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
+  wp_expr_simp
+  wp_finish
+  ipureintro
+  rfl
+
+/-- A call of a named function (`wp_rec`), a sequence and projections. -/
 example : ⊢ gwp β d J r g E hl(v(&succ) #41; fst((#1, #2)) + snd((#3, #4)))
     (fun v => iprop(⌜v = hl_val(#5)⌝)) := by
   wp_rec
@@ -62,6 +99,7 @@ example : ⊢ gwp β d J r g E hl(v(&succ) #41; fst((#1, #2)) + snd((#3, #4)))
   ipureintro
   rfl
 
+/-- An injection and a match, at `twp`. -/
 example : ⊢ twp β d E hl(match injl(#1) with | injl(x) => x + #1 | injr(y) => #0)
     (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   wp_inj
@@ -70,19 +108,20 @@ example : ⊢ twp β d E hl(match injl(#1) with | injl(x) => x + #1 | injr(y) =>
   ipureintro
   rfl
 
+/-- A closure and its call. -/
 example : ⊢ gwp β d J r g E hl((λ x, x) #7) (fun v => iprop(⌜v = hl_val(#7)⌝)) := by
   wp_closure
   wp_lam
   ipureintro
   rfl
 
-/-- `wp_value` at a value; at a postcondition that is a weakest precondition, the masked update
-is eliminated into it. -/
+/-- `wp_value` at a value: the postcondition under the masked update of the mask. -/
 example (Φ : Val → iProp B GF) (v : Val) : Φ v ⊢ gwp β d J r g E (ToVal.ofVal v : Exp) Φ := by
   iintro HΦ
   wp_value
   iexact HΦ
 
+/-- `wp_value` at a postcondition that is a weakest precondition. -/
 example (v : Val) (Φ : Val → iProp B GF) :
     gwp β d J r g E hl(#1 + #1) Φ ⊢
       gwp β d J r g E (ToVal.ofVal v : Exp) (fun _ => gwp β d J r g E hl(#1 + #1) Φ) := by
@@ -92,6 +131,7 @@ example (v : Val) (Φ : Val → iProp B GF) :
 
 /-! ## The heap -/
 
+/-- Allocation, store, fetch-and-add and load, at `gwp`. -/
 example : ⊢ gwp β d J r g E hl(let x := ref(#0); x ← #42; faa(x, #1); !x)
     (fun v => iprop(⌜v = hl_val(#43)⌝)) := by
   wp_alloc l with Hl
@@ -103,6 +143,7 @@ example : ⊢ gwp β d J r g E hl(let x := ref(#0); x ← #42; faa(x, #1); !x)
   ipureintro
   rfl
 
+/-- The same at `twp`. -/
 example : ⊢ twp β d E hl(let x := ref(#0); x ← #42; faa(x, #1); !x)
     (fun v => iprop(⌜v = hl_val(#43)⌝)) := by
   wp_alloc l with Hl
@@ -114,6 +155,14 @@ example : ⊢ twp β d E hl(let x := ref(#0); x ← #42; faa(x, #1); !x)
   ipureintro
   rfl
 
+/-- `wp_alloc l` without a name for the points-to, at `pwp`. -/
+example : ⊢ pwp β d J g E hl(!ref(#7)) (fun v => iprop(⌜v = hl_val(#7)⌝)) := by
+  wp_alloc l
+  wp_load
+  ipureintro
+  rfl
+
+/-- Exchange and the two compare-and-exchanges, at `gwp`. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#3) -∗ Φ hl_val(#true)) ⊢
       gwp β d J r g E hl(xchg(#l, #2); cmpXchg(#l, #0, #5); snd(cmpXchg(#l, #2, #3))) Φ := by
@@ -125,6 +174,38 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   wp_proj
   iapply HΦ $$ Hl
 
+/-- The same at `twp`, with `wp_free`. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (l ↦ hl_val(#3) -∗ Φ hl_val(#true)) ⊢
+      twp β d E hl(xchg(#l, #2); cmpXchg(#l, #0, #5); let b := snd(cmpXchg(#l, #2, #3)); b) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_xchg
+  wp_cmpxchg_fail
+  wp_seq
+  wp_cmpxchg_suc
+  wp_proj
+  wp_pures
+  iapply HΦ $$ Hl
+
+/-- `wp_free` at `twp`. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ Φ hl_val(#()) ⊢ twp β d E hl(free(#l)) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_free
+  iexact HΦ
+
+/-- `wp_cmpxchg with` at a comparison that is not decided, at `gwp`: one goal per outcome. -/
+example (l : Loc) (v : Val) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (∀ b : Bool, l ↦ hl_val(#1) -∗ Φ hl_val(#b)) ⊢
+      gwp β d J r g E hl(snd(cmpXchg(#l, v(&v), #1))) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_cmpxchg with h h
+  · wp_proj
+    iapply HΦ $$ Hl
+  · wp_proj
+    iapply HΦ $$ Hl
+
+/-- `wp_cmpxchg with` at `twp`. -/
 example (l : Loc) (v : Val) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (∀ b : Bool, l ↦ hl_val(#1) -∗ Φ hl_val(#b)) ⊢
       twp β d E hl(snd(cmpXchg(#l, v(&v), #1))) Φ := by
@@ -135,16 +216,37 @@ example (l : Loc) (v : Val) (Φ : Val → iProp B GF) :
   · wp_proj
     iapply HΦ $$ Hl
 
+/-- `wp_free` at `gwp`. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ Φ hl_val(#()) ⊢ gwp β d J r g E hl(free(#l)) Φ := by
   iintro ⟨Hl, HΦ⟩
   wp_free
   iexact HΦ
 
+/-- `wp_fork` at `gwp`: the thread is a goal at the hypotheses `g g`, at the full mask. -/
 example (Φ : Val → iProp B GF) :
     Φ hl_val(#()) ⊢ gwp β d J r g E hl(fork(#1 + #1); #()) Φ := by
   iintro HΦ
-  wp_bind (fork(_))
+  wp_fork
+  · wp_pures
+    itrivial
+  wp_pures
+  iexact HΦ
+
+/-- `wp_fork $$ H`: the thread takes the hypothesis `H`, at `pwp`. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#0) ∗ Φ hl_val(#()) ⊢ pwp β d J g E hl(fork(#l ← #1); #()) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_fork $$ [Hl]
+  · wp_store
+    itrivial
+  wp_pures
+  iexact HΦ
+
+/-- `wp_fork` at `twp`. -/
+example (Φ : Val → iProp B GF) :
+    Φ hl_val(#()) ⊢ twp β d E hl(fork(#1 + #1); #()) Φ := by
+  iintro HΦ
   wp_fork
   · wp_pures
     itrivial
@@ -168,6 +270,7 @@ theorem incr_spec (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
   wp_store
   iapply HΦ $$ Hl
 
+/-- `wp_apply` of a specification stated as a wand, with `$$` and `with`. -/
 example (l : Loc) :
     l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(v(&incr) #l; v(&incr) #l; !#l)
       (fun v => iprop(⌜v = hl_val(#3)⌝)) := by
@@ -180,6 +283,7 @@ example (l : Loc) :
   ipureintro
   rfl
 
+/-- `wp_bind e` at a subexpression, at hypotheses `r g`: the continuation keeps them. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ Φ hl_val(#2)) ⊢
       gwp β d J r g E hl(!#l + #1) Φ := by
@@ -189,21 +293,126 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   wp_op
   iapply HΦ $$ Hl
 
+/-- At the empty `r`, `wp_bind e; wp_load` and `wp_load` leave the same continuation, at the
+hypotheses `g g` (`tac_gwp_bind_guarded`): the hypothesis `HΦ`, at `g g`, closes both. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ gwp β d J g g E hl(#1 + #1) Φ) ⊢
+      pwp β d J g E hl(!#l + #1) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_bind (!_)
+  wp_load
+  iapply HΦ $$ Hl
+
+/-- The same goal by `wp_load` alone. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ gwp β d J g g E hl(#1 + #1) Φ) ⊢
+      pwp β d J g E hl(!#l + #1) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_load
+  iapply HΦ $$ Hl
+
+/-- A function of two arguments. -/
+def add : Val := hl_val(λ x y, x + y)
+
+/-- `wp_bind` without an argument at a curried call binds the whole call. -/
+example (Φ : Val → iProp B GF)
+    (Hcall : ⊢ pwp β d J g E hl(v(&add) #1 #2) fun v => gwp β d J g g E hl(v(&v) + #0) Φ) :
+    ⊢ pwp β d J g E hl(v(&add) #1 #2 + #0) Φ := by
+  wp_bind
+  iapply Hcall
+
+/-- A specification stated as an entailment, at `twp`. -/
+theorem incr_twp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
+    iprop(l ↦ hl_val(#n) ∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#()))) ⊢
+      twp β d E hl(v(&incr) #l) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_rec
+  wp_load
+  wp_op
+  wp_store
+  iapply HΦ $$ Hl
+
+/-- `wp_apply` of an entailment at `twp`. -/
+example (l : Loc) :
+    l ↦ hl_val(#1) ⊢ twp β d E hl(v(&incr) #l; !#l) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+  iintro Hl
+  wp_apply incr_twp
+  iframe Hl
+  iintro Hl
+  wp_pures
+  wp_load
+  ipureintro
+  rfl
+
+/-- A specification stated for `pwp` at the hypothesis `g`. -/
+theorem incr_pwp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#n) -∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#())) -∗
+      pwp β d J g E hl(v(&incr) #l) Φ :=
+  incr_spec l n Φ
+
+/-- `wp_apply` of a rule for `pwp g` at a `gwp r g` goal (`tac_gwp_of_pwp`). -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (l ↦ hl_val(#(1 + 1 : Int)) -∗ Φ hl_val(#())) ⊢
+      gwp β d J r g E hl(v(&incr) #l) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_apply incr_pwp $$ Hl with Hl
+  iapply HΦ $$ Hl
+
+/-- `wp_apply` of a rule for `pwp ⊥` at a `gwp r g` goal (`tac_gwp_of_pwp_bot`). -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (l ↦ hl_val(#(1 + 1 : Int)) -∗ Φ hl_val(#())) ⊢
+      gwp β d J r g E hl(v(&incr) #l) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_apply (incr_pwp (g := ⊥)) $$ Hl with Hl
+  iapply HΦ $$ Hl
+
+/-- A specification at a general mask with a side condition given by a tactic. -/
+theorem masked_spec (N : Namespace) {E : NSet Name} (_hNE : ↑N ⊆ E := by solve_ndisj)
+    (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl(#0 + #1) Φ := by
+  iintro HΦ
+  wp_pures
+  iexact HΦ
+
+/-- `wp_apply` runs the side condition of the rule after the rule has fixed the mask. -/
+example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
+    Φ hl_val(#2) ⊢ gwp β d J r g E hl((#0 + #1) + #1) Φ := by
+  iintro HΦ
+  wp_apply masked_spec N
+  wp_pures
+  iexact HΦ
+
+/-- A specification with an instance argument that only its hypothesis determines. -/
+theorem split_spec {P A₁ A₂ : iProp B GF} [IntoSep P A₁ A₂] (Φ : Val → iProp B GF) :
+    P -∗ (A₁ -∗ A₂ -∗ Φ hl_val(#0)) -∗ gwp β d J r g E hl(#0 + #0) Φ := by
+  iintro HP HΦ
+  icases HP with ⟨H₁, H₂⟩
+  wp_pures
+  iapply HΦ $$ H₁ H₂
+
+/-- `wp_apply` synthesises the instance argument after the specialisation `$$ HPQ`. -/
+example (P Q : iProp B GF) (Φ : Val → iProp B GF) :
+    iprop(P ∗ Q) ∗ (P -∗ Q -∗ Φ hl_val(#1)) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro ⟨HPQ, HΦ⟩
+  wp_apply split_spec $$ HPQ
+  iintro H₁ H₂
+  wp_pures
+  iapply HΦ $$ H₁ H₂
+
 /-! ## Coinduction -/
 
 /-- A loop that counts for ever. -/
 def count : Val := hl_val(rec count x := count (x + #1))
 
-/-- A loop runs for ever, at every postcondition: the coinduction hypothesis, at `g' g'`, is
-usable after the β-step. -/
+/-- A loop runs for ever, at every postcondition, at `gwp`: the coinduction hypothesis, at
+`g' g'`, is usable after the β-step. -/
 example (n : Int) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(v(&count) #n) Φ := by
   wp_cofix as IH generalizing %n
   wp_rec
   wp_op
   iapply IH
 
-/-- The spatial context is reverted into the coinduction hypothesis and introduced again, and
-the intuitionistic context stays. -/
+/-- At `pwp`: the spatial context is reverted into the coinduction hypothesis and introduced again,
+and the intuitionistic context stays. -/
 example (P Q : iProp B GF) (l : Loc) (n : Int) :
     □ Q ∗ l ↦ hl_val(#0) ∗ P ⊢ pwp β d J g E hl(v(&count) #n) (fun _ => P) := by
   iintro ⟨#HQ, Hl, HP⟩
@@ -211,6 +420,16 @@ example (P Q : iProp B GF) (l : Loc) (n : Int) :
   wp_rec
   wp_pures
   iapply IH $$ Hl HP
+
+/-- `generalizing!` also reverts the hypotheses that depend on those given: here `hn`. -/
+example (n : Int) (hn : 0 ≤ n) (Φ : Val → iProp B GF) :
+    ⊢ gwp β d J r g E hl(v(&count) #n) Φ := by
+  wp_cofix as IH generalizing! %n
+  wp_rec
+  wp_op
+  iapply IH
+  ipureintro
+  omega
 
 /-! ## Invariants: `iinv` -/
 
@@ -262,7 +481,53 @@ example (l : Loc) [HasRank (iprop(∃ n : Int, l ↦ hl_val(#n)) : iProp B GF) r
     iexact Hl
   · itrivial
 
+/-- The namespace of the cell, an `abbrev`. -/
+abbrev cellN : Namespace := nroot.@"cell"
+
+/-- `iinv N with …` by the namespace, at an invariant of a raw label (`intoInv_invAt`), whose
+namespace is an `abbrev`. -/
+example (x : LabelAt B GF U rk) (Q : iProp B GF) (hN : ↑cellN ⊆ E)
+    (huse : D rk x ⊢ fupd β (dec D) (E \ ↑cellN) (E \ ↑cellN) iprop(D rk x ∗ Q)) :
+    invAt (↑cellN : NSet Name) rk x ⊢ fupd β (dec D) E E Q := by
+  iintro #HI
+  iinv cellN with HD Hclose
+  imod huse $$ HD with ⟨HD, HQ⟩
+  imod Hclose $$ HD
+  imodintro
+  iexact HQ
+
 end Inv
+
+/-! ## The masked update -/
+
+/-- Framing the whole body of a masked update at one mask closes the goal (`frame_fupd`,
+`makeFUpd_true`). -/
+example (P : iProp B GF) : P ⊢ fupd β d E E P := by
+  iintro HP
+  iframe HP
+
+/-- An accessor at one mask opened around a non-atomic expression of a `gwp` goal
+(`elimAcc_gwp_nonatomic`), and of a `twp` goal (`elimAcc_twp_nonatomic`); `iinv` uses it at an
+accessor whose masks are equal. -/
+example (P : iProp B GF) (e : Exp) (Φ : Val → iProp B GF) :
+    ⊢ (∀ _ : Unit, P -∗ gwp β d J r g E e fun v => fupd β d E E iprop(P ∗ (none -∗? Φ v))) -∗
+      accessor (fupd β d E E) (fupd β d E E) (fun _ : Unit => P) (fun _ => P) (fun _ => none) -∗
+      gwp β d J r g E e Φ :=
+  ElimAcc.elim_acc (self := elimAcc_gwp_nonatomic _ _ _) trivial
+
+/-- The same at `twp`. -/
+example (P : iProp B GF) (e : Exp) (Φ : Val → iProp B GF) :
+    ⊢ (∀ _ : Unit, P -∗ twp β d E e fun v => fupd β d E E iprop(P ∗ (none -∗? Φ v))) -∗
+      accessor (fupd β d E E) (fupd β d E E) (fun _ : Unit => P) (fun _ => P) (fun _ => none) -∗
+      twp β d E e Φ :=
+  ElimAcc.elim_acc (self := elimAcc_twp_nonatomic _ _ _) trivial
+
+/-! ## Inclusions of namespaces: `trivial` -/
+
+/-- `trivial` closes an inclusion of namespaces by `solve_ndisj`, in the namespace `NoStepIndex`
+(`Model/Inv/Namespaces.lean`). -/
+example (N : Namespace) (E : NSet Name) (h : ↑N ⊆ E) : ↑(N.@"a") ⊆ E := by
+  trivial
 
 end Basics.ProofMode
 end NoStepIndex
