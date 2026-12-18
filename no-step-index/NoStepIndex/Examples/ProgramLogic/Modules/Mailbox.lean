@@ -190,9 +190,8 @@ theorem start : Start closedWp isQueue init where
     iapply HΦ
     imodintro
     iexists l
-    isplitr
-    · ipureintro; rfl
-    · iexact Hinv
+    iframe Hinv
+    ipureintro; rfl
 
 theorem send : Send closedWp isQueue isTask put where
   send q f a Φ := by
@@ -247,8 +246,7 @@ theorem invoke (g : Conf WProp (IName Nat) Exp Val → WProp)
     iapply gwp_of_pwp
     iapply gwp_of_pwp_bot
     iapply send.send q (repeatInc put) (counterArg q l) ok
-    isplitl []
-    · iexact Hq
+    iframe Hq
     isplitl [Hl]
     · iapply counter.ready
       isplitl []

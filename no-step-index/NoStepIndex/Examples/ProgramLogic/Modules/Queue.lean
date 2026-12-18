@@ -106,11 +106,7 @@ theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordin
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
     subst hq
     iapply (layout l c G).putAt (L.nspace_subset_domain _) (f := f) (a := a)
-    isplitl []
-    · iexact Hinv
-    isplitl [Ht]
-    · iexact Ht
-    · iexact HΦ
+    iframe Hinv Ht HΦ
 
 theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val)
     (call : Call (plain L.domain (L.dec G) J) (isTask L G)) :
@@ -119,8 +115,7 @@ theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordin
     iintro #Hq
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
     subst hq
-    iapply (layout l c G).runAt (L.nspace_subset_domain _) call.call
-    iexact Hinv
+    iapply (layout l c G).runAt (L.nspace_subset_domain _) call.call $$ Hinv
 
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
 licence (`pwp_of_callClaim`). -/
@@ -151,9 +146,8 @@ theorem start : Start (T.wp full) (isQueue L) init where
     iapply HΦ
     imodintro
     iexists l, c
-    isplitl []
-    · ipureintro; rfl
-    · iexact Hq
+    iframe Hq
+    ipureintro; rfl
 
 include J in
 /-- The indexed registration rule of the queue: at a generated knowledge that contains the claims
