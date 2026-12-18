@@ -21,11 +21,11 @@ open Iris.HeapLang (Val)
 open Modules.Application Modules.Facade Modules.Mailbox
 
 /-- From the empty heap no thread of the application on the mailbox gets stuck, and a value of
-the main thread is `#37`. -/
+the main thread is `#37`: the operations under the top, which contains every rank. -/
 theorem application_safe :
     Adequate (application init put run) default (fun v => v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain)
-    (application_wp start (packageJobs send pump counter adapter) poll)
+  pwp_adequacy_heap
+    (application_wp (start (β := ⊤)) (packageJobs send pump counter adapter) poll)
 
 end Modules.MailboxLink
 end NoStepIndex

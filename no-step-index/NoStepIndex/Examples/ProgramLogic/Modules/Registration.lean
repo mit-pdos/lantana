@@ -25,7 +25,7 @@ open Iris.ProgramLogic Language.Notation
 open Iris.HeapLang (Loc Exp Val)
 open Modules.Contracts
 
-universe u
+universe u uc un uk
 
 variable {PROP : Type u} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 
@@ -37,8 +37,8 @@ consume their antecedent: nothing duplicates a resource. -/
 structure Modules.Registration (H : Handle PROP) (T : TaskPred PROP) (put run : Val) : Prop where
   /-- The rule: the step `hstep`, and the body at every instance, give `P ⊢ T f a`. -/
   register (P : PROP) (f a : Val) (e : Exp) (hstep : hl(v(&f) v(&a)) -ᵖ-> e)
-    (hbody : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : CallSpec PROP Nm Exp Val) (T' : TaskPred PROP),
+    (hbody : ∀ {Ce : Type uc} {Nm : Type un} {K : Type uk} [Registry PROP Ce Nm K] (S : NSet Ce)
+      (d : K → PROP) (J : CallSpec PROP Nm Exp Val) (T' : TaskPred PROP),
       Send (plain S d J) H T' put → Poll (plain S d J) H run →
       Call (plain S d J) T' → (∀ f' a', T f' a' ⊢ T' f' a') →
       (P ⊢ T' f a) → P ⊢ plain S d J e (fun _ => iprop(True))) :
@@ -54,8 +54,8 @@ structure GroupRegistration (H : Handle PROP) (T : TaskPred PROP) (put run : Val
   for every `i`. -/
   register (α : Type) (P : α → PROP) (f a : α → Val) (e : α → Exp)
     (hstep : ∀ i, hl(v(&(f i)) v(&(a i))) -ᵖ-> e i)
-    (hbody : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : CallSpec PROP Nm Exp Val) (T' : TaskPred PROP),
+    (hbody : ∀ {Ce : Type uc} {Nm : Type un} {K : Type uk} [Registry PROP Ce Nm K] (S : NSet Ce)
+      (d : K → PROP) (J : CallSpec PROP Nm Exp Val) (T' : TaskPred PROP),
       Send (plain S d J) H T' put → Poll (plain S d J) H run →
       Call (plain S d J) T' → (∀ f' a', T f' a' ⊢ T' f' a') →
       (∀ i, P i ⊢ T' (f i) (a i)) → ∀ i, P i ⊢ plain S d J (e i) (fun _ => iprop(True)))
@@ -64,8 +64,8 @@ structure GroupRegistration (H : Handle PROP) (T : TaskPred PROP) (put run : Val
 variable {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
 
 /-- The single rule is a family of one member. -/
-theorem GroupRegistration.registration (r : GroupRegistration H T put run) :
-    Registration H T put run where
+theorem GroupRegistration.registration (r : GroupRegistration.{u, uc, un, uk} H T put run) :
+    Registration.{u, uc, un, uk} H T put run where
   register P f a e hstep hbody :=
     r.register Unit (fun _ => P) (fun _ => f) (fun _ => a) (fun _ => e) (fun _ => hstep)
       (fun S d J T' send poll call embed self _ =>

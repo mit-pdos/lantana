@@ -26,7 +26,10 @@ open Modules.Contracts Modules.Mailbox
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())
 
-theorem skip_wp : ⊢ closedWp hl(v(&skip) #()) ok := by
+variable {β : Bound Nat}
+
+/-- `skip` is safe under every bound. -/
+theorem skip_wp : ⊢ closedWp β hl(v(&skip) #()) ok := by
   hl_rec
   hl_value
   itrivial
@@ -39,17 +42,16 @@ theorem skip_rejected : isTask skip hl_val(#()) ⊢ False := by
   exact (skip_ne j h.1).elim
 
 /-- `isTask skip #()` is not provable: a program that ends in a value would satisfy the
-postcondition `False`, against adequacy. -/
+postcondition `False` under the top, against adequacy. -/
 theorem skip_unprovable : ¬ (⊢ isTask skip hl_val(#())) := by
   intro h
-  have contradiction :
-      ⊢ pwp domain (dec slotInterp) ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝)) :=
+  have contradiction : ⊢ closedWp ⊤ hl(#()) (fun _ => iprop(⌜False⌝)) :=
     (h.trans skip_rejected).trans false_elim
-  exact (pwp_adequacy_heap (S := domain) (φ := fun _ => False) contradiction).result .refl
+  exact (pwp_adequacy_heap (φ := fun _ => False) contradiction).result .refl
 
-/-- A safe call is not always a task of the mailbox. -/
+/-- A safe call is not always a task of the mailbox, under every bound. -/
 theorem no_conversion :
-    ¬ (∀ f a : Val, closedWp hl(v(&f) v(&a)) ok ⊢ isTask f a) :=
+    ¬ (∀ f a : Val, closedWp β hl(v(&f) v(&a)) ok ⊢ isTask f a) :=
   fun convert => skip_unprovable (skip_wp.trans (convert skip hl_val(#())))
 
 /-- The mailbox gives no registration rule: registration would make `skip` a task from `emp`. -/
@@ -57,7 +59,7 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
   intro r
   apply skip_unprovable
   apply r.register _ _ _ hl(#()) purePrimStep_beta
-  intro Nm K reg S d J T' send poll call embed self
+  intro Ce Nm K reg S d J T' send poll call embed self
   iintro -
   hl_value
   itrivial

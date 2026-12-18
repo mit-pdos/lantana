@@ -124,12 +124,14 @@ structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
 end Jobs
 
 /-- The plain weakest precondition of the package over a registry, the domain `S`, at the
-decoder `d`, against the call specification `J`, at the mask `S`: the program logic at which the
-body of a callback is proved, for every registry, domain, decoder and call specification. -/
+decoder `d`, against the call specification `J`, at the full mask `NSet.univ`: the program logic
+at which the body of a callback is proved, for every registry, domain, decoder and call
+specification. The mask is the full mask at every domain, so a contract says nothing of the
+names that an implementation keeps for its invariants. -/
 abbrev plain {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-    {Nm K : Type _} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
+    {Ce Nm K : Type _} [Registry PROP Ce Nm K] (S : NSet Ce) (d : K → PROP)
     (J : CallSpec PROP Nm Exp Val) : Wp PROP :=
-  fun e Φ => pwp S d J ⊥ S e Φ
+  fun e Φ => pwp S d J ⊥ NSet.univ e Φ
 
 end Modules.Contracts
 end NoStepIndex

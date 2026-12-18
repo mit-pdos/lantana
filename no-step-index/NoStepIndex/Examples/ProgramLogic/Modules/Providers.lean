@@ -22,7 +22,7 @@ open HeapLangNotation
 open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
+  {Ce Nm K : Type _} [Registry PROP Ce Nm K] {S : NSet Ce} {d : K → PROP}
   {J : CallSpec PROP Nm Exp Val} {H : Handle PROP} {T : TaskPred PROP} {put run : Val}
 
 /-! ## The pump -/
@@ -45,7 +45,7 @@ theorem twiceBody_wp (poll : Poll (plain S d J) H run) (q : Val) :
 theorem registerPump (r : Registration H T put run) : Pump H T run where
   ready q := by
     apply r.register _ _ _ (twiceBody run q) purePrimStep_beta
-    intro Nm K reg S d J T' send poll call embed self
+    intro Ce Nm K reg S d J T' send poll call embed self
     exact twiceBody_wp poll q
 
 /-! ## The counter -/
@@ -83,7 +83,7 @@ theorem repeatIncBody_wp (send : Send (plain S d J) H T put) (q : Val) (l : Loc)
 theorem registerCounter (r : Registration H T put run) : Counter H T put where
   ready q l := by
     apply r.register _ _ _ (repeatIncBody put q l) purePrimStep_beta
-    intro Nm K reg S d J T' send poll call embed self
+    intro Ce Nm K reg S d J T' send poll call embed self
     exact repeatIncBody_wp send q l self
 
 /-! ## The adapter -/
@@ -105,7 +105,7 @@ theorem throughBody_wp (call : Call (plain S d J) T) (l : Loc) (f a : Val) :
 theorem registerAdapter (r : Registration H T put run) : Adapter T where
   wrap l f a := by
     apply r.register _ _ _ (throughBody l a) purePrimStep_beta
-    intro Nm K reg S d J T' send poll call embed self
+    intro Ce Nm K reg S d J T' send poll call embed self
     exact (sep_mono_right (embed f a)).trans (throughBody_wp call l f a)
 
 end Modules.Providers
