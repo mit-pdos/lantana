@@ -86,8 +86,7 @@ theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
     iexact Hv
   rw [Claims.licence_spec] at run
   have got := run.trans hle
-  change ⊢ iprop((CallSpec.family known (family.runOne fun _ => iprop(True))).spec
-    (fun _ => iprop(True)) domain call (family.post known true) ∨ False) at got
+  rw [CallSpec.union_spec, CallSpec.empty_spec] at got
   rw [Claims.family_runOne_spec] at got
   refine not_known_unit (got.trans ?_)
   iintro (⟨%c, -, %hc, HQ⟩ | H)

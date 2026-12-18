@@ -123,7 +123,7 @@ theorem counter_step {S E : NSet (IName Ordinal.{0})}
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep S (dec nativeOnlyInterp) ∅ (pwpConf S (dec nativeOnlyInterp) J ⊥)
         (E, e, Q) := by
-  change iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
+  rw [CallSpec.union_spec]
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep

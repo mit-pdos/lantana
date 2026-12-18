@@ -110,7 +110,7 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
     h.trans (generated_top.known_le_valid _)
   rw [theory.valid_call top (loadClaim l)] at hv
   have none : toVal (callExpr (loadClaim l)) = Option.none := rfl
-  unfold Claims.valid at hv
+  rw [Claims.valid_eq] at hv
   replace hv := hv.trans wpStep_empty.1
   rw [wpPre_of_toVal_none none] at hv
   have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=
