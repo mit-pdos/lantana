@@ -14,24 +14,27 @@ a client runs them (`client_spec`). `incr` implements the specification by a pur
 (`incr_step`), so the weakest precondition is one against the empty specification
 (`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Ambient
-open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
 
 /-! ## The operation and the stored program -/
 
 /-- The specification of the operation `f`: a call `f #n` returns `#(n + 1)`. -/
-abbrev incrSpec (f : Val) : CallSpec PROP Nm Exp Val :=
+abbrev incrSpec (f : Val) : CallSpec (IProp I B GF) Exp Val :=
   CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
@@ -40,7 +43,8 @@ def twice (f : Val) : Val := hl_val(λ x, v(&f) (v(&f) x))
 
 /-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with the postcondition
 `#(n + 2)`. The decoder is `d` at every knowledge. -/
-abbrev claims (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Val Int where
+abbrev claims (d : Label I B GF U → IProp I B GF) (E : NSet Name) (f : Val) :
+    Claims I B GF U Exp Val Int where
   dec _ := d
   mask _ := E
   expr n := hl(v(&(twice f)) #n)
@@ -49,9 +53,9 @@ abbrev claims (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Va
 /-- The stored program against an operation that asks for a token: if a call `f #n` asks for
 `tok n` at a mask that contains `E'`, `twice f #n` returns `#(n + 2)` from the tokens of its two
 calls. -/
-theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : E' ⊆ E) (f : Val)
+theorem twice_spec_of (tok : Int → IProp I B GF) {E' : NSet Name} (hE' : E' ⊆ E) (f : Val)
     (n : Int) :
-    tok n ∗ tok (n + 1) ⊢ pwp S d (CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E')
+    tok n ∗ tok (n + 1) ⊢ pwp β d (CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E')
         fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(v(&(twice f)) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   unfold twice
@@ -77,11 +81,11 @@ theorem twice_spec_of (tok : Int → PROP) {E' : NSet Nm} (hE' : E' ⊆ E) (f : 
   rfl
 
 theorem twice_spec (f : Val) (n : Int) :
-    ⊢ pwp S d (incrSpec f) ⊥ E hl(v(&(twice f)) #n)
+    ⊢ pwp β d (incrSpec f) ⊥ E hl(v(&(twice f)) #n)
         (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   emp_sep.2.trans (twice_spec_of (fun _ => emp) empty_subset f n)
 
-theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known S (incrSpec f) n :=
+theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known β (incrSpec f) n :=
   Claims.known_of_plain fun _ _ => twice_spec f n
 
 /-! ## The client -/
@@ -90,18 +94,18 @@ theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known S (incrSpec f
 def client (f : Val) : Exp := hl(v(&(twice f)) (v(&(twice f)) #0))
 
 theorem client_spec (f : Val) :
-    ⊢ pwp S d (incrSpec f) ⊥ E (client f) (fun v => iprop(⌜v = hl_val(#4)⌝)) := by
+    ⊢ pwp β d (incrSpec f) ⊥ E (client f) (fun v => iprop(⌜v = hl_val(#4)⌝)) := by
   unfold client
   hl_bind
   iapply gwp_wand
   isplitl []
-  · iapply Claims.known_plain (A := claims d E f) (S := S) (J := incrSpec f) (c := 0)
+  · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 0)
     iapply twice_known f 0
   · iintro %v %hv
     obtain rfl : v = hl_val(#(2 : Int)) := hv
     iapply gwp_wand
     isplitl []
-    · iapply Claims.known_plain (A := claims d E f) (S := S) (J := incrSpec f) (c := 2)
+    · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 2)
       iapply twice_known f 2
     · iintro %v %hv
       ipureintro
@@ -112,8 +116,8 @@ theorem client_spec (f : Val) :
 /-- The implementation of the operation: `λ x, x + #1`. -/
 def incr : Val := hl_val(λ x, x + #1)
 
-theorem incr_wp {J : CallSpec PROP Nm Exp Val} (n : Int) :
-    ⊢ pwp S d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
+theorem incr_wp {J : CallSpec (IProp I B GF) Exp Val} (n : Int) :
+    ⊢ pwp β d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
   unfold incr
   hl_pures
   hl_value
@@ -122,9 +126,9 @@ theorem incr_wp {J : CallSpec PROP Nm Exp Val} (n : Int) :
 
 /-- The implementation meets the specification: each call `incr #n` takes a pure step into the
 weakest precondition against `incrSpec incr ∪ ∅`, where it returns `#(n + 1)`. -/
-theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
-    (incrSpec incr).spec (pwpConf S d (incrSpec incr ∪ ∅) ⊥) E' e Q ⊢
-      wpStep S d ∅ (pwpConf S d (incrSpec incr ∪ ∅) ⊥) (E', e, Q) := by
+theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → IProp I B GF) :
+    (incrSpec incr).spec (pwpConf β d (incrSpec incr ∪ ∅) ⊥) E' e Q ⊢
+      wpStep β d ∅ (pwpConf β d (incrSpec incr ∪ ∅) ⊥) (E', e, Q) := by
   iintro ⟨%n, -, %he, HQ⟩
   obtain ⟨rfl, -, -⟩ := he
   iapply wpPre_wpStep
@@ -138,14 +142,14 @@ theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
 /-- The client of `incr`, closed: its weakest precondition against `incrSpec incr` is one against
 the empty specification (`CallSpec.pwp_close`). -/
 theorem client_closed :
-    ⊢ pwp S d ∅ ⊥ E (client incr) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
+    ⊢ pwp β d ∅ ⊥ E (client incr) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
   (client_spec incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
 
 /-- From the empty heap no thread of the client of `incr` is stuck, and if the main thread
 returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem client_safe : Adequate (client incr) default (fun v => v = hl_val(#4)) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) client_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) client_closed
 
 end Knowledge.Ambient
 end NoStepIndex

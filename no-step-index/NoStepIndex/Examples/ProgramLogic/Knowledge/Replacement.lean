@@ -13,37 +13,40 @@ replacement"; `docs/consistent-knowledge.md` §2.6). -/
 
 namespace NoStepIndex
 namespace Knowledge.Replacement
-open Iris BI Iris.ProofMode Registry
+open Iris BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Ce}
-  {J : CallSpec PROP Nm Expr Val}
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val]
+variable {C : Type _} {A : Claims I B GF U Expr Val C} {β : Bound I}
+  {J : CallSpec (IProp I B GF) Expr Val}
 
 /-- A negative position is deposited with no bridge: `Claims.negative` at one claim. -/
-example {c : C} (Q : PROP) :
-    (A.plain S J (A.known S J) c -∗ Q) ⊢ (A.known S J c -∗ Q) :=
+example {c : C} (Q : IProp I B GF) :
+    (A.plain β J (A.known β J) c -∗ Q) ⊢ (A.known β J c -∗ Q) :=
   Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ Q))
     (Moves.wand (Moves.claim rfl) (Moves.const Q)) fun _ h => h
 
 /-- A wand between two claims is deposited with a bridge at its output only (`Claims.deposit`):
 its input is negative, its output positive. -/
-example {c c' : C} (h : A.plain S J (A.known S J) c' ⊢ A.known S J c') :
-    (A.plain S J (A.known S J) c -∗ A.plain S J (A.known S J) c') ⊢
-      (A.known S J c -∗ A.known S J c') :=
+example {c c' : C} (h : A.plain β J (A.known β J) c' ⊢ A.known β J c') :
+    (A.plain β J (A.known β J) c -∗ A.plain β J (A.known β J) c') ⊢
+      (A.known β J c -∗ A.known β J c') :=
   Claims.deposit (s := ⟨(· = c'), (· = c)⟩) (P := fun G => iprop(G c -∗ G c'))
     (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
 
 /-- `Claims.mixed_elim` is two moves, `Claims.positive` at the output and `Moves.elim` at the
 input: two, since `c` and `c'` may be one claim, in both positions. -/
-example {c c' : C} {Q : PROP} (h : Q ⊢ A.known S J c) :
-    (A.known S J c -∗ A.known S J c') ⊢ (Q -∗ A.plain S J (A.known S J) c') :=
-  (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known S J c -∗ G c'))
+example {c c' : C} {Q : IProp I B GF} (h : Q ⊢ A.known β J c) :
+    (A.known β J c -∗ A.known β J c') ⊢ (Q -∗ A.plain β J (A.known β J) c') :=
+  (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known β J c -∗ G c'))
       (Moves.wand (Moves.const _) (Moves.claim rfl)) fun _ h => h).trans <|
     Moves.elim (s := ⟨fun _ => False, (· = c)⟩) (G' := fun _ => Q)
-      (P := fun G => iprop(G c -∗ A.plain S J (A.known S J) c'))
+      (P := fun G => iprop(G c -∗ A.plain β J (A.known β J) c'))
       (Moves.wand (Moves.claim rfl) (Moves.const _)) (fun _ h => h.elim) fun _ hc => hc ▸ h
 
 end Knowledge.Replacement

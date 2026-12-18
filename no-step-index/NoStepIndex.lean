@@ -47,19 +47,16 @@ public import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
 public import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
 public import NoStepIndex.Examples.ProgramLogic.Basics.HigherOrder
 public import NoStepIndex.Examples.ProgramLogic.Basics.HiddenLibrary
--- Foundations: a callback that stores itself, proved once and realized by knowledge alone, on a
--- flat world, in the tower, and with a decoder that has a floor
-public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
-public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
-public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
-public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
+-- a callback that stores itself and a decoder with a floor that knows the same tasks,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
 -- library that runs the programs of the library above it, parts that call each other, a lower
 -- library whose callback re-enters it, the import without the guard, and a closed licence that
 -- the runs of what is known at the top knowledge do not include
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.CallbackDecoder
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.Linking

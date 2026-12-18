@@ -14,19 +14,22 @@ operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as cla
 where each part gives the validity of its own claims and coinduction knows them all
 (`Claims.known_cofix_map`, `parity_known`, `nine_safe`). -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Mutual
-open Iris BI Iris.ProofMode Registry Iris.Std.LawfulSet
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State Binder ECtxItem)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Ce Nm K : Type _}
-  [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Ce} {d : K → PROP} {E : NSet Nm}
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [HeapG (IProp I B GF) Loc (Option Val)]
+variable {β : Bound I} {d : Label I B GF U → IProp I B GF} {E : NSet Name}
 
 /-! ## The two parts -/
 
@@ -44,7 +47,7 @@ def odd : Val := hl_val(rec f o n := if n = #0 then #false else o f (n - #1))
 
 /-- The specification of the calls of a part: a call `f g #n`, from the token `tok n`, returns
 `#(p n)`. -/
-abbrev partSpec (tok : Int → PROP) (f g : Val) (p : Int → Bool) : CallSpec PROP Nm Exp Val :=
+abbrev partSpec (tok : Int → IProp I B GF) (f g : Val) (p : Int → Bool) : CallSpec (IProp I B GF) Exp Val :=
   CallSpec.triples tok (fun n => hl(v(&f) v(&g) #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#(p n))⌝)
 
@@ -53,10 +56,10 @@ abbrev partSpec (tok : Int → PROP) (f g : Val) (p : Int → Bool) : CallSpec P
 then returns `#(p n)`, from the token of its call at `n - 1`. -/
 theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     (hf : fv = hl_val(rec f o n := if n = #0 then #b else o f (n - #1))) (h0 : p 0 = b)
-    (hpq : ∀ n, q (n - 1) = p n) (tok : Int → PROP) (o : Val) {J : CallSpec PROP Nm Exp Val}
-    (hJ : partSpec tok o fv q ≤ J) (n : Int) (Φ : Val → PROP) :
+    (hpq : ∀ n, q (n - 1) = p n) (tok : Int → IProp I B GF) (o : Val) {J : CallSpec (IProp I B GF) Exp Val}
+    (hJ : partSpec tok o fv q ≤ J) (n : Int) (Φ : Val → IProp I B GF) :
     tok (n - 1) ∗ Φ hl_val(#(p n)) ⊢
-      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&fv) v(&o) #n), Φ) := by
+      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&fv) v(&o) #n), Φ) := by
   subst hf
   iintro ⟨Htok, HΦ⟩
   iapply wpPre_wpStep
@@ -83,29 +86,29 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
       rw [hpq n]
       iexact HΦ
 
-theorem even_spec (tok : Int → PROP) (o : Val) {J : CallSpec PROP Nm Exp Val}
-    (hJ : partSpec tok o even isOdd ≤ J) (n : Int) (Φ : Val → PROP) :
+theorem even_spec (tok : Int → IProp I B GF) (o : Val) {J : CallSpec (IProp I B GF) Exp Val}
+    (hJ : partSpec tok o even isOdd ≤ J) (n : Int) (Φ : Val → IProp I B GF) :
     tok (n - 1) ∗ Φ hl_val(#(isEven n)) ⊢
-      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&even) v(&o) #n), Φ) :=
+      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&even) v(&o) #n), Φ) :=
   part_spec rfl rfl (fun _ => decide_eq_decide.2 (by omega)) tok o hJ n Φ
 
-theorem odd_spec (tok : Int → PROP) (o : Val) {J : CallSpec PROP Nm Exp Val}
-    (hJ : partSpec tok o odd isEven ≤ J) (n : Int) (Φ : Val → PROP) :
+theorem odd_spec (tok : Int → IProp I B GF) (o : Val) {J : CallSpec (IProp I B GF) Exp Val}
+    (hJ : partSpec tok o odd isEven ≤ J) (n : Int) (Φ : Val → IProp I B GF) :
     tok (n - 1) ∗ Φ hl_val(#(isOdd n)) ⊢
-      wpStep S d ∅ (pwpConf S d J ⊥) (E, hl(v(&odd) v(&o) #n), Φ) :=
+      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&odd) v(&o) #n), Φ) :=
   part_spec rfl rfl (fun _ => decide_eq_decide.2 (by omega)) tok o hJ n Φ
 
 /-! ## Linked as operations -/
 
 /-- The calls of `even`, with no token. -/
-abbrev evenSpec : CallSpec PROP Nm Exp Val := partSpec (fun _ => emp) even odd isEven
+abbrev evenSpec : CallSpec (IProp I B GF) Exp Val := partSpec (fun _ => emp) even odd isEven
 
 /-- The calls of `odd`, with no token. -/
-abbrev oddSpec : CallSpec PROP Nm Exp Val := partSpec (fun _ => emp) odd even isOdd
+abbrev oddSpec : CallSpec (IProp I B GF) Exp Val := partSpec (fun _ => emp) odd even isOdd
 
 /-- The two parts, closed together (`CallSpec.pwp_close_union`). -/
-theorem parity_close {J : CallSpec PROP Nm Exp Val} {E' : NSet Nm} {e : Exp} {Φ : Val → PROP} :
-    pwp S d (evenSpec ∪ oddSpec ∪ J) ⊥ E' e Φ ⊢ pwp S d J ⊥ E' e Φ :=
+theorem parity_close {J : CallSpec (IProp I B GF) Exp Val} {E' : NSet Name} {e : Exp} {Φ : Val → IProp I B GF} :
+    pwp β d (evenSpec ∪ oddSpec ∪ J) ⊥ E' e Φ ⊢ pwp β d J ⊥ E' e Φ :=
   CallSpec.pwp_close_union
     (fun _ _ _ => by
       iintro ⟨%n, Htok, %he, HQ⟩
@@ -124,7 +127,7 @@ theorem parity_close {J : CallSpec PROP Nm Exp Val} {E' : NSet Nm} {e : Exp} {Φ
       iapply HQ
       ipureintro; rfl)
 
-theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
+theorem ten_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
     (fun v => iprop(⌜v = hl_val(#true)⌝)) := by
   refine Entails.trans ?_ parity_close
   iintro -
@@ -143,7 +146,7 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
 it returns `true` (`pwp_adequacy_nativeOnly`). -/
 theorem ten_safe :
     Adequate hl(v(&even) v(&odd) #(10 : Int)) default (fun v => v = hl_val(#true)) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) ten_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) ten_closed
 
 /-! ## Linked as claims of one family -/
 
@@ -157,7 +160,7 @@ inductive Claim where
 /-- The family: `even n` about `even odd #n`, with the postcondition `#(isEven n)`, and `odd n`
 about `odd even #n`, with `#(isOdd n)`, at the empty mask. The decoder is `d` at every
 knowledge. -/
-abbrev parity (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
+abbrev parity (d : Label I B GF U → IProp I B GF) : Claims I B GF U Exp Val Claim where
   dec _ := d
   mask _ := ∅
   expr
@@ -167,13 +170,13 @@ abbrev parity (d : K → PROP) : Claims PROP Nm K Exp Val Claim where
     | .even n, v => iprop(⌜v = hl_val(#(isEven n))⌝)
     | .odd n, v => iprop(⌜v = hl_val(#(isOdd n))⌝)
 
-omit [BIUpdate PROP] [Registry PROP Ce Nm K] [HeapG PROP Loc (Option Val)] in
+omit [InvIn GF U] [HeapG (IProp I B GF) Loc (Option Val)] in
 /-- At a knowledge, a call `f g #n` from `G (ι n)`, where `ι n` is about that call, is a run of
 the licence. -/
-theorem partSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (f g : Val)
+theorem partSpec_le_relative {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) (f g : Val)
     (p : Int → Bool) (ι : Int → Claim)
-    (he : ∀ n, (parity (Nm := Nm) d).expr (ι n) = hl(v(&f) v(&g) #n))
-    (hp : ∀ n v, (parity (Nm := Nm) d).post G (ι n) v = iprop(⌜v = hl_val(#(p n))⌝)) :
+    (he : ∀ n, (parity d).expr (ι n) = hl(v(&f) v(&g) #n))
+    (hp : ∀ n v, (parity d).post G (ι n) v = iprop(⌜v = hl_val(#(p n))⌝)) :
     partSpec (fun n => G (ι n)) f g p ≤ (parity d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
   rw [Claims.licence_spec]
@@ -186,42 +189,42 @@ theorem partSpec_le_relative {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP)
     rw [hp n v]
     iapply HQ $$ Hv
 
-theorem even_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
-    G (.odd (n - 1)) ⊢ (parity d).valid S J G (.even n) :=
+theorem even_valid {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) (n : Int) :
+    G (.odd (n - 1)) ⊢ (parity d).valid β J G (.even n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (even_spec (S := S) (E := ∅) (fun m => G (.odd m)) odd
+    (even_spec (β := β) (E := ∅) (fun m => G (.odd m)) odd
       (partSpec_le_relative (J := J) G odd even isOdd Claim.odd (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.even n))).trans <|
-    (parity d).valid_of_fupdLe (c := .even n) (FUpdLe.refl S d) (CallSpec.empty_le _)
+    (parity d).valid_of_fupdLe (c := .even n) (FUpdLe.refl β d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
-theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
-    G (.even (n - 1)) ⊢ (parity d).valid S J G (.odd n) :=
+theorem odd_valid {J : CallSpec (IProp I B GF) Exp Val} (G : Claim → IProp I B GF) (n : Int) :
+    G (.even (n - 1)) ⊢ (parity d).valid β J G (.odd n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (odd_spec (S := S) (E := ∅) (fun m => G (.even m)) even
+    (odd_spec (β := β) (E := ∅) (fun m => G (.even m)) even
       (partSpec_le_relative (J := J) G even odd isEven Claim.even (fun _ => rfl) fun _ _ => rfl)
       n ((parity d).post G (.odd n))).trans <|
-    (parity d).valid_of_fupdLe (c := .odd n) (FUpdLe.refl S d) (CallSpec.empty_le _)
+    (parity d).valid_of_fupdLe (c := .odd n) (FUpdLe.refl β d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
 /-- The two parts, linked: every claim of `parity` is known, by coinduction over the family
 (`Claims.known_cofix_map`). -/
-theorem parity_known {J : CallSpec PROP Nm Exp Val} (c : Claim) :
-    ⊢ (parity d).known S J c :=
+theorem parity_known {J : CallSpec (IProp I B GF) Exp Val} (c : Claim) :
+    ⊢ (parity d).known β J c :=
   Claims.known_cofix_map (P := fun _ => emp) id (fun G _ hP c => match c with
     | .even n => (hP (.odd (n - 1))).trans (even_valid G n)
     | .odd n => (hP (.even (n - 1))).trans (odd_valid G n)) c
 
-theorem nine_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
+theorem nine_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
     (fun v => iprop(⌜v = hl_val(#true)⌝)) :=
-  (parity_known (S := S) (J := ∅) (.odd 9)).trans <|
+  (parity_known (β := β) (J := ∅) (.odd 9)).trans <|
     Claims.known_plain.trans (gwp_mask_mono empty_subset)
 
 /-- From the empty heap no thread of `odd even #9` is stuck, and if the main thread returns, it
 returns `true` (`pwp_adequacy_nativeOnly`). -/
 theorem nine_safe :
     Adequate hl(v(&odd) v(&even) #(9 : Int)) default (fun v => v = hl_val(#true)) :=
-  pwp_adequacy_nativeOnly (I := Ordinal.{0}) nine_closed
+  pwp_adequacy_nativeOnly (I := Ordinal.{0}) (β := ⊤) nine_closed
 
 end Knowledge.Mutual
 end NoStepIndex
