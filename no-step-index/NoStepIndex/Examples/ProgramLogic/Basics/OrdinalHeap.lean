@@ -120,10 +120,10 @@ end Spec
 /-! ## The closed world -/
 
 /-- From the empty heap no thread of `counter` is stuck, and if the main thread returns, it
-returns a natural number (`pwp_adequacy_heap` under the top). -/
+returns a natural number: the program at the world with native labels only, under the top
+(`pwp_adequacy_nativeOnly`). -/
 theorem counter_safe : Adequate counter default (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (GF := Over NativeOnly RegF)
-    (counter_spec (D := nativeOnlyInterp) NSet.predInfinite_univ NSet.predInfinite_univ)
+  pwp_adequacy_nativeOnly (counter_spec NSet.predInfinite_univ NSet.predInfinite_univ)
 
 end Basics.OrdinalHeap
 end NoStepIndex

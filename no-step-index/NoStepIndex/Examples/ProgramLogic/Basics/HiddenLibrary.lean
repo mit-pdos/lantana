@@ -122,7 +122,7 @@ theorem libNames_infinite : PredInfinite (· ∈ libNames) := fun xs =>
 abbrev counterBody (l : Loc) : WProp := iprop(∃ n : Nat, l ↦# (n : Int))
 
 /-- The private invariant of the counter, of the least rank, in the library's namespace. -/
-abbrev counterInv (l : Loc) : WProp := invP libNames (counterBody l) (r := Rank.zero)
+abbrev counterInv (l : Loc) : WProp := invP libNames (counterBody l)
 
 variable {β : Bound Ordinal.{0}} [RankIn Rank.zero β]
 
