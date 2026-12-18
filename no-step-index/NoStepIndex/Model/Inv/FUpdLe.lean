@@ -9,8 +9,10 @@ The masked updates depend on a domain `S` of invariant names and a decoder `d` o
 masked update over `S` at `d` is one over `S'` at `d'`. That is so when the domain is larger and
 the decoder agrees with the smaller one on the labels admitted by the smaller domain
 (`FUpdLe.of_subset_decAgree`); it may be arbitrary on the labels admitted only by the added
-names. The weakest precondition is monotone in this order
-(`ProgramLogic/WeakestPre/Simulation.lean`). -/
+names, which is what the domain is for. The weakest precondition is monotone in this order
+(`ProgramLogic/WeakestPre/Simulation.lean`). In the tower a domain is the names below a rank,
+and a larger rank with an interpretation that agrees below the smaller one gives an extension
+(`Model/InvTower/FUpdLe.lean`), by which a proof is carried to a larger rank. -/
 
 @[expose] public section
 

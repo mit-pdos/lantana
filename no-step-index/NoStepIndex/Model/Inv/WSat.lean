@@ -7,9 +7,12 @@ public import NoStepIndex.Model.Inv.Registry
 
 `wsat S d`, world satisfaction over a domain `S` of names at a decoder `d`: every registered name
 of `S` is closed, holding its body `d c` and the disabled token, or open, holding the enabled
-token. Opening yields the body itself, with no later (`docs/two-foundations.md` §2). World
-satisfaction over `S` reads the decoder only at the labels admitted by the names of `S`
-(`wsat_congr_on`), and splits along a disjoint union of domains (`wsat_union`). -/
+token. Opening yields the body itself, with no later (`docs/two-foundations.md` §2). The domain
+lets one registry serve every rank: over the names below a rank, at a decoder that fits below it,
+world satisfaction fits at that rank (`fits_wsat`, `Model/InvTower/Below.lean`), and Iris's world
+satisfaction is the case of all names. World satisfaction over `S` reads the decoder only at the
+labels admitted by the names of `S` (`wsat_congr_on`), and splits along a disjoint union of
+domains (`wsat_union`). -/
 
 @[expose] public section
 

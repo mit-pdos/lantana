@@ -17,7 +17,7 @@
 #      ../docs/no-step-index-usage.md, in ../docs/consistent-knowledge.md and in
 #      ../docs/no-step-index-review-guide.md exists
 #   4. the review guide (scripts/check-guide.py): it lists every file once, after the files it
-#      imports, with its number of lines
+#      imports, with its number of lines and what it is for in at most two sentences
 #   5. Batteries' linters (scripts/LintAll.lean): exactly the findings listed there
 #   6. the axioms (scripts/Axioms.lean): none is declared, no declaration uses `sorry`, and no
 #      declaration of the package depends on an axiom other than propext, Classical.choice and

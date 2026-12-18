@@ -7,7 +7,9 @@ public import NoStepIndex.Model.Inv.FUpd
 An invariant is a registered name with its label: `tag k c` at a raw name `k`, or `inv N c`, some
 name of the namespace `N` with the label `c`. Its meaning is the decoder `d` of the world
 satisfaction that it is opened against, and opening yields the body `d c` itself, with no later
-(`docs/two-foundations.md` §2). `Examples/Model/Inv/Opening.lean` shows the use in the proof
+(`docs/two-foundations.md` §2). The rules are proved once, for every registry and decoder; the
+tower gives them the form a client writes, the invariant at a label of a rank
+(`Model/InvTower/Invariants.lean`). `Examples/Model/Inv/Opening.lean` shows the use in the proof
 mode. -/
 
 @[expose] public section
