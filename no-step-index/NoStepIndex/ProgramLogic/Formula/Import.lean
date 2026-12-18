@@ -10,11 +10,11 @@ How a library verified at a lower rank is used above. Above a level at a knowled
 the same mask and expression, whose postcondition is the native leaf of its reading at `G₀`
 (`Level.promoteCall`), so it reads above as below and runs above (`Level.Above.known_wp`). A mask
 is a set of names at every rank, so a claim keeps its mask: against a theory above with the calls
-installed, a plain weakest precondition at `G₀` gives the known promoted claim
-(`Level.Above.import_plain`), and so does a known claim below whose ambient calls are calls above
-or runs of claims known above (`Theory.knownRuns`, `Level.Above.import_known`). The import is
-one-way and needs a higher rank (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
-`docs/two-foundations.md` §5. -/
+installed, a plain weakest precondition under the bound of the level below at `G₀` gives the known
+promoted claim (`Level.Above.import_plain`, from `Level.Above.fupdLe`, `Model/Formula/Above.lean`),
+and so does a known claim below whose ambient calls are calls above or runs of claims known above
+(`Theory.knownRuns`, `Level.Above.import_known`). The import is one-way and needs a higher rank
+(`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -45,16 +45,16 @@ variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B
 
 /-- The runs of the call claims known in `T`, with their postconditions read at `G`: the token of
 a run is what is known of its claim. -/
-abbrev Theory.knownRuns (T : Theory L) {J : CallSpec (IProp I B GF) Name Expr Val} [Calls T J]
-    (G : Know) : CallSpec (IProp I B GF) Name Expr Val :=
+abbrev Theory.knownRuns (T : Theory L) {J : CallSpec (IProp I B GF) Expr Val} [Calls T J]
+    (G : Know) : CallSpec (IProp I B GF) Expr Val :=
   CallSpec.family (fun a => T.known (Claim.inject a))
     ((callsClaims L G).runOne fun a => G (Claim.inject a))
 
-variable {T : Theory L} {J : CallSpec (IProp I B GF) Name Expr Val} [Calls T J] {G : Know}
+variable {T : Theory L} {J : CallSpec (IProp I B GF) Expr Val} [Calls T J] {G : Know}
 
 /-- A known claim of a family of codes, at a mask that contains its mask, answers a call of the
 runs of the known claims with every postcondition that the meanings of the codes at `G` give. -/
-theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) Name Expr Val → IProp I B GF}
+theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) Expr Val → IProp I B GF}
     {E E' : NSet Name} {e : Expr} {p : Val → Code L} {Q : Val → IProp I B GF} :
     T.known (Claim.inject (Code.callClaim E e p)) ∗
         iprop(⌜E ⊆ E' ∧ toVal e = none⌝) ∗ (∀ v, (p v).pred G -∗ Q v) ⊢
@@ -84,7 +84,7 @@ variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val
   [ProgramG (IProp I B GF) State Val] [FragmentIn (calls.{max u v} Expr Val) A]
 
 /-- The promoted claim of a family of codes runs above with the meanings of the codes at `G₀`. -/
-theorem known_wp (T' : Theory L') {J' : CallSpec (IProp I B GF) Name Expr Val} [Calls T' J']
+theorem known_wp (T' : Theory L') {J' : CallSpec (IProp I B GF) Expr Val} [Calls T' J']
     (E : NSet Name) (e : Expr) (p : Val → Code L) :
     T'.known (Claim.inject (L.promoteCall G₀ r' (Code.callClaim E e p))) ⊢
       T'.wp E e fun v => (p v).pred G₀ :=
@@ -92,21 +92,21 @@ theorem known_wp (T' : Theory L') {J' : CallSpec (IProp I B GF) Name Expr Val} [
 
 /-- The promoted claim of a family of codes runs above with every postcondition that the meanings
 of the codes at `G₀` give. -/
-theorem known_wp_wand (T' : Theory L') {J' : CallSpec (IProp I B GF) Name Expr Val}
+theorem known_wp_wand (T' : Theory L') {J' : CallSpec (IProp I B GF) Expr Val}
     [Calls T' J'] {E : NSet Name} {e : Expr} {p : Val → Code L} {Φ : Val → IProp I B GF} :
     T'.known (Claim.inject (L.promoteCall G₀ r' (Code.callClaim E e p))) ∗
         (∀ v, (p v).pred G₀ -∗ Φ v) ⊢
       T'.wp E e Φ :=
   (sep_mono_left (h.known_wp T' E e p)).trans pwp_wand
 
-variable {J J' : CallSpec (IProp I B GF) Name Expr Val}
+variable {J J' : CallSpec (IProp I B GF) Expr Val}
 
-/-- Import a plain weakest precondition: at `G₀`, of the claim of a family of codes at the mask
-`E`, it gives the known promoted claim at the mask `E` in every theory above with the calls
-installed against a call specification that contains `J`. -/
+/-- Import a plain weakest precondition: under the bound of the level below at `G₀`, of the claim
+of a family of codes at the mask `E`, it gives the known promoted claim at the mask `E` in every
+theory above with the calls installed against a call specification that contains `J`. -/
 theorem import_plain (T' : Theory L') [Calls T' J'] (hJ : J ≤ J') (E : NSet Name) (e : Expr)
     (p : Val → Code L) :
-    pwp L.domain (L.dec G₀) J ⊥ E e (fun v => (p v).pred G₀) ⊢
+    pwp L.bound (L.dec G₀) J ⊥ E e (fun v => (p v).pred G₀) ⊢
       T'.known (Claim.inject (L.promoteCall G₀ r' (Code.callClaim E e p))) :=
   (gwp_mono_callSpec hJ).trans <|
     T'.known_of_fupdLe
@@ -118,7 +118,7 @@ end Level.Above
 section Known
 variable [InvIn GF (Form S A)] {State Obs : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val] {L : Level S A B GF r} {L' : Level S A B GF r'}
-  {J J' : CallSpec (IProp I B GF) Name Expr Val} [FragmentIn (calls.{max u v} Expr Val) A]
+  {J J' : CallSpec (IProp I B GF) Expr Val} [FragmentIn (calls.{max u v} Expr Val) A]
 
 /-- Import a known claim: a call claim known in a theory `T` below gives the known promoted claim,
 at the same mask, in a theory `T'` above, if at every generated knowledge `G'` above each call of

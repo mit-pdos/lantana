@@ -36,7 +36,7 @@ variable {I : Type u} [Rank I] {Expr Val : Type l}
   [∀ X, UCMRA (GF X)] {r : I} [InvIn GF (Form S (callsOnly.{max u v} Expr Val))]
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   (L : Level S (callsOnly.{max u v} Expr Val) B GF r)
-  (J : CallSpec (IProp I B GF) Name Expr Val)
+  (J : CallSpec (IProp I B GF) Expr Val)
 
 /-- The theory whose one validity is that of the calls against `J`. -/
 abbrev callsTheory : Theory L :=
@@ -67,7 +67,7 @@ variable (L : Level S A B GF r) [FragmentIn (calls.{max u v} Expr Val) A] [Subsi
 /-- The call claims of an ask signature that holds the calls alone, as a family of claims over the
 local call claims: the decoder and the postconditions at the extension of its knowledge, the
 masks and the expressions of `callsClaims`. Reducible, as `callsClaims`. -/
-abbrev callsView : Claims (IProp I B GF) Name (Label I B GF (Form S A)) Expr Val
+abbrev callsView : Claims I B GF (Form S A) Expr Val
     (Local (calls.{max u v} Expr Val)) where
   dec H := L.dec (extendLocal H)
   mask a := callMask a
@@ -78,16 +78,16 @@ variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B
   [InvIn GF (Form S A)]
 
 /-- The validity of the view is the validity of the calls on the local claims. -/
-theorem callsView_valid (J : CallSpec (IProp I B GF) Name Expr Val) :
-    (callsView L).valid L.domain J = (callsValidity L J).onLocal :=
+theorem callsView_valid (J : CallSpec (IProp I B GF) Expr Val) :
+    (callsView L).valid L.bound J = (callsValidity L J).onLocal :=
   funext fun H => funext fun a =>
-    congrArg (fun H' => (callsClaims L (extendLocal H)).valid L.domain J H' a)
+    congrArg (fun H' => (callsClaims L (extendLocal H)).valid L.bound J H' a)
       (restrictLocal_extendLocal H).symm
 
 variable {L} in
 /-- What the view knows is the restriction of what a theory with the calls installed knows. -/
-theorem callsView_known (T : Theory L) {J : CallSpec (IProp I B GF) Name Expr Val} [Calls T J] :
-    (callsView L).known L.domain J = restrictLocal T.known := by
+theorem callsView_known (T : Theory L) {J : CallSpec (IProp I B GF) Expr Val} [Calls T J] :
+    (callsView L).known L.bound J = restrictLocal T.known := by
   rw [T.restrictLocal_known (callsValidity L J)]
   exact congrArg Lattice.known (callsView_valid L J)
 

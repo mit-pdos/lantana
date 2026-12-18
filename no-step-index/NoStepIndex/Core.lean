@@ -44,8 +44,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.Fits
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
--- monotone case and a measure; claims and their closing, their positions, replacement at a family
--- of claims
+-- monotone case and a measure
 public import NoStepIndex.Model.Knowledge.Knowledge
 public import NoStepIndex.Model.Knowledge.Robust
 public import NoStepIndex.Model.Knowledge.Strata
@@ -53,13 +52,15 @@ public import NoStepIndex.Model.Knowledge.Cut
 public import NoStepIndex.Model.Knowledge.BIKnowledge
 public import NoStepIndex.Model.Knowledge.Monotone
 public import NoStepIndex.Model.Knowledge.Measure
+-- The combination: what is known is stored at the rank it speaks of; claims about programs under
+-- a bound and their closing, total correctness, their positions, replacement at a family of
+-- claims, and what is known under a rank, which fits there
+public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.ProgramLogic.Knowledge.Claims
 public import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.ProgramLogic.Knowledge.Replacement
--- The combination: what is known is stored at the rank it speaks of; claims in the tower
-public import NoStepIndex.Model.Combined.KnownFits
-public import NoStepIndex.ProgramLogic.Combined.AtRank
+public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 -- The formula layer, with no language: fragments, formulas and their reading at a level,
 -- validities, theories and the one knowledge of a theory, one fragment alone, codes, the
 -- connectives, type codes, invariants and the fragment of their handles, replacement at the
