@@ -65,15 +65,12 @@ theorem Theory.knownRuns_spec_of_known {W : Conf (IProp I B GF) (IName I) Expr V
   rw [Claims.family_runOne_spec]
   iintro ⟨Hc, %h, HQ⟩
   iexists Code.callClaim E e p
-  isplitl [Hc]
-  · iexact Hc
+  iframe Hc
   isplitr
-  · ipureintro
-    exact ⟨rfl, h⟩
+  · ipureintro; exact ⟨rfl, h⟩
   · iintro %v Hv
     iapply HQ
-    iapply (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).1
-    iexact Hv
+    iapply (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p v)).1 $$ Hv
 
 end Licence
 
