@@ -13,9 +13,10 @@ Both clients are at a variable signature `S`, with no other binder, and use the 
 - The lock protects a code that mentions what is known (`callbackClient_wp`): a cell holding a
   callback `f` of which it is known that it runs (`Code.ofClaim`, the ask of the call claim of
   `f #()`); a forked thread takes the callback it finds and runs it under the lock, the main
-  thread replaces it by another under the lock. Taking the lock gives `∃ f, c ↦ f ∗ S.known (…)`, which runs the
-  stored program (`Theory.known_wp_wand`); the callbacks are known by their plain weakest
-  preconditions at every generated knowledge (`Theory.known_of_plain`).
+  thread replaces it by another under the lock. Taking the lock gives
+  `∃ f, c ↦ f ∗ S.known (runs f)`, which runs the stored program (`Theory.known_wp_wand`); the
+  callbacks are known by their plain weakest preconditions at every generated knowledge
+  (`Theory.known_of_plain`).
 
 Both are adequate from every state at every signature.
 

@@ -5,17 +5,19 @@ public import NoStepIndex.Model.Formula.Invariants
 
 /-! # Propositions as codes, and the reading of a code
 
-A proposition with a rank at most `r` is a code at every level of the rank `r`: its native code
-(`Code.ofProp`, written `↑P`), which a coercion that depends on the proposition inserts where a
-code is expected, with the rank found by instance search (`HasRank P s`, `RankLe s r`). Its
+A proposition with a rank in the bound of a level, `.rank (Rank.succ r)`, so at most `r`, is a
+code at the level: its native code (`Code.ofProp`, written `↑P`), which a coercion that depends on
+the proposition inserts where a code is expected, with the rank found by instance search
+(`HasRank P s`, `RankIn s L.bound`: a bound that contains `ω` contains every finite rank). Its
 meaning is `P` at every knowledge.
 
 The meaning of a code is a field, `p.pred G`, which the proof mode sees through but does not show
 as the proposition a user writes. `Code.Reads p P` computes that proposition, `P` (a function of
 the knowledge), by instance search on the syntax of the code: a native code reads as its
-proposition, an ask as the knowledge at its claim, a connective, a quantifier over data and the
-code of a handle as themselves on the readings of their children, and any other code as its
-meaning (`Code.Reads.pred`, the default). A rule whose body is the meaning of a code states it as
+proposition, an ask as the knowledge at its claim, a connective and a quantifier as themselves on
+the readings of their children, the code of a handle as that handle, and any other code as its
+meaning (`Code.Reads.pred`, the default). A library whose node has a meaning to show declares its
+reading, one instance proved by `rfl`. A rule whose body is the meaning of a code states it as
 `P G` under `[p.Reads P]`, so that the hypotheses and goals it makes show `P`, as the invariants
 of a signature do (`HeapLang/Sig/Invariants.lean`).
 
@@ -38,13 +40,14 @@ namespace Code
 
 /-! ## A proposition with a rank is a code -/
 
-/-- The native code of a proposition whose rank `s`, found by instance search, is at most the
-rank `r` of the level. -/
-@[coe] abbrev ofProp (P : IProp I B GF) {s : I} [h : HasRank P s] [hs : RankLe s r] : Code L :=
-  native P (h.fits.mono hs.le)
+/-- The native code of a proposition whose rank `s`, found by instance search, is in the bound
+of the level, so at most its rank `r`. -/
+@[coe] abbrev ofProp (P : IProp I B GF) {s : I} [h : HasRank P s] [hs : RankIn s L.bound] :
+    Code L :=
+  native P (h.fits.mono (Rank.lt_succ_iff.1 (RankIn.lt (h := hs))))
 
-/-- A proposition with a rank at most `r` is a code at a level of the rank `r`: `↑P`. -/
-instance coeDep_ofProp (P : IProp I B GF) {s : I} [HasRank P s] [RankLe s r] :
+/-- A proposition with a rank in the bound of a level is a code at the level: `↑P`. -/
+instance coeDep_ofProp (P : IProp I B GF) {s : I} [HasRank P s] [RankIn s L.bound] :
     CoeDep (IProp I B GF) P (Code L) :=
   ⟨ofProp P⟩
 
@@ -112,6 +115,13 @@ instance Reads.forall [hp : ∀ x, Reads (p' x) (P' x)] :
 /-- The existential quantifier over a type code reads as that of the readings. -/
 instance Reads.exists [hp : ∀ x, Reads (p' x) (P' x)] :
     Reads (Code.exists t p') fun G => iprop(∃ x, P' x G) :=
+  ⟨funext fun G => by simp only [fun x => (hp x).pred_eq]⟩
+
+/-- The finite separating conjunction reads as that of the readings. -/
+instance Reads.bigSepL {α : Type _} {p : α → Code L}
+    {P : α → (Claim S A (Carrier B GF r) → IProp I B GF) → IProp I B GF}
+    [hp : ∀ x, Reads (p x) (P x)] (xs : List α) :
+    Reads (bigSepL p xs) fun G => iprop([∗list] x ∈ xs, P x G) :=
   ⟨funext fun G => by simp only [fun x => (hp x).pred_eq]⟩
 
 end Connectives
