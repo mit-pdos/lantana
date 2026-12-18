@@ -103,8 +103,10 @@ The modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
 consistent knowledge (§3); their combination (§4); above it (§5), the formula layer and the
 calls; the libraries on the theory, the stored updates and the heap; and the instance,
-HeapLang. Each group before the libraries holds modules that use its foundation, as
-`scripts/check-layers.py` computes it (rule R6): the base neither, the next two one each, and
-the others both, so a directory may be split between groups. `lake build NoStepIndex.Core`
-builds the core without the examples.
+HeapLang. The modules of `Model/` in a group use its foundation, which
+`scripts/check-layers.py` checks (rule R6): the base neither, the next two one each, the others
+both, so a directory may be split between groups. The modules of the program logic are in the
+group whose section presents them: the weakest preconditions, which are under a bound, with
+stratification, and the claims about programs with the combination.
+`lake build NoStepIndex.Core` builds the core without the examples.
 -/

@@ -276,7 +276,7 @@ def base (b : B) : World I B GF := (b, unit)
 
 /-- The world with the unit base and ghost state `f r` at every rank `r`. A library owns the family
 of its own algebra through a component (`World.ghostIn`, `Model/Ghost/In.lean`), as the registry
-owns the unregistered cells of a domain at every rank. -/
+of invariants owns the unregistered cells at every rank (`pend`, `Model/Inv/WSat.lean`). -/
 def ghost (f : (r : I) → GF (Carrier B GF r)) : World I B GF := (unit, f)
 
 theorem ghost_op (f g : (r : I) → GF (Carrier B GF r)) :
