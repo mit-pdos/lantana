@@ -86,7 +86,6 @@ public import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 public import NoStepIndex.Examples.ProgramLogic.Formula.CellList
 public import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 public import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
-public import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
 public import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
 public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask

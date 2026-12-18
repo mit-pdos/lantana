@@ -51,16 +51,15 @@ end Formulas
 /-- A signature with no slot, at the universe `1`. -/
 abbrev bigSig : Signature.{1} := ⟨Empty, fun e => nomatch e⟩
 
-/-- The native label of the formulas is found when the universes of the masks, the expressions
-and the carrier differ, as in a world over the ordinals. -/
-example : NativeLabel (Form bigSig (callsOnly (ULift.{1} Nat) Nat Nat)) := inferInstance
+/-- The native label of the formulas is found when the universes of the expressions and the carrier
+differ, as in a world over the ordinals. -/
+example : NativeLabel (Form bigSig (callsOnly Nat Nat)) := inferInstance
 
 /-- A signature with no slot. -/
 abbrev smallSig : Signature.{0} := ⟨Empty, fun e => nomatch e⟩
 
-/-- The formulas over it, with the calls whose mask codes are `Unit` and whose expressions and
-values are `Nat`. -/
-abbrev FormU : Type → Type := Form smallSig (callsOnly Unit Nat Nat)
+/-- The formulas over it, with the calls whose expressions and values are `Nat`. -/
+abbrev FormU : Type → Type := Form smallSig (callsOnly Nat Nat)
 
 /-- The ghost state of a world with invariants and saved propositions over formulas. -/
 abbrev FormGF : Type → Type := GProd (Over FormU RegF) (GNamed (Over FormU SavedF))
@@ -107,9 +106,9 @@ end Self
 /-! ### A ground level of the rank `Rank.succ Rank.zero`, at any ranks -/
 
 section Ground
-variable {I : Type u} [Rank I] {M Expr Val : Type (max u v)} {S A : Signature.{max u v}}
+variable {I : Type u} [Rank I] {Expr Val : Type (max u v)} {S A : Signature.{max u v}}
   {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
-  [FragmentIn (calls M Expr Val) A]
+  [FragmentIn (calls Expr Val) A]
   (algs : (i : S.Slot) → Algebra S A B GF (Rank.succ (Rank.zero : I)) (S.part i))
   (G : Claim S A (Carrier B GF (Rank.succ (Rank.zero : I))) → IProp I B GF)
 
@@ -118,7 +117,7 @@ theorem ground_interp_native_true :
       iprop(True) :=
   ((Level.ground algs).interp_native G Rank.zero _).trans (lift_repr (fits_true Rank.zero))
 
-theorem ground_interp_call (E : M) (e : Expr)
+theorem ground_interp_call (E : NSet Name) (e : Expr)
     (Q : Val → Form S A (Carrier B GF (Rank.zero : I))) :
     (Level.ground algs).interp G Rank.zero (Form.ofClaim (Claim.inject (callClaim E e Q))) =
       iprop(False) :=
@@ -157,7 +156,7 @@ theorem above_interp_native_true :
     levelTwo.interp G one (.native (repr one iprop(True))) = iprop(True) :=
   (levelTwo.interp_native G one _).trans (lift_repr (fits_true one))
 
-theorem above_interp_call (E : Mask) (e : Exp) (Q : Val → U (Carrier Base GF one)) :
+theorem above_interp_call (E : NSet Name) (e : Exp) (Q : Val → U (Carrier Base GF one)) :
     levelTwo.interp G one (Form.ofClaim (Claim.inject (callClaim E e Q))) = iprop(False) :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt (Rank.lt_succ one)) _).trans
     (level.above_rest_of_not_lt _ theory.fits_known (algebrasAt two) (Std.lt_irrefl (a := one)) _)

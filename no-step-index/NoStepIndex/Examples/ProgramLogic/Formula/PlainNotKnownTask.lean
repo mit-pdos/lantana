@@ -29,16 +29,16 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 section General
 universe u v l
-variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
+variable {I : Type u} [Rank I] {Expr Val : Type l}
   {S A : Signature.{max u v l}} {B : Type (max v l)} [UCMRA B]
   {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {J : CallSpec (IProp I B GF) (IName I) Expr Val}
+  {J : CallSpec (IProp I B GF) Name Expr Val}
 open Formula.Notation
 
-variable {L : Level S A B GF r} {masks : MaskMap r M} [FragmentIn (calls M Expr Val) A]
-  (T : Theory L) [Calls T masks J] {G : Know} {a : Local (calls M Expr Val)} {x : Fm}
-  (hx : L.eval G x = iprop(□ G a)) (full : masks.read (callMask a) = L.domain)
+variable {L : Level S A B GF r} [FragmentIn (calls.{max u v} Expr Val) A]
+  (T : Theory L) [Calls T J] {G : Know} {a : Local (calls.{max u v} Expr Val)} {x : Fm}
+  (hx : L.eval G x = iprop(□ G a)) (full : callMask a = NSet.univ)
   (use : G a ⊢ T.plainAt G a)
 include hx full use
 
@@ -49,7 +49,7 @@ theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
   rw [full] at use ⊢
   iintro #Hi
   iapply fupd_gwp
-  imod L.inv_acc x G (L.nspace_subset_domain _) $$ Hi with ⟨HK, Hclose⟩
+  imod L.inv_acc x G (NSet.subset_univ _) $$ Hi with ⟨HK, Hclose⟩
   rw [hx]
   icases HK with #HK
   imod Hclose $$ HK with -
@@ -103,9 +103,9 @@ theorem task_entails_iff (g a : Val) :
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
-      fupd domain (level.dec World.known) domain domain (World.known a) := by
+      fupd domain (level.dec World.known) NSet.univ NSet.univ (World.known a) := by
   iintro #Hi
-  imod (boxCode a).handle_acc World.known (level.nspace_subset_domain _) $$ Hi with ⟨#HK, Hclose⟩
+  imod (boxCode a).handle_acc World.known (NSet.subset_univ _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ HK with -
   imodintro
   iexact HK
@@ -133,7 +133,7 @@ theorem not_plain_of_emp (G : Know) :
   intro h
   obtain ⟨e, σ, es, s⟩ := (readCall_pure_step l).safe default
   obtain ⟨_, rfl, rfl, rfl⟩ := (readCall_pure_step l).deterministic s
-  rcases (pwp_adequacy_heap (S := domain) (φ := fun _ => True) h).not_stuck
+  rcases (pwp_adequacy_heap (φ := fun _ => True) h).not_stuck
     (.single ⟨[], Language.Step.atomic s [] []⟩) _ List.mem_cons_self with hv | hr
   · cases hv
   · exact load_stuck l hr
@@ -176,7 +176,7 @@ theorem readTask_known :
   refine theory.known_of_plain (p := fun _ => Code.pure True) fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step l))
   iintro #Hi
-  imod (cellCode l).handle_acc G (level.nspace_subset_domain _) $$ Hi with ⟨Hx, Hclose⟩
+  imod (cellCode l).handle_acc G (NSet.subset_univ _) $$ Hi with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx
@@ -186,7 +186,7 @@ theorem readTask_known :
 
 /-- The handle is allocated at what is known from the cell. -/
 theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
-    fupd domain (level.dec World.known) domain domain (boxInv (readTask l)) := by
+    fupd domain (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l)) := by
   iintro Hx
   imod (cellCode l).handle_alloc World.known NSet.predInfinite_univ $$ Hx with #Hi
   iapply (boxCode (readTask l)).handle_alloc World.known NSet.predInfinite_univ
@@ -197,7 +197,7 @@ theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
 after an update, the handle. -/
 theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
-      fupd domain (level.dec World.known) domain domain (boxInv (readTask l))) := by
+      fupd domain (level.dec World.known) NSet.univ NSet.univ (boxInv (readTask l))) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (B' := Unit)
     (heapOf_cellState_self l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (boxInv_alloc l))⟩
@@ -213,7 +213,7 @@ theorem ne_plain (G : Know) :
 /-- No knowledge is equal to its validity: it would be consistent, so its claims run, and the
 plain weakest precondition is valid. -/
 theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
-  have hG : (callsClaims level masks G).Consistent domain ∅ (restrictLocal G) := fun a =>
+  have hG : (callsClaims level G).Consistent domain ∅ (restrictLocal G) := fun a =>
     Std.le_of_eq ((congrFun h _).trans (theory.valid_call G a))
   not_plain_entails ⟨0⟩ G (hG.plain _) <|
     (theory.valid_of_plain (p := fun _ => Code.pure True)).trans

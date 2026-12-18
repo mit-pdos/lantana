@@ -33,7 +33,7 @@ abbrev wandCode (a b : CallClaim) : Code level :=
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
 of codes `p`. -/
 abbrev callbackClaim (f : Val) (p : Val → Code level) : CallClaim :=
-  World.callClaim full hl(v(&f) #()) p
+  World.callClaim NSet.univ hl(v(&f) #()) p
 
 /-- The wrapper: load a callback from the cell `l`, and call it. -/
 def indirect (l : Loc) : Val := hl_val(λ _, (!#l) #())
@@ -45,9 +45,9 @@ abbrev wrapperClaim (l : Loc) (p : Val → Code level) : CallClaim := callbackCl
 abbrev success : Val → Code level := fun _ => Code.pure True
 
 /-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` over the
-empty domain, at the empty mask, with the postcondition `True`. -/
+empty domain, which holds no cell, at the full mask, with the postcondition `True`. -/
 abbrev isolated (f : Val) : WProp :=
-  pwp ∅ (level.dec World.known) ∅ ⊥ ∅ hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
+  pwp ∅ (level.dec World.known) ∅ ⊥ NSet.univ hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
 
 variable (l : Loc) (f : Val) (p : Val → Code level)
 
@@ -82,18 +82,19 @@ theorem wrapper_run_known :
   (wrapper_known l f p).trans (theory.mixed_elim .rfl)
 
 /-- A call that opens no invariant gives a known claim: the domain and decoder at every generated
-knowledge extend the empty domain (`Theory.known_of_fupdLe`). -/
+knowledge extend the empty domain, on which every two decoders agree
+(`Theory.known_of_fupdLe`). -/
 theorem known_of_isolated : isolated f ⊢ World.known (callbackClaim f success) :=
-  theory.known_of_fupdLe (S₀ := ∅) (E₀ := ∅)
+  theory.known_of_fupdLe (S₀ := ∅)
     (fun _ _ => FUpdLe.of_subset_decAgree empty_subset fun _ _ hk _ => (mem_empty hk).elim)
-    empty_subset (fun _ _ _ => .rfl)
+    subset_refl (fun _ _ _ => .rfl)
 
 theorem wrapper_run_isolated :
     (World.known (callbackClaim f success) -∗ World.known (wrapperClaim l success))
       ⊢ isolated f -∗ plain (wrapperClaim l success) :=
   theory.mixed_elim (known_of_isolated f)
 
-theorem wandCode_alloc {E : NSet (IName Ordinal.{0})} :
+theorem wandCode_alloc {E : NSet Name} :
     l ↦ f ⊢ fupd domain (level.dec World.known) E E
       ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle NSet.univ) :=
   (wrapper_known l f p).trans

@@ -29,7 +29,6 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Ordinals
-open Formula.World (full)
 
 namespace Formula.Integration
 open MixedWorld
@@ -51,18 +50,19 @@ abbrev isZero (v : Val) : Code level :=
   Code.pure (v = hl_val(#0))
 
 /-- The load of the cell `l` returns `#0`. -/
-abbrev loadClaim (l : Loc) : CallClaim := Code.callClaim full hl(!#l) isZero
+abbrev loadClaim (l : Loc) : CallClaim := Code.callClaim NSet.univ hl(!#l) isZero
 
 /-- The call of the reader of the cell `l` returns `#0`. -/
-abbrev wrapperClaim (l : Loc) : CallClaim := Code.callClaim full hl(v(&(reader l)) #()) isZero
+abbrev wrapperClaim (l : Loc) : CallClaim :=
+  Code.callClaim NSet.univ hl(v(&(reader l)) #()) isZero
 
 /-- The stored update at the full mask whose postcondition asks the claim of the wrapper. -/
 abbrev wrapperUpdate (l : Loc) : Code level :=
-  Code.storedUpdate full full (Code.call (wrapperClaim l))
+  Code.storedUpdate NSet.univ NSet.univ (Code.call (wrapperClaim l))
 
 /-- The allocation of a cell holding `#0` returns a location whose stored update is asked. -/
 abbrev allocator : CallClaim :=
-  Code.callClaim full hl(ref(#0)) fun v =>
+  Code.callClaim NSet.univ hl(ref(#0)) fun v =>
     Code.existsData fun l : Loc => (Code.pure (v = hl_val(#l))).sep (wrapperUpdate l)
 
 /-! ## The four claims -/
@@ -72,7 +72,7 @@ invariant. -/
 theorem load_known (l : Loc) : (cellCode l).handle NSet.univ ⊢ known (loadClaim l) := by
   refine theory.known_of_plain fun G _ => ?_
   iintro #H
-  imod (cellCode l).handle_acc G (level.nspace_subset_domain _) $$ H with ⟨Hx, Hclose⟩
+  imod (cellCode l).handle_acc G (NSet.subset_univ _) $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx
@@ -115,7 +115,7 @@ theorem allocator_known : ⊢ known allocator :=
 
 /-- The program returns `#0` at what is known: the known allocation runs, the stored update that it
 returns runs at what is known, and the call of the reader that this gives runs. -/
-theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := by
+theorem client_wp : ⊢ wp NSet.univ client fun v => iprop(⌜v = hl_val(#0)⌝) := by
   unfold client
   hl_bind
   iapply theory.known_wp_wand
@@ -127,8 +127,8 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_pure
   hl_pure
   rw [show hl_val(λ _, !#l) = reader l from rfl]
-  imod theory.storedUpdate_elim full full _ $$ Hu with Hw
-  iapply theory.known_wp full _ isZero $$ Hw
+  imod theory.storedUpdate_elim NSet.univ NSet.univ _ $$ Hu with Hw
+  iapply theory.known_wp NSet.univ _ isZero $$ Hw
 
 /-- From the empty heap no thread of a reachable configuration of the program is stuck, and a value
 that the main thread returns is `#0` (`client_wp`, `pwp_adequacy_heap`). -/
@@ -144,14 +144,14 @@ not known. -/
 
 example :
     ¬ ∀ G, theory.Generated G →
-      (Code.storedUpdate full full (UpdateLimit.falseCode (L := level))).pred G ⊢
-        fupd domain (level.dec G) (masks.read full) (masks.read full) iprop(False) :=
-  UpdateLimit.not_storedUpdate_elim_generated theory masks rfl
+      (Code.storedUpdate NSet.univ NSet.univ (UpdateLimit.falseCode (L := level))).pred G ⊢
+        fupd domain (level.dec G) NSet.univ NSet.univ iprop(False) :=
+  UpdateLimit.not_storedUpdate_elim_generated theory
 
 example : ¬ ∀ G, theory.Generated G → ∀ c, G c ⊢ known c := fun h =>
   fupd_soundness (b := unit) unit_valid <| true_intro.trans <|
     (h _ theory.generated_true _).trans <|
-    theory.storedUpdate_elim full full (UpdateLimit.falseCode (L := level))
+    theory.storedUpdate_elim NSet.univ NSet.univ (UpdateLimit.falseCode (L := level))
 
 end Formula.Integration
 end NoStepIndex

@@ -11,12 +11,13 @@ The formula language at an ambient call specification, at the world of
 returns `#(n + 1)`), the claims of `twice f` are known in the theory of the calls at `level`
 (`twice_known`), and the reader of a cell that holds a value with those claims runs (`read_wp`).
 The theory of the level of the rank `1` above, with the same ambient specification, imports that
-reader (`call_above`). For `f = incr`, which implements the operation, the weakest precondition is
-closed against the empty specification (`main_closed`, `CallSpec.pwp_close`), and adequacy applies
-(`main_safe`). A theory above against the empty specification, whose mask map reads the codes as
-the names of the rank `0` they are, knows that `incr #n` returns `#(n + 1)` at the empty mask;
-so each ambient call below is a run of a claim known above, and the known claims of `twice incr`
-are imported against the empty specification (`twice_known_above`, `twice_safe`).
+reader at the same mask (`call_above`). For `f = incr`, which implements the operation, the weakest
+precondition is closed against the empty specification (`main_closed`, `CallSpec.pwp_close`), and
+adequacy applies (`main_safe`). A theory above against the empty specification (`closedTheory`)
+knows that `incr #n` returns `#(n + 1)` at the empty mask, the mask of the ambient calls; so each
+ambient call below is a run of a claim known above, and the known claims of `twice incr` are
+imported against the empty specification, at the full mask, where adequacy takes them
+(`twice_known_above`, `twice_safe`).
 
 Main statements: `main_safe`, `twice_known_above`, `twice_safe`. -/
 
@@ -26,7 +27,7 @@ namespace NoStepIndex
 namespace Formula.Ambient
 open Formula.World Iris.Std.LawfulSet
 open Knowledge.Ambient (incrSpec twice twice_spec incr incr_step incr_wp)
-open Formula.ImportReader (theoryAt level1 above masks1 theory1 full_above)
+open Formula.ImportReader (theoryAt level1 above theory1)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -37,18 +38,18 @@ open Ordinals
 /-! ## The operation and the stored program -/
 
 /-- The ambient call specification: a call `f #n` returns `#(n + 1)`. -/
-abbrev ambient (f : Val) : CallSpec WProp (IName Ordinal.{0}) Exp Val := incrSpec f
+abbrev ambient (f : Val) : CallSpec WProp Name Exp Val := incrSpec f
 
 /-- The ambient specification preserves fitting at every rank. -/
 instance ambient_preservesFits (f : Val) (b : Ordinal.{0}) : (ambient f).PreservesFits b where
   fits _ _ _ _ _ ha := Fits.exists fun _ => (fits_emp _).sep
-    ((fits_pure _ _).sep (Fits.forall fun _ => (fits_pure _ _).wand (ha.2 _)))
+    ((fits_pure _ _).sep (Fits.forall fun _ => (fits_pure _ _).wand (ha _)))
 
 /-- The postcondition "the value is `#(n + 2)`", a code of a fact. -/
 abbrev plusTwo (n : Int) (v : Val) : Code level := Code.pure (v = hl_val(#((n + 2 : Int))))
 
 /-- The claim of a value that adds two: the call `g #n` returns `#(n + 2)`. -/
-abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim full hl(v(&g) #n) (plusTwo n)
+abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim NSet.univ hl(v(&g) #n) (plusTwo n)
 
 theorem twice_known (f : Val) (n : Int) :
     ⊢ (theoryAt (ambient f)).known (addTwo (twice f) n) :=
@@ -58,11 +59,11 @@ theorem twice_known (f : Val) (n : Int) :
 abbrev cell (l : Loc) : Code level := makeCell l Int addTwo
 
 theorem read_wp (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp full hl((!#l) #n)
+    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp NSet.univ hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   hl_bind
-  imod (cell l).handle_acc (theoryAt (ambient f)).known (level.nspace_subset_domain _) $$ H
+  imod (cell l).handle_acc (theoryAt (ambient f)).known (NSet.subset_univ _) $$ H
     with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -72,26 +73,25 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
     · iexact Hl
     · iexact Hg
   imodintro
-  iapply (theoryAt (ambient f)).known_wp full _ (plusTwo n)
+  iapply (theoryAt (ambient f)).known_wp NSet.univ _ (plusTwo n)
   iapply Hg $$ %n
 
 /-! ## The level above -/
 
 theorem call_above (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theory1 (ambient f)).wp full hl((!#l) #n)
+    (cell l).handle NSet.univ ⊢ (theory1 (ambient f)).wp NSet.univ hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (read_wp f l n).trans <|
-    ((above (ambient f)).import_plain_above (theory1 (ambient f)) (CallSpec.le_refl _) full _
+    ((above (ambient f)).import_plain (theory1 (ambient f)) (CallSpec.le_refl _) NSet.univ _
       (plusTwo n)).trans ((above (ambient f)).known_wp (theory1 (ambient f)) _ _ _)
 
 theorem cell_alloc_above (f : Val) (l : Loc) :
     l ↦ twice f ⊢ fupd (level1 (ambient f)).domain
-      ((level1 (ambient f)).dec (theory1 (ambient f)).known) (masks1.read full)
-      (masks1.read full) ((cell l).handle NSet.univ) := by
+      ((level1 (ambient f)).dec (theory1 (ambient f)).known) NSet.univ NSet.univ
+      ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known
     NSet.predInfinite_univ).trans
-      (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_mask
-        (masks.le_above _ full)))
+      (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_le _ _ _))
   iintro Hl
   iexists twice f
   isplitl [Hl]
@@ -106,7 +106,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
 def main (f : Val) : Exp := hl(let l := ref(v(&(twice f))); (!l) #0)
 
 theorem main_wp (f : Val) :
-    ⊢ (theory1 (ambient f)).wp full (main f)
+    ⊢ (theory1 (ambient f)).wp NSet.univ (main f)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   unfold main
   hl_bind
@@ -126,10 +126,9 @@ the empty specification (`CallSpec.pwp_close`, at the implementation `incr_step`
 theorem main_closed :
     ⊢ pwp (level1 (ambient incr)).domain
       ((level1 (ambient incr)).dec (theory1 (ambient incr)).known)
-      ∅ ⊥ (level1 (ambient incr)).domain (main incr) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
-  have h := (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
+      ∅ ⊥ NSet.univ (main incr) (fun v => iprop(⌜v = hl_val(#2)⌝)) :=
+  (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
-  rwa [full_above] at h
 
 /-- From the empty heap no thread of `main incr` is stuck, and if the main thread returns, it
 returns `#2`. -/
@@ -138,36 +137,29 @@ theorem main_safe : Adequate (main incr) default (fun v => v = hl_val(#2)) :=
 
 /-! ## The ambient calls run by claims known above -/
 
-/-- The masks of the rank `0`, read at the rank `1` as the sets of names they are. -/
-abbrev exactMasks : MaskMap (Rank.succ (0 : Ordinal.{0})) Mask :=
-  masks.lift (Rank.le_succ 0)
-
-/-- The theory of the calls above `level` at what is known against `ambient incr`, with the masks
-of the rank `0`, against the empty specification. -/
-abbrev exactTheory : Theory (level1 (ambient incr)) :=
-  callsTheory (level1 (ambient incr)) exactMasks ∅
-
-/-- The empty mask. -/
-abbrev empty : Mask := ⟨∅, empty_subset⟩
+/-- The theory of the calls at the level above `level` at what is known against `ambient incr`,
+against the empty specification. -/
+abbrev closedTheory : Theory (level1 (ambient incr)) :=
+  callsTheory (level1 (ambient incr)) ∅
 
 /-- The claim above that the call `incr #n` at the empty mask returns `#(n + 1)`. -/
 abbrev incrClaim (n : Int) :
-    Args (calls Mask Exp Val) (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))
+    Args (calls Exp Val) (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))
       (U (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))) :=
-  Code.callClaim (L := level1 (ambient incr)) empty hl(v(&incr) #n)
+  Code.callClaim (L := level1 (ambient incr)) ∅ hl(v(&incr) #n)
     fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
 
-theorem incr_known (n : Int) : ⊢ exactTheory.known (incrClaim n) :=
-  exactTheory.known_of_plain fun _ _ => incr_wp n
+theorem incr_known (n : Int) : ⊢ closedTheory.known (incrClaim n) :=
+  closedTheory.known_of_plain fun _ _ => incr_wp n
 
 /-- Each call of `ambient incr` is a run of a claim known above. -/
 theorem ambient_le
     (G : Formula.Claim nodes asks (Carrier Base GF (Rank.succ (0 : Ordinal.{0}))) → WProp) :
-    ambient incr ≤ exactTheory.knownRuns G ∪ ∅ := by
+    ambient incr ≤ closedTheory.knownRuns G ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
   iintro ⟨%n, -, %he, HQ⟩
   obtain ⟨rfl, -, hv⟩ := he
-  iapply exactTheory.knownRuns_spec_of_known
+  iapply closedTheory.knownRuns_spec_of_known
   isplitl []
   · iapply incr_known n
   isplitr
@@ -179,25 +171,23 @@ theorem ambient_le
 empty specification: the ambient calls below are runs of claims known above
 (`Level.Above.import_known`). -/
 theorem twice_known_above (n : Int) :
-    ⊢ exactTheory.known
+    ⊢ closedTheory.known
       (level.promoteCall (theoryAt (ambient incr)).known (Rank.succ 0) (addTwo (twice incr) n)) :=
   (twice_known incr n).trans <|
-    (above (ambient incr)).import_known (theoryAt (ambient incr)) exactTheory
-      (masks.le_lift _) (fun G _ => ambient_le G) _
+    (above (ambient incr)).import_known (theoryAt (ambient incr)) closedTheory
+      (fun G _ => ambient_le G) _
 
 theorem twice_above (n : Int) :
-    ⊢ exactTheory.wp full hl(v(&(twice incr)) #n)
+    ⊢ closedTheory.wp NSet.univ hl(v(&(twice incr)) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
-  (twice_known_above n).trans ((above (ambient incr)).known_wp exactTheory _ _ _)
+  (twice_known_above n).trans ((above (ambient incr)).known_wp closedTheory _ _ _)
 
 /-- From the empty heap no thread of `twice incr #n` is stuck, and if the main thread returns, it
 returns `#(n + 2)`: the weakest precondition above is against the empty specification from the
 start. -/
 theorem twice_safe (n : Int) :
     Adequate hl(v(&(twice incr)) #n) default (fun v => v = hl_val(#((n + 2 : Int)))) :=
-  pwp_adequacy_heap (S := (level1 (ambient incr)).domain)
-    ((twice_above n).trans (pwp_mono_fupdLe (FUpdLe.refl _ _) (CallSpec.le_refl _)
-      (below_mono (Rank.le_succ _))))
+  pwp_adequacy_heap (twice_above n)
 
 end Formula.Ambient
 end NoStepIndex
