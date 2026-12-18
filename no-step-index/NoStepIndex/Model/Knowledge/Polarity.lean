@@ -2,16 +2,20 @@ module
 
 public import Iris.ProofMode
 
-/-! # Polarities: a predicate of the knowledge, moved along a polarity
+/-! # Polarities: replacing the knowledge inside a proposition
 
-A predicate of the knowledge `P : (C → PROP) → PROP`, in any BI, is a proposition that mentions
-claims at the knowledge `G`, such as the meaning of a code; it needs no syntax, no rank and no
-program. A polarity (`Polarity`) gives the claims in a positive and in a negative position, and `P`
-moves along it (`Moves`) when it goes from `G` to every `G'` related along it, with one rule per
-connective. The context of a move is `□ Q`, persistent and affine in every BI, so the rules need
-no affinity. A move does not prove `P`, and it replaces a claim as a whole. The rules at a family
-of claims are in `ProgramLogic/Knowledge/Replacement.lean`, those at the local claims of one
-fragment in `Model/Formula/Replacement.lean`. See `docs/two-foundations.md` §5, "Positions and
+This file is the calculus by which a proof replaces the knowledge inside a proposition, such as
+the meaning of a code; withdraw and deposit, which exchange what is known and the plain weakest
+preconditions inside a proposition, are its uses (`ProgramLogic/Knowledge/Replacement.lean`,
+`ProgramLogic/Formula/Replacement.lean`). A predicate of the knowledge `P : (C → PROP) → PROP`
+moves along a polarity (`Moves s P`) when `P G` gives `P G'` wherever `G'` replaces `G` along it
+(`Polarity.replaces`), and each connective has a rule.
+
+A polarity gives the claims in a positive and in a negative position, and `s.replaces G G'` is
+the proposition that `G c` gives `G' c` at a positive claim and `G' c` gives `G c` at a negative
+one. A move takes it under `□`, as Iris-Lean's `BIMonoPred` takes its premise: the rules of `∗`
+and `-∗` use it twice, those of `□` and `→` under a modality, and a replacement may rest on the
+persistent hypotheses of a proof. See `docs/two-foundations.md` §5, "Positions and
 replacement". -/
 
 @[expose] public section
@@ -38,24 +42,21 @@ def flip (s : Polarity C) : Polarity C := ⟨s.neg, s.pos⟩
 
 variable {PROP : Type _} [BI PROP]
 
-/-- Replacement along `s` under the context `□ Q`: at a positive claim `G c` gives `G' c`, at a
-negative one `G' c` gives `G c`. -/
-structure Rel (s : Polarity C) (Q : PROP) (G G' : C → PROP) : Prop where
-  /-- At a positive claim, `G c` gives `G' c`. -/
-  pos : ∀ c, s.pos c → □ Q ∗ G c ⊢ G' c
-  /-- At a negative claim, `G' c` gives `G c`. -/
-  neg : ∀ c, s.neg c → □ Q ∗ G' c ⊢ G c
+/-- `G'` replaces `G` along `s`: at a positive claim `G c` gives `G' c`, at a negative one `G' c`
+gives `G c`. Reducible, so that the proof mode takes it apart. -/
+abbrev replaces (s : Polarity C) (G G' : C → PROP) : PROP :=
+  iprop((∀ c, ⌜s.pos c⌝ → G c -∗ G' c) ∧ (∀ c, ⌜s.neg c⌝ → G' c -∗ G c))
 
-theorem Rel.flip {s : Polarity C} {Q : PROP} {G G' : C → PROP} (h : s.Rel Q G G') :
-    s.flip.Rel Q G' G :=
-  ⟨h.neg, h.pos⟩
+theorem replaces_flip {s : Polarity C} {G G' : C → PROP} :
+    s.flip.replaces G' G ⊣⊢ s.replaces G G' :=
+  and_comm
 
 end Polarity
 
-/-- The predicate `P` moves along `s`: for every context `□ Q`, `P G` gives `P G'` under it for
-every `G`, `G'` related along `s` under it. -/
+/-- The predicate `P` moves along `s`: `P G` gives `P G'` where `G'` replaces `G` along `s`,
+persistently. -/
 def Moves {C : Type _} {PROP : Type _} [BI PROP] (s : Polarity C) (P : (C → PROP) → PROP) : Prop :=
-  ∀ ⦃Q : PROP⦄ ⦃G G' : C → PROP⦄, s.Rel Q G G' → □ Q ∗ P G ⊢ P G'
+  ∀ G G' : C → PROP, □ s.replaces G G' ∗ P G ⊢ P G'
 
 namespace Moves
 
@@ -64,77 +65,73 @@ variable {C : Type _} {PROP : Type _} [BI PROP] {s : Polarity C} {P R : (C → P
 /-! ## The rules, one per connective -/
 
 theorem const (X : PROP) : Moves s (fun _ => X) :=
-  fun _ _ _ _ => sep_elim_right
+  fun _ _ => sep_elim_right
 
 theorem pure (φ : Prop) : Moves s (fun _ => iprop(⌜φ⌝ : PROP)) :=
   const _
 
-theorem claim {c : C} (hc : s.pos c) : Moves s (fun (G : C → PROP) => G c) :=
-  fun _ _ _ h => h.pos c hc
+theorem claim {c : C} (hc : s.pos c) : Moves s (fun (G : C → PROP) => G c) := by
+  intro G G'
+  iintro ⟨#⟨Hpos, -⟩, HG⟩
+  iapply Hpos $$ %c %hc HG
 
 theorem sep (hP : Moves s P) (hR : Moves s R) : Moves s (fun G => iprop(P G ∗ R G)) :=
-  fun _ _ _ h => (sep_mono_left intuitionistically_sep_idem.2).trans <|
-    sep_sep_sep_comm.1.trans (sep_mono (hP h) (hR h))
+  fun G G' => (sep_mono_left intuitionistically_sep_idem.2).trans <|
+    sep_sep_sep_comm.1.trans (sep_mono (hP G G') (hR G G'))
 
 theorem wand (hP : Moves s.flip P) (hR : Moves s R) : Moves s (fun G => iprop(P G -∗ R G)) := by
-  intro Q G G' h
-  iintro ⟨#HQ, HW⟩ HP
-  iapply hR h
-  isplitl []
-  · iexact HQ
+  intro G G'
+  iintro ⟨#H, HW⟩ HP
+  iapply hR G G'
+  iframe H
   iapply HW
-  iapply hP h.flip
-  isplitl []
-  · iexact HQ
-  · iexact HP
+  iapply hP G' G
+  iframe HP
+  iapply intuitionistically_mono Polarity.replaces_flip.2 $$ H
 
 theorem or (hP : Moves s P) (hR : Moves s R) : Moves s (fun G => iprop(P G ∨ R G)) :=
-  fun _ _ _ h => sep_or_left.1.trans (or_mono (hP h) (hR h))
+  fun G G' => sep_or_left.1.trans (or_mono (hP G G') (hR G G'))
 
 theorem and (hP : Moves s P) (hR : Moves s R) : Moves s (fun G => iprop(P G ∧ R G)) :=
-  fun _ _ _ h => and_intro ((sep_mono_right and_elim_l).trans (hP h))
-    ((sep_mono_right and_elim_r).trans (hR h))
+  fun G G' => and_intro ((sep_mono_right and_elim_l).trans (hP G G'))
+    ((sep_mono_right and_elim_r).trans (hR G G'))
 
-/-- An implication moves as a wand does: the context `□ Q` is `<pers> Q ∧ _`, which an implication
-keeps. -/
+/-- An implication moves as a wand does: `□ X` is `<pers> X ∧ _`, which an implication keeps. -/
 theorem imp (hP : Moves s.flip P) (hR : Moves s R) : Moves s (fun G => iprop(P G → R G)) := by
-  intro Q G G' h
+  intro G G'
   refine imp_intro ((and_mono_left persistently_and_intuitionistically_sep_left.2).trans ?_)
-  have hl : iprop(<pers> Q ∧ P G') ⊢ P G :=
-    persistently_and_intuitionistically_sep_left.1.trans (hP h.flip)
+  have hl : iprop(<pers> s.replaces G G' ∧ P G') ⊢ P G :=
+    persistently_and_intuitionistically_sep_left.1.trans <|
+      (sep_mono_left (intuitionistically_mono Polarity.replaces_flip.2)).trans (hP G' G)
   refine (and_intro (and_elim_l.trans and_elim_l)
     (and_intro (and_elim_l.trans and_elim_r) ((and_mono_left and_elim_l).trans hl))).trans ?_
   exact (and_mono_right imp_elim_left).trans
-    (persistently_and_intuitionistically_sep_left.1.trans (hR h))
+    (persistently_and_intuitionistically_sep_left.1.trans (hR G G'))
 
 theorem intuitionistically (hP : Moves s P) : Moves s (fun G => iprop(□ P G)) := by
-  intro Q G G' h
-  iintro ⟨#HQ, #HP⟩
+  intro G G'
+  iintro ⟨#H, #HP⟩
   imodintro
-  iapply hP h
-  isplitl []
-  · iexact HQ
-  · iexact HP
+  iapply hP G G'
+  iframe H HP
 
 theorem persistently (hP : Moves s P) : Moves s (fun G => iprop(<pers> P G)) := by
-  intro Q G G' h
-  iintro ⟨#HQ, #HP⟩
+  intro G G'
+  iintro ⟨#H, #HP⟩
   imodintro
-  iapply hP h
-  isplitl []
-  · iexact HQ
-  · iexact HP
+  iapply hP G G'
+  iframe H HP
 
 theorem bupd [BIUpdate PROP] (hP : Moves s P) : Moves s (fun G => iprop(|==> P G)) :=
-  fun _ _ _ h => bupd_frame_left.trans (bupd_mono (hP h))
+  fun G G' => bupd_frame_left.trans (bupd_mono (hP G G'))
 
 theorem «forall» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x, Moves s (P x)) :
     Moves s (fun G => iprop(∀ x, P x G)) :=
-  fun _ _ _ h => forall_intro fun x => (sep_mono_right (forall_elim x)).trans (hP x h)
+  fun G G' => forall_intro fun x => (sep_mono_right (forall_elim x)).trans (hP x G G')
 
 theorem «exists» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x, Moves s (P x)) :
     Moves s (fun G => iprop(∃ x, P x G)) :=
-  fun _ _ _ h => sep_exists_left.1.trans (exists_mono fun x => hP x h)
+  fun G G' => sep_exists_left.1.trans (exists_mono fun x => hP x G G')
 
 theorem bigSepL {α : Type _} {P : α → (C → PROP) → PROP} {xs : List α}
     (hP : ∀ x ∈ xs, Moves s (P x)) : Moves s (fun G => iprop([∗list] x ∈ xs, P x G)) := by
@@ -146,23 +143,49 @@ theorem bigSepL {α : Type _} {P : α → (C → PROP) → PROP} {xs : List α}
 /-! ## Weakening, composition and use -/
 
 theorem weaken (hP : Moves s P) {s' : Polarity C} (hpos : ∀ c, s.pos c → s'.pos c)
-    (hneg : ∀ c, s.neg c → s'.neg c) : Moves s' P :=
-  fun _ _ _ h => hP ⟨fun c hc => h.pos c (hpos c hc), fun c hc => h.neg c (hneg c hc)⟩
+    (hneg : ∀ c, s.neg c → s'.neg c) : Moves s' P := by
+  intro G G'
+  iintro ⟨#⟨Hpos, Hneg⟩, HP⟩
+  iapply hP G G'
+  iframe HP
+  imodintro
+  isplit
+  · iintro %c %hc HG
+    iapply Hpos $$ %c %(hpos c hc) HG
+  · iintro %c %hc HG
+    iapply Hneg $$ %c %(hneg c hc) HG
 
 /-- Composition: `P` along `t`, read at `fun c' => R c' G`, moves along `s` if each `R c'` moves
 along `s` where `c'` is positive in `t` and along `s.flip` where it is negative. -/
 theorem comp {C' : Type _} {t : Polarity C'} {P : (C' → PROP) → PROP}
     {R : C' → (C → PROP) → PROP} (hP : Moves t P) (hpos : ∀ c', t.pos c' → Moves s (R c'))
     (hneg : ∀ c', t.neg c' → Moves s.flip (R c')) :
-    Moves s (fun G => P (fun c' => R c' G)) :=
-  fun _ _ _ h => hP ⟨fun c' hc => hpos c' hc h, fun c' hc => hneg c' hc h.flip⟩
+    Moves s (fun G => P (fun c' => R c' G)) := by
+  intro G G'
+  iintro ⟨#H, HP⟩
+  iapply hP (fun c' => R c' G) (fun c' => R c' G')
+  iframe HP
+  imodintro
+  isplit
+  · iintro %c' %hc HR
+    iapply hpos c' hc G G'
+    iframe H HR
+  · iintro %c' %hc HR
+    iapply hneg c' hc G' G
+    iframe HR
+    iapply intuitionistically_mono Polarity.replaces_flip.2 $$ H
 
-/-- A move with no context, which is `□ emp`. -/
+/-- A move with no hypothesis: the replacement is given by entailments. -/
 theorem elim (hP : Moves s P) {G G' : C → PROP} (hpos : ∀ c, s.pos c → G c ⊢ G' c)
-    (hneg : ∀ c, s.neg c → G' c ⊢ G c) : P G ⊢ P G' :=
-  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
-    hP (Q := iprop(emp)) ⟨fun c hc => sep_elim_right.trans (hpos c hc),
-      fun c hc => sep_elim_right.trans (hneg c hc)⟩
+    (hneg : ∀ c, s.neg c → G' c ⊢ G c) : P G ⊢ P G' := by
+  refine emp_sep.2.trans <| (sep_mono_left ?_).trans (hP G G')
+  iintro -
+  imodintro
+  isplit
+  · iintro %c %hc HG
+    iapply hpos c hc $$ HG
+  · iintro %c %hc HG
+    iapply hneg c hc $$ HG
 
 end Moves
 

@@ -5,17 +5,15 @@ public import NoStepIndex.Model.Knowledge.Polarity
 
 /-! # Replacement at the claims of one fragment
 
-A knowledge with the claims of one fragment replaced by a family `H` on its local claims
-(`replaceLocal`; the test of the slot is classical). A polarity of the local claims lifts to the
-claims (`Polarity.inject`). A predicate of the knowledge that moves along a polarity of the claims
-(`Moves`, `Model/Knowledge/Polarity.lean`) goes from a knowledge `G` to that replacement of `G`, and
-back. The claims of the other slots are unchanged, so the bridges are stated at the local claims
-only (`Polarity.rel_replaceLocal`): from `G` to `H` at the positive ones and from `H` to `G` at the
-negative ones (`Moves.to_replaceLocal`), or the converse (`Moves.of_replaceLocal`). A library
-gives its own family: the calls give the plain weakest preconditions at what is known
-(`ProgramLogic/Formula/Replacement.lean`). With no claim of one sign, a predicate goes from what is
-known to every generated knowledge, or back (`Theory.Generated.positive`,
-`Theory.Generated.negative`). See `docs/two-foundations.md` §5, "Positions and replacement". -/
+How a library replaces its own claims in a predicate of the knowledge and leaves the others: a
+knowledge with the claims of one fragment replaced by a family `H` on its local claims
+(`replaceLocal`; the test of the slot is classical). The claims of the other slots are unchanged,
+so the replacement asks the bridges at the local claims only (`Polarity.replaces_replaceLocal`),
+and a predicate that moves along a polarity of the claims (`Model/Knowledge/Polarity.lean`) goes
+to it and back (`Moves.to_replaceLocal`, `Moves.of_replaceLocal`). A polarity of the local claims
+lifts to the claims (`Polarity.inject`). The calls give their plain weakest preconditions as `H`
+(`ProgramLogic/Formula/Replacement.lean`). See `docs/two-foundations.md` §5, "Positions and
+replacement". -/
 
 @[expose] public section
 
@@ -103,17 +101,21 @@ section OneFragment
 variable {F : Fragment.{max u v}} [FragmentIn F A] {s : Polarity Cl} {P : PredK} {G : Know}
   {H : Local F → IProp I B GF}
 
-/-- A knowledge and the same with the claims of one fragment replaced by `H` are related along `s`
-under `□ Q`, given the bridges at the local claims. -/
-theorem Polarity.rel_replaceLocal {Q : IProp I B GF}
-    (hpos : ∀ a, s.pos (Claim.inject a) → □ Q ∗ G (Claim.inject a) ⊢ H a)
-    (hneg : ∀ a, s.neg (Claim.inject a) → □ Q ∗ H a ⊢ G (Claim.inject a)) :
-    s.Rel Q G (replaceLocal G H) := by
-  constructor <;> intro c hc <;> rcases replaceLocal_cases G H c with ⟨a, rfl, h⟩ | h <;> rw [h]
-  · exact hpos a hc
-  · exact sep_elim_right
-  · exact hneg a hc
-  · exact sep_elim_right
+/-- The knowledge `G` with the claims of one fragment replaced by `H` replaces `G` along `s` exactly
+when `H` replaces `G` at the local claims. -/
+theorem Polarity.replaces_replaceLocal :
+    s.replaces G (replaceLocal G H) ⊣⊢
+      iprop((∀ a, ⌜s.pos (Claim.inject a)⌝ → G (Claim.inject a) -∗ H a) ∧
+        (∀ a, ⌜s.neg (Claim.inject a)⌝ → H a -∗ G (Claim.inject a))) := by
+  refine ⟨and_mono (forall_intro fun a => ?_) (forall_intro fun a => ?_),
+    and_intro (forall_intro fun c => ?_) (forall_intro fun c => ?_)⟩
+  · exact (forall_elim (Claim.inject a)).trans (by rw [replaceLocal_inject])
+  · exact (forall_elim (Claim.inject a)).trans (by rw [replaceLocal_inject])
+  all_goals rcases replaceLocal_cases G H c with ⟨a, rfl, h⟩ | h <;> rw [h]
+  · exact and_elim_l.trans (forall_elim a)
+  · exact imp_intro (wand_intro sep_elim_right)
+  · exact and_elim_r.trans (forall_elim a)
+  · exact imp_intro (wand_intro sep_elim_right)
 
 /-- Replacing the claims of one fragment: a predicate that moves goes from `G` to `G` with the
 local claims replaced by `H`, given the bridges at the local claims of each sign. -/

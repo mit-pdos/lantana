@@ -1260,11 +1260,15 @@ foundation (`Model/Knowledge/Polarity.lean`), and its rules at a family of claim
 knowledge foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax,
 too: the syntax is open, and a traversal of the formulas would not know the operations that a
 library adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a
-negative one; a claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`)
-when `P G` gives `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and
-`G' c` gives `G c` at the negative ones, all under a context `□ Q`. The context is persistent and
-affine in every BI, so the rules need no affinity. There is one rule per connective, and the
-left of a wand moves along the flipped polarity (`Moves.sep`, `Moves.wand`, …).
+negative one; a claim in a mixed position is in both. `G'` *replaces* `G` along a polarity
+(`Polarity.replaces s G G'`, a proposition) when `G c` gives `G' c` at the positive claims and
+`G' c` gives `G c` at the negative ones, and `P` *moves along* the polarity (`Moves s P`) when
+`P G` gives `P G'` under `□ Polarity.replaces s G G'`, as Iris-Lean's monotone predicates
+(`BIMonoPred`) take their premise. The modality lets the rules of `∗` and `-∗` use the
+replacement twice and those of `□` and `→` under a modality, and it is affine in every BI, so the
+rules need no affinity; a replacement may rest on the persistent hypotheses of a proof. There is
+one rule per connective, and the left of a wand moves along the flipped polarity (`Moves.sep`,
+`Moves.wand`, …).
 
 At a theory a polarity is one of the claims of all its libraries. A library replaces its own
 claims and leaves the others: `replaceLocal G H` is `G` with the claims of one fragment replaced
@@ -1294,12 +1298,13 @@ is to replace what is known by `T.plainKnown`, and to *deposit* is the converse:
 | `Theory.withdraw_inject`, `Theory.deposit_inject` | the same along a polarity of the local call claims |
 | `Theory.positive`, `Theory.negative` | the same with no bridge, when no call claim has the sign that needs one |
 | `Theory.Generated.positive`, `Theory.Generated.negative` | at every theory: with no negative claim, `P` goes from what is known to every generated knowledge; with no positive claim, back |
-| `Theory.withdraw_persistent`, `Theory.deposit_persistent`, `Claims.withdraw_persistent`, `Claims.deposit_persistent` | at a theory and at a family of claims: the same under a persistent context `□ Q` that gives the bridges |
-| `Claims.rel_withdraw`, `Claims.rel_deposit`, `Polarity.rel_replaceLocal` | the relation between the two knowledges under `□ Q`, at a family of claims and at the claims of one fragment |
+| `Theory.withdraw_persistent`, `Theory.deposit_persistent`, `Claims.withdraw_persistent`, `Claims.deposit_persistent` | at a theory and at a family of claims: the same with the bridges as a persistent proposition |
+| `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Polarity.replaces_replaceLocal` | when one knowledge replaces the other: at a family of claims, exactly where the bridges hold; at the claims of one fragment, exactly where the family replaces the knowledge at the local claims |
 
 In the first table, the eliminations and the introduction of a negative position are cases of
-these rules, or of a move between any two knowledges related along the polarity (`Moves.elim`),
-at one claim or at a wand between two (`Examples/ProgramLogic/Knowledge/Replacement.lean`).
+these rules, or of a move between any two knowledges, one replacing the other by entailments
+(`Moves.elim`), at one claim or at a wand between two
+(`Examples/ProgramLogic/Knowledge/Replacement.lean`).
 
 For codes the rules are the same: the meaning of every constructor unfolds by `rfl` to its
 connective (that of `Code.bigSepL` to a `[∗list]`, `Moves.bigSepL`), so they apply to the

@@ -527,8 +527,8 @@ A limit that uses the queue of `Examples/ProgramLogic/Modules/Queue.lean`.
   under an ambient specification that runs a continuation at a mask without its names
   (`CallSpec.Frames`).
 - A relation between the worlds of two signatures (linking is instantiation), and an example that
-  moves the code of a handle (`Code.inv`, `Moves.const`) or uses `Claims.rel_withdraw`,
-  `Claims.rel_deposit`, `Claims.Generated.negative`, `Formula.Theory.negative`,
+  moves the code of a handle (`Code.inv`, `Moves.const`) or uses `Claims.replaces_known_plain`,
+  `Claims.replaces_plain_known`, `Claims.Generated.negative`, `Formula.Theory.negative`,
   `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`,
   `Claims.tknown_cofix`, `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the
   open allocation of an invariant (`inv_alloc_open`, `invAt_alloc_open`).

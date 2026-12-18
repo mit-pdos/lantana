@@ -704,11 +704,11 @@ use the weakest preconditions it is given (`CallSpec.Frames.of_const`).
 
 Not done:
 
-- No example uses `Claims.Generated.negative`, `Claims.rel_withdraw`, `Claims.rel_deposit`,
-  `Formula.Theory.negative`, `Formula.Theory.Generated.negative`, `Theory.known_inject_cofix_map`,
-  `Theory.known_inject_cofix`, `Claims.tknown_cofix`, `invAt_alloc_dep`,
-  `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an invariant
-  (`inv_alloc_open`, `invAt_alloc_open`).
+- No example uses `Claims.Generated.negative`, `Claims.replaces_known_plain`,
+  `Claims.replaces_plain_known`, `Formula.Theory.negative`, `Formula.Theory.Generated.negative`,
+  `Theory.known_inject_cofix_map`, `Theory.known_inject_cofix`, `Claims.tknown_cofix`,
+  `invAt_alloc_dep`, `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an
+  invariant (`inv_alloc_open`, `invAt_alloc_open`).
 - Nothing finds `Moves` by instance search.
 - Total correctness against a call specification: the total weakest precondition has none, and
   `docs/total-correctness-calls.md` gives a design whose statements are proved.
