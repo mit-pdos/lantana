@@ -32,7 +32,7 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 | Part | Files | Lines |
 |---|---|---|
 | the core | 82 | 13794 |
-| the examples | 76 | 10206 |
+| the examples | 76 | 10182 |
 | marked ★ | 29 | 5879 |
 
 ## How to check
@@ -418,7 +418,7 @@ call specification, and the ways to link parts verified apart.
 | `UnguardedImport.lean` | 94 | A limit: without the guard, importing a weakest precondition whose first step may run the licence makes every claim about the calls of a callback known. Adequacy refutes this at a stuck call (`Knowledge.UnguardedImport.not_unguarded`). |
 | `LinkingLimit.lean` | 118 | A limit: for two claims the licence of what is known is closed but not included in the runs of the known claims at the top knowledge (`Knowledge.LinkingLimit.not_licence_le`). Including a licence above asks more than closing it. |
 
-### `Examples/ProgramLogic/QueueLibrary/` (4 files, 515 lines)
+### `Examples/ProgramLogic/QueueLibrary/` (4 files, 491 lines)
 
 *common*: `Programs.lean`. *ranks*: the other three. The task queue of
 `Examples/ProgramLogic/Modules/` as a library: its programs, a spin lock, the queue on the lock,
@@ -427,9 +427,9 @@ and the queue whose tasks own the handle of their queue.
 | File | Lines | What it is for |
 |---|---|---|
 | `Programs.lean` | 72 | The HeapLang programs of the task queue, a spin lock and a list in a cell with a forked worker (`QueueLibrary.Programs.take`). The next files verify them once, at any ranks and any base with a heap. |
-| `Lock.lean` | 140 | A spin lock opened by an accessor, with acquisition and release proved once per accessor against every call specification (`QueueLibrary.Lock.gwp_acquire`). An invariant at a label read as the lock body is an accessor, at any family of labels. |
-| `LockedQueue.lean` | 152 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
-| `TaskQueue.lean` | 151 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
+| `Lock.lean` | 138 | A spin lock opened by an accessor, with acquisition and release proved once per accessor against every call specification (`QueueLibrary.Lock.gwp_acquire`). An invariant at a label read as the lock body is an accessor, at any family of labels. |
+| `LockedQueue.lean` | 136 | The queue on a lock, for any element predicate: putting and taking are proved once from an accessor of the lock whose resource is the content of the queue (`QueueLibrary.LockedQueue.gwp_take`). The programs never look at an element. |
+| `TaskQueue.lean` | 145 | The task queue at a decoder and a task predicate: its handle is an invariant at a label read as the lock over the tasks, so a task may own its queue's handle. If every task runs, the worker runs for ever (`QueueLibrary.TaskQueue.Layout.worker_spec`). |
 
 ### `Examples/ProgramLogic/Formula/` (18 files, 2649 lines)
 

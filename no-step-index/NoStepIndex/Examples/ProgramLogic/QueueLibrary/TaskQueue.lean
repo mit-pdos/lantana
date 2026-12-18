@@ -56,14 +56,10 @@ theorem putAt (hNS : nspace r N ⊆ S) {f a : Val} :
       gwp S d J X Y S hl(v(&put) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
   iapply LockedQueue.gwp_put (Lock.Access.of_invAt h.read hNS) hNS
-  isplitl []
-  · iexact Hq
-  isplitr [HΦ]
-  · iexists f, a
-    isplitr
-    · ipureintro; rfl
-    · iexact Ht
-  · iexact HΦ
+  iframe Hq HΦ
+  iexists f, a
+  iframe Ht
+  ipureintro; rfl
 
 /-- Running a task, against a call specification at which every task runs: the lock is released
 before the task runs. -/
@@ -75,8 +71,7 @@ theorem runAt (hNS : nspace r N ⊆ S)
   hl_rec
   hl_bind
   iapply LockedQueue.gwp_take (Lock.Access.of_invAt h.read hNS) hNS
-  isplitl []
-  · iexact Hq
+  iframe Hq
   iintro %v (%hv | ⟨%t, %hv, ⟨%f, %a, %ht, Hwp⟩⟩)
   · subst hv
     hl_pures
@@ -106,8 +101,7 @@ theorem worker_spec (hNS : nspace r N ⊆ S)
   hl_pure_step
   iapply pwp_pure_reshape_coind trivial
   hl_norm
-  iapply hg ()
-  iexact Hq
+  iapply hg () $$ Hq
 
 end Layout
 
