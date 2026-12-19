@@ -5,12 +5,9 @@ public import NoStepIndex.Model.Logic.Pred
 
 /-! # `Pred M` is a separation logic
 
-The `BI` instance of `Pred M`, Iris-Lean's `instBIUPred` without the index, with `BIAffine` for
-affine algebras and `BIUpdate`, and the soundness of the logic. The OFE is discrete, so every
-non-expansiveness law is a congruence, and the later modality is `True`, so its laws are trivial.
-
-## Main statements
-`Pred.instBI`, `Pred.instBIUpdate`, `Pred.bupd_soundness`, `Pred.consistency` -/
+The `BI` and `BIUpdate` instances of `Pred M`, Iris-Lean's `instBIUPred` without the index, and
+its soundness (`Pred.consistency`). The OFE is discrete, so every non-expansiveness law is a
+congruence, and the laws of the later modality, `True`, are trivial. -/
 
 @[expose] public section
 

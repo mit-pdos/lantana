@@ -17,10 +17,7 @@ higher-order ghost state. By well-founded recursion on the rank `r`,
 The argument of `GF` is only a type: no functor or positivity law on `GF` is needed. The base
 holds what no stored proposition mentions, first-order ghost state and the physical state such as
 the heap; it lies below every rank, so owning it fits at every rank. `proj r`, `sect r` and
-`glue r` move between a world and the world below `r`. See `docs/two-foundations.md` §2.
-
-## Main statements
-`Carrier`, `WorldBelow`, `World`, `proj`, `sect`, `glue`, `World.point` -/
+`glue r` move between a world and the world below `r`. See `docs/two-foundations.md` §2. -/
 
 @[expose] public noncomputable section
 

@@ -2,12 +2,9 @@ module
 
 /-! # Rank orders
 
-The index of the tower, `Rank`, on the order classes of core Lean, so that core's order lemmas
-apply and an instance keeps its own order. The model is stated at every rank order; the program
-logic at the ordinals.
-
-## Main statements
-`Rank`, `Rank.lt_succ_iff`, `Rank.max_succ_succ` -/
+The index of the tower, on the order classes of core Lean so that core's order lemmas apply and an
+instance keeps its own order. The model is stated at every rank order, the program logic at the
+ordinals. -/
 
 @[expose] public section
 

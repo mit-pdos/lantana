@@ -7,10 +7,7 @@ public import Iris.ProofMode.Classes
 
 A minimal class of complete lattices, as there is no Mathlib here, with its instances (`Prop`,
 functions pointwise, a separation logic by entailment) and Knaster–Tarski, also in the form that a
-fixed point lies in every set closed under the meets, or joins, that the operator preserves.
-
-## Main statements
-`lfp_unfold`, `gfp_unfold`, `gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`, `image_le_iff` -/
+fixed point lies in every set closed under the meets, or joins, that the operator preserves. -/
 
 @[expose] public section
 

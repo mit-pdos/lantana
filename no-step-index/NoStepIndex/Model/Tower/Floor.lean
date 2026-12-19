@@ -5,10 +5,8 @@ public import NoStepIndex.Model.Tower.Fits
 /-! # The floor of a proposition at a rank
 
 `floor r P` is the greatest proposition below `P` that fits at `r`, and the identity exactly on
-what fits at `r`: it characterises fitting. See `docs/two-foundations.md` §2, "The floor".
-
-## Main statements
-`floor_intro`, `floor_elim`, `fits_iff_floor_eq` -/
+what fits at `r`: it characterises fitting (`fits_iff_floor_eq`). See `docs/two-foundations.md`
+§2, "The floor". -/
 
 @[expose] public section
 

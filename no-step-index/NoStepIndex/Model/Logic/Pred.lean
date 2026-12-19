@@ -4,14 +4,10 @@ public import Iris.BI
 
 /-! # Upward-closed predicates without step-indices
 
-`Pred M`, Iris-Lean's uniform predicates `UPred M` without the index: upward-closed predicates on
-a unital ordered resource algebra that hold only at valid elements, so that statements in the model
-carry no proofs of validity. Later files reason through one characterization per connective. The
-later modality is `True`: with `▷ P := P` the law `later_false_impl_sExists` of the `BI` interface
-would be false.
-
-## Main statements
-`Pred.sep_holds`, `Pred.wand_holds`, `Pred.bupd_holds` -/
+`Pred M`, Iris-Lean's uniform predicates `UPred M` without the index: predicates on a unital
+ordered resource algebra, true only at valid elements so that statements carry no proofs of
+validity. The later modality is `True`: with `▷ P := P` the law `later_false_impl_sExists` of the
+`BI` interface would be false. -/
 
 @[expose] public section
 

@@ -7,16 +7,14 @@ public import NoStepIndex.Model.Logic.BI
 
 /-! # Ownership, components and updates
 
-Ownership through a component and under a name (`docs/two-foundations.md` §2, "Ownership").
-`ownOf c a` owns the image of `a` under the component `c`, with laws proved once for every
+`ownOf c a` owns the image of `a` under a component `c`, with laws proved once for every
 component. A singleton of a finite map of names is not a component (the unit is none), so
-`ownNamed c γ a` has laws of its own, Iris-Lean's laws of `iOwn`, and the proof mode splits and
-combines it as Iris-Lean's `iOwn`. Updates are stated for the validity without an index
-(`UpdateV`), which every frame-preserving update of Iris-Lean is.
+ownership under a name, `ownNamed c γ a`, has laws of its own, Iris-Lean's laws of `iOwn`. Updates
+are stated for the validity without an index (`UpdateV`). See `docs/two-foundations.md` §2,
+"Ownership".
 
 ## Main statements
-`bupd_ownM_updateV`, `ownOf_updateV`, `ownNamed_alloc_strong`, `ownNamed_update`,
-`ownNamed_valid_op` -/
+`ownOf_updateV`, `ownNamed_alloc_strong`, `ownNamed_update`, `ownNamed_valid_op` -/
 
 @[expose] public section
 

@@ -11,10 +11,7 @@ public import Iris.Std.Positives
 
 Facts about Iris-Lean's types that Iris-Lean does not have, stated in the namespaces of the types:
 mainly the validity and the updates of a singleton of the finite maps of ghost names, and the
-resource algebra of the natural numbers with addition.
-
-## Main statements
-`GenMap.singleton_update`, `GenMap.singleton_valid_iff`, `Pos.ofNat_toNat_sub_one` -/
+resource algebra of the natural numbers with addition. -/
 
 @[expose] public noncomputable section
 
