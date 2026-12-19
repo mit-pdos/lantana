@@ -6,15 +6,13 @@ public import NoStepIndex.Model.Ghost.Base
 
 /-! # Soundness of masked updates
 
-The model half of adequacy. A basic update of a pure fact proves the fact in every logic of
-predicates (`Pred.bupd_pure`), so a pure fact proved under a masked update under a bound `β` from
-the full mask `⊤` is true, from a premise `Initial β P`: `P` holds in some world together
-with every cell under `β` unregistered and the enabled tokens of every name
-(`fupd_soundness_of_holds`). The decoder is chosen after a basic update, so that it may read the
-ghost names allocated there. The ownership of a valid base is such a premise under every bound
-(`initial_ownBase`), so a masked update from it proves its pure facts (`fupd_soundness`). The
-adequacy of the program logic is built on `fupd_soundness_of_holds`
-(`ProgramLogic/WeakestPre/Adequacy.lean`). -/
+The model half of adequacy: a pure fact proved under a masked update from the full mask is true,
+from a premise that holds in some world with every cell under the bound unregistered and every
+name enabled (`Initial`). The decoder is chosen after a basic update, so that it may read the ghost
+names allocated there; the ownership of a valid base is such a premise.
+
+## Main statements
+`fupd_soundness_of_holds`, `fupd_soundness`, `initial_ownBase` -/
 
 @[expose] public noncomputable section
 
@@ -23,7 +21,6 @@ open Iris Iris.BI ORA Pred Iris.Std.LawfulSet
 
 universe u v
 
-/-- A basic update of a pure fact proves the fact, in every logic of predicates. -/
 theorem Pred.bupd_pure {M : Type _} [UORA M] (φ : Prop) : (iprop(|==> ⌜φ⌝) : Pred M) ⊢ ⌜φ⌝ :=
   fun _ hx => by
     obtain ⟨hv, hf⟩ := Pred.bupd_holds.mp hx
@@ -95,7 +92,6 @@ private theorem initW_valid {b : B} (hb : ✓ b) :
   · rw [ite_eq_right hr, DiscreteFun.unit_apply, unit_right_id]
     exact valid_op_left hp
 
-/-- The ownership of a valid base is initial under every bound. -/
 theorem initial_ownBase {b : B} (hb : ✓ b) : Initial β (ownBase b : IProp I B GF) :=
   ⟨initW b β,
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
@@ -104,8 +100,6 @@ theorem fupd_soundness_mask {E : NSet Name} {b : B} (hb : ✓ b) {φ : Prop}
     (h : ownBase b ⊢ fupd β d ⊤ E iprop(⌜φ⌝)) : φ :=
   fupd_soundness_of_holds (initial_ownBase hb) (bupd_exists_intro_trans d h)
 
-/-- Adequacy of masked updates: a pure fact proved under a masked update under a bound from the
-full mask, from the ownership of a valid base, is true. -/
 theorem fupd_soundness {b : B} (hb : ✓ b) {φ : Prop}
     (h : ownBase b ⊢ fupd β d ⊤ ⊤ iprop(⌜φ⌝)) : φ :=
   fupd_soundness_mask hb h

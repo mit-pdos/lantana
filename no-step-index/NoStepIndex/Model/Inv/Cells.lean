@@ -10,16 +10,10 @@ public import NoStepIndex.Model.Inv.Bound
 
 /-! # The resource algebra of the cells
 
-`Cell K`, the resource of one cell for any type `K` of labels: a one-shot label (pending, then a
-label agreed for ever) and two exclusive tokens, a disabled one and an enabled one. `Cells K`, a
-cell for every name: the ghost state of invariants at one rank (`RegF`, `Model/Inv/WSat.lean`).
-The tower keeps the label and the disabled token of the cell `(r, i)` at the name `i` of the
-cells of rank `r`, and the enabled token of the name `i` at the name `i` of the cells of the rank
-zero. `Cells.en E`, the enabled tokens of the names in `E`, and `Cells.pend S A`, the
-unregistered cells of the names of `S` outside `A`, are what the masks and world satisfaction
-own. The algebras are built from library algebras, so they are discrete unital resource algebras
-by instance search; the laws here are all that the atoms of invariants need of them. They are
-facts about the algebra alone, for any type of labels. -/
+The ghost state of invariants at one rank, for any type of labels: a cell for every name, each a
+one-shot label and a disabled and an enabled token. The tower keeps the label and the disabled
+token of the cell `(r, i)` at the rank `r`, and the enabled token of the name `i` at the rank zero.
+The laws here are those that the atoms of invariants need of the algebra. -/
 
 @[expose] public noncomputable section
 

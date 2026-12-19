@@ -5,14 +5,13 @@ public import NoStepIndex.Model.Inv.Soundness
 
 /-! # What fits at no rank
 
-Two limits of storage. The handle of an invariant at a label of rank `r` does not fit at `r`
-(`not_fits_invAt`): it holds at the point world of its tag and not at the unit world, so the proof
-of a proposition stored at `r` cannot assume the handle of the invariant that stores it. And a
-masked update under the top, to `False`, fits at no rank (`not_fits_fupd_top`): it holds vacuously
-at the point world of an unregistered cell of every rank, and not at the unit world
-(`fupd_soundness_mask`), so what is stored is stated under a rank, where it fits
-(`fits_fupd`, `Model/Inv/Fits.lean`). The facts about the tag at a point world that these use are
-also those of the witnesses of `Limits/Model/`. -/
+Two limits of storage. The handle of an invariant at a label of rank `r` does not fit at `r`, so
+the proof of a proposition stored at `r` cannot assume the handle of the invariant that stores it.
+A masked update under the top, to `False`, fits at no rank, so what is stored is stated under a
+rank.
+
+## Main statements
+`not_fits_invAt`, `not_fits_fupd_top` -/
 
 @[expose] public noncomputable section
 
@@ -70,8 +69,6 @@ variable {N : NSet Name} {r : I} {x : LabelAt B GF U r}
 theorem invAt_holds_cell {i : Name} (hi : i ∈ N) : (invAt N r x).holds (World.tagPoint r i x) :=
   invAt_of_tagAt hi _ tagAt_holds_point
 
-/-- The handle of an invariant at a label of rank `r` does not fit at `r`: it holds at the point
-world of its tag and not at the unit world. -/
 theorem not_fits_invAt (hN : ∃ i, i ∈ N) : ¬Fits r (invAt N r x) := by
   obtain ⟨i, hi⟩ := hN
   refine not_fits_of_point (invAt_holds_cell hi) fun hu => ?_
@@ -87,8 +84,6 @@ section Top
 
 variable {d : Label I B GF U → IProp I B GF} {E₁ E₂ : NSet Name}
 
-/-- The unregistered cell `(r, i)`, owned alone, refutes world satisfaction over a set of cells
-that has that cell: the cell is unregistered there too, or registered, with a tag. -/
 private theorem fresh_wsat {S : NSet (IName I)} {r : I} {i : Name} (hk : (r, i) ∈ S) :
     ownIn (F := Over U RegF) r (Cells.single i (Cell.fresh : Cell (LabelAt B GF U r))) ∗
       wsat S d ⊢ (False : IProp I B GF) := by
@@ -112,9 +107,8 @@ private theorem fresh_wsat {S : NSet (IName I)} {r : I} {i : Name} (hk : (r, i) 
     simp only [discreteFunSingleton_self] at hv'
     exact (Cell.not_valid_fresh_op_fresh hv').elim
 
-/-- A masked update to `False` under a bound that contains a rank `r ≥ b` does not fit at `b`:
-it holds vacuously at the point world of an unregistered cell of rank `r`, and not at the unit
-world (`fupd_soundness_mask`). -/
+/-- It holds vacuously at the point world of an unregistered cell of rank `r`, and not at the unit
+world. -/
 theorem not_fits_fupd_of_rankIn {β : Bound I} {b r : I} [RankIn r β] (hb : b ≤ r) :
     ¬Fits b (fupd β d E₁ E₂ iprop(⌜False⌝)) := by
   refine fun h => not_fits_of_point
@@ -134,8 +128,6 @@ theorem not_fits_fupd_of_rankIn {β : Bound I} {b r : I} [RankIn r β] (hb : b �
     exact fupd_soundness_mask (b := (unit : B)) unit_valid
       ((Affine.affine (P := ownBase (unit : B))).trans h₁)
 
-/-- **The limit.** A masked update under the top, to `False`, from any mask to any mask, at any
-decoder, fits at no rank: what is stored is stated under a rank. -/
 theorem not_fits_fupd_top (b : I) : ¬Fits b (fupd ⊤ d E₁ E₂ iprop(⌜False⌝)) :=
   not_fits_fupd_of_rankIn (r := b) (Std.le_refl b)
 
