@@ -117,28 +117,19 @@ theorem tick_known (Lo Li : Lock S) (γo : Lo.name) (lko lki : Val) (c d : Loc) 
   refine Sig.known_cofix_pure_step fun G _ hself => ?_
   iintro #Hlko
   wp_apply Lo.acquire_spec $$ Hlko with ⟨Hγo, %f, Hc, -, %γi, #Hlki⟩
-  wp_pures
-  wp_apply Li.acquire_spec $$ Hlki with ⟨Hγi, %n, Hd, %hn⟩
-  wp_pures
+  wp_smart_apply Li.acquire_spec $$ Hlki with ⟨Hγi, %n, Hd, %hn⟩
   wp_load
-  wp_pures
   wp_store
-  wp_smart_apply Li.release_spec γi lki (counterCode d) $$ [Hγi Hd] with -
-  · iframe Hlki Hγi
-    iexists 1 + n
+  wp_smart_apply Li.release_spec $$ [$Hlki $Hγi Hd] with -
+  · iexists 1 + n
     iframe Hd
     ipureintro; omega
-  wp_pures
   wp_store
-  wp_smart_apply Lo.release_spec γo lko (cellCode Li lki c d) $$ [Hγo Hc] with -
-  · iframe Hlko Hγo
-    iexists tick Lo Li lko lki c d
-    iframe Hc
-    isplitr
-    · imodintro
-      iapply hself $$ Hlko
-    · iexists γi
-      iexact Hlki
+  wp_smart_apply Lo.release_spec $$ [$Hlko $Hγo Hc] with -
+  · iexists tick Lo Li lko lki c d
+    iframe Hc Hlki
+    imodintro
+    iapply hself $$ Hlko
   itrivial
 
 /-- A caller runs the callback it reads, at every knowledge: the outer lock gives its claim. -/
@@ -147,18 +138,13 @@ theorem call_spec (Lo Li : Lock S) {G : S.Know} (γo : Lo.name) (lko lki : Val) 
     {{ v, RET v; True }} := by
   wp_start
   iintro %Φ #Hlko HΦ
-  unfold call
-  wp_pures
-  wp_apply Lo.acquire_spec $$ Hlko with ⟨Hγo, %f, Hc, #Hf, #Hlki⟩
+  wp_rec
+  wp_smart_apply Lo.acquire_spec $$ Hlko with ⟨Hγo, %f, Hc, #Hf, #Hlki⟩
   wp_load
-  wp_smart_apply Lo.release_spec γo lko (cellCode Li lki c d) $$ [Hγo Hc Hlki] with -
-  · iframe Hlko Hγo
-    iexists f
+  wp_smart_apply Lo.release_spec $$ [$Hlko $Hγo Hc] with -
+  · iexists f
     iframe Hc Hf Hlki
-  wp_pures
-  wp_apply Sig.known_wp $$ Hf with %_ -
-  iapply HΦ
-  itrivial
+  wp_smart_apply Sig.known_wp $$ Hf HΦ
 
 /-- The program returns a natural number, at every generated knowledge: `skip`, then `tick`, is
 known to run when it is stored. -/
@@ -175,39 +161,25 @@ theorem ticks_spec (Lo Li : Lock S) {G : S.Know} [S.Generated G] :
   wp_alloc c with Hc
   wp_smart_apply Lo.newlock_spec (cellCode Li lki c d) $$ [Hc] with %lko %γo #Hlko
   · iexists skip
-    iframe Hc
-    isplitr
-    · imodintro
-      iapply skip_known
-    · iexists γi
-      iexact Hlki
-  wp_pures
-  wp_apply Lo.acquire_spec $$ Hlko with ⟨Hγo, %f, Hc, -⟩
-  wp_pures
+    iframe Hc Hlki
+    imodintro
+    iapply skip_known
+  wp_smart_apply Lo.acquire_spec $$ Hlko with ⟨Hγo, %f, Hc, -⟩
   wp_store
-  ihave #Htick := tick_known Lo Li γo lko lki c d $$ Hlko
-  wp_smart_apply Lo.release_spec γo lko (cellCode Li lki c d) $$ [Hγo Hc] with -
-  · iframe Hlko Hγo
-    iexists tick Lo Li lko lki c d
-    iframe Hc
-    isplitr
-    · imodintro
-      iexact Htick
-    · iexists γi
-      iexact Hlki
+  wp_smart_apply Lo.release_spec $$ [$Hlko $Hγo Hc] with -
+  · iexists tick Lo Li lko lki c d
+    iframe Hc Hlki
+    imodintro
+    iapply tick_known $$ Hlko
   wp_pures
   wp_fork
-  · wp_apply call_spec Lo Li γo lko lki c d $$ Hlko with %_ -
+  · wp_apply call_spec $$ Hlko with %_ -
     itrivial
-  wp_pures
-  wp_apply call_spec Lo Li γo lko lki c d $$ Hlko with %_ -
-  wp_pures
-  wp_apply Li.acquire_spec $$ Hlki with ⟨Hγi, %n, Hd, %hn⟩
-  wp_pures
+  wp_smart_apply call_spec $$ Hlko with %_ -
+  wp_smart_apply Li.acquire_spec $$ Hlki with ⟨Hγi, %n, Hd, %hn⟩
   wp_load
-  wp_smart_apply Li.release_spec γi lki (counterCode d) $$ [Hγi Hd] with -
-  · iframe Hlki Hγi
-    iexists n
+  wp_smart_apply Li.release_spec $$ [$Hlki $Hγi Hd] with -
+  · iexists n
     iframe Hd %hn
   wp_pures
   iapply HΦ
