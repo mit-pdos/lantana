@@ -5,13 +5,9 @@ public import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # The calls alone
 
-The ask signature whose one slot holds the calls (`callsOnly`) and the theory of their validity
-alone (`callsTheory`), with its installation and preservation of fitting found by instance search.
-In such a theory the local call claims carry a family of claims of
-`ProgramLogic/Knowledge/Claims.lean` (`callsView`) whose decoder, preconditions and postconditions
-are read at the extension of its knowledge (`extendLocal`, `Model/Formula/Single.lean`); what it
-knows is the restriction of what the theory knows (`callsView_known`), so a library written over a
-family of claims runs on the calls alone. See `docs/two-foundations.md` §5. -/
+The theory of the validity of the calls alone (`callsTheory`). In it the local call claims carry a
+family of claims (`callsView`) that knows what the theory knows (`callsView_known`), so a library
+written over a family of claims runs on the calls alone. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -33,12 +29,11 @@ variable {Expr Val : Type} {S : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
   (L : Level S (callsOnly Expr Val) B GF r) (J : CallSpec B GF Expr Val)
 
-/-- The theory whose one validity is that of the calls against `J`: the theory of the family of
-that validity, which preserves fitting by the instances of the sums when `J` does. -/
+/-- The theory whose one validity is that of the calls against `J`; it preserves fitting by the
+instances of the sums when `J` does. -/
 abbrev callsTheory : Theory L :=
   (Validities.single (callsValidity L J)).theory
 
-/-- The calls are installed in the theory of the calls alone. -/
 instance callsTheory_calls : Calls (callsTheory L J) J :=
   ⟨inferInstance⟩
 
@@ -53,8 +48,7 @@ variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type
 variable (L : Level S A B GF r) [FragmentIn (calls Expr Val) A] [Subsingleton A.Slot]
 
 /-- The call claims of an ask signature that holds the calls alone, as a family of claims over the
-local call claims: the decoder, the preconditions and the postconditions at the extension of its
-knowledge, the masks and the expressions of `callsClaims`. Reducible, as `callsClaims`. -/
+local call claims, read at the extension of its knowledge. Reducible, as `callsClaims`. -/
 abbrev callsView : Claims B GF (Form S A) Expr Val (L.Local (calls Expr Val)) where
   dec H := L.dec (extendLocal H)
   mask a := callMask a
@@ -65,7 +59,6 @@ abbrev callsView : Claims B GF (Form S A) Expr Val (L.Local (calls Expr Val)) wh
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG B GF State Val]
   [InvIn GF (Form S A)]
 
-/-- The validity of the view is the validity of the calls on the local claims. -/
 theorem callsView_valid (J : CallSpec B GF Expr Val) :
     (callsView L).valid L.bound J = (callsValidity L J).onLocal :=
   funext fun H => funext fun a =>
@@ -73,7 +66,6 @@ theorem callsView_valid (J : CallSpec B GF Expr Val) :
       (restrictLocal_extendLocal H).symm
 
 variable {L} in
-/-- What the view knows is the restriction of what a theory with the calls installed knows. -/
 theorem callsView_known (T : Theory L) {J : CallSpec B GF Expr Val} [Calls T J] :
     (callsView L).known L.bound J = restrictLocal T.known := by
   rw [T.restrictLocal_known (callsValidity L J)]
