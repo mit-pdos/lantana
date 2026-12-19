@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Examples.Sig.Par
-public import NoStepIndex.Examples.Sig.Mailbox
+public import NoStepIndex.Examples.RecursiveMailbox
 public import NoStepIndex.Examples.Sig.Total
 public import NoStepIndex.Examples.Sig.Saved
 public import NoStepIndex.Examples.Sig.Callback
@@ -21,12 +21,13 @@ spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp
 words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types of its level
 (`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not determined,
 of a triple in a proposition that names no knowledge, and of a proposition given to a rule that
-takes a code; the statements of the libraries, of the tests of `Examples/Sig/` and of the rules of
-known claims; the goals after Iris-Lean's tactics and those of HeapLang (`HeapLang/Tactics.lean`),
-`iinv` at a code variable and at a concrete code built from abbreviations, which gives what the code
-means, the refusal of a known claim in the plain weakest precondition that an invariant opened
-around an atomic expression leaves, and a triple in a proposition in the context. Each output is
-pinned by `#guard_msgs`.
+takes a code; the statements of the libraries, of the tests of `Examples/Sig/`, of the case study
+of a user's node (`Examples/RecursiveMailbox.lean`), of the rules of known claims and of the
+adequacy of a triple; the goals after Iris-Lean's tactics and those of HeapLang
+(`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
+abbreviations, which gives what the code means, the refusal of a known claim in the plain weakest
+precondition that an invariant opened around an atomic expression leaves, and a triple in a
+proposition in the context. Each output is pinned by `#guard_msgs`.
 
 ## Main statements
 None: the file is a test. -/
@@ -579,15 +580,16 @@ info: @StoredCaller.known_callClaim_of_answer : ∀ {S : Sig} (f : Val),
 #guard_msgs (whitespace := lax) in
 #check @StoredCaller.known_callClaim_of_answer
 /--
-info: @Mailbox.take_spec : ∀ {S : Sig} [inst : FragmentIn Mailbox.mailboxes S.nodes]
-  [inst_1 : Mailbox.Mailboxes S.level]
-  {q : Val},
-  {{ Mailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
-    {{ v, RET v; ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
-      Mailbox.isMailbox m }}
+info: @RecursiveMailbox.take_spec : ∀ {S : Sig}
+  [inst : FragmentIn RecursiveMailbox.mailboxes S.nodes]
+  [AlgebraIn S.level RecursiveMailbox.mailboxAlgebra] (q : Val),
+  {{ RecursiveMailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
+    {{ v, RET v;
+      ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
+        RecursiveMailbox.isMailbox m }}
 -/
 #guard_msgs (whitespace := lax) in
-#check @Mailbox.take_spec
+#check @RecursiveMailbox.take_spec
 /--
 info: @Total.countdown_spec : ∀ {S : Sig} {E : NSet Name} (n : Nat) (l : Loc),
   [{ l ↦ hl_val(#↑n) }] hl(v(&Total.countdown) #l) @ E
@@ -769,8 +771,8 @@ info: @Sig.known_intro_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : 
 /--
 info: @Sig.known_cofix_pure_step_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : S.Code}
   {q : Val → S.Code}
-  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P]
-    [hq : ∀ (v : Val), Code.Means (q v) (Q v)]
+  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [Code.Means p P]
+    [∀ (v : Val), Code.Means (q v) (Q v)]
   {R : S.iProp} {e' : Exp},
   (∀ (G : S.Know) [S.Generated G], (R ⊢ known[G]({{ p }} e @ E {{ q }})) → R ⊢ P G -∗ WP e' @ G ; E
     {{ v, Q v G }}) →
@@ -782,13 +784,45 @@ info: @Sig.known_cofix_pure_step_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp
 /--
 info: @Sig.known_cofix_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : Val → S.Code}
   {P : Val → S.Know → S.iProp}
-  [h : ∀ (v : Val), Code.Means (p v) (P v)] {R : S.iProp} {e' : Exp},
+  [∀ (v : Val), Code.Means (p v) (P v)] {R : S.iProp} {e' : Exp},
   (∀ (G : S.Know) [S.Generated G], (R ⊢ known[G](WP e @ E {{ p }})) → R ⊢ WP e' @ G ; E
     {{ v, P v G }}) →
     autoParam (PurePrimStep e e') Sig.known_cofix_pure_step._auto_1 → R ⊢ known(WP e @ E {{ p }})
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.known_cofix_pure_step
+/--
+info: @Sig.known_cofix_map_pure_step_triple : ∀ {S : Sig} {α : Type u_1} {E : α → NSet Name}
+  {e e' : α → Exp} {p : α → S.Code}
+  {q : α → Val → S.Code} {P : α → S.Know → S.iProp} {Q : α → Val → S.Know → S.iProp}
+  [hp : ∀ (i : α), Code.Means (p i) (P i)] [hq : ∀ (i : α) (v : Val), Code.Means (q i v) (Q i v)]
+  {R : α → S.iProp},
+  (∀ (G : S.Know) [S.Generated G],
+      (∀ (j : α), R j ⊢ known[G]({{ p j }} (e j) @ (E j) {{ q j }})) →
+        ∀ (i : α), R i ⊢ P i G -∗ WP (e' i) @ G ; (E i) {{ v, Q i v G }}) →
+    (∀ (i : α), PurePrimStep (e i) (e' i)) → ∀ (i : α), R i ⊢
+      known({{ p i }} (e i) @ (E i) {{ q i }})
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.known_cofix_map_pure_step_triple
+/--
+info: @Sig.known_cofix_map_pure_step : ∀ {S : Sig} {α : Type u_1} {E : α → NSet Name}
+  {e e' : α → Exp} {p : α → Val → S.Code}
+  {P : α → Val → S.Know → S.iProp} [h : ∀ (i : α) (v : Val), Code.Means (p i v) (P i v)]
+  {R : α → S.iProp},
+  (∀ (G : S.Know) [S.Generated G],
+      (∀ (j : α), R j ⊢ known[G](WP (e j) @ (E j) {{ p j }})) →
+        ∀ (i : α), R i ⊢ WP (e' i) @ G ; (E i) {{ v, P i v G }}) →
+    (∀ (i : α), PurePrimStep (e i) (e' i)) → ∀ (i : α), R i ⊢ known(WP (e i) @ (E i) {{ p i }})
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.known_cofix_map_pure_step
+/--
+info: @Sig.triple_adequacy : ∀ {S : Sig} {e : Exp} {φ : Val → Prop},
+  {{ emp }} e @ S.known ; ⊤ {{ v, RET v; ⌜φ v⌝ }} → ∀ (σ : State), Adequate e σ φ
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.triple_adequacy
 /--
 info: @Sig.known_consequence_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : S.Code}
   {q : Val → S.Code}

@@ -117,7 +117,6 @@ public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
 public import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 public import NoStepIndex.Examples.Sig.Par
 public import NoStepIndex.Examples.Sig.Lock
-public import NoStepIndex.Examples.Sig.Mailbox
 public import NoStepIndex.Examples.Sig.Var
 public import NoStepIndex.Examples.Sig.Extended
 public import NoStepIndex.Examples.Sig.Total
@@ -130,6 +129,7 @@ public import NoStepIndex.Examples.Sig.Iterate
 public import NoStepIndex.Examples.Sig.Adequacy
 public import NoStepIndex.Examples.Sig.Printing
 public import NoStepIndex.Examples.Sig.Codes
+public import NoStepIndex.Examples.Sig.ClaimFamily
 public import NoStepIndex.Examples.LockClient
 public import NoStepIndex.Examples.LandinsKnot
 public import NoStepIndex.Examples.TwoLocks
@@ -143,6 +143,7 @@ public import NoStepIndex.Examples.EvenOdd
 public import NoStepIndex.Examples.Reentrant
 public import NoStepIndex.Examples.StoredCallback
 public import NoStepIndex.Examples.StoredTask
+public import NoStepIndex.Examples.RecursiveMailbox
 
 /-! # NoStepIndex
 

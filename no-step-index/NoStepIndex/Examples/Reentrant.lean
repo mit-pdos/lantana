@@ -1,6 +1,8 @@
 module
 
-public import NoStepIndex.Examples.EvenOdd
+public import NoStepIndex.HeapLang.Sig.Triple
+public import NoStepIndex.HeapLang.Sig.Standard
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # A re-entrant callback
 
@@ -14,7 +16,8 @@ Iris proves the specification of `step` at every integer by Löb induction, `iL�
 hypothesis under a later at every integer, which the β-step of `step` strips before
 `count_spec` takes it as the triple of the callback. Here the claims of `step` at every integer
 are introduced together, by its β-step, at a knowledge `G` that holds each of them
-(`known_cofix_map_pure_step` of `Examples/EvenOdd.lean`); the claims `G` holds give the triple of
+(`Sig.known_cofix_map_pure_step`, the rule of a family of claims); the claims `G` holds give the
+triple of
 the callback at `G` (`Sig.known_wp`), and `step_known` is that family of claims. The coinduction
 hypothesis of `wp_cofix` would not serve: it is a weakest precondition against the hypotheses of
 the coinduction, not the triple at `G` that `count_spec` takes.
@@ -31,7 +34,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open scoped Sig
-open Examples.EvenOdd (known_cofix_map_pure_step)
 
 /-- `0` at `0`, else one more than what the callback `f` returns at `n - 1`. -/
 def count : Val := hl_val(λ f n, if n = #0 then #0 else f (n - #1) + #1)
@@ -65,11 +67,10 @@ theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
 
 /-- The claims of `step` at every integer are known together, by its β-step into `count`: the
 claims at a knowledge `G` that holds them give the triple of the callback at `G`. -/
-theorem step_known (n : Int) :
-    ⊢ known(WP hl(v(&step) #n) {{ v, ⌜v = hl_val(#n)⌝ }}) := by
-  refine known_cofix_map_pure_step (α := Int) (E := fun _ => ⊤) (e := fun n => hl(v(&step) #n))
-    (e' := fun n => hl(v(&count) v(&step) #n)) (p := fun n v => code(⌜v = hl_val(#n)⌝))
-    (fun G _ hself n => ?_) (fun n => by pure_step) n
+theorem step_known :
+    ∀ n : Int, ⊢ known(WP hl(v(&step) #n) {{ v, ⌜v = hl_val(#n)⌝ }}) := by
+  refine Sig.known_cofix_map_pure_step (e' := fun n : Int => hl(v(&count) v(&step) #n))
+    (fun G _ hself n => ?_) (fun n => by pure_step)
   iintro -
   wp_apply count_spec step n $$ [] with %v %hv
   · iintro !> %m !> %Φ - HΦ

@@ -16,14 +16,13 @@ what `le` holds at `10`: it returns `true` (`parity_wp`, `parity_adequate`) and 
 Iris proves the specifications of the two functions by one Löb induction on their conjunction,
 both under a later, the β-step of each stripping it before the call of the other. Here the claims
 of both at every integer are introduced together, by the β-step of each, at a knowledge `G` that
-holds all of them (`parity_known`, by `known_cofix_map_pure_step`, under the heading below: the
-interface introduces one claim at a time); the total claims of the measure `n` are introduced
+holds all of them (`parity_known`, by `Sig.known_cofix_map_pure_step`, the rule of a family of
+claims); the total claims of the measure `n` are introduced
 together by induction on `n`, each from the claim of the other at `n - 1`, of a smaller measure
 (`parity_total_known`, by `Sig.known_of_twp`).
 
 ## Main statements
-`known_cofix_map_pure_step_triple`, `known_cofix_map_pure_step`, `even_known`, `odd_known`,
-`parity_adequate`, `parity_total_known`, `parity_terminates` -/
+`even_known`, `odd_known`, `parity_adequate`, `parity_total_known`, `parity_terminates` -/
 
 @[expose] public noncomputable section
 
@@ -36,38 +35,6 @@ open HeapLangNotation
 open scoped Sig
 
 variable {S : Sig}
-
-/-! ## To move to the interface -/
-
-/-- Introduction of a family of triple claims together, with the recursive hypothesis, by a pure
-step of each program: at every generated knowledge `G` that the resource gives every claim of the
-family at, under the meaning of the precondition of each, its reduct runs at `G`. -/
-theorem known_cofix_map_pure_step_triple {α : Type} {E : α → NSet Name} {e e' : α → Exp}
-    {p : α → S.Code} {q : α → Val → S.Code} {P : α → S.Know → S.iProp}
-    {Q : α → Val → S.Know → S.iProp} [hp : ∀ i, (p i).Means (P i)]
-    [hq : ∀ i v, (q i v).Means (Q i v)] {R : S.iProp}
-    (hR : ∀ G [S.Generated G], (∀ j, R ⊢ G (S.tripleClaim (E j) (e j) (p j) (q j))) →
-      ∀ i, R ⊢ P i G -∗ S.wpAt G (E i) (e' i) fun v => Q i v G)
-    (hstep : ∀ i, e i -ᵖ-> e' i) (i : α) :
-    R ⊢ S.known (S.tripleClaim (E i) (e i) (p i) (q i)) :=
-  S.theory.known_cofix_map (P := fun _ => R) (fun j => S.tripleClaim (E j) (e j) (p j) (q j))
-    (fun G hG hself j => by
-      refine .trans ?_ (S.theory.valid_of_pure_step_triple (hstep j))
-      simp only [congrFun (hp j).pred_eq G, fun v => congrFun (hq j v).pred_eq G]
-      exact @hR G ⟨hG⟩ hself j) i
-
-/-- Introduction of a family of call claims together, with the recursive hypothesis, by a pure
-step of each program: at every generated knowledge `G` that the resource gives every claim of the
-family at, the reduct of each runs at `G`. -/
-theorem known_cofix_map_pure_step {α : Type} {E : α → NSet Name} {e e' : α → Exp}
-    {p : α → Val → S.Code} {P : α → Val → S.Know → S.iProp} [hp : ∀ i v, (p i v).Means (P i v)]
-    {R : S.iProp}
-    (hR : ∀ G [S.Generated G], (∀ j, R ⊢ G (S.callClaim (E j) (e j) (p j))) →
-      ∀ i, R ⊢ S.wpAt G (E i) (e' i) fun v => P i v G)
-    (hstep : ∀ i, e i -ᵖ-> e' i) (i : α) :
-    R ⊢ S.known (S.callClaim (E i) (e i) (p i)) :=
-  known_cofix_map_pure_step_triple (hR := fun G _ hself i =>
-    wand_intro (sep_elim_left.trans (hR G hself i))) hstep i
 
 /-! ## The program -/
 
@@ -113,12 +80,10 @@ abbrev parityBody (le lo : Loc) : Int ⊕ Int → Exp
 
 /-- The claims of `even lo` and of `odd le` at every integer are known together, from the
 invariant of the cells. -/
-theorem parity_known (le lo : Loc) (i : Int ⊕ Int) :
-    inv parityN (cells (S := S) le lo) ⊢
+theorem parity_known (le lo : Loc) :
+    ∀ i : Int ⊕ Int, inv parityN (cells (S := S) le lo) ⊢
       known(WP (parityCall le lo i) {{ v, ⌜v = hl_val(#(parityAnswer i))⌝ }}) := by
-  refine known_cofix_map_pure_step (E := fun _ => ⊤) (e := parityCall le lo)
-    (e' := parityBody le lo) (p := fun i v => code(⌜v = hl_val(#(parityAnswer i))⌝))
-    (fun G _ hself i => ?_) ?_ i
+  refine Sig.known_cofix_map_pure_step (e' := parityBody le lo) (fun G _ hself i => ?_) ?_
   · iintro #Hinv
     rcases i with n | n
     · by_cases hn : n = 0
