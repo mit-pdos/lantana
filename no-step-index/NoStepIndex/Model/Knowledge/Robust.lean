@@ -4,14 +4,14 @@ public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Why this knowledge: the characterization of what is known
 
-What is known is the greatest robust knowledge for the generated class, and no other class of
-admissible knowledges knows more (`docs/consistent-knowledge.md` §1.4). `Robust A V x`: `x ≤ V y`
-at every admissible `y` above `x`. The robust knowledges are the post-fixed points of the robust
-form `robust A V`, which is monotone whatever `V` is, and `knownAmong A V` is its greatest fixed
-point. With every knowledge admissible the robust form is the monotone envelope `env V`, whose
-greatest fixed point need not be a fixed point of `V`. The file says why the definition of what is
-known is this one (Theorem 3); of the core only knowledge along a well-founded order
-(`Model/Knowledge/Strata.lean`) rests on it. -/
+What is known is the greatest robust knowledge for the generated class, and no class of admissible
+knowledges closed under the validity and under meets knows more. The robust form `robust A V` is
+monotone whatever `V` is; with every knowledge admissible it is the monotone envelope `env V`,
+whose greatest fixed point need not be a fixed point of `V`. See `docs/consistent-knowledge.md`
+§1.4.
+
+## Main statements
+`knownAmong_generated`, `knownAmong_le_known`, `exists_gfp_env_ne` -/
 
 @[expose] public section
 
@@ -69,28 +69,23 @@ theorem knownAmong_const (x : L) : knownAmong (fun _ => True) (fun _ => x) = x :
 
 theorem robust_known : Robust (Generated V) V (known V) := fun _ hy _ => hy.known_le_apply
 
-/-- No class of admissible knowledges closed under meets and under `V` knows more than what is
-known. -/
 theorem knownAmong_le_known (hS : ∀ s : L → Prop, (∀ x, s x → A x) → A (sInf s))
     (hV : ∀ y, A y → A (V y)) : knownAmong A V ≤ known V :=
   known_coind fun y hy hxy => robust_knownAmong y (hy.mem hS hV) hxy
 
-/-- What is known is the greatest robust knowledge for the generated class. -/
 theorem knownAmong_generated : knownAmong (Generated V) V = known V :=
   le_antisymm (knownAmong_le_known (fun _ h => .sInf h) fun _ h => .apply h)
     robust_known.le_knownAmong
 
 end Robust
 
-/-! ## Every knowledge admissible: the monotone envelope
-
-The envelope `env F x = ⋀_{y ≥ x} F y` is the greatest monotone operator below `F`
-(`docs/consistent-knowledge.md` §1.4, "Necessity"). -/
+/-! ## Every knowledge admissible: the monotone envelope -/
 
 section Envelope
 variable {L L' : Type _} [CompleteLattice L] [CompleteLattice L']
 
-/-- The monotone envelope of an arbitrary `F`: the meet of the `F y` for `y ≥ x`. -/
+/-- The monotone envelope of an arbitrary `F`, the greatest monotone operator below it: the meet
+of the `F y` for `y ≥ x`. -/
 def env (F : L → L') (x : L) : L' := sInf fun z => ∃ y, x ≤ y ∧ F y = z
 
 theorem env_le_apply (F : L → L') {x y : L} (h : x ≤ y) : env F x ≤ F y := sInf_le ⟨y, h, rfl⟩
@@ -114,8 +109,6 @@ theorem env_not : env Not = fun _ => False :=
 theorem gfp_env_not : gfp (env Not) = False := by
   rw [env_not]; exact gfp_const False
 
-/-- The greatest fixed point of the envelope need not be a fixed point: for Boolean negation it
-is `False`, while `¬ False` is `True`. -/
 theorem exists_gfp_env_ne : ∃ F : Prop → Prop, gfp (env F) ≠ F (gfp (env F)) :=
   ⟨Not, fun h => by rw [gfp_env_not] at h; exact h.mpr id⟩
 

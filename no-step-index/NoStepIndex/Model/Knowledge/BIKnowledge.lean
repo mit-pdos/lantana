@@ -4,14 +4,13 @@ public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Consistent knowledge, in the logic
 
-Consistent knowledge on the complete lattice of families `G : C → PROP` of propositions over a
-type `C` of claims, ordered by pointwise entailment (`docs/consistent-knowledge.md` §2.1);
-`V G c` says that the claim `c` is valid at `G`. Nothing is asked of `V`: it may use `G` on both
-sides of a wand, so `G c ⊣⊢ V G c` need not have a solution
-(`Limits/Model/NegativeFixpoint.lean`). The rules of `Model/Knowledge/Knowledge.lean`
-hold at each claim; this file has those that say more in the logic: introduction and coinduction
-as entailments, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`),
-and use at the knowledge where every claim is `True` (`Lattice.known_elim_true`). -/
+Consistent knowledge on the families `G : C → PROP` of propositions over a type of claims, ordered
+by entailment claim by claim. Nothing is asked of the validity `V`: it may use `G` on both sides
+of a wand, so that `G c ⊣⊢ V G c` need not have a solution. See `docs/consistent-knowledge.md`
+§2.1.
+
+## Main statements
+`Lattice.known_intro`, `Lattice.known_cofix_map`, `Lattice.known_elim_true` -/
 
 @[expose] public section
 
@@ -23,8 +22,6 @@ variable {PROP : Type _} [BI PROP] {C : Type _} {V : (C → PROP) → C → PROP
 theorem Lattice.generated_true : Generated V fun _ => iprop(True) :=
   Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top
 
-/-- What is known is valid at the knowledge where every claim is `True`, a generated knowledge: a
-proof of a claim is also given where the claims of the knowledge say nothing. -/
 theorem Lattice.known_elim_true (c : C) : Lattice.known V c ⊢ V (fun _ => iprop(True)) c :=
   Lattice.generated_true.known_le_apply c
 
@@ -36,7 +33,6 @@ theorem Lattice.known_cofix_map {C' : Type _} (ι : C' → C) {P : C' → PROP}
   Lattice.image_le_iff.1 (Lattice.known_coind fun G hG hP =>
     Lattice.image_le_iff.2 (h G hG (Lattice.image_le_iff.1 hP))) c'
 
-/-- Introduction: what is valid at every generated knowledge is known. -/
 theorem Lattice.known_intro {P : PROP} {c : C} (h : ∀ G, Generated V G → P ⊢ V G c) :
     P ⊢ Lattice.known V c :=
   Lattice.known_cofix_map (C' := Unit) (fun _ => c) (P := fun _ => P) (fun G hG _ _ => h G hG) ()

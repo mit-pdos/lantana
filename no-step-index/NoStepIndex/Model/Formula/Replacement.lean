@@ -5,15 +5,12 @@ public import NoStepIndex.Model.Knowledge.Polarity
 
 /-! # Replacement at the claims of one fragment
 
-How a library replaces its own claims in a predicate of the knowledge and leaves the others: a
-knowledge with the claims of one fragment replaced by a family `H` on its local claims
-(`replaceLocal`; the test of the slot is classical). The claims of the other slots are unchanged,
-so the replacement asks the bridges at the local claims only (`Polarity.replaces_replaceLocal`),
-and a predicate that moves along a polarity of the claims (`Model/Knowledge/Polarity.lean`) goes
-to it and back (`Moves.to_replaceLocal`, `Moves.of_replaceLocal`). A polarity of the local claims
-lifts to the claims (`Polarity.inject`). The calls give their plain weakest preconditions as `H`
-(`ProgramLogic/Formula/Replacement.lean`). See `docs/two-foundations.md` §5, "Positions and
-replacement". -/
+How a library replaces its own claims in a predicate of the knowledge, by a family `H` on its local
+claims (`replaceLocal`), and leaves the others, so that the replacement asks the bridges at the
+local claims only. See `docs/two-foundations.md` §5, "Positions and replacement".
+
+## Main statements
+`Polarity.replaces_replaceLocal`, `Moves.to_replaceLocal`, `Moves.of_replaceLocal` -/
 
 @[expose] public section
 
@@ -36,7 +33,6 @@ noncomputable def replaceLocal {Y : Sort w} [h : FragmentIn F A] (G : Claim S A 
   subst hi
   exact fun c => if hc : c.1 = i then H (hc ▸ c.2) else G c
 
-/-- At an injected claim the replaced family is `H`. -/
 theorem replaceLocal_inject {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
     (H : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
     replaceLocal G H (Claim.inject a) = H a := by
@@ -44,7 +40,6 @@ theorem replaceLocal_inject {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X �
   subst hi
   exact dite_eq_left rfl
 
-/-- At a claim of another slot the replaced family is `G`. -/
 theorem replaceLocal_of_ne {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
     (H : Args F X (Form S A X) → Y) {c : Claim S A X} (hc : c.1 ≠ h.slot) :
     replaceLocal G H c = G c := by
@@ -52,8 +47,6 @@ theorem replaceLocal_of_ne {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X �
   subst hi
   exact dite_eq_right hc
 
-/-- At a claim, the family with the claims of one fragment replaced is `H` at a local claim whose
-injection is the claim, or `G` at the claim. -/
 theorem replaceLocal_cases {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
     (H : Args F X (Form S A X) → Y) (c : Claim S A X) :
     (∃ a, Claim.inject a = c ∧ replaceLocal G H c = H a) ∨ replaceLocal G H c = G c := by
@@ -74,7 +67,7 @@ variable {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}} [FragmentIn F A]
   {t : Polarity (Args F X (Form S A X))} {a : Args F X (Form S A X)}
 
 /-- The polarity of the claims whose positive and negative claims are the injections of those of
-the polarity `t` of the local claims of one fragment. -/
+the polarity `t` of the local claims. -/
 def Polarity.inject (t : Polarity (Args F X (Form S A X))) : Polarity (Claim S A X) :=
   ⟨fun c => ∃ a, Claim.inject a = c ∧ t.pos a, fun c => ∃ a, Claim.inject a = c ∧ t.neg a⟩
 
@@ -101,8 +94,6 @@ variable {F : Fragment.{max u v}} [FragmentIn F A] {s : Polarity (Claim S A (Car
   {G : Claim S A (Carrier B GF r) → IProp I B GF}
   {H : Args F (Carrier B GF r) (Form S A (Carrier B GF r)) → IProp I B GF}
 
-/-- The knowledge `G` with the claims of one fragment replaced by `H` replaces `G` along `s` exactly
-when `H` replaces `G` at the local claims. -/
 theorem Polarity.replaces_replaceLocal :
     s.replaces G (replaceLocal G H) ⊣⊢
       iprop((∀ a, ⌜s.pos (Claim.inject a)⌝ → G (Claim.inject a) -∗ H a) ∧
@@ -117,8 +108,6 @@ theorem Polarity.replaces_replaceLocal :
   · exact and_elim_r.trans (forall_elim a)
   · exact imp_intro (wand_intro sep_elim_right)
 
-/-- Replacing the claims of one fragment: a predicate that moves goes from `G` to `G` with the
-local claims replaced by `H`, given the bridges at the local claims of each sign. -/
 theorem Moves.to_replaceLocal (hP : Moves s P)
     (hpos : ∀ a, s.pos (Claim.inject a) → G (Claim.inject a) ⊢ H a)
     (hneg : ∀ a, s.neg (Claim.inject a) → H a ⊢ G (Claim.inject a)) :
@@ -128,7 +117,6 @@ theorem Moves.to_replaceLocal (hP : Moves s P)
   · exact hpos a hc
   · exact hneg a hc
 
-/-- The converse of `Moves.to_replaceLocal`, with the bridges of the two signs exchanged. -/
 theorem Moves.of_replaceLocal (hP : Moves s P)
     (hpos : ∀ a, s.pos (Claim.inject a) → H a ⊢ G (Claim.inject a))
     (hneg : ∀ a, s.neg (Claim.inject a) → G (Claim.inject a) ⊢ H a) :
@@ -145,8 +133,6 @@ end OneFragment
 section Generated
 variable {L : Level S A B GF r} {T : Theory L} {G : L.Know} {s : Polarity L.Claim} {P : L.PredK}
 
-/-- A predicate that moves along a polarity with no negative claim goes from what is known to
-every generated knowledge. -/
 theorem Formula.Theory.Generated.positive (hG : T.Generated G) (hP : Moves s P)
     (h : ∀ c, ¬ s.neg c) : P T.known ⊢ P G :=
   hP.elim (fun c _ => hG.known_le c) fun c hc => (h c hc).elim

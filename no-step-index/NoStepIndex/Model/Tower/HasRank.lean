@@ -4,19 +4,12 @@ public import NoStepIndex.Model.Tower.Fits
 
 /-! # Rank inference
 
-`HasRank P r`: `r` is a rank at which `P` fits, found by instance search on the syntax of `P`
-(`docs/two-foundations.md` §2, "Rank inference"); the rank found is an upper bound, not the least
-one. It spares a client the proofs of fitting: each atom has its instance beside it
-(`HasRank.ownIn`, `HasRank.invAt`), and the masked update and the weakest precondition under the
-bound of a rank are ranked through it (`HasRank.fupd`, `ProgramLogic/WeakestPre/Fits.lean`).
-A computed rank goes through `RankEq`: under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
-in the conclusion of an instance could not be the rank of the quantifier, so an instance concludes
-at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the greater rank where
-`RankLe` orders the two, the successor of the maximum for two successors. `RankLe r s` proves
-`r ≤ s` by instance search; each premise makes an argument smaller, so the search terminates. The
-tests are `Tests/Model/Ranks/RankInference.lean`, at the ordinals and at the naturals. The
-numerals are compared by instances of each rank type: `Model/Inv/Ordinals.lean` at the ordinals,
-`Tests/Model/Ranks/Naturals.lean` at the naturals. -/
+`HasRank P r`: `r` is a rank at which `P` fits, an upper bound found by instance search on the
+syntax of `P`, which spares a client the proofs of fitting. Ranks are compared (`RankLe`) and
+computed (`RankEq`) by instance search too. See `docs/two-foundations.md` §2, "Rank inference".
+
+## Main statements
+`HasRank`, `RankLe`, `RankEq`, `HasRank.forall` -/
 
 @[expose] public section
 
@@ -35,7 +28,8 @@ class HasRank (P : IProp I B GF) (r : outParam I) : Prop where
 
 /-! ## Comparing ranks -/
 
-/-- The comparison `r ≤ s` of two ranks, proved by instance search. -/
+/-- The comparison `r ≤ s` of two ranks, proved by instance search; each premise of an instance
+makes an argument smaller, so the search terminates. -/
 class RankLe (r s : I) : Prop where
   /-- The comparison. -/
   le : r ≤ s
@@ -68,7 +62,9 @@ end RankLe
 /-! ## Computing a rank -/
 
 /-- The rank `r`, computed by instance search as an equal rank `s`, which simplifies a maximum.
-The instances of `HasRank` route their ranks through it, so that the body of a binder is ranked. -/
+Under a binder `∀ a, Ψ a` a rank `max (?r a) (?s a)` could not be the rank of the quantifier, so
+an instance of `HasRank` concludes at a fresh rank `t` and computes it in a last subgoal
+`RankEq (max r s) t`. -/
 class RankEq (r : I) (s : outParam I) : Prop where
   /-- The rank computed is the rank given. -/
   eq : r = s

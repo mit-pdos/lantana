@@ -7,27 +7,15 @@ public import Iris.Algebra.Updates
 
 /-! # The tower of worlds
 
-Fix a rank order `I`, a base algebra `B` (first-order ghost state and the physical state) and a
-constructor `GF` of resource algebras, the higher-order ghost state. By well-founded recursion on
-the rank `r`,
+Fix a rank order `I`, a base algebra `B` and a constructor `GF` of resource algebras, the
+higher-order ghost state. By well-founded recursion on the rank `r`,
 
     WorldBelow r = B × ((s : {s // s < r}) → GF (Carrier s))
-    Carrier r    = Pred (WorldBelow r)   carrier predicates: predicates on the world below r
+    Carrier r    = Pred (WorldBelow r)
     World        = B × ((r : I) → GF (Carrier r))
 
-The recursion uses the algebra on `B` and on each `GF X`. The argument `X` is only a type. No
-functor or positivity law on `GF` is needed. Only `Carrier` recurses on ranks, and the casts
-`toPred` and `ofPred` expose its equation. `WorldBelow B GF r` and `World I B GF` are unital
-resource algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`,
-`sect r` fills it with units, and `glue r u w` takes the base and the ranks below `r` from `u` and
-the others from `w`. A world is built from a base (`World.base`), from ghost state at every rank
-(`World.ghost`) and from ghost state at one rank (`World.point`). The laws of all of these relate
-them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2).
-
-The base holds the state that no stored proposition mentions, such as the heap: it lies below
-every rank, the least included, so owning it fits at every rank, while ghost state of rank `r`
-fits only above `r` (`not_fits_ownIn`). Over a trivial base, what fits at the least rank is
-constant on valid worlds. -/
+`GF` needs no functor or positivity law. The base holds what no stored proposition mentions, such
+as the heap, and lies below every rank. See `docs/two-foundations.md` §2. -/
 
 @[expose] public noncomputable section
 
@@ -45,8 +33,7 @@ section Carrier
 
 variable {I : Type u} [Rank I] (B : Type v) (GF : Type (max u v) → Type (max u v))
 
-/-- The world strictly below `r`, given the carriers `A s` of the ranks `s < r`: the base, and
-for every rank below `r` the ghost state `GF` at the carrier of that rank. -/
+/-- The world strictly below `r`, given the carriers `A s` of the ranks `s < r`. -/
 abbrev PiBelow (r : I) (A : (s : I) → s < r → Type (max u v)) : Type (max u v) :=
   B × ((s : {s : I // s < r}) → GF (A s.1 s.2))
 
@@ -263,20 +250,14 @@ theorem sect_proj_ord (r : I) (w : World I B GF) : sect r (proj r w) ≼ₒ w :=
   have h := glue_mono_ord (r := r) (ORA.ord_refl (proj r w)) (World.unit_ord w)
   rwa [glue_proj] at h
 
-/-! ## Embeddings
-
-A world is a base and ghost state at every rank: `World.base` and `World.ghost` embed the two, and
-every world is the composition of one of each (`World.base_op_ghost`). `World.point` is the ghost
-state of one rank. -/
+/-! ## Embeddings -/
 
 namespace World
 
 /-- The world with base `b` and no ghost state. -/
 def base (b : B) : World I B GF := (b, unit)
 
-/-- The world with the unit base and ghost state `f r` at every rank `r`. A library owns the family
-of its own algebra through a component (`World.ghostIn`, `Model/Ghost/In.lean`), as the registry
-of invariants owns the unregistered cells at every rank (`pend`, `Model/Inv/WSat.lean`). -/
+/-- The world with the unit base and ghost state `f r` at every rank `r`. -/
 def ghost (f : (r : I) → GF (Carrier B GF r)) : World I B GF := (unit, f)
 
 theorem ghost_op (f g : (r : I) → GF (Carrier B GF r)) :

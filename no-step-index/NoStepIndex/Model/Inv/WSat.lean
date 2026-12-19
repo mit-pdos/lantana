@@ -9,30 +9,14 @@ public import NoStepIndex.Model.Ghost.Labels
 
 /-! # The ghost state of invariants and world satisfaction
 
-A world has invariants when the ghost state of invariants is a component of it (`InvIn GF U`, the
-one class of the library, as `WsatGS` is Iris-Lean's): at every rank `r`, the cells
-(`Model/Inv/Cells.lean`) over the labels of that rank (`RegF`), for a family `U` of labels that the
-world determines. Its atoms are owned in that ghost state:
-- `tagAt r i x`: the cell `(r, i)` is registered with the label `x` of rank `r` (persistent), kept
-  at the rank `r`, as Iris's `ownI`;
-- `ownE E`: the enabled tokens of the names of the mask `E`, kept once, at the rank zero, so that
-  a mask fits at every rank above zero;
-- `ownD (r, i)`: the disabled token of the cell `(r, i)`, kept at the rank `r`;
-- `pend S A`: every cell of the set `S` outside `A` is unregistered, a family at all ranks at
-  once. World satisfaction holds `pend S A` with `A` the cells registered so far, so registering a
-  cell is an update of `pend` alone (`pend_alloc`).
-Their laws (`tagAt_agree`, `ownE_union`, `ownE_disjoint`, `ownD_exclusive`, `pend_congr`,
-`pend_union`, `pend_tag`, `pend_alloc`) hold with no condition on the rest of the world.
+A world has invariants when the ghost state of invariants is a component of it (`InvIn GF U`,
+Iris-Lean's `WsatGS`). World satisfaction `wsat S d` is over a set `S` of cells, so that it splits
+along a disjoint union. A label is raw data, read by a decoder `d` that is a parameter of world
+satisfaction and not of the ghost state, so that a decoder may be defined afterwards by a fixed
+point that mentions the atoms. Opening yields the body itself, with no later.
 
-`wsat S d`, world satisfaction over a set `S` of cells at a decoder `d`: every registered cell of
-`S` is closed, holding its body `d ⟨r, x⟩` and its disabled token, or open, holding the enabled
-token of its name. The label of a cell of rank `r` is of rank `r` by its type. A label is raw data,
-read by a decoder that is a parameter of world satisfaction and not of the ghost state, so that a
-decoder is defined afterwards, by a fixed point that mentions the atoms. Opening yields the body
-itself, with no later (`docs/two-foundations.md` §2). World satisfaction over `S` reads the
-decoder only at the labels of the ranks of the cells of `S` (`wsat_congr_on`) and splits along a
-disjoint union of sets of cells (`wsat_union`). The statements above it are under a bound `β`, at
-the cells `below β` (`Model/Inv/FUpd.lean`). -/
+## Main statements
+`wsat`, `tagAt_open`, `tagAt_alloc_dep`, `wsat_union` -/
 
 @[expose] public noncomputable section
 
@@ -56,13 +40,10 @@ namespace InvIn
 
 variable {U F₁ F₂ : Type w → Type w} [∀ X, UCMRA (F₁ X)] [∀ X, UCMRA (F₂ X)]
 
-/-- A world whose only ghost state is the registry has invariants. -/
 instance refl : InvIn (Over U RegF) U := {}
 
-/-- A product has invariants when its left factor has. -/
 instance left [InvIn F₁ U] : InvIn (GProd F₁ F₂) U := {}
 
-/-- A product has invariants when its right factor has. -/
 instance right [InvIn F₂ U] : InvIn (GProd F₁ F₂) U := {}
 
 end InvIn
@@ -123,11 +104,12 @@ section Atoms
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-- The cell `(r, i)` is registered with the label `x` of rank `r`. -/
+/-- The cell `(r, i)` is registered with the label `x` of rank `r` (Iris's `ownI`). -/
 def tagAt (r : I) (i : Name) (x : LabelAt B GF U r) : IProp I B GF :=
   ownIn (F := Over U RegF) r (Cells.single i (Cell.tag x))
 
-/-- The enabled tokens of the names of the mask `E`, kept at the rank zero. -/
+/-- The enabled tokens of the names of the mask `E`, kept at the rank zero, so that a mask fits at
+every rank above zero. -/
 def ownE (E : NSet Name) : IProp I B GF :=
   ownIn (F := Over U RegF) Rank.zero (Cells.en E)
 
@@ -135,7 +117,8 @@ def ownE (E : NSet Name) : IProp I B GF :=
 def ownD (k : IName I) : IProp I B GF :=
   ownIn (F := Over U RegF) k.1 (Cells.single k.2 (Cell.dis : Cell (LabelAt B GF U k.1)))
 
-/-- Every cell of `S` outside `A` is unregistered. -/
+/-- Every cell of `S` outside `A` is unregistered. World satisfaction holds it at the cells
+registered so far, so that registering a cell updates `pend` alone. -/
 def pend (S A : NSet (IName I)) : IProp I B GF :=
   ownGhostIn (F := Over U RegF) (pendAt S A)
 
@@ -173,7 +156,6 @@ theorem pend_congr (h : ∀ k ∈ S, k ∈ A ↔ k ∈ A') : (pend S A : IProp I
   unfold pend
   rw [pendAt_congr h]
 
-/-- Sets of cells compose, so a masked update under a bound is one under every larger bound. -/
 theorem pend_union (h : S ## S') :
     (pend (S ∪ S') A : IProp I B GF) ⊣⊢ pend S A ∗ pend S' A := by
   unfold pend
@@ -205,8 +187,6 @@ end Atoms
 
 /-! ## World satisfaction -/
 
-/-- For a list of cells and an infinite predicate `φ` on names, a name `i` with `φ i` whose cell
-of rank `r` is not in the list. -/
 private theorem exists_fresh {I : Type u} {r : I} {φ : Name → Prop} (hφ : PredInfinite φ)
     (l : List (IName I)) : ∃ i, φ i ∧ (r, i) ∉ l := by
   obtain ⟨i, hi, hil⟩ := hφ (l.map Prod.snd)
@@ -216,9 +196,8 @@ section WSat
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-- The entry of world satisfaction for the registered cell `k`: it carries some label `x` of the
-rank of `k`, and is either closed (the body `d ⟨k.1, x⟩` and the disabled token of `k`) or open
-(the enabled token of the name of `k`). -/
+/-- The entry of world satisfaction for the registered cell `k`: some label `x`, closed (the body
+`d ⟨k.1, x⟩` and the disabled token of `k`) or open (the enabled token of the name of `k`). -/
 abbrev wsatEntry (d : Label I B GF U → IProp I B GF) (k : IName I) : IProp I B GF :=
   iprop(∃ x : LabelAt B GF U k.1, tagAt k.1 k.2 x ∗ ((d ⟨k.1, x⟩ ∗ ownD k) ∨ ownE {k.2}))
 
@@ -248,11 +227,8 @@ theorem wsat_of_pend : (pend S ∅ : IProp I B GF) ⊢ wsat S d :=
 
 /-! ### Opening, closing and registering one cell
 
-Internal: the rules of the invariants (`Model/Inv/Invariants.lean`) are proved from these, as
-Iris-Lean's from `ownI_open`, `ownI_close`, `ownI_alloc` and `ownI_alloc_open`. -/
+The counterparts of Iris-Lean's `ownI_open`, `ownI_close`, `ownI_alloc` and `ownI_alloc_open`. -/
 
-/-- Opening the registered cell `(r, i)` of `S` with the enabled token of its name yields the
-body and the disabled token. -/
 theorem tagAt_open {x : LabelAt B GF U r} (hk : (r, i) ∈ S) :
     wsat S d ∗ tagAt r i x ∗ ownE {i} ⊢ wsat S d ∗ d ⟨r, x⟩ ∗ ownD (r, i) := by
   conv => lhs; unfold wsat
@@ -273,8 +249,6 @@ theorem tagAt_open {x : LabelAt B GF U r} (hk : (r, i) ∈ S) :
   · ihave %h := ownE_disjoint $$ [$HE $HE']
     exact (disjoint_singleton_left.1 h (mem_singleton.2 rfl)).elim
 
-/-- Closing the registered cell `(r, i)` of `S` with its body and its disabled token gives back
-the enabled token of its name. -/
 theorem tagAt_close {x : LabelAt B GF U r} (hk : (r, i) ∈ S) :
     wsat S d ∗ tagAt r i x ∗ d ⟨r, x⟩ ∗ ownD (r, i) ⊢ wsat S d ∗ ownE {i} := by
   conv => lhs; unfold wsat
@@ -295,7 +269,6 @@ theorem tagAt_close {x : LabelAt B GF U r} (hk : (r, i) ∈ S) :
     ileft
     iframe
 
-/-- World satisfaction after the registration of a fresh cell `k`, from its entry. -/
 private theorem wsat_cons {l : List (IName I)} {k : IName I}
     (hl : l.Nodup ∧ ∀ k ∈ l, k ∈ S) (hkl : k ∉ l) (hkS : k ∈ S) :
     pend S (ofList l ∪ {k}) ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢
@@ -306,9 +279,6 @@ private theorem wsat_cons {l : List (IName I)} {k : IName I}
     fun _ _ => by simp only [mem_union, ← mem_ofList, mem_singleton, List.mem_cons]; exact Or.comm
   iframe
 
-/-- Registration of a cell of rank `r` at a fresh name `i` with `φ i`, at a label `x i` that may
-depend on the name: the body is established after the cell and its tag are known, from the wand,
-which may use the tag. -/
 theorem tagAt_alloc_dep (x : Name → LabelAt B GF U r) (φ : Name → Prop) (hS : ∀ i, (r, i) ∈ S)
     (hφ : PredInfinite φ) :
     wsat S d ∗ (∀ i, ⌜φ i⌝ -∗ tagAt r i (x i) -∗ d ⟨r, x i⟩) ⊢
@@ -328,9 +298,6 @@ theorem tagAt_alloc_dep (x : Name → LabelAt B GF U r) (φ : Name → Prop) (hS
   ileft
   iframe
 
-/-- Registration of an open cell of rank `r` at a fresh name `i` with `φ i`, at a label `x i`
-that may depend on the name: world satisfaction comes back once the enabled token of `i` is
-given, and the body is given later, when the cell is closed (`tagAt_close`). -/
 theorem tagAt_alloc_open (x : Name → LabelAt B GF U r) (φ : Name → Prop) (hS : ∀ i, (r, i) ∈ S)
     (hφ : PredInfinite φ) :
     wsat S d ⊢
@@ -361,8 +328,6 @@ theorem wsat_mono_on {d' : Label I B GF U → IProp I B GF}
   exact exists_mono fun x =>
     sep_mono_right (or_mono (sep_mono_left (h k (hl.2 k (List.mem_of_getElem? hi)) x)) .rfl)
 
-/-- World satisfaction over `S` reads the decoder only at the labels of the ranks of the cells of
-`S`. -/
 theorem wsat_congr_on {d' : Label I B GF U → IProp I B GF}
     (h : ∀ k ∈ S, ∀ x : LabelAt B GF U k.1, d ⟨k.1, x⟩ ⊣⊢ d' ⟨k.1, x⟩) :
     wsat S d ⊣⊢ wsat S d' :=

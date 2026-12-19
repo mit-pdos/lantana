@@ -4,13 +4,10 @@ public import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Knowledge for a measured validity
 
-A well-founded order on the claims is the closing that the model has: a proof of a claim may use
-the claims below it of the knowledge it is proved against, with no step
-(`docs/consistent-knowledge.md` §1.6, Theorem 5). `pureImp φ x` is `x` under a hypothesis `φ` of
-the meta-logic. The measured validity of a validity `V` holds of a claim when `V` holds of it
-under the hypothesis that the claims below it entail theirs; a knowledge consistent for it is
-consistent for `V`, by induction on the order and with no law of `V` (`le_of_le_measured`). The
-claims of total correctness use it (`ProgramLogic/Knowledge/TotalClaims.lean`). -/
+A well-founded order on the claims is the closing that the model has, with no step: a proof of a
+claim may use the claims below it of the knowledge it is proved against (`measured`). A knowledge
+consistent for the measured validity is consistent for `V`, with no law of `V`
+(`le_of_le_measured`). See `docs/consistent-knowledge.md` §1.6. -/
 
 @[expose] public section
 

@@ -7,27 +7,10 @@ public import NoStepIndex.Model.Logic.BI
 
 /-! # Ownership, components and updates
 
-The laws of `Pred.ownM`, the basic update of ownership, and ownership through a component and
-under a name (`docs/two-foundations.md` §2, "Ownership"). Updates are stated for the validity
-without an index (`UpdateV`): an update is a basic update of ownership in any algebra, with no
-discreteness (`bupd_ownM_updateV`), and a frame-preserving update of Iris-Lean is one
-(`UpdateV.of_update`), as is a nondeterministic one of a discrete algebra (`UpdateV.of_updateP`).
-`ownOf c a` owns the image of `a` under the component `c`; its laws are proved once for every
-component, among them that the ownership of a big operation over a finite map is that of its parts
-(`ownOf_bigOpM`). Ghost names index a finite map (`GenMap`): a frame leaves infinitely many names
-free, so the unit updates to a singleton at a fresh name that satisfies any infinite predicate
-(`UpdateV.genMap_alloc`). A singleton is not a component (the unit is none),
-so `ownNamed c γ a` has laws of its own, Iris-Lean's laws of `iOwn`: allocation at a fresh name
-(`ownNamed_alloc_strong`, `ownNamed_alloc_cofinite`, `ownNamed_alloc`), the validity of two
-elements owned at once (`ownNamed_valid_op`), updates (`ownNamed_update`, `ownNamed_update_op`
-of two elements owned at once, and `ownNamed_updateP` for a discrete algebra), the unit at every
-name (`ownNamed_unit`), and the ownership of a big operation over a finite map, which is that of
-its parts (`ownNamed_bigOpM`, `bigSepM_ownNamed`). The proof mode splits and combines ownership
-under a name as Iris-Lean's splits and combines `iOwn`, by Iris-Lean's `IsOp`: an introduction
-pattern splits `ownNamed c γ (a • b)` (`intoSep_ownNamed`) or takes either part of it
-(`intoAnd_ownNamed`), `isplit` and `icombine … as` make it
-(`fromSep_ownNamed`, `combineSepAs_ownNamed`), and `icombine … gives` gives the validity of the
-composition (`combineSepGives_ownNamed`), at every component, so in the base. -/
+`ownOf c a` owns the image of `a` under a component `c`, with laws proved once for every
+component. A singleton of a finite map of names is not a component, having no unit, so that
+ownership under a name, `ownNamed c γ a`, has laws of its own, Iris-Lean's laws of `iOwn`. See
+`docs/two-foundations.md` §2, "Ownership". -/
 
 @[expose] public section
 
@@ -38,14 +21,13 @@ universe w u v v₁ v₂
 
 variable {M : Type _} [UORA M]
 
-/-- Every frame that is valid with `x` is valid with some `y` in `P`. -/
+/-- An update for the validity without an index: every frame valid with `x` is valid with some
+`y` in `P`. -/
 def UpdateV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y ∧ ✓ (y • z)
 
 theorem UpdateV.of_update {x y : M} (h : x ~~> y) : UpdateV x (· = y) :=
   fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
 
-/-- A nondeterministic update of a discrete algebra is an update for the validity without an
-index. -/
 theorem UpdateV.of_updateP [Discrete M] {x : M} {P : M → Prop} (h : x ~~>: P) : UpdateV x P :=
   fun z hz => by
     obtain ⟨y, hy, hv⟩ := h 0 (some z) hz.validN
@@ -121,7 +103,6 @@ namespace Component
 variable {A : Type w} {B : Type v} {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA A] [UCMRA B] [UCMRA B₁]
   [UCMRA B₂]
 
-/-- An algebra is a component of itself. -/
 instance refl : Component A A where
   inj a := a
   inj_op _ _ := rfl
@@ -131,7 +112,6 @@ instance refl : Component A A where
   inj_updateV h := fun z hz => let ⟨y, hy, hv⟩ := h z hz; ⟨y, ⟨y, rfl, hy⟩, hv⟩
   coreId_inj _ h := h
 
-/-- A component of the left factor is a component of the product. -/
 instance left [Component A B₁] : Component A (B₁ × B₂) where
   inj a := (inj a, unit)
   inj_op a b := Prod.ext (inj_op a b) unit_left_id.symm
@@ -143,7 +123,6 @@ instance left [Component A B₁] : Component A (B₁ × B₂) where
     ⟨(y, unit), ⟨b, by rw [e], hb⟩, hv, hz.2⟩
   coreId_inj _ _ := inferInstance
 
-/-- A component of the right factor is a component of the product. -/
 instance right [Component A B₂] : Component A (B₁ × B₂) where
   inj a := (unit, inj a)
   inj_op a b := Prod.ext unit_left_id.symm (inj_op a b)
@@ -192,7 +171,6 @@ theorem ownOf_op : ownOf c (a • a') ⊣⊢ ownOf c a ∗ ownOf c a' := by
 theorem ownOf_valid : ownOf c a ⊢ ⌜✓ a⌝ :=
   (ownM_valid _).trans (pure_mono c.valid_inj_iff.1)
 
-/-- Ownership in a component takes every update of the component. -/
 theorem ownOf_updateV {P : A → Prop} (h : UpdateV a P) :
     ownOf c a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownOf c a' := by
   refine (bupd_ownM_updateV (c.inj_updateV h)).trans (BIUpdate.mono ?_)
@@ -206,7 +184,6 @@ theorem ownOf_updateV_eq (h : UpdateV a (· = a')) : ownOf c a ⊢ |==> ownOf c 
 theorem ownOf_update (h : a ~~> a') : ownOf c a ⊢ |==> ownOf c a' :=
   ownOf_updateV_eq (UpdateV.of_update h)
 
-/-- Ownership in a component takes every nondeterministic update of a discrete algebra. -/
 theorem ownOf_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
     ownOf c a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownOf c a' :=
   ownOf_updateV (UpdateV.of_updateP h)
@@ -231,8 +208,6 @@ end OwnOf
 
 /-! ## Finite maps of names -/
 
-/-- The unit updates to a singleton at a fresh name that satisfies the infinite predicate `P`, of
-an element that may depend on the name. -/
 theorem UpdateV.genMap_alloc {β : Type _} [ORA β] {P : GName → Prop} (hP : PredInfinite P)
     {f : GName → β} (hf : ∀ γ, P γ → ✓ f γ) :
     UpdateV (unit : GenMap β) fun m => ∃ γ, P γ ∧ m = GenMap.singleton γ (f γ) := fun z hz => by
@@ -242,7 +217,6 @@ theorem UpdateV.genMap_alloc {β : Type _} [ORA β] {P : GName → Prop} (hP : P
   rw [GenMap.op_singleton_comm _ _ hγ]
   exact valid_iff_validN.2 fun _ => GenMap.alter_valid _ (hf γ hPγ).validN hz.validN
 
-/-- A singleton of a discrete algebra takes every nondeterministic update of its element. -/
 theorem UpdateV.genMap_singleton {β : Type _} [ORA β] [Discrete β] {γ : GName} {a : β}
     {P : β → Prop} (h : a ~~>: P) :
     UpdateV (GenMap.singleton γ a) fun m => ∃ a', P a' ∧ m = GenMap.singleton γ a' := by
@@ -266,8 +240,7 @@ section OwnNamed
 variable {M : Type v} [UCMRA M] {A : Type w} [CMRA A] {c : Component (GenMap A) M}
   {γ : GName} {a a' : A}
 
-/-- Ownership of the element `a` under the ghost name `γ`, in the component `c` of finite maps of
-names. -/
+/-- Ownership of `a` under the ghost name `γ`, in the component `c` of finite maps of names. -/
 abbrev ownNamed (c : Component (GenMap A) M) (γ : GName) (a : A) : Pred M :=
   ownOf c (GenMap.singleton γ a)
 
@@ -282,13 +255,11 @@ theorem ownNamed_op : ownNamed c γ (a • a') ⊣⊢ ownNamed c γ a ∗ ownNam
 theorem ownNamed_valid : ownNamed c γ a ⊢ ⌜✓ a⌝ :=
   ownOf_valid.trans (pure_mono GenMap.singleton_valid_iff.1)
 
-/-- Two elements owned under one name compose to a valid element (Iris-Lean's
-`iOwn_cmraValid_op`). -/
+/-- Iris-Lean's `iOwn_cmraValid_op`. -/
 theorem ownNamed_valid_op : ownNamed c γ a ∗ ownNamed c γ a' ⊢ ⌜✓ (a • a')⌝ :=
   ownNamed_op.2.trans ownNamed_valid
 
-/-- A fresh name that satisfies the infinite predicate `P`, for any element that is valid there,
-which may depend on the name (Iris-Lean's `iOwn_alloc_strong_dep`). -/
+/-- Iris-Lean's `iOwn_alloc_strong_dep`. -/
 theorem ownNamed_alloc_strong {P : GName → Prop} (hP : PredInfinite P) {f : GName → A}
     (hf : ∀ γ, P γ → ✓ f γ) : ⊢ |==> ∃ γ, ⌜P γ⌝ ∧ ownNamed c γ (f γ) := by
   refine (ownOf_unit (c := c)).2.trans <|
@@ -297,13 +268,12 @@ theorem ownNamed_alloc_strong {P : GName → Prop} (hP : PredInfinite P) {f : GN
   subst e
   exact exists_intro_trans γ (and_intro (pure_intro hγ) .rfl)
 
-/-- A fresh name outside the list `G` (Iris-Lean's `iOwn_alloc_cofinite_dep`). -/
+/-- Iris-Lean's `iOwn_alloc_cofinite_dep`. -/
 theorem ownNamed_alloc_cofinite (G : List GName) {f : GName → A} (hf : ∀ γ, γ ∉ G → ✓ f γ) :
     ⊢ |==> ∃ γ, ⌜γ ∉ G⌝ ∧ ownNamed c γ (f γ) :=
   ownNamed_alloc_strong (PredInfinite.not_mem G) hf
 
-/-- A fresh name for any valid element, which may depend on the name (Iris-Lean's
-`iOwn_alloc_dep`). -/
+/-- Iris-Lean's `iOwn_alloc_dep`. -/
 theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ γ, ownNamed c γ (f γ) :=
   (ownNamed_alloc_strong PredInfinite.true fun γ _ => hf γ).trans <|
     BIUpdate.mono (exists_mono fun _ => and_elim_r)
@@ -311,14 +281,12 @@ theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ 
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
   ownOf_update (GenMap.singleton_update h)
 
-/-- Two elements owned under one name update to an update of their composition (Iris-Lean's
-`iOwn_update_op`). -/
+/-- Iris-Lean's `iOwn_update_op`. -/
 theorem ownNamed_update_op {a₁ a₂ a' : A} (h : a₁ • a₂ ~~> a') :
     ownNamed c γ a₁ ∗ ownNamed c γ a₂ ⊢ |==> ownNamed c γ a' :=
   ownNamed_op.2.trans (ownNamed_update h)
 
-/-- Ownership under a name takes every nondeterministic update of a discrete algebra (Iris-Lean's
-`iOwn_updateP`). -/
+/-- Iris-Lean's `iOwn_updateP`, for a discrete algebra. -/
 theorem ownNamed_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
     ownNamed c γ a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownNamed c γ a' := by
   refine (ownOf_updateV (UpdateV.genMap_singleton h)).trans (BIUpdate.mono ?_)
@@ -326,7 +294,7 @@ theorem ownNamed_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
   subst e
   exact exists_intro_trans a' (and_intro (pure_intro ha') .rfl)
 
-/-- A unit is owned under every name (Iris-Lean's `iOwn_unit`). -/
+/-- Iris-Lean's `iOwn_unit`. -/
 theorem ownNamed_unit {ε : A} [IsUnit ε] : ⊢ |==> ownNamed c γ ε :=
   (ownOf_unit (c := c)).2.trans (ownOf_update (GenMap.unit_update_singleton γ))
 
@@ -337,35 +305,30 @@ open Iris.ProofMode
 variable {b₁ b₂ : A}
 
 set_option synthInstance.checkSynthOrder false in
-/-- An introduction pattern splits the ownership of a composition under a name (Iris-Lean's
-`intoSep_own`). -/
+/-- Iris-Lean's `intoSep_own`. -/
 instance intoSep_ownNamed [h : IsOp .split a b₁ b₂] :
     IntoSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   into_sep := by rw [h.is_op]; exact ownNamed_op.1
 
 set_option synthInstance.checkSynthOrder false in
-/-- An introduction pattern takes either part of the ownership of a composition under a name
-(Iris-Lean's `intoAnd_own`). -/
+/-- Iris-Lean's `intoAnd_own`. -/
 instance intoAnd_ownNamed [h : IsOp .split a b₁ b₂] :
     IntoAnd false (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   into_and := by rw [h.is_op]; exact ownNamed_op.1.trans sep_and
 
 set_option synthInstance.checkSynthOrder false in
-/-- `isplit` proves the ownership of a composition under a name from its parts (Iris-Lean's
-`fromSep_own`). -/
+/-- Iris-Lean's `fromSep_own`. -/
 instance fromSep_ownNamed [h : IsOp .split a b₁ b₂] :
     FromSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   from_sep := by rw [h.is_op]; exact ownNamed_op.2
 
 set_option synthInstance.checkSynthOrder false in
-/-- `icombine … as` makes the ownership of a composition under a name (Iris-Lean's
-`combineSepAs_iOwn`). -/
+/-- Iris-Lean's `combineSepAs_iOwn`. -/
 instance combineSepAs_ownNamed [h : IsOp .merge a b₁ b₂] :
     CombineSepAs (ownNamed c γ b₁) (ownNamed c γ b₂) (ownNamed c γ a) where
   combine_sep_as := by rw [h.is_op]; exact ownNamed_op.2
 
-/-- `icombine … gives` gives the validity of the composition of two elements owned under one name
-(Iris-Lean's `combineSepGives_iOwn`, whose validity is that of the step index). -/
+/-- Iris-Lean's `combineSepGives_iOwn`, with the validity without an index. -/
 instance combineSepGives_ownNamed :
     CombineSepGives (ownNamed c γ a) (ownNamed c γ a') iprop(⌜✓ (a • a')⌝) where
   combine_sep_gives := ownNamed_valid_op.trans persistently_pure.2
@@ -379,8 +342,6 @@ open Iris.Algebra Iris.Std
 variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {K V : Type _} {H : Type _ → Type _}
   [LawfulFiniteMap H K]
 
-/-- Ownership of a big operation over a finite map, in a component, is the ownership of its
-parts. -/
 theorem ownOf_bigOpM {c : Component A M} (g : K → V → A) (m : H V) :
     ownOf c ([^ op map] k ↦ x ∈ m, g k x) ⊣⊢ [∗map] k ↦ x ∈ m, ownOf c (g k x) := by
   unfold bigSepM bigOpM
@@ -390,8 +351,7 @@ theorem ownOf_bigOpM {c : Component A M} (g : K → V → A) (m : H V) :
 
 variable {c : Component (GenMap A) M} {γ : GName}
 
-/-- Ownership of a big operation over a finite map, under a name, is the ownership of its parts
-(Iris-Lean's `bigOpM_iOwn_entail`). -/
+/-- Iris-Lean's `bigOpM_iOwn_entail`. -/
 theorem ownNamed_bigOpM (g : K → V → A) (m : H V) :
     ownNamed c γ ([^ op map] k ↦ x ∈ m, g k x) ⊢ [∗map] k ↦ x ∈ m, ownNamed c γ (g k x) := by
   unfold bigSepM bigOpM
@@ -399,9 +359,8 @@ theorem ownNamed_bigOpM (g : K → V → A) (m : H V) :
   | nil => exact (ownOf_mono (GenMap.unit_ord_singleton γ unit)).trans ownOf_unit.1
   | cons _ _ ih => exact ownNamed_op.1.trans (sep_mono_right ih)
 
-/-- The ownership of the parts of a big operation over a finite map, under a name, gives the
-ownership of the big operation, by a basic update for the empty map (Iris-Lean's
-`bigOpM_iOwn` at a map that is not empty, and `iOwn_unit`). -/
+/-- Iris-Lean's `bigOpM_iOwn` at a map that is not empty; the basic update covers the empty map
+(`iOwn_unit`). -/
 theorem bigSepM_ownNamed (g : K → V → A) (m : H V) :
     ([∗map] k ↦ x ∈ m, ownNamed c γ (g k x)) ⊢ |==> ownNamed c γ ([^ op map] k ↦ x ∈ m, g k x) := by
   unfold bigSepM bigOpM

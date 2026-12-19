@@ -7,18 +7,12 @@ public import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Consistent knowledge in the tower
 
-Where consistent knowledge meets the ranks (`docs/two-foundations.md` §4). A knowledge fits at a
-rank `b` when each of its claims fits at `b` (`FitsAll b`). The knowledges that fit at `b` are
-closed under the meets of the lattice of families, so for a validity that preserves fitting at
-`b` every generated knowledge fits at `b`, by induction on the generation, and what is known is
-one of them; the same holds at a cut that fits at `b`. What is known at `Rank.succ r` can be the
-meaning of a label of rank `r`: what fits at a rank is stored one rank below it. A change of
-validity that is invisible at the knowledges that fit does not change what is known. A directory
-of its own because the layer check gives each directory one foundation
-(`scripts/check-layers.py`, R6), and this file needs both.
+Where consistent knowledge meets the ranks. The knowledges that fit at `b` (`FitsAll b`) are closed
+under meets, so that for a validity that preserves fitting at `b` every generated knowledge fits at
+`b`, and what is known is one of them. So what is known at `Rank.succ r` can be the meaning of a
+label of rank `r`. See `docs/two-foundations.md` §4.
 
 ## Main statements
-
 `fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `storable_and_fits_known` -/
 
 @[expose] public section
@@ -49,7 +43,6 @@ theorem fits_generated (hV : ∀ G, FitsAll b G → FitsAll b (V G)) {G : C → 
     (h : Lattice.Generated V G) : FitsAll b G :=
   h.mem (fun _ h => FitsAll.sInf h) hV
 
-/-- What is known for a validity that preserves fitting at `b` fits at `b`. -/
 theorem fits_known (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (Lattice.known V) :=
   fits_generated hV Lattice.generated_known
 
@@ -64,8 +57,6 @@ theorem FitsAll.inf {G u : C → IProp I B GF} (hG : FitsAll b G) (hu : FitsAll 
     FitsAll b (Lattice.inf G u) :=
   FitsAll.sInf fun _ hX => by rcases hX with rfl | rfl <;> assumption
 
-/-- If the cut fits at `b` and the validity preserves fitting at `b`, what is known at the cut
-fits at `b`. -/
 theorem fits_knownAt {u : C → IProp I B GF} (hu : FitsAll b u)
     (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (Lattice.knownAt u V) :=
   fits_known (V := Lattice.cutAt u V) fun _ hG => (hV _ (hG.inf hu)).inf hu
@@ -74,8 +65,6 @@ end Cut
 
 /-! ## The measured validity -/
 
-/-- A proposition under a hypothesis of the meta-logic (`Lattice.pureImp`) fits if it fits when the
-hypothesis holds. -/
 theorem fits_pureImp {b : I} {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
     Fits b (Lattice.pureImp φ P) :=
   Fits.sForall fun _ hp => hp.2 ▸ h hp.1
@@ -85,15 +74,12 @@ theorem fits_pureImp {b : I} {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P
 section Storage
 variable {C : Type _} {r b : I} {V W : (C → IProp I B GF) → C → IProp I B GF}
 
-/-- A change of validity that is invisible at the knowledges that fit at `b` does not change what
-is known: every knowledge that `V` generates fits at `b` (`fits_generated`). -/
 theorem same_known_of_fitsAll (hV : ∀ G, FitsAll b G → FitsAll b (V G))
     (hW : ∀ G, FitsAll b G → V G = W G) : Lattice.known V = Lattice.known W :=
   Lattice.same_known fun _ hG => hW _ (fits_generated hV hG)
 
-/-- The body `P` at what is known is stored at rank `r` as the meaning of the label `x`, and it
-fits one rank up, where an interpretation that reads native labels stores it natively
-(`storable_of_fits`): two routes of storage. -/
+/-- Two routes of storage: the body `P` at what is known is the meaning of the label `x` of rank
+`r`, and it fits one rank up, where an interpretation that reads native labels stores it. -/
 theorem storable_and_fits_known {U : Type (max u v) → Type (max u v)}
     (D : (C → IProp I B GF) → (s : I) → LabelAt B GF U s → IProp I B GF)
     (x : LabelAt B GF U r) (P : (C → IProp I B GF) → IProp I B GF)

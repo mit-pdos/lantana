@@ -4,13 +4,10 @@ public import Iris.BI
 
 /-! # Upward-closed predicates without step-indices
 
-`Pred M`, the index-free analogue of Iris-Lean's uniform predicates `UPred M`: a predicate on a
-unital ordered resource algebra `M` that holds only at valid elements (`holds_valid`), so that
-statements in the model carry no proofs of validity, and is closed upwards in `≼ₒ`. The file
-defines the connectives, the basic update and ownership, and one characterization lemma per
-connective (`Pred.sep_holds`, ...), through which later files reason in the model. The later
-modality is `True`: with `▷ P := P` the law `later_false_impl_sExists` of the `BI` interface
-would be false. -/
+`Pred M`, Iris-Lean's uniform predicates `UPred M` without the index: predicates on a unital
+ordered resource algebra, true only at valid elements so that statements carry no proofs of
+validity. The later modality is `True`: with `▷ P := P` the law `later_false_impl_sExists` of the
+`BI` interface would be false. -/
 
 @[expose] public section
 
@@ -39,7 +36,7 @@ theorem ext {P Q : Pred M} (h : ∀ x, P.holds x ↔ Q.holds x) : P = Q := by
 
 /-! ## The connectives -/
 
-/-- Entailment: `P` entails `Q` if `Q` holds wherever `P` does. -/
+/-- Entailment. -/
 protected def Entails (P Q : Pred M) : Prop := ∀ x, P.holds x → Q.holds x
 
 /-- The embedding of a proposition. -/
@@ -64,7 +61,7 @@ protected def or (P Q : Pred M) : Pred M where
     | .inl h, hxy, hy => .inl (P.mono h hxy hy)
     | .inr h, hxy, hy => .inr (Q.mono h hxy hy)
 
-/-- Implication: at every element above `x`, `P` implies `Q`. -/
+/-- Implication. -/
 protected def imp (P Q : Pred M) : Pred M where
   holds x := ✓ x ∧ ∀ y, x ≼ₒ y → P.holds y → Q.holds y
   holds_valid h := h.1
@@ -82,41 +79,38 @@ protected def sExists (Ψ : Pred M → Prop) : Pred M where
   holds_valid := fun ⟨p, _, h⟩ => p.holds_valid h
   mono := fun ⟨p, hp, h⟩ hxy hy => ⟨p, hp, p.mono h hxy hy⟩
 
-/-- Separating conjunction: a composition below `x` of a part satisfying `P` and a part
-satisfying `Q`. -/
+/-- Separating conjunction. -/
 protected def sep (P Q : Pred M) : Pred M where
   holds x := ✓ x ∧ ∃ x1 x2 : M, x1 • x2 ≼ₒ x ∧ P.holds x1 ∧ Q.holds x2
   holds_valid h := h.1
   mono := fun ⟨_, x1, x2, h, h1, h2⟩ hxy hy => ⟨hy, x1, x2, ord_trans h hxy, h1, h2⟩
 
-/-- Separating implication: any valid composition of `x` with an element satisfying `P`
-satisfies `Q`. -/
+/-- Separating implication. -/
 protected def wand (P Q : Pred M) : Pred M where
   holds x := ✓ x ∧ ∀ y, ✓ (x • y) → P.holds y → Q.holds (x • y)
   holds_valid h := h.1
   mono h hxy hy := ⟨hy, fun z hz hP =>
     Q.mono (h.2 z (valid_of_ord (op_mono_left_ord z hxy) hz) hP) (op_mono_left_ord z hxy) hz⟩
 
-/-- The persistence modality: `P` holds at the core. -/
+/-- The persistence modality. -/
 protected def persistently (P : Pred M) : Pred M where
   holds x := ✓ x ∧ P.holds (core x)
   holds_valid h := h.1
   mono h hxy hy := ⟨hy, P.mono h.2 (core_mono_ord hxy) (valid_core hy)⟩
 
-/-- The later modality is `True`: the logic has no step-indices. -/
+/-- The later modality is `True`. -/
 protected def later (_ : Pred M) : Pred M := Pred.pure True
 
-/-- Ownership of a resource: the element is above `a`. -/
+/-- Ownership of a resource. -/
 def ownM (a : M) : Pred M where
   holds x := ✓ x ∧ a ≼ₒ x
   holds_valid h := h.1
   mono h hxy hy := ⟨hy, ord_trans h.2 hxy⟩
 
-/-- The unit of separating conjunction: ownership of the unit. -/
+/-- The unit of separating conjunction. -/
 protected def emp : Pred M := ownM unit
 
-/-- The basic update: for every frame `f` compatible with `x`, some `x'` compatible with `f`
-satisfies `P`. -/
+/-- The basic update. -/
 protected def bupd (P : Pred M) : Pred M where
   holds x := ✓ x ∧ ∀ f, ✓ (x • f) → ∃ x', ✓ (x' • f) ∧ P.holds x'
   holds_valid h := h.1

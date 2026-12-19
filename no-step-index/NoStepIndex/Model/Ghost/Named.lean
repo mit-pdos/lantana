@@ -5,17 +5,9 @@ public import NoStepIndex.Model.Ghost.In
 
 /-! # Ghost state with names
 
-Ownership under a name, `ownNamed c γ a` (`Model/Logic/Own.lean`), at a rank and in the base:
-`own r γ a` owns `a` under the name `γ` in the component `GNamed F` of the ghost state of rank
-`r`, and `ownBaseNamed γ a` in the component `GenMap A` of the base, where it fits at every
-rank. Both are ownership under a name in a component, so the laws of `ownNamed` are theirs:
-allocation at a fresh name that satisfies an infinite predicate (`ownNamed_alloc_strong`) or is
-outside a list (`ownNamed_alloc_cofinite`), updates (`ownNamed_update`, `ownNamed_updateP`), and
-big operations (`ownNamed_bigOpM`, `bigSepM_ownNamed`); the ghost-state libraries of `Lib/` apply
-them to `ownBaseNamed`. The component of `ownNamed c γ a` is an argument that the proof mode
-does not find from the goal, and that of the base is found by instance search, so the allocation
-is also stated in the base, in Iris-Lean's three forms (`ownBaseNamed_alloc_strong`,
-`ownBaseNamed_alloc_cofinite`, `ownBaseNamed_alloc`). -/
+Ownership under a name at a rank, `own r γ a`, and in the base, `ownBaseNamed γ a`, which fits at
+every rank. Allocation is also stated in the base, in Iris-Lean's three forms, as the proof mode
+finds the component of the base by instance search and not that of `ownNamed` from the goal. -/
 
 @[expose] public noncomputable section
 
@@ -72,20 +64,18 @@ instance HasRank.ownBaseNamed (γ : GName) (a : A) :
     HasRank (ownBaseNamed γ a : IProp I B GF) Rank.zero :=
   HasRank.ownBaseIn (A := GenMap A) _
 
-/-- A valid element is owned in the base at a fresh name that satisfies the infinite predicate `P`
-(Iris-Lean's `iOwn_alloc_strong`). -/
+/-- Iris-Lean's `iOwn_alloc_strong`. -/
 theorem ownBaseNamed_alloc_strong {P : GName → Prop} (hP : PredInfinite P) {a : A} (ha : ✓ a) :
     ⊢ |==> ∃ γ, ⌜P γ⌝ ∗ (ownBaseNamed γ a : IProp I B GF) :=
   (ownNamed_alloc_strong hP fun _ _ => ha).trans <|
     BIUpdate.mono <| exists_mono fun _ => persistent_and_sep_mp
 
-/-- A valid element is owned in the base at a fresh name outside the list `G` (Iris-Lean's
-`iOwn_alloc_cofinite`). -/
+/-- Iris-Lean's `iOwn_alloc_cofinite`. -/
 theorem ownBaseNamed_alloc_cofinite (G : List GName) {a : A} (ha : ✓ a) :
     ⊢ |==> ∃ γ, ⌜γ ∉ G⌝ ∗ (ownBaseNamed γ a : IProp I B GF) :=
   ownBaseNamed_alloc_strong (PredInfinite.not_mem G) ha
 
-/-- A valid element is owned in the base at a fresh name (Iris-Lean's `iOwn_alloc`). -/
+/-- Iris-Lean's `iOwn_alloc`. -/
 theorem ownBaseNamed_alloc {a : A} (ha : ✓ a) : ⊢ |==> ∃ γ, (ownBaseNamed γ a : IProp I B GF) :=
   ownNamed_alloc fun _ => ha
 

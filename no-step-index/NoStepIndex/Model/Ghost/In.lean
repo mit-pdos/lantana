@@ -5,10 +5,9 @@ public import NoStepIndex.Model.Tower.HasRank
 /-! # Components of the ghost state
 
 The ghost state of rank `r` is a component of the world (`Component.point r`). A library asks
-that its constructor `F` be a component of the constructor `GF` of the world (`GhostIn F GF`),
-which instance search finds in a product of constructors (`GProd`). `ownIn r a` owns an element
-of `F` at rank `r`, with the laws of `ownOf`, and `ownGhostIn f` a family at all ranks at once;
-ownership at rank `r` does not fit at `r` (`not_fits_ownIn`). -/
+that its constructor `F` be a component of the constructor of the world (`GhostIn F GF`), which
+instance search finds in a product of constructors (`GProd`). Ownership at rank `r` fits above `r`
+and not at it (`fits_ownIn`, `not_fits_ownIn`). -/
 
 @[expose] public noncomputable section
 
@@ -69,11 +68,9 @@ variable {r s t : I} {a : F (Carrier B GF r)}
 theorem fits_ownIn (hs : s < r) (a : F (Carrier B GF s)) : Fits r (ownIn s a : IProp I B GF) :=
   fits_ownM (livesBelow_point hs _)
 
-/-- Owning a valid element of rank `r` that is not below the unit does not fit at `r`. -/
 theorem not_fits_ownIn (ha : ✓ a) (hu : ¬a ≼ₒ unit) : ¬Fits r (ownIn r a : IProp I B GF) :=
   not_fits_of_point (ownOf_holds_inj ha) fun h => hu (ord_unit_of_ownOf_holds h)
 
-/-- Ownership at rank `r` that holds at a section below `r` owns an element below the unit. -/
 theorem ord_unit_of_ownIn_holds_sect {u : WorldBelow B GF r}
     (hw : (ownIn r a : IProp I B GF).holds (sect r u)) : a ≼ₒ unit := by
   have h' := (World.ord_iff.mp (ownM_holds.mp hw).2).2 r

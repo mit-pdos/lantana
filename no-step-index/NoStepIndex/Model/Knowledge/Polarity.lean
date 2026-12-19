@@ -4,19 +4,14 @@ public import Iris.ProofMode
 
 /-! # Polarities: replacing the knowledge inside a proposition
 
-This file is the calculus by which a proof replaces the knowledge inside a proposition, such as
-the meaning of a code; withdraw and deposit, which exchange what is known and the plain weakest
-preconditions inside a proposition, are its uses (`ProgramLogic/Knowledge/Replacement.lean`,
-`ProgramLogic/Formula/Replacement.lean`). A predicate of the knowledge `P : (C → PROP) → PROP`
-moves along a polarity (`Moves s P`) when `P G` gives `P G'` wherever `G'` replaces `G` along it
-(`Polarity.replaces`), and each connective has a rule.
+The calculus by which a proof replaces the knowledge inside a proposition: `P` moves along a
+polarity (`Moves s P`) when `P G` gives `P G'` wherever `G'` replaces `G` along it, with one rule
+per connective. A move takes the replacement under `□`, as Iris-Lean's `BIMonoPred` takes its
+premise, since the rules of `∗` and `-∗` use it twice and those of `□` and `→` under a modality.
+See `docs/two-foundations.md` §5, "Positions and replacement".
 
-A polarity gives the claims in a positive and in a negative position, and `s.replaces G G'` is
-the proposition that `G c` gives `G' c` at a positive claim and `G' c` gives `G c` at a negative
-one. A move takes it under `□`, as Iris-Lean's `BIMonoPred` takes its premise: the rules of `∗`
-and `-∗` use it twice, those of `□` and `→` under a modality, and a replacement may rest on the
-persistent hypotheses of a proof. See `docs/two-foundations.md` §5, "Positions and
-replacement". -/
+## Main statements
+`Moves`, `Moves.wand`, `Moves.comp`, `Moves.elim` -/
 
 @[expose] public section
 
@@ -96,7 +91,6 @@ theorem and (hP : Moves s P) (hR : Moves s R) : Moves s (fun G => iprop(P G ∧ 
   fun G G' => and_intro ((sep_mono_right and_elim_l).trans (hP G G'))
     ((sep_mono_right and_elim_r).trans (hR G G'))
 
-/-- An implication moves as a wand does: `□ X` is `<pers> X ∧ _`, which an implication keeps. -/
 theorem imp (hP : Moves s.flip P) (hR : Moves s R) : Moves s (fun G => iprop(P G → R G)) := by
   intro G G'
   refine imp_intro ((and_mono_left persistently_and_intuitionistically_sep_left.2).trans ?_)
@@ -155,8 +149,6 @@ theorem weaken (hP : Moves s P) {s' : Polarity C} (hpos : ∀ c, s.pos c → s'.
   · iintro %c %hc HG
     iapply Hneg $$ %c %(hneg c hc) HG
 
-/-- Composition: `P` along `t`, read at `fun c' => R c' G`, moves along `s` if each `R c'` moves
-along `s` where `c'` is positive in `t` and along `s.flip` where it is negative. -/
 theorem comp {C' : Type _} {t : Polarity C'} {P : (C' → PROP) → PROP}
     {R : C' → (C → PROP) → PROP} (hP : Moves t P) (hpos : ∀ c', t.pos c' → Moves s (R c'))
     (hneg : ∀ c', t.neg c' → Moves s.flip (R c')) :
@@ -175,7 +167,6 @@ theorem comp {C' : Type _} {t : Polarity C'} {P : (C' → PROP) → PROP}
     iframe HR
     iapply intuitionistically_mono Polarity.replaces_flip.2 $$ H
 
-/-- A move with no hypothesis: the replacement is given by entailments. -/
 theorem elim (hP : Moves s P) {G G' : C → PROP} (hpos : ∀ c, s.pos c → G c ⊢ G' c)
     (hneg : ∀ c, s.neg c → G' c ⊢ G c) : P G ⊢ P G' := by
   refine emp_sep.2.trans <| (sep_mono_left ?_).trans (hP G G')

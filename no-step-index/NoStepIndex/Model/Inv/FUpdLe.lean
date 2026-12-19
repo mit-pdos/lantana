@@ -4,17 +4,12 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A larger bound and another decoder
 
-The masked updates depend on a bound `β` and a decoder `d` only through `fupd β d`. The pair
-`(β', d')` extends `(β, d)` (`FUpdLe`) when the bound grows and every masked update under `β` at
-`d` is one under `β'` at `d'`. A masked update reads its decoder only at the labels of the ranks
-that its bound contains (`fupd_congr_on`), so two decoders that agree there (`DecAgree`) give an
-extension at one bound (`FUpdLe.of_decAgree`), and a larger bound gives one at one decoder
-(`fupdLe_below`): the decoder may be arbitrary on the labels of the ranks that only the larger
-bound contains. In the tower an interpretation that agrees below the smaller rank gives one
-(`fupdLe_below_dec`), by which a proof is carried to a larger bound and the interpretation of the
-labels above a rank changes, as the import between two levels of the formula layer does
-(`Model/Formula/Above.lean`). The weakest precondition is monotone in this order
-(`ProgramLogic/WeakestPre/Simulation.lean`). -/
+`FUpdLe`, the order along which a proof moves to a larger bound and another decoder. A masked
+update reads its decoder only at the labels of the ranks that its bound contains, so that an
+interpretation that agrees below the smaller rank gives an extension to a larger rank.
+
+## Main statements
+`FUpdLe`, `fupd_congr_on`, `fupdLe_below_dec` -/
 
 @[expose] public section
 
@@ -37,7 +32,6 @@ def DecAgree (β : Bound I) (d d' : Label I B GF U → IProp I B GF) : Prop :=
 variable {β : Bound I} {d d' : Label I B GF U → IProp I B GF} {E₁ E₂ : NSet Name}
   {P : IProp I B GF}
 
-/-- A masked update reads its decoder only at the labels of the ranks that its bound contains. -/
 theorem fupd_congr_on [InvIn GF U] (h : DecAgree β d d') :
     fupd β d E₁ E₂ P ⊣⊢ fupd β d' E₁ E₂ P :=
   have hw : wsat (below β) d ⊣⊢ wsat (below β) d' :=
@@ -46,8 +40,6 @@ theorem fupd_congr_on [InvIn GF U] (h : DecAgree β d d') :
 
 variable {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {b : I}
 
-/-- In the tower the decoders of two interpretations agree under `.rank b` when the
-interpretations agree on the labels of the ranks below `b`. -/
 theorem decAgree_dec (h : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :
     DecAgree (.rank b) (dec D) (dec D') :=
   fun ⟨r, x⟩ hr => h r (RankIn.lt (h := hr)) x
@@ -82,8 +74,6 @@ theorem trans (h₁ : FUpdLe β d β' d') (h₂ : FUpdLe β' d' β'' d'') : FUpd
 theorem of_decAgree (h : DecAgree β d d') : FUpdLe β d β d' :=
   ⟨BoundLe.refl β, fun _ _ _ => (fupd_congr_on h).1⟩
 
-/-- Opening an invariant whose rank the smaller bound contains, under the larger bound, with its
-body read at the smaller decoder. -/
 theorem invAt_acc {D : (r : I) → LabelAt B GF U r → IProp I B GF} (h : FUpdLe β (dec D) β' d')
     {E N : NSet Name} {r : I} (x : LabelAt B GF U r) [RankIn r β] (hNE : N ⊆ E) :
     invAt N r x ⊢ fupd β' d' E (E \ N) iprop(D r x ∗ (D r x -∗ fupd β' d' (E \ N) E emp)) :=
@@ -97,12 +87,9 @@ section fupdLe
 variable {D D' : (r : I) → LabelAt B GF U r → IProp I B GF} {d : Label I B GF U → IProp I B GF}
   {β β' : Bound I} {b b' : I}
 
-/-- A larger bound, at the same decoder. -/
 theorem fupdLe_below [h : BoundLe β β'] : FUpdLe β d β' d :=
   ⟨h, fun _ _ _ => fupd_mono_bound⟩
 
-/-- A larger rank, at an interpretation that agrees on the labels of the ranks below the smaller
-one. -/
 theorem fupdLe_below_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ x, D r x ⊣⊢ D' r x) :
     FUpdLe (.rank b) (dec D) (.rank b') (dec D') :=
   (FUpdLe.of_decAgree (decAgree_dec hD)).trans (fupdLe_below (h := ⟨below_mono h⟩))

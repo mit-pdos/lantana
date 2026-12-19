@@ -2,12 +2,9 @@ module
 
 /-! # Rank orders
 
-The ranks of the tower: a well-founded linear order with binary maxima, a successor above every rank
-and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply and
-an instance keeps its own order. The laws of the successor and of the least rank, and the laws of
-maxima that core lacks (`max_lt`, `max_succ_succ`). The model is stated at every rank order; the
-ordinals are the instance at which the program logic is stated (`Model/Inv/Ordinals.lean`), and the
-tests add the naturals (`Tests/Model/Ranks/Naturals.lean`). -/
+The index of the tower, on the order classes of core Lean so that core's order lemmas apply and an
+instance keeps its own order. The model is stated at every rank order, the program logic at the
+ordinals. -/
 
 @[expose] public section
 

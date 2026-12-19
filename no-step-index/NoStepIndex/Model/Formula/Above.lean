@@ -5,16 +5,13 @@ public import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # A level above a level
 
-A level `L'` of a higher rank over the same signatures is above a level `L` at a knowledge `G₀`
-of `L` (`Level.Above`) when its formulas of the ranks below `Rank.succ r` read as `L` reads them
-at `G₀`. Then `G₀` fits at `Rank.succ r` (`Level.Above.fitsAll`), and the bound and decoder of
-`L'` at every knowledge extend those of `L` at `G₀` (`Level.Above.fupdLe`), so a library imports
-what holds below as it is (`ProgramLogic/Formula/Import.lean`). `Level.above` builds such a level
-from algebras at every knowledge that fits at `Rank.succ r`, as what is known in a theory that
-preserves fitting does, and installs each algebra of a family of them (`Level.above_algebraIn`);
-`Theory.above` is the level above what a theory knows. The import is one-way, and within one rank
-there is none (`Limits/ProgramLogic/NoSameRankImport.lean`). See
-`docs/two-foundations.md` §5. -/
+A level `L'` of a higher rank is above a level `L` at a knowledge `G₀` (`Level.Above`) when its
+formulas of the ranks below `Rank.succ r` read as `L` reads them at `G₀`. Then the bound and
+decoder of `L'` extend those of `L` at `G₀`, so that a library imports what holds below as it is,
+one way. See `docs/two-foundations.md` §5, "The level above, and the calls alone".
+
+## Main statements
+`Level.Above.fupdLe`, `Level.above_above`, `Theory.above_above` -/
 
 @[expose] public noncomputable section
 
@@ -41,8 +38,6 @@ namespace Level.Above
 variable {L : Level S A B GF r} {G₀ : L.Know} {L' : Level S A B GF r'} (h : L.Above G₀ L')
 include h
 
-/-- The knowledge below fits at `Rank.succ r`: an ask of the rank `r` reads above as the
-knowledge at its claim, and the reading of the other ranks fits. -/
 theorem fitsAll : FitsAll (Rank.succ r) G₀ := fun c =>
   have heq : L'.rest r (Form.ofClaim c) = L.interp G₀ r (Form.ofClaim c) :=
     BI.equiv_iff.2 (h.rest_equiv r (Rank.lt_succ r) (Form.ofClaim c))
@@ -51,8 +46,6 @@ theorem fitsAll : FitsAll (Rank.succ r) G₀ := fun c =>
 theorem fits_eval (x : L.Fm) : Fits r' (L.eval G₀ x) :=
   (L.fits_eval h.fitsAll x).mono (Rank.succ_le_iff.2 h.lt)
 
-/-- The bound and decoder of the level above, at every knowledge, extend those of the level below
-at `G₀`. -/
 theorem fupdLe [InvIn GF (Form S A)] (G : L'.Know) :
     FUpdLe L.bound (L.dec G₀) L'.bound (L'.dec G) :=
   fupdLe_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt h.lt)) fun s hs x =>
@@ -68,9 +61,8 @@ variable (L : Level S A B GF r) (G₀ : L.Know) (hG₀ : FitsAll (Rank.succ r) G
   (algs : (i : S.Slot) → Algebra S A B GF r' (S.part i))
 
 open Classical in
-/-- The level of the rank `r'` above `L` at the knowledge `G₀`, from the algebras `algs`: the
-formulas of the ranks below `Rank.succ r` read as `L` reads them at `G₀`, the others by
-`defaultRest`. -/
+/-- The level of the rank `r'` above `L` at the knowledge `G₀`, from the algebras `algs`; the
+formulas of the other ranks are read by `defaultRest`. -/
 abbrev Level.above : Level S A B GF r' where
   algebra := algs
   rest s x := if s < Rank.succ r then L.interp G₀ s x else defaultRest s x
@@ -96,8 +88,6 @@ theorem Level.above_above (hr : r < r') : L.Above G₀ (L.above G₀ hG₀ algs)
   rest_equiv _ hs x := .of_eq (L.above_rest_of_lt G₀ hG₀ algs hs x)
 
 variable {L G₀ hG₀ algs} in
-/-- The level above from a family of algebras installs each algebra of the family, as the ground
-level does (`Level.ground_algebraIn`). -/
 instance Level.above_algebraIn {F : Fragment.{max u v}} [FragmentIn F S]
     {alg : Algebra S A B GF r' F} [h : AlgebraOf algs alg] : AlgebraIn (L.above G₀ hG₀ algs) alg :=
   ⟨h.agrees⟩

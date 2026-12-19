@@ -5,13 +5,7 @@ public import NoStepIndex.Model.Formula.Meaning
 /-! # Codes written as propositions
 
 `code(P)` is the code written as the proposition `P` that it means, in the manner of Iris-Lean's
-`iprop(P)` (`Iris/BI/Notation.lean`): each connective and binder of a proposition that a code has
-is the constructor of codes of `Model/Formula/Connectives.lean` and `Model/Formula/Binders.lean`,
-and a leaf is a code if it is one (a variable, an abbreviation of a code, the code of a claim or of
-an invariant), and otherwise a proposition with a rank in the bound of the level, whose native code
-`↑P` (`Code.ofProp`) it is, or a proposition with a code (`HasCode`, as a library's handle), whose
-code `↑P` (`Code.ofHasCode`) it is. The notation is sugar: a code written with the constructors is
-the same term.
+`iprop(P)`. It is sugar for the constructors of codes, and the codes print in the same form.
 
 | written | the code |
 |---|---|
@@ -26,27 +20,12 @@ the same term.
 | a proposition `P` with a rank in the bound | `↑P` (`Code.ofProp`) |
 | a proposition `P` with no rank in the bound and a code | `↑P` (`Code.ofHasCode`) |
 
-The binders are explicit, several nested (`∃ x y, P`); a type of data is written with no universe.
-A proposition has, and a code has not, the connectives `∧`, `→`, `↔`, `∗-∗`, `¬`, the modalities
-`<pers>`, `<affine>`, `<absorb>`, `▷`, the big operators other than `[∗list] x ∈ xs`, and `-∗?`:
-a form with one of them is read as a proposition, which is a leaf, and is refused, with the
-connective named, when it is not a proposition (when a code is in it). A proposition with no rank,
-or with a rank outside the bound, is its code when it has one (`HasCode`): the handle of an
-invariant, whose code is that of `inv N p`, and a library's handle, which declares its code;
-otherwise it is refused, with its rank, the bound and the three ways in which a leaf is a code
-named (`code_rank%`).
-
-The codes print in the same form, with Iris-Lean's precedences: `code(A ∗ B ∗ C)` for
-`Code.sep A (Code.sep B C)`, and the native code or the code of a proposition `P` as `P` inside
-`code(…)`, `↑P` alone. A native code whose proposition would read as a form of codes prints as a
-leaf, `iprop(A ∗ B)`, or with its arrow, `↑(if c then P else Q)`, so that what is printed reads
-back as the same code.
-
-## Main statements
-The syntax `code(…)`; the elaborators `Code.elabLeaf` (with `Code.elabPropLeaf`),
-`Code.elabProp`, `Code.elabExists`, `Code.elabForall`, `Code.elabRank`; the delaborators
-`Code.delabSep`, `Code.delabExistsData`, `Code.delabIte`, and the function `Code.unpackCode`, with
-which a notation that reads its argument as a code prints it. -/
+The binders are explicit and may be nested (`∃ x y, P`). A form with a connective that a code has
+not (`∧`, `→`, `<pers>`, `▷`, …) is read as a proposition, a leaf, and refused with the connective
+named when a code is in it. A leaf that is neither a code, nor a proposition with a rank in the
+bound, nor one with a code is refused with its rank and the bound. A native code whose proposition
+would read as a form of codes prints as `iprop(P)` or `↑P`, so that what is printed reads back as
+the same code. -/
 
 @[expose] public section
 
@@ -62,8 +41,7 @@ namespace Code
 /-- A leaf of `code(…)`: a code, or a proposition with a rank, taken as its native code. -/
 syntax (name := codeLeaf) "code_leaf% " term:max : term
 
-/-- A form of `code(…)` that only a proposition has, named by the string: the native code of the
-proposition. -/
+/-- A form of `code(…)` that only a proposition has, named by the string. -/
 syntax (name := codeProp) "code_prop% " str ppSpace term:max : term
 
 /-- An existential binder of `code(…)`: over a type (data) or a type code. -/
@@ -72,8 +50,7 @@ syntax (name := codeExists) "code_exists% " term:max (" : " term)? ", " term : t
 /-- A universal binder of `code(…)`: over a type (data) or a type code. -/
 syntax (name := codeForall) "code_forall% " term:max (" : " term)? ", " term : term
 
-/-- The check of the rank of the native code of a proposition, run when the proposition is known:
-the metavariables of its rank and of the membership of the rank in the bound. -/
+/-- The check of the rank of a native code, run when the proposition is known. -/
 syntax (name := codeRank) "code_rank% " ident ppSpace ident : term
 
 end Code
@@ -87,8 +64,7 @@ meta def Code.binderVar (b : Syntax) : Term :=
   if b.isIdent then ⟨b⟩ else ⟨mkHole b⟩
 
 open Lean in
-/-- The variables and their types of a list of explicit binders, `x y : α` or `(x : α) (y : β)`,
-each variable an identifier or `_`. -/
+/-- The variables and their types of a list of explicit binders. -/
 meta def Code.explicitBinderList (bs : Syntax) : MacroM (Array (Term × Option Term)) := do
   let bs := bs[0]
   if bs.getKind == ``Lean.unbracketedExplicitBinders then
@@ -102,8 +78,7 @@ meta def Code.explicitBinderList (bs : Syntax) : MacroM (Array (Term × Option T
     return r
 
 open Lean in
-/-- The variables and their types of the binders of a universal quantifier, `∀ x y : α, …` or
-`∀ (x : α) (y : β), …`; only explicit binders. -/
+/-- The variables and their types of the explicit binders of a universal quantifier. -/
 meta def Code.forallBinderList (bs : Array Syntax) (type? : Option Term) :
     MacroM (Array (Term × Option Term)) := do
   let mut r := #[]
@@ -205,9 +180,8 @@ def propTypeOf (L : Expr) : MetaM Expr := do
   let (us, a) ← levelType L
   return mkAppN (.const ``IProp us) #[a[0]!, a[1]!, a[4]!, a[5]!, a[6]!, a[7]!]
 
-/-- The native code `↑P` (`Code.ofProp`) at the level `L` of the proposition `P`, with the rank of
-`P` and its membership in the bound found by `code_rank%`, once `P` is known, with an error that
-names what is not found. -/
+/-- The native code `↑P` at the level `L`, the rank of `P` and its membership in the bound left to
+`code_rank%`, which runs once `P` is known. -/
 def mkNative (L P : Expr) (ref : Syntax) : TermElabM Expr := do
   let (us, a) ← levelType L
   let s ← mkFreshExprMVar a[0]!
@@ -221,8 +195,7 @@ def mkNative (L P : Expr) (ref : Syntax) : TermElabM Expr := do
   registerSyntheticMVar stx check.mvarId! (.postponed (← saveContext))
   return mkAppN (.const ``Code.ofProp us) (a ++ #[L, P, s, h, hs])
 
-/-- Whether the proposition `P`, with no metavariable, has a rank in the bound of the level `L`:
-whether instance search finds its rank `s` (`HasRank P s`) and `RankIn s L.bound`. -/
+/-- Whether instance search finds a rank `s` of the proposition `P` and `RankIn s L.bound`. -/
 def rankInBound (L P : Expr) : TermElabM Bool := do
   let (us, a) ← levelType L
   let saved ← saveState
@@ -237,18 +210,15 @@ def rankInBound (L P : Expr) : TermElabM Bool := do
   saved.restore
   return found
 
-/-- The code `↑P` (`Code.ofHasCode`) at the level `L` of the proposition `P`, when instance
-search finds its code (`HasCode L P`). -/
+/-- The code `↑P` of the proposition `P`, when instance search finds `HasCode L P`. -/
 def ofHasCode? (L P : Expr) : TermElabM (Option Expr) := do
   let (us, a) ← levelType L
   let .some h ← trySynthInstance (mkAppN (.const ``HasCode us) (a ++ #[L, P])) | return none
   return some (mkAppN (.const ``Code.ofHasCode us) (a ++ #[L, P, h]))
 
-/-- The code of a leaf `P` of `code(…)`, a proposition of the level `L`: its native code `↑P`
-(`Code.ofProp`) when it has a rank in the bound; otherwise its code `↑P` (`Code.ofHasCode`) when
-it has one (`HasCode L P`, a library's handle); otherwise the native code, whose check reports
-the refusal. A proposition not yet known, for which instance search finds neither, waits for what
-is not known, when it can; then it is taken as its native code, whose check decides. -/
+/-- The code of a leaf `P`, a proposition of the level `L`: its native code when it has a rank in
+the bound, otherwise its code when it has one (`HasCode L P`), otherwise the native code, whose
+check reports the refusal. A proposition not yet known waits first, when it can. -/
 def elabPropLeaf (L P : Expr) (ref : Syntax) : TermElabM Expr := do
   let P ← instantiateMVars P
   if ← rankInBound L P then return ← mkNative L P ref
@@ -265,10 +235,9 @@ def expectedLevel (ety? : Option Expr) : TermElabM Expr := do
     throwError "code(…) is a code, and the expected type is not a type of codes:{indentExpr ety}"
   return L
 
-/-- `code_leaf% t`: the leaf `t` of `code(…)`, elaborated at the expected code. A code is itself;
-a proposition of the level is its native code, or its code if it has no rank in the bound and has
-a code (`elabPropLeaf`); any other term is refused. A leaf that is not elaborated at the expected
-code (a polymorphic proposition, as `emp`) is elaborated as a proposition of the level. -/
+/-- `code_leaf% t`: a leaf of `code(…)`. A code is itself, a proposition of the level is taken by
+`elabPropLeaf`, and any other term is refused; a leaf that is not elaborated at the expected code,
+as `emp`, is elaborated as a proposition of the level. -/
 @[term_elab codeLeaf]
 def elabLeaf : TermElab := fun stx ety? => do
   tryPostponeIfNoneOrMVar ety?
@@ -276,9 +245,8 @@ def elabLeaf : TermElab := fun stx ety? => do
   let L ← expectedLevel ety?
   let ety := ety?.get!
   let saved ← saveState
-  -- A proposition is given the type of the level's propositions before the problems it left
-  -- are solved: an argument coerced to a code, as a handle given to a handle, waits for the
-  -- signature that the type gives.
+  -- The type of the level's propositions is given before the postponed problems are solved, so
+  -- that an argument coerced to a code waits for the signature that the type gives.
   let e? ← try
       some <$> (withoutErrToSorry <| withSynthesize (postpone := .partial) do
         let e ← elabTerm (← `(iprop($t))) ety
@@ -298,9 +266,8 @@ def elabLeaf : TermElab := fun stx ety? => do
       elabTermEnsuringType (← `(iprop($t))) (← propTypeOf L)
     elabPropLeaf L P stx
 
-/-- `code_prop% c t`: a form `t` of `code(…)` that only a proposition has, its connective `c`: the
-proposition taken as a leaf (`elabPropLeaf`), its native code or its code, refused with the
-connective named when `t` is not a proposition of the level. -/
+/-- `code_prop% c t`: a form `t` that only a proposition has, with its connective `c`: a leaf,
+refused with the connective named when `t` is not a proposition of the level. -/
 @[term_elab codeProp]
 def elabProp : TermElab := fun stx ety? => do
   tryPostponeIfNoneOrMVar ety?
@@ -315,8 +282,7 @@ def elabProp : TermElab := fun stx ety? => do
         codes:{indentD ex.toMessageData}"
   elabPropLeaf L P stx
 
-/-- Whether the annotation `τ` of a binder of `code(…)` is a type code (`Code.exists t`), not a
-type of data (`Code.existsData`). -/
+/-- Whether the annotation `τ` of a binder is a type code rather than a type of data. -/
 def isTypeCode (τ : Term) : TermElabM Bool := do
   let saved ← saveState
   try
@@ -327,8 +293,7 @@ def isTypeCode (τ : Term) : TermElabM Bool := do
     saved.restore
     return true
 
-/-- A binder of `code(…)`: the quantifier over data `data` when the annotation is a type or is not
-written, the quantifier over a type code `typeCode` when it is a type code. -/
+/-- A binder of `code(…)`: `data` when the annotation is a type or absent, else `typeCode`. -/
 def elabBinder (data typeCode : Lean.Name) : TermElab := fun stx ety? => do
   let x : Term := ⟨stx[1]⟩
   let p : Term := ⟨stx[4]⟩
@@ -350,9 +315,8 @@ def elabExists : TermElab := elabBinder ``Code.existsData ``Code.exists
 @[term_elab codeForall]
 def elabForall : TermElab := elabBinder ``Code.forallData ``Code.forall
 
-/-- The refusal of the leaf `P` of the level `L`, which is not a code for the reason `why`: the
-three ways in which a leaf is a code, or, when `P` has a code that the leaf did not take because
-the proposition was not known when it was read, how to give it. -/
+/-- The refusal of the leaf `P` for the reason `why`: the ways in which a leaf is a code, or, when
+`P` has a code that the leaf did not take as `P` was not known, how to give it. -/
 def refusal (L P : Expr) (why : MessageData) : TermElabM MessageData := do
   if (← ofHasCode? L P).isSome then
     return m!"the proposition{indentExpr P}\n{why} and has a code (an instance of `HasCode`), \
@@ -362,9 +326,9 @@ def refusal (L P : Expr) (why : MessageData) : TermElabM MessageData := do
     not a code: a leaf of a code is a code, a proposition with a rank in the bound of the codes, \
     or a proposition with a code, as a library's handle"
 
-/-- `code_rank% h hs`: the rank of a proposition taken as its native code (`h : HasRank P s`) and
-its membership in the bound of the level (`hs : RankIn s β`), found by instance search when `P` is
-known, or an error that names the proposition, its rank and the bound. -/
+/-- `code_rank% h hs`: the rank of a native code (`h : HasRank P s`) and its membership in the
+bound (`hs : RankIn s β`), found by instance search when `P` is known, or an error that names the
+proposition, its rank and the bound. -/
 @[term_elab codeRank]
 def elabRank : TermElab := fun stx _ => do
   let h ← instantiateMVars (.mvar ⟨stx[1].getId⟩)
@@ -420,9 +384,8 @@ def isCodeForm (P : Term) : Bool :=
       (k == choiceKind && P.raw.getArgs.any (isExists ·.getKind))
 
 /-- The form of `code(…)` of a delaborated code, as an argument of a form or of a notation that
-reads its argument as a code: `x` for `code(x)`; `P` for the native code `↑P` of a proposition,
-except where `P` would read as a form of codes: then `iprop(P)`, a leaf, or `↑P` if `P` is not
-printed in `iprop(…)`; any other code as it is. -/
+reads its argument as a code: `x` for `code(x)`, `P` for `↑P` unless `P` would read as a form of
+codes, then `iprop(P)` or `↑P`. -/
 def unpackCode (stx : Term) : DelabM Term := do
   match stx with
   | `(code($x)) => return x
@@ -478,8 +441,7 @@ def delabPure : Delab := whenNotation do
   else if φ.isConstOf ``False then `(code($(mkIdent `False)))
   else `(code(⌜$(← withNaryArg 13 delab)⌝))
 
-/-- A quantifier over data: `code(∃ x, p)`, `code(∀ x, p)`, nested ones of the same kind in one
-binder list. -/
+/-- A quantifier over data: `code(∃ x, p)`, `code(∀ x, p)`, nested ones in one binder list. -/
 def delabDataBinder (isExists : Bool) : Delab := whenNotation do
   let e ← getExpr
   guard (e.getAppNumArgs == 14 && (e.getArg! 13).isLambda)
