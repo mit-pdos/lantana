@@ -24,14 +24,17 @@ def linters : List Name :=
 
 /-- The findings that stay, as (linter, declaration). Each of these declarations takes an instance
 that its body does not use: an instance of `HasRank`, which is how the rank `r` of the stored
-proposition is found; an installation of the calls (`Formula.Calls`), which is how the ambient
-call specification and the types of the calls are found; or a declaration of a library
-(`Formula.AlgebraFor`, `Formula.ValidityFor` and the families found from them), which is how the
-algebras of a level and the validities of a theory are found from the signatures. -/
+proposition is found; an instance of `Formula.Code.Means`, which is how the meaning of a code is
+found from the code, as the handle of the reader-writer spin lock finds the family `P` that its
+family of codes `Φ` means and states at it; an installation of the calls (`Formula.Calls`), which
+is how the ambient call specification and the types of the calls are found; or a declaration of a
+library (`Formula.AlgebraFor`, `Formula.ValidityFor` and the families found from them), which is
+how the algebras of a level and the validities of a theory are found from the signatures. -/
 def expected : List (Name × Name) :=
   [(`unusedArguments, ``NoStepIndex.invP),
     (`unusedArguments, ``NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth),
     (`unusedArguments, ``NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutableProp),
+    (`unusedArguments, ``NoStepIndex.HeapLang.RwSpinLock.isRwLock),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.wpAt),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns),
     (`unusedArguments, ``NoStepIndex.Formula.AlgebrasFor.single),
