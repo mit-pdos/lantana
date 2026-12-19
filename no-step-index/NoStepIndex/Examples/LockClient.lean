@@ -91,9 +91,8 @@ def idle : Val := hl_val(λ _, #())
 /-- A callback that allocates a cell. -/
 def alloc : Val := hl_val(λ _, ref(#1))
 
-/-- A callback stored in a cell protected by a lock: a forked thread takes the callback it finds,
-puts back `idle` and runs the one it took, under the lock; the main thread replaces the callback
-by `alloc`. -/
+/-- A callback in a cell under a lock: a forked thread puts back `idle` and runs the callback it
+found, under the lock; the main thread stores `alloc`. -/
 def callbackClient (S : Sig) [L : Lock S] : Exp := hl(
   let c := ref(&idle);
   let lk := &L.newlock #();

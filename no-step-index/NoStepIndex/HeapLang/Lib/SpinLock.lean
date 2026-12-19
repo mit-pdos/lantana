@@ -48,9 +48,8 @@ abbrev locked (γ : GName) : S.iProp := token γ
 instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
   HasRank.token γ
 
-/-- The body of the invariant of the lock of the cell `l`. An abbreviation, so that its meaning is
-found from that of `R`; a disjunction, where Iris-Lean's is `∃ b : Bool`, so that `iinv` names
-each state. -/
+/-- The body of the invariant of the lock of the cell `l`: an abbreviation, so that its meaning is
+found from that of `R`, and a disjunction, so that `iinv` names each state (Iris-Lean's `∃ b`). -/
 abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
   code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
 

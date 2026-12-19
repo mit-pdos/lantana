@@ -5,11 +5,11 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.World
 /-! # No import within one rank
 
 A plain weakest precondition gives a known claim when its masked updates are among those of every
-generated knowledge (`Theory.known_of_fupdLe`), and two generated knowledges differ at one rank: at
-the world of `Tests/ProgramLogic/Formula/World.lean`, `boxCode` reads as `True` at the top knowledge
-and as a claim with the postcondition `False` at what is known, so their decoders disagree
-(`not_decAgree_top`) and the world at the top does not extend that at what is known
-(`not_fupdLe_top`). So the import needs a higher rank (`Level.Above.import_plain`). -/
+generated knowledge (`Theory.known_of_fupdLe`); those at what is known are not. At the world of
+`Tests/ProgramLogic/Formula/World.lean`, `boxCode` reads as `True` at the top knowledge, which is
+generated, and as a claim with the postcondition `False` at what is known, so the two decoders
+disagree (`not_decAgree_top`) and the masked updates at what is known are not among those at the
+top (`not_fupdLe_top`). So the import needs a higher rank (`Level.Above.import_plain`). -/
 
 @[expose] public noncomputable section
 
