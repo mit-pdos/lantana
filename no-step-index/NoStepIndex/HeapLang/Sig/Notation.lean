@@ -5,91 +5,30 @@ public import NoStepIndex.Model.Formula.Notation
 
 /-! # The notation of a signature
 
-Iris-Lean's syntax for the masked update, the weakest precondition, the invariant and the Texan
-triple, read at a signature `S : Sig`, with a place for what this logic has and Iris has not: a
-knowledge `G` (`S.known`, what is known, by default) and the hypotheses `r g` of coinduction (`⊥`
-by default). The notation is scoped: `open scoped Sig` (or `open Sig`) gives it.
+Iris-Lean's syntax for the masked update, the weakest precondition, the invariant and the triple,
+at a signature `S` (found by unification, or the one `S : Sig` of the context), with a knowledge
+`G` (by default `S.known`) and hypotheses `r g` of coinduction (by default `⊥`); the mask is `⊤`
+when it is not written. Scoped: `open scoped Sig`.
 
 | written | means |
 |---|---|
-| `\|={E₁,E₂}=> P`, `\|={E}=> P` | `S.fupd E₁ E₂ P`, `S.fupd E E P` |
-| `\|={E₁,E₂}=>[G] P`, `\|={E}=>[G] P` | `S.fupdAt G E₁ E₂ P`, `S.fupdAt G E E P` |
-| `P ={E₁,E₂}=∗ Q`, `P ={E}=∗ Q`, and with `[G]` | the wands to them |
-| `WP e @ E {{ v, Q }}`, `WP e {{ v, Q }}` | `S.wp E e (fun v => Q)`, at `⊤` |
-| `WP e @ G ; E {{ v, Q }}` | `S.wpAt G E e (fun v => Q)` |
-| `WP[r, g] e @ G ; E {{ … }}` | `S.gwpAt G r g E e …` (`S.known` if `G` is not written) |
-| `WP[plain] e @ G ; E {{ … }}`, `WP[plain] e {{ … }}` | `S.theory.wpAt G E e …`, `S.theory.wp …` |
+| `\|={E₁,E₂}=> P`, `\|={E₁,E₂}=>[G] P`, `P ={E}=∗[G] Q` | `S.fupd …`, `S.fupdAt G …`, the wand |
+| `WP e @ E {{ v, Q }}`, `WP e @ G ; E {{ v, Q }}` | `S.wp E e …`, `S.wpAt G E e …` |
 | `WP e @ E [{ v, Q }]`, `WP e @ G ; E [{ v, Q }]` | `S.twp E e …`, `S.twpAt G E e …` |
-| `inv N P` | `S.inv N code(P)`; in a code, the code of that handle |
-| `known(c)`, `known[G](c)` | `S.known c`, `G c`, for a claim `c`; in a code, `Code.ofClaim c` |
-| `known({{ p }} e @ E {{ v, q }})` | `S.known (S.tripleClaim E e p fun v => q)` |
-| `known([{ p }] e @ E [{ v, q }] at n)` | `S.known (S.totalTripleClaim E e n p fun v => q)` |
-| `known(WP e @ E {{ v, q }})` | `S.known (S.callClaim E e fun v => q)` |
-| `known(WP e @ E [{ v, q }] at n)` | `S.known (S.totalCallClaim E e n fun v => q)` |
-| `known(\|={E₁,E₂}=> p)` | `S.known (S.storedUpdateClaim E₁ E₂ p)` |
-| `{{ P }} e @ E {{ v, RET w; Q }}` | the triple, `HeapLang/Sig/Triple.lean` |
-| in a proposition, `{{ P }} e @ G ; E {{ v, RET w; Q }}` | `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ …` |
-| in a proposition, `[{ P }] e @ G ; E [{ v, RET w; Q }]` | the same, total |
+| `WP[r, g] e @ G ; E {{ … }}` | `S.gwpAt G r g E e …` |
+| `WP[plain] e @ G ; E {{ … }}` | `S.theory.wpAt G E e …`: against no call, it runs no claim |
+| `inv N P` | `S.inv N code(P)`; in a code, the code of the invariant |
+| `known(c)`, `known[G](c)` | `S.known c`, `G c`; in a code, `Code.ofClaim c` |
+| `known({{ p }} e @ E {{ v, q }})`, `known(WP e @ E {{ v, q }})` | `S.tripleClaim`, `S.callClaim` |
+| `known([{ p }] e [{ v, q }] at n)`, `known(WP e [{ v, q }] at n)` | the total claims |
+| `known(\|={E₁,E₂}=> p)` | `S.storedUpdateClaim E₁ E₂ p` |
+| `{{ P }} e {{ v, RET w; Q }}`, `[{ P }] e [{ … }]` | the triples, `HeapLang/Sig/Triple.lean` |
+| in `iprop(…)`, `{{ P }} e @ G ; E {{ v, RET w; Q }}` | `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ …` |
 
-The mask is `⊤` when it is not written; the knowledge is written `@ G ; E`, Iris-Lean's spelling,
-the one its formatter prints and its whitespace linter accepts. The weakest precondition at `G`
-is against the calls at `G`, which no form writes (`HeapLang/Sig/Basic.lean`). In a claim, the
-precondition `p` and the postcondition `q` are codes, read as `code(p)` and `code(q)`
-(`Model/Formula/Notation.lean`); a claim has no `RET`, a triple has one, and the claim with no
-precondition is written as the weakest precondition it gives, `WP e {{ v, q }}`.
-
-In a code (`S.Code` expected), `known(c)` is the code of the claim, `Code.ofClaim c`, which means
-`G c` at the knowledge `G`, and `inv N p` the code of the invariant, `Code.inv p ↑N`, which means
-the invariant `inv N p`: the notation is the one way to write the invariant and its code, the
-namespace first.
-
-## The plain weakest precondition
-
-The plain weakest precondition, `WP[plain] e @ G ; E {{ Φ }}`, is against no call: the weakest
-precondition of the theory of the signature (`S.theory.wpAt G`), which runs no claim. It is the
-goal inside an invariant opened around an atomic expression (`iinv`, `imod` of an invariant's
-masked update), and the rules and tactics of the heap apply to it as to every weakest
-precondition. A triple does not apply there: its conclusion is a weakest precondition against the
-calls at its knowledge, and a call does not run across the change of mask of an opened invariant
-(`gwp_atomic`, `ProgramLogic/WeakestPre/WeakestPre.lean`), since the run of a claim is a step of
-its program, which is not atomic.
-
-## A triple in a proposition
-
-Inside a proposition (`iprop(…)`, so in a precondition, a postcondition, a hypothesis of the proof
-mode), a triple is Iris-Lean's persistent proposition: `{{ P }} e @ G ; E {{ v, RET w; Q }}` is
-`□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ WP e @ G ; E {{ Φ }}`, and `[{ P }] e @ G ; E [{ v, RET w; Q }]`
-the same at the total weakest precondition, with no later in the continuation. It is at the
-knowledge `G` that it names: a proposition does not quantify over the knowledge, and a triple that
-names none is refused there. Its weakest precondition is at the hypotheses `⊥` of coinduction
-(`S.wpAt G`), so it is proved as Iris proves one, `iintro !> %Φ HP HΦ`, and `wp_apply` applies it
-at a goal at every hypotheses, inside a loop and after a bind (`HeapLang/Tactics.lean`, the rule
-applied at `⊥`). It is the specification of a function that a specification takes, as Iris
-writes it (`Tests/Interface/Iterate.lean`). A code does not take it: a weakest precondition is not
-stored, a claim is, and a triple claim that `G` holds gives the triple at `G`
-(`Sig.known_wp_triple`).
-
-## The signature
-
-The signature of a form is not written: it is found by unification, from the type the form is
-expected to have (`S.iProp`), from a knowledge `G : S.Know`, from a postcondition or a body of
-type `S.iProp`. When nothing gives it, as in a closed statement `⊢ WP e {{ v, ⌜φ v⌝ }}`, it is
-the signature of the context, if there is one variable `S : Sig` there; otherwise the form is an
-error that says so, and the statement writes its type, `⊢@{S.iProp} WP e {{ … }}`.
-
-## A proposition where a code is expected
-
-Where a code is expected, a proposition is accepted: `inv N P` reads `P` as a code, `code(P)`
-(`Model/Formula/Notation.lean`), whose connectives are those of codes and whose leaves are codes
-or propositions of the signature with their native codes (`↑P`, `Code.ofProp`), as in
-`inv N (l ↦ v ∗ R)` for a code `R`. The coercion `↑P` at an expected code elaborates `P` as a
-proposition of the level of that code, so that `↑(body l)` and `↑iprop(…)` need no ascription
-(Lean's coercion elaborates `P` with no expected type, and an implicit signature of `P` is then
-not found).
-
-## Main statements
-The syntax, and the elaborators `Sig.elabSigHole`, `Sig.elabCoeCode`, `Sig.elabInvOrCode`,
-`Sig.elabKnownClaim`. -/
+In a claim the pre- and postconditions are codes, read as `code(…)`, and there is no `RET`. The
+plain weakest precondition is what an invariant opened around an atomic expression leaves; a triple
+does not apply there, since a call does not run across the change of mask. The coercion `↑P` at an
+expected code elaborates `P` at the level of that code, so that it needs no ascription. -/
 
 @[expose] public section
 
@@ -104,12 +43,11 @@ open Lean Elab Term Meta
 
 /-! ## The signature of a form -/
 
-/-- The signature of a form of the notation: a metavariable that unification assigns, and that
-is the signature of the context when nothing assigns it. -/
+/-- `sig%`: the signature of a form, assigned by unification, or the one of the context. -/
 syntax (name := sigHole) "sig%" : term
 
-/-- The check of a signature hole `sig%`, run when the elaboration of the term ends: the hole
-named by the identifier is the signature of the context if nothing assigned it. -/
+/-- `sig_default% m`, run when elaboration ends: the hole `m` is the signature of the context if
+nothing assigned it. -/
 syntax (name := sigDefault) "sig_default% " ident : term
 
 /-- The variables of the context whose type is `Sig`. -/
@@ -120,8 +58,7 @@ def sigsOfContext : MetaM (Array Expr) := do
     if (← instantiateMVars d.type).isConstOf ``Sig then r := r.push d.toExpr
   return r
 
-/-- The end of the elaboration of a signature hole: the signature of the context, if unification
-did not assign the hole. -/
+/-- The signature of the context, if unification did not assign the hole. -/
 @[term_elab sigDefault]
 def elabSigDefault : TermElab := fun stx _ => do
   let m : MVarId := ⟨stx[1].getId⟩
@@ -141,9 +78,8 @@ def elabSigDefault : TermElab := fun stx _ => do
         {sigs}; write its type, `⊢@\{S.iProp} …` or `(… : S.iProp)`"
   return unit
 
-/-- A signature hole: a natural metavariable of type `Sig`, with a postponed check
-(`sig_default%`) that gives it the signature of the context if unification does not assign
-it. -/
+/-- A signature hole: a natural metavariable of type `Sig`, with the postponed check
+`sig_default%`. -/
 @[term_elab sigHole]
 def elabSigHole : TermElab := fun stx _ => do
   let S ← mkFreshExprMVar (Lean.mkConst ``Sig)
@@ -159,9 +95,8 @@ def codeLevel? (ty : Expr) : MetaM (Option Expr) := do
   let ty ← whnfR (← instantiateMVars ty)
   if ty.isAppOf ``Formula.Code then return some ty.appArg! else return none
 
-/-- The proposition `P` elaborated as a proposition of the level `L`, then its code `↑P` at `L`
-as a leaf of `code(…)` takes it (`Formula.Code.elabPropLeaf`): its native code when it has a rank
-in the bound, otherwise its code when it has one, as a library's handle. -/
+/-- `P` elaborated as a proposition of the level `L`, then its code as a leaf of `code(…)` takes
+it (`Formula.Code.elabPropLeaf`). -/
 def elabPropCode (P : Syntax) (L : Expr) (ety : Expr) : TermElabM Expr := do
   let e ← withSynthesize (postpone := .partial) <|
     elabTermEnsuringType (← `(iprop($(⟨P⟩)))) (← Formula.Code.propTypeOf L)
@@ -196,23 +131,23 @@ scoped syntax "WP[" term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
 /-- The invariant in the namespace `N` of the code written `p`, read as `code(p)`. -/
 scoped syntax:lead "inv " term:max ppSpace term:max : term
 
-/-- What is known of a claim: `known(c)` for a claim `c`, `known(WP e @ E {{ v, q }})` for a call
-claim, `known(WP e @ E [{ v, q }] at n)` for a total call claim of the measure `n`,
-`known(|={E₁,E₂}=> p)` for a stored update. In a code, the code of the claim. -/
+/-- What is known of a claim: `known(c)`, `known({{ p }} e @ E {{ v, q }})`,
+`known(WP e @ E {{ v, q }})`, `known(WP e @ E [{ v, q }] at n)`, `known(|={E₁,E₂}=> p)`. In a
+code, the code of the claim. -/
 scoped syntax "known(" term ")" : term
 /-- What the knowledge `G` holds of a claim: `G c`, with the claim written as in `known(…)`. -/
 scoped syntax "known[" term "](" term ")" : term
 /-- A total call claim of the measure `n`, inside `known(…)`: `n` is a term, `at μ a` with no
 parentheses. -/
 scoped syntax "WP " Iris.wpExpr ppSpace wpPostcond " at " term : term
-/-- A triple claim, inside `known(…)`: `{{ p }} e @ E {{ v, q }}`, the precondition `p` and the
-postcondition `q` read as codes. A triple has `RET`, a triple claim has none. -/
+/-- A triple claim, inside `known(…)`: `{{ p }} e @ E {{ v, q }}`, `p` and `q` read as codes, with
+no `RET`. -/
 scoped syntax texanPrecond ppSpace Iris.wpExpr ppSpace wpPostcond : term
 /-- A total triple claim of the measure `n`, inside `known(…)`: `[{ p }] e @ E [{ v, q }] at n`. -/
 scoped syntax totalTexanPrecond ppSpace Iris.wpExpr ppSpace wpPostcond " at " term : term
 
-/-- The plain weakest precondition, against no call and with no hypothesis of coinduction, at the
-knowledge `G` (`S.known` if it is not written): it runs no claim. -/
+/-- The plain weakest precondition, at the knowledge `G` (`S.known` if it is not written), against
+no call and at no hypothesis of coinduction: it runs no claim. -/
 scoped syntax "WP[" &"plain" "] " Iris.wpExpr ppSpace wpPostcond : term
 
 /-! ## Updates -/
