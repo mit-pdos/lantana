@@ -1132,7 +1132,7 @@ example [Component (GenMap TokenR) S.Base] {G : S.Know} (γ : GName) (lk : Val) 
 -- A claim does not run in the plain weakest precondition: `wp_apply` of a known claim there is
 -- refused, its weakest precondition against the calls not that of the goal.
 /--
-error: wp_apply: cannot apply iprop((∀ v, ?m.97 v G -∗ ?m.103 v) -∗
+error: wp_apply: cannot apply iprop((∀ v, Q v G -∗ ?m.103 v) -∗
     WP[?m.101, ?m.102] hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ?m.100
       {{ ?m.103 }}) at a subexpression of hl(v(&f) #HeapLang.BaseLit.unit):
   wp_apply: cannot apply WP[?m.101, ?m.102] hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ?m.100
@@ -1184,6 +1184,37 @@ example (f : Val) :
   trace_state
   iintro %_ -
   itrivial
+
+-- `wp_apply Sig.known_wp $$ Hc HΦ` at a concrete code: the meaning of the code is found once `Hc`
+-- is given, before `HΦ` meets it, and no goal is left.
+#guard_msgs in
+example (G : S.Know) (f : Val) (n : Int) (Φ : Val → S.iProp) :
+    known[G](WP hl(v(&f) #n) {{ v, ⌜v = hl_val(#n)⌝ }}) ⊢
+      (∀ v, ⌜v = hl_val(#n)⌝ -∗ Φ v) -∗ WP hl(v(&f) #n) @ G ; ⊤ {{ Φ }} := by
+  iintro Hc HΦ
+  wp_apply Sig.known_wp $$ Hc HΦ
+
+-- `wp_apply Sig.known_wp_triple $$ Hc [] HΦ` at concrete codes: the goal of `[]` is the meaning
+-- of the precondition, and `HΦ` meets that of the postcondition.
+/--
+trace: S : Sig
+G : S.Know
+f : Val
+m : Int
+Φ : Val → S.iProp
+hm : 0 ≤ m
+⊢
+  ⊢ ⌜0 ≤ m⌝
+-/
+#guard_msgs (whitespace := lax) in
+example (G : S.Know) (f : Val) (m : Int) (Φ : Val → S.iProp) (hm : 0 ≤ m) :
+    known[G]({{ code(⌜0 ≤ m⌝) }} hl(v(&f) #m) @ ⊤ {{ v, code(⌜v = hl_val(#((m + 1 : Int)))⌝) }}) ⊢
+      (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Φ v) -∗ WP hl(v(&f) #m) @ G ; ⊤ {{ Φ }} := by
+  iintro Hc HΦ
+  wp_apply Sig.known_wp_triple $$ Hc [] HΦ
+  trace_state
+  ipureintro
+  exact hm
 
 -- `iinv` at a code variable gives what it means, at what is known and at a knowledge `G`.
 /--

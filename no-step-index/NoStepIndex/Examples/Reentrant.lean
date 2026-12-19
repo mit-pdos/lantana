@@ -76,8 +76,7 @@ theorem step_known :
   · iintro !> %m !> %Φ - HΦ
     ihave Hc := hself m $$ []
     · iempintro
-    wp_apply Sig.known_wp $$ Hc [HΦ]
-    iexact HΦ
+    wp_apply Sig.known_wp $$ Hc HΦ
   ipureintro
   exact hv
 

@@ -103,10 +103,9 @@ theorem incr_triple {G : S.Know} :
         {{ v, RET v; ⌜v = hl_val(#((m + 1 : Int)))⌝ }} := by
   iintro #Hc !> %m !> %Φ %hm HΦ
   ihave Hm := Hc $$ %m
-  wp_apply Sig.known_wp_triple $$ Hm [] [HΦ]
-  · ipureintro
-    exact hm
-  · iexact HΦ
+  wp_apply Sig.known_wp_triple $$ Hm [] HΦ
+  ipureintro
+  exact hm
 
 /-- The client: `incr` applied three times from `#0`. -/
 def main : Exp := hl(v(&iter) v(&incr) #3 #0)

@@ -9,10 +9,11 @@ tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specificat
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
 the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
 `omega` from the context), the heap, binding and the application of a specification (with its
-side conditions and instances after the rule is applied, its Lean premises left open after the
-main goals, and its premises `True` and `emp` closed), the first step of a claim
-(`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
-update and at an atomic expression. At a value the tactics leave the postcondition under
+side conditions after the rule is applied, its instances once the hypotheses given fix their
+inputs, its Lean premises left open after the main goals, and its premises `True` and `emp`
+closed), also after the pure steps that `wp_smart_apply` takes, the first step of a claim
+(`pure_step`), coinduction (with the names of the generalized variables), and Iris-Lean's `iinv`
+at the invariants of the package, at a masked update and at an atomic expression. At a value the tactics leave the postcondition under
 the masked update of the goal's mask, as Iris's do, and the proof mode goes through that update:
 `iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the
 empty `r` and an application leave the continuation at the hypotheses `g g`, where the coinduction
@@ -308,6 +309,19 @@ example (l : Loc) :
   ipureintro
   rfl
 
+/-- `wp_smart_apply` takes the pure steps before the call that the specification is about, the
+`let` and then the sequence, with `$$` and `with` as `wp_apply`. -/
+example (l : Loc) :
+    l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(let x := #l; v(&incr) x; v(&incr) x; !x)
+      (fun v => iprop(⌜v = hl_val(#3)⌝)) := by
+  iintro Hl
+  wp_smart_apply incr_spec $$ Hl with Hl
+  wp_smart_apply incr_spec $$ Hl with Hl
+  wp_pures
+  wp_load
+  ipureintro
+  rfl
+
 /-- `wp_bind e` at a subexpression, at hypotheses `r g`: the continuation keeps them. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ Φ hl_val(#2)) ⊢
@@ -369,6 +383,19 @@ example (l : Loc) :
   ipureintro
   rfl
 
+/-- `wp_smart_apply` at `twp`, of a specification stated as an entailment. -/
+example (l : Loc) :
+    l ↦ hl_val(#1) ⊢ twp β d E hl(let x := #l; v(&incr) x; !x)
+      (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+  iintro Hl
+  wp_smart_apply incr_twp
+  iframe Hl
+  iintro Hl
+  wp_pures
+  wp_load
+  ipureintro
+  rfl
+
 /-- A specification stated for `pwp` at the hypothesis `g`. -/
 theorem incr_pwp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#n) -∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#())) -∗
@@ -404,6 +431,14 @@ example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
   iintro HΦ
   wp_apply masked_spec N
   wp_pures
+  iexact HΦ
+
+/-- `wp_smart_apply` closes the side conditions as `wp_apply` does: here after the pure step
+`#0 + #0`, at which the rule does not apply. -/
+example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
+    Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro HΦ
+  wp_smart_apply masked_spec N
   iexact HΦ
 
 /-- A specification with an instance argument that only its hypothesis determines. -/

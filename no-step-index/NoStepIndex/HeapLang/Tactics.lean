@@ -29,16 +29,18 @@ The tactics differ from Iris-Lean's of the same names in:
 * `wp_apply` also applies a rule stated for `pwp g` or `pwp ⊥` at a `gwp r g` goal. It leaves a
   premise of the rule left open (`?_`) after the main goals, where Iris-Lean's leaves it first, so
   that the proofs of the main goals fix the variables that it mentions. It postpones the side
-  conditions of the rule given by tactics (`(h : φ := by tac)`) and its instance arguments until
-  the rule is applied, and leaves those that remain open last. It closes a premise that is
-  syntactically `True` or `emp`, as the precondition `True` of a triple, which Iris-Lean's leaves.
+  conditions of the rule given by tactics (`(h : φ := by tac)`) until the rule is applied, and its
+  instance arguments until the hypotheses given with `$$` fix their inputs, or the rule is
+  applied, and leaves those that remain open last. It closes a premise that is syntactically
+  `True` or `emp`, as the precondition `True` of a triple, which Iris-Lean's leaves.
 * No step takes a `▷`: there is no later.
 * `wp_alloc` refuses an allocation of another count than one by its name (there is no law of
   `allocN` at another count), where Iris-Lean's finds no redex.
 * `wp_value` is Iris-Lean's `wp_value_head`.
 * `wp_fork` is the law of `fork e` with the thread at the hypotheses `g g`, and `pure_step` the
   first step of the program of a claim; Iris-Lean has neither.
-* Iris-Lean's wp_smart_apply has no counterpart.
+* `wp_smart_apply` is `wp_apply` after the pure steps it takes until the rule applies, as
+  Iris-Lean's, with the differences of `wp_apply`.
 * `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`) is the coinduction that replaces `iloeb`.
 
 ## Main statements
@@ -50,7 +52,8 @@ The tactics differ from Iris-Lean's of the same names in:
 * `wp_alloc l with H`, `wp_load`, `wp_store`, `wp_xchg`, `wp_faa`, `wp_free`, `wp_cmpxchg_suc`,
   `wp_cmpxchg_fail`, `wp_cmpxchg with h₁ h₂`: the heap, with the points-to of the location found
   in the spatial context.
-* `wp_apply t`, `wp_fork`: a rule or specification applied at its subexpression.
+* `wp_apply t`, `wp_smart_apply t`, `wp_fork`: a rule or specification applied at its
+  subexpression, after pure steps for `wp_smart_apply`.
 * `pure_step`: the pure step `e -ᵖ-> e'` of the program of a claim, at its reduct in the form that
   `wp_pure` leaves. -/
 
@@ -414,13 +417,15 @@ def findAnyPureExec (e₁ : Q(Exp)) : ProofModeM (PureStep e₁) := do
   let some inst ← ProofModeM.trySynthInstanceQ q(PureExec $φ $n $e₁ $e₂) | failure
   return ⟨φ, n, e₂, inst⟩
 
-/-- Iris-Lean's `iWpPure`: the pure step at the first redex at which `find` gives one, its side
-condition solved or left as a goal (or failing, if `failOnUnsolved`), then `wpFinish`; a `gwp`
-goal continues at the hypotheses `g g` (`tac_gwp_pure`). -/
-def wpPure (w : WpGoal) (failOnUnsolved : Bool)
-    (find : (e₁ : Q(Exp)) → ProofModeM (PureStep e₁)) : ProofModeM Expr := do
-  let { ehyps, hyps, IU, HI, wp, hu, hprop, hbi, .. } := w
-  let { β, d, kind, E, e, Φ } := wp
+/-- The pure step at the first redex of the expression of `w` at which `find` gives one, its side
+condition solved or left as a goal (or failing, if `failOnUnsolved`): the proof of `Δ ⊢ W` for the
+weakest precondition `W` of `w`, from `k` at the weakest precondition of the reduct, at the
+hypotheses `g g` for a `gwp` (`tac_gwp_pure`, `tac_twp_pure`). -/
+def wpPureStep (w : Wp iB iGF IU HI) (Δ : Expr) (failOnUnsolved : Bool)
+    (find : (e₁ : Q(Exp)) → ProofModeM (PureStep e₁))
+    (k : Wp iB iGF IU HI → ProofModeM Expr) : ProofModeM Expr := do
+  let { β, d, kind, E, e, Φ } := w
+  have Δ : Q(iProp $B $GF) := Δ
   let some { result := (φ, n, e₂, inst), K, e' := e₁, .. } ←
       Iris.HeapLang.findECtx (α := Q(Prop) × Q(Nat) × Q(Exp) × Expr) e fun _ e₁ => do
         let ⟨φ, n, e₂, inst⟩ ← find e₁
@@ -432,13 +437,19 @@ def wpPure (w : WpGoal) (failOnUnsolved : Bool)
   match kind with
   | .gwp J r g =>
     let ~q($m + 1) := n | throwIPMError "the reduction of {e₁} takes no step"
-    have pf : Q($ehyps ⊢ gwp $β $d $J $g $g $E (fill $K $e₂) $Φ) :=
-      ← wpFinish { hyps, IU, HI, wp := { wp with kind := .gwp J g g, e := inner }, hu, hprop, hbi }
+    have pf : Q($Δ ⊢ gwp $β $d $J $g $g $E (fill $K $e₂) $Φ) :=
+      ← k { w with kind := .gwp J g g, e := inner }
     return q(tac_gwp_pure (r := $r) $K $inst $hφ $pf)
   | .twp =>
-    have pf : Q($ehyps ⊢ twp $β $d $E (fill $K $e₂) $Φ) :=
-      ← wpFinish { hyps, IU, HI, wp := { wp with e := inner }, hu, hprop, hbi }
+    have pf : Q($Δ ⊢ twp $β $d $E (fill $K $e₂) $Φ) := ← k { w with e := inner }
     return q(tac_twp_pure $K $inst $hφ $pf)
+
+/-- Iris-Lean's `iWpPure`: the pure step at the first redex at which `find` gives one, its side
+condition solved or left as a goal (or failing, if `failOnUnsolved`), then `wpFinish`; a `gwp`
+goal continues at the hypotheses `g g` (`wpPureStep`). -/
+def wpPure (w : WpGoal) (failOnUnsolved : Bool)
+    (find : (e₁ : Q(Exp)) → ProofModeM (PureStep e₁)) : ProofModeM Expr :=
+  wpPureStep w.wp w.ehyps failOnUnsolved find fun wp => wpFinish (w.with w.hyps wp)
 
 /-- Take the pure step at the subexpression `e` (by default the first redex that has one) and
 simplify; `+!failOnUnsolved` fails rather than leave its side condition as a goal. A `gwp` goal
@@ -558,7 +569,8 @@ macro "wp_match" : tactic => `(tactic| (wp_case; wp_closure; wp_pure (_ _)))
 /-- The side conditions of a rule that `wp_apply` postpones until the rule is applied: its premises
 left open (an argument `?_` or `_` that is a proof, or a premise not given), its instance
 arguments, those that the elaborator of the term left pending and those of the binders of its
-statement, and its arguments given by a tactic (`(h : φ := by tac)`), with the tactic. -/
+statement (synthesised before when the specialisation fixes their inputs, `synthKnownInsts`),
+and its arguments given by a tactic (`(h : φ := by tac)`), with the tactic. -/
 structure SideConditions where
   /-- The premises left open. -/
   premises : Array MVarId := #[]
@@ -591,8 +603,30 @@ def SideConditions.close (s : SideConditions) : ProofModeM (Array MVarId) := do
     addMVarGoal m
   return left
 
+/-- Whether the arguments of the class of an instance type `ty` (under its binders) that are not
+out-parameters contain no metavariable: an instance is then found from what is known, as
+elaboration finds it. -/
+def instInputsKnown (ty : Expr) : MetaM Bool := do
+  forallTelescopeReducing (← instantiateMVars ty) fun _ body => do
+    let .const c _ := body.getAppFn | return false
+    let outs := (getOutParamPositions? (← getEnv) c).getD #[]
+    return (body.getAppArgs.zipIdx).all fun (a, i) => outs.contains i || !a.hasExprMVar
+
+/-- Synthesise each instance of `insts` not yet assigned whose inputs are known
+(`instInputsKnown`), which assigns its out-parameters; the others stay for
+`SideConditions.close`. -/
+def synthKnownInsts (insts : Array MVarId) : MetaM Unit := do
+  for m in insts do
+    unless ← m.isAssigned do
+      let ty ← instantiateMVars (← m.getType)
+      if ← instInputsKnown ty then
+        if let some inst ← observing? (synthInstance ty) then m.assign inst
+
 /-- The rule `pmt` asserted, as Iris-Lean's `iHave`: a hypothesis, or a Lean term whose side
-conditions are postponed (`SideConditions`), then specialised with the patterns of `pmt`. -/
+conditions are postponed (`SideConditions`), then specialised with the patterns of `pmt`, one at a
+time, as Iris-Lean's `iSpecializeCore`. Before each pattern, and after the last, the instance
+arguments whose inputs the patterns before have fixed are synthesised (`synthKnownInsts`): the
+meaning `P` of a code `p` is then known when a hypothesis meets `P`. -/
 def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (goal : Q($prop)) (pmt : PMTerm) :
     ProofModeM ((e' : Q($prop)) × Hyps bi e' × (p : Q(Bool)) × (A : Q($prop)) ×
@@ -628,8 +662,14 @@ def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
   let A ← mkFreshExprMVarQ q($prop)
   let some _ ← ProofModeM.trySynthInstanceQ q(AsEmpValid .into $ty .in $prop $bi $A)
     | throwIPMError "{ty} is not an entailment"
-  let ⟨e', hyps', p, B, pf'⟩ ← iSpecializeCore hyps q(true) A goal pmt.spats
-  return ⟨e', hyps', p, B, q(fun x => (have_asEmpValid $val).trans ($pf' x)), side⟩
+  let init : @SpecializeState u prop bi q(iprop($e ∗ □?true $A)) goal :=
+    { hyps, p := q(true), out := A, pf := q(id) }
+  let st ← pmt.spats.foldlM (init := init) fun st spat => do
+    synthKnownInsts side.insts
+    processWand st spat
+  synthKnownInsts side.insts
+  let pf' := st.pf
+  return ⟨_, st.hyps, st.p, st.out, q(fun x => (have_asEmpValid $val).trans ($pf' x)), side⟩
 
 /-- The proof of `Δ ⊢ W` for the weakest precondition `W` of `w`, by `k` at `W` or, for a `gwp`,
 at the hypotheses `⊥ g` (`pwp g`, `tac_gwp_of_pwp`) and `⊥ ⊥` (`pwp ⊥`, `tac_gwp_of_pwp_bot`), so
@@ -685,40 +725,82 @@ def closeTrivialGoals : ProofModeM Unit := do
     return false
   modify fun s => { s with goals }
 
+/-- The proof of `Δ ⊢ W` for the weakest precondition `W` of `w` by `apply` at `W` or, where it
+does not apply, after the first pure step whose side condition is solved (`wpPureStep`), at the
+reduct simplified by `wp_expr_simp`, and so on; `fail` at the expression at which no such step is
+left. The loop of Iris-Lean's `iWpApplyCore` for `wp_smart_apply`. -/
+partial def wpPuresUntil (w : Wp iB iGF IU HI) (Δ : Expr)
+    (apply : Wp iB iGF IU HI → ProofModeM (Option Expr))
+    (fail : Wp iB iGF IU HI → ProofModeM Expr) : ProofModeM Expr := do
+  if let some pf ← apply w then return pf
+  let saved ← saveState
+  let goals ← get
+  let stepped ← IO.mkRef false
+  try
+    wpPureStep w Δ true findAnyPureExec fun w' => do
+      stepped.set true
+      let some ⟨e', heq⟩ ← simpExp w'.e | wpPuresUntil w' Δ apply fail
+      return wrapExprEq w' Δ e' heq (← wpPuresUntil (w'.withExp e') Δ apply fail)
+  catch ex =>
+    if (← stepped.get) || ex.isInterrupt || ex.isRuntime then throw ex
+    saved.restore
+    set goals
+    fail w
+
 /-- Iris-Lean's `iWpApplyCore`: the rule `pmt` applied at the first evaluation context, from the
-outside, at which its conclusion unifies with the bound goal (`wpBind`, `applyAtHyps`); its
-postponed side conditions are closed after (`SideConditions.close`), and so are its premises in
-the proof mode that are syntactically `True` or `emp` (`closeTrivialGoals`), as the precondition
-`True` of a triple. The proof, and the goals that follow the main goals: the premises left open and
-the side conditions that remain open. -/
-def wpApplyCore (w : WpGoal) (pmt : PMTerm) : ProofModeM (Expr × Array MVarId) := do
-  let { prop, hyps, wp, .. } := w
+outside, at which its conclusion unifies with the bound goal (`wpBind`, `applyAtHyps`), after the
+pure steps that it takes until the rule applies if `smart` (`wpPuresUntil`); its postponed side
+conditions are closed after (`SideConditions.close`), and so are its premises in the proof mode
+that are syntactically `True` or `emp` (`closeTrivialGoals`), as the precondition `True` of a
+triple. The proof, and the goals that follow the main goals: the premises left open and the side
+conditions that remain open. -/
+def wpApplyCore (w : WpGoal) (pmt : PMTerm) (smart : Bool) :
+    ProofModeM (Expr × Array MVarId) := do
+  let { prop, hyps, iB, iGF, IU, HI, wp, .. } := w
   have goal : Q($prop) := wp.toExpr
   let ⟨eΔ, hyps', p, A, posePf, side⟩ ← assertRule hyps goal pmt
   let Δ : Q($prop) := q(iprop($eΔ ∗ □?$p $A))
   let err ← IO.mkRef m!""
-  let some { result := pf, .. } ← Iris.HeapLang.findECtx wp.e fun K e₁ =>
-      wpBind wp Δ K e₁ fun wp' =>
-        applyAtHyps wp' Δ err fun P => do
-          have P : Q($prop) := P
-          iApply hyps' p A P
-    | throwIPMError "cannot apply {A} at a subexpression of {wp.e}:{indentD (← err.get)}"
+  let apply (wp : Wp iB iGF IU HI) : ProofModeM (Option Expr) := do
+    let some { result := pf, .. } ← Iris.HeapLang.findECtx wp.e fun K e₁ =>
+        wpBind wp Δ K e₁ fun wp' =>
+          applyAtHyps wp' Δ err fun P => do
+            have P : Q($prop) := P
+            iApply hyps' p A P
+      | return none
+    return some pf
+  let fail (wp : Wp iB iGF IU HI) : ProofModeM Expr := do
+    throwIPMError "cannot apply {A} at a subexpression of {wp.e}:{indentD (← err.get)}"
+  let pf ← if smart then wpPuresUntil wp Δ apply fail else do
+    let some pf ← apply wp | fail wp
+    pure pf
   have pf : Q($eΔ ∗ □?$p $A ⊢ $goal) := pf
   let later ← side.close
   closeTrivialGoals
   return (q($posePf $pf), later)
 
-/-- `wp_apply` without its last steps: the rule `pmt` applied at the main goal (`wpApplyCore`), its
-main goals left, and the goals that follow them returned. -/
-def wpApplyRaw (pmt : PMTerm) : TacticM (List MVarId) := do
+/-- `wp_apply` (or `wp_smart_apply`, if `smart`) without its last steps: the rule `pmt` applied at
+the main goal (`wpApplyCore`), its main goals left, and the goals that follow them returned. -/
+def wpApplyRaw (tacName : Lean.Name) (smart : Bool) (pmt : PMTerm) : TacticM (List MVarId) := do
   let later ← IO.mkRef #[]
-  runTacticWp `wp_apply fun mvar w => do
-    let (pf, goals) ← wpApplyCore w pmt
+  runTacticWp tacName fun mvar w => do
+    let (pf, goals) ← wpApplyCore w pmt smart
     later.set goals
     mvar.assign pf
   let later := (← later.get).toList
   setGoals ((← getGoals).filter (!later.contains ·))
   return later
+
+/-- `wp_apply` (or `wp_smart_apply`, if `smart`): the rule `pmt` applied (`wpApplyRaw`), the
+expressions of the main goals simplified, `pats` introduced in the last main goal, and the goals
+that follow the main goals last. -/
+def wpApplyTactic (tacName : Lean.Name) (smart : Bool) (pmt : TSyntax `pmTerm)
+    (pats : Option (TSyntaxArray `introPat)) : TacticM Unit := focus do
+  let later ← wpApplyRaw tacName smart (← liftMacroM <| PMTerm.parse pmt)
+  evalTactic (← `(tactic| all_goals try wp_expr_simp))
+  if let some pats := pats then
+    evalTactic (← `(tactic| focusLastIrisGoal (iintro $pats*)))
+  setGoals ((← getUnsolvedGoals) ++ (← later.filterM fun m => return !(← m.isAssigned)))
 
 /-- `wp_apply t` binds at the subexpression at which the conclusion of the rule or specification
 `t`, a weakest precondition, unifies with the goal, and applies `t` there; a rule stated for
@@ -729,20 +811,29 @@ syntactically `True` or `emp`, which are closed; `t` can be specialised with `$$
 hypotheses of `wp_bind`: `g g` at a goal at `⊥ g` when the subexpression is not a value. A premise
 of `t` that is a proof left open (`?_`, `_`, or not given) is a goal after the main goals, as it is
 stated, under the name that Lean gives it: the proofs of the main goals fix the variables it
-mentions. The side conditions of `t` given by a tactic and its instance arguments are solved after
-`t` is applied, and those that remain open are the last goals. Iris-Lean's `wp_apply`, which keeps
-its hypotheses, takes a `▷`, solves the side conditions when it elaborates `t`, leaves the
-premises left open before the others, and leaves a premise `True` as a goal. -/
+mentions. An instance argument of `t` is synthesised as soon as the hypotheses given with `$$`
+before fix its inputs (the meaning of a code once the claim is given), and otherwise after `t` is
+applied, with the side conditions given by a tactic; those that remain open are the last goals.
+Iris-Lean's `wp_apply`, which keeps its hypotheses, takes a `▷`, solves the side conditions when
+it elaborates `t`, leaves the premises left open before the others, and leaves a premise `True`
+as a goal. -/
 syntax (name := wpApply) "wp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 
 elab_rules : tactic
-  | `(tactic| wp_apply $pmt:pmTerm $[with $pats*]?) => focus do
-    let later ← wpApplyRaw (← liftMacroM <| PMTerm.parse pmt)
-    evalTactic (← `(tactic| all_goals try wp_expr_simp))
-    if let some pats := pats then
-      evalTactic (← `(tactic| focusLastIrisGoal (iintro $pats*)))
-    setGoals ((← getUnsolvedGoals) ++ (← later.filterM fun m => return !(← m.isAssigned)))
+  | `(tactic| wp_apply $pmt:pmTerm $[with $pats*]?) => wpApplyTactic `wp_apply false pmt pats
+
+/-- `wp_smart_apply t` is `wp_apply t` after the pure steps that the goal takes until `t` applies:
+where `t` does not apply, it takes the first pure step whose side condition is solved, simplifies,
+and tries again, and fails when no such step is left. The specialisation `$$`, `with pats` and the
+goals it leaves are those of `wp_apply`; a `gwp` goal that takes a step is at the hypotheses `g g`,
+as after `wp_pure`. As Iris-Lean's, with the differences of `wp_apply`. -/
+syntax (name := wpSmartApply) "wp_smart_apply" ppSpace colGt pmTerm
+  (" with" (colGt ppSpace introPat)+)? : tactic
+
+elab_rules : tactic
+  | `(tactic| wp_smart_apply $pmt:pmTerm $[with $pats*]?) =>
+    wpApplyTactic `wp_smart_apply true pmt pats
 
 /-- The step of `fork e`: its law applied (`wp_apply`), whose first premise is the forked thread at
 the full mask, at the hypotheses `g g` of a `gwp` goal (`gwp_fork_guarded`), given the resources

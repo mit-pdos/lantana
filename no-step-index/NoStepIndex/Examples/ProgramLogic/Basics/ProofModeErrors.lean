@@ -7,9 +7,9 @@ public import NoStepIndex.HeapLang.HeapLang
 The errors of the tactics of `HeapLang/Tactics.lean`, of `wp_cofix` and of `solve_ndisj`, pinned
 by their messages (`#guard_msgs`): a heap tactic at a value, a points-to that is not in the
 context, a subexpression that is not in an evaluation context, a rule that applies nowhere (with
-the error of its last attempt), an allocation of more than one location, a goal that is not a
-telescope, a side condition that `+!failOnUnsolved` does not leave, and `solve_ndisj` and
-`trivial` off their goals. A side condition of `iinv` that `solve_ndisj` does not close is left
+the error of its last attempt; by `wp_smart_apply`, after the pure steps), an allocation of more
+than one location, a goal that is not a telescope, a side condition that `+!failOnUnsolved` does
+not leave, and `solve_ndisj` and `trivial` off their goals. A side condition of `iinv` that `solve_ndisj` does not close is left
 as a goal. -/
 
 @[expose] public section
@@ -83,6 +83,18 @@ example (l : Loc) (Φ : Val → iProp B GF)
     (spec : ∀ Ψ : Val → iProp B GF, ⊢ gwp β d J r g E hl(!#l) Ψ) :
     ⊢ gwp β d J r g E hl(#1 + #2) Φ := by
   wp_apply spec
+
+-- `wp_smart_apply` of a rule that applies nowhere: it takes the pure steps, and the refusal is at
+-- the value at which no step is left.
+/--
+error: wp_smart_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of hl(#3):
+  wp_smart_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ to pwp β d J ⊥ E hl(#3) Φ
+-/
+#guard_msgs (whitespace := lax) in
+example (l : Loc) (Φ : Val → iProp B GF)
+    (spec : ∀ Ψ : Val → iProp B GF, ⊢ gwp β d J r g E hl(!#l) Ψ) :
+    ⊢ gwp β d J r g E hl(#1 + #2) Φ := by
+  wp_smart_apply spec
 
 -- An allocation of two locations.
 /--
