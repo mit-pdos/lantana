@@ -53,8 +53,7 @@ public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HiddenLibrary
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- a callback that stores itself and a decoder with a floor that knows the same tasks,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
--- library that runs the programs of the library above it, parts that call each other, a lower
--- library whose callback re-enters it
+-- library that runs the programs of the library above it, parts that call each other
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.KnotFactorial
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
@@ -63,7 +62,6 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Linking
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Mutual
-public import NoStepIndex.Tests.ProgramLogic.Knowledge.Reentrant
 -- Formula, the calls: the world of the calls, its formulas as labels and the readings of native
 -- leaves, a client at abstract signatures and its link at a second world, positions and
 -- replacement of codes, a library with a private invariant imported by the level above, a stored

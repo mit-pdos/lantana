@@ -2,23 +2,22 @@ module
 
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 
-/-! # Landin's knot computing the factorial
+/-! # Landin's knot computing the factorial, total
 
-A test of the claims at a rank of the tower, partial and total (`Claims.AtRank.fits_known`,
-`Claims.AtRank.fits_tknown`, `Claims.tknown_intro`): claims with an argument and a functional
-postcondition, closed both ways on one program (`docs/consistent-knowledge.md` §2.2). `fact l` calls
-whatever the heap cell `l` holds; `main` stores it into the heap cell and calls it at `#5`. The heap
-cell, its labels and its handle are those of `Tests/ProgramLogic/Knowledge/StoredTask.lean`: the
-claims are at the full mask, and they are known under the bound `.rank (Rank.succ r)`, as they are
-stored in the invariant of rank `r`. Partial correctness by the guard, with no induction on `n`
-(`fact_isFact`, `main_safe`), also for the knot `λ n, (!#l) n` (`knot_isFact`). Total correctness by
-the order on the argument, which excludes the knot (`fact_isFactT`, `main_total`). The rules of the
-heap cell hold under every bound that contains the rank `r`; both closed programs are under the top,
-where the claim read from the heap cell runs (`gwp_mono_bound`, `twp_mono_bound`). The invariant is
-allocated after the store, from a body that uses its own handle (`cellInv_alloc_self`), so no
-initial function with claims is needed.
+A test of the total claims at a rank of the tower (`Claims.AtRank.fits_tknown`,
+`Claims.tknown_intro`, `Claims.tknown_total`) and of `twp_mono_bound`: claims with an argument and a
+functional postcondition (`docs/consistent-knowledge.md` §2.2). `fact l` calls whatever the heap
+cell `l` holds; `main` stores it into the heap cell and calls it at `#5`. The heap cell, its labels
+and its handle are those of `Tests/ProgramLogic/Knowledge/StoredTask.lean`: the claims are at the
+full mask, and they are known under the bound `.rank (Rank.succ r)`, as they are stored in the
+invariant of rank `r`. Termination is by the order on the argument: the claim that `fact l` runs at
+`k + 1` is at `k` (`fact_isFactT`). The rules of the heap cell hold under every bound that contains
+the rank `r`; the closed program is under the top, where the claim read from the heap cell
+terminates (`twp_mono_bound`, `main_total`). The invariant is allocated after the store, from a
+body that uses its own handle (`cellInv_alloc_self`). The partial correctness of the knot is the
+case study `Examples/LandinsKnot.lean`.
 
-Main statements: `fact_isFact`, `knot_isFact`, `main_safe`, `main_total`. -/
+Main statements: `fact_isFactT`, `main_total`. -/
 
 @[expose] public noncomputable section
 
@@ -68,21 +67,7 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp} [RankIn r β] {E : NSet Na
   iframe Hl
   iapply Hf $$ Hinv
 
-theorem gwp_load_cell {G : Val × Nat → WProp} [RankIn r β] {J : CallSpec Base CellGF Exp Val}
-    {X Y : Conf Base CellGF Exp Val → WProp} {Φ : Val → WProp} :
-    cellInv N r l ⊢ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) -∗
-      gwp β (dec (cellInterp G)) J X Y NSet.univ hl(!#l) Φ := by
-  iintro #Hinv HΦ
-  imod cellInv_acc (D := cellInterp G) (NSet.subset_univ N) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
-  iapply gwp_load $$ Hl
-  iintro Hl
-  imod Hclose $$ [Hl]
-  · iexists f
-    iframe Hl Hf
-  imodintro
-  iapply HΦ $$ Hf
-
-/-! ## The claims: what is known under the bound `.rank (Rank.succ r)` -/
+/-! ## The claims -/
 
 /-- The claims: a claim is a pair `(f, n)` of a value and an argument; it is about the call
 `f #n` at the full mask, with no precondition and the postcondition that the call returns
@@ -103,29 +88,7 @@ theorem factClaims_atRank (b : Ordinal.{0}) : factClaims.AtRank b where
   fits_stateInterp σ := fits_heapInterp b (heapOf σ)
   fits_forkPost _ := fits_true b
 
-/-- The knowledge of the development: what is known under the bound `.rank (Rank.succ r)`, which
-fits at `Rank.succ r` and is stored in the invariant of rank `r`. -/
-def factKnow (r : Ordinal.{0}) : Val × Nat → WProp :=
-  factClaims.known (.rank (Rank.succ r)) ∅
-
-/-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
-development. -/
-abbrev isFact (r : Ordinal.{0}) (f : Val) (n : Nat) : WProp := factKnow r (f, n)
-
-/-- The decoder of the development: the heap cell holds a function with its claims at every
-argument. -/
-abbrev factDec (r : Ordinal.{0}) : Label Ordinal.{0} Base CellGF CellU → WProp :=
-  dec (cellInterp (factKnow r))
-
-theorem fits_isFact : Fits (Rank.succ r) (isFact r f n) :=
-  (factClaims_atRank (Rank.succ r)).fits_known (f, n)
-
-theorem isFact_pwp :
-    isFact r f n ⊢ pwp (.rank (Rank.succ r)) (factDec r) ∅ ⊥ NSet.univ hl(v(&f) #(n))
-      (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
-  Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
-
-/-! ## Landin's knot computing the factorial -/
+/-! ## The factorial through the heap cell -/
 
 /-- The factorial through the heap cell `l`: the recursive call is a call of the content of the
 heap cell. -/
@@ -133,103 +96,10 @@ def fact (l : Loc) : Val := hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #
 
 theorem fact_def : fact l = hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1)) := rfl
 
-/-- `fact l` computes the factorial, from the handle of the heap cell, with no induction on the
-argument (`Claims.known_intro_pure_step`): at `k + 1` it runs the claim `(f', k)` of whatever the
-heap cell holds (`Claims.gwp_run`). -/
-theorem fact_isFact : cellInv N r l ⊢ isFact r (fact l) n := by
-  refine factClaims.known_intro_pure_step
-    purePrimStep_beta fun G _ => ?_
-  iintro #Hinv -
-  wp_expr_simp
-  cases n with
-  | zero =>
-    wp_pures
-    ipureintro
-    rfl
-  | succ k =>
-    have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
-    wp_pures
-    isimp only [hdec]
-    wp_bind
-    iapply gwp_load_cell $$ Hinv
-    iintro %f' #Hf'
-    wp_bind
-    iapply factClaims.gwp_run (c := (f', k)) CallSpec.le_union_left
-      subset_refl rfl
-    isplitl []
-    · iapply Hf'
-    isplitr
-    · itrivial
-    iintro %v %hv
-    subst hv
-    wp_pures
-    ipureintro
-    rw [factorial_succ, Int.natCast_mul]
-
-/-- The knot: the function that calls the content of the heap cell `l` at its own argument. -/
-def knot (l : Loc) : Val := hl_val(λ n, (!#l) n)
-
-/-- Partial correctness is not termination: the knot has every claim of the factorial, from the
-handle of the heap cell, by running the claim of what it reads (`Claims.gwp_run_post`); stored in
-the heap cell and called, it diverges. -/
-theorem knot_isFact : cellInv N r l ⊢ isFact r (knot l) n := by
-  refine factClaims.known_intro_pure_step
-    purePrimStep_beta fun G _ => ?_
-  iintro #Hinv -
-  wp_expr_simp
-  wp_bind
-  iapply gwp_load_cell $$ Hinv
-  iintro %f' #Hf'
-  iapply factClaims.gwp_run_post (c := (f', n)) CallSpec.le_union_left
-    subset_refl rfl
-  isplitl []
-  · iapply Hf'
-  · itrivial
-
-/-! ## A closed program: the factorial through the store -/
-
 /-- Allocate a heap cell holding `#0`, store the factorial through the heap cell into it, and
 call its content at `#5`. -/
 def main : Exp :=
   hl(let r := ref(#0); r ← (λ n, if n = #0 then #1 else n * (!r) (n - #1)); (!r) #5)
-
-/-- The closed program, under the top, with the heap cell at any rank `r`: the claim read from
-the heap cell, known under the bound `.rank (Rank.succ r)`, runs under the top
-(`gwp_mono_bound`). -/
-theorem main_pwp (N : NSet Name) [InfiniteNames N] :
-    ⊢ pwp ⊤ (factDec r) ∅ ⊥ NSet.univ main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
-  unfold main
-  wp_bind
-  iapply gwp_alloc
-  iintro %l Hl
-  wp_pures
-  wp_bind
-  rw [← fact_def]
-  iapply gwp_store $$ Hl
-  iintro Hl
-  wp_pures
-  imod cellInv_alloc_self (G := factKnow r) (r := r) N $$ [Hl] with #Hinv
-  · iframe Hl
-    iintro #Hinv
-    imodintro
-    iintro %n
-    iapply fact_isFact $$ Hinv
-  wp_bind
-  iapply gwp_load_cell $$ Hinv
-  iintro %f #Hf
-  iapply gwp_wand
-  isplitl []
-  · ihave Hrun := isFact_pwp (n := 5) $$ Hf
-    iapply gwp_mono_bound $$ Hrun
-  iintro %v %hv
-  ipureintro
-  rw [hv]
-  rfl
-
-/-- From every state, no thread of `main` gets stuck, and if the main thread returns a value, it
-is `#120` (`pwp_adequacy_heap`, with the heap cell at the rank `0`). -/
-theorem main_safe (σ : State) : Adequate main σ (fun v => v = hl_val(#120)) :=
-  pwp_adequacy_heap (main_pwp (r := (0 : Ordinal.{0})) NSet.univ)
 
 /-! ## Total correctness: the claims ordered by the argument -/
 

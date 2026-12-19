@@ -1,7 +1,6 @@
 module
 
 public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Model.Ghost.Saved
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 
@@ -12,27 +11,25 @@ knowledge (`docs/two-foundations.md` §4, `docs/consistent-knowledge.md` §2.3).
 is under the invariant of the label `.inr ⟨l⟩` of rank `r` (`handle`), whose interpretation at the
 knowledge `G` is the body of the heap cell, `∃ t, l ↦ t ∗ □ G t`, by definition. The claims
 "`t #()` is safe" are at the full mask; a task is a claim that is known under the bound
-`.rank (Rank.succ r)` (`isTask`), the one bound at a rank that the example names, because the
-tasks are stored in the invariants of rank `r`, and they fit there (`tasks_atRank`). The handle is
-opened and allocated, and a task runs, under every bound that contains the rank `r` (`RankIn r β`,
-found by instance search; `isTask_run`, by `gwp_mono_bound`).
+`.rank (Rank.succ r)` (`isTask`), because the tasks are stored in the invariants of rank `r`, and
+they fit there (`tasks_atRank`). The handle is opened under every bound that contains the rank `r`
+(`RankIn r β`, found by instance search).
 
 `exchange l` is a task (`exchange_isTask`) by coinduction for one claim, against an arbitrary
 generated knowledge `G`: open the handle, exchange, close the invariant with the claim being
 proved, and run the claim of the previous occupant through the licence of `G`. The proof never
-learns what the previous occupant is. `demo` calls the callback, which runs `skip`, and then the
-occupant, which is the callback again and loops: its weakest precondition, under the top, is one
-of safety, not of termination (`demo_safe`).
+learns what the previous occupant is. The program `demo`, which calls the callback, is closed in
+the case study `Examples/Callback.lean`.
 
 The labels are the heap cells beside the native labels (`WithNative CellU`), so the body of a heap
 cell at what is known is stored both as the interpretation of its label at rank `r` and natively
-one rank up (`both_routes`). A client chooses a private proposition `P` that fits at
-`Rank.succ r` after the tasks are fixed, keeps it next to a task in a native invariant one rank up
-(`outer_alloc`) and runs the task from it (`outer_run`), under every bound that contains the rank
-of that invariant: no label is added for `P`, and no equation of the callback is solved again.
-Everything but `demo_safe` holds at any base with a heap.
+one rank up (`both_routes`, `storable_and_fits_known`). A client chooses a private proposition `P`
+that fits at `Rank.succ r` after the tasks are fixed, keeps it next to a task in a native
+invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`), under every bound
+that contains the rank of that invariant: no label is added for `P`, and no equation of the
+callback is solved again. Everything holds at any base with a heap.
 
-Main statements: `exchange_isTask`, `demo_safe`, `both_routes`, `outer_run`. -/
+Main statements: `exchange_isTask`, `both_routes`, `outer_run`. -/
 
 @[expose] public noncomputable section
 
@@ -136,39 +133,12 @@ theorem handle_acc [RankIn r β] {G : Val → WProp B} :
         (body G l -∗ fupd β (dec (worldInterp G)) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
   invAt_acc (D := worldInterp G) (.inr ⟨l⟩) subset_refl
 
-/-- The handle is allocated under every bound that contains its rank, from the body of the heap
-cell. -/
-theorem handle_alloc [RankIn r β] {G : Val → WProp B} {E : NSet Name} :
-    body G l ⊢ fupd β (dec (worldInterp G)) E E (handle r l) :=
-  invAt_alloc (D := worldInterp G) (.inr ⟨l⟩) NSet.univ
-
 /-- A task runs under the bound of what is known: it is the weakest precondition of its claim
 (`Claims.known_plain`). -/
 theorem isTask_pwp :
     isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
       (fun _ => iprop(True)) :=
   Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
-
-/-- A task runs under every bound that contains the rank `r` (`gwp_mono_bound`). -/
-theorem isTask_run [RankIn r β] :
-    isTask (B := B) r t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
-      (fun _ => iprop(True)) :=
-  isTask_pwp.trans gwp_mono_bound
-
-/-- Run the occupant of the heap cell, under every bound that contains the rank of its handle. -/
-theorem run_cell [RankIn r β] :
-    handle (B := B) r l ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl((!#l) #())
-      (fun _ => iprop(True)) := by
-  iintro #H
-  wp_bind
-  imod handle_acc (G := isTask r) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
-  iapply gwp_load $$ Hl
-  iintro Hl
-  imod Hclose $$ [Hl]
-  · iexists v
-    iframe Hl Hv
-  imodintro
-  iapply isTask_run $$ Hv
 
 /-- The callback is a task, from the handle of its heap cell, by coinduction for one claim: the
 invariant is closed with the claim being proved, and the previous occupant, which may be the same
@@ -189,40 +159,6 @@ theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
   imodintro
   iapply (sep_true_mpr.trans (tasks.gwp_run_post (c := v) CallSpec.le_union_left subset_refl rfl))
     $$ Hv
-
-theorem skip_isTask : ⊢ isTask (B := B) r skip :=
-  tasks.known_intro_pure_step
-    purePrimStep_beta
-    fun _ _ => wand_intro (true_intro.trans (gwp_value (Φ := fun _ => iprop(True))))
-
-/-- The program is safe, under the top, with the heap cell at any rank `r`. -/
-theorem demo_pwp :
-    ⊢ pwp ⊤ (dec (taskInterp (B := B) r)) ∅ ⊥ NSet.univ demo (fun _ => iprop(True)) := by
-  unfold demo
-  wp_bind
-  iapply gwp_alloc
-  iintro %l Hl
-  wp_pure
-  wp_pure
-  imod handle_alloc (r := r) (G := isTask r) $$ [Hl] with #H
-  · iexists skip
-    iframe Hl
-    imodintro
-    iapply skip_isTask
-  wp_pure
-  rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
-  wp_bind
-  iapply gwp_wand
-  isplitl []
-  · iapply (exchange_isTask.trans isTask_run) $$ H
-  iintro %v -
-  wp_pures
-  iapply run_cell $$ H
-
-/-- From every state no thread of `demo` gets stuck, with the heap cell at the rank `0` and the
-base `HeapBase Unit`. -/
-theorem demo_safe (σ : State) : Adequate demo σ (fun _ => True) :=
-  pwp_adequacy_heap (demo_pwp (B := HeapBase Unit) (r := (0 : Ordinal.{0})))
 
 /-! ## Two routes of storage -/
 

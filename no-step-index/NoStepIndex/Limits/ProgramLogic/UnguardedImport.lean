@@ -1,6 +1,8 @@
 module
 
-public import NoStepIndex.Tests.ProgramLogic.Knowledge.Reentrant
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Without the guard, a library and its callback prove anything
 
@@ -22,7 +24,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Tests.ProgramLogic.Knowledge.Reentrant (callbackSpec)
 open Ordinals (Ordinal)
 
 section Unguarded
@@ -30,6 +31,12 @@ section Unguarded
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+
+/-- The specification of the calls of the callback `f`: a call `f #m`, from the token `tok m`,
+returns `#m`. -/
+abbrev callbackSpec (tok : Int → iProp B GF) (f : Val) : CallSpec B GF Exp Val :=
+  CallSpec.triples tok (fun m => hl(v(&f) #m)) (fun _ => ∅)
+    fun m v => iprop(⌜v = hl_val(#m)⌝)
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,
 with no precondition and the postcondition `#m`. -/
