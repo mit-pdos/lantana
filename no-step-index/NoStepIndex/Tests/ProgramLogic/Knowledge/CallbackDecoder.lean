@@ -1,13 +1,13 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
 public import NoStepIndex.Model.Tower.Floor
 
 /-! # A decoder with a floor knows the same tasks
 
 A test of `same_known_of_fitsAll`, by which two decoders that agree where the knowledge fits know
 the same claims (`Model/Combined/KnownFits.lean`). The tasks of
-`Examples/ProgramLogic/Knowledge/Callback.lean` at the least rank `Rank.zero`, against another
+`Tests/ProgramLogic/Knowledge/Callback.lean` at the least rank `Rank.zero`, against another
 decoder, whose interpretation reads the knowledge floored at the rank above each label and is
 stratified at every knowledge (`flooredInterp_stratified`). At a knowledge that fits at
 `Rank.succ Rank.zero` every floor disappears and the two interpretations are equal

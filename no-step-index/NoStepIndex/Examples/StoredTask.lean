@@ -1,18 +1,19 @@
 module
 
-public import NoStepIndex.Examples.StoredCallback
+public import NoStepIndex.Examples.Callback
 public import NoStepIndex.HeapLang.Lib.LandinsKnot
 
 /-! # Tasks that store themselves
 
-The cell of tasks of `Examples/StoredCallback.lean`: `l` holds a function with the known claim
+The cell of tasks of `Examples/Callback.lean`: `l` holds a function with the known claim
 that it runs (`taskCell`). Two tasks put a task back in the cell when they run: `storeSelf l`
 stores itself (`storeSelf_known`), and `callCell l` calls what the cell holds, so that, once
 stored, it calls itself through the cell (`callCell_known`). A thread stores the two for ever while
-another calls what the cell holds: safe from every state, however they interleave (`storer_wp`,
-`mainPar_wp`, `mainPar_adequate`). A function stored in a cell that calls what the cell holds is
-Landin's knot, which the library ties (`HeapLang/Lib/LandinsKnot.lean`): the knot of a functional
-that calls the function it is given loops, and is safe (`loop_wp`, `loop_adequate`).
+another calls what the cell holds: safe at every generated knowledge, and from every state, however
+they interleave (`storer_spec`, `mainPar_spec`, `mainPar_adequate`). A function stored in a cell
+that calls what the cell holds is Landin's knot, which the library ties
+(`HeapLang/Lib/LandinsKnot.lean`): the knot of a functional that calls the function it is given
+loops, and is safe (`loop_spec`, `loop_adequate`).
 
 Iris keeps the weakest precondition of a task in the invariant of the cell and proves that of
 `storeSelf l` by Löb induction, closing the invariant with the hypothesis under its later, and the
@@ -23,7 +24,7 @@ the cell running at the knowledge (`Sig.known_intro_pure_step`), and the storer 
 coinduction of the weakest precondition (`wp_cofix`).
 
 ## Main statements
-`storeSelf_known`, `callCell_known`, `storer_wp`, `mainPar_adequate`, `loopF_spec`,
+`storeSelf_known`, `callCell_known`, `storer_spec`, `mainPar_adequate`, `loopF_spec`,
 `loop_adequate` -/
 
 @[expose] public noncomputable section
@@ -35,7 +36,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open scoped Sig
-open Examples.StoredCallback (taskN runs taskCell skip skip_known)
+open Examples.Callback (taskN runs taskCell skip skip_known)
 open HeapLang.LandinsKnot (landinsKnot landinsKnot_spec)
 
 /-! ## The programs -/
@@ -91,11 +92,12 @@ theorem callCell_known (l : Loc) :
 
 /-! ## Two threads -/
 
-/-- The storer is safe from the invariant of the cell: it stores the two tasks, each with its
-claim, and loops. -/
-theorem storer_wp (l : Loc) :
-    inv taskN (taskCell (S := S) l) ⊢ WP hl(v(&storer) #l) {{ _v, True }} := by
-  iintro #H
+/-- The storer is safe from the invariant of the cell, at every generated knowledge: it stores
+the two tasks, each with its claim, and loops. -/
+theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
+    {{ inv taskN (taskCell (S := S) l) }} hl(v(&storer) #l) @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ #H -
   wp_cofix as IH
   wp_rec
   wp_pures
@@ -107,6 +109,7 @@ theorem storer_wp (l : Loc) :
   · iexists storeSelf l
     iframe Hl
     imodintro
+    iapply Sig.known_le
     iapply storeSelf_known $$ H
   imodintro
   wp_pures
@@ -118,14 +121,18 @@ theorem storer_wp (l : Loc) :
   · iexists callCell l
     iframe Hl
     imodintro
+    iapply Sig.known_le
     iapply callCell_known $$ H
   imodintro
   wp_pures
   iexact IH
 
-/-- `mainPar` is safe: the forked storer stores tasks, the main thread calls what the cell
-holds. -/
-theorem mainPar_wp : ⊢ WP mainPar {{ _v, True }} := by
+/-- `mainPar` is safe, at every generated knowledge: the forked storer stores tasks, the main
+thread calls what the cell holds. -/
+theorem mainPar_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} mainPar @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold mainPar
   wp_alloc l with Hl
   wp_pures
@@ -133,9 +140,11 @@ theorem mainPar_wp : ⊢ WP mainPar {{ _v, True }} := by
   · iexists skip
     iframe Hl
     imodintro
+    iapply Sig.known_le
     iapply skip_known
   wp_fork
-  · iapply storer_wp $$ H
+  · wp_apply storer_spec l $$ H with %_ -
+    itrivial
   wp_pures
   wp_bind (!_)
   iinv H with ⟨%f, Hl, #Hf⟩ Hclose
@@ -145,11 +154,12 @@ theorem mainPar_wp : ⊢ WP mainPar {{ _v, True }} := by
     iframe Hl Hf
   imodintro
   wp_apply Sig.known_wp $$ Hf with %_ -
+  iapply HΦ
   itrivial
 
 /-- From every state, however the two threads interleave, `mainPar` is safe. -/
 theorem mainPar_adequate (σ : State) : Adequate mainPar σ (fun _ => True) :=
-  Sig.wp_adequacy (mainPar_wp (S := heapSig)) σ
+  Sig.triple_adequacy (mainPar_spec (S := heapSig)) σ
 
 /-! ## Through Landin's knot -/
 
@@ -176,16 +186,19 @@ theorem loopF_spec {G : S.Know} (f v : Val) :
   iapply HΦ
   itrivial
 
-/-- The loop is safe: the knot calls the functional with itself. -/
-theorem loop_wp : ⊢ WP loop {{ _v, True }} := by
+/-- The loop is safe, at every generated knowledge: the knot calls the functional with itself. -/
+theorem loop_spec {G : S.Know} [S.Generated G] : {{ emp }} loop @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold loop
   wp_apply landinsKnot_spec trueCode (fun u _ => trueCode u) loopF loopF_spec hl_val(#()) $$ []
     with %u -
+  iapply HΦ
   itrivial
 
 /-- From every state, the loop is safe. -/
 theorem loop_adequate (σ : State) : Adequate loop σ (fun _ => True) :=
-  Sig.wp_adequacy (loop_wp (S := heapSig)) σ
+  Sig.triple_adequacy (loop_spec (S := heapSig)) σ
 
 end Examples.StoredTask
 end NoStepIndex

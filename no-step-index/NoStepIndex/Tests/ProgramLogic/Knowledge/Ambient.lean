@@ -18,7 +18,7 @@ under every bound and at every decoder; adequacy takes the closed program under 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.Ambient
+namespace Tests.ProgramLogic.Knowledge.Ambient
 open Iris BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -151,7 +151,7 @@ theorem client_safe (σ : State) : Adequate (client incr) σ (fun v => v = hl_va
   pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
     client_closed
 
-end Knowledge.Ambient
+end Tests.ProgramLogic.Knowledge.Ambient
 end NoStepIndex
 
 end

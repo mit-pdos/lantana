@@ -13,15 +13,16 @@ factorial (`factPost`), codes written as the propositions they mean.
 
 - Partial correctness: the functional gives the factorial at a natural number from a function of
   which the knowledge holds the claims at every argument (`factF_spec`), with no induction on the
-  number; so the knot returns `120` (`main_wp`), from every state (`main_adequate`, at
-  `heapSig`).
+  number; so the knot returns `120`, at every generated knowledge (`main_spec`), from every
+  state (`main_adequate`, at `heapSig`).
 - Total correctness: the functional gives the factorial at a natural number, and terminates, from
   the total triple of a function that does so at the smaller numbers, in its precondition
   (`factF_total_spec`), the measure being the number (`natOf`); so the knot returns `120` and
-  terminates (`main_twp`), from every state (`main_terminates`).
+  terminates (`main_twp`, at what is known, where the total claims run), from every state
+  (`main_terminates`).
 
 ## Main statements
-`main_wp`, `main_adequate`, `main_twp`, `main_terminates` -/
+`main_spec`, `main_adequate`, `main_twp`, `main_terminates` -/
 
 @[expose] public noncomputable section
 
@@ -92,18 +93,22 @@ theorem factF_spec {G : S.Know} (f v : Val) :
 /-- The knot of the functional, at `5`. -/
 def main : Exp := hl(v(&landinsKnot) v(&factF) #5)
 
-/-- The knot computes the factorial. -/
-theorem main_wp : ⊢ WP main {{ v, ⌜v = hl_val(#120)⌝ }} := by
+/-- The knot computes the factorial, at every generated knowledge. -/
+theorem main_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} main @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#120)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold main
   wp_apply landinsKnot_spec natPre factPost factF factF_spec hl_val(#5) $$ [] with %u %hu
   · ipureintro
     exact ⟨5, rfl⟩
+  iapply HΦ
   ipureintro
   exact hu 5 rfl
 
 /-- From every state, the knot is safe and returns `120`. -/
 theorem main_adequate (σ : State) : Adequate main σ (fun v => v = hl_val(#120)) :=
-  Sig.wp_adequacy (main_wp (S := heapSig)) σ
+  Sig.triple_adequacy (main_spec (S := heapSig)) σ
 
 /-! ## Termination -/
 

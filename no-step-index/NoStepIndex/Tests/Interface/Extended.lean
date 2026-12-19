@@ -1,9 +1,9 @@
 module
 
 public import NoStepIndex.Examples.RecursiveMailbox
-public import NoStepIndex.Examples.Sig.Var
-public import NoStepIndex.Examples.Sig.Counter
-public import NoStepIndex.Examples.Model.Formula.Sums
+public import NoStepIndex.Tests.Interface.Var
+public import NoStepIndex.Examples.CounterClient
+public import NoStepIndex.Tests.Model.Formula.Sums
 
 /-! # The core at every signature; signatures with a user's node, ghost constructor, first-order
 resources, ask and rank
@@ -11,8 +11,8 @@ resources, ask and rank
 Instance search finds every part of the standard core at a variable signature, with no binder.
 
 The user of the node of the mailboxes of mailboxes (`Examples/RecursiveMailbox.lean`), the
-variables (`Examples/Sig/Var.lean`) and the counter (`Examples/Sig/Counter.lean`) names them, and
-nothing else, `mailSig`:
+variables (`Tests/Interface/Var.lean`) and the monotone counter (`HeapLang/Lib/Counter.lean`)
+names them, and nothing else, `mailSig`:
 ```
 heapSig (ExtRes := GenMap MonoNat) (ExtGF := GNamed VarF) (extNodes := .single mailboxes)
 ```
@@ -20,7 +20,7 @@ Instance search finds the membership of the node and the installation of its alg
 that its library declares, `mailboxAlgebra`) beside the user's other extensions, the
 variables in the ghost constructor, the monotone numbers in the base, and the standard core; the
 clients proved at a variable signature are adequate at this one from every state
-(`varClient_adequate`, `counterClient_adequate`).
+(`varClient_adequate`, and the client of `Examples/CounterClient.lean`).
 
 A first-order resource of the user's is in the base of the signature (`Sig.BaseOf.component`),
 where a library asks it: `[Component A S.Base]`. The base is a definition, so that the heap of
@@ -36,13 +36,13 @@ rank `ω`: the client of the variables holds there with a variable of that rank
 (`varClient_omega_wp`).
 
 ## Main statements
-`mailSig`, `varClient_adequate`, `counterClient_adequate`, `factSig`,
+`mailSig`, `varClient_adequate`, `factSig`,
 `evenClient_wp`, `evenClient_adequate`, `omegaSig`, `varClient_omega_wp` -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Extended
+namespace Tests.Interface.Extended
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -50,7 +50,8 @@ open HeapLangNotation
 open Formula
 open scoped Sig
 open Ordinals Ordinals.Ordinal
-open RecursiveMailbox Var Counter
+open Examples.RecursiveMailbox Var
+open Tests.Model.Formula.Sums (facts factsValidity)
 
 /-! ## The core at a variable signature
 
@@ -115,42 +116,38 @@ example : Handles mailSig.level ∧
 theorem varClient_adequate (σ : State) : Adequate varClient σ (fun v => v = hl_val(#1)) :=
   Sig.wp_adequacy (S := mailSig) varClient_wp σ
 
-/-- The client of the counter is safe from every state and returns a number at least `1`. -/
-theorem counterClient_adequate (σ : State) :
-    Adequate counterClient σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int)) ∧ 1 ≤ n) := by
-  refine Sig.wp_adequacy (S := mailSig) ?_ σ
-  iapply pwp_wand
-  isplitl []
-  · iapply counterClient_wp (S := mailSig)
-  iintro %v %h
-  ipureintro; exact h
+/-- The client of the monotone counter is safe from every state and reads at least `2`. -/
+example (σ : State) :
+    Adequate Examples.CounterClient.counterClient σ
+      (fun v => ∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n) :=
+  Sig.triple_adequacy (S := mailSig) Examples.CounterClient.counterClient_spec σ
 
 /-! ## A user's ask -/
 
-/-- The signature of a user of the facts of `Examples/Model/Formula/Sums.lean`, an ask whose
+/-- The signature of a user of the facts of `Tests/Model/Formula/Sums.lean`, an ask whose
 validity its library declares. -/
-abbrev factSig : Sig := heapSig (extAsks := .single Formula.Sums.facts)
+abbrev factSig : Sig := heapSig (extAsks := .single facts)
 
 /-- The ask is an ask of the signature. -/
-example : FragmentIn Formula.Sums.facts factSig.asks := inferInstance
+example : FragmentIn facts factSig.asks := inferInstance
 
 /-- Its validity is installed in the theory, from the declaration of its library. -/
-example : ValidityIn factSig.theory (Formula.Sums.factsValidity factSig.level) := inferInstance
+example : ValidityIn factSig.theory (factsValidity factSig.level) := inferInstance
 
 section Ask
-variable {S : Sig} [FragmentIn Formula.Sums.facts S.asks]
-  [ValidityIn S.theory (Formula.Sums.factsValidity S.level)]
+variable {S : Sig} [FragmentIn facts S.asks]
+  [ValidityIn S.theory (factsValidity S.level)]
 
 /-- The claim that the fact `φ` holds. -/
-abbrev factClaim (φ : Prop) : S.Claim := Claim.inject (F := Formula.Sums.facts) ⟨⟨φ⟩, nofun⟩
+abbrev factClaim (φ : Prop) : S.Claim := Claim.inject (F := facts) ⟨⟨φ⟩, nofun⟩
 
 /-- A fact that holds is known. -/
 theorem known_fact {φ : Prop} (h : φ) : ⊢ S.known (factClaim φ) :=
-  S.theory.known_inject_intro (Formula.Sums.factsValidity S.level) fun _ _ => pure_intro h
+  S.theory.known_inject_intro (factsValidity S.level) fun _ _ => pure_intro h
 
 /-- A known fact holds. -/
 theorem fact_of_known (φ : Prop) : S.known (factClaim φ) ⊢ ⌜φ⌝ :=
-  S.theory.known_inject_elim (Formula.Sums.factsValidity S.level) _
+  S.theory.known_inject_elim (factsValidity S.level) _
 
 /-- The namespace of the cell of even numbers. -/
 abbrev evenN : Namespace := nroot.@"even"
@@ -247,7 +244,7 @@ command.
 #guard_msgs in
 #synth HeapIn Loc (Option Val) (heapSig (ExtRes := HeapCam Loc (Option Val))).Base
 
-end Examples.Interface.Extended
+end Tests.Interface.Extended
 end NoStepIndex
 
 end

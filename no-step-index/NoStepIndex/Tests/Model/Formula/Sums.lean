@@ -24,7 +24,8 @@ parts of a sum is found in the right one, so each library has an operation type 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Formula.Sums
+namespace Tests.Model.Formula.Sums
+open NoStepIndex.Formula
 open Iris Iris.BI ORA
 open Ordinals
 
@@ -259,7 +260,7 @@ example :
       .inr () :=
   rfl
 
-end Formula.Sums
+end Tests.Model.Formula.Sums
 end NoStepIndex
 
 end

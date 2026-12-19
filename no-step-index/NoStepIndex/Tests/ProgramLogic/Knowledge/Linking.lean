@@ -1,11 +1,11 @@
 module
 
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 
 /-! # A lower library that runs the program of the library above it
 
 A test of the link between two families of claims of the tower (`Claims.known_le_known`,
-`Claims.known_consequence`). The claims of `Examples/ProgramLogic/Knowledge/Ambient.lean` about
+`Claims.known_consequence`). The claims of `Tests/ProgramLogic/Knowledge/Ambient.lean` about
 `twice f`, verified against an ambient specification whose calls run the program `f` of a library
 above, from a token (`lower_known`), and taken into the family of claims of that library, whose
 known claims about `f` implement those calls (`upper_twice`, `Claims.known_le_known`;

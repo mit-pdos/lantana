@@ -18,7 +18,7 @@ proposition that entails it (`release_spec_wand`), each a triple proved from the
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Lock
+namespace Tests.Interface.Lock
 open Iris Iris.BI Iris.ProofMode
 open Iris.HeapLang (Val)
 open HeapLangNotation
@@ -49,7 +49,7 @@ theorem release_spec_wand (γ : L.name) (lk : Val) (R : S.Code) [R.Means P] {Q :
     iapply Hc $$ HQ
   iexact HΦ
 
-end Examples.Interface.Lock
+end Tests.Interface.Lock
 end NoStepIndex
 
 end

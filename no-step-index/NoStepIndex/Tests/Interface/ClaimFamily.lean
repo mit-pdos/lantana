@@ -13,17 +13,17 @@ claim of the other, so the two are known together, by coinduction over the famil
 (`Sig.known_cofix_map_pure_step_triple`). The theorem is stated for every member
 (`member_known`), so that the families of the masks, the programs, the preconditions and the
 postconditions are found from the statement; the steps of the members to their bodies are given
-(`member_beta`). A program calls the first member on a cell at `3` and reads `0`, at every
-generated knowledge (`countdown_spec`), and is closed by the adequacy of a triple at what is known
-(`countdown_adequate`).
+(`member_beta`). The same rule at call claims, and the clients that run such a family, are the
+pair of tasks of `Examples/TaskQueue/Clients.lean` and the even and odd functions of
+`Examples/EvenOdd.lean`.
 
 ## Main statements
-`member_known`, `countdown_spec`, `countdown_adequate` -/
+`member_known` -/
 
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.ClaimFamily
+namespace Tests.Interface.ClaimFamily
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
 open Iris.HeapLang (Loc Exp Val State)
@@ -78,35 +78,7 @@ theorem member_known (l : Loc) :
     iintro %u Hl
     iexact Hl
 
-/-- The program: allocate a cell at `3`, call the first member on it, and read it. -/
-def countdown : Exp :=
-  hl(let l := ref(#3); v(&(member true)) (l, (v(&(member true)), v(&(member false)))); !l)
-
-/-- The program reads `0`, at every generated knowledge, where the claim of the first member is a
-claim of the knowledge. -/
-theorem countdown_spec {G : S.Know} [S.Generated G] :
-    {{ emp }} countdown @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#0)⌝ }} := by
-  wp_start
-  iintro %Φ - HΦ
-  unfold countdown
-  wp_alloc l with Hl
-  wp_pures
-  ihave Hc := member_known (S := S) l true
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
-  wp_apply Sig.known_wp_triple $$ Hc [Hl] with %u Hl
-  · iexists 3
-    iframe Hl
-    ipureintro; omega
-  wp_pures
-  wp_load
-  iapply HΦ
-  ipureintro; rfl
-
-/-- The program is safe from every state and reads `0`. -/
-theorem countdown_adequate (σ : State) : Adequate countdown σ (fun v => v = hl_val(#0)) :=
-  Sig.triple_adequacy (S := heapSig) countdown_spec σ
-
-end Examples.Interface.ClaimFamily
+end Tests.Interface.ClaimFamily
 end NoStepIndex
 
 end

@@ -10,15 +10,14 @@
 # logic (ProgramLogic/, at those propositions, up to the libraries of the calls and of the total
 # calls of ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or
 # ProgramLogic/ rests on (Lib/: first-order ghost state and the heap, at the same propositions),
-# the instance (HeapLang/, with the interface and its libraries), the case studies (Examples/),
-# the tests of the rules of the model (Tests/Model/), of the program logic (Tests/ProgramLogic/)
-# and of the tactics of HeapLang (Tests/HeapLang/), and the witnesses of the limits of the model
-# (Limits/Model/) and of the program logic (Limits/ProgramLogic/).  The first six are the core;
-# no module of the core imports a module of the last three.  Examples/Model/ and
-# Examples/ProgramLogic/ hold the three tests that the tests of the interface (Examples/Sig/)
-# import.  "Reaches" is through the import lines, transitively; the imports of a module of a
-# dependency are read from its source under ../.lake/packages, and a module whose source is not
-# found there (Lean core, Std, ...) is a leaf.
+# the instance (HeapLang/, with the interface, HeapLang/Sig/, and its libraries), the case studies
+# at the interface (Examples/), the tests of the rules of the model (Tests/Model/), of the program
+# logic (Tests/ProgramLogic/), of the tactics of HeapLang (Tests/HeapLang/) and of the interface
+# (Tests/Interface/), and the witnesses of the limits of the model (Limits/Model/) and of the
+# program logic (Limits/ProgramLogic/).  The first six are the core; no module of the core imports
+# a module of the last three.  "Reaches" is through the import lines, transitively; the imports of
+# a module of a dependency are read from its source under ../.lake/packages, and a module whose
+# source is not found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
@@ -30,10 +29,11 @@
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
 #       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
-#   R4  No module of Tests/Model/, Limits/Model/ or Examples/Model/ reaches a language; every
-#       module of Tests/ProgramLogic/, Limits/ProgramLogic/ or Examples/ProgramLogic/ does; every
-#       module of Tests/HeapLang/ reaches Iris.HeapLang*.  So a test or a limit of the model holds
-#       of the model alone.
+#   R4  No module of Tests/Model/ or Limits/Model/ reaches a language; every module of
+#       Tests/ProgramLogic/ or Limits/ProgramLogic/ does; every module of Tests/HeapLang/ reaches
+#       Iris.HeapLang*; every module of Examples/ and of Tests/Interface/ reaches the interface,
+#       the signature of HeapLang/Sig/Basic.lean.  So a test or a limit of the model holds of the
+#       model alone, and a case study and a test of the interface are stated at a signature.
 #   R5  No declaration of Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of
 #       one of them, in the text of the files with comments removed), except in
 #       Model/Knowledge/Monotone.lean, the monotone case, and in le_env_of_monotone of
@@ -105,23 +105,23 @@ TABLE = {
     "Lib/Heap": (None, {"IProp", "Model/Ghost"}),
     "HeapLang": (None, {"Lib", "Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Formula",
                         "Model/Ghost", "Model/Inv", "Model/Formula"}),
-    "Examples/Model": (None, None),
-    "Examples/ProgramLogic": (None, None),
-    "Examples/Sig": (None, None),
     "Examples/TaskQueue": (None, None),
     "Examples": (None, None),
     "Tests/Model": (None, None),
     "Tests/ProgramLogic": (None, None),
     "Tests/HeapLang": (None, None),
+    "Tests/Interface": (None, None),
     "Limits/Model": (None, None),
     "Limits/ProgramLogic": (None, None),
 }
 # R4 and R7: the parts of the package outside the core, and their directories that are of the
-# model alone, that reach a language, and that reach HeapLang.
+# model alone, that reach a language, that reach HeapLang, and that reach the interface.
 OUTSIDE = ("Examples", "Tests", "Limits")
-OF_MODEL = ("Examples/Model", "Tests/Model", "Limits/Model")
-OF_LANGUAGE = ("Examples/ProgramLogic", "Tests/ProgramLogic", "Limits/ProgramLogic")
+OF_MODEL = ("Tests/Model", "Limits/Model")
+OF_LANGUAGE = ("Tests/ProgramLogic", "Limits/ProgramLogic")
 OF_HEAPLANG = ("Tests/HeapLang",)
+OF_INTERFACE = ("Examples", "Examples/TaskQueue", "Tests/Interface")
+INTERFACE = "NoStepIndex.HeapLang.Sig.Basic"
 # R7: the two root files.
 CORE = "NoStepIndex.Core"
 PACKAGE = "NoStepIndex"
@@ -403,6 +403,8 @@ for mod in package:
         bad.append(f"R4: {mod} does not reach a language")
     if d in OF_HEAPLANG and not heap:
         bad.append(f"R4: {mod} does not reach Iris.HeapLang")
+    if d in OF_INTERFACE and INTERFACE not in reach:
+        bad.append(f"R4: {mod} does not reach the interface ({INTERFACE})")
 
 
 FOUNDATION = ("common", "ranks", "knowledge", "combined")

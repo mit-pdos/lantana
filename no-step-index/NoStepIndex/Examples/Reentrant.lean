@@ -9,8 +9,8 @@ public import NoStepIndex.HeapLang.Tactics
 `count f n` counts `n` down to `0` through its callback: it returns `0` at `0`, else one more
 than what `f` returns at `n - 1`. Its specification takes that of the callback as Iris writes it,
 the persistent triple of `f` at every integer, in its precondition (`count_spec`). The callback
-`step` re-enters `count`: `step n` is `count step n`, so `step 4` returns `4` (`step_wp`,
-`step_adequate`).
+`step` re-enters `count`: `step n` is `count step n`, so `step n` returns `n`, at every
+generated knowledge (`step_spec`), and `step 4` returns `4` from every state (`step_adequate`).
 
 Iris proves the specification of `step` at every integer by Löb induction, `iLöb as "IH"`, the
 hypothesis under a later at every integer, which the β-step of `step` strips before
@@ -23,7 +23,7 @@ hypothesis of `wp_cofix` would not serve: it is a weakest precondition against t
 the coinduction, not the triple at `G` that `count_spec` takes.
 
 ## Main statements
-`count_spec`, `step_known`, `step_wp`, `step_adequate` -/
+`count_spec`, `step_known`, `step_spec`, `step_adequate` -/
 
 @[expose] public noncomputable section
 
@@ -79,17 +79,23 @@ theorem step_known :
   ipureintro
   exact hv
 
-/-- `step 4` returns `4`. -/
-theorem step_wp : ⊢ WP hl(v(&step) #4) {{ v, ⌜v = hl_val(#4)⌝ }} := by
-  ihave Hc := step_known (S := S) 4
+/-- `step n` returns `n`, at every generated knowledge, where the claim of `step` at `n` is a
+claim of the knowledge. -/
+theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
+    {{ emp }} hl(v(&step) #n) @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
+  ihave Hc := step_known (S := S) n
+  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %v %hv
+  iapply HΦ
   ipureintro
   exact hv
 
 /-- From every state, `step 4` returns `4`. -/
 theorem step_adequate (σ : State) :
     Adequate hl(v(&step) #4) σ (fun v => v = hl_val(#4)) :=
-  Sig.wp_adequacy (step_wp (S := heapSig)) σ
+  Sig.triple_adequacy (step_spec (S := heapSig) 4) σ
 
 end Examples.Reentrant
 end NoStepIndex

@@ -17,7 +17,7 @@ The client (`varClient_wpAt`) is at a variable signature with the hypotheses
 `varBody s γ`, holds the proposition of the rank `s` that the variable `γ` holds, so it has the
 rank `Rank.succ s`, and is a code by the bound of the signature. At the rank `0`, the bound of
 every signature contains it (`varClient_wp`); at the rank `ω`, the bound of a signature of the
-rank `Rank.succ ω`. Both are taken at concrete signatures in `Examples/Sig/Extended.lean`. The
+rank `Rank.succ ω`. Both are taken at concrete signatures in `Tests/Interface/Extended.lean`. The
 client is stated and proved in Iris-Lean's notation and tactics (`WP varClient {{ v, … }}`,
 `wp_alloc`, `iinv`, `wp_store`, `wp_load`).
 
@@ -27,7 +27,7 @@ client is stated and proved in Iris-Lean's notation and tactics (`WP varClient {
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Var
+namespace Tests.Interface.Var
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -150,7 +150,7 @@ theorem varClient_wpAt [RankIn (Rank.succ s) S.bound] :
 theorem varClient_wp : ⊢ WP varClient {{ v, ⌜v = hl_val(#1)⌝ }} :=
   varClient_wpAt (S := S) 0
 
-end Examples.Interface.Var
+end Tests.Interface.Var
 end NoStepIndex
 
 end

@@ -29,7 +29,7 @@ open HeapLangNotation
 open Formula
 open scoped Sig
 open HeapLang (Lock)
-open LockClient (counterClient counterClient_spec callbackClient callbackClient_wp cellBody)
+open LockClient (counterClient counterClient_spec callbackClient callbackClient_spec cellBody)
 
 /-! ## The clients of one lock, closed at the ticket lock -/
 
@@ -47,7 +47,7 @@ theorem counterClient_ticket_adequate (σ : State) :
 /-- The client of the callbacks with the ticket lock is safe from every state. -/
 theorem callbackClient_ticket_adequate (σ : State) :
     Adequate (callbackClient ticketSig) σ (fun _ => True) :=
-  Sig.wp_adequacy callbackClient_wp σ
+  Sig.triple_adequacy callbackClient_spec σ
 
 /-! ## Two locks of two implementations -/
 

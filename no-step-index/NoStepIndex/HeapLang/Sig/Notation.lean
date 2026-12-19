@@ -65,7 +65,7 @@ names none is refused there. Its weakest precondition is at the hypotheses `⊥`
 (`S.wpAt G`), so it is proved as Iris proves one, `iintro !> %Φ HP HΦ`, and `wp_apply` applies it
 at a goal at every hypotheses, inside a loop and after a bind (`HeapLang/Tactics.lean`, the rule
 applied at `⊥`). It is the specification of a function that a specification takes, as Iris
-writes it (`Examples/Sig/Iterate.lean`). A code does not take it: a weakest precondition is not
+writes it (`Tests/Interface/Iterate.lean`). A code does not take it: a weakest precondition is not
 stored, a claim is, and a triple claim that `G` holds gives the triple at `G`
 (`Sig.known_wp_triple`).
 
