@@ -7,9 +7,9 @@ public import NoStepIndex.Model.Tower.Fits
 `floor r P := lift r (repr r P)`, the proposition `P` read on the world below `r`: the greatest
 proposition below `P` that fits at `r` (`fits_floor`, `floor_elim`, `floor_intro`), and the
 identity exactly on what fits at `r` (`fits_iff_floor_eq`). It characterises fitting, states limits
-(`Examples/Model/Limits/FloorHandle.lean`), and makes an interpretation stratified when each label
+(`Limits/Model/FloorHandle.lean`), and makes an interpretation stratified when each label
 is read through the floor at the rank above it
-(`Examples/ProgramLogic/Knowledge/CallbackDecoder.lean`). No rule of proofs and no other module
+(`Tests/ProgramLogic/Knowledge/CallbackDecoder.lean`). No rule of proofs and no other module
 of the core uses it: a decoder is asked to fit only below the rank in question (`DecBelow`;
 `docs/two-foundations.md` §2, "The floor"). -/
 

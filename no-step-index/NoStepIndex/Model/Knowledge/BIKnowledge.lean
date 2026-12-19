@@ -8,7 +8,7 @@ Consistent knowledge on the complete lattice of families `G : C → PROP` of pro
 type `C` of claims, ordered by pointwise entailment (`docs/consistent-knowledge.md` §2.1);
 `V G c` says that the claim `c` is valid at `G`. Nothing is asked of `V`: it may use `G` on both
 sides of a wand, so `G c ⊣⊢ V G c` need not have a solution
-(`Examples/Model/Limits/NegativeFixpoint.lean`). The rules of `Model/Knowledge/Knowledge.lean`
+(`Limits/Model/NegativeFixpoint.lean`). The rules of `Model/Knowledge/Knowledge.lean`
 hold at each claim; this file has those that say more in the logic: introduction and coinduction
 as entailments, also along a map of claims (`Lattice.known_intro`, `Lattice.known_cofix_map`),
 and use at the knowledge where every claim is `True` (`Lattice.known_elim_true`). -/

@@ -552,7 +552,7 @@ decoder `d`, whose masked updates those under the bound of the level at the deco
 calls are calls of `J` or runs of claims known in `T` (`hJ`). What is known is valid at `G`, so a
 run of a known claim in the first step is the step of its validity, the guard, and later runs are
 runs of the licence of `G`. A run of a claim of `G` itself is not among them: with it the rule is
-unsound (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`). -/
+unsound (`Limits/ProgramLogic/UnguardedImport.lean`). -/
 theorem Theory.Generated.valid_of_fupdLe {G : L.Know} (hG : T.Generated G)
     {β₀ : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF (Form S A) → iProp B GF}
     {J₀ : CallSpec B GF Expr Val} {E₀ : NSet Name} {a : L.Local (calls Expr Val)}

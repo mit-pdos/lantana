@@ -14,9 +14,9 @@ in the conclusion of an instance could not be the rank of the quantifier, so an 
 at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the greater rank where
 `RankLe` orders the two, the successor of the maximum for two successors. `RankLe r s` proves
 `r ≤ s` by instance search; each premise makes an argument smaller, so the search terminates. The
-tests are `Examples/Model/Ranks/RankInference.lean`, at the ordinals and at the naturals. The
+tests are `Tests/Model/Ranks/RankInference.lean`, at the ordinals and at the naturals. The
 numerals are compared by instances of each rank type: `Model/Inv/Ordinals.lean` at the ordinals,
-`Examples/Model/Ranks/Naturals.lean` at the naturals. -/
+`Tests/Model/Ranks/Naturals.lean` at the naturals. -/
 
 @[expose] public section
 

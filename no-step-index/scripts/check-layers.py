@@ -4,29 +4,36 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
-# The package has eight parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
+# The package has nine parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
 # formula layer of Model/Formula/ and its stored masked updates), the propositions of the program
 # logic (IProp.lean, a layer of one file: the tower's propositions at the ordinals), the program
 # logic (ProgramLogic/, at those propositions, up to the libraries of the calls and of the total
 # calls of ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or
 # ProgramLogic/ rests on (Lib/: first-order ghost state and the heap, at the same propositions),
-# the instance (HeapLang/), and the examples of the model (Examples/Model/) and of the program
-# logic (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the
+# the instance (HeapLang/, with the interface and its libraries), the case studies (Examples/),
+# the tests of the rules of the model (Tests/Model/), of the program logic (Tests/ProgramLogic/)
+# and of the tactics of HeapLang (Tests/HeapLang/), and the witnesses of the limits of the model
+# (Limits/Model/) and of the program logic (Limits/ProgramLogic/).  The first six are the core;
+# no module of the core imports a module of the last three.  Examples/Model/ and
+# Examples/ProgramLogic/ hold the tests that a test of the interface (Examples/Sig/) still
+# imports.  "Reaches" is through the import lines, transitively; the
 # imports of a module of a dependency are read from its source under ../.lake/packages, and a
 # module whose source is not found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
 #   R1  No module of Model/, of IProp.lean or of Lib/ reaches a module of ProgramLogic/ or of
-#       HeapLang/, nor Iris.ProgramLogic* or Iris.HeapLang*, so that the examples of the model
+#       HeapLang/, nor Iris.ProgramLogic* or Iris.HeapLang*, so that the tests of the model
 #       may use Lib/; no module of Model/, of IProp.lean or of ProgramLogic/ reaches a module of
 #       Lib/.  So IProp.lean, the propositions that ProgramLogic/, Lib/ and HeapLang/ are stated
 #       at, reaches no module of the package above the model.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
 #       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
-#   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
-#       does.
+#   R4  No module of Tests/Model/, Limits/Model/ or Examples/Model/ reaches a language; every
+#       module of Tests/ProgramLogic/, Limits/ProgramLogic/ or Examples/ProgramLogic/ does; every
+#       module of Tests/HeapLang/ reaches Iris.HeapLang*.  So a test or a limit of the model holds
+#       of the model alone.
 #   R5  No declaration of Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of
 #       one of them, in the text of the files with comments removed), except in
 #       Model/Knowledge/Monotone.lean, the monotone case, and in le_env_of_monotone of
@@ -40,14 +47,16 @@
 #       rank, the tower, its ghost state and the invariants (Model/Tower/, Model/Ghost/,
 #       Model/Inv/) reach no knowledge, and the two meet in Model/Combined/ and Model/Formula/.
 #       IProp.lean, the directories of ProgramLogic/, Lib/ and HeapLang/ and those of the
-#       examples have no foundation: a module there may use either or both.  But each module of
-#       Examples/Model/Foundations/, which shows each foundation alone in the model and then both,
+#       examples, the tests and the limits have no foundation: a module there may use either or
+#       both.  But each module of Tests/Model/Foundations/, which shows each foundation alone in
+#       the model and then both,
 #       has the foundation listed for it (FOUNDATIONS) and uses exactly that; a module of that
 #       directory that is not listed is a violation, and so is a listed module that does not
 #       exist.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Prelude/, Model/,
 #       ProgramLogic/, Lib/, HeapLang/ and IProp.lean, and nothing else; NoStepIndex.lean
-#       imports NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
+#       imports NoStepIndex.Core and every module of Examples/, Tests/ and Limits/, and nothing
+#       else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
 #       of one form: its first token is `module`, every import is `public import`, the imports
@@ -67,7 +76,7 @@
 # bound: such a directory may hold modules that use neither (the predicates that move along a
 # polarity, in Model/Knowledge/).  The script prints the table with the number of modules of each
 # directory, then the foundations that the modules of each directory with a foundation use, then
-# those of the modules of Examples/Model/Foundations/.
+# those of the modules of Tests/Model/Foundations/.
 #
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
@@ -102,19 +111,30 @@ TABLE = {
     "Examples/Sig": (None, None),
     "Examples/TaskQueue": (None, None),
     "Examples": (None, None),
+    "Tests/Model": (None, None),
+    "Tests/ProgramLogic": (None, None),
+    "Tests/HeapLang": (None, None),
+    "Limits/Model": (None, None),
+    "Limits/ProgramLogic": (None, None),
 }
+# R4 and R7: the parts of the package outside the core, and their directories that are of the
+# model alone, that reach a language, and that reach HeapLang.
+OUTSIDE = ("Examples", "Tests", "Limits")
+OF_MODEL = ("Examples/Model", "Tests/Model", "Limits/Model")
+OF_LANGUAGE = ("Examples/ProgramLogic", "Tests/ProgramLogic", "Limits/ProgramLogic")
+OF_HEAPLANG = ("Tests/HeapLang",)
 # R7: the two root files.
 CORE = "NoStepIndex.Core"
 PACKAGE = "NoStepIndex"
-# R6: the two markers, the listed directory of the examples, and the foundation of every module
-# of it (each uses exactly its own).
+# R6: the two markers, the listed directory of the tests, and the foundation of every module of
+# it (each uses exactly its own).
 RANKS = "NoStepIndex.Model.Tower.Rank"
 KNOWLEDGE = "NoStepIndex.Model.Knowledge.Knowledge"
-LISTED = "NoStepIndex.Examples.Model.Foundations."
+LISTED = "NoStepIndex.Tests.Model.Foundations."
 FOUNDATIONS = {
-    "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
-    "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
-    "NoStepIndex.Examples.Model.Foundations.StoredUpdate": "combined",
+    "NoStepIndex.Tests.Model.Foundations.Storage": "ranks",
+    "NoStepIndex.Tests.Model.Foundations.TwoClaims": "knowledge",
+    "NoStepIndex.Tests.Model.Foundations.StoredUpdate": "combined",
 }
 # R5 holds in every file of Model/Knowledge/ but this one, the monotone case, and in every
 # declaration of the others but this one: the envelope is above every monotone map below it.
@@ -322,9 +342,10 @@ for d, (_, allowed) in TABLE.items():
     for e in sorted((allowed or set()) - edges.get(d, set())):
         bad.append(f"the table lets {d} import {e}, and no module of {d} does")
 
-# R7: the root files import exactly the core, and the core with the examples.
-core = {m for m in package if directory(m) and directory(m).split("/")[0] != "Examples"}
-examples = {m for m in package if directory(m) and directory(m).split("/")[0] == "Examples"}
+# R7: the root files import exactly the core, and the core with the examples, the tests and the
+# limits.
+core = {m for m in package if directory(m) and directory(m).split("/")[0] not in OUTSIDE}
+examples = {m for m in package if directory(m) and directory(m).split("/")[0] in OUTSIDE}
 for root, want in ((CORE, core), (PACKAGE, {CORE} | examples)):
     got = imports(root)
     if source(root) is None:
@@ -377,10 +398,12 @@ for mod in package:
             bad.append(f"R2: {mod} does not reach Iris.ProgramLogic.Language")
     if d == "HeapLang" and not heap:
         bad.append(f"R3: {mod} does not reach Iris.HeapLang")
-    if d == "Examples/Model" and lang:
+    if d in OF_MODEL and lang:
         bad.append(f"R4: {mod} reaches {lang[0]}")
-    if d == "Examples/ProgramLogic" and not lang:
+    if d in OF_LANGUAGE and not lang:
         bad.append(f"R4: {mod} does not reach a language")
+    if d in OF_HEAPLANG and not heap:
+        bad.append(f"R4: {mod} does not reach Iris.HeapLang")
 
 
 FOUNDATION = ("common", "ranks", "knowledge", "combined")
@@ -441,7 +464,8 @@ for d, (found, allowed) in TABLE.items():
     print(f"{d + ':':27s} {found or 'any':9s} {n:3d} module{'' if n == 1 else 's'}"
           + (f"  <- {', '.join(imp)}" if imp else ""))
 print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core, "
-      f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
+      f"{PACKAGE} imports {CORE} and the {len(examples)} modules of the examples, the tests and "
+      f"the limits")
 print(f"the form of a module (R8): checked in the {len(files)} files")
 
 

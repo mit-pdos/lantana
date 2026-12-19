@@ -13,7 +13,7 @@ what holds below as it is (`ProgramLogic/Formula/Import.lean`). `Level.above` bu
 from algebras at every knowledge that fits at `Rank.succ r`, as what is known in a theory that
 preserves fitting does, and installs each algebra of a family of them (`Level.above_algebraIn`);
 `Theory.above` is the level above what a theory knows. The import is one-way, and within one rank
-there is none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
+there is none (`Limits/ProgramLogic/NoSameRankImport.lean`). See
 `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
