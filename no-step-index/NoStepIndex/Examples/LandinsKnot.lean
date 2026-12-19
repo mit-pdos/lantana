@@ -99,7 +99,7 @@ theorem main_spec {G : S.Know} [S.Generated G] :
   wp_start
   iintro %Φ - HΦ
   unfold main
-  wp_apply landinsKnot_spec natPre factPost factF factF_spec hl_val(#5) $$ [] with %u %hu
+  wp_apply landinsKnot_spec (hF := factF_spec) $$ [] with %u %hu
   · ipureintro
     exact ⟨5, rfl⟩
   iapply HΦ
@@ -162,8 +162,7 @@ theorem main_total_spec : [{ emp }] main @ S.known ; ⊤ [{ v, RET v; ⌜v = hl_
   wp_start
   iintro %Φ - HΦ
   unfold main
-  wp_apply landinsKnot_total_spec natPre factPost natOf factF factF_total_spec hl_val(#5) $$ []
-    with %u %hu
+  wp_apply landinsKnot_total_spec natPre factPost (hF := factF_total_spec) $$ [] with %u %hu
   · ipureintro
     exact ⟨5, rfl⟩
   iapply HΦ

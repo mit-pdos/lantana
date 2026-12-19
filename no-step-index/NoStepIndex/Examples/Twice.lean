@@ -91,7 +91,7 @@ theorem addTwo_spec {G : S.Know} {E : NSet Name} :
       hl(&addTwo &y) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
   iintro !> %k %y !> %Φ %hy HΦ
   wp_rec
-  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) incr y (2 * k) $$ [] with %z %hz
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) (n := 2 * k) $$ [] with %z %hz
   · iframe %hy
     iapply incr_spec
   iapply HΦ
@@ -108,7 +108,7 @@ theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)�
   wp_start
   iintro %Φ - HΦ
   unfold twiceClient
-  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#((2 * k : Int)))⌝)) addTwo hl_val(#0) 0 $$ []
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#((2 * k : Int)))⌝)) (n := 0) $$ []
     with %z %hz
   · isplitr
     · iapply addTwo_spec
@@ -141,9 +141,8 @@ theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝
   unfold tickClient
   wp_alloc l with Hl
   wp_pures
-  wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (tick l) hl_val(#()) 0 $$ [Hl] with %_ Hl
-  · iframe Hl
-    iintro !> %k %y !> %Ψ Hl HΨ
+  wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (n := 0) $$ [$Hl] with %_ Hl
+  · iintro !> %k %y !> %Ψ Hl HΨ
     wp_rec
     wp_faa
     iapply HΨ $$ Hl
@@ -235,7 +234,7 @@ theorem aboveClient_spec {G : S.Know} [S.Generated G] :
   wp_start
   iintro %Φ - HΦ
   unfold aboveClient
-  ihave Hk := twice_known (S := S) intStage incr hl_val(#0) 0
+  ihave Hk := twice_known intStage incr hl_val(#0) 0
   ihave Hc := twice_known_above 0 $$ Hk
   wp_apply Sig.known_wp $$ Hc with %z %hz
   iapply HΦ

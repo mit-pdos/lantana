@@ -90,9 +90,8 @@ theorem repeatInc_known (q : Val) (l : Loc) :
   iintro ⟨#Hq, %n, Hl⟩
   wp_load
   wp_store
-  wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #l)) $$ [Hl] with -
-  · iframe Hq
-    iapply IH
+  wp_smart_apply Q.put_spec $$ [$Hq Hl] with -
+  · iapply IH
     iframe Hq
     iexists n + 1
     iexact Hl
@@ -118,16 +117,14 @@ theorem application_spec {G : S.Know} [S.Generated G] :
   wp_apply TaskQueue.start_spec with %q #Hq
   wp_alloc y with Hy
   wp_alloc x with Hx
-  wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #y)) $$ [Hy] with -
-  · iframe Hq
-    iapply Sig.known_le
+  wp_smart_apply Q.put_spec $$ [$Hq Hy] with -
+  · iapply Sig.known_le
     iapply repeatInc_known
     iframe Hq
     iexists 0
     iexact Hy
-  wp_smart_apply Q.put_spec q through hl_val((#x, &q)) $$ [Hx] with -
-  · iframe Hq
-    iapply Sig.known_le
+  wp_smart_apply Q.put_spec $$ [$Hq Hx] with -
+  · iapply Sig.known_le
     iapply through_known
     iframe Hx
     iapply twice_known $$ Hq
@@ -203,9 +200,8 @@ theorem pairMain_spec {G : S.Know} [S.Generated G] :
   unfold pairMain
   wp_apply TaskQueue.start_spec with %q #Hq
   wp_alloc l with Hl
-  wp_smart_apply Q.put_spec q (member S true) (pairArg S q l) $$ [Hl] with -
-  · iframe Hq
-    iapply Sig.known_le
+  wp_smart_apply Q.put_spec $$ [$Hq Hl] with -
+  · iapply Sig.known_le
     iapply member_known
     unfold capture
     iframe Hq
