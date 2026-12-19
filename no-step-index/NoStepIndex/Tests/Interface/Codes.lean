@@ -21,9 +21,10 @@ each, which gives the proposition as written (the bound variables of its binders
 the instances). The code of a library's handle (`HasCode`): the forms with a handle in them, a
 handle of a handle, as they print, what they mean, one `iinv` that gives the handle back under
 its name, the allocation of an invariant that stores a handle, a lock in a lock at the interface,
-the spin lock's code found from its definition, and the code of every library's handle. The meaning of each form found through
-abbreviations: under one, under two, and under two whose inner one is applied to arguments, as
-the counter's invariants are written (`mcounterInv`, `ccounterInv`). The refusals are pinned by
+the spin lock's code found from its definition, and the code of every library's handle. The
+meaning of each form found through abbreviations: under one, under two, and under two whose inner
+one is applied to arguments, as the counter's invariants are written (`mcounterInv`,
+`ccounterInv`). The refusals are pinned by
 their messages: a proposition with no rank and no code, one whose rank is not in the bound and
 that has no code, a code under a connective that codes do not have, a leaf that is neither a code
 nor a proposition, a form whose type of codes is not known or is not one, data in a universe the

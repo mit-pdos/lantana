@@ -16,8 +16,9 @@ The elements are a family of codes, `Φ : Val → S.Code`, so that an element ma
 program. The lock protects the code of "the cell holds a list whose elements satisfy `Φ`",
 `content Φ c := code(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, Φ t)`, and the handle
 `isQueue Φ q` is the handle of that lock, with a code found from its definition, which holds the
-code of the lock's handle (`isQueue_hasCode`), so that a code stores it. The specifications are triples at the knowledge `G` at
-which they take and give what `Φ t` means (`[∀ t, (Φ t).Means (P t)]`, `P t G`), as the lock's.
+code of the lock's handle (`isQueue_hasCode`), so that a code stores it. The specifications are
+triples at the knowledge `G` at which they take and give what `Φ t` means
+(`[∀ t, (Φ t).Means (P t)]`, `P t G`), as the lock's.
 
 With the tasks as elements (`TaskQueue.taskCode`), the queue is a task queue
 (`instTaskQueue`): a task is put with its claim at `G` and taken with its claim at `G`, and the
