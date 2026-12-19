@@ -6,9 +6,10 @@ public import NoStepIndex.Model.Logic.Own
 /-! # The storage test
 
 The propositions of the tower carry no rank. `Fits r P`, that `P` observes only the world below
-`r`, is the exact condition for storing `P` in ghost state of rank `r`: `P` is then the lift of a
-unique carrier predicate. `Fits r` is closed under every connective; for `∗`, `-∗`, `→` and `|==>`
-a lower split absorbs the upper tail (`glue`). See `docs/two-foundations.md` §2.
+`r`, is the exact condition for storing `P` in ghost state of rank `r`, and holds exactly when `P`
+is the lift of a unique carrier predicate. `Fits r` is closed under every connective; for `∗`,
+`-∗`, `→` and `|==>` a lower split absorbs the upper tail (`glue`). See `docs/two-foundations.md`
+§2.
 
 ## Main statements
 `fits_iff_exists_lift`, `Fits.wand`, `Fits.bupd`, `not_fits_of_point` -/

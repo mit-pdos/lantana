@@ -5,9 +5,9 @@ public import NoStepIndex.Model.Inv.FUpd
 /-! # What fits under a bound
 
 Under the bound `.rank b` the invariants observe only the world below `b`: the atoms of the cells
-of rank below `b`, the enabled tokens, kept at the rank zero, at every rank above zero, and world
-satisfaction at a decoder that fits below `b` (`DecBelow`). So a masked update under `.rank b` can
-be stored in an invariant at `b` or above. See `docs/two-foundations.md` §2.
+of rank below `b`, the enabled tokens at every rank above zero, as they are kept at the rank zero,
+and world satisfaction at a decoder that fits below `b` (`DecBelow`). So a masked update under
+`.rank b` can be stored in an invariant at `b` or above. See `docs/two-foundations.md` §2.
 
 ## Main statements
 `fits_wsat`, `fits_fupd`, `HasRank.fupd` -/

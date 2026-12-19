@@ -4,13 +4,14 @@ public import NoStepIndex.Model.Formula.Single
 
 /-! # Sums of signatures
 
-The composition of the libraries of the formula layer, the counterpart for the syntax of `GProd`.
-The sum `S₁ ⊕ₛ S₂` has the slots of both, and instance search finds a fragment of either part in
-it. The families of algebras and validities of a part (`Algebras`, `Validities`) are stated at the
-whole, so that a family of the whole is a level or a theory that installs each of its members. A
-library declares its algebra or validity (`AlgebraFor`, `ValidityFor`), so that the level and the
-theory that a client names by its signatures alone are found (`Level.declared`,
-`Theory.declared`). See `docs/two-foundations.md` §5. -/
+The composition of the libraries of the formula layer, the counterpart for the syntax of the
+product of ghost state `GProd`. The sum `S₁ ⊕ₛ S₂` has the slots of both, and instance search
+finds a fragment of either part in it. The families of algebras and validities of a part
+(`Algebras`, `Validities`) are stated at the whole, so that a family of the whole is a level or a
+theory that installs each of its members. A library declares its algebra or validity
+(`AlgebraFor`, `ValidityFor`), so that the level and the theory that a client names by its
+signatures alone are found (`Level.declared`, `Theory.declared`). See `docs/two-foundations.md` §5.
+-/
 
 @[expose] public section
 

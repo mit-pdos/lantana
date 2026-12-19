@@ -80,10 +80,9 @@ meta def isNamesGoal (P : Q(Prop)) : Lean.Meta.MetaM Bool := do
 
 /-- `solve_ndisj` closes a side condition on masks and namespaces, as Rocq Iris's: `↑N ⊆ E`,
 `↑N ⊆ E \ ↑N'`, `↑N ⊆ ⊤` and `↑N ## ↑N'`, for namespaces built by `.@` from `nroot`, variables
-and constants, searching backwards from the facts of this file and the hypotheses, which it does
-not chain. It matches namespaces at reducible transparency, so that a namespace constant that is an
-`abbrev` is seen through, and fails at once on a goal with metavariables, so that it never chooses
-a mask. -/
+and constants, from the facts of this file and the hypotheses, which it does not chain. It sees
+through a namespace constant that is an `abbrev`, and fails at once on a goal with metavariables,
+so that it never chooses a mask. -/
 syntax "solve_ndisj" : tactic
 
 open Lean Elab Tactic in
