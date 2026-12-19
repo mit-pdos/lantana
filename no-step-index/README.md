@@ -99,33 +99,33 @@ Bottom-up, with the files and lines of each directory under `NoStepIndex/`:
 |---|---|---|---|
 | `Prelude/` | 1 | 159 | facts about Iris-Lean's types |
 | `Model/Order/` | 2 | 663 | lattices, parameterized coinduction |
-| `Model/Logic/` | 3 | 727 | the logic over a world, ownership through a component |
+| `Model/Logic/` | 3 | 752 | the logic over a world, ownership through a component |
 | `Model/Tower/` | 6 | 1056 | ranks, the tower of worlds, fitting, `HasRank` |
 | `Model/Ghost/` | 5 | 1064 | ghost state by name, labels, saved propositions |
-| `Model/Inv/` | 12 | 2265 | invariants, masks, bounds, namespaces, `iinv` |
+| `Model/Inv/` | 12 | 2257 | invariants, masks, bounds, namespaces, `iinv` |
 | `Model/Knowledge/` | 8 | 781 | validities, what is known, polarity |
 | `Model/Combined/` | 1 | 112 | where the two foundations meet |
 | `Model/Formula/` | 14 | 2715 | nodes, asks, theories, codes, `code(…)` |
-| `IProp.lean`, `Core.lean` | 2 | 206 | the propositions; the core's umbrella |
-| `ProgramLogic/WeakestPre/` | 12 | 3252 | the weakest preconditions, adequacy, linking |
+| `IProp.lean`, `Core.lean` | 2 | 208 | the propositions; the core's umbrella |
+| `ProgramLogic/WeakestPre/` | 12 | 3251 | the weakest preconditions, adequacy, linking |
 | `ProgramLogic/Knowledge/` | 5 | 843 | the rules of claims |
 | `ProgramLogic/Formula/` | 6 | 1542 | the calls, total calls, stored updates as asks |
-| `Lib/` | 6 | 1374 | tokens, ghost variables and maps, monotone numbers; the heap |
-| `HeapLang/` | 7 | 2318 | HeapLang: state, laws, tactics, adequacy |
-| `HeapLang/Sig/` | 8 | 2485 | the interface: `Sig`, notation, triples, claims |
-| `HeapLang/Lib/` | 18 | 3187 | the verified libraries |
-| `Examples/` | 14 | 2478 | the case studies |
-| `Tests/` | 63 | 12208 | the tests |
-| `Limits/` | 12 | 1294 | the witnesses of the limits |
+| `Lib/` | 5 | 1267 | tokens, ghost variables and maps, monotone numbers; the heap |
+| `HeapLang/` | 8 | 3002 | HeapLang: state, arrays, laws, tactics, adequacy |
+| `HeapLang/Sig/` | 8 | 2486 | the interface: `Sig`, notation, triples, claims |
+| `HeapLang/Lib/` | 19 | 3486 | the verified libraries |
+| `Examples/` | 16 | 2696 | the case studies |
+| `Tests/` | 59 | 11229 | the tests |
+| `Limits/` | 11 | 1230 | the witnesses of the limits |
 
 `NoStepIndex.lean` imports every module; the gate's programs are in `scripts/`.
 
 The libraries of `HeapLang/Lib/`, each a port of Iris-Lean's file of the same name in
-`Iris/HeapLang/Lib/` unless said: `Arith.lean`, `Assert.lean`, `Counter.lean`, `Diverge.lean`,
-`LandinsKnot.lean` (recursion through the heap, by triple claims), `Lock.lean` (the interface of a
-lock), `NondetBool.lean`, `Par.lean`, `Quicksort.lean`, `RwLock.lean`, `RwSpinLock.lean`,
-`Spawn.lean`, `SpinLock.lean`, `TicketLock.lean`, `Unwrap.lean`; and with no counterpart,
-`TaskQueue.lean` (an interface whose tasks are stored programs), `LockedQueue.lean` and
+`Iris/HeapLang/Lib/` unless said: `Arith.lean`, `Array.lean`, `Assert.lean`, `Counter.lean`,
+`Diverge.lean`, `LandinsKnot.lean` (recursion through the heap, by triple claims), `Lock.lean` (the
+interface of a lock), `NondetBool.lean`, `Par.lean`, `Quicksort.lean`, `RwLock.lean`,
+`RwSpinLock.lean`, `Spawn.lean`, `SpinLock.lean`, `TicketLock.lean`, `Unwrap.lean`; and with no
+counterpart, `TaskQueue.lean` (an interface whose tasks are stored programs), `LockedQueue.lean` and
 `Mailbox.lean` (its two implementations).
 
 The case studies of `Examples/`, each closed from every state:
@@ -133,10 +133,12 @@ The case studies of `Examples/`, each closed from every state:
 | File | What |
 |---|---|
 | `LockClient.lean` | clients of a lock, at every lock; one stores a callback |
+| `ReadOnlyCell.lean` | a cell made read-only, `l ↦□ v`, read by two threads |
 | `TwoLocks.lean` | the same clients at the ticket lock, and at two locks |
 | `CounterClient.lean` | the monotone counter |
 | `ParClient.lean` | two threads in parallel on a counter |
 | `RwLockClient.lean` | readers and a writer on a reader-writer lock |
+| `ArrayClient.lean` | an array made, cloned and read by two threads at halves |
 | `Callback.lean` | a callback that stores itself in the cell it calls |
 | `StoredTask.lean` | tasks that store themselves, run by a thread |
 | `EvenOdd.lean` | two functions that call each other through cells; termination |
@@ -365,6 +367,8 @@ The case studies, closed from every state, in `Examples/`:
 - `Examples.LockClient.counterClient_adequate`: a client of a lock, at the spin lock.
 - `Examples.TwoLocks.twoLockClient_adequate`: a client of two locks, at a spin lock and a ticket
   lock.
+- `Examples.ArrayClient.arrayClient_adequate`: an array made and cloned by the array library, read
+  by two threads at half of each array.
 - `Examples.Callback.demo_adequate`: a callback that stores itself in the cell it calls.
 - `Examples.StoredTask.mainPar_adequate`: tasks that store themselves, beside a thread that runs
   them.

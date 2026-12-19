@@ -112,6 +112,7 @@ def mainTheorems : Array Name := #[
   -- the case studies, closed from every state (`Examples/`)
   ``NoStepIndex.Examples.LockClient.counterClient_adequate,
   ``NoStepIndex.Examples.TwoLocks.twoLockClient_adequate,
+  ``NoStepIndex.Examples.ArrayClient.arrayClient_adequate,
   ``NoStepIndex.Examples.Callback.demo_adequate,
   ``NoStepIndex.Examples.StoredTask.mainPar_adequate,
   ``NoStepIndex.Examples.EvenOdd.parity_adequate, ``NoStepIndex.Examples.EvenOdd.parity_terminates,

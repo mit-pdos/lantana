@@ -114,7 +114,8 @@ client is against one and closed by `CallSpec.pwp_close`.
   `fupd β d E₁ E₂ (twpJ β d ∅ E₂ e fun v => fupd β d E₂ E₁ (Φ v)) ⊢ twpJ β d J E₁ e Φ`.
 
 **D2, closing** *(proved)*. It needs no guard, no step and no measure; the proof is `twpJ_ind`
-with `twpJ_bind`. Its premise is exact (`CallSpec.twpJ_close_iff`). In the proof file:
+with `twpJ_bind`. Its premise is exact (`CallSpec.twpJ_close_iff`). In
+`docs/total-correctness-calls/TotalCalls.lean`:
 ```lean
 theorem CallSpec.twpJ_close {J' J : CallSpec B GF Expr Val}
     (hJ' : ∀ E e Q, J'.spec (twpJConf β d J) E e Q ⊢ twpJ β d J E e Q) :
@@ -125,7 +126,7 @@ closing is an induction over the client's derivation.
 
 **D3, recursive implementations** *(proved)*. The well-founded closing of a measured family is not
 primitive. It follows from D2 in 20 lines (`WellFounded.induction`), and a call need not take a
-step. In the proof file:
+step. In `docs/total-correctness-calls/TotalCalls.lean`:
 ```lean
 noncomputable def CallSpec.below {α : Type _} (tok : α → iProp B GF) (lt : α → α → Prop)
     (J' : α → CallSpec B GF Expr Val) (i : α) : CallSpec B GF Expr Val :=

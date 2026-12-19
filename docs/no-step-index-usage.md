@@ -176,6 +176,8 @@ Iris-Lean closes a proof by `heap_adequacy` at its bundle of functors (`sortAndC
 | Löb for a stored program | a claim, `known(…)` | `HeapLang/Sig/Claims.lean` |
 | guarded recursive predicate | a node of the syntax | `Examples/RecursiveMailbox.lean` |
 | saved propositions | `S.savedProp` | `HeapLang/Sig/Invariants.lean` |
+| `l ↦{dq} v`, `l ↦ v`, `l ↦□ v` | the same | `HeapLang/Basic.lean` |
+| `l ↦∗{dq} vs` | the same | `HeapLang/Array.lean` |
 | later credits | not here | §12 |
 | step-indexed logical relations | not here | §12 |
 | `WP`, masks, `\|={E}=>` | the same, at a knowledge `G` | `HeapLang/Sig/Notation.lean` |
@@ -195,7 +197,7 @@ library takes one parameter. Its fields are the user's part; the core is added t
 
 | Field | What | The core adds |
 |---|---|---|
-| `ExtRes` | first-order resources, a `UCMRA` | the heap (`Sig.BaseOf`) |
+| `ExtRes` | first-order resources, a `UCMRA` | the heap (`Sig.BaseOf`, `HeapLangIn`) |
 | `ExtGF` | higher-order ghost state, a constructor | invariants, saved propositions |
 | `extNodes` | nodes of the syntax of codes | handles, connectives |
 | `extAsks` | asks, kinds of claim | calls, total calls, stored updates |
@@ -235,6 +237,7 @@ slots and no `subG`. The signatures of the case studies:
 | `parSig` | tokens and contributions | `Examples/ParClient.lean` |
 | `rwLockSig` | tokens and the readers' fractions | `Examples/RwLockClient.lean` |
 | `ticketSig`, `twoLockSig` | tickets; tokens and tickets | `Examples/TwoLocks.lean` |
+| `arraySig` | tokens | `Examples/ArrayClient.lean` |
 | `queueSig` | tokens | `Examples/TaskQueue/Closed.lean` |
 | `mailboxSig` | a node | `Examples/RecursiveMailbox.lean` |
 
@@ -289,7 +292,8 @@ in the names of the user's form (`Model/Formula/ProofMode.lean`).
 
 Ranks, what a user must know. A native code `↑P` needs a rank of `P` in `S.bound`, the class
 `HasRank P r` (`Model/Tower/HasRank.lean`). Instance search finds it from the form of `P`: the
-heap and the ghost state of the base have the rank `0` (`HasRank.ownBaseNamed`), and a
+heap and the ghost state of the base have the rank `0` (`HasRank.pointsTo`, `HasRank.array`,
+`HasRank.ownBaseNamed`), and a
 connective has the greatest rank of its parts. `S.bound` contains every finite rank and `ω`, the
 rank of `heapSig`. A handle, `inv N p`, has the rank `Rank.succ S.rank`, outside the bound: it is
 stored as its code, the handle `inv N p` inside `code(…)`. So a user writes a rank only for a
@@ -488,6 +492,7 @@ The libraries of `HeapLang/Lib/`, beside Iris-Lean's of the same name in `Iris/H
 | Library | Lines | Iris-Lean | What differs in the statements |
 |---|---|---|---|
 | `Arith.lean` | 86 | 94 | triples, no later, no `Stuckness` |
+| `Array.lean` | 299 | 258 | `arrayInit` given the weakest preconditions of its calls at `G` |
 | `Assert.lean` | 58 | 43 | at `G`; a total rule `twp_assert` |
 | `Counter.lean` | 311 | 303 | the tracker of rank `0`, not timeless |
 | `Diverge.lean` | 48 | 45 | `wp_diverge` by `wp_cofix` |
@@ -509,9 +514,8 @@ Libraries with no counterpart in Iris-Lean: `TaskQueue.lean` (152 lines, an inte
 are stored programs), `LockedQueue.lean` (223, a task queue on any lock) and `Mailbox.lean` (193,
 a cell of one message, a task queue too).
 
-Not ported: `Iris/HeapLang/Lib/Array.lean` (258 lines), which needs the allocation of more than
-one cell; and `Iris/HeapLang/Lib/ClairvoyantCoin.lean` and `Iris/HeapLang/Lib/LazyCoin.lean`,
-which need prophecy variables (§12).
+Not ported: `Iris/HeapLang/Lib/ClairvoyantCoin.lean` and `Iris/HeapLang/Lib/LazyCoin.lean`, which
+need prophecy variables (§12).
 
 ## 9. Extending the logic
 
@@ -601,7 +605,7 @@ triple at every knowledge, or at every generated knowledge, is a case of the pre
 | | `wp_expr_simp`, `iinv`, and the proof mode |
 | Differs | `wp_bind` with no argument binds the head redex |
 | | `wp_apply` leaves open premises last, postpones side conditions and instances |
-| | `wp_alloc` refuses an allocation of more than one cell |
+| | `wp_alloc` at a count `#n` proves `0 < n` by `omega`, or leaves it last |
 | | `wp_value` is Iris-Lean's `wp_value_head` |
 | | no step takes a `▷` |
 | Only here | `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`), `wp_start` (§6), |
