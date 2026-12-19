@@ -62,7 +62,7 @@ theorem token_alloc : ⊢ (|==> ∃ γ, token γ : iProp B GF) :=
 
 /-- There is only one token of each name. -/
 theorem token_exclusive (γ : GName) : (token γ ∗ token γ : iProp B GF) ⊢ False :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_elim' fun h =>
+  ownNamed_valid_op.trans <| pure_elim' fun h =>
     absurd h.validN (exclusive0_l _)
 
 /-- `icombine` on two tokens of one name gives `False` (Iris-Lean's instance

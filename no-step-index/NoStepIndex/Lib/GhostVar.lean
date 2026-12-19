@@ -110,7 +110,7 @@ theorem ghostVar_alloc (a : A) : ⊢ (|==> ∃ γ, γ ↪VAR a : iProp B GF) :=
 `ghost_var_valid_2`). -/
 theorem ghostVar_valid_2 :
     (γ ↪VAR{dq₁} a₁) ∗ (γ ↪VAR{dq₂} a₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ a₁ = a₂⌝ : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
+  ownNamed_valid_op.trans <| pure_mono fun h =>
     let ⟨hq, ha⟩ := DFracAgree.op_valid.mp h
     ⟨hq, congrArg DiscreteO.car ha⟩
 
@@ -151,7 +151,7 @@ theorem ghostVar_update (b : A) : (γ ↪VAR a) ⊢ (|==> γ ↪VAR b : iProp B 
 theorem ghostVar_update_2 (b : A) (h : q₁ + q₂ = 1) :
     (γ ↪VAR{.own q₁} a₁) ∗ (γ ↪VAR{.own q₂} a₂) ⊢
       (iprop(|==> ((γ ↪VAR{.own q₁} b) ∗ (γ ↪VAR{.own q₂} b))) : iProp B GF) :=
-  ownNamed_op.2.trans <| (ownNamed_update (DFracAgree.Frac.update₂ h)).trans <|
+  (ownNamed_update_op (DFracAgree.Frac.update₂ h)).trans <|
     bupd_mono ownNamed_op.1
 
 /-- The two halves of a variable write it together (Iris-Lean's `ghost_var_update_halves`). -/

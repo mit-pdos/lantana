@@ -131,7 +131,7 @@ theorem ghostMapElem_valid : (γ ↪◯MAP[k]{dq} v) ⊢ (⌜✓ dq⌝ : iProp B
 `ghost_map_elem_valid_2`). -/
 theorem ghostMapElem_valid_2 :
     (γ ↪◯MAP[k]{dq₁} v₁) ∗ (γ ↪◯MAP[k]{dq₂} v₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ v₁ = v₂⌝ : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
+  ownNamed_valid_op.trans <| pure_mono fun h =>
     let ⟨hq, hv⟩ := HeapView.frag_op_valid_iff.mp h
     ⟨hq, congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp hv)⟩
 
@@ -234,7 +234,7 @@ theorem ghostMapAuth_valid : (γ ↪●MAP{dq} m) ⊢ (⌜✓ dq⌝ : iProp B GF
 `ghost_map_auth_valid_2`). -/
 theorem ghostMapAuth_valid_2 :
     (γ ↪●MAP{dq₁} m₁) ∗ (γ ↪●MAP{dq₂} m₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ m₁ = m₂⌝ : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
+  ownNamed_valid_op.trans <| pure_mono fun h =>
     let ⟨hq, hm⟩ := HeapView.auth_op_auth_valid_iff.mp h
     ⟨hq, LawfulPartialMap.equiv_iff_eq.mp fun k =>
       Option.map_injective (fun _ _ e => DiscreteO.eqv_inj (Agree.toAgree_inj e))
@@ -263,7 +263,7 @@ theorem ghostMapAuth_unpersist :
 /-- An element is in the map (Iris-Lean's `ghost_map_lookup`). -/
 theorem ghostMap_lookup :
     (γ ↪●MAP{dq} m) ∗ (γ ↪◯MAP[k]{dq₂} v) ⊢ (⌜get? m k = some v⌝ : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h => by
+  ownNamed_valid_op.trans <| pure_mono fun h => by
     obtain ⟨_, -, -, hk, -, hv⟩ := HeapView.auth_op_frag_valid_total_discrete_iff h
     rw [LawfulPartialMap.get?_map] at hk
     cases e : get? m k with
@@ -312,7 +312,7 @@ theorem ghostMap_delete :
   have hu := HeapView.update_one_delete (k := k) (v1 := toAgree (⟨v⟩ : DiscreteO V))
     (m1 := Std.PartialMap.map (fun v : V => toAgree (⟨v⟩ : DiscreteO V)) m)
   rw [← LawfulPartialMap.map_delete] at hu
-  exact ownNamed_op.2.trans (ownNamed_update hu)
+  exact ownNamed_update_op hu
 
 /-- The whole authority and the whole element of a key write its value (Iris-Lean's
 `ghost_map_update`). -/
@@ -370,7 +370,7 @@ theorem ghostMap_delete_big [DecidableEq K] (m₀ : H V) :
     (Std.PartialMap.map (fun v : V => toAgree (⟨v⟩ : DiscreteO V)) m₀)
   rw [BigOpM.bigOpM_map_eq, LawfulPartialMap.map_difference_map] at hu
   exact (sep_mono_right (bigSepM_ownNamed _ m₀)).trans <| bupd_frame_left.trans <|
-    (bupd_mono (ownNamed_op.2.trans (ownNamed_update hu))).trans bupd_trans
+    (bupd_mono (ownNamed_update_op hu)).trans bupd_trans
 
 /-- The whole authority and the whole elements of the keys of a map `m₀` write them, with the
 values of a map `m₁` of the same keys (Iris-Lean's `ghost_map_update_big`). -/
@@ -386,7 +386,7 @@ theorem ghostMap_update_big [DecidableEq K] (m₀ m₁ : H V)
     (LawfulPartialMap.all_map fun _ _ => Agree.toAgree_valid)
   rw [BigOpM.bigOpM_map_eq, BigOpM.bigOpM_map_eq, ← LawfulPartialMap.map_union] at hu
   refine (sep_mono_right (bigSepM_ownNamed _ m₀)).trans <| bupd_frame_left.trans <|
-    (bupd_mono (ownNamed_op.2.trans (ownNamed_update hu))).trans <| bupd_trans.trans ?_
+    (bupd_mono (ownNamed_update_op hu)).trans <| bupd_trans.trans ?_
   exact bupd_mono (ownNamed_op.1.trans (sep_mono_right (ownNamed_bigOpM _ m₁)))
 
 /-! ## Allocation -/

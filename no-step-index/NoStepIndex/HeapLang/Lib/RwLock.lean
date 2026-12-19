@@ -15,11 +15,11 @@ triples. A client is written against the interface, `[L : RwLock S]`, and closed
 
 The protected family is a family of codes, `Φ : Qp → S.Code`, as the lock of
 `HeapLang/Lib/Lock.lean` protects a code: a reader takes a fraction `Φ q` of it, the writer the
-whole, `Φ 1`. The specifications take what each code means at the knowledge `G` of the weakest
-precondition (`[∀ q, (Φ q).Means (P q)]`, the meaning `P q G`), so they name it:
-`{{ … }} e @ G ; ⊤ {{ … }}`.
+whole, `Φ 1`. The handle and the specifications take what each code means
+(`[∀ q, (Φ q).Means (P q)]`, the meaning `P q G` at the knowledge `G`), and the specifications
+name the knowledge of the weakest precondition: `{{ … }} e @ G ; ⊤ {{ … }}`.
 
-The family is fractional at every knowledge, `[∀ G, Fractional fun q => P q G]`: Iris-Lean's class
+The meaning is fractional at every knowledge, `[∀ G, Fractional (P · G)]`: Iris-Lean's class
 `Fractional` at each knowledge, as the handle is used at every knowledge. It is asked once, by
 `newlock_spec`, as Iris-Lean asks `[AsFractional P ioΦ Φ ioq 1]` there, and an implementation
 keeps it in its handle, so that taking and giving back a fraction ask nothing more. Instance
@@ -64,14 +64,16 @@ class RwLock (S : Sig) where
   releaseWriter : Val
   /-- The ghost names of the locks. -/
   name : Type
-  /-- The lock `lk`, of the name `γ`, protects the family of codes `Φ`. -/
-  isRwLock (γ : name) (lk : Val) (Φ : Qp → S.Code) : S.iProp
+  /-- The lock `lk`, of the name `γ`, protects the family of codes `Φ`, which means `P`. -/
+  isRwLock (γ : name) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
+    [∀ q, (Φ q).Means (P q)] : S.iProp
   /-- A reader holds the fraction `q` of the lock of the name `γ`. -/
   readerLocked (γ : name) (q : Qp) : S.iProp
   /-- The writer holds the lock of the name `γ`. -/
   writerLocked (γ : name) : S.iProp
   /-- The handle is persistent. -/
-  isRwLock_persistent (γ : name) (lk : Val) (Φ : Qp → S.Code) : Persistent (isRwLock γ lk Φ)
+  isRwLock_persistent (γ : name) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
+    [∀ q, (Φ q).Means (P q)] : Persistent (isRwLock γ lk Φ)
   /-- The token of a reader has the rank `0`: a code stores it. -/
   readerLocked_hasRank (γ : name) (q : Qp) : HasRank (readerLocked γ q) Rank.zero
   /-- The token of the writer has the rank `0`: a code stores it. -/
@@ -82,7 +84,7 @@ class RwLock (S : Sig) where
   writerLocked_not_readerLocked (γ : name) (q : Qp) : writerLocked γ ∗ readerLocked γ q ⊢ False
   /-- Making a lock takes what the whole of a fractional family means and gives the handle. -/
   newlock_spec {G : S.Know} (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
-    [∀ q, (Φ q).Means (P q)] [∀ G', Fractional fun q => P q G'] :
+    [∀ q, (Φ q).Means (P q)] [∀ G', Fractional (P · G')] :
     {{ P 1 G }} hl(&newlock #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }}
   /-- Taking a fraction of the lock as a reader gives its token and what the fraction means. -/
   acquireReader_spec {G : S.Know} (γ : name) (lk : Val) (Φ : Qp → S.Code)

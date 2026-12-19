@@ -1,6 +1,8 @@
 module
 
 public import Iris.Algebra.GenMap
+public import Iris.Algebra.IsOp
+public import Iris.ProofMode.Classes
 public import NoStepIndex.Model.Logic.BI
 
 /-! # Ownership, components and updates
@@ -16,10 +18,15 @@ component, among them that the ownership of a big operation over a finite map is
 free, so the unit updates to a singleton at a fresh name that satisfies any infinite predicate
 (`UpdateV.genMap_alloc`). A singleton is not a component (the unit is none),
 so `ownNamed c γ a` has laws of its own, Iris-Lean's laws of `iOwn`: allocation at a fresh name
-(`ownNamed_alloc_strong`, `ownNamed_alloc_cofinite`, `ownNamed_alloc`), updates
-(`ownNamed_update`, and `ownNamed_updateP` for a discrete algebra), the unit at every name
-(`ownNamed_unit`), and the ownership of a big operation over a finite map, which is that of its
-parts (`ownNamed_bigOpM`, `bigSepM_ownNamed`). -/
+(`ownNamed_alloc_strong`, `ownNamed_alloc_cofinite`, `ownNamed_alloc`), the validity of two
+elements owned at once (`ownNamed_valid_op`), updates (`ownNamed_update`, `ownNamed_update_op`
+of two elements owned at once, and `ownNamed_updateP` for a discrete algebra), the unit at every
+name (`ownNamed_unit`), and the ownership of a big operation over a finite map, which is that of
+its parts (`ownNamed_bigOpM`, `bigSepM_ownNamed`). The proof mode splits and combines ownership
+under a name as Iris-Lean's splits and combines `iOwn`, by Iris-Lean's `IsOp`: an introduction
+pattern splits `ownNamed c γ (a • b)` (`intoSep_ownNamed`), `isplit` and `icombine … as` make it
+(`fromSep_ownNamed`, `combineSepAs_ownNamed`), and `icombine … gives` gives the validity of the
+composition (`combineSepGives_ownNamed`), at every component, so in the base. -/
 
 @[expose] public section
 
@@ -274,6 +281,11 @@ theorem ownNamed_op : ownNamed c γ (a • a') ⊣⊢ ownNamed c γ a ∗ ownNam
 theorem ownNamed_valid : ownNamed c γ a ⊢ ⌜✓ a⌝ :=
   ownOf_valid.trans (pure_mono GenMap.singleton_valid_iff.1)
 
+/-- Two elements owned under one name compose to a valid element (Iris-Lean's
+`iOwn_cmraValid_op`). -/
+theorem ownNamed_valid_op : ownNamed c γ a ∗ ownNamed c γ a' ⊢ ⌜✓ (a • a')⌝ :=
+  ownNamed_op.2.trans ownNamed_valid
+
 /-- A fresh name that satisfies the infinite predicate `P`, for any element that is valid there,
 which may depend on the name (Iris-Lean's `iOwn_alloc_strong_dep`). -/
 theorem ownNamed_alloc_strong {P : GName → Prop} (hP : PredInfinite P) {f : GName → A}
@@ -298,6 +310,12 @@ theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ 
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
   ownOf_update (GenMap.singleton_update h)
 
+/-- Two elements owned under one name update to an update of their composition (Iris-Lean's
+`iOwn_update_op`). -/
+theorem ownNamed_update_op {a₁ a₂ a' : A} (h : a₁ • a₂ ~~> a') :
+    ownNamed c γ a₁ ∗ ownNamed c γ a₂ ⊢ |==> ownNamed c γ a' :=
+  ownNamed_op.2.trans (ownNamed_update h)
+
 /-- Ownership under a name takes every nondeterministic update of a discrete algebra (Iris-Lean's
 `iOwn_updateP`). -/
 theorem ownNamed_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
@@ -310,6 +328,39 @@ theorem ownNamed_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
 /-- A unit is owned under every name (Iris-Lean's `iOwn_unit`). -/
 theorem ownNamed_unit {ε : A} [IsUnit ε] : ⊢ |==> ownNamed c γ ε :=
   (ownOf_unit (c := c)).2.trans (ownOf_update (GenMap.unit_update_singleton γ))
+
+/-! ### The proof mode -/
+
+open Iris.ProofMode
+
+variable {b₁ b₂ : A}
+
+set_option synthInstance.checkSynthOrder false in
+/-- An introduction pattern splits the ownership of a composition under a name (Iris-Lean's
+`intoSep_own`). -/
+instance intoSep_ownNamed [h : IsOp .split a b₁ b₂] :
+    IntoSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
+  into_sep := by rw [h.is_op]; exact ownNamed_op.1
+
+set_option synthInstance.checkSynthOrder false in
+/-- `isplit` proves the ownership of a composition under a name from its parts (Iris-Lean's
+`fromSep_own`). -/
+instance fromSep_ownNamed [h : IsOp .split a b₁ b₂] :
+    FromSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
+  from_sep := by rw [h.is_op]; exact ownNamed_op.2
+
+set_option synthInstance.checkSynthOrder false in
+/-- `icombine … as` makes the ownership of a composition under a name (Iris-Lean's
+`combineSepAs_iOwn`). -/
+instance combineSepAs_ownNamed [h : IsOp .merge a b₁ b₂] :
+    CombineSepAs (ownNamed c γ b₁) (ownNamed c γ b₂) (ownNamed c γ a) where
+  combine_sep_as := by rw [h.is_op]; exact ownNamed_op.2
+
+/-- `icombine … gives` gives the validity of the composition of two elements owned under one name
+(Iris-Lean's `combineSepGives_iOwn`, whose validity is that of the step index). -/
+instance combineSepGives_ownNamed :
+    CombineSepGives (ownNamed c γ a) (ownNamed c γ a') iprop(⌜✓ (a • a')⌝) where
+  combine_sep_gives := ownNamed_valid_op.trans persistently_pure.2
 
 end OwnNamed
 

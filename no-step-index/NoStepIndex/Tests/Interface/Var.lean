@@ -75,13 +75,13 @@ theorem alloc (p : Carrier B GF r) :
 
 /-- The authority and the fragment agree. -/
 theorem agree : (auth r γ p ∗ frag r γ q : iProp B GF) ⊢ ⌜p = q⌝ :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun hv =>
+  ownNamed_valid_op.trans <| pure_mono fun hv =>
     congrArg DiscreteO.car (ExclAuth.agree hv)
 
 /-- The authority and the fragment together change what the variable holds. -/
 theorem update (p' : Carrier B GF r) :
     (auth r γ p ∗ frag r γ q : iProp B GF) ⊢ |==> (auth r γ p' ∗ frag r γ p') :=
-  ownNamed_op.2.trans <| (ownNamed_update ExclAuth.update).trans (BIUpdate.mono ownNamed_op.1)
+  (ownNamed_update_op ExclAuth.update).trans (BIUpdate.mono ownNamed_op.1)
 
 end Library
 
