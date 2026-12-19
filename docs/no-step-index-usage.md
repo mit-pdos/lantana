@@ -40,7 +40,7 @@ abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
 
 /-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
-  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R))
+  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∧ inv spinLockN (lockInv γ l R))
 ```
 
 In `Iris/HeapLang/Lib/SpinLock.lean`:
@@ -58,7 +58,7 @@ Opening the invariant gives the body itself, with no later. In `HeapLang/Lib/Spi
 (`tryAcquire_spec`), each case of the body is named and the step is taken at once:
 
 ```lean
-  iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩) Hclose
+  iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩)
   · wp_cmpxchg_fail
 ```
 
@@ -77,7 +77,7 @@ Taking the lock is a loop. In `HeapLang/Lib/SpinLock.lean`:
 ```lean
 /-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+    {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   iintro %Φ #Hlock HΦ
   wp_cofix as IH
@@ -130,11 +130,11 @@ In `Examples/LockClient.lean`:
 /-- A cell protected by a lock: a forked thread stores `1` into it, the main thread reads it. -/
 def counterClient (S : Sig) [L : Lock S] : Exp := hl(
   let c := ref(#0);
-  let lk := v(&L.newlock) #();
-  fork(v(&L.acquire) lk; c ← #1; v(&L.release) lk);
-  v(&L.acquire) lk;
+  let lk := &L.newlock #();
+  fork(&L.acquire lk; c ← #1; &L.release lk);
+  &L.acquire lk;
   let n := !c;
-  v(&L.release) lk;
+  &L.release lk;
   n)
 
 /-- The client returns `0` or `1`, at every knowledge. -/
@@ -185,7 +185,7 @@ Iris-Lean closes a proof by `heap_adequacy` at its bundle of functors (`sortAndC
 | namespaces, `↑N`, `solve_ndisj` | the same | `Model/Inv/Namespaces.lean` |
 | `wp_*` tactics | the same names | `HeapLang/Tactics.lean` (§11) |
 | adequacy | `Sig.wp_adequacy`, `Sig.triple_adequacy` | `HeapLang/Sig/Adequacy.lean` |
-| total adequacy | `Sig.twp_total` | `HeapLang/Sig/Adequacy.lean` |
+| total adequacy | `Sig.total_triple_adequacy`, `Sig.twp_total` | `HeapLang/Sig/Triple.lean` |
 
 The rest of the logic is Iris-Lean's: the algebras, the `BI` interface, `Persistent`, the proof
 mode (`iintro`, `icases`, `iframe`, `imod`, `ihave`, …) and HeapLang's syntax and semantics.
@@ -287,8 +287,9 @@ example (B : S.iProp) : S.Code := code(B ∗ p)
 A code means a proposition: `Code.Means p P` (`Model/Formula/Meaning.lean`), written
 `[p.Means P]`, says that `p` means `P G` at each knowledge `G`. It is found by instance search
 from the form of `p`, and an abbreviation of a code is unfolded for it, which is why `lockInv` is
-an `abbrev`. The rules take `[p.Means P]` and give or ask `P G`: `iinv` on `inv N p` gives `P G`,
-in the names of the user's form (`Model/Formula/ProofMode.lean`).
+an `abbrev`. The rules take `[p.Means P]` and give or ask `P G`: `iinv` on `inv N p` gives `P G`
+(`Model/Formula/ProofMode.lean`). A variable that the code binds is named in the pattern
+(`iinv H with ⟨%f, Hl, #Hf⟩`): instance search does not keep the name the code gives it.
 
 Ranks, what a user must know. A native code `↑P` needs a rank of `P` in `S.bound`, the class
 `HasRank P r` (`Model/Tower/HasRank.lean`). Instance search finds it from the form of `P`: the
@@ -327,12 +328,14 @@ is known. `Sig.inv_alloc_self` allocates a body that mentions its own invariant,
 knot's cell (`HeapLang/Lib/LandinsKnot.lean`), where Iris uses Löb induction. There is no
 `inv_iff` and no contractiveness.
 
-`iinv H with pat Hclose` is Iris-Lean's tactic, at an invariant of a signature: it opens around
-an atomic expression, gives what the body means, and leaves the plain weakest precondition,
-`WP[plain] e @ G ; E \ ↑N {{ … }}`, against no call (`HeapLang/Sig/Notation.lean`). The heap
-rules and tactics apply there; a triple does not, since a call does not run across the change of
-mask. The premise `↑N ⊆ E` of each rule is a default argument closed by `solve_ndisj`
-(`Model/Inv/Namespaces.lean`), as Iris's; namespaces are Iris-Lean's (`nroot.@"spinlock"`).
+`iinv H with pat` is Iris-Lean's tactic, at an invariant of a signature: it opens around an atomic
+expression, gives what the body means, and leaves the plain weakest precondition, `WP[plain] e @ G ;
+E \ ↑N {{ … }}`, against no call (`HeapLang/Sig/Notation.lean`), whose postcondition asks the body
+back. With a name after the pattern (`iinv H with pat Hclose`) the closing update is that hypothesis
+instead, as in Iris-Lean. The heap rules and tactics apply there; a triple does not, since a call
+does not run across the change of mask. The premise `↑N ⊆ E` of each rule is a default argument
+closed by `solve_ndisj` (`Model/Inv/Namespaces.lean`), as Iris's; namespaces are Iris-Lean's
+(`nroot.@"spinlock"`).
 
 ## 6. Specifications
 
@@ -348,7 +351,9 @@ A triple is Iris-Lean's Texan triple, at a signature (`HeapLang/Sig/Triple.lean`
 A triple is a statement (`Prop`): it holds at every knowledge, or at the one it names, and at all
 hypotheses `r g` of coinduction, so that it applies inside a claim and inside a loop. A proof
 starts with `wp_start` (`Sig.triple_intro`), then Iris-Lean's `iintro %Φ HP HΦ`; the goal is
-`WP e @ G ; E {{ v, Φ v }}`. It is applied by `wp_apply spec` as in Iris-Lean.
+`WP e @ G ; E {{ v, Φ v }}`. It is applied by `wp_apply spec` as in Iris-Lean. The structural
+rules of the weakest precondition have Iris-Lean's names (`Sig.wp_wand`, `Sig.wp_mono`,
+`Sig.wp_fupd`, `Sig.fupd_wp`, and `Sig.twp_wand`, … for the total one, in the same file).
 
 A specification names the knowledge when what it gives or takes is what a code means there, `P G`
 under `[R.Means P]`, as `acquire_spec` of §1, or when it runs a claim of `G`. The client of a
@@ -360,9 +365,9 @@ knowledge of the outer one. In `Examples/Twice.lean`:
 ```lean
 theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Know}
     {E : NSet Name} :
-    {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(v(&f) v(&y)) @ G ; E
+    {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(&f &y) @ G ; E
           {{ z, RET z; P (k + 1) z }}) ∗ P n x }}
-      hl(v(&twice) v(&f) v(&x)) @ G ; E {{ z, RET z; P (n + 2) z }} := by
+      hl(&twice &f &x) @ G ; E {{ z, RET z; P (n + 2) z }} := by
 ```
 
 A triple in a proposition is a weakest precondition, which no code takes: to store a
@@ -408,15 +413,18 @@ A claim is introduced by a pure step of its program: the step is the guard, as `
 | Rule | Introduces | From |
 |---|---|---|
 | `Sig.known_intro_pure_step` | a call claim | the weakest precondition after the step |
-| `Sig.known_intro_pure_step_triple` | a triple claim | the same, from the precondition |
+| `Sig.known_intro_pure_step_triple` | a triple claim | the triple of the program after the step |
 | `Sig.known_cofix_pure_step` | a call claim | the same, with the claim itself at `G` |
-| `Sig.known_cofix_pure_step_triple` | a triple claim | the same |
+| `Sig.known_cofix_pure_step_triple` | a triple claim | the same, with the claim itself at `G` |
 | `Sig.known_cofix_map_pure_step` | a family of call claims | each, with all at `G` |
-| `Sig.known_cofix_map_pure_step_triple` | a family of triple claims | the same |
+| `Sig.known_cofix_map_pure_step_triple` | a family of triple claims | each, with all at `G` |
 | `Sig.known_consequence_triple` | a triple claim | another, by consequence |
 
-Each proves the weakest precondition at every generated knowledge `G` (`fun G _ => …`); the
-pure step is found by the tactic `pure_step`. A claim is used by `Sig.known_wp` or
+Each proves the weakest precondition, or for a triple claim the triple, at every generated
+knowledge `G` (`fun G _ => …`, then `wp_start` for a triple); the pure step is found by the
+tactic `pure_step`. Each `_triple` rule has a form whose premise is the wand from the
+precondition to the weakest precondition (`Sig.known_intro_pure_step_triple_wand`, …), from
+which it is derived. A claim is used by `Sig.known_wp` or
 `Sig.known_wp_triple`, which run a claim that `G` holds at `G`; `Sig.known_le` brings
 `known(c)` to `known[G](c)`. In `Examples/Callback.lean`, a callback stores itself in the cell it
 reads, and calls the task it finds there:
@@ -424,7 +432,7 @@ reads, and calls the task it finds there:
 ```lean
 /-- The claim of a task: the call `f #()` runs, with the postcondition `True`. -/
 abbrev runs (f : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) #()) fun _ => code(True)
+  S.callClaim ⊤ hl(&f #()) fun _ => code(True)
 
 /-- The cell of tasks: `l` holds a function with the persistent claim that it runs. -/
 abbrev taskCell (l : Loc) : S.Code :=
@@ -523,7 +531,10 @@ Ghost state of one's own, first-order: a `UCMRA` `A`, owned by name in the base,
 `ownBaseNamed γ a` (`Model/Ghost/Named.lean`), at the rank `0`. The library asks
 `[Component (GenMap A) S.Base]` and the closed proof writes `heapSig (ExtRes := GenMap A)`, as the
 tokens do (`Lib/Token.lean`, `token`). Iris-Lean's algebras are used as they are: `Excl`, `Auth`,
-`FracAuth`, the monotone numbers (`Lib/MonoNat.lean`).
+`FracAuth`, the monotone numbers (`Lib/MonoNat.lean`). Ownership by name has the laws and the
+proof-mode instances of Iris-Lean's `iOwn` under its names (`ownNamed_valid_op`,
+`ownNamed_update_op`; `Model/Logic/Own.lean`), so two elements at one name are combined and
+checked by `icombine H₁ H₂ gives %Hv`, and one is split by a pattern.
 
 Higher-order ghost state, whose elements hold propositions: a ghost constructor `F`, owned at a
 rank, which the library asks by `[GhostIn F S.GF]` and the closed proof names by `ExtGF`. The test
@@ -582,6 +593,7 @@ own program parameters, and restates the interface of `HeapLang/Sig/`, which is 
 |---|---|---|
 | `Sig.triple_adequacy` | `{{ emp }} e @ S.known ; ⊤ {{ v, RET v; ⌜φ v⌝ }}` | `Adequate e σ φ` |
 | `Sig.wp_adequacy` | `⊢ WP e {{ v, ⌜φ v⌝ }}` at what is known | `Adequate e σ φ` |
+| `Sig.total_triple_adequacy` | `[{ emp }] e @ S.known ; ⊤ [{ v, RET v; ⌜φ v⌝ }]` | `Adequate e σ φ`, and every run terminates |
 | `Sig.twp_total` | `⊢ WP e [{ Φ }]` at what is known | every run terminates |
 | `Sig.twpAt_total` | the same, at any knowledge | every run terminates |
 

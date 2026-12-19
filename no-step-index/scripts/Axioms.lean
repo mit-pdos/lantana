@@ -98,6 +98,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.Above.import_known, ``NoStepIndex.Formula.Theory.known_total,
   -- the interface: adequacy, invariants, the stored updates, the rules of claims (`HeapLang/Sig/`)
   ``NoStepIndex.Sig.triple_adequacy, ``NoStepIndex.Sig.wp_adequacy, ``NoStepIndex.Sig.twp_total,
+  ``NoStepIndex.Sig.total_triple_adequacy,
   ``NoStepIndex.Sig.inv_alloc, ``NoStepIndex.Sig.inv_alloc_self, ``NoStepIndex.Sig.inv_acc,
   ``NoStepIndex.Sig.storedUpdate_elim, ``NoStepIndex.Sig.known_le, ``NoStepIndex.Sig.known_wp,
   ``NoStepIndex.Sig.known_wp_triple, ``NoStepIndex.Sig.known_intro_pure_step_triple,

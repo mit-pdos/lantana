@@ -21,7 +21,7 @@ abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
 
 /-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
-  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R))
+  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∧ inv spinLockN (lockInv γ l R))
 ```
 
 Taking the lock, in `HeapLang/Lib/SpinLock.lean`:
@@ -29,7 +29,7 @@ Taking the lock, in `HeapLang/Lib/SpinLock.lean`:
 ```lean
 /-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+    {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   iintro %Φ #Hlock HΦ
   wp_cofix as IH
@@ -332,6 +332,8 @@ The interface at a signature, in `HeapLang/Sig/`:
 - `Sig.wp_adequacy`: a weakest precondition at what is known with a pure postcondition is
   adequate from every state.
 - `Sig.twp_total`: a total weakest precondition at what is known terminates from every state.
+- `Sig.total_triple_adequacy`: a total triple at what is known, from emp, with a pure
+  postcondition, is adequate and terminates from every state.
 - `Sig.inv_alloc`: an invariant is allocated from what its code means.
 - `Sig.inv_alloc_self`: an invariant is allocated from what its code means given the invariant
   itself.
@@ -341,11 +343,12 @@ The interface at a signature, in `HeapLang/Sig/`:
 - `Sig.known_wp`: a call claim that a knowledge holds runs at it.
 - `Sig.known_wp_triple`: a triple claim that a knowledge holds runs at it, from its precondition.
 - `Sig.known_intro_pure_step_triple`: a triple claim is known if its program takes a pure step
-  into a weakest precondition at every generated knowledge.
+  into a program that has the triple at every generated knowledge.
 - `Sig.known_cofix_pure_step`: a call claim is known if its program takes a pure step into a
   weakest precondition at every generated knowledge that holds the claim.
 - `Sig.known_cofix_map_pure_step_triple`: a family of triple claims is known together if each
-  takes a pure step into a weakest precondition at every generated knowledge that holds them all.
+  takes a pure step into a program that has its triple at every generated knowledge that holds
+  them all.
 - `Sig.known_consequence_triple`: a triple claim follows from a known one by consequence.
 - `Sig.known_of_twp_triple`: a total triple claim of measure n is known if its program has a total
   weakest precondition at every generated knowledge, given the total claims of smaller measures.

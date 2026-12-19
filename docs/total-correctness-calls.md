@@ -65,8 +65,9 @@ weakest precondition is `twpJ`, beside the library's `twp`, and its names carry 
   (`HeapLang/Sig/Claims.lean`). A total weakest precondition at the full mask terminates from
   every state, at what is known (`Sig.twp_total`) and at any knowledge (`Sig.twpAt_total`), also
   from the points-to assertions of cells of the initial state (`Sig.twp_total_pointsTo`,
-  `Sig.twpAt_total_pointsTo`, `HeapLang/Sig/Adequacy.lean`). The usage guide shows them at work
-  (`docs/no-step-index-usage.md` §7 and §10).
+  `Sig.twpAt_total_pointsTo`, `HeapLang/Sig/Adequacy.lean`), and a total triple from emp with a
+  pure postcondition is adequate and terminates (`Sig.total_triple_adequacy`). The usage guide
+  shows them at work (`docs/no-step-index-usage.md` §7 and §10).
 - **Tests, libraries and case studies.** A countdown loop proved by induction as a total triple at
   every knowledge (`Tests.Interface.Total.countdown_spec`), and its termination
   (`Tests/Interface/Adequacy.lean`); the total rule of an assertion

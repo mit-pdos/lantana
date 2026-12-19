@@ -7,7 +7,7 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.World
 
 A test of linking by instantiation in the formula tier, at a world with a node of a third party.
 The callback of `Tests/ProgramLogic/Formula/Client.lean`, proved once at an abstract
-signature, linked at the world of the examples and at a world its author did not know
+signature, linked at the world of the tests and at a world its author did not know
 (`docs/two-foundations.md` §5, "What a user gets"): a signature of three fragments, one of them,
 the conjunction, defined here by a third party, with type codes extended by a type constructor
 `Option` of that party, and the calls as the one ask. Linking is instantiation: a library states
@@ -159,13 +159,13 @@ instance : Conjunction level := ⟨rfl⟩
 /-- The theory: the calls alone, against the empty ambient call specification. -/
 abbrev theory : Theory level := callsTheory level ∅
 
-/-! ## The client at the world of the examples and at this world -/
+/-! ## The client at the world of the tests and at this world -/
 
 section Client
 open HeapLangNotation
 open Knowledge.Callback (exchange demo)
 
-/-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
+/-- The cell of tasks at the world of the tests: `l` holds a value with the persistent claim
 of a task about it. -/
 abbrev taskCell (l : Loc) : Code World.level :=
   World.makeCell l Unit fun f _ => World.task f hl_val(#())
@@ -175,7 +175,7 @@ theorem exchange_known (l : Loc) :
       World.known (World.task (exchange l) hl_val(#())) :=
   Client.exchange_known World.level World.theory l
 
-/-- The client at the world of the examples is safe from every state. -/
+/-- The client at the world of the tests is safe from every state. -/
 example (σ : State) : Adequate demo σ fun _ => True :=
   Client.exchange_safe World.level World.theory σ
 

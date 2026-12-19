@@ -63,12 +63,12 @@ abbrev FormGF : Type 1 → Type 1 := GProd (Over FormU RegF) (GNamed (Over FormU
 example : InvIn FormGF FormU := inferInstance
 example : NativeLabel FormU := inferInstance
 
-/-! ## The world of the examples -/
+/-! ## The world of the tests -/
 
 section World
 open Formula.World
 
-/-- The labels of the world of the examples are its formulas. -/
+/-- The labels of the world of the tests are its formulas. -/
 example (r : Ordinal.{0}) : LabelAt Base GF U r = Form nodes asks (Carrier Base GF r) :=
   rfl
 
