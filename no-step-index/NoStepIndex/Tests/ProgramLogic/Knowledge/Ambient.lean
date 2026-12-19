@@ -2,7 +2,6 @@ module
 
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Known claims against an ambient call specification, closed
 
@@ -12,8 +11,8 @@ to a closed program (`docs/two-foundations.md` §3). Against the ambient specifi
 twice, are known by an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and
 a client runs them (`client_spec`). `incr` implements the specification by a pure step
 (`incr_step`), so the weakest precondition is one against the empty specification
-(`client_closed`, `CallSpec.pwp_close`), and adequacy applies (`client_safe`). Each statement holds
-under every bound and at every decoder; adequacy takes the closed program under the top. -/
+(`client_closed`, `CallSpec.pwp_close`). Each statement holds under every bound and at every
+decoder. -/
 
 @[expose] public noncomputable section
 
@@ -144,12 +143,6 @@ theorem client_closed :
     ⊢ pwp β d ∅ ⊥ E (client incr) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
   (client_spec incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
-
-/-- From every state no thread of the client of `incr` is stuck, and if the main thread
-returns, it returns `#4` (`pwp_adequacy_heap`, at the world with native labels only). -/
-theorem client_safe (σ : State) : Adequate (client incr) σ (fun v => v = hl_val(#4)) :=
-  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
-    client_closed
 
 end Tests.ProgramLogic.Knowledge.Ambient
 end NoStepIndex

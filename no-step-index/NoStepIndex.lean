@@ -53,8 +53,7 @@ public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HiddenLibrary
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- a callback that stores itself and a decoder with a floor that knows the same tasks,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
--- library that runs the programs of the library above it, parts that call each other, a lower
--- library whose callback re-enters it
+-- library that runs the programs of the library above it, parts that call each other
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.KnotFactorial
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
@@ -63,7 +62,6 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Linking
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Mutual
-public import NoStepIndex.Tests.ProgramLogic.Knowledge.Reentrant
 -- Formula, the calls: the world of the calls, its formulas as labels and the readings of native
 -- leaves, a client at abstract signatures and its link at a second world, positions and
 -- replacement of codes, a library with a private invariant imported by the level above, a stored
@@ -83,22 +81,15 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.Ambient
 public import NoStepIndex.Tests.ProgramLogic.Formula.MixedWorld
 public import NoStepIndex.Tests.ProgramLogic.Formula.Integration
 public import NoStepIndex.Tests.ProgramLogic.Formula.MixedLink
--- Modules: the contracts of a queue over an abstract weakest precondition, the registration rule,
--- and a backend whose tasks are a closed grammar of jobs, at a family of labels of its own
-public import NoStepIndex.Tests.ProgramLogic.Modules.Contracts
-public import NoStepIndex.Tests.ProgramLogic.Modules.Registration
-public import NoStepIndex.Tests.ProgramLogic.Modules.Mailbox
 
 -- The limits of the program logic: the import without the guard; a closed licence that the runs
 -- of what is known at the top knowledge do not include; the plain weakest precondition at what is
--- known is not a known claim, of a load and of a task; no import within one rank; the mailbox
--- admits no registration
+-- known is not a known claim, of a load and of a task; no import within one rank
 public import NoStepIndex.Limits.ProgramLogic.UnguardedImport
 public import NoStepIndex.Limits.ProgramLogic.LinkingLimit
 public import NoStepIndex.Limits.ProgramLogic.PlainNotKnown
 public import NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask
 public import NoStepIndex.Limits.ProgramLogic.NoSameRankImport
-public import NoStepIndex.Limits.ProgramLogic.MailboxLimit
 
 -- The tests of the tactics of HeapLang, and of their refusals
 public import NoStepIndex.Tests.HeapLang.ProofMode

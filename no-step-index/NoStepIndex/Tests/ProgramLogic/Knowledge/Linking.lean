@@ -11,8 +11,8 @@ above, from a token (`lower_known`), and taken into the family of claims of that
 known claims about `f` implement those calls (`upper_twice`, `Claims.known_le_known`;
 `docs/two-foundations.md` §3). Both families are known under the same bound and at the same decoder,
 so the link compares no masked updates (`FUpdLe.refl`). A client that needs less takes a consequence
-(`upper_above`, `Claims.known_consequence`). For `f = incr` the result is closed against the empty
-specification (`twice_closed`), and adequacy applies under the top (`twice_safe`). -/
+(`upper_above`, `Claims.known_consequence`). The closed client of `twice` is the case study
+`Examples/Twice.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -23,7 +23,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation Ordinals
-open Knowledge.Ambient (twice claims incr)
+open Knowledge.Ambient (twice claims)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
@@ -108,27 +108,6 @@ theorem upper_above (f : Val) (n : Int) :
       imodintro
       ipureintro
       exact ⟨n + 2, hv, Int.lt_add_of_pos_right n (by decide)⟩
-
-/-! ## The run -/
-
-theorem incr_call_known (n : Int) : ⊢ (upper d E incr).known β ∅ (.call n) :=
-  Claims.known_of_plain fun _ _ => wand_intro (sep_elim_left.trans (Knowledge.Ambient.incr_wp n))
-
-theorem twice_closed :
-    ⊢ pwp β d ∅ ⊥ NSet.univ hl(v(&(twice incr)) #0)
-        (fun v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ 0 < m⌝)) :=
-  (sep_emp.2.trans (sep_mono (incr_call_known _) (incr_call_known _))).trans <|
-    (upper_twice (β := β) (E := NSet.univ) incr 0).trans <|
-      (upper_above incr 0).trans <|
-        (Claims.known_plain (A := upper d NSet.univ incr) (c := .above 0)).trans
-          (sep_true_mpr.trans wand_elim_left)
-
-/-- From every state no thread of `twice incr #0` is stuck, and if the main thread returns, it
-returns an integer above `0` (`pwp_adequacy_heap`, at the world with native labels only). -/
-theorem twice_safe (σ : State) :
-    Adequate hl(v(&(twice incr)) #0) σ (fun v => ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
-  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
-    twice_closed
 
 end Tests.ProgramLogic.Knowledge.Linking
 end NoStepIndex

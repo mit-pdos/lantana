@@ -2,20 +2,19 @@ module
 
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Two parts that call each other
 
 A test of the closing of two call specifications that call each other (`CallSpec.pwp_close_union`)
-and of coinduction for a family of claims of the tower (`Claims.known_cofix_map`). `even` and `odd`
-on the integers, in two parts, each calling the other through the function it is given; on a
-negative integer neither returns, so the specifications are partial. Each part exports a
-specification against every call specification that contains the calls of the other, from any tokens
-(`even_spec`, `odd_spec`). They are linked twice (`docs/two-foundations.md` §3): as operations,
-closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as claims of one family, where each
-part gives the validity of its own claims and coinduction knows them all (`Claims.known_cofix_map`,
-`parity_known`, `nine_safe`). Each statement holds under every bound and at every decoder; adequacy
-takes the closed programs under the top. -/
+and of coinduction for a family of claims of the tower (`Claims.known_cofix_map`), at the program
+of the case study `Examples/EvenOdd.lean`. `even` and `odd` on the integers, in two parts, each
+calling the other through the function it is given; on a negative integer neither returns, so the
+specifications are partial. Each part exports a specification against every call specification
+that contains the calls of the other, from any tokens (`even_spec`, `odd_spec`). They are linked
+twice (`docs/two-foundations.md` §3): as operations, closed together (`parity_close`), and as
+claims of one family, where each part gives the validity of its own claims
+(`Claims.valid_of_fupdLe`) and coinduction knows them all (`parity_known`). Each statement holds
+under every bound and at every decoder. -/
 
 @[expose] public noncomputable section
 
@@ -129,28 +128,6 @@ theorem parity_close {J : CallSpec B GF Exp Val} {E' : NSet Name} {e : Exp}
       iapply HQ
       ipureintro; rfl)
 
-theorem ten_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&even) v(&odd) #(10 : Int))
-    (fun v => iprop(⌜v = hl_val(#true)⌝)) := by
-  refine Entails.trans ?_ parity_close
-  iintro -
-  iapply CallSpec.gwp_call_le (CallSpec.le_trans CallSpec.le_union_left CallSpec.le_union_left)
-  iexists 10
-  isplitl []
-  · iempintro
-  isplitr
-  · ipureintro; exact ⟨rfl, empty_subset, rfl⟩
-  · iintro %v %hv
-    ipureintro
-    subst hv
-    rfl
-
-/-- From every state no thread of `even odd #10` is stuck, and if the main thread returns, it
-returns `true` (`pwp_adequacy_heap`, at the world with native labels only). -/
-theorem ten_safe (σ : State) :
-    Adequate hl(v(&even) v(&odd) #(10 : Int)) σ (fun v => v = hl_val(#true)) :=
-  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
-    ten_closed
-
 /-! ## Linked as claims of one family -/
 
 /-- The claims of the two parts. -/
@@ -220,19 +197,6 @@ theorem parity_known {J : CallSpec B GF Exp Val} (c : Claim) :
   Claims.known_cofix_map (P := fun _ => emp) id (fun G _ hP c => match c with
     | .even n => (hP (.odd (n - 1))).trans (even_valid G n)
     | .odd n => (hP (.even (n - 1))).trans (odd_valid G n)) c
-
-theorem nine_closed : ⊢ pwp β d ∅ ⊥ E hl(v(&odd) v(&even) #(9 : Int))
-    (fun v => iprop(⌜v = hl_val(#true)⌝)) :=
-  (parity_known (β := β) (J := ∅) (.odd 9)).trans <|
-    Claims.known_plain.trans <| (sep_true_mpr.trans wand_elim_left).trans
-      (gwp_mask_mono empty_subset)
-
-/-- From every state no thread of `odd even #9` is stuck, and if the main thread returns, it
-returns `true` (`pwp_adequacy_heap`, at the world with native labels only). -/
-theorem nine_safe (σ : State) :
-    Adequate hl(v(&odd) v(&even) #(9 : Int)) σ (fun v => v = hl_val(#true)) :=
-  pwp_adequacy_heap (M := Unit) (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
-    nine_closed
 
 end Tests.ProgramLogic.Knowledge.Mutual
 end NoStepIndex
