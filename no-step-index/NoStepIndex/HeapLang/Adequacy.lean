@@ -69,7 +69,7 @@ theorem pwp_adequacy_heap_pointsTo {φ : Val → Prop}
     {d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF}
     (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ.get? l ≠ none)
     (h : ([∗list] l ∈ ls, ∃ v, ⌜σ.get? l = some v⌝ ∗ pointsTo l (DFrac.own 1) v) ⊢
-      pwp β d ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝)) :
+      pwp β d ∅ ⊥ ⊤ e fun v => iprop(⌜φ v⌝)) :
     Adequate e σ φ :=
   pwp_adequacy (initial_ownBase (heapInit_valid (H := HeapF) σ.heap ls (unit_valid (α := M))))
     (bupd_exists_intro_trans d
@@ -80,7 +80,7 @@ postcondition `φ` is adequate for `φ` from every state `σ`, under every bound
 `pwp_adequacy_heap_pointsTo` at no location. -/
 theorem pwp_adequacy_heap {φ : Val → Prop}
     {d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF}
-    (h : ⊢ pwp β d ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝)) : Adequate e σ φ :=
+    (h : ⊢ pwp β d ∅ ⊥ ⊤ e fun v => iprop(⌜φ v⌝)) : Adequate e σ φ :=
   pwp_adequacy_heap_pointsTo (ls := []) List.nodup_nil (fun _ h => nomatch h)
     (BigSepL.bigSepL_nil.1.trans h)
 
@@ -91,7 +91,7 @@ strongly normalizing from `σ`. -/
 theorem twp_total_heap_pointsTo {d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF}
     {Φ : Val → iProp (HeapBase M) GF} (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ.get? l ≠ none)
     (h : ([∗list] l ∈ ls, ∃ v, ⌜σ.get? l = some v⌝ ∗ pointsTo l (DFrac.own 1) v) ⊢
-      twp β d NSet.univ e Φ) :
+      twp β d ⊤ e Φ) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) :=
   twp_total (initial_ownBase (heapInit_valid (H := HeapF) σ.heap ls (unit_valid (α := M))))
     (bupd_exists_intro_trans d
@@ -101,7 +101,7 @@ theorem twp_total_heap_pointsTo {d : Label Ordinal.{0} (HeapBase M) GF U → iPr
 under every bound, the thread pool `[e]` is strongly normalizing from every state `σ`. It is
 `twp_total_heap_pointsTo` at no location. -/
 theorem twp_total_heap {d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF}
-    {Φ : Val → iProp (HeapBase M) GF} (h : ⊢ twp β d NSet.univ e Φ) :
+    {Φ : Val → iProp (HeapBase M) GF} (h : ⊢ twp β d ⊤ e Φ) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) :=
   twp_total_heap_pointsTo (ls := []) List.nodup_nil (fun _ h => nomatch h)
     (BigSepL.bigSepL_nil.1.trans h)

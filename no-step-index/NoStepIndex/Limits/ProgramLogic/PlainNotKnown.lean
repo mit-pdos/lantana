@@ -42,17 +42,17 @@ theorem generated_top : World.Generated top := theory.generated_true
 
 /-- The mask inside the invariant `cellInv l`: the full mask without its namespace, which is every
 name. -/
-abbrev hole : NSet Name := NSet.univ \ NSet.univ
+abbrev hole : NSet Name := ⊤ \ ⊤
 
 /-- The claim of the cell `l`: the value `#()`, at the mask `hole`, with the native
 postcondition `l ↦ #0`. -/
 abbrev cellClaim (l : Loc) : CallClaim := World.callClaim hole hl(#()) fun _ => pt l hl_val(#0)
 
 /-- The invariant that holds the claim `cellClaim l` at the knowledge. -/
-abbrev cellInv (l : Loc) : WProp := (Code.call (L := level) (cellClaim l)).handle NSet.univ
+abbrev cellInv (l : Loc) : WProp := (Code.call (L := level) (cellClaim l)).handle ⊤
 
 /-- The claim of the load `!l`, at the full mask, with the postcondition `True`. -/
-abbrev loadClaim (l : Loc) : CallClaim := World.callClaim NSet.univ hl(!#l) fun _ => Code.pure True
+abbrev loadClaim (l : Loc) : CallClaim := World.callClaim ⊤ hl(!#l) fun _ => Code.pure True
 
 variable (l : Loc)
 
@@ -70,8 +70,8 @@ theorem cellClaim_run :
   (theory.known_wp hole hl(#()) fun _ => pt l hl_val(#0)).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
-    l ↦ hl_val(#0) ⊢ level.fupdAt World.known NSet.univ NSet.univ (cellInv l) :=
-  (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known NSet.univ)
+    l ↦ hl_val(#0) ⊢ level.fupdAt World.known ⊤ ⊤ (cellInv l) :=
+  (cellClaim_known l).trans ((Code.call (cellClaim l)).handle_alloc World.known ⊤)
 
 theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   rw [plain, Theory.plain_callClaim]
@@ -87,8 +87,8 @@ theorem plain_of_cellInv : cellInv l ⊢ plain (loadClaim l) := by
   ipureintro
   trivial
 
-theorem cellInv_alloc_top : ⊢ level.fupdAt top NSet.univ NSet.univ (cellInv l) :=
-  true_intro.trans ((Code.call (cellClaim l)).handle_alloc top NSet.univ)
+theorem cellInv_alloc_top : ⊢ level.fupdAt top ⊤ ⊤ (cellInv l) :=
+  true_intro.trans ((Code.call (cellClaim l)).handle_alloc top ⊤)
 
 theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
@@ -111,7 +111,7 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   rw [theory.valid_call top (loadClaim l)] at hv
   have none : toVal (callExpr (loadClaim l)) = Option.none := rfl
   rw [Claims.valid_eq] at hv
-  have hpre := Code.eval_callPre_callClaim (L := level) top NSet.univ hl(!#l)
+  have hpre := Code.eval_callPre_callClaim (L := level) top ⊤ hl(!#l)
     fun _ : Val => Code.pure True
   replace hv := (sep_true_mpr.trans <| (sep_mono_right (BiEntails.of_eq hpre).2).trans
     (wand_elim hv)).trans wpStep_empty.1

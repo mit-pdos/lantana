@@ -117,13 +117,13 @@ end Nat
 /-! ## A handle and the rank found for its body -/
 
 /-- The invariant of `emp` at the rank found for `emp`, `0`. -/
-def defaultHandle : IProp Nat Unit (Over NativeOnly RegF) := invP NSet.univ emp
+def defaultHandle : IProp Nat Unit (Over NativeOnly RegF) := invP ⊤ emp
 
 /-- The same text under the weaker local bound `HasRank emp 1`: the invariant of `emp` at the
 rank `1`. -/
 def weakenedHandle : IProp Nat Unit (Over NativeOnly RegF) := by
   have : HasRank (emp : IProp Nat Unit (Over NativeOnly RegF)) 1 := HasRank.mono (Nat.zero_le 1)
-  exact invP NSet.univ emp
+  exact invP ⊤ emp
 
 theorem fits_defaultHandle : Fits 1 defaultHandle := by
   unfold defaultHandle
@@ -353,7 +353,7 @@ example [HasRank P 1] [NativeLabel U] : True := by
   fail_if_success have : ∃ r, HasRank (fupd (⊤ : Bound Nat) (dec D) E₁ E₂ P) r :=
     ⟨_, inferInstance⟩
   fail_if_success have : IProp Nat B GF :=
-    (invP NSet.univ (fupd (⊤ : Bound Nat) (dec D) E₁ E₂ P))
+    (invP ⊤ (fupd (⊤ : Bound Nat) (dec D) E₁ E₂ P))
   fail_if_success have : ∃ r, HasRank (fupd (.rank (0 : Nat)) (dec D) E₁ E₂ P) r :=
     ⟨_, inferInstance⟩
   trivial

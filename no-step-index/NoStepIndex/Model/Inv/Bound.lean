@@ -14,11 +14,11 @@ reading by a decoder is its body, and what can be stored at a rank is what fits 
 
 The words of the library are defined here.
 - A *name* (`Name`, a natural number) is what masks and namespaces contain. A *mask* is a set of
-  names (`NSet Name`), those whose invariants may be opened; the full mask is `NSet.univ`. A
-  *namespace* is a set of names too, in which an invariant is allocated at a name it does not
-  choose: it is infinite (`InfiniteNames N`), so that it has a name outside every finite set,
-  which instance search finds for the full mask (`InfiniteNames.univ`) and for every namespace of
-  Iris-Lean (`InfiniteNames.nclose`, `Model/Inv/Namespaces.lean`).
+  names (`NSet Name`), those whose invariants may be opened; the full mask is `⊤`, the set of all
+  names (`NSet.univ`). A *namespace* is a set of names too, in which an invariant is allocated at
+  a name it does not choose: it is infinite (`InfiniteNames N`), so that it has a name outside
+  every finite set, which instance search finds for the full mask (`InfiniteNames.univ`) and for
+  every namespace of Iris-Lean (`InfiniteNames.nclose`, `Model/Inv/Namespaces.lean`).
 - A *cell* (`IName I`, a rank and a name) is where an invariant is registered: the cell `(r, i)`
   holds an invariant of rank `r` and name `i`. The cells of one name at every rank are guarded by
   that name.
@@ -91,17 +91,14 @@ instance instLawfulSet : LawfulSet (NSet α) α where
 /-- The set of all elements: the full mask, when they are names. -/
 def univ : NSet α := fun _ => True
 
-theorem mem_univ (k : α) : k ∈ (univ : NSet α) :=
-  trivial
-
-theorem subset_univ (S : NSet α) : S ⊆ univ :=
-  fun k _ => mem_univ k
-
-/-- The full mask is written `⊤`, as in Iris. -/
+/-- The set of all elements is written `⊤`, as the full mask is in Iris. -/
 instance : Iris.Std.Top (NSet α) := ⟨univ⟩
 
-theorem top_eq_univ : (⊤ : NSet α) = univ :=
-  rfl
+theorem mem_univ (k : α) : k ∈ (⊤ : NSet α) :=
+  trivial
+
+theorem subset_univ (S : NSet α) : S ⊆ ⊤ :=
+  fun k _ => mem_univ k
 
 theorem singleton_subset {S : NSet α} {k : α} (h : k ∈ S) : {k} ⊆ S :=
   fun _ h' => LawfulSet.mem_singleton.1 h' ▸ h
@@ -123,7 +120,7 @@ class InfiniteNames (N : NSet Name) : Prop where
   predInfinite : PredInfinite (· ∈ N)
 
 /-- The full mask is infinite. -/
-instance InfiniteNames.univ : InfiniteNames NSet.univ :=
+instance InfiniteNames.univ : InfiniteNames ⊤ :=
   ⟨PredInfinite.true⟩
 
 /-- A cell: a rank and a name. The cell `(r, i)` is where an invariant of rank `r` with the name
@@ -146,14 +143,14 @@ variable {I : Type u} [Rank I]
 on it, and a reducible definition by cases would be keyed on its match, which is never tried. -/
 def below : Bound I → NSet (IName I)
   | .rank b => fun k => k.1 < b
-  | .top => NSet.univ
+  | .top => ⊤
 
 variable {b b' : I} {k : IName I}
 
 theorem mem_below_rank : k ∈ below (.rank b) ↔ k.1 < b :=
   .rfl
 
-theorem below_top : below (⊤ : Bound I) = NSet.univ :=
+theorem below_top : below (⊤ : Bound I) = ⊤ :=
   rfl
 
 theorem below_mono (h : b ≤ b') : below (.rank b) ⊆ below (.rank b') :=

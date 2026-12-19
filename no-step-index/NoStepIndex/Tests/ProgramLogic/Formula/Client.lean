@@ -17,7 +17,7 @@ calls installed (`Calls`) against the empty ambient call specification, for any 
 with a heap and any ghost state with invariants whose labels are formulas. The proof never unfolds
 the table of the level or the theory: codes read as their meanings, and the handle of the cell is a
 proposition next to the formulas, so the fragment of the handles need not be installed. The claims
-are at the full mask `NSet.univ`, and the cell is opened there by `NSet.subset_univ`; the theory's
+are at the full mask `⊤`, and the cell is opened there by `NSet.subset_univ`; the theory's
 weakest precondition at the full mask is the one that adequacy takes. `exchange l` is a known task
 from the handle of its cell, by coinduction for one claim (`exchange_known`), and the program `demo`
 is safe from every state at every such theory (`exchange_safe`), so at the two worlds of
@@ -48,7 +48,7 @@ abbrev pt (l : Loc) (v : Val) : Code L :=
 
 /-- The claim of a task: the call `f #()` at the full mask, with the postcondition `True`. -/
 abbrev unitClaim (f : Val) (_ : Unit) : L.Local (calls Exp Val) :=
-  Code.callClaim (L := L) NSet.univ hl(v(&f) #()) (fun _ => Code.pure True)
+  Code.callClaim (L := L) ⊤ hl(v(&f) #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
 task about it. -/
@@ -61,7 +61,7 @@ variable (T : Theory L) [FragmentIn (calls Exp Val) A] [Calls (Expr := Exp) T �
 /-- `exchange l` is a known task, from the handle of its cell, by coinduction for one claim: the
 cell is closed with the claim being proved, and the previous occupant runs through the licence. -/
 theorem exchange_known (l : Loc) :
-    (taskCell L l).handle NSet.univ ⊢
+    (taskCell L l).handle ⊤ ⊢
       T.known (unitClaim L (exchange l) ()) := by
   refine T.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     purePrimStep_beta fun G _ hself => ?_
@@ -83,8 +83,8 @@ theorem exchange_known (l : Loc) :
   iapply Hv $$ %()
 
 theorem exchange_run (l : Loc) :
-    (taskCell L l).handle NSet.univ ⊢
-      T.wp NSet.univ hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
+    (taskCell L l).handle ⊤ ⊢
+      T.wp ⊤ hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
   (exchange_known L T l).trans (T.known_wp _ _ _)
 
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
@@ -94,8 +94,8 @@ theorem skip_known : ⊢ T.known (unitClaim L skip ()) :=
       true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
 
 theorem run_cell (l : Loc) :
-    (taskCell L l).handle NSet.univ ⊢
-      T.wp NSet.univ hl((!#l) #()) (fun _ => iprop(True)) := by
+    (taskCell L l).handle ⊤ ⊢
+      T.wp ⊤ hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #H
   wp_bind
   imod (taskCell L l).handle_acc T.known (NSet.subset_univ _) $$ H
@@ -108,18 +108,18 @@ theorem run_cell (l : Loc) :
     · iexact Hl
     · iexact Hv
   imodintro
-  iapply T.known_wp NSet.univ _ fun _ => Code.pure True
+  iapply T.known_wp ⊤ _ fun _ => Code.pure True
   iapply Hv $$ %()
 
 include Ops in
-theorem demo_closed : ⊢ T.wp NSet.univ demo (fun _ => iprop(True)) := by
+theorem demo_closed : ⊢ T.wp ⊤ demo (fun _ => iprop(True)) := by
   unfold demo
   wp_bind
   iapply gwp_alloc
   iintro %l Hl
   wp_pure
   wp_pure
-  imod (taskCell L l).handle_alloc T.known NSet.univ $$ [Hl] with #H
+  imod (taskCell L l).handle_alloc T.known ⊤ $$ [Hl] with #H
   · iexists skip
     isplitl [Hl]
     · iexact Hl

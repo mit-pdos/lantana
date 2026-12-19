@@ -8,7 +8,7 @@ public import NoStepIndex.Model.Ghost.Base
 
 The model half of adequacy. A basic update of a pure fact proves the fact in every logic of
 predicates (`Pred.bupd_pure`), so a pure fact proved under a masked update under a bound `β` from
-the full mask `NSet.univ` is true, from a premise `Initial β P`: `P` holds in some world together
+the full mask `⊤` is true, from a premise `Initial β P`: `P` holds in some world together
 with every cell under `β` unregistered and the enabled tokens of every name
 (`fupd_soundness_of_holds`). The decoder is chosen after a basic update, so that it may read the
 ghost names allocated there. The ownership of a valid base is such a premise under every bound
@@ -36,15 +36,15 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- The premise of adequacy: `P` holds in some world together with the ghost state of invariants
 at its start, no cell under the bound `β` registered and every name enabled. -/
 def Initial (β : Bound I) (P : IProp I B GF) : Prop :=
-  ∃ w, (iprop(P ∗ pend (below β) ∅ ∗ ownE NSet.univ) : IProp I B GF).holds w
+  ∃ w, (iprop(P ∗ pend (below β) ∅ ∗ ownE ⊤) : IProp I B GF).holds w
 
 variable {β : Bound I} {d : Label I B GF U → IProp I B GF}
 
 theorem fupd_soundness_of_holds {E : NSet Name} {P : IProp I B GF} {φ : Prop}
     (hP : Initial β P)
-    (h : P ⊢ |==> ∃ d : Label I B GF U → IProp I B GF, fupd β d NSet.univ E iprop(⌜φ⌝)) : φ := by
+    (h : P ⊢ |==> ∃ d : Label I B GF U → IProp I B GF, fupd β d ⊤ E iprop(⌜φ⌝)) : φ := by
   obtain ⟨w, hw⟩ := hP
-  have H : iprop(P ∗ pend (below β) ∅ ∗ ownE NSet.univ) ⊢ (iprop(⌜φ⌝) : IProp I B GF) := by
+  have H : iprop(P ∗ pend (below β) ∅ ∗ ownE ⊤) ⊢ (iprop(⌜φ⌝) : IProp I B GF) := by
     unfold fupd at h
     iintro ⟨HP, Hp, HE⟩
     iapply Pred.bupd_pure
@@ -63,17 +63,17 @@ unregistered, and the enabled tokens of every name, at the rank zero. -/
 private def initW (b : B) (β : Bound I) : World I B GF :=
   World.base b • (World.ghostIn (F := Over U RegF) (pendAt (below β) ∅) •
     World.point Rank.zero
-      (Component.inj (Cells.en NSet.univ : RegF (LabelAt B GF U (Rank.zero : I)))))
+      (Component.inj (Cells.en ⊤ : RegF (LabelAt B GF U (Rank.zero : I)))))
 
 private theorem initW_valid {b : B} (hb : ✓ b) :
     ✓ (initW b β : World I B GF) := by
   classical
   let f : (s : I) → RegF (LabelAt B GF U s) := fun s =>
     pendAt (below β) ∅ s •
-      if s = Rank.zero then (Cells.en NSet.univ : RegF (LabelAt B GF U s)) else unit
+      if s = Rank.zero then (Cells.en ⊤ : RegF (LabelAt B GF U s)) else unit
   have hf : (World.ghostIn (F := Over U RegF) f : World I B GF) =
       (World.ghostIn (F := Over U RegF) (pendAt (below β) ∅) • World.point Rank.zero
-        (Component.inj (Cells.en NSet.univ : RegF (LabelAt B GF U (Rank.zero : I)))) :
+        (Component.inj (Cells.en ⊤ : RegF (LabelAt B GF U (Rank.zero : I)))) :
           World I B GF) :=
     World.ghostIn_eq_op_point (by dsimp only [f]; rw [ite_eq_left rfl])
       (fun s hs => by dsimp only [f]; rw [ite_eq_right hs, unit_right_id])
@@ -101,13 +101,13 @@ theorem initial_ownBase {b : B} (hb : ✓ b) : Initial β (ownBase b : IProp I B
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
 
 theorem fupd_soundness_mask {E : NSet Name} {b : B} (hb : ✓ b) {φ : Prop}
-    (h : ownBase b ⊢ fupd β d NSet.univ E iprop(⌜φ⌝)) : φ :=
+    (h : ownBase b ⊢ fupd β d ⊤ E iprop(⌜φ⌝)) : φ :=
   fupd_soundness_of_holds (initial_ownBase hb) (bupd_exists_intro_trans d h)
 
 /-- Adequacy of masked updates: a pure fact proved under a masked update under a bound from the
 full mask, from the ownership of a valid base, is true. -/
 theorem fupd_soundness {b : B} (hb : ✓ b) {φ : Prop}
-    (h : ownBase b ⊢ fupd β d NSet.univ NSet.univ iprop(⌜φ⌝)) : φ :=
+    (h : ownBase b ⊢ fupd β d ⊤ ⊤ iprop(⌜φ⌝)) : φ :=
   fupd_soundness_mask hb h
 
 end NoStepIndex

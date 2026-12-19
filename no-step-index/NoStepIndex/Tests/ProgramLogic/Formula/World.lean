@@ -19,7 +19,7 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
 call nothing but claims. The masked updates and the weakest preconditions of the level are under
 its bound (`Level.bound`), which contains the rank `0` of its invariants, and adequacy takes them
-there. A mask is a set of names and the full mask is `NSet.univ`: the world declares nothing about
+there. A mask is a set of names and the full mask is `⊤`: the world declares nothing about
 masks or bounds. -/
 
 @[expose] public noncomputable section
@@ -127,7 +127,7 @@ abbrev callClaim (E : NSet Name) (e : Exp) (p : Val → Code level) : CallClaim 
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&f) v(&a)) fun _ => Code.pure True
+  World.callClaim ⊤ hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The code of a points-to: a native leaf. -/
 abbrev pt (l : Loc) (v : Val) : Code level :=

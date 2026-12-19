@@ -52,26 +52,26 @@ abbrev isZero (v : Val) : Code level :=
   Code.pure (v = hl_val(#0))
 
 /-- The load of the cell `l` returns `#0`. -/
-abbrev loadClaim (l : Loc) : CallClaim := Code.callClaim NSet.univ hl(!#l) isZero
+abbrev loadClaim (l : Loc) : CallClaim := Code.callClaim ⊤ hl(!#l) isZero
 
 /-- The call of the reader of the cell `l` returns `#0`. -/
 abbrev wrapperClaim (l : Loc) : CallClaim :=
-  Code.callClaim NSet.univ hl(v(&(reader l)) #()) isZero
+  Code.callClaim ⊤ hl(v(&(reader l)) #()) isZero
 
 /-- The stored update at the full mask whose postcondition asks the claim of the wrapper. -/
 abbrev wrapperUpdate (l : Loc) : Code level :=
-  Code.storedUpdate NSet.univ NSet.univ (Code.call (wrapperClaim l))
+  Code.storedUpdate ⊤ ⊤ (Code.call (wrapperClaim l))
 
 /-- The allocation of a cell holding `#0` returns a location whose stored update is asked. -/
 abbrev allocator : CallClaim :=
-  Code.callClaim NSet.univ hl(ref(#0)) fun v =>
+  Code.callClaim ⊤ hl(ref(#0)) fun v =>
     Code.existsData fun l : Loc => (Code.pure (v = hl_val(#l))).sep (wrapperUpdate l)
 
 /-! ## The four claims -/
 
 /-- The handle of the cell gives the known load: at every generated knowledge the load opens the
 invariant. -/
-theorem load_known (l : Loc) : (cellCode l).handle NSet.univ ⊢ known (loadClaim l) := by
+theorem load_known (l : Loc) : (cellCode l).handle ⊤ ⊢ known (loadClaim l) := by
   refine theory.known_of_wp fun G _ => ?_
   iintro #H
   imod (cellCode l).handle_acc G (NSet.subset_univ _) $$ H with ⟨Hx, Hclose⟩
@@ -85,7 +85,7 @@ theorem load_known (l : Loc) : (cellCode l).handle NSet.univ ⊢ known (loadClai
 /-- The handle of the cell gives the known call of the reader: after its β-step the load is called
 provisionally, through the licence of the generated knowledge, to which the known load carries. -/
 theorem wrapper_known (l : Loc) :
-    (cellCode l).handle NSet.univ ⊢ known (wrapperClaim l) :=
+    (cellCode l).handle ⊤ ⊢ known (wrapperClaim l) :=
   theory.known_intro_pure_step (e' := hl(!#l))
     purePrimStep_beta fun _ hG =>
       (load_known l).trans ((hG.known_le _).trans (pwp_of_callClaim rfl))
@@ -95,7 +95,7 @@ invariant of the cell, whose handle gives the known wrapper, which carries into 
 knowledge. -/
 theorem wrapperUpdate_known (l : Loc) : l ↦ hl_val(#0) ⊢ (wrapperUpdate l).pred known :=
   theory.storedUpdate_intro fun G hG =>
-    ((cellCode l).handle_alloc G NSet.univ).trans
+    ((cellCode l).handle_alloc G ⊤).trans
       (fupd_mono ((wrapper_known l).trans (hG.known_le _)))
 
 /-- The allocation is known: at every generated knowledge the fresh cell gives the known stored
@@ -117,7 +117,7 @@ theorem allocator_known : ⊢ known allocator :=
 
 /-- The program returns `#0` at what is known: the known allocation runs, the stored update that it
 returns runs at what is known, and the call of the reader that this gives runs. -/
-theorem client_wp : ⊢ wp NSet.univ client fun v => iprop(⌜v = hl_val(#0)⌝) := by
+theorem client_wp : ⊢ wp ⊤ client fun v => iprop(⌜v = hl_val(#0)⌝) := by
   unfold client
   wp_bind
   iapply theory.known_wp_wand
@@ -129,8 +129,8 @@ theorem client_wp : ⊢ wp NSet.univ client fun v => iprop(⌜v = hl_val(#0)⌝)
   wp_pure
   wp_pure
   rw [show hl_val(λ _, !#l) = reader l from rfl]
-  imod theory.storedUpdate_elim NSet.univ NSet.univ _ $$ Hu with Hw
-  iapply theory.known_wp NSet.univ _ isZero $$ Hw
+  imod theory.storedUpdate_elim ⊤ ⊤ _ $$ Hu with Hw
+  iapply theory.known_wp ⊤ _ isZero $$ Hw
 
 /-- From every state no thread of a reachable configuration of the program is stuck, and a value
 that the main thread returns is `#0` (`client_wp`, `pwp_adequacy_heap`). -/
@@ -146,14 +146,14 @@ not known. -/
 
 example :
     ¬ ∀ G, theory.Generated G →
-      (Code.storedUpdate NSet.univ NSet.univ (UpdateLimit.falseCode (L := level))).pred G ⊢
-        level.fupdAt G NSet.univ NSet.univ iprop(False) :=
+      (Code.storedUpdate ⊤ ⊤ (UpdateLimit.falseCode (L := level))).pred G ⊢
+        level.fupdAt G ⊤ ⊤ iprop(False) :=
   UpdateLimit.not_storedUpdate_elim_generated theory
 
 example : ¬ ∀ G, theory.Generated G → ∀ c, G c ⊢ known c := fun h =>
   fupd_soundness (b := unit) unit_valid <| true_intro.trans <|
     (h _ theory.generated_true _).trans <|
-    theory.storedUpdate_elim NSet.univ NSet.univ (UpdateLimit.falseCode (L := level))
+    theory.storedUpdate_elim ⊤ ⊤ (UpdateLimit.falseCode (L := level))
 
 end Tests.ProgramLogic.Formula.Integration
 end NoStepIndex

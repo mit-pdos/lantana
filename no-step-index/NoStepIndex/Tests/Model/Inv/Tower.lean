@@ -84,11 +84,11 @@ example (N : NSet Name) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
 
 /-- Nested invariants under every bound that contains their ranks `2` and `3`, from the full
 mask. The namespaces are disjoint, though the ranks differ: a name guards its invariants at every
-rank, and the inner invariant is opened at the mask `NSet.univ \ N'` that the outer one leaves. -/
+rank, and the inner invariant is opened at the mask `⊤ \ N'` that the outer one leaves. -/
 example {β : Bound Nat} [RankIn 2 β] [RankIn 3 β] (N N' : NSet Name) [InfiniteNames N]
     [InfiniteNames N'] (hNN' : N ## N')
     (P Q R : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
-    P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd β (dec D) NSet.univ NSet.univ R := by
+    P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd β (dec D) ⊤ ⊤ R := by
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc N $$ HP with #Hi
   imod invP_alloc (P := iprop(invP N P ∗ Q)) N' $$ [$Hi $HQ] with #Ho
@@ -142,7 +142,7 @@ example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (N N' : NSet Name) [Infi
     [InfiniteNames N'] (hNN' : N ## N')
     (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     (∃ n : Nat, flag e n) ∗ Q ∗ ((∃ n : Nat, flag e n) -∗ (∃ n : Nat, flag e n) ∗ R) ⊢
-      fupd ⊤ (dec D) NSet.univ NSet.univ R := by
+      fupd ⊤ (dec D) ⊤ ⊤ R := by
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc N $$ HP with #Hi
   imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag e n)) ∗ Q)) N' $$ [$Hi $HQ]
@@ -176,8 +176,8 @@ example (R : IProp Nat B GF) [HasRank R 1] (E₁ E₂ : NSet Name) :
 bound that contains the rank `3`: `imod` moves it there (`elimModal_fupd_bound`). -/
 example {β : Bound Nat} [RankIn 3 β] (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(fupd (.rank 3) (dec D) NSet.univ NSet.univ R ∨ tok γ ())) ∗ tok γ () ⊢
-      fupd β (dec D) NSet.univ NSet.univ R := by
+    invP N (iprop(fupd (.rank 3) (dec D) ⊤ ⊤ R ∨ tok γ ())) ∗ tok γ () ⊢
+      fupd β (dec D) ⊤ ⊤ R := by
   iintro ⟨#Hinv, Htok⟩
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hu | Htok')

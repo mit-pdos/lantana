@@ -34,7 +34,7 @@ abbrev wandCode (a b : CallClaim) : Code level :=
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
 of codes `p`. -/
 abbrev callbackClaim (f : Val) (p : Val → Code level) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&f) #()) p
+  World.callClaim ⊤ hl(v(&f) #()) p
 
 /-- The wrapper: load a callback from the cell `l`, and call it. -/
 def indirect (l : Loc) : Val := hl_val(λ _, (!#l) #())
@@ -49,7 +49,7 @@ abbrev success : Val → Code level := fun _ => Code.pure True
 bound `.rank Rank.zero`, which contains no rank, at the full mask, with the postcondition
 `True`. -/
 abbrev isolated (f : Val) : WProp :=
-  pwp (.rank Rank.zero) (level.dec World.known) ∅ ⊥ NSet.univ hl(v(&f) #())
+  pwp (.rank Rank.zero) (level.dec World.known) ∅ ⊥ ⊤ hl(v(&f) #())
     (fun _ => iprop(⌜True⌝))
 
 variable (l : Loc) (f : Val) (p : Val → Code level)
@@ -101,9 +101,9 @@ theorem wrapper_run_isolated :
 
 theorem wandCode_alloc {E : NSet Name} :
     l ↦ f ⊢ level.fupdAt World.known E E
-      ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle NSet.univ) :=
+      ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle ⊤) :=
   (wrapper_known l f p).trans
-    ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known NSet.univ)
+    ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known ⊤)
 
 theorem wands_of_pt :
     level.eval World.known (pt l f).form ⊢

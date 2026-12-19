@@ -112,7 +112,7 @@ theorem fits_wpPre [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
         Fits.forall fun σ₂ => Fits.forall fun efs => (fits_pure _ _).wand
           (fits_fupd_of_le hbm hm
             ((hP.fits_stateInterp σ₂).sep ((hW (E, e₂, Φ) hΦ).sep
-              (Fits.bigSepL fun _ ef => hW (NSet.univ, ef, forkPost) hP.fits_forkPost)))))))
+              (Fits.bigSepL fun _ ef => hW (⊤, ef, forkPost) hP.fits_forkPost)))))))
 
 /-- A total weakest precondition under `.rank b`, at a decoder that fits below `b`, fits at every
 rank `m` from `b` up and above zero at which its parts fit: it is a least fixed point. -/

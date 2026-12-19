@@ -71,7 +71,7 @@ theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
   wpPre_fold_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
 
 theorem twp_fork :
-    ⊢ twp β d NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp β d E hl(fork(&e)) Φ :=
+    ⊢ twp β d ⊤ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp β d E hl(fork(&e)) Φ :=
   wpPre_fold_fork (fun a => (twp_unfold a).2)
 
 end twp

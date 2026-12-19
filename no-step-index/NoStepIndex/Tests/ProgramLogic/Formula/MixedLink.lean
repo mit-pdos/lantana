@@ -23,7 +23,7 @@ open NoStepIndex.Formula
 
 /-- The callback is a known task at the world of the two libraries. -/
 example (l : Loc) :
-    (Client.taskCell MixedWorld.level l).handle NSet.univ ⊢
+    (Client.taskCell MixedWorld.level l).handle ⊤ ⊢
       MixedWorld.known (Client.unitClaim MixedWorld.level (exchange l) ()) :=
   Client.exchange_known MixedWorld.level MixedWorld.theory l
 

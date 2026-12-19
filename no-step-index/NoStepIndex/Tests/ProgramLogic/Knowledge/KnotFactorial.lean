@@ -74,7 +74,7 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp} [RankIn r β] {E : NSet Na
 `#(factorial n)`. (An `abbrev`, so that the proof mode sees the projections.) -/
 abbrev factClaims : Claims Base CellGF CellU Exp Val (Val × Nat) where
   dec G := dec (cellInterp G)
-  mask _ := NSet.univ
+  mask _ := ⊤
   expr c := hl(v(&c.1) #(c.2))
   pre _ _ := iprop(True)
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
@@ -125,13 +125,13 @@ theorem fits_isFactT : Fits (Rank.succ r) (isFactT r f n) :=
   (factClaims_atRank (Rank.succ r)).fits_tknown (f, n)
 
 theorem isFactT_twp :
-    isFactT r f n ⊢ twp (.rank (Rank.succ r)) (factDecT r) NSet.univ hl(v(&f) #(n))
+    isFactT r f n ⊢ twp (.rank (Rank.succ r)) (factDecT r) ⊤ hl(v(&f) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
   (Claims.tknown_total factLt_wf (f, n)).trans (sep_true_mpr.trans wand_elim_left)
 
 theorem twp_load_cell {G : Val × Nat → WProp} [RankIn r β] {Φ : Val → WProp} :
     cellInv N r l ⊢ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) -∗
-      twp β (dec (cellInterp G)) NSet.univ hl(!#l) Φ := by
+      twp β (dec (cellInterp G)) ⊤ hl(!#l) Φ := by
   iintro #Hinv HΦ
   imod cellInv_acc (D := cellInterp G) (NSet.subset_univ N) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply twp_load $$ Hl
@@ -176,7 +176,7 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
 the claim read from the heap cell, known under the bound `.rank (Rank.succ r)`, terminates under
 the top (`twp_mono_bound`). -/
 theorem main_twp (N : NSet Name) [InfiniteNames N] :
-    ⊢ twp ⊤ (factDecT r) NSet.univ main
+    ⊢ twp ⊤ (factDecT r) ⊤ main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
   wp_bind
@@ -209,7 +209,7 @@ theorem main_twp (N : NSet Name) [InfiniteNames N] :
 /-- The run of `main` from every state terminates (`twp_total_heap`, with the heap cell at the
 rank `0`). -/
 theorem main_total (σ : State) : Relation.StronglyNormalizing ErasedStep ([main], σ) :=
-  twp_total_heap (main_twp (r := (0 : Ordinal.{0})) NSet.univ)
+  twp_total_heap (main_twp (r := (0 : Ordinal.{0})) ⊤)
 
 end Tests.ProgramLogic.Knowledge.KnotFactorial
 end NoStepIndex

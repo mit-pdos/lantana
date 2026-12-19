@@ -8,7 +8,7 @@ public import NoStepIndex.Model.Inv.WSat
 to the mask `E₂`: from world satisfaction over the cells under `β` and the enabled tokens of `E₁`,
 a basic update to world satisfaction, the enabled tokens of `E₂` and `P`, as Iris-Lean's
 `uPred_fupd` (`docs/two-foundations.md` §2). There is no except-zero modality, as there is no
-later. The masks do not depend on the bound: the full mask is `NSet.univ` under every bound.
+later. The masks do not depend on the bound: the full mask is `⊤` under every bound.
 Beside the laws of Iris's fancy update: the updates of the pure facts of a family are one update
 of all of them, and a pure fact proved from a resource is proved with the resource kept
 (`fupd_pure_forall`, `fupd_pure_keep`); the enabled tokens of a difference of masks leave the mask

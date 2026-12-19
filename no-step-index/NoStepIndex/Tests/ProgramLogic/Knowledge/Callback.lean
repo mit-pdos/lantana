@@ -96,7 +96,7 @@ precondition and the postcondition `True`. (An `abbrev`, so that the proof mode 
 projections.) -/
 abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   dec G := dec (worldInterp G)
-  mask _ := NSet.univ
+  mask _ := ⊤
   expr t := hl(v(&t) #())
   pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
@@ -121,22 +121,22 @@ abbrev taskInterp (r : Ordinal.{0}) :
 
 /-- The handle of the heap cell `l`: the invariant of the label `.inr ⟨l⟩` of rank `r`, with every
 name as its namespace. -/
-abbrev handle (r : Ordinal.{0}) (l : Loc) : WProp B := invAt NSet.univ r (.inr ⟨l⟩)
+abbrev handle (r : Ordinal.{0}) (l : Loc) : WProp B := invAt ⊤ r (.inr ⟨l⟩)
 
 variable {r : Ordinal.{0}} {l : Loc} {t : Val} {β : Bound Ordinal.{0}}
 
 /-- The handle is opened under every bound that contains its rank, at every knowledge: the
 interpretation of its label is the body of the heap cell. -/
 theorem handle_acc [RankIn r β] {G : Val → WProp B} :
-    handle r l ⊢ fupd β (dec (worldInterp G)) NSet.univ (NSet.univ \ NSet.univ)
+    handle r l ⊢ fupd β (dec (worldInterp G)) ⊤ (⊤ \ ⊤)
       iprop(body G l ∗
-        (body G l -∗ fupd β (dec (worldInterp G)) (NSet.univ \ NSet.univ) NSet.univ emp)) :=
+        (body G l -∗ fupd β (dec (worldInterp G)) (⊤ \ ⊤) ⊤ emp)) :=
   invAt_acc (D := worldInterp G) (.inr ⟨l⟩) subset_refl
 
 /-- A task runs under the bound of what is known: it is the weakest precondition of its claim
 (`Claims.known_plain`). -/
 theorem isTask_pwp :
-    isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
+    isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ ⊤ hl(v(&t) #())
       (fun _ => iprop(True)) :=
   Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
@@ -201,20 +201,20 @@ instance hasRank_package (P : WProp B) [hP : HasRank P (Rank.succ r)] (t : Val) 
 variable (r) in
 /-- The invariant of the client: the package, natively, at the rank `Rank.succ r`. -/
 abbrev outer (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) : WProp B :=
-  invP NSet.univ (package r P t)
+  invP ⊤ (package r P t)
 
 variable (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) [RankIn (Rank.succ r) β]
 
 /-- The invariant of the client is allocated under every bound that contains its rank. -/
 theorem outer_alloc {E : NSet Name} :
     package r P t ⊢ fupd β (dec (taskInterp r)) E E (outer r P t) :=
-  invP_alloc NSet.univ
+  invP_alloc ⊤
 
 /-- Run the task of the client, under every bound that contains the rank of its invariant: open
 the invariant, keep the task, close the invariant, and run the task, which is known under the
 bound `.rank (Rank.succ r)`, under the larger bound (`gwp_mono_bound`). -/
 theorem outer_run :
-    outer r P t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ NSet.univ hl(v(&t) #())
+    outer r P t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ ⊤ hl(v(&t) #())
       (fun _ => iprop(True)) := by
   iintro #H
   iapply fupd_gwp

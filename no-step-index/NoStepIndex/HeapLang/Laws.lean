@@ -12,7 +12,7 @@ specification and at all hypotheses, which they keep, in the form
 `⊢ P -∗ (Q -∗ Φ v) -∗ gwp β d J r g E e Φ`. No law has a later. The laws that only read the
 location take any fraction `dq` of it, the discarded one `l ↦□ v` included; the others take the
 whole points-to assertion `l ↦ v`. A forked thread
-runs at the full mask `NSet.univ`. The same laws for `twp` are in `HeapLang/Total.lean`.
+runs at the full mask `⊤`. The same laws for `twp` are in `HeapLang/Total.lean`.
 
 The laws at an array (`HeapLang/Array.lean`), Iris-Lean's (`Iris/HeapLang/DerivedLaws.lean`), are
 in a section of their own: the allocation of `n` locations, which gives the array of `n` copies of
@@ -42,7 +42,7 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 private theorem post_value {W : Conf B GF Exp Val → iProp B GF} {e : Exp} {v : Val}
     (h : toVal e = some v) :
     Φ v ⊢ (∃ v', ⌜toVal e = some v'⌝ ∗ Φ v') ∗
-      [∗list] ef ∈ ([] : List Exp), W (NSet.univ, ef, forkPost) := by
+      [∗list] ef ∈ ([] : List Exp), W (⊤, ef, forkPost) := by
   iintro HΦ
   isplitl
   · iexists v
@@ -58,7 +58,7 @@ theorem wpPre_fold_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd β d E E iprop(⌜ProgramLogic.BaseStep.Reducible (e, σ)⌝ ∗
       ∀ obs e₂ σ₂ efs, ⌜HeapLang.BaseStep e σ obs e₂ σ₂ efs⌝ -∗
         fupd β d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) ⊢ W (E, e, Φ) := by
+          [∗list] ef ∈ efs, W (⊤, ef, forkPost)))) ⊢ W (E, e, Φ) := by
   iintro H
   iapply wpPre_fold_lift_atomic_step hW h
   iintro %σ HSI
@@ -132,7 +132,7 @@ theorem wpPre_fold_alloc {v : Val} :
   iapply HΦ $$ Hl
 
 theorem wpPre_fold_fork {e : Exp} :
-    ⊢ W (NSet.univ, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
+    ⊢ W (⊤, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
   iintro He HΦ
   iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
@@ -317,7 +317,7 @@ theorem gwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
   wpPre_fold_cmpXchg_suc (W := gwpConf β d J r g) wpPre_gwp_fold heq hsafe
 
 theorem gwp_fork :
-    ⊢ gwp β d J r g NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
+    ⊢ gwp β d J r g ⊤ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       gwp β d J r g E hl(fork(&e)) Φ :=
   wpPre_fold_fork (W := gwpConf β d J r g) wpPre_gwp_fold
 
@@ -325,7 +325,7 @@ theorem gwp_fork :
 forked thread, at the full mask, and in the context: with `gwp_fork` the thread is at the
 hypotheses of the forking thread, where the guarded hypothesis is not usable yet. -/
 theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
-    ⊢ gwp β d J g g NSet.univ e (fun _ => iprop(True)) -∗ gwp β d J g g E (ctx hl_val(#())) Φ -∗
+    ⊢ gwp β d J g g ⊤ e (fun _ => iprop(True)) -∗ gwp β d J g g E (ctx hl_val(#())) Φ -∗
       gwp β d J r g E (ctx hl(fork(&e))) Φ := by
   have hf : toVal hl(fork(&e)) = none := rfl
   iintro He Hk

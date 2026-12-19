@@ -13,7 +13,7 @@ invariants), and the world of a development is the product of the components of 
 (`GProd`), each found by instance search. The file builds worlds of one, two and three
 components, allocates and opens an invariant that holds saved propositions and predicates, and
 reads the name of the invariant off adequacy (`fupd_soundness`). Each run is under the
-top, `⊤`, from the full mask `NSet.univ`: the rules find the ranks by instance search, and the
+top bound from the full mask, both written `⊤`: the rules find the ranks by instance search, and the
 side condition of an opening is that its namespace is in the mask. The last two sections take
 the labels of a family beside the native labels (`WithNative`), and then a decoder chosen after a
 basic update, which reads those labels by the name of a saved proposition allocated there
@@ -169,7 +169,7 @@ example : ∃ i : Name, i % 2 = 0 := by
   iintro _
   imod invAt_alloc (r := 0) (.inr true) even $$ [] with #Hu
   · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
-  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp)) NSet.univ $$ [] with #Hp
+  imod invP_alloc (P := (iprop(⌜1 = 1⌝) : SumProp)) ⊤ $$ [] with #Hp
   · ipureintro; rfl
   imod invAt_acc (.inr true) (NSet.subset_univ even) $$ Hu with ⟨Hb, Hclose⟩
   imod Hclose $$ Hb
@@ -191,7 +191,7 @@ def savedInterp (γ : GName) (r : Nat) (_ : LabelAt Unit SumGF BoolU r) : SumPro
 allocate an invariant at such a label in the even names, open and close it, and read off through
 adequacy that its name is even. -/
 example : ∃ i : Name, i % 2 = 0 := by
-  refine fupd_soundness_of_holds (β := ⊤) (E := NSet.univ) (P := (ownBase () : SumProp))
+  refine fupd_soundness_of_holds (β := ⊤) (E := ⊤) (P := (ownBase () : SumProp))
     (initial_ownBase trivial) ?_
   iintro _
   imod savedProp_alloc_native (D := WithNative.extend boolInterp)

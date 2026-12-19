@@ -109,7 +109,7 @@ abbrev WProp : Type 1 := iProp (HeapBase Unit) (Over NativeOnly RegF)
 abbrev libNames : NSet Name := fun i => i % 2 = 0
 
 /-- The mask of the client: the other names. -/
-abbrev clientNames : NSet Name := NSet.univ \ libNames
+abbrev clientNames : NSet Name := ⊤ \ libNames
 
 /-- The namespace of the library is infinite: the double of a name that is not the half of one in
 a list is not in the list. -/
@@ -177,7 +177,7 @@ def main : Exp := hl(let c := ref(#0); v(&client) c)
 is linked with the counter (`CallSpec.pwp_link`), at that mask enlarged by the namespace, which is
 the full mask; the residual specification is empty. -/
 theorem main_closed :
-    ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
+    ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ ⊤ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   unfold main
   wp_alloc l with Hl

@@ -153,7 +153,7 @@ theorem countdown_twp (n : Nat) (l : Loc) :
 /-! ## 4. A cell shared with a forked thread, through an invariant
 
 Each thread opens the invariant of the cell around its atomic access; the forked thread runs at
-the full mask `NSet.univ`, which contains every namespace. -/
+the full mask `⊤`, which contains every namespace. -/
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
