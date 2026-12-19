@@ -6,15 +6,12 @@ public import NoStepIndex.Model.Order.Lattice
 
 `gpaco F clo r g`, after `gpacoN.v` of the Coq library `paco`: membership in `gfp F` with a
 hypothesis `r` usable at once and a hypothesis `g` usable after a step of `F`, up to the closure
-`rclo clo`. It is built on the parameterized greatest fixed point `pgfp F r = ν y. F (r ⊔ y)` of
-*The Power of Parameterization in Coinductive Proof* (Def. 1, Thm. 4). For a weakly compatible
-closure, `gpaco` at the empty hypotheses is `gfp F`. Simulation carries a `gpaco` along a map with a
-right adjoint that maps the closure into a closure; from a `gpaco` at the empty hypotheses the
-closure need not be compatible with the step, which gives the closing theorem of the program logic.
-See `docs/consistent-knowledge.md` §1.6.
+`rclo clo`, on the parameterized greatest fixed point `pgfp F r = ν y. F (r ⊔ y)` of *The Power of
+Parameterization in Coinductive Proof*. For a weakly compatible closure, `gpaco` at the empty
+hypotheses is `gfp F`; simulation from there needs no compatibility of the closure with the step,
+which gives the closing theorem. See `docs/consistent-knowledge.md` §1.6.
 
 ## Main statements
-
 `Lattice.gpaco_cofix`, `Lattice.gpaco_bot`, `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`,
 `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` -/
 
@@ -31,7 +28,7 @@ variable {L : Type _} [CompleteLattice L]
 section Paco
 variable {F : L → L}
 
-/-- The parameterized greatest fixed point: `pgfp F r = gfp (fun y => F (r ⊔ y))`. -/
+/-- The parameterized greatest fixed point. -/
 def pgfp (F : L → L) (r : L) : L := gfp fun y => F (r ⊔ y)
 
 theorem monotone_apply_sup (hF : Monotone F) (r : L) : Monotone fun y => F (r ⊔ y) :=
@@ -139,7 +136,6 @@ theorem gpaco_step_gen (hF : Monotone F) :
 theorem gpaco_step (hF : Monotone F) : F (gpaco F clo g g) ≤ gpaco F clo r g :=
   le_trans (hF (gpaco_monotone hF le_sup_left le_sup_left)) (gpaco_step_gen hF)
 
-/-- The hypothesis usable at once may be added to the guarded one. -/
 theorem gpaco_gen_guard : gpaco F clo r (g ⊔ r) ≤ gpaco F clo r g :=
   le_of_eq (by unfold gpaco; rw [sup_of_le_left (le_sup_right : r ≤ g ⊔ r)])
 
@@ -195,7 +191,6 @@ theorem gpaco_gupaco (hF : Monotone F) (hclo : Monotone clo) :
   exact le_trans (rclo_monotone (sup_le (le_trans hR pgfp_le_gpaco) (le_refl _)))
     (rclo_gpaco_le hclo)
 
-/-- Up-to technique: an operator that preserves every `gupaco` preserves every `gpaco`. -/
 theorem gpaco_uclo {uclo : L → L} (hF : Monotone F) (hclo : Monotone clo)
     (hu : Monotone uclo) (h : ∀ x, uclo (gupaco F clo x) ≤ gupaco F clo x) :
     uclo (gpaco F clo r g) ≤ gpaco F clo r g :=
@@ -209,7 +204,6 @@ theorem gpaco_gpaco (hF : Monotone F) (hclo : Monotone clo) :
     (gpaco_gupaco hF hclo))) (gpaco_step_gen hF)
   exact gpaco_monotone hF le_sup_right le_sup_left
 
-/-- Up to `gupaco` itself the closure is no stronger than up to `clo`. -/
 theorem gpaco_weaken (hF : Monotone F) (hclo : Monotone clo) :
     gpaco F (gupaco F clo) r g ≤ gpaco F clo r g := by
   have hU : ∀ x, rclo (gupaco F clo) x ≤ gupaco F clo x :=
@@ -229,8 +223,6 @@ end GPaco
 section Map
 variable {A A' : Type _} {F clo : (A → L) → A → L} {r g : A → L}
 
-/-- `gpaco_cofix` at the image of `P` along `ι`: the family `P` becomes a hypothesis usable after
-a step at the indices that `ι` reaches. -/
 theorem gpaco_cofix_map (hF : Monotone F) (hclo : Monotone clo) (ι : A' → A) {P : A' → L}
     (h : ∀ g', g ≤ g' → (∀ a', P a' ≤ g' (ι a')) → ∀ a', P a' ≤ gpaco F clo r g' (ι a'))
     (a' : A') : P a' ≤ gpaco F clo r g (ι a') :=
@@ -249,7 +241,6 @@ structure WCompatible (F clo : L → L) : Prop where
   mono : Monotone clo
   wcompat : ∀ r, clo (F r) ≤ F (gupaco F clo r)
 
-/-- Two closures each weakly compatible up to their join make the join weakly compatible. -/
 theorem wcompatible_sup {clo₁ clo₂ : L → L} (h₁ : Monotone clo₁) (h₂ : Monotone clo₂)
     (hc₁ : ∀ r, clo₁ (F r) ≤ F (gupaco F (fun x => clo₁ x ⊔ clo₂ x) r))
     (hc₂ : ∀ r, clo₂ (F r) ≤ F (gupaco F (fun x => clo₁ x ⊔ clo₂ x) r)) :
@@ -278,8 +269,6 @@ theorem gpaco_bot_unfold (hF : Monotone F) (hc : WCompatible F clo) :
   rw [gpaco_bot hF hc]
   exact gfp_unfold hF
 
-/-- Under weak compatibility, `gpaco` with no hypothesis usable at once is one step of `F` into
-`gupaco` of the guarded hypothesis. -/
 theorem gpaco_bot_eq_step (hF : Monotone F) (hc : WCompatible F clo) {g : L} :
     gpaco F clo ⊥ g = F (gupaco F clo g) := by
   refine le_antisymm ?_ (gpaco_step hF)
@@ -295,8 +284,7 @@ end Compatible
 /-! ## Simulation along an adjunction
 
 A `gpaco` carried to another complete lattice along a map `ρ` with a right adjoint `ρ'` that maps
-the closure `clo₁` into `clo₂`: into another language, another type of propositions, or along a map
-of families. -/
+the closure `clo₁` into `clo₂`. -/
 
 section Simulation
 variable {L₁ L₂ : Type _} [CompleteLattice L₁] [CompleteLattice L₂] {F₁ clo₁ : L₁ → L₁}
@@ -308,9 +296,6 @@ theorem rclo_le_of_adjoint (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo₂ 
   rclo_ind hy <| (hρ _ z).1 <|
     le_trans (hclo _) (le_trans (hclo₂ ((hρ _ _).2 (le_refl _))) hz)
 
-/-- Simulation between two `gpaco`s: if `ρ` maps `clo₁` into `clo₂` (`hclo`) and one step of `F₁`
-from any `x` into `gpaco F₂ clo₂ r₂ (ρ x)` (`hstep`), the image of `gpaco F₁ clo₁ r₁ g₁` is below
-`gpaco F₂ clo₂ r₂ g₂` when the image of `r₁` is (`hr`) and that of `g₁` is below `g₂` (`hg`). -/
 theorem gpaco_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
     (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
     (hstep : ∀ x, ρ (F₁ x) ≤ gpaco F₂ clo₂ r₂ (ρ x))
@@ -332,16 +317,13 @@ theorem gpaco_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Mon
   exact (hρ _ _).2 <| rclo_le_of_adjoint hρ hclo₂ hclo (clo_gpaco_le hclo₂)
     (sup_le ((hρ _ _).1 hP) ((hρ _ _).1 hr))
 
-/-- `gpaco F clo ⊥ ⊥` is below the closure of one step from itself, for any closure (with
-`rclo_gpaco_le` and `gpaco_step`, equal to it). -/
 theorem gpaco_bot_le_rclo_step {F clo : L → L} (hF : Monotone F) :
     gpaco F clo ⊥ ⊥ ≤ rclo clo (F (gpaco F clo ⊥ ⊥)) :=
   le_trans (gpaco_unfold hF) <| rclo_monotone <|
     sup_le (hF (gupaco_monotone hF (sup_le (bot_le _) (bot_le _)))) (bot_le _)
 
-/-- Simulation from a `gpaco` at the empty hypotheses: the image of `x = gpaco F₁ clo₁ ⊥ ⊥` is below
-`gpaco F₂ clo₂ r₂ g₂` if the image of one step from `x` is below `gpaco F₂ clo₂ r₂ g'` for every
-`g' ≥ g₂` that contains the image of `x`. No compatibility of `clo₁` with `F₁` is asked. -/
+/-- Simulation from a `gpaco` at the empty hypotheses: no compatibility of `clo₁` with `F₁` is
+asked. -/
 theorem gpaco_bot_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
     (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
     (h : ∀ g', g₂ ≤ g' → ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ g' →
@@ -357,17 +339,13 @@ end Simulation
 section Identity
 variable {F₁ F₂ clo₁ clo₂ : L → L} {r₁ g₁ r₂ g₂ : L}
 
-/-- Simulation between two `gpaco`s of one lattice (`gpaco_sim` at the identity): `clo₁` below
-`clo₂` (`hclo`), one step of `F₁` from any `x` below `gpaco F₂ clo₂ r₂ x` (`hstep`). -/
 theorem gpaco_le_gpaco (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
     (hclo : ∀ x, clo₁ x ≤ clo₂ x) (hstep : ∀ x, F₁ x ≤ gpaco F₂ clo₂ r₂ x)
     (hr : r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : g₁ ≤ g₂) : gpaco F₁ clo₁ r₁ g₁ ≤ gpaco F₂ clo₂ r₂ g₂ :=
   gpaco_sim (ρ := fun x => x) (ρ' := fun x => x) hF₁ hF₂ hclo₂ (fun _ _ => .rfl) hclo hstep hr hg
 
-/-- The closing theorem (`gpaco_bot_sim` at the identity): if one step of `F` from
-`gpaco F clo ⊥ ⊥` is below `gpaco F₀ clo ⊥ g` for every guarded hypothesis `g` that contains
-`gpaco F clo ⊥ ⊥`, then `gpaco F clo ⊥ ⊥` is below `gpaco F₀ clo ⊥ ⊥`. The closure need not be
-compatible with the step. It closes a call specification (`CallSpec.pwp_close`). -/
+/-- The closing theorem (`gpaco_bot_sim` at the identity): the closure need not be compatible
+with the step. -/
 theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : L → L} (hF : Monotone F)
     (hF₀ : Monotone F₀) (hclo : Monotone clo)
     (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
