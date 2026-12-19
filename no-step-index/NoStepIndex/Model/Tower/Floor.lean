@@ -4,14 +4,11 @@ public import NoStepIndex.Model.Tower.Fits
 
 /-! # The floor of a proposition at a rank
 
-`floor r P := lift r (repr r P)`, the proposition `P` read on the world below `r`: the greatest
-proposition below `P` that fits at `r` (`fits_floor`, `floor_elim`, `floor_intro`), and the
-identity exactly on what fits at `r` (`fits_iff_floor_eq`). It characterises fitting, states limits
-(`Limits/Model/FloorHandle.lean`), and makes an interpretation stratified when each label
-is read through the floor at the rank above it
-(`Tests/ProgramLogic/Knowledge/CallbackDecoder.lean`). No rule of proofs and no other module
-of the core uses it: a decoder is asked to fit only below the rank in question (`DecBelow`;
-`docs/two-foundations.md` §2, "The floor"). -/
+`floor r P` is the greatest proposition below `P` that fits at `r`, and the identity exactly on
+what fits at `r`: it characterises fitting. See `docs/two-foundations.md` §2, "The floor".
+
+## Main statements
+`floor_intro`, `floor_elim`, `fits_iff_floor_eq` -/
 
 @[expose] public section
 
@@ -23,7 +20,7 @@ universe u v
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
-/-- The floor of `P` at `r`: the lift of its representative at `r`. -/
+/-- The floor of `P` at `r`: `P` read on the world below `r`. -/
 def floor (r : I) (P : IProp I B GF) : IProp I B GF := lift r (repr r P)
 
 variable {r : I} {P Q Γ : IProp I B GF}

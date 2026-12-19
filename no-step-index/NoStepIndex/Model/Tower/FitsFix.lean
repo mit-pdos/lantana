@@ -6,13 +6,13 @@ public import NoStepIndex.Model.Order.Lattice
 /-! # Fixed points stay at their rank
 
 The fixed points of a monotone operator on families of propositions fit at a rank `r` when the
-operator preserves fitting at `r` (`fits_lfp`, `fits_gfp`): the families that fit at `r` are
-closed under the meets and joins of the lattice of families, so this is the closure form of
-Knaster–Tarski. The operators of the program logic preserve fitting only on some indices (masks
-below `r`, postconditions that fit at `r`), so the lemmas are stated relative to a set `T` of
-good indices (`fits_lfp_on`, `fits_gfp_on`). They give the weakest preconditions their rank
-(`ProgramLogic/WeakestPre/Fits.lean`): the total one is a least fixed point, the partial one a
-greatest. -/
+operator preserves fitting at `r`, by the closure form of Knaster–Tarski: the families that fit
+are closed under meets and joins. The operators of the program logic preserve fitting only at some
+indices (masks below `r`, postconditions that fit at `r`), so the lemmas are also stated relative
+to a set `T` of indices.
+
+## Main statements
+`fits_gfp`, `fits_lfp`, `fits_gfp_on`, `fits_lfp_on` -/
 
 @[expose] public section
 

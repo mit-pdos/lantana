@@ -5,14 +5,11 @@ public import NoStepIndex.Model.Logic.Own
 
 /-! # The storage test
 
-The propositions of the tower, `IProp I B GF`, are the upward-closed predicates on the whole
-world; they carry no rank. `Fits r P`: the proposition `P` observes only the world below the rank
-`r`. It is the exact condition for storing `P` in ghost state of rank `r`
-(`docs/two-foundations.md` §2): `P` fits at `r` exactly when it is the lift of a unique predicate
-on the world below `r` (`fits_iff_exists_lift`, `lift_inj`). `Fits r` is closed under every
-connective: in the cases `∗`, `-∗`, `→` and `|==>` a lower split absorbs the upper tail (`glue`),
-and a lower frame is tested with a unit tail (`sect`). The model is used only through the
-characterizations of `Model/Logic/Pred.lean` and the laws of `proj`, `sect` and `glue`.
+The propositions of the tower, `IProp I B GF`, carry no rank. `Fits r P`, that `P` observes only
+the world below `r`, is the exact condition for storing `P` in ghost state of rank `r`: `P` fits
+at `r` exactly when it is the lift of a unique carrier predicate. `Fits r` is closed under every
+connective; in the cases `∗`, `-∗`, `→` and `|==>` a lower split absorbs the upper tail (`glue`),
+and a lower frame is tested with a unit tail (`sect`). See `docs/two-foundations.md` §2.
 
 ## Main statements
 `fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
@@ -33,7 +30,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)]
 
 /-- The resource `a` lives below rank `r`: it is the unit at the ghost state of every rank not
-below `r`. Ownership of such a resource only observes the world below `r`. -/
+below `r`. -/
 def LivesBelow (r : I) (a : World I B GF) : Prop := sect r (proj r a) = a
 
 /-! ## The test, the representative and the lift -/
@@ -48,7 +45,7 @@ def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofPred {
   holds_valid h := sect_valid_iff.mp (P.holds_valid h)
   mono h huv hv := P.mono h (sect_mono_ord huv) (sect_valid hv) }
 
-/-- Pull a carrier predicate back along the projection. The whole world must still be valid. -/
+/-- Pull a carrier predicate back along the projection. -/
 def lift (r : I) (p : Carrier B GF r) : IProp I B GF where
   holds w := ✓ w ∧ (toPred p).holds (proj r w)
   holds_valid h := h.1
@@ -77,14 +74,12 @@ theorem fits_iff_holds_sect_proj :
 theorem fits_lift (r : I) (p : Carrier B GF r) : Fits r (lift r p) :=
   fun _ _ _ hw' e h => ⟨hw', e ▸ h.2⟩
 
-/-- A fitting proposition is recovered exactly from its restriction. -/
 theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
   ext w
   rw [lift_holds, toPred_repr]
   exact ⟨fun h => (fits_iff_holds_sect_proj.mp hP w h.1).mpr h.2,
     fun h => ⟨P.holds_valid h, (fits_iff_holds_sect_proj.mp hP w (P.holds_valid h)).mp h⟩⟩
 
-/-- Every carrier predicate is the unique representative of its lift. -/
 @[simp] theorem repr_lift (r : I) (p : Carrier B GF r) : repr r (lift r p) = p := by
   suffices h : toPred (repr r (lift r p)) = toPred p by
     simpa only [ofPred_toPred] using congrArg ofPred h
@@ -95,7 +90,6 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
 @[simp] theorem lift_inj {p q : Carrier B GF r} : lift r p = lift r q ↔ p = q :=
   ⟨fun e => by rw [← repr_lift r p, e, repr_lift], congrArg (lift r)⟩
 
-/-- The exact storage test: what fits at `r` is the lift of a carrier predicate. -/
 theorem fits_iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
   ⟨fun hP => ⟨repr r P, (lift_repr hP).symm⟩, fun ⟨p, e⟩ => e ▸ fits_lift r p⟩
 
@@ -169,8 +163,6 @@ theorem Fits.sep (hP : Fits r P) (hQ : Fits r Q) : Fits r iprop(P ∗ Q) := by
   have := glue_mono_ord (r := r) (e ▸ proj_mono_ord hle) (ord_refl w')
   rwa [glue_proj] at this
 
-/-- A wand of propositions that fit at `r` fits at `r`: a frame of the second world is tested on
-the first one with a unit tail. -/
 theorem Fits.wand (hP : Fits r P) (hQ : Fits r Q) : Fits r iprop(P -∗ Q) := by
   intro w w' hw hw' e h
   obtain ⟨-, h⟩ := Pred.wand_holds.mp h
@@ -208,8 +200,6 @@ theorem Fits.intuitionisticallyIf {p : Bool} (h : Fits r P) : Fits r iprop(□?p
 theorem fits_later (r : I) (P : IProp I B GF) : Fits r iprop(▷ P) :=
   fun _ _ _ hw' _ _ => Pred.later_holds.mpr hw'
 
-/-- A basic update of a proposition that fits at `r` fits at `r`: the upper tail of the second
-world is glued back onto the updated lower part. -/
 theorem Fits.bupd (hP : Fits r P) : Fits r iprop(|==> P) := by
   intro w w' hw hw' e h
   obtain ⟨-, h⟩ := Pred.bupd_holds.mp h
@@ -299,7 +289,6 @@ theorem livesBelow_ghost {f : (s : I) → GF (Carrier B GF s)}
     (hf : ∀ s, ¬s < r → f s = unit) : LivesBelow r (World.ghost f) :=
   livesBelow_iff.mpr hf
 
-/-- Ownership of a resource that lives below `r` fits at `r`. -/
 theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a) := by
   intro w w' _ hw' e h
   refine Pred.ownM_holds.mpr ⟨hw', ?_⟩
@@ -308,8 +297,6 @@ theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a
 
 /-! ## Something that does not fit -/
 
-/-- A proposition that holds at a point world of rank `r` and not at the unit world does not fit
-at `r`: the two worlds have the same projection below `r`. -/
 theorem not_fits_of_point {a : GF (Carrier B GF r)} (h : P.holds (World.point r a))
     (hu : ¬P.holds unit) : ¬Fits r P := fun hF =>
   hu (hF _ _ (P.holds_valid h) unit_valid
