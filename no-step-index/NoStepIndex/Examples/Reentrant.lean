@@ -57,8 +57,7 @@ theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
     iapply HΦ
     ipureintro
     rfl
-  · wp_pures
-    wp_apply Hf with %v %hv
+  · wp_smart_apply Hf with %v %hv
     subst hv
     wp_pures
     iapply HΦ

@@ -81,14 +81,12 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
   wp_alloc c₁ with Hc₁
   wp_pures
   wp_alloc c₂ with Hc₂
-  wp_pures
-  wp_apply L₁.newlock_spec (cellBody c₁) $$ [Hc₁]
+  wp_smart_apply L₁.newlock_spec (cellBody c₁) $$ [Hc₁]
   · iexists 0
     iframe Hc₁
     ipureintro; exact Or.inl rfl
   iintro %lk₁ %γ₁ #Hlk₁
-  wp_pures
-  wp_apply L₂.newlock_spec (cellBody c₂) $$ [Hc₂]
+  wp_smart_apply L₂.newlock_spec (cellBody c₂) $$ [Hc₂]
   · iexists 0
     iframe Hc₂
     ipureintro; exact Or.inl rfl
@@ -99,19 +97,16 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     wp_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n, Hc, %_⟩
     wp_pures
     wp_store
-    wp_pures
-    wp_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
+    wp_smart_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
     · iframe Hlk₁ Hγ
       iexists 1
       iframe Hc
       ipureintro; exact Or.inr rfl
     iintro -
-    wp_pures
-    wp_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n, Hc, %_⟩
+    wp_smart_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n, Hc, %_⟩
     wp_pures
     wp_store
-    wp_pures
-    wp_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
+    wp_smart_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
     · iframe Hlk₂ Hγ
       iexists 1
       iframe Hc
@@ -119,22 +114,18 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     iintro -
     itrivial
   · -- The main thread: read each cell, under its lock.
-    wp_pures
-    wp_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n₁, Hc, %hn₁⟩
+    wp_smart_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n₁, Hc, %hn₁⟩
     wp_pures
     wp_load
-    wp_pures
-    wp_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
+    wp_smart_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
     · iframe Hlk₁ Hγ
       iexists n₁
       iframe Hc %hn₁
     iintro -
-    wp_pures
-    wp_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n₂, Hc, %hn₂⟩
+    wp_smart_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n₂, Hc, %hn₂⟩
     wp_pures
     wp_load
-    wp_pures
-    wp_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
+    wp_smart_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
     · iframe Hlk₂ Hγ
       iexists n₂
       iframe Hc %hn₂

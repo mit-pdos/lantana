@@ -55,12 +55,9 @@ theorem counterClient_spec :
     wp_apply incr_mono_spec counterN l 0 $$ Hc with -
     itrivial
   · -- The main thread: add one twice, and read.
-    wp_pures
-    wp_apply incr_mono_spec counterN l 0 $$ Hc with #Hc
-    wp_pures
-    wp_apply incr_mono_spec counterN l 1 $$ Hc with #Hc
-    wp_pures
-    wp_apply read_mono_spec counterN l 2 $$ Hc with %i ⟨%hle, -⟩
+    wp_smart_apply incr_mono_spec counterN l 0 $$ Hc with #Hc
+    wp_smart_apply incr_mono_spec counterN l 1 $$ Hc with #Hc
+    wp_smart_apply read_mono_spec counterN l 2 $$ Hc with %i ⟨%hle, -⟩
     iapply HΦ
     ipureintro
     exact ⟨i, rfl, hle⟩

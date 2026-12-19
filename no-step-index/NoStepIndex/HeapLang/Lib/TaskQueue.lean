@@ -116,8 +116,7 @@ theorem run_spec (q : Val) : {{ Q.isQueue q }} hl(v(&Q.run) v(&q)) {{ v, RET v; 
   · wp_pures
     iapply HΦ
     itrivial
-  · wp_pures
-    wp_apply Sig.known_wp $$ Ht with %v -
+  · wp_smart_apply Sig.known_wp $$ Ht with %v -
     iapply HΦ
     itrivial
 
