@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Formula.Above
+public import NoStepIndex.Extensions.Model.Formula.Above
 public import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # Importing the call claims of a lower level

@@ -1,7 +1,8 @@
 module
 
 public import NoStepIndex.HeapLang.TacticLemmas
-public import NoStepIndex.ProgramLogic.WeakestPre.Cofix
+public import NoStepIndex.ProofMode.Cofix
+public import NoStepIndex.ProofMode.Invariants
 public import Iris.ProofMode
 public import Lean.Elab.Tactic.Simp
 
@@ -26,7 +27,7 @@ goal ends at the hypotheses `g g`, so the guarded hypothesis is usable after it;
 * `wp_apply t`, `wp_smart_apply t`: also a rule stated for `pwp`; a premise left open comes after
   the main goals, and a premise `True` or `emp` is closed.
 * `wp_fork`, the thread at `g g`, and `pure_step`, the first step of the program of a claim: not
-  in Iris-Lean. `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`) replaces `iloeb`. -/
+  in Iris-Lean. `wp_cofix` (`ProofMode/Cofix.lean`) replaces `iloeb`. -/
 
 @[expose] public section
 

@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Model.Inv.Limits
-public import NoStepIndex.Model.Tower.Floor
+public import NoStepIndex.Extensions.Model.Tower.Floor
 
 /-! # The floor of a handle at the rank of its label
 

@@ -59,7 +59,9 @@ parameter and a closed proof chooses, where Iris has `iProp Σ` and `inG`.
 3. [`docs/consistent-knowledge.md`](../docs/consistent-knowledge.md): consistent knowledge in
    full, with its proofs on paper.
 4. [`docs/no-step-index-review-guide.md`](../docs/no-step-index-review-guide.md): for a
-   reviewer: every file, bottom-up, with what it is for in at most two sentences.
+   reviewer: the critical path, which is `Model/`, `ProgramLogic/` and `IProp.lean`, in the
+   order to read it; what is off the path and need not be read; and every file with what it is
+   for in at most two sentences.
 
 ## The idea
 
@@ -92,27 +94,34 @@ specification of a program: `Model/` and `ProgramLogic/`, with their tests in `T
 
 ## Layout
 
-Bottom-up, with the files and lines of each directory under `NoStepIndex/`:
+The critical path, the theory, is `Model/`, `ProgramLogic/` and `IProp.lean`: a file there
+imports only files there and `Prelude/`, and the interface rests on each of them. The rest is off
+the path; `docs/no-step-index-review-guide.md` says what each part is and why a reviewer of the
+theory need not read it. With the files and lines of each directory under `NoStepIndex/`:
 
 | Directory | Files | Lines | What |
 |---|---|---|---|
-| `Prelude/` | 1 | 140 | facts about Iris-Lean's types |
 | `Model/Order/` | 2 | 631 | lattices, parameterized coinduction |
 | `Model/Logic/` | 3 | 760 | the logic over a world, ownership through a component |
-| `Model/Tower/` | 6 | 1007 | ranks, the tower of worlds, fitting, `HasRank` |
+| `Model/Tower/` | 5 | 956 | ranks, the tower of worlds, fitting, `HasRank` |
 | `Model/Ghost/` | 5 | 929 | ghost state by name, labels, saved propositions |
-| `Model/Inv/` | 12 | 1990 | invariants, masks, bounds, namespaces, `iinv` |
-| `Model/Knowledge/` | 8 | 724 | validities, what is known, polarity |
+| `Model/Inv/` | 10 | 1794 | invariants, masks, bounds, the ordinals as ranks |
+| `Model/Knowledge/` | 4 | 313 | validities, what is known |
 | `Model/Combined/` | 1 | 98 | where the two foundations meet |
-| `Model/Formula/` | 14 | 2503 | nodes, asks, theories, codes, `code(…)` |
-| `IProp.lean`, `Core.lean` | 2 | 207 | the propositions; the core's umbrella |
-| `ProgramLogic/WeakestPre/` | 12 | 3000 | the weakest preconditions, adequacy, linking |
-| `ProgramLogic/Knowledge/` | 5 | 724 | the rules of claims |
-| `ProgramLogic/Formula/` | 6 | 1293 | the calls, total calls, stored updates as asks |
+| `Model/Formula/` | 10 | 1677 | nodes, asks, theories, codes and their meaning |
+| `IProp.lean` | 1 | 26 | the propositions of the program logic |
+| `ProgramLogic/WeakestPre/` | 10 | 2487 | the weakest preconditions, call specifications, adequacy |
+| `ProgramLogic/Knowledge/` | 4 | 641 | the rules of claims |
+| `ProgramLogic/Formula/` | 4 | 1065 | the calls and the total calls, as asks |
+| *off the path:* | | | |
+| `Prelude/` | 1 | 140 | facts about Iris-Lean's types |
+| `ProofMode/` | 5 | 1012 | namespaces, `iinv`, `code(…)`, `wp_cofix` |
+| `Extensions/` | 11 | 1296 | theory the interface does not use: polarity, the floor, levels above, linking |
 | `Lib/` | 5 | 1065 | tokens, ghost variables and maps, monotone numbers; the heap |
-| `HeapLang/` | 8 | 2696 | HeapLang: state, arrays, laws, tactics, adequacy |
+| `HeapLang/` | 8 | 2697 | HeapLang: state, arrays, laws, tactics, adequacy |
 | `HeapLang/Sig/` | 8 | 2202 | the interface: `Sig`, notation, triples, claims |
 | `HeapLang/Lib/` | 19 | 2964 | the verified libraries |
+| `Core.lean` | 1 | 135 | the umbrella of all of the above |
 | `Examples/` | 19 | 2728 | the case studies |
 | `Tests/` | 59 | 10405 | the tests |
 | `Limits/` | 11 | 1086 | the witnesses of the limits |
@@ -231,7 +240,7 @@ The weakest preconditions, in `ProgramLogic/WeakestPre/`:
 
 The closing of a call specification, in `ProgramLogic/WeakestPre/Call.lean`, and linking with a
 library that the client does not see, in `ProgramLogic/WeakestPre/Simulation.lean` and
-`ProgramLogic/WeakestPre/Link.lean`:
+`Extensions/ProgramLogic/WeakestPre/Link.lean`:
 
 - `CallSpec.pwp_close`: a call specification whose calls each take one step against an ambient
   one, into the weakest precondition against their union, is removed from that weakest
@@ -260,9 +269,9 @@ The rules of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
   extend, whose calls are calls of the ambient specification or runs of claims from their
   validity, gives the validity of a claim.
 
-The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, the predicates
-that move along a polarity, in `Model/Knowledge/Polarity.lean`, and the replacement of the
-knowledge in them, in `ProgramLogic/Knowledge/Replacement.lean`:
+The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, the predicates that
+move along a polarity, in `Extensions/Model/Knowledge/Polarity.lean`, and the replacement of the
+knowledge in them, in `Extensions/ProgramLogic/Knowledge/Replacement.lean`:
 
 - `Claims.known_of_plain`: the plain weakest precondition at every generated knowledge gives the
   known claim.
@@ -442,24 +451,25 @@ not find", and for a user in `docs/no-step-index-usage.md` §12. Each limit has 
 ## How to check
 
 From `no-step-index/`: `lake build` builds the package (its dependencies are read from
-`../.lake/packages`), and `scripts/check-all.sh` runs eight steps, each of which can fail:
+`../.lake/packages`), and `scripts/check-all.sh` runs nine steps, each of which can fail:
 
 1. the build, with no warning and no `sorry`, so with no finding of the linters that
    `lakefile.toml` switches on;
 2. the layering (`scripts/check-layers.py`): the model and the libraries of `Lib/` reach no
    program logic, the model and the program logic no library of `Lib/`, the program logic no
-   object language, each directory imports exactly its row of the table, `Model/Knowledge/`
-   assumes no monotonicity outside its monotone case and the comparison of a monotone map with
-   the envelope (`le_env_of_monotone`), the two foundations stay apart in the model, the root
-   files import every module, and every file is a module of the form of "Conventions", with its
-   module docstring and no line over 100 characters;
+   object language, each directory imports exactly its row of the table, so that the critical
+   path imports nothing off it but `Prelude/`, every file of the path is one the interface
+   rests on, the theory of knowledge assumes no monotonicity outside its monotone case and the
+   comparison of a monotone map with the envelope (`le_env_of_monotone`), the two foundations
+   stay apart in the model, the root files import every module, and every file is a module of
+   the form of "Conventions", with its module docstring and no line over 100 characters;
 3. the citations (`scripts/check-citations.py`): every declaration, module and path cited in a
    comment of the package, in this file, in the four documents of "Where to read" and in
    `docs/total-correctness-calls.md` exists (the names of the environment are dumped by
    `scripts/AllNames.lean`);
-4. the review guide lists every file once, after the files it imports, with its length and
-   what it is for in at most two sentences (`scripts/check-guide.py`, whose option `--fix`
-   rewrites the lengths);
+4. the review guide lists every file once, the files of the critical path in its section and
+   no other there, a file after the files it imports, with its length and what it is for in at
+   most two sentences (`scripts/check-guide.py`, whose option `--fix` rewrites the lengths);
 5. Batteries' linters report exactly the findings listed in `scripts/LintAll.lean`;
 6. no axiom is declared, nothing uses `sorry`, and no declaration of the package depends on an
    axiom other than `propext`, `Classical.choice`, `Quot.sound` (`scripts/Axioms.lean`), whose
@@ -470,7 +480,11 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 8. the proofs of the design of total correctness against a call specification
    (`docs/total-correctness-calls.md`), in `../docs/total-correctness-calls/TotalCalls.lean`, a
    file outside the library, elaborate against the built package with no error and no warning,
-   and depend on no axiom other than those three.
+   and depend on no axiom other than those three;
+9. the statements of the closing theorems of the interface unfold to definitions of the
+   critical path and, off it, only of the signature, the heap and HeapLang's state
+   (`scripts/StatementBase.lean`, which prints them by file), and the review guide gives their
+   counts.
 
 ## Conventions
 
@@ -496,8 +510,10 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
   and the instances at the naturals, in the namespaces of their classes (`RankLe.nat_zero`,
   `Tests/Model/Ranks/Naturals.lean`).
 - Names follow Iris-Lean's conventions, which are Mathlib's (`docs/naming.md`).
-- A module docstring says what its file declares; a docstring is there only where the name and
-  the statement do not say it.
+- Comments hold only what the code does not say. A module docstring says what its file is for,
+  its one idea and its main statements; a definition has a docstring of a line or two (the
+  linter asks for it), and a theorem has one only where its name and its statement do not say
+  what a reader needs, such as the reason for a hypothesis.
 
 ## Provenance
 

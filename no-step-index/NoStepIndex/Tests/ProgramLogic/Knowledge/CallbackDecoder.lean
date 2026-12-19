@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
-public import NoStepIndex.Model.Tower.Floor
+public import NoStepIndex.Extensions.Model.Tower.Floor
 
 /-! # A decoder with a floor knows the same tasks
 

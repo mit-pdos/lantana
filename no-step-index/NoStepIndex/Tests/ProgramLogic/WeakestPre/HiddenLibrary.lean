@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.ProgramLogic.WeakestPre.Link
+public import NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.HeapLang.HeapLang
 public import NoStepIndex.HeapLang.Adequacy
 public import NoStepIndex.Model.Inv.Invariants

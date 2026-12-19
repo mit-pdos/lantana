@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Sig.Claims
-public import NoStepIndex.Model.Formula.Notation
+public import NoStepIndex.ProofMode.CodeNotation
 
 /-! # The notation of a signature
 

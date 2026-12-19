@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Tests.ProgramLogic.Formula.World
-public import NoStepIndex.ProgramLogic.Formula.Replacement
+public import NoStepIndex.Extensions.ProgramLogic.Formula.Replacement
 public import NoStepIndex.HeapLang.Tactics
 
 /-! # A decorator: a contract with a negative input and a returned call, moved along a polarity

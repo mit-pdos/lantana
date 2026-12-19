@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Knowledge.Strata
+public import NoStepIndex.Extensions.Model.Knowledge.Strata
 
 /-! # Two strata of knowledge
 

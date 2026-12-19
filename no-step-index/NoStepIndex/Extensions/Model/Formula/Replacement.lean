@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Model.Formula.Theory
-public import NoStepIndex.Model.Knowledge.Polarity
+public import NoStepIndex.Extensions.Model.Knowledge.Polarity
 
 /-! # Replacement at the claims of one fragment
 

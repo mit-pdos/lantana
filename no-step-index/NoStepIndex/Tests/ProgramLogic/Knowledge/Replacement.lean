@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.ProgramLogic.Knowledge.Replacement
+public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Replacement
 
 /-! # The rules of one claim, as cases of replacement
 

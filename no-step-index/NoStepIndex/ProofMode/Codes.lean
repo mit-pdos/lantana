@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Model.Formula.Meaning
-public import NoStepIndex.Model.Inv.ProofMode
+public import NoStepIndex.ProofMode.Invariants
 
 /-! # The proof mode of the invariant of a code
 

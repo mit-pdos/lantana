@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Inv.Namespaces
+public import NoStepIndex.ProofMode.Namespaces
 public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Invariants in namespaces

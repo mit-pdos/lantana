@@ -66,7 +66,7 @@ def mainTheorems : Array Name := #[
   -- monotonicity in the call specification under a persistent proposition
   -- (`ProgramLogic/WeakestPre/Simulation.lean`)
   ``NoStepIndex.gwp_mono_callSpec_persistent,
-  -- the link with a hidden library (`ProgramLogic/WeakestPre/Link.lean`)
+  -- the link with a hidden library (`Extensions/ProgramLogic/WeakestPre/Link.lean`)
   ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
   -- step under a bound and decoder that those of the knowledge extend
@@ -76,8 +76,8 @@ def mainTheorems : Array Name := #[
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_fupdLe,
   ``NoStepIndex.Claims.plain_known_of_fupdLe, ``NoStepIndex.Claims.mixed_intro,
-  -- predicates that move along a polarity (`Model/Knowledge/Polarity.lean`), and the replacement
-  -- of the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
+  -- predicates that move along a polarity (`Extensions/Model/Knowledge/Polarity.lean`), and the
+  -- replacement of the knowledge in them (`Extensions/ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
   -- the formula layer: formulas and their reading at a level, one knowledge for the validities of

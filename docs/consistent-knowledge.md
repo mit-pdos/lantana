@@ -282,8 +282,8 @@ Everything in §1.2 to §1.4 but Theorem 1(7) holds for every validity. §1.2 is
 of the package that is about self-reference (`Model/Knowledge/Knowledge.lean`, and in a logic
 `Model/Knowledge/BIKnowledge.lean`); §1.3 is one file on it (`Model/Knowledge/Cut.lean`), which the
 claims about programs do not use; §1.4 says why this knowledge, and the knowledge along a
-well-founded order is built on it (`Model/Knowledge/Strata.lean`). A statement that assumes a
-variance or a measure is a library on the core (Theorem 1(7), §1.5, §1.6).
+well-founded order is built on it (`Extensions/Model/Knowledge/Strata.lean`). A statement that
+assumes a variance or a measure is a library on the core (Theorem 1(7), §1.5, §1.6).
 
 ### 1.5 The monotone regime
 
@@ -629,10 +629,10 @@ R \ast \mathsf{pwp}_{\beta,d}\,(J' \cup J)\,(E, e, \Phi)
 \;\vdash\; \mathsf{pwp}_{\beta,d}\,J\,(E \cup T, e, \Phi)
 $$
 
-(`CallSpec.pwp_link`, `ProgramLogic/WeakestPre/Link.lean`). Linking hides a set of names under one
-bound: forked threads run at the full mask, which contains $T$, so no condition relates $T$ and the
-bound. The proof is a simulation along the map that adds $R$ at the masks that contain $T$. A
-specification that uses none of the weakest preconditions it is given keeps every frame
+(`CallSpec.pwp_link`, `Extensions/ProgramLogic/WeakestPre/Link.lean`). Linking hides a set of names
+under one bound: forked threads run at the full mask, which contains $T$, so no condition relates
+$T$ and the bound. The proof is a simulation along the map that adds $R$ at the masks that contain
+$T$. A specification that uses none of the weakest preconditions it is given keeps every frame
 (`CallSpec.Frames.of_const`); a residual $J$ that runs a continuation at a mask without $T$ does
 not. `Tests/ProgramLogic/WeakestPre/HiddenLibrary.lean` links a client, at the mask of the names
 outside the library's namespace, with a counter kept in a private invariant, into a program at the
@@ -968,9 +968,9 @@ predicate that moves along a polarity, replacing what is known by the plain weak
 (*withdraw*) is free at the positive claims, and replacing them by what is known (*deposit*) is free
 at the negative ones; the other direction needs a bridge (§2.5). Replacement is a property of a
 predicate of the knowledge, in any BI and for any type of claims, so it uses neither foundation
-(`Model/Knowledge/Polarity.lean`); its rules at a family of claims hold at every ambient
+(`Extensions/Model/Knowledge/Polarity.lean`); its rules at a family of claims hold at every ambient
 specification and are in the knowledge layer of the program logic
-(`ProgramLogic/Knowledge/Replacement.lean`), and
+(`Extensions/ProgramLogic/Knowledge/Replacement.lean`), and
 the formula language applies them over its claims, replacing the claims of one library and leaving
 the others, to the meanings of its codes (`docs/two-foundations.md` §5, "Positions and
 replacement"). A move neither proves a predicate nor establishes a claim.
@@ -1101,17 +1101,17 @@ blank file cell means the file of the row above.
 | Theorem 1 (1), (2) | `Lattice.generated_known`, `Lattice.Generated.known_le`, `Lattice.Generated.known_le_apply`, `Lattice.known_consistent` | |
 | Theorem 1 (3), (4) | `Lattice.known_coind`, `Lattice.le_known`, `Lattice.known_eq_sInf`, `Lattice.known_mem` | |
 | Theorem 1 (5), (6) | `Lattice.Generated.mem`, `Lattice.same_generated`, `Lattice.same_known` | |
-| Theorem 1 (7) | `Lattice.known_generated_eq_gfp` | `Model/Knowledge/Monotone.lean` |
+| Theorem 1 (7) | `Lattice.known_generated_eq_gfp` | `Extensions/Model/Knowledge/Monotone.lean` |
 | §1.3, the cut | `Lattice.cutAt`, `Lattice.knownAt` | `Model/Knowledge/Cut.lean` |
 | Theorem 2 (1), (2) | `Lattice.knownAt_le`, `Lattice.knownAt_consistent`, `Lattice.le_knownAt` | |
 | Theorem 2 (3), (4), (5) | `Lattice.knownAt_self`, `Lattice.consistent_iff_exists_knownAt`, `Lattice.cutAt_top`, `Lattice.knownAt_top`, `Lattice.knownAt_eq_apply` | |
-| robust, robust form; Theorem 3 (1) | `Lattice.Robust`, `Lattice.robust`, `Lattice.robust_le_apply`, `Lattice.le_robust`, `Lattice.robust_monotone`, `Lattice.robust_iff` | `Model/Knowledge/Robust.lean` |
+| robust, robust form; Theorem 3 (1) | `Lattice.Robust`, `Lattice.robust`, `Lattice.robust_le_apply`, `Lattice.le_robust`, `Lattice.robust_monotone`, `Lattice.robust_iff` | `Extensions/Model/Knowledge/Robust.lean` |
 | what is known among $A$; Theorem 3 (2) | `Lattice.knownAmong`, `Lattice.knownAmong_unfold`, `Lattice.robust_knownAmong`, `Lattice.Robust.le_knownAmong` | |
 | Theorem 3 (3), (4) | `Lattice.robust_known`, `Lattice.knownAmong_generated`, `Lattice.knownAmong_le_known` | |
 | §1.4, the monotone envelope, the greatest monotone map below $V$; its greatest fixed point need not be a fixed point of $V$ | `Lattice.env`, `Lattice.env_monotone`, `Lattice.env_le`, `Lattice.le_env_of_monotone`, `Lattice.env_not`, `Lattice.exists_gfp_env_ne` | |
 | §1.4, what is known among a class is consistent where it is admissible; with every knowledge admissible, what is known for a constant validity is that constant | `Lattice.knownAmong_consistent`, `Lattice.knownAmong_const` | |
-| §1.4, knowledge along a well-founded order: consistent at every stratum where it is admissible, so with the generated class; the only solution when no stratum mentions itself | `Lattice.knownStrat`, `Lattice.knownStrat_eq`, `Lattice.knownStrat_consistent`, `Lattice.knownStrat_generated_consistent`, `Lattice.knownStrat_eq_of_const`, `Lattice.eq_knownStrat_of_const` | `Model/Knowledge/Strata.lean` |
-| Proposition 4 (1), (2) | `Lattice.le_knownAt_of_monotone`, `Lattice.knownAt_eq_apply_of_monotone` | `Model/Knowledge/Monotone.lean` |
+| §1.4, knowledge along a well-founded order: consistent at every stratum where it is admissible, so with the generated class; the only solution when no stratum mentions itself | `Lattice.knownStrat`, `Lattice.knownStrat_eq`, `Lattice.knownStrat_consistent`, `Lattice.knownStrat_generated_consistent`, `Lattice.knownStrat_eq_of_const`, `Lattice.eq_knownStrat_of_const` | `Extensions/Model/Knowledge/Strata.lean` |
+| Proposition 4 (1), (2) | `Lattice.le_knownAt_of_monotone`, `Lattice.knownAt_eq_apply_of_monotone` | `Extensions/Model/Knowledge/Monotone.lean` |
 | Proposition 4 (3) | `Lattice.known_generated_eq_gfp`, `Lattice.knownAt_lfp`, `Lattice.lfp_le_knownAt` | |
 | Proposition 4 (4) | `Lattice.known_eq_apply` | `Model/Knowledge/Knowledge.lean` |
 | measured validity, Theorem 5 | `Lattice.pureImp`, `Lattice.measured`, `Lattice.le_of_le_measured`, `Lattice.knownAt_measured_le` | `Model/Knowledge/Measure.lean` |
@@ -1134,7 +1134,7 @@ blank file cell means the file of the row above.
 | §2.4, the rule of a call | `CallSpec.gwp_call_le` | `ProgramLogic/WeakestPre/Call.lean` |
 | §2.2, closing a call specification; one step against a union | `CallSpec.pwp_close`, `CallSpec.wpStep_close`, `CallSpec.wpStep_union` | |
 | §2.2, parts that call each other: two call specifications closed together; a family | `CallSpec.pwp_close_union`, `CallSpec.pwp_close_family` | |
-| §2.2, closing with a hidden library: a specification that keeps a frame, and the cases that do; closing and linking | `CallSpec.Frames`, `CallSpec.Frames.of_const`, `CallSpec.Frames.empty`, `CallSpec.Frames.union`, `CallSpec.Frames.family`, `CallSpec.Frames.sep_spec`, `CallSpec.pwp_close_frame`, `CallSpec.pwp_link` | `ProgramLogic/WeakestPre/Link.lean` |
+| §2.2, closing with a hidden library: a specification that keeps a frame, and the cases that do; closing and linking | `CallSpec.Frames`, `CallSpec.Frames.of_const`, `CallSpec.Frames.empty`, `CallSpec.Frames.union`, `CallSpec.Frames.family`, `CallSpec.Frames.sep_spec`, `CallSpec.pwp_close_frame`, `CallSpec.pwp_link` | `Extensions/ProgramLogic/WeakestPre/Link.lean` |
 | claims, triples with a precondition and a postcondition; licence, the weakest precondition relative to a knowledge, validity; the plain weakest precondition | `Claims`, `Claims.runOne`, `Claims.licence`, `Claims.relative`, `Claims.valid`, `Claims.gwp_run`, `Claims.valid_of_wpPre`, `Claims.valid_of_pure_step`, `Claims.plain` | `ProgramLogic/Knowledge/Claims.lean` |
 | why the guard | `Claims.pwp_of_claim` | |
 | a consistent knowledge implements its licence; the licence law; closing | `Claims.family_runOne_step`, `Claims.Consistent.licence_step`, `Claims.Consistent.wpStep_relative`, `Claims.Consistent.pwp_close`, `Claims.Consistent.plain` | |
@@ -1146,8 +1146,8 @@ blank file cell means the file of the row above.
 | §2.3, claims at a rank, whose decoder fits below it and whose postconditions fit at it, fit there; a measured validity fits where the validity it measures does | `Claims.AtRank`, `Claims.AtRank.fits_valid`, `Claims.AtRank.fits_generated`, `Claims.AtRank.fits_known`, `fits_pureImp`, `Claims.AtRank.fits_tknown` | `ProgramLogic/Knowledge/AtRank.lean` |
 | §2.5, the plain weakest precondition (`Claims.plain`, above) is valid, it gives a known claim when it holds at every generated knowledge or under a bound and at a decoder that those at every generated knowledge extend, and it is the known claim in special cases (a known claim gives it: `Claims.known_plain`, above) | `Claims.valid_of_plain`, `Claims.known_of_plain`, `Claims.known_of_fupdLe`, `Claims.plain_known_of_fupdLe` | `ProgramLogic/Knowledge/Positions.lean` |
 | §2.6, the rules of a claim in a negative and in a mixed position | `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim` | |
-| §2.6, replacement: a polarity, replacement along it, a predicate that moves along it, one rule per connective | `Polarity`, `Polarity.flip`, `Polarity.replaces`, `Moves`, `Moves.const`, `Moves.claim`, `Moves.sep`, `Moves.wand`, `Moves.forall`, `Moves.comp`, `Moves.elim` | `Model/Knowledge/Polarity.lean` |
-| §2.6, withdraw and deposit, with bridges, also under a persistent context; with no bridge; from what is known to every generated knowledge | `Claims.withdraw`, `Claims.deposit`, `Claims.withdraw_persistent`, `Claims.deposit_persistent`, `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Claims.positive`, `Claims.negative`, `Claims.Generated.positive`, `Claims.Generated.negative` | `ProgramLogic/Knowledge/Replacement.lean` |
+| §2.6, replacement: a polarity, replacement along it, a predicate that moves along it, one rule per connective | `Polarity`, `Polarity.flip`, `Polarity.replaces`, `Moves`, `Moves.const`, `Moves.claim`, `Moves.sep`, `Moves.wand`, `Moves.forall`, `Moves.comp`, `Moves.elim` | `Extensions/Model/Knowledge/Polarity.lean` |
+| §2.6, withdraw and deposit, with bridges, also under a persistent context; with no bridge; from what is known to every generated knowledge | `Claims.withdraw`, `Claims.deposit`, `Claims.withdraw_persistent`, `Claims.deposit_persistent`, `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Claims.positive`, `Claims.negative`, `Claims.Generated.positive`, `Claims.Generated.negative` | `Extensions/ProgramLogic/Knowledge/Replacement.lean` |
 
 **The tests, the limits and the case studies.** The tests (`Tests/`) of the statements above on
 their smallest instance, the limits (`Limits/`) that this note cites, and the case studies

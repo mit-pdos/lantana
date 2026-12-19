@@ -166,9 +166,9 @@ Iris-Lean closes a proof by `heap_adequacy` at its bundle of functors (`sortAndC
 | `inG Σ A`, `subG` | `[Component A S.Base]`, `[GhostIn F S.GF]` | §3 |
 | `Σ` built from a list | `heapSig (ExtRes := A × B)`, no slots | `HeapLang/Sig/Standard.lean` |
 | `inv N P` | `inv N P`, the body a code | `HeapLang/Sig/Invariants.lean` |
-| `iinv` to `▷ P` | `iinv` to what the code means | `Model/Inv/ProofMode.lean` |
+| `iinv` to `▷ P` | `iinv` to what the code means | `ProofMode/Invariants.lean` |
 | `▷`, `Timeless` | none; a rank, by instance search | `Model/Tower/HasRank.lean` |
-| `iloeb` for a loop | `wp_cofix` | `ProgramLogic/WeakestPre/Cofix.lean` |
+| `iloeb` for a loop | `wp_cofix` | `ProofMode/Cofix.lean` |
 | Löb for a stored program | a claim, `known(…)` | `HeapLang/Sig/Claims.lean` |
 | guarded recursive predicate | a node of the syntax | `Examples/RecursiveMailbox.lean` |
 | saved propositions | `S.savedProp` | `HeapLang/Sig/Invariants.lean` |
@@ -178,7 +178,7 @@ Iris-Lean closes a proof by `heap_adequacy` at its bundle of functors (`sortAndC
 | step-indexed logical relations | not here | §12 |
 | `WP`, masks, `\|={E}=>` | the same, at a knowledge `G` | `HeapLang/Sig/Notation.lean` |
 | Texan triples | the same, at every knowledge | `HeapLang/Sig/Triple.lean` |
-| namespaces, `↑N`, `solve_ndisj` | the same | `Model/Inv/Namespaces.lean` |
+| namespaces, `↑N`, `solve_ndisj` | the same | `ProofMode/Namespaces.lean` |
 | `wp_*` tactics | the same names | `HeapLang/Tactics.lean` (§11) |
 | adequacy | `Sig.wp_adequacy`, `Sig.triple_adequacy` | `HeapLang/Sig/Adequacy.lean` |
 | total adequacy | `Sig.total_triple_adequacy`, `Sig.twp_total` | `HeapLang/Sig/Triple.lean` |
@@ -251,7 +251,7 @@ A program that needs nothing of its own is closed at `heapSig` (`sortAndCheck_ad
 
 What an invariant, a saved proposition or a claim stores is a code, `S.Code`: a syntax of
 propositions, of which each code means one proposition at each knowledge. A code is written as
-the proposition it means, `code(P)` (`Model/Formula/Notation.lean`), and `inv N P` reads `P` as a
+the proposition it means, `code(P)` (`ProofMode/CodeNotation.lean`), and `inv N P` reads `P` as a
 code. Inside `code(…)`:
 
 | Written | Is |
@@ -287,7 +287,7 @@ A code means a proposition: `Code.Means p P` (`Model/Formula/Meaning.lean`), wri
 `[p.Means P]`, says that `p` means `P G` at each knowledge `G`. It is found by instance search
 from the form of `p`, and an abbreviation of a code is unfolded for it, which is why `lockInv` is
 an `abbrev`. The rules take `[p.Means P]` and give or ask `P G`: `iinv` on `inv N p` gives `P G`
-(`Model/Formula/ProofMode.lean`). A variable that the code binds is named in the pattern
+(`ProofMode/Codes.lean`). A variable that the code binds is named in the pattern
 (`iinv H with ⟨%f, Hl, #Hf⟩`): instance search does not keep the name the code gives it.
 
 Ranks, what a user must know. A native code `↑P` needs a rank of `P` in `S.bound`, the class
@@ -332,7 +332,7 @@ E \ ↑N {{ … }}`, against no call (`HeapLang/Sig/Notation.lean`), whose postc
 back. With a name after the pattern (`iinv H with pat Hclose`) the closing update is that hypothesis
 instead, as in Iris-Lean. The heap rules and tactics apply there; a triple does not, since a call
 does not run across the change of mask. The premise `↑N ⊆ E` of each rule is a default argument
-closed by `solve_ndisj` (`Model/Inv/Namespaces.lean`), as Iris's; namespaces are Iris-Lean's
+closed by `solve_ndisj` (`ProofMode/Namespaces.lean`), as Iris's; namespaces are Iris-Lean's
 (`nroot.@"spinlock"`).
 
 ### Invariants in invariants, programs in invariants
@@ -428,7 +428,7 @@ as `countdown_spec` (`Tests/Interface/Total.lean`) by induction on `n`, and is c
 ## 7. Recursion and stored programs
 
 A loop is proved by `wp_cofix as IH`, the coinduction of the weakest precondition
-(`ProgramLogic/WeakestPre/Cofix.lean`, by `gwp_cofix`), where Iris-Lean has `iloeb`. The hypothesis
+(`ProofMode/Cofix.lean`, by `gwp_cofix`), where Iris-Lean has `iloeb`. The hypothesis
 `IH` is the goal, usable after a step of the program, as Löb's `▷` goal is; `generalizing` names
 what the goal is generalized over. In `HeapLang/Lib/Quicksort.lean` (`append_spec`):
 
@@ -668,7 +668,7 @@ triple at every knowledge, or at every generated knowledge, is a case of the pre
 | | `wp_alloc` at a count `#n` proves `0 < n` by `omega`, or leaves it last |
 | | `wp_value` is Iris-Lean's `wp_value_head` |
 | | no step takes a `▷` |
-| Only here | `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`), `wp_start` (§6), |
+| Only here | `wp_cofix` (`ProofMode/Cofix.lean`), `wp_start` (§6), |
 | | `wp_fork`, `pure_step`, `solve_ndisj` |
 | Not here | `iloeb`, `inext`, `wp_apply_post`, `wp_apply_raw`, `wp_smart_apply_raw` |
 
@@ -708,7 +708,7 @@ coinduction. `S.gwpAt G r g E e Φ` is it at the signature's bound, the decoder 
 calls at `G`. Its tests are in `Tests/ProgramLogic/`.
 
 A program verified against a call specification is closed by linking: `CallSpec.pwp_close` and
-`CallSpec.pwp_link` (`ProgramLogic/WeakestPre/Link.lean`) hide a library behind its
+`CallSpec.pwp_link` (`Extensions/ProgramLogic/WeakestPre/Link.lean`) hide a library behind its
 specification. `Tests/Interface/Linking.lean` does it at a signature (`client_closed`). The model
 below, the tower of ranks and the knowledge, is tested in `Tests/Model/`; the theory is in
 `docs/two-foundations.md` and `docs/consistent-knowledge.md`.

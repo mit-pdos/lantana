@@ -7,13 +7,13 @@ public import NoStepIndex.Model.Order.GPaco
 public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
-public import NoStepIndex.Model.Knowledge.Polarity
+public import NoStepIndex.Extensions.Model.Knowledge.Polarity
 -- Stratification: the tower, ghost state, invariants, the ordinals, the weakest preconditions
 public import NoStepIndex.Model.Tower.Rank
 public import NoStepIndex.Model.Tower.World
 public import NoStepIndex.Model.Tower.Fits
 public import NoStepIndex.Model.Tower.HasRank
-public import NoStepIndex.Model.Tower.Floor
+public import NoStepIndex.Extensions.Model.Tower.Floor
 public import NoStepIndex.Model.Tower.FitsFix
 public import NoStepIndex.Model.Ghost.In
 public import NoStepIndex.Model.Ghost.Base
@@ -21,7 +21,7 @@ public import NoStepIndex.Model.Ghost.Named
 public import NoStepIndex.Model.Ghost.Labels
 public import NoStepIndex.Model.Ghost.Saved
 public import NoStepIndex.Model.Inv.Bound
-public import NoStepIndex.Model.Inv.Namespaces
+public import NoStepIndex.ProofMode.Namespaces
 public import NoStepIndex.Model.Inv.Cells
 public import NoStepIndex.Model.Inv.WSat
 public import NoStepIndex.Model.Inv.FUpd
@@ -31,34 +31,34 @@ public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.Limits
 public import NoStepIndex.Model.Inv.Ordinals
-public import NoStepIndex.Model.Inv.ProofMode
+public import NoStepIndex.ProofMode.Invariants
 public import NoStepIndex.IProp
 public import NoStepIndex.ProgramLogic.WeakestPre.Core
 public import NoStepIndex.ProgramLogic.WeakestPre.CallSpec
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
-public import NoStepIndex.ProgramLogic.WeakestPre.Cofix
+public import NoStepIndex.ProofMode.Cofix
 public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 public import NoStepIndex.ProgramLogic.WeakestPre.Call
-public import NoStepIndex.ProgramLogic.WeakestPre.Link
+public import NoStepIndex.Extensions.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.Fits
 -- Consistent knowledge
 public import NoStepIndex.Model.Knowledge.Knowledge
-public import NoStepIndex.Model.Knowledge.Robust
-public import NoStepIndex.Model.Knowledge.Strata
+public import NoStepIndex.Extensions.Model.Knowledge.Robust
+public import NoStepIndex.Extensions.Model.Knowledge.Strata
 public import NoStepIndex.Model.Knowledge.Cut
 public import NoStepIndex.Model.Knowledge.BIKnowledge
-public import NoStepIndex.Model.Knowledge.Monotone
+public import NoStepIndex.Extensions.Model.Knowledge.Monotone
 public import NoStepIndex.Model.Knowledge.Measure
 -- The combination: what is known in the tower, the claims about programs
 public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.ProgramLogic.Knowledge.Claims
 public import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
-public import NoStepIndex.ProgramLogic.Knowledge.Replacement
+public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 -- The formula layer, with no language
 public import NoStepIndex.Model.Formula.Syntax
@@ -70,18 +70,18 @@ public import NoStepIndex.Model.Formula.Connectives
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Meaning
-public import NoStepIndex.Model.Formula.Notation
-public import NoStepIndex.Model.Formula.ProofMode
-public import NoStepIndex.Model.Formula.Replacement
-public import NoStepIndex.Model.Formula.Above
+public import NoStepIndex.ProofMode.CodeNotation
+public import NoStepIndex.ProofMode.Codes
+public import NoStepIndex.Extensions.Model.Formula.Replacement
+public import NoStepIndex.Extensions.Model.Formula.Above
 public import NoStepIndex.Model.Formula.Updates
 -- The weakest preconditions of a level, the calls and the total calls
 public import NoStepIndex.ProgramLogic.Formula.WeakestPre
 public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone
-public import NoStepIndex.ProgramLogic.Formula.Replacement
-public import NoStepIndex.ProgramLogic.Formula.Import
+public import NoStepIndex.Extensions.ProgramLogic.Formula.Replacement
+public import NoStepIndex.Extensions.ProgramLogic.Formula.Import
 -- The libraries on the theory: the heap, Iris's ghost state in the base
 public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Lib.Token

@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.WeakestPre.Step
-public import NoStepIndex.Model.Inv.ProofMode
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # The weakest precondition
 

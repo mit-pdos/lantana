@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.Formula.Calls
-public import NoStepIndex.Model.Formula.Replacement
+public import NoStepIndex.Extensions.Model.Formula.Replacement
 
 /-! # Replacement at the calls
 

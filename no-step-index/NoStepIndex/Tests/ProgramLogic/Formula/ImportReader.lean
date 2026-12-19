@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.Tests.ProgramLogic.Formula.World
 public import NoStepIndex.Tests.ProgramLogic.Formula.PrivateReader
-public import NoStepIndex.ProgramLogic.Formula.Import
+public import NoStepIndex.Extensions.ProgramLogic.Formula.Import
 
 /-! # Importing a library with a private invariant into the level above
 

@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Model.Knowledge.Robust
+public import NoStepIndex.Extensions.Model.Knowledge.Robust
 
 /-! # Knowledge along a well-founded order
 

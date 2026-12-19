@@ -201,7 +201,7 @@ as Iris-Lean's is on `IProp GF`: plain definitions in the logic `IProp I B GF`, 
 *mask* is a set of names, those whose invariants may be opened, and the *full mask* is `⊤`, the set
 of all names (`NSet.univ`); a *namespace* is a set of names in which an invariant is allocated at a
 name it does not choose. An Iris-Lean namespace `N` is the set `↑N`, and the tactic `solve_ndisj`
-closes the side conditions on masks and namespaces (`Model/Inv/Namespaces.lean`). A *cell*
+closes the side conditions on masks and namespaces (`ProofMode/Namespaces.lean`). A *cell*
 (`IName I`, a rank and a name) is where an invariant is registered: the cell `(r, i)` holds a label
 of rank `r`, and its name is `i`. The tag of a cell (`tagAt r i x`) and its disabled token (`ownD`)
 are kept at the rank of the cell, the unregistered cells (`pend`) at every rank, and the enabled
@@ -308,13 +308,12 @@ rank `r` saves a proposition about the ghost name that saves it
 native label holds it (`Tests.Model.Foundations.Storage.not_fits_selfInterp`).
 
 **The floor.** `floor r P` is the greatest proposition below `P` that fits at `r`
-(`Model/Tower/Floor.lean`: `fits_floor`, `floor_elim`, `floor_intro`), the identity on what fits
-at `r` (`floor_of_fits`, `fits_iff_floor_eq`). It is a notion of the model, not an operation of
-proofs: it characterises fitting and states limits sharply
-(`Limits.Model.FloorHandle.floor_invAt`: the floor at `r` of the handle of an invariant at a
-label of rank `r` is `False`). No decoder
-needs it: a decoder is asked to fit only below the rank in question (`DecBelow`), which one that
-reads a knowledge does at the knowledges that fit.
+(`Extensions/Model/Tower/Floor.lean`: `fits_floor`, `floor_elim`, `floor_intro`), the identity on
+what fits at `r` (`floor_of_fits`, `fits_iff_floor_eq`). It is a notion of the model, not an
+operation of proofs: it characterises fitting and states limits sharply
+(`Limits.Model.FloorHandle.floor_invAt`: the floor at `r` of the handle of an invariant at a label
+of rank `r` is `False`). No decoder needs it: a decoder is asked to fit only below the rank in
+question (`DecBelow`), which one that reads a knowledge does at the knowledges that fit.
 
 ### Rank inference
 
@@ -418,23 +417,23 @@ paradoxical one is dropped, and no equation was solved.
 
 **A cut generalizes it.** `knownAt u V` is what is known at a knowledge `u`, the *cut*
 (`Model/Knowledge/Cut.lean`): knowledge is read below `u`, and only what is below `u` is valid.
-`known V` is what is known at the cut `⊤` (`Lattice.knownAt_top`). The consistent
-knowledges are exactly the knowledges at the cuts (`Lattice.consistent_iff_exists_knownAt`). The
-classical solutions are cases of it: for a monotone `V` what is known is the greatest fixed point
-(`Lattice.known_generated_eq_gfp`) and the least fixed point is the knowledge at the cut at
-itself (`Lattice.knownAt_lfp`). The monotone case is a small library
-(`Model/Knowledge/Monotone.lean`), and nothing else needs it. What is known, its rules in a logic
-and the claims about programs below are at the cut `⊤`.
+`known V` is what is known at the cut `⊤` (`Lattice.knownAt_top`). The consistent knowledges are
+exactly the knowledges at the cuts (`Lattice.consistent_iff_exists_knownAt`). The classical
+solutions are cases of it: for a monotone `V` what is known is the greatest fixed point
+(`Lattice.known_generated_eq_gfp`) and the least fixed point is the knowledge at the cut at itself
+(`Lattice.knownAt_lfp`). The monotone case is a small library
+(`Extensions/Model/Knowledge/Monotone.lean`), and nothing else needs it. What is known, its rules in
+a logic and the claims about programs below are at the cut `⊤`.
 
 **Why this knowledge and not another.** Consistency alone does not select a knowledge: two
 consistent knowledges may have no consistent upper bound, so there is no greatest one to take
-(`Lattice.exists_consistent_no_upper_bound`). `Model/Knowledge/Robust.lean` characterizes the
-choice made here: `known V` is the greatest knowledge that stays valid at every generated
-knowledge above it, and quantifying over any other class that is closed under `V` and meets
-knows no more (`Lattice.knownAmong_generated`, `Lattice.knownAmong_le_known`). This justifies
-the definition. It also gives meanings in strata along a well-founded order, each stratum reading
-the strata below exactly and itself robustly (`Lattice.knownStrat`, `Model/Knowledge/Strata.lean`;
-the test is `Tests.Model.Knowledge.Strata.upper_zero`).
+(`Lattice.exists_consistent_no_upper_bound`). `Extensions/Model/Knowledge/Robust.lean` characterizes
+the choice made here: `known V` is the greatest knowledge that stays valid at every generated
+knowledge above it, and quantifying over any other class that is closed under `V` and meets knows no
+more (`Lattice.knownAmong_generated`, `Lattice.knownAmong_le_known`). This justifies the definition.
+It also gives meanings in strata along a well-founded order, each stratum reading the strata below
+exactly and itself robustly (`Lattice.knownStrat`, `Extensions/Model/Knowledge/Strata.lean`; the
+test is `Tests.Model.Knowledge.Strata.upper_zero`).
 
 ### The guard: how a known claim becomes a weakest precondition
 
@@ -541,9 +540,9 @@ the tokens (`Tests.ProgramLogic.Knowledge.Mutual.even_spec`); at the interface, 
 takes the triple of its callback in its precondition, which the claims of the knowledge give
 (`Examples.Reentrant.count_spec`, `Sig.known_wp`).
 
-**Linking with a hidden library** (`ProgramLogic/WeakestPre/Link.lean`). A client verified under a
-bound `β` against `J' ∪ J` need not see the library that implements `J'`: neither its persistent
-handles `R` nor its invariants, whose namespaces are in a set of names `T`.
+**Linking with a hidden library** (`Extensions/ProgramLogic/WeakestPre/Link.lean`). A client
+verified under a bound `β` against `J' ∪ J` need not see the library that implements `J'`: neither
+its persistent handles `R` nor its invariants, whose namespaces are in a set of names `T`.
 
 > `R ∗ pwp β d (J' ∪ J) ⊥ E e Φ ⊢ pwp β d J ⊥ (E ∪ T) e Φ`, when each call of `J'` at a mask
 > that contains `T`, with `R`, takes one step against `J` into the weakest precondition that
@@ -1248,7 +1247,7 @@ Which path a user takes depends on what the stored body needs.
 | Need | Path |
 |---|---|
 | a body that fits at the rank that stores it | the native code `↑P` (`Code.ofProp`), whose rank instance search finds; below the interface, `invP`, `savedProp_alloc_native`, or `Code.native` in a code |
-| a body that mentions known claims, or needs a formula | a code written as the proposition it means, `code(…)` (`Model/Formula/Notation.lean`), with the handle `inv N p` and the asks `known(…)` in it; below the notation, `Code` and its constructors, `Code.handle`, `Code.inv` |
+| a body that mentions known claims, or needs a formula | a code written as the proposition it means, `code(…)` (`ProofMode/CodeNotation.lean`), with the handle `inv N p` and the asks `known(…)` in it; below the notation, `Code` and its constructors, `Code.handle`, `Code.inv` |
 | an operation the language lacks | a fragment of nodes with its algebra, a part of the nodes of the signature (`Sig.extNodes`; usage guide §9) |
 | a kind of claim the libraries lack | a library of claims, a part of the asks of the signature (`Sig.extAsks`; above) |
 | ghost state of its own | a `UCMRA` in the base (`Sig.ExtRes`), or a ghost constructor whose elements hold propositions (`Sig.ExtGF`, `GhostIn`; usage guide §9); below the interface, a family of labels of its own, with `invAt` and `Storable` |
@@ -1318,7 +1317,7 @@ What a library owes for each kind of extension:
 | a kind of claim of its own | a fragment of asks, its validity, its local claim of codes and `Code.ofClaim` (`Tests.Model.Formula.TruthLibrary.truthCode`) | that the validity preserves fitting; its introduction and elimination rules (above) |
 
 *What is not automated.* A contract is written as the proposition it means, `code(…)`, whose
-connectives and binders are those of codes (`Model/Formula/Notation.lean`); a proposition with a
+connectives and binders are those of codes (`ProofMode/CodeNotation.lean`); a proposition with a
 connective that a code has not, such as `∧` or `▷`, is a native leaf when it has a rank, and is
 refused when a code is in it. A native leaf needs a rank in the bound of the level, which instance
 search finds (`HasRank`, `RankIn`). That the meaning of a code moves along a polarity is proved by
@@ -1389,33 +1388,33 @@ wand between known claims and as a wand between plain weakest preconditions
 *Replacement* extends these rules from one claim to a whole *predicate of the knowledge*: a
 proposition `P G` that mentions claims at the knowledge `G`, such as the meaning of a code. It is a
 property of `P` alone and needs no syntax, no rank and no program, so it uses neither foundation
-(`Model/Knowledge/Polarity.lean`), and its rules at a family of claims are in the knowledge layer of
-the program logic (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax, too:
-the syntax is open, and a traversal of the formulas would not know the operations that a library
-adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a negative one;
-a claim in a mixed position is in both. `G'` *replaces* `G` along a polarity
-(`Polarity.replaces s G G'`, a proposition) when `G c` gives `G' c` at the positive claims and
-`G' c` gives `G c` at the negative ones, and `P` *moves along* the polarity (`Moves s P`) when `P G`
-gives `P G'` under `□ Polarity.replaces s G G'`, as Iris-Lean's monotone predicates (`BIMonoPred`)
-take their premise. The modality lets the rules of `∗` and `-∗` use the replacement twice and those
-of `□` and `→` under a modality, and it is affine in every BI, so the rules need no affinity; a
-replacement may rest on the persistent hypotheses of a proof. There is one rule per connective, and
-the left of a wand moves along the flipped polarity (`Moves.sep`, `Moves.wand`, …).
+(`Extensions/Model/Knowledge/Polarity.lean`), and its rules at a family of claims are in the
+knowledge layer of the program logic (`Extensions/ProgramLogic/Knowledge/Replacement.lean`). It has
+to be outside the syntax, too: the syntax is open, and a traversal of the formulas would not know
+the operations that a library adds. A *polarity* (`Polarity`) gives the claims in a positive
+position and those in a negative one; a claim in a mixed position is in both. `G'` *replaces* `G`
+along a polarity (`Polarity.replaces s G G'`, a proposition) when `G c` gives `G' c` at the positive
+claims and `G' c` gives `G c` at the negative ones, and `P` *moves along* the polarity (`Moves s P`)
+when `P G` gives `P G'` under `□ Polarity.replaces s G G'`, as Iris-Lean's monotone predicates
+(`BIMonoPred`) take their premise. The modality lets the rules of `∗` and `-∗` use the replacement
+twice and those of `□` and `→` under a modality, and it is affine in every BI, so the rules need no
+affinity; a replacement may rest on the persistent hypotheses of a proof. There is one rule per
+connective, and the left of a wand moves along the flipped polarity (`Moves.sep`, `Moves.wand`, …).
 
-At a theory a polarity is one of the claims of all its libraries. A library replaces its own
-claims and leaves the others: `replaceLocal G H` is `G` with the claims of one fragment replaced
-by a family `H` on its local claims, and a predicate that moves goes from `G` to it given bridges
-at the local claims of the sign that needs one (`Moves.to_replaceLocal`,
-`Moves.of_replaceLocal`, `Model/Formula/Replacement.lean`). A polarity of the local claims is a
-polarity of the claims through the injection (`Polarity.inject`, `Polarity.inject_pos`,
-`Polarity.inject_neg`). The calls replace their claims by their plain weakest preconditions at
-what is known (`ProgramLogic/Formula/Replacement.lean`): `T.plainKnown` is `T.plain a` at the
-claim of a local call claim `a` (`Theory.plainKnown_inject`) and `T.known c` at the claims of the
-other libraries (`Theory.plainKnown_of_ne`). A known call runs, so `T.known c` entails
-`T.plainKnown c` at every claim (`Theory.known_le_plainKnown`). The converse at a call claim,
-`T.plain a ⊢ T.known ↑a`, is a *bridge*. It holds in special cases and fails in general (the
-limits below), so at each sign one direction is free and the other needs a bridge. To *withdraw*
-is to replace what is known by `T.plainKnown`, and to *deposit* is the converse:
+At a theory a polarity is one of the claims of all its libraries. A library replaces its own claims
+and leaves the others: `replaceLocal G H` is `G` with the claims of one fragment replaced by a
+family `H` on its local claims, and a predicate that moves goes from `G` to it given bridges at the
+local claims of the sign that needs one (`Moves.to_replaceLocal`, `Moves.of_replaceLocal`,
+`Extensions/Model/Formula/Replacement.lean`). A polarity of the local claims is a polarity of the
+claims through the injection (`Polarity.inject`, `Polarity.inject_pos`, `Polarity.inject_neg`). The
+calls replace their claims by their plain weakest preconditions at what is known
+(`Extensions/ProgramLogic/Formula/Replacement.lean`): `T.plainKnown` is `T.plain a` at the claim of
+a local call claim `a` (`Theory.plainKnown_inject`) and `T.known c` at the claims of the other
+libraries (`Theory.plainKnown_of_ne`). A known call runs, so `T.known c` entails `T.plainKnown c` at
+every claim (`Theory.known_le_plainKnown`). The converse at a call claim, `T.plain a ⊢ T.known ↑a`,
+is a *bridge*. It holds in special cases and fails in general (the limits below), so at each sign
+one direction is free and the other needs a bridge. To *withdraw* is to replace what is known by
+`T.plainKnown`, and to *deposit* is the converse:
 
 | Predicate | Withdraw | Deposit |
 |---|---|---|
@@ -1474,26 +1473,25 @@ claim runs. A claim returned by a claim is replaced by a second move, after the 
 
 ### The level above, and the calls alone
 
-**The level above** (`Model/Formula/Above.lean`). A level `L'` of a higher rank over the same
-signatures is above a level `L` at a knowledge `G₀` (`Level.Above L G₀ L'`) when its formulas of
-the ranks below `succ r` read as `L` reads them at `G₀`. A level has no theory, so
-that is all it asks: then `G₀` fits at `succ r` (`Level.Above.fitsAll`), and the bound and
-decoder of `L'`, at every knowledge, extend those of `L` at `G₀` (`Level.Above.fupdLe`).
-`Level.above L G₀ hG₀ algs` makes such a level from the algebras `algs` of the node signature at
-the higher rank, in one line, at every knowledge `G₀` that fits at `succ r` (`Level.above_above`).
-What is known in a theory that preserves fitting is such a knowledge (`Theory.fits_known`), and
-`Theory.above T algs` is the level above it (`Theory.above_above`). The level above reads the
-formulas of the ranks below `succ r` as `L` reads them at `G₀` and those of the other ranks by
-`defaultRest` (`Level.above_rest_of_lt`, `Level.above_rest_of_not_lt`): a formula of a rank below
-keeps its reading at the knowledge below
-(`Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below_call`), and at a rank between the
-two, which it does not copy, a native leaf reads as its lift and an ask as `False`
+**The level above** (`Extensions/Model/Formula/Above.lean`). A level `L'` of a higher rank over the
+same signatures is above a level `L` at a knowledge `G₀` (`Level.Above L G₀ L'`) when its formulas
+of the ranks below `succ r` read as `L` reads them at `G₀`. A level has no theory, so that is all it
+asks: then `G₀` fits at `succ r` (`Level.Above.fitsAll`), and the bound and decoder of `L'`, at
+every knowledge, extend those of `L` at `G₀` (`Level.Above.fupdLe`). `Level.above L G₀ hG₀ algs`
+makes such a level from the algebras `algs` of the node signature at the higher rank, in one line,
+at every knowledge `G₀` that fits at `succ r` (`Level.above_above`). What is known in a theory that
+preserves fitting is such a knowledge (`Theory.fits_known`), and `Theory.above T algs` is the level
+above it (`Theory.above_above`). The level above reads the formulas of the ranks below `succ r` as
+`L` reads them at `G₀` and those of the other ranks by `defaultRest` (`Level.above_rest_of_lt`,
+`Level.above_rest_of_not_lt`): a formula of a rank below keeps its reading at the knowledge below
+(`Tests.ProgramLogic.Formula.NativeLeaves.above_interp_below_call`), and at a rank between the two,
+which it does not copy, a native leaf reads as its lift and an ask as `False`
 (`Tests.ProgramLogic.Formula.NativeLeaves.above_interp_call`).
 
 A mask is a set of names at every rank, and a name guards its invariants at every rank, so a
 claim keeps its mask when it is imported to a level above.
 
-**Importing the calls** (`ProgramLogic/Formula/Import.lean`). A local call claim below is
+**Importing the calls** (`Extensions/ProgramLogic/Formula/Import.lean`). A local call claim below is
 promoted to a call claim above with the same mask and expression, whose postcondition at each
 value is the native leaf of its reading at `G₀` (`Level.promoteCall`), so it reads above as it
 reads below (`Level.Above.eval_callPost_promoteCall`). At every theory above with the calls
@@ -1609,18 +1607,23 @@ libraries of the interface do not go through the view: a specification is stated
 
 ## 6. What to expect from the package
 
-**Size.** About 37,000 lines of Lean 4, of which the core has about 23,000, with no `sorry` and
-no axiom beyond `propext`, `Classical.choice` and `Quot.sound`; the review guide gives the length
-of every file and directory. One command, `scripts/check-all.sh` in `no-step-index/`, builds the
-package under the linters of Iris-Lean and checks this for every declaration of the package; it
-also checks the layering, the declarations cited in the documents and the lengths that the
-review guide gives. The README lists the main theorems for the reader.
+**Size.** About 37,100 lines of Lean 4, with no `sorry` and no axiom beyond `propext`,
+`Classical.choice` and `Quot.sound`. The theory is `Model/`, `ProgramLogic/` and `IProp.lean`, about
+11,400 lines: this is the critical path, what a reviewer of the theory reads, and
+`docs/no-step-index-review-guide.md` gives its order, the length of every file, and what the rest of
+the package is. One command, `scripts/check-all.sh` in `no-step-index/`, builds the package under
+the linters of Iris-Lean and checks the absence of `sorry` and of axioms for every declaration; it
+also checks the layering, that the critical path imports nothing off it and holds nothing the
+interface does not rest on, the declarations cited in the documents and the lengths that the review
+guide gives. The README lists the main theorems for the reader.
 
 | Part | What it is |
 |---|---|
 | `Prelude/` | facts about Iris-Lean's types that Iris-Lean does not have, in its namespaces. |
 | `Model/` | the logic, the tower, ghost state and invariants, knowledge, and the formula language above the combination, with the stored updates. It has no notion of a program. |
 | `IProp.lean`, `ProgramLogic/` | the propositions `iProp B GF`, at the ordinals (`IProp.lean`); the weakest precondition against a call specification, its adequacy and the closing of a call specification (`WeakestPre/`); the guard, claims, their positions and replacement (`Knowledge/`); and the libraries of the call claims and of the total call claims of the formula language, with the import of a lower level (`Formula/`). General in the language. |
+| `ProofMode/` | how a statement of the theory is written and proved as Iris writes and proves it: namespaces as masks, the instances of `iinv`, the notation `code(…)`, coinduction as a tactic. No file of the theory imports it. |
+| `Extensions/` | results of the theory that no file of `Model/` or `ProgramLogic/` imports and no rule of the interface uses: the monotone case, robust knowledge and strata, polarities and replacement, the floor, the level above and its import, linking. Its directories are those of the theory they extend. |
 | `Lib/` | Iris-Lean's first-order ghost state in the base (tokens, ghost variables and maps, monotone numbers) and the heap (`Lib/Heap/`), on which no theorem of `Model/` or `ProgramLogic/` rests. |
 | `HeapLang/` | the instance at HeapLang: its state, arrays, laws, tactics and adequacy. |
 | `HeapLang/Sig/` | the interface: a signature `Sig` fixes once the ghost state, the nodes and the asks that a development adds and its rank, and the words a user writes are abbreviations at it. |
@@ -1641,9 +1644,12 @@ reaches `Model/Knowledge/Knowledge.lean`.
 | Foundation | Directories | Their modules |
 |---|---|---|
 | neither | `Model/Order/`, `Model/Logic/` | 5, which use neither |
-| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/Inv/` | 23, which use ranks alone |
-| knowledge | `Model/Knowledge/` | 7 use knowledge alone, and the polarities (`Polarity.lean`) neither |
-| both | `Model/Combined/`; the layer above it, `Model/Formula/` | 15, which use both |
+| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/Inv/` | 20, which use ranks alone |
+| knowledge | `Model/Knowledge/` | 4, which use knowledge alone |
+| both | `Model/Combined/`; the layer above it, `Model/Formula/` | 11, which use both |
+
+A directory of `Extensions/Model/` has the foundation of the directory it extends, and the same
+check.
 
 So the theory of knowledge (plain and guarded validity, generation, consistency, the cut) reaches
 no rank and no program, and the tower, its ghost state, invariants and masked updates reach no
@@ -1661,11 +1667,11 @@ update from that premise, so that it may read the ghost names allocated at the s
 at a signature, `Sig.wp_adequacy`). Ownership through a component (`Model/Logic/Own.lean`) is in
 the logic; the tower only says where each component fits.
 
-**What is important.** The files that the review guide marks ★ carry the design, about 10,000
-lines, a quarter of the package: the definitions and the main theorems of the model and of the
-program logic, the interface, one library, one case study of each kind, and the limits. In the
-order of the guide, with what to read in each first; its module docstring lists its main
-statements.
+**What to read.** The critical path is `Model/`, `ProgramLogic/` and `IProp.lean`. On it, the files
+that the review guide marks ★ carry the definitions and the main theorems; in the order of the
+guide, with what to read in each first (its module docstring names its main statements). The rows
+after them are off the path: the interface, one library, one case study of each kind and the limits
+show the theory in use.
 
 | File | Read |
 |---|---|
@@ -1709,28 +1715,33 @@ Each foundation alone in the model, and the two together, are the tests of
 `Tests/Model/Foundations/`; the callback of §3 on the tower (§4) is
 `Tests/ProgramLogic/Knowledge/Callback.lean`.
 
-**What is derived, to read on demand.** The rest of the core builds on these files.
+**What is derived.** The other files of the path are the rules and the lemmas between these, and
+the rest of the package builds on the path.
 
 - `Model/Order/GPaco.lean` beyond `Lattice.gpaco`: parameterized coinduction.
-- `Model/Knowledge/Robust.lean`, `Strata.lean`, `Monotone.lean`, `Measure.lean`: why this knowledge;
-  knowledge in strata along a well-founded order; the monotone case, where the least and the
-  greatest fixed points are two cuts; the measure, the closing that the model has.
-- `Model/Tower/HasRank.lean`, `Floor.lean`, `FitsFix.lean`: rank inference, the floor, which
-  characterises fitting, and the fixed points that stay at a rank.
+- `Model/Knowledge/Measure.lean`: the measure, the closing that the model has.
+- `Model/Tower/HasRank.lean`, `FitsFix.lean`: rank inference, and the fixed points that stay at a
+  rank.
 - `Model/Logic/Own.lean`: components, ownership through a component and under a name;
   `Model/Ghost/Base.lean`, `In.lean`, `Named.lean`: the components of the tower and where each
   fits.
 - `Model/Inv/` beyond the files above: the cells (`Cells.lean`), the ghost state of invariants
   and world satisfaction (`WSat.lean`), a larger bound and another decoder (`FUpdLe.lean`), the
-  model half of adequacy (`Soundness.lean`), what fits at no rank (`Limits.lean`), namespaces
-  (`Namespaces.lean`), the ordinals as ranks (`Ordinals.lean`) and the proof mode
-  (`ProofMode.lean`).
-- `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), coinduction
-  (`Cofix.lean`), simulation and monotonicity along an extension of the bound and the decoder
-  (`Simulation.lean`), linking with a hidden library (`Link.lean`), the total weakest
-  precondition with its adequacy (`TotalWeakestPre.lean`, `TotalAdequacy.lean`), and what of a
-  weakest precondition fits under a rank, with its rank (`Fits.lean`).
+  model half of adequacy (`Soundness.lean`), what fits at no rank (`Limits.lean`) and the
+  ordinals as ranks (`Ordinals.lean`).
+- `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), simulation
+  and monotonicity along an extension of the bound and the decoder (`Simulation.lean`), the total
+  weakest precondition with its adequacy (`TotalWeakestPre.lean`, `TotalAdequacy.lean`), and what
+  of a weakest precondition fits under a rank, with its rank (`Fits.lean`).
   `ProgramLogic/Knowledge/TotalClaims.lean`: claims of total correctness, closed by a measure.
+- Off the path, `ProofMode/`: namespaces (`Namespaces.lean`), the proof mode of invariants and of
+  the invariant of a code (`Invariants.lean`, `Codes.lean`), the notation `code(…)`
+  (`CodeNotation.lean`) and coinduction as a tactic (`Cofix.lean`).
+- Off the path, `Extensions/`: why this knowledge, knowledge in strata along a well-founded order
+  and the monotone case, where the least and the greatest fixed points are two cuts
+  (`Extensions/Model/Knowledge/Robust.lean`, `Strata.lean`, `Monotone.lean`); the floor, which
+  characterises fitting (`Extensions/Model/Tower/Floor.lean`); linking with a hidden library
+  (`Extensions/ProgramLogic/WeakestPre/Link.lean`); and those of the layer above, below.
 - `Lib/`: Iris-Lean's tokens, ghost variables, ghost maps and monotone natural numbers in the base
   (`Lib/Token.lean`, …), and the heap (`Lib/Heap/`).
 - `HeapLang/`: the heap laws, arrays, evaluation contexts by instance search, the tactics, and
@@ -1742,18 +1753,19 @@ Each foundation alone in the model, and the two together, are the tests of
 `Code.lean` and `ProgramLogic/Formula/Calls.lean`, the stored updates
 (`Model/Formula/Updates.lean`), the connectives and the type codes
 (`Model/Formula/Connectives.lean`, `Model/Formula/Binders.lean`), the fragment of the handles
-(`Model/Formula/Invariants.lean`), the notation `code(…)` (`Model/Formula/Notation.lean`), the
-level above (`Model/Formula/Above.lean`, `ProgramLogic/Formula/Import.lean`), one fragment alone
-and the calls as a family of claims (`Model/Formula/Single.lean`,
+(`Model/Formula/Invariants.lean`), the notation `code(…)` (`ProofMode/CodeNotation.lean`), the level
+above (`Extensions/Model/Formula/Above.lean`, `Extensions/ProgramLogic/Formula/Import.lean`), one
+fragment alone and the calls as a family of claims (`Model/Formula/Single.lean`,
 `ProgramLogic/Formula/CallsAlone.lean`), sums of signatures (`Model/Formula/Sum.lean`), the total
 calls (`ProgramLogic/Formula/TotalCalls.lean`), and replacement: the polarities
-(`Model/Knowledge/Polarity.lean`), their rules at a family of claims
-(`ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose rules are the position
-table of §5) and at the claims of one fragment (`Model/Formula/Replacement.lean`,
-`ProgramLogic/Formula/Replacement.lean`). Then the worlds of the tests,
-`Tests/Model/Formula/ThirdParty.lean` and `Tests/ProgramLogic/Formula/MixedWorld.lean` with
-`Integration.lean`; `Tests/ProgramLogic/Formula/NativeLeaves.lean` (the formulas as labels, and
-the readings of native leaves), `Client.lean`, `Link.lean` and `MixedLink.lean`.
+(`Extensions/Model/Knowledge/Polarity.lean`), their rules at a family of claims
+(`Extensions/ProgramLogic/Knowledge/Replacement.lean`, with `ProgramLogic/Knowledge/Positions.lean`,
+whose rules are the position table of §5) and at the claims of one fragment
+(`Extensions/Model/Formula/Replacement.lean`, `Extensions/ProgramLogic/Formula/Replacement.lean`).
+Then the worlds of the tests, `Tests/Model/Formula/ThirdParty.lean` and
+`Tests/ProgramLogic/Formula/MixedWorld.lean` with `Integration.lean`;
+`Tests/ProgramLogic/Formula/NativeLeaves.lean` (the formulas as labels, and the readings of native
+leaves), `Client.lean`, `Link.lean` and `MixedLink.lean`.
 
 **What the case studies, the tests and the limits are.** A case study (`Examples/`) is a program
 at the interface closed from every state, by the adequacy of a triple, of a weakest precondition

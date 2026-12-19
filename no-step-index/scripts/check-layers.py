@@ -2,30 +2,33 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the layering of the package NoStepIndex: the rules R1 to R8.
+# Check the layering of the package NoStepIndex: the rules R1 to R9.
 #
-# The package has nine parts: the additions to Iris-Lean (Prelude/), the model (Model/, up to the
-# formula layer of Model/Formula/ and its stored masked updates), the propositions of the program
-# logic (IProp.lean, a layer of one file: the tower's propositions at the ordinals), the program
-# logic (ProgramLogic/, at those propositions, up to the libraries of the calls and of the total
-# calls of ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or
-# ProgramLogic/ rests on (Lib/: first-order ghost state and the heap, at the same propositions),
-# the instance (HeapLang/, with the interface, HeapLang/Sig/, and its libraries), the case studies
-# at the interface (Examples/), the tests of the rules of the model (Tests/Model/), of the program
-# logic (Tests/ProgramLogic/), of the tactics of HeapLang (Tests/HeapLang/) and of the interface
-# (Tests/Interface/), and the witnesses of the limits of the model (Limits/Model/) and of the
-# program logic (Limits/ProgramLogic/).  The first six are the core; no module of the core imports
-# a module of the last three.  "Reaches" is through the import lines, transitively; the imports of
-# a module of a dependency are read from its source under ../.lake/packages, and a module whose
-# source is not found there (Lean core, Std, ...) is a leaf.
+# The critical path, the theory, is Model/ (up to the formula layer of Model/Formula/ and its
+# stored masked updates), IProp.lean (a layer of one file: the tower's propositions at the
+# ordinals) and ProgramLogic/ (at those propositions, up to the libraries of the calls and of the
+# total calls of ProgramLogic/Formula/).  Off the path: the additions to Iris-Lean (Prelude/), which
+# the path imports; the notation, the proof-mode instances and the tactics of the general layer
+# (ProofMode/); the results of the theory that the interface does not use (Extensions/, in the
+# directories of the path that they extend); the libraries on the theory that no theorem of
+# Model/ or ProgramLogic/ rests on (Lib/: first-order ghost state and the heap); the instance
+# (HeapLang/, with the interface, HeapLang/Sig/, and its libraries); the case studies at the
+# interface (Examples/); the tests of the rules of the model (Tests/Model/), of the program logic
+# (Tests/ProgramLogic/), of the tactics of HeapLang (Tests/HeapLang/) and of the interface
+# (Tests/Interface/); and the witnesses of the limits of the model (Limits/Model/) and of the
+# program logic (Limits/ProgramLogic/).  All but the last three are the core; no module of the
+# core imports a module of the last three.  "Reaches" is through the import lines, transitively;
+# the imports of a module of a dependency are read from its source under ../.lake/packages, and a
+# module whose source is not found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
 #   R1  No module of Model/, of IProp.lean or of Lib/ reaches a module of ProgramLogic/ or of
-#       HeapLang/, nor Iris.ProgramLogic* or Iris.HeapLang*, so that the tests of the model
-#       may use Lib/; no module of Model/, of IProp.lean or of ProgramLogic/ reaches a module of
-#       Lib/.  So IProp.lean, the propositions that ProgramLogic/, Lib/ and HeapLang/ are stated
-#       at, reaches no module of the package above the model.
+#       HeapLang/, nor Iris.ProgramLogic* or Iris.HeapLang*, so that the tests of the model may use
+#       Lib/; no module of Model/, of IProp.lean or of ProgramLogic/ reaches a module of Lib/.  R1
+#       and R2 hold of a directory of Extensions/ as of the directory it extends.  So IProp.lean,
+#       the propositions that ProgramLogic/, Lib/ and HeapLang/ are stated at, reaches no module of
+#       the package above the model.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
 #       of ProgramLogic/ reaches Iris.ProgramLogic.Language.
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
@@ -34,10 +37,11 @@
 #       Iris.HeapLang*; every module of Examples/ and of Tests/Interface/ reaches the interface,
 #       the signature of HeapLang/Sig/Basic.lean.  So a test or a limit of the model holds of the
 #       model alone, and a case study and a test of the interface are stated at a signature.
-#   R5  No declaration of Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of
-#       one of them, in the text of the files with comments removed), except in
-#       Model/Knowledge/Monotone.lean, the monotone case, and in le_env_of_monotone of
-#       Model/Knowledge/Robust.lean, where the monotone map is compared with the envelope.
+#   R5  No declaration of Model/Knowledge/ or of Extensions/Model/Knowledge/ has a hypothesis
+#       Monotone, Antitone or Mono (a binder of one of them, in the text of the files with
+#       comments removed), except in Extensions/Model/Knowledge/Monotone.lean, the monotone case,
+#       and in le_env_of_monotone of Extensions/Model/Knowledge/Robust.lean, where the monotone
+#       map is compared with the envelope.
 #   R6  The two foundations are separate in the model.  A module uses *stratification* if it
 #       reaches Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean
 #       (or is that module).  Every directory of Prelude/ and Model/ has a foundation: in a
@@ -53,10 +57,10 @@
 #       that; a module of that directory that is not listed is a violation, and so is a listed
 #       module that does not exist.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Prelude/, Model/,
-#       ProgramLogic/, Lib/, HeapLang/ and IProp.lean, and nothing else; NoStepIndex.lean
-#       imports NoStepIndex.Core and every module of Examples/, Tests/ and Limits/, and nothing
-#       else.  So `lake build` builds every module, and `lake build NoStepIndex.Core` the core
-#       alone.
+#       ProgramLogic/, ProofMode/, Extensions/, Lib/, HeapLang/ and IProp.lean, and nothing else;
+#       NoStepIndex.lean imports NoStepIndex.Core and every module of Examples/, Tests/ and
+#       Limits/, and nothing else.  So `lake build` builds every module, and `lake build
+#       NoStepIndex.Core` the core alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
 #       of one form: its first token is `module`, every import is `public import`, the imports
 #       are followed by the module docstring (`/-!`, after blank lines and line comments only),
@@ -64,6 +68,11 @@
 #       its last, `end`: `@[expose] public section`, or `@[expose] public noncomputable section`
 #       for a file whose definitions are noncomputable.  So every declaration is public, and
 #       every definition unfolds for an importer.  No line of a file is over 100 characters.
+#
+#   R9  The critical path holds nothing that the interface does not rest on: every module of
+#       Model/, of ProgramLogic/ and IProp.lean is reached by a module of HeapLang/Sig/.  With
+#       the table below, which lets a directory of the path import only directories of the path
+#       and Prelude/, the path is closed and has no file that only a test or an extension uses.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), or is a layer of one file at the root of NoStepIndex/ that the table names by its module
@@ -101,10 +110,20 @@ TABLE = {
     "ProgramLogic/Knowledge": (None, {"ProgramLogic/WeakestPre", "Model/Order",
                                       "Model/Knowledge", "Model/Combined"}),
     "ProgramLogic/Formula": (None, {"ProgramLogic/Knowledge", "Model/Formula"}),
+    "ProofMode": (None, {"Prelude", "Model/Inv", "Model/Formula", "ProgramLogic/WeakestPre"}),
+    "Extensions/Model/Knowledge": ("knowledge", {"Model/Knowledge"}),
+    "Extensions/Model/Tower": ("ranks", {"Model/Tower"}),
+    "Extensions/Model/Formula": ("combined", {"Model/Inv", "Model/Formula",
+                                              "Extensions/Model/Knowledge"}),
+    "Extensions/ProgramLogic/WeakestPre": (None, {"ProgramLogic/WeakestPre"}),
+    "Extensions/ProgramLogic/Knowledge": (None, {"ProgramLogic/Knowledge",
+                                                 "Extensions/Model/Knowledge"}),
+    "Extensions/ProgramLogic/Formula": (None, {"ProgramLogic/Formula",
+                                               "Extensions/Model/Formula"}),
     "Lib": (None, {"IProp", "Model/Ghost"}),
     "Lib/Heap": (None, {"IProp", "Model/Ghost"}),
-    "HeapLang": (None, {"Lib", "Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Formula",
-                        "Model/Ghost", "Model/Inv", "Model/Formula"}),
+    "HeapLang": (None, {"Lib", "Lib/Heap", "ProofMode", "ProgramLogic/WeakestPre",
+                        "ProgramLogic/Formula", "Model/Ghost", "Model/Formula"}),
     "Examples/TaskQueue": (None, None),
     "Examples": (None, None),
     "Tests/Model": (None, None),
@@ -122,6 +141,9 @@ OF_LANGUAGE = ("Tests/ProgramLogic", "Limits/ProgramLogic")
 OF_HEAPLANG = ("Tests/HeapLang",)
 OF_INTERFACE = ("Examples", "Examples/TaskQueue", "Tests/Interface")
 INTERFACE = "NoStepIndex.HeapLang.Sig.Basic"
+# R9: the critical path, and the directory of the interface.
+PATH = ("Model", "IProp", "ProgramLogic")
+SIG = "NoStepIndex.HeapLang.Sig"
 # R7: the two root files.
 CORE = "NoStepIndex.Core"
 PACKAGE = "NoStepIndex"
@@ -152,7 +174,7 @@ def directory(mod):
         return mod.split(".")[-1] if mod.split(".")[-1] in TABLE else None
     if parts[:1] == ["HeapLang"]:
         return "HeapLang"
-    d = "/".join(parts[:2])
+    d = "/".join(parts[:3] if parts[:1] == ["Extensions"] else parts[:2])
     return d if d in TABLE else None
 
 
@@ -374,7 +396,9 @@ for mod in package:
     if d is None:
         continue
     reach = closure(mod)
-    in_pkg = {m: directory(m) for m in reach if m in pkg}
+    d = d.removeprefix("Extensions/")
+    in_pkg = {m: (directory(m) or "").removeprefix("Extensions/") or None
+              for m in reach if m in pkg}
     lang = language(reach)
     heap = [m for m in lang if under(m, "Iris.HeapLang")]
     if d.split("/")[0] in ("Model", "IProp", "Lib"):
@@ -406,6 +430,16 @@ for mod in package:
     if d in OF_INTERFACE and INTERFACE not in reach:
         bad.append(f"R4: {mod} does not reach the interface ({INTERFACE})")
 
+
+# R9: the critical path holds nothing that the interface does not rest on.
+rests = set()
+for mod in package:
+    if under(mod, SIG):
+        rests |= closure(mod)
+path = [m for m in package if (directory(m) or "").split("/")[0] in PATH]
+for mod in path:
+    if mod not in rests:
+        bad.append(f"R9: {mod} is on the critical path, and no module of the interface reaches it")
 
 FOUNDATION = ("common", "ranks", "knowledge", "combined")
 
@@ -440,7 +474,8 @@ for mod in sorted(set(FOUNDATIONS) - pkg):
 for d, (want, _) in TABLE.items():
     if want in ("ranks", "knowledge") and not used.get(d, {}).get(want):
         bad.append(f"R6: {d}: a directory of {want} with no module that uses it")
-for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
+for f in sorted(list((ROOT / "Model" / "Knowledge").glob("*.lean"))
+                + list((ROOT / "Extensions" / "Model" / "Knowledge").glob("*.lean"))):
     if f.name == VARIANCE_EXEMPT:
         continue
     text = strip_comments(f.read_text(encoding="utf-8"))
@@ -468,6 +503,7 @@ print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core,
       f"{PACKAGE} imports {CORE} and the {len(examples)} modules of the examples, the tests and "
       f"the limits")
 print(f"the form of a module (R8): checked in the {len(files)} files")
+print(f"the critical path (R9): {len(path)} modules, each reached by the interface")
 
 
 def counts(u):

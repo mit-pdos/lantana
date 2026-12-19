@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Tests.ProgramLogic.Formula.World
-public import NoStepIndex.Model.Formula.Above
+public import NoStepIndex.Extensions.Model.Formula.Above
 public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Native leaves: the formulas as labels, and their readings

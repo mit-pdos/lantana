@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Tests.ProgramLogic.Formula.World
-public import NoStepIndex.ProgramLogic.Formula.Replacement
+public import NoStepIndex.Extensions.ProgramLogic.Formula.Replacement
 
 /-! # A list of cells: a finite separating conjunction of codes
 

@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.HeapLang.Sig.Basic
-public import NoStepIndex.Model.Inv.Namespaces
+public import NoStepIndex.ProofMode.Namespaces
 
 /-! # The invariants, saved propositions and stored updates of a signature
 

@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.Model.Inv.Invariants
-public import NoStepIndex.Model.Inv.Namespaces
+public import NoStepIndex.ProofMode.Namespaces
 
 /-! # The proof mode of invariants
 

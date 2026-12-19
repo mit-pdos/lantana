@@ -1,7 +1,7 @@
 module
 
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
-public import NoStepIndex.Model.Knowledge.Polarity
+public import NoStepIndex.Extensions.Model.Knowledge.Polarity
 
 /-! # Replacement at a family of claims
 
