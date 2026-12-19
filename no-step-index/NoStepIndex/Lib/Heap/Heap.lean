@@ -27,9 +27,8 @@ open Ordinals (Ordinal)
 
 /-! ## The heap algebra in the base -/
 
-/-- The heap algebra of the locations `Loc` and the values `Val`, whose finite maps are of type
-`H`: Iris-Lean's view of a finite map of agreements, with fractions of its authority and of its
-locations. -/
+/-- The heap algebra: Iris-Lean's view of a finite map `H` from `Loc` to agreements on `Val`, with
+fractions of its authority and of its locations. -/
 abbrev HeapR (Loc Val : Type) (H : Type → Type) [LawfulFiniteMap H Loc] : Type :=
   HeapView Loc (Agree (DiscreteO Val)) H
 
