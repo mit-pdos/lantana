@@ -70,7 +70,6 @@ theorem through_known (x : Loc) (f a : Val) :
   wp_pures
   wp_load
   wp_pures
-  ihave Ht := Sig.known_le (G := G) (task f a) $$ Ht
   wp_apply Sig.known_wp $$ Ht with %v -
   itrivial
 

@@ -37,7 +37,7 @@ theorem wp_assert (E : NSet Name) (Φ : Val → S.iProp) (e : Exp) :
       WP hl(assert(&e)) @ G ; E {{ Φ }} := by
   iintro HΦ
   unfold Exp.assert
-  wp_apply gwp_wand $$ [$HΦ] with %v ⟨%rfl, HΦ⟩
+  wp_apply Sig.wp_wand $$ HΦ with %v ⟨%rfl, HΦ⟩
   wp_if
   iexact HΦ
 
@@ -48,7 +48,7 @@ theorem twp_assert (E : NSet Name) (Φ : Val → S.iProp) (e : Exp) :
       WP hl(assert(&e)) @ G ; E [{ Φ }] := by
   iintro HΦ
   unfold Exp.assert
-  wp_apply twp_wand $$ [$HΦ] with %v ⟨%rfl, HΦ⟩
+  wp_apply Sig.twp_wand $$ HΦ with %v ⟨%rfl, HΦ⟩
   wp_if
   iexact HΦ
 

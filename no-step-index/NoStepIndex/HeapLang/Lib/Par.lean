@@ -64,10 +64,7 @@ theorem par_spec (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [�
   unfold par
   wp_smart_apply spawn_spec parN Ψ₁ f₁ $$ Hf₁ with %l Hl
   wp_pures
-  wp_bind (&f₂ #())
-  iapply gwp_wand
-  iframe Hf₂
-  iintro %v₂ H₂
+  wp_apply Sig.wp_wand $$ Hf₂ with %v₂ H₂
   wp_smart_apply join_spec parN Ψ₁ l $$ Hl with %v₁ H₁
   wp_pures
   iapply HΦ

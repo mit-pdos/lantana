@@ -86,7 +86,6 @@ theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
   wp_start
   iintro %Φ - HΦ
   ihave Hc := step_known (S := S) n
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %v %hv
   iapply HΦ
   ipureintro

@@ -186,7 +186,7 @@ section Specs
 variable {S : Sig} [Component (GenMap RwSpinLockR) S.Base] {G : S.Know}
 
 /-- Making a lock takes what the whole of a fractional family means and gives the handle. -/
-theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)]
+theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)]
     [hP : ∀ G', Fractional fun q => P q G'] :
     {{ P 1 G }} hl(&newlock #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }} := by
   wp_start
@@ -211,7 +211,7 @@ theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ :
   isplitr
   · ipureintro
     intro G'
-    simpa only [fun q => (hΦ q).pred_eq] using hP G'
+    simpa only [Code.Means.pred_eq] using hP G'
   iexists l
   iframe Hinv
   ipureintro; rfl
@@ -219,7 +219,7 @@ theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ :
 /-- Trying once to take a fraction of the lock as a reader gives a token of a reader and what its
 fraction means if it succeeds. -/
 theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
-    {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)] :
+    {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
     {{ isRwLock γ lk Φ }} hl(&tryAcquireReader &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then ∃ q, readerLocked γ q ∗ P q G else True }} := by
   wp_start
@@ -243,7 +243,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       icases Hz with (⟨%hneg, -⟩ | ⟨-, %q, %g, Hauth, %hsize, %hfold, HΦ⟩)
       · omega
       have hP : Fractional fun q => P q G := by
-        simpa only [fun q => (hΦ q).pred_eq] using hfrac G
+        simpa only [Code.Means.pred_eq] using hfrac G
       have hsplit : P q G ⊢ P q.half G ∗ P q.half G := by
         have h := (hP.fractional q.half q.half).1
         rwa [Qp.half_add_half] at h
@@ -311,7 +311,7 @@ theorem acquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
 
 /-- Giving a fraction of the lock back as a reader takes its token and what it means. -/
 theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
-    {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)] :
+    {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
     {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(&releaseReader &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
@@ -335,7 +335,7 @@ theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
     rwa [difference_self] at h
   imod ownNamed_update hupd $$ Hown with Hauth
   have hP : Fractional fun q => P q G := by
-    simpa only [fun q => (hΦ q).pred_eq] using hfrac G
+    simpa only [Code.Means.pred_eq] using hfrac G
   ihave HΦ := (hP.fractional q q').2 $$ [$HΦ $HΦ']
   imod Hclose $$ [Hl Hauth HΦ] with -
   · iexists z + -1

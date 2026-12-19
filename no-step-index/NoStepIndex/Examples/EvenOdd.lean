@@ -164,7 +164,6 @@ theorem parity_spec {G : S.Know} [S.Generated G] :
   · iframe
   imodintro
   ihave Hc := even_known le lo 10 $$ Hinv
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %v %hv
   iapply HΦ
   ipureintro
@@ -211,7 +210,6 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       · iframe
       imodintro
       ihave Hc := ih.2 $$ Hinv
-      ihave Hc := Sig.known_le (G := G) _ $$ Hc
       iapply hrun (by omega) $$ Hc
       iintro %v %hv
       ipureintro
@@ -230,7 +228,6 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       · iframe
       imodintro
       ihave Hc := ih.1 $$ Hinv
-      ihave Hc := Sig.known_le (G := G) _ $$ Hc
       iapply hrun (by omega) $$ Hc
       iintro %v %hv
       ipureintro

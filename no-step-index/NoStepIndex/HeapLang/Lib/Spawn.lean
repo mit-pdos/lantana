@@ -86,10 +86,7 @@ theorem spawn_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v
   wp_pures
   wp_fork $$ [Hf]
   · -- The thread: run `f`, and store its result.
-    wp_bind (&f #())
-    iapply gwp_wand
-    iframe Hf
-    iintro %v Hv
+    wp_apply Sig.wp_wand $$ Hf with %v Hv
     wp_pures
     iinv Hinv with ⟨%lv, Hl, -⟩ Hclose
     wp_store

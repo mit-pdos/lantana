@@ -37,8 +37,9 @@ open scoped Sig
 
 /-! ## The programs -/
 
-/-- The callback of the cell `l`: it puts itself in the cell and calls the task it finds. -/
-def exchange (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #())
+/-- The callback of the cell `l`: it puts itself in the cell and calls the task it finds. An
+abbreviation, so that it is the closure that `demo` holds once the cell is allocated. -/
+abbrev exchange (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #())
 
 /-- The task that does nothing. -/
 def skip : Val := hl_val(λ _, #())
@@ -102,12 +103,9 @@ theorem demo_spec {G : S.Know} [S.Generated G] : {{ emp }} demo @ G ; ⊤ {{ v, 
   · iexists skip
     iframe Hl
     imodintro
-    iapply Sig.known_le
     iapply skip_known
   wp_pure
-  rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   ihave Hx := exchange_known l $$ H
-  ihave Hx := Sig.known_le (G := G) _ $$ Hx
   wp_apply Sig.known_wp $$ Hx with %_ -
   wp_pures
   wp_bind

@@ -147,7 +147,6 @@ theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
   wp_smart_apply L.newlock_spec (callbackCode c) $$ [Hc]
   · iexists idle
     iframe Hc
-    iapply Sig.known_le
     iapply known_idle
   iintro %lk %γ #Hlk
   wp_pures
@@ -164,7 +163,6 @@ theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
     · iframe Hlk Hγ
       iexists idle
       iframe Hc
-      iapply Sig.known_le
       iapply known_idle
     iintro -
     itrivial
@@ -176,7 +174,6 @@ theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
     · iframe Hlk Hγ
       iexists alloc
       iframe Hc
-      iapply Sig.known_le
       iapply known_alloc
     iintro -
     iapply HΦ

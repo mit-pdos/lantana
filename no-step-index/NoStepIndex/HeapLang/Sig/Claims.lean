@@ -111,6 +111,13 @@ variable {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp}
 theorem known_le [h : S.Generated G] (c : S.Claim) : S.known c ⊢ G c :=
   h.generated.known_le c
 
+/-- A hypothesis `known(c)` proves `known[G](c)` at every generated knowledge `G` (`Sig.known_le`):
+`iexact`, `iapply` and a hypothesis given with `$$` take a known claim where a claim of `G` is
+expected, `G` found from the goal. -/
+instance fromAssumption_known [S.Generated G] (p : Bool) (c : S.Claim) :
+    Iris.ProofMode.FromAssumption p .in (S.known c) (G c) where
+  from_assumption := intuitionisticallyIf_elim.trans (known_le c)
+
 /-! ### Triple claims -/
 
 section Triple

@@ -41,11 +41,13 @@ open HeapLang.LandinsKnot (landinsKnot landinsKnot_spec)
 
 /-! ## The programs -/
 
-/-- The task that stores itself in the cell `l`. -/
-def storeSelf (l : Loc) : Val := hl_val(rec f _ := #l ← f)
+/-- The task that stores itself in the cell `l`. An abbreviation, so that it is the closure that
+`storer` stores in the cell. -/
+abbrev storeSelf (l : Loc) : Val := hl_val(rec f _ := #l ← f)
 
-/-- The task that calls what the cell `l` holds. -/
-def callCell (l : Loc) : Val := hl_val(λ _, (!#l) #())
+/-- The task that calls what the cell `l` holds. An abbreviation, so that it is the closure that
+`storer` stores in the cell. -/
+abbrev callCell (l : Loc) : Val := hl_val(λ _, (!#l) #())
 
 /-- A thread that stores tasks in the cell `l` for ever: the task that stores itself, then the
 task that calls the cell. -/
@@ -101,7 +103,6 @@ theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
   wp_cofix as IH
   wp_rec
   wp_pures
-  rw [show hl_val(rec f _ := #l ← f) = storeSelf l from rfl]
   wp_bind (_ ← _)
   iinv H with ⟨%f, Hl, -⟩ Hclose
   wp_store
@@ -109,11 +110,9 @@ theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
   · iexists storeSelf l
     iframe Hl
     imodintro
-    iapply Sig.known_le
     iapply storeSelf_known $$ H
   imodintro
   wp_pures
-  rw [show hl_val(λ _, (!#l) #()) = callCell l from rfl]
   wp_bind (_ ← _)
   iinv H with ⟨%f, Hl, -⟩ Hclose
   wp_store
@@ -121,7 +120,6 @@ theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
   · iexists callCell l
     iframe Hl
     imodintro
-    iapply Sig.known_le
     iapply callCell_known $$ H
   imodintro
   wp_pures
@@ -140,7 +138,6 @@ theorem mainPar_spec {G : S.Know} [S.Generated G] :
   · iexists skip
     iframe Hl
     imodintro
-    iapply Sig.known_le
     iapply skip_known
   wp_fork
   · wp_apply storer_spec l $$ H with %_ -

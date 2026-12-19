@@ -1145,8 +1145,9 @@ example (G : S.Know) [S.Generated G] (E : NSet Name) (f : Val) (p : S.Code) (q :
   iintro Hc HP
   wp_apply Sig.known_wp_triple $$ Hc HP
 
--- `Sig.known_intro_pure_step`, `Sig.known_le` and `wp_apply Sig.known_wp`: the goals are the
--- signature's weakest preconditions at the generated knowledge, its calls not printed.
+-- `Sig.known_intro_pure_step` and `wp_apply Sig.known_wp` with a known claim, which is a claim of
+-- the generated knowledge of the goal: the goals are the signature's weakest preconditions at the
+-- generated knowledge, its calls not printed.
 /--
 trace: S : Sig
 f : Val
@@ -1159,7 +1160,7 @@ f : Val
 G : S.Know
 x✝ : S.Generated G
 ⊢
-  ∗Hc : known[G](Examples.Callback.runs f)
+  ∗Hf : known(Examples.Callback.runs f)
   ⊢ WP hl(v(&f) #()) @ G ; ⊤ {{ v, True }}
 ---
 trace: S : Sig
@@ -1176,9 +1177,8 @@ example (f : Val) :
   refine Sig.known_intro_pure_step fun G _ => ?_
   trace_state
   iintro Hf
-  ihave Hc := Sig.known_le (G := G) _ $$ Hf
   trace_state
-  wp_apply Sig.known_wp $$ Hc
+  wp_apply Sig.known_wp $$ Hf
   trace_state
   iintro %_ -
   itrivial

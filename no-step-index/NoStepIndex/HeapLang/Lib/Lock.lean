@@ -81,7 +81,7 @@ theorem newlock_spec (R : S.Code) [R.Means P] :
     {{ P G }} hl(&L.newlock #()) @ G ; ⊤ {{ lk γ, RET lk; L.isLock γ lk R }} := by
   wp_start
   iintro %Φ HR HΦ
-  iapply gwp_fupd
+  iapply Sig.wp_fupd
   iapply L.newlock_spec_delay_init R $$ [//]
   iintro %lk %γ Hinit
   imod Hinit $$ %⊤ HR with Hlk

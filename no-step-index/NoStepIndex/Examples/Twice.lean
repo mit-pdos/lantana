@@ -128,8 +128,9 @@ theorem twiceClient_adequate (σ : State) :
 
 /-! ## A stateful function -/
 
-/-- Add one to the cell `l`. -/
-def tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))
+/-- Add one to the cell `l`. An abbreviation, so that it is the closure that `tickClient` passes
+once the cell is allocated. -/
+abbrev tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))
 
 /-- Allocate a cell holding `0`, tick it twice, read it. -/
 def tickClient : Exp := hl(let l := ref(#0); &twice (λ _, faa(l, #1)) #(); !l)
@@ -141,7 +142,6 @@ theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝
   unfold tickClient
   wp_alloc l with Hl
   wp_pures
-  rw [show hl_val(λ _, faa(#l, #1)) = tick l from rfl]
   wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (tick l) hl_val(#()) 0 $$ [Hl] with %_ Hl
   · iframe Hl
     iintro !> %k %y !> %Ψ Hl HΨ
@@ -220,7 +220,6 @@ theorem twice_known_above (n : Int) :
     isplitr
     · isplitr
       · iintro !> %k %y
-        iapply Sig.known_le
         iapply incr_known
       · ipureintro
         rfl
@@ -241,7 +240,6 @@ theorem aboveClient_spec {G : S.Know} [S.Generated G] :
   unfold aboveClient
   ihave Hk := twice_known (S := S) intStage incr hl_val(#0) 0
   ihave Hc := twice_known_above 0 $$ Hk
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %z %hz
   iapply HΦ
   ipureintro
@@ -269,7 +267,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   · iexists twice
     iframe Hr
     iintro !> %f %x %n
-    iapply Sig.known_le
     iapply twice_known
   wp_bind (!_)
   iinv Hinv with ⟨%t, Hr, #Ht⟩ Hclose
@@ -282,7 +279,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   wp_apply Sig.known_wp_triple $$ Hc [] with %z %hz
   · isplitr
     · iintro !> %k %y
-      iapply Sig.known_le
       iapply incr_known
     · ipureintro
       rfl
@@ -297,7 +293,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   wp_apply Sig.known_wp_triple $$ Hc' [] with %w %hw
   · isplitr
     · iintro !> %k %y
-      iapply Sig.known_le
       iapply incr_known
     · ipureintro
       exact hz

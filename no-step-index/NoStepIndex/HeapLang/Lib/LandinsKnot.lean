@@ -73,11 +73,10 @@ theorem landinsKnot_spec (F : Val)
         hl(&F &f &v) @ G ; ⊤ {{ u, RET u; Q u v G }})
     {G : S.Know} [S.Generated G] (v : Val) :
     {{ P v G }} hl(&landinsKnot &F &v) @ G ; ⊤ {{ u, RET u; Q u v G }} := by
-  -- The claims of the tied function, from the invariant of its cell: known, so at `G`.
+  -- The claims of the tied function, from the invariant of its cell.
   have hknown : ∀ (l : Loc) (v : Val), inv landinN (knotInv p q l) ⊢
-      known[G]({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
+      known({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
     intro l v
-    refine .trans ?_ (Sig.known_le _)
     refine Sig.known_intro_pure_step_triple fun G _ => ?_
     iintro #Hinv HP
     wp_bind (!_)
@@ -121,9 +120,8 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
       inv landinN (knotInv p q l) ∗ (□ ∀ (f v' : Val),
         known({{ (□ ∀ (v'' : Val), known({{ p v'' }} hl(&f &v'') {{ u, q u v'' }})) ∗ p v' }}
           hl(&F &f &v') {{ u, q u v' }})) ⊢
-      known[G]({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
+      known({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
     intro l v
-    refine .trans ?_ (Sig.known_le _)
     refine Sig.known_intro_pure_step_triple fun G _ => ?_
     iintro ⟨#Hinv, #HF⟩ HP
     wp_bind (!_)
@@ -134,7 +132,6 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
       iframe Hl Hf
     imodintro
     ihave HFf := HF $$ %f %v
-    ihave HFf := Sig.known_le (G := G) _ $$ HFf
     wp_apply Sig.known_wp_triple $$ HFf [HP]
     · iframe Hf HP
     iintro %u Hu
