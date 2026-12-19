@@ -69,7 +69,7 @@ the heap.
 namespace NoStepIndex
 open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
-open Iris.HeapLang (Loc Exp Val)
+open Iris.HeapLang (Loc Exp Val HeapF)
 open Ordinals Ordinals.Ordinal
 open Formula
 
@@ -133,12 +133,12 @@ instance BaseOf.instUCMRA : UCMRA (BaseOf Res) := by
   unfold BaseOf; infer_instance
 
 /-- The base has the heap. -/
-instance BaseOf.heapIn : HeapIn Loc (Option Val) (BaseOf Res) := by
+instance BaseOf.heapIn : HeapLangIn (BaseOf Res) := by
   unfold BaseOf; infer_instance
 
 /-- A component of the user's first-order resources is one of the base. -/
 instance BaseOf.component {A : Type} [UCMRA A] [Component A Res] : Component A (BaseOf Res) :=
-  Component.right (B₁ := HeapCam Loc (Option Val))
+  Component.right (B₁ := HeapR Loc (Option Val) HeapF)
 
 end Base
 
@@ -214,7 +214,7 @@ abbrev stdAlgebras {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → T
 
 /-- The validities of the standard asks at the level `L`: the calls against no call
 specification, the total calls and the stored updates. -/
-abbrev stdValidities {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+abbrev stdValidities {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapLangIn B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{0}}
     (L : Level S A B GF r) : Validities L stdAsks :=
   (Validities.single (callsValidity L ∅)).sum

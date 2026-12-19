@@ -41,8 +41,8 @@ variable {S : Sig} {e : Exp} {σ : State} {ls : List Loc}
 /-- Adequacy at what is known, with the points-to assertions of the distinct allocated locations
 `ls` at their contents in `σ`: from `σ`, no thread gets stuck and a returned value satisfies
 `φ`. -/
-theorem wp_adequacy_pointsTo {φ : Val → Prop} (hnd : ls.Nodup) (hls : ∀ l ∈ ls, heapOf σ l ≠ none)
-    (h : ([∗list] l ∈ ls, ∃ v, ⌜heapOf σ l = some v⌝ ∗ pointsTo l v) ⊢
+theorem wp_adequacy_pointsTo {φ : Val → Prop} (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ.get? l ≠ none)
+    (h : ([∗list] l ∈ ls, ∃ v, ⌜σ.get? l = some v⌝ ∗ pointsTo l (DFrac.own 1) v) ⊢
       S.wp ⊤ e fun v => iprop(⌜φ v⌝)) :
     Adequate e σ φ :=
   pwp_adequacy_heap_pointsTo hnd hls (h.trans S.theory.wp_close)
@@ -59,8 +59,9 @@ theorem wp_adequacy {φ : Val → Prop} (h : ⊢ S.wp ⊤ e fun v => iprop(⌜φ
 locations `ls` at their contents in `σ`: from `σ`, the thread pool `[e]` is strongly
 normalizing. -/
 theorem twpAt_total_pointsTo {G : S.Know} {Φ : Val → S.iProp} (hnd : ls.Nodup)
-    (hls : ∀ l ∈ ls, heapOf σ l ≠ none)
-    (h : ([∗list] l ∈ ls, ∃ v, ⌜heapOf σ l = some v⌝ ∗ pointsTo l v) ⊢ S.twpAt G ⊤ e Φ) :
+    (hls : ∀ l ∈ ls, σ.get? l ≠ none)
+    (h : ([∗list] l ∈ ls, ∃ v, ⌜σ.get? l = some v⌝ ∗ pointsTo l (DFrac.own 1) v) ⊢
+      S.twpAt G ⊤ e Φ) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) :=
   twp_total_heap_pointsTo hnd hls h
 
@@ -73,8 +74,8 @@ theorem twpAt_total {G : S.Know} {Φ : Val → S.iProp} (h : ⊢ S.twpAt G ⊤ e
 /-- Termination at what is known, with the points-to assertions of the distinct allocated
 locations `ls` at their contents in `σ`. -/
 theorem twp_total_pointsTo {Φ : Val → S.iProp} (hnd : ls.Nodup)
-    (hls : ∀ l ∈ ls, heapOf σ l ≠ none)
-    (h : ([∗list] l ∈ ls, ∃ v, ⌜heapOf σ l = some v⌝ ∗ pointsTo l v) ⊢ S.twp ⊤ e Φ) :
+    (hls : ∀ l ∈ ls, σ.get? l ≠ none)
+    (h : ([∗list] l ∈ ls, ∃ v, ⌜σ.get? l = some v⌝ ∗ pointsTo l (DFrac.own 1) v) ⊢ S.twp ⊤ e Φ) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) :=
   twpAt_total_pointsTo hnd hls h
 

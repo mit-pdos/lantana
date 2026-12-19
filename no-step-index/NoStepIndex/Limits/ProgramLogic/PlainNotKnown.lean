@@ -116,8 +116,9 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   replace hv := (sep_true_mpr.trans <| (sep_mono_right (BiEntails.of_eq hpre).2).trans
     (wand_elim hv)).trans wpStep_empty.1
   rw [wpPre_of_toVal_none none] at hv
-  have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=
-    ⟨HeapCam.auth_valid _, unit_valid⟩
+  have hb : ✓ ((HeapView.Auth (.own 1)
+      (Std.PartialMap.map (fun v => toAgree ⟨v⟩) (default : State).heap), unit) : Base) :=
+    ⟨HeapView.auth_one_valid, unit_valid⟩
   refine fupd_soundness_mask (β := level.bound) (E := ∅)
     (d := level.dec top) (φ := False) hb ?_
   change (stateInterp (default : State) : WProp) ⊢ _
@@ -143,8 +144,9 @@ theorem known_of_cell : l ↦ hl_val(#0) ⊢ World.known (loadClaim l) := by
 /-- The state whose heap has the one cell `l`, holding `v`. -/
 def cellState (l : Loc) (v : Val) : State := (default : State).initHeap l 1 (some v)
 
-theorem heapOf_cellState_self (l : Loc) (v : Val) : heapOf (cellState l v) l = some (some v) :=
-  heapOf_initHeap_one_self _ _ _
+theorem get?_cellState (l : Loc) (v : Val) : (cellState l v).get? l = some (some v) := by
+  rw [cellState, HeapLang.State.initHeap_singleton]
+  exact Std.LawfulPartialMap.get?_insert_eq rfl
 
 /-- The known claim of the load is inhabited: a valid initial resource owns a heap with the cell
 `l` and the known claim. -/
@@ -152,7 +154,7 @@ theorem known_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢
       stateInterp (cellState l hl_val(#0)) ∗ World.known (loadClaim l)) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (GF := GF) (B' := Unit)
-    (heapOf_cellState_self l hl_val(#0))
+    (get?_cellState l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (known_of_cell l))⟩
 
 /-- No negative elimination by the plain weakest precondition: at `P` the known claim itself it

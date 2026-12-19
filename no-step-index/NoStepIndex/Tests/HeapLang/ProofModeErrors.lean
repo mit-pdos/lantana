@@ -6,10 +6,11 @@ public import NoStepIndex.HeapLang.HeapLang
 
 The errors of the tactics of `HeapLang/Tactics.lean`, of `wp_cofix` and of `solve_ndisj`, pinned
 by their messages (`#guard_msgs`): a heap tactic at a value, a points-to that is not in the
-context, a subexpression that is not in an evaluation context, a rule that applies nowhere (with
-the error of its last attempt; by `wp_smart_apply`, after the pure steps), an allocation of more
-than one location, a goal that is not a telescope, a side condition that `+!failOnUnsolved` does
-not leave, and `solve_ndisj` and `trivial` off their goals. A side condition of `iinv` that
+context, a write at a fraction of the points-to of its location (owned or discarded), a
+subexpression that is not in an evaluation context, a rule that applies nowhere (with the error of
+its last attempt; by `wp_smart_apply`, after the pure steps), an allocation of more than one
+location, a goal that is not a telescope, a side condition that `+!failOnUnsolved` does not leave,
+and `solve_ndisj` and `trivial` off their goals. A side condition of `iinv` that
 `solve_ndisj` does not close is left as a goal. -/
 
 @[expose] public section
@@ -42,7 +43,7 @@ example : (1 : Nat) = 2 := by
   trivial
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Exp Val} {E : NSet Name} {r g : Conf B GF Exp Val → iProp B GF}
 
@@ -53,11 +54,33 @@ example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl(#1) Φ
   iintro HΦ
   wp_load
 
--- A load without the points-to of its location.
-/-- error: wp_load: cannot find a points-to `l ↦ _` in the spatial context -/
+-- A load without a points-to of its location.
+/-- error: wp_load: cannot find a points-to `l ↦{_} _` in the context -/
 #guard_msgs in
 example (l : Loc) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(!#l) Φ := by
   wp_load
+
+-- A store at an owned fraction of the points-to of its location.
+/--
+error: wp_store: the points-to Hl of l is at the fraction DFrac.own q: a write needs the whole
+  points-to `l ↦ _` in the spatial context
+-/
+#guard_msgs (whitespace := lax) in
+example (l : Loc) (q : Qp) (Φ : Val → iProp B GF) :
+    l ↦{.own q} hl_val(#1) ⊢ gwp β d J r g E hl(#l ← #2) Φ := by
+  iintro Hl
+  wp_store
+
+-- A store at a persistent points-to of its location, in the intuitionistic context.
+/--
+error: wp_store: the points-to Hl of l is at the fraction DFrac.discard: a write needs the whole
+  points-to `l ↦ _` in the spatial context
+-/
+#guard_msgs (whitespace := lax) in
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦□ hl_val(#1) ⊢ twp β d E hl(#l ← #2) Φ := by
+  iintro #Hl
+  wp_store
 
 -- `wp_bind e` at a subexpression that is not in an evaluation context: a branch.
 /--

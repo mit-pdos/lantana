@@ -409,7 +409,7 @@ open Ordinals (Ordinal)
 section heap
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Exp Val} {E : NSet Name} {Φ : Val → iProp B GF}
 variable {e e' : Exp} {φ : Prop} {n : Nat}
@@ -453,7 +453,7 @@ open Lean Elab Tactic Meta Qq HeapLangTactics
 def hlJRun (tacName : Lean.Name)
     (k : {B : Q(Type)} → {_iB : Q(UCMRA $B)} → {GF : Q(Type 1 → Type 1)} →
       {_iGF : Q(∀ X, UCMRA ($GF X))} → {U : Q(Type 1 → Type 1)} → (IU : Q(InvIn $GF $U)) →
-      (HI : Q(HeapIn Loc (Option Val) $B)) → (Δ : Q(iProp $B $GF)) →
+      (HI : Q(HeapLangIn $B)) → (Δ : Q(iProp $B $GF)) →
       (add : (P : Q(iProp $B $GF)) → ProofModeM Q($Δ ⊢ $P)) → (β : Q(Bound Ordinal.{0})) →
       (d : Q(Label Ordinal.{0} $B $GF $U → iProp $B $GF)) → (J : Q(CallSpec $B $GF Exp Val)) →
       (E : Q(NSet Name)) → (e : Q(Exp)) → (Φ : Q(Val → iProp $B $GF)) → ProofModeM Expr) :
@@ -524,7 +524,7 @@ native labels only. -/
 abbrev WProp : Type 1 := iProp (HeapBase Unit) (Over NativeOnly RegF)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-- The recursive factorial. -/
@@ -547,7 +547,7 @@ def factSpec (n : Nat) : CallSpec B GF Exp Val where
     rfl
   mask_mono _ _ _ _ _ _ := .rfl
 
-omit [HeapIn Loc (Option Val) B] in
+omit [HeapLangIn B] in
 theorem factSpec_intro {k : Nat} {W : Conf B GF Exp Val → iProp B GF}
     {E : NSet Name} {Q : Val → iProp B GF} :
     Q hl_val(#(factorial k)) ⊢ (factSpec k).spec W E hl(v(&factV) #(k)) Q :=

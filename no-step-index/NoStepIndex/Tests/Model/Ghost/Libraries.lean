@@ -26,8 +26,8 @@ bound that contains that rank, with no side condition.
   updated.
 - `ghostMap_alloc_delete_big`: a ghost map allocated with the elements of a map, which delete
   their keys together.
-- `pointsToFrac_halves`: the proof mode on two halves of a location of the heap, which agree on
-  its content and combine. -/
+- `pointsTo_halves`: the proof mode on two halves of a location of the heap, which agree on its
+  content and combine. -/
 
 @[expose] public noncomputable section
 
@@ -42,10 +42,10 @@ abbrev NatMap : Type → Type := (_root_.Std.ExtTreeMap Nat · compare)
 /-- A base composed as a product: the heap of natural numbers, tokens, ghost variables of
 booleans, ghost maps of natural numbers, and monotone natural numbers. -/
 abbrev Base : Type :=
-  HeapCam Nat Nat × GenMap TokenR × GenMap (GhostVarR Bool) × GenMap (GhostMapR Nat Nat NatMap) ×
-    GenMap MonoNat
+  HeapR Nat Nat NatMap × GenMap TokenR × GenMap (GhostVarR Bool) ×
+    GenMap (GhostMapR Nat Nat NatMap) × GenMap MonoNat
 
-example : HeapIn Nat Nat Base := inferInstance
+example : HeapIn Nat Nat NatMap Base := inferInstance
 example : Component (GenMap TokenR) Base := inferInstance
 example : Component (GenMap (GhostVarR Bool)) Base := inferInstance
 example : GhostMapIn Nat Nat NatMap Base := inferInstance
@@ -183,16 +183,16 @@ theorem ghostMap_alloc_delete_big (m : NatMap Nat) :
 
 /-- Two halves of a location of the heap agree on its content, and `icombine` makes the whole of
 it. -/
-theorem pointsToFrac_halves (l v v' : Nat) :
-    pointsToFrac l (1 : Qp).half v ∗ pointsToFrac l (1 : Qp).half v' ⊢
-      (iprop(⌜v = v'⌝ ∗ pointsTo l v) : iProp Base GF) := by
+theorem pointsTo_halves (l v v' : Nat) :
+    pointsTo l (.own (1 : Qp).half) v ∗ pointsTo l (.own (1 : Qp).half) v' ⊢
+      (iprop(⌜v = v'⌝ ∗ pointsTo l (.own 1) v) : iProp Base GF) := by
   iintro ⟨H₁, H₂⟩
   icombine H₁ H₂ gives %h
+  obtain ⟨-, rfl⟩ := h
   icombine H₁ H₂ as H
-  rw [Qp.half_add_half]
   iframe H
   ipureintro
-  exact h.2
+  rfl
 
 end Tests.Model.Ghost.Libraries
 end NoStepIndex

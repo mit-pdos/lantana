@@ -39,7 +39,7 @@ open Knowledge.Callback (exchange skip demo)
 
 section Level
 variable {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]
-  [HeapIn Loc (Option Val) B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
+  [HeapLangIn B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
   (L : Level S A B GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
 
 /-- The code of a points-to `l ↦ v`: a native leaf. -/

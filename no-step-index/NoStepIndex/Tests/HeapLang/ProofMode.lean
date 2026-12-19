@@ -8,7 +8,8 @@ The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: o
 tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
 the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
-`omega` from the context, and a substitution into an assertion), the heap, binding and the
+`omega` from the context, and a substitution into an assertion), the heap (with reads at an owned
+fraction and at a persistent points-to in the intuitionistic context), binding and the
 application of a specification (with its side conditions after the rule is applied, its instances
 once the hypotheses given fix their inputs, its Lean premises left open after the main goals, and
 its premises `True` and `emp` closed), also after the pure steps that `wp_smart_apply` takes, the
@@ -31,7 +32,7 @@ open HeapLangNotation
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Exp Val} {E : NSet Name} {r g : Conf B GF Exp Val → iProp B GF}
 
@@ -101,7 +102,7 @@ GF : Type 1 → Type 1
 inst✝² : (X : Type 1) → UCMRA (GF X)
 U : Type 1 → Type 1
 inst✝¹ : InvIn GF U
-inst✝ : HeapIn Loc (Option Val) B
+inst✝ : HeapLangIn B
 β : Bound Ordinal
 d : Label Ordinal B GF U → iProp B GF
 J : CallSpec B GF Exp Val
@@ -276,6 +277,35 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   iintro ⟨Hl, HΦ⟩
   wp_free
   iexact HΦ
+
+/-- A read from a persistent points-to `l ↦□ v` in the intuitionistic context, a failing
+compare-and-exchange and a load, at `gwp`: the points-to stays there. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦□ hl_val(#1) ∗ (l ↦□ hl_val(#1) -∗ Φ hl_val(#1)) ⊢
+      gwp β d J r g E hl(cmpXchg(#l, #0, #5); !#l) Φ := by
+  iintro ⟨#Hl, HΦ⟩
+  wp_cmpxchg_fail
+  wp_seq
+  wp_load
+  iapply HΦ $$ Hl
+
+/-- A load from an owned fraction `l ↦{.own q} v` in the spatial context, which stays as it is, at
+`twp`. -/
+example (l : Loc) (q : Qp) (Φ : Val → iProp B GF) :
+    l ↦{.own q} hl_val(#1) ∗ (l ↦{.own q} hl_val(#1) -∗ Φ hl_val(#1)) ⊢ twp β d E hl(!#l) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_load
+  iapply HΦ $$ Hl
+
+/-- A whole points-to made persistent (`pointsTo_persist`), then read twice, at `pwp`. -/
+example (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦ hl_val(#1) ∗ (l ↦□ hl_val(#1) -∗ Φ hl_val(#2)) ⊢ pwp β d J g E hl(!#l + !#l) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  imod pointsTo_persist $$ Hl with #Hl
+  wp_load
+  wp_load
+  wp_pures
+  iapply HΦ $$ Hl
 
 /-- `wp_fork` at `gwp`: the thread is a goal at the hypotheses `g g`, at the full mask. -/
 example (Φ : Val → iProp B GF) :
@@ -683,7 +713,7 @@ GF : Type 1 → Type 1
 inst✝² : (X : Type 1) → UCMRA (GF X)
 U : Type 1 → Type 1
 inst✝¹ : InvIn GF U
-inst✝ : HeapIn Loc (Option Val) B
+inst✝ : HeapLangIn B
 β : Bound Ordinal
 d : Label Ordinal B GF U → iProp B GF
 J : CallSpec B GF Exp Val

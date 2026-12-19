@@ -18,7 +18,7 @@ open scoped HeapLangNotation
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
   {Φ : Val → iProp B GF}
 
@@ -33,8 +33,8 @@ theorem twp_alloc :
       twp β d E hl(ref(v(&v))) Φ :=
   wpPre_fold_alloc (fun a => (twp_unfold a).2)
 
-theorem twp_load {q : Qp} :
-    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ v) -∗
+theorem twp_load {dq : DFrac} :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ v) -∗
       twp β d E hl(!#l) Φ :=
   wpPre_fold_load (fun a => (twp_unfold a).2)
 
@@ -44,7 +44,7 @@ theorem twp_store :
   wpPre_fold_store (fun a => (twp_unfold a).2)
 
 theorem twp_free :
-    ⊢ l ↦ v -∗ (pointsTo l none -∗ Φ hl_val(#())) -∗
+    ⊢ l ↦ v -∗ (pointsTo l (DFrac.own 1) none -∗ Φ hl_val(#())) -∗
       twp β d E hl(free(#l)) Φ :=
   wpPre_fold_free (fun a => (twp_unfold a).2)
 
@@ -58,8 +58,8 @@ theorem twp_faa {i₁ i₂ : Int} :
       twp β d E hl(faa(#l, #i₂)) Φ :=
   wpPre_fold_faa (fun a => (twp_unfold a).2)
 
-theorem twp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ l ↦{q} v -∗ (l ↦{q} v -∗ Φ hl_val((&v, #false))) -∗
+theorem twp_cmpXchg_fail {dq : DFrac} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ hl_val((&v, #false))) -∗
       twp β d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_fail (fun a => (twp_unfold a).2) hne hsafe
 

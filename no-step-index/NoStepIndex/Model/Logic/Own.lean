@@ -9,10 +9,12 @@ The laws of `Pred.ownM`, the basic update of ownership, and ownership through a 
 under a name (`docs/two-foundations.md` §2, "Ownership"). Updates are stated for the validity
 without an index (`UpdateV`): an update is a basic update of ownership in any algebra, with no
 discreteness (`bupd_ownM_updateV`), and a frame-preserving update of Iris-Lean is one
-(`UpdateV.of_update`). `ownOf c a` owns the image of `a` under the component `c`; its laws are
-proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves
-infinitely many names free, so the unit updates to a singleton at a fresh name that satisfies any
-infinite predicate (`UpdateV.genMap_alloc`). A singleton is not a component (the unit is none),
+(`UpdateV.of_update`), as is a nondeterministic one of a discrete algebra (`UpdateV.of_updateP`).
+`ownOf c a` owns the image of `a` under the component `c`; its laws are proved once for every
+component, among them that the ownership of a big operation over a finite map is that of its parts
+(`ownOf_bigOpM`). Ghost names index a finite map (`GenMap`): a frame leaves infinitely many names
+free, so the unit updates to a singleton at a fresh name that satisfies any infinite predicate
+(`UpdateV.genMap_alloc`). A singleton is not a component (the unit is none),
 so `ownNamed c γ a` has laws of its own, Iris-Lean's laws of `iOwn`: allocation at a fresh name
 (`ownNamed_alloc_strong`, `ownNamed_alloc_cofinite`, `ownNamed_alloc`), updates
 (`ownNamed_update`, and `ownNamed_updateP` for a discrete algebra), the unit at every name
@@ -33,6 +35,13 @@ def UpdateV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P
 
 theorem UpdateV.of_update {x y : M} (h : x ~~> y) : UpdateV x (· = y) :=
   fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
+
+/-- A nondeterministic update of a discrete algebra is an update for the validity without an
+index. -/
+theorem UpdateV.of_updateP [Discrete M] {x : M} {P : M → Prop} (h : x ~~>: P) : UpdateV x P :=
+  fun z hz => by
+    obtain ⟨y, hy, hv⟩ := h 0 (some z) hz.validN
+    exact ⟨y, hy, discrete_valid hv⟩
 
 namespace Pred
 
@@ -189,6 +198,11 @@ theorem ownOf_updateV_eq (h : UpdateV a (· = a')) : ownOf c a ⊢ |==> ownOf c 
 theorem ownOf_update (h : a ~~> a') : ownOf c a ⊢ |==> ownOf c a' :=
   ownOf_updateV_eq (UpdateV.of_update h)
 
+/-- Ownership in a component takes every nondeterministic update of a discrete algebra. -/
+theorem ownOf_updateP [Discrete A] {P : A → Prop} (h : a ~~>: P) :
+    ownOf c a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownOf c a' :=
+  ownOf_updateV (UpdateV.of_updateP h)
+
 instance ownOf_persistent [CoreId a] : Persistent (ownOf c a) := ownM_persistent _
 
 theorem ownOf_unit : ownOf c (unit : A) ⊣⊢ emp := by
@@ -299,12 +313,23 @@ theorem ownNamed_unit {ε : A} [IsUnit ε] : ⊢ |==> ownNamed c γ ε :=
 
 end OwnNamed
 
-/-! ## Big operations under a name -/
+/-! ## Big operations in a component and under a name -/
 
 section BigOp
 open Iris.Algebra Iris.Std
-variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {c : Component (GenMap A) M}
-  {γ : GName} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
+variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {K V : Type _} {H : Type _ → Type _}
+  [LawfulFiniteMap H K]
+
+/-- Ownership of a big operation over a finite map, in a component, is the ownership of its
+parts. -/
+theorem ownOf_bigOpM {c : Component A M} (g : K → V → A) (m : H V) :
+    ownOf c ([^ op map] k ↦ x ∈ m, g k x) ⊣⊢ [∗map] k ↦ x ∈ m, ownOf c (g k x) := by
+  unfold bigSepM bigOpM
+  induction toList m with
+  | nil => exact ownOf_unit
+  | cons _ _ ih => exact ownOf_op.trans (sep_congr_right ih)
+
+variable {c : Component (GenMap A) M} {γ : GName}
 
 /-- Ownership of a big operation over a finite map, under a name, is the ownership of its parts
 (Iris-Lean's `bigOpM_iOwn_entail`). -/
