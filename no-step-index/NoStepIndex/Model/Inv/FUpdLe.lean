@@ -82,10 +82,6 @@ theorem trans (h₁ : FUpdLe β d β' d') (h₂ : FUpdLe β' d' β'' d'') : FUpd
 theorem of_decAgree (h : DecAgree β d d') : FUpdLe β d β d' :=
   ⟨BoundLe.refl β, fun _ _ _ => (fupd_congr_on h).1⟩
 
-theorem fupd_mask (h : FUpdLe β d β' d') {E E' : NSet Name} {P : IProp I B GF} (hE : E ⊆ E') :
-    fupd β d E E P ⊢ fupd β' d' E' E' P :=
-  (h.fupd_le E E P).trans (fupd_mask_mono hE)
-
 /-- Opening an invariant whose rank the smaller bound contains, under the larger bound, with its
 body read at the smaller decoder. -/
 theorem invAt_acc {D : (r : I) → LabelAt B GF U r → IProp I B GF} (h : FUpdLe β (dec D) β' d')
