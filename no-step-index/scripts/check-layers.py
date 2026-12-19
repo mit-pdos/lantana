@@ -15,10 +15,10 @@
 # and of the tactics of HeapLang (Tests/HeapLang/), and the witnesses of the limits of the model
 # (Limits/Model/) and of the program logic (Limits/ProgramLogic/).  The first six are the core;
 # no module of the core imports a module of the last three.  Examples/Model/ and
-# Examples/ProgramLogic/ hold the tests that a test of the interface (Examples/Sig/) still
-# imports.  "Reaches" is through the import lines, transitively; the
-# imports of a module of a dependency are read from its source under ../.lake/packages, and a
-# module whose source is not found there (Lean core, Std, ...) is a leaf.
+# Examples/ProgramLogic/ hold the three tests that the tests of the interface (Examples/Sig/)
+# import.  "Reaches" is through the import lines, transitively; the imports of a module of a
+# dependency are read from its source under ../.lake/packages, and a module whose source is not
+# found there (Lean core, Std, ...) is a leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
@@ -49,15 +49,14 @@
 #       IProp.lean, the directories of ProgramLogic/, Lib/ and HeapLang/ and those of the
 #       examples, the tests and the limits have no foundation: a module there may use either or
 #       both.  But each module of Tests/Model/Foundations/, which shows each foundation alone in
-#       the model and then both,
-#       has the foundation listed for it (FOUNDATIONS) and uses exactly that; a module of that
-#       directory that is not listed is a violation, and so is a listed module that does not
-#       exist.
+#       the model and then both, has the foundation listed for it (FOUNDATIONS) and uses exactly
+#       that; a module of that directory that is not listed is a violation, and so is a listed
+#       module that does not exist.
 #   R7  The two root files.  NoStepIndex/Core.lean imports every module of Prelude/, Model/,
 #       ProgramLogic/, Lib/, HeapLang/ and IProp.lean, and nothing else; NoStepIndex.lean
 #       imports NoStepIndex.Core and every module of Examples/, Tests/ and Limits/, and nothing
-#       else.  So `lake build`
-#       builds every module, and `lake build NoStepIndex.Core` the core alone.
+#       else.  So `lake build` builds every module, and `lake build NoStepIndex.Core` the core
+#       alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
 #       of one form: its first token is `module`, every import is `public import`, the imports
 #       are followed by the module docstring (`/-!`, after blank lines and line comments only),
