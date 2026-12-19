@@ -4,19 +4,12 @@ public import NoStepIndex.HeapLang.Lib.Spawn
 
 /-! # Parallel composition
 
-Iris-Lean's parallel composition (`Iris.HeapLang.Lib.Par`) at a signature `S` whose base has
-the tokens of `Lib/Token.lean`: `par f₁ f₂` spawns `f₁ #()` (`HeapLang/Lib/Spawn.lean`), runs
-`f₂ #()`, joins the first, and returns the pair of the results; `e₁ ‖ e₂` is `par` at two thunks.
-
-The specifications are Iris-Lean's, at the knowledge `G`: from the weakest precondition at `G` of
-each side and a wand from their postconditions to that of the pair, the weakest precondition of
-the parallel composition, curried as Iris-Lean's, so that `wp_apply wp_par Ψ₁ Ψ₂ $$ [H₁] [H₂]`
-leaves one goal for each side. The postcondition of the first side is a family of codes,
-`Ψ₁ : Val → S.Code`, with its meaning `P₁`, as its result is stored in the invariant of the cell of
-its thread (`spawn_spec`); the second side's, `Ψ₂`, is a family of propositions, as its result is
-not stored. Iris-Lean's `par_spec` takes the postcondition `Φ` of the pair under two laters; here
-it has none, as this logic has no step index. The conclusion is at all hypotheses of coinduction,
-`WP[r, g] … @ G ; ⊤ {{ Φ }}`, so that the rule applies inside a loop (`Sig.gwp_of_wp`).
+Iris-Lean's parallel composition (`Iris.HeapLang.Lib.Par`): `par f₁ f₂` spawns `f₁ #()`
+(`HeapLang/Lib/Spawn.lean`), runs `f₂ #()` and joins the first. The postcondition of the first
+side is a family of codes, as its result is stored in an invariant; the second's is a family of
+propositions. Iris-Lean's `par_spec` takes the postcondition of the pair under two laters; here it
+has none. The conclusion is at all hypotheses of coinduction, `WP[r, g]`, so that the rule applies
+inside a loop.
 
 ## Main statements
 `par_spec`, `wp_par` -/
@@ -55,8 +48,6 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 
-/-- Running `f₁ #()` and `f₂ #()` in parallel gives the pair of their results, with the meaning
-of `Ψ₁` at the first and `Ψ₂` at the second. -/
 theorem par_spec (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [∀ v, (Ψ₁ v).Means (P₁ v)]
     (Ψ₂ : Val → S.iProp) (f₁ f₂ : Val) {r g : Conf S.Base S.GF Exp Val → S.iProp}
     (Φ : Val → S.iProp) :
@@ -75,8 +66,7 @@ theorem par_spec (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [�
   wp_pures
   iexact HΦ
 
-/-- Running `e₁` and `e₂` in parallel gives the pair of their results, with the meaning of `Ψ₁`
-at the first and `Ψ₂` at the second: `e₁ ‖ e₂` once its thunks are closures. -/
+/-- The rule of `e₁ ‖ e₂`, once its thunks are closures. -/
 theorem wp_par (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [∀ v, (Ψ₁ v).Means (P₁ v)]
     (Ψ₂ : Val → S.iProp) (e₁ e₂ : Exp) {r g : Conf S.Base S.GF Exp Val → S.iProp}
     (Φ : Val → S.iProp) :

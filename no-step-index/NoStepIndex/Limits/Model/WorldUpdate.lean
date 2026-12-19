@@ -5,13 +5,12 @@ public import NoStepIndex.Tests.Model.Ghost.OneShot
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
-The witness of a limit (`docs/consistent-knowledge.md` §2.1): the same-mask world-relative update
-`U_W(Q) = W -∗ |==> (W ∗ Q)` (`worldUpd`) uses its world on both sides of a wand, so an invariant
-that stores a program is an equation of mixed variance. In the logic `Pred OneShot`, with `P` the
-pending token and `K` the shot token, `U_P(K)` and `U_True(K)` are not valid and `U_{P ∨ K}(K)`
-is; as `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone for entailment.
-
-Main statements: `not_monotone_worldUpd`, `not_antitone_worldUpd`. -/
+The same-mask world-relative update `U_W(Q) = W -∗ |==> (W ∗ Q)` uses its world on both sides of a
+wand, so an invariant that stores a program is an equation of mixed variance
+(`docs/consistent-knowledge.md` §2.1). In `Pred OneShot`, with `P` the pending token and `K` the
+shot token, `U_P(K)` and `U_True(K)` are not valid and `U_{P ∨ K}(K)` is; as `P ⊢ P ∨ K ⊢ True`,
+`W ↦ U_W(K)` is neither monotone (`not_monotone_worldUpd`) nor antitone
+(`not_antitone_worldUpd`). -/
 
 @[expose] public section
 
@@ -49,7 +48,7 @@ theorem ownPending_sep_ownShot : ownPending ∗ ownShot ⊢ (False : Pred OneSho
 
 /-! ## Three worlds -/
 
-/-- `U_P(K)` is not valid: restoring `P` next to `K` is impossible. -/
+/-- Restoring `P` next to `K` is impossible. -/
 theorem not_valid_worldUpd_ownPending : ¬ (⊢ worldUpd ownPending ownShot) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)
@@ -58,7 +57,7 @@ theorem not_valid_worldUpd_ownPending : ¬ (⊢ worldUpd ownPending ownShot) := 
   have hPK' : (iprop(False) : Pred OneShot).holds x' := ownPending_sep_ownShot x' hPK
   exact false_holds hPK'
 
-/-- `U_{P ∨ K}(K)` is valid: at `P` shoot the token, at `K` keep it, and duplicate `K`. -/
+/-- At `P` shoot the token, at `K` keep it, and duplicate `K`. -/
 theorem valid_worldUpd_ownPending_or_ownShot :
     ⊢ worldUpd iprop(ownPending ∨ ownShot) ownShot := by
   refine emp_entails_iff.2
@@ -74,8 +73,7 @@ theorem valid_worldUpd_ownPending_or_ownShot :
   · rw [ownShot_holds_iff.1 hK] at hf
     exact hf
 
-/-- `U_True(K)` is not valid: the unit is a world resource, and the frame `pending` excludes
-`shot`. -/
+/-- The unit is a world resource, and the frame `pending` excludes `shot`. -/
 theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) ownShot) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)
@@ -89,14 +87,11 @@ theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) ownShot) := by
 
 /-! ## Neither monotone nor antitone -/
 
-/-- `W ↦ U_W(K)` is not monotone: `P ∨ K ⊢ True`, `U_{P ∨ K}(K)` is valid and `U_True(K)` is
-not. -/
 theorem not_monotone_worldUpd :
     ¬ ∀ W W' : Pred OneShot, (W ⊢ W') → (worldUpd W ownShot ⊢ worldUpd W' ownShot) :=
   fun h => not_valid_worldUpd_True
     (valid_worldUpd_ownPending_or_ownShot.trans (h _ _ true_intro))
 
-/-- `W ↦ U_W(K)` is not antitone: `P ⊢ P ∨ K`, `U_{P ∨ K}(K)` is valid and `U_P(K)` is not. -/
 theorem not_antitone_worldUpd :
     ¬ ∀ W W' : Pred OneShot, (W ⊢ W') → (worldUpd W' ownShot ⊢ worldUpd W ownShot) :=
   fun h => not_valid_worldUpd_ownPending

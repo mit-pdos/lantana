@@ -8,29 +8,12 @@ public import Iris.Algebra.Numbers
 
 /-! # Counters
 
-Iris-Lean's counters (`Iris.HeapLang.Lib.Counter`) at a signature `S`: a counter is a cell,
-`incr` adds one to it by a compare and exchange until it succeeds, and `read` loads it. Both
-counters keep the invariant `counterInv A l`, the code of "the cell `l` holds `n`, and `A n`
-tracks it in the ghost state", for a proposition `A n` of the base (of the rank `0`, where
-Iris-Lean asks it to be timeless); the proofs of `incr` and `read` are done once, in the private
-`incr_spec` and `read_spec`, as in Iris-Lean's file, from which the specifications of both
-counters follow, the loop of `incr` by the coinduction of the weakest precondition
-(`wp_cofix`), in the place of Löb induction.
-
-The monotone counter keeps the invariant `mcounterInv γ l` and has a lower bound of the cell,
-`mcounter N l n`, persistent. Its ghost state is the monotone numbers of `Lib/MonoNat.lean`,
-`[Component (GenMap MonoNat) S.Base]`: Iris-Lean's `Auth MaxNat` with a fraction on the
-authority, whose rules (allocation, growth, a lower bound below the authority) that library
-proves; the proofs here use those rules, and no algebra.
-
-The counter with contributions keeps the invariant `ccounterInv γ l` and gives fractions of it,
-`ccounter γ q n`, each of which knows its own contribution `n`; the whole fraction knows the
-value. Its ghost state is Iris-Lean's `FracAuth` over the natural numbers with addition
-(`Nat.instUCMRA`, `Prelude/Iris.lean`), `[Component (GenMap (FracAuth (A := Nat))) S.Base]`.
-
-Iris-Lean's `MCounterRF`, `MCounterG`, `CCounterRF` and `CCounterG` have no counterpart: the
-ghost state is first-order, a member of the base. Nor have `mcounterAuth_timeless` and
-`ccounterAuth_timeless`, as there is no later to strip.
+Iris-Lean's counters (`Iris.HeapLang.Lib.Counter`): a cell, which `incr` increments by a compare
+and exchange until it succeeds. Both counters keep the invariant `counterInv A l`, the cell holds
+`n` and `A n` tracks it, for an `A n` of the rank `0` where Iris-Lean asks it to be timeless. The
+monotone counter gives persistent lower bounds `mcounter N l n` (`Lib/MonoNat.lean`); the counter
+with contributions gives fractions `ccounter γ q n` (Iris-Lean's `FracAuth`). The loop of `incr`
+is proved by `wp_cofix`, where Iris uses Löb induction.
 
 ## Main statements
 `newcounter_mono_spec`, `incr_mono_spec`, `read_mono_spec`, `newcounter_contrib_spec`,
@@ -58,22 +41,18 @@ def read : Val := hl_val(λ l, !l)
 
 /-! ## The generic specifications
 
-Both counters keep the same invariant, the cell holds `n` and `A n` tracks it in the ghost state;
-their proofs of `incr` and `read` differ only in the ghost state, whose exchange, made while the
-invariant is open, is a premise here. -/
+The exchange of the ghost state, made while the invariant is open, is a premise. -/
 
 section CounterProof
 
 variable {S : Sig}
 
-/-- The body of the invariant of the counter: the cell `l` holds `n`, tracked by `A n`, a
-proposition of the base (of the rank `0`). -/
+/-- The body of the invariant of a counter at the cell `l`. -/
 abbrev counterInv (A : Nat → S.iProp) [∀ n, HasRank (A n) Rank.zero] (l : Loc) : S.Code :=
   code(∃ n : Nat, A n ∗ l ↦ hl_val(#n))
 
 variable {N : Namespace} {A : Nat → S.iProp} [∀ n, HasRank (A n) Rank.zero]
 
-/-- Adding one, with the exchange `hupd` of the ghost state, from `A c ∗ P` to `A (c + 1) ∗ Q`. -/
 private theorem incr_spec (P Q : S.iProp) (l : Loc)
     (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A (c + 1) ∗ Q)) :
     {{ inv N (counterInv A l) ∧ P }} hl(&incr #l) {{ RET hl_val(#()); Q }} := by
@@ -106,7 +85,6 @@ private theorem incr_spec (P Q : S.iProp) (l : Loc)
     wp_pures
     iapply IH $$ HP HΦ
 
-/-- Reading, with the exchange `hupd` of the ghost state, from `A c ∗ P` to `A c ∗ Ψ c`. -/
 private theorem read_spec (P : S.iProp) (Ψ : Nat → S.iProp) (l : Loc)
     (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A c ∗ Ψ c)) :
     {{ inv N (counterInv A l) ∧ P }} hl(&read #l)
@@ -143,11 +121,9 @@ abbrev mcounterInv (γ : GName) (l : Loc) : S.Code := counterInv (mcounterAuth �
 @[reducible] def mcounter (l : Loc) (n : Nat) : S.iProp :=
   iprop(∃ γ, inv N (mcounterInv γ l) ∧ mcounterFrag γ n)
 
-/-- A lower bound of the counter is persistent. -/
 instance mcounter_persistent (l : Loc) (n : Nat) : Persistent (mcounter (S := S) N l n) := by
   unfold mcounter; infer_instance
 
-/-- Making a monotone counter gives a lower bound `0` of it. -/
 theorem newcounter_mono_spec :
     {{ True }} hl(&newcounter #()) {{ (l : Loc), RET hl_val(#l); mcounter (S := S) N l 0 }} := by
   wp_start
@@ -162,7 +138,6 @@ theorem newcounter_mono_spec :
   iexists γ
   iframe Hinv Hγ'
 
-/-- Adding one to a monotone counter at least at `n` makes it at least `n + 1`. -/
 theorem incr_mono_spec (l : Loc) (n : Nat) :
     {{ mcounter (S := S) N l n }} hl(&incr #l) {{ RET hl_val(#()); mcounter N l (n + 1) }} := by
   wp_start
@@ -178,7 +153,6 @@ theorem incr_mono_spec (l : Loc) (n : Nat) :
     iframe Hγ
     iapply monoNat_lb_le (by omega) $$ Hγf
 
-/-- Reading a monotone counter at least at `j` gives a number `i ≥ j`, at which it is. -/
 theorem read_mono_spec (l : Loc) (j : Nat) :
     {{ mcounter (S := S) N l j }} hl(&read #l)
     {{ (i : Nat), RET hl_val(#i); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
@@ -218,12 +192,10 @@ abbrev ccounterCtx (γ : GName) (l : Loc) : S.iProp := inv N (ccounterInv γ l)
 @[reducible] def ccounter (γ : GName) (q : Qp) (n : Nat) : S.iProp :=
   ownBaseNamed γ (◯F{q} n : FracAuth (A := Nat))
 
-/-- Fractions and contributions add up. -/
 theorem ccounter_op (γ : GName) (q₁ q₂ : Qp) (n₁ n₂ : Nat) :
     ccounter (S := S) γ (q₁ + q₂) (n₁ + n₂) ⊣⊢ ccounter γ q₁ n₁ ∗ ccounter γ q₂ n₂ :=
   (BIBase.BiEntails.of_eq (congrArg (ownBaseNamed γ) FracAuth.frag_op)).trans ownNamed_op
 
-/-- Making a counter with contributions gives its whole fraction, which has contributed `0`. -/
 theorem newcounter_contrib_spec :
     {{ True }} hl(&newcounter #())
     {{ γ (l : Loc), RET hl_val(#l); ccounterCtx (S := S) N γ l ∗ ccounter γ 1 0 }} := by
@@ -239,7 +211,6 @@ theorem newcounter_contrib_spec :
   iapply HΦ
   iframe Hinv Hγ'
 
-/-- Adding one through a fraction adds one to its contribution. -/
 theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(&incr #l)
     {{ RET hl_val(#()); ccounter γ q (n + 1) }} := by
@@ -252,7 +223,6 @@ theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
   imodintro
   iframe
 
-/-- Reading through a fraction gives a number at least its contribution. -/
 theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(&read #l)
     {{ (c : Nat), RET hl_val(#c); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
@@ -269,7 +239,6 @@ theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     have ⟨z, hz⟩ := CommMonoidLike.ord_iff.mp (FracAuth.ord_total Hv)
     omega
 
-/-- Reading through the whole fraction gives its contribution. -/
 theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
     {{ ccounterCtx (S := S) N γ l ∗ ccounter γ 1 n }} hl(&read #l)
     {{ RET hl_val(#n); ccounter γ 1 n }} := by

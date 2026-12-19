@@ -7,32 +7,12 @@ public import NoStepIndex.HeapLang.Lib.Spawn
 
 /-! # Handles sent through a library
 
-A library's handle is a message of another library: the code of a message holds the handle under
-its name (`HasCode`), and the receiver gets the handle back from the library's specification.
-
-- A lock through a queue (`sendLock`): a thread makes a cell at `0` and a lock that protects it
-  (the cell holds `0` or `1`), pushes the pair into a queue on a lock of the same interface,
-  then stores `1` into the cell under its lock; the main thread pops the queue and, if it gets
-  the pair, reads the cell under the lock it got. It returns `0` or `1` (`sendLock_spec`), from
-  every state, at the spin lock and at the ticket lock (`sendLock_adequate`,
-  `sendLock_ticket_adequate`). Three invariants are nested: the queue's lock's, which stores
-  the elements, each of which stores the handle of a lock (`lockedCell`), whose invariant stores
-  the cell. The lock's handle is persistent: the sender keeps it and uses it after sending it.
-- A thread through a mailbox (`sendJoin`): a thread spawns a computation of `6 * 7` and sends
-  its join handle through a mailbox; the main thread takes it and joins the computation. It
-  returns `0` or `42` (`sendJoin_spec`, `sendJoin_adequate`). The join handle owns a token: it
-  is not persistent, and the mailbox moves it from the sender to the receiver.
-
-Iris writes the same messages, `∃ γ lk d, ⌜v = (lk, #d)⌝ ∗ is_lock γ lk (…)` and
-`∃ l, ⌜m = #l⌝ ∗ join_handle l Ψ`, in invariants of any proposition; the queue's `acquire` and the
-mailbox's exchange give them with no later (stripped in the proofs of the libraries by the step
-that opens their invariants), and its proofs of the clients are these, with no `▷`, `iNext` or
-Löb induction. Here a handle, which holds an invariant, has the rank above the signature's and no
-native code: it is a message by its code, and the proofs are the same.
-
-## Main statements
-`sendLock_spec`, `sendLock_adequate`, `sendLock_ticket_adequate`, `sendJoin_spec`,
-`sendJoin_adequate` -/
+A library's handle is a message of another library, by its code (`HasCode`). A thread sends a lock
+with its cell through a queue on a lock and keeps using it, as its handle is persistent
+(`sendLock_adequate` at the spin lock, `sendLock_ticket_adequate` at the ticket lock); a thread
+sends the join handle of a spawned computation through a mailbox, which moves it, as it owns a
+token (`sendJoin_adequate`). Iris's proofs of the clients are these, with no later: here a handle,
+which holds an invariant, is a message by its code. -/
 
 @[expose] public noncomputable section
 
@@ -70,7 +50,6 @@ abbrev bitCode (d : Loc) : S.Code :=
 abbrev lockedCell [L : Lock S] (v : Val) : S.Code :=
   code(∃ (γ : L.name) (lk : Val) (d : Loc), ⌜v = hl_val((&lk, #d))⌝ ∗ L.isLock γ lk (bitCode d))
 
-/-- The client returns `0` or `1`, at every knowledge: the queue gives the lock's handle. -/
 theorem sendLock_spec [L : Lock S] :
     {{ emp }} (sendLock S) {{ v, RET v; ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
   wp_start
@@ -113,12 +92,10 @@ theorem sendLock_spec [L : Lock S] :
     · exact Or.inl rfl
     · exact Or.inr rfl
 
-/-- With the spin lock, the client is safe from every state and returns `0` or `1`. -/
 theorem sendLock_adequate (σ : State) :
     Adequate (sendLock lockSig) σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
   Sig.triple_adequacy sendLock_spec σ
 
-/-- With the ticket lock, the client is safe from every state and returns `0` or `1`. -/
 theorem sendLock_ticket_adequate (σ : State) :
     Adequate (sendLock ticketSig) σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
   Sig.triple_adequacy sendLock_spec σ
@@ -144,7 +121,6 @@ abbrev spawnN : Namespace := nroot.@"spawn"
 abbrev joinCode [Component (GenMap TokenR) S.Base] (m : Val) : S.Code :=
   code(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ Spawn.joinHandle spawnN l fun v => code(⌜v = hl_val(#42)⌝))
 
-/-- The client returns `0` or `42`, at every knowledge: the mailbox moves the join handle. -/
 theorem sendJoin_spec [Component (GenMap TokenR) S.Base] :
     {{ emp }} sendJoin {{ v, RET v; ⌜v = hl_val(#0) ∨ v = hl_val(#42)⌝ }} := by
   wp_start
@@ -172,7 +148,6 @@ theorem sendJoin_spec [Component (GenMap TokenR) S.Base] :
     iapply HΦ
     ipureintro; exact Or.inr rfl
 
-/-- The client is safe from every state and returns `0` or `42`. -/
 theorem sendJoin_adequate (σ : State) :
     Adequate sendJoin σ (fun v => v = hl_val(#0) ∨ v = hl_val(#42)) :=
   Sig.triple_adequacy (sendJoin_spec (S := lockSig)) σ

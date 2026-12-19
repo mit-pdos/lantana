@@ -5,24 +5,10 @@ public import NoStepIndex.HeapLang.Lib.TaskQueue
 
 /-! # A queue protected by a lock
 
-A queue of values, written against the interface of a lock (`HeapLang/Lib/Lock.lean`), so on any
-lock `L : Lock S`: the queue is a pair `(lk, c)` of a lock `lk` and a cell `c` that holds a
-list, `injl #()` for the empty list and `injr (t, ts)` for `t :: ts` (`listVal`); `push q t` puts
-`t` in front of the list under the lock, and `pop q` takes the first element out, if there is
-one (so the element taken is the one put last; the specifications say nothing of the order).
-Iris-Lean has no such library.
-
-The elements are a family of codes, `Φ : Val → S.Code`, so that an element may be a stored
-program. The lock protects the code of "the cell holds a list whose elements satisfy `Φ`",
-`content Φ c := code(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, Φ t)`, and the handle
-`isQueue Φ q` is the handle of that lock, with a code found from its definition, which holds the
-code of the lock's handle (`isQueue_hasCode`), so that a code stores it. The specifications are
-triples at the knowledge `G` at which they take and give what `Φ t` means
-(`[∀ t, (Φ t).Means (P t)]`, `P t G`), as the lock's.
-
-With the tasks as elements (`TaskQueue.taskCode`), the queue is a task queue
-(`instTaskQueue`): a task is put with its claim at `G` and taken with its claim at `G`, and the
-handle of the queue, persistent, is what a task owns to put tasks into it.
+A queue of values on any lock `L : Lock S`: a lock and a cell that holds a list (`listVal`); `push`
+puts an element in front under the lock and `pop` takes the first one out. The elements are a
+family of codes `Φ`, so that an element may be a stored program; the lock protects `content Φ c`,
+the list with the codes of its elements. With the tasks as elements, the queue is a task queue.
 
 ## Main statements
 `newQueue_spec`, `push_spec`, `pop_spec`, `instTaskQueue` -/
@@ -69,18 +55,15 @@ satisfy `Φ`. -/
 abbrev content (Φ : Val → S.Code) (c : Loc) : S.Code :=
   code(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, Φ t)
 
-/-- The value `q` is a queue whose elements satisfy `Φ`: a lock and a cell, the lock protecting
-the content of the cell. -/
+/-- The value `q` is a queue whose elements satisfy `Φ`: a lock that protects the content of a
+cell. -/
 def isQueue (Φ : Val → S.Code) (q : Val) : S.iProp :=
   iprop(∃ (γ : L.name) (lk : Val) (c : Loc), ⌜q = hl_val((&lk, #c))⌝ ∗
     L.isLock γ lk (content Φ c))
 
-/-- The handle is persistent. -/
 instance isQueue_persistent (Φ : Val → S.Code) (q : Val) : Persistent (isQueue Φ q) := by
   unfold isQueue; infer_instance
 
-/-- The handle has a code, found from its definition, which holds the lock's handle: a code stores
-it under its name. -/
 instance isQueue_hasCode (Φ : Val → S.Code) (q : Val) : HasCode S.level (isQueue Φ q) := by
   unfold isQueue; infer_instance
 
@@ -90,7 +73,6 @@ section Specs
 
 variable [L : Lock S] {G : S.Know}
 
-/-- Making a queue gives its handle, for every family of codes of its elements. -/
 theorem newQueue_spec (Φ : Val → S.Code) :
     {{ True }} hl(&(newQueue S) #()) {{ q, RET q; isQueue Φ q }} := by
   wp_start
@@ -109,7 +91,6 @@ theorem newQueue_spec (Φ : Val → S.Code) :
   iframe Hlk
   ipureintro; rfl
 
-/-- Putting an element takes what its code means. -/
 theorem push_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t, (Φ t).Means (P t)]
     (q t : Val) :
     {{ isQueue Φ q ∗ P t G }} hl(&(push S) &q &t) @ G ; ⊤
@@ -128,7 +109,6 @@ theorem push_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t,
   iapply HΨ
   itrivial
 
-/-- Taking an element gives none, or an element with what its code means. -/
 theorem pop_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t, (Φ t).Means (P t)]
     (q : Val) :
     {{ isQueue Φ q }} hl(&(pop S) &q) @ G ; ⊤
@@ -170,7 +150,6 @@ open TaskQueue (task taskCode)
 
 variable [L : Lock S] {G : S.Know}
 
-/-- Putting a task takes its claim. -/
 theorem put_spec (q f a : Val) :
     {{ isQueue taskCode q ∗ known[G](task f a) }} hl(&(push S) &q v((&f, &a))) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
@@ -183,7 +162,6 @@ theorem put_spec (q f a : Val) :
   iapply HΨ
   itrivial
 
-/-- Taking a task gives none, or a task with its claim. -/
 theorem take_spec (q : Val) :
     {{ isQueue taskCode q }} hl(&(pop S) &q) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨

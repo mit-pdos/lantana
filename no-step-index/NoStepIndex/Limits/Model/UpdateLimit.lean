@@ -4,18 +4,12 @@ public import NoStepIndex.Tests.Model.Formula.UpdateWorld
 
 /-! # The limit of the stored updates
 
-Two tests of `Model/Formula/Updates.lean` at every theory where the stored updates are
-installed, then at the world of `Tests/Model/Formula/UpdateWorld.lean`; no program.
-
-A stored update is eliminated at what is known, not at every generated knowledge: the knowledge
-where every claim is `True` is generated, and there the stored update of `False` at the full mask
-`⊤` would be a masked update to `False` from nothing, which `fupd_soundness` refutes
-(`not_storedUpdate_elim_generated`), under the bound of every level.
-
-The masks of a stored update are read in order, and a test fails if one is swapped or dropped:
-for `E' ⊆ E`, a stored update that joins the tokens of `E \ E'` to the mask (`up E' E`) and one
-that splits them off (`down E' E`) are known, from the tokens and from `emp`, and at what is known
-they run in turn, from `E` to `E'` and back to `E` (`known_down_run`). -/
+A stored update is eliminated at what is known, not at every generated knowledge: at the generated
+knowledge where every claim is `True`, the stored update of `False` at the full mask would be a
+masked update to `False` from nothing, which `fupd_soundness` refutes
+(`not_storedUpdate_elim_generated`). The masks of a stored update are read in order: one that splits
+off the tokens of `E \ E'` and the one it gives, which joins them back, run in turn at what is
+known (`known_down_run`). -/
 
 @[expose] public section
 
@@ -34,10 +28,6 @@ variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [�
 /-- The code of `False`. -/
 abbrev falseCode : Code L := Code.native iprop(False) (fits_false r)
 
-/-- Elimination at every generated knowledge does not hold: at the generated knowledge where every
-claim is `True`, the stored update of `False` from the full mask to itself would give a masked
-update to `False` from `True`, which `fupd_soundness` refutes. This holds in every theory, whatever
-its validity of the stored updates. -/
 theorem not_storedUpdate_elim_generated (T : Theory L) [FragmentIn updates A] :
     ¬ ∀ G, T.Generated G → (Code.storedUpdate ⊤ ⊤ (falseCode (L := L))).pred G ⊢
       L.fupdAt G ⊤ ⊤ ((falseCode (L := L)).pred G) :=
@@ -56,22 +46,15 @@ def down (E' E : NSet Name) : Code L := Code.storedUpdate E E' (up E' E)
 
 variable (T : Theory L) [Updates T] {E E' : NSet Name}
 
-/-- The enabled tokens of `E \ E'` give the known stored update from `E'` to `E`: at every generated
-knowledge they join the mask. -/
 theorem ownE_known_up (hE : E' ⊆ E) :
     ownE (E \ E') ⊢ (up (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ _ => (ownE_diff_fupd hE).trans (fupd_mono true_intro)
 
-/-- The stored update from `E` to `E'` that gives the known `up E' E` is known: at every generated
-knowledge it splits the tokens of `E \ E'` off the mask, and they give the known `up E' E`, which
-carries into the generated knowledge. -/
 theorem known_down (hE : E' ⊆ E) :
     ⊢ (down (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ hG => (fupd_ownE_diff hE).trans <| fupd_mono <|
     (ownE_known_up T hE).trans (hG.known_le _)
 
-/-- At what is known, `down E' E` and the `up E' E` that it gives run in turn, from `E` to `E'` and
-back to `E`. -/
 theorem known_down_run (hE : E' ⊆ E) :
     ⊢ L.fupdAt T.known E E iprop(True) :=
   (known_down T hE).trans <| (T.storedUpdate_elim E E' _).trans <|

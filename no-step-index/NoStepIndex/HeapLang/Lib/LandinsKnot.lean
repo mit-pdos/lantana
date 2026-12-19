@@ -5,34 +5,13 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # Landin's knot
 
-Iris-Lean's Landin's knot (`Iris.HeapLang.Lib.LandinsKnot`) at a signature `S`: `landinsKnot F`
-ties the functional `F` through a heap cell `r`, which it sets to the function `λ x, F (!r) x`,
-and returns that function. The function calls whatever the cell holds, so its specification is a
-claim about itself: the cell's invariant stores it as a known triple claim, and the knot is
-recursion through the heap with no step index.
-
-The specification is Iris-Lean's, at a precondition `p v` and a postcondition `q u v` that are
-codes, which mean `P v` and `Q u v`. The cell `l` holds a function with its claims at every
-argument: the invariant is `inv landinN (∃ f, l ↦ f ∗ □ ∀ v, known({{ p v }} f v {{ u, q u v }}))`
-(`knotInv`). The claim of the tied function is known by its first step
-(`Sig.known_intro_pure_step_triple`): after it, at a generated knowledge `G`, the invariant gives
-the claims of `G` of the function in the cell, from which `F` runs. The specification of `F` is
-taken in two forms:
-- a hypothesis, a triple at every generated knowledge `G` whose precondition holds the claims of
-  `G` of the function it is given (`landinsKnot_spec`);
-- Iris-Lean's (`wp_landinsKnot`), in the precondition of the knot: a known triple claim of `F` at
-  every function and argument, whose precondition holds the claims of the function, and which
-  runs at `G` (`Sig.known_le`, `Sig.known_wp_triple`).
-In both, `F` is given the claims of the function, where Iris-Lean's is given its triples: a claim
-gives the triple (`Sig.known_wp_triple`), and a functional that stores the function it is given,
-in an invariant, needs its claims, since a weakest precondition is not stored.
-
-The total version stores total triple claims, whose measure `μ v` decreases at each recursive call
-(`knotTotalInv`, `landinsKnot_total_spec`). A total triple claim runs at what is known
-(`Sig.known_twp_triple`), and those of a generated knowledge `G` of smaller measures in the proof
-of a claim of `G` (`Sig.known_of_twp_triple`): the specification of `F` takes the total triples at
-`G` of the function at the arguments of a smaller measure, in its precondition (a triple in a
-proposition, `HeapLang/Sig/Notation.lean`), and the knot's is at what is known.
+Iris-Lean's Landin's knot (`Iris.HeapLang.Lib.LandinsKnot`): recursion through a heap cell. The
+invariant of the cell, `knotInv`, stores the function with its known triple claims at every
+argument; the claim of the tied function is known by its first step
+(`Sig.known_intro_pure_step_triple`), where Iris-Lean uses Löb induction. `F` is given the claims
+of the function where Iris-Lean's is given its triples, as an invariant stores claims and no
+weakest precondition. The claims of the total version carry a measure `μ v` that decreases at each
+recursive call.
 
 ## Main statements
 `landinsKnot_spec`, `wp_landinsKnot`, `landinsKnot_total_spec` -/
@@ -47,8 +26,8 @@ open Iris.HeapLang (Loc Exp Val)
 open HeapLangNotation
 open scoped Sig
 
-/-- Tie the knot of `f`: a cell holds the function that calls `f` at the content of the cell, and
-that function is returned. -/
+/-- Tie the knot of `f`: a cell holds the function that calls `f` at the content of the cell; return
+that function. -/
 def landinsKnot : Val := hl_val(λ f, let r := ref(λ x, x); r ← (λ x, f (!r) x); !r)
 
 /-- The namespace of the invariants of the knots. -/
@@ -59,14 +38,10 @@ variable {S : Sig} (p : Val → S.Code) (q : Val → Val → S.Code) {P : Val �
 
 /-! ## Partial correctness -/
 
-/-- The body of the invariant of the cell `l` of the knot: it holds a function with its claims at
-every argument. -/
+/-- The body of the invariant of the cell `l` of the knot. -/
 abbrev knotInv (l : Loc) : S.Code :=
   code(∃ f : Val, l ↦ f ∗ □ ∀ v : Val, known({{ p v }} hl(&f &v) {{ u, q u v }}))
 
-/-- The knot of `F` runs from `P v` at `v` and returns `u` with `Q u v`, at every generated
-knowledge `G`, if `F`, given a function `f` of which `G` holds the claims at every argument, does
-so at `f v`. -/
 theorem landinsKnot_spec (F : Val)
     (hF : ∀ {G : S.Know} [S.Generated G] (f v : Val),
       {{ (□ ∀ (v' : Val), known[G]({{ p v' }} hl(&f &v') {{ u, q u v' }})) ∗ P v G }}
@@ -101,9 +76,6 @@ theorem landinsKnot_spec (F : Val)
   ihave Hc := hknown l v $$ Hinv
   wp_apply Sig.known_wp_triple $$ Hc HP HΦ
 
-/-- Iris-Lean's `wp_landinsKnot`: the knot of `F` runs from `P v` at `v` and returns `u` with
-`Q u v`, at every generated knowledge, from the known claims of `F` at every function `f` and
-argument `v'`, whose precondition holds the claims of `f` at every argument. -/
 theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
     {{ (□ ∀ (f v' : Val),
           known({{ (□ ∀ (v'' : Val), known({{ p v'' }} hl(&f &v'') {{ u, q u v'' }})) ∗ p v' }}
@@ -146,15 +118,11 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
 
 variable (μ : Val → Nat)
 
-/-- The body of the invariant of the cell `l` of the knot, for total correctness: it holds a
-function with its total claims at every argument `v`, of the measure `μ v`. -/
+/-- The body of the invariant of the cell `l` of the knot, for total correctness. -/
 abbrev knotTotalInv (l : Loc) : S.Code :=
   code(∃ f : Val, l ↦ f ∗ □ ∀ v : Val, known([{ p v }] hl(&f &v) [{ u, q u v }] at μ v))
 
 include p q in
-/-- The knot of `F` runs from `P v` at `v`, returns `u` with `Q u v` and terminates, if `F`, given
-a function that does so at every argument of a smaller measure, does so at every generated
-knowledge `G`. -/
 theorem landinsKnot_total_spec (F : Val)
     (hF : ∀ {G : S.Know} [S.Generated G] (f v : Val),
       [{ (□ ∀ (v' : Val), [{ ⌜μ v' < μ v⌝ ∗ P v' G }] hl(&f &v') @ G ; ⊤

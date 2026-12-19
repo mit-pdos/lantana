@@ -6,24 +6,13 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A re-entrant callback
 
-`count f n` counts `n` down to `0` through its callback: it returns `0` at `0`, else one more
-than what `f` returns at `n - 1`. Its specification takes that of the callback as Iris writes it,
-the persistent triple of `f` at every integer, in its precondition (`count_spec`). The callback
-`step` re-enters `count`: `step n` is `count step n`, so `step n` returns `n`, at every
-generated knowledge (`step_spec`), and `step 4` returns `4` from every state (`step_adequate`).
-
-Iris proves the specification of `step` at every integer by Löb induction, `iLöb as "IH"`, the
-hypothesis under a later at every integer, which the β-step of `step` strips before
-`count_spec` takes it as the triple of the callback. Here the claims of `step` at every integer
-are introduced together, by its β-step, at a knowledge `G` that holds each of them
-(`Sig.known_cofix_map_pure_step`, the rule of a family of claims); the claims `G` holds give the
-triple of
-the callback at `G` (`Sig.known_wp`), and `step_known` is that family of claims. The coinduction
-hypothesis of `wp_cofix` would not serve: it is a weakest precondition against the hypotheses of
-the coinduction, not the triple at `G` that `count_spec` takes.
-
-## Main statements
-`count_spec`, `step_known`, `step_spec`, `step_adequate` -/
+`count f n` counts `n` down through its callback `f`, whose triple at every integer is in its
+precondition, as Iris writes it (`count_spec`); the callback `step` re-enters `count`. Iris proves
+`step` by Löb induction; here its claims at every integer are introduced together, by its β-step,
+at a knowledge that holds each of them (`step_known`, by `Sig.known_cofix_map_pure_step`), and they
+give the triple of the callback at that knowledge. The hypothesis of `wp_cofix` would not serve, as
+it is not the triple that `count_spec` takes. `step 4` returns `4` from every state
+(`step_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -43,8 +32,6 @@ def step : Val := hl_val(rec s n := &count s n)
 
 variable {S : Sig}
 
-/-- From the triple of the callback `f` at every integer, which returns its argument, `count f n`
-returns `n`. -/
 theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
     {{ □ ∀ m : Int, {{ True }} hl(&f #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#m)⌝ }} }}
       hl(&count &f #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
@@ -63,8 +50,6 @@ theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
     ipureintro
     rw [Int.sub_add_cancel]
 
-/-- The claims of `step` at every integer are known together, by its β-step into `count`: the
-claims at a knowledge `G` that holds them give the triple of the callback at `G`. -/
 theorem step_known :
     ∀ n : Int, ⊢ known(WP hl(&step #n) {{ v, ⌜v = hl_val(#n)⌝ }}) := by
   refine Sig.known_cofix_map_pure_step (e' := fun n : Int => hl(&count &step #n))
@@ -77,8 +62,6 @@ theorem step_known :
   ipureintro
   exact hv
 
-/-- `step n` returns `n`, at every generated knowledge, where the claim of `step` at `n` is a
-claim of the knowledge. -/
 theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
     {{ emp }} hl(&step #n) @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
   wp_start
@@ -89,7 +72,6 @@ theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
   ipureintro
   exact hv
 
-/-- From every state, `step 4` returns `4`. -/
 theorem step_adequate (σ : State) :
     Adequate hl(&step #4) σ (fun v => v = hl_val(#4)) :=
   Sig.triple_adequacy (step_spec (S := heapSig) 4) σ

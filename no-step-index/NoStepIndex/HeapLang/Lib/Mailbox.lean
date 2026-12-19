@@ -4,24 +4,11 @@ public import NoStepIndex.HeapLang.Lib.TaskQueue
 
 /-! # A mailbox
 
-A mailbox is a cell that holds one message or none: `send q m` writes the message `m` into the
-mailbox `q`, dropping a message that waits there, and `take q` empties the mailbox and returns
-what it held, `injl #()` for none and `injr m` for a message `m`. Iris-Lean has no such library.
-
-The messages are a family of codes, `Φ : Val → S.Code`, so that a message may be a stored
-program. The body of the invariant of the mailbox `l` is the code written as the proposition it
-means, `mailboxInv Φ l := code(l ↦ injl #() ∨ ∃ m, l ↦ injr m ∗ Φ m)`, an abbreviation, so that
-what it means is found from what the codes of the messages mean; the handle `isMailbox Φ q` is
-its invariant, `inv mailboxN (mailboxInv Φ l)`, for the cell of `q`, and has a code found from its
-definition (`isMailbox_hasCode`), so that a code stores it: a message may be a handle, of a lock, a
-thread or a mailbox of other messages (`Examples/SentHandles.lean`). A mailbox whose messages are
-mailboxes of the same kind is a predicate that mentions its own invariant, which Iris writes as a
-guarded fixpoint and no code writes: it is the case study `Examples/RecursiveMailbox.lean`, with a
-node of the syntax of its own.
-
-The specifications are triples at the knowledge `G` at which they take and give what `Φ m`
-means. With the tasks as messages (`TaskQueue.taskCode`), the mailbox is a task queue that keeps
-one waiting task (`instTaskQueue`).
+A cell that holds one message or none: `send` writes a message, dropping one that waits, and `take`
+empties the mailbox and returns what it held. The messages are a family of codes `Φ`, and the
+handle `isMailbox Φ q` has a code, so that a message may be a stored program or a handle, of a
+lock, a thread or a mailbox. With the tasks as messages, the mailbox is a task queue that keeps one
+waiting task.
 
 ## Main statements
 `newMailbox_spec`, `send_spec`, `take_spec`, `instTaskQueue` -/
@@ -53,8 +40,8 @@ abbrev mailboxN : Namespace := nroot.@"mailbox"
 section Predicates
 variable {S : Sig}
 
-/-- The body of the invariant of the mailbox `l` whose messages satisfy `Φ`: the cell holds no
-message, or a message `m` with what its code means. -/
+/-- The body of the invariant of the mailbox `l`. An abbreviation, so that its meaning is found
+from what the codes of the messages mean. -/
 abbrev mailboxInv (Φ : Val → S.Code) (l : Loc) : S.Code :=
   code(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ Φ m)
 
@@ -63,11 +50,9 @@ body. -/
 def isMailbox (Φ : Val → S.Code) (q : Val) : S.iProp :=
   iprop(∃ l : Loc, ⌜q = hl_val(#l)⌝ ∗ inv mailboxN (mailboxInv Φ l))
 
-/-- The handle is persistent. -/
 instance isMailbox_persistent (Φ : Val → S.Code) (q : Val) : Persistent (isMailbox Φ q) := by
   unfold isMailbox; infer_instance
 
-/-- The handle has a code, found from its definition: a code stores it under its name. -/
 instance isMailbox_hasCode (Φ : Val → S.Code) (q : Val) : HasCode S.level (isMailbox Φ q) := by
   unfold isMailbox; infer_instance
 
@@ -78,7 +63,6 @@ end Predicates
 section Specs
 variable {S : Sig} {G : S.Know}
 
-/-- Making a mailbox gives its handle, for every family of codes of its messages. -/
 theorem newMailbox_spec (Φ : Val → S.Code) :
     {{ True }} hl(&newMailbox #()) {{ q, RET q; isMailbox Φ q }} := by
   wp_start
@@ -93,7 +77,7 @@ theorem newMailbox_spec (Φ : Val → S.Code) :
   iframe Hinv
   ipureintro; rfl
 
-/-- Sending a message takes what its code means; a message that waits is dropped. -/
+/-- A message that waits is dropped. -/
 theorem send_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m, (Φ m).Means (P m)]
     (q m : Val) :
     {{ isMailbox Φ q ∗ P m G }} hl(&send &q &m) @ G ; ⊤ {{ RET hl_val(#()); True }} := by
@@ -111,7 +95,6 @@ theorem send_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m,
     iapply HΨ
     itrivial
 
-/-- Taking from a mailbox gives none, or a message with what its code means. -/
 theorem take_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m, (Φ m).Means (P m)]
     (q : Val) :
     {{ isMailbox Φ q }} hl(&take &q) @ G ; ⊤
@@ -147,7 +130,6 @@ open TaskQueue (task taskCode)
 
 variable {S : Sig} {G : S.Know}
 
-/-- Putting a task takes its claim. -/
 theorem put_spec (q f a : Val) :
     {{ isMailbox taskCode q ∗ known[G](task f a) }} hl(&send &q v((&f, &a))) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
@@ -160,7 +142,6 @@ theorem put_spec (q f a : Val) :
   iapply HΨ
   itrivial
 
-/-- Taking a task gives none, or a task with its claim. -/
 theorem take_task_spec (q : Val) :
     {{ isMailbox taskCode q }} hl(&take &q) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨

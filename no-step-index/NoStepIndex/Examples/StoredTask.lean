@@ -5,27 +5,12 @@ public import NoStepIndex.HeapLang.Lib.LandinsKnot
 
 /-! # Tasks that store themselves
 
-The cell of tasks of `Examples/Callback.lean`: `l` holds a function with the known claim
-that it runs (`taskCell`). Two tasks put a task back in the cell when they run: `storeSelf l`
-stores itself (`storeSelf_known`), and `callCell l` calls what the cell holds, so that, once
-stored, it calls itself through the cell (`callCell_known`). A thread stores the two for ever while
-another calls what the cell holds: safe at every generated knowledge, and from every state, however
-they interleave (`storer_spec`, `mainPar_spec`, `mainPar_adequate`). A function stored in a cell
-that calls what the cell holds is Landin's knot, which the library ties
-(`HeapLang/Lib/LandinsKnot.lean`): the knot of a functional that calls the function it is given
-loops, and is safe (`loop_spec`, `loop_adequate`).
-
-Iris keeps the weakest precondition of a task in the invariant of the cell and proves that of
-`storeSelf l` by Löb induction, closing the invariant with the hypothesis under its later, and the
-loop of the storer by Löb induction too. Here the invariant keeps the known claim of the task:
-that of `storeSelf l` is introduced by its β-step at a knowledge that holds it, which closes the
-invariant (`Sig.known_cofix_pure_step`), that of `callCell l` by its β-step, the claim it finds in
-the cell running at the knowledge (`Sig.known_intro_pure_step`), and the storer loops by the
-coinduction of the weakest precondition (`wp_cofix`).
-
-## Main statements
-`storeSelf_known`, `callCell_known`, `storer_spec`, `mainPar_adequate`, `loopF_spec`,
-`loop_adequate` -/
+The cell of tasks of `Examples/Callback.lean`, `taskCell`, with two tasks that put a task back
+when they run: `storeSelf l` stores itself, and `callCell l` calls what the cell holds. A thread
+stores the two for ever while another calls what the cell holds, safe however they interleave
+(`mainPar_adequate`). Iris proves `storeSelf l` and the storer by Löb induction; here the claim of
+`storeSelf l` is introduced by its β-step at a knowledge that holds it (`storeSelf_known`), and the
+storer loops by `wp_cofix`. The same loop tied by Landin's knot is safe too (`loop_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -60,8 +45,6 @@ variable {S : Sig}
 
 /-! ## The tasks -/
 
-/-- `storeSelf l` is a known task, from the invariant of its cell, by its β-step at a knowledge
-that holds its claim, which closes the cell. -/
 theorem storeSelf_known (l : Loc) :
     inv taskN (taskCell (S := S) l) ⊢ known(runs (S := S) (storeSelf l)) := by
   refine Sig.known_cofix_pure_step fun G _ hself => ?_
@@ -76,8 +59,6 @@ theorem storeSelf_known (l : Loc) :
   imodintro
   itrivial
 
-/-- `callCell l` is a known task, from the invariant of its cell, by its β-step: the task it
-finds in the cell runs at the knowledge. -/
 theorem callCell_known (l : Loc) :
     inv taskN (taskCell (S := S) l) ⊢ known(runs (S := S) (callCell l)) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
@@ -94,8 +75,6 @@ theorem callCell_known (l : Loc) :
 
 /-! ## Two threads -/
 
-/-- The storer is safe from the invariant of the cell, at every generated knowledge: it stores
-the two tasks, each with its claim, and loops. -/
 theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
     {{ inv taskN (taskCell (S := S) l) }} hl(&storer #l) @ G ; ⊤ {{ v, RET v; True }} := by
   wp_start
@@ -125,8 +104,6 @@ theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
   wp_pures
   iexact IH
 
-/-- `mainPar` is safe, at every generated knowledge: the forked storer stores tasks, the main
-thread calls what the cell holds. -/
 theorem mainPar_spec {G : S.Know} [S.Generated G] :
     {{ emp }} mainPar @ G ; ⊤ {{ v, RET v; True }} := by
   wp_start
@@ -154,7 +131,6 @@ theorem mainPar_spec {G : S.Know} [S.Generated G] :
   iapply HΦ
   itrivial
 
-/-- From every state, however the two threads interleave, `mainPar` is safe. -/
 theorem mainPar_adequate (σ : State) : Adequate mainPar σ (fun _ => True) :=
   Sig.triple_adequacy (mainPar_spec (S := heapSig)) σ
 
@@ -169,8 +145,6 @@ def loop : Exp := hl(&landinsKnot &loopF #())
 /-- The code `True`, the precondition and the postcondition of the loop. -/
 abbrev trueCode (_ : Val) : S.Code := code(True)
 
-/-- The functional of the loop calls a function of which the knowledge `G` holds the claims at
-every argument. -/
 theorem loopF_spec {G : S.Know} (f v : Val) :
     {{ (□ ∀ (v' : Val), known[G]({{ trueCode v' }} hl(&f &v') {{ u, trueCode u }})) ∗ True }}
       hl(&loopF &f &v) @ G ; ⊤ {{ u, RET u; True }} := by
@@ -183,7 +157,6 @@ theorem loopF_spec {G : S.Know} (f v : Val) :
   iapply HΦ
   itrivial
 
-/-- The loop is safe, at every generated knowledge: the knot calls the functional with itself. -/
 theorem loop_spec {G : S.Know} [S.Generated G] : {{ emp }} loop @ G ; ⊤ {{ v, RET v; True }} := by
   wp_start
   iintro %Φ - HΦ
@@ -192,7 +165,6 @@ theorem loop_spec {G : S.Know} [S.Generated G] : {{ emp }} loop @ G ; ⊤ {{ v, 
   iapply HΦ
   itrivial
 
-/-- From every state, the loop is safe. -/
 theorem loop_adequate (σ : State) : Adequate loop σ (fun _ => True) :=
   Sig.triple_adequacy (loop_spec (S := heapSig)) σ
 

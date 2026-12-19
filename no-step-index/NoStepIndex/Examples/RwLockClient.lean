@@ -7,27 +7,11 @@ public import NoStepIndex.HeapLang.Sig.Standard
 
 /-! # A client of a reader-writer lock
 
-A client of the interface of a reader-writer lock (`HeapLang/Lib/RwLock.lean`), at a signature
-`S` with a lock `[L : RwLock S]`, whose triples it applies by `wp_apply`, and of parallel
-composition (`HeapLang/Lib/Par.lean`). The lock protects a cell that holds an even number: the
-fraction `q` of the family is `evenCell c q`, the code of `∃ n, c ↦{.own q} #n ∗ ⌜n % 2 = 0⌝`. A
-forked thread is the writer, which adds `2` to the cell under the lock (`writer_spec`), and two
-readers read it at once, each under a fraction of the lock (`reader_spec`); each reads an even
-number (`rwClient_spec`).
-
-The family is fractional at every knowledge, which `newlock_spec` asks: its meaning does not
-depend on the knowledge, and two fractions of the cell agree on the number, so that they combine
-(`icombine`, by the heap's instance `combineSepAs_pointsTo`). The client proves it once
-(`evenCell_fractional`), as Iris-Lean has no instance for an existential; at a family with no
-existential, as `fun q => c ↦{.own q} #0`, instance search finds it from the heap's
-`pointsTo_fractional`.
-
-The client is closed at the spin lock (`RwSpinLock.instRwLock`), at the standard signature with
-the tokens of the threads and the readers' fractions of the lock (`rwLockSig`), and is adequate
-from every state.
-
-## Main statements
-`evenCell_fractional`, `reader_spec`, `writer_spec`, `rwClient_spec`, `rwClient_adequate` -/
+A writer adds `2` to a cell under a reader-writer lock while two readers read it in parallel, each
+under a fraction of the lock; each reads an even number. The fraction `q` of the protected family
+is `evenCell c q`, which the client proves fractional (`evenCell_fractional`), as Iris-Lean has no
+instance for an existential: two fractions of the cell agree on the number. Closed at the spin
+lock (`rwClient_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -47,7 +31,6 @@ variable {S : Sig}
 abbrev evenCell (c : Loc) (q : Qp) : S.Code :=
   code(∃ n : Int, c ↦{.own q} hl_val(#n) ∗ ⌜n % 2 = 0⌝)
 
-/-- The fractions of a cell that holds an even number are fractional. -/
 instance evenCell_fractional (c : Loc) :
     Fractional fun q => iprop(∃ n : Int, c ↦{.own q} hl_val(#n) ∗ ⌜n % 2 = 0⌝ : S.iProp) where
   fractional p q := by
@@ -88,7 +71,6 @@ section Specs
 
 variable [L : RwLock S]
 
-/-- A reader returns an even number. -/
 theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
     {{ L.isRwLock γ lk (evenCell c) }} hl(&(reader S) #c &lk)
     {{ (n : Int), RET hl_val(#n); ⌜n % 2 = 0⌝ }} := by
@@ -104,7 +86,6 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
   iapply HΦ
   ipureintro; exact hn
 
-/-- The writer keeps the cell even. -/
 theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
     {{ L.isRwLock γ lk (evenCell c) }} hl(&(writer S) #c &lk)
     {{ RET hl_val(#()); True }} := by
@@ -122,7 +103,6 @@ theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
 
 variable [Component (GenMap TokenR) S.Base]
 
-/-- The client returns two even numbers, at every knowledge. -/
 theorem rwClient_spec :
     {{ emp }} (rwClient S)
     {{ v, RET v; ⌜∃ n₁ n₂ : Int, v = hl_val((#n₁, #n₂)) ∧ n₁ % 2 = 0 ∧ n₂ % 2 = 0⌝ }} := by
@@ -159,10 +139,8 @@ end Specs
 lock. -/
 abbrev rwLockSig : Sig := heapSig (ExtRes := GenMap TokenR × GenMap HeapLang.RwSpinLock.RwSpinLockR)
 
-/-- The reader-writer lock of `rwLockSig`: the spin lock. -/
 instance : RwLock rwLockSig := HeapLang.RwSpinLock.instRwLock
 
-/-- The client with the spin lock is safe from every state and returns two even numbers. -/
 theorem rwClient_adequate (σ : State) :
     Adequate (rwClient rwLockSig) σ
       (fun v => ∃ n₁ n₂ : Int, v = hl_val((#n₁, #n₂)) ∧ n₁ % 2 = 0 ∧ n₂ % 2 = 0) :=
