@@ -21,13 +21,16 @@ expression takes would. A fork leaves its thread at `g g` (`gwp_fork_guarded`). 
 one. A law `⊢ P -∗ (Q -∗ Ψ w) -∗ gwp … e Ψ` of an atomic expression `e` takes the resource `P` from
 the context and leaves `Q` beside the rest (`tac_gwp_atomic`, `tac_twp_atomic`); a law that gives
 back the resource it reads, as a load, takes it from either context and leaves the context as it
-is (`tac_gwp_read`, `tac_twp_read`), so a read finds a persistent points-to `l ↦□ v`.
+is (`tac_gwp_read`, `tac_twp_read`), so a read finds a persistent points-to `l ↦□ v`. The
+allocation of one location introduces its points-to (`tac_gwp_alloc`, `tac_twp_alloc`), that of
+`n` locations, for `n` positive, the array of `n` copies of the value (`tac_gwp_allocN`,
+`tac_twp_allocN`).
 
 ## Main statements
 `tac_gwp_bind`, `tac_gwp_bind_guarded`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`,
 `tac_gwp_atomic`, `tac_gwp_read`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `gwp_fork_guarded`,
 `tac_twp_bind`, `tac_twp_pure`, `tac_twp_value`, `tac_twp_atomic`, `tac_twp_read`, `tac_twp_alloc`,
-`tac_twp_cmpXchg`,
+`tac_twp_cmpXchg`, `getD_eval_offset`, `tac_gwp_allocN`, `tac_twp_allocN`,
 `tac_pure_step`, `pureExec_binop` -/
 
 @[expose] public section
@@ -449,6 +452,67 @@ theorem tac_twp_cmpXchg {l : Loc} {v v₁ v₂ : Val} (hsafe : v.compareSafe v�
     tac_twp_atomic K (fun _ => twp_cmpXchg_fail heq hsafe) hsplit (hfail heq)
 
 end twpTac
+
+/-! ## Arrays: the offset of a location, the allocation of `n` locations
+
+The step of the offset `l +ₗ i` of a location by an integer, evaluated by the simp set
+(`getD_eval_offset`), to the location `l + i`, at which the laws of an array apply
+(`HeapLang/Laws.lean`); and the lemmas of `wp_alloc` at a count `n` other than `1` (Iris-Lean's
+`tac_wp_allocN`): the new location is introduced with the array of `n` copies of the value
+(`gwp_allocN`, `twp_allocN`), given that `n` is positive. -/
+
+namespace HeapLangSimp
+
+/-- The offset of a location `l` by an integer `i` is the location `l + i`: the result of the
+step of `l +ₗ i` (`BinOp.eval_lit_loc`). -/
+@[wp_expr_simp] theorem getD_eval_offset {l : Loc} {i : Int} {v : Val} :
+    (BinOp.eval .offset (.lit (.loc l)) (.lit (.int i))).getD v = .lit (.loc (l + i)) := by
+  rw [HeapLang.BinOp.eval_lit_loc _ _ _ (by decide)]
+  rfl
+
+end HeapLangSimp
+
+section allocNTac
+
+variable (K : List ECtxItem) {n : Int} {v : Val}
+
+/-- The allocation of `n` locations at the evaluation context `K`, for `n` positive: the new
+location is introduced with its array (`gwp_allocN`). -/
+theorem tac_gwp_allocN {r g : Conf B GF Exp Val → iProp B GF} (hn : 0 < n)
+    (hcont : ∀ l : Loc,
+      Δ ∗ l ↦∗ List.replicate n.toNat v ⊢ gwp β d J g g E (fill K (ofVal hl_val(#l) : Exp)) Φ) :
+    Δ ⊢ gwp β d J r g E (fill K hl(allocn(#n, v(&v)))) Φ := by
+  haveI := EctxLanguage.instContextFill (Expr := Exp) K
+  refine Entails.trans ?_ (gwp_bind_guarded
+    (Ψ := fun w => iprop(∃ l : Loc, ⌜w = hl_val(#l)⌝ ∗ l ↦∗ List.replicate n.toNat v))
+    (fill (Expr := Exp) K) rfl)
+  iintro HΔ
+  isplitl []
+  · iapply gwp_allocN hn
+    iintro %l Hl
+    iexists l
+    iframe Hl
+    ipureintro
+    rfl
+  · iintro %w ⟨%l, %hw, Hl⟩
+    subst hw
+    iapply hcont l
+    iframe
+
+/-- The allocation of `n` locations at the evaluation context `K`, for `n` positive
+(`twp_allocN`). -/
+theorem tac_twp_allocN (hn : 0 < n)
+    (hcont : ∀ l : Loc,
+      Δ ∗ l ↦∗ List.replicate n.toNat v ⊢ twp β d E (fill K (ofVal hl_val(#l) : Exp)) Φ) :
+    Δ ⊢ twp β d E (fill K hl(allocn(#n, v(&v)))) Φ := by
+  refine Entails.trans ?_ (tac_twp_bind K .rfl)
+  iintro HΔ
+  iapply twp_allocN hn
+  iintro %l Hl
+  iapply hcont l
+  iframe
+
+end allocNTac
 
 end NoStepIndex
 

@@ -8,10 +8,10 @@ The errors of the tactics of `HeapLang/Tactics.lean`, of `wp_cofix` and of `solv
 by their messages (`#guard_msgs`): a heap tactic at a value, a points-to that is not in the
 context, a write at a fraction of the points-to of its location (owned or discarded), a
 subexpression that is not in an evaluation context, a rule that applies nowhere (with the error of
-its last attempt; by `wp_smart_apply`, after the pure steps), an allocation of more than one
-location, a goal that is not a telescope, a side condition that `+!failOnUnsolved` does not leave,
-and `solve_ndisj` and `trivial` off their goals. A side condition of `iinv` that
-`solve_ndisj` does not close is left as a goal. -/
+its last attempt; by `wp_smart_apply`, after the pure steps), an allocation at a count that is
+not positive or not an integer, a goal that is not a telescope, a side condition that
+`+!failOnUnsolved` does not leave, and `solve_ndisj` and `trivial` off their goals. A side
+condition of `iinv` that `solve_ndisj` does not close is left as a goal. -/
 
 @[expose] public section
 
@@ -116,13 +116,29 @@ example (l : Loc) (Φ : Val → iProp B GF)
     ⊢ gwp β d J r g E hl(#1 + #2) Φ := by
   wp_smart_apply spec
 
--- An allocation of two locations.
+-- An allocation of no location, which is stuck.
 /--
-error: wp_alloc: the allocation of hl_val(#2) locations is not supported: there is no law of
-  `allocN` at a count other than `#1`
+error: wp_alloc: the allocation of 0 locations is stuck: its count is not positive
 -/
 #guard_msgs (whitespace := lax) in
-example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E (Exp.allocN hl(#2) hl(#0)) Φ := by
+example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(allocn(#0, #0)) Φ := by
+  wp_alloc l with Hl
+
+-- An allocation at a count that the hypotheses make not positive, at `twp`.
+/--
+error: wp_alloc: the allocation of n locations is stuck: its count is not positive
+-/
+#guard_msgs (whitespace := lax) in
+example (n : Int) (hn : n ≤ 0) (Φ : Val → iProp B GF) : ⊢ twp β d E hl(allocn(#n, #0)) Φ := by
+  wp_alloc l with Hl
+
+-- An allocation at a count that is not an integer.
+/--
+error: wp_alloc: the count hl_val(#true) of the allocation is not an integer: the allocation is
+  stuck
+-/
+#guard_msgs (whitespace := lax) in
+example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(allocn(#true, #0)) Φ := by
   wp_alloc l with Hl
 
 -- `wp_cofix` at a goal that is not a telescope ending in a weakest precondition.
