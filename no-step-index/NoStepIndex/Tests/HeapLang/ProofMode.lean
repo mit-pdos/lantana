@@ -80,7 +80,7 @@ example : ⊢ gwp β d J r g E hl((#1 + #2) + (#3 + #4)) (fun v => iprop(⌜v = 
 /-- A side condition that the solver does not close is left as a goal, before the main goal. -/
 example (v : Val) (h : v = hl_val(#1)) (Φ : Val → iProp B GF)
     (HΦ : ⊢ Φ ((Iris.HeapLang.BinOp.eval .plus v hl_val(#1)).getD v)) :
-    ⊢ gwp β d J r g E hl(v(&v) + #1) Φ := by
+    ⊢ gwp β d J r g E hl(&v + #1) Φ := by
   wp_pure
   · subst h
     rfl
@@ -123,7 +123,7 @@ example (Φ : Val → iProp B GF) (H : ⊢ gwp β d J g g E hl(assert(#1 = #1); 
   iapply H
 
 /-- A call of a named function (`wp_rec`), a sequence and projections. -/
-example : ⊢ gwp β d J r g E hl(v(&succ) #41; fst((#1, #2)) + snd((#3, #4)))
+example : ⊢ gwp β d J r g E hl(&succ #41; fst((#1, #2)) + snd((#3, #4)))
     (fun v => iprop(⌜v = hl_val(#5)⌝)) := by
   wp_rec
   wp_op
@@ -254,7 +254,7 @@ example (l : Loc) (Φ : Val → iProp B GF) :
 /-- `wp_cmpxchg with` at a comparison that is not decided, at `gwp`: one goal per outcome. -/
 example (l : Loc) (v : Val) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (∀ b : Bool, l ↦ hl_val(#1) -∗ Φ hl_val(#b)) ⊢
-      gwp β d J r g E hl(snd(cmpXchg(#l, v(&v), #1))) Φ := by
+      gwp β d J r g E hl(snd(cmpXchg(#l, &v, #1))) Φ := by
   iintro ⟨Hl, HΦ⟩
   wp_cmpxchg with h h
   · wp_proj
@@ -265,7 +265,7 @@ example (l : Loc) (v : Val) (Φ : Val → iProp B GF) :
 /-- `wp_cmpxchg with` at `twp`. -/
 example (l : Loc) (v : Val) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (∀ b : Bool, l ↦ hl_val(#1) -∗ Φ hl_val(#b)) ⊢
-      twp β d E hl(snd(cmpXchg(#l, v(&v), #1))) Φ := by
+      twp β d E hl(snd(cmpXchg(#l, &v, #1))) Φ := by
   iintro ⟨Hl, HΦ⟩
   wp_cmpxchg with h h
   · wp_proj
@@ -401,7 +401,7 @@ def incr : Val := hl_val(λ c, c ← !c + #1)
 postcondition to every `Φ`. -/
 theorem incr_spec (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#n) -∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#())) -∗
-      gwp β d J r g E hl(v(&incr) #l) Φ := by
+      gwp β d J r g E hl(&incr #l) Φ := by
   iintro Hl HΦ
   wp_rec
   wp_load
@@ -411,7 +411,7 @@ theorem incr_spec (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
 
 /-- `wp_apply` of a specification stated as a wand, with `$$` and `with`. -/
 example (l : Loc) :
-    l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(v(&incr) #l; v(&incr) #l; !#l)
+    l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(&incr #l; &incr #l; !#l)
       (fun v => iprop(⌜v = hl_val(#3)⌝)) := by
   iintro Hl
   wp_apply incr_spec $$ Hl with Hl
@@ -425,7 +425,7 @@ example (l : Loc) :
 /-- `wp_smart_apply` takes the pure steps before the call that the specification is about, the
 `let` and then the sequence, with `$$` and `with` as `wp_apply`. -/
 example (l : Loc) :
-    l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(let x := #l; v(&incr) x; v(&incr) x; !x)
+    l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(let x := #l; &incr x; &incr x; !x)
       (fun v => iprop(⌜v = hl_val(#3)⌝)) := by
   iintro Hl
   wp_smart_apply incr_spec $$ Hl with Hl
@@ -468,15 +468,15 @@ def add : Val := hl_val(λ x y, x + y)
 
 /-- `wp_bind` without an argument at a curried call binds the whole call. -/
 example (Φ : Val → iProp B GF)
-    (Hcall : ⊢ pwp β d J g E hl(v(&add) #1 #2) fun v => gwp β d J g g E hl(v(&v) + #0) Φ) :
-    ⊢ pwp β d J g E hl(v(&add) #1 #2 + #0) Φ := by
+    (Hcall : ⊢ pwp β d J g E hl(&add #1 #2) fun v => gwp β d J g g E hl(&v + #0) Φ) :
+    ⊢ pwp β d J g E hl(&add #1 #2 + #0) Φ := by
   wp_bind
   iapply Hcall
 
 /-- A specification stated as an entailment, at `twp`. -/
 theorem incr_twp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
     iprop(l ↦ hl_val(#n) ∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#()))) ⊢
-      twp β d E hl(v(&incr) #l) Φ := by
+      twp β d E hl(&incr #l) Φ := by
   iintro ⟨Hl, HΦ⟩
   wp_rec
   wp_load
@@ -486,7 +486,7 @@ theorem incr_twp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
 
 /-- `wp_apply` of an entailment at `twp`. -/
 example (l : Loc) :
-    l ↦ hl_val(#1) ⊢ twp β d E hl(v(&incr) #l; !#l) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+    l ↦ hl_val(#1) ⊢ twp β d E hl(&incr #l; !#l) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   iintro Hl
   wp_apply incr_twp
   iframe Hl
@@ -498,7 +498,7 @@ example (l : Loc) :
 
 /-- `wp_smart_apply` at `twp`, of a specification stated as an entailment. -/
 example (l : Loc) :
-    l ↦ hl_val(#1) ⊢ twp β d E hl(let x := #l; v(&incr) x; !x)
+    l ↦ hl_val(#1) ⊢ twp β d E hl(let x := #l; &incr x; !x)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   iintro Hl
   wp_smart_apply incr_twp
@@ -512,13 +512,13 @@ example (l : Loc) :
 /-- A specification stated for `pwp` at the hypothesis `g`. -/
 theorem incr_pwp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#n) -∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#())) -∗
-      pwp β d J g E hl(v(&incr) #l) Φ :=
+      pwp β d J g E hl(&incr #l) Φ :=
   incr_spec l n Φ
 
 /-- `wp_apply` of a rule for `pwp g` at a `gwp r g` goal (`tac_gwp_of_pwp`). -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#(1 + 1 : Int)) -∗ Φ hl_val(#())) ⊢
-      gwp β d J r g E hl(v(&incr) #l) Φ := by
+      gwp β d J r g E hl(&incr #l) Φ := by
   iintro ⟨Hl, HΦ⟩
   wp_apply incr_pwp $$ Hl with Hl
   iapply HΦ $$ Hl
@@ -526,7 +526,7 @@ example (l : Loc) (Φ : Val → iProp B GF) :
 /-- `wp_apply` of a rule for `pwp ⊥` at a `gwp r g` goal (`tac_gwp_of_pwp_bot`). -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#(1 + 1 : Int)) -∗ Φ hl_val(#())) ⊢
-      gwp β d J r g E hl(v(&incr) #l) Φ := by
+      gwp β d J r g E hl(&incr #l) Φ := by
   iintro ⟨Hl, HΦ⟩
   wp_apply (incr_pwp (g := ⊥)) $$ Hl with Hl
   iapply HΦ $$ Hl
@@ -724,7 +724,7 @@ theorem gwp_pure_step_reduct {e e' : Exp} {P : iProp B GF} {Φ : Val → iProp B
 /-- `pure_step` takes the β-step of a named function, which stays folded, and gives the reduct
 with the substitution computed, as `wp_rec` leaves it. -/
 example (P : iProp B GF) (Φ : Val → iProp B GF) (h : P ⊢ gwp β d J g g E hl(#41 + #1) Φ) :
-    P ⊢ gwp β d J r g E hl(v(&succ) #41) Φ := by
+    P ⊢ gwp β d J r g E hl(&succ #41) Φ := by
   refine gwp_pure_step_reduct ?_
   guard_target =ₛ P ⊢ gwp β d J g g E hl(#41 + #1) Φ
   exact h
@@ -744,7 +744,7 @@ def count : Val := hl_val(rec count x := count (x + #1))
 
 /-- A loop runs for ever, at every postcondition, at `gwp`: the coinduction hypothesis, at
 `g' g'`, is usable after the β-step. -/
-example (n : Int) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(v(&count) #n) Φ := by
+example (n : Int) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(&count #n) Φ := by
   wp_cofix as IH generalizing %n
   wp_rec
   wp_op
@@ -753,7 +753,7 @@ example (n : Int) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(v(&count) 
 /-- At `pwp`: the spatial context is reverted into the coinduction hypothesis and introduced again,
 and the intuitionistic context stays. -/
 example (P Q : iProp B GF) (l : Loc) (n : Int) :
-    □ Q ∗ l ↦ hl_val(#0) ∗ P ⊢ pwp β d J g E hl(v(&count) #n) (fun _ => P) := by
+    □ Q ∗ l ↦ hl_val(#0) ∗ P ⊢ pwp β d J g E hl(&count #n) (fun _ => P) := by
   iintro ⟨#HQ, Hl, HP⟩
   wp_cofix as IH generalizing %n
   wp_rec
@@ -784,7 +784,7 @@ k m n : Int
 -/
 #guard_msgs (whitespace := lax) in
 example (k m n : Int) (Φ : Val → iProp B GF) :
-    ⊢ gwp β d J r g E hl(v(&count) #(k + m + n)) Φ := by
+    ⊢ gwp β d J r g E hl(&count #(k + m + n)) Φ := by
   wp_cofix as IH generalizing %k %m %n
   trace_state
   wp_rec
@@ -793,7 +793,7 @@ example (k m n : Int) (Φ : Val → iProp B GF) :
 
 /-- `generalizing!` also reverts the hypotheses that depend on those given: here `hn`. -/
 example (n : Int) (hn : 0 ≤ n) (Φ : Val → iProp B GF) :
-    ⊢ gwp β d J r g E hl(v(&count) #n) Φ := by
+    ⊢ gwp β d J r g E hl(&count #n) Φ := by
   wp_cofix as IH generalizing! %n
   wp_rec
   wp_op

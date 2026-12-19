@@ -38,7 +38,7 @@ def incr : Val := hl_val(λ c, c ← !c + #1)
 def read : Val := hl_val(λ c, !c)
 
 /-- The client: two increments and one read of the counter it is given. -/
-def client : Val := hl_val(λ c, v(&incr) c; v(&incr) c; v(&read) c)
+def client : Val := hl_val(λ c, &incr c; &incr c; &read c)
 
 section client
 
@@ -47,7 +47,7 @@ variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 
 /-- The increments of `c`: `incr c` returns `#()`. -/
 abbrev incrSpec (c : Val) : CallSpec B GF Exp Val where
-  spec _ _ e Q := iprop(⌜e = hl(v(&incr) v(&c))⌝ ∗ Q hl_val(#()))
+  spec _ _ e Q := iprop(⌜e = hl(&incr &c)⌝ ∗ Q hl_val(#()))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
     iintro ⟨⟨%he, HQ⟩, HQ'⟩
@@ -60,7 +60,7 @@ abbrev incrSpec (c : Val) : CallSpec B GF Exp Val where
 
 /-- The reads of `c`: `read c` returns a natural number. -/
 abbrev readSpec (c : Val) : CallSpec B GF Exp Val where
-  spec _ _ e Q := iprop(⌜e = hl(v(&read) v(&c))⌝ ∗ ∀ n : Nat, Q hl_val(#(n : Int)))
+  spec _ _ e Q := iprop(⌜e = hl(&read &c)⌝ ∗ ∀ n : Nat, Q hl_val(#(n : Int)))
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
     iintro ⟨⟨%he, HQ⟩, HQ'⟩
@@ -78,7 +78,7 @@ abbrev counterSpec (c : Val) : CallSpec B GF Exp Val := incrSpec c ∪ readSpec 
 
 theorem client_spec {β : Bound Ordinal.{0}} {E : NSet Name}
     {d : Label Ordinal.{0} B GF U → iProp B GF} (c : Val) :
-    ⊢ pwp β d (counterSpec c) ⊥ E hl(v(&client) v(&c))
+    ⊢ pwp β d (counterSpec c) ⊥ E hl(&client &c)
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
   wp_rec
   wp_bind
@@ -171,7 +171,7 @@ theorem counter_step {E : NSet Name}
 /-! ## The link -/
 
 /-- The program: allocate the cell of the counter, then run the client on it. -/
-def main : Exp := hl(let c := ref(#0); v(&client) c)
+def main : Exp := hl(let c := ref(#0); &client c)
 
 /-- The program, closed: the client, at the mask of the names outside the library's namespace,
 is linked with the counter (`CallSpec.pwp_link`), at that mask enlarged by the namespace, which is

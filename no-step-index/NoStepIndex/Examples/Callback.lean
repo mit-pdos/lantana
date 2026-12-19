@@ -37,8 +37,9 @@ open scoped Sig
 
 /-! ## The programs -/
 
-/-- The callback of the cell `l`: it puts itself in the cell and calls the task it finds. -/
-def exchange (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #())
+/-- The callback of the cell `l`: it puts itself in the cell and calls the task it finds. An
+abbreviation, so that it is the closure that `demo` holds once the cell is allocated. -/
+abbrev exchange (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #())
 
 /-- The task that does nothing. -/
 def skip : Val := hl_val(λ _, #())
@@ -46,7 +47,7 @@ def skip : Val := hl_val(λ _, #())
 /-- Allocate a cell holding `skip`, call the callback of the cell once, then call what the cell
 holds. -/
 def demo : Exp :=
-  hl(let l := ref(v(&skip)); (rec self _ := xchg(l, self) #()) #(); (!l) #())
+  hl(let l := ref(&skip); (rec self _ := xchg(l, self) #()) #(); (!l) #())
 
 variable {S : Sig}
 
@@ -57,7 +58,7 @@ abbrev taskN : Namespace := nroot.@"task"
 
 /-- The claim of a task: the call `f #()` runs, with the postcondition `True`. -/
 abbrev runs (f : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) #()) fun _ => code(True)
+  S.callClaim ⊤ hl(&f #()) fun _ => code(True)
 
 /-- The cell of tasks: `l` holds a function with the persistent claim that it runs. -/
 abbrev taskCell (l : Loc) : S.Code :=
@@ -102,12 +103,9 @@ theorem demo_spec {G : S.Know} [S.Generated G] : {{ emp }} demo @ G ; ⊤ {{ v, 
   · iexists skip
     iframe Hl
     imodintro
-    iapply Sig.known_le
     iapply skip_known
   wp_pure
-  rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   ihave Hx := exchange_known l $$ H
-  ihave Hx := Sig.known_le (G := G) _ $$ Hx
   wp_apply Sig.known_wp $$ Hx with %_ -
   wp_pures
   wp_bind
@@ -144,7 +142,7 @@ theorem keep_known (p : S.Code) (t : Val) {G : S.Know} :
 /-- The task `t` runs at every knowledge from an invariant that keeps it beside a code `p` of the
 client. -/
 theorem keep_run (p : S.Code) (t : Val) {G : S.Know} :
-    {{ inv keepN code(p ∗ □ known(runs t)) }} hl(v(&t) #()) @ G ; ⊤ {{ v, RET v; True }} := by
+    {{ inv keepN code(p ∗ □ known(runs t)) }} hl(&t #()) @ G ; ⊤ {{ v, RET v; True }} := by
   wp_start
   iintro %Φ #H HΦ
   imod keep_known p t $$ H with #Ht

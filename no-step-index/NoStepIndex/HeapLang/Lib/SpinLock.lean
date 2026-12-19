@@ -37,7 +37,7 @@ def newlock : Val := hl_val(λ _, ref(#false))
 def tryAcquire : Val := hl_val(λ l, snd(cmpXchg(l, #false, #true)))
 
 /-- Take the lock, trying until it is free. -/
-def acquire : Val := hl_val(rec acquire l := if v(&tryAcquire) l then #() else acquire l)
+def acquire : Val := hl_val(rec acquire l := if &tryAcquire l then #() else acquire l)
 
 /-- Give the lock back. -/
 def release : Val := hl_val(λ l, l ← #false)
@@ -63,7 +63,7 @@ abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
 
 /-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
-  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R))
+  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∧ inv spinLockN (lockInv γ l R))
 
 /-- The handle is persistent. -/
 instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
@@ -80,19 +80,19 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 
-/-- Making a lock gives its handle for every code whose meaning is given: the initialization is
-delayed (Iris-Lean's `newlock_spec`). -/
-theorem newlock_spec :
-    {{ True }} hl(v(&newlock) #()) @ G ; ⊤
-    {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
+/-- Making a lock gives its handle for `R` once the meaning of `R` is given, at any mask: the
+initialization is delayed (Iris-Lean's `newlock_spec`). -/
+theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    {{ True }} hl(&newlock #()) @ G ; ⊤
+    {{ lk γ, RET lk; ∀ E : NSet Name, P G ={E}=∗[G] isLock γ lk R }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
   imod token_alloc with ⟨%γ, Hγ⟩
   wp_alloc l with Hl
-  iapply HΦ $$ %_ %γ
   imodintro
-  iintro %R %E HR
+  iapply HΦ
+  iintro %E HR
   imod Sig.inv_alloc spinLockN (lockInv γ l R) $$ [Hl Hγ HR] with #Hinv
   · iright
     iframe
@@ -100,20 +100,19 @@ theorem newlock_spec :
   unfold isLock
   iexists l
   iframe Hinv
-  ipureintro; rfl
+  itrivial
 
 /-- Trying to take the lock gives the token and the meaning of `R` if it succeeds (Iris-Lean's
 `try_acquire_spec`). -/
 theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&tryAcquire) v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R }} hl(&tryAcquire &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then locked γ ∗ P G else True }} := by
   wp_start
   iintro %Φ #Hlock HΦ
   wp_rec
   unfold isLock
-  icases Hlock with ⟨%l, %hlk, #Hinv⟩
-  subst hlk
+  icases Hlock with ⟨%l, %rfl, #Hinv⟩
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩) Hclose
   · wp_cmpxchg_fail
@@ -121,7 +120,6 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
     · ileft; iexact Hl
     imodintro
     wp_pures
-    imodintro
     iapply HΦ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial
@@ -130,14 +128,13 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
     · ileft; iexact Hl
     imodintro
     wp_pures
-    imodintro
     iapply HΦ
     simp only [↓reduceIte]
     iframe
 
 /-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+    {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   iintro %Φ #Hlock HΦ
   wp_cofix as IH
@@ -152,14 +149,13 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
 
 /-- Giving the lock back takes the token and the meaning of `R`. -/
 theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(&release &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ ⟨#Hlock, Hγ, HR⟩ HΦ
   wp_rec
   unfold isLock
-  icases Hlock with ⟨%l, %hlk, #Hinv⟩
-  subst hlk
+  icases Hlock with ⟨%l, %rfl, #Hinv⟩
   iinv Hinv with (Hl | ⟨Hl, -⟩) Hclose
   all_goals
     wp_store

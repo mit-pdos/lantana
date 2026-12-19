@@ -52,11 +52,11 @@ variable {S : Sig}
 
 /-- The pump: run two tasks of the queue `q`. -/
 def twice (S : Sig) [Q : TaskQueue S] : Val :=
-  hl_val(λ q, v(&Q.run) q; v(&Q.run) q)
+  hl_val(λ q, &Q.run q; &Q.run q)
 
 /-- The counter: on `(q, l)`, increment the cell `l` and put itself back into the queue `q`. -/
 def repeatInc (S : Sig) [Q : TaskQueue S] : Val :=
-  hl_val(rec f p := snd(p) ← !snd(p) + #1; v(&Q.put) (fst(p)) (f, p))
+  hl_val(rec f p := snd(p) ← !snd(p) + #1; &Q.put (fst(p)) (f, p))
 
 /-- The adapter: on `(x, a)`, run the task stored in the cell `x` at `a`. -/
 def through : Val := hl_val(λ p, (!fst(p)) (snd(p)))
@@ -67,10 +67,8 @@ theorem through_known (x : Loc) (f a : Val) :
     x ↦ f ∗ known(task f a) ⊢ known(task through hl_val((#x, &a))) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
   iintro ⟨Hx, Ht⟩
-  wp_pures
   wp_load
   wp_pures
-  ihave Ht := Sig.known_le (G := G) (task f a) $$ Ht
   wp_apply Sig.known_wp $$ Ht with %v -
   itrivial
 
@@ -90,9 +88,7 @@ theorem repeatInc_known (q : Val) (l : Loc) :
     Q.isQueue q ∗ (∃ n : Int, l ↦ hl_val(#n)) ⊢ known(task (repeatInc S) hl_val((&q, #l))) := by
   refine Sig.known_cofix_pure_step fun _ _ IH => ?_
   iintro ⟨#Hq, %n, Hl⟩
-  wp_pures
   wp_load
-  wp_pures
   wp_store
   wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #l)) $$ [Hl] with -
   · iframe Hq
@@ -107,10 +103,10 @@ theorem repeatInc_known (q : Val) (l : Loc) :
 /-- The application: start a queue, allocate the cell of the counter and the cell of the pump,
 put the counter and the pump behind the adapter, run a task, return `#37`. -/
 def application (S : Sig) [Q : TaskQueue S] : Exp :=
-  hl(let q := v(&Q.start) #(); let y := ref(#0); let x := ref(v(&(twice S)));
-    v(&Q.put) q (v(&(repeatInc S)), (q, y));
-    v(&Q.put) q (v(&through), (x, q));
-    v(&Q.run) q; #37)
+  hl(let q := &Q.start #(); let y := ref(#0); let x := ref(&(twice S));
+    &Q.put q (&(repeatInc S), (q, y));
+    &Q.put q (&through, (x, q));
+    &Q.run q; #37)
 
 /-- The application returns `#37`, at every generated knowledge, where the known claims of its
 tasks are claims of the knowledge. -/
@@ -120,9 +116,7 @@ theorem application_spec {G : S.Know} [S.Generated G] :
   iintro %Φ - HΦ
   unfold application
   wp_apply TaskQueue.start_spec with %q #Hq
-  wp_pures
   wp_alloc y with Hy
-  wp_pures
   wp_alloc x with Hx
   wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #y)) $$ [Hy] with -
   · iframe Hq
@@ -148,20 +142,20 @@ variable (S) in
 /-- The member `b` of the pair: on `((q, l), (f, g))` it increments the cell `l` and puts the
 other member on the same argument into the queue `q`, `g` for `true` and `f` for `false`. -/
 def member : Bool → Val
-  | true => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; v(&Q.put) (fst(fst(p))) (snd(snd(p)), p))
-  | false => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; v(&Q.put) (fst(fst(p))) (fst(snd(p)), p))
+  | true => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; &Q.put (fst(fst(p))) (snd(snd(p)), p))
+  | false => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; &Q.put (fst(fst(p))) (fst(snd(p)), p))
 
 variable (S) in
 /-- The body of the member `b` on the argument `p`. -/
 def memberBody (p : Val) : Bool → Exp
-  | true => hl(snd(fst(v(&p))) ← !snd(fst(v(&p))) + #1;
-      v(&Q.put) (fst(fst(v(&p)))) (snd(snd(v(&p))), v(&p)))
-  | false => hl(snd(fst(v(&p))) ← !snd(fst(v(&p))) + #1;
-      v(&Q.put) (fst(fst(v(&p)))) (fst(snd(v(&p))), v(&p)))
+  | true => hl(snd(fst(&p)) ← !snd(fst(&p)) + #1;
+      &Q.put (fst(fst(&p))) (snd(snd(&p)), &p))
+  | false => hl(snd(fst(&p)) ← !snd(fst(&p)) + #1;
+      &Q.put (fst(fst(&p))) (fst(snd(&p)), &p))
 
 /-- The member `b` on `p` steps purely to its body. -/
 theorem member_beta (p : Val) (b : Bool) :
-    hl(v(&(member S b)) v(&p)) -ᵖ-> memberBody S p b := by
+    hl(&(member S b) &p) -ᵖ-> memberBody S p b := by
   cases b <;> pure_step
 
 variable (S) in
@@ -182,9 +176,7 @@ theorem member_known (q : Val) (l : Loc) :
   cases b <;>
   · iintro ⟨#Hq, %n, %hn, Hl⟩
     unfold memberBody
-    wp_pures
     wp_load
-    wp_pures
     wp_store
     wp_smart_apply Q.put_spec $$ [Hl] with -
     · iframe Hq
@@ -199,9 +191,9 @@ theorem member_known (q : Val) (l : Loc) :
 /-- The program of the pair: start a queue, allocate a cell holding `#0`, put the member `true`
 into the queue, and run a task. -/
 def pairMain (S : Sig) [Q : TaskQueue S] : Exp :=
-  hl(let q := v(&Q.start) #(); let x := ref(#0);
-    v(&Q.put) q (v(&(member S true)), ((q, x), (v(&(member S true)), v(&(member S false)))));
-    v(&Q.run) q)
+  hl(let q := &Q.start #(); let x := ref(#0);
+    &Q.put q (&(member S true), ((q, x), (&(member S true), &(member S false))));
+    &Q.run q)
 
 /-- The program of the pair is safe, at every generated knowledge. -/
 theorem pairMain_spec {G : S.Know} [S.Generated G] :
@@ -210,7 +202,6 @@ theorem pairMain_spec {G : S.Know} [S.Generated G] :
   iintro %Φ - HΦ
   unfold pairMain
   wp_apply TaskQueue.start_spec with %q #Hq
-  wp_pures
   wp_alloc l with Hl
   wp_smart_apply Q.put_spec q (member S true) (pairArg S q l) $$ [Hl] with -
   · iframe Hq

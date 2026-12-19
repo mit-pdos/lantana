@@ -62,22 +62,21 @@ variable {S : Sig} (p : Val → S.Code) (q : Val → Val → S.Code) {P : Val �
 /-- The body of the invariant of the cell `l` of the knot: it holds a function with its claims at
 every argument. -/
 abbrev knotInv (l : Loc) : S.Code :=
-  code(∃ f : Val, l ↦ f ∗ □ ∀ v : Val, known({{ p v }} hl(v(&f) v(&v)) {{ u, q u v }}))
+  code(∃ f : Val, l ↦ f ∗ □ ∀ v : Val, known({{ p v }} hl(&f &v) {{ u, q u v }}))
 
 /-- The knot of `F` runs from `P v` at `v` and returns `u` with `Q u v`, at every generated
 knowledge `G`, if `F`, given a function `f` of which `G` holds the claims at every argument, does
 so at `f v`. -/
 theorem landinsKnot_spec (F : Val)
     (hF : ∀ {G : S.Know} [S.Generated G] (f v : Val),
-      {{ (□ ∀ v', known[G]({{ p v' }} hl(v(&f) v(&v')) {{ u, q u v' }})) ∗ P v G }}
-        hl(v(&F) v(&f) v(&v)) @ G ; ⊤ {{ u, RET u; Q u v G }})
+      {{ (□ ∀ (v' : Val), known[G]({{ p v' }} hl(&f &v') {{ u, q u v' }})) ∗ P v G }}
+        hl(&F &f &v) @ G ; ⊤ {{ u, RET u; Q u v G }})
     {G : S.Know} [S.Generated G] (v : Val) :
-    {{ P v G }} hl(v(&landinsKnot) v(&F) v(&v)) @ G ; ⊤ {{ u, RET u; Q u v G }} := by
-  -- The claims of the tied function, from the invariant of its cell: known, so at `G`.
+    {{ P v G }} hl(&landinsKnot &F &v) @ G ; ⊤ {{ u, RET u; Q u v G }} := by
+  -- The claims of the tied function, from the invariant of its cell.
   have hknown : ∀ (l : Loc) (v : Val), inv landinN (knotInv p q l) ⊢
-      known[G]({{ p v }} hl(v(&(hl_val(λ x, v(&F) (!#l) x))) v(&v)) {{ u, q u v }}) := by
+      known({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
     intro l v
-    refine .trans ?_ (Sig.known_le _)
     refine Sig.known_intro_pure_step_triple fun G _ => ?_
     iintro #Hinv HP
     wp_bind (!_)
@@ -93,7 +92,7 @@ theorem landinsKnot_spec (F : Val)
     iexact Hu
   wp_start
   iintro %Φ HP HΦ
-  wp_bind (v(&landinsKnot) _)
+  wp_bind (&landinsKnot _)
   wp_rec
   wp_alloc l with Hl
   wp_store
@@ -111,17 +110,18 @@ theorem landinsKnot_spec (F : Val)
 `Q u v`, at every generated knowledge, from the known claims of `F` at every function `f` and
 argument `v'`, whose precondition holds the claims of `f` at every argument. -/
 theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
-    {{ (□ ∀ f v', known({{ (□ ∀ v'', known({{ p v'' }} hl(v(&f) v(&v'')) {{ u, q u v'' }})) ∗
-          p v' }} hl(v(&F) v(&f) v(&v')) {{ u, q u v' }})) ∗
+    {{ (□ ∀ (f v' : Val),
+          known({{ (□ ∀ (v'' : Val), known({{ p v'' }} hl(&f &v'') {{ u, q u v'' }})) ∗ p v' }}
+            hl(&F &f &v') {{ u, q u v' }})) ∗
         P v G }}
-      hl(v(&landinsKnot) v(&F) v(&v)) @ G ; ⊤ {{ u, RET u; Q u v G }} := by
+      hl(&landinsKnot &F &v) @ G ; ⊤ {{ u, RET u; Q u v G }} := by
   -- The claims of the tied function, from the invariant of its cell and those of `F`.
   have hknown : ∀ (l : Loc) (v : Val),
-      inv landinN (knotInv p q l) ∗ (□ ∀ f v', known({{ (□ ∀ v'', known({{ p v'' }}
-        hl(v(&f) v(&v'')) {{ u, q u v'' }})) ∗ p v' }} hl(v(&F) v(&f) v(&v')) {{ u, q u v' }})) ⊢
-      known[G]({{ p v }} hl(v(&(hl_val(λ x, v(&F) (!#l) x))) v(&v)) {{ u, q u v }}) := by
+      inv landinN (knotInv p q l) ∗ (□ ∀ (f v' : Val),
+        known({{ (□ ∀ (v'' : Val), known({{ p v'' }} hl(&f &v'') {{ u, q u v'' }})) ∗ p v' }}
+          hl(&F &f &v') {{ u, q u v' }})) ⊢
+      known({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
     intro l v
-    refine .trans ?_ (Sig.known_le _)
     refine Sig.known_intro_pure_step_triple fun G _ => ?_
     iintro ⟨#Hinv, #HF⟩ HP
     wp_bind (!_)
@@ -132,14 +132,13 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
       iframe Hl Hf
     imodintro
     ihave HFf := HF $$ %f %v
-    ihave HFf := Sig.known_le (G := G) _ $$ HFf
     wp_apply Sig.known_wp_triple $$ HFf [HP]
     · iframe Hf HP
     iintro %u Hu
     iexact Hu
   wp_start
   iintro %Φ ⟨#HF, HP⟩ HΦ
-  wp_bind (v(&landinsKnot) _)
+  wp_bind (&landinsKnot _)
   wp_rec
   wp_alloc l with Hl
   wp_store
@@ -162,7 +161,7 @@ variable (μ : Val → Nat)
 /-- The body of the invariant of the cell `l` of the knot, for total correctness: it holds a
 function with its total claims at every argument `v`, of the measure `μ v`. -/
 abbrev knotTotalInv (l : Loc) : S.Code :=
-  code(∃ f : Val, l ↦ f ∗ □ ∀ v : Val, known([{ p v }] hl(v(&f) v(&v)) [{ u, q u v }] at μ v))
+  code(∃ f : Val, l ↦ f ∗ □ ∀ v : Val, known([{ p v }] hl(&f &v) [{ u, q u v }] at μ v))
 
 include p q in
 /-- The knot of `F` runs from `P v` at `v`, returns `u` with `Q u v` and terminates, if `F`, given
@@ -170,15 +169,15 @@ a function that does so at every argument of a smaller measure, does so at every
 knowledge `G`. -/
 theorem landinsKnot_total_spec (F : Val)
     (hF : ∀ {G : S.Know} [S.Generated G] (f v : Val),
-      [{ (□ ∀ v', [{ ⌜μ v' < μ v⌝ ∗ P v' G }] hl(v(&f) v(&v')) @ G ; ⊤
+      [{ (□ ∀ (v' : Val), [{ ⌜μ v' < μ v⌝ ∗ P v' G }] hl(&f &v') @ G ; ⊤
           [{ u, RET u; Q u v' G }]) ∗ P v G }]
-        hl(v(&F) v(&f) v(&v)) @ G ; ⊤ [{ u, RET u; Q u v G }])
+        hl(&F &f &v) @ G ; ⊤ [{ u, RET u; Q u v G }])
     (v : Val) :
-    [{ P v S.known }] hl(v(&landinsKnot) v(&F) v(&v)) @ S.known ; ⊤
+    [{ P v S.known }] hl(&landinsKnot &F &v) @ S.known ; ⊤
     [{ u, RET u; Q u v S.known }] := by
   -- The total claims of the tied function, from the invariant of its cell.
   have hknown : ∀ (l : Loc) (v : Val), inv landinN (knotTotalInv p q μ l) ⊢
-      known([{ p v }] hl(v(&(hl_val(λ x, v(&F) (!#l) x))) v(&v)) [{ u, q u v }] at μ v) := by
+      known([{ p v }] hl(v(λ x, &F (!#l) x) &v) [{ u, q u v }] at μ v) := by
     intro l v
     refine Sig.known_of_twp_triple fun G _ hrun => ?_
     iintro #Hinv HP
@@ -199,7 +198,7 @@ theorem landinsKnot_total_spec (F : Val)
     iexact Hu
   wp_start
   iintro %Φ HP HΦ
-  wp_bind (v(&landinsKnot) _)
+  wp_bind (&landinsKnot _)
   wp_rec
   wp_alloc l with Hl
   wp_store

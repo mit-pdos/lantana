@@ -32,11 +32,11 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} 
 
 /-- The specification of the operation `f`: a call `f #n` returns `#(n + 1)`. -/
 abbrev incrSpec (f : Val) : CallSpec B GF Exp Val :=
-  CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => ∅)
+  CallSpec.triples (fun _ : Int => emp) (fun n => hl(&f #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
 /-- The stored program: `f` applied twice. -/
-def twice (f : Val) : Val := hl_val(λ x, v(&f) (v(&f) x))
+def twice (f : Val) : Val := hl_val(λ x, &f (&f x))
 
 /-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with no precondition and
 the postcondition `#(n + 2)`. The decoder is `d` at every knowledge. -/
@@ -44,7 +44,7 @@ abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f :
     Claims B GF U Exp Val Int where
   dec _ := d
   mask _ := E
-  expr n := hl(v(&(twice f)) #n)
+  expr n := hl(&(twice f) #n)
   pre _ _ := iprop(True)
   post _ n v := iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
 
@@ -53,8 +53,8 @@ abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f :
 calls. -/
 theorem twice_spec_of (tok : Int → iProp B GF) {E' : NSet Name} (hE' : E' ⊆ E) (f : Val)
     (n : Int) :
-    tok n ∗ tok (n + 1) ⊢ pwp β d (CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E')
-        fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(v(&(twice f)) #n)
+    tok n ∗ tok (n + 1) ⊢ pwp β d (CallSpec.triples tok (fun n => hl(&f #n)) (fun _ => E')
+        fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(&(twice f) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   unfold twice
   iintro ⟨H₁, H₂⟩
@@ -79,7 +79,7 @@ theorem twice_spec_of (tok : Int → iProp B GF) {E' : NSet Name} (hE' : E' ⊆ 
   rfl
 
 theorem twice_spec (f : Val) (n : Int) :
-    ⊢ pwp β d (incrSpec f) ⊥ E hl(v(&(twice f)) #n)
+    ⊢ pwp β d (incrSpec f) ⊥ E hl(&(twice f) #n)
         (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   emp_sep.2.trans (twice_spec_of (fun _ => emp) empty_subset f n)
 
@@ -89,7 +89,7 @@ theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known β (incrSpec 
 /-! ## The client -/
 
 /-- The client: `twice f` applied to its own result, from `#0`. -/
-def client (f : Val) : Exp := hl(v(&(twice f)) (v(&(twice f)) #0))
+def client (f : Val) : Exp := hl(&(twice f) (&(twice f) #0))
 
 theorem client_spec (f : Val) :
     ⊢ pwp β d (incrSpec f) ⊥ E (client f) (fun v => iprop(⌜v = hl_val(#4)⌝)) := by
@@ -117,7 +117,7 @@ theorem client_spec (f : Val) :
 def incr : Val := hl_val(λ x, x + #1)
 
 theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
-    ⊢ pwp β d J ⊥ E hl(v(&incr) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
+    ⊢ pwp β d J ⊥ E hl(&incr #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
   unfold incr
   wp_pures
   ipureintro

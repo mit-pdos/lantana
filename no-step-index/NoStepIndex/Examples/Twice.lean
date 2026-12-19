@@ -55,9 +55,9 @@ variable {S : Sig}
 returns `z` with `P (n + 2) z`. -/
 theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Know}
     {E : NSet Name} :
-    {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(v(&f) v(&y)) @ G ; E
+    {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(&f &y) @ G ; E
           {{ z, RET z; P (k + 1) z }}) ∗ P n x }}
-      hl(v(&twice) v(&f) v(&x)) @ G ; E {{ z, RET z; P (n + 2) z }} := by
+      hl(&twice &f &x) @ G ; E {{ z, RET z; P (n + 2) z }} := by
   wp_start
   iintro %Φ ⟨#Hf, HP⟩ HΦ
   wp_rec
@@ -72,14 +72,13 @@ theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Kn
 def incr : Val := hl_val(λ x, x + #1)
 
 /-- Add two, by `twice incr`. -/
-def addTwo : Val := hl_val(λ x, v(&twice) v(&incr) x)
+def addTwo : Val := hl_val(λ x, &twice &incr x)
 
 /-- The triple of `incr` at every integer, at every knowledge and mask. -/
 theorem incr_spec {G : S.Know} {E : NSet Name} :
-    ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#k)⌝ }} hl(v(&incr) v(&y)) @ G ; E
+    ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#k)⌝ }} hl(&incr &y) @ G ; E
       {{ z, RET z; ⌜z = hl_val(#((k + 1 : Int)))⌝ }} := by
-  iintro !> %k %y !> %Φ %hy HΦ
-  subst hy
+  iintro !> %k %y !> %Φ %rfl HΦ
   wp_rec
   wp_pures
   iapply HΦ
@@ -89,7 +88,7 @@ theorem incr_spec {G : S.Know} {E : NSet Name} :
 /-- The triple of `addTwo` from `2 k` to `2 (k + 1)`: `twice_spec` at `incr`. -/
 theorem addTwo_spec {G : S.Know} {E : NSet Name} :
     ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#((2 * k : Int)))⌝ }}
-      hl(v(&addTwo) v(&y)) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
+      hl(&addTwo &y) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
   iintro !> %k %y !> %Φ %hy HΦ
   wp_rec
   wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) incr y (2 * k) $$ [] with %z %hz
@@ -102,7 +101,7 @@ theorem addTwo_spec {G : S.Know} {E : NSet Name} :
   omega
 
 /-- `twice` with the callback `addTwo`, from `0`, then one more. -/
-def twiceClient : Exp := hl(v(&twice) v(&addTwo) #0 + #1)
+def twiceClient : Exp := hl(&twice &addTwo #0 + #1)
 
 /-- The client returns `5`. -/
 theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)⌝ }} := by
@@ -128,11 +127,12 @@ theorem twiceClient_adequate (σ : State) :
 
 /-! ## A stateful function -/
 
-/-- Add one to the cell `l`. -/
-def tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))
+/-- Add one to the cell `l`. An abbreviation, so that it is the closure that `tickClient` passes
+once the cell is allocated. -/
+abbrev tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))
 
 /-- Allocate a cell holding `0`, tick it twice, read it. -/
-def tickClient : Exp := hl(let l := ref(#0); v(&twice) (λ _, faa(l, #1)) #(); !l)
+def tickClient : Exp := hl(let l := ref(#0); &twice (λ _, faa(l, #1)) #(); !l)
 
 /-- The client returns `2`: the stage `k` of the cell is that it holds `k`. -/
 theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }} := by
@@ -141,14 +141,12 @@ theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝
   unfold tickClient
   wp_alloc l with Hl
   wp_pures
-  rw [show hl_val(λ _, faa(#l, #1)) = tick l from rfl]
   wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (tick l) hl_val(#()) 0 $$ [Hl] with %_ Hl
   · iframe Hl
     iintro !> %k %y !> %Ψ Hl HΨ
     wp_rec
     wp_faa
     iapply HΨ $$ Hl
-  wp_pures
   wp_load
   iapply HΦ
   ipureintro
@@ -168,8 +166,8 @@ variable (p : Int → Val → S.Code) {P : Int → Val → S.Know → S.iProp}
 the known triple claims of `f` from each stage to the next, and `p n x`, the call `t f x`
 returns `z` with `p (n + 2) z`. -/
 abbrev twiceClaim (t f x : Val) (n : Int) : S.Claim :=
-  S.tripleClaim ⊤ hl(v(&t) v(&f) v(&x))
-    code((□ ∀ (k : Int) (y : Val), known({{ p k y }} hl(v(&f) v(&y)) {{ z, p (k + 1) z }})) ∗
+  S.tripleClaim ⊤ hl(&t &f &x)
+    code((□ ∀ (k : Int) (y : Val), known({{ p k y }} hl(&f &y) {{ z, p (k + 1) z }})) ∗
       p n x)
     fun z => p (n + 2) z
 
@@ -201,10 +199,9 @@ abbrev intStage (k : Int) (y : Val) : S.Code := code(⌜y = hl_val(#k)⌝)
 
 /-- The claim of `incr` from each stage to the next is known, by its first step. -/
 theorem incr_known (k : Int) (y : Val) :
-    ⊢ known({{ intStage (S := S) k y }} hl(v(&incr) v(&y)) {{ z, intStage (k + 1) z }}) := by
+    ⊢ known({{ intStage (S := S) k y }} hl(&incr &y) {{ z, intStage (k + 1) z }}) := by
   refine Sig.known_intro_pure_step_triple fun G _ => ?_
-  iintro - %hy
-  subst hy
+  iintro - %rfl
   wp_pures
   ipureintro
   rfl
@@ -213,14 +210,13 @@ theorem incr_known (k : Int) (y : Val) :
 precondition, which returns an integer above `n`: the claims of `incr` are known. -/
 theorem twice_known_above (n : Int) :
     ⊢ known(twiceClaim intStage twice incr hl_val(#n) n) -∗
-      known(WP hl(v(&twice) v(&incr) #n) {{ z, ⌜∃ m : Int, z = hl_val(#m) ∧ n < m⌝ }}) :=
+      known(WP hl(&twice &incr #n) {{ z, ⌜∃ m : Int, z = hl_val(#m) ∧ n < m⌝ }}) :=
   Sig.known_consequence_triple fun G _ => by
     iintro -
     imodintro
     isplitr
     · isplitr
       · iintro !> %k %y
-        iapply Sig.known_le
         iapply incr_known
       · ipureintro
         rfl
@@ -230,7 +226,7 @@ theorem twice_known_above (n : Int) :
       exact ⟨n + 2, hz, by omega⟩
 
 /-- `twice incr` from `0`. -/
-def aboveClient : Exp := hl(v(&twice) v(&incr) #0)
+def aboveClient : Exp := hl(&twice &incr #0)
 
 /-- The client returns an integer above `0`, at every generated knowledge: the weakened claim
 runs. -/
@@ -241,7 +237,6 @@ theorem aboveClient_spec {G : S.Know} [S.Generated G] :
   unfold aboveClient
   ihave Hk := twice_known (S := S) intStage incr hl_val(#0) 0
   ihave Hc := twice_known_above 0 $$ Hk
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %z %hz
   iapply HΦ
   ipureintro
@@ -254,7 +249,7 @@ theorem aboveClient_adequate (σ : State) :
 
 /-- Store `twice` in a cell, then call what the cell holds at `incr`, from `0`, and again. -/
 def storedClient : Exp :=
-  hl(let r := ref(v(&twice)); (!r) v(&incr) ((!r) v(&incr) #0))
+  hl(let r := ref(&twice); (!r) &incr ((!r) &incr #0))
 
 /-- The client returns `4`, at every generated knowledge: each call runs the claim of the
 function loaded from the cell, from the known claims of `incr`. -/
@@ -269,7 +264,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   · iexists twice
     iframe Hr
     iintro !> %f %x %n
-    iapply Sig.known_le
     iapply twice_known
   wp_bind (!_)
   iinv Hinv with ⟨%t, Hr, #Ht⟩ Hclose
@@ -282,7 +276,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   wp_apply Sig.known_wp_triple $$ Hc [] with %z %hz
   · isplitr
     · iintro !> %k %y
-      iapply Sig.known_le
       iapply incr_known
     · ipureintro
       rfl
@@ -297,7 +290,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   wp_apply Sig.known_wp_triple $$ Hc' [] with %w %hw
   · isplitr
     · iintro !> %k %y
-      iapply Sig.known_le
       iapply incr_known
     · ipureintro
       exact hz

@@ -35,7 +35,7 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} 
 `E`, from the token `tok n`, returns `#(n + 1)`. -/
 abbrev callbackSpec (tok : Int → iProp B GF) (E : NSet Name) (f : Val) :
     CallSpec B GF Exp Val :=
-  CallSpec.triples tok (fun n => hl(v(&f) #n)) (fun _ => E)
+  CallSpec.triples tok (fun n => hl(&f #n)) (fun _ => E)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
 theorem lower_known (tok : Int → iProp B GF) (f : Val) (n : Int) :
@@ -66,9 +66,9 @@ abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : 
     | .twice _ => E
     | .above _ => ⊤
   expr
-    | .call n => hl(v(&f) #n)
-    | .twice n => hl(v(&(twice f)) #n)
-    | .above n => hl(v(&(twice f)) #n)
+    | .call n => hl(&f #n)
+    | .twice n => hl(&(twice f) #n)
+    | .above n => hl(&(twice f) #n)
   pre _ _ := iprop(True)
   post _
     | .call n, v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)

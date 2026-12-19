@@ -111,6 +111,20 @@ variable {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp}
 theorem known_le [h : S.Generated G] (c : S.Claim) : S.known c ⊢ G c :=
   h.generated.known_le c
 
+/-- A hypothesis `known(c)` proves `known[G](c)` at every generated knowledge `G` (`Sig.known_le`):
+`iexact`, `iapply` and a hypothesis given with `$$` take a known claim where a claim of `G` is
+expected, `G` found from the goal. -/
+instance fromAssumption_known [S.Generated G] (p : Bool) (c : S.Claim) :
+    Iris.ProofMode.FromAssumption p .in (S.known c) (G c) where
+  from_assumption := intuitionisticallyIf_elim.trans (known_le c)
+
+/-- A Lean hypothesis `emp ⊢ P` is asserted as `P`, as `⊢ P` is: `ihave H := h` at the claims of
+a family held at the empty resource (`Sig.known_cofix_map_pure_step` at `R j := emp`), as Iris's
+`emp ⊢ P`, which is `⊢ P`. A goal `emp ⊢ P` is read as before, with the premise `emp`. -/
+instance (priority := default + 5) asEmpValid_emp_entails (io ioP : Iris.ProofMode.InOut)
+    (P : S.iProp) : Iris.ProofMode.AsEmpValid0 .into (emp ⊢ P) io S.iProp inferInstance ioP P where
+  as_emp_valid_0 := ⟨⟨fun _ h => h, fun h => nomatch h⟩⟩
+
 /-! ### Triple claims -/
 
 section Triple

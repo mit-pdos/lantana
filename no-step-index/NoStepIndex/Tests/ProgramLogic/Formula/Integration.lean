@@ -56,7 +56,7 @@ abbrev loadClaim (l : Loc) : CallClaim := Code.callClaim ⊤ hl(!#l) isZero
 
 /-- The call of the reader of the cell `l` returns `#0`. -/
 abbrev wrapperClaim (l : Loc) : CallClaim :=
-  Code.callClaim ⊤ hl(v(&(reader l)) #()) isZero
+  Code.callClaim ⊤ hl(&(reader l) #()) isZero
 
 /-- The stored update at the full mask whose postcondition asks the claim of the wrapper. -/
 abbrev wrapperUpdate (l : Loc) : Code level :=

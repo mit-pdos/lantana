@@ -53,7 +53,7 @@ def skip : Val := hl_val(λ _, #())
 /-- Allocate a heap cell holding `skip`, call the callback of the heap cell once, then call the
 occupant of the heap cell. -/
 def demo : Exp :=
-  hl(let l := ref(v(&skip)); (rec self _ := xchg(l, self) #()) #(); (!l) #())
+  hl(let l := ref(&skip); (rec self _ := xchg(l, self) #()) #(); (!l) #())
 
 /-! ## The setting: heap cells holding tasks -/
 
@@ -97,7 +97,7 @@ projections.) -/
 abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   dec G := dec (worldInterp G)
   mask _ := ⊤
-  expr t := hl(v(&t) #())
+  expr t := hl(&t #())
   pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
 
@@ -136,7 +136,7 @@ theorem handle_acc [RankIn r β] {G : Val → WProp B} :
 /-- A task runs under the bound of what is known: it is the weakest precondition of its claim
 (`Claims.known_plain`). -/
 theorem isTask_pwp :
-    isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ ⊤ hl(v(&t) #())
+    isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ ⊤ hl(&t #())
       (fun _ => iprop(True)) :=
   Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
@@ -144,7 +144,7 @@ theorem isTask_pwp :
 invariant is closed with the claim being proved, and the previous occupant, which may be the same
 callback, runs through the licence of the same arbitrary generated knowledge. -/
 theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
-  refine tasks.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
+  refine tasks.known_cofix_pure_step (e' := hl(xchg(#l, &(exchange l)) #()))
     purePrimStep_beta fun G _ hself => ?_
   iintro #H -
   wp_bind
@@ -214,7 +214,7 @@ theorem outer_alloc {E : NSet Name} :
 the invariant, keep the task, close the invariant, and run the task, which is known under the
 bound `.rank (Rank.succ r)`, under the larger bound (`gwp_mono_bound`). -/
 theorem outer_run :
-    outer r P t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ ⊤ hl(v(&t) #())
+    outer r P t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ ⊤ hl(&t #())
       (fun _ => iprop(True)) := by
   iintro #H
   iapply fupd_gwp

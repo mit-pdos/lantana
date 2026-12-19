@@ -51,7 +51,7 @@ instance ambient_preservesFits (f : Val) (b : Ordinal.{0}) : (ambient f).Preserv
 abbrev plusTwo (n : Int) (v : Val) : Code level := Code.pure (v = hl_val(#((n + 2 : Int))))
 
 /-- The claim of a value that adds two: the call `g #n` returns `#(n + 2)`. -/
-abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim ⊤ hl(v(&g) #n) (plusTwo n)
+abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim ⊤ hl(&g #n) (plusTwo n)
 
 theorem twice_known (f : Val) (n : Int) :
     ⊢ (theoryAt (ambient f)).known (addTwo (twice f) n) :=
@@ -103,7 +103,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
 /-! ## The program -/
 
 /-- Store `twice f` in a cell and call the content of the cell at `#0`. -/
-def main (f : Val) : Exp := hl(let l := ref(v(&(twice f))); (!l) #0)
+def main (f : Val) : Exp := hl(let l := ref(&(twice f)); (!l) #0)
 
 theorem main_wp (f : Val) :
     ⊢ (theory1 (ambient f)).wp ⊤ (main f)
@@ -143,7 +143,7 @@ abbrev closedTheory : Theory (level1 (ambient incr)) :=
 
 /-- The claim above that the call `incr #n` at the empty mask returns `#(n + 1)`. -/
 abbrev incrClaim (n : Int) : (level1 (ambient incr)).Local (calls Exp Val) :=
-  Code.callClaim (L := level1 (ambient incr)) ∅ hl(v(&incr) #n)
+  Code.callClaim (L := level1 (ambient incr)) ∅ hl(&incr #n)
     fun v => Code.pure (v = hl_val(#((n + 1 : Int))))
 
 theorem incr_known (n : Int) : ⊢ closedTheory.known (incrClaim n) :=
@@ -175,7 +175,7 @@ theorem twice_known_above (n : Int) :
       (fun G _ => ambient_le G) _
 
 theorem twice_above (n : Int) :
-    ⊢ closedTheory.wp ⊤ hl(v(&(twice incr)) #n)
+    ⊢ closedTheory.wp ⊤ hl(&(twice incr) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (twice_known_above n).trans ((above (ambient incr)).known_wp closedTheory _ _ _)
 
@@ -183,7 +183,7 @@ theorem twice_above (n : Int) :
 returns `#(n + 2)`: the weakest precondition above is against the empty specification from the
 start. -/
 theorem twice_safe (n : Int) (σ : State) :
-    Adequate hl(v(&(twice incr)) #n) σ (fun v => v = hl_val(#((n + 2 : Int)))) :=
+    Adequate hl(&(twice incr) #n) σ (fun v => v = hl_val(#((n + 2 : Int)))) :=
   pwp_adequacy_heap (twice_above n)
 
 end Tests.ProgramLogic.Formula.Ambient

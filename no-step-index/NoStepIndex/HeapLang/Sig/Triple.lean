@@ -30,7 +30,15 @@ postcondition is adequate (`Sig.triple_adequacy`):
 `{{ emp }} e @ S.known ; ⊤ {{ v, RET v; ⌜φ v⌝ }}`, of which a triple at every knowledge,
 `{{ emp }} e {{ v, RET v; ⌜φ v⌝ }}`, and one at every generated knowledge, under
 `[S.Generated G]`, are cases, given as they are. So a program that uses a known claim of its own
-is a triple at every generated knowledge, and is closed by it.
+is a triple at every generated knowledge, and is closed by it. A total triple at what is known,
+`[{ emp }] e @ S.known ; ⊤ [{ v, RET v; ⌜φ v⌝ }]`, is adequate and terminates
+(`Sig.total_triple_adequacy`).
+
+The rules of Iris-Lean's weakest precondition that a proof applies by name are stated at the
+weakest preconditions of the signature under Iris-Lean's names: `Sig.wp_wand`, `Sig.wp_mono`,
+`Sig.wp_fupd`, `Sig.fupd_wp`, and for the total one `Sig.twp_wand`, `Sig.twp_mono`,
+`Sig.twp_fupd`, `Sig.fupd_twp`. As Iris-Lean's `wp_wand`, `Sig.wp_wand` is applied with the
+weakest precondition it weakens, `wp_apply Sig.wp_wand $$ H with %v Hv`.
 
 Inside a proposition, a triple is Iris-Lean's persistent proposition at the knowledge it names,
 `{{ P }} e @ G ; E {{ v, RET w; Q }}` for `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ S.wpAt G E e Φ`
@@ -39,7 +47,9 @@ prints back as the triple (`Sig.delabTripleProp`); one whose `Φ` is in another 
 is.
 
 ## Main statements
-`Sig.triple_intro`, the tactic `wp_start`, `Sig.triple_adequacy`, the printing of a triple
+`Sig.triple_intro`, the tactic `wp_start`, `Sig.triple_adequacy`, `Sig.total_triple_adequacy`,
+`Sig.wp_wand`, `Sig.wp_mono`, `Sig.wp_fupd`, `Sig.fupd_wp`, `Sig.twp_wand`, `Sig.twp_mono`,
+`Sig.twp_fupd`, `Sig.fupd_twp`, the printing of a triple
 (`Sig.delabTriple`, `Sig.delabTotalTriple`) and of a triple in a proposition
 (`Sig.delabTripleProp`) -/
 
@@ -75,6 +85,70 @@ theorem triple_adequacy {φ : Val → Prop}
     · itrivial
     · iintro %v %hv
       ipureintro; exact hv) σ
+
+/-- Adequacy of a total triple at what is known, at the full mask, with the precondition `emp` and
+a pure postcondition: from every state, no thread gets stuck, a value returned by the main thread
+satisfies `φ`, and the thread pool `[e]` is strongly normalizing. A total triple at every
+knowledge is given as it is. -/
+theorem total_triple_adequacy {φ : Val → Prop}
+    (h : [{ emp }] e @ S.known ; ⊤ [{ v, RET v; ⌜φ v⌝ }]) (σ : State) :
+    Adequate e σ φ ∧ Relation.StronglyNormalizing ErasedStep ([e], σ) := by
+  have h' : ⊢ S.twp ⊤ e fun v => iprop(⌜φ v⌝) := h.trans <| by
+    iintro H
+    iapply H $$ []
+    · itrivial
+    · iintro %v %hv
+      ipureintro; exact hv
+  exact ⟨wp_adequacy (h'.trans twp_gwp) σ, twp_total h' σ⟩
+
+/-! ## The rules of the weakest preconditions
+
+Iris-Lean's rules of its weakest precondition under its names, stated at the weakest precondition
+at a knowledge `G` and hypotheses `r g`: each serves `WP e @ G ; E {{ Φ }}` and `WP e @ E {{ Φ }}`,
+at no hypothesis, and the goal of a loop at its hypotheses. The total weakest precondition has its
+own, as in Iris (`Sig.twp_wand`, …). -/
+
+section Rules
+variable {Φ Ψ : Val → S.iProp}
+
+/-- The postcondition weakened by a wand (Iris-Lean's `wp_wand`). -/
+theorem wp_wand : S.gwpAt G r g E e Φ ⊢ (∀ v, Φ v -∗ Ψ v) -∗ S.gwpAt G r g E e Ψ :=
+  wand_intro gwp_wand
+
+/-- The postcondition weakened by an entailment (Iris-Lean's `wp_mono`). -/
+theorem wp_mono (h : ∀ v, Φ v ⊢ Ψ v) : S.gwpAt G r g E e Φ ⊢ S.gwpAt G r g E e Ψ :=
+  gwp_mono h
+
+/-- A masked update at `G` of the postcondition is taken by the weakest precondition (Iris-Lean's
+`wp_fupd`). -/
+theorem wp_fupd : S.gwpAt G r g E e (fun v => S.fupdAt G E E (Φ v)) ⊢ S.gwpAt G r g E e Φ :=
+  gwp_fupd
+
+/-- A masked update at `G` before the weakest precondition is taken by it (Iris-Lean's
+`fupd_wp`). -/
+theorem fupd_wp : S.fupdAt G E E (S.gwpAt G r g E e Φ) ⊢ S.gwpAt G r g E e Φ :=
+  fupd_gwp
+
+/-- The postcondition of a total weakest precondition weakened by a wand (Iris's `twp_wand`). -/
+theorem twp_wand : S.twpAt G E e Φ ⊢ (∀ v, Φ v -∗ Ψ v) -∗ S.twpAt G E e Ψ :=
+  wand_intro NoStepIndex.twp_wand
+
+/-- The postcondition of a total weakest precondition weakened by an entailment (Iris's
+`twp_mono`). -/
+theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : S.twpAt G E e Φ ⊢ S.twpAt G E e Ψ :=
+  NoStepIndex.twp_mono h
+
+/-- A masked update at `G` of the postcondition is taken by the total weakest precondition (Iris's
+`twp_fupd`). -/
+theorem twp_fupd : S.twpAt G E e (fun v => S.fupdAt G E E (Φ v)) ⊢ S.twpAt G E e Φ :=
+  NoStepIndex.twp_fupd
+
+/-- A masked update at `G` before the total weakest precondition is taken by it (Iris's
+`fupd_twp`). -/
+theorem fupd_twp : S.fupdAt G E E (S.twpAt G E e Φ) ⊢ S.twpAt G E e Φ :=
+  NoStepIndex.fupd_twp
+
+end Rules
 
 public meta section
 open Lean Elab Tactic Meta

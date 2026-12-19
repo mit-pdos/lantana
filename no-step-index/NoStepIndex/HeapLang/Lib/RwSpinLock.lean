@@ -63,7 +63,7 @@ def tryAcquireReader : Val :=
 
 /-- Take a fraction of the lock as a reader, trying until no writer holds it. -/
 def acquireReader : Val :=
-  hl_val(rec acquire l := if v(&tryAcquireReader) l then #() else acquire l)
+  hl_val(rec acquire l := if &tryAcquireReader l then #() else acquire l)
 
 /-- Give a fraction of the lock back as a reader: remove one reader. -/
 def releaseReader : Val := hl_val(λ l, faa(l, #(-1 : Int)); #())
@@ -73,7 +73,7 @@ def tryAcquireWriter : Val := hl_val(λ l, cas(l, #0, #(-1 : Int)))
 
 /-- Take the lock as the writer, trying until it is free. -/
 def acquireWriter : Val :=
-  hl_val(rec acquire l := if v(&tryAcquireWriter) l then #() else acquire l)
+  hl_val(rec acquire l := if &tryAcquireWriter l then #() else acquire l)
 
 /-- Give the lock back as the writer: no reader and no writer. -/
 def releaseWriter : Val := hl_val(λ l, l ← #0)
@@ -186,9 +186,9 @@ section Specs
 variable {S : Sig} [Component (GenMap RwSpinLockR) S.Base] {G : S.Know}
 
 /-- Making a lock takes what the whole of a fractional family means and gives the handle. -/
-theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)]
+theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)]
     [hP : ∀ G', Fractional fun q => P q G'] :
-    {{ P 1 G }} hl(v(&newlock) #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }} := by
+    {{ P 1 G }} hl(&newlock #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }} := by
   wp_start
   iintro %Ψ HP HΨ
   wp_rec
@@ -211,7 +211,7 @@ theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ :
   isplitr
   · ipureintro
     intro G'
-    simpa only [fun q => (hΦ q).pred_eq] using hP G'
+    simpa only [Code.Means.pred_eq] using hP G'
   iexists l
   iframe Hinv
   ipureintro; rfl
@@ -219,13 +219,12 @@ theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ :
 /-- Trying once to take a fraction of the lock as a reader gives a token of a reader and what its
 fraction means if it succeeds. -/
 theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
-    {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&tryAcquireReader) v(&lk)) @ G ; ⊤
+    {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
+    {{ isRwLock γ lk Φ }} hl(&tryAcquireReader &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then ∃ q, readerLocked γ q ∗ P q G else True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨%hfrac, %l, %hlk, #Hinv⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨%hfrac, %l, %rfl, #Hinv⟩ HΨ
   wp_rec
   wp_bind (!_)
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
@@ -243,7 +242,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       icases Hz with (⟨%hneg, -⟩ | ⟨-, %q, %g, Hauth, %hsize, %hfold, HΦ⟩)
       · omega
       have hP : Fractional fun q => P q G := by
-        simpa only [fun q => (hΦ q).pred_eq] using hfrac G
+        simpa only [Code.Means.pred_eq] using hfrac G
       have hsplit : P q G ⊢ P q.half G ∗ P q.half G := by
         have h := (hP.fractional q.half q.half).1
         rwa [Qp.half_add_half] at h
@@ -270,7 +269,6 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
             show Qp.add q.half q.half = q from Qp.half_add_half q]
       imodintro
       wp_pures
-      imodintro
       iapply HΨ
       simp only [↓reduceIte]
       iexists q.half
@@ -279,12 +277,10 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       · iexists z'; iframe
       imodintro
       wp_pures
-      imodintro
       iapply HΨ
       simp only [Bool.false_eq_true, ↓reduceIte]
       itrivial
   · wp_pures
-    imodintro
     iapply HΨ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial
@@ -293,7 +289,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
 means. -/
 theorem acquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&acquireReader) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&acquireReader &lk) @ G ; ⊤
     {{ (q : Qp), RET hl_val(#()); readerLocked γ q ∗ P q G }} := by
   wp_start
   iintro %Ψ #Hlock HΨ
@@ -311,13 +307,12 @@ theorem acquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
 
 /-- Giving a fraction of the lock back as a reader takes its token and what it means. -/
 theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
-    {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(v(&releaseReader) v(&lk)) @ G ; ⊤
+    {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
+    {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(&releaseReader &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨⟨%hfrac, %l, %hlk, #Hinv⟩, Hlocked, HΦ⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨⟨%hfrac, %l, %rfl, #Hinv⟩, Hlocked, HΦ⟩ HΨ
   wp_rec
   wp_bind (faa(_, _))
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
@@ -335,7 +330,7 @@ theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
     rwa [difference_self] at h
   imod ownNamed_update hupd $$ Hown with Hauth
   have hP : Fractional fun q => P q G := by
-    simpa only [fun q => (hΦ q).pred_eq] using hfrac G
+    simpa only [Code.Means.pred_eq] using hfrac G
   ihave HΦ := (hP.fractional q q').2 $$ [$HΦ $HΦ']
   imod Hclose $$ [Hl Hauth HΦ] with -
   · iexists z + -1
@@ -365,12 +360,11 @@ theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
 family means if it succeeds. -/
 theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&tryAcquireWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&tryAcquireWriter &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then writerLocked γ ∗ P 1 G else True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨-, %l, %hlk, #Hinv⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨-, %l, %rfl, #Hinv⟩ HΨ
   wp_rec
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
@@ -391,7 +385,6 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       ipureintro; rfl
     imodintro
     wp_pures
-    imodintro
     iapply HΨ
     simp only [↓reduceIte]
     iframe
@@ -399,7 +392,6 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     · iexists z; iframe
     imodintro
     wp_pures
-    imodintro
     iapply HΨ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial
@@ -408,7 +400,7 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
 means. -/
 theorem acquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&acquireWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&acquireWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); writerLocked γ ∗ P 1 G }} := by
   wp_start
   iintro %Ψ #Hlock HΨ
@@ -426,12 +418,11 @@ theorem acquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
 means. -/
 theorem releaseWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(v(&releaseWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(&releaseWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨⟨-, %l, %hlk, #Hinv⟩, Hlocked, HΦ⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨⟨-, %l, %rfl, #Hinv⟩, Hlocked, HΦ⟩ HΨ
   wp_rec
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
   wp_store

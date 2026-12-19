@@ -75,7 +75,7 @@ variable (N : Namespace) {A : Nat → S.iProp} [∀ n, HasRank (A n) Rank.zero]
 /-- Adding one, with the exchange `hupd` of the ghost state, from `A c ∗ P` to `A (c + 1) ∗ Q`. -/
 private theorem incr_spec (P Q : S.iProp) (l : Loc)
     (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A (c + 1) ∗ Q)) :
-    {{ inv N (counterInv A l) ∧ P }} hl(v(&incr) #l) {{ RET hl_val(#()); Q }} := by
+    {{ inv N (counterInv A l) ∧ P }} hl(&incr #l) {{ RET hl_val(#()); Q }} := by
   wp_start
   iintro %Φ ⟨#Hinv, HP⟩ HΦ
   wp_cofix as IH
@@ -109,7 +109,7 @@ private theorem incr_spec (P Q : S.iProp) (l : Loc)
 /-- Reading, with the exchange `hupd` of the ghost state, from `A c ∗ P` to `A c ∗ Ψ c`. -/
 private theorem read_spec (P : S.iProp) (Ψ : Nat → S.iProp) (l : Loc)
     (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A c ∗ Ψ c)) :
-    {{ inv N (counterInv A l) ∧ P }} hl(v(&read) #l)
+    {{ inv N (counterInv A l) ∧ P }} hl(&read #l)
     {{ (c : Nat), RET hl_val(#c); Ψ c }} := by
   wp_start
   iintro %Φ ⟨#Hinv, HP⟩ HΦ
@@ -149,7 +149,7 @@ instance mcounter_persistent (l : Loc) (n : Nat) : Persistent (mcounter (S := S)
 
 /-- Making a monotone counter gives a lower bound `0` of it. -/
 theorem newcounter_mono_spec :
-    {{ True }} hl(v(&newcounter) #()) {{ (l : Loc), RET hl_val(#l); mcounter (S := S) N l 0 }} := by
+    {{ True }} hl(&newcounter #()) {{ (l : Loc), RET hl_val(#l); mcounter (S := S) N l 0 }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
@@ -164,7 +164,7 @@ theorem newcounter_mono_spec :
 
 /-- Adding one to a monotone counter at least at `n` makes it at least `n + 1`. -/
 theorem incr_mono_spec (l : Loc) (n : Nat) :
-    {{ mcounter (S := S) N l n }} hl(v(&incr) #l) {{ RET hl_val(#()); mcounter N l (n + 1) }} := by
+    {{ mcounter (S := S) N l n }} hl(&incr #l) {{ RET hl_val(#()); mcounter N l (n + 1) }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
   wp_apply incr_spec N (mcounterFrag γ n) (mcounterFrag γ (n + 1)) l $$ [$Hinv $Hγf] with Hγf
@@ -180,7 +180,7 @@ theorem incr_mono_spec (l : Loc) (n : Nat) :
 
 /-- Reading a monotone counter at least at `j` gives a number `i ≥ j`, at which it is. -/
 theorem read_mono_spec (l : Loc) (j : Nat) :
-    {{ mcounter (S := S) N l j }} hl(v(&read) #l)
+    {{ mcounter (S := S) N l j }} hl(&read #l)
     {{ (i : Nat), RET hl_val(#i); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
@@ -240,7 +240,7 @@ private theorem ccounter_alloc : ⊢ |==> ∃ γ, ccounterAuth (S := S) γ 0 ∗
 
 /-- Making a counter with contributions gives its whole fraction, which has contributed `0`. -/
 theorem newcounter_contrib_spec :
-    {{ True }} hl(v(&newcounter) #())
+    {{ True }} hl(&newcounter #())
     {{ γ (l : Loc), RET hl_val(#l); ccounterCtx (S := S) N γ l ∗ ccounter γ 1 0 }} := by
   wp_start
   iintro %Φ - HΦ
@@ -255,7 +255,7 @@ theorem newcounter_contrib_spec :
 
 /-- Adding one through a fraction adds one to its contribution. -/
 theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
-    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(v(&incr) #l)
+    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(&incr #l)
     {{ RET hl_val(#()); ccounter γ q (n + 1) }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
@@ -270,7 +270,7 @@ theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
 
 /-- Reading through a fraction gives a number at least its contribution. -/
 theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
-    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(v(&read) #l)
+    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(&read #l)
     {{ (c : Nat), RET hl_val(#c); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
@@ -288,7 +288,7 @@ theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
 
 /-- Reading through the whole fraction gives its contribution. -/
 theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
-    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ 1 n }} hl(v(&read) #l)
+    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ 1 n }} hl(&read #l)
     {{ RET hl_val(#n); ccounter γ 1 n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ

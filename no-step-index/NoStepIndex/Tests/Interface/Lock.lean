@@ -29,7 +29,7 @@ variable {S : Sig} [L : Lock S] {G : S.Know} {P : S.Know → S.iProp}
 
 /-- Taking the lock gives the token and every proposition that what `R` means entails. -/
 theorem acquire_spec_wand (γ : L.name) (lk : Val) (R : S.Code) [R.Means P] {Q : S.iProp} :
-    {{ L.isLock γ lk R ∗ □ (P G -∗ Q) }} hl(v(&L.acquire) v(&lk)) @ G ; ⊤
+    {{ L.isLock γ lk R ∗ □ (P G -∗ Q) }} hl(&L.acquire &lk) @ G ; ⊤
     {{ RET hl_val(#()); L.locked γ ∗ Q }} := by
   wp_start
   iintro %Φ ⟨Hlk, #Hc⟩ HΦ
@@ -40,7 +40,7 @@ theorem acquire_spec_wand (γ : L.name) (lk : Val) (R : S.Code) [R.Means P] {Q :
 
 /-- Giving the lock back takes the token and every proposition that entails what `R` means. -/
 theorem release_spec_wand (γ : L.name) (lk : Val) (R : S.Code) [R.Means P] {Q : S.iProp} :
-    {{ L.isLock γ lk R ∗ L.locked γ ∗ □ (Q -∗ P G) ∗ Q }} hl(v(&L.release) v(&lk)) @ G ; ⊤
+    {{ L.isLock γ lk R ∗ L.locked γ ∗ □ (Q -∗ P G) ∗ Q }} hl(&L.release &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ ⟨Hlk, Hγ, #Hc, HQ⟩ HΦ

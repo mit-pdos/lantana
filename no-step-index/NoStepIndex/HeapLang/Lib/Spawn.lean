@@ -72,7 +72,7 @@ variable {S : Sig} [Component (GenMap TokenR) S.Base] (N : Namespace) {G : S.Kno
 `Ψ` gives the handle to join it. -/
 theorem spawn_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v, (Ψ v).Means (P v)]
     (f : Val) :
-    {{ WP hl(v(&f) #()) @ G ; ⊤ {{ v, P v G }} }} hl(v(&spawn) v(&f)) @ G ; ⊤
+    {{ WP hl(&f #()) @ G ; ⊤ {{ v, P v G }} }} hl(&spawn &f) @ G ; ⊤
     {{ (l : Loc), RET hl_val(#l); joinHandle N l Ψ }} := by
   wp_start
   iintro %Φ Hf HΦ
@@ -86,10 +86,7 @@ theorem spawn_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v
   wp_pures
   wp_fork $$ [Hf]
   · -- The thread: run `f`, and store its result.
-    wp_bind (v(&f) #())
-    iapply gwp_wand
-    iframe Hf
-    iintro %v Hv
+    wp_apply Sig.wp_wand $$ Hf with %v Hv
     wp_pures
     iinv Hinv with ⟨%lv, Hl, -⟩ Hclose
     wp_store
@@ -113,7 +110,7 @@ theorem spawn_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v
 postcondition. -/
 theorem join_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v, (Ψ v).Means (P v)]
     (l : Loc) :
-    {{ joinHandle N l Ψ }} hl(v(&join) #l) @ G ; ⊤ {{ v, RET v; P v G }} := by
+    {{ joinHandle N l Ψ }} hl(&join #l) @ G ; ⊤ {{ v, RET v; P v G }} := by
   wp_start
   unfold joinHandle
   iintro %Φ ⟨%γ, Hγ, #Hinv⟩ HΦ
@@ -139,10 +136,8 @@ theorem join_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v,
       ipureintro; rfl
     imodintro
     wp_pures
-    imodintro
     iapply HΦ $$ HΨ
-  · iexfalso
-    iapply token_exclusive $$ [$Hγ $Hγ']
+  · icombine Hγ Hγ' gives %⟨⟩
 
 end Specs
 

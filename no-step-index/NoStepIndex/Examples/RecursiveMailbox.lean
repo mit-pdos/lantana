@@ -32,7 +32,8 @@ What a user writes to extend the syntax, in the order of this file:
    of ghost state asks `[Component A S.Base]`:
    `[FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]`;
 5. the code of the formula of the node (`mailboxCode`), and what it means in the user's words
-   (`mailboxCode_means`), by the local reduction law of the level, so that `iinv` gives it;
+   (`mailboxCode_means`), by the local reduction law of the level and the invariant of the code
+   of a formula (`Sig.inv_ofForm`), so that `iinv` gives it;
 6. at a concrete signature, the node by its name (`mailboxSig`).
 
 Between 4 and 6 the library is as any other: the handle (`isMailbox`), the specifications of the
@@ -104,13 +105,13 @@ abbrev isMailbox (m : Val) : S.iProp :=
   iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ inv mailN (mailboxCode l))
 
 /-- The code of a mailbox means its body in the words of a user: empty, or holding a mailbox. The
-node reads as its algebra says (`Level.reduce`), and the invariant of a code is that of its
-formula (`Code.handle_eq`). -/
+node reads as its algebra says (`Level.reduce`), and the invariant of the code of a formula is
+that of the formula (`Sig.inv_ofForm`). -/
 instance mailboxCode_means (l : Loc) :
     (mailboxCode (S := S) l).Means fun _ =>
       iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
   ⟨funext fun G => (S.level.reduce mailboxAlgebra G _ _).trans
-    (by simp only [isMailbox, Sig.inv, Code.handle_eq]; rfl)⟩
+    (by simp only [isMailbox, Sig.inv_ofForm]; rfl)⟩
 
 end Handle
 
@@ -120,7 +121,7 @@ section Specs
 variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]
 
 /-- Making a mailbox gives a mailbox. -/
-theorem newMailbox_spec : {{ True }} hl(v(&newMailbox) #()) {{ m, RET m; isMailbox m }} := by
+theorem newMailbox_spec : {{ True }} hl(&newMailbox #()) {{ m, RET m; isMailbox m }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
@@ -134,10 +135,9 @@ theorem newMailbox_spec : {{ True }} hl(v(&newMailbox) #()) {{ m, RET m; isMailb
 
 /-- Sending a mailbox to a mailbox; a message that waits is dropped. -/
 theorem send_spec (q m : Val) :
-    {{ isMailbox q ∗ isMailbox m }} hl(v(&send) v(&q) v(&m)) {{ RET hl_val(#()); True }} := by
+    {{ isMailbox q ∗ isMailbox m }} hl(&send &q &m) {{ RET hl_val(#()); True }} := by
   wp_start
-  iintro %Φ ⟨⟨%l, %hq, #Hinv⟩, #Hm⟩ HΦ
-  subst hq
+  iintro %Φ ⟨⟨%l, %rfl, #Hinv⟩, #Hm⟩ HΦ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m', Hl, -⟩) Hclose
@@ -151,11 +151,10 @@ theorem send_spec (q m : Val) :
 
 /-- Taking from a mailbox gives nothing or a mailbox. -/
 theorem take_spec (q : Val) :
-    {{ isMailbox q }} hl(v(&take) v(&q))
+    {{ isMailbox q }} hl(&take &q)
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m }} := by
   wp_start
-  iintro %Φ ⟨%l, %hq, #Hinv⟩ HΦ
-  subst hq
+  iintro %Φ ⟨%l, %rfl, #Hinv⟩ HΦ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m, Hl, #Hm⟩) Hclose
@@ -181,14 +180,14 @@ end Specs
 /-- Make three mailboxes, send the inner one through the middle one and the middle one through
 the outer one; take a message from the outer one, and if there is one, a message from it. -/
 def mailClient : Exp := hl(
-  let outer := v(&newMailbox) #();
-  let middle := v(&newMailbox) #();
-  let inner := v(&newMailbox) #();
-  v(&send) middle inner;
-  v(&send) outer middle;
-  match v(&take) outer with
+  let outer := &newMailbox #();
+  let middle := &newMailbox #();
+  let inner := &newMailbox #();
+  &send middle inner;
+  &send outer middle;
+  match &take outer with
   | injl(_) => injl(#())
-  | injr(m) => v(&take) m)
+  | injr(m) => &take m)
 
 /-- At every signature with the mailboxes, the client is safe and returns an injection: what it
 takes from the outer mailbox is a mailbox, from which it takes. -/

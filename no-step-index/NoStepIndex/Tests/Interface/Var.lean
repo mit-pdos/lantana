@@ -52,35 +52,35 @@ variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   [GhostIn (GNamed VarF) GF] {r : Ordinal.{0}} {γ : GName} {p q : Carrier B GF r}
 
 /-- The authority of the variable `γ` of the rank `r`: it holds `p`. -/
-def auth (r : Ordinal.{0}) (γ : GName) (p : Carrier B GF r) : IProp Ordinal.{0} B GF :=
+def auth (r : Ordinal.{0}) (γ : GName) (p : Carrier B GF r) : iProp B GF :=
   own (F := VarF) r γ (ExclAuth.auth (DiscreteO.mk p))
 
 /-- The fragment of the variable `γ` of the rank `r`: it holds `p`. -/
-def frag (r : Ordinal.{0}) (γ : GName) (p : Carrier B GF r) : IProp Ordinal.{0} B GF :=
+def frag (r : Ordinal.{0}) (γ : GName) (p : Carrier B GF r) : iProp B GF :=
   own (F := VarF) r γ (ExclAuth.frag (DiscreteO.mk p))
 
 /-- The authority has the rank above that of the variable. -/
-instance auth_hasRank : HasRank (auth r γ p : IProp Ordinal.{0} B GF) (Rank.succ r) := by
+instance auth_hasRank : HasRank (auth r γ p : iProp B GF) (Rank.succ r) := by
   unfold auth; infer_instance
 
 /-- The fragment has the rank above that of the variable. -/
-instance frag_hasRank : HasRank (frag r γ p : IProp Ordinal.{0} B GF) (Rank.succ r) := by
+instance frag_hasRank : HasRank (frag r γ p : iProp B GF) (Rank.succ r) := by
   unfold frag; infer_instance
 
 /-- Allocate a variable holding `p`. -/
 theorem alloc (p : Carrier B GF r) :
-    ⊢ (|==> ∃ γ, auth r γ p ∗ frag r γ p : IProp Ordinal.{0} B GF) :=
+    ⊢ (|==> ∃ γ, auth r γ p ∗ frag r γ p : iProp B GF) :=
   (ownNamed_alloc fun _ => ExclAuth.valid).trans
     (BIUpdate.mono (exists_mono fun _ => ownNamed_op.1))
 
 /-- The authority and the fragment agree. -/
-theorem agree : (auth r γ p ∗ frag r γ q : IProp Ordinal.{0} B GF) ⊢ ⌜p = q⌝ :=
+theorem agree : (auth r γ p ∗ frag r γ q : iProp B GF) ⊢ ⌜p = q⌝ :=
   ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun hv =>
     congrArg DiscreteO.car (ExclAuth.agree hv)
 
 /-- The authority and the fragment together change what the variable holds. -/
 theorem update (p' : Carrier B GF r) :
-    (auth r γ p ∗ frag r γ q : IProp Ordinal.{0} B GF) ⊢ |==> (auth r γ p' ∗ frag r γ p') :=
+    (auth r γ p ∗ frag r γ q : iProp B GF) ⊢ |==> (auth r γ p' ∗ frag r γ p') :=
   ownNamed_op.2.trans <| (ownNamed_update ExclAuth.update).trans (BIUpdate.mono ownNamed_op.1)
 
 end Library

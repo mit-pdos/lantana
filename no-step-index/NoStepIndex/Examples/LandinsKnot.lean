@@ -18,11 +18,11 @@ factorial (`factPost`), codes written as the propositions they mean.
 - Total correctness: the functional gives the factorial at a natural number, and terminates, from
   the total triple of a function that does so at the smaller numbers, in its precondition
   (`factF_total_spec`), the measure being the number (`natOf`); so the knot returns `120` and
-  terminates (`main_twp`, at what is known, where the total claims run), from every state
+  terminates (`main_total_spec`, at what is known, where the total claims run), from every state
   (`main_terminates`).
 
 ## Main statements
-`main_spec`, `main_adequate`, `main_twp`, `main_terminates` -/
+`main_spec`, `main_adequate`, `main_total_spec`, `main_terminates` -/
 
 @[expose] public noncomputable section
 
@@ -57,9 +57,9 @@ abbrev factPost (u v : Val) : S.Code :=
 /-- The functional computes the factorial at a natural number from a function of which the
 knowledge `G` holds the claims at every argument. -/
 theorem factF_spec {G : S.Know} (f v : Val) :
-    {{ (□ ∀ v', known[G]({{ natPre v' }} hl(v(&f) v(&v')) {{ u, factPost u v' }})) ∗
+    {{ (□ ∀ (v' : Val), known[G]({{ natPre v' }} hl(&f &v') {{ u, factPost u v' }})) ∗
         ⌜∃ n : Nat, v = hl_val(#(n : Int))⌝ }}
-      hl(v(&factF) v(&f) v(&v)) @ G ; ⊤
+      hl(&factF &f &v) @ G ; ⊤
     {{ u, RET u; ⌜∀ n : Nat, v = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }} := by
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
@@ -91,7 +91,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     rw [factorial, Int.natCast_mul]
 
 /-- The knot of the functional, at `5`. -/
-def main : Exp := hl(v(&landinsKnot) v(&factF) #5)
+def main : Exp := hl(&landinsKnot &factF #5)
 
 /-- The knot computes the factorial, at every generated knowledge. -/
 theorem main_spec {G : S.Know} [S.Generated G] :
@@ -121,10 +121,10 @@ def natOf : Val → Nat
 of a function that does so at the smaller numbers. -/
 theorem factF_total_spec {G : S.Know} (f v : Val) :
     [{ (□ ∀ v', [{ ⌜natOf v' < natOf v⌝ ∗ ⌜∃ n : Nat, v' = hl_val(#(n : Int))⌝ }]
-          hl(v(&f) v(&v')) @ G ; ⊤
+          hl(&f &v') @ G ; ⊤
           [{ u, RET u; ⌜∀ n : Nat, v' = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }]) ∗
         ⌜∃ n : Nat, v = hl_val(#(n : Int))⌝ }]
-      hl(v(&factF) v(&f) v(&v)) @ G ; ⊤
+      hl(&factF &f &v) @ G ; ⊤
     [{ u, RET u; ⌜∀ n : Nat, v = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }] := by
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
@@ -156,19 +156,23 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     obtain rfl : k + 1 = m := by simp at hm; omega
     rw [factorial, Int.natCast_mul]
 
-/-- The knot computes the factorial and terminates. -/
-theorem main_twp : ⊢ WP main [{ v, ⌜v = hl_val(#120)⌝ }] := by
+/-- The knot computes the factorial and terminates, at what is known, where the total claims
+run. -/
+theorem main_total_spec : [{ emp }] main @ S.known ; ⊤ [{ v, RET v; ⌜v = hl_val(#120)⌝ }] := by
+  wp_start
+  iintro %Φ - HΦ
   unfold main
   wp_apply landinsKnot_total_spec natPre factPost natOf factF factF_total_spec hl_val(#5) $$ []
     with %u %hu
   · ipureintro
     exact ⟨5, rfl⟩
+  iapply HΦ
   ipureintro
   exact hu 5 rfl
 
 /-- From every state, the knot terminates. -/
 theorem main_terminates (σ : State) : Relation.StronglyNormalizing ErasedStep ([main], σ) :=
-  Sig.twp_total (main_twp (S := heapSig)) σ
+  (Sig.total_triple_adequacy (main_total_spec (S := heapSig)) σ).2
 
 end Examples.LandinsKnot
 end NoStepIndex

@@ -36,7 +36,7 @@ variable {S : Sig}
 
 /-- `minimum` returns the lesser of two integers. -/
 theorem minimum_spec (E : NSet Name) (m n : Int) :
-    {{ True }} hl(v(&minimum) #m #n) @ E {{ RET hl_val(#(min m n : Int)); True }} := by
+    {{ True }} hl(&minimum #m #n) @ E {{ RET hl_val(#(min m n : Int)); True }} := by
   wp_start
   iintro %Φ - HΦ
   wp_lam
@@ -50,7 +50,7 @@ theorem minimum_spec (E : NSet Name) (m n : Int) :
 
 /-- `minimum` returns the lesser of two natural numbers. -/
 theorem minimum_spec_nat (E : NSet Name) (m n : Nat) :
-    {{ True }} hl(v(&minimum) #m #n) @ E {{ RET hl_val(#(min m n : Nat)); True }} := by
+    {{ True }} hl(&minimum #m #n) @ E {{ RET hl_val(#(min m n : Nat)); True }} := by
   wp_start
   iintro %Φ - HΦ
   wp_apply minimum_spec
@@ -59,7 +59,7 @@ theorem minimum_spec_nat (E : NSet Name) (m n : Nat) :
 
 /-- `maximum` returns the greater of two integers. -/
 theorem maximum_spec (E : NSet Name) (m n : Int) :
-    {{ True }} hl(v(&maximum) #m #n) @ E {{ RET hl_val(#(max m n : Int)); True }} := by
+    {{ True }} hl(&maximum #m #n) @ E {{ RET hl_val(#(max m n : Int)); True }} := by
   wp_start
   iintro %Φ - HΦ
   wp_lam
@@ -73,7 +73,7 @@ theorem maximum_spec (E : NSet Name) (m n : Int) :
 
 /-- `maximum` returns the greater of two natural numbers. -/
 theorem maximum_spec_nat (E : NSet Name) (m n : Nat) :
-    {{ True }} hl(v(&maximum) #m #n) @ E {{ RET hl_val(#(max m n : Nat)); True }} := by
+    {{ True }} hl(&maximum #m #n) @ E {{ RET hl_val(#(max m n : Nat)); True }} := by
   wp_start
   iintro %Φ - HΦ
   wp_apply maximum_spec

@@ -55,7 +55,7 @@ def newlock : Val := hl_val(λ _, (ref(#0), ref(#0)))
 def acquire : Val :=
   hl_val(rec acquire lk :=
     let n := !snd(lk);
-    if cas(snd(lk), n, n + #1) then v(&waitLoop) n lk else acquire lk)
+    if cas(snd(lk), n, n + #1) then &waitLoop n lk else acquire lk)
 
 /-- Give the lock back: serve the next ticket. -/
 def release : Val := hl_val(λ lk, fst(lk) ← !fst(lk) + #1)
@@ -139,11 +139,11 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}
 
-/-- Making a lock gives, for every code `R`, its handle from the meaning of `R`: the
+/-- Making a lock gives its handle for `R` once the meaning of `R` is given, at any mask: the
 initialization is delayed. -/
-theorem newlock_spec :
-    {{ True }} hl(v(&newlock) #()) @ G ; ⊤
-    {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
+theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    {{ True }} hl(&newlock #()) @ G ; ⊤
+    {{ lk γ, RET lk; ∀ E : NSet Name, P G ={E}=∗[G] isLock γ lk R }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
@@ -152,9 +152,9 @@ theorem newlock_spec :
   imod ownBaseNamed_alloc (a := auth 0 • owner)
     (Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _)) with ⟨%γ, Hγ⟩
   wp_pures
-  iapply HΦ $$ %_ %γ
   imodintro
-  iintro %R %E HR
+  iapply HΦ
+  iintro %E HR
   icases ownNamed_op.1 $$ Hγ with ⟨Hauth, Howner⟩
   imod Sig.inv_alloc ticketLockN (lockInv γ lo ln R) $$ [Hlo Hln Hauth Howner HR] with #Hinv
   · iexists 0, 0
@@ -165,17 +165,16 @@ theorem newlock_spec :
   unfold isLock
   iexists lo, ln
   iframe Hinv
-  ipureintro; rfl
+  itrivial
 
 /-- Waiting with the ticket `x` gives the token and the meaning of `R`, once `x` is served. -/
 theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R ∗ issued γ x }} hl(v(&waitLoop) #x v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R ∗ issued γ x }} hl(&waitLoop #x &lk) @ G ; ⊤
     {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock issued locked
-  iintro %Φ ⟨⟨%lo, %ln, %hlk, #Hinv⟩, Hissued⟩ HΦ
-  subst hlk
+  iintro %Φ ⟨⟨%lo, %ln, %rfl, #Hinv⟩, Hissued⟩ HΦ
   wp_cofix as IH
   wp_rec
   wp_pures
@@ -192,7 +191,6 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
         iexact Hissued
       imodintro
       wp_pures
-      imodintro
       iapply HΦ
       iframe
     · iexfalso
@@ -206,11 +204,10 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
 
 /-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+    {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock
-  iintro %Φ ⟨%lo, %ln, %hlk, #Hinv⟩ HΦ
-  subst hlk
+  iintro %Φ ⟨%lo, %ln, %rfl, #Hinv⟩ HΦ
   wp_cofix as IH
   wp_rec
   wp_pures
@@ -240,13 +237,12 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
       iframe
     imodintro
     wp_pures
-    wp_apply waitLoop_spec γ hl_val((#lo, #ln)) n' R $$ [Hissued]
-    · unfold isLock issued
-      iframe Hissued
-      iexists lo, ln
-      iframe Hinv
-      ipureintro; rfl
-    iexact HΦ
+    wp_apply waitLoop_spec (R := R) $$ [Hissued] HΦ
+    unfold isLock issued
+    iframe Hissued
+    iexists lo, ln
+    iframe Hinv
+    itrivial
   · imod Hclose $$ [Hlo Hln Hauth Hstate] with -
     · iexists o', n'
       iframe
@@ -256,12 +252,11 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
 
 /-- Giving the lock back takes the token and the meaning of `R`. -/
 theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(&release &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isLock locked
-  iintro %Φ ⟨⟨%lo, %ln, %hlk, #Hinv⟩, Howner, HR⟩ HΦ
-  subst hlk
+  iintro %Φ ⟨⟨%lo, %ln, %rfl, #Hinv⟩, Howner, HR⟩ HΦ
   wp_rec
   wp_pures
   wp_bind (!_)

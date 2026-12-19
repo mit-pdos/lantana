@@ -73,7 +73,7 @@ variable {S : Sig} {G : S.Know}
 
 /-- Making a mailbox gives its handle, for every family of codes of its messages. -/
 theorem newMailbox_spec (Φ : Val → S.Code) :
-    {{ True }} hl(v(&newMailbox) #()) {{ q, RET q; isMailbox Φ q }} := by
+    {{ True }} hl(&newMailbox #()) {{ q, RET q; isMailbox Φ q }} := by
   wp_start
   iintro %Ψ - HΨ
   wp_rec
@@ -89,11 +89,10 @@ theorem newMailbox_spec (Φ : Val → S.Code) :
 /-- Sending a message takes what its code means; a message that waits is dropped. -/
 theorem send_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m, (Φ m).Means (P m)]
     (q m : Val) :
-    {{ isMailbox Φ q ∗ P m G }} hl(v(&send) v(&q) v(&m)) @ G ; ⊤ {{ RET hl_val(#()); True }} := by
+    {{ isMailbox Φ q ∗ P m G }} hl(&send &q &m) @ G ; ⊤ {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isMailbox
-  iintro %Ψ ⟨⟨%l, %hq, #Hinv⟩, Hm⟩ HΨ
-  subst hq
+  iintro %Ψ ⟨⟨%l, %rfl, #Hinv⟩, Hm⟩ HΨ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m', Hl, -⟩) Hclose
@@ -108,12 +107,11 @@ theorem send_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m,
 /-- Taking from a mailbox gives none, or a message with what its code means. -/
 theorem take_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m, (Φ m).Means (P m)]
     (q : Val) :
-    {{ isMailbox Φ q }} hl(v(&take) v(&q)) @ G ; ⊤
+    {{ isMailbox Φ q }} hl(&take &q) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m : Val, ⌜v = hl_val(injr(&m))⌝ ∗ P m G }} := by
   wp_start
   unfold isMailbox
-  iintro %Ψ ⟨%l, %hq, #Hinv⟩ HΨ
-  subst hq
+  iintro %Ψ ⟨%l, %rfl, #Hinv⟩ HΨ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m, Hl, Hm⟩) Hclose
@@ -144,7 +142,7 @@ variable {S : Sig} {G : S.Know}
 
 /-- Putting a task takes its claim. -/
 theorem put_spec (q f a : Val) :
-    {{ isMailbox taskCode q ∗ known[G](task f a) }} hl(v(&send) v(&q) v((&f, &a))) @ G ; ⊤
+    {{ isMailbox taskCode q ∗ known[G](task f a) }} hl(&send &q v((&f, &a))) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Ψ ⟨#Hq, Ht⟩ HΨ
@@ -158,7 +156,7 @@ theorem put_spec (q f a : Val) :
 
 /-- Taking a task gives none, or a task with its claim. -/
 theorem take_task_spec (q : Val) :
-    {{ isMailbox taskCode q }} hl(v(&take) v(&q)) @ G ; ⊤
+    {{ isMailbox taskCode q }} hl(&take &q) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨
       ∃ f a : Val, ⌜v = hl_val(injr((&f, &a)))⌝ ∗ known[G](task f a) }} := by
   wp_start

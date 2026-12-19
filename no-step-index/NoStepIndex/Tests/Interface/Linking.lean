@@ -44,7 +44,7 @@ abbrev incrSpec (f : Val) : CallSpec S.Base S.GF Exp Val :=
 /-- The library, against the specification: `twice f #n` returns `#(n + 2)`, from the two calls
 of `f` that the specification answers. -/
 theorem twice_wp (f : Val) (n : Int) (G : S.Know) (E : NSet Name) :
-    ⊢ S.level.gwpAt G (incrSpec f) ⊥ ⊥ E hl(v(&(twice f)) #n)
+    ⊢ S.level.gwpAt G (incrSpec f) ⊥ ⊥ E hl(&(twice f) #n)
       fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝) := by
   unfold twice
   wp_pures

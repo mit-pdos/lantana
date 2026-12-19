@@ -75,7 +75,7 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp} [RankIn r β] {E : NSet Na
 abbrev factClaims : Claims Base CellGF CellU Exp Val (Val × Nat) where
   dec G := dec (cellInterp G)
   mask _ := ⊤
-  expr c := hl(v(&c.1) #(c.2))
+  expr c := hl(&c.1 #(c.2))
   pre _ _ := iprop(True)
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
@@ -125,7 +125,7 @@ theorem fits_isFactT : Fits (Rank.succ r) (isFactT r f n) :=
   (factClaims_atRank (Rank.succ r)).fits_tknown (f, n)
 
 theorem isFactT_twp :
-    isFactT r f n ⊢ twp (.rank (Rank.succ r)) (factDecT r) ⊤ hl(v(&f) #(n))
+    isFactT r f n ⊢ twp (.rank (Rank.succ r)) (factDecT r) ⊤ hl(&f #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
   (Claims.tknown_total factLt_wf (f, n)).trans (sep_true_mpr.trans wand_elim_left)
 

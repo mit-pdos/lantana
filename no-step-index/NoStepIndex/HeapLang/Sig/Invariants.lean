@@ -67,7 +67,8 @@ The stored update of a code (`Model/Formula/Updates.lean`) is introduced and run
 code means at the signature's masked update (`Sig.storedUpdate_intro`, `Sig.storedUpdate_elim`).
 
 ## Main statements
-`Sig.inv`, `Sig.inv_alloc`, `Sig.inv_acc`, `Sig.savedProp_alloc`, `Sig.storedUpdate_elim` -/
+`Sig.inv`, `Sig.inv_alloc`, `Sig.inv_acc`, `Sig.inv_ofForm`, `Sig.savedProp_alloc`,
+`Sig.storedUpdate_elim` -/
 
 @[expose] public noncomputable section
 
@@ -111,6 +112,13 @@ knowledge `G`: its body, what `p` means at `G`, and the update that closes it. -
 theorem inv_acc [h : p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     S.inv N p ⊢ S.fupdAt G E (E \ ↑N) iprop(P G ∗ (P G -∗ S.fupdAt G (E \ ↑N) E emp)) :=
   h.pred_eq ▸ p.handle_acc G hNE
+
+/-- The invariant of the code of a formula is the model's invariant of the formula at the rank of
+the signature (`invAt`): the invariant as the algebra of a node of the user, stated before any
+signature, writes it (`Examples/RecursiveMailbox.lean`). -/
+theorem inv_ofForm (N : Namespace) (f : S.level.Fm) :
+    S.inv N (Code.ofForm f) = invAt ↑N S.rank f :=
+  Code.handle_eq _ _
 
 /-! ## Saved propositions -/
 

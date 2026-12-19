@@ -41,7 +41,7 @@ abbrev Interp (U : Type 1 → Type 1) : Type 1 :=
 def reader (l : Loc) : Val := hl_val(λ _, !#l)
 
 /-- The call of the reader. -/
-abbrev readCall (l : Loc) : Exp := hl(v(&(reader l)) #())
+abbrev readCall (l : Loc) : Exp := hl(&(reader l) #())
 
 /-- The answer: the value is `#42`. -/
 def Answer (v : Val) : Prop := v = hl_val(#42)

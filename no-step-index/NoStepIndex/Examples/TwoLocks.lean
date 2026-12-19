@@ -58,16 +58,16 @@ main thread reads both. -/
 def twoLockClient (S : Sig) (L₁ L₂ : Lock S) : Exp := hl(
   let c₁ := ref(#0);
   let c₂ := ref(#0);
-  let lk₁ := v(&L₁.newlock) #();
-  let lk₂ := v(&L₂.newlock) #();
-  fork(v(&L₁.acquire) lk₁; c₁ ← #1; v(&L₁.release) lk₁;
-    v(&L₂.acquire) lk₂; c₂ ← #1; v(&L₂.release) lk₂);
-  v(&L₁.acquire) lk₁;
+  let lk₁ := &L₁.newlock #();
+  let lk₂ := &L₂.newlock #();
+  fork(&L₁.acquire lk₁; c₁ ← #1; &L₁.release lk₁;
+    &L₂.acquire lk₂; c₂ ← #1; &L₂.release lk₂);
+  &L₁.acquire lk₁;
   let n₁ := !c₁;
-  v(&L₁.release) lk₁;
-  v(&L₂.acquire) lk₂;
+  &L₁.release lk₁;
+  &L₂.acquire lk₂;
   let n₂ := !c₂;
-  v(&L₂.release) lk₂;
+  &L₂.release lk₂;
   (n₁, n₂))
 
 /-- The client returns a pair of `0`s and `1`s, at every knowledge. -/
@@ -79,7 +79,6 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
   iintro %Φ - HΦ
   unfold twoLockClient
   wp_alloc c₁ with Hc₁
-  wp_pures
   wp_alloc c₂ with Hc₂
   wp_smart_apply L₁.newlock_spec (cellBody c₁) $$ [Hc₁]
   · iexists 0
@@ -95,7 +94,6 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
   wp_fork
   · -- The forked thread: store `1` into each cell, under its lock.
     wp_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n, Hc, %_⟩
-    wp_pures
     wp_store
     wp_smart_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
     · iframe Hlk₁ Hγ
@@ -104,7 +102,6 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
       ipureintro; exact Or.inr rfl
     iintro -
     wp_smart_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n, Hc, %_⟩
-    wp_pures
     wp_store
     wp_smart_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
     · iframe Hlk₂ Hγ
@@ -115,7 +112,6 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
     itrivial
   · -- The main thread: read each cell, under its lock.
     wp_smart_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n₁, Hc, %hn₁⟩
-    wp_pures
     wp_load
     wp_smart_apply L₁.release_spec γ₁ lk₁ (cellBody c₁) $$ [Hγ Hc]
     · iframe Hlk₁ Hγ
@@ -123,7 +119,6 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
       iframe Hc %hn₁
     iintro -
     wp_smart_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n₂, Hc, %hn₂⟩
-    wp_pures
     wp_load
     wp_smart_apply L₂.release_spec γ₂ lk₂ (cellBody c₂) $$ [Hγ Hc]
     · iframe Hlk₂ Hγ

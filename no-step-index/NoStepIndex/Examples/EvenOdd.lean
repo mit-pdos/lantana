@@ -11,8 +11,8 @@ public import NoStepIndex.HeapLang.Tactics
 else calls at `n - 1` the function that the other cell holds. A program stores `even lo` in the
 cell `le` and `odd le` in the cell `lo`, under an invariant of the two cells (`cells`), and calls
 what `le` holds at `10`: it returns `true`, at every generated knowledge (`parity_spec`,
-`parity_adequate`), and terminates, at what is known, where the total claims run (`parity_twp`,
-`parity_terminates`).
+`parity_adequate`), and terminates, at what is known, where the total claims run
+(`parity_total_spec`, `parity_terminates`).
 
 Iris proves the specifications of the two functions by one Löb induction on their conjunction,
 both under a later, the β-step of each stripping it before the call of the other. Here the claims
@@ -66,8 +66,8 @@ abbrev cells (le lo : Loc) : S.Code := code(le ↦ even lo ∗ lo ↦ odd le)
 
 /-- The call of the family at `.inl n`, `even lo` at `n`, and at `.inr n`, `odd le` at `n`. -/
 abbrev parityCall (le lo : Loc) : Int ⊕ Int → Exp
-  | .inl n => hl(v(&(even lo)) #n)
-  | .inr n => hl(v(&(odd le)) #n)
+  | .inl n => hl(&(even lo) #n)
+  | .inr n => hl(&(odd le) #n)
 
 /-- The answer of the family: whether `n` is even at `.inl n`, odd at `.inr n`. -/
 abbrev parityAnswer : Int ⊕ Int → Bool
@@ -130,13 +130,13 @@ theorem parity_known (le lo : Loc) :
 /-- The claims of `even lo` are known at every integer, from the invariant of the cells. -/
 theorem even_known (le lo : Loc) (n : Int) :
     inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(even lo)) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 0)))⌝ }}) :=
+      known(WP hl(&(even lo) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 0)))⌝ }}) :=
   parity_known le lo (.inl n)
 
 /-- The claims of `odd le` are known at every integer, from the invariant of the cells. -/
 theorem odd_known (le lo : Loc) (n : Int) :
     inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(odd le)) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 1)))⌝ }}) :=
+      known(WP hl(&(odd le) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 1)))⌝ }}) :=
   parity_known le lo (.inr n)
 
 /-- The program returns `true`, at every generated knowledge: the function it calls is the one
@@ -147,11 +147,8 @@ theorem parity_spec {G : S.Know} [S.Generated G] :
   iintro %Φ - HΦ
   unfold parity
   wp_alloc le with Hle
-  wp_pures
   wp_alloc lo with Hlo
-  wp_pures
   wp_store
-  wp_pures
   wp_store
   wp_pures
   imod Sig.inv_alloc parityN (cells le lo) $$ [Hle Hlo] with #Hinv
@@ -164,7 +161,6 @@ theorem parity_spec {G : S.Know} [S.Generated G] :
   · iframe
   imodintro
   ihave Hc := even_known le lo 10 $$ Hinv
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %v %hv
   iapply HΦ
   ipureintro
@@ -181,10 +177,10 @@ are known together, from the invariant of the cells, by induction on `n`: each c
 `n - 1`, a claim of a smaller measure. -/
 theorem parity_total_known (le lo : Loc) (n : Nat) :
     (inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(even lo)) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 0)))⌝ }]
+      known(WP hl(&(even lo) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 0)))⌝ }]
         at n)) ∧
     (inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(odd le)) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 1)))⌝ }]
+      known(WP hl(&(odd le) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 1)))⌝ }]
         at n)) := by
   induction n with
   | zero =>
@@ -211,7 +207,6 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       · iframe
       imodintro
       ihave Hc := ih.2 $$ Hinv
-      ihave Hc := Sig.known_le (G := G) _ $$ Hc
       iapply hrun (by omega) $$ Hc
       iintro %v %hv
       ipureintro
@@ -230,7 +225,6 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       · iframe
       imodintro
       ihave Hc := ih.1 $$ Hinv
-      ihave Hc := Sig.known_le (G := G) _ $$ Hc
       iapply hrun (by omega) $$ Hc
       iintro %v %hv
       ipureintro
@@ -238,16 +232,16 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
         simp only [decide_eq_decide]
         omega]
 
-/-- The program returns `true` and terminates: the claim of the function the first cell holds, of
-the measure `10`, is known. -/
-theorem parity_twp : ⊢ WP parity [{ v, ⌜v = hl_val(#true)⌝ }] := by
+/-- The program returns `true` and terminates, at what is known, where the total claims run: the
+claim of the function the first cell holds, of the measure `10`, is known. -/
+theorem parity_total_spec :
+    [{ emp }] parity @ S.known ; ⊤ [{ v, RET v; ⌜v = hl_val(#true)⌝ }] := by
+  wp_start
+  iintro %Φ - HΦ
   unfold parity
   wp_alloc le with Hle
-  wp_pures
   wp_alloc lo with Hlo
-  wp_pures
   wp_store
-  wp_pures
   wp_store
   wp_pures
   imod Sig.inv_alloc parityN (cells le lo) $$ [Hle Hlo] with #Hinv
@@ -261,12 +255,13 @@ theorem parity_twp : ⊢ WP parity [{ v, ⌜v = hl_val(#true)⌝ }] := by
   imodintro
   ihave Hc := (parity_total_known le lo 10).1 $$ Hinv
   wp_apply Sig.known_twp $$ Hc with %v %hv
+  iapply HΦ
   ipureintro
   exact hv
 
 /-- From every state, the program terminates. -/
 theorem parity_terminates (σ : State) : Relation.StronglyNormalizing ErasedStep ([parity], σ) :=
-  Sig.twp_total (parity_twp (S := heapSig)) σ
+  (Sig.total_triple_adequacy (parity_total_spec (S := heapSig)) σ).2
 
 end Examples.EvenOdd
 end NoStepIndex

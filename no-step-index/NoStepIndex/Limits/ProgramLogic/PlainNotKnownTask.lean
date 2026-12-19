@@ -122,7 +122,7 @@ abbrev reader : Val := hl_val(λ _, !#l)
 abbrev readTask : CallClaim := task (reader l) hl_val(#())
 
 /-- Its expression. -/
-abbrev readCall : Exp := hl(v(&(reader l)) #())
+abbrev readCall : Exp := hl(&(reader l) #())
 
 theorem readCall_pure_step : readCall l -ᵖ-> hl(!#l) :=
   purePrimStep_beta

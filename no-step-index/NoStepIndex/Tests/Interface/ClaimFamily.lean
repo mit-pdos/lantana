@@ -38,13 +38,13 @@ def member : Bool → Val
 
 /-- The body of the member `b` on the argument `a`. -/
 def memberBody (a : Val) : Bool → Exp
-  | true => hl(let n := !fst(v(&a)); if n = #0 then #() else
-      (fst(v(&a)) ← n - #1; snd(snd(v(&a))) v(&a)))
-  | false => hl(let n := !fst(v(&a)); if n = #0 then #() else
-      (fst(v(&a)) ← n - #1; fst(snd(v(&a))) v(&a)))
+  | true => hl(let n := !fst(&a); if n = #0 then #() else
+      (fst(&a) ← n - #1; snd(snd(&a)) &a))
+  | false => hl(let n := !fst(&a); if n = #0 then #() else
+      (fst(&a) ← n - #1; fst(snd(&a)) &a))
 
 /-- The member `b` on `a` steps purely to its body. -/
-theorem member_beta (a : Val) (b : Bool) : hl(v(&(member b)) v(&a)) -ᵖ-> memberBody a b := by
+theorem member_beta (a : Val) (b : Bool) : hl(&(member b) &a) -ᵖ-> memberBody a b := by
   cases b <;> pure_step
 
 /-- The argument of both members: the cell `l` and the two members. -/
@@ -57,11 +57,10 @@ variable {S : Sig}
 each member calls the other. -/
 theorem member_known (l : Loc) :
     ∀ b, ⊢@{S.iProp} known({{ ∃ n : Int, ⌜0 ≤ n⌝ ∗ l ↦ hl_val(#n) }}
-      hl(v(&(member b)) v(&(pairArg l))) {{ _u, l ↦ hl_val(#0) }}) := by
+      hl(&(member b) &(pairArg l)) {{ _u, l ↦ hl_val(#0) }}) := by
   refine Sig.known_cofix_map_pure_step_triple (fun G _ IH b => ?_) (member_beta _)
   iintro - ⟨%n, %hn, Hl⟩
-  ihave Hc := IH (!b) $$ []
-  · iempintro
+  ihave Hc := IH (!b)
   obtain rfl | hpos := (show n = 0 ∨ 0 < n by omega)
   all_goals
     cases b <;> simp only [Bool.not_true, Bool.not_false] <;> unfold memberBody <;> wp_pures <;>

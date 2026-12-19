@@ -83,26 +83,26 @@ class RwLock (S : Sig) where
   /-- Making a lock takes what the whole of a fractional family means and gives the handle. -/
   newlock_spec {G : S.Know} (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] [∀ G', Fractional fun q => P q G'] :
-    {{ P 1 G }} hl(v(&newlock) #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }}
+    {{ P 1 G }} hl(&newlock #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }}
   /-- Taking a fraction of the lock as a reader gives its token and what the fraction means. -/
   acquireReader_spec {G : S.Know} (γ : name) (lk : Val) (Φ : Qp → S.Code)
     {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&acquireReader) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&acquireReader &lk) @ G ; ⊤
     {{ (q : Qp), RET hl_val(#()); readerLocked γ q ∗ P q G }}
   /-- Giving a fraction of the lock back as a reader takes its token and what it means. -/
   releaseReader_spec {G : S.Know} (γ : name) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
     {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(v(&releaseReader) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(&releaseReader &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }}
   /-- Taking the lock as the writer gives its token and what the whole family means. -/
   acquireWriter_spec {G : S.Know} (γ : name) (lk : Val) (Φ : Qp → S.Code)
     {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&acquireWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&acquireWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); writerLocked γ ∗ P 1 G }}
   /-- Giving the lock back as the writer takes its token and what the whole family means. -/
   releaseWriter_spec {G : S.Know} (γ : name) (lk : Val) (Φ : Qp → S.Code)
     {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(v(&releaseWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(&releaseWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }}
 
 attribute [instance] RwLock.isRwLock_persistent RwLock.readerLocked_hasRank

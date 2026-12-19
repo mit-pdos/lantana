@@ -32,7 +32,10 @@ The tactics differ from Iris-Lean's of the same names in:
   conditions of the rule given by tactics (`(h : φ := by tac)`) until the rule is applied, and its
   instance arguments until the hypotheses given with `$$` fix their inputs, or the rule is
   applied, and leaves those that remain open last. It closes a premise that is syntactically
-  `True` or `emp`, as the precondition `True` of a triple, which Iris-Lean's leaves.
+  `True` or `emp`, as the precondition `True` of a triple, which Iris-Lean's leaves. It fixes the
+  knowledge of the rule's conclusion (its bound, decoder and call specification) from the goal
+  before the hypotheses given with `$$` meet the premises, which Rocq's unification of the rule
+  with the goal does after.
 * No step takes a `▷`: there is no later.
 * `wp_alloc` at a count `#n` other than `#1` proves `0 < n` by `omega` from the hypotheses, or
   leaves it after the main goal, where Iris-Lean's tries `trivial` and `simp` and leaves it
@@ -626,13 +629,44 @@ def synthKnownInsts (insts : Array MVarId) : MetaM Unit := do
       if ← instInputsKnown ty then
         if let some inst ← observing? (synthInstance ty) then m.assign inst
 
+/-- The conclusion of the proposition `A` of a rule: `A` under its wands and its universal
+quantifiers, each instantiated by a new metavariable, which nothing else mentions. -/
+partial def ruleConclusion (A : Expr) : MetaM Expr := do
+  let A := (← instantiateMVars A).consumeMData
+  if A.isAppOfArity ``BIBase.wand 4 then return ← ruleConclusion (A.getArg! 3)
+  if A.isAppOfArity ``BIBase.forall 4 then
+    let Φ := A.getArg! 3
+    let x ← mkFreshExprMVar (← whnfD (← inferType Φ)).bindingDomain!
+    return ← ruleConclusion (Φ.beta #[x])
+  return A
+
+/-- The knowledge of the conclusion of the rule `A` fixed from the weakest precondition `w` at
+which it is applied: its bound, its decoder and, for a `gwp`, its call specification unified with
+those of `w`, which every weakest precondition that `wpBind` and `applyAtHyps` make of `w`
+shares. So the knowledge `G` of a rule that runs a claim of `G` is that of the goal before
+`$$ Hc` gives it the claim, and a hypothesis `known(c)` gives `known[G](c)`. A conclusion that is
+not a weakest precondition of the kind of `w`, or whose knowledge does not unify, is left as it
+is. -/
+def unifyKnowledge (w : Wp iB iGF IU HI) (A : Expr) : MetaM Unit := do
+  let some ⟨_, _, _, w'⟩ ← parseWp? (iB := iB) (iGF := iGF) (← ruleConclusion A) | return
+  let saved ← saveState
+  let ok ← match w.kind, w'.kind with
+    | .gwp J _ _, .gwp J' _ _ =>
+      isDefEq w'.β w.β <&&> isDefEq w'.d w.d <&&> isDefEq J' J
+    | .twp, .twp => isDefEq w'.β w.β <&&> isDefEq w'.d w.d
+    | _, _ => pure false
+  unless ok do saved.restore
+
 /-- The rule `pmt` asserted, as Iris-Lean's `iHave`: a hypothesis, or a Lean term whose side
 conditions are postponed (`SideConditions`), then specialised with the patterns of `pmt`, one at a
-time, as Iris-Lean's `iSpecializeCore`. Before each pattern, and after the last, the instance
-arguments whose inputs the patterns before have fixed are synthesised (`synthKnownInsts`): the
-meaning `P` of a code `p` is then known when a hypothesis meets `P`. -/
+time, as Iris-Lean's `iSpecializeCore`. Before the first pattern the knowledge of the rule's
+conclusion is fixed by `fix` (`unifyKnowledge` at the goal, for `wp_apply`). Before each pattern,
+and after the last, the instance arguments whose inputs the patterns before have fixed are
+synthesised (`synthKnownInsts`): the meaning `P` of a code `p` is then known when a hypothesis
+meets `P`. -/
 def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
-    (hyps : Hyps bi e) (goal : Q($prop)) (pmt : PMTerm) :
+    (hyps : Hyps bi e) (goal : Q($prop)) (pmt : PMTerm)
+    (fix : Expr → MetaM Unit := fun _ => pure ()) :
     ProofModeM ((e' : Q($prop)) × Hyps bi e' × (p : Q(Bool)) × (A : Q($prop)) ×
       Q(($e' ∗ □?$p $A ⊢ $goal) → $e ⊢ $goal) × SideConditions) := do
   if (← observing? (hyps.findWithInfo ⟨pmt.term⟩)).isSome then
@@ -666,6 +700,7 @@ def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
   let A ← mkFreshExprMVarQ q($prop)
   let some _ ← ProofModeM.trySynthInstanceQ q(AsEmpValid .into $ty .in $prop $bi $A)
     | throwIPMError "{ty} is not an entailment"
+  fix A
   let init : @SpecializeState u prop bi q(iprop($e ∗ □?true $A)) goal :=
     { hyps, p := q(true), out := A, pf := q(id) }
   let st ← pmt.spats.foldlM (init := init) fun st spat => do
@@ -762,7 +797,7 @@ def wpApplyCore (w : WpGoal) (pmt : PMTerm) (smart : Bool) :
     ProofModeM (Expr × Array MVarId) := do
   let { prop, hyps, iB, iGF, IU, HI, wp, .. } := w
   have goal : Q($prop) := wp.toExpr
-  let ⟨eΔ, hyps', p, A, posePf, side⟩ ← assertRule hyps goal pmt
+  let ⟨eΔ, hyps', p, A, posePf, side⟩ ← assertRule hyps goal pmt (unifyKnowledge wp)
   let Δ : Q($prop) := q(iprop($eΔ ∗ □?$p $A))
   let err ← IO.mkRef m!""
   let apply (wp : Wp iB iGF IU HI) : ProofModeM (Option Expr) := do
@@ -818,9 +853,11 @@ stated, under the name that Lean gives it: the proofs of the main goals fix the 
 mentions. An instance argument of `t` is synthesised as soon as the hypotheses given with `$$`
 before fix its inputs (the meaning of a code once the claim is given), and otherwise after `t` is
 applied, with the side conditions given by a tactic; those that remain open are the last goals.
-Iris-Lean's `wp_apply`, which keeps its hypotheses, takes a `▷`, solves the side conditions when
-it elaborates `t`, leaves the premises left open before the others, and leaves a premise `True`
-as a goal. -/
+The knowledge of the conclusion of `t` is that of the goal before the hypotheses are given
+(`unifyKnowledge`), so a known claim given where `t` takes a claim of the knowledge `G` of the
+goal is taken as one of `G`. Iris-Lean's `wp_apply`, which keeps its hypotheses, takes a `▷`,
+solves the side conditions when it elaborates `t`, leaves the premises left open before the
+others, and leaves a premise `True` as a goal. -/
 syntax (name := wpApply) "wp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 

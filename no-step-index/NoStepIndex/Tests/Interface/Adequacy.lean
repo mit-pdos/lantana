@@ -90,7 +90,7 @@ theorem load_terminates (S : Sig) {σ : State} {l : Loc} {v : Val}
 the countdown of the cell terminates, by its total triple at the knowledge. -/
 theorem countdown_terminatesAt (S : Sig) (G : S.Know) {σ : State} {l : Loc} (n : Nat)
     (hσ : σ.get? l = some (some hl_val(#(n : Int)))) :
-    Relation.StronglyNormalizing ErasedStep ([hl(v(&Total.countdown) #l)], σ) :=
+    Relation.StronglyNormalizing ErasedStep ([hl(&Total.countdown #l)], σ) :=
   Sig.twpAt_total_pointsTo (G := G) (Φ := fun _ => iprop(True)) (initial_nodup l)
     (initial_allocated hσ) <| by
       iintro Hls

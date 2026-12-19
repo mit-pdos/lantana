@@ -39,15 +39,15 @@ open scoped Sig
 def count : Val := hl_val(λ f n, if n = #0 then #0 else f (n - #1) + #1)
 
 /-- The callback that re-enters `count`: `step n` is `count step n`. -/
-def step : Val := hl_val(rec s n := v(&count) s n)
+def step : Val := hl_val(rec s n := &count s n)
 
 variable {S : Sig}
 
 /-- From the triple of the callback `f` at every integer, which returns its argument, `count f n`
 returns `n`. -/
 theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
-    {{ □ ∀ m : Int, {{ True }} hl(v(&f) #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#m)⌝ }} }}
-      hl(v(&count) v(&f) #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
+    {{ □ ∀ m : Int, {{ True }} hl(&f #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#m)⌝ }} }}
+      hl(&count &f #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
   wp_start
   iintro %Φ #Hf HΦ
   wp_rec
@@ -57,8 +57,7 @@ theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
     iapply HΦ
     ipureintro
     rfl
-  · wp_smart_apply Hf with %v %hv
-    subst hv
+  · wp_smart_apply Hf with %v %rfl
     wp_pures
     iapply HΦ
     ipureintro
@@ -67,14 +66,13 @@ theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
 /-- The claims of `step` at every integer are known together, by its β-step into `count`: the
 claims at a knowledge `G` that holds them give the triple of the callback at `G`. -/
 theorem step_known :
-    ∀ n : Int, ⊢ known(WP hl(v(&step) #n) {{ v, ⌜v = hl_val(#n)⌝ }}) := by
-  refine Sig.known_cofix_map_pure_step (e' := fun n : Int => hl(v(&count) v(&step) #n))
+    ∀ n : Int, ⊢ known(WP hl(&step #n) {{ v, ⌜v = hl_val(#n)⌝ }}) := by
+  refine Sig.known_cofix_map_pure_step (e' := fun n : Int => hl(&count &step #n))
     (fun G _ hself n => ?_) (fun n => by pure_step)
   iintro -
   wp_apply count_spec step n $$ [] with %v %hv
   · iintro !> %m !> %Φ - HΦ
-    ihave Hc := hself m $$ []
-    · iempintro
+    ihave Hc := hself m
     wp_apply Sig.known_wp $$ Hc HΦ
   ipureintro
   exact hv
@@ -82,11 +80,10 @@ theorem step_known :
 /-- `step n` returns `n`, at every generated knowledge, where the claim of `step` at `n` is a
 claim of the knowledge. -/
 theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
-    {{ emp }} hl(v(&step) #n) @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
+    {{ emp }} hl(&step #n) @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
   ihave Hc := step_known (S := S) n
-  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %v %hv
   iapply HΦ
   ipureintro
@@ -94,7 +91,7 @@ theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
 
 /-- From every state, `step 4` returns `4`. -/
 theorem step_adequate (σ : State) :
-    Adequate hl(v(&step) #4) σ (fun v => v = hl_val(#4)) :=
+    Adequate hl(&step #4) σ (fun v => v = hl_val(#4)) :=
   Sig.triple_adequacy (step_spec (S := heapSig) 4) σ
 
 end Examples.Reentrant

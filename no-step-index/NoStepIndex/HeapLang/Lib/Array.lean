@@ -192,7 +192,6 @@ theorem arrayInitLoop_spec (E : NSet Name) (l : Loc) (i k : Nat) (n : Int) (f : 
     isplit
     · ipureintro; rfl
     · iapply BigSepL.bigSepL_nil.2
-      itrivial
   | succ k ih =>
     wp_start
     iintro %Φ ⟨Hl, Hf⟩ HΦ

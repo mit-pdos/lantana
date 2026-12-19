@@ -35,9 +35,9 @@ abbrev contribN : Namespace := nroot.@"contrib"
 
 /-- Make a counter, add one to it in each of two threads in parallel, and read it. -/
 def parClient : Exp := hl(
-  let c := v(&newcounter) #();
-  (v(&incr) c ‖ v(&incr) c);
-  v(&read) c)
+  let c := &newcounter #();
+  (&incr c ‖ &incr c);
+  &read c)
 
 section Specs
 
