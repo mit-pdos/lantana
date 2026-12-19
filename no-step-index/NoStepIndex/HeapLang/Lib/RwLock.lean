@@ -31,7 +31,9 @@ form the user wrote it.
 Beside Iris-Lean's structure: the interface is a class at a signature, as `Lock` is; the ghost
 state of a lock is asked by its instance, not given by a field `rwlockG`; the two tokens have the
 rank `0` (`readerLocked_hasRank`, `writerLocked_hasRank`), so that a code stores them, where
-Iris-Lean asks them to be timeless, as there is no later. There is no `isRwLock_iff` and no
+Iris-Lean asks them to be timeless, as there is no later; the handle has a code
+(`isRwLock_hasCode`), so that a code stores it, as an invariant of Iris-Lean holds any proposition.
+There is no `isRwLock_iff` and no
 `isRwLock_contractive`: the use of `isRwLock_iff` in Iris-Lean is the contractivity of `isRwLock`,
 which has no counterpart without a step index.
 
@@ -72,6 +74,8 @@ class RwLock (S : Sig) where
   writerLocked (γ : name) : S.iProp
   /-- The handle is persistent. -/
   isRwLock_persistent (γ : name) (lk : Val) (Φ : Qp → S.Code) : Persistent (isRwLock γ lk Φ)
+  /-- The handle has a code: a code stores it under its name. -/
+  isRwLock_hasCode (γ : name) (lk : Val) (Φ : Qp → S.Code) : HasCode S.level (isRwLock γ lk Φ)
   /-- The token of a reader has the rank `0`: a code stores it. -/
   readerLocked_hasRank (γ : name) (q : Qp) : HasRank (readerLocked γ q) Rank.zero
   /-- The token of the writer has the rank `0`: a code stores it. -/
@@ -105,7 +109,8 @@ class RwLock (S : Sig) where
     {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(&releaseWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }}
 
-attribute [instance] RwLock.isRwLock_persistent RwLock.readerLocked_hasRank
+attribute [instance_reducible] RwLock.isRwLock_hasCode
+attribute [instance] RwLock.isRwLock_persistent RwLock.isRwLock_hasCode RwLock.readerLocked_hasRank
   RwLock.writerLocked_hasRank
 
 end HeapLang

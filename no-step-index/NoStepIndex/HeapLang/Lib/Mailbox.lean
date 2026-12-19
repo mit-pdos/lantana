@@ -12,10 +12,12 @@ The messages are a family of codes, `Φ : Val → S.Code`, so that a message may
 program. The body of the invariant of the mailbox `l` is the code written as the proposition it
 means, `mailboxInv Φ l := code(l ↦ injl #() ∨ ∃ m, l ↦ injr m ∗ Φ m)`, an abbreviation, so that
 what it means is found from what the codes of the messages mean; the handle `isMailbox Φ q` is
-its invariant, `inv mailboxN (mailboxInv Φ l)`, for the cell of `q`. A mailbox whose messages
-are mailboxes is a predicate that mentions its own invariant, which Iris writes as a guarded
-fixpoint and no code writes: it is the case study `Examples/RecursiveMailbox.lean`, with a node
-of the syntax of its own.
+its invariant, `inv mailboxN (mailboxInv Φ l)`, for the cell of `q`, and has a code found from its
+definition (`isMailbox_hasCode`), so that a code stores it: a message may be a handle, of a lock, a
+thread or a mailbox of other messages (`Examples/SentHandles.lean`). A mailbox whose messages are
+mailboxes of the same kind is a predicate that mentions its own invariant, which Iris writes as a
+guarded fixpoint and no code writes: it is the case study `Examples/RecursiveMailbox.lean`, with a
+node of the syntax of its own.
 
 The specifications are triples at the knowledge `G` at which they take and give what `Φ m`
 means. With the tasks as messages (`TaskQueue.taskCode`), the mailbox is a task queue that keeps
@@ -31,6 +33,7 @@ namespace HeapLang.Mailbox
 open Iris Iris.BI Iris.ProofMode
 open Iris.HeapLang (Loc Val)
 open HeapLangNotation
+open Formula
 open scoped Sig
 
 /-- Make an empty mailbox. -/
@@ -62,6 +65,10 @@ def isMailbox (Φ : Val → S.Code) (q : Val) : S.iProp :=
 
 /-- The handle is persistent. -/
 instance isMailbox_persistent (Φ : Val → S.Code) (q : Val) : Persistent (isMailbox Φ q) := by
+  unfold isMailbox; infer_instance
+
+/-- The handle has a code, found from its definition: a code stores it under its name. -/
+instance isMailbox_hasCode (Φ : Val → S.Code) (q : Val) : HasCode S.level (isMailbox Φ q) := by
   unfold isMailbox; infer_instance
 
 end Predicates
@@ -179,6 +186,7 @@ theorem take_task_spec (q : Val) :
   take := take
   isQueue := isMailbox taskCode
   isQueue_persistent := isMailbox_persistent taskCode
+  isQueue_hasCode := isMailbox_hasCode taskCode
   newQueue_spec := newMailbox_spec taskCode
   put_spec := put_spec
   take_spec := take_task_spec

@@ -3,6 +3,11 @@ module
 public import NoStepIndex.HeapLang.Lib.Counter
 public import NoStepIndex.HeapLang.Lib.SpinLock
 public import NoStepIndex.HeapLang.Lib.LandinsKnot
+public import NoStepIndex.HeapLang.Lib.TicketLock
+public import NoStepIndex.HeapLang.Lib.RwSpinLock
+public import NoStepIndex.HeapLang.Lib.LockedQueue
+public import NoStepIndex.HeapLang.Lib.Mailbox
+public import NoStepIndex.HeapLang.Lib.Spawn
 
 /-! # Codes written as propositions, pinned
 
@@ -16,7 +21,7 @@ each, which gives the proposition as written (the bound variables of its binders
 the instances). The code of a library's handle (`HasCode`): the forms with a handle in them, a
 handle of a handle, as they print, what they mean, one `iinv` that gives the handle back under
 its name, the allocation of an invariant that stores a handle, a lock in a lock at the interface,
-and the spin lock's code found from its definition. The meaning of each form found through
+the spin lock's code found from its definition, and the code of every library's handle. The meaning of each form found through
 abbreviations: under one, under two, and under two whose inner one is applied to arguments, as
 the counter's invariants are written (`mcounterInv`, `ccounterInv`). The refusals are pinned by
 their messages: a proposition with no rank and no code, one whose rank is not in the bound and
@@ -509,6 +514,48 @@ example : (HasCode.code (L := S.level) (HeapLang.SpinLock.isLock γ lk R)).form 
   rfl
 
 end SpinLockCode
+
+/-! ### The codes of the libraries' handles
+
+Every handle of `HeapLang/Lib/` has its code: declared once after the handle's definition and
+found from it, or, for the counters' handles, which are reducible, found with no declaration.
+Each is shown in a code under its name. -/
+
+section LibraryHandles
+open HeapLang
+
+example {S : Sig} [Component (GenMap TokenR) S.Base] (γ : GName) (lk : Val) (R : S.Code) :
+    HasCode S.level (SpinLock.isLock γ lk R) := inferInstance
+example {S : Sig} [Component (GenMap TicketLock.TicketR) S.Base] (γ : GName) (lk : Val)
+    (R : S.Code) : HasCode S.level (TicketLock.isLock γ lk R) := inferInstance
+example {S : Sig} [Component (GenMap RwSpinLock.RwSpinLockR) S.Base] (γ : GName) (lk : Val)
+    (Φ : Qp → S.Code) : HasCode S.level (RwSpinLock.isRwLock γ lk Φ) := inferInstance
+example {S : Sig} [L : RwLock S] (γ : L.name) (lk : Val) (Φ : Qp → S.Code) :
+    HasCode S.level (L.isRwLock γ lk Φ) := inferInstance
+example {S : Sig} [Lock S] (Φ : Val → S.Code) (q : Val) :
+    HasCode S.level (LockedQueue.isQueue Φ q) := inferInstance
+example {S : Sig} (Φ : Val → S.Code) (q : Val) :
+    HasCode S.level (Mailbox.isMailbox Φ q) := inferInstance
+example {S : Sig} [Q : TaskQueue S] (q : Val) : HasCode S.level (Q.isQueue q) := inferInstance
+example {S : Sig} [Component (GenMap TokenR) S.Base] (N : Namespace) (l : Loc)
+    (Ψ : Val → S.Code) : HasCode S.level (Spawn.joinHandle N l Ψ) := inferInstance
+
+section Counters
+variable {S : Sig} [Component (GenMap MonoNat) S.Base]
+  [Component (GenMap (FracAuth (A := Nat))) S.Base] (N : Namespace) (γ : GName) (l c : Loc)
+  (n : Nat)
+
+-- The counters' handles, reducible definitions, under their names in a code.
+/-- info: code(c ↦ hl_val(#0) ∗ Counter.mcounter N l n) : S.Code -/
+#guard_msgs in
+#check (code(c ↦ hl_val(#0) ∗ Counter.mcounter N l n) : S.Code)
+/-- info: code(c ↦ hl_val(#0) ∗ Counter.ccounterCtx N γ l) : S.Code -/
+#guard_msgs in
+#check (code(c ↦ hl_val(#0) ∗ Counter.ccounterCtx N γ l) : S.Code)
+
+end Counters
+
+end LibraryHandles
 
 /-! ## Landin's knot's invariant -/
 

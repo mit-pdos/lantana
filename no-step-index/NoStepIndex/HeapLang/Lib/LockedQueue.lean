@@ -15,7 +15,8 @@ Iris-Lean has no such library.
 The elements are a family of codes, `Φ : Val → S.Code`, so that an element may be a stored
 program. The lock protects the code of "the cell holds a list whose elements satisfy `Φ`",
 `content Φ c := code(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, Φ t)`, and the handle
-`isQueue Φ q` is the handle of that lock. The specifications are triples at the knowledge `G` at
+`isQueue Φ q` is the handle of that lock, with a code found from its definition, which holds the
+code of the lock's handle (`isQueue_hasCode`), so that a code stores it. The specifications are triples at the knowledge `G` at
 which they take and give what `Φ t` means (`[∀ t, (Φ t).Means (P t)]`, `P t G`), as the lock's.
 
 With the tasks as elements (`TaskQueue.taskCode`), the queue is a task queue
@@ -75,6 +76,11 @@ def isQueue (Φ : Val → S.Code) (q : Val) : S.iProp :=
 
 /-- The handle is persistent. -/
 instance isQueue_persistent (Φ : Val → S.Code) (q : Val) : Persistent (isQueue Φ q) := by
+  unfold isQueue; infer_instance
+
+/-- The handle has a code, found from its definition, which holds the lock's handle: a code stores
+it under its name. -/
+instance isQueue_hasCode (Φ : Val → S.Code) (q : Val) : HasCode S.level (isQueue Φ q) := by
   unfold isQueue; infer_instance
 
 end Predicates
@@ -206,6 +212,7 @@ queue. -/
   take := pop S
   isQueue := isQueue taskCode
   isQueue_persistent := isQueue_persistent taskCode
+  isQueue_hasCode := isQueue_hasCode taskCode
   newQueue_spec := newQueue_spec taskCode
   put_spec := put_spec
   take_spec := take_spec
