@@ -5,16 +5,15 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # The standard claims of a signature
 
-A claim is a datum, not a proposition, which a user stores in a code: it holds at a knowledge `G` as
-`G c`, written `known[G](c)`, and at what is known as `S.known c`, written `known(c)`. The asks of a
-signature hold the triple claims (`S.tripleClaim`), the call claims with no precondition
-(`S.callClaim`), their total forms with a measure, and the stored updates. A claim is known from a
-pure step of its program, found by `pure_step`, and the weakest precondition of the reduct at every
-generated knowledge `G`, where the claims of `G` run: the claim itself among them
-(`Sig.known_cofix_pure_step`), or a family of claims together (`Sig.known_cofix_map_pure_step`).
-The step replaces Iris's later: before it the claims of `G` do not run. A claim that `G` holds runs
-at `G` (`Sig.known_wp`). The rules take the codes by what they mean (`[p.Means P]`), each also for
-triple claims (`_triple`). See `docs/no-step-index-usage.md` §7.
+A claim is a datum, not a proposition, which a user stores in a code: it holds at a knowledge `G`
+as `G c`, written `known[G](c)`, and at what is known as `S.known c`, written `known(c)`. The asks
+hold the triple claims (`S.tripleClaim`), the call claims with no precondition (`S.callClaim`),
+their total forms with a measure, and the stored updates. A claim is known from a pure step of its
+program (`pure_step`) and the weakest precondition of the reduct at every generated knowledge `G`,
+where the claims of `G` run: the claim itself among them (`Sig.known_cofix_pure_step`), or a
+family together (`Sig.known_cofix_map_pure_step`). The step replaces Iris's later: before it the
+claims of `G` do not run. A claim that `G` holds runs at `G` (`Sig.known_wp`). The rules take the
+codes by what they mean (`[p.Means P]`). See `docs/no-step-index-usage.md` §7.
 
 ## Main statements
 `Sig.tripleClaim`, `Sig.callClaim`, `Sig.known_le`, `Sig.known_wp`, `Sig.known_intro_pure_step`,

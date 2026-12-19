@@ -244,9 +244,8 @@ def delabWandFupdAt : Delab := whenPPOption getPPNotation do
 
 /-! ## Weakest preconditions -/
 
-/-- A weakest precondition of the model (`gwp`, `pwp`, `twp`, with `hyps` hypotheses) at a
-signature: the notation against the calls at its knowledge, the plain one against no call at no
-hypothesis, the level's word against another call specification. -/
+/-- `gwp`, `pwp` or `twp` (with `hyps` hypotheses) at a signature: the notation against the calls
+at its knowledge, the plain one against no call at no hypothesis, else the level's word. -/
 def delabModelWp (total : Bool) (hyps : Nat) : Delab := do
   let e ← getExpr
   let i := 12
@@ -471,9 +470,8 @@ def isTruePre (p : Expr) : Bool :=
   p.isAppOf ``Code.native && p.getAppNumArgs ≥ 1 &&
     (p.getArg! (p.getAppNumArgs - 1)).isAppOf ``fits_true
 
-/-- A claim, a word of the signature or `Claim.inject a`, in the notation of `known(…)`:
-`{{ p }} e @ E {{ v, q }}`, `WP e @ E {{ v, q }}`, the total ones `… at n`, `|={E₁,E₂}=> p`; any
-other claim as itself. -/
+/-- A claim, a word of the signature or `Claim.inject a`, in the notation of `known(…)`; any other
+claim as itself. -/
 def delabClaim : Delab := do
   let c ← getExpr
   let wpx (E : Expr) (Ei : Nat) (ei : Nat) : DelabM (TSyntax ``Iris.wpExpr) := do

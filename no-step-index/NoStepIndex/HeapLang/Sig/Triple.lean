@@ -5,17 +5,15 @@ public import NoStepIndex.Model.Formula.ProofMode
 
 /-! # The triple of a signature
 
-Iris-Lean's Texan triple at a signature `S` (`HeapLang/Sig/Notation.lean`):
-`{{ P }} e @ E {{ v, RET w; Q }}` is the statement
+Iris-Lean's Texan triple at a signature `S`: `{{ P }} e @ E {{ v, RET w; Q }}` is the statement
 ```
 ∀ {G : S.Know} {r g}, ⊢ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ S.gwpAt G r g E e Φ
 ```
 at every knowledge and all hypotheses `r g` of coinduction, so that it applies inside a claim and
-inside a loop; `{{ P }} e @ G ; E {{ … }}` names the knowledge, and the total triple
-`[{ P }] e @ E [{ … }]` is at `S.twpAt G`. Unlike Iris's, the continuation has no later. A proof
-starts with `wp_start` (`Sig.triple_intro`); a rule that is not a triple and applies inside a loop
-starts with `Sig.gwp_of_wp`. The structural rules have Iris-Lean's names (`Sig.wp_wand`, …,
-`Sig.twp_wand`, …), and a triple in a proposition prints back as the triple.
+inside a loop, with no later; `{{ P }} e @ G ; E {{ … }}` names the knowledge, and the total triple
+`[{ P }] e @ E [{ … }]` is at `S.twpAt G`. A proof starts with `wp_start` (`Sig.triple_intro`); a
+rule that is not a triple and applies inside a loop starts with `Sig.gwp_of_wp`. The structural
+rules have Iris-Lean's names (`Sig.wp_wand`, …, `Sig.twp_wand`, …).
 
 ## Main statements
 `Sig.triple_intro`, `wp_start`, `Sig.triple_adequacy`, `Sig.total_triple_adequacy`,
@@ -170,9 +168,8 @@ def isTripleBody (b : Expr) : Bool :=
       W.appArg! == .bvar 0 && !W.appFn!.hasLooseBVar 0
   else false
 
-/-- The statement `⊢ ∀ Φ, P -∗ (∀ xs, Q -∗ Φ w) -∗ W` of a triple, quantified over `bound` (`G r g`,
-or `r g` with the knowledge printed; `G` or none for a total one):
-`{{ P }} e @ E {{ xs, RET w; Q }}`, total when `W` is `S.twpAt`. -/
+/-- `⊢ ∀ Φ, P -∗ (∀ xs, Q -∗ Φ w) -∗ W` over `bound` (`G r g`, or `r g` with `G` printed; `G` or
+none if total): `{{ P }} e @ E {{ xs, RET w; Q }}`, total when `W` is `S.twpAt`. -/
 def delabTripleBody (bound : Array Expr) : Delab := do
   let e ← getExpr
   guard (e.isAppOfArity ``BI.BIBase.EmpValid 3)

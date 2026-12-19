@@ -6,19 +6,10 @@ public import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation
 
-HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed location), of
-Iris-Lean's type `HeapF (Option Val)`. A base has HeapLang's heap when it has the heap of these
-locations, values and finite maps (`HeapLangIn B`, which abbreviates
-`HeapIn Loc (Option Val) HeapF B`, `Lib/Heap/Heap.lean`). The program parameters
-`heapLangProgramG` take the heap interpretation of the state's heap, `heapInterp σ.heap`, as the
-state interpretation and `True` as the postcondition of forked threads. Both live in the base, so
-they fit at the least rank (`heapLangProgramRank`), the instance that the rank of a weakest
-precondition asks for (`ProgramRank`, `ProgramLogic/WeakestPre/Fits.lean`). The notation of the
-points-to assertions `pointsTo l dq (some v)`, Iris's, is scoped in `NoStepIndex.HeapLangNotation`:
-`l ↦{dq} v` at a fraction `dq : DFrac`, `l ↦ v` at the whole fraction `DFrac.own 1`, `l ↦□ v` at
-the discarded fraction `DFrac.discard`, which is persistent, and `l ↦# n` for a literal. The
-namespace also exports the names of HeapLang's operators and unit literal that Iris-Lean's printing
-of HeapLang reads. The pure step of a β-redex is `purePrimStep_beta`. -/
+HeapLang's program parameters, over a base that has HeapLang's heap (`HeapLangIn B`), and Iris's
+points-to notation, scoped in `NoStepIndex.HeapLangNotation`: `l ↦{dq} v`, `l ↦ v`, `l ↦□ v`,
+`l ↦# n`. The parameters live in the base, so they fit at the least rank (`heapLangProgramRank`),
+which the rank of a weakest precondition asks (`ProgramRank`). -/
 
 @[expose] public section
 
@@ -29,9 +20,8 @@ open Iris.HeapLang (Loc Exp Val State Binder HeapF)
 
 /-! ## The state interpretation -/
 
-/-- The base `B` has HeapLang's heap: the heap of the locations `Loc`, the values `Option Val` and
-the finite maps `HeapF` of Iris-Lean's HeapLang (Iris-Lean's `HeapLangGS`, a class of the ghost
-names of HeapLang's resources). -/
+/-- The base `B` has HeapLang's heap, whose values are `Option Val` (`none` for a freed location);
+Iris-Lean's `HeapLangGS`. -/
 abbrev HeapLangIn (B : Type) [UCMRA B] : Type := HeapIn Loc (Option Val) HeapF B
 
 section programG
@@ -47,7 +37,6 @@ noncomputable instance heapLangProgramG : ProgramG B GF State Val where
 theorem stateInterp_eq (σ : State) :
     stateInterp (B := B) (GF := GF) σ = heapInterp (H := HeapF) σ.heap := rfl
 
-/-- HeapLang's program parameters fit at the least rank, at any ghost state. -/
 instance heapLangProgramRank : ProgramRank B GF State Val Rank.zero where
   fits_stateInterp σ := fits_heapInterp (H := HeapF) _ σ.heap
   fits_forkPost _ := fits_true _
@@ -56,8 +45,6 @@ end programG
 
 /-! ## The β-step -/
 
-/-- The pure step of a β-redex: a recursive function applied to a value steps to its body, with
-the function and the value substituted. -/
 theorem purePrimStep_beta {f x : Binder} {e : Exp} {v : Val} :
     hl(v(rec &f &x := &e) &v) -ᵖ-> (e.subst f (.rec_ f x e)).subst x v :=
   PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
@@ -77,10 +64,8 @@ scoped notation:50 l:50 " ↦□ " v:50 => pointsTo l DFrac.discard (some v)
 the whole fraction. -/
 scoped notation:50 l:50 " ↦# " n:50 => pointsTo l (DFrac.own 1) (some (HeapLang.Val.lit n))
 
-/-! Iris-Lean's printing of HeapLang (`Iris/HeapLang/Notation.lean`) matches the operators and the
-unit literal by their short names, `BinOp.plus` and `BaseLit.unit`, which the printer writes only
-where they resolve. Exported here, they resolve in every file that opens the namespace, and
-`n + #1`, `~b`, `#()` and `injl(#())` print in the notation, as in Iris-Lean's own files. -/
+/-! Iris-Lean's printing of HeapLang matches the operators and the unit literal by short names
+(`BinOp.plus`, `BaseLit.unit`), which resolve where this namespace, exporting them, is open. -/
 
 export Iris.HeapLang (BinOp.plus BinOp.offset BinOp.minus BinOp.mult BinOp.tdiv BinOp.tmod
   BinOp.and BinOp.or BinOp.xor BinOp.shiftl BinOp.shiftr BinOp.le BinOp.lt BinOp.eq

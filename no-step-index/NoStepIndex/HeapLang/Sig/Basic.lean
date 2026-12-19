@@ -13,14 +13,11 @@ A signature `S : Sig` is what a user of HeapLang chooses once: what they add to 
 logic (first-order resources, a ghost constructor, nodes and asks with their algebras and
 validities) and the rank of the formulas, at least `ω`. The whole (`S.Base`, `S.GF`, `S.nodes`,
 `S.asks`, `S.level`, `S.theory`) is defined from that extension, so there is no signature without
-the core. A user gets one from `heapSig` (`HeapLang/Sig/Standard.lean`); a library is stated at a
-variable `{S : Sig}` and asks what it needs by membership (`[Component A S.Base]`,
-`[GhostIn F S.GF]`, `[FragmentIn F S.nodes]`, …), which instance search proves at a concrete one.
-
-The words a user writes (`S.iProp`, `S.Code`, `S.Know`, `S.known`, `S.fupdAt`, `S.gwpAt`, `S.wp`,
-…) are abbreviations of the level's and the theory's words, so every rule of the level applies to
-them with no conversion. The signature is stated at HeapLang because its asks hold HeapLang's calls
-and its base the heap. See `docs/no-step-index-usage.md` §3.
+the core. A user gets one from `heapSig`; a library is stated at a variable `{S : Sig}` and asks
+what it needs by membership (`[Component A S.Base]`, `[GhostIn F S.GF]`, …). The words a user
+writes (`S.iProp`, `S.Code`, `S.Know`, `S.known`, `S.gwpAt`, `S.wp`, …) abbreviate the level's and
+the theory's, so every rule of the level applies to them as they are. The signature is at HeapLang:
+its asks hold HeapLang's calls, its base the heap. See `docs/no-step-index-usage.md` §3.
 
 ## Main statements
 `Sig`, `Sig.level`, `Sig.theory`, `Sig.gwpAt`, `Sig.wp`, `Sig.Generated` -/
@@ -37,8 +34,7 @@ open Formula
 /-! ## The construction
 
 Each part of the whole is a definition of the extension (`Sig.BaseOf`, `Sig.levelOf`, …) and each
-part of the core an instance about it, which instance search, unfolding no definition, finds at a
-variable signature. -/
+part of the core an instance about it, found at a variable signature with no unfolding. -/
 
 namespace Sig
 

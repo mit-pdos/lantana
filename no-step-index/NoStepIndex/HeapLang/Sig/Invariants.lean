@@ -6,16 +6,13 @@ public import NoStepIndex.Model.Inv.Namespaces
 /-! # The invariants, saved propositions and stored updates of a signature
 
 `S.inv N p` is the invariant of the code `p : S.Code` in the namespace `N`, written `inv N P`, which
-reads `P` as a code (`HeapLang/Sig/Notation.lean`). Its rules hold at every knowledge `G`, with the
-body what the code means there (`[p.Means P]`), and have no later: Iris-Lean's `inv_alloc`,
-`inv_alloc_open` and `inv_acc` are `Sig.inv_alloc`, `Sig.inv_alloc_open` and `Sig.inv_acc`, and a
-body that uses its own invariant, where Iris uses Löb induction, is allocated by
-`Sig.inv_alloc_self`. Two codes whose formulas differ have different invariants, so there is no
-`inv_iff`. The invariant has the rank `Rank.succ S.rank`, above the signature's, so another
-invariant stores it through its code.
-
-A saved proposition `S.savedProp G γ dq P` is Iris-Lean's `saved_prop_own` at the knowledge `G`;
-the model's rules apply to it as they are, and two fractions agree with the equality `P = Q`
+reads `P` as a code. Its rules hold at every knowledge `G`, with the body what the code means there
+(`[p.Means P]`), and have no later: Iris-Lean's `inv_alloc`, `inv_alloc_open` and `inv_acc` are
+`Sig.inv_alloc`, `Sig.inv_alloc_open` and `Sig.inv_acc`, and a body that uses its own invariant,
+where Iris uses Löb induction, is allocated by `Sig.inv_alloc_self`. Two codes whose formulas
+differ have different invariants, so there is no `inv_iff`. The invariant has the rank
+`Rank.succ S.rank`, so another invariant stores it through its code. A saved proposition
+`S.savedProp G γ dq P` is Iris-Lean's `saved_prop_own` at `G`; two fractions agree with `P = Q`
 (`savedProp_agree`), where Iris has `▷ (P ≡ Q)`.
 
 ## Main statements

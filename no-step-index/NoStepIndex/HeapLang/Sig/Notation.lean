@@ -25,10 +25,9 @@ when it is not written. Scoped: `open scoped Sig`.
 | `{{ P }} e {{ v, RET w; Q }}`, `[{ P }] e [{ … }]` | the triples, `HeapLang/Sig/Triple.lean` |
 | in `iprop(…)`, `{{ P }} e @ G ; E {{ v, RET w; Q }}` | `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ …` |
 
-In a claim the pre- and postconditions are codes, read as `code(…)`, and there is no `RET`. The
-plain weakest precondition is what an invariant opened around an atomic expression leaves; a triple
-does not apply there, since a call does not run across the change of mask. The coercion `↑P` at an
-expected code elaborates `P` at the level of that code, so that it needs no ascription. -/
+In a claim the pre- and postconditions are codes, read as `code(…)`, with no `RET`. The plain
+weakest precondition is what an invariant opened around an atomic expression leaves: a call does
+not run across the change of mask. `↑P` at an expected code elaborates `P` at its level. -/
 
 @[expose] public section
 
@@ -131,9 +130,8 @@ scoped syntax "WP[" term ", " term "] " Iris.wpExpr ppSpace wpPostcond : term
 /-- The invariant in the namespace `N` of the code written `p`, read as `code(p)`. -/
 scoped syntax:lead "inv " term:max ppSpace term:max : term
 
-/-- What is known of a claim: `known(c)`, `known({{ p }} e @ E {{ v, q }})`,
-`known(WP e @ E {{ v, q }})`, `known(WP e @ E [{ v, q }] at n)`, `known(|={E₁,E₂}=> p)`. In a
-code, the code of the claim. -/
+/-- `known(c)`, `known({{ p }} e @ E {{ v, q }})`, `known(WP e @ E {{ v, q }})`, `… at n`,
+`known(|={E₁,E₂}=> p)`: what is known of a claim; in a code, the code of the claim. -/
 scoped syntax "known(" term ")" : term
 /-- What the knowledge `G` holds of a claim: `G c`, with the claim written as in `known(…)`. -/
 scoped syntax "known[" term "](" term ")" : term
