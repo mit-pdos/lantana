@@ -105,7 +105,7 @@ Bottom-up, with the files and lines of each directory under `NoStepIndex/`:
 | `Model/Inv/` | 12 | 2265 | invariants, masks, bounds, namespaces, `iinv` |
 | `Model/Knowledge/` | 8 | 781 | validities, what is known, polarity |
 | `Model/Combined/` | 1 | 112 | where the two foundations meet |
-| `Model/Formula/` | 14 | 2715 | nodes, asks, theories, codes, `code(…)` |
+| `Model/Formula/` | 14 | 2904 | nodes, asks, theories, codes, `code(…)` |
 | `IProp.lean`, `Core.lean` | 2 | 206 | the propositions; the core's umbrella |
 | `ProgramLogic/WeakestPre/` | 12 | 3252 | the weakest preconditions, adequacy, linking |
 | `ProgramLogic/Knowledge/` | 5 | 843 | the rules of claims |
@@ -145,6 +145,9 @@ The case studies of `Examples/`, each closed from every state:
 | `Twice.lean` | a specification taken as an argument; a stored function |
 | `TaskQueue/Clients.lean`, `TaskQueue/Closed.lean` | tasks that put tasks, at both queues |
 | `RecursiveMailbox.lean` | a mailbox of mailboxes: a node of the user |
+| `NestedLocks.lean` | a lock in a lock: an inner lock's handle in an outer lock's resource |
+| `SentHandles.lean` | a lock sent through a queue on a lock, a join handle through a mailbox |
+| `LockedCallback.lean` | a callback under a lock that holds a lock, which re-registers itself |
 
 `Tests/Interface/` tests the interface (its printing, its codes, a user's ghost constructor, a
 signature with each kind of extension, the adequacy forms, linking at a signature);
@@ -377,6 +380,12 @@ The case studies, closed from every state, in `Examples/`:
   taken as an argument.
 - `Examples.TaskQueue.Closed.application_adequate_mailbox`: tasks that put tasks, at the mailbox.
 - `Examples.RecursiveMailbox.mailClient_adequate`: a mailbox of mailboxes, by a node of the user.
+- `Examples.NestedLocks.nestedLocks_adequate`: a lock in a lock, the spin lock outside and the
+  ticket lock inside.
+- `Examples.SentHandles.sendLock_adequate`: a lock sent through a queue on a lock, three
+  invariants deep.
+- `Examples.LockedCallback.ticks_adequate`: a callback under a lock that holds a lock, whose claim
+  takes both locks and re-registers it.
 
 The limits, in `Limits/Model/` and `Limits/ProgramLogic/`:
 

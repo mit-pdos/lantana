@@ -126,6 +126,9 @@ public import NoStepIndex.Examples.Reentrant
 public import NoStepIndex.Examples.Callback
 public import NoStepIndex.Examples.StoredTask
 public import NoStepIndex.Examples.RecursiveMailbox
+public import NoStepIndex.Examples.NestedLocks
+public import NoStepIndex.Examples.SentHandles
+public import NoStepIndex.Examples.LockedCallback
 
 /-! # NoStepIndex
 

@@ -120,6 +120,9 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Examples.Twice.storedClient_adequate,
   ``NoStepIndex.Examples.TaskQueue.Closed.application_adequate_mailbox,
   ``NoStepIndex.Examples.RecursiveMailbox.mailClient_adequate,
+  ``NoStepIndex.Examples.NestedLocks.nestedLocks_adequate,
+  ``NoStepIndex.Examples.SentHandles.sendLock_adequate,
+  ``NoStepIndex.Examples.LockedCallback.ticks_adequate,
   -- the limits (`Limits/Model/`, `Limits/ProgramLogic/`)
   ``NoStepIndex.Limits.Model.Diagonal.not_fits_diagonal,
   ``NoStepIndex.Limits.Model.FloorHandle.floor_invAt,
