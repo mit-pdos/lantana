@@ -12,8 +12,9 @@ Iris-Lean's counters (`Iris.HeapLang.Lib.Counter`) at a signature `S`: a counter
 `incr` adds one to it by a compare and exchange until it succeeds, and `read` loads it. Both
 counters keep the invariant `counterInv A l`, the code of "the cell `l` holds `n`, and `A n`
 tracks it in the ghost state", for a proposition `A n` of the base (of the rank `0`, where
-Iris-Lean asks it to be timeless); the proofs of `incr` and `read` are done once
-(`incr_spec`, `read_spec`), the loop of `incr` by the coinduction of the weakest precondition
+Iris-Lean asks it to be timeless); the proofs of `incr` and `read` are done once, in the private
+`incr_spec` and `read_spec`, as in Iris-Lean's file, from which the specifications of both
+counters follow, the loop of `incr` by the coinduction of the weakest precondition
 (`wp_cofix`), in the place of Löb induction.
 
 The monotone counter keeps the invariant `mcounterInv γ l` and has a lower bound of the cell,

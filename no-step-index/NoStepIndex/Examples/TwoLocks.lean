@@ -95,32 +95,28 @@ theorem twoLockClient_spec (L₁ L₂ : Lock S) :
   · -- The forked thread: store `1` into each cell, under its lock.
     wp_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n, Hc, %_⟩
     wp_store
-    wp_smart_apply L₁.release_spec $$ [$Hlk₁ $Hγ Hc]
+    wp_smart_apply L₁.release_spec $$ [$Hlk₁ $Hγ Hc] with -
     · iexists 1
       iframe Hc
       ipureintro; exact Or.inr rfl
-    iintro -
     wp_smart_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n, Hc, %_⟩
     wp_store
-    wp_smart_apply L₂.release_spec $$ [$Hlk₂ $Hγ Hc]
+    wp_smart_apply L₂.release_spec $$ [$Hlk₂ $Hγ Hc] with -
     · iexists 1
       iframe Hc
       ipureintro; exact Or.inr rfl
-    iintro -
     itrivial
   · -- The main thread: read each cell, under its lock.
     wp_smart_apply L₁.acquire_spec $$ Hlk₁ with ⟨Hγ, %n₁, Hc, %hn₁⟩
     wp_load
-    wp_smart_apply L₁.release_spec $$ [$Hlk₁ $Hγ Hc]
+    wp_smart_apply L₁.release_spec $$ [$Hlk₁ $Hγ Hc] with -
     · iexists n₁
       iframe Hc %hn₁
-    iintro -
     wp_smart_apply L₂.acquire_spec $$ Hlk₂ with ⟨Hγ, %n₂, Hc, %hn₂⟩
     wp_load
-    wp_smart_apply L₂.release_spec $$ [$Hlk₂ $Hγ Hc]
+    wp_smart_apply L₂.release_spec $$ [$Hlk₂ $Hγ Hc] with -
     · iexists n₂
       iframe Hc %hn₂
-    iintro -
     wp_pures
     iapply HΦ
     ipureintro

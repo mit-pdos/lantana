@@ -39,12 +39,12 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 117 | 26033 |
-| the case studies | 19 | 3217 |
+| the core | 117 | 26037 |
+| the case studies | 19 | 3146 |
 | the tests | 59 | 11491 |
 | the limits | 11 | 1230 |
-| the package | 206 | 41971 |
-| marked ★ | 47 | 10473 |
+| the package | 206 | 41904 |
+| marked ★ | 47 | 10434 |
 
 ## The mark ★ and the order of reading
 
@@ -341,7 +341,7 @@ state.
 | `HeapLang.lean` | 24 | HeapLang in the program logic as one import: the weakest preconditions at the tower's logic under every bound, the laws, total correctness and the tactics, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It leaves out `Adequacy.lean`, which fixes the base of the world and is imported apart. |
 | `Adequacy.lean` | 111 | The closed statements of HeapLang programs, under every bound and from every initial state: a weakest precondition at the full mask leaves no thread stuck and its result satisfies a pure postcondition (`pwp_adequacy_heap`), and a total one terminates (`twp_total_heap`). The proof may be given the points-to assertions of the locations that the state holds (`pwp_adequacy_heap_pointsTo`). |
 
-### `HeapLang/Sig/` (8 files, 2670 lines)
+### `HeapLang/Sig/` (8 files, 2671 lines)
 
 The interface. Every word of a signature is an abbreviation of the layer below at the signature,
 so the rules of the layers below apply to it with no conversion.
@@ -354,10 +354,10 @@ so the rules of the layers below apply to it with no conversion.
 | `Adequacy.lean` | 92 | ★ What a closed proof at a signature gives, from every state: a weakest precondition at what is known with a pure postcondition leaves no thread stuck and its result satisfies the postcondition (`Sig.wp_adequacy`), and a total weakest precondition terminates (`Sig.twp_total`, `Sig.twpAt_total`). The partial forms are at what is known only, where the calls are closed. |
 | `Claims.lean` | 450 | ★ The claims a user stores in a code and finds known, written `known(…)`: triple claims, total triple claims with a measure, and stored updates (`Sig.tripleClaim`, `Sig.totalTripleClaim`, `Sig.storedUpdateClaim`). A claim that a knowledge holds runs at it (`Sig.known_wp_triple`), and a claim is introduced by a pure step of its program into a weakest precondition at every generated knowledge, alone, with itself or with a family (`Sig.known_intro_pure_step_triple`, `Sig.known_cofix_pure_step`, `Sig.known_cofix_map_pure_step_triple`). |
 | `Notation.lean` | 443 | Iris-Lean's notation read at a signature, with a place for the knowledge and the hypotheses of coinduction: `WP e @ G ; E {{ v, Q }}`, `WP[plain] e {{ v, Q }}`, `inv N P`, `known(c)`, `known[G](c)` and the triples. A proposition is read as a code where a code is expected (`Sig.elabCoeCode`, `Sig.elabInvOrCode`). |
-| `Printing.lean` | 693 | The delaborators that print a goal at a signature in that notation, whatever spelling the rules and the tactics leave (`Sig.delabGwp`, `Sig.delabHandle`, `Sig.delabKnown`). A form whose bound or decoder is not a signature's prints as it does without the notation. |
+| `Printing.lean` | 694 | The delaborators that print a goal at a signature in that notation, whatever spelling the rules and the tactics leave (`Sig.delabGwp`, `Sig.delabHandle`, `Sig.delabKnown`). A form whose bound or decoder is not a signature's prints as it does without the notation. |
 | `Triple.lean` | 336 | ★ Iris-Lean's Texan triple at a signature, a specification usable at every knowledge and every hypotheses of coinduction with no later in its continuation, and the total triple; a proof starts with `wp_start` (`Sig.triple_intro`). A triple at what is known from `emp` with a pure postcondition is adequate (`Sig.triple_adequacy`), so a case study is closed by its triple. |
 
-### `HeapLang/Lib/` (19 files, 3392 lines)
+### `HeapLang/Lib/` (19 files, 3395 lines)
 
 The verified libraries, each at a variable signature `S`: Iris-Lean's libraries of
 `Iris/HeapLang/Lib/`, statement by statement, and the task queue with its two implementations. A
@@ -373,9 +373,9 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 | `NondetBool.lean` | 66 | Iris-Lean's boolean chosen by a race between two threads, the cell shared through an invariant of a points-to (`nondetBool_spec`). |
 | `Spawn.lean` | 144 | Iris-Lean's `spawn` and `join`: the result of the thread is stored in the invariant of its cell until it is joined, so its postcondition is a family of codes (`spawn_spec`, `join_spec`). |
 | `Par.lean` | 97 | Iris-Lean's parallel composition on `spawn`, written `e₁ ‖ e₂`, whose first postcondition is a family of codes (`par_spec`, `wp_par`). |
-| `Counter.lean` | 291 | Iris-Lean's counters, monotone and with contributions, whose loop is proved by `wp_cofix` (`incr_mono_spec`, `incr_contrib_spec`). |
+| `Counter.lean` | 292 | Iris-Lean's counters, monotone and with contributions, whose loop is proved by `wp_cofix` (`incr_mono_spec`, `incr_contrib_spec`). |
 | `Lock.lean` | 102 | ★ The interface of a lock, Iris-Lean's, as a class against which a client is written and which an implementation instantiates (`HeapLang.Lock`). The protected resource is a code, so one interface covers a proposition and a resource that mentions what is known, such as a stored program. |
-| `SpinLock.lean` | 199 | ★ Iris-Lean's spin lock, an instance of the interface (`instLock`): the body of its invariant is the code written as the proposition it means (`lockInv`), and taking the lock gives what the protected code means, with no later (`acquire_spec`). Its loop is proved by `wp_cofix`. |
+| `SpinLock.lean` | 201 | ★ Iris-Lean's spin lock, an instance of the interface (`instLock`): the body of its invariant is the code written as the proposition it means (`lockInv`), and taking the lock gives what the protected code means, with no later (`acquire_spec`). Its loop is proved by `wp_cofix`. |
 | `TicketLock.lean` | 288 | Iris-Lean's ticket lock, a second instance of the interface (`instLock`), with its ghost state by name in the base (`acquire_spec`, `waitLoop_spec`). |
 | `RwLock.lean` | 122 | The interface of a reader-writer lock, Iris-Lean's, whose protected resource is a family of codes indexed by fractions (`HeapLang.RwLock`). |
 | `RwSpinLock.lean` | 439 | Iris-Lean's reader-writer spin lock, an instance of that interface (`instRwLock`), with Iris-Lean's ghost state over the fractions of the readers (`acquireReader_spec`, `acquireWriter_spec`). |
@@ -401,26 +401,26 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 at one they choose, and closed from every state by the adequacy of a triple (`…_adequate`) or of
 a total weakest precondition (`…_terminates`). Each imports only the core and other case studies.
 
-### `Examples/` (17 files, 2936 lines)
+### `Examples/` (17 files, 2865 lines)
 
 | File | Lines | What it is for |
 |---|---|---|
-| `LockClient.lean` | 194 | ★ A client of a library: two clients written against the interface of a lock and closed at the spin lock, one whose lock protects a proposition and one whose lock protects a code that mentions what is known (`counterClient_spec`, `callbackClient_spec`, `counterClient_adequate`). |
-| `TwoLocks.lean` | 147 | The same clients closed at the ticket lock with no change to their proofs, and a client of two locks at two implementations in one signature (`twoLockClient_adequate`). |
+| `LockClient.lean` | 190 | ★ A client of a library: two clients written against the interface of a lock and closed at the spin lock, one whose lock protects a proposition and one whose lock protects a code that mentions what is known (`counterClient_spec`, `callbackClient_spec`, `counterClient_adequate`). |
+| `TwoLocks.lean` | 143 | The same clients closed at the ticket lock with no change to their proofs, and a client of two locks at two implementations in one signature (`twoLockClient_adequate`). |
 | `CounterClient.lean` | 78 | A client of the monotone counter alone, at a signature with the monotone numbers, whose lower bound both threads hold (`counterClient_spec`). |
 | `ParClient.lean` | 92 | Two threads in parallel on a counter with contributions, which reads exactly `2` (`parClient_spec`). |
-| `RwLockClient.lean` | 176 | A writer and two readers on a reader-writer lock, each reader under a fraction of the lock (`writer_spec`, `reader_spec`, `rwClient_adequate`). |
+| `RwLockClient.lean` | 174 | A writer and two readers on a reader-writer lock, each reader under a fraction of the lock (`writer_spec`, `reader_spec`, `rwClient_adequate`). |
 | `ArrayClient.lean` | 146 | An array made by a function, cloned, read by two threads at halves and freed: a client of the array library and of parallel composition (`arrayClient_spec`, `arrayClient_adequate`). |
 | `ReadOnlyCell.lean` | 68 | A cell made read-only by discarding its points-to, `l ↦□ #1`, and read by two threads with no invariant (`readOnlyCell_spec`). |
-| `Callback.lean` | 156 | ★ A stored program that runs the invariant that holds it: a callback puts itself in the cell whose task it calls, and the program that calls it loops, safe from every state (`demo_spec`, `demo_adequate`). The invariant of the cell keeps the known claim of the task, where Iris keeps a triple under a later. |
+| `Callback.lean` | 150 | ★ A stored program that runs the invariant that holds it: a callback puts itself in the cell whose task it calls, and the program that calls it loops, safe from every state (`demo_spec`, `demo_adequate`). The invariant of the cell keeps the known claim of the task, where Iris keeps a triple under a later. |
 | `StoredTask.lean` | 202 | Tasks that store themselves in the cell of `Callback.lean`, beside a thread that calls what the cell holds, safe however they interleave (`mainPar_adequate`). |
 | `EvenOdd.lean` | 257 | ★ Recursion through the heap, partial and total: two functions that call each other through two cells, whose claims are introduced together by coinduction over a family of claims (`parity_known`, `parity_adequate`). Their total claims of a measure give termination (`parity_total_known`, `parity_terminates`). |
 | `Reentrant.lean` | 100 | A callback that re-enters its caller, whose specification takes that of the callback as Iris writes it, a triple at every integer in its precondition (`count_spec`, `step_adequate`). |
 | `LandinsKnot.lean` | 175 | The factorial by the Landin's knot of the library, partial and total (`factF_spec`, `main_adequate`, `main_terminates`). |
 | `Twice.lean` | 303 | A specification that takes the specification of a function as Iris writes it, and four clients, among them a function stored in a cell with its known triple claim and a claim weakened by the consequence (`twice_spec`, `storedClient_adequate`, `aboveClient_adequate`). |
-| `NestedLocks.lean` | 194 | Nested invariants: an outer lock protects a cell that holds an inner lock, whose handle the resource of the outer lock stores under its name, by its code, and the inner lock protects a counter (`work_spec`, `nestedLocks_adequate`). Closed with the spin lock outside and the ticket lock inside. |
-| `SentHandles.lean` | 193 | The handle of a library as the message of another: a lock pushed through a queue on a lock, three invariants deep, and a join handle, which is not persistent, moved through a mailbox (`sendLock_adequate`, `sendJoin_adequate`). |
-| `LockedCallback.lean` | 229 | ★ An invariant nested and impredicative at once: the resource of a lock stores the handle of an inner lock and the known claim of a callback, whose proof takes that same lock, then the inner one, and puts its claim back (`tick_known`, `ticks_adequate`). |
+| `NestedLocks.lean` | 180 | Nested invariants: an outer lock protects a cell that holds an inner lock, whose handle the resource of the outer lock stores under its name, by its code, and the inner lock protects a counter (`work_spec`, `nestedLocks_adequate`). Closed with the spin lock outside and the ticket lock inside. |
+| `SentHandles.lean` | 183 | The handle of a library as the message of another: a lock pushed through a queue on a lock, three invariants deep, and a join handle, which is not persistent, moved through a mailbox (`sendLock_adequate`, `sendJoin_adequate`). |
+| `LockedCallback.lean` | 198 | ★ An invariant nested and impredicative at once: the resource of a lock stores the handle of an inner lock and the known claim of a callback, whose proof takes that same lock, then the inner one, and puts its claim back (`tick_known`, `ticks_adequate`). |
 | `RecursiveMailbox.lean` | 226 | ★ A node that a user adds to the syntax: a mailbox of mailboxes, whose predicate Iris writes as a guarded fixpoint, by a node of the user's in the signature, step by step (`mailboxes`, `mailClient_adequate`). |
 
 ### `Examples/TaskQueue/` (2 files, 281 lines)

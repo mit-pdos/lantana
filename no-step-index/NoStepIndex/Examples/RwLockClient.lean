@@ -97,10 +97,9 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
   wp_rec
   wp_smart_apply L.acquireReader_spec $$ Hlk with %q ⟨Hγ, %n, Hc, %hn⟩
   wp_load
-  wp_smart_apply L.releaseReader_spec $$ [$Hlk $Hγ Hc]
+  wp_smart_apply L.releaseReader_spec $$ [$Hlk $Hγ Hc] with -
   · iexists n
     iframe Hc %hn
-  iintro -
   wp_pures
   iapply HΦ
   ipureintro; exact hn
@@ -138,8 +137,7 @@ theorem rwClient_spec :
   iintro %lk %γ #Hlk
   wp_pures
   wp_fork
-  · wp_apply writer_spec $$ Hlk
-    iintro -
+  · wp_apply writer_spec $$ Hlk with -
     itrivial
   · wp_smart_apply wp_par (fun v => code(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝))
       (fun v => iprop(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝)) $$ [] [] with %v₁ %v₂ ⟨%h₁, %h₂⟩

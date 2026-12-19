@@ -100,28 +100,19 @@ theorem work_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko : 
     {{ (n : Int), RET hl_val(#n); ⌜0 < n⌝ }} := by
   wp_start
   iintro %Φ #Hlko HΦ
-  unfold work
-  wp_pures
-  wp_apply Lo.acquire_spec $$ Hlko with ⟨Hγ, %γi, %lki, %d, Hc, #Hlki⟩
+  wp_rec
+  wp_smart_apply Lo.acquire_spec $$ Hlko with ⟨Hγ, %γi, %lki, %d, Hc, #Hlki⟩
   wp_load
-  wp_smart_apply Lo.release_spec γ lko (cellCode Li c) $$ [Hγ Hc]
-  · iframe Hlko Hγ
-    iexists γi, lki, d
+  wp_smart_apply Lo.release_spec $$ [$Hlko $Hγ Hc] with -
+  · iexists γi, lki, d
     iframe Hc Hlki
-  iintro -
-  wp_pures
-  wp_apply Li.acquire_spec $$ Hlki with ⟨Hγi, %n, Hd, %hn⟩
-  wp_pures
+  wp_smart_apply Li.acquire_spec $$ Hlki with ⟨Hγi, %n, Hd, %hn⟩
   wp_load
-  wp_pures
   wp_store
-  wp_pures
-  wp_smart_apply Li.release_spec γi lki (counterCode d) $$ [Hγi Hd]
-  · iframe Hlki Hγi
-    iexists 1 + n
+  wp_smart_apply Li.release_spec $$ [$Hlki $Hγi Hd] with -
+  · iexists 1 + n
     iframe Hd
     ipureintro; omega
-  iintro -
   wp_pures
   iapply HΦ
   ipureintro; omega
@@ -133,8 +124,7 @@ theorem replace_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ #Hlko HΦ
-  unfold replace
-  wp_pures
+  wp_rec
   wp_alloc d with Hd
   wp_smart_apply Li.newlock_spec (counterCode d) $$ [Hd] with %lki %γi #Hlki
   · iexists 0
@@ -142,13 +132,10 @@ theorem replace_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko
     ipureintro; omega
   wp_smart_apply Lo.acquire_spec $$ Hlko with ⟨Hγ, %γi', %lki', %d', Hc, -⟩
   wp_store
-  wp_smart_apply Lo.release_spec γ lko (cellCode Li c) $$ [Hγ Hc]
-  · iframe Hlko Hγ
-    iexists γi, lki, d
+  wp_smart_apply Lo.release_spec $$ [$Hlko $Hγ Hc]
+  · iexists γi, lki, d
     iframe Hc Hlki
-  iintro -
-  iapply HΦ
-  itrivial
+  iexact HΦ
 
 /-- The client returns a positive number, at every knowledge. -/
 theorem nestedLocks_spec (Lo Li : Lock S) :
@@ -167,14 +154,13 @@ theorem nestedLocks_spec (Lo Li : Lock S) :
     iframe Hc Hlki
   wp_pures
   wp_fork
-  · wp_apply work_spec Lo Li γ c lko $$ Hlko with %_ -
+  · wp_apply work_spec $$ Hlko with %_ -
     itrivial
   wp_pures
   wp_fork
-  · wp_apply replace_spec Lo Li γ c lko $$ Hlko with -
+  · wp_apply replace_spec $$ Hlko with -
     itrivial
-  wp_pures
-  wp_apply work_spec Lo Li γ c lko $$ Hlko with %n %hn
+  wp_smart_apply work_spec $$ Hlko with %n %hn
   iapply HΦ
   ipureintro
   exact ⟨n, rfl, hn⟩

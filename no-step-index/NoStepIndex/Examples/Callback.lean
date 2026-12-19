@@ -77,7 +77,6 @@ theorem exchange_known (l : Loc) :
   imod Hclose $$ [Hl]
   · iexists exchange l
     iframe Hl
-    imodintro
     iapply hself $$ H
   imodintro
   wp_apply Sig.known_wp $$ Hf with %_ -
@@ -102,7 +101,6 @@ theorem demo_spec {G : S.Know} [S.Generated G] : {{ emp }} demo @ G ; ⊤ {{ v, 
   imod Sig.inv_alloc taskN (taskCell l) $$ [Hl] with #H
   · iexists skip
     iframe Hl
-    imodintro
     iapply skip_known
   wp_pure
   ihave Hx := exchange_known l $$ H
@@ -115,9 +113,7 @@ theorem demo_spec {G : S.Know} [S.Generated G] : {{ emp }} demo @ G ; ⊤ {{ v, 
   · iexists f
     iframe Hl Hf
   imodintro
-  wp_apply Sig.known_wp $$ Hf with %_ -
-  iapply HΦ
-  itrivial
+  wp_smart_apply Sig.known_wp $$ Hf HΦ
 
 /-- From every state, `demo` is safe. -/
 theorem demo_adequate (σ : State) : Adequate demo σ (fun _ => True) :=
@@ -146,9 +142,7 @@ theorem keep_run (p : S.Code) (t : Val) {G : S.Know} :
   wp_start
   iintro %Φ #H HΦ
   imod keep_known p t $$ H with #Ht
-  wp_apply Sig.known_wp $$ Ht with %_ -
-  iapply HΦ
-  itrivial
+  wp_smart_apply Sig.known_wp $$ Ht HΦ
 
 end Examples.Callback
 end NoStepIndex

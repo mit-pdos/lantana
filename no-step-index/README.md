@@ -112,9 +112,9 @@ Bottom-up, with the files and lines of each directory under `NoStepIndex/`:
 | `ProgramLogic/Formula/` | 6 | 1542 | the calls, total calls, stored updates as asks |
 | `Lib/` | 5 | 1277 | tokens, ghost variables and maps, monotone numbers; the heap |
 | `HeapLang/` | 8 | 3044 | HeapLang: state, arrays, laws, tactics, adequacy |
-| `HeapLang/Sig/` | 8 | 2663 | the interface: `Sig`, notation, triples, claims |
-| `HeapLang/Lib/` | 19 | 3391 | the verified libraries |
-| `Examples/` | 19 | 3217 | the case studies |
+| `HeapLang/Sig/` | 8 | 2671 | the interface: `Sig`, notation, triples, claims |
+| `HeapLang/Lib/` | 19 | 3395 | the verified libraries |
+| `Examples/` | 19 | 3146 | the case studies |
 | `Tests/` | 59 | 11491 | the tests |
 | `Limits/` | 11 | 1230 | the witnesses of the limits |
 

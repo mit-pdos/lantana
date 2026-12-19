@@ -506,7 +506,6 @@ theorem exchange_known (l : Loc) :
   imod Hclose $$ [Hl]
   · iexists exchange l
     iframe Hl
-    imodintro
     iapply hself $$ H
   imodintro
   wp_apply Sig.known_wp $$ Hf with %_ -

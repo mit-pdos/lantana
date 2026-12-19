@@ -71,19 +71,17 @@ theorem counterClient_spec [L : Lock S] :
   · -- The forked thread: take the lock, store `1`, give it back.
     wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %_⟩
     wp_store
-    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc]
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc] with -
     · iexists 1
       iframe Hc
       ipureintro; exact Or.inr rfl
-    iintro -
     itrivial
   · -- The main thread: take the lock, read, give it back.
     wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
     wp_load
-    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc]
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc] with -
     · iexists n
       iframe Hc %hn
-    iintro -
     wp_pures
     iapply HΦ
     ipureintro
@@ -153,20 +151,18 @@ theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
     wp_store
     wp_smart_apply Sig.known_wp $$ Hf
     iintro %_ -
-    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc]
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc] with -
     · iexists idle
       iframe Hc
       iapply known_idle
-    iintro -
     itrivial
   · -- The main thread: take the lock, store another callback, give the lock back.
     wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %f, Hc, -⟩
     wp_store
-    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc]
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc] with -
     · iexists alloc
       iframe Hc
       iapply known_alloc
-    iintro -
     iapply HΦ
     itrivial
 
