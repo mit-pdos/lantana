@@ -139,11 +139,11 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}
 
-/-- Making a lock gives, for every code `R`, its handle from the meaning of `R`: the
+/-- Making a lock gives its handle for `R` once the meaning of `R` is given, at any mask: the
 initialization is delayed. -/
-theorem newlock_spec :
+theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ True }} hl(&newlock #()) @ G ; ⊤
-    {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
+    {{ lk γ, RET lk; ∀ E : NSet Name, P G ={E}=∗[G] isLock γ lk R }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
@@ -154,7 +154,7 @@ theorem newlock_spec :
   wp_pures
   iapply HΦ $$ %_ %γ
   imodintro
-  iintro %R %E HR
+  iintro %E HR
   icases ownNamed_op.1 $$ Hγ with ⟨Hauth, Howner⟩
   imod Sig.inv_alloc ticketLockN (lockInv γ lo ln R) $$ [Hlo Hln Hauth Howner HR] with #Hinv
   · iexists 0, 0

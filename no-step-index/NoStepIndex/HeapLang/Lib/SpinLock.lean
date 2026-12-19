@@ -80,11 +80,11 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 
-/-- Making a lock gives its handle for every code whose meaning is given: the initialization is
-delayed (Iris-Lean's `newlock_spec`). -/
-theorem newlock_spec :
+/-- Making a lock gives its handle for `R` once the meaning of `R` is given, at any mask: the
+initialization is delayed (Iris-Lean's `newlock_spec`). -/
+theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ True }} hl(&newlock #()) @ G ; ⊤
-    {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
+    {{ lk γ, RET lk; ∀ E : NSet Name, P G ={E}=∗[G] isLock γ lk R }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
@@ -92,7 +92,7 @@ theorem newlock_spec :
   wp_alloc l with Hl
   iapply HΦ $$ %_ %γ
   imodintro
-  iintro %R %E HR
+  iintro %E HR
   imod Sig.inv_alloc spinLockN (lockInv γ l R) $$ [Hl Hγ HR] with #Hinv
   · iright
     iframe

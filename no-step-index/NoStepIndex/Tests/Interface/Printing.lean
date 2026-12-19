@@ -535,9 +535,10 @@ info: @Par.par_wp : ∀ {S : Sig}, ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v 
 #check @Par.par_wp
 /--
 info: @HeapLang.SpinLock.newlock_spec : ∀ {S : Sig} [inst : Component (GenMap TokenR) S.Base]
-  {G : S.Know},
+  {G : S.Know} (R : S.Code)
+  {P : S.Know → S.iProp} [Code.Means R P],
   {{ True }} hl(v(&HeapLang.SpinLock.newlock) #()) @ G ; ⊤
-    {{ lk γ, RET lk; ∀ R E, R.pred G ={E}=∗[G] HeapLang.SpinLock.isLock γ lk R }}
+    {{ lk γ, RET lk; ∀ E, P G ={E}=∗[G] HeapLang.SpinLock.isLock γ lk R }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @HeapLang.SpinLock.newlock_spec
