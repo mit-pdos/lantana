@@ -18,6 +18,10 @@ meaning of `R`; the loop of `acquire` is proved by the coinduction of the weakes
 (`wp_cofix`), in the place of Löb induction. The spin lock is an instance of the interface of a
 lock (`instLock`).
 
+Iris-Lean's `SpinLockG` has no counterpart: the tokens are a member of the base. Nor have
+`instLockedTimeless` (the token has a rank, `locked_hasRank`) and `is_lock_iff` (there is no
+contractivity to prove).
+
 ## Main statements
 `newlock_spec`, `tryAcquire_spec`, `acquire_spec`, `release_spec`, `instLock` -/
 
