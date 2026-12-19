@@ -33,8 +33,8 @@ proposition it means inside `code(…)`; the protected resource `R` is a code to
 `HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-/-- The body of the invariant of the lock of the cell `l`, which protects `R`: the cell holds
-`true`, or it holds `false` with the token and `R`. -/
+/-- The body of the invariant of the lock of the cell `l`: an abbreviation, so that its meaning is
+found from that of `R`, and a disjunction, so that `iinv` names each state (Iris-Lean's `∃ b`). -/
 abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
   code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
 
@@ -75,7 +75,6 @@ of the compare and exchange removes:
 Taking the lock is a loop. In `HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-/-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
@@ -137,7 +136,6 @@ def counterClient (S : Sig) [L : Lock S] : Exp := hl(
   &L.release lk;
   n)
 
-/-- The client returns `0` or `1`, at every knowledge. -/
 theorem counterClient_spec [L : Lock S] :
     {{ emp }} (counterClient S) {{ v, RET v; ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
 ```
@@ -149,10 +147,8 @@ It is closed at a signature that has the tokens and at the spin lock, from every
 /-- The standard signature with the tokens of the spin lock. -/
 abbrev lockSig : Sig := heapSig (ExtRes := GenMap TokenR)
 
-/-- The lock of `lockSig`: the spin lock. -/
 instance : Lock lockSig := HeapLang.SpinLock.instLock
 
-/-- The client with the spin lock is safe from every state and returns `0` or `1`. -/
 theorem counterClient_adequate (σ : State) :
     Adequate (counterClient lockSig) σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
   Sig.triple_adequacy counterClient_spec σ
@@ -305,7 +301,6 @@ proposition of their own whose form instance search does not see through, as the
 for its token. In `HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-/-- The token has the rank `0`. -/
 instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
   HasRank.token γ
 ```
@@ -493,9 +488,6 @@ abbrev runs (f : Val) : S.Claim :=
 abbrev taskCell (l : Loc) : S.Code :=
   code(∃ f : Val, l ↦ f ∗ □ known(runs f))
 
-/-- `exchange l` is a known task, from the invariant of its cell, by its β-step at a knowledge that
-holds its claim: the cell is closed with the claim, and the task found runs as a claim of the
-knowledge. -/
 theorem exchange_known (l : Loc) :
     inv taskN (taskCell (S := S) l) ⊢ known(runs (S := S) (exchange l)) := by
   refine Sig.known_cofix_pure_step fun G _ hself => ?_

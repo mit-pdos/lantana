@@ -14,8 +14,8 @@ The spin lock, in `HeapLang/Lib/SpinLock.lean`: the body of its invariant, a cod
 handle.
 
 ```lean
-/-- The body of the invariant of the lock of the cell `l`, which protects `R`: the cell holds
-`true`, or it holds `false` with the token and `R`. -/
+/-- The body of the invariant of the lock of the cell `l`: an abbreviation, so that its meaning is
+found from that of `R`, and a disjunction, so that `iinv` names each state (Iris-Lean's `∃ b`). -/
 abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
   code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
 
@@ -27,7 +27,6 @@ def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
 Taking the lock, in `HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-/-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
