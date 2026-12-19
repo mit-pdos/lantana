@@ -22,8 +22,7 @@ section Native
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] [GhostIn (GNamed (Over NativeOnly SavedF)) GF] {r : I} {P : IProp I B GF}
 
-/-- The receipt of a save at rank `r` observes the ghost state of rank `r`: it is stored one rank
-up. -/
+/-- The receipt of a save at rank `r` observes the ghost state of rank `r`: it is one rank up. -/
 theorem receipt_rank (γ : GName) (x : LabelAt B GF NativeOnly r) :
     ¬Storable nativeOnlyInterp r (saved r γ .discard x : IProp I B GF) ∧
       Storable nativeOnlyInterp (Rank.succ r) (saved r γ .discard x : IProp I B GF) :=

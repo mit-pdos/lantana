@@ -48,8 +48,7 @@ example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) ⊤ ⊤ R
   imodintro
   iexact HR
 
-/-- A namespace two levels below `N` is disjoint from the other side of `N` and from what `N` is
-disjoint from. -/
+/-- Two levels below `N`: disjoint from the other side of `N` and from what `N` is disjoint from. -/
 example (N : Namespace) {E : NSet Name} (h : ↑N ## E) :
     (↑((N.@"left").@"a") : NSet Name) ## ↑(N.@"right") ∧
       E ## (↑((N.@"left").@"a") : NSet Name) :=

@@ -87,8 +87,7 @@ theorem load_wp (l : Loc) :
 
 /-! ## A handle stored in an invariant -/
 
-/-- A handle, whose rank is above the signature's, is stored in an invariant through its code,
-`inv N' P` in the place of a code, which opens to the handle. -/
+/-- A handle stored in an invariant through its code, `inv N' P`, which opens to the handle. -/
 theorem stored_handle (l : Loc) (N N' : Namespace) :
     inv N (inv N' (l ↦ hl_val(#0))) ⊢ |={⊤}=> inv N' (l ↦ hl_val(#0)) := by
   iintro #H

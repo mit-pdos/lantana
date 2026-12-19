@@ -35,8 +35,7 @@ example {c c' : C} (h : A.plain β J (A.known β J) c' ⊢ A.known β J c') :
   Claims.deposit (s := ⟨(· = c'), (· = c)⟩) (P := fun G => iprop(G c -∗ G c'))
     (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
 
-/-- `Claims.mixed_elim` is two moves, `Claims.positive` at the output and `Moves.elim` at the
-input: two, since `c` and `c'` may be one claim, in both positions. -/
+/-- `Claims.mixed_elim` is two moves, since `c` and `c'` may be one claim, in both positions. -/
 example {c c' : C} {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ A.known β J c') ⊢ (Q -∗ A.plain β J (A.known β J) c') :=
   (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known β J c -∗ G c'))

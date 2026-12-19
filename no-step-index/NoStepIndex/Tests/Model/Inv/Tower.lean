@@ -67,8 +67,7 @@ variable {B : Type} {GF : Type → Type}
 example (N : NSet Name) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
-/-- Nested invariants of ranks `2` and `3`: the namespaces are disjoint though the ranks differ,
-since a name guards its invariants at every rank. -/
+/-- Nested invariants of ranks `2` and `3` need disjoint namespaces: a name guards every rank. -/
 example {β : Bound Nat} [RankIn 2 β] [RankIn 3 β] (N N' : NSet Name) [InfiniteNames N]
     [InfiniteNames N'] (hNN' : N ## N')
     (P Q R : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
@@ -150,8 +149,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (E₁ E₂ : NSet Name) :
     HasRank (fupd (.rank 3) (dec D) E₁ E₂ R) 3 :=
   inferInstance
 
-/-- A masked update under `.rank 3`, stored in a one-shot invariant, runs under every bound that
-contains `3`: `imod` moves it there (`elimModal_fupd_bound`). -/
+/-- A masked update under `.rank 3` in a one-shot invariant runs under every bound with `3`. -/
 example {β : Bound Nat} [RankIn 3 β] (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name)
     (γ : GName) :
     invP N (iprop(fupd (.rank 3) (dec D) ⊤ ⊤ R ∨ tok γ ())) ∗ tok γ () ⊢

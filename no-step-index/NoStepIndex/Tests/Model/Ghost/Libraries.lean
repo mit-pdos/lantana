@@ -47,8 +47,7 @@ example (γ₁ γ₂ γ₃ γ₄ : GName) :
 
 /-! ## A flag set once -/
 
-/-- The flag `γ` with the token `t`: unset, or set with the token given up. The invariant holds
-half of the variable. -/
+/-- The flag `γ` with the token `t`: unset, or set with the token given up. -/
 abbrev flag (t γ : GName) : iProp Base GF :=
   iprop((γ ↪VAR{.own (1 : Qp).half} false) ∨ (token t ∗ γ ↪VAR{.own (1 : Qp).half} true))
 
@@ -139,8 +138,7 @@ theorem ghostMap_lookup_update (γ : GName) (m : NatMap Nat) (k v w : Nat) :
     exact hk
   · iframe Hm Hk
 
-/-- The elements of `m` delete their keys together; the difference is Iris-Lean's
-(`PartialMap.difference`), not the one of the tree maps. -/
+/-- The elements of `m` delete their keys together, by Iris-Lean's `PartialMap.difference`. -/
 theorem ghostMap_alloc_delete_big (m : NatMap Nat) :
     ⊢ (|==> ∃ γ, γ ↪●MAP (PartialMap.difference m m) : iProp Base GF) := by
   imod ghostMap_alloc m with ⟨%γ, Hm, Hel⟩

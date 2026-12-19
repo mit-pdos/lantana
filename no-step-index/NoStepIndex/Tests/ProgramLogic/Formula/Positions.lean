@@ -38,8 +38,7 @@ abbrev wrapperClaim (l : Loc) (p : Val → Code level) : CallClaim := callbackCl
 /-- The postcondition `True`, as a family of codes. -/
 abbrev success : Val → Code level := fun _ => Code.pure True
 
-/-- A call of `f` that opens no invariant: its weakest precondition under the bound
-`.rank Rank.zero`, which contains no rank. -/
+/-- A call of `f` that opens no invariant: its weakest precondition under `.rank Rank.zero`. -/
 abbrev isolated (f : Val) : WProp :=
   pwp (.rank Rank.zero) (level.dec World.known) ∅ ⊥ ⊤ hl(&f #())
     (fun _ => iprop(⌜True⌝))

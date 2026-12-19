@@ -63,8 +63,7 @@ theorem worldInterp_decBelow {G : Val → WProp B} {b : Ordinal.{0}} (hG : FitsA
   DecBelow.extend_of_fits fun _ _ _ =>
     Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
-/-- The claims: `t` is about the call `t #()` at the full mask, with `True` before and after; an
-`abbrev`, so that the proof mode sees the projections. -/
+/-- The claims of `t #()` at the full mask, from and to `True`; an `abbrev`, for the proof mode. -/
 abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   dec G := dec (worldInterp G)
   mask _ := ⊤
@@ -103,8 +102,7 @@ theorem isTask_pwp :
       (fun _ => iprop(True)) :=
   Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
-/-- By coinduction for one claim: the invariant is closed with the claim being proved, and the
-previous occupant, maybe the same callback, runs through the licence. -/
+/-- By coinduction: the invariant closes with this claim; the replaced callback runs by licence. -/
 theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
   refine tasks.known_cofix_pure_step (e' := hl(xchg(#l, &(exchange l)) #()))
     purePrimStep_beta fun G _ hself => ?_

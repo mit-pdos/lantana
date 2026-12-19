@@ -7,10 +7,9 @@ public import NoStepIndex.Tests.Model.Ghost.OneShot
 
 /-! # The world of the stored updates alone
 
-The stored updates of `Model/Formula/Updates.lean` as the one fragment of the asks: instance
-search finds the installation, the dispatch law holds by `rfl`, and the pending token gives a known
-stored update that allocates an invariant of the token; it runs, and shoots the token
-(`allocCell_run`). -/
+The stored updates of `Model/Formula/Updates.lean` as the one fragment of the asks: the
+installation is found, the dispatch law holds by `rfl`, and a known stored update that allocates
+an invariant of the pending token runs and shoots the token (`allocCell_run`). -/
 
 @[expose] public noncomputable section
 

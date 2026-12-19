@@ -30,8 +30,7 @@ theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := 
 
 /-! ## The setting: a heap cell holding a function and its claims -/
 
-/-- The interpretation at `G`: the cell `l` holds `f` with the persistent claims `(f, n)` for
-every `n`; an `abbrev`, so that the proof mode sees the existential. -/
+/-- At `G`: the cell `l` holds `f` with the claims `(f, n)`; an `abbrev` for the proof mode. -/
 abbrev cellInterp (G : Val × Nat → WProp) : (r : Ordinal.{0}) → LabelAt Base CellGF CellU r → WProp
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
 
@@ -57,8 +56,7 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp} [RankIn r β] {E : NSet Na
 
 /-! ## The claims -/
 
-/-- The claims: `(f, n)` is about `f #n` at the full mask, which returns `#(factorial n)`; an
-`abbrev`, so that the proof mode sees the projections. -/
+/-- The claims: `(f, n)` of `f #n`, returning `#(factorial n)`; an `abbrev`, for the proof mode. -/
 abbrev factClaims : Claims Base CellGF CellU Exp Val (Val × Nat) where
   dec G := dec (cellInterp G)
   mask _ := ⊤

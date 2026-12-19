@@ -150,8 +150,7 @@ open AuthPtr
 example : HasRank (iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1)) 3 :=
   inferInstance
 
-/-- A higher-order ghost variable shared through an invariant: opening it gives back `P` exactly,
-and the thread sets it to `R` before closing it. -/
+/-- A higher-order ghost variable in an invariant: opening it gives back `P` exactly. -/
 example {β : Bound Nat} [RankIn 3 β] (N E : NSet Name) (hNE : N ⊆ E) (P R : WProp Nat)
     [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : WProp Nat // Fits (2 : Nat) Q}, mutablePropAuth Q.1) ∗ mutableProp P ⊢

@@ -19,8 +19,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open scoped Sig
 
-/-- The member `b`: on `(l, (f, g))`, return if `l` holds `0`, else decrement it and call the other
-member, `g` for `true`, `f` for `false`. -/
+/-- On `(l, (f, g))`: unless `l` holds `0`, decrement it and call `g` if `b`, else `f`. -/
 def member : Bool → Val
   | true => hl_val(λ p, let n := !fst(p); if n = #0 then #() else (fst(p) ← n - #1; snd(snd(p)) p))
   | false => hl_val(λ p, let n := !fst(p); if n = #0 then #() else (fst(p) ← n - #1; fst(snd(p)) p))

@@ -50,8 +50,7 @@ def post (r : I) : Claim → WProp I
   | .copy N c => cellInv N r c
 
 open Classical in
-/-- The interpretation of the cells at the knowledge `G`: a cell of rank `r` holds the token and
-its claim read by `G`. -/
+/-- The interpretation of the cells at `G`: a cell of rank `r` holds the token and its claim. -/
 def cellInterp (r : I) (G : Claim → WProp I) :
     (s : I) → LabelAt OneShot (Over CellU RegF) CellU s → WProp I
   | s, .cell c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
@@ -148,8 +147,7 @@ theorem finish_valid : cellInv N r .finish ⊢ valid r G .finish := by
   imodintro
   iexact Hs
 
-/-- The update of `finish` shoots the token and puts back the claim `G finish` that it finds,
-which it cannot unfold. -/
+/-- The update of `finish` shoots the token and puts back the claim it finds, unopened. -/
 theorem finish_update : cellInv N r .finish ⊢ update r .finish :=
   Lattice.known_intro fun _ _ => finish_valid
 
@@ -191,8 +189,7 @@ theorem finish_adequate {φ : Prop} (h : (ownBase .shot : WProp I) ⊢ ⌜φ⌝)
 
 /-! ## What cannot be had -/
 
-/-- A stored claim gives the proof of a claim nothing to run: what is known is valid at the
-knowledge where every claim is `True`. -/
+/-- A stored claim gives nothing to run: what is known is valid where every claim is `True`. -/
 theorem update_valid_true : update r c ⊢ valid r (fun _ => iprop(True)) c :=
   Lattice.known_elim_true c
 

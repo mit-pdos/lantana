@@ -7,10 +7,9 @@ public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # Levels and theories from sums of signatures
 
-Two small libraries beside the handles and the connectives, at sums of signatures of one fragment
-(`Model/Formula/Sum.lean`): instance search finds every membership, algebra, validity and fitting,
-and the laws hold by `rfl`. A fragment in both parts of a sum is found in the right one, so each
-library has an operation type of its own. -/
+Two small libraries at sums of signatures of one fragment (`Model/Formula/Sum.lean`): instance
+search finds every membership, algebra, validity and fitting, and the laws hold by `rfl`. Each
+library has an operation type of its own: a fragment in both parts is found in the right one. -/
 
 @[expose] public noncomputable section
 

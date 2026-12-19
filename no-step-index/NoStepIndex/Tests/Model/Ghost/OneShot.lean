@@ -18,8 +18,7 @@ open Iris Iris.BI Iris.ProofMode
 
 universe u
 
-/-- The one-shot cell, `Option (Csum (Excl Unit) Unit)`: a definition with its own instances, so
-that instance terms stay small. -/
+/-- The one-shot cell, a definition with its own instances, so that instance terms stay small. -/
 def Tests.Model.Ghost.OneShot : Type := Option (Csum (Excl Unit) Unit)
 
 namespace Tests.Model.Ghost.OneShot

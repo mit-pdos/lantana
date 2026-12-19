@@ -71,8 +71,7 @@ example : True := by
     fun _ => ⟨_, inferInstance⟩
   trivial
 
-/-- A connective defined by `def` is opaque to instance search: a library exports its rank once,
-by an instance. -/
+/-- A connective by `def`, opaque to instance search: its library gives its rank by an instance. -/
 def ownZero (x : Nat → GF (Carrier B GF 0)) (γ : Nat) : IProp Nat B GF :=
   Pred.ownM (World.point 0 (x γ))
 
@@ -120,8 +119,7 @@ theorem not_fits_weakenedHandle : ¬Fits 1 weakenedHandle := by
   unfold weakenedHandle
   exact not_fits_invAt ⟨0, NSet.mem_univ 0⟩
 
-/-- A local bound changes the invariant that a handle denotes: `invP N P` is the invariant at
-the rank that `HasRank` finds for `P`, an upper bound. -/
+/-- A local bound changes the invariant of a handle: `invP N P` is at the rank `HasRank` finds. -/
 theorem defaultHandle_ne_weakenedHandle : defaultHandle ≠ weakenedHandle :=
   fun e => not_fits_weakenedHandle (e ▸ fits_defaultHandle)
 
@@ -131,8 +129,7 @@ section Ordinal
 open Ordinals Ordinals.Ordinal
 variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)} [UCMRA B] [∀ X, UCMRA (GF X)]
 
-/-- The same proposition at the ordinals, with ghost state at `ω`: it fits at `succ ω` by the order
-laws. -/
+/-- The same at the ordinals, with ghost state at `ω`: it fits at `succ ω` by the order laws. -/
 example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF ω))
     (q : Carrier B GF (succ ω)) :
     Fits (succ ω) (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
@@ -253,8 +250,7 @@ example : BoundLe (.rank (3 : Nat)) ⊤ := inferInstance
 /-- A bound that contains `3` is at least `.rank 3`, so what is stored at `3` is used under it. -/
 example (β : Bound Nat) [RankIn 3 β] : BoundLe (.rank 3) β := inferInstance
 
-/-- It is also at least `.rank (Rank.succ 3)`, the bound of what an invariant of rank `3` stores;
-instance search finds it at the successor `Rank.succ 3`, not at the numeral `4`. -/
+/-- Also at least `.rank (Rank.succ 3)`, found at the successor, not at the numeral `4`. -/
 example (β : Bound Nat) [RankIn 3 β] : BoundLe (.rank (Rank.succ 3)) β := inferInstance
 
 example (β : Bound Nat) [RankIn 3 β] : True := by
@@ -277,8 +273,7 @@ example : RankIn (ofNat 2 : Ordinal.{0}) (.rank ω) := inferInstance
 example : RankIn (2 : Ordinal.{0}) (.rank ω) := inferInstance
 example : RankIn (Rank.succ (Rank.succ Rank.zero) : Ordinal.{0}) (.rank ω) := inferInstance
 
-/-- A finite rank, also `ofNat n` at a variable `n`, is in the bound `.rank (Rank.succ ω)`; the
-rank `1` is not in the bound `.rank 1`. -/
+/-- A finite rank, also `ofNat n`, is in `.rank (Rank.succ ω)`; the rank `1` is not in `.rank 1`. -/
 example : RankIn (Rank.succ Rank.zero : Ordinal.{0}) (.rank (Rank.succ ω)) := inferInstance
 example : RankIn (Rank.succ (Rank.succ Rank.zero) : Ordinal.{0}) (.rank (Rank.succ ω)) :=
   inferInstance
@@ -319,8 +314,7 @@ example [HasRank P 5] : HasRank (fupd (.rank 3) (dec D) E₁ E₂ P) 5 := inferI
 example [HasRank P 1] (N : NSet Name) [NativeLabel U] :
     HasRank (invP N (fupd (.rank 3) (dec D) E₁ E₂ P)) 4 := inferInstance
 
-/-- Under the top a masked update fits at no rank, so it is not the body of an `invP`; under
-`.rank 0` no rank is found either, since the enabled tokens are kept at the rank zero. -/
+/-- Under the top and under `.rank 0` a masked update fits at no rank, so it is no `invP` body. -/
 example [HasRank P 1] [NativeLabel U] : True := by
   fail_if_success have : ∃ r, HasRank (fupd (⊤ : Bound Nat) (dec D) E₁ E₂ P) r :=
     ⟨_, inferInstance⟩
@@ -352,8 +346,7 @@ example [RankLe s r] (p : Carrier B GF r) (q : Carrier B GF s) :
 example [RankLe r s] (p : Carrier B GF r) (q : Carrier B GF s) :
     HasRank (iprop(lift r p ∗ lift s q) : IProp I B GF) s := inferInstance
 
-/-- Ghost state at two ranks: the successor of their maximum; beside ghost state of the least
-rank, the rank of the other. -/
+/-- Ghost state at two ranks: the successor of their maximum; beside the least rank, the other's. -/
 example (x : GF (Carrier B GF r)) (y : GF (Carrier B GF s)) :
     HasRank (iprop(Pred.ownM (World.point r x) ∗ Pred.ownM (World.point s y)) : IProp I B GF)
       (Rank.succ (max r s)) := inferInstance

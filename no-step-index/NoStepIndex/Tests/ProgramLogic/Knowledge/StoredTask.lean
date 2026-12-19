@@ -36,8 +36,7 @@ abbrev Base : Type := HeapBase Unit
 /-- The propositions of the example. -/
 abbrev WProp : Type 1 := iProp Base CellGF
 
-/-- The interpretation at `G`: the cell `l` holds a value `t` with a persistent claim of `t`; an
-`abbrev`, so that the proof mode sees the existential. -/
+/-- At `G`: the cell `l` holds a value `t` with a persistent claim of `t`; an `abbrev`. -/
 abbrev cellInterp (G : Val → WProp) : (r : Ordinal.{0}) → LabelAt Base CellGF CellU r → WProp
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
@@ -64,8 +63,7 @@ theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
 
 /-! ## Tasks: what is known under the bound `.rank (Rank.succ r)` -/
 
-/-- The claims: `t` is about the call `t #()` at the full mask, with `True` before and after; an
-`abbrev`, so that the proof mode sees the projections. -/
+/-- The claims of `t #()` at the full mask, from and to `True`; an `abbrev`, for the proof mode. -/
 abbrev tasks : Claims Base CellGF CellU Exp Val Val where
   dec G := dec (cellInterp G)
   mask _ := ⊤

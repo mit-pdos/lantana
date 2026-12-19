@@ -108,8 +108,7 @@ theorem deposit_wp (m : Val)
 /-! ## Withdraw with the input known -/
 
 open Classical in
-/-- The call claims that withdraw the positive claims of the contract only: an output is its plain
-weakest precondition at what is known, any other call claim is what is known of it. -/
+/-- An output is its plain weakest precondition at what is known; another claim, what is known. -/
 def outputsWp (m : Val) (a : CallClaim) : WProp :=
   if (polarity m).pos a then plain a else World.known a
 

@@ -420,8 +420,7 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   wp_op
   iapply HΦ $$ Hl
 
-/-- At the empty `r`, `wp_bind e; wp_load` leaves the continuation at the hypotheses `g g`
-(`tac_gwp_bind_guarded`), as `wp_load` does. -/
+/-- At the empty `r`, `wp_bind e; wp_load` leaves the continuation at `g g`, as `wp_load` does. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ gwp β d J g g E hl(#1 + #1) Φ) ⊢
       pwp β d J g E hl(!#l + #1) Φ := by
@@ -545,8 +544,7 @@ example (P Q : iProp B GF) (Φ : Val → iProp B GF) :
   wp_pures
   iapply HΦ $$ H₁ H₂
 
-/-- A rule of the shape of `Sig.known_wp`, with an instance that the elaborator leaves pending
-before the binders that follow it, and an inclusion closed by `solve_ndisj`. -/
+/-- A rule of the shape of `Sig.known_wp`, whose instance the elaborator leaves pending. -/
 theorem gwp_mask_mono_pure {E E' : NSet Name} {e : Exp} {p : Val → iProp B GF} {φ : Val → Prop}
     [∀ v, IntoPure (p v) (φ v)] {Φ : Val → iProp B GF} (hE : E ⊆ E' := by solve_ndisj) :
     ⊢ gwp β d J r g E e p -∗ (∀ v, ⌜φ v⌝ -∗ Φ v) -∗ gwp β d J r g E' e Φ := by
@@ -568,8 +566,7 @@ example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF) :
   iintro ⟨Hc, HΦ⟩
   wp_apply gwp_mask_mono_pure $$ Hc HΦ
 
-/-- At a premise left as a goal: the premise is the first goal, and the instance and the inclusion,
-which wait for its proof, are the last. -/
+/-- At a premise left as a goal: it is the first goal; the instance and the inclusion are last. -/
 example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF)
     (hc : ⊢ gwp β d J r g ↑N hl(!#l) (fun v => iprop(⌜v = hl_val(#1)⌝))) :
     (∀ v, ⌜v = hl_val(#1)⌝ -∗ Φ v) ⊢ gwp β d J r g E hl(!#l) Φ := by
@@ -591,8 +588,7 @@ theorem exchange_spec {A : Nat → iProp B GF} (P Q : iProp B GF)
   iexists c + 1
   iexact HA
 
-/-- With the premise left open (`?_`): it is the goal after the main goal, at the `A` that the
-hypothesis given with `$$` fixes. -/
+/-- With the premise left open (`?_`): the goal after the main goal, at the `A` that `$$` fixes. -/
 example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c + 1))
     (Φ : Val → iProp B GF) :
     iprop(∃ c, own c) ∗ P ∗ (iprop(∃ c, own c) ∗ P -∗ Φ hl_val(#1)) ⊢
@@ -606,8 +602,7 @@ example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c
     iframe HP
     iapply h $$ Hc
 
-/-- With the premise not given and `A` fixed only by the proof of the precondition: the premise,
-named `hupd`, comes after the main goals. -/
+/-- With the premise not given: named `hupd`, it comes after the main goals, which fix `A`. -/
 example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c + 1))
     (Φ : Val → iProp B GF) :
     iprop(∃ c, own c) ∗ P ∗ (iprop(∃ c, own c) ∗ P -∗ Φ hl_val(#1)) ⊢
@@ -711,8 +706,7 @@ example (n : Int) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(&count #n)
   wp_op
   iapply IH
 
-/-- At `pwp`: the spatial context is reverted into the coinduction hypothesis and introduced again,
-and the intuitionistic context stays. -/
+/-- At `pwp`: the spatial context goes into the coinduction hypothesis; the intuitionistic stays. -/
 example (P Q : iProp B GF) (l : Loc) (n : Int) :
     □ Q ∗ l ↦ hl_val(#0) ∗ P ⊢ pwp β d J g E hl(&count #n) (fun _ => P) := by
   iintro ⟨#HQ, Hl, HP⟩
@@ -834,8 +828,7 @@ example (P : iProp B GF) : P ⊢ fupd β d E E P := by
   iintro HP
   iframe HP
 
-/-- An accessor at one mask opened around a non-atomic expression; `iinv` uses it at an accessor
-whose masks are equal. -/
+/-- An accessor at one mask opened around a non-atomic expression, as `iinv` does at equal masks. -/
 example (P : iProp B GF) (e : Exp) (Φ : Val → iProp B GF) :
     ⊢ (∀ _ : Unit, P -∗ gwp β d J r g E e fun v => fupd β d E E iprop(P ∗ (none -∗? Φ v))) -∗
       accessor (fupd β d E E) (fupd β d E E) (fun _ : Unit => P) (fun _ => P) (fun _ => none) -∗

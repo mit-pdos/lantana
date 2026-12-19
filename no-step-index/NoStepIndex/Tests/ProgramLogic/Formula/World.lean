@@ -99,8 +99,7 @@ abbrev plainKnown : Know := theory.plainKnown
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)
 
-/-- `Code.tripleClaim` at `level`, written by its definition, so that a claim defined by it unifies
-with the claim of a lemma about `Code.tripleClaim`. -/
+/-- `Code.tripleClaim` at `level`, by its definition, so that its claims unify with the lemmas'. -/
 abbrev tripleClaim (E : NSet Name) (e : Exp) (p : Code level) (q : Val → Code level) :
     CallClaim :=
   Formula.tripleClaim E e p.form fun w => (q w).form

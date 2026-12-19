@@ -81,8 +81,7 @@ example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp I TBas
   iexists γ, γ'
   iframe H H'
 
-/-- A counter and a flag may share a ghost name, being in different components; two counters
-may not. -/
+/-- A counter and a flag may share a ghost name, being in different components; two counters not. -/
 example (γ : GName) :
     (tok γ (1 : Nat) ∗ tok γ true ∗ tok γ (2 : Nat) : IProp I TBase GF) ⊢ False := by
   iintro ⟨H, -, H'⟩
