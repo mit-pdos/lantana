@@ -26,7 +26,7 @@ resource (`known_callClaim_of_answer`, `Sig.known_consequence_triple`): with the
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.StoredCaller
+namespace Tests.Interface.StoredCaller
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -137,7 +137,7 @@ theorem call_answer_wp (f : Val) :
   iintro %v Hv
   iexact Hv
 
-end Examples.Interface.StoredCaller
+end Tests.Interface.StoredCaller
 end NoStepIndex
 
 end

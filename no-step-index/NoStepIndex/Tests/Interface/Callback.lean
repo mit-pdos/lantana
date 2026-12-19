@@ -2,20 +2,20 @@ module
 
 public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
 
 /-! # The callback that stores itself, at every signature
 
 A program that stores a function in a cell and calls it through the cell, at a variable signature
 `S`, with the rules of known call claims a user applies there (`HeapLang/Sig/Claims.lean`): the
-callback that stores itself (`Knowledge.Callback.exchange`). The cell `l` holds a task, a
-function with the claim that it runs (`taskCell`). `exchange l` puts itself in the cell and runs
-the task it finds; it is a known task from the invariant of the cell, by coinduction for one claim
-(`exchange_known`, `Sig.known_cofix_pure_step`): the cell is closed with the claim being proved,
-and the task found runs as a claim of the knowledge (`Sig.known_wp`). The program `demo` that
-installs it is safe from every state, at every signature (`demo_adequate`); the task it starts
-with, `skip`, is known by its pure step (`skip_known`). Landin's knot, which stores a function
-with its claims at every argument, is the library `HeapLang/Lib/LandinsKnot.lean`.
+callback that stores itself (`Tests.ProgramLogic.Knowledge.Callback.exchange`). The cell `l`
+holds a task, a function with the claim that it runs (`taskCell`). `exchange l` puts itself in the
+cell and runs the task it finds; it is a known task from the invariant of the cell, by coinduction
+for one claim (`exchange_known`, `Sig.known_cofix_pure_step`): the cell is closed with the claim
+being proved, and the task found runs as a claim of the knowledge (`Sig.known_wp`). The program
+`demo` that installs it is safe from every state, at every signature (`demo_adequate`); the task
+it starts with, `skip`, is known by its pure step (`skip_known`). Landin's knot, which stores a
+function with its claims at every argument, is the library `HeapLang/Lib/LandinsKnot.lean`.
 
 ## Main statements
 `exchange_known`, `demo_adequate` -/
@@ -23,13 +23,13 @@ with its claims at every argument, is the library `HeapLang/Lib/LandinsKnot.lean
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Callback
+namespace Tests.Interface.Callback
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open scoped Sig
-open Knowledge.Callback (exchange skip demo)
+open Tests.ProgramLogic.Knowledge.Callback (exchange skip demo)
 
 variable {S : Sig}
 
@@ -104,7 +104,7 @@ theorem demo_wp : ⊢ WP demo {{ _v, True }} := by
 theorem demo_adequate (S : Sig) (σ : State) : Adequate demo σ (fun _ => True) :=
   Sig.wp_adequacy (demo_wp (S := S)) σ
 
-end Examples.Interface.Callback
+end Tests.Interface.Callback
 end NoStepIndex
 
 end

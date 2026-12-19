@@ -37,7 +37,7 @@ Main statements: `exchange_isTask`, `demo_safe`, `both_routes`, `outer_run`. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Knowledge.Callback
+namespace Tests.ProgramLogic.Knowledge.Callback
 open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -290,7 +290,7 @@ theorem outer_run :
   ihave Hrun := isTask_pwp $$ HT
   iapply gwp_mono_bound $$ Hrun
 
-end Knowledge.Callback
+end Tests.ProgramLogic.Knowledge.Callback
 end NoStepIndex
 
 end

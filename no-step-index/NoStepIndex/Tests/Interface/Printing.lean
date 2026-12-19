@@ -1,13 +1,13 @@
 module
 
-public import NoStepIndex.Examples.Sig.Par
+public import NoStepIndex.Tests.Interface.Par
 public import NoStepIndex.Examples.RecursiveMailbox
-public import NoStepIndex.Examples.Sig.Total
-public import NoStepIndex.Examples.Sig.Saved
-public import NoStepIndex.Examples.Sig.Callback
-public import NoStepIndex.Examples.Sig.StoredCaller
-public import NoStepIndex.Examples.Sig.Linking
-public import NoStepIndex.Examples.Sig.Iterate
+public import NoStepIndex.Tests.Interface.Total
+public import NoStepIndex.Tests.Interface.Saved
+public import NoStepIndex.Tests.Interface.Callback
+public import NoStepIndex.Tests.Interface.StoredCaller
+public import NoStepIndex.Tests.Interface.Linking
+public import NoStepIndex.Tests.Interface.Iterate
 public import NoStepIndex.HeapLang.Lib.LandinsKnot
 public import NoStepIndex.HeapLang.Lib.SpinLock
 
@@ -21,7 +21,7 @@ spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp
 words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types of its level
 (`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not determined,
 of a triple in a proposition that names no knowledge, and of a proposition given to a rule that
-takes a code; the statements of the libraries, of the tests of `Examples/Sig/`, of the case study
+takes a code; the statements of the libraries, of the tests of `Tests/Interface/`, of the case study
 of a user's node (`Examples/RecursiveMailbox.lean`), of the rules of known claims and of the
 adequacy of a triple; the goals after Iris-Lean's tactics and those of HeapLang
 (`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
@@ -35,7 +35,7 @@ None: the file is a test. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Printing
+namespace Tests.Interface.Printing
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -561,7 +561,8 @@ info: @HeapLang.SpinLock.release_spec : ∀ {S : Sig} [inst : Component (GenMap 
 #check @HeapLang.SpinLock.release_spec
 /--
 info: @Callback.exchange_known : ∀ {S : Sig} (l : Loc),
-  inv Callback.taskN (Callback.taskCell l) ⊢ known(Callback.runs (Knowledge.Callback.exchange l))
+  inv Callback.taskN (Callback.taskCell l) ⊢
+    known(Callback.runs (ProgramLogic.Knowledge.Callback.exchange l))
 -/
 #guard_msgs (whitespace := lax) in
 #check @Callback.exchange_known
@@ -580,16 +581,16 @@ info: @StoredCaller.known_callClaim_of_answer : ∀ {S : Sig} (f : Val),
 #guard_msgs (whitespace := lax) in
 #check @StoredCaller.known_callClaim_of_answer
 /--
-info: @RecursiveMailbox.take_spec : ∀ {S : Sig}
-  [inst : FragmentIn RecursiveMailbox.mailboxes S.nodes]
-  [AlgebraIn S.level RecursiveMailbox.mailboxAlgebra] (q : Val),
-  {{ RecursiveMailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
+info: @Examples.RecursiveMailbox.take_spec : ∀ {S : Sig}
+  [inst : FragmentIn Examples.RecursiveMailbox.mailboxes S.nodes]
+  [AlgebraIn S.level Examples.RecursiveMailbox.mailboxAlgebra] (q : Val),
+  {{ Examples.RecursiveMailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
     {{ v, RET v;
-      ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
-        RecursiveMailbox.isMailbox m }}
+      ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨
+        ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ Examples.RecursiveMailbox.isMailbox m }}
 -/
 #guard_msgs (whitespace := lax) in
-#check @RecursiveMailbox.take_spec
+#check @Examples.RecursiveMailbox.take_spec
 /--
 info: @Total.countdown_spec : ∀ {S : Sig} {E : NSet Name} (n : Nat) (l : Loc),
   [{ l ↦ hl_val(#↑n) }] hl(v(&Total.countdown) #l) @ E
@@ -623,27 +624,30 @@ info: @Saved.stored_handle : ∀ {S : Sig} (l : Loc) (N N' : Namespace),
 /--
 info: @Linking.twice_wp : ∀ {S : Sig} (f : Val) (n : Int) (G : S.Know) (E : NSet Name),
   ⊢
-    S.level.gwpAt G (Linking.incrSpec f) ⊥ ⊥ E hl(v(&(Knowledge.Ambient.twice f)) #n) fun v =>
+    S.level.gwpAt G (Linking.incrSpec f) ⊥ ⊥ E
+      hl(v(&(ProgramLogic.Knowledge.Ambient.twice f)) #n) fun v =>
       iprop(⌜v = hl_val(#(n + 2))⌝)
 -/
 #guard_msgs (whitespace := lax) in
 #check @Linking.twice_wp
 /--
 info: @Linking.client_closed : ∀ {S : Sig} (G : S.Know) (E : NSet Name),
-  ⊢ WP (Knowledge.Ambient.client Knowledge.Ambient.incr) @ G ; E {{ v, ⌜v = hl_val(#4)⌝ }}
+  ⊢ WP (ProgramLogic.Knowledge.Ambient.client ProgramLogic.Knowledge.Ambient.incr) @ G ; E
+    {{ v, ⌜v = hl_val(#4)⌝ }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @Linking.client_closed
 /--
 info: @Linking.twice_spec : ∀ {S : Sig} (f : Val) (n : Int) {G : S.Know} {E : NSet Name},
   {{ □ ∀ m, {{ True }} hl(v(&f) #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }} }}
-    hl(v(&(Knowledge.Ambient.twice f)) #n) @ G ; E {{ v, RET v; ⌜v = hl_val(#(n + 2))⌝ }}
+    hl(v(&(ProgramLogic.Knowledge.Ambient.twice f)) #n) @ G ; E
+      {{ v, RET v; ⌜v = hl_val(#(n + 2))⌝ }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @Linking.twice_spec
 /--
 info: @Linking.incr_spec : ∀ {S : Sig} {G : S.Know} {E : NSet Name},
-  ⊢ □ ∀ m, {{ True }} hl(v(&Knowledge.Ambient.incr) #m) @ G ; E
+  ⊢ □ ∀ m, {{ True }} hl(v(&ProgramLogic.Knowledge.Ambient.incr) #m) @ G ; E
     {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }}
 -/
 #guard_msgs (whitespace := lax) in
@@ -661,7 +665,7 @@ info: @Iterate.iter_spec : ∀ {S : Sig} (f : Val) (n m : Int),
 /--
 info: @Iterate.incr_triple : ∀ {S : Sig} {G : S.Know},
   (□ ∀ m, known[G](Iterate.incrClaim m)) ⊢
-    □ ∀ m, {{ ⌜0 ≤ m⌝ }} hl(v(&Knowledge.Ambient.incr) #m) @ G ; ⊤
+    □ ∀ m, {{ ⌜0 ≤ m⌝ }} hl(v(&ProgramLogic.Knowledge.Ambient.incr) #m) @ G ; ⊤
       {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }}
 -/
 #guard_msgs (whitespace := lax) in
@@ -1362,7 +1366,7 @@ example (G : S.Know) (E : NSet Name) (e : Exp) (P : S.iProp) (Φ : Val → S.iPr
 
 end Goals
 
-end Examples.Interface.Printing
+end Tests.Interface.Printing
 end NoStepIndex
 
 end

@@ -73,7 +73,7 @@ unfolds the quantifier of the instance (`Code.Means.existsData`) before it reach
 abbreviations, the meaning would then not be found. Instance search does not unfold a composition
 (`Function.comp` unfolds at the default transparency, not at that of instances), so `p` stays its
 argument, and the meaning is found through any number of abbreviations
-(`Examples/Sig/Codes.lean`). -/
+(`Tests/Interface/Codes.lean`). -/
 
 section Data
 variable {I : Type (max d e + 1)} [Rank I] {S A : Signature.{max d e + 1}} {B : Type (max d e)}

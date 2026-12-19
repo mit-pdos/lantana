@@ -3,14 +3,14 @@ module
 public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Binders
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
 public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at abstract signatures
 
 A test of a proof at abstract signatures: a library states the fragments it needs by their
 installation classes and reasons by their rules alone. The callback `exchange` of
-`Examples/ProgramLogic/Knowledge/Callback.lean`, on the codes of the formula language
+`Tests/ProgramLogic/Knowledge/Callback.lean`, on the codes of the formula language
 (`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a HeapLang world at
 the ordinals whose node signature has the connectives installed, and at every theory of it with the
 calls installed (`Calls`) against the empty ambient call specification, for any type codes, any base

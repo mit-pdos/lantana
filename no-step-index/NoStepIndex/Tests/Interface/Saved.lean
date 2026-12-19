@@ -30,7 +30,7 @@ A handle, whose rank is above the signature's, is stored in an invariant through
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Saved
+namespace Tests.Interface.Saved
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -124,7 +124,7 @@ theorem stored_handle (l : Loc) (N N' : Namespace) :
   imodintro
   iexact H'
 
-end Examples.Interface.Saved
+end Tests.Interface.Saved
 end NoStepIndex
 
 end

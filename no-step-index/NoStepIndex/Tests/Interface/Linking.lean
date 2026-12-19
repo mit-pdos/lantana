@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 
 /-! # Linking at a signature
 
@@ -11,16 +11,16 @@ weakest precondition of the signature, at every signature `S`; then the same lib
 as Iris states them, with the triple of the operation in their precondition.
 
 - Against a call specification: the specification `incrSpec f` of
-  `Examples/ProgramLogic/Knowledge/Ambient.lean` asks that a call `f #n` return `#(n + 1)`; the
+  `Tests/ProgramLogic/Knowledge/Ambient.lean` asks that a call `f #n` return `#(n + 1)`; the
   library `twice f`, which calls `f` twice, returns `#(n + 2)` against it at every knowledge
   (`twice_wp`), and so the client, which calls it twice from `#0`, returns `#4` (`client_wp`).
   A weakest precondition against a call specification is the level's word,
   `S.level.gwpAt G J ⊥ ⊥ E e Φ`, of the general program logic: the signature's is against the
   calls at its knowledge. The operation `incr` implements the specification by a pure step
-  (`Knowledge.Ambient.incr_step`), so the weakest precondition of the client of `incr` against it
-  is one against no call specification (`CallSpec.pwp_close`), so against the calls at the
-  knowledge, the weakest precondition of the signature (`client_closed`), and the client is
-  adequate at every signature (`client_adequate`).
+  (`Tests.ProgramLogic.Knowledge.Ambient.incr_step`), so the weakest precondition of the client
+  of `incr` against it is one against no call specification (`CallSpec.pwp_close`), so against
+  the calls at the knowledge, the weakest precondition of the signature (`client_closed`), and the
+  client is adequate at every signature (`client_adequate`).
 - As Iris states them: the library and the client take the specification of `f`, its triple at
   every argument, in their precondition (`twice_spec`, `client_spec`; a triple in a proposition,
   `HeapLang/Sig/Notation.lean`), with no call specification; `incr` meets it by its pure steps
@@ -34,19 +34,20 @@ as Iris states them, with the triple of the operation in their precondition.
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Linking
+namespace Tests.Interface.Linking
 open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open scoped Sig
-open Knowledge.Ambient (twice client incr incr_step)
+open Tests.ProgramLogic.Knowledge.Ambient (twice client incr incr_step)
 open Formula
 
 variable {S : Sig}
 
 /-- The specification of the operation `f` at the signature: a call `f #n` returns `#(n + 1)`. -/
-abbrev incrSpec (f : Val) : CallSpec S.Base S.GF Exp Val := Knowledge.Ambient.incrSpec f
+abbrev incrSpec (f : Val) : CallSpec S.Base S.GF Exp Val :=
+  Tests.ProgramLogic.Knowledge.Ambient.incrSpec f
 
 /-- The library, against the specification: `twice f #n` returns `#(n + 2)`, from the two calls
 of `f` that the specification answers. -/
@@ -160,7 +161,7 @@ theorem client_incr_spec : {{ emp }} (client incr) {{ v, RET v; ⌜v = hl_val(#4
   wp_apply client_spec incr $$ [] HΦ
   iapply incr_spec
 
-end Examples.Interface.Linking
+end Tests.Interface.Linking
 end NoStepIndex
 
 end

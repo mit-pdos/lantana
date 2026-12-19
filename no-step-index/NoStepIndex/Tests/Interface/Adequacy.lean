@@ -1,6 +1,6 @@
 module
 
-public import NoStepIndex.Examples.Sig.Total
+public import NoStepIndex.Tests.Interface.Total
 
 /-! # The adequacy forms at a signature
 
@@ -10,12 +10,12 @@ assertion and from the points-to assertions of locations that the initial state 
 
 A program that loads a location it has not allocated, `load l`, returns what the initial state
 holds there, from the points-to assertion that adequacy gives (`load_adequate`), and terminates
-(`load_terminates`); the countdown of `Examples/Sig/Total.lean` terminates from every state that
+(`load_terminates`); the countdown of `Tests/Interface/Total.lean` terminates from every state that
 holds a natural number at its cell, by its total triple at a knowledge
 (`countdown_terminatesAt`). A program that allocates its cell and loads it returns what it
 stored, from every state (`allocLoad_adequate`), and terminates, at every knowledge
 (`allocLoad_terminatesAt`); the total form at what is known from no assertion is used by the
-other tests of `Examples/Sig/` (`Sig.twp_total`).
+other tests of `Tests/Interface/` (`Sig.twp_total`).
 
 ## Main statements
 `load_adequate`, `load_terminates`, `countdown_terminatesAt`, `allocLoad_adequate`,
@@ -24,7 +24,7 @@ other tests of `Examples/Sig/` (`Sig.twp_total`).
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Adequacy
+namespace Tests.Interface.Adequacy
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -123,7 +123,7 @@ theorem allocLoad_terminatesAt (S : Sig) (G : S.Know) (σ : State) :
     wp_load
     itrivial) σ
 
-end Examples.Interface.Adequacy
+end Tests.Interface.Adequacy
 end NoStepIndex
 
 end

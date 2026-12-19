@@ -30,7 +30,7 @@ None: the file is a test. -/
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Codes
+namespace Tests.Interface.Codes
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -908,7 +908,7 @@ example : S.Code := (iprop(l ↦ hl_val(#0)) : S.iProp)
 
 end Refusals
 
-end Examples.Interface.Codes
+end Tests.Interface.Codes
 end NoStepIndex
 
 end

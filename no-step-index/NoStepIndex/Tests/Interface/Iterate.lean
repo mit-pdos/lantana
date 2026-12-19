@@ -3,7 +3,7 @@ module
 public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Sig.Standard
 public import NoStepIndex.HeapLang.Tactics
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 
 /-! # A function given with its triple, at every signature
 
@@ -32,13 +32,13 @@ knowledge (`Sig.known_intro_pure_step_triple`), not from a triple at one knowled
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Iterate
+namespace Tests.Interface.Iterate
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Exp Val State)
 open HeapLangNotation
 open scoped Sig
-open Knowledge.Ambient (incr)
+open Tests.ProgramLogic.Knowledge.Ambient (incr)
 
 variable {S : Sig}
 
@@ -128,7 +128,7 @@ theorem main_wp : ⊢ WP main {{ v, ⌜v = hl_val(#3)⌝ }} := by
 theorem main_adequate (S : Sig) (σ : State) : Adequate main σ (fun v => v = hl_val(#3)) :=
   Sig.wp_adequacy (main_wp (S := S)) σ
 
-end Examples.Interface.Iterate
+end Tests.Interface.Iterate
 end NoStepIndex
 
 end

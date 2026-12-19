@@ -15,7 +15,7 @@ The invariant of the counter holds the number of the cell and the authority over
 (`counterBody`); the client takes a lower bound when it adds one, and the number it then reads
 is at least that bound (`counterClient_wp`). The resources live in the base, so they have the
 rank `0` and the body is a code at every signature. The client is closed at a concrete signature
-in `Examples/Sig/Extended.lean`.
+in `Tests/Interface/Extended.lean`.
 
 ## Main statements
 `counterClient_wp` -/
@@ -23,7 +23,7 @@ in `Examples/Sig/Extended.lean`.
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Counter
+namespace Tests.Interface.Counter
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -77,7 +77,7 @@ theorem counterClient_wp :
   ipureintro
   exact ⟨m, rfl, Nat.le_trans (Nat.le_add_left 1 n) h.2⟩
 
-end Examples.Interface.Counter
+end Tests.Interface.Counter
 end NoStepIndex
 
 end

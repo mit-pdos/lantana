@@ -26,7 +26,7 @@ public import NoStepIndex.Tests.Model.Ranks.Omega
 public import NoStepIndex.Tests.Model.Ranks.RankInference
 -- Formula: the formula layer at small worlds with no program: two toy validities, the stored
 -- updates alone, a third party's library of claims beside them
-public import NoStepIndex.Examples.Model.Formula.Sums
+public import NoStepIndex.Tests.Model.Formula.Sums
 public import NoStepIndex.Tests.Model.Formula.TruthLibrary
 public import NoStepIndex.Tests.Model.Formula.SmallWorlds
 public import NoStepIndex.Tests.Model.Formula.UpdateWorld
@@ -57,10 +57,10 @@ public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HiddenLibrary
 -- library whose callback re-enters it
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.KnotFactorial
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.CallbackDecoder
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Replacement
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Linking
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Mutual
 public import NoStepIndex.Tests.ProgramLogic.Knowledge.Reentrant
@@ -104,21 +104,24 @@ public import NoStepIndex.Limits.ProgramLogic.MailboxLimit
 public import NoStepIndex.Tests.HeapLang.ProofMode
 public import NoStepIndex.Tests.HeapLang.ProofModeErrors
 
-public import NoStepIndex.Examples.Sig.Par
-public import NoStepIndex.Examples.Sig.Lock
-public import NoStepIndex.Examples.Sig.Var
-public import NoStepIndex.Examples.Sig.Extended
-public import NoStepIndex.Examples.Sig.Total
-public import NoStepIndex.Examples.Sig.Saved
-public import NoStepIndex.Examples.Sig.Callback
-public import NoStepIndex.Examples.Sig.StoredCaller
-public import NoStepIndex.Examples.Sig.Counter
-public import NoStepIndex.Examples.Sig.Linking
-public import NoStepIndex.Examples.Sig.Iterate
-public import NoStepIndex.Examples.Sig.Adequacy
-public import NoStepIndex.Examples.Sig.Printing
-public import NoStepIndex.Examples.Sig.Codes
-public import NoStepIndex.Examples.Sig.ClaimFamily
+-- The tests of the interface
+public import NoStepIndex.Tests.Interface.Par
+public import NoStepIndex.Tests.Interface.Lock
+public import NoStepIndex.Tests.Interface.Var
+public import NoStepIndex.Tests.Interface.Extended
+public import NoStepIndex.Tests.Interface.Total
+public import NoStepIndex.Tests.Interface.Saved
+public import NoStepIndex.Tests.Interface.Callback
+public import NoStepIndex.Tests.Interface.StoredCaller
+public import NoStepIndex.Tests.Interface.Counter
+public import NoStepIndex.Tests.Interface.Linking
+public import NoStepIndex.Tests.Interface.Iterate
+public import NoStepIndex.Tests.Interface.Adequacy
+public import NoStepIndex.Tests.Interface.Printing
+public import NoStepIndex.Tests.Interface.Codes
+public import NoStepIndex.Tests.Interface.ClaimFamily
+
+-- The case studies
 public import NoStepIndex.Examples.LockClient
 public import NoStepIndex.Examples.LandinsKnot
 public import NoStepIndex.Examples.TwoLocks

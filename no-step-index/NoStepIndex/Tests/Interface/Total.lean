@@ -18,7 +18,7 @@ weakest precondition (`total_twp`). Termination holds from every state, at every
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Total
+namespace Tests.Interface.Total
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -113,7 +113,7 @@ theorem total_terminates (S : Sig) (σ : State) :
     Relation.StronglyNormalizing ErasedStep ([total], σ) :=
   Sig.twp_total (total_twp (S := S)) σ
 
-end Examples.Interface.Total
+end Tests.Interface.Total
 end NoStepIndex
 
 end

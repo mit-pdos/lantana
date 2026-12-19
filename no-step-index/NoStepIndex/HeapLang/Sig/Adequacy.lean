@@ -18,7 +18,8 @@ HeapLang's (`pwp_adequacy_heap_pointsTo`, `HeapLang/Adequacy.lean`) under the bo
 signature, at the decoder at what is known. At another knowledge the calls need not be closed (at
 the knowledge where every claim holds, every call runs), so the partial forms are at what is known
 only. The total weakest precondition runs no claim, and its forms are HeapLang's
-(`twp_total_heap_pointsTo`) at every knowledge. Each form is used in `Examples/Sig/Adequacy.lean`.
+(`twp_total_heap_pointsTo`) at every knowledge. Each form is used in
+`Tests/Interface/Adequacy.lean`.
 
 ## Main statements
 `Sig.wp_adequacy_pointsTo`, `Sig.wp_adequacy`, `Sig.twpAt_total_pointsTo`, `Sig.twp_total` -/

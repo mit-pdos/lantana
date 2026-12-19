@@ -21,7 +21,7 @@ postcondition is adequate (`allocLoad_spec`, `allocLoad_adequate`).
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.Par
+namespace Tests.Interface.Par
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -114,7 +114,7 @@ theorem allocLoad_adequate (σ : State) :
     Adequate hl(let x := ref(#1); !x) σ (fun v => v = hl_val(#1)) :=
   Sig.triple_adequacy (allocLoad_spec (S := heapSig)) σ
 
-end Examples.Interface.Par
+end Tests.Interface.Par
 end NoStepIndex
 
 end

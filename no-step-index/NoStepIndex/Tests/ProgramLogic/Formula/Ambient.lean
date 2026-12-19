@@ -1,14 +1,14 @@
 module
 
 public import NoStepIndex.Tests.ProgramLogic.Formula.ImportReader
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 
 /-! # A stored program that calls an ambient operation, at a level and at the level above
 
 A test of the import of known claims from a lower level (`Level.Above.import_known`), whose ambient
 calls are runs of claims known above (`Theory.knownRuns_spec_of_known`). The formula language at an
 ambient call specification, at the world of `Tests/ProgramLogic/Formula/World.lean`, with the
-programs of `Examples/ProgramLogic/Knowledge/Ambient.lean`. Against the operation `ambient f` (a
+programs of `Tests/ProgramLogic/Knowledge/Ambient.lean`. Against the operation `ambient f` (a
 call `f #n` returns `#(n + 1)`), the claims of `twice f` are known in the theory of the calls at
 `level` (`twice_known`), and the reader of a cell that holds a value with those claims runs
 (`read_wp`). The theory of the level of the rank `1` above, with the same ambient specification,

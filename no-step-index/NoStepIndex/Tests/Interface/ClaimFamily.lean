@@ -23,7 +23,7 @@ generated knowledge (`countdown_spec`), and is closed by the adequacy of a tripl
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.Interface.ClaimFamily
+namespace Tests.Interface.ClaimFamily
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation
 open Iris.HeapLang (Loc Exp Val State)
@@ -106,7 +106,7 @@ theorem countdown_spec {G : S.Know} [S.Generated G] :
 theorem countdown_adequate (σ : State) : Adequate countdown σ (fun v => v = hl_val(#0)) :=
   Sig.triple_adequacy (S := heapSig) countdown_spec σ
 
-end Examples.Interface.ClaimFamily
+end Tests.Interface.ClaimFamily
 end NoStepIndex
 
 end
