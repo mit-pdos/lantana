@@ -146,9 +146,8 @@ theorem put_spec (q f a : Val) :
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Ψ ⟨#Hq, Ht⟩ HΨ
-  wp_apply send_spec taskCode q hl_val((&f, &a)) $$ [Ht] with -
-  · iframe Hq
-    iexists f, a
+  wp_apply send_spec $$ [$Hq Ht] with -
+  · iexists f, a
     iframe Ht
     ipureintro; rfl
   iapply HΨ

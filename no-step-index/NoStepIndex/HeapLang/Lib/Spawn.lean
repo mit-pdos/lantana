@@ -24,6 +24,11 @@ Löb induction.
 
 Iris-Lean's `SpawnG` has no counterpart (the tokens are a member of the base), nor have
 `spawnInv_ne` and `joinHandle_ne`: `Ψ` is a family of codes, not of propositions under a later.
+The body of the invariant is an abbreviation, never unfolded, where Iris-Lean's `spawnInv` is a
+definition unfolded in each proof, as what a code means is found through an abbreviation
+(`lockInv` of `HeapLang/Lib/SpinLock.lean`); the cell holds a value, `l ↦ v`, where Iris-Lean's
+points-to holds an option, `l ↦ some v`; and the forked thread is the first goal of `wp_fork`,
+where Iris-Lean's `wp_apply wp_fork` has the rest of the program first.
 
 ## Main statements
 `spawn_spec`, `join_spec` -/

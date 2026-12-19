@@ -174,8 +174,7 @@ theorem landinsKnot_total_spec (F : Val)
     iinv Hinv with ⟨%f, Hl, #Hf⟩
     wp_load
     iintro !> {$Hl $Hf}
-    wp_apply hF $$ [HP] HΦ
-    iframe HP
+    wp_apply hF $$ [$HP] HΦ
     iintro !> %v' !> %Ψ ⟨%hlt, HP'⟩ HΨ
     ihave Hc := Hf $$ %v'
     iapply hrun hlt $$ Hc HP' HΨ

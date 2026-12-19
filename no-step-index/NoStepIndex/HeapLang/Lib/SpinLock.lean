@@ -9,9 +9,11 @@ Iris-Lean's spin lock (`Iris.HeapLang.Lib.SpinLock`) at a signature `S` whose ba
 of `Lib/Token.lean`: `acquire` tries the compare and exchange of the cell of the lock until it
 finds the cell free. The lock protects a code `R`. The body of its invariant is the code written
 as the proposition it means, `lockInv γ l R := code(l ↦ #true ∨ l ↦ #false ∗ locked γ ∗ R)`, an
-abbreviation, so that what it means is found from the meaning of `R`; the handle `isLock γ lk R`
-is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`. The lock held,
-`locked γ`, is the token of `γ`, an abbreviation, so that `iframe` frames the token as it.
+abbreviation, so that what it means is found from the meaning of `R`. It is the disjunction of the
+two states of the cell, where Iris-Lean's is `∃ b : Bool, l ↦ #b ∗ (if b then True else …)`, so
+that the pattern of `iinv` names each state and no proof rewrites the test. The handle
+`isLock γ lk R` is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`. The lock
+held, `locked γ`, is the token of `γ`, an abbreviation, so that `iframe` frames the token as it.
 
 The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
 meaning of `R`; the loop of `acquire` is proved by the coinduction of the weakest precondition

@@ -208,7 +208,7 @@ theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [∀ q
   imod Sig.inv_alloc rwLockN (rwStateInv γ l Φ) $$ [Hl Hγ HP] with #Hinv
   · iapply rwStateInv_unlocked Φ
     iframe
-  iapply HΨ $$ %_ %γ
+  iapply HΨ
   unfold isRwLock
   iframe %hP Hinv
   itrivial
@@ -226,8 +226,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
   wp_bind (!_)
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
   wp_load
-  imod Hclose $$ [Hl Hz] with -
-  · iexists z; iframe
+  imod Hclose $$ [$Hl $Hz] with -
   imodintro
   by_cases hle : (0 : Int) ≤ z
   · wp_pures
@@ -256,8 +255,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       simp only [↓reduceIte]
       iexists q.half
       iframe
-    · imod Hclose $$ [Hl Hz] with -
-      · iexists z'; iframe
+    · imod Hclose $$ [$Hl $Hz] with -
       imodintro
       wp_pures
       iapply HΨ
@@ -280,9 +278,9 @@ theorem acquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
   wp_rec
   wp_apply tryAcquireReader_spec $$ Hlock with %b Hb
   cases b
-  · wp_pure
+  · wp_if_false
     iapply IH $$ HΨ
-  · wp_pure
+  · wp_if_true
     simp only [↓reduceIte]
     icases Hb with ⟨%q, Hlocked, HΦ⟩
     iapply HΨ $$ %q
@@ -357,8 +355,7 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     iapply HΨ
     simp only [↓reduceIte]
     iframe
-  · imod Hclose $$ [Hl Hz] with -
-    · iexists z; iframe
+  · imod Hclose $$ [$Hl $Hz] with -
     imodintro
     wp_pures
     iapply HΨ
@@ -377,9 +374,9 @@ theorem acquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
   wp_rec
   wp_apply tryAcquireWriter_spec $$ Hlock with %b Hb
   cases b
-  · wp_pure
+  · wp_if_false
     iapply IH $$ HΨ
-  · wp_pure
+  · wp_if_true
     simp only [↓reduceIte]
     iapply HΨ $$ Hb
 

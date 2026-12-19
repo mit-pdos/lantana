@@ -145,8 +145,7 @@ theorem arrayCopyTo_spec (E : NSet Name) (dst src : Loc) (vdst vsrc : List Val) 
       wp_pures
       wp_apply ih (dst + (1 : Int)) (src + (1 : Int)) vsrc (n - 1) (by omega) (by omega)
         $$ [$Hdst $Hsrc] with ⟨Hdst, Hsrc⟩
-      iapply HΦ
-      iframe
+      iapply HΦ $$ [$]
 
 /-- `arrayClone l n` returns a new array that holds the `n` elements of the array at `l`, read at
 any fraction. -/
@@ -162,8 +161,7 @@ theorem arrayClone_spec (E : NSet Name) (l : Loc) (dq : DFrac) (vs : List Val) (
   wp_apply arrayCopyTo_spec E dst l (List.replicate n.toNat hl_val(#())) vs dq n
     (by simp; omega) hvs $$ [$Hdst $Hl] with ⟨Hdst, Hl⟩
   wp_pures
-  iapply HΦ
-  iframe
+  iapply HΦ $$ [$]
 
 section ArrayInit
 
@@ -200,10 +198,7 @@ theorem arrayInitLoop_spec (E : NSet Name) (l : Loc) (i k : Nat) (n : Int) (f : 
     icases BigSepL.bigSepL_cons.1 $$ Hf with ⟨Hf, HSf⟩
     wp_rec
     wp_pures
-    wp_bind (&f #(i : Nat))
-    iapply gwp_wand
-    iframe Hf
-    iintro %v Hv
+    wp_apply Sig.wp_wand $$ Hf with %v Hv
     wp_store
     wp_pures
     rw [show (i : Int) + 1 = ((i + 1 : Nat) : Int) by omega]
@@ -281,8 +276,7 @@ theorem arrayInit_spec_fmap (E : NSet Name) (n : Int) (f : Val) (hn : 0 < n) :
   iintro %Φ Hf HΦ
   wp_apply arrayInit_spec (fun i v => iprop(∃ x, ⌜v = g x⌝ ∗ Q i x)) E n f hn $$ Hf
     with %l %vs ⟨%hlen, Hl, Hvs⟩
-  icases bigSepL_exists_eq g Q $$ Hvs with ⟨%xs, %heq, Hxs⟩
-  subst heq
+  icases bigSepL_exists_eq $$ Hvs with ⟨%xs, %rfl, Hxs⟩
   iapply HΦ $$ %l %xs
   iframe Hl Hxs
   ipureintro

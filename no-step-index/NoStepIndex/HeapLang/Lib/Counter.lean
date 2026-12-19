@@ -263,7 +263,6 @@ theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     iframe %hle Hγf
   · iintro %c ⟨Hγ, Hγf⟩
     icombine Hγ Hγf gives %Hv
-    imodintro
     iframe Hγ Hγf
     ipureintro
     have ⟨z, hz⟩ := CommMonoidLike.ord_iff.mp (FracAuth.ord_total Hv)
@@ -280,7 +279,6 @@ theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
   · iapply HΦ $$ Hγf
   · iintro %c ⟨Hγ, Hγf⟩
     icombine Hγ Hγf gives %Hv
-    imodintro
     iframe Hγ Hγf
     ipureintro
     exact FracAuth.agree Hv

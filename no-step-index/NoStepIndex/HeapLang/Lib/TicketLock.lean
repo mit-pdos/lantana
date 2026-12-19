@@ -177,20 +177,14 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
   by_cases hxo : x = o
   · subst hxo
     icases Hstate with (⟨Howner, HR⟩ | Hissued')
-    · imod Hclose $$ [Hlo Hln Hauth Hissued] with -
-      · iexists x, n
-        iframe Hlo Hln Hauth
-        iright
-        iexact Hissued
+    · imod Hclose $$ [$Hlo $Hln $Hauth $Hissued] with -
       imodintro
       wp_pures
       iapply HΦ
       iframe
     · iexfalso
       iapply own_ticket_exclusive $$ [$Hissued $Hissued']
-  · imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-    · iexists o, n
-      iframe
+  · imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
     imodintro
     wp_pures
     iapply IH $$ Hissued HΦ
@@ -207,9 +201,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   wp_bind (!_)
   iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
   wp_load
-  imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-  · iexists o, n
-    iframe
+  imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
   imodintro
   wp_pures
   wp_bind (cmpXchg(_, _, _))
@@ -231,9 +223,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     unfold isLock issued
     iframe Hissued Hinv
     itrivial
-  · imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-    · iexists o', n'
-      iframe
+  · imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
     imodintro
     wp_pures
     iapply IH $$ HΦ
@@ -250,9 +240,7 @@ theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   wp_bind (!_)
   iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
   wp_load
-  imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-  · iexists o, n
-    iframe
+  imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
   imodintro
   wp_pures
   iinv Hinv with ⟨%o', %n', Hlo, Hln, Hauth, Hstate⟩ Hclose

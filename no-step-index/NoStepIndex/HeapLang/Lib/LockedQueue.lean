@@ -111,12 +111,11 @@ theorem push_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t,
   unfold isQueue
   iintro %Ψ ⟨⟨%γ, %lk, %c, %rfl, #Hlk⟩, Ht⟩ HΨ
   wp_rec
-  wp_smart_apply L.acquire_spec γ lk (content Φ c) $$ Hlk with ⟨Hγ, %ts, Hc, Hts⟩
+  wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %ts, Hc, Hts⟩
   wp_load
   wp_store
-  wp_smart_apply L.release_spec γ lk (content Φ c) $$ [Hγ Hc Ht Hts] with -
-  · iframe Hlk Hγ
-    iexists t :: ts
+  wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc Ht Hts] with -
+  · iexists t :: ts
     simp only [listVal]
     iframe Hc Ht Hts
   iapply HΨ
@@ -131,12 +130,11 @@ theorem pop_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t, 
   unfold isQueue
   iintro %Ψ ⟨%γ, %lk, %c, %rfl, #Hlk⟩ HΨ
   wp_rec
-  wp_smart_apply L.acquire_spec γ lk (content Φ c) $$ Hlk with ⟨Hγ, %ts, Hc, Hts⟩
+  wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %ts, Hc, Hts⟩
   wp_load
   rcases ts with _ | ⟨t, ts⟩ <;> simp only [listVal]
-  · wp_smart_apply L.release_spec γ lk (content Φ c) $$ [Hγ Hc Hts] with -
-    · iframe Hlk Hγ
-      iexists []
+  · wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc Hts] with -
+    · iexists []
       simp only [listVal]
       iframe Hc Hts
     wp_pures
@@ -145,9 +143,8 @@ theorem pop_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ t, 
     ipureintro; rfl
   · icases Hts with ⟨Ht, Hts⟩
     wp_store
-    wp_smart_apply L.release_spec γ lk (content Φ c) $$ [Hγ Hc Hts] with -
-    · iframe Hlk Hγ
-      iexists ts
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hc Hts] with -
+    · iexists ts
       iframe Hc Hts
     wp_pures
     iapply HΨ
@@ -172,9 +169,8 @@ theorem put_spec (q f a : Val) :
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Ψ ⟨#Hq, Ht⟩ HΨ
-  wp_apply push_spec taskCode q hl_val((&f, &a)) $$ [Ht] with -
-  · iframe Hq
-    iexists f, a
+  wp_apply push_spec $$ [$Hq Ht] with -
+  · iexists f, a
     iframe Ht
     ipureintro; rfl
   iapply HΨ

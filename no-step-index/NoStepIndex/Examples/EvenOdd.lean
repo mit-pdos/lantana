@@ -40,12 +40,12 @@ variable {S : Sig}
 /-! ## The program -/
 
 /-- Whether `n` is even: `true` at `0`, else what the function in the cell `lo` returns at
-`n - 1`. -/
-def even (lo : Loc) : Val := hl_val(λ n, if n = #0 then #true else (!#lo) (n - #1))
+`n - 1`. An abbreviation, so that it is the closure that the program stores in the first cell. -/
+abbrev even (lo : Loc) : Val := hl_val(λ n, if n = #0 then #true else (!#lo) (n - #1))
 
 /-- Whether `n` is odd: `false` at `0`, else what the function in the cell `le` returns at
-`n - 1`. -/
-def odd (le : Loc) : Val := hl_val(λ n, if n = #0 then #false else (!#le) (n - #1))
+`n - 1`. An abbreviation, so that it is the closure that the program stores in the second cell. -/
+abbrev odd (le : Loc) : Val := hl_val(λ n, if n = #0 then #false else (!#le) (n - #1))
 
 /-- Allocate two cells, store `even` in the first and `odd` in the second, each reading the other
 cell, and call what the first holds at `10`. -/
@@ -96,8 +96,7 @@ theorem parity_known (le lo : Loc) :
         wp_bind (!_)
         iinv Hinv with ⟨Hle, Hlo⟩ Hclose
         wp_load
-        imod Hclose $$ [Hle Hlo]
-        · iframe
+        imod Hclose $$ [$Hle $Hlo]
         imodintro
         ihave Hc := hself (.inr (n - 1)) $$ Hinv
         wp_apply Sig.known_wp $$ Hc with %v %hv
@@ -114,8 +113,7 @@ theorem parity_known (le lo : Loc) :
         wp_bind (!_)
         iinv Hinv with ⟨Hle, Hlo⟩ Hclose
         wp_load
-        imod Hclose $$ [Hle Hlo]
-        · iframe
+        imod Hclose $$ [$Hle $Hlo]
         imodintro
         ihave Hc := hself (.inl (n - 1)) $$ Hinv
         wp_apply Sig.known_wp $$ Hc with %v %hv
@@ -149,14 +147,11 @@ theorem parity_spec {G : S.Know} [S.Generated G] :
   wp_store
   wp_store
   wp_pures
-  imod Sig.inv_alloc parityN (cells le lo) $$ [Hle Hlo] with #Hinv
-  · unfold even odd
-    iframe
+  imod Sig.inv_alloc parityN (cells le lo) $$ [$Hle $Hlo] with #Hinv
   wp_bind (!_)
   iinv Hinv with ⟨Hle, Hlo⟩ Hclose
   wp_load
-  imod Hclose $$ [Hle Hlo]
-  · iframe
+  imod Hclose $$ [$Hle $Hlo]
   imodintro
   ihave Hc := even_known le lo 10 $$ Hinv
   wp_apply Sig.known_wp $$ Hc with %v %hv
@@ -201,8 +196,7 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       wp_bind (!_)
       iinv Hinv with ⟨Hle, Hlo⟩ Hclose
       wp_load
-      imod Hclose $$ [Hle Hlo]
-      · iframe
+      imod Hclose $$ [$Hle $Hlo]
       imodintro
       ihave Hc := ih.2 $$ Hinv
       iapply hrun (by omega) $$ Hc
@@ -219,8 +213,7 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       wp_bind (!_)
       iinv Hinv with ⟨Hle, Hlo⟩ Hclose
       wp_load
-      imod Hclose $$ [Hle Hlo]
-      · iframe
+      imod Hclose $$ [$Hle $Hlo]
       imodintro
       ihave Hc := ih.1 $$ Hinv
       iapply hrun (by omega) $$ Hc
@@ -242,14 +235,11 @@ theorem parity_total_spec :
   wp_store
   wp_store
   wp_pures
-  imod Sig.inv_alloc parityN (cells le lo) $$ [Hle Hlo] with #Hinv
-  · unfold even odd
-    iframe
+  imod Sig.inv_alloc parityN (cells le lo) $$ [$Hle $Hlo] with #Hinv
   wp_bind (!_)
   iinv Hinv with ⟨Hle, Hlo⟩ Hclose
   wp_load
-  imod Hclose $$ [Hle Hlo]
-  · iframe
+  imod Hclose $$ [$Hle $Hlo]
   imodintro
   ihave Hc := (parity_total_known le lo 10).1 $$ Hinv
   wp_apply Sig.known_twp $$ Hc with %v %hv
