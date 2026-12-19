@@ -369,7 +369,7 @@ theorem tac_gwp_cmpXchg {l : Loc} {v v₁ v₂ : Val} (hsafe : v.compareSafe v�
 `wp_fork` applies (`gwp_fork_ctx` at the empty context): after the fork the guarded hypothesis is
 usable in the thread. -/
 theorem gwp_fork_guarded {e : Exp} :
-    ⊢ gwp β d J g g NSet.univ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
+    ⊢ gwp β d J g g ⊤ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       gwp β d J r g E hl(fork(&e)) Φ :=
   haveI := EctxLanguage.instContextFill (Expr := Exp) []
   (gwp_fork_ctx (r := r) (E := E) (Φ := Φ) (fill (Expr := Exp) [])).trans
