@@ -128,7 +128,6 @@ theorem tick_known (Lo Li : Lock S) (γo : Lo.name) (lko lki : Val) (c d : Loc) 
   wp_smart_apply Lo.release_spec $$ [$Hlko $Hγo Hc] with -
   · iexists tick Lo Li lko lki c d
     iframe Hc Hlki
-    imodintro
     iapply hself $$ Hlko
   itrivial
 
@@ -162,14 +161,12 @@ theorem ticks_spec (Lo Li : Lock S) {G : S.Know} [S.Generated G] :
   wp_smart_apply Lo.newlock_spec (cellCode Li lki c d) $$ [Hc] with %lko %γo #Hlko
   · iexists skip
     iframe Hc Hlki
-    imodintro
     iapply skip_known
   wp_smart_apply Lo.acquire_spec $$ Hlko with ⟨Hγo, %f, Hc, -⟩
   wp_store
   wp_smart_apply Lo.release_spec $$ [$Hlko $Hγo Hc] with -
   · iexists tick Lo Li lko lki c d
     iframe Hc Hlki
-    imodintro
     iapply tick_known $$ Hlko
   wp_pures
   wp_fork
