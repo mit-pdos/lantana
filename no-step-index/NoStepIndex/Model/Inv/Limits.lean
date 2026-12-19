@@ -128,9 +128,9 @@ theorem not_fits_fupd_of_rankIn {β : Bound I} {b r : I} [RankIn r β] (hb : b �
     iexfalso
     iapply fresh_wsat (RankIn.mem 0) $$ [$Hf $Hw]
   · have h₀ : ⊢ fupd β d E₁ E₂ (iprop(⌜False⌝) : IProp I B GF) := Pred.emp_entails_iff.2 hu
-    have h₁ : ⊢ fupd β d NSet.univ E₂ (iprop(⌜False⌝) : IProp I B GF) :=
+    have h₁ : ⊢ fupd β d ⊤ E₂ (iprop(⌜False⌝) : IProp I B GF) :=
       (fupd_ownE_diff (NSet.subset_univ E₁)).trans <| fupd_elim <|
-        (Affine.affine (P := iprop(ownE (NSet.univ \ E₁)))).trans h₀
+        (Affine.affine (P := iprop(ownE (⊤ \ E₁)))).trans h₀
     exact fupd_soundness_mask (b := (unit : B)) unit_valid
       ((Affine.affine (P := ownBase (unit : B))).trans h₁)
 

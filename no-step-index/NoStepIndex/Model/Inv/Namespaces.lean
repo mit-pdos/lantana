@@ -27,7 +27,7 @@ namespace has and the fresh one it has outside a finite set (`nclose_non_empty`,
 of two namespaces is that of their sets of names, with no instance of its own (`ndisjoint`).
 
 The tactic `solve_ndisj`, Rocq Iris's, closes the side conditions of the rules of invariants on
-masks and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, from these
+masks and namespaces: `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ ⊤` and `↑N ## ↑N'`, from these
 facts and the hypotheses; its docstring says which goals it closes. In the namespace `NoStepIndex`
 it extends `trivial`, which Iris-Lean's solver of side conditions tries, so that the side
 conditions of `iinv` and of the rules on masks are closed by it.
@@ -57,7 +57,7 @@ theorem mem_nclose {N : Namespace} {i : Name} :
   .rfl
 
 /-- The root namespace is the full mask (Iris-Lean's `nclose_root`). -/
-theorem nclose_root : (↑nroot : NSet Name) = NSet.univ :=
+theorem nclose_root : (↑nroot : NSet Name) = ⊤ :=
   LawfulSet.ext fun i =>
     ⟨fun _ => NSet.mem_univ i, fun _ => mem_nclose.2 (_root_.nclose_root ▸ CoPset.mem_full)⟩
 
@@ -103,10 +103,10 @@ meta def isNamesGoal (P : Q(Prop)) : Lean.Meta.MetaM Bool := do
   | _ => return false
 
 /-- `solve_ndisj` closes a side condition on masks and namespaces, as Rocq Iris's `solve_ndisj`:
-`↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ NSet.univ` and `↑N ## ↑N'`, for namespaces built by `.@` from
+`↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ ⊤` and `↑N ## ↑N'`, for namespaces built by `.@` from
 `nroot`, variables and constants, with components that are literals (strings, numerals) or
 variables. It searches backwards from the facts of this file and the hypotheses in the context:
-- it closes a goal that is a hypothesis, a disjointness whose symmetric is one, `S ⊆ NSet.univ`,
+- it closes a goal that is a hypothesis, a disjointness whose symmetric is one, `S ⊆ ⊤`,
   `S ⊆ S`, and `↑(N .@ x) ## ↑(N .@ y)` when `x ≠ y` holds by `decide` or by a hypothesis;
 - it reduces `S ⊆ T \ U` to `S ⊆ T` and `S ## U`, and `S ⊆ T ∪ U` to `S ⊆ T` or to `S ⊆ U`;
 - it reduces `↑(N .@ x) ⊆ E` to `↑N ⊆ E`, `S \ U ⊆ E` to `S ⊆ E`, `↑(N .@ x) ## T` to
@@ -133,8 +133,7 @@ elab_rules : tactic
       all_goals first
         | assumption
         | (apply disjoint_symm; assumption)
-        -- the full mask also where an instance names it
-        | with_reducible_and_instances exact NSet.subset_univ _
+        | exact NSet.subset_univ _
         | exact subset_refl
         | exact ndot_ne_disjoint _ (by first | decide | assumption | exact Ne.symm (by assumption))
         | (refine subset_trans ?_ union_subset_left; solve_ndisj)
