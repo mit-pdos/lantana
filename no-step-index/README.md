@@ -99,23 +99,23 @@ Bottom-up, with the files and lines of each directory under `NoStepIndex/`:
 |---|---|---|---|
 | `Prelude/` | 1 | 159 | facts about Iris-Lean's types |
 | `Model/Order/` | 2 | 663 | lattices, parameterized coinduction |
-| `Model/Logic/` | 3 | 752 | the logic over a world, ownership through a component |
+| `Model/Logic/` | 3 | 811 | the logic over a world, ownership through a component |
 | `Model/Tower/` | 6 | 1056 | ranks, the tower of worlds, fitting, `HasRank` |
 | `Model/Ghost/` | 5 | 1064 | ghost state by name, labels, saved propositions |
 | `Model/Inv/` | 12 | 2257 | invariants, masks, bounds, namespaces, `iinv` |
 | `Model/Knowledge/` | 8 | 781 | validities, what is known, polarity |
 | `Model/Combined/` | 1 | 112 | where the two foundations meet |
-| `Model/Formula/` | 14 | 2715 | nodes, asks, theories, codes, `code(…)` |
-| `IProp.lean`, `Core.lean` | 2 | 208 | the propositions; the core's umbrella |
+| `Model/Formula/` | 14 | 2904 | nodes, asks, theories, codes, `code(…)` |
+| `IProp.lean`, `Core.lean` | 2 | 207 | the propositions; the core's umbrella |
 | `ProgramLogic/WeakestPre/` | 12 | 3251 | the weakest preconditions, adequacy, linking |
 | `ProgramLogic/Knowledge/` | 5 | 843 | the rules of claims |
 | `ProgramLogic/Formula/` | 6 | 1542 | the calls, total calls, stored updates as asks |
-| `Lib/` | 5 | 1267 | tokens, ghost variables and maps, monotone numbers; the heap |
-| `HeapLang/` | 8 | 3002 | HeapLang: state, arrays, laws, tactics, adequacy |
-| `HeapLang/Sig/` | 8 | 2486 | the interface: `Sig`, notation, triples, claims |
-| `HeapLang/Lib/` | 19 | 3486 | the verified libraries |
-| `Examples/` | 16 | 2696 | the case studies |
-| `Tests/` | 59 | 11229 | the tests |
+| `Lib/` | 5 | 1277 | tokens, ghost variables and maps, monotone numbers; the heap |
+| `HeapLang/` | 8 | 3044 | HeapLang: state, arrays, laws, tactics, adequacy |
+| `HeapLang/Sig/` | 8 | 2663 | the interface: `Sig`, notation, triples, claims |
+| `HeapLang/Lib/` | 19 | 3391 | the verified libraries |
+| `Examples/` | 19 | 3217 | the case studies |
+| `Tests/` | 59 | 11491 | the tests |
 | `Limits/` | 11 | 1230 | the witnesses of the limits |
 
 `NoStepIndex.lean` imports every module; the gate's programs are in `scripts/`.
@@ -147,6 +147,9 @@ The case studies of `Examples/`, each closed from every state:
 | `Twice.lean` | a specification taken as an argument; a stored function |
 | `TaskQueue/Clients.lean`, `TaskQueue/Closed.lean` | tasks that put tasks, at both queues |
 | `RecursiveMailbox.lean` | a mailbox of mailboxes: a node of the user |
+| `NestedLocks.lean` | a lock in a lock: an inner lock's handle in an outer lock's resource |
+| `SentHandles.lean` | a lock sent through a queue on a lock, a join handle through a mailbox |
+| `LockedCallback.lean` | a callback under a lock that holds a lock, which re-registers itself |
 
 `Tests/Interface/` tests the interface (its printing, its codes, a user's ghost constructor, a
 signature with each kind of extension, the adequacy forms, linking at a signature);
@@ -384,6 +387,12 @@ The case studies, closed from every state, in `Examples/`:
   taken as an argument.
 - `Examples.TaskQueue.Closed.application_adequate_mailbox`: tasks that put tasks, at the mailbox.
 - `Examples.RecursiveMailbox.mailClient_adequate`: a mailbox of mailboxes, by a node of the user.
+- `Examples.NestedLocks.nestedLocks_adequate`: a lock in a lock, the spin lock outside and the
+  ticket lock inside.
+- `Examples.SentHandles.sendLock_adequate`: a lock sent through a queue on a lock, three
+  invariants deep.
+- `Examples.LockedCallback.ticks_adequate`: a callback under a lock that holds a lock, whose claim
+  takes both locks and re-registers it.
 
 The limits, in `Limits/Model/` and `Limits/ProgramLogic/`:
 

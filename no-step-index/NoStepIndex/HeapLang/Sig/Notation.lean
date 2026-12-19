@@ -159,21 +159,22 @@ def codeLevel? (ty : Expr) : MetaM (Option Expr) := do
   let ty ← whnfR (← instantiateMVars ty)
   if ty.isAppOf ``Formula.Code then return some ty.appArg! else return none
 
-/-- The proposition `P` elaborated as a proposition of the level `L`, then its native code
-`Code.ofProp P` (`↑P`) at `L`, with its rank found by instance search. -/
-def elabNativeCode (P : Syntax) (L : Expr) (ety : Expr) : TermElabM Expr := do
-  let Lstx ← exprToSyntax L
-  let stx ← `(Formula.Code.ofProp (L := $Lstx) iprop($(⟨P⟩)))
-  elabTermEnsuringType stx ety
+/-- The proposition `P` elaborated as a proposition of the level `L`, then its code `↑P` at `L`
+as a leaf of `code(…)` takes it (`Formula.Code.elabPropLeaf`): its native code when it has a rank
+in the bound, otherwise its code when it has one, as a library's handle. -/
+def elabPropCode (P : Syntax) (L : Expr) (ety : Expr) : TermElabM Expr := do
+  let e ← withSynthesize (postpone := .partial) <|
+    elabTermEnsuringType (← `(iprop($(⟨P⟩)))) (← Formula.Code.propTypeOf L)
+  ensureHasType ety (← Formula.Code.elabPropLeaf L e P)
 
 /-- The coercion `↑P` at an expected code: `P` as a proposition of the level of the code, then
-its native code. At any other expected type, Lean's coercion. -/
+its code. At any other expected type, Lean's coercion. -/
 @[scoped term_elab coeNotation]
 def elabCoeCode : TermElab := fun stx ety? => do
   tryPostponeIfNoneOrMVar ety?
   let some ety := ety? | throwUnsupportedSyntax
   let some L ← codeLevel? ety | throwUnsupportedSyntax
-  elabNativeCode stx[1] L ety
+  elabPropCode stx[1] L ety
 
 end
 

@@ -8,7 +8,8 @@ public import NoStepIndex.HeapLang.Tactics
 A task queue at a signature `S`, in the manner of the interface of a lock
 (`HeapLang/Lib/Lock.lean`): three programs, `newQueue` makes a queue, `put q (f, a)` puts the task
 of the function `f` at the argument `a` into the queue `q`, and `take q` takes a task out of it,
-if there is one; the handle `isQueue q` (the value `q` is a queue), persistent; and the
+if there is one; the handle `isQueue q` (the value `q` is a queue), persistent, with a code
+(`isQueue_hasCode`), so that a code stores it; and the
 specifications of the programs as triples. A client is written against the interface,
 `[Q : TaskQueue S]`, and closed at an instance: the queue on a lock
 (`LockedQueue.instTaskQueue`) and the mailbox (`Mailbox.instTaskQueue`).
@@ -73,6 +74,8 @@ class TaskQueue (S : Sig) where
   isQueue (q : Val) : S.iProp
   /-- The handle is persistent. -/
   isQueue_persistent (q : Val) : Persistent (isQueue q)
+  /-- The handle has a code: a code stores it under its name. -/
+  isQueue_hasCode (q : Val) : HasCode S.level (isQueue q)
   /-- Making a queue gives its handle. -/
   newQueue_spec : {{ True }} hl(&newQueue #()) {{ q, RET q; isQueue q }}
   /-- Putting a task takes its claim. -/
@@ -85,7 +88,8 @@ class TaskQueue (S : Sig) where
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨
       ∃ f a : Val, ⌜v = hl_val(injr((&f, &a)))⌝ ∗ known[G](task f a) }}
 
-attribute [instance] TaskQueue.isQueue_persistent
+attribute [instance_reducible] TaskQueue.isQueue_hasCode
+attribute [instance] TaskQueue.isQueue_persistent TaskQueue.isQueue_hasCode
 
 namespace TaskQueue
 

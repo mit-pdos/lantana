@@ -119,6 +119,11 @@ instance isRwLock_persistent (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Q
     [∀ q, (Φ q).Means (P q)] : Persistent (isRwLock γ lk Φ) := by
   unfold isRwLock; infer_instance
 
+/-- The handle has a code, found from its definition: a code stores it under its name. -/
+instance isRwLock_hasCode (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
+    [∀ q, (Φ q).Means (P q)] : HasCode S.level (isRwLock γ lk Φ) := by
+  unfold isRwLock; infer_instance
+
 /-- A reader holds the fraction `q` of the lock of the name `γ`: `q` in the multiset. An
 abbreviation, so that the ownership frames it. -/
 abbrev readerLocked (γ : GName) (q : Qp) : S.iProp := own γ (◯ .ofSet {q})
@@ -417,6 +422,7 @@ end Specs
   readerLocked := readerLocked
   writerLocked := writerLocked
   isRwLock_persistent := isRwLock_persistent
+  isRwLock_hasCode := isRwLock_hasCode
   readerLocked_hasRank := readerLocked_hasRank
   writerLocked_hasRank := writerLocked_hasRank
   writerLocked_exclusive := writerLocked_exclusive

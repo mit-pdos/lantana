@@ -12,7 +12,9 @@ as the proposition it means, `lockInv γ l R := code(l ↦ #true ∨ l ↦ #fals
 abbreviation, so that what it means is found from the meaning of `R`. It is the disjunction of the
 two states of the cell, where Iris-Lean's is `∃ b : Bool, l ↦ #b ∗ (if b then True else …)`, so
 that the pattern of `iinv` names each state and no proof rewrites the test. The handle
-`isLock γ lk R` is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`. The lock
+`isLock γ lk R` is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`, and has a
+code found from its definition (`isLock_hasCode`), so that a code stores it,
+`code(c ↦ lk ∗ isLock γ lk R)`, and an invariant that stores it opens to it under its name. The lock
 held, `locked γ`, is the token of `γ`, an abbreviation, so that `iframe` frames the token as it.
 
 The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
@@ -34,6 +36,7 @@ namespace HeapLang.SpinLock
 open Iris Iris.BI Iris.ProofMode
 open Iris.HeapLang (Loc Val)
 open HeapLangNotation
+open Formula
 open scoped Sig
 
 /-- Make a lock: a free cell. -/
@@ -74,6 +77,11 @@ def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
 /-- The handle is persistent. -/
 instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
     Persistent (isLock γ lk R) := by
+  unfold isLock; infer_instance
+
+/-- The handle has a code, found from its definition: a code stores it under its name. -/
+instance isLock_hasCode (γ : GName) (lk : Val) (R : S.Code) :
+    HasCode S.level (isLock γ lk R) := by
   unfold isLock; infer_instance
 
 /-- The token is held once (Iris-Lean's `instLockedExclusive`). -/
@@ -178,6 +186,7 @@ end Specs
   isLock := isLock
   locked := locked
   isLock_persistent := isLock_persistent
+  isLock_hasCode := isLock_hasCode
   locked_hasRank := locked_hasRank
   locked_exclusive := locked_exclusive
   newlock_spec_delay_init := newlock_spec

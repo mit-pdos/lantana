@@ -268,19 +268,22 @@ code. Inside `code(…)`:
 | `known(c)` | the code of the claim `c` |
 | a code `p` | `p` |
 | a proposition `P` with a rank in `S.bound` | its native code `↑P` (`Code.ofProp`) |
+| a library's handle, `isLock γ lk R` | its code, under its name (`Code.ofHasCode`, §5) |
 
 A code has no `∧`, `→`, `↔`, `∗-∗`, `¬`, `<pers>`, `<affine>`, `<absorb>`, `▷` or `-∗?`: a form
 with one of them is the native code of a proposition when it is one, and is refused with the
-connective named when a code is in it. A proposition with no rank is refused with a message
-(`Tests/Interface/Codes.lean` pins each message). In `Tests/Interface/Codes.lean`:
+connective named when a code is in it. A proposition with no rank and no code is refused with a
+message (`Tests/Interface/Codes.lean` pins each message). In `Tests/Interface/Codes.lean`:
 
 ```lean
 /--
 error: the proposition
   B
-has no rank (no instance of `HasRank`), so it is not a code
+has no rank (no instance of `HasRank`) and no code (no instance of `HasCode`), so it is not a
+code: a leaf of a code is a code, a proposition with a rank in the bound of the codes, or a
+proposition with a code, as a library's handle
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example (B : S.iProp) : S.Code := code(B ∗ p)
 ```
 
@@ -336,6 +339,56 @@ instead, as in Iris-Lean. The heap rules and tactics apply there; a triple does 
 does not run across the change of mask. The premise `↑N ⊆ E` of each rule is a default argument
 closed by `solve_ndisj` (`Model/Inv/Namespaces.lean`), as Iris's; namespaces are Iris-Lean's
 (`nroot.@"spinlock"`).
+
+### Invariants in invariants, programs in invariants
+
+The body of an invariant is a code, and Iris's nested and impredicative invariants are codes
+that mention an invariant or a program. Iris writes each under the later of its invariant; here
+the handle is a part of the syntax and the program is a claim.
+
+| The body mentions | Written | Iris | Case study |
+|---|---|---|---|
+| an invariant | `inv N' p` in the code: the code of that invariant | `inv N (… inv N' P …)` | `Tests/Interface/Saved.lean` |
+| a library's handle | `isLock γ lk R` in the code: the code of the handle | `inv N (… is_lock γ lk R …)` | `Examples/NestedLocks.lean`, `Examples/SentHandles.lean` |
+| a program | `□ known(runs f)`: a call claim | `□ WP f #() {{ _, True }}` | `Examples/Callback.lean`, `Examples/LockClient.lean` |
+| a program with a specification | `□ ∀ v, known({{ p v }} f v {{ u, q u v }})`: a triple claim | `□ ∀ v, {{{ P v }}} f v {{{ u, RET u; Q u v }}}` | `HeapLang/Lib/LandinsKnot.lean`, `Examples/Twice.lean` |
+| a program that opens this invariant | a claim known from the handle of the invariant, by coinduction | the same, by Löb induction | `Examples/LockedCallback.lean`, `Examples/TaskQueue/Clients.lean` |
+
+A library's handle holds an invariant of the signature's own rank, so it has no rank in the
+bound and no native code. It has a code, found from its definition, which the library declares
+in one line (`HasCode`, §8); a leaf of `code(…)` that is a handle is that code, under the
+handle's name, and `iinv` and the specifications of the libraries give the handle back under its
+name. In `Examples/NestedLocks.lean`, an outer lock protects a cell that holds an inner lock:
+
+```lean
+/-- The resource of the inner lock: the counter `d` holds a natural number. -/
+abbrev counterCode (d : Loc) : S.Code :=
+  code(∃ n : Int, d ↦ hl_val(#n) ∗ ⌜0 ≤ n⌝)
+
+/-- The resource of the outer lock: the cell `c` holds an inner lock of `Li` and its counter,
+with the inner lock's handle. -/
+abbrev cellCode (Li : Lock S) (c : Loc) : S.Code :=
+  code(∃ (γ : Li.name) (lk : Val) (d : Loc), c ↦ hl_val((&lk, #d)) ∗
+    Li.isLock γ lk (counterCode d))
+```
+
+Taking the outer lock gives `Li.isLock γ lk (counterCode d)`, persistent, which the client keeps
+after it gives the outer lock back, as in Iris. In `Examples/LockedCallback.lean` the resource of
+a lock holds the handle of an inner lock and the claim of a callback whose proof takes both
+locks, so opens the invariant that stores it (`tick_known`, by `Sig.known_cofix_pure_step`):
+
+```lean
+/-- The resource of the outer lock: the cell `c` holds a callback with its claim, and the inner
+lock `lki` protects the counter `d`. -/
+abbrev cellCode (Li : Lock S) (lki : Val) (c d : Loc) : S.Code :=
+  code(∃ f : Val, c ↦ f ∗ □ known(runs f) ∗ ∃ γ : Li.name, Li.isLock γ lki (counterCode d))
+```
+
+What a code does not store: the handle of an invariant as a native code, since a handle fits
+only above the rank of its invariant (`Limits/Model/FloorHandle.lean`); a weakest precondition
+as a native code, since a masked update at the full mask fits at no rank (`not_fits_fupd_top`,
+`Model/Inv/Limits.lean`); and a predicate that mentions its own invariant, Iris's guarded
+fixpoint, which is a node of the user's syntax (§9).
 
 ## 6. Specifications
 
@@ -485,13 +538,15 @@ A library file reads in this order (`HeapLang/Lib/SpinLock.lean` is one):
 1. the module docstring: Iris-Lean's counterpart, what differs, the main statements;
 2. the programs, as values, `def acquire : Val := hl_val(…)`, and the namespace, an `abbrev`;
 3. the predicates, at `variable {S : Sig}` with what the library asks (§3): the bodies of
-   invariants as `abbrev … : S.Code := code(…)`, the handles as `def`, their ranks;
+   invariants as `abbrev … : S.Code := code(…)`, the handles as `def`, their ranks, and the code
+   of each handle, `instance isLock_hasCode … := by unfold isLock; infer_instance`, so that a
+   client stores the handle in an invariant (§5);
 4. the specifications, as triples at `{G : S.Know}`, at a resource `R : S.Code` with
    `[R.Means P]`;
 5. the instance of the interface, if there is one (`SpinLock.instLock`).
 
-An interface is one class at a signature, with the programs, the handles, their laws and the
-specifications as fields: `Lock` (`HeapLang/Lib/Lock.lean`), `RwLock`
+An interface is one class at a signature, with the programs, the handles, their laws, their
+codes and the specifications as fields: `Lock` (`HeapLang/Lib/Lock.lean`), `RwLock`
 (`HeapLang/Lib/RwLock.lean`), `TaskQueue` (`HeapLang/Lib/TaskQueue.lean`). A client takes
 `[L : Lock S]`, and is closed at an instance.
 

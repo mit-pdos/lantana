@@ -14,7 +14,9 @@ The result of the thread is stored in the invariant of the cell until it is join
 postcondition is a family of codes, `Ψ : Val → S.Code`, that the invariant stores, as a lock
 stores the code `R`. The body of the invariant, `spawnInv γ l Ψ`, is the code of "the cell `l`
 holds no result, or a result `w` with `Ψ w` or the token `γ` of the joiner", and the handle
-`joinHandle N l Ψ` is the token with the invariant, in the namespace `N`.
+`joinHandle N l Ψ` is the token with the invariant, in the namespace `N`; it has a code found from
+its definition (`joinHandle_hasCode`), so that a code stores it, and a thread is joined by the
+owner of a resource in which it is sent.
 
 The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
 meaning `P` of `Ψ`: the precondition of `spawn_spec` is the thread's weakest precondition at
@@ -66,6 +68,11 @@ abbrev spawnInv (γ : GName) (l : Loc) (Ψ : Val → S.Code) : S.Code :=
 /-- The handle to join the thread of the cell `l`, whose result has the postcondition `Ψ`. -/
 def joinHandle (l : Loc) (Ψ : Val → S.Code) : S.iProp :=
   iprop(∃ γ : GName, token γ ∗ inv N (spawnInv γ l Ψ))
+
+/-- The handle has a code, found from its definition: a code stores it under its name. -/
+instance joinHandle_hasCode (l : Loc) (Ψ : Val → S.Code) :
+    HasCode S.level (joinHandle N l Ψ) := by
+  unfold joinHandle; infer_instance
 
 end Predicates
 

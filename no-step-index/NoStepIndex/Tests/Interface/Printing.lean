@@ -288,11 +288,13 @@ error: a triple in a proposition names its knowledge: `[{ P }] e @ G ; E [{ v, R
 /--
 error: the proposition
   iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }})
-has no rank (no instance of `HasRank`), so it is not a code
+has no rank (no instance of `HasRank`) and no code (no instance of `HasCode`), so it is not a
+code: a leaf of a code is a code, a proposition with a rank in the bound of the codes, or a
+proposition with a code, as a library's handle
 ---
 info: ↑iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.Code
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #check (code({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.Code)
 -- The plain weakest precondition, against no call.
 /--
