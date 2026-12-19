@@ -88,17 +88,10 @@ theorem spawn_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v
   · -- The thread: run `f`, and store its result.
     wp_apply Sig.wp_wand $$ Hf with %v Hv
     wp_pures
-    iinv Hinv with ⟨%lv, Hl, -⟩ Hclose
+    iinv Hinv with ⟨%lv, Hl, -⟩
     wp_store
-    imod Hclose $$ [Hl Hv] with -
-    · iexists _
-      iframe Hl
-      iright
-      iexists v
-      iframe Hv
-      ipureintro; rfl
-    imodintro
-    itrivial
+    iintro !> {$Hl}
+    iright; iexists v; iframe Hv; itrivial
   · -- The main thread: return the cell, with the handle.
     wp_pures
     iapply HΦ
@@ -117,24 +110,16 @@ theorem join_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v,
   wp_cofix as IH
   wp_rec
   wp_bind (!_)
-  iinv Hinv with ⟨%lv, Hl, Hcond⟩ Hclose
+  iinv Hinv with ⟨%lv, Hl, Hcond⟩
   wp_load
+  iintro !> {$Hl}
   icases Hcond with (%Heq | ⟨%w, %Heq, (HΨ | Hγ')⟩) <;> subst Heq
-  · imod Hclose $$ [Hl] with -
-    · iexists _
-      iframe Hl
-      ileft; itrivial
-    imodintro
+  · isplitr
+    · ileft; itrivial
     wp_pures
     iapply IH $$ Hγ HΦ
-  · imod Hclose $$ [Hl Hγ] with -
-    · iexists _
-      iframe Hl
-      iright
-      iexists w
-      iframe Hγ
-      ipureintro; rfl
-    imodintro
+  · isplitl [Hγ]
+    · iright; iframe Hγ; itrivial
     wp_pures
     iapply HΦ $$ HΨ
   · icombine Hγ Hγ' gives %⟨⟩

@@ -81,12 +81,9 @@ theorem landinsKnot_spec (F : Val)
     wp_start
     iintro %Φ ⟨#Hinv, HP⟩ HΦ
     wp_bind (!_)
-    iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
+    iinv Hinv with ⟨%f, Hl, #Hf⟩
     wp_load
-    imod Hclose $$ [Hl]
-    · iexists f
-      iframe Hl Hf
-    imodintro
+    iintro !> {$Hl $Hf}
     wp_apply hF $$ [$Hf $HP] HΦ
   wp_start
   iintro %Φ HP HΦ
@@ -124,12 +121,9 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
     wp_start
     iintro %Φ ⟨⟨#Hinv, #HF⟩, HP⟩ HΦ
     wp_bind (!_)
-    iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
+    iinv Hinv with ⟨%f, Hl, #Hf⟩
     wp_load
-    imod Hclose $$ [Hl]
-    · iexists f
-      iframe Hl Hf
-    imodintro
+    iintro !> {$Hl $Hf}
     ihave HFf := HF $$ %f %v
     wp_apply Sig.known_wp_triple $$ HFf [$Hf $HP] HΦ
   wp_start
@@ -179,12 +173,9 @@ theorem landinsKnot_total_spec (F : Val)
     iintro %Φ ⟨#Hinv, HP⟩ HΦ
     wp_rec
     wp_bind (!_)
-    iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
+    iinv Hinv with ⟨%f, Hl, #Hf⟩
     wp_load
-    imod Hclose $$ [Hl]
-    · iexists f
-      iframe Hl Hf
-    imodintro
+    iintro !> {$Hl $Hf}
     wp_apply hF $$ [HP] HΦ
     iframe HP
     iintro !> %v' !> %Ψ ⟨%hlt, HP'⟩ HΨ

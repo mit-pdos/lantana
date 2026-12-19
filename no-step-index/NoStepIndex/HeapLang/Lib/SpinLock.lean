@@ -114,19 +114,15 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
   unfold isLock
   icases Hlock with ⟨%l, %rfl, #Hinv⟩
   wp_bind (cmpXchg(_, _, _))
-  iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩) Hclose
+  iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩)
   · wp_cmpxchg_fail
-    imod Hclose $$ [Hl]
-    · ileft; iexact Hl
-    imodintro
+    iintro !> {$Hl}
     wp_pures
     iapply HΦ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial
   · wp_cmpxchg_suc
-    imod Hclose $$ [Hl]
-    · ileft; iexact Hl
-    imodintro
+    iintro !> {$Hl}
     wp_pures
     iapply HΦ
     simp only [↓reduceIte]
@@ -156,12 +152,12 @@ theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   wp_rec
   unfold isLock
   icases Hlock with ⟨%l, %rfl, #Hinv⟩
-  iinv Hinv with (Hl | ⟨Hl, -⟩) Hclose
+  iinv Hinv with (Hl | ⟨Hl, -⟩)
   all_goals
     wp_store
-    imod Hclose $$ [Hl Hγ HR]
-    · iright; iframe
     imodintro
+    isplitl [Hl Hγ HR]
+    · iright; iframe
     iapply HΦ
     itrivial
 

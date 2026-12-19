@@ -51,14 +51,13 @@ theorem nondetBool_spec :
   wp_pures
   imod Sig.inv_alloc nondetBoolN code(∃ b : Bool, l ↦ hl_val(#b)) $$ [$Hl] with #Hinv
   wp_fork
-  · iinv Hinv with ⟨%b, Hl⟩ Hclose
+  · iinv Hinv with ⟨%b, Hl⟩
     wp_store
-    imod Hclose $$ [$Hl]
-    itrivial
+    iframe
   · wp_pures
-    iinv Hinv with ⟨%b, Hl⟩ Hclose
+    iinv Hinv with ⟨%b, Hl⟩
     wp_load
-    imod Hclose $$ [$Hl]
+    iintro !> {$Hl}
     iapply HΦ $$ [//]
 
 end HeapLang.NondetBool
