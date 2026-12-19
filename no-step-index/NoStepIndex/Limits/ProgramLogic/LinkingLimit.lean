@@ -37,7 +37,7 @@ postcondition "the result is `#()`, or `false` is known"; `false` is the value `
 postcondition. -/
 abbrev family : Claims (HeapBase Unit) (Over NativeOnly RegF) NativeOnly Exp Val Bool where
   dec _ := dec nativeOnlyInterp
-  mask _ := NSet.univ
+  mask _ := ⊤
   expr c := if c then call else hl(#())
   pre _ _ := iprop(True)
   post G c v := if c then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
@@ -47,7 +47,7 @@ abbrev known : Bool → WProp := family.known ⊤ ∅
 
 theorem known_call : ⊢ known true := by
   refine Claims.known_of_plain (A := family) (c := true) fun G _ => entails_wand ?_
-  change iprop(True) ⊢ pwp ⊤ _ ∅ ⊥ NSet.univ call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
+  change iprop(True) ⊢ pwp ⊤ _ ∅ ⊥ ⊤ call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
   refine Entails.trans ?_
     (gwp_pure_step purePrimStep_beta)
   refine Entails.trans ?_ (gwp_value (v := hl_val(#())))
@@ -76,9 +76,9 @@ theorem not_licence_le : ¬∀ G, family.Generated ⊤ ∅ G →
     family.licence known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
   intro h
   have top : family.Generated ⊤ ∅ fun _ => iprop(True) := Lattice.generated_true
-  have hle := h _ top (fun _ => iprop(True)) NSet.univ call (family.post known true)
+  have hle := h _ top (fun _ => iprop(True)) ⊤ call (family.post known true)
   rw [Claims.licence_spec] at hle
-  have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) NSet.univ call
+  have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) ⊤ call
       (family.post known true) := by
     rw [Claims.licence_spec]
     iexists true

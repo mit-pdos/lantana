@@ -37,13 +37,13 @@ variable {Expr Val : Type} {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type
 
 variable {L : Level S A B GF r} [FragmentIn (calls Expr Val) A]
   (T : Theory L) [Calls T J] {G : L.Know} {a : L.Local (calls Expr Val)} {x : L.Fm}
-  (hx : L.eval G x = iprop(□ G a)) (hE : callMask a = NSet.univ)
+  (hx : L.eval G x = iprop(□ G a)) (hE : callMask a = ⊤)
   (use : G a ⊢ T.plainAt G a)
 include hx hE use
 
 /-- The handle of an invariant whose formula reads as `□ G a` gives the plain weakest precondition
 of `a`. -/
-theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
+theorem plain_of_inv : invAt ⊤ r x ⊢ T.plainAt G a := by
   dsimp only [Theory.plainAt, Theory.wpAt] at use ⊢
   rw [hE] at use ⊢
   iintro #Hi Hpre
@@ -57,13 +57,13 @@ theorem plain_of_inv : invAt NSet.univ r x ⊢ T.plainAt G a := by
 
 /-- If that handle gives `G a`, the plain weakest precondition of `a` holds from nothing: the
 invariant is allocated with its own handle. -/
-theorem free_of_inv (back : invAt NSet.univ r x ⊢ G a) : ⊢ T.plainAt G a := by
+theorem free_of_inv (back : invAt ⊤ r x ⊢ G a) : ⊢ T.plainAt G a := by
   have h := plain_of_inv T hx hE use
   dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
   rw [hE] at h ⊢
   iintro Hpre
   iapply fupd_gwp
-  imod L.inv_alloc_self x G NSet.univ $$ [] with Hi
+  imod L.inv_alloc_self x G ⊤ $$ [] with Hi
   · iintro #Hi
     rw [hx]
     imodintro
@@ -92,7 +92,7 @@ abbrev boxCode (a : CallClaim) : Code level :=
   (Code.call a).box
 
 /-- The handle of the invariant of `□ G a`. -/
-abbrev boxInv (a : CallClaim) : WProp := (boxCode a).handle NSet.univ
+abbrev boxInv (a : CallClaim) : WProp := (boxCode a).handle ⊤
 
 /-- The criterion for the tasks: the plain weakest precondition of a task gives its known
 claim exactly when the known claim holds from nothing. -/
@@ -104,7 +104,7 @@ theorem task_entails_iff (g a : Val) :
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
-      level.fupdAt World.known NSet.univ NSet.univ (World.known a) := by
+      level.fupdAt World.known ⊤ ⊤ (World.known a) := by
   iintro #Hi
   imod (boxCode a).handle_acc World.known (NSet.subset_univ _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ HK with -
@@ -156,7 +156,7 @@ theorem plain_of_boxInv : boxInv (readTask l) ⊢ plain (readTask l) := by
 theorem not_known_of_boxInv : ¬(boxInv (readTask l) ⊢ World.known (readTask l)) :=
   fun h => not_plain_of_emp l _
     (free_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _)
-      ((boxCode (readTask l)).handle_eq NSet.univ ▸ h))
+      ((boxCode (readTask l)).handle_eq ⊤ ▸ h))
 
 /-- The plain weakest precondition of the task does not give its known claim. -/
 theorem not_known_of_plain : ¬(plain (readTask l) ⊢ World.known (readTask l)) :=
@@ -176,7 +176,7 @@ abbrev cellCode : Code level := pt l hl_val(#0)
 /-- The invariant of the cell gives the known task: the call takes its β-step, then the load
 opens the invariant. -/
 theorem readTask_known :
-    (cellCode l).handle NSet.univ ⊢ World.known (readTask l) := by
+    (cellCode l).handle ⊤ ⊢ World.known (readTask l) := by
   refine theory.known_of_wp (p := fun _ => Code.pure True) fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step l))
   iintro #Hi
@@ -190,10 +190,10 @@ theorem readTask_known :
 
 /-- The handle is allocated at what is known from the cell. -/
 theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
-    level.fupdAt World.known NSet.univ NSet.univ (boxInv (readTask l)) := by
+    level.fupdAt World.known ⊤ ⊤ (boxInv (readTask l)) := by
   iintro Hx
-  imod (cellCode l).handle_alloc World.known NSet.univ $$ Hx with #Hi
-  iapply (boxCode (readTask l)).handle_alloc World.known NSet.univ
+  imod (cellCode l).handle_alloc World.known ⊤ $$ Hx with #Hi
+  iapply (boxCode (readTask l)).handle_alloc World.known ⊤
   imodintro
   iapply readTask_known $$ Hi
 
@@ -201,7 +201,7 @@ theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
 after an update, the handle. -/
 theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
-      level.fupdAt World.known NSet.univ NSet.univ (boxInv (readTask l))) := by
+      level.fupdAt World.known ⊤ ⊤ (boxInv (readTask l))) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (GF := GF) (B' := Unit)
     (get?_cellState l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (boxInv_alloc l))⟩

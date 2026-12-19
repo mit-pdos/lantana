@@ -33,7 +33,7 @@ open HeapLangNotation
 open Ordinals
 
 /-- The claim of `#()` at the full mask, with the postcondition `False`. -/
-abbrev falseClaim : CallClaim := World.callClaim NSet.univ hl(#()) fun _ => Code.pure False
+abbrev falseClaim : CallClaim := World.callClaim ⊤ hl(#()) fun _ => Code.pure False
 
 /-- The code of the persistent claim `falseClaim`: the ask of the call claim under `□`. -/
 abbrev boxCode : Code level :=
@@ -42,7 +42,7 @@ abbrev boxCode : Code level :=
 /-- No closed weakest precondition of `#()` has the postcondition `False`, under the bound of the
 level at any decoder (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
-    (h : ⊢ pwp level.bound d ∅ ⊥ NSet.univ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
+    (h : ⊢ pwp level.bound d ∅ ⊥ ⊤ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
   (pwp_adequacy_heap (σ := default) (φ := fun _ => False) h).result .refl
 
 theorem dec_boxCode (G : Know) :
@@ -61,7 +61,7 @@ theorem not_decAgree_top (β : Bound Ordinal.{0}) [RankIn 0 β] :
   rw [level.interp_self, level.interp_self,
     (Code.call falseClaim).read World.known, (Code.call falseClaim).read top] at hd
   exact not_pwp_false (d := level.dec World.known)
-    (true_intro.trans <| hd.2.trans (theory.known_wp NSet.univ hl(#()) fun _ => Code.pure False))
+    (true_intro.trans <| hd.2.trans (theory.known_wp ⊤ hl(#()) fun _ => Code.pure False))
 
 /-- The world at the top knowledge does not extend the world at what is known: the invariant of
 `boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what
@@ -69,19 +69,19 @@ is known. -/
 theorem not_fupdLe_top :
     ¬FUpdLe level.bound (level.dec World.known) level.bound (level.dec top) := by
   intro ext
-  have acc : boxCode.handle NSet.univ ⊢
-      level.fupdAt top NSet.univ (NSet.univ \ NSet.univ)
+  have acc : boxCode.handle ⊤ ⊢
+      level.fupdAt top ⊤ (⊤ \ ⊤)
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
-          level.fupdAt top (NSet.univ \ NSet.univ) NSet.univ emp)) :=
+          level.fupdAt top (⊤ \ ⊤) ⊤ emp)) :=
     boxCode.handle_eq _ ▸ dec_boxCode World.known ▸ ext.invAt_acc boxCode.form subset_refl
-  have use : World.known falseClaim ⊢ level.gwpAt top ∅ ⊥ ⊥ NSet.univ hl(#())
+  have use : World.known falseClaim ⊢ level.gwpAt top ∅ ⊥ ⊥ ⊤ hl(#())
       (fun _ => iprop(⌜False⌝)) :=
-    (theory.known_wp NSet.univ hl(#()) fun _ => Code.pure False).trans
+    (theory.known_wp ⊤ hl(#()) fun _ => Code.pure False).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) subset_refl)
   apply not_pwp_false (d := level.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)
   iintro _
-  imod boxCode.handle_alloc top NSet.univ $$ [] with #HI
+  imod boxCode.handle_alloc top ⊤ $$ [] with #HI
   · imodintro
     itrivial
   imod acc $$ HI with ⟨#HK, Hclose⟩

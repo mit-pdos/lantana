@@ -9,11 +9,11 @@ installed, then at the world of `Tests/Model/Formula/UpdateWorld.lean`; no progr
 
 A stored update is eliminated at what is known, not at every generated knowledge: the knowledge
 where every claim is `True` is generated, and there the stored update of `False` at the full mask
-`NSet.univ` would be a masked update to `False` from nothing, which `fupd_soundness` refutes
+`⊤` would be a masked update to `False` from nothing, which `fupd_soundness` refutes
 (`not_storedUpdate_elim_generated`), under the bound of every level.
 
 The masks of a stored update are read in order, and a test fails if one is swapped or dropped:
-for `E' ⊆ E`, a stored update that joins the tokens of `E ∖ E'` to the mask (`up E' E`) and one
+for `E' ⊆ E`, a stored update that joins the tokens of `E \ E'` to the mask (`up E' E`) and one
 that splits them off (`down E' E`) are known, from the tokens and from `emp`, and at what is known
 they run in turn, from `E` to `E'` and back to `E` (`known_down_run`). -/
 
@@ -39,8 +39,8 @@ claim is `True`, the stored update of `False` from the full mask to itself would
 update to `False` from `True`, which `fupd_soundness` refutes. This holds in every theory, whatever
 its validity of the stored updates. -/
 theorem not_storedUpdate_elim_generated (T : Theory L) [FragmentIn updates A] :
-    ¬ ∀ G, T.Generated G → (Code.storedUpdate NSet.univ NSet.univ (falseCode (L := L))).pred G ⊢
-      L.fupdAt G NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
+    ¬ ∀ G, T.Generated G → (Code.storedUpdate ⊤ ⊤ (falseCode (L := L))).pred G ⊢
+      L.fupdAt G ⊤ ⊤ ((falseCode (L := L)).pred G) :=
   fun h => fupd_soundness unit_valid (true_intro.trans (h _ T.generated_true))
 
 /-! ## Unequal masks -/
@@ -56,14 +56,14 @@ def down (E' E : NSet Name) : Code L := Code.storedUpdate E E' (up E' E)
 
 variable (T : Theory L) [Updates T] {E E' : NSet Name}
 
-/-- The enabled tokens of `E ∖ E'` give the known stored update from `E'` to `E`: at every generated
+/-- The enabled tokens of `E \ E'` give the known stored update from `E'` to `E`: at every generated
 knowledge they join the mask. -/
 theorem ownE_known_up (hE : E' ⊆ E) :
     ownE (E \ E') ⊢ (up (L := L) E' E).pred T.known :=
   T.storedUpdate_intro fun _ _ => (ownE_diff_fupd hE).trans (fupd_mono true_intro)
 
 /-- The stored update from `E` to `E'` that gives the known `up E' E` is known: at every generated
-knowledge it splits the tokens of `E ∖ E'` off the mask, and they give the known `up E' E`, which
+knowledge it splits the tokens of `E \ E'` off the mask, and they give the known `up E' E`, which
 carries into the generated knowledge. -/
 theorem known_down (hE : E' ⊆ E) :
     ⊢ (down (L := L) E' E).pred T.known :=
@@ -87,20 +87,20 @@ variable {L : Level nodes asks Tests.Model.Ghost.OneShot GF (0 : Ordinal.{0})}
 
 example :
     ¬ ∀ G, (theory L).Generated G →
-      (Code.storedUpdate NSet.univ NSet.univ (falseCode (L := L))).pred G ⊢
-        L.fupdAt G NSet.univ NSet.univ ((falseCode (L := L)).pred G) :=
+      (Code.storedUpdate ⊤ ⊤ (falseCode (L := L))).pred G ⊢
+        L.fupdAt G ⊤ ⊤ ((falseCode (L := L)).pred G) :=
   not_storedUpdate_elim_generated (theory L)
 
 /-- The full mask without the names of `N`. -/
-abbrev outside (N : NSet Name) : NSet Name := NSet.univ \ N
+abbrev outside (N : NSet Name) : NSet Name := ⊤ \ N
 
 example (N : NSet Name) :
-    ownE (NSet.univ \ outside N) ⊢
-      (up (L := L) (outside N) NSet.univ).pred (theory L).known :=
+    ownE (⊤ \ outside N) ⊢
+      (up (L := L) (outside N) ⊤).pred (theory L).known :=
   ownE_known_up (theory L) diff_subset_left
 
 example (N : NSet Name) :
-    ⊢ L.fupdAt (theory L).known NSet.univ NSet.univ iprop(True) :=
+    ⊢ L.fupdAt (theory L).known ⊤ ⊤ iprop(True) :=
   known_down_run (E' := outside N) (theory L) diff_subset_left
 
 end Alone
