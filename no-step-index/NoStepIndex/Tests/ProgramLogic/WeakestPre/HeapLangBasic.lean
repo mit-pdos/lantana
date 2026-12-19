@@ -5,16 +5,17 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # HeapLang programs in the later-free program logic
 
-Worked proofs in the proof mode, at the tower over any base with a heap, under every bound and at
-every decoder (`docs/two-foundations.md` §2). A sequential program under `pwp` and `twp`; a loop
-that runs for ever, which satisfies every postcondition under the partial `pwp` by coinduction and
-has no total `twp` at all; a countdown by induction; a cell shared with a forked thread, which
-runs at the full mask, through an invariant; an invariant whose label depends on the name it is
-allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is open;
-and a load of a location of the initial state, safe from the points-to assertion that adequacy
-gives (`load_safe`). The invariants are at labels of a rank `r` that the interpretation `D` reads
-as their bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance
-search) and that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
+A test of the laws of HeapLang (`HeapLang/Laws.lean`) and of its adequacy at the weakest
+preconditions of the tower, partial and total, over any base with a heap, under every bound and at
+every decoder (`docs/two-foundations.md` §2), in the proof mode. A sequential program under `pwp`
+and `twp`; a loop that runs for ever, which satisfies every postcondition under the partial `pwp` by
+coinduction and has no total `twp` at all; a countdown by induction; a cell shared with a forked
+thread, which runs at the full mask, through an invariant; an invariant whose label depends on the
+name it is allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is
+open; and a load of a location of the initial state, safe from the points-to assertion that adequacy
+gives (`load_safe`). The invariants are at labels of a rank `r` that the interpretation `D` reads as
+their bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance search)
+and that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
 
 @[expose] public section
 

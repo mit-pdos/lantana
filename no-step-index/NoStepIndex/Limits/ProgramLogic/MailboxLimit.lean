@@ -5,9 +5,10 @@ public import NoStepIndex.Tests.ProgramLogic.Modules.Registration
 
 /-! # The mailbox admits no registration
 
-A separating example (`docs/two-foundations.md` §5): the mailbox gives every contract of a queue
-and every published job, under every bound that contains the rank of its invariants, and links the
-application, but its tasks are a closed grammar of jobs, so it rejects the callback
+A separating example (`docs/two-foundations.md` §5): the mailbox
+(`Tests/ProgramLogic/Modules/Mailbox.lean`) gives every contract of a queue and every published job,
+under every bound that contains the rank of its invariants, but its tasks are a closed grammar of
+jobs, so it rejects the callback
 `skip = λ _, #()`, safe under every bound (`skip_wp`), by adequacy under the top
 (`skip_unprovable`). Hence neither the registration rule nor a general conversion from a weakest
 precondition to a task follows from the contracts of the jobs (`no_registration`,

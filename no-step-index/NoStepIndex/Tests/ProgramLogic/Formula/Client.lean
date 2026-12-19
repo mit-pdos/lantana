@@ -8,18 +8,20 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at abstract signatures
 
-The callback `exchange` of `Examples/ProgramLogic/Knowledge/Callback.lean`, on the codes of the
-formula language (`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a
-HeapLang world at the ordinals whose node signature has the connectives installed, and at every
-theory of it with the calls installed (`Calls`) against the empty ambient call specification, for
-any type codes, any base with a heap and any ghost state with invariants whose labels are
-formulas. The proof never unfolds the table of the level or the theory: codes read as their
-meanings, and the handle of the cell is a proposition next to the formulas, so the fragment of the
-handles need not be installed. The claims are at the full mask `NSet.univ`, and the cell is opened
-there by `NSet.subset_univ`; the theory's weakest precondition at the full mask is the one that
-adequacy takes. `exchange l` is a known task from the handle of its cell, by coinduction for one
-claim (`exchange_known`), and the program `demo` is safe from every state at every such theory
-(`exchange_safe`), so at the two worlds of `Tests/ProgramLogic/Formula/Link.lean`.
+A test of a proof at abstract signatures: a library states the fragments it needs by their
+installation classes and reasons by their rules alone. The callback `exchange` of
+`Examples/ProgramLogic/Knowledge/Callback.lean`, on the codes of the formula language
+(`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a HeapLang world at
+the ordinals whose node signature has the connectives installed, and at every theory of it with the
+calls installed (`Calls`) against the empty ambient call specification, for any type codes, any base
+with a heap and any ghost state with invariants whose labels are formulas. The proof never unfolds
+the table of the level or the theory: codes read as their meanings, and the handle of the cell is a
+proposition next to the formulas, so the fragment of the handles need not be installed. The claims
+are at the full mask `NSet.univ`, and the cell is opened there by `NSet.subset_univ`; the theory's
+weakest precondition at the full mask is the one that adequacy takes. `exchange l` is a known task
+from the handle of its cell, by coinduction for one claim (`exchange_known`), and the program `demo`
+is safe from every state at every such theory (`exchange_safe`), so at the two worlds of
+`Tests/ProgramLogic/Formula/Link.lean`.
 
 Main statements: `exchange_known`, `exchange_safe`. -/
 

@@ -4,14 +4,15 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 /-! # A lower library that runs the program of the library above it
 
-The claims of `Examples/ProgramLogic/Knowledge/Ambient.lean` about `twice f`, verified against an
-ambient specification whose calls run the program `f` of a library above, from a token
-(`lower_known`), and taken into the family of claims of that library, whose known claims about
-`f` implement those calls (`upper_twice`, `Claims.known_le_known`; `docs/two-foundations.md` §3).
-Both families are known under the same bound and at the same decoder, so the link compares no
-masked updates (`FUpdLe.refl`). A client that needs less takes a consequence (`upper_above`,
-`Claims.known_consequence`). For `f = incr` the result is closed against the empty specification
-(`twice_closed`), and adequacy applies under the top (`twice_safe`). -/
+A test of the link between two families of claims of the tower (`Claims.known_le_known`,
+`Claims.known_consequence`). The claims of `Examples/ProgramLogic/Knowledge/Ambient.lean` about
+`twice f`, verified against an ambient specification whose calls run the program `f` of a library
+above, from a token (`lower_known`), and taken into the family of claims of that library, whose
+known claims about `f` implement those calls (`upper_twice`, `Claims.known_le_known`;
+`docs/two-foundations.md` §3). Both families are known under the same bound and at the same decoder,
+so the link compares no masked updates (`FUpdLe.refl`). A client that needs less takes a consequence
+(`upper_above`, `Claims.known_consequence`). For `f = incr` the result is closed against the empty
+specification (`twice_closed`), and adequacy applies under the top (`twice_safe`). -/
 
 @[expose] public noncomputable section
 

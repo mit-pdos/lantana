@@ -4,7 +4,9 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # The public contracts of a queue and of its jobs
 
-What a client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`
+The contracts over an abstract weakest precondition that the mailbox implements (`Mailbox.lean`)
+and from which no registration rule follows (`Limits/ProgramLogic/MailboxLimit.lean`). What a
+client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`
 §5, "What a user gets"). Every contract is an ordinary specification over an abstract weakest
 precondition `W`, an abstract queue handle `H` and an abstract task predicate `T`, all chosen by
 the implementation: `□ H q` says that `q` is a queue, and `T f a` admits one run of `f a`. A
@@ -14,12 +16,11 @@ implementation gives. The body of a callback is proved at `plain β d J`, the we
 of the tower under the bound `β`, at the decoder `d` and against the call specification `J`, at
 the full mask, for every bound, decoder and call specification.
 
-The files of `Examples/ProgramLogic/Modules/` are read from this one, by role: the registration rule
-(`Registration.lean`), the facade (`Facade.lean`), the client (`Application.lean`) and the providers
-(`Providers.lean`); then the mailbox, a backend whose tasks are a closed grammar of jobs
-(`Mailbox.lean`, `MailboxLink.lean`, `MailboxLimit.lean`); then the queue by knowledge
-(`Queue.lean`, on the library `Examples/ProgramLogic/QueueLibrary/`), `QueueLink.lean` and
-`RegistrationPair.lean`. -/
+The files of `Tests/ProgramLogic/Modules/` are read from this one: the registration rule
+(`Registration.lean`), then the mailbox, a backend whose tasks are a closed grammar of jobs
+(`Mailbox.lean`), which gives no registration rule (`Limits/ProgramLogic/MailboxLimit.lean`). A
+task queue at the interface is `HeapLang/Lib/TaskQueue.lean`, with its clients in
+`Examples/TaskQueue/`. -/
 
 @[expose] public noncomputable section
 

@@ -6,14 +6,16 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Two parts that call each other
 
-`even` and `odd` on the integers, in two parts, each calling the other through the function it is
-given; on a negative integer neither returns, so the specifications are partial. Each part
-exports a specification against every call specification that contains the calls of the other,
-from any tokens (`even_spec`, `odd_spec`). They are linked twice (`docs/two-foundations.md` §3): as
-operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as claims of one family,
-where each part gives the validity of its own claims and coinduction knows them all
-(`Claims.known_cofix_map`, `parity_known`, `nine_safe`). Each statement holds under every bound and
-at every decoder; adequacy takes the closed programs under the top. -/
+A test of the closing of two call specifications that call each other (`CallSpec.pwp_close_union`)
+and of coinduction for a family of claims of the tower (`Claims.known_cofix_map`). `even` and `odd`
+on the integers, in two parts, each calling the other through the function it is given; on a
+negative integer neither returns, so the specifications are partial. Each part exports a
+specification against every call specification that contains the calls of the other, from any tokens
+(`even_spec`, `odd_spec`). They are linked twice (`docs/two-foundations.md` §3): as operations,
+closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as claims of one family, where each
+part gives the validity of its own claims and coinduction knows them all (`Claims.known_cofix_map`,
+`parity_known`, `nine_safe`). Each statement holds under every bound and at every decoder; adequacy
+takes the closed programs under the top. -/
 
 @[expose] public noncomputable section
 

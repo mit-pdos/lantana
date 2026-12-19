@@ -4,7 +4,8 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # A back edge right after a return
 
-Coinduction of the weakest precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`), generic over
+A test of `gwp_bind_guarded`, the bind whose continuation may use the hypothesis of the
+coinduction of the weakest precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`), generic over
 the language, under every bound, at every decoder and against every call specification. A loop
 `ctx e₀` reaches its head again when `e₀`, which is not a value, returns with no step of the
 context between (`hspec`), as on a machine whose return lands on the head of the loop. The head is

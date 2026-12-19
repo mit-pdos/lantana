@@ -6,8 +6,10 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # The mailbox: a second backend
 
-A second implementation of the contracts of the queue, written apart from the queue by knowledge,
-with an invariant per queue and no knowledge (`docs/two-foundations.md` §5): one heap cell per
+A test of the weakest precondition of the tower at a family of labels of its own, whose
+interpretation is stratified (`slotInterp_stratified`), with a loop by coinduction
+(`gwp_cofix_map`): an implementation of the contracts of the queue (`Contracts.lean`), with an
+invariant per queue and no knowledge (`docs/two-foundations.md` §5): one heap cell per
 queue, the mailbox, in which `put` writes a task and from which `run` takes the waiting task, if
 any, and calls it. A task is the ownership of a job of a closed grammar (`Job`), so the three
 providers are tasks by definition and no other callback is
@@ -23,7 +25,7 @@ The invariant of a mailbox has the rank `0` and the namespace of every name (`sl
 operations hold under every bound `β` that contains the rank `0`, at the full mask, from which
 each operation opens the invariant of its mailbox: the side conditions of the rules of invariants
 are `RankIn 0 β`, found by instance search, and `NSet.univ ⊆ NSet.univ`. A closed run takes the
-top, which contains every rank (`Examples/ProgramLogic/Modules/MailboxLink.lean`). -/
+top, which contains every rank. -/
 
 @[expose] public noncomputable section
 
@@ -226,8 +228,7 @@ theorem send : Send (closedWp β) isQueue isTask put where
 abbrev ok : Val → WProp := fun _ => iprop(True)
 
 /-- A job runs at the coinduction hypothesis `g`, given that the queues run at `g`. The bodies of
-the callbacks are proved here, not taken from `Examples/ProgramLogic/Modules/Providers.lean`: the
-mailbox is verified apart from the providers. -/
+the callbacks are proved here: the mailbox is verified apart from the providers of its jobs. -/
 theorem invoke (g : Conf (HeapBase Unit) SlotGF Exp Val → WProp)
     (useRun : ∀ q,
       □ isQueue q ⊢ gwp β (dec slotInterp) ∅ g g NSet.univ hl(v(&run) v(&q)) ok)

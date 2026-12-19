@@ -7,15 +7,17 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A client linked with a library it does not see
 
-The library is a counter whose cell is kept in a private invariant of the least rank in the
-namespace of the library, the even names (`counterInv`, `libNames`); its two operations are
+A test of linking by call specifications (`CallSpec.pwp_link`, `ProgramLogic/WeakestPre/Link.lean`):
+a client proved against the specification of a library is linked with its implementation, which it
+does not see. The library is a counter whose cell is kept in a private invariant of the least rank
+in the namespace of the library, the even names (`counterInv`, `libNames`); its two operations are
 specified without the cell (`counterSpec`). The client is proved against the specification alone,
 under every bound, at every decoder and mask (`client_spec`). Two things are hidden from it: the
 handle of the invariant, and its namespace. The client runs at the mask of the other names
 (`clientNames`), and `CallSpec.pwp_link` links it with the counter allocated before it, under the
 same bound, at that mask enlarged by the library's namespace: the full mask (`main_closed`,
-`docs/two-foundations.md` §3). The program is proved under every bound that contains the least
-rank, and adequacy applies under the top (`main_safe`). -/
+`docs/two-foundations.md` §3). The program is proved under every bound that contains the least rank,
+and adequacy applies under the top (`main_safe`). -/
 
 @[expose] public noncomputable section
 

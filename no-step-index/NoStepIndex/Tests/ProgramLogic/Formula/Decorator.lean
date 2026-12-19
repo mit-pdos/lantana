@@ -6,7 +6,8 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A decorator: a contract with a negative input and a returned call, moved along a polarity
 
-Replacement (`docs/two-foundations.md` §5, "Positions and replacement") at the meaning of a code,
+A test of replacement (`docs/two-foundations.md` §5, "Positions and replacement") at the meaning
+of a code,
 at the world of `Tests/ProgramLogic/Formula/World.lean`. The contract of a decorator `m` is,
 persistently for every `f`, the claim of a task `f #()` against the claim that `m f` returns a
 function with a claim of its own, an ask in the postcondition. It moves along the polarity

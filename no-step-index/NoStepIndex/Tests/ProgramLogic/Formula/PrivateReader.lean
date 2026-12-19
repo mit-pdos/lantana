@@ -7,7 +7,8 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A library with a private invariant
 
-A third party's program, proved in a world of its own: the ordinals, the heap, the invariants of a
+The library of the test of an import into the level above (`ImportReader.lean`). A third party's
+program, proved in a world of its own: the ordinals, the heap, the invariants of a
 family of labels `U` that it does not choose, with a native label for every carrier predicate,
 and any interpretation of the labels that reads the native labels as their lift; it imports
 neither the formula language nor its clients. The cell `l` holds `#42` under a native invariant

@@ -4,18 +4,19 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial
 
-Claims with an argument and a functional postcondition, closed both ways on one program
-(`docs/consistent-knowledge.md` §2.2). `fact l` calls whatever the heap cell `l` holds; `main`
-stores it into the heap cell and calls it at `#5`. The heap cell, its labels and its handle are
-those of `Tests/ProgramLogic/Knowledge/StoredTask.lean`: the claims are at the full mask, and
-they are known under the bound `.rank (Rank.succ r)`, as they are stored in the invariant of rank
-`r`. Partial correctness by the guard, with no induction on `n` (`fact_isFact`, `main_safe`), also
-for the knot `λ n, (!#l) n` (`knot_isFact`). Total correctness by the order on the argument, which
-excludes the knot (`fact_isFactT`, `main_total`). The rules of the heap cell hold under every bound
-that contains the rank `r`; both closed programs are under the top, where the claim read from the
-heap cell runs (`gwp_mono_bound`, `twp_mono_bound`). The invariant is allocated after the store,
-from a body that uses its own handle (`cellInv_alloc_self`), so no initial function with claims is
-needed.
+A test of the claims at a rank of the tower, partial and total (`Claims.AtRank.fits_known`,
+`Claims.AtRank.fits_tknown`, `Claims.tknown_intro`): claims with an argument and a functional
+postcondition, closed both ways on one program (`docs/consistent-knowledge.md` §2.2). `fact l` calls
+whatever the heap cell `l` holds; `main` stores it into the heap cell and calls it at `#5`. The heap
+cell, its labels and its handle are those of `Tests/ProgramLogic/Knowledge/StoredTask.lean`: the
+claims are at the full mask, and they are known under the bound `.rank (Rank.succ r)`, as they are
+stored in the invariant of rank `r`. Partial correctness by the guard, with no induction on `n`
+(`fact_isFact`, `main_safe`), also for the knot `λ n, (!#l) n` (`knot_isFact`). Total correctness by
+the order on the argument, which excludes the knot (`fact_isFactT`, `main_total`). The rules of the
+heap cell hold under every bound that contains the rank `r`; both closed programs are under the top,
+where the claim read from the heap cell runs (`gwp_mono_bound`, `twp_mono_bound`). The invariant is
+allocated after the store, from a body that uses its own handle (`cellInv_alloc_self`), so no
+initial function with claims is needed.
 
 Main statements: `fact_isFact`, `knot_isFact`, `main_safe`, `main_total`. -/
 

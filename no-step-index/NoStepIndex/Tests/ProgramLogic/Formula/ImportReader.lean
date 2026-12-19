@@ -6,17 +6,18 @@ public import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # Importing a library with a private invariant into the level above
 
-The library of `Tests/ProgramLogic/Formula/PrivateReader.lean`, whose reader returns `#42` at
-every interpretation that reads the native labels, as every level does (`Level.interp_native`),
-used at the world of `Tests/ProgramLogic/Formula/World.lean` in two ways
+A test of the import of a plain weakest precondition into the level above
+(`Level.Above.import_plain`). The library of `Tests/ProgramLogic/Formula/PrivateReader.lean`, whose
+reader returns `#42` at every interpretation that reads the native labels, as every level does
+(`Level.interp_native`), used at the world of `Tests/ProgramLogic/Formula/World.lean` in two ways
 (`docs/two-foundations.md` §5, "The level above"): at every generated knowledge, as the plain
 weakest precondition there (`known_of_cellInv`); and once, at what is known, imported by the theory
 of the calls at the level of the rank `1` above (`level1`, `theory1`), where the invariant of a cell
 holds the reader next to its imported claim (`readerCellInv_alloc`, `readerCellInv_wp`). The claim
 keeps its mask, the full mask, at the level above (`Level.Above.import_plain`), and the private
-invariant is allocated above as below, under the bound of the level above
-(`cellInv_alloc_above`). The program `let x := ref #42; let y := ref (λ _, !x); (!y) #()` returns
-`#42` from every state (`main_safe`). Within one rank this import is impossible
+invariant is allocated above as below, under the bound of the level above (`cellInv_alloc_above`).
+The program `let x := ref #42; let y := ref (λ _, !x); (!y) #()` returns `#42` from every state
+(`main_safe`). Within one rank this import is impossible
 (`Limits/ProgramLogic/NoSameRankImport.lean`). -/
 
 @[expose] public noncomputable section

@@ -44,8 +44,7 @@ it, and instance search otherwise builds it from the product at each mention. Me
 time of instance search that Lean's profiler reports, the instance saves two thirds of it where
 a world over the base is declared (`Tests/ProgramLogic/Formula/World.lean`) and a third in
 this file, and 4 to 8 per cent in the proofs over such a world (`Modules/Mailbox.lean`,
-`Knowledge/StoredTask.lean`, `Basics/HiddenLibrary.lean`, `Formula/Factorial.lean` of
-`Examples/ProgramLogic/`). -/
+`Knowledge/StoredTask.lean`, `WeakestPre/HiddenLibrary.lean` of `Tests/ProgramLogic/`). -/
 instance (priority := high) HeapBase.instUCMRA {M : Type} [UCMRA M] : UCMRA (HeapBase M) :=
   inferInstance
 

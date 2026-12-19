@@ -7,7 +7,8 @@ public import NoStepIndex.Lib.Token
 
 /-! # A weakest precondition inside an invariant
 
-Ranks on programs (`docs/two-foundations.md` §2), in the proof mode, generic over the language,
+A test of the rank of a weakest precondition (`HasRank.pwp`), which an invariant stores natively:
+ranks on programs (`docs/two-foundations.md` §2), in the proof mode, generic over the language,
 with the invariants of the tower for any world that has them and native labels, at any
 interpretation that reads the native labels. A weakest precondition stored in a one-shot invariant
 is stated under the bound `.rank 3`: what is stored has to fit at a rank, and the rank of the

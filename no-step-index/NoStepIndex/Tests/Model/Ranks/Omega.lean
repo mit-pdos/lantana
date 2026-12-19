@@ -4,7 +4,7 @@ public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # The limit rank `ω`
 
-The facts at the limit rank `ω` of the ordinals (`Model/Inv/Ordinals.lean`) that the examples
+The facts at the limit rank `ω` of the ordinals (`Model/Inv/Ordinals.lean`) that the tests
 use. A finite rank is below `Rank.succ ω` (`ofNat_lt_succ_omega`), and an existential over a
 family whose members have the finite ranks `Rank.succ (ofNat n)`, unbounded, has the rank `ω`
 (`hasRank_exists`): no common rank is found by instance search, so an example that needs this rank

@@ -5,10 +5,11 @@ public import NoStepIndex.ProgramLogic.Formula.Replacement
 
 /-! # A list of cells: a finite separating conjunction of codes
 
-The code of a list of cells at the world of `Tests/ProgramLogic/Formula/World.lean`, and how it
-moves (`docs/two-foundations.md` §5, "Positions and replacement"). `cells ι ls` is the finite
-separating conjunction (`Code.bigSepL`) of the cells at the locations of the list, each holding
-a value `f` next to the persistent claim `ι f`. Every claim of the list is in a positive position
+A test of the polarity of a finite separating conjunction of codes (`Moves.bigSepL`). The code of a
+list of cells at the world of `Tests/ProgramLogic/Formula/World.lean`, and how it moves
+(`docs/two-foundations.md` §5, "Positions and replacement"). `cells ι ls` is the finite separating
+conjunction (`Code.bigSepL`) of the cells at the locations of the list, each holding a value `f`
+next to the persistent claim `ι f`. Every claim of the list is in a positive position
 (`moves_cells`), so the list is withdrawn from what is known with no bridge (`withdraw_cells`,
 `Theory.positive`) and is monotone from what is known to every generated knowledge
 (`cells_generated`, `Theory.Generated.positive`). -/

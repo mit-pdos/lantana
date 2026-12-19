@@ -5,15 +5,15 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A wrapper of a callback, with its claims in every position
 
-The rules of a claim in a positive, negative or mixed position (`docs/two-foundations.md` §5,
-"Positions and replacement") at the world of `Tests/ProgramLogic/Formula/World.lean`. The
-wrapper `indirect l` loads a callback from the cell `l` and calls it; from the cell it satisfies
-its claim whenever the callback satisfies its own, proved twice: as a wand between known claims,
-a mixed position (`wrapper_known`, `Theory.mixed_intro`), and as a wand between plain weakest
-preconditions, in the program logic alone (`wrapper_wp`). The two meet when the output is used.
-The converse, from the second wand to the first, would need a bridge at its output, which this
-world does not have in general (`Limits/ProgramLogic/PlainNotKnown.lean`). A wand
-between two claims is also a code (`wandCode`), deposited into an invariant (`wandCode_alloc`). -/
+A test of the rules of a claim in a positive, negative or mixed position (`docs/two-foundations.md`
+§5, "Positions and replacement") at the world of `Tests/ProgramLogic/Formula/World.lean`. The
+wrapper `indirect l` loads a callback from the cell `l` and calls it; from the cell it satisfies its
+claim whenever the callback satisfies its own, proved twice: as a wand between known claims, a mixed
+position (`wrapper_known`, `Theory.mixed_intro`), and as a wand between plain weakest preconditions,
+in the program logic alone (`wrapper_wp`). The two meet when the output is used. The converse, from
+the second wand to the first, would need a bridge at its output, which this world does not have in
+general (`Limits/ProgramLogic/PlainNotKnown.lean`). A wand between two claims is also a code
+(`wandCode`), deposited into an invariant (`wandCode_alloc`). -/
 
 @[expose] public noncomputable section
 

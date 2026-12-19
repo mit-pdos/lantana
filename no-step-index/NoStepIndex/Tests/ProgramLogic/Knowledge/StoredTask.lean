@@ -7,8 +7,8 @@ public import NoStepIndex.Limits.Model.FloorHandle
 
 /-! # A task stored in the invariant it opens
 
-Claims at a rank of the tower on HeapLang, with no formula language: the combination of
-`docs/two-foundations.md` §4 for programs, and the test of `Claims.AtRank.fits_known`. The heap
+A test of `Claims.AtRank.fits_known`: claims at a rank of the tower on HeapLang, with no formula
+language, the combination of `docs/two-foundations.md` §4 for programs. The heap
 cell `l`, under the invariant of the label `cell l` of rank `r`, holds a value `t` and `□ G t` at
 the knowledge `G` (`cellInterp`). The claims "`t #()` is safe" are at the full mask; a task is a
 claim that is known under the bound `.rank (Rank.succ r)` (`isTask`), the one bound at a rank that

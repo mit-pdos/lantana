@@ -7,13 +7,15 @@ public import NoStepIndex.Tests.Model.Ranks.Omega
 
 /-! # A HeapLang program at ordinal ranks
 
-The tower at the ranks `Ordinals.Ordinal.{0}` (in `Type 1`) over the HeapLang heap (in `Type`):
-the ranks and the base live in different universes (`docs/two-foundations.md` §2). The cell `l`
-holds `n` next to the handle of an invariant of the finite rank `n`; the ranks are unbounded, so
-one manual instance ranks the body at `ω` (`hasRank_counterBody`), and instance search finds that a
-bound that contains `ω` contains every finite rank (`RankIn.of_omega`, `Model/Inv/Ordinals.lean`).
-`counter` is verified under every bound that contains the rank `ω` of its invariant, at the full
-mask (`counter_spec`), and closed under the top, from every state (`counter_safe`). -/
+A test of rank inference at the ordinals for a program: invariants of every finite rank, opened
+under every bound that contains `ω`. The tower at the ranks `Ordinals.Ordinal.{0}` (in `Type 1`)
+over the HeapLang heap (in `Type`): the ranks and the base live in different universes
+(`docs/two-foundations.md` §2). The cell `l` holds `n` next to the handle of an invariant of the
+finite rank `n`; the ranks are unbounded, so one manual instance ranks the body at `ω`
+(`hasRank_counterBody`), and instance search finds that a bound that contains `ω` contains every
+finite rank (`RankIn.of_omega`, `Model/Inv/Ordinals.lean`). `counter` is verified under every bound
+that contains the rank `ω` of its invariant, at the full mask (`counter_spec`), and closed under the
+top, from every state (`counter_safe`). -/
 
 @[expose] public noncomputable section
 

@@ -4,7 +4,7 @@ public import NoStepIndex.Model.Tower.HasRank
 
 /-! # The naturals as ranks
 
-The rank order of the examples that need no limit rank: the natural numbers (`Rank Nat`), with
+The rank order of the tests that need no limit rank: the natural numbers (`Rank Nat`), with
 rank inference at their numerals (`RankLe.nat_zero`, `RankLe.nat_succ`), since `decide` does not
 reduce at the transparency of instances. The core is general in the rank order and gives the
 instance at the ordinals (`Model/Tower/Rank.lean`). The instances here keep the namespaces of the

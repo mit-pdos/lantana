@@ -6,10 +6,10 @@ public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.HeapLang.Adequacy
 
-/-! # The HeapLang world of the formula examples
+/-! # The HeapLang world of the tests of the formula tier
 
-The formula language (`docs/two-foundations.md` §5) at one world, shared by the examples of
-`Examples/ProgramLogic/Formula/` and `Examples/ProgramLogic/Modules/`: HeapLang, the ranks the
+The formula language (`docs/two-foundations.md` §5) at one world, shared by the tests of
+`Tests/ProgramLogic/Formula/` and the limits of `Limits/ProgramLogic/`: HeapLang, the ranks the
 ordinals, the heap as the base, the handles of invariants and the connectives as the nodes, the
 calls of `ProgramLogic/Formula/Calls.lean` as the one ask, the ground level of the rank `0` made
 from the algebras of the nodes (`Level.ground`), and the theory of the calls alone

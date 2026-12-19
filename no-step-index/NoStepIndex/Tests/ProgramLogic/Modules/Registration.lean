@@ -4,19 +4,16 @@ public import NoStepIndex.Tests.ProgramLogic.Modules.Contracts
 
 /-! # Registering callbacks
 
-The rule by which the author of a callback makes it a task (`docs/two-foundations.md` §5): an
-implementation of the queue gives it as a contract, and the author of a provider uses it with the
-proof of the body (`Examples/ProgramLogic/Modules/Providers.lean`). The body is proved under every
-bound, at every decoder and against every call specification of the tower at which the contracts
-of the queue hold, so it never sees the knowledge by which the queue admits it; a queue by
-knowledge proves the rule by the coinduction of what is known (`Modules.Queue.groupRegistration`).
-A client that only schedules named jobs needs neither
-(`Limits/ProgramLogic/MailboxLimit.lean`).
+The rule by which the author of a callback makes it a task (`docs/two-foundations.md` §5), the
+contract that the mailbox does not give (`Limits/ProgramLogic/MailboxLimit.lean`): an
+implementation of the queue gives it as a contract, and the author of a callback uses it with the
+proof of the body. The body is proved under every bound, at every decoder and against every call
+specification of the tower at which the contracts of the queue hold, so it never sees the
+knowledge by which the queue admits it. At the interface a task is a known claim, and a family of
+them is introduced together (`Examples/TaskQueue/Clients.lean`).
 
 The limit (`docs/two-foundations.md` §5, "The limits"): the proof of a registered body is uniform
-in the bound and the decoder, so it has no rule to open an invariant that it names. It may still
-run a task that opens one and was admitted directly, as `exchange` is in
-`Examples/ProgramLogic/Modules/QueueLink.lean` (`scheduleExchange`). -/
+in the bound and the decoder, so it has no rule to open an invariant that it names. -/
 
 @[expose] public section
 

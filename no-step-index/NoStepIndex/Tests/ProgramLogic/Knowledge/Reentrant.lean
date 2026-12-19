@@ -6,14 +6,15 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # A lower library that runs a callback which re-enters it
 
-The lower library `count f #n` calls its callback `f` at `n - 1` and adds one; the library above
-passes its own program `step`, which calls `count step` again (`docs/two-foundations.md` §3).
-Neither is known before the other, and on a negative integer neither returns, so there is no
-induction on `n` either. The lower library is proved against every call specification that
-contains the callback (`count_spec`); in the family above a call of the callback is a run of the
-licence, the step of the lower program being the guard (`count_valid`), and coinduction over the
-family knows both (`upper_known`, `four_safe`). Each statement holds under every bound and at every
-decoder; adequacy takes the closed program under the top. -/
+A test of coinduction for a family of claims of the tower (`Claims.known_cofix_map`) whose validity
+runs a callback through the licence. The lower library `count f #n` calls its callback `f` at
+`n - 1` and adds one; the library above passes its own program `step`, which calls `count step`
+again (`docs/two-foundations.md` §3). Neither is known before the other, and on a negative integer
+neither returns, so there is no induction on `n` either. The lower library is proved against every
+call specification that contains the callback (`count_spec`); in the family above a call of the
+callback is a run of the licence, the step of the lower program being the guard (`count_valid`), and
+coinduction over the family knows both (`upper_known`, `four_safe`). Each statement holds under
+every bound and at every decoder; adequacy takes the closed program under the top. -/
 
 @[expose] public noncomputable section
 

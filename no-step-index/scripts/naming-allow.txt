@@ -3,24 +3,18 @@
 # text. The comment above a group of entries is their reason. A finding that no entry matches, an
 # entry that matches no finding, and an entry with no comment above it fail the lint.
 
-# The formula world of the examples is the namespace of its file
-# (Examples/ProgramLogic/Formula/World.lean), as every example declares in
-# `NoStepIndex.<Directory>.<File>`: the formula world of the documents, not the type `World`.
-NoStepIndex.Formula.World.*: in `NoStepIndex.Formula.World`, which mirrors `NoStepIndex.World` (put it in `NoStepIndex.World`)
-
-# The prefix names the function, as in `install_fact` and `call_fact`: `known`, `main` and
-# `safe` alone would not say what is known, run or safe.
-NoStepIndex.Formula.Factorial.factorial_known: repeats its namespace `Factorial` (write `known`)
-NoStepIndex.Formula.Factorial.factorial_main: repeats its namespace `Factorial` (write `main`)
-NoStepIndex.Formula.Factorial.factorial_safe: repeats its namespace `Factorial` (write `safe`)
+# The formula world of the tests is the namespace of its file
+# (Tests/ProgramLogic/Formula/World.lean), as every test declares in the namespace of its path:
+# the formula world of the documents, not the type `World`.
+NoStepIndex.Tests.ProgramLogic.Formula.World.*: in `NoStepIndex.Tests.ProgramLogic.Formula.World`, which mirrors `NoStepIndex.World` (put it in `NoStepIndex.World`)
 
 # Operators on a lattice of sets of claims (the validity of the two claims, of the two strata),
 # named after `Claims.valid`.
-NoStepIndex.Foundations.TwoClaims.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
-NoStepIndex.Knowledge.Strata.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+NoStepIndex.Tests.Model.Foundations.TwoClaims.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+NoStepIndex.Tests.Model.Knowledge.Strata.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
 # An order relation, named as `Nat.lt`.
-NoStepIndex.Knowledge.KnotFactorial.factLt: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+NoStepIndex.Tests.ProgramLogic.Knowledge.KnotFactorial.factLt: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
 # `Generated V (known V)`, named predicate first as Mathlib's `isClosed_closure`; the family
 # `Generated.known_*` takes a hypothesis `Generated V y` by dot notation, and this theorem takes
@@ -46,17 +40,13 @@ NoStepIndex.Sig.iProp: Type-valued definition in lowerCamelCase (write it in Upp
 NoStepIndex.fits_iff_*: beside the family `Fits.iff…` (write `Fits.iff_*`)
 
 # One statement by the two routes of the table of positions, a negative position and a mixed one.
-NoStepIndex.Formula.Positions.wrapper_run_plain: same statement as Formula.Positions.wrapper_run_known (keep one name)
-NoStepIndex.Formula.Positions.wrapper_run_known: same statement as Formula.Positions.wrapper_run_plain (keep one name)
-
-# One closed result of Landin's factorial, by a decoder written by hand and by codes.
-NoStepIndex.Formula.Factorial.factorial_safe: same statement as Knowledge.KnotFactorial.main_safe (keep one name)
-NoStepIndex.Knowledge.KnotFactorial.main_safe: same statement as Formula.Factorial.factorial_safe (keep one name)
+NoStepIndex.Tests.ProgramLogic.Formula.Positions.wrapper_run_plain: same statement as Tests.ProgramLogic.Formula.Positions.wrapper_run_known (keep one name)
+NoStepIndex.Tests.ProgramLogic.Formula.Positions.wrapper_run_known: same statement as Tests.ProgramLogic.Formula.Positions.wrapper_run_plain (keep one name)
 
 # One closed result of the callback that stores itself, by claims of the knowledge layer at the
 # tower and by codes.
-NoStepIndex.Knowledge.Callback.demo_safe: same statement as Formula.Link.exchange_safe (keep one name)
-NoStepIndex.Formula.Link.exchange_safe: same statement as Knowledge.Callback.demo_safe (keep one name)
+NoStepIndex.Knowledge.Callback.demo_safe: same statement as Tests.ProgramLogic.Formula.Link.exchange_safe (keep one name)
+NoStepIndex.Tests.ProgramLogic.Formula.Link.exchange_safe: same statement as Knowledge.Callback.demo_safe (keep one name)
 
 # An addition to Iris-Lean in its namespace, named as Iris-Lean names the laws beside it
 # (`Iris.BI.BigSepL.bigSepL_perm`, `bigSepL_append`).

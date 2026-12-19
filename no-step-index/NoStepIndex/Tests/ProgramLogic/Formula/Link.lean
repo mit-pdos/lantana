@@ -5,6 +5,7 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.World
 
 /-! # Linking the client at a second world
 
+A test of linking by instantiation in the formula tier, at a world with a node of a third party.
 The callback of `Tests/ProgramLogic/Formula/Client.lean`, proved once at an abstract
 signature, linked at the world of the examples and at a world its author did not know
 (`docs/two-foundations.md` §5, "What a user gets"): a signature of three fragments, one of them,
