@@ -14,7 +14,7 @@ interpretation that reads the native labels. A weakest precondition stored in a 
 is stated under the bound `.rank 3`: what is stored has to fit at a rank, and the rank of the
 invariant, `3`, is found by instance search. The invariant is opened, and the weakest precondition
 taken out and run, under every bound that contains the rank `3` (`nested`), at the full mask: the
-proof writes no rank, and its only side condition is `N ⊆ NSet.univ`. A closed proof runs under the
+proof writes no rank, and its only side condition is `N ⊆ ⊤`. A closed proof runs under the
 top, where every rank is contained. The invariants of the model alone, nested and storing a masked
 update, are `Tests/Model/Inv/Tower.lean`.
 
@@ -42,7 +42,7 @@ variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
 
 /-- The rank found for the body is `max 3 1`, that is `3`. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
-    HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) 3 :=
+    HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ ⊤ e Φ ∨ token γ)) 3 :=
   inferInstance
 
 /-- A weakest precondition under the bound `.rank 3`, stored in a one-shot invariant guarded by a
@@ -51,8 +51,8 @@ is opened under `β` (`invP_acc`), and the weakest precondition is taken from `.
 (`gwp_mono_bound`), both by instance search. -/
 theorem nested {β : Bound Ordinal.{0}} [RankIn 3 β] (e : Expr) (Φ : Val → iProp B GF)
     [∀ v, HasRank (Φ v) 1] (N : NSet Name) (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) ∗ token γ ⊢
-      pwp β (dec D) ∅ ⊥ NSet.univ e Φ := by
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ ⊤ e Φ ∨ token γ)) ∗ token γ ⊢
+      pwp β (dec D) ∅ ⊥ ⊤ e Φ := by
   iintro ⟨#Hinv, Htok⟩
   iapply fupd_gwp
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨Hbody, Hclose⟩
@@ -69,22 +69,22 @@ theorem nested {β : Bound Ordinal.{0}} [RankIn 3 β] (e : Expr) (Φ : Val → i
 /-- Under the bound `.rank 6`. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) ∗ token γ ⊢
-      pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ :=
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ ⊤ e Φ ∨ token γ)) ∗ token γ ⊢
+      pwp (.rank 6) (dec D) ∅ ⊥ ⊤ e Φ :=
   nested e Φ N γ
 
 /-- Under the top, the bound of a closed proof. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name)
     (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ token γ)) ∗ token γ ⊢
-      pwp ⊤ (dec D) ∅ ⊥ NSet.univ e Φ :=
+    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ ⊤ e Φ ∨ token γ)) ∗ token γ ⊢
+      pwp ⊤ (dec D) ∅ ⊥ ⊤ e Φ :=
   nested e Φ N γ
 
 /-! ### The predicativity limit -/
 
 /-- The rank found for a weakest precondition under the bound `.rank 6` is `6`. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] :
-    HasRank (pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ) 6 := inferInstance
+    HasRank (pwp (.rank 6) (dec D) ∅ ⊥ ⊤ e Φ) 6 := inferInstance
 
 /-- The limit: an invariant storing a weakest precondition under `.rank 6` has the rank `6`, which
 the bound `.rank 6` does not contain, so the invariant is not opened under it. -/
@@ -99,8 +99,8 @@ example {b r : Ordinal.{0}} : ¬RankIn (max b r) (.rank b) :=
 /-- Under `.rank 7`, which contains the rank `6`, that invariant opens, and the weakest
 precondition taken out runs there. -/
 example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (N : NSet Name) :
-    invP N iprop(□ pwp (.rank 6) (dec D) ∅ ⊥ NSet.univ e Φ) ⊢
-      pwp (.rank 7) (dec D) ∅ ⊥ NSet.univ e Φ := by
+    invP N iprop(□ pwp (.rank 6) (dec D) ∅ ⊥ ⊤ e Φ) ⊢
+      pwp (.rank 7) (dec D) ∅ ⊥ ⊤ e Φ := by
   iintro #Hinv
   iapply fupd_gwp
   imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨#Hwp, Hclose⟩

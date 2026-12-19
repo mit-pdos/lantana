@@ -64,7 +64,7 @@ abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : 
   mask
     | .call _ => E
     | .twice _ => E
-    | .above _ => NSet.univ
+    | .above _ => ⊤
   expr
     | .call n => hl(v(&f) #n)
     | .twice n => hl(v(&(twice f)) #n)

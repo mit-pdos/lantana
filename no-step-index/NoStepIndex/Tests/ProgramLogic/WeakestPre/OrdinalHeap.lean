@@ -81,7 +81,7 @@ theorem mark_alloc (N : NSet Name) [InfiniteNames N] (n : Nat) [RankIn (ofNat n)
 /-- The counter, under every bound that contains `ω`: the invariant of rank `ω` is opened around
 the store and the load, and the store allocates an invariant of rank `1`. -/
 theorem counter_spec [RankIn ω β] (N N' : NSet Name) [InfiniteNames N] [InfiniteNames N'] :
-    ⊢ (pwp β (dec D) ∅ ⊥ NSet.univ counter
+    ⊢ (pwp β (dec D) ∅ ⊥ ⊤ counter
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
   unfold counter
   wp_bind
@@ -122,7 +122,7 @@ natural number: the program at the world with native labels only, under the top
 theorem counter_safe (σ : State) :
     Adequate counter σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
-    (counter_spec NSet.univ NSet.univ)
+    (counter_spec ⊤ ⊤)
 
 end Tests.ProgramLogic.WeakestPre.OrdinalHeap
 end NoStepIndex

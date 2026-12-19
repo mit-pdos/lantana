@@ -51,7 +51,7 @@ instance ambient_preservesFits (f : Val) (b : Ordinal.{0}) : (ambient f).Preserv
 abbrev plusTwo (n : Int) (v : Val) : Code level := Code.pure (v = hl_val(#((n + 2 : Int))))
 
 /-- The claim of a value that adds two: the call `g #n` returns `#(n + 2)`. -/
-abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim NSet.univ hl(v(&g) #n) (plusTwo n)
+abbrev addTwo (g : Val) (n : Int) : CallClaim := Code.callClaim ⊤ hl(v(&g) #n) (plusTwo n)
 
 theorem twice_known (f : Val) (n : Int) :
     ⊢ (theoryAt (ambient f)).known (addTwo (twice f) n) :=
@@ -61,7 +61,7 @@ theorem twice_known (f : Val) (n : Int) :
 abbrev cell (l : Loc) : Code level := makeCell l Int addTwo
 
 theorem read_wp (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp NSet.univ hl((!#l) #n)
+    (cell l).handle ⊤ ⊢ (theoryAt (ambient f)).wp ⊤ hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   wp_bind
@@ -75,22 +75,22 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
     · iexact Hl
     · iexact Hg
   imodintro
-  iapply (theoryAt (ambient f)).known_wp NSet.univ _ (plusTwo n)
+  iapply (theoryAt (ambient f)).known_wp ⊤ _ (plusTwo n)
   iapply Hg $$ %n
 
 /-! ## The level above -/
 
 theorem call_above (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theory1 (ambient f)).wp NSet.univ hl((!#l) #n)
+    (cell l).handle ⊤ ⊢ (theory1 (ambient f)).wp ⊤ hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (read_wp f l n).trans <|
-    ((above (ambient f)).import_plain (theory1 (ambient f)) (CallSpec.le_refl _) NSet.univ _
+    ((above (ambient f)).import_plain (theory1 (ambient f)) (CallSpec.le_refl _) ⊤ _
       (plusTwo n)).trans ((above (ambient f)).known_wp (theory1 (ambient f)) _ _ _)
 
 theorem cell_alloc_above (f : Val) (l : Loc) :
-    l ↦ twice f ⊢ (level1 (ambient f)).fupdAt (theory1 (ambient f)).known NSet.univ NSet.univ
-      ((cell l).handle NSet.univ) := by
-  refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known NSet.univ).trans
+    l ↦ twice f ⊢ (level1 (ambient f)).fupdAt (theory1 (ambient f)).known ⊤ ⊤
+      ((cell l).handle ⊤) := by
+  refine Entails.trans ?_ (((cell l).handle_alloc (theoryAt (ambient f)).known ⊤).trans
       (((above (ambient f)).fupdLe (theory1 (ambient f)).known).fupd_le _ _ _))
   iintro Hl
   iexists twice f
@@ -106,7 +106,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
 def main (f : Val) : Exp := hl(let l := ref(v(&(twice f))); (!l) #0)
 
 theorem main_wp (f : Val) :
-    ⊢ (theory1 (ambient f)).wp NSet.univ (main f)
+    ⊢ (theory1 (ambient f)).wp ⊤ (main f)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   unfold main
   wp_bind
@@ -124,7 +124,7 @@ theorem main_wp (f : Val) :
 /-- The program of `incr`, closed: its weakest precondition against `ambient incr` is one against
 the empty specification (`CallSpec.pwp_close`, at the implementation `incr_step`). -/
 theorem main_closed :
-    ⊢ (level1 (ambient incr)).gwpAt (theory1 (ambient incr)).known ∅ ⊥ ⊥ NSet.univ (main incr)
+    ⊢ (level1 (ambient incr)).gwpAt (theory1 (ambient incr)).known ∅ ⊥ ⊥ ⊤ (main incr)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) :=
   (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
@@ -175,7 +175,7 @@ theorem twice_known_above (n : Int) :
       (fun G _ => ambient_le G) _
 
 theorem twice_above (n : Int) :
-    ⊢ closedTheory.wp NSet.univ hl(v(&(twice incr)) #n)
+    ⊢ closedTheory.wp ⊤ hl(v(&(twice incr)) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (twice_known_above n).trans ((above (ambient incr)).known_wp closedTheory _ _ _)
 

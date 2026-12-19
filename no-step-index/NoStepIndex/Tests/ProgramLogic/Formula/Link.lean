@@ -171,7 +171,7 @@ abbrev taskCell (l : Loc) : Code World.level :=
   World.makeCell l Unit fun f _ => World.task f hl_val(#())
 
 theorem exchange_known (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢
+    (taskCell l).handle ⊤ ⊢
       World.known (World.task (exchange l) hl_val(#())) :=
   Client.exchange_known World.level World.theory l
 

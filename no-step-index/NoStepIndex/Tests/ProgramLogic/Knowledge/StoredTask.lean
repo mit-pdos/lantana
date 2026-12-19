@@ -82,7 +82,7 @@ precondition and the postcondition `True`. (An `abbrev`, so that the proof mode 
 projections.) -/
 abbrev tasks : Claims Base CellGF CellU Exp Val Val where
   dec G := dec (cellInterp G)
-  mask _ := NSet.univ
+  mask _ := ⊤
   expr t := hl(v(&t) #())
   pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
@@ -106,9 +106,9 @@ theorem fits_isTask : Fits (Rank.succ r) (isTask r t) :=
 
 theorem gwp_run_cell_of {G : Val → WProp} [RankIn r β] {J : CallSpec Base CellGF Exp Val}
     {X Y : Conf Base CellGF Exp Val → WProp}
-    (hrun : ∀ t, G t ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl(v(&t) #())
+    (hrun : ∀ t, G t ⊢ gwp β (dec (cellInterp G)) J X Y ⊤ hl(v(&t) #())
       (fun _ => iprop(True))) :
-    cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
+    cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y ⊤ hl((!#l) #())
       (fun _ => iprop(True)) := by
   iintro #Hinv
   wp_bind
@@ -126,7 +126,7 @@ licence of `G`: all that is known of the claim `G t` read from the heap cell is 
 (`Claims.gwp_run_post`). -/
 theorem gwp_run_cell {G : Val → WProp} [RankIn r β] {J : CallSpec Base CellGF Exp Val}
     (hJ : tasks.licence G ≤ J) {X Y : Conf Base CellGF Exp Val → WProp} :
-    cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
+    cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y ⊤ hl((!#l) #())
       (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => sep_true_mpr.trans (tasks.gwp_run_post hJ subset_refl rfl)
 

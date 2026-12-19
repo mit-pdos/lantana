@@ -54,19 +54,19 @@ abbrev body (U : Type 1 → Type 1) (l : Loc) : WProp U := iprop(l ↦ hl_val(#4
 
 /-- The private invariant: a native invariant of the least rank. -/
 abbrev cellInv (U : Type 1 → Type 1) [NativeLabel U] (l : Loc) : WProp U :=
-  invP NSet.univ (body U l)
+  invP ⊤ (body U l)
 
 variable {U : Type 1 → Type 1} [NativeLabel U] (D : Interp U) [ReadsNative D] (l : Loc)
   [RankIn Rank.zero β]
 
 theorem cellInv_alloc {E : NSet Name} :
     body U l ⊢ fupd β (dec D) E E (cellInv U l) :=
-  invP_alloc (P := body U l) NSet.univ
+  invP_alloc (P := body U l) ⊤
 
 /-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :
     cellInv U l ⊢
-      pwp β (dec D) ∅ ⊥ NSet.univ (readCall l) (fun v => iprop(⌜Answer v⌝)) := by
+      pwp β (dec D) ∅ ⊥ ⊤ (readCall l) (fun v => iprop(⌜Answer v⌝)) := by
   unfold readCall
   iintro #H
   wp_rec

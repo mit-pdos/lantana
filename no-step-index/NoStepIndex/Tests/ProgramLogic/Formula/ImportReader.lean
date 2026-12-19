@@ -39,7 +39,7 @@ abbrev ok (v : Val) : WProp := iprop(⌜Answer v⌝)
 
 /-- The claim of the reader: the call `f #()` at the full mask returns `#42`. -/
 abbrev readClaim (f : Val) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&f) #()) fun v => Code.pure (Answer v)
+  World.callClaim ⊤ hl(v(&f) #()) fun v => Code.pure (Answer v)
 
 theorem known_of_cellInv (l : Loc) :
     cellInv U l ⊢ World.known (readClaim (reader l)) :=
@@ -72,7 +72,7 @@ abbrev theory1 (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
   callsTheory (level1 J) J
 
 /-- The weakest precondition at what is known above, at the full mask. -/
-abbrev wp1 (e : Exp) (Φ : Val → WProp) : WProp := (theory1 ∅).wp NSet.univ e Φ
+abbrev wp1 (e : Exp) (Φ : Val → WProp) : WProp := (theory1 ∅).wp ⊤ e Φ
 
 /-! ## The cell of the reader -/
 
@@ -84,15 +84,15 @@ abbrev readerCellCode (l : Loc) : Code (level1 ∅) :=
       (Code.call (level.promoteCall World.known _ (readClaim f))).box
 
 /-- The invariant of the cell of the reader, of the rank `1`. -/
-abbrev readerCellInv (l : Loc) : WProp := (readerCellCode l).handle NSet.univ
+abbrev readerCellInv (l : Loc) : WProp := (readerCellCode l).handle ⊤
 
 /-- The cell `l` holding `f`, with a persistent plain weakest precondition at what is known below,
 gives the invariant of the cell of the reader above (`Level.Above.import_plain`). -/
 theorem readerCellInv_alloc (l : Loc) (f : Val) :
-    l ↦ f ∗ □ wp NSet.univ hl(v(&f) #()) ok ⊢
-      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
+    l ↦ f ∗ □ wp ⊤ hl(v(&f) #()) ok ⊢
+      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) ⊤ ⊤
         (readerCellInv l) := by
-  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known NSet.univ)
+  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known ⊤)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]
@@ -114,13 +114,13 @@ theorem readerCellInv_wp (l : Loc) : readerCellInv l ⊢ wp1 hl((!#l) #()) ok :=
     · iexact Hl
     · iexact Hv
   imodintro
-  iapply (above ∅).known_wp (theory1 ∅) NSet.univ _ (fun v => Code.pure (Answer v)) $$ Hv
+  iapply (above ∅).known_wp (theory1 ∅) ⊤ _ (fun v => Code.pure (Answer v)) $$ Hv
 
 /-- The private invariant, allocated above: the library under the bound of the level above, at
 its decoder. -/
 theorem cellInv_alloc_above (l : Loc) :
     body U l ⊢
-      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) NSet.univ NSet.univ
+      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) ⊤ ⊤
         (cellInv U l) :=
   PrivateReader.cellInv_alloc ((level1 ∅).interp (theory1 ∅).known) l
 
@@ -141,7 +141,7 @@ theorem main_wp : ⊢ wp1 main ok := by
   iintro %l' Hl'
   wp_pures
   imod cellInv_alloc_above l $$ Hl with #H
-  have provider : cellInv U l ⊢ wp NSet.univ hl(v(&hl_val(λ _, !#l)) #()) ok :=
+  have provider : cellInv U l ⊢ wp ⊤ hl(v(&hl_val(λ _, !#l)) #()) ok :=
     PrivateReader.read (level.interp World.known) l
   imod readerCellInv_alloc l' hl_val(λ _, !#l) $$ [Hl'] with #Hr
   · iframe Hl'
