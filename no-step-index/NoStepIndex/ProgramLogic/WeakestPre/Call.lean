@@ -4,20 +4,12 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # Calls
 
-The rule of a call of a call specification `J'`, against every call specification `J` that contains
-it, at all hypotheses: the call is a step, after which the guarded hypothesis is usable. The closing
-of `J'` over an ambient call specification `J`: if each call of `J'` takes one step against `J` into
-the weakest precondition against `J' ∪ J`, that weakest precondition is one against `J` alone. It
-is the closing theorem of the coinduction (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`) at the step
-against `J' ∪ J`, the step against `J` and the closure of the weakest precondition. The step asked
-before the weakest precondition against `J' ∪ J` is used, a step of the program or a call of `J`, is
-the guard. Parts that call each other are closed together. See `docs/consistent-knowledge.md` §1.6
-and §2.2.
-
-## Main statements
-
-`CallSpec.gwp_call_le`, `CallSpec.pwp_close`, `CallSpec.pwp_close_union`,
-`CallSpec.pwp_close_family` -/
+The rule of a call (`CallSpec.gwp_call_le`), and the closing of a call specification `J'` over an
+ambient one `J`: if each call of `J'` takes one step against `J` into the weakest precondition
+against `J' ∪ J`, that weakest precondition is one against `J` alone (`CallSpec.pwp_close`). That
+step, a step of the program or a call of `J`, is the guard. Parts that call each other are closed
+together (`CallSpec.pwp_close_union`, `CallSpec.pwp_close_family`). See
+`docs/consistent-knowledge.md` §1.6 and §2.2. -/
 
 @[expose] public section
 
@@ -40,9 +32,7 @@ section call
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J' : CallSpec B GF Expr Val} {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
-/-- The rule of a call against a call specification `J` that contains `J'`: a call that satisfies
-`J'`, with the weakest preconditions that it mentions at the guarded hypothesis, satisfies `gwp`
-against `J` at all hypotheses. -/
+/-- A call is a step, so the weakest preconditions it mentions are at the guarded hypothesis. -/
 theorem gwp_call_le {J : CallSpec B GF Expr Val}
     {r g : Conf B GF Expr Val → iProp B GF} (h : J' ≤ J) :
     J'.spec (gwpConf β d J g g) E e Φ ⊢ gwp β d J r g E e Φ :=
@@ -57,8 +47,6 @@ section close
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J' J : CallSpec B GF Expr Val}
 
-/-- One step against `J' ∪ J` into `W` is one step against `J` into `W`, if each call of `J'` takes
-one step against `J` (`hJ'`) and `W` has the law of bind (`hW`). -/
 theorem wpStep_union {W : Conf B GF Expr Val → iProp B GF}
     (hW : ∀ (ctx : Expr → Expr), Context ctx → ∀ E e Φ,
       W (E, e, fun v => W (E, ctx (ofVal v), Φ)) ⊢ W (E, ctx e, Φ))
@@ -75,10 +63,6 @@ theorem wpStep_union {W : Conf B GF Expr Val → iProp B GF}
     wpStep_bind ctx hv subset_refl (fun _ => sep_emp.1.trans (hW ctx hctx _ _ _))
       fun _ => .rfl
 
-/-- The hypothesis of the closing theorem: one step against `J' ∪ J` into the weakest precondition
-against `J' ∪ J` is a weakest precondition against `J` at every guarded hypothesis that contains the
-weakest precondition against `J' ∪ J`, if each call of `J'` takes one step against `J` into it
-(`hJ'`). -/
 theorem wpStep_close
     (hJ' : ∀ E e Q, J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
       wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
@@ -89,10 +73,8 @@ theorem wpStep_close
   (wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx) hJ' a).trans <|
     (wpStep_monotone (fun a' => (hg a').trans gwp_base) a).trans gwp_step
 
-/-- Closing a call specification: if each call of `J'` takes one step against `J` into the weakest
-precondition against `J' ∪ J`, that weakest precondition is one against `J`. The step may be a call
-of `J`, so a specification derived from another specification of the same operation closes over it.
--/
+/-- The step may be a call of `J`, so a specification derived from another specification of the
+same operation closes over it. -/
 theorem pwp_close
     (hJ' : ∀ E e Q, J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
       wpStep β d J (pwpConf β d (J' ∪ J) ⊥) (E, e, Q))
@@ -107,8 +89,6 @@ theorem pwp_close
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
   exact h (E, e, Φ)
 
-/-- Closing two call specifications that call each other: each call of `J₁` takes one step against
-`J`, each call of `J₂` one step against `J₁ ∪ J`, into the weakest precondition against both. -/
 theorem pwp_close_union {J₁ J₂ : CallSpec B GF Expr Val}
     (h₁ : ∀ E e Q, J₁.spec (pwpConf β d (J₁ ∪ J₂ ∪ J) ⊥) E e Q ⊢
       wpStep β d J (pwpConf β d (J₁ ∪ J₂ ∪ J) ⊥) (E, e, Q))
@@ -119,8 +99,6 @@ theorem pwp_close_union {J₁ J₂ : CallSpec B GF Expr Val}
   pwp_close fun E e Q => or_elim (h₁ E e Q)
     ((h₂ E e Q).trans (wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx) h₁ _))
 
-/-- Closing a family of call specifications that call each other: each member, from its token, takes
-one step against `J` into the weakest precondition against the family and `J`. -/
 theorem pwp_close_family {α : Type _} {tok : α → iProp B GF}
     {J' : α → CallSpec B GF Expr Val}
     (hJ' : ∀ i E e Q, tok i ∗ (J' i).spec

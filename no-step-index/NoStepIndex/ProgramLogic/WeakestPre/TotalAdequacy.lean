@@ -5,15 +5,11 @@ public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Total adequacy
 
-The total weakest precondition forbids infinite executions. The argument follows Iris's
-`total_adequacy.v` and Iris-Lean's `Iris/ProgramLogic/TotalAdequacy.lean`, with Knaster–Tarski
-induction and no later modality: the total weakest precondition of a thread gives that of its thread
-pool (`twptp`, a least fixed point over thread pools), which makes the pool strongly normalizing
-under a masked update (`twptp_total`). The pure fact is extracted for all the successors of a
-configuration at once (`fupd_pure_forall`). The threads run at the full mask `⊤`, the
-forked ones as the main one. From a premise initial under the bound `β` with every name enabled
-(`Initial`, `Model/Inv/Soundness.lean`), a total weakest precondition under `β` at the full mask
-terminates (`twp_total`). -/
+The total weakest precondition forbids infinite executions, by the argument of Iris's
+`total_adequacy.v` with Knaster–Tarski induction and no later: the total weakest precondition of a
+thread gives that of its thread pool (`twptp`, a least fixed point), which makes the pool strongly
+normalizing under a masked update (`twptp_total`). From a premise initial under the bound
+(`Initial`), a total weakest precondition at the full mask terminates (`twp_total`). -/
 
 @[expose] public noncomputable section
 
@@ -30,8 +26,7 @@ section ThreadPool
 
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
-/-- A step of the thread pool `t₁ ++ t₂` is, up to permutation of the result, a step of `t₁` or of
-`t₂`. A copy of Iris-Lean's `twptp.step_append_inv`, which is private there. -/
+/-- A copy of Iris-Lean's `twptp.step_append_inv`, which is private there. -/
 theorem step_append_inv (t₁ t₂ : List Expr) {t' : List Expr} {σ₁ σ₂ : State} {obs : List Obs}
     (h : (t₁ ++ t₂, σ₁) -<obs>->ₜₚ (t', σ₂)) :
     (∃ t₁', (t₁, σ₁) -<obs>->ₜₚ (t₁', σ₂) ∧ t'.Perm (t₁' ++ t₂)) ∨
@@ -65,9 +60,8 @@ theorem step_singleton_inv {e : Expr} {t₂ : List Expr} {σ₁ σ₂ : State} {
   · simp at hsrc
 
 variable (β d) in
-/-- The step functional of the total weakest precondition of a thread pool: after any step from a
-state of the state interpretation, under a masked update at the full mask, the family holds of the
-new thread pool. -/
+/-- The step functional of the total weakest precondition of a thread pool: after any step, under
+a masked update at the full mask, the family holds of the new thread pool. -/
 def twptpPre (X : List Expr → iProp B GF) (t : List Expr) : iProp B GF :=
   iprop(∀ σ₁ obs t₂ σ₂, ⌜(t, σ₁) -<obs>->ₜₚ (t₂, σ₂)⌝ -∗ stateInterp σ₁ -∗
     fupd β d ⊤ ⊤ iprop(stateInterp σ₂ ∗ X t₂))
@@ -83,12 +77,10 @@ def twptp (t : List Expr) : iProp B GF := Lattice.lfp (twptpPre β d) t
 theorem twptp_unfold {t : List Expr} : twptp β d t ⊣⊢ twptpPre β d (twptp β d) t :=
   .of_eq (congrFun (Lattice.lfp_unfold twptpPre_monotone) t)
 
-/-- Induction: `twptp` is below every pre-fixed point of its step functional. -/
 theorem twptp_ind {X : List Expr → iProp B GF} (h : ∀ t, twptpPre β d X t ⊢ X t) (t : List Expr) :
     twptp β d t ⊢ X t :=
   Lattice.lfp_ind (F := twptpPre β d) h t
 
-/-- Strong induction: the induction hypothesis comes with `twptp` itself. -/
 theorem twptp_ind_strong {X : List Expr → iProp B GF}
     (h : ∀ t, twptpPre β d (fun t => iprop(X t ∧ twptp β d t)) t ⊢ X t) (t : List Expr) :
     twptp β d t ⊢ X t :=
@@ -209,8 +201,6 @@ theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d ⊤ e Φ ⊢ t
   · iintro H
     iapply H $$ %rfl
 
-/-- The total weakest precondition of a thread pool makes it strongly normalizing from any state of
-the state interpretation, under a masked update. -/
 theorem twptp_total (t : List Expr) :
     twptp β d t ⊢ ∀ σ, stateInterp σ -∗
       fupd β d ⊤ ⊤ iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝) := by
@@ -237,10 +227,6 @@ section Termination
 
 variable {β : Bound Ordinal.{0}} {P : iProp B GF}
 
-/-- Total adequacy: a total weakest precondition at the full mask, established under a masked
-update from the full mask next to the state interpretation of `σ`, at a decoder chosen after a
-basic update, from a premise initial under the bound, terminates: every execution of `[e]` from
-`σ`, forked threads included, is finite. -/
 theorem twp_total (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → iProp B GF}
     (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF,
       fupd β d ⊤ ⊤ iprop(stateInterp σ ∗ twp β d ⊤ e Φ)) :

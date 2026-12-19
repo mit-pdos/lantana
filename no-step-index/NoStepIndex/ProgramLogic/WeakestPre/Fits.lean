@@ -6,23 +6,14 @@ public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 
 /-! # What of a weakest precondition fits under a rank
 
-The counterpart of `Model/Inv/Fits.lean` for the weakest preconditions. Those under the bound
-`.rank b`, at a decoder that fits below `b` (`DecBelow`), fit at `b` at every mask, as the masked
-updates under `.rank b` do (`fits_fupd_of_le`, `Model/Inv/Fits.lean`): they can be stored in an
-invariant at `b` or above, and are used under every larger bound (`gwp_mono_bound`,
-`pwp_mono_bound`, `twp_mono_bound`, `ProgramLogic/WeakestPre/Simulation.lean`). The lemmas of
-fitting are at every rank `m` from `b` up, as a postcondition or the program parameters may fit
-only above `b`. A call specification preserves fitting at `b` (`CallSpec.PreservesFits`) when, for
-a family that fits, its calls whose postcondition fits at `b` fit; the step functional and one
-step against such a call specification preserve the families that fit (`fits_wpPre`,
-`fits_wpStep`). The total weakest precondition is a
-least fixed point and so fits (`fits_twp`); at the empty hypothesis `pwp` is the greatest fixed
-point of its step and so fits (`fits_pwp`); at another hypothesis its closure quantifies over
-intermediate postconditions, which need not fit. Rank inference (`HasRank.pwp`, `HasRank.twp`)
-gives a weakest precondition under `.rank b` the maximum of `b`, of the rank of the program
-parameters (`ProgramRank`) and of the rank of its postcondition. Under the top a masked update fits
-at no rank (`not_fits_fupd_top`, `Model/Inv/Limits.lean`): what is stored is stated under a
-rank. -/
+The weakest preconditions under the bound `.rank b`, at a decoder that fits below `b`, fit at
+every mask and at every rank `m` above zero, from `b` up, at which their program parameters,
+postcondition and call specification do (`CallSpec.PreservesFits`), so an invariant of such a rank
+stores them; rank inference finds it (`HasRank.pwp`). The total one is a least fixed point and so
+fits (`fits_twp`); at the empty hypothesis `pwp` is the greatest fixed point of its step and so
+fits (`fits_pwp`); at another hypothesis its closure quantifies over intermediate postconditions,
+which need not fit. Under the top a masked update fits at no rank (`not_fits_fupd_top`): what is
+stored is stated under a rank. -/
 
 @[expose] public section
 
@@ -39,8 +30,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 /-! ## Configurations whose postcondition fits -/
 
-/-- The postcondition of the configuration `a` fits at `b`. A mask has no rank, and the expression
-none either, so this is all that a configuration needs to fit at `b`. -/
+/-- The postcondition of the configuration `a` fits at `b`: a mask and an expression have no rank,
+so this is all that a configuration needs to fit at `b`. -/
 def PostFits (b : Ordinal.{0}) (a : Conf B GF Expr Val) : Prop :=
   ∀ v, Fits b (a.2.2 v)
 
@@ -57,12 +48,10 @@ class CallSpec.PreservesFits (J : CallSpec B GF Expr Val) (b : Ordinal.{0}) : Pr
   fits : ∀ W : Conf B GF Expr Val → iProp B GF, FitsConf b W →
     ∀ E e Q, PostFits b (E, e, Q) → Fits b (J.spec W E e Q)
 
-/-- The empty call specification preserves fitting at every rank. -/
 instance CallSpec.PreservesFits.empty (b : Ordinal.{0}) :
     (∅ : CallSpec B GF Expr Val).PreservesFits b where
   fits _ _ _ _ _ _ := fits_false b
 
-/-- The union of two call specifications that preserve fitting at `b` preserves it. -/
 instance CallSpec.PreservesFits.union [hJ : J.PreservesFits b] [hJ' : J'.PreservesFits b] :
     (J ∪ J').PreservesFits b where
   fits W hW E e Q ha := (hJ.fits W hW E e Q ha).or (hJ'.fits W hW E e Q ha)
@@ -94,8 +83,6 @@ theorem ProgramRank.mono (hP : ProgramRank B GF State Val s) (h : s ≤ t) :
 
 /-! ## Weakest preconditions -/
 
-/-- The step functional under `.rank b`, at a decoder that fits below `b`, preserves the families
-that fit at a rank `m` from `b` up and above zero; the masked updates fit at every mask. -/
 theorem fits_wpPre [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     (hP : ProgramRank B GF State Val m)
     (W : Conf B GF Expr Val → iProp B GF) (hW : FitsConf m W) :
@@ -114,8 +101,6 @@ theorem fits_wpPre [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
             ((hP.fits_stateInterp σ₂).sep ((hW (E, e₂, Φ) hΦ).sep
               (Fits.bigSepL fun _ ef => hW (⊤, ef, forkPost) hP.fits_forkPost)))))))
 
-/-- A total weakest precondition under `.rank b`, at a decoder that fits below `b`, fits at every
-rank `m` from `b` up and above zero at which its parts fit: it is a least fixed point. -/
 theorem fits_twp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     (hP : ProgramRank B GF State Val m) (hΦ : PostFits m (E, e, Φ)) :
     Fits m (twp (.rank b) d E e Φ) :=
@@ -129,9 +114,6 @@ theorem fits_wpStep [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
   exact fits_fupd_of_le hbm hm
     ((fits_wpPre hbm hm hP W hW _ hΦ).or (fits_call hJ W hW _ hΦ))
 
-/-- A weakest precondition at the empty hypothesis under `.rank b`, at a decoder that fits below
-`b`, fits at every rank `m` from `b` up and above zero at which its parts fit: there it is the
-greatest fixed point of its step. -/
 theorem fits_pwp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     (hP : ProgramRank B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
     Fits m (pwp (.rank b) d J ⊥ E e Φ) := by
@@ -143,8 +125,8 @@ theorem fits_pwp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
 
 namespace HasRank
 
-/-- Rank inference for a weakest precondition at the empty hypothesis under `.rank b`, at any mask,
-against a call specification that preserves fitting at the rank found. -/
+/-- Rank inference: a weakest precondition under `.rank b` has the maximum of `b`, of the rank of
+the program parameters and of that of its postcondition. -/
 instance pwp [DecBelow d b] [hP : ProgramRank B GF State Val s] [∀ v, HasRank (Φ v) r]
     [h : RankLe (Rank.succ Rank.zero) b] [e₁ : RankEq (max s r) t'] [e₂ : RankEq (max b t') t]
     [J.PreservesFits t] :

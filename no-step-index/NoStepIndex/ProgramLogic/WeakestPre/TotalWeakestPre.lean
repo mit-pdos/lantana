@@ -4,12 +4,10 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # Total correctness
 
-The weakest precondition `pwp`, a greatest fixed point, proves safety; `twp` proves termination
-too. `twp β d E e Φ`, the least fixed point of the step functional `wpPre β d` in the lattice of
-families (`Lattice.lfp`): the weakest precondition for total correctness, proved by Knaster–Tarski
-induction (`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and
-consequence, and is a weakest precondition against every call specification at all hypotheses
-(`twp_gwp`). Its adequacy is in `ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
+The weakest precondition for total correctness `twp β d E e Φ`, which proves termination where
+`pwp`, a greatest fixed point, proves safety: the least fixed point of the step functional
+`wpPre β d`, proved by Knaster–Tarski induction (`twp_ind`) where Iris uses Löb induction. It has no
+call specification of its own and gives the weakest precondition against every one (`twp_gwp`). -/
 
 @[expose] public noncomputable section
 
@@ -47,12 +45,10 @@ theorem twp_unfold (a : Conf B GF Expr Val) :
     twpConf β d a ⊣⊢ wpPre β d (twpConf β d) a :=
   .of_eq (congrFun (Lattice.lfp_unfold wpPre_monotone) a)
 
-/-- Induction: `twp` is below every pre-fixed point of the step functional. -/
 theorem twp_ind {X : Conf B GF Expr Val → iProp B GF}
     (h : ∀ a, wpPre β d X a ⊢ X a) : twp β d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind (F := wpPre β d) h _
 
-/-- Strong induction: the induction hypothesis comes with `twp` itself. -/
 theorem twp_ind_strong {X : Conf B GF Expr Val → iProp B GF}
     (h : ∀ a, wpPre β d (fun a => iprop(X a ∧ twpConf β d a)) a ⊢ X a) :
     twp β d E e Φ ⊢ X (E, e, Φ) :=
@@ -189,11 +185,8 @@ theorem twp_fupd : twp β d E e (fun v => fupd β d E E (Φ v)) ⊢ twp β d E e
   iintro %v HΦ
   iexact HΦ
 
-/-- `iinv` in a `twp` goal at an atomic expression: an accessor from `E₁` to `E₂` (an invariant)
-is opened around the expression, as by Iris-Lean's atomic instance of `ElimAcc`
-(`Iris/ProgramLogic/WeakestPre.lean`). The goal becomes `twp` at `E₂`, whose postcondition gives
-back the accessor's `β' x` (and its `mγ x`). At an accessor with one mask,
-`elimAcc_twp_nonatomic` is tried first. -/
+/-- `iinv` in a `twp` goal at an atomic expression, as Iris-Lean's atomic instance of `ElimAcc`.
+Of low priority, so that at an accessor with one mask `elimAcc_twp_nonatomic` is tried first. -/
 instance (priority := low) elimAcc_twp_atomic {X : Type} (α β' : X → iProp B GF)
     (mγ : X → Option (iProp B GF)) :
     ElimAcc (Atomic (State := State) .WeaklyAtomic e) (fupd β d E₁ E₂) (fupd β d E₂ E₁) α β' mγ
@@ -201,9 +194,8 @@ instance (priority := low) elimAcc_twp_atomic {X : Type} (α β' : X → iProp B
       (fun x => twp β d E₂ e fun v => fupd β d E₂ E₂ iprop(β' x ∗ (mγ x -∗? Φ v))) where
   elim_acc h := elimAcc_of_wp (twp β d E₂ e) (twp_atomic (hatomic := h)) fun _ _ => twp_wand
 
-/-- `iinv` in a `twp` goal at any expression, with an accessor whose two masks are the goal's, as
-Iris-Lean's `elimAcc_wp_nonatomic`: the postcondition gives back the accessor's `β' x` (and its
-`mγ x`). -/
+/-- `iinv` in a `twp` goal at any expression, with an accessor whose two masks are the goal's
+(Iris-Lean's `elimAcc_wp_nonatomic`). -/
 instance elimAcc_twp_nonatomic {X : Type} (α β' : X → iProp B GF)
     (mγ : X → Option (iProp B GF)) :
     ElimAcc True (fupd β d E E) (fupd β d E E) α β' mγ (twp β d E e Φ)
@@ -220,8 +212,6 @@ section twpGwp
 variable {J : CallSpec B GF Expr Val} {r g : Conf B GF Expr Val → iProp B GF}
   {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
-/-- Total correctness gives the weakest precondition against any call specification, at any
-hypotheses. -/
 theorem twp_gwp : twp β d E e Φ ⊢ gwp β d J r g E e Φ :=
   twp_ind (X := gwpConf β d J r g) wpPre_gwp_fold
 

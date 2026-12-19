@@ -5,17 +5,11 @@ public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Adequacy of the weakest precondition
 
-The weakest preconditions of a thread pool (`wptp`: the main thread, and the forked threads at
-`forkPost`, all at the full mask `⊤`), against the empty call specification at the empty
-hypothesis, are preserved along its steps, inside the logic: each statement is a rule of a fixed
-point of the step functional (`pwp_empty_fp`). Progress ends at the empty mask, since a non-value
-opens the masked update to `∅` until its step, so it is stated thread by thread. A pure fact proved
-under a masked update under the bound `β` from the full mask, at a decoder chosen after a basic
-update, from a premise initial under `β` with every name enabled (`Initial`,
-`fupd_soundness_of_holds`, `Model/Inv/Soundness.lean`) holds, which gives adequacy under every
-bound, for any language and any state interpretation: no reachable thread is stuck and a result
-satisfies the postcondition (`Adequate`, `pwp_adequacy`). Termination is in
-`ProgramLogic/WeakestPre/TotalAdequacy.lean`. -/
+What a weakest precondition proves about executions, for any language and state interpretation,
+under every bound: from a premise initial under the bound (`Initial`), no reachable thread is stuck
+and a result of the main thread satisfies its postcondition (`pwp_adequacy`). The weakest
+preconditions of a thread pool (`wptp`) are preserved along its steps inside the logic. Progress is
+stated thread by thread, since a non-value opens the masked update to `∅` until its step. -/
 
 @[expose] public noncomputable section
 
@@ -34,8 +28,7 @@ section ThreadPool
 variable [ProgramG B GF State Val] {β : Bound Ordinal.{0}}
   {d : Label Ordinal.{0} B GF U → iProp B GF}
 
-/-- The weakest preconditions of a thread pool, against the empty call specification at the empty
-hypothesis, all at the full mask. -/
+/-- The weakest preconditions of a thread pool, at the full mask. -/
 abbrev wptp (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF) (es : List Expr)
     (Φs : List (Val → iProp B GF)) : iProp B GF :=
   iprop([∗list] e;Φ ∈ es;Φs, pwp β d ∅ ⊥ ⊤ e Φ)
@@ -46,8 +39,6 @@ theorem wptp_singleton {e : Expr} {Φ : Val → iProp B GF} :
 
 /-! ## Preservation -/
 
-/-- Preservation along one step; the forked threads are appended with the postcondition `forkPost`.
--/
 theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
     {Φs : List (Val → iProp B GF)} (h : (es, σ) -<obs>->ₜₚ (es', σ')) :
     stateInterp σ ∗ wptp β d es Φs ⊢
@@ -104,7 +95,6 @@ theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List O
 
 /-! ## Progress -/
 
-/-- A thread is a value or reducible in the current state; the mask ends at `∅`. -/
 theorem pwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → iProp B GF} :
     stateInterp σ ∗ pwp β d ∅ ⊥ E e Φ ⊢ fupd β d E ∅ iprop(⌜NotStuck (e, σ)⌝) := by
   cases h : toVal e with
@@ -121,7 +111,6 @@ theorem pwp_not_stuck {E : NSet Name} {e : Expr} {σ : State} {Φ : Val → iPro
     ipureintro
     exact Or.inr hred
 
-/-- Progress: every thread of the pool is a value or reducible in the current state. -/
 theorem wptp_progress {es : List Expr} {σ : State} {Φs : List (Val → iProp B GF)} {e : Expr}
     (he : e ∈ es) :
     stateInterp σ ∗ wptp β d es Φs ⊢ fupd β d ⊤ ∅ iprop(⌜NotStuck (e, σ)⌝) := by
@@ -176,9 +165,8 @@ end ThreadPool
 
 /-! ## Adequate programs -/
 
-/-- The program `e` run from the state `σ` is adequate for `φ`: no thread of a thread pool reachable
-from `[e]` is stuck, and a value that the main thread returns satisfies `φ`. It is Iris-Lean's
-`adequate` at `NotStuck`, which lives with its step-indexed weakest precondition. -/
+/-- The program `e` run from the state `σ` is adequate for `φ`: Iris-Lean's `adequate` at
+`NotStuck`, which lives with its step-indexed weakest precondition. -/
 structure Adequate (e : Expr) (σ : State) (φ : Val → Prop) : Prop where
   /-- No thread of a reachable thread pool is stuck. -/
   not_stuck : ∀ {es' σ'}, ([e], σ) -·->ₜₚ* (es', σ') → ∀ e' ∈ es', NotStuck (e', σ')
@@ -191,12 +179,6 @@ section Adequacy
 
 variable [ProgramG B GF State Val] {β : Bound Ordinal.{0}} {P : iProp B GF}
 
-/-- Strong adequacy: from a premise `P` initial under the bound `β` (`hP`), under a basic update to
-a decoder and a postcondition `Φ` and a masked update under `β` at that decoder from the full mask,
-the state interpretation of `σ`, the weakest precondition of `e` with postcondition `Φ` and a wand
-that, at a reachable configuration, takes the state interpretation and the postconditions of the
-threads that are values to the pure fact `ψ` through a masked update ending at any mask. Then `ψ`
-holds. -/
 theorem pwp_strong_adequacy (hP : Initial β P) {e : Expr} {σ : State}
     {es' : List Expr} {σ' : State} {E : NSet Name} {ψ : Prop}
     (h : P ⊢ |==> ∃ (d : Label Ordinal.{0} B GF U → iProp B GF) (Φ : Val → iProp B GF),
@@ -216,8 +198,6 @@ theorem pwp_strong_adequacy (hP : Initial β P) {e : Expr} {σ : State}
   imod wptp_postconditions $$ Hwptp with Hposts
   iapply HR $$ %nt HSI Hposts
 
-/-- Invariance at a result: once the main thread is a value `v`, a pure fact that follows from the
-state interpretation and its postcondition at `v`, chosen with the decoder, holds. -/
 theorem pwp_invariance_result (hP : Initial β P) {e : Expr} {σ : State}
     {v : Val} {es' : List Expr} {σ' : State} {E : NSet Name} {ψ : Prop}
     (h : P ⊢ |==> ∃ (d : Label Ordinal.{0} B GF U → iProp B GF) (Φ : Val → iProp B GF),
@@ -231,7 +211,6 @@ theorem pwp_invariance_result (hP : Initial β P) {e : Expr} {σ : State}
   rw [toVal_coe, Option.elim_some]
   iapply HR $$ HSI HΦ
 
-/-- Progress: every thread of every reachable thread pool is a value or reducible. -/
 theorem pwp_progress (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → iProp B GF}
     (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF,
       fupd β d ⊤ ⊤ iprop(stateInterp σ ∗ pwp β d ∅ ⊥ ⊤ e Φ))
@@ -242,10 +221,6 @@ theorem pwp_progress (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → i
   exact fupd_soundness_of_holds (E := ∅) hP (h.trans (bupd_mono (exists_mono fun _ =>
     fupd_elim ((sep_mono_right wptp_singleton.1).trans (wptp_progress_steps hn he')))))
 
-/-- Adequacy: a weakest precondition against `∅` at the empty hypothesis at the full mask with a
-pure postcondition `φ`, established under a masked update from the full mask next to the state
-interpretation of `σ`, at a decoder chosen after a basic update, from a premise initial under the
-bound, is adequate for `φ`. -/
 theorem pwp_adequacy (hP : Initial β P) {e : Expr} {σ : State} {φ : Val → Prop}
     (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF, fupd β d ⊤ ⊤
       iprop(stateInterp σ ∗ pwp β d ∅ ⊥ ⊤ e (fun v => iprop(⌜φ v⌝)))) :
