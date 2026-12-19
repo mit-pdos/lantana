@@ -6,16 +6,11 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Closing a licence asks less than including it above
 
-A family of two claims at the world with native labels only: a call that returns `#()`, with the
-postcondition "the result is `#()`, or the other claim is known", and the value `#()` with a false
-postcondition. The first is known and the second is not. The licence of what is known is closed
-(`licence_closed`), but it is not included in the runs of the known claims at the top knowledge
-(`not_licence_le`): the order on call specifications tests the postcondition at every result, and
-at a result that the call never returns the postcondition at the top knowledge holds and the one
-at what is known does not. So the hypothesis of `Claims.known_le_known` on the ambient
-specification is stronger than closing it. A limit of `docs/two-foundations.md` §3.
-
-Main statements: `licence_closed`, `not_licence_le`. -/
+For the two claims of `family`, the licence of what is known is closed (`licence_closed`) but not
+included in the runs of the known claims at the top knowledge (`not_licence_le`): the order on call
+specifications tests the postcondition at every result, and at a result that the call never
+returns it holds at the top knowledge and not at what is known. So the hypothesis of
+`Claims.known_le_known` is stronger than closing (`docs/two-foundations.md` §3). -/
 
 @[expose] public noncomputable section
 
@@ -32,9 +27,8 @@ abbrev WProp : Type 1 := iProp (HeapBase Unit) (Over NativeOnly RegF)
 /-- The call `(λ _, #()) #()`. -/
 abbrev call : Exp := hl(v(λ _, #()) #())
 
-/-- The claims, at the full mask and with no precondition: `true` is the call, with the
-postcondition "the result is `#()`, or `false` is known"; `false` is the value `#()` with a false
-postcondition. -/
+/-- The claims, at the full mask with no precondition: `true` is the call, with the postcondition
+"the result is `#()`, or `false` is known"; `false` is the value `#()` with a false one. -/
 abbrev family : Claims (HeapBase Unit) (Over NativeOnly RegF) NativeOnly Exp Val Bool where
   dec _ := dec nativeOnlyInterp
   mask _ := ⊤
@@ -62,16 +56,13 @@ theorem not_known_unit : ¬(⊢ known false) := fun h =>
       sep_true_mpr.trans wand_elim_left)).result
     (v := hl_val(#())) (es' := []) .refl
 
-/-- The licence of what is known is closed. -/
 theorem licence_closed (E : NSet Name) (e : Exp) (Φ : Val → WProp) :
     pwp ⊤ (dec nativeOnlyInterp) (family.licence known ∪ ∅) ⊥ E e Φ ⊢
       pwp ⊤ (dec nativeOnlyInterp) ∅ ⊥ E e Φ :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
     (Lattice.known_consistent (V := family.valid ⊤ ∅))
 
-/-- The licence of what is known is not included in the runs of the known claims at every
-generated knowledge: at the top knowledge a run of `true` would give `known false` at the result
-`#0`. -/
+/-- At the top knowledge, a run of `true` would give `known false` at the result `#0`. -/
 theorem not_licence_le : ¬∀ G, family.Generated ⊤ ∅ G →
     family.licence known ≤ CallSpec.family known (family.runOne G) ∪ ∅ := by
   intro h

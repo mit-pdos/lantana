@@ -4,19 +4,12 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.World
 
 /-! # No import within one rank
 
-The witness of a limit of `docs/two-foundations.md` §5: a plain weakest precondition under a bound
-`β₀` at a decoder `d` gives a known claim when, at every generated knowledge, the masked updates
-under `β₀` at `d` are masked updates under the bound of the level at the decoder of that knowledge
-(`Theory.known_of_fupdLe`), and `β₀` and `d` cannot be the bound of the level and the decoder at
-what is known in the same theory. At the world of `Tests/ProgramLogic/Formula/World.lean`, the
-code `boxCode` reads as `True` at the top knowledge `top`, which is generated, and as a known claim
-with the postcondition `False` at what is known; an invariant of it allocated at the top knowledge
-would give that claim from nothing (`not_fupdLe_top`), and the two decoders disagree under every
-bound that contains the rank `0` (`not_decAgree_top`). A proof is parametric in the generated
-knowledge it is given, and two generated knowledges have two decoders. So the import of a plain
-weakest precondition at a knowledge needs a higher rank (`Level.Above.import_plain`).
-
-Main statements: `not_fupdLe_top`, `not_decAgree_top`. -/
+A plain weakest precondition gives a known claim when its masked updates are among those of every
+generated knowledge (`Theory.known_of_fupdLe`), and two generated knowledges differ at one rank: at
+the world of `Tests/ProgramLogic/Formula/World.lean`, `boxCode` reads as `True` at the top knowledge
+and as a claim with the postcondition `False` at what is known, so their decoders disagree
+(`not_decAgree_top`) and the world at the top does not extend that at what is known
+(`not_fupdLe_top`). So the import needs a higher rank (`Level.Above.import_plain`). -/
 
 @[expose] public noncomputable section
 
@@ -39,8 +32,6 @@ abbrev falseClaim : CallClaim := World.callClaim ⊤ hl(#()) fun _ => Code.pure 
 abbrev boxCode : Code level :=
   (Code.call falseClaim).box
 
-/-- No closed weakest precondition of `#()` has the postcondition `False`, under the bound of the
-level at any decoder (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → WProp}
     (h : ⊢ pwp level.bound d ∅ ⊥ ⊤ hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
   (pwp_adequacy_heap (σ := default) (φ := fun _ => False) h).result .refl
@@ -51,8 +42,6 @@ theorem dec_boxCode (G : Know) :
   rw [level.interp_self]
   exact boxCode.read G
 
-/-- The decoders at what is known and at the top knowledge disagree under every bound that
-contains the rank `0`. -/
 theorem not_decAgree_top (β : Bound Ordinal.{0}) [RankIn 0 β] :
     ¬DecAgree β (level.dec World.known) (level.dec top) := by
   intro h
@@ -63,9 +52,8 @@ theorem not_decAgree_top (β : Bound Ordinal.{0}) [RankIn 0 β] :
   exact not_pwp_false (d := level.dec World.known)
     (true_intro.trans <| hd.2.trans (theory.known_wp ⊤ hl(#()) fun _ => Code.pure False))
 
-/-- The world at the top knowledge does not extend the world at what is known: the invariant of
-`boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what
-is known. -/
+/-- The invariant of `boxCode`, allocated at the top knowledge from nothing, would be opened with
+the reading at what is known. -/
 theorem not_fupdLe_top :
     ¬FUpdLe level.bound (level.dec World.known) level.bound (level.dec top) := by
   intro ext

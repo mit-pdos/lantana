@@ -4,19 +4,12 @@ public import NoStepIndex.Limits.ProgramLogic.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
 
-At every theory with the calls of `ProgramLogic/Formula/Calls.lean` installed, for a call claim
-`a` at the full mask and a knowledge `G` whose claim at `a` runs, the plain weakest precondition
-at `G` of `a` (`Theory.plainAt`) gives `G a` exactly when `⊢ G a`, where `G a` is `G` at the claim
-of `a` (`plain_entails_iff`). The handle of the invariant of `□ G a` gives the plain weakest
-precondition: open, copy, close, run (`plain_of_inv`). With the reverse entailment it gives
-`□ G a`, so the invariant is allocated from nothing with its own handle and read again
-(`free_of_inv`). In the formula world the task `(λ _, !#l) #()` takes a step on every heap, but its
-plain weakest precondition is free at no knowledge (`not_plain_of_emp`); the handle of its
-invariant is allocated from a cell (`boxInv_inhabited`). So no rule turns the plain weakest
-precondition of a task into its known claim, no knowledge equals at the call claims its plain
-weakest preconditions, and none equals its validity. A limit of `docs/two-foundations.md` §5.
-
-Main statements: `plain_entails_iff`, `not_known_of_plain`, `ne_valid`. -/
+For a full-mask call claim `a` and a knowledge `G` whose claim at `a` runs, the plain weakest
+precondition at `G` of `a` gives `G a` exactly when `⊢ G a` (`plain_entails_iff`): the handle of
+the invariant of `□ G a` gives the plain weakest precondition, so with the converse the invariant
+is allocated from nothing with its own handle. The task `(λ _, !#l) #()` steps on every heap but
+its plain weakest precondition is free at no knowledge; so it does not give the known claim
+(`not_known_of_plain`), and no knowledge equals its validity (`ne_valid`). -/
 
 @[expose] public noncomputable section
 
@@ -41,8 +34,6 @@ variable {L : Level S A B GF r} [FragmentIn (calls Expr Val) A]
   (use : G a ⊢ T.plainAt G a)
 include hx hE use
 
-/-- The handle of an invariant whose formula reads as `□ G a` gives the plain weakest precondition
-of `a`. -/
 theorem plain_of_inv : invAt ⊤ r x ⊢ T.plainAt G a := by
   dsimp only [Theory.plainAt, Theory.wpAt] at use ⊢
   rw [hE] at use ⊢
@@ -55,8 +46,6 @@ theorem plain_of_inv : invAt ⊤ r x ⊢ T.plainAt G a := by
   imodintro
   iapply use $$ HK Hpre
 
-/-- If that handle gives `G a`, the plain weakest precondition of `a` holds from nothing: the
-invariant is allocated with its own handle. -/
 theorem free_of_inv (back : invAt ⊤ r x ⊢ G a) : ⊢ T.plainAt G a := by
   have h := plain_of_inv T hx hE use
   dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
@@ -71,8 +60,6 @@ theorem free_of_inv (back : invAt ⊤ r x ⊢ G a) : ⊢ T.plainAt G a := by
   imodintro
   iapply h $$ Hi Hpre
 
-/-- The criterion: the plain weakest precondition of a full-mask claim gives the claim
-exactly when the claim holds from nothing. -/
 theorem plain_entails_iff : (T.plainAt G a ⊢ G a) ↔ (⊢ G a) :=
   ⟨fun back => (free_of_inv T hx hE use ((plain_of_inv T hx hE use).trans back)).trans back,
    fun free => affine.trans free⟩
@@ -94,14 +81,11 @@ abbrev boxCode (a : CallClaim) : Code level :=
 /-- The handle of the invariant of `□ G a`. -/
 abbrev boxInv (a : CallClaim) : WProp := (boxCode a).handle ⊤
 
-/-- The criterion for the tasks: the plain weakest precondition of a task gives its known
-claim exactly when the known claim holds from nothing. -/
 theorem task_entails_iff (g a : Val) :
     (plain (task g a) ⊢ World.known (task g a)) ↔
       (⊢ World.known (task g a)) :=
   plain_entails_iff theory ((boxCode (task g a)).read _) rfl (theory.known_plain _)
 
-/-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_boxInv_fupd (a : CallClaim) :
     boxInv a ⊢
       level.fupdAt World.known ⊤ ⊤ (World.known a) := by
@@ -127,8 +111,7 @@ abbrev readCall : Exp := hl(&(reader l) #())
 theorem readCall_pure_step : readCall l -ᵖ-> hl(!#l) :=
   purePrimStep_beta
 
-/-- The plain weakest precondition of the task is free at no knowledge: from the empty heap
-the call steps to a load that is stuck. -/
+/-- From the empty heap the call steps to a load that is stuck. -/
 theorem not_plain_of_emp (G : Know) :
     ¬(⊢ theory.plainAt G (readTask l)) := by
   intro h
@@ -140,29 +123,23 @@ theorem not_plain_of_emp (G : Know) :
   · cases hv
   · exact load_stuck l hr
 
-/-- At a knowledge whose claim of the task runs, the plain weakest precondition of the task does
-not give the claim. -/
 theorem not_plain_entails (G : Know)
     (use : G (readTask l) ⊢ theory.plainAt G (readTask l)) :
     ¬(theory.plainAt G (readTask l) ⊢ G (readTask l)) := fun back =>
   not_plain_of_emp l G (((plain_entails_iff theory ((boxCode _).read _) rfl use).1 back).trans use)
 
-/-- The handle gives the plain weakest precondition of the task at what is known. -/
 theorem plain_of_boxInv : boxInv (readTask l) ⊢ plain (readTask l) := by
   rw [boxInv, Code.handle_eq]
   exact plain_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _)
 
-/-- The handle does not give the known task. -/
 theorem not_known_of_boxInv : ¬(boxInv (readTask l) ⊢ World.known (readTask l)) :=
   fun h => not_plain_of_emp l _
     (free_of_inv theory ((boxCode _).read _) rfl (theory.known_plain _)
       ((boxCode (readTask l)).handle_eq ⊤ ▸ h))
 
-/-- The plain weakest precondition of the task does not give its known claim. -/
 theorem not_known_of_plain : ¬(plain (readTask l) ⊢ World.known (readTask l)) :=
   not_plain_entails l _ (theory.known_plain _)
 
-/-- No negative elimination by the plain weakest precondition of the task. -/
 theorem not_negative_elim_plain :
     ¬∀ P : WProp,
       (World.known (readTask l) -∗ P) ⊢ (plain (readTask l) -∗ P) := fun h =>
@@ -173,8 +150,6 @@ theorem not_negative_elim_plain :
 /-- The code of the cell `l ↦ #0`. -/
 abbrev cellCode : Code level := pt l hl_val(#0)
 
-/-- The invariant of the cell gives the known task: the call takes its β-step, then the load
-opens the invariant. -/
 theorem readTask_known :
     (cellCode l).handle ⊤ ⊢ World.known (readTask l) := by
   refine theory.known_of_wp (p := fun _ => Code.pure True) fun G _ => ?_
@@ -188,7 +163,6 @@ theorem readTask_known :
   ipureintro
   trivial
 
-/-- The handle is allocated at what is known from the cell. -/
 theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
     level.fupdAt World.known ⊤ ⊤ (boxInv (readTask l)) := by
   iintro Hx
@@ -197,8 +171,7 @@ theorem boxInv_alloc : l ↦ hl_val(#0) ⊢
   imodintro
   iapply readTask_known $$ Hi
 
-/-- The handle is inhabited: a valid initial resource owns a heap with the cell `l` and,
-after an update, the handle. -/
+/-- The handle is inhabited: a valid initial resource owns the cell `l` and, after an update, it. -/
 theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
       level.fupdAt World.known ⊤ ⊤ (boxInv (readTask l))) := by
@@ -208,14 +181,13 @@ theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
 
 /-! ## No knowledge is a fixed point -/
 
-/-- No knowledge is equal at the call claims to its plain weakest preconditions. -/
 theorem ne_plain (G : Know) :
     (restrictLocal G : CallClaim → WProp) ≠ theory.plainAt G := fun h =>
   have e := congrFun h (readTask ⟨0⟩)
   not_plain_entails ⟨0⟩ G (Std.le_of_eq e) (Std.le_of_eq e.symm)
 
-/-- No knowledge is equal to its validity: it would be consistent, so its claims run, and the
-plain weakest precondition is valid. -/
+/-- Such a knowledge would be consistent, so its claims run, and the plain weakest precondition is
+valid. -/
 theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
   have hG : (callsClaims level G).Consistent level.bound ∅ (restrictLocal G) := fun a =>
     Std.le_of_eq ((congrFun h _).trans (theory.valid_call G a))

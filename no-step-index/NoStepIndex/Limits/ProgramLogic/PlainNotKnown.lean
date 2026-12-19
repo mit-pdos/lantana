@@ -5,23 +5,12 @@ public import NoStepIndex.HeapLang.Laws
 
 /-! # The plain weakest precondition at what is known is not a known claim
 
-The witness of a limit of `docs/two-foundations.md` §5: a known call claim gives the plain weakest
-precondition at what is known (`Theory.known_plain`), and the converse fails, at the world of
-`Tests/ProgramLogic/Formula/World.lean`, for a load with the postcondition `True`
-(`not_known_of_plain`). The invariant `cellInv l` holds a claim that what is known reads as the
-cell `l ↦ #0`, so at what is known it gives the plain weakest precondition of the load `!l`; at
-the top knowledge, which is generated, it holds `True`, so a known claim of the load would hold on
-the empty heap, where the load is stuck. So no rule turns the plain weakest precondition into a
-known claim in a negative position (`not_negative_elim_plain`) or through a wand
-(`not_known_wand_of_plain_wand`); the rules that give a known claim ask for a plain weakest
-precondition at every generated knowledge (`Theory.known_of_wp`). At the level of lattices the
-same fact is `Foundations.TwoClaims.second_not_known`.
-
-The load is stuck on the empty heap; the conversion fails also for a task that takes a step on
-every heap (`Limits/ProgramLogic/PlainNotKnownTask.lean`).
-
-Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
-`not_known_wand_of_plain_wand`. -/
+A known claim gives the plain weakest precondition at what is known (`Theory.known_plain`), and the
+converse fails for a load (`not_known_of_plain`): the invariant `cellInv l` holds a claim that reads
+as `l ↦ #0` at what is known, where it gives the plain weakest precondition of `!l`, and as `True`
+at the top knowledge, which is generated, so a known claim of the load would hold on the empty heap,
+where the load is stuck. No rule converts in a negative position or through a wand either
+(`not_negative_elim_plain`, `not_known_wand_of_plain_wand`). -/
 
 @[expose] public noncomputable section
 
@@ -102,8 +91,6 @@ theorem load_stuck : ¬Reducible (hl(!#l), (default : State)) := by
     rw [hempty] at hv
     contradiction
 
-/-- The invariant does not give the known claim of the load: a known claim is valid at the top
-knowledge, where the invariant is free, and on the empty heap the load is stuck. -/
 theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   intro h
   have hv : cellInv l ⊢ theory.valid top (loadClaim l) :=
@@ -128,8 +115,6 @@ theorem not_known_of_cellInv : ¬(cellInv l ⊢ World.known (loadClaim l)) := by
   imod H $$ HSI with ⟨%hr, -⟩
   exact (load_stuck l hr).elim
 
-/-- The plain weakest precondition at what is known does not give the known claim, for the load
-`!l` with the postcondition `True`. -/
 theorem not_known_of_plain : ¬(plain (loadClaim l) ⊢ World.known (loadClaim l)) :=
   fun h => not_known_of_cellInv l ((plain_of_cellInv l).trans h)
 
@@ -148,8 +133,7 @@ theorem get?_cellState (l : Loc) (v : Val) : (cellState l v).get? l = some (some
   rw [cellState, HeapLang.State.initHeap_singleton]
   exact Std.LawfulPartialMap.get?_insert_eq rfl
 
-/-- The known claim of the load is inhabited: a valid initial resource owns a heap with the cell
-`l` and the known claim. -/
+/-- The known claim of the load is inhabited: a valid initial resource owns it with the cell `l`. -/
 theorem known_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢
       stateInterp (cellState l hl_val(#0)) ∗ World.known (loadClaim l)) := by
@@ -157,8 +141,6 @@ theorem known_inhabited : ∃ b : Base, ✓ b ∧
     (get?_cellState l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (known_of_cell l))⟩
 
-/-- No negative elimination by the plain weakest precondition: at `P` the known claim itself it
-would give `not_known_of_plain`. -/
 theorem not_negative_elim_plain :
     ¬∀ P : WProp, (World.known (loadClaim l) -∗ P) ⊢ (plain (loadClaim l) -∗ P) := by
   intro h
@@ -174,9 +156,7 @@ theorem skip_known : ⊢ World.known skipClaim :=
     fun _ _ => (pure_intro True.intro).trans
       (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(⌜True⌝)))
 
-/-- A wand between plain weakest preconditions does not give one between known claims, even when
-its input is known for free: at what is known the invariant gives such a wand from the no-op to
-the load. -/
+/-- At what is known the invariant gives such a wand from the no-op, which is known, to the load. -/
 theorem not_known_wand_of_plain_wand :
     ¬((plain skipClaim -∗ plain (loadClaim l)) ⊢
       (World.known skipClaim -∗ World.known (loadClaim l))) := by
