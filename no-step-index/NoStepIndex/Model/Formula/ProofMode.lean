@@ -5,25 +5,13 @@ public import NoStepIndex.Model.Inv.ProofMode
 
 /-! # The proof mode of the invariant of a code
 
-Iris-Lean's tactic `iinv` opens the handle of the invariant of a code, `p.handle N`
-(`Model/Formula/Invariants.lean`), as it opens an invariant of Iris: the body it gives is what the
-code means at the knowledge of the goal, the proposition as the user wrote it (`Code.Means`,
-`Model/Formula/Meaning.lean`), and not the decoder's reading of the label of the formula.
+Iris-Lean's `iinv` opens the handle of the invariant of a code, `p.handle N`, with what the code
+means at the knowledge of the goal (`Code.Means`) as body, not the decoder's reading.
 
-The accessor is `Code.handle_acc` at the knowledge `G` of the goal: from the mask `E`, a masked
-update to `E \ N` under the bound of the level at the decoder at `G`, that gives the meaning `P G`
-and takes it back (`intoAcc_handle`); the side condition is `N ⊆ E`, which `solve_ndisj` closes.
-The masked update and the weakest precondition at an atomic expression eliminate it
-(`Model/Inv/ProofMode.lean`, `ProgramLogic/WeakestPre/`), and fix `G` and `E`. `iinv N with …`
-finds the handle of the namespace `N` among the hypotheses (`intoInv_handle`).
-
-The handle is a definition (`Code.handle`), so instance search indexes these instances by its
-constant: the handle of a code built from abbreviations (`Code.or`, `Code.sep`, a library's
-`abbrev`) is found as it is written, and not as the invariant of the formula that the code
-reduces to, whose accessor (`intoAcc_invAt`) gives the decoder's reading.
-
-## Main statements
-`intoInv_handle`, `intoAcc_handle` -/
+- `iinv N with …` finds the handle of the namespace `N` among the hypotheses.
+- The accessor goes from the mask `E` to `E \ N` at the knowledge `G` of the goal; `N ⊆ E` is
+  closed by `solve_ndisj`. The masked update and the weakest precondition at an atomic expression
+  eliminate it, and fix `G` and `E`. -/
 
 @[expose] public section
 
@@ -41,9 +29,6 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 instance intoInv_handle (p : Code L) (N : Namespace) : IntoInv (p.handle ↑N) N := {}
 
 set_option synthInstance.checkSynthOrder false in
-/-- The handle of the invariant of the code `p` in `N` is an accessor from the mask `E` to
-`E \ N` under the bound of the level at the decoder at the knowledge `G` of the goal, whose body
-is what `p` means at `G`, `P G` (`Code.handle_acc`). -/
 instance intoAcc_handle (p : Code L) {P : L.PredK} [h : p.Means P] (N : NSet Name)
     {E : NSet Name} {G : L.Know} :
     IntoAcc (X := Unit) (p.handle N) (N ⊆ E) iprop(True)

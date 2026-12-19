@@ -5,14 +5,8 @@ public import NoStepIndex.Model.Formula.Theory
 /-! # One fragment alone
 
 The signature of one fragment (`Signature.single`). In a signature with one slot a family on the
-claims and a family on the local claims of its fragment are the same (`restrictLocal`,
-`extendLocal`), so what is known in a theory restricts to what its installed validity knows on
-the local claims (`Theory.restrictLocal_known`, by `Lattice.known_comp`). A signature of one
-fragment is the one-part case of the sums of `Model/Formula/Sum.lean`, and the theory of one
-validity `V` is the theory of its family, `(Validities.single V).theory`, which installs it and
-preserves fitting when it does, by the instances of the sums. The calls alone
-(`ProgramLogic/Formula/CallsAlone.lean`) and the stored updates alone
-(`Tests/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
+claims is one on the local claims of its fragment, so that what is known in a theory restricts to
+what its installed validity knows on the local claims (`Theory.restrictLocal_known`). -/
 
 @[expose] public section
 
@@ -28,7 +22,6 @@ universe u v w x
 abbrev Signature.single (F : Fragment.{x}) : Signature.{x} :=
   ⟨Unit, fun _ => F⟩
 
-/-- The fragment of the signature of one fragment is in it. -/
 instance FragmentIn.single {F : Fragment.{x}} : FragmentIn F (Signature.single F) :=
   ⟨(), rfl⟩
 
@@ -109,8 +102,6 @@ theorem Theory.generated_extendLocal {H : L.Local F → IProp I B GF}
     rw [restrictLocal_extendLocal, extendLocal_restrictLocal] at h
     exact h.symm) hH
 
-/-- In a signature with one slot, what is known, restricted to the local claims, is what the
-installed validity knows on the local claims. -/
 theorem Theory.restrictLocal_known : restrictLocal T.known = Lattice.known V.onLocal :=
   Lattice.known_comp Claim.project_inject Claim.inject_project (T.restrictLocal_valid V)
 

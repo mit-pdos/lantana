@@ -5,23 +5,13 @@ public import NoStepIndex.Model.Knowledge.BIKnowledge
 
 /-! # Validities, theories and what is known
 
-A validity of a fragment (`Validity`) is the validity of its local claims at a knowledge, given
-their injection into the claims. A theory (`Theory`) has a validity at each slot of `A`; a claim
-is valid by the validity of its slot (`Theory.valid`), and what is known (`Theory.known`) is the
-knowledge of `Model/Knowledge/Knowledge.lean` for that validity, the meet of the knowledges that
-it generates (`Theory.Generated`), one for all the validities of the theory. A
-library states its validity once and uses it wherever it is installed (`ValidityIn`,
-`Theory.valid_inject`). What is known is consistent (`Theory.known_consistent`) and is introduced,
-also by coinduction along a map into the claims and in a mixed position; the local rules at the
-claims of an installed validity follow: introduction, coinduction and use at what is known
-(`Theory.known_inject_cofix_map`, `Theory.known_inject_elim`). Preserving fitting is a separate
-property (`Validity.PreservesFits`, `Theory.PreservesFits`): when every validity of a theory
-preserves fitting at `Rank.succ r`, what is known fits there (`Theory.fits_known`), and the
-interpretation at what is known is stratified. See `docs/two-foundations.md` §5.
+A theory (`Theory`) has a validity of the local claims of each fragment of `A`, and what is known
+in it (`Theory.known`) is consistent knowledge for all its slots at once. A library states its
+validity once and uses it wherever it is installed (`ValidityIn`). When every validity preserves
+fitting at `Rank.succ r`, what is known fits there. See `docs/two-foundations.md` §5.
 
 ## Main statements
-
-`Theory.valid_inject`, `Theory.known_consistent`, `Theory.fits_known` -/
+`Theory.valid_inject`, `Theory.known_inject_cofix_map`, `Theory.fits_known` -/
 
 @[expose] public noncomputable section
 
@@ -36,8 +26,7 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 
 /-! ## Validities and theories -/
 
-/-- A validity of the fragment `F` at the level `L`: the validity of a local claim at a knowledge,
-given the injection of the local claims into the claims. -/
+/-- A validity of the fragment `F` at the level `L`, given the injection of its local claims. -/
 structure Validity (L : Level S A B GF r) (F : Fragment.{max u v}) where
   /-- The validity of the local claim `a` at the knowledge `G`, with the injection `ι`. -/
   valid : (L.Local F → L.Claim) → L.Know → L.Local F → IProp I B GF
@@ -49,8 +38,7 @@ structure Theory (L : Level S A B GF r) where
 
 variable {L : Level S A B GF r} {F : Fragment.{max u v}}
 
-/-- The validity of a theory: a claim is valid by the validity of its slot, which sees the
-injection of that slot. -/
+/-- The validity of a theory: a claim is valid by the validity of its slot. -/
 def Theory.valid (T : Theory L) (G : L.Know) (c : L.Claim) : IProp I B GF :=
   (T.validity c.1).valid (fun a => ⟨c.1, a⟩) G c.2
 
@@ -62,14 +50,12 @@ abbrev Theory.Generated (T : Theory L) (G : L.Know) : Prop :=
 def Theory.known (T : Theory L) : L.Know :=
   Lattice.known T.valid
 
-/-- The validity `V` of the fragment `F` is installed in the theory `T`: it is the validity of
-the theory at the slot of `F`. -/
+/-- The validity `V` of the fragment `F` is the validity of the theory `T` at the slot of `F`. -/
 class ValidityIn (T : Theory L) [h : FragmentIn F A] (V : Validity L F) : Prop where
   /-- The validity at the slot of the fragment is `V`. -/
   agrees : cast (congrArg (Validity L) h.eq_part) V = T.validity h.slot
 
-/-- The local dispatch law: the validity at the claim of a local claim is that of the validity
-installed for its fragment, with the injection of the fragment. -/
+/-- The local dispatch law: a local claim is valid by the validity installed for its fragment. -/
 theorem Theory.valid_inject (T : Theory L) [h : FragmentIn F A] (V : Validity L F)
     [hV : ValidityIn T V] (G : L.Know) (a : L.Local F) :
     T.valid G (Claim.inject a) = V.valid Claim.inject G a := by
@@ -85,49 +71,37 @@ theorem Theory.valid_inject (T : Theory L) [h : FragmentIn F A] (V : Validity L 
 section Rules
 variable (T : Theory L)
 
-/-- What is known is a generated knowledge. -/
 theorem Theory.generated_known : T.Generated T.known :=
   Lattice.generated_known
 
-/-- The knowledge where every claim is `True` is generated: a generated knowledge need not be
-consistent. -/
 theorem Theory.generated_true : T.Generated fun _ => iprop(True) :=
   Lattice.generated_true
 
-/-- What is known carries into every generated knowledge. -/
 theorem Theory.Generated.known_le {T : Theory L} {G : L.Know} (hG : T.Generated G)
     (c : L.Claim) : T.known c ⊢ G c :=
   Lattice.Generated.known_le hG c
 
-/-- What is known is valid at every generated knowledge. -/
 theorem Theory.Generated.known_le_valid {T : Theory L} {G : L.Know} (hG : T.Generated G)
     (c : L.Claim) : T.known c ⊢ T.valid G c :=
   Lattice.Generated.known_le_apply hG c
 
-/-- What is known is valid at what is known. -/
 theorem Theory.known_consistent (c : L.Claim) : T.known c ⊢ T.valid T.known c :=
   T.generated_known.known_le_valid c
 
-/-- Coinduction along a map into the claims, which may select different slots at different
-indices. -/
+/-- The map may select different slots at different indices. -/
 theorem Theory.known_cofix_map {α : Type _} (ι : α → L.Claim) {P : α → IProp I B GF}
     (h : ∀ G, T.Generated G → (∀ i, P i ⊢ G (ι i)) → ∀ i, P i ⊢ T.valid G (ι i)) (i : α) :
     P i ⊢ T.known (ι i) :=
   NoStepIndex.Lattice.known_cofix_map ι h i
 
-/-- Introduction: what is valid at every generated knowledge is known. -/
 theorem Theory.known_intro {P : IProp I B GF} {c : L.Claim}
     (h : ∀ G, T.Generated G → P ⊢ T.valid G c) : P ⊢ T.known c :=
   NoStepIndex.Lattice.known_intro h
 
-/-- Introduction with the recursive hypothesis: the claim at the generated knowledge may be
-assumed. -/
 theorem Theory.known_cofix {P : IProp I B GF} {c : L.Claim}
     (h : ∀ G, T.Generated G → (P ⊢ G c) → P ⊢ T.valid G c) : P ⊢ T.known c :=
   NoStepIndex.Lattice.known_cofix h
 
-/-- Introduction in a mixed position: `P ⊢ T.known c -∗ T.known c'` if at every generated
-knowledge `G`, `P` with `G c` gives the validity of `c'` at `G`. -/
 theorem Theory.mixed_intro {c c' : L.Claim} {P : IProp I B GF}
     (h : ∀ G, T.Generated G → P ∗ G c ⊢ T.valid G c') : P ⊢ T.known c -∗ T.known c' :=
   wand_intro <| T.known_intro fun G hG => (sep_mono_right (hG.known_le c)).trans (h G hG)
@@ -136,8 +110,6 @@ theorem Theory.mixed_intro {c c' : L.Claim} {P : IProp I B GF}
 
 variable [FragmentIn F A] (V : Validity L F) [ValidityIn T V]
 
-/-- Coinduction at the claims of an installed validity: a family of resources gives the claims of
-`ι` if it gives their validity at every generated knowledge that it gives them at. -/
 theorem Theory.known_inject_cofix_map {α : Type _} (ι : α → L.Local F) {P : α → IProp I B GF}
     (h : ∀ G, T.Generated G → (∀ i, P i ⊢ G (Claim.inject (ι i))) →
       ∀ i, P i ⊢ V.valid Claim.inject G (ι i)) (i : α) :
@@ -146,14 +118,12 @@ theorem Theory.known_inject_cofix_map {α : Type _} (ι : α → L.Local F) {P :
     rw [T.valid_inject V]
     exact h G hG hP i) i
 
-/-- Introduction at the claim of an installed validity. -/
 theorem Theory.known_inject_intro {P : IProp I B GF} {a : L.Local F}
     (h : ∀ G, T.Generated G → P ⊢ V.valid Claim.inject G a) : P ⊢ T.known (Claim.inject a) :=
   T.known_intro fun G hG => by
     rw [T.valid_inject V]
     exact h G hG
 
-/-- Introduction at the claim of an installed validity, with the recursive hypothesis. -/
 theorem Theory.known_inject_cofix {P : IProp I B GF} {a : L.Local F}
     (h : ∀ G, T.Generated G → (P ⊢ G (Claim.inject a)) → P ⊢ V.valid Claim.inject G a) :
     P ⊢ T.known (Claim.inject a) :=
@@ -161,13 +131,10 @@ theorem Theory.known_inject_cofix {P : IProp I B GF} {a : L.Local F}
     rw [T.valid_inject V]
     exact h G hG hP
 
-/-- Use at what is known: a known claim of an installed validity is valid at what is known. -/
 theorem Theory.known_inject_elim (a : L.Local F) :
     T.known (Claim.inject a) ⊢ V.valid Claim.inject T.known a :=
   T.valid_inject V T.known a ▸ T.known_consistent (Claim.inject a)
 
-/-- A known claim of an installed validity is valid at every generated knowledge, as consequence
-proofs use it. -/
 theorem Theory.Generated.known_inject_le_valid {T : Theory L} (V : Validity L F) [ValidityIn T V]
     {G : L.Know} (hG : T.Generated G) (a : L.Local F) :
     T.known (Claim.inject a) ⊢ V.valid Claim.inject G a :=
@@ -177,13 +144,11 @@ end Rules
 
 /-! ## Preserving fitting -/
 
-/-- The validity `V` preserves fitting at `Rank.succ r` with the injection `ι`: at a knowledge
-that fits there, the validity of every local claim fits there. -/
+/-- The validity `V` preserves fitting at `Rank.succ r`, at the knowledges that fit there. -/
 def Validity.PreservesFits (V : Validity L F) (ι : L.Local F → L.Claim) : Prop :=
   ∀ G, FitsAll (Rank.succ r) G → ∀ a, Fits (Rank.succ r) (V.valid ι G a)
 
-/-- Every validity of the theory preserves fitting at `Rank.succ r`, with the injection of its
-slot. -/
+/-- Every validity of the theory preserves fitting, with the injection of its slot. -/
 class Theory.PreservesFits (T : Theory L) : Prop where
   /-- The validity at each slot preserves fitting. -/
   validity_preservesFits : ∀ i, (T.validity i).PreservesFits (fun a => ⟨i, a⟩)
@@ -191,23 +156,17 @@ class Theory.PreservesFits (T : Theory L) : Prop where
 section PreservesFits
 variable (T : Theory L) [T.PreservesFits]
 
-/-- The validity of a theory that preserves fitting gives, at a knowledge that fits at
-`Rank.succ r`, a knowledge that fits there. -/
 theorem Theory.fits_valid {G : L.Know} (hG : FitsAll (Rank.succ r) G) :
     FitsAll (Rank.succ r) (T.valid G) :=
   fun c => Theory.PreservesFits.validity_preservesFits c.1 G hG c.2
 
-/-- Every generated knowledge of a theory that preserves fitting fits at `Rank.succ r`. -/
 theorem Theory.fits_generated {G : L.Know} (hG : T.Generated G) : FitsAll (Rank.succ r) G :=
   NoStepIndex.fits_generated (fun _ => T.fits_valid) hG
 
-/-- What is known fits at `Rank.succ r` when every validity of the theory preserves fitting
-there. -/
 theorem Theory.fits_known : FitsAll (Rank.succ r) T.known :=
   T.fits_generated T.generated_known
 
-/-- The interpretation at what is known is stratified: an instance, so that rank inference on a
-masked update at the decoder of what is known finds it. -/
+/-- So that rank inference on a masked update at the decoder of what is known finds it. -/
 instance Theory.interp_known_stratified : Stratified (L.interp T.known) :=
   L.stratified T.fits_known
 

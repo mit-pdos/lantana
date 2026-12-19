@@ -5,18 +5,11 @@ public import NoStepIndex.Model.Formula.Sum
 
 /-! # The connectives: a fragment over type codes
 
-The connectives of the logic are one fragment of the formula language (`connectives El`), over
-type codes: a type `TyCode` of type codes and their elements `El X t` at a carrier `X`. Its
-operations (`Connective`) are a pure proposition, the separating conjunction, the wand, the
-disjunction, the intuitionistic modality `□`, and the two quantifiers over the elements of a type
-code; a type code may decode to the carrier, so a formula may quantify over the propositions of the
-rank. Its algebra reads each connective as itself (`connectivesAlgebra`), and the library declares
-it (`connectives_algebraFor`, an instance of `AlgebraFor`, `Model/Formula/Sum.lean`). Where the
-connectives are installed
-(`Connectives`, one line at a level built from a family of algebras), each is a reducible
-constructor of codes whose meaning is stated as the connective of the meanings; finite separating
-conjunctions are derived (`Code.bigSepL`). A fragment for clients: no theorem of the core rests on
-it. See `docs/two-foundations.md` §5. -/
+The connectives of the logic as one fragment (`connectives El`) over type codes `TyCode` with
+elements `El X t` at a carrier `X`: a pure proposition, `∗`, `-∗`, `∨`, `□` and the two
+quantifiers. A type code may decode to the carrier, so that a formula may quantify over the
+propositions of the rank. Where the connectives are installed (`Connectives`) each is a reducible
+constructor of codes whose meaning is the connective of the meanings. -/
 
 @[expose] public noncomputable section
 
@@ -52,9 +45,7 @@ inductive Connective (TyCode : Type x) : Type x where
   /-- The existential quantifier over the elements of the type code `t`. -/
   | «exists» (t : TyCode)
 
-/-- The positions of the children of a connective at the carrier `X`: none for a pure proposition,
-two for a binary connective, one for the modality, and the elements `El X t` for a quantifier over
-`t`. -/
+/-- The positions of the children of a connective; for a quantifier over `t`, `El X t`. -/
 def Connective.Pos {TyCode : Type x} (El : Type x → TyCode → Type x) :
     Connective TyCode → Type x → Type x
   | .pure _, _ => PEmpty
@@ -65,8 +56,7 @@ def Connective.Pos {TyCode : Type x} (El : Type x → TyCode → Type x) :
   | .«forall» t, X => El X t
   | .«exists» t, X => El X t
 
-/-- The fragment of the connectives over the type codes `TyCode`, whose elements at a carrier are
-given by `El`. -/
+/-- The fragment of the connectives over the type codes `TyCode` with elements `El`. -/
 abbrev connectives {TyCode : Type x} (El : Type x → TyCode → Type x) : Fragment.{x} :=
   ⟨Connective TyCode, Connective.Pos El⟩
 
@@ -75,8 +65,7 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 variable {TyCode : Type (max u v)} (El : Type (max u v) → TyCode → Type (max u v))
 
-/-- The algebra of the connectives at the rank `r`: each connective is itself on the meanings of the
-children. -/
+/-- The algebra of the connectives: each connective is itself on the meanings of the children. -/
 def connectivesAlgebra : Algebra S A B GF r (connectives.{max u v} El) where
   eval o _ vs := match o with
     | .pure φ => iprop(⌜φ⌝)
@@ -96,11 +85,9 @@ def connectivesAlgebra : Algebra S A B GF r (connectives.{max u v} El) where
     | «forall» t => exact Fits.forall h
     | «exists» t => exact Fits.exists h
 
-/-- The connectives are installed at the level `L`: `connectives El` is in the signature, with
-`connectivesAlgebra`. The type codes are found from the level, so no instance gives the class from
-the membership of the algebra: it would ask `FragmentIn (connectives El) S` with `El` unknown. A
-level built from a family of algebras installs the connectives in one line, where instance search
-finds the rest: `instance : Connectives L El := ⟨inferInstance⟩`. -/
+/-- The connectives are installed at the level `L`: a class, as the type codes are found from the
+level. A level built from a family of algebras installs them in one line,
+`instance : Connectives L El := ⟨inferInstance⟩`. -/
 class Connectives (L : Level S A B GF r) {TyCode : outParam (Type (max u v))}
     (El : outParam (Type (max u v) → TyCode → Type (max u v)))
     extends FragmentIn (connectives.{max u v} El) S where
@@ -110,7 +97,6 @@ class Connectives (L : Level S A B GF r) {TyCode : outParam (Type (max u v))}
 attribute [instance] Connectives.installed
 
 variable {El} in
-/-- The library of the connectives declares their algebra, at every pair of signatures. -/
 instance connectives_algebraFor : AlgebraFor (connectives.{max u v} El) S A B GF r
     (connectivesAlgebra El) :=
   ⟨⟩
@@ -154,8 +140,8 @@ abbrev «exists» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :
 
 /-! ## Derived codes -/
 
-/-- Finite separating conjunctions, derived: the formula ends in the native leaf `emp`, and the
-meaning is stated as the big separating conjunction of the logic. -/
+/-- Finite separating conjunctions: the formula ends in the native leaf `emp`, and the meaning is
+stated as the big separating conjunction of the logic. -/
 abbrev bigSepL {α : Type _} (p : α → Code L) (xs : List α) : Code L :=
   (xs.foldr (fun x q => (p x).sep q) (native iprop(emp) (fits_emp r))).stated
     (fun G => iprop([∗list] x ∈ xs, (p x).pred G)) <| funext fun G => by

@@ -4,14 +4,10 @@ public import NoStepIndex.Model.Formula.Connectives
 
 /-! # Open type codes
 
-One library of type codes for the connectives of `Model/Formula/Connectives.lean`, at a carrier
-in `Type (d + 1)`. A type code (`Ty Ops`) is a type of data one universe below the carrier, the
-types of data themselves, the carrier, functions and lists of type codes, or a type constructor
-that a development adds (`TyOps`), applied to type codes of any library, so a type constructor of
-one development may wrap the types of another; its elements at a carrier are given by `Ty.El`. The
-quantifiers over a type of data in any universe not above that of the level's data hide its
-liftings to the universe of the carrier (`Code.existsData`, `Code.forallData`). A library for
-clients: no theorem of the core rests on it. -/
+A library of type codes for the connectives (`Ty Ops`): types of data one universe below the
+carrier, the types of data, the carrier, functions, lists, and the type constructors that a
+development adds (`TyOps`). The quantifiers over a type of data in a lower universe hide its
+liftings to the universe of the carrier (`Code.existsData`, `Code.forallData`). -/
 
 @[expose] public section
 
@@ -23,8 +19,7 @@ universe d e
 
 /-! ## The type codes -/
 
-/-- The type constructors that a development adds to the type codes: their operations, the
-positions of their arguments, and their action on types. -/
+/-- The type constructors that a development adds to the type codes. -/
 structure TyOps : Type (d + 2) where
   /-- The type constructors. -/
   Op : Type (d + 1)
@@ -42,8 +37,7 @@ inductive Ty (Ops : TyOps.{d}) : Type (d + 1) where
   | data (α : Type d)
   /-- The types of data themselves. -/
   | types
-  /-- The carrier has one element per proposition fitting at this rank. The inverse laws
-  `lift_repr` and `repr_lift` let the body of a binder use the carrier element directly. -/
+  /-- The carrier: one element per proposition that fits at the rank (`lift_repr`). -/
   | carrier
   /-- The functions between the elements of two type codes. -/
   | arr (a b : Ty Ops)
@@ -63,17 +57,8 @@ def Ty.El {Ops : TyOps.{d}} (X : Type (d + 1)) : Ty Ops → Type (d + 1)
 
 /-! ## The quantifiers over a type of data
 
-Data in a concrete universe above `Type` that equals that of the level's data leave the universe
-`d` open (`max ?d 1 =?= 1`), so a use gives it: `Code.existsData.{1}`.
-
-The family of a quantifier is composed with the lowerings, `p ∘ ULift.down ∘ ULift.down`.
-Applied under a binder, as `fun i => p i.down.down`, it would apply `p` to a term that is not a
-variable, which the unifier does not solve for `p`; under two abbreviations, where the unifier
-unfolds the quantifier of the instance (`Code.Means.existsData`) before it reaches that of the
-abbreviations, the meaning would then not be found. Instance search does not unfold a composition
-(`Function.comp` unfolds at the default transparency, not at that of instances), so `p` stays its
-argument, and the meaning is found through any number of abbreviations
-(`Tests/Interface/Codes.lean`). -/
+Data in a concrete universe above `Type`, equal to that of the level's data, leave `d` open
+(`max ?d 1 =?= 1`), so that a use gives it: `Code.existsData.{1}`. -/
 
 section Data
 variable {I : Type (max d e + 1)} [Rank I] {S A : Signature.{max d e + 1}} {B : Type (max d e)}
@@ -96,17 +81,16 @@ private theorem forall_uLift {α : Type e} (Φ : α → IProp I B GF) :
 
 namespace Code
 
-/-- The existential quantifier over a type of data `α` in any universe not above that of the
-level's data: the quantifier over its type code, of the family `p` composed with the lowerings,
-with its meaning stated as `∃ x : α, …`, the liftings hidden. -/
+/-- The existential quantifier over a type of data `α` in a universe not above that of the level's
+data, its meaning stated as `∃ x : α, …`. The family is composed with the lowerings, which instance
+search does not unfold, so that the meaning is found through any number of abbreviations. -/
 abbrev existsData {α : Type e} (p : α → Code L) : Code L :=
   («exists» (Ty.data (ULift.{d} α)) (p ∘ ULift.down ∘ ULift.down)).stated
     (fun G => iprop(∃ x : α, (p x).pred G))
     (by funext G; exact exists_uLift.{d} fun x => (p x).pred G)
 
-/-- The universal quantifier over a type of data `α` in any universe not above that of the
-level's data: the quantifier over its type code, of the family `p` composed with the lowerings,
-with its meaning stated as `∀ x : α, …`, the liftings hidden. -/
+/-- The universal quantifier over a type of data `α` in a universe not above that of the level's
+data, its meaning stated as `∀ x : α, …`, as `Code.existsData`. -/
 abbrev forallData {α : Type e} (p : α → Code L) : Code L :=
   («forall» (Ty.data (ULift.{d} α)) (p ∘ ULift.down ∘ ULift.down)).stated
     (fun G => iprop(∀ x : α, (p x).pred G))

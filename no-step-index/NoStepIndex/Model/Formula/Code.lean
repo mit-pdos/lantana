@@ -4,18 +4,11 @@ public import NoStepIndex.Model.Formula.Syntax
 
 /-! # Codes: a formula with its meaning
 
-A code at a level `L` (`Code L`) is a formula with its meaning, a predicate of the knowledge,
-and the proof that the formula reads as its meaning at every knowledge (`Code.read`). The
-constructors compute the meaning, so a library writes one definition for both, and they are
-reducible, so the proof mode and instance search see the meaning of a code in the form its users
-take apart. Every formula is a code whose meaning is its reading (`Code.ofForm`), so a rule over
-codes covers every formula; a native leaf is a code whose meaning is its proposition
-(`Code.native`); an ask is a code whose meaning is the knowledge at its claim (`Code.ofClaim`,
-`Code.ask`); a node is read by its algebra (`Code.node`). A meaning stated as another definition
-is compared with the computed one by `rfl` (`Code.stated`). Each meaning unfolds to connectives,
-so the rules of replacement (`Moves`, `Model/Knowledge/Polarity.lean`) apply to it as they are.
-The theory of `Model/Formula/Theory.lean` does not use codes; they are the form in which a library
-states its rules. See `docs/two-foundations.md` §5. -/
+A code (`Code L`) is a formula with its meaning, a predicate of the knowledge, and the proof that
+the formula reads as its meaning. The constructors compute the meaning and are reducible, so that a
+library writes one definition for both and the proof mode sees the meaning in the form its users
+take apart. Each meaning unfolds to connectives, so that `Moves` applies to it as it is. Codes are
+the form in which a library states its rules. See `docs/two-foundations.md` §5. -/
 
 @[expose] public section
 
@@ -28,8 +21,7 @@ universe u v
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 
-/-- A code at the level `L`: a formula, its meaning, and the proof that the formula reads as the
-meaning at every knowledge. -/
+/-- A code: a formula, its meaning, and the proof that the formula reads as the meaning. -/
 structure Code (L : Level S A B GF r) where
   /-- The formula. -/
   form : L.Fm
@@ -61,15 +53,13 @@ abbrev ofClaim (c : L.Claim) : Code L where
   pred G := G c
   read G := L.eval_ofClaim G c
 
-/-- The ask of a local claim of a fragment in `A`: the operation `o` over the formulas of the
-codes `p`. Its meaning is the knowledge at the injected claim; the meanings of the children are
-not read. -/
+/-- The ask of a local claim, the operation `o` over the formulas of the codes `p`: its meaning is
+the knowledge at the injected claim, not the meanings of the children. -/
 abbrev ask {F : Fragment.{max u v}} [h : FragmentIn F A] (o : F.Op)
     (p : F.Pos o (Carrier B GF r) → Code L) : Code L :=
   ofClaim (Claim.inject ⟨o, fun j => (p j).form⟩)
 
-/-- A node: the operation `o` of a fragment whose algebra `alg` is installed at the level, over the
-codes `p`; it reads as its meaning by the local reduction law (`Level.reduce`). -/
+/-- A node of a fragment whose algebra `alg` is installed at the level, over the codes `p`. -/
 abbrev node {F : Fragment.{max u v}} [FragmentIn F S] (alg : Algebra S A B GF r F)
     [AlgebraIn L alg] (o : F.Op) (p : F.Pos o (Carrier B GF r) → Code L) : Code L where
   form := Form.put o (fun j => (p j).form)
