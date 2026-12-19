@@ -9,28 +9,11 @@ public import Iris.Std.GenSetsInstances
 
 /-! # A ticket lock
 
-Iris-Lean's ticket lock (`Iris.HeapLang.Lib.TicketLock`) at a signature `S` whose base has its
-ghost state `TicketR`, `[Component (GenMap TicketR) S.Base]`: a lock is two cells, the ticket
-served `lo` and the next ticket `ln`; `acquire` takes the next ticket by a compare and exchange
-of `ln` and waits until `lo` serves it (`waitLoop`), and `release` serves the next ticket. The
-ghost state is Iris-Lean's, owned by name in the base (`own γ a`, of the rank `0`): the authority
-over the tickets handed out, `auth n`, the right to enter, `owner`, and each ticket, `ticket x`.
-
-The lock protects a code `R`. The body of its invariant, `lockInv γ lo ln R`, is the code of "the
-cell `lo` holds `o`, the cell `ln` holds `n`, the tickets below `n` are handed out, and either the
-right to enter with `R` or the ticket `o` is in the invariant"; the handle `isLock γ lk R` is that
-invariant, in the namespace `ticketLockN`, for the cells of `lk`, and has a code found from its
-definition (`isLock_hasCode`), so that a code stores it.
-
-The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
-meaning of `R`; the loops of `waitLoop` and of `acquire` are proved by the coinduction of the
-weakest precondition (`wp_cofix`), in the place of Löb induction. The ticket lock is the second
-instance of the interface of a lock (`instLock`), beside the spin lock.
-
-Iris-Lean's `TicketLockF` and `TicketLockG` have no counterpart: the ghost state is first-order,
-a member of the base. Nor have `instOwnerTimeless`, `instLockedTimeless`, `lockInv_mono` and
-`isLock_iff`: there is no later to strip (the token has a rank, `locked_hasRank`), and `R` is a
-code, given by its meaning, not a proposition to rewrite under the invariant.
+Iris-Lean's ticket lock (`Iris.HeapLang.Lib.TicketLock`): two cells, the ticket served `lo` and the
+next ticket `ln`; `acquire` takes the next ticket and waits until it is served. The lock protects a
+code `R`; its invariant `lockInv γ lo ln R` holds the authority over the tickets handed out and
+either the right to enter with `R` or the ticket served, in Iris-Lean's ghost state `TicketR`. The
+loops of `waitLoop` and `acquire` are proved by `wp_cofix`, where Iris uses Löb induction.
 
 ## Main statements
 `newlock_spec`, `waitLoop_spec`, `acquire_spec`, `release_spec`, `instLock` -/
@@ -88,8 +71,7 @@ abbrev owner : TicketR := ◯ (some (excl ()), ∅)
 abbrev ticket (x : Nat) : TicketR := ◯ (none, .valid {x})
 
 /-- The body of the invariant of the lock of the cells `lo` (the ticket served) and `ln` (the next
-ticket), which protects `R`: the authority over the tickets below `n`, and either the right to
-enter with `R`, or the ticket served. -/
+ticket). -/
 abbrev lockInv (γ : GName) (lo ln : Loc) (R : S.Code) : S.Code :=
   code(∃ o n : Nat, lo ↦ hl_val(#o) ∗ ln ↦ hl_val(#n) ∗ own γ (auth n) ∗
     (own γ owner ∗ R ∨ own γ (ticket o)))
@@ -104,33 +86,27 @@ def issued (γ : GName) (x : Nat) : S.iProp := own γ (ticket x)
 /-- The lock of the name `γ` is held: the right to enter. -/
 def locked (γ : GName) : S.iProp := own γ owner
 
-/-- The handle is persistent. -/
 instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
     Persistent (isLock γ lk R) := by
   unfold isLock; infer_instance
 
-/-- The handle has a code, found from its definition: a code stores it under its name. -/
 instance isLock_hasCode (γ : GName) (lk : Val) (R : S.Code) :
     HasCode S.level (isLock γ lk R) := by
   unfold isLock; infer_instance
 
-/-- The token has the rank `0`. -/
 instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero := by
   unfold locked; infer_instance
 
 /-! ## Ghost-state lemmas -/
 
-/-- Only one thread at a time holds the right to enter the critical section. -/
 private theorem own_owner_exclusive {γ : GName} : own (S := S) γ owner ∗ own γ owner ⊢ False :=
   ownNamed_valid_op.trans <| pure_elim' fun h => (Auth.frag_op_valid.mp h).1.elim
 
-/-- A ticket is handed out at most once. -/
 private theorem own_ticket_exclusive {γ : GName} {x : Nat} :
     own (S := S) γ (ticket x) ∗ own γ (ticket x) ⊢ False :=
   ownNamed_valid_op.trans <| pure_elim' fun h => (disjoint_singleton_left.mp
     (valid_op_iff_disj.mp (Auth.frag_op_valid.mp h).2) (mem_singleton.mpr rfl)).elim
 
-/-- The token is held once. -/
 theorem locked_exclusive (γ : GName) : locked (S := S) γ ∗ locked γ ⊢ False :=
   own_owner_exclusive
 
@@ -140,8 +116,8 @@ section Specs
 
 variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}
 
-/-- Making a lock gives its handle for `R` once the meaning of `R` is given, at any mask: the
-initialization is delayed. -/
+/-- The initialization is delayed: the handle is made once the meaning of `R` is given, at any
+mask. -/
 theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ True }} hl(&newlock #()) @ G ; ⊤
     {{ lk γ, RET lk; ∀ E : NSet Name, P G ={E}=∗[G] isLock γ lk R }} := by
@@ -166,7 +142,6 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
   iframe Hinv
   itrivial
 
-/-- Waiting with the ticket `x` gives the token and the meaning of `R`, once `x` is served. -/
 theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
     {{ isLock γ lk R ∗ issued γ x }} hl(&waitLoop #x &lk) @ G ; ⊤
@@ -195,7 +170,6 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
     wp_pures
     iapply IH $$ Hissued HΦ
 
-/-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
@@ -234,7 +208,6 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     wp_pures
     iapply IH $$ HΦ
 
-/-- Giving the lock back takes the token and the meaning of `R`. -/
 theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(&release &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by

@@ -5,30 +5,13 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # Arrays in the heap
 
-Iris-Lean's array library (`Iris.HeapLang.Lib.Array`) at a signature `S`, statement by statement,
-on the array points-to `l ↦∗{dq} vs` (`HeapLang/Array.lean`). `arrayFree l n` frees the `n`
-locations of an array (`arrayFree_spec`); `arrayCopyTo dst src n` copies the `n` elements of the
-array at `src`, at any fraction, to the array at `dst` (`arrayCopyTo_spec`); `arrayClone l n`
-allocates `n` locations and copies the array at `l` there (`arrayClone_spec`); `arrayInit n f`
-allocates `n` locations and stores at the location `i` the result of `f #i`, for each `i` in turn
-(`arrayInitLoop_spec`, `arrayInit_spec`), whose array, when each result is the image of a datum
-by a function `g`, is the image by `g` of the list of the data (`arrayInit_spec_fmap`).
-
-Beside Iris-Lean's file: the triples are those of Iris-Lean, at every mask `E`. Those of
-`arrayInit` take, as Iris-Lean's, a family of weakest preconditions of the calls of `f`, at the
-knowledge `G` of the triple (`@ G ; E`); the others name no knowledge. The loops are proved by
-Lean's induction on the list or the count, where Iris-Lean has `iinduction`: the induction
-hypothesis is the triple of the loop at a shorter list, which `iapply` or `wp_apply` applies at the
-hypotheses of the coinduction that the step of the call leaves. The test of the count of a loop is
-decided by the tactics (by `omega`, from the equation of the count), where Iris-Lean rewrites it
-with `decide_eq_true`: the count of `arrayFree` and of `arrayCopyTo` is generalized in the
-induction with its equation to the length of the list, which Iris-Lean substitutes. Iris-Lean has
-no total forms of these triples (`twp_array_*`), and the logic has no stuckness: a triple is at a
-mask alone.
+Iris-Lean's array library (`Iris.HeapLang.Lib.Array`), statement by statement, on the array
+points-to `l ↦∗{dq} vs` (`HeapLang/Array.lean`). The specifications of `arrayInit` take the weakest
+preconditions of the calls of `f` at the knowledge `G` of the triple. The loops are proved by
+Lean's induction on the list or the count, where Iris-Lean has `iinduction`.
 
 ## Main statements
-`arrayFree_spec`, `arrayCopyTo_spec`, `arrayClone_spec`, `arrayInitLoop_spec`, `arrayInit_spec`,
-`arrayInit_spec_fmap` -/
+`arrayFree_spec`, `arrayCopyTo_spec`, `arrayClone_spec`, `arrayInit_spec`, `arrayInit_spec_fmap` -/
 
 @[expose] public noncomputable section
 
@@ -73,13 +56,11 @@ def arrayInit : Val := hl_val(
     &arrayInitLoop src #(0 : Int) n f;
     src)
 
-/-- The location after `l + i`. -/
 private theorem loc_add_ofNat_succ (l : Loc) (i : Nat) : l + (i + 1) = l + i + (1 : Int) := by
   ext
   change l.n + ((i + 1 : Nat) : Int) = (l.n + (i : Int)) + (1 : Int)
   omega
 
-/-- The location `l + 0` is `l`. -/
 private theorem loc_add_nat_zero (l : Loc) : l + (0 : Nat) = l := by
   ext
   change l.n + ((0 : Nat) : Int) = l.n
@@ -89,7 +70,6 @@ section Specs
 
 variable {S : Sig}
 
-/-- `arrayFree l n` frees the array of `n` elements at `l`. -/
 theorem arrayFree_spec (E : NSet Name) (l : Loc) (vs : List Val) (n : Int)
     (hn : n = vs.length) :
     {{ l ↦∗ vs }} hl(&arrayFree #l #n) @ E {{ RET hl_val(#()); True }} := by
@@ -112,8 +92,6 @@ theorem arrayFree_spec (E : NSet Name) (l : Loc) (vs : List Val) (n : Int)
     wp_pures
     iapply ih (l + (1 : Int)) (n - 1) (by omega) $$ Hl HΦ
 
-/-- `arrayCopyTo dst src n` copies the array of `n` elements at `src`, at any fraction, to the
-array of `n` elements at `dst`. -/
 theorem arrayCopyTo_spec (E : NSet Name) (dst src : Loc) (vdst vsrc : List Val) (dq : DFrac)
     (n : Int) (hdst : (vdst.length : Int) = n) (hsrc : (vsrc.length : Int) = n) :
     {{ dst ↦∗ vdst ∗ src ↦∗{dq} vsrc }} hl(&arrayCopyTo #dst #src #n) @ E
@@ -147,8 +125,6 @@ theorem arrayCopyTo_spec (E : NSet Name) (dst src : Loc) (vdst vsrc : List Val) 
         $$ [$Hdst $Hsrc] with ⟨Hdst, Hsrc⟩
       iapply HΦ $$ [$]
 
-/-- `arrayClone l n` returns a new array that holds the `n` elements of the array at `l`, read at
-any fraction. -/
 theorem arrayClone_spec (E : NSet Name) (l : Loc) (dq : DFrac) (vs : List Val) (n : Int)
     (hvs : (vs.length : Int) = n) (hn : 0 < n) :
     {{ l ↦∗{dq} vs }} hl(&arrayClone #l #n) @ E
@@ -167,9 +143,6 @@ section ArrayInit
 
 variable {G : S.Know} (Q : Nat → Val → S.iProp)
 
-/-- `arrayInitLoop l i n f`, for `n = i + k`, stores the results `vs` of the calls `f #j`, for
-`j` from `i` to `n - 1`, at the locations `l + j`, given the weakest preconditions of the calls
-with the postconditions `Q j`. -/
 theorem arrayInitLoop_spec (E : NSet Name) (l : Loc) (i k : Nat) (n : Int) (f : Val)
     (hn : n = i + k) :
     {{ (l + i) ↦∗ List.replicate k hl_val(#()) ∗
@@ -214,9 +187,6 @@ theorem arrayInitLoop_spec (E : NSet Name) (l : Loc) (i k : Nat) (n : Int) (f : 
     · iapply BigSepL.bigSepL_cons.2
       iframe
 
-/-- `arrayInit n f`, for `n` positive, returns a new array of the results `vs` of the calls
-`f #i`, for `i` from `0` to `n - 1`, given the weakest preconditions of the calls with the
-postconditions `Q i`. -/
 theorem arrayInit_spec (E : NSet Name) (n : Int) (f : Val) (hn : 0 < n) :
     {{ [∗list] i ∈ List.range n.toNat, WP hl(&f #(i : Nat)) @ G ; E {{ Q i }} }}
       hl(&arrayInit #n &f) @ G ; E
@@ -245,7 +215,6 @@ section ArrayInitFmap
 
 variable {G : S.Know} {α : Type _} (g : α → Val) (Q : Nat → α → S.iProp)
 
-/-- The witnesses of a list of existentials whose elements are images by `g`. -/
 private theorem bigSepL_exists_eq {vs : List Val} :
     ([∗list] k ↦ v ∈ vs, ∃ x, ⌜v = g x⌝ ∗ Q k x) ⊢
       ∃ xs, ⌜vs = xs.map g⌝ ∗ [∗list] k ↦ x ∈ xs, Q k x := by
@@ -264,8 +233,6 @@ private theorem bigSepL_exists_eq {vs : List Val} :
       sep_mono (pure_intro ?_) .rfl
     simp [hv, hvs]
 
-/-- `arrayInit n f`, for `n` positive, when the result of each call `f #i` is the image by `g` of
-a datum `x` with `Q i x`: the array is the image by `g` of the list of the data. -/
 theorem arrayInit_spec_fmap (E : NSet Name) (n : Int) (f : Val) (hn : 0 < n) :
     {{ [∗list] i ∈ List.range n.toNat,
         WP hl(&f #(i : Nat)) @ G ; E {{ v, ∃ x, ⌜v = g x⌝ ∗ Q i x }} }}

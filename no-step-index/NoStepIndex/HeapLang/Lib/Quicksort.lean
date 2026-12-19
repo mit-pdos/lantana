@@ -7,33 +7,13 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # Quicksort on lists in the heap
 
-Iris-Lean's quicksort (`Iris.HeapLang.Lib.Quicksort`) at a signature `S`, statement by statement. A
-list is `none()` or `some(l)` with `l` a cell holding its head and its tail; `isList v ls` says that
-the value `v` is such a list of the integers `ls`, by recursion on `ls`. `append`, `partition` and
-`quicksort` have Iris-Lean's specifications: `quicksort` returns a sorted permutation of its list
-(`quicksort_spec`). `makeList ls` builds the list `ls` (`wp_makeList`), and `checkSorted` returns
-`#true` on a sorted list (`wp_checkSorted`). The closed program `sortAndCheck ls` builds the list,
-sorts it and checks it; from every state it is safe and returns `#true` (`sortAndCheck_adequate`),
-by the adequacy of the weakest precondition at the standard signature `heapSig`, as Iris-Lean's by
-its adequacy at `HeapLangS`.
-
-The recursive functions are proved by the coinduction of the weakest precondition (`wp_cofix`)
-where Iris-Lean has Löb induction (`iloeb`), with the same variables generalized and the hypothesis
-used at the recursive call, after the step of the call. `append`, `partition` and `checkSorted`
-recurse on the tail, so a structural induction on the list would serve as well; the coinduction is
-kept for the proof to have Iris-Lean's shape, and because `quicksort` recurses on the two parts of
-the partition, which are not tails of the list. `makeList` is a Lean function, proved by Lean's
-induction on the list where Iris-Lean has `iinduction`.
-
-Beside Iris-Lean's file: the triples are stated with no knowledge, so `wp_apply` applies them at any
-knowledge and inside a coinduction; `isList` is a proposition of `S.iProp` by recursion on the
-list, as Iris-Lean's, and not a code, as no invariant here holds a list; its points-to assertion is
-`l ↦ v`, where Iris-Lean writes `l ↦ some v`; adequacy is `Adequate e σ φ`, with no stuckness and a
-postcondition on the value alone.
+Iris-Lean's quicksort (`Iris.HeapLang.Lib.Quicksort`), statement by statement, on the lists
+`isList v ls`. The recursive functions are proved by `wp_cofix` where Iris-Lean has Löb induction
+(`iloeb`), with the same variables generalized. The closed program `sortAndCheck ls` is safe and
+returns `#true` from every state, by adequacy at the standard signature `heapSig`.
 
 ## Main statements
-`isList`, `nil_spec`, `cons_spec`, `append_spec`, `partition_spec`, `quicksort_spec`,
-`wp_makeList`, `wp_checkSorted`, `sortAndCheck_spec`, `sortAndCheck_adequate` -/
+`append_spec`, `partition_spec`, `quicksort_spec`, `sortAndCheck_adequate` -/
 
 @[expose] public noncomputable section
 
@@ -120,17 +100,14 @@ section Predicates
 
 variable {S : Sig}
 
-/-- The value `v` is a list in the heap of the integers `ls`: `none()` for `[]`, and `some(l)` with
-`l` holding the head and a list of the tail for `x :: xs`. -/
+/-- The value `v` is a list in the heap of the integers `ls`. -/
 def isList (v : Val) : List Int → S.iProp
   | [] => iprop(⌜v = hl_val(none())⌝)
   | x :: xs => iprop(∃ (l : Loc) (tl : Val), ⌜v = hl_val(some(#l))⌝ ∗
       l ↦ hl_val((#x, &tl)) ∗ isList tl xs)
 
-/-- The empty list. -/
 theorem isList_nil {v : Val} : isList (S := S) v [] ⊣⊢ iprop(⌜v = hl_val(none())⌝) := .rfl
 
-/-- A list with a head and a tail. -/
 theorem isList_cons {v : Val} {x : Int} {xs : List Int} :
     isList (S := S) v (x :: xs) ⊣⊢ iprop(∃ (l : Loc) (tl : Val), ⌜v = hl_val(some(#l))⌝ ∗
       l ↦ hl_val((#x, &tl)) ∗ isList tl xs) := .rfl
@@ -141,7 +118,6 @@ section Specs
 
 variable {S : Sig}
 
-/-- `nil` returns the empty list. -/
 theorem nil_spec : {{ emp }} hl(&nil #()) {{ v, RET v; isList v [] }} := by
   wp_start
   iintro %Φ - HΦ
@@ -151,7 +127,6 @@ theorem nil_spec : {{ emp }} hl(&nil #()) {{ v, RET v; isList v [] }} := by
   iapply isList_nil.2
   itrivial
 
-/-- `cons x l` returns the list `x :: ls` of a list `l` of `ls`. -/
 theorem cons_spec (x : Int) (l : Val) (ls : List Int) :
     {{ isList l ls }} hl(&cons #x &l) {{ v, RET v; isList v (x :: ls) }} := by
   wp_start
@@ -165,7 +140,6 @@ theorem cons_spec (x : Int) (l : Val) (ls : List Int) :
   iframe
   itrivial
 
-/-- `append` returns the concatenation of two lists. -/
 theorem append_spec (l1 : Val) (ls1 : List Int) (l2 : Val) (ls2 : List Int) :
     {{ isList l1 ls1 ∗ isList l2 ls2 }} hl(&append &l1 &l2)
     {{ v, RET v; isList v (ls1 ++ ls2) }} := by
@@ -187,8 +161,6 @@ theorem append_spec (l1 : Val) (ls1 : List Int) (l2 : Val) (ls2 : List Int) :
     rw [List.cons_append]
     iapply HΦ $$ Hv'
 
-/-- `partition x l` returns the lists of the elements of `ls` at most `x` and of those greater
-than `x`. -/
 theorem partition_spec (x : Int) (l : Val) (ls : List Int) :
     {{ isList l ls }} hl(&partition #x &l)
     {{ l1 l2, RET hl_val((&l1, &l2));
@@ -221,7 +193,6 @@ theorem partition_spec (x : Int) (l : Val) (ls : List Int) :
       rw [filter_cons_of_neg (by simpa using h), filter_cons_of_pos (by simpa using h)]
       iframe
 
-/-- `quicksort` returns a sorted permutation of its list. -/
 theorem quicksort_spec (l : Val) (ls : List Int) :
     {{ isList l ls }} hl(&quicksort &l)
     {{ l' ls', RET l'; isList l' ls' ∗ ⌜Pairwise LE.le ls'⌝ ∗ ⌜ls ~ ls'⌝ }} := by
@@ -252,7 +223,6 @@ theorem quicksort_spec (l : Val) (ls : List Int) :
       grind [pairwise_cons]
     · grind [filter_append_perm]
 
-/-- `makeList ls` returns a list of `ls`. -/
 theorem wp_makeList (l : List Int) :
     {{ emp }} (makeList l) {{ v, RET v; isList v l }} := by
   wp_start
@@ -268,8 +238,6 @@ theorem wp_makeList (l : List Int) :
     wp_pures
     iapply cons_spec $$ Hv HΦ
 
-/-- `checkSorted` returns `#true` on a sorted list whose elements are at least the previous one,
-if any. -/
 theorem wp_checkSorted (v vacc : Val) (l : List Int) :
     {{ isList v l ∗ ⌜Pairwise (· ≤ ·) l⌝ ∗
       ⌜vacc = hl_val(none()) ∨ ∃ va : Int, vacc = hl_val(some(#va)) ∧ ∀ lv ∈ l, va ≤ lv⌝ }}
@@ -315,7 +283,6 @@ def sortAndCheck (l : List Int) : Exp := hl(
   let v' := &quicksort v;
   &checkSorted (none()) v')
 
-/-- `sortAndCheck l` returns `#true`. -/
 theorem sortAndCheck_spec {S : Sig} (l : List Int) :
     {{ True }} (sortAndCheck l) {{ RET hl_val(#true); True }} := by
   wp_start
@@ -329,8 +296,6 @@ theorem sortAndCheck_spec {S : Sig} (l : List Int) :
   · itrivial
   iapply HΦ $$ [//]
 
-/-- From every state, `sortAndCheck l` is safe and returns only `#true`, by adequacy at the
-standard signature. -/
 theorem sortAndCheck_adequate (l : List Int) (σ : State) :
     Adequate (sortAndCheck l) σ (fun v => v = hl_val(#true)) :=
   Sig.wp_adequacy (S := heapSig) (by iapply sortAndCheck_spec <;> itrivial) σ
