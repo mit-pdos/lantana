@@ -136,10 +136,8 @@ theorem join_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v,
       ipureintro; rfl
     imodintro
     wp_pures
-    imodintro
     iapply HΦ $$ HΨ
-  · iexfalso
-    iapply token_exclusive $$ [$Hγ $Hγ']
+  · icombine Hγ Hγ' gives %⟨⟩
 
 end Specs
 

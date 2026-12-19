@@ -270,7 +270,6 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
             show Qp.add q.half q.half = q from Qp.half_add_half q]
       imodintro
       wp_pures
-      imodintro
       iapply HΨ
       simp only [↓reduceIte]
       iexists q.half
@@ -279,12 +278,10 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       · iexists z'; iframe
       imodintro
       wp_pures
-      imodintro
       iapply HΨ
       simp only [Bool.false_eq_true, ↓reduceIte]
       itrivial
   · wp_pures
-    imodintro
     iapply HΨ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial
@@ -391,7 +388,6 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
       ipureintro; rfl
     imodintro
     wp_pures
-    imodintro
     iapply HΨ
     simp only [↓reduceIte]
     iframe
@@ -399,7 +395,6 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     · iexists z; iframe
     imodintro
     wp_pures
-    imodintro
     iapply HΨ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial

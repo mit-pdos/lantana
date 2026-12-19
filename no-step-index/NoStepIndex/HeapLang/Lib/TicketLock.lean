@@ -174,8 +174,7 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
     {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock issued locked
-  iintro %Φ ⟨⟨%lo, %ln, %hlk, #Hinv⟩, Hissued⟩ HΦ
-  subst hlk
+  iintro %Φ ⟨⟨%lo, %ln, %rfl, #Hinv⟩, Hissued⟩ HΦ
   wp_cofix as IH
   wp_rec
   wp_pures
@@ -209,8 +208,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock
-  iintro %Φ ⟨%lo, %ln, %hlk, #Hinv⟩ HΦ
-  subst hlk
+  iintro %Φ ⟨%lo, %ln, %rfl, #Hinv⟩ HΦ
   wp_cofix as IH
   wp_rec
   wp_pures
@@ -240,13 +238,12 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
       iframe
     imodintro
     wp_pures
-    wp_apply waitLoop_spec γ hl_val((#lo, #ln)) n' R $$ [Hissued]
-    · unfold isLock issued
-      iframe Hissued
-      iexists lo, ln
-      iframe Hinv
-      ipureintro; rfl
-    iexact HΦ
+    wp_apply waitLoop_spec (R := R) $$ [Hissued] HΦ
+    unfold isLock issued
+    iframe Hissued
+    iexists lo, ln
+    iframe Hinv
+    itrivial
   · imod Hclose $$ [Hlo Hln Hauth Hstate] with -
     · iexists o', n'
       iframe
@@ -260,8 +257,7 @@ theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isLock locked
-  iintro %Φ ⟨⟨%lo, %ln, %hlk, #Hinv⟩, Howner, HR⟩ HΦ
-  subst hlk
+  iintro %Φ ⟨⟨%lo, %ln, %rfl, #Hinv⟩, Howner, HR⟩ HΦ
   wp_rec
   wp_pures
   wp_bind (!_)

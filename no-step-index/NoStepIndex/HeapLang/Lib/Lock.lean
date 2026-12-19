@@ -84,9 +84,8 @@ theorem newlock_spec (R : S.Code) [R.Means P] :
   iapply Sig.wp_fupd
   iapply L.newlock_spec_delay_init R $$ [//]
   iintro %lk %γ Hinit
-  imod Hinit $$ %⊤ HR with Hlk
-  imodintro
-  iapply HΦ $$ Hlk
+  imod Hinit $$ %⊤ HR
+  iapply HΦ $$ Hinit
 
 end Lock
 
