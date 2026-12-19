@@ -24,7 +24,8 @@ of two elements owned at once, and `ownNamed_updateP` for a discrete algebra), t
 name (`ownNamed_unit`), and the ownership of a big operation over a finite map, which is that of
 its parts (`ownNamed_bigOpM`, `bigSepM_ownNamed`). The proof mode splits and combines ownership
 under a name as Iris-Lean's splits and combines `iOwn`, by Iris-Lean's `IsOp`: an introduction
-pattern splits `ownNamed c γ (a • b)` (`intoSep_ownNamed`), `isplit` and `icombine … as` make it
+pattern splits `ownNamed c γ (a • b)` (`intoSep_ownNamed`) or takes either part of it
+(`intoAnd_ownNamed`), `isplit` and `icombine … as` make it
 (`fromSep_ownNamed`, `combineSepAs_ownNamed`), and `icombine … gives` gives the validity of the
 composition (`combineSepGives_ownNamed`), at every component, so in the base. -/
 
@@ -341,6 +342,13 @@ set_option synthInstance.checkSynthOrder false in
 instance intoSep_ownNamed [h : IsOp .split a b₁ b₂] :
     IntoSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   into_sep := by rw [h.is_op]; exact ownNamed_op.1
+
+set_option synthInstance.checkSynthOrder false in
+/-- An introduction pattern takes either part of the ownership of a composition under a name
+(Iris-Lean's `intoAnd_own`). -/
+instance intoAnd_ownNamed [h : IsOp .split a b₁ b₂] :
+    IntoAnd false (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
+  into_and := by rw [h.is_op]; exact ownNamed_op.1.trans sep_and
 
 set_option synthInstance.checkSynthOrder false in
 /-- `isplit` proves the ownership of a composition under a name from its parts (Iris-Lean's
