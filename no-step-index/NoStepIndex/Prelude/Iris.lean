@@ -10,19 +10,14 @@ public import Iris.Std.Positives
 /-! # Additions to Iris-Lean
 
 Facts about Iris-Lean's types that Iris-Lean does not have, stated in the namespaces of the types:
-every positive is the image of a natural number (`Pos.ofNat_toNat_sub_one`), the validity, the
-core, the order and the frame-preserving update of a singleton of the finite maps of ghost names
-(`GenMap.singleton_valid_iff`, `GenMap.singleton_update`), the update of the unit to a singleton
-of a unit (`GenMap.unit_update_singleton`) and the unit below a singleton
-(`GenMap.unit_ord_singleton`), the persistence of a discarded authority of a heap
-view (`HeapView.auth_discard_coreId`), the order of an equality (`ORA.ord_of_eq`), a big separating
-conjunction split by a filter (`BigSepL.bigSepL_filter_split`), an existential introduced under
-a basic update (`bupd_exists_intro_trans`), and the resource algebra of the natural numbers with
-addition (`Nat.instUCMRA`), which Iris-Lean gives only by scoped instances. -/
+mainly the validity and the updates of a singleton of the finite maps of ghost names, and the
+resource algebra of the natural numbers with addition.
+
+## Main statements
+`GenMap.singleton_update`, `GenMap.singleton_valid_iff`, `Pos.ofNat_toNat_sub_one` -/
 
 @[expose] public noncomputable section
 
-/-- `Pos.ofNat`, which sends `n` to the positive `n + 1`, is onto. -/
 theorem Pos.ofNat_toNat_sub_one (p : Pos) : Pos.ofNat (p.toNat - 1) = p :=
   Pos.Pos_toNat_inj (by rw [Pos.toNat_ofNat]; have := Pos.Pos_toNat_pos p; omega)
 
@@ -76,7 +71,6 @@ theorem GenMap.singleton_update {γ : Nat} {a a' : β} (h : a ~~> a') :
     exact Update.option a a' h n (some (z.car k)) hk
   · rwa [GenMap.singleton_map_none e] at hk ⊢
 
-/-- The unit updates to a singleton of a unit, at any name. -/
 theorem GenMap.unit_update_singleton {ε : β} [IsUnit ε] (γ : Nat) :
     (unit : GenMap β) ~~> GenMap.singleton γ ε := by
   refine Update.total.mpr fun n z hz k => ?_
@@ -94,7 +88,6 @@ theorem GenMap.unit_update_singleton {ε : β} [IsUnit ε] (γ : Nat) :
   · rw [GenMap.singleton_map_none e]
     exact (unit_left_id (x := z.car k)).symm ▸ hz k
 
-/-- The unit is below a singleton of an increasing element. -/
 theorem GenMap.unit_ord_singleton (γ : Nat) (a : β) [Increasing a] :
     (unit : GenMap β) ≼ₒ GenMap.singleton γ a := fun k => by
   by_cases e : k = γ
@@ -106,7 +99,6 @@ theorem GenMap.unit_ord_singleton (γ : Nat) (a : β) [Increasing a] :
 
 end GenMap
 
-/-- A discarded authority of a heap view is its own core. -/
 instance HeapView.auth_discard_coreId {K V : Type _} {H : Type _ → Type _}
     [Std.LawfulPartialMap H K] [ORA V] {m : H V} :
     ORA.CoreId (HeapView.Auth .discard m : HeapView K V H) := by
@@ -130,28 +122,20 @@ end Iris
 
 /-! ## The natural numbers with addition
 
-The resource algebra of the natural numbers whose operation is addition and whose unit is `0`, as
-in Rocq's Iris: Iris-Lean's algebra of a commutative monoid (`CommMonoidLike.instUCMRA`), which
-Iris-Lean declares scoped, for every such monoid, and names at the natural numbers only for its
-later credits (`Iris.Instances.Lib.LaterCredits`, in the scope of `Iris`), with which this one is
-equal at the transparency of instances. -/
+Iris-Lean's algebra of a commutative monoid (`CommMonoidLike.instUCMRA`), unit `0`, which Iris-Lean
+declares scoped; equal at the transparency of instances to that of its later credits. -/
 
 namespace Nat
 open Iris
 
-/-- The natural numbers are a discrete complete OFE. -/
 instance instCOFE : COFE Nat := COFE.ofDiscrete _
 
-/-- The natural numbers are discrete. -/
 instance instOFEDiscrete : OFE.Discrete Nat := ⟨fun h => h⟩
 
-/-- Addition cancels on the left. -/
 instance instLeftCancelAdd : LeftCancelAdd Nat := ⟨Nat.add_left_cancel⟩
 
-/-- The natural numbers with addition, whose unit is `0`. -/
 instance instUCMRA : UCMRA Nat := CommMonoidLike.instUCMRA
 
-/-- The natural numbers with addition are discrete. -/
 instance instORADiscrete : ORA.Discrete Nat := CommMonoidLike.instDiscrete
 
 end Nat
