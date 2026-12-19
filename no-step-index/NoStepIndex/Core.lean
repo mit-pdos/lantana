@@ -1,8 +1,6 @@
 module
 
--- The base, which uses neither foundation: the additions to Iris-Lean, fixed points and
--- coinduction up to a closure, the logic of predicates on a resource algebra and the predicates
--- of a knowledge that move along a polarity
+-- The base, which uses neither foundation: order, the logic, polarities
 public import NoStepIndex.Prelude.Iris
 public import NoStepIndex.Model.Order.Lattice
 public import NoStepIndex.Model.Order.GPaco
@@ -10,10 +8,7 @@ public import NoStepIndex.Model.Logic.Pred
 public import NoStepIndex.Model.Logic.BI
 public import NoStepIndex.Model.Logic.Own
 public import NoStepIndex.Model.Knowledge.Polarity
--- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
--- and saved propositions; invariants, and the ordinals as ranks with rank inference at their
--- numerals; the propositions of the program logic, at the ordinals, and the weakest precondition
--- in the tower
+-- Stratification: the tower, ghost state, invariants, the ordinals, the weakest preconditions
 public import NoStepIndex.Model.Tower.Rank
 public import NoStepIndex.Model.Tower.World
 public import NoStepIndex.Model.Tower.Fits
@@ -50,8 +45,7 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Link
 public import NoStepIndex.ProgramLogic.WeakestPre.Adequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.TotalAdequacy
 public import NoStepIndex.ProgramLogic.WeakestPre.Fits
--- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
--- monotone case and a measure
+-- Consistent knowledge
 public import NoStepIndex.Model.Knowledge.Knowledge
 public import NoStepIndex.Model.Knowledge.Robust
 public import NoStepIndex.Model.Knowledge.Strata
@@ -59,20 +53,14 @@ public import NoStepIndex.Model.Knowledge.Cut
 public import NoStepIndex.Model.Knowledge.BIKnowledge
 public import NoStepIndex.Model.Knowledge.Monotone
 public import NoStepIndex.Model.Knowledge.Measure
--- The combination: what is known is stored at the rank it speaks of; claims about programs under
--- a bound and their closing, total correctness, their positions, replacement at a family of
--- claims, and what is known under a rank, which fits there
+-- The combination: what is known in the tower, the claims about programs
 public import NoStepIndex.Model.Combined.KnownFits
 public import NoStepIndex.ProgramLogic.Knowledge.Claims
 public import NoStepIndex.ProgramLogic.Knowledge.TotalClaims
 public import NoStepIndex.ProgramLogic.Knowledge.Positions
 public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 public import NoStepIndex.ProgramLogic.Knowledge.AtRank
--- The formula layer, with no language: fragments, formulas and their reading at a level,
--- validities, theories and the one knowledge of a theory, one fragment alone, sums of
--- signatures, codes, the connectives, type codes, invariants and the fragment of their handles,
--- propositions as codes and the reading of a code, replacement at the claims of one fragment, the
--- level above, the stored masked updates
+-- The formula layer, with no language
 public import NoStepIndex.Model.Formula.Syntax
 public import NoStepIndex.Model.Formula.Theory
 public import NoStepIndex.Model.Formula.Single
@@ -87,33 +75,20 @@ public import NoStepIndex.Model.Formula.ProofMode
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
 public import NoStepIndex.Model.Formula.Updates
--- The weakest preconditions of a level at a knowledge, and the family of claims read there; the
--- calls, the library of the claims about programs: its validity and rules, the calls alone as a
--- family of claims, replacement at the calls, the import of the call claims of a lower level;
--- the total calls, the library of the claims of total correctness about programs
+-- The weakest preconditions of a level, the calls and the total calls
 public import NoStepIndex.ProgramLogic.Formula.WeakestPre
 public import NoStepIndex.ProgramLogic.Formula.Calls
 public import NoStepIndex.ProgramLogic.Formula.TotalCalls
 public import NoStepIndex.ProgramLogic.Formula.CallsAlone
 public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
--- The libraries on the theory, which no theorem of the model or of the program logic rests on:
--- the heap, its algebra, its interface, its model by ownership of the algebra and its model in
--- the tower; Iris's ghost state in the base: tokens, ghost variables, ghost maps, monotone natural
--- numbers
+-- The libraries on the theory: the heap, Iris's ghost state in the base
 public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Lib.Token
 public import NoStepIndex.Lib.GhostVar
 public import NoStepIndex.Lib.GhostMap
 public import NoStepIndex.Lib.MonoNat
--- The instance: HeapLang, its arrays, its laws, contexts, tactics and adequacy; the signature of a
--- user, its words, its invariants and saved propositions, the standard signatures, adequacy at a
--- signature, its known claims, its notation (Iris-Lean's, read at the signature) and printing, its
--- triples;
--- the verified libraries: the interface of a lock, the spin lock, Landin's knot, the ticket lock,
--- the counters, spawn and par, the assertion, unwrapping an option, a program that runs forever,
--- a boolean chosen by a race, the minimum and the maximum, quicksort, arrays, the interface of a
--- task queue, the queue on a lock, the mailbox
+-- The instance: HeapLang, the interface of a signature, the verified libraries
 public import NoStepIndex.HeapLang.Basic
 public import NoStepIndex.HeapLang.Array
 public import NoStepIndex.HeapLang.Laws
@@ -152,14 +127,9 @@ public import NoStepIndex.HeapLang.Lib.RwSpinLock
 
 /-! # The core
 
-The modules of `Prelude/`, `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in the order of
-`docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2); consistent
-knowledge (§3); their combination (§4); above it (§5), the formula layer and the calls; the
-libraries on the theory, the heap and Iris's ghost state in the base; and the instance, HeapLang,
-with its verified libraries (`HeapLang/Lib/`). The modules of `Model/` in a group use its
-foundation, which `scripts/check-layers.py` checks (rule R6): the base neither, the next two one
-each, the others both, so a directory may be split between groups. The modules of the program logic
-are in the group whose section presents them: the weakest preconditions, which are under a bound,
-with stratification, and the claims about programs with the combination. `lake build
-NoStepIndex.Core` builds the core without the examples.
--/
+Every module but the case studies, the tests and the limits, grouped in the order of
+`docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
+consistent knowledge (§3); their combination (§4); the formula layer and the calls (§5); the
+libraries on the theory; and HeapLang. A group of modules of `Model/` uses its foundation, so a
+directory may be split between groups; a module of the program logic is in the group whose section
+presents it. -/
