@@ -6,15 +6,9 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A function given with its triple, at every signature
 
-A specification that takes the specification of a function, as Iris writes it: a triple in its
-precondition, a proposition at the knowledge `G` of the specification
-(`HeapLang/Sig/Notation.lean`, a triple in a proposition). `iter f n x` applies `f` to `x`, `n`
-times, in a loop whose argument is the call of `f`. From the triple of `f`, which adds one to a
-natural number, `iter f n m` returns `m + n` (`iter_spec`): the triple is applied inside the
-coinduction of the loop and under the bind of the loop's argument.
-
-## Main statements
-`iter_spec` -/
+A specification with the triple of a function in its precondition, as Iris writes it: `iter f n m`
+returns `m + n` (`iter_spec`), the triple of `f` applied inside the coinduction of the loop and
+under the bind of its argument. -/
 
 @[expose] public noncomputable section
 
@@ -31,9 +25,6 @@ variable {S : Sig}
 /-- Apply `f` to `x`, `n` times. -/
 def iter : Val := hl_val(rec iter f n x := if n = #0 then x else iter f (n - #1) (f x))
 
-/-- From the triple of `f` at every natural number, which it returns plus one, `iter f n m`
-returns `m + n` at a natural number `m`: the triple applied in the loop, at the argument of the
-next iteration. -/
 theorem iter_spec (f : Val) (n m : Int) (hn : 0 ≤ n) {G : S.Know} {E : NSet Name} :
     {{ (□ ∀ k : Int, {{ ⌜0 ≤ k⌝ }} hl(&f #k) @ G ; E
           {{ v, RET v; ⌜v = hl_val(#((k + 1 : Int)))⌝ }}) ∗ ⌜0 ≤ m⌝ }}

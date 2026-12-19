@@ -6,19 +6,9 @@ public import NoStepIndex.HeapLang.HeapLang
 
 /-! # Claims of two libraries that mention each other
 
-The integration test of the calls and the stored updates at the world of
-`Tests/ProgramLogic/Formula/MixedWorld.lean`, with real resources, for the program
-`let x := ref #0 in (λ _, !x) #()` (`client`). Four claims mention each other across the two
-libraries: the load of the cell, the call of its reader, proved through the provisional call of the
-load, the stored update that gives the claim of the reader, deposited from the cell by allocating
-its invariant under the update, and the allocation, whose postcondition asks that stored update.
-Each is known by introduction at every generated knowledge, where the only change of knowledge is
-that what is known carries into the generated knowledge; the program runs at what is known by the
-two eliminations, and from every state it is safe and returns `#0`. In this theory too the
-knowledge where every claim is `True` is generated, so neither a stored update nor a claim of a
-generated knowledge can be used as if it were known. See `docs/two-foundations.md` §5.
-
-Main statements: `client_safe`, `client_wp`. -/
+The calls and the stored updates with real resources: four claims of `client` mention each other
+across the two libraries, each known by introduction at every generated knowledge, and the program
+is safe and returns `#0` (`client_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -69,8 +59,6 @@ abbrev allocator : CallClaim :=
 
 /-! ## The four claims -/
 
-/-- The handle of the cell gives the known load: at every generated knowledge the load opens the
-invariant. -/
 theorem load_known (l : Loc) : (cellCode l).handle ⊤ ⊢ known (loadClaim l) := by
   refine theory.known_of_wp fun G _ => ?_
   iintro #H
@@ -82,24 +70,18 @@ theorem load_known (l : Loc) : (cellCode l).handle ⊤ ⊢ known (loadClaim l) :
   ipureintro
   rfl
 
-/-- The handle of the cell gives the known call of the reader: after its β-step the load is called
-provisionally, through the licence of the generated knowledge, to which the known load carries. -/
+/-- After the β-step the load is called through the licence, to which the known load carries. -/
 theorem wrapper_known (l : Loc) :
     (cellCode l).handle ⊤ ⊢ known (wrapperClaim l) :=
   theory.known_intro_pure_step (e' := hl(!#l))
     purePrimStep_beta fun _ hG =>
       (load_known l).trans ((hG.known_le _).trans (pwp_of_callClaim rfl))
 
-/-- The cell gives the known stored update: at every generated knowledge the update allocates the
-invariant of the cell, whose handle gives the known wrapper, which carries into the generated
-knowledge. -/
 theorem wrapperUpdate_known (l : Loc) : l ↦ hl_val(#0) ⊢ (wrapperUpdate l).pred known :=
   theory.storedUpdate_intro fun G hG =>
     ((cellCode l).handle_alloc G ⊤).trans
       (fupd_mono ((wrapper_known l).trans (hG.known_le _)))
 
-/-- The allocation is known: at every generated knowledge the fresh cell gives the known stored
-update, which carries into the generated knowledge. -/
 theorem allocator_known : ⊢ known allocator :=
   theory.known_of_wp fun G hG => by
     iintro -
@@ -115,8 +97,6 @@ theorem allocator_known : ⊢ known allocator :=
 
 /-! ## The program at what is known -/
 
-/-- The program returns `#0` at what is known: the known allocation runs, the stored update that it
-returns runs at what is known, and the call of the reader that this gives runs. -/
 theorem client_wp : ⊢ wp ⊤ client fun v => iprop(⌜v = hl_val(#0)⌝) := by
   unfold client
   wp_bind
@@ -132,17 +112,13 @@ theorem client_wp : ⊢ wp ⊤ client fun v => iprop(⌜v = hl_val(#0)⌝) := by
   imod theory.storedUpdate_elim ⊤ ⊤ _ $$ Hu with Hw
   iapply theory.known_wp ⊤ _ isZero $$ Hw
 
-/-- From every state no thread of a reachable configuration of the program is stuck, and a value
-that the main thread returns is `#0` (`client_wp`, `pwp_adequacy_heap`). -/
 theorem client_safe (σ : State) : Adequate client σ (fun v => v = hl_val(#0)) :=
   pwp_adequacy_heap client_wp
 
 /-! ## The limit
 
-The knowledge where every claim is `True` is generated in this theory: a stored update of `False`
-at the full mask is not eliminated at every generated knowledge (the theorem of
-`Limits/Model/UpdateLimit.lean` at this theory), and a claim of a generated knowledge is
-not known. -/
+The knowledge where every claim is `True` is generated here: a stored update of `False` is not
+eliminated at every generated knowledge, and a claim of a generated knowledge is not known. -/
 
 example :
     ¬ ∀ G, theory.Generated G →

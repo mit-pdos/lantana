@@ -14,24 +14,9 @@ public import NoStepIndex.HeapLang.Lib.SpinLock
 
 /-! # The printing of a signature, pinned
 
-The forms of `HeapLang/Sig/Notation.lean` as they print (`HeapLang/Sig/Printing.lean`,
-`HeapLang/Sig/Triple.lean`): written, the known triple claims, the plain weakest precondition and
-the triples in a proposition among them, with the forms of that shape that are not triples, in the
-spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp`, `twp`,
-`Code.handle`, `Theory.known`), in the words of the signature and in the level's and the theory's
-words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types of its level
-(`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not determined,
-of a triple in a proposition that names no knowledge, and of a proposition given to a rule that
-takes a code; the statements of the libraries, of the tests of `Tests/Interface/`, of case studies
-(`Examples/`: a user's node, the stored callback, `twice`, Landin's knot), of the rules of known
-claims and of the adequacy of a triple; the goals after Iris-Lean's tactics and those of HeapLang
-(`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
-abbreviations, which gives what the code means, the refusal of a known claim in the plain weakest
-precondition that an invariant opened around an atomic expression leaves, and a triple in a
-proposition in the context. Each output is pinned by `#guard_msgs`.
-
-## Main statements
-None: the file is a test. -/
+The forms of `HeapLang/Sig/Notation.lean` as they print, in the words of the signature and in the
+model's spellings that the rules and tactics leave; the errors of the forms; the statements of the
+libraries, tests and rules; and the goals after the tactics. Each output is pinned. -/
 
 @[expose] public noncomputable section
 
@@ -129,10 +114,8 @@ info: inv N (inv N (l ↦ hl_val(#0))) : S.iProp
 -/
 #guard_msgs in
 #check (inv N (inv N (l ↦ hl_val(#0))) : S.iProp)
--- A proposition given to a rule that takes a code, at the expected type: the coercion waits for
--- the type of the proposition, which the rule does not give, and the statement of the rule does not
--- match, at once (the handle is sealed); the code is written `code(…)` (or `↑(…)`). In `inv N (…)`
--- the signature is known, and the coercion is made.
+-- A proposition given to a rule that takes a code: the coercion waits for a type the rule does not
+-- give, and the statement does not match (the handle is sealed); the code is written `code(…)`.
 /--
 error: Type mismatch
   Sig.inv_alloc N ?_
@@ -218,8 +201,7 @@ info: known(WP e @ E {{ v, l ↦ v }}) : S.iProp
 -/
 #guard_msgs in
 #check S.known (S.tripleClaim E e (.native iprop(True) (fits_true _)) fun v => ↑(l ↦ v))
--- A triple in a proposition, at the knowledge it names: Iris-Lean's persistent proposition, with
--- no later; partial and total, with binders, at what is known, under a quantifier.
+-- A triple in a proposition, at the knowledge it names: Iris-Lean's, with no later.
 /--
 info: iprop({{ P }} e @ G ; E {{ v, RET v; l ↦ v }}) : S.iProp
 -/
@@ -249,9 +231,7 @@ info: iprop(□ ∀ v, {{ l ↦ v }} e @ G ; E {{ RET v; Q }}) : S.iProp
 -/
 #guard_msgs in
 #check (iprop(□ ∀ v : Val, {{ l ↦ v }} e @ G ; E {{ RET v; Q }}) : S.iProp)
--- A proposition of that shape that is not a triple prints as it is: the postcondition `Ψ` in the
--- precondition, in the continuation, not that of the weakest precondition; a weakest precondition
--- at what is known in its own word (`S.wp`).
+-- A proposition of that shape that is not a triple prints as it is.
 /--
 info: iprop(□ ∀ Ψ, Ψ hl_val(#0) -∗ (∀ v, P -∗ Ψ v) -∗ WP e @ G ; E {{ Ψ }}) : S.iProp
 -/
@@ -273,8 +253,7 @@ info: iprop(□ ∀ Ψ, P -∗ (∀ v, Q -∗ Ψ v) -∗ WP e @ E {{ Ψ }}) : S.
 -/
 #guard_msgs in
 #check (iprop(□ ∀ Ψ : Val → S.iProp, P -∗ (∀ v, Q -∗ Ψ v) -∗ WP e @ E {{ Ψ }}) : S.iProp)
--- A triple in a proposition names its knowledge; a code does not take it, a weakest precondition
--- being no code.
+-- A triple in a proposition names its knowledge; a code does not take it.
 /--
 error: a triple in a proposition names its knowledge: `{{ P }} e @ G ; E {{ v, RET w; Q }}`
 -/
@@ -350,8 +329,7 @@ info: WP[plain] e @ G ; E {{ Φ }} : S.iProp
 -/
 #guard_msgs in
 #check gwp S.bound (S.level.dec G) ∅ ⊥ ⊥ E e Φ
--- Against another call specification, the level's word: at no call with a hypothesis, at the
--- calls at another knowledge, at any `J`.
+-- Against another call specification, or at a hypothesis, the level's word.
 /--
 info: S.level.gwpAt G ∅ r g E e Φ : S.iProp
 -/
@@ -407,8 +385,7 @@ info: fun x => x : S.iProp → S.iProp
 -/
 #guard_msgs in
 #check fun x : iProp S.Base S.GF => x
--- The words of the signature, and the level's and the theory's words at its level and theory,
--- as the rules of the formula tier leave them.
+-- The words of the signature, and the level's and the theory's at its level and theory.
 /--
 info: iprop(|={E}=>[G] P) : S.iProp
 -/
@@ -984,9 +961,8 @@ example : ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
     · exact Or.inl rfl
     · exact Or.inr rfl
 
--- `wp_start`, `iintro`, `wp_bind`, `iinv` at a concrete code built from abbreviations
--- (`lockInv γ l R`), which gives what it means, and leaves the plain weakest precondition of the
--- atomic expression; `wp_cmpxchg_suc`.
+-- `wp_start`, `iintro`, `wp_bind`, `iinv` at a concrete code built from abbreviations, which gives
+-- what it means and leaves the plain weakest precondition; `wp_cmpxchg_suc`.
 /--
 trace: S : Sig
 inst✝¹ : Component (GenMap TokenR) S.Base
@@ -1144,8 +1120,7 @@ example [Component (GenMap TokenR) S.Base] {G : S.Know} (γ : GName) (lk : Val) 
     simp only [↓reduceIte]
     iapply HΦ $$ Hb
 
--- A claim does not run in the plain weakest precondition: `wp_apply` of a known claim there is
--- refused, its weakest precondition against the calls not that of the goal.
+-- A claim does not run in the plain weakest precondition: `wp_apply` of a known claim is refused.
 /--
 error: wp_apply: cannot apply iprop((∀ v, Q v G -∗ ?m.103 v) -∗
     WP[?m.101, ?m.102] hl(v(&f) #()) @ G ; ?m.100 {{ ?m.103 }}) at a subexpression of hl(v(&f) #()):
@@ -1161,9 +1136,8 @@ example (G : S.Know) [S.Generated G] (E : NSet Name) (f : Val) (p : S.Code) (q :
   iintro Hc HP
   wp_apply Sig.known_wp_triple $$ Hc HP
 
--- `Sig.known_intro_pure_step` and `wp_apply Sig.known_wp` with a known claim, which is a claim of
--- the generated knowledge of the goal: the goals are the signature's weakest preconditions at the
--- generated knowledge, its calls not printed.
+-- `Sig.known_intro_pure_step` and `wp_apply Sig.known_wp`: the goals are the signature's weakest
+-- preconditions at the generated knowledge, its calls not printed.
 /--
 trace: S : Sig
 f : Val
@@ -1199,8 +1173,7 @@ example (f : Val) :
   iintro %_ -
   itrivial
 
--- `wp_apply Sig.known_wp $$ Hc HΦ` at a concrete code: the meaning of the code is found once `Hc`
--- is given, before `HΦ` meets it, and no goal is left.
+-- At a concrete code: the meaning is found from `Hc` before `HΦ` meets it, and no goal is left.
 #guard_msgs in
 example (G : S.Know) (f : Val) (n : Int) (Φ : Val → S.iProp) :
     known[G](WP hl(&f #n) {{ v, ⌜v = hl_val(#n)⌝ }}) ⊢
@@ -1208,8 +1181,7 @@ example (G : S.Know) (f : Val) (n : Int) (Φ : Val → S.iProp) :
   iintro Hc HΦ
   wp_apply Sig.known_wp $$ Hc HΦ
 
--- `wp_apply Sig.known_wp_triple $$ Hc [] HΦ` at concrete codes: the goal of `[]` is the meaning
--- of the precondition, and `HΦ` meets that of the postcondition.
+-- `Sig.known_wp_triple` at concrete codes: the goal of `[]` is the meaning of the precondition.
 /--
 trace: S : Sig
 G : S.Know
@@ -1278,8 +1250,7 @@ example (G : S.Know) (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Me
   imodintro
   itrivial
 
--- `iinv` at a code `code(∃ f : Val, …)`: what it means binds `x`, the name of the binder of the
--- meaning of an existential (`Code.Means.exists`), not the user's `f`; the pattern names it.
+-- `iinv` at `code(∃ f : Val, …)`: the meaning binds `x` (`Code.Means.exists`), not `f`.
 /--
 trace: S : Sig
 G : S.Know
@@ -1357,9 +1328,8 @@ example [Component (GenMap TokenR) S.Base] (γ : GName) (lk : Val) (R : S.Code)
   trace_state
   iexact HP
 
--- A triple in a proposition in the context: under a quantifier, it prints as the triple; a
--- triple taken as an intuitionistic hypothesis prints as the proposition under its `□`, as in
--- Iris-Lean. `wp_apply` of the one under the quantifier, under a bind, gives the postcondition.
+-- A triple in the context prints as the triple under a quantifier and as the proposition under
+-- its `□` alone, as in Iris-Lean.
 /--
 trace: S : Sig
 f : Val

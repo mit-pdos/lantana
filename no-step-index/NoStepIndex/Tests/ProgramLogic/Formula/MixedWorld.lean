@@ -5,19 +5,9 @@ public import NoStepIndex.Model.Formula.Updates
 
 /-! # The HeapLang world with the calls and the stored updates
 
-The template of a world with two libraries of claims that do not know each other: the calls of
-`ProgramLogic/Formula/Calls.lean` and the stored updates of `Model/Formula/Updates.lean`, at two
-slots of the asks, over the node signature and the base of
-`Tests/ProgramLogic/Formula/World.lean`. The claims of both libraries take masks that are sets
-of names, and one theory against the empty ambient call specification gives one knowledge to the
-claims of both; the installations are found by instance search, and rank inference sees through
-the decoder at what is known. A user writes 26 lines of code. 19 are the claims: the slot type
-(3), the table of fragments and the ask signature (4), the slots `⟨slot, rfl⟩` (2), the table of
-validities and the theory (4), the installations `⟨⟨rfl⟩⟩` and `⟨rfl⟩` (2) and the instance that
-the theory preserves fitting, by cases on the slot (4). 7 are the level, which depends on the ask
-signature: the ghost state, the algebras of the nodes, the level and the installations of the
-nodes. None is about masks. The rest are abbreviations and
-tests. See `docs/two-foundations.md` §5. -/
+A world with two libraries of claims that do not know each other, the calls and the stored
+updates, over the nodes of `World.lean`: one theory gives one knowledge to the claims of both, and
+the dispatch laws hold by `rfl`. See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 
@@ -83,8 +73,7 @@ instance : Handles level := ⟨rfl⟩
 
 instance : Connectives level El := ⟨⟨rfl⟩⟩
 
-/-- The validity at each slot of the asks: the calls against the empty ambient call
-specification, and the stored updates. -/
+/-- The validity at each slot: the calls against the empty specification, and the stored updates. -/
 def validity : (i : AskSlot) → Validity level (asks.part i)
   | .calls => callsValidity level ∅
   | .updates => updatesValidity level
@@ -119,9 +108,7 @@ example (G : Know) (E₁ E₂ : NSet Name) (x : U Raw) :
       level.fupdAt G E₁ E₂ (level.eval G x) :=
   rfl
 
-/-- Rank inference at what is known: a masked update under the bound of the level, over a
-proposition of rank `0`, has rank `Rank.succ 0` at every pair of masks, through the decoder at what
-is known (`Theory.interp_known_stratified`). -/
+/-- Rank inference sees through the decoder at what is known, at every pair of masks. -/
 example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
     HasRank (level.fupdAt known E₁ E₂ R) (Rank.succ 0) :=
   inferInstance

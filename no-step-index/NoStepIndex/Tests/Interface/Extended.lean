@@ -5,39 +5,11 @@ public import NoStepIndex.Tests.Interface.Var
 public import NoStepIndex.Examples.CounterClient
 public import NoStepIndex.Tests.Model.Formula.Sums
 
-/-! # The core at every signature; signatures with a user's node, ghost constructor, first-order
-resources, ask and rank
+/-! # The core at every signature, and signatures with a user's extensions
 
-Instance search finds every part of the standard core at a variable signature, with no binder.
-
-The user of the node of the mailboxes of mailboxes (`Examples/RecursiveMailbox.lean`), the
-variables (`Tests/Interface/Var.lean`) and the monotone counter (`HeapLang/Lib/Counter.lean`)
-names them, and nothing else, `mailSig`:
-```
-heapSig (ExtRes := GenMap MonoNat) (ExtGF := GNamed VarF) (extNodes := .single mailboxes)
-```
-Instance search finds the membership of the node and the installation of its algebra (the one
-that its library declares, `mailboxAlgebra`) beside the user's other extensions, the
-variables in the ghost constructor, the monotone numbers in the base, and the standard core; the
-clients proved at a variable signature are adequate at this one from every state
-(`varClient_adequate`, and the client of `Examples/CounterClient.lean`).
-
-A first-order resource of the user's is in the base of the signature (`Sig.BaseOf.component`),
-where a library asks it: `[Component A S.Base]`. The base is a definition, so that the heap of
-the signature and the user's resources are found in one step each, and the heap is the
-signature's even when the user's resources are a heap of the same type (`Sig.BaseOf.heapIn`).
-
-A user's ask is named in the same way, `heapSig (extAsks := .single facts)`, its validity found
-from the declaration of its library (`factSig`); a client at every signature with it stores the
-claim of a fact in an invariant and uses it (`evenClient_wp`, `evenClient_adequate`).
-
-A signature of a rank above `ω`, `heapSig (rank := Rank.succ ω)`, stores the propositions of the
-rank `ω`: the client of the variables holds there with a variable of that rank
-(`varClient_omega_wp`).
-
-## Main statements
-`mailSig`, `varClient_adequate`, `factSig`,
-`evenClient_wp`, `evenClient_adequate`, `omegaSig`, `varClient_omega_wp` -/
+Instance search finds the standard core at a variable signature, and the user's node, ghost
+constructor, first-order resources, ask and rank at signatures that name them (`mailSig`,
+`factSig`, `omegaSig`), whose clients are adequate from every state. -/
 
 @[expose] public noncomputable section
 
@@ -53,25 +25,17 @@ open Ordinals Ordinals.Ordinal
 open Examples.RecursiveMailbox Var
 open Tests.Model.Formula.Sums (facts factsValidity)
 
-/-! ## The core at a variable signature
-
-Every part of the standard core is found at a variable signature, with no binder. -/
+/-! ## The core at a variable signature -/
 
 section Variable
 variable {S : Sig}
 
-/-- The invariants of the formulas are in the ghost constructor. -/
 example : InvIn S.GF (Form S.nodes S.asks) := inferInstance
 
-/-- The saved propositions of the formulas are in the ghost constructor. -/
 example : GhostIn (GNamed (Over (Form S.nodes S.asks) SavedF)) S.GF := inferInstance
 
-/-- The connectives are installed. -/
 example : Connectives S.level Sig.El := inferInstance
 
-/-- The handles, the calls against no call specification, the total calls and the stored updates
-are installed, the theory preserves fitting, the bound contains `ω`, every finite rank and the
-rank of the signature, and the interpretation at what is known is stratified. -/
 example : Handles S.level ∧ Calls S.theory (∅ : CallSpec S.Base S.GF Exp Val) ∧
     TotalCalls S.theory Exp ∧ Updates S.theory ∧ S.theory.PreservesFits ∧
     RankIn ω S.bound ∧ RankIn 3 S.bound ∧ RankIn S.rank S.bound ∧
@@ -87,23 +51,17 @@ end Variable
 abbrev mailSig : Sig :=
   heapSig (ExtRes := GenMap MonoNat) (ExtGF := GNamed VarF) (extNodes := .single mailboxes)
 
-/-- The node is a node of the signature. -/
 example : FragmentIn mailboxes mailSig.nodes := inferInstance
 
-/-- Its algebra is installed, from the declaration of its library. -/
+/-- The node's algebra is installed, from the declaration of its library. -/
 example : AlgebraIn mailSig.level mailboxAlgebra := inferInstance
 
-/-- The variables are in the ghost constructor. -/
 example : GhostIn (GNamed VarF) mailSig.GF := inferInstance
 
-/-- The monotone numbers are in the base. -/
 example : Component (GenMap MonoNat) mailSig.Base := inferInstance
 
-/-- The connectives are installed. -/
 example : Connectives mailSig.level Sig.El := inferInstance
 
-/-- The handles, the calls against no call specification, the total calls and the stored updates
-are installed, the theory preserves fitting, and the bound contains the rank `3`. -/
 example : Handles mailSig.level ∧
     Calls mailSig.theory (∅ : CallSpec mailSig.Base mailSig.GF Exp Val) ∧
     TotalCalls mailSig.theory Exp ∧ Updates mailSig.theory ∧ mailSig.theory.PreservesFits ∧
@@ -112,11 +70,9 @@ example : Handles mailSig.level ∧
 
 /-! ## The clients, closed -/
 
-/-- The client of the variables is safe from every state and returns `1`. -/
 theorem varClient_adequate (σ : State) : Adequate varClient σ (fun v => v = hl_val(#1)) :=
   Sig.wp_adequacy (S := mailSig) varClient_wp σ
 
-/-- The client of the monotone counter is safe from every state and reads at least `2`. -/
 example (σ : State) :
     Adequate Examples.CounterClient.counterClient σ
       (fun v => ∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n) :=
@@ -124,14 +80,12 @@ example (σ : State) :
 
 /-! ## A user's ask -/
 
-/-- The signature of a user of the facts of `Tests/Model/Formula/Sums.lean`, an ask whose
-validity its library declares. -/
+/-- The signature of a user of the facts of `Tests/Model/Formula/Sums.lean`, an ask. -/
 abbrev factSig : Sig := heapSig (extAsks := .single facts)
 
-/-- The ask is an ask of the signature. -/
 example : FragmentIn facts factSig.asks := inferInstance
 
-/-- Its validity is installed in the theory, from the declaration of its library. -/
+/-- The ask's validity is installed in the theory, from the declaration of its library. -/
 example : ValidityIn factSig.theory (factsValidity factSig.level) := inferInstance
 
 section Ask
@@ -141,11 +95,9 @@ variable {S : Sig} [FragmentIn facts S.asks]
 /-- The claim that the fact `φ` holds. -/
 abbrev factClaim (φ : Prop) : S.Claim := Claim.inject (F := facts) ⟨⟨φ⟩, nofun⟩
 
-/-- A fact that holds is known. -/
 theorem known_fact {φ : Prop} (h : φ) : ⊢ S.known (factClaim φ) :=
   S.theory.known_inject_intro (factsValidity S.level) fun _ _ => pure_intro h
 
-/-- A known fact holds. -/
 theorem fact_of_known (φ : Prop) : S.known (factClaim φ) ⊢ ⌜φ⌝ :=
   S.theory.known_inject_elim (factsValidity S.level) _
 
@@ -160,8 +112,7 @@ abbrev evenCell (l : Loc) : S.Code :=
 /-- The client: it stores `0` and then `2` in a cell, and reads it. -/
 def evenClient : Exp := hl(let l := ref(#0); l ← #2; !l)
 
-/-- At every signature with the facts, the client reads an even number: the invariant of the
-cell holds the known fact that its number is even, which the store renews and the load uses. -/
+/-- The invariant holds the known fact that its number is even; the store renews it. -/
 theorem evenClient_wp : ⊢ WP evenClient {{ v, ∃ n : Int, ⌜v = hl_val(#n) ∧ n % 2 = 0⌝ }} := by
   unfold evenClient
   wp_alloc l with Hl
@@ -193,8 +144,6 @@ theorem evenClient_wp : ⊢ WP evenClient {{ v, ∃ n : Int, ⌜v = hl_val(#n) �
 
 end Ask
 
-/-- The client of the facts is safe at their signature from every state and reads an even
-number. -/
 theorem evenClient_adequate (σ : State) :
     Adequate evenClient σ (fun v => ∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0) := by
   refine Sig.wp_adequacy (S := factSig) ?_ σ
@@ -209,21 +158,18 @@ theorem evenClient_adequate (σ : State) :
 /-- The signature of the rank above `ω`, with the variables. -/
 abbrev omegaSig : Sig := heapSig (ExtGF := GNamed VarF) (rank := Rank.succ ω)
 
-/-- Its bound contains the rank above `ω`. -/
 example : RankIn (Rank.succ ω) omegaSig.bound := inferInstance
 
-/-- At it, the client of the variables returns `1` with a variable of the rank `ω`, whose body
-has the rank above `ω`. -/
+/-- The client of the variables with a variable of the rank `ω`. -/
 theorem varClient_omega_wp : ⊢@{omegaSig.iProp} WP varClient {{ v, ⌜v = hl_val(#1)⌝ }} :=
   varClient_wpAt ω
 
 /-! ## The base: the user's resources and the heap -/
 
-/-- At a variable signature, the library of the counter asks the monotone numbers in the base. -/
+/-- The library of the counter asks the monotone numbers in the base. -/
 example {S : Sig} [Component (GenMap MonoNat) S.Base] : S.iProp :=
   monoNatLb (B := S.Base) 0 0
 
-/-- A component of the user's resources is one of the base. -/
 example {S : Sig} [Component (GenMap MonoNat) S.ExtRes] : Component (GenMap MonoNat) S.Base :=
   inferInstance
 
@@ -238,8 +184,7 @@ command.
 #guard_msgs (whitespace := lax) in
 #synth Component (GenMap MonoNat) factSig.Base
 
--- The heap of a signature is the signature's, even when the user's resources are a heap of the
--- same type: the base is a definition, whose instance gives the heap in one step.
+-- The heap is the signature's even when the user's resources are a heap of the same type.
 /-- info: Sig.BaseOf.heapIn -/
 #guard_msgs in
 #synth HeapLangIn (heapSig (ExtRes := HeapR Loc (Option Val) HeapLang.HeapF)).Base

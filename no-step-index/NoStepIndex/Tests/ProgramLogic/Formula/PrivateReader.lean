@@ -7,16 +7,9 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A library with a private invariant
 
-The library of the test of an import into the level above (`ImportReader.lean`). A third party's
-program, proved in a world of its own: the ordinals, the heap, the invariants of a
-family of labels `U` that it does not choose, with a native label for every carrier predicate,
-and any interpretation of the labels that reads the native labels as their lift; it imports
-neither the formula language nor its clients. The cell `l` holds `#42` under a native invariant
-of the least rank, and the call of the reader `λ _, !l` returns `#42` at the full mask, at every
-such interpretation and under every bound that contains the least rank (`read`); of ranks the
-library writes only that of its invariant. A client uses the result at every generated knowledge
-or once, imported by the level above (`Tests/ProgramLogic/Formula/ImportReader.lean`,
-`docs/two-foundations.md` §5, "The level above"). -/
+The library imported by `ImportReader.lean`, proved with no formula, at labels `U` it does not
+choose: a native invariant of the least rank holds `#42` in the cell `l`, and the call of the reader
+`λ _, !l` returns `#42` at every interpretation that reads the native labels (`read`). -/
 
 @[expose] public noncomputable section
 
@@ -63,7 +56,6 @@ theorem cellInv_alloc {E : NSet Name} :
     body U l ⊢ fupd β (dec D) E E (cellInv U l) :=
   invP_alloc (P := body U l) ⊤
 
-/-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :
     cellInv U l ⊢
       pwp β (dec D) ∅ ⊥ ⊤ (readCall l) (fun v => iprop(⌜Answer v⌝)) := by

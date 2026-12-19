@@ -7,23 +7,9 @@ public import NoStepIndex.Tests.Model.Ghost.BaseNames
 
 /-! # Invariants in the proof mode
 
-The invariants of `Model/Inv/Invariants.lean` (`docs/two-foundations.md` §2), as a user writes
-them: every statement is a masked update `fupd β (dec D) E₁ E₂ P`, under a bound `β`, at the
-decoder of an interpretation `D`, from the mask `E₁` to the mask `E₂`, sets of names. Opening an
-invariant asks two things: that its namespace be in the mask (`N ⊆ E`), and that the bound contain
-its rank (`RankIn r β`), which instance search finds; under the top, `⊤`, it always holds. Two
-invariants are open at once when their namespaces are disjoint (`N ## N'`), whatever their ranks:
-a name guards its invariants at every rank, and the mask after the first opening is `E \ N`, which
-contains `N'`.
-
-The first section is at any rank type, any interpretation and any bound that contains the ranks
-used: an invariant at a label is opened around a basic update, and two are nested, the inner
-handle in the outer body. The others are at the invariants with a native body, `invP N P`, at any
-interpretation that reads the native labels (`[ReadsNative D]`), with no rank written in a proof:
-the ranks of the bodies are found by instance search. Nested invariants at `Nat` under every bound
-that contains their ranks `2` and `3`, and across the limit rank `ω` under the top. A masked update
-under the bound `.rank 3`, stored in a one-shot invariant, is run under every bound that contains
-the rank `3`: `imod` moves it there (`elimModal_fupd_bound`). -/
+Invariants in the proof mode: opening asks the namespace in the mask and the rank in the bound
+(`RankIn r β`), found by instance search; invariants nested at `Nat` and across the limit `ω`; a
+masked update stored in an invariant, run under a larger bound by `imod`. -/
 
 @[expose] public noncomputable section
 
@@ -52,8 +38,7 @@ example [RankIn r β] {Q : IProp I B GF} (hNE : N ⊆ E) :
   imodintro
   iexact HQ
 
-/-- Nested invariants: the outer body holds the handle of the inner one, in a disjoint
-namespace, which is opened while the outer one is open (at the mask `E \ N`). -/
+/-- Nested invariants: the inner handle in the outer body, opened at the mask `E \ N`. -/
 example {N' : NSet Name} {r' : I} {x' : LabelAt B GF U r'} [RankIn r β] [RankIn r' β]
     {Q : IProp I B GF} (hNE : N ⊆ E) (hN'E : N' ⊆ E) (hNN' : N ## N')
     (hbody : D r x ⊢ invAt N' r' x' ∗ D r x) :
@@ -82,9 +67,7 @@ variable {B : Type} {GF : Type → Type}
 example (N : NSet Name) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
-/-- Nested invariants under every bound that contains their ranks `2` and `3`, from the full
-mask. The namespaces are disjoint, though the ranks differ: a name guards its invariants at every
-rank, and the inner invariant is opened at the mask `⊤ \ N'` that the outer one leaves. -/
+/-- Nested invariants of ranks `2` and `3` need disjoint namespaces: a name guards every rank. -/
 example {β : Bound Nat} [RankIn 2 β] [RankIn 3 β] (N N' : NSet Name) [InfiniteNames N]
     [InfiniteNames N'] (hNN' : N ## N')
     (P Q R : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
@@ -101,8 +84,7 @@ example {β : Bound Nat} [RankIn 2 β] [RankIn 3 β] (N N' : NSet Name) [Infinit
   imodintro
   iexact HR
 
-/-- The bound variable of a binder may occur in the namespace of a handle: the rank found does
-not depend on it. -/
+/-- A bound variable may occur in the namespace of a handle: the rank does not depend on it. -/
 example (P : IProp Nat B GF) [HasRank P 2] :
     HasRank (iprop(∀ i : Name, invP {i} P)) 3 := inferInstance
 
@@ -117,27 +99,23 @@ variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
   [UCMRA B] {D : (r : Ordinal.{0}) → LabelAt B GF U r → IProp Ordinal.{0} B GF}
   [ReadsNative D]
 
-/-- The flag of rank `n`: the element `e (ofNat n)` of the ghost state at the rank `ofNat n`. The
-flags have finite, unbounded ranks. -/
+/-- The flag of rank `n`: the element `e (ofNat n)` of the ghost state at the rank `ofNat n`. -/
 abbrev flag (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (n : Nat) : IProp Ordinal.{0} B GF :=
   Pred.ownM (World.point (ofNat n) (e (ofNat n)))
 
-/-- The one manual instance: every flag fits at the limit rank `ω`
-(`Ranks.Omega.hasRank_exists`). -/
+/-- The one manual instance: the flags have unbounded ranks, and their existential the rank `ω`. -/
 scoped instance hasRank_exists_flag (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :
     HasRank (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ω :=
   Ranks.Omega.hasRank_exists
 
-/-- The inner handle has rank `Rank.succ ω`, and so has the outer body: the rank `2` of `Q` is
-below `ω`, which instance search finds by reading the numeral (`Model/Inv/Ordinals.lean`). -/
+/-- The inner handle and the outer body have the rank `Rank.succ ω`. -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (N : NSet Name)
     (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) ∗ Q))
       (Rank.succ ω) :=
   inferInstance
 
-/-- Nested invariants across a limit rank, under the top: the bound contains every rank, so no
-rank is written. The namespaces are disjoint. -/
+/-- Nested invariants across a limit rank, under the top: no rank is written. -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (N N' : NSet Name) [InfiniteNames N]
     [InfiniteNames N'] (hNN' : N ## N')
     (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
@@ -166,14 +144,12 @@ variable {B : Type} {GF : Type → Type}
   {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
   [Component (GenMap (Tok Unit)) B]
 
-/-- The rank found for a masked update under the bound `.rank 3` is `3`, at every pair of masks:
-a mask is a set of names, with no rank. -/
+/-- A masked update under the bound `.rank 3` has the rank `3`, at every pair of masks. -/
 example (R : IProp Nat B GF) [HasRank R 1] (E₁ E₂ : NSet Name) :
     HasRank (fupd (.rank 3) (dec D) E₁ E₂ R) 3 :=
   inferInstance
 
-/-- A masked update under the bound `.rank 3`, stored in a one-shot invariant, is run under every
-bound that contains the rank `3`: `imod` moves it there (`elimModal_fupd_bound`). -/
+/-- A masked update under `.rank 3` in a one-shot invariant runs under every bound with `3`. -/
 example {β : Bound Nat} [RankIn 3 β] (R : IProp Nat B GF) [HasRank R 1] (N : NSet Name)
     (γ : GName) :
     invP N (iprop(fupd (.rank 3) (dec D) ⊤ ⊤ R ∨ tok γ ())) ∗ tok γ () ⊢

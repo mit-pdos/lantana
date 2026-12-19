@@ -5,20 +5,9 @@ public import NoStepIndex.HeapLang.Sig.Triple
 
 /-! # A family of triple claims, known together
 
-Two programs count a cell down to `0` by turns: the member `b` of the pair, on the argument
-`(l, (f, g))`, returns if the cell `l` holds `0`, and else decrements it and calls the other
-member on the same argument, `g` for `true` and `f` for `false` (`member`). The claim of each is a
-triple claim, from the cell at a natural number to the cell at `0`. The proof of each runs the
-claim of the other, so the two are known together, by coinduction over the family of both
-(`Sig.known_cofix_map_pure_step_triple`). The theorem is stated for every member
-(`member_known`), so that the families of the masks, the programs, the preconditions and the
-postconditions are found from the statement; the steps of the members to their bodies are given
-(`member_beta`). The same rule at call claims, and the clients that run such a family, are the
-pair of tasks of `Examples/TaskQueue/Clients.lean` and the even and odd functions of
-`Examples/EvenOdd.lean`.
-
-## Main statements
-`member_known` -/
+Two programs that count a cell down by turns, each calling the other: their triple claims are
+known together by coinduction over the family (`Sig.known_cofix_map_pure_step_triple`), stated for
+every member so that the families are found from the statement (`member_known`). -/
 
 @[expose] public noncomputable section
 
@@ -30,8 +19,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open scoped Sig
 
-/-- The member `b` of the pair: on `(l, (f, g))`, return if the cell `l` holds `0`, and else
-decrement it and call the other member on the same argument, `g` for `true`, `f` for `false`. -/
+/-- On `(l, (f, g))`: unless `l` holds `0`, decrement it and call `g` if `b`, else `f`. -/
 def member : Bool → Val
   | true => hl_val(λ p, let n := !fst(p); if n = #0 then #() else (fst(p) ← n - #1; snd(snd(p)) p))
   | false => hl_val(λ p, let n := !fst(p); if n = #0 then #() else (fst(p) ← n - #1; fst(snd(p)) p))
@@ -43,7 +31,6 @@ def memberBody (a : Val) : Bool → Exp
   | false => hl(let n := !fst(&a); if n = #0 then #() else
       (fst(&a) ← n - #1; fst(snd(&a)) &a))
 
-/-- The member `b` on `a` steps purely to its body. -/
 theorem member_beta (a : Val) (b : Bool) : hl(&(member b) &a) -ᵖ-> memberBody a b := by
   cases b <;> pure_step
 
@@ -53,8 +40,6 @@ abbrev pairArg (l : Loc) : Val :=
 
 variable {S : Sig}
 
-/-- Each member counts the cell down to `0`, from a natural number: both claims at once, since
-each member calls the other. -/
 theorem member_known (l : Loc) :
     ∀ b, ⊢@{S.iProp} known({{ ∃ n : Int, ⌜0 ≤ n⌝ ∗ l ↦ hl_val(#n) }}
       hl(&(member b) &(pairArg l)) {{ _u, l ↦ hl_val(#0) }}) := by

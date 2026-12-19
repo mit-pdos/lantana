@@ -5,12 +5,9 @@ public import NoStepIndex.Model.Formula.Code
 
 /-! # A third party's library: the claims that a formula is true
 
-A library of claims written by a third party over the formula layer, once for every signature
-pair, every level and every theory where it is installed (`Truth`), with nothing in the shared
-reader changed (`docs/two-foundations.md` §5, "Adding a library of claims"). The claim that a
-formula is true is valid at a knowledge where the formula reads (`truthValidity`), so a known one
-gives the formula at what is known (`truth_elim`): up to its operation and position, it is
-knowledge indexed by a formula. -/
+A library of claims written once over the formula layer, for every level and theory where it is
+installed (`Truth`): the claim that a formula is true is valid where the formula reads, so a known
+one gives its meaning at what is known (`truth_elim`). -/
 
 @[expose] public section
 
@@ -32,23 +29,19 @@ abbrev truth : Fragment.{x} := ⟨TruthOp, fun _ _ => PUnit⟩
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 
-/-- The validity of the claims that a formula is true: valid at a knowledge where the formula
-reads. The injection is not used. -/
+/-- The claim that a formula is true is valid at a knowledge where the formula reads. -/
 def truthValidity (L : Level S A B GF r) : Validity L truth where
   valid _ G a := L.eval G (a.kids ⟨⟩)
 
-/-- The validity preserves fitting at `Rank.succ r`, with every injection: the reading does. -/
 theorem truthValidity_preservesFits (L : Level S A B GF r) (ι : L.Local truth → L.Claim) :
     (truthValidity L).PreservesFits ι :=
   fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
 
-/-- The claims that a formula is true are installed in the theory `T`: a reducible name of the
-membership of their validity. -/
+/-- The claims that a formula is true are installed in the theory `T`. -/
 abbrev Truth {L : Level S A B GF r} (T : Theory L) [FragmentIn truth A] : Prop :=
   ValidityIn T (truthValidity L)
 
-/-- The local claim that the code `p` is true: the claim keeps the formula, the code its
-meaning. -/
+/-- The local claim that the code `p` is true: the claim keeps the formula, the code its meaning. -/
 abbrev truthClaim {L : Level S A B GF r} (p : Code L) : L.Local truth := ⟨.truth, fun _ => p.form⟩
 
 /-- The code of the claim that the code `p` is true. -/
@@ -57,8 +50,6 @@ abbrev truthCode {L : Level S A B GF r} [FragmentIn truth A] (p : Code L) : Code
 
 variable {L : Level S A B GF r} (T : Theory L) [FragmentIn truth A] [Truth T]
 
-/-- Introduction: the claim that `p` is true is known from `R` when `R` gives the meaning of `p`
-at every generated knowledge. -/
 theorem truth_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
     R ⊢ T.known (truthClaim p) :=
   T.known_inject_intro (truthValidity L) fun G hG => by
@@ -66,7 +57,6 @@ theorem truth_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G �
     rw [p.read]
     exact h G hG
 
-/-- Elimination: a known claim that `p` is true gives the meaning of `p` at what is known. -/
 theorem truth_elim (p : Code L) : T.known (truthClaim p) ⊢ p.pred T.known := by
   rw [← p.read]
   exact T.known_inject_elim (truthValidity L) (truthClaim p)

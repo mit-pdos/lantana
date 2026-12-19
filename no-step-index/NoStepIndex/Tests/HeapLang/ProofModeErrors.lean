@@ -5,13 +5,7 @@ public import NoStepIndex.HeapLang.HeapLang
 /-! # The refusals of the proof mode of HeapLang
 
 The errors of the tactics of `HeapLang/Tactics.lean`, of `wp_cofix` and of `solve_ndisj`, pinned
-by their messages (`#guard_msgs`): a heap tactic at a value, a points-to that is not in the
-context, a write at a fraction of the points-to of its location (owned or discarded), a
-subexpression that is not in an evaluation context, a rule that applies nowhere (with the error of
-its last attempt; by `wp_smart_apply`, after the pure steps), an allocation at a count that is
-not positive or not an integer, a goal that is not a telescope, a side condition that
-`+!failOnUnsolved` does not leave, and `solve_ndisj` and `trivial` off their goals. A side
-condition of `iinv` that `solve_ndisj` does not close is left as a goal. -/
+by their messages, one test per refusal. -/
 
 @[expose] public section
 
@@ -91,8 +85,7 @@ error: wp_bind: cannot find hl((#1 + #2)) in an evaluation context of
 example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(if #true then #1 + #2 else #0) Φ := by
   wp_bind (#1 + #2)
 
--- A rule whose expression occurs nowhere: the error of its last attempt, at the innermost
--- subexpression and the hypotheses `⊥ ⊥`, is shown under the refusal.
+-- A rule whose expression occurs nowhere: the error of its last attempt is shown under the refusal.
 /--
 error: wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of hl((#1 + #2)):
   wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ to pwp β d J ⊥ E hl(#1) fun v =>
@@ -104,8 +97,7 @@ example (l : Loc) (Φ : Val → iProp B GF)
     ⊢ gwp β d J r g E hl(#1 + #2) Φ := by
   wp_apply spec
 
--- `wp_smart_apply` of a rule that applies nowhere: it takes the pure steps, and the refusal is at
--- the value at which no step is left.
+-- `wp_smart_apply` of a rule that applies nowhere: the refusal is after the pure steps.
 /--
 error: wp_smart_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of hl(#3):
   wp_smart_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ to pwp β d J ⊥ E hl(#3) Φ
@@ -171,9 +163,7 @@ section Inv
 variable [NativeLabel U] {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} [ReadsNative D]
   {rk : Ordinal.{0}} [RankIn rk β]
 
-/-- A side condition of `iinv` that `solve_ndisj` does not close, the inclusion of the
-invariant's namespace in the mask with the instances that the accessor reads, is left as a goal,
-before the main goal. -/
+/-- A side condition of `iinv` that `solve_ndisj` does not close is a goal, before the main goal. -/
 example (N : NSet Name) (P : iProp B GF) [HasRank P rk] (hN : N = E) :
     invP N P ⊢ fupd β (dec D) E E iprop(True) := by
   iintro #HI

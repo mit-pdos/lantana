@@ -4,12 +4,9 @@ public import NoStepIndex.Model.Knowledge.Strata
 
 /-! # Two strata of knowledge
 
-Knowledge along a well-founded order (`Model/Knowledge/Strata.lean`) with two strata, `false`
-below `true`, each a set of claims `Nat → Prop`. A claim `n` is valid at the lower stratum when
-`n = 0`; at the upper stratum when the lower knowledge holds `n` and the upper knowledge omits
-`n + 1`, a negative reference to itself. The upper knowledge is what is known for its validity at
-the lower knowledge (`upper_eq`), and by consistency at both strata it holds only `0`
-(`upper_zero`). -/
+Knowledge along a well-founded order with two strata, `false` below `true`, where the upper
+validity refers negatively to itself: the upper knowledge is what is known for its validity at
+the lower one (`upper_eq`), and it holds only `0` (`upper_zero`). -/
 
 @[expose] public section
 

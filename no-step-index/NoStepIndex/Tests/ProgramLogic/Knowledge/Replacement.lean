@@ -4,10 +4,8 @@ public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 
 /-! # The rules of one claim, as cases of replacement
 
-The rules of one claim by its position are cases of the rules of replacement
-(`ProgramLogic/Knowledge/Replacement.lean`) at every family of claims and under every bound, at a
-predicate of the knowledge with one claim or with a wand between two (`docs/two-foundations.md`
-§5, "Positions and replacement"; `docs/consistent-knowledge.md` §2.6). -/
+The rules of one claim by its position as cases of the rules of replacement, at a predicate of
+the knowledge with one claim or a wand between two. See `docs/consistent-knowledge.md` §2.6. -/
 
 @[expose] public section
 
@@ -30,16 +28,14 @@ example {c : C} (Q : iProp B GF) :
   Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ Q))
     (Moves.wand (Moves.claim rfl) (Moves.const Q)) fun _ h => h
 
-/-- A wand between two claims is deposited with a bridge at its output only (`Claims.deposit`):
-its input is negative, its output positive. -/
+/-- A wand between two claims is deposited with a bridge at its positive output only. -/
 example {c c' : C} (h : A.plain β J (A.known β J) c' ⊢ A.known β J c') :
     (A.plain β J (A.known β J) c -∗ A.plain β J (A.known β J) c') ⊢
       (A.known β J c -∗ A.known β J c') :=
   Claims.deposit (s := ⟨(· = c'), (· = c)⟩) (P := fun G => iprop(G c -∗ G c'))
     (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
 
-/-- `Claims.mixed_elim` is two moves, `Claims.positive` at the output and `Moves.elim` at the
-input: two, since `c` and `c'` may be one claim, in both positions. -/
+/-- `Claims.mixed_elim` is two moves, since `c` and `c'` may be one claim, in both positions. -/
 example {c c' : C} {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ A.known β J c') ⊢ (Q -∗ A.plain β J (A.known β J) c') :=
   (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known β J c -∗ G c'))

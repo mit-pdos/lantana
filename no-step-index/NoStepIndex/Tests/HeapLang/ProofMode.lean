@@ -4,24 +4,9 @@ public import NoStepIndex.HeapLang.HeapLang
 
 /-! # The proof mode of HeapLang
 
-The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: one example per
-tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
-coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
-the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
-`omega` from the context, and a substitution into an assertion), the heap (with reads at an owned
-fraction and at a persistent points-to in the intuitionistic context), arrays (the allocation of
-`n` locations, at a count whose positivity `omega` proves or leaves as a goal, and the loads and
-stores at an offset, at a list and at a vector), binding and the application of a specification
-(with its side conditions after the rule is applied, its instances once the hypotheses given fix
-their inputs, its Lean premises left open after the main goals, and its premises `True` and `emp`
-closed), also after the pure steps that `wp_smart_apply` takes, the
-first step of a claim (`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the
-package, at a masked update and at an atomic expression. At a value the tactics leave the
-postcondition under the masked update of the goal's mask, as Iris's do, and the proof mode goes
-through that update: `iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A
-step, a bind at the empty `r` and an application leave the continuation at the hypotheses `g g`,
-where the coinduction hypothesis is usable. The refusals of the tactics are in
-`ProofModeErrors.lean`. -/
+One example per tactic of `HeapLang/Tactics.lean` and kind of goal, at `gwp`, `pwp` and `twp`. At
+a value the tactics leave the postcondition under the masked update of the goal's mask, as Iris's
+do; a step, a bind at the empty `r` and an application leave the continuation at `g g`. -/
 
 @[expose] public section
 
@@ -86,8 +71,7 @@ example (v : Val) (h : v = hl_val(#1)) (Φ : Val → iProp B GF)
     rfl
   · iapply HΦ
 
-/-- `wp_expr_simp` simplifies the substitution of a β-step written out; `wp_finish` leaves the
-postcondition at a value. -/
+/-- `wp_expr_simp` simplifies a substitution written out; `wp_finish` leaves the postcondition. -/
 example : ⊢ gwp β d J r g E (Exp.subst (.named "x") hl_val(#1) (.var "x"))
     (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   wp_expr_simp
@@ -95,8 +79,7 @@ example : ⊢ gwp β d J r g E (Exp.subst (.named "x") hl_val(#1) (.var "x"))
   ipureintro
   rfl
 
--- After a β-step the substitution goes into an assertion (`subst_assert`) and leaves the stuck
--- expression (`subst_stuck`), formers that are definitions: the goal shows no `Exp.subst`.
+-- After a β-step the substitution goes into `assert` and `Exp.stuck`: no `Exp.subst` is left.
 /--
 trace: B : Type
 inst✝³ : UCMRA B
@@ -150,8 +133,7 @@ example : ⊢ gwp β d J r g E hl((λ x, x) #7) (fun v => iprop(⌜v = hl_val(#7
   ipureintro
   rfl
 
-/-- A test that is not of literals, decided by `omega` from the context: the test of a count
-`((k + 1 : Nat) : Int) = 0`, and an order from a hypothesis. -/
+/-- A test that is not of literals, decided by `omega` from the context. -/
 example (k : Nat) (x : Int) (hx : 7 ≤ x) (Φ : Val → iProp B GF) :
     Φ hl_val(#x) ⊢
       twp β d E hl(if #(((k + 1 : Nat) : Int)) = #0 then #0 else if #x < #5 then #0 else #x) Φ := by
@@ -159,8 +141,7 @@ example (k : Nat) (x : Int) (hx : 7 ≤ x) (Φ : Val → iProp B GF) :
   wp_pures
   iexact HΦ
 
-/-- A test that the context does not decide stays; after a case split, `wp_expr_simp` decides
-it. -/
+/-- A test that the context does not decide stays; after a case split `wp_expr_simp` decides it. -/
 example (x : Int) (Φ : Val → iProp B GF) (H₀ : ⊢ Φ hl_val(#0)) (H₁ : ⊢ Φ hl_val(#x)) :
     ⊢ twp β d E hl(if #x = #0 then #0 else #x) Φ := by
   wp_pures
@@ -280,8 +261,7 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   wp_free
   iexact HΦ
 
-/-- A read from a persistent points-to `l ↦□ v` in the intuitionistic context, a failing
-compare-and-exchange and a load, at `gwp`: the points-to stays there. -/
+/-- Reads from a persistent points-to in the intuitionistic context, which stays there, at `gwp`. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦□ hl_val(#1) ∗ (l ↦□ hl_val(#1) -∗ Φ hl_val(#1)) ⊢
       gwp β d J r g E hl(cmpXchg(#l, #0, #5); !#l) Φ := by
@@ -291,8 +271,7 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   wp_load
   iapply HΦ $$ Hl
 
-/-- A load from an owned fraction `l ↦{.own q} v` in the spatial context, which stays as it is, at
-`twp`. -/
+/-- A load from an owned fraction in the spatial context, which stays as it is, at `twp`. -/
 example (l : Loc) (q : Qp) (Φ : Val → iProp B GF) :
     l ↦{.own q} hl_val(#1) ∗ (l ↦{.own q} hl_val(#1) -∗ Φ hl_val(#1)) ⊢ twp β d E hl(!#l) Φ := by
   iintro ⟨Hl, HΦ⟩
@@ -341,9 +320,8 @@ example (Φ : Val → iProp B GF) :
 
 /-! ## Arrays
 
-`wp_alloc` at a count other than one gives the array of the copies of the value; the offset
-`l +ₗ #i` steps to the location `l + i`, at which the laws of a load and a store at an offset of
-the array apply by `wp_apply`, as in Iris-Lean. -/
+`wp_alloc` at a count other than one gives an array; the laws of a load and a store at an offset
+apply by `wp_apply`, as in Iris-Lean. -/
 
 /-- The allocation of three locations, a store and a load at the offset `1`, at `gwp`. -/
 example : ⊢ gwp β d J r g E hl(let x := allocn(#3, #0); (x +ₗ #1) ← #5; !(x +ₗ #1))
@@ -375,8 +353,7 @@ example (n : Int) (hn : 2 ≤ n) (Φ : Val → iProp B GF)
   wp_alloc l with Hl
   iapply hΦ $$ Hl
 
-/-- The allocation at a count whose positivity `omega` does not prove: the goal `0 < n` after the
-main goal, at `gwp`. -/
+/-- A count whose positivity `omega` does not prove: the goal `0 < n` after the main goal. -/
 example (n : Int) (hpos : ∀ m : Int, m = n → 0 < m) (Φ : Val → iProp B GF)
     (hΦ : ∀ l : Loc, l ↦∗ List.replicate n.toNat hl_val(#0) ⊢ Φ hl_val(#l)) :
     ⊢ gwp β d J r g E hl(allocn(#n, #0)) Φ := by
@@ -397,8 +374,7 @@ example (l : Loc) (ws : Vector Val 2) (Φ : Val → iProp B GF) :
 /-- The increment of a cell. -/
 def incr : Val := hl_val(λ c, c ← !c + #1)
 
-/-- The specification of `incr`, in the form of Iris's: a precondition, and a wand from the
-postcondition to every `Φ`. -/
+/-- The specification of `incr` in Iris's form: a precondition, and a wand to every `Φ`. -/
 theorem incr_spec (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#n) -∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#())) -∗
       gwp β d J r g E hl(&incr #l) Φ := by
@@ -422,8 +398,7 @@ example (l : Loc) :
   ipureintro
   rfl
 
-/-- `wp_smart_apply` takes the pure steps before the call that the specification is about, the
-`let` and then the sequence, with `$$` and `with` as `wp_apply`. -/
+/-- `wp_smart_apply` takes the pure steps before the call, with `$$` and `with` as `wp_apply`. -/
 example (l : Loc) :
     l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(let x := #l; &incr x; &incr x; !x)
       (fun v => iprop(⌜v = hl_val(#3)⌝)) := by
@@ -445,8 +420,7 @@ example (l : Loc) (Φ : Val → iProp B GF) :
   wp_op
   iapply HΦ $$ Hl
 
-/-- At the empty `r`, `wp_bind e; wp_load` and `wp_load` leave the same continuation, at the
-hypotheses `g g` (`tac_gwp_bind_guarded`): the hypothesis `HΦ`, at `g g`, closes both. -/
+/-- At the empty `r`, `wp_bind e; wp_load` leaves the continuation at `g g`, as `wp_load` does. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ gwp β d J g g E hl(#1 + #1) Φ) ⊢
       pwp β d J g E hl(!#l + #1) Φ := by
@@ -546,8 +520,7 @@ example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
   wp_pures
   iexact HΦ
 
-/-- `wp_smart_apply` closes the side conditions as `wp_apply` does: here after the pure step
-`#0 + #0`, at which the rule does not apply. -/
+/-- `wp_smart_apply` closes the side conditions as `wp_apply` does, after a pure step. -/
 example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
     Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
   iintro HΦ
@@ -571,10 +544,7 @@ example (P Q : iProp B GF) (Φ : Val → iProp B GF) :
   wp_pures
   iapply HΦ $$ H₁ H₂
 
-/-- A rule of the shape of the run of a known claim (`Sig.known_wp`): a weakest precondition at
-the mask `E` whose postcondition `p` has a pure meaning `φ`, given by an instance, runs at every
-larger mask, the inclusion closed by `solve_ndisj`. The instance is left pending by the elaborator,
-before the binders that follow it. -/
+/-- A rule of the shape of `Sig.known_wp`, whose instance the elaborator leaves pending. -/
 theorem gwp_mask_mono_pure {E E' : NSet Name} {e : Exp} {p : Val → iProp B GF} {φ : Val → Prop}
     [∀ v, IntoPure (p v) (φ v)] {Φ : Val → iProp B GF} (hE : E ⊆ E' := by solve_ndisj) :
     ⊢ gwp β d J r g E e p -∗ (∀ v, ⌜φ v⌝ -∗ Φ v) -∗ gwp β d J r g E' e Φ := by
@@ -589,17 +559,14 @@ theorem gwp_mask_mono_pure {E E' : NSet Name} {e : Exp} {p : Val → iProp B GF}
     ipureintro
     exact h
 
-/-- `wp_apply` of the rule at a premise from a hypothesis: its mask and postcondition are found
-from the hypothesis, then the instance and the inclusion, and no goal is left. -/
+/-- At a premise from a hypothesis: its mask and postcondition are found first; no goal is left. -/
 example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF) :
     gwp β d J r g ↑N hl(!#l) (fun v => iprop(⌜v = hl_val(#1)⌝)) ∗
       (∀ v, ⌜v = hl_val(#1)⌝ -∗ Φ v) ⊢ gwp β d J r g E hl(!#l) Φ := by
   iintro ⟨Hc, HΦ⟩
   wp_apply gwp_mask_mono_pure $$ Hc HΦ
 
-/-- `wp_apply` of the rule at a premise left as a goal: the premise is the first goal, whose proof
-finds its mask and postcondition, and the instance and the inclusion, which wait for them, are the
-last goals. -/
+/-- At a premise left as a goal: it is the first goal; the instance and the inclusion are last. -/
 example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF)
     (hc : ⊢ gwp β d J r g ↑N hl(!#l) (fun v => iprop(⌜v = hl_val(#1)⌝))) :
     (∀ v, ⌜v = hl_val(#1)⌝ -∗ Φ v) ⊢ gwp β d J r g E hl(!#l) Φ := by
@@ -609,8 +576,7 @@ example (N : Namespace) (hN : ↑N ⊆ E) (l : Loc) (Φ : Val → iProp B GF)
   · exact fun _ => inferInstance
   · solve_ndisj
 
-/-- A specification with a Lean premise `hupd`, an exchange of the resource `A` that only the
-precondition fixes: the shape of the counter's `incr_spec` (`HeapLang/Lib/Counter.lean`). -/
+/-- A specification with a Lean premise on a resource `A` that only the precondition fixes. -/
 theorem exchange_spec {A : Nat → iProp B GF} (P Q : iProp B GF)
     (hupd : ∀ c : Nat, A c ∗ P ⊢ A (c + 1) ∗ Q) (Φ : Val → iProp B GF) :
     (∃ c, A c) -∗ P -∗ ((∃ c, A c) ∗ Q -∗ Φ hl_val(#0)) -∗ gwp β d J r g E hl(#0 + #0) Φ := by
@@ -622,9 +588,7 @@ theorem exchange_spec {A : Nat → iProp B GF} (P Q : iProp B GF)
   iexists c + 1
   iexact HA
 
-/-- `wp_apply` of the rule with its premise left open (`?_`): the premise is the goal after the
-main goal, at the resource `A` that the hypothesis `HA` given with `$$` fixes, and the proof mode
-proves it. -/
+/-- With the premise left open (`?_`): the goal after the main goal, at the `A` that `$$` fixes. -/
 example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c + 1))
     (Φ : Val → iProp B GF) :
     iprop(∃ c, own c) ∗ P ∗ (iprop(∃ c, own c) ∗ P -∗ Φ hl_val(#1)) ⊢
@@ -638,9 +602,7 @@ example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c
     iframe HP
     iapply h $$ Hc
 
-/-- `wp_apply` of the rule with its premise not given, and the resource `A` fixed only by the proof
-of the goal of the precondition (`$$ [HA]`): the premise, named `hupd` as Lean's `apply` names
-it, comes after the main goals, whose proofs fix `A`. -/
+/-- With the premise not given: named `hupd`, it comes after the main goals, which fix `A`. -/
 example (own : Nat → iProp B GF) (P : iProp B GF) (h : ∀ c, own c ⊢ own (c + 1))
     (Φ : Val → iProp B GF) :
     iprop(∃ c, own c) ∗ P ∗ (iprop(∃ c, own c) ∗ P -∗ Φ hl_val(#1)) ⊢
@@ -664,8 +626,7 @@ theorem true_spec (Φ : Val → iProp B GF) :
   ipureintro
   rfl
 
-/-- `wp_apply` closes the precondition `True` (`iprop(True)`, which is `⌜True⌝`): the
-continuation is the one goal. -/
+/-- `wp_apply` closes the precondition `True`: the continuation is the one goal. -/
 example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
   iintro HΦ
   wp_apply true_spec with %v %hv
@@ -702,8 +663,7 @@ theorem trueByDef_spec (Φ : Val → iProp B GF) :
   ipureintro
   rfl
 
-/-- `wp_apply` leaves a precondition that only unfolds to `True` as a goal, the first: it closes a
-premise that is syntactically `True`, and nothing else. -/
+/-- A precondition that only unfolds to `True` is the first goal: `wp_apply` closes only `True`. -/
 example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
   iintro HΦ
   wp_apply trueByDef_spec with %v %hv
@@ -714,23 +674,20 @@ example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + 
 
 /-! ## The pure step of a claim: `pure_step` -/
 
-/-- A rule whose premise is at the reduct of a pure step that `pure_step` finds, as the
-introduction of a claim by its first step (`Sig.known_intro_pure_step`). -/
+/-- A rule whose premise is at the reduct of a pure step, as `Sig.known_intro_pure_step`. -/
 theorem gwp_pure_step_reduct {e e' : Exp} {P : iProp B GF} {Φ : Val → iProp B GF}
     (h : P ⊢ gwp β d J g g E e' Φ) (hstep : e -ᵖ-> e' := by pure_step) :
     P ⊢ gwp β d J r g E e Φ :=
   h.trans (gwp_pure_step hstep)
 
-/-- `pure_step` takes the β-step of a named function, which stays folded, and gives the reduct
-with the substitution computed, as `wp_rec` leaves it. -/
+/-- `pure_step` at the β-step of a named function gives the reduct as `wp_rec` leaves it. -/
 example (P : iProp B GF) (Φ : Val → iProp B GF) (h : P ⊢ gwp β d J g g E hl(#41 + #1) Φ) :
     P ⊢ gwp β d J r g E hl(&succ #41) Φ := by
   refine gwp_pure_step_reduct ?_
   guard_target =ₛ P ⊢ gwp β d J g g E hl(#41 + #1) Φ
   exact h
 
-/-- `pure_step` finds the step under an evaluation context, and gives the reduct in the form that
-`wp_pure` leaves. -/
+/-- `pure_step` under an evaluation context gives the reduct as `wp_pure` leaves it. -/
 example (P : iProp B GF) (Φ : Val → iProp B GF) (h : P ⊢ gwp β d J g g E hl(#3 + #3) Φ) :
     P ⊢ gwp β d J r g E hl((#1 + #2) + #3) Φ := by
   refine gwp_pure_step_reduct ?_
@@ -742,16 +699,14 @@ example (P : iProp B GF) (Φ : Val → iProp B GF) (h : P ⊢ gwp β d J g g E h
 /-- A loop that counts for ever. -/
 def count : Val := hl_val(rec count x := count (x + #1))
 
-/-- A loop runs for ever, at every postcondition, at `gwp`: the coinduction hypothesis, at
-`g' g'`, is usable after the β-step. -/
+/-- A loop at `gwp`: the coinduction hypothesis, at `g' g'`, is usable after the β-step. -/
 example (n : Int) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(&count #n) Φ := by
   wp_cofix as IH generalizing %n
   wp_rec
   wp_op
   iapply IH
 
-/-- At `pwp`: the spatial context is reverted into the coinduction hypothesis and introduced again,
-and the intuitionistic context stays. -/
+/-- At `pwp`: the spatial context goes into the coinduction hypothesis; the intuitionistic stays. -/
 example (P Q : iProp B GF) (l : Loc) (n : Int) :
     □ Q ∗ l ↦ hl_val(#0) ∗ P ⊢ pwp β d J g E hl(&count #n) (fun _ => P) := by
   iintro ⟨#HQ, Hl, HP⟩
@@ -837,8 +792,7 @@ example (l : Loc) [HasRank (iprop(∃ n : Int, l ↦ hl_val(#n)) : iProp B GF) r
   ipureintro
   exact ⟨n + 0, rfl⟩
 
-/-- At an atomic expression of a `twp` goal, without a closing pattern: the invariant closes at
-the end of the atomic step. -/
+/-- At an atomic expression of a `twp` goal, with no closing pattern: it closes after the step. -/
 example (l : Loc) [HasRank (iprop(∃ n : Int, l ↦ hl_val(#n)) : iProp B GF) rk] (hN : N ⊆ E) :
     invP N (iprop(∃ n : Int, l ↦ hl_val(#n))) ⊢
       twp β (dec D) E hl(#l ← #5) (fun _ => iprop(True)) := by
@@ -854,8 +808,7 @@ example (l : Loc) [HasRank (iprop(∃ n : Int, l ↦ hl_val(#n)) : iProp B GF) r
 /-- The namespace of the cell, an `abbrev`. -/
 abbrev cellN : Namespace := nroot.@"cell"
 
-/-- `iinv N with …` by the namespace, at an invariant of a raw label (`intoInv_invAt`), whose
-namespace is an `abbrev`. -/
+/-- `iinv N with …` by the namespace, an `abbrev`, at an invariant of a raw label. -/
 example (x : LabelAt B GF U rk) (Q : iProp B GF) (hN : ↑cellN ⊆ E)
     (huse : D rk x ⊢ fupd β (dec D) (E \ ↑cellN) (E \ ↑cellN) iprop(D rk x ∗ Q)) :
     invAt (↑cellN : NSet Name) rk x ⊢ fupd β (dec D) E E Q := by
@@ -870,15 +823,12 @@ end Inv
 
 /-! ## The masked update -/
 
-/-- Framing the whole body of a masked update at one mask closes the goal (`frame_fupd`,
-`makeFUpd_true`). -/
+/-- Framing the whole body of a masked update at one mask closes the goal. -/
 example (P : iProp B GF) : P ⊢ fupd β d E E P := by
   iintro HP
   iframe HP
 
-/-- An accessor at one mask opened around a non-atomic expression of a `gwp` goal
-(`elimAcc_gwp_nonatomic`), and of a `twp` goal (`elimAcc_twp_nonatomic`); `iinv` uses it at an
-accessor whose masks are equal. -/
+/-- An accessor at one mask opened around a non-atomic expression, as `iinv` does at equal masks. -/
 example (P : iProp B GF) (e : Exp) (Φ : Val → iProp B GF) :
     ⊢ (∀ _ : Unit, P -∗ gwp β d J r g E e fun v => fupd β d E E iprop(P ∗ (none -∗? Φ v))) -∗
       accessor (fupd β d E E) (fupd β d E E) (fun _ : Unit => P) (fun _ => P) (fun _ => none) -∗
@@ -894,8 +844,7 @@ example (P : iProp B GF) (e : Exp) (Φ : Val → iProp B GF) :
 
 /-! ## Inclusions of namespaces: `trivial` -/
 
-/-- `trivial` closes an inclusion of namespaces by `solve_ndisj`, in the namespace `NoStepIndex`
-(`Model/Inv/Namespaces.lean`). -/
+/-- `trivial` closes an inclusion of namespaces by `solve_ndisj`, in the namespace `NoStepIndex`. -/
 example (N : Namespace) (E : NSet Name) (h : ↑N ⊆ E) : ↑(N.@"a") ⊆ E := by
   trivial
 

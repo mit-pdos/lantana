@@ -7,19 +7,9 @@ public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # Levels and theories from sums of signatures
 
-Tests of `Model/Formula/Sum.lean`, with no program. Two small libraries are written once, at
-every signature and level that contains their fragments: a node that guards a formula by a pure
-fact (`guard`), and the claims that a fact holds and that it does not (`facts`, `refutations`).
-A world puts them beside the handles and the connectives of the model, at the rank `0` of the
-ordinals: its signatures are sums of signatures of one fragment, with no slot type, no
-`FragmentIn` instance and no proof of fitting of its own. Instance search finds every membership,
-every installed algebra and validity, the handles, the fitting of the theory, the stratification
-of its interpretation at what is known, and the algebras of the level above what it knows; the
-connectives take one line. The
-reduction and dispatch laws hold by `rfl`, and a lemma of the libraries, proved at every level and
-theory that installs them (`guard_fact`), applies. The same world is built again from its
-signatures alone, from the algebras and validities that the libraries declare. A fragment in both
-parts of a sum is found in the right one, so each library has an operation type of its own. -/
+Two small libraries at sums of signatures of one fragment (`Model/Formula/Sum.lean`): instance
+search finds every membership, algebra, validity and fitting, and the laws hold by `rfl`. Each
+library has an operation type of its own: a fragment in both parts is found in the right one. -/
 
 @[expose] public noncomputable section
 
@@ -76,25 +66,20 @@ def refutationsValidity (L : Level S A B GF r) : Validity L refutations.{max u v
 
 /-! ### What the libraries declare -/
 
-/-- The library of the guards declares their algebra. -/
 instance guard_algebraFor : AlgebraFor guard.{max u v} S A B GF r guardAlgebra :=
   ⟨⟩
 
-/-- The library of the facts declares their validity. -/
 instance facts_validityFor (L : Level S A B GF r) : ValidityFor facts L (factsValidity L) :=
   ⟨⟩
 
-/-- The library of the refutations declares their validity. -/
 instance refutations_validityFor (L : Level S A B GF r) :
     ValidityFor refutations L (refutationsValidity L) :=
   ⟨⟩
 
-/-- A claim of a fact is valid at a pure proposition, which fits at every rank. -/
 instance factsValidity_preservesFitsAll (L : Level S A B GF r) :
     (factsValidity L).PreservesFitsAll :=
   ⟨fun _ _ _ a => fits_pure _ a.op.fact⟩
 
-/-- So is a claim of a refuted fact. -/
 instance refutationsValidity_preservesFitsAll (L : Level S A B GF r) :
     (refutationsValidity L).PreservesFitsAll :=
   ⟨fun _ _ _ a => fits_pure _ (¬a.op.fact)⟩
@@ -114,7 +99,6 @@ abbrev factCode [FragmentIn facts.{max u v} A] (φ : Prop) : Code L :=
 
 variable {L}
 
-/-- A known fact opens its guard, at what is known. -/
 theorem guard_fact [FragmentIn guard.{max u v} S] [AlgebraIn L guardAlgebra]
     [FragmentIn facts.{max u v} A] (T : Theory L) [ValidityIn T (factsValidity L)] (φ : Prop)
     (p : Code L) :
@@ -177,8 +161,7 @@ example : theory.PreservesFits := inferInstance
 example : Stratified (level.interp theory.known) := inferInstance
 example : DecBelow (level.dec theory.known) (Rank.succ 0) := inferInstance
 
-/-- The level of the rank `1` above what the theory knows, from the algebras of that rank,
-installs them too. -/
+/-- The level of rank `1` above what the theory knows installs the algebras too. -/
 example : AlgebraIn (theory.above (algebras 1)) guardAlgebra := inferInstance
 example : Handles (theory.above (algebras 1)) := inferInstance
 
@@ -232,8 +215,7 @@ example : Stratified (declaredLevel.interp declaredTheory.known) := inferInstanc
 
 /-! ## One part, no part, and a fragment in both parts -/
 
-/-- The theory of one validity is the theory of the family of one fragment: instance search finds
-that it installs the validity and preserves fitting. -/
+/-- The theory of one validity installs it and preserves fitting, by instance search. -/
 example (L : Level nodes (Signature.single facts) Unit GF (0 : Ordinal.{0})) :
     ValidityIn (Validities.single (factsValidity L)).theory (factsValidity L) :=
   inferInstance

@@ -7,22 +7,9 @@ public import NoStepIndex.Tests.Model.Ghost.OneShot
 
 /-! # The world of the stored updates alone
 
-Tests of `Model/Formula/Updates.lean` at a world with one slot of the asks, the stored updates,
-and no program. The world is the tower over the ordinals with the one-shot cell; its labels are
-the formulas whose nodes are the handles of invariants and whose asks are the stored updates
-between two masks, sets of names. The signatures and the theory are those of one fragment alone
-(`Model/Formula/Single.lean`, the theory of the family of one validity), and instance search finds
-the installation and the preservation of fitting from the instances of the sums and from the
-validity of the stored updates. The dispatch law holds by `rfl`, what is known restricts to what
-the validity of the stored updates knows, and rank inference sees through the decoder at what is
-known, at every pair of masks. The tests hold at every level where the handles are installed, and
-the ground level is one.
-
-A stored update is allocated from a real resource: from the pending token, the stored update that
-allocates an invariant holding the token is known (`allocCell_known`), and at what is known it
-runs, the invariant is opened from the full mask `⊤` and the token is shot
-(`allocCell_run`). A known stored update also runs at every generated knowledge, which gives the
-consequence of stored updates. -/
+The stored updates of `Model/Formula/Updates.lean` as the one fragment of the asks: the
+installation is found, the dispatch law holds by `rfl`, and a known stored update that allocates
+an invariant of the pending token runs and shoots the token (`allocCell_run`). -/
 
 @[expose] public noncomputable section
 
@@ -56,7 +43,6 @@ abbrev theory : Theory L := (Validities.single (updatesValidity L)).theory
 /-- The stored updates are installed in the theory, by the instances of the sums. -/
 example : Updates (theory L) := inferInstance
 
-/-- The theory preserves fitting, from the validity of the stored updates. -/
 example : (theory L).PreservesFits := inferInstance
 
 variable {L}
@@ -74,8 +60,7 @@ example (G : L.Know) (E₁ E₂ : NSet Name) (x : L.Fm) :
 /-- Rank inference sees through the decoder at what is known. -/
 example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
 
-/-- A masked update under the bound of the level, at the decoder at what is known, has the rank
-`Rank.succ 0` at every pair of masks: a mask has no rank. -/
+/-- A masked update at the decoder at what is known has the rank `Rank.succ 0`: a mask has none. -/
 example (P : WProp) [HasRank P 0] (E₁ E₂ : NSet Name) :
     HasRank (L.fupdAt (theory L).known E₁ E₂ P) (Rank.succ 0) :=
   inferInstance
@@ -90,14 +75,10 @@ variable [Handles L] {N : NSet Name}
 /-- The stored update at the full mask that allocates the invariant of the cell in `N`. -/
 def allocCell (N : NSet Name) : Code L := Code.storedUpdate ⊤ ⊤ (cell.inv N)
 
-/-- The pending token gives the stored update that allocates the invariant holding it: at every
-generated knowledge the invariant is allocated at its decoder. -/
 theorem allocCell_known (N : NSet Name) [InfiniteNames N] :
     ownBase OneShot.pending ⊢ (allocCell (L := L) N).pred (theory L).known :=
   (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G N)
 
-/-- At what is known the stored update runs: the invariant is allocated, opened at the decoder at
-what is known, and the token in it is shot. -/
 theorem allocCell_run (N : NSet Name) [InfiniteNames N] :
     ownBase OneShot.pending ⊢
       L.fupdAt (theory L).known ⊤ ⊤ (ownBase OneShot.shot) := by
@@ -111,8 +92,7 @@ theorem allocCell_run (N : NSet Name) [InfiniteNames N] :
   imodintro
   iexact Hs
 
-/-- Consequence, by the known stored update at every generated knowledge: a known stored update and
-a resource give the known stored update of a postcondition that follows from theirs. -/
+/-- Consequence of stored updates, from the known stored update at every generated knowledge. -/
 example {R : WProp} {E₁ E₂ E₃ : NSet Name} {p q : Code L}
     (h : ∀ G, (theory L).Generated G →
       R ∗ p.pred G ⊢ L.fupdAt G E₂ E₃ (q.pred G)) :

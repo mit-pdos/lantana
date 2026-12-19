@@ -8,22 +8,9 @@ public import NoStepIndex.Tests.Model.Ghost.OneShot
 
 /-! # A stored update, at the rank it speaks of
 
-The two foundations combined in the model, with no program (`docs/consistent-knowledge.md`
-§2.1). A masked update under the bound `.rank b`, `b = Rank.succ r`, from the full mask, which may
-open every invariant of rank `r`, is what is known for its validity (`valid r`, `update r`). It is
-stored in a cell of rank `r` next to a one-shot token:
-
-    cell c  ↦  (ownBase pending ∨ ownBase shot) ∗ □ G c
-
-The validity is neither monotone nor antitone (`Limits/Model/WorldUpdate.lean`); no
-variance of it is used. The update can be stored (`fits_update`, by `fits_known`); whoever takes
-it out runs it (`cell_run`); its own proof may move a stored claim but not run it
-(`finish_update`, `copy_update`), because the knowledge at which every claim is `True` is
-generated (`update_valid_true`). The closed instance allocates the cell from its own handle and
-runs it (`finish_run`); the last section runs it at a cut (`cell_runAt`). An update whose proof
-runs a stored update of its own rank needs a measure or a step of a program.
-
-Main statements: `fits_update`, `cell_run`, `finish_update`, `finish_adequate`, `cell_runAt`. -/
+A masked update that opens the invariants of rank `r`, stored in a cell of rank `r` as what is
+known for its validity (`docs/consistent-knowledge.md` §2.1): it fits (`fits_update`), whoever
+takes it out runs it (`cell_run`), and its own proof may move a stored claim but not run it. -/
 
 @[expose] public noncomputable section
 
@@ -44,20 +31,17 @@ inductive Claim where
   /-- The update that copies the claim `c` of a cell into a fresh cell in the namespace `N`. -/
   | copy (N : NSet Name) (c : Claim)
 
-/-- The labels: the labels of every rank are the cells, whatever the carrier, and there is no
-native label. A cell holds the token and a claim. -/
+/-- The labels: at every rank the cells, and no native label. -/
 inductive CellU (_ : Type u) : Type u where
   /-- The cell of the claim `c`. -/
   | cell (c : Claim)
 
-/-- The propositions of the example: the tower at the rank type `I`, over the one-shot cell, with
-the ghost state of invariants whose labels are the cells. -/
+/-- The propositions: the tower over the one-shot cell, with invariants at the labels `CellU`. -/
 abbrev WProp (I : Type u) [Rank I] : Type u := IProp I OneShot (Over CellU RegF)
 
 variable {I : Type u} [Rank I]
 
-/-- The handle of a cell of the claim `c`: the invariant of the label `cell c` at the rank `r`, in
-the namespace `N`. -/
+/-- The handle of a cell of the claim `c`: the invariant of the label `cell c` at the rank `r`. -/
 abbrev cellInv (N : NSet Name) (r : I) (c : Claim) : WProp I := invAt N r (CellU.cell c)
 
 /-- The postcondition of a claim of rank `r`: the shot token, or the handle of the fresh cell. -/
@@ -66,14 +50,12 @@ def post (r : I) : Claim → WProp I
   | .copy N c => cellInv N r c
 
 open Classical in
-/-- The interpretation of the cells at the knowledge `G`: a cell of rank `r` holds the token and
-its claim read by `G`; a cell of another rank holds `True`. -/
+/-- The interpretation of the cells at `G`: a cell of rank `r` holds the token and its claim. -/
 def cellInterp (r : I) (G : Claim → WProp I) :
     (s : I) → LabelAt OneShot (Over CellU RegF) CellU s → WProp I
   | s, .cell c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
-/-- The validity: a claim is valid at `G` when its update holds, a masked update under the bound
-`.rank (Rank.succ r)`, at the decoder of `G`, from the full mask to the full mask. -/
+/-- The validity: the update of the claim, at the decoder of `G`, from the full mask. -/
 def valid (r : I) (G : Claim → WProp I) (c : Claim) : WProp I :=
   fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) ⊤ ⊤ (post r c)
 
@@ -113,12 +95,9 @@ theorem fits_valid (hG : FitsAll (Rank.succ r) G) : FitsAll (Rank.succ r) (valid
   haveI := cellInterp_stratified hG
   exact fits_fupd (Std.lt_of_le_of_lt (Rank.zero_le r) (Rank.lt_succ r)) (fits_post r c)
 
-/-- What is known fits at `Rank.succ r` (`fits_known`): a stored update of rank `r` is a
-proposition of the rank of the invariants that it opens. -/
 theorem fits_update : FitsAll (Rank.succ r) (update r : Claim → WProp I) :=
   fits_known fun _ hG => fits_valid hG
 
-/-- The interpretation at the stored updates is stratified. -/
 instance cellInterp_update_stratified : Stratified (cellInterp r (update r : Claim → WProp I)) :=
   cellInterp_stratified fits_update
 
@@ -135,8 +114,6 @@ theorem cellInv_alloc {E : NSet Name} (N : NSet Name) [InfiniteNames N] :
       fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
   cellInterp_self (G := G) ▸ invAt_alloc _ N
 
-/-- Allocation of a cell of rank `r` from a body that may use the handle of the cell itself
-(`invAt_alloc_self`). -/
 theorem cellInv_alloc_self {E : NSet Name} (N : NSet Name) [InfiniteNames N] :
     (cellInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
       fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) E E (cellInv N r c) :=
@@ -152,9 +129,7 @@ theorem cell_run_of (hG : ∀ c, G c ⊢ valid r G c) : cellInv N r c ⊢ valid 
   imod Hclose $$ [$Htok $HG]
   iapply hrun $$ HG
 
-/-- Whoever takes a stored update out runs it: at the decoder of the stored updates of rank `r`,
-the handle of a cell of `c` gives the update of `c` (`Lattice.known_consistent`), with no
-condition on the client. -/
+/-- Whoever takes a stored update out runs it, with no condition on the client. -/
 theorem cell_run :
     cellInv N r c ⊢ fupd (.rank (Rank.succ r)) (dec (cellInterp r (update r)))
       ⊤ ⊤ (post r c) :=
@@ -172,9 +147,7 @@ theorem finish_valid : cellInv N r .finish ⊢ valid r G .finish := by
   imodintro
   iexact Hs
 
-/-- `finish` is a stored update, from the handle of a cell of `finish`: its update shoots the
-token of that cell and puts back the claim `G finish` that it finds there, which it cannot
-unfold. -/
+/-- The update of `finish` shoots the token and puts back the claim it finds, unopened. -/
 theorem finish_update : cellInv N r .finish ⊢ update r .finish :=
   Lattice.known_intro fun _ _ => finish_valid
 
@@ -190,17 +163,14 @@ theorem copy_valid (N : NSet Name) [InfiniteNames N] :
   iframe HG
   iright; iexact Hs
 
-/-- `copy N c` is a stored update: it moves the claim `G c` into a fresh cell without running
-it. -/
+/-- The update of `copy N c` moves the claim `G c` into a fresh cell without running it. -/
 theorem copy_update (N : NSet Name) [InfiniteNames N] :
     cellInv N' r c ⊢ update r (.copy N c) :=
   Lattice.known_intro fun _ _ => copy_valid N
 
 /-! ## The closed instance -/
 
-/-- The stored update, run: from the pending token, allocate the cell of `finish` at rank `r`
-from a body proved from its own handle (`finish_update`, a handle of rank `Rank.succ r`), then
-take the update out and run it (`cell_run`). -/
+/-- From the pending token, the cell of `finish` is allocated from its own handle, then run. -/
 theorem finish_run (r : I) :
     (ownBase .pending : WProp I) ⊢ fupd (.rank (Rank.succ r))
       (dec (cellInterp r (update r))) ⊤ ⊤ (ownBase .shot) := by
@@ -214,16 +184,12 @@ theorem finish_run (r : I) :
       iapply finish_update $$ Hinv
   iapply cell_run $$ Hinv
 
-/-- Adequacy of the closed instance: a pure consequence of the shot token is true
-(`fupd_soundness`). -/
 theorem finish_adequate {φ : Prop} (h : (ownBase .shot : WProp I) ⊢ ⌜φ⌝) : φ :=
   fupd_soundness trivial ((finish_run Rank.zero).trans (fupd_mono h))
 
 /-! ## What cannot be had -/
 
-/-- A stored claim gives the proof of a claim nothing to run: what is known is valid at the
-knowledge where every claim is `True` (`Lattice.known_elim_true`), where a cell holds its token and
-nothing else. -/
+/-- A stored claim gives nothing to run: what is known is valid where every claim is `True`. -/
 theorem update_valid_true : update r c ⊢ valid r (fun _ => iprop(True)) c :=
   Lattice.known_elim_true c
 
@@ -233,7 +199,6 @@ theorem fits_updateAt {u : Claim → WProp I} (hu : FitsAll (Rank.succ r) u) :
     FitsAll (Rank.succ r) (Lattice.knownAt u (valid r)) :=
   fits_knownAt hu fun _ hG => fits_valid hG
 
-/-- Whoever takes it out runs it, at a cut (`Lattice.knownAt_consistent`). -/
 theorem cell_runAt {u : Claim → WProp I} :
     cellInv N r c ⊢ fupd (.rank (Rank.succ r))
       (dec (cellInterp r (Lattice.knownAt u (valid r)))) ⊤ ⊤ (post r c) :=

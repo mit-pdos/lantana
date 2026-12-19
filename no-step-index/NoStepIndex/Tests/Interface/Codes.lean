@@ -11,30 +11,9 @@ public import NoStepIndex.HeapLang.Lib.Spawn
 
 /-! # Codes written as propositions, pinned
 
-The notation `code(…)` (`Model/Formula/Notation.lean`) at a variable signature: each form and the
-constructor of codes it gives, by an equality of terms (`#guard_expr … =ₛ …`); the codes as they
-print; what each form means, found by instance search (`Code.Means`), under binders too; the
-invariant `inv N P`, which reads its argument as a code, and the allocation of an invariant whose
-code is written `code(…)`. The invariants of the libraries, written once as abbreviations: the
-spin lock's, also in place, and Landin's knot's, with their meanings found and one `iinv` on
-each, which gives the proposition as written (the bound variables of its binders named `x`, by
-the instances). The code of a library's handle (`HasCode`): the forms with a handle in them, a
-handle of a handle, as they print, what they mean, one `iinv` that gives the handle back under
-its name, the allocation of an invariant that stores a handle, a lock in a lock at the interface,
-the spin lock's code found from its definition, and the code of every library's handle. The
-meaning of each form found through abbreviations: under one, under two, and under two whose inner
-one is applied to arguments, as the counter's invariants are written (`mcounterInv`,
-`ccounterInv`). The refusals are pinned by
-their messages: a proposition with no rank and no code, one whose rank is not in the bound and
-that has no code, a code under a connective that codes do not have, a leaf that is neither a code
-nor a proposition, a form whose type of codes is not known or is not one, data in a universe the
-level does not quantify over, a proposition given to a rule that takes a code, in a term and in
-a tactic proof, and the refusals of the coercion of a proposition to a code (`↑P`). The codes
-that `code(…)` does not write are pinned with their meanings too: the default, which means the
-predicate of the code, a native code, and the quantifiers over the carrier.
-
-## Main statements
-None: the file is a test. -/
+The notation `code(…)` at a variable signature: the constructor each form gives, how codes print,
+what each form means (`Code.Means`), the invariants and handles of the libraries (`HasCode`),
+meanings through abbreviations, and the refusals, pinned by their messages. -/
 
 @[expose] public noncomputable section
 
@@ -62,8 +41,7 @@ variable {S : Sig} (l : Loc) (N : Namespace) (c : S.Claim) (φ : Prop) [Decidabl
 #guard_expr (code(False) : S.Code) =ₛ (Code.pure False : S.Code)
 #guard_expr (code((p ∗ q) ∗ p) : S.Code) =ₛ (Code.sep (Code.sep p q) p : S.Code)
 #guard_expr (code(p ∗ q ∨ p -∗ q) : S.Code) =ₛ (Code.wand (Code.or (Code.sep p q) p) q : S.Code)
--- A leaf: a code is itself; a proposition with a rank is its native code; `known(…)` and
--- `inv N P` are the codes of the claim and of the invariant.
+-- Leaves: a code, a proposition with a rank (its native code), `known(…)` and `inv N P`.
 #guard_expr (code(p) : S.Code) =ₛ p
 #guard_expr (code(A) : S.Code) =ₛ (↑A : S.Code)
 #guard_expr (code(A ∗ p) : S.Code) =ₛ (Code.sep ↑A p : S.Code)
@@ -124,8 +102,7 @@ variable {S : Sig} (l : Loc) (N : Namespace) (c : S.Claim) (φ : Prop) [Decidabl
 /-- info: code(⌜φ⌝ ∗ True ∗ False) : S.Code -/
 #guard_msgs in
 #check (code(⌜φ⌝ ∗ True ∗ False) : S.Code)
--- A native code: its proposition inside `code(…)`, `↑P` alone; a proposition printed as a form
--- of codes stays in `iprop(…)`, where it is a leaf.
+-- A native code prints as its proposition, as `↑P` alone, and in `iprop(…)` if it reads as a form.
 /-- info: code(l ↦ hl_val(#0) ∗ A ∗ p) : S.Code -/
 #guard_msgs in
 #check (code(l ↦ hl_val(#0) ∗ A ∗ p) : S.Code)
@@ -179,8 +156,7 @@ variable {S : Sig} (l : Loc) (N : Namespace) (c : S.Claim) (φ : Prop) [Decidabl
   (xs : List Loc) {p q : S.Code} {P Q : S.Know → S.iProp} [p.Means P] [q.Means Q]
   (A : S.iProp) [HasRank A Rank.zero]
 
--- The meaning that instance search finds, printed: a fall back to the default would print the
--- code's predicate, `Code.pred`. The bound variables are named by the instances (`x`).
+-- The meaning found, not the default `Code.pred`; the instances name the bound variables `x`.
 /-- info: inferInstance : code(p ∗ q ∨ p -∗ □ q).Means fun G => iprop(P G ∗ Q G ∨ P G -∗ □ Q G) -/
 #guard_msgs in
 #check (inferInstance : (code(p ∗ q ∨ p -∗ □ q) : S.Code).Means _)
@@ -229,9 +205,8 @@ info: inferInstance : code(∃ v, if v = hl_val(#0) then l ↦ v else p).Means f
 #guard_msgs (whitespace := lax) in
 #check (inferInstance : (code(∃ v : Val, if v = hl_val(#0) then l ↦ v else p) : S.Code).Means _)
 
--- The codes that `code(…)` does not write: one with no other instance, which means its predicate
--- (the default); a native code of a proposition that fits at the rank of the signature; the
--- quantifiers over the carrier, whose body means a family of propositions.
+-- The codes that `code(…)` does not write: the default, a native code, the quantifiers over the
+-- carrier.
 variable (x : S.level.Fm) in
 /--
 info: inferInstance : (Code.ofForm x).Means (Code.ofForm x).pred
@@ -279,8 +254,7 @@ section Lock
 variable {S : Sig} [Component (GenMap TokenR) S.Base]
 open HeapLang.SpinLock (locked spinLockN lockInv)
 
--- The body of the spin lock's invariant is the library's abbreviation
--- (`HeapLang/Lib/SpinLock.lean`), `code(l ↦ #true ∨ l ↦ #false ∗ locked γ ∗ R)`.
+-- The body of the spin lock's invariant is the library's abbreviation `lockInv`.
 
 /-- The handle of the lock, with the invariant written in place. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
@@ -362,8 +336,7 @@ example (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P
     imodintro
     itrivial
 
-/-- The allocation of the invariant written in place, as the lock's `newlock` does, the code
-written `code(…)`. -/
+/-- The allocation of the invariant written in place, the code written `code(…)`. -/
 example (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     l ↦ hl_val(#false) ∗ locked γ ∗ P S.known ⊢ |={⊤}=> isLock γ hl_val(#l) R := by
   iintro ⟨Hl, Hγ, HR⟩
@@ -386,12 +359,8 @@ end Lock
 
 /-! ## The code of a library's handle
 
-A library's handle holds an invariant, and so has no rank in the bound of the codes; it has a code
-(`HasCode`), found from its definition by the instance the library declares, and a leaf of
-`code(…)` that is a handle is that code (`Code.ofHasCode`), under the handle's name: in a
-connective, under binders, in a finite separating conjunction, as the protected resource of a
-lock (a lock in a lock), at an interface (`Lock.isLock_hasCode`) and at an instance. An invariant
-that stores the handle opens to it under its name. -/
+A handle has no rank in the bound of the codes but a code (`HasCode`); a leaf of `code(…)` that is
+a handle is that code (`Code.ofHasCode`), under the handle's name. -/
 
 section HandleCode
 open HeapLang (Lock)
@@ -446,8 +415,7 @@ info: inferInstance : code([∗list] lk ∈ xs, Lock.isLock γ lk R).Means fun G
 -/
 #guard_msgs (whitespace := lax) in
 #check (inferInstance : (code([∗list] lk ∈ xs, L.isLock γ lk R) : S.Code).Means _)
--- A conjunction with a persistent side, which equals the separating conjunction, and the
--- handle's own conjunction: they mean what is written.
+-- A conjunction with a persistent side means what is written.
 /--
 info: inferInstance : (↑iprop(c ↦ lk ∧ Lock.isLock γ lk R)).Means fun x =>
   iprop(c ↦ lk ∧ Lock.isLock γ lk R)
@@ -502,9 +470,8 @@ example (G : S.Know) :
 
 end HandleCode
 
-/-! The spin lock's handle has the code found from its definition: the existential quantifier over
-the cell, of the separating conjunction of the equation and of the code of the invariant, since
-the equation is persistent. -/
+/-! The spin lock's handle has the code found from its definition, its `∧` a `∗`: the equation is
+persistent. -/
 
 section SpinLockCode
 variable {S : Sig} [Component (GenMap TokenR) S.Base] (γ : GName) (lk : Val) (R : S.Code)
@@ -518,9 +485,8 @@ end SpinLockCode
 
 /-! ### The codes of the libraries' handles
 
-Every handle of `HeapLang/Lib/` has its code: declared once after the handle's definition and
-found from it, or, for the counters' handles, which are reducible, found with no declaration.
-Each is shown in a code under its name. -/
+Every handle of `HeapLang/Lib/` has its code; the counters' handles, reducible, need no
+declaration. -/
 
 section LibraryHandles
 open HeapLang
@@ -564,9 +530,7 @@ section Knot
 variable {S : Sig} (p : Val → S.Code) (q : Val → Val → S.Code) (l : Loc)
 open HeapLang.LandinsKnot (knotInv landinN)
 
--- The library's body of the invariant (`HeapLang/Lib/LandinsKnot.lean`), written once: the cell
--- holds a function with its known triple claims at every argument. Its meaning, found, its bound
--- variables named by the instances.
+-- The library's body of the invariant, its meaning found.
 /--
 info: inferInstance : Code.Means (knotInv p q l) fun G =>
   iprop(∃ x, l ↦ x ∗ □ ∀ x_1, known[G]({{ p x_1 }} hl(v(&x) v(&x_1)) {{ u, q u x_1 }}))
@@ -581,8 +545,7 @@ example :
         known({{ p v }} hl(&f &v) {{ u, q u v }}))) :=
   rfl
 
--- `iinv` gives what the code means: the proposition as written, its bound variables named by the
--- instances of the meaning of the binders (`x`), which instance search introduces.
+-- `iinv` gives what the code means: the proposition as written, its bound variables named `x`.
 /--
 trace: S : Sig
 p : Val → S.Code
@@ -613,12 +576,7 @@ end Knot
 
 /-! ## Meanings through abbreviations
 
-A code is named, and the name used in the body of another: the counter's invariant,
-`mcounterInv γ l := counterInv (mcounterAuth γ) l` (`HeapLang/Lib/Counter.lean`). The meaning of
-each form is found under one abbreviation (`sepCode A`), under two (`again (sepCode A)`, `again`
-one abbreviation more), and under two whose inner one is applied to arguments that are not
-variables (`again (sepCode (l ↦ hl_val(#0)))`); then the shape of the counter's invariant, whose
-inner abbreviation is applied to a family, and the counter's invariants themselves. -/
+A code named and the name used in the body of another, as the counter's invariants are written. -/
 
 section Abbreviations
 variable {S : Sig}
@@ -927,8 +885,7 @@ section Refusals
 variable {S : Sig} (l : Loc) (N : Namespace) {p q : S.Code} {P : S.Know → S.iProp}
   (A : S.iProp) [HasRank A Rank.zero]
 
--- A proposition with no rank and no code: the message names the three ways in which a leaf is a
--- code.
+-- A proposition with no rank and no code.
 /--
 error: the proposition
   B
@@ -950,8 +907,7 @@ proposition with a code, as a library's handle
 #guard_msgs in
 example (B : S.iProp) : S.iProp := inv N B
 
--- At an argument of type `S.Code` with no notation, Lean coerces the proposition to its native code
--- (`Code.coeDep_ofProp`), and a failed coercion has no message of its own: Lean's mismatch.
+-- With no notation, a failed coercion (`Code.coeDep_ofProp`) has Lean's mismatch as its message.
 /--
 error: Application type mismatch: The argument
   B
@@ -965,9 +921,7 @@ in the application
 #guard_msgs in
 example (B : S.iProp) : S.iProp := S.inv N B
 
--- A proposition whose rank is not in the bound of the codes and that has no code: the negation of
--- a handle, which is above the rank of the signature (a handle itself has the code of its
--- invariant).
+-- A proposition whose rank is not in the bound and that has no code: the negation of a handle.
 /--
 error: the proposition
   iprop(¬inv N p)
@@ -1049,8 +1003,8 @@ of sort `Type 1` in the application
 #guard_msgs in
 example : S.Code := code(∃ x : Type 1, ⌜x = x⌝)
 
--- A proposition given to a rule that takes a code: the coercion waits for the type of the
--- proposition, which the rule does not give; the code is written `code(…)` (or `↑(…)`).
+-- A proposition given to a rule that takes a code: the coercion waits for a type that the rule
+-- does not give; the code is written `code(…)` (or `↑(…)`).
 /--
 error: Application type mismatch: The argument
   l ↦ hl_val(#0)
@@ -1067,8 +1021,7 @@ example : True := by
   have := Sig.inv_alloc N (l ↦ hl_val(#0))
   trivial
 
--- The same proposition in a tactic proof: the update to open is not found, and the code is
--- written `code(…)` (or `↑(…)`).
+-- The same proposition in a tactic proof: the update to open is not found.
 /--
 error: icases: IntoWand type class synthesis failed with iprop(?_ ?_ ={?_}=∗[?_] inv N ?_) and l ↦
   hl_val(#0)
@@ -1082,12 +1035,9 @@ example : (l ↦ hl_val(#0) : S.iProp) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0)) :=
 
 /-! ### The refusals of the coercion
 
-The coercion of a proposition to a code, `↑P`, takes the proposition as a leaf of `code(…)` does:
-a proposition whose rank the bound of the signature contains (`Code.coeDep_ofProp`), or one with
-a code (`Code.coeDep_ofHasCode`), and is refused with the same messages. -/
+The coercion `↑P` takes a proposition as a leaf of `code(…)` does, with the same messages. -/
 
--- The negation of a handle has the rank above the signature's, which its bound does not contain,
--- and no code.
+-- The negation of a handle: a rank above the signature's bound, and no code.
 /--
 error: the proposition
   iprop(¬inv N p)
@@ -1113,8 +1063,7 @@ proposition with a code, as a library's handle
 #guard_msgs (whitespace := lax) in
 example (B : S.iProp) : S.Code := ↑B
 
--- A proposition whose type is not yet the signature's: the coercion is not tried, and the
--- proposition is given its type first, `(iprop(…) : S.iProp)`.
+-- A proposition whose type is not yet the signature's: the coercion is not tried.
 /--
 error: Type mismatch
   l ↦ hl_val(#0)

@@ -5,11 +5,9 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.MixedWorld
 
 /-! # The callback at the world of two libraries
 
-A test of linking by instantiation at a theory with a second library of claims. The callback of
-`Tests/ProgramLogic/Formula/Client.lean`, proved once over every theory with the calls installed, at
-the world that also has the stored updates (`Tests/ProgramLogic/Formula/MixedWorld.lean`), by the
-proof terms that `Tests/ProgramLogic/Formula/Link.lean` uses at the world of the calls alone: they
-never mention the stored updates. See `docs/two-foundations.md` §5. -/
+Linking by instantiation: the callback of `Client.lean`, proved over every theory with the calls
+installed, at the world that also has the stored updates (`MixedWorld.lean`), by proof terms that
+never mention them. -/
 
 @[expose] public section
 

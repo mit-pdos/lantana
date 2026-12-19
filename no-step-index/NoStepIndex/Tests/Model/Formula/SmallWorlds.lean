@@ -7,12 +7,9 @@ public import NoStepIndex.Tests.Model.Formula.TruthLibrary
 
 /-! # The formula layer at small worlds
 
-Tests of `Model/Formula/`, with no program. Instance search finds the native label and the
-ghost state of invariants of a formula world at small signatures. The injections of a fragment
-compute, are injective and separate two installations of one fragment. A toy theory installs the
-third party's library of `TruthLibrary.lean` beside a fragment of pure facts: its dispatch law
-holds by `rfl`, its claims nest, and its interpretation at what is known is stratified by instance
-search. A code quantifies over data in `Type` at a level whose data are in any universe. -/
+Tests of `Model/Formula/` with no program: instance search at small signatures, the injections of
+a fragment, a toy theory with the library of `TruthLibrary.lean` beside pure facts, and a code
+over data in `Type` at a level of any universe. -/
 
 @[expose] public noncomputable section
 
@@ -34,8 +31,7 @@ example (S : Signature.{x}) : NativeLabel (Form S noSlots) := inferInstance
 example (S : Signature.{x}) : InvIn (Over (Form S noSlots) RegF) (Form S noSlots) :=
   inferInstance
 
-/-- A fragment whose operations hold a bound of the ordinals, in `Type 1`, and a number, and whose
-positions are numbers lifted from `Type`. -/
+/-- A fragment in `Type 1`: an operation holds a bound and a number, a position a lifted number. -/
 abbrev bigFrag : Fragment.{1} :=
   ⟨ULift.{1} (Bound Ordinal.{0} × Nat), fun _ _ => ULift.{1} Nat⟩
 
@@ -148,7 +144,7 @@ example (G : L.Know) (a : L.Local factFrag) :
 example : ⊢ (factCode L True).pred (toyTheory L).known :=
   (toyTheory L).known_inject_intro (factValidity L) fun _ _ => pure_intro trivial
 
-/-- The uses nest: a known claim that the claim of a fact is true gives the fact. -/
+/-- The claims nest: a known claim that the claim of a fact is true gives the fact. -/
 example (φ : Prop) : (truthCode (factCode L φ)).pred (toyTheory L).known ⊢ ⌜φ⌝ :=
   (truth_elim _ _).trans ((toyTheory L).known_inject_elim (factValidity L) _)
 
@@ -159,8 +155,7 @@ example : DecBelow (L.dec (toyTheory L).known) (Rank.succ r) := inferInstance
 
 end Toy
 
-/-- The toy theory at the rank `0` of the ordinals: rank inference finds that the interpretation at
-what is known is stratified, at concrete universes. -/
+/-- The toy theory at concrete universes: the interpretation at what is known is stratified. -/
 example (L : Level noSlots toyAsks Unit (Over (Form noSlots toyAsks) RegF) (0 : Ordinal.{0})) :
     Stratified (L.interp (toyTheory L).known) :=
   inferInstance
