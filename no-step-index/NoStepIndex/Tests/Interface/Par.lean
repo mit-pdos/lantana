@@ -5,17 +5,9 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A closed program with a forked thread, at every signature
 
-The cell of `par` is shared with a forked thread through one invariant over a points-to, written
-as in Iris: `inv parN (parBody l)`, a proposition where the invariant takes a code (`↑(parBody l)`
-in the argument of a rule). The proof is at a variable signature `S`, with no other binder
-(`par_wp`), stated and proved in Iris-Lean's notation and tactics: `WP par {{ v, … }}`,
-`wp_alloc`, `iinv`, `wp_store`, `wp_load`. Opening the invariant gives the proposition,
-`parBody l`; its namespace is taken from the full mask by `solve_ndisj`. The invariant may also be
-allocated open, its namespace taken from the mask until its body closes it
-(`Sig.inv_alloc_open`). The goals of the proof are pinned in `Tests/Interface/Printing.lean`.
-
-## Main statements
-`par_wp` -/
+A cell shared with a forked thread through one invariant, `inv parN (parBody l)`, written and
+proved in Iris-Lean's notation and tactics at a variable signature (`par_wp`); the invariant may
+also be allocated open (`Sig.inv_alloc_open`). -/
 
 @[expose] public noncomputable section
 
@@ -39,8 +31,6 @@ variable {S : Sig}
 abbrev parBody (l : Loc) : S.iProp :=
   iprop(∃ n : Int, l ↦# n ∗ ⌜n = 0 ∨ n = 1⌝)
 
-/-- At every signature, `par` returns `0` or `1`: each thread opens the invariant of the cell
-around its access. -/
 theorem par_wp : ⊢ WP par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
   unfold par
   wp_alloc l with Hl
@@ -50,7 +40,7 @@ theorem par_wp : ⊢ WP par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := 
     iframe Hl
     ipureintro; exact Or.inl rfl
   wp_fork
-  · -- The forked thread, at the full mask: open, store `1`, close.
+  · -- The forked thread, at the full mask.
     iinv Hinv with ⟨%n, Hl, %_⟩ Hclose
     wp_store
     imod Hclose $$ [Hl]
@@ -59,7 +49,7 @@ theorem par_wp : ⊢ WP par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := 
       ipureintro; exact Or.inr rfl
     imodintro
     itrivial
-  · -- The main thread: open, load, close with the value read.
+  · -- The main thread.
     wp_pures
     iinv Hinv with ⟨%n, Hl, %hn⟩ Hclose
     wp_load
@@ -72,8 +62,7 @@ theorem par_wp : ⊢ WP par {{ v, ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := 
     · exact Or.inl rfl
     · exact Or.inr rfl
 
-/-- The invariant of the cell allocated open: the namespace is taken from the mask until the
-body closes it. -/
+/-- The invariant allocated open: its namespace is taken from the mask until the body closes it. -/
 example (l : Loc) : l ↦# (0 : Int) ⊢ |={⊤}=> inv parN (parBody l) := by
   iintro Hl
   imod Sig.inv_alloc_open parN ↑(parBody l) with ⟨#Hinv, Hclose⟩
