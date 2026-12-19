@@ -5,11 +5,12 @@ public import NoStepIndex.Model.Logic.Pred
 
 /-! # `Pred M` is a separation logic
 
-The `BI` instance of `Pred M`, the index-free analogue of Iris-Lean's `instBIUPred`, with
-`BIAffine` for affine algebras (`[IncOrd M]`), `BIPersistentlyForall`, `BIPersistentlyExist`
-and `BIUpdate`; the logic is sound (`pure_soundness`, `bupd_soundness`, `consistency`). The OFE
-is discrete, so every non-expansiveness law is a congruence, and the later modality is `True`,
-so its laws are trivial. -/
+The `BI` instance of `Pred M`, Iris-Lean's `instBIUPred` without the index, with `BIAffine` for
+affine algebras and `BIUpdate`, and the soundness of the logic. The OFE is discrete, so every
+non-expansiveness law is a congruence, and the later modality is `True`, so its laws are trivial.
+
+## Main statements
+`Pred.instBI`, `Pred.instBIUpdate`, `Pred.bupd_soundness`, `Pred.consistency` -/
 
 @[expose] public section
 
@@ -25,7 +26,6 @@ noncomputable instance : COFE (Pred M) := COFE.ofDiscrete _
 theorem emp_holds_core {x : M} (hx : ✓ x) : (iprop(emp) : Pred M).holds (core x) :=
   ⟨valid_core hx, unit_ord_core x⟩
 
-/-- `Pred M` is a `BI`. -/
 noncomputable instance instBI : BI (Pred M) where
   entails_refl _ h := h
   entails_trans h1 h2 x h := h2 x (h1 x h)
@@ -136,7 +136,6 @@ instance : BIPersistentlyExist (Pred M) where
 instance : OFE.NonExpansive (BUpd.bupd (PROP := Pred M)) :=
   ⟨by rintro _ _ _ h; exact (h : _ = _) ▸ rfl⟩
 
-/-- The basic update of `Pred M` is a `BIUpdate`. -/
 noncomputable instance instBIUpdate : BIUpdate (Pred M) where
   intro {P} x hP := ⟨P.holds_valid hP, fun f hf => ⟨x, hf, hP⟩⟩
   mono h _ := fun ⟨hx, hP⟩ => ⟨hx, fun f hf =>
