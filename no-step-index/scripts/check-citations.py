@@ -219,7 +219,7 @@ def main():
     pkg, pkg_kw = source_decls([PACKAGES])
     sysroot = subprocess.run(["lean", "--print-prefix"], capture_output=True, text=True).stdout
     _, core_kw = source_decls([pathlib.Path(sysroot.strip()) / "src" / "lean"])
-    own, own_kw = source_decls([ROOT])
+    own, own_kw = source_decls([ROOT, pathlib.Path("../docs/total-correctness-calls")])
     known = segments(env | pkg | own) | pkg_kw | core_kw | own_kw
     known |= modules(pathlib.Path("."), [ROOT.with_suffix(".lean"), *ROOT.rglob("*.lean")])
     for r in DEP_ROOTS:

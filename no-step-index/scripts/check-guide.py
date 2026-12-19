@@ -7,9 +7,11 @@ The guide (`../docs/no-step-index-review-guide.md`) has one table per group of f
 heading "### `Dir/` (n files, m lines)", with rows "| `File.lean` | lines | explanation |", where a
 ★ at the start of the explanation marks a file that carries the design. A directory whose files
 do not all fit in one place of the order has a second heading, "### `Dir/`, continued (…)". The
-files at the top of `NoStepIndex/` (`Core.lean`) are the rows of a table under the heading
-"### The root (n files, m lines)". The table of sizes has the rows "| the core | files | lines |",
-"| the examples | files | lines |" and "| marked ★ | files | lines |".
+files at the top of `NoStepIndex/` (`IProp.lean`, `Core.lean`) are the rows of a table under the
+heading "### The root (n files, m lines)" or "### The root, continued (…)". The table of sizes
+has a row "| part | files | lines |" for each part of the package: "the core" (every file outside
+`Examples/`, `Tests/` and `Limits/`), "the case studies" (`Examples/`), "the tests" (`Tests/`),
+"the limits" (`Limits/`), "the package" (every file), and "marked ★".
 
 This script reports a file of `NoStepIndex/` with no row or with several, a row with no file, a
 row listed before a file that its file imports, a row whose explanation has more than two
@@ -39,11 +41,18 @@ for p in src.rglob("*.lean"):
                         for m in re.findall(r"^public import NoStepIndex\.(\S+)", text, re.M)]
 
 heading = re.compile(
-    r"^### (?:`([\w/]+)/`(, continued)?|The root) \((\d+) files?, (\d+) lines\)$")
+    r"^### (?:`([\w/]+)/`|The root)(, continued)? \((\d+) files?, (\d+) lines\)$")
 row = re.compile(r"^\| `([\w/]+\.lean)` \| (\d+) \| (★ )?")
 code = re.compile(r"`[^`]*`")
 sentence_break = re.compile(r"(?<=[.!?])\s+(?=[^\sa-z0-9])")
-size = re.compile(r"^\| (the core|the examples|marked ★) \| (\d+) \| (\d+) \|$")
+parts = {
+    "the core": lambda f: not f.startswith(("Examples/", "Tests/", "Limits/")),
+    "the case studies": lambda f: f.startswith("Examples/"),
+    "the tests": lambda f: f.startswith("Tests/"),
+    "the limits": lambda f: f.startswith("Limits/"),
+    "the package": lambda f: True,
+}
+size = re.compile(r"^\| (" + "|".join(list(parts) + ["marked ★"]) + r") \| (\d+) \| (\d+) \|$")
 out, seen, starred, sizes, problems = [], {}, set(), {}, 0
 directory, head_at, rows = None, None, []
 
@@ -63,7 +72,7 @@ def close():
     h = heading.match(out[head_at])
     if (int(h.group(3)), int(h.group(4))) != (n, m):
         problems += 1
-        name = f"`{directory}/`{h.group(2) or ''}" if directory else "The root"
+        name = (f"`{directory}/`" if directory else "The root") + (h.group(2) or "")
         print(f"{name}: the heading says {h.group(3)} files, {h.group(4)} lines; "
               f"the rows give {n} files, {m} lines")
         out[head_at] = f"### {name} ({n} file{'s' if n != 1 else ''}, {m} lines)"
@@ -111,10 +120,9 @@ for f in sorted(lines_of):
         problems += 1
         print(f"{f}: listed {seen.get(f, 0)} times in the guide")
 
-parts = {"the core": [f for f in lines_of if not f.startswith("Examples/")],
-         "the examples": [f for f in lines_of if f.startswith("Examples/")],
-         "marked ★": sorted(starred)}
-for part, files in parts.items():
+groups = {part: [f for f in lines_of if keep(f)] for part, keep in parts.items()}
+groups["marked ★"] = sorted(starred)
+for part, files in groups.items():
     want = f"| {part} | {len(files)} | {sum(lines_of[f] for f in files)} |"
     if part not in sizes:
         problems += 1
