@@ -16,10 +16,10 @@ when the finite maps from ghost names to Iris-Lean's algebra `MonoNat` are a com
 first-order: they have the rank `Rank.zero`, so an invariant of any rank stores them. The
 conventions are those of `Lib/Token.lean`. The names are at the root of the package, as those of
 the other libraries, where Iris-Lean's are in its namespace `MonoNat`, the name of its algebra: a
-rule is Iris-Lean's name with `own` left out, after the prefix `monoNat` (`MonoNat.auth_lb_own_valid` is
-`monoNat_auth_lb_valid`, `MonoNat.lb_own_get` is `monoNat_lb_get`, `MonoNat.own_update` is
-`monoNat_update`). `icombine` on the authority and a lower bound gives that the bound is below the
-number (`combineSepGives_monoNatAuth_monoNatLb`).
+rule is Iris-Lean's name with `own` left out, after the prefix `monoNat`
+(`MonoNat.auth_lb_own_valid` is `monoNat_auth_lb_valid`, `MonoNat.lb_own_get` is `monoNat_lb_get`,
+`MonoNat.own_update` is `monoNat_update`). `icombine` on the authority and a lower bound gives that
+the bound is below the number (`combineSepGives_monoNatAuth_monoNatLb`).
 
 The numbers are natural numbers, as in Iris; Iris-Lean's algebra takes them as `MaxNat`, whose
 sum is the maximum.
