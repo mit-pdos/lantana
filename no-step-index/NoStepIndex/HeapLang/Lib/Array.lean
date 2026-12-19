@@ -20,10 +20,11 @@ knowledge `G` of the triple (`@ G ; E`); the others name no knowledge. The loops
 Lean's induction on the list or the count, where Iris-Lean has `iinduction`: the induction
 hypothesis is the triple of the loop at a shorter list, which `iapply` or `wp_apply` applies at the
 hypotheses of the coinduction that the step of the call leaves. The test of the count of a loop is
-decided by the tactics (by `omega`, from the hypotheses on the count), where Iris-Lean rewrites it
-with `decide_eq_true`; the count of `arrayFree` and of `arrayCopyTo` is a hypothesis of the
-induction, so that `omega` reads the length of the list in it. Iris-Lean has no total forms of
-these triples (`twp_array_*`), and the logic has no stuckness: a triple is at a mask alone.
+decided by the tactics (by `omega`, from the equation of the count), where Iris-Lean rewrites it
+with `decide_eq_true`: the count of `arrayFree` and of `arrayCopyTo` is generalized in the
+induction with its equation to the length of the list, which Iris-Lean substitutes. Iris-Lean has
+no total forms of these triples (`twp_array_*`), and the logic has no stuckness: a triple is at a
+mask alone.
 
 ## Main statements
 `arrayFree_spec`, `arrayCopyTo_spec`, `arrayClone_spec`, `arrayInitLoop_spec`, `arrayInit_spec`,
