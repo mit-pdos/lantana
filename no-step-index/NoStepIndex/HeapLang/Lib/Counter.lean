@@ -70,7 +70,7 @@ proposition of the base (of the rank `0`). -/
 abbrev counterInv (A : Nat → S.iProp) [∀ n, HasRank (A n) Rank.zero] (l : Loc) : S.Code :=
   code(∃ n : Nat, A n ∗ l ↦ hl_val(#n))
 
-variable (N : Namespace) {A : Nat → S.iProp} [∀ n, HasRank (A n) Rank.zero]
+variable {N : Namespace} {A : Nat → S.iProp} [∀ n, HasRank (A n) Rank.zero]
 
 /-- Adding one, with the exchange `hupd` of the ghost state, from `A c ∗ P` to `A (c + 1) ∗ Q`. -/
 private theorem incr_spec (P Q : S.iProp) (l : Loc)
@@ -90,12 +90,11 @@ private theorem incr_spec (P Q : S.iProp) (l : Loc)
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with ⟨%c', HA, Hl⟩ Hclose
   wp_cmpxchg with hsuc hfail
-  · obtain rfl : c' = c := by
-      simp only [Val.lit.injEq, BaseLit.int.injEq] at hsuc; omega
-    imod hupd c' $$ [$HA $HP] with ⟨HA, HQ⟩
+  · obtain rfl : c = c' := by grind
+    imod hupd c $$ [$HA $HP] with ⟨HA, HQ⟩
     imod Hclose $$ [HA Hl] with -
-    · iexists c' + 1
-      rw [show ((c' + 1 : Nat) : Int) = 1 + (c' : Int) by omega]
+    · iexists c + 1
+      rw [show ((c + 1 : Nat) : Int) = 1 + (c : Int) by omega]
       iframe
     imodintro
     wp_pures
@@ -167,16 +166,16 @@ theorem incr_mono_spec (l : Loc) (n : Nat) :
     {{ mcounter (S := S) N l n }} hl(&incr #l) {{ RET hl_val(#()); mcounter N l (n + 1) }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
-  wp_apply incr_spec N (mcounterFrag γ n) (mcounterFrag γ (n + 1)) l $$ [$Hinv $Hγf] with Hγf
+  wp_apply incr_spec (mcounterFrag γ n) (mcounterFrag γ (n + 1)) l $$ [$Hinv $Hγf] with Hγf
   · iapply HΦ
     iexists γ
     iframe Hinv Hγf
   · iintro %c ⟨Hγ, Hγf⟩
-    ihave %h := monoNat_auth_lb_valid $$ [$Hγ $Hγf]
-    imod monoNatAuth_update (Nat.le_succ c) $$ Hγ with ⟨Hγ, Hγf⟩
+    icombine Hγ Hγf gives %h
+    imod monoNat_update (Nat.le_succ c) $$ Hγ with ⟨Hγ, Hγf⟩
     imodintro
     iframe Hγ
-    iapply monoNatLb_le (by omega) $$ Hγf
+    iapply monoNat_lb_le (by omega) $$ Hγf
 
 /-- Reading a monotone counter at least at `j` gives a number `i ≥ j`, at which it is. -/
 theorem read_mono_spec (l : Loc) (j : Nat) :
@@ -184,15 +183,15 @@ theorem read_mono_spec (l : Loc) (j : Nat) :
     {{ (i : Nat), RET hl_val(#i); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
   wp_start
   iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
-  wp_apply read_spec N (mcounterFrag γ j) (fun c => iprop(⌜j ≤ c⌝ ∗ mcounterFrag γ c)) l
+  wp_apply read_spec (mcounterFrag γ j) (fun c => iprop(⌜j ≤ c⌝ ∗ mcounterFrag γ c)) l
     $$ [$Hinv $Hγf] with %c ⟨%hle, Hγf⟩
   · iapply HΦ
     iframe %hle
     iexists γ
     iframe Hinv Hγf
   · iintro %c ⟨Hγ, Hγf⟩
-    ihave %h := monoNat_auth_lb_valid $$ [$Hγ $Hγf]
-    imod monoNatAuth_update (Nat.le_refl c) $$ Hγ with ⟨Hγ, Hγc⟩
+    icombine Hγ Hγf gives %h
+    imod monoNat_update (Nat.le_refl c) $$ Hγ with ⟨Hγ, Hγc⟩
     imodintro
     iframe Hγ Hγc
     ipureintro; exact h.2
@@ -220,23 +219,8 @@ abbrev ccounterCtx (γ : GName) (l : Loc) : S.iProp := inv N (ccounterInv γ l)
 
 /-- Fractions and contributions add up. -/
 theorem ccounter_op (γ : GName) (q₁ q₂ : Qp) (n₁ n₂ : Nat) :
-    ccounter (S := S) γ (q₁ + q₂) (n₁ + n₂) ⊣⊢ ccounter γ q₁ n₁ ∗ ccounter γ q₂ n₂ := by
-  have h : (◯F{q₁ + q₂} (n₁ + n₂) : FracAuth (A := Nat)) = (◯F{q₁} n₁) • ◯F{q₂} n₂ :=
-    FracAuth.frag_op
-  unfold ccounter
-  rw [h]
-  exact ownNamed_op
-
-/-- The authority and a fraction of the contributions are valid together. -/
-private theorem ccounter_valid {γ : GName} {c : Nat} {q : Qp} {n : Nat} :
-    ccounterAuth (S := S) γ c ∗ ccounter γ q n ⊢
-      ⌜✓ ((●F c : FracAuth (A := Nat)) • ◯F{q} n)⌝ :=
-  ownNamed_op.2.trans ownNamed_valid
-
-/-- The authority and the whole fraction at `0`, at a fresh name. -/
-private theorem ccounter_alloc : ⊢ |==> ∃ γ, ccounterAuth (S := S) γ 0 ∗ ccounter γ 1 0 :=
-  (ownBaseNamed_alloc (FracAuth.valid trivial)).trans
-    (BIUpdate.mono (exists_mono fun _ => ownNamed_op.1))
+    ccounter (S := S) γ (q₁ + q₂) (n₁ + n₂) ⊣⊢ ccounter γ q₁ n₁ ∗ ccounter γ q₂ n₂ :=
+  (BIBase.BiEntails.of_eq (congrArg (ownBaseNamed γ) FracAuth.frag_op)).trans ownNamed_op
 
 /-- Making a counter with contributions gives its whole fraction, which has contributed `0`. -/
 theorem newcounter_contrib_spec :
@@ -246,7 +230,8 @@ theorem newcounter_contrib_spec :
   iintro %Φ - HΦ
   wp_rec
   wp_alloc l with Hl
-  imod ccounter_alloc with ⟨%γ, Hγ, Hγ'⟩
+  imod ownBaseNamed_alloc (a := (●F (0 : Nat)) • ◯F (0 : Nat)) (FracAuth.valid trivial)
+    with ⟨%γ, Hγ, Hγ'⟩
   imod Sig.inv_alloc N (ccounterInv γ l) $$ [Hl Hγ] with #Hinv
   · iexists 0; iframe
   imodintro
@@ -259,14 +244,12 @@ theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ RET hl_val(#()); ccounter γ q (n + 1) }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
-  wp_apply incr_spec N (ccounter γ q n) (ccounter γ q (n + 1)) l $$ [$Hctx $Hγf] HΦ
-  intro c
-  have hu : ((●F c : FracAuth (A := Nat)) • ◯F{q} n) ~~> (●F (c + 1)) • ◯F{q} (n + 1) :=
-    FracAuth.update (CommMonoidLike.leftCancelAdd_local_update (by grind))
-  iintro H
-  ihave H := ownNamed_op.2 $$ H
-  imod ownNamed_update hu $$ H with H
-  iapply ownNamed_op.1 $$ H
+  wp_apply incr_spec (ccounter γ q n) (ccounter γ q (n + 1)) l $$ [$Hctx $Hγf] HΦ
+  iintro %c ⟨Hγ, Hγf⟩
+  imod ownNamed_update_op (a' := (●F (c + 1)) • ◯F{q} (n + 1)) $$ [$Hγ $Hγf] with ⟨Hγ, Hγf⟩
+  · exact FracAuth.update (CommMonoidLike.leftCancelAdd_local_update (by grind))
+  imodintro
+  iframe
 
 /-- Reading through a fraction gives a number at least its contribution. -/
 theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
@@ -274,13 +257,12 @@ theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
     {{ (c : Nat), RET hl_val(#c); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
-  wp_apply read_spec N (ccounter γ q n) (fun c => iprop(⌜n ≤ c⌝ ∗ ccounter γ q n)) l
+  wp_apply read_spec (ccounter γ q n) (fun c => iprop(⌜n ≤ c⌝ ∗ ccounter γ q n)) l
     $$ [$Hctx $Hγf] with %c ⟨%hle, Hγf⟩
   · iapply HΦ
     iframe %hle Hγf
   · iintro %c ⟨Hγ, Hγf⟩
-    ihave %Hv := ccounter_valid $$ [$Hγ $Hγf]
-    imodintro
+    icombine Hγ Hγf gives %Hv
     iframe Hγ Hγf
     ipureintro
     have ⟨z, hz⟩ := CommMonoidLike.ord_iff.mp (FracAuth.ord_total Hv)
@@ -292,13 +274,11 @@ theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
     {{ RET hl_val(#n); ccounter γ 1 n }} := by
   wp_start
   iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
-  wp_apply read_spec N (ccounter γ 1 n) (fun c => iprop(⌜c = n⌝ ∗ ccounter γ 1 n)) l
-    $$ [$Hctx $Hγf] with %c ⟨%heq, Hγf⟩
-  · subst heq
-    iapply HΦ $$ Hγf
+  wp_apply read_spec (ccounter γ 1 n) (fun c => iprop(⌜c = n⌝ ∗ ccounter γ 1 n)) l
+    $$ [$Hctx $Hγf] with %c ⟨%rfl, Hγf⟩
+  · iapply HΦ $$ Hγf
   · iintro %c ⟨Hγ, Hγf⟩
-    ihave %Hv := ccounter_valid $$ [$Hγ $Hγf]
-    imodintro
+    icombine Hγ Hγf gives %Hv
     iframe Hγ Hγf
     ipureintro
     exact FracAuth.agree Hv

@@ -114,19 +114,14 @@ instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
 
 /-! ## Ghost-state lemmas -/
 
-/-- Owning two elements at once gives the validity of their composition. -/
-private theorem own_op_valid {γ : GName} {a₁ a₂ : TicketR} :
-    own (S := S) γ a₁ ∗ own γ a₂ ⊢ ⌜✓ (a₁ • a₂)⌝ :=
-  ownNamed_op.2.trans ownNamed_valid
-
 /-- Only one thread at a time holds the right to enter the critical section. -/
 private theorem own_owner_exclusive {γ : GName} : own (S := S) γ owner ∗ own γ owner ⊢ False :=
-  own_op_valid.trans <| pure_elim' fun h => (Auth.frag_op_valid.mp h).1.elim
+  ownNamed_valid_op.trans <| pure_elim' fun h => (Auth.frag_op_valid.mp h).1.elim
 
 /-- A ticket is handed out at most once. -/
 private theorem own_ticket_exclusive {γ : GName} {x : Nat} :
     own (S := S) γ (ticket x) ∗ own γ (ticket x) ⊢ False :=
-  own_op_valid.trans <| pure_elim' fun h => (disjoint_singleton_left.mp
+  ownNamed_valid_op.trans <| pure_elim' fun h => (disjoint_singleton_left.mp
     (valid_op_iff_disj.mp (Auth.frag_op_valid.mp h).2) (mem_singleton.mpr rfl)).elim
 
 /-- The token is held once. -/
@@ -150,12 +145,11 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
   wp_alloc ln with Hln
   wp_alloc lo with Hlo
   imod ownBaseNamed_alloc (a := auth 0 • owner)
-    (Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _)) with ⟨%γ, Hγ⟩
+    (Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _)) with ⟨%γ, ⟨Hauth, Howner⟩⟩
   wp_pures
   imodintro
   iapply HΦ
   iintro %E HR
-  icases ownNamed_op.1 $$ Hγ with ⟨Hauth, Howner⟩
   imod Sig.inv_alloc ticketLockN (lockInv γ lo ln R) $$ [Hlo Hln Hauth Howner HR] with #Hinv
   · iexists 0, 0
     iframe Hlo Hln Hauth
@@ -163,7 +157,6 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
     iframe
   imodintro
   unfold isLock
-  iexists lo, ln
   iframe Hinv
   itrivial
 
@@ -184,20 +177,14 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
   by_cases hxo : x = o
   · subst hxo
     icases Hstate with (⟨Howner, HR⟩ | Hissued')
-    · imod Hclose $$ [Hlo Hln Hauth Hissued] with -
-      · iexists x, n
-        iframe Hlo Hln Hauth
-        iright
-        iexact Hissued
+    · imod Hclose $$ [$Hlo $Hln $Hauth $Hissued] with -
       imodintro
       wp_pures
       iapply HΦ
       iframe
     · iexfalso
       iapply own_ticket_exclusive $$ [$Hissued $Hissued']
-  · imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-    · iexists o, n
-      iframe
+  · imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
     imodintro
     wp_pures
     iapply IH $$ Hissued HΦ
@@ -214,23 +201,18 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   wp_bind (!_)
   iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
   wp_load
-  imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-  · iexists o, n
-    iframe
+  imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
   imodintro
   wp_pures
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with ⟨%o', %n', Hlo, Hln, Hauth, Hstate⟩ Hclose
   wp_cmpxchg with hsuc hfail
-  · obtain rfl : n' = n := by
-      simp only [Val.lit.injEq, BaseLit.int.injEq] at hsuc; omega
-    have hupd : (auth n' : TicketR) ~~> auth (n' + 1) • ticket n' := by
-      refine Auth.auth_update_alloc ?_
+  · obtain rfl : n' = n := by grind
+    imod ownNamed_update (a' := auth (n' + 1) • ticket n') $$ Hauth with ⟨Hauth, Hissued⟩
+    · refine Auth.auth_update_alloc ?_
       rw [setSeq_succ, Nat.zero_add]
       exact LocalUpdate.prod_2 _ _
         (localUpdate_alloc_empty_of_disj _ _ (disjoint_singleton_setSeq (by omega)))
-    imod ownNamed_update hupd $$ Hauth with Hγ
-    icases ownNamed_op.1 $$ Hγ with ⟨Hauth, Hissued⟩
     imod Hclose $$ [Hlo Hln Hauth Hstate] with -
     · iexists o', n' + 1
       rw [Int.natCast_succ]
@@ -239,13 +221,9 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
     wp_pures
     wp_apply waitLoop_spec (R := R) $$ [Hissued] HΦ
     unfold isLock issued
-    iframe Hissued
-    iexists lo, ln
-    iframe Hinv
+    iframe Hissued Hinv
     itrivial
-  · imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-    · iexists o', n'
-      iframe
+  · imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
     imodintro
     wp_pures
     iapply IH $$ HΦ
@@ -262,9 +240,7 @@ theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   wp_bind (!_)
   iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
   wp_load
-  imod Hclose $$ [Hlo Hln Hauth Hstate] with -
-  · iexists o, n
-    iframe
+  imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
   imodintro
   wp_pures
   iinv Hinv with ⟨%o', %n', Hlo, Hln, Hauth, Hstate⟩ Hclose

@@ -96,28 +96,27 @@ theorem arrayClient_spec : {{ emp }} arrayClient {{ v, RET v; ⌜v = hl_val(#12)
       b ↦∗{.own (Qp.half 1)} doubles))
     (fun v => iprop(⌜v = hl_val(#6)⌝ ∗ a ↦∗{.own (Qp.half 1)} doubles ∗
       b ↦∗{.own (Qp.half 1)} doubles))
-    $$ [Ha₁ Hb₁ Ha₂ Hb₂] with %v₁ %v₂ ⟨⟨%h₁, Ha₁, Hb₁⟩, %h₂, Ha₂, Hb₂⟩
-  · isplitl [Ha₁ Hb₁]
-    · wp_pures
-      wp_apply gwp_load_offset (off := 2) rfl $$ Hb₁
-      iintro Hb₁
-      wp_pures
-      wp_apply gwp_load_offset (off := 1) rfl $$ Ha₁
-      iintro Ha₁
-      wp_pures
-      iframe
-      ipureintro
-      rfl
-    · wp_pures
-      wp_apply gwp_load_offset (off := 1) rfl $$ Hb₂
-      iintro Hb₂
-      wp_pures
-      wp_apply gwp_load_offset (off := 2) rfl $$ Ha₂
-      iintro Ha₂
-      wp_pures
-      iframe
-      ipureintro
-      rfl
+    $$ [Ha₁ Hb₁] [Ha₂ Hb₂] with %v₁ %v₂ ⟨⟨%h₁, Ha₁, Hb₁⟩, %h₂, Ha₂, Hb₂⟩
+  · wp_pures
+    wp_apply gwp_load_offset (off := 2) rfl $$ Hb₁
+    iintro Hb₁
+    wp_pures
+    wp_apply gwp_load_offset (off := 1) rfl $$ Ha₁
+    iintro Ha₁
+    wp_pures
+    iframe
+    ipureintro
+    rfl
+  · wp_pures
+    wp_apply gwp_load_offset (off := 1) rfl $$ Hb₂
+    iintro Hb₂
+    wp_pures
+    wp_apply gwp_load_offset (off := 2) rfl $$ Ha₂
+    iintro Ha₂
+    wp_pures
+    iframe
+    ipureintro
+    rfl
   subst h₁ h₂
   icombine Ha₁ Ha₂ as Ha
   icombine Hb₁ Hb₂ as Hb

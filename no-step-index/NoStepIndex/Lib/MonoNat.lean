@@ -14,8 +14,12 @@ only grows, and `γ ↪◯MN n` (`monoNatLb γ n`) is a persistent lower bound o
 when the finite maps from ghost names to Iris-Lean's algebra `MonoNat` are a component of it
 (`Component (GenMap MonoNat) B`), which instance search finds in a product of algebras. They are
 first-order: they have the rank `Rank.zero`, so an invariant of any rank stores them. The
-conventions are those of `Lib/Token.lean`; the names are at the root of the package, as those of
-the other libraries, where Iris-Lean's are in its namespace `MonoNat`, the name of its algebra.
+conventions are those of `Lib/Token.lean`. The names are at the root of the package, as those of
+the other libraries, where Iris-Lean's are in its namespace `MonoNat`, the name of its algebra: a
+rule is Iris-Lean's name with `own` left out, after the prefix `monoNat`
+(`MonoNat.auth_lb_own_valid` is `monoNat_auth_lb_valid`, `MonoNat.lb_own_get` is `monoNat_lb_get`,
+`MonoNat.own_update` is `monoNat_update`). `icombine` on the authority and a lower bound gives that
+the bound is below the number (`combineSepGives_monoNatAuth_monoNatLb`).
 
 The numbers are natural numbers, as in Iris; Iris-Lean's algebra takes them as `MaxNat`, whose
 sum is the maximum.
@@ -24,8 +28,8 @@ Not ported: the instances `Timeless` (the logic has no later), and the class `Mo
 Iris-Lean's ghost state, for which the component `Component (GenMap MonoNat) B` stands.
 
 ## Main statements
-`monoNat_alloc_strong`, `monoNat_alloc`, `monoNat_auth_lb_valid`, `monoNatLb_get`,
-`monoNatAuth_update` -/
+`monoNat_alloc_strong`, `monoNat_alloc`, `monoNat_auth_lb_valid`, `monoNat_lb_get`,
+`monoNat_update` -/
 
 @[expose] public noncomputable section
 
@@ -74,7 +78,7 @@ instance monoNatLb_persistent : Persistent (γ ↪◯MN n : iProp B GF) := by
 /-! ## Fractions -/
 
 /-- Fractions of the authority split and combine. -/
-theorem monoNatAuth_op :
+theorem monoNat_auth_op :
     (γ ↪●MN{dq₁ • dq₂} n) ⊣⊢ ((γ ↪●MN{dq₁} n) ∗ (γ ↪●MN{dq₂} n) : iProp B GF) :=
   (BIBase.BiEntails.of_eq (congrArg (ownBaseNamed γ) (MonoNat.auth_dfrac_op ..))).trans
     ownNamed_op
@@ -83,7 +87,7 @@ theorem monoNatAuth_op :
 `@[rocq_alias mono_nat_auth_own_fractional]`). -/
 instance monoNatAuth_fractional (γ : GName) (n : Nat) :
     Fractional (fun q : Qp => (γ ↪●MN{.own q} n : iProp B GF)) where
-  fractional p q := monoNatAuth_op (dq₁ := .own p) (dq₂ := .own q)
+  fractional p q := monoNat_auth_op (dq₁ := .own p) (dq₂ := .own q)
 
 /-- An owned fraction of the authority, as a fractional proposition (Iris-Lean's instance
 `@[rocq_alias mono_nat_auth_own_as_fractional]`). -/
@@ -95,35 +99,41 @@ instance asFractional_monoNatAuth {ioΦ ioq : InOut} (γ : GName) (n : Nat) (q :
 /-! ## Rules -/
 
 /-- Two fractions of the authority agree on the number (Iris-Lean's `MonoNat.auth_own_agree`). -/
-theorem monoNatAuth_agree :
+theorem monoNat_auth_agree :
     (γ ↪●MN{dq₁} n₁) ∗ (γ ↪●MN{dq₂} n₂) ⊢ (⌜✓ (dq₁ • dq₂) ∧ n₁ = n₂⌝ : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
+  ownNamed_valid_op.trans <| pure_mono fun h =>
     let ⟨hq, hn⟩ := (MonoNat.auth_dfrac_op_valid ..).mp h
     ⟨hq, congrArg MaxNat.toNat hn⟩
 
 /-- There is only one whole authority of each name (Iris-Lean's `MonoNat.auth_own_exclusive`). -/
-theorem monoNatAuth_exclusive : (γ ↪●MN n₁) ∗ (γ ↪●MN n₂) ⊢ (False : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_elim' fun h =>
+theorem monoNat_auth_exclusive : (γ ↪●MN n₁) ∗ (γ ↪●MN n₂) ⊢ (False : iProp B GF) :=
+  ownNamed_valid_op.trans <| pure_elim' fun h =>
     ((MonoNat.auth_op_valid ..).mp h).elim
 
 /-- A lower bound is below the number of the authority (Iris-Lean's
 `MonoNat.auth_lb_own_valid`). -/
 theorem monoNat_auth_lb_valid :
     (γ ↪●MN{dq} n) ∗ (γ ↪◯MN m) ⊢ (⌜✓ dq ∧ m ≤ n⌝ : iProp B GF) :=
-  ownNamed_op.2.trans <| ownNamed_valid.trans <| pure_mono fun h =>
+  ownNamed_valid_op.trans <| pure_mono fun h =>
     (MonoNat.both_dfrac_valid ..).mp h
 
+/-- `icombine` on the authority and a lower bound gives that the bound is below the number, as
+Iris-Lean's `icombine` on `iOwn` gives the validity of the composition. -/
+instance combineSepGives_monoNatAuth_monoNatLb :
+    CombineSepGives (γ ↪●MN{dq} n : iProp B GF) (γ ↪◯MN m) iprop(⌜✓ dq ∧ m ≤ n⌝) where
+  combine_sep_gives := monoNat_auth_lb_valid.trans persistently_pure.2
+
 /-- The authority gives its number as a lower bound (Iris-Lean's `MonoNat.lb_own_get`). -/
-theorem monoNatLb_get : (γ ↪●MN{dq} n) ⊢ (γ ↪◯MN n : iProp B GF) :=
+theorem monoNat_lb_get : (γ ↪●MN{dq} n) ⊢ (γ ↪◯MN n : iProp B GF) :=
   ownNamed_mono (MonoNat.ord ..)
 
 /-- A lower bound gives every smaller one (Iris-Lean's `MonoNat.lb_own_le`). -/
-theorem monoNatLb_le (h : m ≤ n) : (γ ↪◯MN n) ⊢ (γ ↪◯MN m : iProp B GF) :=
+theorem monoNat_lb_le (h : m ≤ n) : (γ ↪◯MN n) ⊢ (γ ↪◯MN m : iProp B GF) :=
   ownNamed_mono (MonoNat.lb_mono_ord (MaxNat.ofNat m) (MaxNat.ofNat n) h)
 
 open scoped Iris.MonoNat in
 /-- The lower bound `0` holds of every name (Iris-Lean's `MonoNat.lb_own_0`). -/
-theorem monoNatLb_zero (γ : GName) : ⊢ (|==> γ ↪◯MN 0 : iProp B GF) :=
+theorem monoNat_lb_zero (γ : GName) : ⊢ (|==> γ ↪◯MN 0 : iProp B GF) :=
   ownNamed_unit (ε := MonoNat.lb 0)
 
 /-- A whole authority and its lower bound at the value `n`, at a fresh name that satisfies the
@@ -149,19 +159,19 @@ theorem monoNat_alloc (n : Nat) : ⊢ (|==> ∃ γ, (γ ↪●MN n) ∗ (γ ↪�
 
 /-- A whole authority grows, and gives its new number as a lower bound (Iris-Lean's
 `MonoNat.own_update`). -/
-theorem monoNatAuth_update (h : n ≤ n') :
+theorem monoNat_update (h : n ≤ n') :
     (γ ↪●MN n) ⊢ (iprop(|==> ((γ ↪●MN n') ∗ (γ ↪◯MN n'))) : iProp B GF) :=
   (ownNamed_update (MonoNat.update (MaxNat.ofNat n') h)).trans <| bupd_mono <|
-    (and_intro .rfl monoNatLb_get).trans persistent_and_sep_mp
+    (and_intro .rfl monoNat_lb_get).trans persistent_and_sep_mp
 
 /-- A fraction of the authority is discarded, and becomes persistent (Iris-Lean's
 `MonoNat.own_persist`). -/
-theorem monoNatAuth_persist : (γ ↪●MN{dq} n) ⊢ (|==> γ ↪●MN□ n : iProp B GF) :=
+theorem monoNat_persist : (γ ↪●MN{dq} n) ⊢ (|==> γ ↪●MN□ n : iProp B GF) :=
   ownNamed_update (MonoNat.auth_persist _ _)
 
 /-- A discarded fraction of the authority gives back an owned one (Iris-Lean's
 `MonoNat.own_unpersist`). -/
-theorem monoNatAuth_unpersist : (γ ↪●MN□ n) ⊢ (|==> ∃ q, γ ↪●MN{.own q} n : iProp B GF) :=
+theorem monoNat_unpersist : (γ ↪●MN□ n) ⊢ (|==> ∃ q, γ ↪●MN{.own q} n : iProp B GF) :=
   (ownNamed_updateP (MonoNat.auth_unpersist _)).trans <| bupd_mono <|
     exists_elim fun _ => pure_elim_left fun ⟨q, e⟩ => by
       subst e; exact exists_intro (Ψ := fun q => γ ↪●MN{.own q} n) q

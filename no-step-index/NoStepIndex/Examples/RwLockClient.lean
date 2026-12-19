@@ -94,12 +94,11 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
     {{ (n : Int), RET hl_val(#n); ⌜n % 2 = 0⌝ }} := by
   wp_start
   iintro %Φ #Hlk HΦ
-  unfold reader
+  wp_rec
   wp_smart_apply L.acquireReader_spec $$ Hlk with %q ⟨Hγ, %n, Hc, %hn⟩
   wp_load
-  wp_smart_apply L.releaseReader_spec γ lk (evenCell c) q $$ [Hγ Hc]
-  · iframe Hlk Hγ
-    iexists n
+  wp_smart_apply L.releaseReader_spec $$ [$Hlk $Hγ Hc]
+  · iexists n
     iframe Hc %hn
   iintro -
   wp_pures
@@ -112,13 +111,12 @@ theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ #Hlk HΦ
-  unfold writer
+  wp_rec
   wp_smart_apply L.acquireWriter_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
   wp_load
   wp_store
-  wp_smart_apply L.releaseWriter_spec γ lk (evenCell c) $$ [Hγ Hc]
-  · iframe Hlk Hγ
-    iexists n + 2
+  wp_smart_apply L.releaseWriter_spec $$ [$Hlk $Hγ Hc]
+  · iexists n + 2
     iframe Hc
     ipureintro; omega
   iexact HΦ
@@ -140,16 +138,15 @@ theorem rwClient_spec :
   iintro %lk %γ #Hlk
   wp_pures
   wp_fork
-  · wp_apply writer_spec γ lk c $$ Hlk
+  · wp_apply writer_spec $$ Hlk
     iintro -
     itrivial
   · wp_smart_apply wp_par (fun v => code(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝))
-      (fun v => iprop(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝)) $$ [] with %v₁ %v₂ ⟨%h₁, %h₂⟩
-    · isplitl
-      · wp_apply reader_spec γ lk c $$ Hlk with %n %hn
-        ipureintro; exact ⟨n, rfl, hn⟩
-      · wp_apply reader_spec γ lk c $$ Hlk with %n %hn
-        ipureintro; exact ⟨n, rfl, hn⟩
+      (fun v => iprop(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝)) $$ [] [] with %v₁ %v₂ ⟨%h₁, %h₂⟩
+    · wp_apply reader_spec $$ Hlk with %n %hn
+      ipureintro; exact ⟨n, rfl, hn⟩
+    · wp_apply reader_spec $$ Hlk with %n %hn
+      ipureintro; exact ⟨n, rfl, hn⟩
     iapply HΦ
     ipureintro
     obtain ⟨n₁, rfl, hn₁⟩ := h₁

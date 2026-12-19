@@ -140,7 +140,7 @@ theorem mainPar_spec {G : S.Know} [S.Generated G] :
     imodintro
     iapply skip_known
   wp_fork
-  · wp_apply storer_spec l $$ H with %_ -
+  · wp_apply storer_spec $$ H with %_ -
     itrivial
   wp_pures
   wp_bind (!_)
@@ -188,8 +188,7 @@ theorem loop_spec {G : S.Know} [S.Generated G] : {{ emp }} loop @ G ; ⊤ {{ v, 
   wp_start
   iintro %Φ - HΦ
   unfold loop
-  wp_apply landinsKnot_spec trueCode (fun u _ => trueCode u) loopF loopF_spec hl_val(#()) $$ []
-    with %u -
+  wp_apply landinsKnot_spec (hF := loopF_spec) $$ [] with %u -
   iapply HΦ
   itrivial
 

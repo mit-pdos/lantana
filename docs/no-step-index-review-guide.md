@@ -39,12 +39,12 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 117 | 25739 |
-| the case studies | 16 | 2653 |
-| the tests | 59 | 11267 |
+| the core | 117 | 25776 |
+| the case studies | 16 | 2601 |
+| the tests | 59 | 11290 |
 | the limits | 11 | 1230 |
-| the package | 203 | 40889 |
-| marked ★ | 46 | 10027 |
+| the package | 203 | 40897 |
+| marked ★ | 46 | 10093 |
 
 ## The mark ★ and the order of reading
 
@@ -113,7 +113,7 @@ their fixed points, and parameterized coinduction up to a closure.
 | `Lattice.lean` | 280 | The order theory on which knowledge (`Model/Knowledge/`), the weakest preconditions and the fixed points that fit (`Model/Tower/FitsFix.lean`) are built: a minimal class of complete lattices, as there is no Mathlib here, with Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`). Families of propositions form one under entailment, and a family has an image along a map of its index, at which coinduction along a map is stated (`Lattice.image_le_iff`). |
 | `GPaco.lean` | 383 | The coinduction of which the weakest precondition is an instance (`Lattice.gpaco`, after the Coq library paco): a greatest fixed point with one hypothesis usable at once and one after a step, up to a closure, carried along a map by simulation. Its closing theorem asks no compatibility of the closure, and is how a call specification is closed (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`). |
 
-### `Model/Logic/` (3 files, 752 lines)
+### `Model/Logic/` (3 files, 811 lines)
 
 *common.* The base logic with no step index, of which the propositions of the tower are an
 instance, and ownership through a component.
@@ -122,7 +122,7 @@ instance, and ownership through a component.
 |---|---|---|
 | `Pred.lean` | 215 | ★ The model of the logic with no step index, Iris-Lean's uniform predicates without the index: upward-closed predicates on a unital resource algebra, true only at valid elements (`Pred`). The propositions of the tower are an instance, and later files reason through one characterization per connective (`Pred.sep_holds`). |
 | `BI.lean` | 179 | The predicates form a separation logic with a basic update (`Pred.instBI`), so the proof mode of Iris-Lean applies. It is sound: a valid pure proposition is true, also under a basic update, and false is not valid (`Pred.consistency`). |
-| `Own.lean` | 358 | How a library owns ghost state in a world whose algebra it does not choose: its algebra is a component of the world's, owned through it (`Component`, `ownOf`) or under a ghost name (`ownNamed`), with Iris-Lean's laws of `iOwn` (`ownNamed_alloc`). The laws are proved once for every component, and the ghost state of the tower (`Model/Ghost/`), the libraries of `Lib/` and the premise of adequacy use them. |
+| `Own.lean` | 417 | How a library owns ghost state in a world whose algebra it does not choose: its algebra is a component of the world's, owned through it (`Component`, `ownOf`) or under a ghost name (`ownNamed`), with Iris-Lean's laws of `iOwn` (`ownNamed_alloc`). The laws are proved once for every component, and the ghost state of the tower (`Model/Ghost/`), the libraries of `Lib/` and the premise of adequacy use them. |
 
 ### `Model/Tower/` (6 files, 1056 lines)
 
@@ -298,7 +298,7 @@ total calls beside them. A known call runs by the consistency of the call part o
 of `Model/` or `ProgramLogic/` rests on them, and HeapLang, its libraries and the case studies use
 them.
 
-### `Lib/` (4 files, 857 lines)
+### `Lib/` (4 files, 867 lines)
 
 Iris-Lean's libraries of first-order ghost state in the base, each on Iris-Lean's algebra, with
 Iris-Lean's names and notation.
@@ -308,7 +308,7 @@ Iris-Lean's names and notation.
 | `Token.lean` | 76 | Iris-Lean's tokens at `iProp B GF`, in the base where the finite maps from ghost names to the exclusive unit are a component: a token is allocated at a fresh name and is exclusive (`token_alloc`, `token_exclusive`). It has the rank zero, so an invariant of any rank stores it, and the spin lock uses it. |
 | `GhostVar.lean` | 177 | Iris-Lean's ghost variables at `iProp B GF`, in the base: fractions of a variable agree on its value, split and combine, and the whole one writes it (`ghostVar_agree`, `ghostVar_update`), with Iris-Lean's notation `γ ↪VAR{dq} a`. A variable has the rank zero, so an invariant of any rank stores it. |
 | `GhostMap.lean` | 433 | Iris-Lean's ghost maps at `iProp B GF`, in the base, found by a class that reads the type of the finite maps off the base (`GhostMapIn`): an authority, the map, and its elements, each of which is in the map (`ghostMap_lookup`) and which the whole authority inserts, deletes and writes (`ghostMap_insert`, `ghostMap_update`). Its propositions have the rank zero. |
-| `MonoNat.lean` | 171 | Iris-Lean's monotone natural numbers at `iProp B GF`, in the base: the authority over a number that only grows and its persistent lower bounds (`monoNat_auth_lb_valid`, `monoNatAuth_update`), on which the monotone counter rests. They have the rank zero. |
+| `MonoNat.lean` | 181 | Iris-Lean's monotone natural numbers at `iProp B GF`, in the base: the authority over a number that only grows and its persistent lower bounds (`monoNat_auth_lb_valid`, `monoNat_update`), on which the monotone counter rests. They have the rank zero. |
 
 ### `Lib/Heap/` (1 file, 410 lines)
 
@@ -324,7 +324,7 @@ The heap, ghost state in the base, on Iris-Lean's view of a finite map.
 interface: a signature `S : Sig` that a user chooses once, its words and Iris-Lean's notation
 read at it. `HeapLang/Lib/` holds the verified libraries, written at the interface.
 
-### `HeapLang/` (8 files, 3039 lines)
+### `HeapLang/` (8 files, 3044 lines)
 
 The instance at `iProp B GF`, under every bound, its tactics and its adequacy from every initial
 state.
@@ -332,7 +332,7 @@ state.
 | File | Lines | What it is for |
 |---|---|---|
 | `Basic.lean` | 93 | What instantiates the program logic at HeapLang: a base with HeapLang's heap (`HeapLangIn`), the program parameters, whose state interpretation is the heap interpretation of the state's heap (`heapLangProgramG`), and the points-to notation `l ↦{dq} v`, `l ↦ v`, `l ↦□ v`. Both live in the base, so they fit at the least rank (`heapLangProgramRank`). |
-| `Array.lean` | 160 | Iris-Lean's points-to of an array, `l ↦∗{dq} vs`, with Iris-Lean's laws under its names (`array`, `array_cons`, `update_array`), on which the laws of the allocation of `n` locations and of the accesses at an offset rest. An array lives in the base, so it has the least rank (`HasRank.array`). |
+| `Array.lean` | 165 | Iris-Lean's points-to of an array, `l ↦∗{dq} vs`, with Iris-Lean's laws under its names (`array`, `array_cons`, `update_array`), on which the laws of the allocation of `n` locations and of the accesses at an offset rest. An array lives in the base, so it has the least rank (`HasRank.array`). |
 | `Laws.lean` | 563 | The primitive laws of HeapLang proofs, those of the heap operations, of fork and of arrays, proved once for any pre-fixed point of the step and stated at any call specification and hypotheses (`gwp_load`, `gwp_allocN`). A read takes any fraction of its location, the discarded one included, and no law has a later. |
 | `Total.lean` | 190 | The same laws for the total weakest precondition (`twp_load`, `twp_allocN`). |
 | `TacticLemmas.lean` | 519 | The lemmas by which the tactics prove a goal of the three weakest preconditions alike at the evaluation context they find, Iris-Lean's `tac_wp_*` (`tac_gwp_read`, `tac_gwp_allocN`). After a step of the program the guarded hypothesis of the coinduction is usable at once (`tac_gwp_bind_guarded`). |
@@ -340,7 +340,7 @@ state.
 | `HeapLang.lean` | 24 | HeapLang in the program logic as one import: the weakest preconditions at the tower's logic under every bound, the laws, total correctness and the tactics, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It leaves out `Adequacy.lean`, which fixes the base of the world and is imported apart. |
 | `Adequacy.lean` | 111 | The closed statements of HeapLang programs, under every bound and from every initial state: a weakest precondition at the full mask leaves no thread stuck and its result satisfies a pure postcondition (`pwp_adequacy_heap`), and a total one terminates (`twp_total_heap`). The proof may be given the points-to assertions of the locations that the state holds (`pwp_adequacy_heap_pointsTo`). |
 
-### `HeapLang/Sig/` (8 files, 2582 lines)
+### `HeapLang/Sig/` (8 files, 2662 lines)
 
 The interface. Every word of a signature is an abbreviation of the layer below at the signature,
 so the rules of the layers below apply to it with no conversion.
@@ -351,12 +351,12 @@ so the rules of the layers below apply to it with no conversion.
 | `Invariants.lean` | 171 | ★ The one invariant of a signature, `S.inv N p` of a code, with Iris's rules at every knowledge and the body what the code means as the user wrote it, opened with no later (`Sig.inv_alloc`, `Sig.inv_acc`, `Sig.inv_alloc_self`), and saved propositions and stored updates at the signature (`Sig.savedProp_alloc`, `Sig.storedUpdate_elim`). Its module docstring maps each rule of Iris's invariants to its counterpart, or says why it has none. |
 | `Standard.lean` | 57 | The standard signature, that of a user who adds nothing (`heapSig`), whose named arguments add first-order resources, a ghost constructor, nodes, asks or a rank above `ω`, each by default nothing. What a library asks is found at it from what the user adds (`Sig.BaseOf.component`, `Sig.GFOf.ghostIn`). |
 | `Adequacy.lean` | 92 | ★ What a closed proof at a signature gives, from every state: a weakest precondition at what is known with a pure postcondition leaves no thread stuck and its result satisfies the postcondition (`Sig.wp_adequacy`), and a total weakest precondition terminates (`Sig.twp_total`, `Sig.twpAt_total`). The partial forms are at what is known only, where the calls are closed. |
-| `Claims.lean` | 370 | ★ The claims a user stores in a code and finds known, written `known(…)`: triple claims, total triple claims with a measure, and stored updates (`Sig.tripleClaim`, `Sig.totalTripleClaim`, `Sig.storedUpdateClaim`). A claim that a knowledge holds runs at it (`Sig.known_wp_triple`), and a claim is introduced by a pure step of its program into a weakest precondition at every generated knowledge, alone, with itself or with a family (`Sig.known_intro_pure_step_triple`, `Sig.known_cofix_pure_step`, `Sig.known_cofix_map_pure_step_triple`). |
+| `Claims.lean` | 450 | ★ The claims a user stores in a code and finds known, written `known(…)`: triple claims, total triple claims with a measure, and stored updates (`Sig.tripleClaim`, `Sig.totalTripleClaim`, `Sig.storedUpdateClaim`). A claim that a knowledge holds runs at it (`Sig.known_wp_triple`), and a claim is introduced by a pure step of its program into a weakest precondition at every generated knowledge, alone, with itself or with a family (`Sig.known_intro_pure_step_triple`, `Sig.known_cofix_pure_step`, `Sig.known_cofix_map_pure_step_triple`). |
 | `Notation.lean` | 442 | Iris-Lean's notation read at a signature, with a place for the knowledge and the hypotheses of coinduction: `WP e @ G ; E {{ v, Q }}`, `WP[plain] e {{ v, Q }}`, `inv N P`, `known(c)`, `known[G](c)` and the triples. A proposition is read as a code where a code is expected (`Sig.elabCoeCode`, `Sig.elabInvOrCode`). |
 | `Printing.lean` | 693 | The delaborators that print a goal at a signature in that notation, whatever spelling the rules and the tactics leave (`Sig.delabGwp`, `Sig.delabHandle`, `Sig.delabKnown`). A form whose bound or decoder is not a signature's prints as it does without the notation. |
 | `Triple.lean` | 329 | ★ Iris-Lean's Texan triple at a signature, a specification usable at every knowledge and every hypotheses of coinduction with no later in its continuation, and the total triple; a proof starts with `wp_start` (`Sig.triple_intro`). A triple at what is known from `emp` with a pure postcondition is adequate (`Sig.triple_adequacy`), so a case study is closed by its triple. |
 
-### `HeapLang/Lib/` (19 files, 3448 lines)
+### `HeapLang/Lib/` (19 files, 3331 lines)
 
 The verified libraries, each at a variable signature `S`: Iris-Lean's libraries of
 `Iris/HeapLang/Lib/`, statement by statement, and the task queue with its two implementations. A
@@ -369,20 +369,20 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 | `Assert.lean` | 58 | Iris-Lean's assertion and its rule (`wp_assert`), with the rule of the total weakest precondition beside it (`twp_assert`). |
 | `Unwrap.lean` | 41 | Iris-Lean's `unwrap` of an option, on the assertion, with its specification as a triple (`unwrap_spec`). |
 | `Diverge.lean` | 48 | Iris-Lean's program that runs forever, whose weakest precondition holds at every postcondition by the coinduction of the weakest precondition where Iris-Lean has Löb induction (`wp_diverge`). |
-| `NondetBool.lean` | 67 | Iris-Lean's boolean chosen by a race between two threads, the cell shared through an invariant of a points-to (`nondetBool_spec`). |
-| `Spawn.lean` | 147 | Iris-Lean's `spawn` and `join`: the result of the thread is stored in the invariant of its cell until it is joined, so its postcondition is a family of codes (`spawn_spec`, `join_spec`). |
-| `Par.lean` | 93 | Iris-Lean's parallel composition on `spawn`, written `e₁ ‖ e₂`, whose first postcondition is a family of codes (`par_spec`, `wp_par`). |
-| `Counter.lean` | 311 | Iris-Lean's counters, monotone and with contributions, whose loop is proved by `wp_cofix` (`incr_mono_spec`, `incr_contrib_spec`). |
-| `Lock.lean` | 95 | ★ The interface of a lock, Iris-Lean's, as a class against which a client is written and which an implementation instantiates (`HeapLang.Lock`). The protected resource is a code, so one interface covers a proposition and a resource that mentions what is known, such as a stored program. |
-| `SpinLock.lean` | 188 | ★ Iris-Lean's spin lock, an instance of the interface (`instLock`): the body of its invariant is the code written as the proposition it means (`lockInv`), and taking the lock gives what the protected code means, with no later (`acquire_spec`). Its loop is proved by `wp_cofix`. |
-| `TicketLock.lean` | 305 | Iris-Lean's ticket lock, a second instance of the interface (`instLock`), with its ghost state by name in the base (`acquire_spec`, `waitLoop_spec`). |
-| `RwLock.lean` | 114 | The interface of a reader-writer lock, Iris-Lean's, whose protected resource is a family of codes indexed by fractions (`HeapLang.RwLock`). |
-| `RwSpinLock.lean` | 475 | Iris-Lean's reader-writer spin lock, an instance of that interface (`instRwLock`), with Iris-Lean's ghost state over the fractions of the readers (`acquireReader_spec`, `acquireWriter_spec`). |
+| `NondetBool.lean` | 66 | Iris-Lean's boolean chosen by a race between two threads, the cell shared through an invariant of a points-to (`nondetBool_spec`). |
+| `Spawn.lean` | 137 | Iris-Lean's `spawn` and `join`: the result of the thread is stored in the invariant of its cell until it is joined, so its postcondition is a family of codes (`spawn_spec`, `join_spec`). |
+| `Par.lean` | 96 | Iris-Lean's parallel composition on `spawn`, written `e₁ ‖ e₂`, whose first postcondition is a family of codes (`par_spec`, `wp_par`). |
+| `Counter.lean` | 291 | Iris-Lean's counters, monotone and with contributions, whose loop is proved by `wp_cofix` (`incr_mono_spec`, `incr_contrib_spec`). |
+| `Lock.lean` | 97 | ★ The interface of a lock, Iris-Lean's, as a class against which a client is written and which an implementation instantiates (`HeapLang.Lock`). The protected resource is a code, so one interface covers a proposition and a resource that mentions what is known, such as a stored program. |
+| `SpinLock.lean` | 190 | ★ Iris-Lean's spin lock, an instance of the interface (`instLock`): the body of its invariant is the code written as the proposition it means (`lockInv`), and taking the lock gives what the protected code means, with no later (`acquire_spec`). Its loop is proved by `wp_cofix`. |
+| `TicketLock.lean` | 281 | Iris-Lean's ticket lock, a second instance of the interface (`instLock`), with its ghost state by name in the base (`acquire_spec`, `waitLoop_spec`). |
+| `RwLock.lean` | 116 | The interface of a reader-writer lock, Iris-Lean's, whose protected resource is a family of codes indexed by fractions (`HeapLang.RwLock`). |
+| `RwSpinLock.lean` | 433 | Iris-Lean's reader-writer spin lock, an instance of that interface (`instRwLock`), with Iris-Lean's ghost state over the fractions of the readers (`acquireReader_spec`, `acquireWriter_spec`). |
 | `TaskQueue.lean` | 152 | The interface of a task queue, a class in the manner of the lock's, whose tasks are stored programs that may own the handle of their queue (`HeapLang.TaskQueue`, `put_spec`, `run_spec`). Iris-Lean has no such library; a worker runs the tasks of a queue for ever (`worker_spec`). |
-| `LockedQueue.lean` | 218 | A queue on any lock, an instance of the task queue (`instTaskQueue`): a list in a cell under the lock, whose elements are a family of codes (`push_spec`, `pop_spec`). |
-| `Mailbox.lean` | 191 | A mailbox, a cell that holds one message or none, the second instance of the task queue (`instTaskQueue`), with no lock (`send_spec`, `take_spec`). |
-| `LandinsKnot.lean` | 218 | Iris-Lean's Landin's knot, recursion through the heap with no step index: the invariant of the cell stores the known triple claims of the function it holds, and the knot runs as its functional does, partially and, by a measure, totally (`landinsKnot_spec`, `landinsKnot_total_spec`). |
-| `Array.lean` | 298 | Iris-Lean's array library, statement by statement, on the array points-to: freeing, copying, cloning and initialising an array (`arrayFree_spec`, `arrayClone_spec`, `arrayInit_spec`). |
+| `LockedQueue.lean` | 214 | A queue on any lock, an instance of the task queue (`instTaskQueue`): a list in a cell under the lock, whose elements are a family of codes (`push_spec`, `pop_spec`). |
+| `Mailbox.lean` | 190 | A mailbox, a cell that holds one message or none, the second instance of the task queue (`instTaskQueue`), with no lock (`send_spec`, `take_spec`). |
+| `LandinsKnot.lean` | 200 | Iris-Lean's Landin's knot, recursion through the heap with no step index: the invariant of the cell stores the known triple claims of the function it holds, and the knot runs as its functional does, partially and, by a measure, totally (`landinsKnot_spec`, `landinsKnot_total_spec`). |
+| `Array.lean` | 292 | Iris-Lean's array library, statement by statement, on the array points-to: freeing, copying, cloning and initialising an array (`arrayFree_spec`, `arrayClone_spec`, `arrayInit_spec`). |
 | `Quicksort.lean` | 343 | Iris-Lean's quicksort on lists in the heap, statement by statement, and the closed program that builds, sorts and checks a list, safe from every state (`quicksort_spec`, `sortAndCheck_adequate`). |
 
 ### The root, continued (1 file, 166 lines)
@@ -400,33 +400,33 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 at one they choose, and closed from every state by the adequacy of a triple (`…_adequate`) or of
 a total weakest precondition (`…_terminates`). Each imports only the core and other case studies.
 
-### `Examples/` (14 files, 2362 lines)
+### `Examples/` (14 files, 2320 lines)
 
 | File | Lines | What it is for |
 |---|---|---|
-| `LockClient.lean` | 198 | ★ A client of a library: two clients written against the interface of a lock and closed at the spin lock, one whose lock protects a proposition and one whose lock protects a code that mentions what is known (`counterClient_spec`, `callbackClient_spec`, `counterClient_adequate`). |
-| `TwoLocks.lean` | 151 | The same clients closed at the ticket lock with no change to their proofs, and a client of two locks at two implementations in one signature (`twoLockClient_adequate`). |
+| `LockClient.lean` | 194 | ★ A client of a library: two clients written against the interface of a lock and closed at the spin lock, one whose lock protects a proposition and one whose lock protects a code that mentions what is known (`counterClient_spec`, `callbackClient_spec`, `counterClient_adequate`). |
+| `TwoLocks.lean` | 147 | The same clients closed at the ticket lock with no change to their proofs, and a client of two locks at two implementations in one signature (`twoLockClient_adequate`). |
 | `CounterClient.lean` | 78 | A client of the monotone counter alone, at a signature with the monotone numbers, whose lower bound both threads hold (`counterClient_spec`). |
-| `ParClient.lean` | 98 | Two threads in parallel on a counter with contributions, which reads exactly `2` (`parClient_spec`). |
-| `RwLockClient.lean` | 179 | A writer and two readers on a reader-writer lock, each reader under a fraction of the lock (`writer_spec`, `reader_spec`, `rwClient_adequate`). |
-| `ArrayClient.lean` | 147 | An array made by a function, cloned, read by two threads at halves and freed: a client of the array library and of parallel composition (`arrayClient_spec`, `arrayClient_adequate`). |
+| `ParClient.lean` | 92 | Two threads in parallel on a counter with contributions, which reads exactly `2` (`parClient_spec`). |
+| `RwLockClient.lean` | 176 | A writer and two readers on a reader-writer lock, each reader under a fraction of the lock (`writer_spec`, `reader_spec`, `rwClient_adequate`). |
+| `ArrayClient.lean` | 146 | An array made by a function, cloned, read by two threads at halves and freed: a client of the array library and of parallel composition (`arrayClient_spec`, `arrayClient_adequate`). |
 | `ReadOnlyCell.lean` | 68 | A cell made read-only by discarding its points-to, `l ↦□ #1`, and read by two threads with no invariant (`readOnlyCell_spec`). |
 | `Callback.lean` | 156 | ★ A stored program that runs the invariant that holds it: a callback puts itself in the cell whose task it calls, and the program that calls it loops, safe from every state (`demo_spec`, `demo_adequate`). The invariant of the cell keeps the known claim of the task, where Iris keeps a triple under a later. |
-| `StoredTask.lean` | 203 | Tasks that store themselves in the cell of `Callback.lean`, beside a thread that calls what the cell holds, safe however they interleave (`mainPar_adequate`). |
-| `EvenOdd.lean` | 269 | ★ Recursion through the heap, partial and total: two functions that call each other through two cells, whose claims are introduced together by coinduction over a family of claims (`parity_known`, `parity_adequate`). Their total claims of a measure give termination (`parity_total_known`, `parity_terminates`). |
+| `StoredTask.lean` | 202 | Tasks that store themselves in the cell of `Callback.lean`, beside a thread that calls what the cell holds, safe however they interleave (`mainPar_adequate`). |
+| `EvenOdd.lean` | 257 | ★ Recursion through the heap, partial and total: two functions that call each other through two cells, whose claims are introduced together by coinduction over a family of claims (`parity_known`, `parity_adequate`). Their total claims of a measure give termination (`parity_total_known`, `parity_terminates`). |
 | `Reentrant.lean` | 100 | A callback that re-enters its caller, whose specification takes that of the callback as Iris writes it, a triple at every integer in its precondition (`count_spec`, `step_adequate`). |
-| `LandinsKnot.lean` | 180 | The factorial by the Landin's knot of the library, partial and total (`factF_spec`, `main_adequate`, `main_terminates`). |
-| `Twice.lean` | 307 | A specification that takes the specification of a function as Iris writes it, and four clients, among them a function stored in a cell with its known triple claim and a claim weakened by the consequence (`twice_spec`, `storedClient_adequate`, `aboveClient_adequate`). |
-| `RecursiveMailbox.lean` | 228 | ★ A node that a user adds to the syntax: a mailbox of mailboxes, whose predicate Iris writes as a guarded fixpoint, by a node of the user's in the signature, step by step (`mailboxes`, `mailClient_adequate`). |
+| `LandinsKnot.lean` | 175 | The factorial by the Landin's knot of the library, partial and total (`factF_spec`, `main_adequate`, `main_terminates`). |
+| `Twice.lean` | 303 | A specification that takes the specification of a function as Iris writes it, and four clients, among them a function stored in a cell with its known triple claim and a claim weakened by the consequence (`twice_spec`, `storedClient_adequate`, `aboveClient_adequate`). |
+| `RecursiveMailbox.lean` | 226 | ★ A node that a user adds to the syntax: a mailbox of mailboxes, whose predicate Iris writes as a guarded fixpoint, by a node of the user's in the signature, step by step (`mailboxes`, `mailClient_adequate`). |
 
-### `Examples/TaskQueue/` (2 files, 291 lines)
+### `Examples/TaskQueue/` (2 files, 281 lines)
 
 Tasks that put tasks, written once against the interface of a task queue and closed at its two
 implementations.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Clients.lean` | 222 | Clients written once against the interface of a task queue: tasks whose known claims hold what they own, the handle of the queue among it, so that a task puts tasks, itself among them (`application_spec`, `pairMain_spec`). |
+| `Clients.lean` | 212 | Clients written once against the interface of a task queue: tasks whose known claims hold what they own, the handle of the queue among it, so that a task puts tasks, itself among them (`application_spec`, `pairMain_spec`). |
 | `Closed.lean` | 69 | The same clients closed at the queue on the spin lock and at the mailbox, from every state (`application_adequate_queue`, `application_adequate_mailbox`). |
 
 ## 7. The tests and the limits of the model
@@ -596,17 +596,17 @@ errors; `Tests/Interface/` tests the interface at a variable signature, as a use
 | `ProofMode.lean` | 905 | The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: one example per tactic and kind of goal, at an explicit bound, decoder, call specification and coinduction hypotheses, for `gwp`, `pwp` and `twp`. Among them are the reads at an owned fraction and at `l ↦□ v`, the allocation of `n` locations, the application of a specification after pure steps, and `iinv` at the invariants of the package. |
 | `ProofModeErrors.lean` | 192 | The refusals of the tactics, of `wp_cofix` and of `solve_ndisj`, pinned by their messages (`#guard_msgs`): a heap tactic at a value, a points-to not in the context, a write at a fraction, a rule that applies nowhere, an allocation at a count that is not positive. |
 
-### `Tests/Interface/` (12 files, 3469 lines)
+### `Tests/Interface/` (12 files, 3492 lines)
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Codes.lean` | 914 | The notation `code(…)` pinned at a variable signature: each form and the constructor of codes it gives, the codes as they print, what each form means by instance search (`Code.Means`), and the invariants of the libraries written as abbreviations (`isLock`, `sepCode`). |
+| `Codes.lean` | 938 | The notation `code(…)` pinned at a variable signature: each form and the constructor of codes it gives, the codes as they print, what each form means by instance search (`Code.Means`), and the invariants of the libraries written as abbreviations (`isLock`, `sepCode`). |
 | `Var.lean` | 156 | A user's ghost constructor, Iris-Lean's exclusive authoritative element over a proposition of a rank, with its rules at every ghost constructor that has it (`Var.alloc`, `Var.agree`, `Var.update`). A signature has it when the user adds it, `heapSig (ExtGF := GNamed VarF)` (`varClient_wp`). |
 | `Saved.lean` | 130 | Saved propositions, stored updates and stored handles at every signature: a saved proposition holds a proposition or what is known about a program (`saved_pointsTo`, `saved_runs`), and is written whole or by its halves (`saved_write`, `saved_halves`). |
 | `Lock.lean` | 55 | How a client of a lock converts what its rules give and take, where Iris-Lean changes the resource by `is_lock_iff` (`acquire_spec_wand`, `release_spec_wand`). |
 | `Par.lean` | 90 | A closed program with a forked thread at every signature, stated and proved in Iris-Lean's notation and tactics, the cell shared through one invariant over a points-to written as in Iris (`par_wp`). |
 | `Iterate.lean` | 75 | A specification that takes the triple of a function in its precondition, as Iris writes it, applied inside a loop (`iter_spec`). |
-| `ClaimFamily.lean` | 83 | Two triple claims, each of whose proofs runs the other, known together by coinduction over the family of both (`member_known`). |
+| `ClaimFamily.lean` | 82 | Two triple claims, each of whose proofs runs the other, known together by coinduction over the family of both (`member_known`). |
 | `Total.lean` | 63 | A total triple at every signature, in the same notation and tactics as the partial one: a countdown loop by induction (`countdown_spec`). |
 | `Adequacy.lean` | 119 | The forms of adequacy at a signature that the case studies do not use: from the points-to assertions of locations that the initial state holds, and of the total weakest precondition at a knowledge (`load_adequate`, `load_terminates`, `countdown_terminatesAt`). |
 | `Linking.lean` | 99 | Linking at a signature: a library proved against a call specification, a client of it, and the two closed into the weakest precondition of the signature (`twice_wp`, `client_wp`, `client_closed`). |

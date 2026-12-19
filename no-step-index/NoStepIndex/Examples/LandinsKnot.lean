@@ -64,7 +64,6 @@ theorem factF_spec {G : S.Know} (f v : Val) :
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
   obtain ⟨n, rfl⟩ := hv
-  unfold factF
   wp_rec
   cases n with
   | zero =>
@@ -72,7 +71,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : 0 = m := by simp at hm; omega
+    obtain rfl : 0 = m := by grind
     rfl
   | succ k =>
     have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
@@ -87,7 +86,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : k + 1 = m := by simp at hm; omega
+    obtain rfl : k + 1 = m := by grind
     rw [factorial, Int.natCast_mul]
 
 /-- The knot of the functional, at `5`. -/
@@ -99,7 +98,7 @@ theorem main_spec {G : S.Know} [S.Generated G] :
   wp_start
   iintro %Φ - HΦ
   unfold main
-  wp_apply landinsKnot_spec natPre factPost factF factF_spec hl_val(#5) $$ [] with %u %hu
+  wp_apply landinsKnot_spec (hF := factF_spec) $$ [] with %u %hu
   · ipureintro
     exact ⟨5, rfl⟩
   iapply HΦ
@@ -129,7 +128,6 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
   obtain ⟨n, rfl⟩ := hv
-  unfold factF
   wp_rec
   cases n with
   | zero =>
@@ -137,7 +135,7 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : 0 = m := by simp at hm; omega
+    obtain rfl : 0 = m := by grind
     rfl
   | succ k =>
     have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
@@ -145,15 +143,13 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     isimp only [hdec]
     wp_apply Hf with %u %hu
     · ipureintro
-      refine ⟨?_, k, rfl⟩
-      change (k : Int).toNat < ((k + 1 : Nat) : Int).toNat
-      omega
+      exact ⟨by simp [natOf], k, rfl⟩
     obtain rfl := hu k rfl
     wp_pures
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : k + 1 = m := by simp at hm; omega
+    obtain rfl : k + 1 = m := by grind
     rw [factorial, Int.natCast_mul]
 
 /-- The knot computes the factorial and terminates, at what is known, where the total claims
@@ -162,8 +158,7 @@ theorem main_total_spec : [{ emp }] main @ S.known ; ⊤ [{ v, RET v; ⌜v = hl_
   wp_start
   iintro %Φ - HΦ
   unfold main
-  wp_apply landinsKnot_total_spec natPre factPost natOf factF factF_total_spec hl_val(#5) $$ []
-    with %u %hu
+  wp_apply landinsKnot_total_spec natPre factPost (hF := factF_total_spec) $$ [] with %u %hu
   · ipureintro
     exact ⟨5, rfl⟩
   iapply HΦ

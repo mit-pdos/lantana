@@ -24,6 +24,11 @@ Löb induction.
 
 Iris-Lean's `SpawnG` has no counterpart (the tokens are a member of the base), nor have
 `spawnInv_ne` and `joinHandle_ne`: `Ψ` is a family of codes, not of propositions under a later.
+The body of the invariant is an abbreviation, never unfolded, where Iris-Lean's `spawnInv` is a
+definition unfolded in each proof, as what a code means is found through an abbreviation
+(`lockInv` of `HeapLang/Lib/SpinLock.lean`); the cell holds a value, `l ↦ v`, where Iris-Lean's
+points-to holds an option, `l ↦ some v`; and the forked thread is the first goal of `wp_fork`,
+where Iris-Lean's `wp_apply wp_fork` has the rest of the program first.
 
 ## Main statements
 `spawn_spec`, `join_spec` -/
@@ -88,17 +93,10 @@ theorem spawn_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v
   · -- The thread: run `f`, and store its result.
     wp_apply Sig.wp_wand $$ Hf with %v Hv
     wp_pures
-    iinv Hinv with ⟨%lv, Hl, -⟩ Hclose
+    iinv Hinv with ⟨%lv, Hl, -⟩
     wp_store
-    imod Hclose $$ [Hl Hv] with -
-    · iexists _
-      iframe Hl
-      iright
-      iexists v
-      iframe Hv
-      ipureintro; rfl
-    imodintro
-    itrivial
+    iintro !> {$Hl}
+    iright; iexists v; iframe Hv; itrivial
   · -- The main thread: return the cell, with the handle.
     wp_pures
     iapply HΦ
@@ -117,24 +115,16 @@ theorem join_spec (Ψ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ v,
   wp_cofix as IH
   wp_rec
   wp_bind (!_)
-  iinv Hinv with ⟨%lv, Hl, Hcond⟩ Hclose
+  iinv Hinv with ⟨%lv, Hl, Hcond⟩
   wp_load
+  iintro !> {$Hl}
   icases Hcond with (%Heq | ⟨%w, %Heq, (HΨ | Hγ')⟩) <;> subst Heq
-  · imod Hclose $$ [Hl] with -
-    · iexists _
-      iframe Hl
-      ileft; itrivial
-    imodintro
+  · isplitr
+    · ileft; itrivial
     wp_pures
     iapply IH $$ Hγ HΦ
-  · imod Hclose $$ [Hl Hγ] with -
-    · iexists _
-      iframe Hl
-      iright
-      iexists w
-      iframe Hγ
-      ipureintro; rfl
-    imodintro
+  · isplitl [Hγ]
+    · iright; iframe Hγ; itrivial
     wp_pures
     iapply HΦ $$ HΨ
   · icombine Hγ Hγ' gives %⟨⟩

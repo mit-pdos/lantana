@@ -70,7 +70,7 @@ theorem step_known :
   refine Sig.known_cofix_map_pure_step (e' := fun n : Int => hl(&count &step #n))
     (fun G _ hself n => ?_) (fun n => by pure_step)
   iintro -
-  wp_apply count_spec step n $$ [] with %v %hv
+  wp_apply count_spec $$ [] with %v %hv
   · iintro !> %m !> %Φ - HΦ
     ihave Hc := hself m
     wp_apply Sig.known_wp $$ Hc HΦ
@@ -83,7 +83,7 @@ theorem step_spec (n : Int) {G : S.Know} [S.Generated G] :
     {{ emp }} hl(&step #n) @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#n)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
-  ihave Hc := step_known (S := S) n
+  ihave Hc := step_known n
   wp_apply Sig.known_wp $$ Hc with %v %hv
   iapply HΦ
   ipureintro

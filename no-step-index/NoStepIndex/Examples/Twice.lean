@@ -91,14 +91,12 @@ theorem addTwo_spec {G : S.Know} {E : NSet Name} :
       hl(&addTwo &y) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
   iintro !> %k %y !> %Φ %hy HΦ
   wp_rec
-  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) incr y (2 * k) $$ [] with %z %hz
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) (n := 2 * k) $$ [] with %z %rfl
   · iframe %hy
     iapply incr_spec
   iapply HΦ
   ipureintro
-  rw [hz]
-  congr 2
-  omega
+  grind
 
 /-- `twice` with the callback `addTwo`, from `0`, then one more. -/
 def twiceClient : Exp := hl(&twice &addTwo #0 + #1)
@@ -108,13 +106,12 @@ theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)�
   wp_start
   iintro %Φ - HΦ
   unfold twiceClient
-  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#((2 * k : Int)))⌝)) addTwo hl_val(#0) 0 $$ []
-    with %z %hz
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#((2 * k : Int)))⌝)) (n := 0) $$ []
+    with %z %rfl
   · isplitr
     · iapply addTwo_spec
     · ipureintro
       rfl
-  rw [hz]
   wp_pures
   iapply HΦ
   ipureintro
@@ -141,9 +138,8 @@ theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝
   unfold tickClient
   wp_alloc l with Hl
   wp_pures
-  wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (tick l) hl_val(#()) 0 $$ [Hl] with %_ Hl
-  · iframe Hl
-    iintro !> %k %y !> %Ψ Hl HΨ
+  wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (n := 0) $$ [$Hl] with %_ Hl
+  · iintro !> %k %y !> %Ψ Hl HΨ
     wp_rec
     wp_faa
     iapply HΨ $$ Hl
@@ -174,7 +170,7 @@ abbrev twiceClaim (t f x : Val) (n : Int) : S.Claim :=
 /-- The claim of `twice` is known at every function, argument and stage, by its first step: the
 claims of `f` that the knowledge holds run as the triple of `f` in `twice_spec`. -/
 theorem twice_known (f x : Val) (n : Int) : ⊢ known(twiceClaim p twice f x n) := by
-  refine Sig.known_intro_pure_step_triple fun G _ => ?_
+  refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
   iintro - ⟨#Hf, HP⟩
   wp_pures
   ihave Hk := Hf $$ %n %x
@@ -200,7 +196,7 @@ abbrev intStage (k : Int) (y : Val) : S.Code := code(⌜y = hl_val(#k)⌝)
 /-- The claim of `incr` from each stage to the next is known, by its first step. -/
 theorem incr_known (k : Int) (y : Val) :
     ⊢ known({{ intStage (S := S) k y }} hl(&incr &y) {{ z, intStage (k + 1) z }}) := by
-  refine Sig.known_intro_pure_step_triple fun G _ => ?_
+  refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
   iintro - %rfl
   wp_pures
   ipureintro
@@ -235,7 +231,7 @@ theorem aboveClient_spec {G : S.Know} [S.Generated G] :
   wp_start
   iintro %Φ - HΦ
   unfold aboveClient
-  ihave Hk := twice_known (S := S) intStage incr hl_val(#0) 0
+  ihave Hk := twice_known intStage incr hl_val(#0) 0
   ihave Hc := twice_known_above 0 $$ Hk
   wp_apply Sig.known_wp $$ Hc with %z %hz
   iapply HΦ

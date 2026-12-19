@@ -15,6 +15,11 @@ written (`update_array`) or as it is (`update_array_read`), the owned fractions 
 propositions (`array_fractional`, `asFractional_array`), and the array of `n` copies of a value
 from the points-to of `n` consecutive locations (`pointsTo_seq_array`), which the allocation of `n`
 locations gives (`allocCells_toSeq_pointsTo`, from the finite map that the step adds to the heap).
+The instances are named as the package names its instances, by the class and the proposition:
+`frame_array_cons`, `array_fractional` and `asFractional_array` are Iris-Lean's `frameArrayCons`,
+`instFractionalArray` and `instAsFractionalArray`; `update_array_read`, private in Iris-Lean, is
+public, as the load at an offset uses it in another file (`HeapLang/Laws.lean`). The points-to of a
+cell holds a value, `l ↦ v`, where Iris-Lean's holds an option, `l ↦ some v`.
 
 An array lives in the base, as each points-to, so it has the least rank (`HasRank.array`): an
 invariant stores it, and `code(l ↦∗ vs)` is its native code. The logic has no later, so Iris-Lean's

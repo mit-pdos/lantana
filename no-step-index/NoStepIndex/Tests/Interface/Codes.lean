@@ -753,6 +753,30 @@ has no rank (no instance of `HasRank`), so it is not a code
 #guard_msgs in
 example (B : S.iProp) : S.Code := code(B ∗ p)
 
+-- The same at the invariant `inv N B`, which reads its argument as a code.
+/--
+error: the proposition
+  B
+has no rank (no instance of `HasRank`), so it is not a code
+-/
+#guard_msgs in
+example (B : S.iProp) : S.iProp := inv N B
+
+-- At an argument of type `S.Code` with no notation, Lean coerces the proposition to its native code
+-- (`Code.coeDep_ofProp`), and a failed coercion has no message of its own: Lean's mismatch.
+/--
+error: Application type mismatch: The argument
+  B
+has type
+  S.iProp
+but is expected to have type
+  S.Code
+in the application
+  inv N B
+-/
+#guard_msgs in
+example (B : S.iProp) : S.iProp := S.inv N B
+
 -- A proposition whose rank is not in the bound of the codes: a handle, which is above the rank of
 -- the signature; its code is the code of the invariant, `inv N p` with no ascription.
 /--

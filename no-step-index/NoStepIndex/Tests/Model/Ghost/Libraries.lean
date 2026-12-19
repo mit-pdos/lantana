@@ -138,12 +138,12 @@ theorem counter_tick (hNE : N ⊆ E) (γ : GName) (m : Nat) :
   · isplitl [Hγ]
     · iexact Hγ
     · iexact Hlb
-  imod monoNatAuth_update (n' := n + 1) (Nat.le_succ n) $$ Hγ with ⟨Hγ, Hlb'⟩
+  imod monoNat_update (n' := n + 1) (Nat.le_succ n) $$ Hγ with ⟨Hγ, Hlb'⟩
   imod Hclose $$ [Hγ]
   · iexists n + 1
     iexact Hγ
   imodintro
-  iapply monoNatLb_le (Nat.succ_le_succ hmn.2) $$ Hlb'
+  iapply monoNat_lb_le (Nat.succ_le_succ hmn.2) $$ Hlb'
 
 /-! ## A ghost map -/
 
