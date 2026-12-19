@@ -45,9 +45,9 @@ variable {L : Level nodes asks Ghost.OneShot UpdateWorld.GF (0 : Ordinal.{0})} [
   {N : NSet Name}
 
 example :
-    (Code.storedUpdate NSet.univ NSet.univ (allocCell (L := L) N)).pred (theory L).known ⊢
-      L.fupdAt (theory L).known NSet.univ NSet.univ ((cell (L := L)).handle N) :=
-  storedUpdate_seq (theory L) NSet.univ NSet.univ NSet.univ _
+    (Code.storedUpdate ⊤ ⊤ (allocCell (L := L) N)).pred (theory L).known ⊢
+      L.fupdAt (theory L).known ⊤ ⊤ ((cell (L := L)).handle N) :=
+  storedUpdate_seq (theory L) ⊤ ⊤ ⊤ _
 
 end Alone
 
@@ -105,10 +105,10 @@ example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
 /-- The lemma over every theory with the stored updates, at this world; a stored update of a
 stored update of a claim that `p` is true gives `p` at what is known. -/
 example (p : Code L) :
-    (Code.storedUpdate NSet.univ NSet.univ
-        (Code.storedUpdate NSet.univ NSet.univ (truthCode p))).pred (theory L).known ⊢
-      L.fupdAt (theory L).known NSet.univ NSet.univ (p.pred (theory L).known) :=
-  (storedUpdate_seq (theory L) NSet.univ NSet.univ NSet.univ _).trans
+    (Code.storedUpdate ⊤ ⊤
+        (Code.storedUpdate ⊤ ⊤ (truthCode p))).pred (theory L).known ⊢
+      L.fupdAt (theory L).known ⊤ ⊤ (p.pred (theory L).known) :=
+  (storedUpdate_seq (theory L) ⊤ ⊤ ⊤ _).trans
     (fupd_mono (truth_elim _ p))
 
 /-- The claims nest the other way: a known claim that a stored update is true gives the stored
@@ -121,15 +121,15 @@ example (E₁ E₂ : NSet Name) (p : Code L) :
 /-- A known claim of the other library gives the known stored update of its code at equal masks. -/
 example (p : Code L) :
     (truthCode p).pred (theory L).known ⊢
-      (Code.storedUpdate NSet.univ NSet.univ (truthCode p)).pred (theory L).known :=
-  (theory L).storedUpdate_of_known NSet.univ _
+      (Code.storedUpdate ⊤ ⊤ (truthCode p)).pred (theory L).known :=
+  (theory L).storedUpdate_of_known ⊤ _
 
 /-- A proposition of the rank `0` holds at every knowledge, so the claim that its native code is
 true is known, and so is the stored update of that claim. -/
 example (R : IProp Ordinal.{0} Unit GF) [HasRank R 0] :
-    R ⊢ (Code.storedUpdate NSet.univ NSet.univ
+    R ⊢ (Code.storedUpdate ⊤ ⊤
       (truthCode (Code.native (L := L) R HasRank.fits))).pred (theory L).known :=
-  (truth_intro (theory L) fun _ _ => .rfl).trans ((theory L).storedUpdate_of_known NSet.univ _)
+  (truth_intro (theory L) fun _ _ => .rfl).trans ((theory L).storedUpdate_of_known ⊤ _)
 
 end Tests.Model.Formula.ThirdParty
 end NoStepIndex

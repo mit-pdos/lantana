@@ -45,7 +45,7 @@ example (N : Namespace) {E : NSet Name} (hN : ↑N ⊆ E) :
 
 /-- The same from the full mask, in namespaces below the root: the side conditions hold with no
 hypothesis. -/
-example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) NSet.univ NSet.univ R := by
+example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) ⊤ ⊤ R := by
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc ↑(nroot.@"left") $$ HP with #Hl
   imod invP_alloc ↑(nroot.@"right") $$ HQ with #Hr

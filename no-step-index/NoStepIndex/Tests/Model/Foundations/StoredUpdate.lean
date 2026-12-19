@@ -75,7 +75,7 @@ def cellInterp (r : I) (G : Claim → WProp I) :
 /-- The validity: a claim is valid at `G` when its update holds, a masked update under the bound
 `.rank (Rank.succ r)`, at the decoder of `G`, from the full mask to the full mask. -/
 def valid (r : I) (G : Claim → WProp I) (c : Claim) : WProp I :=
-  fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) NSet.univ NSet.univ (post r c)
+  fupd (.rank (Rank.succ r)) (dec (cellInterp r G)) ⊤ ⊤ (post r c)
 
 /-- The stored updates of rank `r`: what is known for the validity. -/
 def update (r : I) : Claim → WProp I := Lattice.known (valid r)
@@ -157,7 +157,7 @@ the handle of a cell of `c` gives the update of `c` (`Lattice.known_consistent`)
 condition on the client. -/
 theorem cell_run :
     cellInv N r c ⊢ fupd (.rank (Rank.succ r)) (dec (cellInterp r (update r)))
-      NSet.univ NSet.univ (post r c) :=
+      ⊤ ⊤ (post r c) :=
   cell_run_of (Lattice.known_consistent (V := valid r))
 
 /-! ## 3. The condition is on the proof that puts it in -/
@@ -203,10 +203,10 @@ from a body proved from its own handle (`finish_update`, a handle of rank `Rank.
 take the update out and run it (`cell_run`). -/
 theorem finish_run (r : I) :
     (ownBase .pending : WProp I) ⊢ fupd (.rank (Rank.succ r))
-      (dec (cellInterp r (update r))) NSet.univ NSet.univ (ownBase .shot) := by
+      (dec (cellInterp r (update r))) ⊤ ⊤ (ownBase .shot) := by
   change _ ⊢ fupd _ _ _ _ (post r .finish)
   iintro Hp
-  imod cellInv_alloc_self (c := .finish) NSet.univ $$ [Hp] with #Hinv
+  imod cellInv_alloc_self (c := .finish) ⊤ $$ [Hp] with #Hinv
   · iintro #Hinv
     isplitl [Hp]
     · ileft; iexact Hp
@@ -236,7 +236,7 @@ theorem fits_updateAt {u : Claim → WProp I} (hu : FitsAll (Rank.succ r) u) :
 /-- Whoever takes it out runs it, at a cut (`Lattice.knownAt_consistent`). -/
 theorem cell_runAt {u : Claim → WProp I} :
     cellInv N r c ⊢ fupd (.rank (Rank.succ r))
-      (dec (cellInterp r (Lattice.knownAt u (valid r)))) NSet.univ NSet.univ (post r c) :=
+      (dec (cellInterp r (Lattice.knownAt u (valid r)))) ⊤ ⊤ (post r c) :=
   cell_run_of (Lattice.knownAt_consistent (V := valid r))
 
 end Tests.Model.Foundations.StoredUpdate

@@ -20,7 +20,7 @@ the ground level is one.
 
 A stored update is allocated from a real resource: from the pending token, the stored update that
 allocates an invariant holding the token is known (`allocCell_known`), and at what is known it
-runs, the invariant is opened from the full mask `NSet.univ` and the token is shot
+runs, the invariant is opened from the full mask `⊤` and the token is shot
 (`allocCell_run`). A known stored update also runs at every generated knowledge, which gives the
 consequence of stored updates. -/
 
@@ -88,7 +88,7 @@ abbrev cell : Code L := Code.native tokState HasRank.fits
 variable [Handles L] {N : NSet Name}
 
 /-- The stored update at the full mask that allocates the invariant of the cell in `N`. -/
-def allocCell (N : NSet Name) : Code L := Code.storedUpdate NSet.univ NSet.univ (cell.inv N)
+def allocCell (N : NSet Name) : Code L := Code.storedUpdate ⊤ ⊤ (cell.inv N)
 
 /-- The pending token gives the stored update that allocates the invariant holding it: at every
 generated knowledge the invariant is allocated at its decoder. -/
@@ -100,7 +100,7 @@ theorem allocCell_known (N : NSet Name) [InfiniteNames N] :
 what is known, and the token in it is shot. -/
 theorem allocCell_run (N : NSet Name) [InfiniteNames N] :
     ownBase OneShot.pending ⊢
-      L.fupdAt (theory L).known NSet.univ NSet.univ (ownBase OneShot.shot) := by
+      L.fupdAt (theory L).known ⊤ ⊤ (ownBase OneShot.shot) := by
   iintro Hp
   imod (allocCell_known N).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
   imod (cell (L := L)).handle_acc (theory L).known (NSet.subset_univ N) $$ Hinv
@@ -133,7 +133,7 @@ instance : Handles level := ⟨rfl⟩
 /-- Adequacy at the ground level: a pure consequence of the shot token is true. -/
 example {φ : Prop} (h : (ownBase OneShot.shot : WProp) ⊢ ⌜φ⌝) : φ :=
   fupd_soundness (b := OneShot.pending) trivial
-    ((allocCell_run (L := level) NSet.univ).trans (fupd_mono h))
+    ((allocCell_run (L := level) ⊤).trans (fupd_mono h))
 
 end Tests.Model.Formula.UpdateWorld
 end NoStepIndex
