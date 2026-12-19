@@ -13,11 +13,14 @@ invariant `inv N P`, which reads its argument as a code, and the allocation of a
 code is written `code(…)`. The invariants of the libraries, written once as abbreviations: the
 spin lock's, also in place, and Landin's knot's, with their meanings found and one `iinv` on
 each, which gives the proposition as written (the bound variables of its binders named `x`, by
-the instances). The meaning of each form found through abbreviations: under one, under two, and
-under two whose inner one is applied to arguments, as the counter's invariants are written
-(`mcounterInv`, `ccounterInv`). The
-refusals are pinned by their messages: a proposition with no rank, one whose rank is not in the
-bound (a handle), a code under a connective that codes do not have, a leaf that is neither a code
+the instances). The code of a library's handle (`HasCode`): the forms with a handle in them, a
+handle of a handle, as they print, what they mean, one `iinv` that gives the handle back under
+its name, the allocation of an invariant that stores a handle, a lock in a lock at the interface,
+and the spin lock's code found from its definition. The meaning of each form found through
+abbreviations: under one, under two, and under two whose inner one is applied to arguments, as
+the counter's invariants are written (`mcounterInv`, `ccounterInv`). The refusals are pinned by
+their messages: a proposition with no rank and no code, one whose rank is not in the bound and
+that has no code, a code under a connective that codes do not have, a leaf that is neither a code
 nor a proposition, a form whose type of codes is not known or is not one, data in a universe the
 level does not quantify over, a proposition given to a rule that takes a code, in a term and in
 a tactic proof, and the refusals of the coercion of a proposition to a code (`↑P`). The codes
@@ -374,6 +377,138 @@ example (γ : GName) (l : Loc) (R : S.Code) {P : S.Know → S.iProp} [R.Means P]
   Sig.inv_alloc spinLockN code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
 
 end Lock
+
+/-! ## The code of a library's handle
+
+A library's handle holds an invariant, and so has no rank in the bound of the codes; it has a code
+(`HasCode`), found from its definition by the instance the library declares, and a leaf of
+`code(…)` that is a handle is that code (`Code.ofHasCode`), under the handle's name: in a
+connective, under binders, in a finite separating conjunction, as the protected resource of a
+lock (a lock in a lock), at an interface (`Lock.isLock_hasCode`) and at an instance. An invariant
+that stores the handle opens to it under its name. -/
+
+section HandleCode
+open HeapLang (Lock)
+variable {S : Sig} [L : Lock S] (γ γ' : L.name) (lk lk' : Val) (R : S.Code) (c : Loc)
+  (N : Namespace) (xs : List Val)
+
+-- The forms and the constructors they give: the handle is `Code.ofHasCode` of itself.
+#guard_expr (code(L.isLock γ lk R) : S.Code) =ₛ (Code.ofHasCode (L.isLock γ lk R) : S.Code)
+#guard_expr (code(c ↦ lk ∗ L.isLock γ lk R) : S.Code) =ₛ
+  (Code.sep ↑(c ↦ lk) (Code.ofHasCode (L.isLock γ lk R)) : S.Code)
+#guard_expr (↑(L.isLock γ lk R) : S.Code) =ₛ (Code.ofHasCode (L.isLock γ lk R) : S.Code)
+-- A handle given where a code is expected, as the resource of a lock, is coerced to its code.
+#guard_expr (L.isLock γ lk (L.isLock γ' lk' R) : S.iProp) =ₛ
+  (L.isLock γ lk (Code.ofHasCode (L.isLock γ' lk' R)) : S.iProp)
+-- The handle of an invariant written as a proposition has the code of the invariant.
+#guard_expr (code((inv N R : S.iProp) ∗ R) : S.Code) =ₛ
+  (Code.sep (Code.ofHasCode (inv N R : S.iProp)) R : S.Code)
+
+-- The codes as they print.
+/-- info: code(c ↦ lk ∗ Lock.isLock γ lk R) : S.Code -/
+#guard_msgs in
+#check (code(c ↦ lk ∗ L.isLock γ lk R) : S.Code)
+/-- info: code(∃ γ lk, c ↦ lk ∗ Lock.isLock γ lk R) : S.Code -/
+#guard_msgs in
+#check (code(∃ (γ : L.name) (lk : Val), c ↦ lk ∗ L.isLock γ lk R) : S.Code)
+/-- info: code([∗list] lk ∈ xs, Lock.isLock γ lk R) : S.Code -/
+#guard_msgs in
+#check (code([∗list] lk ∈ xs, L.isLock γ lk R) : S.Code)
+/-- info: inv N (c ↦ lk ∗ Lock.isLock γ lk R) : S.iProp -/
+#guard_msgs in
+#check (inv N (c ↦ lk ∗ L.isLock γ lk R) : S.iProp)
+/-- info: ↑(Lock.isLock γ lk R) : S.Code -/
+#guard_msgs in
+#check (↑(L.isLock γ lk R) : S.Code)
+/-- info: Lock.isLock γ lk ↑(Lock.isLock γ' lk' R) : S.iProp -/
+#guard_msgs in
+#check (L.isLock γ lk (L.isLock γ' lk' R) : S.iProp)
+/-- info: Lock.isLock γ lk code(∃ γ lk, c ↦ lk ∗ Lock.isLock γ lk R) : S.iProp -/
+#guard_msgs in
+#check (L.isLock γ lk code(∃ (γ : L.name) (lk : Val), c ↦ lk ∗ L.isLock γ lk R) : S.iProp)
+
+-- What the forms mean: the handle, under its name.
+/--
+info: inferInstance : code(c ↦ lk ∗ Lock.isLock γ lk R).Means fun G =>
+  iprop(c ↦ lk ∗ Lock.isLock γ lk R)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code(c ↦ lk ∗ L.isLock γ lk R) : S.Code).Means _)
+/--
+info: inferInstance : code([∗list] lk ∈ xs, Lock.isLock γ lk R).Means fun G =>
+  [∗list] x ∈ xs, Lock.isLock γ x R
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code([∗list] lk ∈ xs, L.isLock γ lk R) : S.Code).Means _)
+-- A conjunction with a persistent side, which equals the separating conjunction, and the
+-- handle's own conjunction: they mean what is written.
+/--
+info: inferInstance : (↑iprop(c ↦ lk ∧ Lock.isLock γ lk R)).Means fun x =>
+  iprop(c ↦ lk ∧ Lock.isLock γ lk R)
+-/
+#guard_msgs (whitespace := lax) in
+#check (inferInstance : (code(c ↦ lk ∧ L.isLock γ lk R) : S.Code).Means _)
+
+-- The invariant that stores a handle opens to the handle under its name, and closes with it.
+/--
+trace: S : Sig
+L : Lock S
+γ γ'✝ : Lock.name S
+lk lk'✝ : Val
+R : S.Code
+c : Loc
+N : Namespace
+xs : List Val
+✝ : Unit
+γ' : Lock.name S
+lk' : Val
+⊢
+  □H : inv N (∃ γ lk, c ↦ lk ∗ Lock.isLock γ lk R)
+  ∗Hc : c ↦ lk'
+  □Hl : Lock.isLock γ' lk' R
+  ∗Hclose : (∃ x x_1, c ↦ x_1 ∗ Lock.isLock x x_1 R) ={⊤ \ ↑N,⊤}=∗ emp
+  ⊢ |={⊤ \ ↑N,⊤}=> True
+-/
+#guard_msgs (whitespace := lax) in
+example : inv N (∃ (γ : L.name) (lk : Val), c ↦ lk ∗ L.isLock γ lk R) ⊢ |={⊤}=> True := by
+  iintro #H
+  iinv H with ⟨%γ', %lk', Hc, #Hl⟩ Hclose
+  trace_state
+  imod Hclose $$ [Hc Hl]
+  · iexists γ', lk'
+    iframe Hc Hl
+  imodintro
+  itrivial
+
+-- The allocation of an invariant that stores a handle.
+example : c ↦ lk ∗ L.isLock γ lk R ⊢ |={⊤}=> inv N (c ↦ lk ∗ L.isLock γ lk R) := by
+  iintro ⟨Hc, #Hl⟩
+  imod Sig.inv_alloc N code(c ↦ lk ∗ L.isLock γ lk R) $$ [Hc Hl] with #Hinv
+  · iframe Hc Hl
+  iexact Hinv
+
+-- A lock in a lock: taking the outer lock gives the inner lock under its name.
+example (G : S.Know) :
+    {{ L.isLock γ lk code(∃ (γ' : L.name) (lk' : Val), c ↦ lk' ∗ L.isLock γ' lk' R) }}
+      hl(&L.acquire &lk) @ G ; ⊤
+    {{ RET hl_val(#()); L.locked γ ∗ ∃ (γ' : L.name) (lk' : Val), c ↦ lk' ∗ L.isLock γ' lk' R }} :=
+  L.acquire_spec γ lk code(∃ (γ' : L.name) (lk' : Val), c ↦ lk' ∗ L.isLock γ' lk' R)
+
+end HandleCode
+
+/-! The spin lock's handle has the code found from its definition: the existential quantifier over
+the cell, of the separating conjunction of the equation and of the code of the invariant, since
+the equation is persistent. -/
+
+section SpinLockCode
+variable {S : Sig} [Component (GenMap TokenR) S.Base] (γ : GName) (lk : Val) (R : S.Code)
+open HeapLang.SpinLock (spinLockN lockInv)
+
+example : (HasCode.code (L := S.level) (HeapLang.SpinLock.isLock γ lk R)).form =
+    (code(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R)) : S.Code).form :=
+  rfl
+
+end SpinLockCode
 
 /-! ## Landin's knot's invariant -/
 
@@ -744,28 +879,34 @@ section Refusals
 variable {S : Sig} (l : Loc) (N : Namespace) {p q : S.Code} {P : S.Know → S.iProp}
   (A : S.iProp) [HasRank A Rank.zero]
 
--- A proposition with no rank.
+-- A proposition with no rank and no code: the message names the three ways in which a leaf is a
+-- code.
 /--
 error: the proposition
   B
-has no rank (no instance of `HasRank`), so it is not a code
+has no rank (no instance of `HasRank`) and no code (no instance of `HasCode`), so it is not a
+code: a leaf of a code is a code, a proposition with a rank in the bound of the codes, or a
+proposition with a code, as a library's handle
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example (B : S.iProp) : S.Code := code(B ∗ p)
 
--- A proposition whose rank is not in the bound of the codes: a handle, which is above the rank of
--- the signature; its code is the code of the invariant, `inv N p` with no ascription.
+-- A proposition whose rank is not in the bound of the codes and that has no code: the negation of
+-- a handle, which is above the rank of the signature (a handle itself has the code of its
+-- invariant).
 /--
 error: the proposition
-  inv N p
+  iprop(¬inv N p)
 has the rank
   Rank.succ S.rank
 which is not in the bound
   S.bound
-of the codes, so it is not a code
+of the codes, and no code (no instance of `HasCode`), so it is not a code: a leaf of a code is a
+code, a proposition with a rank in the bound of the codes, or a proposition with a code, as a
+library's handle
 -/
-#guard_msgs in
-example : S.Code := code((inv N p : S.iProp) ∗ p)
+#guard_msgs (whitespace := lax) in
+example : S.Code := code(¬(inv N p : S.iProp))
 
 -- A code under a connective that codes have not.
 /--
@@ -867,25 +1008,33 @@ example : (l ↦ hl_val(#0) : S.iProp) ⊢ |={⊤}=> inv N (l ↦ hl_val(#0)) :=
 
 /-! ### The refusals of the coercion
 
-The coercion of a proposition to a code, `↑P` (`Code.coeDep_ofProp`), takes a proposition whose
-rank the bound of the signature contains. -/
+The coercion of a proposition to a code, `↑P`, takes the proposition as a leaf of `code(…)` does:
+a proposition whose rank the bound of the signature contains (`Code.coeDep_ofProp`), or one with
+a code (`Code.coeDep_ofHasCode`), and is refused with the same messages. -/
 
--- A handle has the rank above the signature's, which its bound does not contain.
+-- The negation of a handle has the rank above the signature's, which its bound does not contain,
+-- and no code.
 /--
-error: failed to synthesize instance of type class
-  RankIn (Rank.succ S.rank) S.bound
-Hint: Type class instance resolution failures can be inspected with the `set_option
-  trace.Meta.synthInstance true` command.
+error: the proposition
+  iprop(¬inv N p)
+has the rank
+  Rank.succ S.rank
+which is not in the bound
+  S.bound
+of the codes, and no code (no instance of `HasCode`), so it is not a code: a leaf of a code is a
+code, a proposition with a rank in the bound of the codes, or a proposition with a code, as a
+library's handle
 -/
 #guard_msgs (whitespace := lax) in
-example : S.Code := ↑(inv N p : S.iProp)
+example : S.Code := ↑(iprop(¬inv N p) : S.iProp)
 
--- A proposition of no known rank.
+-- A proposition of no known rank and no code.
 /--
-error: failed to synthesize instance of type class
-  HasRank B ?m.19
-Hint: Type class instance resolution failures can be inspected with the `set_option
-  trace.Meta.synthInstance true` command.
+error: the proposition
+  B
+has no rank (no instance of `HasRank`) and no code (no instance of `HasCode`), so it is not a
+code: a leaf of a code is a code, a proposition with a rank in the bound of the codes, or a
+proposition with a code, as a library's handle
 -/
 #guard_msgs (whitespace := lax) in
 example (B : S.iProp) : S.Code := ↑B

@@ -19,7 +19,8 @@ over the tickets handed out, `auth n`, the right to enter, `owner`, and each tic
 The lock protects a code `R`. The body of its invariant, `lockInv γ lo ln R`, is the code of "the
 cell `lo` holds `o`, the cell `ln` holds `n`, the tickets below `n` are handed out, and either the
 right to enter with `R` or the ticket `o` is in the invariant"; the handle `isLock γ lk R` is that
-invariant, in the namespace `ticketLockN`, for the cells of `lk`.
+invariant, in the namespace `ticketLockN`, for the cells of `lk`, and has a code found from its
+definition (`isLock_hasCode`), so that a code stores it.
 
 The specifications are Iris-Lean's, as triples at the knowledge `G` at which they take the
 meaning of `R`; the loops of `waitLoop` and of `acquire` are proved by the coinduction of the
@@ -106,6 +107,11 @@ def locked (γ : GName) : S.iProp := own γ owner
 /-- The handle is persistent. -/
 instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
     Persistent (isLock γ lk R) := by
+  unfold isLock; infer_instance
+
+/-- The handle has a code, found from its definition: a code stores it under its name. -/
+instance isLock_hasCode (γ : GName) (lk : Val) (R : S.Code) :
+    HasCode S.level (isLock γ lk R) := by
   unfold isLock; infer_instance
 
 /-- The token has the rank `0`. -/
@@ -293,6 +299,7 @@ end Specs
   isLock := isLock
   locked := locked
   isLock_persistent := isLock_persistent
+  isLock_hasCode := isLock_hasCode
   locked_hasRank := locked_hasRank
   locked_exclusive := locked_exclusive
   newlock_spec_delay_init := newlock_spec

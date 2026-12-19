@@ -18,7 +18,9 @@ precondition (`[R.Means P]`, the meaning `P G`), so they name it: `{{ … }} e @
 
 Beside Iris-Lean's class: the ghost state of a lock is asked by its instance, not given by a field
 `lockG`; the token has the rank `0` (`locked_hasRank`), so that a code stores it, where Iris-Lean
-asks it to be timeless, as there is no later; there is no `isLock_iff`, whose use in Iris-Lean is
+asks it to be timeless, as there is no later; the handle has a code (`isLock_hasCode`), so that a
+code stores it, as an invariant of Iris-Lean holds any proposition: a lock protects a resource that
+holds a lock (`Examples/NestedLocks.lean`); there is no `isLock_iff`, whose use in Iris-Lean is
 the contractivity of `isLock`, which has no counterpart without a step index.
 
 ## Main statements
@@ -51,6 +53,8 @@ class Lock (S : Sig) where
   locked (γ : name) : S.iProp
   /-- The handle is persistent. -/
   isLock_persistent (γ : name) (lk : Val) (R : S.Code) : Persistent (isLock γ lk R)
+  /-- The handle has a code: a code stores it under its name. -/
+  isLock_hasCode (γ : name) (lk : Val) (R : S.Code) : HasCode S.level (isLock γ lk R)
   /-- The token has the rank `0`: a code stores it. -/
   locked_hasRank (γ : name) : HasRank (locked γ) Rank.zero
   /-- The token is held once. -/
@@ -70,7 +74,8 @@ class Lock (S : Sig) where
     {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(&release &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }}
 
-attribute [instance] Lock.isLock_persistent Lock.locked_hasRank
+attribute [instance_reducible] Lock.isLock_hasCode
+attribute [instance] Lock.isLock_persistent Lock.isLock_hasCode Lock.locked_hasRank
 
 namespace Lock
 
