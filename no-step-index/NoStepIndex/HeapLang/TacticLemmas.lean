@@ -19,12 +19,15 @@ at once, as the step strips the later from Iris's Löb hypothesis. Bind keeps th
 the continuation the hypotheses `g g` (`tac_gwp_bind_guarded`), as the step that the bound
 expression takes would. A fork leaves its thread at `g g` (`gwp_fork_guarded`). A `twp` goal stays
 one. A law `⊢ P -∗ (Q -∗ Ψ w) -∗ gwp … e Ψ` of an atomic expression `e` takes the resource `P` from
-the context and leaves `Q` beside the rest (`tac_gwp_atomic`, `tac_twp_atomic`).
+the context and leaves `Q` beside the rest (`tac_gwp_atomic`, `tac_twp_atomic`); a law that gives
+back the resource it reads, as a load, takes it from either context and leaves the context as it
+is (`tac_gwp_read`, `tac_twp_read`), so a read finds a persistent points-to `l ↦□ v`.
 
 ## Main statements
 `tac_gwp_bind`, `tac_gwp_bind_guarded`, `tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_value`,
-`tac_gwp_atomic`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `gwp_fork_guarded`, `tac_twp_bind`,
-`tac_twp_pure`, `tac_twp_value`, `tac_twp_atomic`, `tac_twp_alloc`, `tac_twp_cmpXchg`,
+`tac_gwp_atomic`, `tac_gwp_read`, `tac_gwp_alloc`, `tac_gwp_cmpXchg`, `gwp_fork_guarded`,
+`tac_twp_bind`, `tac_twp_pure`, `tac_twp_value`, `tac_twp_atomic`, `tac_twp_read`, `tac_twp_alloc`,
+`tac_twp_cmpXchg`,
 `tac_pure_step`, `pureExec_binop` -/
 
 @[expose] public section
@@ -188,8 +191,19 @@ theorem tac_wp_expr_eq {PROP : Type _} [BI PROP] {Δ : PROP} (W : Exp → PROP) 
     (heq : e = e') (h : Δ ⊢ W e') : Δ ⊢ W e :=
   heq ▸ h
 
+/-- A context that splits off `□?p P` gives `P` and the rest `P -∗ Δ`, which gives it back: a
+resource that is read and returned leaves the context as it is, in either context. -/
+theorem entails_wand_sep_of_split {PROP : Type _} [BI PROP] [BIAffine PROP] {Δ Δ' P : PROP}
+    {p : Bool} (h : Δ ⊣⊢ Δ' ∗ □?p P) :
+    Δ ⊢ (P -∗ Δ) ∗ P := by
+  cases p with
+  | false => exact h.1.trans (sep_mono_left (wand_intro h.2))
+  | true =>
+    exact h.1.trans <| (sep_mono_right intuitionistically_sep_idem.2).trans <| sep_assoc.2.trans <|
+      sep_mono (wand_intro (sep_elim_left.trans h.2)) intuitionistically_elim
+
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Exp Val} {E : NSet Name} {Φ : Val → iProp B GF} {Δ Δ' : iProp B GF}
 
@@ -302,6 +316,16 @@ theorem tac_gwp_atomic {e : Exp} (he : toVal e = none) {P Q : iProp B GF} {w : V
     iapply hcont
     iframe
 
+/-- The step of an atomic expression `e` at the evaluation context `K` by a law that reads the
+resource `P` and gives it back, with result `w`: `P` is in either context, which the continuation
+keeps as it is (a load from any fraction of a location, a persistent one included). -/
+theorem tac_gwp_read {e : Exp} (he : toVal e = none) {p : Bool} {P : iProp B GF} {w : Val}
+    (hlaw : ∀ Ψ : Val → iProp B GF, ⊢ P -∗ (P -∗ Ψ w) -∗ gwp β d J ⊥ g E e Ψ)
+    (hsplit : Δ ⊣⊢ Δ' ∗ □?p P) (hcont : Δ ⊢ gwp β d J g g E (fill K (ofVal w : Exp)) Φ) :
+    Δ ⊢ gwp β d J r g E (fill K e) Φ :=
+  (entails_wand_sep_of_split hsplit).trans
+    (tac_gwp_atomic K he hlaw .rfl (wand_elim_left.trans hcont))
+
 /-- The allocation at the evaluation context `K`: the new location is introduced with its
 points-to (`gwp_alloc`). -/
 theorem tac_gwp_alloc {v : Val}
@@ -390,6 +414,15 @@ theorem tac_twp_atomic {e : Exp} {P Q : iProp B GF} {w : Val}
   iintro HQ
   iapply hcont
   iframe
+
+/-- The step of an atomic expression `e` at the evaluation context `K` by a law that reads the
+resource `P` and gives it back, with result `w`: `P` is in either context, which the continuation
+keeps as it is. -/
+theorem tac_twp_read {p : Bool} {e : Exp} {P : iProp B GF} {w : Val}
+    (hlaw : ∀ Ψ : Val → iProp B GF, ⊢ P -∗ (P -∗ Ψ w) -∗ twp β d E e Ψ)
+    (hsplit : Δ ⊣⊢ Δ' ∗ □?p P) (hcont : Δ ⊢ twp β d E (fill K (ofVal w : Exp)) Φ) :
+    Δ ⊢ twp β d E (fill K e) Φ :=
+  (entails_wand_sep_of_split hsplit).trans (tac_twp_atomic K hlaw .rfl (wand_elim_left.trans hcont))
 
 /-- The allocation at the evaluation context `K` (`twp_alloc`). -/
 theorem tac_twp_alloc {v : Val}

@@ -50,8 +50,10 @@ The tactics differ from Iris-Lean's of the same names in:
   `wp_if_true`, `wp_if_false`, `wp_unop`, `wp_binop`, `wp_op`, `wp_proj`, `wp_case`, `wp_inj`,
   `wp_pair`, `wp_closure`, `wp_match`: pure steps.
 * `wp_alloc l with H`, `wp_load`, `wp_store`, `wp_xchg`, `wp_faa`, `wp_free`, `wp_cmpxchg_suc`,
-  `wp_cmpxchg_fail`, `wp_cmpxchg with h₁ h₂`: the heap, with the points-to of the location found
-  in the spatial context.
+  `wp_cmpxchg_fail`, `wp_cmpxchg with h₁ h₂`: the heap. A read (`wp_load`, `wp_cmpxchg_fail`)
+  finds the points-to of its location at any fraction in either context, a persistent `l ↦□ v`
+  included, and leaves the context as it is; a write finds the whole points-to `l ↦ v` in the
+  spatial context, and refuses a points-to of its location at another fraction by its name.
 * `wp_apply t`, `wp_smart_apply t`, `wp_fork`: a rule or specification applied at its
   subexpression, after pure steps for `wp_smart_apply`.
 * `pure_step`: the pure step `e -ᵖ-> e'` of the program of a claim, at its reduct in the form that
@@ -75,7 +77,7 @@ open Lean Elab Tactic Meta Qq
 
 variable {B : Q(Type)} {iB : Q(UCMRA $B)} {GF : Q(Type 1 → Type 1)}
   {iGF : Q(∀ X, UCMRA ($GF X))} {U : Q(Type 1 → Type 1)} {IU : Q(InvIn $GF $U)}
-  {HI : Q(HeapIn Loc (Option Val) $B)}
+  {HI : Q(HeapLangIn $B)}
 
 /-- The weakest precondition of a goal: `gwp` at its call specification and hypotheses, or
 `twp`. -/
@@ -88,7 +90,7 @@ inductive WpKind (iB : Q(UCMRA $B)) (iGF : Q(∀ X, UCMRA ($GF X))) where
 /-- A weakest precondition of HeapLang, `gwp β d J r g E e Φ` or `twp β d E e Φ`, by its
 components. -/
 structure Wp (iB : Q(UCMRA $B)) (iGF : Q(∀ X, UCMRA ($GF X))) (IU : Q(InvIn $GF $U))
-    (HI : Q(HeapIn Loc (Option Val) $B)) where
+    (HI : Q(HeapLangIn $B)) where
   /-- The bound. -/
   β : Q(Bound Ordinal.{0})
   /-- The decoder. -/
@@ -133,7 +135,7 @@ def Wp.reduce (w : Wp iB iGF IU HI) : MetaM (Wp iB iGF IU HI) :=
 /-- The weakest precondition of HeapLang that a proposition is, up to reducible definitions
 (`pwp`, `gwpConf`, `pwpConf`, `twpConf`), with its instances. -/
 def parseWp? (P : Q(iProp $B $GF)) : MetaM (Option ((U : Q(Type 1 → Type 1)) ×
-    (IU : Q(InvIn $GF $U)) × (HI : Q(HeapIn Loc (Option Val) $B)) × Wp iB iGF IU HI)) := do
+    (IU : Q(InvIn $GF $U)) × (HI : Q(HeapLangIn $B)) × Wp iB iGF IU HI)) := do
   have P : Q(iProp $B $GF) := ← instantiateMVars P
   match P with
   | ~q(@gwp _ _ _ _ $U $IU Exp Iris.HeapLang.State _ Val _ (@heapLangProgramG _ _ _ _ $HI)
@@ -170,7 +172,7 @@ structure WpGoal where
   /-- The ghost state of the invariants in the ghost constructor. -/
   {IU : Q(InvIn $GF $U)}
   /-- The heap in the first-order resources. -/
-  {HI : Q(HeapIn Loc (Option Val) $B)}
+  {HI : Q(HeapLangIn $B)}
   /-- The conclusion `W`. -/
   wp : Wp iB iGF IU HI
   /-- The universe of the propositions. -/
@@ -897,16 +899,43 @@ structure PointsTo {u : Level} {prop : Q(Type u)} (bi : Q(BI $prop)) (e : Q($pro
   /-- The split of the context. -/
   pf : Q($e ⊣⊢ $eΔ' ∗ $P)
 
-/-- The hypothesis of the spatial context that unifies with the points-to `P` of the location
-`l`, removed from the context. -/
+/-- A hypothesis of either context that is a points-to of the location `l`: its name and its
+fraction. -/
+def pointsToOf? {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
+    (hyps : Hyps bi e) (l : Q(Loc)) : MetaM (Option (Lean.Name × Expr)) := do
+  let some (a, _) ← hyps.removeG false fun name _ _ ty => do
+      let ty ← instantiateMVars ty
+      unless ty.isAppOfArity ``pointsTo 12 do return none
+      unless ← isDefEq (ty.getArg! 9) l do return none
+      return some (name, ty.getArg! 10)
+    | return none
+  return some a
+
+/-- The hypothesis of the spatial context that unifies with the whole points-to `P` of the
+location `l`, removed from the context, for a write. A points-to of `l` at another fraction, or in
+the intuitionistic context, is refused by its name. -/
 def takePointsTo {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (l : Q(Loc)) (P : Q($prop)) : ProofModeM (PointsTo bi e P) := do
   let some ((name, vid, ty), ⟨_, hyps', _, _, _, _, pf⟩) ←
       hyps.removeG true fun name vid p ty => do
         unless p.isConstOf ``false do return none
         if ← isDefEq P ty then return some (name, vid, ty) else return none
-    | throwIPMError "cannot find a points-to `{l} ↦ _` in the spatial context"
+    | if let some (name, dq) ← pointsToOf? hyps l then
+        throwIPMError "the points-to {name} of {l} is at the fraction {dq}: a write needs the \
+          whole points-to `{l} ↦ _` in the spatial context"
+      throwIPMError "cannot find a points-to `{l} ↦ _` in the spatial context"
   return { hyps', name, vid, ty, pf }
+
+/-- The hypothesis of either context that unifies with the points-to `P` of the location `l`, for a
+read, which keeps it: whether it is intuitionistic (`p`), and the split of the context. -/
+def findPointsTo {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
+    (hyps : Hyps bi e) (l : Q(Loc)) (P : Q($prop)) :
+    ProofModeM ((eΔ' : Q($prop)) × (p : Q(Bool)) × Q($e ⊣⊢ $eΔ' ∗ □?$p $P)) := do
+  let some (_, ⟨eΔ', _, _, _, p, _, pf⟩) ←
+      hyps.removeG false fun _ _ _ ty => do
+        if ← isDefEq P ty then return some () else return none
+    | throwIPMError "cannot find a points-to `{l} ↦\{_} _` in the context"
+  return ⟨eΔ', p, pf⟩
 
 /-- The continuation of a heap operation: the goal at the context that `found` leaves, with the
 points-to `P'` under the name of the one found (as it was written, if `P'` is that points-to), at
@@ -925,6 +954,15 @@ def heapCont {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {ehyps P : Q($pro
   let pf ← wpFinish { hyps := hyps'', IU, HI, wp := { wp with kind, e := inner }, hu, hprop, hbi }
   mkAppM ``Entails.trans #[← mkAppM ``BIBase.BiEntails.mp #[pfAdd], pf]
 
+/-- The continuation of a read: the goal at the context as it is, at the expression `fill K res`,
+finished; a `gwp` goal at the hypotheses `g g`. -/
+def readCont (w : WpGoal) (K : Q(List ECtxItem)) (res : Q(Val)) : ProofModeM Expr := do
+  let ⟨inner, _⟩ ← Iris.HeapLang.fillQ K q((ofVal $res : Exp))
+  let kind : WpKind w.iB w.iGF := match w.wp.kind with
+    | .gwp J _ g => .gwp J g g
+    | .twp => .twp
+  wpFinish { w with wp := { w.wp with kind, e := inner } }
+
 /-- The step of a heap operation at its redex (`findRedex`, `pat`) by `step`, after `wp_pures`. -/
 def heapStep {α : Type} (tacName : Lean.Name) (what : MessageData) (pat : Q(Exp) → MetaM (Option α))
     (step : WpGoal → Q(List ECtxItem) → α → ProofModeM Expr) : TacticM Unit :=
@@ -932,33 +970,31 @@ def heapStep {α : Type} (tacName : Lean.Name) (what : MessageData) (pat : Q(Exp
     let (a, K) ← findRedex w.wp.e what pat
     mvar.assign (← step w K a)
 
-/-- Load from the location of the first `!#l`, with the points-to of `l` in the spatial context. As
-Iris-Lean's, with no later; a `gwp` goal continues at the hypotheses `g g`. -/
+/-- Load from the location of the first `!#l`, with a points-to of `l` at any fraction, in either
+context, which stays as it is. As Iris-Lean's, with no later; a `gwp` goal continues at the
+hypotheses `g g`. -/
 elab "wp_load" : tactic =>
   heapStep `wp_load "load" (fun e => do
       let ~q(Exp.load $e₁) := e | return none
       expLoc? e₁)
     fun w K l => do
-      let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
+      let { ehyps, hyps, wp, .. } := w
       let { β, d, kind, E, Φ, .. } := wp
-      let q ← mkFreshExprMVarQ q(Qp)
+      let dq ← mkFreshExprMVarQ q(DFrac)
       let v ← mkFreshExprMVarQ q(Val)
-      let found ← takePointsTo hyps l q(pointsToFrac $l $q (some $v))
-      have q : Q(Qp) := ← instantiateMVars q
+      let ⟨eΔ', p, hsplit⟩ ← findPointsTo hyps l q(pointsTo $l $dq (some $v))
+      have dq : Q(DFrac) := ← instantiateMVars dq
       have v : Q(Val) := ← instantiateMVars v
-      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsToFrac $l $q (some $v)) := found.pf
-      let hcont ← heapCont found wp q(pointsToFrac $l $q (some $v)) K v hu hprop hbi
+      have hsplit : Q($ehyps ⊣⊢ $eΔ' ∗ □?$p pointsTo $l $dq (some $v)) := hsplit
+      let hcont ← readCont w K v
       match kind with
       | .gwp J r g =>
-        have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
-          gwp $β $d $J $g $g $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
-        return q(tac_gwp_atomic (r := $r) (e := Exp.load (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl
-          (fun _ => gwp_load) $hsplit
-          $hcont)
+        have hcont : Q($ehyps ⊢ gwp $β $d $J $g $g $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
+        return q(tac_gwp_read (r := $r) (e := Exp.load (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl
+          (fun _ => gwp_load) $hsplit $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
-          twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
-        return q(tac_twp_atomic $K (fun _ => twp_load) $hsplit $hcont)
+        have hcont : Q($ehyps ⊢ twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
+        return q(tac_twp_read $K (fun _ => twp_load) $hsplit $hcont)
 
 /-- Store at the location of the first `#l ← v`, with the points-to of `l` in the spatial context,
 then take the step of a sequence (`wp_seq`) if there is one. As Iris-Lean's, with no later; a `gwp`
@@ -973,19 +1009,20 @@ elab "wp_store" : tactic => do
       let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
       let { β, d, kind, E, Φ, .. } := wp
       let v ← mkFreshExprMVarQ q(Val)
-      let found ← takePointsTo hyps l q(pointsTo $l (some $v))
+      let found ← takePointsTo hyps l q(pointsTo $l (DFrac.own 1) (some $v))
       have v : Q(Val) := ← instantiateMVars v
-      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (some $v)) := found.pf
-      let hcont ← heapCont found wp q(pointsTo $l (some $vnew)) K q(hl_val(#())) hu hprop hbi
+      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v)) := found.pf
+      let hcont ← heapCont found wp q(pointsTo $l (DFrac.own 1) (some $vnew)) K q(hl_val(#()))
+        hu hprop hbi
       match kind with
       | .gwp J r g =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $vnew) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#()) : Exp)) $Φ) := hcont
         return q(tac_gwp_atomic (r := $r)
           (e := Exp.store (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $vnew)) $K rfl
           (fun _ => gwp_store) $hsplit $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $vnew) ⊢
           twp $β $d $E (fill $K (ofVal hl_val(#()) : Exp)) $Φ) := hcont
         return q(tac_twp_atomic $K (fun _ => twp_store) $hsplit $hcont)
   evalTactic (← `(tactic| try wp_seq))
@@ -1003,19 +1040,19 @@ elab "wp_xchg" : tactic => do
       let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
       let { β, d, kind, E, Φ, .. } := wp
       let v ← mkFreshExprMVarQ q(Val)
-      let found ← takePointsTo hyps l q(pointsTo $l (some $v))
+      let found ← takePointsTo hyps l q(pointsTo $l (DFrac.own 1) (some $v))
       have v : Q(Val) := ← instantiateMVars v
-      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (some $v)) := found.pf
-      let hcont ← heapCont found wp q(pointsTo $l (some $vnew)) K v hu hprop hbi
+      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v)) := found.pf
+      let hcont ← heapCont found wp q(pointsTo $l (DFrac.own 1) (some $vnew)) K v hu hprop hbi
       match kind with
       | .gwp J r g =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $vnew) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
         return q(tac_gwp_atomic (r := $r)
           (e := Exp.xchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $vnew)) $K rfl
           (fun _ => gwp_xchg) $hsplit $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $vnew) ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $vnew) ⊢
           twp $β $d $E (fill $K (ofVal $v : Exp)) $Φ) := hcont
         return q(tac_twp_atomic $K (fun _ => twp_xchg) $hsplit $hcont)
   evalTactic (← `(tactic| try wp_seq))
@@ -1034,20 +1071,21 @@ elab "wp_faa" : tactic =>
       let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
       let { β, d, kind, E, Φ, .. } := wp
       let i₁ ← mkFreshExprMVarQ q(Int)
-      let found ← takePointsTo hyps l q(pointsTo $l (some hl_val(#$i₁)))
+      let found ← takePointsTo hyps l q(pointsTo $l (DFrac.own 1) (some hl_val(#$i₁)))
       have i₁ : Q(Int) := ← instantiateMVars i₁
-      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (some hl_val(#$i₁))) := found.pf
-      let hcont ← heapCont found wp q(pointsTo $l (some hl_val(#($i₁ + $i₂)))) K q(hl_val(#$i₁))
-        hu hprop hbi
+      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some hl_val(#$i₁))) :=
+        found.pf
+      let hcont ← heapCont found wp q(pointsTo $l (DFrac.own 1) (some hl_val(#($i₁ + $i₂)))) K
+        q(hl_val(#$i₁)) hu hprop hbi
       match kind with
       | .gwp J r g =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some hl_val(#($i₁ + $i₂))) ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some hl_val(#($i₁ + $i₂))) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#$i₁) : Exp)) $Φ) := hcont
         return q(tac_gwp_atomic (r := $r)
           (e := Exp.faa (ofVal (Val.lit (BaseLit.loc $l))) (ofVal (Val.lit (BaseLit.int $i₂)))) $K
           rfl (fun _ => gwp_faa) $hsplit $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l (some hl_val(#($i₁ + $i₂))) ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some hl_val(#($i₁ + $i₂))) ⊢
           twp $β $d $E (fill $K (ofVal hl_val(#$i₁) : Exp)) $Φ) := hcont
         return q(tac_twp_atomic $K (fun _ => twp_faa) $hsplit $hcont)
 
@@ -1062,19 +1100,19 @@ elab "wp_free" : tactic =>
       let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
       let { β, d, kind, E, Φ, .. } := wp
       let v ← mkFreshExprMVarQ q(Val)
-      let found ← takePointsTo hyps l q(pointsTo $l (some $v))
+      let found ← takePointsTo hyps l q(pointsTo $l (DFrac.own 1) (some $v))
       have v : Q(Val) := ← instantiateMVars v
-      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (some $v)) := found.pf
-      let hcont ← heapCont found wp q(pointsTo $l none) K q(hl_val(#())) hu hprop hbi
+      have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v)) := found.pf
+      let hcont ← heapCont found wp q(pointsTo $l (DFrac.own 1) none) K q(hl_val(#())) hu hprop hbi
       match kind with
       | .gwp J r g =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l none ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) none ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#()) : Exp)) $Φ) := hcont
         return q(tac_gwp_atomic (r := $r) (e := Exp.free (ofVal (Val.lit (BaseLit.loc $l)))) $K rfl
           (fun _ => gwp_free) $hsplit
           $hcont)
       | .twp =>
-        have hcont : Q($(found.eΔ') ∗ pointsTo $l none ⊢
+        have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) none ⊢
           twp $β $d $E (fill $K (ofVal hl_val(#()) : Exp)) $Φ) := hcont
         return q(tac_twp_atomic $K (fun _ => twp_free) $hsplit $hcont)
 
@@ -1086,9 +1124,10 @@ def cmpXchgRedex (e : Q(Exp)) : MetaM (Option (Q(Loc) × Q(Val) × Q(Val))) := d
   let some v₂ ← asVal? e₂ | return none
   return some (l, v₁, v₂)
 
-/-- The compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of `l` in the
-spatial context: the success if `suc`, the failure otherwise, with the (in)equality of the values
-and the safety of their comparison solved or left as goals (`cmpXchgStep`). -/
+/-- The compare and exchange at the first `cmpXchg(#l, v₁, v₂)`: the success if `suc`, with the
+whole points-to of `l` in the spatial context, the failure otherwise, a read, with a points-to of
+`l` at any fraction in either context; the (in)equality of the values and the safety of their
+comparison are solved or left as goals. -/
 def cmpXchgStep (suc : Bool) (w : WpGoal) (K : Q(List ECtxItem))
     (lv : Q(Loc) × Q(Val) × Q(Val)) : ProofModeM Expr := do
   let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
@@ -1096,46 +1135,45 @@ def cmpXchgStep (suc : Bool) (w : WpGoal) (K : Q(List ECtxItem))
   let (l, v₁, v₂) := lv
   let v ← mkFreshExprMVarQ q(Val)
   if suc then
-    let found ← takePointsTo hyps l q(pointsTo $l (some $v))
+    let found ← takePointsTo hyps l q(pointsTo $l (DFrac.own 1) (some $v))
     have v : Q(Val) := ← instantiateMVars v
-    have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (some $v)) := found.pf
+    have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v)) := found.pf
     let heq ← iSolveSidecondition q($v = $v₁) (failOnUnsolved := false)
     let hsafe ← iSolveSidecondition q(Val.compareSafe $v $v₁) (failOnUnsolved := false)
-    let hcont ← heapCont found wp q(pointsTo $l (some $v₂)) K q(hl_val((&$v, #true))) hu
-      hprop hbi
+    let hcont ← heapCont found wp q(pointsTo $l (DFrac.own 1) (some $v₂)) K
+      q(hl_val((&$v, #true))) hu hprop hbi
     match kind with
     | .gwp J r g =>
-      have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $v₂) ⊢
+      have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v₂) ⊢
         gwp $β $d $J $g $g $E (fill $K (ofVal hl_val((&$v, #true)) : Exp)) $Φ) := hcont
       return q(tac_gwp_atomic (r := $r)
         (e := Exp.cmpXchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $v₁) (ofVal $v₂)) $K rfl
         (fun _ => gwp_cmpXchg_suc $heq $hsafe) $hsplit $hcont)
     | .twp =>
-      have hcont : Q($(found.eΔ') ∗ pointsTo $l (some $v₂) ⊢
+      have hcont : Q($(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v₂) ⊢
         twp $β $d $E (fill $K (ofVal hl_val((&$v, #true)) : Exp)) $Φ) := hcont
       return q(tac_twp_atomic $K (fun _ => twp_cmpXchg_suc (v₂ := $v₂) $heq $hsafe) $hsplit
         $hcont)
   else
-    let q ← mkFreshExprMVarQ q(Qp)
-    let found ← takePointsTo hyps l q(pointsToFrac $l $q (some $v))
-    have q : Q(Qp) := ← instantiateMVars q
+    let dq ← mkFreshExprMVarQ q(DFrac)
+    let ⟨eΔ', p, hsplit⟩ ← findPointsTo hyps l q(pointsTo $l $dq (some $v))
+    have dq : Q(DFrac) := ← instantiateMVars dq
     have v : Q(Val) := ← instantiateMVars v
-    have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsToFrac $l $q (some $v)) := found.pf
+    have hsplit : Q($ehyps ⊣⊢ $eΔ' ∗ □?$p pointsTo $l $dq (some $v)) := hsplit
     let hne ← iSolveSidecondition q($v ≠ $v₁) (failOnUnsolved := false)
     let hsafe ← iSolveSidecondition q(Val.compareSafe $v $v₁) (failOnUnsolved := false)
-    let hcont ← heapCont found wp q(pointsToFrac $l $q (some $v)) K q(hl_val((&$v, #false)))
-      hu hprop hbi
+    let hcont ← readCont w K q(hl_val((&$v, #false)))
     match kind with
     | .gwp J r g =>
-      have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
+      have hcont : Q($ehyps ⊢
         gwp $β $d $J $g $g $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) := hcont
-      return q(tac_gwp_atomic (r := $r)
+      return q(tac_gwp_read (r := $r)
         (e := Exp.cmpXchg (ofVal (Val.lit (BaseLit.loc $l))) (ofVal $v₁) (ofVal $v₂)) $K rfl
         (fun _ => gwp_cmpXchg_fail $hne $hsafe) $hsplit $hcont)
     | .twp =>
-      have hcont : Q($(found.eΔ') ∗ pointsToFrac $l $q (some $v) ⊢
-        twp $β $d $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) := hcont
-      return q(tac_twp_atomic $K (fun _ => twp_cmpXchg_fail (v₂ := $v₂) $hne $hsafe) $hsplit
+      have hcont : Q($ehyps ⊢ twp $β $d $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) :=
+        hcont
+      return q(tac_twp_read $K (fun _ => twp_cmpXchg_fail (v₂ := $v₂) $hne $hsafe) $hsplit
         $hcont)
 
 /-- The successful compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of
@@ -1144,9 +1182,10 @@ or left as goals. As Iris-Lean's, with no later; a `gwp` goal continues at the h
 elab "wp_cmpxchg_suc" : tactic =>
   heapStep `wp_cmpxchg_suc "compare and exchange" cmpXchgRedex (cmpXchgStep true)
 
-/-- The failing compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with the points-to of `l`
-in the spatial context; the difference of the values and the safety of their comparison are solved
-or left as goals. As Iris-Lean's, with no later; a `gwp` goal continues at the hypotheses `g g`. -/
+/-- The failing compare and exchange at the first `cmpXchg(#l, v₁, v₂)`, with a points-to of `l` at
+any fraction in either context, which stays as it is; the difference of the values and the safety
+of their comparison are solved or left as goals. As Iris-Lean's, with no later; a `gwp` goal
+continues at the hypotheses `g g`. -/
 elab "wp_cmpxchg_fail" : tactic =>
   heapStep `wp_cmpxchg_fail "compare and exchange" cmpXchgRedex (cmpXchgStep false)
 
@@ -1159,29 +1198,29 @@ elab "wp_cmpxchg" " with" colGt ppSpace h₁:binderIdent colGt ppSpace h₂:bind
     let { ehyps, hyps, wp, hu, hprop, hbi, .. } := w
     let { β, d, kind, E, Φ, .. } := wp
     let v ← mkFreshExprMVarQ q(Val)
-    let found ← takePointsTo hyps l q(pointsTo $l (some $v))
+    let found ← takePointsTo hyps l q(pointsTo $l (DFrac.own 1) (some $v))
     have v : Q(Val) := ← instantiateMVars v
-    have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (some $v)) := found.pf
+    have hsplit : Q($ehyps ⊣⊢ $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v)) := found.pf
     let hsafe ← iSolveSidecondition q(Val.compareSafe $v $v₁) (failOnUnsolved := false)
     let (n₁, _) ← getFreshName h₁
     let (n₂, _) ← getFreshName h₂
     let hsuc ← withLocalDeclDQ n₁ q($v = $v₁) fun h =>
-      do mkLambdaFVars #[h] (← heapCont found wp q(pointsTo $l (some $v₂)) K
+      do mkLambdaFVars #[h] (← heapCont found wp q(pointsTo $l (DFrac.own 1) (some $v₂)) K
         q(hl_val((&$v, #true))) hu hprop hbi)
     let hfail ← withLocalDeclDQ n₂ q($v ≠ $v₁) fun h =>
-      do mkLambdaFVars #[h] (← heapCont found wp q(pointsTo $l (some $v)) K
+      do mkLambdaFVars #[h] (← heapCont found wp q(pointsTo $l (DFrac.own 1) (some $v)) K
         q(hl_val((&$v, #false))) hu hprop hbi)
     match kind with
     | .gwp J r g =>
-      have hsuc : Q($v = $v₁ → $(found.eΔ') ∗ pointsTo $l (some $v₂) ⊢
+      have hsuc : Q($v = $v₁ → $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v₂) ⊢
         gwp $β $d $J $g $g $E (fill $K (ofVal hl_val((&$v, #true)) : Exp)) $Φ) := hsuc
-      have hfail : Q($v ≠ $v₁ → $(found.eΔ') ∗ pointsTo $l (some $v) ⊢
+      have hfail : Q($v ≠ $v₁ → $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v) ⊢
         gwp $β $d $J $g $g $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) := hfail
       return q(tac_gwp_cmpXchg (r := $r) $K $hsafe $hsplit $hsuc $hfail)
     | .twp =>
-      have hsuc : Q($v = $v₁ → $(found.eΔ') ∗ pointsTo $l (some $v₂) ⊢
+      have hsuc : Q($v = $v₁ → $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v₂) ⊢
         twp $β $d $E (fill $K (ofVal hl_val((&$v, #true)) : Exp)) $Φ) := hsuc
-      have hfail : Q($v ≠ $v₁ → $(found.eΔ') ∗ pointsTo $l (some $v) ⊢
+      have hfail : Q($v ≠ $v₁ → $(found.eΔ') ∗ pointsTo $l (DFrac.own 1) (some $v) ⊢
         twp $β $d $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) := hfail
       return q(tac_twp_cmpXchg $K $hsafe $hsplit $hsuc $hfail)
 
@@ -1203,7 +1242,8 @@ elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderId
       let (locName, _) ← getFreshName loc
       let cont (kind' : WpKind iB iGF) : ProofModeM Expr :=
         withLocalDeclDQ locName q(Loc) fun l => do
-          let ⟨_, eΔ₁, hyps', pfAdd⟩ ← hyps.addWithInfo bi hyp q(false) q(pointsTo $l (some $v))
+          let ⟨_, eΔ₁, hyps', pfAdd⟩ ←
+            hyps.addWithInfo bi hyp q(false) q(pointsTo $l (DFrac.own 1) (some $v))
           let ⟨inner, _⟩ ← Iris.HeapLang.fillQ K q(ofVal hl_val(#$l))
           let wp' : Wp iB iGF IU HI := { wp with kind := kind', e := inner }
           have pf : Q($eΔ₁ ⊢ $(wp'.toExpr)) := ←
@@ -1211,11 +1251,11 @@ elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderId
           mkLambdaFVars #[l] q($(pfAdd).mp.trans $pf)
       match kind with
       | .gwp J r g =>
-        have hcont : Q(∀ l : Loc, $ehyps ∗ pointsTo l (some $v) ⊢
+        have hcont : Q(∀ l : Loc, $ehyps ∗ pointsTo l (DFrac.own 1) (some $v) ⊢
           gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#l) : Exp)) $Φ) := ← cont (.gwp J g g)
         return q(tac_gwp_alloc (r := $r) $K $hcont)
       | .twp =>
-        have hcont : Q(∀ l : Loc, $ehyps ∗ pointsTo l (some $v) ⊢
+        have hcont : Q(∀ l : Loc, $ehyps ∗ pointsTo l (DFrac.own 1) (some $v) ⊢
           twp $β $d $E (fill $K (ofVal hl_val(#l) : Exp)) $Φ) := ← cont .twp
         return q(tac_twp_alloc $K $hcont)
 

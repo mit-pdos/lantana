@@ -30,8 +30,8 @@ open Iris.HeapLang (Loc Exp Val State Binder HeapF)
 /-! ## The state interpretation -/
 
 /-- The base `B` has HeapLang's heap: the heap of the locations `Loc`, the values `Option Val` and
-the finite maps `HeapF` of Iris-Lean's HeapLang (Iris-Lean's `HeapLangGS`, a class of the ghost names
-of HeapLang's resources). -/
+the finite maps `HeapF` of Iris-Lean's HeapLang (Iris-Lean's `HeapLangGS`, a class of the ghost
+names of HeapLang's resources). -/
 abbrev HeapLangIn (B : Type) [UCMRA B] : Type := HeapIn Loc (Option Val) HeapF B
 
 section programG
