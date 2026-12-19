@@ -85,32 +85,26 @@ theorem sendLock_spec [L : Lock S] :
     · iexists 0
       iframe Hd
       ipureintro; exact Or.inl rfl
-    wp_smart_apply LockedQueue.push_spec lockedCell q hl_val((&lk, #d)) $$ [Hq Hlk] with -
-    · iframe Hq
-      iexists γ, lk, d
+    wp_smart_apply LockedQueue.push_spec $$ [$Hq] with -
+    · iexists γ, lk, d
       iframe Hlk
       ipureintro; rfl
     wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hd, %_⟩
     wp_store
-    wp_smart_apply L.release_spec γ lk (bitCode d) $$ [Hγ Hd] with -
-    · iframe Hlk Hγ
-      iexists 1
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hd] with -
+    · iexists 1
       iframe Hd
       ipureintro; exact Or.inr rfl
     itrivial
   · -- The receiver: pop the queue, and read the cell it gets under the lock it gets.
-    wp_smart_apply LockedQueue.pop_spec lockedCell q $$ Hq
-      with %v (%rfl | ⟨%t, %rfl, %γ, %lk, %d, %rfl, #Hlk⟩)
+    wp_smart_apply LockedQueue.pop_spec $$ Hq with %v (%rfl | ⟨%t, %rfl, %γ, %lk, %d, %rfl, #Hlk⟩)
     · wp_pures
       iapply HΦ
       ipureintro; exact Or.inl rfl
-    wp_pures
-    wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hd, %hn⟩
-    wp_pures
+    wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hd, %hn⟩
     wp_load
-    wp_smart_apply L.release_spec γ lk (bitCode d) $$ [Hγ Hd] with -
-    · iframe Hlk Hγ
-      iexists n
+    wp_smart_apply L.release_spec $$ [$Hlk $Hγ Hd] with -
+    · iexists n
       iframe Hd %hn
     wp_pures
     iapply HΦ
@@ -160,25 +154,21 @@ theorem sendJoin_spec [Component (GenMap TokenR) S.Base] :
   wp_pures
   wp_fork
   · -- The sender: spawn the thread, send its join handle.
-    wp_smart_apply Spawn.spawn_spec spawnN (fun v => code(⌜v = hl_val(#42)⌝)) answer
-      with %l Hl
-    · unfold answer
+    wp_smart_apply Spawn.spawn_spec spawnN (fun v => code(⌜v = hl_val(#42)⌝)) with %l Hl
+    · wp_rec
       wp_pures
       ipureintro; rfl
-    wp_smart_apply Mailbox.send_spec joinCode mb hl_val(#l) $$ [Hl] with -
-    · iframe Hmb
-      iexists l
+    wp_smart_apply Mailbox.send_spec $$ [$Hmb Hl] with -
+    · iexists l
       iframe Hl
       ipureintro; rfl
     itrivial
   · -- The receiver: take the join handle, join the thread.
-    wp_smart_apply Mailbox.take_spec joinCode mb $$ Hmb
-      with %v (%rfl | ⟨%m, %rfl, %l, %rfl, Hl⟩)
+    wp_smart_apply Mailbox.take_spec $$ Hmb with %v (%rfl | ⟨%m, %rfl, %l, %rfl, Hl⟩)
     · wp_pures
       iapply HΦ
       ipureintro; exact Or.inl rfl
-    wp_pures
-    wp_apply Spawn.join_spec spawnN (fun v => code(⌜v = hl_val(#42)⌝)) l $$ Hl with %v %rfl
+    wp_smart_apply Spawn.join_spec $$ Hl with %v %rfl
     iapply HΦ
     ipureintro; exact Or.inr rfl
 
