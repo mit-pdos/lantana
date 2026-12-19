@@ -112,8 +112,7 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
   iintro %Φ #Hlock HΦ
   wp_rec
   unfold isLock
-  icases Hlock with ⟨%l, %hlk, #Hinv⟩
-  subst hlk
+  icases Hlock with ⟨%l, %rfl, #Hinv⟩
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩) Hclose
   · wp_cmpxchg_fail
@@ -158,8 +157,7 @@ theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   iintro %Φ ⟨#Hlock, Hγ, HR⟩ HΦ
   wp_rec
   unfold isLock
-  icases Hlock with ⟨%l, %hlk, #Hinv⟩
-  subst hlk
+  icases Hlock with ⟨%l, %rfl, #Hinv⟩
   iinv Hinv with (Hl | ⟨Hl, -⟩) Hclose
   all_goals
     wp_store

@@ -137,8 +137,7 @@ theorem newMailbox_spec : {{ True }} hl(&newMailbox #()) {{ m, RET m; isMailbox 
 theorem send_spec (q m : Val) :
     {{ isMailbox q ∗ isMailbox m }} hl(&send &q &m) {{ RET hl_val(#()); True }} := by
   wp_start
-  iintro %Φ ⟨⟨%l, %hq, #Hinv⟩, #Hm⟩ HΦ
-  subst hq
+  iintro %Φ ⟨⟨%l, %rfl, #Hinv⟩, #Hm⟩ HΦ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m', Hl, -⟩) Hclose
@@ -155,8 +154,7 @@ theorem take_spec (q : Val) :
     {{ isMailbox q }} hl(&take &q)
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m }} := by
   wp_start
-  iintro %Φ ⟨%l, %hq, #Hinv⟩ HΦ
-  subst hq
+  iintro %Φ ⟨%l, %rfl, #Hinv⟩ HΦ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m, Hl, #Hm⟩) Hclose

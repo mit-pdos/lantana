@@ -67,7 +67,6 @@ theorem through_known (x : Loc) (f a : Val) :
     x ↦ f ∗ known(task f a) ⊢ known(task through hl_val((#x, &a))) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
   iintro ⟨Hx, Ht⟩
-  wp_pures
   wp_load
   wp_pures
   wp_apply Sig.known_wp $$ Ht with %v -
@@ -89,9 +88,7 @@ theorem repeatInc_known (q : Val) (l : Loc) :
     Q.isQueue q ∗ (∃ n : Int, l ↦ hl_val(#n)) ⊢ known(task (repeatInc S) hl_val((&q, #l))) := by
   refine Sig.known_cofix_pure_step fun _ _ IH => ?_
   iintro ⟨#Hq, %n, Hl⟩
-  wp_pures
   wp_load
-  wp_pures
   wp_store
   wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #l)) $$ [Hl] with -
   · iframe Hq
@@ -119,9 +116,7 @@ theorem application_spec {G : S.Know} [S.Generated G] :
   iintro %Φ - HΦ
   unfold application
   wp_apply TaskQueue.start_spec with %q #Hq
-  wp_pures
   wp_alloc y with Hy
-  wp_pures
   wp_alloc x with Hx
   wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #y)) $$ [Hy] with -
   · iframe Hq
@@ -181,9 +176,7 @@ theorem member_known (q : Val) (l : Loc) :
   cases b <;>
   · iintro ⟨#Hq, %n, %hn, Hl⟩
     unfold memberBody
-    wp_pures
     wp_load
-    wp_pures
     wp_store
     wp_smart_apply Q.put_spec $$ [Hl] with -
     · iframe Hq
@@ -209,7 +202,6 @@ theorem pairMain_spec {G : S.Know} [S.Generated G] :
   iintro %Φ - HΦ
   unfold pairMain
   wp_apply TaskQueue.start_spec with %q #Hq
-  wp_pures
   wp_alloc l with Hl
   wp_smart_apply Q.put_spec q (member S true) (pairArg S q l) $$ [Hl] with -
   · iframe Hq

@@ -224,8 +224,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     {{ (b : Bool), RET hl_val(#b); if b then ∃ q, readerLocked γ q ∗ P q G else True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨%hfrac, %l, %hlk, #Hinv⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨%hfrac, %l, %rfl, #Hinv⟩ HΨ
   wp_rec
   wp_bind (!_)
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
@@ -313,8 +312,7 @@ theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨⟨%hfrac, %l, %hlk, #Hinv⟩, Hlocked, HΦ⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨⟨%hfrac, %l, %rfl, #Hinv⟩, Hlocked, HΦ⟩ HΨ
   wp_rec
   wp_bind (faa(_, _))
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
@@ -366,8 +364,7 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     {{ (b : Bool), RET hl_val(#b); if b then writerLocked γ ∗ P 1 G else True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨-, %l, %hlk, #Hinv⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨-, %l, %rfl, #Hinv⟩ HΨ
   wp_rec
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
@@ -425,8 +422,7 @@ theorem releaseWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isRwLock
-  iintro %Ψ ⟨⟨-, %l, %hlk, #Hinv⟩, Hlocked, HΦ⟩ HΨ
-  subst hlk
+  iintro %Ψ ⟨⟨-, %l, %rfl, #Hinv⟩, Hlocked, HΦ⟩ HΨ
   wp_rec
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
   wp_store

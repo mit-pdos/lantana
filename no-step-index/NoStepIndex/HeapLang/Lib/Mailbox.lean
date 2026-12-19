@@ -92,8 +92,7 @@ theorem send_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m,
     {{ isMailbox Φ q ∗ P m G }} hl(&send &q &m) @ G ; ⊤ {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isMailbox
-  iintro %Ψ ⟨⟨%l, %hq, #Hinv⟩, Hm⟩ HΨ
-  subst hq
+  iintro %Ψ ⟨⟨%l, %rfl, #Hinv⟩, Hm⟩ HΨ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m', Hl, -⟩) Hclose
@@ -112,8 +111,7 @@ theorem take_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m,
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m : Val, ⌜v = hl_val(injr(&m))⌝ ∗ P m G }} := by
   wp_start
   unfold isMailbox
-  iintro %Ψ ⟨%l, %hq, #Hinv⟩ HΨ
-  subst hq
+  iintro %Ψ ⟨%l, %rfl, #Hinv⟩ HΨ
   wp_rec
   wp_pures
   iinv Hinv with (Hl | ⟨%m, Hl, Hm⟩) Hclose

@@ -78,8 +78,7 @@ def addTwo : Val := hl_val(λ x, &twice &incr x)
 theorem incr_spec {G : S.Know} {E : NSet Name} :
     ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#k)⌝ }} hl(&incr &y) @ G ; E
       {{ z, RET z; ⌜z = hl_val(#((k + 1 : Int)))⌝ }} := by
-  iintro !> %k %y !> %Φ %hy HΦ
-  subst hy
+  iintro !> %k %y !> %Φ %rfl HΦ
   wp_rec
   wp_pures
   iapply HΦ
@@ -148,7 +147,6 @@ theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝
     wp_rec
     wp_faa
     iapply HΨ $$ Hl
-  wp_pures
   wp_load
   iapply HΦ
   ipureintro
@@ -203,8 +201,7 @@ abbrev intStage (k : Int) (y : Val) : S.Code := code(⌜y = hl_val(#k)⌝)
 theorem incr_known (k : Int) (y : Val) :
     ⊢ known({{ intStage (S := S) k y }} hl(&incr &y) {{ z, intStage (k + 1) z }}) := by
   refine Sig.known_intro_pure_step_triple fun G _ => ?_
-  iintro - %hy
-  subst hy
+  iintro - %rfl
   wp_pures
   ipureintro
   rfl

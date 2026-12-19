@@ -70,7 +70,6 @@ theorem counterClient_spec [L : Lock S] :
   wp_fork
   · -- The forked thread: take the lock, store `1`, give it back.
     wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %_⟩
-    wp_pures
     wp_store
     wp_smart_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
     · iframe Hlk Hγ
@@ -81,7 +80,6 @@ theorem counterClient_spec [L : Lock S] :
     itrivial
   · -- The main thread: take the lock, read, give it back.
     wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
-    wp_pures
     wp_load
     wp_smart_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
     · iframe Hlk Hγ
@@ -153,9 +151,7 @@ theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
   wp_fork
   · -- The forked thread: take the lock and the callback, put back `idle`, run the callback.
     wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %f, Hc, Hf⟩
-    wp_pures
     wp_load
-    wp_pures
     wp_store
     wp_smart_apply Sig.known_wp $$ Hf
     iintro %_ -
@@ -168,7 +164,6 @@ theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
     itrivial
   · -- The main thread: take the lock, store another callback, give the lock back.
     wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %f, Hc, -⟩
-    wp_pures
     wp_store
     wp_smart_apply L.release_spec γ lk (callbackCode c) $$ [Hγ Hc]
     · iframe Hlk Hγ

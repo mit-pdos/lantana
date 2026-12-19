@@ -96,7 +96,6 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
   iintro %Φ #Hlk HΦ
   unfold reader
   wp_smart_apply L.acquireReader_spec $$ Hlk with %q ⟨Hγ, %n, Hc, %hn⟩
-  wp_pures
   wp_load
   wp_smart_apply L.releaseReader_spec γ lk (evenCell c) q $$ [Hγ Hc]
   · iframe Hlk Hγ
@@ -115,9 +114,7 @@ theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
   iintro %Φ #Hlk HΦ
   unfold writer
   wp_smart_apply L.acquireWriter_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
-  wp_pures
   wp_load
-  wp_pures
   wp_store
   wp_smart_apply L.releaseWriter_spec γ lk (evenCell c) $$ [Hγ Hc]
   · iframe Hlk Hγ

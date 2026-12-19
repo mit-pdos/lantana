@@ -147,11 +147,8 @@ theorem parity_spec {G : S.Know} [S.Generated G] :
   iintro %Φ - HΦ
   unfold parity
   wp_alloc le with Hle
-  wp_pures
   wp_alloc lo with Hlo
-  wp_pures
   wp_store
-  wp_pures
   wp_store
   wp_pures
   imod Sig.inv_alloc parityN (cells le lo) $$ [Hle Hlo] with #Hinv
@@ -243,11 +240,8 @@ theorem parity_total_spec :
   iintro %Φ - HΦ
   unfold parity
   wp_alloc le with Hle
-  wp_pures
   wp_alloc lo with Hlo
-  wp_pures
   wp_store
-  wp_pures
   wp_store
   wp_pures
   imod Sig.inv_alloc parityN (cells le lo) $$ [Hle Hlo] with #Hinv
