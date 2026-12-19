@@ -60,8 +60,7 @@ theorem member_known (l : Loc) :
       hl(&(member b) &(pairArg l)) {{ _u, l ↦ hl_val(#0) }}) := by
   refine Sig.known_cofix_map_pure_step_triple (fun G _ IH b => ?_) (member_beta _)
   iintro - ⟨%n, %hn, Hl⟩
-  ihave Hc := IH (!b) $$ []
-  · iempintro
+  ihave Hc := IH (!b)
   obtain rfl | hpos := (show n = 0 ∨ 0 < n by omega)
   all_goals
     cases b <;> simp only [Bool.not_true, Bool.not_false] <;> unfold memberBody <;> wp_pures <;>

@@ -152,8 +152,8 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
   imod ownBaseNamed_alloc (a := auth 0 • owner)
     (Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _)) with ⟨%γ, Hγ⟩
   wp_pures
-  iapply HΦ $$ %_ %γ
   imodintro
+  iapply HΦ
   iintro %E HR
   icases ownNamed_op.1 $$ Hγ with ⟨Hauth, Howner⟩
   imod Sig.inv_alloc ticketLockN (lockInv γ lo ln R) $$ [Hlo Hln Hauth Howner HR] with #Hinv
@@ -165,7 +165,7 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
   unfold isLock
   iexists lo, ln
   iframe Hinv
-  ipureintro; rfl
+  itrivial
 
 /-- Waiting with the ticket `x` gives the token and the meaning of `R`, once `x` is served. -/
 theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}

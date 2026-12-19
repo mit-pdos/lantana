@@ -11,8 +11,8 @@ public import NoStepIndex.HeapLang.Tactics
 else calls at `n - 1` the function that the other cell holds. A program stores `even lo` in the
 cell `le` and `odd le` in the cell `lo`, under an invariant of the two cells (`cells`), and calls
 what `le` holds at `10`: it returns `true`, at every generated knowledge (`parity_spec`,
-`parity_adequate`), and terminates, at what is known, where the total claims run (`parity_twp`,
-`parity_terminates`).
+`parity_adequate`), and terminates, at what is known, where the total claims run
+(`parity_total_spec`, `parity_terminates`).
 
 Iris proves the specifications of the two functions by one Löb induction on their conjunction,
 both under a later, the β-step of each stripping it before the call of the other. Here the claims
@@ -235,9 +235,12 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
         simp only [decide_eq_decide]
         omega]
 
-/-- The program returns `true` and terminates: the claim of the function the first cell holds, of
-the measure `10`, is known. -/
-theorem parity_twp : ⊢ WP parity [{ v, ⌜v = hl_val(#true)⌝ }] := by
+/-- The program returns `true` and terminates, at what is known, where the total claims run: the
+claim of the function the first cell holds, of the measure `10`, is known. -/
+theorem parity_total_spec :
+    [{ emp }] parity @ S.known ; ⊤ [{ v, RET v; ⌜v = hl_val(#true)⌝ }] := by
+  wp_start
+  iintro %Φ - HΦ
   unfold parity
   wp_alloc le with Hle
   wp_pures
@@ -258,12 +261,13 @@ theorem parity_twp : ⊢ WP parity [{ v, ⌜v = hl_val(#true)⌝ }] := by
   imodintro
   ihave Hc := (parity_total_known le lo 10).1 $$ Hinv
   wp_apply Sig.known_twp $$ Hc with %v %hv
+  iapply HΦ
   ipureintro
   exact hv
 
 /-- From every state, the program terminates. -/
 theorem parity_terminates (σ : State) : Relation.StronglyNormalizing ErasedStep ([parity], σ) :=
-  Sig.twp_total (parity_twp (S := heapSig)) σ
+  (Sig.total_triple_adequacy (parity_total_spec (S := heapSig)) σ).2
 
 end Examples.EvenOdd
 end NoStepIndex

@@ -602,11 +602,11 @@ info: @Total.countdown_spec : ∀ {S : Sig} {E : NSet Name} (n : Nat) (l : Loc),
 #guard_msgs (whitespace := lax) in
 #check @Total.countdown_spec
 /--
-info: @Examples.LandinsKnot.main_twp : ∀ {S : Sig},
-  ⊢ WP Examples.LandinsKnot.main [{ v, ⌜v = hl_val(#120)⌝ }]
+info: @Examples.LandinsKnot.main_total_spec : ∀ {S : Sig},
+  [{ emp }] Examples.LandinsKnot.main @ S.known ; ⊤ [{ v, RET v; ⌜v = hl_val(#120)⌝ }]
 -/
 #guard_msgs (whitespace := lax) in
-#check @Examples.LandinsKnot.main_twp
+#check @Examples.LandinsKnot.main_total_spec
 /--
 info: @Saved.saved_runs : ∀ {S : Sig} (f : Val), ⊢ |==> ∃ γ, S.savedProp S.known γ DFrac.discard
   known(Saved.runs f)
@@ -823,6 +823,20 @@ info: @Sig.triple_adequacy : ∀ {S : Sig} {e : Exp} {φ : Val → Prop},
 -/
 #guard_msgs (whitespace := lax) in
 #check @Sig.triple_adequacy
+/--
+info: @Sig.total_triple_adequacy : ∀ {S : Sig} {e : Exp} {φ : Val → Prop},
+  [{ emp }] e @ S.known ; ⊤ [{ v, RET v; ⌜φ v⌝ }] →
+    ∀ (σ : State), Adequate e σ φ ∧ Relation.StronglyNormalizing ErasedStep ([e], σ)
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.total_triple_adequacy
+/--
+info: @Sig.wp_wand : ∀ {S : Sig} {G : S.Know} {r g : Conf S.Base S.GF Exp Val → S.iProp}
+  {E : NSet Name} {e : Exp} {Φ Ψ : Val → S.iProp},
+  WP[r, g] e @ G ; E {{ Φ }} ⊢ (∀ v, Φ v -∗ Ψ v) -∗ WP[r, g] e @ G ; E {{ Ψ }}
+-/
+#guard_msgs (whitespace := lax) in
+#check @Sig.wp_wand
 /--
 info: @Sig.known_consequence_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : S.Code}
   {q : Val → S.Code}
@@ -1259,6 +1273,30 @@ example (G : S.Know) (N : Namespace) (p : S.Code) {P : S.Know → S.iProp} [p.Me
   iinv N with HP Hclose
   trace_state
   imod Hclose $$ HP
+  imodintro
+  itrivial
+
+-- `iinv` at a code `code(∃ f : Val, …)`: what it means binds `x`, the name of the binder of the
+-- meaning of an existential (`Code.Means.exists`), not the user's `f`; the pattern names it.
+/--
+trace: S : Sig
+G : S.Know
+l : Loc
+✝ : Unit
+⊢ 
+  □H : inv Examples.Callback.taskN (Examples.Callback.taskCell l)
+  ∗Hb : ∃ x, l ↦ x ∗ □ known[G](Examples.Callback.runs x)
+  ∗Hclose : (∃ x, l ↦ x ∗ □ known[G](Examples.Callback.runs x))
+      ={⊤ \ ↑Examples.Callback.taskN,⊤}=∗[G] emp
+  ⊢ |={⊤ \ ↑Examples.Callback.taskN,⊤}=>[G] True
+-/
+#guard_msgs (whitespace := lax) in
+example (G : S.Know) (l : Loc) :
+    inv Examples.Callback.taskN (Examples.Callback.taskCell (S := S) l) ⊢ |={⊤}=>[G] True := by
+  iintro #H
+  iinv H with Hb Hclose
+  trace_state
+  imod Hclose $$ Hb
   imodintro
   itrivial
 

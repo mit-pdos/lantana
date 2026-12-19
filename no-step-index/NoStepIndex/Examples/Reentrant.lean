@@ -73,8 +73,7 @@ theorem step_known :
   iintro -
   wp_apply count_spec step n $$ [] with %v %hv
   · iintro !> %m !> %Φ - HΦ
-    ihave Hc := hself m $$ []
-    · iempintro
+    ihave Hc := hself m
     wp_apply Sig.known_wp $$ Hc HΦ
   ipureintro
   exact hv

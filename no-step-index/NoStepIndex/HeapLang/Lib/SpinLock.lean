@@ -63,7 +63,7 @@ abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
 
 /-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
 def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
-  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R))
+  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∧ inv spinLockN (lockInv γ l R))
 
 /-- The handle is persistent. -/
 instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
@@ -90,8 +90,8 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
   wp_rec
   imod token_alloc with ⟨%γ, Hγ⟩
   wp_alloc l with Hl
-  iapply HΦ $$ %_ %γ
   imodintro
+  iapply HΦ
   iintro %E HR
   imod Sig.inv_alloc spinLockN (lockInv γ l R) $$ [Hl Hγ HR] with #Hinv
   · iright
@@ -100,7 +100,7 @@ theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
   unfold isLock
   iexists l
   iframe Hinv
-  ipureintro; rfl
+  itrivial
 
 /-- Trying to take the lock gives the token and the meaning of `R` if it succeeds (Iris-Lean's
 `try_acquire_spec`). -/

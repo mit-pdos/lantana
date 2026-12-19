@@ -32,7 +32,8 @@ What a user writes to extend the syntax, in the order of this file:
    of ghost state asks `[Component A S.Base]`:
    `[FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]`;
 5. the code of the formula of the node (`mailboxCode`), and what it means in the user's words
-   (`mailboxCode_means`), by the local reduction law of the level, so that `iinv` gives it;
+   (`mailboxCode_means`), by the local reduction law of the level and the invariant of the code
+   of a formula (`Sig.inv_ofForm`), so that `iinv` gives it;
 6. at a concrete signature, the node by its name (`mailboxSig`).
 
 Between 4 and 6 the library is as any other: the handle (`isMailbox`), the specifications of the
@@ -104,13 +105,13 @@ abbrev isMailbox (m : Val) : S.iProp :=
   iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ inv mailN (mailboxCode l))
 
 /-- The code of a mailbox means its body in the words of a user: empty, or holding a mailbox. The
-node reads as its algebra says (`Level.reduce`), and the invariant of a code is that of its
-formula (`Code.handle_eq`). -/
+node reads as its algebra says (`Level.reduce`), and the invariant of the code of a formula is
+that of the formula (`Sig.inv_ofForm`). -/
 instance mailboxCode_means (l : Loc) :
     (mailboxCode (S := S) l).Means fun _ =>
       iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
   ⟨funext fun G => (S.level.reduce mailboxAlgebra G _ _).trans
-    (by simp only [isMailbox, Sig.inv, Code.handle_eq]; rfl)⟩
+    (by simp only [isMailbox, Sig.inv_ofForm]; rfl)⟩
 
 end Handle
 
