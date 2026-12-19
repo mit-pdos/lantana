@@ -12,7 +12,7 @@ masked update under the top, to `False`, fits at no rank (`not_fits_fupd_top`): 
 at the point world of an unregistered cell of every rank, and not at the unit world
 (`fupd_soundness_mask`), so what is stored is stated under a rank, where it fits
 (`fits_fupd`, `Model/Inv/Fits.lean`). The facts about the tag at a point world that these use are
-also those of the examples of `Examples/Model/Limits/`. -/
+also those of the witnesses of `Limits/Model/`. -/
 
 @[expose] public noncomputable section
 

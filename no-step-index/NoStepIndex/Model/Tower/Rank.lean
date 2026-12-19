@@ -7,7 +7,7 @@ and a least rank (`Rank`), on the order classes of core Lean, so that core's ord
 an instance keeps its own order. The laws of the successor and of the least rank, and the laws of
 maxima that core lacks (`max_lt`, `max_succ_succ`). The model is stated at every rank order; the
 ordinals are the instance at which the program logic is stated (`Model/Inv/Ordinals.lean`), and the
-examples add the naturals (`Examples/Model/Ranks/Naturals.lean`). -/
+tests add the naturals (`Tests/Model/Ranks/Naturals.lean`). -/
 
 @[expose] public section
 

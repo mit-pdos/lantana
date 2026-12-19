@@ -15,7 +15,7 @@ declares its validity (`updates_validityFor`, an instance of `ValidityFor`,
 validity (`Updates`, a reducible name), so a theory of a sum of ask signatures with that validity
 at one part installs them with no line. Where they are installed, a known stored update runs at
 what is known (`Theory.storedUpdate_elim`), and the claim of a generated knowledge need not run
-there (`Examples/Model/Formula/UpdateLimit.lean`). See `docs/two-foundations.md` §5. -/
+there (`Limits/Model/UpdateLimit.lean`). See `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section
 

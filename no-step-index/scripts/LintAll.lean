@@ -30,8 +30,8 @@ call specification and the types of the calls are found; or a declaration of a l
 algebras of a level and the validities of a theory are found from the signatures. -/
 def expected : List (Name × Name) :=
   [(`unusedArguments, ``NoStepIndex.invP),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mutablePropAuth),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mutableProp),
+    (`unusedArguments, ``NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth),
+    (`unusedArguments, ``NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutableProp),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.wpAt),
     (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns),
     (`unusedArguments, ``NoStepIndex.Formula.AlgebrasFor.single),

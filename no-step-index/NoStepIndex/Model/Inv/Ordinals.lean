@@ -22,7 +22,7 @@ bound that contains `ω` contains every finite rank (`RankIn.of_omega`), and com
 as a numeral (`RankEq.of_ordNat`), so that a hypothesis on the numeral applies to a rank written as
 a successor. The comparison is bounded by the depth of instance search, as at the naturals; `ω` is
 not finite, and at a variable rank these instances find nothing. The tests are those of the
-ordinals in `Examples/Model/Ranks/RankInference.lean`.
+ordinals in `Tests/Model/Ranks/RankInference.lean`.
 
 ## Main statements
 

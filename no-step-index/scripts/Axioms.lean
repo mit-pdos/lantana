@@ -97,24 +97,24 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
   ``NoStepIndex.Formula.Theory.known_total,
   -- the calls and the stored updates in one world
-  -- (`Examples/ProgramLogic/Formula/Integration.lean`)
-  ``NoStepIndex.Formula.Integration.client_safe,
-  -- the limits of the formula layer (`Examples/Model/Formula/`, `Examples/ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.UpdateLimit.not_storedUpdate_elim_generated,
-  ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
-  ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
-  ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
-  ``NoStepIndex.Formula.PlainNotKnownTask.plain_entails_iff,
-  ``NoStepIndex.Formula.PlainNotKnownTask.not_known_of_plain,
-  ``NoStepIndex.Formula.PlainNotKnownTask.ne_plain,
-  ``NoStepIndex.Formula.PlainNotKnownTask.ne_valid,
-  ``NoStepIndex.Formula.NoSameRankImport.not_fupdLe_top,
-  ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags,
-  -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
-  ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded,
+  -- (`Tests/ProgramLogic/Formula/Integration.lean`)
+  ``NoStepIndex.Tests.ProgramLogic.Formula.Integration.client_safe,
+  -- the limits of the formula layer (`Limits/Model/`, `Limits/ProgramLogic/`)
+  ``NoStepIndex.Limits.Model.UpdateLimit.not_storedUpdate_elim_generated,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnown.not_known_of_plain,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnown.not_negative_elim_plain,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnown.not_known_wand_of_plain_wand,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.plain_entails_iff,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.not_known_of_plain,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.ne_plain,
+  ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.ne_valid,
+  ``NoStepIndex.Limits.ProgramLogic.NoSameRankImport.not_fupdLe_top,
+  ``NoStepIndex.Limits.Model.NoRewriteUnderHandle.equal_reading_distinct_tags,
+  -- the import without the guard (`Limits/ProgramLogic/UnguardedImport.lean`)
+  ``NoStepIndex.Limits.ProgramLogic.UnguardedImport.not_unguarded,
   -- closing a licence asks less than including it above
-  -- (`Examples/ProgramLogic/Knowledge/LinkingLimit.lean`)
-  ``NoStepIndex.Knowledge.LinkingLimit.not_licence_le]
+  -- (`Limits/ProgramLogic/LinkingLimit.lean`)
+  ``NoStepIndex.Limits.ProgramLogic.LinkingLimit.not_licence_le]
 
 /-- The axioms that the constants `roots` depend on, in one traversal of what they use. -/
 def axiomsOf (env : Environment) (roots : Array Name) : NameSet := Id.run do

@@ -16,7 +16,7 @@ from `Level.Above.fupdLe`, `Model/Formula/Above.lean`), and so does a known clai
 ambient calls are calls above or runs of claims known above (`Theory.knownRuns`,
 `Level.Above.import_known`): both are the validity above from a weakest precondition under the
 bound and the decoder below (`Theory.Generated.valid_of_fupdLe`). The import is one-way and needs a
-higher rank (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See
+higher rank (`Limits/ProgramLogic/NoSameRankImport.lean`). See
 `docs/two-foundations.md` §5. -/
 
 @[expose] public noncomputable section

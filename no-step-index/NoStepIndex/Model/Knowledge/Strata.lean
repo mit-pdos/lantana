@@ -11,7 +11,7 @@ the stratum (`Model/Knowledge/Robust.lean`) at the knowledge already taken below
 mentions the strata below exactly and itself robustly. It is consistent at every stratum where it
 is admissible, so always with the generated knowledges, and if no stratum mentions itself it is
 the only solution of the recursion on the strata. No theorem of the core rests on it; the example
-`Examples/Model/Knowledge/Strata.lean` instantiates it. -/
+`Tests/Model/Knowledge/Strata.lean` instantiates it. -/
 
 @[expose] public section
 

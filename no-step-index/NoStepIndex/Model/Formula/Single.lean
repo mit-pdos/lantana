@@ -12,7 +12,7 @@ fragment is the one-part case of the sums of `Model/Formula/Sum.lean`, and the t
 validity `V` is the theory of its family, `(Validities.single V).theory`, which installs it and
 preserves fitting when it does, by the instances of the sums. The calls alone
 (`ProgramLogic/Formula/CallsAlone.lean`) and the stored updates alone
-(`Examples/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
+(`Tests/Model/Formula/UpdateWorld.lean`) are instances. See `docs/two-foundations.md` §5. -/
 
 @[expose] public section
 

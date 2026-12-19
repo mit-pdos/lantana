@@ -50,7 +50,7 @@ before giving the lock back (`Examples/Sig/Lock.lean`).
 An invariant whose body mentions its own name, as a body that stores an update at the mask
 `E \ {i}` of the name `i` it is allocated at, so that it opens every invariant but its own, is
 allocated by the model's rule `invAt_alloc_dep` (used in `stored_update_run`,
-`Examples/ProgramLogic/Basics/HeapLangBasic.lean`): its result is the invariant at the one name
+`Tests/ProgramLogic/WeakestPre/HeapLangBasic.lean`): its result is the invariant at the one name
 `i`, which no namespace of a signature names.
 
 ## Saved propositions and stored updates
