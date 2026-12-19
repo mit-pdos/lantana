@@ -10,7 +10,7 @@ the call specification `J`, with the coinduction hypotheses `r`, usable at once,
 after a step: generalized parameterized coinduction (`Lattice.gpaco`, `Model/Order/GPaco.lean`) of
 one step `wpStep β d J` up to the closure `wpClo β d` (`ProgramLogic/WeakestPre/Step.lean`), with no
 step index and no later. `pwp β d J g` is `gwp β d J ⊥ g`, with the empty hypothesis `⊥` usable at
-once. A user writes `pwp ⊤ d ∅ ⊥ NSet.univ e Φ` or `pwp (.rank 3) d J ⊥ E e Φ`. A step is a step
+once. A user writes `pwp ⊤ d ∅ ⊥ ⊤ e Φ` or `pwp (.rank 3) d J ⊥ E e Φ`. A step is a step
 of the program or a call of `J`; the empty call specification `∅` has no call, and a program
 verified against it is closed.
 

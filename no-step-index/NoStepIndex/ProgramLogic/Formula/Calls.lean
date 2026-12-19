@@ -20,7 +20,7 @@ are installed (`Calls`), a theory has a weakest precondition at a knowledge and 
 the weakest precondition of its level (`Level.gwpAt`, `ProgramLogic/Formula/WeakestPre.lean`)
 against the ambient call specification, with no hypothesis, at a mask (`Theory.wpAt`,
 `Theory.wp`), and the plain weakest precondition of a call claim under its precondition
-(`Theory.plainAt`, `Theory.plain`). Adequacy applies to it as it is, at the full mask `NSet.univ`
+(`Theory.plainAt`, `Theory.plain`). Adequacy applies to it as it is, at the full mask `⊤`
 with no ambient call, and it holds under every larger bound (`pwp_mono_bound`,
 `ProgramLogic/WeakestPre/Simulation.lean`). The call part of what is known is consistent for the
 family frozen at it (`Theory.callsClaims_consistent`), so a known call runs from its precondition as

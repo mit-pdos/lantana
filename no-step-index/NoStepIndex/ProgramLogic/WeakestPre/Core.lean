@@ -16,7 +16,7 @@ The weakest preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and 
 (`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
 fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
 Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for
-`gwp`. A mask is a set of names and the full mask is `NSet.univ` under every bound: a forked thread
+`gwp`. A mask is a set of names and the full mask is `⊤` under every bound: a forked thread
 runs at the full mask, as in Iris. The languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
 
 @[expose] public noncomputable section
@@ -62,7 +62,7 @@ def wpPre (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
     | none => iprop(∀ σ, stateInterp σ -∗ fupd β d E ∅
         iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
           fupd β d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-            [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost))))
+            [∗list] ef ∈ efs, W (⊤, ef, forkPost))))
 
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
@@ -79,7 +79,7 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
     wpPre β d W (E, e, Φ) = iprop(∀ σ, stateInterp σ -∗ fupd β d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd β d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) := by
+          [∗list] ef ∈ efs, W (⊤, ef, forkPost)))) := by
   simp only [wpPre, h]
 
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) β d) := by
@@ -128,7 +128,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {β' : Bound Ordinal.{0}}
     {W' : Conf B GF Expr Val → iProp B GF} {Ψ : Val → iProp B GF} {R : iProp B GF}
     (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
-    (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
+    (hfork : ∀ e Φ, W (⊤, e, Φ) ⊢ W' (⊤, e, Φ)) :
     wpPre β d W (E, e, Ψ) ∗ R ⊢ wpPre β' d' W' (E', ctx e, Φ) := by
   rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
   iintro ⟨H, HR⟩ %σ HSI
@@ -158,7 +158,7 @@ theorem wpPre_mono_fupdLe_post {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0}
     {Φ' : Val → iProp B GF}
     (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (hE : E ⊆ E') (hΦ : ∀ v, Φ v ⊢ Φ' v) (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ'))
-    (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
+    (hfork : ∀ e Φ, W (⊤, e, Φ) ⊢ W' (⊤, e, Φ)) :
     wpPre β d W (E, e, Φ) ⊢ wpPre β' d' W' (E', e, Φ') := by
   cases h : toVal e with
   | some v =>
@@ -175,7 +175,7 @@ theorem wpPre_mono_fupdLe {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF
     {W' : Conf B GF Expr Val → iProp B GF} {E' : NSet Name}
     (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
     (hE : E ⊆ E') (hW : ∀ e Φ, W (E, e, Φ) ⊢ W' (E', e, Φ))
-    (hfork : ∀ e Φ, W (NSet.univ, e, Φ) ⊢ W' (NSet.univ, e, Φ)) :
+    (hfork : ∀ e Φ, W (⊤, e, Φ) ⊢ W' (⊤, e, Φ)) :
     wpPre β d W (E, e, Φ) ⊢ wpPre β' d' W' (E', e, Φ) :=
   wpPre_mono_fupdLe_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
@@ -249,7 +249,7 @@ theorem wpPre_fp_of_toVal_none (h : toVal e = none) :
     W (E, e, Φ) ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd β d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd β d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) :=
+          [∗list] ef ∈ efs, W (⊤, ef, forkPost)))) :=
   (hW _).trans (.of_eq (wpPre_of_toVal_none h))
 
 theorem wpPre_fp_value : W (E, ofVal v, Φ) ⊣⊢ fupd β d E E (Φ v) :=
@@ -300,7 +300,7 @@ theorem wpPre_fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
 theorem wpPre_fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
     (hstep : (e, σ) -<obs>-> (e₂, σ₂, efs)) :
     stateInterp σ ∗ W (E, e, Φ) ⊢ fupd β d E E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-      [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)) := by
+      [∗list] ef ∈ efs, W (⊤, ef, forkPost)) := by
   iintro ⟨HSI, H⟩
   icases (wpPre_fp_of_toVal_none hW (val_stuck hstep)).1 $$ H with H
   imod H $$ HSI with ⟨-, H⟩
@@ -326,14 +326,14 @@ theorem wpPre_fold_none (h : toVal e = none) :
     iprop(∀ σ, stateInterp σ -∗ fupd β d E ∅
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd β d ∅ E iprop(stateInterp σ₂ ∗ W (E, e₂, Φ) ∗
-          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) ⊢ W (E, e, Φ) :=
+          [∗list] ef ∈ efs, W (⊤, ef, forkPost)))) ⊢ W (E, e, Φ) :=
   (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans (hW _)
 
 theorem wpPre_fold_lift_atomic_step (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd β d E E
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd β d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)))) ⊢ W (E, e, Φ) := by
+          [∗list] ef ∈ efs, W (⊤, ef, forkPost)))) ⊢ W (E, e, Φ) := by
   refine Entails.trans ?_ (wpPre_fold_none hW h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩

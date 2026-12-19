@@ -146,8 +146,8 @@ theorem wpPre_sep_persistent :
     rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
     exact sep_elim_right
   | none =>
-    have hfork : ∀ efs : List Expr, R ∗ ([∗list] ef ∈ efs, W (NSet.univ, ef, forkPost)) ⊢
-        [∗list] ef ∈ efs, iprop(R ∗ W (NSet.univ, ef, forkPost)) := fun _ =>
+    have hfork : ∀ efs : List Expr, R ∗ ([∗list] ef ∈ efs, W (⊤, ef, forkPost)) ⊢
+        [∗list] ef ∈ efs, iprop(R ∗ W (⊤, ef, forkPost)) := fun _ =>
       (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
         (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
     rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]

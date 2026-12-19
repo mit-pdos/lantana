@@ -10,7 +10,7 @@ The total weakest precondition forbids infinite executions. The argument follows
 induction and no later modality: the total weakest precondition of a thread gives that of its thread
 pool (`twptp`, a least fixed point over thread pools), which makes the pool strongly normalizing
 under a masked update (`twptp_total`). The pure fact is extracted for all the successors of a
-configuration at once (`fupd_pure_forall`). The threads run at the full mask `NSet.univ`, the
+configuration at once (`fupd_pure_forall`). The threads run at the full mask `⊤`, the
 forked ones as the main one. From a premise initial under the bound `β` with every name enabled
 (`Initial`, `Model/Inv/Soundness.lean`), a total weakest precondition under `β` at the full mask
 terminates (`twp_total`). -/
@@ -70,7 +70,7 @@ state of the state interpretation, under a masked update at the full mask, the f
 new thread pool. -/
 def twptpPre (X : List Expr → iProp B GF) (t : List Expr) : iProp B GF :=
   iprop(∀ σ₁ obs t₂ σ₂, ⌜(t, σ₁) -<obs>->ₜₚ (t₂, σ₂)⌝ -∗ stateInterp σ₁ -∗
-    fupd β d NSet.univ NSet.univ iprop(stateInterp σ₂ ∗ X t₂))
+    fupd β d ⊤ ⊤ iprop(stateInterp σ₂ ∗ X t₂))
 
 theorem twptpPre_monotone : Lattice.Monotone (twptpPre (Expr := Expr) β d) := fun _ _ h _ =>
   forall_mono fun _ => forall_mono fun _ => forall_mono fun t₂ => forall_mono fun _ =>
@@ -96,7 +96,7 @@ theorem twptp_ind_strong {X : List Expr → iProp B GF}
 
 theorem twptpPre_intro {P : iProp B GF} {X : List Expr → iProp B GF} {t : List Expr}
     (h : ∀ σ₁ obs t₂ σ₂, (t, σ₁) -<obs>->ₜₚ (t₂, σ₂) →
-      P ∗ stateInterp σ₁ ⊢ fupd β d NSet.univ NSet.univ iprop(stateInterp σ₂ ∗ X t₂)) :
+      P ∗ stateInterp σ₁ ⊢ fupd β d ⊤ ⊤ iprop(stateInterp σ₂ ∗ X t₂)) :
     P ⊢ twptpPre β d X t := by
   unfold twptpPre
   iintro HP %σ₁ %obs %t₂ %σ₂ %hs HSI
@@ -106,7 +106,7 @@ theorem twptpPre_intro {P : iProp B GF} {X : List Expr → iProp B GF} {t : List
 theorem twptpPre_elim {X : List Expr → iProp B GF} {t t₂ : List Expr} {σ₁ σ₂ : State}
     {obs : List Obs} (h : (t, σ₁) -<obs>->ₜₚ (t₂, σ₂)) :
     twptpPre β d X t ∗ stateInterp σ₁ ⊢
-      fupd β d NSet.univ NSet.univ iprop(stateInterp σ₂ ∗ X t₂) := by
+      fupd β d ⊤ ⊤ iprop(stateInterp σ₂ ∗ X t₂) := by
   unfold twptpPre
   iintro ⟨H, HSI⟩
   iapply H $$ %σ₁ %obs %t₂ %σ₂ %h HSI
@@ -177,8 +177,8 @@ theorem twptp_of_bigSepL (t : List Expr) :
     exact (BigSepL.bigSepL_cons (Φ := fun _ e => twptp β d [e])).1.trans
       ((sep_mono_right ih).trans (twptp_app [e] t))
 
-theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d NSet.univ e Φ ⊢ twptp β d [e] := by
-  refine (twp_ind (X := fun a => iprop(⌜a.1 = NSet.univ⌝ -∗ twptp β d [a.2.1])) (fun a => ?_)).trans
+theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d ⊤ e Φ ⊢ twptp β d [e] := by
+  refine (twp_ind (X := fun a => iprop(⌜a.1 = ⊤⌝ -∗ twptp β d [a.2.1])) (fun a => ?_)).trans
     ?_
   · obtain ⟨E, e, Φ⟩ := a
     refine wand_intro ?_
@@ -203,7 +203,7 @@ theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d NSet.univ e Φ
       · iapply H₂ $$ %rfl
       · iapply twptp_of_bigSepL efs
         iapply BigSepL.bigSepL_mono
-          (Φ := fun _ ef => iprop(⌜NSet.univ = NSet.univ⌝ -∗ twptp β d [ef]))
+          (Φ := fun _ ef => iprop(⌜(⊤ : NSet Name) = ⊤⌝ -∗ twptp β d [ef]))
           (fun _ => ?_) $$ Hefs
         iintro H
         iapply H $$ %rfl
@@ -214,9 +214,9 @@ theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d NSet.univ e Φ
 the state interpretation, under a masked update. -/
 theorem twptp_total (t : List Expr) :
     twptp β d t ⊢ ∀ σ, stateInterp σ -∗
-      fupd β d NSet.univ NSet.univ iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝) := by
+      fupd β d ⊤ ⊤ iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝) := by
   refine twptp_ind (X := fun t => iprop(∀ σ, stateInterp σ -∗
-    fupd β d NSet.univ NSet.univ iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝)))
+    fupd β d ⊤ ⊤ iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝)))
     (fun t => ?_) t
   refine forall_intro fun σ => wand_intro ?_
   refine Entails.trans ?_ (fupd_mono (pure_mono
@@ -244,9 +244,9 @@ basic update, from a premise initial under the bound, terminates: every executio
 `σ`, forked threads included, is finite. -/
 theorem twp_total (hP : Initial β P) {e : Expr} {σ : State} {Φ : Val → iProp B GF}
     (h : P ⊢ |==> ∃ d : Label Ordinal.{0} B GF U → iProp B GF,
-      fupd β d NSet.univ NSet.univ iprop(stateInterp σ ∗ twp β d NSet.univ e Φ)) :
+      fupd β d ⊤ ⊤ iprop(stateInterp σ ∗ twp β d ⊤ e Φ)) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) := by
-  refine fupd_soundness_of_holds (E := NSet.univ) hP
+  refine fupd_soundness_of_holds (E := ⊤) hP
     (h.trans (bupd_mono (exists_mono fun _ => fupd_elim ?_)))
   iintro ⟨HSI, Htwp⟩
   ihave Ht := twp_twptp $$ Htwp
