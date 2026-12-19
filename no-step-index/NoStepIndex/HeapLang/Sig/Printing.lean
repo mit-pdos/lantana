@@ -4,56 +4,25 @@ public import NoStepIndex.HeapLang.Sig.Notation
 
 /-! # The printing of a signature
 
-Delaborators that print a goal at a signature in the notation of `HeapLang/Sig/Notation.lean`, as
-it is written, whatever spelling the elaborator, the rules and the tactics leave: the model's and
-the program logic's constants (`fupd`, `gwp`, `pwp`, `twp`, the handle of a code, the
-propositions `IProp`), the level's and the theory's words at the level and the theory of a
-signature (`Level.fupdAt`, `Level.gwpAt`, `Level.twpAt`, `Theory.twp`), and the words of a
-signature (`S.fupdAt`, `S.wp`, `S.inv`, …). They are scoped with the notation
-(`open scoped Sig`).
-
-A form is printed in the notation when its bound and its decoder are those of one signature `S`:
-- the bound is `S.bound` or `Level.bound L`;
-- the decoder is `Level.dec L G` or `dec (Level.interp L G)`;
-where `L` is `S.level` or its unfolding `Sig.levelOf S.ExtRes …`. A word of the level is printed
-at the level `L`, a word of the theory at `S.theory` or its unfolding `Sig.theoryOf S.ExtRes …`.
-The knowledge `G` is what is known when it is `S.known`, or `Theory.known T` at the theory of `S`,
-and is printed otherwise (`@ G ;`, `=>[G]`). A weakest precondition is the signature's when its
-call specification is the calls at its knowledge (`S.callsAt G`, or `callsRelative L ∅ G`): it
-prints in the notation, with no call specification. Against no call and at no hypothesis it is the
-plain weakest precondition, and prints as `WP[plain] e @ G ; E {{ Φ }}`, as the theory's words
-`S.theory.wpAt` and `S.theory.wp` do. Against another call specification it is the level's, and
-prints as the level's word, `S.level.gwpAt G J r g E e Φ`. The hypotheses of
-coinduction are printed when one is not `⊥` (`noHyp`), the mask when it is not the full mask `⊤`;
-the full mask prints `⊤` everywhere under the scope, also where it is unfolded to its definition
-`NSet.univ`. A form whose bound or decoder is not a signature's prints as it does without the
-scope.
+Delaborators that print a goal at a signature `S` in the notation of `HeapLang/Sig/Notation.lean`,
+whatever spelling the rules and the tactics leave: the model's constants, the level's and the
+theory's words at the level and the theory of `S` (or their unfoldings `Sig.levelOf S.ExtRes …`,
+`Sig.theoryOf S.ExtRes …`), and the words of `S`. A form prints so when its bound and decoder are
+those of one signature; the knowledge is printed when it is not what is known, the hypotheses when
+one is not `⊥`, the mask when it is not `⊤`. Scoped with the notation (`open scoped Sig`).
 
 | printed | terms |
 |---|---|
-| `\|={E₁,E₂}=> P`, `\|={E}=> P` | `fupd S.bound (S.level.dec S.known) E₁ E₂ P`, `S.fupd E₁ E₂ P` |
-| `\|={E₁,E₂}=>[G] P` | `fupd S.bound (S.level.dec G) …`, `S.fupdAt G …`, `S.level.fupdAt G …` |
-| `WP e @ E {{ v, Q }}` | `pwp S.bound (S.level.dec S.known) (S.callsAt S.known) ⊥ …`, `S.wp …` |
-| `WP e @ G ; E {{ v, Q }}` | `pwp S.bound (S.level.dec G) (S.callsAt G) ⊥ …`, `S.wpAt G …` |
-| `WP[r, g] e @ … {{ v, Q }}` | `gwp … (S.callsAt G) r g …`, `S.gwpAt G r g …`, `S.level.gwpAt …` |
+| `\|={E₁,E₂}=> P`, `\|={E₁,E₂}=>[G] P` | `fupd S.bound (S.level.dec G) …`, `S.fupdAt G …`, … |
+| `WP e @ G ; E {{ v, Q }}`, `WP[r, g] …` | `gwp`, `pwp` against `S.callsAt G`, `S.gwpAt`, … |
 | `WP[plain] e @ G ; E {{ v, Q }}` | `gwp … ∅ ⊥ ⊥ …`, `pwp … ∅ ⊥ …`, `S.theory.wpAt G …`, … |
 | `S.level.gwpAt G J r g E e Φ` | `gwp S.bound (S.level.dec G) J r g …`, `pwp …`, other `J` |
-| `WP e @ … [{ v, Q }]` | `twp S.bound (S.level.dec G) …`, `S.twpAt G …`, `S.twp …` |
-| | `S.level.twpAt G …`, `S.theory.twp …` |
+| `WP e @ G ; E [{ v, Q }]` | `twp S.bound (S.level.dec G) …`, `S.twpAt G …`, `S.theory.twp …` |
 | `inv N P` (`code(P)` is `p`) | `Code.handle p ↑N`, `S.inv N p`, `Code.inv p ↑N` |
-| `known(c)` | `S.known c`, `Theory.known S.theory c`, `Code.ofClaim c` |
-| `S.known` | `Theory.known S.theory` |
-| `known[G](c)` | `G c`, `G : S.Know` |
-| `{{ p }} e @ E {{ v, q }}` in `known(…)` | the claims `S.tripleClaim E e p q`, … |
-| `WP e @ E {{ v, q }}`, … in `known(…)` | the claims `S.callClaim E e p`, … |
-| `S.iProp` | `IProp Ordinal (Sig.BaseOf S.ExtRes) (Sig.GFOf …)`, `iProp S.Base S.GF` |
-| `S.Code`, `S.Know`, `S.Claim`, `S.bound` | `Code S.level`, `S.level.Know`, `S.level.Claim`, … |
-| `heapSig (ExtRes := R)` | `heapSig R …`, the arguments at their defaults not printed |
-
-## Main statements
-The delaborators `Sig.delabFupd`, `Sig.delabGwp`, `Sig.delabPwp`, `Sig.delabTwp`,
-`Sig.delabLevelGwpAt`, `Sig.delabTheoryWpAt`, `Sig.delabHandle`, `Sig.delabKnown`, `Sig.delabCode`,
-`Sig.delabHeapSig`. -/
+| `known(c)`, `S.known`, `known[G](c)` | `Theory.known S.theory c`, `Code.ofClaim c`, `G c`, … |
+| `{{ p }} e @ E {{ v, q }}`, … in `known(…)` | the claims `S.tripleClaim E e p q`, … |
+| `S.iProp`, `S.Code`, `S.Know`, `S.Claim`, `S.bound` | `iProp S.Base S.GF`, `Code S.level`, … |
+| `heapSig (ExtRes := R)` | `heapSig R …`, the arguments at their defaults not printed | -/
 
 @[expose] public section
 
@@ -179,8 +148,8 @@ def mkFupd (G? : Option Term) (sameMask : Bool) (E₁ E₂ P : Term) : DelabM Te
   | some G, true => `(iprop(|={$E₁}=>[$G] $P))
   | some G, false => `(iprop(|={$E₁,$E₂}=>[$G] $P))
 
-/-- The weakest precondition from its parts: the knowledge when it is not what is known, the
-hypotheses when one is not `⊥`, the mask when it is not `⊤` or the knowledge is printed. -/
+/-- The weakest precondition from its parts, the mask printed when it is not `⊤` or the knowledge
+is printed. -/
 def mkWp (total : Bool) (G? : Option Term) (rg? : Option (Term × Term)) (full : Bool)
     (E e Φ : Term) : DelabM Term := do
   let inner ← postInner Φ
@@ -204,9 +173,7 @@ def mkLevelGwpAt (S G J r g E e Φ : Term) : DelabM Term := do
     | _ => `(($S).level.gwpAt)
   return Syntax.mkApp w #[G, J, r, g, E, e, Φ]
 
-/-- The plain weakest precondition from its parts, against no call and at no hypothesis: the
-knowledge when it is not what is known, the mask when it is not `⊤` or the knowledge is
-printed. -/
+/-- The plain weakest precondition from its parts, the mask printed as by `mkWp`. -/
 def mkPlainWp (G? : Option Term) (full : Bool) (E e Φ : Term) : DelabM Term := do
   let inner ← postInner Φ
   let x ← match G? with
@@ -277,10 +244,8 @@ def delabWandFupdAt : Delab := whenPPOption getPPNotation do
 
 /-! ## Weakest preconditions -/
 
-/-- A weakest precondition of the model at a signature, its bound at the argument `i`: `gwp` with
-hypotheses `r g` at `i + 3`, `i + 4` (`rg`), `pwp` with `g` at `i + 3`, `twp` with none. Against
-the calls at its knowledge, the signature's notation; against another call specification, the
-level's word. -/
+/-- `gwp`, `pwp` or `twp` (with `hyps` hypotheses) at a signature: the notation against the calls
+at its knowledge, the plain one against no call at no hypothesis, else the level's word. -/
 def delabModelWp (total : Bool) (hyps : Nat) : Delab := do
   let e ← getExpr
   let i := 12
@@ -448,8 +413,7 @@ def delabUniv : Delab := whenPPOption getPPNotation do
 
 /-! ## Invariants -/
 
-/-- The argument of the invariant, a code `p` printed as `P` with `code(P)` the code
-(`Code.unpackCode`): `inv N P` reads its argument as a code. -/
+/-- The argument of the invariant, a code `p`, printed as `P` with `code(P)` the code. -/
 def delabInvArg : Delab := do
   Code.unpackCode (← delab)
 
@@ -490,7 +454,7 @@ def delabSigInv : Delab := whenPPOption getPPNotation do
 /-! ## Claims -/
 
 /-- The postcondition of a claim, a family of codes `fun v => q`: `v, q`, with `q` printed in the
-form of `code(…)` (`Code.unpackCode`). -/
+form of `code(…)`. -/
 def delabClaimPost (total : Bool) : DelabM (TSyntax `wpPostcond) := do
   let p ← getExpr
   let inner ← if p.isLambda then
@@ -506,11 +470,8 @@ def isTruePre (p : Expr) : Bool :=
   p.isAppOf ``Code.native && p.getAppNumArgs ≥ 1 &&
     (p.getArg! (p.getAppNumArgs - 1)).isAppOf ``fits_true
 
-/-- The claim of a code: a triple claim as `{{ p }} e @ E {{ v, q }}`, a total triple claim as
-`[{ p }] e @ E [{ v, q }] at n`, the ones with no precondition as `WP e @ E {{ v, q }}` and
-`WP e @ E [{ v, q }] at n`, a stored update as `|={E₁,E₂}=> p`; any other claim as itself. The
-claim is `Claim.inject a` with `a` a claim of the formula tier, or a word of the signature. The
-codes are printed in the form of `code(…)` (`Code.unpackCode`). -/
+/-- A claim, a word of the signature or `Claim.inject a`, in the notation of `known(…)`; any other
+claim as itself. -/
 def delabClaim : Delab := do
   let c ← getExpr
   let wpx (E : Expr) (Ei : Nat) (ei : Nat) : DelabM (TSyntax ``Iris.wpExpr) := do
@@ -632,8 +593,8 @@ def delabLevelClaim : Delab := whenPPOption getPPNotation (delabLevelWord `Claim
 @[scoped delab app.NoStepIndex.Formula.Level.bound]
 def delabLevelBound : Delab := whenPPOption getPPNotation (delabLevelWord `bound)
 
-/-- The standard signature, `heapSig R F N A r` with its instances: `heapSig (ExtRes := R) …`, as it
-is written, the explicit arguments at their defaults not printed. -/
+/-- The standard signature, `heapSig R F N A r`: `heapSig (ExtRes := R) …`, the explicit arguments
+at their defaults not printed. -/
 @[scoped delab app.NoStepIndex.heapSig]
 def delabHeapSig : Delab := whenPPOption getPPNotation do
   let e ← getExpr

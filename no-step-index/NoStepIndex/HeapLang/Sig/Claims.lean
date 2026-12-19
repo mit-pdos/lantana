@@ -5,64 +5,20 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # The standard claims of a signature
 
-The asks of a signature hold three kinds of claims, which a user stores in a code and finds known:
-- a triple claim, `S.tripleClaim E e p q`: from the precondition `p`, a code, the program `e`
-  runs from the mask `E`, and the value `v` it returns satisfies the code `q v` (a stored
-  program); the call claim `S.callClaim E e p` is the triple claim with no precondition (`p` is
-  `True`);
-- a total triple claim, `S.totalTripleClaim E e n p q`: the same, terminating, of the measure
-  `n`, which runs the total triple claims of smaller measures; the total call claim
-  `S.totalCallClaim E e n p` is the one with no precondition;
-- a stored update, `S.storedUpdateClaim E₁ E₂ p`: the masked update from `E₁` to `E₂` of the
-  code `p`.
-
-Each is the injection of a claim of the formula tier (`Code.tripleClaim`, `Code.callClaim`,
-`Code.totalTripleClaim`, `Code.totalCallClaim`, `Code.storedUpdateClaim`) into the asks of the
-signature. A claim is a datum, not a proposition: it holds at a knowledge `G` as `G c`, written
-`known[G](c)`, and at what is known as `S.known c`, written `known(c)`.
-
-The rules a user applies to them are stated with what the codes mean as the user wrote them
-(`[p.Means P]`, `Model/Formula/Meaning.lean`), each for the triple claims (`_triple`) and for their
-case with no precondition, whose statement has no precondition:
-- what is known is in every generated knowledge (`Sig.known_le`, under `[S.Generated G]`);
-- a triple claim that the knowledge `G` holds runs at `G` from what its precondition means at `G`,
-  at every `G`, what is known included (`Sig.known_wp_triple`, `Sig.known_wp`): the weakest
-  precondition at `G` is against the calls at `G`;
-- a triple claim is known if its program takes a pure step to a program whose triple holds at
-  every generated knowledge `G`, from what its precondition means at `G`
-  (`Sig.known_intro_pure_step_triple`), and a call claim if its program takes a pure step into a
-  weakest precondition at every `G` (`Sig.known_intro_pure_step`), where the claims of `G` run,
-  the claim itself among them for a program that stores itself
-  (`Sig.known_cofix_pure_step_triple`, `Sig.known_cofix_pure_step`), and the claims of a family
-  together, for programs whose proofs need each other (`Sig.known_cofix_map_pure_step_triple`,
-  `Sig.known_cofix_map_pure_step`, of which the rules of one claim are the case); the step is
-  found by the tactic `pure_step` (`HeapLang/Tactics.lean`). The premise of a rule of a triple
-  claim is the triple of the program after the step, which `wp_start` opens as a specification
-  is proved; the forms `_wand` take the weakest precondition under a wand from the precondition;
-- a known triple claim gives a known one with a stronger precondition and a weaker postcondition
-  (`Sig.known_consequence_triple`; a call claim is the case `p := True`);
-- a known total triple claim runs at what is known (`Sig.known_twp_triple`, `Sig.known_twp`), and
-  is known from its total triple, or its total weakest precondition, at every generated knowledge
-  at which the total triple claims of smaller measures run (`Sig.known_of_twp_triple`,
-  `Sig.known_of_twp_triple_wand`, `Sig.known_of_twp`); in each,
-  a claim runs as a wand from the claim, what its precondition means and the continuation, as in
-  `Sig.known_wp_triple`.
-The step is the guard of the validity of a claim: before it, the claims of `G` do not run, so a
-claim is not known from its weakest precondition at `G` alone. The stored updates are
-`Sig.storedUpdate_intro` and `Sig.storedUpdate_elim` (`HeapLang/Sig/Invariants.lean`). The
-programs that store functions and call themselves through a cell use them: Landin's knot in
-`HeapLang/Lib/LandinsKnot.lean`, the callback that stores itself in `Examples/Callback.lean`, the
-stored function whose precondition holds claims, and the consequence, in `Examples/Twice.lean`.
+A claim is a datum, not a proposition, which a user stores in a code: it holds at a knowledge `G`
+as `G c`, written `known[G](c)`, and at what is known as `S.known c`, written `known(c)`. The asks
+hold the triple claims (`S.tripleClaim`), the call claims with no precondition (`S.callClaim`),
+their total forms with a measure, and the stored updates. A claim is known from a pure step of its
+program (`pure_step`) and the weakest precondition of the reduct at every generated knowledge `G`,
+where the claims of `G` run: the claim itself among them (`Sig.known_cofix_pure_step`), or a
+family together (`Sig.known_cofix_map_pure_step`). The step replaces Iris's later: before it the
+claims of `G` do not run. A claim that `G` holds runs at `G` (`Sig.known_wp`). The rules take the
+codes by what they mean (`[p.Means P]`). See `docs/no-step-index-usage.md` §7.
 
 ## Main statements
-`Sig.tripleClaim`, `Sig.callClaim`, `Sig.totalTripleClaim`, `Sig.totalCallClaim`,
-`Sig.storedUpdateClaim`, `Sig.known_le`, `Sig.known_wp_triple`, `Sig.known_wp`,
-`Sig.known_intro_pure_step_triple`, `Sig.known_intro_pure_step_triple_wand`,
-`Sig.known_intro_pure_step`, `Sig.known_cofix_pure_step_triple`,
-`Sig.known_cofix_pure_step_triple_wand`, `Sig.known_cofix_pure_step`,
-`Sig.known_cofix_map_pure_step_triple`, `Sig.known_cofix_map_pure_step_triple_wand`,
-`Sig.known_cofix_map_pure_step`, `Sig.known_consequence_triple`, `Sig.known_twp_triple`,
-`Sig.known_twp`, `Sig.known_of_twp_triple`, `Sig.known_of_twp_triple_wand`, `Sig.known_of_twp` -/
+`Sig.tripleClaim`, `Sig.callClaim`, `Sig.known_le`, `Sig.known_wp`, `Sig.known_intro_pure_step`,
+`Sig.known_cofix_pure_step`, `Sig.known_cofix_map_pure_step`, `Sig.known_consequence_triple`,
+`Sig.known_twp`, `Sig.known_of_twp` -/
 
 @[expose] public noncomputable section
 
@@ -79,30 +35,27 @@ namespace Sig
 section Words
 variable (S : Sig)
 
-/-- The triple claim of the signature `S`: from the precondition `p`, the program `e` runs from the
-mask `E`, and a value `v` it returns satisfies the code `q v`. -/
+/-- The triple claim: from the precondition `p`, the program `e` runs from the mask `E`, and a value
+`v` it returns satisfies the code `q v`. -/
 abbrev tripleClaim (E : NSet Name) (e : Exp) (p : S.Code) (q : Val → S.Code) : S.Claim :=
   Claim.inject (Code.tripleClaim E e p q)
 
-/-- The call claim of the signature `S`, the triple claim with no precondition: the program `e`
-runs from the mask `E`, and a value `v` it returns satisfies the code `p v`. -/
+/-- The call claim, the triple claim with no precondition: the program `e` runs from the mask `E`,
+and a value `v` it returns satisfies the code `p v`. -/
 abbrev callClaim (E : NSet Name) (e : Exp) (p : Val → S.Code) : S.Claim :=
   Claim.inject (Code.callClaim E e p)
 
-/-- The total triple claim of the signature `S` of the measure `n`: from the precondition `p`, the
-program `e` terminates from the mask `E`, and a value `v` it returns satisfies the code `q v`. -/
+/-- The total triple claim of the measure `n`: from the precondition `p`, the program `e`
+terminates from the mask `E`, and a value `v` it returns satisfies the code `q v`. -/
 abbrev totalTripleClaim (E : NSet Name) (e : Exp) (n : Nat) (p : S.Code) (q : Val → S.Code) :
     S.Claim :=
   Claim.inject (Code.totalTripleClaim E e n p q)
 
-/-- The total call claim of the signature `S` of the measure `n`, the total triple claim with no
-precondition: the program `e` terminates from the mask `E`, and a value `v` it returns satisfies
-the code `p v`. -/
+/-- The total call claim of the measure `n`, the total triple claim with no precondition. -/
 abbrev totalCallClaim (E : NSet Name) (e : Exp) (n : Nat) (p : Val → S.Code) : S.Claim :=
   Claim.inject (Code.totalCallClaim E e n p)
 
-/-- The stored update of the signature `S`: the masked update from `E₁` to `E₂` of the code
-`p`. -/
+/-- The stored update: the masked update from `E₁` to `E₂` of the code `p`. -/
 abbrev storedUpdateClaim (E₁ E₂ : NSet Name) (p : S.Code) : S.Claim :=
   Claim.inject (Code.storedUpdateClaim E₁ E₂ p)
 
@@ -112,20 +65,16 @@ end Words
 
 variable {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp}
 
-/-- What is known is in every generated knowledge `G`: `known(c) ⊢ known[G](c)`. -/
 theorem known_le [h : S.Generated G] (c : S.Claim) : S.known c ⊢ G c :=
   h.generated.known_le c
 
-/-- A hypothesis `known(c)` proves `known[G](c)` at every generated knowledge `G` (`Sig.known_le`):
-`iexact`, `iapply` and a hypothesis given with `$$` take a known claim where a claim of `G` is
-expected, `G` found from the goal. -/
+/-- `iexact`, `iapply` and `$$` take a known claim where a claim of a generated `G` is expected. -/
 instance fromAssumption_known [S.Generated G] (p : Bool) (c : S.Claim) :
     Iris.ProofMode.FromAssumption p .in (S.known c) (G c) where
   from_assumption := intuitionisticallyIf_elim.trans (known_le c)
 
-/-- A Lean hypothesis `emp ⊢ P` is asserted as `P`, as `⊢ P` is: `ihave H := h` at the claims of
-a family held at the empty resource (`Sig.known_cofix_map_pure_step` at `R j := emp`), as Iris's
-`emp ⊢ P`, which is `⊢ P`. A goal `emp ⊢ P` is read as before, with the premise `emp`. -/
+/-- A Lean hypothesis `emp ⊢ P` is asserted as `P`, as `⊢ P` is: `ihave H := h` at the claims of a
+family held at `emp` (`Sig.known_cofix_map_pure_step` at `R j := emp`). -/
 instance (priority := default + 5) asEmpValid_emp_entails (io ioP : Iris.ProofMode.InOut)
     (P : S.iProp) : Iris.ProofMode.AsEmpValid0 .into (emp ⊢ P) io S.iProp inferInstance ioP P where
   as_emp_valid_0 := ⟨⟨fun _ h => h, fun h => nomatch h⟩⟩
@@ -135,12 +84,8 @@ instance (priority := default + 5) asEmpValid_emp_entails (io ioP : Iris.ProofMo
 section Triple
 variable {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp}
 
-/-- A triple claim that the knowledge `G` holds runs at `G`, from what its precondition means at
-`G`, from the mask of the claim or a larger one, at a program that is not a value, with what its
-postcondition means at `G`; at every `G`, what is known included, and at all hypotheses of
-coinduction. A wand, which `wp_apply` takes with the claim and the precondition,
-`wp_apply Sig.known_wp_triple $$ Hc HP`, and whose side conditions it closes once the rule is
-applied: the masks by `solve_ndisj`, the program by `rfl`. -/
+/-- A triple claim that `G` holds runs at `G`, at every `G`, what is known included:
+`wp_apply Sig.known_wp_triple $$ Hc HP`. -/
 theorem known_wp_triple [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)] {E' : NSet Name}
     {r g : Conf S.Base S.GF Exp Val → S.iProp} {Φ : Val → S.iProp}
     (hE : E ⊆ E' := by solve_ndisj) (hv : ToVal.toVal e = none := by rfl) :
@@ -152,8 +97,6 @@ theorem known_wp_triple [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)] {E' : N
   iapply this
   iframe
 
-/-- A triple at `G` from `R` and what `P` means gives the weakest precondition of its program at
-`G`, with what its postcondition means, as a wand from `P`. -/
 private theorem wand_of_triple {G : S.Know} {E : NSet Name} {e : Exp} {R A : S.iProp}
     {B : Val → S.iProp}
     (h : ∀ {r g : Conf S.Base S.GF Exp Val → S.iProp},
@@ -164,10 +107,7 @@ private theorem wand_of_triple {G : S.Know} {E : NSet Name} {e : Exp} {R A : S.i
   iintro %v HB
   iexact HB
 
-/-- A triple claim is known if its program `e` takes a pure step to `e'` (found by `pure_step`),
-and at every generated knowledge `G`, from what the precondition means at `G`, the weakest
-precondition of `e'` at `G`, with what the postcondition means, holds: the form of
-`Sig.known_intro_pure_step_triple` with a wand as premise. -/
+/-- `Sig.known_intro_pure_step_triple` with a wand from the precondition as premise. -/
 theorem known_intro_pure_step_triple_wand [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)]
     {R : S.iProp} {e' : Exp}
     (hR : ∀ G [S.Generated G], R ⊢ P G -∗ S.wpAt G E e' fun v => Q v G)
@@ -177,11 +117,8 @@ theorem known_intro_pure_step_triple_wand [hp : p.Means P] [hq : ∀ v, (q v).Me
     simp only [congrFun hp.pred_eq G, fun v => congrFun (hq v).pred_eq G]
     exact @hR G ⟨hG⟩
 
-/-- A triple claim is known if its program `e` takes a pure step to `e'` (found by `pure_step`),
-and at every generated knowledge `G` the triple of `e'` holds, from `R` and what the
-precondition means at `G`, with what the postcondition means: `{{ R ∗ P G }} e' @ G ; E
-{{ v, RET v; Q v G }}`. In tactic mode: `refine Sig.known_intro_pure_step_triple fun G _ => ?_`,
-then `wp_start` and `iintro %Φ ⟨HR, HP⟩ HΦ`, as a specification is proved. -/
+/-- A triple claim is known from a pure step of its program to `e'`, found by `pure_step`, and the
+triple of `e'` at every generated knowledge `G`. -/
 theorem known_intro_pure_step_triple [p.Means P] [∀ v, (q v).Means (Q v)] {R : S.iProp}
     {e' : Exp}
     (hR : ∀ G [S.Generated G] {r g : Conf S.Base S.GF Exp Val → S.iProp},
@@ -190,11 +127,7 @@ theorem known_intro_pure_step_triple [p.Means P] [∀ v, (q v).Means (Q v)] {R :
     R ⊢ S.known (S.tripleClaim E e p q) :=
   known_intro_pure_step_triple_wand (fun G _ => wand_of_triple (hR G)) hstep
 
-/-- A family of triple claims is known by coinduction: if the program `e i` of every index `i`
-takes a pure step to `e' i`, and at every generated knowledge `G` at which every `R j` gives the
-claim of `j`, from what the precondition of `i` means at `G`, the weakest precondition of `e' i`
-at `G` holds, with what the postcondition of `i` means: the form of
-`Sig.known_cofix_map_pure_step_triple` with a wand as premise. -/
+/-- `Sig.known_cofix_map_pure_step_triple` with a wand from the precondition as premise. -/
 theorem known_cofix_map_pure_step_triple_wand {α : Type _} {E : α → NSet Name} {e e' : α → Exp}
     {p : α → S.Code} {q : α → Val → S.Code} {P : α → S.Know → S.iProp}
     {Q : α → Val → S.Know → S.iProp} [hp : ∀ i, (p i).Means (P i)]
@@ -209,11 +142,8 @@ theorem known_cofix_map_pure_step_triple_wand {α : Type _} {E : α → NSet Nam
       simp only [← congrFun (hp i).pred_eq G, ← fun v => congrFun (hq i v).pred_eq G] at this
       exact this.trans (S.theory.valid_of_pure_step_triple (hstep i))) i
 
-/-- A family of triple claims is known by coinduction: if the program `e i` of every index `i`
-takes a pure step to `e' i`, and at every generated knowledge `G` at which every `R j` gives the
-claim of `j`, the triple of `e' i` holds, from `R i` and what the precondition of `i` means at `G`,
-with what the postcondition of `i` means. The claims of programs whose proofs need each other,
-such as two programs that each store the other, are known together. -/
+/-- A family of triple claims is known together, by coinduction: each premise is at a `G` at which
+every `R j` gives the claim of `j`. For programs whose proofs need each other. -/
 theorem known_cofix_map_pure_step_triple {α : Type _} {E : α → NSet Name} {e e' : α → Exp}
     {p : α → S.Code} {q : α → Val → S.Code} {P : α → S.Know → S.iProp}
     {Q : α → Val → S.Know → S.iProp} [∀ i, (p i).Means (P i)] [∀ i v, (q i v).Means (Q i v)]
@@ -225,10 +155,7 @@ theorem known_cofix_map_pure_step_triple {α : Type _} {E : α → NSet Name} {e
     R i ⊢ S.known (S.tripleClaim (E i) (e i) (p i) (q i)) :=
   known_cofix_map_pure_step_triple_wand (fun G _ hself i => wand_of_triple (hR G hself i)) hstep i
 
-/-- A triple claim is known by coinduction: if its program `e` takes a pure step to `e'` (found
-by `pure_step`), and at every generated knowledge `G` at which `R` gives the claim itself, from
-what the precondition means at `G`, the weakest precondition of `e'` at `G` holds: the form of
-`Sig.known_cofix_pure_step_triple` with a wand as premise. -/
+/-- `Sig.known_cofix_pure_step_triple` with a wand from the precondition as premise. -/
 theorem known_cofix_pure_step_triple_wand [p.Means P] [∀ v, (q v).Means (Q v)] {R : S.iProp}
     {e' : Exp}
     (hR : ∀ G [S.Generated G], (R ⊢ G (S.tripleClaim E e p q)) →
@@ -238,10 +165,8 @@ theorem known_cofix_pure_step_triple_wand [p.Means P] [∀ v, (q v).Means (Q v)]
   known_cofix_map_pure_step_triple_wand (p := fun _ => p) (q := fun _ => q)
     (fun G _ hself _ => hR G (hself ())) (fun _ => hstep) ()
 
-/-- A triple claim is known by coinduction: if its program `e` takes a pure step to `e'` (found
-by `pure_step`), and at every generated knowledge `G` at which `R` gives the claim itself, the
-triple of `e'` holds, from `R` and what the precondition means at `G`, with what the postcondition
-means. The case of one claim of `Sig.known_cofix_map_pure_step_triple`. -/
+/-- A triple claim is known by coinduction: the premise is at a `G` at which `R` gives the claim
+itself. -/
 theorem known_cofix_pure_step_triple [p.Means P] [∀ v, (q v).Means (Q v)] {R : S.iProp}
     {e' : Exp}
     (hR : ∀ G [S.Generated G], (R ⊢ G (S.tripleClaim E e p q)) →
@@ -251,12 +176,8 @@ theorem known_cofix_pure_step_triple [p.Means P] [∀ v, (q v).Means (Q v)] {R :
     R ⊢ S.known (S.tripleClaim E e p q) :=
   known_cofix_pure_step_triple_wand (fun G _ hself => wand_of_triple (hR G hself)) hstep
 
-/-- The consequence: with the resource `R`, a known triple claim of `p` and `q` gives the known
-triple claim of `p'` and `q'` about the same program at a larger mask, if at every generated
-knowledge `G` the resource and what `p'` means give, after a masked update at the larger mask,
-what `p` means and a wand from what `q` means to what `q'` means after a masked update at the mask
-of the claim of `p`: the precondition is strengthened and the postcondition weakened. With no
-precondition, `p` and `p'` are `True` (`S.callClaim`). -/
+/-- The consequence: a known triple claim gives one of the same program at a larger mask, with a
+stronger precondition and a weaker postcondition; for call claims, `p` and `p'` are `True`. -/
 theorem known_consequence_triple {E' : NSet Name} {p' : S.Code} {q' : Val → S.Code}
     {P' : S.Know → S.iProp} {Q' : Val → S.Know → S.iProp} [hp : p.Means P]
     [hq : ∀ v, (q v).Means (Q v)] [hp' : p'.Means P'] [hq' : ∀ v, (q' v).Means (Q' v)]
@@ -277,11 +198,8 @@ end Triple
 section Call
 variable {p : Val → S.Code} {P : Val → S.Know → S.iProp}
 
-/-- A call claim that the knowledge `G` holds runs at `G`, from the mask of the claim or a larger
-one, at a program that is not a value, with what its postcondition means at `G`; at every `G`,
-what is known included, and at all hypotheses of coinduction. A wand, which `wp_apply` takes with
-the claim, `wp_apply Sig.known_wp $$ Hc`, and whose side conditions it closes once the rule is
-applied: the masks by `solve_ndisj`, the program by `rfl`. -/
+/-- A call claim that `G` holds runs at `G`, at every `G`, what is known included:
+`wp_apply Sig.known_wp $$ Hc`. -/
 theorem known_wp [h : ∀ v, (p v).Means (P v)] {E' : NSet Name}
     {r g : Conf S.Base S.GF Exp Val → S.iProp} {Φ : Val → S.iProp}
     (hE : E ⊆ E' := by solve_ndisj) (hv : ToVal.toVal e = none := by rfl) :
@@ -292,9 +210,8 @@ theorem known_wp [h : ∀ v, (p v).Means (P v)] {E' : NSet Name}
   simp only [hP] at this
   exact wand_intro (wand_intro (sep_assoc.1.trans (emp_sep.1.trans this)))
 
-/-- A call claim is known if its program `e` takes a pure step to `e'` (found by `pure_step`), and
-at every generated knowledge `G` the weakest precondition of `e'` at `G`, with what its
-postcondition means, holds. In tactic mode: `refine Sig.known_intro_pure_step fun G _ => ?_`. -/
+/-- A call claim is known from a pure step of its program to `e'`, found by `pure_step`, and the
+weakest precondition of `e'` at every generated knowledge `G`. -/
 theorem known_intro_pure_step [h : ∀ v, (p v).Means (P v)] {R : S.iProp} {e' : Exp}
     (hR : ∀ G [S.Generated G], R ⊢ S.wpAt G E e' fun v => P v G)
     (hstep : e -ᵖ-> e' := by pure_step) :
@@ -304,10 +221,8 @@ theorem known_intro_pure_step [h : ∀ v, (p v).Means (P v)] {R : S.iProp} {e' :
       funext fun v => congrFun (h v).pred_eq G
     exact hP ▸ @hR G ⟨hG⟩
 
-/-- A family of call claims is known by coinduction: if the program `e i` of every index `i` takes
-a pure step to `e' i`, and at every generated knowledge `G` at which every `R j` gives the claim
-of `j`, the weakest precondition of `e' i` at `G` holds, with what the postcondition of `i`
-means. -/
+/-- A family of call claims is known together, by coinduction: each premise is at a `G` at which
+every `R j` gives the claim of `j`. -/
 theorem known_cofix_map_pure_step {α : Type _} {E : α → NSet Name} {e e' : α → Exp}
     {p : α → Val → S.Code} {P : α → Val → S.Know → S.iProp} [h : ∀ i v, (p i v).Means (P i v)]
     {R : α → S.iProp}
@@ -321,10 +236,8 @@ theorem known_cofix_map_pure_step {α : Type _} {E : α → NSet Name} {e e' : �
         funext fun v => congrFun (h i v).pred_eq G
       exact (hP ▸ @hR G ⟨hG⟩ hself i).trans (S.theory.valid_of_pure_step (hstep i))) i
 
-/-- A call claim is known by coinduction: if its program `e` takes a pure step to `e'` (found by
-`pure_step`), and at every generated knowledge `G` at which `R` gives the claim itself, the
-weakest precondition of `e'` at `G` holds. The case of one claim of
-`Sig.known_cofix_map_pure_step`. -/
+/-- A call claim is known by coinduction: the premise is at a `G` at which `R` gives the claim
+itself. -/
 theorem known_cofix_pure_step [∀ v, (p v).Means (P v)] {R : S.iProp} {e' : Exp}
     (hR : ∀ G [S.Generated G], (R ⊢ G (S.callClaim E e p)) →
       R ⊢ S.wpAt G E e' fun v => P v G)
@@ -340,9 +253,7 @@ end Call
 section Total
 variable {n : Nat}
 
-/-- A known total triple claim runs at what is known, from what its precondition means there,
-with what its postcondition means there. A wand, which `wp_apply` takes with the claim and the
-precondition, `wp_apply Sig.known_twp_triple $$ Hc HP`. -/
+/-- A known total triple claim runs at what is known: `wp_apply Sig.known_twp_triple $$ Hc HP`. -/
 theorem known_twp_triple {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iProp}
     {Q : Val → S.Know → S.iProp} [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)]
     {Φ : Val → S.iProp} :
@@ -356,10 +267,7 @@ theorem known_twp_triple {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iPr
   · iapply this $$ Hc HP
   · iexact HΦ
 
-/-- A total triple claim of the measure `n` is known if, at every generated knowledge `G` at which
-the total triple claims of `G` of smaller measures run, from what the precondition means at `G`,
-its total weakest precondition at `G` holds, with what the postcondition means: the form of
-`Sig.known_of_twp_triple` with a wand as premise. -/
+/-- `Sig.known_of_twp_triple` with a wand from the precondition as premise. -/
 theorem known_of_twp_triple_wand {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iProp}
     {Q : Val → S.Know → S.iProp} [hp : p.Means P] [hq : ∀ v, (q v).Means (Q v)] {R : S.iProp}
     (hR : ∀ G [S.Generated G],
@@ -381,12 +289,8 @@ theorem known_of_twp_triple_wand {p : S.Code} {q : Val → S.Code} {P : S.Know �
     · iapply this $$ Hc HP
     · iexact HΦ
 
-/-- A total triple claim of the measure `n` is known if, at every generated knowledge `G` at which
-the total triple claims of `G` of smaller measures run, the total triple of its program holds,
-from `R` and what the precondition means at `G`, with what the postcondition means:
-`[{ R ∗ P G }] e @ G ; E [{ v, RET v; Q v G }]`. A claim of a smaller measure runs as
-`Sig.known_twp_triple` runs one, with the claim and the precondition, `iapply hrun hm $$ Hc HP HΦ`.
--/
+/-- A total triple claim of the measure `n` is known from its total triple at every generated `G`
+at which the total triple claims of smaller measures run: `iapply hrun hm $$ Hc HP HΦ`. -/
 theorem known_of_twp_triple {p : S.Code} {q : Val → S.Code} {P : S.Know → S.iProp}
     {Q : Val → S.Know → S.iProp} [p.Means P] [∀ v, (q v).Means (Q v)] {R : S.iProp}
     (hR : ∀ G [S.Generated G],
@@ -405,8 +309,7 @@ theorem known_of_twp_triple {p : S.Code} {q : Val → S.Code} {P : S.Know → S.
 
 variable {p : Val → S.Code} {P : Val → S.Know → S.iProp}
 
-/-- A known total call claim runs at what is known, with what its postcondition means there. A
-wand, which `wp_apply` takes with the claim, `wp_apply Sig.known_twp $$ Hc`. -/
+/-- A known total call claim runs at what is known: `wp_apply Sig.known_twp $$ Hc`. -/
 theorem known_twp [h : ∀ v, (p v).Means (P v)] {Φ : Val → S.iProp} :
     ⊢ S.known (S.totalCallClaim E e n p) -∗ (∀ v, P v S.known -∗ Φ v) -∗ S.twp E e Φ := by
   have hP : (fun v => (p v).pred S.known) = fun v => P v S.known :=
@@ -418,9 +321,8 @@ theorem known_twp [h : ∀ v, (p v).Means (P v)] {Φ : Val → S.iProp} :
   · iapply this $$ Hc
   · iexact HΦ
 
-/-- A total call claim of the measure `n` is known if its total weakest precondition, with what its
-postcondition means, holds at every generated knowledge `G` at which the total call claims of `G`
-of smaller measures run, as `Sig.known_twp` runs one. -/
+/-- A total call claim of the measure `n` is known from its total weakest precondition at every
+generated `G` at which the total call claims of smaller measures run. -/
 theorem known_of_twp [h : ∀ v, (p v).Means (P v)] {R : S.iProp}
     (hR : ∀ G [S.Generated G],
       (∀ {E' : NSet Name} {e' : Exp} {m : Nat} {q : Val → S.Code} {Q : Val → S.Know → S.iProp}

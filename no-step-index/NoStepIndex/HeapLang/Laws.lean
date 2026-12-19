@@ -5,20 +5,11 @@ public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # HeapLang: the primitive laws
 
-The laws of the heap and of fork, at `iProp B GF` over a base that has HeapLang's heap
-(`HeapLangIn B`), proved once for any pre-fixed point of the step functional
-(`wpPre_fold_*`) and stated for `gwp` under every bound `β` at every decoder `d`, at any call
-specification and at all hypotheses, which they keep, in the form
-`⊢ P -∗ (Q -∗ Φ v) -∗ gwp β d J r g E e Φ`. No law has a later. The laws that only read the
-location take any fraction `dq` of it, the discarded one `l ↦□ v` included; the others take the
-whole points-to assertion `l ↦ v`. A forked thread
-runs at the full mask `⊤`. The same laws for `twp` are in `HeapLang/Total.lean`.
-
-The laws at an array (`HeapLang/Array.lean`), Iris-Lean's (`Iris/HeapLang/DerivedLaws.lean`), are
-in a section of their own: the allocation of `n` locations, which gives the array of `n` copies of
-the value (`gwp_allocN`), and the loads and stores at an offset of an array (`gwp_load_offset`,
-`gwp_store_offset`, …), each the law of the location of its element; a law at a `Vector`
-(`…_vec`) is the law at its list. -/
+Iris-Lean's laws of the heap and of fork, `wp_*` as `gwp_*`, with no later, over a base that has
+HeapLang's heap: each is proved once for any pre-fixed point of the step functional
+(`wpPre_fold_*`) and stated for `gwp` at every bound, decoder, call specification and hypotheses.
+A law that only reads its location takes any fraction of it, `l ↦□ v` included. The laws at an
+array (`HeapLang/Array.lean`) are those of `Iris/HeapLang/DerivedLaws.lean`. -/
 
 @[expose] public section
 
@@ -38,7 +29,6 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-! ## Primitive laws for any pre-fixed point of the step functional -/
 
-/-- The postcondition of an atomic step to a value that forks no thread. -/
 private theorem post_value {W : Conf B GF Exp Val → iProp B GF} {e : Exp} {v : Val}
     (h : toVal e = some v) :
     Φ v ⊢ (∃ v', ⌜toVal e = some v'⌝ ∗ Φ v') ∗
@@ -269,8 +259,7 @@ end preFixedPoint
 
 /-! ## Primitive laws for `gwp`, at all hypotheses
 
-Each law is the law of a pre-fixed point at `gwp β d J r g` (`wpPre_gwp_fold`); a `pwp` goal
-(`r = ⊥`) unifies with it. -/
+A `pwp` goal (`r = ⊥`) unifies with each. -/
 
 section gwpLaws
 
@@ -321,9 +310,8 @@ theorem gwp_fork :
       gwp β d J r g E hl(fork(&e)) Φ :=
   wpPre_fold_fork (W := gwpConf β d J r g) wpPre_gwp_fold
 
-/-- Fork in an evaluation context, after which the guarded hypothesis is usable at once, in the
-forked thread, at the full mask, and in the context: with `gwp_fork` the thread is at the
-hypotheses of the forking thread, where the guarded hypothesis is not usable yet. -/
+/-- Fork in an evaluation context, after which the guarded hypothesis is usable in the thread and
+in the context, where `gwp_fork` leaves the thread at the hypotheses of the forking thread. -/
 theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
     ⊢ gwp β d J g g ⊤ e (fun _ => iprop(True)) -∗ gwp β d J g g E (ctx hl_val(#())) Φ -∗
       gwp β d J r g E (ctx hl(fork(&e))) Φ := by
@@ -351,14 +339,7 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
 
 end gwpLaws
 
-/-! ## Arrays: the allocation of `n` locations, the loads and stores at an offset
-
-The allocation of `n` locations adds `n` consecutive fresh cells to the heap (`heap_alloc_big`),
-whose points-to assertions are the array of `n` copies of the value (Iris-Lean's `wp_allocN`). A
-load or store at the offset `off` of an array `vs` takes the element `off` out of it
-(`update_array_read`, `update_array`), applies the law of its location, and gives the array back,
-with the element written by a store (Iris-Lean's `wp_load_offset`, …). Each law is proved once for
-any pre-fixed point of the step functional, then stated for `gwp`. -/
+/-! ## Arrays: the allocation of `n` locations, the loads and stores at an offset -/
 
 section array
 
@@ -456,98 +437,80 @@ section gwpLaws
 
 variable {r g : Conf B GF Exp Val → iProp B GF}
 
-/-- The allocation of `n` locations holding `v`, for `n` positive, gives the array of `n` copies of
-`v` (Iris-Lean's `wp_allocN`). -/
 theorem gwp_allocN (hn : 0 < n) :
     ⊢ (∀ l : Loc, l ↦∗ List.replicate n.toNat v -∗ Φ hl_val(#l)) -∗
       gwp β d J r g E hl(allocn(#n, v(&v))) Φ :=
   wpPre_fold_allocN (W := gwpConf β d J r g) wpPre_gwp_fold hn
 
-/-- The load at the offset `off` of an array, at any fraction (Iris-Lean's `wp_load_offset`). -/
 theorem gwp_load_offset (h : vs[off]? = some v) :
     ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ v) -∗ gwp β d J r g E hl(!#(l + off)) Φ :=
   wpPre_fold_load_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
 
-/-- The store at the offset `off` of an array (Iris-Lean's `wp_store_offset`). -/
 theorem gwp_store_offset (h : vs[off]? = some v) :
     ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ hl_val(#())) -∗
       gwp β d J r g E hl(#(l + off) ← v(&v')) Φ :=
   wpPre_fold_store_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
 
-/-- The exchange at the offset `off` of an array (Iris-Lean's `wp_xchg_offset`). -/
 theorem gwp_xchg_offset (h : vs[off]? = some v) :
     ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ v) -∗ gwp β d J r g E hl(xchg(#(l + off), v(&v'))) Φ :=
   wpPre_fold_xchg_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
 
-/-- The fetch and add at the offset `off` of an array (Iris-Lean's `wp_faa_offset`). -/
 theorem gwp_faa_offset {i₁ i₂ : Int} (h : vs[off]? = some hl_val(#i₁)) :
     ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
       gwp β d J r g E hl(faa(#(l + off), #i₂)) Φ :=
   wpPre_fold_faa_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
 
-/-- The failing compare and exchange at the offset `off` of an array, at any fraction (Iris-Lean's
-`wp_cmpXchg_fail_offset`). -/
 theorem gwp_cmpXchg_fail_offset (h : vs[off]? = some v) (hne : v ≠ v₁)
     (hsafe : v.compareSafe v₁) :
     ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ hl_val((&v, #false))) -∗
       gwp β d J r g E hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_fail_offset (W := gwpConf β d J r g) wpPre_gwp_fold h hne hsafe
 
-/-- The successful compare and exchange at the offset `off` of an array (Iris-Lean's
-`wp_cmpXchg_true_offset`). -/
+/-- Iris-Lean's `wp_cmpXchg_true_offset`. -/
 theorem gwp_cmpXchg_suc_offset (h : vs[off]? = some v) (heq : v = v₁)
     (hsafe : v.compareSafe v₁) :
     ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v₂ -∗ Φ hl_val((&v, #true))) -∗
       gwp β d J r g E hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))) Φ :=
   wpPre_fold_cmpXchg_suc_offset (W := gwpConf β d J r g) wpPre_gwp_fold h heq hsafe
 
-/-! The laws at a vector `ws : Vector Val sz` and an index `off : Fin sz`, which are those at the
-list of the vector (Iris-Lean's `…_vec`). -/
+/-! The laws at a vector `ws : Vector Val sz` and an index `off : Fin sz`: those at its list. -/
 
 variable {sz : Nat} {ws : Vector Val sz} {off : Fin sz}
 
-/-- `gwp_allocN` at the list of a vector (Iris-Lean's `wp_allocN_vec`). -/
 theorem gwp_allocN_vec (hn : 0 < n) :
     ⊢ (∀ l : Loc, l ↦∗ (Vector.replicate n.toNat v).toList -∗ Φ hl_val(#l)) -∗
       gwp β d J r g E hl(allocn(#n, v(&v))) Φ :=
   Vector.toList_replicate ▸ gwp_allocN hn
 
-/-- `gwp_load_offset` at a vector and an index (Iris-Lean's `wp_load_offset_vec`). -/
 theorem gwp_load_offset_vec :
     ⊢ l ↦∗{dq} ws.toList -∗ (l ↦∗{dq} ws.toList -∗ Φ ws[off]) -∗
       gwp β d J r g E hl(!#(l + off.val)) Φ :=
   gwp_load_offset (by simp)
 
-/-- `gwp_store_offset` at a vector and an index (Iris-Lean's `wp_store_offset_vec`). -/
 theorem gwp_store_offset_vec :
     ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v').toList -∗ Φ hl_val(#())) -∗
       gwp β d J r g E hl(#(l + off.val) ← v(&v')) Φ := by
   rw [Vector.toList_set]
   exact gwp_store_offset (v := ws[off]) (by simp)
 
-/-- `gwp_xchg_offset` at a vector and an index (Iris-Lean's `wp_xchg_offset_vec`). -/
 theorem gwp_xchg_offset_vec :
     ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v').toList -∗ Φ ws[off]) -∗
       gwp β d J r g E hl(xchg(#(l + off.val), v(&v'))) Φ := by
   rw [Vector.toList_set]
   exact gwp_xchg_offset (by simp)
 
-/-- `gwp_faa_offset` at a vector and an index (Iris-Lean's `wp_faa_offset_vec`). -/
 theorem gwp_faa_offset_vec {i₁ i₂ : Int} (h : ws[off] = hl_val(#i₁)) :
     ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off hl_val(#(i₁ + i₂))).toList -∗ Φ hl_val(#i₁)) -∗
       gwp β d J r g E hl(faa(#(l + off.val), #i₂)) Φ := by
   rw [Vector.toList_set]
   exact gwp_faa_offset (by simpa using h)
 
-/-- `gwp_cmpXchg_fail_offset` at a vector and an index (Iris-Lean's
-`wp_cmpXchg_fail_offset_vec`). -/
 theorem gwp_cmpXchg_fail_offset_vec (hne : ws[off] ≠ v₁) (hsafe : ws[off].compareSafe v₁) :
     ⊢ l ↦∗{dq} ws.toList -∗ (l ↦∗{dq} ws.toList -∗ Φ hl_val((&ws[off], #false))) -∗
       gwp β d J r g E hl(cmpXchg(#(l + off.val), v(&v₁), v(&v₂))) Φ :=
   gwp_cmpXchg_fail_offset (by simp) hne hsafe
 
-/-- `gwp_cmpXchg_suc_offset` at a vector and an index (Iris-Lean's
-`wp_cmpXchg_true_offset_vec`). -/
+/-- Iris-Lean's `wp_cmpXchg_true_offset_vec`. -/
 theorem gwp_cmpXchg_suc_offset_vec (heq : ws[off] = v₁) (hsafe : ws[off].compareSafe v₁) :
     ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v₂).toList -∗ Φ hl_val((&ws[off], #true))) -∗
       gwp β d J r g E hl(cmpXchg(#(l + off.val), v(&v₁), v(&v₂))) Φ := by
