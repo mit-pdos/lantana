@@ -7,16 +7,15 @@ public import NoStepIndex.HeapLang.Tactics
 
 The cell of `par` is shared with a forked thread through one invariant over a points-to, written
 as in Iris: `inv parN (parBody l)`, a proposition where the invariant takes a code (`↑(parBody l)`
-in the argument of a rule). The proof is
-at a variable signature `S`, with no other binder (`par_wp`), stated and proved in Iris-Lean's
-notation and tactics: `WP par {{ v, … }}`, `wp_alloc`, `iinv`, `wp_store`, `wp_load`. Opening
-the invariant gives the proposition, `parBody l`; its namespace is taken from the full mask by
-`solve_ndisj`. It is adequate from every state at every signature (`par_adequate`), and at the
-standard one (`par_adequate_heapSig`). A triple with the precondition `emp` and a pure
-postcondition is adequate (`allocLoad_spec`, `allocLoad_adequate`).
+in the argument of a rule). The proof is at a variable signature `S`, with no other binder
+(`par_wp`), stated and proved in Iris-Lean's notation and tactics: `WP par {{ v, … }}`,
+`wp_alloc`, `iinv`, `wp_store`, `wp_load`. Opening the invariant gives the proposition,
+`parBody l`; its namespace is taken from the full mask by `solve_ndisj`. The invariant may also be
+allocated open, its namespace taken from the mask until its body closes it
+(`Sig.inv_alloc_open`). The goals of the proof are pinned in `Tests/Interface/Printing.lean`.
 
 ## Main statements
-`par_wp`, `par_adequate`, `allocLoad_adequate` -/
+`par_wp` -/
 
 @[expose] public noncomputable section
 
@@ -84,35 +83,6 @@ example (l : Loc) : l ↦# (0 : Int) ⊢ |={⊤}=> inv parN (parBody l) := by
     ipureintro; exact Or.inl rfl
   imodintro
   iexact Hinv
-
-/-- At every signature, `par` is safe from every state and returns `0` or `1`. -/
-theorem par_adequate (S : Sig) (σ : State) :
-    Adequate par σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
-  Sig.wp_adequacy (par_wp (S := S)) σ
-
-/-- At the standard signature. -/
-theorem par_adequate_heapSig (σ : State) :
-    Adequate par σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
-  par_adequate heapSig σ
-
-/-! ## A triple, adequate -/
-
-/-- Allocate a cell holding `1` and load it, as a triple: at every knowledge, call specification
-and hypotheses of coinduction. -/
-theorem allocLoad_spec : {{ emp }} hl(let x := ref(#1); !x) {{ v, RET v; ⌜v = hl_val(#1)⌝ }} := by
-  wp_start
-  iintro %Φ - HΦ
-  wp_alloc l with Hl
-  wp_pures
-  wp_load
-  iapply HΦ
-  ipureintro; rfl
-
-/-- A triple at the full mask with the precondition `emp` and a pure postcondition is adequate:
-at the standard signature, the program is safe from every state and returns `1`. -/
-theorem allocLoad_adequate (σ : State) :
-    Adequate hl(let x := ref(#1); !x) σ (fun v => v = hl_val(#1)) :=
-  Sig.triple_adequacy (allocLoad_spec (S := heapSig)) σ
 
 end Tests.Interface.Par
 end NoStepIndex

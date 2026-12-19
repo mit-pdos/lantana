@@ -12,17 +12,18 @@ signature `S` with a lock `[L : Lock S]`, and apply its triples by `wp_apply`.
 - The lock protects a proposition (`counterClient_spec`, a triple at every knowledge):
   `R := cellBody c`, a cell holding `0` or `1`; a forked thread stores `1` under the lock, the
   main thread reads under the lock.
-- The lock protects a code that mentions what is known (`callbackClient_wp`, at what is known,
-  where a known claim runs): a cell holding a callback `f` of which it is known that it runs,
-  `known(runs f)`; a forked thread takes the callback it finds and runs it under the lock
+- The lock protects a code that mentions the knowledge (`callbackClient_spec`, a triple at every
+  generated knowledge `G`): a cell holding a callback `f` of which `G` holds that it runs,
+  `known[G](runs f)`; a forked thread takes the callback it finds and runs it under the lock
   (`Sig.known_wp`), the main thread replaces it by another under the lock. Each callback is known
-  to run by its pure step (`known_idle`, `known_alloc`, `Sig.known_intro_pure_step`).
+  to run by its pure step (`known_idle`, `known_alloc`, `Sig.known_intro_pure_step`), so `G`
+  holds it (`Sig.known_le`).
 
 Both are closed at the spin lock (`SpinLock.instLock`), at the standard signature with the tokens
 (`lockSig`), and are adequate from every state.
 
 ## Main statements
-`counterClient_spec`, `counterClient_adequate`, `callbackClient_wp`, `callbackClient_adequate` -/
+`counterClient_spec`, `counterClient_adequate`, `callbackClient_spec`, `callbackClient_adequate` -/
 
 @[expose] public noncomputable section
 
@@ -139,15 +140,19 @@ theorem known_alloc : ⊢ known(runs (S := S) alloc) := by
   wp_alloc _ with _
   itrivial
 
-/-- The client is safe: the forked thread runs the callback it finds, of which it is known that
-it runs. -/
-theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }} := by
+/-- The client is safe, at every generated knowledge: the forked thread runs the callback it
+finds, of which the knowledge holds that it runs. -/
+theorem callbackClient_spec [L : Lock S] {G : S.Know} [S.Generated G] :
+    {{ emp }} (callbackClient S) @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold callbackClient
   wp_alloc c with Hc
   wp_pures
   wp_apply L.newlock_spec (callbackCode c) $$ [Hc]
   · iexists idle
     iframe Hc
+    iapply Sig.known_le
     iapply known_idle
   iintro %lk %γ #Hlk
   wp_pures
@@ -166,6 +171,7 @@ theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }
     · iframe Hlk Hγ
       iexists idle
       iframe Hc
+      iapply Sig.known_le
       iapply known_idle
     iintro -
     itrivial
@@ -179,8 +185,10 @@ theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }
     · iframe Hlk Hγ
       iexists alloc
       iframe Hc
+      iapply Sig.known_le
       iapply known_alloc
     iintro -
+    iapply HΦ
     itrivial
 
 /-! ## Closed at the spin lock -/
@@ -199,7 +207,7 @@ theorem counterClient_adequate (σ : State) :
 /-- The client with the spin lock is safe from every state. -/
 theorem callbackClient_adequate (σ : State) :
     Adequate (callbackClient lockSig) σ (fun _ => True) :=
-  Sig.wp_adequacy callbackClient_wp σ
+  Sig.triple_adequacy callbackClient_spec σ
 
 end Examples.LockClient
 end NoStepIndex

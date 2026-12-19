@@ -1,13 +1,14 @@
 module
 
 public import NoStepIndex.Tests.Interface.Par
-public import NoStepIndex.Examples.RecursiveMailbox
 public import NoStepIndex.Tests.Interface.Total
 public import NoStepIndex.Tests.Interface.Saved
-public import NoStepIndex.Tests.Interface.Callback
-public import NoStepIndex.Tests.Interface.StoredCaller
 public import NoStepIndex.Tests.Interface.Linking
 public import NoStepIndex.Tests.Interface.Iterate
+public import NoStepIndex.Examples.RecursiveMailbox
+public import NoStepIndex.Examples.Callback
+public import NoStepIndex.Examples.Twice
+public import NoStepIndex.Examples.LandinsKnot
 public import NoStepIndex.HeapLang.Lib.LandinsKnot
 public import NoStepIndex.HeapLang.Lib.SpinLock
 
@@ -21,9 +22,9 @@ spellings of the model that the rules and the tactics leave (`fupd`, `pwp`, `gwp
 words at its level and theory (`S.level.gwpAt`, `S.theory.wp`, …), and the types of its level
 (`S.Code`, `S.Know`, `S.Claim`, `S.bound`); the error of a form whose signature is not determined,
 of a triple in a proposition that names no knowledge, and of a proposition given to a rule that
-takes a code; the statements of the libraries, of the tests of `Tests/Interface/`, of the case study
-of a user's node (`Examples/RecursiveMailbox.lean`), of the rules of known claims and of the
-adequacy of a triple; the goals after Iris-Lean's tactics and those of HeapLang
+takes a code; the statements of the libraries, of the tests of `Tests/Interface/`, of case studies
+(`Examples/`: a user's node, the stored callback, `twice`, Landin's knot), of the rules of known
+claims and of the adequacy of a triple; the goals after Iris-Lean's tactics and those of HeapLang
 (`HeapLang/Tactics.lean`), `iinv` at a code variable and at a concrete code built from
 abbreviations, which gives what the code means, the refusal of a known claim in the plain weakest
 precondition that an invariant opened around an atomic expression leaves, and a triple in a
@@ -560,26 +561,28 @@ info: @HeapLang.SpinLock.release_spec : ∀ {S : Sig} [inst : Component (GenMap 
 #guard_msgs (whitespace := lax) in
 #check @HeapLang.SpinLock.release_spec
 /--
-info: @Callback.exchange_known : ∀ {S : Sig} (l : Loc),
-  inv Callback.taskN (Callback.taskCell l) ⊢
-    known(Callback.runs (ProgramLogic.Knowledge.Callback.exchange l))
+info: @Examples.Callback.exchange_known : ∀ {S : Sig} (l : Loc),
+  inv Examples.Callback.taskN (Examples.Callback.taskCell l) ⊢
+    known(Examples.Callback.runs (Examples.Callback.exchange l))
 -/
 #guard_msgs (whitespace := lax) in
-#check @Callback.exchange_known
+#check @Examples.Callback.exchange_known
 /--
-info: @StoredCaller.caller_known : ∀ {S : Sig} (k : Val), ⊢
-  known(StoredCaller.callerClaim StoredCaller.caller k)
+info: @Examples.Twice.twice_known : ∀ {S : Sig} (p : Int → Val → S.Code) (f x : Val) (n : Int),
+  ⊢ known(Examples.Twice.twiceClaim p Examples.Twice.twice f x n)
 -/
 #guard_msgs (whitespace := lax) in
-#check @StoredCaller.caller_known
+#check @Examples.Twice.twice_known
 /--
-info: @StoredCaller.known_callClaim_of_answer : ∀ {S : Sig} (f : Val),
-  known(StoredCaller.callbackClaim StoredCaller.answer) ⊢
-    known(StoredCaller.callerClaim f StoredCaller.answer) -∗
-      known(WP hl(v(&f) v(&StoredCaller.answer)) {{ v, ⌜v = hl_val(#42)⌝ }})
+info: @Examples.Twice.twice_known_above : ∀ {S : Sig} (n : Int),
+  ⊢
+    known(Examples.Twice.twiceClaim Examples.Twice.intStage Examples.Twice.twice
+        Examples.Twice.incr hl_val(#n) n) -∗
+      known(WP hl(v(&Examples.Twice.twice) v(&Examples.Twice.incr) #n)
+        {{ z, ⌜∃ m, z = hl_val(#m) ∧ n < m⌝ }})
 -/
 #guard_msgs (whitespace := lax) in
-#check @StoredCaller.known_callClaim_of_answer
+#check @Examples.Twice.twice_known_above
 /--
 info: @Examples.RecursiveMailbox.take_spec : ∀ {S : Sig}
   [inst : FragmentIn Examples.RecursiveMailbox.mailboxes S.nodes]
@@ -599,10 +602,11 @@ info: @Total.countdown_spec : ∀ {S : Sig} {E : NSet Name} (n : Nat) (l : Loc),
 #guard_msgs (whitespace := lax) in
 #check @Total.countdown_spec
 /--
-info: @Total.total_twp : ∀ {S : Sig}, ⊢ WP Total.total [{ v, ∃ n, ⌜v = hl_val(#n) ∧ 0 ≤ n⌝ }]
+info: @Examples.LandinsKnot.main_twp : ∀ {S : Sig},
+  ⊢ WP Examples.LandinsKnot.main [{ v, ⌜v = hl_val(#120)⌝ }]
 -/
-#guard_msgs in
-#check @Total.total_twp
+#guard_msgs (whitespace := lax) in
+#check @Examples.LandinsKnot.main_twp
 /--
 info: @Saved.saved_runs : ∀ {S : Sig} (f : Val), ⊢ |==> ∃ γ, S.savedProp S.known γ DFrac.discard
   known(Saved.runs f)
@@ -638,20 +642,20 @@ info: @Linking.client_closed : ∀ {S : Sig} (G : S.Know) (E : NSet Name),
 #guard_msgs (whitespace := lax) in
 #check @Linking.client_closed
 /--
-info: @Linking.twice_spec : ∀ {S : Sig} (f : Val) (n : Int) {G : S.Know} {E : NSet Name},
-  {{ □ ∀ m, {{ True }} hl(v(&f) #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }} }}
-    hl(v(&(ProgramLogic.Knowledge.Ambient.twice f)) #n) @ G ; E
-      {{ v, RET v; ⌜v = hl_val(#(n + 2))⌝ }}
+info: @Examples.Twice.twice_spec : ∀ {S : Sig} (P : Int → Val → S.iProp) (f x : Val) (n : Int)
+  {G : S.Know} {E : NSet Name},
+  {{ (□ ∀ k y, {{ P k y }} hl(v(&f) v(&y)) @ G ; E {{ z, RET z; P (k + 1) z }}) ∗ P n x }}
+    hl(v(&Examples.Twice.twice) v(&f) v(&x)) @ G ; E {{ z, RET z; P (n + 2) z }}
 -/
 #guard_msgs (whitespace := lax) in
-#check @Linking.twice_spec
+#check @Examples.Twice.twice_spec
 /--
-info: @Linking.incr_spec : ∀ {S : Sig} {G : S.Know} {E : NSet Name},
-  ⊢ □ ∀ m, {{ True }} hl(v(&ProgramLogic.Knowledge.Ambient.incr) #m) @ G ; E
-    {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }}
+info: @Examples.Twice.incr_spec : ∀ {S : Sig} {G : S.Know} {E : NSet Name},
+  ⊢ □ ∀ k y, {{ ⌜y = hl_val(#k)⌝ }} hl(v(&Examples.Twice.incr) v(&y)) @ G ; E
+    {{ z, RET z; ⌜z = hl_val(#(k + 1))⌝ }}
 -/
 #guard_msgs (whitespace := lax) in
-#check @Linking.incr_spec
+#check @Examples.Twice.incr_spec
 /--
 info: @Iterate.iter_spec : ∀ {S : Sig} (f : Val) (n m : Int),
   0 ≤ n →
@@ -662,14 +666,6 @@ info: @Iterate.iter_spec : ∀ {S : Sig} (f : Val) (n m : Int),
 -/
 #guard_msgs (whitespace := lax) in
 #check @Iterate.iter_spec
-/--
-info: @Iterate.incr_triple : ∀ {S : Sig} {G : S.Know},
-  (□ ∀ m, known[G](Iterate.incrClaim m)) ⊢
-    □ ∀ m, {{ ⌜0 ≤ m⌝ }} hl(v(&ProgramLogic.Knowledge.Ambient.incr) #m) @ G ; ⊤
-      {{ v, RET v; ⌜v = hl_val(#(m + 1))⌝ }}
--/
-#guard_msgs (whitespace := lax) in
-#check @Iterate.incr_triple
 /--
 info: @HeapLang.LandinsKnot.landinsKnot_spec : ∀ {S : Sig} (p : Val → S.Code)
   (q : Val → Val → S.Code)
@@ -1159,14 +1155,14 @@ trace: S : Sig
 f : Val
 G : S.Know
 x✝ : S.Generated G
-⊢ known(Callback.runs f) ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
+⊢ known(Examples.Callback.runs f) ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
 ---
 trace: S : Sig
 f : Val
 G : S.Know
 x✝ : S.Generated G
 ⊢ 
-  ∗Hc : known[G](Callback.runs f)
+  ∗Hc : known[G](Examples.Callback.runs f)
   ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
 ---
 trace: S : Sig
@@ -1178,7 +1174,8 @@ x✝ : S.Generated G
 -/
 #guard_msgs (whitespace := lax) in
 example (f : Val) :
-    known(Callback.runs (S := S) f) ⊢ known(Callback.runs (S := S) hl_val(λ x, v(&f) x)) := by
+    known(Examples.Callback.runs (S := S) f) ⊢
+      known(Examples.Callback.runs (S := S) hl_val(λ x, v(&f) x)) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
   trace_state
   iintro Hf

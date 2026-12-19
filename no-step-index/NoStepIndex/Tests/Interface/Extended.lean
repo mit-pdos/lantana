@@ -2,7 +2,7 @@ module
 
 public import NoStepIndex.Examples.RecursiveMailbox
 public import NoStepIndex.Tests.Interface.Var
-public import NoStepIndex.Tests.Interface.Counter
+public import NoStepIndex.Examples.CounterClient
 public import NoStepIndex.Tests.Model.Formula.Sums
 
 /-! # The core at every signature; signatures with a user's node, ghost constructor, first-order
@@ -11,8 +11,8 @@ resources, ask and rank
 Instance search finds every part of the standard core at a variable signature, with no binder.
 
 The user of the node of the mailboxes of mailboxes (`Examples/RecursiveMailbox.lean`), the
-variables (`Tests/Interface/Var.lean`) and the counter (`Tests/Interface/Counter.lean`) names
-them, and nothing else, `mailSig`:
+variables (`Tests/Interface/Var.lean`) and the monotone counter (`HeapLang/Lib/Counter.lean`)
+names them, and nothing else, `mailSig`:
 ```
 heapSig (ExtRes := GenMap MonoNat) (ExtGF := GNamed VarF) (extNodes := .single mailboxes)
 ```
@@ -20,7 +20,7 @@ Instance search finds the membership of the node and the installation of its alg
 that its library declares, `mailboxAlgebra`) beside the user's other extensions, the
 variables in the ghost constructor, the monotone numbers in the base, and the standard core; the
 clients proved at a variable signature are adequate at this one from every state
-(`varClient_adequate`, `counterClient_adequate`).
+(`varClient_adequate`, and the client of `Examples/CounterClient.lean`).
 
 A first-order resource of the user's is in the base of the signature (`Sig.BaseOf.component`),
 where a library asks it: `[Component A S.Base]`. The base is a definition, so that the heap of
@@ -36,7 +36,7 @@ rank `ω`: the client of the variables holds there with a variable of that rank
 (`varClient_omega_wp`).
 
 ## Main statements
-`mailSig`, `varClient_adequate`, `counterClient_adequate`, `factSig`,
+`mailSig`, `varClient_adequate`, `factSig`,
 `evenClient_wp`, `evenClient_adequate`, `omegaSig`, `varClient_omega_wp` -/
 
 @[expose] public noncomputable section
@@ -50,7 +50,7 @@ open HeapLangNotation
 open Formula
 open scoped Sig
 open Ordinals Ordinals.Ordinal
-open Examples.RecursiveMailbox Var Counter
+open Examples.RecursiveMailbox Var
 open Tests.Model.Formula.Sums (facts factsValidity)
 
 /-! ## The core at a variable signature
@@ -116,15 +116,11 @@ example : Handles mailSig.level ∧
 theorem varClient_adequate (σ : State) : Adequate varClient σ (fun v => v = hl_val(#1)) :=
   Sig.wp_adequacy (S := mailSig) varClient_wp σ
 
-/-- The client of the counter is safe from every state and returns a number at least `1`. -/
-theorem counterClient_adequate (σ : State) :
-    Adequate counterClient σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int)) ∧ 1 ≤ n) := by
-  refine Sig.wp_adequacy (S := mailSig) ?_ σ
-  iapply pwp_wand
-  isplitl []
-  · iapply counterClient_wp (S := mailSig)
-  iintro %v %h
-  ipureintro; exact h
+/-- The client of the monotone counter is safe from every state and reads at least `2`. -/
+example (σ : State) :
+    Adequate Examples.CounterClient.counterClient σ
+      (fun v => ∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n) :=
+  Sig.triple_adequacy (S := mailSig) Examples.CounterClient.counterClient_spec σ
 
 /-! ## A user's ask -/
 

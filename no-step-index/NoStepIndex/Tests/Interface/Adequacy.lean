@@ -4,22 +4,22 @@ public import NoStepIndex.Tests.Interface.Total
 
 /-! # The adequacy forms at a signature
 
-Each form of adequacy of `HeapLang/Sig/Adequacy.lean`, at every signature: of the weakest
-precondition at what is known, and of the total one at a knowledge and at what is known, from no
-assertion and from the points-to assertions of locations that the initial state holds.
+The forms of adequacy of `HeapLang/Sig/Adequacy.lean` that the case studies do not use, at every
+signature: from the points-to assertions of locations that the initial state holds, of the weakest
+precondition at what is known and of the total one at a knowledge and at what is known, and from
+no assertion, of the total one at a knowledge.
 
 A program that loads a location it has not allocated, `load l`, returns what the initial state
 holds there, from the points-to assertion that adequacy gives (`load_adequate`), and terminates
 (`load_terminates`); the countdown of `Tests/Interface/Total.lean` terminates from every state that
 holds a natural number at its cell, by its total triple at a knowledge
-(`countdown_terminatesAt`). A program that allocates its cell and loads it returns what it
-stored, from every state (`allocLoad_adequate`), and terminates, at every knowledge
-(`allocLoad_terminatesAt`); the total form at what is known from no assertion is used by the
-other tests of `Tests/Interface/` (`Sig.twp_total`).
+(`countdown_terminatesAt`). A program that allocates its cell and loads it terminates, at every
+knowledge (`allocLoad_terminatesAt`). The forms at what is known from no assertion close the case
+studies of `Examples/`: the partial one through the adequacy of a triple (`Sig.wp_adequacy`,
+`Sig.triple_adequacy`), the total one directly (`Sig.twp_total`).
 
 ## Main statements
-`load_adequate`, `load_terminates`, `countdown_terminatesAt`, `allocLoad_adequate`,
-`allocLoad_terminatesAt` -/
+`load_adequate`, `load_terminates`, `countdown_terminatesAt`, `allocLoad_terminatesAt` -/
 
 @[expose] public noncomputable section
 
@@ -101,17 +101,6 @@ theorem countdown_terminatesAt (S : Sig) (G : S.Know) {σ : State} {l : Loc} (n 
 
 /-- Allocate a cell holding `#1` and load it. -/
 def allocLoad : Exp := hl(let l := ref(#1); !l)
-
-/-- At every signature, from every state, no thread of the program gets stuck, and the main thread
-returns `#1`. -/
-theorem allocLoad_adequate (S : Sig) (σ : State) :
-    Adequate allocLoad σ (fun v => v = hl_val(#1)) :=
-  Sig.wp_adequacy (S := S) (by
-    unfold allocLoad
-    wp_alloc l with Hl
-    wp_pures
-    wp_load
-    ipureintro; rfl) σ
 
 /-- At every signature and knowledge, the program terminates from every state. -/
 theorem allocLoad_terminatesAt (S : Sig) (G : S.Know) (σ : State) :

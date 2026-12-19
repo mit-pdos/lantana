@@ -53,7 +53,7 @@ level's, `S.level.gwpAt G J r g E e Φ`, the general program logic. The bound of
 contains `ω`, so every finite rank (`RankIn.of_omega`): a library at a variable signature writes no
 hypothesis on a finite rank.
 
-A program proved at a variable signature and closed at `heapSig`: `Tests/Interface/Par.lean`; a
+Programs proved at a variable signature and closed at `heapSig`: `Examples/Twice.lean`; a
 signature with each kind of extension: `Tests/Interface/Extended.lean`; a user's node, step by step:
 `Examples/RecursiveMailbox.lean`.
 

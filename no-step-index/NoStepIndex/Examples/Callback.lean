@@ -10,9 +10,10 @@ public import NoStepIndex.HeapLang.Tactics
 A cell `l` holds a task, a function with the known claim that it runs (`taskCell`, under an
 invariant). The callback `exchange l` puts itself in the cell and calls the task it finds; a
 program stores `skip` in the cell, calls `exchange l` once, and later calls what the cell holds,
-which is `exchange l` again, and loops: it is safe from every state (`demo_wp`, `demo_adequate`).
-A client keeps a proposition of its own beside a task in an invariant and runs the task from it
-(`keep_run`): the tasks fix nothing of what a client keeps.
+which is `exchange l` again, and loops: it is safe, at every generated knowledge (`demo_spec`),
+and from every state (`demo_adequate`). A client keeps a proposition of its own beside a task in an
+invariant and runs the task from it, at every knowledge (`keep_run`): the tasks fix nothing of
+what a client keeps.
 
 Iris keeps the weakest precondition of the task in the invariant of the cell,
 `inv N (∃ f, l ↦ f ∗ □ WP f #() {{ True }})`, and proves that of `exchange l` by Löb induction,
@@ -27,7 +28,7 @@ that holds it, which closes the invariant (`exchange_known`, `Sig.known_cofix_pu
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Examples.StoredCallback
+namespace Examples.Callback
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
@@ -88,9 +89,11 @@ theorem skip_known : ⊢ known(runs (S := S) skip) := by
   wp_pures
   itrivial
 
-/-- `demo` is safe: it stores `skip`, calls `exchange l`, which installs itself and calls `skip`,
-and calls what the cell holds. -/
-theorem demo_wp : ⊢ WP demo {{ _v, True }} := by
+/-- `demo` is safe, at every generated knowledge: it stores `skip`, calls `exchange l`, which
+installs itself and calls `skip`, and calls what the cell holds. -/
+theorem demo_spec {G : S.Know} [S.Generated G] : {{ emp }} demo @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold demo
   wp_alloc l with Hl
   wp_pure
@@ -99,10 +102,12 @@ theorem demo_wp : ⊢ WP demo {{ _v, True }} := by
   · iexists skip
     iframe Hl
     imodintro
+    iapply Sig.known_le
     iapply skip_known
   wp_pure
   rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
   ihave Hx := exchange_known l $$ H
+  ihave Hx := Sig.known_le (G := G) _ $$ Hx
   wp_apply Sig.known_wp $$ Hx with %_ -
   wp_pures
   wp_bind
@@ -113,21 +118,22 @@ theorem demo_wp : ⊢ WP demo {{ _v, True }} := by
     iframe Hl Hf
   imodintro
   wp_apply Sig.known_wp $$ Hf with %_ -
+  iapply HΦ
   itrivial
 
 /-- From every state, `demo` is safe. -/
 theorem demo_adequate (σ : State) : Adequate demo σ (fun _ => True) :=
-  Sig.wp_adequacy (demo_wp (S := heapSig)) σ
+  Sig.triple_adequacy (demo_spec (S := heapSig)) σ
 
 /-! ## A client that keeps its own proposition beside a task -/
 
 /-- The namespace of the invariant of the client. -/
 abbrev keepN : Namespace := nroot.@"keep"
 
-/-- The invariant of the client gives the claim of its task, after a masked update: open it,
-keep the claim, close it. -/
-theorem keep_known (p : S.Code) (t : Val) :
-    inv keepN code(p ∗ □ known(runs t)) ⊢ |={⊤}=> □ known(runs t) := by
+/-- The invariant of the client gives the claim of its task at every knowledge `G`, after a masked
+update at `G`: open it, keep the claim, close it. -/
+theorem keep_known (p : S.Code) (t : Val) {G : S.Know} :
+    inv keepN code(p ∗ □ known(runs t)) ⊢ |={⊤}=>[G] □ known[G](runs t) := by
   iintro #H
   iinv H with ⟨Hp, #Ht⟩ Hclose
   imod Hclose $$ [Hp]
@@ -135,15 +141,18 @@ theorem keep_known (p : S.Code) (t : Val) :
   imodintro
   iexact Ht
 
-/-- The task `t` runs from an invariant that keeps it beside a code `p` of the client. -/
-theorem keep_run (p : S.Code) (t : Val) :
-    inv keepN code(p ∗ □ known(runs t)) ⊢ WP hl(v(&t) #()) {{ _v, True }} := by
-  iintro #H
+/-- The task `t` runs at every knowledge from an invariant that keeps it beside a code `p` of the
+client. -/
+theorem keep_run (p : S.Code) (t : Val) {G : S.Know} :
+    {{ inv keepN code(p ∗ □ known(runs t)) }} hl(v(&t) #()) @ G ; ⊤ {{ v, RET v; True }} := by
+  wp_start
+  iintro %Φ #H HΦ
   imod keep_known p t $$ H with #Ht
   wp_apply Sig.known_wp $$ Ht with %_ -
+  iapply HΦ
   itrivial
 
-end Examples.StoredCallback
+end Examples.Callback
 end NoStepIndex
 
 end

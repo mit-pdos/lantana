@@ -111,9 +111,6 @@ public import NoStepIndex.Tests.Interface.Var
 public import NoStepIndex.Tests.Interface.Extended
 public import NoStepIndex.Tests.Interface.Total
 public import NoStepIndex.Tests.Interface.Saved
-public import NoStepIndex.Tests.Interface.Callback
-public import NoStepIndex.Tests.Interface.StoredCaller
-public import NoStepIndex.Tests.Interface.Counter
 public import NoStepIndex.Tests.Interface.Linking
 public import NoStepIndex.Tests.Interface.Iterate
 public import NoStepIndex.Tests.Interface.Adequacy
@@ -133,7 +130,7 @@ public import NoStepIndex.Examples.TaskQueue.Closed
 public import NoStepIndex.Examples.Twice
 public import NoStepIndex.Examples.EvenOdd
 public import NoStepIndex.Examples.Reentrant
-public import NoStepIndex.Examples.StoredCallback
+public import NoStepIndex.Examples.Callback
 public import NoStepIndex.Examples.StoredTask
 public import NoStepIndex.Examples.RecursiveMailbox
 

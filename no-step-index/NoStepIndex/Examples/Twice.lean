@@ -15,10 +15,12 @@ adequate from every state:
 - a stateful `f`, which adds one to a cell: from `0`, the cell holds `2` (`tickClient_spec`,
   `tickClient_adequate`);
 - `twice` stored in a cell, loaded and called at `incr` from `0`, and again: `#4`
-  (`storedClient_wp`, `storedClient_adequate`);
+  (`storedClient_spec`, `storedClient_adequate`);
 - the claim of `twice` at `incr`, weakened by the consequence into a claim from no precondition,
   with an integer above the argument (`twice_known_above`), runs: from `0`, above `0`
-  (`aboveClient_wp`, `aboveClient_adequate`).
+  (`aboveClient_spec`, `aboveClient_adequate`).
+The two clients of the stored claims are triples at every generated knowledge, where a known claim
+is a claim of the knowledge (`Sig.known_le`).
 
 Iris keeps a stored function with its triple in the invariant of the cell,
 `inv N (∃ t, r ↦ t ∗ □ ∀ f x, {{ … }} t f x {{ … }})`, the load that reads the cell taking off the
@@ -231,27 +233,36 @@ theorem twice_known_above (n : Int) :
 /-- `twice incr` from `0`. -/
 def aboveClient : Exp := hl(v(&twice) v(&incr) #0)
 
-/-- The client returns an integer above `0`: the weakened claim runs. -/
-theorem aboveClient_wp : ⊢ WP aboveClient {{ z, ⌜∃ m : Int, z = hl_val(#m) ∧ 0 < m⌝ }} := by
+/-- The client returns an integer above `0`, at every generated knowledge: the weakened claim
+runs. -/
+theorem aboveClient_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} aboveClient @ G ; ⊤ {{ z, RET z; ⌜∃ m : Int, z = hl_val(#m) ∧ 0 < m⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold aboveClient
   ihave Hk := twice_known (S := S) intStage incr hl_val(#0) 0
   ihave Hc := twice_known_above 0 $$ Hk
+  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %z %hz
+  iapply HΦ
   ipureintro
   exact hz
 
 /-- From every state, the client returns an integer above `0`. -/
 theorem aboveClient_adequate (σ : State) :
     Adequate aboveClient σ (fun z => ∃ m : Int, z = hl_val(#m) ∧ 0 < m) :=
-  Sig.wp_adequacy (aboveClient_wp (S := heapSig)) σ
+  Sig.triple_adequacy (aboveClient_spec (S := heapSig)) σ
 
 /-- Store `twice` in a cell, then call what the cell holds at `incr`, from `0`, and again. -/
 def storedClient : Exp :=
   hl(let r := ref(v(&twice)); (!r) v(&incr) ((!r) v(&incr) #0))
 
-/-- The client returns `4`: each call runs the claim of the function loaded from the cell, from
-the known claims of `incr`. -/
-theorem storedClient_wp : ⊢ WP storedClient {{ v, ⌜v = hl_val(#4)⌝ }} := by
+/-- The client returns `4`, at every generated knowledge: each call runs the claim of the
+function loaded from the cell, from the known claims of `incr`. -/
+theorem storedClient_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} storedClient @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#4)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold storedClient
   wp_alloc r with Hr
   wp_pures
@@ -259,6 +270,7 @@ theorem storedClient_wp : ⊢ WP storedClient {{ v, ⌜v = hl_val(#4)⌝ }} := b
   · iexists twice
     iframe Hr
     iintro !> %f %x %n
+    iapply Sig.known_le
     iapply twice_known
   wp_bind (!_)
   iinv Hinv with ⟨%t, Hr, #Ht⟩ Hclose
@@ -271,6 +283,7 @@ theorem storedClient_wp : ⊢ WP storedClient {{ v, ⌜v = hl_val(#4)⌝ }} := b
   wp_apply Sig.known_wp_triple $$ Hc [] with %z %hz
   · isplitr
     · iintro !> %k %y
+      iapply Sig.known_le
       iapply incr_known
     · ipureintro
       rfl
@@ -285,15 +298,17 @@ theorem storedClient_wp : ⊢ WP storedClient {{ v, ⌜v = hl_val(#4)⌝ }} := b
   wp_apply Sig.known_wp_triple $$ Hc' [] with %w %hw
   · isplitr
     · iintro !> %k %y
+      iapply Sig.known_le
       iapply incr_known
     · ipureintro
       exact hz
+  iapply HΦ
   ipureintro
   exact hw
 
 /-- From every state, the client returns `4`. -/
 theorem storedClient_adequate (σ : State) : Adequate storedClient σ (fun v => v = hl_val(#4)) :=
-  Sig.wp_adequacy (storedClient_wp (S := heapSig)) σ
+  Sig.triple_adequacy (storedClient_spec (S := heapSig)) σ
 
 end Examples.Twice
 end NoStepIndex

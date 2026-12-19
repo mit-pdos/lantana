@@ -3,17 +3,18 @@ module
 public import NoStepIndex.HeapLang.Sig.Triple
 public import NoStepIndex.HeapLang.Tactics
 
-/-! # Total proofs at every signature
+/-! # A total triple at every signature
 
 The total weakest precondition of a signature, `WP e @ G ; E [{ v, Q }]` at a knowledge and
 `WP e @ E [{ v, Q }]` at what is known, takes the same notation and tactics as the partial one: a
-countdown loop by induction, as a total triple at every knowledge (`countdown_spec`), and a
-program whose cell is in an invariant, opened (`iinv`) and closed around each access in the total
-weakest precondition (`total_twp`). Termination holds from every state, at every signature
-(`total_terminates`).
+countdown loop by induction, as a total triple at every knowledge (`countdown_spec`). It
+terminates from every state that holds a natural number at its cell
+(`Tests/Interface/Adequacy.lean`); a total proof that opens an invariant around each access is the
+library `HeapLang/Lib/LandinsKnot.lean`, and the case studies `Examples/EvenOdd.lean` and
+`Examples/LandinsKnot.lean` terminate from every state.
 
 ## Main statements
-`countdown_spec`, `total_twp`, `total_terminates` -/
+`countdown_spec` -/
 
 @[expose] public noncomputable section
 
@@ -55,63 +56,6 @@ theorem countdown_spec {E : NSet Name} (n : Nat) (l : Loc) :
     wp_store
     wp_pures
     iapply ih $$ Hl HΦ
-
-/-! ## An invariant in a total proof -/
-
-/-- The namespace of the invariant of the cell. -/
-abbrev totalN : Namespace := nroot.@"total"
-
-/-- The body of the invariant: the cell holds a natural number. -/
-abbrev totalBody (l : Loc) : S.iProp :=
-  iprop(∃ n : Int, l ↦# n ∗ ⌜0 ≤ n⌝)
-
-/-- Allocate a cell holding `0`, store `5`, read it, reset it to `0`, return what it read. -/
-def total : Exp :=
-  hl(let x := ref(#0); x ← #5; let n := !x; x ← #0; n)
-
-/-- At every signature, the program returns a natural number, with its cell in an invariant
-opened around each access. -/
-theorem total_twp : ⊢ WP total [{ v, ∃ n : Int, ⌜v = hl_val(#n) ∧ 0 ≤ n⌝ }] := by
-  unfold total
-  wp_alloc l with Hl
-  wp_pures
-  imod Sig.inv_alloc totalN ↑(totalBody l) $$ [Hl] with #Hinv
-  · iexists 0
-    iframe Hl
-    ipureintro; exact Int.le_refl 0
-  wp_bind
-  iinv Hinv with ⟨%n, Hl, %_⟩ Hclose
-  wp_store
-  imod Hclose $$ [Hl]
-  · iexists 5
-    iframe Hl
-    ipureintro; decide
-  imodintro
-  wp_pures
-  wp_bind
-  iinv Hinv with ⟨%n, Hl, %hn⟩ Hclose
-  wp_load
-  imod Hclose $$ [Hl]
-  · iexists n
-    iframe Hl %hn
-  imodintro
-  wp_pures
-  wp_bind
-  iinv Hinv with ⟨%m, Hl, %_⟩ Hclose
-  wp_store
-  imod Hclose $$ [Hl]
-  · iexists 0
-    iframe Hl
-    ipureintro; exact Int.le_refl 0
-  imodintro
-  wp_pures
-  iexists n
-  ipureintro; exact ⟨rfl, hn⟩
-
-/-- At every signature, the program terminates from every state. -/
-theorem total_terminates (S : Sig) (σ : State) :
-    Relation.StronglyNormalizing ErasedStep ([total], σ) :=
-  Sig.twp_total (total_twp (S := S)) σ
 
 end Tests.Interface.Total
 end NoStepIndex

@@ -10,8 +10,9 @@ public import NoStepIndex.HeapLang.Tactics
 `even lo n` returns whether `n` is even and `odd le n` whether it is odd: each answers at `0`,
 else calls at `n - 1` the function that the other cell holds. A program stores `even lo` in the
 cell `le` and `odd le` in the cell `lo`, under an invariant of the two cells (`cells`), and calls
-what `le` holds at `10`: it returns `true` (`parity_wp`, `parity_adequate`) and terminates
-(`parity_twp`, `parity_terminates`).
+what `le` holds at `10`: it returns `true`, at every generated knowledge (`parity_spec`,
+`parity_adequate`), and terminates, at what is known, where the total claims run (`parity_twp`,
+`parity_terminates`).
 
 Iris proves the specifications of the two functions by one Löb induction on their conjunction,
 both under a later, the β-step of each stripping it before the call of the other. Here the claims
@@ -138,9 +139,12 @@ theorem odd_known (le lo : Loc) (n : Int) :
       known(WP hl(v(&(odd le)) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 1)))⌝ }}) :=
   parity_known le lo (.inr n)
 
-/-- The program returns `true`: the function it calls is the one the first cell holds, whose
-claim at `10` is known. -/
-theorem parity_wp : ⊢ WP parity {{ v, ⌜v = hl_val(#true)⌝ }} := by
+/-- The program returns `true`, at every generated knowledge: the function it calls is the one
+the first cell holds, whose claim at `10` is known. -/
+theorem parity_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} parity @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#true)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
   unfold parity
   wp_alloc le with Hle
   wp_pures
@@ -160,13 +164,15 @@ theorem parity_wp : ⊢ WP parity {{ v, ⌜v = hl_val(#true)⌝ }} := by
   · iframe
   imodintro
   ihave Hc := even_known le lo 10 $$ Hinv
+  ihave Hc := Sig.known_le (G := G) _ $$ Hc
   wp_apply Sig.known_wp $$ Hc with %v %hv
+  iapply HΦ
   ipureintro
   exact hv
 
 /-- From every state, the program returns `true`. -/
 theorem parity_adequate (σ : State) : Adequate parity σ (fun v => v = hl_val(#true)) :=
-  Sig.wp_adequacy (parity_wp (S := heapSig)) σ
+  Sig.triple_adequacy (parity_spec (S := heapSig)) σ
 
 /-! ## Termination -/
 

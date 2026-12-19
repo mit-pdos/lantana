@@ -47,9 +47,8 @@ The step is the guard of the validity of a claim: before it, the claims of `G` d
 claim is not known from its weakest precondition at `G` alone. The stored updates are
 `Sig.storedUpdate_intro` and `Sig.storedUpdate_elim` (`HeapLang/Sig/Invariants.lean`). The
 programs that store functions and call themselves through a cell use them: Landin's knot in
-`HeapLang/Lib/LandinsKnot.lean`, the callback that stores itself in
-`Tests/Interface/Callback.lean`, the function whose precondition is a claim in
-`Tests/Interface/StoredCaller.lean`.
+`HeapLang/Lib/LandinsKnot.lean`, the callback that stores itself in `Examples/Callback.lean`, the
+stored function whose precondition holds claims, and the consequence, in `Examples/Twice.lean`.
 
 ## Main statements
 `Sig.tripleClaim`, `Sig.callClaim`, `Sig.totalTripleClaim`, `Sig.totalCallClaim`,
