@@ -37,16 +37,16 @@ abbrev parN : Namespace := nroot.@"par"
 results. -/
 def par : Val :=
   hl_val(λ f₁ f₂,
-    let handle := v(&spawn) f₁;
+    let handle := &spawn f₁;
     let v₂ := f₂ #();
-    let v₁ := v(&join) handle;
+    let v₁ := &join handle;
     (v₁, v₂))
 
 /-- Parallel composition: `e₁ ‖ e₂` is `par` applied to two thunks. -/
 syntax:55 hl_exp:56 " ‖ " hl_exp:55 : hl_exp
 
 macro_rules
-  | `(hl($e₁ ‖ $e₂)) => `(hl(v(&par) (λ _, $e₁) (λ _, $e₂)))
+  | `(hl($e₁ ‖ $e₂)) => `(hl(&par (λ _, $e₁) (λ _, $e₂)))
 
 section Specs
 
@@ -56,15 +56,15 @@ variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 of `Ψ₁` at the first and `Ψ₂` at the second. -/
 theorem par_spec (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [∀ v, (Ψ₁ v).Means (P₁ v)]
     (Ψ₂ : Val → S.iProp) (f₁ f₂ : Val) :
-    {{ WP hl(v(&f₁) #()) @ G ; ⊤ {{ v, P₁ v G }} ∗ WP hl(v(&f₂) #()) @ G ; ⊤ {{ v, Ψ₂ v }} }}
-      hl(v(&par) v(&f₁) v(&f₂)) @ G ; ⊤
+    {{ WP hl(&f₁ #()) @ G ; ⊤ {{ v, P₁ v G }} ∗ WP hl(&f₂ #()) @ G ; ⊤ {{ v, Ψ₂ v }} }}
+      hl(&par &f₁ &f₂) @ G ; ⊤
     {{ v₁ v₂, RET hl_val((&v₁, &v₂)); P₁ v₁ G ∗ Ψ₂ v₂ }} := by
   wp_start
   iintro %Φ ⟨Hf₁, Hf₂⟩ HΦ
   unfold par
   wp_smart_apply spawn_spec parN Ψ₁ f₁ $$ Hf₁ with %l Hl
   wp_pures
-  wp_bind (v(&f₂) #())
+  wp_bind (&f₂ #())
   iapply gwp_wand
   iframe Hf₂
   iintro %v₂ H₂
@@ -78,7 +78,7 @@ at the first and `Ψ₂` at the second: `e₁ ‖ e₂` once its thunks are clos
 theorem wp_par (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [∀ v, (Ψ₁ v).Means (P₁ v)]
     (Ψ₂ : Val → S.iProp) (e₁ e₂ : Exp) :
     {{ WP hl(&e₁) @ G ; ⊤ {{ v, P₁ v G }} ∗ WP hl(&e₂) @ G ; ⊤ {{ v, Ψ₂ v }} }}
-      hl(v(&par) v(λ _, &e₁) v(λ _, &e₂)) @ G ; ⊤
+      hl(&par v(λ _, &e₁) v(λ _, &e₂)) @ G ; ⊤
     {{ v₁ v₂, RET hl_val((&v₁, &v₂)); P₁ v₁ G ∗ Ψ₂ v₂ }} := by
   wp_start
   iintro %Φ ⟨H₁, H₂⟩ HΦ

@@ -211,7 +211,7 @@ info: known([{ p }] e [{ v, l ↦ v }] at n + 1) : S.iProp
 info: code(∃ v, l ↦ v ∗ □ known({{ p }} hl(v(&v) #()) {{ u, ⌜u = v⌝ }})) : S.Code
 -/
 #guard_msgs in
-#check (code(∃ v : Val, l ↦ v ∗ □ known({{ p }} hl(v(&v) #()) {{ u, ⌜u = v⌝ }})) : S.Code)
+#check (code(∃ v : Val, l ↦ v ∗ □ known({{ p }} hl(&v #()) {{ u, ⌜u = v⌝ }})) : S.Code)
 -- A triple claim with the precondition of the claims with no precondition prints as one.
 /--
 info: known(WP e @ E {{ v, l ↦ v }}) : S.iProp
@@ -1034,7 +1034,7 @@ l : Loc
 #guard_msgs (whitespace := lax) in
 example [Component (GenMap TokenR) S.Base] {G : S.Know} (γ : GName) (lk : Val) (R : S.Code)
     {P : S.Know → S.iProp} [R.Means P] :
-    {{ HeapLang.SpinLock.isLock γ lk R }} hl(v(&HeapLang.SpinLock.tryAcquire) v(&lk)) @ G ; ⊤
+    {{ HeapLang.SpinLock.isLock γ lk R }} hl(&HeapLang.SpinLock.tryAcquire &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then HeapLang.SpinLock.locked γ ∗ P G else True }} := by
   wp_start
   trace_state
@@ -1111,7 +1111,7 @@ b : Bool
 #guard_msgs (whitespace := lax) in
 example [Component (GenMap TokenR) S.Base] {G : S.Know} (γ : GName) (lk : Val) (R : S.Code)
     {P : S.Know → S.iProp} [R.Means P] :
-    {{ HeapLang.SpinLock.isLock γ lk R }} hl(v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ; ⊤
+    {{ HeapLang.SpinLock.isLock γ lk R }} hl(&HeapLang.SpinLock.acquire &lk) @ G ; ⊤
     {{ RET hl_val(#()); HeapLang.SpinLock.locked γ ∗ P G }} := by
   wp_start
   iintro %Φ #Hlock HΦ
@@ -1139,8 +1139,8 @@ error: wp_apply: cannot apply iprop((∀ v, Q v G -∗ ?m.103 v) -∗
 example (G : S.Know) [S.Generated G] (E : NSet Name) (f : Val) (p : S.Code) (q : Val → S.Code)
     {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [p.Means P] [∀ v, (q v).Means (Q v)]
     (Φ : Val → S.iProp) :
-    known[G]({{ p }} hl(v(&f) #()) @ E {{ v, q v }}) ⊢
-      P G -∗ WP[plain] hl(v(&f) #()) @ G ; E {{ Φ }} := by
+    known[G]({{ p }} hl(&f #()) @ E {{ v, q v }}) ⊢
+      P G -∗ WP[plain] hl(&f #()) @ G ; E {{ Φ }} := by
   iintro Hc HP
   wp_apply Sig.known_wp_triple $$ Hc HP
 
@@ -1171,7 +1171,7 @@ x✝ : S.Generated G
 #guard_msgs (whitespace := lax) in
 example (f : Val) :
     known(Examples.Callback.runs (S := S) f) ⊢
-      known(Examples.Callback.runs (S := S) hl_val(λ x, v(&f) x)) := by
+      known(Examples.Callback.runs (S := S) hl_val(λ x, &f x)) := by
   refine Sig.known_intro_pure_step fun G _ => ?_
   trace_state
   iintro Hf
@@ -1186,8 +1186,8 @@ example (f : Val) :
 -- is given, before `HΦ` meets it, and no goal is left.
 #guard_msgs in
 example (G : S.Know) (f : Val) (n : Int) (Φ : Val → S.iProp) :
-    known[G](WP hl(v(&f) #n) {{ v, ⌜v = hl_val(#n)⌝ }}) ⊢
-      (∀ v, ⌜v = hl_val(#n)⌝ -∗ Φ v) -∗ WP hl(v(&f) #n) @ G ; ⊤ {{ Φ }} := by
+    known[G](WP hl(&f #n) {{ v, ⌜v = hl_val(#n)⌝ }}) ⊢
+      (∀ v, ⌜v = hl_val(#n)⌝ -∗ Φ v) -∗ WP hl(&f #n) @ G ; ⊤ {{ Φ }} := by
   iintro Hc HΦ
   wp_apply Sig.known_wp $$ Hc HΦ
 
@@ -1205,8 +1205,8 @@ hm : 0 ≤ m
 -/
 #guard_msgs (whitespace := lax) in
 example (G : S.Know) (f : Val) (m : Int) (Φ : Val → S.iProp) (hm : 0 ≤ m) :
-    known[G]({{ code(⌜0 ≤ m⌝) }} hl(v(&f) #m) @ ⊤ {{ v, code(⌜v = hl_val(#((m + 1 : Int)))⌝) }}) ⊢
-      (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Φ v) -∗ WP hl(v(&f) #m) @ G ; ⊤ {{ Φ }} := by
+    known[G]({{ code(⌜0 ≤ m⌝) }} hl(&f #m) @ ⊤ {{ v, code(⌜v = hl_val(#((m + 1 : Int)))⌝) }}) ⊢
+      (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Φ v) -∗ WP hl(&f #m) @ G ; ⊤ {{ Φ }} := by
   iintro Hc HΦ
   wp_apply Sig.known_wp_triple $$ Hc [] HΦ
   trace_state
@@ -1307,7 +1307,7 @@ Q : S.iProp
 example [Component (GenMap TokenR) S.Base] (γ : GName) (lk : Val) (R : S.Code)
     {P : S.Know → S.iProp} [R.Means P] (Q : S.iProp) :
     ⊢ HeapLang.SpinLock.isLock γ lk R -∗ (HeapLang.SpinLock.locked γ ∗ P S.known -∗ Q) -∗
-      WP hl(v(&HeapLang.SpinLock.acquire) v(&lk)) {{ _v, Q }} := by
+      WP hl(&HeapLang.SpinLock.acquire &lk) {{ _v, Q }} := by
   iintro #Hlk HP
   trace_state
   wp_apply HeapLang.SpinLock.acquire_spec γ lk R $$ Hlk with HR
@@ -1348,9 +1348,9 @@ hv : v = hl_val(#(k + 1))
 -/
 #guard_msgs (whitespace := lax) in
 example (f : Val) {G : S.Know} {E : NSet Name} (k : Int) (hk : 0 ≤ k) :
-    {{ □ ∀ k : Int, {{ ⌜0 ≤ k⌝ }} hl(v(&f) #k) @ G ; E
+    {{ □ ∀ k : Int, {{ ⌜0 ≤ k⌝ }} hl(&f #k) @ G ; E
         {{ v, RET v; ⌜v = hl_val(#((k + 1 : Int)))⌝ }} }}
-      hl(v(&f) (v(&f) #k)) @ G ; E {{ v, RET v; ⌜v = hl_val(#((k + 2 : Int)))⌝ }} := by
+      hl(&f (&f #k)) @ G ; E {{ v, RET v; ⌜v = hl_val(#((k + 2 : Int)))⌝ }} := by
   wp_start
   iintro %Φ #Hf HΦ
   trace_state

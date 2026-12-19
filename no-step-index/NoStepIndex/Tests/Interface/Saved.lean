@@ -49,7 +49,7 @@ theorem saved_pointsTo (l : Loc) :
 
 /-- The claim that `f #()` runs from the full mask. -/
 abbrev runs (f : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) #()) fun _ => ↑iprop(True)
+  S.callClaim ⊤ hl(&f #()) fun _ => ↑iprop(True)
 
 /-- A saved proposition of what is known about a program. -/
 theorem saved_runs (f : Val) :

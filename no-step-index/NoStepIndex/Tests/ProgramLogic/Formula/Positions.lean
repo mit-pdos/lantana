@@ -34,7 +34,7 @@ abbrev wandCode (a b : CallClaim) : Code level :=
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
 of codes `p`. -/
 abbrev callbackClaim (f : Val) (p : Val → Code level) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&f) #()) p
+  World.callClaim NSet.univ hl(&f #()) p
 
 /-- The wrapper: load a callback from the cell `l`, and call it. -/
 def indirect (l : Loc) : Val := hl_val(λ _, (!#l) #())
@@ -49,7 +49,7 @@ abbrev success : Val → Code level := fun _ => Code.pure True
 bound `.rank Rank.zero`, which contains no rank, at the full mask, with the postcondition
 `True`. -/
 abbrev isolated (f : Val) : WProp :=
-  pwp (.rank Rank.zero) (level.dec World.known) ∅ ⊥ NSet.univ hl(v(&f) #())
+  pwp (.rank Rank.zero) (level.dec World.known) ∅ ⊥ NSet.univ hl(&f #())
     (fun _ => iprop(⌜True⌝))
 
 variable (l : Loc) (f : Val) (p : Val → Code level)
@@ -67,7 +67,7 @@ theorem wrapper_known :
 
 theorem wrapper_wp : l ↦ f ⊢ plain (callbackClaim f p) -∗ plain (wrapperClaim l p) := by
   iintro Hx Hf Hpre
-  iapply gwp_pure_step (e₁ := hl(v(&(indirect l)) #())) (e₂ := hl((!#l) #()))
+  iapply gwp_pure_step (e₁ := hl(&(indirect l) #())) (e₂ := hl((!#l) #()))
     purePrimStep_beta
   wp_bind
   iapply gwp_load $$ Hx

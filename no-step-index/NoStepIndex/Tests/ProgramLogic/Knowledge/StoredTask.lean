@@ -83,7 +83,7 @@ projections.) -/
 abbrev tasks : Claims Base CellGF CellU Exp Val Val where
   dec G := dec (cellInterp G)
   mask _ := NSet.univ
-  expr t := hl(v(&t) #())
+  expr t := hl(&t #())
   pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
 
@@ -106,7 +106,7 @@ theorem fits_isTask : Fits (Rank.succ r) (isTask r t) :=
 
 theorem gwp_run_cell_of {G : Val → WProp} [RankIn r β] {J : CallSpec Base CellGF Exp Val}
     {X Y : Conf Base CellGF Exp Val → WProp}
-    (hrun : ∀ t, G t ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl(v(&t) #())
+    (hrun : ∀ t, G t ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl(&t #())
       (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp β (dec (cellInterp G)) J X Y NSet.univ hl((!#l) #())
       (fun _ => iprop(True)) := by
@@ -148,7 +148,7 @@ theorem knot_isTask : cellInv N r l ⊢ isTask r (knot l) :=
 /-- The self-storing task is a task, by coinduction for one claim (`Claims.known_cofix_pure_step`):
 the claim that closes the invariant after the store is the one being proved. -/
 theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelf l) := by
-  refine tasks.known_cofix_pure_step (e' := hl(#l ← v(&(storeSelf l))))
+  refine tasks.known_cofix_pure_step (e' := hl(#l ← &(storeSelf l)))
     purePrimStep_beta fun G _ hP => ?_
   iintro #Hinv -
   imod cellInv_acc (D := cellInterp G) (NSet.subset_univ N) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩

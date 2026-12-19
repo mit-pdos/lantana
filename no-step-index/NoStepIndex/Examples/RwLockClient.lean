@@ -70,19 +70,19 @@ instance evenCell_fractional (c : Loc) :
 /-- A reader: take a fraction of the lock, read the cell, give the fraction back, and return what
 it read. -/
 def reader (S : Sig) [L : RwLock S] : Val :=
-  hl_val(λ c lk, v(&L.acquireReader) lk; let n := !c; v(&L.releaseReader) lk; n)
+  hl_val(λ c lk, &L.acquireReader lk; let n := !c; &L.releaseReader lk; n)
 
 /-- The writer: take the lock, add `2` to the cell, and give the lock back. -/
 def writer (S : Sig) [L : RwLock S] : Val :=
-  hl_val(λ c lk, v(&L.acquireWriter) lk; c ← !c + #2; v(&L.releaseWriter) lk)
+  hl_val(λ c lk, &L.acquireWriter lk; c ← !c + #2; &L.releaseWriter lk)
 
 /-- A cell at `0` protected by a reader-writer lock: a forked thread is the writer, and two readers
 run in parallel, whose results the client returns. -/
 def rwClient (S : Sig) [L : RwLock S] : Exp := hl(
   let c := ref(#0);
-  let lk := v(&L.newlock) #();
-  fork(v(&(writer S)) c lk);
-  (v(&(reader S)) c lk ‖ v(&(reader S)) c lk))
+  let lk := &L.newlock #();
+  fork(&(writer S) c lk);
+  (&(reader S) c lk ‖ &(reader S) c lk))
 
 section Specs
 
@@ -90,7 +90,7 @@ variable [L : RwLock S]
 
 /-- A reader returns an even number. -/
 theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
-    {{ L.isRwLock γ lk (evenCell c) }} hl(v(&(reader S)) #c v(&lk))
+    {{ L.isRwLock γ lk (evenCell c) }} hl(&(reader S) #c &lk)
     {{ (n : Int), RET hl_val(#n); ⌜n % 2 = 0⌝ }} := by
   wp_start
   iintro %Φ #Hlk HΦ
@@ -109,7 +109,7 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
 
 /-- The writer keeps the cell even. -/
 theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
-    {{ L.isRwLock γ lk (evenCell c) }} hl(v(&(writer S)) #c v(&lk))
+    {{ L.isRwLock γ lk (evenCell c) }} hl(&(writer S) #c &lk)
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ #Hlk HΦ

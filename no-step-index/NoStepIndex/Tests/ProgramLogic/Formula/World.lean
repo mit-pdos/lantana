@@ -127,7 +127,7 @@ abbrev callClaim (E : NSet Name) (e : Exp) (p : Val → Code level) : CallClaim 
 
 /-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&f) v(&a)) fun _ => Code.pure True
+  World.callClaim NSet.univ hl(&f &a) fun _ => Code.pure True
 
 /-- The code of a points-to: a native leaf. -/
 abbrev pt (l : Loc) (v : Val) : Code level :=

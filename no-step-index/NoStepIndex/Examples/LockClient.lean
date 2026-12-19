@@ -47,11 +47,11 @@ abbrev cellBody (c : Loc) : S.Code :=
 /-- A cell protected by a lock: a forked thread stores `1` into it, the main thread reads it. -/
 def counterClient (S : Sig) [L : Lock S] : Exp := hl(
   let c := ref(#0);
-  let lk := v(&L.newlock) #();
-  fork(v(&L.acquire) lk; c ← #1; v(&L.release) lk);
-  v(&L.acquire) lk;
+  let lk := &L.newlock #();
+  fork(&L.acquire lk; c ← #1; &L.release lk);
+  &L.acquire lk;
   let n := !c;
-  v(&L.release) lk;
+  &L.release lk;
   n)
 
 /-- The client returns `0` or `1`, at every knowledge. -/
@@ -99,7 +99,7 @@ theorem counterClient_spec [L : Lock S] :
 
 /-- The claim that the callback `f` runs from the full mask. -/
 abbrev runs (f : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) #()) fun _ => code(True)
+  S.callClaim ⊤ hl(&f #()) fun _ => code(True)
 
 /-- The body of the lock: the cell `c` holds a callback `f` of which it is known that it runs. -/
 abbrev callbackCode (c : Loc) : S.Code :=
@@ -115,12 +115,12 @@ def alloc : Val := hl_val(λ _, ref(#1))
 puts back `idle` and runs the one it took, under the lock; the main thread replaces the callback
 by `alloc`. -/
 def callbackClient (S : Sig) [L : Lock S] : Exp := hl(
-  let c := ref(v(&idle));
-  let lk := v(&L.newlock) #();
-  fork(v(&L.acquire) lk; let f := !c; c ← v(&idle); f #(); v(&L.release) lk);
-  v(&L.acquire) lk;
-  c ← v(&alloc);
-  v(&L.release) lk)
+  let c := ref(&idle);
+  let lk := &L.newlock #();
+  fork(&L.acquire lk; let f := !c; c ← &idle; f #(); &L.release lk);
+  &L.acquire lk;
+  c ← &alloc;
+  &L.release lk)
 
 /-- The callback `idle` runs: it returns after its pure step. -/
 theorem known_idle : ⊢ known(runs (S := S) idle) := by

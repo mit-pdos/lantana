@@ -28,7 +28,7 @@ def unwrap : Val := hl_val(λ o, match o with | none() => assert(#false) | some(
 variable {S : Sig}
 
 /-- Unwrapping `some(v)` returns `v`. -/
-theorem unwrap_spec (v : Val) : {{ True }} hl(v(&unwrap) v(some(&v))) {{ RET v; True }} := by
+theorem unwrap_spec (v : Val) : {{ True }} hl(&unwrap v(some(&v))) {{ RET v; True }} := by
   wp_start
   iintro %Φ - HΦ
   wp_lam

@@ -35,9 +35,9 @@ def iter : Val := hl_val(rec iter f n x := if n = #0 then x else iter f (n - #1)
 returns `m + n` at a natural number `m`: the triple applied in the loop, at the argument of the
 next iteration. -/
 theorem iter_spec (f : Val) (n m : Int) (hn : 0 ≤ n) {G : S.Know} {E : NSet Name} :
-    {{ (□ ∀ k : Int, {{ ⌜0 ≤ k⌝ }} hl(v(&f) #k) @ G ; E
+    {{ (□ ∀ k : Int, {{ ⌜0 ≤ k⌝ }} hl(&f #k) @ G ; E
           {{ v, RET v; ⌜v = hl_val(#((k + 1 : Int)))⌝ }}) ∗ ⌜0 ≤ m⌝ }}
-      hl(v(&iter) v(&f) #n #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#((m + n : Int)))⌝ }} := by
+      hl(&iter &f #n #m) @ G ; E {{ v, RET v; ⌜v = hl_val(#((m + n : Int)))⌝ }} := by
   wp_start
   iintro %Φ ⟨#Hf, %hm⟩ HΦ
   wp_cofix as IH generalizing! %n %m

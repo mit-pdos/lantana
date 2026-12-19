@@ -57,9 +57,9 @@ abbrev factPost (u v : Val) : S.Code :=
 /-- The functional computes the factorial at a natural number from a function of which the
 knowledge `G` holds the claims at every argument. -/
 theorem factF_spec {G : S.Know} (f v : Val) :
-    {{ (□ ∀ v', known[G]({{ natPre v' }} hl(v(&f) v(&v')) {{ u, factPost u v' }})) ∗
+    {{ (□ ∀ (v' : Val), known[G]({{ natPre v' }} hl(&f &v') {{ u, factPost u v' }})) ∗
         ⌜∃ n : Nat, v = hl_val(#(n : Int))⌝ }}
-      hl(v(&factF) v(&f) v(&v)) @ G ; ⊤
+      hl(&factF &f &v) @ G ; ⊤
     {{ u, RET u; ⌜∀ n : Nat, v = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }} := by
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
@@ -91,7 +91,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     rw [factorial, Int.natCast_mul]
 
 /-- The knot of the functional, at `5`. -/
-def main : Exp := hl(v(&landinsKnot) v(&factF) #5)
+def main : Exp := hl(&landinsKnot &factF #5)
 
 /-- The knot computes the factorial, at every generated knowledge. -/
 theorem main_spec {G : S.Know} [S.Generated G] :
@@ -121,10 +121,10 @@ def natOf : Val → Nat
 of a function that does so at the smaller numbers. -/
 theorem factF_total_spec {G : S.Know} (f v : Val) :
     [{ (□ ∀ v', [{ ⌜natOf v' < natOf v⌝ ∗ ⌜∃ n : Nat, v' = hl_val(#(n : Int))⌝ }]
-          hl(v(&f) v(&v')) @ G ; ⊤
+          hl(&f &v') @ G ; ⊤
           [{ u, RET u; ⌜∀ n : Nat, v' = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }]) ∗
         ⌜∃ n : Nat, v = hl_val(#(n : Int))⌝ }]
-      hl(v(&factF) v(&f) v(&v)) @ G ; ⊤
+      hl(&factF &f &v) @ G ; ⊤
     [{ u, RET u; ⌜∀ n : Nat, v = hl_val(#(n : Int)) → u = hl_val(#(factorial n : Int))⌝ }] := by
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ

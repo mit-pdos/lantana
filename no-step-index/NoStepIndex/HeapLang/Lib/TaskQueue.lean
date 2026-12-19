@@ -49,7 +49,7 @@ variable {S : Sig}
 /-- The claim of the task of the function `f` at the argument `a`: the call `f a` runs from the
 full mask, with the postcondition `True`. -/
 abbrev task (f a : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) v(&a)) fun _ => code(True)
+  S.callClaim ⊤ hl(&f &a) fun _ => code(True)
 
 /-- The code of a task value `t`: a pair of a function and its argument, with the claim of the
 task. The element that a task queue stores. -/
@@ -74,14 +74,14 @@ class TaskQueue (S : Sig) where
   /-- The handle is persistent. -/
   isQueue_persistent (q : Val) : Persistent (isQueue q)
   /-- Making a queue gives its handle. -/
-  newQueue_spec : {{ True }} hl(v(&newQueue) #()) {{ q, RET q; isQueue q }}
+  newQueue_spec : {{ True }} hl(&newQueue #()) {{ q, RET q; isQueue q }}
   /-- Putting a task takes its claim. -/
   put_spec {G : S.Know} (q f a : Val) :
-    {{ isQueue q ∗ known[G](task f a) }} hl(v(&put) v(&q) v((&f, &a))) @ G ; ⊤
+    {{ isQueue q ∗ known[G](task f a) }} hl(&put &q v((&f, &a))) @ G ; ⊤
     {{ RET hl_val(#()); True }}
   /-- Taking a task gives none, or a task with its claim. -/
   take_spec {G : S.Know} (q : Val) :
-    {{ isQueue q }} hl(v(&take) v(&q)) @ G ; ⊤
+    {{ isQueue q }} hl(&take &q) @ G ; ⊤
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨
       ∃ f a : Val, ⌜v = hl_val(injr((&f, &a)))⌝ ∗ known[G](task f a) }}
 
@@ -93,22 +93,22 @@ variable {S : Sig}
 
 /-- Run one task of a queue, if there is one: a task `(f, a)` is run as `f a`. -/
 def run (Q : TaskQueue S) : Val :=
-  hl_val(λ q, match v(&Q.take) q with
+  hl_val(λ q, match &Q.take q with
     | injl(_) => #()
     | injr(t) => (fst(t)) (snd(t)))
 
 /-- Run the tasks of a queue, for ever. -/
 def worker (Q : TaskQueue S) : Val :=
-  hl_val(rec worker q := v(&Q.run) q; worker q)
+  hl_val(rec worker q := &Q.run q; worker q)
 
 /-- Make a queue and fork its worker. -/
 def start (Q : TaskQueue S) : Val :=
-  hl_val(λ _, let q := v(&Q.newQueue) #(); fork(v(&Q.worker) q); q)
+  hl_val(λ _, let q := &Q.newQueue #(); fork(&Q.worker q); q)
 
 variable [Q : TaskQueue S]
 
 /-- Running one task is safe: the task taken runs by its claim. -/
-theorem run_spec (q : Val) : {{ Q.isQueue q }} hl(v(&Q.run) v(&q)) {{ v, RET v; True }} := by
+theorem run_spec (q : Val) : {{ Q.isQueue q }} hl(&Q.run &q) {{ v, RET v; True }} := by
   wp_start
   iintro %Φ #Hq HΦ
   wp_rec
@@ -122,7 +122,7 @@ theorem run_spec (q : Val) : {{ Q.isQueue q }} hl(v(&Q.run) v(&q)) {{ v, RET v; 
 
 /-- The worker is safe: it runs the tasks of the queue for ever, by the coinduction of the weakest
 precondition. -/
-theorem worker_spec (q : Val) : {{ Q.isQueue q }} hl(v(&Q.worker) v(&q)) {{ v, RET v; False }} := by
+theorem worker_spec (q : Val) : {{ Q.isQueue q }} hl(&Q.worker &q) {{ v, RET v; False }} := by
   wp_start
   iintro %Φ #Hq -
   wp_cofix as IH
@@ -132,7 +132,7 @@ theorem worker_spec (q : Val) : {{ Q.isQueue q }} hl(v(&Q.worker) v(&q)) {{ v, R
   iapply IH
 
 /-- Starting a queue gives its handle; its worker runs in a thread of its own. -/
-theorem start_spec : {{ True }} hl(v(&Q.start) #()) {{ q, RET q; Q.isQueue q }} := by
+theorem start_spec : {{ True }} hl(&Q.start #()) {{ q, RET q; Q.isQueue q }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec

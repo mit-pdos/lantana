@@ -46,7 +46,7 @@ def skip : Val := hl_val(λ _, #())
 /-- Allocate a cell holding `skip`, call the callback of the cell once, then call what the cell
 holds. -/
 def demo : Exp :=
-  hl(let l := ref(v(&skip)); (rec self _ := xchg(l, self) #()) #(); (!l) #())
+  hl(let l := ref(&skip); (rec self _ := xchg(l, self) #()) #(); (!l) #())
 
 variable {S : Sig}
 
@@ -57,7 +57,7 @@ abbrev taskN : Namespace := nroot.@"task"
 
 /-- The claim of a task: the call `f #()` runs, with the postcondition `True`. -/
 abbrev runs (f : Val) : S.Claim :=
-  S.callClaim ⊤ hl(v(&f) #()) fun _ => code(True)
+  S.callClaim ⊤ hl(&f #()) fun _ => code(True)
 
 /-- The cell of tasks: `l` holds a function with the persistent claim that it runs. -/
 abbrev taskCell (l : Loc) : S.Code :=
@@ -144,7 +144,7 @@ theorem keep_known (p : S.Code) (t : Val) {G : S.Know} :
 /-- The task `t` runs at every knowledge from an invariant that keeps it beside a code `p` of the
 client. -/
 theorem keep_run (p : S.Code) (t : Val) {G : S.Know} :
-    {{ inv keepN code(p ∗ □ known(runs t)) }} hl(v(&t) #()) @ G ; ⊤ {{ v, RET v; True }} := by
+    {{ inv keepN code(p ∗ □ known(runs t)) }} hl(&t #()) @ G ; ⊤ {{ v, RET v; True }} := by
   wp_start
   iintro %Φ #H HΦ
   imod keep_known p t $$ H with #Ht

@@ -63,7 +63,7 @@ def tryAcquireReader : Val :=
 
 /-- Take a fraction of the lock as a reader, trying until no writer holds it. -/
 def acquireReader : Val :=
-  hl_val(rec acquire l := if v(&tryAcquireReader) l then #() else acquire l)
+  hl_val(rec acquire l := if &tryAcquireReader l then #() else acquire l)
 
 /-- Give a fraction of the lock back as a reader: remove one reader. -/
 def releaseReader : Val := hl_val(λ l, faa(l, #(-1 : Int)); #())
@@ -73,7 +73,7 @@ def tryAcquireWriter : Val := hl_val(λ l, cas(l, #0, #(-1 : Int)))
 
 /-- Take the lock as the writer, trying until it is free. -/
 def acquireWriter : Val :=
-  hl_val(rec acquire l := if v(&tryAcquireWriter) l then #() else acquire l)
+  hl_val(rec acquire l := if &tryAcquireWriter l then #() else acquire l)
 
 /-- Give the lock back as the writer: no reader and no writer. -/
 def releaseWriter : Val := hl_val(λ l, l ← #0)
@@ -188,7 +188,7 @@ variable {S : Sig} [Component (GenMap RwSpinLockR) S.Base] {G : S.Know}
 /-- Making a lock takes what the whole of a fractional family means and gives the handle. -/
 theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)]
     [hP : ∀ G', Fractional fun q => P q G'] :
-    {{ P 1 G }} hl(v(&newlock) #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }} := by
+    {{ P 1 G }} hl(&newlock #()) @ G ; ⊤ {{ lk γ, RET lk; isRwLock γ lk Φ }} := by
   wp_start
   iintro %Ψ HP HΨ
   wp_rec
@@ -220,7 +220,7 @@ theorem newlock_spec (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp} [hΦ :
 fraction means if it succeeds. -/
 theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&tryAcquireReader) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&tryAcquireReader &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then ∃ q, readerLocked γ q ∗ P q G else True }} := by
   wp_start
   unfold isRwLock
@@ -293,7 +293,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
 means. -/
 theorem acquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&acquireReader) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&acquireReader &lk) @ G ; ⊤
     {{ (q : Qp), RET hl_val(#()); readerLocked γ q ∗ P q G }} := by
   wp_start
   iintro %Ψ #Hlock HΨ
@@ -312,7 +312,7 @@ theorem acquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
 /-- Giving a fraction of the lock back as a reader takes its token and what it means. -/
 theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
     {P : Qp → S.Know → S.iProp} [hΦ : ∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(v(&releaseReader) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ ∗ readerLocked γ q ∗ P q G }} hl(&releaseReader &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isRwLock
@@ -365,7 +365,7 @@ theorem releaseReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) (q : Qp)
 family means if it succeeds. -/
 theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     {P : Qp → S.Know → S.iProp} [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&tryAcquireWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&tryAcquireWriter &lk) @ G ; ⊤
     {{ (b : Bool), RET hl_val(#b); if b then writerLocked γ ∗ P 1 G else True }} := by
   wp_start
   unfold isRwLock
@@ -408,7 +408,7 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
 means. -/
 theorem acquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ }} hl(v(&acquireWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ }} hl(&acquireWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); writerLocked γ ∗ P 1 G }} := by
   wp_start
   iintro %Ψ #Hlock HΨ
@@ -426,7 +426,7 @@ theorem acquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp 
 means. -/
 theorem releaseWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code) {P : Qp → S.Know → S.iProp}
     [∀ q, (Φ q).Means (P q)] :
-    {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(v(&releaseWriter) v(&lk)) @ G ; ⊤
+    {{ isRwLock γ lk Φ ∗ writerLocked γ ∗ P 1 G }} hl(&releaseWriter &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isRwLock

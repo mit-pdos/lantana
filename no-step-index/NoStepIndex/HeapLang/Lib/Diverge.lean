@@ -37,7 +37,7 @@ variable {S : Sig} {G : S.Know}
 /-- `diverge v` is safe and returns no value: its weakest precondition holds at every
 postcondition. -/
 theorem wp_diverge (E : NSet Name) (Φ : Val → S.iProp) (v : Val) :
-    ⊢ WP hl(v(&diverge) v(&v)) @ G ; E {{ Φ }} := by
+    ⊢ WP hl(&diverge &v) @ G ; E {{ Φ }} := by
   wp_cofix as IH
   wp_lam
   iapply IH

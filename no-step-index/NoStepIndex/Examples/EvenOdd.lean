@@ -66,8 +66,8 @@ abbrev cells (le lo : Loc) : S.Code := code(le ↦ even lo ∗ lo ↦ odd le)
 
 /-- The call of the family at `.inl n`, `even lo` at `n`, and at `.inr n`, `odd le` at `n`. -/
 abbrev parityCall (le lo : Loc) : Int ⊕ Int → Exp
-  | .inl n => hl(v(&(even lo)) #n)
-  | .inr n => hl(v(&(odd le)) #n)
+  | .inl n => hl(&(even lo) #n)
+  | .inr n => hl(&(odd le) #n)
 
 /-- The answer of the family: whether `n` is even at `.inl n`, odd at `.inr n`. -/
 abbrev parityAnswer : Int ⊕ Int → Bool
@@ -130,13 +130,13 @@ theorem parity_known (le lo : Loc) :
 /-- The claims of `even lo` are known at every integer, from the invariant of the cells. -/
 theorem even_known (le lo : Loc) (n : Int) :
     inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(even lo)) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 0)))⌝ }}) :=
+      known(WP hl(&(even lo) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 0)))⌝ }}) :=
   parity_known le lo (.inl n)
 
 /-- The claims of `odd le` are known at every integer, from the invariant of the cells. -/
 theorem odd_known (le lo : Loc) (n : Int) :
     inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(odd le)) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 1)))⌝ }}) :=
+      known(WP hl(&(odd le) #n) {{ v, ⌜v = hl_val(#(decide (n % 2 = 1)))⌝ }}) :=
   parity_known le lo (.inr n)
 
 /-- The program returns `true`, at every generated knowledge: the function it calls is the one
@@ -181,10 +181,10 @@ are known together, from the invariant of the cells, by induction on `n`: each c
 `n - 1`, a claim of a smaller measure. -/
 theorem parity_total_known (le lo : Loc) (n : Nat) :
     (inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(even lo)) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 0)))⌝ }]
+      known(WP hl(&(even lo) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 0)))⌝ }]
         at n)) ∧
     (inv parityN (cells (S := S) le lo) ⊢
-      known(WP hl(v(&(odd le)) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 1)))⌝ }]
+      known(WP hl(&(odd le) #(n : Int)) [{ v, ⌜v = hl_val(#(decide ((n : Int) % 2 = 1)))⌝ }]
         at n)) := by
   induction n with
   | zero =>

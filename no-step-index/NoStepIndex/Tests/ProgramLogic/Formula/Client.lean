@@ -48,7 +48,7 @@ abbrev pt (l : Loc) (v : Val) : Code L :=
 
 /-- The claim of a task: the call `f #()` at the full mask, with the postcondition `True`. -/
 abbrev unitClaim (f : Val) (_ : Unit) : L.Local (calls Exp Val) :=
-  Code.callClaim (L := L) NSet.univ hl(v(&f) #()) (fun _ => Code.pure True)
+  Code.callClaim (L := L) NSet.univ hl(&f #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
 task about it. -/
@@ -63,7 +63,7 @@ cell is closed with the claim being proved, and the previous occupant runs throu
 theorem exchange_known (l : Loc) :
     (taskCell L l).handle NSet.univ ⊢
       T.known (unitClaim L (exchange l) ()) := by
-  refine T.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
+  refine T.known_cofix_pure_step (e' := hl(xchg(#l, &(exchange l)) #()))
     purePrimStep_beta fun G _ hself => ?_
   iintro #H
   wp_bind
@@ -84,7 +84,7 @@ theorem exchange_known (l : Loc) :
 
 theorem exchange_run (l : Loc) :
     (taskCell L l).handle NSet.univ ⊢
-      T.wp NSet.univ hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
+      T.wp NSet.univ hl(&(exchange l) #()) (fun _ => iprop(True)) :=
   (exchange_known L T l).trans (T.known_wp _ _ _)
 
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/

@@ -48,7 +48,7 @@ def odd : Val := hl_val(rec f o n := if n = #0 then #false else o f (n - #1))
 `#(p n)`. -/
 abbrev partSpec (tok : Int → iProp B GF) (f g : Val) (p : Int → Bool) :
     CallSpec B GF Exp Val :=
-  CallSpec.triples tok (fun n => hl(v(&f) v(&g) #n)) (fun _ => ∅)
+  CallSpec.triples tok (fun n => hl(&f &g #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#(p n))⌝)
 
 /-- The step of a part, for both: against every call specification that contains the calls
@@ -60,7 +60,7 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     {J : CallSpec B GF Exp Val} (hJ : partSpec tok o fv q ≤ J) (n : Int)
     (Φ : Val → iProp B GF) :
     tok (n - 1) ∗ Φ hl_val(#(p n)) ⊢
-      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&fv) v(&o) #n), Φ) := by
+      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(&fv &o #n), Φ) := by
   subst hf
   iintro ⟨Htok, HΦ⟩
   iapply wpPre_wpStep
@@ -89,13 +89,13 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
 theorem even_spec (tok : Int → iProp B GF) (o : Val) {J : CallSpec B GF Exp Val}
     (hJ : partSpec tok o even isOdd ≤ J) (n : Int) (Φ : Val → iProp B GF) :
     tok (n - 1) ∗ Φ hl_val(#(isEven n)) ⊢
-      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&even) v(&o) #n), Φ) :=
+      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(&even &o #n), Φ) :=
   part_spec rfl rfl (fun _ => decide_eq_decide.2 (by omega)) tok o hJ n Φ
 
 theorem odd_spec (tok : Int → iProp B GF) (o : Val) {J : CallSpec B GF Exp Val}
     (hJ : partSpec tok o odd isEven ≤ J) (n : Int) (Φ : Val → iProp B GF) :
     tok (n - 1) ∗ Φ hl_val(#(isOdd n)) ⊢
-      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(v(&odd) v(&o) #n), Φ) :=
+      wpStep β d ∅ (pwpConf β d J ⊥) (E, hl(&odd &o #n), Φ) :=
   part_spec rfl rfl (fun _ => decide_eq_decide.2 (by omega)) tok o hJ n Φ
 
 /-! ## Linked as operations -/
@@ -144,8 +144,8 @@ abbrev parity (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp 
   dec _ := d
   mask _ := ∅
   expr
-    | .even n => hl(v(&even) v(&odd) #n)
-    | .odd n => hl(v(&odd) v(&even) #n)
+    | .even n => hl(&even &odd #n)
+    | .odd n => hl(&odd &even #n)
   pre _ _ := iprop(True)
   post _
     | .even n, v => iprop(⌜v = hl_val(#(isEven n))⌝)
@@ -156,7 +156,7 @@ omit [InvIn GF U] [HeapLangIn B] in
 the licence. -/
 theorem partSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF)
     (f g : Val) (p : Int → Bool) (ι : Int → Claim)
-    (he : ∀ n, (parity d).expr (ι n) = hl(v(&f) v(&g) #n))
+    (he : ∀ n, (parity d).expr (ι n) = hl(&f &g #n))
     (hp : ∀ n v, (parity d).post G (ι n) v = iprop(⌜v = hl_val(#(p n))⌝)) :
     partSpec (fun n => G (ι n)) f g p ≤ (parity d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left

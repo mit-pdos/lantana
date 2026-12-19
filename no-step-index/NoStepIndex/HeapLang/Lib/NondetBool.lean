@@ -43,7 +43,7 @@ variable {S : Sig}
 
 /-- `nondetBool` returns a boolean. -/
 theorem nondetBool_spec :
-    {{ True }} hl(v(&nondetBool) #()) {{ (b : Bool), RET hl_val(#b); True }} := by
+    {{ True }} hl(&nondetBool #()) {{ (b : Bool), RET hl_val(#b); True }} := by
   wp_start
   iintro %Φ - HΦ
   wp_lam

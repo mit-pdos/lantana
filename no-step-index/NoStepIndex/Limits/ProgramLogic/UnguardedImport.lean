@@ -35,7 +35,7 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 /-- The specification of the calls of the callback `f`: a call `f #m`, from the token `tok m`,
 returns `#m`. -/
 abbrev callbackSpec (tok : Int → iProp B GF) (f : Val) : CallSpec B GF Exp Val :=
-  CallSpec.triples tok (fun m => hl(v(&f) #m)) (fun _ => ∅)
+  CallSpec.triples tok (fun m => hl(&f #m)) (fun _ => ∅)
     fun m v => iprop(⌜v = hl_val(#m)⌝)
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,
@@ -44,7 +44,7 @@ abbrev calls (d : Label Ordinal.{0} B GF U → iProp B GF) (f : Val) :
     Claims B GF U Exp Val Int where
   dec _ := d
   mask _ := ∅
-  expr m := hl(v(&f) #m)
+  expr m := hl(&f #m)
   pre _ _ := iprop(True)
   post _ m v := iprop(⌜v = hl_val(#m)⌝)
 
@@ -81,9 +81,9 @@ theorem known_of_unguarded {f : Val} (h : Unguarded β (calls d f) ∅) (m : Int
     iexists m'
     iframe Htok Hh HQ
 
-theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (default : State)) := by
+theorem call_stuck : ¬Reducible (hl(#(0 : Int) #(0 : Int)), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
-  have hsub : EctxLanguage.SubredexesAreValues hl(v(&hl_val(#(0 : Int))) #(0 : Int)) :=
+  have hsub : EctxLanguage.SubredexesAreValues hl(#(0 : Int) #(0 : Int)) :=
     EctxItemLanguage.subredexes_are_values fun Ki e' heq => by
       cases Ki <;> cases heq <;> rfl
   cases EctxLanguage.baseStep_of_primStep hstep hsub

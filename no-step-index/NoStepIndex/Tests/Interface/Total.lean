@@ -37,7 +37,7 @@ def countdown : Val :=
 /-- At every signature, knowledge and mask, the countdown from `n` terminates with the cell at
 `0`, by induction on `n`. -/
 theorem countdown_spec {E : NSet Name} (n : Nat) (l : Loc) :
-    [{ l ↦# (n : Int) }] hl(v(&countdown) #l) @ E [{ RET hl_val(#()); l ↦# (0 : Int) }] := by
+    [{ l ↦# (n : Int) }] hl(&countdown #l) @ E [{ RET hl_val(#()); l ↦# (0 : Int) }] := by
   wp_start
   induction n with
   | zero =>

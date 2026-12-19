@@ -33,11 +33,11 @@ abbrev counterN : Namespace := nroot.@"counter"
 
 /-- Make a counter, add one to it in a forked thread and twice in this one, and read it. -/
 def counterClient : Exp := hl(
-  let c := v(&newcounter) #();
-  fork(v(&incr) c);
-  v(&incr) c;
-  v(&incr) c;
-  v(&read) c)
+  let c := &newcounter #();
+  fork(&incr c);
+  &incr c;
+  &incr c;
+  &read c)
 
 variable {S : Sig} [Component (GenMap MonoNat) S.Base]
 

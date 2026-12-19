@@ -395,7 +395,7 @@ info: inferInstance : Code.Means (knotInv p q l) fun G =>
 example :
     knotInv p q l = Code.existsData fun f : Val => Code.sep ↑(l ↦ f)
       (Code.box (Code.forallData fun v : Val =>
-        known({{ p v }} hl(v(&f) v(&v)) {{ u, q u v }}))) :=
+        known({{ p v }} hl(&f &v) {{ u, q u v }}))) :=
   rfl
 
 -- `iinv` gives what the code means: the proposition as written, its bound variables named by the

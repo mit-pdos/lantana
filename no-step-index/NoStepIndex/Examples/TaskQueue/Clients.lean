@@ -52,11 +52,11 @@ variable {S : Sig}
 
 /-- The pump: run two tasks of the queue `q`. -/
 def twice (S : Sig) [Q : TaskQueue S] : Val :=
-  hl_val(λ q, v(&Q.run) q; v(&Q.run) q)
+  hl_val(λ q, &Q.run q; &Q.run q)
 
 /-- The counter: on `(q, l)`, increment the cell `l` and put itself back into the queue `q`. -/
 def repeatInc (S : Sig) [Q : TaskQueue S] : Val :=
-  hl_val(rec f p := snd(p) ← !snd(p) + #1; v(&Q.put) (fst(p)) (f, p))
+  hl_val(rec f p := snd(p) ← !snd(p) + #1; &Q.put (fst(p)) (f, p))
 
 /-- The adapter: on `(x, a)`, run the task stored in the cell `x` at `a`. -/
 def through : Val := hl_val(λ p, (!fst(p)) (snd(p)))
@@ -107,10 +107,10 @@ theorem repeatInc_known (q : Val) (l : Loc) :
 /-- The application: start a queue, allocate the cell of the counter and the cell of the pump,
 put the counter and the pump behind the adapter, run a task, return `#37`. -/
 def application (S : Sig) [Q : TaskQueue S] : Exp :=
-  hl(let q := v(&Q.start) #(); let y := ref(#0); let x := ref(v(&(twice S)));
-    v(&Q.put) q (v(&(repeatInc S)), (q, y));
-    v(&Q.put) q (v(&through), (x, q));
-    v(&Q.run) q; #37)
+  hl(let q := &Q.start #(); let y := ref(#0); let x := ref(&(twice S));
+    &Q.put q (&(repeatInc S), (q, y));
+    &Q.put q (&through, (x, q));
+    &Q.run q; #37)
 
 /-- The application returns `#37`, at every generated knowledge, where the known claims of its
 tasks are claims of the knowledge. -/
@@ -148,20 +148,20 @@ variable (S) in
 /-- The member `b` of the pair: on `((q, l), (f, g))` it increments the cell `l` and puts the
 other member on the same argument into the queue `q`, `g` for `true` and `f` for `false`. -/
 def member : Bool → Val
-  | true => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; v(&Q.put) (fst(fst(p))) (snd(snd(p)), p))
-  | false => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; v(&Q.put) (fst(fst(p))) (fst(snd(p)), p))
+  | true => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; &Q.put (fst(fst(p))) (snd(snd(p)), p))
+  | false => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; &Q.put (fst(fst(p))) (fst(snd(p)), p))
 
 variable (S) in
 /-- The body of the member `b` on the argument `p`. -/
 def memberBody (p : Val) : Bool → Exp
-  | true => hl(snd(fst(v(&p))) ← !snd(fst(v(&p))) + #1;
-      v(&Q.put) (fst(fst(v(&p)))) (snd(snd(v(&p))), v(&p)))
-  | false => hl(snd(fst(v(&p))) ← !snd(fst(v(&p))) + #1;
-      v(&Q.put) (fst(fst(v(&p)))) (fst(snd(v(&p))), v(&p)))
+  | true => hl(snd(fst(&p)) ← !snd(fst(&p)) + #1;
+      &Q.put (fst(fst(&p))) (snd(snd(&p)), &p))
+  | false => hl(snd(fst(&p)) ← !snd(fst(&p)) + #1;
+      &Q.put (fst(fst(&p))) (fst(snd(&p)), &p))
 
 /-- The member `b` on `p` steps purely to its body. -/
 theorem member_beta (p : Val) (b : Bool) :
-    hl(v(&(member S b)) v(&p)) -ᵖ-> memberBody S p b := by
+    hl(&(member S b) &p) -ᵖ-> memberBody S p b := by
   cases b <;> pure_step
 
 variable (S) in
@@ -199,9 +199,9 @@ theorem member_known (q : Val) (l : Loc) :
 /-- The program of the pair: start a queue, allocate a cell holding `#0`, put the member `true`
 into the queue, and run a task. -/
 def pairMain (S : Sig) [Q : TaskQueue S] : Exp :=
-  hl(let q := v(&Q.start) #(); let x := ref(#0);
-    v(&Q.put) q (v(&(member S true)), ((q, x), (v(&(member S true)), v(&(member S false)))));
-    v(&Q.run) q)
+  hl(let q := &Q.start #(); let x := ref(#0);
+    &Q.put q (&(member S true), ((q, x), (&(member S true), &(member S false))));
+    &Q.run q)
 
 /-- The program of the pair is safe, at every generated knowledge. -/
 theorem pairMain_spec {G : S.Know} [S.Generated G] :

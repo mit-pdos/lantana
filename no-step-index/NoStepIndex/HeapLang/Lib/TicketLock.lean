@@ -55,7 +55,7 @@ def newlock : Val := hl_val(λ _, (ref(#0), ref(#0)))
 def acquire : Val :=
   hl_val(rec acquire lk :=
     let n := !snd(lk);
-    if cas(snd(lk), n, n + #1) then v(&waitLoop) n lk else acquire lk)
+    if cas(snd(lk), n, n + #1) then &waitLoop n lk else acquire lk)
 
 /-- Give the lock back: serve the next ticket. -/
 def release : Val := hl_val(λ lk, fst(lk) ← !fst(lk) + #1)
@@ -142,7 +142,7 @@ variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}
 /-- Making a lock gives, for every code `R`, its handle from the meaning of `R`: the
 initialization is delayed. -/
 theorem newlock_spec :
-    {{ True }} hl(v(&newlock) #()) @ G ; ⊤
+    {{ True }} hl(&newlock #()) @ G ; ⊤
     {{ lk γ, RET lk; ∀ (R : S.Code) (E : NSet Name), R.pred G ={E}=∗[G] isLock γ lk R }} := by
   wp_start
   iintro %Φ - HΦ
@@ -170,7 +170,7 @@ theorem newlock_spec :
 /-- Waiting with the ticket `x` gives the token and the meaning of `R`, once `x` is served. -/
 theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}
     [R.Means P] :
-    {{ isLock γ lk R ∗ issued γ x }} hl(v(&waitLoop) #x v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R ∗ issued γ x }} hl(&waitLoop #x &lk) @ G ; ⊤
     {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock issued locked
@@ -206,7 +206,7 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
 
 /-- Taking the lock gives the token and the meaning of `R`. -/
 theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+    {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
   wp_start
   unfold isLock
   iintro %Φ ⟨%lo, %ln, %hlk, #Hinv⟩ HΦ
@@ -256,7 +256,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
 
 /-- Giving the lock back takes the token and the meaning of `R`. -/
 theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
-    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(v(&release) v(&lk)) @ G ; ⊤
+    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(&release &lk) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
   wp_start
   unfold isLock locked

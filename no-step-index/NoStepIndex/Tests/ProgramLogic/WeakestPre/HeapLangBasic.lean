@@ -74,7 +74,7 @@ theorem seq_twp : ⊢ twp β d E seq (fun v => iprop(⌜v = hl_val(#42)⌝)) := 
 def loop : Val := hl_val(rec f x := f x)
 
 /-- The diverging program: it steps to itself. -/
-def loopProg : Exp := hl(v(&loop) #())
+def loopProg : Exp := hl(&loop #())
 
 theorem loopProg_step : loopProg -ᵖ-> loopProg :=
   purePrimStep_beta
@@ -88,8 +88,8 @@ def countUp : Val := hl_val(rec f n := f (n + #1))
 /-- Every `countUp #n` satisfies every postcondition, by coinduction over the family of the
 loops (`gwp_cofix_map`): after a step, `countUp #n` is the member at `n + 1`. -/
 theorem countUp_pwp {Φ : Val → iProp B GF} (n : Int) :
-    ⊢ pwp β d ∅ ⊥ E hl(v(&countUp) #n) Φ :=
-  gwp_cofix_map (P := fun _ => emp) (E := fun _ => E) (e := fun m : Int => hl(v(&countUp) #m))
+    ⊢ pwp β d ∅ ⊥ E hl(&countUp #n) Φ :=
+  gwp_cofix_map (P := fun _ => emp) (E := fun _ => E) (e := fun m : Int => hl(&countUp #m))
     (Φ := fun _ => Φ) (fun g _ hg m => by
       iintro -
       wp_rec
@@ -125,7 +125,7 @@ def countdown : Val :=
   hl_val(rec f l := let n := !l; if n = #0 then #() else (l ← n - #1; f l))
 
 theorem countdown_twp (n : Nat) (l : Loc) :
-    l ↦# (n : Int) ⊢ twp β d E hl(v(&countdown) #l) (fun _ => iprop(l ↦# (0 : Int))) := by
+    l ↦# (n : Int) ⊢ twp β d E hl(&countdown #l) (fun _ => iprop(l ↦# (0 : Int))) := by
   induction n with
   | zero =>
     iintro Hl

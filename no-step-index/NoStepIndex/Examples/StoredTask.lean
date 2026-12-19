@@ -52,7 +52,7 @@ task that calls the cell. -/
 def storer : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ _, (!l) #()); loop l)
 
 /-- Allocate a cell holding `skip`, fork the storer on it, and call what the cell holds. -/
-def mainPar : Exp := hl(let l := ref(v(&skip)); fork(v(&storer) l); (!l) #())
+def mainPar : Exp := hl(let l := ref(&skip); fork(&storer l); (!l) #())
 
 variable {S : Sig}
 
@@ -95,7 +95,7 @@ theorem callCell_known (l : Loc) :
 /-- The storer is safe from the invariant of the cell, at every generated knowledge: it stores
 the two tasks, each with its claim, and loops. -/
 theorem storer_spec (l : Loc) {G : S.Know} [S.Generated G] :
-    {{ inv taskN (taskCell (S := S) l) }} hl(v(&storer) #l) @ G ; ⊤ {{ v, RET v; True }} := by
+    {{ inv taskN (taskCell (S := S) l) }} hl(&storer #l) @ G ; ⊤ {{ v, RET v; True }} := by
   wp_start
   iintro %Φ #H -
   wp_cofix as IH
@@ -167,7 +167,7 @@ theorem mainPar_adequate (σ : State) : Adequate mainPar σ (fun _ => True) :=
 def loopF : Val := hl_val(λ self x, self x)
 
 /-- Tie the knot of the loop and call it. -/
-def loop : Exp := hl(v(&landinsKnot) v(&loopF) #())
+def loop : Exp := hl(&landinsKnot &loopF #())
 
 /-- The code `True`, the precondition and the postcondition of the loop. -/
 abbrev trueCode (_ : Val) : S.Code := code(True)
@@ -175,8 +175,8 @@ abbrev trueCode (_ : Val) : S.Code := code(True)
 /-- The functional of the loop calls a function of which the knowledge `G` holds the claims at
 every argument. -/
 theorem loopF_spec {G : S.Know} (f v : Val) :
-    {{ (□ ∀ v', known[G]({{ trueCode v' }} hl(v(&f) v(&v')) {{ u, trueCode u }})) ∗ True }}
-      hl(v(&loopF) v(&f) v(&v)) @ G ; ⊤ {{ u, RET u; True }} := by
+    {{ (□ ∀ (v' : Val), known[G]({{ trueCode v' }} hl(&f &v') {{ u, trueCode u }})) ∗ True }}
+      hl(&loopF &f &v) @ G ; ⊤ {{ u, RET u; True }} := by
   wp_start
   iintro %Φ ⟨#Hf, -⟩ HΦ
   wp_rec

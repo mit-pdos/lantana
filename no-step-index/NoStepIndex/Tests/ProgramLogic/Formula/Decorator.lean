@@ -36,12 +36,12 @@ abbrev input (f : Val) : CallClaim := task f hl_val(#())
 
 /-- The claim of a returned function: the call `g #()` returns `#42`. -/
 abbrev returned (g : Val) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
+  World.callClaim NSet.univ hl(&g #()) fun v => Code.pure (v = hl_val(#42))
 
 /-- The claim of the decorator `m` at the input `f`: the call `m f` returns a function `g` with
 the claim `returned g`, an ask in its postcondition. -/
 abbrev decorated (m f : Val) : CallClaim :=
-  World.callClaim NSet.univ hl(v(&m) v(&f)) fun g => Code.call (returned g)
+  World.callClaim NSet.univ hl(&m &f) fun g => Code.call (returned g)
 
 /-- The contract of a decorator `m` at the knowledge `G`: persistently, for every value `f`, the
 claim `input f` against the claim `decorated m f`. -/
@@ -78,16 +78,16 @@ theorem input_ne_decorated (m f g : Val) : input f ≠ decorated m g := by
 /-! ## Withdraw and deposit -/
 
 /-- The weakest precondition at what is known of the call `f #()`. -/
-abbrev inputWp (f : Val) : WProp := wp NSet.univ hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
+abbrev inputWp (f : Val) : WProp := wp NSet.univ hl(&f #()) (fun _ => iprop(⌜True⌝))
 
 /-- The weakest precondition at what is known of the call `m f`, which returns a function `g`
 with the known claim `returned g`. -/
 abbrev decoratedWp (m f : Val) : WProp :=
-  wp NSet.univ hl(v(&m) v(&f)) (fun g => World.known (returned g))
+  wp NSet.univ hl(&m &f) (fun g => World.known (returned g))
 
 /-- The weakest precondition at what is known of the call `g #()`, returning `#42`. -/
 abbrev returnedWp (g : Val) : WProp :=
-  wp NSet.univ hl(v(&g) #()) (fun v => iprop(⌜v = hl_val(#42)⌝))
+  wp NSet.univ hl(&g #()) (fun v => iprop(⌜v = hl_val(#42)⌝))
 
 /-- The contract at the plain weakest preconditions at what is known: the returned call is a
 known claim in the postcondition of the output. -/
@@ -153,12 +153,12 @@ theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnow
 
 /-- The contract with its input known and the returned call run to `#42`. -/
 abbrev contractRun (m : Val) : WProp :=
-  iprop(□ ∀ f : Val, World.known (input f) -∗ wp NSet.univ hl(v(&m) v(&f)) returnedWp)
+  iprop(□ ∀ f : Val, World.known (input f) -∗ wp NSet.univ hl(&m &f) returnedWp)
 
 theorem withdraw_run (m : Val) : contract m World.known ⊢ contractRun m :=
   (withdraw_known_input m).trans <| intuitionistically_mono <| forall_mono fun _ =>
     wand_mono_right <| pwp_mono fun g =>
-      theory.known_wp NSet.univ hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
+      theory.known_wp NSet.univ hl(&g #()) fun v => Code.pure (v = hl_val(#42))
 
 /-! ## A decorator that satisfies the contract -/
 
@@ -166,11 +166,11 @@ theorem withdraw_run (m : Val) : contract m World.known ⊢ contractRun m :=
 def decorate : Val := hl_val(λ f, λ _, f #(); #42)
 
 /-- The closure that `decorate f` returns. -/
-abbrev wrapped (f : Val) : Val := hl_val(λ _, v(&f) #(); #42)
+abbrev wrapped (f : Val) : Val := hl_val(λ _, &f #(); #42)
 
 theorem returned_known (f : Val) :
     World.known (input f) ⊢ World.known (returned (wrapped f)) := by
-  refine theory.known_intro_pure_step (e' := hl(v(&f) #(); #42))
+  refine theory.known_intro_pure_step (e' := hl(&f #(); #42))
     purePrimStep_beta fun G hG => ?_
   iintro Hf
   wp_bind
@@ -184,7 +184,7 @@ theorem returned_known (f : Val) :
 
 theorem decorated_known (f : Val) :
     World.known (input f) ⊢ World.known (decorated decorate f) := by
-  refine theory.known_intro_pure_step (e' := hl(λ _, v(&f) #(); #42))
+  refine theory.known_intro_pure_step (e' := hl(λ _, &f #(); #42))
     purePrimStep_beta fun G hG => ?_
   iintro H
   wp_pures
@@ -198,7 +198,7 @@ theorem contract_decorate : ⊢ contract decorate World.known := by
 /-- A client with a provider of its input runs `decorate` on it, the returned function included:
 only the local proof of the provider is needed, no bridge. -/
 theorem decorate_client (f : Val) (R : WProp) (provider : R ⊢ World.known (input f)) :
-    R ⊢ wp NSet.univ hl(v(&decorate) v(&f)) returnedWp := by
+    R ⊢ wp NSet.univ hl(&decorate &f) returnedWp := by
   have api : ⊢ contractRun decorate := contract_decorate.trans (withdraw_run _)
   iintro HR
   ihave #Hapi := api

@@ -140,7 +140,7 @@ example (P : iProp B GF) : ⊢ fupd β d E E P := by
 error: wp_pure: failed to solve side condition (BinOp.plus.eval v hl_val(#1)).isSome = true
 -/
 #guard_msgs in
-example (v : Val) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(v(&v) + #1) Φ := by
+example (v : Val) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(&v + #1) Φ := by
   wp_pure +!failOnUnsolved
 
 -- `pure_step` at a value.

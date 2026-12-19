@@ -58,16 +58,16 @@ main thread reads both. -/
 def twoLockClient (S : Sig) (L₁ L₂ : Lock S) : Exp := hl(
   let c₁ := ref(#0);
   let c₂ := ref(#0);
-  let lk₁ := v(&L₁.newlock) #();
-  let lk₂ := v(&L₂.newlock) #();
-  fork(v(&L₁.acquire) lk₁; c₁ ← #1; v(&L₁.release) lk₁;
-    v(&L₂.acquire) lk₂; c₂ ← #1; v(&L₂.release) lk₂);
-  v(&L₁.acquire) lk₁;
+  let lk₁ := &L₁.newlock #();
+  let lk₂ := &L₂.newlock #();
+  fork(&L₁.acquire lk₁; c₁ ← #1; &L₁.release lk₁;
+    &L₂.acquire lk₂; c₂ ← #1; &L₂.release lk₂);
+  &L₁.acquire lk₁;
   let n₁ := !c₁;
-  v(&L₁.release) lk₁;
-  v(&L₂.acquire) lk₂;
+  &L₁.release lk₁;
+  &L₂.acquire lk₂;
   let n₂ := !c₂;
-  v(&L₂.release) lk₂;
+  &L₂.release lk₂;
   (n₁, n₂))
 
 /-- The client returns a pair of `0`s and `1`s, at every knowledge. -/

@@ -26,11 +26,10 @@ the partition, which are not tails of the list. `makeList` is a Lean function, p
 induction on the list where Iris-Lean has `iinduction`.
 
 Beside Iris-Lean's file: the triples are stated with no knowledge, so `wp_apply` applies them at any
-knowledge and inside a coinduction; a program calls a function value `f` as `v(&f)`, where Iris-Lean
-writes `&f`; `isList` is a proposition of `S.iProp` by recursion on the list, as Iris-Lean's, and
-not a code, as no invariant here holds a list; its points-to assertion is `l ↦ v`, where Iris-Lean
-writes `l ↦ some v`; adequacy is `Adequate e σ φ`, with no stuckness and a postcondition on the
-value alone.
+knowledge and inside a coinduction; `isList` is a proposition of `S.iProp` by recursion on the
+list, as Iris-Lean's, and not a code, as no invariant here holds a list; its points-to assertion is
+`l ↦ v`, where Iris-Lean writes `l ↦ some v`; adequacy is `Adequate e σ φ`, with no stuckness and a
+postcondition on the value alone.
 
 ## Main statements
 `isList`, `nil_spec`, `cons_spec`, `append_spec`, `partition_spec`, `quicksort_spec`,
@@ -62,7 +61,7 @@ def append : Val := hl_val(
       let p := !x;
       let head := fst(p);
       let tail := snd(p);
-      v(&cons) head (append tail l2))
+      &cons head (append tail l2))
 
 /-- The pair of lists of the elements of `l` at most `x` and of those greater than `x`, in their
 order in `l`. -/
@@ -76,9 +75,9 @@ def partition : Val := hl_val(
       let tail := snd(p);
       let part := partition x tail;
       if head ≤ x then
-        (v(&cons) head (fst(part)), snd(part))
+        (&cons head (fst(part)), snd(part))
       else
-        (fst(part), v(&cons) head (snd(part))))
+        (fst(part), &cons head (snd(part))))
 
 /-- Sort a list: partition the tail by the head, sort the two parts, and join them around the
 head. -/
@@ -90,16 +89,16 @@ def quicksort : Val := hl_val(
       let p := !x;
       let head := fst(p);
       let tail := snd(p);
-      let part := v(&partition) head tail;
+      let part := &partition head tail;
       let a := quicksort (fst(part));
       let b := quicksort (snd(part));
-      let e := v(&cons) head b;
-      v(&append) a e)
+      let e := &cons head b;
+      &append a e)
 
 /-- The program that builds the list `ls`. -/
 def makeList : List Int → Exp
-  | [] => hl(v(&nil) #())
-  | l :: ls => hl(let vls := &(makeList ls); v(&cons) #l vls)
+  | [] => hl(&nil #())
+  | l :: ls => hl(let vls := &(makeList ls); &cons #l vls)
 
 /-- Check that a list is sorted, given the previous element (`none()` at the start): `#true` when
 each element is at least the one before it. -/
@@ -143,7 +142,7 @@ section Specs
 variable {S : Sig}
 
 /-- `nil` returns the empty list. -/
-theorem nil_spec : {{ emp }} hl(v(&nil) #()) {{ v, RET v; isList v [] }} := by
+theorem nil_spec : {{ emp }} hl(&nil #()) {{ v, RET v; isList v [] }} := by
   wp_start
   iintro %Φ - HΦ
   wp_rec
@@ -154,7 +153,7 @@ theorem nil_spec : {{ emp }} hl(v(&nil) #()) {{ v, RET v; isList v [] }} := by
 
 /-- `cons x l` returns the list `x :: ls` of a list `l` of `ls`. -/
 theorem cons_spec (x : Int) (l : Val) (ls : List Int) :
-    {{ isList l ls }} hl(v(&cons) #x v(&l)) {{ v, RET v; isList v (x :: ls) }} := by
+    {{ isList l ls }} hl(&cons #x &l) {{ v, RET v; isList v (x :: ls) }} := by
   wp_start
   iintro %Φ Hl HΦ
   wp_rec
@@ -168,7 +167,7 @@ theorem cons_spec (x : Int) (l : Val) (ls : List Int) :
 
 /-- `append` returns the concatenation of two lists. -/
 theorem append_spec (l1 : Val) (ls1 : List Int) (l2 : Val) (ls2 : List Int) :
-    {{ isList l1 ls1 ∗ isList l2 ls2 }} hl(v(&append) v(&l1) v(&l2))
+    {{ isList l1 ls1 ∗ isList l2 ls2 }} hl(&append &l1 &l2)
     {{ v, RET v; isList v (ls1 ++ ls2) }} := by
   wp_start
   iintro %Φ ⟨Hl1, Hl2⟩ HΦ
@@ -191,7 +190,7 @@ theorem append_spec (l1 : Val) (ls1 : List Int) (l2 : Val) (ls2 : List Int) :
 /-- `partition x l` returns the lists of the elements of `ls` at most `x` and of those greater
 than `x`. -/
 theorem partition_spec (x : Int) (l : Val) (ls : List Int) :
-    {{ isList l ls }} hl(v(&partition) #x v(&l))
+    {{ isList l ls }} hl(&partition #x &l)
     {{ l1 l2, RET hl_val((&l1, &l2));
       isList l1 (ls.filter (· ≤ x)) ∗ isList l2 (ls.filter (x < ·)) }} := by
   wp_start
@@ -224,7 +223,7 @@ theorem partition_spec (x : Int) (l : Val) (ls : List Int) :
 
 /-- `quicksort` returns a sorted permutation of its list. -/
 theorem quicksort_spec (l : Val) (ls : List Int) :
-    {{ isList l ls }} hl(v(&quicksort) v(&l))
+    {{ isList l ls }} hl(&quicksort &l)
     {{ l' ls', RET l'; isList l' ls' ∗ ⌜Pairwise LE.le ls'⌝ ∗ ⌜ls ~ ls'⌝ }} := by
   wp_start
   iintro %Φ Hl HΦ
@@ -274,7 +273,7 @@ if any. -/
 theorem wp_checkSorted (v vacc : Val) (l : List Int) :
     {{ isList v l ∗ ⌜Pairwise (· ≤ ·) l⌝ ∗
       ⌜vacc = hl_val(none()) ∨ ∃ va : Int, vacc = hl_val(some(#va)) ∧ ∀ lv ∈ l, va ≤ lv⌝ }}
-      hl(v(&checkSorted) v(&vacc) v(&v))
+      hl(&checkSorted &vacc &v)
     {{ bv, RET bv; isList v l ∗ ⌜bv = hl_val(#true)⌝ }} := by
   wp_start
   iintro %Φ ⟨H, %hsorted, %hinv⟩ HΦ
@@ -313,8 +312,8 @@ section Closed
 /-- Build the list `l`, sort it, and check that it is sorted. -/
 def sortAndCheck (l : List Int) : Exp := hl(
   let v := &(makeList l);
-  let v' := v(&quicksort) v;
-  v(&checkSorted) (none()) v')
+  let v' := &quicksort v;
+  &checkSorted (none()) v')
 
 /-- `sortAndCheck l` returns `#true`. -/
 theorem sortAndCheck_spec {S : Sig} (l : List Int) :
