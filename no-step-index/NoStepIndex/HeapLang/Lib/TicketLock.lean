@@ -191,7 +191,6 @@ theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know
         iexact Hissued
       imodintro
       wp_pures
-      imodintro
       iapply HΦ
       iframe
     · iexfalso

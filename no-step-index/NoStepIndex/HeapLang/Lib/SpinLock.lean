@@ -120,7 +120,6 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
     · ileft; iexact Hl
     imodintro
     wp_pures
-    imodintro
     iapply HΦ
     simp only [Bool.false_eq_true, ↓reduceIte]
     itrivial
@@ -129,7 +128,6 @@ theorem tryAcquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.i
     · ileft; iexact Hl
     imodintro
     wp_pures
-    imodintro
     iapply HΦ
     simp only [↓reduceIte]
     iframe
