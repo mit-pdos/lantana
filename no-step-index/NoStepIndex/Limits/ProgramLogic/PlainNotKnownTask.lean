@@ -83,7 +83,7 @@ end General
 
 open Tests.ProgramLogic.Formula
 open Tests.ProgramLogic.Formula.World
-open PlainNotKnown (load_stuck cellState heapOf_cellState_self)
+open PlainNotKnown (load_stuck cellState get?_cellState)
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation Ordinals
 
@@ -203,7 +203,7 @@ theorem boxInv_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : WProp) ⊢ stateInterp (cellState l hl_val(#0)) ∗
       level.fupdAt World.known NSet.univ NSet.univ (boxInv (readTask l))) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (GF := GF) (B' := Unit)
-    (heapOf_cellState_self l hl_val(#0))
+    (get?_cellState l hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (boxInv_alloc l))⟩
 
 /-! ## No knowledge is a fixed point -/

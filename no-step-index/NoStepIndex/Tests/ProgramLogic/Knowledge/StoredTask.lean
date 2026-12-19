@@ -101,7 +101,7 @@ theorem tasks_atRank (b : Ordinal.{0}) : tasks.AtRank b where
   decBelow _ hG := cellInterp_decBelow hG
   fits_pre _ _ _ := fits_true b
   fits_post _ _ _ _ := fits_true b
-  fits_stateInterp σ := fits_heapInterp b (heapOf σ)
+  fits_stateInterp σ := fits_heapInterp (H := HeapLang.HeapF) b σ.heap
   fits_forkPost _ := fits_true b
 
 /-- `t` is a task of the rank `r`: a claim that is known under the bound `.rank (Rank.succ r)`. -/

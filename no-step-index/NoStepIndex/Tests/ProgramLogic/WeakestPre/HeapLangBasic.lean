@@ -29,7 +29,7 @@ open HeapLangNotation
 open Ordinals (Ordinal)
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## 1. A sequential program -/
@@ -192,7 +192,7 @@ The label `x i` of the invariant allocated at the name `i` reads as an update st
 (`invAt_alloc_dep`). The tag of the name `i` gives the invariant in the namespace `{i}`
 (`invAt_of_tagAt`), which is opened at the mask `E` and leaves `E \ {i}` (`invAt_acc`). -/
 
-omit [HeapIn Loc (Option Val) B] in
+omit [HeapLangIn B] in
 theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF}
     {r : Ordinal.{0}} [RankIn r β] (N : NSet Name) [InfiniteNames N]
     {x : Name → LabelAt B GF U r} {P Q : iProp B GF} (hNE : N ⊆ E)
@@ -226,7 +226,7 @@ def load (l : Loc) : Exp := hl(!#l)
 /-- From every state that holds `v` at `l`, no thread of `load l` is ever stuck, and if the main
 thread returns, it returns `v`: the proof starts from `l ↦ v`. -/
 theorem load_safe {d' : Label Ordinal.{0} (HeapBase Unit) GF U → iProp (HeapBase Unit) GF}
-    (σ : State) (l : Loc) (v : Val) (hσ : heapOf σ l = some (some v)) :
+    (σ : State) (l : Loc) (v : Val) (hσ : σ.get? l = some (some v)) :
     Adequate (load l) σ (fun w => w = v) :=
   pwp_adequacy_heap_pointsTo (d := d') (β := ⊤) (ls := [l])
     (List.nodup_cons.2 ⟨List.not_mem_nil, .nil⟩)

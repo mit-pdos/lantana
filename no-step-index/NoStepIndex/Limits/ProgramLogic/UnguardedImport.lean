@@ -28,7 +28,7 @@ open Ordinals (Ordinal)
 section Unguarded
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
 
 /-- The family above: the claim `m` is about the call `f #m` of the callback, at the empty mask,

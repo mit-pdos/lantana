@@ -27,7 +27,7 @@ open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## The lower library -/
@@ -99,7 +99,7 @@ abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp V
     | .step n, v => iprop(⌜v = hl_val(#n)⌝)
     | .count n, v => iprop(⌜v = hl_val(#n)⌝)
 
-omit [InvIn GF U] [HeapIn Loc (Option Val) B] in
+omit [InvIn GF U] [HeapLangIn B] in
 theorem callbackSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) :
     callbackSpec (fun m => G (.step m)) step ≤ (upper d).relative J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left

@@ -100,7 +100,7 @@ theorem factClaims_atRank (b : Ordinal.{0}) : factClaims.AtRank b where
   decBelow _ hG := cellInterp_decBelow hG
   fits_pre _ _ _ := fits_true b
   fits_post _ _ _ _ := fits_pure b _
-  fits_stateInterp σ := fits_heapInterp b (heapOf σ)
+  fits_stateInterp σ := fits_heapInterp (H := HeapLang.HeapF) b σ.heap
   fits_forkPost _ := fits_true b
 
 /-- The knowledge of the development: what is known under the bound `.rank (Rank.succ r)`, which

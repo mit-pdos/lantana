@@ -17,7 +17,7 @@ public import NoStepIndex.HeapLang.Tactics
 The weakest preconditions of `ProgramLogic/WeakestPre/` at Iris-Lean's HeapLang, whose syntax,
 semantics, evaluation contexts and `PureExec`/`Atomic` instances are reused as they are, at
 `iProp B GF` with the ghost state of invariants, over a base that has HeapLang's heap
-(`HeapIn Loc (Option Val) B`), under every bound. This file is the one import of the
+(`HeapLangIn B`), under every bound. This file is the one import of the
 examples: it imports the parts, the state interpretation, the heap laws, total correctness and the
 tactics. Adequacy (`HeapLang/Adequacy.lean`)
 fixes the base of the world, the heap and a first-order ghost state (`HeapBase`), so it is

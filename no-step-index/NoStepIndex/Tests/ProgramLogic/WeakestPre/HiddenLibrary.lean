@@ -43,7 +43,7 @@ def client : Val := hl_val(λ c, v(&incr) c; v(&incr) c; v(&read) c)
 section client
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 
 /-- The increments of `c`: `incr c` returns `#()`. -/
 abbrev incrSpec (c : Val) : CallSpec B GF Exp Val where

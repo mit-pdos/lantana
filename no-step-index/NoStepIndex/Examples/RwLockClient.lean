@@ -10,17 +10,17 @@ public import NoStepIndex.HeapLang.Sig.Standard
 A client of the interface of a reader-writer lock (`HeapLang/Lib/RwLock.lean`), at a signature
 `S` with a lock `[L : RwLock S]`, whose triples it applies by `wp_apply`, and of parallel
 composition (`HeapLang/Lib/Par.lean`). The lock protects a cell that holds an even number: the
-fraction `q` of the family is `evenCell c q`, the code of `∃ n, c ↦{q} #n ∗ ⌜n % 2 = 0⌝`. A forked
-thread is the writer, which adds `2` to the cell under the lock (`writer_spec`), and two readers
-read it at once, each under a fraction of the lock (`reader_spec`); each reads an even number
-(`rwClient_spec`).
+fraction `q` of the family is `evenCell c q`, the code of `∃ n, c ↦{.own q} #n ∗ ⌜n % 2 = 0⌝`. A
+forked thread is the writer, which adds `2` to the cell under the lock (`writer_spec`), and two
+readers read it at once, each under a fraction of the lock (`reader_spec`); each reads an even
+number (`rwClient_spec`).
 
 The family is fractional at every knowledge, which `newlock_spec` asks: its meaning does not
 depend on the knowledge, and two fractions of the cell agree on the number, so that they combine
-(`icombine`, by the heap's instance `combineSepAs_pointsToFrac`). The client proves it once
+(`icombine`, by the heap's instance `combineSepAs_pointsTo`). The client proves it once
 (`evenCell_fractional`), as Iris-Lean has no instance for an existential; at a family with no
-existential, as `fun q => c ↦{q} #0`, instance search finds it from the heap's
-`pointsToFrac_fractional`.
+existential, as `fun q => c ↦{.own q} #0`, instance search finds it from the heap's
+`pointsTo_fractional`.
 
 The client is closed at the spin lock (`RwSpinLock.instRwLock`), at the standard signature with
 the tokens of the threads and the readers' fractions of the lock (`rwLockSig`), and is adequate
@@ -45,11 +45,11 @@ variable {S : Sig}
 
 /-- The fraction `q` of the cell `c`, which holds an even number. -/
 abbrev evenCell (c : Loc) (q : Qp) : S.Code :=
-  code(∃ n : Int, c ↦{q} hl_val(#n) ∗ ⌜n % 2 = 0⌝)
+  code(∃ n : Int, c ↦{.own q} hl_val(#n) ∗ ⌜n % 2 = 0⌝)
 
 /-- The fractions of a cell that holds an even number are fractional. -/
 instance evenCell_fractional (c : Loc) :
-    Fractional fun q => iprop(∃ n : Int, c ↦{q} hl_val(#n) ∗ ⌜n % 2 = 0⌝ : S.iProp) where
+    Fractional fun q => iprop(∃ n : Int, c ↦{.own q} hl_val(#n) ∗ ⌜n % 2 = 0⌝ : S.iProp) where
   fractional p q := by
     constructor
     · iintro ⟨%n, Hc, %hn⟩
@@ -60,6 +60,9 @@ instance evenCell_fractional (c : Loc) :
       · iexists n
         iframe Hc₂ %hn
     · iintro ⟨⟨%n, Hc₁, %hn⟩, ⟨%m, Hc₂, -⟩⟩
+      icombine Hc₁ Hc₂ gives %h
+      obtain ⟨-, h⟩ := h
+      cases h
       icombine Hc₁ Hc₂ as Hc
       iexists n
       iframe Hc %hn

@@ -67,7 +67,7 @@ abbrev mailN : Namespace := nroot.@"mailbox"
 abbrev mailboxes : Fragment.{1} := ⟨ULift.{1} Loc, fun _ _ => PEmpty⟩
 
 section Algebra
-variable {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+variable {S A : Signature.{1}} {B : Type} [UCMRA B] [HeapLangIn B]
   {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] [FragmentIn mailboxes S]
   {r : Ordinal.{0}}
 

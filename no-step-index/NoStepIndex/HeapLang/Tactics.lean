@@ -899,41 +899,55 @@ structure PointsTo {u : Level} {prop : Q(Type u)} (bi : Q(BI $prop)) (e : Q($pro
   /-- The split of the context. -/
   pf : Q($e ⊣⊢ $eΔ' ∗ $P)
 
+/-- The fraction of a hypothesis `ty` that is a points-to of the location `l`, up to reducible
+definitions. The locations are compared first, so that a points-to of another location is not
+unfolded. -/
+def fracOfPointsTo? (ty : Expr) (l : Expr) : MetaM (Option Expr) := do
+  let ty ← whnfR (← instantiateMVars ty)
+  unless ty.isAppOfArity ``pointsTo 12 do return none
+  unless ← isDefEq (ty.getArg! 9) l do return none
+  return some (ty.getArg! 10)
+
+/-- Whether the hypothesis `ty` unifies with the points-to `P` of the location `l`: it is a
+points-to of `l`, up to reducible definitions, that unifies with `P`. -/
+def isPointsTo (P ty : Expr) (l : Expr) : MetaM Bool := do
+  let some _ ← fracOfPointsTo? ty l | return false
+  isDefEq P ty
+
 /-- A hypothesis of either context that is a points-to of the location `l`: its name and its
 fraction. -/
 def pointsToOf? {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (l : Q(Loc)) : MetaM (Option (Lean.Name × Expr)) := do
   let some (a, _) ← hyps.removeG false fun name _ _ ty => do
-      let ty ← instantiateMVars ty
-      unless ty.isAppOfArity ``pointsTo 12 do return none
-      unless ← isDefEq (ty.getArg! 9) l do return none
-      return some (name, ty.getArg! 10)
+      let some dq ← fracOfPointsTo? ty l | return none
+      return some (name, dq)
     | return none
   return some a
 
-/-- The hypothesis of the spatial context that unifies with the whole points-to `P` of the
-location `l`, removed from the context, for a write. A points-to of `l` at another fraction, or in
-the intuitionistic context, is refused by its name. -/
+/-- The hypothesis of the spatial context that is the whole points-to `P` of the location `l`, up
+to reducible definitions, removed from the context, for a write. A points-to of `l` at another
+fraction, or in the intuitionistic context, is refused by its name. -/
 def takePointsTo {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (l : Q(Loc)) (P : Q($prop)) : ProofModeM (PointsTo bi e P) := do
   let some ((name, vid, ty), ⟨_, hyps', _, _, _, _, pf⟩) ←
       hyps.removeG true fun name vid p ty => do
         unless p.isConstOf ``false do return none
-        if ← isDefEq P ty then return some (name, vid, ty) else return none
+        if ← isPointsTo P ty l then return some (name, vid, ty) else return none
     | if let some (name, dq) ← pointsToOf? hyps l then
         throwIPMError "the points-to {name} of {l} is at the fraction {dq}: a write needs the \
           whole points-to `{l} ↦ _` in the spatial context"
       throwIPMError "cannot find a points-to `{l} ↦ _` in the spatial context"
   return { hyps', name, vid, ty, pf }
 
-/-- The hypothesis of either context that unifies with the points-to `P` of the location `l`, for a
-read, which keeps it: whether it is intuitionistic (`p`), and the split of the context. -/
+/-- The hypothesis of either context that is the points-to `P` of the location `l`, up to reducible
+definitions, for a read, which keeps it: whether it is intuitionistic (`p`), and the split of the
+context. -/
 def findPointsTo {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (l : Q(Loc)) (P : Q($prop)) :
     ProofModeM ((eΔ' : Q($prop)) × (p : Q(Bool)) × Q($e ⊣⊢ $eΔ' ∗ □?$p $P)) := do
   let some (_, ⟨eΔ', _, _, _, p, _, pf⟩) ←
       hyps.removeG false fun _ _ _ ty => do
-        if ← isDefEq P ty then return some () else return none
+        if ← isPointsTo P ty l then return some () else return none
     | throwIPMError "cannot find a points-to `{l} ↦\{_} _` in the context"
   return ⟨eΔ', p, pf⟩
 

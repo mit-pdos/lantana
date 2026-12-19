@@ -25,7 +25,7 @@ open Ordinals (Ordinal)
 open Tests.ProgramLogic.Modules.Contracts
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 
 /-- The registration of a callback: a callback `f` on `a` that steps purely to `e` is a task from
 `P` when `e` is safe from `P` under every bound, at every decoder and against every call

@@ -28,7 +28,7 @@ open ToVal (ofVal)
 open HeapLangNotation Ordinals
 
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-  {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
 
 /-! ## The two parts -/
@@ -174,7 +174,7 @@ abbrev parity (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp 
     | .even n, v => iprop(⌜v = hl_val(#(isEven n))⌝)
     | .odd n, v => iprop(⌜v = hl_val(#(isOdd n))⌝)
 
-omit [InvIn GF U] [HeapIn Loc (Option Val) B] in
+omit [InvIn GF U] [HeapLangIn B] in
 /-- At a knowledge, a call `f g #n` from `G (ι n)`, where `ι n` is about that call, is a run of
 the licence. -/
 theorem partSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF)

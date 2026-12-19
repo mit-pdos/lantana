@@ -94,7 +94,7 @@ structure Pump (H : Handle PROP) (T : TaskPred PROP) (run : Val) : Prop where
   /-- From `□ H q`, `twice run` on `q` is a task. -/
   ready (q : Val) : □ H q ⊢ T (twice run) q
 
-variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [HeapIn Loc (Option Val) B]
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [HeapLangIn B]
 
 /-- What the counter of `(q, l)` owns: the queue handle, and the cell `l` holding an integer. -/
 abbrev counterCapture (H : Handle (iProp B GF)) (q : Val) (l : Loc) : iProp B GF :=
@@ -132,7 +132,7 @@ callback is proved, for every bound, decoder and call specification. The mask is
 whatever the bound: an implementation opens its invariants from it, and a contract names none of
 them. -/
 abbrev plain {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
-    {U : Type 1 → Type 1} [InvIn GF U] [HeapIn Loc (Option Val) B] (β : Bound Ordinal.{0})
+    {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B] (β : Bound Ordinal.{0})
     (d : Label Ordinal.{0} B GF U → iProp B GF) (J : CallSpec B GF Exp Val) : Wp (iProp B GF) :=
   fun e Φ => pwp β d J ⊥ NSet.univ e Φ
 

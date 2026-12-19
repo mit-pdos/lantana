@@ -56,8 +56,9 @@ theorem load_twpAt (G : S.Know) (l : Loc) (v : Val) :
 
 /-- The points-to assertion that adequacy gives at the location `l`, which the state `σ` holds
 at `v`. -/
-theorem initial_pointsTo {σ : State} {l : Loc} {v : Val} (hσ : heapOf σ l = some (some v)) :
-    ([∗list] l' ∈ [l], ∃ o, ⌜heapOf σ l' = some o⌝ ∗ pointsTo l' o) ⊢ (l ↦ v : S.iProp) := by
+theorem initial_pointsTo {σ : State} {l : Loc} {v : Val} (hσ : σ.get? l = some (some v)) :
+    ([∗list] l' ∈ [l], ∃ o, ⌜σ.get? l' = some o⌝ ∗ pointsTo l' (DFrac.own 1) o) ⊢
+      (l ↦ v : S.iProp) := by
   iintro Hls
   icases BigSepL.bigSepL_singleton.1 $$ Hls with ⟨%o, %ho, Hl⟩
   rw [hσ] at ho
@@ -68,27 +69,27 @@ theorem initial_pointsTo {σ : State} {l : Loc} {v : Val} (hσ : heapOf σ l = s
 theorem initial_nodup (l : Loc) : [l].Nodup := List.nodup_cons.2 ⟨List.not_mem_nil, .nil⟩
 
 /-- A state that holds a value at `l` allocates every location of the list of `l`. -/
-theorem initial_allocated {σ : State} {l : Loc} {v : Val} (hσ : heapOf σ l = some (some v)) :
-    ∀ l' ∈ [l], heapOf σ l' ≠ none := fun l' hl' => by
+theorem initial_allocated {σ : State} {l : Loc} {v : Val} (hσ : σ.get? l = some (some v)) :
+    ∀ l' ∈ [l], σ.get? l' ≠ none := fun l' hl' => by
   rw [List.mem_singleton.1 hl', hσ]; exact Option.some_ne_none _
 
 /-- At every signature, from every state that holds `v` at `l`, no thread of `load l` gets stuck,
 and the main thread returns `v`. -/
 theorem load_adequate (S : Sig) {σ : State} {l : Loc} {v : Val}
-    (hσ : heapOf σ l = some (some v)) : Adequate (load l) σ (fun w => w = v) :=
+    (hσ : σ.get? l = some (some v)) : Adequate (load l) σ (fun w => w = v) :=
   Sig.wp_adequacy_pointsTo (S := S) (initial_nodup l) (initial_allocated hσ)
     ((initial_pointsTo hσ).trans (load_wpAt S.known l v))
 
 /-- At every signature, from every state that holds a value at `l`, `load l` terminates. -/
 theorem load_terminates (S : Sig) {σ : State} {l : Loc} {v : Val}
-    (hσ : heapOf σ l = some (some v)) : Relation.StronglyNormalizing ErasedStep ([load l], σ) :=
+    (hσ : σ.get? l = some (some v)) : Relation.StronglyNormalizing ErasedStep ([load l], σ) :=
   Sig.twp_total_pointsTo (S := S) (initial_nodup l) (initial_allocated hσ)
     ((initial_pointsTo hσ).trans (load_twpAt S.known l v))
 
 /-- At every signature and knowledge, from every state that holds the natural number `n` at `l`,
 the countdown of the cell terminates, by its total triple at the knowledge. -/
 theorem countdown_terminatesAt (S : Sig) (G : S.Know) {σ : State} {l : Loc} (n : Nat)
-    (hσ : heapOf σ l = some (some hl_val(#(n : Int)))) :
+    (hσ : σ.get? l = some (some hl_val(#(n : Int)))) :
     Relation.StronglyNormalizing ErasedStep ([hl(v(&Total.countdown) #l)], σ) :=
   Sig.twpAt_total_pointsTo (G := G) (Φ := fun _ => iprop(True)) (initial_nodup l)
     (initial_allocated hσ) <| by

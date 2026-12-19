@@ -72,7 +72,7 @@ abbrev CellGF : Type 1 → Type 1 :=
 `CellGF`. -/
 abbrev WProp (B : Type) [UCMRA B] : Type 1 := iProp B CellGF
 
-variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+variable {B : Type} [UCMRA B] [HeapLangIn B]
 
 /-- The body of the heap cell `l` at the knowledge `G`: it holds a value `t` and the persistent
 claim `G t`. -/
@@ -110,7 +110,7 @@ theorem tasks_atRank (b : Ordinal.{0}) : (tasks (B := B)).AtRank b where
   decBelow _ hG := worldInterp_decBelow hG
   fits_pre _ _ _ := fits_true _
   fits_post _ _ _ _ := fits_true _
-  fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
+  fits_stateInterp σ := fits_heapInterp (H := HeapLang.HeapF) _ σ.heap
   fits_forkPost _ := fits_true _
 
 /-- `t` is a task of the rank `r`: a claim that is known under the bound `.rank (Rank.succ r)`,

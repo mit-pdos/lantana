@@ -30,7 +30,7 @@ open Iris Iris.BI
 open Iris.HeapLang (Loc Exp Val)
 open Ordinals (Ordinal)
 
-variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+variable {B : Type} [UCMRA B] [HeapLangIn B]
 
 /-- The interpretation with a floor at the knowledge `G`: the label `x` of rank `s` is the body of
 the heap cell `x` at `G` floored at `Rank.succ s`. -/

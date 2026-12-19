@@ -245,7 +245,7 @@ command.
 -- same type: the base is a definition, whose instance gives the heap in one step.
 /-- info: Sig.BaseOf.heapIn -/
 #guard_msgs in
-#synth HeapIn Loc (Option Val) (heapSig (ExtRes := HeapCam Loc (Option Val))).Base
+#synth HeapLangIn (heapSig (ExtRes := HeapR Loc (Option Val) HeapLang.HeapF)).Base
 
 end Examples.Interface.Extended
 end NoStepIndex
