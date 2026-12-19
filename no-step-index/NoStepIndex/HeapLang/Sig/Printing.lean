@@ -24,9 +24,10 @@ prints in the notation, with no call specification. Against no call and at no hy
 plain weakest precondition, and prints as `WP[plain] e @ G ; E {{ Φ }}`, as the theory's words
 `S.theory.wpAt` and `S.theory.wp` do. Against another call specification it is the level's, and
 prints as the level's word, `S.level.gwpAt G J r g E e Φ`. The hypotheses of
-coinduction are printed when one is not `⊥` (`noHyp`), the mask when it is not `⊤` (`NSet.univ`,
-Iris-Lean's `⊤`); the full mask prints `⊤` everywhere under the scope. A form whose bound or
-decoder is not a signature's prints as it does without the scope.
+coinduction are printed when one is not `⊥` (`noHyp`), the mask when it is not the full mask `⊤`;
+the full mask prints `⊤` everywhere under the scope, also where it is unfolded to its definition
+`NSet.univ`. A form whose bound or decoder is not a signature's prints as it does without the
+scope.
 
 | printed | terms |
 |---|---|
@@ -105,7 +106,7 @@ def isKnownOf (S G : Expr) : Bool :=
   (G.isAppOfArity ``Sig.known 1 && G.appArg! == S) ||
     (G.isAppOfArity ``Theory.known 11 && sigOfTheory? (G.getArg! 10) == some S)
 
-/-- Whether a mask is the full one: `NSet.univ`, or `⊤`. -/
+/-- Whether a mask is the full one: `⊤`, or its definition `NSet.univ`. -/
 def isFullMask (E : Expr) : Bool :=
   E.isAppOfArity ``NSet.univ 1 || E.isAppOf ``Iris.Std.Top.top
 

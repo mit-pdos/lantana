@@ -8,10 +8,12 @@ public import NoStepIndex.Lib.Token
 Iris-Lean's spin lock (`Iris.HeapLang.Lib.SpinLock`) at a signature `S` whose base has the tokens
 of `Lib/Token.lean`: `acquire` tries the compare and exchange of the cell of the lock until it
 finds the cell free. The lock protects a code `R`. The body of its invariant is the code written
-as the proposition it means, `lockInv γ l R := code(l ↦ #true ∨ l ↦ #false ∗ locked γ ∗ R)`, an
+as the proposition it means,
+`lockInv γ l R := code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)`, an
 abbreviation, so that what it means is found from the meaning of `R`. It is the disjunction of the
-two states of the cell, where Iris-Lean's is `∃ b : Bool, l ↦ #b ∗ (if b then True else …)`, so
-that the pattern of `iinv` names each state and no proof rewrites the test. The handle
+two states of the cell, where Iris-Lean's is
+`∃ b : Bool, (l ↦ some hl_val(#b)) ∗ (if b then True else locked γ ∗ R)`, so that the pattern of
+`iinv` names each state and no proof rewrites the test. The handle
 `isLock γ lk R` is that invariant, `inv spinLockN (lockInv γ l R)`, for the cell of `lk`, and has a
 code found from its definition (`isLock_hasCode`), so that a code stores it,
 `code(c ↦ lk ∗ isLock γ lk R)`, and an invariant that stores it opens to it under its name. The lock
