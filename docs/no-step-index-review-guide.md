@@ -39,12 +39,12 @@ on paper, and `docs/no-step-index-usage.md` says how to use the logic.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 117 | 26025 |
+| the core | 117 | 26033 |
 | the case studies | 19 | 3217 |
 | the tests | 59 | 11491 |
 | the limits | 11 | 1230 |
-| the package | 206 | 41963 |
-| marked ★ | 47 | 10466 |
+| the package | 206 | 41971 |
+| marked ★ | 47 | 10473 |
 
 ## The mark ★ and the order of reading
 
@@ -341,7 +341,7 @@ state.
 | `HeapLang.lean` | 24 | HeapLang in the program logic as one import: the weakest preconditions at the tower's logic under every bound, the laws, total correctness and the tactics, with Iris-Lean's syntax, semantics and evaluation contexts reused as they are. It leaves out `Adequacy.lean`, which fixes the base of the world and is imported apart. |
 | `Adequacy.lean` | 111 | The closed statements of HeapLang programs, under every bound and from every initial state: a weakest precondition at the full mask leaves no thread stuck and its result satisfies a pure postcondition (`pwp_adequacy_heap`), and a total one terminates (`twp_total_heap`). The proof may be given the points-to assertions of the locations that the state holds (`pwp_adequacy_heap_pointsTo`). |
 
-### `HeapLang/Sig/` (8 files, 2663 lines)
+### `HeapLang/Sig/` (8 files, 2670 lines)
 
 The interface. Every word of a signature is an abbreviation of the layer below at the signature,
 so the rules of the layers below apply to it with no conversion.
@@ -355,9 +355,9 @@ so the rules of the layers below apply to it with no conversion.
 | `Claims.lean` | 450 | ★ The claims a user stores in a code and finds known, written `known(…)`: triple claims, total triple claims with a measure, and stored updates (`Sig.tripleClaim`, `Sig.totalTripleClaim`, `Sig.storedUpdateClaim`). A claim that a knowledge holds runs at it (`Sig.known_wp_triple`), and a claim is introduced by a pure step of its program into a weakest precondition at every generated knowledge, alone, with itself or with a family (`Sig.known_intro_pure_step_triple`, `Sig.known_cofix_pure_step`, `Sig.known_cofix_map_pure_step_triple`). |
 | `Notation.lean` | 443 | Iris-Lean's notation read at a signature, with a place for the knowledge and the hypotheses of coinduction: `WP e @ G ; E {{ v, Q }}`, `WP[plain] e {{ v, Q }}`, `inv N P`, `known(c)`, `known[G](c)` and the triples. A proposition is read as a code where a code is expected (`Sig.elabCoeCode`, `Sig.elabInvOrCode`). |
 | `Printing.lean` | 693 | The delaborators that print a goal at a signature in that notation, whatever spelling the rules and the tactics leave (`Sig.delabGwp`, `Sig.delabHandle`, `Sig.delabKnown`). A form whose bound or decoder is not a signature's prints as it does without the notation. |
-| `Triple.lean` | 329 | ★ Iris-Lean's Texan triple at a signature, a specification usable at every knowledge and every hypotheses of coinduction with no later in its continuation, and the total triple; a proof starts with `wp_start` (`Sig.triple_intro`). A triple at what is known from `emp` with a pure postcondition is adequate (`Sig.triple_adequacy`), so a case study is closed by its triple. |
+| `Triple.lean` | 336 | ★ Iris-Lean's Texan triple at a signature, a specification usable at every knowledge and every hypotheses of coinduction with no later in its continuation, and the total triple; a proof starts with `wp_start` (`Sig.triple_intro`). A triple at what is known from `emp` with a pure postcondition is adequate (`Sig.triple_adequacy`), so a case study is closed by its triple. |
 
-### `HeapLang/Lib/` (19 files, 3391 lines)
+### `HeapLang/Lib/` (19 files, 3392 lines)
 
 The verified libraries, each at a variable signature `S`: Iris-Lean's libraries of
 `Iris/HeapLang/Lib/`, statement by statement, and the task queue with its two implementations. A
@@ -372,7 +372,7 @@ library whose clients choose the implementation is an interface, a class (`HeapL
 | `Diverge.lean` | 48 | Iris-Lean's program that runs forever, whose weakest precondition holds at every postcondition by the coinduction of the weakest precondition where Iris-Lean has Löb induction (`wp_diverge`). |
 | `NondetBool.lean` | 66 | Iris-Lean's boolean chosen by a race between two threads, the cell shared through an invariant of a points-to (`nondetBool_spec`). |
 | `Spawn.lean` | 144 | Iris-Lean's `spawn` and `join`: the result of the thread is stored in the invariant of its cell until it is joined, so its postcondition is a family of codes (`spawn_spec`, `join_spec`). |
-| `Par.lean` | 96 | Iris-Lean's parallel composition on `spawn`, written `e₁ ‖ e₂`, whose first postcondition is a family of codes (`par_spec`, `wp_par`). |
+| `Par.lean` | 97 | Iris-Lean's parallel composition on `spawn`, written `e₁ ‖ e₂`, whose first postcondition is a family of codes (`par_spec`, `wp_par`). |
 | `Counter.lean` | 291 | Iris-Lean's counters, monotone and with contributions, whose loop is proved by `wp_cofix` (`incr_mono_spec`, `incr_contrib_spec`). |
 | `Lock.lean` | 102 | ★ The interface of a lock, Iris-Lean's, as a class against which a client is written and which an implementation instantiates (`HeapLang.Lock`). The protected resource is a code, so one interface covers a proposition and a resource that mentions what is known, such as a stored program. |
 | `SpinLock.lean` | 199 | ★ Iris-Lean's spin lock, an instance of the interface (`instLock`): the body of its invariant is the code written as the proposition it means (`lockInv`), and taking the lock gives what the protected code means, with no later (`acquire_spec`). Its loop is proved by `wp_cofix`. |

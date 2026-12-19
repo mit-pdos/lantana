@@ -38,7 +38,9 @@ The rules of Iris-Lean's weakest precondition that a proof applies by name are s
 weakest preconditions of the signature under Iris-Lean's names: `Sig.wp_wand`, `Sig.wp_mono`,
 `Sig.wp_fupd`, `Sig.fupd_wp`, and for the total one `Sig.twp_wand`, `Sig.twp_mono`,
 `Sig.twp_fupd`, `Sig.fupd_twp`. As Iris-Lean's `wp_wand`, `Sig.wp_wand` is applied with the
-weakest precondition it weakens, `wp_apply Sig.wp_wand $$ H with %v Hv`.
+weakest precondition it weakens, `wp_apply Sig.wp_wand $$ H with %v Hv`. A rule that is not a
+triple and holds inside a loop concludes `WP[r, g] e @ G ; E {{ Φ }}` and starts with
+`Sig.gwp_of_wp`, as Iris-Lean's `wp_par` here (`HeapLang/Lib/Par.lean`).
 
 Inside a proposition, a triple is Iris-Lean's persistent proposition at the knowledge it names,
 `{{ P }} e @ G ; E {{ v, RET w; Q }}` for `□ ∀ Φ, P -∗ (∀ v, Q -∗ Φ w) -∗ S.wpAt G E e Φ`
@@ -48,10 +50,9 @@ is.
 
 ## Main statements
 `Sig.triple_intro`, the tactic `wp_start`, `Sig.triple_adequacy`, `Sig.total_triple_adequacy`,
-`Sig.wp_wand`, `Sig.wp_mono`, `Sig.wp_fupd`, `Sig.fupd_wp`, `Sig.twp_wand`, `Sig.twp_mono`,
-`Sig.twp_fupd`, `Sig.fupd_twp`, the printing of a triple
-(`Sig.delabTriple`, `Sig.delabTotalTriple`) and of a triple in a proposition
-(`Sig.delabTripleProp`) -/
+`Sig.gwp_of_wp`, `Sig.wp_wand`, `Sig.wp_mono`, `Sig.wp_fupd`, `Sig.fupd_wp`, `Sig.twp_wand`,
+`Sig.twp_mono`, `Sig.twp_fupd`, `Sig.fupd_twp`, the printing of a triple (`Sig.delabTriple`,
+`Sig.delabTotalTriple`) and of a triple in a proposition (`Sig.delabTripleProp`) -/
 
 @[expose] public noncomputable section
 
@@ -110,6 +111,12 @@ own, as in Iris (`Sig.twp_wand`, …). -/
 
 section Rules
 variable {Φ Ψ : Val → S.iProp}
+
+/-- The weakest precondition at no hypothesis gives it at all hypotheses `r g` of coinduction. A
+rule that is not a triple and concludes `WP[r, g] e @ G ; E {{ Φ }}`, so that it applies inside a
+loop, starts with it, as a triple starts with `wp_start`. -/
+theorem gwp_of_wp : S.wpAt G E e Φ ⊢ S.gwpAt G r g E e Φ :=
+  gwp_of_pwp_bot
 
 /-- The postcondition weakened by a wand (Iris-Lean's `wp_wand`). -/
 theorem wp_wand : S.gwpAt G r g E e Φ ⊢ (∀ v, Φ v -∗ Ψ v) -∗ S.gwpAt G r g E e Ψ :=

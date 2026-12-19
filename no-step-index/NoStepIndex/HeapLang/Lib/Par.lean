@@ -15,7 +15,8 @@ leaves one goal for each side. The postcondition of the first side is a family o
 `Ψ₁ : Val → S.Code`, with its meaning `P₁`, as its result is stored in the invariant of the cell of
 its thread (`spawn_spec`); the second side's, `Ψ₂`, is a family of propositions, as its result is
 not stored. Iris-Lean's `par_spec` takes the postcondition `Φ` of the pair under two laters; here
-it has none, as this logic has no step index.
+it has none, as this logic has no step index. The conclusion is at all hypotheses of coinduction,
+`WP[r, g] … @ G ; ⊤ {{ Φ }}`, so that the rule applies inside a loop (`Sig.gwp_of_wp`).
 
 ## Main statements
 `par_spec`, `wp_par` -/
@@ -64,7 +65,7 @@ theorem par_spec (Ψ₁ : Val → S.Code) {P₁ : Val → S.Know → S.iProp} [�
       (∀ v₁ v₂, P₁ v₁ G ∗ Ψ₂ v₂ -∗ Φ hl_val((&v₁, &v₂))) -∗
       WP[r, g] hl(&par &f₁ &f₂) @ G ; ⊤ {{ Φ }} := by
   iintro Hf₁ Hf₂ HΦ
-  iapply gwp_of_pwp_bot
+  iapply Sig.gwp_of_wp
   unfold par
   wp_smart_apply spawn_spec parN Ψ₁ $$ Hf₁ with %l Hl
   wp_pures

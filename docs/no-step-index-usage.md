@@ -406,7 +406,9 @@ hypotheses `r g` of coinduction, so that it applies inside a claim and inside a 
 starts with `wp_start` (`Sig.triple_intro`), then Iris-Lean's `iintro %Φ HP HΦ`; the goal is
 `WP e @ G ; E {{ v, Φ v }}`. It is applied by `wp_apply spec` as in Iris-Lean. The structural
 rules of the weakest precondition have Iris-Lean's names (`Sig.wp_wand`, `Sig.wp_mono`,
-`Sig.wp_fupd`, `Sig.fupd_wp`, and `Sig.twp_wand`, … for the total one, in the same file).
+`Sig.wp_fupd`, `Sig.fupd_wp`, and `Sig.twp_wand`, … for the total one, in the same file). A rule
+that is not a triple and is used in a loop concludes `WP[r, g] e @ G ; E {{ Φ }}` and starts
+with `Sig.gwp_of_wp`, as `wp_par` (`HeapLang/Lib/Par.lean`).
 
 A specification names the knowledge when what it gives or takes is what a code means there, `P G`
 under `[R.Means P]`, as `acquire_spec` of §1, or when it runs a claim of `G`. The client of a
