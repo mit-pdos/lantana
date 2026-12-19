@@ -9,14 +9,12 @@ public import NoStepIndex.Model.Ghost.Labels
 /-! # Saved propositions
 
 Iris-Lean's saved propositions and predicates (`Iris.Instances.Lib.SavedProp`), as ghost state with
-no invariant: a fraction of a ghost name of a rank holds a label (`saved`), which an interpretation
-reads (`savedProp`, `savedPred`). Each law is Iris-Lean's, under a name of the same form
-(`saved_agree` for `saved_anything_agree`, `savedProp_agree` for `saved_prop_agree`); allocation is
-a basic update and agreement is equality, with no later. A saved proposition of rank `r` fits above
-`r` and not at `r`.
+no invariant: a fraction of a ghost name of a rank holds a label, which an interpretation reads.
+The laws are Iris-Lean's, under names of the same form (`savedProp_agree` for `saved_prop_agree`),
+with equality and no later. A saved proposition of rank `r` fits above `r` and not at `r`.
 
 ## Main statements
-`savedProp_alloc`, `savedProp_agree`, `savedProp_update`, `savedPred_agree`, `not_fits_savedProp` -/
+`savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` -/
 
 @[expose] public noncomputable section
 

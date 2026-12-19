@@ -5,10 +5,9 @@ public import NoStepIndex.Model.Ghost.In
 
 /-! # Ghost state with names
 
-Ownership under a name (`ownNamed`) at a rank, `own r γ a`, and in the base, `ownBaseNamed γ a`,
-where it fits at every rank; both have the laws of `ownNamed`. The allocation is also stated in the
-base, in Iris-Lean's three forms, as the proof mode does not find the component of `ownNamed` from
-the goal while that of the base is found by instance search. -/
+Ownership under a name at a rank, `own r γ a`, and in the base, `ownBaseNamed γ a`, which fits at
+every rank. Allocation is also stated in the base, in Iris-Lean's three forms, as the proof mode
+finds the component of the base by instance search and not that of `ownNamed` from the goal. -/
 
 @[expose] public noncomputable section
 

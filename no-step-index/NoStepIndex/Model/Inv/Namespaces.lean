@@ -7,16 +7,13 @@ public import NoStepIndex.Model.Inv.Bound
 
 /-! # Namespaces
 
-Iris-Lean's namespaces (`Namespace`, `nroot`, `N .@ x`) read as sets of names: the name `i` is in
-`↑N : NSet Name` when the positive `Pos.ofNat i` is in Iris-Lean's `↑N : CoPset`. A namespace is so
-written wherever a mask or the namespace of an invariant is expected: `invP ↑N P`, `↑N ⊆ E`,
-`E \ ↑N`; `.@` does not associate, so the namespace two levels below `N` is `(N .@ x) .@ y`. The
-facts are Iris-Lean's, read at names, and a namespace is infinite, so that allocation in it needs
-no hypothesis.
+Iris-Lean's namespaces (`Namespace`, `nroot`, `N .@ x`) read as sets of names: `i` is in
+`↑N : NSet Name` when `Pos.ofNat i` is in Iris-Lean's `↑N : CoPset`. A namespace is so written
+wherever a mask or the namespace of an invariant is expected (`invP ↑N P`, `E \ ↑N`); `.@` does
+not associate, so that the namespace two levels below `N` is `(N .@ x) .@ y`. A namespace is
+infinite, so that allocation in it needs no hypothesis.
 
-The tactic `solve_ndisj`, Rocq Iris's, closes the side conditions on masks and namespaces:
-- `↑N ⊆ E`, `↑N ⊆ E \ ↑N'`, `↑N ⊆ ⊤`;
-- `↑N ## ↑N'`.
+The tactic `solve_ndisj`, Rocq Iris's, closes the side conditions on masks and namespaces.
 
 ## Main statements
 `nclose_subset`, `ndot_ne_disjoint`, `InfiniteNames.nclose`, `solve_ndisj` -/
@@ -83,16 +80,10 @@ meta def isNamesGoal (P : Q(Prop)) : Lean.Meta.MetaM Bool := do
 
 /-- `solve_ndisj` closes a side condition on masks and namespaces, as Rocq Iris's: `↑N ⊆ E`,
 `↑N ⊆ E \ ↑N'`, `↑N ⊆ ⊤` and `↑N ## ↑N'`, for namespaces built by `.@` from `nroot`, variables
-and constants. It searches backwards from the facts of this file and the hypotheses:
-- it closes a hypothesis, the symmetric of one, `S ⊆ ⊤`, `S ⊆ S`, and `↑(N .@ x) ## ↑(N .@ y)`
-  when `x ≠ y` holds by `decide` or by a hypothesis;
-- it reduces `S ⊆ T \ U` to `S ⊆ T` and `S ## U`, and `S ⊆ T ∪ U` to `S ⊆ T` or to `S ⊆ U`;
-- it reduces `↑(N .@ x) ⊆ E` to `↑N ⊆ E`, `S \ U ⊆ E` to `S ⊆ E`, and `↑(N .@ x)` to `↑N` on
-  either side of `##`.
-It does not chain hypotheses (`↑N ⊆ E'` and `E' ⊆ E`). It matches namespaces at reducible
-transparency, so that a namespace constant is seen through when it is an `abbrev`. It fails at once
-on a goal that is not an inclusion or a disjointness of sets of names, or that has metavariables,
-so that it never chooses a mask. -/
+and constants, searching backwards from the facts of this file and the hypotheses, which it does
+not chain. It matches namespaces at reducible transparency, so that a namespace constant that is an
+`abbrev` is seen through, and fails at once on a goal with metavariables, so that it never chooses
+a mask. -/
 syntax "solve_ndisj" : tactic
 
 open Lean Elab Tactic in
@@ -120,9 +111,8 @@ elab_rules : tactic
         | (refine ndot_preserve_disjoint_right _ ?_; solve_ndisj)
         | fail "solve_ndisj: no rule closes the goal"))
 
-/-- In the namespace `NoStepIndex`, `trivial` tries `solve_ndisj`, so that Iris-Lean's solver of
-the side conditions of the proof mode, which tries `trivial`, closes those on masks and namespaces
-of `iinv` and of the rules of invariants. -/
+/-- In the namespace `NoStepIndex`, `trivial` tries `solve_ndisj`, so that the solver of the side
+conditions of the proof mode closes those on masks and namespaces. -/
 scoped macro_rules | `(tactic| trivial) => `(tactic| solve_ndisj)
 
 end NoStepIndex

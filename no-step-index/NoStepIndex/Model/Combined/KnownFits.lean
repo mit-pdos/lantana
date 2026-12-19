@@ -7,11 +7,10 @@ public import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Consistent knowledge in the tower
 
-Where consistent knowledge meets the ranks. A knowledge fits at a rank `b` when each of its claims
-does (`FitsAll b`); the knowledges that fit are closed under meets, so for a validity that
-preserves fitting at `b` every generated knowledge fits at `b`, by induction on the generation,
-and what is known is one of them. So what is known at `Rank.succ r` can be the meaning of a label
-of rank `r`. See `docs/two-foundations.md` §4.
+Where consistent knowledge meets the ranks. The knowledges that fit at `b` (`FitsAll b`) are closed
+under meets, so that for a validity that preserves fitting at `b` every generated knowledge fits at
+`b`, and what is known is one of them. So what is known at `Rank.succ r` can be the meaning of a
+label of rank `r`. See `docs/two-foundations.md` §4.
 
 ## Main statements
 `fits_known`, `fits_knownAt`, `same_known_of_fitsAll`, `storable_and_fits_known` -/

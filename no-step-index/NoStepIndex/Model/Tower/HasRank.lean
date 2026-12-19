@@ -5,12 +5,11 @@ public import NoStepIndex.Model.Tower.Fits
 /-! # Rank inference
 
 `HasRank P r`: `r` is a rank at which `P` fits, an upper bound found by instance search on the
-syntax of `P`, which spares a client the proofs of fitting; each atom has its instance beside it.
-Ranks are compared (`RankLe`) and computed (`RankEq`) by instance search too, and the numerals by
-instances of each rank type. See `docs/two-foundations.md` §2, "Rank inference".
+syntax of `P`, which spares a client the proofs of fitting. Ranks are compared (`RankLe`) and
+computed (`RankEq`) by instance search too. See `docs/two-foundations.md` §2, "Rank inference".
 
 ## Main statements
-`HasRank`, `RankLe`, `RankEq`, `HasRank.sep`, `HasRank.forall` -/
+`HasRank`, `RankLe`, `RankEq`, `HasRank.forall` -/
 
 @[expose] public section
 

@@ -4,14 +4,13 @@ public import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge along a well-founded order
 
-The meaning of a specification given in strata along a well-founded order, each stratum with its
-own lattice of knowledges: `knownStrat` takes, stratum by stratum, what is known among the
-admissible knowledges of the stratum at the knowledge already taken below, so that a stratum reads
-the strata below exactly and itself robustly. It is consistent wherever it is admissible, and if
-no stratum reads itself it is the only solution of the recursion on the strata.
+A specification in strata along a well-founded order, each with its own lattice of knowledges:
+`knownStrat` takes at each stratum what is known among its admissible knowledges at the knowledge
+already taken below, so that a stratum reads the strata below exactly and itself robustly. If no
+stratum reads itself, it is the only solution of the recursion on the strata.
 
 ## Main statements
-`knownStrat_consistent`, `knownStrat_generated_consistent`, `eq_knownStrat_of_const` -/
+`knownStrat_consistent`, `eq_knownStrat_of_const` -/
 
 @[expose] public section
 

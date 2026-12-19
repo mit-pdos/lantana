@@ -6,11 +6,8 @@ public import NoStepIndex.Model.Knowledge.Cut
 
 A well-founded order on the claims is the closing that the model has, with no step: a proof of a
 claim may use the claims below it of the knowledge it is proved against (`measured`). A knowledge
-consistent for the measured validity is consistent for `V`, by induction on the order and with no
-law of `V`. See `docs/consistent-knowledge.md` §1.6.
-
-## Main statements
-`measured`, `le_of_le_measured` -/
+consistent for the measured validity is consistent for `V`, with no law of `V`
+(`le_of_le_measured`). See `docs/consistent-knowledge.md` §1.6. -/
 
 @[expose] public section
 

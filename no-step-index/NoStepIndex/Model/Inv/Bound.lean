@@ -7,14 +7,9 @@ public import NoStepIndex.Model.Tower.HasRank
 
 The words of the library of invariants, built on the tower as Iris-Lean's is on `IProp GF`. A mask
 and a namespace are sets of names (`NSet Name`); a cell (`IName I`, a rank and a name) is where an
-invariant is registered, and the cells of one name at every rank are guarded by its one enabled
-token. A bound (`Bound I`, a rank or the top) is what a statement is under, its cells those of rank
-below it. The side conditions of the rules, `RankIn` and `BoundLe`, are found by instance search;
-under the top every `RankIn` holds, so a closed proof writes no rank. See
-`docs/two-foundations.md` §2, "Invariants".
-
-## Main statements
-`NSet`, `Bound`, `below`, `RankIn`, `BoundLe` -/
+invariant is registered. A bound (`Bound I`, a rank or the top) is what a statement is under, its
+cells those of rank below it. The side conditions `RankIn` and `BoundLe` are found by instance
+search, and under the top every `RankIn` holds. See `docs/two-foundations.md` §2, "Invariants". -/
 
 @[expose] public section
 
@@ -72,8 +67,7 @@ end NSet
 /-- A name: what a mask and a namespace contain. A name guards its cell at every rank. -/
 abbrev Name := Nat
 
-/-- The set of names `N` is infinite, so that an invariant is allocated in it at a fresh name:
-the hypothesis of the rules of allocation, found by instance search. -/
+/-- The set of names `N` is infinite, so that an invariant is allocated in it at a fresh name. -/
 class InfiniteNames (N : NSet Name) : Prop where
   /-- Outside every list of names there is a name of `N`. -/
   predInfinite : PredInfinite (· ∈ N)
@@ -81,8 +75,7 @@ class InfiniteNames (N : NSet Name) : Prop where
 instance InfiniteNames.univ : InfiniteNames ⊤ :=
   ⟨PredInfinite.true⟩
 
-/-- A cell: a rank and a name. The cell `(r, i)` is where an invariant of rank `r` with the name
-`i` is registered. -/
+/-- A cell `(r, i)`: where an invariant of rank `r` with the name `i` is registered. -/
 abbrev IName (I : Type u) : Type u := I × Name
 
 /-- A bound on the ranks of the cells that world satisfaction owns: a rank, or no bound. -/

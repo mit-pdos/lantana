@@ -9,15 +9,14 @@ public import NoStepIndex.Model.Ghost.Labels
 
 /-! # The ghost state of invariants and world satisfaction
 
-A world has invariants when the ghost state of invariants is a component of it (`InvIn GF U`, the
-one class of the library, Iris-Lean's `WsatGS`), whose atoms are `tagAt`, `ownE`, `ownD` and
-`pend`. World satisfaction `wsat S d` is over a set `S` of cells, so that it splits along a
-disjoint union. A label is raw data, read by a decoder `d` that is a parameter of world
-satisfaction and not of the ghost state, so that a decoder is defined afterwards, by a fixed point
-that mentions the atoms; opening yields the body itself, with no later.
+A world has invariants when the ghost state of invariants is a component of it (`InvIn GF U`,
+Iris-Lean's `WsatGS`). World satisfaction `wsat S d` is over a set `S` of cells, so that it splits
+along a disjoint union. A label is raw data, read by a decoder `d` that is a parameter of world
+satisfaction and not of the ghost state, so that a decoder may be defined afterwards by a fixed
+point that mentions the atoms. Opening yields the body itself, with no later.
 
 ## Main statements
-`wsat`, `tagAt_open`, `tagAt_close`, `tagAt_alloc_dep`, `wsat_union`, `wsat_congr_on` -/
+`wsat`, `tagAt_open`, `tagAt_alloc_dep`, `wsat_union` -/
 
 @[expose] public noncomputable section
 

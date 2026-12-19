@@ -5,9 +5,8 @@ public import NoStepIndex.Model.Inv.Invariants
 /-! # A larger bound and another decoder
 
 `FUpdLe`, the order along which a proof moves to a larger bound and another decoder. A masked
-update reads its decoder only at the labels of the ranks that its bound contains
-(`fupd_congr_on`), so an interpretation that agrees below the smaller rank gives an extension to
-a larger rank (`fupdLe_below_dec`), while it changes the labels above.
+update reads its decoder only at the labels of the ranks that its bound contains, so that an
+interpretation that agrees below the smaller rank gives an extension to a larger rank.
 
 ## Main statements
 `FUpdLe`, `fupd_congr_on`, `fupdLe_below_dec` -/

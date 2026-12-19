@@ -4,15 +4,14 @@ public import Iris.ProofMode
 
 /-! # Polarities: replacing the knowledge inside a proposition
 
-The calculus by which a proof replaces the knowledge inside a proposition, such as the meaning of a
-code: a predicate of the knowledge moves along a polarity (`Moves s P`) when `P G` gives `P G'`
-wherever `G'` replaces `G` along it (`Polarity.replaces`), with one rule per connective. A move
-takes the replacement under `□`, as Iris-Lean's `BIMonoPred` takes its premise: the rules of `∗`
-and `-∗` use it twice, those of `□` and `→` under a modality, and a replacement may rest on the
-persistent hypotheses of a proof. See `docs/two-foundations.md` §5, "Positions and replacement".
+The calculus by which a proof replaces the knowledge inside a proposition: `P` moves along a
+polarity (`Moves s P`) when `P G` gives `P G'` wherever `G'` replaces `G` along it, with one rule
+per connective. A move takes the replacement under `□`, as Iris-Lean's `BIMonoPred` takes its
+premise, since the rules of `∗` and `-∗` use it twice and those of `□` and `→` under a modality.
+See `docs/two-foundations.md` §5, "Positions and replacement".
 
 ## Main statements
-`Moves`, `Polarity.replaces`, `Moves.wand`, `Moves.comp`, `Moves.elim` -/
+`Moves`, `Moves.wand`, `Moves.comp`, `Moves.elim` -/
 
 @[expose] public section
 

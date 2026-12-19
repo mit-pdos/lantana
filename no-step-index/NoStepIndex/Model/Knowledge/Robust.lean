@@ -5,10 +5,10 @@ public import NoStepIndex.Model.Knowledge.Knowledge
 /-! # Why this knowledge: the characterization of what is known
 
 What is known is the greatest robust knowledge for the generated class, and no class of admissible
-knowledges closed under the validity and under meets knows more. The robust knowledges are the
-post-fixed points of the robust form `robust A V`, which is monotone whatever `V` is. With every
-knowledge admissible the robust form is the monotone envelope `env V`, whose greatest fixed point
-need not be a fixed point of `V`. See `docs/consistent-knowledge.md` §1.4.
+knowledges closed under the validity and under meets knows more. The robust form `robust A V` is
+monotone whatever `V` is; with every knowledge admissible it is the monotone envelope `env V`,
+whose greatest fixed point need not be a fixed point of `V`. See `docs/consistent-knowledge.md`
+§1.4.
 
 ## Main statements
 `knownAmong_generated`, `knownAmong_le_known`, `exists_gfp_env_ne` -/

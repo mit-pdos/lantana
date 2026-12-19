@@ -11,13 +11,11 @@ Fix a rank order `I`, a base algebra `B` and a constructor `GF` of resource alge
 higher-order ghost state. By well-founded recursion on the rank `r`,
 
     WorldBelow r = B × ((s : {s // s < r}) → GF (Carrier s))
-    Carrier r    = Pred (WorldBelow r)   carrier predicates: predicates on the world below r
+    Carrier r    = Pred (WorldBelow r)
     World        = B × ((r : I) → GF (Carrier r))
 
-The argument of `GF` is only a type: no functor or positivity law on `GF` is needed. The base
-holds what no stored proposition mentions, first-order ghost state and the physical state such as
-the heap; it lies below every rank, so owning it fits at every rank. `proj r`, `sect r` and
-`glue r` move between a world and the world below `r`. See `docs/two-foundations.md` §2. -/
+`GF` needs no functor or positivity law. The base holds what no stored proposition mentions, such
+as the heap, and lies below every rank. See `docs/two-foundations.md` §2. -/
 
 @[expose] public noncomputable section
 

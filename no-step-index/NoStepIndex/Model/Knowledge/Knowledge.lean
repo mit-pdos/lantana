@@ -5,11 +5,10 @@ public import NoStepIndex.Model.Order.Lattice
 /-! # Consistent knowledge
 
 How a specification that refers to itself is given a meaning when the reference is not monotone,
-with no logic, no program and no law of the validity. On a complete lattice of knowledges, a
-validity `V : L → L` generates the least class of knowledges closed under `V` and under meets, and
-what is known, `known V`, is their meet: it is consistent with no hypothesis, and a claim is
-introduced by coinduction, which lets the candidate assume itself. Consistent knowledges have no
-join in general, and `V` need not have a fixed point. See `docs/consistent-knowledge.md` §1.1–1.2.
+with no logic and no law of the validity `V`. What is known, `known V`, is the meet of the least
+class of knowledges closed under `V` and under meets: it is consistent with no hypothesis, and a
+claim is introduced by coinduction. Consistent knowledges have no join in general, and `V` need
+not have a fixed point. See `docs/consistent-knowledge.md` §1.1–1.2.
 
 ## Main statements
 `known_consistent`, `known_coind`, `same_known`, `exists_consistent_no_upper_bound` -/

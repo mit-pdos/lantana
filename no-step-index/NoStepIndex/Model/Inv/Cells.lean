@@ -10,10 +10,9 @@ public import NoStepIndex.Model.Inv.Bound
 
 /-! # The resource algebra of the cells
 
-The ghost state of invariants at one rank, for any type of labels: a cell for every name, each a
+The ghost state of invariants at one rank, for any type of labels: for every name a cell, a
 one-shot label and a disabled and an enabled token. The tower keeps the label and the disabled
-token of the cell `(r, i)` at the rank `r`, and the enabled token of the name `i` at the rank zero.
-The laws here are those that the atoms of invariants need of the algebra. -/
+token of the cell `(r, i)` at the rank `r`, and the enabled token of `i` at the rank zero. -/
 
 @[expose] public noncomputable section
 
@@ -24,8 +23,7 @@ universe u
 
 /-! ## One cell -/
 
-/-- The resource of one cell with labels in `K`: a one-shot label, a disabled token and an
-enabled token. -/
+/-- The resource of one cell: a one-shot label, a disabled token and an enabled token. -/
 abbrev Cell (K : Type u) : Type u :=
   Option (Csum (Excl Unit) (Agree (DiscreteO K))) × Option (Excl Unit) × Option (Excl Unit)
 

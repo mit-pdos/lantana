@@ -5,14 +5,12 @@ public import NoStepIndex.Model.Knowledge.Knowledge
 /-! # Consistent knowledge, in the logic
 
 Consistent knowledge on the families `G : C → PROP` of propositions over a type of claims, ordered
-by entailment claim by claim; `V G c` says that the claim `c` is valid at `G`. Nothing is asked of
-`V`: it may use `G` on both sides of a wand, so `G c ⊣⊢ V G c` need not have a solution. Its rules
-here are introduction and coinduction as entailments, also along a map of claims. See
-`docs/consistent-knowledge.md` §2.1.
+by entailment claim by claim. Nothing is asked of the validity `V`: it may use `G` on both sides
+of a wand, so that `G c ⊣⊢ V G c` need not have a solution. See `docs/consistent-knowledge.md`
+§2.1.
 
 ## Main statements
-`Lattice.known_intro`, `Lattice.known_cofix`, `Lattice.known_cofix_map`,
-`Lattice.known_elim_true` -/
+`Lattice.known_intro`, `Lattice.known_cofix_map`, `Lattice.known_elim_true` -/
 
 @[expose] public section
 

@@ -8,13 +8,9 @@ public import NoStepIndex.Model.Logic.BI
 /-! # Ownership, components and updates
 
 `ownOf c a` owns the image of `a` under a component `c`, with laws proved once for every
-component. A singleton of a finite map of names is not a component (the unit is none), so
-ownership under a name, `ownNamed c γ a`, has laws of its own, Iris-Lean's laws of `iOwn`. Updates
-are stated for the validity without an index (`UpdateV`). See `docs/two-foundations.md` §2,
-"Ownership".
-
-## Main statements
-`ownOf_updateV`, `ownNamed_alloc_strong`, `ownNamed_update`, `ownNamed_valid_op` -/
+component. A singleton of a finite map of names is not a component, having no unit, so that
+ownership under a name, `ownNamed c γ a`, has laws of its own, Iris-Lean's laws of `iOwn`. See
+`docs/two-foundations.md` §2, "Ownership". -/
 
 @[expose] public section
 
@@ -309,35 +305,30 @@ open Iris.ProofMode
 variable {b₁ b₂ : A}
 
 set_option synthInstance.checkSynthOrder false in
-/-- An introduction pattern splits the ownership of a composition under a name (Iris-Lean's
-`intoSep_own`). -/
+/-- Iris-Lean's `intoSep_own`. -/
 instance intoSep_ownNamed [h : IsOp .split a b₁ b₂] :
     IntoSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   into_sep := by rw [h.is_op]; exact ownNamed_op.1
 
 set_option synthInstance.checkSynthOrder false in
-/-- An introduction pattern takes either part of the ownership of a composition under a name
-(Iris-Lean's `intoAnd_own`). -/
+/-- Iris-Lean's `intoAnd_own`. -/
 instance intoAnd_ownNamed [h : IsOp .split a b₁ b₂] :
     IntoAnd false (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   into_and := by rw [h.is_op]; exact ownNamed_op.1.trans sep_and
 
 set_option synthInstance.checkSynthOrder false in
-/-- `isplit` proves the ownership of a composition under a name from its parts (Iris-Lean's
-`fromSep_own`). -/
+/-- Iris-Lean's `fromSep_own`. -/
 instance fromSep_ownNamed [h : IsOp .split a b₁ b₂] :
     FromSep (ownNamed c γ a) (ownNamed c γ b₁) (ownNamed c γ b₂) where
   from_sep := by rw [h.is_op]; exact ownNamed_op.2
 
 set_option synthInstance.checkSynthOrder false in
-/-- `icombine … as` makes the ownership of a composition under a name (Iris-Lean's
-`combineSepAs_iOwn`). -/
+/-- Iris-Lean's `combineSepAs_iOwn`. -/
 instance combineSepAs_ownNamed [h : IsOp .merge a b₁ b₂] :
     CombineSepAs (ownNamed c γ b₁) (ownNamed c γ b₂) (ownNamed c γ a) where
   combine_sep_as := by rw [h.is_op]; exact ownNamed_op.2
 
-/-- `icombine … gives` gives the validity of the composition of two elements owned under one name
-(Iris-Lean's `combineSepGives_iOwn`, whose validity is that of the step index). -/
+/-- Iris-Lean's `combineSepGives_iOwn`, with the validity without an index. -/
 instance combineSepGives_ownNamed :
     CombineSepGives (ownNamed c γ a) (ownNamed c γ a') iprop(⌜✓ (a • a')⌝) where
   combine_sep_gives := ownNamed_valid_op.trans persistently_pure.2

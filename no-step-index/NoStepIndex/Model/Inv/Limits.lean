@@ -5,10 +5,9 @@ public import NoStepIndex.Model.Inv.Soundness
 
 /-! # What fits at no rank
 
-Two limits of storage. The handle of an invariant at a label of rank `r` does not fit at `r`, so
-the proof of a proposition stored at `r` cannot assume the handle of the invariant that stores it.
-A masked update under the top, to `False`, fits at no rank, so what is stored is stated under a
-rank.
+The handle of an invariant at a label of rank `r` does not fit at `r`, so that the proof of a
+proposition stored at `r` cannot assume the handle of the invariant that stores it. A masked update
+under the top, to `False`, fits at no rank, so that what is stored is stated under a rank.
 
 ## Main statements
 `not_fits_invAt`, `not_fits_fupd_top` -/

@@ -5,9 +5,9 @@ public import Iris.ProofMode.Classes
 
 /-! # Complete lattices and their fixed points
 
-A minimal class of complete lattices, as there is no Mathlib here, with its instances (`Prop`,
-functions pointwise, a separation logic by entailment) and Knaster–Tarski, also in the form that a
-fixed point lies in every set closed under the meets, or joins, that the operator preserves. -/
+A minimal class of complete lattices, as there is no Mathlib here, and Knaster–Tarski, also in the
+form that a fixed point lies in every set closed under the meets, or joins, that the operator
+preserves. -/
 
 @[expose] public section
 

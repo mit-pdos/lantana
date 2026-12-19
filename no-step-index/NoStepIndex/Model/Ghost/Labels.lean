@@ -4,16 +4,15 @@ public import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 
-Ghost state of rank `r` is built over the carrier of rank `r`, so a proposition about the ghost
-state of rank `r` itself is held by a label of a family `U` that the client chooses (`LabelAt`),
-read by an interpretation `D` given after the tower is built. `Stratified D` asks that the meaning
-of a label of rank `r` fit one rank up, so that it may speak of the cell that holds the label; its
-bounded form `DecBelow d b` is what world satisfaction over the cells below `b` needs. A family
-with a native label for each carrier predicate, read as its lift, stores every proposition that
-fits at the rank. See `docs/two-foundations.md` §2.
+Ghost state of rank `r` is built over the carrier of rank `r`, so that a proposition about the
+ghost state of rank `r` itself is held by a label of a family `U` that the client chooses
+(`LabelAt`), read by an interpretation `D` given after the tower is built. `Stratified D` asks that
+the meaning of a label of rank `r` fit one rank up, so that it may speak of the cell that holds
+it. A family with a native label for each carrier predicate stores every proposition that fits at
+the rank. See `docs/two-foundations.md` §2.
 
 ## Main statements
-`fits_dec`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` -/
+`fits_dec`, `storable_of_fits`, `WithNative.storable_extend_iff` -/
 
 @[expose] public section
 
@@ -60,8 +59,7 @@ theorem fits_dec [Stratified D] (c : Label I B GF U) : Fits (Rank.succ c.1) (dec
   exact Stratified.fits r x
 
 /-- The decoder `d` fits below `b`: the meaning of every label of a rank below `b` fits at `b`.
-It is not monotone in `b`: the labels of the ranks between `b` and a larger rank are not covered.
--/
+It is not monotone in `b`, as the labels between `b` and a larger rank are not covered. -/
 class DecBelow (d : Label I B GF U → IProp I B GF) (b : I) : Prop where
   /-- The meaning of a label of a rank below `b` fits at `b`. -/
   fits : ∀ c : Label I B GF U, c.1 < b → Fits b (d c)
@@ -72,8 +70,7 @@ theorem DecBelow.dec_of_fits (h : ∀ r x, r < b → Fits b (D r x)) : DecBelow 
 instance DecBelow.of_stratified [Stratified D] : DecBelow (dec D) b :=
   ⟨fun c hc => (fits_dec c).mono (Rank.succ_le_of_lt hc)⟩
 
-/-- What can be stored at rank `r` under `D`: the meaning `D r x` of some label `x` of rank `r`.
--/
+/-- What can be stored at rank `r` under `D`: the meaning of some label of rank `r`. -/
 def Storable (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (P : IProp I B GF) :
     Prop :=
   ∃ x : LabelAt B GF U r, D r x = P
@@ -153,8 +150,7 @@ section WithNative
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U' : Type (max u v) → Type (max u v)}
 
-/-- The interpretation `D` of the labels of `U'`, extended to the native labels, read as their
-lift. -/
+/-- The interpretation `D` of the labels of `U'`, extended to the native labels, read as lifts. -/
 def WithNative.extend (D : (r : I) → LabelAt B GF U' r → IProp I B GF) :
     (r : I) → LabelAt B GF (WithNative U') r → IProp I B GF
   | r, .inl p => lift r p

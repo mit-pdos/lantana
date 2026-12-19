@@ -9,9 +9,9 @@ public import Iris.Std.Positives
 
 /-! # Additions to Iris-Lean
 
-Facts about Iris-Lean's types that Iris-Lean does not have, stated in the namespaces of the types:
-mainly the validity and the updates of a singleton of the finite maps of ghost names, and the
-resource algebra of the natural numbers with addition. -/
+Facts about Iris-Lean's types that Iris-Lean does not have, in the namespaces of the types: mainly
+the singletons of the finite maps of ghost names and the algebra of the natural numbers with
+addition. -/
 
 @[expose] public noncomputable section
 

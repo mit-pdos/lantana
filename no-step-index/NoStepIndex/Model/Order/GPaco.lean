@@ -5,15 +5,13 @@ public import NoStepIndex.Model.Order.Lattice
 /-! # Generalized parameterized coinduction
 
 `gpaco F clo r g`, after `gpacoN.v` of the Coq library `paco`: membership in `gfp F` with a
-hypothesis `r` usable at once and a hypothesis `g` usable after a step of `F`, up to the closure
-`rclo clo`, on the parameterized greatest fixed point `pgfp F r = ν y. F (r ⊔ y)` of *The Power of
-Parameterization in Coinductive Proof*. For a weakly compatible closure, `gpaco` at the empty
-hypotheses is `gfp F`; simulation from there needs no compatibility of the closure with the step,
-which gives the closing theorem. See `docs/consistent-knowledge.md` §1.6.
+hypothesis `r` usable at once and `g` usable after a step, up to the closure `rclo clo`. For a
+weakly compatible closure, `gpaco` at the empty hypotheses is `gfp F`, and simulation from there
+needs no compatibility of the closure with the step, which gives the closing theorem. See
+`docs/consistent-knowledge.md` §1.6.
 
 ## Main statements
-`Lattice.gpaco_cofix`, `Lattice.gpaco_bot`, `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`,
-`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` -/
+`Lattice.gpaco_cofix`, `Lattice.gpaco_bot`, `Lattice.gpaco_bot_sim` -/
 
 @[expose] public section
 

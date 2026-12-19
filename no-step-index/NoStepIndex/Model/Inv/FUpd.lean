@@ -5,14 +5,13 @@ public import NoStepIndex.Model.Inv.WSat
 /-! # Masked updates without a later
 
 `fupd β d E₁ E₂ P`, Iris-Lean's `uPred_fupd` under the bound `β` at the decoder `d`, with no
-except-zero modality, as there is no later. The masks do not depend on the bound: the full mask is
-`⊤` under every bound. An update under a bound is one under every larger bound, with both masks
-kept, and `imod` applies it. Iris-Lean's instances of the proof mode are stated for a `BIFUpdate`,
-one masked update per `PROP`, and this one is indexed by the bound and the decoder, so they are
-restated here, each under Iris-Lean's name.
+except-zero modality, as there is no later. The full mask is `⊤` under every bound. An update under
+a bound is one under every larger bound, and `imod` applies it. Iris-Lean's instances of the proof
+mode are for a `BIFUpdate`, one masked update per `PROP`, so that they are restated here under
+Iris-Lean's names.
 
 ## Main statements
-`fupd`, `fupd_mono_bound`, `elimModal_fupd_bound`, `fupd_pure_keep`, `fupd_mask_intro_subset` -/
+`fupd`, `fupd_mono_bound`, `elimModal_fupd_bound` -/
 
 @[expose] public noncomputable section
 
@@ -24,8 +23,7 @@ universe u v
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-- The masked update under the bound `β` at the decoder `d`, from the mask `E₁` to the mask
-`E₂`. -/
+/-- The masked update under the bound `β` at the decoder `d`, from the mask `E₁` to `E₂`. -/
 def fupd (β : Bound I) (d : Label I B GF U → IProp I B GF) (E₁ E₂ : NSet Name)
     (P : IProp I B GF) : IProp I B GF :=
   iprop(wsat (below β) d ∗ ownE E₁ -∗ |==> (wsat (below β) d ∗ ownE E₂ ∗ P))
@@ -177,8 +175,7 @@ instance (priority := high) elimModal_fupd_fupd (p : Bool) (io : InOut) (P Q : I
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans fupd_trans
 
-/-- `imod` on a masked update under a smaller bound than the goal's, the comparison of the bounds
-found by instance search. -/
+/-- `imod` on a masked update under a smaller bound than the goal's, compared by instance search. -/
 instance elimModal_fupd_bound {β' : Bound I} (p : Bool) (io : InOut) (P Q : IProp I B GF) :
     ElimModal (BoundLe β β') p io false (fupd β d E₁ E₂ P) P
       (fupd β' d E₁ E₃ Q) (fupd β' d E₂ E₃ Q) where
@@ -290,8 +287,7 @@ theorem elimAcc_of_wp {V : Type _} {X : Type} {α β' : X → IProp I B GF}
     dsimp only [Option.getD]
     iapply HΦ $$ Hγ
 
-/-- `MakeFUpd β d E₁ E₂ P Q` computes `Q` as the masked update `fupd β d E₁ E₂ P`, simplified
-where it can be, as Iris-Lean's `MakeFUpd`. -/
+/-- `Q` is `fupd β d E₁ E₂ P`, simplified where it can be, as Iris-Lean's `MakeFUpd`. -/
 class MakeFUpd (β : Bound I) (d : Label I B GF U → IProp I B GF) (E₁ E₂ : NSet Name)
     (P : IProp I B GF) (Q : outParam (IProp I B GF)) : Prop where
   make_fupd : fupd β d E₁ E₂ P ⊣⊢ Q

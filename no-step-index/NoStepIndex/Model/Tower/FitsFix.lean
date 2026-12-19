@@ -5,9 +5,9 @@ public import NoStepIndex.Model.Order.Lattice
 
 /-! # Fixed points stay at their rank
 
-The fixed points of a monotone operator that preserves fitting at `r` fit at `r`, by the closure
-form of Knaster–Tarski. The lemmas `_on` are relative to a set of indices, as the operators of the
-program logic preserve fitting only at some (masks below `r`, postconditions that fit at `r`). -/
+The fixed points of a monotone operator that preserves fitting at `r` fit at `r`. The lemmas `_on`
+are relative to a set of indices, as the operators of the program logic preserve fitting only at
+some. -/
 
 @[expose] public section
 

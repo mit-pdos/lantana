@@ -7,12 +7,12 @@ public import NoStepIndex.Model.Ghost.Base
 /-! # Soundness of masked updates
 
 The model half of adequacy: a pure fact proved under a masked update from the full mask is true,
-from a premise that holds in some world with every cell under the bound unregistered and every
-name enabled (`Initial`). The decoder is chosen after a basic update, so that it may read the ghost
-names allocated there; the ownership of a valid base is such a premise.
+from a premise that holds in a world with no cell under the bound registered and every name
+enabled (`Initial`). The decoder is chosen after a basic update, so that it may read the ghost
+names allocated there.
 
 ## Main statements
-`fupd_soundness_of_holds`, `fupd_soundness`, `initial_ownBase` -/
+`fupd_soundness_of_holds`, `fupd_soundness` -/
 
 @[expose] public noncomputable section
 

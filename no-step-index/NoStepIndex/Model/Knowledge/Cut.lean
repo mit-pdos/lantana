@@ -6,8 +6,7 @@ public import NoStepIndex.Model.Knowledge.Knowledge
 
 `knownAt u V`, what is known at a cut `u`: knowledge is read below `u`, and only what is below `u`
 is valid. It is consistent for `V` itself, and the consistent knowledges are exactly those known at
-a cut, so the cut accounts for every consistent knowledge; at the cut `⊤` it is `known V`. See
-`docs/consistent-knowledge.md` §1.3.
+a cut; at the cut `⊤` it is `known V`. See `docs/consistent-knowledge.md` §1.3.
 
 ## Main statements
 `knownAt_consistent`, `consistent_iff_exists_knownAt`, `knownAt_top` -/

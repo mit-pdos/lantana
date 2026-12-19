@@ -6,14 +6,13 @@ public import NoStepIndex.Model.Inv.Bound
 
 /-! # The ordinals as ranks
 
-The ordinals of the package `Ordinals` are a rank order, with the limit ranks that the naturals
-lack: the ranks of the program logic. A numeral `n` is the ordinal `ofNat n`, which instance search
-does not unfold, so a finite ordinal is read off its syntax as the natural number it is (`OrdNat`)
-and two are compared as natural numbers (`NatLe`): rank inference compares numerals and
-successors, and a bound that contains `ω` contains every finite rank.
+The ordinals of the package `Ordinals`, with the limit ranks that the naturals lack, are the ranks
+of the program logic. A numeral `n` is the ordinal `ofNat n`, which instance search does not
+unfold, so that a finite ordinal is read off its syntax as a natural number (`OrdNat`) and numerals
+are compared as natural numbers (`NatLe`). A bound that contains `ω` contains every finite rank.
 
 ## Main statements
-`RankLe.of_ordNat`, `RankLe.le_omega`, `RankIn.of_omega`, `RankEq.of_ordNat` -/
+`RankLe.of_ordNat`, `RankIn.of_omega`, `RankEq.of_ordNat` -/
 
 @[expose] public section
 

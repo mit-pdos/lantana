@@ -5,15 +5,13 @@ public import NoStepIndex.Model.Inv.Fits
 /-! # Invariants without a later
 
 `invAt N r x`, the invariant at a label `x` of rank `r` in the namespace `N` (Iris-Lean's
-`own_inv`), whose handle has rank `Rank.succ r`, so that it can be stored above `r`. Its rules hold
-at every family of labels and interpretation, under every bound that contains `r` (`RankIn r β`)
-and from every mask that contains `N`. It is allocated from its body, from a body that uses its
-handle, or open, and opening yields the body itself, with no later. `invP N P` is the invariant at
-the native label of a body `P` whose rank is inferred. See `docs/two-foundations.md` §2,
-"Invariants".
+`own_inv`), whose handle has rank `Rank.succ r`. Its rules hold at every family of labels and
+interpretation, under every bound that contains `r` and from every mask that contains `N`; opening
+yields the body itself, with no later. `invP N P` is the invariant at the native label of a body
+`P` whose rank is inferred. See `docs/two-foundations.md` §2, "Invariants".
 
 ## Main statements
-`invAt_alloc`, `invAt_alloc_self`, `invAt_alloc_open`, `invAt_acc`, `invP_alloc`, `invP_acc` -/
+`invAt_alloc_self`, `invAt_acc`, `invP_alloc`, `invP_acc` -/
 
 @[expose] public noncomputable section
 
