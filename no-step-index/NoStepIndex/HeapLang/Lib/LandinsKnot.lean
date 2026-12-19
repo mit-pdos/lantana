@@ -78,7 +78,8 @@ theorem landinsKnot_spec (F : Val)
       known({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
     intro l v
     refine Sig.known_intro_pure_step_triple fun G _ => ?_
-    iintro #Hinv HP
+    wp_start
+    iintro %Φ ⟨#Hinv, HP⟩ HΦ
     wp_bind (!_)
     iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
     wp_load
@@ -86,10 +87,7 @@ theorem landinsKnot_spec (F : Val)
     · iexists f
       iframe Hl Hf
     imodintro
-    wp_apply hF $$ [HP]
-    · iframe Hf HP
-    iintro %u Hu
-    iexact Hu
+    wp_apply hF $$ [$Hf $HP] HΦ
   wp_start
   iintro %Φ HP HΦ
   wp_bind (&landinsKnot _)
@@ -123,7 +121,8 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
       known({{ p v }} hl(v(λ x, &F (!#l) x) &v) {{ u, q u v }}) := by
     intro l v
     refine Sig.known_intro_pure_step_triple fun G _ => ?_
-    iintro ⟨#Hinv, #HF⟩ HP
+    wp_start
+    iintro %Φ ⟨⟨#Hinv, #HF⟩, HP⟩ HΦ
     wp_bind (!_)
     iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
     wp_load
@@ -132,10 +131,7 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
       iframe Hl Hf
     imodintro
     ihave HFf := HF $$ %f %v
-    wp_apply Sig.known_wp_triple $$ HFf [HP]
-    · iframe Hf HP
-    iintro %u Hu
-    iexact Hu
+    wp_apply Sig.known_wp_triple $$ HFf [$Hf $HP] HΦ
   wp_start
   iintro %Φ ⟨#HF, HP⟩ HΦ
   wp_bind (&landinsKnot _)
@@ -180,7 +176,7 @@ theorem landinsKnot_total_spec (F : Val)
       known([{ p v }] hl(v(λ x, &F (!#l) x) &v) [{ u, q u v }] at μ v) := by
     intro l v
     refine Sig.known_of_twp_triple fun G _ hrun => ?_
-    iintro #Hinv HP
+    iintro %Φ ⟨#Hinv, HP⟩ HΦ
     wp_rec
     wp_bind (!_)
     iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
@@ -189,13 +185,11 @@ theorem landinsKnot_total_spec (F : Val)
     · iexists f
       iframe Hl Hf
     imodintro
-    wp_apply hF $$ [HP]
-    · iframe HP
-      iintro !> %v' !> %Ψ ⟨%hlt, HP'⟩ HΨ
-      ihave Hc := Hf $$ %v'
-      iapply hrun hlt $$ Hc HP' HΨ
-    iintro %u Hu
-    iexact Hu
+    wp_apply hF $$ [HP] HΦ
+    iframe HP
+    iintro !> %v' !> %Ψ ⟨%hlt, HP'⟩ HΨ
+    ihave Hc := Hf $$ %v'
+    iapply hrun hlt $$ Hc HP' HΨ
   wp_start
   iintro %Φ HP HΦ
   wp_bind (&landinsKnot _)

@@ -59,23 +59,22 @@ theorem member_known (l : Loc) :
     ∀ b, ⊢@{S.iProp} known({{ ∃ n : Int, ⌜0 ≤ n⌝ ∗ l ↦ hl_val(#n) }}
       hl(&(member b) &(pairArg l)) {{ _u, l ↦ hl_val(#0) }}) := by
   refine Sig.known_cofix_map_pure_step_triple (fun G _ IH b => ?_) (member_beta _)
-  iintro - ⟨%n, %hn, Hl⟩
+  wp_start
+  iintro %Φ ⟨-, %n, %hn, Hl⟩ HΦ
   ihave Hc := IH (!b)
   obtain rfl | hpos := (show n = 0 ∨ 0 < n by omega)
   all_goals
     cases b <;> simp only [Bool.not_true, Bool.not_false] <;> unfold memberBody <;> wp_pures <;>
       wp_load <;> wp_pures
-  · iexact Hl
-  · iexact Hl
+  · iapply HΦ $$ Hl
+  · iapply HΦ $$ Hl
   all_goals
     wp_store
     wp_pures
-    wp_apply Sig.known_wp_triple $$ Hc [Hl]
-    · iexists n - 1
-      iframe Hl
-      ipureintro; omega
-    iintro %u Hl
-    iexact Hl
+    wp_apply Sig.known_wp_triple $$ Hc [Hl] HΦ
+    iexists n - 1
+    iframe Hl
+    ipureintro; omega
 
 end Tests.Interface.ClaimFamily
 end NoStepIndex

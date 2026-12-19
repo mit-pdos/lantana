@@ -174,7 +174,7 @@ abbrev twiceClaim (t f x : Val) (n : Int) : S.Claim :=
 /-- The claim of `twice` is known at every function, argument and stage, by its first step: the
 claims of `f` that the knowledge holds run as the triple of `f` in `twice_spec`. -/
 theorem twice_known (f x : Val) (n : Int) : ⊢ known(twiceClaim p twice f x n) := by
-  refine Sig.known_intro_pure_step_triple fun G _ => ?_
+  refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
   iintro - ⟨#Hf, HP⟩
   wp_pures
   ihave Hk := Hf $$ %n %x
@@ -200,7 +200,7 @@ abbrev intStage (k : Int) (y : Val) : S.Code := code(⌜y = hl_val(#k)⌝)
 /-- The claim of `incr` from each stage to the next is known, by its first step. -/
 theorem incr_known (k : Int) (y : Val) :
     ⊢ known({{ intStage (S := S) k y }} hl(&incr &y) {{ z, intStage (k + 1) z }}) := by
-  refine Sig.known_intro_pure_step_triple fun G _ => ?_
+  refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
   iintro - %rfl
   wp_pures
   ipureintro

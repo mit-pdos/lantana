@@ -750,10 +750,10 @@ info: @Sig.known_wp : ∀ {S : Sig} {G : S.Know} {E : NSet Name} {e : Exp} {p : 
 /--
 info: @Sig.known_intro_pure_step_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : S.Code}
   {q : Val → S.Code}
-  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P]
-    [hq : ∀ (v : Val), Code.Means (q v) (Q v)]
+  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [Code.Means p P]
+    [∀ (v : Val), Code.Means (q v) (Q v)]
   {R : S.iProp} {e' : Exp},
-  (∀ (G : S.Know) [S.Generated G], R ⊢ P G -∗ WP e' @ G ; E {{ v, Q v G }}) →
+  (∀ (G : S.Know) [S.Generated G], {{ R ∗ P G }} e' @ G ; E {{ v, RET v; Q v G }}) →
     autoParam (PurePrimStep e e') Sig.known_intro_pure_step_triple._auto_1 → R ⊢
       known({{ p }} e @ E {{ q }})
 -/
@@ -774,8 +774,8 @@ info: @Sig.known_cofix_pure_step_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp
   {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [Code.Means p P]
     [∀ (v : Val), Code.Means (q v) (Q v)]
   {R : S.iProp} {e' : Exp},
-  (∀ (G : S.Know) [S.Generated G], (R ⊢ known[G]({{ p }} e @ E {{ q }})) → R ⊢ P G -∗ WP e' @ G ; E
-    {{ v, Q v G }}) →
+  (∀ (G : S.Know) [S.Generated G],
+      (R ⊢ known[G]({{ p }} e @ E {{ q }})) → {{ R ∗ P G }} e' @ G ; E {{ v, RET v; Q v G }}) →
     autoParam (PurePrimStep e e') Sig.known_cofix_pure_step_triple._auto_1 → R ⊢
       known({{ p }} e @ E {{ q }})
 -/
@@ -795,11 +795,11 @@ info: @Sig.known_cofix_pure_step : ∀ {S : Sig} {E : NSet Name} {e : Exp} {p : 
 info: @Sig.known_cofix_map_pure_step_triple : ∀ {S : Sig} {α : Type u_1} {E : α → NSet Name}
   {e e' : α → Exp} {p : α → S.Code}
   {q : α → Val → S.Code} {P : α → S.Know → S.iProp} {Q : α → Val → S.Know → S.iProp}
-  [hp : ∀ (i : α), Code.Means (p i) (P i)] [hq : ∀ (i : α) (v : Val), Code.Means (q i v) (Q i v)]
+  [∀ (i : α), Code.Means (p i) (P i)] [∀ (i : α) (v : Val), Code.Means (q i v) (Q i v)]
   {R : α → S.iProp},
   (∀ (G : S.Know) [S.Generated G],
       (∀ (j : α), R j ⊢ known[G]({{ p j }} (e j) @ (E j) {{ q j }})) →
-        ∀ (i : α), R i ⊢ P i G -∗ WP (e' i) @ G ; (E i) {{ v, Q i v G }}) →
+        ∀ (i : α), {{ R i ∗ P i G }} (e' i) @ G ; (E i) {{ v, RET v; Q i v G }}) →
     (∀ (i : α), PurePrimStep (e i) (e' i)) → ∀ (i : α), R i ⊢
       known({{ p i }} (e i) @ (E i) {{ q i }})
 -/
@@ -872,7 +872,7 @@ info: @Sig.known_twp : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : Va
 /--
 info: @Sig.known_of_twp_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Nat} {p : S.Code} {q :
   Val → S.Code}
-  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [hp : Code.Means p P] [hq : ∀ (v : Val),
+  {P : S.Know → S.iProp} {Q : Val → S.Know → S.iProp} [Code.Means p P] [∀ (v : Val),
     Code.Means (q v) (Q v)]
   {R : S.iProp},
   (∀ (G : S.Know) [S.Generated G],
@@ -883,7 +883,7 @@ info: @Sig.known_of_twp_triple : ∀ {S : Sig} {E : NSet Name} {e : Exp} {n : Na
           m < n →
             ⊢ known[G]([{ p' }] e' @ E' [{ q' }] at m) -∗ P' G -∗ (∀ v, Q' v G -∗ Φ v) -∗ WP e' @
               G ; E' [{ Φ }]) →
-        R ⊢ P G -∗ WP e @ G ; E [{ v, Q v G }]) →
+        [{ R ∗ P G }] e @ G ; E [{ v, RET v; Q v G }]) →
     R ⊢ known([{ p }] e @ E [{ q }] at n)
 -/
 #guard_msgs (whitespace := lax) in
