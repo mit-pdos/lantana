@@ -611,7 +611,7 @@ theorem fact_closed :
 `twpJ_empty_eq`), under the top and at the full mask. -/
 theorem fact_total (σ : State) :
     Relation.StronglyNormalizing ErasedStep ([hl(v(&factV) #((5 : Nat)))], σ) := by
-  have h : ⊢ (twpJ ⊤ (dec nativeOnlyInterp) ∅ NSet.univ hl(v(&factV) #((5 : Nat)))
+  have h : ⊢ (twpJ ⊤ (dec nativeOnlyInterp) ∅ ⊤ hl(v(&factV) #((5 : Nat)))
       (fun v => iprop(⌜v = hl_val(#120)⌝)) : WProp) := fact_closed
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h
   exact twp_total_heap h
@@ -675,7 +675,7 @@ theorem no_guarded_total_close :
   intro hclose
   have h := (CallSpec.twpJ_call_le (B := HeapBase Unit)
     (GF := Over NativeOnly RegF) (β := ⊤) (d := dec nativeOnlyInterp)
-    (E := NSet.univ) (e := loopProg) (Φ := fun _ => iprop(True))
+    (E := ⊤) (e := loopProg) (Φ := fun _ => iprop(True))
     (J' := loopSpec) (J := loopSpec ∪ ∅) CallSpec.le_union_left)
   have h' := (pure_intro (PROP := WProp) (P := iprop(emp))
     (rfl : loopProg = loopProg)).trans

@@ -105,11 +105,9 @@ example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
 /-- The lemma over every theory with the stored updates, at this world; a stored update of a
 stored update of a claim that `p` is true gives `p` at what is known. -/
 example (p : Code L) :
-    (Code.storedUpdate ⊤ ⊤
-        (Code.storedUpdate ⊤ ⊤ (truthCode p))).pred (theory L).known ⊢
+    (Code.storedUpdate ⊤ ⊤ (Code.storedUpdate ⊤ ⊤ (truthCode p))).pred (theory L).known ⊢
       L.fupdAt (theory L).known ⊤ ⊤ (p.pred (theory L).known) :=
-  (storedUpdate_seq (theory L) ⊤ ⊤ ⊤ _).trans
-    (fupd_mono (truth_elim _ p))
+  (storedUpdate_seq (theory L) ⊤ ⊤ ⊤ _).trans (fupd_mono (truth_elim _ p))
 
 /-- The claims nest the other way: a known claim that a stored update is true gives the stored
 update at what is known. -/

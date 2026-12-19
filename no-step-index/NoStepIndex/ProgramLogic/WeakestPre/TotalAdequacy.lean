@@ -178,8 +178,7 @@ theorem twptp_of_bigSepL (t : List Expr) :
       ((sep_mono_right ih).trans (twptp_app [e] t))
 
 theorem twp_twptp {e : Expr} {Φ : Val → iProp B GF} : twp β d ⊤ e Φ ⊢ twptp β d [e] := by
-  refine (twp_ind (X := fun a => iprop(⌜a.1 = ⊤⌝ -∗ twptp β d [a.2.1])) (fun a => ?_)).trans
-    ?_
+  refine (twp_ind (X := fun a => iprop(⌜a.1 = ⊤⌝ -∗ twptp β d [a.2.1])) (fun a => ?_)).trans ?_
   · obtain ⟨E, e, Φ⟩ := a
     refine wand_intro ?_
     iintro ⟨H, %hE⟩
