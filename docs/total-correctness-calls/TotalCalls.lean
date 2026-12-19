@@ -9,7 +9,15 @@ The proofs behind `docs/total-correctness-calls.md`. Not part of the library: st
 `scripts/check-all.sh` elaborates it against the built package, by
 `lake env lean ../docs/total-correctness-calls/TotalCalls.lean` from `no-step-index/`.
 The proposed weakest precondition is `twpJ β d J`, beside the package's `twp β d`, at the tower:
-the logic is `iProp B GF`, the masked updates are under the bound `β` at the decoder `d`. -/
+the logic is `iProp B GF`, the masked updates are under the bound `β` at the decoder `d`. Its
+rules are in the section `basic`, the closings in the section `close`, the total claims against
+`J` in the namespace `Claims`, and the test of the design, with the reason the closing cannot be
+guarded, in the namespace `Test`.
+
+## Main statements
+`TotalCalls.twpJ_empty_eq`, `TotalCalls.CallSpec.twpJ_close`, `TotalCalls.CallSpec.twpJ_close_wf`,
+`Claims.TConsistentJ.twp_close`, `Claims.tknownJ_intro_run`, `TotalCalls.Test.fact_total`,
+`TotalCalls.Test.no_guarded_total_close` -/
 
 namespace NoStepIndex
 namespace TotalCalls
@@ -395,7 +403,7 @@ end NoStepIndex
 #print axioms NoStepIndex.Claims.tknownJ_intro_run
 #print axioms NoStepIndex.TotalCalls.twpJ_empty_eq
 
-/-! ## A smallest closed example: the factorial as a measured family of operations -/
+/-! ## The test of the design: the factorial as a measured family of operations -/
 
 namespace NoStepIndex
 namespace TotalCalls
@@ -508,7 +516,7 @@ elab "hlJ_bind" : tactic =>
 
 end tactics
 
-namespace Example
+namespace Test
 
 open Ordinals
 
@@ -683,14 +691,14 @@ theorem no_guarded_total_close :
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h'
   exact not_sn_loop default (twp_total_heap h')
 
-end Example
+end Test
 end TotalCalls
 end NoStepIndex
 
-#print axioms NoStepIndex.TotalCalls.Example.fact_total
-#print axioms NoStepIndex.TotalCalls.Example.no_guarded_total_close
+#print axioms NoStepIndex.TotalCalls.Test.fact_total
+#print axioms NoStepIndex.TotalCalls.Test.no_guarded_total_close
 
-/-! ## Fitting (the port of `fits_twp`) -/
+/-! ## Fitting: `fits_twp` at `twpJ` -/
 
 namespace NoStepIndex
 namespace TotalCalls
