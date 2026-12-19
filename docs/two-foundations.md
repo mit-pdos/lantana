@@ -508,8 +508,9 @@ both: a lower library is verified once against the specification of a callback, 
 as the tokens, each call of the callback is a run of one of them
 (`Tests.ProgramLogic.Knowledge.Linking.callback_le`), so the lower claims are known claims above
 (`Tests.ProgramLogic.Knowledge.Linking.upper_twice`); a client weakens one by consequence
-(`Tests.ProgramLogic.Knowledge.Linking.upper_above`). The closed client of the same program is
-the case study `Examples/Twice.lean` (`Examples.Twice.twiceClient_adequate`). The hypothesis of
+(`Tests.ProgramLogic.Knowledge.Linking.upper_above`). At the interface a closed client of
+`twice`, which takes the function as an argument, is the case study `Examples/Twice.lean`
+(`Examples.Twice.twiceClient_adequate`). The hypothesis of
 `known_le_known` on `J`, an inclusion at every generated knowledge of `A'`, is stronger than closing
 `J` there: the order on call specifications tests a postcondition at every result, reachable or
 not. A licence can be closed and yet not be included in the runs of the known claims at the top

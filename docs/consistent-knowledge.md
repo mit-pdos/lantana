@@ -41,7 +41,7 @@ knowledge that it is proved against (§1.6, §2.6).
 
 Part 1 is order theory. Part 2 instantiates it in a separation logic without later: what the model
 gives with no program and where it stops, claims about stored programs on the tower, and the other
-devices of the prototype in the same picture. The rules of knowledge use no rank, and knowledge
+devices of the package in the same picture. The rules of knowledge use no rank, and knowledge
 meets the stratified model (`docs/two-foundations.md` §2) in one rule, storage. Part 3 is related
 work, and Part 4 maps every statement to its Lean name: all of Part 1 and Part 2 is mechanized in
 the package `no-step-index/`.
@@ -133,7 +133,7 @@ knowledge omits $b$: $V(y) = \{a\} \cup \{b \mid b \notin y\}$. The equation $x 
 solution, since it asks that $b \in x$ exactly when $b \notin x$. Since $V(\{a,b\}) = \{a\}$ and
 $V(\{a\}) = \{a,b\}$, the generated class is $\{a,b\}$, $\{a\}$ and their meets, and what is known
 is $\{a\}$. The accepted claim is known and the paradoxical one is not
-(`Examples/Model/Foundations/TwoClaims.lean`).
+(`Tests/Model/Foundations/TwoClaims.lean`).
 
 *Invariance* (6) says that what is known depends on the validity only at the knowledges that it
 generates. Two definitions of a validity know the same as soon as they agree there. In Part 2, for a
@@ -420,7 +420,7 @@ precondition, and the model, which has no step, cannot have it (§2.1).
 
 ## 2. In a separation logic without later
 
-The setting is the prototype of `no-step-index/` (its `README.md`; paths below are relative to
+The setting is the package `no-step-index/` (its `README.md`; paths below are relative to
 `no-step-index/NoStepIndex/`): a separation logic whose later modality is trivial, with invariants
 over a *stratified* world, the tower (`docs/two-foundations.md` §2). World satisfaction, masked
 updates $\mathsf{fupd}_{\beta,d}$ and the weakest precondition $\mathsf{pwp}_{\beta,d}\,J\ldots$ are
@@ -441,13 +441,13 @@ the meaning of the label may speak of the invariants of rank $r$, the one that h
 is then an equation on the decoder: the meaning of the label is a proposition at the decoder that
 this meaning defines. A masked update takes world satisfaction and gives it back, so it uses the
 decoder on both sides: the update relative to a world $W$, `W -∗ |==> (W ∗ Q)`, is neither monotone
-nor antitone in $W$ (`Examples/Model/Limits/WorldUpdate.lean`). An invariant that stores a program
+nor antitone in $W$ (`Limits/Model/WorldUpdate.lean`). An invariant that stores a program
 stores a proposition about the weakest precondition of that program, which is built from such
 updates: opening an invariant gives its decoded body and closing it asks for the body back. So the
 equation "the body is the update, or the weakest precondition, at the decoder that this body
 defines" is of mixed variance. In this logic there is no solution to hope for in general: a
 proposition equivalent to the persistent statement that it implies falsity does not exist
-(`Limits.NegativeFixpoint.no_negative_fixpoint`).
+(`Limits.Model.NegativeFixpoint.no_negative_fixpoint`).
 
 *In the logic.* A knowledge is a family $G : C \to \mathit{Prop}$ over a type $C$ of claims, ordered
 by pointwise entailment, and a validity $V$ is any map on such families. What is known,
@@ -491,7 +491,7 @@ program. With the invariance of Theorem 1(6), the same induction compares two va
 them preserves fitting at $b$ and they agree at the knowledges that fit at $b$, they know the same
 (`same_known_of_fitsAll`). A definition may be changed where no generated knowledge sees the change.
 
-*What the model gives without a step* (`Examples/Model/Foundations/StoredUpdate.lean`). Let
+*What the model gives without a step* (`Tests/Model/Foundations/StoredUpdate.lean`). Let
 $b = \mathrm{succ}\ r$, and let the validity of a claim be a masked update under the bound of the
 rank $b$, at the decoder that reads the labels of rank $r$ by the knowledge, with every invariant
 of rank $r$ in its mask. The validity is of mixed variance, and no variance of it is used. Three
@@ -511,8 +511,8 @@ things hold.
    `Lattice.generated_true`), so what is known is valid there (`Lattice.known_elim_true`).
 
 A closed instance allocates the invariant from a body proved from its own handle and runs it, and
-the adequacy of masked updates applies (`Foundations.StoredUpdate.finish_run`,
-`Foundations.StoredUpdate.finish_adequate`). The same holds at any cut that fits.
+the adequacy of masked updates applies (`Tests.Model.Foundations.StoredUpdate.finish_run`,
+`Tests.Model.Foundations.StoredUpdate.finish_adequate`). The same holds at any cut that fits.
 
 *Where it stops.* One thing cannot be had so: an update stored at rank $r$ whose own proof runs a
 stored update of rank $r$ that it finds in an invariant, and the update that runs itself first of
@@ -536,26 +536,28 @@ The weakest precondition of the program logic is a greatest fixed point of a mon
 to coinduction hypotheses and a call specification. What the program logic adds is the guard, and
 claims about stored programs are where it is used.
 
-*The decoder of a knowledge.* Fix a type $C$ of *claims*. The claim $c$ is about an expression
-$e_c$, a mask $E_c$ and a postcondition. A knowledge is a family $G : C \to \mathit{Prop}$; $G(c)$
-is what a holder of $c$ holds. The decoder is a function $d_G$ of the knowledge: the body of an
-invariant mentions $G(c)$ where it would mention the weakest precondition of $e_c$. For a fixed $G$
-nothing is circular.
+*The decoder of a knowledge.* Fix a type $C$ of *claims*. The claim $c$ is a triple: an expression
+$e_c$ at a mask $E_c$, with a precondition and a postcondition, which depend on the knowledge; a
+claim with no precondition has the precondition $\mathsf{True}$ (`Claims`). A knowledge is a family
+$G : C \to \mathit{Prop}$; $G(c)$ is what a holder of $c$ holds. The decoder is a function $d_G$ of
+the knowledge: the body of an invariant mentions $G(c)$ where it would mention the weakest
+precondition of $e_c$. For a fixed $G$ nothing is circular.
 
-*The licence.* "Run a claim" is a call specification: from $G(c)$, the token of the claim, the
-expression $e_c$ returns values that satisfy the postcondition of $c$. The stored programs may also
+*The licence.* "Run a claim" is a call specification: from $G(c)$, the token of the claim, and its
+precondition, the expression $e_c$ returns values that satisfy the postcondition of $c$. The stored
+programs may also
 call operations that the knowledge does not implement, an operation of the environment or a library
 linked later. They form the *ambient* call specification $J$, fixed with the claims; with
 $J = \emptyset$ the stored programs are closed. The weakest precondition relative to $G$ is
 $\mathsf{pwp}_{\beta,d_G}$ against the licence joined with the ambient specification,
 $\mathsf{licence}_G \cup J$.
 
-*Validity.* The claim $c$ is valid at $G$ when $e_c$ takes one step of the weakest precondition
-against $J$ alone, a step of the program or a call of $J$, into the weakest precondition relative to
-$G$:
+*Validity.* The claim $c$ is valid at $G$ when, under its precondition $P_{G,c}$, $e_c$ takes one
+step of the weakest precondition against $J$ alone, a step of the program or a call of $J$, into the
+weakest precondition relative to $G$:
 
 $$
-V(G)(c) \;=\;
+V(G)(c) \;=\; P_{G,c} \mathrel{-\!\!\ast}
 \mathsf{wpStep}_{\beta,d_G}\,J\ \bigl(\mathsf{pwp}_{\beta,d_G}\,(\mathsf{licence}_G \cup J)\bigr)
 (E_c, e_c, \Phi_{G,c}) .
 $$
@@ -579,7 +581,8 @@ nothing else is known of it; a claim established earlier is available because
 $\mathsf{known} \le G$; a family of claims is established together by coinduction on the knowledge,
 each proof using the others as claims of $G$ (a function that stores itself in the heap cell that
 holds it; `Claims.known_cofix_map`); and whatever validity and meets preserve is known of $G$ by
-induction. A weakest precondition of $e_c$ against $J$ alone is valid: it is one step against $J$
+induction. A weakest precondition of $e_c$ against $J$ alone, under the precondition of $c$, is
+valid: it is one step against $J$
 into weakest preconditions against $J$, which are weakest preconditions relative to $G$
 (`Claims.valid_of_plain`). So one at every generated knowledge establishes the claim
 (`Claims.known_of_plain`): an ordinary proof against the ambient specification is a proof of a
@@ -587,7 +590,8 @@ claim.
 
 *Consequence.* A known claim is weakened as a specification is. With a resource $R$,
 $\mathsf{known}(c)$ gives $\mathsf{known}(c')$ for a claim $c'$ about the same expression at a
-larger mask, if at every generated knowledge $R$ and the postcondition of $c$ give that of $c'$
+larger mask, if at every generated knowledge $R$ and the precondition of $c'$ give, after a masked
+update at the mask of $c'$, the precondition of $c$ and, from the postcondition of $c$, that of $c'$
 after a masked update at the mask of $c$ (`Claims.known_consequence`): at each generated knowledge
 the step of the validity of $c$ is weakened. A callback passed to a library that asks less of it
 than its provider proved is handed over in this way.
@@ -630,9 +634,10 @@ bound: forked threads run at the full mask, which contains $T$, so no condition 
 bound. The proof is a simulation along the map that adds $R$ at the masks that contain $T$. A
 specification that uses none of the weakest preconditions it is given keeps every frame
 (`CallSpec.Frames.of_const`); a residual $J$ that runs a continuation at a mask without $T$ does
-not. `Examples/ProgramLogic/Basics/HiddenLibrary.lean` links a client, at the mask of the names
+not. `Tests/ProgramLogic/WeakestPre/HiddenLibrary.lean` links a client, at the mask of the names
 outside the library's namespace, with a counter kept in a private invariant, into a program at the
-full mask (`Basics.HiddenLibrary.main_closed`, `Basics.HiddenLibrary.main_safe`).
+full mask (`Tests.ProgramLogic.WeakestPre.HiddenLibrary.main_closed`,
+`Tests.ProgramLogic.WeakestPre.HiddenLibrary.main_safe`).
 
 *Closing a knowledge.* A consistent knowledge implements its licence: a run of a claim of $G$, from
 $G(c)$, at a mask that contains $E_c$ and with a postcondition weaker than that of $c$, is the step
@@ -644,19 +649,24 @@ consistent (Theorem 1(2)), so
 
 $$
 \mathsf{known}(c)
-\;\vdash\; \mathsf{pwp}_{\beta,d_{\mathsf{known}}}\,J\ (E_c, e_c, \Phi_{\mathsf{known},c}) ,
+\;\vdash\; P_{\mathsf{known},c} \mathrel{-\!\!\ast}
+\mathsf{pwp}_{\beta,d_{\mathsf{known}}}\,J\ (E_c, e_c, \Phi_{\mathsf{known},c}) ,
 $$
 
-with no side condition: a claim that is known is a weakest precondition against the ambient
-specification, over the decoder at $\mathsf{known}$ (`Claims.known_plain`). Outside the proofs of
+with no side condition: a claim that is known is, under its precondition, a weakest precondition
+against the ambient specification, over the decoder at $\mathsf{known}$ (`Claims.known_plain`).
+Outside the proofs of
 claims no licence is ever seen: a known claim is run at any coinduction hypotheses and against any
 call specification that contains $J$. With $J = \emptyset$ the weakest precondition is closed and
 adequacy applies. Otherwise the client closes $J$ when it implements it.
-`Examples/ProgramLogic/Knowledge/Ambient.lean` goes the whole way: the claims of a stored program
+`Tests/ProgramLogic/Knowledge/Ambient.lean` goes the whole way: the claims of a stored program
 that calls an operation $f$ are known from an ordinary weakest precondition against the
-specification of $f$, a client runs them against it, an implementation of $f$ takes a step of the
-program at each call, so the specification is closed, and adequacy applies to the client
-(`Knowledge.Ambient.client_safe`).
+specification of $f$, a client runs them against it, and an implementation of $f$ takes a step of
+the program at each call, so the specification is closed and the client is a weakest precondition
+against the empty specification, to which adequacy applies
+(`Tests.ProgramLogic.Knowledge.Ambient.client_closed`, `pwp_adequacy_heap`). At the interface of
+the package a user writes a claim as `known(…)`, introduces it by a pure step of its program and
+runs it at what is known (usage guide §7; `Sig.known_intro_pure_step`, `Sig.known_wp`).
 
 *Importing a program that takes a step.* Validity at $G$ asks for a first step that is not a use of
 the licence of $G$. A weakest precondition under a bound and at a decoder that $(\beta, d_G)$
@@ -679,17 +689,18 @@ from $\mathsf{known}'(c_1)$ is such a step, since $\mathsf{known}'(c_1)$ is vali
 knowledge (Theorem 1(2)); a run from $G'(c_1)$ would be one only if $G'$ were consistent, and a
 generated knowledge need not be ($\top$ is generated). In this way a lower library, verified against
 an ambient specification whose operations are runs of claims of the family above, is taken into that
-family, whose known claims implement them. `Examples/ProgramLogic/Knowledge/Linking.lean` does this:
+family, whose known claims implement them. `Tests/ProgramLogic/Knowledge/Linking.lean` does this:
 the claims of a lower library are known from the tokens of their calls against the specification of
 a callback that asks a token $P(n)$ for its call at $n$, for every $P$
-(`Knowledge.Linking.lower_known`); at $P(n) = \mathsf{known}'(c_n)$, the known claim of the family
-above about the call of the callback at $n$, each call is a run of $c_n$ from that token
-(`Knowledge.Linking.callback_le`), so the lower claims are known claims above
-(`Knowledge.Linking.upper_twice`). The condition on $J$, an inclusion at every generated knowledge
-$G'$, is stronger than closing $J$ at $G'$: the order on call specifications tests a postcondition
-at every result, reachable or not. A licence can be closed and yet not be included in the runs of
-the known claims at the top knowledge (`Knowledge.LinkingLimit.licence_closed`,
-`Knowledge.LinkingLimit.not_licence_le`), so a call from one library into another whose
+(`Tests.ProgramLogic.Knowledge.Linking.lower_known`); at $P(n) = \mathsf{known}'(c_n)$, the known
+claim of the family above about the call of the callback at $n$, each call is a run of $c_n$ from
+that token (`Tests.ProgramLogic.Knowledge.Linking.callback_le`), so the lower claims are known
+claims above (`Tests.ProgramLogic.Knowledge.Linking.upper_twice`). The condition on $J$, an
+inclusion at every generated knowledge $G'$, is stronger than closing $J$ at $G'$: the order on
+call specifications tests a postcondition at every result, reachable or not. A licence can be
+closed and yet not be included in the runs of the known claims at the top knowledge
+(`Limits.ProgramLogic.LinkingLimit.licence_closed`,
+`Limits.ProgramLogic.LinkingLimit.not_licence_le`), so a call from one library into another whose
 postcondition depends on the knowledge needs an adapter. A weakest precondition against $J$ under a
 bound and at a decoder that those at every generated knowledge extend is imported in the same way
 (`Claims.known_of_fupdLe`).
@@ -704,15 +715,18 @@ precondition against both (`CallSpec.pwp_close_union`; a family, each member fro
 `CallSpec.pwp_close_family`). As claims of one family, at a generated knowledge the calls of the
 other part from its claims are runs of the licence, so each part gives the validity of its own
 claims by `Claims.valid_of_fupdLe`, and coinduction over the family knows them all
-(`Claims.known_cofix_map`). `Examples/ProgramLogic/Knowledge/Mutual.lean` links two parts of a
-parity test in both ways (`Knowledge.Mutual.ten_safe`, `Knowledge.Mutual.nine_safe`), and
-`Examples/ProgramLogic/Knowledge/Reentrant.lean` a lower library with a callback that re-enters it
-(`Knowledge.Reentrant.four_safe`). The first step is needed: without it a library and its callback
-prove anything (`Knowledge.UnguardedImport.not_unguarded`). So the known claims of a lower library
-cannot be imported into a cycle, since their validity may begin with a call of their ambient
-specification, which inside the cycle is a run of the licence above. For a cycle the lower library
-exports the guarded weakest precondition of its program, parametric in the tokens
-(`Knowledge.Reentrant.count_spec`).
+(`Claims.known_cofix_map`). `Tests/ProgramLogic/Knowledge/Mutual.lean` links two parts of a
+parity test in both ways (`Tests.ProgramLogic.Knowledge.Mutual.parity_close`,
+`Tests.ProgramLogic.Knowledge.Mutual.parity_known`); at the interface the case study
+`Examples/EvenOdd.lean` closes the two parts from every state
+(`Examples.EvenOdd.parity_adequate`), and `Examples/Reentrant.lean` a lower library with a
+callback that re-enters it (`Examples.Reentrant.step_adequate`). The first step is needed: without
+it a library and its callback prove anything (`Limits.ProgramLogic.UnguardedImport.not_unguarded`).
+So the known claims of a lower library cannot be imported into a cycle, since their validity may
+begin with a call of their ambient specification, which inside the cycle is a run of the licence
+above. For a cycle the lower library exports the guarded weakest precondition of its program,
+parametric in the tokens (`Tests.ProgramLogic.Knowledge.Mutual.even_spec`); at the interface, a
+triple that takes the triple of its callback in its precondition (`Examples.Reentrant.count_spec`).
 
 *Total correctness.* The claims carry an order and validity is the measured validity of §1.6 for the
 total weakest precondition. No call specification is involved. For a well-founded order a claim that
@@ -720,23 +734,24 @@ is known is a total weakest precondition by Theorem 5 (`Claims.tknown_total`). O
 known claim say something about termination: with an order in which a claim is below itself,
 coinduction knows that claim from anything (`Claims.tknown_cofix`).
 
-*Both closings on one program.* A heap cell holds a function, and the function
-$\mathit{fact}_l = \lambda n.\ \mathtt{if}\ n = 0\ \mathtt{then}\ 1\ \mathtt{else}\ n * (!l)\,(n-1)$
-calls whatever the cell holds: Landin's knot, computing the factorial. A claim is a pair $(f,n)$,
-about the call $f\,n$, with the postcondition that the result is $n!$; the cell holds a function
-together with its claims at every argument. The claim $(\mathit{fact}_l, n)$ is established with no
-induction on $n$. Against a generated knowledge $G$, after the beta step, the proof reads the cell,
-finds some $f'$ with the claims $G(f',m)$, runs the claim $(f', n-1)$ by the licence, and
-multiplies. The recursive call is not a claim that was established before: it is a claim of the
-knowledge that the proof is parametric in, and all the proof does with it is run it. The guard makes
-this sound, and the program that stores $\mathit{fact}_l$ in a fresh cell and calls the content of
-the cell at $5$ returns $120$ if it returns (`Knowledge.KnotFactorial.main_safe`). The function
-$\lambda n.\ (!l)\,n$ has the same claims by the same proof; that is partial correctness. For total
-correctness the same claims are ordered by their argument, the same proof uses the hypothesis that
-the claims below run where it used the licence, and the program terminates
-(`Knowledge.KnotFactorial.main_total`). The order is what excludes $\lambda n.\ (!l)\,n$, which runs
-the claim at its own argument. In both proofs the induction, or the coinduction, is in the closing
-and not in the proof of the claim.
+*Both closings on one program.* A heap cell holds a function, and the function $\mathit{fact}_l =
+\lambda n.\ \mathtt{if}\ n = 0\ \mathtt{then}\ 1\ \mathtt{else}\ n * (!l)\,(n-1)$ calls whatever the
+cell holds: Landin's knot, computing the factorial. A claim is a pair $(f,n)$, about the call
+$f\,n$, with the postcondition that the result is $n!$; the cell holds a function together with its
+claims at every argument. The claim $(\mathit{fact}_l, n)$ is established with no induction on $n$.
+Against a generated knowledge $G$, after the beta step, the proof reads the cell, finds some $f'$
+with the claims $G(f',m)$, runs the claim $(f', n-1)$ by the licence, and multiplies. The recursive
+call is not a claim that was established before: it is a claim of the knowledge that the proof is
+parametric in, and all the proof does with it is run it. The guard makes this sound, and the program
+that stores $\mathit{fact}_l$ in a fresh cell and calls the content of the cell at $5$ returns $120$
+if it returns (at the interface, by Landin's knot of `HeapLang/Lib/LandinsKnot.lean`:
+`Examples.LandinsKnot.main_adequate`). The function $\lambda n.\ (!l)\,n$ has the same claims by the
+same proof; that is partial correctness. For total correctness the same claims are ordered by their
+argument, the same proof uses the hypothesis that the claims below run where it used the licence,
+and the program terminates (`Tests.ProgramLogic.Knowledge.KnotFactorial.main_total`; at the
+interface, `Examples.LandinsKnot.main_terminates`). The order is what excludes $\lambda n.\
+(!l)\,n$, which runs the claim at its own argument. In both proofs the induction, or the
+coinduction, is in the closing and not in the proof of the claim.
 
 ### 2.3 With the stratified model
 
@@ -769,7 +784,7 @@ what is known (`Claims.AtRank.fits_valid`, `Claims.AtRank.fits_generated`,
   open the invariants of rank $r$: a claim is stored at the rank that it opens, which native storage
   cannot do, since the handle of an invariant of rank $r$ does not fit at $r$ (`not_fits_invAt`) and
   its floor at $r$, the largest proposition below it that fits at $r$, is $\mathsf{False}$
-  (`Limits.FloorHandle.floor_invAt`);
+  (`Limits.Model.FloorHandle.floor_invAt`);
 * a claim that is known at a rank is a weakest precondition under every bound and at every decoder
   that extend its own (a larger bound, whose masked updates include those of the smaller one), at
   any hypotheses and against every call specification that contains the ambient one, with no
@@ -786,10 +801,10 @@ what is known (`Claims.AtRank.fits_valid`, `Claims.AtRank.fits_generated`,
 fitting: the tower enters claims by storage only. What knowledge does not give is storage. An
 invariant holds what the decoder reads from a label, and no decoder reads at the labels of a rank
 every proposition of its own world, which speaks of the labels registered there: that is a
-diagonal (`Limits.Diagonal.ne_diagonal`, `Examples/Model/Limits/Diagonal.lean`). Storing what a
+diagonal (`Limits.Model.Diagonal.ne_diagonal`, `Limits/Model/Diagonal.lean`). Storing what a
 client chooses is the job of the ranks, and a rank does not store the diagonal: for a decoder that
 reads the native labels, the diagonal at a rank does not fit at that rank
-(`Limits.Diagonal.not_fits_diagonal`).
+(`Limits.Model.Diagonal.not_fits_diagonal`).
 
 *What the ranks are for.* In the tower a rank does two jobs for a stored proposition. One is native
 storage: a rank stores the image of the interpretation of its labels, and a family with a native
@@ -807,31 +822,35 @@ stratified decoder fits below every rank (`DecBelow.of_stratified`). A decoder t
 knowledge fits below $b$ at a knowledge that fits at $b$ (`DecBelow.dec_of_fits`; extended by the
 native labels, `DecBelow.extend_of_fits`), and claims at the rank $b$ ask no more of it, since
 every generated knowledge fits at $b$. A callback that stores itself in a heap cell and runs the
-previous occupant is stored so (`Examples/ProgramLogic/Knowledge/Callback.lean`): the labels are
+previous occupant is stored so (`Tests/ProgramLogic/Knowledge/Callback.lean`): the labels are
 the heap cells beside the native labels (`WithNative CellU`), the meaning of a heap cell of every
-rank reads the knowledge itself (`Knowledge.Callback.cellInterp`), the interpretation of the world
-extends it by the native labels (`Knowledge.Callback.worldInterp`), and its decoder fits below $b$
-at a knowledge that fits at $b$ (`Knowledge.Callback.worldInterp_decBelow`), so the claims are at
-every rank (`Knowledge.Callback.tasks_atRank`), and the tasks, known under the bound
+rank reads the knowledge itself (`Tests.ProgramLogic.Knowledge.Callback.cellInterp`), the
+interpretation of the world extends it by the native labels
+(`Tests.ProgramLogic.Knowledge.Callback.worldInterp`), and its decoder fits below $b$ at a
+knowledge that fits at $b$ (`Tests.ProgramLogic.Knowledge.Callback.worldInterp_decBelow`), so the
+claims are at every rank (`Tests.ProgramLogic.Knowledge.Callback.tasks_atRank`), and the tasks,
+known under the bound
 $.\mathrm{rank}\ (\mathrm{succ}\ r)$, fit at $\mathrm{succ}\ r$. A client then chooses any
 proposition $P$ that fits at $\mathrm{succ}\ r$ and keeps it next to a task in an invariant of rank
 $\mathrm{succ}\ r$, at a native label; under every bound that contains that rank it opens the
-invariant, puts $P$ back and runs the task (`Knowledge.Callback.outer_run`), and the proof of the
-callback never sees $P$. At rank $0$ an interpretation that reads the knowledge through the floor at
-the rank above each label is stratified at every knowledge
-(`Knowledge.CallbackDecoder.flooredInterp_stratified`), and, extended by the native labels, it
-knows the same tasks, by `same_known_of_fitsAll`: at a knowledge that fits at $\mathrm{succ}\ 0$
-the floor is the identity and the two interpretations are equal
-(`Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp`, `Knowledge.CallbackDecoder.same_tasks`).
+invariant, puts $P$ back and runs the task (`Tests.ProgramLogic.Knowledge.Callback.outer_run`),
+and the proof of the callback never sees $P$; the same callback at the interface is the case study
+`Examples/Callback.lean`. At rank $0$ an interpretation that reads the knowledge through the floor
+at the rank above each label is stratified at every knowledge
+(`Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_stratified`), and, extended by the
+native labels, it knows the same tasks, by `same_known_of_fitsAll`: at a knowledge that fits at
+$\mathrm{succ}\ 0$ the floor is the identity and the two interpretations are equal
+(`Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp`,
+`Tests.ProgramLogic.Knowledge.CallbackDecoder.same_tasks`).
 The formula language reads the knowledge in the same way:
 an ask reads as the knowledge at its claim at every knowledge, the reading fits at
 $\mathrm{succ}\ r$ at every knowledge that fits there (`Formula.Level.fits_eval`), and when every
 validity of a theory preserves fitting, every generated knowledge of the theory fits there
 (`Formula.Theory.fits_generated`).
 
-### 2.4 The devices of the prototype, in one table
+### 2.4 The devices of the package, in one table
 
-Every device by which a resource of the prototype refers to a program or to itself is a choice of
+Every device by which a resource of the package refers to a program or to itself is a choice of
 knowledge, a validity, a way to obtain a consistent knowledge, and a closing.
 
 | device | the knowledge | validity | variance | how a consistent knowledge is obtained | closing |
@@ -846,8 +865,9 @@ The first row is the greatest fixed point of a monotone step, the weakest precon
 second is used by the rule of a call (`CallSpec.gwp_call_le`) and closed by an implementation: a
 specification each of whose calls takes one step against an ambient specification into the weakest
 precondition against both is removed from that weakest precondition (§2.2). A closed program is
-against the empty call specification, and modules whose contracts are hypotheses are linked by
-instantiation (`docs/two-foundations.md` §5). The third grows by allocation and is closed by
+against the empty call specification, and a library proved over every theory where its claims are
+installed is linked by instantiation (`docs/two-foundations.md` §5). The third grows by allocation
+and is closed by
 adequacy. The fourth is recursion on the rank, which knowledge does not cover, because it builds the
 propositions on which knowledge is defined; it is stratification alone. The last is the general
 case, at the cut $\top$; its rules use no rank, and on the tower it is stored at the rank that it
@@ -863,14 +883,17 @@ measure, which is the model's. What the knowledge of claims adds to a call speci
   program logic, a known claim gives its plain weakest precondition at what is known (the weakest
   precondition of its expression over the decoder at $\mathsf{known}$, against the ambient
   specification alone), and the converse, a *bridge*, fails in general
-  (`Formula.PlainNotKnown.not_known_of_plain`): the knowledge at which every claim is
+  (`Limits.ProgramLogic.PlainNotKnown.not_known_of_plain`): the knowledge at which every claim is
   $\mathsf{True}$ is generated. For a call claim at the full mask, at a knowledge whose claim at it
   runs, the bridge holds exactly when that claim is provable from nothing. So it fails for the task
   `(λ _, !#l) #()` with the postcondition $\mathsf{True}$, whose β-redex takes a step on every heap,
   and in the formula world no knowledge equals its own plain weakest preconditions at the call
-  claims, and none equals its own validity (`Formula.PlainNotKnownTask.plain_entails_iff`,
-  `Formula.PlainNotKnownTask.not_known_of_plain`, `Formula.PlainNotKnownTask.ne_plain`,
-  `Formula.PlainNotKnownTask.ne_valid`). So replacing what is known by plain weakest preconditions
+  claims, and none equals its own validity
+  (`Limits.ProgramLogic.PlainNotKnownTask.plain_entails_iff`,
+  `Limits.ProgramLogic.PlainNotKnownTask.not_known_of_plain`,
+  `Limits.ProgramLogic.PlainNotKnownTask.ne_plain`,
+  `Limits.ProgramLogic.PlainNotKnownTask.ne_valid`). So replacing what is known by plain weakest
+  preconditions
   in a proposition, or back, needs a bridge at the claims of one sign (§2.6).
 * A cut is a choice. Knowledges at different cuts need not combine (§1.3); the cut $\top$ is the one
   that every client shares.
@@ -883,7 +906,8 @@ measure, which is the model's. What the knowledge of claims adds to a call speci
 * A formula is more than its reading. An operation of the formula language may observe the formula
   of a child, as the handle of an invariant does, and a child under it is not replaced by another
   formula with the same reading: two formulas that read alike at every knowledge are distinct labels
-  (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). Likewise a fragment installed at two
+  (`Limits.Model.NoRewriteUnderHandle.equal_reading_distinct_tags`). Likewise a fragment installed
+  at two
   slots of a signature gives two distinct formulas with equal readings, and, at two slots of the
   asks, two claims.
 * A proof of a claim is parametric in the knowledge, so every lemma it uses about the invariants
@@ -913,9 +937,9 @@ where a proposition lives, and stratification gives no meaning to a definition t
 at its own rank (§2.1). In the model the two are theories of their own, neither of which imports the
 other (`scripts/check-layers.py`), and each is of use alone: stratification stores a proposition
 that a client chooses, and then the receipt of that storage one rank up, with no knowledge
-(`Examples/Model/Foundations/Storage.lean`); knowledge selects what is known of claims that have no
-exact solution, with no rank (`Examples/Model/Foundations/TwoClaims.lean`). They meet in one
-induction, storage (§2.1). Knowledge at a cut is the impredicativity of the prototype, the tower is
+(`Tests/Model/Foundations/Storage.lean`); knowledge selects what is known of claims that have no
+exact solution, with no rank (`Tests/Model/Foundations/TwoClaims.lean`). They meet in one
+induction, storage (§2.1). Knowledge at a cut is the impredicativity of the package, the tower is
 where it is stored, and both are in the model: a stored update opens the invariant that stores it,
 and no program is involved (§2.1). Knowledge adds no primitive to the order base: what is known is
 the meet of an inductively defined class, and the cut is one more parameter.
@@ -1021,7 +1045,7 @@ reduction theorem.
 **Parameterized coinduction** (Hur, Neis, Dreyer, Vafeiadis, "The power of parameterization in
 coinductive proof", POPL 2013) parameterizes a greatest fixed point over the accumulated knowledge
 of the proof so far. It is the positive case: the parameter occurs monotonically, so nothing is
-quantified and the result is exact. The weakest precondition of the prototype is defined by its
+quantified and the result is exact. The weakest precondition of the package is defined by its
 generalized form, and the coinduction hypotheses and call specifications of §2.4 are its knowledge.
 The robust form extends the same idea to parameters of mixed variance, at the price of exactness.
 
@@ -1041,7 +1065,11 @@ monotonicity, in `Monotone.lean`, and the measure and Theorem 5 in `Measure.lean
 knowledge meets the tower, is in `Model/Combined/KnownFits.lean`. The closing theorem of Theorem 6
 is in the model, with the lattices, `Model/Order/GPaco.lean`, its application to call specifications
 in `ProgramLogic/WeakestPre/Call.lean`, and its application to claims in
-`ProgramLogic/Knowledge/Claims.lean`.
+`ProgramLogic/Knowledge/Claims.lean`. The first table below maps each statement to its Lean name,
+and the second gives, by section of this note, the tests, the limits and the case studies; the
+rules of claims at the interface of the package are in `HeapLang/Sig/Claims.lean`
+(`Sig.known_intro_pure_step`, `Sig.known_cofix_map_pure_step`, `Sig.known_wp`), and the usage
+guide shows them at work (`docs/no-step-index-usage.md` §7).
 
 One remark on what is derived from what. The definitions of Part 2 are those of Part 1 on the
 lattice of families of propositions, ordered by pointwise entailment: what is known of claims is
@@ -1063,7 +1091,8 @@ Coinduction along a map of indices, for what is known (`Lattice.known_cofix_map`
 the family along the map, the least family above it at the indices the map reaches
 (`Lattice.image_le_iff`, `Model/Order/Lattice.lean`).
 
-A blank file cell means the file of the row above.
+**The statements.** Each statement of this note and its Lean name, in the order of the note; a
+blank file cell means the file of the row above.
 
 | this note | Lean | file |
 |---|---|---|
@@ -1073,7 +1102,6 @@ A blank file cell means the file of the row above.
 | Theorem 1 (3), (4) | `Lattice.known_coind`, `Lattice.le_known`, `Lattice.known_eq_sInf`, `Lattice.known_mem` | |
 | Theorem 1 (5), (6) | `Lattice.Generated.mem`, `Lattice.same_generated`, `Lattice.same_known` | |
 | Theorem 1 (7) | `Lattice.known_generated_eq_gfp` | `Model/Knowledge/Monotone.lean` |
-| §1.2, two claims with no exact solution: the first is known, the second is not | `Foundations.TwoClaims.valid`, `Foundations.TwoClaims.first_known`, `Foundations.TwoClaims.second_not_known`, `Foundations.TwoClaims.no_solution` | `Examples/Model/Foundations/TwoClaims.lean` |
 | §1.3, the cut | `Lattice.cutAt`, `Lattice.knownAt` | `Model/Knowledge/Cut.lean` |
 | Theorem 2 (1), (2) | `Lattice.knownAt_le`, `Lattice.knownAt_consistent`, `Lattice.le_knownAt` | |
 | Theorem 2 (3), (4), (5) | `Lattice.knownAt_self`, `Lattice.consistent_iff_exists_knownAt`, `Lattice.cutAt_top`, `Lattice.knownAt_top`, `Lattice.knownAt_eq_apply` | |
@@ -1083,7 +1111,6 @@ A blank file cell means the file of the row above.
 | §1.4, the monotone envelope, the greatest monotone map below $V$; its greatest fixed point need not be a fixed point of $V$ | `Lattice.env`, `Lattice.env_monotone`, `Lattice.env_le`, `Lattice.le_env_of_monotone`, `Lattice.env_not`, `Lattice.exists_gfp_env_ne` | |
 | §1.4, what is known among a class is consistent where it is admissible; with every knowledge admissible, what is known for a constant validity is that constant | `Lattice.knownAmong_consistent`, `Lattice.knownAmong_const` | |
 | §1.4, knowledge along a well-founded order: consistent at every stratum where it is admissible, so with the generated class; the only solution when no stratum mentions itself | `Lattice.knownStrat`, `Lattice.knownStrat_eq`, `Lattice.knownStrat_consistent`, `Lattice.knownStrat_generated_consistent`, `Lattice.knownStrat_eq_of_const`, `Lattice.eq_knownStrat_of_const` | `Model/Knowledge/Strata.lean` |
-| §1.4, two strata, the upper one negative in itself | `Knowledge.Strata.upper_eq`, `Knowledge.Strata.upper_zero` | `Examples/Model/Knowledge/Strata.lean` |
 | Proposition 4 (1), (2) | `Lattice.le_knownAt_of_monotone`, `Lattice.knownAt_eq_apply_of_monotone` | `Model/Knowledge/Monotone.lean` |
 | Proposition 4 (3) | `Lattice.known_generated_eq_gfp`, `Lattice.knownAt_lfp`, `Lattice.lfp_le_knownAt` | |
 | Proposition 4 (4) | `Lattice.known_eq_apply` | `Model/Knowledge/Knowledge.lean` |
@@ -1095,48 +1122,63 @@ A blank file cell means the file of the row above.
 | at the weakest precondition, simulation and its monotonicity along an extension of the bound and the decoder; under a persistent proposition, in the call specification | `gwp_sim`, `gwp_mono_fupdLe`, `pwp_mono_fupdLe`, `gwp_mono_callSpec_persistent` | `ProgramLogic/WeakestPre/Simulation.lean` |
 | §2, one step of the weakest precondition against a call specification; at the empty one | `wpStep`, `wpStep_empty` | `ProgramLogic/WeakestPre/Step.lean` |
 | §2, at the empty hypotheses the weakest precondition is the greatest fixed point of the step | `pwp_eq_gfp` | `ProgramLogic/WeakestPre/WeakestPre.lean` |
-| §2.1, the update relative to a world is neither monotone nor antitone in the world | `Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd` | `Examples/Model/Limits/WorldUpdate.lean` |
-| §2.1, no solution | `Limits.NegativeFixpoint.no_negative_fixpoint` | `Examples/Model/Limits/NegativeFixpoint.lean` |
 | §2.1, what is known, in the logic: introduction, coinduction for one claim and along a map of claims, the two rules converse to each other; the knowledge where every claim is $\mathsf{True}$ is generated, and what is known is valid there | `Lattice.known_intro`, `Lattice.known_cofix`, `Lattice.known_cofix_map`, `Lattice.known_equiv_forall`, `Lattice.generated_true`, `Lattice.known_elim_true` | `Model/Knowledge/BIKnowledge.lean` |
 | §2.1, storage, where knowledge meets the tower | `FitsAll`, `FitsAll.sInf`, `FitsAll.inf`, `fits_generated`, `fits_known`, `fits_knownAt` | `Model/Combined/KnownFits.lean` |
 | §2.1, a body that reads what is known is stored by a label of rank $r$ and fits at $\mathrm{succ}\ r$; two validities that agree where they fit know the same | `storable_and_fits_known`, `same_known_of_fitsAll` | |
 | §2.1, the meaning of a label of rank $r$ fits at $\mathrm{succ}\ r$, and ghost state of rank $r$ stores it: a rank stores the image of the interpretation, which fits one rank up when the interpretation is stratified | `Stratified`, `fits_dec`, `Storable`, `storable_label`, `fits_of_storable` | `Model/Ghost/Labels.lean` |
 | §2.1, §2.3, native storage: a native label for every carrier predicate, read as its lift, stores every proposition that fits; with native labels only, exactly what fits; with native labels beside the labels of $U'$, what fits and the meanings of the labels of $U'$ | `NativeLabel`, `ReadsNative`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`, `WithNative.extend`, `WithNative.storable_extend_iff` | |
-| §2.1, a stored update with no program: stored, run by a client, proved without running a stored claim; at a cut | `Foundations.StoredUpdate.fits_update`, `Foundations.StoredUpdate.cellInterp_self`, `Foundations.StoredUpdate.cell_run`, `Foundations.StoredUpdate.finish_update`, `Foundations.StoredUpdate.copy_update`, `Foundations.StoredUpdate.update_valid_true`, `Foundations.StoredUpdate.finish_run`, `Foundations.StoredUpdate.finish_adequate`, `Foundations.StoredUpdate.fits_updateAt`, `Foundations.StoredUpdate.cell_runAt` | `Examples/Model/Foundations/StoredUpdate.lean` |
 | §2.3, a configuration whose postcondition fits at a rank, a family that fits at those configurations; a weakest precondition under the bound of a rank, at a decoder that fits below it, fits at every rank from it up, at every mask; a call specification that preserves fitting, and the union of two | `PostFits`, `FitsConf`, `fits_wpStep`, `fits_pwp`, `CallSpec.PreservesFits`, `CallSpec.PreservesFits.union` | `ProgramLogic/WeakestPre/Fits.lean` |
 | §2.3, a decoder that fits below a rank, and a masked update under the bound of the rank at such a decoder, which fits at every rank from the rank up; a stratified decoder, and one that reads a knowledge that fits, also extended by the native labels | `DecBelow`, `fits_fupd_of_le`, `fits_fupd`, `DecBelow.of_stratified`, `DecBelow.dec_of_fits`, `DecBelow.extend_of_fits` | `Model/Ghost/Labels.lean`, `Model/Inv/Fits.lean` |
-| §2.3, the handle of an invariant of rank $r$ does not fit at $r$, and its floor at $r$ is $\mathsf{False}$ | `not_fits_invAt`, `Limits.FloorHandle.floor_invAt` | `Model/Inv/Limits.lean`, `Examples/Model/Limits/FloorHandle.lean` |
+| §2.3, the handle of an invariant of rank $r$ does not fit at $r$ | `not_fits_invAt` | `Model/Inv/Limits.lean` |
 | the licence: the family over a knowledge of the specifications of its members; the union of two call specifications | `CallSpec.family`, `CallSpec.le_union_left`, `CallSpec.le_union_right`, `CallSpec.union_le` | `ProgramLogic/WeakestPre/CallSpec.lean` |
 | §2.4, the rule of a call | `CallSpec.gwp_call_le` | `ProgramLogic/WeakestPre/Call.lean` |
 | §2.2, closing a call specification; one step against a union | `CallSpec.pwp_close`, `CallSpec.wpStep_close`, `CallSpec.wpStep_union` | |
 | §2.2, parts that call each other: two call specifications closed together; a family | `CallSpec.pwp_close_union`, `CallSpec.pwp_close_family` | |
 | §2.2, closing with a hidden library: a specification that keeps a frame, and the cases that do; closing and linking | `CallSpec.Frames`, `CallSpec.Frames.of_const`, `CallSpec.Frames.empty`, `CallSpec.Frames.union`, `CallSpec.Frames.family`, `CallSpec.Frames.sep_spec`, `CallSpec.pwp_close_frame`, `CallSpec.pwp_link` | `ProgramLogic/WeakestPre/Link.lean` |
-| claims, licence, the weakest precondition relative to a knowledge, validity; the plain weakest precondition | `Claims`, `Claims.runOne`, `Claims.licence`, `Claims.relative`, `Claims.valid`, `Claims.gwp_run`, `Claims.valid_of_wpPre`, `Claims.valid_of_pure_step`, `Claims.plain` | `ProgramLogic/Knowledge/Claims.lean` |
+| claims, triples with a precondition and a postcondition; licence, the weakest precondition relative to a knowledge, validity; the plain weakest precondition | `Claims`, `Claims.runOne`, `Claims.licence`, `Claims.relative`, `Claims.valid`, `Claims.gwp_run`, `Claims.valid_of_wpPre`, `Claims.valid_of_pure_step`, `Claims.plain` | `ProgramLogic/Knowledge/Claims.lean` |
 | why the guard | `Claims.pwp_of_claim` | |
 | a consistent knowledge implements its licence; the licence law; closing | `Claims.family_runOne_step`, `Claims.Consistent.licence_step`, `Claims.Consistent.wpStep_relative`, `Claims.Consistent.pwp_close`, `Claims.Consistent.plain` | |
 | what is known of claims; coinduction for one claim and over a family | `Claims.Generated`, `Claims.known`, `Claims.generated_known`, `Claims.known_intro`, `Claims.known_cofix`, `Claims.known_cofix_map` | |
-| a known claim is a weakest precondition against the ambient specification; consequence | `Claims.known_plain`, `Claims.known_consequence` | |
+| a known claim is, under its precondition, a weakest precondition against the ambient specification; consequence | `Claims.known_plain`, `Claims.known_consequence` | |
 | §2.2, importing a program that takes a step | `Claims.valid_of_fupdLe` | |
 | §2.2, §2.3, a known claim under a bound and at a decoder that extend its own, and in another family of claims | `Claims.known_gwp_fupdLe`, `Claims.known_le_known` | |
 | total correctness | `Claims.RunsBelow`, `Claims.tvalid`, `Claims.TConsistent.total`, `Claims.TGenerated`, `Claims.tknown`, `Claims.tknown_intro`, `Claims.tknown_cofix`, `Claims.tknown_total` | `ProgramLogic/Knowledge/TotalClaims.lean` |
 | §2.3, claims at a rank, whose decoder fits below it and whose postconditions fit at it, fit there; a measured validity fits where the validity it measures does | `Claims.AtRank`, `Claims.AtRank.fits_valid`, `Claims.AtRank.fits_generated`, `Claims.AtRank.fits_known`, `fits_pureImp`, `Claims.AtRank.fits_tknown` | `ProgramLogic/Knowledge/AtRank.lean` |
-| a claim stored at the rank that it opens; Landin's knot; the decoder fits below the rank at a knowledge that fits | `Knowledge.StoredTask.knot_isTask`, `Knowledge.StoredTask.main_safe`, `Knowledge.StoredTask.cellInterp_decBelow` | `Examples/ProgramLogic/Knowledge/StoredTask.lean` |
-| §2.2, both closings on one program: the knot that computes the factorial | `Knowledge.KnotFactorial.fact_isFact`, `Knowledge.KnotFactorial.knot_isFact`, `Knowledge.KnotFactorial.main_safe`, `Knowledge.KnotFactorial.fact_isFactT`, `Knowledge.KnotFactorial.main_total` | `Examples/ProgramLogic/Knowledge/KnotFactorial.lean` |
-| §2.2, claims against an ambient call specification: known from an ordinary weakest precondition, run by a client, the specification closed by an implementation, adequacy | `Knowledge.Ambient.twice_known`, `Knowledge.Ambient.client_spec`, `Knowledge.Ambient.incr_step`, `Knowledge.Ambient.client_closed`, `Knowledge.Ambient.client_safe` | `Examples/ProgramLogic/Knowledge/Ambient.lean` |
-| §2.2, another family: a lower library known against the specification of a callback, for every token, taken into the family above, whose known claims are the tokens; consequence; adequacy | `Knowledge.Linking.callbackSpec`, `Knowledge.Linking.lower_known`, `Knowledge.Linking.upper`, `Knowledge.Linking.callback_le`, `Knowledge.Linking.upper_twice`, `Knowledge.Linking.upper_above`, `Knowledge.Linking.twice_closed`, `Knowledge.Linking.twice_safe` | `Examples/ProgramLogic/Knowledge/Linking.lean` |
-| §2.2, parts that call each other: what a part exports; linked as operations; linked as claims of one family | `Knowledge.Mutual.even_spec`, `Knowledge.Mutual.parity_close`, `Knowledge.Mutual.ten_safe`, `Knowledge.Mutual.even_valid`, `Knowledge.Mutual.parity_known`, `Knowledge.Mutual.nine_safe` | `Examples/ProgramLogic/Knowledge/Mutual.lean` |
-| §2.2, a lower library that runs a callback which re-enters it: the lower library for every token, the validity of its claim above, the link | `Knowledge.Reentrant.count_spec`, `Knowledge.Reentrant.count_valid`, `Knowledge.Reentrant.upper_known`, `Knowledge.Reentrant.four_safe` | `Examples/ProgramLogic/Knowledge/Reentrant.lean` |
-| §2.2, without the first step the import is unsound | `Knowledge.UnguardedImport.known_of_unguarded`, `Knowledge.UnguardedImport.not_unguarded` | `Examples/ProgramLogic/Knowledge/UnguardedImport.lean` |
-| §2.2, a licence that is closed and not included in the runs of the known claims at the top knowledge | `Knowledge.LinkingLimit.licence_closed`, `Knowledge.LinkingLimit.not_licence_le` | `Examples/ProgramLogic/Knowledge/LinkingLimit.lean` |
-| §2.2, a client linked with a counter that it does not see | `Basics.HiddenLibrary.client_spec`, `Basics.HiddenLibrary.counter_step`, `Basics.HiddenLibrary.main_closed`, `Basics.HiddenLibrary.main_safe` | `Examples/ProgramLogic/Basics/HiddenLibrary.lean` |
-| §2.3, no decoder reads at the labels of a rank every proposition of its own world, a diagonal; for a decoder that reads the native labels, the diagonal at a rank does not fit at it | `Limits.Diagonal.diagonal`, `Limits.Diagonal.ne_diagonal`, `Limits.Diagonal.not_fits_diagonal` | `Examples/Model/Limits/Diagonal.lean` |
-| §2.3, the callback on the tower: the meaning of the heap cells reads the knowledge, the interpretation of the world extends it by the native labels, and its decoder fits below a rank at a knowledge that fits; the claims are at every rank; the tasks; a client that stores a private proposition next to a task one rank up | `Knowledge.Callback.cellInterp`, `Knowledge.Callback.worldInterp`, `Knowledge.Callback.worldInterp_decBelow`, `Knowledge.Callback.tasks_atRank`, `Knowledge.Callback.isTask`, `Knowledge.Callback.exchange_isTask`, `Knowledge.Callback.demo_safe`, `Knowledge.Callback.both_routes`, `Knowledge.Callback.save_both`, `Knowledge.Callback.outer_alloc`, `Knowledge.Callback.outer_run` | `Examples/ProgramLogic/Knowledge/Callback.lean` |
-| §2.3, at rank $0$ an interpretation that reads the knowledge through a floor is stratified, equals the other at a knowledge that fits, and knows the same tasks; the interpretation that reads the knowledge itself is stratified at the tasks | `Knowledge.CallbackDecoder.flooredInterp`, `Knowledge.CallbackDecoder.flooredInterp_stratified`, `Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp`, `Knowledge.CallbackDecoder.same_tasks`, `Knowledge.CallbackDecoder.cellInterp_stratified` | `Examples/ProgramLogic/Knowledge/CallbackDecoder.lean` |
-| §2.6, stratification alone: a receipt is stored one rank up | `Foundations.Storage.receipt_rank`, `Foundations.Storage.save_twice` | `Examples/Model/Foundations/Storage.lean` |
 | §2.5, the plain weakest precondition (`Claims.plain`, above) is valid, it gives a known claim when it holds at every generated knowledge or under a bound and at a decoder that those at every generated knowledge extend, and it is the known claim in special cases (a known claim gives it: `Claims.known_plain`, above) | `Claims.valid_of_plain`, `Claims.known_of_plain`, `Claims.known_of_fupdLe`, `Claims.plain_known_of_fupdLe` | `ProgramLogic/Knowledge/Positions.lean` |
 | §2.6, the rules of a claim in a negative and in a mixed position | `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim` | |
 | §2.6, replacement: a polarity, replacement along it, a predicate that moves along it, one rule per connective | `Polarity`, `Polarity.flip`, `Polarity.replaces`, `Moves`, `Moves.const`, `Moves.claim`, `Moves.sep`, `Moves.wand`, `Moves.forall`, `Moves.comp`, `Moves.elim` | `Model/Knowledge/Polarity.lean` |
 | §2.6, withdraw and deposit, with bridges, also under a persistent context; with no bridge; from what is known to every generated knowledge | `Claims.withdraw`, `Claims.deposit`, `Claims.withdraw_persistent`, `Claims.deposit_persistent`, `Claims.replaces_known_plain`, `Claims.replaces_plain_known`, `Claims.positive`, `Claims.negative`, `Claims.Generated.positive`, `Claims.Generated.negative` | `ProgramLogic/Knowledge/Replacement.lean` |
-| §2.5, the plain weakest precondition at what is known does not give the known claim | `Formula.PlainNotKnown.not_known_of_plain` | `Examples/ProgramLogic/Formula/PlainNotKnown.lean` |
-| §2.5, at the full mask the plain weakest precondition gives the known claim exactly for a claim known from nothing; a task for which it fails; no knowledge equals its plain weakest preconditions or its validity | `Formula.PlainNotKnownTask.plain_entails_iff`, `Formula.PlainNotKnownTask.not_known_of_plain`, `Formula.PlainNotKnownTask.ne_plain`, `Formula.PlainNotKnownTask.ne_valid` | `Examples/ProgramLogic/Formula/PlainNotKnownTask.lean` |
-| §2.5, two formulas that read alike have distinct tags | `Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`, `Formula.NoRewriteUnderHandle.eval_inv_wandCode` | `Examples/Model/Formula/NoRewriteUnderHandle.lean` |
+
+**The tests, the limits and the case studies.** The tests (`Tests/`) of the statements above on
+their smallest instance, the limits (`Limits/`) that this note cites, and the case studies
+(`Examples/`) in which a statement is used at the interface of the package (`HeapLang/Sig/`); a
+name is given in full, and a blank file cell means the file of the row above.
+
+| this note | Lean | file |
+|---|---|---|
+| §1.2, two claims with no exact solution: the first is known, the second is not | `Tests.Model.Foundations.TwoClaims.valid`, `Tests.Model.Foundations.TwoClaims.first_known`, `Tests.Model.Foundations.TwoClaims.second_not_known`, `Tests.Model.Foundations.TwoClaims.no_solution` | `Tests/Model/Foundations/TwoClaims.lean` |
+| §1.4, two strata, the upper one negative in itself | `Tests.Model.Knowledge.Strata.upper_eq`, `Tests.Model.Knowledge.Strata.upper_zero` | `Tests/Model/Knowledge/Strata.lean` |
+| §2.1, the update relative to a world is neither monotone nor antitone in the world | `Limits.Model.WorldUpdate.not_monotone_worldUpd`, `Limits.Model.WorldUpdate.not_antitone_worldUpd` | `Limits/Model/WorldUpdate.lean` |
+| §2.1, no solution | `Limits.Model.NegativeFixpoint.no_negative_fixpoint` | `Limits/Model/NegativeFixpoint.lean` |
+| §2.1, a stored update with no program: stored, run by a client, proved without running a stored claim; at a cut | `Tests.Model.Foundations.StoredUpdate.fits_update`, `Tests.Model.Foundations.StoredUpdate.cellInterp_self`, `Tests.Model.Foundations.StoredUpdate.cell_run`, `Tests.Model.Foundations.StoredUpdate.finish_update`, `Tests.Model.Foundations.StoredUpdate.copy_update`, `Tests.Model.Foundations.StoredUpdate.update_valid_true`, `Tests.Model.Foundations.StoredUpdate.finish_run`, `Tests.Model.Foundations.StoredUpdate.finish_adequate`, `Tests.Model.Foundations.StoredUpdate.fits_updateAt`, `Tests.Model.Foundations.StoredUpdate.cell_runAt` | `Tests/Model/Foundations/StoredUpdate.lean` |
+| §2.2, a client linked with a counter that it does not see | `Tests.ProgramLogic.WeakestPre.HiddenLibrary.client_spec`, `Tests.ProgramLogic.WeakestPre.HiddenLibrary.counter_step`, `Tests.ProgramLogic.WeakestPre.HiddenLibrary.main_closed`, `Tests.ProgramLogic.WeakestPre.HiddenLibrary.main_safe` | `Tests/ProgramLogic/WeakestPre/HiddenLibrary.lean` |
+| §2.2, claims against an ambient call specification: known from an ordinary weakest precondition, run by a client, the specification closed by an implementation | `Tests.ProgramLogic.Knowledge.Ambient.twice_known`, `Tests.ProgramLogic.Knowledge.Ambient.client_spec`, `Tests.ProgramLogic.Knowledge.Ambient.incr_step`, `Tests.ProgramLogic.Knowledge.Ambient.client_closed` | `Tests/ProgramLogic/Knowledge/Ambient.lean` |
+| §2.2, another family: a lower library known against the specification of a callback, for every token, taken into the family above, whose known claims are the tokens; consequence | `Tests.ProgramLogic.Knowledge.Linking.callbackSpec`, `Tests.ProgramLogic.Knowledge.Linking.lower_known`, `Tests.ProgramLogic.Knowledge.Linking.upper`, `Tests.ProgramLogic.Knowledge.Linking.callback_le`, `Tests.ProgramLogic.Knowledge.Linking.upper_twice`, `Tests.ProgramLogic.Knowledge.Linking.upper_above` | `Tests/ProgramLogic/Knowledge/Linking.lean` |
+| §2.2, at the interface: a function that applies its argument twice, with the triple of its function in its precondition, and a closed client | `Examples.Twice.twice_spec`, `Examples.Twice.twiceClient_adequate` | `Examples/Twice.lean` |
+| §2.2, a licence that is closed and not included in the runs of the known claims at the top knowledge | `Limits.ProgramLogic.LinkingLimit.licence_closed`, `Limits.ProgramLogic.LinkingLimit.not_licence_le` | `Limits/ProgramLogic/LinkingLimit.lean` |
+| §2.2, parts that call each other: what a part exports; linked as operations; linked as claims of one family | `Tests.ProgramLogic.Knowledge.Mutual.even_spec`, `Tests.ProgramLogic.Knowledge.Mutual.parity_close`, `Tests.ProgramLogic.Knowledge.Mutual.even_valid`, `Tests.ProgramLogic.Knowledge.Mutual.parity_known` | `Tests/ProgramLogic/Knowledge/Mutual.lean` |
+| §2.2, at the interface: the two parts as a family of claims, closed from every state; total | `Examples.EvenOdd.parity_known`, `Examples.EvenOdd.parity_adequate`, `Examples.EvenOdd.parity_total_known`, `Examples.EvenOdd.parity_terminates` | `Examples/EvenOdd.lean` |
+| §2.2, at the interface: a lower library that runs a callback which re-enters it, the lower library from the triple of its callback, the claims of the callback by coinduction over the family, the closed program | `Examples.Reentrant.count_spec`, `Examples.Reentrant.step_known`, `Examples.Reentrant.step_spec`, `Examples.Reentrant.step_adequate` | `Examples/Reentrant.lean` |
+| §2.2, without the first step the import is unsound | `Limits.ProgramLogic.UnguardedImport.known_of_unguarded`, `Limits.ProgramLogic.UnguardedImport.not_unguarded` | `Limits/ProgramLogic/UnguardedImport.lean` |
+| §2.2, both closings on one program, total: the knot that computes the factorial | `Tests.ProgramLogic.Knowledge.KnotFactorial.fact_isFactT`, `Tests.ProgramLogic.Knowledge.KnotFactorial.main_total` | `Tests/ProgramLogic/Knowledge/KnotFactorial.lean` |
+| §2.2, at the interface, by Landin's knot: partial and total | `Examples.LandinsKnot.factF_spec`, `Examples.LandinsKnot.main_adequate`, `Examples.LandinsKnot.factF_total_spec`, `Examples.LandinsKnot.main_terminates` | `Examples/LandinsKnot.lean` |
+| §2.3, a claim stored at the rank that it opens; Landin's knot; the decoder fits below the rank at a knowledge that fits | `Tests.ProgramLogic.Knowledge.StoredTask.knot_isTask`, `Tests.ProgramLogic.Knowledge.StoredTask.storeSelf_isTask`, `Tests.ProgramLogic.Knowledge.StoredTask.cellInterp_decBelow` | `Tests/ProgramLogic/Knowledge/StoredTask.lean` |
+| §2.3, the floor at $r$ of the handle of an invariant of rank $r$ is $\mathsf{False}$ | `Limits.Model.FloorHandle.floor_invAt` | `Limits/Model/FloorHandle.lean` |
+| §2.3, no decoder reads at the labels of a rank every proposition of its own world, a diagonal; for a decoder that reads the native labels, the diagonal at a rank does not fit at it | `Limits.Model.Diagonal.diagonal`, `Limits.Model.Diagonal.ne_diagonal`, `Limits.Model.Diagonal.not_fits_diagonal` | `Limits/Model/Diagonal.lean` |
+| §2.3, the callback on the tower: the meaning of the heap cells reads the knowledge, the interpretation of the world extends it by the native labels, and its decoder fits below a rank at a knowledge that fits; the claims are at every rank; the tasks; a client that stores a private proposition next to a task one rank up | `Tests.ProgramLogic.Knowledge.Callback.cellInterp`, `Tests.ProgramLogic.Knowledge.Callback.worldInterp`, `Tests.ProgramLogic.Knowledge.Callback.worldInterp_decBelow`, `Tests.ProgramLogic.Knowledge.Callback.tasks_atRank`, `Tests.ProgramLogic.Knowledge.Callback.isTask`, `Tests.ProgramLogic.Knowledge.Callback.exchange_isTask`, `Tests.ProgramLogic.Knowledge.Callback.both_routes`, `Tests.ProgramLogic.Knowledge.Callback.save_both`, `Tests.ProgramLogic.Knowledge.Callback.outer_alloc`, `Tests.ProgramLogic.Knowledge.Callback.outer_run` | `Tests/ProgramLogic/Knowledge/Callback.lean` |
+| §2.3, at the interface: the callback, closed from every state; a client that keeps a proposition of its own beside a task | `Examples.Callback.exchange_known`, `Examples.Callback.demo_adequate`, `Examples.Callback.keep_run` | `Examples/Callback.lean` |
+| §2.3, at rank $0$ an interpretation that reads the knowledge through a floor is stratified, equals the other at a knowledge that fits, and knows the same tasks; the interpretation that reads the knowledge itself is stratified at the tasks | `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp`, `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_stratified`, `Tests.ProgramLogic.Knowledge.CallbackDecoder.flooredInterp_eq_cellInterp`, `Tests.ProgramLogic.Knowledge.CallbackDecoder.same_tasks`, `Tests.ProgramLogic.Knowledge.CallbackDecoder.cellInterp_stratified` | `Tests/ProgramLogic/Knowledge/CallbackDecoder.lean` |
+| §2.5, the plain weakest precondition at what is known does not give the known claim | `Limits.ProgramLogic.PlainNotKnown.not_known_of_plain` | `Limits/ProgramLogic/PlainNotKnown.lean` |
+| §2.5, at the full mask the plain weakest precondition gives the known claim exactly for a claim known from nothing; a task for which it fails; no knowledge equals its plain weakest preconditions or its validity | `Limits.ProgramLogic.PlainNotKnownTask.plain_entails_iff`, `Limits.ProgramLogic.PlainNotKnownTask.not_known_of_plain`, `Limits.ProgramLogic.PlainNotKnownTask.ne_plain`, `Limits.ProgramLogic.PlainNotKnownTask.ne_valid` | `Limits/ProgramLogic/PlainNotKnownTask.lean` |
+| §2.5, two formulas that read alike have distinct tags | `Limits.Model.NoRewriteUnderHandle.equal_reading_distinct_tags`, `Limits.Model.NoRewriteUnderHandle.eval_inv_wandCode` | `Limits/Model/NoRewriteUnderHandle.lean` |
+| §2.6, stratification alone: a receipt is stored one rank up | `Tests.Model.Foundations.Storage.receipt_rank`, `Tests.Model.Foundations.Storage.save_twice` | `Tests/Model/Foundations/Storage.lean` |
