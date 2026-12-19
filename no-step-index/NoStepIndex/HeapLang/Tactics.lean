@@ -34,8 +34,10 @@ The tactics differ from Iris-Lean's of the same names in:
   applied, and leaves those that remain open last. It closes a premise that is syntactically
   `True` or `emp`, as the precondition `True` of a triple, which Iris-Lean's leaves.
 * No step takes a `▷`: there is no later.
-* `wp_alloc` refuses an allocation of another count than one by its name (there is no law of
-  `allocN` at another count), where Iris-Lean's finds no redex.
+* `wp_alloc` at a count `#n` other than `#1` proves `0 < n` by `omega` from the hypotheses, or
+  leaves it after the main goal, where Iris-Lean's tries `trivial` and `simp` and leaves it
+  first, and refuses by its name a count that `omega` proves not positive, at which the
+  allocation is stuck. At a numeral `n` the array is written `l ↦∗ List.replicate n v`.
 * `wp_value` is Iris-Lean's `wp_value_head`.
 * `wp_fork` is the law of `fork e` with the thread at the hypotheses `g g`, and `pure_step` the
   first step of the program of a claim; Iris-Lean has neither.
@@ -1238,9 +1240,63 @@ elab "wp_cmpxchg" " with" colGt ppSpace h₁:binderIdent colGt ppSpace h₂:bind
         twp $β $d $E (fill $K (ofVal hl_val((&$v, #false)) : Exp)) $Φ) := hfail
       return q(tac_twp_cmpXchg $K $hsafe $hsplit $hsuc $hfail)
 
-/-- Allocate a location `l` at the first `ref(v)` (`allocN #1 v`), with its points-to as the
-hypothesis `H`. An allocation of another count is refused: there is no law of it. As Iris-Lean's,
-with no later; a `gwp` goal continues at the hypotheses `g g`. -/
+/-! ## The allocation of `n` locations
+
+`wp_alloc` at a count `#n` other than `#1`, as Iris-Lean's (`tac_wp_allocN`): the new location
+with the array of `n` copies of the value (`tac_gwp_allocN`, `tac_twp_allocN`), written
+`l ↦∗ List.replicate n v` at a numeral `n`. The count is positive by `omega` from the hypotheses,
+or the goal `0 < n` is left after the main goal; a count that `omega` proves not positive, at which
+the allocation is stuck, is refused by its name. -/
+
+/-- The proof that the count `n` of an allocation is positive, by `omega` from the hypotheses, or
+the goal `0 < n`, returned to be left after the main goal. A count that `omega` proves not positive
+is refused. -/
+def positiveCount (n : Q(Int)) : ProofModeM (Q(0 < $n) × Option MVarId) := do
+  have pf : Q(0 < $n) := ← mkFreshExprSyntheticOpaqueMVar q(0 < $n)
+  let omega ← `(tactic| omega)
+  if (← observing? (evalTacticAt omega pf.mvarId!)).isSome then
+    return (pf, none)
+  let neg ← mkFreshExprSyntheticOpaqueMVar q($n ≤ 0)
+  if (← observing? (evalTacticAt omega neg.mvarId!)).isSome then
+    throwIPMError "the allocation of {n} locations is stuck: its count is not positive"
+  return (pf, some pf.mvarId!)
+
+/-- The step of `allocN #n v` at the evaluation context `K`, for a count `n` other than `1`: the
+new location `loc` with the array of `n` copies of `v` as the hypothesis `hyp`. -/
+def allocNStep (w : WpGoal) (K : Q(List ECtxItem)) (n : Q(Int)) (v : Q(Val))
+    (loc hyp : TSyntax ``binderIdent) : ProofModeM Expr := do
+  let { bi, ehyps, hyps, iB, iGF, IU, HI, wp, hu, hprop, hbi, .. } := w
+  let { β, d, kind, E, Φ, .. } := wp
+  let (hn, pending) ← positiveCount n
+  have count : Q(Nat) := match n.int? with
+    | some i => toExpr i.toNat
+    | none => q(Int.toNat $n)
+  let (locName, _) ← getFreshName loc
+  let cont (kind' : WpKind iB iGF) : ProofModeM Expr :=
+    withLocalDeclDQ locName q(Loc) fun l => do
+      let ⟨_, eΔ₁, hyps', pfAdd⟩ ←
+        hyps.addWithInfo bi hyp q(false) q(array $l (DFrac.own 1) (List.replicate $count $v))
+      let ⟨inner, _⟩ ← Iris.HeapLang.fillQ K q(ofVal hl_val(#$l))
+      let wp' : Wp iB iGF IU HI := { wp with kind := kind', e := inner }
+      have pf : Q($eΔ₁ ⊢ $(wp'.toExpr)) := ←
+        wpFinish { hyps := hyps', IU, HI, wp := wp', hu, hprop, hbi }
+      mkLambdaFVars #[l] q($(pfAdd).mp.trans $pf)
+  let pf ← match kind with
+    | .gwp J r g => do
+      have hcont : Q(∀ l : Loc, $ehyps ∗ array l (DFrac.own 1) (List.replicate (Int.toNat $n) $v) ⊢
+        gwp $β $d $J $g $g $E (fill $K (ofVal hl_val(#l) : Exp)) $Φ) := ← cont (.gwp J g g)
+      pure q(tac_gwp_allocN (r := $r) $K $hn $hcont)
+    | .twp => do
+      have hcont : Q(∀ l : Loc, $ehyps ∗ array l (DFrac.own 1) (List.replicate (Int.toNat $n) $v) ⊢
+        twp $β $d $E (fill $K (ofVal hl_val(#l) : Exp)) $Φ) := ← cont .twp
+      pure q(tac_twp_allocN $K $hn $hcont)
+  pending.forM (addMVarGoal ·)
+  return pf
+
+/-- Allocate a location `l` at the first `allocn(#n, v)`, with its points-to as the hypothesis `H`
+at `ref(v)` (`allocn(#1, v)`), and the array of `n` copies of `v` (`l ↦∗ List.replicate n v`)
+otherwise, when `n` is positive (`positiveCount`). As Iris-Lean's, with no later; a `gwp` goal
+continues at the hypotheses `g g`. -/
 elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderIdent : tactic =>
   heapStep `wp_alloc "allocation" (fun e => do
       let ~q(Exp.allocN $e₁ $e₂) := e | return none
@@ -1250,9 +1306,10 @@ elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderId
     fun w K (n, v) => do
       let { bi, ehyps, hyps, iB, iGF, IU, HI, wp, hu, hprop, hbi, .. } := w
       let { β, d, kind, E, Φ, .. } := wp
-      let ~q(Val.lit (BaseLit.int 1)) := n
-        | throwIPMError "the allocation of {n} locations is not supported: there is no law of \
-            `allocN` at a count other than `#1`"
+      let ~q(Val.lit (BaseLit.int $count)) := n
+        | throwIPMError "the count {n} of the allocation is not an integer: the allocation is stuck"
+      unless count.int? == some 1 do
+        return ← allocNStep w K count v loc hyp
       let (locName, _) ← getFreshName loc
       let cont (kind' : WpKind iB iGF) : ProofModeM Expr :=
         withLocalDeclDQ locName q(Loc) fun l => do
@@ -1273,8 +1330,8 @@ elab "wp_alloc" colGt ppSpace loc:binderIdent " with" colGt ppSpace hyp:binderId
           twp $β $d $E (fill $K (ofVal hl_val(#l) : Exp)) $Φ) := ← cont .twp
         return q(tac_twp_alloc $K $hcont)
 
-/-- Allocate a location `l` at the first `ref(v)`, with its points-to as a hypothesis. As
-Iris-Lean's. -/
+/-- Allocate a location `l` at the first `allocn(#n, v)`, with its points-to, or its array, as a
+hypothesis. As Iris-Lean's. -/
 macro "wp_alloc" colGt ppSpace loc:binderIdent : tactic => `(tactic| wp_alloc $loc with _)
 
 end

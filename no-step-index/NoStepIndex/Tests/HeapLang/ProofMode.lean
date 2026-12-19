@@ -9,10 +9,12 @@ tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specificat
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
 the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
 `omega` from the context, and a substitution into an assertion), the heap (with reads at an owned
-fraction and at a persistent points-to in the intuitionistic context), binding and the
-application of a specification (with its side conditions after the rule is applied, its instances
-once the hypotheses given fix their inputs, its Lean premises left open after the main goals, and
-its premises `True` and `emp` closed), also after the pure steps that `wp_smart_apply` takes, the
+fraction and at a persistent points-to in the intuitionistic context), arrays (the allocation of
+`n` locations, at a count whose positivity `omega` proves or leaves as a goal, and the loads and
+stores at an offset, at a list and at a vector), binding and the application of a specification
+(with its side conditions after the rule is applied, its instances once the hypotheses given fix
+their inputs, its Lean premises left open after the main goals, and its premises `True` and `emp`
+closed), also after the pure steps that `wp_smart_apply` takes, the
 first step of a claim (`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the
 package, at a masked update and at an atomic expression. At a value the tactics leave the
 postcondition under the masked update of the goal's mask, as Iris's do, and the proof mode goes
@@ -335,6 +337,59 @@ example (Φ : Val → iProp B GF) :
   · wp_pures
     itrivial
   wp_pures
+  iexact HΦ
+
+/-! ## Arrays
+
+`wp_alloc` at a count other than one gives the array of the copies of the value; the offset
+`l +ₗ #i` steps to the location `l + i`, at which the laws of a load and a store at an offset of
+the array apply by `wp_apply`, as in Iris-Lean. -/
+
+/-- The allocation of three locations, a store and a load at the offset `1`, at `gwp`. -/
+example : ⊢ gwp β d J r g E hl(let x := allocn(#3, #0); (x +ₗ #1) ← #5; !(x +ₗ #1))
+    (fun v => iprop(⌜v = hl_val(#5)⌝)) := by
+  wp_alloc l with Hl
+  wp_pures
+  wp_apply gwp_store_offset (off := 1) rfl $$ Hl
+  iintro Hl
+  wp_pures
+  wp_apply gwp_load_offset (off := 1) rfl $$ Hl
+  iintro Hl
+  ipureintro
+  rfl
+
+/-- The same at `twp`, with a load at an owned fraction of the array, which stays as it is. -/
+example (q : Qp) (l : Loc) (Φ : Val → iProp B GF) :
+    l ↦∗{.own q} [hl_val(#1), hl_val(#2)] ∗
+      (l ↦∗{.own q} [hl_val(#1), hl_val(#2)] -∗ Φ hl_val(#2)) ⊢
+      twp β d E hl(!(#l +ₗ #1)) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_pures
+  wp_apply twp_load_offset (off := 1) rfl $$ Hl
+  iexact HΦ
+
+/-- The allocation at a count whose positivity `omega` proves from the hypotheses, at `pwp`. -/
+example (n : Int) (hn : 2 ≤ n) (Φ : Val → iProp B GF)
+    (hΦ : ∀ l : Loc, l ↦∗ List.replicate n.toNat hl_val(#0) ⊢ Φ hl_val(#l)) :
+    ⊢ pwp β d J g E hl(allocn(#n, #0)) Φ := by
+  wp_alloc l with Hl
+  iapply hΦ $$ Hl
+
+/-- The allocation at a count whose positivity `omega` does not prove: the goal `0 < n` after the
+main goal, at `gwp`. -/
+example (n : Int) (hpos : ∀ m : Int, m = n → 0 < m) (Φ : Val → iProp B GF)
+    (hΦ : ∀ l : Loc, l ↦∗ List.replicate n.toNat hl_val(#0) ⊢ Φ hl_val(#l)) :
+    ⊢ gwp β d J r g E hl(allocn(#n, #0)) Φ := by
+  wp_alloc l with Hl
+  · iapply hΦ $$ Hl
+  · exact hpos n rfl
+
+/-- A load at an index of a vector (`gwp_load_offset_vec`). -/
+example (l : Loc) (ws : Vector Val 2) (Φ : Val → iProp B GF) :
+    l ↦∗ ws.toList ∗ (l ↦∗ ws.toList -∗ Φ ws[(1 : Fin 2)]) ⊢
+      gwp β d J r g E hl(!#(l + ((1 : Fin 2) : Nat))) Φ := by
+  iintro ⟨Hl, HΦ⟩
+  wp_apply gwp_load_offset_vec $$ Hl
   iexact HΦ
 
 /-! ## Binding and specifications -/
