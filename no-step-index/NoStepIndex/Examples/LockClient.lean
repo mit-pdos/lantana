@@ -60,8 +60,7 @@ theorem counterClient_spec [L : Lock S] :
   iintro %Φ - HΦ
   unfold counterClient
   wp_alloc c with Hc
-  wp_pures
-  wp_apply L.newlock_spec (cellBody c) $$ [Hc]
+  wp_smart_apply L.newlock_spec (cellBody c) $$ [Hc]
   · iexists 0
     iframe Hc
     ipureintro; exact Or.inl rfl
@@ -72,8 +71,7 @@ theorem counterClient_spec [L : Lock S] :
     wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %_⟩
     wp_pures
     wp_store
-    wp_pures
-    wp_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
+    wp_smart_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
     · iframe Hlk Hγ
       iexists 1
       iframe Hc
@@ -81,12 +79,10 @@ theorem counterClient_spec [L : Lock S] :
     iintro -
     itrivial
   · -- The main thread: take the lock, read, give it back.
-    wp_pures
-    wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
+    wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
     wp_pures
     wp_load
-    wp_pures
-    wp_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
+    wp_smart_apply L.release_spec γ lk (cellBody c) $$ [Hγ Hc]
     · iframe Hlk Hγ
       iexists n
       iframe Hc %hn
@@ -144,8 +140,7 @@ it runs. -/
 theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }} := by
   unfold callbackClient
   wp_alloc c with Hc
-  wp_pures
-  wp_apply L.newlock_spec (callbackCode c) $$ [Hc]
+  wp_smart_apply L.newlock_spec (callbackCode c) $$ [Hc]
   · iexists idle
     iframe Hc
     iapply known_idle
@@ -158,11 +153,9 @@ theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }
     wp_load
     wp_pures
     wp_store
-    wp_pures
-    wp_apply Sig.known_wp $$ Hf
+    wp_smart_apply Sig.known_wp $$ Hf
     iintro %_ -
-    wp_pures
-    wp_apply L.release_spec γ lk (callbackCode c) $$ [Hγ Hc]
+    wp_smart_apply L.release_spec γ lk (callbackCode c) $$ [Hγ Hc]
     · iframe Hlk Hγ
       iexists idle
       iframe Hc
@@ -170,12 +163,10 @@ theorem callbackClient_wp [L : Lock S] : ⊢ WP (callbackClient S) {{ _v, True }
     iintro -
     itrivial
   · -- The main thread: take the lock, store another callback, give the lock back.
-    wp_pures
-    wp_apply L.acquire_spec $$ Hlk with ⟨Hγ, %f, Hc, -⟩
+    wp_smart_apply L.acquire_spec $$ Hlk with ⟨Hγ, %f, Hc, -⟩
     wp_pures
     wp_store
-    wp_pures
-    wp_apply L.release_spec γ lk (callbackCode c) $$ [Hγ Hc]
+    wp_smart_apply L.release_spec γ lk (callbackCode c) $$ [Hγ Hc]
     · iframe Hlk Hγ
       iexists alloc
       iframe Hc

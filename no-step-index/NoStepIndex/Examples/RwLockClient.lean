@@ -92,12 +92,10 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
   wp_start
   iintro %Φ #Hlk HΦ
   unfold reader
-  wp_pures
-  wp_apply L.acquireReader_spec $$ Hlk with %q ⟨Hγ, %n, Hc, %hn⟩
+  wp_smart_apply L.acquireReader_spec $$ Hlk with %q ⟨Hγ, %n, Hc, %hn⟩
   wp_pures
   wp_load
-  wp_pures
-  wp_apply L.releaseReader_spec γ lk (evenCell c) q $$ [Hγ Hc]
+  wp_smart_apply L.releaseReader_spec γ lk (evenCell c) q $$ [Hγ Hc]
   · iframe Hlk Hγ
     iexists n
     iframe Hc %hn
@@ -113,14 +111,12 @@ theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
   wp_start
   iintro %Φ #Hlk HΦ
   unfold writer
-  wp_pures
-  wp_apply L.acquireWriter_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
+  wp_smart_apply L.acquireWriter_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
   wp_pures
   wp_load
   wp_pures
   wp_store
-  wp_pures
-  wp_apply L.releaseWriter_spec γ lk (evenCell c) $$ [Hγ Hc]
+  wp_smart_apply L.releaseWriter_spec γ lk (evenCell c) $$ [Hγ Hc]
   · iframe Hlk Hγ
     iexists n + 2
     iframe Hc
@@ -137,8 +133,7 @@ theorem rwClient_spec :
   iintro %Φ - HΦ
   unfold rwClient
   wp_alloc c with Hc
-  wp_pures
-  wp_apply L.newlock_spec (evenCell c) $$ [Hc]
+  wp_smart_apply L.newlock_spec (evenCell c) $$ [Hc]
   · iexists 0
     iframe Hc
     ipureintro; rfl
@@ -148,8 +143,7 @@ theorem rwClient_spec :
   · wp_apply writer_spec γ lk c $$ Hlk
     iintro -
     itrivial
-  · wp_pures
-    wp_apply wp_par (fun v => code(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝))
+  · wp_smart_apply wp_par (fun v => code(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝))
       (fun v => iprop(⌜∃ n : Int, v = hl_val(#n) ∧ n % 2 = 0⌝)) $$ [] with %v₁ %v₂ ⟨%h₁, %h₂⟩
     · isplitl
       · wp_apply reader_spec γ lk c $$ Hlk with %n %hn

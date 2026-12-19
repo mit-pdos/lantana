@@ -183,8 +183,7 @@ theorem append_spec (l1 : Val) (ls1 : List Int) (l2 : Val) (ls2 : List Int) :
   | cons x xs =>
     icases isList_cons $$ Hl1 with ⟨%l, %tl, %rfl, Hpt, Hl⟩
     wp_load
-    wp_pures
-    wp_apply IH $$ Hl Hl2 with %v Hl
+    wp_smart_apply IH $$ Hl Hl2 with %v Hl
     wp_apply cons_spec $$ Hl with %v' Hv'
     rw [List.cons_append]
     iapply HΦ $$ Hv'
@@ -210,17 +209,14 @@ theorem partition_spec (x : Int) (l : Val) (ls : List Int) :
   | cons hd ls =>
     icases isList_cons $$ Hl with ⟨%l', %tl, %rfl, Hpt, Hl⟩
     wp_load
-    wp_pures
-    wp_apply IH $$ Hl with %l1 %l2 ⟨Hl1, Hl2⟩
+    wp_smart_apply IH $$ Hl with %l1 %l2 ⟨Hl1, Hl2⟩
     by_cases h : hd ≤ x
-    · wp_pures
-      wp_apply cons_spec $$ Hl1 with %v Hv
+    · wp_smart_apply cons_spec $$ Hl1 with %v Hv
       wp_pures
       iapply HΦ
       rw [filter_cons_of_pos (by simpa using h), filter_cons_of_neg (by simpa using h)]
       iframe
-    · wp_pures
-      wp_apply cons_spec $$ Hl2 with %v Hv
+    · wp_smart_apply cons_spec $$ Hl2 with %v Hv
       wp_pures
       iapply HΦ
       rw [filter_cons_of_neg (by simpa using h), filter_cons_of_pos (by simpa using h)]
@@ -245,16 +241,11 @@ theorem quicksort_spec (l : Val) (ls : List Int) :
   | cons head tail =>
     icases isList_cons $$ Hl with ⟨%l', %tl, %rfl, Hpt, Hl⟩
     wp_load
-    wp_pures
-    wp_apply partition_spec $$ Hl with %l1 %l2 ⟨Hl1, Hl2⟩
-    wp_pures
-    wp_apply IH $$ Hl1 with %l1' %ls1' ⟨Hl1, %_, %_⟩
-    wp_pures
-    wp_apply IH $$ Hl2 with %l2' %ls2' ⟨Hl2, %_, %_⟩
-    wp_pures
-    wp_apply cons_spec $$ Hl2 with %v Hcons
-    wp_pures
-    wp_apply append_spec $$ [$Hl1 $Hcons] with %v' Hv'
+    wp_smart_apply partition_spec $$ Hl with %l1 %l2 ⟨Hl1, Hl2⟩
+    wp_smart_apply IH $$ Hl1 with %l1' %ls1' ⟨Hl1, %_, %_⟩
+    wp_smart_apply IH $$ Hl2 with %l2' %ls2' ⟨Hl2, %_, %_⟩
+    wp_smart_apply cons_spec $$ Hl2 with %v Hcons
+    wp_smart_apply append_spec $$ [$Hl1 $Hcons] with %v' Hv'
     iapply HΦ
     iframe Hv'
     isplit <;> ipureintro

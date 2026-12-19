@@ -207,7 +207,7 @@ info: known([{ p }] e [{ v, l ↦ v }] at n + 1) : S.iProp
 #guard_msgs in
 #check (known([{ p }] e [{ v, l ↦ v }] at n + 1) : S.iProp)
 /--
-info: code(∃ v, l ↦ v ∗ □ known({{ p }} hl(v(&v) #HeapLang.BaseLit.unit) {{ u, ⌜u = v⌝ }})) : S.Code
+info: code(∃ v, l ↦ v ∗ □ known({{ p }} hl(v(&v) #()) {{ u, ⌜u = v⌝ }})) : S.Code
 -/
 #guard_msgs in
 #check (code(∃ v : Val, l ↦ v ∗ □ known({{ p }} hl(v(&v) #()) {{ u, ⌜u = v⌝ }})) : S.Code)
@@ -535,7 +535,7 @@ info: @Par.par_wp : ∀ {S : Sig}, ⊢ WP Par.par {{ v, ⌜v = hl_val(#0) ∨ v 
 /--
 info: @HeapLang.SpinLock.newlock_spec : ∀ {S : Sig} [inst : Component (GenMap TokenR) S.Base]
   {G : S.Know},
-  {{ True }} hl(v(&HeapLang.SpinLock.newlock) #HeapLang.BaseLit.unit) @ G ; ⊤
+  {{ True }} hl(v(&HeapLang.SpinLock.newlock) #()) @ G ; ⊤
     {{ lk γ, RET lk; ∀ R E, R.pred G ={E}=∗[G] HeapLang.SpinLock.isLock γ lk R }}
 -/
 #guard_msgs (whitespace := lax) in
@@ -545,7 +545,7 @@ info: @HeapLang.SpinLock.acquire_spec : ∀ {S : Sig} [inst : Component (GenMap 
   {G : S.Know} (γ : GName)
   (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [Code.Means R P],
   {{ HeapLang.SpinLock.isLock γ lk R }} hl(v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ; ⊤
-    {{ RET hl_val(#HeapLang.BaseLit.unit); HeapLang.SpinLock.locked γ ∗ P G }}
+    {{ RET hl_val(#()); HeapLang.SpinLock.locked γ ∗ P G }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @HeapLang.SpinLock.acquire_spec
@@ -555,7 +555,7 @@ info: @HeapLang.SpinLock.release_spec : ∀ {S : Sig} [inst : Component (GenMap 
   (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [Code.Means R P],
   {{ HeapLang.SpinLock.isLock γ lk R ∗ HeapLang.SpinLock.locked γ ∗ P G }}
     hl(v(&HeapLang.SpinLock.release) v(&lk)) @
-    G ; ⊤ {{ RET hl_val(#HeapLang.BaseLit.unit); True }}
+    G ; ⊤ {{ RET hl_val(#()); True }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @HeapLang.SpinLock.release_spec
@@ -585,15 +585,13 @@ info: @RecursiveMailbox.take_spec : ∀ {S : Sig}
   [AlgebraIn S.level RecursiveMailbox.mailboxAlgebra] (q : Val),
   {{ RecursiveMailbox.isMailbox q }} hl(v(&HeapLang.Mailbox.take) v(&q))
     {{ v, RET v;
-      ⌜v = hl_val(injl(#HeapLang.BaseLit.unit))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗
-        RecursiveMailbox.isMailbox m }}
+      ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ RecursiveMailbox.isMailbox m }}
 -/
 #guard_msgs (whitespace := lax) in
 #check @RecursiveMailbox.take_spec
 /--
 info: @Total.countdown_spec : ∀ {S : Sig} {E : NSet Name} (n : Nat) (l : Loc),
-  [{ l ↦ hl_val(#↑n) }] hl(v(&Total.countdown) #l) @ E
-    [{ RET hl_val(#HeapLang.BaseLit.unit); l ↦ hl_val(#0) }]
+  [{ l ↦ hl_val(#↑n) }] hl(v(&Total.countdown) #l) @ E [{ RET hl_val(#()); l ↦ hl_val(#0) }]
 -/
 #guard_msgs (whitespace := lax) in
 #check @Total.countdown_spec
@@ -1080,12 +1078,12 @@ inst✝ : Code.Means R P
 Φ : Val → S.iProp
 g' : Conf S.Base S.GF Exp Val → S.iProp
 hg : ∀ (a : Conf S.Base S.GF Exp Val), ⊥ a ⊢ g' a
-⊢ 
+⊢
   □Hlock : HeapLang.SpinLock.isLock γ lk R
   □IH :
-  (HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗
+  (HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#())) -∗
     WP[g', g'] hl(v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ; ⊤ {{ Φ }}
-  ∗HΦ : HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)
+  ∗HΦ : HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#())
   ⊢ WP[⊥, g'] hl(v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ; ⊤ {{ Φ }}
 ---
 trace: S : Sig
@@ -1100,15 +1098,14 @@ inst✝ : Code.Means R P
 g' : Conf S.Base S.GF Exp Val → S.iProp
 hg : ∀ (a : Conf S.Base S.GF Exp Val), ⊥ a ⊢ g' a
 b : Bool
-⊢ 
+⊢
   □Hlock : HeapLang.SpinLock.isLock γ lk R
   □IH :
-  (HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)) -∗
+  (HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#())) -∗
     WP[g', g'] hl(v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ; ⊤ {{ Φ }}
-  ∗HΦ : HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#HeapLang.BaseLit.unit)
+  ∗HΦ : HeapLang.SpinLock.locked γ ∗ P G -∗ Φ hl_val(#())
   ∗Hb : if b = true then HeapLang.SpinLock.locked γ ∗ P G else True
-  ⊢ WP[g', g'] hl(if #b then #HeapLang.BaseLit.unit else v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ;
-    ⊤ {{ Φ }}
+  ⊢ WP[g', g'] hl(if #b then #() else v(&HeapLang.SpinLock.acquire) v(&lk)) @ G ; ⊤ {{ Φ }}
 -/
 #guard_msgs (whitespace := lax) in
 example [Component (GenMap TokenR) S.Base] {G : S.Know} (γ : GName) (lk : Val) (R : S.Code)
@@ -1132,12 +1129,10 @@ example [Component (GenMap TokenR) S.Base] {G : S.Know} (γ : GName) (lk : Val) 
 -- A claim does not run in the plain weakest precondition: `wp_apply` of a known claim there is
 -- refused, its weakest precondition against the calls not that of the goal.
 /--
-error: wp_apply: cannot apply iprop((∀ v, ?m.97 v G -∗ ?m.103 v) -∗
-    WP[?m.101, ?m.102] hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ?m.100
-      {{ ?m.103 }}) at a subexpression of hl(v(&f) #HeapLang.BaseLit.unit):
-  wp_apply: cannot apply WP[?m.101, ?m.102] hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ?m.100
-    {{ ?m.103 }} to WP[plain] hl(v(&f)) @ G ; E
-      {{ v, WP[plain] hl(v(&v) #HeapLang.BaseLit.unit) @ G ; E {{ Φ }} }}
+error: wp_apply: cannot apply iprop((∀ v, Q v G -∗ ?m.103 v) -∗
+    WP[?m.101, ?m.102] hl(v(&f) #()) @ G ; ?m.100 {{ ?m.103 }}) at a subexpression of hl(v(&f) #()):
+  wp_apply: cannot apply WP[?m.101, ?m.102] hl(v(&f) #()) @ G ; ?m.100
+    {{ ?m.103 }} to WP[plain] hl(v(&f)) @ G ; E {{ v, WP[plain] hl(v(&v) #()) @ G ; E {{ Φ }} }}
 -/
 #guard_msgs (whitespace := lax) in
 example (G : S.Know) [S.Generated G] (E : NSet Name) (f : Val) (p : S.Code) (q : Val → S.Code)
@@ -1155,21 +1150,21 @@ trace: S : Sig
 f : Val
 G : S.Know
 x✝ : S.Generated G
-⊢ known(Callback.runs f) ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
+⊢ known(Callback.runs f) ⊢ WP hl(v(&f) #()) @ G ; ⊤ {{ v, True }}
 ---
 trace: S : Sig
 f : Val
 G : S.Know
 x✝ : S.Generated G
-⊢ 
+⊢
   ∗Hc : known[G](Callback.runs f)
-  ⊢ WP hl(v(&f) #HeapLang.BaseLit.unit) @ G ; ⊤ {{ v, True }}
+  ⊢ WP hl(v(&f) #()) @ G ; ⊤ {{ v, True }}
 ---
 trace: S : Sig
 f : Val
 G : S.Know
 x✝ : S.Generated G
-⊢ 
+⊢
   ⊢ ∀ v, True -∗ True
 -/
 #guard_msgs (whitespace := lax) in
@@ -1184,6 +1179,37 @@ example (f : Val) :
   trace_state
   iintro %_ -
   itrivial
+
+-- `wp_apply Sig.known_wp $$ Hc HΦ` at a concrete code: the meaning of the code is found once `Hc`
+-- is given, before `HΦ` meets it, and no goal is left.
+#guard_msgs in
+example (G : S.Know) (f : Val) (n : Int) (Φ : Val → S.iProp) :
+    known[G](WP hl(v(&f) #n) {{ v, ⌜v = hl_val(#n)⌝ }}) ⊢
+      (∀ v, ⌜v = hl_val(#n)⌝ -∗ Φ v) -∗ WP hl(v(&f) #n) @ G ; ⊤ {{ Φ }} := by
+  iintro Hc HΦ
+  wp_apply Sig.known_wp $$ Hc HΦ
+
+-- `wp_apply Sig.known_wp_triple $$ Hc [] HΦ` at concrete codes: the goal of `[]` is the meaning
+-- of the precondition, and `HΦ` meets that of the postcondition.
+/--
+trace: S : Sig
+G : S.Know
+f : Val
+m : Int
+Φ : Val → S.iProp
+hm : 0 ≤ m
+⊢
+  ⊢ ⌜0 ≤ m⌝
+-/
+#guard_msgs (whitespace := lax) in
+example (G : S.Know) (f : Val) (m : Int) (Φ : Val → S.iProp) (hm : 0 ≤ m) :
+    known[G]({{ code(⌜0 ≤ m⌝) }} hl(v(&f) #m) @ ⊤ {{ v, code(⌜v = hl_val(#((m + 1 : Int)))⌝) }}) ⊢
+      (∀ v, ⌜v = hl_val(#((m + 1 : Int)))⌝ -∗ Φ v) -∗ WP hl(v(&f) #m) @ G ; ⊤ {{ Φ }} := by
+  iintro Hc HΦ
+  wp_apply Sig.known_wp_triple $$ Hc [] HΦ
+  trace_state
+  ipureintro
+  exact hm
 
 -- `iinv` at a code variable gives what it means, at what is known and at a knowledge `G`.
 /--

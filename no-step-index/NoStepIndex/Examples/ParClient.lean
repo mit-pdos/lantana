@@ -64,8 +64,7 @@ theorem parClient_spec : {{ emp }} parClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }
   unfold parClient
   wp_apply newcounter_contrib_spec contribN with %γ %l ⟨#Hctx, Hγ⟩
   icases ccounter_split γ $$ Hγ with ⟨Hγ₁, Hγ₂⟩
-  wp_pures
-  wp_apply wp_par (fun _ => ↑(ccounter γ (Qp.half 1) 1)) (fun _ => ccounter γ (Qp.half 1) 1)
+  wp_smart_apply wp_par (fun _ => ↑(ccounter γ (Qp.half 1) 1)) (fun _ => ccounter γ (Qp.half 1) 1)
     $$ [Hγ₁ Hγ₂] with %v₁ %v₂ ⟨Hγ₁, Hγ₂⟩
   · isplitl [Hγ₁]
     · wp_apply incr_contrib_spec contribN γ l _ 0 $$ [Hγ₁]
@@ -77,8 +76,7 @@ theorem parClient_spec : {{ emp }} parClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }
       iintro H
       iexact H
   ihave Hγ := ccounter_join γ $$ [$Hγ₁ $Hγ₂]
-  wp_pures
-  wp_apply read_contrib_spec_1 contribN γ l 2 $$ [Hγ] with -
+  wp_smart_apply read_contrib_spec_1 contribN γ l 2 $$ [Hγ] with -
   · iframe Hctx Hγ
   iapply HΦ
   ipureintro; rfl

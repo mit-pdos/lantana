@@ -57,8 +57,7 @@ theorem count_spec (f : Val) (n : Int) {G : S.Know} {E : NSet Name} :
     iapply HΦ
     ipureintro
     rfl
-  · wp_pures
-    wp_apply Hf with %v %hv
+  · wp_smart_apply Hf with %v %hv
     subst hv
     wp_pures
     iapply HΦ
@@ -76,8 +75,7 @@ theorem step_known :
   · iintro !> %m !> %Φ - HΦ
     ihave Hc := hself m $$ []
     · iempintro
-    wp_apply Sig.known_wp $$ Hc [HΦ]
-    iexact HΦ
+    wp_apply Sig.known_wp $$ Hc HΦ
   ipureintro
   exact hv
 

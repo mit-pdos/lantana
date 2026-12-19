@@ -81,8 +81,7 @@ theorem twice_known (q : Val) : Q.isQueue q ⊢ known(task (twice S) q) := by
   refine Sig.known_intro_pure_step fun _ _ => ?_
   iintro #Hq
   wp_apply TaskQueue.run_spec $$ Hq with %v -
-  wp_pures
-  wp_apply TaskQueue.run_spec $$ Hq with %v -
+  wp_smart_apply TaskQueue.run_spec $$ Hq with %v -
   itrivial
 
 /-- The counter on a queue and a cell holding an integer runs: it increments the cell and puts
@@ -95,8 +94,7 @@ theorem repeatInc_known (q : Val) (l : Loc) :
   wp_load
   wp_pures
   wp_store
-  wp_pures
-  wp_apply Q.put_spec q (repeatInc S) hl_val((&q, #l)) $$ [Hl] with -
+  wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #l)) $$ [Hl] with -
   · iframe Hq
     iapply IH
     iframe Hq
@@ -126,23 +124,20 @@ theorem application_spec {G : S.Know} [S.Generated G] :
   wp_alloc y with Hy
   wp_pures
   wp_alloc x with Hx
-  wp_pures
-  wp_apply Q.put_spec q (repeatInc S) hl_val((&q, #y)) $$ [Hy] with -
+  wp_smart_apply Q.put_spec q (repeatInc S) hl_val((&q, #y)) $$ [Hy] with -
   · iframe Hq
     iapply Sig.known_le
     iapply repeatInc_known
     iframe Hq
     iexists 0
     iexact Hy
-  wp_pures
-  wp_apply Q.put_spec q through hl_val((#x, &q)) $$ [Hx] with -
+  wp_smart_apply Q.put_spec q through hl_val((#x, &q)) $$ [Hx] with -
   · iframe Hq
     iapply Sig.known_le
     iapply through_known
     iframe Hx
     iapply twice_known $$ Hq
-  wp_pures
-  wp_apply TaskQueue.run_spec $$ Hq with %v -
+  wp_smart_apply TaskQueue.run_spec $$ Hq with %v -
   wp_pures
   iapply HΦ
   ipureintro; rfl
@@ -191,8 +186,7 @@ theorem member_known (q : Val) (l : Loc) :
     wp_load
     wp_pures
     wp_store
-    wp_pures
-    wp_apply Q.put_spec $$ [Hl] with -
+    wp_smart_apply Q.put_spec $$ [Hl] with -
     · iframe Hq
       iapply IH
       unfold capture
@@ -218,8 +212,7 @@ theorem pairMain_spec {G : S.Know} [S.Generated G] :
   wp_apply TaskQueue.start_spec with %q #Hq
   wp_pures
   wp_alloc l with Hl
-  wp_pures
-  wp_apply Q.put_spec q (member S true) (pairArg S q l) $$ [Hl] with -
+  wp_smart_apply Q.put_spec q (member S true) (pairArg S q l) $$ [Hl] with -
   · iframe Hq
     iapply Sig.known_le
     iapply member_known
@@ -228,8 +221,7 @@ theorem pairMain_spec {G : S.Know} [S.Generated G] :
     iexists 0
     iframe Hl
     ipureintro; rfl
-  wp_pures
-  wp_apply TaskQueue.run_spec $$ Hq with %v -
+  wp_smart_apply TaskQueue.run_spec $$ Hq with %v -
   iapply HΦ
   itrivial
 

@@ -8,15 +8,17 @@ The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: o
 tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
 the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
-`omega` from the context), the heap, binding and the application of a specification (with its
-side conditions and instances after the rule is applied, its Lean premises left open after the
-main goals, and its premises `True` and `emp` closed), the first step of a claim
-(`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the package, at a masked
-update and at an atomic expression. At a value the tactics leave the postcondition under
-the masked update of the goal's mask, as Iris's do, and the proof mode goes through that update:
-`iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the
-empty `r` and an application leave the continuation at the hypotheses `g g`, where the coinduction
-hypothesis is usable. The refusals of the tactics are in `ProofModeErrors.lean`. -/
+`omega` from the context, and a substitution into an assertion), the heap, binding and the
+application of a specification (with its side conditions after the rule is applied, its instances
+once the hypotheses given fix their inputs, its Lean premises left open after the main goals, and
+its premises `True` and `emp` closed), also after the pure steps that `wp_smart_apply` takes, the
+first step of a claim (`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the
+package, at a masked update and at an atomic expression. At a value the tactics leave the
+postcondition under the masked update of the goal's mask, as Iris's do, and the proof mode goes
+through that update: `iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A
+step, a bind at the empty `r` and an application leave the continuation at the hypotheses `g g`,
+where the coinduction hypothesis is usable. The refusals of the tactics are in
+`ProofModeErrors.lean`. -/
 
 @[expose] public section
 
@@ -89,6 +91,33 @@ example : ⊢ gwp β d J r g E (Exp.subst (.named "x") hl_val(#1) (.var "x"))
   wp_finish
   ipureintro
   rfl
+
+-- After a β-step the substitution goes into an assertion (`subst_assert`) and leaves the stuck
+-- expression (`subst_stuck`), formers that are definitions: the goal shows no `Exp.subst`.
+/--
+trace: B : Type
+inst✝³ : UCMRA B
+GF : Type 1 → Type 1
+inst✝² : (X : Type 1) → UCMRA (GF X)
+U : Type 1 → Type 1
+inst✝¹ : InvIn GF U
+inst✝ : HeapIn Loc (Option Val) B
+β : Bound Ordinal
+d : Label Ordinal B GF U → iProp B GF
+J : CallSpec B GF Exp Val
+E : NSet Name
+r g : Conf B GF Exp Val → iProp B GF
+Φ : Val → iProp B GF
+H : ⊢ gwp β d J g g E hl(assert((#1 = #1)); &Exp.stuck) Φ
+⊢
+  ⊢ gwp β d J g g E hl(assert((#1 = #1)); &Exp.stuck) Φ
+-/
+#guard_msgs (whitespace := lax) in
+example (Φ : Val → iProp B GF) (H : ⊢ gwp β d J g g E hl(assert(#1 = #1); &Exp.stuck) Φ) :
+    ⊢ gwp β d J r g E hl((λ x, assert(x = #1); &Exp.stuck) #1) Φ := by
+  wp_pures
+  trace_state
+  iapply H
 
 /-- A call of a named function (`wp_rec`), a sequence and projections. -/
 example : ⊢ gwp β d J r g E hl(v(&succ) #41; fst((#1, #2)) + snd((#3, #4)))
@@ -308,6 +337,19 @@ example (l : Loc) :
   ipureintro
   rfl
 
+/-- `wp_smart_apply` takes the pure steps before the call that the specification is about, the
+`let` and then the sequence, with `$$` and `with` as `wp_apply`. -/
+example (l : Loc) :
+    l ↦ hl_val(#1) ⊢ gwp β d J r g E hl(let x := #l; v(&incr) x; v(&incr) x; !x)
+      (fun v => iprop(⌜v = hl_val(#3)⌝)) := by
+  iintro Hl
+  wp_smart_apply incr_spec $$ Hl with Hl
+  wp_smart_apply incr_spec $$ Hl with Hl
+  wp_pures
+  wp_load
+  ipureintro
+  rfl
+
 /-- `wp_bind e` at a subexpression, at hypotheses `r g`: the continuation keeps them. -/
 example (l : Loc) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#1) ∗ (l ↦ hl_val(#1) -∗ Φ hl_val(#2)) ⊢
@@ -369,6 +411,19 @@ example (l : Loc) :
   ipureintro
   rfl
 
+/-- `wp_smart_apply` at `twp`, of a specification stated as an entailment. -/
+example (l : Loc) :
+    l ↦ hl_val(#1) ⊢ twp β d E hl(let x := #l; v(&incr) x; !x)
+      (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+  iintro Hl
+  wp_smart_apply incr_twp
+  iframe Hl
+  iintro Hl
+  wp_pures
+  wp_load
+  ipureintro
+  rfl
+
 /-- A specification stated for `pwp` at the hypothesis `g`. -/
 theorem incr_pwp (l : Loc) (n : Int) (Φ : Val → iProp B GF) :
     l ↦ hl_val(#n) -∗ (l ↦ hl_val(#(n + 1 : Int)) -∗ Φ hl_val(#())) -∗
@@ -404,6 +459,14 @@ example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
   iintro HΦ
   wp_apply masked_spec N
   wp_pures
+  iexact HΦ
+
+/-- `wp_smart_apply` closes the side conditions as `wp_apply` does: here after the pure step
+`#0 + #0`, at which the rule does not apply. -/
+example (N : Namespace) (hN : ↑N ⊆ E) (Φ : Val → iProp B GF) :
+    Φ hl_val(#1) ⊢ gwp β d J r g E hl((#0 + #0) + #1) Φ := by
+  iintro HΦ
+  wp_smart_apply masked_spec N
   iexact HΦ
 
 /-- A specification with an instance argument that only its hypothesis determines. -/
@@ -611,6 +674,37 @@ example (P Q : iProp B GF) (l : Loc) (n : Int) :
   wp_rec
   wp_pures
   iapply IH $$ Hl HP
+
+-- The coinduction hypothesis quantifies the generalized variables under their names.
+/--
+trace: B : Type
+inst✝³ : UCMRA B
+GF : Type 1 → Type 1
+inst✝² : (X : Type 1) → UCMRA (GF X)
+U : Type 1 → Type 1
+inst✝¹ : InvIn GF U
+inst✝ : HeapIn Loc (Option Val) B
+β : Bound Ordinal
+d : Label Ordinal B GF U → iProp B GF
+J : CallSpec B GF Exp Val
+E : NSet Name
+r g : Conf B GF Exp Val → iProp B GF
+Φ : Val → iProp B GF
+g' : Conf B GF Exp Val → iProp B GF
+hg : ∀ (a : Conf B GF Exp Val), g a ⊢ g' a
+k m n : Int
+⊢
+  □IH : ∀ k m n, gwp β d J g' g' E hl(v(&count) #(k + m + n)) Φ
+  ⊢ gwp β d J r g' E hl(v(&count) #(k + m + n)) Φ
+-/
+#guard_msgs (whitespace := lax) in
+example (k m n : Int) (Φ : Val → iProp B GF) :
+    ⊢ gwp β d J r g E hl(v(&count) #(k + m + n)) Φ := by
+  wp_cofix as IH generalizing %k %m %n
+  trace_state
+  wp_rec
+  wp_op
+  iapply IH
 
 /-- `generalizing!` also reverts the hypotheses that depend on those given: here `hn`. -/
 example (n : Int) (hn : 0 ≤ n) (Φ : Val → iProp B GF) :

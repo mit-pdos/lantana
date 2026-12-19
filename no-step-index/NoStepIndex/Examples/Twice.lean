@@ -59,8 +59,7 @@ theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Kn
   wp_start
   iintro %Φ ⟨#Hf, HP⟩ HΦ
   wp_rec
-  wp_pures
-  wp_apply Hf $$ HP with %y HP
+  wp_smart_apply Hf $$ HP with %y HP
   wp_apply Hf $$ HP with %z HP
   rw [show n + 1 + 1 = n + 2 by omega]
   iapply HΦ $$ HP

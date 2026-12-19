@@ -7,10 +7,10 @@ public import NoStepIndex.HeapLang.HeapLang
 The errors of the tactics of `HeapLang/Tactics.lean`, of `wp_cofix` and of `solve_ndisj`, pinned
 by their messages (`#guard_msgs`): a heap tactic at a value, a points-to that is not in the
 context, a subexpression that is not in an evaluation context, a rule that applies nowhere (with
-the error of its last attempt), an allocation of more than one location, a goal that is not a
-telescope, a side condition that `+!failOnUnsolved` does not leave, and `solve_ndisj` and
-`trivial` off their goals. A side condition of `iinv` that `solve_ndisj` does not close is left
-as a goal. -/
+the error of its last attempt; by `wp_smart_apply`, after the pure steps), an allocation of more
+than one location, a goal that is not a telescope, a side condition that `+!failOnUnsolved` does
+not leave, and `solve_ndisj` and `trivial` off their goals. A side condition of `iinv` that
+`solve_ndisj` does not close is left as a goal. -/
 
 @[expose] public section
 
@@ -61,9 +61,8 @@ example (l : Loc) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(!#l) Φ :=
 
 -- `wp_bind e` at a subexpression that is not in an evaluation context: a branch.
 /--
-error: wp_bind: cannot find Exp.binop HeapLang.BinOp.plus hl(#1)
-  hl(#2) in an evaluation context of
-  hl(if #true then &(Exp.binop HeapLang.BinOp.plus hl(#1) hl(#2)) else #0)
+error: wp_bind: cannot find hl((#1 + #2)) in an evaluation context of
+  hl(if #true then (#1 + #2) else #0)
 -/
 #guard_msgs (whitespace := lax) in
 example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(if #true then #1 + #2 else #0) Φ := by
@@ -72,17 +71,27 @@ example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(if #true then #1 + #
 -- A rule whose expression occurs nowhere: the error of its last attempt, at the innermost
 -- subexpression and the hypotheses `⊥ ⊥`, is shown under the refusal.
 /--
-error: wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of
-  Exp.binop HeapLang.BinOp.plus hl(#1) hl(#2):
-  wp_apply: cannot apply gwp β d J r g E hl(!#l)
-    ?Ψ to pwp β d J ⊥ E hl(#1) fun v =>
-    gwp β d J r g E (Exp.binop HeapLang.BinOp.plus hl(v(&v)) hl(#2)) Φ
+error: wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of hl((#1 + #2)):
+  wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ to pwp β d J ⊥ E hl(#1) fun v =>
+    gwp β d J r g E hl((v(&v) + #2)) Φ
 -/
 #guard_msgs (whitespace := lax) in
 example (l : Loc) (Φ : Val → iProp B GF)
     (spec : ∀ Ψ : Val → iProp B GF, ⊢ gwp β d J r g E hl(!#l) Ψ) :
     ⊢ gwp β d J r g E hl(#1 + #2) Φ := by
   wp_apply spec
+
+-- `wp_smart_apply` of a rule that applies nowhere: it takes the pure steps, and the refusal is at
+-- the value at which no step is left.
+/--
+error: wp_smart_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of hl(#3):
+  wp_smart_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ to pwp β d J ⊥ E hl(#3) Φ
+-/
+#guard_msgs (whitespace := lax) in
+example (l : Loc) (Φ : Val → iProp B GF)
+    (spec : ∀ Ψ : Val → iProp B GF, ⊢ gwp β d J r g E hl(!#l) Ψ) :
+    ⊢ gwp β d J r g E hl(#1 + #2) Φ := by
+  wp_smart_apply spec
 
 -- An allocation of two locations.
 /--
@@ -105,7 +114,7 @@ example (P : iProp B GF) : ⊢ fupd β d E E P := by
 
 -- `wp_pure +!failOnUnsolved` at a pure step whose side condition is not solved.
 /--
-error: wp_pure: failed to solve side condition (HeapLang.BinOp.plus.eval v hl_val(#1)).isSome = true
+error: wp_pure: failed to solve side condition (BinOp.plus.eval v hl_val(#1)).isSome = true
 -/
 #guard_msgs in
 example (v : Val) (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(v(&v) + #1) Φ := by
