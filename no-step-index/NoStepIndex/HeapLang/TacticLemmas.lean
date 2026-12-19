@@ -108,6 +108,14 @@ variable {x : String} {v v' : Val} {e e₀ e₁ e₂ : Exp}
 @[wp_expr_simp] theorem subst_newProph : Exp.subst (.named x) v .newProph = .newProph := rfl
 @[wp_expr_simp] theorem subst_resolve : Exp.subst (.named x) v (.resolve e₀ e₁ e₂) =
     .resolve (e₀.subst (.named x) v) (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
+/-! The formers that are definitions, the assertion `assert(e)` and the stuck expression that it
+unfolds to (Iris-Lean's `Exp.assert_subst` and `Exp.stuck_subst`, at `Exp.subst`): substitution
+goes into the assertion and leaves the stuck expression. The other forms of the notation
+(`match`, `none()`, `some(e)`, `let`, `ref(e)`, …) are constructors. -/
+
+@[wp_expr_simp] theorem subst_assert : Exp.subst (.named x) v (Exp.assert e) =
+    Exp.assert (e.subst (.named x) v) := rfl
+@[wp_expr_simp] theorem subst_stuck : Exp.subst (.named x) v Exp.stuck = Exp.stuck := rfl
 
 @[wp_expr_simp] theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {v : Val} :
     (BinOp.eval op (.lit (.int n₁)) (.lit (.int n₂))).getD v =

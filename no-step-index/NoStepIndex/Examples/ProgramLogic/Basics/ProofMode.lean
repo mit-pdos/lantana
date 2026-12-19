@@ -8,16 +8,17 @@ The specification of the tactics of `HeapLang/Tactics.lean` and of `wp_cofix`: o
 tactic and kind of goal, at an explicit bound `β`, decoder `d`, call specification `J` and
 coinduction hypotheses `r g`, for the weakest precondition `gwp`, the partial `pwp` (the case of
 the empty `r`) and the total `twp`: pure steps (with a test that is not of literals, decided by
-`omega` from the context), the heap, binding and the application of a specification (with its
-side conditions after the rule is applied, its instances once the hypotheses given fix their
-inputs, its Lean premises left open after the main goals, and its premises `True` and `emp`
-closed), also after the pure steps that `wp_smart_apply` takes, the first step of a claim
-(`pure_step`), coinduction (with the names of the generalized variables), and Iris-Lean's `iinv`
-at the invariants of the package, at a masked update and at an atomic expression. At a value the tactics leave the postcondition under
-the masked update of the goal's mask, as Iris's do, and the proof mode goes through that update:
-`iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A step, a bind at the
-empty `r` and an application leave the continuation at the hypotheses `g g`, where the coinduction
-hypothesis is usable. The refusals of the tactics are in `ProofModeErrors.lean`. -/
+`omega` from the context, and a substitution into an assertion), the heap, binding and the
+application of a specification (with its side conditions after the rule is applied, its instances
+once the hypotheses given fix their inputs, its Lean premises left open after the main goals, and
+its premises `True` and `emp` closed), also after the pure steps that `wp_smart_apply` takes, the
+first step of a claim (`pure_step`), coinduction, and Iris-Lean's `iinv` at the invariants of the
+package, at a masked update and at an atomic expression. At a value the tactics leave the
+postcondition under the masked update of the goal's mask, as Iris's do, and the proof mode goes
+through that update: `iapply HΦ`, `iexact`, `ipureintro`, `iframe` (`Model/Inv/FUpd.lean`). A
+step, a bind at the empty `r` and an application leave the continuation at the hypotheses `g g`,
+where the coinduction hypothesis is usable. The refusals of the tactics are in
+`ProofModeErrors.lean`. -/
 
 @[expose] public section
 
@@ -90,6 +91,33 @@ example : ⊢ gwp β d J r g E (Exp.subst (.named "x") hl_val(#1) (.var "x"))
   wp_finish
   ipureintro
   rfl
+
+-- After a β-step the substitution goes into an assertion (`subst_assert`) and leaves the stuck
+-- expression (`subst_stuck`), formers that are definitions: the goal shows no `Exp.subst`.
+/--
+trace: B : Type
+inst✝³ : UCMRA B
+GF : Type 1 → Type 1
+inst✝² : (X : Type 1) → UCMRA (GF X)
+U : Type 1 → Type 1
+inst✝¹ : InvIn GF U
+inst✝ : HeapIn Loc (Option Val) B
+β : Bound Ordinal
+d : Label Ordinal B GF U → iProp B GF
+J : CallSpec B GF Exp Val
+E : NSet Name
+r g : Conf B GF Exp Val → iProp B GF
+Φ : Val → iProp B GF
+H : ⊢ gwp β d J g g E hl(assert((#1 = #1)); &Exp.stuck) Φ
+⊢
+  ⊢ gwp β d J g g E hl(assert((#1 = #1)); &Exp.stuck) Φ
+-/
+#guard_msgs (whitespace := lax) in
+example (Φ : Val → iProp B GF) (H : ⊢ gwp β d J g g E hl(assert(#1 = #1); &Exp.stuck) Φ) :
+    ⊢ gwp β d J r g E hl((λ x, assert(x = #1); &Exp.stuck) #1) Φ := by
+  wp_pures
+  trace_state
+  iapply H
 
 /-- A call of a named function (`wp_rec`), a sequence and projections. -/
 example : ⊢ gwp β d J r g E hl(v(&succ) #41; fst((#1, #2)) + snd((#3, #4)))
