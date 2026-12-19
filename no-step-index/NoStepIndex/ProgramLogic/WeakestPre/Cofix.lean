@@ -5,25 +5,14 @@ public import Iris.ProofMode
 
 /-! # Coinduction in the proof mode
 
-The coinduction of the weakest precondition (`gwp_cofix`) in the form of Iris's Löb induction, and
-its tactic `wp_cofix`, which replaces Iris's `iloeb`, at every language. A goal `Δ ⊢ Q` whose
-context `Δ` is
-intuitionistic and whose conclusion `Q` is a telescope `∀ x, H x -∗ gwp β d J r g (E x) (e x)
-(Φ x)` of universal quantifiers and wands that ends in a weakest precondition (`IntoCofix`; the
-hypotheses `r g` are those of every configuration of the telescope) holds if, at every guarded
-hypothesis `g'` that contains `g`, the telescope at the hypotheses `r g'` follows from `Δ` and the
-coinduction hypothesis, the telescope at `g' g'` (`tac_gwp_cofix`). The coinduction hypothesis
-proves the weakest preconditions at `g' g'`, the hypotheses that a step leaves: as Iris's Löb
-hypothesis `▷ Q`, it is usable after a step.
+The coinduction of the weakest precondition (`gwp_cofix`) in the form of Iris's Löb induction
+(`tac_gwp_cofix`), at a goal that is a telescope of universal quantifiers and wands ending in a
+weakest precondition (`IntoCofix`), and its tactic, in the place of Iris-Lean's `iloeb`:
 
-The tactic `wp_cofix as IH` reverts the spatial context (and the hypotheses of `generalizing`),
-applies `tac_gwp_cofix` at the telescope that results, and introduces the coinduction hypothesis
-as the intuitionistic `IH` and the reverted hypotheses again. It differs from Iris-Lean's `iloeb`
-in its rule only: the hypothesis `IH` is the telescope at the hypotheses `g' g'` of a new guarded
-hypothesis `g'`, where `iloeb`'s is `▷ Q`, and the goal is the telescope at `r g'`.
-
-## Main statements
-`IntoCofix`, `tac_gwp_cofix`, `wp_cofix` -/
+- `wp_cofix as IH` reverts the spatial context and introduces it again with the coinduction
+  hypothesis `IH`, intuitionistic, usable after a step as Iris's `▷ Q` is;
+- `wp_cofix as IH generalizing H₁ …` also reverts `H₁ …`;
+- `wp_cofix as IH generalizing! H₁ …` also reverts the hypotheses that depend on them. -/
 
 @[expose] public section
 
@@ -115,7 +104,7 @@ instance intoCofix_forall {X : Sort _} {Q : X → iProp B GF}
 
 /-- Coinduction in the form of Löb induction: an intuitionistic context `Δ` proves the telescope
 `Q` if, at every guarded hypothesis `g'` that contains `g`, it proves the telescope at `r g'`
-from the coinduction hypothesis, the telescope at `g' g'`. -/
+from the coinduction hypothesis, the telescope at `g' g'`, the hypotheses that a step leaves. -/
 theorem tac_gwp_cofix {Q Δ : iProp B GF} [h : IntoCofix Q β d J r g P W]
     (hΔ : Δ ⊢ □ Δ)
     (hstep : ∀ g' : Conf B GF Expr Val → iProp B GF, (∀ a, g a ⊢ g' a) →
@@ -152,9 +141,8 @@ theorem tac_gwp_cofix {Q Δ : iProp B GF} [h : IntoCofix Q β d J r g P W]
 public meta section
 open Lean Elab Tactic Meta Qq Iris.ProofMode
 
-/-- The proposition `P` with the binder names of its universal quantifiers, outside in and under
-its wands, those of `Q`, a proposition of the same shape: the telescope that `IntoCofix` builds,
-whose quantifiers are named after the binders of its instances, with the names of the goal. -/
+/-- `P` with the binder names of `Q`, a proposition of the same shape: the telescope that
+`IntoCofix` builds, under the names of the goal. -/
 partial def renameBinders (Q P : Lean.Expr) : Lean.Expr :=
   let Q := Q.consumeMData.headBeta
   let P := P.consumeMData.headBeta
@@ -166,10 +154,8 @@ partial def renameBinders (Q P : Lean.Expr) : Lean.Expr :=
     mkApp P.appFn! (renameBinders Q.appArg! P.appArg!)
   else P
 
-/-- The proof of `Δ ⊢ Q` for an intuitionistic `Δ` (`hΔ`) and a telescope `Q` (`IntoCofix`,
-`tac_gwp_cofix`), from `intro` at the goal of its premise: at a new guarded hypothesis `g'`, the
-wand from the coinduction hypothesis, the telescope at `g' g'`, to the telescope at `r g'`, both
-with the names of the quantifiers of `Q` (`renameBinders`). -/
+/-- The proof of `Δ ⊢ Q` by `tac_gwp_cofix`, from `intro` at the goal of its premise: the wand from
+the coinduction hypothesis to the telescope at `r g'`. -/
 def wpCofixStep {B : Q(Type)} {iB : Q(UCMRA $B)} {GF : Q(Type 1 → Type 1)}
     {iGF : Q(∀ X, UCMRA ($GF X))} (Δ Q : Q(iProp $B $GF)) (hΔ : Q($Δ ⊢ □ $Δ))
     (intro : (goal : Q(iProp $B $GF)) → ProofModeM Q($Δ ⊢ $goal)) : ProofModeM Q($Δ ⊢ $Q) := do
@@ -216,8 +202,8 @@ def wpCofixStep {B : Q(Type)} {iB : Q(UCMRA $B)} {GF : Q(Type 1 → Type 1)}
         return ← mkLambdaFVars #[g', hg] pf
   return q(tac_gwp_cofix (h := $inst) $hΔ $hstep)
 
-/-- The core of `wp_cofix`: a copy of Iris-Lean's `iLoebCore` (`Iris/ProofMode/Tactics/Loeb.lean`,
-private), with `wpCofixStep` in the place of Löb's rule. -/
+/-- The core of `wp_cofix`: a copy of Iris-Lean's `iLoebCore`, which is private, with
+`wpCofixStep` in the place of Löb's rule. -/
 def wpCofixCore {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (goal : Q($prop)) (targets : List SelTarget)
     (IH : TSyntax ``binderIdent) : ProofModeM Q($e ⊢ $goal) :=
@@ -232,17 +218,13 @@ def wpCofixCore {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     wpCofixStep (iB := iB) (iGF := iGF) Δ Q hΔ fun goal =>
       iIntroCore hyps goal [(IH, .intro ⟨IH, .intuitionistic ⟨IH, .one IH⟩⟩)] (k · · addBIGoal)
 
-/-- Coinduction of the weakest precondition in the place of Iris's Löb induction (`iloeb`): the
-spatial context and the hypotheses of `generalizing` are reverted, then introduced again at a new
-guarded hypothesis `g'`, with the coinduction hypothesis `IH`, the reverted goal at the hypotheses
-`g' g'`, intuitionistic, its variables under the names of the reverted ones; the goal is the
-reverted goal at `r g'`. A step of the program makes the hypothesis usable: `iapply IH` at a goal
-at the hypotheses `g' g'`. `generalizing!` also reverts the hypotheses that depend on those given.
-Iris-Lean's `iloeb` gives the hypothesis `▷ Q`. -/
+/-- Coinduction of the weakest precondition, in the place of Iris's `iloeb`: reverts the spatial
+context and the hypotheses of `generalizing` (with `generalizing!`, also those that depend on them)
+and introduces them again at a new guarded hypothesis `g'`, with `IH`, intuitionistic, the reverted
+goal at the hypotheses `g' g'`. After a step of the program, `iapply IH`. -/
 syntax (name := wpCofix) "wp_cofix" " as " binderIdent (generalizingSelPats)? : tactic
 
--- A copy of the elaborator of Iris-Lean's `iloeb` (`Iris/ProofMode/Tactics/Loeb.lean`), whose
--- core `iLoebCore` is private, with `wpCofixCore` in its place.
+-- A copy of the elaborator of Iris-Lean's `iloeb`, with `wpCofixCore` in the place of its core.
 elab_rules : tactic
   | `(tactic| wp_cofix as $IH:binderIdent generalizing $hs:selPat*) => do
     let pats ← liftMacroM <| SelPat.parse hs

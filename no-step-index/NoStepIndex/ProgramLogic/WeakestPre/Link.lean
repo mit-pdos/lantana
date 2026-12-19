@@ -5,17 +5,13 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Simulation
 
 /-! # Linking with a hidden library
 
-Linking is the closing of a call specification (`ProgramLogic/WeakestPre/Call.lean`) under a frame
-of handles and at larger masks; `CallSpec.pwp_close` is its case with no frame. Linking hides a set
-of names. A client verified against `J' ∪ J` does not see the library that implements `J'`:
-neither its persistent handles `R` nor the names `T` of its invariants. Linking gives the program
-against `J` under the same bound, at its mask enlarged by `T` (`CallSpec.pwp_link`), when each call
-of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
-precondition that still has `J'`. Forked threads run at the full mask, which contains `T`, so no
-condition relates `T` and the bound. The proof is simulation along `linkMap T R`: the handles, at
-the masks that contain `T`, closed upward in the mask. The calls of `J` must keep `R` and `T` for
-the weakest preconditions they mention (`CallSpec.Frames`), as every specification that mentions
-none does. See `docs/two-foundations.md` §3. -/
+Linking is the closing of a call specification under a frame of handles and at larger masks: a
+client verified against `J' ∪ J`, which sees neither the persistent handles `R` of the library that
+implements `J'` nor the names `T` of its invariants, is a weakest precondition against `J` under the
+same bound at its mask enlarged by `T` (`CallSpec.pwp_link`). The proof is simulation along
+`linkMap T R`. Forked threads run at the full mask, which contains `T`, so no condition relates `T`
+and the bound; the calls of `J` must keep `R` above `T` (`CallSpec.Frames`). See
+`docs/two-foundations.md` §3. -/
 
 @[expose] public section
 
@@ -43,8 +39,6 @@ def Frames (R : iProp B GF) (T : NSet Name) (J : CallSpec B GF Expr Val) : Prop 
   ∀ W E e Q, T ⊆ E →
     R ∗ J.spec W E e Q ⊢ J.spec (fun a => iprop(⌜T ⊆ a.1⌝ ∗ R ∗ W a)) E e Q
 
-/-- A specification that does not use the weakest preconditions it is given keeps every
-frame. -/
 theorem Frames.of_const {J : CallSpec B GF Expr Val}
     (h : ∀ W W' E e Q, J.spec W E e Q ⊢ J.spec W' E e Q) : J.Frames R T :=
   fun _ E e Q _ => sep_elim_right.trans (h _ _ E e Q)
@@ -61,8 +55,7 @@ theorem Frames.family {α : Type _} {tok : α → iProp B GF} {J : α → CallSp
   fun W E e Q hT => sep_exists_left.1.trans <| exists_mono fun i =>
     sep_left_comm.1.trans (sep_mono_right (h i W E e Q hT))
 
-/-- The hypothesis of `gwp_mono_callSpec_persistent` from a specification `J` that keeps `R` and a
-containment of `J` in `J'` under `R`. -/
+/-- The hypothesis of `gwp_mono_callSpec_persistent`, from a specification that keeps `R`. -/
 theorem Frames.sep_spec {R : iProp B GF} [Persistent R] {J J' : CallSpec B GF Expr Val}
     (hJ : J.Frames R ∅) (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec W E e Q)
     (W : Conf B GF Expr Val → iProp B GF) (E : NSet Name) (e : Expr) (Q : Val → iProp B GF) :
@@ -115,8 +108,6 @@ theorem linkMap_galois :
     iapply (h (E₁, e₂, Φ₂)) $$ HW %E₂ %hE %hT HR
 
 omit [ProgramG B GF State Val] in
-/-- The link map carries the closure into the closure: bind and the masked update move to the
-larger mask, and the smaller mask of a weakening is absorbed by the map. -/
 theorem linkMap_wpClo [Persistent R] (a : Conf B GF Expr Val) :
     linkMap T R (wpClo β d W) a ⊢ wpClo β d (linkMap T R W) a := by
   obtain ⟨E, e, Φ⟩ := a
@@ -150,9 +141,6 @@ theorem linkMap_wpClo [Persistent R] (a : Conf B GF Expr Val) :
     iapply fupd_frame_left
     iframe HR H
 
-/-- One step against `J` at a smaller mask, with `R`, is one step against `J` into the link map at
-a mask that contains `T`: the reduct and the forked threads, at the full mask, receive `R`
-(`wpPre_sep_persistent`), and a call of `J` keeps it (`hJ`). -/
 theorem wpStep_linkMap [Persistent R] (hJ : J.Frames R T) (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ wpStep β d J W (E', e, Φ) ⊢ wpStep β d J (linkMap T R W) (E, e, Φ) := by
   refine (sep_mono_right (wpStep_elim.trans (fupd_mask_mono hE))).trans
@@ -187,10 +175,6 @@ section link
 variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J' J : CallSpec B GF Expr Val} {T : NSet Name} {R : iProp B GF} [Persistent R]
 
-/-- One step against `J' ∪ J` of the weakest precondition that has `J'`, with `R`, at a mask below
-one that contains `T`, is one step against `J` into the link map of that weakest precondition: a
-call of `J'` takes the step of its implementation (`hJ'`) in its evaluation context
-(`wpStep_bind`). -/
 theorem wpStep_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
@@ -232,10 +216,6 @@ theorem wpStep_link (hJ : J.Frames R T)
     iframe HR
     iapply call_wpStep $$ H
 
-/-- Closing a call specification whose implementation holds the persistent `R`: at a mask that
-contains the names `T`, `R` and the weakest precondition against `J' ∪ J` give one against `J` if
-each call of `J'` at a mask that contains `T`, with `R`, takes one step against `J` into the weakest
-precondition that still has `J'` (`hJ'`), and the calls of `J` keep `R` above `T` (`hJ`). -/
 theorem pwp_close_frame (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢
@@ -262,11 +242,6 @@ theorem pwp_close_frame (hJ : J.Frames R T)
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
   exact (linkMap_intro hE subset_refl).trans (h (E, e, Φ))
 
-/-- Linking with a hidden library: a client verified against `J' ∪ J`, with the persistent handles
-`R` of a library whose invariants are named in `T`, is a weakest precondition against `J` under the
-same bound at its mask enlarged by `T`, if each call of `J'` at a mask that contains `T` takes one
-step against `J` into the weakest precondition that still has `J'` (`hJ'`), and the calls of `J`
-keep `R` above `T` (`hJ`). -/
 theorem pwp_link (hJ : J.Frames R T)
     (hJ' : ∀ E e Q, T ⊆ E →
       R ∗ J'.spec (pwpConf β d (J' ∪ J) ⊥) E e Q ⊢

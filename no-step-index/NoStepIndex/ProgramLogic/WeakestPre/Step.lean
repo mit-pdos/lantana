@@ -6,12 +6,10 @@ public import NoStepIndex.Model.Order.GPaco
 /-! # One step and the up-to closure
 
 One step of the weakest precondition against a call specification `J` (`wpStep β d J`): after a
-masked update, a step of the program (`wpPre β d`) or a call of `J` (`CallSpec.call`). The weakest
-precondition (`ProgramLogic/WeakestPre/WeakestPre.lean`) is generalized parameterized coinduction of
-this step with the up-to closure `wpClo β d`: bind, the weakening of the mask and of the
-postcondition, and a masked update in front, none of which depends on `J`. Bind and weakening move
-under one step, of the program and of a call alike, so the closure is weakly compatible with the
-step (`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
+masked update, a step of the program (`wpPre β d`) or a call of `J`. The weakest precondition is
+the generalized parameterized coinduction of this step up to the closure `wpClo β d` of bind,
+weakening and a masked update, which does not depend on `J` and is weakly compatible with the step
+(`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
 
 @[expose] public noncomputable section
 
@@ -27,9 +25,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B
 
 /-! ## One step -/
 
-/-- One step of the weakest precondition against `J`, under the bound `β` at the decoder `d`: after
-a masked update with an unchanged mask, a step of the program into `W` or a call of `J` whose
-continuation is in `W`. -/
+/-- One step against `J` under the bound `β` at the decoder `d`: after a masked update, a step of
+the program into `W` or a call of `J` whose continuation is in `W`. -/
 def wpStep (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
     (J : CallSpec B GF Expr Val) (W : Conf B GF Expr Val → iProp B GF) :
     Conf B GF Expr Val → iProp B GF
@@ -69,9 +66,6 @@ theorem wpStep_mono_callSpec {J' : CallSpec B GF Expr Val} (h : J ≤ J')
   obtain ⟨E, e, Φ⟩ := a
   exact fupd_mono (or_mono .rfl (CallSpec.call_le h _))
 
-/-- One step under an evaluation context, at a larger mask, with a frame `R`, into a larger family
-(`hmono`), when each continuation with the frame is carried to the continuation in the context
-(`hW`): `wpPre_bind` for a step of the program, `CallSpec.call_bind` for a call. -/
 theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Name}
     {W' : Conf B GF Expr Val → iProp B GF} {Ψ : Val → iProp B GF} {R : iProp B GF}
     (he : toVal e = none) (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
@@ -89,9 +83,6 @@ theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Name}
     iapply J.call_bind ctx hE hW hmono
     iframe H HR
 
-/-- Weakening of one step: at a larger mask and through a wand from `Ψ` to `Φ`, into a larger family
-(`hmono`), when each continuation with the wand is carried to the continuation at `E'` and `Φ`
-(`hW`). -/
 theorem wpStep_weaken {E' : NSet Name} {W' : Conf B GF Expr Val → iProp B GF}
     {Ψ : Val → iProp B GF} (hE : E ⊆ E')
     (hW : ∀ e₂, W (E, e₂, Ψ) ∗ (∀ v, Ψ v -∗ fupd β d E E (Φ v)) ⊢ W' (E', e₂, Φ))
@@ -115,10 +106,6 @@ theorem wpStep_weaken {E' : NSet Name} {W' : Conf B GF Expr Val → iProp B GF}
       iapply J.call_bind (fun e => e) hE hW hmono
       iframe H HK
 
-/-- Monotonicity of one step in its bound and decoder, call specification, mask and postcondition:
-the masked updates under `β` at `d` are ones under `β'` at `d'` (`hfupd`), the continuation is
-carried over (`hW`), and so are the forked threads, at the full mask, and the family that a call
-mentions (`hmono`). -/
 theorem wpStep_mono_fupdLe_post {β' : Bound Ordinal.{0}}
     {d' : Label Ordinal.{0} B GF U → iProp B GF}
     {J' : CallSpec B GF Expr Val} {W' : Conf B GF Expr Val → iProp B GF}
@@ -327,7 +314,6 @@ theorem weakenClo_wpStep (a : Conf B GF Expr Val) :
   exact (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
     (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)
 
-/-- The closure of the weakest precondition is weakly compatible with its step. -/
 theorem wpClo_wcompatible : Lattice.WCompatible (wpStep β d J) (wpClo β d) :=
   ⟨wpClo_monotone, fun _ a =>
     or_elim (bindClo_wpStep a) (or_elim (weakenClo_wpStep a) (fupdClo_wpStep a))⟩

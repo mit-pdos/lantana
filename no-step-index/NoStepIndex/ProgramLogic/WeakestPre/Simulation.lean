@@ -6,17 +6,13 @@ public import NoStepIndex.Model.Inv.FUpdLe
 
 /-! # Simulation and joint monotonicity
 
-Simulation: the image of the weakest precondition along a map into another complete lattice, with a
-right adjoint and mapping the closure into a closure there, is below a `gpaco` there when the image
-of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity of the weakest
-precondition in its call specification, hypotheses and mask and along every bound and decoder
-`(β', d')` whose masked updates include those under `β` at `d` (`FUpdLe`, `Model/Inv/FUpdLe.lean`),
-at once. Its case at a larger bound and the same decoder is how a weakest precondition stated under
-a bound is used under every larger one (`gwp_mono_bound`, `pwp_mono_bound`): a specification under
-`.rank 3` runs under `⊤`. The total weakest precondition is monotone in the same way, by induction
-(`twp_mono_fupdLe`, `twp_mono_bound`). Under a persistent proposition the call specification may
-change (`gwp_mono_callSpec_persistent`), by simulation along `R ∗ ·`; linking frames the handles of
-a library so (`ProgramLogic/WeakestPre/Link.lean`). See `docs/consistent-knowledge.md` §2.3. -/
+Simulation of the weakest precondition along an adjunction that maps its closure into a closure
+(`gwp_sim`). At the identity it gives, at once, the monotonicity of the weakest precondition in its
+call specification, hypotheses and mask and along every bound and decoder whose masked updates
+include its own (`FUpdLe`); so what is stated under a bound holds under every larger one
+(`gwp_mono_bound`). Under a persistent proposition the call specification may change
+(`gwp_mono_callSpec_persistent`), by simulation along `R ∗ ·`. See `docs/consistent-knowledge.md`
+§2.3. -/
 
 @[expose] public section
 
@@ -31,8 +27,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B
 
 /-! ## Simulation
 
-The weakest precondition along a map `ρ` of families of configurations into another complete
-lattice, for instance the weakest precondition of another language along a compiler. -/
+Along a map `ρ` into another complete lattice, such as the weakest precondition of another
+language along a compiler. -/
 
 section simulation
 
@@ -42,10 +38,6 @@ variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → 
   {ρ : (Conf B GF Expr Val → iProp B GF) → L₂} {ρ' : L₂ → Conf B GF Expr Val → iProp B GF}
   {r g : Conf B GF Expr Val → iProp B GF} {r₂ g₂ : L₂}
 
-/-- Simulation: along an adjunction `ρ W ≤ y ↔ W ≤ ρ' y` whose left adjoint maps the closure into
-`clo₂` (`hclo`) and one step into `gpaco F₂ clo₂ r₂ (ρ W)` (`hstep`), the image of `gwp β d J r g`
-is below `gpaco F₂ clo₂ r₂ g₂` when the image of `r` is (`hr`) and that of `g` is below `g₂` (`hg`).
--/
 theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
     (hρ : ∀ W y, ρ W ≤ y ↔ W ≤ ρ' y) (hclo : ∀ W, ρ (wpClo β d W) ≤ clo₂ (ρ W))
     (hstep : ∀ W, ρ (wpStep β d J W) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ W))
@@ -57,8 +49,8 @@ end simulation
 
 /-! ## Joint monotonicity
 
-Along a larger bound and another decoder (`FUpdLe`). Forked threads run at the full mask, which is
-the same under every bound, so no condition on the call specification is needed. -/
+Forked threads run at the full mask, the same under every bound, so the call specification needs no
+condition. -/
 
 section joint
 
@@ -67,9 +59,6 @@ variable {β β' : Bound Ordinal.{0}} {d d' : Label Ordinal.{0} B GF U → iProp
   {r g r' g' : Conf B GF Expr Val → iProp B GF} {E E' : NSet Name} {e : Expr}
   {Φ Ψ : Val → iProp B GF}
 
-/-- Joint monotonicity: to a bound and a decoder whose masked updates include those under `β` at
-`d` (`hw`), a larger call specification (`hJ`), larger hypotheses (`hr`, `hg`) and a larger
-mask. -/
 theorem gwp_mono_fupdLe (hw : FUpdLe β d β' d') (hJ : J ≤ J') (hr : ∀ a, r a ⊢ r' a)
     (hg : ∀ a, g a ⊢ g' a) (hE : E ⊆ E') :
     gwp β d J r g E e Φ ⊢ gwp β' d' J' r' g' E' e Φ := by
@@ -84,9 +73,6 @@ theorem gwp_mono_fupdLe (hw : FUpdLe β d β' d') (hJ : J ≤ J') (hr : ∀ a, r
       fun _ _ => le_gupaco_apply _
   · exact (CallSpec.call_le hJ _).trans (J'.call_monotone (fun a => le_gupaco_apply a) _)
 
-/-- A weakest precondition at the empty hypothesis under `β` at `d` holds under every `β'` at every
-`d'` whose masked updates include those under `β` at `d`, against every larger call specification,
-at every larger mask and at every hypothesis. -/
 theorem pwp_mono_fupdLe (hw : FUpdLe β d β' d') (hJ : J ≤ J') (hE : E ⊆ E') :
     pwp β d J ⊥ E e Φ ⊢ pwp β' d' J' g E' e Φ :=
   gwp_mono_fupdLe hw hJ (fun _ => .rfl) (fun _ => false_elim) hE
@@ -95,9 +81,6 @@ theorem pwp_wand_fupdLe (hw : FUpdLe β d β' d') (hJ : J ≤ J') (hE : E ⊆ E'
     pwp β d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp β' d' J' g E' e Ψ :=
   pwp_wand.trans (pwp_mono_fupdLe hw hJ hE)
 
-/-- A total weakest precondition under `β` at `d` holds under every `β'` at every `d'` whose masked
-updates include those under `β` at `d`: by induction, the step functional under `β` at `d` is one
-under `β'` at `d'`. -/
 theorem twp_mono_fupdLe (hw : FUpdLe β d β' d') : twp β d E e Φ ⊢ twp β' d' E e Φ :=
   twp_ind (X := twpConf β' d') fun ⟨_, _, _⟩ =>
     (wpPre_mono_fupdLe hw.fupd_le subset_refl (fun _ _ => .rfl) fun _ _ => .rfl).trans
@@ -105,31 +88,21 @@ theorem twp_mono_fupdLe (hw : FUpdLe β d β' d') : twp β d E e Φ ⊢ twp β' 
 
 /-! ## Under a larger bound
 
-What is stated under a bound holds under every larger bound (`BoundLe`, found by instance search),
-at the same decoder, as a masked update does (`fupdLe_below`, `Model/Inv/FUpdLe.lean`). -/
+At the same decoder; the larger bound is found by instance search (`BoundLe`). -/
 
-/-- A weakest precondition under a bound is one under every larger bound, at the same call
-specification, hypotheses and mask. -/
 theorem gwp_mono_bound [BoundLe β β'] : gwp β d J r g E e Φ ⊢ gwp β' d J r g E e Φ :=
   gwp_mono_fupdLe fupdLe_below (CallSpec.le_refl J) (fun _ => .rfl) (fun _ => .rfl) subset_refl
 
-/-- A weakest precondition at the empty hypothesis under a bound is one under every larger bound,
-against every larger call specification, at every larger mask and at every hypothesis. -/
 theorem pwp_mono_bound [BoundLe β β'] (hJ : J ≤ J') (hE : E ⊆ E') :
     pwp β d J ⊥ E e Φ ⊢ pwp β' d J' g E' e Φ :=
   pwp_mono_fupdLe fupdLe_below hJ hE
 
-/-- A total weakest precondition under a bound is one under every larger bound, at the same
-mask. -/
 theorem twp_mono_bound [BoundLe β β'] : twp β d E e Φ ⊢ twp β' d E e Φ :=
   twp_mono_fupdLe fupdLe_below
 
 end joint
 
-/-! ## A persistent frame
-
-A persistent proposition is carried into the reduct, the forked threads, the closure and the
-calls, so that under it the call specification may change (`gwp_sim` along `R ∗ ·`). -/
+/-! ## A persistent frame -/
 
 section frame
 
@@ -137,8 +110,6 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
   {J : CallSpec B GF Expr Val} {R : iProp B GF} [Persistent R] {W : Conf B GF Expr Val → iProp B GF}
   {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
-/-- A persistent proposition enters the reduct and every forked thread of a step of the
-program. -/
 theorem wpPre_sep_persistent :
     R ∗ wpPre β d W (E, e, Φ) ⊢ wpPre β d (fun a => iprop(R ∗ W a)) (E, e, Φ) := by
   cases h : toVal e with
@@ -163,7 +134,6 @@ theorem wpPre_sep_persistent :
     iframe HR Hefs
 
 omit [ProgramG B GF State Val] in
-/-- A persistent proposition enters the closure of the weakest precondition. -/
 theorem wpClo_sep_persistent (a : Conf B GF Expr Val) :
     R ∗ wpClo β d W a ⊢ wpClo β d (fun a => iprop(R ∗ W a)) a := by
   obtain ⟨E, e, Φ⟩ := a
@@ -179,10 +149,6 @@ theorem wpClo_sep_persistent (a : Conf B GF Expr Val) :
     iexists E', Ψ
     iframe %h HR H HK
 
-/-- Monotonicity in the call specification under a persistent proposition: if, with `R`, every
-call that satisfies `J` satisfies `J'` with `R` added to the weakest preconditions it mentions
-(`h`), then `R` and a weakest precondition against `J` give one against `J'`, at the same
-hypotheses. -/
 theorem gwp_mono_callSpec_persistent {J' : CallSpec B GF Expr Val}
     {r g : Conf B GF Expr Val → iProp B GF}
     (h : ∀ W E e Q, R ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(R ∗ W a)) E e Q) :

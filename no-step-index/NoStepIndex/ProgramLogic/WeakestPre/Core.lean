@@ -8,16 +8,9 @@ public import Iris.ProgramLogic.Language
 /-! # The step functional
 
 The step functional `wpPre β d` of the weakest precondition under the bound `β` at the decoder
-`d`: the step functional of Iris's weakest precondition with every later modality dropped, whose
-masked updates are under `β` (`fupd`, `Model/Inv/FUpd.lean`). The logic is `iProp B GF`
-(`IProp.lean`), with the ghost state of invariants (`InvIn GF U`); the configurations (`Conf`) and
-the program parameters (`ProgramG`) are over the base `B` and the ghost state `GF`.
-The weakest preconditions `gwp` (`ProgramLogic/WeakestPre/WeakestPre.lean`) and `twp`
-(`ProgramLogic/WeakestPre/TotalWeakestPre.lean`) are built on it, and the rules proved here for any
-fixed point or pre-fixed point hold of both. Guarded recursion and Löb induction become the
-Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for
-`gwp`. A mask is a set of names and the full mask is `⊤` under every bound: a forked thread
-runs at the full mask, as in Iris. The languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
+`d`: Iris's with every later dropped, its masked updates under `β`. The partial weakest
+precondition `gwp` is built on it by coinduction and the total `twp` by induction, where Iris has
+guarded recursion, so the rules proved here for any fixed point or pre-fixed point hold of both. -/
 
 @[expose] public noncomputable section
 
@@ -37,9 +30,8 @@ class ProgramG (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (GF X
 
 export ProgramG (stateInterp forkPost)
 
-/-- A configuration of the weakest precondition: a mask, an expression and a postcondition. The
-weakest preconditions, their step and their coinduction hypotheses are families of
-configurations. -/
+/-- A configuration: a mask, an expression and a postcondition. The weakest preconditions are
+families of configurations. -/
 abbrev Conf (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (GF X)] (Expr Val : Type _) :
     Type _ :=
   NSet Name × Expr × (Val → iProp B GF)
@@ -51,9 +43,8 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG B
 /-! ## The step functional -/
 
 /-- The step functional of the weakest precondition under the bound `β` at the decoder `d`, for a
-family `W` of configurations. A value runs the masked update into its postcondition; a non-value
-is reducible in every state of the state interpretation, and after any step `W` holds of the
-reduct at the same mask and of every forked thread at the full mask. -/
+family `W` of configurations. After a step `W` holds of the reduct at the same mask and of every
+forked thread at the full mask `⊤`, as in Iris. -/
 def wpPre (β : Bound Ordinal.{0}) (d : Label Ordinal.{0} B GF U → iProp B GF)
     (W : Conf B GF Expr Val → iProp B GF) : Conf B GF Expr Val → iProp B GF
   | (E, e, Φ) =>
@@ -105,8 +96,7 @@ theorem fupd_wpPre : fupd β d E E (wpPre β d W (E, e, Φ)) ⊢ wpPre β d W (E
 
 /-! ## Evaluation contexts and pure steps -/
 
-/-- The empty evaluation context `fun e => e`: at it a rule about `ctx e` is about `e`, with no
-unfolding. -/
+/-- The empty evaluation context, at which a rule about `ctx e` is about `e`. -/
 instance context_id : Context (fun e : Expr => e) := instContext_id
 
 theorem context_comp {ctx₁ ctx₂ : Expr → Expr} (h₁ : Context ctx₁) (h₂ : Context ctx₂) :
@@ -118,11 +108,8 @@ theorem context_comp {ctx₁ ctx₂ : Expr → Expr} (h₁ : Context ctx₁) (h�
     obtain ⟨e₃, rfl, hstep₃⟩ := h₂.primStep_fill_inv h hstep₂
     exact ⟨e₃, rfl, hstep₃⟩
 
-/-- A step of the program under an evaluation context, at a larger mask, under `β'` and at `d'`,
-with a frame `R`: the masked updates under `β` at `d` are ones under `β'` at `d'` (`hfupd`), each
-reduct with the frame is carried to the reduct in the context at `E'` (`hW`), and the forked
-threads are carried over (`hfork`). It is bind of a step of the program (`R` the continuation) and,
-at the empty context, its weakening (`R` weakens the postcondition). -/
+/-- One step carried under an evaluation context, to a larger mask, under `β'` at `d'` and with a
+frame `R`: bind of a step and, at the empty context, its weakening. -/
 theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {β' : Bound Ordinal.{0}}
     {d' : Label Ordinal.{0} B GF U → iProp B GF} {E' : NSet Name}
     {W' : Conf B GF Expr Val → iProp B GF} {Ψ : Val → iProp B GF} {R : iProp B GF}
@@ -150,9 +137,6 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {β' : Bound Ordinal.{0}}
     iframe H HR
   · iapply bigSepL_mono (fun _ => hfork _ _) $$ Hefs
 
-/-- Monotonicity in the bound, the decoder and the postcondition: the masked updates under `β` at
-`d` are ones under `β'` at `d'` (`hfupd`), the mask grows (`hE`), the postcondition is weakened
-(`hΦ`), and the reduct (`hW`) and the forked threads (`hfork`) are carried over. -/
 theorem wpPre_mono_fupdLe_post {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
     {W' : Conf B GF Expr Val → iProp B GF} {E' : NSet Name}
     {Φ' : Val → iProp B GF}
@@ -168,9 +152,6 @@ theorem wpPre_mono_fupdLe_post {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0}
     exact sep_emp.2.trans <|
       wpPre_bind (fun e => e) hfupd h hE (fun e => sep_emp.1.trans (hW e)) hfork
 
-/-- Monotonicity in the bound and the decoder: the masked updates under `β` at `d` are ones under
-`β'` at `d'` (`hfupd`), the mask grows (`hE`), and the reduct (`hW`) and the forked threads
-(`hfork`) are carried over. -/
 theorem wpPre_mono_fupdLe {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF U → iProp B GF}
     {W' : Conf B GF Expr Val → iProp B GF} {E' : NSet Name}
     (hfupd : ∀ (E₁ E₂ : NSet Name) (P : iProp B GF), fupd β d E₁ E₂ P ⊢ fupd β' d' E₁ E₂ P)
@@ -179,8 +160,6 @@ theorem wpPre_mono_fupdLe {β' : Bound Ordinal.{0}} {d' : Label Ordinal.{0} B GF
     wpPre β d W (E, e, Φ) ⊢ wpPre β' d' W' (E', e, Φ) :=
   wpPre_mono_fupdLe_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
-/-- A pure, deterministic step that forks no thread, into any family; the rules of a pure step of a
-pre-fixed point and of `gwp` fold it. -/
 theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → iProp B GF}
     (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
@@ -209,8 +188,7 @@ theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → iProp
       obtain ⟨-, h₁, h₂, h₃⟩ := hpure.deterministic hstep
       exact ⟨h₁.symm, h₂.symm, h₃⟩)
 
-/-- The converse of `wpPre_pure_step`: from any state, the family at the reduct. It runs the step in
-a proof by induction (`twp_ind`). -/
+/-- The converse of `wpPre_pure_step`. -/
 theorem wpPre_pure_step_elim {e₁ e₂ : Expr} {Φ : Val → iProp B GF} (hpure : e₁ -ᵖ-> e₂) :
     wpPre β d W (E, e₁, Φ) ⊢
       ∀ σ, stateInterp σ -∗ fupd β d E E iprop(stateInterp σ ∗ W (E, e₂, Φ)) := by
@@ -233,8 +211,7 @@ theorem PureExec.one_step {φ : Prop} {e₁ e₂ : Expr} [hp : PureExec φ 1 e�
 
 /-! ## Rules of any fixed point
 
-For any fixed point `W` of the step functional: `twp`, and the weakest precondition against the
-empty call specification at the empty hypothesis (`pwp_empty_fp`). -/
+`twp` is one, and so is `pwp` against the empty call specification (`pwp_empty_fp`). -/
 
 section fixedPoint
 
@@ -310,8 +287,7 @@ end fixedPoint
 
 /-! ## Rules of any pre-fixed point
 
-For any `W` with `wpPre β d W a ⊢ W a`: `twp`, and `gwp` against any call specification, which is
-not a fixed point of `wpPre`. -/
+`gwp` against any call specification is one, but not a fixed point of `wpPre`. -/
 
 section preFixedPoint
 

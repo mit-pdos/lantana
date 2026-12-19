@@ -4,15 +4,11 @@ public import NoStepIndex.ProgramLogic.WeakestPre.Core
 
 /-! # Call specifications
 
-A call specification (`CallSpec`) specifies the operations that a program uses without implementing
-them, in the usual form of a specification of calls; it may mention weakest preconditions
-(callbacks) through a family `W`. A step of the weakest precondition
-(`ProgramLogic/WeakestPre/WeakestPre.lean`) is a step of the program or a call of its call
-specification (`CallSpec.call`): a call in an evaluation context, which continues at the returned
-value in that context. Call specifications are ordered by inclusion of their calls, with a least one
-`∅` and unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
-(`Claims.licence`). The rule of a call is in `ProgramLogic/WeakestPre/Call.lean`. See
-`docs/consistent-knowledge.md` §2.2. -/
+A call specification (`CallSpec`) specifies the operations that a program uses without
+implementing them; through a family `W` it may mention weakest preconditions (callbacks). A step of
+the weakest precondition is a step of the program or a call of its call specification in an
+evaluation context (`CallSpec.call`). Call specifications are ordered by inclusion, with the least
+one `∅` and unions. See `docs/consistent-knowledge.md` §2.2. -/
 
 @[expose] public section
 
@@ -30,7 +26,7 @@ structure CallSpec (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (
     (Expr Val : Type _) {State Obs : Type _} [Language Expr State Obs Val] where
   /-- The specification. -/
   spec : (Conf B GF Expr Val → iProp B GF) → NSet Name → Expr → (Val → iProp B GF) → iProp B GF
-  /-- A call specification is monotone in the family of weakest preconditions. -/
+  /-- Monotone in the family of weakest preconditions. -/
   mono : ∀ ⦃W W' : Conf B GF Expr Val → iProp B GF⦄, (∀ a, W a ⊢ W' a) →
     ∀ E e Q, spec W E e Q ⊢ spec W' E e Q
   /-- The postcondition of a call may be weakened by a wand. -/
@@ -45,7 +41,7 @@ namespace CallSpec
 variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
-/-- The call specification with no call. A program verified against it is closed. -/
+/-- The call specification with no call, that of a closed program. -/
 instance : EmptyCollection (CallSpec B GF Expr Val) :=
   ⟨{ spec := fun _ _ _ _ => iprop(False)
      mono := fun _ _ _ _ _ _ => .rfl
@@ -53,8 +49,7 @@ instance : EmptyCollection (CallSpec B GF Expr Val) :=
      not_value := fun _ _ _ _ => false_elim
      mask_mono := fun _ _ _ _ _ _ => .rfl }⟩
 
-/-- The union of two call specifications: the calls of both. A program that uses two components
-is verified against the union of their specifications. -/
+/-- The union of two call specifications: the calls of both. -/
 instance : Union (CallSpec B GF Expr Val) :=
   ⟨fun J J' =>
     { spec W E e Q := iprop(J.spec W E e Q ∨ J'.spec W E e Q)
@@ -112,8 +107,7 @@ theorem mono_post (J : CallSpec B GF Expr Val)
 
 /-! ## Call specifications given by triples -/
 
-/-- The call specification given by a family of triples: for an index `i`, a call of `e i`, which
-is not a value, at a mask that contains `E i`, from the precondition `P i`, returns values that
+/-- The call specification of a family of triples: a call of `e i` from `P i` returns values that
 satisfy `Φ i`. An `abbrev`, so that the proof mode sees through `spec`. -/
 abbrev triples {α : Type _} (P : α → iProp B GF) (e : α → Expr) (E : α → NSet Name)
     (Φ : α → Val → iProp B GF) :
@@ -195,10 +189,7 @@ theorem call_not_value {v : Val} : J.call W (E, ofVal v, Φ) ⊢ False := by
   rw [← he, toVal_coe] at this
   exact nomatch this
 
-/-- A call under an evaluation context, at a larger mask, with a frame `R`, into a larger family
-(`hmono`), when each continuation with the frame is carried to the continuation in the context
-(`hW`): the case of a call in bind and weakening, as `wpPre_bind` is that of a step of the program.
--/
+/-- Bind and weakening of a call, as `wpPre_bind` of a step of the program. -/
 theorem call_bind (ctx : Expr → Expr) [hctx : Context ctx] {E' : NSet Name}
     {W' : Conf B GF Expr Val → iProp B GF} {Ψ : Val → iProp B GF} {R : iProp B GF}
     (hE : E ⊆ E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
@@ -226,8 +217,8 @@ section family
 
 variable {α : Type _}
 
-/-- The call specification of a family over tokens: a call of `J i` for some `i` whose token `tok i`
-is given. The indices `i : α` are first-order data. -/
+/-- A call of `J i` for some `i` whose token `tok i` is given: the form of the licence of a
+knowledge (`Claims.licence`). -/
 def family (tok : α → iProp B GF) (J : α → CallSpec B GF Expr Val) : CallSpec B GF Expr Val where
   spec W E e Q := iprop(∃ i, tok i ∗ (J i).spec W E e Q)
   mono _ _ hW E e Q := exists_mono fun i => sep_mono_right ((J i).mono hW E e Q)
