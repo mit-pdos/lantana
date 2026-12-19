@@ -48,8 +48,6 @@ def mainTheorems : Array Name := #[
   -- open, soundness, what fits under a rank and what fits at none (`Model/Inv/`)
   ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.invAt_alloc_open, ``NoStepIndex.fupd_soundness,
   ``NoStepIndex.fits_fupd, ``NoStepIndex.not_fits_fupd_top,
-  -- the heap in the base: a write and an allocation (`Lib/Heap/Heap.lean`)
-  ``NoStepIndex.heap_update, ``NoStepIndex.heap_alloc,
   -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
   -- (`Model/Knowledge/`)
   ``NoStepIndex.Lattice.known_consistent, ``NoStepIndex.Lattice.known_coind,
@@ -59,6 +57,9 @@ def mainTheorems : Array Name := #[
   -- where the two foundations meet (`Model/Combined/KnownFits.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_known_of_fitsAll,
   ``NoStepIndex.storable_and_fits_known,
+  -- coinduction, adequacy and total adequacy of the weakest preconditions
+  -- (`ProgramLogic/WeakestPre/`)
+  ``NoStepIndex.gwp_cofix, ``NoStepIndex.pwp_adequacy, ``NoStepIndex.twp_total,
   -- the closing of a call specification, and of two that call each other
   -- (`ProgramLogic/WeakestPre/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
@@ -85,22 +86,50 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
   ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Theory.restrictLocal_known,
-  ``NoStepIndex.Formula.Level.Above.fupdLe,
-  ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
+  ``NoStepIndex.Formula.Level.Above.fupdLe, ``NoStepIndex.Formula.Code.handle_acc,
+  ``NoStepIndex.Formula.Code.native_handle,
   -- the stored updates (`Model/Formula/Updates.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
   -- the calls: run, validity from a guarded step, replacement, import; the total calls: run
   -- (`ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,
-  ``NoStepIndex.Formula.Theory.Generated.valid_of_fupdLe,
-  ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
-  ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
-  ``NoStepIndex.Formula.Theory.known_total,
-  -- the calls and the stored updates in one world
-  -- (`Tests/ProgramLogic/Formula/Integration.lean`)
-  ``NoStepIndex.Tests.ProgramLogic.Formula.Integration.client_safe,
-  -- the limits of the formula layer (`Limits/Model/`, `Limits/ProgramLogic/`)
+  ``NoStepIndex.Formula.Theory.Generated.valid_of_fupdLe, ``NoStepIndex.Formula.Theory.withdraw,
+  ``NoStepIndex.Formula.Theory.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
+  ``NoStepIndex.Formula.Level.Above.import_known, ``NoStepIndex.Formula.Theory.known_total,
+  -- the interface: adequacy, invariants, the stored updates, the rules of claims (`HeapLang/Sig/`)
+  ``NoStepIndex.Sig.triple_adequacy, ``NoStepIndex.Sig.wp_adequacy, ``NoStepIndex.Sig.twp_total,
+  ``NoStepIndex.Sig.inv_alloc, ``NoStepIndex.Sig.inv_alloc_self, ``NoStepIndex.Sig.inv_acc,
+  ``NoStepIndex.Sig.storedUpdate_elim, ``NoStepIndex.Sig.known_le, ``NoStepIndex.Sig.known_wp,
+  ``NoStepIndex.Sig.known_wp_triple, ``NoStepIndex.Sig.known_intro_pure_step_triple,
+  ``NoStepIndex.Sig.known_cofix_pure_step, ``NoStepIndex.Sig.known_cofix_map_pure_step_triple,
+  ``NoStepIndex.Sig.known_consequence_triple, ``NoStepIndex.Sig.known_of_twp_triple,
+  ``NoStepIndex.Sig.known_twp_triple,
+  -- the libraries (`HeapLang/Lib/`)
+  ``NoStepIndex.HeapLang.SpinLock.acquire_spec,
+  ``NoStepIndex.HeapLang.LandinsKnot.landinsKnot_spec,
+  ``NoStepIndex.HeapLang.LandinsKnot.landinsKnot_total_spec,
+  ``NoStepIndex.HeapLang.Quicksort.sortAndCheck_adequate,
+  -- the case studies, closed from every state (`Examples/`)
+  ``NoStepIndex.Examples.LockClient.counterClient_adequate,
+  ``NoStepIndex.Examples.TwoLocks.twoLockClient_adequate,
+  ``NoStepIndex.Examples.Callback.demo_adequate,
+  ``NoStepIndex.Examples.StoredTask.mainPar_adequate,
+  ``NoStepIndex.Examples.EvenOdd.parity_adequate, ``NoStepIndex.Examples.EvenOdd.parity_terminates,
+  ``NoStepIndex.Examples.Reentrant.step_adequate, ``NoStepIndex.Examples.LandinsKnot.main_adequate,
+  ``NoStepIndex.Examples.LandinsKnot.main_terminates,
+  ``NoStepIndex.Examples.Twice.storedClient_adequate,
+  ``NoStepIndex.Examples.TaskQueue.Closed.application_adequate_mailbox,
+  ``NoStepIndex.Examples.RecursiveMailbox.mailClient_adequate,
+  -- the limits (`Limits/Model/`, `Limits/ProgramLogic/`)
+  ``NoStepIndex.Limits.Model.Diagonal.not_fits_diagonal,
+  ``NoStepIndex.Limits.Model.FloorHandle.floor_invAt,
+  ``NoStepIndex.Limits.Model.NegativeFixpoint.no_negative_fixpoint,
+  ``NoStepIndex.Limits.Model.NoRewriteUnderHandle.equal_reading_distinct_tags,
   ``NoStepIndex.Limits.Model.UpdateLimit.not_storedUpdate_elim_generated,
+  ``NoStepIndex.Limits.Model.WorldUpdate.not_monotone_worldUpd,
+  ``NoStepIndex.Limits.ProgramLogic.LinkingLimit.not_licence_le,
+  ``NoStepIndex.Limits.ProgramLogic.MailboxLimit.no_registration,
+  ``NoStepIndex.Limits.ProgramLogic.NoSameRankImport.not_fupdLe_top,
   ``NoStepIndex.Limits.ProgramLogic.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.Limits.ProgramLogic.PlainNotKnown.not_negative_elim_plain,
   ``NoStepIndex.Limits.ProgramLogic.PlainNotKnown.not_known_wand_of_plain_wand,
@@ -108,13 +137,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.not_known_of_plain,
   ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.ne_plain,
   ``NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask.ne_valid,
-  ``NoStepIndex.Limits.ProgramLogic.NoSameRankImport.not_fupdLe_top,
-  ``NoStepIndex.Limits.Model.NoRewriteUnderHandle.equal_reading_distinct_tags,
-  -- the import without the guard (`Limits/ProgramLogic/UnguardedImport.lean`)
-  ``NoStepIndex.Limits.ProgramLogic.UnguardedImport.not_unguarded,
-  -- closing a licence asks less than including it above
-  -- (`Limits/ProgramLogic/LinkingLimit.lean`)
-  ``NoStepIndex.Limits.ProgramLogic.LinkingLimit.not_licence_le]
+  ``NoStepIndex.Limits.ProgramLogic.UnguardedImport.not_unguarded]
 
 /-- The axioms that the constants `roots` depend on, in one traversal of what they use. -/
 def axiomsOf (env : Environment) (roots : Array Name) : NameSet := Id.run do

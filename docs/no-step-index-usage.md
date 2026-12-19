@@ -1,428 +1,651 @@
-# Using the logic
+# Using NoStepIndex: a guide for Iris users
 
-How to use the logic of `no-step-index/` (library `NoStepIndex`): where to start by what a proof
-needs, the definitions and rules that a user meets, each with its shortest example, what a user
-needs to know of ranks, and the rules that link parts verified apart. It is for a reader who
-writes proofs with the package or adapts it, after its README and the design,
-`docs/two-foundations.md`, whose §7 is the glossary of the words used here.
+This guide is for a reader who knows Iris, and Iris-Lean's proof mode, and wants to verify a
+HeapLang program here. It says what to write, what is the same as in Iris, and what stands where
+Iris has the later modality, Löb induction, guarded fixpoints, `iProp Σ` and `inG`. Every
+declaration it names is in the tree, and every Lean block is copied from the file named above it.
+Paths are relative to `no-step-index/NoStepIndex/`; Iris-Lean's start with `Iris/`.
 
-Paths are relative to `no-step-index/NoStepIndex/`. Names drop `NoStepIndex.`, and those of the
-formula layer may drop `Formula.`; a declaration of an example is named with its directory and file
-(`Formula.Factorial.call_fact`).
+The theory behind each rule is in [`docs/two-foundations.md`](two-foundations.md), cited by
+section; a reviewer starts at [`docs/no-step-index-review-guide.md`](no-step-index-review-guide.md).
+Everything a user writes is opened by `import NoStepIndex` and `open scoped Sig`, with
+`open HeapLangNotation` for the programs.
 
-## What a user meets
+## 1. A first proof
 
-What a user meets, each with its shortest example. Program proofs are written in `iProp B GF`,
-the tower's propositions at the ordinals, over a base `B` and a ghost state `GF`. A body
-that fits at the rank that stores it goes into `invP` or a native saved proposition. A stored
-contract that refers to claims of its own rank is a code, built with `Code`, which carries the
-proof of what it means at every knowledge; in a formula world `invP` and `Code.native` use the
-same native label. An operation that the language lacks is a fragment, installed in the signature
-with the rule that reads it, once; a kind of claim that knowledge answers is a library of claims,
-a fragment of asks with its validity, installed in a theory. The model takes other families of
-labels, for foundational constructions and for backends of their own; a client of the formula
-language meets `Code` first and writes no label by hand. Where to start, by what the proof needs:
+The spin lock of `HeapLang/Lib/SpinLock.lean`, beside Iris-Lean's file of the same name.
 
-| What the proof needs | Start with |
-|---|---|
-| An assertion about an ordinary program | `iProp B GF` and the weakest precondition (items 7 to 12) |
-| First-order ghost state: a token, a ghost variable, a ghost map, a monotone counter | Iris-Lean's libraries in the base (`Lib/Token.lean`, `Lib/GhostVar.lean`, `Lib/GhostMap.lean`, `Lib/MonoNat.lean`; `Examples/Model/Ghost/Libraries.lean`, item 6) |
-| Storing a proposition that fits at the rank that stores it | native storage (`invP`, `savedProp_alloc_native`), or `Code.native` in a code |
-| A stored contract that mentions claims of its own rank, or needs a formula | a code (`Code` and its constructors) and its handle (`Code.handle`, `Code.inv`); the queue (item 15) |
-| A callback stored in a cell, proved and run | a call claim of codes (`Code.callClaim`) in the code of the cell (`Code.call`), known from a program proof (`Theory.known_of_plain`, `Theory.known_intro_pure_step`, `Theory.known_cofix_pure_step`), the cell allocated with its own handle (`Code.handle_alloc_self`), the claim run (`Theory.known_wp`) and adequacy (`pwp_adequacy_heap`): `Examples/ProgramLogic/Formula/Factorial.lean`, the shortest complete client (items 1 and 3) |
-| A finite list or tree of contracts | a code by structural recursion (`Formula.CellList.cells`) |
-| Another connective, or another operation that the language lacks | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), installed in the signature, codes by `Code.node`, the rules of `Moves` that the proof uses (item 2) |
-| Another kind of claim, which knowledge answers | a library of claims: a fragment of asks, its local claims and codes by `Code.ofClaim`, a validity with the proof that it preserves fitting, an installation class and the rules of the library (`Formula.TruthLibrary.Truth`, item 2) |
-| A masked update stored for later | a stored update (`Code.storedUpdate`), known from the update at every generated knowledge (`Theory.storedUpdate_intro`) and run at what is known (`Theory.storedUpdate_elim`; `Formula.UpdateWorld.allocCell_run`) |
-| A callback that reuses its own invariant | a claim, proved at every generated knowledge (`Claims.known_cofix_pure_step`; on codes, `Theory.known_cofix_pure_step`) |
-| A stored program that terminates | a total claim with a measure, run as a total weakest precondition (`Claims.tknown_total`; `Knowledge.KnotFactorial.main_total`); on codes, a total call claim (`Code.totalCallClaim`), introduced with its measure (`Theory.known_of_twp`) and run (`Theory.known_twp`) |
-| A stored program that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
-| A callback for a library that asks less than its provider proved | `Claims.known_consequence`; on codes, `Theory.known_consequence` (item 14) |
-| A lower library that runs the programs of the library above it | `Claims.known_le_known`; on codes, `Theory.known_of_knownRuns` (linking) |
-| Two libraries that call each other | `CallSpec.pwp_close_union`, or claims of one family by `Claims.known_cofix_map` (linking) |
-| A library whose handles and invariants its client does not see | `CallSpec.pwp_link` (linking) |
-| A library verified at a lower rank, reused above | `Theory.above`, `Level.Above.import_plain`, `Level.Above.import_known` (item 13) |
-| A loop whose back edge follows a return | `gwp_bind_guarded` (item 9) |
-| A library of ghost state of its own, or a backend | a family of labels of its own, with `invAt` and `Storable` (`Knowledge.StoredTask.cellInv`, `Modules.Mailbox.slotInv`; item 7) |
-
-1. **Codes carry their reading.** A `Formula.Code` is built with its meaning by `ofForm`,
-   `native`, `ofClaim`, `ask`, `node`, `stated`, `pure`, `sep`, `wand`, `or`, `box`, `forall`,
-   `exists`, `bigSepL`, `existsData`, `forallData`, `inv`, and by the libraries of claims `call`
-   and `storedUpdate`, and reads as its meaning at every knowledge (`Code.read`). The constructors
-   are reducible, so the proof mode sees the meaning of a code, and a rule over codes covers every
-   formula (`Code.ofForm`). Its formula is the label of its invariant (`Code.handle`), so a client
-   writes no label, and the native code of `P` has the handle `invP N P` (`Code.native_handle`).
-   `Examples/ProgramLogic/Formula/CellList.lean`. The claims of codes are local claims whose
-   children are the formulas of codes (`Code.callClaim`, `Code.storedUpdateClaim`), and a local
-   claim of an installed fragment is a claim by a coercion (`Claim.inject`), so the rules are
-   stated at `T.known ↑a`. Where unification cannot recover the family of codes of a claim from
-   its formulas, the family is given: the postcondition of `Theory.known_wp` at a run
-   (`Formula.Factorial.call_fact`), and `(p := fun _ => Code.pure True)` at an introduction
-   (`Formula.PlainNotKnown.skip_known`); a world writes its claims by the definition of
-   `Code.callClaim` at its level (`Formula.World.callClaim`), so that they unify with the claims of
-   the rules.
-2. **Fragments and libraries by instance search.** `FragmentIn`, `AlgebraIn`, `Connectives` and
-   `Handles` let `p.sep q` find its slot and algebra, and `ValidityIn` and the installation class
-   of a library of claims (`Calls`, `Updates`) let the rules of the library find its slot and its
-   validity. `Examples/ProgramLogic/Formula/Link.lean` adds a third party's fragment of nodes
-   (`Formula.Link.Conjunction`), and `Examples/Model/Formula/ThirdParty.lean` a third party's
-   library of claims (`Examples/Model/Formula/TruthLibrary.lean`, `Formula.TruthLibrary.Truth`)
-   beside the stored updates. A library of claims is a fragment of asks, the local claim of a
-   family of codes and its code by `Code.ofClaim` (`Formula.TruthLibrary.truthClaim`,
-   `Formula.TruthLibrary.truthCode`), a validity with the proof that it preserves fitting
-   (`Validity.PreservesFits`), an installation class, a `Prop` class over the membership of its
-   fragment (`[FragmentIn F A]`) whose one field installs the validity, and its rules, proved once
-   from the local rules of an installed validity (`Theory.known_inject_intro`,
-   `Theory.known_inject_cofix_map`, `Theory.known_inject_elim`) at every theory where it is
-   installed. A fragment installed at two slots of a signature gives formulas with equal readings
-   and different codes, and a handle observes the code, so its membership (`FragmentIn`) may be
-   given explicitly, and libraries that share a handle use the same one.
-3. **A world in a few lines.** A level from the algebras of its nodes (`Level.ground`,
-   `Formula.World.level` in `Examples/ProgramLogic/Formula/World.lean`) reads the formulas of the
-   ranks it does not otherwise read by `defaultRest`: a native leaf as its lift, an ask and a node
-   as `False`; a level made by hand gives `Level.rest_native`, so every level reads the native
-   leaves of every rank as their lift (`Level.interp_native`,
-   `Examples/ProgramLogic/Formula/NativeLeaves.lean`). The masks of the claims are sets of names. A
-   theory is the slot type of the asks, the table of their fragments and that of their validities,
-   the slots `⟨slot, rfl⟩`, the installations `⟨⟨rfl⟩⟩` and the instance that it preserves fitting,
-   by cases on the slot: 19 lines of code for the calls and the stored updates, 26 with the level
-   (`Formula.MixedWorld.theory`); the theory of one fragment alone is `Theory.single`, and
-   `callsTheory` for the calls alone. Signatures that are sums of signatures of one fragment
-   (`S₁ ⊕ₛ S₂`) need none of these lines: instance search finds the slots, the installed algebras
-   and validities and the fitting of the theory (`Examples/Model/Formula/Sums.lean`); the calls,
-   whose installation names `J`, take one line, `instance : Calls T J := ⟨inferInstance⟩`, and
-   the total calls another, `instance : TotalCalls T Exp := ⟨inferInstance⟩`. A theory
-   has the weakest preconditions and the masked update of its level at a knowledge,
-   `T.gwpAt G J X Y E e Φ`, `T.twpAt G E e Φ`, `T.fupdAt G E₁ E₂ P`. The calls are installed
-   against an ambient call specification `J`, and the installation determines `J`: a theory has
-   the weakest precondition and the plain weakest precondition at a knowledge and at what is known,
-   `T.wpAt G E e Φ`, `T.wp E e Φ`, `T.plainAt G a`, `T.plain a` (`Theory.wp`). A statement over an
-   abstract theory names the expressions of its installation, `[Calls (Expr := Exp) T ∅]`
-   (`Formula.Client.exchange_known`). The examples pass
-   `∅`, and `World.lean` keeps short names at `∅` (`Formula.World.known`, `Formula.World.wp`,
-   `Formula.World.plain`); `Examples/ProgramLogic/Formula/Ambient.lean` takes another and closes it
-   at the end by `CallSpec.pwp_close`. `Theory.above` makes the level of a higher rank above what a
-   theory knows (`Formula.ImportReader.level1`), and `Level.above` above any knowledge that fits.
-   HeapLang's program parameters fit at the least rank (`heapLangProgramRank`), and instance search
-   finds `RankLe Rank.zero (Rank.succ 0)`, the side condition of a level of rank `0`. A world over
-   HeapLang's base with invariants declares no algebra: the type of every carrier mentions the
-   algebras of its base and of its ghost state, so the library gives them once, as instances at a
-   high priority beside their types (`HeapBase.instUCMRA`, `Cells.instUCMRA`). A world whose base or
-   ghost state is a type of its own gives its algebra in the same way, once, beside the type, or
-   instance search builds it from its parts at each mention.
-4. **Replacement by composition.** One rule of `Moves` per connective
-   (`Model/Knowledge/Polarity.lean`). The meaning of a code is made of connectives, so the rules
-   apply to it as they are. A predicate that moves goes from a knowledge to the same with the
-   claims of one fragment replaced, given bridges at its local claims (`Moves.to_replaceLocal`);
-   for the calls, `Theory.withdraw` and `Theory.deposit` replace each call claim by its plain
-   weakest precondition at what is known (`Theory.plainKnown`).
-   `Formula.Decorator.moves_contract` (`Examples/ProgramLogic/Formula/Decorator.lean`).
-5. **Rank inference.** `HasRank`, with `RankEq`, `RankLe`, `ProgramRank`, finds the
-   rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits. A maximum of two
-   ranks is the greater where `RankLe` orders them, and the successor of a maximum for two
-   successors (`RankEq.max_eq_left`, `RankEq.max_eq_right`, `RankEq.max_succ_succ`), at successors
-   written `Rank.succ`: one written with the ordinals' own successor (`succ ω` after
-   `open Ordinals.Ordinal`) is not matched, and such a maximum stays as it is. A finite rank, a
-   numeral or `Rank.succ` of one, is compared as the natural number it is, and computed as a
-   numeral (`RankLe.of_ordNat`, `RankEq.of_ordNat`, `Model/Inv/Ordinals.lean`). For a masked update
-   or a weakest precondition under the bound `.rank b` it asks that the decoder fit below `b`
-   (`DecBelow`), which instance search finds for a stratified interpretation, at a level for
-   the decoder at what is known in a theory that preserves fitting
-   (`Theory.interp_known_stratified`). A decoder that reads a knowledge fits below a rank at a
-   knowledge that fits there (`DecBelow.dec_of_fits`; beside native labels,
-   `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellInterp_decBelow`): no decoder needs the
-   floor (`Model/Tower/Floor.lean`), which has no rules in the proof mode. An interpretation need
-   not be stratified to be used: soundness, adequacy and the rules of invariants at a label take any
-   decoder. Being stratified serves two things only: a decoder that fits below every rank by
-   instance search (`DecBelow.of_stratified`), and a bound on what a rank stores, which fits at its
-   successor (`fits_dec`, `fits_of_storable`). The rank found is an upper bound, and `invP N P` is
-   the invariant at the rank found, so a handle that two proofs share states its rank at its
-   definition (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`).
-   `Examples/Model/Ranks/RankInference.lean`.
-6. **Ownership through a component.** A library asks that its algebra be a `Component` of the
-   world's, found by instance search: of the base (`Component.base`), of the ghost state of a rank
-   (`Component.point`, `GhostIn`), of invariants (`InvIn`), of the heap (`HeapIn`). Ownership is
-   `ownOf` at it, with its laws proved once (`ownOf_op`, `ownOf_update`, `ownOf_mono`), and
-   `ownBase`, `ownBaseIn`, `ownIn` are its cases; ownership under a ghost name is `ownNamed`, with
-   `ownNamed_alloc` and `ownNamed_mono`, and `own`, `ownBaseNamed` are its cases. A library is
-   stated once for every world that holds it: Iris-Lean's tokens, ghost variables, ghost maps and
-   monotone natural numbers are in the base under a component (`Lib/Token.lean`, `token`), with
-   Iris-Lean's notation, and an invariant of any rank stores them. Instance search picks a
-   component by its type, so two components of one type need named projections.
-   `Examples/Model/Ghost/Worlds.lean`, `Examples/Model/Ghost/BaseNames.lean`.
-7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
-   from its body (`invAt_alloc`), from a body that may use its own handle (`invAt_alloc_self`), or
-   open, with the handle at once at the mask without its namespace and the body only when it is
-   closed (`invAt_alloc_open`), and opened to its body, with no later (`invAt_acc`), at every
-   family of labels and every interpretation, under every bound that contains its rank
-   (`[RankIn r β]`) and from every mask that contains its namespace (`N ⊆ E`), as the section on
-   ranks below says. `invP N P` is `invAt` at the native label of `P`, for a family
-   with native labels, with its rules under an interpretation that reads them; a family of one's own
-   uses `invAt` itself (`Knowledge.StoredTask.cellInv`), and so does a label `a` of `U'` in
-   `WithNative U'`, as `invAt N r (.inr a)`. `imod invP_acc … with ⟨HP, Hclose⟩` opens an invariant,
-   and the masked update is in the proof mode (`Model/Inv/FUpd.lean`).
-   `Examples/Model/Inv/Tower.lean`. At a label that depends on the name it is allocated at
-   (`invAt_alloc_dep`) the body may store an update at the mask without that name
-   (`Basics.HeapLangBasic.stored_update_run`). Pure facts under masked updates combine by cases on
-   whether they hold, with no property of the model (`fupd_pure_forall`, `fupd_pure_keep`,
-   `fupd_pure_forall_keep`).
-8. **Call specifications.** The weakest precondition is relative to a `CallSpec`, which states the
-   precondition and the postcondition of a call once, with four obligations; `CallSpec.triples`
-   makes one from a family of preconditions, expressions, masks and postconditions
-   (`Knowledge.Ambient.incrSpec`). Every rule of the weakest precondition holds against any call
-   specification, with no hypothesis on it, and a call is a step (`CallSpec.gwp_call_le`); a
-   client of two libraries is verified against the union of their specifications, their least
-   upper bound (`CallSpec.union_le`); a weakest precondition stored at a rank asks that its
-   specification preserve fitting (`CallSpec.PreservesFits`, instances for `∅` and for a union).
-   `Claims.runOne`. A specification may use the weakest preconditions it is given, as that of a
-   function that runs its argument does. The laws of `CallSpec` hold at every family and not only
-   at weakest preconditions, so such a
-   specification states its own weakening: intermediate postconditions, a wand to the
-   postcondition, a smaller mask (`Basics.HigherOrder.twiceSpec`). Stored at a rank, it
-   quantifies over intermediate postconditions that fit there, and so preserves fitting
-   (`Basics.HigherOrder.twiceSpec_preservesFits`). A specification may also
-   hand a weakest precondition to the component that implements it, as a task to a queue: under
-   the bound `.rank b`, at a decoder that fits below `b`, against a specification that preserves
-   fitting at `b`, the weakest precondition fits at `b` (`fits_pwp`), so the implementation can
-   store it in an invariant that it opens.
-9. **The rules of the weakest precondition.** `elimModal_fupd_gwp` lets `imod` take a masked
-   update at the mask of the goal. Around an atomic step the masks may change:
-   `elimModal_fupd_gwp_atomic` takes a mask-changing update, and the goal becomes the weakest
-   precondition of the atomic expression at
-   the inner mask, against the empty call specification at the empty hypothesis (`gwp_atomic`),
-   since a configuration of a hypothesis at the inner mask is not one at the outer mask.
-   `gwp_cofix`, `gwp_cofix_map`, `pwp_pcoind` prove a loop or a server in one step:
-   coinduction plays the part of Löb induction. `Modules.Mailbox.poll`
-   (`Examples/ProgramLogic/Modules/Mailbox.lean`). The continuation of an expression that
-   takes a step may use the guarded hypothesis at once (`gwp_bind_guarded`), for a back edge right
-   after a return (`Basics.BackEdge.loop_pwp`, a conditional lemma that shows the shape). A
-   weakest precondition at the empty hypothesis is one at any hypotheses (`gwp_of_pwp_bot`).
-10. **Programs as steps.** Evaluation contexts by instance search (`Reshape`), the tactics
-    `hl_pure`, `hl_pures`, `hl_rec`, `hl_bind`, `hl_value`, the notation `l ↦ v`. To step through
-    a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a call of a named
-    function); then `hl_bind` and the law of the redex (`iapply gwp_load $$ Hl`, …); at an atomic
-    redex, open invariants with `imod invP_acc …` before the law and close them in its
-    continuation; finish with `hl_value`. The `gwp` rules keep the hypotheses of the goal, and the
-    guarded hypothesis is usable at once after a pure step and after `gwp_fork_ctx`; `pwp_seq`
-    puts the first expression of a sequence at `⊥`. Where a
-    proof gives the step of a validity or of a call itself (`wpPre_pure_step`), a pure step at
-    the first redex is one of the expression (`Reshape.pure_step`), and the first step of a call
-    `f v₁ v₂` of a function of two arguments is the β-step of `f v₁` (`pure_step_app2`;
-    `Knowledge.Reentrant.count_spec`). `Examples/ProgramLogic/Basics/HeapLangBasic.lean`, the
-    tour of the instance.
-11. **Heap laws proved once,** for any pre-fixed point (`HeapLang/Laws.lean`), for `gwp` and
-    `twp` (`HeapLang/Total.lean`). `Basics.HeapLangBasic.seq_pwp`, `Basics.HeapLangBasic.seq_twp`:
-    one program under both.
-12. **Adequacy closed at the instance.** `pwp_adequacy_heap`, `twp_total_heap`, `fupd_soundness`,
-    `exists_heap_init`: a closed theorem is one line and names no model. It takes the weakest
-    precondition at the full mask `NSet.univ`, the mask at which forked threads run, under every
-    bound, as the section on ranks below says, and runs the program from every initial state.
-    The base is the heap and any first-order ghost state (`HeapBase`). Safety is adequacy for a
-    pure postcondition (`Adequate`): no thread of a reachable pool is stuck, so progress is stated
-    thread by thread, and a value that the main thread returns satisfies the postcondition.
-    `Formula.Factorial.factorial_safe` (`Examples/ProgramLogic/Formula/Factorial.lean`). The
-    theorems they instantiate take the decoder after a basic update, so that it may read the ghost
-    names allocated at the start (`fupd_soundness_of_holds`, `pwp_adequacy`, `twp_total`;
-    `Examples/Model/Ghost/Worlds.lean`).
-13. **Knowledge and claims in the proof mode.** `Lattice.known_intro`, `Lattice.known_cofix`,
-    `Claims.known_intro`, `Claims.known_plain` are entailments, and so are their forms at a theory,
-    `Theory.known_intro`, `Theory.known_of_plain`, `Theory.known_plain` and `Theory.known_wp`; the
-    rules of the lattice hold at each claim, where the proof mode reads the order as entailment
-    (`Lattice.asEmpValid_le`). A family of claims is best an `abbrev`, so that the proof mode sees
-    through its decoder and its expressions. `Theory.above` makes the level above what a theory
-    knows, and `Level.Above.import_plain` imports a weakest precondition below, proved against an
-    ambient call specification, into the theory above, whose calls are installed against a larger
-    one (`Examples/ProgramLogic/Formula/ImportReader.lean`); `Level.Above.import_known` imports a
-    known claim below, when each ambient call below is a call above or a run of a claim known above
-    (`Formula.Ambient.twice_known_above`).
-14. **Claims against an ambient call specification.** A stored program may call an operation that
-    the knowledge does not implement, an operation of the environment or a library linked later: its
-    claims are valid against an ambient call specification (`Claims.valid`), known from an
-    ordinary weakest precondition against it (`Claims.known_of_plain`) and run against it
-    (`Claims.known_plain`). When the operation is implemented, the closing of a call specification
-    removes it (`CallSpec.pwp_close`): each call takes one step against what remains into the
-    weakest precondition against the union. `Knowledge.Ambient.client_safe`
-    (`Examples/ProgramLogic/Knowledge/Ambient.lean`). A known claim and a resource give the known
-    claim about its expression at a larger mask whose postcondition follows from its own
-    (`Claims.known_consequence`; at codes, `Theory.known_consequence`): a callback handed to a
-    library that asks less than its provider proved (`Knowledge.Linking.upper_above`).
-15. **Patterns for libraries.** Contracts as structures of `Prop` (`Modules.Registration`), the
-    accessor of a lock (`QueueLibrary.Lock.Access`). The queue shows the layers: the lock is
-    proved at any label that the decoder reads as its body (`QueueLibrary.Lock.Access.of_invAt`,
-    `QueueLibrary.Lock.lockInvAt_alloc`), the task queue at any decoder and task predicate whose
-    decoder reads a label as the lock over its content (`QueueLibrary.TaskQueue.Layout`), and the
-    queue at every theory with the calls installed takes for that label the formula of a code with
-    the ask of a call claim for each task (`Modules.Queue.bodyCode`, `Modules.Queue.layout`, by
-    `Level.interp_self` and `Code.read`); a task at a knowledge is a claim of it
-    (`Modules.Queue.isTask`), and its contracts name no label.
-    `Modules.QueueLink.jobs`, a link. Two callbacks that put each other into the queue become
-    tasks together (`Modules.RegistrationPair.register_pair`). One proof serves several worlds:
-    `Examples/ProgramLogic/Formula/Client.lean` proves on codes at abstract signatures, at every
-    theory with the calls installed, linked by instantiation
-    (`Formula.Link.exchange_safe`; at the world of two libraries,
-    `Examples/ProgramLogic/Formula/MixedLink.lean`).
-
-## Ranks, masks and bounds
-
-What a user needs to know of ranks, at the invariants of the tower (`Model/Inv/`).
-
-**Masks and namespaces are sets of names.** A mask `E` and a namespace `N` are sets of names,
-`NSet Name`, and the full mask is `NSet.univ`, written `⊤`. An Iris-Lean namespace `N` is the set
-`↑N` (`Model/Inv/Namespaces.lean`): `↑(N .@ x)` is included in `↑N`, two namespaces below `N` at
-distinct components are disjoint, and the tactic `solve_ndisj` closes the side conditions on masks
-and namespaces. An invariant has a rank and a name in its namespace, and opening it takes the
-enabled token of its name, whatever its rank. So two invariants open at once have disjoint
-namespaces, as in Iris, whatever their ranks; opening one from the mask `E` asks `N ⊆ E` and leaves
-the mask `E \ N`.
-
-**A statement is under a bound.** A bound `β : Bound Ordinal.{0}` is a rank `.rank b` or the top
-`⊤`. The masked update and the weakest preconditions are under a bound, at a decoder `d`, and the
-goals of a proof are
+A library is written at a signature `S`, and asks for the ghost state it uses; here the tokens of
+`Lib/Token.lean`, in the base of the signature. In `HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-fupd β d E₁ E₂ P
-pwp β d J ⊥ E e Φ
+variable {S : Sig} [Component (GenMap TokenR) S.Base] {G : S.Know}
 ```
 
-A proof is stated under a variable bound `β`, which its side conditions name, and a closed proof
-is under the top, where every side condition holds and no rank is written. A proof that opens no
-invariant, such as a client proved against the specification of a library
-(`Basics.HiddenLibrary.client_spec`), keeps the bound and the decoder as variables and says
-nothing about them. HeapLang's adequacy is under every bound, from every initial state `σ`:
+In `Iris/HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-theorem pwp_adequacy_heap {φ : Val → Prop}
-    {d : Label Ordinal.{0} (HeapBase M) GF U → iProp (HeapBase M) GF}
-    (h : ⊢ pwp β d ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝)) : Adequate e σ φ
+variable {GF : BundledGFunctors} [HeapLangGS hlc GF] [SpinLockG GF]
 ```
 
-A closed proof under the top, or a closed program of a theory of the formula layer under the bound
-of its level, is passed as it is. A proof under every bound names the bound it is applied at:
-`Basics.HiddenLibrary.main_safe` is `pwp_adequacy_heap (β := ⊤) main_closed`.
-
-**An assertion has a rank, and an invariant one above it.** Instance search finds the rank of an
-assertion (`HasRank`, item 5). `invP N P` is the invariant whose body is `P`, at the rank `r`
-found for `P`, and its own rank is the successor of `r`. It is allocated and opened under every
-bound that contains `r`, `[RankIn r β]`, which instance search finds: under the top always
-(`RankIn.top`), under `.rank b` when `Rank.succ r ≤ b` (`RankIn.rank`). The freshness `hN` of a
-namespace is found by instance search (`InfiniteNames.predInfinite`).
+The invariant of the lock. What an invariant stores is a code (`S.Code`), written as the
+proposition it means inside `code(…)`; the protected resource `R` is a code too. In
+`HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-theorem invP_alloc [HasRank P r] [RankIn r β] (hN : PredInfinite (· ∈ N)) :
-    P ⊢ fupd β (dec D) E E (invP N P)
+/-- The body of the invariant of the lock of the cell `l`, which protects `R`: the cell holds
+`true`, or it holds `false` with the token and `R`. -/
+abbrev lockInv (γ : GName) (l : Loc) (R : S.Code) : S.Code :=
+  code(l ↦ hl_val(#true) ∨ l ↦ hl_val(#false) ∗ locked γ ∗ R)
 
-theorem invP_acc [HasRank P r] [RankIn r β] (hNE : N ⊆ E) :
-    invP N P ⊢ fupd β (dec D) E (E \ N)
-      iprop(P ∗ (P -∗ fupd β (dec D) (E \ N) E emp))
+/-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its cell. -/
+def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
+  iprop(∃ l : Loc, ⌜lk = hl_val(#l)⌝ ∗ inv spinLockN (lockInv γ l R))
 ```
 
-**What is stored names a rank.** A body stored in an invariant fits at a rank. A masked update or
-a weakest precondition under `.rank b`, at a decoder that fits below `b` (`DecBelow`, item 5),
-fits at every mask at every rank `m` from `b` up, above zero, at which its parts fit
-(`fits_fupd_of_le`, `fits_fupd`, `fits_pwp`), and instance search finds its rank
-(`HasRank.fupd`, `HasRank.pwp`):
+In `Iris/HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-theorem fits_pwp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
-    (hP : ProgramRank B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
-    Fits m (pwp (.rank b) d J ⊥ E e Φ)
+def lockInv (γ : GName) (l : Loc) (R : IProp GF) : IProp GF := iprop%
+  ∃ b : Bool, (l ↦ some hl_val(#b)) ∗ (if b then True else locked γ ∗ R)
+
+@[rocq_alias heap_lang.spin_lock.is_lock]
+def isLock (γ : GName) (lk : Val) (R : IProp GF) : IProp GF := iprop%
+  ∃ l : Loc, ⌜lk = Val.lit (.loc l)⌝ ∧ inv spinlockN (lockInv γ l R)
 ```
 
-Under the top it fits at no rank:
+Opening the invariant gives the body itself, with no later. In `HeapLang/Lib/SpinLock.lean`
+(`tryAcquire_spec`), each case of the body is named and the step is taken at once:
 
 ```lean
-theorem not_fits_fupd_top (b : I) : ¬Fits b (fupd ⊤ d E₁ E₂ iprop(⌜False⌝))
+  iinv Hinv with (Hl | ⟨Hl, Hγ, HR⟩) Hclose
+  · wp_cmpxchg_fail
 ```
 
-So a stored update or weakest precondition is stated under a rank, and used under every larger
-bound:
+In `Iris/HeapLang/Lib/SpinLock.lean` (`try_acquire_spec`), the body is under `▷`, which the step
+of the compare and exchange removes:
 
 ```lean
-theorem fupd_mono_bound [h : BoundLe β β'] : fupd β d E₁ E₂ P ⊢ fupd β' d E₁ E₂ P
-
-theorem gwp_mono_bound [BoundLe β β'] : gwp β d J r g E e Φ ⊢ gwp β' d J r g E e Φ
-
-theorem pwp_mono_bound [BoundLe β β'] (hJ : J ≤ J') (hE : E ⊆ E') :
-    pwp β d J ⊥ E e Φ ⊢ pwp β' d J' g E' e Φ
-
-theorem twp_mono_bound [BoundLe β β'] : twp β d E e Φ ⊢ twp β' d E e Φ
+  iinv Hinv with G1
+  -- The step of `cmpXchg` removes the `▷` from the invariant (see `PrimitiveLaws`).
+  iapply wp_cmpXchg_later
+  inext
 ```
 
-`BoundLe β β'`, the bound `β'` is at least `β`, is found by instance search: at two ranks
-(`BoundLe.rank`), under the top (`BoundLe.top`), and under a bound that contains a rank: from
-`[RankIn b β]`, `BoundLe (.rank b) β` (`BoundLe.of_rankIn`), and from `[RankIn r β]`,
-`BoundLe (.rank (Rank.succ r)) β` (`BoundLe.succ_of_rankIn`), so what an invariant of rank `r`
-stores, stated under `.rank (Rank.succ r)`, is used under every bound under which the invariant is
-opened. The successor is matched as it is written, as in rank inference (item 5):
-`BoundLe (.rank 4) β` is not found from `[RankIn 3 β]`. `imod` takes a masked update under a
-smaller bound in a masked update under a larger one (`elimModal_fupd_bound`).
-
-**A worked example** (`Examples/ProgramLogic/Basics/Nested.lean`). A weakest precondition under
-`.rank 3`, stored in a one-shot invariant guarded by an exclusive token, is run under every bound
-that contains the rank `3` of its body. The rank of the body is found:
+Taking the lock is a loop. In `HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-example (e : Expr) (Φ : Val → iProp B GF) [∀ v, HasRank (Φ v) 1] (γ : GName) :
-    HasRank (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) 3 :=
-  inferInstance
+/-- Taking the lock gives the token and the meaning of `R`. -/
+theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    {{ isLock γ lk R }} hl(v(&acquire) v(&lk)) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+  wp_start
+  iintro %Φ #Hlock HΦ
+  wp_cofix as IH
+  wp_rec
+  wp_apply tryAcquire_spec $$ Hlock with %b Hb
+  cases b
+  · wp_pure
+    iapply IH $$ HΦ
+  · wp_pure
+    simp only [↓reduceIte]
+    iapply HΦ $$ Hb
 ```
 
-The invariant is opened under `β` by `invP_acc`, whose one side condition is `N ⊆ NSet.univ`, and
-the weakest precondition taken out is moved from `.rank 3` to `β` by `gwp_mono_bound`; both find
-their instances from `[RankIn 3 β]`:
+In `Iris/HeapLang/Lib/SpinLock.lean`:
 
 ```lean
-theorem nested {β : Bound Ordinal.{0}} [RankIn 3 β] (e : Expr) (Φ : Val → iProp B GF)
-    [∀ v, HasRank (Φ v) 1] (N : NSet Name) (γ : GName) :
-    invP N (iprop(pwp (.rank 3) (dec D) ∅ ⊥ NSet.univ e Φ ∨ tok γ ())) ∗ tok γ () ⊢
-      pwp β (dec D) ∅ ⊥ NSet.univ e Φ := by
-  iintro ⟨#Hinv, Htok⟩
-  iapply fupd_gwp
-  imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨Hbody, Hclose⟩
-  icases Hbody with (Hwp | Htok')
-  · imod Hclose $$ [Htok]
-    · iright
-      iexact Htok
+theorem acquire_spec (γ : GName) (lk : Val) (R : IProp GF) :
+    {{ isLock γ lk R }} hl(&acquire &lk) {{ RET hl_val(#()); locked γ ∗ R }} := by
+  iintro %Φ #Hlock Hcont
+  iloeb as IH
+  wp_rec
+  wp_apply try_acquire_spec $$ Hlock with %b Hpt
+  cases b
+  · wp_pure
+    iapply IH
+    iapply Hcont
+  · wp_pure
     imodintro
-    iapply gwp_mono_bound $$ Hwp
-  · iexfalso
-    iapply tok_exclusive
-    iframe Htok Htok'
+    iapply Hcont
+    simp only [ite_eq_left]
+    iframe
 ```
 
-It is used under `.rank 6` and under the top as it is, `nested e Φ N γ`. The rank found for a
-weakest precondition under `.rank b` is at least `b`, so the bound `.rank b` does not contain the
-rank of an invariant that stores one: `example : ¬RankIn (6 : Ordinal.{0}) (.rank 6)`.
+What differs, line by line:
 
-Instance search does not derive `RankIn r β` from `RankIn s β` at `r ≤ s`. A proof under a
-variable bound asks `RankIn` at each rank whose invariants it allocates or opens, or gives a local
-instance by `RankIn.of_le`. A bound that contains `ω` contains every finite rank, which instance
-search finds (`RankIn.of_omega`; `Basics.OrdinalHeap.counter_spec`).
-
-## Linking
-
-Parts verified apart are put together by one rule each.
-
-| Rule | When | Example |
+| Here | Iris-Lean | Why |
 |---|---|---|
-| `CallSpec.pwp_close` | a library implemented after its clients were verified against its specification: each call takes one step against what remains | `Knowledge.Ambient.client_closed` |
-| `Claims.known_le_known` | a lower library whose ambient calls are runs of the known claims of the family above it | `Knowledge.Linking.upper_twice` |
-| `CallSpec.pwp_close_union` | two parts that call each other, as operations: each call of the first takes one step against `J`, each call of the second one step against the first and `J` | `Knowledge.Mutual.ten_safe` |
-| `CallSpec.pwp_close_family` | a family of parts that call each other, each member from its token | |
-| `Claims.valid_of_fupdLe` | a program proved under a bound and decoder that those of the knowledge extend, which runs the licence after a step of its own | `Knowledge.Mutual.even_valid`, `Knowledge.Reentrant.count_valid` |
-| `Claims.known_cofix_map` | parts that call each other as claims of one family: each proves its own claims at every generated knowledge that contains them all | `Knowledge.Mutual.nine_safe`, `Knowledge.Reentrant.four_safe` |
-| `CallSpec.pwp_link` | a library whose persistent handles and invariants the client does not see: each call, with the handles, at a mask that contains the namespaces of the invariants, takes one step; the client is under the same bound, and its mask is enlarged by those names | `Basics.HiddenLibrary.main_closed` |
-| `Level.Above.import_plain` | a level of a lower rank used by a level above | `Formula.ImportReader.readerCellInv_alloc`, `Formula.Ambient.call_above` |
-| `Level.Above.import_known` | the known claims of a lower level whose ambient calls the theory above serves, as calls or as runs of claims known above | `Formula.Ambient.twice_known_above` |
-| `Theory.known_of_knownRuns` | on codes, a program whose calls are runs of the claims known in the same theory, such as those of a library below specified by triples over them (`Theory.triples_le_knownRuns`) | |
+| `{S : Sig}`, `[Component (GenMap TokenR) S.Base]` | `GF`, `[SpinLockG GF]` | §3 |
+| `R : S.Code`, `[R.Means P]`, `P G` | `R : IProp GF` | stored: a code (§4) |
+| `@ G ; ⊤` in the triple | no knowledge | `P G` is at `G` (§6) |
+| `wp_start` | none | §6 |
+| `wp_cofix as IH` | `iloeb as IH` | §7 |
+| `iinv` gives the body | `▷` body, `inext` | no later |
+| `locked_hasRank` | `instLockedTimeless` | §4 |
 
-Each part of a cycle exports the weakest precondition of its program against a call
-specification that contains the calls of the other part, from any tokens, after a step of its own
-(`Knowledge.Mutual.even_spec`,
-`Knowledge.Reentrant.count_spec`). `known_le_known` and `Claims.known_of_fupdLe` are instances
-of `valid_of_fupdLe`, and on codes `Theory.known_of_knownRuns`, `Theory.known_of_fupdLe` and
-`Level.Above.import_known` of `Theory.Generated.valid_of_fupdLe`, whose first step is the guard:
-without it a library and its callback prove anything (`Knowledge.UnguardedImport.not_unguarded`).
-`pwp_link` asks that the calls of `J` keep the handles at every mask that contains the hidden
-names (`CallSpec.Frames`), as every specification does that does not use the weakest
-preconditions it is given (`CallSpec.Frames.of_const`).
+A client is written against the interface of a lock (`HeapLang/Lib/Lock.lean`), at every lock.
+In `Examples/LockClient.lean`:
+
+```lean
+/-- A cell protected by a lock: a forked thread stores `1` into it, the main thread reads it. -/
+def counterClient (S : Sig) [L : Lock S] : Exp := hl(
+  let c := ref(#0);
+  let lk := v(&L.newlock) #();
+  fork(v(&L.acquire) lk; c ← #1; v(&L.release) lk);
+  v(&L.acquire) lk;
+  let n := !c;
+  v(&L.release) lk;
+  n)
+
+/-- The client returns `0` or `1`, at every knowledge. -/
+theorem counterClient_spec [L : Lock S] :
+    {{ emp }} (counterClient S) {{ v, RET v; ⌜v = hl_val(#0) ∨ v = hl_val(#1)⌝ }} := by
+```
+
+It is closed at a signature that has the tokens and at the spin lock, from every state. In
+`Examples/LockClient.lean`:
+
+```lean
+/-- The standard signature with the tokens of the spin lock. -/
+abbrev lockSig : Sig := heapSig (ExtRes := GenMap TokenR)
+
+/-- The lock of `lockSig`: the spin lock. -/
+instance : Lock lockSig := HeapLang.SpinLock.instLock
+
+/-- The client with the spin lock is safe from every state and returns `0` or `1`. -/
+theorem counterClient_adequate (σ : State) :
+    Adequate (counterClient lockSig) σ (fun v => v = hl_val(#0) ∨ v = hl_val(#1)) :=
+  Sig.triple_adequacy counterClient_spec σ
+```
+
+Iris-Lean closes a proof by `heap_adequacy` at a list of functors (`sortAndCheckAdequate`,
+`Iris/HeapLang/Lib/Quicksort.lean`); here the signature is the one choice, and
+`Sig.triple_adequacy` the one theorem (§10).
+
+## 2. The same and different
+
+| Iris | Here | File |
+|---|---|---|
+| `iProp Σ` | `S.iProp`, for `S : Sig` | `HeapLang/Sig/Basic.lean` |
+| `inG Σ A`, `subG` | `[Component A S.Base]`, `[GhostIn F S.GF]` | §3 |
+| `Σ` built from a list | `heapSig (ExtRes := A × B)`, no slots | `HeapLang/Sig/Standard.lean` |
+| `inv N P` | `inv N P`, the body a code | `HeapLang/Sig/Invariants.lean` |
+| `iinv` to `▷ P` | `iinv` to what the code means | `Model/Inv/ProofMode.lean` |
+| `▷`, `Timeless` | none; a rank, by instance search | `Model/Tower/HasRank.lean` |
+| `iloeb` for a loop | `wp_cofix` | `ProgramLogic/WeakestPre/Cofix.lean` |
+| Löb for a stored program | a claim, `known(…)` | `HeapLang/Sig/Claims.lean` |
+| guarded recursive predicate | a node of the syntax | `Examples/RecursiveMailbox.lean` |
+| saved propositions | `S.savedProp` | `HeapLang/Sig/Invariants.lean` |
+| later credits | not here | §12 |
+| step-indexed logical relations | not here | §12 |
+| `WP`, masks, `\|={E}=>` | the same, at a knowledge `G` | `HeapLang/Sig/Notation.lean` |
+| Texan triples | the same, at every knowledge | `HeapLang/Sig/Triple.lean` |
+| namespaces, `↑N`, `solve_ndisj` | the same | `Model/Inv/Namespaces.lean` |
+| `wp_*` tactics | the same names | `HeapLang/Tactics.lean` (§11) |
+| adequacy | `Sig.wp_adequacy`, `Sig.triple_adequacy` | `HeapLang/Sig/Adequacy.lean` |
+| total adequacy | `Sig.twp_total` | `HeapLang/Sig/Adequacy.lean` |
+
+The rest of the logic is Iris-Lean's: the algebras, the `BI` interface, `Persistent`, the proof
+mode (`iintro`, `icases`, `iframe`, `imod`, `ihave`, …) and HeapLang's syntax and semantics.
+
+## 3. A signature
+
+A signature `S : Sig` (`HeapLang/Sig/Basic.lean`) bundles what a closed proof chooses, so that a
+library takes one parameter. Its fields are the user's part; the core is added to each.
+
+| Field | What | The core adds |
+|---|---|---|
+| `ExtRes` | first-order resources, a `UCMRA` | the heap (`Sig.BaseOf`) |
+| `ExtGF` | higher-order ghost state, a constructor | invariants, saved propositions |
+| `extNodes` | nodes of the syntax of codes | handles, connectives |
+| `extAsks` | asks, kinds of claim | calls, total calls, stored updates |
+| `rank` | the rank of the signature, at least `ω` | |
+
+The standard signature `heapSig` (`HeapLang/Sig/Standard.lean`) takes each field as an argument
+with a default, and finds the algebras of the nodes and the validities of the asks by instance
+search. In `HeapLang/Sig/Standard.lean`:
+
+```lean
+abbrev heapSig (ExtRes : Type := Unit) [UCMRA ExtRes]
+    (ExtGF : Type 1 → Type 1 := fun _ => ULift Unit) [∀ X, UCMRA (ExtGF X)]
+    (extNodes : Signature.{1} := Signature.none) (extAsks : Signature.{1} := Signature.none)
+    (rank : Ordinal.{0} := ω) [RankLe ω rank]
+```
+
+A library asks for what it uses by membership, as Iris asks `inG`; a closed proof names a
+signature, and instance search proves the membership.
+
+| A library asks | For | Proved at `heapSig` by |
+|---|---|---|
+| `[Component A S.Base]` | resources `A` in the base | `Sig.BaseOf.component` |
+| `[GhostIn F S.GF]` | a ghost constructor `F` | `Sig.GFOf.ghostIn` |
+| `[FragmentIn F S.nodes]` | a node `F` | `Sig.nodesOf_fragmentIn` |
+| `[FragmentIn F S.asks]` | an ask `F` | `Sig.asksOf_fragmentIn` |
+| `[AlgebraIn S.level alg]` | the algebra of a node | `Sig.levelOf_algebraIn` |
+| `[ValidityIn S.theory V]` | the validity of an ask | `Sig.theoryOf_validityIn` |
+
+Two libraries with resources in the base are used together at the product, which instance search
+splits (`Component.left`, `Component.right`, `Model/Logic/Own.lean`). There is no numbering of
+slots and no `subG`. The signatures of the case studies:
+
+| Signature | Of | File |
+|---|---|---|
+| `lockSig` | tokens | `Examples/LockClient.lean` |
+| `counterSig` | the monotone numbers | `Examples/CounterClient.lean` |
+| `parSig` | tokens and contributions | `Examples/ParClient.lean` |
+| `rwLockSig` | tokens and the readers' fractions | `Examples/RwLockClient.lean` |
+| `ticketSig`, `twoLockSig` | tickets; tokens and tickets | `Examples/TwoLocks.lean` |
+| `queueSig` | tokens | `Examples/TaskQueue/Closed.lean` |
+| `mailboxSig` | a node | `Examples/RecursiveMailbox.lean` |
+
+A program that needs nothing of its own is closed at `heapSig` (`sortAndCheck_adequate`,
+`HeapLang/Lib/Quicksort.lean`). The words of a signature are its fields' projections: `S.iProp`,
+`S.Code`, `S.Claim`, `S.Know` (a knowledge), `S.known` (what is known), `S.bound`, `S.inv`,
+`S.wpAt`, `S.twpAt`, `S.fupdAt`, `S.savedProp`. Why the signature is one structure:
+`docs/two-foundations.md` §5.
+
+## 4. Propositions and codes
+
+`S.iProp` is a separation logic with Iris-Lean's `BI` interface (`IProp.lean`): `∗`, `-∗`, `□`,
+`|==>`, `∃`, `∀`, `⌜φ⌝`, big operators, `Persistent`, all of Iris-Lean's proof mode. It has no
+`▷`.
+
+What an invariant, a saved proposition or a claim stores is a code, `S.Code`: a syntax of
+propositions, of which each code means one proposition at each knowledge. A code is written as
+the proposition it means, `code(P)` (`Model/Formula/Notation.lean`), and `inv N P` reads `P` as a
+code. Inside `code(…)`:
+
+| Written | Is |
+|---|---|
+| `P ∗ Q`, `P -∗ Q`, `P ∨ Q`, `□ P` | the connective of codes |
+| `⌜φ⌝`, `True`, `False` | the pure code |
+| `∃ x : α, P`, `∀ x : α, P` | the binder of codes |
+| `[∗list] x ∈ xs, P`, `if c then P else Q`, `fun x => P` | the same, of codes |
+| `inv N p` | the code of the invariant (a handle) |
+| `known(c)` | the code of the claim `c` |
+| a code `p` | `p` |
+| a proposition `P` with a rank in `S.bound` | its native code `↑P` (`Code.ofProp`) |
+
+A code has no `∧`, `→`, `↔`, `∗-∗`, `¬`, `<pers>`, `<affine>`, `<absorb>`, `▷` or `-∗?`: a form
+with one of them is the native code of a proposition when it is one, and is refused with the
+connective named when a code is in it. A proposition with no rank is refused with a message
+(`Tests/Interface/Codes.lean` pins each message). In `Tests/Interface/Codes.lean`:
+
+```lean
+/--
+error: the proposition
+  B
+has no rank (no instance of `HasRank`), so it is not a code
+-/
+#guard_msgs in
+example (B : S.iProp) : S.Code := code(B ∗ p)
+```
+
+A code means a proposition: `Code.Means p P` (`Model/Formula/Meaning.lean`), written
+`[p.Means P]`, says that `p` means `P G` at each knowledge `G`. It is found by instance search
+from the form of `p`, and an abbreviation of a code is unfolded for it, which is why `lockInv` is
+an `abbrev`. The rules take `[p.Means P]` and give or ask `P G`: `iinv` on `inv N p` gives `P G`,
+in the names of the user's form (`Model/Formula/ProofMode.lean`).
+
+Ranks, what a user must know. A native code `↑P` needs a rank of `P` in `S.bound`, the class
+`HasRank P r` (`Model/Tower/HasRank.lean`). Instance search finds it from the form of `P`: the
+heap and the ghost state of the base have the rank `0` (`HasRank.ownBaseNamed`), and a
+connective has the greatest rank of its parts. `S.bound` contains every finite rank and `ω`, the
+rank of `heapSig`. A handle, `inv N p`, has the rank `Rank.succ S.rank`, outside the bound: it is
+stored as its code, the handle `inv N p` inside `code(…)`. So a user writes a rank only for a
+proposition of their own whose form instance search does not see through, as the spin lock does
+for its token. In `HeapLang/Lib/SpinLock.lean`:
+
+```lean
+/-- The token has the rank `0`. -/
+instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero :=
+  HasRank.token γ
+```
+
+The interface of a lock asks the same of every lock (`locked_hasRank`, `HeapLang/Lib/Lock.lean`),
+where Iris-Lean's interface asks `locked` to be timeless (`instTimelessLockLocked`); the
+counters ask it of the user's tracker, `[∀ n, HasRank (A n) Rank.zero]`
+(`HeapLang/Lib/Counter.lean`), where Iris asks `Timeless`. The theory of ranks:
+`docs/two-foundations.md` §2.
+
+## 5. Invariants and masks
+
+| Rule | Statement, in short | Iris |
+|---|---|---|
+| `Sig.inv_alloc` | `P G ⊢ \|={E}=>[G] inv N p` | `inv_alloc`, with `▷ P` |
+| `Sig.inv_alloc_open` | allocate and open at once | `inv_alloc_open` |
+| `Sig.inv_alloc_self` | `(inv N p -∗ P G) ⊢ \|={E}=>[G] inv N p` | none |
+| `Sig.inv_acc` | open: `P G` and the closing update | `inv_acc`, with `▷ P` |
+
+Each takes `[p.Means P]` (`HeapLang/Sig/Invariants.lean`). The masked update at a knowledge,
+`|={E}=>[G] P` (`S.fupdAt G E E P`), is Iris's `|={E}=> P`; written with no `[G]` it is at what
+is known. `Sig.inv_alloc_self` allocates a body that mentions its own invariant, such as Landin's
+knot's cell (`HeapLang/Lib/LandinsKnot.lean`), where Iris uses Löb induction. There is no
+`inv_iff` and no contractiveness.
+
+`iinv H with pat Hclose` is Iris-Lean's tactic, at an invariant of a signature: it opens around
+an atomic expression, gives what the body means, and leaves the plain weakest precondition,
+`WP[plain] e @ G ; E \ ↑N {{ … }}`, against no call (`HeapLang/Sig/Notation.lean`). The heap
+rules and tactics apply there; a triple does not, since a call does not run across the change of
+mask. The premise `↑N ⊆ E` of each rule is a default argument closed by `solve_ndisj`
+(`Model/Inv/Namespaces.lean`), as Iris's; namespaces are Iris-Lean's (`nroot.@"spinlock"`).
+
+## 6. Specifications
+
+A triple is Iris-Lean's Texan triple, at a signature (`HeapLang/Sig/Triple.lean`):
+
+| Written | Is |
+|---|---|
+| `{{ P }} e @ E {{ v, RET w; Q }}` | the triple at every knowledge `G`, every `r g` |
+| `{{ P }} e @ G ; E {{ v, RET w; Q }}` | the triple at the knowledge `G` |
+| `[{ P }] e @ E [{ v, RET w; Q }]` | the total triple, at every `G` |
+| inside `iprop(…)`: `{{ P }} e @ G ; E {{ … }}` | the persistent proposition of Iris-Lean |
+
+A triple is a statement (`Prop`): it holds at every knowledge, or at the one it names, and at all
+hypotheses `r g` of coinduction, so that it applies inside a claim and inside a loop. A proof
+starts with `wp_start` (`Sig.triple_intro`), then Iris-Lean's `iintro %Φ HP HΦ`; the goal is
+`WP e @ G ; E {{ v, Φ v }}`. It is applied by `wp_apply spec` as in Iris-Lean.
+
+A specification names the knowledge when what it gives or takes is what a code means there, `P G`
+under `[R.Means P]`, as `acquire_spec` of §1, or when it runs a claim of `G`. The client of a
+library gives the code and its meaning, and the library gives `P G` back.
+
+A specification taken as an argument is the triple in a proposition, as Iris writes it, at the
+knowledge of the outer one. In `Examples/Twice.lean`:
+
+```lean
+theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Know}
+    {E : NSet Name} :
+    {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(v(&f) v(&y)) @ G ; E
+          {{ z, RET z; P (k + 1) z }}) ∗ P n x }}
+      hl(v(&twice) v(&f) v(&x)) @ G ; E {{ z, RET z; P (n + 2) z }} := by
+```
+
+A triple in a proposition is a weakest precondition, which no code takes: to store a
+specification, store a claim (§7). The total triple is proved by induction on a measure in Lean,
+as `countdown_spec` (`Tests/Interface/Total.lean`) by induction on `n`, and is closed by
+`Sig.twpAt_total` (§10).
+
+## 7. Recursion and stored programs
+
+A loop is proved by `wp_cofix as IH`, the coinduction of the weakest precondition
+(`ProgramLogic/WeakestPre/Cofix.lean`, by `gwp_cofix`), where Iris-Lean has `iloeb`. The hypothesis
+`IH` is the goal, usable after a step of the program, as Löb's `▷` goal is; `generalizing` names
+what the goal is generalized over. In `HeapLang/Lib/Quicksort.lean` (`append_spec`):
+
+```lean
+  wp_cofix as IH generalizing %l1 %ls1 %Φ
+```
+
+In `Iris/HeapLang/Lib/Quicksort.lean`:
+
+```lean
+  iloeb as IH generalizing %l1 %ls1 %Φ
+```
+
+A program that is stored, in the heap or in an invariant, is specified by a claim
+(`HeapLang/Sig/Claims.lean`). A claim says that a program runs: a call claim
+`known(WP e @ E {{ v, q }})` (`Sig.callClaim`), a triple claim `known({{ p }} e @ E {{ v, q }})`
+(`Sig.tripleClaim`), with codes `p` and `q`. `known(c)` says that `c` is known, `S.known c`;
+`known[G](c)` says that the knowledge `G` holds it, `G c`. A claim is a code, so a cell or an
+invariant stores it, where Iris stores a weakest precondition under `▷`.
+
+| Where Iris uses Löb induction or `▷` | Here | Case study |
+|---|---|---|
+| a callback in a cell that stores itself | a call claim | `Examples/Callback.lean` |
+| a task that stores itself, run by a thread | a call claim | `Examples/StoredTask.lean` |
+| two functions that call each other via cells | a family of claims | `Examples/EvenOdd.lean` |
+| a callback that re-enters its caller | a family of call claims | `Examples/Reentrant.lean` |
+| Landin's knot | a triple claim in the cell | `Examples/LandinsKnot.lean` |
+| a stored function given a specification | triple claims | `Examples/Twice.lean` |
+
+A claim is introduced by a pure step of its program: the step is the guard, as `▷` is in Iris.
+
+| Rule | Introduces | From |
+|---|---|---|
+| `Sig.known_intro_pure_step` | a call claim | the weakest precondition after the step |
+| `Sig.known_intro_pure_step_triple` | a triple claim | the same, from the precondition |
+| `Sig.known_cofix_pure_step` | a call claim | the same, with the claim itself at `G` |
+| `Sig.known_cofix_pure_step_triple` | a triple claim | the same |
+| `Sig.known_cofix_map_pure_step` | a family of call claims | each, with all at `G` |
+| `Sig.known_cofix_map_pure_step_triple` | a family of triple claims | the same |
+| `Sig.known_consequence_triple` | a triple claim | another, by consequence |
+
+Each proves the weakest precondition at every generated knowledge `G` (`fun G _ => …`); the
+pure step is found by the tactic `pure_step`. A claim is used by `Sig.known_wp` or
+`Sig.known_wp_triple`, which run a claim that `G` holds at `G`; `Sig.known_le` brings
+`known(c)` to `known[G](c)`. In `Examples/Callback.lean`, a callback stores itself in the cell it
+reads, and calls the task it finds there:
+
+```lean
+/-- The claim of a task: the call `f #()` runs, with the postcondition `True`. -/
+abbrev runs (f : Val) : S.Claim :=
+  S.callClaim ⊤ hl(v(&f) #()) fun _ => code(True)
+
+/-- The cell of tasks: `l` holds a function with the persistent claim that it runs. -/
+abbrev taskCell (l : Loc) : S.Code :=
+  code(∃ f : Val, l ↦ f ∗ □ known(runs f))
+
+/-- `exchange l` is a known task, from the invariant of its cell, by its β-step at a knowledge that
+holds its claim: the cell is closed with the claim, and the task found runs as a claim of the
+knowledge. -/
+theorem exchange_known (l : Loc) :
+    inv taskN (taskCell (S := S) l) ⊢ known(runs (S := S) (exchange l)) := by
+  refine Sig.known_cofix_pure_step fun G _ hself => ?_
+  iintro #H
+  wp_bind
+  iinv H with ⟨%f, Hl, #Hf⟩ Hclose
+  wp_xchg
+  imod Hclose $$ [Hl]
+  · iexists exchange l
+    iframe Hl
+    imodintro
+    iapply hself $$ H
+  imodintro
+  wp_apply Sig.known_wp $$ Hf with %_ -
+  itrivial
+```
+
+`hself` is the claim at `G`, from the invariant: it closes the cell with `exchange l` in it, where
+Iris would use the Löb hypothesis under `▷`.
+
+A generated knowledge is one at which the rules of claims are proved: the class `S.Generated G`
+(`Sig.Generated`), whose one instance is what is known (`Sig.generated_known`). What is known is
+in each (`Sig.known_le`), so a client that uses a known claim at its knowledge `G` asks
+`[S.Generated G]`, and is closed at `S.known` by `Sig.triple_adequacy`.
+
+A triple at `G` is not a claim. It is a statement about `G`, which no cell can hold; a claim that
+`G` holds gives the triple at `G` (`Sig.known_wp_triple`), but not back: at the knowledge that
+holds no claim, every claim is `False` and the triple of a program that runs none still holds. A
+claim is introduced by the rules above only (`docs/two-foundations.md` §3).
+
+A total claim carries a measure `n`: `known([{ p }] e @ E [{ v, q }] at n)`
+(`Sig.totalTripleClaim`) and `known(WP e @ E [{ v, q }] at n)` (`Sig.totalCallClaim`). It is
+introduced by `Sig.known_of_twp_triple` or `Sig.known_of_twp`, whose proof may run total claims of
+smaller measures, and run at what is known by `Sig.known_twp_triple` or `Sig.known_twp`, into the
+total weakest precondition. `Examples/EvenOdd.lean` (`parity_terminates`) and
+`Examples/LandinsKnot.lean` (`main_terminates`) use them.
+
+## 8. Writing a library
+
+A library file reads in this order (`HeapLang/Lib/SpinLock.lean` is one):
+
+1. the module docstring: Iris-Lean's counterpart, what differs, the main statements;
+2. the programs, as values, `def acquire : Val := hl_val(…)`, and the namespace, an `abbrev`;
+3. the predicates, at `variable {S : Sig}` with what the library asks (§3): the bodies of
+   invariants as `abbrev … : S.Code := code(…)`, the handles as `def`, their ranks;
+4. the specifications, as triples at `{G : S.Know}`, at a resource `R : S.Code` with
+   `[R.Means P]`;
+5. the instance of the interface, if there is one (`SpinLock.instLock`).
+
+An interface is one class at a signature, with the programs, the handles, their laws and the
+specifications as fields: `Lock` (`HeapLang/Lib/Lock.lean`), `RwLock`
+(`HeapLang/Lib/RwLock.lean`), `TaskQueue` (`HeapLang/Lib/TaskQueue.lean`). A client takes
+`[L : Lock S]`, and is closed at an instance.
+
+The libraries of `HeapLang/Lib/`, beside Iris-Lean's of the same name in `Iris/HeapLang/Lib/`:
+
+| Library | Lines | Iris-Lean | What differs in the statements |
+|---|---|---|---|
+| `Arith.lean` | 86 | 94 | triples, no later, no `Stuckness` |
+| `Assert.lean` | 58 | 43 | at `G`; a total rule `twp_assert` |
+| `Counter.lean` | 311 | 303 | the tracker of rank `0`, not timeless |
+| `Diverge.lean` | 48 | 45 | `wp_diverge` by `wp_cofix` |
+| `LandinsKnot.lean` | 219 | 69 | the cell stores triple claims; total form |
+| `Lock.lean` | 97 | 102 | `R : S.Code`; no `isLock_iff` |
+| `NondetBool.lean` | 67 | 49 | the same |
+| `Par.lean` | 96 | 77 | the first side's result a code |
+| `Quicksort.lean` | 344 | 314 | the same; closed by `Sig.wp_adequacy` |
+| `RwLock.lean` | 114 | 107 | the protected family a family of codes |
+| `RwSpinLock.lean` | 484 | 469 | the same ghost state, in the base |
+| `Spawn.lean` | 152 | 163 | the thread's result a code |
+| `SpinLock.lean` | 192 | 222 | `R : S.Code`; no `is_lock_iff` |
+| `TicketLock.lean` | 310 | 338 | the same ghost state, in the base |
+| `Unwrap.lean` | 41 | 52 | a triple, no later |
+
+Landin's knot has three forms: `landinsKnot_spec` (the functional given claims at `G`),
+`wp_landinsKnot` (Iris-Lean's statement, with known claims) and `landinsKnot_total_spec`.
+Libraries with no counterpart in Iris-Lean: `TaskQueue.lean` (152 lines, an interface whose tasks
+are stored programs), `LockedQueue.lean` (223, a task queue on any lock) and `Mailbox.lean` (193,
+a cell of one message, a task queue too).
+
+Not ported: `Iris/HeapLang/Lib/Array.lean` (258 lines), which needs the allocation of more than
+one cell; and `Iris/HeapLang/Lib/ClairvoyantCoin.lean` and `Iris/HeapLang/Lib/LazyCoin.lean`,
+which need prophecy variables (§12).
+
+## 9. Extending the logic
+
+Ghost state of one's own, first-order: a `UCMRA` `A`, owned by name in the base,
+`ownBaseNamed γ a` (`Model/Ghost/Named.lean`), at the rank `0`. The library asks
+`[Component (GenMap A) S.Base]` and the closed proof writes `heapSig (ExtRes := GenMap A)`, as the
+tokens do (`Lib/Token.lean`, `token`). Iris-Lean's algebras are used as they are: `Excl`, `Auth`,
+`FracAuth`, the monotone numbers (`Lib/MonoNat.lean`).
+
+Higher-order ghost state, whose elements hold propositions: a ghost constructor `F`, owned at a
+rank, which the library asks by `[GhostIn F S.GF]` and the closed proof names by `ExtGF`. The test
+`Tests/Interface/Var.lean` builds one, a variable that holds a proposition (`VarF`, `Var.alloc`,
+`Var.agree`, `Var.update`), and `Tests/Interface/Extended.lean` closes it (`omegaSig`). Saved
+propositions are in the core (`S.savedProp`, `Sig.savedProp_alloc`, `Sig.savedProp_update`).
+
+A node of the syntax stands where Iris has a guarded recursive predicate: a proposition that
+refers to itself under an invariant. `Examples/RecursiveMailbox.lean` defines one, a mailbox
+whose message is a mailbox, in six steps:
+
+1. the fragment, its operations and the positions of their children (`mailboxes`);
+2. its algebra, what a node means (`mailboxAlgebra`);
+3. its declaration, so that a signature that names it finds it (`mailboxes_algebraFor`);
+4. at a signature, its membership and its algebra, as a library asks them;
+5. its code and what it means in the user's words (`mailboxCode`, `mailboxCode_means`);
+6. at a closed signature, the node by its name (`mailboxSig`).
+
+Steps 4 to 6, in `Examples/RecursiveMailbox.lean`:
+
+```lean
+variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]
+
+/-- The code of the mailbox `l`: the formula of its node. -/
+abbrev mailboxCode (l : Loc) : S.Code :=
+  Code.ofForm (mailboxForm l)
+
+/-- The value `m` is a mailbox: a location whose code has its invariant. -/
+abbrev isMailbox (m : Val) : S.iProp :=
+  iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ inv mailN (mailboxCode l))
+```
+
+and
+
+```lean
+abbrev mailboxSig : Sig := heapSig (extNodes := .single mailboxes)
+```
+
+The theory of nodes: `docs/two-foundations.md` §5.
+
+An ask is a kind of claim with a validity of its own, which says when a claim of the kind is
+known. The test `Tests/Model/Formula/Sums.lean` defines one (`facts`), and
+`Tests/Interface/Extended.lean` closes a signature with it (`factSig`); the asks of the core are
+the calls, the total calls and the stored updates (`Sig.storedUpdate_intro`,
+`Sig.storedUpdate_elim`).
+
+Another language. The program logic of `ProgramLogic/` is over Iris-Lean's languages
+(`Iris.ProgramLogic.Language`) and program parameters `ProgramG`
+(`ProgramLogic/WeakestPre/Core.lean`): a state interpretation and the postcondition of forked
+threads. HeapLang's are in `HeapLang/Basic.lean`; a language of one's own starts there, and its
+interface is `HeapLang/Sig/` with its language in place of HeapLang's.
+
+## 10. Closing a program
+
+| Theorem | From | Gives, from every state `σ` |
+|---|---|---|
+| `Sig.triple_adequacy` | `{{ emp }} e @ S.known ; ⊤ {{ v, RET v; ⌜φ v⌝ }}` | `Adequate e σ φ` |
+| `Sig.wp_adequacy` | `⊢ WP e {{ v, ⌜φ v⌝ }}` at what is known | `Adequate e σ φ` |
+| `Sig.twp_total` | `⊢ WP e [{ Φ }]` at what is known | every run terminates |
+| `Sig.twpAt_total` | the same, at any knowledge | every run terminates |
+
+`Adequate e σ φ` (`ProgramLogic/WeakestPre/Adequacy.lean`) is Iris-Lean's `adequate` at
+`NotStuck`: no reachable thread is stuck, and a value the main thread returns satisfies `φ`. A
+triple at every knowledge, or at every generated knowledge, is a case of the premise of
+`Sig.triple_adequacy`, given as it is. The forms `Sig.wp_adequacy_pointsTo` and
+`Sig.twp_total_pointsTo` start from cells of the initial state. The proofs:
+`docs/two-foundations.md` §4.
+
+## 11. The tactics
+
+`HeapLang/Tactics.lean`, beside `Iris/HeapLang/Tactic.lean`.
+
+| Group | Tactics |
+|---|---|
+| Same name and use | `wp_pure`, `wp_pures`, `wp_rec`, `wp_lam`, `wp_let`, `wp_seq`, `wp_if`, |
+| | `wp_unop`, `wp_binop`, `wp_op`, `wp_proj`, `wp_case`, `wp_match`, `wp_inj`, |
+| | `wp_pair`, `wp_closure`, `wp_load`, `wp_store`, `wp_xchg`, `wp_faa`, `wp_free`, |
+| | `wp_cmpxchg_suc`, `wp_cmpxchg_fail`, `wp_cmpxchg`, `wp_smart_apply`, `wp_finish`, |
+| | `wp_expr_simp`, `iinv`, and the proof mode |
+| Differs | `wp_bind` with no argument binds the head redex |
+| | `wp_apply` leaves open premises last, postpones side conditions and instances |
+| | `wp_alloc` refuses an allocation of more than one cell |
+| | `wp_value` is Iris-Lean's `wp_value_head` |
+| | no step takes a `▷` |
+| Only here | `wp_cofix` (`ProgramLogic/WeakestPre/Cofix.lean`), `wp_start` (§6), |
+| | `wp_fork`, `pure_step`, `solve_ndisj` |
+| Not here | `iloeb`, `inext`, `wp_apply_post`, `wp_apply_raw`, `wp_smart_apply_raw` |
+
+Iris-Lean writes `wp_apply wp_fork` where this package has `wp_fork`. The goals print in Iris-Lean's
+notation; `Tests/Interface/Printing.lean` pins them.
+
+## 12. What is not here, and the limits
+
+There is no later modality, so nothing that needs one: later credits, the step-indexed models of
+types, guarded fixpoints of propositions (a node stands there, §9), `inv_iff` and the
+contractiveness of invariants. There are no prophecy variables, so no `ClairvoyantCoin`, and no
+fairness or liveness beyond the termination of the total weakest precondition. Each limit of the
+design is a theorem of `Limits/`:
+
+| File | Shows |
+|---|---|
+| `Limits/Model/Diagonal.lean` | no decoder reads the diagonal of a rank |
+| `Limits/Model/NegativeFixpoint.lean` | no proposition assumes its own refutation |
+| `Limits/Model/FloorHandle.lean` | a handle does not fit at the rank of its label |
+| `Limits/Model/NoRewriteUnderHandle.lean` | codes that read alike have distinct tags |
+| `Limits/Model/UpdateLimit.lean` | a stored update runs at what is known only |
+| `Limits/Model/WorldUpdate.lean` | a world-relative update has mixed variance |
+| `Limits/ProgramLogic/LinkingLimit.lean` | closing a licence asks less than including it |
+| `Limits/ProgramLogic/MailboxLimit.lean` | a closed grammar of tasks rejects a callback |
+| `Limits/ProgramLogic/NoSameRankImport.lean` | no import at the same rank |
+| `Limits/ProgramLogic/PlainNotKnown.lean` | a plain weakest precondition gives no claim |
+| `Limits/ProgramLogic/PlainNotKnownTask.lean` | it does when the claim is free |
+| `Limits/ProgramLogic/UnguardedImport.lean` | no import without the guard |
+
+Each file's docstring states its theorem; `docs/two-foundations.md` §6 says what to expect.
+
+## 13. Below the interface
+
+The interface is built on a general weakest precondition, which nothing above needs:
+`gwp β d J r g E e Φ` (`ProgramLogic/WeakestPre/WeakestPre.lean`), under a bound `β`, at a
+decoder `d` of the claims, against a call specification `J`, at the hypotheses `r g` of
+coinduction. `S.gwpAt G r g E e Φ` is it at the signature's bound, the decoder of `G` and the
+calls at `G`. Its tests are in `Tests/ProgramLogic/`.
+
+A program verified against a call specification is closed by linking: `CallSpec.pwp_close` and
+`CallSpec.pwp_link` (`ProgramLogic/WeakestPre/Link.lean`) hide a library behind its
+specification. `Tests/Interface/Linking.lean` does it at a signature (`client_closed`). The model
+below, the tower of ranks and the knowledge, is tested in `Tests/Model/`; the theory is in
+`docs/two-foundations.md` and `docs/consistent-knowledge.md`.
