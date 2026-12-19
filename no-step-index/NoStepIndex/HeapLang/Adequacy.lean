@@ -43,8 +43,8 @@ abbrev HeapBase (M : Type) : Type := HeapCam Loc (Option Val) × M
 it, and instance search otherwise builds it from the product at each mention. Measured by the
 time of instance search that Lean's profiler reports, the instance saves two thirds of it where
 a world over the base is declared (`Tests/ProgramLogic/Formula/World.lean`) and a third in
-this file, and 4 to 8 per cent in the proofs over such a world (`Modules/Mailbox.lean`,
-`Knowledge/StoredTask.lean`, `WeakestPre/HiddenLibrary.lean` of `Tests/ProgramLogic/`). -/
+this file, and 4 to 8 per cent in the proofs over such a world (`Knowledge/StoredTask.lean`,
+`WeakestPre/HiddenLibrary.lean` of `Tests/ProgramLogic/`). -/
 instance (priority := high) HeapBase.instUCMRA {M : Type} [UCMRA M] : UCMRA (HeapBase M) :=
   inferInstance
 

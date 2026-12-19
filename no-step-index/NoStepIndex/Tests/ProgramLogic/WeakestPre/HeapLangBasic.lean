@@ -9,7 +9,8 @@ A test of the laws of HeapLang (`HeapLang/Laws.lean`) and of its adequacy at the
 preconditions of the tower, partial and total, over any base with a heap, under every bound and at
 every decoder (`docs/two-foundations.md` §2), in the proof mode. A sequential program under `pwp`
 and `twp`; a loop that runs for ever, which satisfies every postcondition under the partial `pwp` by
-coinduction and has no total `twp` at all; a countdown by induction; a cell shared with a forked
+coinduction and has no total `twp` at all, and a family of such loops, by coinduction over the
+family (`gwp_cofix_map`); a countdown by induction; a cell shared with a forked
 thread, which runs at the full mask, through an invariant; an invariant whose label depends on the
 name it is allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is
 open; and a load of a location of the initial state, safe from the points-to assertion that adequacy
@@ -80,6 +81,22 @@ theorem loopProg_step : loopProg -ᵖ-> loopProg :=
 
 theorem loop_pwp {Φ : Val → iProp B GF} : ⊢ pwp β d ∅ ⊥ E loopProg Φ :=
   gwp_of_pure_step_self loopProg_step
+
+/-- The function that counts up forever: `countUp #n` calls `countUp #(n + 1)`. -/
+def countUp : Val := hl_val(rec f n := f (n + #1))
+
+/-- Every `countUp #n` satisfies every postcondition, by coinduction over the family of the
+loops (`gwp_cofix_map`): after a step, `countUp #n` is the member at `n + 1`. -/
+theorem countUp_pwp {Φ : Val → iProp B GF} (n : Int) :
+    ⊢ pwp β d ∅ ⊥ E hl(v(&countUp) #n) Φ :=
+  gwp_cofix_map (P := fun _ => emp) (E := fun _ => E) (e := fun m : Int => hl(v(&countUp) #m))
+    (Φ := fun _ => Φ) (fun g _ hg m => by
+      iintro -
+      wp_rec
+      wp_pures
+      iapply gwp_base
+      iapply hg (m + 1)
+      iempintro) n
 
 /-- Under the total `twp` the diverging program yields `False` inside a masked update (with world
 satisfaction, which adequacy provides, `False` itself), by induction (`twp_ind`). -/
