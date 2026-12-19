@@ -4,20 +4,9 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial, total
 
-A test of the total claims at a rank of the tower (`Claims.AtRank.fits_tknown`,
-`Claims.tknown_intro`, `Claims.tknown_total`) and of `twp_mono_bound`: claims with an argument and a
-functional postcondition (`docs/consistent-knowledge.md` §2.2). `fact l` calls whatever the heap
-cell `l` holds; `main` stores it into the heap cell and calls it at `#5`. The heap cell, its labels
-and its handle are those of `Tests/ProgramLogic/Knowledge/StoredTask.lean`: the claims are at the
-full mask, and they are known under the bound `.rank (Rank.succ r)`, as they are stored in the
-invariant of rank `r`. Termination is by the order on the argument: the claim that `fact l` runs at
-`k + 1` is at `k` (`fact_isFactT`). The rules of the heap cell hold under every bound that contains
-the rank `r`; the closed program is under the top, where the claim read from the heap cell
-terminates (`twp_mono_bound`, `main_total`). The invariant is allocated after the store, from a
-body that uses its own handle (`cellInv_alloc_self`). The partial correctness of the knot is the
-case study `Examples/LandinsKnot.lean`.
-
-Main statements: `fact_isFactT`, `main_total`. -/
+Total claims at a rank (`Claims.tknown_intro`, `Claims.tknown_total`): the factorial by Landin's
+knot, in the cell of `StoredTask.lean`, terminates by the order on the argument (`fact_isFactT`),
+and the closed program, under the top, terminates (`main_total`). -/
 
 @[expose] public noncomputable section
 
@@ -41,9 +30,8 @@ theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := 
 
 /-! ## The setting: a heap cell holding a function and its claims -/
 
-/-- The interpretation at the knowledge `G`: the heap cell `l` holds a value `f` together with the
-persistent claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
-existential.) -/
+/-- The interpretation at `G`: the cell `l` holds `f` with the persistent claims `(f, n)` for
+every `n`; an `abbrev`, so that the proof mode sees the existential. -/
 abbrev cellInterp (G : Val × Nat → WProp) : (r : Ordinal.{0}) → LabelAt Base CellGF CellU r → WProp
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
 
@@ -69,9 +57,8 @@ theorem cellInv_alloc_self {G : Val × Nat → WProp} [RankIn r β] {E : NSet Na
 
 /-! ## The claims -/
 
-/-- The claims: a claim is a pair `(f, n)` of a value and an argument; it is about the call
-`f #n` at the full mask, with no precondition and the postcondition that the call returns
-`#(factorial n)`. (An `abbrev`, so that the proof mode sees the projections.) -/
+/-- The claims: `(f, n)` is about `f #n` at the full mask, which returns `#(factorial n)`; an
+`abbrev`, so that the proof mode sees the projections. -/
 abbrev factClaims : Claims Base CellGF CellU Exp Val (Val × Nat) where
   dec G := dec (cellInterp G)
   mask _ := ⊤
@@ -79,8 +66,6 @@ abbrev factClaims : Claims Base CellGF CellU Exp Val (Val × Nat) where
   pre _ _ := iprop(True)
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
-/-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
-`b`. -/
 theorem factClaims_atRank (b : Ordinal.{0}) : factClaims.AtRank b where
   decBelow _ hG := cellInterp_decBelow hG
   fits_pre _ _ _ := fits_true b
@@ -90,14 +75,12 @@ theorem factClaims_atRank (b : Ordinal.{0}) : factClaims.AtRank b where
 
 /-! ## The factorial through the heap cell -/
 
-/-- The factorial through the heap cell `l`: the recursive call is a call of the content of the
-heap cell. -/
+/-- The factorial through the heap cell `l`: the recursive call calls the content of the cell. -/
 def fact (l : Loc) : Val := hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1))
 
 theorem fact_def : fact l = hl_val(λ n, if n = #0 then #1 else n * (!#l) (n - #1)) := rfl
 
-/-- Allocate a heap cell holding `#0`, store the factorial through the heap cell into it, and
-call its content at `#5`. -/
+/-- Allocate a heap cell, store the factorial through it, and call its content at `#5`. -/
 def main : Exp :=
   hl(let r := ref(#0); r ← (λ n, if n = #0 then #1 else n * (!r) (n - #1)); (!r) #5)
 
@@ -108,13 +91,11 @@ def factLt (c c' : Val × Nat) : Prop := c.2 < c'.2
 
 theorem factLt_wf : WellFounded factLt := (measure (Prod.snd : Val × Nat → Nat)).wf
 
-/-- The knowledge of the development of total correctness: what is known of total correctness
-under the bound `.rank (Rank.succ r)`, for the order by the argument. -/
+/-- What is known of total correctness under `.rank (Rank.succ r)`, ordered by the argument. -/
 def factKnowT (r : Ordinal.{0}) : Val × Nat → WProp :=
   factClaims.tknown factLt (.rank (Rank.succ r))
 
-/-- `f` computes the factorial at `n` and terminates, at the rank `r`: the claim `(f, n)` of the
-knowledge of total correctness. -/
+/-- `f` computes the factorial at `n` and terminates: the claim `(f, n)` of total correctness. -/
 abbrev isFactT (r : Ordinal.{0}) (f : Val) (n : Nat) : WProp := factKnowT r (f, n)
 
 /-- The decoder of the development of total correctness. -/
@@ -142,8 +123,7 @@ theorem twp_load_cell {G : Val × Nat → WProp} [RankIn r β] {Φ : Val → WPr
   imodintro
   iapply HΦ $$ Hf
 
-/-- `fact l` computes the factorial and terminates, from the handle of the heap cell
-(`Claims.tknown_intro`): the claim `(f', k)` it runs at `k + 1` is below `(fact l, k + 1)`. -/
+/-- The claim `(f', k)` that `fact l` runs at `k + 1` is below `(fact l, k + 1)`. -/
 theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
   refine Claims.tknown_intro fun G _ hrun => ?_
   iintro #Hinv -
@@ -172,9 +152,7 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT r (fact l) n := by
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
-/-- The closed program of total correctness, under the top, with the heap cell at any rank `r`:
-the claim read from the heap cell, known under the bound `.rank (Rank.succ r)`, terminates under
-the top (`twp_mono_bound`). -/
+/-- The claim read from the cell, known under `.rank (Rank.succ r)`, terminates under the top. -/
 theorem main_twp (N : NSet Name) [InfiniteNames N] :
     ⊢ twp ⊤ (factDecT r) ⊤ main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
@@ -206,8 +184,6 @@ theorem main_twp (N : NSet Name) [InfiniteNames N] :
   rw [hv]
   rfl
 
-/-- The run of `main` from every state terminates (`twp_total_heap`, with the heap cell at the
-rank `0`). -/
 theorem main_total (σ : State) : Relation.StronglyNormalizing ErasedStep ([main], σ) :=
   twp_total_heap (main_twp (r := (0 : Ordinal.{0})) ⊤)
 

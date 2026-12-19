@@ -6,15 +6,9 @@ public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Native leaves: the formulas as labels, and their readings
 
-A test of the readings at a level of native leaves, calls and nodes (`Level.interp_native`). The
-labels of a formula world are its formulas (`Form`), and the native label of a carrier predicate
-is its native leaf, so the label of `invP` is the native leaf of the representative and the label
-of the handle of a code is its formula, by definition. A level reads a native leaf of every rank
-as its lift, at every knowledge (`Level.interp_native`): at its own rank, at a rank below a ground
-level, and at a rank between a level made by `Level.above` and the level below it, which the
-import does not copy. A call or a node of a rank that a level does not read otherwise reads as
-`False`, and a formula of a rank below the import keeps its reading at the knowledge below. See
-`docs/two-foundations.md` §5. -/
+The labels of a formula world are its formulas, and a level reads a native leaf of every rank as
+its lift (`Level.interp_native`): at its own rank, below a ground level, and between a level made
+by `Level.above` and the level below; a call or a node of such a rank reads as `False`. -/
 
 @[expose] public noncomputable section
 
@@ -31,8 +25,7 @@ open Ordinals
 section Formulas
 variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
 
-/-- The labels of a formula world are the formulas, and its components store formulas, by
-definition. -/
+/-- The labels of a formula world are its formulas, by definition. -/
 example (r : Ordinal.{0}) : LabelAt B GF (Form S A) r = Form S A (Carrier B GF r) :=
   rfl
 
@@ -50,8 +43,7 @@ end Formulas
 /-- A signature with no slot. -/
 abbrev bigSig : Signature.{1} := ⟨Empty, fun e => nomatch e⟩
 
-/-- The native label of the formulas is found when the universes of the expressions and the carrier
-differ, as in a world over the ordinals. -/
+/-- The native label is found when the universes of the expressions and of the carrier differ. -/
 example : NativeLabel (Form bigSig (callsOnly Nat Nat)) := inferInstance
 
 /-- The formulas over it, with the calls whose expressions and values are `Nat`. -/
@@ -76,8 +68,7 @@ example (r : Ordinal.{0}) : LabelAt Base GF U r = Form nodes asks (Carrier Base 
 example (p : Code level) (N : NSet Name) : p.handle N = invAt N 0 (p.form : U Raw) :=
   p.handle_eq N
 
-/-- At every knowledge the interpretation of the level reads the native labels, so the decoder of
-the level reads the native leaf of a proposition that fits at the rank as the proposition. -/
+/-- At every knowledge the level reads the native labels. -/
 example (G : Know) : ReadsNative (level.interp G) := inferInstance
 
 example (G : Know) (P : WProp) [HasRank P 0] : level.dec G ⟨0, Form.native (repr 0 P)⟩ = P :=
@@ -87,8 +78,7 @@ end World
 
 /-! ## Native readings
 
-At its own rank a level reads a native leaf as its lift at every knowledge; `repr r True`
-reads as `True`, not as a spurious `False`. -/
+`repr r True` reads as `True`, not as a spurious `False`. -/
 
 section Self
 open Formula.World
@@ -159,7 +149,6 @@ theorem above_interp_call (E : NSet Name) (e : Exp) (P : U (Carrier Base GF one)
   (levelTwo.interp_of_ne G (Std.ne_of_lt (Rank.lt_succ one)) _).trans
     (level.above_rest_of_not_lt _ theory.fits_known (algebrasAt two) (Std.lt_irrefl (a := one)) _)
 
-/-- A formula of the rank `0` reads above as below, at what is known. -/
 theorem above_interp_below (x : U Raw) : levelTwo.interp G 0 x = level.interp World.known 0 x :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt zero_lt_two) x).trans
     (level.above_rest_of_lt _ theory.fits_known (algebrasAt two) (Rank.lt_succ 0) x)

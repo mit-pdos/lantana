@@ -5,22 +5,9 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 
 /-! # A stored program that calls an ambient operation, at a level and at the level above
 
-A test of the import of known claims from a lower level (`Level.Above.import_known`), whose ambient
-calls are runs of claims known above (`Theory.knownRuns_spec_of_known`). The formula language at an
-ambient call specification, at the world of `Tests/ProgramLogic/Formula/World.lean`, with the
-programs of `Tests/ProgramLogic/Knowledge/Ambient.lean`. Against the operation `ambient f` (a
-call `f #n` returns `#(n + 1)`), the claims of `twice f` are known in the theory of the calls at
-`level` (`twice_known`), and the reader of a cell that holds a value with those claims runs
-(`read_wp`). The theory of the level of the rank `1` above, with the same ambient specification,
-imports that reader at the same mask (`call_above`). For `f = incr`, which implements the operation,
-the weakest precondition is closed against the empty specification (`main_closed`,
-`CallSpec.pwp_close`), and adequacy applies (`main_safe`). A theory above against the empty
-specification (`closedTheory`) knows that `incr #n` returns `#(n + 1)` at the empty mask, the mask
-of the ambient calls; so each ambient call below is a run of a claim known above, and the known
-claims of `twice incr` are imported against the empty specification, at the full mask, where
-adequacy takes them (`twice_known_above`, `twice_safe`).
-
-Main statements: `main_safe`, `twice_known_above`, `twice_safe`. -/
+The programs of `Knowledge/Ambient.lean` on codes, against an ambient specification: imported at
+the level of rank `1` above (`call_above`), and imported against the empty specification, where
+each ambient call is a run of a claim known above (`twice_known_above`). -/
 
 @[expose] public noncomputable section
 
@@ -42,7 +29,6 @@ open Ordinals
 /-- The ambient call specification: a call `f #n` returns `#(n + 1)`. -/
 abbrev ambient (f : Val) : CallSpec Base GF Exp Val := incrSpec f
 
-/-- The ambient specification preserves fitting at every rank. -/
 instance ambient_preservesFits (f : Val) (b : Ordinal.{0}) : (ambient f).PreservesFits b where
   fits _ _ _ _ _ ha := Fits.exists fun _ => (fits_emp _).sep
     ((fits_pure _ _).sep (Fits.forall fun _ => (fits_pure _ _).wand (ha _)))
@@ -121,23 +107,18 @@ theorem main_wp (f : Val) :
   ipureintro
   exact hv
 
-/-- The program of `incr`, closed: its weakest precondition against `ambient incr` is one against
-the empty specification (`CallSpec.pwp_close`, at the implementation `incr_step`). -/
 theorem main_closed :
     ⊢ (level1 (ambient incr)).gwpAt (theory1 (ambient incr)).known ∅ ⊥ ⊥ ⊤ (main incr)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) :=
   (main_wp incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
 
-/-- From every state no thread of `main incr` is stuck, and if the main thread returns, it
-returns `#2`. -/
 theorem main_safe (σ : State) : Adequate (main incr) σ (fun v => v = hl_val(#2)) :=
   pwp_adequacy_heap main_closed
 
 /-! ## The ambient calls run by claims known above -/
 
-/-- The theory of the calls at the level above `level` at what is known against `ambient incr`,
-against the empty specification. -/
+/-- The theory of the calls at the level above, against the empty specification. -/
 abbrev closedTheory : Theory (level1 (ambient incr)) :=
   callsTheory (level1 (ambient incr)) ∅
 
@@ -164,9 +145,6 @@ theorem ambient_le
     exact ⟨empty_subset, hv⟩
   · iexact HQ
 
-/-- The claims of `twice incr`, known below against `ambient incr`, are known above against the
-empty specification: the ambient calls below are runs of claims known above
-(`Level.Above.import_known`). -/
 theorem twice_known_above (n : Int) :
     ⊢ closedTheory.known
       (level.promoteCall (theoryAt (ambient incr)).known (Rank.succ 0) (addTwo (twice incr) n)) :=
@@ -179,9 +157,7 @@ theorem twice_above (n : Int) :
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (twice_known_above n).trans ((above (ambient incr)).known_wp closedTheory _ _ _)
 
-/-- From every state no thread of `twice incr #n` is stuck, and if the main thread returns, it
-returns `#(n + 2)`: the weakest precondition above is against the empty specification from the
-start. -/
+/-- No closing is needed: the weakest precondition above is against the empty specification. -/
 theorem twice_safe (n : Int) (σ : State) :
     Adequate hl(&(twice incr) #n) σ (fun v => v = hl_val(#((n + 2 : Int)))) :=
   pwp_adequacy_heap (twice_above n)

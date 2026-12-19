@@ -7,17 +7,9 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # A client linked with a library it does not see
 
-A test of linking by call specifications (`CallSpec.pwp_link`, `ProgramLogic/WeakestPre/Link.lean`):
-a client proved against the specification of a library is linked with its implementation, which it
-does not see. The library is a counter whose cell is kept in a private invariant of the least rank
-in the namespace of the library, the even names (`counterInv`, `libNames`); its two operations are
-specified without the cell (`counterSpec`). The client is proved against the specification alone,
-under every bound, at every decoder and mask (`client_spec`). Two things are hidden from it: the
-handle of the invariant, and its namespace. The client runs at the mask of the other names
-(`clientNames`), and `CallSpec.pwp_link` links it with the counter allocated before it, under the
-same bound, at that mask enlarged by the library's namespace: the full mask (`main_closed`,
-`docs/two-foundations.md` §3). The program is proved under every bound that contains the least rank,
-and adequacy applies under the top (`main_safe`). -/
+Linking by call specifications (`CallSpec.pwp_link`): a client proved against the specification of
+a counter, which hides the handle of its private invariant and its namespace, is linked with the
+counter at the mask of the other names enlarged by that namespace (`main_closed`). -/
 
 @[expose] public noncomputable section
 
@@ -111,8 +103,6 @@ abbrev libNames : NSet Name := fun i => i % 2 = 0
 /-- The mask of the client: the other names. -/
 abbrev clientNames : NSet Name := ⊤ \ libNames
 
-/-- The namespace of the library is infinite: the double of a name that is not the half of one in
-a list is not in the list. -/
 instance libNames_infiniteNames : InfiniteNames libNames := ⟨fun xs =>
   let ⟨m, _, hm⟩ := PredInfinite.true (xs.map (· / 2))
   ⟨2 * m, Nat.mul_mod_right 2 m,
@@ -126,10 +116,7 @@ abbrev counterInv (l : Loc) : WProp := invP libNames (counterBody l)
 
 variable {β : Bound Ordinal.{0}} [RankIn Rank.zero β]
 
-/-- The implementation of the counter `#l`, from the handle: each call takes its β-step, then
-opens the invariant around its atomic accesses, at every mask that contains the library's
-namespace, under every bound that contains the least rank, and into a weakest precondition
-against any specification. -/
+/-- The implementation: each call takes its β-step, then opens the invariant around its accesses. -/
 theorem counter_step {E : NSet Name}
     {J : CallSpec (HeapBase Unit) (Over NativeOnly RegF) Exp Val} (hE : libNames ⊆ E) (l : Loc)
     (W : Conf (HeapBase Unit) (Over NativeOnly RegF) Exp Val → WProp) (e : Exp) (Q : Val → WProp) :
@@ -173,9 +160,6 @@ theorem counter_step {E : NSet Name}
 /-- The program: allocate the cell of the counter, then run the client on it. -/
 def main : Exp := hl(let c := ref(#0); &client c)
 
-/-- The program, closed: the client, at the mask of the names outside the library's namespace,
-is linked with the counter (`CallSpec.pwp_link`), at that mask enlarged by the namespace, which is
-the full mask; the residual specification is empty. -/
 theorem main_closed :
     ⊢ (pwp β (dec nativeOnlyInterp) ∅ ⊥ ⊤ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
@@ -192,8 +176,6 @@ theorem main_closed :
   iapply gwp_mono_callSpec CallSpec.le_union_left
   iapply client_spec hl_val(#l)
 
-/-- From every state no thread of the program is stuck, and if the main thread returns, it
-returns a natural number: the program closed under the top (`pwp_adequacy_heap`). -/
 theorem main_safe (σ : State) : Adequate main σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (β := ⊤) main_closed
 

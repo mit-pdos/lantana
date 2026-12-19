@@ -5,16 +5,9 @@ public import NoStepIndex.HeapLang.HeapLang
 
 /-! # Two parts that call each other
 
-A test of the closing of two call specifications that call each other (`CallSpec.pwp_close_union`)
-and of coinduction for a family of claims of the tower (`Claims.known_cofix_map`), at the program
-of the case study `Examples/EvenOdd.lean`. `even` and `odd` on the integers, in two parts, each
-calling the other through the function it is given; on a negative integer neither returns, so the
-specifications are partial. Each part exports a specification against every call specification
-that contains the calls of the other, from any tokens (`even_spec`, `odd_spec`). They are linked
-twice (`docs/two-foundations.md` §3): as operations, closed together (`parity_close`), and as
-claims of one family, where each part gives the validity of its own claims
-(`Claims.valid_of_fupdLe`) and coinduction knows them all (`parity_known`). Each statement holds
-under every bound and at every decoder. -/
+Two parts that call each other, `even` and `odd`, linked twice: as operations closed together
+(`CallSpec.pwp_close_union`, `parity_close`), and as claims of one family known by coinduction over
+the family (`Claims.known_cofix_map`, `parity_known`). -/
 
 @[expose] public noncomputable section
 
@@ -44,16 +37,13 @@ def even : Val := hl_val(rec f o n := if n = #0 then #true else o f (n - #1))
 /-- The program `odd`, given the function `o` that computes `even`. -/
 def odd : Val := hl_val(rec f o n := if n = #0 then #false else o f (n - #1))
 
-/-- The specification of the calls of a part: a call `f g #n`, from the token `tok n`, returns
-`#(p n)`. -/
+/-- The calls of a part: `f g #n`, from the token `tok n`, returns `#(p n)`. -/
 abbrev partSpec (tok : Int → iProp B GF) (f g : Val) (p : Int → Bool) :
     CallSpec B GF Exp Val :=
   CallSpec.triples tok (fun n => hl(&f &g #n)) (fun _ => ∅)
     fun n v => iprop(⌜v = hl_val(#(p n))⌝)
 
-/-- The step of a part, for both: against every call specification that contains the calls
-`o fv #m`, a call `fv o #n` of a function of the shape of `even` takes a step of the program and
-then returns `#(p n)`, from the token of its call at `n - 1`. -/
+/-- The step of either part, from the token of its call at `n - 1`. -/
 theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     (hf : fv = hl_val(rec f o n := if n = #0 then #b else o f (n - #1))) (h0 : p 0 = b)
     (hpq : ∀ n, q (n - 1) = p n) (tok : Int → iProp B GF) (o : Val)
@@ -106,7 +96,6 @@ abbrev evenSpec : CallSpec B GF Exp Val := partSpec (fun _ => emp) even odd isEv
 /-- The calls of `odd`, with no token. -/
 abbrev oddSpec : CallSpec B GF Exp Val := partSpec (fun _ => emp) odd even isOdd
 
-/-- The two parts, closed together (`CallSpec.pwp_close_union`). -/
 theorem parity_close {J : CallSpec B GF Exp Val} {E' : NSet Name} {e : Exp}
     {Φ : Val → iProp B GF} :
     pwp β d (evenSpec ∪ oddSpec ∪ J) ⊥ E' e Φ ⊢ pwp β d J ⊥ E' e Φ :=
@@ -137,9 +126,7 @@ inductive Claim where
   /-- The call `odd even #n`. -/
   | odd (n : Int)
 
-/-- The family: `even n` about `even odd #n`, with the postcondition `#(isEven n)`, and `odd n`
-about `odd even #n`, with `#(isOdd n)`, both with no precondition, at the empty mask. The decoder
-is `d` at every knowledge. -/
+/-- The family of the claims of the two parts, at the empty mask, with the decoder `d`. -/
 abbrev parity (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp Val Claim where
   dec _ := d
   mask _ := ∅
@@ -152,8 +139,6 @@ abbrev parity (d : Label Ordinal.{0} B GF U → iProp B GF) : Claims B GF U Exp 
     | .odd n, v => iprop(⌜v = hl_val(#(isOdd n))⌝)
 
 omit [InvIn GF U] [HeapLangIn B] in
-/-- At a knowledge, a call `f g #n` from `G (ι n)`, where `ι n` is about that call, is a run of
-the licence. -/
 theorem partSpec_le_relative {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF)
     (f g : Val) (p : Int → Bool) (ι : Int → Claim)
     (he : ∀ n, (parity d).expr (ι n) = hl(&f &g #n))
@@ -190,8 +175,6 @@ theorem odd_valid {J : CallSpec B GF Exp Val} (G : Claim → iProp B GF) (n : In
     (parity d).valid_of_fupdLe (c := .odd n) (FUpdLe.refl β d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) subset_refl fun _ => .rfl
 
-/-- The two parts, linked: every claim of `parity` is known, by coinduction over the family
-(`Claims.known_cofix_map`). -/
 theorem parity_known {J : CallSpec B GF Exp Val} (c : Claim) :
     ⊢ (parity d).known β J c :=
   Claims.known_cofix_map (P := fun _ => emp) id (fun G _ hP c => match c with

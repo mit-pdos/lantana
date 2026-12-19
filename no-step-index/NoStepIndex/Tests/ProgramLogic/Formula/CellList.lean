@@ -5,14 +5,9 @@ public import NoStepIndex.ProgramLogic.Formula.Replacement
 
 /-! # A list of cells: a finite separating conjunction of codes
 
-A test of the polarity of a finite separating conjunction of codes (`Moves.bigSepL`). The code of a
-list of cells at the world of `Tests/ProgramLogic/Formula/World.lean`, and how it moves
-(`docs/two-foundations.md` §5, "Positions and replacement"). `cells ι ls` is the finite separating
-conjunction (`Code.bigSepL`) of the cells at the locations of the list, each holding a value `f`
-next to the persistent claim `ι f`. Every claim of the list is in a positive position
-(`moves_cells`), so the list is withdrawn from what is known with no bridge (`withdraw_cells`,
-`Theory.positive`) and is monotone from what is known to every generated knowledge
-(`cells_generated`, `Theory.Generated.positive`). -/
+The polarity of a finite separating conjunction of codes: every claim of a list of cells is
+positive (`moves_cells`), so the list is withdrawn from what is known with no bridge
+(`withdraw_cells`) and is monotone to every generated knowledge (`cells_generated`). -/
 
 @[expose] public noncomputable section
 
@@ -27,8 +22,7 @@ open HeapLangNotation
 
 variable (ι : Val → CallClaim)
 
-/-- The code of a list of cells: the finite separating conjunction of the cells `l` of the world,
-each holding a value `f` next to the persistent claim `ι f`. -/
+/-- The code of a list of cells, each holding a value `f` next to the persistent claim `ι f`. -/
 def cells (ls : List Loc) : Code level :=
   Code.bigSepL (fun l => makeCell l Unit fun f _ => ι f) ls
 

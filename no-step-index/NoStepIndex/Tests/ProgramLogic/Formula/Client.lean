@@ -8,22 +8,9 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at abstract signatures
 
-A test of a proof at abstract signatures: a library states the fragments it needs by their
-installation classes and reasons by their rules alone. The callback `exchange` of
-`Tests/ProgramLogic/Knowledge/Callback.lean`, on the codes of the formula language
-(`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a HeapLang world at
-the ordinals whose node signature has the connectives installed, and at every theory of it with the
-calls installed (`Calls`) against the empty ambient call specification, for any type codes, any base
-with a heap and any ghost state with invariants whose labels are formulas. The proof never unfolds
-the table of the level or the theory: codes read as their meanings, and the handle of the cell is a
-proposition next to the formulas, so the fragment of the handles need not be installed. The claims
-are at the full mask `⊤`, and the cell is opened there by `NSet.subset_univ`; the theory's
-weakest precondition at the full mask is the one that adequacy takes. `exchange l` is a known task
-from the handle of its cell, by coinduction for one claim (`exchange_known`), and the program `demo`
-is safe from every state at every such theory (`exchange_safe`), so at the two worlds of
-`Tests/ProgramLogic/Formula/Link.lean`.
-
-Main statements: `exchange_known`, `exchange_safe`. -/
+A proof at abstract signatures, by the rules of the installed fragments alone: the callback
+`exchange` of `Callback.lean`, on codes, at every level with the connectives and every theory with
+the calls installed, is a known task (`exchange_known`), and `demo` is safe (`exchange_safe`). -/
 
 @[expose] public noncomputable section
 
@@ -50,16 +37,14 @@ abbrev pt (l : Loc) (v : Val) : Code L :=
 abbrev unitClaim (f : Val) (_ : Unit) : L.Local (calls Exp Val) :=
   Code.callClaim (L := L) ⊤ hl(&f #()) (fun _ => Code.pure True)
 
-/-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
-task about it. -/
+/-- The code of a cell of tasks: `l` holds a value `f` with the persistent claim of a task on it. -/
 abbrev taskCell [FragmentIn (calls Exp Val) A] (l : Loc) : Code L :=
   Code.existsData fun f : Val =>
     (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitClaim L f a)).box
 
 variable (T : Theory L) [FragmentIn (calls Exp Val) A] [Calls (Expr := Exp) T ∅]
 
-/-- `exchange l` is a known task, from the handle of its cell, by coinduction for one claim: the
-cell is closed with the claim being proved, and the previous occupant runs through the licence. -/
+/-- By coinduction for one claim: the cell is closed with the claim being proved. -/
 theorem exchange_known (l : Loc) :
     (taskCell L l).handle ⊤ ⊢
       T.known (unitClaim L (exchange l) ()) := by
@@ -87,7 +72,6 @@ theorem exchange_run (l : Loc) :
       T.wp ⊤ hl(&(exchange l) #()) (fun _ => iprop(True)) :=
   (exchange_known L T l).trans (T.known_wp _ _ _)
 
-/-- `λ _, #()` is a known task: its postcondition is a fact. -/
 theorem skip_known : ⊢ T.known (unitClaim L skip ()) :=
   T.known_intro_pure_step (e' := hl(#()))
     purePrimStep_beta fun _ _ =>
@@ -138,9 +122,6 @@ theorem demo_closed : ⊢ T.wp ⊤ demo (fun _ => iprop(True)) := by
 
 end Level
 
-/-- The program is safe from every state at every theory with the calls installed against the
-empty ambient call specification, at a level of the rank `0` of a HeapLang world at the ordinals
-whose node signature has the connectives (`demo_closed`, `pwp_adequacy_heap`). -/
 theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
     (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]

@@ -6,30 +6,9 @@ public import NoStepIndex.ProgramLogic.Knowledge.AtRank
 
 /-! # A callback that stores itself in an invariant of the tower
 
-A callback that stores itself in a heap cell and runs the previous occupant, by consistent
-knowledge (`docs/two-foundations.md` §4, `docs/consistent-knowledge.md` §2.3). The heap cell `l`
-is under the invariant of the label `.inr ⟨l⟩` of rank `r` (`handle`), whose interpretation at the
-knowledge `G` is the body of the heap cell, `∃ t, l ↦ t ∗ □ G t`, by definition. The claims
-"`t #()` is safe" are at the full mask; a task is a claim that is known under the bound
-`.rank (Rank.succ r)` (`isTask`), because the tasks are stored in the invariants of rank `r`, and
-they fit there (`tasks_atRank`). The handle is opened under every bound that contains the rank `r`
-(`RankIn r β`, found by instance search).
-
-`exchange l` is a task (`exchange_isTask`) by coinduction for one claim, against an arbitrary
-generated knowledge `G`: open the handle, exchange, close the invariant with the claim being
-proved, and run the claim of the previous occupant through the licence of `G`. The proof never
-learns what the previous occupant is. The program `demo`, which calls the callback, is closed in
-the case study `Examples/Callback.lean`.
-
-The labels are the heap cells beside the native labels (`WithNative CellU`), so the body of a heap
-cell at what is known is stored both as the interpretation of its label at rank `r` and natively
-one rank up (`both_routes`, `storable_and_fits_known`). A client chooses a private proposition `P`
-that fits at `Rank.succ r` after the tasks are fixed, keeps it next to a task in a native
-invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`), under every bound
-that contains the rank of that invariant: no label is added for `P`, and no equation of the
-callback is solved again. Everything holds at any base with a heap.
-
-Main statements: `exchange_isTask`, `both_routes`, `outer_run`. -/
+A callback that stores itself in a heap cell and runs the previous occupant, a task by coinduction
+for one claim (`exchange_isTask`); the body of a cell is stored both by its label and natively one
+rank up (`both_routes`), where a client keeps a private proposition with a task (`outer_run`). -/
 
 @[expose] public noncomputable section
 
@@ -43,15 +22,13 @@ open HeapLangNotation Ordinals
 
 /-! ## The programs -/
 
-/-- The callback of the heap cell `l`: it puts itself in the cell and calls the previous
-occupant. -/
+/-- The callback of the cell `l`: it puts itself in the cell and calls the previous occupant. -/
 def exchange (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #())
 
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())
 
-/-- Allocate a heap cell holding `skip`, call the callback of the heap cell once, then call the
-occupant of the heap cell. -/
+/-- Allocate a heap cell holding `skip`, call its callback once, then call its occupant. -/
 def demo : Exp :=
   hl(let l := ref(&skip); (rec self _ := xchg(l, self) #()) #(); (!l) #())
 
@@ -60,28 +37,23 @@ def demo : Exp :=
 /-- The labels of the heap cells: the locations, at every rank. -/
 abbrev CellU : Type 1 → Type 1 := fun _ => ULift Loc
 
-/-- The ghost state: invariants and saved propositions whose labels are the heap cells and the
-native labels. -/
+/-- The ghost state: invariants and saved propositions at the heap cells and the native labels. -/
 abbrev CellGF : Type 1 → Type 1 :=
   GProd (Over (WithNative CellU) RegF) (GNamed (Over (WithNative CellU) SavedF))
 
-/-- The propositions: those of the program logic over the base `B`, with the ghost state
-`CellGF`. -/
+/-- The propositions over the base `B`, with the ghost state `CellGF`. -/
 abbrev WProp (B : Type) [UCMRA B] : Type 1 := iProp B CellGF
 
 variable {B : Type} [UCMRA B] [HeapLangIn B]
 
-/-- The body of the heap cell `l` at the knowledge `G`: it holds a value `t` and the persistent
-claim `G t`. -/
+/-- The body of the heap cell `l` at `G`: it holds `t` and the persistent claim `G t`. -/
 abbrev body (G : Val → WProp B) (l : Loc) : WProp B := iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
-/-- The interpretation of the heap cells at the knowledge `G`: the label `x` of every rank is the
-body of the heap cell `x` at `G`. -/
+/-- The interpretation of the heap cells at `G`: at every rank, the body of the cell. -/
 abbrev cellInterp (G : Val → WProp B) (s : Ordinal.{0}) (x : LabelAt B CellGF CellU s) : WProp B :=
   body G x.down
 
-/-- The interpretation of the world at the knowledge `G`: `cellInterp G` on the heap cells, the
-lift on the native labels. -/
+/-- The interpretation at `G`: `cellInterp G` on the heap cells, the lift on the native labels. -/
 abbrev worldInterp (G : Val → WProp B) :
     (s : Ordinal.{0}) → LabelAt B CellGF (WithNative CellU) s → WProp B :=
   WithNative.extend (cellInterp G)
@@ -91,9 +63,8 @@ theorem worldInterp_decBelow {G : Val → WProp B} {b : Ordinal.{0}} (hG : FitsA
   DecBelow.extend_of_fits fun _ _ _ =>
     Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
-/-- The claims: a claim is a value `t`, about the call `t #()` at the full mask, with the
-precondition and the postcondition `True`. (An `abbrev`, so that the proof mode sees the
-projections.) -/
+/-- The claims: `t` is about the call `t #()` at the full mask, with `True` before and after; an
+`abbrev`, so that the proof mode sees the projections. -/
 abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   dec G := dec (worldInterp G)
   mask _ := ⊤
@@ -101,8 +72,6 @@ abbrev tasks : Claims B CellGF (WithNative CellU) Exp Val Val where
   pre _ _ := iprop(True)
   post _ _ _ := iprop(True)
 
-/-- The claims are at every rank `b`: the decoder of a knowledge that fits at `b` fits below
-`b`. -/
 theorem tasks_atRank (b : Ordinal.{0}) : (tasks (B := B)).AtRank b where
   decBelow _ hG := worldInterp_decBelow hG
   fits_pre _ _ _ := fits_true _
@@ -110,8 +79,7 @@ theorem tasks_atRank (b : Ordinal.{0}) : (tasks (B := B)).AtRank b where
   fits_stateInterp σ := fits_heapInterp (H := HeapLang.HeapF) _ σ.heap
   fits_forkPost _ := fits_true _
 
-/-- `t` is a task of the rank `r`: a claim that is known under the bound `.rank (Rank.succ r)`,
-with no ambient call specification. -/
+/-- `t` is a task of the rank `r`: a claim known under the bound `.rank (Rank.succ r)`. -/
 def isTask (r : Ordinal.{0}) : Val → WProp B := tasks.known (.rank (Rank.succ r)) ∅
 
 /-- The interpretation of the development: the heap cells hold tasks. -/
@@ -119,30 +87,24 @@ abbrev taskInterp (r : Ordinal.{0}) :
     (s : Ordinal.{0}) → LabelAt B CellGF (WithNative CellU) s → WProp B :=
   worldInterp (isTask r)
 
-/-- The handle of the heap cell `l`: the invariant of the label `.inr ⟨l⟩` of rank `r`, with every
-name as its namespace. -/
+/-- The handle of the heap cell `l`: the invariant of the label `.inr ⟨l⟩` of rank `r`. -/
 abbrev handle (r : Ordinal.{0}) (l : Loc) : WProp B := invAt ⊤ r (.inr ⟨l⟩)
 
 variable {r : Ordinal.{0}} {l : Loc} {t : Val} {β : Bound Ordinal.{0}}
 
-/-- The handle is opened under every bound that contains its rank, at every knowledge: the
-interpretation of its label is the body of the heap cell. -/
 theorem handle_acc [RankIn r β] {G : Val → WProp B} :
     handle r l ⊢ fupd β (dec (worldInterp G)) ⊤ (⊤ \ ⊤)
       iprop(body G l ∗
         (body G l -∗ fupd β (dec (worldInterp G)) (⊤ \ ⊤) ⊤ emp)) :=
   invAt_acc (D := worldInterp G) (.inr ⟨l⟩) subset_refl
 
-/-- A task runs under the bound of what is known: it is the weakest precondition of its claim
-(`Claims.known_plain`). -/
 theorem isTask_pwp :
     isTask (B := B) r t ⊢ pwp (.rank (Rank.succ r)) (dec (taskInterp r)) ∅ ⊥ ⊤ hl(&t #())
       (fun _ => iprop(True)) :=
   Claims.known_plain.trans (sep_true_mpr.trans wand_elim_left)
 
-/-- The callback is a task, from the handle of its heap cell, by coinduction for one claim: the
-invariant is closed with the claim being proved, and the previous occupant, which may be the same
-callback, runs through the licence of the same arbitrary generated knowledge. -/
+/-- By coinduction for one claim: the invariant is closed with the claim being proved, and the
+previous occupant, maybe the same callback, runs through the licence. -/
 theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
   refine tasks.known_cofix_pure_step (e' := hl(xchg(#l, &(exchange l)) #()))
     purePrimStep_beta fun G _ hself => ?_
@@ -162,9 +124,6 @@ theorem exchange_isTask : handle (B := B) r l ⊢ isTask r (exchange l) := by
 
 /-! ## Two routes of storage -/
 
-/-- Two routes: the body of the heap cell `l` at what is known is the interpretation of the label
-`.inr ⟨l⟩` of rank `r`, and it fits at `Rank.succ r` (`storable_and_fits_known`), where the native
-labels store what fits (`storable_of_fits`). -/
 theorem both_routes (r : Ordinal.{0}) (l : Loc) :
     Storable (taskInterp (B := B) r) r (body (isTask r) l) ∧
       Fits (Rank.succ r) (body (isTask (B := B) r) l) :=
@@ -193,7 +152,6 @@ theorem save_both (l : Loc) (t : Val) (P : WProp B) (hP : Fits (Rank.succ r) P) 
 
 /-! ## A client one rank up -/
 
-/-- The package has the rank `Rank.succ r` when `P` has it (`fits_package`). -/
 instance hasRank_package (P : WProp B) [hP : HasRank P (Rank.succ r)] (t : Val) :
     HasRank (package r P t) (Rank.succ r) :=
   ⟨fits_package P hP.fits t⟩
@@ -205,14 +163,11 @@ abbrev outer (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) : WProp B :=
 
 variable (P : WProp B) [HasRank P (Rank.succ r)] (t : Val) [RankIn (Rank.succ r) β]
 
-/-- The invariant of the client is allocated under every bound that contains its rank. -/
 theorem outer_alloc {E : NSet Name} :
     package r P t ⊢ fupd β (dec (taskInterp r)) E E (outer r P t) :=
   invP_alloc ⊤
 
-/-- Run the task of the client, under every bound that contains the rank of its invariant: open
-the invariant, keep the task, close the invariant, and run the task, which is known under the
-bound `.rank (Rank.succ r)`, under the larger bound (`gwp_mono_bound`). -/
+/-- The task kept in the invariant, known under `.rank (Rank.succ r)`, runs under a larger bound. -/
 theorem outer_run :
     outer r P t ⊢ pwp β (dec (taskInterp r)) ∅ ⊥ ⊤ hl(&t #())
       (fun _ => iprop(True)) := by

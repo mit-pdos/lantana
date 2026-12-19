@@ -6,19 +6,9 @@ public import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # Importing a library with a private invariant into the level above
 
-A test of the import of a plain weakest precondition into the level above
-(`Level.Above.import_plain`). The library of `Tests/ProgramLogic/Formula/PrivateReader.lean`, whose
-reader returns `#42` at every interpretation that reads the native labels, as every level does
-(`Level.interp_native`), used at the world of `Tests/ProgramLogic/Formula/World.lean` in two ways
-(`docs/two-foundations.md` §5, "The level above"): at every generated knowledge, as the plain
-weakest precondition there (`known_of_cellInv`); and once, at what is known, imported by the theory
-of the calls at the level of the rank `1` above (`level1`, `theory1`), where the invariant of a cell
-holds the reader next to its imported claim (`readerCellInv_alloc`, `readerCellInv_wp`). The claim
-keeps its mask, the full mask, at the level above (`Level.Above.import_plain`), and the private
-invariant is allocated above as below, under the bound of the level above (`cellInv_alloc_above`).
-The program `let x := ref #42; let y := ref (λ _, !x); (!y) #()` returns `#42` from every state
-(`main_safe`). Within one rank this import is impossible
-(`Limits/ProgramLogic/NoSameRankImport.lean`). -/
+The import of a plain weakest precondition into the level above (`Level.Above.import_plain`):
+the reader of `PrivateReader.lean` is used at every generated knowledge (`known_of_cellInv`), and
+imported once by the level of rank `1`, where a cell holds it next to its imported claim. -/
 
 @[expose] public noncomputable section
 
@@ -51,13 +41,11 @@ theorem known_of_cellInv (l : Loc) :
 abbrev theoryAt (J : CallSpec Base GF Exp Val) : Theory level :=
   callsTheory level J
 
-/-- The level above: the level of the rank `1` above `level` at what is known against `J`, made
-from the algebras of the rank `1`. -/
+/-- The level above: the level of the rank `1` above `level`, at what is known against `J`. -/
 abbrev level1 (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Level nodes asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
   (theoryAt J).above (algebrasAt (Rank.succ 0))
 
-/-- The connectives are installed at the level above, over the type codes `Ty TyOps.none`. -/
 instance (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
     Connectives (level1 J) El :=
   ⟨⟨rfl⟩⟩
@@ -76,8 +64,7 @@ abbrev wp1 (e : Exp) (Φ : Val → WProp) : WProp := (theory1 ∅).wp ⊤ e Φ
 
 /-! ## The cell of the reader -/
 
-/-- The code of the cell of the reader: the cell `l` holds a value `f`, next to the persistent
-imported claim that `f #()` returns `#42`. -/
+/-- The code of the cell of the reader: `l` holds `f`, next to the imported claim of `f #()`. -/
 abbrev readerCellCode (l : Loc) : Code (level1 ∅) :=
   Code.existsData fun f : Val =>
     (Code.native iprop(l ↦ f) (fits_pointsTo _ l (some f))).sep
@@ -86,8 +73,6 @@ abbrev readerCellCode (l : Loc) : Code (level1 ∅) :=
 /-- The invariant of the cell of the reader, of the rank `1`. -/
 abbrev readerCellInv (l : Loc) : WProp := (readerCellCode l).handle ⊤
 
-/-- The cell `l` holding `f`, with a persistent plain weakest precondition at what is known below,
-gives the invariant of the cell of the reader above (`Level.Above.import_plain`). -/
 theorem readerCellInv_alloc (l : Loc) (f : Val) :
     l ↦ f ∗ □ wp ⊤ hl(&f #()) ok ⊢
       fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) ⊤ ⊤
@@ -116,8 +101,6 @@ theorem readerCellInv_wp (l : Loc) : readerCellInv l ⊢ wp1 hl((!#l) #()) ok :=
   imodintro
   iapply (above ∅).known_wp (theory1 ∅) ⊤ _ (fun v => Code.pure (Answer v)) $$ Hv
 
-/-- The private invariant, allocated above: the library under the bound of the level above, at
-its decoder. -/
 theorem cellInv_alloc_above (l : Loc) :
     body U l ⊢
       fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) ⊤ ⊤
@@ -126,8 +109,7 @@ theorem cellInv_alloc_above (l : Loc) :
 
 /-! ## The program -/
 
-/-- Allocate the cell `x` holding `#42` and the cell `y` holding the reader of `x`, then call the
-content of `y`. -/
+/-- Allocate `x` holding `#42` and `y` holding the reader of `x`, then call the content of `y`. -/
 def main : Exp := hl(let x := ref(#42); let y := ref(λ _, !x); (!y) #())
 
 theorem main_wp : ⊢ wp1 main ok := by
@@ -149,7 +131,6 @@ theorem main_wp : ⊢ wp1 main ok := by
     iapply provider $$ H
   iapply readerCellInv_wp $$ Hr
 
-/-- From every state no thread gets stuck, and the main thread returns `#42`. -/
 theorem main_safe (σ : State) : Adequate main σ Answer :=
   pwp_adequacy_heap main_wp
 

@@ -5,20 +5,9 @@ public import NoStepIndex.Tests.ProgramLogic.Formula.World
 
 /-! # Linking the client at a second world
 
-A test of linking by instantiation in the formula tier, at a world with a node of a third party.
-The callback of `Tests/ProgramLogic/Formula/Client.lean`, proved once at an abstract
-signature, linked at the world of the tests and at a world its author did not know
-(`docs/two-foundations.md` §5, "What a user gets"): a signature of three fragments, one of them,
-the conjunction, defined here by a third party, with type codes extended by a type constructor
-`Option` of that party, and the calls as the one ask. Linking is instantiation: a library states
-the fragments and validities it needs by their installation classes and reasons by their rules,
-so the same closed statement holds at both worlds (`exchange_safe`); nothing relates the two
-worlds. The constructor `Code.and` and its lemma `Code.read_and` are declared in the namespace of
-the codes, for dot notation: besides the instances at the naturals
-(`Tests/Model/Ranks/Naturals.lean`), this file is the one example that declares into a
-namespace of the core, as the pattern for a fragment of a third party.
-
-Main statements: `exchange_safe`, `read_handleAndClaim`. -/
+Linking by instantiation: the callback of `Client.lean` at the world of the tests and at a world
+its author did not know (`exchange_safe`), with the conjunction, a fragment of a third party
+declared into the namespace `Formula.Code` for dot notation, and a type constructor `Option`. -/
 
 @[expose] public noncomputable section
 
@@ -40,14 +29,12 @@ section Conjunction
 variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   {r : Ordinal.{0}}
 
-/-- The algebra of the conjunction at the rank `r`: the conjunction of the meanings of the two
-children. -/
+/-- The algebra of the conjunction: the conjunction of the meanings of the two children. -/
 def conjunctionAlgebra : Algebra S A B GF r conjunction where
   eval _ _ vs := iprop(vs .left ∧ vs .right)
   fits _ _ _ h := (h .left).and (h .right)
 
-/-- The conjunction is installed at the level `L`: a reducible name of the membership of its
-algebra. -/
+/-- The conjunction is installed at the level `L`. -/
 abbrev Conjunction (L : Level S A B GF r) [FragmentIn conjunction S] : Prop :=
   AlgebraIn L conjunctionAlgebra
 
@@ -66,8 +53,6 @@ variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [�
 abbrev and (p q : Code L) : Code L :=
   node conjunctionAlgebra ⟨⟩ fun | .left => p | .right => q
 
-/-- The reading of a conjunction at every knowledge is the conjunction of the readings of its
-children. -/
 theorem read_and (p q : Code L) (G : L.Know) :
     L.eval G (p.and q).form = iprop(L.eval G p.form ∧ L.eval G q.form) := by
   rw [(p.and q).read G, p.read G, q.read G]
@@ -101,8 +86,7 @@ inductive NodeSlot : Type where
   /-- The conjunction. -/
   | conjunction
 
-/-- The node fragments of the world: the connectives over `Ty optionOps`, the handles of
-invariants, and the conjunction. -/
+/-- The node fragments: the connectives over `Ty optionOps`, the handles, and the conjunction. -/
 def nodeParts : NodeSlot → Fragment.{1}
   | .connectives => connectives El
   | .handles => handles
@@ -129,13 +113,10 @@ abbrev CallClaim : Type 1 := Args (calls Exp Val) Raw (Form nodes asks Raw)
 /-- The knowledges. -/
 abbrev Know : Type 1 := Claim nodes asks Raw → iProp Base GF
 
-/-- The connectives are the fragment at the slot `connectives`. -/
 instance : FragmentIn (connectives El) nodes := ⟨.connectives, rfl⟩
 
-/-- The handles are the fragment at the slot `handles`. -/
 instance : FragmentIn handles nodes := ⟨.handles, rfl⟩
 
-/-- The conjunction is the fragment at the slot `conjunction`. -/
 instance : FragmentIn conjunction nodes := ⟨.conjunction, rfl⟩
 
 /-- The algebras of the rank `0`: the connectives, the handles and the conjunction. -/
@@ -147,13 +128,10 @@ def algebras : (i : NodeSlot) → Algebra nodes asks Base GF (0 : Ordinal.{0}) (
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
 abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
 
-/-- The connectives are installed at the level, over the type codes `Ty optionOps`. -/
 instance : Connectives level El := ⟨⟨rfl⟩⟩
 
-/-- The handles are installed at the level. -/
 instance : Handles level := ⟨rfl⟩
 
-/-- The conjunction is installed at the level. -/
 instance : Conjunction level := ⟨rfl⟩
 
 /-- The theory: the calls alone, against the empty ambient call specification. -/
@@ -165,8 +143,7 @@ section Client
 open HeapLangNotation
 open Knowledge.Callback (exchange demo)
 
-/-- The cell of tasks at the world of the tests: `l` holds a value with the persistent claim
-of a task about it. -/
+/-- The cell of tasks at the world of the tests. -/
 abbrev taskCell (l : Loc) : Code World.level :=
   World.makeCell l Unit fun f _ => World.task f hl_val(#())
 
@@ -187,15 +164,13 @@ end Client
 
 /-! ## The codes of the world -/
 
-/-- The meaning of an existential quantifier over `List (Option Raw)`: the type constructor of the
-world inside a built-in one, around the carrier. -/
+/-- The type constructor of the world inside a built-in one, around the carrier. -/
 example (p : List (Option Raw) → Code level) (G : Know) :
     (Code.exists (L := level) (Ty.list (option .carrier)) p).pred G =
       iprop(∃ xs : List (Option Raw), (p xs).pred G) :=
   rfl
 
-/-- The meaning of a universal quantifier over `Option (Raw → Raw)`: the type constructor of the
-world outside a built-in one. -/
+/-- The type constructor of the world outside a built-in one. -/
 example (p : Option (Raw → Raw) → Code level) (G : Know) :
     (Code.forall (L := level) (option (.arr .carrier .carrier)) p).pred G =
       iprop(∀ f : Option (Raw → Raw), (p f).pred G) :=
@@ -206,12 +181,10 @@ example (p : Type → Code level) (G : Know) :
     (Code.exists (L := level) Ty.types p).pred G = iprop(∃ V : Type, (p V).pred G) :=
   rfl
 
-/-- A code of the three fragments and the ask: the handle of the code `p` in the namespace `N`,
-and the call claim `a` next to the fact `φ`, under the conjunction. -/
+/-- A code of the three fragments and the ask, under the conjunction. -/
 def handleAndClaim (p : Code level) (N : NSet Name) (a : CallClaim) (φ : Prop) : Code level :=
   (p.inv N).and ((Code.call a).sep (Code.pure φ))
 
-/-- The code of the three fragments reads at every knowledge as its meaning. -/
 theorem read_handleAndClaim (p : Code level) (N : NSet Name) (a : CallClaim) (φ : Prop)
     (G : Know) :
     level.eval G (handleAndClaim p N a φ).form = iprop(p.handle N ∧ (G a ∗ ⌜φ⌝)) :=

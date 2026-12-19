@@ -4,15 +4,9 @@ public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
 
 /-! # A lower library that runs the program of the library above it
 
-A test of the link between two families of claims of the tower (`Claims.known_le_known`,
-`Claims.known_consequence`). The claims of `Tests/ProgramLogic/Knowledge/Ambient.lean` about
-`twice f`, verified against an ambient specification whose calls run the program `f` of a library
-above, from a token (`lower_known`), and taken into the family of claims of that library, whose
-known claims about `f` implement those calls (`upper_twice`, `Claims.known_le_known`;
-`docs/two-foundations.md` §3). Both families are known under the same bound and at the same decoder,
-so the link compares no masked updates (`FUpdLe.refl`). A client that needs less takes a consequence
-(`upper_above`, `Claims.known_consequence`). The closed client of `twice` is the case study
-`Examples/Twice.lean`. -/
+A link between two families of claims (`Claims.known_le_known`): the claims of `Ambient.lean`
+about `twice f`, against calls that run the program `f` of a library above, are known claims of
+that library (`upper_twice`); a client that needs less takes a consequence (`upper_above`). -/
 
 @[expose] public noncomputable section
 
@@ -31,8 +25,7 @@ variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} 
 
 /-! ## The lower library -/
 
-/-- The specification of the callback `f`, from a token: a call `f #n` at a mask that contains
-`E`, from the token `tok n`, returns `#(n + 1)`. -/
+/-- The specification of the callback `f`: `f #n`, from the token `tok n`, returns `#(n + 1)`. -/
 abbrev callbackSpec (tok : Int → iProp B GF) (E : NSet Name) (f : Val) :
     CallSpec B GF Exp Val :=
   CallSpec.triples tok (fun n => hl(&f #n)) (fun _ => E)
@@ -54,10 +47,7 @@ inductive Claim where
   /-- The call `twice f #n`, at the full mask, with a weaker postcondition. -/
   | above (n : Int)
 
-/-- The claims of the library above, with no precondition: `call n` about `f #n`, with the
-postcondition `#(n + 1)`; `twice n` about `twice f #n`, with the postcondition `#(n + 2)`;
-`above n` about `twice f #n` at the full mask, with the postcondition "an integer above `n`". The
-decoder is `d` at every knowledge. -/
+/-- The claims of the library above, with no precondition and the decoder `d` at every knowledge. -/
 abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
     Claims B GF U Exp Val Claim where
   dec _ := d
@@ -75,8 +65,6 @@ abbrev upper (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : 
     | .twice n, v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
     | .above n, v => iprop(⌜∃ m : Int, v = hl_val(#m) ∧ n < m⌝)
 
-/-- Each call of the callback is a run of a known claim above: at the token "the claim `call n`
-is known", a call `f #n` of `callbackSpec` is a run of the claim `call n`. -/
 theorem callback_le (f : Val) (G : Claim → iProp B GF) :
     callbackSpec (fun n => (upper d E f).known β ∅ (.call n)) E f ≤
       CallSpec.family ((upper d E f).known β ∅) ((upper d E f).runOne G) ∪ ∅ := by
@@ -86,8 +74,6 @@ theorem callback_le (f : Val) (G : Claim → iProp B GF) :
   iexists Claim.call n
   iframe Htok Hh HQ
 
-/-- The lower claim is a known claim above (`lower_known` at the token "the claim `call n` is
-known", then `Claims.known_le_known`). -/
 theorem upper_twice (f : Val) (n : Int) :
     (upper d E f).known β ∅ (.call n) ∗ (upper d E f).known β ∅ (.call (n + 1)) ⊢
       (upper d E f).known β ∅ (.twice n) :=

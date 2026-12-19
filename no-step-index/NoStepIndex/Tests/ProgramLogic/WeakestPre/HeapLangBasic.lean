@@ -5,18 +5,9 @@ public import NoStepIndex.HeapLang.Adequacy
 
 /-! # HeapLang programs in the later-free program logic
 
-A test of the laws of HeapLang (`HeapLang/Laws.lean`) and of its adequacy at the weakest
-preconditions of the tower, partial and total, over any base with a heap, under every bound and at
-every decoder (`docs/two-foundations.md` §2), in the proof mode. A sequential program under `pwp`
-and `twp`; a loop that runs for ever, which satisfies every postcondition under the partial `pwp` by
-coinduction and has no total `twp` at all, and a family of such loops, by coinduction over the
-family (`gwp_cofix_map`); a countdown by induction; a cell shared with a forked
-thread, which runs at the full mask, through an invariant; an invariant whose label depends on the
-name it is allocated at (`invAt_alloc_dep`), which stores an update that runs while the invariant is
-open; and a load of a location of the initial state, safe from the points-to assertion that adequacy
-gives (`load_safe`). The invariants are at labels of a rank `r` that the interpretation `D` reads as
-their bodies; their rules ask that the bound contains `r` (`RankIn r β`, found by instance search)
-and that the namespace is in the mask (`Model/Inv/Invariants.lean`). -/
+The laws of HeapLang and its adequacy, partial and total, in the proof mode: a sequential program,
+loops that run for ever, a countdown, a cell shared with a forked thread, an invariant whose label
+depends on its name, and a location of the initial state. -/
 
 @[expose] public section
 
@@ -85,8 +76,7 @@ theorem loop_pwp {Φ : Val → iProp B GF} : ⊢ pwp β d ∅ ⊥ E loopProg Φ 
 /-- The function that counts up forever: `countUp #n` calls `countUp #(n + 1)`. -/
 def countUp : Val := hl_val(rec f n := f (n + #1))
 
-/-- Every `countUp #n` satisfies every postcondition, by coinduction over the family of the
-loops (`gwp_cofix_map`): after a step, `countUp #n` is the member at `n + 1`. -/
+/-- By coinduction over the family of the loops (`gwp_cofix_map`). -/
 theorem countUp_pwp {Φ : Val → iProp B GF} (n : Int) :
     ⊢ pwp β d ∅ ⊥ E hl(&countUp #n) Φ :=
   gwp_cofix_map (P := fun _ => emp) (E := fun _ => E) (e := fun m : Int => hl(&countUp #m))
@@ -98,8 +88,7 @@ theorem countUp_pwp {Φ : Val → iProp B GF} (n : Int) :
       iapply hg (m + 1)
       iempintro) n
 
-/-- Under the total `twp` the diverging program yields `False` inside a masked update (with world
-satisfaction, which adequacy provides, `False` itself), by induction (`twp_ind`). -/
+/-- The diverging program has no total weakest precondition: by induction, it gives `False`. -/
 theorem loop_twp_false {Φ : Val → iProp B GF} :
     twp β d E loopProg Φ ⊢ ∀ σ, stateInterp σ -∗ fupd β d E E iprop(False) := by
   refine Entails.trans (twp_ind (X := fun a => iprop(∀ σ, stateInterp σ -∗
@@ -152,8 +141,7 @@ theorem countdown_twp (n : Nat) (l : Loc) :
 
 /-! ## 4. A cell shared with a forked thread, through an invariant
 
-Each thread opens the invariant of the cell around its atomic access; the forked thread runs at
-the full mask `⊤`, which contains every namespace. -/
+Each thread opens the invariant around its access; the forked thread runs at the full mask. -/
 
 /-- Allocate a cell holding `0`, fork a thread that stores `1` into it, load it. -/
 def par : Exp := hl(let x := ref(#0); fork(x ← #1); !x)
@@ -174,7 +162,7 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
     ipureintro; exact Or.inl rfl
   wp_bind
   iapply gwp_fork
-  · -- The forked thread, at the full mask: open, store `1`, close.
+  · -- The forked thread, at the full mask.
     imod invAt_acc (c l) (NSet.subset_univ N) $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
     iapply gwp_store $$ Hl
@@ -186,7 +174,7 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
       ipureintro; exact Or.inr rfl
     imodintro
     itrivial
-  · -- The main thread: open, load, close with the value read.
+  · -- The main thread.
     wp_pures
     imod invAt_acc (c l) hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
@@ -204,10 +192,8 @@ theorem par_pwp {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF} {r :
 
 /-! ## 5. An invariant whose label depends on its name
 
-The label `x i` of the invariant allocated at the name `i` reads as an update stored at the mask
-`E \ {i}`: it may open every invariant of `E` but those of the name `i`, its own among them
-(`invAt_alloc_dep`). The tag of the name `i` gives the invariant in the namespace `{i}`
-(`invAt_of_tagAt`), which is opened at the mask `E` and leaves `E \ {i}` (`invAt_acc`). -/
+The label `x i` at the name `i` reads as an update stored at the mask `E \ {i}`: it may open every
+invariant of `E` but those of the name `i`, its own among them. -/
 
 omit [HeapLangIn B] in
 theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp B GF}
@@ -233,15 +219,12 @@ theorem stored_update_run {D : (r : Ordinal.{0}) → LabelAt B GF U r → iProp 
 
 /-! ## 6. A location of the initial state
 
-Adequacy gives the proof the points-to assertions of distinct locations that the initial state
-holds, at their contents (`pwp_adequacy_heap_pointsTo`, `HeapLang/Adequacy.lean`), so a program
-may read a location it has not allocated. -/
+Adequacy gives the points-to assertions of the initial state (`pwp_adequacy_heap_pointsTo`), so a
+program may read a location it has not allocated. -/
 
 /-- Load the location `l`. -/
 def load (l : Loc) : Exp := hl(!#l)
 
-/-- From every state that holds `v` at `l`, no thread of `load l` is ever stuck, and if the main
-thread returns, it returns `v`: the proof starts from `l ↦ v`. -/
 theorem load_safe {d' : Label Ordinal.{0} (HeapBase Unit) GF U → iProp (HeapBase Unit) GF}
     (σ : State) (l : Loc) (v : Val) (hσ : σ.get? l = some (some v)) :
     Adequate (load l) σ (fun w => w = v) :=

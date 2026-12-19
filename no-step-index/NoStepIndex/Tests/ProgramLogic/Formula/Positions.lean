@@ -5,15 +5,9 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A wrapper of a callback, with its claims in every position
 
-A test of the rules of a claim in a positive, negative or mixed position (`docs/two-foundations.md`
-§5, "Positions and replacement") at the world of `Tests/ProgramLogic/Formula/World.lean`. The
-wrapper `indirect l` loads a callback from the cell `l` and calls it; from the cell it satisfies its
-claim whenever the callback satisfies its own, proved twice: as a wand between known claims, a mixed
-position (`wrapper_known`, `Theory.mixed_intro`), and as a wand between plain weakest preconditions,
-in the program logic alone (`wrapper_wp`). The two meet when the output is used. The converse, from
-the second wand to the first, would need a bridge at its output, which this world does not have in
-general (`Limits/ProgramLogic/PlainNotKnown.lean`). A wand between two claims is also a code
-(`wandCode`), deposited into an invariant (`wandCode_alloc`). -/
+The rules of a claim in a positive, negative or mixed position: the wrapper `indirect l` calls the
+callback in the cell `l`, and satisfies its claim if the callback does, as a wand between known
+claims (`wrapper_known`) and between plain weakest preconditions (`wrapper_wp`). -/
 
 @[expose] public noncomputable section
 
@@ -31,8 +25,7 @@ open Ordinals
 abbrev wandCode (a b : CallClaim) : Code level :=
   (Code.call a).wand (Code.call b)
 
-/-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
-of codes `p`. -/
+/-- The claim of a callback: the call `f #()` at the full mask, with the postcondition `p`. -/
 abbrev callbackClaim (f : Val) (p : Val → Code level) : CallClaim :=
   World.callClaim ⊤ hl(&f #()) p
 
@@ -45,9 +38,8 @@ abbrev wrapperClaim (l : Loc) (p : Val → Code level) : CallClaim := callbackCl
 /-- The postcondition `True`, as a family of codes. -/
 abbrev success : Val → Code level := fun _ => Code.pure True
 
-/-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` under the
-bound `.rank Rank.zero`, which contains no rank, at the full mask, with the postcondition
-`True`. -/
+/-- A call of `f` that opens no invariant: its weakest precondition under the bound
+`.rank Rank.zero`, which contains no rank. -/
 abbrev isolated (f : Val) : WProp :=
   pwp (.rank Rank.zero) (level.dec World.known) ∅ ⊥ ⊤ hl(&f #())
     (fun _ => iprop(⌜True⌝))
@@ -78,16 +70,12 @@ theorem wrapper_run_plain :
     l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=
   (wrapper_wp l f p).trans (wand_mono_left (theory.known_plain _))
 
-/-- The statement of `wrapper_run_plain`, from the proof through claims (`Theory.mixed_elim`):
-the routes by a negative and by a mixed position meet at the output. -/
+/-- The statement of `wrapper_run_plain`, through claims: the two routes meet at the output. -/
 theorem wrapper_run_known :
     l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=
   (wrapper_known l f p).trans (theory.mixed_elim .rfl)
 
-/-- A call that opens no invariant gives a known claim: the bound `.rank Rank.zero` contains no
-rank, so the masked updates under it at the decoder at what is known are masked updates under the
-larger bound of the level at the decoder of every knowledge (`fupdLe_below_dec`,
-`Theory.known_of_fupdLe`). -/
+/-- A call that opens no invariant gives a known claim: `.rank Rank.zero` contains no rank. -/
 theorem known_of_isolated : isolated f ⊢ World.known (callbackClaim f success) :=
   theory.known_of_fupdLe
     (fun _ _ => fupdLe_below_dec (Rank.zero_le _) fun _ h =>

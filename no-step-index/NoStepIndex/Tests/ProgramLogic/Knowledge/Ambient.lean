@@ -5,14 +5,9 @@ public import NoStepIndex.HeapLang.HeapLang
 
 /-! # Known claims against an ambient call specification, closed
 
-A stored program that calls an operation which the knowledge does not implement, from its claims
-to a closed program (`docs/two-foundations.md` §3). Against the ambient specification
-`incrSpec f` (a call `f #n` returns `#(n + 1)`), the claims about `twice f`, which calls `f`
-twice, are known by an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and
-a client runs them (`client_spec`). `incr` implements the specification by a pure step
-(`incr_step`), so the weakest precondition is one against the empty specification
-(`client_closed`, `CallSpec.pwp_close`). Each statement holds under every bound and at every
-decoder. -/
+Known claims against an ambient specification `incrSpec f`: the claims about `twice f` are known
+by an ordinary weakest precondition (`twice_known`), a client runs them, and `incr` implements the
+specification, which closes the client (`client_closed`). -/
 
 @[expose] public noncomputable section
 
@@ -38,8 +33,7 @@ abbrev incrSpec (f : Val) : CallSpec B GF Exp Val :=
 /-- The stored program: `f` applied twice. -/
 def twice (f : Val) : Val := hl_val(λ x, &f (&f x))
 
-/-- The claims: the claim `n` is about `twice f #n`, at the mask `E`, with no precondition and
-the postcondition `#(n + 2)`. The decoder is `d` at every knowledge. -/
+/-- The claims: `n` is about `twice f #n`, with the postcondition `#(n + 2)`. -/
 abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
     Claims B GF U Exp Val Int where
   dec _ := d
@@ -48,9 +42,7 @@ abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f :
   pre _ _ := iprop(True)
   post _ n v := iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
 
-/-- The stored program against an operation that asks for a token: if a call `f #n` asks for
-`tok n` at a mask that contains `E'`, `twice f #n` returns `#(n + 2)` from the tokens of its two
-calls. -/
+/-- The stored program against an operation that asks for a token at each call. -/
 theorem twice_spec_of (tok : Int → iProp B GF) {E' : NSet Name} (hE' : E' ⊆ E) (f : Val)
     (n : Int) :
     tok n ∗ tok (n + 1) ⊢ pwp β d (CallSpec.triples tok (fun n => hl(&f #n)) (fun _ => E')
@@ -123,8 +115,7 @@ theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
   ipureintro
   rfl
 
-/-- The implementation meets the specification: each call `incr #n` takes a pure step into the
-weakest precondition against `incrSpec incr ∪ ∅`, where it returns `#(n + 1)`. -/
+/-- The implementation meets the specification, by a pure step. -/
 theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → iProp B GF) :
     (incrSpec incr).spec (pwpConf β d (incrSpec incr ∪ ∅) ⊥) E' e Q ⊢
       wpStep β d ∅ (pwpConf β d (incrSpec incr ∪ ∅) ⊥) (E', e, Q) := by
@@ -137,8 +128,6 @@ theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → iProp B GF) :
   iapply HQ
   ipureintro; rfl
 
-/-- The client of `incr`, closed: its weakest precondition against `incrSpec incr` is one against
-the empty specification (`CallSpec.pwp_close`). -/
 theorem client_closed :
     ⊢ pwp β d ∅ ⊥ E (client incr) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
   (client_spec incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
