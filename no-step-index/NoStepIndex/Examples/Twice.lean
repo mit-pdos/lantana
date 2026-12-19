@@ -91,14 +91,12 @@ theorem addTwo_spec {G : S.Know} {E : NSet Name} :
       hl(&addTwo &y) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
   iintro !> %k %y !> %Φ %hy HΦ
   wp_rec
-  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) (n := 2 * k) $$ [] with %z %hz
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) (n := 2 * k) $$ [] with %z %rfl
   · iframe %hy
     iapply incr_spec
   iapply HΦ
   ipureintro
-  rw [hz]
-  congr 2
-  omega
+  grind
 
 /-- `twice` with the callback `addTwo`, from `0`, then one more. -/
 def twiceClient : Exp := hl(&twice &addTwo #0 + #1)
@@ -109,12 +107,11 @@ theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)�
   iintro %Φ - HΦ
   unfold twiceClient
   wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#((2 * k : Int)))⌝)) (n := 0) $$ []
-    with %z %hz
+    with %z %rfl
   · isplitr
     · iapply addTwo_spec
     · ipureintro
       rfl
-  rw [hz]
   wp_pures
   iapply HΦ
   ipureintro

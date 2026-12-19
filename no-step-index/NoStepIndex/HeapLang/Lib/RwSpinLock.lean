@@ -234,8 +234,7 @@ theorem tryAcquireReader_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
     wp_bind (cmpXchg(_, _, _))
     iinv Hinv with ⟨%z', Hl, Hz⟩ Hclose
     wp_cmpxchg with hsuc hfail
-    · obtain rfl : z = z' := by
-        simp only [Val.lit.injEq, BaseLit.int.injEq] at hsuc; omega
+    · obtain rfl : z = z' := by grind
       icases Hz with (⟨%hneg, -⟩ | ⟨-, %q, %g, Hauth, %hsize, %hfold, HΦ⟩)
       · omega
       ieval (rewrite [← Qp.half_add_half q]) at HΦ
@@ -342,8 +341,7 @@ theorem tryAcquireWriter_spec (γ : GName) (lk : Val) (Φ : Qp → S.Code)
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with ⟨%z, Hl, Hz⟩ Hclose
   wp_cmpxchg with hsuc hfail
-  · obtain rfl : z = 0 := by
-      simp only [Val.lit.injEq, BaseLit.int.injEq] at hsuc; omega
+  · obtain rfl : z = 0 := by grind
     icases Hz with (⟨%hneg, -⟩ | ⟨-, %q, %g, Hauth, %hsize, %hfold, HΦ⟩)
     · omega
     obtain rfl : g = ∅ := size_eq_zero_iff.mp (by simpa using hsize)

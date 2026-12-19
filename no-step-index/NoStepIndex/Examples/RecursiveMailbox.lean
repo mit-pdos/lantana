@@ -200,10 +200,8 @@ theorem mailClient_spec {S : Sig} [FragmentIn mailboxes S.nodes]
   wp_apply newMailbox_spec with %outer #Houter
   wp_smart_apply newMailbox_spec with %middle #Hmiddle
   wp_smart_apply newMailbox_spec with %inner #Hinner
-  wp_smart_apply send_spec $$ [] with -
-  · iframe Hmiddle Hinner
-  wp_smart_apply send_spec $$ [] with -
-  · iframe Houter Hmiddle
+  wp_smart_apply send_spec middle inner $$ [$Hmiddle $Hinner] with -
+  wp_smart_apply send_spec outer middle $$ [$Houter $Hmiddle] with -
   wp_smart_apply take_spec $$ Houter with %v (%hv | ⟨%m, %hv, #Hm⟩) <;> subst hv
   · wp_pures
     iapply HΦ

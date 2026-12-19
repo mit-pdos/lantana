@@ -143,8 +143,9 @@ def member : Bool → Val
   | false => hl_val(λ p, snd(fst(p)) ← !snd(fst(p)) + #1; &Q.put (fst(fst(p))) (fst(snd(p)), p))
 
 variable (S) in
-/-- The body of the member `b` on the argument `p`. -/
-def memberBody (p : Val) : Bool → Exp
+/-- The body of the member `b` on the argument `p`: an abbreviation, so that the proof mode runs
+the body that a call of the member steps to. -/
+abbrev memberBody (p : Val) : Bool → Exp
   | true => hl(snd(fst(&p)) ← !snd(fst(&p)) + #1;
       &Q.put (fst(fst(&p))) (snd(snd(&p)), &p))
   | false => hl(snd(fst(&p)) ← !snd(fst(&p)) + #1;
@@ -160,29 +161,23 @@ variable (S) in
 abbrev pairArg (q : Val) (l : Loc) : Val :=
   hl_val(((&q, #l), (&(member S true), &(member S false))))
 
-/-- What the member `b` owns: the handle of the queue, and the cell `l` at an even integer for
-`true`, at an odd one for `false`. -/
-abbrev capture (q : Val) (l : Loc) (b : Bool) : S.iProp :=
-  iprop(Q.isQueue q ∗ ∃ n : Int, ⌜n % 2 = bif b then 0 else 1⌝ ∗ l ↦ hl_val(#n))
-
-/-- Each member of the pair runs from what it owns: both claims at once, since each member puts
+/-- Each member of the pair runs from what it owns, the handle of the queue and the cell `l` at an
+even integer for `true`, at an odd one for `false`: both claims at once, since each member puts
 the other. -/
 theorem member_known (q : Val) (l : Loc) :
-    ∀ b, capture q l b ⊢ known(task (member S b) (pairArg S q l)) := by
+    ∀ b, Q.isQueue q ∗ (∃ n : Int, ⌜n % 2 = bif b then 0 else 1⌝ ∗ l ↦ hl_val(#n)) ⊢
+      known(task (member S b) (pairArg S q l)) := by
   refine Sig.known_cofix_map_pure_step (fun G _ IH b => ?_) (member_beta _)
   cases b <;>
   · iintro ⟨#Hq, %n, %hn, Hl⟩
-    unfold memberBody
     wp_load
     wp_store
-    wp_smart_apply Q.put_spec $$ [Hl] with -
-    · iframe Hq
-      iapply IH
-      unfold capture
+    wp_smart_apply Q.put_spec $$ [$Hq Hl] with -
+    · iapply IH
       iframe Hq
       iexists n + 1
       iframe Hl
-      ipureintro; simp only [Bool.cond_true, Bool.cond_false] at hn ⊢; omega
+      ipureintro; grind
     itrivial
 
 /-- The program of the pair: start a queue, allocate a cell holding `#0`, put the member `true`
@@ -203,7 +198,6 @@ theorem pairMain_spec {G : S.Know} [S.Generated G] :
   wp_smart_apply Q.put_spec $$ [$Hq Hl] with -
   · iapply Sig.known_le
     iapply member_known
-    unfold capture
     iframe Hq
     iexists 0
     iframe Hl

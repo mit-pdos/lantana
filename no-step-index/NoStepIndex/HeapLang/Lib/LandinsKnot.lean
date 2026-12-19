@@ -138,10 +138,8 @@ theorem wp_landinsKnot (F : Val) {G : S.Know} [S.Generated G] (v : Val) :
     iexists _
     iframe Hl
     iintro !> %v'
-    iapply hknown l v' $$ [Hinv HF]
-    iframe Hinv HF
-  ihave Hc := hknown l v $$ [Hinv HF]
-  · iframe Hinv HF
+    iapply hknown l v' $$ [$Hinv $HF]
+  ihave Hc := hknown l v $$ [$Hinv $HF]
   wp_apply Sig.known_wp_triple $$ Hc HP HΦ
 
 /-! ## Total correctness -/

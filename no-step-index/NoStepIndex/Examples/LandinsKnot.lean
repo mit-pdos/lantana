@@ -64,7 +64,6 @@ theorem factF_spec {G : S.Know} (f v : Val) :
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
   obtain ⟨n, rfl⟩ := hv
-  unfold factF
   wp_rec
   cases n with
   | zero =>
@@ -72,7 +71,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : 0 = m := by simp at hm; omega
+    obtain rfl : 0 = m := by grind
     rfl
   | succ k =>
     have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
@@ -87,7 +86,7 @@ theorem factF_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : k + 1 = m := by simp at hm; omega
+    obtain rfl : k + 1 = m := by grind
     rw [factorial, Int.natCast_mul]
 
 /-- The knot of the functional, at `5`. -/
@@ -129,7 +128,6 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
   wp_start
   iintro %Φ ⟨#Hf, %hv⟩ HΦ
   obtain ⟨n, rfl⟩ := hv
-  unfold factF
   wp_rec
   cases n with
   | zero =>
@@ -137,7 +135,7 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : 0 = m := by simp at hm; omega
+    obtain rfl : 0 = m := by grind
     rfl
   | succ k =>
     have hdec : ((k + 1 : Nat) : Int) - 1 = k := by omega
@@ -145,15 +143,13 @@ theorem factF_total_spec {G : S.Know} (f v : Val) :
     isimp only [hdec]
     wp_apply Hf with %u %hu
     · ipureintro
-      refine ⟨?_, k, rfl⟩
-      change (k : Int).toNat < ((k + 1 : Nat) : Int).toNat
-      omega
+      exact ⟨by simp [natOf], k, rfl⟩
     obtain rfl := hu k rfl
     wp_pures
     iapply HΦ
     ipureintro
     intro m hm
-    obtain rfl : k + 1 = m := by simp at hm; omega
+    obtain rfl : k + 1 = m := by grind
     rw [factorial, Int.natCast_mul]
 
 /-- The knot computes the factorial and terminates, at what is known, where the total claims

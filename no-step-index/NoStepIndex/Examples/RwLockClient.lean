@@ -94,7 +94,7 @@ theorem reader_spec (γ : L.name) (lk : Val) (c : Loc) :
     {{ (n : Int), RET hl_val(#n); ⌜n % 2 = 0⌝ }} := by
   wp_start
   iintro %Φ #Hlk HΦ
-  unfold reader
+  wp_rec
   wp_smart_apply L.acquireReader_spec $$ Hlk with %q ⟨Hγ, %n, Hc, %hn⟩
   wp_load
   wp_smart_apply L.releaseReader_spec $$ [$Hlk $Hγ Hc]
@@ -111,7 +111,7 @@ theorem writer_spec (γ : L.name) (lk : Val) (c : Loc) :
     {{ RET hl_val(#()); True }} := by
   wp_start
   iintro %Φ #Hlk HΦ
-  unfold writer
+  wp_rec
   wp_smart_apply L.acquireWriter_spec $$ Hlk with ⟨Hγ, %n, Hc, %hn⟩
   wp_load
   wp_store

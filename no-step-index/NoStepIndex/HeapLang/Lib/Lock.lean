@@ -19,7 +19,9 @@ precondition (`[R.Means P]`, the meaning `P G`), so they name it: `{{ … }} e @
 Beside Iris-Lean's class: the ghost state of a lock is asked by its instance, not given by a field
 `lockG`; the token has the rank `0` (`locked_hasRank`), so that a code stores it, where Iris-Lean
 asks it to be timeless, as there is no later; there is no `isLock_iff`, whose use in Iris-Lean is
-the contractivity of `isLock`, which has no counterpart without a step index.
+the contractivity of `isLock`, which has no counterpart without a step index; and there is no field
+`lock_name_inhabited` nor instance `instInhabitedLockName`, a default name, which no proof here or
+in Iris-Lean uses.
 
 ## Main statements
 `Lock`, `Lock.newlock_spec` -/

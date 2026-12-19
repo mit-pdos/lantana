@@ -102,10 +102,9 @@ theorem parity_known (le lo : Loc) :
         ihave Hc := hself (.inr (n - 1)) $$ Hinv
         wp_apply Sig.known_wp $$ Hc with %v %hv
         ipureintro
-        have h : parityAnswer (.inr (n - 1)) = parityAnswer (.inl n) := by
-          simp only [parityAnswer, decide_eq_decide]
-          omega
-        rw [hv, h]
+        rw [hv]
+        congr 2
+        grind
     · by_cases hn : n = 0
       · subst hn
         wp_pures
@@ -121,10 +120,9 @@ theorem parity_known (le lo : Loc) :
         ihave Hc := hself (.inl (n - 1)) $$ Hinv
         wp_apply Sig.known_wp $$ Hc with %v %hv
         ipureintro
-        have h : parityAnswer (.inl (n - 1)) = parityAnswer (.inr n) := by
-          simp only [parityAnswer, decide_eq_decide]
-          omega
-        rw [hv, h]
+        rw [hv]
+        congr 2
+        grind
   · rintro (n | n) <;> pure_step
 
 /-- The claims of `even lo` are known at every integer, from the invariant of the cells. -/
@@ -210,9 +208,9 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       iapply hrun (by omega) $$ Hc
       iintro %v %hv
       ipureintro
-      rw [hv, show decide ((k : Int) % 2 = 1) = decide (((k + 1 : Nat) : Int) % 2 = 0) by
-        simp only [decide_eq_decide]
-        omega]
+      rw [hv]
+      congr 2
+      grind
     · refine Sig.known_of_twp fun G _ hrun => ?_
       iintro #Hinv
       wp_rec
@@ -228,9 +226,9 @@ theorem parity_total_known (le lo : Loc) (n : Nat) :
       iapply hrun (by omega) $$ Hc
       iintro %v %hv
       ipureintro
-      rw [hv, show decide ((k : Int) % 2 = 0) = decide (((k + 1 : Nat) : Int) % 2 = 1) by
-        simp only [decide_eq_decide]
-        omega]
+      rw [hv]
+      congr 2
+      grind
 
 /-- The program returns `true` and terminates, at what is known, where the total claims run: the
 claim of the function the first cell holds, of the measure `10`, is known. -/

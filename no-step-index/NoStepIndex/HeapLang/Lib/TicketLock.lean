@@ -215,8 +215,7 @@ theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iPro
   wp_bind (cmpXchg(_, _, _))
   iinv Hinv with ⟨%o', %n', Hlo, Hln, Hauth, Hstate⟩ Hclose
   wp_cmpxchg with hsuc hfail
-  · obtain rfl : n' = n := by
-      simp only [Val.lit.injEq, BaseLit.int.injEq] at hsuc; omega
+  · obtain rfl : n' = n := by grind
     imod ownNamed_update (a' := auth (n' + 1) • ticket n') $$ Hauth with ⟨Hauth, Hissued⟩
     · refine Auth.auth_update_alloc ?_
       rw [setSeq_succ, Nat.zero_add]
