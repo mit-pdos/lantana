@@ -101,7 +101,6 @@ public import NoStepIndex.ProgramLogic.Formula.Import
 -- the heap, its algebra, its interface, its model by ownership of the algebra and its model in
 -- the tower; Iris's ghost state in the base: tokens, ghost variables, ghost maps, monotone natural
 -- numbers
-public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Lib.Token
 public import NoStepIndex.Lib.GhostVar
