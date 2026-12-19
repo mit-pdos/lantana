@@ -96,26 +96,26 @@ Bottom-up, with the files and lines of each directory under `NoStepIndex/`:
 
 | Directory | Files | Lines | What |
 |---|---|---|---|
-| `Prelude/` | 1 | 159 | facts about Iris-Lean's types |
-| `Model/Order/` | 2 | 663 | lattices, parameterized coinduction |
-| `Model/Logic/` | 3 | 811 | the logic over a world, ownership through a component |
-| `Model/Tower/` | 6 | 1056 | ranks, the tower of worlds, fitting, `HasRank` |
-| `Model/Ghost/` | 5 | 1064 | ghost state by name, labels, saved propositions |
-| `Model/Inv/` | 12 | 2257 | invariants, masks, bounds, namespaces, `iinv` |
-| `Model/Knowledge/` | 8 | 781 | validities, what is known, polarity |
-| `Model/Combined/` | 1 | 112 | where the two foundations meet |
-| `Model/Formula/` | 14 | 2904 | nodes, asks, theories, codes, `code(…)` |
+| `Prelude/` | 1 | 140 | facts about Iris-Lean's types |
+| `Model/Order/` | 2 | 631 | lattices, parameterized coinduction |
+| `Model/Logic/` | 3 | 760 | the logic over a world, ownership through a component |
+| `Model/Tower/` | 6 | 1007 | ranks, the tower of worlds, fitting, `HasRank` |
+| `Model/Ghost/` | 5 | 929 | ghost state by name, labels, saved propositions |
+| `Model/Inv/` | 12 | 1990 | invariants, masks, bounds, namespaces, `iinv` |
+| `Model/Knowledge/` | 8 | 724 | validities, what is known, polarity |
+| `Model/Combined/` | 1 | 98 | where the two foundations meet |
+| `Model/Formula/` | 14 | 2503 | nodes, asks, theories, codes, `code(…)` |
 | `IProp.lean`, `Core.lean` | 2 | 207 | the propositions; the core's umbrella |
-| `ProgramLogic/WeakestPre/` | 12 | 3251 | the weakest preconditions, adequacy, linking |
-| `ProgramLogic/Knowledge/` | 5 | 843 | the rules of claims |
-| `ProgramLogic/Formula/` | 6 | 1542 | the calls, total calls, stored updates as asks |
-| `Lib/` | 5 | 1277 | tokens, ghost variables and maps, monotone numbers; the heap |
-| `HeapLang/` | 8 | 3044 | HeapLang: state, arrays, laws, tactics, adequacy |
-| `HeapLang/Sig/` | 8 | 2671 | the interface: `Sig`, notation, triples, claims |
-| `HeapLang/Lib/` | 19 | 3395 | the verified libraries |
-| `Examples/` | 19 | 3146 | the case studies |
-| `Tests/` | 59 | 11491 | the tests |
-| `Limits/` | 11 | 1230 | the witnesses of the limits |
+| `ProgramLogic/WeakestPre/` | 12 | 3000 | the weakest preconditions, adequacy, linking |
+| `ProgramLogic/Knowledge/` | 5 | 724 | the rules of claims |
+| `ProgramLogic/Formula/` | 6 | 1293 | the calls, total calls, stored updates as asks |
+| `Lib/` | 5 | 1065 | tokens, ghost variables and maps, monotone numbers; the heap |
+| `HeapLang/` | 8 | 2696 | HeapLang: state, arrays, laws, tactics, adequacy |
+| `HeapLang/Sig/` | 8 | 2202 | the interface: `Sig`, notation, triples, claims |
+| `HeapLang/Lib/` | 19 | 2964 | the verified libraries |
+| `Examples/` | 19 | 2728 | the case studies |
+| `Tests/` | 59 | 10405 | the tests |
+| `Limits/` | 11 | 1086 | the witnesses of the limits |
 
 `NoStepIndex.lean` imports every module; the gate's programs are in `scripts/`.
 

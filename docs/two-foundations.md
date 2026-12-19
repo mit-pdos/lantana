@@ -1609,7 +1609,7 @@ libraries of the interface do not go through the view: a specification is stated
 
 ## 6. What to expect from the package
 
-**Size.** About 41,000 lines of Lean 4, of which the core has about 26,000, with no `sorry` and
+**Size.** About 37,000 lines of Lean 4, of which the core has about 23,000, with no `sorry` and
 no axiom beyond `propext`, `Classical.choice` and `Quot.sound`; the review guide gives the length
 of every file and directory. One command, `scripts/check-all.sh` in `no-step-index/`, builds the
 package under the linters of Iris-Lean and checks this for every declaration of the package; it
