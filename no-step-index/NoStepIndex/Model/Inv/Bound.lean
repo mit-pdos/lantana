@@ -120,7 +120,7 @@ class InfiniteNames (N : NSet Name) : Prop where
   predInfinite : PredInfinite (· ∈ N)
 
 /-- The full mask is infinite. -/
-instance InfiniteNames.univ : InfiniteNames (⊤ : NSet Name) :=
+instance InfiniteNames.univ : InfiniteNames ⊤ :=
   ⟨PredInfinite.true⟩
 
 /-- A cell: a rank and a name. The cell `(r, i)` is where an invariant of rank `r` with the name
