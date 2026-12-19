@@ -4,31 +4,12 @@ public import NoStepIndex.Examples.TwoLocks
 
 /-! # A lock in a lock
 
-An outer lock protects a cell `c` that holds an inner lock with the counter it protects, the pair
-`(lki, d)`; the inner lock protects the counter `d`, which holds a natural number. A worker
-(`work`) takes the outer lock, reads the inner lock and its counter out of the cell, gives the
-outer lock back, then adds one to the counter under the inner lock and returns what it stored; a
-thread replaces the inner lock by a fresh one with a fresh counter, under the outer lock
-(`replace`). Two workers and the replacer run at once (`nestedLocks`): the main worker returns a
-positive number (`nestedLocks_spec`), from every state (`nestedLocks_adequate`), with the spin lock
-outside and the ticket lock inside.
-
-The outer lock's resource holds the inner lock's handle under its name:
-`code(∃ γ lk d, c ↦ (lk, d) ∗ Li.isLock γ lk (counterCode d))` (`cellCode`), the handle a leaf of
-the code by its code (`Lock.isLock_hasCode`); the inner lock's resource is the counter. Taking the
-outer lock gives the inner lock's handle, which the worker keeps, persistent, after it gives the
-outer lock back, and with which it takes the inner lock. Three invariants are nested: the outer
-lock's, which stores the handle of the inner lock's, which stores the counter.
-
-Iris writes the same resource, `∃ γ lk d, c ↦ (lk, #d) ∗ is_lock γ lk (∃ n, d ↦ #n ∗ ⌜0 ≤ n⌝)`, an
-invariant of any proposition; its `acquire` gives the resource with no later, the later of the
-lock's invariant being stripped in the proof of the lock by the step of its compare and exchange,
-and its proof of the client is this one, with no `▷`, `iNext` or Löb induction. Here the inner
-handle, which holds an invariant, has the rank above the signature's and no native code: it is
-stored by its code, and the proof is the same.
-
-## Main statements
-`work_spec`, `replace_spec`, `nestedLocks_spec`, `nestedLocks_adequate` -/
+An outer lock protects a cell that holds an inner lock, its counter and its handle (`cellCode`):
+three invariants nested, the outer lock's storing the handle of the inner lock's, which stores the
+counter. Workers take the inner lock through the handle that the outer lock gives, while a thread
+replaces the inner lock by a fresh one. The handle, which holds an invariant, is stored by its
+code (`Lock.isLock_hasCode`); the proof is Iris's, which has no later either. Closed with the spin
+lock outside and the ticket lock inside (`nestedLocks_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -93,8 +74,6 @@ abbrev cellCode (Li : Lock S) (c : Loc) : S.Code :=
 
 /-! ## The specifications -/
 
-/-- A worker returns a positive number: the outer lock gives the inner lock's handle, which takes
-the inner lock. -/
 theorem work_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko : Val) :
     {{ Lo.isLock γ lko (cellCode Li c) }} hl(&(work Lo Li) #c &lko) @ G ; ⊤
     {{ (n : Int), RET hl_val(#n); ⌜0 < n⌝ }} := by
@@ -117,8 +96,6 @@ theorem work_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko : 
   iapply HΦ
   ipureintro; omega
 
-/-- The replacer puts a fresh inner lock with a fresh counter in the cell, under the outer
-lock. -/
 theorem replace_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko : Val) :
     {{ Lo.isLock γ lko (cellCode Li c) }} hl(&(replace Lo Li) #c &lko) @ G ; ⊤
     {{ RET hl_val(#()); True }} := by
@@ -137,7 +114,6 @@ theorem replace_spec (Lo Li : Lock S) {G : S.Know} (γ : Lo.name) (c : Loc) (lko
     iframe Hc Hlki
   iexact HΦ
 
-/-- The client returns a positive number, at every knowledge. -/
 theorem nestedLocks_spec (Lo Li : Lock S) :
     {{ emp }} (nestedLocks S Lo Li) {{ v, RET v; ⌜∃ n : Int, v = hl_val(#n) ∧ 0 < n⌝ }} := by
   wp_start
@@ -167,8 +143,6 @@ theorem nestedLocks_spec (Lo Li : Lock S) :
 
 /-! ## Closed at the spin lock outside and the ticket lock inside -/
 
-/-- With the spin lock outside and the ticket lock inside, the client is safe from every state
-and returns a positive number. -/
 theorem nestedLocks_adequate (σ : State) :
     Adequate (nestedLocks twoLockSig HeapLang.SpinLock.instLock HeapLang.TicketLock.instLock) σ
       (fun v => ∃ n : Int, v = hl_val(#n) ∧ 0 < n) :=

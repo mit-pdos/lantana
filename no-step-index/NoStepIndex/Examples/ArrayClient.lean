@@ -7,20 +7,11 @@ public import NoStepIndex.HeapLang.Sig.Standard
 
 /-! # An array read by two threads
 
-A client of the array library (`HeapLang/Lib/Array.lean`) and of parallel composition
-(`HeapLang/Lib/Par.lean`): it makes the array `a` of the doubles of `0`, `1`, `2` by
-`arrayInit #3 double`, clones it into `b`, reads `a[1] + b[2]` and `a[2] + b[1]` in two threads in
-parallel, frees both arrays and returns the sum of the two reads, `12` (`arrayClient_spec`). The
-calls of `double` are given to `arrayInit` as the family of their weakest preconditions
-(`double_wp`). Each thread holds half of each array (`l ↦∗{.own (Qp.half 1)} vs`, a fractional
-proposition) and reads at an offset (`gwp_load_offset`); the first thread's postcondition is stored
-in the invariant of its handle, so it is a code, written `code(…)`, whose leaves are the native
-codes of the halves of the arrays, which have the least rank. The halves make the whole arrays
-again, which are freed. The client is closed at the standard signature with the tokens of the
-threads (`arraySig`), and is adequate from every state.
-
-## Main statements
-`double_wp`, `arrayClient_spec`, `arrayClient_adequate` -/
+A client of the array library and of parallel composition: it makes the array of the doubles of
+`0`, `1`, `2`, clones it, reads both arrays at offsets in two threads in parallel, each holding half
+of each array, frees them and returns `12`. The first thread's postcondition is a code, as it is
+stored in the invariant of its handle; its leaves are the halves of the arrays. The client is
+closed at the standard signature with the tokens of the threads (`arrayClient_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -54,8 +45,6 @@ section Specs
 
 variable {S : Sig}
 
-/-- The weakest preconditions of the calls `double #i`, for `i` below `n`, each returning
-`#(i + i)`: the precondition of `arrayInit #n double`. -/
 theorem double_wp {G : S.Know} (E : NSet Name) (n : Nat) :
     ⊢ [∗list] i ∈ List.range n,
       WP hl(&double #(i : Nat)) @ G ; E {{ v, ⌜v = hl_val(#((i : Int) + (i : Int)))⌝ }} := by
@@ -68,7 +57,6 @@ theorem double_wp {G : S.Know} (E : NSet Name) (n : Nat) :
 
 variable [Component (GenMap TokenR) S.Base]
 
-/-- The client returns `12`, at every knowledge. -/
 theorem arrayClient_spec : {{ emp }} arrayClient {{ v, RET v; ⌜v = hl_val(#12)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
@@ -136,7 +124,6 @@ end Specs
 /-- The standard signature with the tokens of the threads. -/
 abbrev arraySig : Sig := heapSig (ExtRes := GenMap TokenR)
 
-/-- The client is safe from every state and returns `12`. -/
 theorem arrayClient_adequate (σ : State) : Adequate arrayClient σ (fun v => v = hl_val(#12)) :=
   Sig.triple_adequacy (S := arraySig) arrayClient_spec σ
 

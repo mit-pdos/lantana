@@ -6,16 +6,10 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # A read-only cell
 
-A cell made read-only and read by two threads, with no invariant: the client allocates a cell
-holding `#1`, forks a thread that reads it, and reads it twice in the main thread, so it returns
-`#2` (`readOnlyCell_spec`). After the allocation the whole points-to `l ↦ #1` is discarded
-(`pointsTo_persist`): it becomes the persistent `l ↦□ #1`, which the intuitionistic context holds,
-so both threads have it and each load reads the cell there (`wp_load`). No invariant shares the
-cell, and none is needed: a discarded fraction is never written again. The client is closed at the
-standard signature (`heapSig`), and is adequate from every state.
-
-## Main statements
-`readOnlyCell_spec`, `readOnlyCell_adequate` -/
+A cell read by two threads with no invariant: after its allocation the points-to `l ↦ #1` is
+discarded into the persistent `l ↦□ #1` (`pointsTo_persist`), which both threads hold, as a
+discarded fraction is never written again. The client returns `#2` from every state
+(`readOnlyCell_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -36,7 +30,6 @@ def readOnlyCell : Exp := hl(
 
 variable {S : Sig}
 
-/-- The client returns `#2`, at every knowledge. -/
 theorem readOnlyCell_spec : {{ emp }} readOnlyCell {{ v, RET v; ⌜v = hl_val(#2)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
@@ -58,7 +51,6 @@ theorem readOnlyCell_spec : {{ emp }} readOnlyCell {{ v, RET v; ⌜v = hl_val(#2
 
 /-! ## Closed -/
 
-/-- The client is safe from every state and returns `#2`. -/
 theorem readOnlyCell_adequate (σ : State) : Adequate readOnlyCell σ (fun v => v = hl_val(#2)) :=
   Sig.triple_adequacy (S := heapSig) readOnlyCell_spec σ
 

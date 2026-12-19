@@ -6,33 +6,13 @@ public import NoStepIndex.HeapLang.Tactics
 
 /-! # Twice: a function applied twice
 
-`twice f x` applies `f` to `x`, then to its result. Its specification takes that of `f` once, as
-Iris writes it: in its precondition, the persistent triple of `f` from each stage `P k` of a
-family to the next, at the knowledge of the specification (`twice_spec`). Four clients, each
-adequate from every state:
-- a pure `f`, a callback that calls `twice` itself: `twice addTwo #0 + #1` returns `#5`
-  (`twiceClient_spec`, `twiceClient_adequate`);
-- a stateful `f`, which adds one to a cell: from `0`, the cell holds `2` (`tickClient_spec`,
-  `tickClient_adequate`);
-- `twice` stored in a cell, loaded and called at `incr` from `0`, and again: `#4`
-  (`storedClient_spec`, `storedClient_adequate`);
-- the claim of `twice` at `incr`, weakened by the consequence into a claim from no precondition,
-  with an integer above the argument (`twice_known_above`), runs: from `0`, above `0`
-  (`aboveClient_spec`, `aboveClient_adequate`).
-The two clients of the stored claims are triples at every generated knowledge, where a known claim
-is a claim of the knowledge (`Sig.known_le`).
-
-Iris keeps a stored function with its triple in the invariant of the cell,
-`inv N (∃ t, r ↦ t ∗ □ ∀ f x, {{ … }} t f x {{ … }})`, the load that reads the cell taking off the
-later under which the invariant gives the triple. Here the invariant keeps the known triple claim
-of the function (`twiceCell`), which runs at what is known (`Sig.known_wp_triple`), and its
-precondition, a code, holds the known triple claims of `f` where Iris has the triple of `f`
-(`twiceClaim`). The claim of `twice` is known by its first step, after which the claims of `f`
-that the knowledge holds run as the triple of `f` does in `twice_spec` (`twice_known`).
-
-## Main statements
-`twice_spec`, `twiceClient_adequate`, `tickClient_adequate`, `twice_known`,
-`storedClient_adequate`, `twice_known_above`, `aboveClient_adequate` -/
+`twice f x` applies `f` twice; its specification takes the persistent triple of `f` from each stage
+`P k` of a family to the next, as Iris writes it (`twice_spec`). Its clients apply it to a pure
+callback, to a stateful one, and stored in a cell (`storedClient_adequate`). Iris keeps the stored
+function with its triple in the invariant of the cell, the load taking off the later; here the
+invariant keeps its known triple claim (`twiceCell`), whose precondition holds the claims of `f`
+where Iris has its triple (`twiceClaim`). The claim of `twice` is known by its first step
+(`twice_known`) and weakened by the consequence (`twice_known_above`). -/
 
 @[expose] public noncomputable section
 
@@ -51,8 +31,6 @@ variable {S : Sig}
 
 /-! ## The specification -/
 
-/-- From the triple of `f` from each stage `P k` to the next, `twice f x` runs from `P n x` and
-returns `z` with `P (n + 2) z`. -/
 theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Know}
     {E : NSet Name} :
     {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(&f &y) @ G ; E
@@ -74,7 +52,6 @@ def incr : Val := hl_val(λ x, x + #1)
 /-- Add two, by `twice incr`. -/
 def addTwo : Val := hl_val(λ x, &twice &incr x)
 
-/-- The triple of `incr` at every integer, at every knowledge and mask. -/
 theorem incr_spec {G : S.Know} {E : NSet Name} :
     ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#k)⌝ }} hl(&incr &y) @ G ; E
       {{ z, RET z; ⌜z = hl_val(#((k + 1 : Int)))⌝ }} := by
@@ -85,7 +62,6 @@ theorem incr_spec {G : S.Know} {E : NSet Name} :
   ipureintro
   rfl
 
-/-- The triple of `addTwo` from `2 k` to `2 (k + 1)`: `twice_spec` at `incr`. -/
 theorem addTwo_spec {G : S.Know} {E : NSet Name} :
     ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#((2 * k : Int)))⌝ }}
       hl(&addTwo &y) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
@@ -101,7 +77,6 @@ theorem addTwo_spec {G : S.Know} {E : NSet Name} :
 /-- `twice` with the callback `addTwo`, from `0`, then one more. -/
 def twiceClient : Exp := hl(&twice &addTwo #0 + #1)
 
-/-- The client returns `5`. -/
 theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
@@ -117,7 +92,6 @@ theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)�
   ipureintro
   rfl
 
-/-- From every state, the client returns `5`. -/
 theorem twiceClient_adequate (σ : State) :
     Adequate twiceClient σ (fun v => v = hl_val(#5)) :=
   Sig.triple_adequacy (twiceClient_spec (S := heapSig)) σ
@@ -131,7 +105,6 @@ abbrev tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))
 /-- Allocate a cell holding `0`, tick it twice, read it. -/
 def tickClient : Exp := hl(let l := ref(#0); &twice (λ _, faa(l, #1)) #(); !l)
 
-/-- The client returns `2`: the stage `k` of the cell is that it holds `k`. -/
 theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
@@ -148,7 +121,6 @@ theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝
   ipureintro
   rfl
 
-/-- From every state, the client returns `2`. -/
 theorem tickClient_adequate (σ : State) : Adequate tickClient σ (fun v => v = hl_val(#2)) :=
   Sig.triple_adequacy (tickClient_spec (S := heapSig)) σ
 
@@ -158,17 +130,14 @@ section Stored
 variable (p : Int → Val → S.Code) {P : Int → Val → S.Know → S.iProp}
   [∀ k y, (p k y).Means (P k y)]
 
-/-- The claim of `t` at `f`, `x` and `n`, the specification of `twice` with the codes `p`: from
-the known triple claims of `f` from each stage to the next, and `p n x`, the call `t f x`
-returns `z` with `p (n + 2) z`. -/
+/-- The claim of `t` at `f`, `x` and `n`: the specification of `twice` with the codes `p`, from the
+known triple claims of `f`. -/
 abbrev twiceClaim (t f x : Val) (n : Int) : S.Claim :=
   S.tripleClaim ⊤ hl(&t &f &x)
     code((□ ∀ (k : Int) (y : Val), known({{ p k y }} hl(&f &y) {{ z, p (k + 1) z }})) ∗
       p n x)
     fun z => p (n + 2) z
 
-/-- The claim of `twice` is known at every function, argument and stage, by its first step: the
-claims of `f` that the knowledge holds run as the triple of `f` in `twice_spec`. -/
 theorem twice_known (f x : Val) (n : Int) : ⊢ known(twiceClaim p twice f x n) := by
   refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
   iintro - ⟨#Hf, HP⟩
@@ -193,7 +162,6 @@ end Stored
 /-- The stage `k` of a value: it is the integer `k`, the code of the stages of `incr`. -/
 abbrev intStage (k : Int) (y : Val) : S.Code := code(⌜y = hl_val(#k)⌝)
 
-/-- The claim of `incr` from each stage to the next is known, by its first step. -/
 theorem incr_known (k : Int) (y : Val) :
     ⊢ known({{ intStage (S := S) k y }} hl(&incr &y) {{ z, intStage (k + 1) z }}) := by
   refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
@@ -202,8 +170,6 @@ theorem incr_known (k : Int) (y : Val) :
   ipureintro
   rfl
 
-/-- The consequence: the claim of `twice` at `incr` and `n` gives the claim of the call from no
-precondition, which returns an integer above `n`: the claims of `incr` are known. -/
 theorem twice_known_above (n : Int) :
     ⊢ known(twiceClaim intStage twice incr hl_val(#n) n) -∗
       known(WP hl(&twice &incr #n) {{ z, ⌜∃ m : Int, z = hl_val(#m) ∧ n < m⌝ }}) :=
@@ -224,8 +190,6 @@ theorem twice_known_above (n : Int) :
 /-- `twice incr` from `0`. -/
 def aboveClient : Exp := hl(&twice &incr #0)
 
-/-- The client returns an integer above `0`, at every generated knowledge: the weakened claim
-runs. -/
 theorem aboveClient_spec {G : S.Know} [S.Generated G] :
     {{ emp }} aboveClient @ G ; ⊤ {{ z, RET z; ⌜∃ m : Int, z = hl_val(#m) ∧ 0 < m⌝ }} := by
   wp_start
@@ -238,7 +202,6 @@ theorem aboveClient_spec {G : S.Know} [S.Generated G] :
   ipureintro
   exact hz
 
-/-- From every state, the client returns an integer above `0`. -/
 theorem aboveClient_adequate (σ : State) :
     Adequate aboveClient σ (fun z => ∃ m : Int, z = hl_val(#m) ∧ 0 < m) :=
   Sig.triple_adequacy (aboveClient_spec (S := heapSig)) σ
@@ -247,8 +210,6 @@ theorem aboveClient_adequate (σ : State) :
 def storedClient : Exp :=
   hl(let r := ref(&twice); (!r) &incr ((!r) &incr #0))
 
-/-- The client returns `4`, at every generated knowledge: each call runs the claim of the
-function loaded from the cell, from the known claims of `incr`. -/
 theorem storedClient_spec {G : S.Know} [S.Generated G] :
     {{ emp }} storedClient @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#4)⌝ }} := by
   wp_start
@@ -293,7 +254,6 @@ theorem storedClient_spec {G : S.Know} [S.Generated G] :
   ipureintro
   exact hw
 
-/-- From every state, the client returns `4`. -/
 theorem storedClient_adequate (σ : State) : Adequate storedClient σ (fun v => v = hl_val(#4)) :=
   Sig.triple_adequacy (storedClient_spec (S := heapSig)) σ
 

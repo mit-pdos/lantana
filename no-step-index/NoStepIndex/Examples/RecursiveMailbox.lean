@@ -5,46 +5,13 @@ public import NoStepIndex.HeapLang.Sig.Standard
 
 /-! # A mailbox of mailboxes: a node of the user's in the syntax
 
-The mailboxes of `HeapLang/Lib/Mailbox.lean`, whose messages are mailboxes. The predicate refers
-to itself: a mailbox is a location with an invariant whose body says that the message it holds,
-if any, is a mailbox. Iris writes it as a guarded fixpoint,
-```
-isMailbox v := ∃ l, ⌜v = #l⌝ ∗ inv N (l ↦ NONE ∨ ∃ m, l ↦ SOME m ∗ ▷ isMailbox m)
-```
-whose recursive occurrence is under a later. Here there is no later: a predicate that mentions
-its own invariant is a node of the syntax of the formulas, which a user adds as they add ghost
-state. The node of the location `l` is a leaf, and its algebra reads it as the body of the
-mailbox `l`, in which the message is a location whose node has its invariant. The body mentions
-the formula of a node, which the algebra names; no code names it, since a code is built from
-codes already built (the body of `HeapLang/Lib/Mailbox.lean`, whose messages are given, is one).
-
-What a user writes to extend the syntax, in the order of this file:
-1. the fragment, the operations of the node and the positions of their children: a location, and
-   no child (`mailboxes`);
-2. its algebra, what a node means, from the formulas and the meanings of its children
-   (`mailboxAlgebra`). The algebra is part of every signature with the node, so it is stated
-   before any signature, at every node and ask signatures, base, ghost constructor and rank with
-   what it uses (the heap, the invariants of the formulas, the node), as Iris states the functor
-   of a ghost state of propositions before any `Σ`; these are implicit, found from the level at
-   which it is named;
-3. its declaration (`mailboxes_algebraFor`), so that a signature that names the node finds it;
-4. at a signature, the membership of the node and the installation of its algebra, as a library
-   of ghost state asks `[Component A S.Base]`:
-   `[FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]`;
-5. the code of the formula of the node (`mailboxCode`), and what it means in the user's words
-   (`mailboxCode_means`), by the local reduction law of the level and the invariant of the code
-   of a formula (`Sig.inv_ofForm`), so that `iinv` gives it;
-6. at a concrete signature, the node by its name (`mailboxSig`).
-
-Between 4 and 6 the library is as any other: the handle (`isMailbox`), the specifications of the
-programs of `HeapLang/Lib/Mailbox.lean` as triples (`newMailbox_spec`, `send_spec`, `take_spec`),
-a client that sends a mailbox through a mailbox through a mailbox and takes from what it gets
-(`mailClient_spec`), closed by adequacy from every state at the signature with the node
-(`mailClient_adequate`).
-
-## Main statements
-`mailboxAlgebra`, `mailboxCode_means`, `newMailbox_spec`, `send_spec`, `take_spec`,
-`mailClient_spec`, `mailClient_adequate` -/
+Mailboxes whose messages are mailboxes: a predicate that mentions its own invariant, which Iris
+writes as a guarded fixpoint,
+`isMailbox v := ∃ l, ⌜v = #l⌝ ∗ inv N (l ↦ NONE ∨ ∃ m, l ↦ SOME m ∗ ▷ isMailbox m)`. No code
+writes it, as a code is built from codes already built; it is a node of the syntax, which a user
+adds as they add ghost state: the fragment `mailboxes`, its algebra `mailboxAlgebra`, which reads
+the node of `l` as the body of the mailbox `l`, and the code `mailboxCode` with its meaning
+(`mailboxCode_means`). Closed at the signature with the node (`mailClient_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -77,15 +44,14 @@ abbrev mailboxForm (l : Loc) : Form S A (Carrier B GF r) :=
   Form.put (F := mailboxes) ⟨l⟩ nofun
 
 /-- The algebra of the mailboxes at the rank `r`: the node of `l` reads as the body of the
-mailbox `l`, at every knowledge: `l` holds no message, or a location whose node has its
-invariant. The invariant of a formula of the rank `r` has that rank, so the body fits above it. -/
+mailbox `l`. The invariant of a formula of the rank `r` has that rank, so the body fits above it. -/
 def mailboxAlgebra : Algebra S A B GF r mailboxes where
   eval o _ _ := iprop(o.down ↦ hl_val(injl(#())) ∨ ∃ m : Val, o.down ↦ hl_val(injr(&m)) ∗
     ∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ invAt ↑mailN r (mailboxForm (S := S) (A := A) l))
   fits _ _ _ _ := (fits_pointsTo _ _ _).or (Fits.exists fun _ => (fits_pointsTo _ _ _).sep
     (Fits.exists fun _ => (fits_pure _ _).sep HasRank.fits))
 
-/-- The algebra is declared, so that a signature with the node finds it (`heapSig`). -/
+/-- Declares the algebra, so that a signature with the node finds it. -/
 instance mailboxes_algebraFor : AlgebraFor mailboxes S A B GF r mailboxAlgebra :=
   ⟨⟩
 
@@ -104,9 +70,7 @@ abbrev mailboxCode (l : Loc) : S.Code :=
 abbrev isMailbox (m : Val) : S.iProp :=
   iprop(∃ l : Loc, ⌜m = hl_val(#l)⌝ ∗ inv mailN (mailboxCode l))
 
-/-- The code of a mailbox means its body in the words of a user: empty, or holding a mailbox. The
-node reads as its algebra says (`Level.reduce`), and the invariant of the code of a formula is
-that of the formula (`Sig.inv_ofForm`). -/
+/-- The code of a mailbox means its body in the words of a user, so that `iinv` gives it. -/
 instance mailboxCode_means (l : Loc) :
     (mailboxCode (S := S) l).Means fun _ =>
       iprop(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ isMailbox m) :=
@@ -120,7 +84,6 @@ end Handle
 section Specs
 variable {S : Sig} [FragmentIn mailboxes S.nodes] [AlgebraIn S.level mailboxAlgebra]
 
-/-- Making a mailbox gives a mailbox. -/
 theorem newMailbox_spec : {{ True }} hl(&newMailbox #()) {{ m, RET m; isMailbox m }} := by
   wp_start
   iintro %Φ - HΦ
@@ -133,7 +96,7 @@ theorem newMailbox_spec : {{ True }} hl(&newMailbox #()) {{ m, RET m; isMailbox 
   iframe Hinv
   ipureintro; rfl
 
-/-- Sending a mailbox to a mailbox; a message that waits is dropped. -/
+/-- A message that waits is dropped. -/
 theorem send_spec (q m : Val) :
     {{ isMailbox q ∗ isMailbox m }} hl(&send &q &m) {{ RET hl_val(#()); True }} := by
   wp_start
@@ -149,7 +112,6 @@ theorem send_spec (q m : Val) :
     iapply HΦ
     itrivial
 
-/-- Taking from a mailbox gives nothing or a mailbox. -/
 theorem take_spec (q : Val) :
     {{ isMailbox q }} hl(&take &q)
     {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m, ⌜v = hl_val(injr(&m))⌝ ∗ isMailbox m }} := by
@@ -189,8 +151,6 @@ def mailClient : Exp := hl(
   | injl(_) => injl(#())
   | injr(m) => &take m)
 
-/-- At every signature with the mailboxes, the client is safe and returns an injection: what it
-takes from the outer mailbox is a mailbox, from which it takes. -/
 theorem mailClient_spec {S : Sig} [FragmentIn mailboxes S.nodes]
     [AlgebraIn S.level mailboxAlgebra] :
     {{ emp }} mailClient {{ v, RET v; ⌜v = hl_val(injl(#())) ∨ ∃ m, v = hl_val(injr(&m))⌝ }} := by
@@ -215,7 +175,6 @@ theorem mailClient_spec {S : Sig} [FragmentIn mailboxes S.nodes]
 /-- The standard signature with the node of the mailboxes. -/
 abbrev mailboxSig : Sig := heapSig (extNodes := .single mailboxes)
 
-/-- The client is safe from every state and returns an injection. -/
 theorem mailClient_adequate (σ : State) :
     Adequate mailClient σ (fun v => v = hl_val(injl(#())) ∨ ∃ m, v = hl_val(injr(&m))) :=
   Sig.triple_adequacy (S := mailboxSig) mailClient_spec σ

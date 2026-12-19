@@ -6,15 +6,10 @@ public import NoStepIndex.HeapLang.Sig.Standard
 
 /-! # A client of the monotone counter
 
-A client written against the specifications of the monotone counter (`HeapLang/Lib/Counter.lean`)
-alone, at a signature whose base has the monotone numbers: it makes a counter, adds one to it in a
-forked thread and twice in the main thread, and reads at least `2` (`counterClient_spec`). The
-lower bound `mcounter N l n` is persistent, so both threads hold it; the invariant of the counter
-is the library's, hidden in it. The client is closed at the standard signature with the monotone
-numbers (`counterSig`), and is adequate from every state.
-
-## Main statements
-`counterClient_spec`, `counterClient_adequate` -/
+A client written against the specifications of the monotone counter alone: it adds one to a
+counter in a forked thread and twice in the main thread, and reads at least `2`. Both threads hold
+the persistent lower bound `mcounter N l n`; the invariant of the counter stays in the library.
+Closed at the standard signature with the monotone numbers (`counterClient_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -41,7 +36,6 @@ def counterClient : Exp := hl(
 
 variable {S : Sig} [Component (GenMap MonoNat) S.Base]
 
-/-- The client reads at least `2`, at every knowledge. -/
 theorem counterClient_spec :
     {{ emp }} counterClient
     {{ v, RET v; ⌜∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n⌝ }} := by
@@ -67,7 +61,6 @@ theorem counterClient_spec :
 /-- The standard signature with the monotone numbers. -/
 abbrev counterSig : Sig := heapSig (ExtRes := GenMap MonoNat)
 
-/-- The client is safe from every state and reads at least `2`. -/
 theorem counterClient_adequate (σ : State) :
     Adequate counterClient σ (fun v => ∃ n : Nat, v = hl_val(#n) ∧ 2 ≤ n) :=
   Sig.triple_adequacy (S := counterSig) counterClient_spec σ

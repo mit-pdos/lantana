@@ -7,16 +7,11 @@ public import NoStepIndex.HeapLang.Sig.Standard
 
 /-! # Two threads in parallel
 
-A client of parallel composition (`HeapLang/Lib/Par.lean`) and of the counter with contributions
-(`HeapLang/Lib/Counter.lean`): it makes a counter, adds one to it in each of two threads in
-parallel, `incr c ‖ incr c`, and reads exactly `2` (`parClient_spec`). Each thread holds half of
-the counter, and gives back half of it that has contributed `1`: the first thread's postcondition
-is stored in the invariant of its handle, so it is a code, the native code of that half. The two
-halves make the whole counter, which knows its value. The client is closed at the standard
-signature with the tokens and the contributions (`parSig`), and is adequate from every state.
-
-## Main statements
-`parClient_spec`, `parClient_adequate` -/
+A client of parallel composition and of the counter with contributions: `incr c ‖ incr c` on a
+counter, then a read of exactly `2`. Each thread holds half of the counter and gives it back with
+the contribution `1`; the first thread's postcondition is a code, as it is stored in the invariant
+of its handle. Closed at the standard signature with the tokens and the contributions
+(`parClient_adequate`). -/
 
 @[expose] public noncomputable section
 
@@ -43,13 +38,11 @@ section Specs
 
 variable {S : Sig} [Component (GenMap (FracAuth (A := Nat))) S.Base]
 
-/-- The whole counter is two halves that have contributed nothing. -/
 theorem ccounter_split (γ : GName) :
     ccounter (S := S) γ 1 0 ⊢ ccounter γ (Qp.half 1) 0 ∗ ccounter γ (Qp.half 1) 0 := by
   have h := (ccounter_op (S := S) γ (Qp.half 1) (Qp.half 1) 0 0).1
   rwa [Qp.half_add_half] at h
 
-/-- Two halves that have contributed `1` each are the whole counter, which has contributed `2`. -/
 theorem ccounter_join (γ : GName) :
     ccounter (S := S) γ (Qp.half 1) 1 ∗ ccounter γ (Qp.half 1) 1 ⊢ ccounter γ 1 2 := by
   have h := (ccounter_op (S := S) γ (Qp.half 1) (Qp.half 1) 1 1).2
@@ -57,7 +50,6 @@ theorem ccounter_join (γ : GName) :
 
 variable [Component (GenMap TokenR) S.Base]
 
-/-- The client reads `2`, at every knowledge. -/
 theorem parClient_spec : {{ emp }} parClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }} := by
   wp_start
   iintro %Φ - HΦ
@@ -82,7 +74,6 @@ end Specs
 /-- The standard signature with the tokens of the threads and the contributions of the counter. -/
 abbrev parSig : Sig := heapSig (ExtRes := GenMap TokenR × GenMap (FracAuth (A := Nat)))
 
-/-- The client is safe from every state and reads `2`. -/
 theorem parClient_adequate (σ : State) : Adequate parClient σ (fun v => v = hl_val(#2)) :=
   Sig.triple_adequacy (S := parSig) parClient_spec σ
 
