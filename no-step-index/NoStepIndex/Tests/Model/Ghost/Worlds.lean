@@ -7,18 +7,9 @@ public import NoStepIndex.Tests.Model.Ranks.Naturals
 
 /-! # Worlds with several libraries of ghost state
 
-The world of the tower is built over any ghost state `GF` (`docs/two-foundations.md` §2). A
-library does not choose it: it asks for its own component (`GhostIn F GF`, or `InvIn GF U` for
-invariants), and the world of a development is the product of the components of its libraries
-(`GProd`), each found by instance search. The file builds worlds of one, two and three
-components, allocates and opens an invariant that holds saved propositions and predicates, and
-reads the name of the invariant off adequacy (`fupd_soundness`). Each run is under the
-top bound from the full mask, both written `⊤`: the rules find the ranks by instance search, and the
-side condition of an opening is that its namespace is in the mask. The last two sections take
-the labels of a family beside the native labels (`WithNative`), and then a decoder chosen after a
-basic update, which reads those labels by the name of a saved proposition allocated there
-(`fupd_soundness_of_holds`); the formulas as labels are in
-`Tests/ProgramLogic/Formula/NativeLeaves.lean`. -/
+Worlds whose ghost state is the product of the components of their libraries (`GProd`, found by
+instance search): one, two and three components, labels beside the native ones (`WithNative`),
+and a decoder chosen after a basic update. Each run reads the name of an invariant off adequacy. -/
 
 @[expose] public noncomputable section
 
@@ -31,8 +22,6 @@ universe u v
 /-- The even names, a namespace. -/
 def even : NSet Name := fun i => i % 2 = 0
 
-/-- The even names are infinitely many: the double of a name that is not the half of one in a
-list is not in the list. -/
 instance even_infiniteNames : InfiniteNames even := ⟨fun l => by
   obtain ⟨i, -, hi⟩ := PredInfinite.true (l.map (· / 2))
   exact ⟨2 * i, Nat.mul_mod_right 2 i,
@@ -40,8 +29,7 @@ instance even_infiniteNames : InfiniteNames even := ⟨fun l => by
 
 /-! ## The world of invariants -/
 
-/-- The world over the ghost state of invariants alone is a base and, at every rank, a cell of
-labels for every name. -/
+/-- The world of invariants alone: a base and, at every rank, a cell of labels at every name. -/
 example (I : Type u) [Rank I] (B : Type v) [UCMRA B] (U : Type (max u v) → Type (max u v)) :
     World I B (Over U RegF) = (B × ((r : I) → Name → Cell (LabelAt B (Over U RegF) U r))) := rfl
 
@@ -66,8 +54,7 @@ example : GhostIn (GNamed (Over NativeOnly SavedF)) TwoGF := inferInstance
 example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF)) U :=
   inferInstance
 
-/-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1` in the even
-names, open and close the invariant, and read off through adequacy that its name is even. -/
+/-- An invariant in the even names holding a saved proposition. -/
 example : ∃ i : Name, i % 2 = 0 := by
   refine fupd_soundness (β := (⊤ : Bound Nat)) (d := dec (GF := TwoGF) nativeOnlyInterp)
     (b := ()) trivial ?_
@@ -87,8 +74,7 @@ example : ∃ i : Name, i % 2 = 0 := by
 
 /-! ## Three components: invariants, saved propositions and saved predicates -/
 
-/-- The ghost state of a world with invariants, saved propositions and saved predicates over
-`Nat`, with native labels only. -/
+/-- The ghost state of invariants, saved propositions and saved predicates, native labels only. -/
 abbrev ThreeGF : Type → Type :=
   GProd (Over NativeOnly RegF)
     (GProd (GNamed (Over NativeOnly SavedF)) (GNamed (Over (FunLabels Nat NativeOnly) SavedF)))
@@ -101,8 +87,7 @@ example : InvIn ThreeGF NativeOnly := inferInstance
 example : GhostIn (GNamed (Over NativeOnly SavedF)) ThreeGF := inferInstance
 example : GhostIn (GNamed (Over (FunLabels Nat NativeOnly) SavedF)) ThreeGF := inferInstance
 
-/-- Put a saved proposition and a saved predicate in one invariant of rank `1` in the even names,
-open and close it, and read off through adequacy that its name is even. -/
+/-- An invariant in the even names holding a saved proposition and a saved predicate. -/
 example : ∃ i : Name, i % 2 = 0 := by
   refine fupd_soundness (β := (⊤ : Bound Nat)) (d := dec (GF := ThreeGF) nativeOnlyInterp)
     (b := ()) trivial ?_
@@ -161,8 +146,7 @@ example : ReadsNative (WithNative.extend boolInterp) := inferInstance
 example (b : Nat) : DecBelow (dec (WithNative.extend boolInterp)) b :=
   DecBelow.extend_of_fits fun _ _ _ => fits_pure _ _
 
-/-- Allocate an invariant at a label of `BoolU` in the even names and one with a native body,
-open and close both, and read off through adequacy that the name of the first is even. -/
+/-- An invariant at a label of `BoolU`, in the even names, and one with a native body. -/
 example : ∃ i : Name, i % 2 = 0 := by
   refine fupd_soundness (β := ⊤) (d := dec (WithNative.extend boolInterp)) (b := ())
     trivial ?_
@@ -182,14 +166,11 @@ example : ∃ i : Name, i % 2 = 0 := by
 
 /-! ## The decoder chosen after a basic update -/
 
-/-- The interpretation that reads every label of `BoolU` as the saved proposition `⌜1 = 1⌝` of
-rank `0` under the name `γ`. -/
+/-- Every label of `BoolU` reads as the saved proposition `⌜1 = 1⌝` under the name `γ`. -/
 def savedInterp (γ : GName) (r : Nat) (_ : LabelAt Unit SumGF BoolU r) : SumProp :=
   savedProp (WithNative.extend boolInterp) Rank.zero γ .discard iprop(⌜1 = 1⌝)
 
-/-- Allocate a saved proposition, then take the decoder that reads the labels of `BoolU` as it,
-allocate an invariant at such a label in the even names, open and close it, and read off through
-adequacy that its name is even. -/
+/-- The decoder is chosen after the saved proposition that it reads is allocated. -/
 example : ∃ i : Name, i % 2 = 0 := by
   refine fupd_soundness_of_holds (β := ⊤) (E := ⊤) (P := (ownBase () : SumProp))
     (initial_ownBase trivial) ?_

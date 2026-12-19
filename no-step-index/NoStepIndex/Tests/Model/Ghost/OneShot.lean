@@ -8,11 +8,8 @@ public import NoStepIndex.Model.Ghost.Base
 
 /-! # A one-shot cell
 
-`OneShot` is the resource algebra of a one-shot token, `Option (Csum (Excl Unit) Unit)`: the unit
-`empty`, the exclusive `pending` and the persistent `shot`; every other composition of non-units
-is invalid. A frame compatible with a pending token is compatible with a shot one, so a pending
-token may be shot (`pending_shot`). In a world whose base is the cell, the token pending or shot
-(`tokState`) is shot by a basic update (`tokState_shot`). -/
+The resource algebra of a one-shot token: a pending token may be shot (`pending_shot`), and in a
+world whose base is the cell, by a basic update (`tokState_shot`). -/
 
 @[expose] public section
 
@@ -21,17 +18,15 @@ open Iris Iris.BI Iris.ProofMode
 
 universe u
 
-/-- The one-shot cell, the library's `Option (Csum (Excl Unit) Unit)`. It is a definition with
-its own instances, so that instance terms stay small. -/
+/-- The one-shot cell, `Option (Csum (Excl Unit) Unit)`: a definition with its own instances, so
+that instance terms stay small. -/
 def Tests.Model.Ghost.OneShot : Type := Option (Csum (Excl Unit) Unit)
 
 namespace Tests.Model.Ghost.OneShot
 
-/-- `OneShot` is a unital resource algebra, with unit `empty`. -/
 instance instUCMRA : UCMRA OneShot :=
   inferInstanceAs (UCMRA (Option (Csum (Excl Unit) Unit)))
 
-/-- The order of `OneShot` is the extension order. -/
 instance instIsInc : IsInc OneShot :=
   inferInstanceAs (IsInc (Option (Csum (Excl Unit) Unit)))
 
@@ -46,7 +41,6 @@ def shot : OneShot := some (.inr ())
 
 variable {x y z : OneShot}
 
-/-- `shot` is its own core. -/
 instance shot_coreId : ORA.CoreId shot := ⟨rfl⟩
 
 theorem not_valid_pending_op_shot : ¬✓ (pending • shot) := id

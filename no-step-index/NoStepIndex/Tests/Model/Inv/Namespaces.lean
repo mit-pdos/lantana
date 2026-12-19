@@ -5,15 +5,8 @@ public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Invariants in namespaces
 
-Iris-Lean's namespaces as the namespaces of invariants (`Model/Inv/Namespaces.lean`), at any rank
-type, any interpretation that reads the native labels and any bound that contains the ranks of the
-bodies. An invariant is allocated in a namespace, which instance search finds infinite
-(`InfiniteNames.nclose`), and two invariants in the namespaces `N .@ "left"` and
-`N .@ "right"` below `N` are opened at once with `invP_acc`. Every side condition on masks and
-namespaces is closed by `solve_ndisj`: the first opening asks `↑(N .@ "left") ⊆ E`, from the
-hypothesis `↑N ⊆ E`, and the second `↑(N .@ "right") ⊆ E \ ↑(N .@ "left")`, which also asks the
-two namespaces to be disjoint. A namespace deeper below `N` is disjoint from what the namespace
-above it is disjoint from. -/
+Invariants allocated in Iris-Lean's namespaces and opened at once, with every side condition on
+masks and namespaces closed by `solve_ndisj`. -/
 
 @[expose] public noncomputable section
 
@@ -28,8 +21,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D] {β : Bound I}
   {P Q R : IProp I B GF} {r s : I} [HasRank P r] [HasRank Q s] [RankIn r β] [RankIn s β]
 
-/-- Two invariants allocated below a namespace `N` that the mask `E` contains, then opened at
-once: the second at the mask that the first leaves. -/
+/-- Two invariants below a namespace `N ⊆ E`, opened at once. -/
 example (N : Namespace) {E : NSet Name} (hN : ↑N ⊆ E) :
     P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) E E R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -43,8 +35,7 @@ example (N : Namespace) {E : NSet Name} (hN : ↑N ⊆ E) :
   imodintro
   iexact HR
 
-/-- The same from the full mask, in namespaces below the root: the side conditions hold with no
-hypothesis. -/
+/-- The same at the full mask, below the root, with no hypothesis. -/
 example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) ⊤ ⊤ R := by
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc ↑(nroot.@"left") $$ HP with #Hl
@@ -58,8 +49,7 @@ example : P ∗ Q ∗ (P ∗ Q -∗ P ∗ Q ∗ R) ⊢ fupd β (dec D) ⊤ ⊤ R
   iexact HR
 
 /-- A namespace two levels below `N` is disjoint from the other side of `N` and from what `N` is
-disjoint from: `solve_ndisj` climbs to `N .@ "left"`, then to `N` (`ndot_preserve_disjoint_left`,
-`ndot_preserve_disjoint_right`). -/
+disjoint from. -/
 example (N : Namespace) {E : NSet Name} (h : ↑N ## E) :
     (↑((N.@"left").@"a") : NSet Name) ## ↑(N.@"right") ∧
       E ## (↑((N.@"left").@"a") : NSet Name) :=

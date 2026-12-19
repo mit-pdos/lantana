@@ -7,12 +7,9 @@ public import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names
 
-The base `B` of the world is first-order ghost state (`docs/two-foundations.md` §2): it holds no
-proposition, and owning it fits at every rank. A library asks that its algebra be a component of
-the base (`Component A B`), and with names the component is the finite maps from ghost names to
-the algebra (`GenMap A`). The file tests exclusive tokens in any base that has them, their least
-rank, so that ghost state of any rank can store them, and a base with two components, a counter
-and a flag, found by instance search. -/
+Exclusive tokens in the base, the first-order ghost state, under ghost names (`GenMap`): in any
+base that has them, at the least rank, so that ghost state of every rank stores them, and in a
+base with two components found by instance search. -/
 
 @[expose] public noncomputable section
 
@@ -51,8 +48,7 @@ theorem fits_tok (r : I) (γ : GName) (a : α) : Fits r (tok γ a : IProp I B GF
 instance hasRank_tok (γ : GName) (a : α) : HasRank (tok γ a : IProp I B GF) Rank.zero :=
   HasRank.ownBaseNamed γ _
 
-/-- A token can be stored by ghost state of any rank, as a proposition of lower rank, under
-every interpretation that reads native labels. -/
+/-- A token is storable at every rank, under every interpretation that reads native labels. -/
 example {U : Type (max u v) → Type (max u v)} [NativeLabel U]
     {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D]
     (r : I) (γ : GName) (a : α) : Storable D r (tok γ a) :=
@@ -71,13 +67,11 @@ example : Component (GenMap (Tok Bool)) TBase := inferInstance
 section
 variable {I : Type u} [Rank I] {GF : Type u → Type u} [∀ X, UCMRA (GF X)]
 
-/-- A counter and a flag, each with the least rank, found by instance search. -/
 example (γ γ' : GName) :
     HasRank (iprop(tok γ (3 : Nat) ∗ tok γ' true) : IProp I TBase GF) Rank.zero :=
   inferInstance
 
-/-- Allocate a counter at `0` and a flag at `false`, at names of their own, then set the counter
-to `1` and the flag to `true`. -/
+/-- Allocate a counter and a flag, then update both. -/
 example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp I TBase GF) := by
   imod tok_alloc (0 : Nat) with ⟨%γ, H⟩
   imod tok_alloc false with ⟨%γ', H'⟩
@@ -87,8 +81,8 @@ example : ⊢ (|==> ∃ γ γ', tok γ (1 : Nat) ∗ tok γ' true : IProp I TBas
   iexists γ, γ'
   iframe H H'
 
-/-- A counter and a flag may have the same ghost name: they are in different components. Two
-counters may not. -/
+/-- A counter and a flag may share a ghost name, being in different components; two counters
+may not. -/
 example (γ : GName) :
     (tok γ (1 : Nat) ∗ tok γ true ∗ tok γ (2 : Nat) : IProp I TBase GF) ⊢ False := by
   iintro ⟨H, -, H'⟩

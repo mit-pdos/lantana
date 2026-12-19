@@ -5,12 +5,9 @@ public import NoStepIndex.Tests.Model.Formula.TruthLibrary
 
 /-! # A third party's library beside the stored updates
 
-A world that installs the third party's library of `TruthLibrary.lean`, the claims that a formula
-is true, beside the stored updates of `Model/Formula/Updates.lean`, at the rank `0` of the
-ordinals, with no program. A lemma proved once over every theory where the stored updates are
-installed (`storedUpdate_seq`) is used at this world and at the world of the stored updates alone
-(`Tests/Model/Formula/UpdateWorld.lean`), and the claims of the two libraries nest in both
-directions. -/
+The library of `TruthLibrary.lean` installed beside the stored updates: a lemma over every theory
+with the stored updates (`storedUpdate_seq`) holds here and at the world of `UpdateWorld.lean`,
+and the claims of the two libraries nest both ways. -/
 
 @[expose] public noncomputable section
 
@@ -27,8 +24,6 @@ section Seq
 variable {S A : Signature.{1}} {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
   [InvIn GF (Form S A)] {r : Ordinal.{0}} {L : Level S A B GF r}
 
-/-- A known stored update whose postcondition is a stored update runs both in turn, at what is
-known. -/
 theorem storedUpdate_seq (T : Theory L) [FragmentIn updates A] [Updates T]
     (E₁ E₂ E₃ : NSet Name) (p : Code L) :
     (Code.storedUpdate E₁ E₂ (Code.storedUpdate E₂ E₃ p)).pred T.known ⊢
@@ -102,15 +97,13 @@ variable {L}
 /-- Rank inference sees through the decoder at what is known. -/
 example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
 
-/-- The lemma over every theory with the stored updates, at this world; a stored update of a
-stored update of a claim that `p` is true gives `p` at what is known. -/
+/-- `storedUpdate_seq` at this world, on the claim that `p` is true. -/
 example (p : Code L) :
     (Code.storedUpdate ⊤ ⊤ (Code.storedUpdate ⊤ ⊤ (truthCode p))).pred (theory L).known ⊢
       L.fupdAt (theory L).known ⊤ ⊤ (p.pred (theory L).known) :=
   (storedUpdate_seq (theory L) ⊤ ⊤ ⊤ _).trans (fupd_mono (truth_elim _ p))
 
-/-- The claims nest the other way: a known claim that a stored update is true gives the stored
-update at what is known. -/
+/-- The claims nest the other way: the claim that a stored update is true. -/
 example (E₁ E₂ : NSet Name) (p : Code L) :
     (truthCode (Code.storedUpdate E₁ E₂ p)).pred (theory L).known ⊢
       L.fupdAt (theory L).known E₁ E₂ (p.pred (theory L).known) :=
@@ -122,8 +115,7 @@ example (p : Code L) :
       (Code.storedUpdate ⊤ ⊤ (truthCode p)).pred (theory L).known :=
   (theory L).storedUpdate_of_known ⊤ _
 
-/-- A proposition of the rank `0` holds at every knowledge, so the claim that its native code is
-true is known, and so is the stored update of that claim. -/
+/-- A proposition of rank `0` gives the known claim that its native code is true. -/
 example (R : IProp Ordinal.{0} Unit GF) [HasRank R 0] :
     R ⊢ (Code.storedUpdate ⊤ ⊤
       (truthCode (Code.native (L := L) R HasRank.fits))).pred (theory L).known :=

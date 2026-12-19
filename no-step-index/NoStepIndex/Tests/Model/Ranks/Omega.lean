@@ -4,11 +4,9 @@ public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # The limit rank `ω`
 
-The facts at the limit rank `ω` of the ordinals (`Model/Inv/Ordinals.lean`) that the tests
-use. A finite rank is below `Rank.succ ω` (`ofNat_lt_succ_omega`), and an existential over a
-family whose members have the finite ranks `Rank.succ (ofNat n)`, unbounded, has the rank `ω`
-(`hasRank_exists`): no common rank is found by instance search, so an example that needs this rank
-declares its instance by this lemma. -/
+Facts at the limit rank `ω` of the ordinals that the tests use: a finite rank is below
+`Rank.succ ω`, and an existential over unbounded finite ranks has the rank `ω` (`hasRank_exists`),
+which instance search does not find. -/
 
 @[expose] public section
 
@@ -25,8 +23,6 @@ theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{w}) < Rank.succ ω :
 variable {B : Type v} [UCMRA B] {GF : Type (max (w + 1) v) → Type (max (w + 1) v)}
   [∀ X, UCMRA (GF X)]
 
-/-- An existential over a family whose members have the finite ranks `Rank.succ (ofNat n)` has
-the limit rank `ω`. -/
 theorem hasRank_exists {Ψ : Nat → IProp Ordinal.{w} B GF}
     [∀ n, HasRank (Ψ n) (Rank.succ (ofNat n))] : HasRank iprop(∃ n, Ψ n) ω :=
   ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
