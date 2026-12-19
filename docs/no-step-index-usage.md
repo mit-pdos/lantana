@@ -158,7 +158,7 @@ theorem counterClient_adequate (σ : State) :
   Sig.triple_adequacy counterClient_spec σ
 ```
 
-Iris-Lean closes a proof by `heap_adequacy` at a list of functors (`sortAndCheckAdequate`,
+Iris-Lean closes a proof by `heap_adequacy` at its bundle of functors (`sortAndCheckAdequate`,
 `Iris/HeapLang/Lib/Quicksort.lean`); here the signature is the one choice, and
 `Sig.triple_adequacy` the one theorem (§10).
 
@@ -569,8 +569,8 @@ the calls, the total calls and the stored updates (`Sig.storedUpdate_intro`,
 Another language. The program logic of `ProgramLogic/` is over Iris-Lean's languages
 (`Iris.ProgramLogic.Language`) and program parameters `ProgramG`
 (`ProgramLogic/WeakestPre/Core.lean`): a state interpretation and the postcondition of forked
-threads. HeapLang's are in `HeapLang/Basic.lean`; a language of one's own starts there, and its
-interface is `HeapLang/Sig/` with its language in place of HeapLang's.
+threads. HeapLang's are in `HeapLang/Basic.lean`; a language of one's own starts there, with its
+own program parameters, and restates the interface of `HeapLang/Sig/`, which is HeapLang's.
 
 ## 10. Closing a program
 
