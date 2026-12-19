@@ -585,8 +585,8 @@ own program parameters, and restates the interface of `HeapLang/Sig/`, which is 
 `NotStuck`: no reachable thread is stuck, and a value the main thread returns satisfies `φ`. A
 triple at every knowledge, or at every generated knowledge, is a case of the premise of
 `Sig.triple_adequacy`, given as it is. The forms `Sig.wp_adequacy_pointsTo` and
-`Sig.twp_total_pointsTo` start from cells of the initial state. The proofs:
-`docs/two-foundations.md` §4.
+`Sig.twp_total_pointsTo` start from cells of the initial state. How adequacy is proved:
+`docs/two-foundations.md` §6.
 
 ## 11. The tactics
 
