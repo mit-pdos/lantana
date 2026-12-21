@@ -2,7 +2,7 @@ import CallStudy.Tail
 import NoStepIndex.Limits.ProgramLogic.PlainNotKnown
 import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 
-/-! A cell with a mixed contract. The same task occurs as an available proof
+/-! A cell with a mixed contract. The same task occurs as the output of a wand
 and as the argument of a transformer. The task opens this very cell. -/
 
 noncomputable section
@@ -19,10 +19,12 @@ abbrev reader (l : Loc) : Val := hl_val(λ _, &pass (!#l))
 abbrev entry (l : Loc) : Exp := hl(&(reader l) #())
 abbrev relay (l : Loc) : Exp := hl(&pass &(reader l))
 
-/-- The handle is local evidence that the cell exists. This field matters for
-the reverse conversion from a plain WP. -/
+abbrev contract {PROP : Type _} [BI PROP] (U X V : PROP) : PROP :=
+  iprop(□ (U -∗ X) ∗ □ (X -∗ V))
+
+/-- The first wand requires the external handle. The second consumes its result. -/
 abbrev body (X : Exp → WProp) (r : Ordinal.{0}) (l : Loc) : WProp :=
-  iprop(l ↦ reader l ∗ cellInv ⊤ r l ∗ □ X (entry l) ∗ □ (X (entry l) -∗ X (relay l)))
+  iprop(l ↦ reader l ∗ contract (cellInv ⊤ r l) (X (entry l)) (X (relay l)))
 
 abbrev interp (X : Exp → WProp) : (s : Ordinal.{0}) → LabelAt Base CellGF CellU s → WProp
   | s, .cell l => body X s l
@@ -36,8 +38,8 @@ abbrev jobs : Claims Base CellGF CellU Exp Val Exp where
 
 theorem fits_body {s b : Ordinal.{0}} (hs : s < b) {G : Exp → WProp}
     (hg : FitsAll b G) (l : Loc) : Fits b (body G s l) :=
-  (fits_pointsTo _ _ _).sep ((fits_invAt hs).sep ((hg _).intuitionistically.sep
-    ((hg _).wand (hg _)).intuitionistically))
+  (fits_pointsTo _ _ _).sep (((fits_invAt hs).wand (hg _)).intuitionistically.sep
+    ((hg _).wand (hg _)).intuitionistically)
 
 theorem ranked (b : Ordinal.{0}) : jobs.AtRank b where
   decBelow G h := DecBelow.dec_of_fits (D := interp G) fun _ x hs => by
@@ -68,16 +70,18 @@ theorem load_and_apply {J : CallSpec Base CellGF Exp Val}
   iintro #I
   wp_bind
   imod cellInv_acc (D := interp G) subset_refl $$ I with
-    ⟨⟨Hl, #H, #He, #Hf⟩, Hclose⟩
+    ⟨⟨Hl, #He, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
   · isplitl [Hl]
     · iexact Hl
-    · iframe H He Hf
+    · unfold contract
+      iframe He Hf
   imodintro
   iapply use
-  iapply Hf $$ He
+  iapply Hf
+  iapply He $$ I
 
 theorem via_hypotheses : cellInv ⊤ r l ⊢ token r (entry l) := by
   unfold token
@@ -106,32 +110,37 @@ theorem transform_licence : token r (entry l) ⊢ token r (relay l) :=
 theorem execute {e : Exp} : token r e ⊢ plain r e :=
   Claims.known_plain.trans <| sep_true_mpr.trans wand_elim_left
 
-/-- A local conversion, using the handle in the record. There is no general
-rule turning a WP hypothesis into a certified call. -/
-theorem body_eq : body (token r) r l = body (plain r) r l := by
+/-- The two transformations are justified separately by the same real β-step.
+The reverse direction rebuilds both fields. No coercion of an opaque WP. -/
+theorem body_eq_of (proof : cellInv ⊤ r l ⊢ token r (entry l))
+    (map : token r (entry l) ⊢ token r (relay l)) :
+    body (token r) r l = body (plain r) r l := by
   apply Std.le_antisymm
-  · iintro ⟨Hl, #I, #He, #Hf⟩
+  · iintro ⟨Hl, #He, -⟩
     isplitl [Hl]
     · iexact Hl
-    iframe I
     isplit
     · imodintro
-      iapply execute $$ He
-    · imodintro
-      iintro -
+      iintro #I
       iapply execute
-      iapply Hf
-      iapply via_hypotheses $$ I
-  · iintro ⟨Hl, #I, -, -⟩
+      iapply He $$ I
+    · imodintro
+      iintro Hwp
+      iapply gwp_pure_step relay_step
+      iexact Hwp
+  · iintro ⟨Hl, -, -⟩
     isplitl [Hl]
     · iexact Hl
-    iframe I
     isplit
     · imodintro
-      iapply via_hypotheses $$ I
+      iintro #I
+      iapply proof $$ I
     · imodintro
       iintro H
-      iapply transform_direct $$ H
+      iapply map $$ H
+
+theorem body_eq : body (token r) r l = body (plain r) r l :=
+  body_eq_of via_hypotheses transform_direct
 
 theorem literal :
     Storable (interp (token r)) r (body (plain r) r l) ∧
@@ -151,13 +160,12 @@ theorem allocate (proof : cellInv ⊤ r l ⊢ token r (entry l))
     (map : token r (entry l) ⊢ token r (relay l)) :
     l ↦ reader l ⊢ fupd (bound r) (dec (interp (token r))) ⊤ ⊤ (cellInv ⊤ r l) := by
   iintro Hl
-  iapply invAt_alloc_self (CellU.cell l) ⊤
-  iintro #I
+  iapply invAt_alloc (CellU.cell l) ⊤
   isplitl [Hl]
   · iexact Hl
-  · iframe I
-    isplit
+  · isplit
     · imodintro
+      iintro #I
       iapply proof $$ I
     · imodintro
       iintro H
@@ -167,13 +175,15 @@ theorem allocate (proof : cellInv ⊤ r l ⊢ token r (entry l))
 theorem relay_from_cell : cellInv ⊤ r l ⊢ plain r (relay l) := by
   iintro #I
   iapply fupd_gwp
-  imod access $$ I with ⟨⟨Hl, #It, #He, #Hf⟩, Hclose⟩
+  imod access $$ I with ⟨⟨Hl, #He, #Hf⟩, Hclose⟩
   imod Hclose $$ [Hl]
   · isplitl [Hl]
     · iexact Hl
-    · iframe It He Hf
+    · unfold contract
+      iframe He Hf
   imodintro
-  iapply Hf $$ He
+  iapply Hf
+  iapply He $$ I
 
 theorem from_points_to :
     l ↦ reader l ⊢ plain r (relay l) :=
