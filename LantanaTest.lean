@@ -87,6 +87,10 @@ public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Resources
 public import LantanaTest.ToyMach.Out
 public import LantanaTest.ToyMach.Ledger
+public import LantanaTest.ToyMach.Rules
+public import LantanaTest.ToyMach.Halted
+public import LantanaTest.ToyMach.Fair
+public import LantanaTest.ToyMach.Bill
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
 public import LantanaTest.Extensions.CrashRegistry.Basic
