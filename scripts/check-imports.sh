@@ -3,8 +3,8 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
 # Check the layering of the library. The layers are, in order,
-#   NoStepIndex < Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace
-#   < Budget.Core
+#   NoStepIndex < Init < Prelude < Temporal < Algebra < Upstream < IProp < Lib < Model
+#   < ProgramLogic < ProofMode < Extensions < Budget.Core
 # and above them the two languages, HeapLang and ToyMach. A module of a layer imports only
 # modules of its own layer or of earlier ones. A language imports every layer and its own
 # modules, never the other language; a language may have no module. The layer of
@@ -18,10 +18,25 @@
 # languages and their own tree (the entry Lantana.Examples only its tree). The layer NoStepIndex
 # is the library NoStepIndex (no-step-index/, modules NoStepIndex and NoStepIndex.…), which
 # imports nothing from Lantana.
+#
+# Two more rules bind Lantana to the package. No module of Lantana imports the parts of the
+# package that Lantana states itself at its own universes (`restated`: its `IProp`, ghost
+# libraries, program logic, HeapLang and examples): the same names and notations would be
+# declared twice. And the critical path, the layers up to `ProgramLogic`, imports of the package
+# only its `Prelude/` and `Model/`, and the one module in `critical_extra`.
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
-layers=(NoStepIndex Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace Budget.Core)
+layers=(NoStepIndex Init Prelude Temporal Algebra Upstream IProp Lib Model ProgramLogic ProofMode
+  Extensions Budget.Core)
+# The last layer of the critical path.
+critical_last=ProgramLogic
+# The modules of the package outside its Prelude/ and Model/ that the critical path may import:
+# the closure of a namespace as a set of names.
+critical_extra=(NoStepIndex.ProofMode.Namespaces)
+# The parts of the package that Lantana states itself (module name prefixes).
+restated=(NoStepIndex.IProp NoStepIndex.Lib NoStepIndex.ProgramLogic NoStepIndex.HeapLang
+  NoStepIndex.Examples)
 languages=(HeapLang ToyMach)
 # Above the languages: the trees Lantana.T.… whose entry Lantana.T imports only its tree.
 tops=(Budget Examples)
@@ -69,6 +84,31 @@ layer_of() {
   done
 }
 
+critical=
+for i in "${!layers[@]}"; do
+  [ "${layers[$i]}" = "$critical_last" ] && critical=$i
+done
+
+# Whether a module of Lantana may import the module $2 of the package from the layer index $1;
+# prints the reason if it may not.
+package_rule() {
+  local pre
+  for pre in "${restated[@]}"; do
+    if [ "$2" = "$pre" ] || [[ "$2" == "$pre".* ]]; then
+      echo "a part of the package that Lantana states itself"; return
+    fi
+  done
+  if [ "$1" -le "$critical" ]; then
+    case "$2" in
+      NoStepIndex.Prelude.*|NoStepIndex.Model.*) return ;;
+    esac
+    for pre in "${critical_extra[@]}"; do
+      [ "$2" = "$pre" ] && return
+    done
+    echo "outside the package's Prelude/ and Model/, from the critical path"
+  fi
+}
+
 status=0
 count=0
 while IFS= read -r file; do
@@ -90,7 +130,12 @@ while IFS= read -r file; do
       echo "check-imports: $rel: imports $imp, which is in no layer"; status=1; continue
     fi
     why=
-    if [ "$dep" -gt "$own" ]; then
+    if [[ "$mod" == Lantana.* ]] && [[ "$imp" == NoStepIndex* ]]; then
+      why=$(package_rule "$own" "$imp")
+    fi
+    if [ -n "$why" ]; then
+      :
+    elif [ "$dep" -gt "$own" ]; then
       why="from a later layer"
     elif [ "$own" -gt "${#layers[@]}" ]; then
       if [ "$dep" = "$own" ] || [ "$mod" = "Lantana.$(comp_of "$mod")" ]; then

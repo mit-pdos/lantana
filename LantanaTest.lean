@@ -27,8 +27,12 @@ public import LantanaTest.ProgramLogic.History
 public import LantanaTest.ProgramLogic.Registry
 public import LantanaTest.ProgramLogic.Obligations.Defs
 public import LantanaTest.ProgramLogic.Record
+public import LantanaTest.ProgramLogic.GuaranteeRules
 public import LantanaTest.ProgramLogic.Temporal
+public import LantanaTest.ProgramLogic.RecordFits
 public import LantanaTest.ProgramLogic.ModelUpdate
+public import LantanaTest.ProgramLogic.Obligations.Forest
+public import LantanaTest.ProgramLogic.Obligations.ForestRules
 public import LantanaTest.ProgramLogic.WeakestPre.Lang
 public import LantanaTest.ProgramLogic.WeakestPre.WeakestPre
 public import LantanaTest.ProgramLogic.WeakestPre.Rules
