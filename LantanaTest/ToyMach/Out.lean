@@ -5,18 +5,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Resources
+public import Lantana.ToyMach.Rules
+public import Lantana.ToyMach.System.EraRegistry
 
 /-! # Tests of the bytes an era has emitted
 
 A monotone list: the half other than the state interpretation's splits into quarters that agree,
 join and take an append together with it; two shares that add up to the whole take an append
-together; a share gives a snapshot, which is a prefix of every later share.
+together; a share gives a snapshot, which is a prefix of every later share. At a signature, a
+snapshot taken after a pop is a prefix of the device's half after the next pop, and guarantees
+with the era's names that while the era is live its bytes begin with the snapshot, or that the
+era is over.
 See `Lantana/ToyMach/Resources.lean` and `docs/toymach.md`, §3.1. -/
 
 namespace LantanaTest.ToyMach
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Lantana Lantana.ToyMach
+open scoped Lantana.TrProp
 
 section Out
 
@@ -75,5 +81,53 @@ example (q : Qp) (bs : List Nat) :
   inferInstance
 
 end Out
+
+section OutAt
+
+variable {S : Sig} {G : S.Know} {γs : EraNames} {g : Nat}
+
+/-! ## A snapshot after a pop -/
+
+/-- Two pops, the first of the byte `b`: a snapshot taken after the first from the device's half
+is a prefix of the device's half after the second, and guarantees the era's bytes. -/
+example {b : Nat} {q bs : List Nat} {es : List Event} :
+    eraName g γs ⊢@{S.iProp} queueVar γs (b :: q) -∗ outVar γs bs -∗ eventsVar es -∗
+      (∀ R : S.iProp, S.guarAt G 0 R (TrProp.stateEvents fun σ es _ =>
+          (σ.Live g ∧ bs ++ [b] <+: openBytes es) ∨ g < σ.gen) -∗ R -∗
+        (queueVar γs q -∗ outVar γs (bs ++ [b]) -∗ eventsVar (es ++ [.byteOut b]) -∗
+          S.wpDev G γs g .top) ∧
+        (∀ bs', ⌜bs ++ [b] <+: bs'⌝ -∗ queueVar γs q.tail -∗ outVar γs bs' -∗
+          eventsVar (es ++ [.byteOut b] ++ popEvents q) -∗ S.wpDev G γs g .top)) -∗
+      S.wpDev G γs g .pop := by
+  iintro #Hn Hq Hb He K
+  iapply wpDev_pop $$ Hq Hb He
+  iintro %_ Hq Hb He
+  simp only [List.tail_cons, List.take_succ_cons, List.take_zero]
+  rw [show popEvents (b :: q) = [.byteOut b] from rfl]
+  ihave #Hs := outVar_snap $$ Hb
+  ispecialize K $$ %iprop(eraName g γs ∗ outSnap γs (bs ++ [b])) [] [Hn Hs]
+  · iapply guar_outSnap
+  · iframe Hn Hs
+  iapply wpDev_top
+  iintro %d %hd
+  rcases hd with rfl | rfl
+  · icases K with ⟨K, -⟩
+    iapply K $$ Hq Hb He
+  · icases K with ⟨-, K⟩
+    iapply wpDev_pop $$ Hq Hb He
+    iintro %_ Hq Hb He
+    ihave %h := outVar_snap_prefix _ _ _ $$ Hb Hs
+    iapply K $$ %_ %h Hq Hb He
+
+/-! ## The guarantee -/
+
+/-- A snapshot of an era's bytes, with its names, guarantees that while the era is live its bytes
+begin with the snapshot, or that the era is over. -/
+example (bs : List Nat) :
+    ⊢ S.guarAt G 0 iprop(eraName g γs ∗ outSnap γs bs)
+      (TrProp.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen) :=
+  guar_outSnap g γs bs
+
+end OutAt
 
 end LantanaTest.ToyMach

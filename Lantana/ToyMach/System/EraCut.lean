@@ -5,65 +5,66 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.System.Invariants
+public import Lantana.Extensions.CrashRegistry.Crash
 
 /-! # ToyMach: the power cut on the crash registry of an era
 
 The power thread is the killer of the era's group: in the cut's step the registry of the era
 discharges the promises of its three threads with the fact that the era is over, and hands in
-their nodes.  The registries' namespaces are apart from those of the toy's other invariants.
-See `docs/toymach.md`, §7. -/
+their nodes. The registries' namespaces are apart from those of the toy's other invariants.
+See `docs/toymach.md`, §7.
+
+## Main statements
+`eraRegN_subset_diff_eventsN`, `eraRegN_subset_diff_sendN`, `eraRegN_subset_diff_resvN`,
+`wpPower_cut_era` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open NoStepIndex (Rank)
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana.Model
 open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## Namespaces -/
 
-theorem eraRegN_subset_diff_eventsN (g : Nat) : (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑eventsN := by
-  intro p hp
-  refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "events") p
-    ⟨nclose_subseteq eraRegN g p hp, h'⟩
+/-- An era's registry is apart from the global invariant on the events. -/
+theorem eraRegN_subset_diff_eventsN (g : Nat) : (↑(eraRegN.@g) : NSet Name) ⊆ ⊤ \ ↑eventsN := by
+  solve_ndisj
 
+/-- An era's registry is apart from every era's invariant on what was sent. -/
 theorem eraRegN_subset_diff_sendN (g g' : Nat) :
-    (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑(sendN.@g') := by
-  intro p hp
-  refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "send") p
-    ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq sendN g' p h'⟩
+    (↑(eraRegN.@g) : NSet Name) ⊆ ⊤ \ ↑(sendN.@g') := by
+  solve_ndisj
 
+/-- An era's registry is apart from every era's formula on the reservation. -/
 theorem eraRegN_subset_diff_resvN (g g' : Nat) :
-    (↑(eraRegN.@g) : CoPset) ⊆ ⊤ \ ↑(resvN.@g') := by
-  intro p hp
-  refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "resv") p
-    ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq resvN g' p h'⟩
+    (↑(eraRegN.@g) : NSet Name) ⊆ ⊤ \ ↑(resvN.@g') := by
+  solve_ndisj
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
+variable {S : Sig} {G : S.Know} {rh gh : LConf S.Base S.GF Expr Val → S.iProp}
+  [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
+  [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
+  [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
 
 /-! ## The cut -/
 
 /-- The power thread at a cut, at a mask that keeps the registry's namespace: the caller gets the
 power off at the next generation and the fact that the era is over, with which the registry
 discharges the promises of the era's threads. -/
-theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
-    (hE : ↑(eraSpec (GF := GF) g).N ⊆ E) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : NSet Name)
+    (hE : ↑(eraSpec S g).N ⊆ E) :
+    CrashRegistry.registry (eraSpec S g) γr ⊢
       CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
-      (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗
-        |={E, ⊤}=> eventsVar (es ++ [.powerOff]) ∗
-          (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i gh gh)) -∗
-      wpPower i rh gh := by
+      (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es -∗ S.fupdAt G ⊤ E (S.fupdAt G E ⊤
+        iprop(eventsVar (es ++ [.powerOff]) ∗
+          (powerVar (g + 1) false -∗ eraOver g -∗ S.wpPower G i gh gh)))) -∗
+      S.wpPower G i rh gh := by
   iintro #R Hmem Hp H
-  unfold wpPower
-  iapply lwp_lift_step_nodes_si_late_owned rfl
+  unfold Sig.wpPower ToyMach.wpPower
+  iapply glwp_lift_step_nodes_si_late_owned rfl
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]
@@ -83,7 +84,7 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
   iintro %es' %e₂ %σ₂ %efs %hstep
   have hstep' := hstep
   obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_true hp).1 hstep
-  imod Fair.countsOn_false (fun _ : Idx => 0) with Hc₀
+  ihave Hc₀ := Fair.countsOn_false (fun _ : Idx => 0)
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -104,7 +105,7 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
   · iapply Fair.witnesses_empty
   iintro HG - - - -
   imod genAuth_update $$ Hg with ⟨Hg, #Ho⟩
-  ihave #HD : (eraSpec (GF := GF) σ.gen).dead $$ [Ho]
+  ihave #HD : (eraSpec S σ.gen).dead.pred G $$ [Ho]
   · rw [eraSpec_dead]
     iexact Ho
   have hcut := Shape.crashed_cut_eq hi hp hstep' hS.shape
@@ -115,13 +116,13 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
     intro j _ ⟨h₁, h₂⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     omega
-  iapply CrashRegistry.crash_close_si (E₁ := ⊤) (fun _ _ => CoPset.mem_full) Rank.le_rfl
-    (guar_eraOver_goal σ.gen) hφ $$ Hc Ho HD
+  iapply CrashRegistry.crash_close_si (E₁ := ⊤) (NSet.subset_univ _) (guar_eraOver_goal σ.gen) hφ
+    $$ Hc Ho HD
   imod H with ⟨He, Hk⟩
   imod Hm $$ %_ He Hg with ⟨Hp, Hm⟩
   imodintro
   rw [stateInterp_eq]
-  have hH : (haltedMirror tp : IProp GF) ⊢ haltedMirror (tp.set i .power) := by
+  have hH : (haltedMirror tp : S.iProp) ⊢ haltedMirror (tp.set i .power) := by
     simpa using haltedMirror_step hi hstep'
   isplitl [Hm Hl HG Hh]
   · isplitr
