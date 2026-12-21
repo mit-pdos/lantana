@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Sig.Notation
 public import LantanaTest.HeapLang.Sig.Basic
+public import Lantana.HeapLang.Sig.Adequacy
 
 /-! # Tests of the notation of a signature
 
@@ -13,9 +14,9 @@ Each form of `Lantana/HeapLang/Sig/Notation.lean` elaborates to its word, checke
 (`#guard_expr … =ₛ …`) or by `rfl`, at a variable signature: the updates at what is known and at
 a named knowledge, at the top and in a proposition; the judgment; the triple, at the top and in a
 proposition; the claims in a proposition and in a code, the thread a binder; the invariant; the
-temporal formulas and their codes; the guarantee; the coercion to a code. Then the signature: the
-one of the context, a closed one written in the type, none, two. Then each refusal, pinned by its
-message. -/
+temporal formulas and their codes; the guarantee, and the premise of adequacy for one main thread;
+the coercion to a code. Then the signature: the one of the context, a closed one written in the
+type, none, two. Then each refusal, pinned by its message. -/
 
 @[expose] public noncomputable section
 
@@ -160,6 +161,17 @@ variable {s : Ordinal.{0}} {k : OblId} {q : Qp} {T : TrProp (EventCfg Exp State 
 #guard_expr (P ⊨ₜ[s] T) =ₛ S.guar s P T
 #guard_expr (P ⊨ₜ[s][G] T) =ₛ S.guarAt G s P T
 #guard_expr iprop(P ∗ (Q ⊨ₜ[s] T)) =ₛ iprop(P ∗ S.guar s Q T)
+
+/-- The premise of temporal adequacy for one main thread (`Sig.plwp_adequacy_temporal_main`). -/
+example (σ : State) (Ψ : ThreadId → Val → S.iProp) :
+    (threadExpr 0 [] e ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗
+      |={⊤}=>m ∃ (s : Ordinal.{0}) (P : S.iProp), (P ⊨ₜ[s] T) ∗ P ∗
+        (P -∗ |={⊤}=>m LWP e @ 0 {{ lwp.liftTerm 0 Ψ }})) =
+    (threadExpr 0 [] e ⊢ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗
+      S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp),
+        S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ (S.lwp 0 ⊤ e (lwp.liftTerm 0 Ψ))))) := rfl
 
 end Temporal
 

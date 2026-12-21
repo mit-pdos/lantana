@@ -632,6 +632,17 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (B : OblIds) (
   iapply HΦ
   iframe HT HB HK Hd
 
+/-- `rec wait x := if !x ≠ 1 then wait x else 1`. -/
+def wait : Val := hl_val(rec wait x := if ~(!x = #1) then wait x else #1)
+
+/-- The waiter's specification, a statement: from the flag `l` and the bill `B` of the thread with
+the fuel `μ` of each of its obligations at the layer above the flag's, it returns `1` with `k`
+discharged. -/
+example : Prop := ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (B : OblIds) (k : OblId) (ℓ : Layer),
+  l{{ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}
+    hl(v(&wait) #l) @ i
+  l{{ RET hl_val(#1); thCarriers i B ∗ Obl.discharged k }}
+
 end Flag
 
 end LantanaTest.HeapLang.Sig.Triple
