@@ -54,19 +54,22 @@ theorem plain_direct : A.plain β ∅ G c ⊢ direct A β G c := by
   exact wand_mono_right gwp_of_pwp_bot
 
 /-- Direct assumptions can be run by the exact design. -/
-theorem direct_valid : direct A β G c ⊢ valid A β G c := by
+theorem direct_body_le :
+    gwpConf β (A.dec G) ∅ (obligations A G) (obligations A G) ≤
+      pwpConf β (A.dec G) (A.relative ∅ G) ⊥ := by
   have h : obligations A G ≤ pwpConf β (A.dec G) (A.relative ∅ G) ⊥ := by
     apply Lattice.image_le_iff.2
     intro i
     exact pure_elim _ sep_elim_left fun hn =>
       sep_elim_right.trans (A.gwp_run_post CallSpec.le_union_left subset_refl hn)
-  unfold direct valid
-  rw [physical_eq, body_eq]
-  apply wand_mono_right
-  refine wpPre_monotone ?_ _
   exact Std.le_trans (fun ⟨_, _, _⟩ => gwp_of_empty)
     (Std.le_trans (Lattice.gupaco_monotone wpStep_monotone h)
       (Lattice.gpaco_gupaco wpStep_monotone wpClo_monotone))
+
+theorem direct_valid : direct A β G c ⊢ valid A β G c := by
+  unfold direct valid
+  rw [physical_eq, body_eq]
+  exact wand_mono_right (wpPre_monotone direct_body_le _)
 
 /-- Independent soundness via ordinary parameterized coinduction, without licence closing. -/
 theorem discharge_direct (h : G ≤ direct A β G) : G ≤ A.plain β ∅ G := by
