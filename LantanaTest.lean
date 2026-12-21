@@ -79,6 +79,7 @@ public import LantanaTest.HeapLang.Sig.Adequacy
 public import LantanaTest.HeapLang.Sig.Notation
 public import LantanaTest.HeapLang.Sig.Triple
 public import LantanaTest.HeapLang.Lib.Flag
+public import LantanaTest.HeapLang.Lib.TicketLock
 public import LantanaTest.HeapLang.Examples.FlagFork
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
