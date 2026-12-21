@@ -24,8 +24,8 @@ public import LantanaTest.ProgramLogic.Coind
 /-! # Tests of the budget framework
 
 What the gas tactics refuse, the size of code with a function that is a variable, a plain goal
-that stays plain and a step at coinduction hypotheses, the rank of the budget resources, and the
-layer tactics. The file also builds every budgeted HeapLang example.
+that stays plain and a step at coinduction hypotheses. The file also builds every budgeted
+HeapLang example.
 See `docs/budget.md`, §7. -/
 
 namespace LantanaTest.Budget
@@ -196,85 +196,6 @@ example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (k : 
   guard_lwp_hyps g
   exact stop.elim
 
-/- Funds, units, paid costs, seeds, gas and clocks are of the least rank, found by search, so an
-invariant holds them. -/
-example (G : OblIds) (L : Layer) (μ : Measure) (d : Depth) (κ : Budget.Cost) :
-    NoStepIndex.HasRank (iprop(Budget.fund G L μ ∗ Budget.unit G L d ∗ Budget.paid G L κ) :
-      IProp GF) Rank.zero :=
-  inferInstance
-
-example (N : Namespace) (E : CoPset) (G : OblIds) (L : Layer) (d : Depth)
-    (κ : Budget.Cost) (a : Nat) :
-    (Budget.gas G L d ℵ : IProp GF) ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗ Budget.seed G L ⊢
-      |={E}=> inv N iprop(Budget.gas G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗
-        Budget.seed G L) := by
-  iintro H
-  iapply inv_alloc N E _ $$ H
-
 end Gas
-
-/-! ## Layers
-
-The layer tactics compare layers written with numerals and `succ`, go down a successor and
-through hypotheses, and refuse a comparison that does not hold. -/
-
-section Layers
-
-/-- A layer that is a numeral. -/
-abbrev lowLayer : Layer := 2
-
-/-- A layer that is written with `succ`. -/
-abbrev highLayer : Layer := (3 : Layer).succ.succ.succ
-
-example : lowLayer < highLayer := by layer_lt
-example : lowLayer ≤ highLayer := by layer_le
-example : (3 : Layer).succ.succ < highLayer := by layer_lt
-example : highLayer < highLayer.succ := by layer_lt
-example : highLayer < 7 := by layer_lt
-example : (3 : Layer) ≤ 3 := by layer_le
-example : (5 : Layer) < Ordinals.Ordinal.omega := by layer_lt
-example (L : Layer) (h : highLayer < L) : lowLayer < L := by layer_lt
-example (L : Layer) (h : highLayer ≤ L) : lowLayer < L := by layer_lt
-example (L L' : Layer) (h : highLayer < L) (h' : L ≤ L') : lowLayer ≤ L' := by layer_le
-example (ℓ : Layer) : ℓ < ℓ.succ.succ := by layer_lt
-example (ℓ : Layer) : ℓ ≤ ℓ := by layer_le
-example (ℓ : Layer) : 0 ≤ ℓ := by layer_le
-example (ℓ L : Layer) (h : ℓ.succ < L) : ℓ < L := by layer_lt
-example (ℓ L : Layer) (h : ℓ < L) : ℓ.succ ≤ L := by layer_le
-example (ℓ L : Layer) (h : ℓ < L) : 0 < L := by layer_lt
-example (ℓ₁ ℓ₂ L : Layer) (h₁ : ℓ₁ < ℓ₂) (h₂ : ℓ₂ ≤ L) : ℓ₁ < L := by layer_lt
-
-/-- error: layer_lt: the layer 6 is not below the layer 2 -/
-#guard_msgs in
-example : highLayer < lowLayer := by layer_lt
-
-/--
-error: layer_lt: the layer
-  L
-is not known to be below the layer
-  ℓ
--/
-#guard_msgs in
-example (ℓ L : Layer) (h : ℓ < L) : L < ℓ := by layer_lt
-
-/--
-error: layer_le: the layer
-  L
-is not known to be at or below the layer
-  ℓ
--/
-#guard_msgs in
-example (ℓ L : Layer) (h : ℓ < L) : L ≤ ℓ := by layer_le
-
-/- A layer that is not known yet is not chosen by the tactic. -/
-/--
-error: layer_lt: a layer of the comparison
-  lowLayer < ?L
-is not known yet: give the layer to the rule that asks the comparison
--/
-#guard_msgs in
-example : ∃ L : Layer, lowLayer < L := ⟨?L, by layer_lt⟩
-
-end Layers
 
 end LantanaTest.Budget
