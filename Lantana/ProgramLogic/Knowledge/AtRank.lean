@@ -57,9 +57,9 @@ variable {State Event Ectx : Type} [Language Expr State Event Val] [EvContext Ex
   [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
 variable {A : LClaims B GF U Expr Val C} {J : LCallSpec B GF Expr Val} {G : C → iProp B GF}
 
+/-- Validity under `.rank b` at a knowledge that fits at `b` fits at `b`. -/
 theorem AtRank.fits_valid [h : RankLe (Rank.succ Rank.zero) b] [J.PreservesFits b]
-    (hA : A.AtRank b) (hG : FitsAll b G) : FitsAll b (A.valid (.rank b) J G) :=
-  fun c => by
+    (hA : A.AtRank b) (hG : FitsAll b G) : FitsAll b (A.valid (.rank b) J G) := fun c => by
   haveI := hA.decBelow G hG
   have hb := Rank.succ_le_iff.1 h.le
   have hrun : (A.licence G).PreservesFits b := ⟨fun W _ i E e Q hQ => by
@@ -71,10 +71,12 @@ theorem AtRank.fits_valid [h : RankLe (Rank.succ Rank.zero) b] [J.PreservesFits 
       (fun _ ha => fits_plwp hb hA.toLProgramRank (LCallSpec.PreservesFits.union (hJ := hrun)) ha)
       _ (hA.fits_post G hG c i)
 
+/-- Every generated knowledge fits at `b`. -/
 theorem AtRank.fits_generated [RankLe (Rank.succ Rank.zero) b] [J.PreservesFits b]
     (hA : A.AtRank b) (hG : A.Generated (.rank b) J G) : FitsAll b G :=
   NoStepIndex.fits_generated (fun _ h => hA.fits_valid h) hG
 
+/-- What is known under `.rank b` fits at `b`. -/
 theorem AtRank.fits_known [RankLe (Rank.succ Rank.zero) b] [J.PreservesFits b]
     (hA : A.AtRank b) : FitsAll b (A.known (.rank b) J) :=
   hA.fits_generated generated_known

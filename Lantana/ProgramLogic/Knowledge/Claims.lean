@@ -14,7 +14,7 @@ A weakest precondition stored in an invariant that it opens mentions the decoder
 satisfaction on both sides of every masked update, an equation of mixed variance. Consistent
 knowledge solves it, after relation transition systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012):
 a family of claims (`LClaims`) gives each claim a triple at a knowledge `G`, whose pre- and
-postcondition name the thread that runs it, and running a claim is a call of the licence of `G`
+postcondition name the running thread, and running a claim is a call of the licence of `G`
 (`LClaims.licence`). A claim is valid at `G` when, at every thread, its precondition gives one
 step of its expression, the guard, into the weakest precondition relative to `G`. A consistent
 knowledge closes its licence (`LClaims.Consistent.plwp_close`), so a known claim is, under its
@@ -145,14 +145,16 @@ theorem valid_eq :
       (plwpConf β (A.dec G) (A.relative J G) ⊥) (i, A.mask c, A.expr c, A.post G c i)) :=
   rfl
 
+/-- A valid claim, under its precondition, is the weakest precondition of its expression
+relative to `G`. -/
 theorem valid_plwp :
     A.valid β J G c ⊢ ∀ i, A.pre G c i -∗
       plwp β (A.dec G) (A.relative J G) ⊥ i (A.mask c) (A.expr c) (A.post G c i) :=
   forall_mono fun _ => wand_mono_right <|
     (lwpStep_mono_callSpec LCallSpec.le_union_right _).trans (lwpStep_glwp_fold (r := ⊥) (g := ⊥) _)
 
-/-- A first step that is a step of the program: the masked model update of `lwpStep` is the
-thread's own. -/
+/-- Validity from a first step of the program itself, under a masked model update at the mask of
+the claim. -/
 theorem valid_of_lwpPre :
     (∀ i, A.pre G c i -∗ mupd β (A.dec G) (A.mask c) (A.mask c)
         (lwpPre β (A.dec G) (plwpConf β (A.dec G) (A.relative J G) ⊥)
@@ -206,6 +208,7 @@ theorem glwp_run {J' : LCallSpec B GF Expr Val}
   ipureintro; exact ⟨rfl, hE, hv⟩
 
 variable (A) in
+/-- Running a claim of `G` from its precondition, at its postcondition. -/
 theorem glwp_run_post {J' : LCallSpec B GF Expr Val}
     {r g : LConf B GF Expr Val → iProp B GF} {i : ThreadId} {E : NSet Name}
     (hJ : A.licence G ≤ J') (hE : A.mask c ⊆ E) (hv : toVal (A.expr c) = none) :
@@ -225,6 +228,7 @@ theorem plwp_of_claim (hv : toVal (A.expr c) = none) :
 
 A consistent knowledge closes its own licence (`docs/consistent-knowledge.md` §1.6, Theorem 6). -/
 
+/-- A run of a claim whose token gives its validity is one step against `J`. -/
 theorem family_runOne_step {tok : C → iProp B GF} (htok : ∀ c, tok c ⊢ A.valid β J G c)
     (i : ThreadId) (E : NSet Name) (e : Expr) (Q : Val → iProp B GF) :
     (LCallSpec.family tok (A.runOne G)).spec
@@ -244,6 +248,7 @@ theorem family_runOne_step {tok : C → iProp B GF} (htok : ∀ c, tok c ⊢ A.v
   imodintro
   iapply HQ $$ Hv
 
+/-- A run of a claim of a consistent knowledge is one step against `J`. -/
 theorem Consistent.licence_step (hG : A.Consistent β J G) (i : ThreadId) (E : NSet Name)
     (e : Expr) (Q : Val → iProp B GF) :
     (A.licence G).spec (plwpConf β (A.dec G) (A.relative J G) ⊥) i E e Q ⊢
@@ -251,6 +256,7 @@ theorem Consistent.licence_step (hG : A.Consistent β J G) (i : ThreadId) (E : N
         (i, E, e, Q) :=
   family_runOne_step hG i E e Q
 
+/-- The closing theorem at one step, for the licence of a consistent knowledge. -/
 theorem Consistent.lwpStep_relative (hG : A.Consistent β J G)
     {g : LConf B GF Expr Val → iProp B GF}
     (hg : ∀ a, plwpConf β (A.dec G) (A.relative J G) ⊥ a ⊢ g a)
@@ -260,11 +266,14 @@ theorem Consistent.lwpStep_relative (hG : A.Consistent β J G)
       glwpConf β (A.dec G) J ⊥ g a :=
   LCallSpec.lwpStep_close hG.licence_step hg a
 
+/-- A consistent knowledge closes its licence: the weakest precondition relative to it is one
+against `J` alone. -/
 theorem Consistent.plwp_close (hG : A.Consistent β J G) {i : ThreadId} {E : NSet Name}
     {e : Expr} {Φ : Val → iProp B GF} :
     plwp β (A.dec G) (A.relative J G) ⊥ i E e Φ ⊢ plwp β (A.dec G) J ⊥ i E e Φ :=
   LCallSpec.plwp_close hG.licence_step
 
+/-- A claim of a consistent knowledge is its plain weakest precondition. -/
 theorem Consistent.plain (hG : A.Consistent β J G) (c : C) : G c ⊢ A.plain β J G c :=
   (hG c).trans <| valid_plwp.trans (forall_mono fun _ => wand_mono_right hG.plwp_close)
 
@@ -284,10 +293,12 @@ def known (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) : C → iProp B
 
 theorem generated_known : A.Generated β J (A.known β J) := Lattice.generated_known
 
+/-- Introduction: a claim valid at every generated knowledge is known. -/
 theorem known_intro {P : iProp B GF} (h : ∀ G, A.Generated β J G → P ⊢ A.valid β J G c) :
     P ⊢ A.known β J c :=
   NoStepIndex.Lattice.known_intro h
 
+/-- Coinduction for one claim: its validity may assume that the knowledge holds it. -/
 theorem known_cofix {P : iProp B GF}
     (h : ∀ G, A.Generated β J G → (P ⊢ G c) → P ⊢ A.valid β J G c) :
     P ⊢ A.known β J c :=
@@ -326,6 +337,8 @@ theorem known_cofix_pure_step [Inhabited State] {ς : ThreadId → Expr → iPro
     P ⊢ A.known β J c :=
   known_cofix fun G hG hP => (h G hG hP).trans (valid_of_pure_step hstep hkeep hng)
 
+/-- A known claim is, under its precondition, the weakest precondition of its expression against
+`J` alone, at the decoder at what is known. -/
 theorem known_plain : A.known β J c ⊢ A.plain β J (A.known β J) c :=
   Consistent.plain (Lattice.known_consistent (V := A.valid β J)) c
 
@@ -350,6 +363,7 @@ theorem valid_consequence {c' : C} {R : iProp B GF} (he : A.expr c' = A.expr c)
   iframe Hpost
   iapply H $$ %i Hpre
 
+/-- The consequence of a known claim, as `valid_consequence` at every generated knowledge. -/
 theorem known_consequence {c' : C} {R : iProp B GF} (he : A.expr c' = A.expr c)
     (hE : A.mask c ⊆ A.mask c')
     (h : ∀ G, A.Generated β J G → ∀ i, R ∗ A.pre G c' i ⊢

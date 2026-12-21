@@ -39,10 +39,12 @@ variable {C : Type _} {A : LClaims B GF U Expr Val C}
 
 variable {β : Bound Ordinal.{2}} {J : LCallSpec B GF Expr Val} {G : C → iProp B GF} {c : C}
 
+/-- A plain weakest precondition, which runs no claim, gives validity. -/
 theorem valid_of_plain : A.plain β J G c ⊢ A.valid β J G c :=
   forall_mono fun _ => wand_mono_right <| plwp_unfold.1.trans
     (lwpStep_monotone (fun _ => glwp_mono_callSpec LCallSpec.le_union_right) _)
 
+/-- A claim whose plain weakest precondition holds at every generated knowledge is known. -/
 theorem known_of_plain {P : iProp B GF}
     (h : ∀ G, A.Generated β J G → P ⊢ A.plain β J G c) :
     P ⊢ A.known β J c :=
@@ -50,6 +52,7 @@ theorem known_of_plain {P : iProp B GF}
 
 /-! ## A claim in a negative position -/
 
+/-- A known claim on the left of a wand may be replaced by what gives it. -/
 theorem negative_elim (P : iProp B GF) {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ P) ⊢ (Q -∗ P) :=
   wand_mono_left h
@@ -62,6 +65,8 @@ theorem mixed_intro {c c' : C} {P : iProp B GF}
     P ⊢ A.known β J c -∗ A.known β J c' :=
   wand_intro <| known_intro fun G hG => (sep_mono_right (hG.known_le c)).trans (h G hG)
 
+/-- A claim known from another, used from what gives the other: its plain weakest
+precondition. -/
 theorem mixed_elim {c c' : C} {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
     (A.known β J c -∗ A.known β J c') ⊢
       (Q -∗ A.plain β J (A.known β J) c') :=
