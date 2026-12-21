@@ -4,27 +4,30 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic
-public import Lantana.ProgramLogic
-public import Lantana.Trace
-public import Lantana.Trace.Cameras
+public import Lantana.ProgramLogic.WeakestPre.Program
+public import Lantana.ProgramLogic.Fairness
+public import Lantana.Lib.MonoListAt
 
-/-! # A group of workers crashed together: the language, its world, its state interpretation
+/-! # A group of workers crashed together: the language, its ghost state, its state interpretation
 
 Workers `work n` with `n` steps of work left and a killer, over a boolean state "the workers are
 alive"; a worker is crashed while the state is `false` (`instCrash`). The tags of the group's
-promises (`Tag`), the closed world `GroupGF`, the facts recorded by the state interpretation
-(`Fact`: the state is `false`, a thread has returned) and the state interpretation `groupInterp`.
+promises (`Tag`), the facts recorded by the state interpretation (`Fact`: the state is `false`, a
+thread has returned), the ghost state of the language, the list of the facts (`FactsR`), in any
+base that holds it (`FactsIn`), and the state interpretation `groupInterp`, at the rank zero.
 See `docs/adequacy.md`, §6.1.
--/
+
+## Main statements
+`Exp`, `Step`, `instCrash`, `Tag`, `Fact`, `Shape`, `FactsHold`, `FactsR`, `FactsIn`,
+`factsAuth`, `factRec`, `groupInterp`, `instLProgramG`, `instLProgramRank`, `factsAuth_add`,
+`deadRec_state`, `retRec_state`, `deadRec_of_state` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashGroup
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana Lantana.Model
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 
 /-! ## The language -/
 
@@ -56,6 +59,7 @@ def Exp.toVal : Exp → Option Unit
   | .ret => some ()
   | _ => none
 
+/-- The language of the workers and the killer: no event, no fork. -/
 instance instLanguage : Language Exp St Empty Unit where
   primStep | (e, σ), _, (e', σ', efs) => Step e σ e' σ' ∧ efs = []
   toVal := Exp.toVal
@@ -83,7 +87,7 @@ instance instCrash : Crash Exp St Empty Unit where
     rfl
 
 /-- The language declares no fairness assumption. -/
-instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
+instance instAssumptions : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Empty} {efs : List Exp} :
     PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
@@ -108,34 +112,7 @@ inductive Fact where
   | dead
   | ret (j : ThreadId)
 
-/-! ## The closed world -/
-
-section World
-
-/-- The cameras of the example after those of the temporal layer: the facts (slot 14) and the
-cameras of the crash registry (15–17), lifted to `Type 2`, the universe of fuel. -/
-def groupG : GSig.{2} := fun
-  | 14 => ⟨ULift.{2} (MonoList (DiscreteO Fact))⟩
-  | 15 => ⟨ULift.{2} (GhostVarR (List CrashRegistry.Member))⟩
-  | 16 => ⟨ULift.{2} (HeapView OblId (Agree (DiscreteO (Tag × Parent))) OblMap)⟩
-  | 17 => ⟨ULift.{2} (MonoList (DiscreteO (OblId × Tag)))⟩
-  | _ => ⟨ULift.{2} Unit⟩
-
-/-- The world: the closed world of the cameras of the temporal layer (`temporalG`) and
-`groupG`. -/
-abbrev GroupGF : WorldSig.{1} := WorldSig.closed (temporalG Empty Exp St Empty groupG)
-
-instance : MonoListG GroupGF Fact := ⟨ElemG.ofEqLift 14 rfl⟩
-
-/-- The cameras of the crash registry with the tags `Tag`. -/
-instance : CrashRegistryG GroupGF Tag where
-  memberG := { elemG := ElemG.ofEqLift 15 rfl }
-  recordG := ⟨ElemG.ofEqLift 16 rfl⟩
-  logG := ⟨ElemG.ofEqLift 17 rfl⟩
-
-end World
-
-/-! ## The ghost state and the state interpretation -/
+/-! ## The pool -/
 
 /-- Only threads `1` and `2` may be workers. -/
 def Shape (tp : ThreadPool Exp) : Prop :=
@@ -146,90 +123,125 @@ recorded as returned is at the value. -/
 def FactsHold (σ : St) (tp : ThreadPool Exp) (l : List Fact) : Prop :=
   (Fact.dead ∈ l ↔ σ = false) ∧ ∀ j, Fact.ret j ∈ l → tp[j]? = some .ret
 
-/-- The ghost state of the language: the temporal layer and the name of the facts. -/
-class GroupGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF where
-  [factsG : MonoListG GF Fact]
-  /-- The name of the facts. -/
-  factsName : GName
+/-! ## The ghost state -/
 
-attribute [reducible, instance] GroupGS.factsG
+/-- The ghost state of the language: the append-only list of the facts recorded. -/
+def FactsR : Type := MonoList (DiscreteO Fact)
+
+/-- Found in one step. -/
+instance FactsR.instUCMRA : UCMRA FactsR := by unfold FactsR; infer_instance
+
+universe v v₁ v₂
+
+/-- The base `B` holds the ghost state of the language. -/
+class FactsIn (B : Type v) [UCMRA B] extends Component FactsR B
+
+namespace FactsIn
+
+/-- The ghost state of the language is a base. -/
+instance refl : FactsIn FactsR where
+  toComponent := Component.refl
+
+/-- The ghost state of the language in the first factor of a product of bases. -/
+instance left {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA B₁] [UCMRA B₂] [FactsIn B₁] :
+    FactsIn (B₁ × B₂) where
+  toComponent := Component.left
+
+/-- The ghost state of the language in the second factor of a product of bases. -/
+instance right {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA B₁] [UCMRA B₂] [FactsIn B₂] :
+    FactsIn (B₁ × B₂) where
+  toComponent := Component.right
+
+/-- The list of the facts in the base. -/
+@[instance_reducible] def list {B : Type v} [UCMRA B] [FactsIn B] :
+    Component (MonoList (DiscreteO Fact)) B :=
+  toComponent
+
+end FactsIn
 
 section Facts
-variable {GF : WorldSig} [GroupGS GF]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [FactsIn B]
 
 /-- The authoritative list of the facts. -/
-def factsAuth (l : List Fact) : IProp GF := MonoList.auth_own (GroupGS.factsName GF) (.own 1) l
+def factsAuth (l : List Fact) : iProp B GF := monoListAuthAt FactsIn.list (.own 1) l
 
 /-- The fact `f` is recorded (persistent). -/
-def factRec (f : Fact) : IProp GF := iprop(∃ n, MonoList.idx_own (GroupGS.factsName GF) n f)
+def factRec (f : Fact) : iProp B GF := iprop(∃ n, monoListIdxAt FactsIn.list n f)
 
 /-- The state is `false` (persistent). -/
-abbrev deadRec : IProp GF := factRec .dead
+abbrev deadRec : iProp B GF := factRec .dead
 
 /-- Thread `j` has returned (persistent). -/
-abbrev retRec (j : ThreadId) : IProp GF := factRec (.ret j)
+abbrev retRec (j : ThreadId) : iProp B GF := factRec (.ret j)
 
-instance factRec_persistent (f : Fact) : Persistent (factRec (GF := GF) f) := by
+/-- A recorded fact is persistent. -/
+instance factRec_persistent (f : Fact) : Persistent (factRec (B := B) (GF := GF) f) := by
   unfold factRec; infer_instance
 
-instance factRec_hasRank (f : Fact) : HasRank (factRec (GF := GF) f) Rank.zero := by
+/-- A recorded fact lives in the base. -/
+instance factRec_hasRank (f : Fact) : HasRank (factRec (B := B) (GF := GF) f) Rank.zero := by
   unfold factRec; infer_instance
 
-instance factsAuth_hasRank (l : List Fact) : HasRank (factsAuth (GF := GF) l) Rank.zero := by
+/-- The authoritative list of the facts lives in the base. -/
+instance factsAuth_hasRank (l : List Fact) :
+    HasRank (factsAuth (B := B) (GF := GF) l) Rank.zero := by
   unfold factsAuth; infer_instance
 
 /-- The state interpretation: the shape of the pool and the facts, which hold. -/
-def groupInterp (σ : St) (tp : ThreadPool Exp) : IProp GF :=
+def groupInterp (σ : St) (tp : ThreadPool Exp) : iProp B GF :=
   iprop(⌜Shape tp⌝ ∗ ∃ l, factsAuth l ∗ ⌜FactsHold σ tp l⌝)
 
+/-- The state interpretation lives in the base. -/
 instance groupInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
-    HasRank (groupInterp (GF := GF) σ tp) Rank.zero := by
+    HasRank (groupInterp (B := B) (GF := GF) σ tp) Rank.zero := by
   unfold groupInterp; infer_instance
 
-/-- The language emits no event: the state interpretation ignores the events so far. -/
-instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => groupInterp σ tp⟩
-
-/-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
-  toTemporalGS := inferInstance
-  toStateInterp := instStateInterp
+/-- The parameters of a program of the language: it emits no event, so the state interpretation
+ignores the events so far; forked threads have the postcondition `True`. -/
+instance instLProgramG : LProgramG B GF Exp St Empty Unit where
+  stateInterp σ _ tp := groupInterp σ tp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
-    (stateInterp σ es tp : IProp GF) = groupInterp σ tp :=
+    (stateInterp σ es tp : iProp B GF) = groupInterp σ tp :=
   rfl
 
+/-- The program parameters live in the base: they fit at the rank zero. -/
+instance instLProgramRank : LProgramRank B GF Exp St Empty Unit Rank.zero where
+  fits_stateInterp σ _ tp := HasRank.fits (P := groupInterp σ tp)
+  fits_forkPost _ _ := fits_true _
+
 theorem mem_of_factRec (l : List Fact) (f : Fact) :
-    factsAuth (GF := GF) l ⊢ factRec f -∗ ⌜f ∈ l⌝ := by
+    factsAuth (B := B) (GF := GF) l ⊢ factRec f -∗ ⌜f ∈ l⌝ := by
   unfold factsAuth factRec
   iintro Hl ⟨%n, Hn⟩
-  ihave %hn := MonoList.auth_idx_lookup _ _ _ _ _ $$ Hl Hn
+  ihave %hn := monoListAt_auth_idx_lookup $$ [$Hl $Hn]
   ipureintro
   exact List.mem_of_getElem? hn
 
 theorem factRec_of_mem {l : List Fact} {f : Fact} (h : f ∈ l) :
-    factsAuth (GF := GF) l ⊢ factsAuth l ∗ factRec f := by
+    factsAuth (B := B) (GF := GF) l ⊢ factsAuth l ∗ factRec f := by
   obtain ⟨n, hn⟩ := List.mem_iff_getElem?.1 h
   unfold factsAuth factRec
   iintro Hl
-  ihave #Hlb := MonoList.lb_own_get _ _ _ $$ Hl
+  ihave #Hlb := monoListAt_lb_get $$ Hl
   iframe Hl
   iexists n
-  iapply MonoList.idx_own_get _ n f hn $$ Hlb
+  iapply monoListAt_idx_get n hn $$ Hlb
 
 theorem factsAuth_add (l : List Fact) (f : Fact) :
-    factsAuth (GF := GF) l ⊢ |==> (factsAuth (l ++ [f]) ∗ factRec f) := by
+    factsAuth (B := B) (GF := GF) l ⊢ |==> (factsAuth (l ++ [f]) ∗ factRec f) := by
   unfold factsAuth factRec
   iintro Hl
-  imod MonoList.auth_own_update_app _ [f] $$ Hl with ⟨Hl, Hlb⟩
-  ihave #Hn := MonoList.idx_own_get _ l.length f (by simp) $$ Hlb
+  imod monoListAt_auth_update_app [f] $$ Hl with ⟨Hl, #Hlb⟩
+  ihave #Hn := monoListAt_idx_get (l := l ++ [f]) l.length (a := f) (by simp) $$ Hlb
   imodintro
   iframe Hl
   iexists l.length
   iexact Hn
 
 theorem deadRec_state (σ : St) (tp : ThreadPool Exp) :
-    groupInterp (GF := GF) σ tp ⊢ deadRec -∗ ⌜σ = false⌝ := by
+    groupInterp (B := B) (GF := GF) σ tp ⊢ deadRec -∗ ⌜σ = false⌝ := by
   unfold groupInterp
   iintro ⟨-, %l, Hl, %hl⟩ Hd
   ihave %h := mem_of_factRec l .dead $$ Hl Hd
@@ -237,7 +249,7 @@ theorem deadRec_state (σ : St) (tp : ThreadPool Exp) :
   exact hl.1.1 h
 
 theorem retRec_state (σ : St) (tp : ThreadPool Exp) (j : ThreadId) :
-    groupInterp (GF := GF) σ tp ⊢ retRec j -∗ ⌜tp[j]? = some .ret⌝ := by
+    groupInterp (B := B) (GF := GF) σ tp ⊢ retRec j -∗ ⌜tp[j]? = some .ret⌝ := by
   unfold groupInterp
   iintro ⟨-, %l, Hl, %hl⟩ Hr
   ihave %h := mem_of_factRec l (.ret j) $$ Hl Hr
@@ -245,10 +257,10 @@ theorem retRec_state (σ : St) (tp : ThreadPool Exp) (j : ThreadId) :
   exact hl.2 j h
 
 theorem deadRec_of_state (tp : ThreadPool Exp) :
-    groupInterp (GF := GF) false tp ⊢ groupInterp false tp ∗ deadRec := by
+    groupInterp (B := B) (GF := GF) false tp ⊢ groupInterp false tp ∗ deadRec := by
   unfold groupInterp
   iintro ⟨%hS, %l, Hl, %hl⟩
-  icases factRec_of_mem (hl.1.2 rfl) $$ Hl with ⟨Hl, Hd⟩
+  icases factRec_of_mem (hl.1.2 rfl) $$ Hl with ⟨Hl, #Hd⟩
   iframe Hd
   iframe %hS
   iexists l
