@@ -61,6 +61,7 @@ public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.HeapLang.State
 public import LantanaTest.HeapLang.PrimitiveLaws
 public import LantanaTest.HeapLang.Tactics
+public import LantanaTest.HeapLang.Sig.Basic
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
