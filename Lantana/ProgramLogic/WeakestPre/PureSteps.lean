@@ -23,8 +23,9 @@ as in the package's `wpPre_lift_pure_det_step`, and for the weakest precondition
 once. After Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
 
 ## Main statements
-`PureExecSI`, `lwpPre_lift_pure_step_no_fork`, `lwpPre_lift_pure_det_step_no_fork`,
-`glwp_lift_pure_det_step_no_fork`, `glwp_pure_step`, `glwp_pure_step_simple` -/
+`PureExecSI`, `lwpPre_lift_pure_step_no_fork`, `glwp_lift_pure_step_no_fork`,
+`lwpPre_lift_pure_det_step_no_fork`, `glwp_lift_pure_det_step_no_fork`, `glwp_pure_step`,
+`glwp_pure_step_simple` -/
 
 @[expose] public noncomputable section
 
@@ -120,6 +121,21 @@ theorem lwpPre_lift_pure_step_no_fork {W : LConf B GF Expr Val → iProp B GF} [
   imodintro
   iframe H
   iempintro
+
+/-- A pure step that forks no thread and grants nothing: the reduct continues at the hypotheses
+`g, g`. -/
+theorem glwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+    [PureExecSI ς i] (E' : NSet Name)
+    (hsafe : ∀ σ₁, Reducible (e₁, σ₁))
+    (hstep : ∀ σ₁ es e₂ σ₂ efs, primStep (e₁, σ₁) es (e₂, σ₂, efs) → σ₂ = σ₁ ∧ efs = [])
+    (hkeep : KeepsCrashed i e₁) (hng : NeverGranted (Idx := Idx) i e₁) :
+    fupd β d E E' iprop(ς i e₁ ∗ ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗ ∃ R, Wit.layers R ∗
+      ∀ (σ : State) (es : List Event) (e₂ : Expr), ⌜primStep (e₁, σ) es (e₂, σ, [])⌝ -∗
+        ς i e₂ -∗ thCarriers i D -∗ Wit.creds R -∗
+        fupd β d E' E (mupd β d E E (glwp β d J g g i E e₂ Φ)))
+      ⊢ glwp β d J r g i E e₁ Φ :=
+  (lwpPre_lift_pure_step_no_fork (W := glwpConf β d J g g) E' hsafe hstep hkeep hng).trans
+    lwpPre_glwp
 
 /-- A pure deterministic step that forks no thread and grants nothing, for any family `W`. -/
 theorem lwpPre_lift_pure_det_step_no_fork {W : LConf B GF Expr Val → iProp B GF}
