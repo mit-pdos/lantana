@@ -69,10 +69,11 @@ theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
 end Rules
 
 /-- `size_lt_open`: the comparison of two sizes with a part that is not known, such as the body
-of a function that is a variable: the sizes are computed with the unknown part left as it is. -/
+of a function that is a variable: the sizes are computed with the unknown part left as it is,
+then compared by `omega`. -/
 macro "size_lt_open" : tactic =>
-  `(tactic| (simp only [Exp.size, Val.bodySize, Exp.subst, Exp.substStr, Exp.ofVal,
-      ECtxItem.fill, ↓reduceIte] <;> omega))
+  `(tactic| ((try simp only [Exp.size, Val.bodySize, Exp.subst, Exp.substStr, Exp.ofVal,
+      ECtxItem.fill, ↓reduceIte]); omega))
 
 public meta section
 
@@ -235,14 +236,17 @@ def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainContext 
 /-! ## Taking from the gases -/
 
 /-- A size above the code `code` as a measure, and a proof that it is below `bound`, which is `ℵ`
-or a natural number. The size is that of `code`, which is about to lose a node, or with `after`,
-one more than that of `code`, which is the code after the step. -/
+or a natural number (a cast or a numeral). The size is that of `code`, which is about to lose a
+node, or with `after`, one more than that of `code`, which is the code after the step. -/
 def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     TacticM (Term × Term) := do
   let size := mkApp (mkConst ``Exp.size) (← closeCode code)
   let bound := (← instantiateMVars bound).consumeMData
   let large := bound.isConstOf ``Lantana.Measure.large
-  let boundNat? := if bound.isAppOfArity ``Nat.cast 3 then some bound.appArg! else none
+  let boundNat? :=
+    if bound.isAppOfArity ``Nat.cast 3 then some bound.appArg!
+    else if bound.isAppOfArity ``OfNat.ofNat 3 then some (bound.getArg! 1)
+    else none
   unless large || boundNat?.isSome do
     throwError "{tac}: the size of the gas is not ℵ or a natural number:{indentExpr bound}"
   let unknown ← `(by first | size_lt_open | fail "the size of the code that is left is not \

@@ -37,6 +37,10 @@ def twice : Val := hl_val(λ f, f #(); f #())
 example (e : Exp) : (hl(&e + #1)).size < (hl(#2 + (&e + #1))).size := by
   size_lt_open
 
+/-- Nothing to compute: the sizes are compared as they are. -/
+example (e : Exp) : e.size < e.size + 1 := by
+  size_lt_open
+
 section General
 
 variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [HeapLangIn B]
@@ -125,6 +129,16 @@ example (L : Layer) (δ : Depth) (mk : Nat → Exp) (n : Nat) (Φ : Val → iPro
   gas_fuel HF
   iapply H $$ HT HF
 
+/-- The same when the code that is left is the unknown part alone. -/
+example (L : Layer) (δ : Depth) (mk : Nat → Exp) (n : Nat) (Φ : Val → iProp B GF) :
+    threadExpr i C hl(if #true then &(mk n) else #()) ∗ thCarriers i D ∗ Budget.gas D L δ ℵ ∗
+      (threadExpr i C (mk n) -∗ Obl.fuels D 1 -∗ glwp β d J g g i E (mk n) Φ) ⊢
+      glwp β d J r g i E hl(if #true then &(mk n) else #()) Φ := by
+  iintro ⟨HT, HD, HGas, H⟩
+  gas_step
+  gas_fuel HF
+  iapply H $$ HT HF
+
 /-! ## `gas_unit` -/
 
 /-- The unit of the gas's own depth and layer. -/
@@ -150,7 +164,7 @@ example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
   iapply H $$ HU
 
 /- The fuel and the units record the size of the code as it stands: a second unit before a step
-is refused. -/
+is refused. The size of the gas is a numeral. -/
 /--
 error: gas_unit: the code that is left has the size 4, which is not below 4: a spec has to pay
 for it
@@ -158,8 +172,7 @@ for it
 #guard_msgs in
 example (L : Layer) (f : Val) (δ : Depth) (Φ : Val → iProp B GF) :
     threadExpr i C hl(v(&f) #(); v(&f) #()) ⊢ thCarriers i D -∗
-      Budget.gas D L (Depth.inner [δ]) ((5 : Nat) : Measure) -∗
-      glwp β d J r g i E hl(v(&f) #(); v(&f) #()) Φ := by
+      Budget.gas D L (Depth.inner [δ]) 5 -∗ glwp β d J r g i E hl(v(&f) #(); v(&f) #()) Φ := by
   iintro HT HD HGas
   gas_unit HU : δ
   gas_unit HU' : δ
