@@ -304,6 +304,17 @@ example (v w : Val) (Φ : Val → iProp Base GF) :
   iintro ⟨HT, HD, HF⟩
   lwp_pures
 
+/-- A pure condition that `trivial` and `decide` do not prove is left as a goal, after the goal
+of the proof mode. -/
+example (v w : Val) (h : v.compareSafe w = true ∧ True) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(&v = &w) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (∀ e, threadExpr i C e -∗ glwp β d J g g i E e Φ) ⊢
+      glwp β d J r g i E hl(&v = &w) Φ := by
+  iintro ⟨HT, HD, HF, H⟩
+  lwp_pure
+  case hφ => exact h.1
+  iapply H $$ HT
+
 /--
 error: lwp_pure: the pure redex
   hl(if #true then #1 else #2)

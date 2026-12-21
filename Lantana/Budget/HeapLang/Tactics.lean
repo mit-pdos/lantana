@@ -4,63 +4,85 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.ProofMode
-public import Lantana.Budget.Core
+public import Lantana.HeapLang.Tactics
+public import Lantana.Budget.Core.Gas
 public import Lantana.Budget.HeapLang.Size
 
-/-! # Proof-mode support for the gas of HeapLang code
+/-! # HeapLang: the gas tactics
 
-The lemma `tac_gas_step` and the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`: a
-step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G L d μ`
-of the thread's bill, whose size `μ` stays above the size of the thread's code.  An insertion
-or a union is also paid by one gas for each part, and `S.erase k` or `S \ K` by the gases of
-`S`.  The goals are `lWP[J]⟨r, g⟩ e`; a step leaves `lWP[J]⟨g, g⟩ e'`.
-See `docs/budget.md`, §7. -/
+A step, the fuel of a step rule or the unit of a call taken from the gas `Budget.gas D L d μ` of
+the bill `thCarriers i D` of the thread, at a goal of the proof mode whose conclusion is a `glwp`
+of HeapLang (or a word of a signature that unfolds to one, `S.lwpAt G i E e Φ`). The gas keeps
+the size `μ` above the size of the thread's code (`Exp.size`): a step records the size of the
+code after it, plus one; the fuel of a step rule and the unit of a call record the size of the
+code as it stands. A bill written as an insertion or a union is paid by one gas for each part,
+and `S.erase k` or `S \ K` by the gases of `S`.
 
-@[expose] public noncomputable section
+* `size_lt_open`: the comparison of two sizes with a part that is not known.
+* `gas_step`: one pure step of the redex, paid by the gas; the goal ends at the hypotheses `g g`.
+* `gas_pures`: `gas_step` until no step is left that it takes.
+* `gas_fuel HF`: `HF : Obl.fuels D 1`, the fuel of a step rule applied by hand.
+* `gas_unit HB [: d'] [at L']`: `HB : Budget.unit D L d`, the unit of a call, at a lower depth
+  `d'` or layer `L'` if given.
+
+The steps are those of HeapLang's driver (`evalStep`, `evalPures`) with the gas as the payer
+(`findGasHyps`, `runGasStep`).
+See `docs/budget.md`, §7.
+
+## Main statements
+`tac_gas_step`, `findGasHyps`, `runGasStep`, the tactics `size_lt_open`, `gas_step`,
+`gas_pures`, `gas_fuel`, `gas_unit` -/
+
+@[expose] public section
 
 namespace Lantana.HeapLang
 
-open Iris Iris.BI Iris.ProofMode Lantana Iris.ProgramLogic
+open Iris Iris.BI Iris.ProofMode Lantana
 open scoped Lantana.Measure
 
 section Rules
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
-  [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {J : lwp.CallSpec_gen Exp Val PROP} {r g : lwp.Hyp_gen Exp Val PROP}
+open NoStepIndex Lantana.Model
+open Ordinals (Ordinal)
 
-/-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [HeapLangIn B]
+  [ThreadMapIn B] [TraceIn Exp State Empty B] {U : Type 3 → Type 3} [InvIn GF U] {Idx : Type}
+  [ModelIn Idx B] [FairChoices Idx]
+variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Exp Val} {r g : LConf B GF Exp Val → iProp B GF} {i : ThreadId}
+  {E : NSet Name} {C : List ECtxItem} {Φ : Val → iProp B GF}
+
+/-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `D`,
 which stays the gas of the smaller size `μ'`. -/
-theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
-    {G : OblIds} {L : Layer} {d : Depth} {μ' μ : Measure} (h : μ' < μ)
-    (Φ : Val → PROP) :
-    threadExpr i C e ⊢ thCarriers i G -∗ Budget.gas G L d μ -∗
-      (thCarriers i G -∗ Budget.gas G L d μ' -∗ threadExpr i C e' -∗
-        |={E}=>m lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
-      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro HT HG HGas H
+theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ) {D : OblIds}
+    {L : Layer} {δ : Depth} {μ' μ : Measure} (h : μ' < μ) :
+    threadExpr i C e ⊢ thCarriers i D -∗ Budget.gas D L δ μ -∗
+      (thCarriers i D -∗ Budget.gas D L δ μ' -∗ threadExpr i C e' -∗
+        mupd β d E E (glwp β d J g g i E e' Φ)) -∗
+      glwp β d J r g i E e Φ := by
+  iintro HT HD HGas H
   imod Budget.gas_step h $$ HGas with ⟨HGas, HF⟩
-  iapply tac_lwp_step hφ Φ $$ HT HG HF
-  iintro HG - HT
-  iapply H $$ HG HGas HT
+  iapply tac_lwp_step hφ $$ HT HD HF
+  iintro HD - HT
+  iapply H $$ HD HGas HT
 
 end Rules
 
-/-- The comparison of two sizes with a part that is not known, such as the body of a function
-that is a variable: the sizes are computed with the unknown part left as it is. -/
+/-- `size_lt_open`: the comparison of two sizes with a part that is not known, such as the body
+of a function that is a variable: the sizes are computed with the unknown part left as it is,
+then compared by `omega`. -/
 macro "size_lt_open" : tactic =>
-  `(tactic| (simp only [Exp.size, Val.bodySize, Exp.subst, Exp.substStr, Exp.ofVal,
-      ECtxItem.fill, ↓reduceIte] <;> omega))
+  `(tactic| ((try simp only [Exp.size, Val.bodySize, Exp.subst, Exp.substStr, Exp.ofVal,
+      ECtxItem.fill, ↓reduceIte]); omega))
 
-section GasStep
+public meta section
 
 open Lean Elab Tactic Meta
 
+/-! ## The size of the thread's code -/
+
 /-- The value of a closed natural number term, by the kernel's reduction. -/
-meta def evalNatKernel? (e : Expr) : MetaM (Option Nat) := do
+def evalNatKernel? (e : Expr) : MetaM (Option Nat) := do
   let e ← instantiateMVars e
   if e.hasExprMVar then return none
   let r ← try ofExceptKernelException (Kernel.whnf (← getEnv) (← getLCtx) e)
@@ -71,7 +93,7 @@ meta def evalNatKernel? (e : Expr) : MetaM (Option Nat) := do
   return none
 
 /-- The items written at the front of the context `C`, and the rest of `C`. -/
-meta partial def ctxItems (C : Expr) : MetaM (Array Expr × Expr) := do
+partial def ctxItems (C : Expr) : MetaM (Array Expr × Expr) := do
   let C := (← instantiateMVars C).consumeMData
   match_expr C with
   | List.cons _ a C' => do
@@ -85,14 +107,14 @@ meta partial def ctxItems (C : Expr) : MetaM (Array Expr × Expr) := do
   | _ => return (#[], C)
 
 /-- The code of a thread with the token `threadExpr i C e`: `e` in the items written at the front
-of `C`.  The rest of `C` is the context of the caller. -/
-meta def localCode (C e : Expr) : MetaM Expr := do
+of `C`. The rest of `C` is the context of the caller. -/
+def localCode (C e : Expr) : MetaM Expr := do
   let (items, _) ← ctxItems C
   return items.foldl (fun acc Ki => mkApp2 (mkConst ``ECtxItem.fill) Ki acc) e
 
 /-- The code `code` with the unit value for its variables that are values or expressions: a
-function that the thread is given is called by its spec, so its body does not count. -/
-meta def closeCode (code : Expr) : MetaM Expr := do
+function that the thread is given is called by its specification, so its body does not count. -/
+def closeCode (code : Expr) : MetaM Expr := do
   let code ← instantiateMVars code
   let unitVal := mkApp (mkConst ``Val.lit) (mkConst ``BaseLit.unit)
   let mut code := code
@@ -104,7 +126,9 @@ meta def closeCode (code : Expr) : MetaM Expr := do
       code := code.replaceFVarId x (mkApp (mkConst ``Exp.val) unitVal)
   return code
 
-/-- A gas `Budget.gas A L d μ` of the context. -/
+/-! ## The gases that pay the bill -/
+
+/-- A gas `Budget.gas K L d μ` of the context. -/
 structure GasPart where
   /-- The name of the hypothesis. -/
   name : Name
@@ -119,14 +143,19 @@ structure GasPart where
 of an insertion or a union, or the gases of a bill that has lost the obligation `k` or the
 obligations `K`. -/
 inductive GasCover where
+  /-- One gas of the bill. -/
   | part (p : GasPart)
+  /-- The bill `S.insert k`: a gas of `{k}` and the gases of `S`. -/
   | insert (ck cS : GasCover)
+  /-- The bill `S ∪ T`: the gases of `S` and those of `T`. -/
   | union (cS cT : GasCover)
+  /-- The bill `S.erase k`: the gases of `S`. -/
   | erase (k : Expr) (c : GasCover)
+  /-- The bill `S \ K`: the gases of `S`. -/
   | diff (K : Expr) (c : GasCover)
 
 /-- The gases of a cover. -/
-meta def GasCover.parts : GasCover → Array GasPart
+def GasCover.parts : GasCover → Array GasPart
   | .part p => #[p]
   | .insert a b | .union a b => a.parts ++ b.parts
   | .erase _ c | .diff _ c => c.parts
@@ -136,7 +165,7 @@ context `C` of the token. -/
 structure GasHyps where
   /-- The name of the token `threadExpr i C e`. -/
   token : Name
-  /-- The name of the bill `thCarriers i G`. -/
+  /-- The name of the bill `thCarriers i D`. -/
   bill : Name
   /-- The gases that pay the bill. -/
   cover : GasCover
@@ -145,32 +174,32 @@ structure GasHyps where
 
 /-- The thread ids `i` and `j` are equal by definition: a rule may state the thread of a fair
 choice, which is a number only after its instance is unfolded. -/
-meta def eqThread (i j : Expr) : MetaM Bool :=
+def eqThread (i j : Expr) : MetaM Bool :=
   withNewMCtxDepth <| isDefEq i j
 
-/-- The gas of the context whose bill is `G`. -/
-meta def findGasPart? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (G : Expr) :
+/-- The gas of the context whose bill is `D`. -/
+def findGasPart? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (D : Expr) :
     MetaM (Option GasPart) := do
   let some (name, ty) ← findSpatialHyp hyps fun ty => do
-      let some #[G', _, _, _] := lastArgs? ty ``Lantana.Budget.gas 4 | return false
-      eqReducible G' G
+      let some #[D', _, _, _] := lastArgs? ty ``Lantana.Budget.gas 4 | return false
+      eqReducible D' D
     | return none
   let args := ty.getAppArgs
   return some { name, layer := args[args.size - 3]!, depth := args[args.size - 2]!,
                 bound := args.back! }
 
-/-- The gases of the context that pay the bill `G`: one gas of `G`, the gases of the parts of an
+/-- The gases of the context that pay the bill `D`: one gas of `D`, the gases of the parts of an
 insertion or a union, or the gases of `S` for `S.erase k` and `S \ K`. -/
-meta partial def findGasCover? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
-    (G : Expr) : MetaM (Option GasCover) := do
-  if let some p ← findGasPart? hyps G then return some (.part p)
-  let G := (← instantiateMVars G).consumeMData
+partial def findGasCover? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+    (D : Expr) : MetaM (Option GasCover) := do
+  if let some p ← findGasPart? hyps D then return some (.part p)
+  let D := (← instantiateMVars D).consumeMData
   let ins (k S : Expr) : MetaM (Option GasCover) := do
-    let single ← mkAppOptM ``Singleton.singleton #[none, some (← inferType G), none, some k]
+    let single ← mkAppOptM ``Singleton.singleton #[none, some (← inferType D), none, some k]
     let some pk ← findGasPart? hyps single | return none
     let some cS ← findGasCover? hyps S | return none
     return some (.insert (.part pk) cS)
-  match_expr G with
+  match_expr D with
   | Insert.insert _ _ _ k S => ins k S
   | Std.ExtTreeSet.insert _ _ _ S k => ins k S
   | Union.union _ _ S T =>
@@ -186,25 +215,38 @@ meta partial def findGasCover? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @H
   | _ => return none
 
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e` in the goal `ig`, the
-bill `thCarriers i G` and the gases that pay it. -/
-meta def findGasHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM GasHyps := do
+bill `thCarriers i D` and the gases that pay it. -/
+def findGasHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM GasHyps := do
   let (token, ctx) ← findToken tac ig.hyps i e eqThread
-  let (bill, G) ← findBill tac ig.hyps i eqThread
-  let some cover ← findGasCover? ig.hyps G
-    | throwError "{tac}: no gas of the bill{indentExpr G}\nof the thread: a hypothesis \
-        Budget.gas G _ _ _ for it, one for each part of an insertion or a union, or those of S \
+  let (bill, D) ← findBill tac ig.hyps i eqThread
+  let some cover ← findGasCover? ig.hyps D
+    | throwError "{tac}: no gas of the bill{indentExpr D}\nof the thread: a hypothesis \
+        Budget.gas D _ _ _ for it, one for each part of an insertion or a union, or those of S \
         for S.erase k or S \\ K"
   return { token, bill, cover, ctx }
 
+/-- The hypotheses of the thread of the main goal, a `glwp` of HeapLang, and the code of the
+thread. -/
+def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainContext do
+  let some g ← lwpGoal? (← getMainTarget)
+    | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+  let h ← findGasHyps tac g.ig g.i g.e
+  return (h, ← localCode h.ctx g.e)
+
+/-! ## Taking from the gases -/
+
 /-- A size above the code `code` as a measure, and a proof that it is below `bound`, which is `ℵ`
-or a natural number.  The size is that of `code`, which is about to lose a node, or with
-`after`, one more than that of `code`, which is the code after the step. -/
-meta def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
+or a natural number (a cast or a numeral). The size is that of `code`, which is about to lose a
+node, or with `after`, one more than that of `code`, which is the code after the step. -/
+def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     TacticM (Term × Term) := do
   let size := mkApp (mkConst ``Exp.size) (← closeCode code)
   let bound := (← instantiateMVars bound).consumeMData
   let large := bound.isConstOf ``Lantana.Measure.large
-  let boundNat? := if bound.isAppOfArity ``Nat.cast 3 then some bound.appArg! else none
+  let boundNat? :=
+    if bound.isAppOfArity ``Nat.cast 3 then some bound.appArg!
+    else if bound.isAppOfArity ``OfNat.ofNat 3 then some (bound.getArg! 1)
+    else none
   unless large || boundNat?.isSome do
     throwError "{tac}: the size of the gas is not ℵ or a natural number:{indentExpr bound}"
   let unknown ← `(by first | size_lt_open | fail "the size of the code that is left is not \
@@ -223,17 +265,10 @@ meta def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     | none => return (μ', ← `(Measure.natCast_lt_natCast $unknown))
   | none =>
     let sizeStx ← Term.exprToSyntax size
-    let μ' ← if after then `((($sizeStx + 1 : Nat) : Measure)) else `((($sizeStx : Nat) : Measure))
+    let μ' ← if after then `((($sizeStx + 1 : Nat) : Measure))
+      else `((($sizeStx : Nat) : Measure))
     if large then return (μ', ← `(Measure.natCast_lt_large _))
     return (μ', ← `(Measure.natCast_lt_natCast $unknown))
-
-/-- The hypotheses of the thread of the main goal, which is an `lWP`, and the code of the
-thread. -/
-meta def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainContext do
-  let some (ig, i, e) ← lwpGoal? (← getMainTarget)
-    | throwError "{tac}: the goal is not an lWP of the proof mode"
-  let h ← findGasHyps tac ig i e
-  return (h, ← localCode h.ctx e)
 
 /-- What a tactic does with the gases of a cover: `take p μ' μ hlt H` is the tactic that takes `H`
 from the gas `p`, which stays the gas of the size `μ'` with `hlt : μ' < μ`, and the four rules
@@ -250,16 +285,17 @@ structure CoverRules where
   /-- The rule, at the obligations `K`, from what `S` gave to what `S \ K` needs. -/
   diff : Term → TacticM Term
 
-/-- Takes from each gas of the cover `c` and joins what they gave as the hypothesis `out`.  The
-sizes are compared with that of `code`, as in `sizeBelow`. -/
-meta partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after : Bool)
+/-- Takes from each gas of the cover `c` and joins what they gave as the hypothesis `out`. The
+sizes are compared with that of `code`, as in `sizeBelow`; a side condition that is not proved
+stops the tactic. -/
+partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after : Bool)
     (c : GasCover) (out : Ident) : TacticM Unit := withMainContext do
   let sub (s : String) : Ident := mkIdent (Name.mkSimple (out.getId.toString ++ "✝" ++ s))
   match c with
   | .part p =>
     let (μ', hlt) ← sizeBelow tac code p.bound (after := after)
     let μ ← Term.exprToSyntax p.bound
-    evalTactic (← r.take p μ' μ hlt out)
+    Term.withoutErrToSorry <| evalTactic (← r.take p μ' μ hlt out)
   | .insert ck cS =>
     takeCover tac r code after ck (sub "k")
     takeCover tac r code after cS (sub "s")
@@ -280,7 +316,7 @@ meta partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after 
     evalTactic (← `(tactic| ihave $out:ident := $rule:term $$ $(sub "d"):ident))
 
 /-- The fuel of one step from each gas. -/
-meta def fuelRules : TacticM CoverRules := do
+def fuelRules : TacticM CoverRules := do
   return {
     take := fun p μ' μ hlt H => do
       let HGas := mkIdent p.name
@@ -292,7 +328,7 @@ meta def fuelRules : TacticM CoverRules := do
     diff := fun K => `(Obl.fuels_diff $K _ _) }
 
 /-- The unit of the depth `d'` in fuel of the layer `L'` from each gas. -/
-meta def unitRules (d' L' : Term) : TacticM CoverRules := do
+def unitRules (d' L' : Term) : TacticM CoverRules := do
   let hd ← `(by first | depth_le | fail "gas_unit: the depth of the call is not known to be at \
     or below the depth of the gas: the depth of the function has to list it")
   let hL ← `(by first | layer_le | fail "gas_unit: the layer of the unit is not known to be at \
@@ -307,56 +343,58 @@ meta def unitRules (d' L' : Term) : TacticM CoverRules := do
     erase := fun k => `(Budget.unit_erase $k _)
     diff := fun K => `(Budget.unit_diff $K _) }
 
-/-- One pure step to `e'` with the hypotheses `h`, paid by the gases. -/
-meta def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMainContext do
+/-- One pure step to `e'` with the hypotheses `h`, paid by the gases: by `tac_gas_step` from one
+gas, else by `tac_lwp_step` from the fuel of one step that each gas gives. -/
+def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMainContext do
   let code ← localCode h.ctx e'
-  let (H, HG) := (mkIdent h.token, mkIdent h.bill)
+  let (H, HD) := (mkIdent h.token, mkIdent h.bill)
   match h.cover with
   | .part p =>
     let (μ', hlt) ← sizeBelow tac code p.bound (after := true)
     let μ ← Term.exprToSyntax p.bound
     let HGas := mkIdent p.name
-    let stx ← `(tactic| (iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $hlt $$ $H:ident
-                           $HG:ident $HGas:ident
-                         try case hφ => first | trivial | decide
-                         iintro $HG:ident $HGas:ident $H:ident
-                         imodintro))
-    try Term.withoutErrToSorry <| evalTactic stx
+    let step ← `(tactic|
+      iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $hlt $$ $H:ident $HD:ident $HGas:ident)
+    let back ← `(tactic| iintro $HD:ident $HGas:ident $H:ident)
+    try Term.withoutErrToSorry <| stepAtMain step back
     catch ex =>
-      throwError "{tac}: the step with {H} {HG} {HGas} fails:{indentD ex.toMessageData}"
+      throwError "{tac}: the step with {H} {HD} {HGas} fails:{indentD ex.toMessageData}"
   | c =>
     let HF := mkIdent (Name.mkSimple "gas✝")
     takeCover tac (← fuelRules) code true c HF
-    let stx ← `(tactic| (iapply tac_lwp_step (m := 0) ?hφ _ $$ $H:ident $HG:ident $HF:ident
-                         try case hφ => first | trivial | decide
-                         iintro $HG:ident - $H:ident
-                         imodintro))
-    try Term.withoutErrToSorry <| evalTactic stx
-    catch ex => throwError "{tac}: the step with {H} {HG} fails:{indentD ex.toMessageData}"
+    let step ← `(tactic| iapply tac_lwp_step ?hφ $$ $H:ident $HD:ident $HF:ident)
+    let back ← `(tactic| iintro $HD:ident - $H:ident)
+    try Term.withoutErrToSorry <| stepAtMain step back
+    catch ex => throwError "{tac}: the step with {H} {HD} fails:{indentD ex.toMessageData}"
 
-/-- `gas_step`: one pure step, observing no witness, of the redex of the goal
-`lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill
-`thCarriers i G` of the thread, by one gas for each part of an insertion or a union, or by the
-gases of `S` for `S.erase k` or `S \ K`.  The size of the thread's code after the step, plus one,
-has to be below `μ`, and becomes the size of the gas; the goal becomes `lWP[J]⟨g, g⟩ e'`. -/
+/-! ## The tactics -/
+
+/-- `gas_step`: one pure step, observing no witness, of the redex of the goal, a `glwp` of
+HeapLang at the hypotheses `r g`, paid by the gas `Budget.gas D L d μ` of the bill
+`thCarriers i D` of the token `threadExpr i C e`, by one gas for each part of an insertion or a
+union, or by the gases of `S` for `S.erase k` or `S \ K`. The size of the thread's code after
+the step, plus one, has to be below `μ`, and becomes the size of the gas; the bill, the gas and
+the token at the reduct `e'` come back under their names, and the goal is at the hypotheses
+`g g` and at `e'`, computed by `lwp_expr_simp` if it has something to compute. The pure
+condition is tried with `trivial` and `decide`, else left as a goal. -/
 syntax (name := gasStep) "gas_step" : tactic
 
 elab_rules : tactic
   | `(tactic| gas_step) => evalStep findGasHyps runGasStep "gas_step"
 
-/-- `gas_pures`: `gas_step` repeated, with `lwp_expr_eval` between steps, until the expression is
-a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
-prove, or, after the first step, has one that `gas_step` fails to take, as when the code after
-it is not smaller than the size of the gas; it fails if no step is taken.  A call of a `rec`
-value is a pure redex, a recursive call included, which the gas pays for only if the body of
-the function is smaller than the size left. -/
+/-- `gas_pures`: `gas_step` repeated, with `lwp_expr_simp` between steps, until the expression
+is a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do
+not prove, or, after the first step, has one that `gas_step` fails to take, as when the code
+after it is not smaller than the size of the gas; it fails if no step is taken. A call of a
+`rec` value is a pure redex, a recursive call included, which the gas pays for only if the body
+of the function is smaller than the size left. -/
 syntax (name := gasPures) "gas_pures" : tactic
 
 elab_rules : tactic
   | `(tactic| gas_pures) => evalPures findGasHyps runGasStep "gas_pures"
 
-/-- `gas_fuel HF`: the gases of the thread of the goal give `HF : Obl.fuels G 1`, the fuel of one
-step, for a step rule that is applied by hand.  The size of the thread's code has to be below
+/-- `gas_fuel HF`: the gases of the thread of the goal give `HF : Obl.fuels D 1`, the fuel of one
+step, for a step rule that is applied by hand. The size of the thread's code has to be below
 the size of each gas, and becomes its size. -/
 syntax (name := gasFuel) "gas_fuel " colGt ident : tactic
 
@@ -365,11 +403,12 @@ elab_rules : tactic
     let (h, code) ← gasHypsOfGoal "gas_fuel"
     takeCover "gas_fuel" (← fuelRules) code false h.cover HF
 
-/-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit G L d`, the unit of
-one call.  `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
-of the gas, and `gas_unit HB : d' at L'` gives it in fuel of the layer `L'`, which is at or
-below the layer of the gas.  With several gases, the depth and the layer have to be at or below
-those of each gas, and are given unless the gases agree on them. -/
+/-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit D L d`, the unit of
+one call. `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
+of the gas, and `gas_unit HB : d' at L'` (or `gas_unit HB at L'`) gives it in fuel of the layer
+`L'`, which is at or below the layer of the gas. With several gases, the depth and the layer
+have to be at or below those of each gas, and are given unless the gases agree on them. The size
+of the thread's code has to be below the size of each gas, and becomes its size. -/
 syntax (name := gasUnit) "gas_unit " colGt ident (" : " term)? (" at " term)? : tactic
 
 elab_rules : tactic
@@ -401,6 +440,8 @@ elab_rules : tactic
           Term.exprToSyntax first.layer
       takeCover "gas_unit" (← unitRules d' L') code false c HB
 
-end GasStep
+end
 
 end Lantana.HeapLang
+
+end

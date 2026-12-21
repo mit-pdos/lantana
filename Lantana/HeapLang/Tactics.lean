@@ -344,16 +344,26 @@ def evalPures {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM
     (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
   if (← puresLoop find run tac 10000) == 0 then throwNoStep tac (← stepView find tac)
 
+/-- The step `step` at the main goal alone, whose pure condition `hφ` is tried with `trivial` and
+`decide`; the hypotheses `back` come back in the goal of the proof mode, which comes first, and a
+pure condition not proved comes after it. -/
+def stepAtMain (step : TSyntax `tactic) (back : TSyntax `tactic) : TacticM Unit := focus do
+  evalTactic (← `(tactic| (
+    $step:tactic
+    try case hφ => first | trivial | decide
+    focusLastIrisGoal $back:tactic
+    focusLastIrisGoal imodintro)))
+  let gs ← getGoals
+  let iris ← gs.filterM fun m => return isIrisGoal (← instantiateMVars (← m.getType))
+  setGoals (iris ++ gs.filter (!iris.contains ·))
+
 /-- The step `tac_lwp_step` with the hypotheses `h`, which come back under their names; the
 pure condition is tried with `trivial` and `decide`, else left as a goal. -/
 def runStep (tac : String) (_ : Expr) (h : StepHyps) : TacticM Unit := do
   let (H, HG, HF) := (mkIdent h.token, mkIdent h.bill, mkIdent h.fuel)
-  let stx ← `(tactic| (
-    iapply tac_lwp_step ?hφ $$ $H:ident $HG:ident $HF:ident
-    try case hφ => first | trivial | decide
-    iintro $HG:ident $HF:ident $H:ident
-    imodintro))
-  try Term.withoutErrToSorry <| evalTactic stx
+  let step ← `(tactic| iapply tac_lwp_step ?hφ $$ $H:ident $HG:ident $HF:ident)
+  let back ← `(tactic| iintro $HG:ident $HF:ident $H:ident)
+  try Term.withoutErrToSorry <| stepAtMain step back
   catch ex => throwError "{tac}: the step with {H} {HG} {HF} fails:{indentD ex.toMessageData}"
 
 /-! ## The tactics -/
