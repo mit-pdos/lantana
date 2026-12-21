@@ -39,6 +39,9 @@ abbrev registryN : Namespace := groupN.@"registry"
 /-- The namespace of the membership invariant. -/
 abbrev membersN : Namespace := groupN.@"members"
 
+/-- The registry is outside the membership invariant. -/
+theorem registryN_subset : (↑registryN : NSet Name) ⊆ ⊤ \ ↑membersN := by solve_ndisj
+
 /-! ## The readings -/
 
 /-- Thread `i` has returned, or the state is `false`. -/
