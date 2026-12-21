@@ -155,6 +155,7 @@ abbrev stVar (q : Qp) (b f : Bool) : iProp B GF := ghostVarAt StVarIn.var (.own 
 def crashInterp (σ : St) (tp : ThreadPool Exp) : iProp B GF :=
   iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp))
 
+/-- The state interpretation lives in the base. -/
 instance crashInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
     HasRank (crashInterp (B := B) (GF := GF) σ tp) Rank.zero := by
   unfold crashInterp; infer_instance
@@ -178,6 +179,7 @@ instance instLProgramRank : LProgramRank B GF Exp St Empty Unit Rank.zero where
 def doneOrCrashed : iProp B GF :=
   iprop(∃ (q : Qp) (b f : Bool), stVar q b f ∗ ⌜b = false ∨ f = true⌝)
 
+/-- `doneOrCrashed` lives in the base. -/
 instance doneOrCrashed_hasRank : HasRank (doneOrCrashed (B := B) (GF := GF)) Rank.zero := by
   unfold doneOrCrashed; infer_instance
 

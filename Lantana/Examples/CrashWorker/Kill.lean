@@ -106,6 +106,7 @@ def workerObligations (k : OblId) (T : OblIds) (kids : OblId → OblIds) : iProp
   iprop(thActive 0 ∗ thKids 0 {k} ∗
     [∗set] j ∈ T, L.finallyI s (oblN.@j) j 1 (Code.ofProp doneOrCrashed) ∗ oblKids j (kids j))
 
+/-- The worker's obligations have a code: their parts live in the base, beside finallies. -/
 instance workerObligations_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) :
     HasCode L (workerObligations L s k T kids) := by
   unfold workerObligations; infer_instance
@@ -117,6 +118,7 @@ def crashProto (k : OblId) (T : OblIds) (kids : OblId → OblIds) : Bool → Boo
   | true, false => iprop(workerObligations L s k T kids ∨
       (thActive 0 ∗ thKids 0 ∅ ∗ [∗set] j ∈ T, Obl.discharged j))
 
+/-- Each case of the protocol has a code. -/
 instance crashProto_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) (b f : Bool) :
     HasCode L (crashProto L s k T kids b f) := by
   cases b <;> cases f <;> unfold crashProto <;> infer_instance
@@ -125,6 +127,7 @@ instance crashProto_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) (
 def crashInv (k : OblId) (T : OblIds) (kids : OblId → OblIds) : iProp B GF :=
   iprop(∃ b f : Bool, stVar (Qp.half 1) b f ∗ crashProto L s k T kids b f)
 
+/-- The shared invariant has a code, the content of its handle. -/
 instance crashInv_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) :
     HasCode L (crashInv L s k T kids) := by
   unfold crashInv; infer_instance
