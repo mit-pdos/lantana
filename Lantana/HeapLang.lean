@@ -12,6 +12,8 @@ public import Lantana.HeapLang.Fairness
 public import Lantana.HeapLang.State
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.HeapLang.PrimitiveLaws
+public import Lantana.HeapLang.TacticLemmas
+public import Lantana.HeapLang.Tactics
 
 /-! # HeapLang: Iris-Lean's HeapLang with labels and `chooseNat`, its fair choices, and its state
 in the program logic -/
