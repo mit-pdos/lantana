@@ -5,23 +5,28 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Examples.CrashGroup.Lang
+public import Lantana.ProgramLogic.WeakestPre.Lifting
 
 /-! # A group of workers crashed together: the step rule and the facts about the pool
 
-`lwp_step`, the library's `lwp_lift_step_nodes_si_late` for this language, whose premise after
+`glwp_step`, the library's `glwp_lift_step_nodes_si_late` for this language, whose premise after
 the state interpretation is `stepBody`; which threads a step crashes; and how the steps keep the
-state interpretation.
-See `docs/adequacy.md`, §6.1.
--/
+state interpretation. See `docs/adequacy.md`, §6.1.
+
+## Main statements
+`crashed_cfg_iff`, `crashed_set_eq`, `crashed_set_eq_worker`, `Shape.set`, `FactsHold.ret`,
+`FactsHold.kill`, `groupInterp_set`, `groupInterp_finish`, `groupInterp_kill`, `stepBody`,
+`glwp_step` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashGroup
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana Lantana.Model
-open scoped NoStepIndex.Lattice
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Lantana.Model
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+open Iris.ProgramLogic.PrimStep (Reducible)
+open Ordinals (Ordinal)
 
 /-! ## The pool -/
 
@@ -103,11 +108,11 @@ theorem FactsHold.kill {tp : ThreadPool Exp} {l : List Fact} (h : FactsHold true
 /-! ## The state interpretation across steps -/
 
 section Interp
-variable {GF : WorldSig} [GroupGS GF]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [FactsIn B]
 
 theorem groupInterp_set {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {e₁ e : Exp}
     (hi : tp[i]? = some e₁) (he₁ : e₁ ≠ .ret) (he : ∀ n, e = .work n → ∃ m, e₁ = .work m) :
-    groupInterp (GF := GF) σ tp ⊢ groupInterp σ (tp.set i e) := by
+    groupInterp (B := B) (GF := GF) σ tp ⊢ groupInterp σ (tp.set i e) := by
   unfold groupInterp
   iintro ⟨%hS, %l, Hl, %hl⟩
   isplitr
@@ -120,7 +125,7 @@ theorem groupInterp_set {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {e₁ e :
 
 theorem groupInterp_finish {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {n : Nat}
     (hi : tp[i]? = some (.work n)) :
-    groupInterp (GF := GF) σ tp ⊢ |==> (groupInterp σ (tp.set i .ret) ∗ retRec i) := by
+    groupInterp (B := B) (GF := GF) σ tp ⊢ |==> (groupInterp σ (tp.set i .ret) ∗ retRec i) := by
   unfold groupInterp
   iintro ⟨%hS, %l, Hl, %hl⟩
   imod factsAuth_add l (.ret i) $$ Hl with ⟨Hl, Hr⟩
@@ -135,7 +140,7 @@ theorem groupInterp_finish {σ : St} {tp : ThreadPool Exp} {i : ThreadId} {n : N
   exact hl.ret hi Exp.noConfusion
 
 theorem groupInterp_kill {σ : St} {tp : ThreadPool Exp} (hi : tp[0]? = some .kill) :
-    groupInterp (GF := GF) σ tp ⊢ |==> (groupInterp false (tp.set 0 .ret) ∗ deadRec) := by
+    groupInterp (B := B) (GF := GF) σ tp ⊢ |==> (groupInterp false (tp.set 0 .ret) ∗ deadRec) := by
   iintro Hs
   cases σ
   · icases deadRec_of_state tp $$ Hs with ⟨Hs, #Hd⟩
@@ -159,35 +164,37 @@ end Interp
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
-  {r g : lwp.Hyp Exp Unit GF}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] [ModelIn Empty B] [TraceIn Exp St Empty B] [FactsIn B]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Exp Unit} {r g : LConf B GF Exp Unit → iProp B GF} {i : ThreadId}
+  {E : NSet Name} {e₁ : Exp} {Φ : Unit → iProp B GF}
 
+variable (β d J) in
 /-- What a step of thread `i` from `e₁` proves at the state `σ₁`, the events `es` and the pool
-`tp`: the premise of `lwp_lift_step_nodes_si_late` for this language, after the state
-interpretation, the thread continuing at `⟨g, g⟩`. -/
-def stepBody (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Exp) (Φ : Unit → IProp GF)
-    (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) (g : lwp.Hyp Exp Unit GF := ⊥) :
-    IProp GF :=
-  iprop(|={E,∅}=> ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
-    ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
-      ∃ G G', thCarriers i G ∗
-        (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-      (thCarriers i G' -∗ |={∅}=> stateInterp σ₂ es (tp.set i e₂) ∗
-        |={∅}=>m (Th.nodes tp.length (fun j =>
+`tp`: the premise of `glwp_lift_step_nodes_si_late` for this language, after the state
+interpretation, the thread continuing at `g, g`. -/
+def stepBody (i : ThreadId) (E : NSet Name) (e₁ : Exp) (Φ : Unit → iProp B GF) (σ₁ : St)
+    (es : List Empty) (tp : ThreadPool Exp) (g : LConf B GF Exp Unit → iProp B GF) :
+    iProp B GF :=
+  fupd β d E ∅ iprop(⌜Reducible (e₁, σ₁)⌝ ∗
+    ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ -∗ fupd β d ∅ ∅ iprop(
+      ∃ D D', thCarriers i D ∗ (Obl.fuels D 1 ∗ ⌜D' = D⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ D' = ∅⌝) ∗
+      (thCarriers i D' -∗ fupd β d ∅ ∅ iprop(stateInterp σ₂ es (tp.set i e₂) ∗
+        mupd β d ∅ ∅ iprop(Th.nodes tp.length (fun j =>
             ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i e₂, σ₂) j) ∗
           (Th.nodes tp.length (fun j =>
               Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i e₂, σ₂) j) -∗
-            |={∅,E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }}))))
+            mupd β d ∅ E (glwp β d J g g i E e₂ Φ)))))))
 
-/-- `lwp_lift_step_nodes_si_late` for this language, which has no context, no fork, no witness and
-no declared fairness assumption. -/
-theorem lwp_step (he : toVal e₁ = none) :
+/-- `glwp_lift_step_nodes_si_late` for this language, which has no context, no fork, no event, no
+witness and no declared fairness assumption. -/
+theorem glwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
-      stateInterp σ₁ es tp -∗ stepBody s i E e₁ Φ σ₁ es tp g)
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      stateInterp σ₁ es tp -∗ stepBody β d J i E e₁ Φ σ₁ es tp g)
+      ⊢ glwp β d J r g i E e₁ Φ := by
   iintro H
-  iapply lwp_lift_step_nodes_si_late he
+  iapply glwp_lift_step_nodes_si_late he
   iintro %K %σ₁ %es %tp %_ %hi Hs
   ihave H := H $$ %σ₁ %es %tp %hi Hs
   unfold stepBody
@@ -202,11 +209,11 @@ theorem lwp_step (he : toVal e₁ = none) :
     cases es' with
     | nil => rfl
     | cons x _ => exact x.elim
-  imod H $$ %e₂ %σ₂ %hst with ⟨%G, %G', HG, HF, H⟩
-  imod Fair.counts_none (Idx := Empty) with Hc
+  imod H $$ %e₂ %σ₂ %hst with ⟨%D, %D', HD, HF, H⟩
+  ihave Hc := Fair.counts_none (B := B) (GF := GF) (Idx := Empty)
   imodintro
-  iexists G, G'
-  iframe HG HF
+  iexists D, D'
+  iframe HD HF
   iexists ∅, ∅, fun _ => none
   iframe Hc
   isplitr
@@ -217,8 +224,8 @@ theorem lwp_step (he : toVal e₁ = none) :
   isplitr
   · iapply Fair.witnesses_empty
   simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-  iintro HG - - - -
-  ispecialize H $$ HG
+  iintro HD - - - -
+  ispecialize H $$ HD
   imod H with ⟨Hs, H⟩
   imodintro
   iframe Hs
