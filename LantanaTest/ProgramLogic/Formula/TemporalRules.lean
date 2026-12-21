@@ -138,7 +138,8 @@ An always at the level `s'` of an until at the level `s` of `PA` and `PB`, or th
 
 section Flag
 variable [FragmentIn handles.{3} S] [Handles L] {φ ψ : State → ThreadPool Expr → Prop}
-  (PA PB : iProp B GF) [HasRank PA Rank.zero] [HasRank PB Rank.zero] [StateFact PA φ] [StateFact PB ψ] (k : OblId) (q : Qp)
+  (PA PB : iProp B GF) [HasRank PA Rank.zero] [HasRank PB Rank.zero] [StateFact PA φ]
+  [StateFact PB ψ] (k : OblId) (q : Qp)
 
 /-- The content of the flag. -/
 abbrev flag : Code L := code(L.untilI s N' k q PA PB ∨ Obl.discharged k ∗ PB)

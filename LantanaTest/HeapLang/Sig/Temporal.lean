@@ -81,7 +81,8 @@ theorem oblInv_open (Φ : S.iProp) :
   iexact HΦ
 
 /-- A finally inside the code of an always: the finally has a code through the words. -/
-abbrev promise (l : Loc) : S.Code := code(S.finallyI 0 N' k 1 code(l ↦ hl_val(#1)) ∨ Obl.discharged k)
+abbrev promise (l : Loc) : S.Code :=
+  code(S.finallyI 0 N' k 1 code(l ↦ hl_val(#1)) ∨ Obl.discharged k)
 
 example (l : Loc) :
     S.finallyI 0 N' k 1 code(l ↦ hl_val(#1)) ⊢ S.mupdAt G ⊤ ⊤ (S.alwaysI 1 N (promise N' k l)) := by
