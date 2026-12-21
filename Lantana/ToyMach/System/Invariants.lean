@@ -6,128 +6,119 @@ module
 
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.System.EraRegistry
+public import Lantana.ProofMode.Temporal
 
 /-! # ToyMach: the invariants of the safety properties
 
 The other halves of the mirrors, for the proofs of the toy's programs, under the namespaces of
 `toyN`: an invariant per era on what was sent, an "always" formula per era on the reservation,
-whose reading is `resvSpec`, with the rules of a hart's reserve and release under it, and the
-global "always" formula on the events, whose reading `toySpec` has the reading of the current
-era's group.  Each content has a rank and is stored natively.
-See `docs/toymach.md`, §4.1. -/
+registered with `resvSpec`, with the rules of a hart's reserve and release under it, and the
+global "always" formula on the events, registered with `toySpec`, which has the reading of the
+current era's group. Each content is a code at the level of the signature; the reservation's
+always is at the level `0`, under the era's registry at `1`, and the global always at `2`.
+See `docs/toymach.md`, §4.1.
+
+## Main statements
+`sendInv`, `resvAlways`, `guar_resvContent`, `wpHartAt_reserve_resvAlways`,
+`wpHartAt_release_resvAlways`, `toyAlways`, `guar_toyContent` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach
 
-open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
+open Lantana.Model
+open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF]
+variable {S : Sig} {G : S.Know}
 
 /-! ## The namespaces -/
 
 /-- The namespace of the global invariant on the events. -/
-def eventsN : Namespace := toyN.@"events"
+abbrev eventsN : Namespace := toyN.@"events"
 
 /-- The namespace of the eras' invariants on what was sent: era `g`'s is `sendN.@g`. -/
-def sendN : Namespace := toyN.@"send"
+abbrev sendN : Namespace := toyN.@"send"
 
 /-- The namespace of the eras' invariants on the reservation: era `g`'s is `resvN.@g`. -/
-def resvN : Namespace := toyN.@"resv"
+abbrev resvN : Namespace := toyN.@"resv"
 
 /-! ## What was sent -/
 
-/-- Half of what the primary of an era has sent, at the name `γ`. -/
-def sentVar (γ : GName) (bs : List Nat) : IProp GF := γ ↪VAR{.own (1 : Qp).half} bs
+section Sent
+variable [Component (GenMap (GhostVarR (List Nat))) S.Base]
 
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+/-- Half of what the primary of an era has sent, at the name `γ`. -/
+def sentVar (γ : GName) (bs : List Nat) : S.iProp := γ ↪VAR{.own (1 : Qp).half} bs
+
+/-- What was sent is a ghost variable of the base. -/
+instance sentVar_hasRank (γ : GName) (bs : List Nat) :
+    HasRank (sentVar (S := S) γ bs) Rank.zero := by
+  unfold sentVar
+  infer_instance
+
+/-- Two halves of what was sent agree, and update together. -/
 theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
-    sentVar (GF := GF) γ bs₁ ⊢ sentVar γ bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ sentVar γ bs ∗ sentVar γ bs := by
+    sentVar (S := S) γ bs₁ ⊢ sentVar γ bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ sentVar γ bs ∗ sentVar γ bs := by
   unfold sentVar
   iintro H₁ H₂
-  ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
-  imod ghost_var_update_halves bs _ _ _ $$ H₁ H₂ with ⟨H₁, H₂⟩
-  imodintro
-  iframe H₁ H₂
-  ipureintro
-  exact h
+  iapply ghostVar_update_halves_agree $$ [$H₁ $H₂]
 
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-theorem sentVar_alloc :
-    ⊢@{IProp GF} |==> ∃ γ, sentVar γ [] ∗ sentVar γ [] := by
+/-- A new name, with both halves of nothing sent. -/
+theorem sentVar_alloc : ⊢@{S.iProp} |==> ∃ γ, sentVar γ [] ∗ sentVar γ [] := by
   unfold sentVar
-  iapply ghost_var_alloc_halves
+  iapply ghostVar_alloc_halves
 
 /-- The content of an era's invariant on what was sent: the queue, a quarter of the bytes the era
 has emitted and what the primary has sent; the emitted bytes followed by the queue are what was
 sent, a prefix of `1, 2`. -/
-def sendContent (γs : EraNames) (γ : GName) : IProp GF :=
-  iprop(∃ q bs sent, queueVar γs q ∗ outQuarter γs bs ∗ sentVar γ sent ∗
+abbrev sendContent (γs : EraNames) (γ : GName) : S.Code :=
+  code(∃ q bs sent, queueVar γs q ∗ outQuarter γs bs ∗ sentVar γ sent ∗
     ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝)
 
-instance sentVar_hasRank (γ : GName) (bs : List Nat) :
-    HasRank (sentVar (GF := GF) γ bs) Rank.zero := by
-  unfold sentVar
-  infer_instance
-
-instance sendContent_hasRank (γs : EraNames) (γ : GName) :
-    HasRank (sendContent (GF := GF) γs γ) Rank.zero := by
-  unfold sendContent
-  infer_instance
-
-instance intoExists_sendContent (γs : EraNames) (γ : GName) :
-    IntoExists (sendContent (GF := GF) γs γ) fun q => iprop(∃ bs sent, queueVar γs q ∗
-      outQuarter γs bs ∗ sentVar γ sent ∗ ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝) :=
-  ⟨.rfl⟩
-
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+/-- The content of the invariant on what was sent, from its parts. -/
 theorem sendContent_join {γs : EraNames} {γ : GName} {q bs sent : List Nat} :
-    queueVar γs q ⊢@{IProp GF} outQuarter γs bs -∗ sentVar γ sent -∗
-      ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝ -∗ sendContent γs γ := by
+    queueVar γs q ⊢@{S.iProp} outQuarter γs bs -∗ sentVar γ sent -∗
+      ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝ -∗ (sendContent γs γ).pred G := by
+  dsimp only
   iintro Hq Hb Hs %h
-  unfold sendContent
   iexists q, bs, sent
   iframe Hq Hb Hs
   ipureintro
   exact h
 
 /-- The invariant of era `g` on what was sent. -/
-def sendInv (g : Nat) (γs : EraNames) (γ : GName) : IProp GF :=
-  inv (sendN.@g) (sendContent γs γ)
+def sendInv (g : Nat) (γs : EraNames) (γ : GName) : S.iProp :=
+  (sendContent γs γ).handle ↑(sendN.@g)
 
+/-- The invariant on what was sent is persistent. -/
 instance sendInv_persistent (g : Nat) (γs : EraNames) (γ : GName) :
-    Persistent (sendInv (GF := GF) g γs γ) := by
+    Persistent (sendInv (S := S) g γs γ) := by
   unfold sendInv
   infer_instance
 
-instance sendInv_hasRank (g : Nat) (γs : EraNames) (γ : GName) :
-    HasRank (sendInv (GF := GF) g γs γ) (Rank.succ Rank.zero) := by
+/-- The invariant on what was sent has a code, so that a content may hold it. -/
+instance sendInv_hasCode (g : Nat) (γs : EraNames) (γ : GName) :
+    HasCode S.level (sendInv (S := S) g γs γ) := by
   unfold sendInv
   infer_instance
+
+end Sent
 
 /-! ## The reservation of an era -/
 
 /-- The content of an era's formula on the reservation: the names of the era, and the
 reservation, which is not the primary's. -/
-def resvContent (g : Nat) (γs : EraNames) : IProp GF :=
-  iprop(eraName g γs ∗ ∃ r, resvVar γs r ∗ ⌜r ≠ some HartId.primary⌝)
+abbrev resvContent (g : Nat) (γs : EraNames) : S.Code :=
+  code(eraName g γs ∗ ∃ r, resvVar γs r ∗ ⌜r ≠ some HartId.primary⌝)
 
-instance resvContent_hasRank (g : Nat) (γs : EraNames) :
-    HasRank (resvContent (GF := GF) g γs) Rank.zero := by
-  unfold resvContent
-  infer_instance
-
-instance intoSep_resvContent (g : Nat) (γs : EraNames) :
-    IntoSep (resvContent (GF := GF) g γs) (eraName g γs)
-      iprop(∃ r, resvVar γs r ∗ ⌜r ≠ some HartId.primary⌝) := ⟨.rfl⟩
-
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+/-- The content of the formula on the reservation, from its parts. -/
 theorem resvContent_join {g : Nat} {γs : EraNames} {r : Option HartId} :
-    eraName g γs ⊢@{IProp GF} resvVar γs r -∗ ⌜r ≠ some HartId.primary⌝ -∗ resvContent g γs := by
+    eraName g γs ⊢@{S.iProp} resvVar γs r -∗ ⌜r ≠ some HartId.primary⌝ -∗
+      (resvContent g γs).pred G := by
+  dsimp only
   iintro #Hn Hr %h
-  unfold resvContent
   iframe Hn
   iexists r
   iframe Hr
@@ -135,26 +126,29 @@ theorem resvContent_join {g : Nat} {γs : EraNames} {r : Option HartId} :
   exact h
 
 /-- The "always" formula of era `g` on the reservation. -/
-def resvAlways (g : Nat) (γs : EraNames) : IProp GF :=
-  alwaysIGuar (resvN.@g) (resvContent g γs) (resvSpec g)
+def resvAlways (g : Nat) (γs : EraNames) : S.iProp :=
+  S.level.alwaysIAs 0 (resvN.@g) (resvContent g γs) (resvSpec g)
 
+/-- The formula on the reservation is persistent. -/
 instance resvAlways_persistent (g : Nat) (γs : EraNames) :
-    Persistent (resvAlways (GF := GF) g γs) := by
+    Persistent (resvAlways (S := S) g γs) := by
   unfold resvAlways
   infer_instance
 
-instance resvAlways_hasRank (g : Nat) (γs : EraNames) :
-    HasRank (resvAlways (GF := GF) g γs) (Rank.succ Rank.zero) := by
+/-- The formula on the reservation has a code, so that the global content holds it. -/
+instance resvAlways_hasCode (g : Nat) (γs : EraNames) :
+    HasCode S.level (resvAlways (S := S) g γs) := by
   unfold resvAlways
   infer_instance
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] in
+/-- The state interpretation reads the content of the formula on the reservation: while the era
+is live, the primary has not reserved. -/
 theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
     (tp : ThreadPool Expr) :
-    stateInterp σ es tp ∗ resvContent g γs ⊢@{IProp GF}
+    stateInterp σ es tp ∗ (resvContent g γs).pred G ⊢@{S.iProp}
       ⌜σ.Live g → σ.m.resv ≠ some .primary⌝ := by
+  dsimp only
   rw [stateInterp_eq]
-  unfold resvContent
   iintro ⟨⟨%hS, Hm, Hl⟩, #Hn, %r, Hr, %hr⟩
   by_cases hl : σ.Live g
   · icases stateMirrors_live hl $$ Hn Hm with ⟨⟨-, Hr', -⟩, -, -, -⟩
@@ -166,21 +160,22 @@ theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Even
   · ipureintro
     exact fun h => absurd h hl
 
-theorem guar_resvContent (g : Nat) (γs : EraNames) :
-    ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g :=
+/-- The content of the formula on the reservation guarantees its reading, at every level. -/
+theorem guar_resvContent {s : Ordinal.{0}} (g : Nat) (γs : EraNames) :
+    ⊢ S.guarAt G s ((resvContent g γs).pred G) (resvSpec g) :=
   guarAt_state _ _ (resvContent_fact g γs)
 
 /-! ### A hart's reserve and release -/
 
 section Rules
 
-variable [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF} {γs : EraNames}
-  {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
+variable {rh gh : LConf S.Base S.GF Expr Val → S.iProp} {γs : EraNames} {g : Nat} {i : ThreadId}
+  {c : Idx → Nat} {D : OblIds}
 
+/-- The secondary's reserve, under the formula on the reservation. -/
 theorem wpHartAt_reserve_resvAlways {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
-      wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
-  have hN : (↑(resvN.@g) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
+    resvAlways g γs ⊢ S.wpHartAt G γs g .secondary i c D k gh gh -∗
+      S.wpHartAt G γs g .secondary i c D (.reserve k) rh gh := by
   iintro #Hres K
   iapply wpHartAt_reserve_acc
   iunfold resvAlways at Hres
@@ -193,16 +188,16 @@ theorem wpHartAt_reserve_resvAlways {k : Prog} :
   iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · iapply resvContent_join $$ Hn Hr
+  · iapply resvContent_join (G := G) $$ Hn Hr
     ipureintro
     exact nofun
   imodintro
   iexact K
 
+/-- A hart's release, under the formula on the reservation. -/
 theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
-      wpHartAt γs g h i c B (.release k) rh gh := by
-  have hN : (↑(resvN.@g) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
+    resvAlways g γs ⊢ S.wpHartAt G γs g h i c D k gh gh -∗
+      S.wpHartAt G γs g h i c D (.release k) rh gh := by
   iintro #Hres K
   iapply wpHartAt_release_acc
   iunfold resvAlways at Hres
@@ -215,7 +210,7 @@ theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
   iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · iapply resvContent_join $$ Hn Hr
+  · iapply resvContent_join (G := G) $$ Hn Hr
     ipureintro
     exact nofun
   imodintro
@@ -225,40 +220,38 @@ end Rules
 
 /-! ## The events -/
 
+section Events
+variable [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
+  [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
+  [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
+
 /-- The content of the global formula: half of the events so far, which are well formed, and,
 while an era is open, the records of that era's formula on the reservation and of its crash
 registry. -/
-def toyContent : IProp GF :=
-  iprop(∃ es g, eventsVar es ∗
+abbrev toyContent : S.Code :=
+  code(∃ es g, eventsVar es ∗
     (⌜EraBytes es g none⌝ ∨ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
-      CrashRegistry.registry (eraSpec g) γr))
+      CrashRegistry.registry (eraSpec S g) γr))
 
-instance toyContent_hasRank :
-    HasRank (toyContent (GF := GF)) (Rank.succ (Rank.succ Rank.zero)) := by
-  unfold toyContent
-  infer_instance
-
-instance intoExists_toyContent :
-    IntoExists (toyContent (GF := GF)) fun es => iprop(∃ g, eventsVar es ∗
-      (⌜EraBytes es g none⌝ ∨ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
-        CrashRegistry.registry (eraSpec g) γr)) := ⟨.rfl⟩
-
+/-- The global content while the power is off. -/
 theorem toyContent_off {es : List Event} {g : Nat} (h : EraBytes es g none) :
-    eventsVar es ⊢@{IProp GF} toyContent := by
+    eventsVar es ⊢@{S.iProp} (toyContent (S := S)).pred G := by
+  dsimp only [Code.ofHasCode]
   iintro He
-  unfold toyContent
   iexists es, g
   iframe He
   ileft
   ipureintro
   exact h
 
+/-- The global content while an era is open, from the records of its formula on the reservation
+and of its registry. -/
 theorem toyContent_on {es : List Event} {g : Nat} {bs : List Nat} {γs : EraNames}
     {γr : CrashRegistry.Names} (h : EraBytes es g (some bs)) :
-    eventsVar es ⊢@{IProp GF} resvAlways g γs -∗ CrashRegistry.registry (eraSpec g) γr -∗
-      toyContent := by
+    eventsVar es ⊢@{S.iProp} resvAlways g γs -∗ CrashRegistry.registry (eraSpec S g) γr -∗
+      (toyContent (S := S)).pred G := by
+  dsimp only [Code.ofHasCode]
   iintro He #Hr #HR
-  unfold toyContent
   iexists es, g
   iframe He
   iright
@@ -268,27 +261,31 @@ theorem toyContent_on {es : List Event} {g : Nat} {bs : List Nat} {γs : EraName
   exact h
 
 /-- The global "always" formula of the toy. -/
-def toyAlways : IProp GF := alwaysIGuar eventsN toyContent toySpec
+def toyAlways : S.iProp := S.level.alwaysIAs 2 eventsN toyContent toySpec
 
-instance toyAlways_persistent : Persistent (toyAlways (GF := GF)) := by
+/-- The global formula is persistent. -/
+instance toyAlways_persistent : Persistent (toyAlways (S := S)) := by
   unfold toyAlways
   infer_instance
 
-instance toyAlways_hasRank :
-    HasRank (toyAlways (GF := GF)) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
+/-- The global formula has a code, so that a content may hold it. -/
+instance toyAlways_hasCode : HasCode S.level (toyAlways (S := S)) := by
   unfold toyAlways
   infer_instance
 
-theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
-  unfold toyContent toySpec
+/-- The global content guarantees `toySpec` at the level `2`, above the formulas on the
+reservation and the eras' registries that it holds. -/
+theorem guar_toyContent : ⊢ S.guarAt G 2 ((toyContent (S := S)).pred G) toySpec := by
+  dsimp only [Code.ofHasCode]
+  unfold toySpec
   iapply guarAt_exists_ghost
   iintro %es
   iapply guarAt_exists_ghost
   iintro %g
-  have h1 : ⊢@{IProp GF} iprop(eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
+  have h1 : ⊢ S.guarAt G 2 iprop(eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
       ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
-        CrashRegistry.registry (eraSpec g) γr)) ⊨ₜ
-        TrProp.stateEvents (fun _ es _ => EventsWellFormed es) := by
+        CrashRegistry.registry (eraSpec S g) γr))
+        (TrProp.stateEvents (fun _ es _ => EventsWellFormed es)) := by
     refine guarAt_stateEvents _ _ fun σ es' tp => ?_
     rw [stateInterp_eq]
     iintro ⟨⟨%hS, Hm, Hl⟩, He, H⟩
@@ -301,7 +298,7 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       exact ⟨g, none, h⟩
     · ipureintro
       exact ⟨g, some bs, h⟩
-  have h2 : ⊢@{IProp GF} iprop(eventsVar es ∗ ⌜EraBytes es g none⌝) ⊨ₜ powerOff := by
+  have h2 : ⊢ S.guarAt G 2 iprop(eventsVar es ∗ ⌜EraBytes es g none⌝) powerOff := by
     refine guarAt_state _ _ fun σ es' tp => ?_
     rw [stateInterp_eq]
     iintro ⟨⟨%hS, Hm, Hl⟩, He, %h⟩
@@ -311,11 +308,11 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
     subst h'
     ipureintro
     exact (h.eras_eq hS.eras).2
-  have h3 : ⊢@{IProp GF} iprop(eventsVar es ∗ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗
-      resvAlways g γs ∗ CrashRegistry.registry (eraSpec g) γr) ⊨ₜ
+  have h3 : ⊢ S.guarAt G 2 iprop(eventsVar es ∗ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗
+      resvAlways g γs ∗ CrashRegistry.registry (eraSpec S g) γr)
       (TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec) := by
-    have h3a : ⊢@{IProp GF} iprop(eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ⊨ₜ
-        TrProp.state (fun σ _ => σ.gen = g) := by
+    have h3a : ⊢ S.guarAt G 2 iprop(eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝)
+        (TrProp.state (fun σ _ => σ.gen = g)) := by
       refine guarAt_state _ _ fun σ es' tp => ?_
       rw [stateInterp_eq]
       iintro ⟨⟨%hS, Hm, Hl⟩, He, %bs, %h⟩
@@ -325,18 +322,18 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       subst h'
       ipureintro
       exact (h.eras_eq hS.eras).1
-    have h3b : ⊢@{IProp GF} iprop(∃ γs, resvAlways g γs) ⊨ₜ □ₜ resvSpec g := by
+    have h3b : ⊢ S.guarAt G 2 iprop(∃ γs, resvAlways g γs) (□ₜ resvSpec g) := by
       iapply guarAt_exists_ghost
       iintro %γs
       unfold resvAlways
-      exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
-    have h3c : ⊢@{IProp GF} iprop(∃ γr, CrashRegistry.registry (eraSpec g) γr) ⊨ₜ
-        □ₜ (eraReadings g).spec := by
+      exact Level.guar_alwaysIAs (Ordinal.ofNat_lt_ofNat_iff.2 (by decide))
+    have h3c : ⊢ S.guarAt G 2 iprop(∃ γr, CrashRegistry.registry (eraSpec S g) γr)
+        (□ₜ (eraReadings g).spec) := by
       iapply guarAt_exists_ghost
       iintro %γr
-      exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
-    iapply guar_mono (P := iprop((eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ∧
-      ((∃ γs, resvAlways g γs) ∗ ∃ γr, CrashRegistry.registry (eraSpec g) γr))) Rank.le_rfl
+      exact guar_eraRegistry (Ordinal.lt_succ _) g γr
+    iapply guarAt_mono (P := iprop((eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ∧
+      ((∃ γs, resvAlways g γs) ∗ ∃ γr, CrashRegistry.registry (eraSpec S g) γr)))
     · imodintro
       iintro ⟨He, %bs, %γs, %γr, %h, #Hr, #HR⟩
       isplit
@@ -349,17 +346,17 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
           iexact Hr
         · iexists γr
           iexact HR
-    iapply guar_and (Rank.zero_le _) Rank.le_rfl $$ [] []
+    iapply guarAt_and $$ [] []
     · iapply h3a
-    · iapply guar_sep (Rank.le_succ _) Rank.le_rfl $$ [] []
+    · iapply guarAt_sep $$ [] []
       · iapply h3b
       · iapply h3c
-  iapply guar_mono (P := iprop((eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
+  iapply guarAt_mono (P := iprop((eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
       ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
-        CrashRegistry.registry (eraSpec g) γr)) ∧
+        CrashRegistry.registry (eraSpec S g) γr)) ∧
       ((eventsVar es ∗ ⌜EraBytes es g none⌝) ∨
         (eventsVar es ∗ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
-          CrashRegistry.registry (eraSpec g) γr)))) Rank.le_rfl
+          CrashRegistry.registry (eraSpec S g) γr))))
   · imodintro
     iintro ⟨He, H⟩
     isplit
@@ -369,13 +366,16 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
         iframe He H
       · iright
         iframe He H
-  iapply guar_and Rank.le_rfl Rank.le_rfl $$ [] []
+  iapply guarAt_and $$ [] []
   · iapply h1
-  · iapply guar_or (Rank.zero_le _) Rank.le_rfl $$ [] []
+  · iapply guarAt_or $$ [] []
     · iapply h2
-    · iapply guarAt_weaken (G := TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ
-          □ₜ (eraReadings g).spec)
+    · iapply guarAt_weaken (H := ∃ₜ g : Nat, TrProp.state (fun σ _ => σ.gen = g) ∧ₜ
+          □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec)
+        (G := TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec)
         (fun _ h => ⟨g, h⟩)
       iapply h3
+
+end Events
 
 end Lantana.ToyMach

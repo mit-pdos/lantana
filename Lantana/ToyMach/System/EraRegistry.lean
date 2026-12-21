@@ -22,7 +22,7 @@ updates, at a knowledge `G`; the registry's four cells are memberships of `S.Bas
 ## Main statements
 `eraSpec`, `guar_eraLink`, `guar_eraOver_dead`, `guar_eraOver_goal`, `guar_hartHalted_secHalts`,
 `guar_storesSnap_flagStored`, `guar_outSnap`, `guar_outSnap_devPops`, `guar_queueVar_devPops`,
-`eraPromise`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` -/
+`eraPromise`, `guar_eraRegistry`, `eraPromise_create`, `eraRegistry_start`, `wpPower_on_era` -/
 
 @[expose] public noncomputable section
 
@@ -383,12 +383,19 @@ instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId)
 
 end Promise
 
-/-! ## The start of an era's registry -/
+/-! ## The registry of an era -/
 
 section Start
 variable [Component (GenMap (GhostVarR (List CrashRegistry.Member))) S.Base]
   [GhostMapIn Parent OblIds ParentMap S.Base] [GhostMapIn OblId (Promise × Parent) OblMap S.Base]
   [Component (GenMap (MonoList (DiscreteO (OblId × Promise)))) S.Base]
+
+/-- The registry of era `g` guarantees, at every level above its own, the era's readings at every
+position. -/
+theorem guar_eraRegistry {t : Ordinal.{0}} (ht : Ordinal.succ 0 < t) (g : Nat)
+    (γr : CrashRegistry.Names) :
+    ⊢ S.guarAt G t (CrashRegistry.registry (eraSpec S g) γr) (□ₜ (eraReadings g).spec) :=
+  CrashRegistry.guar_registry ht
 
 /-- A promise with tag `t` made under thread `j`, a member of the live registry with no children
 and an empty bill: the obligation, not registered before, becomes the thread's bill, with the
