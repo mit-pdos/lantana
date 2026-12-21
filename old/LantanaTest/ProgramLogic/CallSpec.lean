@@ -10,8 +10,7 @@ public import Lantana.ProgramLogic.Ranks
 
 /-! # Tests of `lWP` against a call specification
 
-Over an arbitrary language at a world: `lwp.CallSpec_gen.Sub` in a tree of unions, a
-higher-order operation specified by triples, a client proved against the specification of an
+Over an arbitrary language at a world: a client proved against the specification of an
 operation and closed by its implementation (alone, with a persistent frame, guarded, two
 together), implemented specifications with and without a handle, and a loop that calls the
 operation, proved by `lwp_coind` at `lWP[J]` and then closed.
@@ -24,24 +23,6 @@ open Iris.ProgramLogic (Language EvContext ToVal toVal)
 open Iris.ProgramLogic.EvContext (fill)
 open lwp.CallSpec (triples)
 open scoped NoStepIndex.Lattice
-
-section Order
-
-variable {Expr Val : Type} {GF : WorldSig} [ToVal Expr Val] {C₁ C₂ C₃ : lwp.CallSpec Expr Val GF}
-
-/-- Instance search in a tree of unions: a leaf, a union of leaves in another order, and the
-empty specification. -/
-example : C₂.Sub (C₁ ∪ (C₂ ∪ C₃)) ∧ (C₃ ∪ C₁).Sub ((C₁ ∪ C₂) ∪ C₃) ∧
-    (∅ : lwp.CallSpec Expr Val GF).Sub C₁ :=
-  ⟨inferInstance, inferInstance, inferInstance⟩
-
-/-- A higher-order operation: the caller hands over the callback `f` as client code (the family
-occurs in the precondition), so the specification proves its monotonicity in the family. -/
-noncomputable example (call : Expr → Expr) : lwp.CallSpec Expr Val GF :=
-  triples (A := Expr × (Val → IProp GF)) (fun W a i => W (i, ⊤, a.1, a.2)) (fun a => call a.1)
-    (fun _ => ∅) (fun _ _ _ => iprop(True)) (fun _ _ h a i => h (i, ⊤, a.1, a.2))
-
-end Order
 
 section Lwp
 

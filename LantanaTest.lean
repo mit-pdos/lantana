@@ -12,6 +12,7 @@ public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo
 public import LantanaTest.Temporal.Trace
 public import LantanaTest.Temporal.Fairness
+public import LantanaTest.ProgramLogic.WeakestPre.CallSpec
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang
