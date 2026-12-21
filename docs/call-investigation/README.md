@@ -18,6 +18,14 @@ callbacks. A proof may need both. Keep the existing meaning of canonical
 knowledge and the guard on the first step. This decision concerns the public
 interface. The files here prototype it for review without changing the package.
 
+[The expressivity study](Expressivity.md) tests this decision on literal
+mixed-polarity invariants and xv6-style context switching. For nonreturning
+harts, the two ways to invoke local claims give **equal validity at every
+proposal**. The choice of saved evidence is a separate issue. An opaque
+final WP wand need not certify a continuation at every proposal. The study
+checks that separation and a two-role construction that can preserve the wand
+at a fixed WP.
+
 ## Conclusions
 
 **Universal closing is exact.** If the goal is to remove an interface from every
@@ -34,7 +42,7 @@ different specifications of success.
 
 **The primary rule for stored claims** places the declared triples in the physical WP's existing guarded
 parameter. It proves the same-rank examples below. Using that rule as the *definition*
-of knowledge changes the theory, as a checked four-expression countermodel shows.
+of knowledge can change the theory, as a checked four-expression countermodel shows.
 If separating the physical WP from the library layer is a design priority, a different
 construction with an outer greatest fixed point gives exactly today's semantics.
 
@@ -45,6 +53,10 @@ construction with an outer greatest fixed point gives exactly today's semantics.
 | Change interfaces, guards or decoders | [`compare_guarded_iff`](CallStudy/Comparison.lean#L109) |
 | Justify the two distinct recursive constructions | [`relative_eq`](CallStudy/Factor.lean#L64), [`known_eq`](CallStudy/Contracts.lean#L91) |
 | Write a stored-callback proof | [`cofix_step`](CallStudy/Direct.lean#L132), [`run`](CallStudy/Direct.lean#L62), [`swap_task`](CallStudy/Stored.lean#L58) |
+| Hide the ambient library and keep a physical guard | [`establish` and `resume`](CallStudy/Tail.lean#L106) |
+| Store one WP in both polarities | [Literal body and accessor](CallStudy/Mixed.lean#L145), [uniform limit](CallStudy/Boundary.lean#L30) |
+| Compare the two ways to prove a context switch | [Handoff](CallStudy/Switch.lean#L106), [hart proof](CallStudy/Machine.lean#L302), [migration and safety](CallStudy/Boot.lean#L54) |
+| Evaluate opaque continuations | [Exact criterion](CallStudy/Switch.lean#L131), [counterexample](CallStudy/Opaque.lean#L183), [two roles](CallStudy/Contrast.lean#L101) |
 | Check the limits | [HeapLang](CallStudy/Limits.lean), [canonical knowledge](CallStudy/Separation.lean) |
 
 ## 1. What counts as complete?
@@ -351,6 +363,12 @@ a sufficient condition for replacement and a counterexample to unrestricted use.
 
 #### When replacement works
 
+[`tail_valid`](CallStudy/Tail.lean#L71) handles any ambient library when
+runnable local claims have impossible return postconditions. This includes
+every claim when `Val = Empty`. The [follow-up study](Expressivity.md)
+applies this theorem to the hart language and distinguishes the evidence
+needed to *produce* a continuation from the rule used to *invoke* it.
+
 [`Returns A next now`](CallStudy/Returns.lean#L20) means that an abstract call
 at `now = K (expr c)` returns an arbitrary value `w` to give
 `next = K (ofVal w)`. If that relation is well-founded, [`body_direct`](CallStudy/Returns.lean#L25)
@@ -462,13 +480,15 @@ LEAN_NUM_THREADS=8 docs/call-investigation/check.sh
 
 * The package gate passed on the base and again after the experiments. The build
   reported 464 jobs. Its axiom check covered 5,941 roots including 118 main
-  theorems. The existing total-calls checks passed.
-* [The study runner](check.sh) builds with `--wfail` and compiles ten standalone
+  theorems. The lint gate found exactly the 13 entries in its existing
+  [expected list](../../no-step-index/scripts/LintAll.lean#L33).
+  The existing total-calls checks passed.
+* [The study runner](check.sh) builds with `--wfail` and compiles 19 standalone
   modules in a fresh temporary output directory with warnings fatal. It removes
   that output on exit. It checks the dependency graph of `Rules` excludes
   `NoStepIndex.ProgramLogic.WeakestPre.Call`. Applications may import it through
   the package's knowledge layer.
-* [The separate audit](Audit.lean) walked all 218 experimental declarations,
+* [The separate audit](Audit.lean) walked all 551 experimental declarations,
   including generated helpers. Both audits reported only `propext`,
   `Classical.choice` and `Quot.sound`. There were no new axioms, `sorry`
   warnings or disabled checks.
