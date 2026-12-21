@@ -217,20 +217,24 @@ def sideCondition (ty : Expr) (tag : Name) : TacticM (Expr × Option MVarId) := 
     catch _ => pure false
   return (m, if solved then none else some m.mvarId!)
 
-/-- The goals `pending` appended to the goals, those not yet solved. -/
+/-- The goals without `pending`. -/
+def dropGoals (pending : List MVarId) : TacticM Unit := do
+  setGoals ((← getGoals).filter (!pending.contains ·))
+
+/-- The goals `pending` moved after the others, those not yet solved. -/
 def appendGoals (pending : List MVarId) : TacticM Unit := do
-  let gs ← getGoals
-  let new ← pending.filterM fun m => return !(← m.isAssigned) && !gs.contains m
-  setGoals (gs ++ new)
+  dropGoals pending
+  let new ← pending.filterM fun m => return !(← m.isAssigned)
+  setGoals ((← getGoals) ++ new)
 
 /-! ## The atomic steps -/
 
 /-- The step `tac_lwp_atomic` at the redex `r` by the law `law`, with the resource `res` of the
 law (intuitionistic if `intu`); the bill, the fuel, the token and what the law gives back come
 back under their names (the copy of an intuitionistic resource is dropped), and the new
-expression is computed. -/
+expression is computed; the side conditions `pending` of the law come last. -/
 def runAtomic {α : Type} (tac : String) (r : HeapRedex α) (law : Term) (res : Name)
-    (intu : Bool) : TacticM Unit := do
+    (intu : Bool) (pending : List MVarId := []) : TacticM Unit := do
   let (H, HD, HF, Hl) :=
     (mkIdent r.hyps.token, mkIdent r.hyps.bill, mkIdent r.hyps.fuel, mkIdent res)
   let (K, inst, e') :=
@@ -242,9 +246,11 @@ def runAtomic {α : Type} (tac : String) (r : HeapRedex α) (law : Term) (res : 
     else `(tactic| iintro $HD:ident $HF:ident $H:ident $Hl:ident)
   try Term.withoutErrToSorry do
     evalTactic step
+    dropGoals pending
     evalTactic back
   catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
   simpIfNeeded
+  appendGoals pending
 
 /-- The redex `!#l`. -/
 def loadRedex (e : Expr) : MetaM (Option Expr) := do
@@ -345,8 +351,7 @@ elab "lwp_cmpxchg_suc" : tactic => do
     let law ← `(glwp_cmpXchg_suc $(← Term.exprToSyntax l) $(← Term.exprToSyntax v)
       $(← Term.exprToSyntax v₁) $(← Term.exprToSyntax v₂) $(← Term.exprToSyntax heq)
       $(← Term.exprToSyntax hsafe))
-    runAtomic tac r law Hl false
-    appendGoals (g₁.toList ++ g₂.toList)
+    runAtomic tac r law Hl false (g₁.toList ++ g₂.toList)
 
 /-- `lwp_cmpxchg_fail`: the failing compare-and-exchange at the first `cmpXchg(#l, v₁, v₂)`, with a
 points-to `l ↦{dq} v` at any fraction in either context, which comes back under its name;
@@ -363,8 +368,7 @@ elab "lwp_cmpxchg_fail" : tactic => do
     let law ← `(glwp_cmpXchg_fail $(← Term.exprToSyntax l) $(← Term.exprToSyntax dq)
       $(← Term.exprToSyntax v) $(← Term.exprToSyntax v₁) $(← Term.exprToSyntax v₂)
       $(← Term.exprToSyntax hne) $(← Term.exprToSyntax hsafe))
-    runAtomic tac r law Hl intu
-    appendGoals (g₁.toList ++ g₂.toList)
+    runAtomic tac r law Hl intu (g₁.toList ++ g₂.toList)
 
 /-! ## Allocation and fork -/
 
@@ -459,6 +463,7 @@ elab_rules : tactic
       let back ← `(tactic| focusLastIrisGoal (iintro $HD:ident $HF:ident $HK:ident $H:ident))
       try Term.withoutErrToSorry do
         evalTactic step
+        dropGoals g.toList
         evalTactic back
       catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
       evalTactic (← `(tactic| focusLastIrisGoal (try lwp_expr_simp)))
