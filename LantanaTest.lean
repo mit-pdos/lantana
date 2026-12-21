@@ -46,6 +46,7 @@ public import LantanaTest.ProgramLogic.WeakestPre.PureSteps
 public import LantanaTest.ProgramLogic.WeakestPre.EctxLifting
 public import LantanaTest.ProgramLogic.WeakestPre.Steps
 public import LantanaTest.ProgramLogic.WeakestPre.OwnedActions
+public import LantanaTest.ProgramLogic.Adequacy
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang
