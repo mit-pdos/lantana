@@ -27,8 +27,8 @@ def Exp.size : Exp → Nat
   | .rec_ _ _ e => e.size + 1
   | .app (.val v) e₂ => v.bodySize + e₂.size + 1
   | .app e₁ e₂ => e₁.size + e₂.size + 1
-  | .unOp _ e => e.size + 1
-  | .binOp _ e₁ e₂ => e₁.size + e₂.size + 1
+  | .unop _ e => e.size + 1
+  | .binop _ e₁ e₂ => e₁.size + e₂.size + 1
   | .if e₀ e₁ e₂ => e₀.size + max e₁.size e₂.size + 1
   | .pair e₁ e₂ => e₁.size + e₂.size + 1
   | .fst e => e.size + 1
