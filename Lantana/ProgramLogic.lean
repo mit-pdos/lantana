@@ -10,6 +10,10 @@ public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.ProgramLogic.WeakestPre.Program
 public import Lantana.ProgramLogic.WeakestPre.CallSpec
+public import Lantana.ProgramLogic.TraceCells
+public import Lantana.ProgramLogic.History
+public import Lantana.ProgramLogic.Registry
 
 /-! # The program logic: languages, configurations and runs, fairness, owned actions, the
-parameters of a program, call specifications -/
+parameters of a program, call specifications, the cells of the trace layer, the history of
+configurations and the temporal registry -/
