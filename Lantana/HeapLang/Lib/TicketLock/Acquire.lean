@@ -16,7 +16,7 @@ thread. The waiting loop is proved by two inductions: on the number of tickets a
 by `Wit.fuels`.
 
 ## Main statements
-`acquire_loop` -/
+`acquire_loop`, `acquire_spec_with`, `acquire_spec` -/
 
 @[expose] public noncomputable section
 
@@ -389,6 +389,211 @@ theorem acquire_loop (X : NextCell S) (i : ThreadId) (D : OblIds) (γ : TicketLo
     iapply acquire_loop_inner X i D γ dq₁ dq₂ ℓ m R G next curr my ν prev κ ℓ₀ hν hprev IH α gu
       hgu C $$ [HT AL CF EFs WFs Agu GMEt0 HD HF HK] HΦ
     iframe INV ITK CFl CFl0 Wl0 GMEo0 Wgu HT AL CF EFs WFs Agu GMEt0 HD HF HK
+
+/-- `acquire`, for a lock that keeps `next` by any `X`: the thread `i`, whose children and bill
+are `D`, takes a ticket with `faa` and waits in a container at the lock's level `ℓ`; it gets the
+unlock obligation `κu`, a new child with the fuel `m` it chooses, the lock token and the
+meaning of the protected resource. The fuel of each obligation of `D` is at the layer above
+`ℓ`. -/
+theorem acquire_spec_with : ∃ μ : Measure, ∀ (X : NextCell S) (m : Measure) (i : ThreadId)
+    (D : OblIds) (tl : Val) (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : S.Code)
+    {P : S.Know → S.iProp} [R.Means P] (G : S.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓ.succ μ) ∗ thKids i D ∗
+        (γ.γa ↪VAR{dq₁} ()) ∗ lockLevel γ.γc dq₂ ℓ ∗ isFairLockWith X tl γ R }}
+      hl(v(&acquire) v(&tl)) @ G ; i ; ⊤
+    l{{ (κu : OblId), RET hl_val(#()); ⌜κu ∉ D⌝ ∗ thCarriers i (D.insert κu) ∗
+        thKids i (D.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗ (γ.γa ↪VAR{dq₁} ()) ∗
+        lockLevel γ.γc dq₂ ℓ ∗ lockToken γ κu ∗ P G }} := by
+  refine ⟨20 + ((50 + 50 * ▽) * ℵ + 50 * ▽), fun X m i D tl γ dq₁ dq₂ ℓ R P _ G => ?_⟩
+  lwp_start
+  iintro ⟨HD, Fs, HK, AL, CF, #IFL⟩ HΦ
+  icases (Obl.fuel_add_set D ℓ.succ 20 _).mp $$ Fs with ⟨HF, Fsloop⟩
+  ihave HF := Obl.fuels_init D 20 ℓ.succ $$ HF
+  unfold isFairLockWith
+  icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
+  subst htl
+  unfold acquire
+  lwp_pures
+  lwp_bind hl(faa(#next, #1))
+  -- The atomic fetch-and-add, in the lock invariant.
+  iinv INV with (Hdel | ⟨%n, %c, %tickets, %obls, Next, PtrCurr, GMAt, GMAo,
+    %⟨Domt, Domo, hc0, hcn⟩, HMt, Hc⟩) Hclose
+  · iexfalso
+    iapply ghostVar_full_false $$ [AL Hdel]
+    iframe AL Hdel
+  imod X.faa G next n $$ Next with ⟨PtrNext, CloseNext⟩
+  lwp_faa
+  lwp_value
+  imod CloseNext $$ PtrNext with Next
+  -- A new container, at the lock's layer, to receive the unlock obligation.
+  imod Obl.new (⊤ \ ↑invN) (.thread i) D D ℓ 12 $$ [] HK HD with
+    ⟨%gu, %hgu, HK, HD, Kgu, Agu, Fgu, #Wgu⟩
+  · iapply Par.le_thread
+  ihave HF := Obl.fuels_insert D gu ℓ 12 $$ Fgu HF
+  icases lockLevel_get_lockLevelLb $$ CF with ⟨CF, #CFl⟩
+  icases Hc with (⟨%hcn', PtrCurr0, HR⟩ | ⟨%hcn', Hc⟩)
+  · -- The lock is free: the unlock obligation, in the container, and the token.
+    subst hcn'
+    imod Level.finallyI_alloc (G := G) (E := ⊤ \ ↑invN) (.obl gu) ∅ ∅ ℓ m $$ [] Kgu [] with
+      ⟨%κu, -, Kgu, -, Kk, Of, #Wlku, ALLOC⟩
+    · iapply Par.le_obl gu Ordinal.le_rfl $$ Wgu
+    · iempintro
+    imod ALLOC $$ %(⊤ \ ↑invN) %0 %eventuallyN %(released curr c R) with HU
+    icases Level.untilI_frac_split (q₁ := Qp.half 1) (q₂ := Qp.half 1) (Qp.half_add_half 1).symm
+      $$ HU with ⟨HU1, HU2⟩
+    obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt hc0 (none : TicketInfo)
+    obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo hc0 (some κu : Option OblId)
+    imod ghostMap_insert_persist (c + 1) (none : TicketInfo) hft $$ GMAt with ⟨GMAt, #GMEt⟩
+    imod ghostMap_insert_persist (c + 1) (some κu) hfo $$ GMAo with ⟨GMAo, #GMEo⟩
+    imodintro
+    imod Hclose $$ [Next PtrCurr GMAt GMAo HMt HU1] with -
+    · iright
+      iexists c + 1, c, insert tickets (c + 1) (none : TicketInfo),
+        insert obls (c + 1) (some κu : Option OblId)
+      iframe Next PtrCurr GMAt GMAo
+      isplitr
+      · ipureintro
+        exact ⟨Domt', Domo', hc0, by omega⟩
+      isplitl [HMt]
+      · iapply tickets_insert γ.γt γ.γo γ.γc tickets _ hft $$ HMt
+        iapply ticketSt_next
+      · iright
+        isplitr
+        · ipureintro
+          omega
+        iexists ℓ, κu
+        iframe CFl Wlku GMEo HU1
+        iright
+        iexact GMEt
+    imodintro
+    lwp_let
+    lwp_closure
+    icases Obl.fuels_add 4 5 _ $$ HF with ⟨HF, -⟩
+    iapply acquire_mine i D γ dq₁ dq₂ ℓ m curr R G c gu κu hgu C $$
+      [HT AL CF HD HF HK Kgu Agu Kk Of PtrCurr0 HR HU2] HΦ
+    iframe ITK GMEt GMEo HT AL CF HD HF HK Agu Kk Of PtrCurr0 HR HU2
+    iapply Par.kids_congr _ $$ Kgu
+    intro z
+    simp
+  · -- The lock is taken: wait in the container.
+    obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt (by omega) (some (gu, ℓ, m) : TicketInfo)
+    obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo (by omega) (none : Option OblId)
+    imod ghostMap_insert (n + 1) (some (gu, ℓ, m) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
+    icases ghostMapElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
+    imod ghostMap_insert (n + 1) (none : Option OblId) hfo $$ GMAo with ⟨GMAo, GMEo⟩
+    imodintro
+    imod Hclose $$ [Next PtrCurr GMAt GMAo HMt Hc GMEt GMEo Kgu] with -
+    · iright
+      iexists n + 1, c, insert tickets (n + 1) (some (gu, ℓ, m) : TicketInfo),
+        insert obls (n + 1) (none : Option OblId)
+      iframe Next PtrCurr GMAt GMAo
+      isplitr
+      · ipureintro
+        exact ⟨Domt', Domo', hc0, by omega⟩
+      isplitl [HMt GMEt GMEo Kgu]
+      · iapply tickets_insert γ.γt γ.γo γ.γc tickets _ hft $$ HMt
+        iapply ticketSt_queued γ.γt γ.γo γ.γc gu ℓ m (by omega) $$ GMEt GMEo CFl Kgu Wgu
+      · iapply holderSt_mono_n γ.γt γ.γo γ.γc curr R G hcn'
+        iright
+        isplitr
+        · ipureintro
+          exact hcn'
+        iexact Hc
+    imodintro
+    lwp_let
+    lwp_closure
+    icases Obl.fuels_add 4 5 _ $$ HF with ⟨HF, -⟩
+    -- My turn, or wait: the first check, in the lock invariant.
+    iapply Sig.fupd_glwp
+    iinv INV with (Hdel | ⟨%n', %c', %tickets', %obls', Next, PtrCurr, GMAt, GMAo,
+      %⟨Domt₁, Domo₁, hc0', hcn''⟩, HMt, Hc⟩) Hclose
+    · iexfalso
+      iapply ghostVar_full_false $$ [AL Hdel]
+      iframe AL Hdel
+    icombine GMAt GMEt0 gives %hlt
+    have hmy := (Domt₁ (n + 1)).mp (by simp [hlt])
+    icases (BigSepM.bigSepM_lookup_acc hlt).mp $$ HMt with ⟨Ht, HMt⟩
+    icases ticketSt_waiting _ _ _ c' n' (n + 1) _ $$ Ht GMEt0 with ⟨%hle, Ht, GMEt0⟩
+    ihave HMt := HMt $$ Ht
+    icases Hc with (⟨%h, -⟩ | ⟨%hcn2, %ℓ₀, %κ, #CFl0, #Wl0, #GMEo0, HE0, Hn⟩)
+    · iexfalso
+      ipureintro
+      omega
+    by_cases hmine : n = c'
+    · -- My turn.
+      obtain rfl := hmine
+      icases Hn with (Hn | #GMEt1)
+      rotate_left
+      · iexfalso
+        icombine GMEt1 GMEt0 gives %⟨-, h⟩
+        simp at h
+      icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
+      icases ghostMapElem_combine_halves $$ [GMEt1 GMEt0] with ⟨GMEt, %h⟩
+      · iframe GMEt1 GMEt0
+      obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₀ ∧ m = μ := by
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩
+      imod ghostMap_update (none : TicketInfo) $$ [GMAt GMEt] with ⟨GMAt, GMEt⟩
+      · iframe GMAt GMEt
+      imod ghostMapElem_persist $$ GMEt with #GMEt
+      imod Hclose $$ [Next PtrCurr GMAt GMAo HMt HE0] with -
+      · iright
+        iexists n', n, insert tickets' (n + 1) (none : TicketInfo), obls'
+        iframe Next PtrCurr GMAt GMAo
+        isplitr
+        · ipureintro
+          exact ⟨dom_insert_same Domt₁ ⟨by omega, hmy.2⟩ _, Domo₁, hc0', hcn''⟩
+        isplitl [HMt]
+        · iapply tickets_update _ _ _ hlt _ $$ HMt
+        · iright
+          isplitr
+          · ipureintro
+            exact hcn2
+          iexists ℓ, κ
+          iframe CFl0 Wl0 GMEo0 HE0
+          iright
+          iexact GMEt
+      imodintro
+      iapply acquire_mine i D γ dq₁ dq₂ ℓ m curr R G n gu κ hgu C $$
+        [HT AL CF HD HF HK Gg Agu Kk Of PtrCurr0 HR HE] HΦ
+      iframe ITK GMEt GMEo0 HT AL CF HD HF HK Gg Agu Kk Of PtrCurr0 HR HE
+    · -- Not my turn: the loop.
+      have hlt' : c' < n := by omega
+      imod Hclose $$ [Next PtrCurr GMAt GMAo HMt HE0 Hn] with -
+      · iright
+        iexists n', c', tickets', obls'
+        iframe Next PtrCurr GMAt GMAo HMt
+        isplitr
+        · ipureintro
+          exact ⟨Domt₁, Domo₁, hc0', hcn''⟩
+        iright
+        isplitr
+        · ipureintro
+          exact hcn2
+        iexists ℓ₀, κ
+        iframe CFl0 Wl0 GMEo0 HE0 Hn
+      imodintro
+      icases lockLevel_lockLevelLb_valid $$ [CF CFl0] with ⟨CF, %hℓ₀⟩
+      · iframe CF CFl0
+      icases (Obl.fuel_add_set D ℓ.succ _ _).mp $$ Fsloop with ⟨Fs1, Fs2⟩
+      imod embedFuels_add_map Nat.lt_wfRel.wf (n - c').toNat ∅ D ℓ.succ (50 + 50 * ▽) $$
+        [] Fs1 with EFs
+      · iapply embedFuels_init
+      iapply acquire_loop X i D γ dq₁ dq₂ ℓ m R G next curr n ((n - c').toNat) c' κ ℓ₀ gu rfl
+        hlt' hℓ₀ hgu C $$ [HT AL CF EFs Fs2 Agu GMEt0 HD HF HK] HΦ
+      iframe INV ITK CFl CFl0 Wl0 GMEo0 Wgu HT AL CF EFs Fs2 Agu GMEt0 HD HF HK
+
+/-- `acquire`, for the lock that keeps the points-to of `next`. -/
+theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (D : OblIds) (tl : Val)
+    (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ : Layer) (R : S.Code) {P : S.Know → S.iProp}
+    [R.Means P] (G : S.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓ.succ μ) ∗ thKids i D ∗
+        (γ.γa ↪VAR{dq₁} ()) ∗ lockLevel γ.γc dq₂ ℓ ∗ isFairLock tl γ R }}
+      hl(v(&acquire) v(&tl)) @ G ; i ; ⊤
+    l{{ (κu : OblId), RET hl_val(#()); ⌜κu ∉ D⌝ ∗ thCarriers i (D.insert κu) ∗
+        thKids i (D.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗ (γ.γa ↪VAR{dq₁} ()) ∗
+        lockLevel γ.γc dq₂ ℓ ∗ lockToken γ κu ∗ P G }} :=
+  acquire_spec_with.imp fun _ h => h .pointsTo
 
 end Acquire
 
