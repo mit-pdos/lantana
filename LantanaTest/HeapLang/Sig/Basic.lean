@@ -29,6 +29,7 @@ namespace LantanaTest.HeapLang.Sig.Basic
 open Iris Iris.BI Iris.ProofMode ORA NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.Formula Lantana.HeapLang Lantana.HeapLangNotation
 open Ordinals Ordinals.Ordinal
+open Iris.ProgramLogic.ToVal (ofVal)
 
 /-! ## The core at a variable signature -/
 
@@ -89,6 +90,17 @@ example : S.iProp = iProp S.Base S.GF := rfl
 known, against its licence, closes to the theory's, against no call specification. -/
 example : S.lwp i E e Φ ⊢ Theory.lwp S.theory i E e Φ :=
   Theory.plwp_close S.theory
+
+/-- A law of the judgment applies at the words as they are, by a term, `apply` or `iapply`. -/
+example (v : Val) : Φ v ⊢ S.lwpAt G i E (ofVal v : Exp) Φ := glwp_value
+
+example (v : Val) : Φ v ⊢ S.lwp i E (ofVal v : Exp) Φ := by
+  iintro H
+  iapply glwp_value
+  iexact H
+
+example (Ψ : Val → S.iProp) (h : ∀ v, Φ v ⊢ Ψ v) : S.lwp i E e Φ ⊢ S.lwp i E e Ψ :=
+  glwp_mono h
 
 /-- A known live call claim is its plain weakest precondition. -/
 example (a : S.level.Local (liveCalls Exp Val)) :
