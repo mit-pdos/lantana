@@ -7,6 +7,7 @@ module
 public import Lantana.ToyMach.System.EraRegistry
 public import Lantana.ToyMach.System.Invariants
 public import Lantana.ToyMach.System.EraCut
+public import Lantana.ToyMach.System.Wait
 
 /-! # The verified system of ToyMach
 
