@@ -27,9 +27,20 @@ the knowledge `S.known`, the hypotheses `⊥` (`noHyp`).
 |---|---|
 | `S.iProp`, `S.Code`, `S.Know`, `S.Claim` | `iProp S.Base S.GF`, `Code S.level`, … |
 | `S.level`, `S.theory`, `S.bound`, `S.known`, `S.Base`, `S.GF` | `Sig.levelOf …`, … |
+| the updates and the model updates, with wands | `S.fupdAt`, `fupd S.bound (S.level.dec G)` |
+| `LWP e @ G ; i ; E {{ Φ }}`, `LWP[r, g] …` | `S.lwpAt`, `S.level.glwpAt`, `glwp S.bound …` |
+| `inv N p` | `S.inv`, `Code.handle p (nclose N)`, `Code.inv p (nclose N)` |
+| `known(c)`, `known[G](…)`, the stored updates | `Theory.known S.theory`, `Claim.inject …` |
+| `P ⊨ₜ[s][G] T` | `S.guarAt`, `S.level.guarAt`, `guarAt …` |
+| `alwaysI s N p`, `Obl.inv N k p q`, … | `S.level.alwaysI …`, `Code.ofHasCode (S.alwaysI …)` |
+| `code(∃ (x : τ) (y : σ), p)` | `Code.existsData fun x => Code.existsData fun y => p` |
+
+The binders of codes over data keep their types: an unused binder over `Nat`, `Layer` or `Fuel`
+reads back at another type without them.
 
 ## Main statements
-`isTerm`, `sigOfLevel?`, `sigOfTheory?`, `sigOfDec?`, `isKnown` -/
+`sigOfLevel?`, `sigOfTheory?`, `sigOfDec?`, `isKnown`, the delaborators of the updates, of the
+judgment, of `inv`, of the claims, of the guarantee and of the temporal formulas -/
 
 @[expose] public section
 

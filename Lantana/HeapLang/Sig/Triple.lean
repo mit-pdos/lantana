@@ -35,7 +35,7 @@ applied as a triple too (`Sig.knownTriple_lwp`): `lwp_apply H $$ %x₁ … %xₖ
 
 ## Main statements
 `Sig.triple_intro`, `Sig.knownTriple_lwp`, `tripleView?`, `lwp_start`, `lwp_apply` of a known
-triple -/
+triple, `isTerm`, the printing of the triple (`delabTriple`, `delabTripleProp`) -/
 
 @[expose] public noncomputable section
 
