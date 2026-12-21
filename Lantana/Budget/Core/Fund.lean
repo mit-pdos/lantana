@@ -14,7 +14,8 @@ A spec asks `Budget.unit D L d`: one unit of the depth `d` for each obligation o
 in fuel of the layer `L`, which is above the obligations that the code waits for.  `Budget.pay`
 turns the unit into `Budget.paid D L κ` for any cost `κ` whose calls are of lower depths.
 `Budget.fund D L μ` is the measure `μ` at the layer, and `Budget.seed D ℓ` is what new
-obligations of the layer `ℓ` carry.
+obligations of the layer `ℓ` carry.  All four are fuel of obligations and have the rank zero, so
+an invariant holds them.
 See `docs/budget.md`, §5.
 
 ## Main statements
@@ -37,14 +38,33 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {
 def fund (D : OblIds) (L : Layer) (μ : Measure) : iProp B GF :=
   iprop([∗set] k ∈ D, Obl.fuel k L μ)
 
+/-- A fund is fuel of obligations, of the rank zero. -/
+instance fund_hasRank (D : OblIds) (L : Layer) (μ : Measure) :
+    HasRank (fund D L μ : iProp B GF) Rank.zero := by
+  unfold fund; infer_instance
+
 /-- One unit of the depth `d` for each obligation of the bill `D`, in fuel of the layer `L`. -/
 def unit (D : OblIds) (L : Layer) (d : Depth) : iProp B GF := fund D L d.unit
+
+/-- A unit is a fund, of the rank zero. -/
+instance unit_hasRank (D : OblIds) (L : Layer) (d : Depth) :
+    HasRank (unit D L d : iProp B GF) Rank.zero := by
+  unfold unit; infer_instance
 
 /-- The cost `κ`, paid for each obligation of `D` in fuel of the layer `L`. -/
 def paid (D : OblIds) (L : Layer) (κ : Cost) : iProp B GF := fund D L κ.measure
 
+/-- A paid cost is a fund, of the rank zero. -/
+instance paid_hasRank (D : OblIds) (L : Layer) (κ : Cost) :
+    HasRank (paid D L κ : iProp B GF) Rank.zero := by
+  unfold paid; infer_instance
+
 /-- What the new obligations `D` of the layer `ℓ` carry: one unit of fuel at the layer. -/
 def seed (D : OblIds) (ℓ : Layer) : iProp B GF := fund D ℓ 1
+
+/-- A seed is a fund, of the rank zero. -/
+instance seed_hasRank (D : OblIds) (ℓ : Layer) : HasRank (seed D ℓ : iProp B GF) Rank.zero := by
+  unfold seed; infer_instance
 
 variable {D : OblIds} {L : Layer}
 

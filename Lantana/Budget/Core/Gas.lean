@@ -11,7 +11,8 @@ public import Lantana.Budget.Core.Fund
 `Budget.gas D L d μ` holds a unit of the depth `d` for each step of code of a size below `μ`; a
 step or a call takes one unit when the code that is left is smaller.  `Budget.clock` pays one pass
 of a loop for each step down a well-founded rank.  `Budget.enter` and its variants start a
-function that calls functions of the depths of a list.
+function that calls functions of the depths of a list.  Gas and clocks are funds and have the
+rank zero.
 See `docs/budget.md`, §6.
 
 ## Main statements
@@ -34,10 +35,20 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {
 def gas (D : OblIds) (L : Layer) (d : Depth) (μ : Measure) : iProp B GF :=
   fund D L (d.unit * μ)
 
+/-- Gas is a fund, of the rank zero. -/
+instance gas_hasRank (D : OblIds) (L : Layer) (d : Depth) (μ : Measure) :
+    HasRank (gas D L d μ : iProp B GF) Rank.zero := by
+  unfold gas; infer_instance
+
 /-- A clock at the rank `a`: the cost `κ` of one pass for each step down. -/
 def clock (D : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) : iProp B GF :=
   fund D L (κ.measure * ⟪hwf, a⟫)
+
+/-- A clock is a fund, of the rank zero. -/
+instance clock_hasRank (D : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop}
+    (hwf : WellFounded r) (a : A) : HasRank (clock D L κ hwf a : iProp B GF) Rank.zero := by
+  unfold clock; infer_instance
 
 variable {D : OblIds} {L : Layer}
 
