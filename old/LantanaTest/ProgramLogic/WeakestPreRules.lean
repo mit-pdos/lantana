@@ -1,3 +1,8 @@
+-- Ported (lane F1): the language of workers, the ledger, `create`, `create_call` and the custody
+-- example by `mupd_of_stateInterp` went to `LantanaTest/ProgramLogic/WeakestPre/{Lang,Rules}.lean`.
+-- Left here: `step`, `finish` (lifting, lane G), `create_finallyI` (`finallyI_init`, the temporal
+-- rules), the two composite examples (both) and the adequacy example. `create` is used below at
+-- its new statement, `Rules.create`.
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -137,59 +142,6 @@ section Steps
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
-/-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
-bill comes out of the ledger, `Obl.new_mupdBase` adds the obligation, and the bill goes back. -/
-theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
-    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work m) @ i; E {{ Φ }} := by
-  iintro Hk Hcont
-  iapply lwp_stateInterp_mupd rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
-  imodintro
-  imod Hclose
-  imodintro
-  isplitl [Hs HB HF Hf]
-  · iapply Hs
-    iexists B.insert k
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  · iapply Hcont $$ %k %hk Hk Hkk Ha Hw
-
-/-- Custody at a call specification: the thread creates the obligation in the same way
-(`lwp_stateInterp_mupd` at `lWP[J]`), then calls `J`, whose continuation is client code. -/
-theorem create_call {J : lwp.CallSpec Exp Unit GF} (m : Nat) (K : OblIds) (ℓ : Layer) :
-    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ J.call (lwp.client Stuckness.NotStuck J) (i, E, Exp.work m, Φ)) -∗
-      lWP[J] (Exp.work m) @ i; E {{ Φ }} := by
-  iintro Hk Hcont
-  iapply lwp_stateInterp_mupd rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
-  imodintro
-  imod Hclose
-  imodintro
-  isplitl [Hs HB HF Hf]
-  · iapply Hs
-    iexists B.insert k
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  · iapply lwp_call
-    iapply Hcont $$ %k %hk Hk Hkk Ha Hw
-
 /-- A step by `lwp_lift_step_nodes_si_late`: the bill and the fuel of one step of each of its
 obligations come out of the ledger, and the bill goes back with the fuel that `work m` needs. -/
 theorem step (m : Nat) :
@@ -318,15 +270,6 @@ example (m : Nat) (K : OblIds) (ℓ : Layer) :
   iintro %k %hk Hk Hkk Ha Hw
   iapply step m
   iapply Hcont $$ %k %hk Hk Hkk Ha Hw
-
-/-- Custody without the thread's fact, for any expression, from `mupd_of_stateInterp` and
-`mupd_lwp`. -/
-example (e : Exp) :
-    (∀ (n : Nat) (σ : St) (es : List Unit) (tp : ThreadPool Exp),
-      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E}=>
-        stateInterp σ es tp ∗ lWP e @ i; E {{ Φ }}) ⊢@{IProp GF}
-      lWP e @ i; E {{ Φ }} :=
-  mupd_of_stateInterp.trans mupd_lwp
 
 end Steps
 

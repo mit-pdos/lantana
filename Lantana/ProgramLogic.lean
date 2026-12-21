@@ -26,6 +26,9 @@ public import Lantana.ProgramLogic.Obligations.Forest
 public import Lantana.ProgramLogic.Obligations.Predicates
 public import Lantana.ProgramLogic.Obligations.Witness
 public import Lantana.ProgramLogic.Obligations.ForestRules
+public import Lantana.ProgramLogic.WeakestPre.Core
+public import Lantana.ProgramLogic.WeakestPre.Step
+public import Lantana.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # The program logic: languages and runs, obligations and the model update, records and the
 temporal layer, the judgment and its rules -/

@@ -1,3 +1,6 @@
+-- Ported (lane F1): the proof-mode tests of the judgment went to
+-- `LantanaTest/ProgramLogic/WeakestPre/WeakestPre.lean`; the test of `lwp_stuck_weaken` was
+-- dropped with stuckness. Left here: the pure-step example (lifting).
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -27,80 +30,6 @@ variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Va
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}
-
-/-! ## Updates in front of `lWP` at the same mask -/
-
-example : (|={E}=> P) ∗ (P -∗ lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  iintro ⟨HP, H⟩
-  imod HP
-  iapply H $$ HP
-
-example : (|==> P) ∗ (P -∗ lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  iintro ⟨HP, H⟩
-  imod HP
-  iapply H $$ HP
-
-example : (|={E}=>m P) ∗ (P -∗ lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  iintro ⟨HP, H⟩
-  imod HP
-  iapply H $$ HP
-
-/-! ## Mask-changing updates in front of an atomic expression -/
-
-example [Language.Atomic ↑s e] :
-    (|={E,E₂}=> P) ∗ (P -∗ lWP e @ s; i; E₂ {{ v, |={E₂,E}=> Φ v }}) ⊢
-      lWP e @ s; i; E {{ Φ }} := by
-  iintro ⟨HP, H⟩
-  imod HP
-  iapply H $$ HP
-
-example [Language.Atomic ↑s e] :
-    (|={E,E₂}=>m P) ∗ (P -∗ lWP e @ s; i; E₂ {{ v, |={E₂,E}=>m Φ v }}) ⊢
-      lWP e @ s; i; E {{ Φ }} := by
-  iintro ⟨HP, H⟩
-  imod HP
-  iapply H $$ HP
-
-/-! ## Opening an invariant around an atomic expression -/
-
-example (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) {t : GF.I}
-    [HasRank P t] :
-    inv N P ∗ (P -∗ lWP e @ s; i; (E \ ↑N) {{ v, |={E \ ↑N}=> P ∗ Φ v }}) ⊢
-      lWP e @ s; i; E {{ Φ }} := by
-  iintro ⟨#Hinv, H⟩
-  iinv Hinv with HP
-  iapply H $$ HP
-
-/-! ## Framing, wands, values -/
-
-example : P ∗ lWP e @ s; i; E {{ _v, Q }} ⊢ lWP e @ s; i; E {{ _v, P ∗ Q }} := by
-  iintro ⟨HP, H⟩
-  iframe HP
-  iexact H
-
-example : lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ i; E ?{{ Φ }} := lwp_stuck_weaken
-
-example (v : Val) : Φ v ⊢ lWP (v : Expr) @ s; i; E {{ Φ }} := lwp_value'
-
-example (h : E ⊆ E₂) : lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E₂ {{ Φ }} := lwp_mask_mono h
-
-/-! ## Bind: a context around an expression -/
-
-example (K₁ K₂ : Ectx) [Language.Context (fill (Expr := Expr) K₁)]
-    [Language.Context (fill (Expr := Expr) K₂)] :
-    lWP e @ s; i; E {{ fun v : Val =>
-        lWP (fill K₁ (fill K₂ (v : Expr))) @ s; i; E {{ Φ }} }} ⊢
-      lWP (fill K₁ (fill K₂ e)) @ s; i; E {{ Φ }} := by
-  iintro H
-  rw [EvContext.fill_comp]
-  iapply lwp_bind (EvContextOps.comp K₁ K₂)
-  isimp only [← EvContext.fill_comp]
-  iexact H
-
-/-! ## The empty context -/
-
-example : lWP e @ s; i; E {{ Φ }} ⊢ lWP (fill (EvContextOps.empty : Ectx) e) @ s; i; E {{ Φ }} := by
-  rw [EvContext.fill_empty]
 
 /-! ## Two pure steps paid at once, each keeping the crashed threads and granting nothing -/
 
