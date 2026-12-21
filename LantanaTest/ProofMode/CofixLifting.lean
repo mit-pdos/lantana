@@ -11,11 +11,11 @@ public import Lantana.ProgramLogic.WeakestPre.OwnedActions
 /-! # Tests of coinduction with the lifting lemmas
 
 Over any language: a goal at the hypotheses `⊥ ⊥` stays at them through the lifting lemmas, whose
-premises hold their judgments at `⊥ ⊥`, and so does a goal at the hypotheses `g g` (checked by
-`guard_glwp_hyps`, which compares the hypotheses of the judgments syntactically); two loops by
-`lwp_cofix` whose step is a pure step, by `glwp_lift_pure_det_step_no_fork` and by
-`glwp_pure_step`, paid from the bill that the loop's invariant holds: the reduct is at the new
-guarded hypothesis, where the coinduction hypothesis applies.
+premises hold their judgments at `⊥ ⊥` (checked by `guard_glwp_hyps`, which compares the
+hypotheses of the judgments syntactically); two loops by `lwp_cofix` whose step is a pure step,
+by `glwp_lift_pure_det_step_no_fork` and by `glwp_pure_step`, paid from the bill that the loop's
+invariant holds: the reduct is at the new guarded hypothesis, where the coinduction hypothesis
+applies.
 See `Lantana/ProgramLogic/WeakestPre/Lifting.lean` and `Lantana/ProofMode/Cofix.lean`. -/
 
 @[expose] public section
