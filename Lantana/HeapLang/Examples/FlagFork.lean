@@ -247,8 +247,9 @@ theorem main_safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isB
   (Sig.plwp_adequacy_temporal_safety_main (S := heapSig) (fun v => v = v42) main_pre
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩).2
 
-/-- In every fair behavior from the initial configuration, the property of `main_adequacy` and
-that of `main_safety_adequacy` hold together. -/
+/-- In every fair behavior from the initial configuration, the main thread returns `42`, from some
+point on a location is always `0` until `1`, or `1`, no thread is ever stuck, and the main thread,
+once it has terminated, has returned `42`. -/
 theorem main_liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ safetyIris 0 (fun _ v => v = v42) τ :=
