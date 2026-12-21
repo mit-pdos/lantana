@@ -4,333 +4,363 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.Closing
+public import Lantana.ProgramLogic.WeakestPre.Call
+public import Lantana.ProgramLogic.WeakestPre.PureSteps
 public import NoStepIndex.Model.Knowledge.BIKnowledge
 
-/-! # Claims: code stored at a knowledge
+/-! # Claims: stored programs as a knowledge that is fixed afterwards
 
-A family of claims (`lwp.Claims`) takes the decoder of world satisfaction as a function of a
-*knowledge* `G : C → PROP`, what the holders of the claims hold (Hur, Dreyer, Neis, Vafeiadis,
-POPL 2012). Running a claim held at `G` is a call of its single runs. A claim is valid at `G` when
-its expression takes one step against an ambient call specification `J` into the judgment against
-the runs of `G` joined with `J`; a consistent knowledge closes its runs, so its claims run against
-`J` alone. What is known is consistent, and claims are made known by coinduction. The temporal
-interpretation is taken at the decoder of each knowledge (`TemporalInterpDec`).
-See `docs/consistent-knowledge.md`.
--/
+A weakest precondition stored in an invariant that it opens mentions the decoder of world
+satisfaction on both sides of every masked update, an equation of mixed variance. Consistent
+knowledge solves it, after relation transition systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012):
+a family of claims (`LClaims`) gives each claim a triple at a knowledge `G`, whose pre- and
+postcondition name the thread that runs it, and running a claim is a call of the licence of `G`
+(`LClaims.licence`). A claim is valid at `G` when, at every thread, its precondition gives one
+step of its expression, the guard, into the weakest precondition relative to `G`. A consistent
+knowledge closes its licence (`LClaims.Consistent.plwp_close`), so a known claim is, under its
+precondition, a weakest precondition against the ambient call specification alone
+(`LClaims.known_plain`). A guard that is a pure step is paid as every step is: with the thread's
+token of the pure step, one unit of fuel of its bill and its witness layers
+(`LClaims.valid_of_pure_step`). See `docs/consistent-knowledge.md` §2.2.
+
+## Main statements
+`LClaims.Consistent.plwp_close`, `LClaims.known_plain`, `LClaims.known_cofix_map`,
+`LClaims.known_consequence`, `LClaims.known_cofix_pure_step` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode NoStepIndex
-open Iris.ProgramLogic (ToVal toVal Language EvContext)
-open scoped NoStepIndex.Lattice
+open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet NoStepIndex
+open Iris.ProgramLogic (toVal Language EvContext)
+open Iris.ProgramLogic.Language (reducible_of_reducibleNoObs)
+open Iris.ProgramLogic.Language.Notation
+open Lantana.Model
+open Ordinals (Ordinal)
 
-/-- A family of claims about code, indexed by `C`. The claim `c` is about the expression
-`expr c`, which is not a value, at the mask `mask c`; a run by the thread `i` gives the
-precondition `pre G c i` and returns values that satisfy the postcondition `post G c i`. The
-decoder `dec G` of world satisfaction, the precondition and the postcondition depend on the
-knowledge `G`, the family of what the holders of the claims hold. -/
-structure lwp.Claims (Expr Val : Type) (PROP : Type _) (K : Type _) (C : Type _)
-    [ToVal Expr Val] where
+/-- A family of claims indexed by `C`: a claim is a triple, an expression at a mask with a
+precondition and a postcondition, which depend on the knowledge `G`, as the decoder does, and on
+the thread that runs the claim. A family is best an `abbrev`, so that the proof mode sees through
+`A.dec G` and `A.expr c`. -/
+structure LClaims (B : Type 2) [UCMRA B] (GF U : Type 3 → Type 3) [∀ X, UCMRA (GF X)]
+    (Expr Val : Type) (C : Type _) where
   /-- The decoder at a knowledge. -/
-  dec : (C → PROP) → DecGS PROP K
+  dec : (C → iProp B GF) → Label Ordinal.{2} B GF U → iProp B GF
   /-- The mask of a claim. -/
-  mask : C → CoPset
+  mask : C → NSet Name
   /-- The expression of a claim. -/
   expr : C → Expr
-  /-- The expression of a claim is not a value. -/
-  expr_not_value : ∀ c, toVal (expr c) = none := by intro _; rfl
-  /-- The precondition of a run by a thread, at a knowledge: what the runner gives. -/
-  pre : (C → PROP) → C → ThreadId → PROP
-  /-- The postcondition of a run by a thread, at a knowledge. -/
-  post : (C → PROP) → C → ThreadId → Val → PROP
+  /-- The precondition of a claim run by a thread, at a knowledge. -/
+  pre : (C → iProp B GF) → C → ThreadId → iProp B GF
+  /-- The postcondition of a claim run by a thread, at a knowledge. -/
+  post : (C → iProp B GF) → C → ThreadId → Val → iProp B GF
 
-namespace lwp.Claims
+namespace LClaims
 
-section RunSpec
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3}
 
-variable {Expr Val : Type} {PROP : Type _} [BI PROP] [ToVal Expr Val] {K C : Type _}
-  (A : lwp.Claims Expr Val PROP K C)
+section Licence
 
-/-! ## The runs of a knowledge -/
+variable {Expr State Event Val : Type} [Language Expr State Event Val]
+variable {C : Type _} (A : LClaims B GF U Expr Val C)
 
-/-- One run of the claim `c` at the knowledge `G`: its expression, at a mask that contains the
-mask of `c`, from the precondition of `c`, returns values that satisfy its postcondition. It does
-not ask for `G c`: `runSpec` adds it, as the token of `c`. -/
-def runOne (G : C → PROP) (c : C) : lwp.CallSpec_gen Expr Val PROP where
-  spec _ i E e Q :=
-    iprop(⌜e = A.expr c ∧ A.mask c ⊆ E⌝ ∗ A.pre G c i ∗ ∀ v, A.post G c i v -∗ Q v)
+/-! ## The licence of a knowledge -/
+
+/-- One run of `c` at `G` by a thread: its expression, from its precondition, returns values that
+satisfy its postcondition. The licence adds the token `G c`. -/
+def runOne (G : C → iProp B GF) (c : C) : LCallSpec B GF Expr Val where
+  spec _ i E e Q := iprop(⌜A.expr c = e ∧ A.mask c ⊆ E ∧ toVal e = none⌝ ∗ A.pre G c i ∗
+    ∀ v, A.post G c i v -∗ Q v)
   mono _ _ _ _ _ _ _ := .rfl
-  wand _ _ _ _ _ _ := sep_assoc.1.trans <| sep_mono_right <| sep_assoc.1.trans <| sep_mono_right <|
-    forall_intro fun v => (sep_mono (forall_elim v) (forall_elim v)).trans wand_trans
-  not_value _ _ _ _ _ := sep_elim_left.trans (pure_mono fun h => h.1 ▸ A.expr_not_value c)
-  mask_mono _ _ _ _ _ _ hE :=
-    sep_mono_left (pure_mono fun h => ⟨h.1, Iris.Std.LawfulSet.subset_trans h.2 hE⟩)
+  wand _ i E e Q Q' := by
+    iintro ⟨⟨%h, Hpre, HQ⟩, HQ'⟩
+    iframe %h Hpre
+    iintro %v Hv
+    iapply HQ'
+    iapply HQ $$ Hv
+  not_value _ i E e Q := by
+    iintro ⟨%h, -⟩
+    ipureintro; exact h.2.2
+  mask_mono _ i E E' e Q hE :=
+    sep_mono_left (pure_mono fun h => ⟨h.1, subset_trans h.2.1 hE, h.2.2⟩)
 
-/-- The runs of the claims held at the knowledge `G`: the family over the tokens `G` of the
-single runs. -/
-abbrev runSpec (G : C → PROP) : lwp.CallSpec_gen Expr Val PROP :=
-  .family G (A.runOne G)
+/-- The licence of `G`: the family over `G` of the runs of single claims, so `G c` is the token of
+`c`. -/
+def licence (G : C → iProp B GF) : LCallSpec B GF Expr Val :=
+  LCallSpec.family G (A.runOne G)
 
-/-- The call specification of the judgment relative to the knowledge `G`: the runs of `G`
-joined with the ambient call specification `J`. -/
-abbrev spec (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) :
-    lwp.CallSpec_gen Expr Val PROP :=
-  A.runSpec G ∪ J
-
-theorem runSpec_spec {G : C → PROP} {W : lwp.Hyp_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
-    {e : Expr} {Q : Val → PROP} :
-    (A.runSpec G).spec W i E e Q = iprop(∃ c, G c ∗ ⌜e = A.expr c ∧ A.mask c ⊆ E⌝ ∗
-      A.pre G c i ∗ ∀ v, A.post G c i v -∗ Q v) :=
+theorem family_runOne_spec {tok G : C → iProp B GF}
+    {W : LConf B GF Expr Val → iProp B GF} {i : ThreadId} {E : NSet Name} {e : Expr}
+    {Q : Val → iProp B GF} :
+    (LCallSpec.family tok (A.runOne G)).spec W i E e Q = iprop(∃ c, tok c ∗ ⌜A.expr c = e ∧
+      A.mask c ⊆ E ∧ toVal e = none⌝ ∗ A.pre G c i ∗ ∀ v, A.post G c i v -∗ Q v) :=
   rfl
 
-end RunSpec
+theorem licence_spec {G : C → iProp B GF} {W : LConf B GF Expr Val → iProp B GF}
+    {i : ThreadId} {E : NSet Name} {e : Expr} {Q : Val → iProp B GF} :
+    (A.licence G).spec W i E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ A.mask c ⊆ E ∧
+      toVal e = none⌝ ∗ A.pre G c i ∗ ∀ v, A.post G c i v -∗ Q v) :=
+  A.family_runOne_spec
 
-section Lwp
+/-- The call specification of the weakest precondition relative to `G`: the licence of `G` joined
+with `J`. -/
+abbrev relative (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) :
+    LCallSpec B GF Expr Val :=
+  A.licence G ∪ J
 
-variable {Expr State Event Val Ectx : Type} {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] {Lv : Type _}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
-  [ModelGS_gen Idx GS] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
-  [TemporalInterpDec Expr State Event PROP K]
-variable {C : Type _} (A : lwp.Claims Expr Val PROP K C)
+end Licence
+
+variable [InvIn GF U] {Idx : Type} [ModelIn Idx B]
+variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
+  [EvContext Expr Ectx] [TraceIn Expr State Event B] [LProgramG B GF Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+variable {C : Type _} (A : LClaims B GF U Expr Val C)
 
 /-! ## Validity and consistency -/
 
-/-- The claim `c` is valid at the knowledge `G`, for the stuckness `s` and against the ambient
-call specification `J`: from its precondition, its expression takes one step against `J` into
-client code against `A.spec J G`, at the decoder at `G`. -/
-def valid (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
-  letI := A.dec G
-  iprop(∀ i, A.pre G c i -∗
-    lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
+/-- The claim `c` is valid at `G` under the bound `β`: at every thread, its precondition gives one
+step of its expression against `J`, the guard, into the weakest precondition against
+`A.relative J G`. -/
+def valid (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) (c : C) :
+    iProp B GF :=
+  iprop(∀ i, A.pre G c i -∗ lwpStep β (A.dec G) J (plwpConf β (A.dec G) (A.relative J G) ⊥)
+    (i, A.mask c, A.expr c, A.post G c i))
 
-theorem valid_eq (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) :
-    A.valid s J G c = letI := A.dec G
-      iprop(∀ i, A.pre G c i -∗
-        lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :=
+/-- The plain weakest precondition of `c` at `G`, under its precondition, at every thread: against
+`J` alone, so it runs no claim. -/
+abbrev plain (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) (c : C) :
+    iProp B GF :=
+  iprop(∀ i, A.pre G c i -∗ plwp β (A.dec G) J ⊥ i (A.mask c) (A.expr c) (A.post G c i))
+
+/-- The knowledge `G` is consistent under `β`: each of its claims is valid at it. -/
+def Consistent (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) :
+    Prop :=
+  ∀ c, G c ⊢ A.valid β J G c
+
+variable {A} {β : Bound Ordinal.{2}} {J : LCallSpec B GF Expr Val} {G : C → iProp B GF} {c : C}
+
+theorem valid_eq :
+    A.valid β J G c = iprop(∀ i, A.pre G c i -∗ lwpStep β (A.dec G) J
+      (plwpConf β (A.dec G) (A.relative J G) ⊥) (i, A.mask c, A.expr c, A.post G c i)) :=
   rfl
 
-/-- The knowledge `G` is consistent: each of its claims is valid at it. -/
-def Consistent (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) : Prop :=
-  ∀ c, G c ⊢ A.valid s J G c
+theorem valid_plwp :
+    A.valid β J G c ⊢ ∀ i, A.pre G c i -∗
+      plwp β (A.dec G) (A.relative J G) ⊥ i (A.mask c) (A.expr c) (A.post G c i) :=
+  forall_mono fun _ => wand_mono_right <|
+    (lwpStep_mono_callSpec LCallSpec.le_union_right _).trans (lwpStep_glwp_fold (r := ⊥) (g := ⊥) _)
 
-variable {A} {s : Stuckness} {J J' : lwp.CallSpec_gen Expr Val PROP} {G : C → PROP} {c : C}
-  {r g : lwp.Hyp_gen Expr Val PROP} {i : ThreadId} {E : CoPset} {Φ : Val → PROP}
+/-- A first step that is a step of the program: the masked model update of `lwpStep` is the
+thread's own. -/
+theorem valid_of_lwpPre :
+    (∀ i, A.pre G c i -∗ mupd β (A.dec G) (A.mask c) (A.mask c)
+        (lwpPre β (A.dec G) (plwpConf β (A.dec G) (A.relative J G) ⊥)
+          (i, A.mask c, A.expr c, A.post G c i))) ⊢
+      A.valid β J G c :=
+  forall_mono fun _ => wand_mono_right ((mupd_mono lwpPre_lwpStep).trans mupd_lwpStep)
 
-theorem valid_elim (i : ThreadId) :
-    letI := A.dec G
-    A.valid s J G c ⊢ A.pre G c i -∗
-      lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }} :=
-  letI := A.dec G
-  forall_elim (Ψ := fun i => iprop(A.pre G c i -∗
-    lWP[J]⟨⊥, lwp.client s (A.spec J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})) i
-
-theorem valid_lwp (i : ThreadId) :
-    letI := A.dec G
-    A.valid s J G c ∗ A.pre G c i ⊢
-      lwp.client s (A.spec J G) (i, A.mask c, A.expr c, A.post G c i) :=
-  letI := A.dec G
-  (wand_elim (valid_elim i)).trans <|
-    (lwp_spec_mono lwp.CallSpec_gen.le_union_right).trans <|
-      (lwp_hyp_mono (fun a => Lattice.pi_le_iff_entails.1 (Lattice.bot_le _) a)
-        fun _ => .rfl).trans (lwp_hyp_self (r := ⊥) (g := ⊥))
-
-/-- A claim that runs no claim is valid when its body is a plain `lWP[J]` from its
-precondition. -/
-theorem valid_of_lwp {P : PROP}
-    (h : ∀ i : ThreadId, letI := A.dec G;
-      P ∗ A.pre G c i ⊢ lWP[J] (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :
-    P ⊢ A.valid s J G c :=
-  letI := A.dec G
-  forall_intro fun i => wand_intro ((h i).trans lwp_plain)
+/-- A first step that is a pure step to `e'`, paid by the thread: with its token `ς i` of the
+pure step, one unit of fuel of a bill `D` that it carries and the witness layers `R`; the step
+gives back the token at `e'`, the bill and the credits of the witnesses. -/
+theorem valid_of_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+    [∀ i, PureExecSI (Ectx := Ectx) ς i] {e' : Expr} (hstep : A.expr c -ᵖ-> e')
+    (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
+    (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c)) :
+    (∀ i, A.pre G c i -∗ ς i (A.expr c) ∗ ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗
+      ∃ R, Wit.layers R ∗ (ς i e' -∗ thCarriers i D -∗ Wit.creds R -∗
+        plwp β (A.dec G) (A.relative J G) ⊥ i (A.mask c) e' (A.post G c i))) ⊢
+      A.valid β J G c := by
+  refine forall_mono fun i => wand_mono_right ?_
+  refine .trans ?_ <| (lwpPre_lift_pure_det_step_no_fork
+    (W := plwpConf β (A.dec G) (A.relative J G) ⊥) (ς := ς) (A.mask c) (e₂ := e')
+    (fun σ => reducible_of_reducibleNoObs (hstep.safe σ))
+    (fun _ _ _ _ _ h => let ⟨_, h₁, h₂, h₃⟩ := hstep.deterministic h; ⟨h₁.symm, h₂.symm, h₃⟩)
+    (hkeep i) (hng i)).trans lwpPre_lwpStep
+  iintro ⟨Hς, %D, HD, HF, %R, HR, H⟩
+  imodintro
+  iframe Hς
+  iexists D
+  iframe HD HF
+  iexists R
+  iframe HR
+  iintro Hς HD HW
+  imodintro
+  imodintro
+  iapply H $$ Hς HD HW
 
 variable (A) in
-/-- Running a claim held at `G`, against a call specification that contains the runs of `G`. -/
-theorem lwp_run_le (hJ : A.runSpec G ≤ J') (hE : A.mask c ⊆ E) :
-    letI := A.dec G
-    G c ∗ A.pre G c i ⊢ (∀ v, A.post G c i v -∗ Φ v) -∗
-      lWP[J']⟨r, g⟩ (A.expr c) @ s; i; E {{ Φ }} := by
-  letI := A.dec G
-  refine wand_intro (BIBase.Entails.trans ?_ (lwp.CallSpec_gen.lwp_call_le hJ))
-  rw [runSpec_spec]
-  iintro ⟨⟨HG, Hpre⟩, HΦ⟩
+/-- The family is explicit, since elaboration would otherwise unify the goal's expression with
+`?A.expr ?c`. -/
+theorem glwp_run {J' : LCallSpec B GF Expr Val}
+    {r g : LConf B GF Expr Val → iProp B GF} {i : ThreadId} {E : NSet Name}
+    {Φ : Val → iProp B GF} (hJ : A.licence G ≤ J') (hE : A.mask c ⊆ E)
+    (hv : toVal (A.expr c) = none) :
+    G c ∗ A.pre G c i ∗ (∀ v, A.post G c i v -∗ Φ v) ⊢
+      glwp β (A.dec G) J' r g i E (A.expr c) Φ := by
+  refine .trans ?_ (LCallSpec.glwp_call_le hJ)
+  rw [licence_spec]
+  iintro ⟨HG, Hpre, HΦ⟩
   iexists c
   iframe HG Hpre HΦ
-  ipureintro
-  exact ⟨rfl, hE⟩
+  ipureintro; exact ⟨rfl, hE, hv⟩
 
 variable (A) in
-/-- `lwp_run_le` for a call specification that contains the runs of `G` by instance search. -/
-theorem lwp_run [h : (A.runSpec G).Sub J'] (hE : A.mask c ⊆ E) :
-    letI := A.dec G
-    G c ∗ A.pre G c i ⊢ (∀ v, A.post G c i v -∗ Φ v) -∗
-      lWP[J']⟨r, g⟩ (A.expr c) @ s; i; E {{ Φ }} :=
-  A.lwp_run_le h.le hE
+theorem glwp_run_post {J' : LCallSpec B GF Expr Val}
+    {r g : LConf B GF Expr Val → iProp B GF} {i : ThreadId} {E : NSet Name}
+    (hJ : A.licence G ≤ J') (hE : A.mask c ⊆ E) (hv : toVal (A.expr c) = none) :
+    G c ∗ A.pre G c i ⊢ glwp β (A.dec G) J' r g i E (A.expr c) (A.post G c i) :=
+  (sep_mono_right (sep_emp.2.trans (sep_mono_right
+    (forall_intro fun _ => wand_intro emp_sep.1)))).trans (A.glwp_run hJ hE hv)
 
-/-- Why validity has a guard: against `A.spec J G`, a claim of `G` runs itself, so without the
-step of `lwp.Claims.valid` every knowledge would be consistent, a knowledge that holds a claim
-about a stuck expression included. -/
-theorem lwp_of_claim :
-    letI := A.dec G
-    G c ∗ A.pre G c i ⊢ lwp.client s (A.spec J G) (i, A.mask c, A.expr c, A.post G c i) := by
-  letI := A.dec G
-  iintro H
-  iapply A.lwp_run Std.LawfulSet.subset_refl $$ H
+/-- Why validity has a guard: relative to `G`, a claim of `G` gives its own weakest precondition by
+running itself, so without the step of `valid` every claim about an expression that is not a value,
+one about a stuck expression included, would be valid. -/
+theorem plwp_of_claim (hv : toVal (A.expr c) = none) :
+    G c ⊢ ∀ i, A.pre G c i -∗
+      plwp β (A.dec G) (A.relative J G) ⊥ i (A.mask c) (A.expr c) (A.post G c i) :=
+  forall_intro fun _ => wand_intro (A.glwp_run_post LCallSpec.le_union_left subset_refl hv)
+
+/-! ## Closing
+
+A consistent knowledge closes its own licence (`docs/consistent-knowledge.md` §1.6, Theorem 6). -/
+
+theorem family_runOne_step {tok : C → iProp B GF} (htok : ∀ c, tok c ⊢ A.valid β J G c)
+    (i : ThreadId) (E : NSet Name) (e : Expr) (Q : Val → iProp B GF) :
+    (LCallSpec.family tok (A.runOne G)).spec
+        (plwpConf β (A.dec G) (A.relative J G) ⊥) i E e Q ⊢
+      lwpStep β (A.dec G) J (plwpConf β (A.dec G) (A.relative J G) ⊥)
+        (i, E, e, Q) := by
+  unfold valid at htok
+  rw [family_runOne_spec]
+  iintro ⟨%c, Htok, %hc, Hpre, HQ⟩
+  obtain ⟨rfl, hE, -⟩ := hc
+  iapply lwpStep_weaken (W := plwpConf β (A.dec G) (A.relative J G) ⊥)
+    (W' := plwpConf β (A.dec G) (A.relative J G) ⊥) (Ψ := A.post G c i) (Φ := Q)
+    hE (fun _ => glwp_weaken hE) fun _ => .rfl
+  isplitl [Htok Hpre]
+  · iapply htok c $$ Htok %i Hpre
   iintro %v Hv
-  iexact Hv
+  imodintro
+  iapply HQ $$ Hv
 
-/-! ## Closing -/
+theorem Consistent.licence_step (hG : A.Consistent β J G) (i : ThreadId) (E : NSet Name)
+    (e : Expr) (Q : Val → iProp B GF) :
+    (A.licence G).spec (plwpConf β (A.dec G) (A.relative J G) ⊥) i E e Q ⊢
+      lwpStep β (A.dec G) J (plwpConf β (A.dec G) (A.relative J G) ⊥)
+        (i, E, e, Q) :=
+  family_runOne_step hG i E e Q
 
-/-- A consistent knowledge closes its runs (`lwp.CallSpec_gen.lwp_close_guarded`: a run of a
-claim is the guarded judgment of its validity). -/
-theorem Consistent.lwp_close (hG : A.Consistent s J G) {e : Expr} :
-    letI := A.dec G
-    lWP[A.spec J G] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
-  letI := A.dec G
-  refine lwp.CallSpec_gen.lwp_close_guarded fun i E e Q => ?_
-  rw [runSpec_spec]
-  iintro ⟨%c, HG, %h, Hpre, HQ⟩
-  obtain ⟨rfl, hE⟩ := h
-  ihave H := (hG c).trans (valid_elim i) $$ HG
-  iapply lwp_mask_mono hE
-  iapply lwp_wand $$ [H Hpre] HQ
-  iapply H $$ Hpre
+theorem Consistent.lwpStep_relative (hG : A.Consistent β J G)
+    {g : LConf B GF Expr Val → iProp B GF}
+    (hg : ∀ a, plwpConf β (A.dec G) (A.relative J G) ⊥ a ⊢ g a)
+    (a : LConf B GF Expr Val) :
+    lwpStep β (A.dec G) (A.relative J G)
+        (plwpConf β (A.dec G) (A.relative J G) ⊥) a ⊢
+      glwpConf β (A.dec G) J ⊥ g a :=
+  LCallSpec.lwpStep_close hG.licence_step hg a
 
-theorem Consistent.client (hG : A.Consistent s J G) (c : C) (i : ThreadId) :
-    letI := A.dec G
-    G c ∗ A.pre G c i ⊢ lwp.client s J (i, A.mask c, A.expr c, A.post G c i) :=
-  letI := A.dec G
-  (sep_mono_left (hG c)).trans <| (valid_lwp i).trans hG.lwp_close
+theorem Consistent.plwp_close (hG : A.Consistent β J G) {i : ThreadId} {E : NSet Name}
+    {e : Expr} {Φ : Val → iProp B GF} :
+    plwp β (A.dec G) (A.relative J G) ⊥ i E e Φ ⊢ plwp β (A.dec G) J ⊥ i E e Φ :=
+  LCallSpec.plwp_close hG.licence_step
 
-/-- Running a claim of a consistent knowledge: no run of `G` is called. -/
-theorem Consistent.lwp_run (hG : A.Consistent s J G) [J.Sub J'] (hE : A.mask c ⊆ E) :
-    letI := A.dec G
-    G c ∗ A.pre G c i ⊢ (∀ v, A.post G c i v -∗ Φ v) -∗
-      lWP[J']⟨r, g⟩ (A.expr c) @ s; i; E {{ Φ }} := by
-  letI := A.dec G
-  iintro H HΦ
-  iapply lwp_mask_mono hE
-  iapply lwp_wand $$ [H] HΦ
-  iapply lwp_plain
-  iapply lwp_spec_mono (lwp.CallSpec_gen.Sub.le (C := J) (J := J'))
-  iapply hG.client c i $$ H
+theorem Consistent.plain (hG : A.Consistent β J G) (c : C) : G c ⊢ A.plain β J G c :=
+  (hG c).trans <| valid_plwp.trans (forall_mono fun _ => wand_mono_right hG.plwp_close)
 
 /-! ## What is known -/
 
 variable (A) in
-/-- The *global knowledges*: the knowledges that the validity of the claims generates
-(`Lattice.Generated`). A claim is proved against an arbitrary one. -/
-abbrev Global (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) : Prop :=
-  Lattice.Generated (A.valid s J) G
+/-- The generated knowledges: the knowledges that validity generates (`Lattice.Generated`). -/
+abbrev Generated (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) :
+    Prop :=
+  Lattice.Generated (A.valid β J) G
 
 variable (A) in
-/-- What is known: the greatest knowledge whose claims are valid at every global knowledge
-above it. -/
-def known (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) : C → PROP :=
-  Lattice.known (A.valid s J)
+/-- What is known under `β`: the greatest knowledge whose claims are valid at every generated
+knowledge above it. -/
+def known (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) : C → iProp B GF :=
+  Lattice.known (A.valid β J)
 
-theorem Global.le (hG : A.Global s J G) (c : C) : A.known s J c ⊢ G c :=
-  hG.known_le c
+theorem generated_known : A.Generated β J (A.known β J) := Lattice.generated_known
 
-/-- Elimination: a claim that is known is valid at every global knowledge. -/
-theorem Global.known_valid (hG : A.Global s J G) (c : C) : A.known s J c ⊢ A.valid s J G c :=
-  hG.known_le_apply c
+theorem known_intro {P : iProp B GF} (h : ∀ G, A.Generated β J G → P ⊢ A.valid β J G c) :
+    P ⊢ A.known β J c :=
+  NoStepIndex.Lattice.known_intro h
 
-theorem Global.valid (hG : A.Global s J G) : A.Global s J (A.valid s J G) := .apply hG
+theorem known_cofix {P : iProp B GF}
+    (h : ∀ G, A.Generated β J G → (P ⊢ G c) → P ⊢ A.valid β J G c) :
+    P ⊢ A.known β J c :=
+  NoStepIndex.Lattice.known_cofix h
 
-theorem Global.known : A.Global s J (A.known s J) := Lattice.generated_known
+/-- Parts whose claims run each other are known together. -/
+theorem known_cofix_map {C' : Type _} (ι : C' → C) {P : C' → iProp B GF}
+    (h : ∀ G, A.Generated β J G → (∀ c', P c' ⊢ G (ι c')) → ∀ c', P c' ⊢ A.valid β J G (ι c'))
+    (c' : C') : P c' ⊢ A.known β J (ι c') :=
+  NoStepIndex.Lattice.known_cofix_map ι h c'
 
-/-- Introduction: a claim that is valid at every global knowledge is known. -/
-theorem known_intro {P : PROP} (h : ∀ G, A.Global s J G → P ⊢ A.valid s J G c) :
-    P ⊢ A.known s J c :=
-  NoStepIndex.known_intro h
+variable (A) in
+/-- Introduction by a first step that is a pure step, paid as in `valid_of_pure_step`. -/
+theorem known_intro_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+    [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF} {e' : Expr}
+    (hstep : A.expr c -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
+    (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c))
+    (h : ∀ G, A.Generated β J G → P ⊢ ∀ i, A.pre G c i -∗ ς i (A.expr c) ∗
+      ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗ ∃ R, Wit.layers R ∗
+        (ς i e' -∗ thCarriers i D -∗ Wit.creds R -∗
+          plwp β (A.dec G) (A.relative J G) ⊥ i (A.mask c) e' (A.post G c i))) :
+    P ⊢ A.known β J c :=
+  known_intro fun G hG => (h G hG).trans (valid_of_pure_step hstep hkeep hng)
 
-/-- Coinduction: a family `X` of claims is known if each of them is valid at every global
-knowledge that contains `X`. -/
-theorem known_coind {X : C → PROP}
-    (h : ∀ G, A.Global s J G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ A.valid s J G c) (c : C) :
-    X c ⊢ A.known s J c :=
-  Lattice.known_coind (x := X) h c
+variable (A) in
+/-- Coinduction for one claim by a first step that is a pure step, paid as in
+`valid_of_pure_step`. -/
+theorem known_cofix_pure_step [Inhabited State] {ς : ThreadId → Expr → iProp B GF}
+    [∀ i, PureExecSI (Ectx := Ectx) ς i] {P : iProp B GF} {e' : Expr}
+    (hstep : A.expr c -ᵖ-> e') (hkeep : ∀ i, KeepsCrashed (Ectx := Ectx) i (A.expr c))
+    (hng : ∀ i, NeverGranted (Ectx := Ectx) (Idx := Idx) i (A.expr c))
+    (h : ∀ G, A.Generated β J G → (P ⊢ G c) → P ⊢ ∀ i, A.pre G c i -∗ ς i (A.expr c) ∗
+      ∃ D, thCarriers i D ∗ Obl.fuels D 1 ∗ ∃ R, Wit.layers R ∗
+        (ς i e' -∗ thCarriers i D -∗ Wit.creds R -∗
+          plwp β (A.dec G) (A.relative J G) ⊥ i (A.mask c) e' (A.post G c i))) :
+    P ⊢ A.known β J c :=
+  known_cofix fun G hG hP => (h G hG hP).trans (valid_of_pure_step hstep hkeep hng)
 
-/-- Coinduction along a map of claims `ι`: a family `X` over `C'` is known at the claims `ι c'` if
-each `ι c'` is valid from `X c'` at every global knowledge that holds them from `X`. -/
-theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
-    (h : ∀ G, A.Global s J G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ A.valid s J G (ι c'))
-    (c' : C') : X c' ⊢ A.known s J (ι c') :=
-  NoStepIndex.known_coind_map ι h c'
+theorem known_plain : A.known β J c ⊢ A.plain β J (A.known β J) c :=
+  Consistent.plain (Lattice.known_consistent (V := A.valid β J)) c
 
-/-- Coinduction for one claim: the package's `NoStepIndex.known_fix` for the family. -/
-theorem known_fix {P : PROP} (h : ∀ G, A.Global s J G → (P ⊢ G c) → P ⊢ A.valid s J G c) :
-    P ⊢ A.known s J c :=
-  NoStepIndex.known_fix h
-
-/-- Consequence: a known claim and a resource `F` give the known claim `c'` about the same
-expression at a larger mask, if at every global knowledge `F` and the precondition of `c'` give
-that of `c` and turn the postcondition of `c` into that of `c'` (`hq`). -/
-theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
+/-- The consequence of a valid claim: a claim `c'` about the same expression at a larger mask
+whose precondition, with `R`, gives that of `c` and whose postcondition follows from that of `c`;
+both through masked model updates at the mask of `c'`, the form of `lwpStep_weaken`. -/
+theorem valid_consequence {c' : C} {R : iProp B GF} (he : A.expr c' = A.expr c)
     (hE : A.mask c ⊆ A.mask c')
-    (hq : ∀ G, A.Global s J G → ∀ i, letI := A.dec G
-      F ∗ A.pre G c' i ⊢ A.pre G c i ∗ ∀ v, A.post G c i v ={A.mask c'}=∗m A.post G c' i v) :
-    F ∗ A.known s J c ⊢ A.known s J c' := by
-  refine known_intro fun G hG => (sep_mono_right (hG.known_le_apply c)).trans ?_
+    (h : ∀ i, R ∗ A.pre G c' i ⊢ mupd β (A.dec G) (A.mask c') (A.mask c') iprop(A.pre G c i ∗
+      ∀ v, A.post G c i v -∗ mupd β (A.dec G) (A.mask c') (A.mask c') (A.post G c' i v))) :
+    R ∗ A.valid β J G c ⊢ A.valid β J G c' := by
   unfold valid
   rw [he]
-  letI := A.dec G
-  refine forall_intro fun i => wand_intro ?_
-  iintro ⟨⟨HF, H⟩, Hpre⟩
-  icases hq G hG i $$ [HF Hpre] with ⟨Hpre, Hpost⟩
-  · iframe
-  iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) hE $$ [H Hpre] Hpost
-  iapply H $$ Hpre
+  iintro ⟨HR, H⟩ %i Hpre
+  iapply mupd_lwpStep
+  imod h i $$ [HR Hpre] with ⟨Hpre, Hpost⟩
+  · iframe HR Hpre
+  imodintro
+  iapply lwpStep_weaken (W := plwpConf β (A.dec G) (A.relative J G) ⊥)
+    (W' := plwpConf β (A.dec G) (A.relative J G) ⊥) (Ψ := A.post G c i)
+    (Φ := A.post G c' i) hE (fun _ => glwp_weaken hE) fun _ => .rfl
+  iframe Hpost
+  iapply H $$ %i Hpre
 
-/-- Consequence without a resource: a known claim gives every claim about the same expression at
-a larger mask, with a stronger precondition and a weaker postcondition. -/
-theorem known_weaken {c' : C} (he : A.expr c' = A.expr c) (hE : A.mask c ⊆ A.mask c')
-    (hpre : ∀ G i, A.pre G c' i ⊢ A.pre G c i) (hpost : ∀ G i v, A.post G c i v ⊢ A.post G c' i v) :
-    A.known s J c ⊢ A.known s J c' :=
-  emp_sep.2.trans <| known_consequence he hE fun G _ i => by
-    letI := A.dec G
-    iintro ⟨-, H⟩
-    isplitl [H]
-    · iapply hpre $$ H
-    · iintro %v Hv
-      imodintro
-      iapply hpost $$ Hv
+theorem known_consequence {c' : C} {R : iProp B GF} (he : A.expr c' = A.expr c)
+    (hE : A.mask c ⊆ A.mask c')
+    (h : ∀ G, A.Generated β J G → ∀ i, R ∗ A.pre G c' i ⊢
+      mupd β (A.dec G) (A.mask c') (A.mask c') iprop(A.pre G c i ∗
+        ∀ v, A.post G c i v -∗ mupd β (A.dec G) (A.mask c') (A.mask c') (A.post G c' i v))) :
+    R ∗ A.known β J c ⊢ A.known β J c' :=
+  known_intro fun G hG =>
+    (sep_mono_right (hG.known_le_apply c)).trans (valid_consequence he hE (h G hG))
 
-theorem known_consistent : A.Consistent s J (A.known s J) := fun c =>
-  Lattice.known_consistent (V := A.valid s J) c
-
-/-- A family inside a larger knowledge: what is known for a validity `V` is consistent for the
-family `A` when `V` at it entails the validity of `A`. -/
-theorem consistent_known_of_le {V : (C → PROP) → C → PROP}
-    (h : ∀ c, V (Lattice.known V) c ⊢ A.valid s J (Lattice.known V) c) :
-    A.Consistent s J (Lattice.known V) :=
-  fun c => (Lattice.known_consistent (V := V) c).trans (h c)
-
-variable (c) in
-/-- Use: a claim that is known, from its precondition, is client code against `J`, at the decoder
-at what is known. -/
-theorem known_lwp (i : ThreadId) :
-    letI := A.dec (A.known s J)
-    A.known s J c ∗ A.pre (A.known s J) c i ⊢
-      lwp.client s J (i, A.mask c, A.expr c, A.post (A.known s J) c i) :=
-  letI := A.dec (A.known s J)
-  known_consistent.client c i
-
-/-- Running a claim that is known. -/
-theorem known_lwp_run [J.Sub J'] (hE : A.mask c ⊆ E) :
-    letI := A.dec (A.known s J)
-    A.known s J c ∗ A.pre (A.known s J) c i ⊢ (∀ v, A.post (A.known s J) c i v -∗ Φ v) -∗
-      lWP[J']⟨r, g⟩ (A.expr c) @ s; i; E {{ Φ }} :=
-  letI := A.dec (A.known s J)
-  known_consistent.lwp_run hE
-
-end Lwp
-
-end lwp.Claims
+end LClaims
 
 end Lantana
+
+end
