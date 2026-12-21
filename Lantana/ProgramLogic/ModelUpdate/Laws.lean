@@ -4,143 +4,194 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.OblForest
+public import Lantana.ProgramLogic.ModelUpdate.Defs
 
-/-! # The rules of the model update
+/-! # The laws of the masked model update
 
-The rules of the base model update `|=[n]=>m P` and of the model update `|={E₁,E₂}=>m P`: the
-rules of an update modality, the updates around them and their big separating conjunctions,
-and their proof-mode instances. All are derived from the core rules of
-`Lantana.ProgramLogic.OblForest`.
-See `docs/model.md`, §7. -/
+The laws of the model update at a position (`mupdFancy`) and of the masked model update (`mupd`)
+under the bound `β` at the decoder `d`: three core rules (`fupd_mupd`, `mupd_bind`,
+`mupd_of_base`), from the laws of the model's update (`Lantana/Model/Update.lean`); the laws of an
+update modality derived from them, the masked updates around it, its big separating conjunctions,
+the reads of the model under it; and its proof-mode instances, beside the laws as the package
+keeps those of `fupd`. See `docs/model.md`, §7.
+
+## Main statements
+`fupd_mupd`, `mupd_bind`, `mupd_of_base`, `mupd_mask_mono`, `mupd_of_stateInterp`,
+`mupd_read`, `elimModal_mupd`, `frame_mupd` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
-open Fairness.FairnessAssumption (CounterMove GrantsOnly)
-open scoped Lantana.Measure Ordinals.Ordinal
+open Lantana.Model
+open Ordinals (Ordinal)
 
-/-! ## The base model update -/
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] {Idx : Type} [ModelIn Idx B]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
 
-section Base
+/-! ## The model update at a position -/
 
-variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx G] {n : Nat}
-  {P Q R : PROP}
+section Fancy
 
-theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
-  (wand_mono_right (mupdBase_intro n Q)).trans (mupdBase_bind n P Q)
-
-theorem mupdBase_mono (h : P ⊢ Q) : (|=[n]=>m P) ⊢ |=[n]=>m Q :=
-  wand_entails ((entails_wand h).trans mupdBase_wand)
-
-theorem mupdBase_trans : (|=[n]=>m |=[n]=>m P) ⊢ |=[n]=>m P :=
-  wand_entails (wand_rfl.trans (mupdBase_bind n _ P))
-
-theorem mupdBase_frame_right : (|=[n]=>m P) ∗ R ⊢ |=[n]=>m (P ∗ R) := by
-  iintro ⟨HP, HR⟩
-  iapply mupdBase_wand $$ [HR] HP
+theorem fupd_mupdFancy (E₁ E₂ : NSet Name) (n : Nat) (P : iProp B GF) :
+    fupd β d E₁ E₂ P ⊢ mupdFancy β d E₁ E₂ n P := by
+  unfold mupdFancy
   iintro HP
-  isplitl [HP]
-  · iexact HP
-  · iexact HR
+  imod HP with HP
+  iapply fupd_mask_intro LawfulSet.empty_subset
+  iintro Hclose
+  iapply mupdBase_intro
+  imod Hclose with -
+  imodintro
+  iexact HP
 
-theorem fupd_mupdBase : (|={∅}=> P) ⊢ |=[n]=>m P :=
-  (fupd_mono (mupdBase_intro n P)).trans (fupd_mupdBase_elim n P)
+theorem mupdFancy_wand (E₁ E₂ : NSet Name) (n : Nat) (P Q : iProp B GF) :
+    (P -∗ Q) ⊢ mupdFancy β d E₁ E₂ n P -∗ mupdFancy β d E₁ E₂ n Q := by
+  unfold mupdFancy
+  iintro HPQ HP
+  imod HP with HP
+  imodintro
+  iapply mupdBase_bind n _ _ $$ [HPQ] HP
+  iintro HP
+  iapply mupdBase_intro
+  imod HP with HP
+  imodintro
+  iapply HPQ $$ HP
 
-instance fromModal_mupdBase {io} : FromModal io modality_id True (|=[n]=>m P)
-    (|=[n]=>m P) P where
-  from_modal _ := mupdBase_intro n P
+theorem mupdFancy_elim (E₁ E₂ : NSet Name) (n : Nat) (P Q : iProp B GF) :
+    mupdFancy β d E₁ E₂ n P ⊢
+      (P -∗ fupd β d E₂ ∅ (mupdBase β d n Q)) -∗ fupd β d E₁ ∅ (mupdBase β d n Q) := by
+  unfold mupdFancy
+  iintro HP HPQ
+  imod HP with HP
+  imodintro
+  iapply mupdBase_bind n _ _ $$ [HPQ] HP
+  iintro HP
+  iapply fupd_mupdBase_elim
+  imod HP with HP
+  iapply HPQ $$ HP
 
-instance elimModal_mupdBase {p io} :
-    ElimModal True p io false (|=[n]=>m P) P (|=[n]=>m Q) (|=[n]=>m Q) where
-  elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
-    sep_comm.mp.trans <| wand_elim_left_trans (mupdBase_bind n P Q)
+end Fancy
 
-instance elimModal_fupd_mupdBase {p io} :
-    ElimModal True p io false iprop(|={∅}=> P) P (|=[n]=>m Q) (|=[n]=>m Q) where
-  elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
-    fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans (fupd_mupdBase_elim n Q)
+section ModelUpdate
 
-end Base
+variable {Expr State Event Val : Type} [TraceIn Expr State Event B]
+  [LProgramG B GF Expr State Event Val] [Iris.ProgramLogic.Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
 
-/-! ## The model update -/
+/-! ## The three core rules -/
 
-section Modality
+theorem fupd_mupd (E₁ E₂ : NSet Name) (P : iProp B GF) :
+    fupd β d E₁ E₂ P ⊢ mupd β d E₁ E₂ P := by
+  unfold mupd
+  iintro HP %h %n %σ %tp HT
+  iapply fupd_mupdFancy
+  imod HP with HP
+  imodintro
+  iframe HT HP
 
-variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
-  [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx G]
-  [TemporalGS_gen Expr State Event Lv G] [StateInterp_gen Expr State Event PROP]
-  [TemporalInterp_gen Expr State Event PROP]
-variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : PROP}
+theorem mupd_bind (E₁ E₂ E₃ : NSet Name) (P Q : iProp B GF) :
+    (P -∗ mupd β d E₂ E₃ Q) ⊢ mupd β d E₁ E₂ P -∗ mupd β d E₁ E₃ Q := by
+  unfold mupd mupdFancy
+  iintro HPQ HP %h %n %σ %tp HT
+  imod HP $$ %h %n %σ %tp HT with HP
+  imodintro
+  iapply mupdBase_bind n _ _ $$ [HPQ] HP
+  iintro HP
+  iapply fupd_mupdBase_elim
+  imod HP with ⟨HT, HP⟩
+  iapply HPQ $$ HP %h %n %σ %tp HT
 
-theorem mupd_bind' : (P -∗ |={E₂,E₃}=>m Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₃}=>m Q :=
+/-- A model update at every position is a masked model update at one mask: how the operations of
+the forest are lifted from the model's. -/
+theorem mupd_of_base (E : NSet Name) (P : iProp B GF) :
+    (∀ n, mupdBase β d n P) ⊢ mupd β d E E P := by
+  unfold mupd mupdFancy
+  iintro H %h %n %σ %tp HT
+  iapply fupd_mask_intro LawfulSet.empty_subset
+  iintro Hclose
+  ihave H := H $$ %n
+  iapply mupdBase_bind n P _ $$ [Hclose HT] H
+  iintro HP
+  iapply mupdBase_intro
+  imod Hclose with -
+  imodintro
+  iframe HT HP
+
+/-! ## Derived laws -/
+
+variable {E E₁ E₂ E₃ E₄ : NSet Name} {P Q R : iProp B GF}
+
+theorem mupd_bind' : (P -∗ mupd β d E₂ E₃ Q) ∗ mupd β d E₁ E₂ P ⊢ mupd β d E₁ E₃ Q :=
   (sep_mono_left (mupd_bind E₁ E₂ E₃ P Q)).trans wand_elim_left
 
-theorem mupd_wand : (P -∗ Q) ⊢ (|={E₁,E₂}=>m P) -∗ |={E₁,E₂}=>m Q :=
+theorem mupd_wand : (P -∗ Q) ⊢ mupd β d E₁ E₂ P -∗ mupd β d E₁ E₂ Q :=
   (wand_mono_right (fupd_intro.trans (fupd_mupd E₂ E₂ Q))).trans (mupd_bind E₁ E₂ E₂ P Q)
 
-theorem mupd_intro : P ⊢ |={E}=>m P :=
+theorem mupd_intro : P ⊢ mupd β d E E P :=
   fupd_intro.trans (fupd_mupd E E P)
 
-theorem mupd_mono (h : P ⊢ Q) : (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m Q :=
+theorem mupd_mono (h : P ⊢ Q) : mupd β d E₁ E₂ P ⊢ mupd β d E₁ E₂ Q :=
   wand_entails ((entails_wand h).trans mupd_wand)
 
-theorem mupd_trans : (|={E₁,E₂}=>m |={E₂,E₃}=>m P) ⊢ |={E₁,E₃}=>m P :=
+theorem mupd_trans : mupd β d E₁ E₂ (mupd β d E₂ E₃ P) ⊢ mupd β d E₁ E₃ P :=
   wand_entails (wand_rfl.trans (mupd_bind E₁ E₂ E₃ _ P))
 
-theorem mupd_frame_right : (|={E₁,E₂}=>m P) ∗ R ⊢ |={E₁,E₂}=>m (P ∗ R) :=
+theorem mupd_frame_right : mupd β d E₁ E₂ P ∗ R ⊢ mupd β d E₁ E₂ iprop(P ∗ R) :=
   sep_comm.1.trans <| (sep_mono_left (wand_intro (sep_comm.1.trans mupd_intro))).trans mupd_bind'
 
-theorem mupd_frame_left : R ∗ (|={E₁,E₂}=>m Q) ⊢ |={E₁,E₂}=>m (R ∗ Q) :=
+theorem mupd_frame_left : R ∗ mupd β d E₁ E₂ Q ⊢ mupd β d E₁ E₂ iprop(R ∗ Q) :=
   sep_comm.1.trans <| mupd_frame_right.trans (mupd_mono sep_comm.1)
 
-theorem fupd_mupd_elim : (|={E₁}=> |={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m P :=
+theorem fupd_mupd_elim : fupd β d E₁ E₁ (mupd β d E₁ E₂ P) ⊢ mupd β d E₁ E₂ P :=
   (fupd_mupd E₁ E₁ _).trans mupd_trans
 
-theorem fupd_mupd_elim_2 : (|={E₁,E₂}=>m |={E₂}=> P) ⊢ |={E₁,E₂}=>m P :=
+theorem fupd_mupd_elim_2 : mupd β d E₁ E₂ (fupd β d E₂ E₂ P) ⊢ mupd β d E₁ E₂ P :=
   (mupd_mono (fupd_mupd E₂ E₂ P)).trans mupd_trans
 
-theorem mupd_fupd_left : (|={E₁,E₂}=> |={E₂}=>m P) ⊢ |={E₁,E₂}=>m P :=
+theorem mupd_fupd_left : fupd β d E₁ E₂ (mupd β d E₂ E₂ P) ⊢ mupd β d E₁ E₂ P :=
   (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-theorem mupd_fupd_right : (|={E₁}=>m |={E₁,E₂}=> P) ⊢ |={E₁,E₂}=>m P :=
+theorem mupd_fupd_right : mupd β d E₁ E₁ (fupd β d E₁ E₂ P) ⊢ mupd β d E₁ E₂ P :=
   (mupd_mono (fupd_mupd E₁ E₂ P)).trans mupd_trans
 
-theorem mupd_mask_mono (h : E₁ ⊆ E₂) : (|={E₁}=>m P) ⊢ |={E₂}=>m P := by
-  refine (sep_emp.2.trans (sep_mono_right ((fupd_mask_subseteq h).trans
-    (fupd_mupd E₂ E₁ _)))).trans ?_
-  refine (sep_mono_left (wand_intro ?_)).trans mupd_bind'
-  refine (sep_comm.1.trans (sep_mono_left (wand_intro ?_))).trans mupd_bind'
-  exact fupd_frame_right.trans <| (fupd_mono emp_sep.1).trans (fupd_mupd E₁ E₂ P)
+/-- Masked updates around a model update. -/
+theorem mupd_fupd_acc :
+    fupd β d E₁ E₂ (mupd β d E₂ E₃ (fupd β d E₃ E₄ P)) ⊢ mupd β d E₁ E₄ P :=
+  (fupd_mono ((mupd_mono (fupd_mupd E₃ E₄ P)).trans mupd_trans)).trans <|
+    (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-theorem mupd_wand_left : (P -∗ Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₂}=>m Q :=
+theorem mupd_mask_mono (h : E₁ ⊆ E₂) : mupd β d E₁ E₁ P ⊢ mupd β d E₂ E₂ P := by
+  iintro H
+  iapply mupd_fupd_acc (E₁ := E₂) (E₂ := E₁) (E₃ := E₁) (E₄ := E₂)
+  imod fupd_mask_subset (β := β) (d := d) h with Hclose
+  imodintro
+  iapply mupd_wand $$ [Hclose] H
+  iintro HP
+  imod Hclose with -
+  imodintro
+  iexact HP
+
+theorem mupd_wand_left : (P -∗ Q) ∗ mupd β d E₁ E₂ P ⊢ mupd β d E₁ E₂ Q :=
   mupd_frame_left.trans (mupd_mono wand_elim_left)
 
-theorem mupd_wand_right : (|={E₁,E₂}=>m P) ∗ (P -∗ Q) ⊢ |={E₁,E₂}=>m Q :=
+theorem mupd_wand_right : mupd β d E₁ E₂ P ∗ (P -∗ Q) ⊢ mupd β d E₁ E₂ Q :=
   mupd_frame_right.trans (mupd_mono wand_elim_right)
 
-theorem mupd_sep : (|={E}=>m P) ∗ (|={E}=>m Q) ⊢ |={E}=>m (P ∗ Q) :=
+theorem mupd_sep : mupd β d E E P ∗ mupd β d E E Q ⊢ mupd β d E E iprop(P ∗ Q) :=
   mupd_frame_right.trans <| (mupd_mono mupd_frame_left).trans mupd_trans
 
-theorem mupd_idem : (|={E}=>m |={E}=>m P) ⊣⊢ |={E}=>m P :=
+theorem mupd_idem : mupd β d E E (mupd β d E E P) ⊣⊢ mupd β d E E P :=
   ⟨mupd_trans, mupd_intro⟩
 
-theorem mupd_elim {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} :
-    (|={E₁,E₂}=>m P) ⊢ historyTInterp h n σ tp -∗
-      |={E₁,∅}=> |=[n]=>m |={∅,E₂}=> (historyTInterp h n σ tp ∗ P) := by
-  unfold mupd mupdFancy
-  iintro H Hσ
-  iapply H $$ %h %n %σ %tp Hσ
-
+/-- A model update from the state interpretation at any view, which it gives back. -/
 theorem mupd_of_stateInterp :
     (∀ (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
-      stateInterp σ es tp ={E₁,∅}=∗ |=[n]=>m |={∅,E₂}=> stateInterp σ es tp ∗ P) ⊢
-      |={E₁,E₂}=>m P := by
+      stateInterp σ es tp -∗ fupd β d E₁ ∅ (mupdBase β d n
+        (fupd β d ∅ E₂ iprop(stateInterp σ es tp ∗ P)))) ⊢
+      mupd β d E₁ E₂ P := by
   unfold mupd mupdFancy
   iintro H %h %n %σ %tp HT
   icases historyTInterp_acc h n σ tp $$ HT with ⟨Hs, HT⟩
@@ -155,120 +206,220 @@ theorem mupd_of_stateInterp :
 
 /-! ### Big separating conjunctions -/
 
-theorem bigSepL_mupd {A : Type _} (Φ : Nat → A → PROP) (E : CoPset) (l : List A) :
-    ([∗list] k ↦ x ∈ l, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗list] k ↦ x ∈ l, Φ k x) :=
+theorem bigSepL_mupd {A : Type _} (Φ : Nat → A → iProp B GF) (E : NSet Name) (l : List A) :
+    ([∗list] k ↦ x ∈ l, mupd β d E E (Φ k x)) ⊢ mupd β d E E iprop([∗list] k ↦ x ∈ l, Φ k x) :=
   match l with
   | [] => mupd_intro
   | _ :: l => (sep_mono_right (bigSepL_mupd (fun k => Φ (k + 1)) E l)).trans mupd_sep
 
 theorem bigSepM_mupd {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K]
-    (Φ : K → V → PROP) (E : CoPset) (m : M V) :
-    ([∗map] k ↦ x ∈ m, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗map] k ↦ x ∈ m, Φ k x) := by
+    (Φ : K → V → iProp B GF) (E : NSet Name) (m : M V) :
+    ([∗map] k ↦ x ∈ m, mupd β d E E (Φ k x)) ⊢ mupd β d E E iprop([∗map] k ↦ x ∈ m, Φ k x) := by
   simp only [bigSepM, Algebra.BigOpM.bigOpM_toList_eq]
   exact bigSepL_mupd _ E _
 
-theorem bigSepS_mupd {A S : Type _} [LawfulFiniteSet S A] (Φ : A → PROP) (E : CoPset)
+theorem bigSepS_mupd {A S : Type _} [LawfulFiniteSet S A] (Φ : A → iProp B GF) (E : NSet Name)
     (X : S) :
-    ([∗set] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗set] x ∈ X, Φ x) := by
+    ([∗set] x ∈ X, mupd β d E E (Φ x)) ⊢ mupd β d E E iprop([∗set] x ∈ X, Φ x) := by
   unfold bigSepS Algebra.bigOpS
   exact bigSepL_mupd _ E _
 
-theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → PROP)
-    (E : CoPset) (X : MS) :
-    ([∗mset] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗mset] x ∈ X, Φ x) := by
+theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → iProp B GF)
+    (E : NSet Name) (X : MS) :
+    ([∗mset] x ∈ X, mupd β d E E (Φ x)) ⊢ mupd β d E E iprop([∗mset] x ∈ X, Φ x) := by
   unfold bigSepMS Algebra.bigOpMS
   exact bigSepL_mupd _ E _
 
-/-! ### Fancy updates around the model update -/
+/-! ### Reading the model -/
 
-theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
-  (fupd_mono ((mupd_mono (fupd_mupd E₃ E₄ P)).trans mupd_trans)).trans <|
-    (fupd_mupd E₁ E₂ _).trans mupd_trans
+/-- A model update with masked updates before and after reading the model, at any view, which it
+gives back with the interpretation of the temporal layer. -/
+theorem mupd_read_fupd :
+    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
+      historyInterp h n σ tp -∗ regStateFull β d -∗
+        fupd β d E ∅ iprop(∀ (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+          (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+          modelInterp g v Ω W FW n tc crashed -∗ modelInterp g v Ω W FW n tc crashed ∗
+            fupd β d ∅ E iprop(historyInterp h n σ tp ∗ regStateFull β d ∗ P))) ⊢
+      mupd β d E E P := by
+  unfold mupd mupdFancy historyTInterp
+  iintro H %h %n %σ %tp ⟨HI, TI⟩
+  imod H $$ %h %n %σ %tp HI TI with H
+  imodintro
+  iapply mupdBase_read
+  iintro %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HP
+  iframe HI
+  iexact TI
 
-/-! ### Proof-mode instances -/
+/-- A model update that reads the history and the model, at any view, and updates the
+interpretation of the temporal layer. -/
+theorem mupd_read :
+    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      historyInterp h n σ tp -∗ regStateFull β d -∗
+        modelInterp g v Ω W FW n tc crashed -∗ modelInterp g v Ω W FW n tc crashed ∗
+          fupd β d E E iprop(historyInterp h n σ tp ∗ regStateFull β d ∗ P)) ⊢
+      mupd β d E E P := by
+  iintro H
+  iapply mupd_read_fupd
+  iintro %h %n %σ %tp HI TI
+  iapply fupd_mask_intro LawfulSet.empty_subset
+  iintro Hclose %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
+  iframe MI
+  imod Hclose with -
+  iexact H
 
-instance elimModal_bupd_mupd (p : Bool) {io} (E₁ E₂ : CoPset) (P Q : PROP) :
-    ElimModal True p io false iprop(|==> P) P (|={E₁,E₂}=>m Q) (|={E₁,E₂}=>m Q) where
+/-- `mupd_read_fupd` at the registry state, the base of the registry kept. -/
+theorem mupd_read_reg_fupd :
+    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
+      historyInterp h n σ tp -∗ regState β d -∗
+        fupd β d E ∅ iprop(∀ (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+          (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+          modelInterp g v Ω W FW n tc crashed -∗ modelInterp g v Ω W FW n tc crashed ∗
+            fupd β d ∅ E iprop(historyInterp h n σ tp ∗ regState β d ∗ P))) ⊢
+      mupd β d E E P := by
+  refine Entails.trans ?_ mupd_read_fupd
+  unfold regStateFull
+  iintro H %h %n %σ %tp HI ⟨TI, HB⟩
+  imod H $$ %h %n %σ %tp HI TI with H
+  imodintro
+  iintro %g %i %Ω %W %FW %tc %crashed MI
+  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HI TI HB HP
+
+/-- `mupd_read` at the registry state, the base of the registry kept. -/
+theorem mupd_read_reg :
+    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
+      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
+      historyInterp h n σ tp -∗ regState β d -∗ modelInterp g v Ω W FW n tc crashed -∗
+        modelInterp g v Ω W FW n tc crashed ∗
+          fupd β d E E iprop(historyInterp h n σ tp ∗ regState β d ∗ P)) ⊢
+      mupd β d E E P := by
+  refine Entails.trans ?_ mupd_read
+  unfold regStateFull
+  iintro H %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI ⟨TI, HB⟩ MI
+  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
+  iframe MI
+  imod H with ⟨HI, TI, HP⟩
+  imodintro
+  iframe HI TI HB HP
+
+/-! ## Proof-mode instances -/
+
+/-- `imod` on a basic update in a model-update goal. -/
+instance elimModal_bupd_mupd (p : Bool) {io} (E₁ E₂ : NSet Name) (P Q : iProp B GF) :
+    ElimModal True p io false iprop(|==> P) P (mupd β d E₁ E₂ Q) (mupd β d E₁ E₂ Q) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans
-    (fupd_of_bupd (E := E₁)))).trans <| fupd_wand_right.trans fupd_mupd_elim
+    (bupd_fupd (E := E₁)))).trans <| fupd_wand_right.trans fupd_mupd_elim
 
-instance elimModal_fupd_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
-    ElimModal True p io false iprop(|={E₁,E₂}=> P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
+/-- `imod` on a masked update in a model-update goal from its starting mask. -/
+instance elimModal_fupd_mupd (p : Bool) {io} (E₁ E₂ E₃ : NSet Name) (P Q : iProp B GF) :
+    ElimModal True p io false (fupd β d E₁ E₂ P) P (mupd β d E₁ E₃ Q) (mupd β d E₂ E₃ Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_wand_right.trans <| (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-instance elimModal_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
-    ElimModal True p io false (|={E₁,E₂}=>m P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
+/-- `imod` on a model update in a model-update goal from its starting mask. -/
+instance elimModal_mupd (p : Bool) {io} (E₁ E₂ E₃ : NSet Name) (P Q : iProp B GF) :
+    ElimModal True p io false (mupd β d E₁ E₂ P) P (mupd β d E₁ E₃ Q) (mupd β d E₂ E₃ Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     mupd_wand_right.trans mupd_trans
 
-instance addModal_fupd_mupd (E₁ E₂ : CoPset) (P Q : PROP) :
-    AddModal iprop(|={E₁}=> P) P (|={E₁,E₂}=>m Q) where
+/-- `ihave`/`ispecialize` with a `>` pattern on a masked update at one mask. -/
+instance addModal_fupd_mupd (E₁ E₂ : NSet Name) (P Q : iProp B GF) :
+    AddModal (fupd β d E₁ E₁ P) P (mupd β d E₁ E₂ Q) where
   add_modal := (sep_mono_left (fupd_mupd E₁ E₁ P)).trans (sep_comm.1.trans mupd_bind')
 
-instance addModal_mupd (E₁ E₂ : CoPset) (P Q : PROP) :
-    AddModal (|={E₁}=>m P) P (|={E₁,E₂}=>m Q) where
+/-- `ihave`/`ispecialize` with a `>` pattern on a model update at one mask. -/
+instance addModal_mupd (E₁ E₂ : NSet Name) (P Q : iProp B GF) :
+    AddModal (mupd β d E₁ E₁ P) P (mupd β d E₁ E₂ Q) where
   add_modal := sep_comm.1.trans mupd_bind'
 
-instance fromAssumption_mupd (E : CoPset) (p : Bool) {ioP} (P Q : PROP)
-    [h : FromAssumption p ioP P iprop(|={E}=> Q)] : FromAssumption p ioP P (|={E}=>m Q) where
+/-- `iexact`/`iassumption` into a model-update goal at one mask. -/
+instance fromAssumption_mupd (E : NSet Name) (p : Bool) {ioP} (P Q : iProp B GF)
+    [h : FromAssumption p ioP P (fupd β d E E Q)] : FromAssumption p ioP P (mupd β d E E Q) where
   from_assumption := h.from_assumption.trans (fupd_mupd E E Q)
 
-instance fromPure_mupd (E : CoPset) (a : Bool) {io} (P : PROP) (φ : Prop)
-    [h : FromPure a P io φ] : FromPure a (|={E}=>m P) io φ where
+/-- `ipureintro` in a model-update goal at one mask. -/
+instance fromPure_mupd (E : NSet Name) (a : Bool) {io} (P : iProp B GF) (φ : Prop)
+    [h : FromPure a P io φ] : FromPure a (mupd β d E E P) io φ where
   from_pure := h.from_pure.trans mupd_intro
 
-instance intoWand_mupd (E : CoPset) (p q : Bool) {m} (R P Q : PROP)
+/-- `ispecialize` of a wand under a model update at one mask, with an argument under the same
+update: the two updates run in turn. -/
+instance intoWand_mupd (E : NSet Name) (p q : Bool) {m} (R P Q : iProp B GF)
     [h : IntoWand false false R m P Q] :
-    IntoWand p q (|={E}=>m R) m (|={E}=>m P) (|={E}=>m Q) where
+    IntoWand p q (mupd β d E E R) m (mupd β d E E P) (mupd β d E E Q) where
   into_wand := intuitionisticallyIf_elim.trans <| wand_intro <|
     (sep_mono (mupd_mono h.into_wand) intuitionisticallyIf_elim).trans <|
       mupd_sep.trans (mupd_mono wand_elim_left)
 
-instance intoWand_mupd_persistent (E₁ E₂ : CoPset) (p q : Bool) {m} (R P Q : PROP)
+/-- `ispecialize` of a wand under a model update, with an argument outside it: the conclusion
+stays under the update. -/
+instance intoWand_mupd_persistent (E₁ E₂ : NSet Name) (p q : Bool) {m} (R P Q : iProp B GF)
     [h : IntoWand false q R m P Q] :
-    IntoWand p q (|={E₁,E₂}=>m R) m P (|={E₁,E₂}=>m Q) where
+    IntoWand p q (mupd β d E₁ E₂ R) m P (mupd β d E₁ E₂ Q) where
   into_wand := intuitionisticallyIf_elim.trans <| wand_intro <|
     (sep_mono_left (mupd_mono h.into_wand)).trans <|
       mupd_frame_right.trans (mupd_mono wand_elim_left)
 
--- The masks are not determined by the argument and result slots (as for `intoWand_fupd_args`).
+-- The slot of the mode `s`, an input, fixes the bound, the decoder and the masks; the check of
+-- the order of synthesis does not see it, as for the package's `intoWand_fupd_args`.
 set_option synthInstance.checkSynthOrder false in
-instance (priority := low) intoWand_mupd_args (E₁ E₂ : CoPset) (p q : Bool) (s : WandMode.Side)
-    (R P Q : PROP) [h : IntoWand p false R (.matching s) P Q] :
-    IntoWand p q R (.matching s) (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
+/-- `iapply HΦ` with `HΦ : P -∗ Φ v` in the goal `mupd β d E₁ E₂ (Φ v)` leaves the model update
+of `P`. -/
+instance (priority := low) intoWand_mupd_args (E₁ E₂ : NSet Name) (p q : Bool)
+    (s : WandMode.Side) (R P Q : iProp B GF) [h : IntoWand p false R (.matching s) P Q] :
+    IntoWand p q R (.matching s) (mupd β d E₁ E₂ P) (mupd β d E₁ E₂ Q) where
   into_wand := wand_intro_left <|
     (sep_mono intuitionisticallyIf_elim h.into_wand).trans mupd_wand_right
 
-instance fromSep_mupd (E : CoPset) (P Q₁ Q₂ : PROP) [h : FromSep P Q₁ Q₂] :
-    FromSep (|={E}=>m P) (|={E}=>m Q₁) (|={E}=>m Q₂) where
+/-- `isplit` in a model-update goal at one mask (the updates run in turn). -/
+instance fromSep_mupd (E : NSet Name) (P Q₁ Q₂ : iProp B GF) [h : FromSep P Q₁ Q₂] :
+    FromSep (mupd β d E E P) (mupd β d E E Q₁) (mupd β d E E Q₂) where
   from_sep := mupd_sep.trans (mupd_mono h.from_sep)
 
-instance fromOr_mupd (E₁ E₂ : CoPset) (P Q₁ Q₂ : PROP) [h : FromOr P Q₁ Q₂] :
-    FromOr (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q₁) (|={E₁,E₂}=>m Q₂) where
+/-- `ileft`/`iright` in a model-update goal. -/
+instance fromOr_mupd (E₁ E₂ : NSet Name) (P Q₁ Q₂ : iProp B GF) [h : FromOr P Q₁ Q₂] :
+    FromOr (mupd β d E₁ E₂ P) (mupd β d E₁ E₂ Q₁) (mupd β d E₁ E₂ Q₂) where
   from_or := or_elim (mupd_mono (or_intro_l.trans h.from_or))
     (mupd_mono (or_intro_r.trans h.from_or))
 
-instance fromExists_mupd (E₁ E₂ : CoPset) {α : Sort _} (P : PROP) (Φ : α → PROP)
-    [h : FromExists P Φ] : FromExists (|={E₁,E₂}=>m P) (fun a => |={E₁,E₂}=>m Φ a) where
+/-- `iexists` in a model-update goal. -/
+instance fromExists_mupd (E₁ E₂ : NSet Name) {α : Sort _} (P : iProp B GF) (Φ : α → iProp B GF)
+    [h : FromExists P Φ] : FromExists (mupd β d E₁ E₂ P) (fun a => mupd β d E₁ E₂ (Φ a)) where
   from_exists := exists_elim fun a => mupd_mono ((exists_intro a).trans h.from_exists)
 
-instance fromModal_mupd (E : CoPset) {io} (P : PROP) :
-    FromModal io modality_id True (|={E}=>m P) (|={E}=>m P) P where
+/-- `imodintro` on a model update at one mask. -/
+instance fromModal_mupd (E : NSet Name) {io} (P : iProp B GF) :
+    FromModal io modality_id True (mupd β d E E P) (mupd β d E E P) P where
   from_modal _ := mupd_intro
 
-instance (priority := low) fromModal_mupd_wrongMask (E₁ E₂ : CoPset) {io} (P : PROP) :
+/-- `imodintro` on a mask-changing model update fails, with the advice to change the mask
+first. Below `fromModal_mupd`, which applies at one mask. -/
+instance (priority := low) fromModal_mupd_wrongMask (E₁ E₂ : NSet Name) {io} (P : iProp B GF) :
     FromModal io modality_id
-      (PMError "Only non-mask-changing model updates can be introduced directly.
-        Use `mupd_mask_mono` or a mask-changing fancy update to change the mask.")
-      (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m P) P where
+      (PMError "Only non-mask-changing model updates can be introduced directly. \
+        Use `mupd_mask_mono` or a mask-changing masked update to change the mask.")
+      (mupd β d E₁ E₂ P) (mupd β d E₁ E₂ P) P where
   from_modal h := by cases h
 
+/-- `iframe` in the body of a model-update goal. -/
 @[ipm_backtrack]
-instance frame_mupd (p : Bool) (E₁ E₂ : CoPset) (R P Q : PROP) [h : Frame p R P Q] :
-    Frame p R (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
+instance frame_mupd (p : Bool) (E₁ E₂ : NSet Name) (R P Q : iProp B GF) [h : Frame p R P Q] :
+    Frame p R (mupd β d E₁ E₂ P) (mupd β d E₁ E₂ Q) where
   frame := mupd_frame_left.trans (mupd_mono h.frame)
 
-end Modality
+end ModelUpdate
 
 end Lantana
