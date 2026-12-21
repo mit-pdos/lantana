@@ -33,7 +33,8 @@ The expression of a judgment carries its thread: `e @ i` at the mask `⊤`, `e @
 | `known(\|={E₁,E₂}=> p)`, `known(c)` | `S.known (S.storedUpdateClaim E₁ E₂ p)`, `S.known c` |
 | `known[G](…)` | the same at `G`: `S.knownTriple G …`, `G c` |
 | `inv N p` | `S.inv N p` |
-| `alwaysI s N p`, `untilI s N k q p p'` | `S.alwaysI s N p`, `S.untilI s N k q p p'` |
+| `alwaysI s N p`, `alwaysIAs s N p T` | `S.alwaysI s N p`, `S.alwaysIAs s N p T` |
+| `untilI s N k q p p'` | `S.untilI s N k q p p'` |
 | `untilIPers s N k p p'`, `finallyI s N k q p'` | `S.untilIPers s N k p p'`, `S.finallyI …` |
 | `Obl.inv N k p p'` | `S.oblInv N k p p'` |
 | `P ⊨ₜ[s] T`, `P ⊨ₜ[s][G] T` | `S.guar s P T`, `S.guarAt G s P T` |
@@ -469,6 +470,11 @@ scoped syntax:lead (name := invForm) "inv " term:max ppSpace term:max : term
 scoped syntax:lead (name := alwaysIForm)
   "alwaysI " term:max ppSpace term:max ppSpace term:max : term
 
+/-- `alwaysIAs s N p T`: the always of the code written `p` registered with the trace property
+`T`, `S.alwaysIAs s N code(p) T`; in a code, its code. -/
+scoped syntax:lead (name := alwaysIAsForm)
+  "alwaysIAs " term:max ppSpace term:max ppSpace term:max ppSpace term:max : term
+
 /-- `untilI s N k q p p'`: the until on the obligation `k` with the share `q`,
 `S.untilI s N k q code(p) code(p')`; in a code, its code. -/
 scoped syntax:lead (name := untilIForm) "untilI " term:max ppSpace term:max ppSpace term:max
@@ -516,6 +522,12 @@ def elabInv : TermElab := fun stx ety? => do
 def elabAlwaysI : TermElab := fun stx ety? =>
   elabWord stx ety? fun S =>
     ``(Sig.alwaysI $S $(⟨stx[1]⟩) $(⟨stx[2]⟩) code($(⟨stx[3]⟩)))
+
+/-- `alwaysIAs s N p T`, by `elabWord`. -/
+@[term_elab alwaysIAsForm]
+def elabAlwaysIAs : TermElab := fun stx ety? =>
+  elabWord stx ety? fun S =>
+    ``(Sig.alwaysIAs $S $(⟨stx[1]⟩) $(⟨stx[2]⟩) code($(⟨stx[3]⟩)) $(⟨stx[4]⟩))
 
 /-- `untilI s N k q p p'`, by `elabWord`. -/
 @[term_elab untilIForm]

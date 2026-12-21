@@ -17,19 +17,21 @@ the level for guarantees (`Level.guarAt`; the model update of a level is `Level.
 `Lantana/ProgramLogic/Formula/ModelUpdate.lean`), and the canonical trace property
 of a code at a level of the registry (`Level.canon`): the meet of what the meaning of the code
 guarantees at every knowledge, one trace property for all knowledges. Then the formulas, each a
-token of `Lantana/ProgramLogic/Temporal.lean` at the label of the formula of a code, read with the
-canonical properties of its codes: an always (`Level.alwaysI`), an until (`Level.untilI`) with its
-persistent part (`Level.untilIPers`), a finally (`Level.finallyI`); and the invariant over the
-state of an obligation (`Level.oblInv`), whose content is a code of the connectives
-(`Obl.contentCode`). A token holds a label and no decoder, and the canonical property is the same
-at every knowledge, so that a formula means the same at every knowledge: it has a code
-(`HasCode`), and stands inside the code of another. Its rank is that of a handle, above the rank
-of the level. The rules are `Lantana/ProgramLogic/Formula/TemporalRules.lean`.
+token of `Lantana/ProgramLogic/Temporal.lean` at the label of the formula of a code: an always
+registered with a chosen trace property (`Level.alwaysIAs`); read with the canonical properties of
+their codes, an always (`Level.alwaysI`, the former at the canonical property), an until
+(`Level.untilI`) with its persistent part (`Level.untilIPers`) and a finally (`Level.finallyI`);
+and the invariant over the state of an obligation (`Level.oblInv`), whose content is a code of
+the connectives (`Obl.contentCode`). A token holds a label and no decoder, and its trace
+properties are the same at every knowledge, so that a formula means the same at every knowledge:
+it has a code (`HasCode`), and stands inside the code of another. Its rank is that of a handle,
+above the rank of the level. The rules are `Lantana/ProgramLogic/Formula/TemporalRules.lean`.
 
 ## Main statements
 `Level.guarAt`, `Level.canon`, `Level.guarAt_canon`, `Level.canon_le`,
-`Obl.contentCode`, `Level.alwaysI`, `Level.untilI`, `Level.untilIPers`, `Level.finallyI`,
-`Level.oblInv`, `Level.alwaysI_hasCode`, `Level.untilI_hasCode`, `Level.oblInv_hasCode` -/
+`Obl.contentCode`, `Level.alwaysIAs`, `Level.alwaysI`, `Level.alwaysI_eq`, `Level.untilI`,
+`Level.untilIPers`, `Level.finallyI`, `Level.oblInv`, `Level.alwaysIAs_hasCode`,
+`Level.alwaysI_hasCode`, `Level.untilI_hasCode`, `Level.oblInv_hasCode` -/
 
 @[expose] public noncomputable section
 
@@ -159,15 +161,29 @@ variable (L : Level S A B GF r)
 
 /-! ### Always -/
 
-/-- The always of the code `p` at the level `s`, in the namespace `N`: the invariant of the
-formula of `p`, registered at `s` with the canonical property of `p`. -/
+/-- The always of the code `p` at the level `s`, in the namespace `N`, registered with the trace
+property `T` in place of the canonical property of `p`: the invariant of the formula of `p`,
+registered at `s` with `T`. -/
+@[irreducible]
+def Level.alwaysIAs (s : Ordinal.{0}) (N : Namespace) (p : Code L)
+    (T : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+  alwaysIGuarAt s N ⟨r, p.form⟩ T
+
+/-- An always registered with `T` is the token of an always at the label of its code. -/
+theorem Level.alwaysIAs_eq (s : Ordinal.{0}) (N : Namespace) (p : Code L)
+    (T : TrProp (EventCfg Expr State Event)) :
+    L.alwaysIAs s N p T = alwaysIGuarAt s N ⟨r, p.form⟩ T := by
+  unfold Level.alwaysIAs; rfl
+
+/-- The always of the code `p` at the level `s`, in the namespace `N`: the always registered with
+the canonical property of `p`. -/
 @[irreducible]
 def Level.alwaysI (s : Ordinal.{0}) (N : Namespace) (p : Code L) : iProp B GF :=
-  alwaysIGuarAt s N ⟨r, p.form⟩ (L.canon s p)
+  L.alwaysIAs s N p (L.canon s p)
 
-/-- An always is the token of an always at the label of its code. -/
+/-- An always is the always registered with the canonical property of its code. -/
 theorem Level.alwaysI_eq (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
-    L.alwaysI s N p = alwaysIGuarAt s N ⟨r, p.form⟩ (L.canon s p) := by
+    L.alwaysI s N p = L.alwaysIAs s N p (L.canon s p) := by
   unfold Level.alwaysI; rfl
 
 /-! ### Until -/
@@ -256,6 +272,22 @@ end Formulas
 
 section Structure
 variable {L : Level S A B GF r} {s : Ordinal.{0}} {N : Namespace} {k : OblId} {p p' : Code L}
+  {T : TrProp (EventCfg Expr State Event)}
+
+/-- An always registered with a trace property is persistent. -/
+instance Level.alwaysIAs_persistent : Persistent (L.alwaysIAs s N p T) := by
+  rw [Level.alwaysIAs_eq]; infer_instance
+
+/-- An always registered with a trace property has the rank of a handle, above the rank of the
+level. -/
+instance Level.alwaysIAs_hasRank {t : Ordinal.{2}} [RankEq (Rank.succ r) t] :
+    HasRank (L.alwaysIAs s N p T) t := by
+  rw [Level.alwaysIAs_eq]; infer_instance
+
+/-- An always registered with a trace property holds the handle of its code. -/
+theorem Level.alwaysIAs_handle : L.alwaysIAs s N p T ⊢ p.handle ↑N := by
+  rw [Level.alwaysIAs_eq, Code.handle_eq]
+  exact alwaysIGuarAt_inv s N _ _
 
 /-- An always is persistent. -/
 instance Level.alwaysI_persistent : Persistent (L.alwaysI s N p) := by
@@ -268,8 +300,7 @@ instance Level.alwaysI_hasRank {t : Ordinal.{2}} [RankEq (Rank.succ r) t] :
 
 /-- An always holds the handle of its code. -/
 theorem Level.alwaysI_handle : L.alwaysI s N p ⊢ p.handle ↑N := by
-  rw [Level.alwaysI_eq, Code.handle_eq]
-  exact alwaysIGuarAt_inv s N _ _
+  rw [Level.alwaysI_eq]; exact Level.alwaysIAs_handle
 
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
 
@@ -326,10 +357,16 @@ instance _root_.Lantana.untilIDone_hasCode (k : OblId) (Q : iProp B GF) [HasCode
 
 variable [FragmentIn handles.{3} S] [Handles L]
 
-/-- An always has a code: the handle of its code beside the records of the registry. -/
+/-- An always registered with a trace property has a code: the handle of its code beside the
+records of the registry. -/
+instance Level.alwaysIAs_hasCode (s : Ordinal.{0}) (N : Namespace) (p : Code L)
+    (T : TrProp (EventCfg Expr State Event)) : HasCode L (L.alwaysIAs s N p T) := by
+  rw [Level.alwaysIAs_eq, alwaysIGuarAt_unfold, Code.invAt_form]; infer_instance
+
+/-- An always has a code. -/
 instance Level.alwaysI_hasCode (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
     HasCode L (L.alwaysI s N p) := by
-  rw [Level.alwaysI_eq, alwaysIGuarAt_unfold, Code.invAt_form]; infer_instance
+  rw [Level.alwaysI_eq]; infer_instance
 
 /-- The persistent part of an until has a code, as an always. -/
 instance Level.untilIPers_hasCode (s : Ordinal.{0}) (N : Namespace) (k : OblId)
