@@ -99,5 +99,6 @@ public import LantanaTest.Extensions.CrashRegistry.Crash
 public import LantanaTest.Budget.Core.Layer
 public import LantanaTest.Budget.Core.Fund
 public import LantanaTest.Budget.Core.Gas
+public import LantanaTest.Examples.Events
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/

@@ -8,9 +8,11 @@ public import Lantana.Examples
 
 /-! # Tests of the examples of small languages
 
-The ghost state of each world is found by instance search, the events of the counter and of its
-run compute, the counter's theorem applies to its run, and a crashed worker is not stuck.
-See `Lantana/Examples/`. -/
+The ghost state of each world is found by instance search, and a crashed worker is not stuck.
+See `Lantana/Examples/`.
+
+The sections wait for the port of their examples, `CrashWorker/` and `CrashGroup/`; the tests of
+the event language are in `LantanaTest/Examples/Events.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -18,29 +20,6 @@ namespace LantanaTest.Examples
 
 open Lantana
 open Iris.ProgramLogic (PrimStep)
-
-section Events
-open Lantana.Events
-
-example : TemporalGpreS Empty Exp St Nat EventsGF := inferInstance
-
-example : stepEvents 2 = [] := rfl
-
-example : eventsUpTo 7 = [0, 1, 3, 4, 6] := by decide
-
-/-- The events so far along the run: the events of position `0` are not read. -/
-example : Trace.events ⟨5, run [9]⟩ = [0, 1, 3, 4] := by decide
-
-example : Trace.events ⟨0, run [9]⟩ = [] := by decide
-
-/-- The theorem applies to the run of the counter. -/
-example (es₀ : List Nat) (k : Nat) :
-    Trace.events ⟨k, run es₀⟩ = (List.range k).filter fun m => m % 3 ≠ 2 := by
-  have h := adequacy ⟨0, run es₀⟩ (isBehavior_run es₀) (fairScheduling_run es₀) rfl
-    (run_cfg es₀ 0) k
-  rwa [run_cfg] at h
-
-end Events
 
 section CrashWorker
 open Lantana.CrashWorker
