@@ -225,18 +225,13 @@ user's resources, is initial under every bound, with the user's resource the lis
 private theorem initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
     [InvIn GF U] (β : Bound Ordinal.{2}) (st : HistEntry Exp St Empty) :
     Initial (U := U) β (iprop(ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗
-      factsAuth []) : iProp (Sig.BaseOf Core Res) GF) := by
-  let f : FactsR := MonoList.auth (.own 1) (([] : List Fact).map DiscreteO.mk)
-  let b : Sig.BaseOf Core Res := (((f, modelInit Empty 0, traceInit st) : Core), unit)
-  have hv : ✓ b :=
-    ⟨⟨monoListAt_init_valid [], modelInit_valid Empty 0, traceInit_valid st⟩, unit_valid⟩
-  obtain ⟨w, hw⟩ := initial_ownBase (U := U) (GF := GF) (β := β) hv
-  have hsplit : (ownBase b : iProp (Sig.BaseOf Core Res) GF) ⊢
-      ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗ factsAuth [] := by
-    refine (ownOf_pair (c := Component.base) _ _).1.trans (sep_elim_left.trans ?_)
-    refine (ownOf_pair _ _).1.trans ((sep_mono_right (ownOf_pair _ _).1).trans ?_)
-    exact sep_comm.1.trans sep_assoc.1
-  exact ⟨w, sep_mono_left hsplit w hw⟩
+      factsAuth []) : iProp (Sig.BaseOf Core Res) GF) :=
+  Sig.BaseOf.initial β
+    (c := ((MonoList.auth (.own 1) (([] : List Fact).map DiscreteO.mk), modelInit Empty 0,
+      traceInit st) : Core))
+    (by exact ⟨monoListAt_init_valid [], modelInit_valid Empty 0, traceInit_valid st⟩)
+    ((ownOf_pair _ _).1.trans ((sep_mono_right (ownOf_pair _ _).1).trans
+      (sep_comm.1.trans sep_assoc.1)))
 
 /-- Liveness of `[kill, work a, work b]`: on every behavior from the initial configuration, started
 alive, on which the active threads are fairly scheduled, each worker eventually has returned or the

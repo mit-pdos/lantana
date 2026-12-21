@@ -166,6 +166,16 @@ instance BaseOf.instBIAffine {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] :
     BIAffine (iProp (BaseOf Core Res) GF) :=
   inferInstance
 
+/-- A valid element `c` of the core, beside the unit of the user's resources, is initial under
+every bound: so is whatever its ownership in the core gives. -/
+theorem BaseOf.initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
+    [InvIn GF U] (β : Bound Ordinal.{2}) {c : Core} (hc : ✓ c) {P : iProp (BaseOf Core Res) GF}
+    (h : ownOf (Component.base.comp Component.left) c ⊢ P) : Initial (U := U) β P := by
+  have hv : ✓ ((c, unit) : BaseOf Core Res) := ⟨hc, unit_valid⟩
+  obtain ⟨w, hw⟩ := initial_ownBase (U := U) (GF := GF) (β := β) hv
+  exact ⟨w, sep_mono_left
+    (((ownOf_pair (c := Component.base) _ _).1.trans sep_elim_left).trans h) w hw⟩
+
 end Base
 
 /-- The nodes of a signature whose own nodes are `N`: the standard ones and `N`. -/

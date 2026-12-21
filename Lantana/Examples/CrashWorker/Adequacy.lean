@@ -334,19 +334,12 @@ initial under every bound, with the user's resource the whole ghost variable. -/
 private theorem initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
     [InvIn GF U] (β : Bound Ordinal.{2}) (st : HistEntry Exp St Empty) :
     Initial (U := U) β (iprop(ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗
-      stVar 1 true false) : iProp (Sig.BaseOf Core (ULift Unit)) GF) := by
-  let v : StVarR := some (DFracAgree.mk (.own 1) ⟨(true, false)⟩)
-  let b : Sig.BaseOf Core (ULift Unit) := (((v, modelInit Empty 0, traceInit st) : Core), unit)
-  have hv : ✓ b :=
-    ⟨⟨ghostVarAt_init_valid (true, false), modelInit_valid Empty 0, traceInit_valid st⟩,
-      unit_valid⟩
-  obtain ⟨w, hw⟩ := initial_ownBase (U := U) (GF := GF) (β := β) hv
-  have hsplit : (ownBase b : iProp (Sig.BaseOf Core (ULift Unit)) GF) ⊢
-      ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗ stVar 1 true false := by
-    refine (ownOf_pair (c := Component.base) _ _).1.trans (sep_elim_left.trans ?_)
-    refine (ownOf_pair _ _).1.trans ((sep_mono_right (ownOf_pair _ _).1).trans ?_)
-    exact sep_comm.1.trans sep_assoc.1
-  exact ⟨w, sep_mono_left hsplit w hw⟩
+      stVar 1 true false) : iProp (Sig.BaseOf Core (ULift Unit)) GF) :=
+  Sig.BaseOf.initial β
+    (c := ((some (DFracAgree.mk (.own 1) ⟨(true, false)⟩), modelInit Empty 0, traceInit st) : Core))
+    (by exact ⟨ghostVarAt_init_valid (true, false), modelInit_valid Empty 0, traceInit_valid st⟩)
+    ((ownOf_pair _ _).1.trans ((sep_mono_right (ownOf_pair _ _).1).trans
+      (sep_comm.1.trans sep_assoc.1)))
 
 /-- Liveness of `[work N, kill]`: on every behavior from the initial configuration, started alive,
 on which the active threads are fairly scheduled, eventually the worker has finished or is crashed.

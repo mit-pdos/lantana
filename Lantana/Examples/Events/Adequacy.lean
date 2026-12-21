@@ -112,15 +112,10 @@ the trace layer beside the unit, is initial under every bound, with the user's r
 private theorem initial {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3}
     [InvIn GF U] (β : Bound Ordinal.{2}) (st : HistEntry Exp St Nat) :
     Initial (U := U) β (iprop(ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗ emp) :
-      iProp (Sig.BaseOf Core (ULift Unit)) GF) := by
-  let b : Sig.BaseOf Core (ULift Unit) := (((modelInit Empty 0, traceInit st) : Core), unit)
-  have hv : ✓ b := ⟨⟨modelInit_valid Empty 0, traceInit_valid st⟩, unit_valid⟩
-  obtain ⟨w, hw⟩ := initial_ownBase (U := U) (GF := GF) (β := β) hv
-  have hpair : (ownBase b : iProp (Sig.BaseOf Core (ULift Unit)) GF) ⊢
-      ownBaseIn (modelInit Empty 0) ∗ ownBaseIn (traceInit st) ∗ emp :=
-    (ownOf_pair (c := Component.base) _ _).1.trans (sep_elim_left.trans
-      ((ownOf_pair _ _).1.trans (sep_mono_right sep_emp.2)))
-  exact ⟨w, sep_mono_left hpair w hw⟩
+      iProp (Sig.BaseOf Core (ULift Unit)) GF) :=
+  Sig.BaseOf.initial β (c := ((modelInit Empty 0, traceInit st) : Core))
+    (by exact ⟨modelInit_valid Empty 0, traceInit_valid st⟩)
+    ((ownOf_pair _ _).1.trans (sep_mono_right sep_emp.2))
 
 /-! ## The end-to-end theorem -/
 
