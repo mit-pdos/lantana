@@ -10,9 +10,8 @@ public import Lantana.Init
 /-! # Lantana's additions to Iris-Lean's language interface
 
 Lantana's languages are Iris-Lean's.  This module adds the crashed threads of a language
-(`Crash`), the reducibility and the safety that a stuckness requires of a step and of a pure step,
-the composition of evaluation contexts, and the context that a reducible expression determines.
-See `docs/program-logic.md`, §1.
+(`Crash`), the composition of evaluation contexts, and the context that a reducible expression
+determines.
 -/
 
 @[expose] public section
@@ -31,46 +30,6 @@ class Crash (Expr State : Type) (Event Val : outParam Type) [Language Expr State
   crashed : Expr → State → Prop
   /-- A finished thread is not crashed. -/
   crashed_not_val {e : Expr} {σ : State} : crashed e σ → toVal e = none
-
-/-! ## Reducibility required by a stuckness -/
-
-section Stuckness
-variable [Language Expr State Event Val]
-
-/-- The reducibility that a stuckness requires: Iris-Lean's `Stuckness.MaybeReducible`
-(`Iris.ProgramLogic.WeakestPre`, which Lantana does not import), with the same signature. -/
-def _root_.Iris.Stuckness.MaybeReducible : Iris.Stuckness → Expr × State → Prop
-  | .NotStuck, ρ => PrimStep.Reducible ρ
-  | .MaybeStuck, _ => True
-
-theorem _root_.Iris.Stuckness.maybeReducible_mono {s₁ s₂ : Iris.Stuckness} (hs : s₁ ≤ s₂)
-    {ρ : Expr × State} (h : s₁.MaybeReducible ρ) : s₂.MaybeReducible ρ := by
-  cases s₁ <;> cases s₂ <;> simp_all [Iris.Stuckness.MaybeReducible, LE.le]
-
-/-- The safety condition of the pure lifting lemmas. -/
-def _root_.Iris.Stuckness.PureSafe : Iris.Stuckness → Expr → State → Prop
-  | .NotStuck, e, σ => PrimStep.Reducible (e, σ)
-  | .MaybeStuck, e, _ => toVal e = none
-
-theorem _root_.Iris.Stuckness.PureSafe.toVal_eq_none {s : Iris.Stuckness} {e : Expr} {σ : State}
-    (h : s.PureSafe e σ) : toVal e = none := by
-  cases s
-  · exact Language.toVal_none_of_reducible h
-  · exact h
-
-theorem _root_.Iris.Stuckness.PureSafe.maybeReducible {s : Iris.Stuckness} {e : Expr} {σ : State}
-    (h : s.PureSafe e σ) : s.MaybeReducible (e, σ) := by
-  cases s
-  · exact h
-  · trivial
-
-theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Iris.Stuckness}
-    {e₁ e₂ : Expr} (h : Language.PurePrimStep e₁ e₂) (σ : State) : s.PureSafe e₁ σ := by
-  cases s
-  · exact Language.reducible_of_reducibleNoObs (h.safe σ)
-  · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
-
-end Stuckness
 
 /-! ## Evaluation contexts -/
 
