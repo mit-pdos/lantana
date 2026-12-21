@@ -4,6 +4,20 @@ Study of [Call.lean](../../no-step-index/NoStepIndex/ProgramLogic/WeakestPre/Cal
 at `db320d1b`. The Lean files in this directory are experiments. The package, its API,
 and its build configuration are unchanged.
 
+## Accepted interface decision
+
+Use ordinary guarded WP hypotheses as the **primary proof interface** for stored
+claims. Hide the library parameter `J` on the default path by specializing it to
+`∅`. A user proving a callback should see its token, precondition, guard and
+continuation. The library argument should require no inference or explicit input.
+
+Keep both mechanisms in the underlying theory and let clients opt into an
+explicit `CallSpec`. Guarded hypotheses describe provisional proof obligations.
+An ambient library describes available operations, including operations with
+callbacks. A proof may need both. Keep the existing meaning of canonical
+knowledge and the guard on the first step. This decision concerns the public
+interface. The files here prototype it for review without changing the package.
+
 ## Conclusions
 
 **Universal closing is exact.** If the goal is to remove an interface from every
@@ -18,8 +32,7 @@ use. A smaller set of semantic principles derives all six and also compares unre
 interfaces. Individual programs, resource-bearing links, and total correctness have
 different specifications of success.
 
-**Keep the existing semantics for publication.** Offer a simpler proof rule for
-stored claims. It places the declared triples in the physical WP's existing guarded
+**The primary rule for stored claims** places the declared triples in the physical WP's existing guarded
 parameter. It proves the same-rank examples below. Using that rule as the *definition*
 of knowledge changes the theory, as a checked four-expression countermodel shows.
 If separating the physical WP from the library layer is a design priority, a different
