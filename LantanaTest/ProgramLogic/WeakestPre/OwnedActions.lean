@@ -4,23 +4,27 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic
+public import Lantana.ProgramLogic.WeakestPre.OwnedActions
 
 /-! # Tests of fairness assumptions owned by threads
 
 Over a language with a picker, which owns an assumption "the pick returns `k`" for every number,
 and a tosser, which owns "the toss returns `0`": the laws, the split of the counts by owner, and a
 pick and a skip through each lifting lemma with the suffix `_owned`, and through the general forms
-with the counts handed in by `Fair.countsOn_hand_in`.
+with the counts handed in by `Fair.countsOn_hand_in`. The base is closed, as in
+`LantanaTest/ProgramLogic/WeakestPre/Lang.lean`, and the state interpretation says nothing.
 See `docs/fairness.md`, §1. -/
 
-namespace LantanaTest.ProgramLogic.OwnedActions
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode Lantana
+namespace LantanaTest.ProgramLogic.WeakestPre.OwnedActions
+
+open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet NoStepIndex Lantana Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.EvContext (fill)
 open Fairness.FairnessAssumption (CounterMove GrantsOnly counterMove_eq_reset_iff
   counterMove_eq_drop_iff)
+open Ordinals (Ordinal)
 
 /-! ## The language -/
 
@@ -44,7 +48,8 @@ def Exp.toVal : Exp → Option Nat
   | .ret n => some n
   | _ => none
 
-instance : Language Exp Unit Empty Nat where
+/-- The language of the picker and the tosser. -/
+instance instLanguage : Language Exp Unit Empty Nat where
   primStep | (e, _), _, (e', _, efs) => Step e e' ∧ efs = []
   toVal := Exp.toVal
   ofVal := .ret
@@ -57,7 +62,7 @@ instance : Language Exp Unit Empty Nat where
     cases h <;> rfl
 
 /-- The trivial evaluation contexts. -/
-instance : EvContext Exp Unit where
+instance instEvContext : EvContext Exp Unit where
   empty := ()
   comp _ _ := ()
   fill _ e := e
@@ -70,7 +75,7 @@ theorem primStep_iff {e e' : Exp} {σ σ' : Unit} {obs : List Empty} {efs : List
   .rfl
 
 /-- No thread is ever crashed. -/
-instance : Crash Exp Unit Empty Nat where
+instance instCrash : Crash Exp Unit Empty Nat where
   crashed _ _ := False
   crashed_not_val := False.elim
 
@@ -97,7 +102,8 @@ def Choice.action : Choice → Fairness.Action (Cfg Exp Unit)
   | .pick k => returns 0 .pick k
   | .heads => returns 1 .toss 0
 
-instance : Fairness.OwnedActions Choice Exp Unit where
+/-- The actions of the picker and the tosser. -/
+instance instOwnedActions : Fairness.OwnedActions Choice Exp Unit where
   owner := Choice.owner
   action := Choice.action
   ownGrant f := by cases f <;> exact fun h => h.1
@@ -184,15 +190,30 @@ theorem ungranted_skip {tp : ThreadPool Exp} (hi : tp[0]? = some .skip) (σ₁ �
   let ⟨hown, hen⟩ := Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ 0 e₂ efs f h
   not_enabled_skip hi σ₁ hown hen
 
+/-! ## The base -/
+
+/-- The base of the tests: the cells of the model, with the assumptions `Choice`, and those of
+the trace layer of the language. -/
+def Base : Type 2 := ModelR Choice × TraceR Exp Unit Empty
+
+/-- Found in one step. -/
+instance Base.instUCMRA : UCMRA Base := by unfold Base; infer_instance
+
+/-- The cells of the model in the base. -/
+instance Base.modelIn : ModelIn Choice Base := by unfold Base; infer_instance
+
+/-- The cells of the trace layer in the base. -/
+instance Base.traceIn : TraceIn Exp Unit Empty Base := by unfold Base; infer_instance
+
 /-! ## The counts of the owners -/
 
 section Counts
 
-variable {GF : WorldSig} [ModelGS Choice GF]
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
 /-- The initial counts split by owner: the picker's, the tosser's, and those of the threads not
 yet forked, which own nothing. -/
-example : Fair.counts (fun (_ : Choice) => some 0) ⊢@{IProp GF}
+example : Fair.counts (fun (_ : Choice) => some 0) ⊢@{iProp Base GF}
     Fair.countsOn (fun f : Choice => f.owner = 0) (fun _ => 0) ∗
       Fair.countsOn (fun f : Choice => f.owner = 1) (fun _ => 0) ∗
       Fair.countsOn (fun f : Choice => 2 ≤ f.owner) (fun _ => 0) :=
@@ -204,7 +225,7 @@ example : Fair.counts (fun (_ : Choice) => some 0) ⊢@{IProp GF}
 
 /-- A count out of the picker's counts for a wait, its lower bound, and back at one more. -/
 example (c : Choice → Nat) (k : Nat) :
-    Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{IProp GF}
+    Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{iProp Base GF}
       Fair.granted (Choice.pick k) (c (.pick k)) ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
         (Fair.count (Choice.pick k) (c (.pick k) + 1) -∗
           Fair.countsOn (fun f : Choice => f.owner = 0)
@@ -225,7 +246,8 @@ incremented. -/
 theorem countsOn_pick {tp : ThreadPool Exp} (hi : tp[0]? = some .pick) (n : Nat) (σ₁ σ₂ : Unit)
     (c : Choice → Nat) :
     Fair.countsOn (fun f : Choice => f.owner = 0) (fun f => c f +
-        (Fairness.Assumptions.move (tp, σ₁) (tp.set 0 (.ret n) ++ [], σ₂) f).grants) ⊢@{IProp GF}
+        (Fairness.Assumptions.move (tp, σ₁) (tp.set 0 (.ret n) ++ [], σ₂) f).grants)
+      ⊢@{iProp Base GF}
       Fair.countsOn (fun f : Choice => f.owner = 0)
         (fun f => c f + if f = .pick n then 1 else 0) := by
   cases σ₁
@@ -242,36 +264,35 @@ end Counts
 
 section Lifting
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF]
-  [TemporalGS Exp Unit Empty GF]
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
-/-- The program logic of the language: a state interpretation that says nothing. -/
-noncomputable instance : LantanaGS Exp Unit Empty Nat GF where
-  toStateInterp := ⟨fun _ _ _ => iprop(True)⟩
+/-- The parameters of a program of the language: a state interpretation that says nothing, and
+the postcondition `True` of forked threads. -/
+instance instLProgramG : LProgramG Base GF Exp Unit Empty Nat where
+  stateInterp _ _ _ := iprop(True)
   forkPost _ _ := iprop(True)
 
-variable [TemporalInterp Exp Unit Empty GF]
-variable {s : Stuckness} {E : CoPset}
+variable {U : Type 3 → Type 3} [InvIn GF U] {β : Bound Ordinal.{2}}
+  {d : Label Ordinal.{2} Base GF U → iProp Base GF} {J : LCallSpec Base GF Exp Nat}
+  {r g : LConf Base GF Exp Nat → iProp Base GF} {E : NSet Name}
 
 /-- The picker's counts handed in to its pick come back with the count of the result
 incremented. -/
-theorem lwp_pick (G : OblIds) (c : Choice → Nat) :
-    thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{IProp GF}
-      lWP Exp.pick @ s; 0; E {{ n, thCarriers 0 G ∗
+theorem glwp_pick (D : OblIds) (c : Choice → Nat) :
+    thCarriers 0 D ∗ Obl.fuels D 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢
+      glwp β d J r g 0 E Exp.pick (fun n => iprop(thCarriers 0 D ∗
         Fair.countsOn (fun f : Choice => f.owner = 0)
-          (fun f => c f + if f = .pick n then 1 else 0) }} := by
-  iintro ⟨HG, HF, Hc⟩
-  iapply lwp_lift_step_or_crashed_si_owned rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
+          (fun f => c f + if f = .pick n then 1 else 0))) := by
+  iintro ⟨HD, HF, Hc⟩
+  iapply glwp_lift_step_or_crashed_si_owned rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
   iintro %K %σ₁ %es %tp %_ %hi Hσ
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
   isplitr
   · ipureintro
-    cases s
-    · exact ⟨[], .ret 0, (), [], .pick 0, rfl⟩
-    · trivial
-  iexists G, G
-  iframe HG
+    exact ⟨[], .ret 0, (), [], .pick 0, rfl⟩
+  iexists D, D
+  iframe HD
   isplitl [HF]
   · ileft
     iframe HF
@@ -294,40 +315,38 @@ theorem lwp_pick (G : OblIds) (c : Choice → Nat) :
   isplitr
   · iapply true_intro (P := iprop(emp))
     iempintro
-  iintro HG - Hc - -
+  iintro HD - Hc - -
   imod Hclose
   imodintro
   iapply mupd_intro
   isplitl
-  · iapply lwp_value'
-    iframe HG
+  · iapply glwp_value
+    iframe HD
     iapply countsOn_pick hi n σ₁ σ₂ c $$ Hc
   · iempintro
 
-/-- `lwp_pick` through `lwp_lift_step_nodes_si_late_owned`, with the bill presented after the
+/-- `glwp_pick` through `glwp_lift_step_nodes_si_late_owned`, with the bill presented after the
 step. -/
-theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
-    thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{IProp GF}
-      lWP Exp.pick @ s; 0; E {{ n, thCarriers 0 G ∗
+theorem glwp_pick_late (D : OblIds) (c : Choice → Nat) :
+    thCarriers 0 D ∗ Obl.fuels D 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢
+      glwp β d J r g 0 E Exp.pick (fun n => iprop(thCarriers 0 D ∗
         Fair.countsOn (fun f : Choice => f.owner = 0)
-          (fun f => c f + if f = .pick n then 1 else 0) }} := by
-  iintro ⟨HG, HF, Hc⟩
-  iapply lwp_lift_step_nodes_si_late_owned rfl
+          (fun f => c f + if f = .pick n then 1 else 0))) := by
+  iintro ⟨HD, HF, Hc⟩
+  iapply glwp_lift_step_nodes_si_late_owned rfl
   iintro %K %σ₁ %es %tp %_ %hi Hσ
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
   isplitr
   · ipureintro
-    cases s
-    · exact ⟨[], .ret 0, (), [], .pick 0, rfl⟩
-    · trivial
+    exact ⟨[], .ret 0, (), [], .pick 0, rfl⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs with
   | pick n =>
   imodintro
-  iexists G, G
-  iframe HG
+  iexists D, D
+  iframe HD
   isplitl [HF]
   · ileft
     iframe HF
@@ -342,7 +361,7 @@ theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
   · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
-  iintro HG - Hc - -
+  iintro HD - Hc - -
   imodintro
   isplitr
   · iapply true_intro (P := iprop(emp))
@@ -354,35 +373,33 @@ theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
   imodintro
   iapply mupd_intro
   isplitl
-  · iapply lwp_value'
-    iframe HG
+  · iapply glwp_value
+    iframe HD
     iapply countsOn_pick hi n σ₁ σ₂ c $$ Hc
   · iempintro
 
-/-- `lwp_pick` through `lwp_lift_step_nodes_fupd`, in the shape of Iris-Lean's `wp_lift_step`, with
-the picker's counts handed in by `Fair.countsOn_hand_in`. -/
-theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
-    thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{IProp GF}
-      lWP Exp.pick @ s; 0; E {{ n, thCarriers 0 G ∗
+/-- `glwp_pick` through `glwp_lift_step_nodes_fupd`, in the shape of Iris-Lean's `wp_lift_step`,
+with the picker's counts handed in by `Fair.countsOn_hand_in`. -/
+theorem glwp_pick_fupd (D : OblIds) (c : Choice → Nat) :
+    thCarriers 0 D ∗ Obl.fuels D 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢
+      glwp β d J r g 0 E Exp.pick (fun n => iprop(thCarriers 0 D ∗
         Fair.countsOn (fun f : Choice => f.owner = 0)
-          (fun f => c f + if f = .pick n then 1 else 0) }} := by
-  iintro ⟨HG, HF, Hc⟩
-  iapply lwp_lift_step_nodes_fupd rfl
+          (fun f => c f + if f = .pick n then 1 else 0))) := by
+  iintro ⟨HD, HF, Hc⟩
+  iapply glwp_lift_step_nodes_fupd rfl
   iintro %K %σ₁ %es %tp %_ %hi Hσ
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
   isplitr
   · ipureintro
-    cases s
-    · exact ⟨[], .ret 0, (), [], .pick 0, rfl⟩
-    · trivial
+    exact ⟨[], .ret 0, (), [], .pick 0, rfl⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs with
   | pick n =>
   imodintro
-  iexists G, G
-  iframe HG
+  iexists D, D
+  iframe HD
   isplitl [HF]
   · ileft
     iframe HF
@@ -398,7 +415,7 @@ theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
   · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
-  iintro HG - Hc - -
+  iintro HD - Hc - -
   imod Hclose
   imodintro
   isplitr
@@ -407,35 +424,33 @@ theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
   iapply Th.nodes_unchanged _ (Cfg.crashed_eq_of_never (fun _ _ h => h) _ _)
   imodintro
   isplitl
-  · iapply lwp_value'
-    iframe HG
+  · iapply glwp_value
+    iframe HD
     iapply countsOn_pick hi n σ₁ σ₂ c $$ Hc
   · iempintro
 
-/-- The picker's skip through `lwp_lift_step_or_crashed_fupd` and `Fair.countsOn_hand_in`: the
+/-- The picker's skip through `glwp_lift_step_or_crashed_fupd` and `Fair.countsOn_hand_in`: the
 picker hands in the rest of its counts, which come back unchanged since none is enabled. -/
-theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp GF) :
-    thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
+theorem glwp_skip (D : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → iProp Base GF) :
+    thCarriers 0 D ∗ Obl.fuels D 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
       Fair.countsOn (fun f : Choice => f.owner = 0 ∧ f ≠ .pick k) c ∗
-      (thCarriers 0 G -∗ Fair.countsOn (fun f : Choice => f.owner = 0) c -∗
-        lWP Exp.pick @ s; 0; E {{ Ψ }}) ⊢@{IProp GF}
-      lWP Exp.skip @ s; 0; E {{ Ψ }} := by
-  iintro ⟨HG, HF, Hk, Hc, H⟩
-  iapply lwp_lift_step_or_crashed_fupd rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
+      (thCarriers 0 D -∗ Fair.countsOn (fun f : Choice => f.owner = 0) c -∗
+        glwp β d J g g 0 E Exp.pick Ψ) ⊢
+      glwp β d J r g 0 E Exp.skip Ψ := by
+  iintro ⟨HD, HF, Hk, Hc, H⟩
+  iapply glwp_lift_step_or_crashed_fupd rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
   iintro %K %σ₁ %es %tp %_ %hi Hσ
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
   isplitr
   · ipureintro
-    cases s
-    · exact ⟨[], .pick, (), [], .skip, rfl⟩
-    · trivial
+    exact ⟨[], .pick, (), [], .skip, rfl⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs
   imodintro
-  iexists G, G
-  iframe HG
+  iexists D, D
+  iframe HD
   isplitl [HF]
   · ileft
     iframe HF
@@ -451,14 +466,14 @@ theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp
   · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
-  iintro HG - Hc - -
+  iintro HD - Hc - -
   imod Hclose
   imodintro
   isplitr
   · iapply true_intro (P := iprop(emp))
     iempintro
   isplitl
-  · iapply H $$ HG
+  · iapply H $$ HD
     iapply Fair.countsOn_insert (S := fun f : Choice => f.owner = 0) (f := .pick k) (c := c)
       (c' := c) (e := c (.pick k)) rfl rfl (fun _ _ => rfl)
     iframe Hk
@@ -466,35 +481,33 @@ theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp
     rw [CounterMove.grants_of_ne_reset (ungranted_skip hi σ₁ σ₂ _ _ f), Nat.add_zero]
   · iempintro
 
-/-- `lwp_skip` through `lwp_lift_step_or_crashed_fupd_mupd_owned`: in front of the step, the
+/-- `glwp_skip` through `glwp_lift_step_or_crashed_fupd_mupd_owned`: in front of the step, the
 picker allocates a fairness witness of `pick k` from the count it holds, and hands it on. -/
-theorem lwp_skip_wit (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp GF) :
-    thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
+theorem glwp_skip_wit (D : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → iProp Base GF) :
+    thCarriers 0 D ∗ Obl.fuels D 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
       Fair.countsOn (fun f : Choice => f.owner = 0 ∧ f ≠ .pick k) c ∗
-      (thCarriers 0 G -∗ Fair.countsOn (fun f : Choice => f.owner = 0) c -∗
+      (thCarriers 0 D -∗ Fair.countsOn (fun f : Choice => f.owner = 0) c -∗
         (∃ w e, ⌜c (.pick k) ≤ e⌝ ∗ Fair.wit w (Choice.pick k) e) -∗
-        lWP Exp.pick @ s; 0; E {{ Ψ }}) ⊢@{IProp GF}
-      lWP Exp.skip @ s; 0; E {{ Ψ }} := by
-  iintro ⟨HG, HF, Hk, Hc, H⟩
+        glwp β d J g g 0 E Exp.pick Ψ) ⊢
+      glwp β d J r g 0 E Exp.skip Ψ := by
+  iintro ⟨HD, HF, Hk, Hc, H⟩
   ihave #Hg := Fair.count_granted (Choice.pick k) (c (.pick k)) $$ Hk
-  iapply lwp_lift_step_or_crashed_fupd_mupd_owned rfl
+  iapply glwp_lift_step_or_crashed_fupd_mupd_owned rfl
     (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
   iintro %K %n %σ₁ %es %tp %_ %hi Hσ
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
   imod Fair.wit_alloc_mupdBase n (Choice.pick k) (c (.pick k)) $$ Hg with ⟨%w, %e, %hle, #Hw⟩
   imodintro
   isplitr
   · ipureintro
-    cases s
-    · exact ⟨[], .pick, (), [], .skip, rfl⟩
-    · trivial
+    exact ⟨[], .pick, (), [], .skip, rfl⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs
   imodintro
-  iexists G, G
-  iframe HG
+  iexists D, D
+  iframe HD
   isplitl [HF]
   · ileft
     iframe HF
@@ -509,14 +522,14 @@ theorem lwp_skip_wit (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → I
   · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
-  iintro HG - Hc - -
+  iintro HD - Hc - -
   imod Hclose
   imodintro
   isplitr
   · iapply true_intro (P := iprop(emp))
     iempintro
   isplitl
-  · iapply H $$ HG [Hk Hc]
+  · iapply H $$ HD [Hk Hc]
     · iapply Fair.countsOn_insert (S := fun f : Choice => f.owner = 0) (f := .pick k) (c := c)
         (c' := c) (e := c (.pick k)) rfl rfl (fun _ _ => rfl)
       iframe Hk
@@ -528,28 +541,26 @@ theorem lwp_skip_wit (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → I
     exact hle
   · iempintro
 
-/-- The picker's skip through `lwp_lift_step_or_crashed_fupd`, with no count handed in: the
+/-- The picker's skip through `glwp_lift_step_or_crashed_fupd`, with no count handed in: the
 skip grants nothing. -/
-theorem lwp_skip_ungranted (G : OblIds) (Ψ : Nat → IProp GF) :
-    thCarriers 0 G ∗ Obl.fuels G 1 ∗ (thCarriers 0 G -∗ lWP Exp.pick @ s; 0; E {{ Ψ }})
-      ⊢@{IProp GF} lWP Exp.skip @ s; 0; E {{ Ψ }} := by
-  iintro ⟨HG, HF, H⟩
-  iapply lwp_lift_step_or_crashed_fupd rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
+theorem glwp_skip_ungranted (D : OblIds) (Ψ : Nat → iProp Base GF) :
+    thCarriers 0 D ∗ Obl.fuels D 1 ∗ (thCarriers 0 D -∗ glwp β d J g g 0 E Exp.pick Ψ) ⊢
+      glwp β d J r g 0 E Exp.skip Ψ := by
+  iintro ⟨HD, HF, H⟩
+  iapply glwp_lift_step_or_crashed_fupd rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
   iintro %K %σ₁ %es %tp %_ %hi Hσ
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
   isplitr
   · ipureintro
-    cases s
-    · exact ⟨[], .pick, (), [], .skip, rfl⟩
-    · trivial
+    exact ⟨[], .pick, (), [], .skip, rfl⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs
-  imod Fair.counts_none (Idx := Choice) with Hc
+  ihave Hc := Fair.counts_none (B := Base) (GF := GF) (Idx := Choice)
   imodintro
-  iexists G, G
-  iframe HG
+  iexists D, D
+  iframe HD
   isplitl [HF]
   · ileft
     iframe HF
@@ -564,16 +575,16 @@ theorem lwp_skip_ungranted (G : OblIds) (Ψ : Nat → IProp GF) :
   · iapply Wit.layers_empty
   isplitr
   · iapply Fair.witnesses_empty
-  iintro HG - - - -
+  iintro HD - - - -
   imod Hclose
   imodintro
   isplitr
   · iapply true_intro (P := iprop(emp))
     iempintro
   isplitl
-  · iapply H $$ HG
+  · iapply H $$ HD
   · iempintro
 
 end Lifting
 
-end LantanaTest.ProgramLogic.OwnedActions
+end LantanaTest.ProgramLogic.WeakestPre.OwnedActions

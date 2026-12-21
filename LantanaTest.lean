@@ -41,6 +41,11 @@ public import LantanaTest.ProofMode.CodeBinders
 public import LantanaTest.ProgramLogic.TemporalRules
 public import LantanaTest.ProgramLogic.TemporalRulesSet
 public import LantanaTest.ProgramLogic.TemporalRun
+public import LantanaTest.ProgramLogic.WeakestPre.Lifting
+public import LantanaTest.ProgramLogic.WeakestPre.PureSteps
+public import LantanaTest.ProgramLogic.WeakestPre.EctxLifting
+public import LantanaTest.ProgramLogic.WeakestPre.Steps
+public import LantanaTest.ProgramLogic.WeakestPre.OwnedActions
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang

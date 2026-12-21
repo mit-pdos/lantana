@@ -1,8 +1,10 @@
 -- Ported (lane F1): the language of workers, the ledger, `create`, `create_call` and the custody
 -- example by `mupd_of_stateInterp` went to `LantanaTest/ProgramLogic/WeakestPre/{Lang,Rules}.lean`.
--- Left here: `step`, `finish` (lifting, lane G), `create_finallyI` (`finallyI_init`, the temporal
--- rules), the two composite examples (both) and the adequacy example. `create` is used below at
--- its new statement, `Rules.create`.
+-- Ported (lane G): `step`, `finish` and the composite example of `create` and `step` went to
+-- `LantanaTest/ProgramLogic/WeakestPre/Steps.lean`. Left here: `create_finallyI` (`finallyI_init`,
+-- the temporal rules), the composite example of `create_finallyI` and `step`, and the adequacy
+-- example. `step` and `finish` are used below at their new statements, `Steps.step` and
+-- `Steps.finish`.
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -135,143 +137,6 @@ theorem ledger_acc_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[
   rwa [hset] at h
 
 end Ledger
-
-/-! ## Custody and the step -/
-
-section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
-  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
-
-/-- A step by `lwp_lift_step_nodes_si_late`: the bill and the fuel of one step of each of its
-obligations come out of the ledger, and the bill goes back with the fuel that `work m` needs. -/
-theorem step (m : Nat) :
-    lWP (Exp.work m) @ i; E {{ Φ }} ⊢ lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
-  iintro Hwp
-  iapply lwp_lift_step_nodes_si_late rfl
-  iintro %K %σ₁ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  isplitr
-  · ipureintro
-    exact ⟨[], .work m, (), [], .work m⟩
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  rcases primStep_iff.mp hstep with _ | _
-  simp only [cost]
-  icases Obl.fuels_add (m + 1) 1 G $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (Idx := Empty) with Hc
-  imodintro
-  iexists G, G
-  iframe HG
-  isplitl [HF1]
-  · ileft
-    iframe HF1
-    ipureintro
-    rfl
-  iexists ∅, ∅, fun _ => none
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact nofun
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - -
-  imodintro
-  rw [stateInterp_eq]
-  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-  isplitl [Hs HG HF]
-  · iapply Hs
-    iexists G
-    simp only [cost]
-    iframe HG HF
-  iapply mupd_intro
-  isplitr
-  · iapply Th.nodes_none
-    exact fun j _ h => not_crashed _ _ j h.2
-  iintro -
-  iapply mupd_fupd_left
-  imod Hclose
-  imodintro
-  iapply mupd_intro
-  isplitl
-  · iexact Hwp
-  · iapply BigSepL.bigSepL_nil.mpr
-    iempintro
-
-/-- The last step, to the value, as in `step`; the bill goes back with no fuel. -/
-theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
-  iintro HΦ
-  iapply lwp_lift_step_nodes_si_late rfl
-  iintro %K %σ₁ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  isplitr
-  · ipureintro
-    exact ⟨[], .ret, (), [], .finish⟩
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  rcases primStep_iff.mp hstep with _ | _
-  simp only [cost]
-  icases Obl.fuels_add 0 1 G $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (Idx := Empty) with Hc
-  imodintro
-  iexists G, G
-  iframe HG
-  isplitl [HF1]
-  · ileft
-    iframe HF1
-    ipureintro
-    rfl
-  iexists ∅, ∅, fun _ => none
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact nofun
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - -
-  imodintro
-  rw [stateInterp_eq]
-  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-  isplitl [Hs HG HF]
-  · iapply Hs
-    iexists G
-    simp only [cost]
-    iframe HG HF
-  iapply mupd_intro
-  isplitr
-  · iapply Th.nodes_none
-    exact fun j _ h => not_crashed _ _ j h.2
-  iintro -
-  iapply mupd_fupd_left
-  imod Hclose
-  imodintro
-  iapply mupd_intro
-  isplitl
-  · iapply lwp_value' (Expr := Exp) (v := ())
-    iexact HΦ
-  · iapply BigSepL.bigSepL_nil.mpr
-    iempintro
-
-/-- A thread creates an obligation below itself, then steps, paying one unit of fuel of each
-obligation of its bill, the new one among them. -/
-example (m : Nat) (K : OblIds) (ℓ : Layer) :
-    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
-  iintro Hk Hcont
-  iapply create (m + 1) K ℓ $$ Hk
-  iintro %k %hk Hk Hkk Ha Hw
-  iapply step m
-  iapply Hcont $$ %k %hk Hk Hkk Ha Hw
-
-end Steps
 
 /-! ## Custody with an invariant open -/
 

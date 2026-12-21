@@ -33,6 +33,10 @@ public import Lantana.ProgramLogic.WeakestPre.Fits
 public import Lantana.ProgramLogic.TemporalRules
 public import Lantana.ProgramLogic.TemporalRulesSet
 public import Lantana.ProgramLogic.TemporalRun
+public import Lantana.ProgramLogic.WeakestPre.Lifting
+public import Lantana.ProgramLogic.WeakestPre.PureSteps
+public import Lantana.ProgramLogic.WeakestPre.EctxLifting
+public import Lantana.ProgramLogic.WeakestPre.OwnedActions
 
 /-! # The program logic: languages and runs, obligations and the model update, records and the
 temporal layer, the judgment and its rules -/
