@@ -7,7 +7,7 @@ module
 public import Lantana.Examples.CrashGroup.Worker
 public import Lantana.Extensions.CrashRegistry.Traces
 public import Lantana.ProgramLogic.Formula.Standard
-public import Lantana.ProgramLogic.Adequacy.Temporal
+public import Lantana.ProgramLogic.Formula.Adequacy
 
 /-! # A group of workers crashed together: the closed system and its liveness
 
@@ -244,19 +244,13 @@ state is `false`. -/
 theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (groupPool a b, true)) : eventuallyReturnedOrDead τ := by
-  refine eventuallyReturnedOrDead_of_spec τ (plwp_adequacy_temporal (Idx := Empty)
-    (U := Form (Sig.nodesOf .none) (Sig.asksOf Exp Unit .none))
-    (GF := Sig.GFOf Exp Unit .none .none fun _ => ULift Unit)
-    (Rank.lt_succ_iff.2 (Rank.zero_le _)) (instLProgramRank.mono (Rank.zero_le _))
+  refine eventuallyReturnedOrDead_of_spec τ (theory.plwp_adequacy_temporal (Idx := Empty)
+    (Ψ := fun _ _ => iprop(True)) (instLProgramRank.mono (Rank.zero_le _))
     (fun es => initial level.bound (true, groupPool a b, es)) ?_
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩)
   iintro Hf HT -
   ihave HT := initPieces_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   imodintro
-  iexists level.dec theory.known, fun _ _ => iprop(True)
-  isplitr
-  · ipureintro
-    exact ⟨inferInstance, fun _ _ => fits_true _⟩
   iapply NoStepIndex.fupd_intro
   isplitl [Hf]
   · iapply groupInterp_init a b $$ Hf

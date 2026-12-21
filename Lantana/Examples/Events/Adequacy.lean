@@ -8,7 +8,7 @@ public import Lantana.Examples.Events.Step
 public import Lantana.Examples.Events.Run
 public import Lantana.ProgramLogic.Formula.Standard
 public import Lantana.ProgramLogic.Formula.TemporalRules
-public import Lantana.ProgramLogic.Adequacy.Temporal
+public import Lantana.ProgramLogic.Formula.Adequacy
 public import Lantana.ProofMode.Guarantee
 
 /-! # A language whose steps emit events: the property and the end-to-end theorem
@@ -132,10 +132,8 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.count], 0)) :
     ∀ k, Trace.events ⟨k, τ.seq⟩ =
       (List.range (τ.seq k).cfg.2).filter fun m => m % 3 ≠ 2 := by
-  have h : rEvents τ := plwp_adequacy_temporal (Idx := Empty)
-    (U := Form (Sig.nodesOf .none) (Sig.asksOf Exp Empty .none))
-    (GF := Sig.GFOf Exp Empty .none .none fun _ => ULift Unit)
-    (Rank.lt_succ_iff.2 (Rank.zero_le _)) (instLProgramRank.mono (Rank.zero_le _))
+  have h : rEvents τ := theory.plwp_adequacy_temporal (Idx := Empty)
+    (Ψ := fun _ _ => iprop(True)) (instLProgramRank.mono (Rank.zero_le _))
     (fun es => initial level.bound (0, [.count], es)) ?_
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
   · intro k
@@ -144,10 +142,6 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
   iintro - HT -
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
   imodintro
-  iexists level.dec theory.known, fun _ _ => iprop(True)
-  isplitr
-  · ipureintro
-    exact ⟨inferInstance, fun _ _ => fits_true _⟩
   iapply NoStepIndex.fupd_intro
   isplitr
   · rw [stateInterp_eq]

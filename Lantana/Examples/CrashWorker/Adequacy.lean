@@ -7,7 +7,7 @@ module
 public import Lantana.Examples.CrashWorker.Worker
 public import Lantana.Examples.CrashWorker.Reviver
 public import Lantana.ProgramLogic.Formula.Standard
-public import Lantana.ProgramLogic.Adequacy.Temporal
+public import Lantana.ProgramLogic.Formula.Adequacy
 public import Lantana.ProofMode.Guarantee
 
 /-! # A language whose threads crash: the closed systems and their liveness
@@ -354,19 +354,13 @@ on which the active threads are fairly scheduled, eventually the worker has fini
 theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tpKill N, true)) :
     finishedOrCrashed τ := by
-  refine plwp_adequacy_temporal (Idx := Empty)
-    (U := Form (Sig.nodesOf .none) (Sig.asksOf Exp Unit .none))
-    (GF := Sig.GFOf Exp Unit .none .none fun _ => ULift Unit)
-    (Rank.lt_succ_iff.2 (Rank.zero_le _)) (instLProgramRank.mono (Rank.zero_le _))
+  refine theory.plwp_adequacy_temporal (Idx := Empty)
+    (Ψ := fun _ _ => iprop(True)) (instLProgramRank.mono (Rank.zero_le _))
     (fun es => initial level.bound (true, tpKill N, es)) ?_
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
   iintro Hγ HT -
   ihave HT := initPieces_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   imodintro
-  iexists level.dec theory.known, fun _ _ => iprop(True)
-  isplitr
-  · ipureintro
-    exact ⟨inferInstance, fun _ _ => fits_true _⟩
   icases ghostVarAt_halves $$ Hγ with ⟨Hs, Hv⟩
   iapply NoStepIndex.fupd_intro
   isplitl [Hs]
@@ -379,19 +373,13 @@ crashed. -/
 theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tpRevive N, true)) :
     finishedOrCrashed τ := by
-  refine plwp_adequacy_temporal (Idx := Empty)
-    (U := Form (Sig.nodesOf .none) (Sig.asksOf Exp Unit .none))
-    (GF := Sig.GFOf Exp Unit .none .none fun _ => ULift Unit)
-    (Rank.lt_succ_iff.2 (Rank.zero_le _)) (instLProgramRank.mono (Rank.zero_le _))
+  refine theory.plwp_adequacy_temporal (Idx := Empty)
+    (Ψ := fun _ _ => iprop(True)) (instLProgramRank.mono (Rank.zero_le _))
     (fun es => initial level.bound (true, tpRevive N, es)) ?_
     ⟨hbeh, hfair, Fairness.Assumptions.hold_empty _, hpos, hinit⟩
   iintro Hγ HT -
   ihave HT := initPieces_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   imodintro
-  iexists level.dec theory.known, fun _ _ => iprop(True)
-  isplitr
-  · ipureintro
-    exact ⟨inferInstance, fun _ _ => fits_true _⟩
   icases ghostVarAt_halves $$ Hγ with ⟨Hs, Hv⟩
   iapply NoStepIndex.fupd_intro
   isplitl [Hs]
