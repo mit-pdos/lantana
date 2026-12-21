@@ -11,7 +11,7 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Lantana.ProgramLogic.ModelUpdate.Defs
+public import Lantana.ProgramLogic.ModelUpdate.Laws
 public import Lantana.ProgramLogic.WeakestPre.Program
 
 /-! # The step functional
@@ -40,7 +40,8 @@ namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet NoStepIndex
 open Iris.ProgramLogic (toVal Language EvContext EvContextOps)
-open Iris.ProgramLogic.PrimStep (primStep Reducible)
+open Iris.ProgramLogic.PrimStep (primStep Reducible Irreducible)
+open Iris.ProgramLogic.Language (Atomic not_reducible_iff_irreducible)
 open Iris.ProgramLogic.EvContext (fill)
 open Iris.ProgramLogic.ToVal (ofVal toVal_coe)
 open Lantana.Model
@@ -101,15 +102,8 @@ theorem lwp.mupd_mupdAt : mupd β d E E X ⊢ lwp.mupdAt β d i E e X := by
   iintro H %K %h %n %σ %tp %_ %_ Hσ
   iapply mupd_elim $$ H Hσ
 
-theorem lwp.mupdAt_intro : X ⊢ lwp.mupdAt β d i E e X := by
-  unfold lwp.mupdAt mupdFancy
-  iintro HX %K %h %n %σ %tp %_ %_ Hσ
-  iapply fupd_mask_intro empty_subset
-  iintro Hclose
-  iapply mupdBase_intro
-  imod Hclose
-  imodintro
-  iframe
+theorem lwp.mupdAt_intro : X ⊢ lwp.mupdAt β d i E e X :=
+  mupd_intro.trans lwp.mupd_mupdAt
 
 theorem lwp.mupdAt_trans :
     lwp.mupdAt β d i E e (lwp.mupdAt β d i E e X) ⊢ lwp.mupdAt β d i E e X := by
@@ -212,7 +206,8 @@ def lwp.step (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B 
 
 section step
 
-variable {i : ThreadId} {E E' : NSet Name} {e e₁ : Expr} {ν ν₁ ν₂ ν' : Expr → Nat → List Expr → iProp B GF}
+variable {i : ThreadId} {E E' : NSet Name} {e e₁ : Expr}
+  {ν ν₁ ν₂ ν' : Expr → Nat → List Expr → iProp B GF}
 
 theorem lwp.step_wand :
     (∀ e₂ len efs, ν₁ e₂ len efs -∗ ν₂ e₂ len efs) ⊢
@@ -386,6 +381,13 @@ theorem mupdAt_lwpPre (h : toVal e = none) :
   rw [lwpPre_of_toVal_none h]
   exact lwp.mupdAt_step.1
 
+theorem mupd_lwpPre : mupd β d E E (lwpPre β d W (i, E, e, Φ)) ⊢ lwpPre β d W (i, E, e, Φ) := by
+  cases h : toVal e with
+  | some v =>
+    rw [lwpPre_of_toVal_some h]
+    exact mupd_trans
+  | none => exact lwp.mupd_mupdAt.trans (mupdAt_lwpPre h)
+
 /-- One step carried under an evaluation context `K`, to a larger mask and with a frame `R`, into
 a larger family (`hfork`), when the continuation with the frame is carried into the context
 (`hW`). -/
@@ -406,6 +408,126 @@ theorem lwpPre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {R : i
   · iapply BigSepL.bigSepL_mono_of_forall (hfork _ _ _) $$ Hefs
 
 end lwpPre
+
+/-! ## Rules of any fixed point
+
+`plwp` against the empty call specification is one (`plwp_empty_fp`). -/
+
+section fixedPoint
+
+variable {W : LConf B GF Expr Val → iProp B GF} (hW : ∀ a, W a ⊣⊢ lwpPre β d W a)
+variable {i : ThreadId} {E E₁ E₂ : NSet Name} {e : Expr} {v : Val} {Φ : Val → iProp B GF}
+include hW
+
+theorem lwpPre_fp_of_toVal_some (h : toVal e = some v) :
+    W (i, E, e, Φ) ⊣⊢ mupd β d E E (Φ v) :=
+  (hW _).trans (.of_eq (lwpPre_of_toVal_some h))
+
+theorem lwpPre_fp_of_toVal_none (h : toVal e = none) :
+    W (i, E, e, Φ) ⊣⊢ lwp.step β d i E e fun e₂ len efs =>
+      iprop(W (i, E, e₂, Φ) ∗
+        [∗list] j ↦ ef ∈ efs, W (len + j, ⊤, ef, lwp.liftTerm (len + j) L.forkPost)) :=
+  (hW _).trans (.of_eq (lwpPre_of_toVal_none h))
+
+theorem lwpPre_fp_value : W (i, E, ofVal v, Φ) ⊣⊢ mupd β d E E (Φ v) :=
+  lwpPre_fp_of_toVal_some hW (toVal_coe v)
+
+theorem lwpPre_fp_mupd : mupd β d E E (W (i, E, e, Φ)) ⊢ W (i, E, e, Φ) :=
+  (mupd_mono (hW _).1).trans mupd_lwpPre |>.trans (hW _).2
+
+/-- The value case of `lwpPre_fp_atomic`: a value reached at the inner mask `E₂` returns to the
+outer mask `E₁` through the history and the temporal interpretation of the step's pool. -/
+theorem lwpPre_fp_atomic_value {e₂ : Expr} {v₂ : Val} (h₂ : toVal e₂ = some v₂)
+    {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State} {tp : ThreadPool Expr}
+    {X : iProp B GF} :
+    W (i, E₂, e₂, fun v => mupd β d E₂ E₁ (Φ v)) ⊢ historyTInterp β d h n σ tp -∗ X -∗
+      fupd β d E₂ ∅ (mupdBase β d n (fupd β d ∅ E₁
+        iprop(historyTInterp β d h n σ tp ∗ (W (i, E₁, e₂, Φ) ∗ X)))) := by
+  iintro H Hσ HX
+  ihave H := (lwpPre_fp_of_toVal_some hW h₂).1 $$ H
+  ihave H := mupd_trans $$ H
+  ihave H := mupd_elim E₂ E₁ _ h n σ tp $$ H Hσ
+  iunfold mupdFancy at H
+  imod H with H
+  imodintro
+  imod H with H
+  imodintro
+  imod H with ⟨Hσ, HΦ⟩
+  imodintro
+  iframe Hσ HX
+  iapply (lwpPre_fp_of_toVal_some hW h₂).2
+  iapply mupd_intro $$ HΦ
+
+/-- At an atomic expression, the mask may change around a fixed point by model updates. -/
+theorem lwpPre_fp_atomic [Atomic (State := State) .WeaklyAtomic e] :
+    mupd β d E₁ E₂ (W (i, E₂, e, fun v => mupd β d E₂ E₁ (Φ v))) ⊢ W (i, E₁, e, Φ) := by
+  cases h : toVal e with
+  | some v =>
+    refine Entails.trans ?_ (lwpPre_fp_of_toVal_some hW (i := i) (E := E₁) (Φ := Φ) h).2
+    refine (mupd_mono ?_).trans (mupd_trans (E₂ := E₂))
+    exact (lwpPre_fp_of_toVal_some hW (i := i) (E := E₂) h).1.trans mupd_trans
+  | none =>
+    refine Entails.trans ?_ (lwpPre_fp_of_toVal_none hW h).2
+    refine (mupd_mono (lwpPre_fp_of_toVal_none hW h).1).trans ?_
+    unfold lwp.step
+    iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
+    ihave H := mupd_elim E₁ E₂ _ h n σ₁ tp $$ H Hσ
+    iunfold mupdFancy at H
+    imod H with H
+    imodintro
+    imod H with H
+    iapply fupd_mupdBase_elim
+    imod H with ⟨Hσ, H⟩
+    imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
+    imodintro
+    imod H with ⟨%hred, H⟩
+    imodintro
+    isplitr
+    · ipureintro
+      exact hred
+    iintro %es %e₂ %σ₂ %efs %hstep
+    ispecialize H $$ %es %e₂ %σ₂ %efs %hstep
+    iapply mprog_wand $$ [] H
+    iintro H
+    iapply mphys_wand $$ [] H
+    iintro H
+    imod H with H
+    iapply fupd_mupdBase_elim
+    imod H with ⟨Hσ, H, Hefs⟩
+    have hirr : Irreducible (e₂, σ₂) := Atomic.atomic (a := .WeaklyAtomic) hstep
+    cases h₂ : toVal e₂ with
+    | some v₂ => iapply lwpPre_fp_atomic_value hW h₂ $$ H Hσ Hefs
+    | none =>
+      -- A reduct that is not a value would step: it is irreducible.
+      icases (lwpPre_fp_of_toVal_none hW h₂).1 $$ H with H
+      iunfold lwp.step at H
+      imod H $$ %K %_ %_ %_ %_ %hK %(List.getElem?_set_append hi) Hσ with H
+      imodintro
+      imod H with ⟨%hred₂, -⟩
+      exact absurd hred₂ (not_reducible_iff_irreducible.2 hirr)
+
+end fixedPoint
+
+/-! ## Rules of any pre-fixed point
+
+`glwp` against any call specification is one, but not a fixed point of `lwpPre`. -/
+
+section preFixedPoint
+
+variable {W : LConf B GF Expr Val → iProp B GF} (hW : ∀ a, lwpPre β d W a ⊢ W a)
+variable {i : ThreadId} {E : NSet Name} {e : Expr} {v : Val} {Φ : Val → iProp B GF}
+include hW
+
+theorem lwpPre_fold_some (h : toVal e = some v) : mupd β d E E (Φ v) ⊢ W (i, E, e, Φ) :=
+  (BiEntails.of_eq (lwpPre_of_toVal_some h)).2.trans (hW _)
+
+theorem lwpPre_fold_none (h : toVal e = none) :
+    lwp.step β d i E e (fun e₂ len efs => iprop(W (i, E, e₂, Φ) ∗
+      [∗list] j ↦ ef ∈ efs, W (len + j, ⊤, ef, lwp.liftTerm (len + j) L.forkPost))) ⊢
+      W (i, E, e, Φ) :=
+  (BiEntails.of_eq (lwpPre_of_toVal_none h)).2.trans (hW _)
+
+end preFixedPoint
 
 end Lantana
 
