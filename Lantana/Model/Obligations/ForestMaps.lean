@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Iris.ProofMode
+public import Iris.BI
 public import Lantana.Model.Ghost.Cells
 public import Lantana.Model.Obligations.Forest
 
@@ -25,7 +25,7 @@ thread. See `docs/model.md`, §2.
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+open Iris Iris.BI Iris.Std LawfulPartialMap
 
 /-! ## The authoritative maps, pure part -/
 
