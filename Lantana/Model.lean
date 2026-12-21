@@ -12,5 +12,7 @@ public import Lantana.Model.Obligations.ModelRel
 public import Lantana.Model.Obligations.Forest
 public import Lantana.Model.Obligations.FairWitness
 public import Lantana.Model.Ghost.Cells
+public import Lantana.Model.Ghost.OSatGhost
+public import Lantana.Model.Ghost.OSat
 
 /-! # The model: the laws of the package's base that it does not state, and the obligation model -/
