@@ -18,6 +18,8 @@ premises hold their judgments at `⊥ ⊥`, and so does a goal at the hypotheses
 guarded hypothesis, where the coinduction hypothesis applies.
 See `Lantana/ProgramLogic/WeakestPre/Lifting.lean` and `Lantana/ProofMode/Cofix.lean`. -/
 
+@[expose] public section
+
 namespace LantanaTest.ProofMode.CofixLifting
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.Model
