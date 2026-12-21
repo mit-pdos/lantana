@@ -191,7 +191,7 @@ example (Φ : Val → iProp Base GF) :
   lwp_pures
   iapply H $$ HT
 
-/-- The payment of a step left to the proof, with the token found by name. -/
+/-- `lwp_pure` finds the token, the bill and the fuel, and pays the step. -/
 example (Φ : Val → iProp Base GF) :
     threadExpr i C hl((if #true then #1 else #2) + #3) ∗ thCarriers i D ∗
       Obl.fuels D ((1 + 2 : Nat) : Measure) ∗
@@ -199,13 +199,9 @@ example (Φ : Val → iProp Base GF) :
         mupd β d E E (plwp β d J ⊥ i E hl(#1 + #3) Φ))
       ⊢ plwp β d J ⊥ i E hl((if #true then #1 else #2) + #3) Φ := by
   iintro ⟨HT, HD, HF, H⟩
-  iapply tac_lwp_pure trivial Nat.one_pos $$ HT
-  iexists D, 2, ∅
-  isplitl [HD HF]
-  · iframe
-    iapply Wit.layers_empty
-  iintro HD HF - HT
-  iapply H $$ HT HD HF
+  lwp_pure
+  imod H $$ HT HD HF with H
+  iexact H
 
 /-- Errors: no fuel left; no token; no redex; a pure condition that `decide` does not prove. -/
 example (Φ : Val → iProp Base GF) (l : Loc) (v w : Val) :
