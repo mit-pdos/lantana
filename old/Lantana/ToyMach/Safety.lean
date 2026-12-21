@@ -1,3 +1,6 @@
+/- Waits for `old/Lantana/ToyMach/Readings.lean` (its `toySpec`, `eraReadings`, `resvSpec`),
+which waits for the structure `CrashRegistry.Readings` and `Readings.spec` of the crash
+registry; the file uses no ghost state. -/
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.

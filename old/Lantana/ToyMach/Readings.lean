@@ -1,3 +1,8 @@
+/- Waits for the crash registry: `eraReadings` is a `CrashRegistry.Readings Expr State Event
+Promise` and `toySpec` reads `(eraReadings g).spec`, the structure `Readings` and its reading
+`Readings.spec` of `old/Lantana/Trace/CrashRegistry/Basic.lean` (pure definitions, not yet in
+`Lantana/Extensions/CrashRegistry/`). Its imports name `Lantana.ToyMach.Resources`, ported, for
+`Promise`; nothing else of this file uses the ghost state. -/
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.

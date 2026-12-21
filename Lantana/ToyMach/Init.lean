@@ -4,82 +4,128 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.BaseLemmas
+public import Lantana.ToyMach.Ledger
 public import Lantana.ToyMach.Spec
 
 /-! # ToyMach: the initial resources
 
-The allocation of the toy's ghost state and the state interpretation at the initial
-configuration: the resources from which adequacy starts the power thread.  The closed world and
-adequacy are in `Lantana.ToyMach.System.World`.
-See `docs/toymach.md`, §4. -/
+The initial element of the toy's ghost state and the state interpretation at the initial
+configuration: the resources from which adequacy starts the power thread. The toy's ghost state
+is fixed in the base, so its initial element replaces allocation: it holds the whole of the
+generation and the power bit, of the events, and the whole authority of the generation, of the
+names of the eras and of the records of the bills and of the halted harts (`toyInit`); its
+ownership gives them (`ownBaseIn_toyInit`). See `docs/toymach.md`, §4.
+
+## Main statements
+`toyInit`, `toyInit_valid`, `ownBaseIn_toyInit`, `exists_toy_init`, `stateInterp_init` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.ToyMach
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana.Model
-open scoped Lantana.TrProp
+open Iris Iris.BI Iris.ProofMode Iris.Std ORA NoStepIndex
 
-/-! ## Allocating the toy's ghost state -/
+universe v
 
-section Alloc
+/-! ## The initial element of the toy's ghost state -/
 
-variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGpreS_gen GS]
+section Init
 
-/-- The toy's ghost state from its global names. -/
-abbrev ToyGS_gen.ofNames (γp γg γe γn γb γh : GName) : ToyGS_gen GS where
-  toToyGpreS := inferInstance
-  powerName := γp
-  genName := γg
-  eventsName := γe
-  erasName := γn
-  billsName := γb
-  haltedName := γh
+/-- The initial element of the toy's ghost state: the whole of the generation `0` with the power
+off and of the events `[]`, the whole authority of the generation `0`, of the names of the eras
+`[]`, of the records of the bills, empty, and of the records of the halted harts `[]`; the maps of
+names of the eras' mirrors are empty. -/
+def toyInit : ToyR :=
+  (some (DFracAgree.mk (.own 1) ⟨((0, false) : Nat × Bool)⟩),
+    MonoNat.auth (.own 1) (MaxNat.ofNat 0),
+    some (DFracAgree.mk (.own 1) ⟨([] : List Event)⟩),
+    MonoList.auth (.own 1) (([] : List EraNames).map DiscreteO.mk),
+    ghostMapInit ThreadId ThreadMap,
+    MonoList.auth (.own 1) (([] : List (ThreadId × Nat × HartId)).map DiscreteO.mk),
+    UCMRA.unit, UCMRA.unit, UCMRA.unit)
 
-/-- The toy's global ghost state, allocated from nothing at the initial configuration. -/
-theorem toyGS_alloc :
-    ⊢@{PROP} |==> ∃ _ : ToyGS_gen GS, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
+/-- The initial element is valid: every authority is whole and alone. -/
+theorem toyInit_valid : ✓ toyInit :=
+  ⟨ghostVarAt_init_valid _, MonoNat.auth_valid _, ghostVarAt_init_valid _,
+    monoListAt_init_valid _, ghostMapAt_init_valid, monoListAt_init_valid _,
+    UCMRA.unit_valid, UCMRA.unit_valid, UCMRA.unit_valid⟩
+
+/-- Ownership of an element of the toy's ghost state is ownership of its cells. -/
+theorem ownOf_toyR {M : Type v} [UCMRA M] {c : Component ToyR M}
+    (p : Option (GhostVarR (Nat × Bool))) (g : MonoNat) (e : Option (GhostVarR (List Event)))
+    (n : MonoList (DiscreteO EraNames)) (b : GhostMapR ThreadId OblIds ThreadMap)
+    (h : MonoList (DiscreteO (ThreadId × Nat × HartId))) (l : GenMap (MonoList (DiscreteO Nat)))
+    (r : GenMap (GhostVarR (Option HartId))) (q : GenMap (GhostVarR (List Nat))) :
+    ownOf c ((p, g, e, n, b, h, l, r, q) : ToyR) ⊣⊢
+      ownOf (c.comp ToyR.power) p ∗ ownOf (c.comp ToyR.gen) g ∗ ownOf (c.comp ToyR.events) e ∗
+        ownOf (c.comp ToyR.eras) n ∗ ownOf (c.comp ToyR.bills) b ∗
+        ownOf (c.comp ToyR.halted) h ∗ ownOf (c.comp ToyR.eraLists) l ∗
+        ownOf (c.comp ToyR.eraResv) r ∗ ownOf (c.comp ToyR.eraQueue) q :=
+  (ownOf_pair (A₁ := Option (GhostVarR (Nat × Bool)))
+    (A₂ := MonoNat × Option (GhostVarR (List Event)) × MonoList (DiscreteO EraNames) ×
+      GhostMapR ThreadId OblIds ThreadMap × MonoList (DiscreteO (ThreadId × Nat × HartId)) ×
+      GenMap (MonoList (DiscreteO Nat)) × GenMap (GhostVarR (Option HartId)) ×
+      GenMap (GhostVarR (List Nat)))
+    (c := c) p (g, e, n, b, h, l, r, q)).trans <| sep_congr .rfl <|
+  (ownOf_pair _ _).trans <| sep_congr .rfl <|
+  (ownOf_pair _ _).trans <| sep_congr .rfl <|
+  (ownOf_pair _ _).trans <| sep_congr .rfl <|
+  (ownOf_pair _ _).trans <| sep_congr .rfl <|
+  (ownOf_pair _ _).trans <| sep_congr .rfl <|
+  (ownOf_pair _ _).trans <| sep_congr .rfl <|
+  ownOf_pair _ _
+
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [ToyIn B]
+
+/-- The initial element gives the two halves of the generation and the power bit and of the
+events, the whole authority of the generation, of the names of the eras, of the records of the
+bills and of the halted harts. -/
+theorem ownBaseIn_toyInit :
+    (ownBaseIn toyInit : iProp B GF) ⊢ powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
       eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
-  letI : MonoNatG_gen GS := ⟨ToyGpreS_gen.genG, 0⟩
-  imod ghost_var_alloc_halves (PROP := PROP) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
-  imod ghost_var_alloc_halves (PROP := PROP) ([] : List Event) with ⟨%γe, He, He'⟩
-  imod MonoList.own_alloc (G := GS) ([] : List EraNames) with ⟨%γn, Hn, -⟩
-  imod MonoNat.own_alloc (G := GS) ⟨0⟩ with ⟨%γg, Hg, -⟩
-  imod ghost_map_alloc_empty (G := GS) (K := ThreadId) (V := BillRecord) (H := ThreadMap)
-    with ⟨%γb, Hb⟩
-  imod MonoList.own_alloc (G := GS) ([] : List (ThreadId × Nat × HartId)) with ⟨%γh, Hh, -⟩
-  imodintro
-  letI : ToyGS_gen GS := ToyGS_gen.ofNames γp γg γe γn γb γh
-  iexists inferInstance
-  have hg : MonoNat.auth_own (G := GS) (PROP := PROP) γg (.own 1) ⟨0⟩ =
-    genAuth (PROP := PROP) 0 := rfl
-  rw [← hg]
-  unfold powerVar eventsVar erasAuth billsAuth haltedAuth
+  have hs : (ownBaseIn toyInit : iProp B GF) ⊢
+      ghostVarAt ToyIn.power (.own 1) ((0, false) : Nat × Bool) ∗ genAuth 0 ∗
+        ghostVarAt ToyIn.events (.own 1) ([] : List Event) ∗ erasAuth [] ∗ billsAuth ∅ ∗
+        haltedAuth [] ∗ emp :=
+    (ownOf_toyR _ _ _ _ _ _ _ _ _).1.trans <| sep_mono_right <| sep_mono_right <|
+      sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <|
+      sep_elim_left.trans ownOf_unit.1
+  iintro H
+  icases hs $$ H with ⟨Hp, Hg, He, Hn, Hb, Hh, -⟩
+  icases ghostVarAt_halves $$ Hp with ⟨Hp, Hp'⟩
+  icases ghostVarAt_halves $$ He with ⟨He, He'⟩
+  unfold powerVar eventsVar
   iframe Hp Hp' Hg He He' Hn Hb Hh
 
-end Alloc
+/-- The initial resources of the toy in a base: an element of the base, valid, whose ownership
+gives the halves of the generation and the power bit and of the events, and the whole authority
+of the generation, of the names of the eras and of the records (`ownBaseIn_toyInit`). A base
+with the model and the trace layer composes `toyInit` with `modelInit` and `traceInit`. -/
+theorem exists_toy_init :
+    ∃ b : B, ✓ b ∧ ((ownBase b : iProp B GF) ⊢ powerVar 0 false ∗ powerVar 0 false ∗
+      genAuth 0 ∗ eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth []) :=
+  ⟨ToyIn.toComponent.inj toyInit, Component.valid_inj_iff.2 toyInit_valid, ownBaseIn_toyInit⟩
+
+end Init
 
 /-! ## The start -/
 
 section Start
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [Model.ModelIn Idx B]
+  [ToyIn B]
 
 theorem StateOk.init : StateOk initState [] initPool :=
   ⟨Shape.init MState.reset, MState.viewOk_reset, .nil⟩
 
-open Iris.Std in
 /-- The state interpretation at the initial configuration, from the halves of the mirrors it
 holds, the power thread's empty bill and the counts of all assumptions. -/
 theorem stateInterp_init :
     powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] ∗
-      thCarriers 0 ∅ ∗ Fair.counts (fun _ : Idx => some 0) ⊢@{PROP}
+      thCarriers 0 ∅ ∗ Fair.counts (fun _ : Idx => some 0) ⊢@{iProp B GF}
       |==> stateInterp initState [] initPool := by
   rw [stateInterp_eq]
-  iintro ⟨Hp, Hg, He, Hn, Ha, Hh, HB, Hc⟩
+  iintro ⟨Hp, Hg, He, Hn, Ha, Hh, HD, Hc⟩
   imod billIs_alloc ∅ 0 ∅ (get?_empty 0) $$ Ha with ⟨Ha, Hb, Hb'⟩
   imodintro
   isplitr
@@ -98,8 +144,8 @@ theorem stateInterp_init :
   isplitr [Hh]
   · unfold ledger
     rw [show initPool = [Expr.power] from rfl, List.length_singleton]
-    icases (Fair.countsOn_true (PROP := PROP) (fun _ : Idx => 0)).2 $$ Hc with Hc
-    icases (Fair.countsOn_union (PROP := PROP) (S := fun _ => True)
+    icases (Fair.countsOn_true (B := B) (GF := GF) (fun _ : Idx => 0)).2 $$ Hc with Hc
+    icases (Fair.countsOn_union (B := B) (GF := GF) (S := fun _ => True)
       (S₁ := fun f : Idx => f.owner = 0)
       (S₂ := fun f : Idx => 1 ≤ f.owner) (fun _ => 0)
       (fun f => show True ↔ f.owner = 0 ∨ 1 ≤ f.owner from
@@ -117,7 +163,7 @@ theorem stateInterp_init :
     iapply BigSepL.bigSepL_singleton.mpr
     iexists ∅
     rw [ledgerEntry_power]
-    iframe Hb HB Hb'
+    iframe Hb HD Hb'
   · unfold haltedMirror
     iexists []
     iframe Hh
@@ -127,3 +173,5 @@ theorem stateInterp_init :
 end Start
 
 end Lantana.ToyMach
+
+end
