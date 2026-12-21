@@ -13,6 +13,7 @@ public import Lantana.IProp
 public import Lantana.Model
 public import Lantana.Lib
 public import Lantana.ProgramLogic
+public import Lantana.ProofMode
 public import Lantana.Extensions
 public import Lantana.HeapLang
 public import Lantana.ToyMach
