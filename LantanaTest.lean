@@ -91,6 +91,7 @@ public import LantanaTest.ToyMach.Rules
 public import LantanaTest.ToyMach.Halted
 public import LantanaTest.ToyMach.Fair
 public import LantanaTest.ToyMach.Bill
+public import LantanaTest.ToyMach.Sig
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
 public import LantanaTest.Extensions.CrashRegistry.Basic
