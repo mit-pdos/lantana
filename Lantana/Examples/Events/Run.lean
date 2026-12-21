@@ -82,7 +82,8 @@ def wrongRun : Nat → EventCfg Exp St Nat
   | k => run [] k
 
 /-- A run whose position `1` records the wrong event is not a behavior. -/
-theorem not_isBehavior_wrongRun : ¬ isBehavior (⟨0, wrongRun⟩ : Trace (EventCfg Exp St Nat)) := by
+theorem not_isBehavior_wrongRun :
+    ¬ isBehavior (⟨0, wrongRun⟩ : Trace (EventCfg Exp St Nat)) := by
   intro h
   obtain ⟨i, hs⟩ := isBehavior_iff.mp h 0 (Nat.le_refl 0)
   rw [EventCfg.step_def] at hs
