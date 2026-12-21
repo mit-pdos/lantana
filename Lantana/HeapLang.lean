@@ -22,6 +22,7 @@ public import Lantana.HeapLang.Sig.Rules
 public import Lantana.HeapLang.Sig.Invariants
 public import Lantana.HeapLang.Sig.Claims
 public import Lantana.HeapLang.Sig.Temporal
+public import Lantana.HeapLang.Sig.Adequacy
 
 /-! # HeapLang: Iris-Lean's HeapLang with labels and `chooseNat`, its fair choices, its state in
 the program logic, its laws and tactics, and the signature of its users -/

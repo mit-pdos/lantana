@@ -196,6 +196,18 @@ theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
   rw [Nat.add_sub_cancel_left, List.range'_eq_map_range, BigSepL.bigSepL_map]
   exact .rfl
 
+/-- A big separating conjunction over the indices of a list is one over the list. -/
+theorem bigSepL_range_length {A : Type _} (l : List A) (Φ : Nat → PROP) :
+    ([∗list] j ∈ List.range l.length, Φ j) ⊣⊢ [∗list] j ↦ _x ∈ l, Φ j := by
+  induction l generalizing Φ with
+  | nil => exact .rfl
+  | cons x l ih =>
+    rw [List.length_cons, List.range_succ_eq_map]
+    refine BigSepL.bigSepL_cons.trans ((sep_congr_right ?_).trans
+      (BigSepL.bigSepL_cons (Φ := fun j (_ : A) => Φ j)).symm)
+    rw [BigSepL.bigSepL_map]
+    exact ih fun j => Φ (j + 1)
+
 /-- A big separating conjunction over a list of sets gives one over their union. -/
 theorem bigSepL_bigSepS_unionList [BIAffine PROP] {S A : Type _} [LawfulFiniteSet S A]
     (L : List S) (Φ : A → PROP) :

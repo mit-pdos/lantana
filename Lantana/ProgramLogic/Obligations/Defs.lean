@@ -196,13 +196,31 @@ instance Fair.fuels_hasRank (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Me
 /-! ## Notations -/
 
 /-- `thKids i K`: the children of thread `i` are `K`. -/
-scoped notation:max "thKids " i:max K:max => Par.kids (Parent.thread i) K
+scoped syntax:max "thKids " term:max ppSpace term:max : term
 /-- `oblKids k K`: the children of obligation `k` are `K`. -/
-scoped notation:max "oblKids " k:max K:max => Par.kids (Parent.obl k) K
+scoped syntax:max "oblKids " term:max ppSpace term:max : term
 /-- `thActive i`: thread `i` is running. -/
 scoped notation:max "thActive " i:max => Th.active i
 /-- `thCarriers i D`: the bill of thread `i` is `D`. -/
-scoped notation:max "thCarriers " i:max D:max => Th.carriers i D
+scoped syntax:max "thCarriers " term:max ppSpace term:max : term
+
+scoped macro_rules
+  | `(thKids $i $K) => `(Par.kids (Parent.thread $i) $K)
+  | `(oblKids $k $K) => `(Par.kids (Parent.obl $k) $K)
+  | `(thCarriers $i $D) => `(Th.carriers $i $D)
+
+/-- Prints the children of a thread as `thKids i K` and of an obligation as `oblKids k K`. -/
+@[scoped app_unexpander Par.kids]
+meta def unexpandParKids : Lean.PrettyPrinter.Unexpander
+  | `($_ (Parent.thread $i) $K) => `(thKids $i $K)
+  | `($_ (Parent.obl $k) $K) => `(oblKids $k $K)
+  | _ => throw ()
+
+/-- Prints the bill of a thread as `thCarriers i D`. -/
+@[scoped app_unexpander Th.carriers]
+meta def unexpandThCarriers : Lean.PrettyPrinter.Unexpander
+  | `($_ $i $D) => `(thCarriers $i $D)
+  | _ => throw ()
 
 /-! ## The derived predicates -/
 
