@@ -293,6 +293,14 @@ example :
       (□ₜ ((TrProp.state φ Uₜ TrProp.state ψ) ∨ₜ (⌜True⌝ₜ ∧ₜ TrProp.state ψ))) :=
   IntoGuarAt.into_guar
 
+/-- An until beside a state fact, under an always: the until at the level `1`, the always at
+`2`, read at `3`. -/
+example (PA' : iProp B GF) [HasRank PA' Rank.zero] {φ' : State → ThreadPool Expr → Prop}
+    [StateFact PA' φ'] :
+    ⊢ L.guarAt G 3 (L.alwaysI 2 N code(L.untilI 1 N' k q PA PB ∗ PA'))
+      (□ₜ ((TrProp.state φ Uₜ TrProp.state ψ) ∧ₜ TrProp.state φ')) :=
+  GuarOfAt.guar_of
+
 /-- The commitments of a main thread: two finallies and six opaque resources under two ghost
 existentials, checked against two finallies and `True`. -/
 example (C : OblId → OblId → iProp B GF) (F : iProp B GF) [HasRank F Rank.zero]
@@ -329,9 +337,13 @@ abbrev MiniSig.guarAt (G : M.level.Know) (s : Ordinal.{0}) (P : iProp B GF)
 abbrev MiniSig.alwaysI (s : Ordinal.{0}) (N : Namespace) (p : Code M.level) : iProp B GF :=
   M.level.alwaysI s N p
 
+/-- The canonical property of the signature. -/
+abbrev MiniSig.canon (s : Ordinal.{0}) (p : Code M.level) : TrProp (EventCfg Expr State Event) :=
+  M.level.canon s p
+
 /-- Inference through the words. -/
 example (G : M.level.Know) (p : Code M.level) :
-    ⊢ M.guarAt G (Rank.succ s) (M.alwaysI s N p) (□ₜ M.level.canon s p) :=
+    ⊢ M.guarAt G (Rank.succ s) (M.alwaysI s N p) (□ₜ M.canon s p) :=
   GuarOfAt.guar_of
 
 end Words
