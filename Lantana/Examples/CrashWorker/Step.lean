@@ -5,20 +5,26 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Examples.CrashWorker.Lang
+public import Lantana.ProgramLogic.WeakestPre.Lifting
 
 /-! # A language whose threads crash: the step rule and the facts about the pool
 
-`lwp_step`, the library's `lwp_lift_step_nodes_si` for this language, and which threads a step
+`glwp_step`, the library's `glwp_lift_step_nodes_si` for this language, and which threads a step
 crashes or recovers. See `docs/adequacy.md`, §6.
--/
+
+## Main statements
+`crashed_cfg_iff`, `crashed_set_eq`, `crashed_set_eq_worker`, `Shape.set_ne`, `Shape.set_zero`,
+`not_crashed_of_fin`, `glwp_step` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashWorker
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana Lantana.Model
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Lantana.Model
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+open Iris.ProgramLogic.PrimStep (Reducible)
+open Ordinals (Ordinal)
 
 /-! ## The pool -/
 
@@ -39,7 +45,8 @@ theorem crashed_set_eq {tp : ThreadPool Exp} {i : ThreadId} {e₁ e₂ : Exp} {�
     (hi : tp[i]? = some e₁) (h₁ : ∀ n, e₁ ≠ .work n) (h₂ : ∀ n, e₂ ≠ .work n) :
     Cfg.Crashed (tp.set i e₂, σ) = Cfg.Crashed (tp, σ) :=
   Cfg.crashed_set_eq hi
-    ⟨fun ⟨⟨n, hn⟩, _⟩ => (h₂ n hn).elim, fun ⟨⟨n, hn⟩, _⟩ => (h₁ n hn).elim⟩ fun _ => .rfl
+    ⟨fun ⟨⟨n, hn⟩, _⟩ => (h₂ n hn).elim, fun ⟨⟨n, hn⟩, _⟩ => (h₁ n hn).elim⟩
+    fun _ => .rfl
 
 theorem crashed_set_eq_worker {tp : ThreadPool Exp} {n : Nat} {e₂ : Exp} {σ₁ σ₂ : St}
     (hi : tp[0]? = some (.work n)) (hs : Step (.work n) σ₁ e₂ σ₂) :
@@ -110,37 +117,39 @@ theorem not_crashed_of_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = 
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
-  {r g : lwp.Hyp Exp Unit GF}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] [ModelIn Empty B] [TraceIn Exp St Empty B] [StVarIn B]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Exp Unit} {r g : LConf B GF Exp Unit → iProp B GF} {i : ThreadId}
+  {E : NSet Name} {e₁ : Exp} {Φ : Unit → iProp B GF}
 
-/-- `lwp_lift_step_nodes_si` for this language, which has no context, no fork, no witness and no
-declared fairness assumption; the thread continues at `⟨g, g⟩`. -/
-theorem lwp_step (he : toVal e₁ = none) :
+/-- `glwp_lift_step_nodes_si` for this language, which has no context, no fork, no event, no
+witness and no declared fairness assumption; the thread continues at `g, g`. -/
+theorem glwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
-      stateInterp σ₁ es tp ={E,∅}=∗
-        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
-        ∃ G G', thCarriers i G ∗ (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-        ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
+      stateInterp σ₁ es tp -∗ fupd β d E ∅ iprop(
+        ⌜Reducible (e₁, σ₁)⌝ ∗
+        ∃ D D', thCarriers i D ∗ (Obl.fuels D 1 ∗ ⌜D' = D⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ D' = ∅⌝) ∗
+        ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ -∗ fupd β d ∅ ∅ iprop(
           stateInterp σ₂ es (tp.set i e₂) ∗
-          (thCarriers i G' -∗ |={∅}=>m
+          (thCarriers i D' -∗ mupd β d ∅ ∅ iprop(
             Th.nodes tp.length (fun j =>
               ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i e₂, σ₂) j) ∗
             (Th.nodes tp.length (fun j =>
                 Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i e₂, σ₂) j) -∗
-              |={∅,E}=> |={E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }})))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+              fupd β d ∅ E (mupd β d E E (glwp β d J g g i E e₂ Φ))))))))
+      ⊢ glwp β d J r g i E e₁ Φ := by
   iintro H
-  iapply lwp_lift_step_nodes_si he
+  iapply glwp_lift_step_nodes_si he
   iintro %K %σ₁ %es %tp %_ %hi Hs
-  imod H $$ %σ₁ %es %tp %hi Hs with ⟨%hred, %G, %G', HG, HF, H⟩
-  imod Fair.counts_none (Idx := Empty) with Hc
+  imod H $$ %σ₁ %es %tp %hi Hs with ⟨%hred, %D, %D', HD, HF, H⟩
+  ihave Hc := Fair.counts_none (B := B) (GF := GF) (Idx := Empty)
   imodintro
   isplitr
   · ipureintro
     exact hred
-  iexists G, G'
-  iframe HG HF
+  iexists D, D'
+  iframe HD HF
   iexists ∅, ∅, fun _ => none
   iframe Hc
   isplitr
@@ -160,8 +169,8 @@ theorem lwp_step (he : toVal e₁ = none) :
   · ipureintro
     exact nofun
   iframe Hs
-  iintro HG - - - -
-  ispecialize H $$ HG
+  iintro HD - - - -
+  ispecialize H $$ HD
   iapply mupd_wand $$ [] H
   iintro ⟨Hin, Hout⟩
   iframe Hin
