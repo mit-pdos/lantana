@@ -6,6 +6,7 @@ module
 
 public import Lantana.ProofMode.CodeBinders
 public import Lantana.ProofMode.Cofix
+public import Lantana.ProofMode.Guarantee
 public import Lantana.ProofMode.Temporal
 
 /-! # The proof mode of Lantana: notation and instances beside the package's proof mode -/

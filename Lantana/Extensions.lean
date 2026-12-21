@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Extensions.CrashRegistry.Bookkeeping
+public import Lantana.Extensions.GuaranteeRec
 public import Lantana.Extensions.ProgramLogic.WeakestPre.Link
 
-/-! # Extensions, off the critical path: the crash registry and linking -/
+/-! # Extensions, off the critical path: the crash registry, linking, and the guarantees of fixed
+points -/

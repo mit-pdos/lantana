@@ -1,0 +1,461 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ProgramLogic.TemporalRun
+public import Lantana.ProgramLogic.Formula.TemporalRules
+
+/-! # Inferring guarantees
+
+`GuarOfAt β d s P G` (inference, `G` an output) and `IntoGuarAt β d s P G` (checking against a
+target) prove the guarantee `guarAt β d s P G` from the shape of `P`, under the bound `β` at the
+decoder `d`, at the level `s`. The instances of the connectives pass the level to the parts
+unchanged; an existential is ghost or trace-visible (`SimplExistsAt`). A token reads a level
+below the level of the guarantee, which instance search compares (`RankLe` at the levels
+`Ordinal.{0}`, the comparison of the package's ranks: numerals, successors, maxima).
+
+At a level `L` of the formula layer, under `L.bound` and at `L.dec G`, the temporal formulas over
+codes read the guarantees of the meanings of their codes at every knowledge, and the meaning of a
+code with no syntax to read guarantees the canonical property of the code (`L.canon s p`), so
+that a content that mixes formulas, propositions and stored codes is inferred. See
+`docs/adequacy.md`, §3.
+
+## Main statements
+`GuarOfAt`, `IntoGuarAt`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
+`intoGuarAt_canonAt`, `guarOfAt_alwaysIGuarAt`, `guarOfAt_untilIDone`, `GuarOfAt.mono_level`,
+`guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysI`, `guarOfAt_untilI`, `guarOfAt_finallyI`,
+`guarAt_inferred` -/
+
+@[expose] public noncomputable section
+
+namespace Lantana
+
+open Iris Iris.BI NoStepIndex
+open Iris.ProgramLogic (Language)
+open Lantana.Model
+open Iris.Std LawfulPartialMap
+open Ordinals (Ordinal)
+open scoped Lantana.TrProp
+
+universe u
+
+section General
+
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U]
+  {Expr State Event Val : Type} {Idx : Type} [ModelIn Idx B] [TraceIn Expr State Event B]
+  [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+
+/-! ## The classes -/
+
+/-- The trace property inferred from the shape of `P` under the bound `β` at the decoder `d`, at
+the level `s`. -/
+class GuarOfAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (s : Ordinal.{0}) (P : iProp B GF) (G : outParam (TrProp (EventCfg Expr State Event))) :
+    Prop where
+  /-- The guarantee of the property inferred. -/
+  guar_of : ⊢ guarAt β d s P G
+
+/-- `P` guarantees the given `G` under the bound `β` at the decoder `d`, at the level `s`. -/
+class IntoGuarAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (s : Ordinal.{0}) (P : iProp B GF) (G : TrProp (EventCfg Expr State Event)) : Prop where
+  /-- The guarantee of the target. -/
+  into_guar : ⊢ guarAt β d s P G
+
+/-- Checking falls back on inference. -/
+instance (priority := low) intoGuarAt_of_guarOfAt (s : Ordinal.{0}) (P : iProp B GF)
+    (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] : IntoGuarAt β d s P G :=
+  ⟨GuarOfAt.guar_of⟩
+
+/-- Inference is total: what has no other instance guarantees the true property. -/
+instance (priority := low) guarOfAt_default (s : Ordinal.{0}) (P : iProp B GF) :
+    GuarOfAt β d s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+  ⟨guarAt_true⟩
+
+/-! ## Existentials -/
+
+section Exist
+
+/-- How an existential over a family of guarantees is guaranteed, when inferring. -/
+class SimplExistsAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (s : Ordinal.{0}) {X : Sort u} (G : X → TrProp (EventCfg Expr State Event))
+    (G' : outParam (TrProp (EventCfg Expr State Event))) : Prop where
+  /-- The guarantee of the existential, from the guarantees of the bodies. -/
+  simpl_exists (P : X → iProp B GF) :
+    iprop(∀ x, guarAt β d s (P x) (G x)) ⊢ guarAt β d s iprop(∃ x, P x) G'
+
+variable {s : Ordinal.{0}}
+
+/-- The guarantee of the body does not depend on the witness: a ghost existential. -/
+instance (priority := high) simplExistsAt_ghost {X : Sort u}
+    (G : TrProp (EventCfg Expr State Event)) : SimplExistsAt β d s (fun _ : X => G) G :=
+  ⟨fun P => guarAt_exists_ghost P⟩
+
+/-- It does, over a type: a trace-visible existential. -/
+instance simplExistsAt_visible {X : Type u} (G : X → TrProp (EventCfg Expr State Event)) :
+    SimplExistsAt β d s G (TrProp.exists G) :=
+  ⟨fun P => guarAt_exists P G⟩
+
+/-- Total, so that inference never backtracks into the body. -/
+instance (priority := low) simplExistsAt_true {X : Sort u}
+    (G : X → TrProp (EventCfg Expr State Event)) : SimplExistsAt β d s G ⌜True⌝ₜ :=
+  ⟨fun _ => affine.trans guarAt_true⟩
+
+/-- Inference: the body's guarantee for a generic witness, collapsed by `SimplExistsAt`. -/
+instance guarOfAt_exists {X : Sort u} (P : X → iProp B GF)
+    (Gx : X → TrProp (EventCfg Expr State Event)) (G : TrProp (EventCfg Expr State Event))
+    [h : ∀ x, GuarOfAt β d s (P x) (Gx x)] [SimplExistsAt β d s Gx G] :
+    GuarOfAt β d s iprop(∃ x, P x) G :=
+  ⟨(forall_intro fun x => (h x).guar_of).trans (SimplExistsAt.simpl_exists P)⟩
+
+/-- Checking against an existential over the same type: trace-visible. -/
+instance intoGuarAt_exists_visible {X : Type u} (P : X → iProp B GF)
+    (G : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) (G x)] :
+    IntoGuarAt β d s iprop(∃ x, P x) (TrProp.exists G) :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_exists P G)⟩
+
+/-- Checking against any other target: ghost. -/
+instance (priority := mid) intoGuarAt_exists_ghost {X : Sort u} (P : X → iProp B GF)
+    (G : TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) G] :
+    IntoGuarAt β d s iprop(∃ x, P x) G :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_exists_ghost P)⟩
+
+end Exist
+
+/-! ## Inference: the connectives -/
+
+section Infer
+variable {P Q : iProp B GF} {s : Ordinal.{0}}
+
+/-- A pure fact guarantees itself. -/
+instance guarOfAt_pure (φ : Prop) :
+    GuarOfAt β d s (iprop(⌜φ⌝) : iProp B GF) (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+  ⟨guarAt_pure φ⟩
+
+/-- A state fact guarantees its state atom. -/
+instance guarOfAt_stateFact (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
+    GuarOfAt β d s P (TrProp.state φ) :=
+  ⟨guarAt_stateFact P φ⟩
+
+/-- A fact about the state and the events so far guarantees its atom. -/
+instance guarOfAt_stateEventsFact (φ : State → List Event → ThreadPool Expr → Prop)
+    [StateEventsFact P φ] : GuarOfAt β d s P (TrProp.stateEvents φ) :=
+  ⟨guarAt_stateEventsFact P φ⟩
+
+/-- A separating conjunction guarantees the conjunction of the guarantees of its sides. -/
+instance guarOfAt_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G₁]
+    [GuarOfAt β d s Q G₂] : GuarOfAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
+  ⟨(GuarOfAt.guar_of (P := Q)).trans
+    (wand_entails ((GuarOfAt.guar_of (P := P)).trans guarAt_sep))⟩
+
+/-- A conjunction guarantees the conjunction of the guarantees of its sides. -/
+instance guarOfAt_and (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G₁]
+    [GuarOfAt β d s Q G₂] : GuarOfAt β d s iprop(P ∧ Q) (G₁ ∧ₜ G₂) :=
+  ⟨(GuarOfAt.guar_of (P := Q)).trans
+    (wand_entails ((GuarOfAt.guar_of (P := P)).trans guarAt_and))⟩
+
+/-- A disjunction guarantees the disjunction of the guarantees of its sides. -/
+instance guarOfAt_or (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G₁]
+    [GuarOfAt β d s Q G₂] : GuarOfAt β d s iprop(P ∨ Q) (G₁ ∨ₜ G₂) :=
+  ⟨(GuarOfAt.guar_of (P := Q)).trans
+    (wand_entails ((GuarOfAt.guar_of (P := P)).trans guarAt_or))⟩
+
+/-- An implication from a pure fact guarantees the implication from its atom. -/
+instance guarOfAt_imp (φ : Prop) (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] :
+    GuarOfAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ G) :=
+  ⟨GuarOfAt.guar_of.trans (guarAt_imp φ)⟩
+
+/-- A universal quantification guarantees the universal property of the guarantees. -/
+instance guarOfAt_forall {X : Type u} (P : X → iProp B GF)
+    (G : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, GuarOfAt β d s (P x) (G x)] :
+    GuarOfAt β d s iprop(∀ x, P x) (TrProp.forall G) :=
+  ⟨(forall_intro fun x => (h x).guar_of).trans (guarAt_forall P G)⟩
+
+/-- The persistent part of a resource guarantees what the resource does. -/
+instance guarOfAt_persistently (G : TrProp (EventCfg Expr State Event)) [GuarOfAt β d s P G] :
+    GuarOfAt β d s iprop(□ P) G :=
+  ⟨GuarOfAt.guar_of.trans guarAt_persistently⟩
+
+/-- A big separating conjunction over a list guarantees the guarded family of the guarantees of
+its elements. -/
+instance guarOfAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → iProp B GF)
+    (G : Nat → A → TrProp (EventCfg Expr State Event)) [h : ∀ k x, GuarOfAt β d s (Φ k x) (G k x)] :
+    GuarOfAt β d s iprop([∗list] k ↦ x ∈ l, Φ k x) (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x)) :=
+  ⟨(forall_intro fun k => forall_intro fun x => (h k x).guar_of).trans (guarAt_bigSepL l Φ G)⟩
+
+/-- A big separating conjunction over a map guarantees the guarded family of the guarantees of
+its elements. -/
+instance guarOfAt_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
+    (Φ : K → V → iProp B GF) (G : K → V → TrProp (EventCfg Expr State Event))
+    [h : ∀ k x, GuarOfAt β d s (Φ k x) (G k x)] :
+    GuarOfAt β d s iprop([∗map] k ↦ x ∈ m, Φ k x) (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x)) :=
+  ⟨(forall_intro fun k => forall_intro fun x => (h k x).guar_of).trans (guarAt_bigSepM m Φ G)⟩
+
+/-- A big separating conjunction over a set guarantees the guarded family of the guarantees of
+its elements. -/
+instance guarOfAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → iProp B GF)
+    (G : A → TrProp (EventCfg Expr State Event)) [h : ∀ x, GuarOfAt β d s (Φ x) (G x)] :
+    GuarOfAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x)) :=
+  ⟨(forall_intro fun x => (h x).guar_of).trans (guarAt_bigSepS X Φ G)⟩
+
+end Infer
+
+/-! ## Checking against a target
+
+The instances follow the shape of the target; the fallback is inference
+(`intoGuarAt_of_guarOfAt`). -/
+
+section Check
+variable {P Q : iProp B GF} {s : Ordinal.{0}}
+
+/-- The canonical trace property at the same level is always guaranteed. -/
+instance intoGuarAt_canonAt : IntoGuarAt β d s P (TrProp.canonAt β d s P) :=
+  ⟨guarAt_canon s P⟩
+
+/-- A pure fact guarantees itself. -/
+instance intoGuarAt_pure (φ : Prop) :
+    IntoGuarAt β d s (iprop(⌜φ⌝) : iProp B GF) (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+  ⟨guarAt_pure φ⟩
+
+/-- A separating conjunction, against a conjunction. -/
+instance intoGuarAt_sep (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
+    [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) :=
+  ⟨(IntoGuarAt.into_guar (P := Q)).trans
+    (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_sep))⟩
+
+/-- A conjunction, against a conjunction. -/
+instance intoGuarAt_and (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
+    [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∧ Q) (G₁ ∧ₜ G₂) :=
+  ⟨(IntoGuarAt.into_guar (P := Q)).trans
+    (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_and))⟩
+
+/-- A disjunction, against a disjunction. -/
+instance intoGuarAt_or (G₁ G₂ : TrProp (EventCfg Expr State Event)) [IntoGuarAt β d s P G₁]
+    [IntoGuarAt β d s Q G₂] : IntoGuarAt β d s iprop(P ∨ Q) (G₁ ∨ₜ G₂) :=
+  ⟨(IntoGuarAt.into_guar (P := Q)).trans
+    (wand_entails ((IntoGuarAt.into_guar (P := P)).trans guarAt_or))⟩
+
+/-- An implication from a pure fact, against the implication from its atom. -/
+instance intoGuarAt_imp (φ : Prop) (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ G) :=
+  ⟨IntoGuarAt.into_guar.trans (guarAt_imp φ)⟩
+
+/-- A universal quantification, against a universal property. -/
+instance intoGuarAt_forall {X : Type u} (P : X → iProp B GF)
+    (G : X → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (P x) (G x)] :
+    IntoGuarAt β d s iprop(∀ x, P x) (TrProp.forall G) :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_forall P G)⟩
+
+/-- The persistent part of a resource, against what the resource guarantees. -/
+instance intoGuarAt_persistently (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P G] : IntoGuarAt β d s iprop(□ P) G :=
+  ⟨IntoGuarAt.into_guar.trans guarAt_persistently⟩
+
+/-- A finally target, as the until of `⌜True⌝ₜ` (`◇ₜ` is not unfolded by instance search). -/
+instance intoGuarAt_eventually (G : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d s P (⌜True⌝ₜ Uₜ G)] : IntoGuarAt β d s P (◇ₜ G) :=
+  ⟨IntoGuarAt.into_guar (G := ⌜True⌝ₜ Uₜ G)⟩
+
+/-- A state fact guarantees its state atom. -/
+instance intoGuarAt_stateFact (φ : State → ThreadPool Expr → Prop) [StateFact P φ] :
+    IntoGuarAt β d s P (TrProp.state φ) :=
+  ⟨guarAt_stateFact P φ⟩
+
+/-- A fact about the state and the events so far guarantees its atom. -/
+instance intoGuarAt_stateEventsFact (φ : State → List Event → ThreadPool Expr → Prop)
+    [StateEventsFact P φ] : IntoGuarAt β d s P (TrProp.stateEvents φ) :=
+  ⟨guarAt_stateEventsFact P φ⟩
+
+/-- A big separating conjunction over a list, against the guarded family of its elements. -/
+instance intoGuarAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → iProp B GF)
+    (G : Nat → A → TrProp (EventCfg Expr State Event))
+    [h : ∀ k x, IntoGuarAt β d s (Φ k x) (G k x)] :
+    IntoGuarAt β d s iprop([∗list] k ↦ x ∈ l, Φ k x)
+      (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x)) :=
+  ⟨(forall_intro fun k => forall_intro fun x => (h k x).into_guar).trans
+    (guarAt_bigSepL l Φ G)⟩
+
+/-- A big separating conjunction over a map, against the guarded family of its elements. -/
+instance intoGuarAt_bigSepM {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
+    (Φ : K → V → iProp B GF) (G : K → V → TrProp (EventCfg Expr State Event))
+    [h : ∀ k x, IntoGuarAt β d s (Φ k x) (G k x)] :
+    IntoGuarAt β d s iprop([∗map] k ↦ x ∈ m, Φ k x)
+      (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x)) :=
+  ⟨(forall_intro fun k => forall_intro fun x => (h k x).into_guar).trans
+    (guarAt_bigSepM m Φ G)⟩
+
+/-- A big separating conjunction over a set, against the guarded family of its elements. -/
+instance intoGuarAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → iProp B GF)
+    (G : A → TrProp (EventCfg Expr State Event)) [h : ∀ x, IntoGuarAt β d s (Φ x) (G x)] :
+    IntoGuarAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x)) :=
+  ⟨(forall_intro fun x => (h x).into_guar).trans (guarAt_bigSepS X Φ G)⟩
+
+end Check
+
+/-! ## The tokens over labels
+
+A token registered at the level `s` is read at a level `t` above it; the comparison is found by
+instance search (`RankLe (Rank.succ s) t`, that is `s < t`). An until over a label has no
+instance: its guarantee (`guarAt_untilIGuar`) needs the equation of the decoder at its label,
+which instance search cannot find; at a level, `guarOfAt_untilI` reads it. A done until holds its
+right formula, read at the level of the guarantee. -/
+
+section Tokens
+variable {s t : Ordinal.{0}} {N : Namespace} {c : Label Ordinal.{2} B GF U} {k : OblId}
+  {Q : iProp B GF}
+
+/-- A registered always guarantees the always of its property at a level above its own. -/
+instance guarOfAt_alwaysIGuarAt (G : TrProp (EventCfg Expr State Event))
+    [hst : RankLe (Rank.succ s) t] : GuarOfAt β d t (alwaysIGuarAt s N c G) (□ₜ G) :=
+  ⟨guarAt_alwaysIGuarAt (Rank.succ_le_iff.mp hst.le)⟩
+
+/-- A registered always, against the always of its property. -/
+instance intoGuarAt_alwaysIGuarAt (G : TrProp (EventCfg Expr State Event))
+    [hst : RankLe (Rank.succ s) t] : IntoGuarAt β d t (alwaysIGuarAt s N c G) (□ₜ G) :=
+  ⟨guarAt_alwaysIGuarAt (Rank.succ_le_iff.mp hst.le)⟩
+
+/-- A done until is inferred as the finally of what its right formula guarantees. -/
+instance guarOfAt_untilIDone (G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt β d t Q G₂] :
+    GuarOfAt β d t (untilIDone k Q) (◇ₜ G₂) :=
+  ⟨GuarOfAt.guar_of.trans (guarAt_untilIDone (Ordinal.le_refl t) ⌜True⌝ₜ)⟩
+
+/-- A done until, against an until with any left property. -/
+instance intoGuarAt_untilIDone (G₁ G₂ : TrProp (EventCfg Expr State Event))
+    [IntoGuarAt β d t Q G₂] : IntoGuarAt β d t (untilIDone k Q) (G₁ Uₜ G₂) :=
+  ⟨IntoGuarAt.into_guar.trans (guarAt_untilIDone (Ordinal.le_refl t) G₁)⟩
+
+end Tokens
+
+/-! ## Raising the level of an instance -/
+
+section Mono
+variable {s t : Ordinal.{0}} {P : iProp B GF} {G : TrProp (EventCfg Expr State Event)}
+
+/-- An instance at the level `s` holds at every level above `s`. -/
+theorem GuarOfAt.mono_level [hst : RankLe s t] (h : GuarOfAt β d s P G) : GuarOfAt β d t P G :=
+  ⟨h.guar_of.trans (guarAt_mono_level hst.le)⟩
+
+/-- An instance at the level `s` holds at every level above `s`. -/
+theorem IntoGuarAt.mono_level [hst : RankLe s t] (h : IntoGuarAt β d s P G) :
+    IntoGuarAt β d t P G :=
+  ⟨h.into_guar.trans (guarAt_mono_level hst.le)⟩
+
+end Mono
+
+/-! ## Reading the inferred property -/
+
+section Read
+
+/-- The trace property inferred for `P` at `s`: it reduces to a closed term that does not mention
+the instance of `GuarOfAt`. -/
+abbrev TrProp.inferredAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (s : Ordinal.{0}) (P : iProp B GF) {G : TrProp (EventCfg Expr State Event)}
+    [GuarOfAt β d s P G] : TrProp (EventCfg Expr State Event) :=
+  G
+
+/-- `P` guarantees the trace property inferred for it. -/
+theorem guarAt_inferred (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (s : Ordinal.{0}) (P : iProp B GF) {G : TrProp (EventCfg Expr State Event)}
+    [GuarOfAt β d s P G] : ⊢ guarAt β d s P (TrProp.inferredAt β d s P (G := G)) :=
+  GuarOfAt.guar_of
+
+end Read
+
+end General
+
+/-! ## At a level
+
+Under the bound of a level `L` and at its decoder at a knowledge `G`. A formula reads the meanings
+of its codes (`Code.Means`) at every knowledge, at its own level `s`, and is read at a level `t`
+above it (`Level.guar_alwaysI_valid`, `Level.guar_untilI_valid`, `Level.guar_finallyI_valid`).
+The meaning of a code with no syntax to read, as a stored code `p.pred G`, guarantees the
+canonical property of the code (`Level.guarAt_canon`); against the canonical property of a code
+as target, the meaning of the code, written `P G` with `[p.Means P]`, is checked by the same rule.
+
+Inference reads the meaning at every knowledge `G'` as a function `F G'` of the knowledge, then
+checks the meaning at every knowledge against `F G`. Instance search does not return a property
+found under the binder of `G'` in a variable outside it while the implicit arguments of the
+property (the language, the model) are still to be found, which is the case of
+`L.canon s p`. -/
+
+section AtLevel
+open NoStepIndex.Formula
+
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{2}} {L : Level S A B GF r}
+  {Idx : Type} [ModelIn Idx B] {Expr State Event Val : Type} [TraceIn Expr State Event B]
+  [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+  {G : L.Know} {s t : Ordinal.{0}} {N : Namespace} {k : OblId} {q : Qp} {p p' : Code L}
+  {P Q : L.PredK} {T T₁ T₂ : TrProp (EventCfg Expr State Event)}
+
+/-- The meaning of a code guarantees the canonical property of the code. -/
+instance guarOfAt_pred (p : Code L) : GuarOfAt L.bound (L.dec G) s (p.pred G) (L.canon s p) :=
+  ⟨L.guarAt_canon s p G⟩
+
+/-- The meaning of a code, against the canonical property of the code at a level not above. -/
+instance intoGuarAt_canon {s' : Ordinal.{0}} (p : Code L) [p.Means P] [hs : RankLe s' s] :
+    IntoGuarAt L.bound (L.dec G) s (P G) (L.canon s' p) :=
+  ⟨(L.guarAt_canon s' p G).trans (guarAt_mono_level hs.le)⟩
+
+/-- An always is inferred as the always of what the meaning of its code guarantees at its level,
+at every knowledge: found as a function `F` of the knowledge, and checked at every knowledge
+against its value at `G`. -/
+instance guarOfAt_alwaysI [p.Means P] {F : L.Know → TrProp (EventCfg Expr State Event)}
+    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (P G') (F G')]
+    [h : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (P G') (F G)]
+    [hst : RankLe (Rank.succ s) t] : GuarOfAt L.bound (L.dec G) t (L.alwaysI s N p) (□ₜ F G) :=
+  ⟨Level.guar_alwaysI_valid (Rank.succ_le_iff.mp hst.le) fun G' => (h G').into_guar⟩
+
+/-- An always, against the always of what the meaning of its code guarantees at every
+knowledge. -/
+instance intoGuarAt_alwaysI [p.Means P]
+    [h : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (P G') T]
+    [hst : RankLe (Rank.succ s) t] : IntoGuarAt L.bound (L.dec G) t (L.alwaysI s N p) (□ₜ T) :=
+  ⟨Level.guar_alwaysI_valid (Rank.succ_le_iff.mp hst.le) fun G' => (h G').into_guar⟩
+
+section Until
+variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
+
+/-- An until is inferred as the until of what the meanings of its codes guarantee at its level,
+at every knowledge, found and checked as in `guarOfAt_alwaysI`. -/
+instance guarOfAt_untilI [p.Means P] [p'.Means Q]
+    {F₁ F₂ : L.Know → TrProp (EventCfg Expr State Event)}
+    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (P G') (F₁ G')]
+    [h₁ : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (P G') (F₁ G)]
+    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (Q G') (F₂ G')]
+    [h₂ : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (Q G') (F₂ G)]
+    [hst : RankLe (Rank.succ s) t] :
+    GuarOfAt L.bound (L.dec G) t (L.untilI s N k q p p') (F₁ G Uₜ F₂ G) :=
+  ⟨Level.guar_untilI_valid (Rank.succ_le_iff.mp hst.le) (fun G' => (h₁ G').into_guar)
+    fun G' => (h₂ G').into_guar⟩
+
+/-- An until, against the until of what the meanings of its codes guarantee at every knowledge.
+A finally is reducible to an until, so that it is checked by this instance too. -/
+instance intoGuarAt_untilI [p.Means P] [p'.Means Q]
+    [h₁ : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (P G') T₁]
+    [h₂ : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (Q G') T₂]
+    [hst : RankLe (Rank.succ s) t] :
+    IntoGuarAt L.bound (L.dec G) t (L.untilI s N k q p p') (T₁ Uₜ T₂) :=
+  ⟨Level.guar_untilI_valid (Rank.succ_le_iff.mp hst.le) (fun G' => (h₁ G').into_guar)
+    fun G' => (h₂ G').into_guar⟩
+
+/-- A finally is inferred as the finally of what the meaning of its code guarantees at its level,
+at every knowledge, found and checked as in `guarOfAt_alwaysI`. Declared after
+`guarOfAt_untilI`, so that it is tried first on a finally. -/
+instance guarOfAt_finallyI [p'.Means Q] {F : L.Know → TrProp (EventCfg Expr State Event)}
+    [∀ G' : L.Know, GuarOfAt L.bound (L.dec G') s (Q G') (F G')]
+    [h : ∀ G' : L.Know, IntoGuarAt L.bound (L.dec G') s (Q G') (F G)]
+    [hst : RankLe (Rank.succ s) t] :
+    GuarOfAt L.bound (L.dec G) t (L.finallyI s N k q p') (◇ₜ F G) :=
+  ⟨Level.guar_finallyI_valid (Rank.succ_le_iff.mp hst.le) fun G' => (h G').into_guar⟩
+
+end Until
+
+end AtLevel
+
+end Lantana
