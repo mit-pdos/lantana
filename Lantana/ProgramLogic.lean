@@ -39,6 +39,9 @@ public import Lantana.ProgramLogic.WeakestPre.EctxLifting
 public import Lantana.ProgramLogic.WeakestPre.OwnedActions
 public import Lantana.ProgramLogic.WeakestPre.Call
 public import Lantana.ProgramLogic.WeakestPre.Simulation
+public import Lantana.ProgramLogic.Knowledge.Claims
+public import Lantana.ProgramLogic.Knowledge.AtRank
+public import Lantana.ProgramLogic.Knowledge.Positions
 
 /-! # The program logic: languages and runs, obligations and the model update, records and the
 temporal layer, the judgment and its rules -/
