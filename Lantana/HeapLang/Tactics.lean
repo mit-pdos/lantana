@@ -4,373 +4,50 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.PrimitiveLaws
+public import Lantana.HeapLang.TacticLemmas
+public import Lantana.ProofMode.Cofix
 
-/-! # Proof-mode support for HeapLang: the step tactics
+/-! # HeapLang: the tactics of the proof mode, the core
 
-Instance searches for the pure redex of an expression (`PureExecCtx`) and for a subexpression in
-evaluation position (`InCtx`), and the step tactics `lwp_pure`, `lwp_step`, `lwp_bind` and
-`lwp_pures` on goals `lWP[J]⟨r, g⟩ e`, which find the token, the bill and the fuel of a step by
-their shape. A step leaves `lWP[J]⟨g, g⟩ e'`, so a plain goal stays plain.
-See `docs/program-logic.md`, §5.
--/
+The step tactics of HeapLang at a goal `Δ ⊢ glwp β d J r g i E e Φ` of the proof mode (or
+`plwp`, which abbreviates it), recognized by the head `glwp` at its full arity. A step of thread
+`i` takes the token `threadExpr i C e`, the bill `thCarriers i D` and one unit of fuel
+`Obl.fuels D (m + 1)`; the tactics find the three in the spatial context by their shapes, give
+them back under their names (the fuel with `m` units, the token at the reduct), and strip the
+model update. A step ends at the hypotheses `g g`, so the guarded hypothesis is usable after it
+and a plain goal stays plain.
 
-@[expose] public noncomputable section
+* `lwp_pure`: one pure step of the redex, its hypotheses found; `lwp_pure H HG HF` with the
+  token, the bill and the fuel named; `lwp_pure (e)` only at a redex that unifies with the
+  pattern `e`. The pure condition is tried with `trivial` and `decide`, else left as a goal.
+* `lwp_pures`: `lwp_pure` until the expression is a value, has no one-step pure redex, has one
+  whose pure condition `trivial` and `decide` do not prove, or has no fuel left for it; it fails
+  if it takes no step.
+* `lwp_bind e`, `lwp_bind e H`: focus on the subexpression `e` in evaluation position; the token
+  `H` follows it into the context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the
+  continuation is at `g g` (`tac_lwp_bind_guarded`).
+* `lwp_expr_simp`: computes the substitutions, the contexts, the negations, the comparisons of
+  closed values, the decided propositions and the arithmetic of integer literals, in the goal and
+  in the context; a token whose expression returned to a value leaves the context of its bind
+  (`threadExpr_append_ofVal`), so that it is in step with the goal again.
+
+The redex is found by instance search (`PureExecCtx`, `Lantana/HeapLang/TacticLemmas.lean`). The
+driver `evalStep find run` and its repetition `evalPures find run` take the search of the payer
+of a step (`find`) and the step itself (`run`) as parameters: here the token, the bill and the
+fuel (`findStepHyps`, `runStep`).
+
+## Main statements
+`lwpGoal?`, `findToken`, `findBill`, `findStepHyps`, `stepView`, `evalStep`, `evalPures`, the
+tactics `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp` -/
+
+@[expose] public section
 
 namespace Lantana.HeapLang
 
-open Iris Iris.BI Iris.ProofMode Lantana Iris.ProgramLogic
-open Iris.ProgramLogic.Language (PureExec)
+open Iris Iris.BI Iris.ProofMode Lantana
+open Iris.ProgramLogic (EctxItemLanguage)
 
-/-- `e` reaches `e'` by `n` pure steps of its redex, under `φ`: the redex is found in the
-evaluation context of `e` by instance search. -/
-class PureExecCtx (φ : outParam Prop) (n : outParam Nat) (e : Exp) (e' : outParam Exp) :
-    Prop where
-  pureExecCtx : PureExec φ n e e'
-
-/-- The items of HeapLang's contexts (for `simp`). -/
-theorem fillItem_eq (Ki : ECtxItem) (e : Exp) : EctxItemLanguage.fillItem Ki e = Ki.fill e := rfl
-
-namespace PureExecCtx
-
-/-- The redex itself. -/
-instance (priority := low) ofPureExec {φ : Prop} {n : Nat} {e e' : Exp} [h : PureExec φ n e e'] :
-    PureExecCtx φ n e e' :=
-  ⟨h⟩
-
-/-- The redex is inside a context item. -/
-theorem fillItem {φ : Prop} {n : Nat} {e e' : Exp} (Ki : ECtxItem) (h : PureExecCtx φ n e e') :
-    PureExecCtx φ n (Ki.fill e) (Ki.fill e') :=
-  ⟨Language.pureExec_fill (fill [Ki]) h.pureExecCtx⟩
-
-variable {φ : Prop} {n : Nat} {e e' e₀ e₁ e₂ : Exp} {v v₁ v₂ : Val}
-
-instance appR [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.app e₁ e) (.app e₁ e') :=
-  fillItem (.appR e₁) h
-instance appL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.app e (.ofVal v₂)) (.app e' (.ofVal v₂)) :=
-  fillItem (.appL v₂) h
-instance unOp {op : UnOp} [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.unOp op e) (.unOp op e') :=
-  fillItem (.unOp op) h
-instance binOpR {op : BinOp} [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.binOp op e₁ e) (.binOp op e₁ e') :=
-  fillItem (.binOpR op e₁) h
-instance binOpL {op : BinOp} [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.binOp op e (.ofVal v₂)) (.binOp op e' (.ofVal v₂)) :=
-  fillItem (.binOpL op v₂) h
-instance «if» [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.if e e₁ e₂) (.if e' e₁ e₂) :=
-  fillItem (.if e₁ e₂) h
-instance pairR [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.pair e₁ e) (.pair e₁ e') :=
-  fillItem (.pairR e₁) h
-instance pairL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.pair e (.ofVal v₂)) (.pair e' (.ofVal v₂)) :=
-  fillItem (.pairL v₂) h
-instance fst [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.fst e) (.fst e') :=
-  fillItem .fst h
-instance snd [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.snd e) (.snd e') :=
-  fillItem .snd h
-instance injL [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.injL e) (.injL e') :=
-  fillItem .injL h
-instance injR [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.injR e) (.injR e') :=
-  fillItem .injR h
-instance case [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.case e e₁ e₂) (.case e' e₁ e₂) :=
-  fillItem (.case e₁ e₂) h
-instance allocNR [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.allocN e₁ e) (.allocN e₁ e') :=
-  fillItem (.allocNR e₁) h
-instance allocNL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.allocN e (.ofVal v₂)) (.allocN e' (.ofVal v₂)) :=
-  fillItem (.allocNL v₂) h
-instance free [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.free e) (.free e') :=
-  fillItem .free h
-instance load [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.load e) (.load e') :=
-  fillItem .load h
-instance storeR [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.store e₁ e) (.store e₁ e') :=
-  fillItem (.storeR e₁) h
-instance storeL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.store e (.ofVal v₂)) (.store e' (.ofVal v₂)) :=
-  fillItem (.storeL v₂) h
-instance xchgR [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.xchg e₁ e) (.xchg e₁ e') :=
-  fillItem (.xchgR e₁) h
-instance xchgL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.xchg e (.ofVal v₂)) (.xchg e' (.ofVal v₂)) :=
-  fillItem (.xchgL v₂) h
-instance cmpXchgR [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.cmpXchg e₀ e₁ e) (.cmpXchg e₀ e₁ e') :=
-  fillItem (.cmpXchgR e₀ e₁) h
-instance cmpXchgM [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.cmpXchg e₀ e (.ofVal v₂)) (.cmpXchg e₀ e' (.ofVal v₂)) :=
-  fillItem (.cmpXchgM e₀ v₂) h
-instance cmpXchgL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.cmpXchg e (.ofVal v₁) (.ofVal v₂)) (.cmpXchg e' (.ofVal v₁) (.ofVal v₂)) :=
-  fillItem (.cmpXchgL v₁ v₂) h
-instance faaR [h : PureExecCtx φ n e e'] : PureExecCtx φ n (.faa e₁ e) (.faa e₁ e') :=
-  fillItem (.faaR e₁) h
-instance faaL [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.faa e (.ofVal v₂)) (.faa e' (.ofVal v₂)) :=
-  fillItem (.faaL v₂) h
-instance label {t : String} [h : PureExecCtx φ n e e'] :
-    PureExecCtx φ n (.label t e) (.label t e') :=
-  fillItem (.label t) h
-
-end PureExecCtx
-
-/-! ### Operations with a computed result
-
-The instances that `PureExecCtx` finds for the common operations. -/
-
-section Ops
-
-variable {b : Bool} {n₁ n₂ : Int}
-
-/-- `~#b`. -/
-instance instPureExecNegBool :
-    PureExec True 1 (Exp.unOp .neg (.ofVal (.lit (.bool b)))) (.ofVal (.lit (.bool !b))) :=
-  ⟨fun _ => (instPureExecUnOp (op := .neg) (v := .lit (.bool b))
-    (v' := .lit (.bool !b))).pureExec rfl⟩
-
-/-- `#n₁ + #n₂`. -/
-instance instPureExecPlusInt :
-    PureExec True 1 (Exp.binOp .plus (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.int (n₁ + n₂)))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .plus) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.int (n₁ + n₂)))).pureExec rfl⟩
-
-/-- `#n₁ - #n₂`. -/
-instance instPureExecMinusInt :
-    PureExec True 1 (Exp.binOp .minus (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.int (n₁ - n₂)))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .minus) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.int (n₁ - n₂)))).pureExec rfl⟩
-
-/-- `#n₁ ≤ #n₂`. -/
-instance instPureExecLeInt :
-    PureExec True 1 (Exp.binOp .le (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.bool (decide (n₁ ≤ n₂))))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .le) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.bool (decide (n₁ ≤ n₂))))).pureExec rfl⟩
-
-/-- `#n₁ < #n₂`. -/
-instance instPureExecLtInt :
-    PureExec True 1 (Exp.binOp .lt (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.bool (decide (n₁ < n₂))))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .lt) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.bool (decide (n₁ < n₂))))).pureExec rfl⟩
-
-end Ops
-
-/-- `e'` is a subexpression of `e` in evaluation position, `e = fill K e'`, found by instance
-search. -/
-class InCtx (e' : Exp) (e : Exp) (K : outParam (List ECtxItem)) : Prop where
-  eq_fill : fill K e' = e
-
-namespace InCtx
-
-/-- The subexpression itself. -/
-instance (priority := high) refl {e : Exp} : InCtx e e [] := ⟨rfl⟩
-
-/-- The subexpression is inside a context item. -/
-theorem fillItem {e' e : Exp} {K : List ECtxItem} (Ki : ECtxItem) (h : InCtx e' e K) :
-    InCtx e' (Ki.fill e) (K ++ [Ki]) :=
-  ⟨by rw [EctxItemLanguage.fill_append, ← h.eq_fill]; rfl⟩
-
-variable {e e' e₀ e₁ e₂ : Exp} {K : List ECtxItem} {v₁ v₂ : Val}
-
-instance appR [h : InCtx e' e K] : InCtx e' (.app e₁ e) (K ++ [.appR e₁]) :=
-  fillItem (.appR e₁) h
-instance appL [h : InCtx e' e K] : InCtx e' (.app e (.ofVal v₂)) (K ++ [.appL v₂]) :=
-  fillItem (.appL v₂) h
-instance unOp {op : UnOp} [h : InCtx e' e K] : InCtx e' (.unOp op e) (K ++ [.unOp op]) :=
-  fillItem (.unOp op) h
-instance binOpR {op : BinOp} [h : InCtx e' e K] :
-    InCtx e' (.binOp op e₁ e) (K ++ [.binOpR op e₁]) :=
-  fillItem (.binOpR op e₁) h
-instance binOpL {op : BinOp} [h : InCtx e' e K] :
-    InCtx e' (.binOp op e (.ofVal v₂)) (K ++ [.binOpL op v₂]) :=
-  fillItem (.binOpL op v₂) h
-instance «if» [h : InCtx e' e K] : InCtx e' (.if e e₁ e₂) (K ++ [.if e₁ e₂]) :=
-  fillItem (.if e₁ e₂) h
-instance pairR [h : InCtx e' e K] : InCtx e' (.pair e₁ e) (K ++ [.pairR e₁]) :=
-  fillItem (.pairR e₁) h
-instance pairL [h : InCtx e' e K] : InCtx e' (.pair e (.ofVal v₂)) (K ++ [.pairL v₂]) :=
-  fillItem (.pairL v₂) h
-instance fst [h : InCtx e' e K] : InCtx e' (.fst e) (K ++ [.fst]) := fillItem .fst h
-instance snd [h : InCtx e' e K] : InCtx e' (.snd e) (K ++ [.snd]) := fillItem .snd h
-instance injL [h : InCtx e' e K] : InCtx e' (.injL e) (K ++ [.injL]) := fillItem .injL h
-instance injR [h : InCtx e' e K] : InCtx e' (.injR e) (K ++ [.injR]) := fillItem .injR h
-instance case [h : InCtx e' e K] : InCtx e' (.case e e₁ e₂) (K ++ [.case e₁ e₂]) :=
-  fillItem (.case e₁ e₂) h
-instance allocNR [h : InCtx e' e K] : InCtx e' (.allocN e₁ e) (K ++ [.allocNR e₁]) :=
-  fillItem (.allocNR e₁) h
-instance allocNL [h : InCtx e' e K] : InCtx e' (.allocN e (.ofVal v₂)) (K ++ [.allocNL v₂]) :=
-  fillItem (.allocNL v₂) h
-instance free [h : InCtx e' e K] : InCtx e' (.free e) (K ++ [.free]) := fillItem .free h
-instance load [h : InCtx e' e K] : InCtx e' (.load e) (K ++ [.load]) := fillItem .load h
-instance storeR [h : InCtx e' e K] : InCtx e' (.store e₁ e) (K ++ [.storeR e₁]) :=
-  fillItem (.storeR e₁) h
-instance storeL [h : InCtx e' e K] : InCtx e' (.store e (.ofVal v₂)) (K ++ [.storeL v₂]) :=
-  fillItem (.storeL v₂) h
-instance xchgR [h : InCtx e' e K] : InCtx e' (.xchg e₁ e) (K ++ [.xchgR e₁]) :=
-  fillItem (.xchgR e₁) h
-instance xchgL [h : InCtx e' e K] : InCtx e' (.xchg e (.ofVal v₂)) (K ++ [.xchgL v₂]) :=
-  fillItem (.xchgL v₂) h
-instance cmpXchgR [h : InCtx e' e K] :
-    InCtx e' (.cmpXchg e₀ e₁ e) (K ++ [.cmpXchgR e₀ e₁]) :=
-  fillItem (.cmpXchgR e₀ e₁) h
-instance cmpXchgM [h : InCtx e' e K] :
-    InCtx e' (.cmpXchg e₀ e (.ofVal v₂)) (K ++ [.cmpXchgM e₀ v₂]) :=
-  fillItem (.cmpXchgM e₀ v₂) h
-instance cmpXchgL [h : InCtx e' e K] :
-    InCtx e' (.cmpXchg e (.ofVal v₁) (.ofVal v₂)) (K ++ [.cmpXchgL v₁ v₂]) :=
-  fillItem (.cmpXchgL v₁ v₂) h
-instance faaR [h : InCtx e' e K] : InCtx e' (.faa e₁ e) (K ++ [.faaR e₁]) :=
-  fillItem (.faaR e₁) h
-instance faaL [h : InCtx e' e K] : InCtx e' (.faa e (.ofVal v₂)) (K ++ [.faaL v₂]) :=
-  fillItem (.faaL v₂) h
-instance label {t : String} [h : InCtx e' e K] : InCtx e' (.label t e) (K ++ [.label t]) :=
-  fillItem (.label t) h
-
-end InCtx
-
-section Tactic
-
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
-  [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {J : lwp.CallSpec_gen Exp Val PROP} {r g : lwp.Hyp_gen Exp Val PROP}
-
-/-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
-bill `G`. -/
-theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n e e'] (hφ : φ)
-    (hn : 0 < n) (Φ : Val → PROP) :
-    threadExpr i C e ⊢
-      (∃ (G : OblIds) (m : Nat) (R : OblIds),
-        (thCarriers i G ∗ Obl.fuels G ((n + m : Nat) : Measure) ∗ Wit.layers R) ∗
-        (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ Wit.creds R -∗
-          threadExpr i C e' -∗ |={E}=>m lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }})) -∗
-      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  haveI := hpe.pureExecCtx
-  iintro HT ⟨%G, %m, %R, ⟨HG, HF, HR⟩, H⟩
-  icases Obl.fuels_add n m G $$ HF with ⟨HF, HFm⟩
-  iapply lwp_pure_step n e e' φ Φ hφ hn
-  iframe HT HG HF HR
-  iintro HT HG HW
-  iapply H $$ HG HFm HW HT
-
-/-- Binding the subexpression `e'` of `e = fill K e'`: the token moves `K` into its context. -/
-theorem tac_lwp_bind (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e K]
-    (Φ : Val → PROP) :
-    threadExpr i C e ⊢
-      (threadExpr i (K ++ C) e' -∗
-        lWP[J]⟨r, g⟩ e' @ s; i; E
-          {{ v, lWP[J]⟨r, g⟩ (fill K (Exp.ofVal v : Exp)) @ s; i; E {{ Φ }} }}) -∗
-      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro HT H
-  rw [← h.eq_fill]
-  iapply lwp_bind_fill K
-  iapply H
-  iapply (threadExpr_fill i C K e').mp $$ HT
-
-end Tactic
-
-/-! ### The bookkeeping of a step -/
-
-section Steps
-
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-
-theorem stepPre_nil {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds) :
-    thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ stepPre (PROP := PROP) i G ∅ := by
-  iintro HG HF
-  simp only [stepPre]
-  iframe HG HF
-  iapply Wit.layers_empty
-
-theorem stepPre_wit {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds) (k : OblId)
-    (ℓ : Layer) :
-    thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ Wit.layer k ℓ -∗
-      stepPre (PROP := PROP) i G {k} := by
-  iintro HG HF Hk
-  simp only [stepPre]
-  iframe HG HF
-  iapply Wit.layers_singleton k ℓ $$ Hk
-
-variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
-  [TemporalInterp_gen Exp State Empty PROP]
-  [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {J : lwp.CallSpec_gen Exp Val PROP} {r g : lwp.Hyp_gen Exp Val PROP}
-
-/-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`
-units of fuel of the bill `G`. -/
-theorem tac_lwp_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
-    (Φ : Val → PROP) {G : OblIds} {m : Nat} :
-    threadExpr i C e ⊢ thCarriers i G -∗ Obl.fuels G ((m + 1 : Nat) : Measure) -∗
-      (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ threadExpr i C e' -∗
-        |={E}=>m lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
-      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro HT HG HF H
-  iapply tac_lwp_pure hφ Nat.one_pos Φ $$ HT
-  iexists G, m, ∅
-  isplitl [HG HF]
-  · rw [Nat.add_comm 1 m]
-    iframe HG HF
-    iapply Wit.layers_empty
-  iintro HG HF - HT
-  iapply H $$ HG HF HT
-
-end Steps
-
-/-- `lwp_pure H`: a pure step of the redex of the goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the
-token `H : threadExpr i C e`.  The pure condition is tried with `trivial` and `decide`, else left
-as the first goal; the goal left is the existential premise of `tac_lwp_pure`, whose judgment is
-at `⟨g, g⟩`. -/
-syntax (name := lwpPure) "lwp_pure " colGt ident : tactic
-
-macro_rules
-  | `(tactic| lwp_pure $H:ident) =>
-    `(tactic| (iapply tac_lwp_pure ?hφ (by decide) $$ $H:ident
-               try case hφ => first | trivial | decide))
-
-/-- `lwp_step H HG HF`: one pure step, observing no witness, of the redex of the goal
-`lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the token `H : threadExpr i C e`, the bill
-`HG : thCarriers i G` and its fuel `HF : Obl.fuels G ((m + 1 : Nat) : Measure)` (or a numeral),
-which come back under their names, `HF` with `m` units; the goal becomes
-`lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }}`. -/
-syntax (name := lwpStep) "lwp_step " colGt ident ppSpace colGt ident ppSpace colGt ident : tactic
-
-macro_rules
-  | `(tactic| lwp_step $H:ident $HG:ident $HF:ident) =>
-    `(tactic| (iapply tac_lwp_step ?hφ $$ $H:ident $HG:ident $HF:ident
-               try case hφ => first | trivial | decide
-               iintro $HG:ident $HF:ident $H:ident
-               imodintro))
-
-/-- `lwp_bind e' H`: focus on the subexpression `e'` of the goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`;
-the token `H : threadExpr i C e` becomes `H : threadExpr i (K ++ C) e'`. -/
-syntax (name := lwpBind) "lwp_bind " colGt term:max ppSpace colGt ident : tactic
-
-macro_rules
-  | `(tactic| lwp_bind $e $H:ident) =>
-    `(tactic| (iapply tac_lwp_bind $e $$ $H:ident; iintro $H:ident))
-
-/-- `lwp_expr_simp`: computes the substitutions, the contexts `fill K e` and the negations `!b` of
-the goal, and writes its values as `ToVal.ofVal v`, the form that the step tactics expect. -/
-macro "lwp_expr_simp" : tactic =>
-  `(tactic| (
-    simp (config := {decide := true}) only
-      [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, List.nil_append, List.append_nil,
-        List.cons_append, EctxItemLanguage.fill_append, EctxItemLanguage.fill_nil,
-        EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill, Bool.not_true, Bool.not_false]
-    try simp only [val_to_ofVal]))
-
-/-! ## Finding the hypotheses of a step
-
-The tactics above without hypothesis names, which find the token, the bill and the fuel in the
-context by their shape, and `lwp_pures`. -/
+/-! ## Simplifying the expressions -/
 
 /-- Computes `v₁ == v₂` on closed values by evaluation. -/
 simproc_decl reduceValBEq (@BEq.beq Val _ _ _) := fun e => do
@@ -380,42 +57,65 @@ simproc_decl reduceValBEq (@BEq.beq Val _ _ _) := fun e => do
   if r.isConstOf ``true || r.isConstOf ``false then return .done { expr := r }
   return .continue
 
-/-- `lwp_expr_eval`: `lwp_expr_simp` that also computes the comparisons `v₁ == v₂` of closed
-values, `decide` of decided propositions and the arithmetic of integer literals. -/
-macro "lwp_expr_eval" : tactic =>
+/-- The passes of `lwp_expr_simp`, each tried: the tokens whose expression returned to a value
+leave the context of their bind; the expressions are computed, their values written
+`Exp.val v`; the values are written back as `ofVal v`, the form of the instances. -/
+macro "lwp_expr_simp_passes" : tactic =>
   `(tactic| (
-    simp (config := {decide := true}) only
-      [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, List.nil_append, List.append_nil,
-        List.cons_append, EctxItemLanguage.fill_append, EctxItemLanguage.fill_nil,
-        EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill, Bool.not_true, Bool.not_false,
-        reduceValBEq, _root_.decide_true, _root_.decide_false, Int.reduceAdd, Int.reduceSub,
-        Int.reduceMul, Int.reduceNeg]
+    try simp only [val_to_ofVal, threadExpr_append_ofVal]
+    try simp (config := {decide := true}) only
+      [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, EctxItemLanguage.fill_append,
+        EctxItemLanguage.fill_nil, EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill,
+        Bool.not_true, Bool.not_false, reduceValBEq, _root_.decide_true, _root_.decide_false,
+        Int.reduceAdd, Int.reduceSub, Int.reduceMul, Int.reduceNeg]
     try simp only [val_to_ofVal]))
 
-section AutoStep
+/-! ## Finding the goal and the hypotheses of a step -/
+
+public meta section
 
 open Lean Elab Tactic Meta
 
-/-- The parsed proof-mode goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, its thread `i` and its
-expression `e`. -/
-meta def lwpGoal? (goal : Expr) : MetaM (Option (IrisGoal × Expr × Expr)) := do
+/-- `lwp_expr_simp`: the passes of `lwp_expr_simp_passes`; it fails if they change nothing. -/
+elab "lwp_expr_simp" : tactic => do
+  let before ← instantiateMVars (← getMainTarget)
+  evalTactic (← `(tactic| lwp_expr_simp_passes))
+  if (← getGoals).isEmpty then return
+  if (← instantiateMVars (← getMainTarget)) == before then
+    throwError "lwp_expr_simp: no progress"
+
+/-- A goal of the proof mode whose conclusion is a `glwp` of HeapLang: the parsed goal, and the
+hypothesis `r`, the thread `i` and the expression `e` of the conclusion. -/
+structure LwpGoal where
+  /-- The parsed goal. -/
+  ig : IrisGoal
+  /-- The hypothesis usable at once. -/
+  r : Expr
+  /-- The thread. -/
+  i : Expr
+  /-- The expression. -/
+  e : Expr
+
+/-- The goal `Δ ⊢ glwp β d J r g i E e Φ` of HeapLang, up to reducible definitions (`plwp`): the
+head `glwp` at its 28 arguments, the language's expressions `Exp`. -/
+def lwpGoal? (goal : Expr) : MetaM (Option LwpGoal) := do
   let some ig := parseIrisGoal? (← instantiateMVars goal) | return none
-  let g := ig.goal.consumeMData
-  unless g.isAppOfArity ``Lwp.lwp 16 do return none
-  return some (ig, g.getArg! 12, g.getArg! 14)
+  let g ← whnfR ig.goal.consumeMData
+  unless g.isAppOfArity ``glwp 28 && (g.getArg! 8).isConstOf ``Exp do return none
+  return some { ig, r := g.getArg! 22, i := g.getArg! 24, e := g.getArg! 26 }
 
 /-- `a` and `b` are equal up to reducible unfolding (no metavariable is assigned). -/
-meta def eqReducible (a b : Expr) : MetaM Bool :=
+def eqReducible (a b : Expr) : MetaM Bool :=
   withNewMCtxDepth <| withReducible <| isDefEq a b
 
 /-- The last `k` arguments of an application of the constant `c`. -/
-meta def lastArgs? (ty : Expr) (c : Name) (k : Nat) : Option (Array Expr) :=
+def lastArgs? (ty : Expr) (c : Name) (k : Nat) : Option (Array Expr) :=
   if ty.getAppFn.isConstOf c && ty.getAppNumArgs ≥ k then
     some (ty.getAppArgs.extract (ty.getAppNumArgs - k) ty.getAppNumArgs)
   else none
 
 /-- The name and type of the most recent spatial hypothesis whose type satisfies `p`. -/
-meta def findSpatialHyp {u : Lean.Level} {prop bi e : Expr} (hyps : @Hyps u prop bi e)
+def findSpatialHyp {u : Lean.Level} {prop bi e : Expr} (hyps : @Hyps u prop bi e)
     (p : Expr → MetaM Bool) : MetaM (Option (Name × Expr)) := do
   let r ← hyps.findM? fun _ _ b ty => do
     if isTrue b then return false
@@ -424,7 +124,7 @@ meta def findSpatialHyp {u : Lean.Level} {prop bi e : Expr} (hyps : @Hyps u prop
 
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`: its name and its
 context `C`. The threads are compared by the given test, by default up to reducible unfolding. -/
-meta def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) (eqI : Expr → Expr → MetaM Bool := eqReducible) : MetaM (Name × Expr) := do
   let some (n, ty) ← findSpatialHyp hyps fun ty => do
       let some #[i', _, e'] := lastArgs? ty ``threadExpr 3 | return false
@@ -432,9 +132,9 @@ meta def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps :
     | throwError "{tac}: no hypothesis threadExpr {i} _{indentExpr e}\n(the token of the thread)"
   return (n, ty.getAppArgs[ty.getAppNumArgs - 2]!)
 
-/-- The bill `thCarriers i G` of the thread `i` (also written `Par.bill (.thread i) G`): its name
-and `G`. The threads are compared by the given test, by default up to reducible unfolding. -/
-meta def findBill (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+/-- The bill `thCarriers i D` of the thread `i` (also written `Par.bill (.thread i) D`): its name
+and `D`. The threads are compared by the given test, by default up to reducible unfolding. -/
+def findBill (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i : Expr) (eqI : Expr → Expr → MetaM Bool := eqReducible) : MetaM (Name × Expr) := do
   let some (n, ty) ← findSpatialHyp hyps fun ty => do
       let some #[i', _] := lastArgs? (← whnfR ty) ``Th.carriers 2 | return false
@@ -442,46 +142,82 @@ meta def findBill (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : 
     | throwError "{tac}: no hypothesis thCarriers {i} _ (the bill of the thread)"
   return (n, (← whnfR ty).getAppArgs.back!)
 
+/-- The amount `n` of a fuel is `m + 1` for some `m`, as the step lemma asks (a numeral, or a
+successor; no metavariable is assigned). -/
+def hasUnit (n : Expr) : MetaM Bool := withNewMCtxDepth do
+  let m ← mkFreshExprMVar (mkConst ``Nat)
+  let succ ← mkAppOptM ``Nat.cast #[mkConst ``Measure, none, ← mkAppM ``HAdd.hAdd #[m, mkNatLit 1]]
+  try isDefEq n succ catch _ => pure false
+
 /-- The names of the hypotheses of a step: the token, the bill and its fuel. -/
 structure StepHyps where
+  /-- The token `threadExpr i C e`. -/
   token : Name
+  /-- The bill `thCarriers i D`. -/
   bill : Name
+  /-- The fuel `Obl.fuels D (m + 1)`. -/
   fuel : Name
 
 /-- The token of the thread `i` with the expression `e` in the goal `ig`, its bill
-`thCarriers i G` and the fuel `Obl.fuels G n` of the bill. -/
-meta def findStepHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM StepHyps := do
+`thCarriers i D` and a fuel `Obl.fuels D n` of the bill with a unit left. -/
+def findStepHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM StepHyps := do
   let (token, _) ← findToken tac ig.hyps i e
-  let (bill, G) ← findBill tac ig.hyps i
-  let some (fuel, _) ← findSpatialHyp ig.hyps fun ty => do
-      let some #[G', _] := lastArgs? ty ``Obl.fuels 2 | return false
-      eqReducible G' G
-    | throwError "{tac}: no hypothesis Obl.fuels {G} _ (the fuel of the bill of the thread)"
-  return { token, bill, fuel }
+  let (bill, D) ← findBill tac ig.hyps i
+  let fuelOf (ty : Expr) : MetaM (Option Expr) := do
+    let some #[D', n] := lastArgs? ty ``Obl.fuels 2 | return none
+    return if ← eqReducible D' D then some n else none
+  if let some (fuel, _) ← findSpatialHyp ig.hyps fun ty => do
+      let some n ← fuelOf ty | return false
+      hasUnit n then
+    return { token, bill, fuel }
+  let some (fuel, ty) ← findSpatialHyp ig.hyps fun ty => return (← fuelOf ty).isSome
+    | throwError "{tac}: no hypothesis Obl.fuels {D} _ (the fuel of the bill of the thread)"
+  throwError "{tac}: no unit of fuel left in {fuel} : {ty}"
+
+/-! ## The redex -/
 
 /-- `e` is a value: `Exp.val v` up to instance unfolding. -/
-meta def isValExp (e : Expr) : MetaM Bool :=
+def isValExp (e : Expr) : MetaM Bool :=
   return (← withTransparency .instances <| whnf e).isAppOf ``Exp.val
 
-/-- `e` has something for `lwp_expr_eval` to compute: a substitution, a context, a negation, a
-comparison, a `decide` or an arithmetic operation. -/
-meta def needsEval (e : Expr) : Bool :=
-  (e.find? fun x => x.isConst && [``Exp.subst, ``EvContext.fill, ``EctxItemLanguage.fillItem,
-    ``ECtxItem.fill, ``BEq.beq, ``not, ``Decidable.decide, ``HAdd.hAdd, ``HSub.hSub,
-    ``HMul.hMul, ``Neg.neg].contains x.constName!).isSome
+/-- `e` is not a value: `toVal e = none` by unfolding (no metavariable is assigned). -/
+def notValue (e : Expr) : MetaM Bool := withNewMCtxDepth do
+  let none ← mkAppOptM ``Option.none #[mkConst ``Val]
+  try isDefEq (← mkAppM ``Iris.ProgramLogic.ToVal.toVal #[e]) none catch _ => pure false
 
-/-- The pure condition `φ` and the result `e'` of the one-step pure redex of `e`
-(`PureExecCtx φ 1 e e'`). -/
-meta def findPureRedex? (e : Expr) : MetaM (Option (Expr × Expr)) := do
+/-- `e` has something for `lwp_expr_simp` to compute: a substitution, a context, a negation, a
+comparison, a `decide` or an arithmetic operation. -/
+def needsEval (e : Expr) : Bool :=
+  (e.find? fun x => x.isConst && [``Exp.subst, ``Iris.ProgramLogic.EvContext.fill,
+    ``EctxItemLanguage.fillItem, ``ECtxItem.fill, ``BEq.beq, ``not, ``Decidable.decide,
+    ``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``Neg.neg].contains x.constName!).isSome
+
+/-- The redex that an instance of `PureExecCtx` steps: the expression of its `ofPureExec`. -/
+def redexOf (inst : Expr) : Option Expr :=
+  (inst.find? (·.isAppOfArity ``PureExecCtx.ofPureExec 5)).map (·.getArg! 2)
+
+/-- The one-step pure redex of `e` (`PureExecCtx φ 1 e e'`): its pure condition `φ`, the result
+`e'` and the redex. -/
+def findPureRedex? (e : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
   let φ ← mkFreshExprMVar (mkSort .zero)
   let n ← mkFreshExprMVar (mkConst ``Nat)
   let e' ← mkFreshExprMVar (mkConst ``Exp)
-  let some _ ← synthInstance? (mkAppN (mkConst ``PureExecCtx) #[φ, n, e, e']) | return none
+  let some inst ← synthInstance? (mkAppN (mkConst ``PureExecCtx) #[φ, n, e, e']) | return none
   unless (← whnfD (← instantiateMVars n)).rawNatLit? == some 1 do return none
-  return some (← instantiateMVars φ, ← instantiateMVars e')
+  let inst ← instantiateMVars inst
+  return some (← instantiateMVars φ, ← instantiateMVars e', (redexOf inst).getD e)
+
+/-- The pattern `p` elaborated as an expression, its holes as metavariables. -/
+def elabPattern (p : TSyntax `hl_exp) : TacticM Expr := withMainContext do
+  Term.withoutErrToSorry <| Term.elabTermEnsuringType (← `(hl($p))) (mkConst ``Exp)
+
+/-- The redex unifies with the pattern `p` (nothing is assigned). -/
+def matchesPattern (p : TSyntax `hl_exp) (redex : Expr) : TacticM Bool :=
+  withoutModifyingState do
+    try isDefEq redex (← elabPattern p) catch _ => pure false
 
 /-- The pure condition `φ` is proved by `trivial` or `decide` (nothing is assigned). -/
-meta def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
+def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
   if φ.hasMVar then return false
   let saved ← saveState
   let m ← mkFreshExprMVar φ
@@ -493,59 +229,84 @@ meta def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
   saved.restore
   return ok
 
+/-! ## The driver -/
+
 /-- What a step finds in the main goal; `H` holds the hypotheses that pay for a step. -/
 inductive StepView (H : Type) where
-  /-- The goal is not an `lWP` of the proof mode. -/
+  /-- The goal is not a `glwp` of HeapLang in the proof mode. -/
   | notLwp
   /-- The expression is a value. -/
   | value
   /-- The expression `e` has no one-step pure redex. -/
   | noRedex (e : Expr)
+  /-- The pure redex does not unify with the pattern of the tactic. -/
+  | noMatch (redex : Expr) (pattern : TSyntax `hl_exp)
   /-- A pure step to `e'` with the pure condition `φ`, and the hypotheses that pay for it. -/
   | step (φ e' : Expr) (hyps : H)
 
 /-- The view of the main goal for the tactic `tac`; `find tac ig i e` finds the hypotheses that
-pay for a step of the thread `i` with the expression `e` in the goal `ig`.  With `eval`, an
-expression without redex is computed with `lwp_expr_eval` first (once) if it has something to
-compute. -/
-meta partial def stepView {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
-    (tac : String) (eval : Bool := true) : TacticM (StepView H) := withMainContext do
-  let some (ig, i, e) ← lwpGoal? (← getMainTarget) | return .notLwp
-  if ← isValExp e then return .value
-  match ← findPureRedex? e with
-  | some (φ, e') => return .step φ e' (← find tac ig i e)
+pay for a step of the thread `i` with the expression `e` in the goal `ig`. A step is taken only
+at a redex that unifies with the pattern, if there is one. With `eval`, an expression without
+redex is computed with `lwp_expr_simp` first (once) if it has something to compute. -/
+partial def stepView {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+    (tac : String) (pattern : Option (TSyntax `hl_exp) := none) (eval : Bool := true) :
+    TacticM (StepView H) := withMainContext do
+  let some g ← lwpGoal? (← getMainTarget) | return .notLwp
+  if ← isValExp g.e then return .value
+  match ← findPureRedex? g.e with
+  | some (φ, e', redex) =>
+    if let some p := pattern then
+      unless ← matchesPattern p redex do return .noMatch redex p
+    return .step φ e' (← find tac g.ig g.i g.e)
   | none =>
-    if eval && needsEval e then
+    if eval && needsEval g.e then
       let done ← try
-          evalTactic (← `(tactic| lwp_expr_eval))
+          evalTactic (← `(tactic| lwp_expr_simp))
           pure true
         catch _ => pure false
-      if done then return ← stepView find tac (eval := false)
-    return .noRedex e
+      if done then return ← stepView find tac pattern (eval := false)
+    return .noRedex g.e
 
 /-- The reason why the view `v` is not a step, as an error of the tactic `tac`. -/
-meta def throwNoStep {α H : Type} (tac : String) : StepView H → TacticM α
-  | .notLwp => throwError "{tac}: the goal is not an lWP of the proof mode"
+def throwNoStep {α H : Type} (tac : String) : StepView H → TacticM α
+  | .notLwp => throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
   | .value => throwError "{tac}: the expression is a value"
   | .noRedex e => throwError "{tac}: no one-step pure redex in{indentExpr e}"
+  | .noMatch redex p => throwError "{tac}: the pure redex{indentExpr redex}\ndoes not match \
+      the pattern {p}"
   | .step φ _ _ => throwError "{tac}: the pure condition{indentExpr φ}\nis not proved by trivial \
       or decide"
 
+/-- `lwp_expr_simp` at a main goal whose expression has something to compute. -/
+def simpIfNeeded : TacticM Unit := do
+  if (← getGoals).isEmpty then return
+  if let some g ← withMainContext do lwpGoal? (← getMainTarget) then
+    if needsEval g.e then
+      try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
+
 /-- One pure step, as the tactic `tac`: `find` gives its hypotheses as in `stepView`, and
-`run tac e' h` takes the step to `e'` with them.  The step tactics of HeapLang and of its gas
-(`Lantana/Budget/HeapLang/ProofMode.lean`) are two instances. -/
-meta def evalStep {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
-    (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
-  match ← stepView find tac with
-  | .step _ e' h => run tac e' h
+`run tac e' h` takes the step to `e'` with them; the reduct is then computed by `lwp_expr_simp`
+if it has something to compute. A step tactic with another payer gives its own `find` and
+`run`. -/
+def evalStep {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+    (run : String → Expr → H → TacticM Unit) (tac : String)
+    (pattern : Option (TSyntax `hl_exp) := none) : TacticM Unit := do
+  match ← stepView find tac pattern with
+  | .step _ e' h =>
+    run tac e' h
+    simpIfNeeded
   | v => throwNoStep tac v
 
 /-- The steps of `evalPures`, at most `bound`; the number of steps taken. -/
-meta partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
     (run : String → Expr → H → TacticM Unit) (tac : String) (bound : Nat) (taken : Nat := 0) :
     TacticM Nat := do
   if taken ≥ bound then return taken
-  let .step φ e' h ← stepView find tac | return taken
+  let saved ← saveState
+  let view ← try stepView find tac catch _ => do
+    saved.restore
+    pure .notLwp
+  let .step φ e' h := view | return taken
   unless ← provesPureCond φ do return taken
   if taken = 0 then run tac e' h
   else
@@ -554,62 +315,55 @@ meta partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → E
     catch _ =>
       saved.restore
       return taken
-  if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
-    if needsEval e then
-      try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
+  simpIfNeeded
   puresLoop find run tac bound (taken + 1)
 
-/-- The steps of `evalStep` repeated, with `lwp_expr_eval` between them, until the expression is
+/-- The steps of `evalStep` repeated, with `lwp_expr_simp` between them, until the expression is
 a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
-prove, or, after the first step, has one that `run` fails to take; it fails if no step is
-taken. -/
-meta def evalPures {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+prove, or, after the first step, has one that `find` or `run` fails to take; it fails if no step
+is taken. -/
+def evalPures {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
     (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
   if (← puresLoop find run tac 10000) == 0 then throwNoStep tac (← stepView find tac)
 
-/-- The named `lwp_step` with the hypotheses `h`, raising the errors of its elaboration. -/
-meta def runStep (tac : String) (_ : Expr) (h : StepHyps) : TacticM Unit := do
+/-- The step `tac_lwp_step` with the hypotheses `h`, which come back under their names; the
+pure condition is tried with `trivial` and `decide`, else left as a goal. -/
+def runStep (tac : String) (_ : Expr) (h : StepHyps) : TacticM Unit := do
   let (H, HG, HF) := (mkIdent h.token, mkIdent h.bill, mkIdent h.fuel)
-  let stx ← `(tactic| lwp_step $H $HG $HF)
+  let stx ← `(tactic| (
+    iapply tac_lwp_step ?hφ $$ $H:ident $HG:ident $HF:ident
+    try case hφ => first | trivial | decide
+    iintro $HG:ident $HF:ident $H:ident
+    imodintro))
   try Term.withoutErrToSorry <| evalTactic stx
-  catch ex => throwError "{tac}: the step with {H} {HG} {HF} fails (is there fuel left in \
-    {HF}?):{indentD ex.toMessageData}"
+  catch ex => throwError "{tac}: the step with {H} {HG} {HF} fails:{indentD ex.toMessageData}"
 
-/-- The token of the goal's thread and expression. -/
-meta def findGoalToken (tac : String) : TacticM (TSyntax `ident) := withMainContext do
-  let some (ig, i, e) ← lwpGoal? (← getMainTarget)
-    | throwError "{tac}: the goal is not an lWP of the proof mode"
-  return mkIdent (← findToken tac ig.hyps i e).1
+/-! ## The tactics -/
 
-/-- `lwp_step`: `lwp_step H HG HF` with the token `H : threadExpr i C e` of the goal's thread and
-expression, the bill `HG : thCarriers i G` and its fuel `HF : Obl.fuels G n` found in the
-context.  It fails on a value and on an expression without a one-step pure redex, even after
-`lwp_expr_eval`. -/
-syntax (name := lwpStepAuto) "lwp_step" : tactic
-
-elab_rules : tactic
-  | `(tactic| lwp_step) => evalStep findStepHyps runStep "lwp_step"
-
-/-- `lwp_pure`: `lwp_pure H` with the token `H` of the goal's thread and expression. -/
-syntax (name := lwpPureAuto) "lwp_pure" : tactic
+/-- `lwp_pure`: one pure step of the redex of the goal `glwp β d J r g i E e Φ`, paid by one
+unit of the fuel `Obl.fuels D (m + 1)` of the bill `thCarriers i D` of the token
+`threadExpr i C e`, all three found in the spatial context; they come back under their names, the
+fuel with `m` units and the token at the reduct `e'`, and the goal becomes
+`glwp β d J g g i E e' Φ`. An expression without redex is computed with `lwp_expr_simp` first.
+`lwp_pure H HG HF` names the token, the bill and the fuel; `lwp_pure (e)` steps only a redex that
+unifies with the pattern `e`. The pure condition is tried with `trivial` and `decide`, else left
+as a goal. -/
+syntax (name := lwpPure) "lwp_pure" (ppSpace colGt "(" hl_exp ")")?
+  (ppSpace colGt ident ppSpace colGt ident ppSpace colGt ident)? : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_pure) => do
-    let H ← findGoalToken "lwp_pure"
-    evalTactic (← `(tactic| lwp_pure $H))
+  | `(tactic| lwp_pure $[( $p )]? $[$H $HG $HF]?) => do
+    let find : String → IrisGoal → Expr → Expr → MetaM StepHyps :=
+      match H, HG, HF with
+      | some H, some HG, some HF => fun _ _ _ _ =>
+        pure { token := H.getId, bill := HG.getId, fuel := HF.getId }
+      | _, _, _ => findStepHyps
+    evalStep find runStep "lwp_pure" p
 
-/-- `lwp_bind e'`: `lwp_bind e' H` with the token `H` of the goal's thread and expression. -/
-syntax (name := lwpBindAuto) "lwp_bind " colGt term:max : tactic
-
-elab_rules : tactic
-  | `(tactic| lwp_bind $e') => do
-    let H ← findGoalToken "lwp_bind"
-    evalTactic (← `(tactic| lwp_bind $e' $H))
-
-/-- `lwp_pures`: `lwp_step` repeated, with `lwp_expr_eval` between steps, until the expression is
-a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
-prove, or, after the first step, has one that `lwp_step` fails to take, as when no fuel is left;
-it fails if no step is taken.  A call of a `rec` value is a pure redex, a recursive call
+/-- `lwp_pures`: `lwp_pure` repeated, with `lwp_expr_simp` between steps, until the expression
+is a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do
+not prove, or, after the first step, has one that `lwp_pure` cannot take, as when no fuel is
+left; it fails if no step is taken. A call of a `rec` value is a pure redex, a recursive call
 included: to stop before a recursive call, leave the bill only the fuel of the steps before
 it. -/
 syntax (name := lwpPures) "lwp_pures" : tactic
@@ -617,6 +371,59 @@ syntax (name := lwpPures) "lwp_pures" : tactic
 elab_rules : tactic
   | `(tactic| lwp_pures) => evalPures findStepHyps runStep "lwp_pures"
 
-end AutoStep
+/-- The context `K` as a list literal `[k₁, …, kₙ]`, from the appends and conses that the
+instances of `InCtx` build. -/
+partial def listLit? (K : Expr) : MetaM (Option (List Expr)) := do
+  let K ← instantiateMVars K
+  if K.isAppOfArity ``List.nil 1 then return some []
+  if K.isAppOfArity ``List.cons 3 then
+    return (← listLit? (K.getArg! 2)).map (K.getArg! 1 :: ·)
+  if K.isAppOfArity ``HAppend.hAppend 6 then
+    let some l₁ ← listLit? (K.getArg! 4) | return none
+    let some l₂ ← listLit? (K.getArg! 5) | return none
+    return some (l₁ ++ l₂)
+  return none
+
+/-- `lwp_bind e H`: focus on the subexpression `e` of the goal `glwp β d J r g i E e₀ Φ`, in
+evaluation position, `e₀ = fill K e` (`InCtx`); the token `H : threadExpr i C e₀` becomes
+`H : threadExpr i (K ++ C) e`, and the goal `glwp β d J r g i E e Ψ` with the continuation
+`Ψ v = glwp β d J r g i E (fill K v) Φ`. At `r = ⊥` and `e` not a value, the continuation is at
+`g g` and `e` at `⊥ g` (`tac_lwp_bind_guarded`); `e` is not a value when `toVal e = none` holds
+by unfolding. At `K = []` nothing changes. `lwp_bind e`
+finds the token of the goal's thread and expression. -/
+syntax (name := lwpBind) "lwp_bind" ppSpace colGt term:max (ppSpace colGt ident)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_bind $e $[$H]?) => withMainContext do
+    let tac := "lwp_bind"
+    let some g ← lwpGoal? (← getMainTarget)
+      | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+    let e' ← Term.withoutErrToSorry <| Term.elabTermEnsuringType e (mkConst ``Exp)
+    let e' ← instantiateMVars e'
+    let H ← match H with
+      | some H => pure H
+      | none => pure (mkIdent (← findToken tac g.ig.hyps g.i g.e).1)
+    let K ← mkFreshExprMVar (← mkAppM ``List #[mkConst ``ECtxItem])
+    let some inst ← synthInstance? (mkAppN (mkConst ``InCtx) #[e', g.e, K])
+      | throwError "{tac}: no subexpression{indentExpr e'}\nin evaluation position \
+          in{indentExpr g.e}"
+    let some ks ← listLit? K
+      | throwError "{tac}: the context{indentExpr (← instantiateMVars K)}\nis not a list"
+    if ks.isEmpty then return
+    let K ← Term.exprToSyntax (← mkListLit (mkConst ``ECtxItem) ks)
+    let eStx ← Term.exprToSyntax e'
+    let instStx ← Term.exprToSyntax inst
+    if g.r.isAppOf ``noHyp && (← notValue e') then
+      evalTactic (← `(tactic|
+        (iapply tac_lwp_bind_guarded (K := $K) (h := $instStx) $eStx rfl $$ $H:ident
+         iintro $H:ident)))
+    else
+      evalTactic (← `(tactic|
+        (iapply tac_lwp_bind (K := $K) (h := $instStx) $eStx $$ $H:ident
+         iintro $H:ident)))
+
+end
 
 end Lantana.HeapLang
+
+end
