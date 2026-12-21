@@ -1,7 +1,7 @@
-/- Waits for the toy's rules and its registry of an era: `wpDev`, `wpDev_pop`, `wpDev_top`
-(`old/Lantana/ToyMach/Rules.lean`) and `guar_outSnap`
-(`old/Lantana/ToyMach/System/EraRegistry.lean`). The tests of the shares of the bytes, which
-need only the resources, are `LantanaTest/ToyMach/Out.lean`. -/
+/- Waits for the toy's registry of an era: `guar_outSnap`
+(`old/Lantana/ToyMach/System/EraRegistry.lean`); the rules it uses are
+`Lantana/ToyMach/Rules.lean`. The tests of the shares of the bytes, which need only the
+resources, are `LantanaTest/ToyMach/Out.lean`. -/
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
