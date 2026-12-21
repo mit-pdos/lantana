@@ -19,14 +19,14 @@ below the level of the guarantee, which instance search compares (`RankLe` at th
 At a level `L` of the formula layer, under `L.bound` and at `L.dec G`, the temporal formulas over
 codes read the guarantees of the meanings of their codes at every knowledge, and the meaning of a
 code with no syntax to read guarantees the canonical property of the code (`L.canon s p`), so
-that a content that mixes formulas, propositions and stored codes is inferred. See
-`docs/adequacy.md`, §3.
+that a content that mixes formulas, propositions and stored codes is inferred; an always
+registered with a chosen property guarantees that property. See `docs/adequacy.md`, §3.
 
 ## Main statements
 `GuarOfAt`, `IntoGuarAt`, `SimplExistsAt`, `guarOfAt_exists`, `guarOfAt_sep`,
 `intoGuarAt_canonAt`, `guarOfAt_alwaysIGuarAt`, `guarOfAt_untilIDone`, `GuarOfAt.mono_level`,
-`guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysI`, `guarOfAt_untilI`, `guarOfAt_finallyI`,
-`guarAt_inferred` -/
+`guarOfAt_pred`, `intoGuarAt_canon`, `guarOfAt_alwaysIAs`, `guarOfAt_alwaysI`, `guarOfAt_untilI`,
+`guarOfAt_finallyI`, `guarAt_inferred` -/
 
 @[expose] public noncomputable section
 
@@ -371,7 +371,8 @@ end General
 
 Under the bound of a level `L` and at its decoder at a knowledge `G`. A formula reads the meanings
 of its codes (`Code.Means`) at every knowledge, at its own level `s`, and is read at a level `t`
-above it (`Level.guar_alwaysI_valid`, `Level.guar_untilI_valid`, `Level.guar_finallyI_valid`).
+above it (`Level.guar_alwaysI_valid`, `Level.guar_untilI_valid`, `Level.guar_finallyI_valid`); an
+always registered with a chosen property reads that property (`Level.guar_alwaysIAs`).
 The meaning of a code with no syntax to read, as a stored code `p.pred G`, guarantees the
 canonical property of the code (`Level.guarAt_canon`); against the canonical property of a code
 as target, the meaning of the code, written `P G` with `[p.Means P]`, is checked by the same rule.
@@ -401,6 +402,16 @@ instance guarOfAt_pred (p : Code L) : GuarOfAt L.bound (L.dec G) s (p.pred G) (L
 instance intoGuarAt_canon {s' : Ordinal.{0}} (p : Code L) [p.Means P] [hs : RankLe s' s] :
     IntoGuarAt L.bound (L.dec G) s (P G) (L.canon s' p) :=
   ⟨(L.guarAt_canon s' p G).trans (guarAt_mono_level hs.le)⟩
+
+/-- An always registered with a trace property is inferred as the always of that property. -/
+instance guarOfAt_alwaysIAs [hst : RankLe (Rank.succ s) t] :
+    GuarOfAt L.bound (L.dec G) t (L.alwaysIAs s N p T) (□ₜ T) :=
+  ⟨Level.guar_alwaysIAs (Rank.succ_le_iff.mp hst.le)⟩
+
+/-- An always registered with a trace property, against the always of that property. -/
+instance intoGuarAt_alwaysIAs [hst : RankLe (Rank.succ s) t] :
+    IntoGuarAt L.bound (L.dec G) t (L.alwaysIAs s N p T) (□ₜ T) :=
+  ⟨Level.guar_alwaysIAs (Rank.succ_le_iff.mp hst.le)⟩
 
 /-- An always is inferred as the always of what the meaning of its code guarantees at its level,
 at every knowledge: found as a function `F` of the knowledge, and checked at every knowledge

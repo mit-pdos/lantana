@@ -9,10 +9,11 @@ public import NoStepIndex.ProofMode.Codes
 
 /-! # The proof mode of the temporal formulas over codes
 
-Iris-Lean's `iinv` opens an always of a code, `L.alwaysI s N p`, with what the code means at the
-knowledge of the goal (`Code.Means`) as body, as the package's `intoAcc_handle` opens the handle
-of a code; and the invariant of an obligation, `L.oblInv N k p p'`, with the variant of the
-meanings of its codes as body.
+Iris-Lean's `iinv` opens an always of a code, `L.alwaysI s N p`, and an always registered with a
+trace property, `L.alwaysIAs s N p T`, with what the code means at the knowledge of the goal
+(`Code.Means`) as body, as the package's `intoAcc_handle` opens the handle of a code; and the
+invariant of an obligation, `L.oblInv N k p p'`, with the variant of the meanings of its codes as
+body.
 
 - `iinv N with …` finds the formula of the namespace `N` among the hypotheses.
 - The accessor goes from the mask `E` to `E \ ↑N` at the knowledge `G` of the goal; `↑N ⊆ E` is
@@ -20,7 +21,7 @@ meanings of its codes as body.
   eliminate it, and fix `G` and `E`.
 
 ## Main statements
-`intoAcc_alwaysI`, `intoAcc_oblInv` -/
+`intoAcc_alwaysIAs`, `intoAcc_alwaysI`, `intoAcc_oblInv` -/
 
 @[expose] public section
 
@@ -38,6 +39,28 @@ variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
   [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
   [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
 
+/-- `iinv N with …` opens the always registered with a trace property of the namespace `N`. -/
+instance intoInv_alwaysIAs (s : Ordinal.{0}) (N : Namespace) (p : Code L)
+    (T : TrProp (EventCfg Expr State Event)) : IntoInv (L.alwaysIAs s N p T) N := {}
+
+set_option synthInstance.checkSynthOrder false in
+/-- The accessor of an always registered with a trace property: the meaning of its code at the
+knowledge of the goal. -/
+instance intoAcc_alwaysIAs (s : Ordinal.{0}) (N : Namespace) (p : Code L)
+    (T : TrProp (EventCfg Expr State Event)) {P : L.PredK} [p.Means P] {E : NSet Name}
+    {G : L.Know} :
+    IntoAcc (X := Unit) (L.alwaysIAs s N p T) (↑N ⊆ E) iprop(True)
+      (L.fupdAt G E (E \ ↑N)) (L.fupdAt G (E \ ↑N) E)
+      (fun _ => P G) (fun _ => P G) (fun _ => none) where
+  into_acc hNE := by
+    dsimp only [accessor, Option.getD]
+    iintro #H -
+    imod Level.alwaysIAs_acc hNE $$ H with ⟨HP, Hclose⟩
+    imodintro
+    iexists ()
+    iframe HP
+    iexact Hclose
+
 /-- `iinv N with …` opens the always of the namespace `N`. -/
 instance intoInv_alwaysI (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
     IntoInv (L.alwaysI s N p) N := {}
@@ -48,15 +71,8 @@ instance intoAcc_alwaysI (s : Ordinal.{0}) (N : Namespace) (p : Code L) {P : L.P
     [p.Means P] {E : NSet Name} {G : L.Know} :
     IntoAcc (X := Unit) (L.alwaysI s N p) (↑N ⊆ E) iprop(True)
       (L.fupdAt G E (E \ ↑N)) (L.fupdAt G (E \ ↑N) E)
-      (fun _ => P G) (fun _ => P G) (fun _ => none) where
-  into_acc hNE := by
-    dsimp only [accessor, Option.getD]
-    iintro #H -
-    imod Level.alwaysI_acc hNE $$ H with ⟨HP, Hclose⟩
-    imodintro
-    iexists ()
-    iframe HP
-    iexact Hclose
+      (fun _ => P G) (fun _ => P G) (fun _ => none) := by
+  rw [Level.alwaysI_eq]; exact intoAcc_alwaysIAs s N p _
 
 section OblInv
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]

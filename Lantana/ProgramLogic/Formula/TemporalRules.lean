@@ -16,20 +16,22 @@ content is read through its meaning (`[p.Means P]`, `P G` at the knowledge), and
 tokens (`Lantana/ProgramLogic/TemporalRules.lean`, `TemporalRulesSet.lean`, `TemporalRun.lean`)
 are applied with the equation of the decoder at the label of the code (`Code.dec_means`,
 `Level.untilContent_dec`) and with the guarantee of the canonical property of the code
-(`Level.guarAt_canon`), so that a rule asks for no guarantee and no equation of the decoder. A
-rule that opens an invariant takes `↑N ⊆ E`, by `solve_ndisj` by default.
+(`Level.guarAt_canon`), so that a rule asks for no equation of the decoder, and for no guarantee
+but that of the chosen property of an always registered with it (`Level.alwaysIAs`). A rule that
+opens an invariant takes `↑N ⊆ E`, by `solve_ndisj` by default.
 
-The rules: the opening, registration and allocation of an always; the fractions of an until, its
-share and persistent part, its opening, allocation and discharge, with the sets and forests of
-untils; the same for a finally where the until's rule does not apply as it stands; the allocation
-and opening of the invariant of an obligation; and the guarantees of the formulas, through their
-canonical properties.
+The rules: the opening, registration and allocation of an always, registered with a chosen
+property or with the canonical one; the fractions of an until, its share and persistent part, its
+opening, allocation and discharge, with the sets and forests of untils; the same for a finally
+where the until's rule does not apply as it stands; the allocation and opening of the invariant of
+an obligation; and the guarantees of the formulas, through their registered properties.
 
 ## Main statements
-`Level.alwaysI_alloc`, `Level.alwaysI_acc`, `Level.untilI_init`, `Level.untilI_alloc`,
-`Level.untilI_acc_assigned`, `Level.untilI_discharge`, `Level.finallyI_init`,
-`Level.finallyI_discharge`, `Level.oblInv_alloc`, `Level.oblInv_acc`, `Level.guar_alwaysI`,
-`Level.guar_untilI`, `Level.guar_finallyI`, `Level.guar_untilIDone` -/
+`Level.alwaysIAs_alloc`, `Level.alwaysIAs_register`, `Level.alwaysIAs_acc`, `Level.alwaysI_alloc`,
+`Level.alwaysI_acc`, `Level.untilI_init`, `Level.untilI_alloc`, `Level.untilI_acc_assigned`,
+`Level.untilI_discharge`, `Level.finallyI_init`, `Level.finallyI_discharge`, `Level.oblInv_alloc`,
+`Level.oblInv_acc`, `Level.guar_alwaysIAs`, `Level.guar_alwaysI`, `Level.guar_untilI`,
+`Level.guar_finallyI`, `Level.guar_untilIDone` -/
 
 @[expose] public noncomputable section
 
@@ -54,38 +56,63 @@ variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
 /-! ## Always -/
 
 section Always
+variable {T : TrProp (EventCfg Expr State Event)}
+
+/-- Opening an always registered with a trace property: the meaning of its code, with the update
+that closes it. -/
+theorem Level.alwaysIAs_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
+    L.alwaysIAs s N p T ⊢
+      L.fupdAt G E (E \ ↑N) iprop(P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E emp)) := by
+  rw [Level.alwaysIAs_eq]
+  exact alwaysIGuarAt_acc (p.dec_means G) hNE
 
 /-- Opening an always: the meaning of its code, with the update that closes it. -/
 theorem Level.alwaysI_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.alwaysI s N p ⊢ L.fupdAt G E (E \ ↑N) iprop(P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E emp)) := by
-  rw [Level.alwaysI_eq]
-  exact alwaysIGuarAt_acc (p.dec_means G) hNE
+  rw [Level.alwaysI_eq]; exact Level.alwaysIAs_acc hNE
+
+/-- Allocating an always registered with `T` from the meaning of its code and the guarantee of
+`T` by that meaning: its invariant, and the record of `T` at the current position. -/
+theorem Level.alwaysIAs_alloc (s : Ordinal.{0}) (N : Namespace) (p : Code L) [p.Means P] :
+    L.guarAt G s (P G) T ⊢ P G -∗ L.mupdAt G E E (L.alwaysIAs s N p T) := by
+  rw [Level.alwaysIAs_eq]
+  exact alwaysIGuarAt_alloc (p.dec_means G)
 
 /-- Allocating an always from the meaning of its code: its invariant, and the record of the
-guarantee of its content at the current position. -/
+canonical property of its code at the current position. -/
 theorem Level.alwaysI_alloc (s : Ordinal.{0}) (N : Namespace) (p : Code L) [p.Means P] :
     P G ⊢ L.mupdAt G E E (L.alwaysI s N p) := by
   rw [Level.alwaysI_eq]
-  iintro HP
-  iapply alwaysIGuarAt_alloc (p.dec_means G) $$ [] HP
-  iapply L.guarAt_canon s p G
+  exact wand_entails ((L.guarAt_canon s p G).trans (Level.alwaysIAs_alloc s N p))
 
-/-- Allocating an always whose content may hold the handle of its own code. The invariant is
-opened to register the record, so that `N` is in the mask. -/
+/-- Allocating an always registered with `T` whose content may hold the handle of its own code.
+The invariant is opened to register the record, so that `N` is in the mask. -/
+theorem Level.alwaysIAs_alloc_self (s : Ordinal.{0}) (N : Namespace) (p : Code L) [p.Means P]
+    (hNE : ↑N ⊆ E := by solve_ndisj) :
+    L.guarAt G s (P G) T ⊢ (p.handle ↑N -∗ P G) -∗ L.mupdAt G E E (L.alwaysIAs s N p T) := by
+  rw [Level.alwaysIAs_eq, ← Code.invAt_form]
+  exact alwaysIGuarAt_alloc_self (p.dec_means G) hNE
+
+/-- Allocating an always whose content may hold the handle of its own code. -/
 theorem Level.alwaysI_alloc_self (s : Ordinal.{0}) (N : Namespace) (p : Code L) [p.Means P]
     (hNE : ↑N ⊆ E := by solve_ndisj) :
     (p.handle ↑N -∗ P G) ⊢ L.mupdAt G E E (L.alwaysI s N p) := by
-  rw [Level.alwaysI_eq, ← Code.invAt_form]
-  iintro HP
-  iapply alwaysIGuarAt_alloc_self (p.dec_means G) hNE $$ [] HP
-  iapply L.guarAt_canon s p G
+  rw [Level.alwaysI_eq]
+  exact wand_entails ((L.guarAt_canon s p G).trans (Level.alwaysIAs_alloc_self s N p hNE))
+
+/-- Registering the handle of a code as an always registered with `T`, from the guarantee of `T`
+by the meaning of the code. -/
+theorem Level.alwaysIAs_register [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
+    p.handle ↑N ⊢ L.guarAt G s (P G) T -∗ L.mupdAt G E E (L.alwaysIAs s N p T) := by
+  rw [Level.alwaysIAs_eq, ← Code.invAt_form]
+  exact alwaysIGuarAt_register (p.dec_means G) hNE
 
 /-- Registering the handle of a code as an always. -/
 theorem Level.alwaysI_register [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     p.handle ↑N ⊢ L.mupdAt G E E (L.alwaysI s N p) := by
-  rw [Level.alwaysI_eq, ← Code.invAt_form]
-  iintro #Hinv
-  iapply alwaysIGuarAt_register (p.dec_means G) hNE $$ Hinv
+  rw [Level.alwaysI_eq]
+  iintro #H
+  iapply Level.alwaysIAs_register hNE $$ H
   iapply L.guarAt_canon s p G
 
 end Always
@@ -572,12 +599,18 @@ end OblInv
 section Guarantees
 variable {t : Ordinal.{0}} {T T₁ T₂ : TrProp (EventCfg Expr State Event)}
 
+/-- An always registered with `T` at the level `s` guarantees, at a higher level, `T` at every
+position. -/
+theorem Level.guar_alwaysIAs (hst : s < t) :
+    ⊢ L.guarAt G t (L.alwaysIAs s N p T) (□ₜ T) := by
+  rw [Level.alwaysIAs_eq]
+  exact guarAt_alwaysIGuarAt hst
+
 /-- An always at the level `s` guarantees, at a higher level, the canonical property of its code
 at every position. -/
 theorem Level.guar_alwaysI (hst : s < t) :
     ⊢ L.guarAt G t (L.alwaysI s N p) (□ₜ L.canon s p) := by
-  rw [Level.alwaysI_eq]
-  exact guarAt_alwaysIGuarAt hst
+  rw [Level.alwaysI_eq]; exact Level.guar_alwaysIAs hst
 
 /-- An always guarantees at every position what the meaning of its code guarantees at every
 knowledge. -/
