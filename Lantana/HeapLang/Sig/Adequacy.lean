@@ -59,11 +59,12 @@ at the state `σ`, whose first configuration has the events `es`: the authority 
 the initial thread map of `tp`, the model of no obligation, the history of the one entry
 `(σ, tp, es)`, and the unit of the user's resources. The heap of `σ` is allocated from it by an
 update. -/
-def baseInit (S : Sig) (σ : State) (tp : ThreadPool Exp) (es : List Empty) : S.Base :=
+private def baseInit (S : Sig) (σ : State) (tp : ThreadPool Exp) (es : List Empty) : S.Base :=
   ((heapInit (∅ : HeapF (Option Val)) [] (threadMapInit tp, modelInit S.Idx 0,
     traceInit (σ, tp, es)) : HeapLang.Core S.Idx), (unit : S.ExtRes))
 
-theorem baseInit_valid (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
+/-- The initial element is valid. -/
+private theorem baseInit_valid (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
     ✓ S.baseInit σ tp es :=
   ⟨heapInit_valid _ _ ⟨threadMapInit_valid tp, modelInit_valid _ 0, traceInit_valid _⟩,
     unit_valid⟩
@@ -71,7 +72,7 @@ theorem baseInit_valid (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
 /-- The initial element gives the initial elements of the cells of the model and of the trace
 layer, which the general theorems take, the authority of the empty heap, the authority of the
 thread map of `tp` and the token of each thread. -/
-theorem ownBase_baseInit (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
+private theorem ownBase_baseInit (σ : State) (tp : ThreadPool Exp) (es : List Empty) :
     (ownBase (S.baseInit σ tp es) : S.iProp) ⊢
       ownBaseIn (modelInit S.Idx 0) ∗ ownBaseIn (traceInit (σ, tp, es)) ∗
         (heapInterp (∅ : HeapF (Option Val)) ∗ threadMapAuth tp ∗
