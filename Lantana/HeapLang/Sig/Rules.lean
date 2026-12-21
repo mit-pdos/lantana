@@ -34,23 +34,29 @@ variable {S : Sig} {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} {i
 theorem glwp_of_lwp : S.lwpAt G i E e Φ ⊢ S.glwpAt G r g i E e Φ :=
   glwp_of_plwp_bot
 
+/-- The postcondition is weakened by a wand. -/
 theorem glwp_wand : S.glwpAt G r g i E e Φ ⊢ (∀ v, Φ v -∗ Ψ v) -∗ S.glwpAt G r g i E e Ψ :=
   wand_intro Lantana.glwp_wand
 
+/-- The postcondition is weakened by an entailment. -/
 theorem glwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : S.glwpAt G r g i E e Φ ⊢ S.glwpAt G r g i E e Ψ :=
   Lantana.glwp_mono h
 
+/-- A masked update of `G` at the mask of the goal is taken off the postcondition. -/
 theorem glwp_fupd :
     S.glwpAt G r g i E e (fun v => S.fupdAt G E E (Φ v)) ⊢ S.glwpAt G r g i E e Φ :=
   Lantana.glwp_fupd
 
+/-- A masked update of `G` at the mask of the goal is taken off the judgment. -/
 theorem fupd_glwp : S.fupdAt G E E (S.glwpAt G r g i E e Φ) ⊢ S.glwpAt G r g i E e Φ :=
   Lantana.fupd_glwp
 
+/-- A model update of `G` at the mask of the goal is taken off the postcondition. -/
 theorem glwp_mupd :
     S.glwpAt G r g i E e (fun v => S.mupdAt G E E (Φ v)) ⊢ S.glwpAt G r g i E e Φ :=
   Lantana.glwp_mupd
 
+/-- A model update of `G` at the mask of the goal is taken off the judgment. -/
 theorem mupd_glwp : S.mupdAt G E E (S.glwpAt G r g i E e Φ) ⊢ S.glwpAt G r g i E e Φ :=
   Lantana.mupd_glwp
 
