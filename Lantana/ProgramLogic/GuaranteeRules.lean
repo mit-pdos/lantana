@@ -4,16 +4,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.Guarantee
+public import Lantana.ProgramLogic.Record
 
 /-! # Rules for temporal guarantees
 
-The rules of `P ⊨ₜ[s] G` (`Lantana.Trace.Guarantee`) hold at one level `s` with no side
-condition: monotonicity, the connectives and quantifiers of `P`, implications, the atoms of the
-state and the events, big separating conjunctions, and the canonical property with its
-completeness. The rules of a family of guarantees use that the persistence modality commutes with
-universal quantification (`BIPersistentlyForall`, part of `LogicG`). See `docs/adequacy.md`, §2.
--/
+The rules of the guarantee `guarAt β d s P G` (`Lantana/ProgramLogic/Record.lean`) hold under any
+bound `β` at any decoder `d`, at one level `s`, with no side condition: monotonicity, the
+connectives and quantifiers of `P`, implications, the atoms of the state and the events, big
+separating conjunctions, and the canonical property (`TrProp.canonAt`) with its completeness.
+A resource that, beside the state interpretation, determines a fact of the state is a state fact
+(`StateFact`, `StateEventsFact`). See `docs/adequacy.md`, §2.
+
+## Main statements
+`record_of_forall`, `guarAt_weaken`, `guarAt_mono`, `guarAt_and`, `guarAt_sep`, `guarAt_or`,
+`guarAt_forall`, `guarAt_exists`, `TrProp.canonAt`, `guarAt_canon`, `guarAt_canon_complete`,
+`StateFact`, `guarAt_stateFact`, `guarAt_imp_state`, `guarAt_bigSepL` -/
+
 @[expose] public noncomputable section
 
 namespace Lantana
@@ -21,21 +27,45 @@ namespace Lantana
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Iris.ProgramLogic (Language)
 open Lantana.Model
+open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
-  {Nm K : Type _} [LogicG PROP GS Nm K]
-variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
-  [StateInterp_gen Expr State Event PROP]
-  [Fairness.Assumptions Idx Expr State]
+/-! ## State facts -/
+
+section Facts
+
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {Expr State Event Val : Type} [LProgramG B GF Expr State Event Val]
+
+/-- `StateFact P φ`: the state interpretation, after any events, and `P` determine the state
+predicate `φ` (the rule is `guarAt_stateFact`). -/
+class StateFact (P : iProp B GF) (φ : outParam (State → ThreadPool Expr → Prop)) : Prop where
+  state_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
+    stateInterp σ es tp ∗ P ⊢ ⌜φ σ tp⌝
+
+/-- `StateEventsFact P φ`: the state interpretation and `P` determine the predicate `φ` of the
+state, the events so far and the thread pool (the rule is `guarAt_stateEventsFact`). -/
+class StateEventsFact (P : iProp B GF)
+    (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
+  stateEvents_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
+    stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝
+
+end Facts
+
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U]
+  {Expr State Event Val : Type} {Idx : Type} [ModelIn Idx B] [TraceIn Expr State Event B]
+  [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
 
 /-! ## Records of valid facts -/
 
 section Records
 
-theorem record_of_forall {s : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
-    (hG : ∀ τf, G ⟨n, τf⟩) : ⊢ record (PROP := PROP) s G n := by
+/-- A fact of every run from `n` is recorded at `n`, at any level. -/
+theorem record_of_forall {s : Ordinal.{0}} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
+    (hG : ∀ τf, G ⟨n, τf⟩) : ⊢ record β d s G n := by
   rw [record_unfold]
   iintro !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp - - - - -
   imodintro
@@ -47,16 +77,17 @@ end Records
 /-! ## Monotonicity -/
 
 section Rules
-variable {s t : Lv} {P Q : PROP} {G G₁ G₂ H : TrProp (EventCfg Expr State Event)}
+variable {s t : Ordinal.{0}} {P Q : iProp B GF} {G G₁ G₂ H : TrProp (EventCfg Expr State Event)}
 
-theorem guarAt_weaken (h : G ⊆ H) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] H := by
+/-- Monotone in the trace property. -/
+theorem guarAt_weaken (h : G ⊆ H) : guarAt β d s P G ⊢ guarAt β d s P H := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
   exact wand_mono_right (record_mono h _)
 
 /-- Monotone in the level: a guarantee at `s` is one at any `t ≥ s`. -/
-theorem guarAt_mono_level (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G := by
+theorem guarAt_mono_level (hst : s ≤ t) : guarAt β d s P G ⊢ guarAt β d t P G := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
@@ -64,7 +95,7 @@ theorem guarAt_mono_level (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G :=
 
 /-- Antitone in the proposition, in the logic: a guarantee for `P` is one for any `Q` that gives
 `P`. -/
-theorem guarAt_mono : □ (Q -∗ P) ⊢ (P ⊨ₜ[s] G) -∗ Q ⊨ₜ[s] G := by
+theorem guarAt_mono : □ (Q -∗ P) ⊢ guarAt β d s P G -∗ guarAt β d s Q G := by
   iintro #HQP #HG
   iapply guarAt_intro
   imodintro
@@ -73,7 +104,8 @@ theorem guarAt_mono : □ (Q -∗ P) ⊢ (P ⊨ₜ[s] G) -∗ Q ⊨ₜ[s] G := b
   iframe HI MI
   iapply HQP $$ HQ
 
-theorem guarAt_of_entails (hQP : Q ⊢ P) : (P ⊨ₜ[s] G) ⊢ Q ⊨ₜ[s] G := by
+/-- Antitone in the proposition: a guarantee for `P` is one for any `Q` that entails `P`. -/
+theorem guarAt_of_entails (hQP : Q ⊢ P) : guarAt β d s P G ⊢ guarAt β d s Q G := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
@@ -81,22 +113,25 @@ theorem guarAt_of_entails (hQP : Q ⊢ P) : (P ⊨ₜ[s] G) ⊢ Q ⊨ₜ[s] G :=
 
 /-! ## Connectives -/
 
-theorem guarAt_true : ⊢ P ⊨ₜ[s] (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) := by
+/-- Everything guarantees the true property. -/
+theorem guarAt_true : ⊢ guarAt β d s P (⌜True⌝ₜ : TrProp (EventCfg Expr State Event)) := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed -
   iapply record_of_forall
   exact fun _ => trivial
 
-theorem guarAt_false : ⊢@{PROP} iprop(False) ⊨ₜ[s] G := by
+/-- `False` guarantees every property. -/
+theorem guarAt_false : ⊢ guarAt β d s iprop(False) G := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, H⟩
   iexfalso
   iexact H
 
+/-- A pure fact guarantees itself. -/
 theorem guarAt_pure (φ : Prop) :
-    ⊢@{PROP} iprop(⌜φ⌝) ⊨ₜ[s] (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) := by
+    ⊢ guarAt β d s iprop(⌜φ⌝) (⌜φ⌝ₜ : TrProp (EventCfg Expr State Event)) := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, %hφ⟩
@@ -105,10 +140,12 @@ theorem guarAt_pure (φ : Prop) :
 
 /-- A pure fact, read as a weaker one. -/
 theorem guarAt_pure_weaken {φ ψ : Prop} (h : φ → ψ) :
-    ⊢@{PROP} iprop(⌜φ⌝) ⊨ₜ[s] (⌜ψ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
+    ⊢ guarAt β d s iprop(⌜φ⌝) (⌜ψ⌝ₜ : TrProp (EventCfg Expr State Event)) :=
   (guarAt_pure φ).trans (guarAt_weaken fun _ => h)
 
-theorem guarAt_and : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∧ Q) ⊨ₜ[s] (G₁ ∧ₜ G₂) := by
+/-- A conjunction guarantees the conjunction of what each side guarantees. -/
+theorem guarAt_and :
+    guarAt β d s P G₁ ⊢ guarAt β d s Q G₂ -∗ guarAt β d s iprop(P ∧ Q) (G₁ ∧ₜ G₂) := by
   iintro #HG₁ #HG₂
   iapply guarAt_intro
   imodintro
@@ -126,7 +163,9 @@ theorem guarAt_and : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∧ 
   · iexact R₁
   · iexact R₂
 
-theorem guarAt_sep : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∗ Q) ⊨ₜ[s] (G₁ ∧ₜ G₂) := by
+/-- A separating conjunction guarantees the conjunction of what each side guarantees. -/
+theorem guarAt_sep :
+    guarAt β d s P G₁ ⊢ guarAt β d s Q G₂ -∗ guarAt β d s iprop(P ∗ Q) (G₁ ∧ₜ G₂) := by
   iintro #HG₁ #HG₂
   iapply guarAt_intro
   imodintro
@@ -142,14 +181,16 @@ theorem guarAt_sep : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∗ 
   · iexact R₂
 
 /-- Dropping the left resource of a separating conjunction. -/
-theorem guarAt_sep_drop_left : (Q ⊨ₜ[s] G) ⊢ iprop(P ∗ Q) ⊨ₜ[s] G :=
+theorem guarAt_sep_drop_left : guarAt β d s Q G ⊢ guarAt β d s iprop(P ∗ Q) G :=
   guarAt_of_entails sep_elim_right
 
 /-- Dropping the right resource of a separating conjunction. -/
-theorem guarAt_sep_drop_right : (P ⊨ₜ[s] G) ⊢ iprop(P ∗ Q) ⊨ₜ[s] G :=
+theorem guarAt_sep_drop_right : guarAt β d s P G ⊢ guarAt β d s iprop(P ∗ Q) G :=
   guarAt_of_entails sep_elim_left
 
-theorem guarAt_or : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∨ Q) ⊨ₜ[s] (G₁ ∨ₜ G₂) := by
+/-- A disjunction guarantees the disjunction of what each side guarantees. -/
+theorem guarAt_or :
+    guarAt β d s P G₁ ⊢ guarAt β d s Q G₂ -∗ guarAt β d s iprop(P ∨ Q) (G₁ ∨ₜ G₂) := by
   iintro #HG₁ #HG₂
   iapply guarAt_intro
   imodintro
@@ -161,17 +202,19 @@ theorem guarAt_or : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∨ Q
     iapply guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂
     iframe
 
-theorem guarAt_until_now : (P ⊨ₜ[s] G₂) ⊢ P ⊨ₜ[s] (G₁ Uₜ G₂) :=
+/-- What guarantees the right property of an until guarantees the until. -/
+theorem guarAt_until_now : guarAt β d s P G₂ ⊢ guarAt β d s P (G₁ Uₜ G₂) :=
   guarAt_weaken TrProp.until_now
 
-theorem guarAt_forall {X : Type _} (P : X → PROP)
+/-- A universal quantification guarantees the universal property of the guarantees. -/
+theorem guarAt_forall {X : Type _} (P : X → iProp B GF)
     (G : X → TrProp (EventCfg Expr State Event)) :
-    (∀ x, P x ⊨ₜ[s] G x) ⊢ iprop(∀ x, P x) ⊨ₜ[s] ∀ₜ x, G x := by
+    iprop(∀ x, guarAt β d s (P x) (G x)) ⊢ guarAt β d s iprop(∀ x, P x) (∀ₜ x, G x) := by
   iintro #HG
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP⟩
-  ihave #R : ∀ x, record s (G x) n $$ [HI MI HP]
+  ihave #R : ∀ x, record β d s (G x) n $$ [HI MI HP]
   · iintro %x
     iapply guarAt_elim s (P x) (G x) h n σ tp m i Ω W FW tc crashed $$ HG
     iframe HI MI
@@ -180,9 +223,9 @@ theorem guarAt_forall {X : Type _} (P : X → PROP)
   iexact R
 
 /-- Trace-visible existential quantification. -/
-theorem guarAt_exists {X : Type _} (P : X → PROP)
+theorem guarAt_exists {X : Type _} (P : X → iProp B GF)
     (G : X → TrProp (EventCfg Expr State Event)) :
-    (∀ x, P x ⊨ₜ[s] G x) ⊢ iprop(∃ x, P x) ⊨ₜ[s] ∃ₜ x, G x := by
+    iprop(∀ x, guarAt β d s (P x) (G x)) ⊢ guarAt β d s iprop(∃ x, P x) (∃ₜ x, G x) := by
   iintro #HG
   iapply guarAt_intro
   imodintro
@@ -192,8 +235,8 @@ theorem guarAt_exists {X : Type _} (P : X → PROP)
   iframe
 
 /-- A ghost existential over any sort: the witness is not trace-visible. -/
-theorem guarAt_exists_ghost {X : Sort _} (P : X → PROP) :
-    (∀ x, P x ⊨ₜ[s] G) ⊢ iprop(∃ x, P x) ⊨ₜ[s] G := by
+theorem guarAt_exists_ghost {X : Sort _} (P : X → iProp B GF) :
+    iprop(∀ x, guarAt β d s (P x) G) ⊢ guarAt β d s iprop(∃ x, P x) G := by
   iintro #HG
   iapply guarAt_intro
   imodintro
@@ -201,25 +244,29 @@ theorem guarAt_exists_ghost {X : Sort _} (P : X → PROP) :
   iapply guarAt_elim s (P x) G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
-theorem guarAt_packed (s : Lv) (G : TrProp (EventCfg Expr State Event)) :
-    ⊢@{PROP} iprop(∃ P : PROP, P ∗ (P ⊨ₜ[s] G)) ⊨ₜ[s] G := by
+/-- A resource packed with its guarantee guarantees it. -/
+theorem guarAt_packed (s : Ordinal.{0}) (G : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d s iprop(∃ P : iProp B GF, P ∗ guarAt β d s P G) G := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %P, HP, #HG⟩
   iapply guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
-theorem guarAt_packed_sep (s : Lv) (P : PROP) (G : TrProp (EventCfg Expr State Event)) :
-    ⊢@{PROP} iprop((P ⊨ₜ[s] G) ∗ P) ⊨ₜ[s] G :=
+/-- A resource beside its guarantee guarantees it. -/
+theorem guarAt_packed_sep (s : Ordinal.{0}) (P : iProp B GF)
+    (G : TrProp (EventCfg Expr State Event)) :
+    ⊢ guarAt β d s iprop(guarAt β d s P G ∗ P) G :=
   (guarAt_packed s G).trans (guarAt_of_entails (sep_comm.1.trans
-    (exists_intro (Ψ := fun Q : PROP => iprop(Q ∗ (Q ⊨ₜ[s] G))) P)))
+    (exists_intro (Ψ := fun Q : iProp B GF => iprop(Q ∗ guarAt β d s Q G)) P)))
 
-theorem guarAt_persistently : (P ⊨ₜ[s] G) ⊢ iprop(□ P) ⊨ₜ[s] G :=
+/-- The persistent part of a resource guarantees what the resource does. -/
+theorem guarAt_persistently : guarAt β d s P G ⊢ guarAt β d s iprop(□ P) G :=
   guarAt_of_entails intuitionistically_elim
 
-/-- A persistent token `C` excluding `A`: a guarantee of `B` is one of `A ∨ B`. -/
-theorem guarAt_or_excl (A B C : PROP) [Persistent C] (hexcl : C ∗ A ⊢ False) :
-    C ⊢ (B ⊨ₜ[s] G) -∗ iprop(A ∨ B) ⊨ₜ[s] G := by
+/-- A persistent token `C` excluding `A`: a guarantee of `P` is one of `A ∨ P`. -/
+theorem guarAt_or_excl (A P C : iProp B GF) [Persistent C] (hexcl : C ∗ A ⊢ False) :
+    C ⊢ guarAt β d s P G -∗ guarAt β d s iprop(A ∨ P) G := by
   iintro #HC #HB
   iapply guarAt_intro
   imodintro
@@ -229,7 +276,7 @@ theorem guarAt_or_excl (A B C : PROP) [Persistent C] (hexcl : C ∗ A ⊢ False)
     isplitr [HA]
     · iexact HC
     · iexact HA
-  · iapply guarAt_elim s B G h n σ tp m i Ω W FW tc crashed $$ HB
+  · iapply guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HB
     iframe
 
 /-! ## Implications
@@ -237,12 +284,14 @@ theorem guarAt_or_excl (A B C : PROP) [Persistent C] (hexcl : C ∗ A ⊢ False)
 The antecedent of `A →ₜ G` is read on the trace; in general one exports it by weakening a
 guarantee (`guarAt_weaken`) after trace-level reasoning. -/
 
+/-- A guarantee of `G` is one of `A →ₜ G` for any antecedent `A` on the trace. -/
 theorem guarAt_imp_weaken (A : TrProp (EventCfg Expr State Event)) :
-    (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] (A →ₜ G) :=
+    guarAt β d s P G ⊢ guarAt β d s P (A →ₜ G) :=
   guarAt_weaken fun _ hG _ => hG
 
 /-- A pure antecedent is decided outside the logic (classical). -/
-theorem guarAt_imp (φ : Prop) : (P ⊨ₜ[s] G) ⊢ iprop(⌜φ⌝ → P) ⊨ₜ[s] (⌜φ⌝ₜ →ₜ G) := by
+theorem guarAt_imp (φ : Prop) :
+    guarAt β d s P G ⊢ guarAt β d s iprop(⌜φ⌝ → P) (⌜φ⌝ₜ →ₜ G) := by
   by_cases hφ : φ
   · exact (guarAt_of_entails ((and_intro (pure_intro hφ) .rfl).trans imp_elim_right)).trans
       (guarAt_imp_weaken ⌜φ⌝ₜ)
@@ -254,34 +303,46 @@ end Rules
 
 section Canon
 
-theorem guarAt_canon (s : Lv) (Q : PROP) :
-    ⊢@{PROP} Q ⊨ₜ[s] TrProp.canonAt s Q := by
+/-- The canonical trace property guaranteed by `Q` at `s` under the bound `β` at the decoder `d`:
+the meet of all trace properties that `Q` validly guarantees there. -/
+def TrProp.canonAt (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (s : Ordinal.{0}) (Q : iProp B GF) : TrProp (EventCfg Expr State Event) :=
+  fun τ => ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ guarAt β d s Q G}, G.1 τ
+
+/-- `Q` guarantees its canonical property. -/
+theorem guarAt_canon (s : Ordinal.{0}) (Q : iProp B GF) :
+    ⊢ guarAt β d s Q (TrProp.canonAt β d s Q) := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed HQ
-  ihave #R : ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G}, record s G.1 n $$
-    [HQ]
+  ihave #R : ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ guarAt β d s Q G},
+      record β d s G.1 n $$ [HQ]
   · iintro %G
     iapply guarAt_elim s Q G.1 h n σ tp m i Ω W FW tc crashed $$ [] HQ
     iapply G.2
-  have hrec : iprop(∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G},
-      record (PROP := PROP) s G.1 n) ⊢ record s (TrProp.canonAt s Q) n :=
-    record_forall (fun G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G} => G.1) n
+  have hrec : iprop(∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ guarAt β d s Q G},
+      record β d s G.1 n) ⊢ record β d s (TrProp.canonAt β d s Q) n :=
+    record_forall (fun G : {G : TrProp (EventCfg Expr State Event) // ⊢ guarAt β d s Q G} => G.1)
+      n
   iapply hrec
   iexact R
 
-theorem TrProp.canonAt_le {s : Lv} {Q : PROP} {G : TrProp (EventCfg Expr State Event)}
-    (h : ⊢ Q ⊨ₜ[s] G) : TrProp.canonAt s Q ⊆ G :=
+/-- The canonical property is below every property validly guaranteed. -/
+theorem TrProp.canonAt_le {s : Ordinal.{0}} {Q : iProp B GF}
+    {G : TrProp (EventCfg Expr State Event)} (h : ⊢ guarAt β d s Q G) :
+    TrProp.canonAt β d s Q ⊆ G :=
   fun _ hτ => hτ ⟨G, h⟩
 
-/-- `TrProp.canonAt s Q` is the greatest lower bound of what `Q` validly guarantees at `s`:
+/-- `TrProp.canonAt β d s Q` is the greatest lower bound of what `Q` validly guarantees at `s`:
 through it, the rules are complete up to in-logic entailment. -/
-theorem guarAt_canon_complete (s : Lv) (Q : PROP)
-    (G : TrProp (EventCfg Expr State Event)) : (⊢ Q ⊨ₜ[s] G) ↔ TrProp.canonAt s Q ⊆ G :=
+theorem guarAt_canon_complete (s : Ordinal.{0}) (Q : iProp B GF)
+    (G : TrProp (EventCfg Expr State Event)) :
+    (⊢ guarAt β d s Q G) ↔ TrProp.canonAt β d s Q ⊆ G :=
   ⟨TrProp.canonAt_le, fun h => (guarAt_canon s Q).trans (guarAt_weaken h)⟩
 
-theorem TrProp.canonAt_anti {s t : Lv} (hst : s ≤ t) (Q : PROP) :
-    TrProp.canonAt t Q ⊆ TrProp.canonAt s Q :=
+/-- Antitone in the level: what is guaranteed at a lower level is guaranteed at a higher one. -/
+theorem TrProp.canonAt_anti {s t : Ordinal.{0}} (hst : s ≤ t) (Q : iProp B GF) :
+    TrProp.canonAt β d t Q ⊆ (TrProp.canonAt β d s Q : TrProp (EventCfg Expr State Event)) :=
   fun _ hτ G => hτ ⟨G.1, G.2.trans (guarAt_mono_level hst)⟩
 
 end Canon
@@ -297,11 +358,11 @@ section State
 holds on every run whose position `n` has the configuration and the events so far of the
 history. -/
 theorem histLb_record {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} {s : Lv} {G : TrProp (EventCfg Expr State Event)}
+    {tp : ThreadPool Expr} {s : Ordinal.{0}} {G : TrProp (EventCfg Expr State Event)}
     (hwf : h.length = n + 1 ∧ ∃ es, h.getLast? = some (σ, tp, es))
     (hG : ∀ τf : Nat → EventCfg Expr State Event, (τf n).cfg = (tp, σ) →
       Trace.events ⟨n, τf⟩ = histEvents h → G ⟨n, τf⟩) :
-    histLb (PROP := PROP) h ⊢ record s G n := by
+    histLb h ⊢ record β d s G n := by
   rw [record_unfold]
   iintro #HL !> %Sys %l %h' %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ' %tp' - - %⟨-, hr⟩ - ⟨HI', -, -⟩
   ihave %hpre := historyInterp_histLb_prefix h' h (n + 1) σ' tp' $$ [HI']
@@ -313,9 +374,11 @@ theorem histLb_record {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
   ipureintro
   exact hG τf (by rw [hτ]) (hh.histEvents_eq hlen).symm
 
-theorem guarAt_stateEvents {s : Lv} (φ : State → List Event → ThreadPool Expr → Prop)
-    (P : PROP) (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
-    ⊢@{PROP} P ⊨ₜ[s] TrProp.stateEvents φ := by
+/-- A resource that determines a fact of the state, the events so far and the thread pool
+beside the state interpretation guarantees its atom. -/
+theorem guarAt_stateEvents {s : Ordinal.{0}} (φ : State → List Event → ThreadPool Expr → Prop)
+    (P : iProp B GF) (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝) :
+    ⊢ guarAt β d s P (TrProp.stateEvents φ) := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, HP⟩
@@ -332,27 +395,29 @@ theorem guarAt_stateEvents {s : Lv} (φ : State → List Event → ThreadPool Ex
   rw [hcfg, hev]
   exact hσ
 
-theorem guarAt_stateEventsFact {s : Lv} (P : PROP)
+/-- A state fact over the events guarantees its atom. -/
+theorem guarAt_stateEventsFact {s : Ordinal.{0}} (P : iProp B GF)
     (φ : State → List Event → ThreadPool Expr → Prop) [StateEventsFact P φ] :
-    ⊢@{PROP} P ⊨ₜ[s] TrProp.stateEvents φ :=
+    ⊢ guarAt β d s P (TrProp.stateEvents φ) :=
   guarAt_stateEvents φ P StateEventsFact.stateEvents_fact
 
 /-- The state atom is the case of `guarAt_stateEvents` that ignores the events. -/
-theorem guarAt_state {s : Lv} (φ : State → ThreadPool Expr → Prop) (P : PROP)
+theorem guarAt_state {s : Ordinal.{0}} (φ : State → ThreadPool Expr → Prop) (P : iProp B GF)
     (hφ : ∀ σ es tp, stateInterp σ es tp ∗ P ⊢ ⌜φ σ tp⌝) :
-    ⊢@{PROP} P ⊨ₜ[s] TrProp.state φ :=
+    ⊢ guarAt β d s P (TrProp.state φ) :=
   guarAt_stateEvents (fun σ _ tp => φ σ tp) P hφ
 
-theorem guarAt_stateFact {s : Lv} (P : PROP) (φ : State → ThreadPool Expr → Prop)
-    [StateFact P φ] : ⊢@{PROP} P ⊨ₜ[s] TrProp.state φ :=
+/-- A state fact guarantees its atom. -/
+theorem guarAt_stateFact {s : Ordinal.{0}} (P : iProp B GF) (φ : State → ThreadPool Expr → Prop)
+    [StateFact P φ] : ⊢ guarAt β d s P (TrProp.state φ) :=
   guarAt_state φ P StateFact.state_fact
 
 /-- An implication whose antecedent is the atom of `φ`, decided by the state where the guarantee
 is used: where `φ` holds, `P` gives `Q` beside the state interpretation. -/
-theorem guarAt_imp_stateEvents {s : Lv} (φ : State → List Event → ThreadPool Expr → Prop)
-    {G : TrProp (EventCfg Expr State Event)} (P Q : PROP)
+theorem guarAt_imp_stateEvents {s : Ordinal.{0}} (φ : State → List Event → ThreadPool Expr → Prop)
+    {G : TrProp (EventCfg Expr State Event)} (P Q : iProp B GF)
     (hφ : ∀ σ es tp, φ σ es tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
-    (Q ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] (TrProp.stateEvents φ →ₜ G) := by
+    guarAt β d s Q G ⊢ guarAt β d s P (TrProp.stateEvents φ →ₜ G) := by
   iintro #HG
   iapply guarAt_intro
   imodintro
@@ -377,10 +442,10 @@ theorem guarAt_imp_stateEvents {s : Lv} (φ : State → List Event → ThreadPoo
     exact absurd hA hφn
 
 /-- The case of `guarAt_imp_stateEvents` for a state atom. -/
-theorem guarAt_imp_state {s : Lv} (φ : State → ThreadPool Expr → Prop)
-    {G : TrProp (EventCfg Expr State Event)} (P Q : PROP)
+theorem guarAt_imp_state {s : Ordinal.{0}} (φ : State → ThreadPool Expr → Prop)
+    {G : TrProp (EventCfg Expr State Event)} (P Q : iProp B GF)
     (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
-    (Q ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] (TrProp.state φ →ₜ G) :=
+    guarAt β d s Q G ⊢ guarAt β d s P (TrProp.state φ →ₜ G) :=
   guarAt_imp_stateEvents (fun σ _ tp => φ σ tp) P Q hφ
 
 end State
@@ -393,31 +458,37 @@ section BigOps
 
 open Iris.Std LawfulPartialMap
 
-variable {s : Lv}
+variable {s : Ordinal.{0}}
 
-theorem guarAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → PROP)
+/-- A big separating conjunction over a list guarantees the guarantees of its elements. -/
+theorem guarAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → iProp B GF)
     (G : Nat → A → TrProp (EventCfg Expr State Event)) :
-    (∀ k x, Φ k x ⊨ₜ[s] G k x) ⊢
-      iprop([∗list] k ↦ x ∈ l, Φ k x) ⊨ₜ[s] ∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x) :=
+    iprop(∀ k x, guarAt β d s (Φ k x) (G k x)) ⊢
+      guarAt β d s iprop([∗list] k ↦ x ∈ l, Φ k x)
+        (∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x)) :=
   ((forall_mono fun _ => (forall_mono fun _ => guarAt_imp _).trans (guarAt_forall _ _)).trans
     (guarAt_forall _ _)).trans
     (guarAt_of_entails (forall_intro fun _ => forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hk => BigSepL.bigSepL_lookup hk)))
 
+/-- A big separating conjunction over a map guarantees the guarantees of its elements. -/
 theorem guarAt_bigSepM {K V : Type _} {M : Type _ → Type _}
     [LawfulFiniteMap M K] (m : M V)
-    (Φ : K → V → PROP) (G : K → V → TrProp (EventCfg Expr State Event)) :
-    (∀ k x, Φ k x ⊨ₜ[s] G k x) ⊢
-      iprop([∗map] k ↦ x ∈ m, Φ k x) ⊨ₜ[s] ∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x) :=
+    (Φ : K → V → iProp B GF) (G : K → V → TrProp (EventCfg Expr State Event)) :
+    iprop(∀ k x, guarAt β d s (Φ k x) (G k x)) ⊢
+      guarAt β d s iprop([∗map] k ↦ x ∈ m, Φ k x)
+        (∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x)) :=
   ((forall_mono fun _ => (forall_mono fun _ => guarAt_imp _).trans (guarAt_forall _ _)).trans
     (guarAt_forall _ _)).trans
     (guarAt_of_entails (forall_intro fun _ => forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hk => BigSepM.bigSepM_lookup hk)))
 
+/-- A big separating conjunction over a set guarantees the guarantees of its elements. -/
 theorem guarAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S)
-    (Φ : A → PROP)
+    (Φ : A → iProp B GF)
     (G : A → TrProp (EventCfg Expr State Event)) :
-    (∀ x, Φ x ⊨ₜ[s] G x) ⊢ iprop([∗set] x ∈ X, Φ x) ⊨ₜ[s] ∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x) :=
+    iprop(∀ x, guarAt β d s (Φ x) (G x)) ⊢
+      guarAt β d s iprop([∗set] x ∈ X, Φ x) (∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x)) :=
   ((forall_mono fun _ => guarAt_imp _).trans (guarAt_forall _ _)).trans
     (guarAt_of_entails (forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hx => BigSepS.bigSepS_elem_of hx)))
