@@ -2,13 +2,10 @@
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
--- Left for the lane of HeapLang's primitive laws, which needs the lifting rules
--- (`Lantana/ProgramLogic/WeakestPre/{Lifting,EctxLifting,PureSteps}.lean`): the instance
--- `threadExpr_pureExecSI` and the primitive laws (`HeapStep`, `lwp_heap_step*`, `lwp_pure_step`,
--- `lwp_fork`, `lwp_chooseNat*`, `lwp_alloc`, `lwp_free`, `lwp_load`, `lwp_store`, ...), still
--- stated in the old interface. The part before them (the ghost state, the thread map, the state
--- interpretation, `keepsCrashed`, `staysCrashed`, `stepPre`, `stepPost`) is
--- `Lantana/HeapLang/State.lean`; what replaces each old name there:
+-- Left for the rest of lane HL1: the heap-step lemma and the laws of fork, of `chooseNat` and of
+-- the heap, still stated in the old interface. The instance `threadExpr_pureExecSI` and
+-- HeapLang's `glwp_pure_step` (the old `lwp_pure_step`) are `Lantana/HeapLang/PrimitiveLaws.lean`.
+-- What replaces each old name (`Lantana/HeapLang/State.lean`):
 --   `HeapGS_gen`, `HeapStateGS_gen` -> `[HeapLangIn B] [ThreadMapIn B]` (no names);
 --   `stateInterp_unfold σ es tp` (`⊣⊢`) -> `stateInterp_eq σ es tp` (`=`, by `rfl`);
 --   `genHeapInterp σ.heap` -> `heapInterp (H := HeapF) σ.heap`;
@@ -37,23 +34,6 @@ namespace Lantana.HeapLang
 
 open Iris Iris.BI Iris.ProofMode Lantana Iris.ProgramLogic NoStepIndex
 open Iris.ProgramLogic.PrimStep (primStep)
-
-/-- A pure step of thread `i` updates its token and the pool together. -/
-instance threadExpr_pureExecSI {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}
-    [LogicG PROP GS Nm K] [HeapGS_gen Lv GS] (C : List ECtxItem) (i : ThreadId) :
-    PureExecSI (PROP := PROP) (fun i e => threadExpr i C e) i where
-  pureExecSI {K e₁ e₂ σ es es' tp} _ hi hstep := by
-    iintro ⟨Hf, Hσ⟩
-    icases (stateInterp_unfold σ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
-    ihave %hC := threadExpr_ctx tp i C K e₁ hi hstep $$ [Ha Hf]
-    · iframe
-    subst hC
-    imod threadMapAuth_update tp i C e₁ e₂ $$ [Ha Hf] with ⟨Ha, Hf⟩
-    · iframe
-    imodintro
-    iframe Hf
-    iapply (stateInterp_unfold σ _ _).mpr
-    iframe
 
 /-! ## The primitive laws -/
 
@@ -145,22 +125,6 @@ theorem lwp_heap_step {e₁ : Exp} (he : toVal e₁ = none) (hne : e₁ ≠ .cho
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} :=
   lwp_heap_step_of_ungranted he (fun _ _ _ _ _ _ hi hb => move_ne_reset_of_baseStep hb hne hi)
     H Ψ Φ hstep
-
-theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → PROP)
-    [Language.PureExec φ n e₁ e₂] (hφ : φ) (hn : 0 < n) :
-    threadExpr i C e₁ ∗ thCarriers i G ∗ Obl.fuels G n ∗ Wit.layers R ∗
-      (threadExpr i C e₂ -∗ thCarriers i G -∗ Wit.creds R -∗
-        |={E}=>m lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }})
-      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  iintro ⟨HT, HG, HF, HR, H⟩
-  iapply Lantana.lwp_pure_step_simple (ς := fun i e => threadExpr i C e) (m + 1) hn G R hφ
-    (fun _ _ _ => keepsCrashed i _) (fun _ _ h => neverGranted_of_purePrimStep h)
-  iframe HT HG HF HR
-  iintro HT HG HW
-  iapply H $$ HT HG [HW]
-  iapply Wit.creds_of_nat
-  iexact HW
 
 /-- Fork: the children `K ⊆ G` move to the new thread with one unit of fuel each and become its
 children and its bill; the parent keeps `G \ K` as its children and its bill. -/
