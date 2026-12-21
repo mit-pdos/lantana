@@ -218,6 +218,204 @@ abbrev lockInv [GhostMapIn Int TicketInfo IntMap S.Base]
 
 end Invariant
 
+/-! ## The tickets when the lock changes -/
+
+section Tickets
+variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
+  [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap LockLevelR) S.Base]
+
+theorem ticketSt_served (γt γo γc : GName) {c n t : Int} (κ : OblId) (h : 0 ≤ t ∧ t ≤ c) :
+    (γt ↪◯MAP[t]{.discard} (none : TicketInfo)) ⊢@{S.iProp}
+      (γo ↪◯MAP[t]{.discard} some κ) -∗ Obl.discharged κ -∗ ticketSt γt γo γc c n t := by
+  iintro #Ht #Ho #D
+  unfold ticketSt
+  ileft
+  iexists κ
+  iframe Ht Ho D
+  ipureintro
+  exact h
+
+theorem ticketSt_next (γt γo γc : GName) (c n : Int) :
+    ⊢@{S.iProp} ticketSt γt γo γc c n (c + 1) := by
+  unfold ticketSt
+  iright
+  ileft
+  ipureintro
+  rfl
+
+theorem ticketSt_queued (γt γo γc : GName) {c n t : Int} (g : OblId) (ℓ : Layer) (μ : Measure)
+    (h : c + 1 < t ∧ t ≤ n) :
+    (γt ↪◯MAP[t]{.own (Qp.half 1)} (some (g, ℓ, μ) : TicketInfo)) ⊢@{S.iProp}
+      (γo ↪◯MAP[t] (none : Option OblId)) -∗ lockLevelLb γc ℓ -∗ oblKids g ∅ -∗
+      Wit.layer g ℓ -∗ ticketSt γt γo γc c n t := by
+  iintro Ht Ho #L K #W
+  unfold ticketSt
+  iright
+  iright
+  iexists g, ℓ, μ
+  iframe Ht Ho L K W
+  ipureintro
+  exact h
+
+theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n ≤ n') :
+    ticketSt γt γo γc c n t ⊢@{S.iProp} ticketSt γt γo γc c n' t := by
+  unfold ticketSt
+  iintro (H | H | ⟨%g, %ℓ, %μ, %ht, H⟩)
+  · ileft
+    iexact H
+  · iright
+    ileft
+    iexact H
+  · iright
+    iright
+    iexists g, ℓ, μ
+    iframe H
+    ipureintro
+    omega
+
+/-- The ticket `c + 1` is served (its unlock obligation `κu` is discharged): every ticket but
+`c + 2` keeps its state for `c + 1`. -/
+theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : OblId) (t : Int) (hc : 0 ≤ c)
+    (ht : t ≠ c + 1 + 1) :
+    (γt ↪◯MAP[c + 1]{.discard} (none : TicketInfo)) ⊢@{S.iProp}
+      (γo ↪◯MAP[c + 1]{.discard} some κu) -∗ Obl.discharged κu -∗
+      ticketSt γt γo γc c n t -∗ ticketSt γt γo γc (c + 1) n t := by
+  unfold ticketSt
+  iintro #Ht #Ho #Hd (⟨%κ, %h, H⟩ | %h | ⟨%g, %ℓ, %μ, %h, H⟩)
+  · ileft
+    iexists κ
+    iframe H
+    ipureintro
+    omega
+  · subst h
+    ileft
+    iexists κu
+    iframe Ht Ho Hd
+    ipureintro
+    omega
+  · iright
+    iright
+    iexists g, ℓ, μ
+    iframe H
+    ipureintro
+    omega
+
+/-- A ticket whose half of the ticket map records it waiting is not served. -/
+theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : OblId × Layer × Measure) :
+    ticketSt γt γo γc c n t ⊢@{S.iProp}
+      (γt ↪◯MAP[t]{.own (Qp.half 1)} (some x : TicketInfo)) -∗
+      ⌜c + 1 ≤ t⌝ ∗ ticketSt γt γo γc c n t ∗
+        (γt ↪◯MAP[t]{.own (Qp.half 1)} (some x : TicketInfo)) := by
+  iintro Ht H
+  unfold ticketSt
+  icases Ht with (⟨%κ, %h, #H1, #H2, #H3⟩ | %h | ⟨%g, %ℓ, %μ, %h, Ht⟩)
+  · ihave %h' := ghostMapElem_agree (v₁ := (none : TicketInfo)) (v₂ := some x) $$ [H]
+    · iframe H1 H
+    simp at h'
+  · iframe H
+    isplitr
+    · ipureintro
+      omega
+    iright
+    ileft
+    ipureintro
+    exact h
+  · iframe H
+    isplitr
+    · ipureintro
+      omega
+    iright
+    iright
+    iexists g, ℓ, μ
+    iframe Ht
+    ipureintro
+    exact h
+
+/-- A ticket with an unlock obligation is served or the next one. -/
+theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : OblId) :
+    ticketSt γt γo γc c n t ⊢@{S.iProp} (γo ↪◯MAP[t]{.discard} some κ) -∗
+      ⌜t ≤ c + 1⌝ ∗ ticketSt γt γo γc c n t := by
+  iintro Ht #H
+  unfold ticketSt
+  icases Ht with (⟨%κ', %h, Ht⟩ | %h | ⟨%g, %ℓ, %μ, %h, H1, H2, Ht⟩)
+  · isplitr
+    · ipureintro
+      omega
+    ileft
+    iexists κ'
+    iframe Ht
+    ipureintro
+    exact h
+  · isplitr
+    · ipureintro
+      omega
+    iright
+    ileft
+    ipureintro
+    exact h
+  · ihave %h' := ghostMapElem_agree (v₁ := (none : Option OblId)) (v₂ := some κ) $$ [H2]
+    · iframe H2 H
+    simp at h'
+
+/-- A new last ticket `n + 1`, in the state `ticketSt … (n + 1) (n + 1)`, joins the tickets. -/
+theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : IntMap TicketInfo)
+    (v : TicketInfo) (h : get? tickets (n + 1) = none) :
+    ([∗map] t ↦ _x ∈ tickets, ticketSt γt γo γc c n t) ⊢@{S.iProp}
+      ticketSt γt γo γc c (n + 1) (n + 1) -∗
+      [∗map] t ↦ _x ∈ insert tickets (n + 1) v, ticketSt γt γo γc c (n + 1) t := by
+  iintro HM Ht
+  iapply (BigSepM.bigSepM_insert h).mpr
+  iframe Ht
+  iapply BigSepM.bigSepM_mono (fun _ => ticketSt_mono_n γt γo γc _ (by omega)) $$ HM
+
+/-- The states of the tickets do not depend on the values of the ticket map. -/
+theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : IntMap TicketInfo} {k : Int}
+    {x : TicketInfo} (hk : get? tickets k = some x) (v : TicketInfo) :
+    ([∗map] t ↦ _x ∈ tickets, ticketSt γt γo γc c n t) ⊢@{S.iProp}
+      [∗map] t ↦ _x ∈ insert tickets k v, ticketSt γt γo γc c n t := by
+  iintro HM
+  icases BigSepM.bigSepM_insert_acc hk $$ HM with ⟨Ht, HM⟩
+  iapply HM $$ %v Ht
+
+/-- While a ticket waits (`c < n`), the holder's state holds when one more ticket is taken. The
+meanings are those that instance search computes, as they appear once the lock invariant is
+opened. -/
+theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : S.Code) {c n : Int}
+    {Q₁ Q₂ : S.Know → S.iProp} [h₁ : (holderSt γt γo γc curr R c n).Means Q₁]
+    [h₂ : (holderSt γt γo γc curr R c (n + 1)).Means Q₂] (G : S.Know) (h : c < n) :
+    Q₁ G ⊢ Q₂ G := by
+  obtain rfl := h₁.pred_eq
+  obtain rfl := h₂.pred_eq
+  iintro (⟨%h', -⟩ | ⟨%h', H⟩)
+  · iexfalso
+    ipureintro
+    omega
+  · iright
+    isplitr
+    · ipureintro
+      omega
+    iexact H
+
+end Tickets
+
+theorem dom_insert_succ {V : Type _} {m : IntMap V} {n : Int}
+    (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hn : 0 ≤ n) (v : V) :
+    get? m (n + 1) = none ∧ ∀ t, (get? (insert m (n + 1) v) t).isSome ↔ 0 ≤ t ∧ t ≤ n + 1 := by
+  refine ⟨?_, fun t => ?_⟩
+  · have := h (n + 1)
+    cases hm : get? m (n + 1) with
+    | none => rfl
+    | some _ => simp [hm] at this; omega
+  · rw [LawfulPartialMap.get?_insert_isSome, h t]
+    omega
+
+theorem dom_insert_same {V : Type _} {m : IntMap V} {n k : Int}
+    (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hk : 0 ≤ k ∧ k ≤ n) (v : V) :
+    ∀ t, (get? (insert m k v) t).isSome ↔ 0 ≤ t ∧ t ≤ n := by
+  intro t
+  rw [LawfulPartialMap.get?_insert_isSome, h t]
+  omega
+
 /-! ## The handles -/
 
 section Handles
