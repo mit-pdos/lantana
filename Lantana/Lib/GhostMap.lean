@@ -142,6 +142,7 @@ instance combineSepAs_ghostMapElem :
       (γ ↪◯MAP[k]{dq₁ • dq₂} v₁) where
   combine_sep_as := ghostMapElem_combine.trans sep_elim_left
 
+/-- The whole of an element is two halves. -/
 theorem ghostMapElem_halves :
     (γ ↪◯MAP[k] v) ⊢
       ((γ ↪◯MAP[k]{.own (1 : Qp).half} v) ∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v) : iProp B GF) := by
@@ -150,6 +151,7 @@ theorem ghostMapElem_halves :
   rw [Qp.half_add_half] at e
   exact e.1
 
+/-- Two halves of an element agree, and make the whole. -/
 theorem ghostMapElem_combine_halves :
     (γ ↪◯MAP[k]{.own (1 : Qp).half} v₁) ∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v₂) ⊢
       ((γ ↪◯MAP[k] v₁) ∗ ⌜v₁ = v₂⌝ : iProp B GF) := by

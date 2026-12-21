@@ -81,6 +81,7 @@ theorem ghostVar_split :
     (γ ↪VAR{.own (q₁ + q₂)} a) ⊢ ((γ ↪VAR{.own q₁} a) ∗ (γ ↪VAR{.own q₂} a) : iProp B GF) :=
   (ghostVar_op (dq₁ := .own q₁) (dq₂ := .own q₂)).1
 
+/-- The whole of a variable is two halves. -/
 theorem ghostVar_halves :
     (γ ↪VAR a) ⊢
       ((γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) : iProp B GF) := by
@@ -144,6 +145,7 @@ instance (priority := default - 20) combineSepAs_ghostVar [h : IsOp .merge dq dq
     rw [h.is_op]
     exact ghostVar_combine.trans sep_elim_left
 
+/-- Two halves of a variable agree, and make the whole. -/
 theorem ghostVar_combine_halves :
     (γ ↪VAR{.own (1 : Qp).half} a₁) ∗ (γ ↪VAR{.own (1 : Qp).half} a₂) ⊢
       ((γ ↪VAR a₁) ∗ ⌜a₁ = a₂⌝ : iProp B GF) := by
