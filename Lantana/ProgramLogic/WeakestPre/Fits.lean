@@ -221,7 +221,7 @@ theorem fits_lwpPre_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
   | none =>
     rw [lwpPre_of_toVal_none h]
     exact lwp.fits_step_of_le hbm hm hP fun e₂ len efs => (hW (i, E, e₂, Φ) hΦ).sep
-      (Fits.bigSepL fun j ef => hW _ (lwp.fits_liftTerm hP.fits_forkPost (len + j)))
+      (Fits.bigSepL fun j _ => hW _ (lwp.fits_liftTerm hP.fits_forkPost (len + j)))
 
 /-- **The step functional under `.rank b` preserves fitting at `b`.** -/
 theorem fits_lwpPre [DecBelow d b] (hb : Rank.zero < b)
