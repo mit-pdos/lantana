@@ -246,6 +246,7 @@ times. -/
 def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : iProp B GF :=
   Fair.counts fun f => if S f then some (c f) else none
 
+/-- The counts on `S` have the least rank, as the counts. -/
 instance Fair.countsOn_hasRank (S : Idx → Prop) (c : Idx → Nat) :
     HasRank (Fair.countsOn S c : iProp B GF) Rank.zero := by
   unfold Fair.countsOn; infer_instance
@@ -339,6 +340,7 @@ def embedFuels {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) : iProp B GF :=
   iprop([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 (lm.2 * ⟪hwf, a⟫))
 
+/-- The embedded fuels have the least rank, as the fuels. -/
 instance embedFuels_hasRank {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) : HasRank (embedFuels hwf a F : iProp B GF) Rank.zero := by
   unfold embedFuels; infer_instance

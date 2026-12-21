@@ -98,10 +98,13 @@ end Preds
 
 section Parents
 
+/-- That a unit at layer `ℓ` may hang below `p` is persistent: it is `True` or the layer of a
+witness. -/
 instance Par.below_persistent (p : Parent) (ℓ : Layer) :
     Persistent (Par.below p ℓ : iProp B GF) := by
   cases p <;> unfold Par.below <;> infer_instance
 
+/-- That an obligation at layer `ℓ` may be created below `p` is persistent, as `Par.below`. -/
 instance Par.le_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.le p ℓ : iProp B GF) := by
   cases p <;> unfold Par.le <;> infer_instance
 
