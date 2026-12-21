@@ -82,7 +82,8 @@ theorem compare_iff
     pwpConf β d S u ≤ pwpConf β' d' T v ↔
       ∀ E e Q, S.spec (gwpConf β d S u u) E e Q ⊢ pwp β' d' T v E e Q := by
   refine ⟨fun h E e Q => invoke.trans (h (E, e, Q)), fun h => compare_guarded upd hu ?_⟩
-  exact fun E e Q => (h E e Q).trans (gwp_hyp_mono (fun _ => .rfl) (Lattice.pi_le_iff_entails.1 Lattice.le_sup_left))
+  exact fun E e Q => (h E e Q).trans
+    (gwp_hyp_mono (fun _ => .rfl) (Lattice.pi_le_iff_entails.1 Lattice.le_sup_left))
 
 /-- No comparison assumptions. Test all three generators against a recipient closed
 under the *source* structural rules. In particular this works for any target gwp

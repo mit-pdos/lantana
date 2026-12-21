@@ -208,3 +208,9 @@ theorem triples_iff {P : α → iProp B GF} {op : α → Expr} {mask : α → NS
       iapply HK $$ H
 
 end NoStepIndex.CallStudy
+
+-- Check the entire transitive import graph before the application modules are loaded.
+run_cmd do
+  let env ← Lean.getEnv
+  if env.header.moduleNames.contains `NoStepIndex.ProgramLogic.WeakestPre.Call then
+    throwError "Independent derivation imports Call.lean"
