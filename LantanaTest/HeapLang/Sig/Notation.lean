@@ -14,9 +14,10 @@ Each form of `Lantana/HeapLang/Sig/Notation.lean` elaborates to its word, checke
 (`#guard_expr … =ₛ …`) or by `rfl`, at a variable signature: the updates at what is known and at
 a named knowledge, at the top and in a proposition; the judgment; the triple, at the top and in a
 proposition; the claims in a proposition and in a code, the thread a binder; the invariant; the
-temporal formulas and their codes; the guarantee, and the premise of adequacy for one main thread;
-the coercion to a code. Then the signature: the one of the context, a closed one written in the
-type, none, two. Then each refusal, pinned by its message. -/
+temporal formulas and their codes, with an always registered with a chosen property allocated,
+opened by `iinv` and its guarantee inferred; the guarantee, and the premise of adequacy for one
+main thread; the coercion to a code. Then the signature: the one of the context, a closed one
+written in the type, none, two. Then each refusal, pinned by its message. -/
 
 @[expose] public noncomputable section
 
@@ -141,6 +142,9 @@ variable {s : Ordinal.{0}} {k : OblId} {q : Qp} {T : TrProp (EventCfg Exp State 
 
 #guard_expr (alwaysI s N p : S.iProp) =ₛ S.alwaysI s N p
 #guard_expr (alwaysI s N (l ↦ hl_val(#1)) : S.iProp) =ₛ S.alwaysI s N code(l ↦ hl_val(#1))
+#guard_expr (alwaysIAs s N p T : S.iProp) =ₛ S.alwaysIAs s N p T
+#guard_expr (alwaysIAs s N (l ↦ hl_val(#1)) T : S.iProp) =ₛ
+  S.alwaysIAs s N code(l ↦ hl_val(#1)) T
 #guard_expr (untilI s N k q p p' : S.iProp) =ₛ S.untilI s N k q p p'
 #guard_expr (untilIPers s N k p p' : S.iProp) =ₛ S.untilIPers s N k p p'
 #guard_expr (finallyI s N k q p' : S.iProp) =ₛ S.finallyI s N k q p'
@@ -148,6 +152,7 @@ variable {s : Ordinal.{0}} {k : OblId} {q : Qp} {T : TrProp (EventCfg Exp State 
 
 -- In a code, the code of the formula.
 #guard_expr (alwaysI s N p : S.Code) =ₛ Code.ofHasCode (L := S.level) (S.alwaysI s N p)
+#guard_expr (alwaysIAs s N p T : S.Code) =ₛ Code.ofHasCode (L := S.level) (S.alwaysIAs s N p T)
 #guard_expr (untilI s N k q p p' : S.Code) =ₛ Code.ofHasCode (L := S.level) (S.untilI s N k q p p')
 #guard_expr (untilIPers s N k p p' : S.Code) =ₛ
   Code.ofHasCode (L := S.level) (S.untilIPers s N k p p')
@@ -157,6 +162,26 @@ variable {s : Ordinal.{0}} {k : OblId} {q : Qp} {T : TrProp (EventCfg Exp State 
 -- A formula nests in the code of another with one spelling.
 #guard_expr (alwaysI s N (alwaysI s N p ∗ p') : S.iProp) =ₛ
   S.alwaysI s N (Code.sep (Code.ofHasCode (L := S.level) (S.alwaysI s N p)) p')
+#guard_expr (alwaysI s N (alwaysIAs s N p T ∗ p') : S.iProp) =ₛ
+  S.alwaysI s N (Code.sep (Code.ofHasCode (L := S.level) (S.alwaysIAs s N p T)) p')
+
+/-- An always is the always registered with the canonical property of its code. -/
+example : (alwaysI s N p : S.iProp) = alwaysIAs s N p (S.canon s p) := S.level.alwaysI_eq s N p
+
+/-- An always registered with a chosen property, allocated from the guarantee of that property,
+opened by `iinv`, and its guarantee inferred. -/
+example : (p.pred G ⊨ₜ[s][G] T) ⊢ p.pred G -∗ |={⊤}=>m[G] alwaysIAs s N p T :=
+  Level.alwaysIAs_alloc s N p
+
+example : (alwaysIAs s N p T : S.iProp) ⊢ |={⊤}=>[G] True := by
+  iintro #H
+  iinv H with Hp Hclose
+  imod Hclose $$ Hp
+  imodintro
+  ipureintro
+  trivial
+
+example : ⊢ alwaysIAs 1 N p T ⊨ₜ[2][G] TrProp.always T := GuarOfAt.guar_of
 
 #guard_expr (P ⊨ₜ[s] T) =ₛ S.guar s P T
 #guard_expr (P ⊨ₜ[s][G] T) =ₛ S.guarAt G s P T
