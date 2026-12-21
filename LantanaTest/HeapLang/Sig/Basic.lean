@@ -143,9 +143,34 @@ end Inv
 /-- The signature that adds nothing. -/
 abbrev sig₀ : Sig := heapSig
 
-/-- A signature with two algebras and a ghost constructor of the user's: tokens, ghost variables
-of booleans, and saved propositions. -/
-abbrev extSig : Sig :=
+/-- The user's resources: tokens and ghost variables of booleans. A definition with one instance
+per algebra, as `HeapLang.Core`. -/
+def ExtR : Type := GenMap TokenR × GenMap (GhostVarR Bool)
+
+/-- Found in one step. -/
+instance ExtR.instUCMRA : UCMRA ExtR := by unfold ExtR; infer_instance
+
+/-- The tokens. -/
+instance ExtR.token : Component (GenMap TokenR) ExtR := by unfold ExtR; infer_instance
+
+/-- The ghost variables. -/
+instance ExtR.ghostVar : Component (GenMap (GhostVarR Bool)) ExtR := by
+  unfold ExtR; infer_instance
+
+/-- The user's ghost constructor: saved propositions of their own. A definition, as `ExtR`. -/
+def ExtF : Type 3 → Type 3 := GNamed SavedF
+
+/-- Found in one step. -/
+instance ExtF.instUCMRA (X : Type 3) : UCMRA (ExtF X) := by unfold ExtF; infer_instance
+
+/-- The saved propositions. -/
+instance ExtF.saved : GhostIn (GNamed SavedF) ExtF := fun _ => by unfold ExtF; infer_instance
+
+/-- A signature with two algebras and a ghost constructor of the user's. -/
+abbrev extSig : Sig := heapSig (ExtRes := ExtR) (ExtGF := ExtF)
+
+/-- The same, written out: found too, a few times slower. -/
+abbrev prodSig : Sig :=
   heapSig (ExtRes := GenMap TokenR × GenMap (GhostVarR Bool)) (ExtGF := GNamed SavedF)
 
 /-- A signature with resources over layers, in `Type 1` (a ghost map onto layers), and over fuel,
@@ -177,6 +202,11 @@ example : LiveCalls extSig.theory (∅ : LCallSpec extSig.Base extSig.GF Exp Val
 example : Updates extSig.theory := inferInstance
 example : extSig.theory.PreservesFits := inferInstance
 
+example : Component (GenMap TokenR) prodSig.Base := inferInstance
+example : Component (GenMap (GhostVarR Bool)) prodSig.Base := inferInstance
+example : GhostIn (GNamed SavedF) prodSig.GF := inferInstance
+example : BIAffine prodSig.iProp := inferInstance
+
 example : GhostMapIn Nat Layer NatMap univSig.Base := inferInstance
 example : Component (GenMap (MonoList (DiscreteO Fuel))) univSig.Base := inferInstance
 example : BIAffine univSig.iProp := inferInstance
@@ -205,6 +235,11 @@ example (N : Namespace) (γ : GName) (P : extSig.iProp) :
     invP ↑N (token γ : extSig.iProp) ∗ P ⊢
       extSig.fupd ⊤ ⊤ iprop(P ∗ invP ↑N (token γ : extSig.iProp)) :=
   token_inv extSig.known N γ P
+
+/-- Fitting at a closed signature. -/
+example (i : ThreadId) (E : NSet Name) (e : Exp) (Φ : Val → extSig.iProp)
+    (hΦ : ∀ v, Fits (Rank.succ ω) (Φ v)) : Fits (Rank.succ ω) (extSig.lwp i E e Φ) :=
+  fits_lwpAt extSig.known i E e Φ extSig.theory.fits_known hΦ
 
 end LantanaTest.HeapLang.Sig.Basic
 

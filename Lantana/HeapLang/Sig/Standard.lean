@@ -17,6 +17,10 @@ Resources over layers or measures, in `Type 1`, go to `ExtRes₁`, and resources
 (`Sig.ResOf`). A user whose algebras or validities no library declares writes the structure
 `Sig` itself.
 
+Instance search at a signature written out is as fast as at a variable one when the user's
+resources and ghost constructor are definitions with one instance per algebra, as
+`HeapLang.Core`; a product written out in place is found too, a few times slower.
+
 ## Main statements
 `heapSig` -/
 

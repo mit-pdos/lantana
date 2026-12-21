@@ -188,9 +188,11 @@ variable {Expr Val : Type} {N Q : Signature.{3}} {F : Type 3 → Type 3} [∀ X,
 instance GFOf.instUCMRA (X : Type 3) : UCMRA (GFOf Expr Val N Q F X) := by
   unfold GFOf; infer_instance
 
+/-- The invariants over the formulas of the signature. -/
 instance GFOf.invIn : InvIn (GFOf Expr Val N Q F) (Form (nodesOf N) (asksOf Expr Val Q)) := by
   unfold GFOf; infer_instance
 
+/-- The saved propositions over the formulas of the signature. -/
 instance GFOf.ghostIn_saved :
     GhostIn (GNamed (Over (Form (nodesOf N) (asksOf Expr Val Q)) SavedF))
       (GFOf Expr Val N Q F) := by
@@ -201,22 +203,28 @@ instance GFOf.ghostIn {F' : Type 3 → Type 3} [∀ X, UCMRA (F' X)] [GhostIn F'
     GhostIn F' (GFOf Expr Val N Q F) :=
   fun X => Component.right (A := F' X) (B₁ := StdGF (Form (nodesOf N) (asksOf Expr Val Q)) X)
 
+/-- The handles are nodes of the signature. -/
 instance handles_fragmentIn : FragmentIn handles.{3} (nodesOf N) := by
   unfold nodesOf; infer_instance
 
+/-- The connectives are nodes of the signature. -/
 instance connectives_fragmentIn : FragmentIn (connectives El) (nodesOf N) := by
   unfold nodesOf; infer_instance
 
+/-- A node of the user's is a node of the signature. -/
 instance nodesOf_fragmentIn {F' : Fragment.{3}} [h : FragmentIn F' N] :
     FragmentIn F' (nodesOf N) :=
   FragmentIn.right (h := h)
 
+/-- The live calls are asks of the signature. -/
 instance liveCalls_fragmentIn : FragmentIn (liveCalls Expr Val) (asksOf Expr Val Q) := by
   unfold asksOf; infer_instance
 
+/-- The stored updates are asks of the signature. -/
 instance updates_fragmentIn : FragmentIn updates.{3} (asksOf Expr Val Q) := by
   unfold asksOf; infer_instance
 
+/-- An ask of the user's is an ask of the signature. -/
 instance asksOf_fragmentIn {F' : Fragment.{3}} [h : FragmentIn F' Q] :
     FragmentIn F' (asksOf Expr Val Q) :=
   FragmentIn.right (h := h)
@@ -272,12 +280,15 @@ variable {Expr Val : Type} {Core : Type 2} [UCMRA Core] {Res : Type 2} [UCMRA Re
   {F : Type 3 → Type 3} [∀ X, UCMRA (F X)] {N Q : Signature.{3}} {r : Ordinal.{2}}
   {algs : Algebras (nodesOf N) (asksOf Expr Val Q) (BaseOf Core Res) (GFOf Expr Val N Q F) r N}
 
+/-- The level of a signature has the standard algebra of the handles. -/
 instance levelOf_handles : Handles (levelOf Expr Val Core Res F N Q r algs) :=
   ⟨rfl⟩
 
+/-- The level of a signature has the standard algebra of the connectives. -/
 instance levelOf_connectives : Connectives (levelOf Expr Val Core Res F N Q r algs) El :=
   ⟨⟨rfl⟩⟩
 
+/-- The level of a signature has the algebras of the user's. -/
 instance levelOf_algebraIn {F' : Fragment.{3}} [FragmentIn F' N]
     {alg : Algebra (nodesOf N) (asksOf Expr Val Q) (BaseOf Core Res) (GFOf Expr Val N Q F) r F'}
     [h : AlgebraOf algs alg] : AlgebraIn (levelOf Expr Val Core Res F N Q r algs) alg :=
@@ -296,9 +307,11 @@ instance theoryOf_liveCalls :
       (∅ : LCallSpec (BaseOf Core Res) (GFOf Expr Val N Q F) Expr Val) :=
   ⟨⟨rfl⟩⟩
 
+/-- The stored updates are installed in the theory of a signature. -/
 instance theoryOf_updates : Updates (theoryOf Expr Val Core Res F N Q r algs vals) :=
   ⟨rfl⟩
 
+/-- The validities of the user's are installed in the theory of a signature. -/
 instance theoryOf_validityIn {F' : Fragment.{3}} [FragmentIn F' Q]
     {V : Validity (levelOf Expr Val Core Res F N Q r algs) F'} [h : ValidityOf vals V] :
     ValidityIn (theoryOf Expr Val Core Res F N Q r algs vals) V :=
