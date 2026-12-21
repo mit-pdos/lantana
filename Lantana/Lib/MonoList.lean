@@ -8,6 +8,7 @@ public import Iris.Algebra.Lib.MonoList
 public import Iris.BI.Lib.Fractional
 public import Iris.ProofMode
 public import Lantana.IProp
+public import Lantana.Prelude.List
 public import NoStepIndex.Model.Ghost.Named
 
 /-! # Append-only lists
@@ -43,11 +44,6 @@ theorem List.IsPrefix.of_map_discreteO_mk {α : Type u} {l₁ l₂ : List α}
   obtain ⟨t, ht⟩ := h
   obtain ⟨a, b, rfl, ha, _⟩ := List.map_eq_append_iff.mp ht.symm
   exact ⟨b, by rw [List.map_discreteO_mk_inj ha]⟩
-
-theorem List.IsPrefix.getElem?_eq_some {α : Type u} {l₁ l₂ : List α} {i : Nat} {a : α}
-    (h : l₁ <+: l₂) (hi : l₁[i]? = some a) : l₂[i]? = some a := by
-  obtain ⟨t, rfl⟩ := h
-  grind
 
 namespace Lantana
 open Iris Iris.BI Iris.ProofMode ORA NoStepIndex

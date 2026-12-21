@@ -6,7 +6,7 @@ module
 
 public import Lantana.BaseLogic.Ghost.GhostVar
 public import Lantana.BaseLogic.Ranks
-public import Lantana.Algebra.ListOfSets
+public import Lantana.Prelude.ListOfSets
 public import Lantana.HeapLang.Examples.TicketLock
 
 /-! # The queue: program, ghost state and invariants

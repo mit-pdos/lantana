@@ -9,6 +9,7 @@ public import Lantana.Prelude.FunMap
 public import Lantana.Prelude.GenMap
 public import Lantana.Prelude.Ids
 public import Lantana.Prelude.List
+public import Lantana.Prelude.ListOfSets
 public import Lantana.Prelude.NatMap
 public import Lantana.Prelude.Nat
 public import Lantana.Prelude.Ordinal

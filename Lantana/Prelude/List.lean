@@ -19,6 +19,11 @@ theorem List.lt_length_of_getElem? {α : Type _} {l : List α} {i : Nat} {a : α
     (h : l[i]? = some a) : i < l.length :=
   (List.getElem?_eq_some_iff.mp h).1
 
+theorem List.IsPrefix.getElem?_eq_some {α : Type _} {l₁ l₂ : List α} {i : Nat} {a : α}
+    (h : l₁ <+: l₂) (hi : l₁[i]? = some a) : l₂[i]? = some a := by
+  obtain ⟨t, rfl⟩ := h
+  grind
+
 theorem List.getLast?_eq_getElem?_of_length {α : Type _} {l : List α} {i : Nat} {a : α}
     (hlen : l.length = i + 1) (hlast : l.getLast? = some a) : l[i]? = some a := by
   rw [List.getLast?_eq_getElem?, hlen] at hlast

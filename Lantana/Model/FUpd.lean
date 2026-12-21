@@ -15,7 +15,8 @@ its binders and names and in its namespace: a mask-changing update introduced wi
 that closes it (`fupd_mask_intro`), a mask framed around an update (`fupd_mask_frame_right`), the
 update at one mask as a homomorphism of `∗` (`bigSepL_fupd`), and the instances of the proof mode
 for wands, conjunctions and universal quantifiers under an update, and for `imod` and `imodintro`
-at a mask that does not fit, which fail with a message that says what to do.
+at a mask that does not fit, which fail with a message that says what to do. The last section
+makes the names that the package shares with Iris-Lean the package's inside `Lantana`.
 
 ## Main statements
 `fupd_mask_intro`, `fupd_mask_frame_right`, `bigSepL_fupd`, `elimModal_fupd_fupd_wrongMask` -/
@@ -146,5 +147,19 @@ instance intoForall_fupd {A : Sort _} (P : IProp I B GF) (Φ : A → IProp I B G
 end ProofMode
 
 end NoStepIndex
+
+/-! ## The names inside `Lantana`
+
+Iris-Lean states laws of its own masked update under the names below, in the namespace `Iris`,
+which Lantana's files open beside `NoStepIndex`: a bare name would be ambiguous under `iapply` and
+`imod`. Inside the namespace `Lantana` these names are the package's. -/
+
+namespace Lantana
+
+export NoStepIndex (fupd_and fupd_elim fupd_forall fupd_frame_left fupd_frame_right fupd_intro
+  fupd_mask_frame_right fupd_mask_intro fupd_mask_mono fupd_mono fupd_or fupd_sep fupd_trans
+  fupd_wand_right)
+
+end Lantana
 
 end

@@ -448,4 +448,30 @@ end General
 
 end LantanaTest.Lib.Libraries
 
+/-! ## Inside the namespace `Lantana`
+
+There the names that the package shares with Iris-Lean are the package's (the export of
+`Lantana/Model/FUpd.lean`), under `iapply` and `imod` too. -/
+
+namespace Lantana.LibrariesTest
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Ordinals (Ordinal)
+
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] {β : Bound Ordinal.{2}}
+  {d : Label Ordinal.{2} B GF U → iProp B GF} {E₁ E₂ : NSet Name} {P Q : iProp B GF}
+
+example (h : E₂ ⊆ E₁) : P ⊢ fupd β d E₁ E₂ P := by
+  iintro HP
+  iapply fupd_mask_intro h
+  iintro -
+  iexact HP
+
+example (h : P ⊢ Q) : fupd β d E₁ E₂ P ⊢ fupd β d E₁ E₂ Q := by
+  iintro H
+  iapply fupd_mono h
+  iexact H
+
+end Lantana.LibrariesTest
+
 end

@@ -7,7 +7,7 @@ module
 public import Iris.ProofMode
 public import Lantana.Init
 public import Lantana.Prelude.Ids
-public import Lantana.Algebra.ListOfSets
+public import Lantana.Prelude.ListOfSets
 
 /-! # Big separating conjunctions over maps, sets and lists
 
