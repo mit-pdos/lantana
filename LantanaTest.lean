@@ -31,6 +31,8 @@ public import LantanaTest.ProgramLogic.GuaranteeRules
 public import LantanaTest.ProgramLogic.Temporal
 public import LantanaTest.ProgramLogic.RecordFits
 public import LantanaTest.ProgramLogic.ModelUpdate
+public import LantanaTest.ProgramLogic.Obligations.Forest
+public import LantanaTest.ProgramLogic.Obligations.ForestRules
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang

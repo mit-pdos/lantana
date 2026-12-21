@@ -22,6 +22,10 @@ public import Lantana.ProgramLogic.Temporal
 public import Lantana.ProgramLogic.RecordFits
 public import Lantana.ProgramLogic.ModelUpdate.Defs
 public import Lantana.ProgramLogic.ModelUpdate.Laws
+public import Lantana.ProgramLogic.Obligations.Forest
+public import Lantana.ProgramLogic.Obligations.Predicates
+public import Lantana.ProgramLogic.Obligations.Witness
+public import Lantana.ProgramLogic.Obligations.ForestRules
 
 /-! # The program logic: languages and runs, obligations and the model update, records and the
 temporal layer, the judgment and its rules -/

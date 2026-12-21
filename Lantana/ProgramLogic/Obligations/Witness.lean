@@ -4,14 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.OblPredicates
+public import Lantana.ProgramLogic.Obligations.Predicates
 
 /-! # Witness induction and fairness witnesses
 
 The fuels of a witness induction and of a fairness witness, the witnesses and outcomes of a step,
-the counts of a part of the family of fairness assumptions, the fuels of an induction on an
-embedded well-founded order, and the credits a step gives back.
-See `docs/model.md`, §7. -/
+the counts of a part of the family of fairness assumptions (`Fair.countsOn`), the fuels of an
+induction on an embedded well-founded order (`embedFuels`), and the credits a step gives back.
+See `docs/model.md`, §7.
+
+## Main statements
+`Wit.layer_ind`, `Fair.fuels_ind`, `Fair.witnesses_empty`, `Fair.outcomes_delete`,
+`Fair.countsOn_take`, `embedFuels_decr`, `Wit.creds_succ` -/
 
 @[expose] public noncomputable section
 
@@ -21,12 +25,12 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure Ordinals.Ordinal
 
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {Idx : Type}
+  [Model.ModelIn Idx B]
+
 /-! ## Witness induction -/
 
 section Witness
-
-variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [ModelGS_gen Idx G]
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
@@ -34,7 +38,7 @@ open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 layer `l` above `ℓ`; the entries of `F` at an obligation of `G` are replaced, their fuel
 dropped. -/
 theorem Wit.fuels_union (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
-    Wit.fuels (PROP := PROP) k ℓ α F ⊢
+    Wit.fuels k ℓ α F ⊢@{iProp B GF}
       ([∗map] g ↦ lm ∈ G, ⌜ℓ < lm.1⌝ ∗ Obl.fuel g lm.1 (lm.2 * ▽)) ==∗
         Wit.fuels k ℓ α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
@@ -53,7 +57,7 @@ theorem Wit.fuels_union (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Lay
 
 theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure))
     (G : OblIds) (l : Layer) (m : Measure) (hl : ℓ < l) :
-    Wit.fuels (PROP := PROP) k ℓ α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
+    Wit.fuels k ℓ α F ⊢@{iProp B GF} ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Wit.fuels k ℓ α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
   iapply Wit.fuels_union k ℓ α F _ $$ W
@@ -67,7 +71,7 @@ theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Lay
   · iexact F
 
 theorem Wit.fuels_ind (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure))
-    (P : PROP) :
+    (P : iProp B GF) :
     □ ((Wit.cred k 1 ==∗ ([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 lm.2) ∗ P) ==∗ P) ∗
       Wit.fuels k ℓ α F ⊢ |==> P := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
@@ -87,12 +91,12 @@ theorem Wit.fuels_ind (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer �
 
 /-- Witness-layer induction (WIT-IND): every credit of `k` can be exchanged for fuel `m` of each
 `g ∈ G` until `P` holds. -/
-theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Measure) (P : PROP)
-    (hl : ℓ < l) :
+theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Measure)
+    (P : iProp B GF) (hl : ℓ < l) :
     □ ((Wit.cred k 1 ==∗ ([∗set] g ∈ G, Obl.fuel g l m) ∗ P) ==∗ P) ∗ Wit.layer k ℓ ∗
       ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ⊢ |==> P := by
   have hmap : ([∗map] f ↦ lm ∈ (∅ ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))),
-      Obl.fuel (PROP := PROP) f lm.1 lm.2) ⊣⊢ [∗set] g ∈ G, Obl.fuel g l m := by
+      Obl.fuel f lm.1 lm.2) ⊣⊢@{iProp B GF} [∗set] g ∈ G, Obl.fuel g l m := by
     rw [OblMap.empty_union]
     exact bigSepM_ofSet _ G (l, m)
   iintro ⟨#IND, #Wl, FG⟩
@@ -117,7 +121,7 @@ theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Me
 fuel `m * ▽` at any layer `l`; the entries of `F` at an obligation of `G` are replaced, their
 fuel dropped. -/
 theorem Fair.fuels_union (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Measure)) :
-    Fair.fuels (PROP := PROP) k α F ⊢
+    Fair.fuels k α F ⊢@{iProp B GF}
       ([∗map] g ↦ lm ∈ G, Obl.fuel g lm.1 (lm.2 * ▽)) ==∗ Fair.fuels k α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
   | hemp =>
@@ -135,14 +139,14 @@ theorem Fair.fuels_union (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Mea
 
 theorem Fair.fuels_add_map (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) (G : OblIds)
     (l : Layer) (m : Measure) :
-    Fair.fuels (PROP := PROP) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
+    Fair.fuels k α F ⊢@{iProp B GF} ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Fair.fuels k α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
   iapply Fair.fuels_union k α F _ $$ W
   iapply (bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G (l, m)).2 $$ Fs
 
 theorem Fair.fuels_ind (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure))
-    (P : PROP) :
+    (P : iProp B GF) :
     □ ((Fair.cred k 1 ==∗ ([∗map] g ↦ lm ∈ F, Obl.fuel g lm.1 lm.2) ∗ P) ==∗ P) ∗
       Fair.fuels k α F ⊢ |==> P := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
@@ -160,13 +164,13 @@ theorem Fair.fuels_ind (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure
     · iexact Fs
     · iexact HP
 
-theorem Fair.witnesses_empty : ⊢ Fair.witnesses (PROP := PROP) ∅ := by
+theorem Fair.witnesses_empty : ⊢@{iProp B GF} Fair.witnesses ∅ := by
   unfold Fair.witnesses
   iapply bigSepS_empty.mpr
   iempintro
 
 theorem Fair.witnesses_singleton (k : FairWitId) (f : Idx) (e : Nat) :
-    Fair.wit (PROP := PROP) k f e ⊢ Fair.witnesses {k} := by
+    Fair.wit k f e ⊢@{iProp B GF} Fair.witnesses {k} := by
   unfold Fair.witnesses
   iintro #Hw
   iapply bigSepS_singleton.mpr
@@ -175,7 +179,7 @@ theorem Fair.witnesses_singleton (k : FairWitId) (f : Idx) (e : Nat) :
 
 theorem Fair.outcomes_delete {Rf : FairWitIds} {k : FairWitId} (hk : k ∈ Rf)
     (mv : Idx → CounterMove) (f : Idx) (e : Nat) :
-    Fair.wit (PROP := PROP) k f e ⊢ Fair.outcomes mv Rf -∗
+    Fair.wit k f e ⊢@{iProp B GF} Fair.outcomes mv Rf -∗
       Fair.outcome k f e (mv f) ∗ Fair.outcomes mv (Rf \ {k}) := by
   unfold Fair.outcomes
   iintro #Hw HO
@@ -184,14 +188,14 @@ theorem Fair.outcomes_delete {Rf : FairWitIds} {k : FairWitId} (hk : k ∈ Rf)
   iframe Hk HO
 
 theorem Fair.outcomes_singleton (mv : Idx → CounterMove) (k : FairWitId) (f : Idx) (e : Nat) :
-    Fair.wit (PROP := PROP) k f e ⊢ Fair.outcomes mv {k} -∗ Fair.outcome k f e (mv f) := by
+    Fair.wit k f e ⊢@{iProp B GF} Fair.outcomes mv {k} -∗ Fair.outcome k f e (mv f) := by
   iintro #Hw HO
   icases Fair.outcomes_delete (LawfulSet.mem_singleton.mpr rfl) mv f e $$ Hw HO with ⟨HO, -⟩
   iexact HO
 
 theorem Fair.counts_outcome_drop {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c f = some e)
     (k : FairWitId) :
-    Fair.counts (PROP := PROP) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
+    Fair.counts c ∗ Fair.outcome k f e .drop ⊢@{iProp B GF} Fair.counts c ∗ Fair.cred k 1 := by
   iintro ⟨Hc, Hcr | #Hg⟩
   · iframe Hc Hcr
   · iexfalso
@@ -199,7 +203,7 @@ theorem Fair.counts_outcome_drop {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c
     iframe Hc Hg
 
 theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitId) :
-    Fair.count (PROP := PROP) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 := by
+    Fair.count f e ∗ Fair.outcome k f e .drop ⊢@{iProp B GF} Fair.count f e ∗ Fair.cred k 1 := by
   iintro ⟨Hc, Hcr | #Hg⟩
   · iframe Hc Hcr
   · iexfalso
@@ -207,7 +211,7 @@ theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitId) :
     iframe Hc Hg
 
 theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
-    Fair.counts (PROP := PROP) (fun _ => some e) ⊣⊢ Fair.count f e := by
+    Fair.counts (fun _ => some e) ⊣⊢@{iProp B GF} Fair.count f e := by
   classical
   refine (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))).trans
     (Fair.counts_singleton f e)
@@ -216,7 +220,7 @@ theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
 theorem Fair.counts_singleton_grants [DecidableEq Idx] (mv : Idx → CounterMove) (f : Idx)
     (e : Nat) :
     Fair.counts (fun g => ((insert ∅ f e : FunMap Idx Nat) g).map (· + (mv g).grants))
-      ⊣⊢@{PROP} Fair.count f (e + (mv f).grants) := by
+      ⊣⊢@{iProp B GF} Fair.count f (e + (mv f).grants) := by
   refine (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))).trans
     (Fair.counts_singleton f _)
   by_cases hg : f = g
@@ -239,11 +243,16 @@ theorem Fair.grantsOnly_singleton_iff [DecidableEq Idx] {mv : Idx → CounterMov
 open Classical in
 /-- The counts `c` of the assumptions in `S`: every `f` in `S` has been granted exactly `c f`
 times. -/
-def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : PROP :=
+def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : iProp B GF :=
   Fair.counts fun f => if S f then some (c f) else none
 
+/-- The counts on `S` have the least rank, as the counts. -/
+instance Fair.countsOn_hasRank (S : Idx → Prop) (c : Idx → Nat) :
+    HasRank (Fair.countsOn S c : iProp B GF) Rank.zero := by
+  unfold Fair.countsOn; infer_instance
+
 theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀ f, S f ↔ S' f)
-    (hc : ∀ f, S f → c f = c' f) : Fair.countsOn (PROP := PROP) S c ⊣⊢ Fair.countsOn S' c' := by
+    (hc : ∀ f, S f → c f = c' f) : Fair.countsOn S c ⊣⊢@{iProp B GF} Fair.countsOn S' c' := by
   unfold Fair.countsOn
   refine BiEntails.of_eq (congrArg Fair.counts (funext fun f => ?_))
   by_cases h : S f
@@ -251,13 +260,13 @@ theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀
   · rw [ite_eq_right h, ite_eq_right (mt (hS f).2 h)]
 
 theorem Fair.countsOn_true (c : Idx → Nat) :
-    Fair.countsOn (PROP := PROP) (fun _ => True) c ⊣⊢ Fair.counts fun f => some (c f) := by
+    Fair.countsOn (fun _ => True) c ⊣⊢@{iProp B GF} Fair.counts fun f => some (c f) := by
   unfold Fair.countsOn
   exact BiEntails.of_eq (congrArg Fair.counts (funext fun _ => ite_eq_left trivial))
 
 theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
     (h : ∀ f, S f ↔ S₁ f ∨ S₂ f) (hd : ∀ f, S₁ f → ¬ S₂ f) :
-    Fair.countsOn (PROP := PROP) S c ⊣⊢ Fair.countsOn S₁ c ∗ Fair.countsOn S₂ c := by
+    Fair.countsOn S c ⊣⊢@{iProp B GF} Fair.countsOn S₁ c ∗ Fair.countsOn S₂ c := by
   unfold Fair.countsOn
   refine (BiEntails.of_eq (congrArg Fair.counts (funext fun f => ?_))).trans
     (Fair.counts_union fun f => ?_)
@@ -275,14 +284,14 @@ theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
 
 /-- A thread that keeps the counts of the threads not yet forked hands the next one its share. -/
 theorem Fair.countsOn_le_owner (owner : Idx → ThreadId) (n : ThreadId) (c : Idx → Nat) :
-    Fair.countsOn (PROP := PROP) (fun f => n ≤ owner f) c ⊣⊢
+    Fair.countsOn (fun f => n ≤ owner f) c ⊣⊢@{iProp B GF}
       Fair.countsOn (fun f => owner f = n) c ∗ Fair.countsOn (fun f => n + 1 ≤ owner f) c :=
   Fair.countsOn_union c (fun f => (Nat.le_iff_lt_or_eq (m := owner f)).trans
       (or_comm.trans (or_congr eq_comm .rfl)))
     fun _ h₁ h₂ => Nat.not_succ_le_self n (h₁ ▸ h₂)
 
 theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
-    Fair.countsOn (PROP := PROP) S c ⊣⊢
+    Fair.countsOn S c ⊣⊢@{iProp B GF}
       Fair.count f (c f) ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c := by
   classical
   unfold Fair.countsOn
@@ -299,26 +308,26 @@ theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : 
 
 theorem Fair.countsOn_insert {S : Idx → Prop} {c c' : Idx → Nat} {f : Idx} {e : Nat} (hf : S f)
     (he : c' f = e) (hc : ∀ g, g ≠ f → c' g = c g) :
-    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢
-      Fair.countsOn (PROP := PROP) S c' := by
+    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢@{iProp B GF}
+      Fair.countsOn S c' := by
   subst he
   exact (sep_mono_right (Fair.countsOn_congr (fun _ => .rfl) fun g hg => (hc g hg.2).symm).1).trans
     (Fair.countsOn_take hf).2
 
 theorem Fair.countsOn_granted {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
-    Fair.countsOn (PROP := PROP) S c ⊢ Fair.granted f (c f) := by
+    Fair.countsOn S c ⊢@{iProp B GF} Fair.granted f (c f) := by
   unfold Fair.countsOn
   exact Fair.counts_granted (ite_eq_left hf)
 
+/-- The counts of no assumption. -/
 theorem Fair.countsOn_false (c : Idx → Nat) :
-    ⊢@{PROP} |==> Fair.countsOn (fun _ => False) c := by
+    ⊢@{iProp B GF} Fair.countsOn (fun _ => False) c := by
   unfold Fair.countsOn
-  exact Fair.counts_none.trans
-    (BIUpdate.mono (Fair.counts_congr fun _ => (ite_eq_right not_false).symm))
+  exact Fair.counts_none.trans (Fair.counts_congr fun _ => (ite_eq_right not_false).symm)
 
 theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx} {e : Nat}
     (hf : S f) (he : c f = e) (k : FairWitId) :
-    Fair.countsOn (PROP := PROP) S c ∗ Fair.outcome k f e .drop ⊢
+    Fair.countsOn S c ∗ Fair.outcome k f e .drop ⊢@{iProp B GF}
       Fair.countsOn S c ∗ Fair.cred k 1 := by
   classical
   unfold Fair.countsOn
@@ -328,11 +337,16 @@ theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx
 
 /-- Each fuel `(l, m)` of `F`, times the rank of `a`. -/
 def embedFuels {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
-    (F : OblMap (Layer × Measure)) : PROP :=
+    (F : OblMap (Layer × Measure)) : iProp B GF :=
   iprop([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 (lm.2 * ⟪hwf, a⟫))
 
+/-- The embedded fuels have the least rank, as the fuels. -/
+instance embedFuels_hasRank {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
+    (F : OblMap (Layer × Measure)) : HasRank (embedFuels hwf a F : iProp B GF) Rank.zero := by
+  unfold embedFuels; infer_instance
+
 theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
-    ⊢ embedFuels (PROP := PROP) hwf a ∅ := by
+    ⊢@{iProp B GF} embedFuels hwf a ∅ := by
   unfold embedFuels
   exact bigSepM_empty.2
 
@@ -340,7 +354,7 @@ theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) 
 replaced, their fuel dropped. -/
 theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) (G : OblIds) (l : Layer) (m : Measure) :
-    embedFuels (PROP := PROP) hwf a F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ℵ)) ==∗
+    embedFuels hwf a F ⊢@{iProp B GF} ([∗set] g ∈ G, Obl.fuel g l (m * ℵ)) ==∗
       embedFuels hwf a (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   unfold embedFuels
   induction G using FiniteSet.set_ind with
@@ -366,7 +380,7 @@ theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded 
 
 theorem embedFuels_decr {A : Type} {r : A → A → Prop} (hwf : WellFounded r) {a a' : A}
     (F : OblMap (Layer × Measure)) (h : r a' a) :
-    embedFuels (PROP := PROP) hwf a F ⊢
+    embedFuels hwf a F ⊢@{iProp B GF}
       |==> (embedFuels hwf a' F ∗ [∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 lm.2) := by
   unfold embedFuels
   exact (bigSepM_mono_of_forall fun {f} {lm : Layer × Measure} => Obl.fuel_mul f lm.1 lm.2
@@ -374,7 +388,7 @@ theorem embedFuels_decr {A : Type} {r : A → A → Prop} (hwf : WellFounded r) 
     (bigSepM_bupd _).trans (BIUpdate.mono (BiEntails.of_eq bigSepM_sep_eq).1)
 
 theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
-    ([∗set] r ∈ R, Wit.cred (PROP := PROP) r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) ⊢
+    ([∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) ⊢@{iProp B GF}
       Wit.creds R := by
   unfold Wit.creds
   refine BigSepS.bigSepS_mono fun _ => ?_
@@ -387,7 +401,7 @@ theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
     iexact H
 
 theorem Wit.creds_succ (R : OblIds) (m : Nat) :
-    ([∗set] r ∈ R, Wit.cred (PROP := PROP) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
+    ([∗set] r ∈ R, Wit.cred r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢@{iProp B GF}
       [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
   unfold Wit.creds
   refine BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono fun _ => ?_)
@@ -403,13 +417,13 @@ theorem Wit.creds_succ (R : OblIds) (m : Nat) :
   · iright
     iexact H1
 
-theorem Wit.layers_empty : ⊢ Wit.layers (PROP := PROP) ∅ := by
+theorem Wit.layers_empty : ⊢@{iProp B GF} Wit.layers ∅ := by
   unfold Wit.layers
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
 theorem Wit.layers_singleton (k : OblId) (ℓ : Layer) :
-    Wit.layer (PROP := PROP) k ℓ ⊢ Wit.layers {k} := by
+    Wit.layer k ℓ ⊢@{iProp B GF} Wit.layers {k} := by
   unfold Wit.layers
   iintro H
   iapply BigSepS.bigSepS_singleton.mpr
@@ -417,7 +431,7 @@ theorem Wit.layers_singleton (k : OblId) (ℓ : Layer) :
   iexact H
 
 theorem Wit.creds_singleton (k : OblId) :
-    Wit.creds (PROP := PROP) {k} ⊢ Wit.cred k 1 ∨ Obl.discharged k := by
+    Wit.creds {k} ⊢@{iProp B GF} Wit.cred k 1 ∨ Obl.discharged k := by
   unfold Wit.creds
   exact BigSepS.bigSepS_singleton.mp
 
