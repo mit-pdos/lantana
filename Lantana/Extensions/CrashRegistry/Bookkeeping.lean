@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.OblForest
+public import Lantana.Model.Obligations.ForestMaps
 
 /-! # The bookkeeping of a crash registry
 
@@ -18,7 +18,7 @@ See `docs/crash-registry.md`, §10. -/
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
+open Iris Iris.Std LawfulPartialMap
 open Lantana.Model
 
 namespace CrashRegistry

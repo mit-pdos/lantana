@@ -7,6 +7,8 @@ module
 public import Lantana.ProgramLogic.Language
 public import Lantana.ProgramLogic.Configuration
 public import Lantana.ProgramLogic.Fairness
+public import Lantana.ProgramLogic.StateAtom
+public import Lantana.ProgramLogic.Adequacy.Step
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.ProgramLogic.WeakestPre.Program
 public import Lantana.ProgramLogic.WeakestPre.CallSpec
@@ -14,6 +16,7 @@ public import Lantana.ProgramLogic.TraceCells
 public import Lantana.ProgramLogic.History
 public import Lantana.ProgramLogic.Registry
 
-/-! # The program logic: languages, configurations and runs, fairness, owned actions, the
-parameters of a program, call specifications, the cells of the trace layer, the history of
+/-! # The program logic: languages, configurations and runs, fairness, the state atoms of trace
+properties, the facts of one step about the obligations, owned actions, the parameters of a
+program, call specifications, the cells of the trace layer, the history of
 configurations and the temporal registry -/

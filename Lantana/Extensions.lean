@@ -4,6 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.StateAtom
+public import Lantana.Extensions.CrashRegistry.Bookkeeping
 
-/-! # The trace layer: atoms of the state -/
+/-! # Extensions, off the critical path: the crash registry -/

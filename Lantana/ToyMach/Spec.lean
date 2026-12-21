@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Lang
-public import Lantana.Trace.StateAtom
+public import Lantana.ProgramLogic.StateAtom
 public import Lantana.Temporal.LeadsTo
 
 /-! # ToyMach: the trace properties
