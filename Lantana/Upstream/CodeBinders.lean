@@ -21,9 +21,13 @@ The code is the package's `Code.existsData` or `Code.forallData` at those univer
 laws of the package apply to it as they are. The binders of the notation `code(…)` are
 `Lantana/ProofMode/CodeBinders.lean`.
 
+The package's `HasCode.exists` and `HasCode.forall` are over data, and the propositions that fit
+at the rank of a level, the elements of its carrier, are not data of the base: here the two
+instances over the carrier, by the quantifiers of the connectives over the type code `.carrier`.
+
 ## Main statements
 `HasCode.existsAtBase`, `HasCode.forallAtBase`, `HasCode.existsBelowBase`,
-`HasCode.forallBelowBase` -/
+`HasCode.forallBelowBase`, `HasCode.existsCarrier`, `HasCode.forallCarrier` -/
 
 @[expose] public section
 
@@ -64,6 +68,25 @@ instance HasCode.forallBelowBase [∀ x, HasCode L (P x)] : HasCode L iprop(∀ 
   HasCode.forall.{d + 1, d}
 
 end BelowBase
+
+section Carrier
+variable {I : Type (d + 1)} [Rank I] {S A : Signature.{d + 1}} {B : Type d} [UCMRA B]
+  {GF : Type (d + 1) → Type (d + 1)} [∀ X, UCMRA (GF X)] {r : I} {Ops : TyOps.{d}}
+  {L : Level S A B GF r} [Connectives L (Ty.El (Ops := Ops))]
+  {P : Carrier B GF r → IProp I B GF}
+
+/-- An existential over the propositions that fit at the rank of the level, the elements of the
+carrier, has a code when its body has one: the quantifier of the connectives over the type code
+`.carrier`. -/
+instance HasCode.existsCarrier [∀ x, HasCode L (P x)] : HasCode L iprop(∃ x, P x) :=
+  ⟨Code.exists .carrier fun x => Code.ofHasCode (P x), rfl⟩
+
+/-- A universal over the propositions that fit at the rank of the level has a code when its body
+has one. -/
+instance HasCode.forallCarrier [∀ x, HasCode L (P x)] : HasCode L iprop(∀ x, P x) :=
+  ⟨Code.forall .carrier fun x => Code.ofHasCode (P x), rfl⟩
+
+end Carrier
 
 end Formula
 end NoStepIndex

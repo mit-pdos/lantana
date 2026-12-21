@@ -159,6 +159,11 @@ example : (code(layerIs γ 0 ∗ iprop(∃ μ : Fuel, fuelIs γ μ ∗ p.handle 
     fun _ => iprop(layerIs γ 0 ∗ ∃ μ : Fuel, fuelIs γ μ ∗ p.handle N) :=
   inferInstance
 
+/-- Over the propositions that fit at the rank of the level, the elements of its carrier: the
+quantifiers of the connectives over the type code `.carrier`. -/
+example : HasCode L iprop(∃ x : Carrier B GF r, lift r x ∗ p.handle N) := inferInstance
+example : HasCode L iprop(∀ x : Carrier B GF r, lift r x -∗ p.handle N) := inferInstance
+
 end HasCodes
 
 /-! ## An invariant over such a code, allocated and opened -/

@@ -22,16 +22,19 @@ opens an invariant takes `↑N ⊆ E`, by `solve_ndisj` by default.
 
 The rules: the opening, registration and allocation of an always, registered with a chosen
 property or with the canonical one; the fractions of an until, its share and persistent part, its
-opening, allocation and discharge, with the sets and forests of untils; the same for a finally
-where the until's rule does not apply as it stands; the allocation and opening of the invariant of
+opening, allocation and discharge, with the sets and forests of untils; the allocation, opening
+and discharge of an until registered with chosen properties (`Level.untilIPersAs`), whose
+discharge takes a resource that guarantees the second; the same for a finally where the until's
+rule does not apply as it stands; the allocation and opening of the invariant of
 an obligation; and the guarantees of the formulas, through their registered properties.
 
 ## Main statements
 `Level.alwaysIAs_alloc`, `Level.alwaysIAs_register`, `Level.alwaysIAs_acc`, `Level.alwaysI_alloc`,
 `Level.alwaysI_acc`, `Level.untilI_init`, `Level.untilI_alloc`, `Level.untilI_acc_assigned`,
-`Level.untilI_discharge`, `Level.finallyI_init`, `Level.finallyI_discharge`, `Level.oblInv_alloc`,
-`Level.oblInv_acc`, `Level.guar_alwaysIAs`, `Level.guar_alwaysI`, `Level.guar_untilI`,
-`Level.guar_finallyI`, `Level.guar_untilIDone` -/
+`Level.untilI_discharge`, `Level.untilIPersAs_init`, `Level.untilIPersAs_acc`,
+`Level.untilIPersAs_discharge`, `Level.finallyI_init`, `Level.finallyI_discharge`,
+`Level.oblInv_alloc`, `Level.oblInv_acc`, `Level.guar_alwaysIAs`, `Level.guar_alwaysI`,
+`Level.guar_untilIAs`, `Level.guar_untilI`, `Level.guar_finallyI`, `Level.guar_untilIDone` -/
 
 @[expose] public noncomputable section
 
@@ -127,14 +130,14 @@ variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El
 /-- An until splits along a sum of its share. -/
 theorem Level.untilI_frac_split {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     L.untilI s N k q p p' ⊢ L.untilI s N k q₁ p p' ∗ L.untilI s N k q₂ p p' := by
-  simp only [Level.untilI_eq]
+  simp only [Level.untilI_eq, Level.untilIAs_eq]
   exact untilIGuar_frac_split h
 
 /-- Two shares of untils on the same obligation join, whatever the rest of the second. -/
 theorem Level.untilI_frac_add {s' : Ordinal.{0}} {p₂ p₂' : Code L} {q₁ q₂ : Qp}
     (h : q = q₁ + q₂) :
     L.untilI s N k q₁ p p' ⊢ L.untilI s' N k q₂ p₂ p₂' -∗ L.untilI s N k q p p' := by
-  simp only [Level.untilI_eq]
+  simp only [Level.untilI_eq, Level.untilIAs_eq]
   exact untilIGuar_frac_add h
 
 /-- An until is its share of the assignment and its persistent part. -/
@@ -151,7 +154,7 @@ theorem Level.untilI_join :
 
 /-- An until excludes the discharge of its obligation. -/
 theorem Level.untilI_discharged_false : L.untilI s N k q p p' ⊢ Obl.discharged k -∗ False := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   exact untilIGuar_discharged_false
 
 /-! ### Opening -/
@@ -162,7 +165,7 @@ theorem Level.untilI_acc_assigned [p.Means P] (hNE : ↑N ⊆ E := by solve_ndis
     L.untilI s N k 1 p p' ⊢ L.fupdAt G E (E \ ↑N) iprop((Obl.assigned k 1 ∗ P G) ∗
       (Obl.variant k (P G) (untilDischarged s k (L.canon s p')) -∗ L.fupdAt G (E \ ↑N) E
         iprop(Obl.assigned k (Qp.half 1) -∗ L.untilI s N k 1 p p'))) := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   exact untilIGuar_acc_assigned (L.untilContent_dec s k p p' G) hNE
 
 /-- Opening an until: the meaning of its left code, with the update that closes it and gives
@@ -171,7 +174,7 @@ theorem Level.untilI_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.untilI s N k q p p' ⊢
       L.fupdAt G E (E \ ↑N)
         iprop(P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E (L.untilI s N k q p p'))) := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   exact untilIGuar_acc (L.untilContent_dec s k p p' G) hNE
 
 /-- Opening an until from its persistent part and a share of the assignment, which is given
@@ -181,7 +184,7 @@ theorem Level.untilIPers_acc_assigned [p.Means P] (hNE : ↑N ⊆ E := by solve_
       iprop((Obl.assigned k (Qp.half 1) ∗ P G) ∗ Obl.assigned k q ∗
         (Obl.variant k (P G) (untilDischarged s k (L.canon s p')) -∗
           L.fupdAt G (E \ ↑N) E emp)) := by
-  rw [Level.untilIPers_eq]
+  rw [Level.untilIPers_eq, Level.untilIPersAs_eq]
   exact untilIGuarPers_acc_assigned (L.untilContent_dec s k p p' G) hNE
 
 /-- Reading the left meaning of an until from its persistent part and a share, which is given
@@ -190,7 +193,7 @@ theorem Level.untilIPers_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.untilIPers s N k p p' ⊢ Obl.assigned k q -∗
       L.fupdAt G E (E \ ↑N)
         iprop(Obl.assigned k q ∗ (P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E emp))) := by
-  rw [Level.untilIPers_eq]
+  rw [Level.untilIPers_eq, Level.untilIPersAs_eq]
   exact untilIGuarPers_acc (L.untilContent_dec s k p p' G) hNE
 
 /-! ### Allocation -/
@@ -199,7 +202,7 @@ theorem Level.untilIPers_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
 meaning of its left code, registered at the level `s`. -/
 theorem Level.untilI_init (s : Ordinal.{0}) (N : Namespace) (p p' : Code L) [p.Means P] :
     Obl.assigned k 1 ⊢ P G -∗ L.mupdAt G E E (L.untilI s N k 1 p p') := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   iintro Oa HP
   iapply untilIGuar_init (p.dec_means G) (L.untilContent_dec s k p p' G) $$ Oa [] HP
   iapply L.guarAt_canon s p G
@@ -253,7 +256,7 @@ theorem Level.untilI_discharge_done [p.Means P] [p'.Means Q] (hNE : ↑N ⊆ E :
       ∀ (par : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids par K -∗ oblKids k ∅ -∗ Q G -∗
         ∀ E' : NSet Name, L.mupdAt G E' E' (L.fupdAt G (E \ ↑N) E
           iprop(untilIDone k (Q G) ∗ Par.kids par (K.erase k)))) := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   iintro U
   iapply untilIGuar_discharge_done (L.untilContent_dec s k p p' G) hNE $$ U
   iapply L.guarAt_canon s p' G
@@ -265,7 +268,7 @@ theorem Level.untilI_discharge [p.Means P] [p'.Means Q] (hNE : ↑N ⊆ E := by 
       ∀ (par : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids par K -∗ oblKids k ∅ -∗ Q G -∗
         ∀ E' : NSet Name, L.mupdAt G E' E' (L.fupdAt G (E \ ↑N) E
           iprop(Q G ∗ Par.kids par (K.erase k) ∗ Obl.discharged k))) := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   iintro U
   iapply untilIGuar_discharge (L.untilContent_dec s k p p' G) hNE $$ U
   iapply L.guarAt_canon s p' G
@@ -276,7 +279,7 @@ theorem Level.untilI_discharge_mupd [p.Means P] [p'.Means Q] (par : Parent) (K :
     (hk : k ∈ K) (hNE : ↑N ⊆ E := by solve_ndisj) :
     Par.kids par K ⊢ oblKids k ∅ -∗ L.untilI s N k 1 p p' -∗ Q G -∗
       L.mupdAt G E E iprop(P G ∗ Q G ∗ Par.kids par (K.erase k) ∗ Obl.discharged k) := by
-  rw [Level.untilI_eq]
+  rw [Level.untilI_eq, Level.untilIAs_eq]
   iintro Kp Kk U HQ
   iapply untilIGuar_discharge_mupd (L.untilContent_dec s k p p' G) par K hNE hk $$ Kp Kk U [] HQ
   iapply L.guarAt_canon s p' G
@@ -287,7 +290,7 @@ theorem Level.untilIPers_discharge_drop [p'.Means Q] (par : Parent) (K : OblIds)
     (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.untilIPers s N k p p' ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids par K -∗ oblKids k ∅ -∗
       Q G -∗ L.mupdAt G E E iprop(Q G ∗ Par.kids par (K.erase k) ∗ Obl.discharged k) := by
-  rw [Level.untilIPers_eq]
+  rw [Level.untilIPers_eq, Level.untilIPersAs_eq]
   iintro #U Oa Kp Kk HQ
   iapply untilIGuarPers_discharge_drop (L.untilContent_dec s k p p' G (P := p.pred)) par K hNE
     hk $$ U Oa Kp Kk [] HQ
@@ -301,7 +304,7 @@ theorem Level.untilIPers_discharge [p.Means P] [p'.Means Q] (hNE : ↑N ⊆ E :=
       L.fupdAt G E (E \ ↑N) iprop(P G ∗ ∀ (par : Parent) (K : OblIds), ⌜k ∈ K⌝ →
         Par.kids par K -∗ oblKids k ∅ -∗ Q G -∗ ∀ E' : NSet Name, L.mupdAt G E' E'
           (L.fupdAt G (E \ ↑N) E iprop(Q G ∗ Par.kids par (K.erase k) ∗ Obl.discharged k))) := by
-  rw [Level.untilIPers_eq]
+  rw [Level.untilIPers_eq, Level.untilIPersAs_eq]
   iintro #U Oa
   iapply untilIGuarPers_discharge (L.untilContent_dec s k p p' G) hNE $$ U Oa
   iapply L.guarAt_canon s p' G
@@ -387,7 +390,7 @@ theorem Level.untilI_acc_assigned_set [∀ k, (ps k).Means (Ps k)] (hE' : E' ⊆
         (([∗set] k ∈ Ks, Obl.variant k (Ps k G) (untilDischarged s k (L.canon s (ps' k)))) -∗
           L.fupdAt G E' E iprop([∗set] k ∈ Ks, Obl.assigned k (Qp.half 1) -∗
             L.untilI s (Ns k) k 1 (ps k) (ps' k)))) := by
-  simp only [Level.untilI_eq]
+  simp only [Level.untilI_eq, Level.untilIAs_eq]
   exact untilIGuar_acc_assigned_set (fun k => L.untilContent_dec s k (ps k) (ps' k) G) hE' hN
     hdisj
 
@@ -411,7 +414,7 @@ theorem Level.untilIPers_acc_assigned_set_ndot [∀ k, (ps k).Means (Ps k)] {N�
       L.fupdAt G E (E \ ↑N₀) iprop(([∗set] k ∈ Ks, Obl.assigned k 1) ∗
         (([∗set] k ∈ Ks, Obl.variant k (Ps k G) (untilDischarged s k (L.canon s (ps' k)))) -∗
           L.fupdAt G (E \ ↑N₀) E emp)) := by
-  simp only [Level.untilIPers_eq]
+  simp only [Level.untilIPers_eq, Level.untilIPersAs_eq]
   exact untilIGuarPers_acc_assigned_set_ndot (fun k => L.untilContent_dec s k (ps k) (ps' k) G)
     hN
 
@@ -489,7 +492,7 @@ theorem Level.untilIPers_discharge_forest_threads [∀ k, (ps' k).Means (Qs k)] 
       ([∗set] k ∈ Ks, Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
         L.untilIPers s (N₀.@k) k (ps k) (ps' k)) -∗ X -∗
       L.mupdAt G E E iprop(X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ Ks, Obl.discharged k) := by
-  simp only [Level.untilIPers_eq]
+  simp only [Level.untilIPers_eq, Level.untilIPersAs_eq]
   iintro Hjs HS HX
   iapply untilIGuarPers_discharge_forest_threads (G₁ := fun k => L.canon s (ps k))
     (fun k => L.untilContent_dec s k (ps k) (ps' k) G (P := (ps k).pred)) hN js Kj kids hK
@@ -502,6 +505,55 @@ theorem Level.untilIPers_discharge_forest_threads [∀ k, (ps' k).Means (Qs k)] 
   iapply L.guarAt_canon s (ps' k) G
 
 end Sets
+
+/-! ### An until registered with chosen trace properties -/
+
+section UntilAs
+variable {R : iProp B GF} {T₁ T₂ : TrProp (EventCfg Expr State Event)}
+
+/-- The persistent part of an until registered with `T₁` and `T₂` on the obligation `k`, with the
+user's half of `k`, from the whole assignment of `k`, the meaning of its left code and the
+guarantee of `T₁` by that meaning, registered at the level `s`. -/
+theorem Level.untilIPersAs_init (s : Ordinal.{0}) (N : Namespace) (p : Code L) [p.Means P]
+    (T₁ T₂ : TrProp (EventCfg Expr State Event)) :
+    Obl.assigned k 1 ⊢ L.guarAt G s (P G) T₁ -∗ P G -∗
+      L.mupdAt G E E iprop(Obl.assigned k (Qp.half 1) ∗ L.untilIPersAs s N k p T₁ T₂) := by
+  rw [Level.untilIPersAs_eq]
+  exact untilIGuarPers_init (p.dec_means G) (L.untilContentAs_dec s k p T₂ G)
+
+omit [Fairness.Assumptions Idx Expr State] in
+/-- Reading the left meaning of an until registered with chosen properties from its persistent
+part and a share, which is given back at once, with the closing. -/
+theorem Level.untilIPersAs_acc {q : Qp} [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
+    L.untilIPersAs s N k p T₁ T₂ ⊢ Obl.assigned k q -∗
+      L.fupdAt G E (E \ ↑N)
+        iprop(Obl.assigned k q ∗ (P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E emp))) := by
+  rw [Level.untilIPersAs_eq]
+  exact untilIGuarPers_acc (L.untilContentAs_dec s k p T₂ G) hNE
+
+/-- The discharge of an until registered with chosen properties from its persistent part, the
+user's half and the children, at once, with a resource `R` that guarantees `T₂`, which is given
+back; the left meaning is dropped. -/
+theorem Level.untilIPersAs_discharge_drop (par : Parent) (K : OblIds) (hk : k ∈ K)
+    (hNE : ↑N ⊆ E := by solve_ndisj) :
+    L.untilIPersAs s N k p T₁ T₂ ⊢ Obl.assigned k (Qp.half 1) -∗ Par.kids par K -∗
+      oblKids k ∅ -∗ L.guarAt G s R T₂ -∗ R -∗
+      L.mupdAt G E E iprop(R ∗ Par.kids par (K.erase k) ∗ Obl.discharged k) := by
+  rw [Level.untilIPersAs_eq]
+  exact untilIGuarPers_discharge_drop (L.untilContentAs_dec s k p T₂ G (P := p.pred)) par K hNE hk
+
+/-- The discharge of an until registered with chosen properties from its persistent part and the
+user's half, in the shape of a step: the left meaning is returned, then the obligation is
+discharged with a resource `R` that guarantees `T₂`, which is given back. -/
+theorem Level.untilIPersAs_discharge [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
+    L.untilIPersAs s N k p T₁ T₂ ⊢ Obl.assigned k (Qp.half 1) -∗ L.guarAt G s R T₂ -∗
+      L.fupdAt G E (E \ ↑N) iprop(P G ∗ ∀ (par : Parent) (K : OblIds), ⌜k ∈ K⌝ →
+        Par.kids par K -∗ oblKids k ∅ -∗ R -∗ ∀ E' : NSet Name, L.mupdAt G E' E'
+          (L.fupdAt G (E \ ↑N) E iprop(R ∗ Par.kids par (K.erase k) ∗ Obl.discharged k))) := by
+  rw [Level.untilIPersAs_eq]
+  exact untilIGuarPers_discharge (L.untilContentAs_dec s k p T₂ G) hNE
+
+end UntilAs
 
 end Until
 
@@ -620,12 +672,18 @@ theorem Level.guar_alwaysI_valid [p.Means P] (hst : s < t) (hT : ∀ G, ⊢ L.gu
 
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
 
+/-- An until registered with `T₁` and `T₂` at the level `s` guarantees `T₁ Uₜ T₂` at every
+level above. -/
+theorem Level.guar_untilIAs {t : Ordinal.{0}} {q : Qp} (hst : s < t) :
+    ⊢ L.guarAt G t (L.untilIAs s N k q p T₁ T₂) (T₁ Uₜ T₂) := by
+  rw [Level.untilIAs_eq]
+  exact guarAt_untilIGuar (L.untilContentAs_dec s k p T₂ G (P := p.pred)) hst
+
 /-- An until at the level `s` guarantees, at a higher level, the canonical property of its left
 code until that of its right code. -/
 theorem Level.guar_untilI (hst : s < t) :
     ⊢ L.guarAt G t (L.untilI s N k q p p') (L.canon s p Uₜ L.canon s p') := by
-  rw [Level.untilI_eq]
-  exact guarAt_untilIGuar (L.untilContent_dec s k p p' G (P := p.pred)) hst
+  rw [Level.untilI_eq]; exact Level.guar_untilIAs hst
 
 /-- An until guarantees what the meanings of its codes guarantee at every knowledge. -/
 theorem Level.guar_untilI_valid [p.Means P] [p'.Means Q] (hst : s < t)

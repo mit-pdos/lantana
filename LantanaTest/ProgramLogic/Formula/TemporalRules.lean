@@ -143,6 +143,36 @@ example (p : Code L) : L.alwaysI s N p = L.alwaysIAs s N p (L.canon s p) :=
 
 end AlwaysAs
 
+/-! ## An until registered with chosen trace properties -/
+
+section UntilAs
+variable [FragmentIn handles.{3} S] [Handles L] (k : OblId) (q : Qp) (p p' : Code L)
+  (T₁ T₂ : TrProp (EventCfg Expr State Event))
+
+/-- An until is the until of its left code registered with the canonical properties of its
+codes. -/
+example : L.untilI s N k q p p' = L.untilIAs s N k q p (L.canon s p) (L.canon s p') :=
+  L.untilI_eq s N k q p p'
+
+/-- Allocated from the whole assignment of `k`, the meaning of the left code and the guarantee of
+the left property by it. -/
+example {P : L.PredK} [p.Means P] : Obl.assigned k 1 ⊢ L.guarAt G s (P G) T₁ -∗ P G -∗
+    L.mupdAt G ⊤ ⊤ iprop(Obl.assigned k (Qp.half 1) ∗ L.untilIPersAs s N k p T₁ T₂) :=
+  Level.untilIPersAs_init s N p T₁ T₂
+
+/-- Its guarantee: the until of the two properties it is registered with. -/
+example (hst : s < t) : ⊢ L.guarAt G t (L.untilIAs s N k q p T₁ T₂) (T₁ Uₜ T₂) :=
+  Level.guar_untilIAs hst
+
+/-- It has a code, and so does its persistent part. -/
+example : HasCode L (L.untilIAs s N k q p T₁ T₂) :=
+  inferInstance
+
+example : HasCode L (L.untilIPersAs s N k p T₁ T₂) :=
+  inferInstance
+
+end UntilAs
+
 /-! ## An until, allocated and discharged -/
 
 /-- A new obligation below `par` becomes an until of the codes `a` and `b`, which is discharged

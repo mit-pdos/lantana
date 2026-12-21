@@ -89,5 +89,8 @@ public import LantanaTest.ToyMach.Out
 public import LantanaTest.ToyMach.Ledger
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
+public import LantanaTest.Extensions.CrashRegistry.Basic
+public import LantanaTest.Extensions.CrashRegistry.Operations
+public import LantanaTest.Extensions.CrashRegistry.Crash
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/
