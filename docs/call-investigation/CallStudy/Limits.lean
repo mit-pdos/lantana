@@ -23,14 +23,16 @@ abbrev ok : Val → iProp (HeapBase M) GF := fun _ => iprop(⌜True⌝)
 abbrev one (e : Exp) (P : iProp (HeapBase M) GF) : CallSpec (HeapBase M) GF Exp Val :=
   CallSpec.triples (fun _ : Unit => P) (fun _ => e) (fun _ => ⊤) (fun _ => ok)
 
-/-- A self-callback. The operation is enabled exactly by the designated callback WP
-and the usual mask and postcondition conditions. -/
-def gate : CallSpec (HeapBase M) GF Exp Val where
-  spec W := (one bad (W (⊤, bad, ok))).spec W
+/-- An operation requiring the designated callback WP. -/
+def forward (op body : Exp) : CallSpec (HeapBase M) GF Exp Val where
+  spec W := (one op (W (⊤, body, ok))).spec W
   mono _ _ h _ _ _ := exists_mono fun _ => sep_mono_left (h _)
-  wand W := (one bad (W (⊤, bad, ok))).wand W
-  not_value W := (one bad (W (⊤, bad, ok))).not_value W
-  mask_mono W := (one bad (W (⊤, bad, ok))).mask_mono W
+  wand W := (one op (W (⊤, body, ok))).wand W
+  not_value W := (one op (W (⊤, body, ok))).not_value W
+  mask_mono W := (one op (W (⊤, body, ok))).mask_mono W
+
+/-- The degenerate case forwards straight to itself. -/
+abbrev gate : CallSpec (HeapBase M) GF Exp Val := forward bad bad
 
 omit [InvIn GF U] in
 theorem one_intro {P : iProp (HeapBase M) GF} {e : Exp}
@@ -59,7 +61,7 @@ theorem target_test (J : CallSpec (HeapBase M) GF Exp Val) (E : NSet Name) (e : 
     (Q : Val → iProp (HeapBase M) GF) :
     gate.spec (pwpConf β d J ⊥) E e Q ⊢ wpStep β d J (pwpConf β d J ⊥) (E, e, Q) := by
   refine Entails.trans ?_ pwp_unfold.1
-  unfold gate
+  unfold gate forward
   iintro ⟨%i, HW, %h, HK⟩
   obtain ⟨rfl, hm, _⟩ := h
   iapply gwp_wand
@@ -133,5 +135,24 @@ theorem no_inclusion (β : Bound Ordinal.{0})
   apply no_bad β d
   exact true_intro.trans <| (one_intro (e := good) rfl).trans <|
     (h ⊥ _ _ _).trans false_elim
+
+
+/-- A genuine implementation. The operation performs a beta step before running
+its callback. The same source test now works, even at a nonempty guard. -/
+theorem thunk_closes (body : Exp) (J : CallSpec (HeapBase M) GF Exp Val)
+    (g : Conf (HeapBase M) GF Exp Val → iProp (HeapBase M) GF) :
+    pwpConf β d (forward hl(v(λ _, &body) #()) body ∪ J) g ≤ pwpConf β d J g := by
+  apply close_iff.2
+  intro E e Q
+  unfold forward
+  iintro ⟨%i, H, %h, HK⟩
+  obtain ⟨rfl, hm, _⟩ := h
+  have hp : hl(v(λ _, &body) #()) -ᵖ-> body := purePrimStep_beta
+  iapply wpPre_wpStep
+  iapply wpPre_pure_step hp
+  iapply gwp_wand
+  isplitl [H]
+  · iapply gwp_mask_mono hm $$ H
+  · iexact HK
 
 end NoStepIndex.CallStudy.Limits

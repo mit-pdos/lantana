@@ -50,4 +50,72 @@ theorem execute :
   rw [h]
   exact Claims.known_plain.trans <| sep_true_mpr.trans wand_elim_left
 
+
+/-- This callback installs itself, runs the previous occupant, then returns 7.
+The call to the old occupant is in non-tail position. -/
+abbrev swap (l : Loc) : Val := hl_val(rec self _ := xchg(#l, self) #(); #7)
+
+theorem swap_task : cellInv N r l ⊢ task r (swap l) := by
+  refine cofix_step tasks (e' := hl(xchg(#l, &(swap l)) #(); #7)) purePrimStep_beta
+    fun G ih => ?_
+  iintro #Hinv -
+  wp_pures
+  wp_bind
+  imod cellInv_acc (D := cellInterp G) (NSet.subset_univ N) $$ Hinv with ⟨⟨%t, Hl, #Ht⟩, Hclose⟩
+  iapply gwp_xchg $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists swap l
+    iframe Hl
+    imodintro
+    iapply ih $$ Hinv
+  imodintro
+  wp_bind
+  iapply gwp_wand
+  isplitr
+  · iapply (sep_true_mpr.trans (run tasks (G := G) (c := t) rfl)) $$ Ht
+  · iintro %w -
+    wp_pures
+    itrivial
+
+/-- A closed program with one allocated cell and a nontrivial final postcondition. -/
+def client : Exp :=
+  hl(let l := ref(#()); l ← (rec f _ := l ← f);
+    (rec self _ := xchg(l, self) #(); #7) #(); #42)
+
+theorem client_wp (r : Ordinal.{0}) :
+    ⊢ pwp (.rank (Rank.succ r)) (dec (cellInterp (task r))) ∅ ⊥ ⊤ client
+      (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
+  unfold client
+  wp_bind
+  iapply gwp_alloc
+  iintro %l Hl
+  wp_pures
+  wp_bind
+  iapply gwp_store $$ Hl
+  iintro Hl
+  imod invAt_alloc_self (r := r) (CellU.cell l) ⊤ $$ [Hl] with #Hinv
+  · iintro #Hinv
+    iexists _
+    iframe Hl
+    imodintro
+    have hs := store_task (r := r) (N := ⊤) (l := l)
+    unfold storeSelf at hs
+    iapply hs $$ Hinv
+  wp_seq
+  wp_closure
+  wp_bind
+  iapply gwp_wand
+  isplitr
+  · iapply execute (t := swap l)
+    iapply swap_task $$ Hinv
+  · iintro %v -
+    wp_pures
+    ipureintro
+    rfl
+
+theorem safe (σ : Iris.HeapLang.State) :
+    Adequate client σ (fun v => v = hl_val(#42)) :=
+  pwp_adequacy_heap (client_wp Rank.zero)
+
 end NoStepIndex.CallStudy.Stored
