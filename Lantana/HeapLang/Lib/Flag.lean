@@ -32,7 +32,8 @@ namespace Lantana.HeapLang.Flag
 open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
 open Ordinals (Ordinal)
-open scoped Lantana.Sig Lantana.TrProp
+open Iris.ProgramLogic.ToVal (ofVal)
+open scoped Lantana.Sig Lantana.TrProp Lantana.Measure
 
 /-! ## The programs -/
 
@@ -133,7 +134,219 @@ theorem guar_exists_isFlag :
       ∃ₜ x : Loc, flagTrSpec x :=
   IntoGuarAt.into_guar
 
+/-- A flag is allocated with its token from a location that holds `0`, on a new obligation of the
+parent `p`, added to its children `K` and its bill `D`. -/
+theorem isFlag_init {G : S.Know} {E : NSet Name} (l : Loc) (p : Parent) (K D : OblIds)
+    (ℓ : Layer) (μ : Measure) :
+    Par.le p ℓ ⊢ l ↦ hl_val(#0) -∗ Par.kids p K -∗ Par.bill p D -∗
+      |={E}=>m[G] ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (D.insert k) ∗
+        oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
+  iintro #Hle Hl HK HD
+  imod Level.untilI_alloc (E := E) p K D ℓ μ $$ Hle HK HD with ⟨%k, %hk, HK, HD, Hkk, Hf, #Wk, H⟩
+  imod H $$ %E %0 %pointsToN %code(l ↦ hl_val(#0)) %code(l ↦ hl_val(#1)) Hl with H
+  icases Level.untilI_frac_split (q₁ := Qp.half 1) (q₂ := Qp.half 1) (Qp.half_add_half 1).symm
+    $$ H with ⟨H1, H2⟩
+  imod Level.alwaysI_alloc (E := E) (s := 1) (N := alwaysN) (p := flagInv l k) $$ [H1] with #HA
+  · ileft
+    iexact H1
+  imodintro
+  iexists k
+  unfold flagTk isFlag
+  iframe HK HD Hkk Hf H2 Wk HA
+  ipureintro
+  exact hk
+
 end Predicates
+
+/-! ## The specifications -/
+
+section Specs
+variable {S : Sig}
+
+/-- `init` makes a flag on a new obligation `k` of the parent `p`, at the layer `ℓ` with the fuel
+`m`, added to its children `K` and its bill `D'`; the steps are paid by the bill `D` of the thread
+with the fuel `μ` of each of its obligations. -/
+theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (ℓ : Layer) (m : Measure)
+    (p : Parent) (K D' : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.le p ℓ ∗ Par.kids p K ∗
+        Par.bill p D' }}
+      hl(v(&init) #()) @ i
+    l{{ (l : Loc) (k : OblId), RET hl_val(#l); thCarriers i D ∗ ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗
+        Par.bill p (D'.insert k) ∗ oblKids k ∅ ∗ Obl.fuel k ℓ m ∗ flagTk l k ∗ isFlag l k ℓ }} := by
+  refine ⟨2, fun i D ℓ m p K D' => ?_⟩
+  lwp_start
+  iintro ⟨HD, HF, #Hle, HK, HD'⟩ HΦ
+  ihave HF := Obl.fuels_init D 2 0 $$ HF
+  unfold init
+  lwp_pures
+  lwp_alloc l with Hl
+  lwp_value
+  imod isFlag_init l p K D' ℓ m $$ Hle Hl HK HD' with ⟨%k, %hk, HK, HD', Hkk, Hf, Htk, #Hflag⟩
+  imodintro
+  iapply HΦ $$ %l %k
+  iframe HT HD HK HD' Hkk Hf Htk Hflag
+  ipureintro
+  exact hk
+
+/-- `init` when the new obligation is a child of the calling thread: it is added to the thread's
+children `K` and to its bill `D`, which pays the steps. -/
+theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (ℓ : Layer)
+    (m : Measure) (K : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ thKids i K }}
+      hl(v(&init) #()) @ i
+    l{{ (l : Loc) (k : OblId), RET hl_val(#l); thCarriers i (D.insert k) ∗ ⌜k ∉ K⌝ ∗
+        thKids i (K.insert k) ∗ oblKids k ∅ ∗ Obl.fuel k ℓ m ∗ flagTk l k ∗ isFlag l k ℓ }} := by
+  refine ⟨2, fun i D ℓ m K => ?_⟩
+  lwp_start
+  iintro ⟨HD, HF, HK⟩ HΦ
+  ihave HF := Obl.fuels_init D 2 0 $$ HF
+  unfold init
+  lwp_pures
+  lwp_alloc l with Hl
+  lwp_value
+  imod isFlag_init l (.thread i) K D ℓ m $$ [] Hl HK HD with
+    ⟨%k, %hk, HK, HD, Hkk, Hf, Htk, #Hflag⟩
+  · iapply Par.le_thread
+  imodintro
+  iapply HΦ $$ %l %k
+  iframe HT HD HK Hkk Hf Htk Hflag
+  ipureintro
+  exact hk
+
+/-- `set` discharges the flag's obligation: from the token and a child `k` of the parent `p` with
+no children of its own, it stores `1` and discharges `k`; the steps are paid by the bill `D` of
+the thread with the fuel `μ` of each of its obligations. -/
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) (k : OblId) (ℓ : Layer)
+    (p : Parent) (K : OblIds),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
+        flagTk l k ∗ isFlag l k ℓ }}
+      hl(v(&set) #l) @ i
+    l{{ RET hl_val(#()); thCarriers i D ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
+  refine ⟨2, fun i D l k ℓ p K => ?_⟩
+  lwp_start
+  iintro ⟨HD, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  ihave HF := Obl.fuels_init D 2 0 $$ HF
+  unfold isFlag set flagTk
+  icases Hflag with ⟨#Wk, #HA⟩
+  lwp_pures
+  iinv HA with (Hinv | ⟨#Hd, -⟩)
+  rotate_left
+  · iexfalso
+    iapply Level.untilI_discharged_false $$ HU Hd
+  ihave HU := Level.untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
+  imod Level.untilI_discharge (G := G) (E := ⊤ \ ↑alwaysN) $$ HU with ⟨Hl, Hdis⟩
+  lwp_store
+  lwp_value
+  imod Hdis $$ %p %K %hk HK Hkk Hl %_ with H
+  imodintro
+  imod H with ⟨Hl, HK, #Hd⟩
+  imodintro
+  isplitl [Hl]
+  · iright
+    iframe Hl
+    iexact Hd
+  iapply HΦ
+  iframe HT HD HK Hd
+
+/-- `wait` returns `1` with `k` discharged: the fuel `μ` of each obligation of the bill `D` of the
+thread is at the layer above `ℓ`, and `wait` terminates because the setter holds `k`. -/
+theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (l : Loc) (k : OblId)
+    (ℓ : Layer),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}
+      hl(v(&wait) #l) @ i
+    l{{ RET hl_val(#1); thCarriers i D ∗ Obl.discharged k }} := by
+  refine ⟨5 * ▽ + 5, fun i D l k ℓ => ?_⟩
+  lwp_start
+  iintro ⟨HD, HF, #Hflag⟩ HΦ
+  unfold isFlag
+  icases Hflag with ⟨#Wk, #HA⟩
+  icases (Obl.fuel_add_set D ℓ.succ (5 * ▽) 5).1 $$ HF with ⟨HFw, HF⟩
+  imod Wit.layer_ind k ℓ D ℓ.succ 5
+    iprop(threadExpr i C hl(v(&wait) #l) -∗ thCarriers i D -∗
+      (threadExpr i C (ofVal hl_val(#1)) ∗ (thCarriers i D ∗ Obl.discharged k) -∗
+        Φ hl_val(#1)) -∗
+      ([∗set] g ∈ D, Obl.fuel g ℓ.succ 5) -∗ LWP hl(v(&wait) #l) @ G ; i ; ⊤ {{ Φ }})
+    (Ordinal.lt_succ ℓ) $$ [HFw] with HP
+  · isplitl []
+    · iintro !> IH
+      imodintro
+      iintro HT HD HΦ HF
+      ihave HF := Obl.fuels_init D 5 ℓ.succ $$ HF
+      unfold wait
+      lwp_rec
+      lwp_bind hl(!#l)
+      iinv HA with (Hinv | ⟨#Hd, Hl⟩) Hclose
+      · imod Level.untilI_acc (G := G) (E := ⊤ \ ↑alwaysN) $$ Hinv with ⟨Hl, Hucl⟩
+        icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 3) rfl $$ HF with ⟨HF1, HF⟩
+        ihave Hpre := stepPre_wit i D k ℓ $$ HD HF1 Wk
+        lwp_apply glwp_load l (DFrac.own 1) hl_val(#0) $$ [$Hpre $Hl] with ⟨HT, ⟨HD, HW⟩, Hl⟩
+        imod Hucl $$ Hl with Hu
+        icases Wit.creds_singleton k $$ HW with (Hc | #Hd)
+        rotate_left
+        · iexfalso
+          iapply Level.untilI_discharged_false $$ Hu Hd
+        imodintro
+        imod Hclose $$ [Hu]
+        · ileft
+          iexact Hu
+        imodintro
+        lwp_pures
+        imod IH $$ Hc with ⟨HF, HP⟩
+        iapply HP $$ HT HD HΦ HF
+      · lwp_load
+        lwp_value
+        imodintro
+        imod Hclose $$ [Hl]
+        · iright
+          iframe Hl Hd
+        imodintro
+        lwp_pures
+        lwp_value
+        imodintro
+        iapply HΦ
+        iframe HT HD Hd
+    iframe Wk HFw
+  iapply HP $$ HT HD HΦ HF
+
+end Specs
+
+/-! ## The runs -/
+
+/-- The flag as a property of the runs: always, `0` until `1`, or `1`. It may go back to `0`
+(`flagRun_goes_back`). -/
+def isFlagTr (l : Loc) : TrProp (EventCfg Exp State Empty) :=
+  □ₜ ((pointsToTr l hl_val(#0) Uₜ pointsToTr l hl_val(#1)) ∨ₜ pointsToTr l hl_val(#1))
+
+theorem flagTrSpec_external_subset (l : Loc) : flagTrSpec l ⊆ isFlagTr l :=
+  fun _ ⟨_, h⟩ m hm => (h m hm).imp id And.right
+
+/-- The run `0, 1, 0, 1, 1, …` of the flag, with an empty pool and no events. -/
+def flagRun (l : Loc) (n : Nat) : EventCfg Exp State Empty :=
+  (([], ⟨(∅ : Std.ExtTreeMap Loc (Option Val) compare).insert l
+    (some (if n = 0 ∨ n = 2 then hl_val(#0) else hl_val(#1)))⟩), [])
+
+theorem flagRun_at (l : Loc) (m : Nat) (v : Val) :
+    (pointsToTr l v) ⟨m, flagRun l⟩ ↔ v = if m = 0 ∨ m = 2 then hl_val(#0) else hl_val(#1) := by
+  simp only [TrProp.state, TrProp.stateEvents, Trace.now, flagRun, PointsToSat]
+  rw [Std.ExtTreeMap.getElem?_insert_self]
+  simp [eq_comm]
+
+/-- The run satisfies the guarantee of the handle … -/
+theorem flagRun_satisfies_guarantee (l : Loc) : flagTrSpec l ⟨0, flagRun l⟩ := by
+  refine ⟨trivial, fun m _ => ?_⟩
+  by_cases hm : m = 0 ∨ m = 2
+  · refine .inl ⟨m + 1, Nat.le_succ m, (flagRun_at l _ _).mpr (ite_eq_right (by omega)).symm,
+      fun n (hn : m ≤ n) (hn' : n < m + 1) =>
+        (flagRun_at l _ _).mpr (ite_eq_left (by omega)).symm⟩
+  · exact .inr ⟨trivial, (flagRun_at l _ _).mpr (ite_eq_right hm).symm⟩
+
+/-- … although the flag goes back to `0`: the guarantee is a property of each state, not of the
+history. -/
+theorem flagRun_goes_back (l : Loc) :
+    ¬ (□ₜ (pointsToTr l hl_val(#1) →ₜ □ₜ pointsToTr l hl_val(#1))) ⟨0, flagRun l⟩ := fun h =>
+  absurd ((flagRun_at l 2 hl_val(#1)).mp <|
+    h 1 (Nat.zero_le _) ((flagRun_at l 1 hl_val(#1)).mpr (ite_eq_right (by omega)).symm) 2
+      (Nat.le_succ 1)) (by decide)
 
 end Lantana.HeapLang.Flag
 
