@@ -57,13 +57,10 @@ simproc_decl reduceValBEq (@BEq.beq Val _ _ _) := fun e => do
   if r.isConstOf ``true || r.isConstOf ``false then return .done { expr := r }
   return .continue
 
-/-- The passes of `lwp_expr_simp`, each tried: the tokens whose expression returned to a value
-leave the context of their bind; the expressions are computed, their values written
-`Exp.val v`; the values are written back as `ofVal v`, the form of the instances. -/
-macro "lwp_expr_simp_passes" : tactic =>
-  `(tactic| (
-    try simp only [val_to_ofVal, threadExpr_append_ofVal]
-    try simp (config := {decide := true}) only
+/-- The computing pass of `lwp_expr_simp`: the expressions are computed, their values written
+`Exp.val v`. -/
+macro "lwp_expr_simp_eval" : tactic =>
+  `(tactic| simp (config := {decide := true}) only
       [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, EctxItemLanguage.fill_append,
         EctxItemLanguage.fill_nil, EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill,
         Bool.not_true, Bool.not_false, reduceValBEq, _root_.decide_true, _root_.decide_false,
@@ -71,8 +68,21 @@ macro "lwp_expr_simp_passes" : tactic =>
         BinOp.evalInt, BinOp.evalBool, BinOp.evalLoc, Option.map_eq_map, Option.map_some,
         Option.getD_some, Bool.true_and, Bool.false_and, Bool.true_or, Bool.false_or,
         Bool.true_xor, Bool.false_xor, Int.reduceAdd, Int.reduceSub, Int.reduceMul,
-        Int.reduceNeg, Int.reduceTDiv, Int.reduceTMod]
-    try simp only [val_to_ofVal]))
+        Int.reduceNeg, Int.reduceTDiv, Int.reduceTMod])
+
+/-- The passes of `lwp_expr_simp`, each tried: the tokens whose expression returned to a value
+leave the context of their bind; the expressions are computed (`lwp_expr_simp_eval`); the values
+are written back as `ofVal v`, the form of the instances; and the tokens whose expression became
+a value by the computation leave the context of their bind, the passes run again. -/
+macro "lwp_expr_simp_passes" : tactic =>
+  `(tactic| (
+    try simp only [val_to_ofVal, threadExpr_append_ofVal]
+    try lwp_expr_simp_eval
+    try simp only [val_to_ofVal]
+    try (
+      simp only [threadExpr_append_ofVal]
+      try lwp_expr_simp_eval
+      try simp only [val_to_ofVal])))
 
 /-! ## Finding the goal and the hypotheses of a step -/
 
