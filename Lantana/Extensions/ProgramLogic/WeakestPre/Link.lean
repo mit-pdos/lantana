@@ -51,17 +51,21 @@ def Frames (R : iProp B GF) (T : NSet Name) (J : LCallSpec B GF Expr Val) : Prop
   ∀ W i E e Q, T ⊆ E →
     R ∗ J.spec W i E e Q ⊢ J.spec (fun a => iprop(⌜T ⊆ a.2.1⌝ ∗ R ∗ W a)) i E e Q
 
+/-- A specification that does not read its family keeps every frame. -/
 theorem Frames.of_const {J : LCallSpec B GF Expr Val}
     (h : ∀ W W' i E e Q, J.spec W i E e Q ⊢ J.spec W' i E e Q) : J.Frames R T :=
   fun _ i E e Q _ => sep_elim_right.trans (h _ _ i E e Q)
 
+/-- The empty specification keeps every frame. -/
 theorem Frames.empty : (∅ : LCallSpec B GF Expr Val).Frames R T :=
   Frames.of_const fun _ _ _ _ _ _ => .rfl
 
+/-- A union keeps the frames of both sides. -/
 theorem Frames.union {J J' : LCallSpec B GF Expr Val} (hJ : J.Frames R T)
     (hJ' : J'.Frames R T) : (J ∪ J').Frames R T :=
   fun W i E e Q hT => sep_or_left.1.trans (or_mono (hJ W i E e Q hT) (hJ' W i E e Q hT))
 
+/-- A family over tokens keeps the frames of its members. -/
 theorem Frames.family {α : Type _} {tok : α → iProp B GF} {J : α → LCallSpec B GF Expr Val}
     (h : ∀ a, (J a).Frames R T) : (family tok J).Frames R T :=
   fun W i E e Q hT => sep_exists_left.1.trans <| exists_mono fun a =>
@@ -96,8 +100,8 @@ variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
 /-- The link map: a family `W` with the handles `R`, at the masks that contain `T`, closed upward
 in the mask. -/
 def linkMap (T : NSet Name) (R : iProp B GF) (W : LConf B GF Expr Val → iProp B GF) :
-    LConf B GF Expr Val → iProp B GF
-  | (i, E, e, Φ) => iprop(⌜T ⊆ E⌝ ∗ R ∗ ∃ E', ⌜E' ⊆ E⌝ ∗ W (i, E', e, Φ))
+    LConf B GF Expr Val → iProp B GF := fun a =>
+  iprop(⌜T ⊆ a.2.1⌝ ∗ R ∗ ∃ E', ⌜E' ⊆ a.2.1⌝ ∗ W (a.1, E', a.2.2.1, a.2.2.2))
 
 section linkMap
 
@@ -106,6 +110,7 @@ variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
   {W W' : LConf B GF Expr Val → iProp B GF} {i : ThreadId} {E E' : NSet Name} {e : Expr}
   {Φ : Val → iProp B GF}
 
+/-- A family with the handles, at a mask that contains `T`, enlarged. -/
 theorem linkMap_intro (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ W (i, E', e, Φ) ⊢ linkMap T R W (i, E, e, Φ) := by
   dsimp only [linkMap]
@@ -128,6 +133,7 @@ theorem linkMap_galois :
     iintro ⟨%hT, HR, %E₁, %hE, HW⟩
     iapply (h (i₂, E₁, e₂, Φ₂)) $$ HW %E₂ %hE %hT HR
 
+/-- The link map carries the closure into the closure. -/
 theorem linkMap_lwpClo [Persistent R] (a : LConf B GF Expr Val) :
     linkMap T R (lwpClo (Ectx := Ectx) β d W) a ⊢ lwpClo β d (linkMap T R W) a := by
   obtain ⟨i, E, e, Φ⟩ := a
@@ -188,6 +194,8 @@ theorem linkMap_lwpClo [Persistent R] (a : LConf B GF Expr Val) :
     iapply linkMap_intro hT hE
     iframe HR H
 
+/-- One step against `J`, with the handles, at a larger mask that contains `T`, is one step into
+the link map, when the calls of `J` keep `R` above `T`. -/
 theorem lwpStep_linkMap [Persistent R] (hJ : J.Frames R T) (hT : T ⊆ E) (hE : E' ⊆ E) :
     R ∗ lwpStep β d J W (i, E', e, Φ) ⊢ lwpStep β d J (linkMap T R W) (i, E, e, Φ) := by
   cases he : toVal e with
@@ -231,6 +239,8 @@ section link
 variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
   {J' J : LCallSpec B GF Expr Val} {T : NSet Name} {R : iProp B GF} [Persistent R]
 
+/-- One step against `J' ∪ J` of the client, with the handles, at a larger mask that contains `T`,
+is one step against `J` into the link map: a call of `J'` is the step of its implementation. -/
 theorem lwpStep_link (hJ : J.Frames R T)
     (hJ' : ∀ i E e Q, T ⊆ E →
       R ∗ J'.spec (plwpConf β d (J' ∪ J) ⊥) i E e Q ⊢

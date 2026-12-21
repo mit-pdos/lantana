@@ -48,6 +48,9 @@ variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → 
   {ρ : (LConf B GF Expr Val → iProp B GF) → L₂} {ρ' : L₂ → LConf B GF Expr Val → iProp B GF}
   {r g : LConf B GF Expr Val → iProp B GF} {r₂ g₂ : L₂}
 
+/-- Simulation: along `ρ`, a left adjoint (`hρ`) that maps the closure into the closure `clo₂`
+(`hclo`) and one step into the coinduction of `F₂` (`hstep`), the weakest precondition is below
+the coinduction of `F₂` at the images of its hypotheses. -/
 theorem glwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
     (hρ : ∀ W y, ρ W ≤ y ↔ W ≤ ρ' y) (hclo : ∀ W, ρ (lwpClo (Ectx := Ectx) β d W) ≤ clo₂ (ρ W))
     (hstep : ∀ W, ρ (lwpStep β d J W) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ W))
@@ -66,6 +69,7 @@ variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
   {W : LConf B GF Expr Val → iProp B GF} {i : ThreadId} {E : NSet Name} {e : Expr}
   {Φ : Val → iProp B GF}
 
+/-- A step of the program keeps a persistent frame: every thread it leaves holds it. -/
 theorem lwpPre_sep_persistent :
     R ∗ lwpPre β d W (i, E, e, Φ) ⊢ lwpPre β d (fun a => iprop(R ∗ W a)) (i, E, e, Φ) := by
   cases h : toVal e with
@@ -113,6 +117,7 @@ theorem lwpStep_sep_persistent {J' : LCallSpec B GF Expr Val}
     · iintro %v Hv
       iframe HR Hv
 
+/-- The closure keeps a persistent frame. -/
 theorem lwpClo_sep_persistent (a : LConf B GF Expr Val) :
     R ∗ lwpClo (Ectx := Ectx) β d W a ⊢ lwpClo β d (fun a => iprop(R ∗ W a)) a := by
   obtain ⟨i, E, e, Φ⟩ := a
