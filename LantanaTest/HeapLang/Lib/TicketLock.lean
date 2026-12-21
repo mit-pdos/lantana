@@ -12,7 +12,8 @@ public import Lantana.HeapLang.Sig.Standard
 * the programs `acquire` and `delete`;
 * the library closed at a signature that gives its five resources, and the five instances found
   on its unfolding;
-* a client that takes and releases the lock, from `acquire_spec` and `release_spec`;
+* a client that takes and releases the lock, from `acquire_spec` and `release_spec`, and a
+  client that makes the lock first, from `init_spec`;
 * the codes of a handle and of a lock that protects another lock;
 * the guarantees of formulas that hold locks, inferred from the instance of the handle;
 * starvation freedom, from release progress and a monotone `next`. -/
@@ -102,6 +103,37 @@ theorem lockClient_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (tl 
   ihave HD := Th.carriers_congr hD $$ HD
   ihave HK := Par.kids_congr hD $$ HK
   iframe HT HD HK AL CF
+
+/-- A client that makes a lock for the resource it holds, then takes and releases it. -/
+def newLockClient : Val := hl_val(λ _, let tl := v(&init) #(); v(&lockClient) tl)
+
+/-- The client, from `init_spec` and `lockClient_spec`: the lock is made at the level `ℓ` the
+client chooses, for the code `R` of the resource. -/
+theorem newLockClient_spec : ∃ μ : Measure, ∀ (i : ThreadId) (D : OblIds) (ℓ : Layer)
+    (R : tlSig.Code) {P : tlSig.Know → tlSig.iProp} [R.Means P] (G : tlSig.Know),
+    l{{ thCarriers i D ∗ ([∗set] g ∈ D, Obl.fuel g ℓ.succ μ) ∗ thKids i D ∗ P G }}
+      hl(v(&newLockClient) #()) @ G ; i ; ⊤
+    l{{ RET hl_val(#()); thCarriers i D ∗ thKids i D }} := by
+  obtain ⟨μi, hinit⟩ := init_spec (S := tlSig)
+  obtain ⟨μc, hcl⟩ := lockClient_spec
+  refine ⟨4 + μi + μc, fun i D ℓ R P _ G => ?_⟩
+  lwp_start
+  iintro ⟨HD, Fs, HK, HR⟩ HΦ
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨Fs, Fsc⟩
+  icases (Obl.fuel_add_set _ _ _ _).1 $$ Fs with ⟨HF, Fsi⟩
+  ihave HF := Obl.fuels_init _ _ _ $$ HF
+  imod Obl.fuel_layer_mono_set D (ℓ₁ := 0) _ (Ordinal.zero_le _) $$ Fsi with Fsi
+  unfold newLockClient
+  lwp_pures
+  lwp_apply hinit ℓ i D G $$ [$HD $Fsi] with %tl %γ ⟨HT, HD, AL, CF, Hmk⟩
+  imod Hmk $$ %⊤ %R [HR] with #IFL
+  · rw [Code.Means.pred_eq]
+    iexact HR
+  lwp_pures
+  lwp_apply hcl i D tl γ (.own 1) (.own 1) ℓ R G $$ [$HD $Fsc $HK $AL $CF $IFL] with
+    ⟨HT, HD, HK, -, -⟩
+  iapply HΦ
+  iframe HT HD HK
 
 /-! ## Codes and guarantees -/
 
