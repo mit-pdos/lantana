@@ -14,8 +14,9 @@ public import Lantana.ProofMode.Guarantee
 The words of a signature `S : Sig` for the trace layer: the guarantee at what is known
 (`S.guar`, beside `S.guarAt G` of `Lantana/HeapLang/Sig/Basic.lean`), the canonical trace property
 of a code (`S.canon`), and the temporal formulas over the codes of the signature: an always
-(`S.alwaysI`), an until (`S.untilI`) with its persistent part (`S.untilIPers`), a finally
-(`S.finallyI`), and the invariant over the state of an obligation (`S.oblInv`). Each is a
+registered with a chosen trace property (`S.alwaysIAs`), an always (`S.alwaysI`), an until
+(`S.untilI`) with its persistent part (`S.untilIPers`), a finally (`S.finallyI`), and the
+invariant over the state of an obligation (`S.oblInv`). Each is a
 reducible abbreviation of the formula at the level of the signature
 (`Lantana/ProgramLogic/Formula/Temporal.lean`), so that what the level states of it holds of the
 word as it stands: its rules at every knowledge (`Level.alwaysI_alloc`, `Level.alwaysI_acc`,
@@ -26,8 +27,8 @@ inference of its guarantee (`Lantana/ProofMode/Guarantee.lean`). The trace prope
 configurations of HeapLang with no event.
 
 ## Main statements
-`Sig.guar`, `Sig.canon`, `Sig.alwaysI`, `Sig.untilI`, `Sig.untilIPers`, `Sig.finallyI`,
-`Sig.oblInv` -/
+`Sig.guar`, `Sig.canon`, `Sig.alwaysIAs`, `Sig.alwaysI`, `Sig.untilI`, `Sig.untilIPers`,
+`Sig.finallyI`, `Sig.oblInv` -/
 
 @[expose] public noncomputable section
 
@@ -47,6 +48,12 @@ abbrev guar (s : Ordinal.{0}) (P : S.iProp) (T : TrProp (EventCfg Exp State Empt
 every knowledge. -/
 abbrev canon (s : Ordinal.{0}) (p : S.Code) : TrProp (EventCfg Exp State Empty) :=
   S.level.canon s p
+
+/-- The always of the code `p` at the level `s`, in the namespace `N`, registered with the trace
+property `T` in place of the canonical property of `p`. -/
+abbrev alwaysIAs (s : Ordinal.{0}) (N : Namespace) (p : S.Code)
+    (T : TrProp (EventCfg Exp State Empty)) : S.iProp :=
+  S.level.alwaysIAs s N p T
 
 /-- The always of the code `p` at the level `s`, in the namespace `N`. -/
 abbrev alwaysI (s : Ordinal.{0}) (N : Namespace) (p : S.Code) : S.iProp :=
