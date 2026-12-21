@@ -4,26 +4,30 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic
-public import Lantana.ProgramLogic
-public import Lantana.Trace
-public import Lantana.Trace.Cameras
+public import Lantana.ProgramLogic.WeakestPre.Program
+public import Lantana.ProgramLogic.Fairness
+public import Lantana.ProgramLogic.GuaranteeRules
+public import Lantana.Lib.GhostVarAt
 
-/-! # A language whose threads crash: the language, its world, its state interpretation
+/-! # A language whose threads crash: the language, its ghost state, its state interpretation
 
 A worker `work n` with `n` steps of work left, a killer and a reviver, over a boolean state "the
-worker is alive"; the worker is crashed while the state is `false` (`instCrash`). The closed
-world `CrashGF`, the state interpretation `crashInterp` and the state fact `doneOrCrashed`.
+worker is alive"; the worker is crashed while the state is `false` (`instCrash`). The ghost state
+of the language is one ghost variable that holds the state and whether the worker has finished
+(`StVarR`), in any base that holds it (`StVarIn`); the state interpretation `crashInterp`, at the
+rank zero, and the state fact `doneOrCrashed`.
 See `docs/adequacy.md`, §6.
--/
+
+## Main statements
+`Exp`, `Step`, `instCrash`, `fin`, `Shape`, `StVarR`, `StVarIn`, `stVar`, `crashInterp`,
+`instLProgramG`, `instLProgramRank`, `doneOrCrashed`, `stateFact_doneOrCrashed` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashWorker
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana Lantana.Model
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 
 /-! ## The language -/
 
@@ -58,6 +62,7 @@ def Exp.toVal : Exp → Option Unit
   | .ret => some ()
   | _ => none
 
+/-- The language of the worker, the killer and the reviver: no event, no fork. -/
 instance instLanguage : Language Exp St Empty Unit where
   primStep | (e, σ), _, (e', σ', efs) => Step e σ e' σ' ∧ efs = []
   toVal := Exp.toVal
@@ -85,7 +90,7 @@ instance instCrash : Crash Exp St Empty Unit where
     rfl
 
 /-- The language declares no fairness assumption. -/
-instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
+instance instAssumptions : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Empty} {efs : List Exp} :
     PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ e' σ' ∧ efs = [] :=
@@ -101,78 +106,89 @@ def Shape (tp : ThreadPool Exp) : Prop :=
   (∀ j n, tp[j]? = some (.work n) → j = 0) ∧
     ((∃ n, tp[0]? = some (.work n)) ∨ tp[0]? = some .ret)
 
-/-! ## The closed world -/
+/-! ## The ghost state -/
 
-section World
+/-- The ghost state of the language: the ghost variable of the state and of "the worker has
+finished". -/
+def StVarR : Type := Option (GhostVarR (Bool × Bool))
 
-/-- The cameras of the example after those of the temporal layer: the ghost variable of the state
-(slot 14), lifted to `Type 2`, the universe of fuel. -/
-def crashG : GSig.{2} := fun
-  | 14 => ⟨ULift.{2} (GhostVarR (Bool × Bool))⟩
-  | _ => ⟨ULift.{2} Unit⟩
+/-- Found in one step. -/
+instance StVarR.instUCMRA : UCMRA StVarR := by unfold StVarR; infer_instance
 
-/-- The world: the closed world of the cameras of the temporal layer (`temporalG`) and
-`crashG`. -/
-abbrev CrashGF : WorldSig.{1} := WorldSig.closed (temporalG Empty Exp St Empty crashG)
+universe v v₁ v₂
 
-instance : GhostVarG CrashGF (Bool × Bool) where
-  elemG := ElemG.ofEqLift 14 rfl
+/-- The base `B` holds the ghost state of the language. -/
+class StVarIn (B : Type v) [UCMRA B] extends Component StVarR B
 
-end World
+namespace StVarIn
 
-/-! ## The ghost state and the state interpretation -/
+/-- The ghost state of the language is a base. -/
+instance refl : StVarIn StVarR where
+  toComponent := Component.refl
 
-/-- The ghost state of the language: the temporal layer and the name of the ghost variable that
-holds the state and whether the worker has finished. -/
-class CrashGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF where
-  [varG : GhostVarG GF (Bool × Bool)]
-  /-- The name of the ghost variable. -/
-  varName : GName
+/-- The ghost state of the language in the first factor of a product of bases. -/
+instance left {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA B₁] [UCMRA B₂] [StVarIn B₁] :
+    StVarIn (B₁ × B₂) where
+  toComponent := Component.left
 
-attribute [reducible, instance] CrashGS.varG
+/-- The ghost state of the language in the second factor of a product of bases. -/
+instance right {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA B₁] [UCMRA B₂] [StVarIn B₂] :
+    StVarIn (B₁ × B₂) where
+  toComponent := Component.right
+
+/-- The ghost variable in the base. -/
+@[instance_reducible] def var {B : Type v} [UCMRA B] [StVarIn B] :
+    Component (Option (GhostVarR (Bool × Bool))) B :=
+  toComponent
+
+end StVarIn
+
+/-! ## The state interpretation -/
 
 section StateInterp
-variable {GF : WorldSig} [CrashGS GF]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [StVarIn B]
 
 /-- A fraction `q` of the ghost variable of the state and of "the worker has finished". -/
-abbrev stVar (q : Qp) (b f : Bool) : IProp GF := CrashGS.varName GF ↪VAR{.own q} (b, f)
+abbrev stVar (q : Qp) (b f : Bool) : iProp B GF := ghostVarAt StVarIn.var (.own q) (b, f)
 
 /-- The state interpretation: the shape of the pool and half of the ghost variable. -/
-def crashInterp (σ : St) (tp : ThreadPool Exp) : IProp GF :=
+def crashInterp (σ : St) (tp : ThreadPool Exp) : iProp B GF :=
   iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp))
 
 instance crashInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
-    HasRank (crashInterp (GF := GF) σ tp) Rank.zero := by
+    HasRank (crashInterp (B := B) (GF := GF) σ tp) Rank.zero := by
   unfold crashInterp; infer_instance
 
-/-- The language emits no event: the state interpretation ignores the events so far. -/
-instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => crashInterp σ tp⟩
-
-/-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
-  toTemporalGS := inferInstance
-  toStateInterp := instStateInterp
+/-- The parameters of a program of the language: it emits no event, so the state interpretation
+ignores the events so far; forked threads have the postcondition `True`. -/
+instance instLProgramG : LProgramG B GF Exp St Empty Unit where
+  stateInterp σ _ tp := crashInterp σ tp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
-    (stateInterp σ es tp : IProp GF) = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
+    (stateInterp σ es tp : iProp B GF) = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
   rfl
 
+/-- The program parameters live in the base: they fit at the rank zero. -/
+instance instLProgramRank : LProgramRank B GF Exp St Empty Unit Rank.zero where
+  fits_stateInterp σ _ tp := HasRank.fits (P := crashInterp σ tp)
+  fits_forkPost _ _ := fits_true _
+
 /-- The worker has finished or is crashed: a fraction of the ghost variable that says so. -/
-def doneOrCrashed : IProp GF :=
+def doneOrCrashed : iProp B GF :=
   iprop(∃ (q : Qp) (b f : Bool), stVar q b f ∗ ⌜b = false ∨ f = true⌝)
 
-instance doneOrCrashed_hasRank : HasRank (doneOrCrashed (GF := GF)) Rank.zero := by
+instance doneOrCrashed_hasRank : HasRank (doneOrCrashed (B := B) (GF := GF)) Rank.zero := by
   unfold doneOrCrashed; infer_instance
 
 /-- `doneOrCrashed` reads the state: it is `false`, or the worker has finished. -/
 instance stateFact_doneOrCrashed :
-    StateFact (doneOrCrashed (GF := GF)) (fun σ tp => σ = false ∨ fin tp = true) where
+    StateFact (doneOrCrashed (B := B) (GF := GF)) (fun σ tp => σ = false ∨ fin tp = true) where
   state_fact σ _ tp := by
     rw [stateInterp_eq]
     unfold doneOrCrashed
     iintro ⟨⟨-, H₁⟩, %q, %b, %f, H₂, %h⟩
-    icombine H₁ H₂ gives %⟨-, he⟩
+    ihave %he := ghostVarAt_agree $$ [$H₁ $H₂]
     ipureintro
     simp only [Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
