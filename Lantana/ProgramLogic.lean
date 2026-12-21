@@ -15,8 +15,13 @@ public import Lantana.ProgramLogic.WeakestPre.CallSpec
 public import Lantana.ProgramLogic.TraceCells
 public import Lantana.ProgramLogic.History
 public import Lantana.ProgramLogic.Registry
+public import Lantana.ProgramLogic.Obligations.Defs
+public import Lantana.ProgramLogic.Record
+public import Lantana.ProgramLogic.Temporal
+public import Lantana.ProgramLogic.ModelUpdate.Defs
 
 /-! # The program logic: languages, configurations and runs, fairness, the state atoms of trace
 properties, the facts of one step about the obligations, owned actions, the parameters of a
 program, call specifications, the cells of the trace layer, the history of
-configurations and the temporal registry -/
+configurations and the temporal registry, the predicates of obligations, records and guarantees,
+the temporal interpretation and tokens, the masked model update -/

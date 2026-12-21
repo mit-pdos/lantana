@@ -4,17 +4,27 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.GuaranteeRules
+public import NoStepIndex.ProofMode.Namespaces
+public import Lantana.ProgramLogic.Obligations.Defs
+public import Lantana.ProgramLogic.Record
 
-/-! # Temporal formulas: the registry, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar`
+/-! # The temporal interpretation and the temporal tokens
 
-The registry state and its whole base interpret the temporal layer; its entries hold the
-invariants, the guarantees and the records at their levels, and the content of a registered
-formula is a label read by the decoder. The temporal formulas are propositions, first-order
-handles of registry entries, here at an explicit level and with explicit trace properties; the
-forms at the rank of the content are in `Lantana.Trace.Ranks.TemporalFormula`.
+The registry state under the bound `β` at the decoder `d` (`regState β d`), with the whole of its
+base (`regStateFull β d`), is the interpretation of the temporal layer; with the history
+interpretation it is what the program logic threads between steps (`historyTInterp`). Its entries
+hold invariants at labels under the bound, the guarantees at their levels of the contents the
+decoder reads at those labels, and records. The temporal tokens are the first-order handles of
+registered entries: `alwaysIGuarAt` of an `always` entry, `untilIGuar` and its persistent part
+`untilIGuarPers` of an `until` entry, `untilIDoneGuar` of a fulfilled until. They take the labels
+of their contents and no decoder, so that a token means the same at every decoder; a rule that
+reads a content takes the equation of the decoder at its label.
 See `docs/adequacy.md`, §1.
--/
+
+## Main statements
+`regEntryInterp`, `regStateFull`, `historyTInterp`, `historyTInterp_step`,
+`regStateFull_register`, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` -/
+
 @[expose] public noncomputable section
 
 namespace Lantana
@@ -22,358 +32,272 @@ namespace Lantana
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Iris.ProgramLogic (Language)
 open Lantana.Model
-open scoped Lantana.TrProp
+open Ordinals (Ordinal)
 
-variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
-  {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
-  [TemporalGS_gen Expr State Event Lv GS]
-  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U]
+  {Expr State Event Val : Type} {Idx : Type} [ModelIn Idx B] [TraceIn Expr State Event B]
 
-/-! ## The registry and the registered structures -/
+/-! ## The registry and its interpretation -/
 
 /-- What the obligation invariant of an until at level `s` holds once discharged: the
 registration of the record of its right property at the discharge. -/
-def untilDischarged (s : Lv) (k : OblId) (G₂ : TrProp (EventCfg Expr State Event)) :
-    PROP :=
+def untilDischarged (s : Ordinal.{0}) (k : OblId) (G₂ : TrProp (EventCfg Expr State Event)) :
+    iProp B GF :=
   iprop(∃ (n' i' j : Nat) (Ω' : Obligations), eventObl i' (n', Ω') k .discharged ∗
     regIdx j n' (.record s G₂))
 
-instance untilDischarged_persistent (s : Lv) (k : OblId)
+instance untilDischarged_persistent (s : Ordinal.{0}) (k : OblId)
     (G₂ : TrProp (EventCfg Expr State Event)) :
-    Persistent (untilDischarged (PROP := PROP) s k G₂) := by
+    Persistent (untilDischarged s k G₂ : iProp B GF) := by
   unfold untilDischarged; infer_instance
 
-/-- The interpretation of a registry entry at level `s` registered at `p`: the invariant of a
-label (for `always`) or the obligation invariant of a content under a label (for `until`), and the
-guarantee at `s` of the content; the record itself (for `record`). -/
-def regEntryInterp : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP
-  | _, .mark => iprop(True)
-  | _, .always s N G => iprop(∃ c : K, invL N c ∗ (DecGS.dec c ⊨ₜ[s] G))
-  | _, .until s N k G₁ G₂ => iprop(∃ (P : PROP) (c : K)
-      (_ : Stored (Obl.content k P (untilDischarged s k G₂)) c),
-      Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁))
-  | p, .record s G => record s G p
+/-- The discharge of an until has the rank zero. -/
+instance untilDischarged_hasRank (s : Ordinal.{0}) (k : OblId)
+    (G₂ : TrProp (EventCfg Expr State Event)) :
+    HasRank (untilDischarged s k G₂ : iProp B GF) Rank.zero := by
+  unfold untilDischarged; infer_instance
 
-theorem regEntryInterp_always_intro (p : Nat) (s : Lv) (N : Namespace) (P : PROP) {c : K}
-    [Stored P c] (G : TrProp (EventCfg Expr State Event)) :
-    inv N P ∗ (P ⊨ₜ[s] G) ⊢ regEntryInterp p (.always s N G) := by
+section Interp
+
+variable [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+
+/-- The interpretation of a registry entry registered at `p`, under the bound `β` at the decoder
+`d`: for `always`, an invariant at a label under the bound and the guarantee at `s` of what `d`
+reads there; for `until`, an invariant at a label under the bound whose content is the obligation
+variant of what `d` reads at a second label, and the guarantee at `s` of the latter; for
+`record`, the record itself. -/
+def regEntryInterp (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) :
+    Nat → RegEntry (EventCfg Expr State Event) → iProp B GF
+  | _, .mark => iprop(True)
+  | _, .always s N G => iprop(∃ c : Label Ordinal.{2} B GF U, ⌜RankIn c.1 β⌝ ∗
+      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) G)
+  | _, .until s N k G₁ G₂ => iprop(∃ c c₁ : Label Ordinal.{2} B GF U,
+      ⌜RankIn c.1 β ∧ RankIn c₁.1 β ∧ d c = Obl.content k (d c₁) (untilDischarged s k G₂)⌝ ∗
+      invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) G₁)
+  | p, .record s G => record β d s G p
+
+/-- The registry state under `β` at `d`, whose entries are interpreted by `regEntryInterp`. -/
+def regState (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) : iProp B GF :=
+  regStateWith (regEntryInterp β d)
+
+/-- The interpretation of the temporal layer: the registry state and the whole of its base. -/
+def regStateFull (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF) :
+    iProp B GF :=
+  iprop(regState β d ∗ ∃ m, regBase 1 m)
+
+/-- What the program logic threads between steps and through model updates: the history
+interpretation and the interpretation of the temporal layer. -/
+def historyTInterp (β : Bound Ordinal.{2}) (d : Label Ordinal.{2} B GF U → iProp B GF)
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
+    iProp B GF :=
+  iprop(historyInterp h n σ tp ∗ regStateFull β d)
+
+variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+
+theorem regEntryInterp_always_intro (p : Nat) (s : Ordinal.{0}) (N : Namespace)
+    (c : Label Ordinal.{2} B GF U) [RankIn c.1 β] (G : TrProp (EventCfg Expr State Event)) :
+    invAt ↑N c.1 c.2 ∗ guarAt β d s (d c) G ⊢ regEntryInterp β d p (.always s N G) := by
   unfold regEntryInterp
   iintro ⟨HI, HG⟩
   iexists c
-  rw [Stored.dec_eq (P := P), inv_eq_invL]
   iframe HI HG
+  ipureintro
+  infer_instance
 
-theorem regEntryInterp_until_intro (p : Nat) (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁) ⊢
-      regEntryInterp p (.until s N k G₁ G₂) := by
+theorem regEntryInterp_until_intro (p : Nat) (s : Ordinal.{0}) (N : Namespace) (k : OblId)
+    (c c₁ : Label Ordinal.{2} B GF U) [RankIn c.1 β] [RankIn c₁.1 β]
+    (G₁ G₂ : TrProp (EventCfg Expr State Event))
+    (hc : d c = Obl.content k (d c₁) (untilDischarged s k G₂)) :
+    invAt ↑N c.1 c.2 ∗ guarAt β d s (d c₁) G₁ ⊢ regEntryInterp β d p (.until s N k G₁ G₂) := by
   unfold regEntryInterp
   iintro ⟨HI, HG⟩
-  iexists P, c, inferInstance
+  iexists c, c₁
   iframe HI HG
+  ipureintro
+  exact ⟨inferInstance, inferInstance, hc⟩
 
-/-- The registry state, whose entries are interpreted by `regEntryInterp`. -/
-def regState : PROP := regStateWith regEntryInterp
-
-/-- The registry state and the whole of its base. -/
-def regStateFull : PROP :=
-  iprop(regState ∗ ∃ m, regBase 1 m)
-
-/-- The temporal layer is interpreted by the registry state and the whole of its base. -/
-instance regTemporalInterp : TemporalInterp_gen Expr State Event PROP := ⟨regStateFull⟩
-
-omit [DecGS PROP K] in
-/-- The registry state and its base interpret the temporal layer at every decoder. -/
-instance regTemporalInterpDec : TemporalInterpDec Expr State Event PROP K :=
-  ⟨fun _ => regTemporalInterp⟩
-
-theorem temporalInterp_reg :
-    temporalInterp Expr State Event (PROP := PROP) = regStateFull :=
-  rfl
-
-instance regEntryInterp_persistent (p : Nat) (e : RegEntry Lv (EventCfg Expr State Event)) :
-    Persistent
-      (regEntryInterp (PROP := PROP) p e) := by
+instance regEntryInterp_persistent (p : Nat) (e : RegEntry (EventCfg Expr State Event)) :
+    Persistent (regEntryInterp β d p e) := by
   rcases e with _ | ⟨s, N, G⟩ | ⟨s, N, k, G₁, G₂⟩ | ⟨s, G⟩ <;> unfold regEntryInterp <;>
     infer_instance
 
-instance regEntries_persistent (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
-    Persistent (regEntries
-      (regEntryInterp (PROP := PROP)) l) := by
+instance regEntries_persistent (l : List (Nat × RegEntry (EventCfg Expr State Event))) :
+    Persistent (regEntries (regEntryInterp β d) l) := by
   unfold regEntries; infer_instance
 
-/-- The temporal layer registers every entry; the registry state does
-(`regTemporalInterp_register`). -/
-class TemporalRegister_gen (Expr State Event : outParam Type) (PROP : Type _) {Lv : Type _}
-    [Level Lv] {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] {Val Idx : Type}
-    [Language Expr State Event Val] [Crash Expr State Event Val] [DecGS PROP K] [ModelGS_gen Idx GS]
-    [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
-    [Fairness.Assumptions Idx Expr State] [TemporalInterp_gen Expr State Event PROP] :
-    Prop where
-  /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
-  register : ∀ (e : RegEntry Lv (EventCfg Expr State Event))
-    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
-      temporalInterp Expr State Event ⊢
-        (∀ st : HistEntry Expr State Event, histEvent (G := GS) n st -∗
-          regEntryInterp (PROP := PROP) n e) -∗
-        historyInterp h n σ tp ==∗
-        historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx (G := GS) j n e
-
-/-- `TemporalRegister_gen.register` with the layer found by instance search. -/
-theorem temporalInterp_register [TemporalInterp_gen Expr State Event PROP]
-    [TemporalRegister_gen Expr State Event PROP] (e : RegEntry Lv (EventCfg Expr State Event))
+/-- Registering the entry `e` at the current position `n`, given its interpretation there. -/
+theorem regStateFull_register (e : RegEntry (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    temporalInterp Expr State Event (PROP := PROP) ⊢
-      (∀ st : HistEntry Expr State Event, histEvent n st -∗
-        regEntryInterp n e) -∗
+    regStateFull β d ⊢
+      (∀ st : HistEntry Expr State Event, histEvent n st -∗ regEntryInterp β d n e) -∗
       historyInterp h n σ tp ==∗
-      historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
-  TemporalRegister_gen.register e h n σ tp
+      historyInterp h n σ tp ∗ regStateFull β d ∗ ∃ j, regIdx j n e := by
+  unfold regStateFull regState
+  iintro ⟨TI, HB⟩ He HI
+  imod regStateWith_register _ e h n σ tp $$ TI He HI with ⟨HI, TI, Hj⟩
+  imodintro
+  iframe HI TI HB Hj
 
-instance regTemporalInterp_register : TemporalRegister_gen Expr State Event PROP where
-  register e h n σ tp := by
-    rw [temporalInterp_reg]
-    unfold regStateFull regState
-    iintro ⟨TI, HB⟩ He HI
-    imod regStateWith_register _ e h n σ tp $$ TI He HI with ⟨HI, TI, Hj⟩
-    imodintro
-    iframe HI TI HB Hj
+/-- The state interpretation, handed out and given back unchanged. -/
+theorem historyTInterp_acc (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    historyTInterp β d h n σ tp ⊢ stateInterp σ (histEvents h) tp ∗
+      (stateInterp σ (histEvents h) tp -∗ historyTInterp β d h n σ tp) := by
+  unfold historyTInterp historyInterp
+  iintro ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  iframe Hs
+  iintro Hs
+  iframe Ha Hs HT
+  ipureintro
+  exact hh
+
+/-- A step from the current configuration: the state interpretation is handed out, and given back
+after the step, the history grows by the entry of the step. -/
+theorem historyTInterp_step (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr) :
+    historyTInterp β d h n σ tp ⊢ stateInterp σ (histEvents h) tp ∗
+      ∀ (σ₂ : State) (tp₂ : ThreadPool Expr) (es : List Event),
+        stateInterp σ₂ (histEvents h ++ es) tp₂ ==∗
+          historyTInterp β d (h ++ [(σ₂, tp₂, es)]) (n + 1) σ₂ tp₂ := by
+  unfold historyTInterp historyInterp
+  iintro ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  have hne : h ≠ [] := fun he => by simp [he] at hh
+  iframe Hs
+  iintro %σ₂ %tp₂ %es Hs
+  imod histAuth_append h [(σ₂, tp₂, es)] $$ Ha with Ha
+  rw [histEvents_append_singleton hne]
+  iframe Ha Hs HT
+  ipureintro
+  simp [hh.1]
+
+end Interp
+
+/-! ## The tokens -/
 
 /-! ### `alwaysIGuarAt` -/
 
-/-- The invariant of a content `P` stored under a label, registered at a position `p` at the
-level `s` with the trace property `G` of `P`, beside the registration of the record of `G` at
-`p`. -/
+/-- The invariant at the label `c`, registered at a position `p` at the level `s` with the trace
+property `G` of its content, beside the registration of the record of `G` at `p`. -/
 @[irreducible]
-def alwaysIGuarAt (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
-    (G : TrProp (EventCfg Expr State Event)) : PROP :=
+def alwaysIGuarAt (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
+    (G : TrProp (EventCfg Expr State Event)) : iProp B GF :=
   iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
-    regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗ inv N P)
+    regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗
+    invAt ↑N c.1 c.2)
 
-omit [Level Lv] [StateInterp_gen Expr State Event PROP] in
-theorem alwaysIGuarAt_unfold (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
+theorem alwaysIGuarAt_unfold (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
     (G : TrProp (EventCfg Expr State Event)) :
-    alwaysIGuarAt s N P G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
-      regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗ inv N P) := by
+    alwaysIGuarAt s N c G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
+      regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗
+      invAt ↑N c.1 c.2) := by
   unfold alwaysIGuarAt; rfl
 
-/-! ### `untilIGuar` -/
-
-/-- The persistent part of `P` until a right formula read as `G₁` until `G₂` at the level `s`:
-the registered entry and its obligation invariant, the state of `k` and the registration of the
-record of `G₁`, all at the registration position. -/
-def untilIGuarPers (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] : PROP :=
-  iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event) (v : Nat) (Ω : Obligations)
-      (fu : Fuel) (o : ThreadId),
-    regIdx j p (.until s N k G₁ G₂) ∗ regIdx j' p (.record s G₁) ∗ histEvent p st ∗
-    Obl.inv N k P (untilDischarged s k G₂) ∗ eventObl v (p, Ω) k (.assigned fu o))
-
-/-- `P` until `Q` on `k`, read as `G₁` until `G₂` at the level `s`: the fraction `q` of the
-user's half of `k`, the validity of the guarantee of `Q`, and the persistent part. -/
-@[irreducible]
-def untilIGuar (s : Lv) (N : Namespace) (k : OblId) (q : Qp) (P Q : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] : PROP :=
-  iprop(Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗ untilIGuarPers s N k P G₁ G₂)
-
-theorem untilIGuar_unfold (s : Lv) (N : Namespace) (k : OblId) (q : Qp) (P Q : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    untilIGuar s N k q P Q G₁ G₂ =
-      iprop(Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗ untilIGuarPers s N k P G₁ G₂) := by
-  unfold untilIGuar; rfl
-
-/-! ### `untilIDoneGuar` -/
-
-/-- A fulfilled until, read with `G₂` on the right at the level `s`; nothing is registered. -/
-@[irreducible]
-def untilIDoneGuar (s : Lv) (k : OblId) (Q : PROP)
-    (G₂ : TrProp (EventCfg Expr State Event)) : PROP :=
-  iprop(Q ∗ Obl.discharged k ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝)
-
-theorem untilIDoneGuar_unfold (s : Lv) (k : OblId) (Q : PROP)
-    (G₂ : TrProp (EventCfg Expr State Event)) :
-    untilIDoneGuar s k Q G₂ = iprop(Q ∗ Obl.discharged k ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝) := by
-  unfold untilIDoneGuar; rfl
-
-/-! ## Reading the model under a model update -/
-
-section Read
-variable {E : CoPset} {P : PROP}
-
-section
-variable [TemporalInterp_gen Expr State Event PROP]
-
-omit [Level Lv] [Fairness.Assumptions Idx Expr State] in
-/-- A model update with fancy updates before and after reading the model, at any view, which it
-returns unchanged. -/
-theorem mupd_read_fupd :
-    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
-      historyInterp h n σ tp -∗ temporalInterp Expr State Event -∗
-        |={E,∅}=> ∀ (g : List MEvent) (v : Nat) (Ω : Obligations)
-        (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
-        (crashed : ThreadId → Prop), modelInterp g v Ω W FW n tc crashed -∗
-          modelInterp g v Ω W FW n tc crashed ∗
-            |={∅,E}=> historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ P) ⊢
-      |={E}=>m P := by
-  unfold mupd mupdFancy historyTInterp
-  iintro H %h %n %σ %tp ⟨HI, TI⟩
-  imod H $$ %h %n %σ %tp HI TI with H
-  imodintro
-  iapply mupdBase_read
-  iintro %g %i %Ω %W %FW %tc %crashed MI
-  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
-  iframe MI
-  imod H with ⟨HI, TI, HP⟩
-  imodintro
-  iframe HP
-  iframe HI
-  iexact TI
-
-omit [Level Lv] [Fairness.Assumptions Idx Expr State] in
-/-- A model update that reads the history and the model, at any view, and updates the
-temporal layer. -/
-theorem mupd_read :
-    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-      historyInterp h n σ tp -∗ temporalInterp Expr State Event -∗
-        modelInterp g v Ω W FW n tc crashed -∗ modelInterp g v Ω W FW n tc crashed ∗
-          |={E}=> historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ P) ⊢
-      |={E}=>m P := by
-  iintro H
-  iapply mupd_read_fupd
-  iintro %h %n %σ %tp HI TI
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose %g %i %Ω %W %FW %tc %crashed MI
-  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
-  iframe MI
-  imod Hclose with -
-  iexact H
-
-end
-
-/-- `mupd_read_fupd` at the registry state. -/
-theorem mupd_read_reg_fupd :
-    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
-      historyInterp h n σ tp -∗ regState -∗
-        |={E,∅}=> ∀ (g : List MEvent) (v : Nat) (Ω : Obligations)
-        (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
-        (crashed : ThreadId → Prop), modelInterp g v Ω W FW n tc crashed -∗
-          modelInterp g v Ω W FW n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
-      |={E}=>m P := by
-  have h := mupd_read_fupd (PROP := PROP) (E := E) (P := P)
-  rw [temporalInterp_reg] at h
-  refine Entails.trans ?_ h
-  unfold regStateFull
-  iintro H %h %n %σ %tp HI ⟨TI, HB⟩
-  imod H $$ %h %n %σ %tp HI TI with H
-  imodintro
-  iintro %g %i %Ω %W %FW %tc %crashed MI
-  icases H $$ %g %i %Ω %W %FW %tc %crashed MI with ⟨MI, H⟩
-  iframe MI
-  imod H with ⟨HI, TI, HP⟩
-  imodintro
-  iframe HI TI HB HP
-
-/-- `mupd_read` at the registry state. -/
-theorem mupd_read_reg :
-    (∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
-      (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
-      (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-      historyInterp h n σ tp -∗ regState -∗ modelInterp g v Ω W FW n tc crashed -∗
-        modelInterp g v Ω W FW n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
-      |={E}=>m P := by
-  have h := mupd_read (PROP := PROP) (E := E) (P := P)
-  rw [temporalInterp_reg] at h
-  refine Entails.trans ?_ h
-  unfold regStateFull
-  iintro H %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI ⟨TI, HB⟩ MI
-  icases H $$ %h %n %σ %tp %g %i %Ω %W %FW %tc %crashed HI TI MI with ⟨MI, H⟩
-  iframe MI
-  imod H with ⟨HI, TI, HP⟩
-  imodintro
-  iframe HI TI HB HP
-
-end Read
-
-/-! ## Structure of `alwaysIGuarAt` -/
-
-section AlwaysStruct
-
-instance alwaysIGuarAt_persistent (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
-    (G : TrProp (EventCfg Expr State Event)) : Persistent (alwaysIGuarAt s N P G) := by
+instance alwaysIGuarAt_persistent (s : Ordinal.{0}) (N : Namespace)
+    (c : Label Ordinal.{2} B GF U) (G : TrProp (EventCfg Expr State Event)) :
+    Persistent (alwaysIGuarAt s N c G) := by
   rw [alwaysIGuarAt_unfold]; infer_instance
 
-omit [Level Lv] [StateInterp_gen Expr State Event PROP] in
-theorem alwaysIGuarAt_inv (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
-    (G : TrProp (EventCfg Expr State Event)) : alwaysIGuarAt s N P G ⊢ inv N P := by
+/-- The token has the rank of its invariant, above that of its label. -/
+instance alwaysIGuarAt_hasRank (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
+    (G : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}} [RankEq (Rank.succ c.1) t] :
+    HasRank (alwaysIGuarAt s N c G) t := by
+  rw [alwaysIGuarAt_unfold]; infer_instance
+
+theorem alwaysIGuarAt_inv (s : Ordinal.{0}) (N : Namespace) (c : Label Ordinal.{2} B GF U)
+    (G : TrProp (EventCfg Expr State Event)) : alwaysIGuarAt s N c G ⊢ invAt ↑N c.1 c.2 := by
   rw [alwaysIGuarAt_unfold]
   iintro ⟨%j, %j', %p, %st, -, -, -, HI⟩
   iexact HI
 
-end AlwaysStruct
+/-! ### `untilIGuar` -/
 
-/-! ## Structure of `untilIGuar` -/
+/-- The persistent part of an until on `k` with its invariant at the label `c`, read as `G₁`
+until `G₂` at the level `s`: the registered entry, the invariant and the existence of `k`, the
+state of `k` and the registration of the record of `G₁`, all at the registration position. -/
+def untilIGuarPers (s : Ordinal.{0}) (N : Namespace) (k : OblId) (c : Label Ordinal.{2} B GF U)
+    (G₁ G₂ : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+  iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event) (v : Nat) (Ω : Obligations)
+      (fu : Fuel) (o : ThreadId),
+    regIdx j p (.until s N k G₁ G₂) ∗ regIdx j' p (.record s G₁) ∗ histEvent p st ∗
+    OSat.elem k ∗ invAt ↑N c.1 c.2 ∗ eventObl v (p, Ω) k (.assigned fu o))
 
-section UntilStruct
+instance untilIGuarPers_persistent (s : Ordinal.{0}) (N : Namespace) (k : OblId)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    Persistent (untilIGuarPers s N k c G₁ G₂) := by
+  unfold untilIGuarPers; infer_instance
 
-instance untilIGuarPers_persistent (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    Persistent (untilIGuarPers s N k P G₁ G₂) := by
+/-- The persistent part has the rank of its invariant, above that of its label. -/
+instance untilIGuarPers_hasRank (s : Ordinal.{0}) (N : Namespace) (k : OblId)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}}
+    [RankEq (Rank.succ c.1) t] : HasRank (untilIGuarPers s N k c G₁ G₂) t := by
+  unfold untilIGuarPers; infer_instance
+
+theorem untilIGuarPers_inv (s : Ordinal.{0}) (N : Namespace) (k : OblId)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuarPers s N k c G₁ G₂ ⊢ OSat.elem k ∗ invAt ↑N c.1 c.2 := by
   unfold untilIGuarPers
-  infer_instance
+  iintro ⟨%j, %j', %p, %st, %v, %Ω, %fu, %o, -, -, -, He, HI, -⟩
+  iframe He HI
 
-instance untilIDoneGuar_persistent (s : Lv) (k : OblId) (Q : PROP)
-    (G₂ : TrProp (EventCfg Expr State Event)) [Persistent Q] :
-    Persistent (untilIDoneGuar s k Q G₂) := by
-  rw [untilIDoneGuar_unfold]; infer_instance
+/-- An until on `k` with its invariant at the label `c`, read as `G₁` until `G₂` at the level
+`s`: the fraction `q` of the user's half of `k` and the persistent part. -/
+@[irreducible]
+def untilIGuar (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+  iprop(Obl.assigned k q.half ∗ untilIGuarPers s N k c G₁ G₂)
 
-omit [Level Lv] [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
-theorem untilIGuarPers_inv (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    untilIGuarPers s N k P G₁ G₂ ⊢ Obl.inv N k P (untilDischarged s k G₂) := by
-  unfold untilIGuarPers
-  iintro ⟨%j, %j', %p, %st, %v, %Ω, %fu, %o, -, -, -, HI, -⟩
-  iexact HI
+theorem untilIGuar_unfold (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    untilIGuar s N k q c G₁ G₂ = iprop(Obl.assigned k q.half ∗ untilIGuarPers s N k c G₁ G₂) := by
+  unfold untilIGuar; rfl
 
-/-! ### Fractions -/
+/-- The token has the rank of its invariant, above that of its label. -/
+instance untilIGuar_hasRank (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {t : Ordinal.{2}}
+    [RankEq (Rank.succ c.1) t] : HasRank (untilIGuar s N k q c G₁ G₂) t := by
+  rw [untilIGuar_unfold]; infer_instance
 
-instance untilIGuar_fractional (s : Lv) (N : Namespace) (k : OblId) (P Q : PROP)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    Fractional (fun q => untilIGuar s N k q P Q G₁ G₂) where
+instance untilIGuar_fractional (s : Ordinal.{0}) (N : Namespace) (k : OblId)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
+    Fractional (fun q => untilIGuar s N k q c G₁ G₂) where
   fractional p q := by
     simp only [untilIGuar_unfold]
     rw [Qp.half_add, ((Obl.assigned_fractional k).fractional p.half q.half).to_eq]
     constructor
-    · iintro ⟨⟨A₁, A₂⟩, %hQ, #U⟩
+    · iintro ⟨⟨A₁, A₂⟩, #U⟩
       isplitl [A₁]
       · iframe A₁ U
-        ipureintro
-        exact hQ
       · iframe A₂ U
-        ipureintro
-        exact hQ
-    · iintro ⟨⟨A₁, %hQ, #U⟩, ⟨A₂, -⟩⟩
+    · iintro ⟨⟨A₁, #U⟩, ⟨A₂, -⟩⟩
       iframe A₁ A₂ U
-      ipureintro
-      exact hQ
 
-instance untilIGuar_asFractional (s : Lv) (N : Namespace) (k : OblId) (q : Qp)
-    (P Q : PROP) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] {ioΦ ioq} :
-    AsFractional (untilIGuar s N k q P Q G₁ G₂) ioΦ (fun q => untilIGuar s N k q P Q G₁ G₂) ioq
+instance untilIGuar_asFractional (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
+    (c : Label Ordinal.{2} B GF U) (G₁ G₂ : TrProp (EventCfg Expr State Event)) {ioΦ ioq} :
+    AsFractional (untilIGuar s N k q c G₁ G₂) ioΦ (fun q => untilIGuar s N k q c G₁ G₂) ioq
       q where
   as_fractional := .rfl
-  as_fractional_fractional := untilIGuar_fractional s N k P Q G₁ G₂
+  as_fractional_fractional := untilIGuar_fractional s N k c G₁ G₂
 
-end UntilStruct
+/-! ### `untilIDoneGuar` -/
+
+/-- A fulfilled until on `k` with right formula `Q`; nothing is registered. -/
+@[irreducible]
+def untilIDoneGuar (k : OblId) (Q : iProp B GF) : iProp B GF :=
+  iprop(Q ∗ Obl.discharged k)
+
+theorem untilIDoneGuar_unfold (k : OblId) (Q : iProp B GF) :
+    untilIDoneGuar k Q = iprop(Q ∗ Obl.discharged k) := by
+  unfold untilIDoneGuar; rfl
+
+instance untilIDoneGuar_persistent (k : OblId) (Q : iProp B GF) [Persistent Q] :
+    Persistent (untilIDoneGuar k Q) := by
+  rw [untilIDoneGuar_unfold]; infer_instance
+
+/-- A fulfilled until has the rank of its right formula. -/
+instance untilIDoneGuar_hasRank (k : OblId) (Q : iProp B GF) {r : Ordinal.{2}} [HasRank Q r] :
+    HasRank (untilIDoneGuar k Q) r := by
+  rw [untilIDoneGuar_unfold]; infer_instance
 
 end Lantana
