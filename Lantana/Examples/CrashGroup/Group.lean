@@ -17,7 +17,8 @@ with its handle `memHandle`. See `docs/adequacy.md`, §6.1.
 
 ## Main statements
 `ReturnedOrDead`, `Linked`, `groupReadings`, `linkOf`, `tieOf`, `guar_retRec`, `guar_deadRec`,
-`groupS`, `guar_deadRec_goal`, `guar_retRec_goal`, `memInv`, `memHandle`, `memHandle_alloc` -/
+`guar_link`, `guar_dead`, `groupS`, `guar_deadRec_goal`, `guar_retRec_goal`, `memInv`, `memHandle`,
+`memHandle_alloc` -/
 
 @[expose] public noncomputable section
 
