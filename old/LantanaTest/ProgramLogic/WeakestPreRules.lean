@@ -2,9 +2,10 @@
 -- example by `mupd_of_stateInterp` went to `LantanaTest/ProgramLogic/WeakestPre/{Lang,Rules}.lean`.
 -- Ported (lane G): `step`, `finish` and the composite example of `create` and `step` went to
 -- `LantanaTest/ProgramLogic/WeakestPre/Steps.lean`. Left here: `create_finallyI` (`finallyI_init`,
--- the temporal rules), the composite example of `create_finallyI` and `step`, and the adequacy
--- example. `step` and `finish` are used below at their new statements, `Steps.step` and
--- `Steps.finish`.
+-- the temporal rules) and the composite example of `create_finallyI` and `step`. `step` and
+-- `finish` are used below at their new statements, `Steps.step` and `Steps.finish`.
+-- Ported (lane T3): the adequacy example went to `LantanaTest/ProgramLogic/Adequacy.lean`
+-- (`work_safety`).
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -213,45 +214,5 @@ example (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
   iapply Hcont $$ %k Hkk Hw
 
 end Finally
-
-/-! ## Adequacy with the ledger -/
-
-section Adequacy
-variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF]
-
-/-- No thread of the pool `[work 1]` is ever stuck, by `lwp_adequacy_safety_si_late`: the ledger
-at the start is the bill that adequacy hands out, which the forms that ask for the state
-interpretation first cannot have. -/
-example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
-    safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
-  refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
-    hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
-  intro _ _
-  rw [initPieces, show List.range [Exp.work 1].length = [0] from rfl]
-  iintro HT -
-  icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨HN, HB⟩
-  icases HN $$ %(not_crashed [Exp.work 1] () 0) with ⟨HA, HK⟩
-  imodintro
-  iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
-  isplit
-  · ipureintro
-    exact fun _ => pure_intro trivial
-  isplitl [HB]
-  · rw [stateInterp_eq]
-    unfold ledger
-    iapply BigSepL.bigSepL_singleton.mpr
-    iexists ∅
-    iframe HB
-    iapply Obl.fuels_empty
-  imod Th.terminate ⊤ 0 $$ HA HK with HD
-  iapply mupd_intro
-  iapply BigSepL.bigSepL_singleton.mpr
-  iapply step 0
-  iapply finish
-  unfold lwp.liftTerm
-  iframe HD
-
-end Adequacy
 
 end LantanaTest.ProgramLogic.WeakestPreRules
