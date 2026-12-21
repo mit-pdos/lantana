@@ -1,0 +1,9 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.HeapLang.Lib.Flag
+
+/-! # HeapLang: the libraries, each stated at a signature -/
