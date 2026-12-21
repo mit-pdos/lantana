@@ -29,6 +29,8 @@ public import LantanaTest.ProgramLogic.Obligations.Defs
 public import LantanaTest.ProgramLogic.Record
 public import LantanaTest.ProgramLogic.Temporal
 public import LantanaTest.ProgramLogic.ModelUpdate
+public import LantanaTest.ProgramLogic.Obligations.Forest
+public import LantanaTest.ProgramLogic.Obligations.ForestRules
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang
