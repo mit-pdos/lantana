@@ -23,15 +23,16 @@ import Iris.Std.List
 Evaluation contexts, the state and the base step of Lantana's HeapLang, and the state predicates
 that the atoms of temporal properties observe. A fork of Iris-Lean's `Iris.HeapLang.Semantics`
 with the context item `label t` and the base steps `labelS` and `chooseNatS`, without prophecies,
-and with a base step that emits no events. As in Iris-Lean, the base step knows nothing about
-thread ids: `fork e` returns `e` as the one forked thread, which the pool appends.
+and with a base step that emits no events, so that `BaseStep` has no argument for them. As in
+Iris-Lean, the base step knows nothing about thread ids: `fork e` returns `e` as the one forked
+thread, which the pool appends.
 See `docs/program-logic.md`, §4.
 -/
 
 @[expose] public section
 namespace Lantana.HeapLang
 
-open Iris.Std
+open Iris Iris.Std
 
 /-- Evaluation context items. Evaluation is right to left. -/
 inductive ECtxItem where
@@ -69,9 +70,9 @@ def ECtxItem.fill (Ki : ECtxItem) (e : Exp) : Exp :=
   match Ki with
   | .appL v2        => .app e (.ofVal v2)
   | .appR e1        => .app e1 e
-  | .unOp op        => .unOp op e
-  | .binOpL op v2   => .binOp op e (.ofVal v2)
-  | .binOpR op e1   => .binOp op e1 e
+  | .unOp op        => .unop op e
+  | .binOpL op v2   => .binop op e (.ofVal v2)
+  | .binOpR op e1   => .binop op e1 e
   | .if e1 e2       => .if e e1 e2
   | .pairL v2       => .pair e (.ofVal v2)
   | .pairR e1       => .pair e1 e
@@ -97,28 +98,9 @@ def ECtxItem.fill (Ki : ECtxItem) (e : Exp) : Exp :=
 
 /-- The state: a heap of `Option Val`s, where `none` marks a freed location. -/
 structure State where
-  heap : Std.ExtTreeMap Loc (Option Val) compare
+  heap : Std.ExtTreeMap Loc (Option Val)
 
 instance : Inhabited State := ⟨⟨.empty⟩⟩
-
-/-! ### State predicates
-
-The atoms of temporal properties: predicates on the state and the thread pool. -/
-
-/-- The location `l` holds `v`. The fraction `dq` of the points-to plays no role; it is an
-argument so that the `StateFact` instance for `l ↦{dq} v` can be stated uniformly. -/
-def PointsToSat (l : Loc) (_dq : Iris.DFrac) (v : Val) (σ : State) (_tp : List Exp) : Prop :=
-  σ.heap[l]? = some (some v)
-
-/-- Thread `i` runs `e` in the context `C` (innermost item first). The fold is `fill C e`
-(`threadExprSat_iff`). -/
-def ThreadExprSat (i : Nat) (C : List ECtxItem) (e : Exp) (_σ : State) (tp : List Exp) :
-    Prop :=
-  tp[i]? = some (C.foldl (fun e Ki => Ki.fill e) e)
-
-/-- The location `l` has been freed. -/
-def FreedSat (l : Loc) (σ : State) (_tp : List Exp) : Prop :=
-  σ.heap[l]? = some none
 
 /-- The value of a unary operator on a value, if it is defined. -/
 def UnOp.eval : UnOp → Val → Option Val
@@ -194,7 +176,7 @@ abbrev HeapF := fun V => Std.ExtTreeMap Loc V compare
 /-- The state with the `n` cells from `l` set to `v`. -/
 abbrev State.initHeap (σ : State) (l : Loc) (n : Int) (v : Option Val) : State :=
   { σ with heap := (List.range n.toNat).foldl
-            (fun h (i : Nat) => Iris.Std.insert (M := HeapF) h (l + (i : Int)) v) σ.heap }
+            (fun h (i : Nat) => Std.insert (M := HeapF) h (l + (i : Int)) v) σ.heap }
 
 /-- The content of the cell `l`: `none` if unallocated, `some none` if freed. -/
 abbrev State.get? (σ : State) (l : Loc) : Option (Option Val) :=
@@ -206,7 +188,7 @@ abbrev State.get? (σ : State) (l : Loc) : Option (Option Val) :=
 def heapArray (l : Loc) (vs : List (Option Val)) : HeapF (Option Val) :=
   match vs with
   | .nil => ∅
-  | v :: vs' => Iris.Std.insert (M := HeapF) (heapArray (l + (1 : Int)) vs') l v
+  | v :: vs' => Std.insert (M := HeapF) (heapArray (l + (1 : Int)) vs') l v
 
 /-- The heap that holds `n` cells `v` from `l` on. -/
 abbrev allocCells (l : Loc) (n : Nat) (v : Option Val) : HeapF (Option Val) :=
@@ -220,31 +202,31 @@ theorem heapArray_singleton {l : Loc} {v : Option Val} :
 
 theorem heapArray_snoc {l : Loc} {vs : List (Option Val)} {v : Option Val} :
     heapArray l (vs ++ [v]) =
-      Iris.Std.insert (M := HeapF) (heapArray l vs) (l + (vs.length : Int)) v := by
+      Std.insert (M := HeapF) (heapArray l vs) (l + (vs.length : Int)) v := by
   induction vs generalizing l with
   | nil => simp [heapArray]
   | cons w vs ih =>
     simp only [List.cons_append, heapArray, List.length_cons]
-    rw [ih, Iris.Std.LawfulPartialMap.insert_insert_comm]
+    rw [ih, Std.LawfulPartialMap.insert_insert_comm]
     · congr 1
-      rw [Loc.add_assoc]
+      rw [loc_add_assoc]
       congr 1
       omega
     · intro h
       have := congrArg Loc.n h
-      simp only [Loc.add_n] at this
+      simp only [loc_add_n] at this
       omega
 
 theorem get?_heapArray {l : Loc} {vs : List (Option Val)} {ow : Option Val} {k : Loc} :
     PartialMap.get? (M := HeapF) (heapArray l vs) k = some ow ↔
       ∃ j : Nat, k = l + (j : Int) ∧ vs[j]? = some ow := by
   induction vs generalizing l with
-  | nil => simp [heapArray, Iris.Std.LawfulPartialMap.get?_empty]
+  | nil => simp [heapArray, Std.LawfulPartialMap.get?_empty]
   | cons v vs ih =>
-    rw [heapArray, Iris.Std.LawfulPartialMap.get?_insert]
+    rw [heapArray, Std.LawfulPartialMap.get?_insert]
     have hadd (j : Nat) :
         l + (1 : Int) + (j : Int) = l + ((j + 1 : Nat) : Int) := by
-      rw [Loc.add_assoc, Int.add_comm (1 : Int)]
+      rw [loc_add_assoc, Int.add_comm (1 : Int)]
       congr 1
     constructor
     · split
@@ -261,7 +243,7 @@ theorem get?_heapArray {l : Loc} {vs : List (Option Val)} {ow : Option Val} {k :
         · exact ih.mpr ⟨j, hkj.trans (hadd j).symm, by simpa using hj⟩
         · intro hlk
           have := congrArg Loc.n (hlk.trans hkj)
-          simp only [Loc.add_n] at this
+          simp only [loc_add_n] at this
           omega
 
 theorem heapArray_disjoint {l : Loc} {vs : List (Option Val)} {m : HeapF (Option Val)}
@@ -283,18 +265,18 @@ theorem get?_heapArray_self {l : Loc} {vs : List (Option Val)} :
   · rfl
   · obtain ⟨i, hik, hvi⟩ := get?_heapArray.mp hget
     have hi := (List.getElem?_eq_some_iff.mp hvi).1
-    exact False.elim (Nat.ne_of_lt hi (Int.ofNat_inj.mp (Loc.add_inj hik).symm))
+    exact False.elim (Nat.ne_of_lt hi (Int.ofNat_inj.mp (loc_add_inj hik).symm))
 
 theorem get?_foldl_insert (l : Loc) (v : Option Val) (m : HeapF (Option Val)) (n : Nat) (k : Loc) :
     PartialMap.get? (M := HeapF) ((List.range n).foldl
-        (fun h (i : Nat) => Iris.Std.insert (M := HeapF) h (l + (i : Int)) v) m) k
+        (fun h (i : Nat) => Std.insert (M := HeapF) h (l + (i : Int)) v) m) k
       = if (∃ i, i < n ∧ k = l + (i : Int)) then some v
         else PartialMap.get? (M := HeapF) m k := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,
-      Iris.Std.LawfulPartialMap.get?_insert, ih]
+      Std.LawfulPartialMap.get?_insert, ih]
     by_cases hk : (l + (n : Int)) = k
     · rw [ite_eq_left hk, ite_eq_left ⟨n, Nat.lt_succ_self n, hk.symm⟩]
     · rw [ite_eq_right hk]
@@ -321,9 +303,9 @@ theorem get?_allocCells {l : Loc} {n : Nat} {v : Option Val} {k : Loc} :
 @[simp]
 theorem allocCells_zero {l : Loc} {v : Option Val} : allocCells l 0 v = ∅ := rfl
 
-/-- `allocCells` peels off its last cell. -/
+/-- `allocCells` peels off its *last* cell. -/
 theorem allocCells_succ {l : Loc} {n : Nat} {v : Option Val} :
-    allocCells l (n + 1) v = Iris.Std.insert (M := HeapF) (allocCells l n v) (l + (n : Int)) v := by
+    allocCells l (n + 1) v = Std.insert (M := HeapF) (allocCells l n v) (l + (n : Int)) v := by
   rw [allocCells, List.replicate_succ', heapArray_snoc, List.length_replicate]
 
 theorem get?_allocCells_self {l : Loc} {n : Nat} {v : Option Val} :
@@ -332,20 +314,19 @@ theorem get?_allocCells_self {l : Loc} {n : Nat} {v : Option Val} :
     (get?_heapArray_self (l := l) (vs := List.replicate n v))
 
 theorem initHeap_heap_eq {σ : State} {l : Loc} {n : Int} {v : Option Val} :
-    Iris.Std.PartialMap.equiv (M := HeapF) (σ.initHeap l n v).heap
-      (Iris.Std.PartialMap.union (allocCells l n.toNat v) σ.heap) := by
+    Std.PartialMap.equiv (M := HeapF) (σ.initHeap l n v).heap
+      (Std.PartialMap.union (allocCells l n.toNat v) σ.heap) := by
   intro k
   change PartialMap.get? (M := HeapF) ((List.range n.toNat).foldl
-      (fun h (i : Nat) => Iris.Std.insert (M := HeapF) h (l + (i : Int)) v) σ.heap) k = _
-  rw [get?_foldl_insert, Iris.Std.PartialMap.union, Iris.Std.LawfulPartialMap.get?_merge,
-    get?_allocCells]
+      (fun h (i : Nat) => Std.insert (M := HeapF) h (l + (i : Int)) v) σ.heap) k = _
+  rw [get?_foldl_insert, Std.PartialMap.union, Std.LawfulPartialMap.get?_merge, get?_allocCells]
   by_cases hex : ∃ i, i < n.toNat ∧ k = l + (i : Int)
   · simp only [ite_eq_left hex]; cases PartialMap.get? (M := HeapF) σ.heap k <;> rfl
   · simp only [ite_eq_right hex]; cases PartialMap.get? (M := HeapF) σ.heap k <;> rfl
 
 theorem allocCells_disjoint {l : Loc} {n : Int} {v : Val} {m : HeapF (Option Val)}
     (hf : ∀ i : Int, 0 ≤ i → i < n → PartialMap.get? (M := HeapF) m (l + i) = none) :
-    Iris.Std.PartialMap.disjoint (M := HeapF) (allocCells l n.toNat v) m := by
+    Std.PartialMap.disjoint (M := HeapF) (allocCells l n.toNat v) m := by
   apply heapArray_disjoint
   intro i hi hin
   apply hf i hi
@@ -359,23 +340,25 @@ theorem exists_fresh_block (m : HeapF (Option Val)) (n : Int) :
   intro hmem
   have hle : (Loc.mk ((m.keys.map Loc.n).foldr max 0 + 1) + i).n ≤ (m.keys.map Loc.n).foldr max 0 :=
     List.mem_le_foldr_max _ _ (List.mem_map_of_mem hmem)
-  simp only [Loc.add_n] at hle
+  simp only [loc_add_n] at hle
   grind
 
+/-- Initializing a single cell is a plain insert: it falls out of the `foldl`. -/
 theorem State.initHeap_singleton {σ : State} {l : Loc} {v : Option Val} :
-    σ.initHeap l 1 v = { σ with heap := Iris.Std.insert (M := HeapF) σ.heap l v } := by
+    σ.initHeap l 1 v = { σ with heap := Std.insert (M := HeapF) σ.heap l v } := by
   simp [State.initHeap]
 
+/-- Writing back a cell's current contents leaves the state unchanged. -/
 theorem State.initHeap_self {σ : State} {l : Loc} {v : Option Val}
     (h : PartialMap.get? (M := HeapF) σ.heap l = some v) : σ.initHeap l 1 v = σ := by
-  have hins : Iris.Std.insert (M := HeapF) σ.heap l v = σ.heap := by
-    refine Iris.Std.LawfulPartialMap.equiv_iff_eq.mp fun k => ?_
-    rw [Iris.Std.LawfulPartialMap.get?_insert]
+  have hins : Std.insert (M := HeapF) σ.heap l v = σ.heap := by
+    refine Std.LawfulPartialMap.equiv_iff_eq.mp fun k => ?_
+    rw [Std.LawfulPartialMap.get?_insert]
     split
     · next heq => exact heq ▸ h.symm
     · rfl
   simp only [State.initHeap, Int.toNat_one, List.range_one, List.foldl_cons, List.foldl_nil,
-    Int.cast_ofNat_Int, Loc.add_zero, hins]
+    Int.cast_ofNat_Int, loc_add_zero, hins]
 
 /-- The base step `BaseStep e σ e' σ' efs`: the redex `e` steps to `e'`, the state `σ` to `σ'`,
 forking the threads `efs`. -/
@@ -393,10 +376,10 @@ inductive BaseStep : Exp → State → Exp → State → List Exp → Prop where
       BaseStep (.app (.ofVal (.rec_ f x e1)) (.ofVal v2)) σ e' σ []
   | unOpS (op : UnOp) (v v' : Val) (σ : State) :
       op.eval v = some v' →
-      BaseStep (.unOp op (.ofVal v)) σ (.ofVal v') σ []
+      BaseStep (.unop op (.ofVal v)) σ (.ofVal v') σ []
   | binOpS (op : BinOp) (v1 v2 v' : Val) (σ : State) :
       op.eval v1 v2 = some v' →
-      BaseStep (.binOp op (.ofVal v1) (.ofVal v2)) σ (.ofVal v') σ []
+      BaseStep (.binop op (.ofVal v1) (.ofVal v2)) σ (.ofVal v') σ []
   | ifTrueS (e1 e2 : Exp) (σ : State) :
       BaseStep (.if (.ofVal (.lit (.bool true))) e1 e2) σ e1 σ []
   | ifFalseS (e1 e2 : Exp) (σ : State) :
@@ -458,4 +441,25 @@ theorem alloc_fresh (v : Val) (n : Int) (σ : State) (hn : 0 < n) :
     simpa [State.get?, PartialMap.get?, getElem?_eq_none_iff, ← Std.ExtTreeMap.mem_keys]
       using Loc.fresh_fresh _ hi0
 
-end Lantana.HeapLang
+/-! ### State predicates
+
+The atoms of temporal properties: predicates on the state and the thread pool. -/
+
+/-- The location `l` holds `v`. The fraction `dq` of the points-to plays no role; it is an
+argument so that the `StateFact` instance for `l ↦{dq} v` can be stated uniformly. -/
+def PointsToSat (l : Loc) (_dq : DFrac) (v : Val) (σ : State) (_tp : List Exp) : Prop :=
+  σ.heap[l]? = some (some v)
+
+/-- Thread `i` runs `e` in the context `C` (innermost item first). The fold is `fill C e`
+(`threadExprSat_iff`). -/
+def ThreadExprSat (i : Nat) (C : List ECtxItem) (e : Exp) (_σ : State) (tp : List Exp) :
+    Prop :=
+  tp[i]? = some (C.foldl (fun e Ki => Ki.fill e) e)
+
+/-- The location `l` has been freed. -/
+def FreedSat (l : Loc) (σ : State) (_tp : List Exp) : Prop :=
+  σ.heap[l]? = some none
+
+end HeapLang
+
+end Lantana

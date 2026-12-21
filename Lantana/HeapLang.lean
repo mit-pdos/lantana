@@ -1,0 +1,13 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.HeapLang.Syntax
+public import Lantana.HeapLang.Semantics
+public import Lantana.HeapLang.Notation
+public import Lantana.HeapLang.Instances
+public import Lantana.HeapLang.Fairness
+
+/-! # HeapLang: Iris-Lean's HeapLang with labels and `chooseNat`, and its fair choices -/

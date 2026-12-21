@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang
+public import Lantana.Temporal.Fairness
+public import Lantana.ProgramLogic.Configuration
+public import Lantana.HeapLang.Instances
 
 /-! # Tests of the attempt–grant theory of fairness
 
@@ -60,6 +62,7 @@ end ThreadSystem
 example (τ : Trace (EventCfg HeapLang.Exp HeapLang.State Empty)) (h : isBehavior τ)
     (i : ThreadId) :
     Fairness.Sched.strongFair i τ ↔ Fairness.Action.weakFair (Fairness.Sched.action i) τ :=
-  Cfg.sched_strongFair_iff_weakFair h i fun _ _ => HeapLang.staysCrashed i _ _
+  Cfg.sched_strongFair_iff_weakFair h i fun _ _ =>
+    Cfg.staysCrashed_of_never HeapLang.not_crashed i _ _
 
 end LantanaTest.Temporal.Fairness

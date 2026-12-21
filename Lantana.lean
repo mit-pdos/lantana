@@ -10,6 +10,8 @@ public import Lantana.Temporal
 public import Lantana.Algebra
 public import Lantana.Model
 public import Lantana.ProgramLogic
+public import Lantana.HeapLang
+public import Lantana.ToyMach
 public import Lantana.Budget
 
 /-! # Lantana: a separation logic for liveness, with its languages, examples and budgets -/
