@@ -4,12 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang
+public import Lantana.HeapLang.Instances
 
 /-! # Tests of HeapLang's notation and instances
 
-Programs written with the notation elaborate, the language instance is found, redexes are atomic,
-and pure steps are found by instance search.
+Programs written with the notation elaborate (the operators to Iris-Lean's `Exp.binop` and
+`Exp.unop`) and print back, the language instance is found, redexes are atomic, and pure steps
+are found by instance search.
 See `Lantana/HeapLang/Instances.lean`. -/
 
 namespace LantanaTest.HeapLang.Instances
@@ -46,6 +47,20 @@ example (K₁ K₂ : List ECtxItem) : EvContextOps.comp K₁ K₂ = K₂ ++ K₁
 example : hl(chooseNat()) = Exp.chooseNat := rfl
 
 example : hl(label("t", #1)) = Exp.label "t" (.ofVal (.lit (.int 1))) := rfl
+
+example : hl(#1 + #2) = Exp.binop .plus hl(#1) hl(#2) := rfl
+
+example : hl(-#1) = Exp.unop .minus hl(#1) := rfl
+
+/-- info: hl((#1 + #2)) : Exp -/
+#guard_msgs in
+#check Exp.binop .plus hl(#1) hl(#2)
+
+/-- info: hl((-#1)) : Exp -/
+#guard_msgs in
+#check Exp.unop .minus hl(#1)
+
+example (l : Loc) (i j : Int) : l + i + j = l + (i + j) := loc_add_assoc l i j
 
 example : PureExec True 1 hl(v(λ x, x) #1) hl(#1) := inferInstance
 

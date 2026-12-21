@@ -9,5 +9,8 @@ public import LantanaTest.Algebra.Measure
 public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo
 public import LantanaTest.Temporal.Trace
+public import LantanaTest.Temporal.Fairness
+public import LantanaTest.HeapLang.Instances
+public import LantanaTest.HeapLang.Fairness
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/
