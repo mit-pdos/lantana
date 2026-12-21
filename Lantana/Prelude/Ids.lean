@@ -55,6 +55,10 @@ theorem OblIds.mem_insert {K : OblIds} {k x : OblId} : x ∈ K.insert k ↔ x = 
   rw [Std.ExtTreeSet.mem_insert, Std.LawfulEqCmp.compare_eq_iff_eq]
   exact or_congr_left eq_comm
 
+open Iris.Std in
+theorem OblIds.mem_pair {a b x : OblId} : x ∈ ({a, b} : OblIds) ↔ x = a ∨ x = b :=
+  (OblIds.mem_insert (K := {b})).trans (or_congr_right LawfulSet.mem_singleton)
+
 theorem OblIds.mem_erase {K : OblIds} {k x : OblId} : x ∈ K.erase k ↔ x ≠ k ∧ x ∈ K := by
   simp only [Std.ExtTreeSet.mem_erase, ne_eq, Std.LawfulEqCmp.compare_eq_iff_eq]
   exact and_congr_left fun _ => ⟨fun h e => h e.symm, fun h e => h e.symm⟩

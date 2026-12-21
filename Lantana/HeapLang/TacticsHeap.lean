@@ -212,8 +212,8 @@ or a goal tagged `tag` left for the user. -/
 def sideCondition (ty : Expr) (tag : Name) : TacticM (Expr × Option MVarId) := do
   let m ← mkFreshExprSyntheticOpaqueMVar ty tag
   let solved ← try
-      let gs ← Term.withoutErrToSorry <| Tactic.run m.mvarId! <| evalTactic (←
-        `(tactic| first | assumption | rfl | decide | (simp <;> omega)))
+      let gs ← Term.withoutErrToSorry <| Tactic.run m.mvarId! <| Tactic.withoutRecover <|
+        evalTactic (← `(tactic| first | assumption | rfl | decide | (simp <;> omega)))
       pure gs.isEmpty
     catch _ => pure false
   return (m, if solved then none else some m.mvarId!)

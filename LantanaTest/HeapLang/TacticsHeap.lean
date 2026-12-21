@@ -205,6 +205,25 @@ example (K : OblIds) (hKD : K = D) (Φ : Val → iProp Base GF) :
     iapply H $$ HT
   · rw [hKD]
 
+/-- `K ⊆ D` that `simp` rewrites and does not prove is left as the goal `hK` too. -/
+example (k kr kc : OblId) (hne : k ≠ kc) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(fork(#1)) ∗ thCarriers i ((({kr, kc} : OblIds).insert k).erase kc) ∗
+      Obl.fuels ((({kr, kc} : OblIds).insert k).erase kc) 1 ∗
+      thKids i ((({kr, kc} : OblIds).insert k).erase kc) ∗ Obl.fuels ({k} : OblIds) 1 ∗
+      (□ ∀ j : ThreadId, threadExpr j [] hl(#1) -∗ thActive j -∗ thKids j {k} -∗
+        thCarriers j {k} -∗ glwp β d J g g j ⊤ hl(#1) (lwp.liftTerm j fun _ _ => iprop(True))) ∗
+      (threadExpr i C hl(#()) -∗ Φ hl_val(#()))
+      ⊢ glwp β d J r g i E hl(fork(#1)) Φ := by
+  iintro ⟨HT, HD, HF, HK, HFK, #Hj, H⟩
+  lwp_fork {k}
+  · iexact Hj
+  · lwp_value
+    imodintro
+    iapply H $$ HT
+  · intro z hz
+    simp only [OblIds.mem_erase, OblIds.mem_insert, Iris.Std.LawfulSet.mem_singleton] at hz ⊢
+    exact ⟨hz ▸ hne, .inl hz⟩
+
 /-! ## Applying a specification -/
 
 /-- A load at the token of any context `C'`. -/
