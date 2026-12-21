@@ -183,9 +183,10 @@ example (e : Exp) (Φ : Val → sig₀.iProp) : LWP e @ 0 {{ Φ }} = sig₀.lwp 
 
 -- A closed signature is not one of the context: a form that nothing types is refused.
 /--
-error: the signature of this form is not determined: write its type, `⊢@{S.iProp} …` or `(… : S.iProp)`, or a knowledge `G : S.Know`
+error: the signature of this form is not determined: write its type, `⊢@{S.iProp} …` or
+`(… : S.iProp)`, or a knowledge `G : S.Know`
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example : Prop := ⊢ |={⊤}=> True
 
 -- Two signatures in the context.
@@ -204,9 +205,10 @@ variable {S : Sig} {G G' : S.Know} {E : NSet Name} {P Q : S.iProp} {e : Exp} {i 
 
 -- `known[G](…)` is a proposition, never a code.
 /--
-error: `known[G](…)` is what the knowledge `G` holds, a proposition and not a code; in a code, write `known(…)`
+error: `known[G](…)` is what the knowledge `G` holds, a proposition and not a code; in a code,
+write `known(…)`
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example : S.Code := known[G](l{{ p }} e @ i ; E l{{ _v, p }})
 
 -- A leaf of a code that is neither a code nor a proposition.
@@ -221,9 +223,10 @@ example (N : Namespace) : S.iProp := inv N (5 : Nat)
 
 -- There is no call claim.
 /--
-error: there is no call claim: a claim is a triple, whose precondition pays the first step, `known(l{{ p }} e @ i ; E l{{ v, q }})`
+error: there is no call claim: a claim is a triple, whose precondition pays the first step,
+`known(l{{ p }} e @ i ; E l{{ v, q }})`
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example : S.iProp := known(LWP e @ i ; E {{ _v, p }})
 
 -- One place for the knowledge of a claim.
@@ -254,9 +257,10 @@ error: a triple claim has no `RET`: `known(l{{ p }} e @ i ; E l{{ v, q }})`
 example : S.iProp := known(l{{ p }} e @ i ; E l{{ v, RET v; p }})
 
 /--
-error: a triple claim is written in `known(…)` or `known[G](…)`; a triple has `RET`: `l{{ P }} e @ i ; E l{{ v, RET v; Q }}`
+error: a triple claim is written in `known(…)` or `known[G](…)`; a triple has `RET`:
+`l{{ P }} e @ i ; E l{{ v, RET v; Q }}`
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example : Prop := l{{ P }} e @ i ; E l{{ _v, Q }}
 
 -- A triple in a proposition names its knowledge.
