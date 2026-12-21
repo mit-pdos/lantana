@@ -11,7 +11,7 @@ public import Lantana.Lib.GhostMapAt
 public import Lantana.Lib.MonoListAt
 public import Lantana.Lib.MonoNatAt
 public import Lantana.Upstream.Base
-public import Lantana.Model.Obligations.Obligation
+public import Lantana.Model.Obligations.ForestMaps
 
 /-! # The cells of the obligation model
 
@@ -55,17 +55,6 @@ open Ordinals (Ordinal)
 universe v v₁ v₂
 
 /-! ## The types of the cells -/
-
-/-- The status of a thread in the status map of the forest. -/
-inductive ThreadStatus where
-  /-- The thread runs. -/
-  | running
-  /-- The thread has terminated. -/
-  | done
-  deriving DecidableEq
-
-/-- Finite maps from parents (the map of children of the forest). -/
-abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
 /-- The ghost names of the cells of one obligation: its bound and its bank. -/
 structure OblNames where

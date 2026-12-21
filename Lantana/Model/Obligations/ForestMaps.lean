@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Iris.BI
-public import Lantana.Model.Ghost.Cells
 public import Lantana.Model.Obligations.Forest
 
 /-! # The authoritative maps of the obligation forest
@@ -26,6 +25,19 @@ thread. See `docs/model.md`, §2.
 namespace Lantana.Model
 
 open Iris Iris.BI Iris.Std LawfulPartialMap
+
+/-! ## The types of the maps -/
+
+/-- The status of a thread in the status map of the forest. -/
+inductive ThreadStatus where
+  /-- The thread runs. -/
+  | running
+  /-- The thread has terminated. -/
+  | done
+  deriving DecidableEq
+
+/-- Finite maps from parents (the map of children of the forest). -/
+abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
 /-! ## The authoritative maps, pure part -/
 
