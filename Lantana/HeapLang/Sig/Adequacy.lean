@@ -278,8 +278,7 @@ private theorem lwp_singleton {Ψ : ThreadId → Val → S.iProp} :
 /-- The premise of a main thread gives the premise of the pool of the main thread alone. -/
 private theorem initRes_main {X : S.iProp}
     (h : threadExpr 0 [] e ⊢ Th.active 0 -∗ Par.kids (.thread 0) ∅ -∗ Th.carriers 0 ∅ -∗
-      Fair.counts (fun _ : S.Idx => some 0) -∗
-      S.heapPointsTo σ -∗ S.mupd ⊤ ⊤ X) :
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗ S.mupd ⊤ ⊤ X) :
     S.initRes σ [e] ⊢ S.mupd ⊤ ⊤ X := by
   iintro ⟨HT, Hc, Hl⟩
   icases BigSepL.bigSepL_singleton.1 $$ HT with ⟨HT, HA, HK, HB⟩
@@ -295,8 +294,7 @@ model update of what is known, the judgment at what is known of the main thread 
 postcondition `φ`. -/
 theorem plwp_adequacy_safety_main (φ : Val → Prop)
     (h : threadExpr 0 [] e ⊢ Th.active 0 -∗ Par.kids (.thread 0) ∅ -∗ Th.carriers 0 ∅ -∗
-      Fair.counts (fun _ : S.Idx => some 0) -∗
-      S.heapPointsTo σ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗
       S.mupd ⊤ ⊤ (S.lwp 0 ⊤ e (lwp.liftTerm 0 fun _ v => iprop(⌜φ v⌝))))
     {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ [e] τ) :
     safetyIris 0 (fun _ v => φ v) τ :=
@@ -315,8 +313,7 @@ postcondition with a rank, a pure one included). -/
 theorem plwp_adequacy_temporal_main {T : TrProp (EventCfg Exp State Empty)}
     {Ψ : ThreadId → Val → S.iProp}
     (h : threadExpr 0 [] e ⊢ Th.active 0 -∗ Par.kids (.thread 0) ∅ -∗ Th.carriers 0 ∅ -∗
-      Fair.counts (fun _ : S.Idx => some 0) -∗
-      S.heapPointsTo σ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗
       S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp),
         S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ (S.lwp 0 ⊤ e (lwp.liftTerm 0 Ψ)))))
     {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ [e] τ)
@@ -332,8 +329,7 @@ satisfies `T`, no thread is ever stuck, and the main thread, once terminated wit
 theorem plwp_adequacy_temporal_safety_main {T : TrProp (EventCfg Exp State Empty)}
     (φ : Val → Prop)
     (h : threadExpr 0 [] e ⊢ Th.active 0 -∗ Par.kids (.thread 0) ∅ -∗ Th.carriers 0 ∅ -∗
-      Fair.counts (fun _ : S.Idx => some 0) -∗
-      S.heapPointsTo σ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗
       S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp), S.guar s P T ∗ P ∗
         (P -∗ S.mupd ⊤ ⊤ (S.lwp 0 ⊤ e (lwp.liftTerm 0 fun _ v => iprop(⌜φ v⌝))))))
     {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ [e] τ) :
@@ -347,8 +343,7 @@ every position no thread is stuck. -/
 theorem plwp_adequacy_temporal_notStuck_main {T : TrProp (EventCfg Exp State Empty)}
     {Ψ : ThreadId → Val → S.iProp}
     (h : threadExpr 0 [] e ⊢ Th.active 0 -∗ Par.kids (.thread 0) ∅ -∗ Th.carriers 0 ∅ -∗
-      Fair.counts (fun _ : S.Idx => some 0) -∗
-      S.heapPointsTo σ -∗
+      Fair.counts (fun _ : S.Idx => some 0) -∗ S.heapPointsTo σ -∗
       S.mupd ⊤ ⊤ iprop(∃ (s : Ordinal.{0}) (P : S.iProp),
         S.guar s P T ∗ P ∗ (P -∗ S.mupd ⊤ ⊤ (S.lwp 0 ⊤ e (lwp.liftTerm 0 Ψ)))))
     {τ : Trace (EventCfg Exp State Empty)} (hτ : FairFrom S.Idx σ [e] τ)
