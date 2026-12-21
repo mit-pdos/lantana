@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.System.Wait
+public import Lantana.ToyMach.Rules
 
 /-! # Tests of the mirror of a halted hart
 
@@ -13,29 +13,30 @@ thread reads a record back against the state interpretation before its step; a r
 the state atom of the pool, which a hart at `halt` hands to the caller.
 See `docs/toymach.md`, §3.1. -/
 
-namespace LantanaTest.ToyMach
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode
-open Lantana Lantana.ToyMach
-open NoStepIndex (HasRank)
+namespace LantanaTest.ToyMach.Halted
+
+open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.ToyMach
+open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-section Halted
-
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [Model.ModelIn Idx B]
+  [ToyIn B] [TraceIn Expr State Event B] {U : Type 3 → Type 3} [InvIn GF U]
+  {β : Bound Ordinal.{2}} {d : NoStepIndex.Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Expr Val}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
 
 /-- A hart that sends a byte and halts records that it has halted, and hands the record, with the
 queue, to an update; it then loops in place at the empty bill. -/
 example {c : Idx → Nat} {b : Nat} {q : List Nat} :
-    queueVar γs q ⊢@{IProp GF} (queueVar γs (q ++ [b]) -∗ hartHalted i g h ={⊤}=∗ True) -∗
-      wpHartAt γs g h i c ∅ (.send b .halt) := by
+    queueVar γs q ⊢@{iProp B GF}
+      (queueVar γs (q ++ [b]) -∗ hartHalted i g h -∗ fupd β d ⊤ ⊤ iprop(True)) -∗
+      wpHartAt β d J γs g h i c ∅ (.send b .halt) := by
   iintro Hq K
   iapply wpHartAt_send_acc
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   iexists q
   iframe Hq
@@ -52,10 +53,10 @@ example {c : Idx → Nat} {b : Nat} {q : List Nat} :
 /-- The power thread reads the record of a halted hart back against the state interpretation, in
 front of its step: the halted hart's thread is not its own. -/
 example {j : ThreadId} :
-    hartHalted j g h ⊢@{IProp GF} (⌜j ≠ i⌝ -∗ wpPower i) -∗ wpPower i := by
+    hartHalted j g h ⊢@{iProp B GF} (⌜j ≠ i⌝ -∗ wpPower β d J i) -∗ wpPower β d J i := by
   iintro #Hh K
   unfold wpPower
-  iapply lwp_stateInterp_mupd rfl
+  iapply glwp_stateInterp_mupd rfl
   iintro %Kc %n %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   ihave %hj := hartHalted_lookup $$ Hs Hh
@@ -63,7 +64,7 @@ example {j : ThreadId} :
     rintro rfl
     rw [hi] at hj
     cases hj
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hback
   imodintro
   imod Hback
@@ -74,15 +75,13 @@ example {j : ThreadId} :
 /-- A hart at `halt` records that it has halted and hands the caller a resource that guarantees,
 as a state atom, that the pool runs the hart at `halt`. -/
 example {c : Idx → Nat} :
-    (∀ (s : GF.I) (P : IPropAt GF s),
-      (P.1 ⊨ₜ TrProp.state fun _ tp => tp[i]? = some (Expr.hart g h .halt)) -∗ P.1 -∗
-      wpHartAt γs g h i c ∅ .halt) ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt := by
+    (∀ (s : Ordinal.{0}) (P : iProp B GF),
+      guarAt β d s P (TrProp.state fun _ tp => tp[i]? = some (Expr.hart g h .halt)) -∗ P -∗
+      wpHartAt β d J γs g h i c ∅ .halt) ⊢@{iProp B GF} wpHartAt β d J γs g h i c ∅ .halt := by
   iintro K
   iapply wpHartAt_halted
   iintro #Hh
-  iapply K $$ %_ %⟨hartHalted i g h, HasRank.fits⟩ [] Hh
+  iapply K $$ %0 %(hartHalted i g h) [] Hh
   iapply guarAt_hartHalted
 
-end Halted
-
-end LantanaTest.ToyMach
+end LantanaTest.ToyMach.Halted

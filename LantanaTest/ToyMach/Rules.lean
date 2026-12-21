@@ -4,59 +4,66 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach
-public import Lantana.Trace.TemporalFormulaRules
+public import Lantana.ToyMach.Rules
+public import LantanaTest.ToyMach.Ledger
+public import NoStepIndex.ProofMode.Invariants
 
 /-! # Tests of the toy machine's rules for single instructions
 
 Each rule on a two-instruction program, the secondary's loop and the device's loop by
 coinduction, and the same loops and the primary's store with the fragments in invariants, through
-the forms `_acc` (the events in an invariant whose content is at any rank).
+the forms `_acc` (the events in an invariant whose content is at any rank); a send and a halt at
+the closed base of the ledger's tests.
 See `docs/toymach.md`, §3.3. -/
 
-namespace LantanaTest.ToyMach
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode
-open Lantana Lantana.ToyMach
-open NoStepIndex (HasRank)
+namespace LantanaTest.ToyMach.Rules
 
-section Rules
+open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.ToyMach
+open Ordinals (Ordinal)
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [Model.ModelIn Idx B]
+  [ToyIn B] [TraceIn Expr State Event B] {U : Type 3 → Type 3} [InvIn GF U]
+  {β : Bound Ordinal.{2}} {J : LCallSpec B GF Expr Val}
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
 
+section Rules
+
+variable {d : NoStepIndex.Label Ordinal.{2} B GF U → iProp B GF}
+
 /-- A send, then a halt. -/
-example (q : List Nat) : queueVar γs q ⊢@{IProp GF} wpHart γs g h (.send 1 .halt) := by
+example (q : List Nat) : queueVar γs q ⊢@{iProp B GF} wpHart β d J γs g h (.send 1 .halt) := by
   iintro Hq
   iapply wpHart_send $$ Hq
   iintro -
   iapply wpHart_halt
 
 /-- A store, then a halt. -/
-example (l : List Nat) : storesHalf γs l ⊢@{IProp GF} wpHart γs g h (.store 1 .halt) := by
+example (l : List Nat) : storesHalf γs l ⊢@{iProp B GF} wpHart β d J γs g h (.store 1 .halt) := by
   iintro Hl
   iapply wpHart_store $$ Hl
   iintro -
   iapply wpHart_halt
 
 /-- A load, then a halt. -/
-example : ⊢@{IProp GF} wpHart γs g h (.load fun _ => .halt) := by
+example : ⊢@{iProp B GF} wpHart β d J γs g h (.load fun _ => .halt) := by
   iapply wpHart_load
   iintro %l %t %v %_ -
   iapply wpHart_halt
 
 /-- A reserve, then a halt. -/
-example (r : Option HartId) : resvVar γs r ⊢@{IProp GF} wpHart γs g h (.reserve .halt) := by
+example (r : Option HartId) :
+    resvVar γs r ⊢@{iProp B GF} wpHart β d J γs g h (.reserve .halt) := by
   iintro Hr
   iapply wpHart_reserve $$ Hr
   iintro -
   iapply wpHart_halt
 
 /-- A release, then a halt. -/
-example (r : Option HartId) : resvVar γs r ⊢@{IProp GF} wpHart γs g h (.release .halt) := by
+example (r : Option HartId) :
+    resvVar γs r ⊢@{iProp B GF} wpHart β d J γs g h (.release .halt) := by
   iintro Hr
   iapply wpHart_release $$ Hr
   iintro -
@@ -64,7 +71,7 @@ example (r : Option HartId) : resvVar γs r ⊢@{IProp GF} wpHart γs g h (.rele
 
 /-- The secondary's loop, with half of the reservation: it jumps into its code, reserves, loads,
 releases, and halts once it has read `1` or jumps back, with a jump after each instruction. -/
-example : ⊢@{IProp GF} ∀ r, resvVar γs r -∗ wpHart γs g .secondary secondaryProg := by
+example : ⊢@{iProp B GF} ∀ r, resvVar γs r -∗ wpHart β d J γs g .secondary secondaryProg := by
   unfold secondaryProg
   iintro %r Hr
   iapply (wpHart_coind (m := fun _ : Option HartId => Prog.jump .spin)
@@ -95,18 +102,18 @@ example : ⊢@{IProp GF} ∀ r, resvVar γs r -∗ wpHart γs g .secondary secon
 
 /-- The device's loop over its two program points, with half of the queue, of the bytes the era
 has emitted and of the events so far. -/
-example : ⊢@{IProp GF} ∀ q bs es, queueVar γs q -∗ outVar γs bs -∗ eventsVar es -∗
-    wpDev γs g .top := by
+example : ⊢@{iProp B GF} ∀ q bs es, queueVar γs q -∗ outVar γs bs -∗ eventsVar es -∗
+    wpDev β d J γs g .top := by
   iintro %q %bs %es Hq Hb He
-  iapply (wpDev_coind (d := fun _ : List Nat × List Nat × List Event => DevProg.top)
+  iapply (wpDev_coind (m := fun _ : List Nat × List Nat × List Event => DevProg.top)
     (I := fun x => iprop(queueVar γs x.1 ∗ outVar γs x.2.1 ∗ eventsVar x.2.2))) $$ []
     %(q, bs, es) [Hq Hb He]
   rotate_left
   · iframe Hq Hb He
   iintro !> %gh' %hg #IH %⟨q, bs, es⟩ ⟨Hq, Hb, He⟩
   iapply wpDev_top
-  iintro %d %hd
-  rcases hd with rfl | rfl
+  iintro %m %hm
+  rcases hm with rfl | rfl
   · iapply IH $$ %(q, bs, es)
     iframe Hq Hb He
   · iapply wpDev_pop $$ Hq Hb He
@@ -118,31 +125,24 @@ end Rules
 
 /-! ## With the fragments in invariants -/
 
-/-- The namespaces of the tests' invariants. -/
-def testN : Namespace := nroot.@"toytest"
-def testResvN : Namespace := testN.@"resv"
-def queueN : Namespace := testN.@"queue"
-def testEventsN : Namespace := testN.@"events"
-
-theorem subset_top (N : Namespace) : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
-theorem testEventsN_subset : (↑testEventsN : CoPset) ⊆ ⊤ \ ↑queueN := by
-  intro p hp
-  refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint testN (by decide : "events" ≠ "queue") p ⟨hp, h'⟩
+/-- The namespace of the tests' invariants. -/
+abbrev testN : Namespace := nroot.@"toytest"
+/-- The namespace of the invariant of the reservation or the stores. -/
+abbrev testResvN : Namespace := testN.@"resv"
+/-- The namespace of the invariant of the queue and the bytes. -/
+abbrev queueN : Namespace := testN.@"queue"
+/-- The namespace of the invariant of the events. -/
+abbrev testEventsN : Namespace := testN.@"events"
 
 section Invariants
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-
-variable {γs : EraNames} {g : Nat} {h : HartId}
+variable [NativeLabel U] {D : (r : Ordinal.{2}) → LabelAt B GF U r → iProp B GF} [ReadsNative D]
+  [RankIn 0 β]
 
 /-- The secondary's loop with the reservation in an invariant, opened around the reserve, the load
 and the release. -/
-example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
-    wpHart γs g .secondary secondaryProg := by
-  have hN := subset_top testResvN
+example : invP ↑testResvN iprop(∃ r, resvVar γs r) ⊢@{iProp B GF}
+    wpHart β (dec D) J γs g .secondary secondaryProg := by
   iintro #Hinv
   unfold secondaryProg
   iapply (wpHart_coind (m := fun _ : Unit => Prog.jump .spin) (I := fun _ => iprop(emp)))
@@ -154,7 +154,7 @@ example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   simp only [code]
   iapply wpHart_reserve_acc
   iinv Hinv with Hr Hclose
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
   icases Hr with ⟨%r, Hr⟩
   iexists r
@@ -169,7 +169,7 @@ example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   simp only [code]
   iapply wpHart_load_acc
   iinv Hinv with Hr Hclose
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
   iintro %l %t %v %_ -
   imod Hclose'
@@ -187,7 +187,7 @@ example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
   rw [hrel]
   iapply wpHart_release_acc
   iinv Hinv with Hr Hclose
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
   icases Hr with ⟨%r, Hr⟩
   iexists r
@@ -209,9 +209,8 @@ example : inv testResvN iprop(∃ r, resvVar γs r) ⊢@{IProp GF}
 
 /-- The primary's store with the stores in an invariant: a blocked store closes the invariant and
 retries, by coinduction. -/
-example : inv testResvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
-    wpHart γs g .primary (.store 1 .halt) := by
-  have hN := subset_top testResvN
+example : invP ↑testResvN iprop(∃ l, storesHalf γs l) ⊢@{iProp B GF}
+    wpHart β (dec D) J γs g .primary (.store 1 .halt) := by
   iintro #Hinv
   iapply (wpHart_coind (m := fun _ : Unit => Prog.store 1 .halt) (I := fun _ => iprop(emp)))
     $$ [] %() []
@@ -220,7 +219,7 @@ example : inv testResvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
   iintro !> %gh' %hg #IH %_ -
   iapply wpHart_store_acc
   iinv Hinv with Hl Hclose
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
   icases Hl with ⟨%l, Hl⟩
   iexists l
@@ -244,25 +243,23 @@ example : inv testResvN iprop(∃ l, storesHalf γs l) ⊢@{IProp GF}
 
 /-- The device's loop with the queue and the era's bytes in one invariant and the events in
 another, whose content `R` is at any rank: the pop opens both. -/
-example (R : IProp GF) {s : GF.I} [HasRank R s] :
-    inv queueN iprop(∃ q bs, queueVar γs q ∗ outVar γs bs) ⊢@{IProp GF}
-      inv testEventsN iprop(∃ es, eventsVar es ∗ R) -∗ wpDev γs g .top := by
-  have hN := subset_top queueN
-  have hN' := testEventsN_subset
+example (R : iProp B GF) {s : Ordinal.{2}} [HasRank R s] [RankIn s β] :
+    invP ↑queueN iprop(∃ q bs, queueVar γs q ∗ outVar γs bs) ⊢@{iProp B GF}
+      invP ↑testEventsN iprop(∃ es, eventsVar es ∗ R) -∗ wpDev β (dec D) J γs g .top := by
   iintro #HinvQ #HinvE
-  iapply (wpDev_coind (d := fun _ : Unit => DevProg.top) (I := fun _ => iprop(emp))) $$ [] %() []
+  iapply (wpDev_coind (m := fun _ : Unit => DevProg.top) (I := fun _ => iprop(emp))) $$ [] %() []
   rotate_left
   · iempintro
   iintro !> %gh' %hg #IH %_ -
   iapply wpDev_top
-  iintro %d %hd
-  rcases hd with rfl | rfl
+  iintro %m %hm
+  rcases hm with rfl | rfl
   · iapply IH $$ %()
     iempintro
   · iapply wpDev_pop_acc
     iinv HinvQ with HQ Hclose₁
     iinv HinvE with HE Hclose₂
-    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply NoStepIndex.fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
     icases HQ with ⟨%q, %bs, Hq, Hb⟩
     icases HE with ⟨%es, He, HR⟩
@@ -282,4 +279,17 @@ example (R : IProp GF) {s : GF.I} [HasRank R s] :
 
 end Invariants
 
-end LantanaTest.ToyMach
+/-! ## At a closed base -/
+
+/-- A send, then a halt, at the closed base of the ledger's tests. -/
+example {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U]
+    {β : Bound Ordinal.{2}}
+    {d : NoStepIndex.Label Ordinal.{2} Ledger.Base GF U → iProp Ledger.Base GF}
+    {J : LCallSpec Ledger.Base GF Expr Val} (q : List Nat) :
+    queueVar γs q ⊢@{iProp Ledger.Base GF} wpHart β d J γs g h (.send 1 .halt) := by
+  iintro Hq
+  iapply wpHart_send $$ Hq
+  iintro -
+  iapply wpHart_halt
+
+end LantanaTest.ToyMach.Rules
