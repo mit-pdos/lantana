@@ -5,14 +5,29 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Sig.Triple
+public import Lantana.HeapLang.TemporalLaws
+public import NoStepIndex.ProofMode.Invariants
+public import NoStepIndex.ProofMode.Codes
 
 /-! # Tests of the triple of a signature
 
-`lwp_start` at a variable signature: what it names (the knowledge, under the name given if one
-is, the context, the postcondition, the token `HT`), what it clears (the hypotheses of
-coinduction, when unused), that the user's binders keep their names, that a triple whose
-precondition holds a judgment or a triple opens, and the goals it refuses, each pinned by its
-message. -/
+At a variable signature.
+
+* `lwp_start`: what it names (the knowledge, under the name given if one is, the context, the
+  postcondition, the token `HT`), what it clears (the hypotheses of coinduction, when unused),
+  that the user's binders keep their names, that a triple whose precondition holds a judgment or
+  a triple opens, and the goals it refuses, each pinned by its message.
+* `lwp_apply`: a triple lemma at a subexpression, the token framed in the goal of the
+  precondition, a binder in the postcondition, no pattern; a triple hypothesis at a named
+  knowledge; a known triple under quantifiers at a named knowledge, and what is known at a
+  generated knowledge.
+* A loop by `lwp_cofix` after `lwp_start`.
+* The stored functions of `LantanaTest/HeapLang/Sig/Claims.lean` in the notation: `incr`, its
+  cell and its client as triples; the callback that stores itself, its known calls and the
+  program as a triple. The heap steps are the heap tactics, the calls `lwp_apply` of the known
+  triple.
+* The flag of `LantanaTest/HeapLang/Sig/Temporal.lean` in the notation, the setter's
+  specification a triple. -/
 
 @[expose] public noncomputable section
 
@@ -282,6 +297,331 @@ example (G : S.Know) [S.Generated G] (i : ThreadId) (e : Exp) (p : S.Code) (q : 
   exact hv
 
 end Apply
+
+/-! ## A loop, by coinduction after `lwp_start` -/
+
+section Cofix
+variable {S : Sig}
+
+/-- A counter that counts for ever. -/
+abbrev counter : Val := hl_val(rec loop x := loop (x + #1))
+
+/-- The counter from any integer, its bill empty: no call returns. -/
+theorem counter_spec (i : ThreadId) (n : Int) :
+    l{{ thCarriers i ∅ }} hl(v(&counter) #n) @ i l{{ v, RET v; False }} := by
+  lwp_start
+  iintro HD -
+  lwp_cofix as IH generalizing %n
+  ihave HF : Obl.fuels ∅ 2 $$ []
+  · iapply Obl.fuels_empty
+  lwp_pures
+  iapply IH $$ %(n + 1) HT HD
+
+end Cofix
+
+/-! ## Stored functions, restated -/
+
+section Claims
+variable {S : Sig}
+
+/-- The function that adds one. -/
+abbrev incr : Val := hl_val(λ x, x + #1)
+
+/-- The calls of `incr` are known at every context, from its β-step. -/
+theorem incr_known (n : Int) (D : OblIds) :
+    ⊢@{S.iProp} known(l{{ thCarriers i D ∗ Obl.fuels D 2 }} hl(v(&incr) #n) @ i ; ⊤
+      l{{ v, ⌜v = hl_val(#(n + 1 : Int))⌝ ∗ thCarriers i D }}) := by
+  refine Sig.known_intro_pure_step_triple fun G _ C i {r g} => ?_
+  iintro %Φ ⟨-, HD, HF⟩ HΦ
+  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 1) rfl $$ HF with ⟨HF, HF'⟩
+  iexists D, ∅
+  isplitl [HD HF]
+  · iapply stepPre_nil $$ HD HF
+  iintro ⟨HT, HD, -⟩
+  lwp_pures
+  lwp_value
+  iapply HΦ
+  iframe HT HD
+  ipureintro
+  rfl
+
+/-- The specification of a function `f` that adds one: its calls at every argument and bill. -/
+abbrev incrSpec (f : Val) : S.Code :=
+  code(∀ n : Int, ∀ D : OblIds, known(l{{ thCarriers i D ∗ Obl.fuels D 2 }} hl(v(&f) #n) @ i ; ⊤
+    l{{ v, ⌜v = hl_val(#(n + 1 : Int))⌝ ∗ thCarriers i D }}))
+
+/-- The namespace of the function's cell. -/
+abbrev fnN : Namespace := nroot.@"fn"
+
+/-- The cell `l` holds a function that adds one. -/
+abbrev fnCell (l : Loc) : S.Code := code(∃ f : Val, l ↦ f ∗ □ incrSpec f)
+
+/-- The cell's invariant is allocated with `incr` in it. -/
+theorem fnCell_alloc (l : Loc) : l ↦ incr ⊢ |={⊤}=> inv fnN (fnCell l) := by
+  iintro Hl
+  iapply Sig.inv_alloc fnN (fnCell l)
+  iexists incr
+  iframe Hl
+  imodintro
+  iintro %n %D
+  iapply incr_known n D
+
+/-- The client: it calls the function that the cell `l` holds at `n`. -/
+abbrev client (l : Loc) (n : Int) : Exp := hl((!#l) #n)
+
+/-- The client returns `n + 1`: it opens the invariant around the load, keeps the specification
+of the function it loaded, and calls it. -/
+theorem client_spec (G : S.Know) [S.Generated G] (i : ThreadId) (D : OblIds) (l : Loc) (n : Int) :
+    l{{ inv fnN (fnCell l) ∗ thCarriers i D ∗ Obl.fuels D 3 }} (client l n) @ G ; i ; ⊤
+    l{{ v, RET v; ⌜v = hl_val(#(n + 1 : Int))⌝ ∗ thCarriers i D }} := by
+  lwp_start
+  iintro ⟨#Hinv, HD, HF⟩ HΦ
+  lwp_bind hl(!#l)
+  iinv Hinv with ⟨%f, Hl, #Hf⟩ Hclose
+  lwp_load
+  lwp_value
+  imodintro
+  imod Hclose $$ [Hl]
+  · iexists f
+    iframe Hl Hf
+  imodintro
+  lwp_apply Hf $$ %n %D [$HD $HF] with %v ⟨HT, HQ⟩
+  iapply HΦ
+  iframe HT HQ
+
+/-- From the cell holding `incr`, the client returns `n + 1` at what is known. -/
+theorem client_alloc (i : ThreadId) (D : OblIds) (l : Loc) (n : Int) :
+    l{{ l ↦ incr ∗ thCarriers i D ∗ Obl.fuels D 3 }} (client l n) @ S.known ; i ; ⊤
+    l{{ v, RET v; ⌜v = hl_val(#(n + 1 : Int))⌝ ∗ thCarriers i D }} := by
+  lwp_start
+  iintro ⟨Hl, HD, HF⟩ HΦ
+  iapply Sig.fupd_glwp
+  imod fnCell_alloc l $$ Hl with #Hinv
+  imodintro
+  lwp_apply client_spec $$ [$Hinv $HD $HF]
+  iexact HΦ
+
+/-! ## The callback that stores itself, restated -/
+
+/-- The task of the cell `l`: at `n > 0` it puts itself in the cell and calls what the cell held
+at `n - 1`. Reducible, so that instance search finds its β-step. -/
+abbrev task (l : Loc) : Val :=
+  hl_val(rec f n := if n ≤ #0 then #() else (xchg(#l, f)) (n - #1))
+
+/-- The fuel of a call at `n`: five steps for each level of the recursion, three for the last. -/
+def cost (n : Int) : Nat := 5 * n.toNat + 3
+
+/-- The calls of `t` at every argument and bill, each at every context. -/
+abbrev callsOf (t : Val) : S.Code :=
+  code(∀ n : Int, ∀ D : OblIds, known(l{{ thCarriers i D ∗ Obl.fuels D (cost n : Measure) }}
+    hl(v(&t) #n) @ i ; ⊤ l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers i D }}))
+
+/-- The namespace of the task's cell. -/
+abbrev taskN : Namespace := nroot.@"task"
+
+/-- The cell `l` holds a task each call of which is known. -/
+abbrev taskCell (l : Loc) : S.Code := code(∃ t : Val, l ↦ t ∗ □ callsOf t)
+
+/-- The calls of the task of the cell `l` are known from the cell's invariant, by coinduction over
+every argument and bill at once: after the β-step the task at `n ≤ 0` returns, and at `n > 0` it
+puts itself back in the cell, closes it with its own calls by the hypothesis of the coinduction,
+and calls what it took at `n - 1`. -/
+theorem task_known (l : Loc) (n : Int) (D : OblIds) :
+    inv taskN (taskCell l) ⊢ known(l{{ thCarriers i D ∗ Obl.fuels D (cost n : Measure) }}
+      hl(v(&(task l)) #n) @ i ; ⊤ l{{ v, ⌜v = hl_val(#())⌝ ∗ thCarriers i D }}) := by
+  refine Sig.known_cofix_map_pure_step_triple (R := fun _ => S.inv taskN (taskCell l))
+    (E := fun _ => ⊤) (e := fun j : Int × OblIds => hl(v(&(task l)) #(j.1)))
+    (p := fun j i => code(thCarriers i j.2 ∗ Obl.fuels j.2 (cost j.1 : Measure)))
+    (q := fun j i v => code(⌜v = hl_val(#())⌝ ∗ thCarriers i j.2))
+    (fun G _ hself j C i {r g} => ?_) (fun _ => purePrimStep_of_pureExecCtx trivial) (n, D)
+  obtain ⟨n, D⟩ := j
+  dsimp only
+  iintro %Φ ⟨#Hinv, HD, HF⟩ HΦ
+  by_cases hn : n ≤ 0
+  · icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 2) (by unfold cost; omega) $$ HF with ⟨HF1, HF⟩
+    iexists D, ∅
+    isplitl [HD HF1]
+    · iapply stepPre_nil $$ HD HF1
+    iintro ⟨HT, HD, -⟩
+    lwp_pure
+    rw [decide_eq_true hn]
+    lwp_pure
+    lwp_value
+    imodintro
+    iapply HΦ
+    iframe HT HD
+    ipureintro
+    rfl
+  icases Obl.fuels_add_nat D (m₁ := 5) (m₂ := cost (n - 1)) (by unfold cost; omega) $$ HF
+    with ⟨HF, HFc⟩
+  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 4) rfl $$ HF with ⟨HF1, HF⟩
+  iexists D, ∅
+  isplitl [HD HF1]
+  · iapply stepPre_nil $$ HD HF1
+  iintro ⟨HT, HD, -⟩
+  lwp_pure
+  rw [decide_eq_false hn]
+  lwp_pures
+  lwp_bind hl(xchg(#l, v(&(task l))))
+  iinv Hinv with ⟨%t, Hl, #Ht⟩ Hclose
+  lwp_xchg
+  lwp_value
+  imodintro
+  imod Hclose $$ [Hl]
+  · iexists task l
+    iframe Hl
+    imodintro
+    iintro %n' %D'
+    iapply hself (n', D') $$ Hinv
+  imodintro
+  lwp_apply Ht $$ %(n - 1) %D [$HD $HFc]
+  iexact HΦ
+
+/-- The program: it allocates a cell, puts the task of the cell in it and calls what the cell holds
+at `k`. -/
+def main (k : Int) : Exp :=
+  hl(let c := ref(#()); c ← (rec f n := if n ≤ #0 then #() else (xchg(c, f)) (n - #1));
+    (!c) #k)
+
+/-- The fuel of the program at `k`: the call, and the program's own eight steps. -/
+def mainCost (k : Int) : Nat := cost k + 8
+
+/-- The program returns `()` at what is known: the cell's invariant is allocated once the cell
+holds the task, closed by the task's calls (`task_known`). -/
+theorem main_spec (k : Int) (i : ThreadId) (D : OblIds) :
+    l{{ thCarriers i D ∗ Obl.fuels D (mainCost k : Measure) }} (main k) @ S.known ; i ; ⊤
+    l{{ v, RET v; ⌜v = hl_val(#())⌝ ∗ thCarriers i D }} := by
+  lwp_start
+  iintro ⟨HD, HF⟩ HΦ
+  icases Obl.fuels_add_nat D (m₁ := 8) (m₂ := cost k) (by unfold mainCost; omega) $$ HF
+    with ⟨HF, HFc⟩
+  unfold main
+  lwp_alloc l with Hl
+  lwp_pures
+  lwp_store
+  iapply Sig.fupd_glwp
+  imod Sig.inv_alloc_self taskN (taskCell l) $$ [Hl] with #Hinv
+  · iintro #Hinv
+    iexists task l
+    iframe Hl
+    imodintro
+    iintro %n %D'
+    iapply task_known l n D' $$ Hinv
+  imodintro
+  lwp_pures
+  lwp_bind hl(!#l)
+  iinv Hinv with ⟨%t, Hl, #Ht⟩ Hclose
+  lwp_load
+  lwp_value
+  imodintro
+  imod Hclose $$ [Hl]
+  · iexists t
+    iframe Hl Ht
+  imodintro
+  lwp_apply Ht $$ %k %D [$HD $HFc] with %v ⟨HT, HQ⟩
+  iapply HΦ
+  iframe HT HQ
+
+end Claims
+
+
+/-! ## The flag, restated
+
+The flag of `LantanaTest/HeapLang/Sig/Temporal.lean`, written as a library would write it: its
+invariant and its predicate in the notation, and the setter's specification as a triple. -/
+
+section Flag
+variable {S : Sig}
+open Ordinals (Ordinal)
+
+/-- `λ x, x ← 1`. -/
+def set : Val := hl_val(λ x, x ← #1)
+
+/-- The root namespace of the flag. -/
+abbrev flagN : Namespace := nroot.@"flag"
+
+/-- The namespace of the flag's always. -/
+abbrev alwaysN : Namespace := flagN.@"always"
+
+/-- The namespace of the flag's until. -/
+abbrev pointsToN : Namespace := flagN.@"pointsto"
+
+/-- The content of the flag's always: half of the until on `k`, `0` until `1`, or `k` discharged
+and the flag `1`. -/
+abbrev flagInv (l : Loc) (k : OblId) : S.Code :=
+  code(untilI 0 pointsToN k (Qp.half 1) (l ↦ hl_val(#0)) (l ↦ hl_val(#1)) ∨
+    (Obl.discharged k ∗ l ↦ hl_val(#1)))
+
+/-- The flag `l` on the obligation `k` of the witness layer `ℓ`. -/
+def isFlag (l : Loc) (k : OblId) (ℓ : Layer) : S.iProp :=
+  iprop(Wit.layer k ℓ ∗ alwaysI 1 alwaysN (flagInv l k))
+
+/-- The setter's token: the other half of the until. -/
+def flagTk (l : Loc) (k : OblId) : S.iProp :=
+  untilI 0 pointsToN k (Qp.half 1) (l ↦ hl_val(#0)) (l ↦ hl_val(#1))
+
+instance isFlag_persistent (l : Loc) (k : OblId) (ℓ : Layer) :
+    Persistent (isFlag (S := S) l k ℓ) := by
+  unfold isFlag; infer_instance
+
+/-- A flag is allocated with its token from a location that holds `0`, on a fresh obligation of
+the parent `p`. -/
+theorem isFlag_init (G : S.Know) (E : NSet Name) (l : Loc) (p : Parent) (K B : OblIds)
+    (ℓ : Layer) (μ : Measure) :
+    Par.le p ℓ ⊢ l ↦ hl_val(#0) -∗ Par.kids p K -∗ Par.bill p B -∗
+      |={E}=>m[G] ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+        oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
+  iintro #Hle Hl Kp HB
+  imod Level.untilI_alloc (E := E) p K B ℓ μ $$ Hle Kp HB with ⟨%k, %hk, Kp, HB, Kk, Fk, #Wk, H⟩
+  imod H $$ %E %0 %pointsToN %code(l ↦ hl_val(#0)) %code(l ↦ hl_val(#1)) Hl with H
+  icases Level.untilI_frac_split (q₁ := Qp.half 1) (q₂ := Qp.half 1) (Qp.half_add_half 1).symm
+    $$ H with ⟨H1, H2⟩
+  imod Level.alwaysI_alloc (E := E) (s := 1) (N := alwaysN) (p := flagInv l k) $$ [H1] with #HA
+  · ileft
+    iexact H1
+  imodintro
+  iexists k
+  unfold flagTk isFlag
+  iframe Kp HB Kk Fk H2 Wk HA
+  ipureintro
+  exact hk
+
+/-- The setter discharges the flag's obligation: from the token and a child `k` of `p` with no
+children of its own, the flag `1` is stored and `k` discharged, paid by the bill `B` of the thread
+with the fuel `μ` of each of its obligations. -/
+theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (B : OblIds) (p : Parent)
+    (K : OblIds) (k : OblId) (ℓ : Layer),
+    l{{ thCarriers i B ∗ ([∗set] g ∈ B, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
+        flagTk l k ∗ isFlag l k ℓ }}
+      hl(v(&set) #l) @ i
+    l{{ RET hl_val(#()); thCarriers i B ∗ Par.kids p (K.erase k) ∗ Obl.discharged k }} := by
+  refine ⟨2, fun i l B p K k ℓ => ?_⟩
+  lwp_start
+  iintro ⟨HB, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
+  ihave HF := Obl.fuels_init B 2 0 $$ HF
+  unfold isFlag set flagTk
+  icases Hflag with ⟨#Wk, #HA⟩
+  lwp_pures
+  iinv HA with (Hinv | ⟨#Hd, -⟩)
+  rotate_left
+  · iexfalso
+    iapply Level.untilI_discharged_false $$ HU Hd
+  ihave HU := Level.untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
+  imod Level.untilI_discharge (G := G) (E := ⊤ \ ↑alwaysN) $$ HU with ⟨Hl, Hdis⟩
+  lwp_store
+  lwp_value
+  imod Hdis $$ %p %K %hk HK Hkk Hl %_ with H
+  imodintro
+  imod H with ⟨Hl, HK, #Hd⟩
+  imodintro
+  isplitl [Hl]
+  · iright
+    iframe Hl
+    iexact Hd
+  iapply HΦ
+  iframe HT HB HK Hd
+
+end Flag
 
 end LantanaTest.HeapLang.Sig.Triple
 
