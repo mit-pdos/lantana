@@ -635,3 +635,673 @@ the instances and skip the postponed check in the common case.
   interface through the expected type, without a rule here.
 
 ---
+
+## 6. `HeapLang/TacticLemmas.lean` (448 lines)
+
+### Purpose
+
+The object-level half of the HeapLang tactics: (i) the simp set `wp_expr_simp` that normalises a
+program expression (substitutions, arithmetic on literals, a simproc that decides integer tests by
+`omega`); (ii) the lemmas `tac_gwp_*` / `tac_twp_*` that each tactic applies at the evaluation
+context it found; (iii) an instance of `PureExec` for binary operations and two facts about pure
+steps.
+
+The module docstring (ll. 6-18) is accurate, with the "Main statements" list. It does not mention
+the `omega` simproc, which is the one piece of the file a user must know about (finding 6.1).
+
+### Inventory
+
+"Uses" = occurrences outside this file, by word search in `NoStepIndex` and `scripts`.
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 39-94 | theorem ×26, `@[wp_expr_simp]` | `HeapLangSimp.subst_anon`, `subst_ofVal`, `subst_var_eq`, `subst_var_neq`, `subst_rec_eq`, `subst_rec_neq`, `subst_app`, `subst_unop`, `subst_binop`, `subst_if`, `subst_pair`, `subst_fst`, `subst_snd`, `subst_injL`, `subst_injR`, `subst_case`, `subst_allocN`, `subst_free`, `subst_load`, `subst_store`, `subst_cmpXchg`, `subst_xchg`, `subst_faa`, `subst_fork`, `subst_newProph`, `subst_resolve` | substitution on each constructor of `Exp` | remove (after a move upstream) | the same 26 names and statements as `Iris/HeapLang/ProofMode.lean:28-151`; finding 6.2 |
+| 98, 100 | theorem ×2, `@[wp_expr_simp]` | `HeapLangSimp.subst_assert`, `subst_stuck` | substitution on the two derived formers | keep | not in Iris-Lean's set (its `Exp.assert_subst`, `Exp.stuck_subst` are about `substStr` and untagged) |
+| 102 | theorem, `@[wp_expr_simp]` | `HeapLangSimp.getD_eval_int` | `(BinOp.eval op #n₁ #n₂).getD v` is the integer evaluation | keep | normal form of `pureExec_binop` at integers |
+| 112-115 | attribute | 15 lemmas added to `wp_expr_simp`: `BinOp.evalInt`, `Option.map_some`, `Option.getD_some`, `Option.map_eq_map`, `decide_true`, `decide_false`, `ne_eq`, `not_false_eq_true`, `not_true_eq_false`, `Binder.named.injEq`, `or_true`, `true_or`, `or_false`, `false_or`, `eq_self_iff_true` | - | keep | 5 of them (`ne_eq not_false_eq_true Binder.named.injEq or_true true_or`) are Iris-Lean's line `ProofMode.lean:155`; the set is Iris-Lean's (finding 6.5) |
+| 120-136 | dsimproc ×3, simproc ×6 | `wpReduceAdd`, `wpReduceSub`, `wpReduceMul`, `wpReduceLE`, `wpReduceLT`, `wpReduceEq`, `wpReduceNe`, `wpReduceStringEq`, `wpReduceCtorEq` | core's simprocs re-declared into the set | merge | 18 lines; the last two copy Iris-Lean's `String.reduceEq_copy`, `reduceCtorEq_copy`; `attribute [wp_expr_simp_proc] Int.reduceAdd …` may do it in one line (V6.b) |
+| 143-160 | simproc | `wpDecideOmega` | `decide p`, `p` an integer `=`, `≤`, `<` without metavariables: `true`/`false` when `omega` proves `p`/`¬p` from all local hypotheses | document | finding 6.1 |
+| 162 | theorem | `tac_wp_expr_eq` | `e = e'` and `Δ ⊢ W e'` give `Δ ⊢ W e`, for any `W : Exp → PROP` | keep | 3 uses (`Tactics.lean`); one lemma for `gwp` and `twp` |
+| 166 | theorem | `entails_wand_sep_of_split` | in an affine BI, `Δ ⊣⊢ Δ' ∗ □?p P` gives `Δ ⊢ (P -∗ Δ) ∗ P` | move | no use outside (ll. 284, 368); a fact about any BI: `Prelude/Iris.lean` (finding 6.6) |
+| 184 | instance, priority high | `pureExec_binop` | a binary operation on two values steps to `(BinOp.eval op v₁ v₂).getD v₁` when `(BinOp.eval op v₁ v₂).isSome` | keep; see 6.3 | found by instance search |
+| 193 | theorem | `tac_pure_step` | `PureExec φ 1 e₁ e₂`, `φ`, `fill K e₂ = e'` give `fill K e₁ -ᵖ-> e'` | keep | 1 use (tactic `pure_step`) |
+| 199 | theorem | `pure_step_app2` | the first β-step of a two-argument call | move or remove | not a tactic lemma: its only use is `Tests/ProgramLogic/Knowledge/Mutual.lean:57` (finding 6.6) |
+| 213 | theorem | `tac_gwp_bind` | `h.trans (gwp_bind (fill K))` | keep | 1 use; language-generic content |
+| 221 | theorem | `tac_gwp_bind_guarded` | bind of a non-value at `r`: inner goal at `⊥ g`, continuation at `g g` | keep; see 6.4 | 2 uses; restates `gwp_bind_guarded` (`WeakestPre.lean:328`) from the wand shape to the postcondition shape |
+| 234 | theorem | `tac_gwp_pure` | `PureExec φ (n+1) e₁ e₂` in context `K`: goal at `g g` after the step | keep | 1 use |
+| 240, 243 | theorem ×2 | `tac_gwp_of_pwp`, `tac_gwp_of_pwp_bot` | `h.trans gwp_of_pwp`, `h.trans gwp_of_pwp_bot` | keep | 1 use each (`wp_apply`), named in two tests |
+| 247, 252 | theorem ×2 | `tac_gwp_value`, `tac_gwp_value_nofupd` | `h.trans gwp_value_fupd`, `h.trans gwp_value` | keep | 1 use each |
+| 258 | theorem | `tac_gwp_atomic` | an atomic step by a law given as an argument, `∀ Ψ, ⊢ P -∗ (Q -∗ Ψ w) -∗ gwp ⊥ g E e Ψ`; context split `Δ ⊣⊢ Δ' ∗ P`; continuation at `g g` | keep | 5 uses (store, xchg, faa, free, cmpxchg); the best lemma of the file |
+| 280 | theorem | `tac_gwp_read` | the same for a law that gives back what it reads; `P` from either context (`□?p`) | keep | 2 uses (load, cmpxchg-fail) |
+| 287 | theorem | `tac_gwp_alloc` | `ref v`: continuation under `∀ l` with `l ↦ v` | merge | 1 use; same proof as `tac_gwp_allocN` (finding 6.4) |
+| 307 | theorem | `tac_gwp_cmpXchg` | both outcomes of a `cmpXchg`, by cases on `v = v₁` | keep | 1 use |
+| 320 | theorem | `gwp_fork_guarded` | fork whose thread and continuation are at `g g` | move | 2 uses (`wp_fork`); it is a law (`⊢ … -∗ … -∗ gwp …`), the case `ctx := id` of `gwp_fork_ctx` (`HeapLang/Laws.lean:315`): belongs next to it |
+| 335, 341, 346, 350, 353, 364, 370, 381 | theorem ×8 | `tac_twp_bind`, `tac_twp_pure`, `tac_twp_value`, `tac_twp_value_nofupd`, `tac_twp_atomic`, `tac_twp_read`, `tac_twp_alloc`, `tac_twp_cmpXchg` | the twins at `twp β d E` | merge | 1-5 uses each; finding 6.4 |
+| 401 | theorem, `@[wp_expr_simp]` | `HeapLangSimp.getD_eval_offset` | `l +ₗ i` evaluates to the location `l + i` | keep | reopens the namespace 300 lines after `getD_eval_int`; put the two together |
+| 412, 433 | theorem ×2 | `tac_gwp_allocN`, `tac_twp_allocN` | `allocn(#n, v)` with `0 < n` | merge | 1 use each; finding 6.4 |
+
+Generality (the scope question, per lemma): every lemma is at an arbitrary mask `E`, bound `β`,
+decoder `d` and call specification `J`; the context is split as the proof mode gives it
+(`Δ ⊣⊢ Δ' ∗ P`, or `□?p P` for a read). The language: `tac_gwp_bind`, `tac_gwp_bind_guarded`,
+`tac_gwp_pure`, `tac_gwp_of_pwp`, `tac_gwp_of_pwp_bot`, `tac_gwp_value`, `tac_gwp_value_nofupd`,
+`tac_gwp_atomic`, `tac_gwp_read`, their six `twp` twins, `tac_wp_expr_eq` and `tac_pure_step` use
+of HeapLang only the names `Exp`, `Val`, `ECtxItem`: their proofs go through
+`EctxLanguage.instContextFill` and `EctxLanguage.pureExec_fill`, so they hold for any evaluation
+-context language of Iris-Lean. Iris-Lean's own `tac_wp_*` are stated for HeapLang too, so this is
+parity, not a regression; under the owner's standard of generality they could be stated once in
+`ProofMode/` (next to `tac_gwp_cofix`, which is language-generic), leaving here only what is
+HeapLang's (the simp set, `pureExec_binop`, alloc, cmpXchg, allocN, fork). Verdict: generalize if a
+second language is in view; otherwise say in the docstring that they are generic.
+
+Against Iris-Lean (`Iris/HeapLang/ProofMode.lean`): (a) copies — the 26 `subst_*` (62 lines here,
+124 there), 2 simprocs, 5 attribute entries, `tac_wp_expr_eq` (its `tac_wp_expr_simp`, made generic
+in `W`); (b) adaptations — bind, pure (no `▷^[n]`; `n + 1` steps and the move to `g g` for `gwp`),
+value, alloc, cmpXchg, allocN, `entails_wand_sep_of_split` (its `later_lookup_split` without the
+later), `tac_gwp_atomic`/`tac_gwp_read` (its `tac_wp_heap_op`, used directly: Iris-Lean adds one
+lemma per operation, `tac_wp_free/load/store/xchg/faa/cmpXchg_fail/cmpXchg_suc`, the package none);
+(c) new — `tac_gwp_bind_guarded`, `tac_gwp_of_pwp(_bot)`, `gwp_fork_guarded`, `pureExec_binop`,
+`tac_pure_step`, `pure_step_app2`, `wpDecideOmega`, the seven integer simprocs, `getD_eval_int`,
+`getD_eval_offset`, `subst_assert`, `subst_stuck`.
+
+### Findings
+
+**6.1 (major for predictability; minor if documented) Every step runs `omega` on the whole local
+context, and no document says so.** `TacticLemmas.lean:143-160`:
+```lean
+simproc [wp_expr_simp] wpDecideOmega (decide _) := fun e => do
+  …
+  let byOmega (q : Expr) : MetaM (Option Expr) := observing? do
+    let g ← mkFreshExprMVar q
+    let some g' ← g.mvarId!.falseOrByContra | failure
+    g'.withContext do omega (← getLocalHyps).toList g'
+    mkAuxTheorem q (← instantiateMVars g) (zetaDelta := true)
+  if let some h ← byOmega p then …
+  if let some h ← byOmega (mkNot p) then …
+```
+The simproc is in the simp set that `wp_pure`, `wp_pures`, `wp_finish`, `wp_expr_simp`,
+`wp_apply`, and through them every heap tactic, run on the program expression
+(`Tactics.lean:177-185`). Consequences: (i) what a step tactic leaves depends on *all* Lean
+hypotheses in scope, not on the goal: adding or removing an arithmetic hypothesis changes whether
+`if #x < #5 then … else …` is decided, hence which goal the next tactic sees
+(`Tests/HeapLang/ProofMode.lean:136-142` pins the feature); (ii) when the test is not decided —
+the normal case at a loop test — both `omega` runs go to failure, and they are repeated by every
+later simp call until the literal is consumed, since nothing is cached across calls; (iii) each
+success adds an auxiliary theorem to the environment; (iv) the body is a copy of the body of core's
+`omega` tactic over `Lean.Elab.Tactic.Omega.omega`, an internal entry point. The usage guide's
+table of differences from Iris-Lean (§11, ll. 660-672) lists `omega` only for `wp_alloc`; a reader
+who knows Iris-Lean's `wp_pures` does not expect arithmetic reasoning in it. Recommendation: at
+least document it in §11 and in the docstrings of `wp_pure`/`wp_pures` ("an integer test is decided
+by `omega` from the context when it can be"); better, make it an explicit step (`wp_pures` leaves
+`decide (x < 5)`, a tactic `wp_decide`/the user's `by_cases` resolves it), which is what the second
+pinned test (`ProofMode.lean:144-150`) already does when `omega` cannot decide. Measure before
+deciding (V6.c).
+
+**6.2 (minor) 26 lemmas, 2 simprocs and 5 attribute entries are restated from Iris-Lean because of
+where Iris-Lean put them; the pinned Iris-Lean is the owner's fork.** `TacticLemmas.lean:30-33`:
+```
+Iris-Lean's lemmas `subst_*` (`Iris/HeapLang/ProofMode.lean`), restated because that module loads
+Iris-Lean's step-indexed weakest precondition, and the evaluations on integer literals.
+```
+The reason is true: the attribute `wp_expr_simp` is registered in `Iris/HeapLang/Tactic.lean:16`
+(imported here), the lemmas tagged with it are in `Iris/HeapLang/ProofMode.lean:26-157`, which
+imports `Iris.ProgramLogic.WeakestPre`. They depend only on `Exp.subst`. Moving that block (130
+lines) to `Iris/HeapLang/Tactic.lean` in the fork removes ll. 39-94 and 133-136 here (about 66
+lines) and the two-copies-of-each-lemma state of a file that imports both proof modes. Until then
+the restatement is correct and marked.
+
+**6.3 (minor, to verify) `pureExec_binop` has priority `high` and so also overrides Iris-Lean's
+instance for equality; the simp set normalises its result only at integers and at an offset.**
+`TacticLemmas.lean:184-186`:
+```lean
+instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
+    PureExec ((BinOp.eval op v₁ v₂).isSome) 1 (Exp.binop op (ofVal v₁) (ofVal v₂))
+      (ofVal ((BinOp.eval op v₁ v₂).getD v₁)) where
+```
+The docstring's reason concerns `instPureExecBinOp` (whose result `v'` is an unconstrained
+output). But `high` is above `default + 10`, the priority of `instPureExecEqOp`
+(`Iris/HeapLang/Instances.lean:228`, result `.lit (.bool (v1 == v2))`, side condition
+`v1.compareSafe v2`), and `findAnyPureExec` (`Tactics.lean:377-382`) takes the first instance. So an
+equality test steps to `(BinOp.eval .eq v₁ v₂).getD v₁` as well. The simp set has `getD_eval_int`
+(two integers) and `getD_eval_offset` (location + integer) and nothing for two booleans
+(`BinOp.evalBool`), two locations (`BinOp.evalLoc`, `≤`, `<`), or `=` at literals that are not
+integers (`#true = #false`, `#l = #l'`, `#() = #()`): by reading, such a step leaves the
+unevaluated `(BinOp.eval …).getD …` in the program, and the next `wp_if` finds no pure step. No
+program of `HeapLang/Lib/`, `Examples/` or `Tests/` has such an operation (searched `= #true`,
+`= #false`, `= #()`, `&&`, `||` in program text), so the gate cannot see it. Recommendation: verify
+(V6.a); then either add the three missing evaluation lemmas (`BinOp.eval_lit_bool` exists
+upstream) and one for `=` at `compareSafe` literals, or lower the priority below
+`instPureExecEqOp` and normalise `v1 == v2`.
+
+**6.4 (minor) The lemmas are written twice (`gwp`, `twp`), and alloc twice more.** Nine twin
+pairs: bind, pure, value, value_nofupd, atomic, read, alloc, cmpXchg, allocN — the `twp` halves are
+ll. 329-392 and 433-442, 74 lines, and each tactic of `Tactics.lean` branches on the kind to pick
+one (see section 7). Within one kind, `tac_gwp_alloc` (ll. 287-305) and `tac_gwp_allocN`
+(ll. 412-431) have the same 16-line proof with `l ↦ v` / `l ↦∗ replicate n v` and
+`gwp_alloc` / `gwp_allocN hn` exchanged. Two generalisations would state each fact once:
+(a) the atomic lemma over a law with a bound result,
+`(hlaw : ∀ Ψ, ⊢ P -∗ (∀ x, Q x -∗ Ψ (w x)) -∗ gwp β d J ⊥ g E e Ψ)` and
+`(hcont : ∀ x, Δ' ∗ Q x ⊢ …)`, of which `tac_gwp_atomic` is the case `x : Unit` and alloc, allocN
+are instances (the law of `ref` taken with `P := emp`): 4 lemmas, about 56 lines, go;
+(b) a record of the three weakest preconditions a step relates — the goal's `W`, the law's `W₀`,
+the continuation's `W'` (`gwp r g`, `gwp ⊥ g`, `gwp g g`; all three `twp` for the total one) —
+with the guarded bind, the pure step and the value law as fields, proved twice, over which each
+`tac_*` lemma is stated once. `Laws.lean` already does this one level down ("Primitive laws for
+any pre-fixed point of the step functional", `wpPre_fold_*`). Also: `tac_gwp_bind_guarded` spends
+7 lines turning `gwp_bind_guarded` from the wand shape into the postcondition shape; the model has
+both shapes for the unguarded bind (`gwp_bind_wand`, `gwp_bind`) and one for the guarded.
+I am sure of the duplication, less of the cost of (b); (a) is a local change.
+
+**6.5 (nit) The file extends a simp set that belongs to Iris-Lean.** `wp_expr_simp` is registered
+upstream; ll. 112-160 add 15 library lemmas, 9 simprocs and the `omega` simproc to it, and
+`pureExec_binop` is a high-priority instance of an upstream class on upstream's language. A file
+that imports both this package and `Iris.HeapLang.ProofMode` gets Iris-Lean's own `wp_pure`
+changed (and two tactics for each name). Not a supported combination, but nothing says so.
+Recommendation: one sentence in the README ("not to be imported together with Iris-Lean's
+HeapLang proof mode"), or an own simp set.
+
+**6.6 (nit) Two declarations are in the wrong file.** `entails_wand_sep_of_split` (l. 166) is a
+fact about any affine BI (`docs/naming.md`: general facts about Iris-Lean's types go to
+`Prelude/`); `pure_step_app2` (l. 199) serves one test and no tactic — the test could prove its
+step by the tactic `pure_step` (V6.d) or keep the lemma locally; `gwp_fork_guarded` (l. 320) is a
+law, for `HeapLang/Laws.lean`.
+
+### To verify with Lean
+
+- V6.a (6.3), in the context of `Tests/HeapLang/ProofMode.lean`:
+  `example (Φ : Val → iProp B GF) : Φ hl_val(#1) ⊢ gwp β d J r g E hl(if #true = #true then #1 else #2) Φ := by iintro H; wp_pures; iexact H`
+  and the same with `#l = #l` (a location variable `l`) and with `#true && #false` as the test.
+  Expected by reading: `wp_pures` stops with `(BinOp.eval … ).getD …` in the test position, or
+  with the side condition `(BinOp.eval …).isSome = true` unsolved.
+- V6.b: replace ll. 119-136 by
+  `attribute [wp_expr_simp_proc] Int.reduceAdd Int.reduceSub Int.reduceMul Int.reduceLE Int.reduceLT Int.reduceEq Int.reduceNe String.reduceEq reduceCtorEq`
+  and build `NoStepIndex.Tests.HeapLang.ProofMode`.
+- V6.c (6.1): erase the simproc (`attribute [-wp_expr_simp_proc] wpDecideOmega` after its
+  declaration, or comment it out) and build `HeapLang/Lib`, `Examples`, `Tests`: the proofs that
+  break are the ones that rely on it; compare build times of `HeapLang/Lib/Quicksort.lean` and
+  `HeapLang/Lib/Array.lean` with and without.
+- V6.d (6.6): in `Tests/ProgramLogic/Knowledge/Mutual.lean:57` replace `(pure_step_app2 rfl)` by
+  `(by pure_step)`.
+- V6.e (6.6): move `entails_wand_sep_of_split` to `Prelude/Iris.lean` (it needs `Iris.BI` only).
+
+### Good
+
+- `tac_gwp_atomic` / `tac_gwp_read` take the law as an argument: one lemma serves store, xchg, faa,
+  free and the successful cmpXchg, another load and the failed cmpXchg, where Iris-Lean has a
+  lemma per operation. The read lemma takes the points-to from either context.
+- No later anywhere: the "step" side conditions of Iris-Lean's lemmas (`hlater : Δ₀ ⊢ ▷ Δ''`,
+  `hlaterP`, the second split) are gone, and the statements are shorter for it. The guard is in the
+  types (`⊥ g` for the law, `g g` for the continuation), which is the idea of the package made
+  visible at the tactic level.
+- `tac_wp_expr_eq` is generic in `W`; the `subst_*` are proved by `rfl` where upstream uses `simp`.
+- The side conditions of the substitution lemmas are discharged inside the closed set
+  (`wpReduceStringEq`, `ne_eq`, `not_false_eq_true`); the set is not the default simp set, so a
+  user's `@[simp]` lemmas do not change a step.
+
+---
+
+## 7. `HeapLang/Tactics.lean` (1,245 lines)
+
+### Purpose
+
+The tactics of the HeapLang proof mode, under the names of Iris-Lean's, at a goal `Δ ⊢ W` whose
+conclusion is, up to reducible definitions, `gwp β d J r g E e Φ` or `twp β d E e Φ` of HeapLang.
+Six parts: the parsed goal (ll. 46-171), simplification and values (173-298), binding (300-367),
+pure steps (369-513), applying a rule (515-783), the heap (785-1238).
+
+The module docstring (ll. 9-30) is accurate and lists every tactic. It says why Iris-Lean's file is
+not imported ("it loads Iris-Lean's step-indexed weakest precondition"). It does not say that the
+simplification decides integer tests by `omega` (finding 6.1) nor that `wp_expr_simp` fails when
+nothing changes (Iris-Lean's does not).
+
+### Inventory
+
+Every `def`, `structure` and `inductive` below is used only inside this file (searched each name
+with `grep -rnF -e NAME NoStepIndex scripts`; the only hits outside are the unrelated
+`Sig.isNoHyp` of `Sig/Printing.lean:95`). All are public (`public meta section`). Class: (a) text of
+Iris-Lean's `Iris/HeapLang/ProofMode.lean`, (b) adaptation, (c) new.
+
+| line | kind | name | what it does | verdict | class / why |
+|---|---|---|---|---|---|
+| 54 | inductive | `WpKind` | `gwp J r g` or `twp` | keep; see 7.2 | (c) |
+| 62 | structure | `Wp` | a weakest precondition by components `β d kind E e Φ` | keep | (b) of the fields of `WpGoal` |
+| 78, 85 | def | `Wp.toExpr`, `Wp.withExp` | the proposition; the same at another expression | keep | (c) |
+| 89 | partial def | `reduceProj` | reduces `(E, e, Φ).1`, `.2.1`, … to the component | keep | (c); needed after `wp_cofix`, whose hypothesis is over configurations |
+| 102 | def | `Wp.reduce` | `reduceProj` on `E`, `e`, `Φ` | keep | (c) |
+| 107 | def | `parseWp?` | recognises `gwp`/`twp` of HeapLang at `heapLangProgramG`, by Qq patterns, up to reducible unfolding | keep | (b) of the match in `runTacticWp` |
+| 121 | structure | `WpGoal` | the proof-mode goal with its `Wp` and the instances | keep | (b) |
+| 156 | def | `WpGoal.with` | the goal at other hypotheses and conclusion | keep | (c) |
+| 161 | def | `runTacticWp` | runs a continuation on the main goal; one refusal message | keep | (b) |
+| 177 | def | `simpExp` | simp with the set `wp_expr_simp`; `none` if unchanged | keep | (a) `iWpExprSimp` (upstream ll. 252-264) |
+| 189 | def | `wrapExprEq` | transports a proof along `e = e'` (`tac_wp_expr_eq`) | keep | (c) |
+| 202, 208 | def | `isNil`, `isNoHyp` | `K = []`; `r = ⊥` (reducibly) | keep | (c) |
+| 215 | def | `elimsFUpd` | whether the goal eliminates a masked update (instance of `ElimModal`, side condition solved) | keep | (a) the test inside `iWpValueHead` (upstream ll. 228-236) |
+| 230 | def | `asVal?` | the value of `ofVal v` / `Exp.val v` | keep | (c) |
+| 239 | def | `valueHead?` | at a value: goal `Φ v`, or `fupd β d E E (Φ v)` | keep | (b) `iWpValueHead` |
+| 264 | def | `wpFinish` | simp, then `valueHead?` | keep | (b) `iWpFinish` |
+| 276 | elab | `wp_expr_simp` | simp the expression; fails "no progress" | keep; document the difference | (b) |
+| 284 | elab | `wp_finish` | `wpFinish` | keep | (a) |
+| 290 | elab | `wp_value` | at a value only | keep | (b) `wp_value_head` |
+| 303 | def | `notValue?` | proof of `toVal e = none` by `rfl` | keep | (c) |
+| 309 | def | `wpBind` | bind at `K`; at `r = ⊥` and a non-value, inner goal at `⊥ g`, continuation at `g g` | keep | (b) `iWpBindCore` + the guarded case (new) |
+| 339 | elab | `wp_bind e` | bind at the first subexpression that unifies with `e` | keep | (a) without the traces |
+| 349 | partial def | `headRedex?` (with `extend`) | innermost non-value on the evaluation path, extended over `appL` items to the whole curried call | keep | (c) |
+| 363 | elab | `wp_bind` | bind at the head redex | keep | (c) |
+| 373 | abbrev | `PureStep` | `φ`, `n`, `e₂` and the instance | keep | (c) |
+| 377 | def | `findAnyPureExec` | instance search for `PureExec ?φ ?n e₁ ?e₂` | remove after a move upstream | (a) upstream ll. 411-419, verbatim |
+| 386 | def | `wpPureStep` | first redex with a pure step; side condition; continuation at `g g` | keep | (b) `iWpPure` (no `▷^[n]`) |
+| 410 | def | `wpPure` | `wpPureStep` then `wpFinish` | keep | (c) glue |
+| 416 | elab | `wp_pure e` (`+!failOnUnsolved`) | pure step at `e` | keep | (a) |
+| 424, 427 | macro | `wp_pure`, `wp_pure +!failOnUnsolved` | at `_` | keep | (a) |
+| 432 | macro | `wp_pures` | every pure step whose side condition is solved, else `wp_finish` | keep | (a) |
+| 439 | def | `recStep` | β-step of `f a`, `f` unfolded by `whnf`, kept folded in the body | keep | (a) the closure of upstream's `wp_rec` (ll. 446-454) |
+| 449 | elab | `wp_rec` | `wpPure` with `recStep` | keep | (a) |
+| 455 | def | `pureStep` | proof of `e -ᵖ-> e'` by the step `wp_rec`/`wp_pure` takes | keep | (c) |
+| 471 | elab | `pure_step` | closes `e -ᵖ-> e'` | keep | (c) |
+| 485-513 | macro ×15 | `wp_if`, `wp_if_true`, `wp_if_false`, `wp_unop`, `wp_binop`, `wp_op`, `wp_lam`, `wp_let`, `wp_seq`, `wp_proj`, `wp_case`, `wp_inj`, `wp_pair`, `wp_closure`, `wp_match` | `wp_pure` at a pattern | remove after a move upstream | (a) upstream ll. 459-474 verbatim (said at l. 429), a one-line docstring added to each |
+| 519, 529 | structure, def | `SideConditions`, `SideConditions.close` | premises, instances and tactic arguments of a rule, run after the rule is applied; what fails becomes a goal | keep | (c) |
+| 552, 560 | def | `instInputsKnown`, `synthKnownInsts` | synthesise the instances whose inputs have no metavariable | keep | (c) |
+| 569 | partial def | `ruleConclusion` | the conclusion under wands and `∀` | keep; see 7.5 | (c) |
+| 580 | def | `unifyKnowledge` | unifies `β d J` of the rule with the goal's | keep | (c) |
+| 592 | def | `assertRule` | Iris-Lean's `iHave` with postponed side conditions | generalize upstream | (b) of the private `iHaveCore`; finding 7.3 |
+| 640 | def | `applyAtHyps` | tries at `W`, then at `pwp g`, then at `pwp ⊥` | keep | (c) |
+| 666, 680 | def | `trivialProof?`, `closeTrivialGoals` | closes goals `True`, `emp` | keep | (c) |
+| 692 | partial def | `wpPuresUntil` | pure steps until the rule applies | keep | (b) the loop of `iWpApplyCore` |
+| 712, 738, 750 | def | `wpApplyCore`, `wpApplyRaw`, `wpApplyTactic` | the rule at the first evaluation context where it applies; order of goals | keep | (b) |
+| 760, 768 | syntax + elab_rules | `wp_apply`, `wp_smart_apply` | | keep | (a) syntax, (b) behaviour |
+| 777 | syntax + macro_rules | `wp_fork` | `first \| wp_apply gwp_fork_guarded \| wp_apply twp_fork` | keep; see 7.6 | (c) |
+| 789 | def | `runTacticHeap` | `wp_pures`, then the continuation; two refusals | keep | (a) the prologue of `runTacticHeapWp` (upstream ll. 863-882) without the later |
+| 804, 813 | def | `findRedex`, `expLoc?` | the redex on the evaluation path; `#l` | keep | (c) |
+| 820 | structure | `PointsTo` | a points-to removed from the context | keep | (b) `PointsToLookup` |
+| 837, 844, 850 | def | `fracOfPointsTo?`, `isPointsTo`, `pointsToOf?` | points-to of `l` among the hypotheses | restate | finding 7.5 |
+| 860, 874 | def | `takePointsTo`, `findPointsTo` | for a write (whole, spatial); for a read (any fraction, either context) | keep | (b) `lookupPointsTo`, with the refusal by fraction (new) |
+| 885, 900, 908 | def | `heapCont`, `readCont`, `heapStep` | the continuation at `g g`; the driver | keep | (b) `finishHeapOp` |
+| 916, 941, 971, 1000, 1031 | elab | `wp_load`, `wp_store`, `wp_xchg`, `wp_faa`, `wp_free` | | merge (7.2) | (b) |
+| 1056, 1065 | def | `cmpXchgRedex`, `cmpXchgStep` | | keep | (b) |
+| 1115, 1120, 1125 | elab | `wp_cmpxchg_suc`, `wp_cmpxchg_fail`, `wp_cmpxchg with h₁ h₂` | | keep | (b) |
+| 1160 | def | `positiveCount` | `0 < n` by `omega`, a goal, or a refusal | keep | (c) |
+| 1172 | def | `allocNStep` | `allocn(#n, v)` | keep | (b) |
+| 1204, 1238 | elab, macro | `wp_alloc l with H`, `wp_alloc l` | | keep | (b), (a) |
+
+### The tactics, one by one
+
+Accepted goal, all `wp_*`: the main goal, a proof-mode goal or an entailment that starts one, in
+`iProp B GF`, whose conclusion unfolds reducibly to `gwp`/`twp` of HeapLang **at the instance
+`heapLangProgramG`** (so `pwp`, `gwpConf`, and the interface's `WP …` words are accepted). Otherwise:
+`<tactic>: the goal <goal> is not a weakest precondition of HeapLang` (l. 165; the heap tactics say
+it without the goal, l. 792). Every `elab`, `macro` and `syntax` of the file has a docstring on it,
+so hover shows it; I found none missing.
+
+| tactic | what it does | refusals (besides "not a weakest precondition") | differs from Iris-Lean |
+|---|---|---|---|
+| `wp_expr_simp` | simp of `e` by the set `wp_expr_simp` | `no progress` | Iris-Lean's never fails; not in the guide's table |
+| `wp_finish` | the same, then at a value the goal `Φ v`, or `fupd β d E E (Φ v)` if the goal does not eliminate the update | none | - |
+| `wp_value` | at a value only | `<e> is not a value` | name (`wp_value_head`) |
+| `wp_bind e` | bind at the outermost subexpression on the evaluation path that unifies with `hl(e)` | `cannot find <e> in an evaluation context of <e₀>` (pinned) | continuation at `g g` when `r = ⊥` and `e` is not a value |
+| `wp_bind` | bind at the head redex, the whole call at a curried call | `the expression has been reduced to a value, there is no redex left` | new |
+| `wp_pure e`, `wp_pure` | the pure step at the first redex that unifies with `e` and has an instance of `PureExec`; side condition by `iSolveSidecondition`, left as a goal **before** the main goal if unsolved; then `wp_finish` | `no pure step in <e₀>`; with `+!failOnUnsolved`: `failed to solve side condition φ` (pinned); `the reduction of <e₁> takes no step` | no `▷`; `gwp` goal continues at `g g`; `pureExec_binop` |
+| `wp_pures` | `wp_pure +!failOnUnsolved` as long as it applies, else `wp_finish` | none on a WP goal: stops silently at a step whose side condition is not solved | integer tests decided by `omega` (6.1) |
+| `wp_rec`, `wp_lam` | β-step of the first call whose head unfolds (by `whnf`, default transparency) to a `rec` | `no pure step in <e₀>` | - |
+| `wp_if`, `wp_if_true`, `wp_if_false`, `wp_unop`, `wp_binop`, `wp_op`, `wp_let`, `wp_seq`, `wp_proj`, `wp_case`, `wp_inj`, `wp_pair`, `wp_closure`, `wp_match` | `wp_pure` at a pattern | `wp_pure: no pure step in <e₀>`: the message names `wp_pure` and not the pattern | - |
+| `pure_step` | closes a Lean goal `e -ᵖ-> e'` | `the goal is not a pure step of HeapLang`; `no pure step in` (pinned); `is not one step`; `the step of e is to e' not to e₂`; `leaves goals` (unreachable, 7.7) | new |
+| `wp_apply t $$ spats with pats`, `wp_smart_apply …` | asserts `t` (a hypothesis or a Lean term), unifies its `β d J` with the goal's, applies it at the outermost evaluation context where its conclusion unifies with the bound goal (also as a rule for `pwp g` or `pwp ⊥`), `wp_expr_simp` on the goals, `iintro pats` in the last; goals: main ones first, then premises left open, instances and tactic arguments that failed; `True`/`emp` premises closed | `cannot apply <A> at a subexpression of <e>:` + the error of the last attempt (pinned); `<t> is not a proposition`; `<ty> is not an entailment` | see 7.3; guide §11 "Differs" lists it |
+| `wp_fork $$ spats` | `wp_apply gwp_fork_guarded`, else `wp_apply twp_fork` | the error of `wp_apply twp_fork`, also at a `gwp` goal (7.6) | new |
+| `wp_load` | `wp_pures`; load at `!#l` on the path; points-to at any fraction, either context | `no load in <e>`; `cannot find a points-to …` (pinned); `the expression has been reduced to a value …` (pinned) | no `▷` stripped from the context |
+| `wp_store`, `wp_xchg`, `wp_faa`, `wp_free`, `wp_cmpxchg_suc` | `wp_pures`; the step with the whole points-to in the spatial context, replaced under its name; `wp_store`/`wp_xchg` then `try wp_seq` | `no store in <e>` …; `the points-to H of l is at the fraction dq: a write needs the whole points-to` (pinned, good); `cannot find a points-to l ↦ _ in the spatial context` | better message than Iris-Lean's |
+| `wp_cmpxchg_fail` | as a read; `v ≠ v₁`, `compareSafe` solved or left | as `wp_load` | - |
+| `wp_cmpxchg with h₁ h₂` | two goals, `h₁ : v = v₁`, `h₂ : v ≠ v₁` | as a write | - |
+| `wp_alloc l with H`, `wp_alloc l` | at `allocn(#n, v)`: `H : l ↦ v` if `n` is the literal `1`, else `H : l ↦∗ replicate n v` with `0 < n` by `omega` or left last | `the count … is not an integer` (pinned); `the allocation of n locations is stuck` when `omega` proves `n ≤ 0` (pinned) | guide §11 lists it |
+
+Predictability, in one place:
+- **Simp**: one closed, named set, default configuration (`Tactics.lean:182-183`); no `simp` with
+  the default set on the program. Two caveats: the set is Iris-Lean's and global (6.5), and it
+  contains the `omega` simproc that reads the local context (6.1).
+- **Side conditions** go through Iris-Lean's `iSolveSidecondition`, which runs
+  `and_intros <;> (first | trivial | infer_instance | (simp [*] <;> done))`
+  (`Iris/ProofMode/SolveSideCondition.lean:25-27`): the default simp set with every hypothesis. This
+  is where an open simp set enters (`wp_pure`, `wp_cmpxchg_*`, `wp_value`'s test of `ElimModal`).
+  Parity with Iris-Lean; `trivial` is extended by `solve_ndisj` in the package's scope (finding 1.1).
+- **Instance search**: `PureExec` (three out-parameters), first instance by priority; the package
+  adds one at priority `high` (6.3). `ElimModal` decides whether a value goal keeps the update.
+  `SideConditions.close` and `synthKnownInsts` call `synthInstance` under `observing?`. I saw no
+  search that can loop.
+- **Normal form left**: `Δ ⊢ gwp β d J g g E e' Φ` (after any step of a `gwp` goal the
+  hypotheses are `g g`), `e'` normalised by the set; at a value `Δ ⊢ Φ v` (head-β-reduced) or
+  `Δ ⊢ fupd β d E E (Φ v)`. The goal is rebuilt from the parsed components (`Wp.toExpr`, ll. 78-82),
+  so the interface's words (`S.wp`, `WP …`) are unfolded to `gwp` after the first step; what the
+  user sees stays `WP …` only because `Sig/Printing.lean` recognises the unfolded term
+  (cross-file finding X.3).
+
+### Against Iris-Lean: how much is copied, and could it have been reused
+
+Compared: `Iris/HeapLang/ProofMode.lean` (1,157 lines: 130 of simp set, about 200 of lemmas,
+about 800 of metaprograms) against this file (1,245) and `TacticLemmas.lean` (448).
+
+- (a) text taken over, verbatim or with names changed: `simpExp` 9 lines, the `ElimModal` test of
+  `elimsFUpd` 8, `findAnyPureExec` 6, `wp_pure e` 6, the two `wp_pure` macros 2, `wp_pures` 4,
+  `recStep` 7, the 15 macros 15, `wp_bind e` 7, the syntax of `wp_apply`/`wp_smart_apply` 4, the
+  prologue of `runTacticHeap` 10, `wp_alloc l` 1, the shared lines of `assertRule` 12:
+  **about 90 lines** here, plus about 66 in `TacticLemmas.lean` (6.2).
+- (b) same skeleton, rewritten for two kinds of goal and no later: goals 126 lines (upstream 34),
+  finish 126 (110), bind 47 (57), pure steps about 75 (60), heap 454 (387 + the 179 of lemmas, which
+  the package replaces by 2 generic ones): **about 830 lines**.
+- (c) new: the postponed side conditions and the `pwp` fallbacks of `wp_apply` (about 165 lines
+  more than upstream's 104), `wp_bind` at the head redex 21, `pure_step` 28, `wp_fork` 9, the
+  guarded bind, the refusal by fraction, `positiveCount`: **about 330 lines**.
+
+Could Iris-Lean's tactics be reused as they are? No. `ProofModeM.runTacticWp` matches
+`Wp.wp (A := Stuckness) (Expr := Exp) (self := wp.def (ι := $ι)) $s $E $e $Φ` in `IProp GF` with
+`UPred.instBIUPred` and `CoPset` masks (upstream ll. 181-193), and every `tac_wp_*` is proved from
+the step-indexed laws with `▷`. Upstream's functions carry a parameter
+`(κ : Q(Wp $prop Exp Val Stuckness) := q(wp.def)) (_hwp : $κ =Q wp.def := ⟨⟩)`, which shows the
+intent to abstract the weakest precondition and pins it to one. Two things of the package do not
+fit Iris-Lean's notation class `Wp PROP Expr Val A` even in principle: a step changes the goal's
+index (`r g` to `g g`), and there is no step modality.
+
+What would allow sharing, in the owner's fork (in increasing cost):
+1. Move what does not depend on any weakest precondition out of `Iris/HeapLang/ProofMode.lean`
+   into `Iris/HeapLang/Tactic.lean` (which the package imports): the simp set (130 lines),
+   `iWpExprSimp`, `findAnyPureExec`, and the *syntax* and macros of `wp_pure`, `wp_pures`,
+   `wp_if` … `wp_match`, `wp_alloc l` (declared with `syntax`, the elaborators given by
+   `elab_rules` in each proof mode). Removes about 110 copied lines here and the sentence
+   "are Iris-Lean's text". Small, mechanical.
+2. Export `iHave` with an option to postpone side conditions (7.3) and `iLoebCore` (4.2).
+3. A structure of laws over a family `W : ι → Mask → Exp → (Val → PROP) → PROP` — bind, value,
+   pure step with a step modality `M n` and an index map `next : ι → ι` — over which
+   `wp_finish`, `wp_bind`, `wp_pure`, `wp_apply` and the generic atomic step are written once;
+   Iris-Lean's `wp.def` (`M n = ▷^[n]`, `next = id`) and the package's `gwp`, `twp` (`M n = id`,
+   `next (r, g) = (g, g)`) are three instances. The package's `tac_gwp_atomic`, which takes the
+   law as an argument, is already the right shape for the heap half. This is a redesign of
+   Iris-Lean's file; I would not make it a condition of publication, but it is the only way the
+   830 adapted lines go away.
+
+### Findings
+
+**7.1 (minor) The tactics are tied to one language and to one instance, more than Iris-Lean's.**
+`Tactics.lean:111-112`:
+```lean
+  | ~q(@gwp _ _ _ _ $U $IU Exp Iris.HeapLang.State _ Val _ (@heapLangProgramG _ _ _ _ $HI)
+      $β $d $J $r $g $E $e $Φ) =>
+```
+`parseWp?` accepts only the state interpretation `heapLangProgramG`, for every tactic. The heap
+tactics need it; `wp_expr_simp`, `wp_finish`, `wp_value`, `wp_bind`, `wp_pure`, `wp_pures`,
+`wp_rec`, `wp_apply` do not (their lemmas hold for any `ProgramG`, see section 6, "Generality").
+Iris-Lean makes this distinction: its pure tactics take any `IrisGS_gen hlc Exp GF` and only
+`runTacticHeapWp` asks for `heapLangInst` (upstream ll. 873-875). A user who gives HeapLang another
+state interpretation (a second ghost heap, prophecies) loses `wp_pures` here and keeps it there.
+Recommendation: match `$inst` in `parseWp?` and let `runTacticHeap` ask for `heapLangProgramG`.
+
+**7.2 (minor) Every tactic is written twice in one body, and the five atomic steps five times.**
+The file has 18 matches on the kind and 19 arms `| .twp` (`grep -c`). In each heap tactic the two
+arms restate the type of the continuation and pick `tac_gwp_X` or `tac_twp_X`
+(`Tactics.lean:956-966`, and the same at 985-995, 1017-1027, 1043-1053, 1079-1090, 1100-1111,
+1142-1154, 1190-1198, 1227-1235). Separately, `wp_store` (ll. 947-966) and `wp_xchg` (977-995)
+differ in three tokens — the constructor of the redex, the law, the result `#()` or `v` — and
+`wp_faa`, `wp_free` and the success branch of `cmpXchgStep` have the same body with another new
+points-to; the two `cont` closures of allocation (ll. 1181-1189, 1218-1226) differ in the
+hypothesis added. The lemma is generic (`tac_gwp_atomic` takes the law), the metaprogram is not.
+Recommendation: one `atomicStep` taking the redex pattern, the new points-to, the result and the
+two laws (about 130 lines become about 60); with 6.4(b), one arm instead of two everywhere.
+
+**7.3 (minor) `assertRule` is an extended copy of a private function of Iris-Lean and edits the
+elaborator's list of pending metavariables.** `Tactics.lean:600-612`:
+```lean
+  let pending := (← getThe Term.State).pendingMVars
+  let val ← instantiateMVars (← elabTerm pmt.term none (mayPostpone := true))
+  …
+      match ← Term.getSyntheticMVarDecl? m with
+      | some { kind := .tactic code ctx kind .., .. } => …
+      | some { kind := .typeClass .., .. } => side := { side with insts := side.insts.push m }
+  …
+  modifyThe Term.State fun s =>
+    { s with pendingMVars := s.pendingMVars.filter (!postponed.contains ·) }
+```
+and ll. 613-627 are the lines of `iHaveCore` (`Iris/ProofMode/Tactics/HaveCore.lean:69-98`). The
+purpose is sound and tested (`Tests/HeapLang/ProofMode.lean:508-617`: an instance or a
+`(h : φ := by tac)` argument of a rule is run after the rule has fixed the mask and the knowledge;
+what fails becomes a goal after the main ones). The cost: the most delicate metaprogram of the
+package depends on `Term.State.pendingMVars`, on the constructors of `SyntheticMVarKind`, and on a
+copy of upstream text that will not follow upstream. Recommendation: in the fork, give `iHave` this
+behaviour (an argument `postpone := true` returning the postponed goals), and call it.
+
+**7.4 (minor) The refusal of `wp_apply` shows the last fallback, a goal the user did not write.**
+Pinned at `Tests/HeapLang/ProofModeErrors.lean:90-93`:
+```
+error: wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ at a subexpression of hl((#1 + #2)):
+  wp_apply: cannot apply gwp β d J r g E hl(!#l) ?Ψ to pwp β d J ⊥ E hl(#1) fun v =>
+    gwp β d J r g E hl((v(&v) + #2)) Φ
+```
+The first line is good. The detail is the error of the third attempt (`pwp ⊥`, ll. 658-661) at the
+innermost context, because `err` keeps the last (`Tactics.lean:647-648`); the informative one is
+the first attempt, at the goal's own hypotheses and at the outermost context where the expression
+has the rule's head. Recommendation: keep the first error at each context, or the one at the
+context whose expression has the same head constructor as the rule's.
+
+**7.5 (minor) Positional tests where the file otherwise uses Qq.** `Tactics.lean:839-841`:
+```lean
+  unless ty.isAppOfArity ``pointsTo 12 do return none
+  unless ← isDefEq (ty.getArg! 9) l do return none
+  return some (ty.getArg! 10)
+```
+(12 = the 9 implicit arguments of `pointsTo`, `Lib/Heap/Heap.lean:60-66`, and `l dq v`; correct
+today.) Iris-Lean's lookup is `let ~q(pointsTo $l' $dq' (some $v)) := ty` (upstream l. 807). If
+`pointsTo` gains an argument, this test fails silently and every heap tactic reports "cannot find
+a points-to". Also `ruleConclusion` (ll. 571-573: `BIBase.wand 4`, `BIBase.forall 4`, `getArg! 3`)
+and `trivialProof?` (ll. 669, 672). Recommendation: Qq patterns, as in the rest of the file.
+
+**7.6 (nit) Messages.** (i) `wp_fork` is `first | wp_apply gwp_fork_guarded | wp_apply twp_fork`
+(ll. 779-783): when it fails at a `gwp` goal the user reads the refusal of `twp_fork`. (ii) The
+macros `wp_if` … `wp_match` fail as `wp_pure: no pure step in <e>` — neither the macro nor the
+pattern is named (Iris-Lean: `Cannot find expression to evaluate`, no better). (iii) Not pinned by
+any test (searched the texts in `NoStepIndex/Tests`): `is not a weakest precondition of HeapLang`
+(the commonest mistake), `no <operation> in <e>` (the second commonest), `no progress`,
+`is not a value`, `takes no step`, `is not one step`, `is not a pure step of HeapLang`,
+`is not a proposition`, `is not an entailment`.
+
+**7.7 (nit) Small things.** Dead code: `ex.isInterrupt || ex.isRuntime` at l. 705 (such
+exceptions do not reach a `catch`), and `leaves goals` at l. 478 (`pureStep` calls
+`iSolveSidecondition` with its default `failOnUnsolved := true`, so no goal is left; to verify,
+V7.c). `pure_step` runs the proof-mode monad by hand,
+`((pureStep e).run { tacName := `pure_step }).run {}` (l. 477). `withLocalDeclDQ `v` (l. 315) names
+the bound value of every bind `v` (shown to the user in `fun v => …`; as Iris-Lean). About 55
+helper definitions are public and used only here; `isNoHyp` has a namesake with another
+implementation in `Sig/Printing.lean:95`. Iris-Lean's trace classes (`wp_bind`, `wp_pure`,
+`wp_apply`, `wp_heap`) have no counterpart: these tactics cannot be traced. `simpExp` finds the
+simp set by the name `` `wp_expr_simp `` (as Iris-Lean).
+
+### To verify with Lean
+
+- V7.a (7.1): in `Tests/HeapLang/ProofMode.lean`, a `gwp` of HeapLang at a local
+  `[ProgramG B GF Iris.HeapLang.State Val]` instead of `heapLangProgramG`, then `wp_pures`:
+  expected refusal "is not a weakest precondition of HeapLang".
+- V7.b (7.6): `example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(#1 + #2) Φ := by wp_fork`
+  — the message is expected to mention `twp`.
+- V7.c (7.7): delete ll. 478 and the `|| ex.isInterrupt || ex.isRuntime` of l. 705; the tests
+  must still pass.
+- V7.d: `example (Φ : Val → iProp B GF) : ⊢ gwp β d J r g E hl(#1) Φ := by wp_expr_simp`
+  — expected `wp_expr_simp: no progress` (Iris-Lean's succeeds); add to the guide's table if so.
+
+### Good
+
+- The goal is parsed once into a typed record (`Wp`, `WpGoal`) and rebuilt by `Wp.toExpr`; almost
+  everything is Qq-typed, so a change of `gwp`'s signature breaks this file at compile time.
+- `wp_bind` without an argument (the head redex, extended to the whole curried call) removes the
+  commonest reason to write an expression pattern by hand.
+- The refusal of a write at a fraction names the hypothesis and the fraction (ll. 866-869); the
+  allocation distinguishes "not positive" from "not known positive" (ll. 1160-1168).
+- `wp_apply`'s extensions each have a test and a stated reason: side conditions after the rule,
+  rules for `pwp`, `True`/`emp` premises closed syntactically ("nothing is unfolded", l. 664).
+- Every syntax has a docstring; the file says where its text is Iris-Lean's (ll. 11-12, 429).
+- Reuse where it was possible: `findECtx`, `findECtxRev`, `fillQ`, `iApply`, `iHave`,
+  `processWand`, `iSolveSidecondition`, `Hyps.removeG` are Iris-Lean's, not copies.
+
+---
+
+## 8. `HeapLang/Sig/Notation.lean` (376 lines)
+
+### Purpose
+
+The surface syntax of the interface `Sig`: Iris-Lean's own syntax for the masked update, the
+weakest precondition, the triple and the invariant, re-targeted in the scope `Sig` to the words of
+a signature `S` that is not written (a hole `sig%`: assigned by unification, else the one `S : Sig`
+of the local context), plus the forms that Iris-Lean does not have: `[G]` on an update,
+`WP[r, g]`, `WP[plain]`, `known(…)`, `known[G](…)`, the claim forms inside `known(…)`, and `↑P`
+at an expected code.
+
+The module docstring (ll. 6-30) is a table of every form and its meaning; I checked each row
+against the macros and found it accurate.
+
+### Inventory
+
+| line | kind | name | what it does | verdict | why |
+|---|---|---|---|---|---|
+| 46 | syntax (global) | `sig%` (`sigHole`) | the signature of a form | keep | nit: internal, not scoped |
+| 50 | syntax (global) | `sig_default% ident` (`sigDefault`) | the postponed default of a hole | keep | the metavariable travels as an identifier (as in 5.6) |
+| 53 | def | `sigsOfContext` | the local variables whose type is syntactically `Sig` | keep | |
+| 62 | term_elab | `elabSigDefault` | if the hole is unassigned when elaboration ends: the unique `S : Sig`, else one of three errors | keep | the errors say what to write |
+| 83 | term_elab | `elabSigHole` | a natural metavariable `?S : Sig` and the postponed check | keep | |
+| 93 | def | `codeLevel?` | the level `L` of a type `Code L` | remove | the same function as `Formula.Code.levelOf?` (finding 8.1) |
+| 99 | def | `elabPropCode` | `P` as a proposition of the level `L`, then its code | move | nothing of `Sig` in it (8.1) |
+| 107 | scoped term_elab on `coeNotation` | `elabCoeCode` | `↑P` at an expected code | move | nothing of `Sig` in it (8.1) |
+| 118, 120, 122, 124 | scoped syntax ×4 | `\|={E₁,E₂}=>[G] P`, `\|={E}=>[G] P`, `P ={E₁,E₂}=∗[G] Q`, `P ={E}=∗[G] Q` | | keep | precedences are Iris-Lean's |
+| 128 | scoped syntax | `WP[r, g] e @ G ; E {{ … }}` | | keep | |
+| 131 | scoped syntax | `inv N p` | | keep; see 8.3 | makes `inv` a keyword in the scope |
+| 135, 137 | scoped syntax | `known(t)`, `known[G](t)` | | keep | |
+| 140, 143, 145 | scoped syntax ×3 (unnamed) | `WP e [{ … }] at n`; `{{ p }} e {{ v, q }}`; `[{ p }] e [{ v, q }] at n` | claim forms, as terms | restate | finding 8.2 |
+| 149 | scoped syntax | `WP[plain] e @ G ; E {{ … }}` | | keep | |
+| 153-159 | scoped macro_rules (6 rules) | the updates | `Sig.fupd sig% …` | keep | |
+| 161-170 | scoped macro_rules (8 rules) | the updates at `G` | `Sig.fupdAt sig% G …` | keep | |
+| 177 | meta def | `parseWpArgs` | `e`, optional `G`, mask (default `⊤`); refuses `?` | keep | (b) of Iris-Lean's `parseWpExpr`: the slot of the stuckness is the knowledge |
+| 183-206 | scoped macro_rules (3 rules) | `WP`, `WP[r, g]`, `WP[plain]` | `Sig.wp`/`wpAt`/`twp`/`twpAt`; `Sig.gwpAt`; `Formula.Theory.wp`/`wpAt (Sig.theory sig%)` | keep | nit: the plain one has no word in `Sig` |
+| 212 | meta def | `tripleBinders` | binders of the postcondition | remove after upstream is public | (a) copy of the private `transformTexanBinders` (`Iris/BI/WeakestPre.lean:113-120`) |
+| 222 | meta def | `tripleCont` | `∀ xs, Q -∗ Φ w` | keep | (b) of the `k` of `parseTexanTriple` |
+| 229-244 | scoped macro_rules (2 rules) | the triples | `∀ {G} {r g}, ⊢ ∀ Φ, P -∗ k -∗ Sig.gwpAt _ G r g E e Φ`; total: `∀ {G}, ⊢ … Sig.twpAt _ G …` | keep; see 8.4 | (b): no `▷` before `k` |
+| 248-262 | scoped macro_rules (2 rules) | the triples in `iprop(…)` | `□ ∀ Φ, P -∗ k -∗ Sig.wpAt sig% G …`; `G` must be written | keep | |
+| 267 | syntax (global) | `inv_or_code%` (`invOrCode`) | | keep | |
+| 269 | scoped macro_rules | `inv N p` | to `inv_or_code% N p` | keep | |
+| 276 | meta def | `parseClaimPost` | `{{ v, q }}` to `fun v => code(q)`; `{{ p }}` to `p` | keep | |
+| 286 | meta def | `parseClaim` | the six claim forms, else the term itself | keep | four precise refusals |
+| 317, 319 | syntax (global) | `known_claim%`, `known_at%` | | keep | |
+| 321-326 | scoped macro_rules (2 rules) | refusal of a claim form outside `known(…)` | | keep | the third form has none (8.2) |
+| 328-330 | scoped macro_rules (2 rules) | `known(t)`, `known[G](t)` | | keep | |
+| 338 | term_elab | `elabKnownClaim` | at an expected code `Code.ofClaim c`, else `Sig.known sig% c` | keep | |
+| 352 | term_elab | `elabInvOrCode` | at an expected code `Code.inv code(p) (nclose N)`, else `Sig.inv sig% N code(p)` | keep | |
+| 366 | term_elab | `elabKnownAtClaim` | `(G : Sig.Know sig%) c` | keep | |
+
+Against Iris-Lean (`Iris/BI/Updates.lean:73-98`, `Iris/BI/WeakestPre.lean:48-158`): the *grammar*
+is reused, not copied — `wpExpr`, `wpPostcond`, `texanPrecond`, `totalTexanPrecond`, and the syntax
+nodes of `WP`, the triples and the updates are Iris-Lean's, and the package only adds scoped
+`macro_rules`, which are tried first. Copied: `tripleBinders` (7 lines). Adapted: `parseWpArgs`,
+`tripleCont` and the four triple rules (about 45 lines). Could Iris-Lean's macros have been kept
+and its notation classes instantiated? No: `FUpd.fupd : CoPset → CoPset → PROP → PROP` and
+`Wp.wp : A → CoPset → Expr → (Val → PROP) → PROP` fix the type of masks to `CoPset`
+(`Updates.lean:68-69`, `WeakestPre.lean:41-42`), the package's masks are `NSet Name`, and the
+signature is not a function of the type of propositions (`S.iProp` is `iProp S.B S.GF`), so an
+instance could not find it. The hole `sig%` is the package's answer and it is a reasonable one.
+
+### Findings
+
+**8.1 (minor) Three declarations of the general layer are in the `Sig` file, one of them a
+duplicate.** `Sig/Notation.lean:93-95`:
+```lean
+def codeLevel? (ty : Expr) : MetaM (Option Expr) := do
+  let ty ← whnfR (← instantiateMVars ty)
+  if ty.isAppOf ``Formula.Code then return some ty.appArg! else return none
+```
+and `ProofMode/CodeNotation.lean:168-170`, which this file imports and whose namespace it opens:
+```lean
+def levelOf? (ty : Expr) : MetaM (Option Expr) := do
+  let ty ← whnfR (← instantiateMVars ty)
+  if ty.isAppOfArity ``Code 10 then return some ty.appArg! else return none
+```
+with the same docstring. `elabPropCode` (l. 99) and `elabCoeCode` (l. 107) — `↑P` at an expected
+`Code L` — mention no signature: they work at any level `L`, and a user of the general layer
+(`Formula` without HeapLang) does not get them. The scope question "anything general stuck in the
+`Sig` file": these three. Recommendation: delete `codeLevel?`; move the other two to
+`ProofMode/CodeNotation.lean` (scoped in `Formula`, or registered in both scopes by
+`attribute [scoped term_elab coeNotation]`). In the other direction, the code branches of
+`elabInvOrCode` and `elabKnownClaim` (`Formula.Code.inv code(p) (nclose N)`, `Formula.Code.ofClaim c`)
+are the only notation for the code of an invariant and of a claim: the general `code(…)` has no
+form for either. That is acceptable (the term forms `inv`, `known` are the interface's), but the
+general layer's documentation should say that these two nodes are written by their constructors
+there.
+
+**8.2 (minor) The claim forms are term syntaxes that exist only to be consumed by `known(…)`.**
+`Sig/Notation.lean:140-145`:
+```lean
+scoped syntax "WP " Iris.wpExpr ppSpace wpPostcond " at " term : term
+scoped syntax texanPrecond ppSpace Iris.wpExpr ppSpace wpPostcond : term
+scoped syntax totalTexanPrecond ppSpace Iris.wpExpr ppSpace wpPostcond " at " term : term
+```
+`known(` takes a `term` (l. 135), so `parseClaim` (ll. 286-314) inspects the syntax of that term,
+and each claim form had to become a term. Consequences: (i) in the scope, `{{ p }} e {{ v, q }}`
+and `… at n` parse as terms anywhere, and two macros exist only to refuse them (ll. 321-326); the
+third form, `WP e [{ v, q }] at n`, has no refusal, so outside `known(…)` the user gets Lean's
+"elaboration function for '…' has not been implemented" with the generated name of an unnamed
+syntax (to verify, V8.a); (ii) the same text reads differently by position: `WP e {{ v, q }}` is a
+proposition, and inside `known(…)` a call claim whose `q` is a code. The second is documented
+(module docstring, ll. 22-28) and is the intended economy; the first is an artefact.
+Recommendation: a syntax category for what `known(…)` takes — the six forms and `term` as the
+last alternative — with `parseClaim` as `macro_rules` on it. The three term syntaxes and the
+refusal macros go, and a user's own claim form becomes one `syntax` and one rule (today: a term
+macro that produces the claim, which works because of the fallback `| _ => return t`, l. 314).
+At least: add the third refusal and name the three syntaxes.
+
+**8.3 (minor) `inv` is a keyword wherever the scope is open.** `Sig/Notation.lean:131`:
+```lean
+scoped syntax:lead "inv " term:max ppSpace term:max : term
+```
+Iris-Lean has no such token (`inv N P` there is the application of a definition). Under
+`open scoped Sig` an identifier `inv` — a hypothesis, a local definition, a field written `(inv)` —
+no longer parses (to verify, V8.b). The reason for the token is good (the body is read as
+`code(…)`, and the signature is not written). Recommendation: say it in the usage guide where the
+form is introduced; no change needed.
+
+**8.4 (minor, to verify) The binders that a triple introduces cannot be named by its user.**
+`Sig/Notation.lean:236`:
+```lean
+      `(∀ {G : Sig.Know sig%} {r g}, ⊢ ∀ $Φ:ident, $P -∗ $k -∗ Sig.gwpAt _ G r g $E $e $Φ)
+```
+`G`, `r`, `g` are written in a quotation, so they carry the macro's scope: the lemma's implicit
+arguments are `G✝`, `r✝`, `g✝`, and `spec (G := G₀)` should be refused. Signs that this is so:
+`wp_start` renames the introduced knowledge to `G` itself (`Sig/Triple.lean:119-121`), and no file
+passes `(G := …)`, `(r := …)` or `(g := …)` to a lemma stated as a triple (searched
+`Examples`, `HeapLang/Lib`, `Tests/Interface`; the three hits are lemmas stated without the
+notation). When the knowledge matters, the user writes `@ G ; E` with their own `G` (l. 237),
+which is documented; `r`, `g` have no such form. Recommendation: verify (V8.c); if confirmed,
+either generate the three names unhygienically on purpose and document them as the triple's
+argument names, or state in the docstring of the triple that they are found by unification only.
+
+**8.5 (nit) Small things.** `let Φ : Lean.Ident := ⟨(← `(Φ)).raw⟩` four times (ll. 232, 240,
+253, 260). Raw positions `stx[1]`, `stx[2]` in the four elaborators (ll. 63, 111, 340, 354-355,
+367-368) where a quotation pattern would name the parts (as 5.4). The five internal syntaxes
+`sig%`, `sig_default%`, `inv_or_code%`, `known_claim%`, `known_at%` are global tokens for every
+importer. Iris-Lean's macros attach the source span of the notation to the constant
+(`wrapIpropSpan`, `Updates.lean:79-86`) so that hover on `|={E}=>` shows `FUpd.fupd`; the scoped
+rules here do not, so hover on the interface's forms shows nothing. `WP[plain]` expands to
+`Formula.Theory.wp (Sig.theory sig%)`, the one form of the table with no word in `Sig`.
+`open Iris.HeapLang (Exp Val)` (l. 37) looks unused.
+
+### To verify with Lean
+
+In a file with `open scoped Sig` and `variable {S : Sig}`:
+- V8.a (8.2): `example (e : Exp) (n : Nat) : S.iProp := WP e [{ v, True }] at n` — expected:
+  "elaboration function for … has not been implemented"; compare
+  `example (e : Exp) : S.iProp := {{ True }} e {{ v, True }}`, which has the written refusal.
+- V8.b (8.3): `example (inv : Nat) : inv = inv := rfl` — expected: a parse error.
+- V8.c (8.4): for a lemma `spec` stated `{{ P }} e {{ v, RET v; Q }}` and a `G₀ : S.Know`:
+  `#check spec (G := G₀)` — expected: "invalid argument name 'G'"; `#check @spec` shows the names.
+- V8.d (8.1): replace the three uses of `codeLevel?` by `Code.levelOf?` and delete it.
+
+### Good
+
+- The grammar is Iris-Lean's own, re-read by scoped macros: a reader who knows Iris reads the
+  statements at once, and nothing of the grammar is copied.
+- `sig%` gives the interface statements without `S.` on every word, and the three errors of
+  `elabSigDefault` (ll. 70-77) each say what to write.
+- Expected-type dispatch (`inv_or_code%`, `known_claim%`) lets one written form be the proposition
+  or its code. It is also the working way to extend `code(…)`: a term whose elaborator returns a
+  code when a code is expected is accepted as a leaf, with no change to `code(…)` itself. This
+  answers part of finding 5.7 and deserves a sentence in the documentation of `code(…)`.
+- `parseClaim`'s refusals are specific ("a total call claim has a measure: `… [{ … }] at n`").
+
+---

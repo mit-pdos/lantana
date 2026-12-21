@@ -8,7 +8,9 @@ Reference census of the package `NoStepIndex` (review tool; not part of the pack
 For every user-written declaration `D` of the package (one that has a declaration range of its
 own), list the user-written declarations of the package that mention `D` in their type or value
 (through their auxiliary declarations too), by the part of the package that mentions it.
-Usage, from `no-step-index/`: `lake env lean <this file>`; writes `census.tsv` next to this file.
+Usage, from a built copy of `no-step-index/`: `CENSUS_OUT=<directory> lake env lean <this file>`; writes
+`census.tsv` (one row per declaration) and `edges.tsv` (used, user, module of the user) there. Run on a
+copy whose `example`s are named (`name-examples.py`), so that what only an `example` uses is counted.
 -/
 
 def partOf (m : Name) : String :=
@@ -69,6 +71,7 @@ def kindOf (env : Environment) (n : Name) (ci : ConstantInfo) : MetaM String := 
 
 run_cmd liftTermElabM do
   let env ← getEnv
+  let outDir := (← IO.getEnv "CENSUS_OUT").getD "."
   -- all constants of the package
   let mut pkg : Array (Name × Name × ConstantInfo) := #[]
   for (n, ci) in env.constants.toList do
@@ -104,7 +107,7 @@ run_cmd liftTermElabM do
       for u in us.toList do
         let um := (pkgModule? env u).map (·.toString) |>.getD "?"
         edges := edges.push s!"{used}\t{u}\t{um}"
-  IO.FS.writeFile "/home/agent/.claude-3/jobs/38cbe7d4/tmp/census/edges.tsv"
+  IO.FS.writeFile (outDir ++ "/edges.tsv")
     ("\n".intercalate edges.toList ++ "\n")
   let simps ← getSimpTheorems
   let mut out : Array String := #[]
@@ -131,6 +134,6 @@ run_cmd liftTermElabM do
     rows := rows.push (m.toString, line, row)
   let sorted := rows.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2.1 < b.2.1)
   for r in sorted do out := out.push r.2.2
-  IO.FS.writeFile "/home/agent/.claude-3/jobs/38cbe7d4/tmp/census/census.tsv"
+  IO.FS.writeFile (outDir ++ "/census.tsv")
     ("\n".intercalate out.toList ++ "\n")
   logInfo m!"primary declarations: {prim.size}; constants of the package: {pkg.size}"

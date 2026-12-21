@@ -1,0 +1,22 @@
+declarations of the critical path (syntax declarations excluded): 1376
+first reached from: sig=738, +hl,hllib,pm=109, +examples=6, +lib,ext=88, +limits=62, +tests=197, never=176
+  abbrev     sig=90, +hl,hllib,pm=18, +examples=0, +lib,ext=5, +limits=7, +tests=7, never=2
+  class      sig=28, +hl,hllib,pm=4, +examples=1, +lib,ext=1, +limits=0, +tests=3, never=0
+  def        sig=114, +hl,hllib,pm=2, +examples=0, +lib,ext=4, +limits=2, +tests=4, never=1
+  inductive  sig=7, +hl,hllib,pm=0, +examples=0, +lib,ext=0, +limits=0, +tests=0, never=0
+  instance   sig=49, +hl,hllib,pm=42, +examples=5, +lib,ext=6, +limits=4, +tests=74, never=36
+  structure  sig=18, +hl,hllib,pm=0, +examples=0, +lib,ext=1, +limits=0, +tests=0, never=0
+  theorem    sig=432, +hl,hllib,pm=43, +examples=0, +lib,ext=71, +limits=49, +tests=109, never=137
+
+  IProp                           1: sig=1, +hl,hllib,pm=0, +examples=0, +lib,ext=0, +limits=0, +tests=0, never=0
+  Model/Combined                  9: sig=2, +hl,hllib,pm=0, +examples=0, +lib,ext=2, +limits=0, +tests=5, never=0
+  Model/Formula                 216: sig=102, +hl,hllib,pm=41, +examples=4, +lib,ext=5, +limits=7, +tests=33, never=24
+  Model/Ghost                   132: sig=39, +hl,hllib,pm=7, +examples=0, +lib,ext=3, +limits=3, +tests=37, never=43
+  Model/Inv                     197: sig=100, +hl,hllib,pm=18, +examples=0, +lib,ext=21, +limits=14, +tests=27, never=17
+  Model/Knowledge                41: sig=14, +hl,hllib,pm=0, +examples=0, +lib,ext=9, +limits=3, +tests=8, never=7
+  Model/Logic                   106: sig=66, +hl,hllib,pm=11, +examples=0, +lib,ext=7, +limits=9, +tests=3, never=10
+  Model/Order                   107: sig=77, +hl,hllib,pm=2, +examples=0, +lib,ext=11, +limits=1, +tests=4, never=12
+  Model/Tower                   169: sig=105, +hl,hllib,pm=2, +examples=1, +lib,ext=2, +limits=1, +tests=39, never=19
+  ProgramLogic/Formula          114: sig=63, +hl,hllib,pm=0, +examples=0, +lib,ext=8, +limits=14, +tests=12, never=17
+  ProgramLogic/Knowledge         62: sig=23, +hl,hllib,pm=0, +examples=0, +lib,ext=8, +limits=4, +tests=16, never=11
+  ProgramLogic/WeakestPre       222: sig=146, +hl,hllib,pm=28, +examples=1, +lib,ext=12, +limits=6, +tests=13, never=16

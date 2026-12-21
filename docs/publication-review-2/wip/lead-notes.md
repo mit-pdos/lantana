@@ -505,3 +505,62 @@
   (`unusedArguments, docBlame, checkType, synTaut, unusedHavesSuffices, impossibleInstance, nonClassInstance`);
   so the README sentence is true; only the wording is ambiguous next to `linter.missingDocs = false`.
 - Licence headers: Lantana/ has them in 196 of 196 files; no-step-index/NoStepIndex/ in 0 of 206.
+
+## Session 3 additions (lead, 2026-12-21 late) — findings not yet above
+
+### T-KNOWN. Is `Generated` the right class? (Lean-checked: tmp/checks/Chain.lean, all pass)
+- `Chain V` := least class closed under `y ↦ y ⊓ V y` and meets (the deflationary iteration from ⊤, i.e. the classical
+  deflationary fixed point / transfinite approximation sequence). `knownC V := sInf (Chain V)`.
+- Proved: `knownC_consistent`, `Chain.knownC_le_apply` (elimination), `knownC_coind` (coinduction, same shape),
+  `le_knownC` (introduction), `Chain.mem` (induction, weaker closure hyp.), `Chain.generated` (Chain ⊆ Generated, so every
+  property of all generated knowledges — Fits, plainness … — holds on the chain), `known_le_knownC`,
+  `knownC_eq_gfp` (monotone V), `knownAmong_chain : knownAmong (Chain V) V = knownC V`,
+  `knownAmong_le_knownC` (optimality for every class closed under meets and under `y ↦ y ⊓ V y` — weaker hypothesis than
+  `knownAmong_le_known`), `knownAmong_generated_le`.
+- STRICT example `V₀` on `Fin 3 → Prop` (found by brute force: none on 1 or 2 claims, 16,524 of 200,000 sampled maps on 3):
+  V ⊤ = {a}, V {a} = {a,b}, V {a,b} = ∅ (a's validity depends negatively on b; b's on itself). known V₀ = ∅,
+  knownC V₀ = {a}; {a} is consistent. `known_lt_knownC`.
+- In the whole package the constructor `Generated.apply` is used only in Knowledge.lean (l.46 `known_le_apply`, where
+  `y ⊓ V y ≤ V y` would do; l.86/89 `same_generated`; l.101 `Generated.comp`) and Robust.lean l.77. No rule of the program
+  logic, no test, no limit uses that the class is closed under `V`.
+- docs/consistent-knowledge.md §1.4 says "there are two extreme choices … Optimality says that the second choice loses
+  nothing against any class in between" — true only among classes closed under V; that requirement is not motivated.
+  No mention of inflationary/deflationary fixed points anywhere (grep) although that is THE classical canonical
+  post-fixed point of a non-monotone map. => theory finding of the first order: decide and document.
+- Cut.lean relation: every consistent x is `knownAt x V`; so {a} is reachable with the cut u = {a}, but the cut must be
+  supplied; knownC is canonical.
+
+### Lean checks (tmp/checks): Check1.lean (C1 Fits ✓-hyp redundant; C2/C2' Claims.Consistent/TConsistent = Lattice.Consistent
+  by Iff.rfl), Check2.lean (C3 `GhostMapR K V H = HeapR K V H := rfl` passes; C4 `NoStepIndex.twp_wand` (∗ form) vs
+  `Sig.twp_wand` (curried) — one short name two statements; C5 four spellings of the proposition type), Base.lean
+  (statement bases), Chain.lean.
+
+### Statement bases (Base.lean): Sig.triple_adequacy 291 defs/48 files; Sig.wp_adequacy 293/48; pwp_adequacy_heap 118/25
+  (no Formula, no Knowledge); pwp_adequacy 105/22; twp_total_heap 101/21; fupd_soundness_of_holds 73/13.
+  => adequacy does not rest on the second foundation; present the small-base theorem as the soundness headline.
+
+### Declaration-level closure of the interface (census/out/path-closure.tsv): 1,376 path declarations; first reached from
+  HeapLang/Sig 738; +HeapLang/HeapLang.Lib/ProofMode 109; +Examples 6; +Lib/Extensions 88; +Limits 62; +Tests 197; never 176.
+  523 (38%) used by nothing a user touches. Per-directory table in the summary of the session (kept in census/out).
+### Unreferenced: 608 declarations no named declaration mentions (498 also in no remaining example/macro/gate file).
+
+### Other new items
+- Publication blocker: 0 of 206 files carry a licence/copyright header; NOTICE asserts adapted files carry one; NOTICE's
+  CRIS path stale (`ProgramLogic/Formula/` → `Model/Formula/`); no paco entry.
+- Total correctness asymmetry: library twp = lfp (wpPre) has no call spec; general twpJ in docs/total-correctness-calls/
+  TotalCalls.lean (721 lines, declares into NoStepIndex.*, gate step 8) — half-way state.
+- ProgramLogic fixed at Ordinal.{0}/Type/Type 1 by choice (types only, no ordinal lemma used).
+- GhostMapR = HeapR (rfl): Lib/GhostMap (350) and Lib/Heap/Heap (357) restate parallel laws; upstream builds gen_heap on
+  ghost_map.
+- README "every declaration is public": 26 private declarations in 16 files. README cites the main development's
+  docs/naming.md, whose rules the prototype breaks (45 allow-listed).
+- docs/no-step-index-interface.md is a stale process record; two-foundations.md l.1600 stray `>>>`.
+- No related work for the stratification foundation; Nola credited only in consistent-knowledge.md.
+
+### Examples reader finished (tmp/review/examples.md, 1792 lines) — headline findings to verify and use:
+  not minimal (10 files show every capability; 5 files test a law or a ported library); RecursiveMailbox written against the
+  model (~20 Model names, `.{1}`); ~275 lines second copies of proof text; `runs` defined 3× (LockClient:81, Callback:49,
+  LockedCallback:66); `heapSig (ExtRes := GenMap TokenR)` under three names; no default for `hstep` in the family rule;
+  `wp_par` takes one code and one proposition; 7 closing theorems with postcondition True (2 in README Main theorems);
+  "three invariants" (README:400, NestedLocks:8) should be two; global anonymous instances pick implementations;
+  dead: Twice.tick (docstring false), EvenOdd.odd_known, Callback.keep_run; StoredTask:13 docstring wrong.

@@ -502,4 +502,65 @@ order. Docstring accurate.
 
 **Good.** General in `I`, in `B`, `GF`, `U`, `D`: the right generality for a test of the model.
 
+---
+
+## 6. `Tests/Model/Ghost/OneShot.lean` (90 lines)
+
+**Purpose.** Not a test: a resource algebra (the one-shot token,
+`Option (Csum (Excl Unit) Unit)`: `pending`, exclusive, updates to `shot`, persistent) with nine
+facts about it, and one proposition `tokState` with one rule. It is a fixture: imported by
+`Tests/Model/Foundations/StoredUpdate.lean`, `Tests/Model/Formula/UpdateWorld.lean` and
+**`Limits/Model/WorldUpdate.lean`** (and through `UpdateWorld` by `Limits/Model/UpdateLimit.lean`
+and `Tests/Model/Formula/ThirdParty.lean`). The docstring describes the algebra accurately but
+does not say that the file is a fixture, nor for whom half of its lemmas exist.
+
+**Inventory.** (uses from the census `docs/publication-review-2/census/out/census.tsv`)
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 22 | def | `Tests.Model.Ghost.OneShot` | the type of the cell; a `def`, "so that instance terms stay small" | move | the name of the type is the namespace of the file; used by 74 declarations, 14 of them in `Limits/` |
+| 26, 29 | instance | `instUCMRA`, `instIsInc` | by `inferInstanceAs` | move | |
+| 33 | def | `empty` | the unit | move | used by `Limits/Model/WorldUpdate.lean` and by the proofs below only |
+| 36, 39 | def | `pending`, `shot` | the two tokens | move | |
+| 43 | instance | `shot_coreId` | `shot` is its own core | move | |
+| 45 | theorem | `not_valid_pending_op_shot` | `¬✓ (pending • shot)`, proof `id` | move | **only** user: `Limits.Model.WorldUpdate.ownPending_sep_ownShot` |
+| 47-49 | theorem | `valid_shot_op_of_valid_op` | auxiliary of `pending_shot` | merge | only user is `pending_shot`; inline |
+| 51-55 | theorem | `pending_shot` | `pending ~~> shot` | move | users: `tokState_shot`, `Limits.Model.WorldUpdate.ownM_pending_shot` |
+| 57-60 | theorem | `eq_empty_of_valid_pending_op` | a frame of `pending` is the unit | move | users: `eq_pending_of_ord`, `Limits…valid_worldUpd_ownPending_or_ownShot` |
+| 62-65 | theorem | `eq_pending_of_ord` | a valid element above `pending` is `pending` | move | **only** user: `Limits.Model.WorldUpdate.ownPending_holds_iff` |
+| 67-71 | theorem | `eq_shot_of_ord` | a valid element above `shot` is `shot` | move | **only** user: `Limits.Model.WorldUpdate.ownShot_holds_iff` |
+| 77 | abbrev | `tokState` | `ownBase pending ∨ ownBase shot`, at any rank order, in a world whose base is the cell | move | 15 users, all tests |
+| 79-82 | theorem | `tokState_shot` | `tokState ⊢ |==> ownBase shot` | move | the rule the two stored-update stories run; pins `ownOf_update` at the base |
+
+**Findings.**
+
+1. **major (a limit of the model rests on a file of `Tests/`).** `Limits/Model/WorldUpdate.lean`
+   imports this file and takes five of its statements; three theorems here have no user but that
+   limit (`not_valid_pending_op_shot`, `eq_pending_of_ord`, `eq_shot_of_ord`). The limits are
+   claims of the package (`docs/two-foundations.md` "The limits" cites them); their supporting
+   algebra should not live in a directory whose name says "test", in a namespace
+   `NoStepIndex.Tests.Model.Ghost.OneShot`. `scripts/check-layers.py` allows it only because the
+   rows of `Tests/Model` and `Limits/Model` are unconstrained (`(None, None)`, l. 129, 133).
+   Recommendation: `Lib/OneShot.lean` (the directory of "first-order ghost state"; it would import
+   `Model/Ghost` only, which the row of `Lib` allows), namespace `NoStepIndex.OneShot`, with a
+   docstring that says which files use it. Iris-Lean has no one-shot algebra
+   (`grep -rli "one.\?shot" .lake/packages/iris/Iris`: no hit), so it is not a duplicate.
+2. **minor (fragile proofs for a fixture of a limit).** The facts are proved by unfolding the
+   algebra to its constructors:
+   `theorem not_valid_pending_op_shot : ¬✓ (pending • shot) := id` (l. 45),
+   `rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;> trivial` (l. 49),
+   `all_goals first | rfl | exact hy.elim` (l. 71). They hold as long as `•` and `✓` of
+   `Option`, `Csum` and `Excl` in Iris-Lean reduce by `whnf` to `True`/`False`; a change of
+   Iris-Lean's definitions (not of their meaning) breaks them, with no hint in the script of what
+   was meant. Acceptable in a test; if the file moves to the library, a comment on each
+   ("by cases on `z`: the only frame of `pending` is the unit") or the lemmas of
+   `Iris/Algebra/Csum.lean` would make them robust.
+3. **nit.** `valid_shot_op_of_valid_op` (l. 47) is public, has one user (`pending_shot`) and a
+   hypothesis `hx : x = pending ∨ x = shot` that is used at `x = pending` only. Inline it.
+
+**To verify with Lean.** Nothing.
+
+**Good.** `tokState` and `tokState_shot` are stated at every rank order and every `GF`; the type
+is a `def` with instances by `inferInstanceAs` for a stated reason.
+
 <!-- NOTES-CONTINUE -->

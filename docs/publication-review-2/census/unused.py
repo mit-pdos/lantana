@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""For every primary declaration that no *named* declaration of the package mentions (census
+"""Usage: unused.py <repository root> <output directory of Census.lean> [<copy of the package to search>].
+For every primary declaration that no *named* declaration of the package mentions (census
 `users == 0`), look for textual occurrences of its last name component in the places the kernel
 census cannot see: `example`s, macros / syntax / elaborators, and the Lean file of the gate that is
 outside the library.  Output: unused.tsv (name, module, line, kind, simp, where-seen)."""
 import csv, re, sys, pathlib
 
-ROOT = pathlib.Path('/work/wt/lantana-publication-review-2')
-PKG = ROOT / 'no-step-index'
+ROOT = pathlib.Path(sys.argv[1]).resolve()
+OUT = pathlib.Path(sys.argv[2]).resolve()
+PKG = pathlib.Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else ROOT / 'no-step-index'
 files = sorted((PKG / 'NoStepIndex').rglob('*.lean')) + sorted((PKG / 'scripts').glob('*.lean')) \
     + [PKG / 'NoStepIndex.lean', ROOT / 'docs/total-correctness-calls/TotalCalls.lean']
 
@@ -37,7 +39,7 @@ for f in files:
     kind = None; buf = []
     def flush():
         if kind and (kind in HIDDEN or kind.startswith('#')) and buf:
-            hidden_text.setdefault(kind if not kind.startswith('#') else '#cmd', []).append((str(f.relative_to(ROOT)), '\n'.join(buf)))
+            hidden_text.setdefault(kind if not kind.startswith('#') else '#cmd', []).append((f.name, '\n'.join(buf)))
     for line in src.split('\n'):
         m = START.match(line)
         if m:
@@ -47,12 +49,12 @@ for f in files:
     flush()
     # gate programs and the outside file: everything in them is invisible to the census
     if 'scripts/' in str(f) or 'docs/' in str(f):
-        hidden_text.setdefault('gate-file', []).append((str(f.relative_to(ROOT)), src))
+        hidden_text.setdefault('gate-file', []).append((f.name, src))
 
 def word(name):
     return re.compile(r'(?<![A-Za-z0-9_\'!?])' + re.escape(name) + r'(?![A-Za-z0-9_\'!?])')
 
-rows = list(csv.DictReader(open('/home/agent/.claude-3/jobs/38cbe7d4/tmp/census/census.tsv'), delimiter='\t'))
+rows = list(csv.DictReader(open(OUT / 'census.tsv'), delimiter='\t'))
 out = []
 for r in rows:
     if int(r['users']) != 0:
@@ -66,7 +68,7 @@ for r in rows:
             seen[kind] = c
     out.append((r['name'].removeprefix('NoStepIndex.'), r['module'].removeprefix('NoStepIndex.'), r['line'], r['kind'],
                 r['simp'], ' '.join(f'{k}:{v}' for k, v in sorted(seen.items()))))
-w = csv.writer(open('/home/agent/.claude-3/jobs/38cbe7d4/tmp/census/unused.tsv', 'w'), delimiter='\t')
+w = csv.writer(open(OUT / 'unused.tsv', 'w'), delimiter='\t', lineterminator='\n')
 w.writerow(['name', 'module', 'line', 'kind', 'simp', 'seen_in_hidden_places'])
 w.writerows(out)
 tot = len(out); none = sum(1 for o in out if not o[5])

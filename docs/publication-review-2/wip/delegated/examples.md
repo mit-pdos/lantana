@@ -7,7 +7,8 @@ unless they start with `docs/` or `README` (then relative to the worktree root o
 
 Read for orientation, in full unless a range is given: `no-step-index/README.md`,
 `docs/no-step-index-usage.md`, `docs/naming.md`, `docs/two-foundations.md` (lines 1-140, 359-1371,
-1608-1933), all seven files of `HeapLang/Sig/`, `HeapLang/Basic.lean`, and of `HeapLang/Lib/`:
+1608-1933), seven of the eight files of `HeapLang/Sig/` (all but `Printing.lean`, which was not
+read), `HeapLang/Basic.lean`, and of `HeapLang/Lib/`:
 `Lock`, `SpinLock`, `LandinsKnot`, `Par`, `TaskQueue`, `LockedQueue`, `Mailbox` (lines 1-130),
 `RwLock`; outlines of `Counter`, `Array`, `Spawn`, `TicketLock`. Tests read in full for overlap:
 `Tests/Interface/{Lock,Par,ClaimFamily,Total,Iterate,Saved,Extended,Linking}.lean`; module
@@ -384,14 +385,19 @@ accurate.
 
 **Findings.**
 
-1. **major** — The example names a law of the layer below the interface, four times:
+1. **minor (interface gap; the only one of its kind)** — The example names a law of the layer
+   below the interface, four times:
    `ArrayClient.lean:89` `wp_apply gwp_load_offset (off := 2) rfl $$ Hb₁` (also l.92, 99, 102).
    `gwp_load_offset` is `HeapLang/Laws.lean:445`, stated at the general
    `gwp β d J r g E hl(!#(l + off)) Φ`, the weakest precondition of which
    `docs/no-step-index-usage.md` §13 says "nothing above needs" it. It is the only `gwp_` law named
    in any example or library (`grep -rno "gwp_[a-z_]*" Examples HeapLang/Lib`: these four and
    `Sig.gwp_of_wp` in `Lib/Par.lean:59`). Iris-Lean's name for the law is `wp_load_offset`
-   (`Iris/HeapLang/DerivedLaws.lean:172`). Recommendation: either `wp_load` handles
+   (`Iris/HeapLang/DerivedLaws.lean:172`). The use is deliberate, not an accident of this file:
+   `Tests/HeapLang/ProofMode.lean:323-324` says "the laws of a load and a store at an offset
+   apply by `wp_apply`, as in Iris-Lean", and applies `gwp_store_offset`, `gwp_load_offset`
+   (l.331, 334) and `twp_load_offset` (l.346) the same way. So a user of arrays must know the
+   name `gwp` and, for a total proof, a second name. Recommendation: either `wp_load` handles
    `l ↦∗{dq} vs` at an offset, or the interface gives the law under Iris-Lean's name
    (`wp_load_offset`, `wp_store_offset`), and the example uses that.
 2. **major (minimality)** — 59 lines of proof for a client of a ported library, of which the
@@ -852,7 +858,7 @@ does not mention `aboveClient` as a client, only `twice_known_above`).
    (`Twice.lean:135-139` `S.tripleClaim ⊤ hl(&t &f &x) code((□ ∀ (k : Int) (y : Val), known({{ p k y }} hl(&f &y) {{ z, p (k + 1) z }})) ∗ p n x) fun z => p (n + 2) z`).
    Recommendation: keep `twice_spec`, `incr`, one direct client and the stored section; move
    `tickClient*` and `twice_known_above` + `aboveClient*` to `Tests/Interface/` (the second as the
-   test of the consequence rule); the file drops from 263 to about 190 lines and has one subject.
+   test of the consequence rule); the file drops from 263 to about 200 lines and has one subject.
 2. **minor** — Dead definition with a false docstring. `Twice.lean:101-103`
    "Add one to the cell `l`. An abbreviation, so that it is the closure that `tickClient` passes
    once the cell is allocated." / `abbrev tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))`.
@@ -1292,4 +1298,495 @@ stores the closure's own specification, in 16 lines, with the self-reference on 
 and no later. `call_spec` runs a claim that came out of a lock (`LockedCallback.lean:116`
 `wp_smart_apply Sig.known_wp $$ Hf HΦ`). The closing statement names both locks.
 
-<!-- APPEND-HERE -->
+---
+
+# Questions specific to this scope
+
+## A. What each example shows that nothing else shows
+
+"Nothing else": no other example, no library of `HeapLang/Lib/`, no test under `Tests/`. Where
+the honest answer is "nothing", it says so and names where the same thing is.
+
+| # | file | the one thing | also shown by |
+|---|---|---|---|
+| 1 | `LockClient` | the smallest client whose lock resource holds a claim (`callbackCode`), written against the class `Lock` and closed by one line per implementation | the first client (`counterClient`) is `Tests/Interface/Par.lean` with a lock; claims under a lock are how `HeapLang/Lib/LockedQueue.lean` implements the task queue |
+| 2 | `ReadOnlyCell` | nothing of this logic | `pointsTo_persist` on the same expression: `Tests/HeapLang/ProofMode.lean:281-285` |
+| 3 | `TwoLocks` | the proofs of `LockClient` closed unchanged at a second lock (l.33-39) | two implementations at one signature: `NestedLocks`, `LockedCallback`; second closing: `TaskQueue/Closed`, `SentHandles.sendLock_ticket_adequate` |
+| 4 | `CounterClient` | nothing of this logic: a client of the ported monotone counter | closed again by `Tests/Interface/Extended.lean:77-79` |
+| 5 | `ParClient` | nothing of this logic: `wp_par` with ghost resources as postconditions, the counter with contributions | `wp_par`: `RwLockClient`, `ArrayClient` |
+| 6 | `RwLockClient` | a family of codes indexed by a fraction whose meaning the client proves `Fractional` | nothing else; it is a property of the port of `RwLock` |
+| 7 | `ArrayClient` | nothing of this logic: the array library, halves of arrays across `par` | array laws: `Tests/HeapLang/ProofMode.lean:331-369` |
+| 8 | `Callback` | the simplest self-referential specification: a claim stored in a bare invariant, known by `Sig.known_cofix_pure_step`, with the claim itself restoring the invariant | the same program one and two layers down (`Tests/ProgramLogic/Knowledge/Callback.lean`, `Tests/ProgramLogic/Formula/Client.lean`); the same step in `StoredTask`, `LockedCallback`, `TaskQueue/Clients` |
+| 9 | `StoredTask` | a `wp_cofix` loop inside an example; a writer and a caller of stored tasks in two threads | mechanism: `Callback`; `wp_cofix`: eight libraries; the program: `Tests/ProgramLogic/Knowledge/StoredTask.lean` |
+| 10 | `EvenOdd` | mutual recursion through two heap cells by one coinduction over a family of claims; and the only total claims introduced by a user (`Sig.known_of_twp`) | the family rule: `Reentrant`, `TaskQueue/Clients` (pair), `Tests/Interface/ClaimFamily.lean`; lower layer: `Tests/ProgramLogic/Knowledge/Mutual.lean` |
+| 11 | `Reentrant` | a triple taken as an argument (Iris's form) fed from a family of claims, where the hypothesis of `wp_cofix` cannot be used | triple as argument: `Twice.twice_spec`, `Tests/Interface/Iterate.lean` |
+| 12 | `LandinsKnot` | recursion through the store packaged as a library: the client's proof has no recursion; the library's total specification with a measure on values | termination: `EvenOdd`; lower layer: `Tests/ProgramLogic/Knowledge/KnotFactorial.lean` |
+| 13 | `Twice` | a claim whose precondition contains claims, stored for all its arguments under a quantifier in an invariant; the only use of `Sig.known_consequence_triple`; the only lemma generic in a code family with `[Means]` | l.1-125 (triple as argument): `Reentrant`, `Tests/Interface/Iterate.lean` |
+| 14 | `TaskQueue/Clients` | clients of a library interface whose specification speaks of claims; a task that puts itself back through that interface; a claim proved from a resource that is used up (`through_known`) | the pair: `Tests/Interface/ClaimFamily.lean`, `EvenOdd` |
+| 15 | `TaskQueue/Closed` | one client with stored programs closed at two unrelated implementations, one of them with no ghost state beyond `heapSig` | second closing as such: `TwoLocks` |
+| 16 | `RecursiveMailbox` | a node of the user: a predicate under its own invariant | signature with the node: `Tests/Interface/Extended.lean` (imports this file) |
+| 17 | `NestedLocks` | a library's handle stored by its code in another lock's resource, the stored lock replaced at run time; pure Iris proof | `SentHandles`, `LockedCallback`, `Tests/Interface/Saved.lean` (`stored_handle`) |
+| 18 | `SentHandles` | a handle that is not persistent (the join handle, with its token) moved through another library | handle by its code: `NestedLocks` |
+| 19 | `LockedCallback` | nesting and self-reference in one resource: a callback whose claim lies in the resource of a lock that the callback takes, beside another lock's handle | each half: `NestedLocks`, `Callback`, `LockClient.callbackClient` |
+
+## B. Where two examples show the same thing: which stays
+
+| the same thing | examples | keep | why |
+|---|---|---|---|
+| a cell holding 0 or 1 under a lock, a writer and a reader | `LockClient.counterClient`, `TwoLocks.twoLockClient`, `SentHandles.sendLock` (and `Tests/Interface/Par.lean`) | `LockClient.counterClient` | the other two repeat its script (46 and 23 lines) around one new line each |
+| a callable that stores itself, with its claim, by `Sig.known_cofix_pure_step` | `Callback.exchange_known`, `StoredTask.storeSelf_known`, `LockedCallback.tick_known`, `TaskQueue.Clients.repeatInc_known` | `Callback` (bare invariant) and `repeatInc_known` (through a library's interface) | the two ends of the range; `StoredTask` is `Callback` plus a fork, `LockedCallback` is the two combined with `NestedLocks` |
+| claims of several calls known together (`Sig.known_cofix_map_pure_step`) | `EvenOdd.parity_known`, `Reentrant.step_known`, `TaskQueue.Clients.member_known`, `Tests/Interface/ClaimFamily.lean` | `EvenOdd` (two functions through the heap) and `Reentrant` (one function at all its arguments, 9 lines) | the pair of tasks is the test again, with resources nothing observes |
+| a triple taken as an argument | `Reentrant.count_spec`, `Twice.twice_spec` (+ `twiceClient`, `tickClient`), `Tests/Interface/Iterate.lean` | `Reentrant.count_spec`; `twice_spec` only as the contrast to `twiceClaim` | `tickClient` and `twiceClient` are Iris proofs with nothing of this logic |
+| termination | `EvenOdd.parity_terminates`, `LandinsKnot.main_terminates` | both, if `LandinsKnot` stays | different mechanisms: total claims of the user by a measure; the library's total specification |
+| a handle (an invariant) stored by its code | `NestedLocks`, `SentHandles.sendLock`, `LockedCallback`, `Tests/Interface/Saved.lean` | `NestedLocks` | one library, shortest proofs, the stored lock changes; `sendLock` is `LockClient` again |
+| the same proof closed at a second implementation | `TwoLocks` l.33-39, `SentHandles.sendLock_ticket_adequate`, `TaskQueue/Closed` | `TwoLocks` l.33-39 folded into `LockClient`, and `TaskQueue/Closed` | one for a plain interface, one for an interface with stored programs |
+| a client of a ported Iris-Lean library | `CounterClient`, `ParClient`, `RwLockClient`, `ArrayClient` | none in `Examples/`; if one, `CounterClient` | they test the ports; `CounterClient` is 71 lines and a test already imports it |
+| a diverging loop | `Callback.demo` (second call), `StoredTask.storer`, `StoredTask.loop`, library `Diverge` | `StoredTask.loop` moved to `LandinsKnot.lean` | it is the case where the partial knot is needed |
+
+## C. The minimal set
+
+Capabilities asked for, and the smallest set of files that shows each:
+
+| capability | file | declaration to read |
+|---|---|---|
+| invariants without later | `LockClient` (through a lock), `Callback` (bare `inv`, `iinv`) | `counterClient_spec`; `Callback.lean:61-66` |
+| codes and `Means` | `LockClient` | `cellBody`, `callbackCode` given to `L.newlock_spec` |
+| claims `known(…)` and coinduction | `Callback` | `exchange_known` |
+| mutual recursion through the heap | `EvenOdd` | `parity_known` |
+| termination, total claims | `EvenOdd` | `parity_total_known`, `parity_terminates` |
+| a node of the user | `RecursiveMailbox` | `mailboxAlgebra`, `mailboxCode_means` |
+| nested handles | `NestedLocks` | `cellCode` |
+| linking and closing | `LockClient` + the two ticket closings of `TwoLocks`; `TaskQueue/Clients` (the application) + `TaskQueue/Closed` | `counterClient_ticket_adequate`; `repeatInc_known`, `application_adequate_mailbox` |
+
+That is six subjects in seven files: `LockClient` (with `TwoLocks` l.26-39), `Callback` (without
+`keep_*`), `EvenOdd`, `RecursiveMailbox`, `NestedLocks`, `TaskQueue/Clients` (without the pair),
+`TaskQueue/Closed`. About 1,000 lines after the cuts named in the sections above (today these
+files and parts are about 1,120 lines).
+
+What each remaining example adds beyond that set, and my recommendation:
+
+| file | adds | recommendation |
+|---|---|---|
+| `Reentrant` (82) | Iris's triple-as-argument still works, and how to feed it from claims when the recursion goes through it | keep: small, distinct, and it documents a limit |
+| `LandinsKnot` (155) | the client of a library that ties the knot proves no recursion; the classic a reviewer will look for | keep; remove the second copy (finding 1 there); take `StoredTask.loop` |
+| `Twice` (263) | specifications that nest: claims in the precondition of a claim; the consequence rule | keep `twice_spec`, `incr`, one direct client and the stored part (l.127-171, 209-258), about 200 lines; move `tickClient`, `aboveClient` to tests |
+| `LockedCallback` (164) | that the pieces hold together in one resource | optional: one capstone, read last; or cut |
+| `SentHandles` (158) | a non-persistent handle moved through a library | move `sendLock` to tests; `sendJoin` optional |
+| `StoredTask` (174) | a loop and a second thread on `Callback`'s cell | merge `mainPar` into `Callback` or move to tests; `loop` to `LandinsKnot` |
+| `TwoLocks` (129) | `twoLockClient`: nothing | remove `twoLockClient*`; l.26-39 into `LockClient` |
+| `CounterClient`, `ParClient`, `RwLockClient`, `ArrayClient` (439) | that the ported libraries have clients | move to `Tests/Interface/` (or one directory `Examples/Libraries/` outside the list of case studies) |
+| `ReadOnlyCell` (60) | nothing | move to `Tests/Interface/` |
+
+Result: ten files (`LockClient`, `Callback`, `Reentrant`, `EvenOdd`, `LandinsKnot`, `Twice`,
+`TaskQueue/Clients`, `TaskQueue/Closed`, `NestedLocks`, `RecursiveMailbox`), about 1,400 lines,
+or eleven with `LockedCallback`; against 19 files and 2,728 lines. In that order they also read
+as a course: a lock; a stored callback; a specification as argument; mutual recursion and
+termination; the knot as a library; nested specifications; a library of stored programs; nested
+handles; a node of the user. The README table is not in a reading order today (`ReadOnlyCell` is
+second, `LandinsKnot` after `Reentrant`).
+
+## D. The README against the files
+
+Table "The case studies of `Examples/`, each closed from every state"
+(`no-step-index/README.md:139-160`) and "Main theorems" (`README.md:379-403`). "Closed" below
+means: the theorem has the form `theorem X (σ : State) : Adequate e σ φ` (or
+`Relation.StronglyNormalizing ErasedStep ([e], σ)`), no hypothesis, `e` a closed program, proved
+by `Sig.triple_adequacy … σ` (or the second component of `Sig.total_triple_adequacy … σ`). All 32
+closing theorems of the directory have this form (checked by
+`grep -rn "Adequate\|StronglyNormalizing" Examples`: 30 + 2). `Adequate` has two fields,
+`not_stuck` and `result` (`ProgramLogic/WeakestPre/Adequacy.lean:170`), so a postcondition
+`fun _ => True` leaves "no thread is ever stuck".
+
+| file | README line accurate? | closing theorems (postcondition) | in "Main theorems" |
+|---|---|---|---|
+| `LockClient` | yes | `counterClient_adequate` (0 or 1); `callbackClient_adequate` (`True`) | the first; the second is the one `docs/two-foundations.md` §6 names |
+| `ReadOnlyCell` | yes | `readOnlyCell_adequate` (= 2) | none |
+| `TwoLocks` | yes | `counterClient_ticket_adequate` (0 or 1); `callbackClient_ticket_adequate` (`True`); `twoLockClient_adequate` (pair of 0/1) | the third |
+| `CounterClient` | yes ("the monotone counter": terse) | `counterClient_adequate` (`∃ n, v = #n ∧ 2 ≤ n`) | none |
+| `ParClient` | yes | `parClient_adequate` (= 2) | none |
+| `RwLockClient` | yes | `rwClient_adequate` (pair of even integers) | none |
+| `ArrayClient` | yes | `arrayClient_adequate` (= 12) | yes |
+| `Callback` | nearly: "a callback that stores itself in the cell it calls"; it calls what the cell held | `demo_adequate` (`True`; the program does not return) | yes |
+| `StoredTask` | yes; omits the knot loop | `mainPar_adequate` (`True`); `loop_adequate` (`True`; does not return) | the first |
+| `EvenOdd` | yes | `parity_adequate` (= `true`); `parity_terminates` | both |
+| `Reentrant` | yes | `step_adequate` (= 4) | yes |
+| `LandinsKnot` | yes | `main_adequate` (= 120); `main_terminates` | both |
+| `Twice` | yes | `twiceClient_adequate` (= 5); `tickClient_adequate` (= 2); `aboveClient_adequate` (`∃ m, z = #m ∧ 0 < m`); `storedClient_adequate` (= 4) | the last; `docs/two-foundations.md` §3 cites the first |
+| `TaskQueue/Clients` | yes | none in the file (closed in `Closed.lean`) | - |
+| `TaskQueue/Closed` | yes | `application_adequate_queue`, `application_adequate_mailbox` (= 37, a literal); `pairMain_adequate_queue`, `pairMain_adequate_mailbox` (`True`) | `application_adequate_mailbox` |
+| `RecursiveMailbox` | yes | `mailClient_adequate` (the result is `injl #()` or some `injr m`) | yes |
+| `NestedLocks` | yes | `nestedLocks_adequate` (`∃ n, v = #n ∧ 0 < n`) | yes |
+| `SentHandles` | yes; "three invariants deep" in "Main theorems" is two | `sendLock_adequate`, `sendLock_ticket_adequate` (0 or 1); `sendJoin_adequate` (0 or 42) | the first |
+| `LockedCallback` | yes | `ticks_adequate` (`∃ n, v = #n ∧ 0 ≤ n`) | yes |
+
+Summary of D:
+
+- Every file has a closing theorem except `TaskQueue/Clients.lean`, whose programs are closed
+  in `Closed.lean`. The table's claim "each closed from every state" is true.
+- "Main theorems" lists 16 of the 32, the same 16 as `scripts/Axioms.lean:114-127`. Four files
+  of the table have none listed: `ReadOnlyCell`, `CounterClient`, `ParClient`, `RwLockClient`.
+  `ArrayClient` is listed, though it is the same kind of file as those four.
+- Seven closing theorems state safety only (`fun _ => True`): `LockClient.callbackClient_adequate`,
+  `TwoLocks.callbackClient_ticket_adequate`, `Callback.demo_adequate`,
+  `StoredTask.mainPar_adequate`, `StoredTask.loop_adequate`,
+  `TaskQueue.Closed.pairMain_adequate_queue`, `…_mailbox`. Two of the 16 listed are among them
+  (`demo_adequate`, `mainPar_adequate`), and both programs run forever in at least one thread.
+  Three more listed theorems say little: `application_adequate_mailbox` (a literal),
+  `mailClient_adequate` (a shape), `ticks_adequate` (`0 ≤ n`). So of the 16 listed, 11 state a
+  result of the computation or its termination and 5 state safety in effect. That is legitimate (safety of a program
+  with stored code is the theorem), but the README should use the word "safe" for these five, and
+  the examples of stored programs that do compute something (`Twice.storedClient_adequate` = 4,
+  `EvenOdd`, `LandinsKnot`) should come first.
+- In eleven closing statements the implementation that is closed is an instance argument that
+  the statement does not show (`LockClient` ×2, `TwoLocks` ×2 at `ticketSig`, `TaskQueue/Closed`
+  ×4, `SentHandles.sendLock*` ×2, `RwLockClient` ×1): see section 15, finding 1. `NestedLocks`,
+  `LockedCallback` and `TwoLocks.twoLockClient_adequate` name it.
+
+## E. As reading for a newcomer
+
+Programs. All are short: 1 line (`Callback.demo`, `Reentrant`), 3-8 lines (most), 15 lines
+(`LockedCallback.ticks`). Closures over a location are written twice, once as a Lean function of
+the location and once inline in the program (`Callback.lean:31` and `39`; `EvenOdd.lean:33/37` and
+`44/45`; `StoredTask.lean:31/35` and `39`; `LockedCallback.lean:34-36` and `53-54`), and the
+docstrings say why ("An abbreviation, so that it is the closure that … stores").
+
+Where the key step is visible: `Callback.lean:66`, `LockedCallback.lean:102`,
+`TaskQueue/Clients.lean:70` (one line each, `iapply hself`/`IH`); `Reentrant.lean:60-61`;
+`LockClient.lean:133`. Where it is buried: `EvenOdd.lean:88-89` inside 40 lines of cases written
+twice; `Twice.lean:232-233` inside two 14-line blocks; `RecursiveMailbox` behind 30 lines of
+model-level setup; `ArrayClient.lean:83-86` inside 59 lines of array bookkeeping.
+
+Three forms of top-level statement occur, and no example says when to use which:
+`{{ emp }} e {{ … }}` (at every knowledge; examples without claims),
+`{G : S.Know} [S.Generated G] : {{ emp }} e @ G ; ⊤ {{ … }}` (examples that use a known claim),
+`[{ emp }] e @ S.known ; ⊤ [{ … }]` (total; "Stated at what is known, where the total claims
+run", `EvenOdd.lean:205`, `LandinsKnot.lean:137`). One sentence in `LockClient.lean` at
+`callbackClient_spec`, the first place where the second form appears, would do.
+
+All 22 codes and claims of the directory are `abbrev`s (`grep -rn "^abbrev .*: S.Code\|^abbrev .*S.Claim" Examples`),
+because the meaning of a code is found from its form and only an abbreviation is unfolded for
+that; no example says so (the usage guide does, at l.288-289: "an abbreviation of a code is
+unfolded for it, which is why `lockInv` is an `abbrev`"). By that account a user who writes `def`
+gets a failed search for `Means` (not checked with Lean). One sentence at `LockClient.cellBody`.
+
+Boilerplate, counted by `grep -c` over the 19 files (2,728 lines, of which 431 blank, 335
+docstrings and headings, 1,962 code):
+
+| kind | lines | what |
+|---|---|---|
+| file header and footer | 337 (16-21 per file) | `module`, imports, `@[expose] public noncomputable section`, two `namespace`, 5-9 `open`, `variable {S : Sig}`, three `end` |
+| closing | 103 | 32 closing theorems, 9 signature `abbrev`s, 6 anonymous instances |
+| opening a triple | 110 | `wp_start` (42), `iintro %Φ …` (42), `unfold <program>` (26) |
+| returning | 47 | `iapply HΦ`/`iexact HΦ`, usually followed by `ipureintro` and `rfl`/`exact` |
+| total | 597 | 22% of all lines, 30% of the code lines |
+
+Per file the same four kinds are 23 of 60 lines in `ReadOnlyCell`, 25 of 71 in `CounterClient`,
+26 of 82 in `Reentrant`, 30 of 54 in `TaskQueue/Closed`, 48 of 263 in `Twice`.
+
+On top of that, repeated proof text (second copies only): about 275 lines, a tenth of the
+directory: `EvenOdd` 53, `RecursiveMailbox` 48 (of the library), `TwoLocks` 46 (of `LockClient`),
+`LandinsKnot` 31, `StoredTask` 25, `SentHandles` 23 (of `LockClient`), `Twice` 14, `ArrayClient`
+10, `LockedCallback` 13 and the other copied definitions about 15. And 18 uses of `iinv`, each
+inside the same 4-5 lines (`wp_bind` / `iinv … Hclose` / one step / `imod Hclose $$ […]` /
+`imodintro`): about 85 lines.
+
+Library support that would remove it:
+
+1. Header: one import and one `open`. `Core.lean` is already "the umbrella" (README l.124); an
+   example could begin `public import NoStepIndex.Core`. A namespace that exports the names an
+   example needs (`Loc Exp Val State`, `Adequate`, the proof mode) would replace the five `open`
+   lines that 15 files share. The 25 redundant imports and the nine `open Formula` that look
+   unused (to verify) go regardless. This also makes the usage guide's sentence true
+   ("Everything a user writes is opened by `import NoStepIndex` and `open scoped Sig`",
+   `docs/no-step-index-usage.md:11-12`); today no example has fewer than five `open` lines.
+2. Closing: the signature at which a library is closed, defined once beside the library
+   (`heapSig (ExtRes := GenMap TokenR)` is defined three times under three names).
+3. Opening a triple: `wp_start` could take the introduction pattern and unfold the head
+   constant (`wp_start with - HΦ`), which removes two of the three opening lines 42 times. The
+   returning lines are Iris's and can stay.
+4. Shared vocabulary: `runs`, the unit thunk and its claim, once, in a library (finding F2).
+5. The family rule: reducts found, not written (`parityBody`, `memberBody` + `member_beta`,
+   `(e' := …)`): F6.
+6. `wp_par` with two codes (or one): removes the doubled postcondition at three sites.
+7. A way to declare a predicate under its own invariant: removes 30 lines of `RecursiveMailbox`
+   and its descent into the model: F5.
+8. A triple "call what the cell holds" proved once per cell code would remove most of the 85
+   lines around `iinv` in `Callback`, `StoredTask`, `Twice`; `EvenOdd` needs no invariant at all
+   (section 10, finding 3).
+
+## F. Library material and test material inside the examples
+
+Library material (reusable; where it should go):
+
+| declaration | where | to |
+|---|---|---|
+| `runs`, `skip`/`idle`, `skip_known`/`known_idle` | `Callback.lean:34,49,71`; `LockClient.lean:81,89,104`; `LockedCallback.lean:39,66,80` | one library file (for instance beside `HeapLang/Lib/TaskQueue.lean:34 task`, of which `runs f` is the unit-argument case) |
+| `lockSig`, `ticketSig`, `twoLockSig`, `counterSig`, `parSig`, `rwLockSig`, `arraySig`, `queueSig` and their six instances | `LockClient.lean:153-155`, `TwoLocks.lean:29-31,117`, `CounterClient.lean:62`, `ParClient.lean:75`, `RwLockClient.lean:140-142`, `ArrayClient.lean:125`, `TaskQueue/Closed.lean:27-31` | beside the library whose ghost state they add, or one file of signatures |
+| `ccounter_split`, `ccounter_join` | `ParClient.lean:41,46` | `HeapLang/Lib/Counter.lean`, as one lemma about halves, in the namespace of `ccounter` |
+| `evenCell_fractional` | `RwLockClient.lean:34` | a general instance "a fractional points-to with a pure side condition under `∃` is `Fractional`" would serve every client of `RwLock`; here it is one client's 18 lines |
+| the conversion of a claim into a triple in a proposition | `Reentrant.lean:59-61` | a lemma of `HeapLang/Sig/Claims.lean` |
+| `newMailbox_spec`, `send_spec`, `take_spec` at the recursive handle | `RecursiveMailbox.lean:87-136` | specifications of the library's programs: a library file (`HeapLang/Lib/RecursiveMailbox.lean`) with the client left in `Examples/`, if they cannot be instances of the library's (section 16, finding 2) |
+| `loop`, `loopF`, `loopF_spec`, `loop_spec` | `StoredTask.lean:137-169` | `Examples/LandinsKnot.lean` |
+
+Test material (no negative check and no pinned message is in `Examples/`; these are tests by
+their purpose):
+
+| declaration | where | why a test | to |
+|---|---|---|---|
+| `keep_known`, `keep_run`, `keepN` | `Callback.lean:104-123` | no program, not closed, used nowhere | `Tests/Interface/` |
+| `twice_known_above`, `aboveClient*` | `Twice.lean:173-207` | exists to apply `Sig.known_consequence_triple` once | `Tests/Interface/` |
+| `tick`, `tickClient*` | `Twice.lean:99-125` | Iris proof of an Iris-style spec; `tick` is dead | `Tests/Interface/` (`Iterate.lean`); delete `tick` |
+| the pair: `member` … `pairMain_spec`, and its two closings | `TaskQueue/Clients.lean:110-176`, `Closed.lean:37,48` | `Tests/Interface/ClaimFamily.lean` with a queue | `Tests/Interface/` |
+| `twoLockClient*` | `TwoLocks.lean:41-124` | `LockClient` twice | delete or `Tests/Interface/` |
+| `sendLock*` | `SentHandles.lean:33-101` | `LockClient` through a queue | `Tests/Interface/` |
+| `ReadOnlyCell`, `CounterClient`, `ParClient`, `RwLockClient`, `ArrayClient` | whole files | test the heap law and the ported libraries | `Tests/Interface/` |
+
+In the other direction, tests depend on examples: `Tests/Interface/Printing.lean:8-11` imports
+`RecursiveMailbox`, `Callback`, `Twice`, `LandinsKnot` and pins seven of their statements
+(l.544-637) and three goals that name `Examples.Callback` (l.1146-1166, 1260-1268);
+`Tests/Interface/Extended.lean:3,5` imports `RecursiveMailbox` and `CounterClient`. And the
+usage guide copies Lean blocks from `LockClient`, `NestedLocks`, `LockedCallback`, `Callback`
+(`docs/no-step-index-usage.md:148, 360-378, 484-488`). Any cut or rename in `Examples/` must be
+followed there.
+
+## G. Where an example goes below the interface
+
+| file:line | what is named | layer | what the interface lacks |
+|---|---|---|---|
+| `RecursiveMailbox.lean:35-58, 66-67, 74-78` | `Fragment`, `Signature`, `Form`, `Form.put`, `Carrier`, `Algebra`, `invAt`, `fits_pointsTo`, `Fits.exists`, `fits_pure`, `HasRank.fits`, `AlgebraFor`, `FragmentIn`, `AlgebraIn`, `InvIn`, `HeapLangIn`, `UCMRA`, `Code.ofForm`, `S.level.reduce`, `Sig.inv_ofForm`, and the universe annotation `.{1}` (l.35, 38) | `Model/Formula/`, `Model/Tower/`, `Model/Inv/` | a way to declare a node, or at least a predicate under its own invariant, in the words of the interface |
+| `ArrayClient.lean:89, 92, 99, 102` | `gwp_load_offset` | `HeapLang/Laws.lean:445`, at the general `gwp β d J r g` | `wp_load` on `l ↦∗{dq} vs` at an offset, or the law under Iris-Lean's name `wp_load_offset` |
+| `ParClient.lean:39,51`, `CounterClient.lean:37`, `RwLockClient.lean:104`, `ArrayClient.lean:58`, `SentHandles.lean:121,124` | `[Component (GenMap R) S.Base]` | `Model/Logic/Own.lean:83` | nothing: this is the documented counterpart of `inG` (`docs/no-step-index-usage.md:166, 218`); noted because a client that only uses a library (`ArrayClient`, `SentHandles.sendJoin`) must still name the library's resource algebra |
+| `ReadOnlyCell.lean:38` | `pointsTo_persist` | `Lib/Heap/Heap.lean:144` | nothing: a law of the heap, as in Iris |
+| `ArrayClient.lean:51, 67` | `BigSepL.bigSepL_intro`, `BigSepL.bigSepL_pure_intro` | Iris-Lean | nothing |
+| `LockClient.lean:82`, `Callback.lean:50`, `LockedCallback.lean:67`, `Twice.lean:136` | `S.callClaim ⊤ … fun _ => code(True)`, `S.tripleClaim ⊤ … code(…) fun z => …` | `HeapLang/Sig/Claims.lean:40-46` (interface, but raw constructors) | a notation for a claim as a term: the claim syntax exists only inside `known(…)` and `known[G](…)` (`HeapLang/Sig/Notation.lean:328-330`), so a named claim is written with the constructor, the mask and a `fun` |
+
+No example names anything of `ProgramLogic/`. The `Lock`-based examples reach `HasCode` and
+`Means` only through the libraries' classes.
+
+---
+
+# Cross-file findings
+
+Most important first; the numbers F1-F10 are labels that the sections above cite, so they are
+not in sequence here. No blocker: every closing theorem is closed, no file has a `sorry`, an
+`axiom`, a `set_option` or an attribute (`grep -rn "sorry\|^axiom\|set_option\|attribute \[" Examples`
+is empty), no line is over 100 characters (counted by code points), every docstring but three
+is accurate (F9).
+
+**F1. major — The directory is not minimal: 19 files where ten show everything.**
+The owner's criterion is "minimal examples, in clear and clean state". Sections A-C give the
+evidence: five files test a heap law or a ported library and show nothing of this logic, or,
+for `RwLockClient`, one detail of it (`ReadOnlyCell`, `CounterClient`, `ParClient`,
+`RwLockClient`, `ArrayClient`; 499 lines), one repeats another's script (`TwoLocks.twoLockClient`),
+three are another example plus one ingredient (`StoredTask`, `SentHandles.sendLock`,
+`LockedCallback`), and four files carry test material beside their subject (`Callback.keep_*`,
+`Twice.tickClient`/`aboveClient`, `TaskQueue/Clients` pair, `StoredTask.loop`). The README's own
+convention is that a module has "its one idea" (`no-step-index/README.md:513-514`); `Twice` has
+four closed programs, `SentHandles` two, `StoredTask` two, `TaskQueue/Clients` two.
+Recommendation: the ten files of section C (about 1,400 lines), the rest to `Tests/Interface/`.
+`docs/two-foundations.md` §6 already draws the line this way (l.1771-1775, and the glossary
+l.1901-1902): a case study is a program "at the interface closed from every state", and a test
+"tests one mechanism of a layer on its smallest instance"; by that definition the fragments
+above are tests, and the library clients test the ports.
+
+**F2. major — Definitions and proof text are repeated across and inside the examples.**
+(a) Definitions: `runs` three times (`LockClient.lean:81`, `Callback.lean:49`,
+`LockedCallback.lean:66`; a fourth in `Tests/Interface/Saved.lean:32`); the unit thunk three
+times (`LockClient.lean:89 idle`, `Callback.lean:34 skip`, `LockedCallback.lean:39 skip`); its
+claim's 5-line proof three times (`LockClient.lean:104`, `Callback.lean:71`,
+`LockedCallback.lean:80`); `counterCode` twice (`NestedLocks.lean:66`, `LockedCallback.lean:70`);
+the 0-or-1 cell twice (`LockClient.lean:31 cellBody`, `SentHandles.lean:46 bitCode`); the signature
+`heapSig (ExtRes := GenMap TokenR)` three times (`LockClient.lean:153 lockSig`,
+`ArrayClient.lean:125 arraySig`, `TaskQueue/Closed.lean:27 queueSig`), with two instances of
+`Lock` at it (`LockClient.lean:155`, `Closed.lean:29`). `docs/naming.md` §1: "One fact has one
+name".
+(b) Proof text, second copies: about 275 lines (list in section E), the largest
+`EvenOdd` (53 lines in three pairs), `RecursiveMailbox` (48 lines of `HeapLang/Lib/Mailbox.lean`),
+`TwoLocks` (46 lines of `LockClient`), `LandinsKnot` (31).
+Recommendation: one library home for `runs`/`skip`/`skip_known` and for the closing signatures;
+the per-file fixes of sections 3, 9, 10, 12, 13, 16, 18.
+
+**F5. major — The one example of a user's node is written against the model** (and, minor,
+one example names a law of the layer below). `RecursiveMailbox.lean:35-58, 74-78` (section 16,
+finding 1): the only example of a user's node needs about twenty names of `Model/`, universe
+annotations and a hand-assembled fitting proof. Minor beside it:
+`ArrayClient.lean:89, 92, 99, 102` name `gwp_load_offset` (`HeapLang/Laws.lean:445`), where
+Iris-Lean has `wp_load_offset`; this is the package's convention
+(`Tests/HeapLang/ProofMode.lean:323-334`), but it is the only place where a user at the interface
+meets the name `gwp`. Section G lists every place. For a publication whose claim is that a user
+of Iris can work at the interface, the node is the gap that matters: either the interface gets a
+way to declare it, or the text says plainly that nodes are written against the model.
+
+**F6. major in sum, each minor — What the examples show the interface lacks.**
+Each item is forced on the example by a rule or a notation, and each repeats.
+
+| # | gap | evidence | cost in the examples |
+|---|---|---|---|
+| a | the family rule does not find reducts: `(hstep : ∀ i, e i -ᵖ-> e' i)` with no default (`HeapLang/Sig/Claims.lean:231`), where the single rules have `:= by pure_step` (l.217, 244) | `EvenOdd.lean:67-69, 74, 111`; `TaskQueue/Clients.lean:119-130, 140`; `Reentrant.lean:55-56` | every body written again by hand, about 20 lines |
+| b | `wp_par` takes the first postcondition as a code and the second as a proposition (`HeapLang/Lib/Par.lean:70-71`) | `ParClient.lean:59`; `RwLockClient.lean:122-123`; `ArrayClient.lean:83-86` | the postcondition written twice at every use |
+| c | a triple inside a proposition is at the plain weakest precondition (`HeapLang/Sig/Notation.lean:255`), so the hypothesis of `wp_cofix` cannot be passed where a triple is asked | `Reentrant.lean:13-14` (docstring), `59-61`; and the two shapes of the knot's hypothesis, `LandinsKnot.lean:46` against `104-106` | a detour through claims; two proofs of one functional |
+| d | no notation for a claim as a term: claim syntax exists only inside `known(…)` (`Notation.lean:328-330`) | `LockClient.lean:82`, `Callback.lean:50`, `LockedCallback.lean:67` (`S.callClaim ⊤ hl(&f #()) fun _ => code(True)`), `Twice.lean:136-139` | every named claim is written with the raw constructor |
+| e | a function that is both called and stored is specified twice, as a triple and as a claim, with parallel proofs; a claim is introduced from the reduct, not from the triple of the call (`Claims.lean:111-128`) | `Twice.lean:34-45` and `141-150`; `55-63` and `165-171` | two proofs per function; no library states a claim of its functions |
+| f | where a class is asked of the meaning of a code, the user restates the meaning by hand | `RwLockClient.lean:34-35` against l.32; `LandinsKnot.lean:142` passing `natPre factPost` whose meanings l.104-109 wrote out | unchecked duplication of formulas |
+| g | a claim is about a call, so `wp_pures` must not step through it: pure steps counted by hand | `Callback.lean:82-88` | minor; `wp_smart_apply` hides it elsewhere |
+| h | no law at the interface for a load at an offset of an array | `ArrayClient.lean:89` | F5 |
+
+Recommendation: fix (a), (b), (h) before publication (small, mechanical); state (c) and (e) in the
+usage guide as limits, with `Reentrant` and `Twice` as their examples; (d) is a notation.
+
+**F7. minor — Example files install global instances and are imported by the root module.**
+Six anonymous instances (`LockClient.lean:155`, `TwoLocks.lean:31`, `RwLockClient.lean:142`,
+`TaskQueue/Closed.lean:29, 31, 42`), one of them at the standard signature
+(`instance : TaskQueue heapSig := Mailbox.instTaskQueue`). `NoStepIndex.lean:113-131` imports all
+19 examples, and the usage guide tells a user to `import NoStepIndex`
+(`docs/no-step-index-usage.md:11`). Eleven closing statements depend on such an instance without
+showing it (section D). Recommendation: explicit instance arguments in the closing statements
+(as `NestedLocks.lean:147`), or `local instance`; and the guide should point users at
+`NoStepIndex.Core`.
+
+**F4. minor — README "Main theorems" and the files disagree in small ways.** Section D. In
+short: 16 of 32 closing theorems listed, four files of the table with none, one library client
+listed and three not; five of the 16 state safety in effect and the list does not say "safe";
+"three invariants deep" (`README.md:400-401`) and "three invariants nested"
+(`NestedLocks.lean:8`) where there are two; `LockClient`'s listed theorem is not the one
+`docs/two-foundations.md` §6 tells a reader to read. Also `scripts/Axioms.lean:35-36` prints as
+"closed theorems" the names containing `safe`, `adequacy` or `soundness`: the 32 closing
+theorems of `Examples/` are named `_adequate` and `_terminates`, so none is printed by that rule,
+and the 16 not in `mainTheorems` appear in neither printed list (they are still in the axiom
+search, which takes every constant). `docs/naming.md` spells the suffix `adequacy`
+(`docs/naming.md:68-69` `FlagClient.adequacy`, l.157 `flagClient_adequacy`); the interface rules
+are `Sig.triple_adequacy`, the examples `…_adequate`. One of the two spellings, in the names and
+in the script, or the script's rule extended to `adequate` and `terminates`.
+
+**F3. minor — The header of an example is 16 to 21 lines, mostly the same.** 337 lines in
+all (section E). 25 `public import` lines are redundant, since `HeapLang.Sig.Triple` and every
+`HeapLang.Lib.*` bring `Sig.Adequacy`, `Sig.Standard`, `Sig.Invariants` and `Tactics` with them
+(`LockClient` 4-5, `ReadOnlyCell` 4-5, `CounterClient` 4-5, `ParClient` 5-6, `RwLockClient` 5-6,
+`ArrayClient` 5-6, `Callback` 4-6, `EvenOdd` 4-6, `Reentrant` 4-5, `LandinsKnot` 4-5, `Twice`
+4-5, `RecursiveMailbox` 4). `open Formula` is in ten files and looks needed in one
+(`RecursiveMailbox`). The usage guide says a user needs `import NoStepIndex`, `open scoped Sig`
+and `open HeapLangNotation`; every example needs at least five `open` lines.
+
+**F8. minor — Capabilities that have a test and no example.** If the publication claims them,
+a reader will look for them in `Examples/`:
+linking against a call specification (`Tests/Interface/Linking.lean client_closed`, written at
+`S.level.gwpAt G (incrSpec f) ⊥ ⊥` with no interface notation; the README files linking under
+`Extensions/`, "theory the interface does not use");
+an ask of the user (`Tests/Interface/Extended.lean`, `factSig`);
+a ghost constructor of the user (`Tests/Interface/Var.lean`);
+saved propositions and stored updates (`Tests/Interface/Saved.lean`);
+a signature of a rank above ω (`Tests/Interface/Extended.lean`, `omegaSig`);
+`Sig.inv_alloc_self`, `Sig.inv_alloc_open` (used by `HeapLang/Lib/LandinsKnot.lean`, a limit
+and the tests `Tests/Interface/Par.lean`, `Printing.lean`; by no example);
+adequacy from a non-empty initial heap (`Tests/Interface/Adequacy.lean`: "the forms … that the
+case studies do not use");
+a total triple by plain induction with no claim (`Tests/Interface/Total.lean`).
+Of the lead's list, "linking" exists in `Examples/` only as "written against a class, closed at
+its instances" (`LockClient`/`TwoLocks`, `TaskQueue`).
+
+**F9. minor — Inconsistencies of name, spelling and style.**
+- Names: `known_idle`, `known_alloc` (`LockClient.lean:104, 110`) against `X_known` in every
+  other file; `counterClient` for two programs (`LockClient.lean:35`, `CounterClient.lean:30`);
+  `twice` for two programs (`Twice.lean:28`, `TaskQueue/Clients.lean:35`, the latter documented
+  as "The pump"); `tick` for two (`Twice.lean:103`, dead; `LockedCallback.lean:34`); `mailN`
+  (`RecursiveMailbox.lean:30`) against the library's `mailboxN` for the same label;
+  `twice_known_above` (`Twice.lean:173`); `S` for a `Signature` and for a `Sig` in one file
+  (`RecursiveMailbox.lean:38, 63`); signatures named after their first user (`lockSig` closes
+  `sendJoin`, which has no lock, `SentHandles.lean:153`).
+- Spelling: `c ↦# n` at `LockClient.lean:32` and `Twice.lean:114`, `c ↦ hl_val(#n)` elsewhere.
+- Docstrings that are wrong: `StoredTask.lean:13` ("The same loop tied by Landin's knot");
+  `NestedLocks.lean:8` ("three invariants nested"); `Twice.lean:101-102` (the docstring of the
+  dead `tick`).
+- Style: "## Main statements" in one file of 19 (`TaskQueue/Clients.lean:14`); a family with
+  corollaries against a conjunction for the same pair (`EvenOdd.lean:71-121` against `150-156`);
+  `imodintro` before `iapply hself` in `StoredTask.lean:57` and not in `Callback.lean:66`;
+  `iapply Sig.known_le` written out in `TaskQueue/Clients.lean:95, 101, 168` and implicit
+  elsewhere; one bare `simp` (`ArrayClient.lean:75`).
+- Things said nowhere in `Examples/` that a reader needs: why every code is an `abbrev`; that
+  a claim is not persistent and `□` is a choice (`LockClient.lean:86` against
+  `Callback.lean:54`); when a specification is stated at every knowledge, at a generated one, or
+  at `S.known` (section E).
+
+**F10. nit — Dead code.** `Twice.tick` (`Twice.lean:103`), `EvenOdd.odd_known`
+(`EvenOdd.lean:118`), `Callback.keep_run` (`Callback.lean:118`) and with it `keep_known`,
+`keepN`: each searched with `grep -rn NAME no-step-index/NoStepIndex no-step-index/scripts`, no
+use outside its own definition (and, for `keep_run`, the module docstring).
+
+## Wrong directory
+
+- To `Tests/Interface/`: `ReadOnlyCell.lean`, `CounterClient.lean`, `ParClient.lean`,
+  `RwLockClient.lean`, `ArrayClient.lean` (whole files); `Callback.lean:104-123`;
+  `Twice.lean:99-125, 173-207`; `TaskQueue/Clients.lean:110-176` with `Closed.lean:37-38, 48-49`;
+  `TwoLocks.lean:41-124`; `SentHandles.lean:33-101`.
+- To `HeapLang/Lib/`: the closing signatures and their instances; `runs`/`skip`/`skip_known`;
+  `ParClient.ccounter_split/join`.
+- Inside `Examples/`: `StoredTask.lean:137-169` to `LandinsKnot.lean`; `TwoLocks.lean:26-39` to
+  `LockClient.lean`.
+
+## Overall judgment
+
+Not publication-ready against the owner's criterion, and close to it in substance. What is
+sound: the programs are small, the statements are closed and mostly meaningful, the proofs are
+uniform and read like Iris proofs without the later, the docstrings say what Iris does at the
+same point and are accurate with three exceptions, and the five key proofs (`exchange_known`,
+`parity_known`, `step_known`, `repeatInc_known`, `tick_known`) each put the step that replaces
+Löb induction on one visible line. What is not ready: the directory is nearly twice the size it
+needs, a tenth of it is second copies, shared vocabulary is redefined file by file, and the one
+example of a user's node cannot be written at the interface.
+
+Three things to fix first:
+
+1. Cut `Examples/` to the ten files of section C and move the rest to `Tests/Interface/`
+   (F1); bring README table, "Main theorems", `scripts/Axioms.lean`, the usage guide's copied
+   blocks and `Tests/Interface/Printing.lean` along.
+2. Remove the repetition (F2): one home for `runs`/`skip`/`skip_known` and the signatures;
+   the second copies in `EvenOdd`, `LandinsKnot`, `Twice`, `RecursiveMailbox`; the dead
+   declarations (F10); the redundant imports and opens (F3).
+3. Close or state the interface gaps the examples expose (F5, F6): reducts found by the
+   family rule, a symmetric `wp_par`, `wp_load_offset`, and a decision on the node (an interface
+   for it, or a plain statement that it is model-level).
+
+# To verify with Lean (all in one place)
+
+None of these was run. Each is a change to make and a target to build
+(`lake build NoStepIndex`, then the gate), or a term to check.
+
+1. Redundant imports: delete the 25 lines listed in F3; build.
+2. Unused opens: delete `open Formula` at `ReadOnlyCell.lean:22`, `TwoLocks.lean:21`,
+   `CounterClient.lean:22`, `ParClient.lean:24`, `ArrayClient.lean:24`, `NestedLocks.lean:22`,
+   `SentHandles.lean:25`, `LockedCallback.lean:23`, `TaskQueue/Clients.lean:25`; delete
+   `Language.Notation` at `EvenOdd.lean:22`; build.
+3. Dead code: delete `Twice.lean:101-103`, `EvenOdd.lean:118-121`, `Callback.lean:104-123`
+   (and the last clause of its docstring); build, `lake test`.
+4. The total half implies the partial result:
+   `example (σ : State) : Adequate Examples.EvenOdd.parity σ (fun v => v = hl_val(#true)) := (Sig.total_triple_adequacy (Examples.EvenOdd.parity_total_spec (S := heapSig)) σ).1`
+   and the same with `Examples.LandinsKnot.main`, `main_total_spec`, `fun v => v = hl_val(#120)`.
+5. `EvenOdd` without the invariant: `R := le ↦□ even lo ∗ lo ↦□ odd le` in `parity_known` and
+   `parity_total_known`, `imod pointsTo_persist` twice in the two specs, each
+   `wp_bind`/`iinv`/`wp_load`/`imod Hclose`/`imodintro` replaced by `wp_load`.
+6. `Callback.demo_spec`: l.82-90 replaced by the allocation of the invariant, then
+   `ihave Hx := exchange_known l $$ H`, then `wp_smart_apply Sig.known_wp $$ Hx with %_ -`.
+7. `StoredTask`: delete `imodintro` at l.57, 91, 101, 117.
+8. `Reentrant.lean:55`: drop `(e' := fun n : Int => hl(&count &step #n))`.
+9. `RwLockClient.lean:34-35`: state the instance on the code and not on a copy of its body,
+   for instance `instance (c : Loc) (G : S.Know) : Fractional fun q => (evenCell (S := S) c q).pred G`
+   (the projection's spelling is a guess: whatever term the `Means` instance of `evenCell c q`
+   gives at `G`), and check that `L.newlock_spec (evenCell c)` at l.113 finds it.
+10. `ArrayClient.lean:75`: `simp? at h₀ h₁ h₂`.
+11. `ParClient.lean:59`: `wp_par (fun _ => code(ccounter γ (Qp.half 1) 1)) …` in place of
+    `↑(…)`.
+12. `RecursiveMailbox.lean:51-52`: `fits` by instance search; and whether
+    `HeapLang.Mailbox.send_spec`/`take_spec` apply at a family `Φ` built from `mailboxCode`
+    (section 16, finding 2).
+13. `TaskQueue/Closed.lean:44`:
+    `Adequate (application (Q := Mailbox.instTaskQueue) heapSig) σ (fun v => v = hl_val(#37))`
+    proved by `Sig.triple_adequacy application_spec σ`, with the instance at l.42 removed.
+14. `LockedCallback`: `import NoStepIndex.Examples.Callback`,
+    `open Examples.Callback (skip runs skip_known)`, delete l.38-39, 65-67, 80-84.
+15. `SentHandles`: `LockClient.cellBody` in place of `bitCode` (l.45-47).
+16. `LandinsKnot.lean:142`: `landinsKnot_total_spec (hF := factF_total_spec)` without
+    `natPre factPost`.
+17. After any rename or move: `Tests/Interface/Printing.lean` (pins at l.544-637, 1146-1166,
+    1260-1268), `Tests/Interface/Extended.lean`, `scripts/Axioms.lean:114-127`,
+    `scripts/check-guide.py` and the README comparison of `scripts/check-all.sh`.
+
