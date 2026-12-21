@@ -2,6 +2,17 @@
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+-- Left for the lane of HeapLang's tactics: the examples of `lwp_pure`, `lwp_step`, `lwp_bind`,
+-- `lwp_expr_simp`, `lwp_expr_eval`, `lwp_pures` and `PureExecCtx`, still in the old interface.
+-- The examples that need only the laws (the token, a pure step, the heap laws, a load in a
+-- context, fork, `chooseNat`, contexts determined by a step) are
+-- `LantanaTest/HeapLang/PrimitiveLaws.lean`, at the closed base of
+-- `LantanaTest/HeapLang/State.lean`. What replaces each old name:
+--   `lwp_pure_step n e₁ e₂ φ Φ hφ hn` -> `glwp_pure_step n hn hφ`;
+--   `lwp_load l dq v` (a triple) -> `glwp_load l dq v`
+--     (`⊢ P -∗ (Q -∗ Φ w) -∗ glwp β d J r g i E e Φ`), the other laws alike;
+--   `lwp_bind_fill K` -> `glwp_bind K`; `stepPre_nil` -> `Wit.layers_empty`;
+--   `l ↦ some v` -> `l ↦ v`.
 module
 
 public import Lantana.HeapLang
@@ -23,75 +34,6 @@ section
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
-
-/-! ## The token and the state interpretation -/
-
-/-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
-example (i : ThreadId) (v : Val) : (exits v @ i : IProp GF) = threadExpr i [] (.val v) := rfl
-
-example (C : List ECtxItem) : PureExecSI (fun i e => (threadExpr i C e : IProp GF)) i :=
-  inferInstance
-
-example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
-    (HeapLang.stateInterp σ tp : IProp GF) ∗ threadExpr i C e ⊢
-      ⌜tp[i]? = some (fill C e)⌝ := by
-  iintro ⟨Hσ, HT⟩
-  iapply threadExpr_read $$ Hσ HT
-
-/-! ## A pure step
-
-The obligations of the bill pay one unit of fuel, the witnesses get one credit. -/
-
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
-      Obl.fuels G ((1 : Nat) : Measure) ∗ Wit.layers R ∗
-      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗
-        |={E}=>m lWP hl(#1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} :=
-  lwp_pure_step 1 _ _ _ Φ trivial (by omega)
-
-/-! ## A load, then the value -/
-
-example (l : Loc) (v : Val) :
-    (threadExpr i C hl(!#l) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
-      lWP hl(!#l) @ s; i; E {{ w, ⌜w = v⌝ ∗ threadExpr i C (.val v) ∗ stepPost i G R ∗
-        l ↦ some v }} := by
-  iintro ⟨HT, Hpre, Hl⟩
-  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨HT, Hpost, Hl⟩
-    iframe
-    ipureintro
-    rfl
-
-/-! ## A load in an evaluation context
-
-`lwp_bind` and `threadExpr_fill` move the context from the expression to the token and back. -/
-
-example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C (fill K hl(!#l)) ∗ stepPre i G R ∗ l ↦ some v ∗
-      (threadExpr i C (fill K (Exp.val v)) -∗ stepPost i G R -∗ l ↦ some v -∗
-        lWP (fill K (Exp.val v)) @ s; i; E {{ Φ }})
-      ⊢ lWP (fill K hl(!#l)) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, Hpre, Hl, HΦ⟩
-  iapply lwp_bind_fill K
-  ihave HT := (threadExpr_fill i C K _).mp $$ HT
-  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨HT, Hpost, Hl⟩
-    ihave HT := (threadExpr_fill i C K _).mpr $$ HT
-    iapply HΦ $$ HT Hpost Hl
-
-/-! ## A store -/
-
-example (l : Loc) (v w : Val) :
-    (threadExpr i C hl(#l ← &w) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
-      lWP hl(#l ← &w) @ s; i; E {{ _u, stepPost i G R ∗ l ↦ some w }} := by
-  iintro ⟨HT, Hpre, Hl⟩
-  iapply lwp_store l v w $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨-, Hpost, Hl⟩
-    iframe
 
 /-! ## The tactics: a pure step in a context, then a load in a context -/
 
@@ -144,16 +86,6 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     lwp_expr_simp
     iapply HΦ $$ HT Hpost Hl
 
-/-! ## The obligations of a fork
-
-The children of a thread move below the forked thread and into its bill. -/
-
-example (K X : OblIds) (j : ThreadId) (hX : X ⊆ K) :
-    thKids i K ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ Obl.fuels X 1 ⊢@{IProp GF}
-      |={E}=>m (⌜X ## ∅⌝ ∗ thKids i (K \ X) ∗ thKids j (X ∪ ∅) ∗ thCarriers j (X ∪ ∅)) := by
-  iintro ⟨Hi, Hj, HB, HF⟩
-  iapply Obl.move_thread_set E (.thread i) j K ∅ ∅ X hX $$ Hi Hj HB HF
-
 /-! ## Operations with a computed result
 
 `lwp_step` unifies a numeral fuel with `m + 1`, and `lwp_expr_simp` writes the values back as
@@ -193,20 +125,6 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
   iapply H $$ HT
 
 end
-
-/-! ## Contexts determined by a step
-
-The context of a thread that can step is determined by its expression, also for `chooseNat`: a
-redex has one context in an expression. -/
-
-example (tp : ThreadPool Exp) (i : ThreadId) (K C : List ECtxItem) (σ : State) (n : Nat)
-    (hK : tp[i]? = some (fill K .chooseNat)) (hC : tp[i]? = some (fill C .chooseNat)) : C = K :=
-  ctx_eq_of_primStep (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ)) hC hK
-
-example {GF : WorldSig} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
-    (K C : List ECtxItem) (σ : State) (n : Nat) (hK : tp[i]? = some (fill K .chooseNat)) :
-    (threadMapAuth tp : IProp GF) ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
-  threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
 /-! ## Step tactics that find their hypotheses
 

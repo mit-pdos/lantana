@@ -344,12 +344,12 @@ variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
 and witnesses. -/
-abbrev stepPre (i : ThreadId) (G R : OblIds) : iProp B GF :=
-  iprop(thCarriers i G ∗ Obl.fuels G 1 ∗ Wit.layers R)
+abbrev stepPre (i : ThreadId) (D R : OblIds) : iProp B GF :=
+  iprop(thCarriers i D ∗ Obl.fuels D 1 ∗ Wit.layers R)
 
 /-- What a step gives back: the bill, the witnesses' credits. -/
-abbrev stepPost (i : ThreadId) (G R : OblIds) : iProp B GF :=
-  iprop(thCarriers i G ∗ Wit.creds R)
+abbrev stepPost (i : ThreadId) (D R : OblIds) : iProp B GF :=
+  iprop(thCarriers i D ∗ Wit.creds R)
 
 end Bill
 
