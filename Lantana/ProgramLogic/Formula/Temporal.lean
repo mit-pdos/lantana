@@ -4,227 +4,365 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.TemporalFormula
-public import Lantana.Trace.Ranks.GuaranteeRules
+public import Lantana.ProgramLogic.GuaranteeRules
+public import Lantana.ProgramLogic.ModelUpdate.Defs
+public import Lantana.Upstream.CodeBinders
 
-/-! # Temporal formulas at the rank of the content: `alwaysI`, `untilI`, `finallyI`, `untilIDone`
+/-! # Temporal formulas over codes, at a level
 
-In the tower, a content `P` of rank `s` is stored under its native label, and the forms of
-`Lantana.Trace.TemporalFormula` at the rank of the content are the short forms: `alwaysIGuar N P G`
-is `alwaysIGuarAt s N P G`, `alwaysIAs` and `alwaysI` read it with canonical properties, and
-`untilI`, `finallyI` and `untilIDone` are `untilIGuar` and `untilIDoneGuar` at the ranks of their
-formulas. The ranks of the formulas: a formula has the rank of the handle of its invariant. -/
+The temporal formulas whose contents are codes of a level `L` of the formula layer, at every
+knowledge `G : L.Know`, under the bound of the level and at its decoder at `G`. First the words of
+the level for the trace layer (`Level.mupdAt`, `Level.guarAt`), and the canonical trace property
+of a code at a level of the registry (`Level.canon`): the meet of what the meaning of the code
+guarantees at every knowledge, one trace property for all knowledges. Then the formulas, each a
+token of `Lantana/ProgramLogic/Temporal.lean` at the label of the formula of a code, read with the
+canonical properties of its codes: an always (`Level.alwaysI`), an until (`Level.untilI`) with its
+persistent part (`Level.untilIPers`), a finally (`Level.finallyI`); and the invariant over the
+state of an obligation (`Level.oblInv`), whose content is a code of the connectives
+(`Obl.contentCode`). A token holds a label and no decoder, and the canonical property is the same
+at every knowledge, so that a formula means the same at every knowledge: it has a code
+(`HasCode`), and stands inside the code of another. Its rank is that of a handle, above the rank
+of the level. The rules are `Lantana/ProgramLogic/Formula/TemporalRules.lean`.
+
+## Main statements
+`Level.mupdAt`, `Level.guarAt`, `Level.canon`, `Level.guarAt_canon`, `Level.canon_le`,
+`Obl.contentCode`, `Level.alwaysI`, `Level.untilI`, `Level.untilIPers`, `Level.finallyI`,
+`Level.oblInv`, `Level.alwaysI_hasCode`, `Level.untilI_hasCode`, `Level.oblInv_hasCode` -/
 
 @[expose] public noncomputable section
 
-namespace Lantana
+namespace NoStepIndex
+namespace Formula
 
-open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Iris Iris.BI Iris.ProofMode Lantana
 open Iris.ProgramLogic (Language)
 open Lantana.Model
+open Ordinals (Ordinal)
 open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] {r : Ordinal.{2}}
+
+/-! ## A code at its label -/
+
+/-- The decoder of a level at a knowledge reads the label of the formula of a code, at the rank
+of the level, as the meaning of the code there. -/
+theorem Code.dec_form {L : Level S A B GF r} (p : Code L) (G : L.Know) :
+    L.dec G ⟨r, p.form⟩ = p.pred G :=
+  (L.interp_self G p.form).trans (p.read G)
+
+/-- The invariant at the label of the formula of a code is the handle of the code. -/
+theorem Code.invAt_form {L : Level S A B GF r} [InvIn GF (Form S A)] (p : Code L)
+    (N : NSet Name) :
+    invAt N (⟨r, p.form⟩ : Label Ordinal.{2} B GF (Form S A)).1
+      (⟨r, p.form⟩ : Label Ordinal.{2} B GF (Form S A)).2 = p.handle N :=
+  (p.handle_eq N).symm
+
+/-- `Code.dec_form` with the meaning that instance search computes. -/
+theorem Code.dec_means {L : Level S A B GF r} (p : Code L) {P : L.PredK} [h : p.Means P]
+    (G : L.Know) : L.dec G ⟨r, p.form⟩ = P G := by
+  rw [← h.pred_eq]
+  exact p.dec_form G
+
+variable [InvIn GF (Form S A)] {Idx : Type} [ModelIn Idx B] {Expr State Event Val : Type}
+  [TraceIn Expr State Event B] [LProgramG B GF Expr State Event Val]
+  [Language Expr State Event Val] [Crash Expr State Event Val]
   [Fairness.Assumptions Idx Expr State]
 
-instance untilDischarged_hasRank (s : GF.I) (k : OblId)
-    (G₂ : TrProp (EventCfg Expr State Event)) :
-    HasRank (untilDischarged (PROP := IProp GF) s k G₂) Rank.zero := by
-  unfold untilDischarged; infer_instance
+/-! ## The words of a level for the trace layer -/
 
-/-! ## The short forms -/
+section Words
+variable (L : Level S A B GF r)
 
-/-- The invariant `P` of rank `s`, registered at the level `s` with the trace property `G` of its
-content. -/
-@[reducible]
-def alwaysIGuar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
-  alwaysIGuarAt s N P G
+/-- The model update of a level at the knowledge `G`, under its bound and at its decoder. -/
+abbrev Level.mupdAt (G : L.Know) (E₁ E₂ : NSet Name) (P : iProp B GF) : iProp B GF :=
+  Lantana.mupd L.bound (L.dec G) E₁ E₂ P
 
-omit [StateInterp Expr State Event GF] in
-theorem alwaysIGuar_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) :
-    alwaysIGuar N P G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
-      regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗ inv N P) :=
-  alwaysIGuarAt_unfold s N P G
+/-- The guarantee of a level at the knowledge `G`, under its bound and at its decoder: whenever
+`P` holds, the rest of the execution satisfies the trace property `T`, recorded at the level `s`
+of the registry. -/
+abbrev Level.guarAt (G : L.Know) (s : Ordinal.{0}) (P : iProp B GF)
+    (T : TrProp (EventCfg Expr State Event)) : iProp B GF :=
+  Lantana.guarAt L.bound (L.dec G) s P T
 
-/-- The invariant `P` read as the canonical property of `V`. -/
-@[irreducible]
-def alwaysIAs (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF) {r : GF.I}
-    [HasRank V r] : IProp GF :=
-  alwaysIGuar N P (TrProp.canon V)
+/-- The canonical trace property of the code `p` at the level `s` of the registry: the meet of
+the trace properties that the meaning of `p` guarantees at `s` at every knowledge. It does not
+depend on a knowledge, so that a token read with it means the same at every knowledge. -/
+def Level.canon (s : Ordinal.{0}) (p : Code L) : TrProp (EventCfg Expr State Event) :=
+  fun τ => ∀ T : {T : TrProp (EventCfg Expr State Event) //
+    ∀ G : L.Know, ⊢ L.guarAt G s (p.pred G) T}, T.1 τ
 
-/-- `alwaysI N P`: a registered invariant holding `P`, read as `TrProp.canon P`. -/
-@[irreducible]
-def alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] : IProp GF :=
-  alwaysIAs N P P
+end Words
 
-theorem alwaysIAs_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
-    {r : GF.I} [HasRank V r] :
-    alwaysIAs N P V = alwaysIGuar N P (TrProp.canon V) := by
-  unfold alwaysIAs; rfl
+/-! ## The canonical trace property -/
 
-theorem alwaysI_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
-    alwaysI N P = alwaysIGuar N P (TrProp.canon P) := by
-  unfold alwaysI; rw [alwaysIAs_unfold]
+section Canon
+variable {L : Level S A B GF r}
 
-/-- `untilI N k q P Q`: `P` until `Q` on the obligation `k` (fraction `q`), read with the
-canonical properties of its formulas, at the greater of their ranks. -/
-@[irreducible]
-def untilI (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
-    [HasRank Q r'] : IProp GF :=
-  untilIGuar (max r r') N k q P Q (TrProp.canon P) (TrProp.canon Q)
+/-- At every knowledge, the meaning of a code guarantees its canonical property. -/
+theorem Level.guarAt_canon (s : Ordinal.{0}) (p : Code L) {P : L.PredK} [h : p.Means P]
+    (G : L.Know) : ⊢ L.guarAt G s (P G) (L.canon s p) := by
+  obtain rfl := h.pred_eq
+  exact (Lantana.guarAt_canon s (p.pred G)).trans (guarAt_weaken fun _ hτ T => hτ ⟨T.1, T.2 G⟩)
 
-theorem untilI_unfold (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
-    [HasRank P r] [HasRank Q r'] :
-    untilI N k q P Q = untilIGuar (max r r') N k q P Q (TrProp.canon P) (TrProp.canon Q) := by
-  unfold untilI; rfl
+/-- The canonical property is below every trace property that the meaning of the code
+guarantees at every knowledge. -/
+theorem Level.canon_le {s : Ordinal.{0}} {p : Code L} {P : L.PredK} [h : p.Means P]
+    {T : TrProp (EventCfg Expr State Event)} (hT : ∀ G, ⊢ L.guarAt G s (P G) T) :
+    L.canon s p ⊆ T :=
+  fun _ hτ => hτ ⟨T, fun G => by rw [h.pred_eq]; exact hT G⟩
 
-/-- `finallyI N k q Q`: eventually `Q`, on the obligation `k`. -/
-def finallyI (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
-    IProp GF :=
-  untilI N k q iprop(True) Q
+/-- The canonical property is the greatest lower bound of what the meaning of the code
+guarantees at every knowledge: through it, the guarantees of a code are complete up to
+entailment. -/
+theorem Level.guarAt_canon_complete (s : Ordinal.{0}) (p : Code L) {P : L.PredK} [p.Means P]
+    (T : TrProp (EventCfg Expr State Event)) :
+    (∀ G, ⊢ L.guarAt G s (P G) T) ↔ L.canon s p ⊆ T :=
+  ⟨Level.canon_le, fun hT G => (L.guarAt_canon s p G).trans (guarAt_weaken hT)⟩
 
-/-- A fulfilled until: `Q` holds and `k` is discharged. -/
-@[irreducible]
-def untilIDone (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] : IProp GF :=
-  untilIDoneGuar r' k Q (TrProp.canon Q)
+/-- Antitone in the level: what is guaranteed at a lower level is guaranteed at a higher one. -/
+theorem Level.canon_anti {s t : Ordinal.{0}} (hst : s ≤ t) (p : Code L) :
+    L.canon t p ⊆ (L.canon s p : TrProp (EventCfg Expr State Event)) :=
+  fun _ hτ T => hτ ⟨T.1, fun G => (T.2 G).trans (guarAt_mono_level hst)⟩
 
-theorem untilIDone_unfold (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
-    untilIDone k Q = untilIDoneGuar r' k Q (TrProp.canon Q) := by
-  unfold untilIDone; rfl
+end Canon
 
-/-! ## Structure of `alwaysI` -/
+end Formula
+end NoStepIndex
 
-section AlwaysStruct
+/-! ## The content of an obligation's invariant as a code -/
 
-instance alwaysIGuar_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) : Persistent (alwaysIGuar N P G) :=
-  alwaysIGuarAt_persistent s N P G
+namespace Lantana
 
-instance alwaysIAs_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (V : IProp GF) {r : GF.I} [HasRank V r] :
-    Persistent (alwaysIAs N P V) := by
-  rw [alwaysIAs_unfold]; infer_instance
+open Iris Iris.BI NoStepIndex NoStepIndex.Formula
+open Lantana.Model
+open Ordinals (Ordinal)
 
-instance alwaysI_persistent (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
-    Persistent (alwaysI N P) := by
-  rw [alwaysI_unfold]; infer_instance
+section Content
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] {r : Ordinal.{2}} {L : Level S A B GF r} {TyCode : Type 3}
+  {El : Type 3 → TyCode → Type 3} [Connectives L El] {Idx : Type} [ModelIn Idx B]
 
-/-- The formula has the rank of the handle of its invariant. -/
-instance alwaysIGuarAt_hasRank (t : GF.I) (N : Namespace) (P : IProp GF) {s u : GF.I}
-    [HasRank P s] [e : RankEq (Rank.succ s) u] (G : TrProp (EventCfg Expr State Event)) :
-    HasRank (alwaysIGuarAt t N P G) u := by
-  obtain ⟨rfl⟩ := e
-  rw [alwaysIGuarAt_unfold]; infer_instance
+/-- The code of the content of an invariant over the obligation `k` (`Obl.content k`): a quarter
+of the assignment of `k` and the code `p` while `k` is assigned, the discharge of `k` and the
+code `p'` once it is discharged. It is built with the codes of the connectives; the predicates of
+the obligation have the rank zero, and are native leaves. -/
+abbrev Obl.contentCode (k : OblId) (p p' : Code L) : Code L :=
+  (((Code.ofProp (OSat.assigned k (Qp.half (Qp.half 1)))).sep p).or
+    ((Code.ofProp (OSat.discharged k)).sep p')).stated
+    fun G => Obl.content k (p.pred G) (p'.pred G)
 
-instance alwaysIGuar_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P s]
-    [RankEq (Rank.succ s) t] (G : TrProp (EventCfg Expr State Event)) :
-    HasRank (alwaysIGuar N P G) t :=
-  alwaysIGuarAt_hasRank s N P G
+/-- The content code means the content of the meanings of its codes. -/
+instance Obl.contentCode_means (k : OblId) {p p' : Code L} {P P' : L.PredK} [hp : p.Means P]
+    [hp' : p'.Means P'] : (Obl.contentCode k p p').Means fun G => Obl.content k (P G) (P' G) :=
+  ⟨by rw [← hp.pred_eq, ← hp'.pred_eq]⟩
 
-instance alwaysIAs_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P s]
-    [RankEq (Rank.succ s) t] (V : IProp GF) {r : GF.I} [HasRank V r] :
-    HasRank (alwaysIAs N P V) t := by
-  rw [alwaysIAs_unfold]; infer_instance
-
-instance alwaysI_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P s]
-    [RankEq (Rank.succ s) t] :
-    HasRank (alwaysI N P) t := by
-  rw [alwaysI_unfold]; infer_instance
-
-omit [StateInterp Expr State Event GF] in
-theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) : alwaysIGuar N P G ⊢ inv N P :=
-  alwaysIGuarAt_inv s N P G
-
-theorem alwaysIAs_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (V : IProp GF)
-    {r : GF.I} [HasRank V r] : alwaysIAs N P V ⊢ inv N P := by
-  rw [alwaysIAs_unfold]; exact alwaysIGuar_inv N P _
-
-theorem alwaysI_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] :
-    alwaysI N P ⊢ inv N P := by
-  rw [alwaysI_unfold]; exact alwaysIGuar_inv N P _
-
-end AlwaysStruct
-
-/-! ## Structure of `untilI` -/
-
-section UntilStruct
-
-instance untilIDone_persistent (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
-    [Persistent Q] : Persistent (untilIDone k Q) := by
-  rw [untilIDone_unfold]; infer_instance
-
-/-- The persistent part has the rank of the handle of its obligation invariant. -/
-instance untilIGuarPers_hasRank (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF)
-    {r t : GF.I} [HasRank P r] [e : RankEq (Rank.succ r) t]
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) : HasRank (untilIGuarPers s N k P G₁ G₂) t := by
-  obtain ⟨rfl⟩ := e
-  unfold untilIGuarPers; infer_instance
-
-omit [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] in
-/-- The persistent part, its content stored under any label, fits at the rank above the
-label's. -/
-theorem untilIGuarPers_fits (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : GF.Labels}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
-    Fits (Rank.succ c.1) (untilIGuarPers s N k P G₁ G₂) := by
-  have : HasRank (Obl.inv N k P (untilDischarged s k G₂)) (Rank.succ c.1) :=
-    ⟨Obl.fits_inv N k P _⟩
-  unfold untilIGuarPers
-  exact HasRank.fits
-
-/-- The formula has the rank of the handle of its obligation invariant. -/
-instance untilIGuar_hasRank (s : GF.I) (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    {r t : GF.I} [HasRank P r] [RankEq (Rank.succ r) t]
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
-    HasRank (untilIGuar s N k q P Q G₁ G₂) t := by
-  rw [untilIGuar_unfold]; infer_instance
-
-/-- The formula at the rank of a handle of a content of the greater of the ranks of its
-formulas. -/
-instance untilI_hasRank (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    {r r' m t : GF.I} [HasRank P r] [HasRank Q r'] [e₁ : RankEq (max r r') m]
-    [e : RankEq (Rank.succ m) t] :
-    HasRank (untilI N k q P Q) t := by
-  obtain ⟨rfl⟩ := e₁
-  obtain ⟨rfl⟩ := e
-  rw [untilI_unfold]
-  exact ⟨HasRank.fits_of_le (P := untilIGuar (max r r') N k q P Q (TrProp.canon P) (TrProp.canon Q))
-    (Rank.succ_le_of_lt (Rank.lt_of_le_of_lt (Rank.le_max_left r r') (Rank.lt_succ _)))⟩
-
-instance finallyI_hasRank (N : Namespace) (k : OblId) (q : Qp) (Q : IProp GF) {r' t : GF.I}
-    [HasRank Q r'] [RankEq (Rank.succ r') t] :
-    HasRank (finallyI N k q Q) t := by
-  unfold finallyI; infer_instance
-
-instance untilIDoneGuar_hasRank (s : GF.I) (k : OblId) (Q : IProp GF) {r' : GF.I}
-    [HasRank Q r'] (G₂ : TrProp (EventCfg Expr State Event)) :
-    HasRank (untilIDoneGuar s k Q G₂) r' := by
-  rw [untilIDoneGuar_unfold]; infer_instance
-
-instance untilIDone_hasRank (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
-    HasRank (untilIDone k Q) r' := by
-  rw [untilIDone_unfold]; infer_instance
-
-/-! ### Fractions -/
-
-instance untilI_fractional (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I}
-    [HasRank P r] [HasRank Q r'] :
-    Fractional (fun q => untilI N k q P Q) where
-  fractional p q := by
-    simp only [untilI_unfold]
-    exact (untilIGuar_fractional _ N k P Q _ _).fractional p q
-
-instance untilI_asFractional (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
-    [HasRank P r] [HasRank Q r'] {ioΦ ioq} :
-    AsFractional (untilI N k q P Q) ioΦ (fun q => untilI N k q P Q) ioq q where
-  as_fractional := .rfl
-  as_fractional_fractional := untilI_fractional N k P Q
-
-end UntilStruct
+end Content
 
 end Lantana
+
+/-! ## The formulas -/
+
+namespace NoStepIndex
+namespace Formula
+
+open Iris Iris.BI Iris.ProofMode Lantana
+open Iris.ProgramLogic (Language)
+open Lantana.Model
+open Ordinals (Ordinal)
+open scoped Lantana.TrProp
+
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{2}} {Idx : Type} [ModelIn Idx B]
+  {Expr State Event Val : Type} [TraceIn Expr State Event B]
+  [LProgramG B GF Expr State Event Val] [Language Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+
+section Formulas
+variable (L : Level S A B GF r)
+
+/-! ### Always -/
+
+/-- The always of the code `p` at the level `s`, in the namespace `N`: the invariant of the
+formula of `p`, registered at `s` with the canonical property of `p`. -/
+@[irreducible]
+def Level.alwaysI (s : Ordinal.{0}) (N : Namespace) (p : Code L) : iProp B GF :=
+  alwaysIGuarAt s N ⟨r, p.form⟩ (L.canon s p)
+
+theorem Level.alwaysI_eq (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
+    L.alwaysI s N p = alwaysIGuarAt s N ⟨r, p.form⟩ (L.canon s p) := by
+  unfold Level.alwaysI; rfl
+
+/-! ### Until -/
+
+section Until
+variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
+
+/-- The code of the content of the invariant of an until on the obligation `k` at the level `s`,
+with left code `p` and right code `p'`: `p` while `k` is assigned; once it is discharged, the
+registration at the discharge of the record of the canonical property of `p'`. -/
+abbrev Level.untilContent (s : Ordinal.{0}) (k : OblId) (p p' : Code L) : Code L :=
+  Obl.contentCode k p (Code.ofProp (untilDischarged s k (L.canon s p')))
+
+/-- The decoder reads the label of the content of an until as the content of its obligation. -/
+theorem Level.untilContent_dec (s : Ordinal.{0}) (k : OblId) (p p' : Code L) {P : L.PredK}
+    [h : p.Means P] (G : L.Know) :
+    L.dec G ⟨r, (L.untilContent s k p p').form⟩ =
+      Obl.content k (P G) (untilDischarged s k (L.canon s p')) := by
+  obtain rfl := h.pred_eq
+  exact (L.untilContent s k p p').dec_form G
+
+/-- The until on the obligation `k` at the level `s`, in the namespace `N`, with the fraction `q`
+of the user's half of `k`: `p` until `p'`, read with their canonical properties; its invariant is
+at the label of the formula of `L.untilContent s k p p'`. -/
+@[irreducible]
+def Level.untilI (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp) (p p' : Code L) :
+    iProp B GF :=
+  untilIGuar s N k q ⟨r, (L.untilContent s k p p').form⟩ (L.canon s p) (L.canon s p')
+
+/-- The persistent part of `L.untilI s N k q p p'`: what is left without the share of the
+assignment. -/
+@[irreducible]
+def Level.untilIPers (s : Ordinal.{0}) (N : Namespace) (k : OblId) (p p' : Code L) :
+    iProp B GF :=
+  untilIGuarPers s N k ⟨r, (L.untilContent s k p p').form⟩ (L.canon s p) (L.canon s p')
+
+/-- The finally on the obligation `k`: eventually `p'`, the until of `True`. -/
+abbrev Level.finallyI (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp) (p' : Code L) :
+    iProp B GF :=
+  L.untilI s N k q (Code.pure True) p'
+
+theorem Level.untilI_eq (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp) (p p' : Code L) :
+    L.untilI s N k q p p' =
+      untilIGuar s N k q ⟨r, (L.untilContent s k p p').form⟩ (L.canon s p) (L.canon s p') := by
+  unfold Level.untilI; rfl
+
+theorem Level.untilIPers_eq (s : Ordinal.{0}) (N : Namespace) (k : OblId) (p p' : Code L) :
+    L.untilIPers s N k p p' =
+      untilIGuarPers s N k ⟨r, (L.untilContent s k p p').form⟩ (L.canon s p) (L.canon s p') := by
+  unfold Level.untilIPers; rfl
+
+/-- An until is its share of the assignment and its persistent part. -/
+theorem Level.untilI_unfold (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
+    (p p' : Code L) :
+    L.untilI s N k q p p' = iprop(Obl.assigned k q.half ∗ L.untilIPers s N k p p') := by
+  rw [Level.untilI_eq, Level.untilIPers_eq, untilIGuar_unfold]
+
+end Until
+
+/-! ### The invariant of an obligation -/
+
+section OblInv
+variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
+
+/-- The invariant over the state of the obligation `k` in the namespace `N`, with the code `p`
+while `k` is assigned and `p'` once it is discharged: the existence of `k` and the handle of the
+content code. -/
+@[irreducible]
+def Level.oblInv (N : Namespace) (k : OblId) (p p' : Code L) : iProp B GF :=
+  iprop(OSat.elem k ∗ (Obl.contentCode k p p').handle ↑N)
+
+theorem Level.oblInv_eq (N : Namespace) (k : OblId) (p p' : Code L) :
+    L.oblInv N k p p' = iprop(OSat.elem k ∗ (Obl.contentCode k p p').handle ↑N) := by
+  unfold Level.oblInv; rfl
+
+end OblInv
+
+end Formulas
+
+/-! ## Persistence, fractions, ranks -/
+
+section Structure
+variable {L : Level S A B GF r} {s : Ordinal.{0}} {N : Namespace} {k : OblId} {p p' : Code L}
+
+instance Level.alwaysI_persistent : Persistent (L.alwaysI s N p) := by
+  rw [Level.alwaysI_eq]; infer_instance
+
+/-- An always has the rank of a handle, above the rank of the level. -/
+instance Level.alwaysI_hasRank {t : Ordinal.{2}} [RankEq (Rank.succ r) t] :
+    HasRank (L.alwaysI s N p) t := by
+  rw [Level.alwaysI_eq]; infer_instance
+
+/-- An always holds the handle of its code. -/
+theorem Level.alwaysI_handle : L.alwaysI s N p ⊢ p.handle ↑N := by
+  rw [Level.alwaysI_eq, Code.handle_eq]
+  exact alwaysIGuarAt_inv s N _ _
+
+variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
+
+instance Level.untilIPers_persistent : Persistent (L.untilIPers s N k p p') := by
+  rw [Level.untilIPers_eq]; infer_instance
+
+/-- The persistent part of an until has the rank of a handle. -/
+instance Level.untilIPers_hasRank {t : Ordinal.{2}} [RankEq (Rank.succ r) t] :
+    HasRank (L.untilIPers s N k p p') t := by
+  rw [Level.untilIPers_eq]; infer_instance
+
+/-- An until has the rank of a handle. -/
+instance Level.untilI_hasRank {q : Qp} {t : Ordinal.{2}} [RankEq (Rank.succ r) t] :
+    HasRank (L.untilI s N k q p p') t := by
+  rw [Level.untilI_eq]; infer_instance
+
+instance Level.untilI_fractional : Fractional (fun q => L.untilI s N k q p p') where
+  fractional q₁ q₂ := by
+    simp only [Level.untilI_eq]
+    exact (untilIGuar_fractional s N k _ _ _).fractional q₁ q₂
+
+instance Level.untilI_asFractional {q : Qp} {ioΦ ioq} :
+    AsFractional (L.untilI s N k q p p') ioΦ (fun q => L.untilI s N k q p p') ioq q where
+  as_fractional := .rfl
+  as_fractional_fractional := Level.untilI_fractional
+
+instance Level.oblInv_persistent : Persistent (L.oblInv N k p p') := by
+  rw [Level.oblInv_eq]; infer_instance
+
+/-- The invariant of an obligation has the rank of a handle. -/
+instance Level.oblInv_hasRank {t : Ordinal.{2}} [RankEq (Rank.succ r) t] :
+    HasRank (L.oblInv N k p p') t := by
+  rw [Level.oblInv_eq]; infer_instance
+
+end Structure
+
+/-! ## The codes of the formulas
+
+A formula has the rank of a handle, which is not in the bound of the level, so that its code is
+declared, by unfolding it to the handle of its code beside the predicates of the registry and of
+the model, of the rank zero, under quantifiers over data. -/
+
+section Codes
+variable {L : Level S A B GF r} {Ops : TyOps.{2}} [Connectives L (Ty.El (Ops := Ops))]
+
+/-- A done until has a code when its right formula has one. -/
+instance _root_.Lantana.untilIDoneGuar_hasCode (k : OblId) (Q : iProp B GF) [HasCode L Q] :
+    HasCode L (untilIDoneGuar k Q) := by
+  rw [untilIDoneGuar_unfold]; infer_instance
+
+variable [FragmentIn handles.{3} S] [Handles L]
+
+instance Level.alwaysI_hasCode (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
+    HasCode L (L.alwaysI s N p) := by
+  rw [Level.alwaysI_eq, alwaysIGuarAt_unfold, Code.invAt_form]; infer_instance
+
+instance Level.untilIPers_hasCode (s : Ordinal.{0}) (N : Namespace) (k : OblId)
+    (p p' : Code L) : HasCode L (L.untilIPers s N k p p') := by
+  rw [Level.untilIPers_eq]; unfold untilIGuarPers; rw [Code.invAt_form]
+  -- The body first: the search through the eight binders at once exceeds the default size.
+  have (j j' q v : Nat) (st : HistEntry Expr State Event) (Ω : Obligations) (fu : Fuel)
+      (o : ThreadId) : HasCode L iprop(regIdx j q (.until s N k (L.canon s p) (L.canon s p')) ∗
+        regIdx j' q (.record s (L.canon s p)) ∗ histEvent q st ∗ OSat.elem k ∗
+        (L.untilContent s k p p').handle ↑N ∗ eventObl v (q, Ω) k (.assigned fu o)) :=
+    inferInstance
+  infer_instance
+
+instance Level.untilI_hasCode (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
+    (p p' : Code L) : HasCode L (L.untilI s N k q p p') := by
+  rw [Level.untilI_unfold]; infer_instance
+
+instance Level.oblInv_hasCode (N : Namespace) (k : OblId) (p p' : Code L) :
+    HasCode L (L.oblInv N k p p') := by
+  rw [Level.oblInv_eq]; infer_instance
+
+end Codes
+
+end Formula
+end NoStepIndex
