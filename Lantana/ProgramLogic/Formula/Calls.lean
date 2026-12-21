@@ -251,6 +251,19 @@ instance callsValidity_preservesFitsAll {s : Ordinal.{2}}
     (callsValidity L J).PreservesFitsAll :=
   ⟨callsValidity_preservesFits L J⟩
 
+omit [InvIn GF (Form S A)] [TraceIn Expr State Event B] [Crash Expr State Event Val] in
+/-- The call specification relative to a knowledge `G` that fits at `Rank.succ r` preserves
+fitting at `Rank.succ r`, where the program parameters fit below it and `J` preserves fitting:
+the weakest precondition against it fits there (`fits_plwp`). -/
+theorem callsRelative_preservesFits [FragmentIn (liveCalls Expr Val) A] {s : Ordinal.{2}}
+    [LProgramRank B GF Expr State Event Val s] [RankLe s (Rank.succ r)]
+    (J : LCallSpec B GF Expr Val) [J.PreservesFits (Rank.succ r)] {G : L.Know}
+    (hG : FitsAll (Rank.succ r) G) : (callsRelative L J G).PreservesFits (Rank.succ r) :=
+  haveI : (callsLicence L G).PreservesFits (Rank.succ r) :=
+    (L.lclaimsAt_atRank hG).licence_preservesFits
+      fun a : L.Local (liveCalls Expr Val) => hG (Claim.inject a)
+  inferInstance
+
 end PreservesFits
 
 /-! ## The weakest preconditions of a theory -/

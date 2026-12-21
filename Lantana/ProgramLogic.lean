@@ -51,6 +51,7 @@ public import Lantana.ProgramLogic.Adequacy.Safety
 public import Lantana.ProgramLogic.Formula.WeakestPre
 public import Lantana.ProgramLogic.Formula.Calls
 public import Lantana.ProgramLogic.Formula.CallsAlone
+public import Lantana.ProgramLogic.Formula.Standard
 
 /-! # The program logic: languages and runs, obligations and the model update, records and the
 temporal layer, the judgment and its rules -/

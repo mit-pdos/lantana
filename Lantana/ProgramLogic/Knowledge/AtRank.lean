@@ -57,15 +57,22 @@ variable {State Event Ectx : Type} [Language Expr State Event Val] [EvContext Ex
   [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
 variable {A : LClaims B GF U Expr Val C} {J : LCallSpec B GF Expr Val} {G : C → iProp B GF}
 
+omit [InvIn GF U] [TraceIn Expr State Event B] [Crash Expr State Event Val] in
+/-- The licence of a knowledge that fits at `b`, of a family of claims at the rank `b`, preserves
+fitting at `b`. -/
+theorem AtRank.licence_preservesFits (hA : A.AtRank b) (hG : FitsAll b G) :
+    (A.licence G).PreservesFits b :=
+  ⟨fun W _ i E e Q hQ => by
+    rw [licence_spec]
+    exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep ((hA.fits_pre G hG c i).sep
+      (Fits.forall fun v => (hA.fits_post G hG c i v).wand (hQ v))))⟩
+
 /-- Validity under `.rank b` at a knowledge that fits at `b` fits at `b`. -/
 theorem AtRank.fits_valid [h : RankLe (Rank.succ Rank.zero) b] [J.PreservesFits b]
     (hA : A.AtRank b) (hG : FitsAll b G) : FitsAll b (A.valid (.rank b) J G) := fun c => by
   haveI := hA.decBelow G hG
   have hb := Rank.succ_le_iff.1 h.le
-  have hrun : (A.licence G).PreservesFits b := ⟨fun W _ i E e Q hQ => by
-    rw [licence_spec]
-    exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep ((hA.fits_pre G hG c i).sep
-      (Fits.forall fun v => (hA.fits_post G hG c i v).wand (hQ v))))⟩
+  have hrun : (A.licence G).PreservesFits b := hA.licence_preservesFits hG
   exact Fits.forall fun i => (hA.fits_pre G hG c i).wand <|
     fits_lwpStep hb hA.toLProgramRank ‹_› _
       (fun _ ha => fits_plwp hb hA.toLProgramRank (LCallSpec.PreservesFits.union (hJ := hrun)) ha)
