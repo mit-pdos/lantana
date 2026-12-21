@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Extensions.CrashRegistry
 public import Lantana.Extensions.CrashRegistry.Bookkeeping
 public import Lantana.Extensions.CrashRegistry.Readings
 public import Lantana.Extensions.GuaranteeRec
