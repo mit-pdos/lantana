@@ -29,14 +29,20 @@ hypotheses of coinduction go when nothing else mentions them. The goal left is
 `P -∗ (∀ x, threadExpr i C (ofVal w) ∗ Q -∗ Φ w) -∗ S.lwpAt G i E e Φ`, the plain judgment
 `LWP e @ G ; i ; E {{ Φ }}`, on which the step tactics, `lwp_bind` and `lwp_cofix` work.
 
+A triple is applied by `lwp_apply`, which frames the token in the goal of its precondition. A
+hypothesis of a known triple, `known[G](l{{ p }} e @ i ; E l{{ v, q }})` under quantifiers, is
+applied as a triple too (`Sig.knownTriple_lwp`): `lwp_apply H $$ %x₁ … %xₖ spats`.
+
 ## Main statements
-`Sig.triple_intro`, `tripleView?`, `lwp_start` -/
+`Sig.triple_intro`, `Sig.knownTriple_lwp`, `tripleView?`, `lwp_start`, `lwp_apply` of a known
+triple -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 namespace Sig
-open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana.HeapLang
+open Iris Iris.BI Iris.ProofMode NoStepIndex NoStepIndex.Formula Lantana.HeapLang
+open Iris.ProgramLogic.ToVal (ofVal toVal)
 
 variable {S : Sig} {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} {i : ThreadId}
   {C : List ECtxItem} {E : NSet Name} {e : Exp} {P : S.iProp} {K : (Val → S.iProp) → S.iProp}
@@ -48,6 +54,23 @@ theorem triple_intro (h : ⊢ ∀ Φ, threadExpr i C e -∗ P -∗ K Φ -∗ S.l
   iintro %Φ ⟨HT, HP⟩ HK
   iapply Sig.glwp_of_lwp
   iapply h $$ HT HP HK
+
+section Known
+variable {p : ThreadId → S.Code} {q : ThreadId → Val → S.Code} {P : ThreadId → S.Know → S.iProp}
+  {Q : ThreadId → Val → S.Know → S.iProp}
+
+/-- A known triple, `known[G](l{{ p }} e @ i ; E l{{ v, q }})`, as the rule of a triple at `G`,
+the knowledge first: the rule `lwp_apply` applies for a hypothesis of a known triple. -/
+theorem knownTriple_lwp [∀ i, (p i).Means (P i)] [∀ i v, (q i v).Means (Q i v)]
+    {E' : NSet Name} (hE : E ⊆ E' := by solve_ndisj) (hv : toVal e = none := by rfl) :
+    ⊢ S.knownTriple G E e p q -∗ ∀ Φ, threadExpr i C e ∗ P i G -∗
+      (∀ v, threadExpr i C (ofVal v) ∗ Q i v G -∗ Φ v) -∗
+      S.glwpAt G r g i E' e Φ := by
+  iintro Hf %Φ ⟨HT, HP⟩ HΦ
+  iapply Sig.known_lwp_triple (G := G) (E := E) (p := p) (q := q) hE hv $$ [HT Hf HP] HΦ
+  iframe HT Hf HP
+
+end Known
 
 public meta section
 open Lean Elab Tactic Meta
@@ -135,6 +158,47 @@ syntax (name := lwpStartTac) "lwp_start" (" as " ident)? : tactic
 
 elab_rules : tactic
   | `(tactic| lwp_start $[as $n]?) => lwpStart n
+
+/-- The number of the universal quantifiers of `A` above a known triple, `Sig.knownTriple`; `none`
+if `A` is not a known triple under universal quantifiers. -/
+partial def knownTripleQuantifiers? (A : Expr) (k : Nat := 0) : Option Nat :=
+  let A := A.consumeMData
+  if A.isAppOfArity ``BIBase.forall 4 then
+    match A.getArg! 3 with
+    | .lam _ _ b _ => knownTripleQuantifiers? b (k + 1)
+    | _ => none
+  else if A.isAppOf ``Sig.knownTriple then some k
+  else none
+
+/-- The rule that `lwp_apply` applies for `pmt` when its term is a hypothesis of the proof mode
+that holds a known triple, `known[G](l{{ p }} e @ i ; E l{{ v, q }})`, under universal
+quantifiers: `Sig.knownTriple_lwp` given the hypothesis, specialised with the first pure patterns,
+one for each quantifier, then the other patterns. -/
+def knownTripleRule? (pmt : PMTerm) : TacticM (Option PMTerm) := withMainContext do
+  let `($h:ident) := pmt.term | return none
+  let some ig := parseIrisGoal? (← instantiateMVars (← getMainTarget)) | return none
+  let some (_, ty) := ig.hyps.find? h.getId | return none
+  let some k := knownTripleQuantifiers? (← instantiateMVars ty) | return none
+  let ofH := (pmt.spats.take k).takeWhile fun s => s.spat matches .pure _
+  let rest := pmt.spats.drop ofH.length
+  let hyp : SpecPat := ⟨h, .ident ⟨h, ofH⟩⟩
+  return some ⟨mkCIdent ``knownTriple_lwp, hyp :: rest⟩
+
+/-- `lwp_apply H $$ %x₁ … %xₖ spats with pats` for a hypothesis `H` of a known triple under `k`
+universal quantifiers, `∀ x₁ … xₖ, known[G](l{{ p }} e @ i ; E l{{ v, q }})`: the triple applied
+by `Sig.knownTriple_lwp` (`knownTripleRule?`), `H` at `x₁ … xₖ`, then `spats` for the precondition
+and the continuation, as for a triple. -/
+elab_rules : tactic
+  | `(tactic| lwp_apply $pmt:pmTerm $[with $pats*]?) => do
+    let some pmt ← knownTripleRule? (← liftMacroM <| PMTerm.parse pmt) | throwUnsupportedSyntax
+    lwpApplyTactic `lwp_apply false pmt pats
+
+/-- `lwp_smart_apply H $$ spats with pats` for a hypothesis `H` of a known triple: as `lwp_apply`,
+after the pure steps that the goal takes until it applies. -/
+elab_rules : tactic
+  | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) => do
+    let some pmt ← knownTripleRule? (← liftMacroM <| PMTerm.parse pmt) | throwUnsupportedSyntax
+    lwpApplyTactic `lwp_smart_apply true pmt pats
 
 end
 

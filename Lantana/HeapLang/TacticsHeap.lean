@@ -29,7 +29,9 @@ value the postcondition is left to `lwp_value`.
   the program. `K ⊆ D` is tried, else left as a goal.
 * `lwp_apply t $$ spats with pats`, `lwp_smart_apply t …`: apply the specification `t` at the
   subexpression, from the outside, at which its conclusion unifies with the goal, bound first
-  so that the token is at the context of the bind; a rule stated for `plwp` applies too.
+  so that the token is at the context of the bind; a rule stated for `plwp` applies too. The
+  rule is elaborated with its instances and its arguments given by a tactic postponed, its
+  conclusion unified with the goal first; at the precondition of a triple the token is framed.
   `lwp_smart_apply` takes pure steps until `t` applies.
 * `lwp_value`, `lwp_finish`: at a value, the postcondition, under a model update unless it
   eliminates one; `lwp_finish` computes the expression first and also succeeds elsewhere.
@@ -39,7 +41,7 @@ value the postcondition is left to `lwp_value`.
   the function of the call and keeps it folded in the body.
 
 ## Main statements
-`evalPath`, `findHeapRedex`, `runAtomic`, the tactics above -/
+`evalPath`, `findHeapRedex`, `runAtomic`, `assertRule`, `applyRule`, the tactics above -/
 
 @[expose] public section
 
@@ -49,7 +51,7 @@ open Iris Iris.BI Iris.ProofMode Lantana
 
 public meta section
 
-open Lean Elab Tactic Meta
+open Lean Elab Tactic Meta Qq
 
 /-! ## The subexpressions in evaluation position -/
 
@@ -602,32 +604,254 @@ macro "lwp_match" : tactic => `(tactic| (lwp_case; lwp_closure; lwp_pure (_ _)))
 
 /-! ## Applying a specification -/
 
-/-- `t` applied at the main goal `glwp β d J r g i E e Φ`, or, for a rule stated for `plwp`, at
-`plwp β d J g i E e Φ` and at `plwp β d J ⊥ i E e Φ`; the error of the last attempt. -/
-def applyAtHyps (pmt : TSyntax `pmTerm) : TacticM (Option Exception) := do
+/-- The side conditions of a rule that `lwp_apply` postpones until the rule is applied: its
+premises left open, its instance arguments and its arguments given by a tactic
+(`(h : φ := by tac)`). -/
+structure SideConditions where
+  /-- The premises left open. -/
+  premises : Array MVarId := #[]
+  /-- The instance arguments. -/
+  insts : Array MVarId := #[]
+  /-- The arguments given by a tactic. -/
+  tactics : Array (MVarId × Syntax × Term.SavedContext × Term.TacticMVarKind) := #[]
+
+/-- After the rule is applied: each instance synthesised and each tactic run; the goals left, the
+premises left open first. -/
+def SideConditions.close (s : SideConditions) : ProofModeM (Array MVarId) := do
+  let mut left ← s.premises.filterM fun m => return !(← m.isAssigned)
+  for m in s.insts do
+    unless ← m.isAssigned do
+      match ← observing? (synthInstance (← instantiateMVars (← m.getType))) with
+      | some inst => m.assign inst
+      | none => left := left.push m
+  for (m, code, ctx, kind) in s.tactics do
+    unless ← m.isAssigned do
+      let saved ← saveState
+      let ok ← try
+          Term.withSavedContext ctx (Term.runTactic m code kind (report := false))
+          pure !(← instantiateMVars (.mvar m)).hasExprMVar
+        catch _ => pure false
+      unless ok do
+        saved.restore
+        left := left.push m
+  for m in left do
+    addMVarGoal m
+  return left
+
+/-- Whether the arguments of the class of an instance type `ty` that are not out-parameters
+contain no metavariable. -/
+def instInputsKnown (ty : Expr) : MetaM Bool := do
+  forallTelescopeReducing (← instantiateMVars ty) fun _ body => do
+    let .const c _ := body.getAppFn | return false
+    let outs := (getOutParamPositions? (← getEnv) c).getD #[]
+    return (body.getAppArgs.zipIdx).all fun (a, i) => outs.contains i || !a.hasExprMVar
+
+/-- Synthesise each instance of `insts` not yet assigned whose inputs are known
+(`instInputsKnown`). -/
+def synthKnownInsts (insts : Array MVarId) : MetaM Unit := do
+  for m in insts do
+    unless ← m.isAssigned do
+      let ty ← instantiateMVars (← m.getType)
+      if ← instInputsKnown ty then
+        if let some inst ← observing? (synthInstance ty) then m.assign inst
+
+/-- The conclusion of a rule `A` under its wands and universal quantifiers, each instantiated by a
+fresh metavariable. -/
+partial def ruleConclusion (A : Expr) : MetaM Expr := do
+  let A := (← instantiateMVars A).consumeMData
+  if A.isAppOfArity ``BIBase.wand 4 then return ← ruleConclusion (A.getArg! 3)
+  if A.isAppOfArity ``BIBase.forall 4 then
+    let Φ := A.getArg! 3
+    let x ← mkFreshExprMVar (← whnfD (← inferType Φ)).bindingDomain!
+    return ← ruleConclusion (Φ.beta #[x])
+  return A
+
+/-- The conclusion of the rule `A` unified with the goal up to reducible definitions, if it
+unifies: what the goal fixes, its knowledge, thread and expression, is known before the patterns
+are processed, so that a hypothesis given for a premise at a knowledge is taken at the goal's.
+Nothing else is unfolded, so that a conclusion that is not the goal's fails at once. -/
+def unifyConclusion (goal A : Expr) : MetaM Unit := do
+  let c ← ruleConclusion A
+  let saved ← saveState
+  unless ← withReducible (isDefEq c goal) do saved.restore
+
+/-- The thread `i` of the next premise of `A` under its universal quantifiers when the premise is
+the precondition of a triple, `threadExpr i C e ∗ P` or `threadExpr i C e`. -/
+partial def tokenPremise? (A : Expr) : MetaM (Option Expr) := do
+  let A := (← instantiateMVars A).consumeMData
+  if A.isAppOfArity ``BIBase.forall 4 then
+    let .lam _ _ b _ := A.getArg! 3 | return none
+    return ← tokenPremise? b
+  unless A.isAppOfArity ``BIBase.wand 4 do return none
+  let L := A.getArg! 2
+  let T := if L.isAppOfArity ``BIBase.sep 4 then L.getArg! 2 else L
+  let some #[i, _, _] := lastArgs? T ``threadExpr 3 | return none
+  return some i
+
+/-- The token of the goal's thread `i` at its expression `e`, in `hyps`, if the next premise of
+`A` is the precondition of a triple at `i` (`tokenPremise?`). -/
+def tokenFor {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (A : Expr)
+    (ie? : Option (Expr × Expr)) : MetaM (Option Ident) := do
+  let some (i, e) := ie? | return none
+  let some i' ← tokenPremise? A | return none
+  if i'.hasLooseBVars then return none
+  unless ← eqReducible i' i do return none
+  let some (n, _) ← findSpatialHyp hyps fun ty => do
+      let some #[i'', _, e'] := lastArgs? ty ``threadExpr 3 | return false
+      eqReducible i'' i <&&> eqReducible e' e
+    | return none
+  return some (mkIdent n)
+
+/-- The pattern `spat` with the token `tok` framed, if it is the pattern of a spatial goal that
+does not name the token. -/
+def framingToken (tok : Ident) (spat : SpecPat) : Option SpecPat :=
+  match spat.spat with
+  | .goal g n =>
+    if g.kind == .intuitionistic || (g.frame ++ g.hyps).any (·.getId == tok.getId) then none
+    else some ⟨spat.ref, .goal { g with frame := tok :: g.frame } n⟩
+  | _ => none
+
+/-- The thread and the expression of the judgment `goal`, `glwp … i E e Φ` up to reducible
+definitions. -/
+def judgmentThreadExp? (goal : Expr) : MetaM (Option (Expr × Expr)) := do
+  let W ← whnfR (← instantiateMVars goal).consumeMData
+  unless W.isAppOfArity ``glwp 28 do return none
+  return some (W.getArg! 24, W.getArg! 26)
+
+/-- The rule `pmt` asserted, as Iris-Lean's `iHave`, its side conditions postponed and its
+conclusion unified with the goal (`unifyConclusion`), then specialised with its patterns
+(`synthKnownInsts` before each). The token of the goal's thread goes in the goal of the
+precondition of a triple when the rule reaches it (`tokenFor`): framed in the pattern given for
+it (`framingToken`), or in a goal of its own if no pattern is left. -/
+def assertRule {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
+    (hyps : Hyps bi e) (goal : Q($prop)) (pmt : PMTerm) :
+    ProofModeM ((e' : Q($prop)) × Hyps bi e' × (p : Q(Bool)) × (A : Q($prop)) ×
+      Q(($e' ∗ □?$p $A ⊢ $goal) → $e ⊢ $goal) × SideConditions) := do
+  let (init, side) ← if (← observing? (hyps.findWithInfo ⟨pmt.term⟩)).isSome then
+      let ⟨_, hyps', p, A, pf⟩ ← iHave hyps goal ⟨pmt.term, []⟩ true
+      let init : @SpecializeState u prop bi e goal := { hyps := hyps', p := p, out := A, pf := pf }
+      pure (init, {})
+    else
+      let pending := (← getThe Term.State).pendingMVars
+      let val ← instantiateMVars (← elabTerm pmt.term none (mayPostpone := true))
+      let mut side : SideConditions := {}
+      for m in (← getThe Term.State).pendingMVars do
+        unless pending.contains m do
+          match ← Term.getSyntheticMVarDecl? m with
+          | some { kind := .tactic code ctx kind .., .. } =>
+            side := { side with tactics := side.tactics.push (m, code, ctx, kind) }
+          | some { kind := .typeClass .., .. } => side := { side with insts := side.insts.push m }
+          | _ => pure ()
+      let postponed := side.tactics.map (·.1) ++ side.insts
+      modifyThe Term.State fun s =>
+        { s with pendingMVars := s.pendingMVars.filter (!postponed.contains ·) }
+      let (args, binders, _) ← forallMetaTelescope (← instantiateMVars (← inferType val))
+      let val := mkAppN val args
+      for (m, b) in args.zip binders do
+        if b.isInstImplicit then side := { side with insts := side.insts.push m.mvarId! }
+      for m in ← getMVarsNoDelayed val do
+        unless side.insts.contains m || postponed.contains m do
+          if ← isProof (.mvar m) then side := { side with premises := side.premises.push m }
+          else addMVarGoal m
+      let ty ← instantiateMVars (← inferType val)
+      unless ← Meta.isProp ty do throwIPMError "{val} is not a proposition"
+      have ty : Q(Prop) := ty
+      have val : Q($ty) := val
+      let A ← mkFreshExprMVarQ q($prop)
+      let some _ ← ProofModeM.trySynthInstanceQ q(AsEmpValid .into $ty .in $prop $bi $A)
+        | throwIPMError "{ty} is not an entailment"
+      let init : @SpecializeState u prop bi e goal :=
+        { hyps := hyps, p := q(true), out := A, pf := q(fun x => (have_asEmpValid $val).trans x) }
+      pure (init, side)
+  unifyConclusion goal init.out
+  let ie? ← judgmentThreadExp? goal
+  let mut st := init
+  let mut placed := false
+  for spat in pmt.spats do
+    synthKnownInsts side.insts
+    let mut spat := spat
+    unless placed do
+      if let some tok ← tokenFor st.hyps st.out ie? then
+        match spat.spat with
+        | .pure _ => pure ()
+        | _ =>
+          placed := true
+          if let some spat' := framingToken tok spat then spat := spat'
+    st ← processWand st spat
+  synthKnownInsts side.insts
+  unless placed do
+    if let some tok ← tokenFor st.hyps st.out ie? then
+      let g : SpecGoal :=
+        { kind := .spatial, trivial := false, negate := false, frame := [tok], hyps := [] }
+      st ← processWand st ⟨← getRef, .goal g .anonymous⟩
+      synthKnownInsts side.insts
+  return ⟨_, st.hyps, st.p, st.out, st.pf, side⟩
+
+/-- The proof of `Δ ⊢ P` when `P` is syntactically `True`, or `emp` and `Δ` is affine; nothing is
+unfolded. -/
+def trivialProof? {u : Level} {prop : Q(Type u)} (_bi : Q(BI $prop)) (Δ P : Q($prop)) :
+    MetaM (Option Q($Δ ⊢ $P)) := do
+  let P' := (← instantiateMVars P).consumeMData
+  if P'.isAppOfArity ``BIBase.pure 3 && (P'.getArg! 2).isConstOf ``True then
+    have : $P =Q iprop(True) := ⟨⟩
+    return some q(true_intro)
+  if P'.isAppOfArity ``BIBase.emp 2 then
+    have : $P =Q emp := ⟨⟩
+    let .some _ ← trySynthInstanceQ q(Affine $Δ) | return none
+    return some q(affine)
+  return none
+
+/-- Close each goal of the proof mode whose conclusion is syntactically `True` or `emp`
+(`trivialProof?`). -/
+def closeTrivialGoals : ProofModeM Unit := do
+  let goals ← (← get).goals.filterM fun m => do
+    if ← m.isAssigned then return true
+    let some { bi, e, goal, .. } := parseIrisGoal? (← instantiateMVars (← m.getType))
+      | return true
+    let some pf ← trivialProof? bi e goal | return true
+    m.assign pf
+    return false
+  modify fun s => { s with goals }
+
+/-- The rule `pmt` applied at the main goal of the proof mode: asserted and specialised
+(`assertRule`), applied by Iris-Lean's `iApply`, its side conditions then closed or left as goals,
+and the goals that are `True` or `emp` closed. -/
+def applyRule (tac : Name) (pmt : PMTerm) : TacticM Unit :=
+  ProofModeM.runTactic tac fun mvar { hyps, goal, .. } => do
+    let ⟨_, hyps', p, A, pf, side⟩ ← assertRule hyps goal pmt
+    let pf' ← iApply hyps' p A goal
+    discard side.close
+    closeTrivialGoals
+    mvar.assign q($pf $pf')
+
+/-- `pmt` applied at the main goal `glwp β d J r g i E e Φ` (`applyRule`), or, for a rule stated
+for `plwp`, at `plwp β d J g i E e Φ` and at `plwp β d J ⊥ i E e Φ`; the error of the last
+attempt. -/
+def applyAtHyps (tac : Name) (pmt : PMTerm) : TacticM (Option Exception) := do
   let some g ← withMainContext do lwpGoal? (← getMainTarget) | return none
   let W ← withMainContext do whnfR g.ig.goal.consumeMData
   let gHyp := W.getArg! 23
-  let mut attempts : Array Syntax.Tactic := #[← `(tactic| iapply $pmt)]
+  let core : TacticM Unit := applyRule tac pmt
+  let mut attempts : Array (TacticM Unit) := #[core]
   unless g.r.isAppOf ``noHyp do
-    attempts := attempts.push (← `(tactic| (iapply glwp_of_plwp; iapply $pmt)))
+    attempts := attempts.push do evalTactic (← `(tactic| iapply glwp_of_plwp)); core
   unless gHyp.isAppOf ``noHyp && g.r.isAppOf ``noHyp do
-    attempts := attempts.push (← `(tactic| (iapply glwp_of_plwp_bot; iapply $pmt)))
+    attempts := attempts.push do evalTactic (← `(tactic| iapply glwp_of_plwp_bot)); core
   let mut err : Option Exception := none
   for t in attempts do
     let saved ← saveState
     try
-      Term.withoutErrToSorry <| evalTactic t
+      Term.withoutErrToSorry t
       return none
     catch ex =>
       err := some ex
       saved.restore
   return err
 
-/-- `t` applied at the first subexpression of the expression of the goal in evaluation position,
-from the outside, at which its conclusion unifies with the goal, bound first (`lwp_bind`); the
-error of the last attempt if it applies nowhere. -/
-def applyOnPath (tac : String) (pmt : TSyntax `pmTerm) : TacticM (Option MessageData) := do
+/-- `pmt` applied at the first subexpression of the expression of the goal in evaluation position,
+from the outside, at which it applies (`applyAtHyps`), bound first (`lwp_bind`); the error of the
+last attempt if it applies nowhere. -/
+def applyOnPath (tac : Name) (pmt : PMTerm) : TacticM (Option MessageData) := do
   let some g ← withMainContext do lwpGoal? (← getMainTarget)
     | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
   let mut err : MessageData := m!""
@@ -637,7 +861,7 @@ def applyOnPath (tac : String) (pmt : TSyntax `pmTerm) : TacticM (Option Message
     try
       unless e' == g.e do
         evalTactic (← `(tactic| lwp_bind $(← Term.exprToSyntax e')))
-      match ← applyAtHyps pmt with
+      match ← applyAtHyps tac pmt with
       | none => return none
       | some ex =>
         err := ex.toMessageData
@@ -661,16 +885,16 @@ def pureStepClosed : TacticM Bool := do
     saved.restore
     return false
 
-/-- `t` applied as `lwp_apply` does, after the pure steps that the goal takes until it applies, if
-`smart`. -/
-partial def applyLoop (tac : String) (pmt : TSyntax `pmTerm) (smart : Bool) : TacticM Unit := do
+/-- `pmt` applied as `lwp_apply` does, after the pure steps that the goal takes until it applies,
+if `smart`. -/
+partial def applyLoop (tac : Name) (pmt : PMTerm) (smart : Bool) : TacticM Unit := do
   let some err ← applyOnPath tac pmt | return
   unless smart && (← pureStepClosed) do throwError err
   applyLoop tac pmt smart
 
 /-- `lwp_apply` (or `lwp_smart_apply`, if `smart`): `applyLoop`, the expressions of the goals of
 the proof mode computed, `pats` introduced in the last one, its expression computed again. -/
-def lwpApplyTactic (tac : String) (smart : Bool) (pmt : TSyntax `pmTerm)
+def lwpApplyTactic (tac : Name) (smart : Bool) (pmt : PMTerm)
     (pats : Option (TSyntaxArray `introPat)) : TacticM Unit := do
   applyLoop tac pmt smart
   let simpIris : TacticM Unit := do
@@ -692,15 +916,20 @@ def lwpApplyTactic (tac : String) (smart : Bool) (pmt : TSyntax `pmTerm)
 /-- `lwp_apply t $$ spats with pats`: apply the specification `t`, given the hypotheses of `spats`,
 at the subexpression of the goal's expression in evaluation position, from the outside, at which
 its conclusion unifies with the goal: the subexpression is bound first, so that the token of a
-specification stated at a context `C` is at the context of the bind. A rule stated for `plwp`
-applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). The premises left are goals; the expressions
-are computed, so that a token whose expression returned to a value is in step with the goal
-again; `pats` are introduced in the last goal of the proof mode. -/
+specification stated at a context `C` is at the context of the bind. The rule is elaborated with
+its instance arguments and the arguments given by a tactic postponed until its patterns are
+processed, after its conclusion is unified with the goal. At the precondition of a triple,
+`threadExpr i C e ∗ P`, the token of the thread is framed in the goal of the pattern given for it,
+or in a goal of its own if no pattern is left: the goal left is `P`. A rule stated for `plwp`
+applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). The premises left are goals; the expressions are
+computed, so that a token whose expression returned to a value is in step with the goal again;
+`pats` are introduced in the last goal of the proof mode. -/
 syntax (name := lwpApply) "lwp_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_apply $pmt:pmTerm $[with $pats*]?) => lwpApplyTactic "lwp_apply" false pmt pats
+  | `(tactic| lwp_apply $pmt:pmTerm $[with $pats*]?) => do
+    lwpApplyTactic `lwp_apply false (← liftMacroM <| PMTerm.parse pmt) pats
 
 /-- `lwp_smart_apply t $$ spats with pats`: `lwp_apply t $$ spats with pats` after the pure steps
 that the goal takes, one unit of fuel each, until `t` applies. -/
@@ -708,8 +937,8 @@ syntax (name := lwpSmartApply) "lwp_smart_apply" ppSpace colGt pmTerm
   (" with" (colGt ppSpace introPat)+)? : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) =>
-    lwpApplyTactic "lwp_smart_apply" true pmt pats
+  | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) => do
+    lwpApplyTactic `lwp_smart_apply true (← liftMacroM <| PMTerm.parse pmt) pats
 
 end
 

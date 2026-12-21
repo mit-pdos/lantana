@@ -168,6 +168,121 @@ example (i : ThreadId) (C : List ECtxItem) (e : Exp) (P : S.iProp) :
 
 end Start
 
+/-! ## `lwp_apply` -/
+
+section Apply
+variable {S : Sig}
+
+/-- A read, as a triple. -/
+theorem load_triple (i : ThreadId) (D : OblIds) (l : Loc) (v : Val) :
+    l{{ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦ v }} hl(!#l) @ i
+    l{{ RET v; thCarriers i D ∗ l ↦ v }} := by
+  lwp_start
+  iintro ⟨HD, HF, Hl⟩ HΦ
+  lwp_load
+  lwp_value
+  imodintro
+  iapply HΦ
+  iframe HT HD Hl
+
+/-- An allocation, as a triple with a binder in its postcondition. -/
+theorem alloc_triple (i : ThreadId) (D : OblIds) (v : Val) :
+    l{{ thCarriers i D ∗ Obl.fuels D 1 }} hl(ref(v(&v))) @ i
+    l{{ (l : Loc), RET hl_val(#l); thCarriers i D ∗ l ↦ v }} := by
+  lwp_start
+  iintro ⟨HD, HF⟩ HΦ
+  lwp_alloc l with Hl
+  lwp_value
+  imodintro
+  iapply HΦ $$ %l
+  iframe HT HD Hl
+
+/-- A client: the triple applied at a subexpression, bound first; the token is framed in the goal
+of the precondition, which the hypotheses framed close. -/
+example (i : ThreadId) (D : OblIds) (l : Loc) :
+    l{{ thCarriers i D ∗ Obl.fuels D 2 ∗ l ↦ hl_val(#1) }} hl(!#l + #1) @ i
+    l{{ RET hl_val(#2); thCarriers i D ∗ l ↦ hl_val(#1) }} := by
+  lwp_start
+  iintro ⟨HD, HF, Hl⟩ HΦ
+  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 1) rfl $$ HF with ⟨HF, HF'⟩
+  lwp_apply load_triple $$ [$HD $HF $Hl] with ⟨HT, HD, Hl⟩
+  lwp_binop
+  lwp_value
+  imodintro
+  iapply HΦ
+  iframe HT HD Hl
+
+/-- The goal of the precondition is left without the token, with the hypotheses given. -/
+example (i : ThreadId) (D : OblIds) (v : Val) (Φ : Val → S.iProp) :
+    threadExpr i [] hl(!ref(v(&v))) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (∀ w, threadExpr i [] (ofVal w) ∗ thCarriers i D -∗ Φ w) ⊢
+      LWP hl(!ref(v(&v))) @ i {{ Φ }} := by
+  iintro ⟨HT, HD, HF, HΦ⟩
+  icases Obl.fuels_add_nat D (m₁ := 1) (m₂ := 1) rfl $$ HF with ⟨HF, HF'⟩
+  lwp_apply alloc_triple i D v $$ [HD HF]
+  · iframe HD HF
+  iintro %l ⟨HT, HD, Hl⟩
+  lwp_apply load_triple $$ [HD HF' Hl]
+  · iframe HD HF' Hl
+  iintro ⟨HT, HD, -⟩
+  iapply HΦ
+  iframe HT HD
+
+/-- A value, as a triple with the empty precondition. -/
+theorem value_triple (i : ThreadId) : l{{ emp }} hl(#1) @ i l{{ RET hl_val(#1); emp }} := by
+  lwp_start
+  iintro - HΦ
+  lwp_value
+  imodintro
+  iapply HΦ
+  iframe HT
+
+/-- With no pattern, the token is framed in a goal of its own; the precondition `emp` left is
+closed. -/
+example (i : ThreadId) (Φ : Val → S.iProp) :
+    threadExpr i [] hl(#1) ∗ (threadExpr i [] hl(#1) -∗ Φ hl_val(#1)) ⊢
+      LWP hl(#1) @ i {{ Φ }} := by
+  iintro ⟨HT, HΦ⟩
+  lwp_apply value_triple
+  iintro ⟨HT, -⟩
+  iapply HΦ $$ HT
+
+/-- A triple in a proposition, a hypothesis, at a named knowledge. -/
+example (G : S.Know) (i : ThreadId) (e : Exp) (P Q : S.iProp) (Φ : Val → S.iProp) :
+    (l{{ P }} e @ G ; i ; ⊤ l{{ v, RET v; Q }}) ∗ threadExpr i [] e ∗ P ∗
+      (∀ v, threadExpr i [] (ofVal v) ∗ Q -∗ Φ v) ⊢ LWP e @ G ; i ; ⊤ {{ Φ }} := by
+  iintro ⟨#Hspec, HT, HP, HΦ⟩
+  lwp_apply Hspec $$ [$HP]
+  iexact HΦ
+
+/-- A known triple, a hypothesis at a named knowledge under two quantifiers: given the
+quantifiers, the triple applies at a subexpression and leaves the continuation, the token back at
+the whole expression. -/
+example (G : S.Know) (i : ThreadId) (f : Val) (n : Int) (D : OblIds) (Φ : Val → S.iProp) :
+    (∀ (m : Int) (D' : OblIds), known[G](l{{ thCarriers j D' ∗ Obl.fuels D' 2 }} hl(v(&f) #m) @
+      j ; ⊤ l{{ v, ⌜v = hl_val(#(m + 1 : Int))⌝ ∗ thCarriers j D' }})) ∗
+      threadExpr i [] hl(v(&f) #n + #1) ∗ thCarriers i D ∗ Obl.fuels D 2 ∗
+      (∀ v, threadExpr i [] hl(v(&v) + #1) ∗ (⌜v = hl_val(#(n + 1 : Int))⌝ ∗ thCarriers i D) -∗
+        LWP hl(v(&v) + #1) @ G ; i ; ⊤ {{ Φ }}) ⊢
+      LWP hl(v(&f) #n + #1) @ G ; i ; ⊤ {{ Φ }} := by
+  iintro ⟨Hf, HT, HD, HF, HΦ⟩
+  lwp_apply Hf $$ %n %D [$HD $HF]
+  iexact HΦ
+
+/-- What is known, at a generated knowledge: the known triple is taken at the goal's; the side
+condition that the tactic of the rule does not prove is left as a goal. -/
+example (G : S.Know) [S.Generated G] (i : ThreadId) (e : Exp) (p : S.Code) (q : Val → S.Code)
+    (P : S.Know → S.iProp) (Q : Val → S.Know → S.iProp) [p.Means P] [∀ v, (q v).Means (Q v)]
+    (Φ : Val → S.iProp) (hv : Iris.ProgramLogic.ToVal.toVal e = none) :
+    known(l{{ p }} e @ j ; ⊤ l{{ v, q v }}) ∗ threadExpr i [] e ∗ P G ∗
+      (∀ v, threadExpr i [] (ofVal v) ∗ Q v G -∗ Φ v) ⊢ LWP e @ G ; i ; ⊤ {{ Φ }} := by
+  iintro ⟨Hf, HT, HP, HΦ⟩
+  lwp_apply Hf $$ [$HP]
+  · iexact HΦ
+  exact hv
+
+end Apply
+
 end LantanaTest.HeapLang.Sig.Triple
 
 end
