@@ -564,3 +564,45 @@
   `wp_par` takes one code and one proposition; 7 closing theorems with postcondition True (2 in README Main theorems);
   "three invariants" (README:400, NestedLocks:8) should be two; global anonymous instances pick implementations;
   dead: Twice.tick (docstring false), EvenOdd.odd_known, Callback.keep_run; StoredTask:13 docstring wrong.
+
+## Session 3, part 2 — census corrected, two structural findings
+
+### CENSUS FIX (my own defect): private declarations were dropped on the "used" side (Name.isInternalDetail is true for
+  `_private.…` names), so lemmas reached only through a private helper (wptp_step, step_append_inv, twptp_perm, fits_ownD,
+  wpPre_fp_step_inv, cell lemmas …) were wrongly "never reached". Fixed in Census.lean (`isDetail` looks through the private
+  prefix; private declarations are rows with kind `private …`; edges.tsv is complete). CORRECTED NUMBERS:
+  - primary declarations 3,784 = 3,460 of the package (27 private) + 324 named examples.
+  - path declarations 1,389: first reached from Sig 761; +HeapLang/HeapLang.Lib/ProofMode 110; +Examples 6;
+    Lib/Extensions only 87; Limits only 62; Tests only 197; never 166.  => 878 reached from the user side (63.2%),
+    511 (36.8%) not; 628 (45.2%) outside the closure of HeapLang/Sig.
+  - per directory (sig / +hl,hllib,pm / +ex / lib,ext / limits / tests / never):
+    IProp 1: 1/0/0/0/0/0/0; Model/Combined 9: 2/0/0/2/0/5/0; Model/Formula 218: 102/43/4/5/7/33/24;
+    Model/Ghost 135: 41/7/0/3/3/37/44; Model/Inv 204: 114/17/0/21/14/27/11; Model/Knowledge 41: 14/0/0/9/3/8/7;
+    Model/Logic 106: 66/11/0/7/9/3/10; Model/Order 107: 78/2/0/10/1/4/12; Model/Tower 169: 106/2/1/2/1/39/18;
+    ProgramLogic/Formula 114: 63/0/0/8/14/12/17; ProgramLogic/Knowledge 62: 23/0/0/8/4/16/11;
+    ProgramLogic/WeakestPre 223: 151/28/1/12/6/13/12.
+  - unreferenced unchanged: 608 (498 in no example/macro/gate file either).
+
+### S-COMBINE. The combination of the two foundations has no consumer on the user's side (kernel-level, census/cut.py)
+- `Sig` demands `extValidities.PreservesFitsAll` (field; hypothesis of `heapSig`; every example signature carries it).
+  Its only consumer is `Sig.theoryOf_preservesFits` (HeapLang/Sig/Basic.lean:194), used only by Tests/Interface/Extended
+  (2 examples). `Theory.PreservesFits` → `Theory.fits_valid` → `fits_generated` → `fits_known` → {Extensions `Theory.above`,
+  `above_above`; `Theory.interp_known_stratified` (tests only); tests}.
+- `Model/Combined/KnownFits.lean`: fits_known, FitsAll.inf, fits_knownAt, same_known_of_fitsAll, storable_and_fits_known are
+  tests-only; FitsAll.sInf, fits_generated Extensions-only; the user side reaches only the definition `FitsAll` (+ fits_pureImp).
+- `python3 cut.py out '[Pp]reservesFits'`: of the 878 path declarations reached from the user side, 65 are reached ONLY through
+  the PreservesFits obligation: Stratified, DecBelow(+of_stratified), fits_dec, fits_fupd(_of_le), fits_wsat, fits_ownD/E,
+  fits_pend, Fits.bupd/sExists/sForall, fits_gfp_on/lfp_on, CallSpec.PreservesFits(+empty, union), PostFits, FitsConf,
+  fits_wpPre/wpStep/pwp/twp/call, ProgramRank.mono, Claims.AtRank(+fits_valid, fits_tvalid), Level.claimsAt_atRank,
+  Level.fits_eval/stratified, the *_preservesFits(All) instances, six gpaco lemmas, pwp_eq_gfp.
+- WHY: the invariant rules of the formula layer (`Level.inv_acc/inv_alloc`, `handle_acc/alloc`) hold at EVERY knowledge `G`
+  (no `Generated`, no `FitsAll` hypothesis): a knowledge-dependent body is stored as syntax and re-read; nothing has to fit.
+  Fitting of what is known is needed only to store an update/wp natively (rank inference at the decoder of what is known) or
+  to put a level above a theory (Extensions `Above`, `Import`) — neither is offered by `Sig`.
+- => decide: (a) offer it in the interface and show a case study that needs it, or (b) drop the obligation from `Sig`
+  (signatures and user validities get simpler) and move Combined/ + the fitting-of-wp material to Extensions.
+
+### S-HEADLINE. Named headline theorems that the user side does not use (it reaches the same facts by other lemmas)
+- `Lattice.known_consistent` (first reached from Lib/Extensions), `Lattice.Generated.mem` (ext), `Lattice.le_known`,
+  `known_eq_sInf`, `known_mem`, `same_generated`, `same_known`, `Generated.comp`, `known_comp` (tests only),
+  `Theory.known_cofix` (tests), `Claims.known_intro`/`known_cofix` (limits only), `fupd_soundness(_mask)` (limits only).

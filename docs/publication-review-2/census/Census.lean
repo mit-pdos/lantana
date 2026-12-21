@@ -9,7 +9,8 @@ For every user-written declaration `D` of the package (one that has a declaratio
 own), list the user-written declarations of the package that mention `D` in their type or value
 (through their auxiliary declarations too), by the part of the package that mentions it.
 Usage, from a built copy of `no-step-index/`: `CENSUS_OUT=<directory> lake env lean <this file>`; writes
-`census.tsv` (one row per declaration) and `edges.tsv` (used, user, module of the user) there. Run on a
+`census.tsv` (one row per declaration; a `private` one has its internal name and the kind
+`private …`) and `edges.tsv` (used, user, module of the user) there. Run on a
 copy whose `example`s are named (`name-examples.py`), so that what only an `example` uses is counted.
 -/
 
@@ -38,6 +39,11 @@ def pkgModule? (env : Environment) (n : Name) : Option Name := do
   let m := env.header.moduleNames[i.toNat]!
   if m.getRoot == `NoStepIndex then some m else none
 
+/-- Is the name an auxiliary one (`_proof_1`, `match_1`, `eq_1`, …)? A private name
+(`_private.<module>.0.<name>`) is judged by its user-facing part: a `private` declaration is a
+declaration like any other. -/
+def isDetail (n : Name) : Bool := (privateToUserName n).isInternalDetail
+
 /-- The owner of a constant: the inductive type of a constructor or projection, and otherwise the
 longest prefix of its name that is a user-written declaration (has a declaration range). -/
 partial def ownerOf (env : Environment) (hasRange : Name → Bool) (n : Name) : Name := Id.run do
@@ -47,7 +53,7 @@ partial def ownerOf (env : Environment) (hasRange : Name → Bool) (n : Name) : 
     if let some (.ctorInfo c) := env.find? p.ctorName then
       return c.induct
   let rec go (k : Name) : Name :=
-    if hasRange k && !k.isInternalDetail then k
+    if hasRange k && !isDetail k then k
     else match k with
       | .str p _ => if p.isAnonymous then n else go p
       | .num p _ => if p.isAnonymous then n else go p
@@ -89,7 +95,7 @@ run_cmd liftTermElabM do
   -- the primary declarations
   let mut prim : NameMap (Name × ConstantInfo) := {}
   for (n, m, ci) in pkg do
-    if owner n == n && hasRange n && !n.isInternalDetail then
+    if owner n == n && hasRange n && !isDetail n then
       prim := prim.insert n (m, ci)
   -- edges: user -> used
   let mut users : NameMap NameSet := {}
@@ -103,10 +109,9 @@ run_cmd liftTermElabM do
   -- the full edge list: used, user, module of the user
   let mut edges : Array String := #[]
   for (used, us) in users.toList do
-    if prim.contains used then
-      for u in us.toList do
-        let um := (pkgModule? env u).map (·.toString) |>.getD "?"
-        edges := edges.push s!"{used}\t{u}\t{um}"
+    for u in us.toList do
+      let um := (pkgModule? env u).map (·.toString) |>.getD "?"
+      edges := edges.push s!"{used}\t{u}\t{um}"
   IO.FS.writeFile (outDir ++ "/edges.tsv")
     ("\n".intercalate edges.toList ++ "\n")
   let simps ← getSimpTheorems
@@ -117,6 +122,7 @@ run_cmd liftTermElabM do
   let mut rows : Array (String × Nat × String) := #[]
   for (n, (m, ci)) in prim.toList do
     let k ← kindOf env n ci
+    let k := if isPrivateName n then "private " ++ k else k
     let us := (users.getD n {}).toList
     let mut same := 0
     let mut counts : Std.HashMap String Nat := {}

@@ -66,7 +66,7 @@ for r in rows:
         c = sum(len(pat.findall(t)) for _, t in chunks)
         if c:
             seen[kind] = c
-    out.append((r['name'].removeprefix('NoStepIndex.'), r['module'].removeprefix('NoStepIndex.'), r['line'], r['kind'],
+    out.append((re.sub(r'^_private\..*?\.0\.', '', r['name']).removeprefix('NoStepIndex.'), r['module'].removeprefix('NoStepIndex.'), r['line'], r['kind'],
                 r['simp'], ' '.join(f'{k}:{v}' for k, v in sorted(seen.items()))))
 w = csv.writer(open(OUT / 'unused.tsv', 'w'), delimiter='\t', lineterminator='\n')
 w.writerow(['name', 'module', 'line', 'kind', 'simp', 'seen_in_hidden_places'])

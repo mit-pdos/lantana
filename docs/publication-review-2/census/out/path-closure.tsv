@@ -13,6 +13,8 @@ Formula.TyOps	Model.Formula.Binders	22	structure	sig
 Formula.TyOps.none	Model.Formula.Binders	31	def	sig
 Formula.Ty	Model.Formula.Binders	34	inductive	sig
 Formula.Ty.El	Model.Formula.Binders	49	def	sig
+Formula.exists_uLift	Model.Formula.Binders	69	private theorem	+hl,hllib,pm
+Formula.forall_uLift	Model.Formula.Binders	75	private theorem	+hl,hllib,pm
 Formula.Code.existsData	Model.Formula.Binders	84	abbrev	+hl,hllib,pm
 Formula.Code.forallData	Model.Formula.Binders	92	abbrev	+hl,hllib,pm
 Formula.Code	Model.Formula.Code	24	structure	sig
@@ -244,7 +246,7 @@ HasRank.ownIn	Model.Ghost.In	82	instance	+tests
 World.ghostIn	Model.Ghost.In	90	def	sig
 World.ghostIn_op	Model.Ghost.In	94	theorem	+lib,ext
 World.ghostIn_valid_iff	Model.Ghost.In	99	theorem	never
-World.base_op_ghostIn_valid_iff	Model.Ghost.In	103	theorem	never
+World.base_op_ghostIn_valid_iff	Model.Ghost.In	103	theorem	sig
 World.ghostIn_eq_op_point	Model.Ghost.In	108	theorem	sig
 World.valid_of_ghostIn_op_point	Model.Ghost.In	124	theorem	sig
 ownGhostIn	Model.Ghost.In	134	def	sig
@@ -319,6 +321,7 @@ saved_update_halves	Model.Ghost.Saved	124	theorem	never
 fits_saved	Model.Ghost.Saved	129	theorem	+tests
 not_fits_saved	Model.Ghost.Saved	133	theorem	+tests
 savedProp	Model.Ghost.Saved	141	def	sig
+savedProp_intro	Model.Ghost.Saved	147	private theorem	sig
 savedProp_persistent	Model.Ghost.Saved	150	instance	+tests
 savedProp_op	Model.Ghost.Saved	153	theorem	+tests
 savedProp_fractional	Model.Ghost.Saved	171	instance	+tests
@@ -340,6 +343,8 @@ HasRank.savedProp	Model.Ghost.Saved	260	instance	+tests
 not_fits_savedProp	Model.Ghost.Saved	264	theorem	never
 FunLabels	Model.Ghost.Saved	280	abbrev	+tests
 savedPred	Model.Ghost.Saved	291	def	never
+savedPred_intro	Model.Ghost.Saved	297	private theorem	never
+exists_funLabel	Model.Ghost.Saved	302	private theorem	never
 savedPred_persistent	Model.Ghost.Saved	306	instance	never
 savedPred_op	Model.Ghost.Saved	309	theorem	never
 savedPred_fractional	Model.Ghost.Saved	327	instance	never
@@ -361,7 +366,7 @@ NSet	Model.Inv.Bound	23	def	sig
 NSet.instLawfulSet	Model.Inv.Bound	31	instance	sig
 NSet.univ	Model.Inv.Bound	45	def	sig
 NSet.instTop	Model.Inv.Bound	48	instance	sig
-NSet.mem_univ	Model.Inv.Bound	51	theorem	+hl,hllib,pm
+NSet.mem_univ	Model.Inv.Bound	51	theorem	sig
 NSet.subset_univ	Model.Inv.Bound	54	theorem	+hl,hllib,pm
 NSet.singleton_subset	Model.Inv.Bound	57	theorem	sig
 NSet.subset_diff_of_disjoint	Model.Inv.Bound	60	theorem	+tests
@@ -400,9 +405,9 @@ Cell.not_tag_ord_unit	Model.Inv.Cells	60	theorem	+limits
 Cell.not_valid_fresh_op_tag	Model.Inv.Cells	63	theorem	sig
 Cell.not_valid_fresh_op_fresh	Model.Inv.Cells	65	theorem	never
 Cell.not_valid_dis_op_dis	Model.Inv.Cells	67	theorem	sig
-Cell.not_valid_en_op_en	Model.Inv.Cells	69	theorem	never
+Cell.not_valid_en_op_en	Model.Inv.Cells	69	theorem	sig
 Cell.tag_valid	Model.Inv.Cells	71	theorem	+limits
-Cell.fresh_op_en_valid	Model.Inv.Cells	73	theorem	never
+Cell.fresh_op_en_valid	Model.Inv.Cells	73	theorem	sig
 Cell.fresh_update_tag	Model.Inv.Cells	75	theorem	sig
 Cells	Model.Inv.Cells	84	abbrev	sig
 Cells.instUCMRA	Model.Inv.Cells	87	instance	sig
@@ -412,7 +417,7 @@ Cells.pend	Model.Inv.Cells	105	def	sig
 Cells.en_apply	Model.Inv.Cells	111	theorem	sig
 Cells.pend_apply	Model.Inv.Cells	115	theorem	sig
 Cells.en_union	Model.Inv.Cells	118	theorem	sig
-Cells.disjoint_of_valid_en	Model.Inv.Cells	125	theorem	never
+Cells.disjoint_of_valid_en	Model.Inv.Cells	125	theorem	sig
 Cells.pend_congr	Model.Inv.Cells	131	theorem	sig
 Cells.pend_union	Model.Inv.Cells	138	theorem	+lib,ext
 Cells.mem_of_valid_pend_op_tag	Model.Inv.Cells	145	theorem	sig
@@ -467,8 +472,9 @@ fupdLe_below	Model.Inv.FUpdLe	90	theorem	+lib,ext
 fupdLe_below_dec	Model.Inv.FUpdLe	93	theorem	+lib,ext
 fits_tagAt	Model.Inv.Fits	31	theorem	sig
 fits_ownE	Model.Inv.Fits	34	theorem	sig
-fits_ownD	Model.Inv.Fits	37	theorem	never
+fits_ownD	Model.Inv.Fits	37	theorem	sig
 fits_pend	Model.Inv.Fits	40	theorem	sig
+fits_wsatEntry	Model.Inv.Fits	53	private theorem	sig
 fits_wsat	Model.Inv.Fits	57	theorem	sig
 fits_fupd_of_le	Model.Inv.Fits	62	theorem	sig
 fits_fupd	Model.Inv.Fits	67	theorem	sig
@@ -479,6 +485,7 @@ fits_invAt	Model.Inv.Invariants	40	theorem	sig
 HasRank.invAt	Model.Inv.Invariants	43	instance	sig
 invAt_of_tagAt	Model.Inv.Invariants	47	theorem	sig
 invAt_name	Model.Inv.Invariants	55	theorem	+tests
+tagAt_acc	Model.Inv.Invariants	64	private theorem	sig
 invAt_alloc_dep	Model.Inv.Invariants	89	theorem	sig
 invAt_alloc_self	Model.Inv.Invariants	106	theorem	sig
 invAt_alloc	Model.Inv.Invariants	115	theorem	sig
@@ -495,6 +502,7 @@ tagAt_not_holds_sect	Model.Inv.Limits	43	theorem	+limits
 eq_of_tagAt_holds_point	Model.Inv.Limits	49	theorem	+limits
 invAt_holds_cell	Model.Inv.Limits	68	theorem	+tests
 not_fits_invAt	Model.Inv.Limits	71	theorem	+tests
+fresh_wsat	Model.Inv.Limits	86	private theorem	never
 not_fits_fupd_of_rankIn	Model.Inv.Limits	109	theorem	never
 not_fits_fupd_top	Model.Inv.Limits	130	theorem	never
 instRankOrdinal	Model.Inv.Ordinals	26	instance	sig
@@ -513,6 +521,8 @@ RankEq.of_ordNat	Model.Inv.Ordinals	85	instance	+tests
 Pred.bupd_pure	Model.Inv.Soundness	24	theorem	sig
 Initial	Model.Inv.Soundness	33	def	sig
 fupd_soundness_of_holds	Model.Inv.Soundness	40	theorem	sig
+initW	Model.Inv.Soundness	58	private def	sig
+initW_valid	Model.Inv.Soundness	65	private theorem	sig
 initial_ownBase	Model.Inv.Soundness	95	theorem	sig
 fupd_soundness_mask	Model.Inv.Soundness	99	theorem	+limits
 fupd_soundness	Model.Inv.Soundness	103	theorem	+limits
@@ -522,7 +532,7 @@ InvIn.refl	Model.Inv.WSat	43	instance	sig
 InvIn.left	Model.Inv.WSat	45	instance	sig
 InvIn.right	Model.Inv.WSat	47	instance	+tests
 namesAt	Model.Inv.WSat	55	def	sig
-mem_namesAt	Model.Inv.WSat	58	theorem	never
+mem_namesAt	Model.Inv.WSat	58	theorem	sig
 pendAt	Model.Inv.WSat	66	def	sig
 pendAt_congr	Model.Inv.WSat	72	theorem	sig
 pendAt_union	Model.Inv.WSat	76	theorem	+lib,ext
@@ -536,19 +546,21 @@ pend	Model.Inv.WSat	120	def	sig
 tagAt_persistent	Model.Inv.WSat	125	instance	sig
 tagAt_agree	Model.Inv.WSat	131	theorem	sig
 ownE_union	Model.Inv.WSat	137	theorem	sig
-ownE_disjoint	Model.Inv.WSat	142	theorem	never
+ownE_disjoint	Model.Inv.WSat	142	theorem	sig
 ownE_diff_sep	Model.Inv.WSat	145	theorem	sig
 ownD_exclusive	Model.Inv.WSat	150	theorem	sig
 pend_congr	Model.Inv.WSat	155	theorem	sig
 pend_union	Model.Inv.WSat	159	theorem	+lib,ext
 pend_tag	Model.Inv.WSat	165	theorem	sig
 pend_alloc	Model.Inv.WSat	170	theorem	sig
+exists_fresh	Model.Inv.WSat	190	private theorem	sig
 wsatEntry	Model.Inv.WSat	199	abbrev	sig
 wsat	Model.Inv.WSat	204	def	sig
 wsat_intro	Model.Inv.WSat	212	theorem	sig
 wsat_of_pend	Model.Inv.WSat	224	theorem	sig
-tagAt_open	Model.Inv.WSat	232	theorem	never
+tagAt_open	Model.Inv.WSat	232	theorem	sig
 tagAt_close	Model.Inv.WSat	252	theorem	sig
+wsat_cons	Model.Inv.WSat	272	private theorem	sig
 tagAt_alloc_dep	Model.Inv.WSat	282	theorem	sig
 tagAt_alloc_open	Model.Inv.WSat	301	theorem	sig
 wsat_mono_on	Model.Inv.WSat	322	theorem	+lib,ext
@@ -662,8 +674,8 @@ ownOf_bigOpM	Model.Logic.Own	345	theorem	+hl,hllib,pm
 ownNamed_bigOpM	Model.Logic.Own	354	theorem	+lib,ext
 bigSepM_ownNamed	Model.Logic.Own	362	theorem	+lib,ext
 Pred	Model.Logic.Pred	17	structure	sig
-Pred.ext	Model.Logic.Pred	30	theorem	sig
 Pred.ext_iff	Model.Logic.Pred	30	theorem	never
+Pred.ext	Model.Logic.Pred	30	theorem	sig
 Pred.Entails	Model.Logic.Pred	39	def	sig
 Pred.pure	Model.Logic.Pred	42	def	sig
 Pred.and	Model.Logic.Pred	48	def	sig
@@ -803,7 +815,7 @@ Lattice.gfp_const	Model.Order.Lattice	209	theorem	+lib,ext
 Lattice.gfp_mem_of_sInf_closed	Model.Order.Lattice	219	theorem	sig
 Lattice.lfp_mem_of_sSup_closed	Model.Order.Lattice	228	theorem	sig
 Lattice.pi_le_iff_entails	Model.Order.Lattice	245	theorem	+lib,ext
-Lattice.asEmpValid_le	Model.Order.Lattice	247	instance	+lib,ext
+Lattice.asEmpValid_le	Model.Order.Lattice	247	instance	sig
 Lattice.pi_bot_eq	Model.Order.Lattice	252	theorem	sig
 Lattice.pi_top_eq	Model.Order.Lattice	255	theorem	+limits
 Lattice.pi_sup_eq	Model.Order.Lattice	258	theorem	never
@@ -968,7 +980,7 @@ World.base	Model.Tower.World	257	def	sig
 World.ghost	Model.Tower.World	260	def	sig
 World.ghost_op	Model.Tower.World	263	theorem	+lib,ext
 World.ghost_valid_iff	Model.Tower.World	266	theorem	never
-World.base_op_ghost	Model.Tower.World	269	theorem	never
+World.base_op_ghost	Model.Tower.World	269	theorem	sig
 World.point	Model.Tower.World	274	def	sig
 World.point_snd_self	Model.Tower.World	280	theorem	sig
 World.point_snd_of_ne	Model.Tower.World	283	theorem	sig
@@ -1155,7 +1167,7 @@ Claims.tknown_intro	ProgramLogic.Knowledge.TotalClaims	77	theorem	+tests
 Claims.tknown_cofix	ProgramLogic.Knowledge.TotalClaims	82	theorem	never
 wptp	ProgramLogic.WeakestPre.Adequacy	31	abbrev	sig
 wptp_singleton	ProgramLogic.WeakestPre.Adequacy	36	theorem	sig
-wptp_step	ProgramLogic.WeakestPre.Adequacy	42	theorem	never
+wptp_step	ProgramLogic.WeakestPre.Adequacy	42	theorem	sig
 wptp_steps	ProgramLogic.WeakestPre.Adequacy	89	theorem	sig
 pwp_not_stuck	ProgramLogic.WeakestPre.Adequacy	98	theorem	sig
 wptp_progress	ProgramLogic.WeakestPre.Adequacy	114	theorem	sig
@@ -1218,7 +1230,7 @@ wpPre_fp_of_toVal_none	ProgramLogic.WeakestPre.Core	225	theorem	sig
 wpPre_fp_value	ProgramLogic.WeakestPre.Core	232	theorem	sig
 wpPre_fp_fupd	ProgramLogic.WeakestPre.Core	235	theorem	sig
 wpPre_fp_atomic	ProgramLogic.WeakestPre.Core	238	theorem	+hl,hllib,pm
-wpPre_fp_step_inv	ProgramLogic.WeakestPre.Core	277	theorem	never
+wpPre_fp_step_inv	ProgramLogic.WeakestPre.Core	277	theorem	sig
 wpPre_fold_some	ProgramLogic.WeakestPre.Core	298	theorem	+hl,hllib,pm
 wpPre_fold_none	ProgramLogic.WeakestPre.Core	301	theorem	+hl,hllib,pm
 wpPre_fold_lift_atomic_step	ProgramLogic.WeakestPre.Core	308	theorem	+hl,hllib,pm
@@ -1285,7 +1297,7 @@ fupdClo_wpStep	ProgramLogic.WeakestPre.Step	256	theorem	sig
 bindClo_wpStep	ProgramLogic.WeakestPre.Step	264	theorem	sig
 weakenClo_wpStep	ProgramLogic.WeakestPre.Step	307	theorem	sig
 wpClo_wcompatible	ProgramLogic.WeakestPre.Step	317	theorem	sig
-step_append_inv	ProgramLogic.WeakestPre.TotalAdequacy	29	theorem	never
+step_append_inv	ProgramLogic.WeakestPre.TotalAdequacy	29	theorem	sig
 not_step_nil	ProgramLogic.WeakestPre.TotalAdequacy	45	theorem	sig
 step_singleton_inv	ProgramLogic.WeakestPre.TotalAdequacy	51	theorem	sig
 twptpPre	ProgramLogic.WeakestPre.TotalAdequacy	63	def	sig
@@ -1296,8 +1308,9 @@ twptp_ind	ProgramLogic.WeakestPre.TotalAdequacy	80	theorem	sig
 twptp_ind_strong	ProgramLogic.WeakestPre.TotalAdequacy	84	theorem	sig
 twptpPre_intro	ProgramLogic.WeakestPre.TotalAdequacy	89	theorem	sig
 twptpPre_elim	ProgramLogic.WeakestPre.TotalAdequacy	98	theorem	sig
-twptp_perm	ProgramLogic.WeakestPre.TotalAdequacy	106	theorem	never
+twptp_perm	ProgramLogic.WeakestPre.TotalAdequacy	106	theorem	sig
 twptp_nil	ProgramLogic.WeakestPre.TotalAdequacy	121	theorem	sig
+twptp_app_inner	ProgramLogic.WeakestPre.TotalAdequacy	125	private theorem	sig
 twptp_app	ProgramLogic.WeakestPre.TotalAdequacy	152	theorem	sig
 twptp_of_bigSepL	ProgramLogic.WeakestPre.TotalAdequacy	164	theorem	sig
 twp_twptp	ProgramLogic.WeakestPre.TotalAdequacy	172	theorem	sig

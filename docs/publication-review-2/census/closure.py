@@ -4,7 +4,10 @@ Which declarations of the critical path does the interface rest on, declaration 
 Reads census.tsv (primary declarations) and edges.tsv (used, user, module of the user), takes the
 transitive closure of `uses` from a set of roots, and counts the declarations of the path outside it.
 Writes path-closure.tsv: one row per declaration of the path with the smallest root set that reaches it."""
-import csv, collections, sys
+import csv, collections, re, sys
+def pretty(n):
+    """The name as written: without the private prefix and the package's root namespace."""
+    return re.sub(r'^_private\..*?\.0\.', '', n).removeprefix('NoStepIndex.')
 D = sys.argv[1].rstrip('/') + '/'
 rows = list(csv.DictReader(open(D + 'census.tsv'), delimiter='\t'))
 mod = {r['name']: r['module'] for r in rows}
@@ -51,7 +54,7 @@ for n in sorted(path, key=lambda n: (mod[n], int(line[n] or 0))):
     if synt(n): continue
     r = reach.get(n, 'never')
     tot[r] += 1; byk[kind[n]][r] += 1
-    out.append([n.removeprefix('NoStepIndex.'), mod[n].removeprefix('NoStepIndex.'), line[n], kind[n], r])
+    out.append([pretty(n), mod[n].removeprefix('NoStepIndex.'), line[n], kind[n], r])
 csv.writer(open(D + 'path-closure.tsv', 'w'), delimiter='\t', lineterminator='\n').writerows(out)
 order = [s[0] for s in stages] + ['never']
 print('declarations of the critical path (syntax declarations excluded):', sum(tot.values()))

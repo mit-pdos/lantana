@@ -33,8 +33,8 @@ def part(m):
     return a[0] + '/' + a[1] if a[0] == 'HeapLang' and len(a) > 1 and a[1] in ('Sig', 'Lib') else a[0]
 t = collections.Counter(); nowhere = [r for r in out[1:] if r[5] == '']
 for r in nowhere:
-    t[(part(r[1]), r[3])] += 1
-    if r[3] == 'theorem' and r[6] == '': t[(part(r[1]), 'theorem, cited nowhere')] += 1
+    t[(part(r[1]), r[3].removeprefix('private '))] += 1
+    if r[3].endswith('theorem') and r[6] == '': t[(part(r[1]), 'theorem, cited nowhere')] += 1
 print(f'declarations that no named declaration mentions: {len(out) - 1}; of these, in no example, macro or gate file either: {len(nowhere)}')
 for p in sorted({k[0] for k in t}):
     print(f'  {p:14s} theorems {t[(p, "theorem")]:3d} (cited in no document or comment {t[(p, "theorem, cited nowhere")]:3d})  instances {t[(p, "instance")]:3d}  definitions {t[(p, "def")] + t[(p, "abbrev")]:3d}')
