@@ -16,6 +16,8 @@ public import Lantana.ToyMach.BytesLive
 public import Lantana.ToyMach.Resources
 public import Lantana.ToyMach.Ledger
 public import Lantana.ToyMach.Init
+public import Lantana.ToyMach.Readings
+public import Lantana.ToyMach.Safety
 
 /-! # ToyMach: a machine with a power thread, harts and a device: its steps, its pool, its crashed
 threads, its fair actions, its specification over runs, and its ghost state, ledger and state
