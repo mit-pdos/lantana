@@ -27,7 +27,7 @@ The step replaces Iris's later: before it the claims of `G` do not run. The toke
 the claim's own, and the step is paid as every step of the thread is, with one unit of fuel of the
 bill that its precondition gives and the witnesses (`stepPre i D W`); it gives back the token at
 the reduct and the bill (`stepPost i D W`). The rules take the codes by what they mean
-(`[p i |>.Means (P i)]`).
+(`[∀ i, (p i).Means (P i)]`).
 
 ## Main statements
 `Sig.tripleClaim`, `Sig.knownTriple`, `Sig.knownTripleCode`, `Sig.known_le`,
@@ -88,6 +88,7 @@ instance Means.knownTripleCode (E : NSet Name) (e : Exp) (p : ThreadId → S.Cod
 
 /-! ## What is known -/
 
+/-- What is known holds at every generated knowledge. -/
 theorem known_le [h : S.Generated G] (c : S.Claim) : S.known c ⊢ G c :=
   h.generated.known_le c
 
@@ -96,6 +97,7 @@ instance fromAssumption_known [S.Generated G] (b : Bool) (c : S.Claim) :
     FromAssumption b .in (S.known c) (G c) where
   from_assumption := intuitionisticallyIf_elim.trans (known_le c)
 
+/-- A function known at every context is held at every context by every generated knowledge. -/
 theorem knownTriple_le [S.Generated G] (E : NSet Name) (e : Exp) (p : ThreadId → S.Code)
     (q : ThreadId → Val → S.Code) : S.knownTriple S.known E e p q ⊢ S.knownTriple G E e p q :=
   forall_mono fun _ => known_le _
@@ -103,8 +105,8 @@ theorem knownTriple_le [S.Generated G] (E : NSet Name) (e : Exp) (p : ThreadId �
 /-- `iexact`, `iapply` and `$$` take a function known at every context where one of a generated
 `G` is expected. Of high priority: tried after Iris-Lean's `fromAssumption_forall` (of priority
 `default + 10`), which does not backtrack, the search fails. -/
-instance (priority := high) fromAssumption_knownTriple [S.Generated G] (b : Bool) (E : NSet Name) (e : Exp)
-    (p : ThreadId → S.Code) (q : ThreadId → Val → S.Code) :
+instance (priority := high) fromAssumption_knownTriple [S.Generated G] (b : Bool) (E : NSet Name)
+    (e : Exp) (p : ThreadId → S.Code) (q : ThreadId → Val → S.Code) :
     FromAssumption b .in (S.knownTriple S.known E e p q) (S.knownTriple G E e p q) where
   from_assumption := intuitionisticallyIf_elim.trans (knownTriple_le E e p q)
 
@@ -185,7 +187,7 @@ theorem known_intro_pure_step_triple_wand [∀ i, (p i).Means (P i)]
     (hR : ∀ G [S.Generated G] (C : List ECtxItem) (i : ThreadId), R ∗ P i G ⊢
       ∃ D W, stepPre i D W ∗ (threadExpr i C e' ∗ stepPost i D W -∗
         S.lwpAt G i E e' fun v => iprop(threadExpr i C (ofVal v) ∗ Q i v G)))
-    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx trivial) :
+    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx (by first | trivial | decide)) :
     R ⊢ S.knownTriple S.known E e p q :=
   forall_intro fun C => S.theory.known_intro fun G hG =>
     valid_tripleClaim_of_pure_step hstep (@hR G ⟨hG⟩ C)
@@ -212,7 +214,7 @@ theorem known_intro_pure_step_triple [∀ i, (p i).Means (P i)] [∀ i v, (q i v
       {r g : LConf S.Base S.GF Exp Val → S.iProp},
       ⊢ ∀ Φ, R ∗ P i G -∗ (∀ v, threadExpr i C (ofVal v) ∗ Q i v G -∗ Φ v) -∗
         ∃ D W, stepPre i D W ∗ (threadExpr i C e' ∗ stepPost i D W -∗ S.glwpAt G r g i E e' Φ))
-    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx trivial) :
+    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx (by first | trivial | decide)) :
     R ⊢ S.knownTriple S.known E e p q :=
   known_intro_pure_step_triple_wand (fun G _ C i => wand_of_triple (hR G C i)) hstep
 
@@ -260,7 +262,7 @@ theorem known_cofix_pure_step_triple_wand [∀ i, (p i).Means (P i)]
       ∀ (C : List ECtxItem) (i : ThreadId), R ∗ P i G ⊢ ∃ D W, stepPre i D W ∗
         (threadExpr i C e' ∗ stepPost i D W -∗
           S.lwpAt G i E e' fun v => iprop(threadExpr i C (ofVal v) ∗ Q i v G)))
-    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx trivial) :
+    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx (by first | trivial | decide)) :
     R ⊢ S.knownTriple S.known E e p q :=
   known_cofix_map_pure_step_triple_wand (α := Unit) (p := fun _ => p) (q := fun _ => q)
     (R := fun _ => R) (fun G _ hself _ => hR G (hself ())) (fun _ => hstep) ()
@@ -273,7 +275,7 @@ theorem known_cofix_pure_step_triple [∀ i, (p i).Means (P i)] [∀ i v, (q i v
       ∀ (C : List ECtxItem) (i : ThreadId) {r g : LConf S.Base S.GF Exp Val → S.iProp},
         ⊢ ∀ Φ, R ∗ P i G -∗ (∀ v, threadExpr i C (ofVal v) ∗ Q i v G -∗ Φ v) -∗
           ∃ D W, stepPre i D W ∗ (threadExpr i C e' ∗ stepPost i D W -∗ S.glwpAt G r g i E e' Φ))
-    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx trivial) :
+    (hstep : e -ᵖ-> e' := by exact purePrimStep_of_pureExecCtx (by first | trivial | decide)) :
     R ⊢ S.knownTriple S.known E e p q :=
   known_cofix_pure_step_triple_wand (fun G _ hself C i => wand_of_triple (hR G hself C i)) hstep
 
