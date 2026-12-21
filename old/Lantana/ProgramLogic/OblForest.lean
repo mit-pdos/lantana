@@ -1,9 +1,10 @@
 -- Cut down: lines 36–358 (the predicates, the notations, the derived predicates, the structure)
 -- and the variant (old 559–568) are `Lantana/ProgramLogic/Obligations/Defs.lean`; the sealed
--- `mupdBase`/`mprog`/`mphys` (170–201) are the model's (`Lantana/Model/Update.lean`); `mupdFancy`
--- and `mupd` (202–229) are `Lantana/ProgramLogic/ModelUpdate/Defs.lean`, without notation. What
--- is left: the rules of the base update and the rounds (C2), the fancy update and the core rules
--- (`Lantana/ProgramLogic/ModelUpdate/Laws.lean`), the rules of the forest.
+-- `mupdBase`/`mprog`/`mphys` (170–201) and the rules of the base update and the rounds (359–396)
+-- are the model's (`Lantana/Model/Update.lean`); `mupdFancy` and `mupd` (202–229) are
+-- `Lantana/ProgramLogic/ModelUpdate/Defs.lean`, without notation; the fancy update at a position
+-- and the core rules (397–482) are `Lantana/ProgramLogic/ModelUpdate/Laws.lean`. What is left:
+-- the rules of the forest (from 484).
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -44,131 +45,6 @@ section Rules
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [ModelGS_gen Idx G]
 
-
-/-! ## Rules of the base model update and of the rounds of a step
-
-Their structural rules, used by the program logic to prove the rules of `lWP`. -/
-
-section Base
-variable [DecGS PROP K]
-
-theorem mupdBase_intro (n : Nat) (P : PROP) : P ⊢ |=[n]=>m P := by
-  rw [mupdBase_unfold]; exact Model.mupd_intro n P
-
-theorem fupd_mupdBase_elim (n : Nat) (P : PROP) :
-    (|={∅}=> |=[n]=>m P) ⊢ |=[n]=>m P := by
-  rw [mupdBase_unfold]; exact Model.fupd_mupd_elim n P
-
-theorem mupdBase_bind (n : Nat) (P Q : PROP) :
-    (P -∗ |=[n]=>m Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q := by
-  rw [mupdBase_unfold]; exact Model.mupd_bind n P Q
-
-theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P Q : PROP) :
-    (P -∗ Q) ⊢ mprog n tc crashed mv i P -∗ mprog n tc crashed mv i Q := by
-  rw [mprog_unfold]; exact Model.mprog_wand n tc crashed mv i P Q
-
-theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : PROP) :
-    (P -∗ Q) ⊢
-      mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P -∗ mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ Q := by
-  rw [mphys_unfold]; exact Model.mphys_wand n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P Q
-
-theorem fupd_mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : PROP) :
-    (|={∅}=> mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
-  rw [mprog_unfold]; exact Model.fupd_mprog n tc crashed mv i P
-
-theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP) :
-    (|={∅}=> mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
-      mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
-  rw [mphys_unfold]; exact Model.fupd_mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
-
-/-! ### The fancy model update at a position -/
-
-theorem fupd_mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : PROP) :
-    (|={E₁,E₂}=> P) ⊢ mupdFancy E₁ E₂ n P := by
-  unfold mupdFancy
-  iintro HP
-  imod HP with HP
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  iapply mupdBase_intro
-  imod Hclose with -
-  imodintro
-  iexact HP
-
-theorem mupdFancy_wand (E₁ E₂ : CoPset) (n : Nat) (P Q : PROP) :
-    (P -∗ Q) ⊢ mupdFancy E₁ E₂ n P -∗ mupdFancy E₁ E₂ n Q := by
-  unfold mupdFancy
-  iintro HPQ HP
-  imod HP with HP
-  imodintro
-  iapply mupdBase_bind n _ _ $$ [HPQ] HP
-  iintro HP
-  iapply mupdBase_intro
-  imod HP with HP
-  imodintro
-  iapply HPQ $$ HP
-
-theorem mupdFancy_elim (E₁ E₂ : CoPset) (n : Nat) (P Q : PROP) :
-    mupdFancy E₁ E₂ n P ⊢ (P -∗ |={E₂,∅}=> |=[n]=>m Q) -∗ |={E₁,∅}=> |=[n]=>m Q := by
-  unfold mupdFancy
-  iintro HP HPQ
-  imod HP with HP
-  imodintro
-  iapply mupdBase_bind n _ _ $$ [HPQ] HP
-  iintro HP
-  iapply fupd_mupdBase_elim
-  imod HP with HP
-  iapply HPQ $$ HP
-
-end Base
-
-/-! ## The model update: the three core rules (the rest is derived) -/
-
-section ModelUpdate
-variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
-  [StateInterp_gen Expr State Event PROP]
-  [TemporalInterp_gen Expr State Event PROP]
-
-theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
-    (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=>m P := by
-  unfold mupd
-  iintro HP %h %n %σ %tp HT
-  iapply fupd_mupdFancy
-  imod HP with HP
-  imodintro
-  iframe HT HP
-
-theorem mupd_bind (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
-    (P -∗ |={E₂,E₃}=>m Q) ⊢ (|={E₁,E₂}=>m P) -∗ |={E₁,E₃}=>m Q := by
-  unfold mupd mupdFancy
-  iintro HPQ HP %h %n %σ %tp HT
-  imod HP $$ %h %n %σ %tp HT with HP
-  imodintro
-  iapply mupdBase_bind n _ _ $$ [HPQ] HP
-  iintro HP
-  iapply fupd_mupdBase_elim
-  imod HP with ⟨HT, HP⟩
-  iapply HPQ $$ HP %h %n %σ %tp HT
-
-/-- A base model update at every position is a model update at one mask: how the forest
-operations are lifted from their base forms. -/
-private theorem mupd_of_base (E : CoPset) (P : PROP) :
-    (∀ n, |=[n]=>m P) ⊢ |={E}=>m P := by
-  unfold mupd mupdFancy
-  iintro H %h %n %σ %tp HT
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  ihave H := H $$ %n
-  iapply mupdBase_bind n P _ $$ [Hclose HT] H
-  iintro HP
-  iapply mupdBase_intro
-  imod Hclose with -
-  imodintro
-  iframe HT HP
-
-end ModelUpdate
 
 /-! ## Logical rules -/
 

@@ -19,6 +19,7 @@ public import Lantana.ProgramLogic.Obligations.Defs
 public import Lantana.ProgramLogic.Record
 public import Lantana.ProgramLogic.Temporal
 public import Lantana.ProgramLogic.ModelUpdate.Defs
+public import Lantana.ProgramLogic.ModelUpdate.Laws
 public import Lantana.ProgramLogic.WeakestPre.Core
 public import Lantana.ProgramLogic.WeakestPre.Step
 public import Lantana.ProgramLogic.WeakestPre.WeakestPre
@@ -27,4 +28,5 @@ public import Lantana.ProgramLogic.WeakestPre.WeakestPre
 properties, the facts of one step about the obligations, owned actions, the parameters of a
 program, call specifications, the cells of the trace layer, the history of
 configurations and the temporal registry, the predicates of obligations, records and guarantees,
-the temporal interpretation and tokens, the masked model update, the weakest precondition -/
+the temporal interpretation and tokens, the masked model update and its laws, the weakest
+precondition -/
