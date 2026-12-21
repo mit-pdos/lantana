@@ -10,14 +10,13 @@ public import Lantana.HeapLang.Tactics
 /-! # HeapLang: the tactics of the heap, fork, calls and values
 
 The tactics of HeapLang beyond the pure steps of `Lantana/HeapLang/Tactics.lean`, at a goal
-`Δ ⊢ glwp β d J r g i E e Φ` of the proof mode (or `plwp`), after the package's
-`HeapLang/Tactics.lean`. A step of the heap or a fork takes the subexpression of its redex in
-evaluation position, after the pure steps before it if it is not there yet; it finds the token
-`threadExpr i C e`, the bill `thCarriers i D`, one unit of its fuel and the resources of its law
-in the context, observes no witness, and continues at the hypotheses `g g` with the bill, the
-rest of the fuel, the token at the new expression and what the law gives back, under their
-names. The new expression is computed (`lwp_expr_simp`); at a value the postcondition is left to
-`lwp_value`.
+`Δ ⊢ glwp β d J r g i E e Φ` of the proof mode (or `plwp`). A step of the heap or a fork takes
+the subexpression of its redex in evaluation position, after the pure steps before it if it is
+not there yet; it finds the token `threadExpr i C e`, the bill `thCarriers i D`, one unit of its
+fuel and the resources of its law in the context, observes no witness, and continues at the
+hypotheses `g g` with the bill, the rest of the fuel, the token at the new expression and what
+the law gives back, under their names. The new expression is computed (`lwp_expr_simp`); at a
+value the postcondition is left to `lwp_value`.
 
 * `lwp_load`, `lwp_cmpxchg_fail`: a read, with a points-to of the location at any fraction in
   either context (`l ↦□ v` included); `lwp_store`, `lwp_xchg`, `lwp_faa`, `lwp_free`,
@@ -36,8 +35,8 @@ names. The new expression is computed (`lwp_expr_simp`); at a value the postcond
   eliminates one; `lwp_finish` computes the expression first and also succeeds elsewhere.
 * `lwp_rec`, `lwp_lam`, `lwp_let`, `lwp_seq`, `lwp_if`, `lwp_if_true`, `lwp_if_false`,
   `lwp_unop`, `lwp_binop`, `lwp_op`, `lwp_proj`, `lwp_case`, `lwp_inj`, `lwp_pair`,
-  `lwp_closure`, `lwp_match`: the named pure steps, `lwp_pure` at a pattern (the package's
-  text); `lwp_rec` unfolds the function of the call and keeps it folded in the body.
+  `lwp_closure`, `lwp_match`: the named pure steps, `lwp_pure` at a pattern; `lwp_rec` unfolds
+  the function of the call and keeps it folded in the body.
 
 ## Main statements
 `evalPath`, `findHeapRedex`, `runAtomic`, the tactics above -/
