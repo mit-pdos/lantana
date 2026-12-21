@@ -8,18 +8,5 @@ public import Lantana.Init
 public import Lantana.Prelude
 public import Lantana.Temporal
 public import Lantana.Algebra
-public import Lantana.BaseLogic
-public import Lantana.BaseLogic.Ranks
-public import Lantana.ProgramLogic
-public import Lantana.ProgramLogic.Knowledge
-public import Lantana.ProgramLogic.Combined
-public import Lantana.Trace
-public import Lantana.Trace.Knowledge
-public import Lantana.HeapLang
-public import Lantana.HeapLang.Examples
-public import Lantana.ToyMach
-public import Lantana.ToyMach.System
-public import Lantana.Budget
-public import Lantana.Examples
 
 /-! # Lantana: a separation logic for liveness, with its languages, examples and budgets -/

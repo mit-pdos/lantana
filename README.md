@@ -1,5 +1,11 @@
 # Lantana in Lean
 
+> **Port in progress.** Lantana is being rebuilt on the interface of the package `NoStepIndex`
+> as it is in `no-step-index/`. `Lantana/` and `LantanaTest/` hold the layers that are ported
+> and build; `old/` holds the tree before the port (tag `port-before-sig`), which is not built.
+> This file and `docs/` (other than the `no-step-index-*` documents) describe the tree under
+> `old/` until the port is done.
+
 A Lean 4 reimplementation of *Lantana*, a concurrent separation logic for liveness
 ("Decoupling Liveness Obligations from Threads in the Lantana Concurrent Separation Logic",
 POPL 2027), in a separation logic without step-indexing and without a later modality. The

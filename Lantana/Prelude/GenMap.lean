@@ -7,12 +7,13 @@ module
 public import Lantana.Init
 public import Iris.Algebra.Functions
 public import Iris.Algebra.GenMap
+public import NoStepIndex.Prelude.Iris
 
 /-! # Finite maps of a camera
 
-Facts on Iris-Lean's `GenMap` that it does not state: discreteness, the validity and core of a
-singleton map, and the updates of a singleton, by allocation at a fresh name and by a unit. They
-are the laws behind the ghost resources of `Lantana.Ghost`.
+Facts on Iris-Lean's `GenMap` that neither it nor `NoStepIndex.Prelude.Iris` states: discreteness,
+the validity of a singleton map at a step index, and the updates of a singleton to a set and by
+allocation at a fresh name.
 -/
 
 @[expose] public section
@@ -41,17 +42,6 @@ theorem singleton_validN_iff {n : SI} {γ : Nat} {y : β} : ✓{n} singleton γ 
     · subst hk; rw [singleton_map_in]; exact h
     · rw [singleton_map_none hk]; trivial
 
-theorem singleton_valid_iff {γ : Nat} {y : β} : ✓ singleton γ y ↔ ✓ y := by
-  rw [valid_iff_validN, valid_iff_validN]
-  exact forall_congr' fun _ => singleton_validN_iff
-
-instance singleton_coreId {γ : Nat} {y : β} [CoreId y] : CoreId (singleton γ y) where
-  core_id := congrArg some <| GenMap.ext <| funext fun k => by
-    change core ((singleton γ y).car k) = (singleton γ y).car k
-    by_cases hk : k = γ
-    · subst hk; rw [singleton_map_in]; exact core_eqv_self (some y)
-    · rw [singleton_map_none hk]; rfl
-
 private theorem singleton_op_validN_iff {n : SI} {γ : Nat} {y : β} {m : GenMap β} :
     ✓{n} (singleton γ y • m) ↔ ✓{n} (some y • m.car γ) ∧ ∀ k, k ≠ γ → ✓{n} m.car k := by
   refine ⟨fun h => ⟨?_, fun k hk => ?_⟩, fun ⟨h1, h2⟩ k => ?_⟩
@@ -79,18 +69,5 @@ theorem alloc_updateP_strong_dep {f : Nat → β} {P : Nat → Prop}
   refine ⟨singleton γ (f γ), ⟨γ, hγ, rfl⟩, singleton_op_validN_iff.mpr ⟨?_, fun k _ => hm k⟩⟩
   rw [hfree]
   exact (Hf γ hγ).validN
-
-theorem unit_update_singleton {γ : Nat} {ε : β} [hε : IsUnit ε] :
-    (UORA.unit : GenMap β) ~~> singleton γ ε := by
-  refine Update.total.mpr fun n m hm => ?_
-  rw [unit_left_id] at hm
-  refine singleton_op_validN_iff.mpr ⟨?_, fun k _ => hm k⟩
-  have hmγ := hm γ
-  cases e : m.car γ
-  · exact hε.unit_valid.validN
-  · rw [e] at hmγ
-    change ✓{n} (ε • _)
-    rw [hε.unit_left_id]
-    exact hmγ
 
 end Iris.GenMap
