@@ -285,6 +285,7 @@ def modelInit (Idx : Type) (n : Nat) : ModelR Idx :=
     ((ghostMapInit OblId OblMap, unit), ghostMapInit FairWitId FairWitMap,
       fun _ => MonoNat.auth (.own 1) (MaxNat.ofNat 0)))
 
+/-- The initial element is valid: every authority is whole and alone. -/
 theorem modelInit_valid (Idx : Type) (n : Nat) : ✓ modelInit Idx n :=
   ⟨⟨ghostMapAt_init_valid, ghostMapAt_init_valid, unit_valid, unit_valid⟩,
     ⟨ghostMapAt_init_valid, unit_valid⟩,

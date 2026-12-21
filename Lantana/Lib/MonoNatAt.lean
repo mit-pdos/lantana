@@ -80,24 +80,29 @@ instance HasRank.monoNatLbAt (c : Component MonoNat B) (n : Nat) :
     HasRank (monoNatLbAt c n : iProp B GF) Rank.zero :=
   HasRank.ownM_base _
 
+/-- `monoNatAuth_persistent` at a component. -/
 instance monoNatAuthAt_persistent : Persistent (monoNatAuthAt c .discard n : iProp B GF) := by
   unfold monoNatAuthAt; infer_instance
 
+/-- `monoNatLb_persistent` at a component. -/
 instance monoNatLbAt_persistent : Persistent (monoNatLbAt c n : iProp B GF) := by
   unfold monoNatLbAt; infer_instance
 
 /-! ### Fractions -/
 
+/-- `monoNat_auth_op` at a component. -/
 theorem monoNatAt_auth_op :
     monoNatAuthAt c (dq₁ • dq₂) n ⊣⊢
       (monoNatAuthAt c dq₁ n ∗ monoNatAuthAt c dq₂ n : iProp B GF) :=
   (BIBase.BiEntails.of_eq (congrArg (ownOf (Component.base.comp c))
     (MonoNat.auth_dfrac_op ..))).trans ownOf_op
 
+/-- `monoNatAuth_fractional` at a component. -/
 instance monoNatAuthAt_fractional (c : Component MonoNat B) (n : Nat) :
     Fractional (fun q : Qp => (monoNatAuthAt c (.own q) n : iProp B GF)) where
   fractional p q := monoNatAt_auth_op (dq₁ := .own p) (dq₂ := .own q)
 
+/-- `asFractional_monoNatAuth` at a component. -/
 instance asFractional_monoNatAuthAt {ioΦ ioq : InOut} (c : Component MonoNat B) (n : Nat)
     (q : Qp) :
     AsFractional (monoNatAuthAt c (.own q) n : iProp B GF) ioΦ
@@ -107,6 +112,7 @@ instance asFractional_monoNatAuthAt {ioΦ ioq : InOut} (c : Component MonoNat B)
 
 /-! ### Rules -/
 
+/-- `monoNat_auth_agree` at a component. -/
 theorem monoNatAt_auth_agree :
     monoNatAuthAt c dq₁ n₁ ∗ monoNatAuthAt c dq₂ n₂ ⊢
       (⌜✓ (dq₁ • dq₂) ∧ n₁ = n₂⌝ : iProp B GF) :=
@@ -114,11 +120,13 @@ theorem monoNatAt_auth_agree :
     let ⟨hq, hn⟩ := (MonoNat.auth_dfrac_op_valid ..).mp h
     ⟨hq, congrArg MaxNat.toNat hn⟩
 
+/-- `monoNat_auth_exclusive` at a component. -/
 theorem monoNatAt_auth_exclusive :
     monoNatAuthAt c (.own 1) n₁ ∗ monoNatAuthAt c (.own 1) n₂ ⊢ (False : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h =>
     ((MonoNat.auth_op_valid ..).mp h).elim
 
+/-- `monoNat_auth_lb_valid` at a component. -/
 theorem monoNatAt_auth_lb_valid :
     monoNatAuthAt c dq n ∗ monoNatLbAt c m ⊢ (⌜✓ dq ∧ m ≤ n⌝ : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun h =>
@@ -130,26 +138,31 @@ instance combineSepGives_monoNatAuthAt_monoNatLbAt :
       iprop(⌜✓ dq ∧ m ≤ n⌝) where
   combine_sep_gives := monoNatAt_auth_lb_valid.trans persistently_pure.2
 
+/-- `monoNat_lb_get` at a component. -/
 theorem monoNatAt_lb_get : monoNatAuthAt c dq n ⊢ (monoNatLbAt c n : iProp B GF) :=
   ownOf_mono (MonoNat.ord ..)
 
+/-- `monoNat_lb_le` at a component. -/
 theorem monoNatAt_lb_le (h : m ≤ n) : monoNatLbAt c n ⊢ (monoNatLbAt c m : iProp B GF) :=
   ownOf_mono (MonoNat.lb_mono_ord (MaxNat.ofNat m) (MaxNat.ofNat n) h)
 
-open scoped Iris.MonoNat in
+/-- `monoNat_lb_zero` at a component, with no update: the lower bound zero is the unit. -/
 theorem monoNatAt_lb_zero : ⊢ (monoNatLbAt c 0 : iProp B GF) :=
   ownOf_unit (A := MonoNat).2
 
+/-- `monoNat_update` at a component. -/
 theorem monoNatAt_update (h : n ≤ n') :
     monoNatAuthAt c (.own 1) n ⊢
       (|==> (monoNatAuthAt c (.own 1) n' ∗ monoNatLbAt c n') : iProp B GF) :=
   (ownOf_update (MonoNat.update (MaxNat.ofNat n') h)).trans <| bupd_mono <|
     (and_intro .rfl monoNatAt_lb_get).trans persistent_and_sep_mp
 
+/-- `monoNat_persist` at a component. -/
 theorem monoNatAt_persist :
     monoNatAuthAt c dq n ⊢ (|==> monoNatAuthAt c .discard n : iProp B GF) :=
   ownOf_update (MonoNat.auth_persist _ _)
 
+/-- `monoNat_unpersist` at a component. -/
 theorem monoNatAt_unpersist :
     monoNatAuthAt c .discard n ⊢ (|==> ∃ q, monoNatAuthAt c (.own q) n : iProp B GF) :=
   (ownOf_updateP (MonoNat.auth_unpersist _)).trans <| bupd_mono <|

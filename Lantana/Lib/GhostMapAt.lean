@@ -17,7 +17,7 @@ instance search. `ghostMapAuthAt c dq m` owns the fraction `dq` of its authority
 finite map `m`, and `ghostMapElemAt c dq k v` the fraction `dq` of the key `k`, whose value is `v`.
 A development fixes such a map once, in its base, where a named one is allocated under a fresh
 name; so the laws are those of the named maps but allocation, which the initial element of the
-base replaces (the whole authority of the empty map, `ghostMapAt_init_valid`). Two components of
+base replaces (the whole authority of the empty map, `ghostMapInit`). Two components of
 one algebra are two maps. They have the rank zero, so an invariant of any rank stores them.
 
 ## Main statements
@@ -55,20 +55,24 @@ instance HasRank.ghostMapElemAt (c : Component (GhostMapR K V H) B) (dq : DFrac)
     (v : V) : HasRank (ghostMapElemAt c dq k v : iProp B GF) Rank.zero :=
   HasRank.ownM_base _
 
+/-- `ghostMapElem_persistent` at a component. -/
 instance ghostMapElemAt_persistent :
     Persistent (ghostMapElemAt c .discard k v : iProp B GF) := by
   unfold ghostMapElemAt; infer_instance
 
+/-- `ghostMapElem_op` at a component. -/
 theorem ghostMapElemAt_op :
     ghostMapElemAt c (dq₁ • dq₂) k v ⊣⊢
       (ghostMapElemAt c dq₁ k v ∗ ghostMapElemAt c dq₂ k v : iProp B GF) :=
   (BIBase.BiEntails.of_eq (congrArg (ownOf (Component.base.comp c))
     (by rw [← HeapView.frag_op_eqv, Agree.idemp]))).trans ownOf_op
 
+/-- `ghostMapElem_fractional` at a component. -/
 instance ghostMapElemAt_fractional (c : Component (GhostMapR K V H) B) (k : K) (v : V) :
     Fractional (fun q : Qp => (ghostMapElemAt c (.own q) k v : iProp B GF)) where
   fractional p q := ghostMapElemAt_op (dq₁ := .own p) (dq₂ := .own q)
 
+/-- `asFractional_ghostMapElem` at a component. -/
 instance asFractional_ghostMapElemAt {ioΦ ioq : InOut} (c : Component (GhostMapR K V H) B)
     (k : K) (v : V) (q : Qp) :
     AsFractional (ghostMapElemAt c (.own q) k v : iProp B GF) ioΦ
@@ -76,9 +80,11 @@ instance asFractional_ghostMapElemAt {ioΦ ioq : InOut} (c : Component (GhostMap
   as_fractional := .rfl
   as_fractional_fractional := ghostMapElemAt_fractional c k v
 
+/-- `ghostMapElem_valid` at a component. -/
 theorem ghostMapElemAt_valid : ghostMapElemAt c dq k v ⊢ (⌜✓ dq⌝ : iProp B GF) :=
   ownOf_valid.trans <| pure_mono fun h => (HeapView.frag_valid_iff.mp h).1
 
+/-- `ghostMapElem_valid_2` at a component. -/
 theorem ghostMapElemAt_valid_2 :
     ghostMapElemAt c dq₁ k v₁ ∗ ghostMapElemAt c dq₂ k v₂ ⊢
       (⌜✓ (dq₁ • dq₂) ∧ v₁ = v₂⌝ : iProp B GF) :=
@@ -86,10 +92,12 @@ theorem ghostMapElemAt_valid_2 :
     let ⟨hq, hv⟩ := HeapView.frag_op_valid_iff.mp h
     ⟨hq, congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp hv)⟩
 
+/-- `ghostMapElem_agree` at a component. -/
 theorem ghostMapElemAt_agree :
     ghostMapElemAt c dq₁ k v₁ ∗ ghostMapElemAt c dq₂ k v₂ ⊢ (⌜v₁ = v₂⌝ : iProp B GF) :=
   ghostMapElemAt_valid_2.trans <| pure_mono And.right
 
+/-- `ghostMapElem_combine` at a component. -/
 theorem ghostMapElemAt_combine :
     ghostMapElemAt c dq₁ k v₁ ∗ ghostMapElemAt c dq₂ k v₂ ⊢
       (ghostMapElemAt c (dq₁ • dq₂) k v₁ ∗ ⌜v₁ = v₂⌝ : iProp B GF) := by
@@ -129,12 +137,14 @@ theorem ghostMapElemAt_combine_halves :
   rw [Qp.half_add_half] at e
   exact (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans (sep_mono_left e.2)
 
+/-- `ghostMapElem_frac_ne` at a component. -/
 theorem ghostMapElemAt_frac_ne (h : ¬✓ (dq₁ • dq₂)) :
     ghostMapElemAt c dq₁ k₁ v₁ ∗ ghostMapElemAt c dq₂ k₂ v₂ ⊢ (⌜k₁ ≠ k₂⌝ : iProp B GF) :=
   (BI.imp_intro (pure_elim_right fun e => by
     subst e
     exact ghostMapElemAt_valid_2.trans (pure_elim' fun hv => absurd hv.1 h))).trans pure_imp.2
 
+/-- `ghostMapElem_ne` at a component. -/
 theorem ghostMapElemAt_ne :
     ghostMapElemAt c (.own 1) k₁ v₁ ∗ ghostMapElemAt c dq k₂ v₂ ⊢ (⌜k₁ ≠ k₂⌝ : iProp B GF) :=
   ghostMapElemAt_frac_ne fun hv => by
@@ -142,10 +152,12 @@ theorem ghostMapElemAt_ne :
     have : (1 : Qp).val = 1 := rfl
     grind
 
+/-- `ghostMapElem_persist` at a component. -/
 theorem ghostMapElemAt_persist :
     ghostMapElemAt c dq k v ⊢ (|==> ghostMapElemAt c .discard k v : iProp B GF) :=
   ownOf_update HeapView.update_frag_discard
 
+/-- `ghostMapElem_unpersist` at a component. -/
 theorem ghostMapElemAt_unpersist :
     ghostMapElemAt c .discard k v ⊢ (|==> ∃ q, ghostMapElemAt c (.own q) k v : iProp B GF) :=
   (ownOf_updateP HeapView.update_frag_acquire).trans <| bupd_mono <|
@@ -158,19 +170,23 @@ instance HasRank.ghostMapAuthAt (c : Component (GhostMapR K V H) B) (dq : DFrac)
     HasRank (ghostMapAuthAt c dq m : iProp B GF) Rank.zero :=
   HasRank.ownM_base _
 
+/-- `ghostMapAuth_persistent` at a component. -/
 instance ghostMapAuthAt_persistent : Persistent (ghostMapAuthAt c .discard m : iProp B GF) := by
   unfold ghostMapAuthAt; infer_instance
 
+/-- `ghostMapAuth_op` at a component. -/
 theorem ghostMapAuthAt_op :
     ghostMapAuthAt c (dq₁ • dq₂) m ⊣⊢
       (ghostMapAuthAt c dq₁ m ∗ ghostMapAuthAt c dq₂ m : iProp B GF) :=
   (BIBase.BiEntails.of_eq (congrArg (ownOf (Component.base.comp c))
     HeapView.auth_dfrac_op_eqv)).trans ownOf_op
 
+/-- `ghostMapAuth_fractional` at a component. -/
 instance ghostMapAuthAt_fractional (c : Component (GhostMapR K V H) B) (m : H V) :
     Fractional (fun q : Qp => (ghostMapAuthAt c (.own q) m : iProp B GF)) where
   fractional p q := ghostMapAuthAt_op (dq₁ := .own p) (dq₂ := .own q)
 
+/-- `asFractional_ghostMapAuth` at a component. -/
 instance asFractional_ghostMapAuthAt {ioΦ ioq : InOut} (c : Component (GhostMapR K V H) B)
     (m : H V) (q : Qp) :
     AsFractional (ghostMapAuthAt c (.own q) m : iProp B GF) ioΦ
@@ -178,9 +194,11 @@ instance asFractional_ghostMapAuthAt {ioΦ ioq : InOut} (c : Component (GhostMap
   as_fractional := .rfl
   as_fractional_fractional := ghostMapAuthAt_fractional c m
 
+/-- `ghostMapAuth_valid` at a component. -/
 theorem ghostMapAuthAt_valid : ghostMapAuthAt c dq m ⊢ (⌜✓ dq⌝ : iProp B GF) :=
   ownOf_valid.trans <| pure_mono HeapView.auth_valid_iff.mp
 
+/-- `ghostMapAuth_valid_2` at a component. -/
 theorem ghostMapAuthAt_valid_2 :
     ghostMapAuthAt c dq₁ m₁ ∗ ghostMapAuthAt c dq₂ m₂ ⊢
       (⌜✓ (dq₁ • dq₂) ∧ m₁ = m₂⌝ : iProp B GF) :=
@@ -190,14 +208,17 @@ theorem ghostMapAuthAt_valid_2 :
       Option.map_injective (fun _ _ e => DiscreteO.eqv_inj (Agree.toAgree_inj e))
         (by simpa only [LawfulPartialMap.get?_map] using congrArg (get? · k) hm)⟩
 
+/-- `ghostMapAuth_agree` at a component. -/
 theorem ghostMapAuthAt_agree :
     ghostMapAuthAt c dq₁ m₁ ∗ ghostMapAuthAt c dq₂ m₂ ⊢ (⌜m₁ = m₂⌝ : iProp B GF) :=
   ghostMapAuthAt_valid_2.trans <| pure_mono And.right
 
+/-- `ghostMapAuth_persist` at a component. -/
 theorem ghostMapAuthAt_persist :
     ghostMapAuthAt c dq m ⊢ (|==> ghostMapAuthAt c .discard m : iProp B GF) :=
   ownOf_update HeapView.auth_dfrac_discard
 
+/-- `ghostMapAuth_unpersist` at a component. -/
 theorem ghostMapAuthAt_unpersist :
     ghostMapAuthAt c .discard m ⊢ (|==> ∃ q, ghostMapAuthAt c (.own q) m : iProp B GF) :=
   (ownOf_updateP HeapView.auth_dfrac_acquire).trans <| bupd_mono <|
@@ -206,6 +227,7 @@ theorem ghostMapAuthAt_unpersist :
 
 /-! ## The authority and the elements -/
 
+/-- `ghostMap_lookup` at a component. -/
 theorem ghostMapAt_lookup :
     ghostMapAuthAt c dq m ∗ ghostMapElemAt c dq₂ k v ⊢ (⌜get? m k = some v⌝ : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun h => by
@@ -230,6 +252,7 @@ instance combineSepGives_ghostMapElemAt_ghostMapAuthAt :
       iprop(⌜get? m k = some v⌝) where
   combine_sep_gives := sep_comm.1.trans <| ghostMapAt_lookup.trans persistently_pure.2
 
+/-- `ghostMap_insert` at a component. -/
 theorem ghostMapAt_insert (k : K) (v : V) (h : get? m k = none) :
     ghostMapAuthAt c (.own 1) m ⊢
       (|==> (ghostMapAuthAt c (.own 1) (Std.insert m k v) ∗ ghostMapElemAt c (.own 1) k v) :
@@ -240,6 +263,7 @@ theorem ghostMapAt_insert (k : K) (v : V) (h : get? m k = none) :
   rw [← LawfulPartialMap.map_insert] at hu
   exact (ownOf_update hu).trans (bupd_mono ownOf_op.1)
 
+/-- `ghostMap_insert_persist` at a component. -/
 theorem ghostMapAt_insert_persist (k : K) (v : V) (h : get? m k = none) :
     ghostMapAuthAt c (.own 1) m ⊢
       (|==> (ghostMapAuthAt c (.own 1) (Std.insert m k v) ∗ ghostMapElemAt c .discard k v) :
@@ -247,6 +271,7 @@ theorem ghostMapAt_insert_persist (k : K) (v : V) (h : get? m k = none) :
   (ghostMapAt_insert k v h).trans <| (bupd_mono (sep_mono_right ghostMapElemAt_persist)).trans <|
     (bupd_mono bupd_frame_left).trans bupd_trans
 
+/-- `ghostMap_delete` at a component. -/
 theorem ghostMapAt_delete :
     ghostMapAuthAt c (.own 1) m ∗ ghostMapElemAt c (.own 1) k v ⊢
       (|==> ghostMapAuthAt c (.own 1) (Std.delete m k) : iProp B GF) := by
@@ -255,6 +280,7 @@ theorem ghostMapAt_delete :
   rw [← LawfulPartialMap.map_delete] at hu
   exact ownOf_op.2.trans (ownOf_update hu)
 
+/-- `ghostMap_update` at a component. -/
 theorem ghostMapAt_update (w : V) :
     ghostMapAuthAt c (.own 1) m ∗ ghostMapElemAt c (.own 1) k v ⊢
       (|==> (ghostMapAuthAt c (.own 1) (Std.insert m k w) ∗ ghostMapElemAt c (.own 1) k w) :
@@ -265,6 +291,7 @@ theorem ghostMapAt_update (w : V) :
 
 /-! ## The authority and the elements of a map -/
 
+/-- `ghostMap_lookup_big` at a component. -/
 theorem ghostMapAt_lookup_big (m₀ : H V) :
     ghostMapAuthAt c dq m ∗ ([∗map] k ↦ v ∈ m₀, ghostMapElemAt c dq₂ k v) ⊢
       (⌜m₀ ⊆ m⌝ : iProp B GF) := by
@@ -276,6 +303,7 @@ theorem ghostMapAt_lookup_big (m₀ : H V) :
   · iexact Hm
   · iapply BigSepM.bigSepM_lookup h $$ Hm₀
 
+/-- `ghostMap_insert_big` at a component. -/
 theorem ghostMapAt_insert_big [DecidableEq K] (m' : H V) (h : m' ##ₘ m) :
     ghostMapAuthAt c (.own 1) m ⊢
       (|==> (ghostMapAuthAt c (.own 1) (m' ∪ m) ∗
@@ -289,6 +317,7 @@ theorem ghostMapAt_insert_big [DecidableEq K] (m' : H V) (h : m' ##ₘ m) :
   exact (ownOf_update hu).trans <| bupd_mono <|
     ownOf_op.1.trans (sep_mono_right (ownOf_bigOpM _ m').1)
 
+/-- `ghostMap_insert_persist_big` at a component. -/
 theorem ghostMapAt_insert_persist_big [DecidableEq K] (m' : H V) (h : m' ##ₘ m) :
     ghostMapAuthAt c (.own 1) m ⊢
       (|==> (ghostMapAuthAt c (.own 1) (m' ∪ m) ∗
@@ -297,6 +326,7 @@ theorem ghostMapAt_insert_persist_big [DecidableEq K] (m' : H V) (h : m' ##ₘ m
     (bupd_mono bupd_frame_left).trans bupd_trans
   exact (BigSepM.bigSepM_mono fun _ => ghostMapElemAt_persist).trans (BigSepM.bigSepM_bupd _)
 
+/-- `ghostMap_delete_big` at a component. -/
 theorem ghostMapAt_delete_big [DecidableEq K] (m₀ : H V) :
     ghostMapAuthAt c (.own 1) m ∗ ([∗map] k ↦ v ∈ m₀, ghostMapElemAt c (.own 1) k v) ⊢
       (|==> ghostMapAuthAt c (.own 1) (m \ m₀) : iProp B GF) := by
@@ -306,6 +336,7 @@ theorem ghostMapAt_delete_big [DecidableEq K] (m₀ : H V) :
   rw [BigOpM.bigOpM_map_eq, LawfulPartialMap.map_difference_map] at hu
   exact (sep_mono_right (ownOf_bigOpM _ m₀).2).trans <| ownOf_op.2.trans (ownOf_update hu)
 
+/-- `ghostMap_update_big` at a component. -/
 theorem ghostMapAt_update_big [DecidableEq K] (m₀ m₁ : H V)
     (h : PartialMap.dom m₀ = PartialMap.dom m₁) :
     ghostMapAuthAt c (.own 1) m ∗ ([∗map] k ↦ v ∈ m₀, ghostMapElemAt c (.own 1) k v) ⊢

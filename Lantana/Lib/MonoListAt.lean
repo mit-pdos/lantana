@@ -60,28 +60,34 @@ instance HasRank.monoListIdxAt (c : Component (MonoList (DiscreteO α)) B) (i : 
     HasRank (monoListIdxAt c i a : iProp B GF) Rank.zero := by
   unfold Lantana.monoListIdxAt; infer_instance
 
+/-- `monoListAuth_persistent` at a component. -/
 instance monoListAuthAt_persistent :
     Persistent (monoListAuthAt c .discard l : iProp B GF) := by
   unfold monoListAuthAt; infer_instance
 
+/-- `monoListLb_persistent` at a component. -/
 instance monoListLbAt_persistent : Persistent (monoListLbAt c l : iProp B GF) := by
   unfold monoListLbAt; infer_instance
 
+/-- `monoListIdx_persistent` at a component. -/
 instance monoListIdxAt_persistent : Persistent (monoListIdxAt c i a : iProp B GF) := by
   unfold monoListIdxAt; infer_instance
 
 /-! ## Fractions -/
 
+/-- `monoList_auth_op` at a component. -/
 theorem monoListAt_auth_op :
     monoListAuthAt c (dq₁ • dq₂) l ⊣⊢
       (monoListAuthAt c dq₁ l ∗ monoListAuthAt c dq₂ l : iProp B GF) :=
   (BIBase.BiEntails.of_eq (congrArg (ownOf (Component.base.comp c))
     (MonoList.auth_dfrac_op ..))).trans ownOf_op
 
+/-- `monoListAuth_fractional` at a component. -/
 instance monoListAuthAt_fractional (c : Component (MonoList (DiscreteO α)) B) (l : List α) :
     Fractional (fun q : Qp => (monoListAuthAt c (.own q) l : iProp B GF)) where
   fractional p q := monoListAt_auth_op (dq₁ := .own p) (dq₂ := .own q)
 
+/-- `asFractional_monoListAuth` at a component. -/
 instance asFractional_monoListAuthAt {ioΦ ioq : InOut}
     (c : Component (MonoList (DiscreteO α)) B) (l : List α) (q : Qp) :
     AsFractional (monoListAuthAt c (.own q) l : iProp B GF) ioΦ
@@ -91,6 +97,7 @@ instance asFractional_monoListAuthAt {ioΦ ioq : InOut}
 
 /-! ## Agreement -/
 
+/-- `monoList_auth_agree` at a component. -/
 theorem monoListAt_auth_agree :
     monoListAuthAt c dq₁ l₁ ∗ monoListAuthAt c dq₂ l₂ ⊢
       (⌜✓ (dq₁ • dq₂) ∧ l₁ = l₂⌝ : iProp B GF) :=
@@ -98,23 +105,27 @@ theorem monoListAt_auth_agree :
     let ⟨hdq, hl⟩ := (MonoList.auth_dfrac_op_valid ..).mp h
     ⟨hdq, List.map_discreteO_mk_inj hl⟩
 
+/-- `monoList_auth_exclusive` at a component. -/
 theorem monoListAt_auth_exclusive :
     monoListAuthAt c (.own 1) l₁ ∗ monoListAuthAt c (.own 1) l₂ ⊢ (False : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h =>
     ((MonoList.auth_op_valid ..).mp h).elim
 
+/-- `monoList_auth_lb_valid` at a component. -/
 theorem monoListAt_auth_lb_valid :
     monoListAuthAt c dq l₁ ∗ monoListLbAt c l₂ ⊢ (⌜✓ dq ∧ l₂ <+: l₁⌝ : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun h =>
     let ⟨hdq, hpre⟩ := (MonoList.both_dfrac_valid ..).mp h
     ⟨hdq, hpre.of_map_discreteO_mk⟩
 
+/-- `monoList_lb_valid` at a component. -/
 theorem monoListAt_lb_valid :
     monoListLbAt c l₁ ∗ monoListLbAt c l₂ ⊢ (⌜l₁ <+: l₂ ∨ l₂ <+: l₁⌝ : iProp B GF) :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun h =>
     ((MonoList.lb_op_valid ..).mp h).imp List.IsPrefix.of_map_discreteO_mk
       List.IsPrefix.of_map_discreteO_mk
 
+/-- `monoList_idx_agree` at a component. -/
 theorem monoListAt_idx_agree :
     monoListIdxAt c i a₁ ∗ monoListIdxAt c i a₂ ⊢ (⌜a₁ = a₂⌝ : iProp B GF) := by
   unfold monoListIdxAt
@@ -123,6 +134,7 @@ theorem monoListAt_idx_agree :
   ipureintro
   grind [List.IsPrefix.getElem?_eq_some]
 
+/-- `monoList_auth_idx_lookup` at a component. -/
 theorem monoListAt_auth_idx_lookup :
     monoListAuthAt c dq l ∗ monoListIdxAt c i a ⊢ (⌜l[i]? = some a⌝ : iProp B GF) := by
   unfold monoListIdxAt
@@ -133,17 +145,21 @@ theorem monoListAt_auth_idx_lookup :
 
 /-! ## Snapshots -/
 
+/-- `monoList_lb_get` at a component. -/
 theorem monoListAt_lb_get : monoListAuthAt c dq l ⊢ (monoListLbAt c l : iProp B GF) :=
   ownOf_mono (MonoList.ord ..)
 
+/-- `monoList_lb_le` at a component. -/
 theorem monoListAt_lb_le (h : l' <+: l) : monoListLbAt c l ⊢ (monoListLbAt c l' : iProp B GF) :=
   ownOf_mono (MonoList.lb_mono_ord (h.map _))
 
+/-- `monoList_lb_nil` at a component, with no update: the empty prefix is the unit. -/
 theorem monoListAt_lb_nil : ⊢ (monoListLbAt c ([] : List α) : iProp B GF) := by
   unfold monoListLbAt
   rw [List.map_nil, MonoList.lb_nil]
   exact ownOf_unit.2
 
+/-- `monoList_idx_get` at a component. -/
 theorem monoListAt_idx_get (i : Nat) (h : l[i]? = some a) :
     monoListLbAt c l ⊢ (monoListIdxAt c i a : iProp B GF) := by
   unfold monoListIdxAt
@@ -153,21 +169,25 @@ theorem monoListAt_idx_get (i : Nat) (h : l[i]? = some a) :
 
 /-! ## Updates -/
 
+/-- `monoList_auth_update` at a component. -/
 theorem monoListAt_auth_update (l' : List α) (h : l <+: l') :
     monoListAuthAt c (.own 1) l ⊢
       (|==> (monoListAuthAt c (.own 1) l' ∗ monoListLbAt c l') : iProp B GF) :=
   (ownOf_update (MonoList.update _ (h.map _))).trans <| bupd_mono <|
     (and_intro .rfl monoListAt_lb_get).trans persistent_and_sep_mp
 
+/-- `monoList_auth_update_app` at a component. -/
 theorem monoListAt_auth_update_app (l' : List α) :
     monoListAuthAt c (.own 1) l ⊢
       (|==> (monoListAuthAt c (.own 1) (l ++ l') ∗ monoListLbAt c (l ++ l')) : iProp B GF) :=
   monoListAt_auth_update (l ++ l') (List.prefix_append ..)
 
+/-- `monoList_auth_persist` at a component. -/
 theorem monoListAt_auth_persist :
     monoListAuthAt c dq l ⊢ (|==> monoListAuthAt c .discard l : iProp B GF) :=
   ownOf_update (MonoList.auth_persist _ _)
 
+/-- `monoList_auth_unpersist` at a component. -/
 theorem monoListAt_auth_unpersist :
     monoListAuthAt c .discard l ⊢ (|==> ∃ q, monoListAuthAt c (.own q) l : iProp B GF) :=
   (ownOf_updateP (MonoList.auth_unpersist _)).trans <| bupd_mono <|
