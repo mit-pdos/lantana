@@ -338,6 +338,19 @@ def unitRules (d' L' : Term) : TacticM CoverRules := do
     erase := fun k => `(Budget.unit_erase $k _)
     diff := fun K => `(Budget.unit_diff $K _) }
 
+/-- The step `step` at the main goal alone, whose pure condition `hφ` is tried with `trivial` and
+`decide`; the hypotheses `back` come back in the goal of the proof mode, which comes first, and a
+pure condition not proved comes after it. -/
+def stepAtMain (step : TSyntax `tactic) (back : TSyntax `tactic) : TacticM Unit := focus do
+  evalTactic (← `(tactic| (
+    $step:tactic
+    try case hφ => first | trivial | decide
+    focusLastIrisGoal $back:tactic
+    focusLastIrisGoal imodintro)))
+  let gs ← getGoals
+  let iris ← gs.filterM fun m => return isIrisGoal (← instantiateMVars (← m.getType))
+  setGoals (iris ++ gs.filter (!iris.contains ·))
+
 /-- One pure step to `e'` with the hypotheses `h`, paid by the gases: by `tac_gas_step` from one
 gas, else by `tac_lwp_step` from the fuel of one step that each gas gives. -/
 def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMainContext do
@@ -348,23 +361,18 @@ def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMa
     let (μ', hlt) ← sizeBelow tac code p.bound (after := true)
     let μ ← Term.exprToSyntax p.bound
     let HGas := mkIdent p.name
-    let stx ← `(tactic| (
-      iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $hlt $$ $H:ident $HD:ident $HGas:ident
-      try case hφ => first | trivial | decide
-      iintro $HD:ident $HGas:ident $H:ident
-      imodintro))
-    try Term.withoutErrToSorry <| evalTactic stx
+    let step ← `(tactic|
+      iapply tac_gas_step (μ' := $μ') (μ := $μ) ?hφ $hlt $$ $H:ident $HD:ident $HGas:ident)
+    let back ← `(tactic| iintro $HD:ident $HGas:ident $H:ident)
+    try Term.withoutErrToSorry <| stepAtMain step back
     catch ex =>
       throwError "{tac}: the step with {H} {HD} {HGas} fails:{indentD ex.toMessageData}"
   | c =>
     let HF := mkIdent (Name.mkSimple "gas✝")
     takeCover tac (← fuelRules) code true c HF
-    let stx ← `(tactic| (
-      iapply tac_lwp_step ?hφ $$ $H:ident $HD:ident $HF:ident
-      try case hφ => first | trivial | decide
-      iintro $HD:ident - $H:ident
-      imodintro))
-    try Term.withoutErrToSorry <| evalTactic stx
+    let step ← `(tactic| iapply tac_lwp_step ?hφ $$ $H:ident $HD:ident $HF:ident)
+    let back ← `(tactic| iintro $HD:ident - $H:ident)
+    try Term.withoutErrToSorry <| stepAtMain step back
     catch ex => throwError "{tac}: the step with {H} {HD} fails:{indentD ex.toMessageData}"
 
 /-! ## The tactics -/
