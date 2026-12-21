@@ -20,8 +20,8 @@ holds of a stored function is the claim at every context, `S.knownTriple G E e p
 `S.knownTripleCode E e p q` stands in an invariant; it runs at `G` from the token in any context,
 in the form of a specification (`Sig.known_lwp_triple`).
 
-A claim is known from a pure step of its program and the weakest precondition of the reduct at
-every generated knowledge `G`, where the claims of `G` run: the claim itself among them
+One way to know a claim is from a pure step of its program and the weakest precondition of the
+reduct at every generated knowledge `G`, where the claims of `G` run: the claim itself among them
 (`Sig.known_cofix_pure_step_triple`), or a family together (`Sig.known_cofix_map_pure_step_triple`).
 The step replaces Iris's later: before it the claims of `G` do not run. The token of the step is
 the claim's own, and the step is paid as every step of the thread is, with one unit of fuel of the
@@ -96,8 +96,9 @@ theorem knownTriple_le [S.Generated G] (E : NSet Name) (e : Exp) (p : ThreadId �
   forall_mono fun _ => known_le _
 
 /-- `iexact`, `iapply` and `$$` take a function known at every context where one of a generated
-`G` is expected. Of high priority: tried after Iris-Lean's `fromAssumption_forall` (of priority
-`default + 10`), which does not backtrack, the search fails. -/
+`G` is expected. Of high priority, so that it is tried before Iris-Lean's
+`fromAssumption_forall` (of priority `default + 10`), which does not backtrack: after it the
+search fails. -/
 instance (priority := high) fromAssumption_knownTriple [S.Generated G] (b : Bool) (E : NSet Name)
     (e : Exp) (p : ThreadId → S.Code) (q : ThreadId → Val → S.Code) :
     FromAssumption b .in (S.knownTriple S.known E e p q) (S.knownTriple G E e p q) where

@@ -99,7 +99,8 @@ abbrev tripleClaim (E : NSet Name) (e : Expr) (p : ThreadId → Code L)
   Formula.tripleClaim E e (fun i => (p i).form) fun i v => (q i v).form
 
 /-- The call claim about `e` at the mask `E` whose postcondition at the thread `i` is the family
-of codes `p i`: the triple claim whose precondition is `True`. -/
+of codes `p i`: the triple claim whose precondition is the native code of `True`. A triple claim
+with another code of `True`, such as `code(⌜True⌝)`, is another claim with the same meaning. -/
 abbrev callClaim (E : NSet Name) (e : Expr) (p : ThreadId → Val → Code L) :
     L.Local (liveCalls Expr Val) :=
   tripleClaim E e (fun _ => .native iprop(True) (fits_true r)) p
@@ -683,7 +684,8 @@ theorem plwp_of_callClaim {J : LCallSpec B GF Expr Val} {p : ThreadId → Val �
       ∀ i, L.glwpAt G (callsRelative L J G) ⊥ ⊥ i E e fun v => (p i v).pred G :=
   forall_intro fun _ => glwp_run_post LCallSpec.le_union_left subset_refl hv
 
-/-- `plwp_of_tripleClaim` at a larger mask and any postcondition that follows from its own. -/
+/-- `plwp_of_tripleClaim` at a larger mask, at any postcondition that follows from its own and
+at any guarded hypothesis `Y`. -/
 theorem plwp_of_tripleClaim_wand {J : LCallSpec B GF Expr Val} {p : ThreadId → Code L}
     {q : ThreadId → Val → Code L} {Φ : Val → iProp B GF} (hE : E ⊆ E') (hv : toVal e = none) :
     G (Claim.inject (Code.tripleClaim E e p q)) ∗ (p i).pred G ∗
@@ -691,7 +693,8 @@ theorem plwp_of_tripleClaim_wand {J : LCallSpec B GF Expr Val} {p : ThreadId →
       L.glwpAt G (callsRelative L J G) ⊥ Y i E' e Φ :=
   glwp_run_triple LCallSpec.le_union_left hE hv
 
-/-- `plwp_of_callClaim` at a larger mask and any postcondition that follows from its own. -/
+/-- `plwp_of_callClaim` at a larger mask, at any postcondition that follows from its own and at
+any guarded hypothesis `Y`. -/
 theorem plwp_of_callClaim_wand {J : LCallSpec B GF Expr Val} {p : ThreadId → Val → Code L}
     {Φ : Val → iProp B GF} (hE : E ⊆ E') (hv : toVal e = none) :
     G (Claim.inject (Code.callClaim E e p)) ∗ (∀ v, (p i v).pred G -∗ Φ v) ⊢

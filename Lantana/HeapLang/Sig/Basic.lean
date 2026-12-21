@@ -98,7 +98,8 @@ structure Sig where
   extAsks : Signature.{3}
   /-- The rank of the formulas. -/
   rank : Ordinal.{2}
-  /-- The rank is at least `ω`. -/
+  /-- The rank is at least `ω`: every finite rank, so every finite nesting of codes, is below the
+  bound. -/
   [omega_le : RankLe ω rank]
   /-- The algebras of the nodes beside the standard ones. -/
   extAlgebras : Algebras (Sig.nodesOf extNodes) (Sig.asksOf Exp Val extAsks)
@@ -196,7 +197,10 @@ abbrev callsAt (G : S.Know) : LCallSpec S.Base S.GF Exp Val :=
   callsRelative S.level ∅ G
 
 /-- The weakest precondition of the thread `i` at the knowledge `G`, with the coinduction
-hypotheses `r`, usable at once, and `g`, usable after a step. -/
+hypotheses `r`, usable at once, and `g`, usable after a step. It is against `S.callsAt G`, so the
+claims of `G` run: it is relative to `G`. At a `G` that is only generated it does not close; at
+`S.known` it does, through `Theory.plwp_close`. The judgment against no call is
+`Theory.lwpAt S.theory G`. -/
 abbrev glwpAt (G : S.Know) (r g : LConf S.Base S.GF Exp Val → S.iProp) (i : ThreadId)
     (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
   S.level.glwpAt G (S.callsAt G) r g i E e Φ
@@ -207,7 +211,8 @@ abbrev lwpAt (G : S.Know) (i : ThreadId) (E : NSet Name) (e : Exp) (Φ : Val →
     S.iProp :=
   S.glwpAt G noHyp noHyp i E e Φ
 
-/-- The weakest precondition of the thread `i` at what is known. -/
+/-- The weakest precondition of the thread `i` at what is known, where the known claims run (it
+is not `Theory.lwp S.theory`, the judgment against no call). -/
 abbrev lwp (i : ThreadId) (E : NSet Name) (e : Exp) (Φ : Val → S.iProp) : S.iProp :=
   S.lwpAt S.known i E e Φ
 

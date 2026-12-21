@@ -111,8 +111,9 @@ structure LwpGoal where
   /-- The expression. -/
   e : Expr
 
-/-- The goal `Δ ⊢ glwp β d J r g i E e Φ` of HeapLang, up to reducible definitions (`plwp`): the
-head `glwp` at its 28 arguments, the language's expressions `Exp`. -/
+/-- The goal `Δ ⊢ glwp β d J r g i E e Φ` over HeapLang's expressions, up to reducible
+definitions (`plwp`): the head `glwp` at its 28 arguments, the type of expressions `Exp`. The
+program parameters are not checked. -/
 def lwpGoal? (goal : Expr) : MetaM (Option LwpGoal) := do
   let some ig := parseIrisGoal? (← instantiateMVars goal) | return none
   let g ← whnfR ig.goal.consumeMData

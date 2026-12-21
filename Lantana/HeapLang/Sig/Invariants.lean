@@ -14,9 +14,11 @@ public import NoStepIndex.ProofMode.Namespaces
 every knowledge `G`, with the body what the code means there (`[p.Means P]`), and have no later:
 Iris-Lean's `inv_alloc`, `inv_alloc_open` and `inv_acc` are `Sig.inv_alloc`,
 `Sig.inv_alloc_open` and `Sig.inv_acc`, and a body that uses its own invariant, where Iris uses
-Löb induction, is allocated by `Sig.inv_alloc_self`. Two codes whose formulas differ have
-different invariants, so there is no `inv_iff`. The invariant has the rank `Rank.succ S.rank`, so
-another invariant stores it through its code. A saved proposition `S.savedProp G γ dq P` is
+Löb induction, is allocated by `Sig.inv_alloc_self`. The invariant is indexed by the formula of
+its code: codes whose formulas differ give different handles, and nothing rewrites one into the
+other from equal meanings, so there is no `inv_iff`. The invariant has the rank
+`Rank.succ S.rank`, so another invariant stores it through its code. A saved proposition
+`S.savedProp G γ dq P` is
 Iris-Lean's `saved_prop_own` at `G`; two fractions agree with `P = Q`, where Iris has
 `▷ (P ≡ Q)`. A stored update is a claim (`Code.storedUpdateClaim`), known from an update at every
 generated knowledge and run at what is known.

@@ -51,7 +51,7 @@ def safeNow (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg E
   TrProp.atomic (fun c => c.cfg.NotStuck) ∧ₜ
     TrProp.atomic (fun c => Cfg.IfTermVal j Φ c.cfg)
 
-/-- Iris-style safety: always, no thread of the pool is stuck and a terminated thread `j`
+/-- Safety along a run: always, no thread of the pool is stuck and a terminated thread `j`
 satisfies `Φ j`. -/
 def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg Expr State Event) :=
   □ₜ safeNow j Φ
@@ -119,7 +119,8 @@ and the thread `j` of the pool, once terminated, satisfies `Φ j`, when, from th
 the cells of the model and of the trace layer beside the user's resource `Q`, with the pieces of
 the threads and the counts, a basic update chooses a decoder `d`, and then, under `β` at `d`, a
 masked update gives the state interpretation and a model update the judgments of the threads with
-the postconditions `Φ`. -/
+the postconditions `Φ`. The runs are the fair ones: nothing is stated of a configuration that no
+fair run reaches. -/
 theorem plwp_adequacy_safety {Q : iProp B GF} {σ : State} {tp : ThreadPool Expr} (j : ThreadId)
     (Φ : ThreadId → Val → Prop)
     (hQ : ∀ es : List Event, Initial β

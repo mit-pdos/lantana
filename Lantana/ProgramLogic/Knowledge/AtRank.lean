@@ -10,13 +10,15 @@ public import NoStepIndex.Model.Combined.KnownFits
 
 /-! # Claims at a rank of the tower
 
-What is known of a family of claims under the bound `.rank b` fits at `b`, so that it can be stored
-there. A family is at the rank `b` (`LClaims.AtRank`) when the program parameters fit at `b` and,
-at every knowledge that fits at `b`, its decoder fits below `b` and its preconditions and
-postconditions fit at `b`, at every thread. Then validity under `.rank b`, against an ambient call
-specification that preserves fitting at `b`, fits at `b` (`LClaims.AtRank.fits_valid`), and so does
-what is known (`LClaims.AtRank.fits_known`). A weakest precondition under `.rank (Rank.succ r)`
-opens the invariants of rank `r`, so a claim is stored at the rank that it opens. See
+What is known of a family of claims under the bound `.rank b` fits at `b`. When `b` is
+`Rank.succ r`, it is then stored at `r` by a decoder that reads the labels of rank `r`; fitting at
+a limit `b` stores nothing by itself. A family is at the rank `b` (`LClaims.AtRank`) when the
+program parameters fit at `b` and, at every knowledge that fits at `b`, its decoder fits below
+`b` and its preconditions and postconditions fit at `b`, at every thread. Then validity under
+`.rank b`, against an ambient call specification that preserves fitting at `b`, fits at `b`
+(`LClaims.AtRank.fits_valid`), and so does what is known (`LClaims.AtRank.fits_known`). A weakest
+precondition under `.rank (Rank.succ r)` opens the invariants of rank `r`, so a claim is stored
+at the rank that it opens. See
 `docs/consistent-knowledge.md` §2.3.
 
 ## Main statements

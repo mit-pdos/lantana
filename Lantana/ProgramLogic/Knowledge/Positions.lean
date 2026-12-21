@@ -59,7 +59,8 @@ theorem negative_elim (P : iProp B GF) {Q : iProp B GF} (h : Q ⊢ A.known β J 
 
 /-! ## A claim in a mixed position -/
 
-/-- No plain weakest precondition of `c'` is needed. -/
+/-- A claim known from another: validity of `c'` at every generated knowledge, assuming the
+claim `c` of that knowledge, with no plain weakest precondition of `c'`. -/
 theorem mixed_intro {c c' : C} {P : iProp B GF}
     (h : ∀ G, A.Generated β J G → P ∗ G c ⊢ A.valid β J G c') :
     P ⊢ A.known β J c -∗ A.known β J c' :=

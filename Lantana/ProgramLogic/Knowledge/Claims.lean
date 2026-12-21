@@ -12,11 +12,14 @@ public import NoStepIndex.Model.Knowledge.BIKnowledge
 
 A weakest precondition stored in an invariant that it opens mentions the decoder of world
 satisfaction on both sides of every masked update, an equation of mixed variance. Consistent
-knowledge solves it, after relation transition systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012):
+knowledge answers it (a knowledge each of whose claims is valid at it: a post-fixed point of
+validity, not a fixed point), after relation transition systems (Hur, Dreyer, Neis, Vafeiadis,
+POPL 2012):
 a family of claims (`LClaims`) gives each claim a triple at a knowledge `G`, whose pre- and
 postcondition name the running thread, and running a claim is a call of the licence of `G`
-(`LClaims.licence`). A claim is valid at `G` when, at every thread, its precondition gives one
-step of its expression, the guard, into the weakest precondition relative to `G`. A consistent
+(`LClaims.licence`). A claim is valid at `G` when, at every thread, its precondition gives the
+guard: the postcondition at a value, otherwise a step of its expression or an ambient call,
+into the weakest precondition relative to `G`. A consistent
 knowledge closes its licence (`LClaims.Consistent.plwp_close`), so a known claim is, under its
 precondition, a weakest precondition against the ambient call specification alone
 (`LClaims.known_plain`). A guard that is a pure step is paid as every step is: with the thread's
@@ -119,9 +122,10 @@ variable {C : Type _} (A : LClaims B GF U Expr Val C)
 
 /-! ## Validity and consistency -/
 
-/-- The claim `c` is valid at `G` under the bound `β`: at every thread, its precondition gives one
-step of its expression against `J`, the guard, into the weakest precondition against
-`A.relative J G`. -/
+/-- The claim `c` is valid at `G` under the bound `β`: at every thread, its precondition gives
+`lwpStep` against `J`, the guard: the postcondition at a value; otherwise a step of the program
+or a call of `J`, whose continuation is the weakest precondition against `A.relative J G`. Only
+the continuation may run the claims of `G`. -/
 def valid (β : Bound Ordinal.{2}) (J : LCallSpec B GF Expr Val) (G : C → iProp B GF) (c : C) :
     iProp B GF :=
   iprop(∀ i, A.pre G c i -∗ lwpStep β (A.dec G) J (plwpConf β (A.dec G) (A.relative J G) ⊥)
