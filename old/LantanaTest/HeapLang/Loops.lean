@@ -3,11 +3,15 @@ Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 -- Left for the lane of HeapLang's tactics: every example here steps by the tactics `lwp_step`,
--- `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp` and checks the hypotheses of the
--- judgments with the old `guard_lwp*` (`old/LantanaTest/ProgramLogic/Coind.lean`); the loops
--- also take `lwp_coind`, whose successor is the tactic `lwp_cofix`. The laws they apply are
--- `Lantana/HeapLang/PrimitiveLaws.lean` (`lwp_load` -> `glwp_load`, `lwp_fork` -> `glwp_fork`,
--- `lwp_pure_step` -> `glwp_pure_step`; `stepPre_nil` -> `Wit.layers_empty`).
+-- `lwp_pure`, `lwp_pures`, `lwp_bind`, `lwp_expr_simp`; the loops also take `lwp_coind`, whose
+-- successor is the tactic `lwp_cofix`. The hypotheses of the judgments are checked by
+-- `guard_lwp`, `guard_lwp_plain` and `guard_lwp_hyps` of the old
+-- `LantanaTest/ProgramLogic/Coind.lean` (the import below), whose rest is
+-- `LantanaTest/ProofMode/CofixLifting.lean`: there `guard_glwp_hyps h` checks that every `glwp`
+-- is at `h h` (`guard_lwp_plain` -> `guard_glwp_hyps ⊥`); `guard_lwp` has no successor yet.
+-- The laws they apply are `Lantana/HeapLang/PrimitiveLaws.lean` (`lwp_load` -> `glwp_load`,
+-- `lwp_fork` -> `glwp_fork`, `lwp_pure_step` -> `glwp_pure_step`; `stepPre_nil` ->
+-- `Wit.layers_empty`).
 module
 
 public import Lantana.HeapLang
