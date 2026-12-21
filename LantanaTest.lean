@@ -53,6 +53,7 @@ public import LantanaTest.ProgramLogic.Knowledge.Claims
 public import LantanaTest.ProofMode.CodeBinders
 public import LantanaTest.ProofMode.Cofix
 public import LantanaTest.ProofMode.CofixLifting
+public import LantanaTest.ProgramLogic.Adequacy
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.HeapLang.State
