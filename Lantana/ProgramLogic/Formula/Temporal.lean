@@ -7,6 +7,7 @@ module
 public import Lantana.ProgramLogic.GuaranteeRules
 public import Lantana.ProgramLogic.ModelUpdate.Defs
 public import Lantana.Upstream.CodeBinders
+public import Lantana.Upstream.CodeLabel
 
 /-! # Temporal formulas over codes, at a level
 
@@ -42,29 +43,7 @@ open scoped Lantana.TrProp
 
 variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
   [∀ X, UCMRA (GF X)] {r : Ordinal.{2}}
-
-/-! ## A code at its label -/
-
-/-- The decoder of a level at a knowledge reads the label of the formula of a code, at the rank
-of the level, as the meaning of the code there. -/
-theorem Code.dec_form {L : Level S A B GF r} (p : Code L) (G : L.Know) :
-    L.dec G ⟨r, p.form⟩ = p.pred G :=
-  (L.interp_self G p.form).trans (p.read G)
-
-/-- The invariant at the label of the formula of a code is the handle of the code. -/
-theorem Code.invAt_form {L : Level S A B GF r} [InvIn GF (Form S A)] (p : Code L)
-    (N : NSet Name) :
-    invAt N (⟨r, p.form⟩ : Label Ordinal.{2} B GF (Form S A)).1
-      (⟨r, p.form⟩ : Label Ordinal.{2} B GF (Form S A)).2 = p.handle N :=
-  (p.handle_eq N).symm
-
-/-- `Code.dec_form` with the meaning that instance search computes. -/
-theorem Code.dec_means {L : Level S A B GF r} (p : Code L) {P : L.PredK} [h : p.Means P]
-    (G : L.Know) : L.dec G ⟨r, p.form⟩ = P G := by
-  rw [← h.pred_eq]
-  exact p.dec_form G
-
-variable [InvIn GF (Form S A)] {Idx : Type} [ModelIn Idx B] {Expr State Event Val : Type}
+  [InvIn GF (Form S A)] {Idx : Type} [ModelIn Idx B] {Expr State Event Val : Type}
   [TraceIn Expr State Event B] [LProgramG B GF Expr State Event Val]
   [Language Expr State Event Val] [Crash Expr State Event Val]
   [Fairness.Assumptions Idx Expr State]
