@@ -176,6 +176,20 @@ theorem staged_iff {R : α → α → Prop} (wf : WellFounded R) :
     refine exists_elim fun j => sep_assoc.1.trans ?_
     exact pure_elim _ sep_elim_left fun hj => sep_elim_right.trans (ih j hj E' e' Q')
 
+omit [ProgramG B GF State Val] [InvIn GF U] in
+/-- The generating occurrence of a declared triple, before any weakening. -/
+theorem triple_here {P : α → iProp B GF} {op : α → Expr} {mask : α → NSet Name}
+    {post : α → Val → iProp B GF} (i : α) (hn : toVal (op i) = none) :
+    P i ⊢ (triples P op mask post).spec W (mask i) (op i) (post i) := by
+  iintro H
+  iexists i
+  iframe H
+  isplit
+  · ipureintro
+    exact ⟨rfl, subset_refl, hn⟩
+  · iintro %w H
+    iexact H
+
 /-- Clients of the ordinary triple constructor can omit the quantification over
 all weakenings. A declaration for a value contributes no call. -/
 theorem triples_iff {P : α → iProp B GF} {op : α → Expr} {mask : α → NSet Name}
@@ -185,16 +199,7 @@ theorem triples_iff {P : α → iProp B GF} {op : α → Expr} {mask : α → NS
         wpStep β d J (gwpConf β d (triples P op mask post ∪ J) g g) (mask i, op i, post i) := by
   rw [close_iff]
   constructor
-  · intro h i hn
-    refine Entails.trans ?_ (h (mask i) (op i) (post i))
-    iintro H
-    iexists i
-    iframe H
-    isplit
-    · ipureintro
-      exact ⟨rfl, subset_refl, hn⟩
-    · iintro %w H
-      iexact H
+  · exact fun h i hn => (triple_here i hn).trans (h (mask i) (op i) (post i))
   · intro h E e Q
     iintro ⟨%i, HP, %hi, HK⟩
     obtain ⟨rfl, hm, hn⟩ := hi
@@ -206,6 +211,60 @@ theorem triples_iff {P : α → iProp B GF} {op : α → Expr} {mask : α → NS
     · iintro %w H
       imodintro
       iapply HK $$ H
+
+/-- At the target callback family, bare invocability is exactly a local step test.
+Here the guard is arbitrary and there is no immediate assumption. -/
+theorem invocable_iff :
+    (∀ E e Q, S.spec (gwpConf β d J g g) E e Q ⊢ pwp β d J g E e Q) ↔
+    wpStep β d S (gwpConf β d J g g) ≤ wpStep β d J (gwpConf β d J g g) := by
+  rw [step_bare_iff (W := gwpConf β d J g g) (fun K _ _ _ _ => gwp_bind K) (fun _ _ _ => gwp_value)]
+  exact ⟨fun h E e Q => (h E e Q).trans pwp_unfold.1,
+    fun h E e Q => (h E e Q).trans pwp_unfold.2⟩
+
+/-- Independence from the callback argument, or just the reverse entailment at this
+pair of families, makes target invocability sufficient for elimination. -/
+theorem close_at_target_iff
+    (back : ∀ E e Q, S.spec (gwpConf β d (S ∪ J) g g) E e Q ⊢
+      S.spec (gwpConf β d J g g) E e Q) :
+    pwpConf β d (S ∪ J) g ≤ pwpConf β d J g ↔
+      ∀ E e Q, S.spec (gwpConf β d J g g) E e Q ⊢ pwp β d J g E e Q := by
+  have inc : gwpConf β d J g g ≤ gwpConf β d (S ∪ J) g g :=
+    fun ⟨_, _, _⟩ => gwp_mono_callSpec CallSpec.le_union_right
+  refine ⟨fun h E e Q => (S.mono inc _ _ _).trans
+    ((gwp_call_le CallSpec.le_union_left).trans (h (E, e, Q))), fun h => close_iff.2 ?_⟩
+  exact fun E e Q => (back E e Q).trans <| (h E e Q).trans <|
+    pwp_unfold.1.trans (wpStep_monotone inc _)
+
+/-- A target-only client API for ordinary triples. The implementation proof need
+never mention the joined specification, the one-step functional or a context. -/
+theorem triples_target_iff {P : α → iProp B GF} {op : α → Expr} {mask : α → NSet Name}
+    {post : α → Val → iProp B GF} :
+    pwpConf β d (triples P op mask post ∪ J) g ≤ pwpConf β d J g ↔
+      ∀ i, toVal (op i) = none → P i ⊢ pwp β d J g (mask i) (op i) (post i) := by
+  have back (X Y : Conf B GF Expr Val → iProp B GF) (E e Q) :
+      (triples P op mask post).spec X E e Q ⊢ (triples P op mask post).spec Y E e Q := .rfl
+  rw [close_at_target_iff (S := triples P op mask post) (β := β) (d := d)
+    (J := J) (g := g) (back _ _)]
+  constructor
+  · exact fun h i hn => (triple_here i hn).trans (h (mask i) (op i) (post i))
+  · intro h E e Q
+    iintro ⟨%i, HP, %hi, HK⟩
+    obtain ⟨rfl, hm, hn⟩ := hi
+    iapply gwp_wand (Φ := post i)
+    isplitl [HP]
+    · iapply gwp_mask_mono hm
+      iapply h i hn $$ HP
+    · iexact HK
+
+/-- The old intermediate conclusion, at every sufficiently large guard, is itself
+equivalent to universal closing. Sufficiency is parameterized coinduction. -/
+theorem auxiliary_iff :
+    pwpConf β d (S ∪ J) ⊥ ≤ pwpConf β d J ⊥ ↔
+      ∀ g, pwpConf β d (S ∪ J) ⊥ ≤ g →
+        wpStep β d (S ∪ J) (pwpConf β d (S ∪ J) ⊥) ≤ pwpConf β d J g := by
+  refine ⟨fun h _ _ => wpStep_close (close_iff.1 h), fun h => ?_⟩
+  rintro ⟨_, _, _⟩
+  exact pwp_pcoind fun ⟨_, _, _⟩ => pwp_unfold.1.trans (h _ (Std.le_refl _) _)
 
 end NoStepIndex.CallStudy
 

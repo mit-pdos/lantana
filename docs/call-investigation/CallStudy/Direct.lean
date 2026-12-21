@@ -1,4 +1,5 @@
 import CallStudy.Contracts
+import CallStudy.Rules
 
 /-! A smaller proof rule. Put one obligation per runnable claim in the existing
 guarded parameter. In particular, no context closure appears in the obligation. -/
@@ -22,6 +23,33 @@ def obligations (A : Claims B GF U Expr Val C) (G : C → iProp B GF) :
     Conf B GF Expr Val → iProp B GF :=
   Lattice.image (fun c => (A.mask c, A.expr c, A.post G c))
     (fun c => iprop(⌜toVal (A.expr c) = none⌝ ∗ G c ∗ A.pre G c))
+
+/-- The obligations characterize elimination of the whole licence, even over an
+ambient library with callbacks. Claims about values require separate validation. -/
+theorem licence_iff {g : Conf B GF Expr Val → iProp B GF} :
+    pwpConf β (A.dec G) (A.relative J G) g ≤ pwpConf β (A.dec G) J g ↔
+      obligations A G ≤ pwpConf β (A.dec G) J g := by
+  constructor
+  · intro h
+    exact Lattice.image_le_iff.2 fun i => pure_elim _ sep_elim_left fun hn =>
+      sep_elim_right.trans <| (A.gwp_run_post CallSpec.le_union_left subset_refl hn).trans
+        (h (A.mask i, A.expr i, A.post G i))
+  · have back (X Y : Conf B GF Expr Val → iProp B GF) (E e Q) :
+        (A.licence G).spec X E e Q ⊢ (A.licence G).spec Y E e Q := .rfl
+    intro h
+    refine (close_at_target_iff (S := A.licence G) (back _ _)).2 ?_
+    intro E e Q
+    rw [Claims.licence_spec]
+    iintro ⟨%i, HG, %hi, HP, HK⟩
+    obtain ⟨rfl, hm, hn⟩ := hi
+    iapply gwp_wand (Φ := A.post G i)
+    isplitl [HG HP]
+    · iapply gwp_mask_mono hm
+      iapply Lattice.image_le_iff.1 h i
+      iframe HG HP
+      ipureintro
+      exact hn
+    · iexact HK
 
 /-- Validity with only the declared triples as guarded assumptions. -/
 def direct (A : Claims B GF U Expr Val C) (β : Bound Ordinal.{0}) (G : C → iProp B GF)
@@ -78,15 +106,16 @@ theorem discharge_direct (h : G ≤ direct A β G) : G ≤ A.plain β ∅ G := b
     have hi : G i ⊢ direct A β G i := h i
     rw [direct_eq] at hi
     exact (sep_mono_left hi).trans wand_elim_left
-  have ho : obligations A G ≤ pwpConf β (A.dec G) ∅ (obligations A G) :=
-    Lattice.image_le_iff.2 fun i => sep_elim_right.trans (step i)
-  have close : obligations A G ≤ pwpConf β (A.dec G) ∅ ⊥ :=
-    fun ⟨_, _, _⟩ => pwp_pcoind ho
-  intro i
-  exact wand_intro ((step i).trans (gwp_hyp_mono (fun _ => .rfl) close) |>.trans
-    (show pwp β (A.dec G) ∅ (pwpConf β (A.dec G) ∅ ⊥) (A.mask i) (A.expr i) (A.post G i) ⊢
-      pwp β (A.dec G) ∅ ⊥ (A.mask i) (A.expr i) (A.post G i) from
-      gwp_of_pwp.trans (Lattice.gpaco_gupaco wpStep_monotone wpClo_monotone _)))
+  -- Include values in the candidate too. Only nonvalues were assumed after a step.
+  let X := Lattice.image (fun i => (A.mask i, A.expr i, A.post G i))
+    (fun i => iprop(G i ∗ A.pre G i))
+  have hx : obligations A G ≤ X :=
+    Lattice.image_le_iff.2 fun i => Std.le_trans sep_elim_right
+      (Lattice.image_le_iff.1 (Std.le_refl X) i)
+  have body : X ≤ pwpConf β (A.dec G) ∅ X :=
+    Lattice.image_le_iff.2 fun i => (step i).trans (gwp_hyp_mono (fun _ => .rfl) hx)
+  have closed : X ≤ pwpConf β (A.dec G) ∅ ⊥ := fun ⟨_, _, _⟩ => pwp_pcoind body
+  exact fun i => wand_intro (Lattice.image_le_iff.1 closed i)
 
 /-- Equality of consistent candidates is weaker than pointwise equality of validities. -/
 theorem consistent_iff : G ≤ direct A β G ↔ A.Consistent β ∅ G := by
