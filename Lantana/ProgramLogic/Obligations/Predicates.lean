@@ -44,6 +44,24 @@ theorem Obl.assigned_halves (k : OblId) :
   have h := (Obl.assigned_fractional (B := B) (GF := GF) k).fractional (Qp.half 1) (Qp.half 1)
   rwa [Qp.half_add_half] at h
 
+open Lantana.Model in
+/-- The variant of `k` is the existence of `k` with the content of an invariant over `k`. -/
+theorem Obl.variant_iff_content (k : OblId) (P R : iProp B GF) :
+    Obl.variant k P R ⊣⊢ OSat.elem k ∗ Obl.content k P R := by
+  unfold Obl.variant
+  rw [Obl.assigned_unfold, Obl.discharged_unfold]
+  refine ⟨?_, OPreds.oblVariant_of_variant k P R⟩
+  unfold OPreds.oblAssigned OPreds.oblDischarged
+  iintro (⟨⟨#He, Ha⟩, HP⟩ | ⟨⟨#He, #Hd⟩, HR⟩)
+  · iframe He
+    iapply (OSat.variant_unfold k _ P R).2
+    ileft
+    iframe Ha HP
+  · iframe He
+    iapply (OSat.variant_unfold k _ P R).2
+    iright
+    iframe Hd HR
+
 variable {U : Type 3 → Type 3} [InvIn GF U] [NativeLabel U]
   {D : (r : Ordinal.{2}) → LabelAt B GF U r → iProp B GF} [ReadsNative D] {β : Bound Ordinal.{2}}
 

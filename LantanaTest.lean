@@ -37,6 +37,9 @@ public import LantanaTest.ProgramLogic.WeakestPre.Lang
 public import LantanaTest.ProgramLogic.WeakestPre.WeakestPre
 public import LantanaTest.ProgramLogic.WeakestPre.Rules
 public import LantanaTest.ProofMode.CodeBinders
+public import LantanaTest.ProgramLogic.TemporalRules
+public import LantanaTest.ProgramLogic.TemporalRulesSet
+public import LantanaTest.ProgramLogic.TemporalRun
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang
