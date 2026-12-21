@@ -43,6 +43,7 @@ public import LantanaTest.ProgramLogic.TemporalRulesSet
 public import LantanaTest.ProgramLogic.TemporalRun
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
+public import LantanaTest.HeapLang.State
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 

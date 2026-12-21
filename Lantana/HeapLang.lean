@@ -9,5 +9,7 @@ public import Lantana.HeapLang.Semantics
 public import Lantana.HeapLang.Notation
 public import Lantana.HeapLang.Instances
 public import Lantana.HeapLang.Fairness
+public import Lantana.HeapLang.State
+public import Lantana.HeapLang.TemporalLaws
 
 /-! # HeapLang: Iris-Lean's HeapLang with labels and `chooseNat`, and its fair choices -/
