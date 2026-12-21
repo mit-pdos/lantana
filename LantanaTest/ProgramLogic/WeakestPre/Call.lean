@@ -1,205 +1,201 @@
--- Ported (lane F1): the custody example at a call specification went to
--- `LantanaTest/ProgramLogic/WeakestPre/Rules.lean`. The rest is lane F2's (closing, `Implemented`,
--- the loop by coinduction).
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.Closing
-public import Lantana.ProgramLogic.Coind
-public import Lantana.ProgramLogic.Ranks
+public import LantanaTest.ProgramLogic.WeakestPre.Lang
+public import Lantana.ProgramLogic.WeakestPre.Call
 
-/-! # Tests of `lWP` against a call specification
+/-! # Tests of calls and closing
 
-Over an arbitrary language at a world: a client proved against the specification of an
-operation and closed by its implementation (alone, with a persistent frame, guarded, two
-together), implemented specifications with and without a handle, and a loop that calls the
-operation, proved by `lwp_coind` at `lWP[J]` and then closed.
-See `docs/program-logic.md`, §2.4. -/
+Over any language: a call of a part of a union, a client that calls an operation given by triples
+in an evaluation context, two specifications closed together and a family over tokens closed. At
+the language of workers (`LantanaTest/ProgramLogic/WeakestPre/Lang.lean`): a higher-order
+operation whose caller hands over a callback, client code against the union, implemented by calls
+of a primitive and closed by `plwp_close`.
+See `Lantana/ProgramLogic/WeakestPre/Call.lean`. -/
 
-namespace LantanaTest.ProgramLogic.CallSpec
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode Lantana
-open Iris.ProgramLogic (Language EvContext ToVal toVal)
+namespace LantanaTest.ProgramLogic.WeakestPre.Call
+
+open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet NoStepIndex Lantana Lantana.Model
+open Iris.ProgramLogic (toVal Language EvContext)
 open Iris.ProgramLogic.EvContext (fill)
-open lwp.CallSpec (triples)
-open scoped NoStepIndex.Lattice
+open Iris.ProgramLogic.ToVal (ofVal)
+open Ordinals (Ordinal)
 
-section Lwp
+section General
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
-  {C₁ C₂ C₃ J : lwp.CallSpec Expr Val GF}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] {Idx : Type} [ModelIn Idx B]
+variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
+  [EvContext Expr Ectx] [TraceIn Expr State Event B] [LProgramG B GF Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J C₁ C₂ C₃ : LCallSpec B GF Expr Val} {r g : LConf B GF Expr Val → iProp B GF}
+  {i : ThreadId} {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF}
 
 /-- A client calls the middle part of a union of three specifications. -/
-example {g : lwp.Hyp Expr Val GF} :
-    C₂.spec (lwp.judgment s (C₁ ∪ C₂ ∪ C₃) g g) i E e Φ ⊢
-      lWP[C₁ ∪ C₂ ∪ C₃]⟨⊥, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro H
-  iapply lwp.CallSpec.lwp_call_of_sub C₂ $$ H
+example :
+    C₂.spec (glwpConf (Ectx := Ectx) β d (C₁ ∪ C₂ ∪ C₃) g g) i E e Φ ⊢
+      glwp β d (C₁ ∪ C₂ ∪ C₃) r g i E e Φ :=
+  LCallSpec.glwp_call_le (LCallSpec.le_trans LCallSpec.le_union_right LCallSpec.le_union_left)
 
-/-- Two specifications closed together, each call implemented in one step against what is left:
-the calls of `C₁` against `J`, those of `C₂` against `C₁ ∪ J`. -/
-example
-    (h₁ : ∀ i E e Q, C₁.spec (lwp.client s (C₁ ∪ C₂ ∪ J)) i E e Q ⊢
-      lwp.stepAt s J (lwp.client s (C₁ ∪ C₂ ∪ J)) (i, E, e, Q))
-    (h₂ : ∀ i E e Q, C₂.spec (lwp.client s (C₁ ∪ C₂ ∪ J)) i E e Q ⊢
-      lwp.stepAt s (C₁ ∪ J) (lwp.client s (C₁ ∪ C₂ ∪ J)) (i, E, e, Q)) :
-    lWP[C₁ ∪ C₂ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  lwp.CallSpec.lwp_close_union h₁ h₂
+/-! ## An operation given by triples and a client -/
 
-/-! ## An operation, a client and an implementation -/
+variable {α : Type} {op : α → Expr} {P : α → ThreadId → iProp B GF}
+  {Q : α → ThreadId → Val → iProp B GF}
 
-variable {A : Type} {op : A → Expr} {P : A → IProp GF} {Q : A → Val → IProp GF}
-
-/-- The specification of the operation `op`: from `P a`, it returns `v` with `Q a v`. -/
-noncomputable abbrev opSpec (op : A → Expr) (P : A → IProp GF) (Q : A → Val → IProp GF) :
-    lwp.CallSpec Expr Val GF :=
-  triples (fun _ a _ => P a) op (fun _ => ∅) (fun a _ v => Q a v)
+/-- The specification of the operation `op`: from `P a i`, thread `i` gets `v` with `Q a i v`,
+at every mask. -/
+abbrev opSpec (op : α → Expr) (P : α → ThreadId → iProp B GF)
+    (Q : α → ThreadId → Val → iProp B GF) : LCallSpec B GF Expr Val :=
+  LCallSpec.triples P op (fun _ => ∅) Q
 
 /-- A client against the specification of `op` and `J`: it calls `op a` in the context `K` and
 continues as the wand says. -/
-theorem client (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (a : A)
+theorem client (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (a : α)
     (hv : toVal (op a) = none) :
-    P a ∗
-        (∀ v, Q a v -∗ lWP[opSpec op P Q ∪ J] (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }}) ⊢
-      lWP[opSpec op P Q ∪ J] (fill K (op a)) @ s; i; E {{ Φ }} := by
+    P a i ∗ (∀ v, Q a i v -∗ plwp β d (opSpec op P Q ∪ J) ⊥ i E (fill K (ofVal v)) Φ) ⊢
+      plwp β d (opSpec op P Q ∪ J) ⊥ i E (fill K (op a)) Φ := by
   iintro ⟨HP, Hk⟩
-  iapply lwp_bind K
-  iapply lwp.CallSpec.lwp_call_triples lwp.CallSpec.le_union_left a
-    Std.LawfulSet.empty_subset hv
+  iapply glwp_bind K
+  iapply LCallSpec.glwp_call_triples LCallSpec.le_union_left a empty_subset hv
   iframe HP
   iexact Hk
 
-/-- The client closed by an implementation of `op` by plain triples against `J`. -/
-example (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (a : A) (hv : toVal (op a) = none)
-    (himpl : ∀ a (i : ThreadId), P a ⊢ lWP[J] (op a) @ s ; i ; ∅ {{ v, Q a v }}) :
-    P a ∗
-        (∀ v, Q a v -∗ lWP[opSpec op P Q ∪ J] (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }}) ⊢
-      lWP[J] (fill K (op a)) @ s; i; E {{ Φ }} :=
-  (client K a hv).trans (lwp.CallSpec.lwp_close_triples fun a i => himpl a i)
+/-! ## Closing -/
 
-/-- The same with an implementation that holds a persistent `R` (a lock's invariant, say), when
-the calls of `J` keep `R`. -/
-example {R : IProp GF} [Persistent R] (hJ : J.Frames R) (K : Ectx)
-    [Language.Context (fill (Expr := Expr) K)] (a : A) (hv : toVal (op a) = none)
-    (himpl : ∀ a (i : ThreadId), R ∗ P a ⊢ lWP[J] (op a) @ s ; i ; ∅ {{ v, Q a v }}) :
-    R ∗ P a ∗
-        (∀ v, Q a v -∗ lWP[opSpec op P Q ∪ J] (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }}) ⊢
-      lWP[J] (fill K (op a)) @ s; i; E {{ Φ }} :=
-  (sep_mono_right (client K a hv)).trans
-    (lwp.CallSpec.lwp_close_triples_frame hJ fun a i => himpl a i)
+/-- Two specifications closed together, each call taking one step against what is left: the calls
+of `C₁` against `J`, those of `C₂` against `C₁ ∪ J`. -/
+example
+    (h₁ : ∀ i E e Q, C₁.spec (plwpConf (Ectx := Ectx) β d (C₁ ∪ C₂ ∪ J) ⊥) i E e Q ⊢
+      lwpStep β d J (plwpConf β d (C₁ ∪ C₂ ∪ J) ⊥) (i, E, e, Q))
+    (h₂ : ∀ i E e Q, C₂.spec (plwpConf (Ectx := Ectx) β d (C₁ ∪ C₂ ∪ J) ⊥) i E e Q ⊢
+      lwpStep β d (C₁ ∪ J) (plwpConf β d (C₁ ∪ C₂ ∪ J) ⊥) (i, E, e, Q)) :
+    plwp β d (C₁ ∪ C₂ ∪ J) ⊥ i E e Φ ⊢ plwp β d J ⊥ i E e Φ :=
+  LCallSpec.plwp_close_union h₁ h₂
 
-/-- Each call of `C₁` implemented by a judgment against `J` whose guarded hypothesis is client
-code against `C₁ ∪ J` (`lwp_close_guarded`). -/
-example (hC : ∀ i E e Q, C₁.spec (lwp.client s (C₁ ∪ J)) i E e Q ⊢
-      lWP[J]⟨⊥, lwp.client s (C₁ ∪ J)⟩ e @ s ; i ; E {{ Q }}) :
-    lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  lwp.CallSpec.lwp_close_guarded hC
+/-- A family over tokens closed: each call of `C a` with the token `tok a` takes one step against
+`J`. -/
+example {tok : α → iProp B GF} {C : α → LCallSpec B GF Expr Val}
+    (hC : ∀ a i E e Q,
+      tok a ∗ (C a).spec (plwpConf (Ectx := Ectx) β d (LCallSpec.family tok C ∪ J) ⊥) i E e Q ⊢
+        lwpStep β d J (plwpConf β d (LCallSpec.family tok C ∪ J) ⊥) (i, E, e, Q)) :
+    plwp β d (LCallSpec.family tok C ∪ J) ⊥ i E e Φ ⊢ plwp β d J ⊥ i E e Φ :=
+  LCallSpec.plwp_close_family hC
 
-/-- Each call of `C₁` with a persistent `R` takes one step against `J`, which keeps `R`
-(`lwp_close_frame`). -/
-example {R : IProp GF} [Persistent R] (hJ : J.Frames R)
-    (hC : ∀ i E e Q, R ∗ C₁.spec (lwp.client s (C₁ ∪ J)) i E e Q ⊢
-      lwp.stepAt s J (lwp.client s (C₁ ∪ J)) (i, E, e, Q)) :
-    R ∗ lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  lwp.CallSpec.lwp_close_frame hJ hC
+/-- The client closed by an implementation of each call of `op` that is a call of `J` with the
+precondition `R a i` and the same postcondition. -/
+example {R : α → ThreadId → iProp B GF} (hJ : opSpec op R Q ≤ J) (K : Ectx)
+    [Language.Context (fill (Expr := Expr) K)] (a : α) (hv : toVal (op a) = none)
+    (hPR : ∀ a i, P a i ⊢ R a i) :
+    P a i ∗ (∀ v, Q a i v -∗ plwp β d (opSpec op P Q ∪ J) ⊥ i E (fill K (ofVal v)) Φ) ⊢
+      plwp β d J ⊥ i E (fill K (op a)) Φ := by
+  refine (client K a hv).trans (LCallSpec.plwp_close fun i E e Ψ => ?_)
+  refine Entails.trans ?_ call_lwpStep
+  refine Entails.trans ?_ LCallSpec.call_intro
+  iintro ⟨%a, HP, %h, HΨ⟩
+  iapply hJ _ i E e _
+  iexists a
+  iframe %h
+  isplitl [HP]
+  · iapply hPR $$ HP
+  · iintro %v HQ
+    iapply glwp_value
+    iapply HΨ $$ HQ
 
-/-! ## Implemented specifications -/
+end General
 
-/-- An operation implemented by a plain triple at every family of weakest preconditions. -/
-theorem opSpec_implemented
-    (himpl : ∀ a (i : ThreadId), P a ⊢ lWP (op a) @ s ; i ; ∅ {{ v, Q a v }}) :
-    (opSpec op P Q).Implemented s :=
-  .triples fun _ a i => himpl a i
+/-! ## A callback at the language of workers
 
-/-- The empty specification is implemented; `iapply` closes a goal at `J` into client code
-against `C ∪ J`. -/
-example (h : C₁.Implemented s) :
-    lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
-  have : (∅ : lwp.CallSpec Expr Val GF).Implemented s := .empty
+The primitive `step` is a call of `work (n + 1)` that continues as `work n`: its caller hands over
+the weakest precondition of `work n`, at a smaller mask, in the precondition. The higher-order
+operation `skip` is a call of `work (n + 2)` that runs the caller's callback `work n`, client code
+against `skip ∪ step`. Each call of `skip` is implemented by a call of `step` whose callback is
+another call of `step`, and closed by `plwp_close`. -/
+
+section Workers
+
+open LantanaTest.ProgramLogic.WeakestPre.Lang
+
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} Base GF U → iProp Base GF} {i : ThreadId}
+  {E : NSet Name} {Φ : Unit → iProp Base GF}
+
+/-- The calls of `work (n + k)` whose caller hands over the weakest precondition of `work n` at a
+smaller mask, at a postcondition that implies that of the call. -/
+abbrev skipSpec (k : Nat) : LCallSpec Base GF Exp Unit where
+  spec W i E e Q := iprop(∃ (n : Nat) (E₀ : NSet Name) (Ψ : Unit → iProp Base GF),
+    ⌜e = .work (n + k) ∧ E₀ ⊆ E⌝ ∗ W (i, E₀, .work n, Ψ) ∗ ∀ v, Ψ v -∗ Q v)
+  mono _ _ hW i _ _ _ := exists_mono fun n => exists_mono fun E₀ => exists_mono fun Ψ =>
+    sep_mono_right (sep_mono_left (hW (i, E₀, .work n, Ψ)))
+  wand _ _ _ _ _ _ := by
+    iintro ⟨⟨%n, %E₀, %Ψ, %h, H, HQ⟩, HQ'⟩
+    iexists n, E₀, Ψ
+    iframe %h H
+    iintro %v HΨ
+    iapply HQ'
+    iapply HQ $$ HΨ
+  not_value _ _ _ _ _ := by
+    iintro ⟨%n, %E₀, %Ψ, %h, -⟩
+    ipureintro
+    obtain ⟨rfl, -⟩ := h
+    rfl
+  mask_mono _ _ _ _ _ _ hE := by
+    iintro ⟨%n, %E₀, %Ψ, %h, H⟩
+    iexists n, E₀, Ψ
+    iframe H
+    ipureintro
+    exact ⟨h.1, subset_trans h.2 hE⟩
+
+/-- The primitive: a call of `work (n + 1)` continues as `work n`. -/
+abbrev step : LCallSpec Base GF Exp Unit := skipSpec 1
+
+/-- The higher-order operation: a call of `work (n + 2)` runs the callback `work n`. -/
+abbrev skip : LCallSpec Base GF Exp Unit := skipSpec 2
+
+/-- A call of `skip` is a call of `step` whose callback, `work (n + 1)`, is a call of `step`
+whose callback is the caller's. -/
+theorem skip_impl (i : ThreadId) (E : NSet Name) (e : Exp) (Q : Unit → iProp Base GF) :
+    (skip (GF := GF)).spec (plwpConf β d (skip ∪ step) ⊥) i E e Q ⊢
+      lwpStep β d step (plwpConf β d (skip ∪ step) ⊥) (i, E, e, Q) := by
+  refine Entails.trans ?_ (call_lwpStep (Ectx := Unit))
+  refine Entails.trans ?_ LCallSpec.call_intro
+  iintro ⟨%n, %E₀, %Ψ, %h, H, HΨ⟩
+  obtain ⟨rfl, hE⟩ := h
+  iexists n + 1, E, Q
+  isplitr
+  · ipureintro
+    exact ⟨rfl, subset_refl⟩
+  isplitl
+  · iapply LCallSpec.glwp_call_le LCallSpec.le_union_right
+    iexists n, E₀, Ψ
+    iframe H HΨ
+    ipureintro
+    exact ⟨rfl, hE⟩
+  · iintro %v HQ
+    iapply glwp_value
+    iexact HQ
+
+/-- A client of `skip` that hands over the callback `work n`, closed at `step`. -/
+example (n : Nat) :
+    plwp β d (skip ∪ step) ⊥ i E (.work n) Φ ⊢ plwp β d step ⊥ i E (.work (n + 2)) Φ := by
+  refine Entails.trans ?_ (LCallSpec.plwp_close skip_impl)
   iintro H
-  iapply h
-  iexact H
+  iapply LCallSpec.glwp_call_le LCallSpec.le_union_left
+  iexists n, E, Φ
+  iframe H
+  isplitr
+  · ipureintro
+    exact ⟨rfl, subset_refl⟩
+  · iintro %v HΦ
+    iexact HΦ
 
-/-- Two operations implemented separately are implemented together (`Implemented.union`); a
-client against them in another association, with `J` in the middle, is closed at `J`. -/
-example {op₁ op₂ : A → Expr} {P₁ P₂ : A → IProp GF} {Q₁ Q₂ : A → Val → IProp GF}
-    (h₁ : ∀ a (i : ThreadId), P₁ a ⊢ lWP (op₁ a) @ s ; i ; ∅ {{ v, Q₁ a v }})
-    (h₂ : ∀ a (i : ThreadId), P₂ a ⊢ lWP (op₂ a) @ s ; i ; ∅ {{ v, Q₂ a v }}) :
-    lWP[opSpec op₂ P₂ Q₂ ∪ (J ∪ opSpec op₁ P₁ Q₁)] e @ s; i; E {{ Φ }} ⊢
-      lWP[J] e @ s; i; E {{ Φ }} :=
-  ((opSpec_implemented h₁).union (opSpec_implemented h₂)).close
+end Workers
 
-/-- An operation implemented with a persistent handle `R` that names no code, closed at a `J`
-that keeps `R` (`ImplementedBy.triples`, `ImplementedBy.close`). -/
-example {R : IProp GF} [Persistent R] (hJ : J.Frames R)
-    (himpl : ∀ a (i : ThreadId), R ∗ P a ⊢ lWP (op a) @ s ; i ; ∅ {{ v, Q a v }}) :
-    R ∗ lWP[opSpec op P Q ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
-  have h : (opSpec op P Q).ImplementedBy s (fun _ => R) := .triples fun _ a i => himpl a i
-  exact h.close hJ
+end LantanaTest.ProgramLogic.WeakestPre.Call
 
-/-- Two operations implemented with a handle at the family of client code, the second keeping
-it, closed together at the empty specification (`ImplementedBy.union`, `close_empty`). -/
-example {R : lwp.Hyp Expr Val GF → IProp GF} [∀ X, Persistent (R X)]
-    {op₁ op₂ : A → Expr} {P₁ P₂ : A → IProp GF} {Q₁ Q₂ : A → Val → IProp GF}
-    (h₁ : ∀ X a (i : ThreadId), R X ∗ P₁ a ⊢ lWP (op₁ a) @ s ; i ; ∅ {{ v, Q₁ a v }})
-    (h₂ : ∀ X a (i : ThreadId), R X ∗ P₂ a ⊢ lWP (op₂ a) @ s ; i ; ∅ {{ v, Q₂ a v }}) :
-    R (lwp.client s (opSpec op₁ P₁ Q₁ ∪ opSpec op₂ P₂ Q₂)) ∗
-        lWP[opSpec op₂ P₂ Q₂ ∪ opSpec op₁ P₁ Q₁] e @ s; i; E {{ Φ }} ⊢
-      lWP e @ s; i; E {{ Φ }} := by
-  have hI₁ : (opSpec op₁ P₁ Q₁).ImplementedBy s R := .triples fun X a i => h₁ X a i
-  have hI₂ : (opSpec op₂ P₂ Q₂).ImplementedBy s R := .triples fun X a i => h₂ X a i
-  exact (hI₁.union hI₂ fun _ => .triples fun _ _ _ => sep_elim_right).close_empty
-
-example {R : lwp.Hyp Expr Val GF → IProp GF} (h : C₁.Implemented s) : C₁.ImplementedBy s R :=
-  h.implementedBy
-
-/-! ## A loop that calls the operation -/
-
-section Loop
-
-variable {I : A → IProp GF} {f : A → A}
-
-/-- A loop against the specification of `op`, by `lwp_coind` directly at `lWP[J]`: each round
-calls `op x` in the context `K`, whose result steps to the next round. -/
-theorem loop (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
-    (hv : ∀ x, toVal (op x) = none) (hP : ∀ x, I x ⊢ P x)
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x (v : Val),
-      Q x v ∗ (I (f x) -∗ X i E (fill K (op (f x))) Φ) ⊢
-        lwp.pre s X i E (fill K ((v : Val) : Expr)) Φ) (x : A) :
-    I x ⊢ lWP[opSpec op P Q] (fill K (op x)) @ s; i; E {{ Φ }} := by
-  iintro HI
-  lwp_coind as IH generalizing %x
-  iapply lwp_bind K
-  iapply lwp.CallSpec.lwp_call_triples (lwp.CallSpec.le_refl _) x
-    Std.LawfulSet.empty_subset (hv x)
-  isplitl [HI]
-  · iapply hP $$ HI
-  iintro %v HQ
-  iapply lwp_step_intro
-  iapply hstep
-  iframe HQ
-  iintro HI
-  iapply IH $$ %(f x) HI
-
-/-- The loop closed by an implementation of `op` by plain triples. -/
-example (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
-    (hv : ∀ x, toVal (op x) = none) (hP : ∀ x, I x ⊢ P x)
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x (v : Val),
-      Q x v ∗ (I (f x) -∗ X i E (fill K (op (f x))) Φ) ⊢
-        lwp.pre s X i E (fill K ((v : Val) : Expr)) Φ)
-    (himpl : ∀ a (i : ThreadId), P a ⊢ lWP (op a) @ s ; i ; ∅ {{ v, Q a v }}) (x : A) :
-    I x ⊢ lWP (fill K (op x)) @ s; i; E {{ Φ }} :=
-  (loop K hv hP hstep x).trans (opSpec_implemented himpl).close_empty
-
-end Loop
-
-end Lwp
-
-end LantanaTest.ProgramLogic.CallSpec
+end

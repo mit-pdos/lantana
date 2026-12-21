@@ -4,242 +4,264 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.WeakestPre
+public import Lantana.ProgramLogic.WeakestPre.WeakestPre
+public import Iris.ProofMode
 
-/-! # Loops by coinduction: the tactic `lwp_coind`
+/-! # Coinduction in the proof mode
 
-`IntoLwpCoind P J r g Q F I s i E e Φ` reads
-`P = ∀ x, H₁ -∗ … -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` as a family `I` over `F`, `Q r' g'` being
-`P` at `⟨r', g'⟩`; `tac_lwp_coind` is `lwp_coind` read through it, and the tactic
-`lwp_coind as IH generalizing …` applies it to the goal with the spatial context and the
-generalized variables reverted. The specification `J` is any, the empty one included.
--/
+The coinduction of the weakest precondition (`glwp_cofix`) in the form of Iris's Löb induction
+(`tac_glwp_cofix`), at a goal that is a telescope of universal quantifiers and wands ending in a
+weakest precondition (`IntoCofix`), and its tactic, in the place of Iris-Lean's `iloeb`:
 
-@[expose] public noncomputable section
+- `lwp_cofix as IH` reverts the spatial context and introduces it again with the coinduction
+  hypothesis `IH`, intuitionistic, usable after a step as Iris's `▷ Q` is;
+- `lwp_cofix as IH generalizing H₁ …` also reverts `H₁ …`;
+- `lwp_cofix as IH generalizing! H₁ …` also reverts the hypotheses that depend on them;
+- `… with g hg` names the new guarded hypothesis `g` and the fact `hg : ∀ a, g₀ a ⊢ g a` that it
+  contains the one `g₀` of the goal (by default `g'` and `hg`).
+
+## Main statements
+`IntoCofix`, `tac_glwp_cofix`, the tactic `lwp_cofix` -/
+
+@[expose] public section
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode
+open Iris Iris.BI NoStepIndex
+open Iris.ProgramLogic (Language EvContext)
+open Lantana.Model
+open Ordinals (Ordinal)
 
-universe v w
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
-/-- `P` is `∀ x, H₁ -∗ … -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, read as the family `I` over `F` at
-the thread `i` and the mask `E`; `Q r' g'` is `P` at the hypotheses `⟨r', g'⟩`. -/
-class IntoLwpCoind {PROP Expr Val A B H S : Type _} [BI PROP] [Lwp PROP Expr Val A B H S]
-    (P : PROP) (J : outParam S) (r g : outParam H) (Q : outParam (H → H → PROP))
-    (F : outParam (Type w)) (I : outParam (F → PROP)) (s : outParam A) (i : outParam B)
-    (E : outParam CoPset) (e : outParam (F → Expr)) (Φ : outParam (F → Val → PROP)) : Prop where
-  into_coind : P ⊣⊢ Q r g
-  family_iff (r' g' : H) : Q r' g' ⊣⊢ ∀ x, I x -∗ lWP[J]⟨r', g'⟩ (e x) @ s; i; E {{ Φ x }}
+/-- `Q` is a telescope of universal quantifiers and wands that ends in the weakest precondition
+`glwp β d J r g i E e Φ` of the language: `W r' g'` is the telescope at the hypotheses `r' g'`,
+and `P a` the premises of the telescope at the configuration `a`. -/
+class IntoCofix {U : outParam (Type 3 → Type 3)} [IU : InvIn GF U] {Idx : outParam Type}
+    [MI : ModelIn Idx B] {Expr State Event Val Ectx : outParam Type}
+    [Λ : Language Expr State Event Val] [EC : EvContext Expr Ectx]
+    [TI : TraceIn Expr State Event B] [PG : LProgramG B GF Expr State Event Val]
+    [CR : Crash Expr State Event Val] [FA : Fairness.Assumptions Idx Expr State]
+    (Q : iProp B GF) (β : outParam (Bound Ordinal.{2}))
+    (d : outParam (Label Ordinal.{2} B GF U → iProp B GF))
+    (J : outParam (LCallSpec B GF Expr Val)) (r g : outParam (LConf B GF Expr Val → iProp B GF))
+    (P : outParam (LConf B GF Expr Val → iProp B GF))
+    (W : outParam ((LConf B GF Expr Val → iProp B GF) → (LConf B GF Expr Val → iProp B GF) →
+      iProp B GF)) : Prop where
+  /-- `Q` is the telescope at its hypotheses. -/
+  into_cofix_self : Q ⊣⊢ W r g
+  /-- The telescope at `r' g'` is the weakest precondition at `r' g'` of the configurations of its
+  premises. -/
+  into_cofix : ∀ r' g', W r' g' ⊣⊢
+    ∀ a, P a -∗ @glwpConf B _ GF _ U IU Idx MI Expr State Event Val Ectx Λ EC TI PG CR FA β d J r'
+      g' a
 
-/-- The position of the instance of `Lwp` among the arguments of `IntoLwpCoind`. -/
-meta def IntoLwpCoind.lwpInstArg : Nat := 8
+variable {U : Type 3 → Type 3} [InvIn GF U] {Idx : Type} [ModelIn Idx B]
+variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
+  [EvContext Expr Ectx] [TraceIn Expr State Event B] [LProgramG B GF Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Expr Val} {r g : LConf B GF Expr Val → iProp B GF}
+  {P : LConf B GF Expr Val → iProp B GF}
+  {W : (LConf B GF Expr Val → iProp B GF) → (LConf B GF Expr Val → iProp B GF) → iProp B GF}
 
-/-- The position of the proposition `P` among the arguments of `IntoLwpCoind`. -/
-meta def IntoLwpCoind.propArg : Nat := 9
-
-/-- The position of `Q`, `P` at other hypotheses, among the arguments of `IntoLwpCoind`. -/
-meta def IntoLwpCoind.atHypsArg : Nat := 13
-
-section Instances
-
-variable {PROP Expr Val A B H S : Type _} [BI PROP] [Lwp PROP Expr Val A B H S] {J : S}
-  {r g : H} {s : A} {i : B} {E : CoPset}
-
-/-- A judgment is the family over `Unit`. -/
-instance intoLwpCoind_lwp {e : Expr} {Φ : Val → PROP} :
-    IntoLwpCoind (lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) J r g
-      (fun r g => lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) Unit (fun _ => emp) s i E (fun _ => e)
-      (fun _ => Φ) where
-  into_coind := .rfl
-  family_iff _ _ := by
+/-- The weakest precondition is the telescope with no premise but its configuration. -/
+instance intoCofix_glwp (i : ThreadId) (E : NSet Name) (e : Expr) (Φ : Val → iProp B GF) :
+    IntoCofix (glwp (Ectx := Ectx) β d J r g i E e Φ) β d J r g
+      (fun a => iprop(⌜a = (i, E, e, Φ)⌝)) (fun r' g' => glwp (Ectx := Ectx) β d J r' g' i E e Φ)
+      where
+  into_cofix_self := .rfl
+  into_cofix r' g' := by
     constructor
-    · iintro H %_ -
+    · iintro H %a %ha
+      subst ha
       iexact H
     · iintro H
-      iapply H $$ %()
-      iempintro
+      iapply H $$ %(i, E, e, Φ)
+      ipureintro
+      rfl
 
-/-- A premise joins the invariant of the family. -/
-instance intoLwpCoind_wand {P R : PROP} {Q : H → H → PROP} {F : Type w} {I : F → PROP}
-    {e : F → Expr} {Φ : F → Val → PROP} [h : IntoLwpCoind P J r g Q F I s i E e Φ] :
-    IntoLwpCoind iprop(R -∗ P) J r g (fun r g => iprop(R -∗ Q r g)) F (fun x => iprop(R ∗ I x))
-      s i E e Φ where
-  into_coind := ⟨wand_mono_right h.into_coind.1, wand_mono_right h.into_coind.2⟩
-  family_iff r' g' := by
+/-- A wand adds its premise. -/
+instance intoCofix_wand {H Q : iProp B GF} [h : IntoCofix (Ectx := Ectx) Q β d J r g P W] :
+    IntoCofix (Ectx := Ectx) iprop(H -∗ Q) β d J r g (fun a => iprop(H ∗ P a))
+      (fun r' g' => iprop(H -∗ W r' g')) where
+  into_cofix_self := wand_congr .rfl h.into_cofix_self
+  into_cofix r' g' := by
     constructor
-    · iintro H %x ⟨HR, HI⟩
-      ihave H := H $$ HR
-      iapply (h.family_iff r' g').1 $$ H %x HI
-    · iintro H HR
-      iapply (h.family_iff r' g').2
-      iintro %x HI
-      iapply H $$ %x [HR HI]
+    · iintro H' %a ⟨HH, HP⟩
+      iapply (h.into_cofix r' g').1 $$ [H' HH] HP
+      iapply H' $$ HH
+    · iintro H' HH
+      iapply (h.into_cofix r' g').2
+      iintro %a HP
+      iapply H' $$ %a [HH HP]
       iframe
 
-/-- A bound variable joins the index of the family. -/
-instance intoLwpCoind_forall {α : Type v} {P : α → PROP} {Q : α → H → H → PROP}
-    {F : α → Type w} {I : ∀ a, F a → PROP} {e : ∀ a, F a → Expr} {Φ : ∀ a, F a → Val → PROP}
-    [h : ∀ a, IntoLwpCoind (P a) J r g (Q a) (F a) (I a) s i E (e a) (Φ a)] :
-    IntoLwpCoind (BIBase.forall P) J r g (fun r g => iprop(∀ a, Q a r g)) ((a : α) × F a)
-      (fun x => I x.1 x.2) s i E (fun x => e x.1 x.2) (fun x => Φ x.1 x.2) where
-  into_coind := ⟨forall_mono fun a => (h a).into_coind.1, forall_mono fun a => (h a).into_coind.2⟩
-  family_iff r' g' := by
+/-- A universal quantifier adds its variable. -/
+instance intoCofix_forall {X : Sort _} {Q : X → iProp B GF}
+    {P : X → LConf B GF Expr Val → iProp B GF}
+    {W : X → (LConf B GF Expr Val → iProp B GF) → (LConf B GF Expr Val → iProp B GF) →
+      iProp B GF}
+    [h : ∀ x, IntoCofix (Ectx := Ectx) (Q x) β d J r g (P x) (W x)] :
+    IntoCofix (Ectx := Ectx) iprop(∀ x, Q x) β d J r g (fun a => iprop(∃ x, P x a))
+      (fun r' g' => iprop(∀ x, W x r' g')) where
+  into_cofix_self := forall_congr fun x => (h x).into_cofix_self
+  into_cofix r' g' := by
     constructor
-    · iintro H %⟨a, x⟩ HI
-      ihave H := H $$ %a
-      iapply ((h a).family_iff r' g').1 $$ H %x HI
-    · iintro H %a
-      iapply ((h a).family_iff r' g').2
-      iintro %x HI
-      iapply H $$ %⟨a, x⟩ HI
+    · iintro H %a ⟨%x, HP⟩
+      iapply ((h x).into_cofix r' g').1 $$ [H] HP
+      iapply H
+    · iintro H %x
+      iapply ((h x).into_cofix r' g').2
+      iintro %a HP
+      iapply H $$ %a
+      iexists x
+      iexact HP
 
-end Instances
-
-section Lemma
-
-open Iris.ProgramLogic (Language EvContext)
-
-variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
-  [LogicG PROP G Nm K] {Lv : Type _}
-variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [LantanaGS_gen Expr State Event Val Lv PROP]
-  [TemporalInterp_gen Expr State Event PROP]
-
-/-- `P` holds at `⟨r, g⟩` if it holds at `⟨r, g'⟩` for every `g' ≥ g` at which it holds at
-`⟨g', g'⟩`. -/
-theorem tac_lwp_coind {P : PROP} {J : lwp.CallSpec_gen Expr Val PROP}
-    {r g : lwp.Hyp_gen Expr Val PROP}
-    {Q : lwp.Hyp_gen Expr Val PROP → lwp.Hyp_gen Expr Val PROP → PROP} {F : Type w} {I : F → PROP}
-    {s : Stuckness} {i : ThreadId} {E : CoPset} {e : F → Expr} {Φ : F → Val → PROP}
-    [h : IntoLwpCoind P J r g Q F I s i E e Φ] :
-    □ (∀ g', ⌜g ≤ g'⌝ -∗ □ Q g' g' -∗ Q r g') ⊢ P := by
-  refine Entails.trans ?_ h.into_coind.2
-  refine Entails.trans ?_ (h.family_iff r g).2
-  refine Entails.trans ?_ lwp_coind
-  iintro #H !> %g' %hg #IH
-  iapply (h.family_iff r g').1
-  iapply H $$ %g' [] []
-  · ipureintro
-    exact hg
-  · iintro !>
-    iapply (h.family_iff g' g').2
-    iintro %x HI
-    iapply lwp_base
-    iapply IH $$ %x HI
-
-end Lemma
+/-- Coinduction in the form of Löb induction: an intuitionistic context `Δ` proves the telescope
+`Q` if, at every guarded hypothesis `g'` that contains `g`, it proves the telescope at `r g'`
+from the coinduction hypothesis, the telescope at `g' g'`, the hypotheses that a step leaves. -/
+theorem tac_glwp_cofix {Q Δ : iProp B GF} [h : IntoCofix (Ectx := Ectx) Q β d J r g P W]
+    (hΔ : Δ ⊢ □ Δ)
+    (hstep : ∀ g' : LConf B GF Expr Val → iProp B GF, (∀ a, g a ⊢ g' a) →
+      Δ ⊢ □ W g' g' -∗ W r g') :
+    Δ ⊢ Q := by
+  have hcofix : ∀ a, iprop(□ Δ ∗ P a) ⊢ glwpConf (Ectx := Ectx) β d J r g a := fun a =>
+    glwp_cofix (l := fun a => iprop(□ Δ ∗ P a)) (i := a.1) (E := a.2.1) (e := a.2.2.1)
+      (Φ := a.2.2.2) (fun g' hg hl a => by
+        have hIH : iprop(□ Δ) ⊢ iprop(□ W g' g') := by
+          refine intuitionistically_intro_intuitionistically ?_
+          refine Entails.trans ?_ (h.into_cofix g' g').2
+          iintro #HΔ %a HP
+          iapply glwp_base
+          iapply hl a
+          iframe HΔ HP
+        have hW : iprop(□ Δ) ⊢ W r g' := by
+          iintro #HΔ
+          iapply (hstep g' hg)
+          · iexact HΔ
+          · iapply hIH
+            iexact HΔ
+        iintro ⟨#HΔ, HP⟩
+        iapply (h.into_cofix r g').1 $$ [] HP
+        iapply hW
+        iexact HΔ)
+  refine hΔ.trans (Entails.trans ?_ h.into_cofix_self.2)
+  refine Entails.trans ?_ (h.into_cofix r g).2
+  iintro #HΔ %a HP
+  iapply hcofix a
+  iframe HΔ HP
 
 /-! ## The tactic -/
 
-section Tactic
+public meta section
+open Lean Elab Tactic Meta Qq Iris.ProofMode
 
-open Lean Elab Tactic Meta Qq
+/-- `P` with the binder names of `Q`, a proposition of the same shape: the telescope that
+`IntoCofix` builds, under the names of the goal. -/
+partial def renameBinders (Q P : Lean.Expr) : Lean.Expr :=
+  let Q := Q.consumeMData.headBeta
+  let P := P.consumeMData.headBeta
+  if Q.isAppOfArity ``BIBase.forall 4 && P.isAppOfArity ``BIBase.forall 4 then
+    match Q.appArg!, P.appArg! with
+    | .lam n _ bQ _, .lam _ t bP bi => mkApp P.appFn! (.lam n t (renameBinders bQ bP) bi)
+    | _, _ => P
+  else if Q.isAppOfArity ``BIBase.wand 4 && P.isAppOfArity ``BIBase.wand 4 then
+    mkApp P.appFn! (renameBinders Q.appArg! P.appArg!)
+  else P
 
-/-- The judgment at the head of `P`, under `∀` and `-∗`. -/
-meta partial def lwpHead? (P : Expr) : Option Expr :=
-  if P.isAppOfArity ``Lwp.lwp Lwp.arity then some P
-  else if P.isAppOfArity ``BIBase.wand 4 then lwpHead? P.appArg!
-  else if P.isAppOfArity ``BIBase.forall 4 then
-    match P.appArg! with
-    | .lam _ _ b _ => lwpHead? b
-    | _ => none
-  else none
+/-- `□ H -∗ C` with the binder names of `Q` in `H` and `C`. -/
+def renameStep (Q X : Lean.Expr) : Lean.Expr :=
+  let X := X.consumeMData.headBeta
+  if X.isAppOfArity ``BIBase.wand 4 then
+    let H := X.appFn!.appArg!.consumeMData
+    let H := if H.isAppOfArity ``intuitionistically 3 then
+      mkApp H.appFn! (renameBinders Q H.appArg!) else H
+    mkApp2 X.appFn!.appFn! H (renameBinders Q X.appArg!)
+  else X
 
-/-- `P` with the hypotheses of the judgment at its head replaced by `r` and `g` (closed). -/
-meta partial def replaceLwpHyps (P r g : Expr) : Option Expr :=
-  if P.isAppOfArity ``Lwp.lwp Lwp.arity then
-    some (mkAppN P.getAppFn ((P.getAppArgs.set! Lwp.nowArg r).set! Lwp.laterArg g))
-  else if P.isAppOfArity ``BIBase.wand 4 then
-    (replaceLwpHyps P.appArg! r g).map (mkApp P.appFn! ·)
-  else if P.isAppOfArity ``BIBase.forall 4 then
-    match P.appArg! with
-    | .lam n t b bi => (replaceLwpHyps b r g).map fun b => mkApp P.appFn! (.lam n t b bi)
-    | _ => none
-  else none
+/-- The proof of `Δ ⊢ Q` by `tac_glwp_cofix`, from `intro` at the goal of its premise: the wand
+from the coinduction hypothesis to the telescope at `r g'`, where the new guarded hypothesis and
+the fact that it contains that of the goal are named `gName` and `hgName`. The arguments of the
+lemma are found by unification and instance search, from its statement. -/
+def lwpCofixStep (Δ Q hΔ : Lean.Expr) (gName hgName : Lean.Name)
+    (intro : Lean.Expr → ProofModeM Lean.Expr) : ProofModeM Lean.Expr := do
+  let lem ← mkConstWithFreshMVarLevels ``tac_glwp_cofix
+  let (args, _, concl) ← forallMetaTelescope (← inferType lem)
+  let some (_, _, Δ', Q') := parseEntails? concl
+    | throwIPMError "unexpected statement of tac_glwp_cofix"
+  unless ← isDefEq Q' Q <&&> isDefEq Δ' Δ do
+    throwIPMError "the propositions of {Q} are not those of the program logic"
+  let h := args[args.size - 3]!
+  let some inst ← synthInstance? (← instantiateMVars (← inferType h))
+    | throwIPMError "{Q} is not a telescope of universal quantifiers and wands that ends in a \
+        weakest precondition whose hypotheses are those of every configuration"
+  h.mvarId!.assign inst
+  args[args.size - 2]!.mvarId!.assign hΔ
+  let hstep := args.back!
+  let .forallE _ gTy body _ ← instantiateMVars (← inferType hstep)
+    | throwIPMError "unexpected statement of tac_glwp_cofix"
+  let pf ← withLocalDeclD gName gTy fun g' => do
+    let .forallE _ hgTy body _ := body.instantiate1 g'
+      | throwIPMError "unexpected statement of tac_glwp_cofix"
+    withLocalDeclD hgName hgTy fun hg => do
+      let some (_, _, _, goal) := parseEntails? (body.instantiate1 hg)
+        | throwIPMError "unexpected statement of tac_glwp_cofix"
+      let goal := renameStep Q (← instantiateMVars goal)
+      mkLambdaFVars #[g', hg] (← intro goal)
+  hstep.mvarId!.assign pf
+  instantiateMVars (mkAppN lem args)
 
-/-- `tac_lwp_coind` on the reverted goal `P` in the intuitionistic context `hyps`: introduces the
-fresh hypothesis and its order by the two patterns, the curried hypothesis as `IH`, and then the
-reverted context by `k`. -/
-meta def iLwpCoindCore {u : Lean.Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
-    (hyps : Hyps bi e) (P : Q($prop)) (gPat hgPat : TSyntax `rcasesPat)
-    (IH : TSyntax ``binderIdent) (k : ProofModeContinuationRevert) :
-    ProofModeM Q($e ⊢ $P) := do
-  let P' ← instantiateMVars P
-  let some w := lwpHead? P' | throwIPMError "the goal is not a judgment:{indentExpr P'}"
-  let lem ← mkConstWithFreshMVarLevels ``tac_lwp_coind
-  let (args, binfos, ty) ← forallMetaTelescope (← inferType lem)
-  let hTy ← inferType args.back!
-  let hypTy ← inferType (w.getArg! Lwp.nowArg)
-  let Q ← withLocalDeclD `r hypTy fun r => withLocalDeclD `g hypTy fun g => do
-    let some b := replaceLwpHyps P' r g | throwIPMError "the goal is not a judgment:{indentExpr P'}"
-    mkLambdaFVars #[r, g] b
-  unless ← isDefEq (hTy.getArg! IntoLwpCoind.lwpInstArg) (w.getArg! Lwp.instArg) <&&>
-      isDefEq (hTy.getArg! IntoLwpCoind.propArg) P' <&&>
-      isDefEq (hTy.getArg! IntoLwpCoind.atHypsArg) Q do
-    throwIPMError "the goal is not the judgment `lWP` of a language:{indentExpr P'}"
-  let some inst ← synthInstance? (← instantiateMVars hTy)
-    | throwIPMError "the goal is not a family at a fixed thread and mask:{indentExpr P'}"
-  args.back!.mvarId!.assign inst
-  for a in args, b in binfos do
-    if b.isInstImplicit && !(← a.mvarId!.isAssigned) then
-      a.mvarId!.assign (← synthInstance (← inferType a))
-  let some (_, _, lhs, _) := parseEntails? (← instantiateMVars ty)
-    | throwIPMError "unexpected statement of tac_lwp_coind"
-  have lhs : Q($prop) := lhs
-  let pats := [(gPat.raw, .intro ⟨gPat, .pure gPat⟩), (hgPat.raw, .intro ⟨hgPat, .pure hgPat⟩),
-    (IH.raw, .intro ⟨IH, .intuitionistic ⟨IH, .one IH⟩⟩)]
-  let pf : Q($e ⊢ $lhs) ← iModIntroCore hyps lhs (← `(_)) fun hyps goal =>
-    iIntroCore hyps goal pats (k · · addBIGoal)
-  have lem : Q($lhs ⊢ $P) := mkAppN lem args
-  return q($(pf).trans $lem)
+/-- The core of `lwp_cofix`: a copy of Iris-Lean's `iLoebCore`, which is private, with
+`lwpCofixStep` in the place of Löb's rule. -/
+def lwpCofixCore {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
+    (hyps : Hyps bi e) (goal : Q($prop)) (targets : List SelTarget)
+    (IH : TSyntax ``binderIdent) (gName hgName : Option Lean.Name) : ProofModeM Q($e ⊢ $goal) :=
+  iRevertIntro hyps goal targets fun {prop _bi Δ} hyps Q k => do
+    let some hΔ := hyps.buildIntuitionisticProof
+      | throwIPMError "the context is not intuitionistic"
+    let gName := gName.getD ((← getLCtx).getUnusedName `g')
+    let hgName := hgName.getD ((← getLCtx).getUnusedName `hg)
+    lwpCofixStep Δ Q hΔ gName hgName fun goal => do
+      let goal : Q($prop) := goal
+      iIntroCore hyps goal [(IH, .intro ⟨IH, .intuitionistic ⟨IH, .one IH⟩⟩)] (k · · addBIGoal)
 
-/-- `lwp_coind as IH generalizing %x %y` proves a loop by coinduction on a goal
-`lWP[J]⟨r, g₀⟩ e @ s; i; E {{ Φ }}`, at any call specification `J` (the empty one included):
-```
-iintro HT HK HG Hr
-lwp_coind as IH generalizing %r   -- the goal is lWP[J]⟨r₀, g⟩ e …, for a fresh g
-…                                 -- after a step, lWP[J]⟨g, g⟩ e' …
-iapply IH $$ %r' HT HK HG Hr      -- IH : ∀ r, HT -∗ HK -∗ HG -∗ Hr -∗ lWP[J]⟨g, g⟩ e …
-```
-The spatial context and the generalized variables (`generalizing!` adds the hypotheses that
-depend on them) form the family, at the fixed thread and mask; afterwards the contexts are as
-before. `with g hg` names the fresh hypothesis and keeps `hg : g₀ ≤ g`, with which
-`lwp_hyp_mono hg hg` restates a judgment at `⟨g₀, g₀⟩` at `⟨g, g⟩` in a nested loop. -/
-syntax (name := lwpCoind) "lwp_coind" " as " binderIdent (generalizingSelPats)?
+/-- Coinduction of the weakest precondition, in the place of Iris's `iloeb`: reverts the spatial
+context and the hypotheses of `generalizing` (with `generalizing!`, also those that depend on them)
+and introduces them again at a new guarded hypothesis `g'`, with `IH`, intuitionistic, the reverted
+goal at the hypotheses `g' g'`, and `hg : ∀ a, g a ⊢ g' a` for the guarded hypothesis `g` of the
+goal; `with g₁ hg₁` names them `g₁` and `hg₁`. After a step of the program, `iapply IH`. -/
+syntax (name := lwpCofix) "lwp_cofix" " as " binderIdent (generalizingSelPats)?
   (" with " ident (ppSpace colGt ident)?)? : tactic
 
+-- A copy of the elaborator of Iris-Lean's `iloeb`, with `lwpCofixCore` in the place of its core
+-- and the names of `with`.
 elab_rules : tactic
-  | `(tactic| lwp_coind as $IH:binderIdent $[$gen:generalizingSelPats]? $[with $g $[$hg]?]?) => do
-    let gPat ← match g with
-      | some g => `(rcasesPat| $g:ident)
-      | none => `(rcasesPat| $(mkIdent `g):ident)
-    let hgPat ← match hg.join with
-      | some hg => `(rcasesPat| $hg:ident)
-      | none => `(rcasesPat| -)
-    ProofModeM.runTactic `lwp_coind fun mvid { hyps, goal, .. } => do
-      unless (← instantiateMVars goal).isAppOfArity ``Lwp.lwp Lwp.arity do
-        throwIPMError "the goal is not a judgment `lWP[J]⟨r, g⟩ e`:{indentExpr goal}"
+  | `(tactic| lwp_cofix as $IH:binderIdent $[$gen:generalizingSelPats]? $[with $g $[$hg]?]?) => do
+    let gName := g.map (·.getId)
+    let hgName := hg.join.map (·.getId)
+    ProofModeM.runTactic `lwp_cofix fun mvar { hyps, goal, .. } => do
       let targets ← match gen with
         | none => SelPat.resolve hyps [.spatial] .topToBottom
         | some gen => match gen with
           | `(generalizingSelPats| generalizing $hs:selPat*) => do
-            let targets ← SelPat.resolve hyps ((← liftMacroM <| SelPat.parse hs) ++ [.spatial])
-              .topToBottom
+            let pats ← liftMacroM <| SelPat.parse hs
+            let targets ← SelPat.resolve hyps (pats ++ [.spatial]) .topToBottom
             checkDependentHyps hyps targets none hs
-              (fun pats => `(tactic| lwp_coind as $IH generalizing $pats* $[with $g $[$hg]?]?))
-              (fun pats => `(tactic| lwp_coind as $IH generalizing! $pats* $[with $g $[$hg]?]?))
+              (fun pats => `(tactic| lwp_cofix as $IH generalizing $pats* $[with $g $[$hg]?]?))
+              (fun pats => `(tactic| lwp_cofix as $IH generalizing! $pats* $[with $g $[$hg]?]?))
             pure targets
           | `(generalizingSelPats| generalizing! $hs:selPat*) => do
-            let targets ← SelPat.resolve hyps ((← liftMacroM <| SelPat.parse hs) ++ [.spatial])
-              .topToBottom
-            let ⟨_, missing, pures⟩ ← getDependentHyps hyps targets none false
-            pure (getCompleteSelTargets targets missing pures)
+            let pats ← liftMacroM <| SelPat.parse hs
+            let targets ← SelPat.resolve hyps (pats ++ [.spatial]) .topToBottom
+            let ⟨_, missingIrisHyps, allPureFVarsSorted⟩ ←
+              getDependentHyps hyps targets none false
+            pure <| getCompleteSelTargets targets missingIrisHyps allPureFVarsSorted
           | _ => throwUnsupportedSyntax
-      mvid.assign (← iRevertIntro hyps goal targets fun hyps goal k =>
-        iLwpCoindCore hyps goal gPat hgPat IH k)
+      mvar.assign (← lwpCofixCore hyps goal targets IH gName hgName)
 
-end Tactic
+end
 
 end Lantana
+
+end

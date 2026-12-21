@@ -36,10 +36,14 @@ public import LantanaTest.ProgramLogic.Obligations.ForestRules
 public import LantanaTest.ProgramLogic.WeakestPre.Lang
 public import LantanaTest.ProgramLogic.WeakestPre.WeakestPre
 public import LantanaTest.ProgramLogic.WeakestPre.Rules
+public import LantanaTest.ProgramLogic.WeakestPre.Call
+public import LantanaTest.ProgramLogic.WeakestPre.Simulation
 public import LantanaTest.ProofMode.CodeBinders
+public import LantanaTest.ProofMode.Cofix
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
+public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/

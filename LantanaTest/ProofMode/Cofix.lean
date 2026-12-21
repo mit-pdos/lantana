@@ -4,505 +4,245 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.Coind
-public import Lantana.ProgramLogic.EctxLifting
-public import Lantana.ProgramLogic.OwnedActions
-public import Lantana.ProgramLogic.Ranks
-public import Lantana.BaseLogic.Invariants
-public import Lantana.BaseLogic.Ranks
+public import Lantana.ProofMode.Cofix
+public import NoStepIndex.ProofMode.Invariants
 
-/-! # Tests of `lWP` with coinduction hypotheses
+/-! # Tests of coinduction
 
-Over an arbitrary language: a plain goal stays plain through the rules and the lifting lemmas
-(checked by `guard_lwp` and `guard_lwp_plain`, which compare the hypotheses of the judgments
-syntactically); loops by the lemma `lwp_coind`, with a plain specification, an invariant or a
-lifting lemma inside; loops by `lwp_cofix` and `lwp_cofix_indexed`; and loops by the tactic
-`lwp_coind`, also nested and against a call specification.
-See `Lantana/ProgramLogic/Coind.lean`. -/
+Over any language, with the step of a loop as a hypothesis: loops by the laws `glwp_cofix` and
+`glwp_cofix_map`, and by the tactic `lwp_cofix` with one generalized variable, none, a generalized
+postcondition and a recursive call in a context, a hypothesis that depends on the generalized
+variable (`generalizing!`), a mask that changes along the loop, a nested loop (`with g₂ hg`),
+a loop with an invariant opened inside, and a loop against a call specification; the errors of
+the tactic.
+See `Lantana/ProofMode/Cofix.lean`. -/
 
-namespace LantanaTest.ProgramLogic.Coind
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode Lantana
-open NoStepIndex (HasRank)
-open Iris.ProgramLogic (toVal Language EvContext)
-open Iris.ProgramLogic.PrimStep (primStep)
+namespace LantanaTest.ProofMode.Cofix
+
+open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.Model
+open Iris.ProgramLogic (Language EvContext)
 open Iris.ProgramLogic.EvContext (fill)
+open Iris.ProgramLogic.ToVal (ofVal)
+open Ordinals (Ordinal)
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+  {U : Type 3 → Type 3} [InvIn GF U] {Idx : Type} [ModelIn Idx B]
+variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
+  [EvContext Expr Ectx] [TraceIn Expr State Event B] [LProgramG B GF Expr State Event Val]
+  [Crash Expr State Event Val] [Fairness.Assumptions Idx Expr State]
+variable {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Expr Val} {r g : LConf B GF Expr Val → iProp B GF} {i : ThreadId}
+  {E : NSet Name} {Φ : Val → iProp B GF}
+variable {A : Type} {I : A → iProp B GF} {f : A → A}
 
-/-! ## A plain goal stays plain -/
+/-! ## Loops by the laws -/
 
-open Lean in
-/-- The arguments at the positions `idx` of the applications of `Lwp.lwp` in `e`, in order,
-`none` for an application of the constant `c`. -/
-meta partial def lwpArgs (idx : List Nat) (c : Name) (e : Lean.Expr)
-    (acc : Array (Option Lean.Expr) := #[]) : Array (Option Lean.Expr) :=
-  let arg (h : Lean.Expr) := if h.isAppOf c then none else some h
-  let acc := if e.isAppOfArity ``Lwp.lwp 16 then
-    idx.foldl (fun acc k => acc.push (arg (e.getArg! k))) acc else acc
-  match e with
-  | .app f x => lwpArgs idx c x (lwpArgs idx c f acc)
-  | .lam _ t b _ | .forallE _ t b _ => lwpArgs idx c b (lwpArgs idx c t acc)
-  | .mdata _ b | .proj _ _ b => lwpArgs idx c b acc
-  | _ => acc
-
-open Lean in
-/-- The hypotheses of the applications of `Lwp.lwp` in `e`, in order, `none` for `Lwp.noHyp`. -/
-meta def lwpHyps (e : Lean.Expr) : Array (Option Lean.Expr) := lwpArgs [9, 10] ``Lwp.noHyp e
-
-open Lean in
-/-- The call specifications of the applications of `Lwp.lwp` in `e`, in order, `none` for
-`Lwp.noSpec`. -/
-meta def lwpSpecs (e : Lean.Expr) : Array (Option Lean.Expr) := lwpArgs [8] ``Lwp.noSpec e
-
-open Lean Elab Tactic Meta in
-/-- `guard_lwp Q` fails unless the conclusion of the goal is `Q` up to unfolding and its
-judgments carry the call specifications and hypotheses of those of `Q`, syntactically
-(`Lwp.noSpec` and `Lwp.noHyp` in a plain one). -/
-elab "guard_lwp " t:term : tactic => withMainContext do
-  let q := (← instantiateMVars (← getMainTarget)).getAppArgs.back!
-  let q' ← instantiateMVars (← Tactic.elabTermEnsuringType t (← inferType q))
-  unless ← isDefEq q q' do
-    throwError "guard_lwp: the conclusion is{indentExpr q}\nnot{indentExpr q'}"
-  unless lwpHyps q == lwpHyps q' && lwpSpecs q == lwpSpecs q' do
-    throwError "guard_lwp: the hypotheses in{indentExpr q}\ndiffer from those in{indentExpr q'}"
-
-open Lean Elab Tactic Meta in
-/-- `guard_lwp_plain` fails unless the conclusion of the goal has a judgment and all its
-judgments are plain. -/
-elab "guard_lwp_plain" : tactic => withMainContext do
-  let q := (← instantiateMVars (← getMainTarget)).getAppArgs.back!
-  let hs := lwpHyps q
-  unless !hs.isEmpty && hs.all Option.isNone && (lwpSpecs q).all Option.isNone do
-    throwError "guard_lwp_plain: not every judgment is plain in{indentExpr q}"
-
-open Lean Elab Tactic Meta in
-/-- `guard_lwp_hyps h` fails unless the conclusion of the goal has a judgment and all its
-judgments carry the hypotheses `⟨h, h⟩`, syntactically. -/
-elab "guard_lwp_hyps " t:term : tactic => withMainContext do
-  let q := (← instantiateMVars (← getMainTarget)).getAppArgs.back!
-  let h ← instantiateMVars (← Tactic.elabTerm t none)
-  let hs := lwpHyps q
-  unless !hs.isEmpty && hs.all (· == some h) do
-    throwError "guard_lwp_hyps: not every judgment carries{indentExpr h}\nin{indentExpr q}"
-
-example (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (h : ∀ v, Ψ v ⊢ Φ v) :
-    (|={E}=>m lwp.pre s (fun i E e Φ => lWP e @ s; i; E {{ Φ }}) i E e
-      (fun v => lWP (fill K ((v : Val) : Expr)) @ s; i; E {{ Ψ }})) ⊢
-      lWP (fill K e) @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_mono h)
-  guard_lwp lWP (fill K e) @ s; i; E {{ Ψ }}
-  refine Entails.trans ?_ (lwp_bind K)
-  guard_lwp lWP e @ s; i; E {{ v, lWP (fill K ((v : Val) : Expr)) @ s; i; E {{ Ψ }} }}
-  iintro H
-  imod H
-  istop
-  guard_lwp lWP e @ s; i; E {{ v, lWP (fill K ((v : Val) : Expr)) @ s; i; E {{ Ψ }} }}
-  exact lwp_step_intro
-
-/-- A plain hypothesis closes a goal at any hypotheses. -/
-example {r g : lwp.Hyp Expr Val GF} :
-    lWP e @ s; i; E {{ Φ }} ⊢ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro H
-  iexact H
-
-/-! The premises of the lifting lemmas at a plain goal are plain. -/
-
-example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_nodes he)
-  guard_lwp_plain
-  exact false_elim
-
-example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step he hkeep)
-  guard_lwp_plain
-  exact false_elim
-
-example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_si he hkeep)
-  guard_lwp_plain
-  exact false_elim
-
-example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_nodes_si_late he)
-  guard_lwp_plain
-  exact false_elim
-
-example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_nodes_fupd he)
-  guard_lwp_plain
-  exact false_elim
-
-example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_atomic_step (E₂ := E) he hkeep)
-  guard_lwp_plain
-  exact false_elim
-
-example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i] {e₂ : Expr}
-    (hsafe : ∀ σ₁, s.PureSafe e σ₁)
-    (hdet : ∀ σ₁ es e₂' σ₂ efs, primStep (e, σ₁) es (e₂', σ₂, efs) →
-      σ₂ = σ₁ ∧ e₂' = e₂ ∧ efs = [])
-    (hkeep : KeepsCrashed (Ectx := Ectx) i e) (hng : NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_pure_det_step_no_fork (ς := ς) E hsafe hdet hkeep hng)
-  guard_lwp_plain
-  exact false_elim
-
-example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i] {e₂ : Expr}
-    [Language.PureExec True 2 e e₂]
-    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
-    (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →
-      NeverGranted (Ectx := Ectx) (Idx := Idx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_pure_step (ς := ς) 2 (by omega) E trivial hkeep hng)
-  guard_lwp_plain
-  exact false_elim
-
-/-! ## Loops -/
-
-section Loop
-
-variable {A : Type} {I : A → IProp GF} {f : A → A}
-
-/-- A loop: one step of `e x` under `I x` reaches `e (f x)` under `I (f x)`, at any
-continuation `X`. -/
-example {e : A → Expr}
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
-      I x ∗ (I (f x) -∗ X i E (e (f x)) Φ) ⊢ lwp.pre s X i E (e x) Φ) :
-    ⊢ ∀ x, I x -∗ lWP (e x) @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ lwp_coind
-  iintro - !> %g - #CIH %x HI
-  iapply lwp_step_intro
-  iapply hstep
-  iframe HI
-  iintro HI
-  iapply lwp_base
-  iapply CIH $$ HI
-
-/-- A loop whose body runs `a x` with a plain specification, in the context `K`, before the
-recursive call. -/
-example {Q : A → Val → IProp GF} {a : A → Expr} (K : Ectx)
-    [Language.Context (fill (Expr := Expr) K)]
-    (hspec : ∀ x (Ψ : Val → IProp GF),
-      I x ⊢ (∀ v, Q x v -∗ Ψ v) -∗ lWP (a x) @ s ; i ; E {{ Ψ }})
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x v,
-      Q x v ∗ (I (f x) -∗ X i E (fill K (a (f x))) Φ) ⊢
-        lwp.pre s X i E (fill K ((v : Val) : Expr)) Φ) :
-    ⊢ ∀ x, I x -∗ lWP (fill K (a x)) @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ lwp_coind
-  iintro - !> %g - #CIH %x HI
-  iapply lwp_bind K
-  iapply hspec $$ HI
-  iintro %v HQ
-  iapply lwp_step_intro
-  iapply hstep
-  iframe HQ
-  iintro HI
-  iapply lwp_base
-  iapply CIH $$ HI
-
-/-- A loop whose body runs the atomic `a x` inside the invariant `inv N P`: the goal at the
-inner mask is plain and the continuation keeps the hypothesis of the loop. -/
-example {Q : A → Val → IProp GF} {a : A → Expr} (K : Ectx)
-    [Language.Context (fill (Expr := Expr) K)] [∀ x, Language.Atomic ↑s (a x)]
-    (N : Namespace) (hN : ↑N ⊆ E) (P : IProp GF) {t : GF.I} [HasRank P t]
-    (hatom : ∀ x (Ψ : Val → IProp GF),
-      P ∗ I x ⊢ (∀ v, P -∗ Q x v -∗ Ψ v) -∗ lWP (a x) @ s ; i ; (E \ ↑N) {{ Ψ }})
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x v,
-      Q x v ∗ (I (f x) -∗ X i E (fill K (a (f x))) Φ) ⊢
-        lwp.pre s X i E (fill K ((v : Val) : Expr)) Φ) :
-    inv N P ⊢ ∀ x, I x -∗ lWP (fill K (a x)) @ s; i; E {{ Φ }} := by
-  iintro #Hinv
-  iapply lwp_coind
-  iintro !> %g - #CIH %x HI
-  iapply lwp_bind K
-  iinv Hinv with HP
-  guard_lwp lWP (a x) @ s; i; (E \ ↑N) {{ v, |={E \ ↑N}=> P ∗
-    lWP⟨Lwp.noHyp (IProp GF) Expr Stuckness ThreadId, g⟩ (fill K ((v : Val) : Expr)) @ s; i; E
-      {{ Φ }} }}
-  iapply hatom $$ [HP HI]
-  · iframe
-  iintro %v HP HQ
-  imodintro
-  iframe HP
-  iapply lwp_step_intro
-  iapply hstep
-  iframe HQ
-  iintro HI
-  iapply lwp_base
-  iapply CIH $$ HI
-
-/-- A loop whose step is a pure step, taken by `lwp_lift_pure_det_step_no_fork` and paid from the
-bill that `I x` holds: the reduct is at the guarded hypothesis, which the loop's closes. -/
-example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i] {e : A → Expr}
-    (hsafe : ∀ x σ₁, s.PureSafe (e x) σ₁)
-    (hdet : ∀ x σ₁ es e₂ σ₂ efs, primStep (e x, σ₁) es (e₂, σ₂, efs) →
-      σ₂ = σ₁ ∧ e₂ = e (f x) ∧ efs = [])
-    (hkeep : ∀ x, KeepsCrashed (Ectx := Ectx) i (e x))
-    (hng : ∀ x, NeverGranted (Ectx := Ectx) (Idx := Idx) i (e x))
-    (hpay : ∀ x, I x ⊢ ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
-      (thCarriers i G -∗ Wit.creds R -∗ I (f x))) :
-    ⊢ ∀ x, ς i (e x) ∗ I x -∗ lWP (e x) @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_coind (I := fun x => iprop(ς i (e x) ∗ I x)))
-  iintro - !> %g - #CIH %x ⟨Hς, HI⟩
-  iapply lwp_lift_pure_det_step_no_fork (ς := ς) E (hsafe x) (hdet x) (hkeep x) (hng x)
-  guard_lwp_hyps g
-  icases hpay x $$ HI with ⟨%G, HG, HF, %R, HR, HI⟩
-  imodintro
-  iframe Hς HG HF
-  iexists R
-  iframe HR
-  iintro Hς HG HW
-  ispecialize HI $$ HG HW
-  imodintro
-  imodintro
-  iapply lwp_base
-  iapply CIH
-  iframe
-
-/-- The same loop by `lwp_pure_step`, one step at a time. -/
-example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i] {e : A → Expr}
-    [hex : ∀ x, Language.PureExec True 1 (e x) (e (f x))]
-    (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
-    (hng : ∀ e e' : Expr, Language.PurePrimStep e e' →
-      NeverGranted (Ectx := Ectx) (Idx := Idx) i e)
-    (hpay : ∀ x, I x ⊢ ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
-      (thCarriers i G -∗ Wit.creds R -∗ I (f x))) :
-    ⊢ ∀ x, ς i (e x) ∗ I x -∗ lWP (e x) @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_coind (I := fun x => iprop(ς i (e x) ∗ I x)))
-  iintro - !> %g - #CIH %x ⟨Hς, HI⟩
-  iapply lwp_pure_step (ς := ς) 1 Nat.one_pos E trivial hkeep hng
-  guard_lwp_hyps g
-  simp only [Nat.repeat]
-  iframe Hς
-  icases hpay x $$ HI with ⟨%G, HG, HF, %R, HR, HI⟩
-  imodintro
-  iframe HG HF
-  iexists R
-  iframe HR
-  iintro HG HW
-  ispecialize HI $$ HG HW
-  imodintro
-  imodintro
-  iintro Hς
-  imodintro
-  iapply lwp_base
-  iapply CIH
-  iframe
-
-/-! ## Loops at the Lean level -/
-
-/-- A configuration that steps to itself under `P`, by `lwp_cofix` at the family that holds `P`
+/-- A configuration that steps to itself under `P`, by `glwp_cofix` at the family that holds `P`
 at it. -/
-example {P : IProp GF}
-    (hstep : ∀ X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF,
-      P ∗ (P -∗ X i E e Φ) ⊢ lwp.pre s X i E e Φ) :
-    P ⊢ lWP e @ s; i; E {{ Φ }} := by
+example {e : Expr} {P : iProp B GF}
+    (hstep : ∀ W : LConf B GF Expr Val → iProp B GF,
+      P ∗ (P -∗ W (i, E, e, Φ)) ⊢ lwpPre β d W (i, E, e, Φ)) :
+    P ⊢ glwp (Ectx := Ectx) β d J r g i E e Φ := by
   refine Entails.trans (and_intro (pure_intro rfl) .rfl)
-    (lwp_cofix (l := fun a => iprop(⌜a = (i, E, e, Φ)⌝ ∧ P)) fun g' _ hl a => ?_)
+    (glwp_cofix (l := fun a => iprop(⌜a = (i, E, e, Φ)⌝ ∧ P)) fun g' _ hl a => ?_)
   iintro ⟨%ha, HP⟩
   subst ha
-  iapply lwp_step_intro
+  iapply lwpPre_glwp
   iapply hstep
   iframe HP
   iintro HP
-  iapply lwp_base
-  iapply (NoStepIndex.Lattice.pi_le_iff_entails.1 hl (i, E, e, Φ))
+  iapply glwp_base
+  iapply hl (i, E, e, Φ)
   isplit
   · ipureintro
     rfl
   · iexact HP
 
-/-- The first loop of the section on loops, by `lwp_cofix_indexed`: the hypothesis of the loop is
-the entailment `hI`. -/
+/-- A loop: one step of `e x` under `I x` reaches `e (f x)` under `I (f x)`, by `glwp_cofix_map`:
+the hypothesis of the loop is the entailment `hI`. -/
 example {e : A → Expr}
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
-      I x ∗ (I (f x) -∗ X i E (e (f x)) Φ) ⊢ lwp.pre s X i E (e x) Φ) (x : A) :
-    I x ⊢ lWP (e x) @ s; i; E {{ Φ }} := by
-  refine lwp_cofix_indexed (i := fun _ => i) (E := fun _ => E) (Φ := fun _ => Φ)
+    (hstep : ∀ (W : LConf B GF Expr Val → iProp B GF) x,
+      I x ∗ (I (f x) -∗ W (i, E, e (f x), Φ)) ⊢ lwpPre β d W (i, E, e x, Φ)) (x : A) :
+    I x ⊢ glwp (Ectx := Ectx) β d J r g i E (e x) Φ := by
+  refine glwp_cofix_map (i := fun _ => i) (E := fun _ => E) (Φ := fun _ => Φ)
     (fun g' _ hI x => ?_) x
   iintro HI
-  iapply lwp_step_intro
+  iapply lwpPre_glwp
   iapply hstep
   iframe HI
   iintro HI
-  iapply lwp_base
+  iapply glwp_base
   iapply hI $$ HI
 
-/-! ## Loops by the tactic `lwp_coind` -/
+/-! ## Loops by the tactic -/
 
-/-- One generalized variable, at a plain goal: the fresh hypothesis is the guarded one. -/
+/-- One generalized variable: the goal is at a new guarded hypothesis `g'`, and `IH` at `g' g'`. -/
 example {e : A → Expr}
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
-      I x ∗ (I (f x) -∗ X i E (e (f x)) Φ) ⊢ lwp.pre s X i E (e x) Φ) (x : A) :
-    I x ⊢ lWP (e x) @ s; i; E {{ Φ }} := by
+    (hstep : ∀ (W : LConf B GF Expr Val → iProp B GF) x,
+      I x ∗ (I (f x) -∗ W (i, E, e (f x), Φ)) ⊢ lwpPre β d W (i, E, e x, Φ)) (x : A) :
+    I x ⊢ plwp (Ectx := Ectx) β d J g i E (e x) Φ := by
   iintro HI
-  lwp_coind as IH generalizing %x
-  guard_lwp lWP⟨Lwp.noHyp (IProp GF) Expr Stuckness ThreadId, g⟩ (e x) @ s; i; E {{ Φ }}
-  iapply lwp_step_intro
-  guard_lwp_hyps g
+  lwp_cofix as IH generalizing %x
+  guard_hyp hg : ∀ a, g a ⊢ g' a
+  iapply lwpPre_glwp
   iapply hstep
   iframe HI
   iintro HI
   iapply IH $$ %(f x) HI
 
 /-- No generalized variable, with an intuitionistic hypothesis that stays. -/
-example {e : Expr} {P : IProp GF} (x : A)
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF),
-      □ P ∗ I x ∗ (I x -∗ X i E e Φ) ⊢ lwp.pre s X i E e Φ) :
-    □ P ∗ I x ⊢ lWP e @ s; i; E {{ Φ }} := by
+example {e : Expr} {P : iProp B GF} (x : A)
+    (hstep : ∀ W : LConf B GF Expr Val → iProp B GF,
+      □ P ∗ I x ∗ (I x -∗ W (i, E, e, Φ)) ⊢ lwpPre β d W (i, E, e, Φ)) :
+    □ P ∗ I x ⊢ glwp (Ectx := Ectx) β d J r g i E e Φ := by
   iintro ⟨#HP, HI⟩
-  lwp_coind as IH
-  iapply lwp_step_intro
+  lwp_cofix as IH
+  iapply lwpPre_glwp
   iapply hstep
   iframe HP HI
   iintro HI
   iapply IH $$ HI
 
 /-- A recursive call in the context `K`: the postcondition is generalized, and `IH` is used at
-the postcondition that `lwp_bind` gives. -/
-example {Φ Q : Val → IProp GF} {e : A → Expr} (K : Ectx)
+the postcondition that `glwp_bind` gives. -/
+example {Φ Q : Val → iProp B GF} {e : A → Expr} (K : Ectx)
     [Language.Context (fill (Expr := Expr) K)]
-    (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) Φ x,
-      I x ∗ (I (f x) -∗ X i E (fill K (e (f x))) Φ) ⊢ lwp.pre s X i E (e x) Φ)
-    (hK : ∀ v, Q v ⊢ lWP (fill K ((v : Val) : Expr)) @ s ; i ; E {{ Q }}) (x : A) :
-    I x ∗ (∀ v, Q v -∗ Φ v) ⊢ lWP (e x) @ s; i; E {{ Φ }} := by
+    (hstep : ∀ (W : LConf B GF Expr Val → iProp B GF) Φ x,
+      I x ∗ (I (f x) -∗ W (i, E, fill K (e (f x)), Φ)) ⊢ lwpPre β d W (i, E, e x, Φ))
+    (hK : ∀ v, Q v ⊢ plwp β d J ⊥ i E (fill K (ofVal v)) Q) (x : A) :
+    I x ∗ (∀ v, Q v -∗ Φ v) ⊢ plwp β d J ⊥ i E (e x) Φ := by
   iintro ⟨HI, HΦ⟩
-  lwp_coind as IH generalizing %Φ %x
-  iapply lwp_step_intro
+  lwp_cofix as IH generalizing %Φ %x
+  iapply lwpPre_glwp
   iapply hstep
   iframe HI
   iintro HI
-  iapply lwp_bind K
+  iapply glwp_bind K
   iapply IH $$ %_ %(f x) HI
   iintro %v HQ
-  iapply lwp_plain
-  iapply lwp_wand $$ [HQ] HΦ
-  iapply hK $$ HQ
+  iapply glwp_wand
+  isplitl [HQ]
+  · iapply glwp_of_plwp_bot
+    iapply hK $$ HQ
+  · iexact HΦ
+
+/-- A hypothesis that depends on the generalized variable: `generalizing!` reverts it too, and
+`IH` takes it. -/
+example {p : A → Prop} {e : A → Expr}
+    (hstep : ∀ (W : LConf B GF Expr Val → iProp B GF) x, p x →
+      I x ∗ (I (f x) -∗ W (i, E, e (f x), Φ)) ⊢ lwpPre β d W (i, E, e x, Φ))
+    (hf : ∀ x, p x → p (f x)) (x : A) (hx : p x) :
+    I x ⊢ plwp (Ectx := Ectx) β d J ⊥ i E (e x) Φ := by
+  iintro HI
+  lwp_cofix as IH generalizing! %x
+  iapply lwpPre_glwp
+  iapply hstep _ x hx
+  iframe HI
+  iintro HI
+  iapply IH $$ %(f x) %(hf x hx) HI
+
+/-- The mask changes along the loop: the configuration is any. -/
+example {e : A → Expr} {M : A → NSet Name}
+    (hstep : ∀ (W : LConf B GF Expr Val → iProp B GF) x,
+      I x ∗ (I (f x) -∗ W (i, M (f x), e (f x), Φ)) ⊢ lwpPre β d W (i, M x, e x, Φ)) (x : A) :
+    I x ⊢ plwp (Ectx := Ectx) β d J ⊥ i (M x) (e x) Φ := by
+  iintro HI
+  lwp_cofix as IH generalizing %x
+  iapply lwpPre_glwp
+  iapply hstep
+  iframe HI
+  iintro HI
+  iapply IH $$ %(f x) HI
 
 /-- A loop nested in a loop: the inner loop's exit restarts the outer one, whose `IH₁` is at the
-hypothesis of the outer loop and is restated at the inner one by `lwp_hyp_mono hg hg`. -/
-example {J : A → IProp GF} {eo ei : A → Expr}
-    (hout : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
-      I x ∗ (J x -∗ X i E (ei x) Φ) ⊢ lwp.pre s X i E (eo x) Φ)
-    (hin : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
-      J x ∗ ((J x -∗ X i E (ei x) Φ) ∧ (I (f x) -∗ X i E (eo (f x)) Φ)) ⊢
-        lwp.pre s X i E (ei x) Φ) (x : A) :
-    I x ⊢ lWP (eo x) @ s; i; E {{ Φ }} := by
+guarded hypothesis of the outer loop and is restated at the inner one by `glwp_hyp_mono hg hg`. -/
+example {Jx : A → iProp B GF} {eo ei : A → Expr}
+    (hout : ∀ (W : LConf B GF Expr Val → iProp B GF) x,
+      I x ∗ (Jx x -∗ W (i, E, ei x, Φ)) ⊢ lwpPre β d W (i, E, eo x, Φ))
+    (hin : ∀ (W : LConf B GF Expr Val → iProp B GF) x,
+      Jx x ∗ ((Jx x -∗ W (i, E, ei x, Φ)) ∧ (I (f x) -∗ W (i, E, eo (f x), Φ))) ⊢
+        lwpPre β d W (i, E, ei x, Φ)) (x : A) :
+    I x ⊢ plwp (Ectx := Ectx) β d J g i E (eo x) Φ := by
   iintro HI
-  lwp_coind as IH₁ generalizing %x
-  iapply lwp_step_intro
+  lwp_cofix as IH₁ generalizing %x
+  iapply lwpPre_glwp
   iapply hout
   iframe HI
   iintro HJ
-  lwp_coind as IH₂ with g₂ hg
-  guard_lwp lWP⟨g, g₂⟩ (ei x) @ s; i; E {{ Φ }}
-  iapply lwp_step_intro
+  lwp_cofix as IH₂ with g₂ hg
+  guard_hyp hg : ∀ a, g' a ⊢ g₂ a
+  iapply lwpPre_glwp
   iapply hin
   iframe HJ
   isplit
   · iintro HJ
     iapply IH₂ $$ HJ
   · iintro HI
-    iapply lwp_hyp_mono hg hg
+    iapply glwp_hyp_mono hg hg
     iapply IH₁ $$ %(f x) HI
 
-/-! ## Loops against a call specification -/
+/-! ## A loop with an invariant opened inside -/
 
-/-- The tactic at `lWP[J]`: the fresh hypothesis is at the specification of the goal, and a
-step of the loop is a call of `J` whose continuation is the loop again. -/
-example {J : lwp.CallSpec Expr Val GF} {e : A → Expr}
-    (hcall : ∀ (W : lwp.Hyp Expr Val GF) x,
-      I x ∗ (I (f x) -∗ W (i, E, e (f x), Φ)) ⊢ J.call W (i, E, e x, Φ)) (x : A) :
-    I x ⊢ lWP[J] (e x) @ s; i; E {{ Φ }} := by
+section Invariant
+
+variable [NativeLabel U] {D : (r : Ordinal.{2}) → LabelAt B GF U r → iProp B GF} [ReadsNative D]
+
+/-- The body runs the atomic `a x` inside the invariant `invP ↑N P`, in the context `K`: the goal
+at the inner mask is against `∅` with no hypothesis, and its postcondition keeps the guarded
+hypothesis of the loop. -/
+example {Q : A → Val → iProp B GF} {a : A → Expr} (K : Ectx)
+    [Language.Context (fill (Expr := Expr) K)]
+    [∀ x, Language.Atomic (State := State) .WeaklyAtomic (a x)]
+    (N : Namespace) (hN : ↑N ⊆ E) (P : iProp B GF) {t : Ordinal.{2}} [HasRank P t] [RankIn t β]
+    (hatom : ∀ x (Ψ : Val → iProp B GF),
+      P ∗ I x ⊢ (∀ v, P -∗ Q x v -∗ Ψ v) -∗ plwp β (dec D) ∅ ⊥ i (E \ ↑N) (a x) Ψ)
+    (hstep : ∀ (W : LConf B GF Expr Val → iProp B GF) x v,
+      Q x v ∗ (I (f x) -∗ W (i, E, fill K (a (f x)), Φ)) ⊢
+        lwpPre β (dec D) W (i, E, fill K (ofVal v), Φ)) :
+    invP ↑N P ⊢ ∀ x, I x -∗ plwp β (dec D) J ⊥ i E (fill K (a x)) Φ := by
+  iintro #Hinv
+  lwp_cofix as IH
+  iintro %x HI
+  iapply glwp_bind K
+  iinv Hinv with HP
+  iapply hatom $$ [HP HI]
+  · iframe
+  iintro %v HP HQ
+  imodintro
+  iframe HP
+  iapply lwpPre_glwp
+  iapply hstep
+  iframe HQ
   iintro HI
-  lwp_coind as IH generalizing %x
-  guard_lwp lWP[J]⟨Lwp.noHyp (IProp GF) Expr Stuckness ThreadId, g⟩ (e x) @ s; i; E {{ Φ }}
-  iapply lwp_call
+  iapply IH $$ %(f x) HI
+
+end Invariant
+
+/-! ## A loop against a call specification -/
+
+/-- A step of the loop is a call of `J` whose continuation is the loop again. -/
+example {e : A → Expr}
+    (hcall : ∀ (W : LConf B GF Expr Val → iProp B GF) x,
+      I x ∗ (I (f x) -∗ W (i, E, e (f x), Φ)) ⊢ J.call W (i, E, e x, Φ)) (x : A) :
+    I x ⊢ plwp (Ectx := Ectx) β d J ⊥ i E (e x) Φ := by
+  iintro HI
+  lwp_cofix as IH generalizing %x
+  iapply call_glwp
   iapply hcall
   iframe HI
   iintro HI
   iapply IH $$ %(f x) HI
 
-/-- A plain specification closes a goal at any call specification and hypotheses, and so does a
-plain judgment at the same call specification. -/
-example {J : lwp.CallSpec Expr Val GF} {r g : lwp.Hyp Expr Val GF} :
-    lWP e @ s; i; E {{ Φ }} ∗ (lWP[J] e @ s; i; E {{ Φ }} -∗ True) ⊢
-      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro ⟨H, -⟩
-  iexact H
+/-! ## Errors -/
 
-example {J : lwp.CallSpec Expr Val GF} {r g : lwp.Hyp Expr Val GF} :
-    lWP[J] e @ s; i; E {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
-  iintro H
-  iexact H
-
-/-- error: lwp_coind: the goal is not a judgment `lWP[J]⟨r, g⟩ e`:
-  iprop(True) -/
+/-- error: lwp_cofix: iprop(True) is not a telescope of universal quantifiers and wands that ends
+in a weakest precondition whose hypotheses are those of every configuration -/
 #guard_msgs in
-example : ⊢@{IProp GF} iprop(True) := by
-  lwp_coind as IH
+example : ⊢@{iProp B GF} iprop(True) := by
+  lwp_cofix as IH
 
-/-- error: lwp_coind: the goal is not a family at a fixed thread and mask:
-  iprop(∀ E, lWP e @ s ; i ; E {{ Φ }}) -/
-#guard_msgs in
-example (E : CoPset) : ⊢ lWP e @ s; i; E {{ Φ }} := by
-  lwp_coind as IH generalizing %E
+end LantanaTest.ProofMode.Cofix
 
-end Loop
-
-end LantanaTest.ProgramLogic.Coind
-
-/-! ## The lifting lemmas of a language with evaluation contexts and of owned actions -/
-
-namespace LantanaTest.ProgramLogic.Coind
-
-open Iris Iris.BI Iris.ProofMode Lantana
-open Iris.ProgramLogic (toVal Language EctxLanguage EvContext)
-
-section Ectx
-
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [EctxLanguage Expr Ectx State Event Val] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
-
-example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_base_step he hkeep)
-  guard_lwp_plain
-  exact false_elim
-
-end Ectx
-
-section Owned
-
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
-  [Fairness.OwnedActions Idx Expr State]
-  [LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
-
-example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_nodes_si_owned he)
-  guard_lwp_plain
-  exact false_elim
-
-example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
-    iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_or_crashed_fupd_mupd_owned he hkeep)
-  guard_lwp_plain
-  exact false_elim
-
-end Owned
-
-end LantanaTest.ProgramLogic.Coind
+end
