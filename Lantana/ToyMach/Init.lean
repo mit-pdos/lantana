@@ -115,6 +115,7 @@ section Start
 variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [Model.ModelIn Idx B]
   [ToyIn B]
 
+/-- The pure facts of the state interpretation at the initial configuration. -/
 theorem StateOk.init : StateOk initState [] initPool :=
   ⟨Shape.init MState.reset, MState.viewOk_reset, .nil⟩
 
