@@ -501,8 +501,8 @@ def valueHead : TacticM Bool := do
       let (β, d, E, Φ) := (W.getArg! 19, W.getArg! 20, W.getArg! 25, W.getArg! 27)
       return some (v, ← elimsMupd β d E (mkApp Φ v))
     | return false
-  let law ← if nofupd then `(glwp_value (v := $(← Term.exprToSyntax v)))
-    else `(glwp_value_mupd (v := $(← Term.exprToSyntax v)))
+  let v ← withMainContext (Term.exprToSyntax v)
+  let law ← if nofupd then `(glwp_value (v := $v)) else `(glwp_value_mupd (v := $v))
   evalTactic (← `(tactic| iapply $law:term))
   betaMainGoal
   return true
@@ -514,7 +514,7 @@ elab "lwp_value" : tactic => do
   let tac := "lwp_value"
   let some g ← withMainContext do lwpGoal? (← getMainTarget)
     | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
-  unless ← isValExp g.e do
+  unless ← withMainContext (isValExp g.e) do
     try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
   unless ← valueHead do
     let some g ← withMainContext do lwpGoal? (← getMainTarget)

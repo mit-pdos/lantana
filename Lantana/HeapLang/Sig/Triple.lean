@@ -126,7 +126,8 @@ def lwpStart (name? : Option Ident) : TacticM Unit := do
     let mut g := g
     let bound (x : Expr) : Bool := x.isFVar && fvs.contains x.fvarId!
     let unnamed (x : Expr) : MetaM Bool := do
-      return bound x && (← x.fvarId!.getUserName).hasMacroScopes
+      unless bound x do return false
+      return (← x.fvarId!.getUserName).hasMacroScopes
     if let some (r, g') := v.rg? then
       for x in [r, g'] do
         if bound x then
@@ -187,15 +188,16 @@ def knownTripleRule? (pmt : PMTerm) : TacticM (Option PMTerm) := withMainContext
 /-- `lwp_apply H $$ %x₁ … %xₖ spats with pats` for a hypothesis `H` of a known triple under `k`
 universal quantifiers, `∀ x₁ … xₖ, known[G](l{{ p }} e @ i ; E l{{ v, q }})`: the triple applied
 by `Sig.knownTriple_lwp` (`knownTripleRule?`), `H` at `x₁ … xₖ`, then `spats` for the precondition
-and the continuation, as for a triple. -/
-elab_rules : tactic
+and the continuation, as for a triple. Its errors are its own: the general `lwp_apply` is not
+tried after it. -/
+@[no_fallback] elab_rules : tactic
   | `(tactic| lwp_apply $pmt:pmTerm $[with $pats*]?) => do
     let some pmt ← knownTripleRule? (← liftMacroM <| PMTerm.parse pmt) | throwUnsupportedSyntax
     lwpApplyTactic `lwp_apply false pmt pats
 
 /-- `lwp_smart_apply H $$ spats with pats` for a hypothesis `H` of a known triple: as `lwp_apply`,
 after the pure steps that the goal takes until it applies. -/
-elab_rules : tactic
+@[no_fallback] elab_rules : tactic
   | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) => do
     let some pmt ← knownTripleRule? (← liftMacroM <| PMTerm.parse pmt) | throwUnsupportedSyntax
     lwpApplyTactic `lwp_smart_apply true pmt pats
