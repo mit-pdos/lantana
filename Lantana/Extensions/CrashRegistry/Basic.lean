@@ -29,7 +29,7 @@ the members are ghost state beside the registry, in named cells of the base. See
 `Level.untilIAs`, `Level.untilIPersAs`, `Level.untilIPersAs_init`, `Level.untilIPersAs_acc`,
 `Level.untilIPersAs_discharge`, `Level.guar_untilIAs`, `HasCode.existsCarrier`, `Spec`,
 `leftCode`, `promisePers`, `live`, `live_hasCode`, `content`, `contentCode`, `registry`,
-`registry_acc`, `guarAt_content`, `alloc`, `register` -/
+`registry_acc`, `guarAt_content`, `alloc`, `register`, `guar_registry` -/
 
 @[expose] public noncomputable section
 
@@ -834,6 +834,12 @@ theorem register {tags : OblMap Tag} :
     ileft
     iexists tags
     iframe Ho Hl
+
+/-- The registry guarantees the always of its reading at every level above its own. -/
+theorem guar_registry {t : Ordinal.{0}} (hst : Ordinal.succ s < t) :
+    ⊢ L.guarAt G t (registry Y γ) (□ₜ spec Y) := by
+  unfold registry
+  exact Level.guar_alwaysIAs hst
 
 end Register
 
