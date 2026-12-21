@@ -553,6 +553,12 @@ Signature.none Rank.zero Algebras.none).bound (S.level.dec G) E E P : S.iProp
 variable (L : Formula.Level S.nodes S.asks S.Base S.GF S.rank) (G' : L.Know) in
 #check L.fupdAt G' E E P
 
+-- The bound of `S` at the decoder of a level that is no signature's.
+/-- info: NoStepIndex.fupd S.bound (L.dec G') E E P : S.iProp -/
+#guard_msgs in
+variable (L : Formula.Level S.nodes S.asks S.Base S.GF S.rank) (G' : L.Know) in
+#check NoStepIndex.fupd S.bound (L.dec G') E E P
+
 -- A judgment at one signature, written at the decoder of another.
 /-- info: LWP e @ G' ; i ; E {{ Φ' }} : S'.iProp -/
 #guard_msgs in
