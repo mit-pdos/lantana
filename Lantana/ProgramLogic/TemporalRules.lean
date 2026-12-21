@@ -8,6 +8,7 @@ public import Lantana.ProgramLogic.GuaranteeRules
 public import Lantana.ProgramLogic.Temporal
 public import Lantana.ProgramLogic.ModelUpdate.Laws
 public import Lantana.ProgramLogic.Obligations.Predicates
+public import Lantana.Upstream.InvAt
 
 /-! # The rules of the temporal tokens
 
@@ -20,56 +21,16 @@ taken apart into its share of the assignment and its persistent part. A token ho
 `c` of its content and no decoder, so that a rule that reads the content takes the equation of
 the decoder at `c` (`d c = P`; for an until, `d c = Obl.content k P (untilDischarged s k G₂)`) and
 the rank of `c` in the bound (`RankIn c.1 β`); the other side conditions are on levels and masks.
-The rules over sets and forests of untils are in `Lantana/ProgramLogic/TemporalRulesSet.lean`.
-See `docs/adequacy.md`, §4.
+The invariants are opened and allocated by the package's rules at any decoder
+(`Lantana/Upstream/InvAt.lean`). The rules over sets and forests of untils are in
+`Lantana/ProgramLogic/TemporalRulesSet.lean`. See `docs/adequacy.md`, §4.
 
 ## Main statements
-`invAt_acc_label`, `alwaysIGuarAt_acc`, `alwaysIGuarAt_register`, `alwaysIGuarAt_alloc`,
-`untilIGuar_init`, `untilIGuar_alloc`, `untilIGuar_acc_assigned`, `untilIGuar_discharge`,
+`alwaysIGuarAt_acc`, `alwaysIGuarAt_register`, `alwaysIGuarAt_alloc`, `untilIGuar_init`,
+`untilIGuar_alloc`, `untilIGuar_acc_assigned`, `untilIGuar_discharge`,
 `untilIGuarPers_acc_assigned`, `untilIGuarPers_discharge`, `untilIDoneGuar_init` -/
 
 @[expose] public noncomputable section
-
-/-! ## Invariants at a label, at any decoder
-
-The package states the rules of `invAt` at the decoder `dec D` of an interpretation `D` of the
-labels of each rank. Every decoder is one (`dec_eta`), so that the rules hold at any decoder `d`,
-with what `d` reads at the label as the body. -/
-
-namespace NoStepIndex
-open Iris Iris.BI
-
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
-
-/-- A decoder is the decoder of its reading of the labels of each rank. -/
-theorem dec_eta (d : Label I B GF U → IProp I B GF) : dec (fun r x => d ⟨r, x⟩) = d :=
-  funext fun _ => rfl
-
-variable [InvIn GF U] {d : Label I B GF U → IProp I B GF} {β : Bound I} {E : NSet Name}
-
-/-- `invAt_acc` at any decoder: the invariant at the label `c`, opened from a mask that contains
-`N`, yields what the decoder reads at `c`. -/
-theorem invAt_acc_label {N : NSet Name} (c : Label I B GF U) [RankIn c.1 β] (hNE : N ⊆ E) :
-    invAt N c.1 c.2 ⊢ fupd β d E (E \ N) iprop(d c ∗ (d c -∗ fupd β d (E \ N) E emp)) := by
-  have h := invAt_acc (D := fun r x => d ⟨r, x⟩) (β := β) c.2 hNE
-  rwa [dec_eta] at h
-
-/-- `invAt_alloc_self` at any decoder. -/
-theorem invAt_alloc_self_label (c : Label I B GF U) [RankIn c.1 β] (N : NSet Name)
-    [InfiniteNames N] : (invAt N c.1 c.2 -∗ d c) ⊢ fupd β d E E (invAt N c.1 c.2) := by
-  have h := invAt_alloc_self (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) c.2 N
-  rwa [dec_eta] at h
-
-/-- `invAt_alloc` at any decoder. -/
-theorem invAt_alloc_label (c : Label I B GF U) [RankIn c.1 β] (N : NSet Name) [InfiniteNames N] :
-    d c ⊢ fupd β d E E (invAt N c.1 c.2) := by
-  have h := invAt_alloc (D := fun r x => d ⟨r, x⟩) (β := β) (E := E) c.2 N
-  rwa [dec_eta] at h
-
-end NoStepIndex
 
 namespace Lantana
 

@@ -6,6 +6,7 @@ module
 
 public import Lantana.Upstream.Base
 public import Lantana.Upstream.FUpd
+public import Lantana.Upstream.InvAt
 
 /-! # Laws of the package `NoStepIndex` that it does not state, in its namespace and under its
 binders: ownership in a product, and the masked update -/
