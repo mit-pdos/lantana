@@ -17,15 +17,15 @@ the level for guarantees (`Level.guarAt`; the model update of a level is `Level.
 `Lantana/ProgramLogic/Formula/ModelUpdate.lean`), and the canonical trace property
 of a code at a level of the registry (`Level.canon`): the meet of what the meaning of the code
 guarantees at every knowledge, one trace property for all knowledges. Then the formulas, each a
-token of `Lantana/ProgramLogic/Temporal.lean` at the label of the formula of a code, read with the
-canonical properties of its codes: an always registered with a chosen trace property
-(`Level.alwaysIAs`) and an always (`Level.alwaysI`), its instance at the canonical property; an
-until (`Level.untilI`) with its persistent part (`Level.untilIPers`), a finally
-(`Level.finallyI`); and the invariant over the state of an obligation (`Level.oblInv`), whose
-content is a code of the connectives (`Obl.contentCode`). A token holds a label and no decoder, and its trace properties
-are the same at every knowledge, so that a formula means the same at every knowledge: it has a
-code (`HasCode`), and stands inside the code of another. Its rank is that of a handle, above the
-rank of the level. The rules are `Lantana/ProgramLogic/Formula/TemporalRules.lean`.
+token of `Lantana/ProgramLogic/Temporal.lean` at the label of the formula of a code: an always
+registered with a chosen trace property (`Level.alwaysIAs`); read with the canonical properties of
+their codes, an always (`Level.alwaysI`, the former at the canonical property), an until
+(`Level.untilI`) with its persistent part (`Level.untilIPers`) and a finally (`Level.finallyI`);
+and the invariant over the state of an obligation (`Level.oblInv`), whose content is a code of
+the connectives (`Obl.contentCode`). A token holds a label and no decoder, and its trace
+properties are the same at every knowledge, so that a formula means the same at every knowledge:
+it has a code (`HasCode`), and stands inside the code of another. Its rank is that of a handle,
+above the rank of the level. The rules are `Lantana/ProgramLogic/Formula/TemporalRules.lean`.
 
 ## Main statements
 `Level.guarAt`, `Level.canon`, `Level.guarAt_canon`, `Level.canon_le`,
