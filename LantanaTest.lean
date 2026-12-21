@@ -57,6 +57,7 @@ public import LantanaTest.ProgramLogic.Formula.Callback
 public import LantanaTest.ProofMode.CodeBinders
 public import LantanaTest.ProofMode.Cofix
 public import LantanaTest.ProofMode.CofixLifting
+public import LantanaTest.ProofMode.Guarantee
 public import LantanaTest.ProofMode.Temporal
 public import LantanaTest.ProgramLogic.Adequacy
 public import LantanaTest.HeapLang.Instances
@@ -67,5 +68,6 @@ public import LantanaTest.HeapLang.Tactics
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
+public import LantanaTest.Extensions.GuaranteeRec
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/
