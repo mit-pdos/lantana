@@ -118,12 +118,7 @@ example (i : ThreadId) (E : NSet Name) :
 /--
 error: lwp_start: the goal is not the statement of a triple,
 `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`:
-  (∀ {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} (C : List ECtxItem),
-      ⊢ ∀ Φ, threadExpr i C e ∗ P -∗ (∀ v, threadExpr i C hl(v(&v)) ∗ P -∗ Φ v) -∗ S.glwpAt G r g i
-      ⊤ e Φ) ∨
-    ∀ {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} (C : List ECtxItem),
-      ⊢ ∀ Φ, threadExpr i C e ∗ P -∗ (∀ v, threadExpr i C hl(v(&v)) ∗ P -∗ Φ v) -∗ S.glwpAt G r g i
-      ⊤ e Φ
+  l{{ P }} e @ i l{{ v, RET v; P }} ∨ l{{ P }} e @ i l{{ v, RET v; P }}
 -/
 #guard_msgs (whitespace := lax) in
 example (i : ThreadId) (e : Exp) (P : S.iProp) :
@@ -144,7 +139,7 @@ example (i : ThreadId) (e : Exp) (P : S.iProp) : ⊢ LWP e @ i {{ _v, P }} := by
 /--
 error: lwp_start: the goal is not the statement of a triple,
 `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`:
-  ⊢ □ ∀ C Φ, threadExpr i C e ∗ P -∗ (∀ v, threadExpr i C hl(v(&v)) ∗ P -∗ Φ v) -∗ S.lwpAt G i ⊤ e Φ
+  ⊢ l{{ P }} e @ G ; i ; ⊤ l{{ v, RET v; P }}
 -/
 #guard_msgs (whitespace := lax) in
 example (G : S.Know) (i : ThreadId) (e : Exp) (P : S.iProp) :
