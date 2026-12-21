@@ -15,8 +15,8 @@ worker discharges the whole forest inside the physical round and hands the worke
 See `docs/adequacy.md`, §6.
 
 ## Main statements
-`HangsBelow`, `workerObligations`, `crashProto`, `crashInv`, `crashHandle`, `ret_done`,
-`killer_spec` -/
+`HangsBelow`, `workerObligations`, `crashProto`, `crashInv`, `crashHandle`, `crashHandle_alloc`,
+`ret_done`, `killer_spec` -/
 
 @[expose] public noncomputable section
 
@@ -132,6 +132,11 @@ instance crashInv_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) :
 /-- The handle of the shared invariant, in the namespace `invN`. -/
 abbrev crashHandle (k : OblId) (T : OblIds) (kids : OblId → OblIds) : iProp B GF :=
   (Code.ofHasCode (L := L) (crashInv L s k T kids)).handle ↑invN
+
+/-- Allocating the shared invariant from its content. -/
+theorem crashHandle_alloc (G : L.Know) (E : NSet Name) (k : OblId) (T : OblIds)
+    (kids : OblId → OblIds) : crashInv L s k T kids ⊢ L.fupdAt G E E (crashHandle L s k T kids) :=
+  Code.handle_alloc (Code.ofHasCode (crashInv L s k T kids)) G ↑invN
 
 end Inv
 
