@@ -14,6 +14,9 @@ public import Lantana.Model.Ghost.OSatGhost
 public import Lantana.Model.Ghost.OSat
 public import Lantana.Model.Ghost.OWit
 public import Lantana.Model.Ghost.ModelHistory
+public import Lantana.Model.Ghost.OFair
+public import Lantana.Model.Preds
+public import Lantana.Model.Inv
 
-/-! # The obligation model: obligations, witnesses, the forest and its steps, and their ghost
-state -/
+/-! # The obligation model: obligations, witnesses, the forest and its steps, their ghost state,
+the predicates of obligations and the invariants over them -/

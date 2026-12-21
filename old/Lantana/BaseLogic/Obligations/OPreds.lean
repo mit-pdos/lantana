@@ -61,64 +61,7 @@ theorem parKids_unfold (p : Parent) (K : OblIds) :
 
 end Defs
 
-section Layers
-
-variable [OSatGS_gen G] [OWitGS_gen G]
-
-/-- A new obligation at layer `ℓ` may be created below `p` (the interface's `Par.le`). -/
-@[reducible] def parLe : Parent → Layer → PROP
-  | .thread _, _ => iprop(True)
-  | .obl q, ℓ => iprop(∃ ℓq : Layer, ⌜ℓq ≤ ℓ⌝ ∗ witLayer q ℓq)
-
-/-- One unit of fuel at layer `ℓ` is enough to hang below `p` (the interface's `Par.below`). -/
-@[reducible] def parBelow : Parent → Layer → PROP
-  | .thread _, _ => iprop(True)
-  | .obl q, ℓ => iprop(∃ ℓq : Layer, ⌜ℓq < ℓ⌝ ∗ witLayer q ℓq)
-
-end Layers
-
 /-! ## Facts without the invariant -/
-
-section Shares
-
-variable [OSatGS_gen G]
-
-theorem oblAssigned_shares (k : OblId) :
-    OSat.elem k ∗ OSat.assigned k 1 ⊣⊢@{PROP} oblAssigned k 1 ∗ oblShare k ∗ oblShare k := by
-  have e : OSat.assigned (PROP := PROP) k 1 =
-      OSat.assigned k (Qp.half 1 + (Qp.half (Qp.half 1) + Qp.half (Qp.half 1))) := by
-    rw [Qp.half_add_half, Qp.half_add_half]
-  unfold oblAssigned oblShare
-  rw [e, ((OSat.assigned_fractional k).fractional (Qp.half 1) _).to_eq,
-    ((OSat.assigned_fractional k).fractional (Qp.half (Qp.half 1)) _).to_eq]
-  constructor
-  · iintro ⟨#He, Ha, Hb, Hc⟩
-    isplitl [Ha]
-    · iframe Ha
-      iexact He
-    isplitl [Hb]
-    · iframe Hb
-      iexact He
-    · iframe Hc
-      iexact He
-  · iintro ⟨⟨#He, Ha⟩, ⟨-, Hb⟩, ⟨-, Hc⟩⟩
-    iframe Ha Hb Hc
-    iexact He
-
-theorem oblShare_discharged_false (k : OblId) :
-    oblShare (PROP := PROP) k ∗ oblDischarged k ⊢ False := by
-  unfold oblShare oblDischarged
-  iintro ⟨⟨-, Ha⟩, ⟨-, Hd⟩⟩
-  iapply OSat.assigned_discharged_false k _ $$ [$Ha $Hd]
-
-theorem oblFuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
-    (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
-    oblFuel (PROP := PROP) k ℓ μ₁ ⊣⊢ oblFuel k ℓ μ₂ := by
-  unfold oblFuel modelFuel
-  rw [Measure.rep_mul, Measure.rep_mul, h]
-  exact .rfl
-
-end Shares
 
 section Facts
 
@@ -148,42 +91,6 @@ theorem thActive_done_false (i : ThreadId) : thActive (PROP := PROP) i ⊢ thDon
   iapply OForest.exec_done_false i _ $$ [$He $Hd]
 
 end Facts
-
-/-! ## Helpers for the rounds -/
-
-section Helpers
-
-variable [OSatGS_gen G]
-
-theorem witLayer_elem [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
-    witLayer (PROP := PROP) k ℓ ⊢ OSat.elem k := by
-  unfold witLayer witBoundVal
-  iintro ⟨⟨%μ, He, -⟩, -⟩
-  iexact He
-
-theorem osat_elems [OWitGS_gen G] (Ω : Obligations) (R : OblIds) :
-    osat Ω ∗ ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ⊢
-      ⌜∀ r, r ∈ R → (get? Ω r).isSome⌝ := by
-  refine (BI.forall_intro fun r => ?_).trans BI.pure_forall.2
-  by_cases hr : r ∈ R
-  · refine (?_ : _ ⊢ ⌜(get? Ω r).isSome⌝).trans (BI.pure_mono fun h _ => h)
-    iintro ⟨Hs, HR⟩
-    icases BigSepS.bigSepS_elem_of_acc hr $$ HR with ⟨⟨%ℓ, Hw⟩, -⟩
-    ihave He := witLayer_elem r ℓ $$ Hw
-    iapply osat_elem Ω r $$ [$Hs $He]
-  · exact BI.pure_intro fun h => (hr h).elim
-
-theorem oblFuel_pos (k : OblId) :
-    (∃ ℓ, oblFuel (PROP := PROP) k ℓ 1) ⊢ OSat.fuelPos k := by
-  unfold oblFuel oblFuelVal
-  iintro ⟨%ℓ, -, Hf⟩
-  iexists modelFuel ℓ 1
-  iframe Hf
-  ipureintro
-  rw [modelFuel_one, nadd_comm]
-  exact Ordinal.lt_of_lt_of_le zero_lt_one (le_nadd_self _ _)
-
-end Helpers
 
 /-! ## Facts of the forest through the user's predicates -/
 
