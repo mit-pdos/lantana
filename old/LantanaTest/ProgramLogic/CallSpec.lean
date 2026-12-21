@@ -1,3 +1,6 @@
+-- Ported (lane F1): the custody example at a call specification went to
+-- `LantanaTest/ProgramLogic/WeakestPre/Rules.lean`. The rest is lane F2's (closing, `Implemented`,
+-- the loop by coinduction).
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -49,27 +52,6 @@ example
       lwp.stepAt s (C₁ ∪ J) (lwp.client s (C₁ ∪ C₂ ∪ J)) (i, E, e, Q)) :
     lWP[C₁ ∪ C₂ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   lwp.CallSpec.lwp_close_union h₁ h₂
-
-/-! ## Custody at a call specification -/
-
-/-- The state interpretation is opened in front of a call of `J`: a resource `P` that it gives
-pays for the call (`lwp_stateInterp_mupd` and `lwp_call` at `lWP[J]`). -/
-example (he : toVal e = none) {P : IProp GF}
-    (hsi : ∀ σ es tp, stateInterp (Expr := Expr) (State := State) (Event := Event) σ es tp ⊢
-      |==> (stateInterp σ es tp ∗ P)) :
-    (P -∗ J.call (lwp.client s J) (i, E, e, Φ)) ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
-  iintro Hcall
-  iapply lwp_stateInterp_mupd he
-  iintro %K %n %σ %es %tp %_ %_ Hs
-  imod hsi $$ Hs with ⟨Hs, HP⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  imodintro
-  imod Hclose
-  imodintro
-  iframe Hs
-  iapply lwp_call
-  iapply Hcall $$ HP
 
 /-! ## An operation, a client and an implementation -/
 

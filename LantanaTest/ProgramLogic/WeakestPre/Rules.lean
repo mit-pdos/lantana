@@ -4,446 +4,126 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.Lifting
-public import Lantana.Trace.Ranks.TemporalFormulaRules
-public import Lantana.Trace.Ranks.Adequacy
-public import Lantana.Trace.Ranks.AtWorld
+public import LantanaTest.ProgramLogic.WeakestPre.Lang
+public import Lantana.Model.Rounds
 
 /-! # Tests of the custody of the state interpretation
 
-`lwp_stateInterp_mupd`, `lwp_stateInterp_mupd_mask` and `mupd_of_stateInterp`, with the base
-forms of the forest operations (`Obl.new_mupdBase`), over a language of workers whose state
-interpretation is a ledger of the threads' bills: a thread creates an obligation between two
-steps or before a call of a call specification, another creates one with a `finallyI` while an
-invariant is open, and safety follows from the ledger.
-See `docs/program-logic.md`, §3. -/
+`glwp_stateInterp_mupd`, `glwp_stateInterp_mupd_mask` and `mupd_of_stateInterp`, at the language
+of workers and its closed base, whose state interpretation is a ledger of the threads' bills
+(`LantanaTest/ProgramLogic/WeakestPre/Lang.lean`): the bill of a thread comes out of the ledger,
+a model update of the forest reads it with the thread's children, and it goes back, before a step
+of the thread or a call of a call specification.
+See `Lantana/ProgramLogic/WeakestPre/WeakestPre.lean`. -/
 
 @[expose] public noncomputable section
 
-namespace LantanaTest.ProgramLogic.WeakestPreRules
+namespace LantanaTest.ProgramLogic.WeakestPre.Rules
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana
-open NoStepIndex (HasRank Rank)
-open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+open Iris Iris.BI Iris.ProofMode Iris.Std.LawfulSet NoStepIndex Lantana Lantana.Model
+open LantanaTest.ProgramLogic.WeakestPre.Lang
+open Iris.ProgramLogic (toVal)
+open Ordinals (Ordinal)
 
-/-! ## The language -/
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} Base GF U → iProp Base GF}
+  {J : LCallSpec Base GF Exp Unit} {r g : LConf Base GF Exp Unit → iProp Base GF} {i : ThreadId}
+  {E E' : NSet Name} {Φ : Unit → iProp Base GF}
 
-/-- The expressions: a worker with `n` steps of work left before it finishes, the value. -/
-inductive Exp where
-  | work (n : Nat)
-  | ret
-  deriving DecidableEq
+/-- The children of a thread are on its bill, by a model update of the forest that gives both
+back. -/
+theorem kids_subset_mupdBase (n : Nat) (i : ThreadId) (D K : OblIds) :
+    thCarriers i D ⊢@{iProp Base GF} thKids i K -∗
+      mupdBase β d n iprop(⌜K ⊆ D⌝ ∗ thCarriers i D ∗ thKids i K) := by
+  rw [Th.carriers_unfold, Par.kids_unfold]
+  exact OPreds.bill_kids_subset_mupdBase n i D K
 
-/-- The state: nothing. -/
-abbrev St := Unit
-
-/-- The steps of a thread, with their events and forked threads. -/
-inductive Step : Exp → St → List Unit → Exp → St → List Exp → Prop where
-  /-- The worker works. -/
-  | work (n : Nat) : Step (.work (n + 1)) () [] (.work n) () []
-  /-- The worker finishes. -/
-  | finish : Step (.work 0) () [] .ret () []
-
-/-- The value of an expression: `ret` is the only one. -/
-def Exp.toVal : Exp → Option Unit
-  | .ret => some ()
-  | _ => none
-
-instance instLanguage : Language Exp St Unit Unit where
-  primStep | (e, σ), es, (e', σ', efs) => Step e σ es e' σ' efs
-  toVal := Exp.toVal
-  ofVal _ := .ret
-  coe_of_toVal_eq_some {e _} h := by cases e <;> first | rfl | cases h
-  toVal_coe _ := rfl
-  val_stuck h := by cases h <;> rfl
-
-/-- The trivial evaluation contexts. -/
-instance instEvContext : EvContext Exp Unit where
-  empty := ()
-  comp _ _ := ()
-  fill _ e := e
-  fill_empty _ := rfl
-  fill_comp _ _ _ := rfl
-  fill_inj h := h
-
-/-- No thread is ever crashed. -/
-instance instCrash : Crash Exp St Unit Unit where
-  crashed _ _ := False
-  crashed_not_val h := h.elim
-
-/-- The language declares no fairness assumption. -/
-instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
-
-theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
-
-theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Unit} {efs : List Exp} :
-    PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ es e' σ' efs :=
-  .rfl
-
-theorem not_crashed (tp : ThreadPool Exp) (σ : St) (j : ThreadId) : ¬ Cfg.Crashed (tp, σ) j :=
-  fun ⟨_, _, h⟩ => h
-
-/-- The steps that a program has left: the fuel it needs. -/
-def cost : Exp → Nat
-  | .work n => n + 1
-  | .ret => 0
-
-/-! ## The ledger -/
-
-section Ledger
-variable {GF : WorldSig} [ModelGS Empty GF]
-
-/-- The entry of thread `j` running `e`: its bill `B`, with the fuel of `B` that `e` needs. -/
-abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
-  iprop(∃ B, thCarriers j B ∗ Obl.fuels B (cost e : Measure))
-
-/-- The ledger of a pool: the entry of every thread. -/
-def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ e ∈ tp, entry j e)
-
-/-- The state interpretation: the ledger. -/
-instance instStateInterp : StateInterp Exp St Unit GF := ⟨fun _ _ tp => ledger tp⟩
-
-/-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit GF where
-  toTemporalGS := inferInstance
-  toStateInterp := instStateInterp
-  forkPost _ _ := iprop(True)
-
-theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
-    (stateInterp σ es tp : IProp GF) = ledger tp :=
-  rfl
-
-/-- The entry of a thread of the pool comes out of the ledger, and goes back for any program. -/
-theorem ledger_acc {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
-    ledger (GF := GF) tp ⊢ entry i e ∗ ∀ e', entry i e' -∗ ledger (tp.set i e') := by
-  unfold ledger
-  exact BigSepL.bigSepL_insert_acc hi
-
-/-- The entry of a thread of the pool comes out of the ledger, and goes back for the same
-program. -/
-theorem ledger_acc_self {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
-    ledger (GF := GF) tp ⊢ entry i e ∗ (entry i e -∗ ledger tp) := by
-  obtain ⟨hlt, heq⟩ := List.getElem?_eq_some_iff.mp hi
-  have h := (ledger_acc (GF := GF) hi).trans (sep_mono_right (forall_elim e))
-  have hset : tp.set i e = tp := by rw [← heq]; exact List.set_getElem_self hlt
-  rwa [hset] at h
-
-end Ledger
-
-/-! ## Custody and the step -/
-
-section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
-  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
-
-/-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
-bill comes out of the ledger, `Obl.new_mupdBase` adds the obligation, and the bill goes back. -/
-theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
-    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work m) @ i; E {{ Φ }} := by
-  iintro Hk Hcont
-  iapply lwp_stateInterp_mupd rfl
+/-- A thread reads its bill in custody (`glwp_stateInterp_mupd`): the bill comes out of the
+ledger, the model update finds the thread's children on it, and the bill goes back. -/
+theorem kids_on_bill (m : Nat) (K : OblIds) :
+    thKids i K ∗ (∀ D, ⌜K ⊆ D⌝ -∗ thKids i K -∗ glwp β d J r g i E (.work m) Φ) ⊢
+      glwp β d J r g i E (.work m) Φ := by
+  iintro ⟨Hk, Hcont⟩
+  iapply glwp_stateInterp_mupd rfl
   iintro %K' %n %σ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  icases ledger_acc_self hi $$ Hs with ⟨⟨%D, HD, HF⟩, Hs⟩
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
+  imod kids_subset_mupdBase n i D K $$ HD Hk with ⟨%hK, HD, Hk⟩
   imodintro
   imod Hclose
   imodintro
-  isplitl [Hs HB HF Hf]
+  isplitl [Hs HD HF]
   · iapply Hs
-    iexists B.insert k
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  · iapply Hcont $$ %k %hk Hk Hkk Ha Hw
+    iexists D
+    iframe HD HF
+  · iapply Hcont $$ %D %hK Hk
 
-/-- Custody at a call specification: the thread creates the obligation in the same way
-(`lwp_stateInterp_mupd` at `lWP[J]`), then calls `J`, whose continuation is client code. -/
-theorem create_call {J : lwp.CallSpec Exp Unit GF} (m : Nat) (K : OblIds) (ℓ : Layer) :
-    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ J.call (lwp.client Stuckness.NotStuck J) (i, E, Exp.work m, Φ)) -∗
-      lWP[J] (Exp.work m) @ i; E {{ Φ }} := by
-  iintro Hk Hcont
-  iapply lwp_stateInterp_mupd rfl
+/-- The same in custody returned at a smaller mask `E'` (`glwp_stateInterp_mupd_mask`), from
+which a masked model update goes back to `E`. -/
+example (hE : E' ⊆ E) (m : Nat) (K : OblIds) :
+    thKids i K ∗ (∀ D, ⌜K ⊆ D⌝ -∗ thKids i K -∗ glwp β d J r g i E (.work m) Φ) ⊢
+      glwp β d J r g i E (.work m) Φ := by
+  iintro ⟨Hk, Hcont⟩
+  iapply glwp_stateInterp_mupd_mask (E' := E') rfl
   iintro %K' %n %σ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  icases ledger_acc_self hi $$ Hs with ⟨⟨%D, HD, HF⟩, Hs⟩
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hclose
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
+  imod kids_subset_mupdBase n i D K $$ HD Hk with ⟨%hK, HD, Hk⟩
   imodintro
   imod Hclose
+  imod fupd_mask_subset (β := β) (d := d) hE with Hback
   imodintro
-  isplitl [Hs HB HF Hf]
+  isplitl [Hs HD HF]
   · iapply Hs
-    iexists B.insert k
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  · iapply lwp_call
-    iapply Hcont $$ %k %hk Hk Hkk Ha Hw
+    iexists D
+    iframe HD HF
+  · iapply fupd_mupd
+    imod Hback
+    imodintro
+    iapply Hcont $$ %D %hK Hk
 
-/-- A step by `lwp_lift_step_nodes_si_late`: the bill and the fuel of one step of each of its
-obligations come out of the ledger, and the bill goes back with the fuel that `work m` needs. -/
-theorem step (m : Nat) :
-    lWP (Exp.work m) @ i; E {{ Φ }} ⊢ lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
-  iintro Hwp
-  iapply lwp_lift_step_nodes_si_late rfl
-  iintro %K %σ₁ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  isplitr
-  · ipureintro
-    exact ⟨[], .work m, (), [], .work m⟩
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  rcases primStep_iff.mp hstep with _ | _
-  simp only [cost]
-  icases Obl.fuels_add (m + 1) 1 G $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (Idx := Empty) with Hc
-  imodintro
-  iexists G, G
-  iframe HG
-  isplitl [HF1]
-  · ileft
-    iframe HF1
-    ipureintro
-    rfl
-  iexists ∅, ∅, fun _ => none
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact nofun
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - -
-  imodintro
-  rw [stateInterp_eq]
-  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-  isplitl [Hs HG HF]
-  · iapply Hs
-    iexists G
-    simp only [cost]
-    iframe HG HF
-  iapply mupd_intro
-  isplitr
-  · iapply Th.nodes_none
-    exact fun j _ h => not_crashed _ _ j h.2
-  iintro -
-  iapply mupd_fupd_left
-  imod Hclose
-  imodintro
-  iapply mupd_intro
-  isplitl
-  · iexact Hwp
-  · iapply BigSepL.bigSepL_nil.mpr
-    iempintro
-
-/-- The last step, to the value, as in `step`; the bill goes back with no fuel. -/
-theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
-  iintro HΦ
-  iapply lwp_lift_step_nodes_si_late rfl
-  iintro %K %σ₁ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  isplitr
-  · ipureintro
-    exact ⟨[], .ret, (), [], .finish⟩
-  iintro %es' %e₂ %σ₂ %efs %hstep
-  rcases primStep_iff.mp hstep with _ | _
-  simp only [cost]
-  icases Obl.fuels_add 0 1 G $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (Idx := Empty) with Hc
-  imodintro
-  iexists G, G
-  iframe HG
-  isplitl [HF1]
-  · ileft
-    iframe HF1
-    ipureintro
-    rfl
-  iexists ∅, ∅, fun _ => none
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact nofun
-  isplitr
-  · iapply Wit.layers_empty
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro HG - - - -
-  imodintro
-  rw [stateInterp_eq]
-  simp only [fill_eq, List.append_nil, List.length_nil, Nat.add_zero]
-  isplitl [Hs HG HF]
-  · iapply Hs
-    iexists G
-    simp only [cost]
-    iframe HG HF
-  iapply mupd_intro
-  isplitr
-  · iapply Th.nodes_none
-    exact fun j _ h => not_crashed _ _ j h.2
-  iintro -
-  iapply mupd_fupd_left
-  imod Hclose
-  imodintro
-  iapply mupd_intro
-  isplitl
-  · iapply lwp_value' (Expr := Exp) (v := ())
-    iexact HΦ
-  · iapply BigSepL.bigSepL_nil.mpr
-    iempintro
-
-/-- A thread creates an obligation below itself, then steps, paying one unit of fuel of each
-obligation of its bill, the new one among them. -/
-example (m : Nat) (K : OblIds) (ℓ : Layer) :
-    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
-  iintro Hk Hcont
-  iapply create (m + 1) K ℓ $$ Hk
-  iintro %k %hk Hk Hkk Ha Hw
-  iapply step m
-  iapply Hcont $$ %k %hk Hk Hkk Ha Hw
+/-- Custody in front of a call of `J` (`glwp_stateInterp_mupd`, then `call_glwp`): the thread
+reads its bill, then calls `J`, whose continuation is plain code against `J`. -/
+example (m : Nat) (K : OblIds) :
+    thKids i K ∗ (∀ D, ⌜K ⊆ D⌝ -∗ thKids i K -∗ J.call (plwpConf β d J ⊥) (i, E, .work m, Φ)) ⊢
+      plwp β d J ⊥ i E (.work m) Φ := by
+  iintro ⟨Hk, Hcont⟩
+  iapply kids_on_bill m K
+  iframe Hk
+  iintro %D %hK Hk
+  iapply call_glwp
+  iapply Hcont $$ %D %hK Hk
 
 /-- Custody without the thread's fact, for any expression, from `mupd_of_stateInterp` and
-`mupd_lwp`. -/
+`mupd_glwp`. -/
 example (e : Exp) :
     (∀ (n : Nat) (σ : St) (es : List Unit) (tp : ThreadPool Exp),
-      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E}=>
-        stateInterp σ es tp ∗ lWP e @ i; E {{ Φ }}) ⊢@{IProp GF}
-      lWP e @ i; E {{ Φ }} :=
-  mupd_of_stateInterp.trans mupd_lwp
+      stateInterp σ es tp -∗ fupd β d E ∅ (mupdBase β d n (fupd β d ∅ E
+        iprop(stateInterp σ es tp ∗ glwp β d J r g i E e Φ)))) ⊢
+      glwp β d J r g i E e Φ :=
+  mupd_of_stateInterp.trans mupd_glwp
 
-end Steps
-
-/-! ## Custody with an invariant open -/
-
-section Finally
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
-  {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
-
-/-- The namespace of the invariant of a thread's children. -/
-def kidsN : Namespace := nroot.@"custody_kids"
-
-/-- The namespace of the obligation invariants of the children's `finallyI`. -/
-def finallyN : Namespace := nroot.@"custody_finally"
-
-/-- The invariant of the children of thread `i`: its children predicate, and a `finallyI` of `Q`
-on each child. -/
-def kidsInv (i : ThreadId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] : IProp GF :=
-  iprop(∃ K, thKids i K ∗ [∗set] k ∈ K, finallyI (Expr := Exp) (State := St) finallyN k 1 Q)
-
-instance kidsInv_hasRank (i : ThreadId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] :
-    HasRank (kidsInv i Q) (Rank.succ r') := by
-  unfold kidsInv; infer_instance
-
-/-- A thread running `work m` creates a child with a `finallyI` of `Q` on it while the invariant
-of its children is open, by `lwp_stateInterp_mupd_mask`. -/
-theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
-    [HasRank Q r'] (hN : ↑kidsN ⊆ E) :
-    inv kidsN (kidsInv i Q) ⊢
-      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work m) @ i; E {{ Φ }} := by
-  iintro #HI Hcont
-  iapply lwp_stateInterp_mupd_mask (E' := E \ ↑kidsN) rfl
-  iintro %K' %n %σ %es %tp %_ %hi Hs
-  rw [stateInterp_eq, fill_eq] at *
-  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
-  imod inv_acc hN $$ HI with ⟨HK, Hclose⟩
-  iunfold kidsInv at HK
-  icases HK with ⟨%K, Hk, Hfs⟩
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hback
-  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
-    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
-  · iapply Par.le_thread
+/-- The state interpretation is opened in front of a call of `J`: a resource `P` that it gives
+pays for the call (`glwp_stateInterp_mupd` and `call_glwp`). -/
+example {e : Exp} (he : toVal e = none) {P : iProp Base GF}
+    (hsi : ∀ (σ : St) (es : List Unit) (tp : ThreadPool Exp),
+      stateInterp σ es tp ⊢ iprop(|==> (stateInterp σ es tp ∗ P))) :
+    (P -∗ J.call (plwpConf β d J ⊥) (i, E, e, Φ)) ⊢ plwp β d J ⊥ i E e Φ := by
+  iintro Hcall
+  iapply glwp_stateInterp_mupd he
+  iintro %K %n %σ %es %tp %_ %_ Hs
+  imod hsi $$ Hs with ⟨Hs, HP⟩
+  iapply NoStepIndex.fupd_mask_intro empty_subset
+  iintro Hclose
   imodintro
-  imod Hback
+  imod Hclose
   imodintro
-  isplitl [Hs HB HF Hf]
-  · iapply Hs
-    iexists B.insert k
-    iframe HB
-    iapply Obl.fuels_insert B k ℓ $$ Hf HF
-  imod finallyI_init (N := finallyN) (Q := Q) $$ Ha with Hfin
-  imod Hclose $$ [Hk Hfs Hfin] with -
-  · iunfold kidsInv
-    iexists K.insert k
-    iframe Hk
-    rw [OblIds.insert_eq_singleton_union, ← LawfulSet.insert_union]
-    iapply (BigSepS.bigSepS_insert hk).2
-    iframe Hfs
-    iexact Hfin
-  imodintro
-  iapply Hcont $$ %k Hkk Hw
+  iframe Hs
+  iapply call_glwp
+  iapply Hcall $$ HP
 
-/-- A thread creates a child with a `finallyI` while the invariant of its children is open, then
-steps, paying one unit of fuel of each obligation of its bill, the new one among them. -/
-example (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
-    (hN : ↑kidsN ⊆ E) :
-    inv kidsN (kidsInv i Q) ⊢
-      (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
-      lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
-  iintro #HI Hcont
-  iapply create_finallyI (m + 1) ℓ Q hN $$ HI
-  iintro %k Hkk Hw
-  iapply step m
-  iapply Hcont $$ %k Hkk Hw
-
-end Finally
-
-/-! ## Adequacy with the ledger -/
-
-section Adequacy
-variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF]
-
-/-- No thread of the pool `[work 1]` is ever stuck, by `lwp_adequacy_safety_si_late`: the ledger
-at the start is the bill that adequacy hands out, which the forms that ask for the state
-interpretation first cannot have. -/
-example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
-    (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
-    safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
-  refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
-    hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
-  intro _ _
-  rw [initPieces, show List.range [Exp.work 1].length = [0] from rfl]
-  iintro HT -
-  icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨HN, HB⟩
-  icases HN $$ %(not_crashed [Exp.work 1] () 0) with ⟨HA, HK⟩
-  imodintro
-  iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
-  isplit
-  · ipureintro
-    exact fun _ => pure_intro trivial
-  isplitl [HB]
-  · rw [stateInterp_eq]
-    unfold ledger
-    iapply BigSepL.bigSepL_singleton.mpr
-    iexists ∅
-    iframe HB
-    iapply Obl.fuels_empty
-  imod Th.terminate ⊤ 0 $$ HA HK with HD
-  iapply mupd_intro
-  iapply BigSepL.bigSepL_singleton.mpr
-  iapply step 0
-  iapply finish
-  unfold lwp.liftTerm
-  iframe HD
-
-end Adequacy
-
-end LantanaTest.ProgramLogic.WeakestPreRules
+end LantanaTest.ProgramLogic.WeakestPre.Rules
