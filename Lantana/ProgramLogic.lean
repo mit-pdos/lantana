@@ -20,6 +20,10 @@ public import Lantana.ProgramLogic.Record
 public import Lantana.ProgramLogic.Temporal
 public import Lantana.ProgramLogic.ModelUpdate.Defs
 public import Lantana.ProgramLogic.ModelUpdate.Laws
+public import Lantana.ProgramLogic.Obligations.Forest
+public import Lantana.ProgramLogic.Obligations.Predicates
+public import Lantana.ProgramLogic.Obligations.Witness
+public import Lantana.ProgramLogic.Obligations.ForestRules
 
 /-! # The program logic: languages, configurations and runs, fairness, the state atoms of trace
 properties, the facts of one step about the obligations, owned actions, the parameters of a
