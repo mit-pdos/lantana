@@ -22,8 +22,9 @@ Iris-Lean's `saved_prop_own` at `G`; two fractions agree with `P = Q`, where Iri
 generated knowledge and run at what is known.
 
 ## Main statements
-`Sig.inv`, `Sig.inv_alloc`, `Sig.inv_alloc_self`, `Sig.inv_acc`, `Sig.inv_ofForm`,
-`Sig.savedProp_alloc`, `Sig.storedUpdate_intro`, `Sig.storedUpdate_elim` -/
+`Sig.inv`, `Sig.inv_alloc`, `Sig.inv_alloc_self`, `Sig.inv_alloc_open`, `Sig.inv_acc`,
+`Sig.inv_ofForm`, `Sig.savedProp`, `Sig.savedProp_alloc`, `Sig.savedProp_update`,
+`Sig.storedUpdateClaim`, `Sig.storedUpdate_intro`, `Sig.storedUpdate_elim` -/
 
 @[expose] public noncomputable section
 
@@ -41,20 +42,25 @@ abbrev inv (S : Sig) (N : Namespace) (p : S.Code) : S.iProp :=
 variable {S : Sig} {G : S.Know} {E : NSet Name} {N : Namespace} {p : S.Code}
   {P : S.Know → S.iProp}
 
+/-- An invariant is allocated from what its code means, at every knowledge. -/
 theorem inv_alloc (N : Namespace) (p : S.Code) [h : p.Means P] :
     P G ⊢ S.fupdAt G E E (S.inv N p) :=
   h.pred_eq ▸ p.handle_alloc G ↑N
 
+/-- An invariant is allocated from what its code means given the invariant itself. -/
 theorem inv_alloc_self (N : Namespace) (p : S.Code) [h : p.Means P] :
     (S.inv N p -∗ P G) ⊢ S.fupdAt G E E (S.inv N p) :=
   h.pred_eq ▸ p.handle_alloc_self G ↑N
 
+/-- An invariant is allocated open: its body is given back when it is closed. -/
 theorem inv_alloc_open (N : Namespace) (p : S.Code) [h : p.Means P]
     (hNE : ↑N ⊆ E := by solve_ndisj) :
     ⊢ S.fupdAt G E (E \ ↑N) iprop(S.inv N p ∗ (P G -∗ S.fupdAt G (E \ ↑N) E emp)) := by
   have ho := invAt_alloc_open (D := S.level.interp G) (β := S.bound) p.form ↑N hNE
   rwa [S.level.interp_self G p.form, p.read G, h.pred_eq, ← p.handle_eq] at ho
 
+/-- An invariant opens for a mask that contains its namespace, giving what its code means, and
+closes from it. -/
 theorem inv_acc [h : p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     S.inv N p ⊢ S.fupdAt G E (E \ ↑N) iprop(P G ∗ (P G -∗ S.fupdAt G (E \ ↑N) E emp)) :=
   h.pred_eq ▸ p.handle_acc G hNE
@@ -77,14 +83,17 @@ theorem storable (p : S.Code) [h : p.Means P] (G : S.Know) :
     Storable (S.level.interp G) S.rank (P G) :=
   ⟨p.form, by rw [S.level.interp_self G p.form, p.read G, h.pred_eq]⟩
 
+/-- A saved proposition is allocated from a code, as what the code means at `G`. -/
 theorem savedProp_alloc (p : S.Code) [p.Means P] (dq : DFrac) (hdq : ✓ dq) :
     ⊢ |==> ∃ γ, S.savedProp G γ dq (P G) :=
   NoStepIndex.savedProp_alloc (storable p G) dq hdq
 
+/-- The whole of a saved proposition is written to what another code means. -/
 theorem savedProp_update {γ : GName} {Q : S.iProp} (p : S.Code) [p.Means P] :
     S.savedProp G γ (.own 1) Q ⊢ |==> S.savedProp G γ (.own 1) (P G) :=
   NoStepIndex.savedProp_update (storable p G)
 
+/-- Two halves of a saved proposition, together, are written to what another code means. -/
 theorem savedProp_update_halves {γ : GName} {Q₁ Q₂ : S.iProp} (p : S.Code) [p.Means P] :
     S.savedProp G γ (.own (1 : Qp).half) Q₁ ∗ S.savedProp G γ (.own (1 : Qp).half) Q₂ ⊢
       |==> (S.savedProp G γ (.own (1 : Qp).half) (P G) ∗
@@ -93,15 +102,19 @@ theorem savedProp_update_halves {γ : GName} {Q₁ Q₂ : S.iProp} (p : S.Code) 
 
 /-! ## Stored updates -/
 
+/-- The stored update: the claim of the masked update from `E₁` to `E₂` of the code `p`. -/
+abbrev storedUpdateClaim (S : Sig) (E₁ E₂ : NSet Name) (p : S.Code) : S.Claim :=
+  Claim.inject (Code.storedUpdateClaim E₁ E₂ p)
+
 /-- A stored update is known from the update at every generated knowledge. -/
 theorem storedUpdate_intro {Q : S.iProp} {E₁ E₂ : NSet Name} (p : S.Code) [h : p.Means P]
     (hQ : ∀ G [S.Generated G], Q ⊢ S.fupdAt G E₁ E₂ (P G)) :
-    Q ⊢ S.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) :=
+    Q ⊢ S.known (S.storedUpdateClaim E₁ E₂ p) :=
   S.theory.storedUpdate_intro fun G hG => h.pred_eq ▸ @hQ G ⟨hG⟩
 
 /-- A known stored update runs at what is known. -/
 theorem storedUpdate_elim (E₁ E₂ : NSet Name) (p : S.Code) [h : p.Means P] :
-    S.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ p)) ⊢ S.fupd E₁ E₂ (P S.known) :=
+    S.known (S.storedUpdateClaim E₁ E₂ p) ⊢ S.fupd E₁ E₂ (P S.known) :=
   h.pred_eq ▸ S.theory.storedUpdate_elim E₁ E₂ p
 
 end Sig
