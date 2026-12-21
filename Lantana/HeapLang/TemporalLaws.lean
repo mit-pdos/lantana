@@ -4,50 +4,61 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.PrimitiveLaws
-public import Lantana.Trace.Guarantee
+public import Lantana.HeapLang.State
+public import Lantana.ProgramLogic.GuaranteeRules
 
 /-! # The temporal laws of HeapLang
 
 The heap assertions are state facts (`StateFact`), so that they are the atoms of trace
 properties: `l ↦{dq} v` says `PointsToSat l dq v`, `threadExpr i C e` says
-`ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`. See
+`ThreadExprSat i C e`, and a freed location, `pointsTo l dq none`, says `FreedSat l`. See
 `docs/adequacy.md`, §2.1.
--/
+
+## Main statements
+`pointsTo_stateFact`, `threadExpr_stateFact`, `freed_stateFact`, `pointsToTr_agree`,
+`not_freedTrSpec_of_pointsToTr` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.HeapLang
 
-open Iris Iris.BI Iris.ProofMode Lantana
+open Iris Iris.BI Iris.ProofMode NoStepIndex
+open Lantana.HeapLangNotation
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
+section Facts
 
-omit [ModelGS_gen Idx GS] in
-theorem freed_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFrac) :
-    stateInterp (PROP := PROP) σ tp ∗ l ↦{dq} (none : Option Val) ⊢ ⌜FreedSat l σ tp⌝ := by
-  unfold stateInterp
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [HeapLangIn B]
+  [ThreadMapIn B]
+
+/-- A freed location holds in the state. -/
+theorem freed_stateInterp (σ : State) (es : List Empty) (tp : ThreadPool Exp) (l : Loc)
+    (dq : DFrac) :
+    stateInterp σ es tp ∗ pointsTo l dq (none : Option Val) ⊢
+      (⌜FreedSat l σ tp⌝ : iProp B GF) := by
+  rw [stateInterp_eq]
   iintro ⟨⟨Hh, -⟩, Hl⟩
-  ihave %h : ⌜σ.get? l = some none⌝ $$ [Hh Hl]
-  · iapply genHeapInterp_lookup
-    iframe
+  ihave %h := pointsTo_lookup $$ [$Hh $Hl]
   ipureintro
   exact h
 
+/-- A points-to is a state fact. -/
 instance pointsTo_stateFact (l : Loc) (dq : DFrac) (v : Val) :
-    StateFact (l ↦{dq} some v : PROP) (PointsToSat l dq v) where
-  state_fact σ _ tp := pointsTo_stateInterp σ tp l dq v
+    StateFact (l ↦{dq} v : iProp B GF) (PointsToSat l dq v) where
+  state_fact σ es tp := pointsTo_stateInterp σ es tp l dq v
 
+/-- The token of a thread is a state fact. -/
 instance threadExpr_stateFact (i : ThreadId) (C : List ECtxItem) (e : Exp) :
-    StateFact (threadExpr (PROP := PROP) i C e) (ThreadExprSat i C e) where
-  state_fact σ _ tp := threadExpr_stateInterp σ tp i C e
+    StateFact (threadExpr i C e : iProp B GF) (ThreadExprSat i C e) where
+  state_fact σ es tp := threadExpr_stateInterp σ es tp i C e
 
+/-- A freed location is a state fact. -/
 instance freed_stateFact (l : Loc) (dq : DFrac) :
-    StateFact (l ↦{dq} (none : Option Val) : PROP) (FreedSat l) where
-  state_fact σ _ tp := freed_stateInterp σ tp l dq
+    StateFact (pointsTo l dq (none : Option Val) : iProp B GF) (FreedSat l) where
+  state_fact σ es tp := freed_stateInterp σ es tp l dq
 
-/-! ## Trace-level facts about the heap atoms -/
+end Facts
+
+/-! ## The heap atoms on traces -/
 
 open scoped Lantana.TrProp
 
@@ -61,12 +72,14 @@ abbrev pointsToTr (l : Loc) (v : Val) (dq : DFrac := .own 1) :
 abbrev freedTrSpec (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   TrProp.state (FreedSat l)
 
+/-- Two points-to of a location on a trace hold the same value. -/
 theorem pointsToTr_agree {l : Loc} {v₁ v₂ : Val} {dq₁ dq₂ : DFrac}
     {τ : Trace (EventCfg Exp State Empty)} (h₁ : pointsToTr l v₁ dq₁ τ)
     (h₂ : pointsToTr l v₂ dq₂ τ) : v₁ = v₂ := by
   simp only [TrProp.state, TrProp.stateEvents, PointsToSat] at h₁ h₂
   simpa using h₁.symm.trans h₂
 
+/-- A location with a points-to on a trace is not freed there. -/
 theorem not_freedTrSpec_of_pointsToTr {l : Loc} {v : Val} {dq : DFrac}
     {τ : Trace (EventCfg Exp State Empty)} (h : pointsToTr l v dq τ) : ¬ freedTrSpec l τ := by
   intro h₂
