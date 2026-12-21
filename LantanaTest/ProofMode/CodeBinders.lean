@@ -82,13 +82,19 @@ variable (γ : GName) (p : Code L)
 #guard_expr (code(∃ x : .carrier, Code.native (lift r x) (fits_lift r x)) : Code L) =ₛ
   (Code.exists .carrier fun x => Code.native (lift r x) (fits_lift r x) : Code L)
 
-/-- info: code(∃ ℓ, layerIs γ ℓ ∗ p) : Code L -/
+-- A code prints as it is written, the type of each binder shown.
+/-- info: code(∃ ℓ : Layer, layerIs γ ℓ ∗ p) : Code L -/
 #guard_msgs in
 #check (code(∃ ℓ : Layer, layerIs γ ℓ ∗ p) : Code L)
 
-/-- info: code(∀ μ ℓ, fuelIs γ μ -∗ layerIs γ ℓ) : Code L -/
+/-- info: code(∀ (μ : Fuel) (ℓ : Layer), fuelIs γ μ -∗ layerIs γ ℓ) : Code L -/
 #guard_msgs in
 #check (code(∀ (μ : Fuel) (ℓ : Layer), fuelIs γ μ -∗ layerIs γ ℓ) : Code L)
+
+-- A binder that the body does not use keeps its type.
+/-- info: code(∃ _n : Nat, p) : Code L -/
+#guard_msgs in
+#check (code(∃ _n : Nat, p) : Code L)
 
 end Terms
 

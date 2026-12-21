@@ -7,6 +7,7 @@ module
 public import Lantana.HeapLang.Sig.Notation
 public import Lantana.HeapLang.Sig.Rules
 public import Lantana.HeapLang.TacticsHeap
+public import Lantana.ProofMode.Printing
 
 /-! # The triple of a signature
 
@@ -35,7 +36,7 @@ applied as a triple too (`Sig.knownTriple_lwp`): `lwp_apply H $$ %x₁ … %xₖ
 
 ## Main statements
 `Sig.triple_intro`, `Sig.knownTriple_lwp`, `tripleView?`, `lwp_start`, `lwp_apply` of a known
-triple -/
+triple, the printing of the triple (`delabTriple`, `delabTripleProp`) -/
 
 @[expose] public noncomputable section
 
@@ -201,6 +202,187 @@ after the pure steps that the goal takes until it applies. -/
   | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) => do
     let some pmt ← knownTripleRule? (← liftMacroM <| PMTerm.parse pmt) | throwUnsupportedSyntax
     lwpApplyTactic `lwp_smart_apply true pmt pats
+
+end
+
+/-! ## Printing
+
+The statement of a triple prints as the triple, `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`, when it
+has the shape that the notation gives it: the binders of the statement, the knowledge `G`, the
+hypotheses `r g`, the context `C` and the postcondition `Φ`, with their types and kinds; the
+connectives at the propositions of the signature of the judgment, with their instances; the two
+tokens of the thread `threadExpr i C _` at the bound `C` and at the thread and the expression of
+the judgment, `ofVal w` at its instance; and none of the binders left out in the parts shown.
+The printing is scoped with the notation. -/
+
+public meta section
+open Lean Meta PrettyPrinter Delaborator SubExpr
+open Lantana.Printing
+
+/-- Whether the mask `E` is the full mask, `⊤` of `NSet Name` at its instance. -/
+def isFullMask (E : Expr) : MetaM Bool :=
+  isTerm E do
+    let ty ← mkAppM ``NSet #[mkConst ``NoStepIndex.Name]
+    mkAppOptM ``Iris.Std.Top.top #[ty, none]
+
+/-- Whether `c` is the connective `k` of `n` arguments of Iris-Lean's logic at the propositions of
+`S`: its type of propositions is `S.iProp` and its instance the one instance search finds. -/
+def isConnAt (S : Expr) (k : Lean.Name) (n : Nat) (c : Expr) : MetaM Bool := do
+  unless c.isAppOfArity k n do return false
+  let PROP := c.getArg! 0
+  unless ← isTerm PROP (return mkApp (mkConst ``Sig.iProp) S) do return false
+  isTerm (c.getArg! 1) do synthInstance (← mkAppM ``BIBase #[PROP])
+
+/-- The thread, the context and the expression of a token of a thread at the propositions of `S`,
+`threadExpr i C e` at its instances. -/
+def threadToken? (S T : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
+  unless T.isAppOfArity ``threadExpr 8 do return none
+  let (i, C, e) := (T.getArg! 5, T.getArg! 6, T.getArg! 7)
+  let canonical ← isTerm T (mkAppOptM ``threadExpr
+    #[mkApp (mkConst ``Sig.Base) S, none, mkApp (mkConst ``Sig.GF) S, none, none, i, C, e])
+  return if canonical then some (i, C, e) else none
+
+/-- Whether one of the variables `xs` occurs in one of the terms `ts`. -/
+def occursIn (xs ts : Array Expr) : Bool :=
+  ts.any fun t => xs.any fun x => t.containsFVar x.fvarId!
+
+/-- The binders of the postcondition of a triple, as Iris-Lean's syntax takes them. -/
+abbrev TripleBinder := TSyntax [`Lean.binderIdent, `Lean.Parser.Term.bracketedBinder]
+
+/-- The continuation of a triple being printed, `∀ xs, threadExpr i C (ofVal w) ∗ Q -∗ Φ w` at the
+propositions of `S`, the token at the thread `i` and the context `C`, none of `hidden` in the
+types of `xs`, in `w` or in `Q`: its binders, the value `w` (and its term) and `Q`. A binder is
+printed with its type, unless it is the value, of the type `Val`. -/
+partial def delabTripleCont (S i C Φ : Expr) (hidden : Array Expr) :
+    DelabM (Array TripleBinder × Expr × Term × Term) := do
+  let k ← getExpr
+  if ← isConnAt S ``BIBase.forall 4 k then
+    let .lam _ τ _ bi := k.getArg! 3 | failure
+    guard (bi.isExplicit && !occursIn hidden #[τ])
+    let τs ← withNaryArg 3 (withBindingDomain delab)
+    let n ← getUnusedName (k.getArg! 3).bindingName! (k.getArg! 3).bindingBody!
+    withNaryArg 3 <| withBindingBody' n (fun x => return (x, mkIdent n)) fun (x, xs) => do
+      let (bs, w, ws, Q) ← delabTripleCont S i C Φ hidden
+      let b : TripleBinder ← if w == x && τ.isConstOf ``Val then `(binderIdent| $xs:ident)
+        else `(bracketedBinder| ($xs : $τs))
+      return (#[b] ++ bs, w, ws, Q)
+  else
+    guard (← isConnAt S ``BIBase.wand 4 k)
+    let (lhs, rhs) := (k.getArg! 2, k.getArg! 3)
+    guard (← isConnAt S ``BIBase.sep 4 lhs)
+    let some (i', C', v) ← threadToken? S (lhs.getArg! 2) | failure
+    guard (i' == i && C' == C && rhs.isApp && rhs.appFn! == Φ)
+    let w := rhs.appArg!
+    guard (← isTerm v (mkAppOptM ``ofVal #[mkConst ``Exp, mkConst ``Val, none, w]))
+    guard !(occursIn hidden #[w, lhs.getArg! 3])
+    let ws ← withNaryArg 3 (withAppArg delab)
+    let Q ← unpackIprop (← withNaryArg 2 (withNaryArg 3 delab))
+    return (#[], w, ws, Q)
+
+/-- The body of a triple being printed, `threadExpr i C e ∗ P -∗ k -∗ W` at the propositions of
+`S`, the context `C` and the postcondition `Φ` bound, none of `hidden` in the parts shown. The
+judgment `W` is `S.glwpAt G r g i E e Φ` at the hypotheses `rg?`, or `S.lwpAt G i E e Φ` when
+`rg?` is `none`; the knowledge is left out when it is `G?`, bound by the statement. -/
+def delabTripleBody (S C Φ : Expr) (hidden : Array Expr) (G? : Option Expr)
+    (rg? : Option (Expr × Expr)) : Delab := do
+  let b ← getExpr
+  guard (← isConnAt S ``BIBase.wand 4 b)
+  let (pre, rest) := (b.getArg! 2, b.getArg! 3)
+  guard (← isConnAt S ``BIBase.sep 4 pre)
+  guard (← isConnAt S ``BIBase.wand 4 rest)
+  let some (i, C', e) ← threadToken? S (pre.getArg! 2) | failure
+  guard (C' == C)
+  let W := rest.getArg! 3
+  let k ← match rg? with
+    | some (r, g) =>
+      guard (W.isAppOfArity ``Sig.glwpAt 8 && W.getArg! 2 == r && W.getArg! 3 == g)
+      pure 4
+    | none =>
+      guard (W.isAppOfArity ``Sig.lwpAt 6)
+      pure 2
+  let (G, E) := (W.getArg! 1, W.getArg! (k + 1))
+  guard (W.getArg! 0 == S && W.getArg! k == i && W.getArg! (k + 2) == e && W.getArg! (k + 3) == Φ)
+  if let some G₀ := G? then guard (G == G₀)
+  let P := pre.getArg! 3
+  guard !(occursIn hidden (#[i, E, e, P] ++ if G?.isSome then #[] else #[G]))
+  let Ps ← unpackIprop (← withNaryArg 2 (withNaryArg 3 delab))
+  let (xs, _, w, Q) ← withNaryArg 3 (withNaryArg 2 (delabTripleCont S i C Φ hidden))
+  let atW (n : Nat) : DelabM Term := withNaryArg 3 (withNaryArg 3 (withNaryArg n delab))
+  let (is, Es, es) := (← atW k, ← atW (k + 1), ← atW (k + 2))
+  let x ← match G? with
+    | some _ =>
+      if ← isFullMask E then `(lwpExpr| $es @ $is) else `(lwpExpr| $es @ $is ; $Es)
+    | none => `(lwpExpr| $es @ $(← atW 1) ; $is ; $Es)
+  let xs? := if xs.isEmpty then none else some xs
+  `(l{{ $Ps }} $x:lwpExpr l{{ $[$[$xs?]* ,]? RET $w ; $Q }})
+
+/-- The judgment of a triple's body, `threadExpr i C e ∗ P -∗ k -∗ W`, if it has that shape. -/
+def tripleJudgment? (b : Expr) : Option Expr := do
+  guard (b.isAppOfArity ``BIBase.wand 4 && (b.getArg! 3).isAppOfArity ``BIBase.wand 4)
+  return (b.getArg! 3).getArg! 3
+
+/-- The quantifier `∀ Φ` of a triple's postcondition at the propositions of `S`, being printed:
+its body printed by `d` at the variable `Φ`. -/
+def withTriplePost (S : Expr) (d : Expr → Delab) : Delab := do
+  let A ← getExpr
+  guard (← isConnAt S ``BIBase.forall 4 A)
+  let .lam _ τ _ bi := A.getArg! 3 | failure
+  guard bi.isExplicit
+  guard (← isTerm τ (return mkForall `v .default (mkConst ``Val) (mkApp (mkConst ``Sig.iProp) S)))
+  withNaryArg 3 <| withBindingBody' `Φ pure d
+
+/-- The statement of a triple at the top, from the binders `r g` on: at every knowledge when `G?`
+is the knowledge bound by the statement, at the knowledge of its judgment otherwise. -/
+def delabTripleTop (G? : Option Expr) : Delab := do
+  let e ← getExpr
+  let .forallE _ dr (.forallE _ dg (.forallE _ dC body .default) .implicit) .implicit := e
+    | failure
+  let .lam _ _ b _ := (body.getArg! 2).getArg! 3 | failure
+  let some W := tripleJudgment? b | failure
+  guard (W.isAppOfArity ``Sig.glwpAt 8)
+  let S := W.getArg! 0
+  guard (!S.hasLooseBVars && dg == dr && dC.isAppOfArity ``List 1 &&
+    dC.appArg!.isConstOf ``ECtxItem)
+  guard (← isTerm dr do
+    let conf ← mkAppM ``LConf #[mkApp (mkConst ``Sig.Base) S, mkApp (mkConst ``Sig.GF) S,
+      mkConst ``Exp, mkConst ``Val]
+    return mkForall `c .default conf (mkApp (mkConst ``Sig.iProp) S))
+  withBindingBody' `r pure fun r => withBindingBody' `g pure fun g =>
+    withBindingBody' `C pure fun C => do
+      guard (← isConnAt S ``BIBase.EmpValid 3 (← getExpr))
+      withNaryArg 2 <| withTriplePost S fun Φ =>
+        delabTripleBody S C Φ (#[r, g, C, Φ] ++ G?.toArray) G? (some (r, g))
+
+/-- The statement of a triple at the top: `l{{ P }} e @ i ; E l{{ x, RET w; Q }}` at every
+knowledge, `l{{ P }} e @ G ; i ; E l{{ x, RET w; Q }}` at the knowledge `G`. -/
+@[scoped delab forallE]
+def delabTriple : Delab := Code.whenNotation do
+  let .forallE _ d _ bi := ← getExpr | failure
+  if bi.isImplicit && d.isAppOfArity ``Sig.Know 1 then
+    withBindingBody' `G pure fun G => delabTripleTop (some G)
+  else
+    delabTripleTop none
+
+/-- A triple in a proposition, `□ ∀ C Φ, threadExpr i C e ∗ P -∗ k -∗ S.lwpAt G i E e Φ`:
+`l{{ P }} e @ G ; i ; E l{{ x, RET w; Q }}`. -/
+@[scoped delab app.Iris.BI.BIBase.intuitionistically]
+def delabTripleProp : Delab := Code.whenNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 3)
+  let A := e.getArg! 2
+  guard (A.isAppOfArity ``BIBase.forall 4)
+  let .lam _ dC B .default := A.getArg! 3 | failure
+  guard (B.isAppOfArity ``BIBase.forall 4)
+  let .lam _ _ b _ := B.getArg! 3 | failure
+  let some W := tripleJudgment? b | failure
+  guard (W.isAppOfArity ``Sig.lwpAt 6)
+  let S := W.getArg! 0
+  guard (!S.hasLooseBVars && dC.isAppOfArity ``List 1 && dC.appArg!.isConstOf ``ECtxItem)
+  guard (← isConnAt S ``BIBase.intuitionistically 3 e)
+  guard (← isConnAt S ``BIBase.forall 4 A)
+  let t ← withNaryArg 2 <| withNaryArg 3 <| withBindingBody' `C pure fun C =>
+    withTriplePost S fun Φ => delabTripleBody S C Φ #[C, Φ] none none
+  `(iprop($t))
 
 end
 

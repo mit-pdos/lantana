@@ -25,6 +25,7 @@ public import Lantana.HeapLang.Sig.Temporal
 public import Lantana.HeapLang.Sig.Adequacy
 public import Lantana.HeapLang.Sig.Notation
 public import Lantana.HeapLang.Sig.Triple
+public import Lantana.HeapLang.Sig.Printing
 public import Lantana.HeapLang.Lib
 public import Lantana.HeapLang.Examples
 

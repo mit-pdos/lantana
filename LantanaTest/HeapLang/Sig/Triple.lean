@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang.Sig.Triple
+public import Lantana.HeapLang.Sig.Printing
 public import Lantana.HeapLang.TemporalLaws
 public import NoStepIndex.ProofMode.Invariants
 public import NoStepIndex.ProofMode.Codes
@@ -118,12 +118,7 @@ example (i : ThreadId) (E : NSet Name) :
 /--
 error: lwp_start: the goal is not the statement of a triple,
 `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`:
-  (∀ {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} (C : List ECtxItem),
-      ⊢ ∀ Φ, threadExpr i C e ∗ P -∗ (∀ v, threadExpr i C hl(v(&v)) ∗ P -∗ Φ v) -∗ S.glwpAt G r g i
-      ⊤ e Φ) ∨
-    ∀ {G : S.Know} {r g : LConf S.Base S.GF Exp Val → S.iProp} (C : List ECtxItem),
-      ⊢ ∀ Φ, threadExpr i C e ∗ P -∗ (∀ v, threadExpr i C hl(v(&v)) ∗ P -∗ Φ v) -∗ S.glwpAt G r g i
-      ⊤ e Φ
+  l{{ P }} e @ i l{{ v, RET v; P }} ∨ l{{ P }} e @ i l{{ v, RET v; P }}
 -/
 #guard_msgs (whitespace := lax) in
 example (i : ThreadId) (e : Exp) (P : S.iProp) :
@@ -134,7 +129,7 @@ example (i : ThreadId) (e : Exp) (P : S.iProp) :
 /--
 error: lwp_start: the goal is not the statement of a triple,
 `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`:
-  ⊢ S.lwp i ⊤ e fun _v => P
+  ⊢ LWP e @ i {{ _v, P }}
 -/
 #guard_msgs (whitespace := lax) in
 example (i : ThreadId) (e : Exp) (P : S.iProp) : ⊢ LWP e @ i {{ _v, P }} := by
@@ -144,7 +139,7 @@ example (i : ThreadId) (e : Exp) (P : S.iProp) : ⊢ LWP e @ i {{ _v, P }} := by
 /--
 error: lwp_start: the goal is not the statement of a triple,
 `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`:
-  ⊢ □ ∀ C Φ, threadExpr i C e ∗ P -∗ (∀ v, threadExpr i C hl(v(&v)) ∗ P -∗ Φ v) -∗ S.lwpAt G i ⊤ e Φ
+  ⊢ l{{ P }} e @ G ; i ; ⊤ l{{ v, RET v; P }}
 -/
 #guard_msgs (whitespace := lax) in
 example (G : S.Know) (i : ThreadId) (e : Exp) (P : S.iProp) :
@@ -155,7 +150,7 @@ example (G : S.Know) (i : ThreadId) (e : Exp) (P : S.iProp) :
 /--
 error: lwp_start: the goal is not the statement of a triple,
 `l{{ P }} e @ i ; E l{{ x, RET w; Q }}`:
-  ⊢ ∀ Φ, threadExpr i C e ∗ P -∗ (∀ v, Φ v) -∗ S.lwp i ⊤ e Φ ∗ P
+  ⊢ ∀ Φ, threadExpr i C e ∗ P -∗ (∀ v, Φ v) -∗ LWP e @ i {{ Φ }} ∗ P
 -/
 #guard_msgs (whitespace := lax) in
 example (i : ThreadId) (C : List ECtxItem) (e : Exp) (P : S.iProp) :

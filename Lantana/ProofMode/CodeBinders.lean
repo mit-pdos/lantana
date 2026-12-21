@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.ProofMode.Printing
 public import Lantana.Upstream.CodeBinders
 public import NoStepIndex.ProofMode.CodeNotation
 
@@ -18,15 +19,19 @@ Here an elaborator of the same two forms, tried before the package's, that gives
 of the base: that of the expected type of codes, or, when it is not known, that of the level of
 the code once its family is elaborated. Then `max d e` is that universe for every datum the base
 holds, and nothing is written at the use. The code is the package's constant, so its meaning
-(`Code.Means.existsData`), its printing and the package's laws are those of any code; over data in
-`Type` it is the term that the package's elaborator gives. A binder over a type code is the
-package's elaborator's.
+(`Code.Means.existsData`) and the package's laws are those of any code; over data in `Type` it is
+the term that the package's elaborator gives. A binder over a type code is the package's
+elaborator's.
+
+The two forms print with the type of the binder, `code(∃ x : τ, p)`: without it an unused binder,
+or one over data in `Type 1` or `Type 2`, reads back at another type or not at all. The package's
+delaborators leave the type out; the ones here are tried before them.
 
 With the codes of `∃` and `∀` over such data (`Lantana/Upstream/CodeBinders.lean`), imported here,
 a leaf `iprop(∃ x : τ, P x)` of `code(…)` whose body has a code is a code too.
 
 ## Main statements
-`elabCodeExistsData`, `elabCodeForallData` -/
+`elabCodeExistsData`, `elabCodeForallData`, `delabExistsData`, `delabForallData` -/
 
 public meta section
 
@@ -71,6 +76,54 @@ def elabCodeExistsData : TermElab := elabCodeDataBinder ``Code.existsData
 base. -/
 @[term_elab NoStepIndex.Formula.Code.codeForall]
 def elabCodeForallData : TermElab := elabCodeDataBinder ``Code.forallData
+
+/-! ## Printing -/
+
+section Printing
+open PrettyPrinter Delaborator SubExpr
+open Iris.BI Lantana.Printing
+
+/-- The quantifiers over data `c` (`Code.existsData` or `Code.forallData`) from the one being
+printed down: their variables with their types, and the body in the form of `code(…)`. -/
+partial def delabDataBinders (c : Lean.Name) : DelabM (Array (Ident × Term) × Term) := do
+  let some a ← appUpTo? c `p (← getExpr) | failure
+  let some k ← paramIdx? c `p | failure
+  guard a[k]!.isLambda
+  withNaryArg k do
+    let τ ← withBindingDomain delab
+    withBindingBodyUnusedName fun x => do
+      let x : Ident := ⟨x⟩
+      if let some a ← appUpTo? c `p (← getExpr) then
+        if a[k]!.isLambda then
+          let (bs, p) ← delabDataBinders c
+          return (#[(x, τ)] ++ bs, p)
+      return (#[(x, τ)], ← unpackIprop (← Code.unpackCode (← delab)))
+
+/-- `Code.existsData fun x => p`: `code(∃ x : τ, p)`, the type always shown, nested ones in one
+binder list. -/
+@[delab app.NoStepIndex.Formula.Code.existsData]
+def delabExistsData : Delab := Code.whenNotation do
+  let (bs, p) ← delabDataBinders ``Code.existsData
+  if h : bs.size = 1 then
+    let (x, τ) := bs[0]
+    `(code(∃ $x:ident : $τ, $p))
+  else
+    let bs ← bs.mapM fun (x, τ) => `(bracketedExplicitBinders| ($x:ident : $τ))
+    `(code(∃ $bs:bracketedExplicitBinders*, $p))
+
+/-- `Code.forallData fun x => p`: `code(∀ x : τ, p)`, the type always shown, nested ones in one
+binder list. -/
+@[delab app.NoStepIndex.Formula.Code.forallData]
+def delabForallData : Delab := Code.whenNotation do
+  let (bs, p) ← delabDataBinders ``Code.forallData
+  if h : bs.size = 1 then
+    let (x, τ) := bs[0]
+    `(code(∀ $x:ident : $τ, $p))
+  else
+    let bs ← bs.mapM fun (x, τ) => `(bracketedBinder| ($x:ident : $τ))
+    `(code(∀ $bs*, $p))
+
+end Printing
 
 end Lantana
 
