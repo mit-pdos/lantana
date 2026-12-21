@@ -29,6 +29,7 @@ public import Lantana.ProgramLogic.Obligations.ForestRules
 public import Lantana.ProgramLogic.WeakestPre.Core
 public import Lantana.ProgramLogic.WeakestPre.Step
 public import Lantana.ProgramLogic.WeakestPre.WeakestPre
+public import Lantana.ProgramLogic.WeakestPre.Fits
 public import Lantana.ProgramLogic.TemporalRules
 public import Lantana.ProgramLogic.TemporalRulesSet
 public import Lantana.ProgramLogic.TemporalRun
