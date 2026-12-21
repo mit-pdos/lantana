@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Prelude.BigOp
 public import Lantana.Prelude.FunMap
 public import Lantana.Prelude.GenMap
 public import Lantana.Prelude.Ids
@@ -13,4 +14,5 @@ public import Lantana.Prelude.Nat
 public import Lantana.Prelude.Ordinal
 public import Lantana.Prelude.Qp
 
-/-! # The prelude: identifiers, finite maps, ordinals, and facts on standard types -/
+/-! # The prelude: identifiers, finite maps, ordinals, facts on standard types, and big separating
+conjunctions over any BI -/
