@@ -194,27 +194,25 @@ theorem fits_regEntryInterp [DecBelow d b] (hb : Rank.zero < b)
 /-- The registry state under `.rank b` fits at `m`. -/
 theorem fits_regState_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     (hP : LProgramRank B GF Expr State Event Val m) :
-    Fits m (regState (Idx := Idx) (Expr := Expr) (State := State) (Event := Event) (.rank b) d) :=
+    Fits m (regState (.rank b) d) :=
   fits_regStateWith (fits_regEntryInterp_of_le hbm hm hP)
 
 /-- The registry state under `.rank b` fits at `b`. -/
 theorem fits_regState [DecBelow d b] (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) :
-    Fits b (regState (Idx := Idx) (Expr := Expr) (State := State) (Event := Event) (.rank b) d) :=
+    Fits b (regState (.rank b) d) :=
   fits_regState_of_le (Std.le_refl b) hb hP
 
 /-- **The interpretation of the temporal layer under `.rank b` fits at `m`.** -/
 theorem fits_regStateFull_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     (hP : LProgramRank B GF Expr State Event Val m) :
-    Fits m (regStateFull (Idx := Idx) (Expr := Expr) (State := State) (Event := Event)
-      (.rank b) d) :=
+    Fits m (regStateFull (.rank b) d) :=
   (fits_regState_of_le hbm hm hP).sep (Fits.exists fun _ => fits_of_rank_zero)
 
 /-- **The interpretation of the temporal layer under `.rank b` fits at `b`.** -/
 theorem fits_regStateFull [DecBelow d b] (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) :
-    Fits b (regStateFull (Idx := Idx) (Expr := Expr) (State := State) (Event := Event)
-      (.rank b) d) :=
+    Fits b (regStateFull (.rank b) d) :=
   fits_regStateFull_of_le (Std.le_refl b) hb hP
 
 /-- **What the program logic threads between steps under `.rank b` fits at `m`**: the history
@@ -223,14 +221,14 @@ layer. -/
 theorem fits_historyTInterp_of_le [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
     (hP : LProgramRank B GF Expr State Event Val m) (h : List (HistEntry Expr State Event))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    Fits m (historyTInterp (Idx := Idx) (.rank b) d h n σ tp) :=
+    Fits m (historyTInterp (.rank b) d h n σ tp) :=
   (fits_historyInterp hP h n σ tp).sep (fits_regStateFull_of_le hbm hm hP)
 
 /-- **What the program logic threads between steps under `.rank b` fits at `b`.** -/
 theorem fits_historyTInterp [DecBelow d b] (hb : Rank.zero < b)
     (hP : LProgramRank B GF Expr State Event Val b) (h : List (HistEntry Expr State Event))
     (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    Fits b (historyTInterp (Idx := Idx) (.rank b) d h n σ tp) :=
+    Fits b (historyTInterp (.rank b) d h n σ tp) :=
   fits_historyTInterp_of_le (Std.le_refl b) hb hP h n σ tp
 
 end Interp
