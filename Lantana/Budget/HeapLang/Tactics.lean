@@ -282,7 +282,8 @@ structure CoverRules where
   diff : Term → TacticM Term
 
 /-- Takes from each gas of the cover `c` and joins what they gave as the hypothesis `out`. The
-sizes are compared with that of `code`, as in `sizeBelow`. -/
+sizes are compared with that of `code`, as in `sizeBelow`; a side condition that is not proved
+stops the tactic. -/
 partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after : Bool)
     (c : GasCover) (out : Ident) : TacticM Unit := withMainContext do
   let sub (s : String) : Ident := mkIdent (Name.mkSimple (out.getId.toString ++ "✝" ++ s))
@@ -290,7 +291,7 @@ partial def takeCover (tac : String) (r : CoverRules) (code : Expr) (after : Boo
   | .part p =>
     let (μ', hlt) ← sizeBelow tac code p.bound (after := after)
     let μ ← Term.exprToSyntax p.bound
-    evalTactic (← r.take p μ' μ hlt out)
+    Term.withoutErrToSorry <| evalTactic (← r.take p μ' μ hlt out)
   | .insert ck cS =>
     takeCover tac r code after ck (sub "k")
     takeCover tac r code after cS (sub "s")
