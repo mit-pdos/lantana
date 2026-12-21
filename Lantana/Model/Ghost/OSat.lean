@@ -4,15 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.OSatGhost
+public import Lantana.Model.Ghost.OSatGhost
 
 /-! # The invariant of the obligations
 
 The invariant `osat Ω` ties the obligation map `Ω` to the ghost state of the obligations
-(`Lantana.BaseLogic.Obligations.OSatGhost`): `OSatWf` relates its authoritative maps to `Ω`
+(`Lantana/Model/Ghost/OSatGhost.lean`): `OSatWf` relates its authoritative maps to `Ω`
 pointwise, and it holds `OSat.oblInv k g` for every obligation. Its rules allocate an
 obligation, make obligations progress by spending cash, possibly changing their owner, and
-discharge an obligation. See `docs/model.md`, §8. -/
+discharge an obligation. The initial authorities of the cells of the model give `osat ∅`
+(`osat_init`). See `docs/model.md`, §8.
+
+## Main statements
+`osat_alloc_obl_assigned`, `osat_progress`, `osat_discharge`, `osat_chown_set`, `osat_init` -/
 
 @[expose] public noncomputable section
 
@@ -167,18 +171,22 @@ end Obligations
 
 section Osat
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {Idx : Type}
+  [ModelIn Idx B]
 
 /-- The invariant of the ghost state of obligations: the authoritative maps, related to `Ω` by
 `OSatWf`, and `OSat.oblInv` for every obligation. -/
-def osat (Ω : Obligations) : PROP :=
+def osat (Ω : Obligations) : iProp B GF :=
   iprop(∃ S Ns, ⌜OSatWf Ω S Ns⌝ ∗ OSat.stateAuth S ∗ OSat.namesAuth Ns ∗
     [∗map] k ↦ g ∈ Ω, OSat.oblInv k g)
+
+instance osat_hasRank (Ω : Obligations) : HasRank (osat Ω : iProp B GF) Rank.zero := by
+  unfold osat; infer_instance
 
 /-! ### Lookups -/
 
 theorem osat_elem (Ω : Obligations) (k : OblId) :
-    osat Ω ∗ OSat.elem k ⊢@{PROP} ⌜(get? Ω k).isSome⌝ := by
+    osat Ω ∗ OSat.elem k ⊢@{iProp B GF} ⌜(get? Ω k).isSome⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, -, HN, -⟩, He⟩
   icases OSat.elem_lookup Ns k $$ [$HN $He] with %h
@@ -187,7 +195,7 @@ theorem osat_elem (Ω : Obligations) (k : OblId) :
   exact h
 
 theorem osat_elem_lookup (Ω : Obligations) (k : OblId) :
-    osat Ω ∗ OSat.elem k ⊢@{PROP} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ ∨
+    osat Ω ∗ OSat.elem k ⊢@{iProp B GF} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ ∨
       (OSat.discharged k ∗ ⌜get? Ω k = some .discharged⌝) := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, -, HN, HM⟩, He⟩
@@ -207,7 +215,7 @@ theorem osat_elem_lookup (Ω : Obligations) (k : OblId) :
     exact hg
 
 theorem osat_lookup_assigned (Ω : Obligations) (k : OblId) (q : Qp) :
-    osat Ω ∗ OSat.assigned k q ⊢@{PROP} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ := by
+    osat Ω ∗ OSat.assigned k q ⊢@{iProp B GF} ⌜∃ a t, get? Ω k = some (.assigned a t)⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, HS, -, -⟩, Ha⟩
   icases OSat.state_lookup_assigned S k q $$ [$HS $Ha] with %h
@@ -215,7 +223,7 @@ theorem osat_lookup_assigned (Ω : Obligations) (k : OblId) (q : Qp) :
   exact hwf.assigned_of_state h
 
 theorem osat_lookup_discharged (Ω : Obligations) (k : OblId) :
-    osat Ω ∗ OSat.discharged k ⊢@{PROP} ⌜get? Ω k = some .discharged⌝ := by
+    osat Ω ∗ OSat.discharged k ⊢@{iProp B GF} ⌜get? Ω k = some .discharged⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, HS, -, -⟩, Hd⟩
   icases OSat.state_lookup_discharged S k $$ [$HS $Hd] with %h
@@ -223,7 +231,7 @@ theorem osat_lookup_discharged (Ω : Obligations) (k : OblId) :
   exact hwf.discharged_of_state h
 
 theorem osat_fuel_le (Ω : Obligations) (x : OblId) (a : Fuel) :
-    osat Ω ∗ OSat.fuel x a ⊢@{PROP}
+    osat Ω ∗ OSat.fuel x a ⊢@{iProp B GF}
       ⌜∀ f t, get? Ω x = some (.assigned f t) → a ≤ f⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, -, -, HM⟩, Hf⟩
@@ -250,7 +258,7 @@ theorem osat_fuel_le (Ω : Obligations) (x : OblId) (a : Fuel) :
 
 theorem osat_alloc_obl_assigned {Ω : Obligations} {k : OblId} (hk : get? Ω k = none) (α : Fuel)
     (t : ThreadId) :
-    osat Ω ⊢@{PROP} |==> (osat (insert Ω k (.assigned α t)) ∗ OSat.bound k α ∗ OSat.elem k ∗
+    osat Ω ⊢@{iProp B GF} |==> (osat (insert Ω k (.assigned α t)) ∗ OSat.bound k α ∗ OSat.elem k ∗
       OSat.assigned k 1 ∗ OSat.fuel k α ∗ ⌜Obligations.Alloc Ω (insert Ω k (.assigned α t))⌝) := by
   unfold osat
   iintro ⟨%S, %Ns, %hwf, HS, HN, HM⟩
@@ -278,7 +286,7 @@ theorem osat_alloc_obl_assigned {Ω : Obligations} {k : OblId} (hk : get? Ω k =
     exact ⟨k, hk, _, rfl⟩
 
 theorem osat_alloc_obl_discharged {Ω : Obligations} {k : OblId} (hk : get? Ω k = none) (α : Fuel) :
-    osat Ω ⊢@{PROP} |==> (osat (insert Ω k .discharged) ∗ OSat.bound k α ∗ OSat.elem k ∗
+    osat Ω ⊢@{iProp B GF} |==> (osat (insert Ω k .discharged) ∗ OSat.bound k α ∗ OSat.elem k ∗
       OSat.discharged k ∗ OSat.fuel k α ∗ ⌜Obligations.Alloc Ω (insert Ω k .discharged)⌝) := by
   unfold osat
   iintro ⟨%S, %Ns, %hwf, HS, HN, HM⟩
@@ -309,7 +317,7 @@ theorem osat_alloc_obl_discharged {Ω : Obligations} {k : OblId} (hk : get? Ω k
 
 theorem osat_progress_one_owner {Ω : Obligations} {k : OblId} {a : Fuel} {t₁ : ThreadId}
     (t₂ : ThreadId) {c : Fuel} (hk : get? Ω k = some (.assigned a t₁)) (hc : 0 < c) :
-    osat Ω ∗ OSat.fuel k c ⊢@{PROP} |==> ∃ a', osat (insert Ω k (.assigned a' t₂)) ∗
+    osat Ω ∗ OSat.fuel k c ⊢@{iProp B GF} |==> ∃ a', osat (insert Ω k (.assigned a' t₂)) ∗
       ⌜Obligation.Progress (.assigned a t₁) (.assigned a' t₂)⌝ := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, HS, HN, HM⟩, Hf⟩
@@ -340,12 +348,12 @@ theorem osat_progress_one_owner {Ω : Obligations} {k : OblId} {a : Fuel} {t₁ 
 
 theorem osat_progress_one {Ω : Obligations} {k : OblId} {a : Fuel} {t : ThreadId} {c : Fuel}
     (hk : get? Ω k = some (.assigned a t)) (hc : 0 < c) :
-    osat Ω ∗ OSat.fuel k c ⊢@{PROP} |==> ∃ a', osat (insert Ω k (.assigned a' t)) ∗
+    osat Ω ∗ OSat.fuel k c ⊢@{iProp B GF} |==> ∃ a', osat (insert Ω k (.assigned a' t)) ∗
       ⌜Obligation.Progress (.assigned a t) (.assigned a' t)⌝ :=
   osat_progress_one_owner t hk hc
 
 theorem osat_discharge (Ω : Obligations) (k : OblId) :
-    osat Ω ∗ OSat.assigned k 1 ⊢@{PROP} |==> (osat (insert Ω k .discharged) ∗
+    osat Ω ∗ OSat.assigned k 1 ⊢@{iProp B GF} |==> (osat (insert Ω k .discharged) ∗
       OSat.discharged k ∗ ⌜∃ a t, get? Ω k = some (.assigned a t)⌝) := by
   unfold osat
   iintro ⟨⟨%S, %Ns, %hwf, HS, HN, HM⟩, Ha⟩
@@ -376,7 +384,7 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) (D : Obligations) :
     ∀ Ω : Obligations, D ⊆ Ω →
       osat Ω ∗ ([∗map] k ↦ g ∈ D, (⌜C k g⌝ ∗ OSat.fuelPos k) ∨ ⌜¬C k g⌝)
-        ⊢@{PROP} |==> ∃ Ω', osat Ω' ∗
+        ⊢@{iProp B GF} |==> ∃ Ω', osat Ω' ∗
           ⌜Obligations.CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω'⌝ := by
   induction D using LawfulFiniteMap.induction_on with
   | hemp =>
@@ -412,7 +420,7 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
 theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) :
     osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ OSat.fuelPos k) ∨ ⌜¬C k g⌝)
-      ⊢@{PROP} |==> ∃ Ω', osat Ω' ∗ ⌜Obligations.CondProgress C Ω Ω'⌝ := by
+      ⊢@{iProp B GF} |==> ∃ Ω', osat Ω' ∗ ⌜Obligations.CondProgress C Ω Ω'⌝ := by
   refine (osat_progress_sub C hC Ω Ω (PartialMap.subset_refl Ω)).trans (BIUpdate.mono ?_)
   iintro ⟨%Ω', Hs, %h⟩
   iexists Ω'
@@ -427,7 +435,7 @@ Owner changes and owner-preserving progress rounds of a set of obligations, by i
 
 theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : ThreadId)
     (hS : ∀ x, x ∈ S → Ω.ownerOf x = some t) :
-    osat Ω ∗ ([∗set] x ∈ S, OSat.fuelPos x) ⊢@{PROP}
+    osat Ω ∗ ([∗set] x ∈ S, OSat.fuelPos x) ⊢@{iProp B GF}
       |==> ∃ Ω', osat Ω' ∗ ⌜ChownRel S t j Ω Ω'⌝ := by
   induction S using FiniteSet.set_ind with
   | hemp =>
@@ -455,7 +463,7 @@ theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : Threa
 /-- A progress round of thread `i` in the form `oforest_step` needs. -/
 theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
     (hG : ∀ x, x ∈ G ↔ Ω.ownerOf x = some i) :
-    osat Ω ∗ ([∗set] x ∈ G, OSat.fuelPos x) ⊢@{PROP}
+    osat Ω ∗ ([∗set] x ∈ G, OSat.fuelPos x) ⊢@{iProp B GF}
       |==> ∃ Ω', osat Ω' ∗
         ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
           ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ := by
@@ -467,28 +475,13 @@ theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
   ipureintro
   exact ⟨h.condProgress fun x hx => (hG x).2 hx, h.ownerOf_self⟩
 
-end Osat
+/-! ### The initial state -/
 
-/-- The ghost names of the ghost state of obligations. -/
-structure OSatNames where
-  /-- The ghost name of the state map. -/
-  state : GName
-  /-- The ghost name of the map of per-obligation names. -/
-  names : GName
-
-/-- The ghost state of obligations at the names `γ`, over the world's cameras. -/
-@[reducible] def OSatGS_gen.ofNames {G : GSig} [OSatGpreS_gen G] (γ : OSatNames) :
-    OSatGS_gen G where
-  stateName := γ.state
-  namesName := γ.names
-
-theorem osat_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS_gen G] :
-    ⊢@{PROP} |==> ∃ γ : OSatNames, letI := OSatGS_gen.ofNames (G := G) γ; osat ∅ := by
-  imod ghost_map_alloc_empty (G := G) (K := OblId) (V := Bool) with ⟨%γs, HS⟩
-  imod ghost_map_alloc_empty (G := G) (K := OblId) (V := OblNames) with ⟨%γn, HN⟩
-  imodintro
-  iexists ⟨γs, γn⟩
-  unfold osat OSat.stateAuth OSat.namesAuth
+/-- The whole authorities of the empty maps of states and of names, which the initial element of
+the model gives (`ownBaseIn_modelInit`), are the invariant of no obligation. -/
+theorem osat_init : OSat.stateAuth ∅ ∗ OSat.namesAuth ∅ ⊢@{iProp B GF} osat ∅ := by
+  unfold osat
+  iintro ⟨HS, HN⟩
   iexists ∅, ∅
   iframe HS HN
   isplitr
@@ -497,11 +490,6 @@ theorem osat_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS_g
   · iapply BigSepM.bigSepM_empty.mpr
     iempintro
 
-theorem osat_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS_gen G] :
-    ⊢@{PROP} |==> ∃ _ : OSatGS_gen G, osat ∅ := by
-  imod osat_alloc_names (PROP := PROP) with ⟨%γ, H⟩
-  imodintro
-  iexists OSatGS_gen.ofNames γ
-  iexact H
+end Osat
 
 end Lantana.Model

@@ -7,6 +7,9 @@ module
 public import LantanaTest.Algebra
 public import LantanaTest.Algebra.Measure
 public import LantanaTest.Lib.Libraries
+public import LantanaTest.Model.World
+public import LantanaTest.Model.Ghost.OSat
+public import LantanaTest.Model.Ghost.OWit
 public import LantanaTest.Prelude
 public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo
