@@ -139,8 +139,8 @@ theorem relay : ⊢ ticket S P false () := by
   · contradiction
 
 theorem ready : ∃ b : Base, ✓ b ∧ ((ownBase b : WProp) ⊢ free) := by
-  obtain ⟨b, hb, h⟩ := Boot.inhabited false
-  exact ⟨b, hb, h.trans sep_elim_left⟩
+  obtain ⟨b, hb, h⟩ := Boot.inhabited false false
+  exact ⟨b, hb, h.trans (sep_elim_right.trans (sep_elim_right.trans sep_elim_left))⟩
 
 /-- The live branch actually has a compatible initial state and runs. -/
 theorem inhabited :

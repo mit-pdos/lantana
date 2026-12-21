@@ -2,7 +2,7 @@ import CallStudy.Switch
 import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
 
 /-! A miniature hart language. The two steps delimit a window during which
-a suspended process is kept in an invariant. Fault is a stuck non-value. -/
+a suspended process is kept in an invariant. A hart mismatch is stuck. -/
 
 noncomputable section
 namespace NoStepIndex.CallStudy.Machine
@@ -41,18 +41,19 @@ inductive Code where
   | midway (a : Resume)
   | idle (h : Bool)
   | retire (h : Bool)
-  | fault
+  | migrate (target : Bool)
 open Code
 
 def next (a : Resume) := if a.2.2 then start (peer a.1 a.2.1, a.2.1, true) else idle a.2.1
 
-inductive Step : Code × Unit → List Unit → Code × Unit × List Code → Prop where
-  | first (a) : Step (start a, ()) [] (midway a, (), [])
-  | second (a) : Step (midway a, ()) [] (next a, (), [])
-  | spin (h) : Step (idle h, ()) [] (idle h, (), [])
-  | finish (h) : Step (retire h, ()) [] (start (sched h, h, false), (), [])
+inductive Step : Code × Bool → List Unit → Code × Bool × List Code → Prop where
+  | first (a : Resume) : Step (start a, a.2.1) [] (midway a, a.2.1, [])
+  | second (a : Resume) : Step (midway a, a.2.1) [] (next a, a.2.1, [])
+  | spin (h b) : Step (idle h, b) [] (idle h, b, [])
+  | finish (h) : Step (retire h, h) [] (start (sched h, h, false), h, [])
+  | move (h) : Step (migrate h, !h) [] (start (proc, h, true), h, [])
 
-instance : Language Code Unit Unit Empty where
+instance : Language Code Bool Unit Empty where
   primStep := Step
   toVal _ := none
   ofVal w := nomatch w
@@ -60,13 +61,9 @@ instance : Language Code Unit Unit Empty where
   toVal_coe w := nomatch w
   val_stuck _ := rfl
 
-scoped instance : ProgramG Base CellGF Unit Empty where
-  stateInterp _ := iprop(True)
-  forkPost w := nomatch w
-
-theorem pure {x y} (s : Step (x, ()) [] (y, (), [])) : x -ᵖ-> y where
-  safe _ := ⟨_, _, _, s⟩
-  deterministic k := by cases s <;> cases k <;> exact ⟨rfl, rfl, rfl, rfl⟩
+theorem spin_step (h : Bool) : idle h -ᵖ-> idle h where
+  safe b := ⟨_, _, _, Step.spin h b⟩
+  deterministic k := by cases k; exact ⟨rfl, rfl, rfl, rfl⟩
 
 abbrev rank : Ordinal.{0} := Rank.succ Rank.zero
 abbrev bound : Bound Ordinal.{0} := .rank rank
@@ -87,6 +84,13 @@ abbrev saved (i : Party) := ownAt (loc i 4)
 abbrev free := ownAt ⟨0⟩
 abbrev handle := cellInv ⊤ Rank.zero ⟨0⟩
 
+abbrev key (h : Bool) : Loc := if h then ⟨14⟩ else ⟨13⟩
+abbrev active (h : Bool) := ownAt (key h)
+
+scoped instance : ProgramG Base CellGF Bool Empty where
+  stateInterp h := active (!h)
+  forkPost w := nomatch w
+
 abbrev S : Convention Base CellGF Party Unit Resume where
   good _ _ := True
   cells i _ := cells i
@@ -95,7 +99,7 @@ abbrev S : Convention Base CellGF Party Unit Resume where
   restored i _ _ := iprop(stack i ∗ auth i)
   park _ j := auth j
   raw _ j := cells j
-  payload i a j b := iprop(⌜j = peer i a.2.1 ∧ b = a.2.2⌝ ∗ handle)
+  payload i a j b := iprop(⌜j = peer i a.2.1 ∧ b = a.2.2⌝ ∗ handle ∗ active a.2.1)
 
 abbrev interp (G : Index → WProp) : (s : Ordinal.{0}) → LabelAt Base CellGF CellU s → WProp
   | _, .cell _ => iprop(free ∨ record S G proc)
@@ -122,12 +126,12 @@ theorem ranked : jobs.AtRank rank where
   fits_pre G hg q := by
     refine ((fits_pointsTo _ _ _).sep (fits_pointsTo _ _ _)).sep <|
       (fits_pointsTo _ _ _).sep <| Fits.exists fun j => Fits.exists fun back =>
-      Fits.sep ?_ ((fits_pure _ _).sep (fits_invAt (Rank.lt_succ _)))
+      Fits.sep ?_ ((fits_pure _ _).sep ((fits_invAt (Rank.lt_succ _)).sep (fits_pointsTo _ _ _)))
     cases back
     · exact fits_pointsTo _ _ _
     · exact (fits_pointsTo _ _ _).sep (fits_record hg _)
   fits_post _ _ _ w := nomatch w
-  fits_stateInterp _ := fits_true _
+  fits_stateInterp _ := fits_pointsTo _ _ _
   fits_forkPost w := nomatch w
 
 theorem storable : Storable (interp K) Rank.zero iprop(free ∨ record S K proc) ∧
@@ -193,6 +197,52 @@ theorem pinned (h : Bool) : ¬ S.admissible (sched h) () (sched h, !h, true) := 
 
 theorem migratable (h : Bool) : S.admissible proc () (proc, h, true) := ⟨rfl, trivial⟩
 
+theorem rotate (h k : Bool) :
+    active h ∗ active (!h) ⊢ active (!k) ∗ active k := by
+  cases h <;> cases k <;> first | exact .rfl | exact sep_comm.1
+
+theorem unique {x y z : Code} {h k j : Bool} {obs es}
+    (s : Step (x, h) [] (y, k, [])) (t : Step (x, h) obs (z, j, es)) :
+    y = z ∧ k = j ∧ es = [] := by
+  cases s <;> cases t <;> exact ⟨rfl, rfl, rfl⟩
+
+/-- The state holds the other hart's fragment. A step needs the active
+hart, and hands over the new active fragment when the state changes. -/
+theorem physical_step {x y : Code} {h k : Bool} {W : Conf Base CellGF Code Empty → WProp}
+    (step : Step (x, h) [] (y, k, [])) :
+    active h ∗ (active k -∗ W (⊤, y, post)) ⊢ wpPre bound (decode G) W (⊤, x, post) := by
+  rw [wpPre_of_toVal_none (e := x) rfl]
+  iintro ⟨H, Hk⟩ %b Hσ
+  have defn : stateInterp (B := Base) (GF := CellGF) (Val := Empty) b = active (!b) := rfl
+  rw [defn]
+  by_cases ok : b = h
+  · subst b
+    imod fupd_mask_subset (β := bound) (d := decode G) empty_subset with Hclose
+    imodintro
+    isplitr
+    · ipureintro
+      exact ⟨_, _, _, _, step⟩
+    iintro %obs %z %j %es %s
+    obtain ⟨rfl, rfl, rfl⟩ := unique step s
+    imod Hclose
+    imodintro
+    icases rotate h k $$ [$H $Hσ] with ⟨Hσ, H⟩
+    isplitl [Hσ]
+    · exact .rfl
+    isplitl [H Hk]
+    · iapply Hk $$ H
+    · iempintro
+  · have e : (!b) = h := by cases b <;> cases h <;> first | rfl | contradiction
+    rw [e]
+    iapply false_elim
+    iapply exclusive (key h) $$ [$H $Hσ]
+
+theorem take_step {J : CallSpec Base CellGF Code Empty} {x y : Code} {h k : Bool}
+    {X Y : Conf Base CellGF Code Empty → WProp} (step : Step (x, h) [] (y, k, [])) :
+    active h ∗ (active k -∗ gwp bound (decode G) J Y Y ⊤ y post) ⊢
+      gwp bound (decode G) J X Y ⊤ x post :=
+  (physical_step step).trans wpPre_gwp
+
 /-- The part common to both proof methods. The first physical step guards
 the hypotheses. A second separates the deposit from the withdrawal. -/
 theorem round {J : CallSpec Base CellGF Code Empty}
@@ -203,21 +253,29 @@ theorem round {J : CallSpec Base CellGF Code Empty}
     evidence q ∗ input S (record S G) q ⊢
       wpPre bound (decode G) (gwpConf bound (decode G) J X X) (⊤, start q.2.2, post) := by
   rcases q with ⟨i, ⟨⟩, t, h, b⟩
-  refine Entails.trans ?_ (wpPre_pure_step (pure (Step.first (t, h, b))))
-  change _ ⊢ gwp bound (decode G) J X X ⊤ (midway (t, h, b)) post
-  iintro ⟨⟨%had, Hs⟩, ⟨Hst, Ha⟩, Hc, %j, %back, Ho, %hp, #I⟩
+  iintro ⟨⟨%had, Hs⟩, ⟨Hst, Ha⟩, Hc, %j, %back, Ho, %hp, #I, Hz⟩
   change t = i ∧ allowed i h at had
   obtain ⟨rfl, ok⟩ := had
   change j = peer t h ∧ back = b at hp
   obtain ⟨rfl, rfl⟩ := hp
+  iapply physical_step (G := G) (Step.first (t, h, back))
+  isplitl [Hz]
+  · iexact Hz
+  iintro Hz
   cases back
-  · iapply gwp_pure_step (pure (Step.second (t, h, false)))
+  · iapply take_step (Step.second (t, h, false))
+    isplitl [Hz]
+    · iexact Hz
+    iintro -
     simp only [next, Bool.false_eq_true, ↓reduceIte]
-    iapply gwp_of_pure_step_self (pure (Step.spin h))
+    iapply gwp_of_pure_step_self (spin_step h)
   · simp only [offer, ↓reduceIte]
     icases Ho with ⟨Ht, Hr⟩
     imod put (peer t h) (G := G) $$ [$I $Hr] with Hw
-    iapply gwp_pure_step (pure (Step.second (t, h, true)))
+    iapply take_step (Step.second (t, h, true))
+    isplitl [Hz]
+    · iexact Hz
+    iintro Hz
     simp only [next, ↓reduceIte]
     imod get (peer t h) (G := G) $$ [$I $Hw] with ⟨%m, -, Hc', Hst', Hk⟩
     ihave Hown := save ih t $$ Hs
@@ -237,7 +295,9 @@ theorem round {J : CallSpec Base CellGF Code Empty}
     isplit
     · ipureintro
       exact ⟨(back_to ok).symm, rfl⟩
-    · iexact I
+    · isplitl []
+      · iexact I
+      · iexact Hz
 
 theorem via_hypotheses : evidence ≤ K := by
   unfold K certified
@@ -256,21 +316,20 @@ theorem via_licence : evidence ≤ K := by
 
 /-- The resources for two parties on one hart, ready before allocation. -/
 abbrev bundle (i : Party) : WProp := iprop(cells i ∗ stack i ∗ auth i ∗ saved i)
-abbrev boot (h : Bool) : WProp := iprop(free ∗ bundle proc ∗ bundle (sched h))
+abbrev boot (b h : Bool) : WProp := iprop(active b ∗ free ∗ bundle proc ∗ bundle (sched h))
 abbrev hartWP (e : Code) := pwp bound (decode K) ∅ ⊥ ⊤ e post
 
 theorem allocate : free ⊢ fupd bound (decode K) ⊤ ⊤ handle := by
   iintro He
-  iapply invAt_alloc_self (CellU.cell ⟨0⟩) ⊤
-  iintro -
+  iapply invAt_alloc (CellU.cell ⟨0⟩) ⊤
   ileft
   iexact He
 
-theorem dispatch (proof : evidence ≤ K) (h : Bool) :
-    boot h ⊢ hartWP (start (proc, h, true)) := by
-  iintro ⟨He, ⟨Hc, Ht, Ha, Hs⟩, Hc', Ht', Ha', Hs'⟩
-  imod allocate $$ He with #I
-  ihave Hk := save proof proc $$ Hs
+theorem restore (proof : evidence ≤ K) (h : Bool) :
+    active h ∗ handle ∗ auth proc ∗ record S K proc ∗ bundle (sched h) ⊢
+      hartWP (start (proc, h, true)) := by
+  iintro ⟨Hz, #I, Ha, ⟨%m, -, Hc, Ht, Hk⟩, Hc', Ht', Ha', Hs'⟩
+  cases m
   ihave Hk' := save proof (sched h) $$ Hs'
   ihave Ho := park_caller S S (i := proc) (j := sched h) (m := ()) (G := K)
     trivial $$ [$Ha' $Hc' $Ht' $Hk']
@@ -289,12 +348,46 @@ theorem dispatch (proof : evidence ≤ K) (h : Bool) :
   isplit
   · ipureintro
     exact ⟨rfl, rfl⟩
-  · iexact I
+  · isplitl []
+    · iexact I
+    · iexact Hz
+
+theorem prepare (proof : evidence ≤ K) (b h : Bool) :
+    boot b h ⊢ fupd bound (decode K) ⊤ ⊤
+      iprop(active b ∗ handle ∗ auth proc ∗ record S K proc ∗ bundle (sched h)) := by
+  iintro ⟨Hz, He, ⟨Hc, Ht, Ha, Hs⟩, Hsched⟩
+  imod allocate $$ He with #I
+  ihave Hk := save proof proc $$ Hs
+  ihave Hr := pack S (G := K) (i := proc) (m := ()) trivial $$ [$Hc $Ht $Hk]
+  imodintro
+  iframe Hz I Ha Hr Hsched
+
+theorem dispatch (proof : evidence ≤ K) (h : Bool) :
+    boot h h ⊢ hartWP (start (proc, h, true)) :=
+  (prepare proof h h).trans ((fupd_mono (restore proof h)).trans fupd_gwp)
+
+/-- Park the process while running on the other hart. The original stack,
+private continuation and cells are in the invariant at the migration step. -/
+theorem migrate_process (proof : evidence ≤ K) (h : Bool) :
+    boot (!h) h ⊢ hartWP (migrate h) := by
+  iintro Hb
+  imod prepare proof (!h) h $$ Hb with ⟨Hz, #I, Ha, Hr, Hsched⟩
+  imod put proc (G := K) $$ [$I $Hr] with Hw
+  iapply take_step (G := K) (Step.move h)
+  isplitl [Hz]
+  · iexact Hz
+  iintro Hz
+  imod get proc (G := K) $$ [$I $Hw] with Hr
+  iapply restore proof h
+  iframe Hz I Ha Hr Hsched
 
 theorem zombie (proof : evidence ≤ K) (h : Bool) :
-    free ∗ cells proc ∗ bundle (sched h) ⊢ hartWP (retire h) := by
-  iintro ⟨He, Hp, Hc, Ht, Ha, Hs⟩
-  iapply gwp_pure_step (pure (Step.finish h))
+    active h ∗ free ∗ cells proc ∗ bundle (sched h) ⊢ hartWP (retire h) := by
+  iintro ⟨Hz, He, Hp, Hc, Ht, Ha, Hs⟩
+  iapply take_step (G := K) (Step.finish h)
+  isplitl [Hz]
+  · iexact Hz
+  iintro Hz
   imod allocate $$ He with #I
   ihave Hk := save proof (sched h) $$ Hs
   iapply resume_final S decode start (i := sched h) (j := proc) (m := ())
@@ -313,6 +406,8 @@ theorem zombie (proof : evidence ≤ K) (h : Bool) :
   isplit
   · ipureintro
     exact ⟨rfl, rfl⟩
-  · iexact I
+  · isplitl []
+    · iexact I
+    · iexact Hz
 
 end NoStepIndex.CallStudy.Machine

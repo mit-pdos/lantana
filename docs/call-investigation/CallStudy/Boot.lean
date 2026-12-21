@@ -10,51 +10,60 @@ open HeapLangNotation Ordinals Switch Machine Machine.Party Machine.Code
 open NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
   (CellU Base CellGF WProp cellInv cellInv_acc)
 
-abbrev addresses (h : Bool) : List Loc :=
-  [⟨0⟩, loc proc 1, loc proc 2, loc proc 3, loc proc 4,
+abbrev addresses (b h : Bool) : List Loc :=
+  [key (!b), key b, ⟨0⟩, loc proc 1, loc proc 2, loc proc 3, loc proc 4,
     loc (sched h) 1, loc (sched h) 2, loc (sched h) 3, loc (sched h) 4]
 
-abbrev heap := Iris.HeapLang.allocCells ⟨0⟩ 13 (some hl_val(#()))
+abbrev heap := Iris.HeapLang.allocCells ⟨0⟩ 15 (some hl_val(#()))
 
-theorem present (h : Bool) (l : Loc) (hl : l ∈ addresses h) :
+theorem present (b h : Bool) (l : Loc) (hl : l ∈ addresses b h) :
     Std.PartialMap.get? (M := Iris.HeapLang.HeapF) heap l = some (some hl_val(#())) := by
   unfold heap
   rw [Iris.HeapLang.get?_allocCells, ite_eq_left]
   refine ⟨l.n.toNat, ?_⟩
-  cases h <;> simp [addresses] at hl <;>
-    rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  cases b <;> cases h <;> simp [addresses] at hl <;>
+    rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-theorem split (h : Bool) : ([∗list] l ∈ addresses h, ownAt l) ⊢ boot h := by
-  change free ∗ cells proc ∗ stack proc ∗ auth proc ∗ saved proc ∗ cells (sched h) ∗
-    stack (sched h) ∗ auth (sched h) ∗ saved (sched h) ∗ emp ⊢ _
-  iintro ⟨He, Hc, Ht, Ha, Hs, Hc', Ht', Ha', Hs', -⟩
+theorem split (b h : Bool) : ([∗list] l ∈ addresses b h, ownAt l) ⊢ active (!b) ∗ boot b h := by
+  change active (!b) ∗ active b ∗ free ∗ cells proc ∗ stack proc ∗ auth proc ∗ saved proc ∗
+    cells (sched h) ∗ stack (sched h) ∗ auth (sched h) ∗ saved (sched h) ∗ emp ⊢ _
+  iintro ⟨Hi, Hz, He, Hc, Ht, Ha, Hs, Hc', Ht', Ha', Hs', -⟩
   unfold boot bundle
-  iframe He Hc Ht Ha Hs Hc' Ht' Ha' Hs'
+  iframe Hi Hz He Hc Ht Ha Hs Hc' Ht' Ha' Hs'
 
-theorem inhabited (h : Bool) : ∃ b : Base, ✓ b ∧ ((ownBase b : WProp) ⊢ boot h) := by
-  obtain ⟨b, hb, init⟩ := exists_heap_init (GF := CellGF) (b' := (unit : Unit))
-    (H := Iris.HeapLang.HeapF) heap (ls := addresses h) (by cases h <;> decide)
-    (fun l hl => by rw [present h l hl]; exact Option.some_ne_none _) unit_valid
-  refine ⟨b, hb, init.trans (sep_elim_right.trans (sep_elim_left.trans
-    (Entails.trans ?_ (split h))))⟩
+theorem inhabited (b h : Bool) :
+    ∃ u : Base, ✓ u ∧ ((ownBase u : WProp) ⊢ active (!b) ∗ boot b h) := by
+  obtain ⟨u, hb, init⟩ := exists_heap_init (GF := CellGF) (b' := (unit : Unit))
+    (H := Iris.HeapLang.HeapF) heap (ls := addresses b h) (by cases b <;> cases h <;> decide)
+    (fun l hl => by rw [present b h l hl]; exact Option.some_ne_none _) unit_valid
+  refine ⟨u, hb, init.trans (sep_elim_right.trans (sep_elim_left.trans
+    (Entails.trans ?_ (split b h))))⟩
   refine BigSepL.bigSepL_mono fun {k l} hk => ?_
   iintro ⟨%w, %hw, Hl⟩
-  rw [present h l (List.mem_of_getElem? hk)] at hw
+  rw [present b h l (List.mem_of_getElem? hk)] at hw
   cases hw
   iexact Hl
 
-theorem safe {h : Bool} {e : Code} (wp : boot h ⊢ hartWP e) :
-    Adequate e () (fun _ => True) := by
-  obtain ⟨b, hb, init⟩ := inhabited h
-  refine pwp_adequacy (β := bound) (initial_ownBase hb)
+theorem safe {b h : Bool} {e : Code} (wp : boot b h ⊢ hartWP e) :
+    Adequate e b (fun _ => True) := by
+  obtain ⟨u, hu, init⟩ := inhabited b h
+  refine pwp_adequacy (β := bound) (initial_ownBase hu)
     (bupd_exists_intro_trans (decode K) (Entails.trans ?_ fupd_intro))
-  exact emp_sep.2.trans (sep_mono true_intro (init.trans (wp.trans
-    (gwp_mono fun v => nomatch v))))
+  exact init.trans (sep_mono_right (wp.trans (gwp_mono fun v => nomatch v)))
 
-theorem both (h : Bool) (proof : evidence ≤ K) :
-    Adequate (start (proc, h, true)) () (fun _ => True) ∧
-    Adequate (retire h) () (fun _ => True) := by
-  refine ⟨safe (dispatch proof h), safe (h := h) ?_⟩
-  exact (sep_mono_right (sep_mono_left sep_elim_left)).trans (zombie proof h)
+theorem paths (h : Bool) (proof : evidence ≤ K) :
+    Adequate (start (proc, h, true)) h (fun _ => True) ∧
+    Adequate (retire h) h (fun _ => True) ∧
+    Adequate (migrate h) (!h) (fun _ => True) := by
+  refine ⟨safe (dispatch proof h), safe (h := h) ?_, safe (migrate_process proof h)⟩
+  exact (sep_mono_right (sep_mono_right (sep_mono_left sep_elim_left))).trans (zombie proof h)
+
+theorem wrong_hart (h : Bool) : ¬ (boot (!h) h ⊢ hartWP (start (proc, h, true))) := by
+  intro wp
+  rcases (safe wp).not_stuck .refl _ List.mem_cons_self with hv | hr
+  · cases hv
+  · obtain ⟨_, _, _, _, s⟩ := hr
+    change Step _ _ _ at s
+    cases h <;> cases s
 
 end NoStepIndex.CallStudy.Boot
