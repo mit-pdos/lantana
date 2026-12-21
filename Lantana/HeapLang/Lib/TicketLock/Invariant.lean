@@ -34,7 +34,6 @@ code. The lemmas on the tickets that the specifications use close the file.
 namespace Lantana.HeapLang.TicketLock
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex NoStepIndex.Formula
 open Lantana Lantana.Model Lantana.HeapLangNotation
-open Ordinals (Ordinal)
 open scoped Lantana.Sig Lantana.TrProp Lantana.Measure Iris.Std.PartialMap
 
 /-! ## The programs -/
@@ -460,14 +459,6 @@ The holder of the discarded alive token knows that the lock invariant stays in i
 the always of the lock invariant is then registered with the canonical property of the alive
 branch, so that the trace sees it. -/
 
-/-- The always of the code `p` at the level `s`, registered with the trace property `T` in place
-of the canonical property of `p`, has a code. Not an instance: the label of a code given by a
-reducible definition does not match its key. -/
-abbrev alwaysIGuarAt_hasCode {S : Sig} (s : Ordinal.{0}) (N : Namespace) (p : S.Code)
-    (T : TrProp (EventCfg Exp State Empty)) :
-    HasCode S.level (alwaysIGuarAt s N ⟨S.rank, p.form⟩ T) := by
-  rw [alwaysIGuarAt_unfold, Code.invAt_form]; infer_instance
-
 section Alive
 variable {S : Sig} [GhostMapIn Int TicketInfo IntMap S.Base]
   [GhostMapIn Int (Option OblId) IntMap S.Base] [Component (GenMap (GhostVarR Int)) S.Base]
@@ -478,7 +469,7 @@ canonical property of its alive branch. -/
 def isFairLockAliveWith (X : NextCell S) (tl : Val) (γ : TicketLockName) (R : S.Code) :
     S.iProp :=
   iprop(isFairLockWith X tl γ R ∗ ∃ next curr : Loc, ⌜tl = vLock next curr⌝ ∗
-    alwaysIGuarAt 1 invN ⟨S.rank, (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R).form⟩
+    alwaysIAs 1 invN (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
       (S.canon 1 (lockInvAlive X γ.γt γ.γo γ.γc next curr R)))
 
 instance isFairLockAliveWith_persistent (X : NextCell S) (tl : Val) (γ : TicketLockName)
@@ -487,9 +478,6 @@ instance isFairLockAliveWith_persistent (X : NextCell S) (tl : Val) (γ : Ticket
 
 instance isFairLockAliveWith_hasCode (X : NextCell S) (tl : Val) (γ : TicketLockName)
     (R : S.Code) : HasCode S.level (isFairLockAliveWith X tl γ R) := by
-  have (next curr : Loc) := alwaysIGuarAt_hasCode 1 invN
-    (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
-    (S.canon 1 (lockInvAlive X γ.γt γ.γo γ.γc next curr R))
   unfold isFairLockAliveWith; infer_instance
 
 theorem isFairLockAliveWith_isFairLockWith (X : NextCell S) (tl : Val) (γ : TicketLockName)

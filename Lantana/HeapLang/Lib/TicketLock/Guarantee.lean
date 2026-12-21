@@ -202,7 +202,7 @@ instance guarOfAt_isFairLockAlive (G : S.Know) (tl : Val) (γ : TicketLockName) 
   iintro %curr
   iapply guarAt_sep
   · iapply guarAt_pure
-  iapply (guarAt_alwaysIGuarAt h1t).trans (guarAt_weaken (TrProp.always_mono (Level.canon_le
+  iapply (Level.guar_alwaysIAs h1t).trans (guarAt_weaken (TrProp.always_mono (Level.canon_le
     fun G' => guar_lockInvAlive G' γ.γt γ.γo γ.γc next curr R)))⟩
 
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : S.Code) :
@@ -218,11 +218,9 @@ theorem isFairLockWith_register_alive {G : S.Know} {E : NSet Name} (X : NextCell
   iintro #H #AL
   unfold isFairLockWith
   icases H with ⟨%next, %curr, %htl, #I, #K⟩
-  imod alwaysIGuarAt_register (β := S.bound) (d := S.level.dec G) (s := 1)
-    (c := ⟨S.rank, (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R).form⟩)
-    ((lockInv X γ.γt γ.γo γ.γc γ.γa next curr R).dec_means G) hE $$ [I] [] with #IA
-  · rw [Code.invAt_form]
-    iapply Level.alwaysI_handle $$ I
+  imod Level.alwaysIAs_register (G := G) (s := 1) (p := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
+    (T := S.canon 1 (lockInvAlive X γ.γt γ.γo γ.γc next curr R)) hE $$ [I] [] with #IA
+  · iapply Level.alwaysI_handle $$ I
   · iapply guarAt_or_excl _ _ _ ghostVar_full_false $$ AL
     iapply Level.guarAt_canon 1 (lockInvAlive X γ.γt γ.γo γ.γc next curr R) G
   imodintro
