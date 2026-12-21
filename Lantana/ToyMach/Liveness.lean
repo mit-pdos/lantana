@@ -6,7 +6,7 @@ module
 
 public import Lantana.ToyMach.Safety
 public import Lantana.ToyMach.BytesLive
-public import Lantana.Trace.CrashRegistry.Traces
+public import Lantana.Extensions.CrashRegistry.Traces
 
 /-! # ToyMach: the two liveness properties
 

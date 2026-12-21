@@ -18,6 +18,7 @@ public import Lantana.ToyMach.Ledger
 public import Lantana.ToyMach.Init
 public import Lantana.ToyMach.Readings
 public import Lantana.ToyMach.Safety
+public import Lantana.ToyMach.Liveness
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.RulesAt
 public import Lantana.ToyMach.Rules
