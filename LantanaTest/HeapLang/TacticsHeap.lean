@@ -281,7 +281,8 @@ example (Φ : Val → iProp Base GF) :
 
 /-- A postcondition that eliminates the model update is left as it is. -/
 example (Ψ : Val → iProp Base GF) :
-    glwp β d J r g i E hl(#2) Ψ ⊢ glwp β d J r g i E hl(#1) fun _ => glwp β d J r g i E hl(#2) Ψ := by
+    glwp β d J r g i E hl(#2) Ψ ⊢
+      glwp β d J r g i E hl(#1) fun _ => glwp β d J r g i E hl(#2) Ψ := by
   iintro H
   lwp_value
   iexact H
@@ -460,8 +461,11 @@ example (l : Loc) (q : Qp) (v : Val) (Φ : Val → iProp Base GF) :
   iintro ⟨HT, HD, HF, Hl⟩
   lwp_store
 
-/-- error: lwp_xchg: the points-to Hl of l is at the fraction DFrac.discard: a write needs the whole points-to l ↦ _ in the spatial context -/
-#guard_msgs in
+/--
+error: lwp_xchg: the points-to Hl of l is at the fraction DFrac.discard: a write needs the
+whole points-to l ↦ _ in the spatial context
+-/
+#guard_msgs (whitespace := lax) in
 example (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(xchg(#l, #1)) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗ l ↦□ v
       ⊢ glwp β d J r g i E hl(xchg(#l, #1)) Φ := by

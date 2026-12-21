@@ -4,166 +4,90 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang
-public import LantanaTest.ProgramLogic.Coind
+public import Lantana.HeapLang.TacticsHeap
+public import Lantana.Extensions.ProgramLogic.WeakestPre.Link
+public import LantanaTest.HeapLang.Tactics
+public import LantanaTest.ProofMode.CofixLifting
 
 /-! # Tests of HeapLang's laws and tactics at a call specification
 
-At any call specification `J`, each step of a program with an allocation, a store and a load
-keeps `J`; a client calls an operation given by triples in a context
-(`lwp.CallSpec_gen.lwp_call_triples`), once and in a loop by `lwp_coind`; both are closed into a
-plain `lWP` against an implementation of the operation.
-See `docs/program-logic.md`, §2.4. -/
+At the closed base of `LantanaTest/HeapLang/Tactics.lean` and any call specification `J`, each
+step of a program with an allocation, a store and a load keeps `J` and ends at the hypotheses
+`g g`. The client of an operation given by triples, once (`client_spec`) and in a loop
+(`reader_spec`), is in `LantanaTest/HeapLang/Tactics.lean`; here an implementation of the
+operation, a load, meets its triples (`get_spec`), and both clients are closed against it into
+a judgment against `∅` (`LCallSpec.plwp_close_triples`). -/
+
+@[expose] public noncomputable section
 
 namespace LantanaTest.HeapLang.SpecRules
 
-open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang
+open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.Model Lantana.HeapLang
+open Lantana.HeapLangNotation
+open LantanaTest.HeapLang.Tactics (Base readSpec client_spec reader reader_spec)
+open Ordinals (Ordinal)
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {J : lwp.CallSpec Exp Val GF} {r g : lwp.Hyp Exp Val GF}
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} Base GF U → iProp Base GF}
+  {J : LCallSpec Base GF Exp Val} {r g : LConf Base GF Exp Val → iProp Base GF}
+  {i : ThreadId} {E : NSet Name} {C : List ECtxItem}
 
 /-! ## The heap at any specification -/
 
 /-- An allocation, a store and a load, each in a context. -/
-example (Φ : Val → IProp GF) :
+example (Φ : Val → iProp Base GF) :
     threadExpr i C hl(let x := ref(#1); x ← #2; !x) ∗ thCarriers i ∅ ∗
       (threadExpr i C hl(#2) -∗ Φ hl_val(#2))
-      ⊢ lWP[J]⟨r, g⟩ hl(let x := ref(#1); x ← #2; !x) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HΦ⟩
+      ⊢ glwp β d J r g i E hl(let x := ref(#1); x ← #2; !x) Φ := by
+  iintro ⟨HT, HD, HΦ⟩
   ihave HF : Obl.fuels ∅ 10 $$ []
   · iapply Obl.fuels_empty
-  lwp_bind hl(ref(#1))
-  iapply lwp_alloc hl_val(#1) $$ [HT HG]
-  · iframe HT
-    iapply stepPre_nil $$ HG
-    iapply Obl.fuels_empty
-  iintro %l ⟨HT, ⟨HG, -⟩, Hl, -⟩
-  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_pures
-  guard_lwp_hyps g
-  lwp_bind hl(#l ← #2)
-  iapply lwp_store l hl_val(#1) hl_val(#2) $$ [HT HG Hl]
-  · iframe HT Hl
-    iapply stepPre_nil $$ HG
-    iapply Obl.fuels_empty
-  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
-  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_pures
-  guard_lwp lWP[J]⟨g, g⟩ hl(!#l) @ s; i; E {{ Φ }}
-  iapply lwp_load l (DFrac.own 1) hl_val(#2) $$ [HT HG Hl]
-  · iframe HT Hl
-    iapply stepPre_nil $$ HG
-    iapply Obl.fuels_empty
-  iintro ⟨HT, -, -⟩
+  lwp_alloc l with Hl
+  guard_glwp_hyps g
+  lwp_store
+  guard_glwp_hyps g
+  lwp_load
+  guard_glwp_hyps g
+  lwp_value
+  imodintro
   iapply HΦ $$ HT
-
-/-! ## An operation given by triples -/
-
-/-- The operation `f #l` reads the location `l`, at any mask; the caller's token is in the
-context `C`. -/
-noncomputable abbrev readSpec (f : Val) : lwp.CallSpec Exp Val GF :=
-  .triples (A := Loc × Val × List ECtxItem)
-    (fun _ a i => iprop(threadExpr i a.2.2 hl(v(&f) #(a.1)) ∗ thCarriers i ∅ ∗ a.1 ↦ some a.2.1))
-    (fun a => hl(v(&f) #(a.1))) (fun _ => ∅)
-    (fun a i w => iprop(⌜w = a.2.1⌝ ∗ threadExpr i a.2.2 (.val a.2.1) ∗ thCarriers i ∅ ∗
-      a.1 ↦ some a.2.1))
-
-/-- A client that calls `f #l` in a context, with pure steps before and after the call, against
-`readSpec f ∪ J`. -/
-theorem client_spec (f : Val) (l : Loc) (Φ : Val → IProp GF) :
-    threadExpr i C hl(let y := #1 + #1; v(&f) #l + y) ∗ thCarriers i ∅ ∗ l ↦ some hl_val(#3) ∗
-      (threadExpr i C hl(#5) -∗ Φ hl_val(#5))
-      ⊢ lWP[readSpec f ∪ J] hl(let y := #1 + #1; v(&f) #l + y) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, Hl, HΦ⟩
-  ihave HF : Obl.fuels ∅ 10 $$ []
-  · iapply Obl.fuels_empty
-  lwp_pures
-  lwp_bind hl(v(&f) #l)
-  iapply lwp.CallSpec.lwp_call_triples lwp.CallSpec.le_union_left (l, hl_val(#3), _)
-    Std.LawfulSet.empty_subset rfl
-  isplitl [HT HG Hl]
-  · iframe
-  iintro %w ⟨%hw, HT, HG, Hl⟩
-  subst hw
-  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_pures
-  guard_lwp lWP[readSpec f ∪ J] hl(#5) @ s; i; E {{ Φ }}
-  iapply lwp_value'
-  iapply HΦ $$ HT
-
-/-- A loop that calls `f` forever. -/
-def reader (f : Val) : Val := hl_val(rec loop x := v(&f) x; loop x)
-
-/-- The loop against any `J` that contains `readSpec f`, by `lwp_coind`. -/
-theorem reader_spec (f : Val) (hJ : readSpec f ≤ J) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(&(reader f)) #l) ∗ thCarriers i ∅ ∗ l ↦ some v
-      ⊢ lWP[J] hl(v(&(reader f)) #l) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, Hl⟩
-  lwp_coind as IH
-  ihave HF : Obl.fuels ∅ 3 $$ []
-  · iapply Obl.fuels_empty
-  unfold reader
-  lwp_step
-  lwp_expr_simp
-  guard_lwp_hyps g
-  lwp_bind hl(v(&f) #l)
-  iapply lwp.CallSpec.lwp_call_triples hJ (l, v, _) Std.LawfulSet.empty_subset rfl
-  isplitl [HT HG Hl]
-  · iframe
-  iintro %w ⟨%hw, HT, HG, Hl⟩
-  subst hw
-  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step
-  lwp_step
-  lwp_expr_simp
-  guard_lwp_hyps g
-  iapply IH $$ HT HG Hl
 
 /-! ## Closing against an implementation -/
 
 /-- An implementation of the operation: a load. -/
 def get : Val := hl_val(λ x, !x)
 
-/-- `get` implements `readSpec get` against any `J`. -/
+/-- `get` meets the triples of `readSpec get`, at the mask `∅` and any `J`. -/
 theorem get_spec (l : Loc) (v : Val) (C : List ECtxItem) :
-    (threadExpr i C hl(v(&get) #l) : IProp GF) ∗ thCarriers i ∅ ∗ l ↦ some v ⊢
-      lWP[J] hl(v(&get) #l) @ s; i; ∅
-        {{ w, ⌜w = v⌝ ∗ threadExpr i C (.val v) ∗ thCarriers i ∅ ∗ l ↦ some v }} := by
-  iintro ⟨HT, HG, Hl⟩
-  ihave HF : Obl.fuels ∅ 1 $$ []
+    threadExpr i C hl(v(&get) #l) ∗ thCarriers i ∅ ∗ l ↦ v ⊢
+      plwp β d J ⊥ i ∅ hl(v(&get) #l)
+        (fun w => iprop(⌜w = v⌝ ∗ threadExpr i C (.ofVal v) ∗ thCarriers i ∅ ∗ l ↦ v)) := by
+  iintro ⟨HT, HD, Hl⟩
+  ihave HF : Obl.fuels ∅ 2 $$ []
   · iapply Obl.fuels_empty
-  unfold get
-  lwp_step
-  lwp_expr_simp
-  iapply lwp_load l (DFrac.own 1) v $$ [HT HG Hl]
-  · iframe HT Hl
-    iapply stepPre_nil $$ HG
-    iapply Obl.fuels_empty
-  iintro ⟨HT, ⟨HG, -⟩, Hl⟩
+  lwp_rec
+  lwp_load
+  lwp_value
+  imodintro
   iframe
   ipureintro
   rfl
 
-theorem get_implemented : (readSpec (GF := GF) get).Implemented s :=
-  .triples fun _ a _ => get_spec a.1 a.2.1 a.2.2
-
 /-- The client of `get`, closed. -/
-theorem client_closed (l : Loc) (Φ : Val → IProp GF) :
+theorem client_closed (l : Loc) (Φ : Val → iProp Base GF) :
     threadExpr i C hl(let y := #1 + #1; v(&get) #l + y) ∗ thCarriers i ∅ ∗
-      l ↦ some hl_val(#3) ∗ (threadExpr i C hl(#5) -∗ Φ hl_val(#5))
-      ⊢ lWP hl(let y := #1 + #1; v(&get) #l + y) @ s; i; E {{ Φ }} :=
-  (client_spec (J := ∅) get l Φ).trans get_implemented.close_empty
+      l ↦ hl_val(#3) ∗ (threadExpr i C hl(#5) -∗ Φ hl_val(#5))
+      ⊢ plwp β d ∅ ⊥ i E hl(let y := #1 + #1; v(&get) #l + y) Φ :=
+  (client_spec (J := ∅) get l Φ).trans
+    (LCallSpec.plwp_close_triples fun a _ => get_spec a.1 a.2.1 a.2.2)
 
 /-- The loop over `get`, closed. -/
-theorem reader_closed (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(&(reader get)) #l) ∗ thCarriers i ∅ ∗ l ↦ some v
-      ⊢ lWP hl(v(&(reader get)) #l) @ s; i; E {{ Φ }} :=
-  (reader_spec get (lwp.CallSpec.le_refl _) l v Φ).trans get_implemented.close_empty
+theorem reader_closed (l : Loc) (v : Val) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(v(&(reader get)) #l) ∗ thCarriers i ∅ ∗ l ↦ v
+      ⊢ plwp β d ∅ ⊥ i E hl(v(&(reader get)) #l) Φ :=
+  (reader_spec (J := readSpec get ∪ ∅) get LCallSpec.le_union_left l v Φ).trans
+    (LCallSpec.plwp_close_triples fun a _ => get_spec a.1 a.2.1 a.2.2)
 
 end LantanaTest.HeapLang.SpecRules
+
+end
