@@ -15,7 +15,7 @@ while the state is `false`, a killer, a reviver, and a thread that forks a finis
 emits an event. The base is closed, as in `LantanaTest/ProgramLogic/WeakestPre/Lang.lean`. The
 state interpretation is a ledger that holds the empty bill of every thread of the pool: a step
 takes the stepping thread's bill out before the step and puts it back after, and a fork puts the
-forked thread's bill in. An invariant is opened around a step at any base, where `iinv` is found.
+forked thread's bill in; an invariant is opened before a step and closed after it.
 See `Lantana/ProgramLogic/WeakestPre/Lifting.lean`. -/
 
 @[expose] public noncomputable section
@@ -155,45 +155,6 @@ theorem keepsCrashed_spawn (i : ThreadId) : KeepsCrashed i Exp.spawn := by
       simp only [List.getElem?_singleton]
       split <;> simp
 
-/-! ## The ledger, at any base with the cells of the model -/
-
-section Ledger
-
-variable {B : Type 2} [UCMRA B] [ModelIn Empty B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
-
-/-- The ledger of a pool: the bill of every thread, empty. -/
-def ledger (tp : ThreadPool Exp) : iProp B GF := iprop([∗list] j ↦ _e ∈ tp, thCarriers j ∅)
-
-/-- The parameters of a program of the language: the ledger with no more events than threads,
-and the postcondition `True` of forked threads. -/
-instance instLProgramG : LProgramG B GF Exp St Unit Unit where
-  stateInterp _ es tp := iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp)
-  forkPost _ _ := iprop(True)
-
-theorem forkPost_eq (j : ThreadId) (v : Unit) :
-    (forkPost (Expr := Exp) (State := St) j v : iProp B GF) = iprop(True) :=
-  rfl
-
-theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
-    (stateInterp σ es tp : iProp B GF) = iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp) :=
-  rfl
-
-/-- The bill of a thread of the pool comes out of the ledger, and goes back after a step of the
-thread. -/
-theorem ledger_acc {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
-    ledger (B := B) (GF := GF) tp ⊢
-      thCarriers i ∅ ∗ ∀ e', thCarriers i ∅ -∗ ledger (tp.set i e') := by
-  unfold ledger
-  exact (BigSepL.bigSepL_lookup_acc hi).mp
-
-/-- A forked thread's bill joins the ledger. -/
-theorem ledger_snoc (tp : ThreadPool Exp) (e : Exp) :
-    ledger (B := B) (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ ledger (tp ++ [e]) := by
-  unfold ledger
-  exact BigSepL.bigSepL_snoc.mpr
-
-end Ledger
-
 /-! ## The base -/
 
 /-- The base of the tests: the cells of the model, with no fairness assumption, and those of the
@@ -208,6 +169,45 @@ instance Base.modelIn : ModelIn Empty Base := by unfold Base; infer_instance
 
 /-- The cells of the trace layer in the base. -/
 instance Base.traceIn : TraceIn Exp St Unit Base := by unfold Base; infer_instance
+
+/-! ## The ledger -/
+
+section Ledger
+
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
+
+/-- The ledger of a pool: the bill of every thread, empty. -/
+def ledger (tp : ThreadPool Exp) : iProp Base GF := iprop([∗list] j ↦ _e ∈ tp, thCarriers j ∅)
+
+/-- The parameters of a program of the language: the ledger with no more events than threads,
+and the postcondition `True` of forked threads. -/
+instance instLProgramG : LProgramG Base GF Exp St Unit Unit where
+  stateInterp _ es tp := iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp)
+  forkPost _ _ := iprop(True)
+
+theorem forkPost_eq (j : ThreadId) (v : Unit) :
+    (forkPost (Expr := Exp) (State := St) j v : iProp Base GF) = iprop(True) :=
+  rfl
+
+theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
+    (stateInterp σ es tp : iProp Base GF) = iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp) :=
+  rfl
+
+/-- The bill of a thread of the pool comes out of the ledger, and goes back after a step of the
+thread. -/
+theorem ledger_acc {tp : ThreadPool Exp} {i : ThreadId} {e : Exp} (hi : tp[i]? = some e) :
+    ledger (GF := GF) tp ⊢
+      thCarriers i ∅ ∗ ∀ e', thCarriers i ∅ -∗ ledger (tp.set i e') := by
+  unfold ledger
+  exact (BigSepL.bigSepL_lookup_acc hi).mp
+
+/-- A forked thread's bill joins the ledger. -/
+theorem ledger_snoc (tp : ThreadPool Exp) (e : Exp) :
+    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ ledger (tp ++ [e]) := by
+  unfold ledger
+  exact BigSepL.bigSepL_snoc.mpr
+
+end Ledger
 
 /-! ## The steps -/
 
@@ -391,22 +391,19 @@ example : ⊢ glwp β d J r g i E Exp.spawn (fun _ => iprop(True)) := by
 
 end Steps
 
-/-! ## An invariant opened around a step, at any base
+/-! ## An invariant opened around a step -/
 
-At the closed base, instance search for `iinv` exceeds the default `synthInstance.maxSize`, as in
-`LantanaTest/Lib/Libraries.lean`; the rules of the invariants do not depend on the base. -/
+section Invariant
 
-section General
-
-variable {B : Type 2} [UCMRA B] [ModelIn Empty B] [TraceIn Exp St Unit B]
-  {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U] [NativeLabel U]
-  {β : Bound Ordinal.{2}} {D : (r : Ordinal.{2}) → LabelAt B GF U r → iProp B GF}
-  [ReadsNative D] {J : LCallSpec B GF Exp Unit} {r g : LConf B GF Exp Unit → iProp B GF}
-  {i : ThreadId} {E : NSet Name}
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U]
+  [NativeLabel U] {β : Bound Ordinal.{2}}
+  {D : (r : Ordinal.{2}) → LabelAt Base GF U r → iProp Base GF} [ReadsNative D]
+  {J : LCallSpec Base GF Exp Unit} {r g : LConf Base GF Exp Unit → iProp Base GF} {i : ThreadId}
+  {E : NSet Name}
 
 /-- A step of the reviver in the shape of Iris-Lean's `wp_lift_step`: an invariant is opened
 before the step and closed in the update that returns the state interpretation. -/
-example (N : Namespace) (P : iProp B GF) [Persistent P] {t : Ordinal.{2}} [HasRank P t]
+example (N : Namespace) (P : iProp Base GF) [Persistent P] {t : Ordinal.{2}} [HasRank P t]
     [RankIn t β] (hN : ↑N ⊆ E) :
     invP ↑N P ⊢ glwp β (dec D) J r g i E Exp.revive (fun _ => P) := by
   iintro #Hinv
@@ -423,7 +420,7 @@ example (N : Namespace) (P : iProp B GF) [Persistent P] {t : Ordinal.{2}} [HasRa
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  ihave Hc := Fair.counts_none (B := B) (GF := GF) (Idx := Empty)
+  ihave Hc := Fair.counts_none (B := Base) (GF := GF) (Idx := Empty)
   imodintro
   iexists ∅, ∅
   iframe HD
@@ -464,6 +461,6 @@ example (N : Namespace) (P : iProp B GF) [Persistent P] {t : Ordinal.{2}} [HasRa
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-end General
+end Invariant
 
 end LantanaTest.ProgramLogic.WeakestPre.Lifting
