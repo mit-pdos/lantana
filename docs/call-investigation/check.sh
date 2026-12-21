@@ -17,7 +17,8 @@ check() {
   lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true \
     "${flags[@]}" -R "$study" "$@"
 }
-for module in Comparison Rules Factor Physical Contracts Direct Returns Separation Stored Limits; do
+for module in Comparison Rules Factor Physical Contracts Direct Returns Separation Stored Limits \
+    Tail Mixed Boundary Switch Paired Machine Boot Opaque Contrast; do
   echo "Checking CallStudy.$module"
   check -o "$out/CallStudy/$module.olean" "$study/CallStudy/$module.lean"
 done

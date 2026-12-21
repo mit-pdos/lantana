@@ -103,7 +103,6 @@ theorem transform_licence : token r (entry l) ⊢ token r (relay l) :=
     (sep_mono_left (gen.known_le _)).trans
       (jobs.gwp_run_post (c := entry l) CallSpec.le_union_left subset_refl rfl)
 
-
 theorem execute {e : Exp} : token r e ⊢ plain r e :=
   Claims.known_plain.trans <| sep_true_mpr.trans wand_elim_left
 
@@ -198,7 +197,6 @@ theorem not_free (r : Ordinal.{0}) (l : Loc) : ¬ (⊢ plain r (entry l)) := by
       (K := fill (Expr := Exp) [Iris.HeapLang.ECtxItem.appR hl(&pass)])
       (e := hl(!#l)) rfl step
     exact NoStepIndex.Limits.ProgramLogic.PlainNotKnown.load_stuck l ⟨obs, x, σ', ts, hx⟩
-
 
 theorem allocated_safe (σ : State) (l : Loc) (h : σ.get? l = some (some (reader l))) :
     Adequate (relay l) σ (fun _ => True) :=

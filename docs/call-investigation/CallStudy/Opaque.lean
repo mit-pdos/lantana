@@ -16,8 +16,8 @@ inductive Action where
 open Action
 
 inductive Step : Action × Bool → List Unit → Action × Bool × List Action → Prop where
-  | ok : Step (check,true) [] (spin,true,[])
-  | loop (b) : Step (spin,b) [] (spin,b,[])
+  | ok : Step (check, true) [] (spin, true, [])
+  | loop (b) : Step (spin, b) [] (spin, b, [])
 
 instance : Language Action Bool Unit Empty where
   primStep := Step
@@ -27,13 +27,13 @@ instance : Language Action Bool Unit Empty where
   toVal_coe w := nomatch w
   val_stuck _ := rfl
 
-instance : ProgramG Base CellGF Bool Empty where
+scoped instance : ProgramG Base CellGF Bool Empty where
   stateInterp b := if b then iprop(True) else free
   forkPost w := nomatch w
 
 theorem forever : spin -ᵖ-> spin where
   safe b := ⟨_, _, _, Step.loop b⟩
-  deterministic s := by cases s; exact ⟨rfl,rfl,rfl,rfl⟩
+  deterministic s := by cases s; exact ⟨rfl, rfl, rfl, rfl⟩
 
 abbrev D : Label Ordinal.{0} Base CellGF CellU → WProp := fun _ => iprop(True)
 abbrev checkWP := pwp bound D ∅ ⊥ ⊤ check post
@@ -67,7 +67,7 @@ theorem authorized : free ⊢ checkWP := by
     · iempintro
 
 abbrev Ix := Bool × Unit × Unit
-abbrev q (i : Bool) : Ix := (i,(),())
+abbrev q (i : Bool) : Ix := (i, (), ())
 
 /-- A process needs a scheduler record. The scheduler also accepts a raw
 exit. Both resume at the same code. -/
@@ -75,7 +75,7 @@ abbrev S : Convention Base CellGF Bool Unit Unit where
   good _ _ := True
   cells _ _ := iprop(True)
   stack _ _ := iprop(True)
-  admit _ _ _ := True
+  admissible _ _ _ := True
   restored _ _ _ := iprop(True)
   park _ _ := iprop(True)
   raw _ _ := iprop(True)
@@ -138,16 +138,15 @@ theorem relay : ⊢ ticket S P false () := by
     iapply raw (record S K)
   · contradiction
 
-
 theorem ready : ∃ b : Base, ✓ b ∧ ((ownBase b : WProp) ⊢ free) := by
-  obtain ⟨b,hb,h⟩ := Boot.inhabited false
-  exact ⟨b,hb,h.trans sep_elim_left⟩
+  obtain ⟨b, hb, h⟩ := Boot.inhabited false
+  exact ⟨b, hb, h.trans sep_elim_left⟩
 
 /-- The live branch actually has a compatible initial state and runs. -/
 theorem inhabited :
     (∃ b : Base, ✓ b ∧ ((ownBase b : WProp) ⊢ input S (record S K) (q false))) ∧
       Adequate check true (fun _ => True) := by
-  obtain ⟨b,hb,h⟩ := ready
+  obtain ⟨b, hb, h⟩ := ready
   have use : input S (record S K) (q false) ⊢ checkWP := by
     iintro H
     iapply relay $$ %() %trivial H
@@ -178,7 +177,7 @@ theorem no_free_ticket : ¬ (⊢ ticket S K false ()) := by
     imod h $$ %false He with ⟨%hr, -⟩
     obtain ⟨_, _, _, _, s⟩ := hr
     cases s
-  obtain ⟨b,hb,start⟩ := ready
+  obtain ⟨b, hb, start⟩ := ready
   exact fupd_soundness_mask hb (start.trans impossible)
 
 theorem no_deposit : ¬ (ticket S P false () ⊢ ticket S K false ()) :=

@@ -32,7 +32,7 @@ theorem split (h : Bool) : ([∗list] l ∈ addresses h, ownAt l) ⊢ boot h := 
   iframe He Hc Ht Ha Hs Hc' Ht' Ha' Hs'
 
 theorem inhabited (h : Bool) : ∃ b : Base, ✓ b ∧ ((ownBase b : WProp) ⊢ boot h) := by
-  obtain ⟨b,hb,init⟩ := exists_heap_init (GF := CellGF) (b' := (unit : Unit))
+  obtain ⟨b, hb, init⟩ := exists_heap_init (GF := CellGF) (b' := (unit : Unit))
     (H := Iris.HeapLang.HeapF) heap (ls := addresses h) (by cases h <;> decide)
     (fun l hl => by rw [present h l hl]; exact Option.some_ne_none _) unit_valid
   refine ⟨b, hb, init.trans (sep_elim_right.trans (sep_elim_left.trans
@@ -45,14 +45,14 @@ theorem inhabited (h : Bool) : ∃ b : Base, ✓ b ∧ ((ownBase b : WProp) ⊢ 
 
 theorem safe {h : Bool} {e : Code} (wp : boot h ⊢ hartWP e) :
     Adequate e () (fun _ => True) := by
-  obtain ⟨b,hb,init⟩ := inhabited h
+  obtain ⟨b, hb, init⟩ := inhabited h
   refine pwp_adequacy (β := bound) (initial_ownBase hb)
     (bupd_exists_intro_trans (decode K) (Entails.trans ?_ fupd_intro))
   exact emp_sep.2.trans (sep_mono true_intro (init.trans (wp.trans
     (gwp_mono fun v => nomatch v))))
 
 theorem both (h : Bool) (proof : evidence ≤ K) :
-    Adequate (start (proc,h,true)) () (fun _ => True) ∧
+    Adequate (start (proc, h, true)) () (fun _ => True) ∧
     Adequate (retire h) () (fun _ => True) := by
   refine ⟨safe (dispatch proof h), safe (h := h) ?_⟩
   exact (sep_mono_right (sep_mono_left sep_elim_left)).trans (zombie proof h)

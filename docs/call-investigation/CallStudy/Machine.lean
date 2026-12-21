@@ -50,7 +50,7 @@ inductive Step : Code × Unit → List Unit → Code × Unit × List Code → Pr
   | first (a) : Step (start a, ()) [] (midway a, (), [])
   | second (a) : Step (midway a, ()) [] (next a, (), [])
   | spin (h) : Step (idle h, ()) [] (idle h, (), [])
-  | finish (h) : Step (retire h, ()) [] (start (sched h,h,false), (), [])
+  | finish (h) : Step (retire h, ()) [] (start (sched h, h, false), (), [])
 
 instance : Language Code Unit Unit Empty where
   primStep := Step
@@ -60,7 +60,7 @@ instance : Language Code Unit Unit Empty where
   toVal_coe w := nomatch w
   val_stuck _ := rfl
 
-instance : ProgramG Base CellGF Unit Empty where
+scoped instance : ProgramG Base CellGF Unit Empty where
   stateInterp _ := iprop(True)
   forkPost w := nomatch w
 
@@ -91,7 +91,7 @@ abbrev S : Convention Base CellGF Party Unit Resume where
   good _ _ := True
   cells i _ := cells i
   stack i _ := stack i
-  admit i _ a := a.1 = i ∧ allowed i a.2.1
+  admissible i _ a := a.1 = i ∧ allowed i a.2.1
   restored i _ _ := iprop(stack i ∗ auth i)
   park _ j := auth j
   raw _ j := cells j
@@ -133,7 +133,6 @@ theorem ranked : jobs.AtRank rank where
 theorem storable : Storable (interp K) Rank.zero iprop(free ∨ record S K proc) ∧
     Fits rank iprop(free ∨ record S K proc) :=
   ⟨⟨.cell ⟨0⟩, rfl⟩, (fits_pointsTo _ _ _).or (fits_record ranked.fits_known _)⟩
-
 
 abbrev waiting (G : Index → WProp) : Party → WProp
   | proc => free
@@ -178,54 +177,53 @@ theorem get (i : Party) :
       iexact Hr
 
 abbrev evidence (q : Index) : WProp :=
-  iprop(⌜S.admit q.1 q.2.1 q.2.2⌝ ∗ saved q.1)
+  iprop(⌜S.admissible q.1 q.2.1 q.2.2⌝ ∗ saved q.1)
 
 theorem save (ih : evidence ≤ G) (i : Party) :
     saved i ⊢ ticket S G i () := by
   iintro H %a %ok
-  iapply ih (i,(),a)
+  iapply ih (i, (), a)
   isplitl []
   · ipureintro
     exact ok
   · iexact H
 
-theorem pinned (h : Bool) : ¬ S.admit (sched h) () (sched h,!h,true) := by
+theorem pinned (h : Bool) : ¬ S.admissible (sched h) () (sched h, !h, true) := by
   cases h <;> simp [allowed]
 
-theorem migratable (h : Bool) : S.admit proc () (proc,h,true) := ⟨rfl, trivial⟩
-
+theorem migratable (h : Bool) : S.admissible proc () (proc, h, true) := ⟨rfl, trivial⟩
 
 /-- The part common to both proof methods. The first physical step guards
 the hypotheses. A second separates the deposit from the withdrawal. -/
 theorem round {J : CallSpec Base CellGF Code Empty}
     {X : Conf Base CellGF Code Empty → WProp} (ih : evidence ≤ G)
-    (runNext : ∀ i m a j, S.admit i m a → ticket S G i m ∗
+    (runNext : ∀ i m a j, S.admissible i m a → ticket S G i m ∗
       transferred S i m a j true (record S G) ⊢ gwp bound (decode G) J X X ⊤ (start a) post)
     (q : Index) :
     evidence q ∗ input S (record S G) q ⊢
       wpPre bound (decode G) (gwpConf bound (decode G) J X X) (⊤, start q.2.2, post) := by
   rcases q with ⟨i, ⟨⟩, t, h, b⟩
-  refine Entails.trans ?_ (wpPre_pure_step (pure (Step.first (t,h,b))))
-  change _ ⊢ gwp bound (decode G) J X X ⊤ (midway (t,h,b)) post
+  refine Entails.trans ?_ (wpPre_pure_step (pure (Step.first (t, h, b))))
+  change _ ⊢ gwp bound (decode G) J X X ⊤ (midway (t, h, b)) post
   iintro ⟨⟨%had, Hs⟩, ⟨Hst, Ha⟩, Hc, %j, %back, Ho, %hp, #I⟩
   change t = i ∧ allowed i h at had
   obtain ⟨rfl, ok⟩ := had
   change j = peer t h ∧ back = b at hp
   obtain ⟨rfl, rfl⟩ := hp
   cases back
-  · iapply gwp_pure_step (pure (Step.second (t,h,false)))
+  · iapply gwp_pure_step (pure (Step.second (t, h, false)))
     simp only [next, Bool.false_eq_true, ↓reduceIte]
     iapply gwp_of_pure_step_self (pure (Step.spin h))
   · simp only [offer, ↓reduceIte]
     icases Ho with ⟨Ht, Hr⟩
     imod put (peer t h) (G := G) $$ [$I $Hr] with Hw
-    iapply gwp_pure_step (pure (Step.second (t,h,true)))
+    iapply gwp_pure_step (pure (Step.second (t, h, true)))
     simp only [next, ↓reduceIte]
     imod get (peer t h) (G := G) $$ [$I $Hw] with ⟨%m, -, Hc', Hst', Hk⟩
     ihave Hown := save ih t $$ Hs
     ihave Ho := park_caller S S (i := peer t h) (j := t) (m := ()) (G := G)
         trivial $$ [$Ha $Hc $Hst $Hown]
-    iapply runNext (peer t h) m (peer t h,h,true) t ⟨rfl,opposite t h⟩
+    iapply runNext (peer t h) m (peer t h, h, true) t ⟨rfl, opposite t h⟩
     isplitl [Hk]
     · iexact Hk
     isplitl [Hst' Ht]
@@ -240,7 +238,6 @@ theorem round {J : CallSpec Base CellGF Code Empty}
     · ipureintro
       exact ⟨(back_to ok).symm, rfl⟩
     · iexact I
-
 
 theorem via_hypotheses : evidence ≤ K := by
   unfold K certified
@@ -270,7 +267,7 @@ theorem allocate : free ⊢ fupd bound (decode K) ⊤ ⊤ handle := by
   iexact He
 
 theorem dispatch (proof : evidence ≤ K) (h : Bool) :
-    boot h ⊢ hartWP (start (proc,h,true)) := by
+    boot h ⊢ hartWP (start (proc, h, true)) := by
   iintro ⟨He, ⟨Hc, Ht, Ha, Hs⟩, Hc', Ht', Ha', Hs'⟩
   imod allocate $$ He with #I
   ihave Hk := save proof proc $$ Hs
@@ -301,7 +298,7 @@ theorem zombie (proof : evidence ≤ K) (h : Bool) :
   imod allocate $$ He with #I
   ihave Hk := save proof (sched h) $$ Hs
   iapply resume_final S decode start (i := sched h) (j := proc) (m := ())
-    (back := false) (h := (sched h,h,false)) ⟨rfl,rfl⟩
+    (back := false) (h := (sched h, h, false)) ⟨rfl, rfl⟩
   isplitl [Hk]
   · iexact Hk
   isplitl [Ht Ha]

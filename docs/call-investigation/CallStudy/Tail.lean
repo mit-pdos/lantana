@@ -87,7 +87,6 @@ theorem empty_valid {A : Claims B GF U Expr Empty C}
   rw [← guarded_empty]
   exact tail_valid fun _ _ _ w => nomatch w
 
-
 /-- This gives both the canonical tokens and the existing rank theorem to a
 presentation with only guarded assumptions. -/
 theorem empty_known {A : Claims B GF U Expr Empty C}

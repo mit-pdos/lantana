@@ -86,10 +86,10 @@ theorem recover {X : I → iProp B GF} (eq : X = side S W R) :
 wand. The already restored target consumes that record and its own ticket. -/
 theorem cross (T : Convention B GF I M H) (V : I × M × H → iProp B GF)
     {X Y : I → iProp B GF} {n : M} (old : Y = side T V X)
-    (ad : S.admit i m h) (ok : T.good j n) :
+    (ad : S.admissible i m h) (ok : T.good j n) :
     ticket S (kont S W Y) i m ∗ S.restored i m h ∗ S.cells i m ∗ S.park i j ∗
       T.cells j n ∗ T.stack j n ∗ ticket T (kont T V X) j n ∗ S.payload i h j true ⊢
-      W (i,m,h) := by
+      W (i, m, h) := by
   iintro ⟨Hk, Hr, Hc, Ht, Hs, Ha, Hw, Hp⟩
   ihave Hy := deposit T V old ok $$ [$Hs $Ha $Hw]
   iapply handoff S (G := kont S W Y) (R := Y) (j := j) (back := true) ad wand_elim_left
@@ -107,9 +107,9 @@ theorem cross (T : Convention B GF I M H) (V : I × M × H → iProp B GF)
   · iexact Hp
 
 /-- Terminal park passes only raw cells. -/
-theorem exit {Y : I → iProp B GF} (ad : S.admit i m h) :
+theorem exit {Y : I → iProp B GF} (ad : S.admissible i m h) :
     ticket S (kont S W Y) i m ∗ S.restored i m h ∗ S.cells i m ∗ S.raw i j ∗
-      S.payload i h j false ⊢ W (i,m,h) :=
+      S.payload i h j false ⊢ W (i, m, h) :=
   handoff S (G := kont S W Y) (R := Y) (j := j) (back := false) ad wand_elim_left
 
 theorem exact_pair (T : Convention B GF I M H) (V : I × M × H → iProp B GF)

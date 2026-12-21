@@ -48,7 +48,6 @@ theorem costly : ¬ (⊢ checkWP) := by
   cases a
   iapply k
 
-
 /-- A literal bridge for this example. The incoming scheduler provides
 exactly the WP needed to reconstruct the old process input. -/
 theorem feed (eq : Y = F X) :
@@ -78,7 +77,6 @@ theorem fold_original (hx : X = F Y) (hy : Y = F X) :
 theorem separation (hx : X = F Y) (hy : Y = F X) :
     ¬ (X false ⊢ ticket S K false ()) :=
   fun h => no_deposit ((fold_original hx hy).trans h)
-
 
 theorem fits_check : Fits rank checkWP := by
   haveI : DecBelow D rank := ⟨fun _ _ => fits_true _⟩
