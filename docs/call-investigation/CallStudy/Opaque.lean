@@ -85,7 +85,7 @@ abbrev A := chain S (fun _ => D) (fun _ => check)
 abbrev K := A.known bound ∅
 abbrev P := A.plain bound ∅ K
 
-theorem raw (G : Ix → WProp) : ⊢ input S (record S G) (q true) := by
+theorem raw (R : Bool → WProp) : ⊢ input S R (q true) := by
   istart
   isplitr
   · itrivial
@@ -135,7 +135,7 @@ theorem relay : ⊢ ticket S P false () := by
     ihave Hk := Ht $$ %() %trivial
     ihave Hwp := Claims.known_plain (A := A) (c := q true) $$ Hk
     iapply Hwp
-    iapply raw K
+    iapply raw (record S K)
   · contradiction
 
 
