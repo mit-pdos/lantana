@@ -28,8 +28,8 @@ the members are ghost state beside the registry, in named cells of the base. See
 ## Main statements
 `Level.untilIAs`, `Level.untilIPersAs`, `Level.untilIPersAs_init`, `Level.untilIPersAs_acc`,
 `Level.untilIPersAs_discharge`, `Level.guar_untilIAs`, `HasCode.existsCarrier`, `Spec`,
-`promisePers`, `live`, `live_hasCode`, `content`, `contentCode`, `registry`, `registry_acc`,
-`guarAt_content`, `alloc`, `register` -/
+`leftCode`, `promisePers`, `live`, `live_hasCode`, `content`, `contentCode`, `registry`,
+`registry_acc`, `guarAt_content`, `alloc`, `register` -/
 
 @[expose] public noncomputable section
 
@@ -453,8 +453,8 @@ abbrev leftCode (P : iProp B GF) : Code L :=
 
 omit [InvIn GF (Form S A)] in
 /-- The left code of a promise means its left side, when it fits at the rank of the level. -/
-theorem leftCode_pred {P : iProp B GF} (hP : Fits r P) (G : L.Know) : (leftCode L P).pred G = P :=
-  lift_repr hP
+theorem leftCode_means {P : iProp B GF} (hP : Fits r P) : (leftCode L P).Means fun _ => P :=
+  ⟨funext fun _ => lift_repr hP⟩
 
 section Promises
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
