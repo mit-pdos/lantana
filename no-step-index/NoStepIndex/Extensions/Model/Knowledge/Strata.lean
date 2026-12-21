@@ -1,0 +1,65 @@
+module
+
+public import NoStepIndex.Extensions.Model.Knowledge.Robust
+
+/-! # Knowledge along a well-founded order
+
+A specification in strata along a well-founded order, each with its own lattice of knowledges:
+`knownStrat` takes at each stratum what is known among its admissible knowledges at the knowledge
+already taken below, so that a stratum reads the strata below exactly and itself robustly. If no
+stratum reads itself, it is the only solution of the recursion on the strata.
+
+## Main statements
+`knownStrat_consistent`, `eq_knownStrat_of_const` -/
+
+@[expose] public section
+
+namespace NoStepIndex
+namespace Lattice
+
+variable {I : Type _} {lt : I → I → Prop} {L : I → Type _} [∀ r, CompleteLattice (L r)]
+
+/-- The knowledge along the well-founded order `lt`: at the stratum `r`, what is known among the
+admissible knowledges `A r` for the validity `V r`, both read at the knowledge of the strata
+below `r`. -/
+noncomputable def knownStrat (hwf : WellFounded lt)
+    (A : ∀ r, (∀ s, lt s r → L s) → L r → Prop)
+    (V : ∀ r, (∀ s, lt s r → L s) → L r → L r) : ∀ r, L r :=
+  hwf.fix fun r below => knownAmong (A r below) (V r below)
+
+variable {hwf : WellFounded lt} {A : ∀ r, (∀ s, lt s r → L s) → L r → Prop}
+  {V : ∀ r, (∀ s, lt s r → L s) → L r → L r}
+
+theorem knownStrat_eq (r : I) :
+    knownStrat hwf A V r =
+      knownAmong (A r fun s _ => knownStrat hwf A V s) (V r fun s _ => knownStrat hwf A V s) :=
+  hwf.fix_eq _ r
+
+theorem knownStrat_consistent (r : I)
+    (h : A r (fun s _ => knownStrat hwf A V s) (knownStrat hwf A V r)) :
+    Consistent (V r fun s _ => knownStrat hwf A V s) (knownStrat hwf A V r) := by
+  rw [knownStrat_eq r] at h ⊢
+  exact knownAmong_consistent h
+
+theorem knownStrat_generated_consistent (r : I) :
+    Consistent (V r fun s _ => knownStrat hwf (fun r below => Generated (V r below)) V s)
+      (knownStrat hwf (fun r below => Generated (V r below)) V r) :=
+  knownStrat_consistent r (by rw [knownStrat_eq, knownAmong_generated]; exact generated_known)
+
+theorem knownStrat_eq_of_const {V₀ : ∀ r, (∀ s, lt s r → L s) → L r} (r : I) :
+    knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) r =
+      V₀ r fun s _ => knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) s := by
+  rw [knownStrat_eq, knownAmong_const]
+
+theorem eq_knownStrat_of_const {V₀ : ∀ r, (∀ s, lt s r → L s) → L r} {G : ∀ r, L r}
+    (h : ∀ r, G r = V₀ r fun s _ => G s) (r : I) :
+    G r = knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) r := by
+  induction r using hwf.induction with
+  | _ r ih =>
+    rw [h r, knownStrat_eq_of_const]
+    exact congrArg (V₀ r) (funext fun s => funext fun hs => ih s hs)
+
+end Lattice
+end NoStepIndex
+
+end

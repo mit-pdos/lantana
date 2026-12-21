@@ -5,17 +5,15 @@ public import Iris.ProofMode.Classes
 
 /-! # Complete lattices and their fixed points
 
-A minimal class of complete lattices (there is no Mathlib here): a partial order with the meet
-`sInf` and the join `sSup` of every set `L → Prop`. The instances are `Prop`, functions ordered
-pointwise (sets, families of propositions) and every separation logic ordered by entailment.
-Knaster–Tarski in two forms: the fixed points unfold (`lfp_unfold`, `gfp_unfold`), and a fixed
-point lies in every set closed under the meets, or joins, that the operator preserves
-(`gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`). -/
+A minimal class of complete lattices, as there is no Mathlib here, and Knaster–Tarski, also in the
+form that a fixed point lies in every set closed under the meets, or joins, that the operator
+preserves. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_refl le_trans le_antisymm)
 
 /-- A complete lattice: a partial order in which every set has a meet and a join. -/
 class CompleteLattice (L : Type _) extends LE L, Std.IsPartialOrder L where
@@ -38,30 +36,13 @@ export CompleteLattice (sInf sInf_le le_sInf sSup le_sSup sSup_le)
 def Monotone {α β : Type _} [LE α] [LE β] (f : α → β) : Prop :=
   ∀ ⦃x y⦄, x ≤ y → f x ≤ f y
 
-section Order
-variable {L : Type _} [LE L] [Std.IsPartialOrder L]
-
-theorem le_refl (x : L) : x ≤ x := Std.IsPreorder.le_refl x
-
-theorem le_trans {x y z : L} (h₁ : x ≤ y) (h₂ : y ≤ z) : x ≤ z :=
-  Std.IsPreorder.le_trans x y z h₁ h₂
-
-theorem le_antisymm {x y : L} (h₁ : x ≤ y) (h₂ : y ≤ x) : x = y :=
-  Std.IsPartialOrder.le_antisymm x y h₁ h₂
-
-theorem le_of_eq {x y : L} (h : x = y) : x ≤ y := h ▸ le_refl x
-
-theorem ge_of_eq {x y : L} (h : x = y) : y ≤ x := h ▸ le_refl x
-
-end Order
-
 section Basic
 variable {L : Type _} [CompleteLattice L]
 
 /-- The least element: the join of the empty set. -/
 def bot : L := sSup fun _ => False
 
-/-- The greatest element, the meet of the empty set, written `⊤` (Iris-Lean's `Iris.Std.Top`). -/
+/-- The greatest element `⊤`, the meet of the empty set. -/
 instance instTop : Iris.Std.Top L := ⟨sInf fun _ => False⟩
 
 /-- The binary join. -/
@@ -95,10 +76,10 @@ theorem sup_le_sup_right {x y z : L} (h : x ≤ y) : x ⊔ z ≤ y ⊔ z := sup_
 theorem bot_sup_eq (x : L) : ⊥ ⊔ x = x :=
   le_antisymm (sup_le (bot_le x) (le_refl x)) le_sup_right
 
-theorem sup_eq_left {x y : L} (h : y ≤ x) : x ⊔ y = x :=
+theorem sup_of_le_left {x y : L} (h : y ≤ x) : x ⊔ y = x :=
   le_antisymm (sup_le (le_refl x) h) le_sup_left
 
-theorem sup_idem (x : L) : x ⊔ x = x := sup_eq_left (le_refl x)
+theorem sup_idem (x : L) : x ⊔ x = x := sup_of_le_left (le_refl x)
 
 theorem inf_le_left {x y : L} : x ⊓ y ≤ x := sInf_le (.inl rfl)
 
@@ -107,17 +88,16 @@ theorem inf_le_right {x y : L} : x ⊓ y ≤ y := sInf_le (.inr rfl)
 theorem le_inf {x y z : L} (hy : x ≤ y) (hz : x ≤ z) : x ≤ y ⊓ z :=
   le_sInf fun _ h => h.elim (· ▸ hy) (· ▸ hz)
 
-theorem inf_of_le_left {a b : L} (h : a ≤ b) : a ⊓ b = a :=
-  le_antisymm inf_le_left (le_inf (le_refl a) h)
+theorem inf_of_le_left {x y : L} (h : x ≤ y) : x ⊓ y = x :=
+  le_antisymm inf_le_left (le_inf (le_refl x) h)
 
-theorem inf_of_le_right {a b : L} (h : b ≤ a) : a ⊓ b = b :=
-  le_antisymm inf_le_right (le_inf h (le_refl b))
+theorem inf_of_le_right {x y : L} (h : y ≤ x) : x ⊓ y = y :=
+  le_antisymm inf_le_right (le_inf h (le_refl y))
 
 end Basic
 
 /-! ## Instances -/
 
-/-- Propositions, ordered by implication: the two-element lattice `{False, True}`. -/
 instance instProp : CompleteLattice Prop where
   le p q := p → q
   le_refl _ := id
@@ -132,7 +112,6 @@ instance instProp : CompleteLattice Prop where
 
 theorem prop_sInf_iff {s : Prop → Prop} : sInf s ↔ ∀ p, s p → p := .rfl
 
-/-- Functions into a complete lattice, ordered pointwise; sets `α → Prop` by inclusion. -/
 instance instPi {A L : Type _} [CompleteLattice L] : CompleteLattice (A → L) where
   le f g := ∀ a, f a ≤ g a
   le_refl _ _ := le_refl _
@@ -147,8 +126,33 @@ instance instPi {A L : Type _} [CompleteLattice L] : CompleteLattice (A → L) w
 
 theorem set_le_iff {α : Type _} {X Y : α → Prop} : X ≤ Y ↔ ∀ a, X a → Y a := .rfl
 
-/-- A separation logic, ordered by entailment. Meets and joins are the quantifiers `sForall` and
-`sExists`; antisymmetry is `BI.equiv_iff` (the OFE equality of Iris-Lean is Leibniz). -/
+theorem sInf_comp {A A' L : Type _} [CompleteLattice L] (ι : A' → A) (s : (A → L) → Prop) :
+    (fun a => sInf s (ι a)) = sInf fun g => ∃ f, s f ∧ (fun a => f (ι a)) = g := by
+  refine le_antisymm (le_sInf ?_) fun a => le_sInf ?_
+  · rintro _ ⟨f, hf, rfl⟩ a
+    exact sInf_le hf (ι a)
+  · rintro _ ⟨f, hf, rfl⟩
+    exact sInf_le (s := fun g => ∃ f, s f ∧ (fun a => f (ι a)) = g) ⟨f, hf, rfl⟩ a
+
+section Image
+variable {A A' L : Type _} [CompleteLattice L]
+
+/-- The image of the family `P` along the map `ι` of its index: the least family `Q` with
+`P a' ≤ Q (ι a')` for every `a'`. -/
+def image (ι : A' → A) (P : A' → L) : A → L := fun a => sSup fun x => ∃ a', ι a' = a ∧ P a' = x
+
+variable {ι : A' → A} {P : A' → L}
+
+theorem le_image (a' : A') : P a' ≤ image ι P (ι a') := le_sSup ⟨a', rfl, rfl⟩
+
+theorem image_le_iff {Q : A → L} : image ι P ≤ Q ↔ ∀ a', P a' ≤ Q (ι a') :=
+  ⟨fun h a' => le_trans (le_image a') (h (ι a')),
+    fun h _ => sSup_le fun _ ⟨a', ha, hx⟩ => ha ▸ hx ▸ h a'⟩
+
+end Image
+
+/-- A separation logic, ordered by entailment; antisymmetry holds as the OFE equality of
+Iris-Lean is Leibniz. -/
 instance (priority := low) instBI {PROP : Type _} [Iris.BI PROP] : CompleteLattice PROP where
   le P Q := Iris.BI.BIBase.Entails P Q
   le_refl _ := Iris.BI.entails_refl

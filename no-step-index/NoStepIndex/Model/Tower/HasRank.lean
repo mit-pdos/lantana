@@ -4,21 +4,17 @@ public import NoStepIndex.Model.Tower.Fits
 
 /-! # Rank inference
 
-`HasRank P r`: `r` is a rank at which `P` fits, found by instance search on the syntax of `P`
-(`docs/two-foundations.md` §2, "Rank inference"); the rank found is an upper bound, not the least
-one. A computed rank goes through `RankEq`: under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
-in the conclusion of an instance could not be the rank of the quantifier, so an instance concludes
-at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`. `RankLe a b` proves
-`a ≤ b` by instance search; each premise makes an argument smaller, so the search terminates, and
-on `Nat`, where `decide` does not reduce at the transparency of instances, two instances compare
-the numerals. The tests are `Examples/Model/Ranks/RankInference.lean`. -/
+`HasRank P r`: `r` is a rank at which `P` fits, an upper bound found by instance search on the
+syntax of `P`, which spares a client the proofs of fitting. Ranks are compared (`RankLe`) and
+computed (`RankEq`) by instance search too. See `docs/two-foundations.md` §2, "Rank inference".
 
-@[expose] public noncomputable section
+## Main statements
+`HasRank`, `RankLe`, `RankEq`, `HasRank.forall` -/
 
-noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
-open Iris Iris.BI ORA
+open Iris
 
 universe u v
 
@@ -30,29 +26,66 @@ class HasRank (P : IProp I B GF) (r : outParam I) : Prop where
   /-- `P` fits at the rank found. -/
   fits : Fits r P
 
-/-- The rank `a`, computed by instance search as an equal rank `b`, which simplifies a maximum.
-The instances of `HasRank` route their ranks through it, so that the body of a binder is ranked. -/
-class RankEq (a : I) (b : outParam I) : Prop where
+/-! ## Comparing ranks -/
+
+/-- The comparison `r ≤ s` of two ranks, proved by instance search; each premise of an instance
+makes an argument smaller, so the search terminates. -/
+class RankLe (r s : I) : Prop where
+  /-- The comparison. -/
+  le : r ≤ s
+
+namespace RankLe
+
+instance refl (r : I) : RankLe r r := ⟨Std.le_refl r⟩
+
+instance zero (r : I) : RankLe Rank.zero r := ⟨Rank.zero_le r⟩
+
+instance succ_right {r s : I} [h : RankLe r s] : RankLe r (Rank.succ s) :=
+  ⟨Std.le_trans h.le (Rank.le_succ s)⟩
+
+instance succ_succ {r s : I} [h : RankLe r s] : RankLe (Rank.succ r) (Rank.succ s) :=
+  ⟨Rank.succ_le_succ_iff.mpr h.le⟩
+
+instance max_left {r s t : I} [h₁ : RankLe r t] [h₂ : RankLe s t] : RankLe (max r s) t :=
+  ⟨Std.max_le_iff.2 ⟨h₁.le, h₂.le⟩⟩
+
+instance (priority := low) le_max_left {r s t : I} [h : RankLe r s] :
+    RankLe r (max s t) :=
+  ⟨Std.le_trans h.le Std.left_le_max⟩
+
+instance (priority := low) le_max_right {r s t : I} [h : RankLe r t] :
+    RankLe r (max s t) :=
+  ⟨Std.le_trans h.le Std.right_le_max⟩
+
+end RankLe
+
+/-! ## Computing a rank -/
+
+/-- The rank `r`, computed by instance search as an equal rank `s`, which simplifies a maximum.
+Under a binder `∀ a, Ψ a` a rank `max (?r a) (?s a)` could not be the rank of the quantifier, so
+an instance of `HasRank` concludes at a fresh rank `t` and computes it in a last subgoal
+`RankEq (max r s) t`. -/
+class RankEq (r : I) (s : outParam I) : Prop where
   /-- The rank computed is the rank given. -/
-  eq : a = b
+  eq : r = s
 
-instance RankEq.refl (a : I) : RankEq a a := ⟨rfl⟩
+namespace RankEq
 
-instance (priority := high) RankEq.max_zero_left (a : I) : RankEq (max Rank.zero a) a :=
-  ⟨Rank.max_zero_left a⟩
+instance (priority := low) refl (r : I) : RankEq r r := ⟨rfl⟩
 
-instance (priority := high) RankEq.max_zero_right (a : I) : RankEq (max a Rank.zero) a :=
-  ⟨Rank.max_zero_right a⟩
+instance max_eq_right {r s : I} [h : RankLe r s] : RankEq (max r s) s :=
+  ⟨Std.le_antisymm (Std.max_le_iff.2 ⟨h.le, Std.le_refl s⟩) Std.right_le_max⟩
 
-instance (priority := high) RankEq.max_self (a : I) : RankEq (max a a) a := ⟨Std.max_self⟩
+/-- Declared after `max_eq_right`, so that it is tried first: of two ranks each below the other,
+the left one is found, as `max` leans left. -/
+instance max_eq_left {r s : I} [h : RankLe s r] : RankEq (max r s) r :=
+  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h.le⟩
 
-instance (priority := high) RankEq.max_succ_left (a : I) :
-    RankEq (max (Rank.succ a) a) (Rank.succ a) :=
-  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (Rank.le_succ a)⟩
+instance max_succ_succ {r s t : I} [h : RankEq (max r s) t] :
+    RankEq (max (Rank.succ r) (Rank.succ s)) (Rank.succ t) :=
+  ⟨h.eq ▸ Rank.max_succ_succ r s⟩
 
-instance (priority := high) RankEq.max_succ_right (a : I) :
-    RankEq (max a (Rank.succ a)) (Rank.succ a) :=
-  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 (Rank.lt_succ a))⟩
+end RankEq
 
 namespace HasRank
 
@@ -159,47 +192,6 @@ instance val (P : {P : IProp I B GF // Fits r P}) : HasRank P.1 r := ⟨P.2⟩
 
 end HasRank
 
-/-! ## Comparing ranks -/
-
-/-- The comparison `a ≤ b` of two ranks, proved by instance search. -/
-class RankLe (a b : I) : Prop where
-  /-- The comparison. -/
-  le : a ≤ b
-
-namespace RankLe
-
-instance refl (a : I) : RankLe a a := ⟨Std.le_refl a⟩
-
-instance zero (b : I) : RankLe Rank.zero b := ⟨Rank.zero_le b⟩
-
-instance succ_right {a b : I} [h : RankLe a b] : RankLe a (Rank.succ b) :=
-  ⟨Std.le_trans h.le (Rank.le_succ b)⟩
-
-instance succ_succ {a b : I} [h : RankLe a b] : RankLe (Rank.succ a) (Rank.succ b) :=
-  ⟨Rank.succ_le_succ_iff.mpr h.le⟩
-
-instance max_left {a b c : I} [h₁ : RankLe a c] [h₂ : RankLe b c] : RankLe (max a b) c :=
-  ⟨Std.max_le_iff.2 ⟨h₁.le, h₂.le⟩⟩
-
-instance (priority := low) le_max_left {a b c : I} [h : RankLe a b] :
-    RankLe a (max b c) :=
-  ⟨Std.le_trans h.le Std.left_le_max⟩
-
-instance (priority := low) le_max_right {a b c : I} [h : RankLe a c] :
-    RankLe a (max b c) :=
-  ⟨Std.le_trans h.le Std.right_le_max⟩
-
-/-! ### On `Nat`: the numerals -/
-
-instance nat_zero (b : Nat) : RankLe (0 : Nat) b := ⟨Nat.zero_le b⟩
-
-instance nat_succ {a b : Nat} [h : RankLe a b] : RankLe (a + 1) (b + 1) :=
-  ⟨Nat.succ_le_succ h.le⟩
-
-end RankLe
-
 end NoStepIndex
-
-end
 
 end

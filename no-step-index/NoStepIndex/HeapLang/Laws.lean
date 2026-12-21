@@ -1,57 +1,56 @@
 module
 
-public import NoStepIndex.HeapLang.Basic
-public import NoStepIndex.ProgramLogic.Judgment.Judgment
+public import NoStepIndex.HeapLang.Array
+public import NoStepIndex.ProgramLogic.WeakestPre.WeakestPre
 
 /-! # HeapLang: the primitive laws
 
-The laws of the heap and of fork, proved once for any pre-fixed point of the step functional
-(`wpPre_fp_*`) and stated for `gwp` at any interface and at all hypotheses, which they keep, in
-the form `⊢ P -∗ (Q -∗ Φ r) -∗ gwp S d J r g E e Φ`. No law has a later. The laws that only read
-the cell take any fraction of it; the others take the whole points-to assertion. The same laws
-for `twp` are in `HeapLang/Total.lean`. -/
+Iris-Lean's laws of the heap and of fork, `wp_*` as `gwp_*`, with no later, over a base that has
+HeapLang's heap: each is proved once for any pre-fixed point of the step functional
+(`wpPre_fold_*`) and stated for `gwp` at every bound, decoder, call specification and hypotheses.
+A law that only reads its location takes any fraction of it, `l ↦□ v` included. The laws at an
+array (`HeapLang/Array.lean`) are those of `Iris/HeapLang/DerivedLaws.lean`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
+open Iris BI Iris.Std.LawfulSet
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.HeapLang (Loc Exp Val)
 open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
   primStep_reducible_of_baseStep_reducible)
-open ToVal (ofVal)
+open scoped HeapLangNotation
+open Ordinals (Ordinal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
-  {Φ : Val → PROP}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF}
+  {J : CallSpec B GF Exp Val} {E : NSet Name} {Φ : Val → iProp B GF}
 
 /-! ## Primitive laws for any pre-fixed point of the step functional -/
 
-/-- The postcondition of an atomic step to a value that forks no thread. -/
-private theorem post_value {W : NSet Nm × Exp × (Val → PROP) → PROP} {e : Exp} {v : Val}
+private theorem post_value {W : Conf B GF Exp Val → iProp B GF} {e : Exp} {v : Val}
     (h : toVal e = some v) :
-    Φ v ⊢ (∃ w, ⌜toVal e = some w⌝ ∗ Φ w) ∗ [∗list] ef ∈ ([] : List Exp), W (S, ef, forkPost) := by
+    Φ v ⊢ (∃ v', ⌜toVal e = some v'⌝ ∗ Φ v') ∗
+      [∗list] ef ∈ ([] : List Exp), W (⊤, ef, forkPost) := by
   iintro HΦ
   isplitl
   · iexists v
-    isplitr
-    · ipureintro; exact h
-    · iexact HΦ
+    iframe %h HΦ
   · iempintro
 
-section fixedPoint
+section preFixedPoint
 
-variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
+variable {W : Conf B GF Exp Val → iProp B GF} (hW : ∀ a, wpPre β d W a ⊢ W a)
 include hW
 
-theorem wpPre_fp_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E E iprop(⌜ProgramLogic.BaseStep.Reducible (e, σ)⌝ ∗
+theorem wpPre_fold_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
+    (∀ σ, stateInterp σ -∗ fupd β d E E iprop(⌜ProgramLogic.BaseStep.Reducible (e, σ)⌝ ∗
       ∀ obs e₂ σ₂ efs, ⌜HeapLang.BaseStep e σ obs e₂ σ₂ efs⌝ -∗
-        fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, W (S, ef, forkPost)))) ⊢ W (E, e, Φ) := by
+        fupd β d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
+          [∗list] ef ∈ efs, W (⊤, ef, forkPost)))) ⊢ W (E, e, Φ) := by
   iintro H
-  iapply wpPre_fp_lift_atomic_step hW h
+  iapply wpPre_fold_lift_atomic_step hW h
   iintro %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
   imodintro
@@ -62,13 +61,13 @@ theorem wpPre_fp_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
   ipureintro
   exact baseStep_of_primStep_of_baseStep_reducible hred hstep
 
-theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
+theorem wpPre_fold_load {l : Loc} {dq : DFrac} {v : Val} :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ v) -∗
       W (E, hl(!#l), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsToFrac_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.loadS l v σ hl⟩
@@ -76,39 +75,36 @@ theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
   cases hstep with
   | loadS _ v' _ hv' =>
   obtain rfl : v = v' := by
-    simp only [heapOf] at hl
     simp_all [Option.pure_def, Option.bind_eq_bind]
   imodintro
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_store {l : Loc} {v w : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
-      W (E, hl(#l ← v(&w)), Φ) := by
+theorem wpPre_fold_store {l : Loc} {v v' : Val} :
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
+      W (E, hl(#l ← v(&v')), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
-  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.storeS l v w σ hl⟩
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.storeS l v v' σ hl⟩
   iintro %obs %e₂ %σ₂ %efs %hstep
   cases hstep with
   | storeS _ _ _ _ _ =>
-  imod HeapG.heap_update (some w) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
+  imod heap_update (some v') $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, HeapLang.State.initHeap_singleton]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_alloc {v : Val} :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗ W (E, hl(ref(v(&v))), Φ) := by
+theorem wpPre_fold_alloc {v : Val} :
+    ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗ W (E, hl(ref(v(&v))), Φ) := by
   iintro HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
   imodintro
   isplitr
@@ -116,20 +112,19 @@ theorem wpPre_fp_alloc {v : Val} :
   iintro %obs %e₂ %σ₂ %efs %hstep
   cases hstep with
   | allocNS _ _ _ l _ hfree =>
-  have hl : heapOf σ l = none := by
-    simpa [heapOf] using hfree 0 (Int.le_refl 0) Int.zero_lt_one
-  imod HeapG.heap_alloc (some v) hl $$ HSI with ⟨HSI, Hl⟩
+  have hl : σ.get? l = none := by
+    simpa using hfree 0 (Int.le_refl 0) Int.zero_lt_one
+  imod heap_alloc (some v) hl $$ HSI with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, HeapLang.State.initHeap_singleton]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_fork {e : Exp} :
-    ⊢ W (S, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
+theorem wpPre_fold_fork {e : Exp} :
+    ⊢ W (⊤, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
   iintro He HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
   imodintro
   isplitr
@@ -138,69 +133,63 @@ theorem wpPre_fp_fork {e : Exp} :
   cases hstep with
   | forkS _ _ =>
   imodintro
-  isplitl [HSI]
-  · iexact HSI
+  iframe HSI
   isplitl [HΦ]
   · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iexact HΦ
+    iframe HΦ
+    ipureintro; rfl
   · iapply BigSepL.bigSepL_singleton.2
     iexact He
 
-theorem wpPre_fp_free {l : Loc} {v : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
+theorem wpPre_fold_free {l : Loc} {v : Val} :
+    ⊢ l ↦ v -∗ (pointsTo l (DFrac.own 1) none -∗ Φ hl_val(#())) -∗
       W (E, hl(free(#l)), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.freeS l v σ hl⟩
   iintro %obs %e₂ %σ₂ %efs %hstep
   cases hstep with
   | freeS _ _ _ _ =>
-  imod HeapG.heap_update none $$ [$HSI $Hl] with ⟨HSI, Hl⟩
+  imod heap_update none $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, HeapLang.State.initHeap_singleton]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
-      W (E, hl(xchg(#l, v(&w))), Φ) := by
+theorem wpPre_fold_xchg {l : Loc} {v v' : Val} :
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
+      W (E, hl(xchg(#l, v(&v'))), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
-  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.xchgS l v w σ hl⟩
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.xchgS l v v' σ hl⟩
   iintro %obs %e₂ %σ₂ %efs %hstep
   cases hstep with
-  | xchgS _ v' _ _ hv' =>
-  obtain rfl : v = v' := by
-    simp only [heapOf] at hl
+  | xchgS _ v₀ _ _ hv₀ =>
+  obtain rfl : v = v₀ := by
     simp_all [Option.pure_def, Option.bind_eq_bind]
-  imod HeapG.heap_update (some w) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
+  imod heap_update (some v') $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, HeapLang.State.initHeap_singleton]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
-    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
-      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
+theorem wpPre_fold_faa {l : Loc} {i₁ i₂ : Int} :
+    ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
       W (E, hl(faa(#l, #i₂)), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.faaS l i₁ i₂ σ hl⟩
@@ -208,25 +197,22 @@ theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
   cases hstep with
   | faaS _ i₁' _ _ hi =>
   obtain rfl : i₁ = i₁' := by
-    simp only [heapOf] at hl
     simp_all
-  imod HeapG.heap_update (some hl_val(#(i₁ + i₂))) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
+  imod heap_update (some hl_val(#(i₁ + i₂))) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  rw [stateInterp_eq, HeapLang.State.initHeap_singleton]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v ≠ v₁)
+theorem wpPre_fold_cmpXchg_fail {l : Loc} {dq : DFrac} {v v₁ v₂ : Val} (hne : v ≠ v₁)
     (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗
-      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ hl_val((&v, #false))) -∗
       W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsToFrac_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro
@@ -235,24 +221,22 @@ theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v �
   cases hstep with
   | cmpXchgS _ _ _ v' _ b hv' _ hb =>
   obtain rfl : v = v' := by
-    simp only [heapOf] at hl
     simp_all [Option.pure_def, Option.bind_eq_bind]
   obtain rfl : b = false := by simpa [hne] using hb.symm
   imodintro
-  isplitl [HSI]
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    iexact HSI
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
+theorem wpPre_fold_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
     (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
+    ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
       W (E, hl(cmpXchg(#l, v(&v₁), v(&v₂))), Φ) := by
   iintro Hl HΦ
-  iapply wpPre_fp_lift_atomic_base_step hW rfl
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
+  ihave %hl := pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro
@@ -261,88 +245,82 @@ theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
   cases hstep with
   | cmpXchgS _ _ _ v' _ b hv' _ hb =>
   obtain rfl : v = v' := by
-    simp only [heapOf] at hl
     simp_all [Option.pure_def, Option.bind_eq_bind]
   obtain rfl : b = true := by simpa [heq] using hb.symm
-  imod HeapG.heap_update (some v₂) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
+  imod heap_update (some v₂) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
-  isplitl [HSI]
-  · simp only [↓reduceIte]
-    rw [stateInterp_eq, heapOf_initHeap_one]
-    iexact HSI
+  simp only [↓reduceIte]
+  rw [stateInterp_eq, HeapLang.State.initHeap_singleton]
+  iframe HSI
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-end fixedPoint
+end preFixedPoint
 
 /-! ## Primitive laws for `gwp`, at all hypotheses
 
-Each law is the law of a pre-fixed point at `gwp S d J r g` (`wpPre_gwp_fold`); a `pwp` goal
-(`r = ⊥`) unifies with it. -/
+A `pwp` goal (`r = ⊥`) unifies with each. -/
 
 section gwpLaws
 
-variable {r g X : NSet Nm × Exp × (Val → PROP) → PROP} {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
+variable {r g : Conf B GF Exp Val → iProp B GF} {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem gwp_alloc :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
-      gwp S d J r g E hl(ref(v(&v))) Φ :=
-  wpPre_fp_alloc (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+    ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗
+      gwp β d J r g E hl(ref(v(&v))) Φ :=
+  wpPre_fold_alloc (W := gwpConf β d J r g) wpPre_gwp_fold
 
-theorem gwp_load {q : Qp} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
-      gwp S d J r g E hl(!#l) Φ :=
-  wpPre_fp_load (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+theorem gwp_load {dq : DFrac} :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ v) -∗
+      gwp β d J r g E hl(!#l) Φ :=
+  wpPre_fold_load (W := gwpConf β d J r g) wpPre_gwp_fold
 
 theorem gwp_store :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
-      gwp S d J r g E hl(#l ← v(&w)) Φ :=
-  wpPre_fp_store (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
+      gwp β d J r g E hl(#l ← v(&v')) Φ :=
+  wpPre_fold_store (W := gwpConf β d J r g) wpPre_gwp_fold
 
 theorem gwp_free :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
-      gwp S d J r g E hl(free(#l)) Φ :=
-  wpPre_fp_free (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+    ⊢ l ↦ v -∗ (pointsTo l (DFrac.own 1) none -∗ Φ hl_val(#())) -∗
+      gwp β d J r g E hl(free(#l)) Φ :=
+  wpPre_fold_free (W := gwpConf β d J r g) wpPre_gwp_fold
 
 theorem gwp_xchg :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
-      gwp S d J r g E hl(xchg(#l, v(&w))) Φ :=
-  wpPre_fp_xchg (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
+      gwp β d J r g E hl(xchg(#l, v(&v'))) Φ :=
+  wpPre_fold_xchg (W := gwpConf β d J r g) wpPre_gwp_fold
 
 theorem gwp_faa {i₁ i₂ : Int} :
-    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
-      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
-      gwp S d J r g E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fp_faa (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+    ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
+      gwp β d J r g E hl(faa(#l, #i₂)) Φ :=
+  wpPre_fold_faa (W := gwpConf β d J r g) wpPre_gwp_fold
 
-theorem gwp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗
-      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
-      gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_fail (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold hne hsafe
+theorem gwp_cmpXchg_fail {dq : DFrac} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ hl_val((&v, #false))) -∗
+      gwp β d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_fail (W := gwpConf β d J r g) wpPre_gwp_fold hne hsafe
 
 theorem gwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
-      gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_suc (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold heq hsafe
+    ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
+      gwp β d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_suc (W := gwpConf β d J r g) wpPre_gwp_fold heq hsafe
 
 theorem gwp_fork :
-    ⊢ gwp S d J r g S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
-      gwp S d J r g E hl(fork(&e)) Φ :=
-  wpPre_fp_fork (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
+    ⊢ gwp β d J r g ⊤ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
+      gwp β d J r g E hl(fork(&e)) Φ :=
+  wpPre_fold_fork (W := gwpConf β d J r g) wpPre_gwp_fold
 
-/-- Fork in an evaluation context, after which the guarded hypothesis is usable at once, in the
-forked thread and in the context: with `gwp_fork` the thread is at the hypotheses of the forking
-thread, where the guarded hypothesis is not usable yet. -/
+/-- Fork in an evaluation context, after which the guarded hypothesis is usable in the thread and
+in the context, where `gwp_fork` leaves the thread at the hypotheses of the forking thread. -/
 theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
-    ⊢ gwp S d J g g S e (fun _ => iprop(True)) -∗ gwp S d J g g E (ctx hl_val(#())) Φ -∗
-      gwp S d J r g E (ctx hl(fork(&e))) Φ := by
+    ⊢ gwp β d J g g ⊤ e (fun _ => iprop(True)) -∗ gwp β d J g g E (ctx hl_val(#())) Φ -∗
+      gwp β d J r g E (ctx hl(fork(&e))) Φ := by
   have hf : toVal hl(fork(&e)) = none := rfl
   iintro He Hk
   iapply wpPre_gwp
   rw [wpPre_of_toVal_none (hctx.toVal_eq_none_fill hf)]
   iintro %σ HSI
-  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (β := β) (d := d) empty_subset with Hclose
   imodintro
   isplitr
   · ipureintro
@@ -355,14 +333,193 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
   | forkS _ _ =>
   imod Hclose
   imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [Hk]
-  · iexact Hk
-  · iapply BigSepL.bigSepL_singleton.2
-    iexact He
+  iframe HSI Hk
+  iapply BigSepL.bigSepL_singleton.2
+  iexact He
 
 end gwpLaws
+
+/-! ## Arrays: the allocation of `n` locations, the loads and stores at an offset -/
+
+section array
+
+variable {l : Loc} {dq : DFrac} {vs : List Val} {v v' v₁ v₂ : Val} {off : Nat} {n : Int}
+
+section preFixedPoint
+
+variable {W : Conf B GF Exp Val → iProp B GF} (hW : ∀ a, wpPre β d W a ⊢ W a)
+include hW
+
+theorem wpPre_fold_allocN (hn : 0 < n) :
+    ⊢ (∀ l : Loc, l ↦∗ List.replicate n.toNat v -∗ Φ hl_val(#l)) -∗
+      W (E, hl(allocn(#n, v(&v))), Φ) := by
+  iintro HΦ
+  iapply wpPre_fold_lift_atomic_base_step hW rfl
+  iintro %σ HSI
+  imodintro
+  isplitr
+  · ipureintro; exact ⟨[], _, _, _, HeapLang.alloc_fresh v n σ hn⟩
+  iintro %obs %e₂ %σ₂ %efs %hstep
+  cases hstep with
+  | allocNS _ _ _ l _ hfree =>
+  imod heap_alloc_big _ σ.heap (HeapLang.allocCells_disjoint hfree) $$ HSI with ⟨HSI, Hl⟩
+  imodintro
+  rw [stateInterp_eq, Std.LawfulPartialMap.equiv_iff_eq.mp HeapLang.initHeap_heap_eq]
+  iframe HSI
+  iapply post_value rfl
+  iapply HΦ
+  iapply pointsTo_seq_array
+  iapply allocCells_toSeq_pointsTo $$ Hl
+
+theorem wpPre_fold_load_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ v) -∗ W (E, hl(!#(l + off)), Φ) := by
+  iintro Hl HΦ
+  icases update_array_read h $$ Hl with ⟨Hpt, Hclose⟩
+  iapply wpPre_fold_load hW $$ Hpt
+  iintro Hpt
+  iapply HΦ
+  iapply Hclose $$ Hpt
+
+theorem wpPre_fold_store_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ hl_val(#())) -∗
+      W (E, hl(#(l + off) ← v(&v')), Φ) := by
+  iintro Hl HΦ
+  icases update_array h $$ Hl with ⟨Hpt, Hclose⟩
+  iapply wpPre_fold_store hW $$ Hpt
+  iintro Hpt
+  iapply HΦ
+  iapply Hclose $$ %v' Hpt
+
+theorem wpPre_fold_xchg_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ v) -∗ W (E, hl(xchg(#(l + off), v(&v'))), Φ) := by
+  iintro Hl HΦ
+  icases update_array h $$ Hl with ⟨Hpt, Hclose⟩
+  iapply wpPre_fold_xchg hW $$ Hpt
+  iintro Hpt
+  iapply HΦ
+  iapply Hclose $$ %v' Hpt
+
+theorem wpPre_fold_faa_offset {i₁ i₂ : Int} (h : vs[off]? = some hl_val(#i₁)) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
+      W (E, hl(faa(#(l + off), #i₂)), Φ) := by
+  iintro Hl HΦ
+  icases update_array h $$ Hl with ⟨Hpt, Hclose⟩
+  iapply wpPre_fold_faa hW $$ Hpt
+  iintro Hpt
+  iapply HΦ
+  iapply Hclose $$ %hl_val(#(i₁ + i₂)) Hpt
+
+theorem wpPre_fold_cmpXchg_fail_offset (h : vs[off]? = some v) (hne : v ≠ v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ hl_val((&v, #false))) -∗
+      W (E, hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))), Φ) := by
+  iintro Hl HΦ
+  icases update_array_read h $$ Hl with ⟨Hpt, Hclose⟩
+  iapply wpPre_fold_cmpXchg_fail hW hne hsafe $$ Hpt
+  iintro Hpt
+  iapply HΦ
+  iapply Hclose $$ Hpt
+
+theorem wpPre_fold_cmpXchg_suc_offset (h : vs[off]? = some v) (heq : v = v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v₂ -∗ Φ hl_val((&v, #true))) -∗
+      W (E, hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))), Φ) := by
+  iintro Hl HΦ
+  icases update_array h $$ Hl with ⟨Hpt, Hclose⟩
+  iapply wpPre_fold_cmpXchg_suc hW heq hsafe $$ Hpt
+  iintro Hpt
+  iapply HΦ
+  iapply Hclose $$ %v₂ Hpt
+
+end preFixedPoint
+
+section gwpLaws
+
+variable {r g : Conf B GF Exp Val → iProp B GF}
+
+theorem gwp_allocN (hn : 0 < n) :
+    ⊢ (∀ l : Loc, l ↦∗ List.replicate n.toNat v -∗ Φ hl_val(#l)) -∗
+      gwp β d J r g E hl(allocn(#n, v(&v))) Φ :=
+  wpPre_fold_allocN (W := gwpConf β d J r g) wpPre_gwp_fold hn
+
+theorem gwp_load_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ v) -∗ gwp β d J r g E hl(!#(l + off)) Φ :=
+  wpPre_fold_load_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
+
+theorem gwp_store_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ hl_val(#())) -∗
+      gwp β d J r g E hl(#(l + off) ← v(&v')) Φ :=
+  wpPre_fold_store_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
+
+theorem gwp_xchg_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ v) -∗ gwp β d J r g E hl(xchg(#(l + off), v(&v'))) Φ :=
+  wpPre_fold_xchg_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
+
+theorem gwp_faa_offset {i₁ i₂ : Int} (h : vs[off]? = some hl_val(#i₁)) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
+      gwp β d J r g E hl(faa(#(l + off), #i₂)) Φ :=
+  wpPre_fold_faa_offset (W := gwpConf β d J r g) wpPre_gwp_fold h
+
+theorem gwp_cmpXchg_fail_offset (h : vs[off]? = some v) (hne : v ≠ v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ hl_val((&v, #false))) -∗
+      gwp β d J r g E hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_fail_offset (W := gwpConf β d J r g) wpPre_gwp_fold h hne hsafe
+
+/-- Iris-Lean's `wp_cmpXchg_true_offset`. -/
+theorem gwp_cmpXchg_suc_offset (h : vs[off]? = some v) (heq : v = v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v₂ -∗ Φ hl_val((&v, #true))) -∗
+      gwp β d J r g E hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_suc_offset (W := gwpConf β d J r g) wpPre_gwp_fold h heq hsafe
+
+/-! The laws at a vector `ws : Vector Val sz` and an index `off : Fin sz`: those at its list. -/
+
+variable {sz : Nat} {ws : Vector Val sz} {off : Fin sz}
+
+theorem gwp_allocN_vec (hn : 0 < n) :
+    ⊢ (∀ l : Loc, l ↦∗ (Vector.replicate n.toNat v).toList -∗ Φ hl_val(#l)) -∗
+      gwp β d J r g E hl(allocn(#n, v(&v))) Φ :=
+  Vector.toList_replicate ▸ gwp_allocN hn
+
+theorem gwp_load_offset_vec :
+    ⊢ l ↦∗{dq} ws.toList -∗ (l ↦∗{dq} ws.toList -∗ Φ ws[off]) -∗
+      gwp β d J r g E hl(!#(l + off.val)) Φ :=
+  gwp_load_offset (by simp)
+
+theorem gwp_store_offset_vec :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v').toList -∗ Φ hl_val(#())) -∗
+      gwp β d J r g E hl(#(l + off.val) ← v(&v')) Φ := by
+  rw [Vector.toList_set]
+  exact gwp_store_offset (v := ws[off]) (by simp)
+
+theorem gwp_xchg_offset_vec :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v').toList -∗ Φ ws[off]) -∗
+      gwp β d J r g E hl(xchg(#(l + off.val), v(&v'))) Φ := by
+  rw [Vector.toList_set]
+  exact gwp_xchg_offset (by simp)
+
+theorem gwp_faa_offset_vec {i₁ i₂ : Int} (h : ws[off] = hl_val(#i₁)) :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off hl_val(#(i₁ + i₂))).toList -∗ Φ hl_val(#i₁)) -∗
+      gwp β d J r g E hl(faa(#(l + off.val), #i₂)) Φ := by
+  rw [Vector.toList_set]
+  exact gwp_faa_offset (by simpa using h)
+
+theorem gwp_cmpXchg_fail_offset_vec (hne : ws[off] ≠ v₁) (hsafe : ws[off].compareSafe v₁) :
+    ⊢ l ↦∗{dq} ws.toList -∗ (l ↦∗{dq} ws.toList -∗ Φ hl_val((&ws[off], #false))) -∗
+      gwp β d J r g E hl(cmpXchg(#(l + off.val), v(&v₁), v(&v₂))) Φ :=
+  gwp_cmpXchg_fail_offset (by simp) hne hsafe
+
+/-- Iris-Lean's `wp_cmpXchg_true_offset_vec`. -/
+theorem gwp_cmpXchg_suc_offset_vec (heq : ws[off] = v₁) (hsafe : ws[off].compareSafe v₁) :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v₂).toList -∗ Φ hl_val((&ws[off], #true))) -∗
+      gwp β d J r g E hl(cmpXchg(#(l + off.val), v(&v₁), v(&v₂))) Φ := by
+  rw [Vector.toList_set]
+  exact gwp_cmpXchg_suc_offset (by simp) heq hsafe
+
+end gwpLaws
+
+end array
 
 end NoStepIndex
 

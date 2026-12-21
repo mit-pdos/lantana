@@ -1,0 +1,179 @@
+module
+
+public import NoStepIndex.HeapLang.Lib.TaskQueue
+
+/-! # A mailbox
+
+A cell that holds one message or none: `send` writes a message, dropping one that waits, and `take`
+empties the mailbox and returns what it held. The messages are a family of codes `Φ`, and the
+handle `isMailbox Φ q` has a code, so that a message may be a stored program or a handle, of a
+lock, a thread or a mailbox. With the tasks as messages, the mailbox is a task queue that keeps one
+waiting task.
+
+## Main statements
+`newMailbox_spec`, `send_spec`, `take_spec`, `instTaskQueue` -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace HeapLang.Mailbox
+open Iris Iris.BI Iris.ProofMode
+open Iris.HeapLang (Loc Val)
+open HeapLangNotation
+open Formula
+open scoped Sig
+
+/-- Make an empty mailbox. -/
+def newMailbox : Val := hl_val(λ _, ref(injl(#())))
+
+/-- Write the message `m` into the mailbox `q`. -/
+def send : Val := hl_val(λ q m, q ← injr(m))
+
+/-- Empty the mailbox `q`, and return what it held. -/
+def take : Val := hl_val(λ q, xchg(q, injl(#())))
+
+/-- The namespace of the invariants of the mailboxes. -/
+abbrev mailboxN : Namespace := nroot.@"mailbox"
+
+/-! ## The invariant -/
+
+section Predicates
+variable {S : Sig}
+
+/-- The body of the invariant of the mailbox `l`. An abbreviation, so that its meaning is found
+from what the codes of the messages mean. -/
+abbrev mailboxInv (Φ : Val → S.Code) (l : Loc) : S.Code :=
+  code(l ↦ hl_val(injl(#())) ∨ ∃ m : Val, l ↦ hl_val(injr(&m)) ∗ Φ m)
+
+/-- The value `q` is a mailbox whose messages satisfy `Φ`: a location with the invariant of its
+body. -/
+def isMailbox (Φ : Val → S.Code) (q : Val) : S.iProp :=
+  iprop(∃ l : Loc, ⌜q = hl_val(#l)⌝ ∗ inv mailboxN (mailboxInv Φ l))
+
+instance isMailbox_persistent (Φ : Val → S.Code) (q : Val) : Persistent (isMailbox Φ q) := by
+  unfold isMailbox; infer_instance
+
+instance isMailbox_hasCode (Φ : Val → S.Code) (q : Val) : HasCode S.level (isMailbox Φ q) := by
+  unfold isMailbox; infer_instance
+
+end Predicates
+
+/-! ## The specifications -/
+
+section Specs
+variable {S : Sig} {G : S.Know}
+
+theorem newMailbox_spec (Φ : Val → S.Code) :
+    {{ True }} hl(&newMailbox #()) {{ q, RET q; isMailbox Φ q }} := by
+  wp_start
+  iintro %Ψ - HΨ
+  wp_rec
+  wp_alloc l with Hl
+  imod Sig.inv_alloc mailboxN (mailboxInv Φ l) $$ [Hl] with #Hinv
+  · ileft; iexact Hl
+  iapply HΨ
+  unfold isMailbox
+  iexists l
+  iframe Hinv
+  ipureintro; rfl
+
+/-- A message that waits is dropped. -/
+theorem send_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m, (Φ m).Means (P m)]
+    (q m : Val) :
+    {{ isMailbox Φ q ∗ P m G }} hl(&send &q &m) @ G ; ⊤ {{ RET hl_val(#()); True }} := by
+  wp_start
+  unfold isMailbox
+  iintro %Ψ ⟨⟨%l, %rfl, #Hinv⟩, Hm⟩ HΨ
+  wp_rec
+  wp_pures
+  iinv Hinv with (Hl | ⟨%m', Hl, -⟩) Hclose
+  all_goals
+    wp_store
+    imod Hclose $$ [Hl Hm]
+    · iright; iexists m; iframe Hl Hm
+    imodintro
+    iapply HΨ
+    itrivial
+
+theorem take_spec (Φ : Val → S.Code) {P : Val → S.Know → S.iProp} [∀ m, (Φ m).Means (P m)]
+    (q : Val) :
+    {{ isMailbox Φ q }} hl(&take &q) @ G ; ⊤
+    {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨ ∃ m : Val, ⌜v = hl_val(injr(&m))⌝ ∗ P m G }} := by
+  wp_start
+  unfold isMailbox
+  iintro %Ψ ⟨%l, %rfl, #Hinv⟩ HΨ
+  wp_rec
+  wp_pures
+  iinv Hinv with (Hl | ⟨%m, Hl, Hm⟩) Hclose
+  · wp_xchg
+    imod Hclose $$ [Hl]
+    · ileft; iexact Hl
+    imodintro
+    iapply HΨ
+    ileft; ipureintro; rfl
+  · wp_xchg
+    imod Hclose $$ [Hl]
+    · ileft; iexact Hl
+    imodintro
+    iapply HΨ
+    iright; iexists m
+    iframe Hm
+    ipureintro; rfl
+
+end Specs
+
+/-! ## As a task queue -/
+
+section TaskQueue
+
+open TaskQueue (task taskCode)
+
+variable {S : Sig} {G : S.Know}
+
+theorem put_spec (q f a : Val) :
+    {{ isMailbox taskCode q ∗ known[G](task f a) }} hl(&send &q v((&f, &a))) @ G ; ⊤
+    {{ RET hl_val(#()); True }} := by
+  wp_start
+  iintro %Ψ ⟨#Hq, Ht⟩ HΨ
+  wp_apply send_spec $$ [$Hq Ht] with -
+  · iexists f, a
+    iframe Ht
+    ipureintro; rfl
+  iapply HΨ
+  itrivial
+
+theorem take_task_spec (q : Val) :
+    {{ isMailbox taskCode q }} hl(&take &q) @ G ; ⊤
+    {{ v, RET v; ⌜v = hl_val(injl(#()))⌝ ∨
+      ∃ f a : Val, ⌜v = hl_val(injr((&f, &a)))⌝ ∗ known[G](task f a) }} := by
+  wp_start
+  iintro %Ψ #Hq HΨ
+  wp_apply take_spec taskCode q $$ Hq with %v (%hv | ⟨%m, %hv, %f, %a, %hm, Ht⟩)
+  · iapply HΨ
+    ileft
+    ipureintro; exact hv
+  · subst hm
+    iapply HΨ
+    iright
+    iexists f, a
+    iframe Ht
+    ipureintro; exact hv
+
+/-- The mailbox, with the tasks as messages, an instance of the interface of a task queue. -/
+@[instance_reducible] def instTaskQueue : TaskQueue S where
+  newQueue := newMailbox
+  put := send
+  take := take
+  isQueue := isMailbox taskCode
+  isQueue_persistent := isMailbox_persistent taskCode
+  isQueue_hasCode := isMailbox_hasCode taskCode
+  newQueue_spec := newMailbox_spec taskCode
+  put_spec := put_spec
+  take_spec := take_task_spec
+
+end TaskQueue
+
+end HeapLang.Mailbox
+end NoStepIndex
+
+end

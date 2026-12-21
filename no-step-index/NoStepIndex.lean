@@ -1,103 +1,138 @@
 module
 
-public import NoStepIndex.Theory
--- The examples of the model
--- Limits: no proposition is equivalent to its own refutation; an update of mixed variance;
--- what a decoder fixed in advance reads on the flat world
-public import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
-public import NoStepIndex.Examples.Model.Limits.WorldUpdate
-public import NoStepIndex.Examples.Model.Limits.FlatDecoder
--- Invariants: opening, using and closing, one and two nested, over any registry
-public import NoStepIndex.Examples.Model.Inv.Opening
+public import NoStepIndex.Core
+-- The tests of the model
+-- Invariants: opening, using and closing, one and two nested, under a bound; a stored update;
+-- invariants allocated and opened in namespaces
+public import NoStepIndex.Tests.Model.Inv.Tower
+public import NoStepIndex.Tests.Model.Inv.Namespaces
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
-public import NoStepIndex.Examples.Model.Foundations.Storage
-public import NoStepIndex.Examples.Model.Foundations.TwoClaims
-public import NoStepIndex.Examples.Model.Foundations.StoredUpdate
--- Knowledge: two levels along a well-founded order
-public import NoStepIndex.Examples.Model.Knowledge.Strata
--- Ghost state: worlds assembled by instance search, named base state, saved propositions, a
--- one-shot cell
-public import NoStepIndex.Examples.Model.Ghost.Worlds
-public import NoStepIndex.Examples.Model.Ghost.BaseNames
-public import NoStepIndex.Examples.Model.Ghost.Saved
-public import NoStepIndex.Examples.Model.Ghost.OneShot
--- Ranks: rank inference
-public import NoStepIndex.Examples.Model.Ranks.RankInference
+public import NoStepIndex.Tests.Model.Foundations.Storage
+public import NoStepIndex.Tests.Model.Foundations.TwoClaims
+public import NoStepIndex.Tests.Model.Foundations.StoredUpdate
+-- Knowledge: two strata along a well-founded order
+public import NoStepIndex.Tests.Model.Knowledge.Strata
+-- Ghost state: worlds as products of components found by instance search, named base state,
+-- saved propositions, a one-shot cell, the libraries of first-order ghost state
+public import NoStepIndex.Tests.Model.Ghost.Worlds
+public import NoStepIndex.Tests.Model.Ghost.BaseNames
+public import NoStepIndex.Tests.Model.Ghost.Saved
+public import NoStepIndex.Tests.Model.Ghost.OneShot
+public import NoStepIndex.Tests.Model.Ghost.Libraries
+-- Ranks: the naturals as ranks, rank inference
+public import NoStepIndex.Tests.Model.Ranks.Naturals
+public import NoStepIndex.Tests.Model.Ranks.Omega
+public import NoStepIndex.Tests.Model.Ranks.RankInference
+-- Formula: the formula layer at small worlds with no program: two toy validities, the stored
+-- updates alone, a third party's library of claims beside them
+public import NoStepIndex.Tests.Model.Formula.Sums
+public import NoStepIndex.Tests.Model.Formula.TruthLibrary
+public import NoStepIndex.Tests.Model.Formula.SmallWorlds
+public import NoStepIndex.Tests.Model.Formula.UpdateWorld
+public import NoStepIndex.Tests.Model.Formula.ThirdParty
 
--- The examples of the program logic
--- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
-public import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
-public import NoStepIndex.Examples.ProgramLogic.Basics.Nested
-public import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
-public import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
--- Foundations: a callback that stores itself, proved once and realized by knowledge alone, on a
--- flat world, in the tower, and with a decoder that has a floor
-public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
-public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
-public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
-public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
+-- The limits of the model: no proposition is equivalent to its own refutation; an update of mixed
+-- variance; the diagonal that no decoder reads; the floor of a handle at the rank of its label;
+-- the stored updates eliminated at what is known only; no rewriting under a handle
+public import NoStepIndex.Limits.Model.NegativeFixpoint
+public import NoStepIndex.Limits.Model.WorldUpdate
+public import NoStepIndex.Limits.Model.Diagonal
+public import NoStepIndex.Limits.Model.FloorHandle
+public import NoStepIndex.Limits.Model.UpdateLimit
+public import NoStepIndex.Limits.Model.NoRewriteUnderHandle
+
+-- The tests of the program logic
+-- The weakest precondition: a tour of HeapLang, a weakest precondition inside an invariant, a
+-- limit rank, a back edge right after a return, a client linked with a library it does not see
+public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HeapLangBasic
+public import NoStepIndex.Tests.ProgramLogic.WeakestPre.Nested
+public import NoStepIndex.Tests.ProgramLogic.WeakestPre.OrdinalHeap
+public import NoStepIndex.Tests.ProgramLogic.WeakestPre.BackEdge
+public import NoStepIndex.Tests.ProgramLogic.WeakestPre.HiddenLibrary
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
+-- a callback that stores itself and a decoder with a floor that knows the same tasks,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
--- library that runs the code of the library above it, parts that call each other, a lower library
--- whose callback re-enters it, the import without the guard, a client linked with a library it
--- does not see, a call specification of a higher-order operation, and a licence that is closed
--- and not included above
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Linking
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkBoundary
--- Formula: the world of the examples, the formulas as labels and the readings of native leaves, a
--- client at an abstract signature and its link at a second assembly, the factorial, positions and
--- replacement of codes, the level above and its masks, stored code that calls an ambient
--- operation at a level and above it, and the limits
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
-public import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
-public import NoStepIndex.Examples.ProgramLogic.Formula.Client
-public import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
-public import NoStepIndex.Examples.ProgramLogic.Formula.Positions
-public import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
-public import NoStepIndex.Examples.ProgramLogic.Formula.CellList
-public import NoStepIndex.Examples.ProgramLogic.Formula.Link
-public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
-public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask
-public import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
-public import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
-public import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
-public import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
-public import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
-public import NoStepIndex.Examples.ProgramLogic.Formula.NoRewriteUnderHandle
--- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
--- library under the queue, and two callbacks registered together
-public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
-public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
-public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
-public import NoStepIndex.Examples.ProgramLogic.Modules.Application
-public import NoStepIndex.Examples.ProgramLogic.Modules.Providers
-public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
-public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
-public import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
+-- library that runs the programs of the library above it, parts that call each other
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.StoredTask
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.KnotFactorial
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.CallbackDecoder
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Replacement
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Ambient
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Linking
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Mutual
+-- Formula, the calls: the world of the calls, its formulas as labels and the readings of native
+-- leaves, a client at abstract signatures and its link at a second world, positions and
+-- replacement of codes, a library with a private invariant imported by the level above, a stored
+-- program that calls an ambient operation at a level and above it
+public import NoStepIndex.Tests.ProgramLogic.Formula.World
+public import NoStepIndex.Tests.ProgramLogic.Formula.NativeLeaves
+public import NoStepIndex.Tests.ProgramLogic.Formula.Client
+public import NoStepIndex.Tests.ProgramLogic.Formula.Link
+public import NoStepIndex.Tests.ProgramLogic.Formula.Positions
+public import NoStepIndex.Tests.ProgramLogic.Formula.Decorator
+public import NoStepIndex.Tests.ProgramLogic.Formula.CellList
+public import NoStepIndex.Tests.ProgramLogic.Formula.PrivateReader
+public import NoStepIndex.Tests.ProgramLogic.Formula.ImportReader
+public import NoStepIndex.Tests.ProgramLogic.Formula.Ambient
+-- Formula, two libraries of claims: the world of the calls and the stored updates, claims of the
+-- two that mention each other, and the callback at the world of one library and at that of two
+public import NoStepIndex.Tests.ProgramLogic.Formula.MixedWorld
+public import NoStepIndex.Tests.ProgramLogic.Formula.Integration
+public import NoStepIndex.Tests.ProgramLogic.Formula.MixedLink
+
+-- The limits of the program logic: the import without the guard; a closed licence that the runs
+-- of what is known at the top knowledge do not include; the plain weakest precondition at what is
+-- known is not a known claim, of a load and of a task; no import within one rank
+public import NoStepIndex.Limits.ProgramLogic.UnguardedImport
+public import NoStepIndex.Limits.ProgramLogic.LinkingLimit
+public import NoStepIndex.Limits.ProgramLogic.PlainNotKnown
+public import NoStepIndex.Limits.ProgramLogic.PlainNotKnownTask
+public import NoStepIndex.Limits.ProgramLogic.NoSameRankImport
+
+-- The tests of the tactics of HeapLang, and of their refusals
+public import NoStepIndex.Tests.HeapLang.ProofMode
+public import NoStepIndex.Tests.HeapLang.ProofModeErrors
+
+-- The tests of the interface
+public import NoStepIndex.Tests.Interface.Par
+public import NoStepIndex.Tests.Interface.Lock
+public import NoStepIndex.Tests.Interface.Var
+public import NoStepIndex.Tests.Interface.Extended
+public import NoStepIndex.Tests.Interface.Total
+public import NoStepIndex.Tests.Interface.Saved
+public import NoStepIndex.Tests.Interface.Linking
+public import NoStepIndex.Tests.Interface.Iterate
+public import NoStepIndex.Tests.Interface.Adequacy
+public import NoStepIndex.Tests.Interface.Printing
+public import NoStepIndex.Tests.Interface.Codes
+public import NoStepIndex.Tests.Interface.ClaimFamily
+
+-- The case studies
+public import NoStepIndex.Examples.LockClient
+public import NoStepIndex.Examples.LandinsKnot
+public import NoStepIndex.Examples.TwoLocks
+public import NoStepIndex.Examples.CounterClient
+public import NoStepIndex.Examples.ParClient
+public import NoStepIndex.Examples.ArrayClient
+public import NoStepIndex.Examples.ReadOnlyCell
+public import NoStepIndex.Examples.RwLockClient
+public import NoStepIndex.Examples.TaskQueue.Clients
+public import NoStepIndex.Examples.TaskQueue.Closed
+public import NoStepIndex.Examples.Twice
+public import NoStepIndex.Examples.EvenOdd
+public import NoStepIndex.Examples.Reentrant
+public import NoStepIndex.Examples.Callback
+public import NoStepIndex.Examples.StoredTask
+public import NoStepIndex.Examples.RecursiveMailbox
+public import NoStepIndex.Examples.NestedLocks
+public import NoStepIndex.Examples.SentHandles
+public import NoStepIndex.Examples.LockedCallback
 
 /-! # NoStepIndex
 
-The theory (`Theory.lean`) and the examples (`Examples/`): tests of the main statements of the
-theory, and a witness for each of its stated limits. The package's `README.md` says what the
-package is and where to read.
+The core (`Core.lean`), the case studies (`Examples/`), the tests of the rules of the core
+(`Tests/`), and a witness for each of its stated limits (`Limits/`). The package's `README.md`
+says what the package is and where to read.
 -/
-

@@ -1,0 +1,261 @@
+module
+
+public import NoStepIndex.HeapLang.Sig.Triple
+public import NoStepIndex.HeapLang.Tactics
+public import NoStepIndex.Lib.MonoNat
+public import Iris.Algebra.Lib.FracAuth
+public import Iris.Algebra.Numbers
+
+/-! # Counters
+
+Iris-Lean's counters (`Iris.HeapLang.Lib.Counter`): a cell, which `incr` increments by a compare
+and exchange until it succeeds. Both counters keep the invariant `counterInv A l`, the cell holds
+`n` and `A n` tracks it, for an `A n` of the rank `0` where Iris-Lean asks it to be timeless. The
+monotone counter gives persistent lower bounds `mcounter N l n` (`Lib/MonoNat.lean`); the counter
+with contributions gives fractions `ccounter γ q n` (Iris-Lean's `FracAuth`). The loop of `incr`
+is proved by `wp_cofix`, where Iris uses Löb induction.
+
+## Main statements
+`newcounter_mono_spec`, `incr_mono_spec`, `read_mono_spec`, `newcounter_contrib_spec`,
+`incr_contrib_spec`, `read_contrib_spec`, `read_contrib_spec_1` -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace HeapLang.Counter
+open Iris Iris.BI Iris.ProofMode ORA
+open Iris.HeapLang (Loc Val BaseLit)
+open HeapLangNotation
+open Formula
+open scoped Sig
+
+/-- Make a counter: a cell at `0`. -/
+def newcounter : Val := hl_val(λ _, ref(#0))
+
+/-- Add one to the counter, by a compare and exchange, until it succeeds. -/
+def incr : Val :=
+  hl_val(rec incr l := let n := !l; if cas(l, n, #1 + n) then #() else incr l)
+
+/-- Read the counter. -/
+def read : Val := hl_val(λ l, !l)
+
+/-! ## The generic specifications
+
+The exchange of the ghost state, made while the invariant is open, is a premise. -/
+
+section CounterProof
+
+variable {S : Sig}
+
+/-- The body of the invariant of a counter at the cell `l`. -/
+abbrev counterInv (A : Nat → S.iProp) [∀ n, HasRank (A n) Rank.zero] (l : Loc) : S.Code :=
+  code(∃ n : Nat, A n ∗ l ↦ hl_val(#n))
+
+variable {N : Namespace} {A : Nat → S.iProp} [∀ n, HasRank (A n) Rank.zero]
+
+private theorem incr_spec (P Q : S.iProp) (l : Loc)
+    (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A (c + 1) ∗ Q)) :
+    {{ inv N (counterInv A l) ∧ P }} hl(&incr #l) {{ RET hl_val(#()); Q }} := by
+  wp_start
+  iintro %Φ ⟨#Hinv, HP⟩ HΦ
+  wp_cofix as IH
+  wp_rec
+  wp_bind (!_)
+  iinv Hinv with ⟨%c, HA, Hl⟩ Hclose
+  wp_load
+  imod Hclose $$ [HA Hl] with -
+  · iexists c; iframe
+  imodintro
+  wp_pures
+  wp_bind (cmpXchg(_, _, _))
+  iinv Hinv with ⟨%c', HA, Hl⟩ Hclose
+  wp_cmpxchg with hsuc hfail
+  · obtain rfl : c = c' := by grind
+    imod hupd c $$ [$HA $HP] with ⟨HA, HQ⟩
+    imod Hclose $$ [HA Hl] with -
+    · iexists c + 1
+      rw [show ((c + 1 : Nat) : Int) = 1 + (c : Int) by omega]
+      iframe
+    imodintro
+    wp_pures
+    iapply HΦ $$ HQ
+  · imod Hclose $$ [HA Hl] with -
+    · iexists c'; iframe
+    imodintro
+    wp_pures
+    iapply IH $$ HP HΦ
+
+private theorem read_spec (P : S.iProp) (Ψ : Nat → S.iProp) (l : Loc)
+    (hupd : ∀ c : Nat, A c ∗ P ⊢ |==> (A c ∗ Ψ c)) :
+    {{ inv N (counterInv A l) ∧ P }} hl(&read #l)
+    {{ (c : Nat), RET hl_val(#c); Ψ c }} := by
+  wp_start
+  iintro %Φ ⟨#Hinv, HP⟩ HΦ
+  wp_rec
+  iinv Hinv with ⟨%c, HA, Hl⟩ Hclose
+  wp_load
+  imod hupd c $$ [$HA $HP] with ⟨HA, HΨ⟩
+  imod Hclose $$ [HA Hl] with -
+  · iexists c; iframe
+  imodintro
+  iapply HΦ $$ HΨ
+
+end CounterProof
+
+/-! ## The monotone counter -/
+
+section MonoProof
+
+variable {S : Sig} [Component (GenMap MonoNat) S.Base] (N : Namespace)
+
+/-- The authority over the monotone counter of the name `γ`, at `n`. -/
+abbrev mcounterAuth (γ : GName) (n : Nat) : S.iProp := γ ↪●MN n
+
+/-- A lower bound `n` of the monotone counter of the name `γ`. -/
+abbrev mcounterFrag (γ : GName) (n : Nat) : S.iProp := γ ↪◯MN n
+
+/-- The body of the invariant of the monotone counter of the name `γ` at the cell `l`. -/
+abbrev mcounterInv (γ : GName) (l : Loc) : S.Code := counterInv (mcounterAuth γ) l
+
+/-- The cell `l` is a monotone counter at least at `n`. -/
+@[reducible] def mcounter (l : Loc) (n : Nat) : S.iProp :=
+  iprop(∃ γ, inv N (mcounterInv γ l) ∧ mcounterFrag γ n)
+
+instance mcounter_persistent (l : Loc) (n : Nat) : Persistent (mcounter (S := S) N l n) := by
+  unfold mcounter; infer_instance
+
+theorem newcounter_mono_spec :
+    {{ True }} hl(&newcounter #()) {{ (l : Loc), RET hl_val(#l); mcounter (S := S) N l 0 }} := by
+  wp_start
+  iintro %Φ - HΦ
+  wp_rec
+  wp_alloc l with Hl
+  imod monoNat_alloc 0 with ⟨%γ, Hγ, Hγ'⟩
+  imod Sig.inv_alloc N (mcounterInv γ l) $$ [Hl Hγ] with #Hinv
+  · iexists 0; iframe
+  imodintro
+  iapply HΦ
+  iexists γ
+  iframe Hinv Hγ'
+
+theorem incr_mono_spec (l : Loc) (n : Nat) :
+    {{ mcounter (S := S) N l n }} hl(&incr #l) {{ RET hl_val(#()); mcounter N l (n + 1) }} := by
+  wp_start
+  iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
+  wp_apply incr_spec (mcounterFrag γ n) (mcounterFrag γ (n + 1)) l $$ [$Hinv $Hγf] with Hγf
+  · iapply HΦ
+    iexists γ
+    iframe Hinv Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
+    icombine Hγ Hγf gives %h
+    imod monoNat_update (Nat.le_succ c) $$ Hγ with ⟨Hγ, Hγf⟩
+    imodintro
+    iframe Hγ
+    iapply monoNat_lb_le (by omega) $$ Hγf
+
+theorem read_mono_spec (l : Loc) (j : Nat) :
+    {{ mcounter (S := S) N l j }} hl(&read #l)
+    {{ (i : Nat), RET hl_val(#i); ⌜j ≤ i⌝ ∧ mcounter N l i }} := by
+  wp_start
+  iintro %Φ ⟨%γ, #Hinv, Hγf⟩ HΦ
+  wp_apply read_spec (mcounterFrag γ j) (fun c => iprop(⌜j ≤ c⌝ ∗ mcounterFrag γ c)) l
+    $$ [$Hinv $Hγf] with %c ⟨%hle, Hγf⟩
+  · iapply HΦ
+    iframe %hle
+    iexists γ
+    iframe Hinv Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
+    icombine Hγ Hγf gives %h
+    imod monoNat_update (Nat.le_refl c) $$ Hγ with ⟨Hγ, Hγc⟩
+    imodintro
+    iframe Hγ Hγc
+    ipureintro; exact h.2
+
+end MonoProof
+
+/-! ## The counter with contributions -/
+
+section ContribProof
+
+variable {S : Sig} [Component (GenMap (FracAuth (A := Nat))) S.Base] (N : Namespace)
+
+/-- The authority over the counter with contributions of the name `γ`, at `n`. -/
+abbrev ccounterAuth (γ : GName) (n : Nat) : S.iProp := ownBaseNamed γ (●F n : FracAuth (A := Nat))
+
+/-- The body of the invariant of the counter with contributions of the name `γ` at the cell `l`. -/
+abbrev ccounterInv (γ : GName) (l : Loc) : S.Code := counterInv (ccounterAuth γ) l
+
+/-- The invariant of the counter with contributions of the name `γ` at the cell `l`. -/
+abbrev ccounterCtx (γ : GName) (l : Loc) : S.iProp := inv N (ccounterInv γ l)
+
+/-- A fraction `q` of the counter of the name `γ`, which has contributed `n` to it. -/
+@[reducible] def ccounter (γ : GName) (q : Qp) (n : Nat) : S.iProp :=
+  ownBaseNamed γ (◯F{q} n : FracAuth (A := Nat))
+
+theorem ccounter_op (γ : GName) (q₁ q₂ : Qp) (n₁ n₂ : Nat) :
+    ccounter (S := S) γ (q₁ + q₂) (n₁ + n₂) ⊣⊢ ccounter γ q₁ n₁ ∗ ccounter γ q₂ n₂ :=
+  (BIBase.BiEntails.of_eq (congrArg (ownBaseNamed γ) FracAuth.frag_op)).trans ownNamed_op
+
+theorem newcounter_contrib_spec :
+    {{ True }} hl(&newcounter #())
+    {{ γ (l : Loc), RET hl_val(#l); ccounterCtx (S := S) N γ l ∗ ccounter γ 1 0 }} := by
+  wp_start
+  iintro %Φ - HΦ
+  wp_rec
+  wp_alloc l with Hl
+  imod ownBaseNamed_alloc (a := (●F (0 : Nat)) • ◯F (0 : Nat)) (FracAuth.valid trivial)
+    with ⟨%γ, Hγ, Hγ'⟩
+  imod Sig.inv_alloc N (ccounterInv γ l) $$ [Hl Hγ] with #Hinv
+  · iexists 0; iframe
+  imodintro
+  iapply HΦ
+  iframe Hinv Hγ'
+
+theorem incr_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
+    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(&incr #l)
+    {{ RET hl_val(#()); ccounter γ q (n + 1) }} := by
+  wp_start
+  iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
+  wp_apply incr_spec (ccounter γ q n) (ccounter γ q (n + 1)) l $$ [$Hctx $Hγf] HΦ
+  iintro %c ⟨Hγ, Hγf⟩
+  imod ownNamed_update_op (a' := (●F (c + 1)) • ◯F{q} (n + 1)) $$ [$Hγ $Hγf] with ⟨Hγ, Hγf⟩
+  · exact FracAuth.update (CommMonoidLike.leftCancelAdd_local_update (by grind))
+  imodintro
+  iframe
+
+theorem read_contrib_spec (γ : GName) (l : Loc) (q : Qp) (n : Nat) :
+    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ q n }} hl(&read #l)
+    {{ (c : Nat), RET hl_val(#c); ⌜n ≤ c⌝ ∧ ccounter γ q n }} := by
+  wp_start
+  iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
+  wp_apply read_spec (ccounter γ q n) (fun c => iprop(⌜n ≤ c⌝ ∗ ccounter γ q n)) l
+    $$ [$Hctx $Hγf] with %c ⟨%hle, Hγf⟩
+  · iapply HΦ
+    iframe %hle Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
+    icombine Hγ Hγf gives %Hv
+    iframe Hγ Hγf
+    ipureintro
+    have ⟨z, hz⟩ := CommMonoidLike.ord_iff.mp (FracAuth.ord_total Hv)
+    omega
+
+theorem read_contrib_spec_1 (γ : GName) (l : Loc) (n : Nat) :
+    {{ ccounterCtx (S := S) N γ l ∗ ccounter γ 1 n }} hl(&read #l)
+    {{ RET hl_val(#n); ccounter γ 1 n }} := by
+  wp_start
+  iintro %Φ ⟨#Hctx, Hγf⟩ HΦ
+  wp_apply read_spec (ccounter γ 1 n) (fun c => iprop(⌜c = n⌝ ∗ ccounter γ 1 n)) l
+    $$ [$Hctx $Hγf] with %c ⟨%rfl, Hγf⟩
+  · iapply HΦ $$ Hγf
+  · iintro %c ⟨Hγ, Hγf⟩
+    icombine Hγ Hγf gives %Hv
+    iframe Hγ Hγf
+    ipureintro
+    exact FracAuth.agree Hv
+
+end ContribProof
+
+end HeapLang.Counter
+end NoStepIndex
+
+end

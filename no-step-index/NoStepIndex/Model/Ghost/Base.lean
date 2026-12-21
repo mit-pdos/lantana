@@ -4,15 +4,11 @@ public import NoStepIndex.Model.Tower.HasRank
 
 /-! # First-order ghost state: the base
 
-The base `B` of the world is a component of it (`Component.base`): first-order state, which holds
-no proposition, so owning it fits at every rank, the least included. A library asks that its
-algebra `A` be a component of the base (`Component A B`), so the base of a development is the
-product of the algebras of its libraries. `ownBase b` owns the base `b` and `ownBaseIn a` an
-element of a component, with the laws of `ownOf`. -/
+The base `B` of the world is a component of it: first-order state, which holds no proposition, so
+owning it fits at every rank. A library asks that its algebra be a component of the base
+(`Component A B`), so the base of a development is the product of the algebras of its libraries. -/
 
-@[expose] public noncomputable section
-
-noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
@@ -23,11 +19,14 @@ section Base
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
-/-- The base is a component of the world: the left factor of the product. -/
+/-- The base is a component of the world. -/
 @[instance_reducible] def Component.base : Component B (World I B GF) := Component.left
 
 /-- Ownership of the base `b`. -/
 abbrev ownBase (b : B) : IProp I B GF := ownOf Component.base b
+
+theorem fits_ownBase (r : I) (b : B) : Fits r (ownBase b : IProp I B GF) :=
+  fits_ownM (livesBelow_base r b)
 
 instance HasRank.ownBase (b : B) : HasRank (ownBase b : IProp I B GF) Rank.zero :=
   HasRank.ownM_base b
@@ -62,7 +61,5 @@ theorem ownBase_pair (a : B₁) (b : B₂) :
 end Product
 
 end NoStepIndex
-
-end
 
 end

@@ -1,0 +1,139 @@
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+
+/-! # Known claims against an ambient call specification, closed
+
+Known claims against an ambient specification `incrSpec f`: the claims about `twice f` are known
+by an ordinary weakest precondition (`twice_known`), a client runs them, and `incr` implements the
+specification, which closes the client (`client_closed`). -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace Tests.ProgramLogic.Knowledge.Ambient
+open Iris BI Iris.ProofMode Iris.Std.LawfulSet
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State)
+open ToVal (ofVal)
+open HeapLangNotation Ordinals
+
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
+
+/-! ## The operation and the stored program -/
+
+/-- The specification of the operation `f`: a call `f #n` returns `#(n + 1)`. -/
+abbrev incrSpec (f : Val) : CallSpec B GF Exp Val :=
+  CallSpec.triples (fun _ : Int => emp) (fun n => hl(&f #n)) (fun _ => ∅)
+    fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
+
+/-- The stored program: `f` applied twice. -/
+def twice (f : Val) : Val := hl_val(λ x, &f (&f x))
+
+/-- The claims: `n` is about `twice f #n`, with the postcondition `#(n + 2)`. -/
+abbrev claims (d : Label Ordinal.{0} B GF U → iProp B GF) (E : NSet Name) (f : Val) :
+    Claims B GF U Exp Val Int where
+  dec _ := d
+  mask _ := E
+  expr n := hl(&(twice f) #n)
+  pre _ _ := iprop(True)
+  post _ n v := iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
+
+/-- The stored program against an operation that asks for a token at each call. -/
+theorem twice_spec_of (tok : Int → iProp B GF) {E' : NSet Name} (hE' : E' ⊆ E) (f : Val)
+    (n : Int) :
+    tok n ∗ tok (n + 1) ⊢ pwp β d (CallSpec.triples tok (fun n => hl(&f #n)) (fun _ => E')
+        fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(&(twice f) #n)
+      (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
+  unfold twice
+  iintro ⟨H₁, H₂⟩
+  wp_pures
+  wp_bind
+  iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
+  iexists n
+  iframe H₁
+  isplitr
+  · ipureintro; exact ⟨rfl, hE', rfl⟩
+  iintro %v %hv
+  subst hv
+  iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
+  iexists n + 1
+  iframe H₂
+  isplitr
+  · ipureintro; exact ⟨rfl, hE', rfl⟩
+  iintro %v %hv
+  subst hv
+  ipureintro
+  rw [Int.add_assoc]
+  rfl
+
+theorem twice_spec (f : Val) (n : Int) :
+    ⊢ pwp β d (incrSpec f) ⊥ E hl(&(twice f) #n)
+        (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
+  emp_sep.2.trans (twice_spec_of (fun _ => emp) empty_subset f n)
+
+theorem twice_known (f : Val) (n : Int) : ⊢ (claims d E f).known β (incrSpec f) n :=
+  Claims.known_of_plain fun _ _ => wand_intro (sep_elim_left.trans (twice_spec f n))
+
+/-! ## The client -/
+
+/-- The client: `twice f` applied to its own result, from `#0`. -/
+def client (f : Val) : Exp := hl(&(twice f) (&(twice f) #0))
+
+theorem client_spec (f : Val) :
+    ⊢ pwp β d (incrSpec f) ⊥ E (client f) (fun v => iprop(⌜v = hl_val(#4)⌝)) := by
+  unfold client
+  wp_bind
+  iapply gwp_wand
+  isplitl []
+  · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 0)
+    iapply twice_known f 0
+    itrivial
+  · iintro %v %hv
+    obtain rfl : v = hl_val(#(2 : Int)) := hv
+    iapply gwp_wand
+    isplitl []
+    · iapply Claims.known_plain (A := claims d E f) (β := β) (J := incrSpec f) (c := 2)
+      iapply twice_known f 2
+      itrivial
+    · iintro %v %hv
+      ipureintro
+      exact hv
+
+/-! ## The closing -/
+
+/-- The implementation of the operation: `λ x, x + #1`. -/
+def incr : Val := hl_val(λ x, x + #1)
+
+theorem incr_wp {J : CallSpec B GF Exp Val} (n : Int) :
+    ⊢ pwp β d J ⊥ E hl(&incr #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) := by
+  unfold incr
+  wp_pures
+  ipureintro
+  rfl
+
+/-- The implementation meets the specification, by a pure step. -/
+theorem incr_step (E' : NSet Name) (e : Exp) (Q : Val → iProp B GF) :
+    (incrSpec incr).spec (pwpConf β d (incrSpec incr ∪ ∅) ⊥) E' e Q ⊢
+      wpStep β d ∅ (pwpConf β d (incrSpec incr ∪ ∅) ⊥) (E', e, Q) := by
+  iintro ⟨%n, -, %he, HQ⟩
+  obtain ⟨rfl, -, -⟩ := he
+  iapply wpPre_wpStep
+  iapply wpPre_pure_step (e₂ := hl(#n + #1))
+    purePrimStep_beta
+  wp_pures
+  iapply HQ
+  ipureintro; rfl
+
+theorem client_closed :
+    ⊢ pwp β d ∅ ⊥ E (client incr) (fun v => iprop(⌜v = hl_val(#4)⌝)) :=
+  (client_spec incr).trans <| (gwp_mono_callSpec CallSpec.le_union_left).trans <|
+    CallSpec.pwp_close incr_step
+
+end Tests.ProgramLogic.Knowledge.Ambient
+end NoStepIndex
+
+end

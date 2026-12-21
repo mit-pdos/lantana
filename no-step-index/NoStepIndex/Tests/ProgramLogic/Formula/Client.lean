@@ -1,0 +1,135 @@
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Calls
+public import NoStepIndex.Model.Formula.Invariants
+public import NoStepIndex.Model.Formula.Binders
+public import NoStepIndex.Tests.ProgramLogic.Knowledge.Callback
+public import NoStepIndex.HeapLang.Adequacy
+
+/-! # The callback that stores itself, proved once at abstract signatures
+
+A proof at abstract signatures, by the rules of the installed fragments alone: the callback
+`exchange` of `Callback.lean`, on codes, at every level with the connectives and every theory with
+the calls installed, is a known task (`exchange_known`), and `demo` is safe (`exchange_safe`). -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace Tests.ProgramLogic.Formula.Client
+open NoStepIndex.Formula
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std.LawfulSet
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State)
+open HeapLangNotation
+open Ordinals
+open Knowledge.Callback (exchange skip demo)
+
+section Level
+variable {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]
+  [HeapLangIn B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
+  (L : Level S A B GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
+
+/-- The code of a points-to `l ↦ v`: a native leaf. -/
+abbrev pt (l : Loc) (v : Val) : Code L :=
+  Code.native iprop(l ↦ v) (fits_pointsTo 0 l (some v))
+
+/-- The claim of a task: the call `f #()` at the full mask, with the postcondition `True`. -/
+abbrev unitClaim (f : Val) (_ : Unit) : L.Local (calls Exp Val) :=
+  Code.callClaim (L := L) ⊤ hl(&f #()) (fun _ => Code.pure True)
+
+/-- The code of a cell of tasks: `l` holds a value `f` with the persistent claim of a task on it. -/
+abbrev taskCell [FragmentIn (calls Exp Val) A] (l : Loc) : Code L :=
+  Code.existsData fun f : Val =>
+    (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitClaim L f a)).box
+
+variable (T : Theory L) [FragmentIn (calls Exp Val) A] [Calls (Expr := Exp) T ∅]
+
+/-- By coinduction for one claim: the cell is closed with the claim being proved. -/
+theorem exchange_known (l : Loc) :
+    (taskCell L l).handle ⊤ ⊢
+      T.known (unitClaim L (exchange l) ()) := by
+  refine T.known_cofix_pure_step (e' := hl(xchg(#l, &(exchange l)) #()))
+    purePrimStep_beta fun G _ hself => ?_
+  iintro #H
+  wp_bind
+  imod (taskCell L l).handle_acc G (NSet.subset_univ _) $$ H
+    with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  iapply gwp_xchg $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists exchange l
+    isplitl [Hl]
+    · iexact Hl
+    · imodintro
+      iintro %a
+      iapply hself $$ H
+  imodintro
+  iapply gwp_run_post (G := G) CallSpec.le_union_left subset_refl rfl
+  iapply Hv $$ %()
+
+theorem exchange_run (l : Loc) :
+    (taskCell L l).handle ⊤ ⊢
+      T.wp ⊤ hl(&(exchange l) #()) (fun _ => iprop(True)) :=
+  (exchange_known L T l).trans (T.known_wp _ _ _)
+
+theorem skip_known : ⊢ T.known (unitClaim L skip ()) :=
+  T.known_intro_pure_step (e' := hl(#()))
+    purePrimStep_beta fun _ _ =>
+      true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
+
+theorem run_cell (l : Loc) :
+    (taskCell L l).handle ⊤ ⊢
+      T.wp ⊤ hl((!#l) #()) (fun _ => iprop(True)) := by
+  iintro #H
+  wp_bind
+  imod (taskCell L l).handle_acc T.known (NSet.subset_univ _) $$ H
+    with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  iapply gwp_load $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists v
+    isplitl [Hl]
+    · iexact Hl
+    · iexact Hv
+  imodintro
+  iapply T.known_wp ⊤ _ fun _ => Code.pure True
+  iapply Hv $$ %()
+
+include Ops in
+theorem demo_closed : ⊢ T.wp ⊤ demo (fun _ => iprop(True)) := by
+  unfold demo
+  wp_bind
+  iapply gwp_alloc
+  iintro %l Hl
+  wp_pure
+  wp_pure
+  imod (taskCell L l).handle_alloc T.known ⊤ $$ [Hl] with #H
+  · iexists skip
+    isplitl [Hl]
+    · iexact Hl
+    · imodintro
+      iintro %a
+      iapply skip_known L T
+  wp_pure
+  rw [show hl_val(rec self _ := xchg(#l, self) #()) = exchange l from rfl]
+  wp_bind
+  iapply gwp_wand
+  isplitl []
+  · iapply exchange_run L T l $$ H
+  iintro %v -
+  wp_pures
+  iapply run_cell L T l $$ H
+
+end Level
+
+theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {B : Type} [UCMRA B]
+    {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
+    (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
+    (T : Theory L) [FragmentIn (calls Exp Val) A] [Calls (Expr := Exp) T ∅] (σ : State) :
+    Adequate demo σ fun _ => True :=
+  pwp_adequacy_heap (demo_closed L T)
+
+end Tests.ProgramLogic.Formula.Client
+end NoStepIndex
+
+end

@@ -1,0 +1,124 @@
+module
+
+public import NoStepIndex.Tests.ProgramLogic.Formula.World
+public import NoStepIndex.Model.Formula.Updates
+
+/-! # The HeapLang world with the calls and the stored updates
+
+A world with two libraries of claims that do not know each other, the calls and the stored
+updates, over the nodes of `World.lean`: one theory gives one knowledge to the claims of both, and
+the dispatch laws hold by `rfl`. See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+open Iris Iris.BI ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.HeapLang (Exp Val)
+open Ordinals
+open Tests.ProgramLogic.Formula.World (Base El nodes)
+
+namespace Tests.ProgramLogic.Formula.MixedWorld
+open NoStepIndex.Formula
+
+/-- The slots of the asks. -/
+inductive AskSlot where
+  /-- The calls. -/
+  | calls
+  /-- The stored updates. -/
+  | updates
+
+/-- The fragment at each slot of the asks. -/
+def askParts : AskSlot → Fragment.{1}
+  | .calls => calls Exp Val
+  | .updates => updates
+
+/-- The ask signature: the calls and the stored updates. -/
+abbrev asks : Signature.{1} := ⟨AskSlot, askParts⟩
+
+instance : FragmentIn (calls Exp Val) asks := ⟨.calls, rfl⟩
+
+instance : FragmentIn updates asks := ⟨.updates, rfl⟩
+
+/-- The labels of every rank: the formulas. -/
+abbrev U : Type 1 → Type 1 := Form nodes asks
+
+/-- The ghost state: invariants whose labels are formulas. -/
+abbrev GF : Type 1 → Type 1 := Over U RegF
+
+/-- The propositions of the world. -/
+abbrev WProp : Type 1 := iProp Base GF
+
+/-- The carrier of the rank `0`. -/
+abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
+
+/-- The claims of the world: the claims of both libraries. -/
+abbrev Claim : Type 1 := Formula.Claim nodes asks Raw
+
+/-- The local call claims. -/
+abbrev CallClaim : Type 1 := Args (calls Exp Val) Raw (U Raw)
+
+/-- The knowledges. -/
+abbrev Know : Type 1 := Claim → WProp
+
+/-- The algebras of the rank `0`: the handles and the connectives. -/
+def algebras : (i : Bool) → Algebra nodes asks Base GF (0 : Ordinal.{0}) (nodes.part i)
+  | false => handlesAlgebra
+  | true => connectivesAlgebra El
+
+/-- The level: the ground level of the rank `0`, made from the algebras. -/
+abbrev level : Level nodes asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
+
+instance : Handles level := ⟨rfl⟩
+
+instance : Connectives level El := ⟨⟨rfl⟩⟩
+
+/-- The validity at each slot: the calls against the empty specification, and the stored updates. -/
+def validity : (i : AskSlot) → Validity level (asks.part i)
+  | .calls => callsValidity level ∅
+  | .updates => updatesValidity level
+
+/-- The theory of the two libraries. -/
+def theory : Theory level := ⟨validity⟩
+
+instance : Calls (Expr := Exp) theory ∅ := ⟨⟨rfl⟩⟩
+
+instance : Updates theory := ⟨rfl⟩
+
+instance : theory.PreservesFits where
+  validity_preservesFits
+    | .calls => callsValidity_preservesFits level ∅ _
+    | .updates => updatesValidity_preservesFits level _
+
+/-- What is known in the theory. -/
+abbrev known : Know := theory.known
+
+/-- The weakest precondition at what is known, against the empty ambient call specification. -/
+abbrev wp (E : NSet Name) (e : Exp) (Φ : Val → WProp) : WProp := theory.wp E e Φ
+
+/-- The dispatch law at a call claim, by `rfl`: the validity of the calls. -/
+example (G : Know) (a : CallClaim) :
+    theory.valid G a =
+      (callsClaims level G).valid level.bound ∅ (fun b => G b) a :=
+  rfl
+
+/-- The dispatch law at a stored update, by `rfl`: the validity of the stored updates. -/
+example (G : Know) (E₁ E₂ : NSet Name) (x : U Raw) :
+    theory.valid G (Claim.inject (storedUpdateClaim E₁ E₂ x)) =
+      level.fupdAt G E₁ E₂ (level.eval G x) :=
+  rfl
+
+/-- Rank inference sees through the decoder at what is known, at every pair of masks. -/
+example (R : WProp) [HasRank R 0] (E₁ E₂ : NSet Name) :
+    HasRank (level.fupdAt known E₁ E₂ R) (Rank.succ 0) :=
+  inferInstance
+
+/-- The same for the weakest precondition at what is known, at every mask. -/
+example (E : NSet Name) (e : Exp) (Φ : Val → WProp) [∀ v, HasRank (Φ v) 0] :
+    HasRank (wp E e Φ) (Rank.succ 0) :=
+  inferInstance
+
+end Tests.ProgramLogic.Formula.MixedWorld
+end NoStepIndex
+
+end

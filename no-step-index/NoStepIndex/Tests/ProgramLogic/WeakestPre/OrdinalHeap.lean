@@ -1,0 +1,114 @@
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Inv.Invariants
+public import NoStepIndex.Tests.Model.Ranks.Omega
+
+/-! # A HeapLang program at ordinal ranks
+
+Rank inference at the ordinals for a program: the cell `l` holds `n` next to an invariant of rank
+`n`, unbounded, so one manual instance ranks the body at `ω` (`hasRank_counterBody`); `counter` is
+verified under every bound that contains `ω` (`counter_spec`). -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace Tests.ProgramLogic.WeakestPre.OrdinalHeap
+open Iris Iris.BI Iris.ProofMode ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
+open ToVal (ofVal)
+open HeapLangNotation
+open Ordinals Ordinals.Ordinal
+
+/-- The propositions of the heap model at the ordinal ranks, for ghost state `GF` on `Type 1`. -/
+abbrev WProp (GF : Type 1 → Type 1)
+    [∀ X, UCMRA (GF X)] : Type 1 := iProp (HeapBase Unit) GF
+
+section Spec
+variable {GF : Type 1 → Type 1}
+  [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U] [NativeLabel U]
+
+theorem hasRank_emp_ofNat (n : Nat) : HasRank (iprop(emp) : WProp GF) (ofNat n) :=
+  HasRank.mono (Rank.zero_le _)
+
+/-- The mark of `n`: the handle of an invariant of the finite rank `ofNat n`. -/
+def mark (N : NSet Name) (n : Nat) : WProp GF :=
+  haveI := hasRank_emp_ofNat (GF := GF) n
+  invP N iprop(emp)
+
+instance mark_persistent (N : NSet Name) (n : Nat) : Persistent (mark (GF := GF) N n) := by
+  unfold mark; infer_instance
+
+instance hasRank_mark (N : NSet Name) (n : Nat) :
+    HasRank (mark (GF := GF) N n) (Rank.succ (ofNat n)) := by
+  unfold mark; infer_instance
+
+/-- The counter body: the cell `l` holds a natural number `n`, next to the mark of `n`. -/
+abbrev counterBody (N : NSet Name) (l : Loc) : WProp GF :=
+  iprop(∃ n : Nat, l ↦# (n : Int) ∗ mark N n)
+
+/-- The manual rank of the body: the limit rank `ω`. -/
+instance hasRank_counterBody (N : NSet Name) (l : Loc) :
+    HasRank (counterBody (GF := GF) N l) ω :=
+  Tests.Model.Ranks.Omega.hasRank_exists
+
+variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → WProp GF} [ReadsNative D]
+  {β : Bound Ordinal.{0}}
+
+/-- Allocate a cell holding `0`, store `1` into it, load it back. -/
+def counter : Exp := hl(let x := ref(#0); x ← #1; !x)
+
+theorem mark_alloc (N : NSet Name) [InfiniteNames N] (n : Nat) [RankIn (ofNat n) β]
+    {E : NSet Name} :
+    ⊢ fupd β (dec D) E E (mark N n) := by
+  haveI := hasRank_emp_ofNat (GF := GF) n
+  exact invP_alloc N
+
+theorem counter_spec [RankIn ω β] (N N' : NSet Name) [InfiniteNames N] [InfiniteNames N'] :
+    ⊢ (pwp β (dec D) ∅ ⊥ ⊤ counter
+        (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp GF) := by
+  unfold counter
+  wp_bind
+  iapply gwp_alloc
+  iintro %l Hl
+  wp_pures
+  imod mark_alloc N' 0 with #Hm0
+  imod invP_alloc (P := counterBody N' l) N $$ [Hl] with #Hinv
+  · iexists 0
+    iframe Hl Hm0
+  wp_bind
+  imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
+  iapply gwp_store $$ Hl
+  iintro Hl
+  imod mark_alloc N' 1 with #Hm1
+  imod Hclose $$ [Hl]
+  · iexists 1
+    iframe Hl Hm1
+  imodintro
+  wp_pures
+  imod invP_acc (NSet.subset_univ N) $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
+  iapply gwp_load $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists n
+    iframe Hl Hm
+  imodintro
+  ipureintro
+  exact ⟨n, rfl⟩
+
+end Spec
+
+/-! ## The closed world -/
+
+/-- Adequacy at the world with native labels only, under the top. -/
+theorem counter_safe (σ : State) :
+    Adequate counter σ (fun v => ∃ n : Nat, v = hl_val(#(n : Int))) :=
+  pwp_adequacy_heap (GF := Over NativeOnly RegF) (d := dec nativeOnlyInterp) (β := ⊤)
+    (counter_spec ⊤ ⊤)
+
+end Tests.ProgramLogic.WeakestPre.OrdinalHeap
+end NoStepIndex
+
+end

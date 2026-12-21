@@ -1,0 +1,263 @@
+module
+
+public import NoStepIndex.HeapLang.Sig.Triple
+public import NoStepIndex.HeapLang.Sig.Standard
+public import NoStepIndex.HeapLang.Tactics
+
+/-! # Twice: a function applied twice
+
+`twice f x` applies `f` twice; its specification takes the persistent triple of `f` from each stage
+`P k` of a family to the next, as Iris writes it (`twice_spec`). Its clients apply it to a pure
+callback, to a stateful one, and stored in a cell (`storedClient_adequate`). Iris keeps the stored
+function with its triple in the invariant of the cell, the load taking off the later; here the
+invariant keeps its known triple claim (`twiceCell`), whose precondition holds the claims of `f`
+where Iris has its triple (`twiceClaim`). The claim of `twice` is known by its first step
+(`twice_known`) and weakened by the consequence (`twice_known_above`). -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace Examples.Twice
+open Iris Iris.BI Iris.ProofMode
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Iris.HeapLang (Loc Exp Val State)
+open HeapLangNotation
+open scoped Sig
+
+/-- Apply `f` to `x`, then to the result. -/
+def twice : Val := hl_val(λ f x, f (f x))
+
+variable {S : Sig}
+
+/-! ## The specification -/
+
+theorem twice_spec (P : Int → Val → S.iProp) (f x : Val) (n : Int) {G : S.Know}
+    {E : NSet Name} :
+    {{ (□ ∀ (k : Int) (y : Val), {{ P k y }} hl(&f &y) @ G ; E
+          {{ z, RET z; P (k + 1) z }}) ∗ P n x }}
+      hl(&twice &f &x) @ G ; E {{ z, RET z; P (n + 2) z }} := by
+  wp_start
+  iintro %Φ ⟨#Hf, HP⟩ HΦ
+  wp_rec
+  wp_smart_apply Hf $$ HP with %y HP
+  wp_apply Hf $$ HP with %z HP
+  rw [show n + 1 + 1 = n + 2 by omega]
+  iapply HΦ $$ HP
+
+/-! ## A pure function: a callback that calls `twice` -/
+
+/-- Add one. -/
+def incr : Val := hl_val(λ x, x + #1)
+
+/-- Add two, by `twice incr`. -/
+def addTwo : Val := hl_val(λ x, &twice &incr x)
+
+theorem incr_spec {G : S.Know} {E : NSet Name} :
+    ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#k)⌝ }} hl(&incr &y) @ G ; E
+      {{ z, RET z; ⌜z = hl_val(#((k + 1 : Int)))⌝ }} := by
+  iintro !> %k %y !> %Φ %rfl HΦ
+  wp_rec
+  wp_pures
+  iapply HΦ
+  ipureintro
+  rfl
+
+theorem addTwo_spec {G : S.Know} {E : NSet Name} :
+    ⊢@{S.iProp} □ ∀ (k : Int) (y : Val), {{ ⌜y = hl_val(#((2 * k : Int)))⌝ }}
+      hl(&addTwo &y) @ G ; E {{ z, RET z; ⌜z = hl_val(#((2 * (k + 1) : Int)))⌝ }} := by
+  iintro !> %k %y !> %Φ %hy HΦ
+  wp_rec
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#k)⌝)) (n := 2 * k) $$ [] with %z %rfl
+  · iframe %hy
+    iapply incr_spec
+  iapply HΦ
+  ipureintro
+  grind
+
+/-- `twice` with the callback `addTwo`, from `0`, then one more. -/
+def twiceClient : Exp := hl(&twice &addTwo #0 + #1)
+
+theorem twiceClient_spec : {{ emp }} twiceClient {{ v, RET v; ⌜v = hl_val(#5)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
+  unfold twiceClient
+  wp_apply twice_spec (fun k y => iprop(⌜y = hl_val(#((2 * k : Int)))⌝)) (n := 0) $$ []
+    with %z %rfl
+  · isplitr
+    · iapply addTwo_spec
+    · ipureintro
+      rfl
+  wp_pures
+  iapply HΦ
+  ipureintro
+  rfl
+
+theorem twiceClient_adequate (σ : State) :
+    Adequate twiceClient σ (fun v => v = hl_val(#5)) :=
+  Sig.triple_adequacy (twiceClient_spec (S := heapSig)) σ
+
+/-! ## A stateful function -/
+
+/-- Add one to the cell `l`. An abbreviation, so that it is the closure that `tickClient` passes
+once the cell is allocated. -/
+abbrev tick (l : Loc) : Val := hl_val(λ _, faa(#l, #1))
+
+/-- Allocate a cell holding `0`, tick it twice, read it. -/
+def tickClient : Exp := hl(let l := ref(#0); &twice (λ _, faa(l, #1)) #(); !l)
+
+theorem tickClient_spec : {{ emp }} tickClient {{ v, RET v; ⌜v = hl_val(#2)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
+  unfold tickClient
+  wp_alloc l with Hl
+  wp_pures
+  wp_apply twice_spec (fun k _ => iprop(l ↦# k)) (n := 0) $$ [$Hl] with %_ Hl
+  · iintro !> %k %y !> %Ψ Hl HΨ
+    wp_rec
+    wp_faa
+    iapply HΨ $$ Hl
+  wp_load
+  iapply HΦ
+  ipureintro
+  rfl
+
+theorem tickClient_adequate (σ : State) : Adequate tickClient σ (fun v => v = hl_val(#2)) :=
+  Sig.triple_adequacy (tickClient_spec (S := heapSig)) σ
+
+/-! ## `twice` stored in a cell -/
+
+section Stored
+variable (p : Int → Val → S.Code) {P : Int → Val → S.Know → S.iProp}
+  [∀ k y, (p k y).Means (P k y)]
+
+/-- The claim of `t` at `f`, `x` and `n`: the specification of `twice` with the codes `p`, from the
+known triple claims of `f`. -/
+abbrev twiceClaim (t f x : Val) (n : Int) : S.Claim :=
+  S.tripleClaim ⊤ hl(&t &f &x)
+    code((□ ∀ (k : Int) (y : Val), known({{ p k y }} hl(&f &y) {{ z, p (k + 1) z }})) ∗
+      p n x)
+    fun z => p (n + 2) z
+
+theorem twice_known (f x : Val) (n : Int) : ⊢ known(twiceClaim p twice f x n) := by
+  refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
+  iintro - ⟨#Hf, HP⟩
+  wp_pures
+  ihave Hk := Hf $$ %n %x
+  wp_apply Sig.known_wp_triple $$ Hk HP with %y HP
+  ihave Hk := Hf $$ %(n + 1) %y
+  wp_apply Sig.known_wp_triple $$ Hk HP with %z HP
+  rw [show n + 1 + 1 = n + 2 by omega]
+  iexact HP
+
+/-- The namespace of the cell. -/
+abbrev twiceN : Namespace := nroot.@"twice"
+
+/-- The cell `r` holds a function with the claims of `twice` at every function, argument and
+stage. -/
+abbrev twiceCell (r : Loc) : S.Code :=
+  code(∃ t : Val, r ↦ t ∗ □ ∀ (f x : Val) (n : Int), known(twiceClaim p t f x n))
+
+end Stored
+
+/-- The stage `k` of a value: it is the integer `k`, the code of the stages of `incr`. -/
+abbrev intStage (k : Int) (y : Val) : S.Code := code(⌜y = hl_val(#k)⌝)
+
+theorem incr_known (k : Int) (y : Val) :
+    ⊢ known({{ intStage (S := S) k y }} hl(&incr &y) {{ z, intStage (k + 1) z }}) := by
+  refine Sig.known_intro_pure_step_triple_wand fun G _ => ?_
+  iintro - %rfl
+  wp_pures
+  ipureintro
+  rfl
+
+theorem twice_known_above (n : Int) :
+    ⊢ known(twiceClaim intStage twice incr hl_val(#n) n) -∗
+      known(WP hl(&twice &incr #n) {{ z, ⌜∃ m : Int, z = hl_val(#m) ∧ n < m⌝ }}) :=
+  Sig.known_consequence_triple fun G _ => by
+    iintro -
+    imodintro
+    isplitr
+    · isplitr
+      · iintro !> %k %y
+        iapply incr_known
+      · ipureintro
+        rfl
+    · iintro %z %hz
+      imodintro
+      ipureintro
+      exact ⟨n + 2, hz, by omega⟩
+
+/-- `twice incr` from `0`. -/
+def aboveClient : Exp := hl(&twice &incr #0)
+
+theorem aboveClient_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} aboveClient @ G ; ⊤ {{ z, RET z; ⌜∃ m : Int, z = hl_val(#m) ∧ 0 < m⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
+  unfold aboveClient
+  ihave Hk := twice_known intStage incr hl_val(#0) 0
+  ihave Hc := twice_known_above 0 $$ Hk
+  wp_apply Sig.known_wp $$ Hc with %z %hz
+  iapply HΦ
+  ipureintro
+  exact hz
+
+theorem aboveClient_adequate (σ : State) :
+    Adequate aboveClient σ (fun z => ∃ m : Int, z = hl_val(#m) ∧ 0 < m) :=
+  Sig.triple_adequacy (aboveClient_spec (S := heapSig)) σ
+
+/-- Store `twice` in a cell, then call what the cell holds at `incr`, from `0`, and again. -/
+def storedClient : Exp :=
+  hl(let r := ref(&twice); (!r) &incr ((!r) &incr #0))
+
+theorem storedClient_spec {G : S.Know} [S.Generated G] :
+    {{ emp }} storedClient @ G ; ⊤ {{ v, RET v; ⌜v = hl_val(#4)⌝ }} := by
+  wp_start
+  iintro %Φ - HΦ
+  unfold storedClient
+  wp_alloc r with Hr
+  wp_pures
+  imod Sig.inv_alloc twiceN (twiceCell intStage r) $$ [Hr] with #Hinv
+  · iexists twice
+    iframe Hr
+    iintro !> %f %x %n
+    iapply twice_known
+  wp_bind (!_)
+  iinv Hinv with ⟨%t, Hr, #Ht⟩ Hclose
+  wp_load
+  imod Hclose $$ [Hr]
+  · iexists t
+    iframe Hr Ht
+  imodintro
+  ihave Hc := Ht $$ %incr %hl_val(#0) %0
+  wp_apply Sig.known_wp_triple $$ Hc [] with %z %hz
+  · isplitr
+    · iintro !> %k %y
+      iapply incr_known
+    · ipureintro
+      rfl
+  wp_bind (!_)
+  iinv Hinv with ⟨%t', Hr, #Ht'⟩ Hclose
+  wp_load
+  imod Hclose $$ [Hr]
+  · iexists t'
+    iframe Hr Ht'
+  imodintro
+  ihave Hc' := Ht' $$ %incr %z %2
+  wp_apply Sig.known_wp_triple $$ Hc' [] with %w %hw
+  · isplitr
+    · iintro !> %k %y
+      iapply incr_known
+    · ipureintro
+      exact hz
+  iapply HΦ
+  ipureintro
+  exact hw
+
+theorem storedClient_adequate (σ : State) : Adequate storedClient σ (fun v => v = hl_val(#4)) :=
+  Sig.triple_adequacy (storedClient_spec (S := heapSig)) σ
+
+end Examples.Twice
+end NoStepIndex
+
+end

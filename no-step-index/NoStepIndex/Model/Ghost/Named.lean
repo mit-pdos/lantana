@@ -5,14 +5,11 @@ public import NoStepIndex.Model.Ghost.In
 
 /-! # Ghost state with names
 
-Ownership under a name, `ownNamed c γ a` (`Model/Logic/Own.lean`), at a rank and in the base:
-`own r γ a` owns `a` under the name `γ` in the component `GNamed F` of the ghost state of rank
-`r`, and `ownBaseNamed γ a` in the component `BNamed A` of the base, where it fits at every
-rank. -/
+Ownership under a name at a rank, `own r γ a`, and in the base, `ownBaseNamed γ a`, which fits at
+every rank. Allocation is also stated in the base, in Iris-Lean's three forms, as the proof mode
+finds the component of the base by instance search and not that of `ownNamed` from the goal. -/
 
 @[expose] public noncomputable section
-
-noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
@@ -51,29 +48,39 @@ end GNamed
 
 /-! ## Names in the base -/
 
-/-- First-order ghost state with names: finite maps from names to elements of `A`. -/
-abbrev BNamed (A : Type w) : Type w := GenMap A
-
-section BNamed
+section BaseNamed
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (BNamed A) B]
+  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (GenMap A) B]
 
 /-- Ownership of the element `a` of `A` under the ghost name `γ`, in the base. -/
 abbrev ownBaseNamed (γ : GName) (a : A) : IProp I B GF :=
-  ownBaseIn (A := BNamed A) (GenMap.singleton γ a)
+  ownBaseIn (A := GenMap A) (GenMap.singleton γ a)
 
 theorem fits_ownBaseNamed (r : I) (γ : GName) (a : A) :
     Fits r (ownBaseNamed γ a : IProp I B GF) :=
-  fits_ownBaseIn (A := BNamed A) r _
+  fits_ownBaseIn (A := GenMap A) r _
 
 instance HasRank.ownBaseNamed (γ : GName) (a : A) :
     HasRank (ownBaseNamed γ a : IProp I B GF) Rank.zero :=
-  HasRank.ownBaseIn (A := BNamed A) _
+  HasRank.ownBaseIn (A := GenMap A) _
 
-end BNamed
+/-- Iris-Lean's `iOwn_alloc_strong`. -/
+theorem ownBaseNamed_alloc_strong {P : GName → Prop} (hP : PredInfinite P) {a : A} (ha : ✓ a) :
+    ⊢ |==> ∃ γ, ⌜P γ⌝ ∗ (ownBaseNamed γ a : IProp I B GF) :=
+  (ownNamed_alloc_strong hP fun _ _ => ha).trans <|
+    BIUpdate.mono <| exists_mono fun _ => persistent_and_sep_mp
+
+/-- Iris-Lean's `iOwn_alloc_cofinite`. -/
+theorem ownBaseNamed_alloc_cofinite (G : List GName) {a : A} (ha : ✓ a) :
+    ⊢ |==> ∃ γ, ⌜γ ∉ G⌝ ∗ (ownBaseNamed γ a : IProp I B GF) :=
+  ownBaseNamed_alloc_strong (PredInfinite.not_mem G) ha
+
+/-- Iris-Lean's `iOwn_alloc`. -/
+theorem ownBaseNamed_alloc {a : A} (ha : ✓ a) : ⊢ |==> ∃ γ, (ownBaseNamed γ a : IProp I B GF) :=
+  ownNamed_alloc fun _ => ha
+
+end BaseNamed
 
 end NoStepIndex
-
-end
 
 end

@@ -4,54 +4,52 @@ public import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Knowledge for a measured validity
 
-A well-founded order on the claims is the closing that the model has: a proof of a claim may use
-the claims below it of the knowledge it is proved against, with no step
-(`docs/consistent-knowledge.md` §1.6, Theorem 5). `guard φ x` is `x` under a hypothesis `φ` of
-the meta-logic. The measured validity of a judgment `T` holds of a claim when its judgment holds
-under the guard that the claims below it entail theirs; a knowledge consistent for it entails the
-judgment, by induction on the order and with no law of `T` (`le_of_le_measured`). The claims of
-total correctness use it (`ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+A well-founded order on the claims is the closing that the model has, with no step: a proof of a
+claim may use the claims below it of the knowledge it is proved against (`measured`). A knowledge
+consistent for the measured validity is consistent for `V`, with no law of `V`
+(`le_of_le_measured`). See `docs/consistent-knowledge.md` §1.6. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_trans)
 
 /-! ## A hypothesis of the meta-logic -/
 
-section Guard
-variable {M : Type _} [CompleteLattice M]
+section PureImp
+variable {L : Type _} [CompleteLattice L]
 
 /-- `x` under the hypothesis `φ`: `x` if `φ` holds, and `⊤` otherwise. -/
-def guard (φ : Prop) (x : M) : M := sInf fun z => φ ∧ z = x
+def pureImp (φ : Prop) (x : L) : L := sInf fun z => φ ∧ z = x
 
-theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h, rfl⟩
+theorem pureImp_le {φ : Prop} (h : φ) (x : L) : pureImp φ x ≤ x := sInf_le ⟨h, rfl⟩
 
-theorem le_guard {φ : Prop} {x z : M} (h : φ → z ≤ x) : z ≤ guard φ x :=
+theorem le_pureImp {φ : Prop} {x z : L} (h : φ → z ≤ x) : z ≤ pureImp φ x :=
   le_sInf fun _ ⟨hφ, e⟩ => e ▸ h hφ
 
-end Guard
+end PureImp
 
 /-! ## The measured validity -/
 
 section Measure
-variable {C M : Type _} [CompleteLattice M]
+variable {C L : Type _} [CompleteLattice L]
 
-/-- The *measured* validity for a judgment `T` (the judgment `T y c` of the claim `c` in the
-world of the knowledge `y`) and an order on the claims: the claim `c` is valid at `y` when its
-judgment holds under the hypothesis that the claims of `y` below `c` entail theirs. -/
-def measured (lt : C → C → Prop) (T : (C → M) → C → M) (y : C → M) (c : C) : M :=
-  guard (∀ c', lt c' c → y c' ≤ T y c') (T y c)
+/-- The *measured* validity of the validity `V` for an order on the claims: the claim `c` is valid
+at the knowledge `G` when `V G c` holds under the hypothesis that the claims of `G` below `c`
+entail theirs. -/
+def measured (lt : C → C → Prop) (V : (C → L) → C → L) (G : C → L) (c : C) : L :=
+  pureImp (∀ c', lt c' c → G c' ≤ V G c') (V G c)
 
-theorem le_of_le_measured {lt : C → C → Prop} (hwf : WellFounded lt) {T : (C → M) → C → M}
-    {y : C → M} (h : Consistent (measured lt T) y) : y ≤ T y := fun c => by
+theorem le_of_le_measured {lt : C → C → Prop} (hwf : WellFounded lt) {V : (C → L) → C → L}
+    {G : C → L} (h : Consistent (measured lt V) G) : G ≤ V G := fun c => by
   induction c using hwf.induction with
-  | _ c ih => exact le_trans (h c) (guard_le ih _)
+  | _ c ih => exact le_trans (h c) (pureImp_le ih _)
 
-variable {lt : C → C → Prop} {T : (C → M) → C → M} {u : C → M}
+variable {lt : C → C → Prop} {V : (C → L) → C → L} {u : C → L}
 
 theorem knownAt_measured_le (hwf : WellFounded lt) :
-    knownAt u (measured lt T) ≤ T (knownAt u (measured lt T)) :=
+    knownAt u (measured lt V) ≤ V (knownAt u (measured lt V)) :=
   le_of_le_measured hwf knownAt_consistent
 
 end Measure

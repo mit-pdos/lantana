@@ -1,0 +1,50 @@
+module
+
+public import NoStepIndex.Extensions.ProgramLogic.Knowledge.Replacement
+
+/-! # The rules of one claim, as cases of replacement
+
+The rules of one claim by its position as cases of the rules of replacement, at a predicate of
+the knowledge with one claim or a wand between two. See `docs/consistent-knowledge.md` §2.6. -/
+
+@[expose] public section
+
+namespace NoStepIndex
+namespace Tests.ProgramLogic.Knowledge.Replacement
+open Iris BI Iris.ProofMode
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+open Ordinals (Ordinal)
+
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG B GF State Val]
+variable {C : Type _} {A : Claims B GF U Expr Val C} {β : Bound Ordinal.{0}}
+  {J : CallSpec B GF Expr Val}
+
+/-- A negative position is deposited with no bridge: `Claims.negative` at one claim. -/
+example {c : C} (Q : iProp B GF) :
+    (A.plain β J (A.known β J) c -∗ Q) ⊢ (A.known β J c -∗ Q) :=
+  Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ Q))
+    (Moves.wand (Moves.claim rfl) (Moves.const Q)) fun _ h => h
+
+/-- A wand between two claims is deposited with a bridge at its positive output only. -/
+example {c c' : C} (h : A.plain β J (A.known β J) c' ⊢ A.known β J c') :
+    (A.plain β J (A.known β J) c -∗ A.plain β J (A.known β J) c') ⊢
+      (A.known β J c -∗ A.known β J c') :=
+  Claims.deposit (s := ⟨(· = c'), (· = c)⟩) (P := fun G => iprop(G c -∗ G c'))
+    (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
+
+/-- `Claims.mixed_elim` is two moves, since `c` and `c'` may be one claim, in both positions. -/
+example {c c' : C} {Q : iProp B GF} (h : Q ⊢ A.known β J c) :
+    (A.known β J c -∗ A.known β J c') ⊢ (Q -∗ A.plain β J (A.known β J) c') :=
+  (Claims.positive (s := ⟨(· = c'), fun _ => False⟩) (P := fun G => iprop(A.known β J c -∗ G c'))
+      (Moves.wand (Moves.const _) (Moves.claim rfl)) fun _ h => h).trans <|
+    Moves.elim (s := ⟨fun _ => False, (· = c)⟩) (G' := fun _ => Q)
+      (P := fun G => iprop(G c -∗ A.plain β J (A.known β J) c'))
+      (Moves.wand (Moves.claim rfl) (Moves.const _)) (fun _ h => h.elim) fun _ hc => hc ▸ h
+
+end Tests.ProgramLogic.Knowledge.Replacement
+end NoStepIndex
+
+end

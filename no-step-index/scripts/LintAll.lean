@@ -11,7 +11,8 @@ Batteries' linters over the package. Usage, from the package directory, on a bui
 
 It runs the linters of `linters` on every declaration of the package, prints what they report,
 and fails (an error, so a nonzero exit status) on a finding that is not in `expected`, and on an
-entry of `expected` that they do not report.
+entry of `expected` that they do not report. The file is not a module, so it imports each module
+of the package whole, with the bodies of its theorems and its private declarations.
 -/
 
 open Lean Elab Command Batteries.Tactic.Lint
@@ -21,13 +22,28 @@ def linters : List Name :=
   [`unusedArguments, `docBlame, `checkType, `synTaut, `unusedHavesSuffices, `impossibleInstance,
     `nonClassInstance]
 
-/-- The findings that stay, as (linter, declaration). Each of these definitions takes an instance
-of `HasRank` that its body does not use: the instance is how the rank `r` of the stored
-proposition is found. -/
+/-- The findings that stay, as (linter, declaration). Each of these declarations takes an instance
+that its body does not use: an instance of `HasRank`, which is how the rank `r` of the stored
+proposition is found; an instance of `Formula.Code.Means`, which is how the meaning of a code is
+found from the code, as the handle of the reader-writer spin lock finds the family `P` that its
+family of codes `Φ` means and states at it; an installation of the calls (`Formula.Calls`), which
+is how the ambient call specification and the types of the calls are found; or a declaration of a
+library (`Formula.AlgebraFor`, `Formula.ValidityFor` and the families found from them), which is
+how the algebras of a level and the validities of a theory are found from the signatures. -/
 def expected : List (Name × Name) :=
   [(`unusedArguments, ``NoStepIndex.invP),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mpropAuth),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mprop)]
+    (`unusedArguments, ``NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutablePropAuth),
+    (`unusedArguments, ``NoStepIndex.Tests.Model.Ghost.Saved.AuthPtr.mutableProp),
+    (`unusedArguments, ``NoStepIndex.HeapLang.RwSpinLock.isRwLock),
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.wpAt),
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns),
+    (`unusedArguments, ``NoStepIndex.Formula.AlgebrasFor.single),
+    (`unusedArguments, ``NoStepIndex.Formula.AlgebrasFor.sum),
+    (`unusedArguments, ``NoStepIndex.Formula.ValiditiesFor.single),
+    (`unusedArguments, ``NoStepIndex.Formula.ValiditiesFor.sum),
+    (`unusedArguments, ``NoStepIndex.Formula.Level.declared),
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.declared),
+    (`unusedArguments, ``NoStepIndex.heapSig)]
 
 run_cmd do
   let env ← getEnv

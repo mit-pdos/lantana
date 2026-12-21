@@ -4,24 +4,25 @@ public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Knowledge at a cut
 
-What is known when the world is closed at a knowledge `u` (`docs/consistent-knowledge.md` §1.3):
-`knownAt u V` is what is known for the validity `cutAt u V`, where knowledge is read below `u`
-and only what is below `u` is valid. The cut accounts for every consistent knowledge: what is
-known at a cut is consistent for `V` itself (`knownAt_consistent`), every consistent knowledge is
-known at itself, so the consistent knowledges are exactly the values of `knownAt · V`
-(`consistent_iff_exists_knownAt`), and the open world is `known V` (`knownAt_top`). -/
+`knownAt u V`, what is known at a cut `u`: knowledge is read below `u`, and only what is below `u`
+is valid. It is consistent for `V` itself, and the consistent knowledges are exactly those known at
+a cut; at the cut `⊤` it is `known V`. See `docs/consistent-knowledge.md` §1.3.
 
-@[expose] public noncomputable section
+## Main statements
+`knownAt_consistent`, `consistent_iff_exists_knownAt`, `knownAt_top` -/
+
+@[expose] public section
 
 namespace NoStepIndex
 namespace Lattice
+open Std (le_refl le_trans le_antisymm)
 
 variable {L : Type _} [CompleteLattice L]
 
-/-- The validity `V` in the world closed at `u`. -/
+/-- The validity `V` at the cut `u`. -/
 def cutAt (u : L) (V : L → L) (y : L) : L := V (y ⊓ u) ⊓ u
 
-/-- What is known for `V` in the world closed at `u`. -/
+/-- What is known for `V` at the cut `u`. -/
 def knownAt (u : L) (V : L → L) : L := known (cutAt u V)
 
 variable {V : L → L} {u x : L}
@@ -30,8 +31,6 @@ theorem knownAt_le : knownAt u V ≤ u := by
   have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_consistent
   exact le_trans h inf_le_right
 
-/-- For any validity and any cut, what is known in the closed world is consistent for the
-validity itself. -/
 theorem knownAt_consistent : Consistent V (knownAt u V) := by
   have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_consistent
   have h' : knownAt u V ≤ V (knownAt u V ⊓ u) := le_trans h inf_le_left

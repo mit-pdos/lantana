@@ -12,7 +12,9 @@
 #     dependencies), from `lake env lean --run scripts/AllNames.lean`;
 #   * the declarations found in the sources of ../.lake/packages (dependencies' modules that the
 #     package does not import);
-#   * the syntax keywords of those sources and of the toolchain (tactics such as `hl_norm`).
+#   * the syntax keywords of those sources and of the toolchain (tactics such as `hl_norm`);
+#   * the modules of the package and of its dependencies, by their full names
+#     (`Iris.Instances.Lib.Token`, the file Iris/Instances/Lib/Token.lean of a source root).
 # A citation matches a declaration when its components are the last components of the
 # declaration's name (so `Fits.mono` matches `NoStepIndex.Fits.mono`), or of a namespace. Spans
 # that are no citation, such as file names and `x.1`, are skipped (NOT_CITATION). A citation that
@@ -29,7 +31,7 @@
 # Usage, from the package directory, on a built tree:
 #   python3 scripts/check-citations.py [--names FILE] [PATH ...]
 # where FILE is a saved output of scripts/AllNames.lean (otherwise it is run), and the PATHs, if
-# given, are the files to check instead of the Lean files of the package (a Markdown file is
+# given, are the files to check in place of the Lean files of the package (a Markdown file is
 # checked whole).
 import pathlib
 import re
@@ -49,24 +51,26 @@ EXTERNAL = ("CRIS/",)
 
 IDENT = re.compile(r"\.?[^\W\d][\w'!?]*(?:\.(?:[^\W\d][\w'!?]*|\d+))*")
 # Spans that are no citation: a file name; a subscripted letter of mathematics (`C_R`, `e_n`); a
-# projection of a local variable (`x.1`, `C.iface`, `C'.spec`); a fragment of names (`_sub`).
+# projection of a local variable (`x.1`, `C.relative`, `C'.spec`); a fragment of names (`_sub`).
 NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|olean|ilean)$|^[^\W\d_]'?_[^\W_]{1,2}$"
                           r"|^[^\W\d_][\d']*\.|^_")
 PATH = re.compile(r"[\w.\-]+(?:/[\w.\-]+)*/?")
 FILE = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|txt|zip)$")
 DECL = re.compile(
-    r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped)"
-    r"\s+)*(?:def|theorem|lemma|abbrev|instance|class(?:\s+inductive)?|structure|inductive|opaque"
-    r"|axiom|alias)\s+([^\s:({\[⦃]+)")
+    r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|meta|noncomputable|partial|unsafe"
+    r"|nonrec|scoped)\s+)*(?:def|theorem|lemma|abbrev|instance|class(?:\s+inductive)?|structure"
+    r"|inductive|opaque|axiom|alias)\s+([^\s:({\[⦃]+)")
 NAMESPACE = re.compile(r"^\s*namespace\s+(\S+)")
-SECTION = re.compile(r"^\s*(?:noncomputable\s+)?section\b")
+SECTION = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?(?:(?:public|private|noncomputable|meta)\s+)*"
+                     r"section\b")
 END = re.compile(r"^\s*end\b(?:\s+(\S+))?")
 CTOR = re.compile(r"^\s*\|\s*([^\W\d][\w'!?]*)")
 FIELD = re.compile(r"^\s+([^\W\d][\w'!?]*)\s*(?:\{[^}]*\}\s*|\([^)]*\)\s*|\[[^\]]*\]\s*)*:")
 KEYWORD = re.compile(r"\"([^\W\d][\w'!?]*)\"")
 SYNTAX_LINE = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)*(?:scoped\s+|local\s+)?"
-                         r"(?:syntax|macro|elab|notation|infix[lr]?|prefix|postfix|declare_syntax_cat"
-                         r"|register_option|register_simp_attr|register_builtin_option)\b")
+                         r"(?:syntax|macro|elab|notation|infix[lr]?|prefix|postfix"
+                         r"|declare_syntax_cat|register_option|register_simp_attr"
+                         r"|register_builtin_option)\b")
 
 
 def comments(text):
@@ -185,6 +189,12 @@ def source_decls(paths):
     return names, keywords
 
 
+def modules(root, files):
+    """The full names of the modules `files` under the source root `root`:
+    Iris/Instances/Lib/Token.lean is `Iris.Instances.Lib.Token`."""
+    return {".".join(f.relative_to(root).with_suffix("").parts) for f in files}
+
+
 def segments(names):
     """Every final segment, by components, of every name and of every namespace that contains
     one (a citation may name a namespace)."""
@@ -209,8 +219,11 @@ def main():
     pkg, pkg_kw = source_decls([PACKAGES])
     sysroot = subprocess.run(["lean", "--print-prefix"], capture_output=True, text=True).stdout
     _, core_kw = source_decls([pathlib.Path(sysroot.strip()) / "src" / "lean"])
-    own, own_kw = source_decls([ROOT])
+    own, own_kw = source_decls([ROOT, pathlib.Path("../docs/total-correctness-calls")])
     known = segments(env | pkg | own) | pkg_kw | core_kw | own_kw
+    known |= modules(pathlib.Path("."), [ROOT.with_suffix(".lean"), *ROOT.rglob("*.lean")])
+    for r in DEP_ROOTS:
+        known |= modules(r, r.rglob("*.lean"))
     own_files = {f.relative_to(ROOT).as_posix() for f in ROOT.rglob("*")}
     file_names = {f.name for d in (ROOT, pathlib.Path("scripts"), pathlib.Path("../docs"))
                   for f in d.rglob("*")} | {f.name for f in pathlib.Path(".").iterdir()}

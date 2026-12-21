@@ -1,111 +1,166 @@
 module
 
-public import NoStepIndex.HeapLang.Reshape
-public import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+public import NoStepIndex.HeapLang.Laws
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
 
 /-! # HeapLang: the total weakest precondition
 
-The laws of `twp` at HeapLang: the primitive laws, which are those of a pre-fixed point
-(`HeapLang/Laws.lean`) at `twp`; bind, a pure step and the β-step of a function given by name at
-the first redex (`HeapLang/Reshape.lean`); and sequencing (`twp_seq`). -/
+Iris-Lean's laws of `twp` at HeapLang, under its names: the laws of a pre-fixed point
+(`HeapLang/Laws.lean`) at `twp`. -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
-open ToVal (ofVal)
+open Iris BI
+open Iris.ProgramLogic
+open Iris.HeapLang (Loc Exp Val ECtxItem)
+open scoped HeapLangNotation
+open Ordinals (Ordinal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U] [HeapLangIn B]
+variable {β : Bound Ordinal.{0}} {d : Label Ordinal.{0} B GF U → iProp B GF} {E : NSet Name}
+  {Φ : Val → iProp B GF}
 
 /-! ## Primitive laws for `twp` -/
 
 section twp
 
-variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
+variable {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem twp_alloc :
-    ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
-      twp S d E hl(ref(v(&v))) Φ :=
-  wpPre_fp_alloc (fun a => (twp_unfold a).2)
+    ⊢ (∀ l : Loc, l ↦ v -∗ Φ hl_val(#l)) -∗
+      twp β d E hl(ref(v(&v))) Φ :=
+  wpPre_fold_alloc (fun a => (twp_unfold a).2)
 
-theorem twp_load {q : Qp} :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
-      twp S d E hl(!#l) Φ :=
-  wpPre_fp_load (fun a => (twp_unfold a).2)
+theorem twp_load {dq : DFrac} :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ v) -∗
+      twp β d E hl(!#l) Φ :=
+  wpPre_fold_load (fun a => (twp_unfold a).2)
 
 theorem twp_store :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
-      twp S d E hl(#l ← v(&w)) Φ :=
-  wpPre_fp_store (fun a => (twp_unfold a).2)
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ hl_val(#())) -∗
+      twp β d E hl(#l ← v(&v')) Φ :=
+  wpPre_fold_store (fun a => (twp_unfold a).2)
 
 theorem twp_free :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
-      twp S d E hl(free(#l)) Φ :=
-  wpPre_fp_free (fun a => (twp_unfold a).2)
+    ⊢ l ↦ v -∗ (pointsTo l (DFrac.own 1) none -∗ Φ hl_val(#())) -∗
+      twp β d E hl(free(#l)) Φ :=
+  wpPre_fold_free (fun a => (twp_unfold a).2)
 
 theorem twp_xchg :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
-      twp S d E hl(xchg(#l, v(&w))) Φ :=
-  wpPre_fp_xchg (fun a => (twp_unfold a).2)
+    ⊢ l ↦ v -∗ (l ↦ v' -∗ Φ v) -∗
+      twp β d E hl(xchg(#l, v(&v'))) Φ :=
+  wpPre_fold_xchg (fun a => (twp_unfold a).2)
 
 theorem twp_faa {i₁ i₂ : Int} :
-    ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
-      (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
-      twp S d E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fp_faa (fun a => (twp_unfold a).2)
+    ⊢ l ↦ hl_val(#i₁) -∗ (l ↦ hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
+      twp β d E hl(faa(#l, #i₂)) Φ :=
+  wpPre_fold_faa (fun a => (twp_unfold a).2)
 
-theorem twp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsToFrac l q (some v) -∗
-      (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
-      twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_fail (fun a => (twp_unfold a).2) hne hsafe
+theorem twp_cmpXchg_fail {dq : DFrac} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦{dq} v -∗ (l ↦{dq} v -∗ Φ hl_val((&v, #false))) -∗
+      twp β d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_fail (fun a => (twp_unfold a).2) hne hsafe
 
 theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
-      twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
+    ⊢ l ↦ v -∗ (l ↦ v₂ -∗ Φ hl_val((&v, #true))) -∗
+      twp β d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
 
 theorem twp_fork :
-    ⊢ twp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
-  wpPre_fp_fork (fun a => (twp_unfold a).2)
+    ⊢ twp β d ⊤ e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp β d E hl(fork(&e)) Φ :=
+  wpPre_fold_fork (fun a => (twp_unfold a).2)
 
 end twp
 
-/-! ## Evaluation contexts and sequencing -/
+/-! ## Arrays: the allocation of `n` locations, the loads and stores at an offset -/
 
-section reshape
+section array
 
-variable {e r r' e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
+variable {l : Loc} {dq : DFrac} {vs : List Val} {v v' v₁ v₂ : Val} {off : Nat} {n : Int}
 
-theorem twp_bind_reshape [h : Reshape e ctx r] :
-    twp S d E r (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact twp_bind ctx
+theorem twp_allocN (hn : 0 < n) :
+    ⊢ (∀ l : Loc, l ↦∗ List.replicate n.toNat v -∗ Φ hl_val(#l)) -∗
+      twp β d E hl(allocn(#n, v(&v))) Φ :=
+  wpPre_fold_allocN (fun a => (twp_unfold a).2) hn
 
-theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    twp S d E (ctx r') Φ ⊢ twp S d E e Φ :=
-  wpPre_fp_pure_reshape (fun a => (twp_unfold a).2) hφ
+theorem twp_load_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ v) -∗ twp β d E hl(!#(l + off)) Φ :=
+  wpPre_fold_load_offset (fun a => (twp_unfold a).2) h
 
-theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    twp S d E (ctx ((body.subst f fv).subst x v)) Φ ⊢ twp S d E e Φ := by
-  subst hf
-  exact twp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
+theorem twp_store_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ hl_val(#())) -∗
+      twp β d E hl(#(l + off) ← v(&v')) Φ :=
+  wpPre_fold_store_offset (fun a => (twp_unfold a).2) h
 
-theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&e₁; &e₂) Φ := by
-  haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
-  refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
-  simp only [ECtxItem.fill]
-  refine Entails.trans ?_ (twp_pure_reshape trivial)
-  refine Entails.trans ?_ (twp_pure_reshape trivial)
-  exact .rfl
+theorem twp_xchg_offset (h : vs[off]? = some v) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v' -∗ Φ v) -∗ twp β d E hl(xchg(#(l + off), v(&v'))) Φ :=
+  wpPre_fold_xchg_offset (fun a => (twp_unfold a).2) h
 
-end reshape
+theorem twp_faa_offset {i₁ i₂ : Int} (h : vs[off]? = some hl_val(#i₁)) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off hl_val(#(i₁ + i₂)) -∗ Φ hl_val(#i₁)) -∗
+      twp β d E hl(faa(#(l + off), #i₂)) Φ :=
+  wpPre_fold_faa_offset (fun a => (twp_unfold a).2) h
+
+theorem twp_cmpXchg_fail_offset (h : vs[off]? = some v) (hne : v ≠ v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦∗{dq} vs -∗ (l ↦∗{dq} vs -∗ Φ hl_val((&v, #false))) -∗
+      twp β d E hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_fail_offset (fun a => (twp_unfold a).2) h hne hsafe
+
+/-- Iris-Lean's `twp_cmpXchg_true_offset`. -/
+theorem twp_cmpXchg_suc_offset (h : vs[off]? = some v) (heq : v = v₁)
+    (hsafe : v.compareSafe v₁) :
+    ⊢ l ↦∗ vs -∗ (l ↦∗ vs.set off v₂ -∗ Φ hl_val((&v, #true))) -∗
+      twp β d E hl(cmpXchg(#(l + off), v(&v₁), v(&v₂))) Φ :=
+  wpPre_fold_cmpXchg_suc_offset (fun a => (twp_unfold a).2) h heq hsafe
+
+/-! The laws at a vector `ws : Vector Val sz` and an index `off : Fin sz`: those at its list. -/
+
+variable {sz : Nat} {ws : Vector Val sz} {off : Fin sz}
+
+theorem twp_allocN_vec (hn : 0 < n) :
+    ⊢ (∀ l : Loc, l ↦∗ (Vector.replicate n.toNat v).toList -∗ Φ hl_val(#l)) -∗
+      twp β d E hl(allocn(#n, v(&v))) Φ :=
+  Vector.toList_replicate ▸ twp_allocN hn
+
+theorem twp_load_offset_vec :
+    ⊢ l ↦∗{dq} ws.toList -∗ (l ↦∗{dq} ws.toList -∗ Φ ws[off]) -∗
+      twp β d E hl(!#(l + off.val)) Φ :=
+  twp_load_offset (by simp)
+
+theorem twp_store_offset_vec :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v').toList -∗ Φ hl_val(#())) -∗
+      twp β d E hl(#(l + off.val) ← v(&v')) Φ := by
+  rw [Vector.toList_set]
+  exact twp_store_offset (v := ws[off]) (by simp)
+
+theorem twp_xchg_offset_vec :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v').toList -∗ Φ ws[off]) -∗
+      twp β d E hl(xchg(#(l + off.val), v(&v'))) Φ := by
+  rw [Vector.toList_set]
+  exact twp_xchg_offset (by simp)
+
+theorem twp_faa_offset_vec {i₁ i₂ : Int} (h : ws[off] = hl_val(#i₁)) :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off hl_val(#(i₁ + i₂))).toList -∗ Φ hl_val(#i₁)) -∗
+      twp β d E hl(faa(#(l + off.val), #i₂)) Φ := by
+  rw [Vector.toList_set]
+  exact twp_faa_offset (by simpa using h)
+
+theorem twp_cmpXchg_fail_offset_vec (hne : ws[off] ≠ v₁) (hsafe : ws[off].compareSafe v₁) :
+    ⊢ l ↦∗{dq} ws.toList -∗ (l ↦∗{dq} ws.toList -∗ Φ hl_val((&ws[off], #false))) -∗
+      twp β d E hl(cmpXchg(#(l + off.val), v(&v₁), v(&v₂))) Φ :=
+  twp_cmpXchg_fail_offset (by simp) hne hsafe
+
+/-- Iris-Lean's `twp_cmpXchg_true_offset_vec`. -/
+theorem twp_cmpXchg_suc_offset_vec (heq : ws[off] = v₁) (hsafe : ws[off].compareSafe v₁) :
+    ⊢ l ↦∗ ws.toList -∗ (l ↦∗ (ws.set off v₂).toList -∗ Φ hl_val((&ws[off], #true))) -∗
+      twp β d E hl(cmpXchg(#(l + off.val), v(&v₁), v(&v₂))) Φ := by
+  rw [Vector.toList_set]
+  exact twp_cmpXchg_suc_offset (by simp) heq hsafe
+
+end array
 
 end NoStepIndex
 

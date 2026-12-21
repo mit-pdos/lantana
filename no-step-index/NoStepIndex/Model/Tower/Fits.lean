@@ -5,21 +5,16 @@ public import NoStepIndex.Model.Logic.Own
 
 /-! # The storage test
 
-The propositions of the tower, `IProp I B GF`, are the upward-closed predicates on the whole
-world; they carry no rank. `Fits r P`: the proposition `P` observes only the world below the rank
-`r`. It is the exact condition for storing `P` in ghost state of rank `r`
-(`docs/two-foundations.md` §2): `P` fits at `r` exactly when it is the lift of a raw predicate of
-rank `r`, its representative. `Fits r` is closed under every connective: in the cases `∗`, `-∗`,
-`→` and `|==>` a lower split absorbs the upper tail (`glue`), and a lower frame is tested with a
-unit tail (`sect`). The model is used only through the characterizations of
-`Model/Logic/Pred.lean` and the laws of `proj`, `sect` and `glue`.
+The propositions of the tower carry no rank. `Fits r P`, that `P` observes only the world below
+`r`, is the exact condition for storing `P` in ghost state of rank `r`, and holds exactly when `P`
+is the lift of a unique carrier predicate. `Fits r` is closed under every connective; for `∗`,
+`-∗`, `→` and `|==>` a lower split absorbs the upper tail (`glue`). See `docs/two-foundations.md`
+§2.
 
 ## Main statements
-`Fits.iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
+`fits_iff_exists_lift`, `Fits.wand`, `Fits.bupd`, `not_fits_of_point` -/
 
-@[expose] public noncomputable section
-
-noncomputable section
+@[expose] public section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -35,7 +30,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)]
 
 /-- The resource `a` lives below rank `r`: it is the unit at the ghost state of every rank not
-below `r`. Ownership of such a resource only observes the world below `r`. -/
+below `r`. -/
 def LivesBelow (r : I) (a : World I B GF) : Prop := sect r (proj r a) = a
 
 /-! ## The test, the representative and the lift -/
@@ -44,31 +39,32 @@ def LivesBelow (r : I) (a : World I B GF) : Prop := sect r (proj r a) = a
 def Fits (r : I) (P : IProp I B GF) : Prop :=
   ∀ w w', ✓ w → ✓ w' → proj r w = proj r w' → P.holds w → P.holds w'
 
-/-- The representative of `P` at rank `r`: a raw predicate on the world below `r`. -/
-def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofPred fun h => P.holds (sect r h)
+/-- Restrict a proposition to the world below `r` by filling the higher components with units. -/
+def repr (r : I) (P : IProp I B GF) : Carrier B GF r := ofPred {
+  holds u := P.holds (sect r u)
+  holds_valid h := sect_valid_iff.mp (P.holds_valid h)
+  mono h huv hv := P.mono h (sect_mono_ord huv) (sect_valid hv) }
 
-/-- The proposition of a raw predicate on the world below `r`: its upward closure, pulled back
-along `proj r`. It is defined for every raw predicate, upward closed or not. -/
+/-- Pull a carrier predicate back along the projection. -/
 def lift (r : I) (p : Carrier B GF r) : IProp I B GF where
-  holds w := ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toPred p h
+  holds w := ✓ w ∧ (toPred p).holds (proj r w)
   holds_valid h := h.1
-  mono := fun ⟨_, h, hh, hp⟩ hww' hw' => ⟨hw', h, ord_trans hh (proj_mono_ord hww'), hp⟩
+  mono h hww' hw' := ⟨hw', (toPred p).mono h.2 (proj_mono_ord hww') (proj_valid hw')⟩
 
 variable {r r' : I} {P Q : IProp I B GF} {w w' : World I B GF}
 
 theorem lift_holds {p : Carrier B GF r} :
-    (lift r p).holds w ↔ ✓ w ∧ ∃ h, h ≼ₒ proj r w ∧ toPred p h := .rfl
+    (lift r p).holds w ↔ ✓ w ∧ (toPred p).holds (proj r w) := .rfl
 
-/-- The representative, read back as a predicate. -/
-@[simp] theorem toPred_repr (r : I) (P : IProp I B GF) (h : Hlt B GF r) :
-    toPred (repr r P) h ↔ P.holds (sect r h) := by
+@[simp] theorem toPred_repr (r : I) (P : IProp I B GF) (u : WorldBelow B GF r) :
+    (toPred (repr r P)).holds u ↔ P.holds (sect r u) := by
   rw [repr, toPred_ofPred]
 
 theorem Fits.holds_iff (hP : Fits r P) (hw : ✓ w) (hw' : ✓ w') (e : proj r w = proj r w') :
     P.holds w ↔ P.holds w' :=
   ⟨hP w w' hw hw' e, hP w' w hw' hw e.symm⟩
 
-theorem Fits.iff_holds_sect_proj :
+theorem fits_iff_holds_sect_proj :
     Fits r P ↔ ∀ w, ✓ w → (P.holds w ↔ P.holds (sect r (proj r w))) := by
   refine ⟨fun hP w hw => hP.holds_iff hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm,
     fun h w w' hw hw' e hPw => ?_⟩
@@ -76,28 +72,25 @@ theorem Fits.iff_holds_sect_proj :
   exact (h w hw).mp hPw
 
 theorem fits_lift (r : I) (p : Carrier B GF r) : Fits r (lift r p) :=
-  fun _ _ _ hw' e ⟨_, h, hh, hp⟩ => ⟨hw', h, e ▸ hh, hp⟩
+  fun _ _ _ hw' e h => ⟨hw', e ▸ h.2⟩
 
-/-- Storing and reading back: the lift of the representative of a fitting proposition is the
-proposition itself. -/
 theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
   ext w
-  rw [lift_holds]
-  constructor
-  · rintro ⟨hw, h, hh, hp⟩
-    rw [toPred_repr] at hp
-    have hs : ✓ sect r (proj r w) := sect_valid (proj_valid hw)
-    have hP' : P.holds (sect r (proj r w)) := P.mono hp (sect_mono_ord hh) hs
-    exact hP _ _ hs hw (proj_sect_proj r w) hP'
-  · intro hPw
-    have hw := P.holds_valid hPw
-    refine ⟨hw, proj r w, ord_refl _, ?_⟩
-    rw [toPred_repr]
-    exact hP _ _ hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm hPw
+  rw [lift_holds, toPred_repr]
+  exact ⟨fun h => (fits_iff_holds_sect_proj.mp hP w h.1).mpr h.2,
+    fun h => ⟨P.holds_valid h, (fits_iff_holds_sect_proj.mp hP w (P.holds_valid h)).mp h⟩⟩
 
-/-- The exact storage test: the propositions that fit at `r` are the lifts of the raw predicates
-of rank `r`. -/
-theorem Fits.iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
+@[simp] theorem repr_lift (r : I) (p : Carrier B GF r) : repr r (lift r p) = p := by
+  suffices h : toPred (repr r (lift r p)) = toPred p by
+    simpa only [ofPred_toPred] using congrArg ofPred h
+  ext u
+  rw [toPred_repr, lift_holds, proj_sect, sect_valid_iff]
+  exact ⟨And.right, fun h => ⟨(toPred p).holds_valid h, h⟩⟩
+
+@[simp] theorem lift_inj {p q : Carrier B GF r} : lift r p = lift r q ↔ p = q :=
+  ⟨fun e => by rw [← repr_lift r p, e, repr_lift], congrArg (lift r)⟩
+
+theorem fits_iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
   ⟨fun hP => ⟨repr r P, (lift_repr hP).symm⟩, fun ⟨p, e⟩ => e ▸ fits_lift r p⟩
 
 theorem Fits.mono (hr : r ≤ r') (hP : Fits r P) : Fits r' P :=
@@ -147,15 +140,15 @@ theorem Fits.exists {α : Sort _} {Ψ : α → IProp I B GF} (h : ∀ a, Fits r 
   let ⟨a, ha⟩ := Pred.exists_holds.mp hΨ
   Pred.exists_holds.mpr ⟨a, h a w w' hw hw' e ha⟩
 
-theorem Fits.sForall {Φ : IProp I B GF → Prop} (h : ∀ p, Φ p → Fits r p) :
+theorem Fits.sForall {Φ : IProp I B GF → Prop} (h : ∀ P, Φ P → Fits r P) :
     Fits r (BIBase.sForall Φ) := fun w w' hw hw' e hΦ =>
   Pred.sForall_holds.mpr
-    ⟨hw', fun p hp => h p hp w w' hw hw' e ((Pred.sForall_holds.mp hΦ).2 p hp)⟩
+    ⟨hw', fun P hP => h P hP w w' hw hw' e ((Pred.sForall_holds.mp hΦ).2 P hP)⟩
 
-theorem Fits.sExists {Φ : IProp I B GF → Prop} (h : ∀ p, Φ p → Fits r p) :
+theorem Fits.sExists {Φ : IProp I B GF → Prop} (h : ∀ P, Φ P → Fits r P) :
     Fits r (BIBase.sExists Φ) := fun w w' hw hw' e hΦ =>
-  let ⟨p, hp, hpw⟩ := Pred.sExists_holds.mp hΦ
-  Pred.sExists_holds.mpr ⟨p, hp, h p hp w w' hw hw' e hpw⟩
+  let ⟨P, hP, hPw⟩ := Pred.sExists_holds.mp hΦ
+  Pred.sExists_holds.mpr ⟨P, hP, h P hP w w' hw hw' e hPw⟩
 
 theorem Fits.sep (hP : Fits r P) (hQ : Fits r Q) : Fits r iprop(P ∗ Q) := by
   intro w w' hw hw' e h
@@ -170,8 +163,6 @@ theorem Fits.sep (hP : Fits r P) (hQ : Fits r Q) : Fits r iprop(P ∗ Q) := by
   have := glue_mono_ord (r := r) (e ▸ proj_mono_ord hle) (ord_refl w')
   rwa [glue_proj] at this
 
-/-- A wand of propositions that fit at `r` fits at `r`: a frame of the second world is tested on
-the first one with a unit tail. -/
 theorem Fits.wand (hP : Fits r P) (hQ : Fits r Q) : Fits r iprop(P -∗ Q) := by
   intro w w' hw hw' e h
   obtain ⟨-, h⟩ := Pred.wand_holds.mp h
@@ -209,8 +200,6 @@ theorem Fits.intuitionisticallyIf {p : Bool} (h : Fits r P) : Fits r iprop(□?p
 theorem fits_later (r : I) (P : IProp I B GF) : Fits r iprop(▷ P) :=
   fun _ _ _ hw' _ _ => Pred.later_holds.mpr hw'
 
-/-- A basic update of a proposition that fits at `r` fits at `r`: the upper tail of the second
-world is glued back onto the updated lower part. -/
 theorem Fits.bupd (hP : Fits r P) : Fits r iprop(|==> P) := by
   intro w w' hw hw' e h
   obtain ⟨-, h⟩ := Pred.bupd_holds.mp h
@@ -248,9 +237,9 @@ theorem Fits.bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B GF
     (h : ∀ x, Fits r (Φ x)) : Fits r ([∗set] x ∈ X, Φ x) :=
   Fits.bigSepL fun _ x => h x
 
-/-! ## Propositions that hold nowhere, and pure guards -/
+/-! ## Propositions that hold nowhere, and pure conjuncts -/
 
-section Guards
+section PureConjuncts
 
 variable {φ : Prop}
 
@@ -274,7 +263,7 @@ theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
   · exact fits_of_forall_not_holds
       (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
 
-end Guards
+end PureConjuncts
 
 /-! ## Ownership -/
 
@@ -300,7 +289,6 @@ theorem livesBelow_ghost {f : (s : I) → GF (Carrier B GF s)}
     (hf : ∀ s, ¬s < r → f s = unit) : LivesBelow r (World.ghost f) :=
   livesBelow_iff.mpr hf
 
-/-- Ownership of a resource that lives below `r` fits at `r`. -/
 theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a) := by
   intro w w' _ hw' e h
   refine Pred.ownM_holds.mpr ⟨hw', ?_⟩
@@ -309,15 +297,11 @@ theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a
 
 /-! ## Something that does not fit -/
 
-/-- A proposition that holds at a point world of rank `r` and not at the unit world does not fit
-at `r`: the two worlds have the same projection below `r`. -/
 theorem not_fits_of_point {a : GF (Carrier B GF r)} (h : P.holds (World.point r a))
     (hu : ¬P.holds unit) : ¬Fits r P := fun hF =>
   hu (hF _ _ (P.holds_valid h) unit_valid
     (by rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit]) h)
 
 end NoStepIndex
-
-end
 
 end

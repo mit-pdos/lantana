@@ -1,0 +1,140 @@
+module
+
+public import NoStepIndex.Tests.ProgramLogic.Formula.World
+public import NoStepIndex.Tests.ProgramLogic.Formula.PrivateReader
+public import NoStepIndex.Extensions.ProgramLogic.Formula.Import
+
+/-! # Importing a library with a private invariant into the level above
+
+The import of a plain weakest precondition into the level above (`Level.Above.import_plain`):
+the reader of `PrivateReader.lean` is used at every generated knowledge (`known_of_cellInv`), and
+imported once by the level of rank `1`, where a cell holds it next to its imported claim. -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace Tests.ProgramLogic.Formula.ImportReader
+open NoStepIndex.Formula
+open Formula.World
+open Formula.PrivateReader (reader Answer body cellInv)
+open Iris Iris.BI Iris.ProofMode ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State)
+open ToVal (ofVal)
+open HeapLangNotation
+open Ordinals
+
+/-- The postcondition "the value is `#42`". -/
+abbrev ok (v : Val) : WProp := iprop(⌜Answer v⌝)
+
+/-- The claim of the reader: the call `f #()` at the full mask returns `#42`. -/
+abbrev readClaim (f : Val) : CallClaim :=
+  World.callClaim ⊤ hl(&f #()) fun v => Code.pure (Answer v)
+
+theorem known_of_cellInv (l : Loc) :
+    cellInv U l ⊢ World.known (readClaim (reader l)) :=
+  theory.known_of_wp fun G _ => PrivateReader.read (level.interp G) l
+
+/-! ## The level above -/
+
+/-- The theory of the calls at `level` against the ambient call specification `J`. -/
+abbrev theoryAt (J : CallSpec Base GF Exp Val) : Theory level :=
+  callsTheory level J
+
+/-- The level above: the level of the rank `1` above `level`, at what is known against `J`. -/
+abbrev level1 (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
+    Level nodes asks Base GF (Rank.succ (0 : Ordinal.{0})) :=
+  (theoryAt J).above (algebrasAt (Rank.succ 0))
+
+instance (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
+    Connectives (level1 J) El :=
+  ⟨⟨rfl⟩⟩
+
+theorem above (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
+    level.Above (theoryAt J).known (level1 J) :=
+  (theoryAt J).above_above _ (Rank.lt_succ 0)
+
+/-- The theory of the calls at the level above against `J`. -/
+abbrev theory1 (J : CallSpec Base GF Exp Val) [J.PreservesFits (Rank.succ 0)] :
+    Theory (level1 J) :=
+  callsTheory (level1 J) J
+
+/-- The weakest precondition at what is known above, at the full mask. -/
+abbrev wp1 (e : Exp) (Φ : Val → WProp) : WProp := (theory1 ∅).wp ⊤ e Φ
+
+/-! ## The cell of the reader -/
+
+/-- The code of the cell of the reader: `l` holds `f`, next to the imported claim of `f #()`. -/
+abbrev readerCellCode (l : Loc) : Code (level1 ∅) :=
+  Code.existsData fun f : Val =>
+    (Code.native iprop(l ↦ f) (fits_pointsTo _ l (some f))).sep
+      (Code.call (level.promoteCall World.known _ (readClaim f))).box
+
+/-- The invariant of the cell of the reader, of the rank `1`. -/
+abbrev readerCellInv (l : Loc) : WProp := (readerCellCode l).handle ⊤
+
+theorem readerCellInv_alloc (l : Loc) (f : Val) :
+    l ↦ f ∗ □ wp ⊤ hl(&f #()) ok ⊢
+      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) ⊤ ⊤
+        (readerCellInv l) := by
+  refine Entails.trans ?_ ((readerCellCode l).handle_alloc (theory1 ∅).known ⊤)
+  iintro ⟨Hy, #Hf⟩
+  iexists f
+  isplitl [Hy]
+  · iexact Hy
+  imodintro
+  iapply (above ∅).import_plain (theory1 ∅) (CallSpec.le_refl _) _ _ _
+  iexact Hf
+
+theorem readerCellInv_wp (l : Loc) : readerCellInv l ⊢ wp1 hl((!#l) #()) ok := by
+  iintro #H
+  wp_bind
+  imod (readerCellCode l).handle_acc (theory1 ∅).known (NSet.subset_univ _) $$ H
+    with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  iapply gwp_load $$ Hl
+  iintro Hl
+  imod Hclose $$ [Hl]
+  · iexists v
+    isplitl [Hl]
+    · iexact Hl
+    · iexact Hv
+  imodintro
+  iapply (above ∅).known_wp (theory1 ∅) ⊤ _ (fun v => Code.pure (Answer v)) $$ Hv
+
+theorem cellInv_alloc_above (l : Loc) :
+    body U l ⊢
+      fupd (level1 ∅).bound ((level1 ∅).dec (theory1 ∅).known) ⊤ ⊤
+        (cellInv U l) :=
+  PrivateReader.cellInv_alloc ((level1 ∅).interp (theory1 ∅).known) l
+
+/-! ## The program -/
+
+/-- Allocate `x` holding `#42` and `y` holding the reader of `x`, then call the content of `y`. -/
+def main : Exp := hl(let x := ref(#42); let y := ref(λ _, !x); (!y) #())
+
+theorem main_wp : ⊢ wp1 main ok := by
+  unfold main
+  wp_bind
+  iapply gwp_alloc
+  iintro %l Hl
+  wp_pures
+  wp_bind
+  iapply gwp_alloc
+  iintro %l' Hl'
+  wp_pures
+  imod cellInv_alloc_above l $$ Hl with #H
+  have provider : cellInv U l ⊢ wp ⊤ hl(v(λ _, !#l) #()) ok :=
+    PrivateReader.read (level.interp World.known) l
+  imod readerCellInv_alloc l' hl_val(λ _, !#l) $$ [Hl'] with #Hr
+  · iframe Hl'
+    imodintro
+    iapply provider $$ H
+  iapply readerCellInv_wp $$ Hr
+
+theorem main_safe (σ : State) : Adequate main σ Answer :=
+  pwp_adequacy_heap main_wp
+
+end Tests.ProgramLogic.Formula.ImportReader
+end NoStepIndex
+
+end

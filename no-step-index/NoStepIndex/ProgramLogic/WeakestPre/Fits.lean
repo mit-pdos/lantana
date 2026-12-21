@@ -1,0 +1,158 @@
+module
+
+public import NoStepIndex.Model.Inv.Fits
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.ProgramLogic.WeakestPre.TotalWeakestPre
+
+/-! # What of a weakest precondition fits under a rank
+
+The weakest preconditions under the bound `.rank b`, at a decoder that fits below `b`, fit at
+every mask and at every rank `m` above zero, from `b` up, at which their program parameters,
+postcondition and call specification do (`CallSpec.PreservesFits`), so an invariant of such a rank
+stores them; rank inference finds it (`HasRank.pwp`). The total one is a least fixed point and so
+fits (`fits_twp`); at the empty hypothesis `pwp` is the greatest fixed point of its step and so
+fits (`fits_pwp`); at another hypothesis its closure quantifies over intermediate postconditions,
+which need not fit. Under the top a masked update fits at no rank (`not_fits_fupd_top`): what is
+stored is stated under a rank. -/
+
+@[expose] public section
+
+namespace NoStepIndex
+open Iris
+open Iris.ProgramLogic
+open Ordinals (Ordinal)
+
+variable {B : Type} [UCMRA B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  {U : Type 1 → Type 1} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  {d : Label Ordinal.{0} B GF U → iProp B GF} {b m r s t t' : Ordinal.{0}}
+  {E : NSet Name} {e : Expr} {Φ : Val → iProp B GF} {J J' : CallSpec B GF Expr Val}
+
+/-! ## Configurations whose postcondition fits -/
+
+/-- The postcondition of the configuration `a` fits at `b`: a mask and an expression have no rank,
+so this is all that a configuration needs to fit at `b`. -/
+def PostFits (b : Ordinal.{0}) (a : Conf B GF Expr Val) : Prop :=
+  ∀ v, Fits b (a.2.2 v)
+
+/-- The family `W` fits at `b` at every configuration whose postcondition fits at `b`. -/
+def FitsConf (b : Ordinal.{0}) (W : Conf B GF Expr Val → iProp B GF) : Prop :=
+  ∀ a, PostFits b a → Fits b (W a)
+
+/-! ## Call specifications that preserve fitting -/
+
+/-- The call specification `J` preserves fitting at `b`: for a family that fits at `b`, a call
+whose postcondition fits at `b` fits at `b`. -/
+class CallSpec.PreservesFits (J : CallSpec B GF Expr Val) (b : Ordinal.{0}) : Prop where
+  /-- The specification preserves fitting at `b`. -/
+  fits : ∀ W : Conf B GF Expr Val → iProp B GF, FitsConf b W →
+    ∀ E e Q, PostFits b (E, e, Q) → Fits b (J.spec W E e Q)
+
+instance CallSpec.PreservesFits.empty (b : Ordinal.{0}) :
+    (∅ : CallSpec B GF Expr Val).PreservesFits b where
+  fits _ _ _ _ _ _ := fits_false b
+
+instance CallSpec.PreservesFits.union [hJ : J.PreservesFits b] [hJ' : J'.PreservesFits b] :
+    (J ∪ J').PreservesFits b where
+  fits W hW E e Q ha := (hJ.fits W hW E e Q ha).or (hJ'.fits W hW E e Q ha)
+
+theorem fits_call (hJ : J.PreservesFits b)
+    (W : Conf B GF Expr Val → iProp B GF) (hW : FitsConf b W) :
+    FitsConf b (J.call W) := by
+  rintro ⟨E, e, Φ⟩ ha
+  rw [CallSpec.call_eq]
+  exact Fits.exists fun ctx => Fits.exists fun e' => (fits_pure _ _).sep
+    (hJ.fits W hW E e' _ fun v => hW _ ha)
+
+variable [ProgramG B GF State Val]
+
+/-! ## Program parameters at a rank -/
+
+/-- The program parameters, the state interpretation and the postcondition of forked threads, fit at
+rank `s`, found by instance search. -/
+class ProgramRank (B : Type) [UCMRA B] (GF : Type 1 → Type 1) [∀ X, UCMRA (GF X)]
+    (State Val : Type _) [ProgramG B GF State Val] (s : outParam Ordinal.{0}) : Prop where
+  /-- The state interpretation fits at `s`. -/
+  fits_stateInterp : ∀ σ : State, Fits s (stateInterp (B := B) (GF := GF) σ)
+  /-- The postcondition of forked threads fits at `s`. -/
+  fits_forkPost : ∀ v : Val, Fits s (forkPost (B := B) (GF := GF) v)
+
+theorem ProgramRank.mono (hP : ProgramRank B GF State Val s) (h : s ≤ t) :
+    ProgramRank B GF State Val t :=
+  ⟨fun σ => (hP.fits_stateInterp σ).mono h, fun v => (hP.fits_forkPost v).mono h⟩
+
+/-! ## Weakest preconditions -/
+
+theorem fits_wpPre [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
+    (hP : ProgramRank B GF State Val m)
+    (W : Conf B GF Expr Val → iProp B GF) (hW : FitsConf m W) :
+    FitsConf m (wpPre (.rank b) d W) := by
+  rintro ⟨E, e, Φ⟩ hΦ
+  cases h : toVal e with
+  | some v =>
+    rw [wpPre_of_toVal_some h]
+    exact fits_fupd_of_le hbm hm (hΦ v)
+  | none =>
+    rw [wpPre_of_toVal_none h]
+    refine Fits.forall fun σ => (hP.fits_stateInterp σ).wand (fits_fupd_of_le hbm hm
+      ((fits_pure _ _).sep (Fits.forall fun obs => Fits.forall fun e₂ =>
+        Fits.forall fun σ₂ => Fits.forall fun efs => (fits_pure _ _).wand
+          (fits_fupd_of_le hbm hm
+            ((hP.fits_stateInterp σ₂).sep ((hW (E, e₂, Φ) hΦ).sep
+              (Fits.bigSepL fun _ ef => hW (⊤, ef, forkPost) hP.fits_forkPost)))))))
+
+theorem fits_twp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
+    (hP : ProgramRank B GF State Val m) (hΦ : PostFits m (E, e, Φ)) :
+    Fits m (twp (.rank b) d E e Φ) :=
+  fits_lfp_on (PostFits m) wpPre_monotone (fits_wpPre hbm hm hP) hΦ
+
+theorem fits_wpStep [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
+    (hP : ProgramRank B GF State Val m) (hJ : J.PreservesFits m)
+    (W : Conf B GF Expr Val → iProp B GF) (hW : FitsConf m W) :
+    FitsConf m (wpStep (.rank b) d J W) := by
+  rintro ⟨E, e, Φ⟩ hΦ
+  exact fits_fupd_of_le hbm hm
+    ((fits_wpPre hbm hm hP W hW _ hΦ).or (fits_call hJ W hW _ hΦ))
+
+theorem fits_pwp [DecBelow d b] (hbm : b ≤ m) (hm : Rank.zero < m)
+    (hP : ProgramRank B GF State Val m) (hJ : J.PreservesFits m) (hΦ : PostFits m (E, e, Φ)) :
+    Fits m (pwp (.rank b) d J ⊥ E e Φ) := by
+  change Fits m (pwpConf (.rank b) d J ⊥ (E, e, Φ))
+  rw [pwp_eq_gfp]
+  exact fits_gfp_on (PostFits m) wpStep_monotone (fits_wpStep hbm hm hP hJ) hΦ
+
+/-! ## Rank inference for weakest preconditions -/
+
+namespace HasRank
+
+/-- Rank inference: a weakest precondition under `.rank b` has the maximum of `b`, of the rank of
+the program parameters and of that of its postcondition. -/
+instance pwp [DecBelow d b] [hP : ProgramRank B GF State Val s] [∀ v, HasRank (Φ v) r]
+    [h : RankLe (Rank.succ Rank.zero) b] [e₁ : RankEq (max s r) t'] [e₂ : RankEq (max b t') t]
+    [J.PreservesFits t] :
+    HasRank (NoStepIndex.pwp (.rank b) d J ⊥ E e Φ) t := by
+  obtain ⟨rfl⟩ := e₁
+  obtain ⟨rfl⟩ := e₂
+  have hb : b ≤ max b (max s r) := Std.left_le_max
+  have hs : s ≤ max b (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
+  have hr : r ≤ max b (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
+  exact ⟨fits_pwp hb (Std.lt_of_lt_of_le (Rank.succ_le_iff.1 h.le) hb)
+    (hP.mono hs) ‹_› fun v => fits_of_le hr⟩
+
+/-- Rank inference for a total weakest precondition under `.rank b`, at any mask. -/
+instance twp [DecBelow d b] [hP : ProgramRank B GF State Val s] [∀ v, HasRank (Φ v) r]
+    [h : RankLe (Rank.succ Rank.zero) b] [e₁ : RankEq (max s r) t'] [e₂ : RankEq (max b t') t] :
+    HasRank (NoStepIndex.twp (.rank b) d E e Φ) t := by
+  obtain ⟨rfl⟩ := e₁
+  obtain ⟨rfl⟩ := e₂
+  have hb : b ≤ max b (max s r) := Std.left_le_max
+  have hs : s ≤ max b (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
+  have hr : r ≤ max b (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
+  exact ⟨fits_twp hb (Std.lt_of_lt_of_le (Rank.succ_le_iff.1 h.le) hb)
+    (hP.mono hs) fun v => fits_of_le hr⟩
+
+end HasRank
+
+end NoStepIndex
+
+end

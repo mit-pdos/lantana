@@ -1,0 +1,261 @@
+module
+
+public import NoStepIndex.HeapLang.Lib.Lock
+public import NoStepIndex.Model.Ghost.Named
+public import Iris.Algebra.Auth
+public import Iris.Algebra.Excl
+public import Iris.Algebra.LeibnizSet
+public import Iris.Std.GenSetsInstances
+
+/-! # A ticket lock
+
+Iris-Lean's ticket lock (`Iris.HeapLang.Lib.TicketLock`): two cells, the ticket served `lo` and the
+next ticket `ln`; `acquire` takes the next ticket and waits until it is served. The lock protects a
+code `R`; its invariant `lockInv γ lo ln R` holds the authority over the tickets handed out and
+either the right to enter with `R` or the ticket served, in Iris-Lean's ghost state `TicketR`. The
+loops of `waitLoop` and `acquire` are proved by `wp_cofix`, where Iris uses Löb induction.
+
+## Main statements
+`newlock_spec`, `waitLoop_spec`, `acquire_spec`, `release_spec`, `instLock` -/
+
+@[expose] public noncomputable section
+
+namespace NoStepIndex
+namespace HeapLang.TicketLock
+open Iris Iris.BI Iris.ProofMode ORA Iris.Std Excl DisjointLeibnizSet LawfulSet
+open Iris.HeapLang (Loc Val BaseLit)
+open HeapLangNotation
+open Formula
+open scoped Sig
+
+/-- Wait until the ticket `x` is the one served. -/
+def waitLoop : Val :=
+  hl_val(rec waitLoop x lk := let o := !fst(lk); if x = o then #() else waitLoop x lk)
+
+/-- Make a lock: the ticket served and the next ticket, both `0`. -/
+def newlock : Val := hl_val(λ _, (ref(#0), ref(#0)))
+
+/-- Take the lock: take the next ticket, then wait until it is served. -/
+def acquire : Val :=
+  hl_val(rec acquire lk :=
+    let n := !snd(lk);
+    if cas(snd(lk), n, n + #1) then &waitLoop n lk else acquire lk)
+
+/-- Give the lock back: serve the next ticket. -/
+def release : Val := hl_val(λ lk, fst(lk) ← !fst(lk) + #1)
+
+/-- The tickets: finite sets of natural numbers. -/
+abbrev Tickets := Std.ExtTreeSet Nat compare
+
+/-- The ghost state of a lock: the right to enter the critical section, and the set of the
+tickets handed out. -/
+abbrev TicketR := Auth (Option (Excl Unit) × DisjointLeibnizSet Tickets)
+
+/-- The namespace of the invariants of the ticket locks. -/
+abbrev ticketLockN : Namespace := nroot.@"ticket_lock"
+
+section Predicates
+
+variable {S : Sig} [Component (GenMap TicketR) S.Base]
+
+/-- Ownership of `a` under the name `γ`. -/
+abbrev own (γ : GName) (a : TicketR) : S.iProp := ownBaseNamed γ a
+
+/-- The authority: the tickets `0, …, n - 1` have been handed out. -/
+abbrev auth (n : Nat) : TicketR := ● (some (excl ()), .valid (setSeq 0 n))
+
+/-- The right to enter the critical section, held by whoever is served. -/
+abbrev owner : TicketR := ◯ (some (excl ()), ∅)
+
+/-- The ticket `x` has been handed out. -/
+abbrev ticket (x : Nat) : TicketR := ◯ (none, .valid {x})
+
+/-- The body of the invariant of the lock of the cells `lo` (the ticket served) and `ln` (the next
+ticket). -/
+abbrev lockInv (γ : GName) (lo ln : Loc) (R : S.Code) : S.Code :=
+  code(∃ o n : Nat, lo ↦ hl_val(#o) ∗ ln ↦ hl_val(#n) ∗ own γ (auth n) ∗
+    (own γ owner ∗ R ∨ own γ (ticket o)))
+
+/-- The lock `lk`, of the name `γ`, protects `R`: the invariant of its two cells. -/
+def isLock (γ : GName) (lk : Val) (R : S.Code) : S.iProp :=
+  iprop(∃ lo ln : Loc, ⌜lk = hl_val((#lo, #ln))⌝ ∗ inv ticketLockN (lockInv γ lo ln R))
+
+/-- The ticket `x` of the lock of the name `γ` has been handed out. -/
+def issued (γ : GName) (x : Nat) : S.iProp := own γ (ticket x)
+
+/-- The lock of the name `γ` is held: the right to enter. -/
+def locked (γ : GName) : S.iProp := own γ owner
+
+instance isLock_persistent (γ : GName) (lk : Val) (R : S.Code) :
+    Persistent (isLock γ lk R) := by
+  unfold isLock; infer_instance
+
+instance isLock_hasCode (γ : GName) (lk : Val) (R : S.Code) :
+    HasCode S.level (isLock γ lk R) := by
+  unfold isLock; infer_instance
+
+instance locked_hasRank (γ : GName) : HasRank (locked (S := S) γ) Rank.zero := by
+  unfold locked; infer_instance
+
+/-! ## Ghost-state lemmas -/
+
+private theorem own_owner_exclusive {γ : GName} : own (S := S) γ owner ∗ own γ owner ⊢ False :=
+  ownNamed_valid_op.trans <| pure_elim' fun h => (Auth.frag_op_valid.mp h).1.elim
+
+private theorem own_ticket_exclusive {γ : GName} {x : Nat} :
+    own (S := S) γ (ticket x) ∗ own γ (ticket x) ⊢ False :=
+  ownNamed_valid_op.trans <| pure_elim' fun h => (disjoint_singleton_left.mp
+    (valid_op_iff_disj.mp (Auth.frag_op_valid.mp h).2) (mem_singleton.mpr rfl)).elim
+
+theorem locked_exclusive (γ : GName) : locked (S := S) γ ∗ locked γ ⊢ False :=
+  own_owner_exclusive
+
+end Predicates
+
+section Specs
+
+variable {S : Sig} [Component (GenMap TicketR) S.Base] {G : S.Know}
+
+/-- The initialization is delayed: the handle is made once the meaning of `R` is given, at any
+mask. -/
+theorem newlock_spec (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    {{ True }} hl(&newlock #()) @ G ; ⊤
+    {{ lk γ, RET lk; ∀ E : NSet Name, P G ={E}=∗[G] isLock γ lk R }} := by
+  wp_start
+  iintro %Φ - HΦ
+  wp_rec
+  wp_alloc ln with Hln
+  wp_alloc lo with Hlo
+  imod ownBaseNamed_alloc (a := auth 0 • owner)
+    (Auth.auth_both_valid_2 ⟨trivial, trivial⟩ (inc_refl _)) with ⟨%γ, ⟨Hauth, Howner⟩⟩
+  wp_pures
+  imodintro
+  iapply HΦ
+  iintro %E HR
+  imod Sig.inv_alloc ticketLockN (lockInv γ lo ln R) $$ [Hlo Hln Hauth Howner HR] with #Hinv
+  · iexists 0, 0
+    iframe Hlo Hln Hauth
+    ileft
+    iframe
+  imodintro
+  unfold isLock
+  iframe Hinv
+  itrivial
+
+theorem waitLoop_spec (γ : GName) (lk : Val) (x : Nat) (R : S.Code) {P : S.Know → S.iProp}
+    [R.Means P] :
+    {{ isLock γ lk R ∗ issued γ x }} hl(&waitLoop #x &lk) @ G ; ⊤
+    {{ RET hl_val(#()); locked γ ∗ P G }} := by
+  wp_start
+  unfold isLock issued locked
+  iintro %Φ ⟨⟨%lo, %ln, %rfl, #Hinv⟩, Hissued⟩ HΦ
+  wp_cofix as IH
+  wp_rec
+  wp_pures
+  wp_bind (!_)
+  iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
+  wp_load
+  by_cases hxo : x = o
+  · subst hxo
+    icases Hstate with (⟨Howner, HR⟩ | Hissued')
+    · imod Hclose $$ [$Hlo $Hln $Hauth $Hissued] with -
+      imodintro
+      wp_pures
+      iapply HΦ
+      iframe
+    · iexfalso
+      iapply own_ticket_exclusive $$ [$Hissued $Hissued']
+  · imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
+    imodintro
+    wp_pures
+    iapply IH $$ Hissued HΦ
+
+theorem acquire_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    {{ isLock γ lk R }} hl(&acquire &lk) @ G ; ⊤ {{ RET hl_val(#()); locked γ ∗ P G }} := by
+  wp_start
+  unfold isLock
+  iintro %Φ ⟨%lo, %ln, %rfl, #Hinv⟩ HΦ
+  wp_cofix as IH
+  wp_rec
+  wp_pures
+  wp_bind (!_)
+  iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
+  wp_load
+  imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
+  imodintro
+  wp_pures
+  wp_bind (cmpXchg(_, _, _))
+  iinv Hinv with ⟨%o', %n', Hlo, Hln, Hauth, Hstate⟩ Hclose
+  wp_cmpxchg with hsuc hfail
+  · obtain rfl : n' = n := by grind
+    imod ownNamed_update (a' := auth (n' + 1) • ticket n') $$ Hauth with ⟨Hauth, Hissued⟩
+    · refine Auth.auth_update_alloc ?_
+      rw [setSeq_succ, Nat.zero_add]
+      exact LocalUpdate.prod_2 _ _
+        (localUpdate_alloc_empty_of_disj _ _ (disjoint_singleton_setSeq (by omega)))
+    imod Hclose $$ [Hlo Hln Hauth Hstate] with -
+    · iexists o', n' + 1
+      rw [Int.natCast_succ]
+      iframe
+    imodintro
+    wp_pures
+    wp_apply waitLoop_spec (R := R) $$ [Hissued] HΦ
+    unfold isLock issued
+    iframe Hissued Hinv
+    itrivial
+  · imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
+    imodintro
+    wp_pures
+    iapply IH $$ HΦ
+
+theorem release_spec (γ : GName) (lk : Val) (R : S.Code) {P : S.Know → S.iProp} [R.Means P] :
+    {{ isLock γ lk R ∗ locked γ ∗ P G }} hl(&release &lk) @ G ; ⊤
+    {{ RET hl_val(#()); True }} := by
+  wp_start
+  unfold isLock locked
+  iintro %Φ ⟨⟨%lo, %ln, %rfl, #Hinv⟩, Howner, HR⟩ HΦ
+  wp_rec
+  wp_pures
+  wp_bind (!_)
+  iinv Hinv with ⟨%o, %n, Hlo, Hln, Hauth, Hstate⟩ Hclose
+  wp_load
+  imod Hclose $$ [$Hlo $Hln $Hauth $Hstate] with -
+  imodintro
+  wp_pures
+  iinv Hinv with ⟨%o', %n', Hlo, Hln, Hauth, Hstate⟩ Hclose
+  wp_store
+  icases Hstate with (⟨Howner', -⟩ | Hissued)
+  · iexfalso
+    iapply own_owner_exclusive $$ [$Howner $Howner']
+  imod Hclose $$ [Hlo Hln Hauth Howner HR] with -
+  · iexists o + 1, n'
+    rw [Int.natCast_succ]
+    iframe Hlo Hln Hauth
+    ileft
+    iframe
+  imodintro
+  iapply HΦ
+  itrivial
+
+end Specs
+
+/-- The ticket lock, an instance of the interface of a lock. -/
+@[instance_reducible] def instLock {S : Sig} [Component (GenMap TicketR) S.Base] : Lock S where
+  newlock := newlock
+  acquire := acquire
+  release := release
+  name := GName
+  isLock := isLock
+  locked := locked
+  isLock_persistent := isLock_persistent
+  isLock_hasCode := isLock_hasCode
+  locked_hasRank := locked_hasRank
+  locked_exclusive := locked_exclusive
+  newlock_spec_delay_init := newlock_spec
+  acquire_spec := acquire_spec
+  release_spec := release_spec
+
+end HeapLang.TicketLock
+end NoStepIndex
+
+end
