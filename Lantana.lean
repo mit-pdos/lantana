@@ -8,7 +8,9 @@ public import Lantana.Init
 public import Lantana.Prelude
 public import Lantana.Temporal
 public import Lantana.Algebra
+public import Lantana.IProp
 public import Lantana.Model
+public import Lantana.Lib
 public import Lantana.ProgramLogic
 public import Lantana.HeapLang
 public import Lantana.ToyMach

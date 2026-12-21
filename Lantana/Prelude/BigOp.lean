@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Iris.ProofMode
 public import Lantana.Init
 public import Lantana.Prelude.Ids
 public import Lantana.Algebra.ListOfSets
-public import Lantana.BaseLogic.Ghost.Own
 
 /-! # Big separating conjunctions over maps, sets and lists
 
