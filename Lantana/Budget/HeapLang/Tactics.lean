@@ -367,6 +367,79 @@ def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := withMa
     try Term.withoutErrToSorry <| evalTactic stx
     catch ex => throwError "{tac}: the step with {H} {HD} fails:{indentD ex.toMessageData}"
 
+/-! ## The tactics -/
+
+/-- `gas_step`: one pure step, observing no witness, of the redex of the goal, a `glwp` of
+HeapLang at the hypotheses `r g`, paid by the gas `Budget.gas D L d μ` of the bill
+`thCarriers i D` of the token `threadExpr i C e`, by one gas for each part of an insertion or a
+union, or by the gases of `S` for `S.erase k` or `S \ K`. The size of the thread's code after
+the step, plus one, has to be below `μ`, and becomes the size of the gas; the bill, the gas and
+the token at the reduct `e'` come back under their names, and the goal is at the hypotheses
+`g g` and at `e'`, computed by `lwp_expr_simp` if it has something to compute. The pure
+condition is tried with `trivial` and `decide`, else left as a goal. -/
+syntax (name := gasStep) "gas_step" : tactic
+
+elab_rules : tactic
+  | `(tactic| gas_step) => evalStep findGasHyps runGasStep "gas_step"
+
+/-- `gas_pures`: `gas_step` repeated, with `lwp_expr_simp` between steps, until the expression
+is a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do
+not prove, or, after the first step, has one that `gas_step` fails to take, as when the code
+after it is not smaller than the size of the gas; it fails if no step is taken. A call of a
+`rec` value is a pure redex, a recursive call included, which the gas pays for only if the body
+of the function is smaller than the size left. -/
+syntax (name := gasPures) "gas_pures" : tactic
+
+elab_rules : tactic
+  | `(tactic| gas_pures) => evalPures findGasHyps runGasStep "gas_pures"
+
+/-- `gas_fuel HF`: the gases of the thread of the goal give `HF : Obl.fuels D 1`, the fuel of one
+step, for a step rule that is applied by hand. The size of the thread's code has to be below
+the size of each gas, and becomes its size. -/
+syntax (name := gasFuel) "gas_fuel " colGt ident : tactic
+
+elab_rules : tactic
+  | `(tactic| gas_fuel $HF:ident) => withMainContext do
+    let (h, code) ← gasHypsOfGoal "gas_fuel"
+    takeCover "gas_fuel" (← fuelRules) code false h.cover HF
+
+/-- `gas_unit HB`: the gas of the thread of the goal gives `HB : Budget.unit D L d`, the unit of
+one call. `gas_unit HB : d'` gives the unit of the depth `d'`, which is at or below the depth
+of the gas, and `gas_unit HB : d' at L'` (or `gas_unit HB at L'`) gives it in fuel of the layer
+`L'`, which is at or below the layer of the gas. With several gases, the depth and the layer
+have to be at or below those of each gas, and are given unless the gases agree on them. The size
+of the thread's code has to be below the size of each gas, and becomes its size. -/
+syntax (name := gasUnit) "gas_unit " colGt ident (" : " term)? (" at " term)? : tactic
+
+elab_rules : tactic
+  | `(tactic| gas_unit $HB:ident $[: $d'?]? $[at $L'?]?) => withMainContext do
+    let (h, code) ← gasHypsOfGoal "gas_unit"
+    match h.cover, d'?, L'? with
+    | .part p, none, none =>
+      let (μ', hlt) ← sizeBelow "gas_unit" code p.bound
+      let μ ← Term.exprToSyntax p.bound
+      let HGas := mkIdent p.name
+      evalTactic (← `(tactic|
+        imod Budget.gas_take (μ' := $μ') (μ := $μ) $hlt $$ $HGas:ident with
+          ⟨$HGas:ident, $HB:ident⟩))
+    | c, _, _ =>
+      let some first := c.parts[0]? | throwError "gas_unit: no gas of the bill"
+      let d' ← match d'? with
+        | some d' => pure d'
+        | none =>
+          unless ← c.parts.allM fun p => eqReducible p.depth first.depth do
+            throwError "gas_unit: the gases of the bill are of different depths: give the depth \
+              of the unit (gas_unit HB : d')"
+          Term.exprToSyntax first.depth
+      let L' ← match L'? with
+        | some L' => pure L'
+        | none =>
+          unless ← c.parts.allM fun p => eqReducible p.layer first.layer do
+            throwError "gas_unit: the gases of the bill are at different layers: give the layer \
+              of the unit (gas_unit HB : d' at L')"
+          Term.exprToSyntax first.layer
+      takeCover "gas_unit" (← unitRules d' L') code false c HB
+
 end
 
 end Lantana.HeapLang
