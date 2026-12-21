@@ -9,11 +9,16 @@ public import Lantana.Model.Obligations.Witness
 public import Lantana.Model.Obligations.ModelRel
 public import Lantana.Model.Obligations.Forest
 public import Lantana.Model.Obligations.FairWitness
+public import Lantana.Model.Obligations.ForestMaps
 public import Lantana.Model.Ghost.Cells
 public import Lantana.Model.Ghost.OSatGhost
 public import Lantana.Model.Ghost.OSat
 public import Lantana.Model.Ghost.OWit
 public import Lantana.Model.Ghost.ModelHistory
+public import Lantana.Model.Ghost.OForestGhost
+public import Lantana.Model.Ghost.OForestNodes
+public import Lantana.Model.Ghost.OForest
+public import Lantana.Model.Ghost.OForestSteps
 
 /-! # The obligation model: obligations, witnesses, the forest and its steps, and their ghost
 state -/

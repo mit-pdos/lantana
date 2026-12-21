@@ -4,17 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.ForestMaps
-public import Lantana.BaseLogic.Obligations.OForestNodes
+public import Lantana.Model.Obligations.ForestMaps
+public import Lantana.Model.Ghost.OForestGhost
+public import Lantana.Model.Ghost.OForestNodes
 
 /-! # The obligation forest and the threads
 
 The forest invariant `oforest Ω tc crashed`: the live obligations of `Ω` form a forest below the
 threads `< tc`, with the authoritative maps of the children, the thread statuses and the bills,
 an entry for every thread of the pool, the nodes of the crashed threads, and a node for every
-live obligation. The file holds its rules for lookups, threads (allocation, termination, crashes)
-and bills, and its allocation; the rules for obligations are in
-`Lantana.BaseLogic.Obligations.OForestSteps`. See `docs/model.md`, §1, §2 and §4. -/
+live obligation. It has the rank zero. The file holds its rules for lookups, threads (allocation,
+termination, crashes) and bills; the rules for obligations are in
+`Lantana/Model/Ghost/OForestSteps.lean`. The initial authorities of the cells of the model give
+`oforest ∅ 0 crashed` (`oforest_init`). See `docs/model.md`, §1, §2 and §4.
+
+## Main statements
+`oforest_kids_lookup`, `oforest_alloc_thread`, `oforest_alloc_threads`, `oforest_exec_to_done`,
+`oforest_crashed_change`, `oforest_hand_in`, `oforest_hand_out`, `oforest_bill_resync`,
+`oforest_init` -/
 
 @[expose] public noncomputable section
 
@@ -27,16 +34,22 @@ open Ordinals Ordinal
 
 namespace OForest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OForestGS_gen G]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {Idx : Type}
+  [ModelIn Idx B]
 
 /-- The entry of thread `i` in the invariant: half of its running status, or its terminated
 status with its empty children fragment and no node. -/
-@[reducible] def threadInv (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) : PROP :=
+@[reducible] def threadInv (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) : iProp B GF :=
   iprop(exec i (Qp.half 1) ∨ (done i ∗ kids (.thread i) ∅ ∗ ⌜Forest.owned Ω Par i = ∅⌝))
 
+instance threadInv_hasRank (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) :
+    HasRank (threadInv Ω Par i : iProp B GF) Rank.zero := by
+  unfold threadInv; infer_instance
+
+/-- The entry of a thread stays when a thread that owned nothing still owns nothing. -/
 theorem threadInv_mono {Ω Ω' : Obligations} {Par Par' : OblMap Parent} {i : ThreadId}
     (h : Forest.owned Ω Par i = ∅ → Forest.owned Ω' Par' i = ∅) :
-    threadInv Ω Par i ⊢@{PROP} threadInv Ω' Par' i := by
+    threadInv Ω Par i ⊢@{iProp B GF} threadInv Ω' Par' i := by
   unfold threadInv
   iintro (He | ⟨#Hd, Hk, %hown⟩)
   · ileft
@@ -54,9 +67,10 @@ private theorem getElem?_range {n k x : Nat} (h : (List.range n)[k]? = some x) :
   · rw [List.getElem?_eq_none (by simpa using hk)] at h
     cases h
 
+/-- `threadInv_mono` over the pool. -/
 theorem threads_mono {Ω Ω' : Obligations} {Par Par' : OblMap Parent} {tc : Nat}
     (h : ∀ j, j < tc → Forest.owned Ω Par j = ∅ → Forest.owned Ω' Par' j = ∅) :
-    ([∗list] j ∈ List.range tc, threadInv Ω Par j) ⊢@{PROP}
+    ([∗list] j ∈ List.range tc, threadInv Ω Par j) ⊢@{iProp B GF}
       [∗list] j ∈ List.range tc, threadInv Ω' Par' j :=
   BigSepL.bigSepL_mono fun hx => by
     obtain ⟨rfl, hk⟩ := getElem?_range hx
@@ -65,7 +79,7 @@ theorem threads_mono {Ω Ω' : Obligations} {Par Par' : OblMap Parent} {tc : Nat
 /-- Access to the entry of thread `i`, to be put back in a new forest where the other threads
 that owned nothing still own nothing. -/
 theorem threads_acc {Ω : Obligations} {Par : OblMap Parent} {tc i : Nat} (hi : i < tc) :
-    ([∗list] j ∈ List.range tc, threadInv Ω Par j) ⊢@{PROP}
+    ([∗list] j ∈ List.range tc, threadInv Ω Par j) ⊢@{iProp B GF}
       threadInv Ω Par i ∗ ∀ (Ω' : Obligations) (Par' : OblMap Parent),
         ⌜∀ j, j < tc → j ≠ i → Forest.owned Ω Par j = ∅ → Forest.owned Ω' Par' j = ∅⌝ -∗
         threadInv Ω' Par' i -∗ [∗list] j ∈ List.range tc, threadInv Ω' Par' j := by
@@ -81,15 +95,23 @@ theorem threads_acc {Ω : Obligations} {Par : OblMap Parent} {tc i : Nat} (hi : 
 
 /-- The node of thread `i`: the user's half of its running status and its empty children
 fragment. -/
-@[reducible] def node (i : ThreadId) : PROP :=
+@[reducible] def node (i : ThreadId) : iProp B GF :=
   iprop(exec i (Qp.half 1) ∗ kids (.thread i) ∅)
 
+instance node_hasRank (i : ThreadId) : HasRank (node i : iProp B GF) Rank.zero := by
+  unfold node; infer_instance
+
 /-- What the invariant holds for thread `i` besides its entry: its node if it is crashed. -/
-@[reducible] def crashedInv (crashed : ThreadId → Prop) (i : ThreadId) : PROP :=
+@[reducible] def crashedInv (crashed : ThreadId → Prop) (i : ThreadId) : iProp B GF :=
   iprop(⌜crashed i⌝ -∗ node i)
 
+instance crashedInv_hasRank (crashed : ThreadId → Prop) (i : ThreadId) :
+    HasRank (crashedInv crashed i : iProp B GF) Rank.zero := by
+  unfold crashedInv; infer_instance
+
+/-- The node of thread `i` goes in if `i` becomes crashed and comes out if it recovers. -/
 theorem crashedInv_change (crashed₁ crashed₂ : ThreadId → Prop) (i : ThreadId) :
-    crashedInv crashed₁ i ∗ (⌜¬crashed₁ i ∧ crashed₂ i⌝ -∗ node i) ⊢@{PROP}
+    crashedInv crashed₁ i ∗ (⌜¬crashed₁ i ∧ crashed₂ i⌝ -∗ node i) ⊢@{iProp B GF}
       crashedInv crashed₂ i ∗ (⌜crashed₁ i ∧ ¬crashed₂ i⌝ -∗ node i) := by
   unfold crashedInv
   by_cases h₁ : crashed₁ i <;> by_cases h₂ : crashed₂ i
@@ -124,8 +146,9 @@ theorem crashedInv_change (crashed₁ crashed₂ : ThreadId → Prop) (i : Threa
     · iintro %h
       exact (h₁ h.1).elim
 
+/-- The node of thread `i` goes to the invariant if `i` is crashed, and to the user if not. -/
 theorem node_split (crashed : ThreadId → Prop) (i : ThreadId) :
-    node i ⊢@{PROP} crashedInv crashed i ∗ (⌜¬crashed i⌝ -∗ node i) := by
+    node i ⊢@{iProp B GF} crashedInv crashed i ∗ (⌜¬crashed i⌝ -∗ node i) := by
   unfold crashedInv
   by_cases h : crashed i
   · iintro H
@@ -141,9 +164,10 @@ theorem node_split (crashed : ThreadId → Prop) (i : ThreadId) :
     · iintro -
       iexact H
 
+/-- `crashedInv_change` over a list of threads. -/
 theorem crashedInvs_change (crashed₁ crashed₂ : ThreadId → Prop) (l : List ThreadId) :
     ([∗list] i ∈ l, crashedInv crashed₁ i) ∗
-      ([∗list] i ∈ l, ⌜¬crashed₁ i ∧ crashed₂ i⌝ -∗ node i) ⊢@{PROP}
+      ([∗list] i ∈ l, ⌜¬crashed₁ i ∧ crashed₂ i⌝ -∗ node i) ⊢@{iProp B GF}
       ([∗list] i ∈ l, crashedInv crashed₂ i) ∗
         [∗list] i ∈ l, ⌜crashed₁ i ∧ ¬crashed₂ i⌝ -∗ node i :=
   BigSepL.bigSepL_sep_eqv.2.trans <|
@@ -156,12 +180,12 @@ end OForest
 
 section Oforest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGS_gen G]
-  {crashed : ThreadId → Prop}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {Idx : Type}
+  [ModelIn Idx B] {crashed : ThreadId → Prop}
 
 /-- The forest invariant of the obligations `Ω` at the view `tc`, `crashed`: the thread count
 and the crash map, which says which threads the model takes to be crashed. -/
-def oforest (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) : PROP :=
+def oforest (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) : iProp B GF :=
   iprop(∃ (Par : OblMap Parent) (M : ParentMap OblIds) (T : ThreadMap ThreadStatus)
       (C : ThreadMap OblIds),
     ⌜ForestWf Ω tc Par ∧ KidsMap tc Par M ∧ StatusMap tc T ∧ BillMap tc Par C⌝ ∗
@@ -170,24 +194,31 @@ def oforest (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) : PROP :
     ([∗list] i ∈ List.range tc, OForest.crashedInv crashed i) ∗
     [∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p)
 
+instance oforest_hasRank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) :
+    HasRank (oforest Ω tc crashed : iProp B GF) Rank.zero := by
+  unfold oforest; infer_instance
+
 /-! ### Lookups -/
 
+/-- The forest invariant has a well-formed parent map. -/
 theorem oforest_wf (Ω : Obligations) (tc : Nat) :
-    oforest Ω tc crashed ⊢@{PROP} ⌜∃ Par, ForestWf Ω tc Par⌝ := by
+    oforest Ω tc crashed ⊢@{iProp B GF} ⌜∃ Par, ForestWf Ω tc Par⌝ := by
   unfold oforest
   iintro ⟨%Par, %M, %T, %C, %⟨wf, -, -, -⟩, -⟩
   ipureintro
   exact ⟨Par, wf⟩
 
+/-- The owners of the live obligations are in the pool. -/
 theorem oforest_owner_lt (Ω : Obligations) (tc : Nat) :
-    oforest Ω tc crashed ⊢@{PROP} ⌜∀ x i, Ω.ownerOf x = some i → i < tc⌝ := by
+    oforest Ω tc crashed ⊢@{iProp B GF} ⌜∀ x i, Ω.ownerOf x = some i → i < tc⌝ := by
   iintro H
   icases oforest_wf Ω tc $$ H with %⟨Par, wf⟩
   ipureintro
   exact wf.owner
 
+/-- The children of `p` are its children in the parent map, and `p` has an entry. -/
 theorem oforest_kids_lookup (Ω : Obligations) (tc : Nat) (p : Parent) (K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids p K ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.kids p K ⊢@{iProp B GF}
       ⌜∃ Par, ForestWf Ω tc Par ∧ Forest.keyed tc Par p = true ∧ Forest.kids Par p = K⌝ := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, -, -⟩, HM, -⟩, Hk⟩
@@ -195,8 +226,9 @@ theorem oforest_kids_lookup (Ω : Obligations) (tc : Nat) (p : Parent) (K : OblI
   ipureintro
   exact ⟨Par, wf, hM.lookup h⟩
 
+/-- The children of `p` are live, and so is `p` if it is an obligation. -/
 theorem oforest_kids_live (Ω : Obligations) (tc : Nat) (p : Parent) (K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids p K ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.kids p K ⊢@{iProp B GF}
       ⌜(∀ x, x ∈ K → Ω.Live x) ∧ (∀ q, p = .obl q → Ω.Live q)⌝ := by
   iintro H
   icases oforest_kids_lookup Ω tc p K $$ H with %⟨Par, wf, hkey, hkids⟩
@@ -205,8 +237,9 @@ theorem oforest_kids_live (Ω : Obligations) (tc : Nat) (p : Parent) (K : OblIds
   rintro q rfl
   exact wf.live_of_isSome (by simpa using hkey)
 
+/-- A thread with children is in the pool and owns them. -/
 theorem oforest_kids_thread (Ω : Obligations) (tc : Nat) (i : ThreadId) (K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids (.thread i) K ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.kids (.thread i) K ⊢@{iProp B GF}
       ⌜i < tc ∧ ∀ x, x ∈ K → Ω.ownerOf x = some i⌝ := by
   iintro H
   icases oforest_kids_lookup Ω tc _ K $$ H with %⟨Par, wf, hkey, hkids⟩
@@ -215,8 +248,9 @@ theorem oforest_kids_thread (Ω : Obligations) (tc : Nat) (i : ThreadId) (K : Ob
   rw [← hkids, Forest.mem_kids] at hx
   exact wf.thread x i hx
 
+/-- An obligation with children is live, and its children have its owner and more fuel. -/
 theorem oforest_kids_obl (Ω : Obligations) (tc : Nat) (q : OblId) (K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids (.obl q) K ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.kids (.obl q) K ⊢@{iProp B GF}
       ⌜Ω.Live q ∧ ∀ x, x ∈ K → Ω.ownerOf x = Ω.ownerOf q ∧ Ω.fuelOf q < Ω.fuelOf x⌝ := by
   iintro H
   icases oforest_kids_lookup Ω tc _ K $$ H with %⟨Par, wf, hkey, hkids⟩
@@ -225,8 +259,9 @@ theorem oforest_kids_obl (Ω : Obligations) (tc : Nat) (q : OblId) (K : OblIds) 
   rw [← hkids, Forest.mem_kids] at hx
   exact ⟨(wf.obl x q hx).1.symm, (wf.obl x q hx).2⟩
 
+/-- An obligation with children is live, with its fuel below its bound. -/
 theorem oforest_obl_fuel_bound (Ω : Obligations) (tc : Nat) (q : OblId) (K : OblIds) (β : Fuel) :
-    oforest Ω tc crashed ∗ OForest.kids (.obl q) K ∗ OSat.bound q β ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.kids (.obl q) K ∗ OSat.bound q β ⊢@{iProp B GF}
       ⌜Ω.fuelOf q ≤ β ∧ Ω.Live q⌝ := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, -, -⟩, HM, -, -, -, -, Hn⟩, Hk, #Hb⟩
@@ -239,24 +274,27 @@ theorem oforest_obl_fuel_bound (Ω : Obligations) (tc : Nat) (q : OblId) (K : Ob
   ipureintro
   exact ⟨hβ', wf.live_of_isSome hq⟩
 
+/-- A running thread is in the pool. -/
 theorem oforest_exec_lt (Ω : Obligations) (tc : Nat) (i : ThreadId) (q : Qp) :
-    oforest Ω tc crashed ∗ OForest.exec i q ⊢@{PROP} ⌜i < tc⌝ := by
+    oforest Ω tc crashed ∗ OForest.exec i q ⊢@{iProp B GF} ⌜i < tc⌝ := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨-, -, hT, -⟩, -, HT, -⟩, He⟩
   icases OForest.statusAuth_lookup_exec T i q $$ [$HT $He] with %h
   ipureintro
   exact hT.lt h
 
+/-- A terminated thread is in the pool. -/
 theorem oforest_done_lt (Ω : Obligations) (tc : Nat) (i : ThreadId) :
-    oforest Ω tc crashed ∗ OForest.done i ⊢@{PROP} ⌜i < tc⌝ := by
+    oforest Ω tc crashed ∗ OForest.done i ⊢@{iProp B GF} ⌜i < tc⌝ := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨-, -, hT, -⟩, -, HT, -⟩, Hd⟩
   icases OForest.statusAuth_lookup_done T i $$ [$HT $Hd] with %h
   ipureintro
   exact hT.lt h
 
+/-- A terminated thread owns no obligation. -/
 theorem oforest_done_owned (Ω : Obligations) (tc : Nat) (i : ThreadId) :
-    oforest Ω tc crashed ∗ OForest.done i ⊢@{PROP} ⌜∀ x, Ω.ownerOf x ≠ some i⌝ := by
+    oforest Ω tc crashed ∗ OForest.done i ⊢@{iProp B GF} ⌜∀ x, Ω.ownerOf x ≠ some i⌝ := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, -, hT, -⟩, -, HT, -, Hth, -⟩, #Hd⟩
   icases OForest.statusAuth_lookup_done T i $$ [$HT $Hd] with %h
@@ -269,15 +307,17 @@ theorem oforest_done_owned (Ω : Obligations) (tc : Nat) (i : ThreadId) :
     rw [hown] at hmem
     exact LawfulSet.mem_empty hmem
 
+/-- A terminated thread is the owner of no assigned obligation. -/
 theorem oforest_assigned_done_false {Ω : Obligations} {tc : Nat} {k : OblId} {a : Fuel}
     {i : ThreadId} (hk : get? Ω k = some (.assigned a i)) :
-    oforest Ω tc crashed ∗ OForest.done i ⊢@{PROP} False := by
+    oforest Ω tc crashed ∗ OForest.done i ⊢@{iProp B GF} False := by
   iintro H
   icases oforest_done_owned Ω tc i $$ H with %h
   exact (h k (Obligations.ownerOf_eq hk)).elim
 
+/-- A terminated thread has given up its children. -/
 theorem oforest_done_kids_false (Ω : Obligations) (tc : Nat) (i : ThreadId) (K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.done i ∗ OForest.kids (.thread i) K ⊢@{PROP} False := by
+    oforest Ω tc crashed ∗ OForest.done i ∗ OForest.kids (.thread i) K ⊢@{iProp B GF} False := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, -, hT, -⟩, -, HT, -, Hth, -⟩, #Hd, Hk⟩
   icases OForest.statusAuth_lookup_done T i $$ [$HT $Hd] with %h
@@ -287,8 +327,10 @@ theorem oforest_done_kids_false (Ω : Obligations) (tc : Nat) (i : ThreadId) (K 
 
 /-! ### Threads: allocation and termination -/
 
+/-- A new thread `tc` enters the pool, with its node (if it is not crashed) and an empty
+bill. -/
 theorem oforest_alloc_thread (Ω : Obligations) (tc : Nat) :
-    oforest Ω tc crashed ⊢@{PROP} |==> (oforest Ω (tc + 1) crashed ∗
+    oforest Ω tc crashed ⊢@{iProp B GF} |==> (oforest Ω (tc + 1) crashed ∗
       (⌜¬crashed tc⌝ -∗ OForest.node tc) ∗ OForest.bill tc ∅) := by
   unfold oforest
   iintro ⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩
@@ -316,8 +358,9 @@ theorem oforest_alloc_thread (Ω : Obligations) (tc : Nat) :
   · iapply BigSepL.bigSepL_snoc.mpr
     iframe Hx Hc
 
+/-- `oforest_alloc_thread` for `n` new threads. -/
 theorem oforest_alloc_threads (Ω : Obligations) (tc n : Nat) :
-    oforest Ω tc crashed ⊢@{PROP} |==> (oforest Ω (tc + n) crashed ∗
+    oforest Ω tc crashed ⊢@{iProp B GF} |==> (oforest Ω (tc + n) crashed ∗
       [∗list] i ∈ List.range' tc n, (⌜¬crashed i⌝ -∗ OForest.node i) ∗ OForest.bill i ∅) := by
   induction n generalizing tc with
   | zero =>
@@ -337,8 +380,10 @@ theorem oforest_alloc_threads (Ω : Obligations) (tc n : Nat) :
     iapply BigSepL.bigSepL_cons.mpr
     iframe Hu Hb Hs
 
+/-- A thread with no children terminates, given the user's half of its running status and its
+empty children. -/
 theorem oforest_exec_to_done (Ω : Obligations) (tc : Nat) (i : ThreadId) :
-    oforest Ω tc crashed ∗ OForest.exec i (Qp.half 1) ∗ OForest.kids (.thread i) ∅ ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.exec i (Qp.half 1) ∗ OForest.kids (.thread i) ∅ ⊢@{iProp B GF}
       |==> (oforest Ω tc crashed ∗ OForest.done i) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, He, Hk⟩
@@ -371,7 +416,7 @@ go in, the nodes of the recovered ones come out. -/
 theorem oforest_crashed_change (Ω : Obligations) (tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) :
     oforest Ω tc crashed₁ ∗
       ([∗list] j ∈ List.range tc, ⌜¬crashed₁ j ∧ crashed₂ j⌝ -∗ OForest.node j)
-      ⊢@{PROP} oforest Ω tc crashed₂ ∗
+      ⊢@{iProp B GF} oforest Ω tc crashed₂ ∗
         [∗list] j ∈ List.range tc, ⌜crashed₁ j ∧ ¬crashed₂ j⌝ -∗ OForest.node j := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %hwf, HM, HT, HC, Hth, Hx, Hn⟩, Hin⟩
@@ -383,8 +428,9 @@ theorem oforest_crashed_change (Ω : Obligations) (tc : Nat) (crashed₁ crashed
     exact hwf
   iframe HM HT HC Hth Hx Hn
 
+/-- The node of thread `j` goes in: `j` becomes crashed. -/
 theorem oforest_hand_in (Ω : Obligations) (tc : Nat) (j : ThreadId) :
-    oforest Ω tc crashed ∗ OForest.node j ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.node j ⊢@{iProp B GF}
       oforest Ω tc (fun k => k = j ∨ crashed k) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, He, Hk⟩
@@ -408,9 +454,10 @@ theorem oforest_hand_in (Ω : Obligations) (tc : Nat) (j : ThreadId) :
     · iexact He
     · iexact Hk
 
+/-- The node of a crashed thread `j` of the pool comes out: `j` recovers. -/
 theorem oforest_hand_out (Ω : Obligations) (tc : Nat) {j : ThreadId} (hcr : crashed j)
     (hj : j < tc) :
-    oforest Ω tc crashed ⊢@{PROP}
+    oforest Ω tc crashed ⊢@{iProp B GF}
       oforest Ω tc (fun k => k ≠ j ∧ crashed k) ∗ OForest.node j := by
   unfold oforest
   iintro ⟨%Par, %M, %T, %C, %hwf, HM, HT, HC, Hth, Hx, Hn⟩
@@ -434,8 +481,9 @@ theorem oforest_hand_out (Ω : Obligations) (tc : Nat) {j : ThreadId} (hcr : cra
     ipureintro
     exact hcr
 
+/-- A crashed thread of the pool owns no obligation. -/
 theorem oforest_crashed_owned (Ω : Obligations) (tc : Nat) :
-    oforest Ω tc crashed ⊢@{PROP} ⌜∀ i, crashed i → i < tc → ∀ x, Ω.ownerOf x ≠ some i⌝ := by
+    oforest Ω tc crashed ⊢@{iProp B GF} ⌜∀ i, crashed i → i < tc → ∀ x, Ω.ownerOf x ≠ some i⌝ := by
   refine (BI.forall_intro fun i => ?_).trans BI.pure_forall.2
   by_cases hi : crashed i ∧ i < tc
   · refine (?_ : _ ⊢ ⌜∀ x, Ω.ownerOf x ≠ some i⌝).trans (BI.pure_mono fun h _ _ => h)
@@ -451,18 +499,19 @@ theorem oforest_crashed_owned (Ω : Obligations) (tc : Nat) :
     exact LawfulSet.mem_empty hmem
   · exact BI.pure_intro fun h₁ h₂ => (hi ⟨h₁, h₂⟩).elim
 
+/-- The bill of a crashed thread empties. -/
 theorem oforest_bill_crashed (Ω : Obligations) (tc : Nat) {i : ThreadId} (hcr : crashed i)
-    (B : OblIds) :
+    (D : OblIds) :
     oforest Ω tc crashed ∗
-      OForest.bill i B ⊢@{PROP} |==> (oforest Ω tc crashed ∗ OForest.bill i ∅) := by
+      OForest.bill i D ⊢@{iProp B GF} |==> (oforest Ω tc crashed ∗ OForest.bill i ∅) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hb⟩
-  icases OForest.billAuth_lookup C i B $$ [$HC $Hb] with %hi
+  icases OForest.billAuth_lookup C i D $$ [$HC $Hb] with %hi
   have hit : i < tc := (hC.1 i).1 (by simp [hi])
   icases BigSepL.bigSepL_mem_acc (List.mem_range.2 hit) $$ Hx with ⟨Hi, Hxc⟩
   icases Hi $$ %hcr with ⟨He, Hk⟩
   icases OForest.kidsAuth_lookup M _ _ $$ [$HM $Hk] with %hk
-  imod OForest.billAuth_update C i B ∅ $$ [$HC $Hb] with ⟨HC, Hb⟩
+  imod OForest.billAuth_update C i D ∅ $$ [$HC $Hb] with ⟨HC, Hb⟩
   imodintro
   iframe Hb
   iexists Par, M, T, insert C i ∅
@@ -479,19 +528,19 @@ theorem oforest_bill_crashed (Ω : Obligations) (tc : Nat) {i : ThreadId} (hcr :
 
 /-! ### Bills -/
 
-omit [OSatGS_gen G] in
+/-- A new node `k` below `p` enters the bill of `p`, if it is a thread. -/
 theorem OForest.billAuth_insert_kid {tc : Nat} {Par : OblMap Parent} {C : ThreadMap OblIds}
-    (hC : BillMap tc Par C) (k : OblId) (p : Parent) (B : OblIds) :
-    OForest.billAuth C ∗ OForest.parBill p B ⊢@{PROP}
+    (hC : BillMap tc Par C) (k : OblId) (p : Parent) (D : OblIds) :
+    OForest.billAuth C ∗ OForest.parBill p D ⊢@{iProp B GF}
       |==> ∃ C', ⌜BillMap tc (insert Par k p) C'⌝ ∗ OForest.billAuth C' ∗
-        OForest.parBill p ({k} ∪ B) := by
+        OForest.parBill p ({k} ∪ D) := by
   cases p with
   | thread i =>
     iintro ⟨HC, Hb⟩
-    icases OForest.billAuth_lookup C i B $$ [$HC $Hb] with %hi
-    imod OForest.billAuth_update C i B ({k} ∪ B) $$ [$HC $Hb] with ⟨HC, Hb⟩
+    icases OForest.billAuth_lookup C i D $$ [$HC $Hb] with %hi
+    imod OForest.billAuth_update C i D ({k} ∪ D) $$ [$HC $Hb] with ⟨HC, Hb⟩
     imodintro
-    iexists insert C i ({k} ∪ B)
+    iexists insert C i ({k} ∪ D)
     iframe HC Hb
     ipureintro
     exact hC.insert_kid_thread hi
@@ -503,24 +552,27 @@ theorem OForest.billAuth_insert_kid {tc : Nat} {Par : OblMap Parent} {C : Thread
     ipureintro
     exact hC.insert_kid fun j => Parent.noConfusion
 
-theorem oforest_bill_kids (Ω : Obligations) (tc : Nat) (i : ThreadId) (B K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.bill i B ∗ OForest.kids (.thread i) K ⊢@{PROP} ⌜K ⊆ B⌝ := by
+/-- The bill of thread `i` holds its children. -/
+theorem oforest_bill_kids (Ω : Obligations) (tc : Nat) (i : ThreadId) (D K : OblIds) :
+    oforest Ω tc crashed ∗ OForest.bill i D ∗ OForest.kids (.thread i) K ⊢@{iProp B GF}
+      ⌜K ⊆ D⌝ := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨-, hM, -, hC⟩, HM, -, HC, -⟩, Hb, Hk⟩
   icases OForest.kidsAuth_lookup M _ K $$ [$HM $Hk] with %hk
-  icases OForest.billAuth_lookup C i B $$ [$HC $Hb] with %hi
+  icases OForest.billAuth_lookup C i D $$ [$HC $Hb] with %hi
   ipureintro
   rw [← (hM.lookup hk).2]
   exact hC.lookup hi
 
-theorem oforest_bill_resync (Ω : Obligations) (tc : Nat) (i : ThreadId) (B K : OblIds) :
-    oforest Ω tc crashed ∗ OForest.bill i B ∗ OForest.kids (.thread i) K ⊢@{PROP}
+/-- The bill of thread `i` becomes its children. -/
+theorem oforest_bill_resync (Ω : Obligations) (tc : Nat) (i : ThreadId) (D K : OblIds) :
+    oforest Ω tc crashed ∗ OForest.bill i D ∗ OForest.kids (.thread i) K ⊢@{iProp B GF}
       |==> (oforest Ω tc crashed ∗ OForest.bill i K ∗ OForest.kids (.thread i) K) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hb, Hk⟩
   icases OForest.kidsAuth_lookup M _ K $$ [$HM $Hk] with %hk
-  icases OForest.billAuth_lookup C i B $$ [$HC $Hb] with %hi
-  imod OForest.billAuth_update C i B K $$ [$HC $Hb] with ⟨HC, Hb⟩
+  icases OForest.billAuth_lookup C i D $$ [$HC $Hb] with %hi
+  imod OForest.billAuth_update C i D K $$ [$HC $Hb] with ⟨HC, Hb⟩
   imodintro
   iframe Hb Hk
   iexists Par, M, T, insert C i K
@@ -530,17 +582,18 @@ theorem oforest_bill_resync (Ω : Obligations) (tc : Nat) (i : ThreadId) (B K : 
     rw [(hM.lookup hk).2]
   iframe HM HT HC Hth Hx Hn
 
+/-- An obligation that is not live leaves a bill. -/
 theorem oforest_bill_erase {Ω : Obligations} {tc : Nat} {k : OblId} (hk : ¬Ω.Live k) (i : ThreadId)
-    (B : OblIds) :
-    oforest Ω tc crashed ∗ OForest.bill i B ⊢@{PROP}
-      |==> (oforest Ω tc crashed ∗ OForest.bill i (B \ {k})) := by
+    (D : OblIds) :
+    oforest Ω tc crashed ∗ OForest.bill i D ⊢@{iProp B GF}
+      |==> (oforest Ω tc crashed ∗ OForest.bill i (D \ {k})) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hb⟩
-  icases OForest.billAuth_lookup C i B $$ [$HC $Hb] with %hi
-  imod OForest.billAuth_update C i B (B \ {k}) $$ [$HC $Hb] with ⟨HC, Hb⟩
+  icases OForest.billAuth_lookup C i D $$ [$HC $Hb] with %hi
+  imod OForest.billAuth_update C i D (D \ {k}) $$ [$HC $Hb] with ⟨HC, Hb⟩
   imodintro
   iframe Hb
-  iexists Par, M, T, insert C i (B \ {k})
+  iexists Par, M, T, insert C i (D \ {k})
   isplitr
   · ipureintro
     refine ⟨wf, hM, hT, hC.update hi fun x hx => ?_⟩
@@ -550,39 +603,14 @@ theorem oforest_bill_erase {Ω : Obligations} {tc : Nat} {k : OblId} (hk : ¬Ω.
     exact wf.kids_live hx
   iframe HM HT HC Hth Hx Hn
 
-end Oforest
+/-! ### The initial state -/
 
-/-! ## Allocation -/
-
-/-- The ghost names of the forest. -/
-structure OForestNames where
-  /-- The ghost name of the children map. -/
-  kids : GName
-  /-- The ghost name of the status map. -/
-  status : GName
-  /-- The ghost name of the bill map. -/
-  bill : GName
-
-/-- The ghost state of the forest at the names `γ`, over the world's cameras. -/
-@[reducible] def OForestGS_gen.ofNames {G : GSig} [OForestGpreS_gen G]
-    (γ : OForestNames) : OForestGS_gen G where
-  kidsName := γ.kids
-  statusName := γ.status
-  billName := γ.bill
-
-theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
-    [OForestGpreS_gen G] (crashed : ThreadId → Prop) :
-    ⊢@{PROP} |==> ∃ γ : OForestNames, letI := OForestGS_gen.ofNames (G := G) γ;
+/-- The empty authoritative maps are the forest of no obligation and no thread. -/
+theorem oforest_init (crashed : ThreadId → Prop) :
+    OForest.kidsAuth ∅ ∗ OForest.statusAuth ∅ ∗ OForest.billAuth ∅ ⊢@{iProp B GF}
       oforest ∅ 0 crashed := by
-  imod ghost_map_alloc_empty (G := G) (K := Parent) (V := OblIds) (H := ParentMap)
-    with ⟨%γk, HK⟩
-  imod ghost_map_alloc_empty (G := G) (K := ThreadId) (V := ThreadStatus) (H := ThreadMap)
-    with ⟨%γs, HS⟩
-  imod ghost_map_alloc_empty (G := G) (K := ThreadId) (V := OblIds) (H := ThreadMap)
-    with ⟨%γb, HB⟩
-  imodintro
-  iexists ⟨γk, γs, γb⟩
-  unfold oforest OForest.kidsAuth OForest.statusAuth OForest.billAuth
+  unfold oforest
+  iintro ⟨HK, HS, HB⟩
   iexists ∅, ∅, ∅, ∅
   iframe HK HS HB
   isplitr
@@ -598,12 +626,6 @@ theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_g
   · iapply BigSepM.bigSepM_empty.mpr
     iempintro
 
-theorem oforest_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGpreS_gen G]
-    (crashed : ThreadId → Prop) :
-    ⊢@{PROP} |==> ∃ _ : OForestGS_gen G, oforest ∅ 0 crashed := by
-  imod oforest_alloc_names (PROP := PROP) crashed with ⟨%γ, H⟩
-  imodintro
-  iexists OForestGS_gen.ofNames γ
-  iexact H
+end Oforest
 
 end Lantana.Model
