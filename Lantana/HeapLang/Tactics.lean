@@ -158,8 +158,9 @@ def findBill (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps
   return (n, (← whnfR ty).getAppArgs.back!)
 
 /-- The amount `n` of a fuel is `m + 1` for some `m`, as the step lemma asks (a numeral, or a
-successor; no metavariable is assigned). -/
-def hasUnit (n : Expr) : MetaM Bool := withNewMCtxDepth do
+successor; no metavariable is assigned). No definition is unfolded, as none is when the step
+lemma takes the fuel: an amount `1 + cost k` has a unit only after the user splits it. -/
+def hasUnit (n : Expr) : MetaM Bool := withNewMCtxDepth <| withTransparency .instances do
   let m ← mkFreshExprMVar (mkConst ``Nat)
   let succ ← mkAppOptM ``Nat.cast #[mkConst ``Measure, none, ← mkAppM ``HAdd.hAdd #[m, mkNatLit 1]]
   try isDefEq n succ catch _ => pure false

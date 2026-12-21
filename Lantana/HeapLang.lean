@@ -18,6 +18,9 @@ public import Lantana.HeapLang.TacticLemmasHeap
 public import Lantana.HeapLang.TacticsHeap
 public import Lantana.HeapLang.Sig.Basic
 public import Lantana.HeapLang.Sig.Standard
+public import Lantana.HeapLang.Sig.Rules
+public import Lantana.HeapLang.Sig.Invariants
+public import Lantana.HeapLang.Sig.Claims
 
 /-! # HeapLang: Iris-Lean's HeapLang with labels and `chooseNat`, its fair choices, its state in
 the program logic, its laws and tactics, and the signature of its users -/

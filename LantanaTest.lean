@@ -70,6 +70,9 @@ public import LantanaTest.HeapLang.TacticsHeap
 public import LantanaTest.HeapLang.Laws
 public import LantanaTest.HeapLang.Loops
 public import LantanaTest.HeapLang.SpecRules
+public import LantanaTest.HeapLang.Sig.Rules
+public import LantanaTest.HeapLang.Sig.Invariants
+public import LantanaTest.HeapLang.Sig.Claims
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link

@@ -259,6 +259,21 @@ example (Φ : Val → iProp Base GF) :
   iintro ⟨HT, HD⟩
   lwp_pure
 
+/-- The cost of the test below: a definition, which the search for a unit of fuel does not
+unfold. -/
+def cost (k : Nat) : Nat := k + 1
+
+/-- Of two fuels the one with a unit as written is taken: the amount `cost k` has one only by
+unfolding `cost`, which the step lemma does not do. -/
+example (k : Nat) (Φ : Val → iProp Base GF) :
+    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D 1 ∗
+      Obl.fuels D ↑(cost k) ∗
+      (threadExpr i C hl(#1) -∗ Obl.fuels D ↑(cost k) -∗ glwp β d J g g i E hl(#1) Φ) ⊢
+      glwp β d J r g i E hl(if #true then #1 else #2) Φ := by
+  iintro ⟨HT, HD, HF, HF', H⟩
+  lwp_pure
+  iapply H $$ HT HF'
+
 /-- error: lwp_pure: no unit of fuel left in HF : Obl.fuels D 0 -/
 #guard_msgs in
 example (Φ : Val → iProp Base GF) :

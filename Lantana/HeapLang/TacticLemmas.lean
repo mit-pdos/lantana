@@ -19,8 +19,9 @@ value ends its continuation at `g g` (`tac_lwp_bind_guarded`). When the bound ex
 the token leaves the context of the bind again (`threadExpr_append_ofVal`).
 
 ## Main statements
-`PureExecCtx`, `instPureExecUnOpEval`, `instPureExecBinOpEval`, `InCtx`, `tac_lwp_pure`,
-`tac_lwp_step`, `tac_lwp_bind`, `tac_lwp_bind_guarded`, `threadExpr_append_ofVal`, `stepPre_nil` -/
+`PureExecCtx`, `instPureExecUnOpEval`, `instPureExecBinOpEval`, `purePrimStep_of_pureExecCtx`,
+`InCtx`, `tac_lwp_pure`, `tac_lwp_step`, `tac_lwp_bind`, `tac_lwp_bind_guarded`,
+`threadExpr_append_ofVal`, `stepPre_nil` -/
 
 @[expose] public section
 
@@ -178,6 +179,14 @@ theorem BinOp.getD_eval_loc {op : BinOp} {l : Loc} {lit : BaseLit} {v : Val} (ho
   rw [BinOp.eval_lit_loc op l lit hop]
 
 end Ops
+
+open Iris.ProgramLogic.Language.Notation in
+/-- The one pure step of the redex of `e` in its evaluation context, found by instance search: the
+first step of a claim, which its introduction rules take. -/
+theorem purePrimStep_of_pureExecCtx {φ : Prop} {e e' : Exp} [h : PureExecCtx φ 1 e e']
+    (hφ : φ) : e -ᵖ-> e' :=
+  match h.pureExecCtx.pureExec hφ with
+  | .tail _ (.rfl _) hs => hs
 
 /-! ## A subexpression in evaluation position -/
 
