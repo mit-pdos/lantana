@@ -48,6 +48,8 @@ public import LantanaTest.ProgramLogic.WeakestPre.Steps
 public import LantanaTest.ProgramLogic.WeakestPre.OwnedActions
 public import LantanaTest.ProgramLogic.WeakestPre.Call
 public import LantanaTest.ProgramLogic.WeakestPre.Simulation
+public import LantanaTest.ProgramLogic.Knowledge.Lang
+public import LantanaTest.ProgramLogic.Knowledge.Claims
 public import LantanaTest.ProofMode.CodeBinders
 public import LantanaTest.ProofMode.Cofix
 public import LantanaTest.HeapLang.Instances
