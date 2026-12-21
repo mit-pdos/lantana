@@ -189,6 +189,7 @@ formula of `p`, registered at `s` with the canonical property of `p`. -/
 def Level.alwaysI (s : Ordinal.{0}) (N : Namespace) (p : Code L) : iProp B GF :=
   alwaysIGuarAt s N ⟨r, p.form⟩ (L.canon s p)
 
+/-- An always is the token of an always at the label of its code. -/
 theorem Level.alwaysI_eq (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
     L.alwaysI s N p = alwaysIGuarAt s N ⟨r, p.form⟩ (L.canon s p) := by
   unfold Level.alwaysI; rfl
@@ -232,11 +233,14 @@ abbrev Level.finallyI (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp) (p'
     iProp B GF :=
   L.untilI s N k q (Code.pure True) p'
 
+/-- An until is the token of an until at the label of its content code. -/
 theorem Level.untilI_eq (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp) (p p' : Code L) :
     L.untilI s N k q p p' =
       untilIGuar s N k q ⟨r, (L.untilContent s k p p').form⟩ (L.canon s p) (L.canon s p') := by
   unfold Level.untilI; rfl
 
+/-- The persistent part of an until is the token's persistent part at the label of its content
+code. -/
 theorem Level.untilIPers_eq (s : Ordinal.{0}) (N : Namespace) (k : OblId) (p p' : Code L) :
     L.untilIPers s N k p p' =
       untilIGuarPers s N k ⟨r, (L.untilContent s k p p').form⟩ (L.canon s p) (L.canon s p') := by
@@ -262,6 +266,8 @@ content code. -/
 def Level.oblInv (N : Namespace) (k : OblId) (p p' : Code L) : iProp B GF :=
   iprop(OSat.elem k ∗ (Obl.contentCode k p p').handle ↑N)
 
+/-- The invariant of an obligation is the existence of the obligation and the handle of its
+content code. -/
 theorem Level.oblInv_eq (N : Namespace) (k : OblId) (p p' : Code L) :
     L.oblInv N k p p' = iprop(OSat.elem k ∗ (Obl.contentCode k p p').handle ↑N) := by
   unfold Level.oblInv; rfl
@@ -275,6 +281,7 @@ end Formulas
 section Structure
 variable {L : Level S A B GF r} {s : Ordinal.{0}} {N : Namespace} {k : OblId} {p p' : Code L}
 
+/-- An always is persistent. -/
 instance Level.alwaysI_persistent : Persistent (L.alwaysI s N p) := by
   rw [Level.alwaysI_eq]; infer_instance
 
@@ -290,6 +297,7 @@ theorem Level.alwaysI_handle : L.alwaysI s N p ⊢ p.handle ↑N := by
 
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El]
 
+/-- The persistent part of an until is persistent. -/
 instance Level.untilIPers_persistent : Persistent (L.untilIPers s N k p p') := by
   rw [Level.untilIPers_eq]; infer_instance
 
@@ -303,16 +311,19 @@ instance Level.untilI_hasRank {q : Qp} {t : Ordinal.{2}} [RankEq (Rank.succ r) t
     HasRank (L.untilI s N k q p p') t := by
   rw [Level.untilI_eq]; infer_instance
 
+/-- An until is fractional in the share of the assignment. -/
 instance Level.untilI_fractional : Fractional (fun q => L.untilI s N k q p p') where
   fractional q₁ q₂ := by
     simp only [Level.untilI_eq]
     exact (untilIGuar_fractional s N k _ _ _).fractional q₁ q₂
 
+/-- An until at the fraction `q`, for the proof mode. -/
 instance Level.untilI_asFractional {q : Qp} {ioΦ ioq} :
     AsFractional (L.untilI s N k q p p') ioΦ (fun q => L.untilI s N k q p p') ioq q where
   as_fractional := .rfl
   as_fractional_fractional := Level.untilI_fractional
 
+/-- The invariant of an obligation is persistent. -/
 instance Level.oblInv_persistent : Persistent (L.oblInv N k p p') := by
   rw [Level.oblInv_eq]; infer_instance
 
@@ -339,10 +350,12 @@ instance _root_.Lantana.untilIDoneGuar_hasCode (k : OblId) (Q : iProp B GF) [Has
 
 variable [FragmentIn handles.{3} S] [Handles L]
 
+/-- An always has a code: the handle of its code beside the records of the registry. -/
 instance Level.alwaysI_hasCode (s : Ordinal.{0}) (N : Namespace) (p : Code L) :
     HasCode L (L.alwaysI s N p) := by
   rw [Level.alwaysI_eq, alwaysIGuarAt_unfold, Code.invAt_form]; infer_instance
 
+/-- The persistent part of an until has a code, as an always. -/
 instance Level.untilIPers_hasCode (s : Ordinal.{0}) (N : Namespace) (k : OblId)
     (p p' : Code L) : HasCode L (L.untilIPers s N k p p') := by
   rw [Level.untilIPers_eq]; unfold untilIGuarPers; rw [Code.invAt_form]
@@ -354,10 +367,12 @@ instance Level.untilIPers_hasCode (s : Ordinal.{0}) (N : Namespace) (k : OblId)
     inferInstance
   infer_instance
 
+/-- An until has a code: its share and its persistent part. -/
 instance Level.untilI_hasCode (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp)
     (p p' : Code L) : HasCode L (L.untilI s N k q p p') := by
   rw [Level.untilI_unfold]; infer_instance
 
+/-- The invariant of an obligation has a code. -/
 instance Level.oblInv_hasCode (N : Namespace) (k : OblId) (p p' : Code L) :
     HasCode L (L.oblInv N k p p') := by
   rw [Level.oblInv_eq]; infer_instance

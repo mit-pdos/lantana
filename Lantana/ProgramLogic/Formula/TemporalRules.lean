@@ -97,6 +97,7 @@ variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El
 
 /-! ### Fractions, the share and the persistent part -/
 
+/-- An until splits along a sum of its share. -/
 theorem Level.untilI_frac_split {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     L.untilI s N k q p p' ⊢ L.untilI s N k q₁ p p' ∗ L.untilI s N k q₂ p p' := by
   simp only [Level.untilI_eq]
@@ -109,6 +110,7 @@ theorem Level.untilI_frac_add {s' : Ordinal.{0}} {p₂ p₂' : Code L} {q₁ q�
   simp only [Level.untilI_eq]
   exact untilIGuar_frac_add h
 
+/-- An until is its share of the assignment and its persistent part. -/
 theorem Level.untilI_split :
     L.untilI s N k q p p' ⊢ Obl.assigned k q.half ∗ L.untilIPers s N k p p' := by
   rw [Level.untilI_unfold]
@@ -120,6 +122,7 @@ theorem Level.untilI_join :
   iintro Oa U
   iframe Oa U
 
+/-- An until excludes the discharge of its obligation. -/
 theorem Level.untilI_discharged_false : L.untilI s N k q p p' ⊢ Obl.discharged k -∗ False := by
   rw [Level.untilI_eq]
   exact untilIGuar_discharged_false
@@ -139,7 +142,8 @@ theorem Level.untilI_acc_assigned [p.Means P] (hNE : ↑N ⊆ E := by solve_ndis
 the until back. -/
 theorem Level.untilI_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.untilI s N k q p p' ⊢
-      L.fupdAt G E (E \ ↑N) iprop(P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E (L.untilI s N k q p p'))) := by
+      L.fupdAt G E (E \ ↑N)
+        iprop(P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E (L.untilI s N k q p p'))) := by
   rw [Level.untilI_eq]
   exact untilIGuar_acc (L.untilContent_dec s k p p' G) hNE
 
@@ -157,7 +161,8 @@ theorem Level.untilIPers_acc_assigned [p.Means P] (hNE : ↑N ⊆ E := by solve_
 back at once, with the closing. -/
 theorem Level.untilIPers_acc [p.Means P] (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.untilIPers s N k p p' ⊢ Obl.assigned k q -∗
-      L.fupdAt G E (E \ ↑N) iprop(Obl.assigned k q ∗ (P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E emp))) := by
+      L.fupdAt G E (E \ ↑N)
+        iprop(Obl.assigned k q ∗ (P G ∗ (P G -∗ L.fupdAt G (E \ ↑N) E emp))) := by
   rw [Level.untilIPers_eq]
   exact untilIGuarPers_acc (L.untilContent_dec s k p p' G) hNE
 
@@ -279,6 +284,7 @@ theorem Level.untilIPers_discharge [p.Means P] [p'.Means Q] (hNE : ↑N ⊆ E :=
 The rules of an until apply to a finally as they stand; these are the ones whose left meaning,
 `True`, is dropped. -/
 
+/-- A finally on the obligation `k`, held in full, from the whole assignment of `k`. -/
 theorem Level.finallyI_init (s : Ordinal.{0}) (N : Namespace) (p' : Code L) :
     Obl.assigned k 1 ⊢ L.mupdAt G E E (L.finallyI s N k 1 p') := by
   iintro Oa
@@ -306,6 +312,7 @@ theorem Level.finallyI_alloc (par : Parent) (K D : OblIds) (ℓ : Layer) (μ : M
   ipureintro
   trivial
 
+/-- Opening a finally held in full: the whole assignment, with the closing. -/
 theorem Level.finallyI_acc_assigned (hNE : ↑N ⊆ E := by solve_ndisj) :
     L.finallyI s N k 1 p' ⊢ L.fupdAt G E (E \ ↑N) iprop(Obl.assigned k 1 ∗
       (Obl.variant k iprop(True) (untilDischarged s k (L.canon s p')) -∗
@@ -587,6 +594,7 @@ theorem Level.guar_untilI (hst : s < t) :
   rw [Level.untilI_eq]
   exact guarAt_untilIGuar (L.untilContent_dec s k p p' G (P := p.pred)) hst
 
+/-- An until guarantees what the meanings of its codes guarantee at every knowledge. -/
 theorem Level.guar_untilI_valid [p.Means P] [p'.Means Q] (hst : s < t)
     (hT₁ : ∀ G, ⊢ L.guarAt G s (P G) T₁) (hT₂ : ∀ G, ⊢ L.guarAt G s (Q G) T₂) :
     ⊢ L.guarAt G t (L.untilI s N k q p p') (T₁ Uₜ T₂) :=
@@ -597,8 +605,11 @@ theorem Level.guar_untilI_valid [p.Means P] [p'.Means Q] (hst : s < t)
 code eventually holds. -/
 theorem Level.guar_finallyI (hst : s < t) :
     ⊢ L.guarAt G t (L.finallyI s N k q p') (◇ₜ L.canon s p') :=
-  (Level.guar_untilI hst).trans (guarAt_weaken (TrProp.until_mono (fun _ _ => trivial) fun _ h => h))
+  (Level.guar_untilI hst).trans
+    (guarAt_weaken (TrProp.until_mono (fun _ _ => trivial) fun _ h => h))
 
+/-- A finally guarantees that what the meaning of its code guarantees at every knowledge
+eventually holds. -/
 theorem Level.guar_finallyI_valid [p'.Means Q] (hst : s < t)
     (hT : ∀ G, ⊢ L.guarAt G s (Q G) T) :
     ⊢ L.guarAt G t (L.finallyI s N k q p') (◇ₜ T) :=
@@ -611,6 +622,7 @@ theorem Level.guar_untilIDone [p'.Means Q] (hst : s ≤ t) (T₁ : TrProp (Event
     ⊢ L.guarAt G t (untilIDoneGuar k (Q G)) (T₁ Uₜ L.canon s p') :=
   (L.guarAt_canon s p' G).trans (guarAt_untilIDoneGuar hst T₁)
 
+/-- A done until guarantees that the canonical property of its right code eventually holds. -/
 theorem Level.guar_untilIDone_finally [p'.Means Q] (hst : s ≤ t) :
     ⊢ L.guarAt G t (untilIDoneGuar k (Q G)) (◇ₜ L.canon s p') :=
   Level.guar_untilIDone (p' := p') hst ⌜True⌝ₜ
