@@ -5,22 +5,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Examples.CrashWorker.Kill
-public import Lantana.ProgramLogic.Coind
+public import Lantana.ProofMode.Cofix
 
 /-! # A language whose threads crash: the worker
 
 `worker_spec`: the worker pays its bill while alive, discharges its obligations and ends its
-thread when it finishes, and steps for free while crashed. See `docs/adequacy.md`, §6.
--/
+thread when it finishes, and steps for free while crashed, by coinduction (`lwp_cofix`).
+See `docs/adequacy.md`, §6.
+
+## Main statements
+`worker_pay`, `worker_spec` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashWorker
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
-open Lantana (ghost_var_update_halves)
+open Iris Iris.BI Iris.ProofMode Iris.Std Iris.Std.LawfulSet NoStepIndex NoStepIndex.Formula
+open Lantana.Model
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+open Ordinals (Ordinal)
 
 /-! ## The worker's entry of the pool -/
 
@@ -48,21 +51,20 @@ theorem fin_set_ret {tp : ThreadPool Exp} {e₁ : Exp} (hi : tp[0]? = some e₁)
 
 /-! ## The worker -/
 
-section Worker
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
+section Pay
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [ModelIn Empty B]
 
-omit [InvGS GF] [CrashGS GF] in
-/-- The worker pays its bill `B` (`∅` or `{k}`) out of the fuel of `k`. -/
-theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : ThreadPool Exp) (σ : St)
-    (m : Nat) :
-    Obl.fuels {k} ((m + 1 : Nat) : Measure) ⊢@{IProp GF}
+/-- The worker pays its bill `D` (`∅` or `{k}`) out of the fuel of `k`. -/
+theorem worker_pay (k : OblId) (D : OblIds) (hD : D = ∅ ∨ D = {k}) (tp : ThreadPool Exp)
+    (σ : St) (m : Nat) :
+    Obl.fuels {k} ((m + 1 : Nat) : Measure) ⊢@{iProp B GF}
       Obl.fuels {k} (m : Measure) ∗
-        (Obl.fuels B 1 ∗ ⌜B = B⌝ ∨ ⌜Cfg.Crashed (tp, σ) 0 ∧ B = ∅⌝) := by
+        (Obl.fuels D 1 ∗ ⌜D = D⌝ ∨ ⌜Cfg.Crashed (tp, σ) 0 ∧ D = ∅⌝) := by
   iintro HF
   icases Obl.fuels_add m 1 {k} $$ HF with ⟨HF, HF1⟩
   iframe HF
   ileft
-  rcases hB with rfl | rfl
+  rcases hD with rfl | rfl
   · isplitl
     · iapply Obl.fuels_empty
     · ipureintro
@@ -71,16 +73,26 @@ theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : Thr
     ipureintro
     rfl
 
-/-- The worker: from `work m`, with its bill `B` and the fuel of `k` for `m + 1` steps, it works
+end Pay
+
+section Worker
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{2}} {L : Level S A B GF r}
+  [FragmentIn handles.{3} S] [Handles L] {Ops : TyOps.{2}} [Connectives L (Ty.El (Ops := Ops))]
+  [ModelIn Empty B] [TraceIn Exp St Empty B] [StVarIn B] {s : Ordinal.{0}} {G : L.Know}
+  {J : LCallSpec B GF Exp Unit} {rh gh : LConf B GF Exp Unit → iProp B GF}
+
+/-- The worker: from `work m`, with its bill `D` and the fuel of `k` for `m + 1` steps, it works
 until it finishes, or loops for ever while crashed. -/
-theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ ∀ (m : Nat) (B : OblIds), thCarriers 0 B -∗
-      ⌜B = ∅ ∨ B = {k}⌝ -∗ Obl.fuels {k} ((m + 1 : Nat) : Measure) -∗
-      lWP (Exp.work m) @ 0; ⊤ {{ fun _ => Th.done 0 }} := by
-  iintro #HI %m %B HG HB HF
-  lwp_coind as IH generalizing %m %B
+theorem worker_spec (k : OblId) (T : OblIds) (kids : OblId → OblIds)
+    (hF : HangsBelow {k} T kids) :
+    crashHandle L s k T kids ⊢ ∀ (m : Nat) (D : OblIds), thCarriers 0 D -∗
+      ⌜D = ∅ ∨ D = {k}⌝ -∗ Obl.fuels {k} ((m + 1 : Nat) : Measure) -∗
+      glwp L.bound (L.dec G) J rh gh 0 ⊤ (Exp.work m) fun _ => Th.done 0 := by
+  iintro #HI %m %D HG HB HF
+  lwp_cofix as IH generalizing %m %D
   icases HB with %hB
-  iapply lwp_step (rfl : toVal (Exp.work m) = none)
+  iapply glwp_step (rfl : toVal (Exp.work m) = none)
   simp only [stateInterp_eq]
   iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
   have hS' : ∀ e, ((∃ n, e = .work n) ∨ e = .ret) → Shape (tp.set 0 e) :=
@@ -90,12 +102,12 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     fun _ _ h => crashed_set_eq_worker hi h
   rw [fin_eq_false_of_work hi]
   cases σ₁
-  · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  · iapply NoStepIndex.fupd_mask_intro empty_subset
     iintro Hcl
     isplitr
     · ipureintro
       exact ⟨[], .work m, false, [], .idle m, rfl⟩
-    iexists B, ∅
+    iexists D, ∅
     iframe HG
     isplitr
     · iright
@@ -119,13 +131,13 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       iapply IH $$ %m %∅ HG %(.inl rfl) HF
   · cases m with
     | succ m =>
-      iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+      iapply NoStepIndex.fupd_mask_intro empty_subset
       iintro Hcl
       isplitr
       · ipureintro
         exact ⟨[], .work m, true, [], .work m, rfl⟩
-      icases worker_pay k B hB tp true (m + 1) $$ HF with ⟨HF, HP⟩
-      iexists B, B
+      icases worker_pay k D hB tp true (m + 1) $$ HF with ⟨HF, HP⟩
+      iexists D, D
       iframe HG HP
       iintro %e₂ %σ₂ %hst
       cases hst with
@@ -142,31 +154,34 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
         imod Hcl with -
         imodintro
         imodintro
-        iapply IH $$ %m %B HG %hB HF
+        iapply IH $$ %m %D HG %hB HF
     | zero =>
-      imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
+      iinv HI with HC Hclose
       iunfold crashInv at HC
       icases HC with ⟨%b, %f, Hv, HC⟩
-      icombine Hs Hv gives %⟨-, hbf⟩
+      ihave %hbf := ghostVarAt_agree $$ [$Hs $Hv]
       obtain ⟨rfl, rfl⟩ : true = b ∧ false = f := Prod.mk.inj hbf
       simp only [crashProto]
       icases HC with (HW | ⟨Ha0, Hk0, -⟩)
       · iunfold workerObligations at HW
         icases HW with ⟨Ha0, Hk0, HW⟩
         icases BigSepS.bigSepS_sep.1 $$ HW with ⟨HU, Hkk⟩
-        imod finallyI_acc_assigned_set_ndot oblN_subset $$ HU with ⟨Oa, Hcl⟩
-        iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+        imod Level.untilI_acc_assigned_set_ndot (G := G) (ps := fun _ => Code.pure True)
+          (ps' := fun _ => Code.ofProp doneOrCrashed) (N₀ := oblN) (by solve_ndisj) $$ HU
+          with ⟨Oa, Hcl⟩
+        ihave Oa := BigSepS.bigSepS_mono_of_forall (fun _ => sep_elim_left) $$ Oa
+        iapply NoStepIndex.fupd_mask_intro empty_subset
         iintro Hcl₀
         isplitr
         · ipureintro
           exact ⟨[], .ret, true, [], .finish, rfl⟩
-        icases worker_pay k B hB tp true 0 $$ HF with ⟨-, HP⟩
-        iexists B, B
+        icases worker_pay k D hB tp true 0 $$ HF with ⟨-, HP⟩
+        iexists D, D
         iframe HG HP
         iintro %e₂ %σ₂ %hst
         cases hst with
         | finish =>
-          imod ghost_var_update_halves (true, true) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
+          imod ghostVarAt_update_halves (true, true) $$ [$Hs $Hv] with ⟨Hs, Hv⟩
           imodintro
           isplitl [Hs]
           · rw [fin_set_ret hi]
@@ -174,9 +189,10 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
             ipureintro
             exact hS' _ (.inr rfl)
           iintro HG
-          imod finallyI_discharge_opened_forest_threads (Q := fun _ => doneOrCrashed) ∅ [0]
-            (fun _ => {k}) kids hF.roots hF.2.1 hF.covered Rank.le_rfl
-            $$ [Hk0] [Oa Hkk] Hv with ⟨Hv, Hk0, HD⟩
+          imod Level.untilI_discharge_opened_forest_threads (G := G) (s := s)
+            (ps' := fun _ => Code.ofProp doneOrCrashed) (Ps₁ := fun _ => iprop(True)) ∅ [0]
+            (fun _ => {k}) kids hF.roots hF.2.1 hF.covered $$ [Hk0] [Oa Hkk] Hv
+            with ⟨Hv, Hk0, HD⟩
           · iapply BigSepL.bigSepL_singleton.2
             iexact Hk0
           · iapply BigSepS.bigSepS_sep.2
@@ -198,21 +214,21 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
             simp only [crashProto]
             itrivial
           imodintro
-          iapply lwp_value_mupd_intro_of_toVal rfl
           imodintro
+          iapply glwp_value (v := ())
           iexact Hd
-      · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+      · iapply NoStepIndex.fupd_mask_intro empty_subset
         iintro Hcl
         isplitr
         · ipureintro
           exact ⟨[], .ret, true, [], .finish, rfl⟩
-        icases worker_pay k B hB tp true 0 $$ HF with ⟨-, HP⟩
-        iexists B, B
+        icases worker_pay k D hB tp true 0 $$ HF with ⟨-, HP⟩
+        iexists D, D
         iframe HG HP
         iintro %e₂ %σ₂ %hst
         cases hst with
         | finish =>
-          imod ghost_var_update_halves (true, true) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
+          imod ghostVarAt_update_halves (true, true) $$ [$Hs $Hv] with ⟨Hs, Hv⟩
           imodintro
           isplitl [Hs]
           · rw [fin_set_ret hi]
@@ -231,8 +247,8 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
             simp only [crashProto]
             itrivial
           imodintro
-          iapply lwp_value_mupd_intro_of_toVal rfl
           imodintro
+          iapply glwp_value (v := ())
           iexact Hd
 
 end Worker

@@ -5,40 +5,40 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Examples.CrashWorker.Step
+public import Lantana.ProofMode.Temporal
+public import Lantana.Upstream.CodeBigSep
 
 /-! # A language whose threads crash: the shared invariant and the killer
 
-The worker's forest of obligations (`HangsBelow`), the shared invariant `crashInv`, and
-`killer_spec`: the killer's step that crashes the worker discharges the whole forest inside the
-physical round and hands the worker's node in. See `docs/adequacy.md`, §6.
--/
+The worker's forest of obligations (`HangsBelow`), the shared invariant `crashInv` at a level,
+whose finallies hold `doneOrCrashed`, and `killer_spec`: the killer's step that crashes the
+worker discharges the whole forest inside the physical round and hands the worker's node in.
+See `docs/adequacy.md`, §6.
+
+## Main statements
+`HangsBelow`, `workerObligations`, `crashProto`, `crashInv`, `crashHandle`, `crashHandle_alloc`,
+`ret_done`, `killer_spec` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashWorker
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
-open Lantana (ghost_var_update_halves)
+open Iris Iris.BI Iris.ProofMode Iris.Std Iris.Std.LawfulSet NoStepIndex NoStepIndex.Formula
+open Lantana.Model
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+open Iris.ProgramLogic.PrimStep (Reducible)
+open Ordinals (Ordinal)
 
 /-! ## Namespaces -/
 
 /-- The namespace of the example. -/
-def crashN : Namespace := nroot.@"crash"
+abbrev crashN : Namespace := nroot.@"crash"
 
 /-- The namespace of the shared invariant. -/
-def invN : Namespace := crashN.@"inv"
+abbrev invN : Namespace := crashN.@"inv"
 
 /-- The namespace of the finallies: the finally on `j` is in `oblN.@j`. -/
-def oblN : Namespace := crashN.@"obl"
-
-theorem invN_subset : (↑invN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
-theorem oblN_subset : (↑oblN : CoPset) ⊆ ⊤ \ ↑invN := by
-  intro p hp
-  refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
-  exact ndot_ne_disjoint crashN (by decide : "obl" ≠ "inv") p ⟨hp, h'⟩
+abbrev oblN : Namespace := crashN.@"obl"
 
 /-! ## The forest of the worker -/
 
@@ -67,61 +67,73 @@ theorem HangsBelow.insert {k : OblId} {c T : OblIds} {kids : OblId → OblIds}
       · have hjk : j ≠ k := fun h => hk (h ▸ hj)
         exact ⟨j, hin hj, by simpa [hjk] using hxj⟩
 
-theorem HangsBelow.roots {k : OblId} {S : OblIds} {kids : OblId → OblIds}
-    (h : HangsBelow {k} S kids) :
-    ∀ j, j ∈ ([0] : List ThreadId) → ({k} : OblIds) ⊆ S :=
+theorem HangsBelow.roots {k : OblId} {T : OblIds} {kids : OblId → OblIds}
+    (h : HangsBelow {k} T kids) :
+    ∀ j, j ∈ ([0] : List ThreadId) → ({k} : OblIds) ⊆ T :=
   fun _ _ => h.1
 
-theorem HangsBelow.covered {k : OblId} {S : OblIds} {kids : OblId → OblIds}
-    (h : HangsBelow {k} S kids) :
-    ∀ x, x ∈ S → (∃ j, j ∈ ([0] : List ThreadId) ∧ x ∈ ({k} : OblIds)) ∨
-      ∃ j, j ∈ S ∧ x ∈ kids j :=
+theorem HangsBelow.covered {k : OblId} {T : OblIds} {kids : OblId → OblIds}
+    (h : HangsBelow {k} T kids) :
+    ∀ x, x ∈ T → (∃ j, j ∈ ([0] : List ThreadId) ∧ x ∈ ({k} : OblIds)) ∨
+      ∃ j, j ∈ T ∧ x ∈ kids j :=
   fun x hx => (h.2.2 x hx).imp_left fun hxk => ⟨_, List.mem_singleton_self _, hxk⟩
 
 /-! ## The shared invariant -/
 
 section Inv
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{2}} (L : Level S A B GF r)
+  [FragmentIn handles.{3} S] [Handles L] {Ops : TyOps.{2}} [Connectives L (Ty.El (Ops := Ops))]
+  [ModelIn Empty B] [TraceIn Exp St Empty B] [StVarIn B] (s : Ordinal.{0})
 
-/-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `S`
-its finally and its children. -/
-def workerObligations (k : OblId) (S : OblIds) (kids : OblId → OblIds) : IProp GF :=
+/-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `T`
+its finally of `doneOrCrashed` at the level `s` and its children. -/
+def workerObligations (k : OblId) (T : OblIds) (kids : OblId → OblIds) : iProp B GF :=
   iprop(thActive 0 ∗ thKids 0 {k} ∗
-    [∗set] j ∈ S, finallyI (oblN.@j) j 1 doneOrCrashed ∗ oblKids j (kids j))
+    [∗set] j ∈ T, L.finallyI s (oblN.@j) j 1 (Code.ofProp doneOrCrashed) ∗ oblKids j (kids j))
 
-instance workerObligations_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
-    HasRank (workerObligations (GF := GF) k S kids) (Rank.succ Rank.zero) := by
+/-- The worker's obligations have a code: their parts live in the base, beside finallies. -/
+instance workerObligations_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) :
+    HasCode L (workerObligations L s k T kids) := by
   unfold workerObligations; infer_instance
 
 /-- The protocol, by the state `b` and "the worker has finished" `f`. -/
-def crashProto (k : OblId) (S : OblIds) (kids : OblId → OblIds) : Bool → Bool → IProp GF
+def crashProto (k : OblId) (T : OblIds) (kids : OblId → OblIds) : Bool → Bool → iProp B GF
   | _, true => iprop(True)
-  | false, false => iprop([∗set] j ∈ S, Obl.discharged j)
-  | true, false => iprop(workerObligations k S kids ∨
-      (thActive 0 ∗ thKids 0 ∅ ∗ [∗set] j ∈ S, Obl.discharged j))
+  | false, false => iprop([∗set] j ∈ T, Obl.discharged j)
+  | true, false => iprop(workerObligations L s k T kids ∨
+      (thActive 0 ∗ thKids 0 ∅ ∗ [∗set] j ∈ T, Obl.discharged j))
 
-instance crashProto_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) (b f : Bool) :
-    HasRank (crashProto (GF := GF) k S kids b f) (Rank.succ Rank.zero) := by
-  cases b <;> cases f <;> unfold crashProto
-  · exact HasRank.mono (Rank.zero_le _)
-  · exact HasRank.mono (Rank.zero_le _)
-  · infer_instance
-  · exact HasRank.mono (Rank.zero_le _)
+/-- Each case of the protocol has a code. -/
+instance crashProto_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) (b f : Bool) :
+    HasCode L (crashProto L s k T kids b f) := by
+  cases b <;> cases f <;> unfold crashProto <;> infer_instance
 
 /-- The shared invariant: half of the ghost variable of the state, and the protocol. -/
-def crashInv (k : OblId) (S : OblIds) (kids : OblId → OblIds) : IProp GF :=
-  iprop(∃ b f : Bool, stVar (Qp.half 1) b f ∗ crashProto k S kids b f)
+def crashInv (k : OblId) (T : OblIds) (kids : OblId → OblIds) : iProp B GF :=
+  iprop(∃ b f : Bool, stVar (Qp.half 1) b f ∗ crashProto L s k T kids b f)
 
-instance crashInv_hasRank (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
-    HasRank (crashInv (GF := GF) k S kids) (Rank.succ Rank.zero) := by
+/-- The shared invariant has a code, the content of its handle. -/
+instance crashInv_hasCode (k : OblId) (T : OblIds) (kids : OblId → OblIds) :
+    HasCode L (crashInv L s k T kids) := by
   unfold crashInv; infer_instance
+
+/-- The handle of the shared invariant, in the namespace `invN`. -/
+abbrev crashHandle (k : OblId) (T : OblIds) (kids : OblId → OblIds) : iProp B GF :=
+  (Code.ofHasCode (L := L) (crashInv L s k T kids)).handle ↑invN
+
+/-- Allocating the shared invariant from its content. -/
+theorem crashHandle_alloc (G : L.Know) (E : NSet Name) (k : OblId) (T : OblIds)
+    (kids : OblId → OblIds) : crashInv L s k T kids ⊢ L.fupdAt G E E (crashHandle L s k T kids) :=
+  Code.handle_alloc (Code.ofHasCode (crashInv L s k T kids)) G ↑invN
 
 end Inv
 
 section DoneOrCrashed
-variable {GF : WorldSig} [CrashGS GF]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [StVarIn B]
 
-theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF} doneOrCrashed := by
+theorem stVar_doneOrCrashed (q : Qp) (f : Bool) :
+    stVar q false f ⊢@{iProp B GF} doneOrCrashed := by
   unfold doneOrCrashed
   iintro H
   iexists q, false, f
@@ -130,7 +142,7 @@ theorem stVar_doneOrCrashed (q : Qp) (f : Bool) : stVar q false f ⊢@{IProp GF}
   exact .inl rfl
 
 theorem stVar_doneOrCrashed_fin (q : Qp) (b : Bool) :
-    stVar q b true ⊢@{IProp GF} doneOrCrashed := by
+    stVar q b true ⊢@{iProp B GF} doneOrCrashed := by
   unfold doneOrCrashed
   iintro H
   iexists q, b, true
@@ -142,20 +154,18 @@ end DoneOrCrashed
 
 /-! ## The killer -/
 
-section Killer
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
+section Steps
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] [ModelIn Empty B]
 
-omit [InvGS GF] [CrashGS GF] in
-theorem variant_half (j : OblId) (R : IProp GF) :
+theorem variant_half (j : OblId) (R : iProp B GF) :
     Obl.assigned j (Qp.half 1) ⊢ Obl.variant j iprop(True) R := by
   iintro Oa
   iapply (Obl.variant_unfold j _ _).2
   ileft
   iframe Oa
 
-omit [InvGS GF] [CrashGS GF] in
 theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
-    ⊢@{IProp GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
+    ⊢@{iProp B GF} Obl.fuels ∅ 1 ∗ ⌜(∅ : OblIds) = ∅⌝ ∨
       ⌜Cfg.Crashed (tp, σ) i ∧ (∅ : OblIds) = ∅⌝ := by
   ileft
   isplitl
@@ -163,28 +173,43 @@ theorem bill_empty (i : ThreadId) (tp : ThreadPool Exp) (σ : St) :
   · ipureintro
     rfl
 
-theorem ret_done (E : CoPset) (i : ThreadId) :
-    thActive i ⊢@{IProp GF} thKids i ∅ -∗ |={E}=>m lWP Exp.ret @ i; E {{ fun _ => Th.done i }} := by
+variable {U : Type 3 → Type 3} [InvIn GF U] [TraceIn Exp St Empty B] [StVarIn B]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} B GF U → iProp B GF}
+  {J : LCallSpec B GF Exp Unit} {r g : LConf B GF Exp Unit → iProp B GF}
+
+/-- A thread without children at the value ends: it trades its running handle for its end. -/
+theorem ret_done (E : NSet Name) (i : ThreadId) :
+    thActive i ⊢ thKids i ∅ -∗ mupd β d E E (glwp β d J r g i E Exp.ret fun _ => Th.done i) := by
   iintro Ha Hk
-  imodintro
-  iapply (lwp_value_mupd_of_toVal rfl).mpr
-  iapply Th.terminate E i $$ Ha Hk
+  imod Th.terminate (β := β) (d := d) E i $$ Ha Hk with Hd
+  iapply mupd_intro
+  iapply glwp_value (v := ())
+  iexact Hd
+
+end Steps
+
+section Killer
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{2}} {L : Level S A B GF r}
+  [FragmentIn handles.{3} S] [Handles L] {Ops : TyOps.{2}} [Connectives L (Ty.El (Ops := Ops))]
+  [ModelIn Empty B] [TraceIn Exp St Empty B] [StVarIn B] {s : Ordinal.{0}} {G : L.Know}
+  {J : LCallSpec B GF Exp Unit} {rh gh : LConf B GF Exp Unit → iProp B GF}
 
 /-- The killer kills or gives up, from any state of the protocol. -/
-theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} S kids) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ thActive 1 -∗ thKids 1 ∅ -∗
-      thCarriers 1 ∅ -∗ lWP Exp.kill @ 1; ⊤ {{ fun _ => Th.done 1 }} := by
+theorem killer_spec (k : OblId) (T : OblIds) (kids : OblId → OblIds) (hF : HangsBelow {k} T kids) :
+    crashHandle L s k T kids ⊢ thActive 1 -∗ thKids 1 ∅ -∗ thCarriers 1 ∅ -∗
+      glwp L.bound (L.dec G) J rh gh 1 ⊤ Exp.kill fun _ => Th.done 1 := by
   iintro #HI Ha1 Hk1 HG
-  iapply lwp_step (rfl : toVal Exp.kill = none)
+  iapply glwp_step (rfl : toVal Exp.kill = none)
   simp only [stateInterp_eq]
   iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
-  imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
+  iinv HI with HC Hclose
   iunfold crashInv at HC
   icases HC with ⟨%b, %f, Hv, HC⟩
-  icombine Hs Hv gives %⟨-, hbf⟩
+  ihave %hbf := ghostVarAt_agree $$ [$Hs $Hv]
   obtain ⟨hb, hf⟩ : σ₁ = b ∧ fin tp = f := Prod.mk.inj hbf
   subst hb
-  have hred : Stuckness.MaybeReducible .NotStuck (Exp.kill, σ₁) :=
+  have hred : Reducible (Exp.kill, σ₁) :=
     ⟨[], .ret, σ₁, [], .giveUp σ₁, rfl⟩
   have hfin : fin (tp.set 1 .ret) = fin tp := fin_set_ne (by decide) _
   have hS' : Shape (tp.set 1 .ret) := hS.set_ne (by decide) fun _ h => Exp.noConfusion h
@@ -197,7 +222,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
   rw [hf] at hfin
   rw [hf]
   cases f <;> cases σ₁
-  · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  · iapply NoStepIndex.fupd_mask_intro empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -229,8 +254,11 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     · iunfold workerObligations at HW
       icases HW with ⟨Ha0, Hk0, HW⟩
       icases BigSepS.bigSepS_sep.1 $$ HW with ⟨HU, Hkk⟩
-      imod finallyI_acc_assigned_set_ndot oblN_subset $$ HU with ⟨Oa, Hcl⟩
-      iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+      imod Level.untilI_acc_assigned_set_ndot (G := G) (ps := fun _ => Code.pure True)
+        (ps' := fun _ => Code.ofProp doneOrCrashed) (N₀ := oblN) (by solve_ndisj) $$ HU
+        with ⟨Oa, Hcl⟩
+      ihave Oa := BigSepS.bigSepS_mono_of_forall (fun _ => sep_elim_left) $$ Oa
+      iapply NoStepIndex.fupd_mask_intro empty_subset
       iintro Hcl₀
       isplitr
       · ipureintro
@@ -242,7 +270,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       iintro %e₂ %σ₂ %hst
       cases hst with
       | kill =>
-        imod ghost_var_update_halves (false, false) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
+        imod ghostVarAt_update_halves (false, false) $$ [$Hs $Hv] with ⟨Hs, Hv⟩
         imodintro
         isplitl [Hs]
         · rw [hfin]
@@ -250,9 +278,10 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           ipureintro
           exact hS'
         iintro HG
-        imod finallyI_discharge_opened_forest_threads (Q := fun _ => doneOrCrashed) ∅ [0]
-          (fun _ => {k}) kids hF.roots hF.2.1 hF.covered Rank.le_rfl
-          $$ [Hk0] [Oa Hkk] Hv with ⟨Hv, Hk0, HD⟩
+        imod Level.untilI_discharge_opened_forest_threads (G := G) (s := s)
+          (ps' := fun _ => Code.ofProp doneOrCrashed) (Ps₁ := fun _ => iprop(True)) ∅ [0]
+          (fun _ => {k}) kids hF.roots hF.2.1 hF.covered $$ [Hk0] [Oa Hkk] Hv
+          with ⟨Hv, Hk0, HD⟩
         · iapply BigSepL.bigSepL_singleton.2
           iexact Hk0
         · iapply BigSepS.bigSepS_sep.2
@@ -303,7 +332,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iapply BigSepS.bigSepS_sep.2
           iframe HU Hkk
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
-    · iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+    · iapply NoStepIndex.fupd_mask_intro empty_subset
       iintro Hcl
       isplitr
       · ipureintro
@@ -315,7 +344,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
       iintro %e₂ %σ₂ %hst
       cases hst with
       | kill =>
-        imod ghost_var_update_halves (false, false) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
+        imod ghostVarAt_update_halves (false, false) $$ [$Hs $Hv] with ⟨Hs, Hv⟩
         imodintro
         isplitl [Hs]
         · rw [hfin]
@@ -356,7 +385,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
           iframe Ha0 Hk0 HD
         iapply ret_done ⊤ 1 $$ Ha1 Hk1
   all_goals
-    iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+    iapply NoStepIndex.fupd_mask_intro empty_subset
     iintro Hcl
     isplitr
     · ipureintro
@@ -368,7 +397,7 @@ theorem killer_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
     iintro %e₂ %σ₂ %hst
     have he₂ : e₂ = .ret := by cases hst <;> rfl
     subst he₂
-    imod ghost_var_update_halves (σ₂, true) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
+    imod ghostVarAt_update_halves (σ₂, true) $$ [$Hs $Hv] with ⟨Hs, Hv⟩
     imodintro
     isplitl [Hs]
     · rw [hfin]

@@ -4,27 +4,28 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace
-public import Lantana.Trace.Cameras
-public import Lantana.BaseLogic.Ranks.ClosedWorld
+public import Lantana.ProgramLogic.WeakestPre.Program
+public import Lantana.ProgramLogic.Fairness
 
-/-! # A language whose steps emit events: the language, its world, its state interpretation
+/-! # A language whose steps emit events: the language and its state interpretation
 
 One thread, the counter `count`, over a natural-number state `n`: a step moves the state to
 `n + 1` and emits the event `n`, except every third step (from `n % 3 = 2`), which emits none
 (`stepEvents`). No value, no crash, no declared fairness assumption. The events emitted from
-the state `0` up to the state `n` are `eventsUpTo n`. The closed world `EventsGF` and the state
-interpretation `countInterp`, which says that the events so far are those the state determines.
+the state `0` up to the state `n` are `eventsUpTo n`. The state interpretation, at any base, says
+that the events so far are those the state determines; it fits at the rank zero.
 See `docs/adequacy.md`, §2.1.
--/
+
+## Main statements
+`Exp`, `Step`, `stepEvents`, `eventsUpTo`, `eventsUpTo_succ`, `instLProgramG`,
+`instLProgramRank` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.Events
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana Lantana.Model
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
+open Iris Iris.BI NoStepIndex
+open Iris.ProgramLogic (Language PrimStep EvContext)
 
 /-! ## The language -/
 
@@ -55,6 +56,7 @@ inductive Step : Exp → St → List Nat → Exp → St → Prop where
   /-- The counter counts. -/
   | count (n : Nat) : Step .count n (stepEvents n) .count (n + 1)
 
+/-- The language of the counter: no value, no fork. -/
 instance instLanguage : Language Exp St Nat Empty where
   primStep | (e, σ), es, (e', σ', efs) => Step e σ es e' σ' ∧ efs = []
   toVal _ := none
@@ -78,7 +80,7 @@ instance instCrash : Crash Exp St Nat Empty where
   crashed_not_val := False.elim
 
 /-- The language declares no fairness assumption. -/
-instance : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
+instance instAssumptions : Fairness.Assumptions Empty Exp St := ⟨nofun, nofun⟩
 
 theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Nat} {efs : List Exp} :
     PrimStep.primStep (e, σ) es (e', σ', efs) ↔ Step e σ es e' σ' ∧ efs = [] :=
@@ -87,33 +89,25 @@ theorem primStep_iff {e e' : Exp} {σ σ' : St} {es : List Nat} {efs : List Exp}
 theorem reducible_count (n : St) : PrimStep.Reducible (Exp.count, n) :=
   ⟨stepEvents n, .count, n + 1, [], .count n, rfl⟩
 
-/-! ## The closed world -/
-
-/-- The world: the closed world of the cameras of the temporal layer (`temporalG`) alone. -/
-abbrev EventsGF : WorldSig.{1} :=
-  WorldSig.closed (temporalG Empty Exp St Nat fun _ => ⟨ULift.{2} Unit⟩)
-
 /-! ## The state interpretation -/
 
 section StateInterp
-variable {GF : WorldSig}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
-/-- The state interpretation: the events so far are those of the steps from the state `0` to
-the state `n`. -/
-def countInterp (n : St) (es : List Nat) (_tp : ThreadPool Exp) : IProp GF :=
-  iprop(⌜es = eventsUpTo n⌝)
-
-instance instStateInterp : StateInterp Exp St Nat GF := ⟨countInterp⟩
-
-/-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Nat GF] : LantanaGS Exp St Nat Empty GF where
-  toTemporalGS := inferInstance
-  toStateInterp := instStateInterp
+/-- The parameters of a program of the counter: the events so far are those of the steps from
+the state `0` to the state `n`, and forked threads have the postcondition `True`. -/
+instance instLProgramG : LProgramG B GF Exp St Nat Empty where
+  stateInterp n es _ := iprop(⌜es = eventsUpTo n⌝)
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (n : St) (es : List Nat) (tp : ThreadPool Exp) :
-    (stateInterp n es tp : IProp GF) = iprop(⌜es = eventsUpTo n⌝) :=
+    (stateInterp n es tp : iProp B GF) = iprop(⌜es = eventsUpTo n⌝) :=
   rfl
+
+/-- The program parameters are pure: they fit at the rank zero. -/
+instance instLProgramRank : LProgramRank B GF Exp St Nat Empty Rank.zero where
+  fits_stateInterp _ _ _ := fits_pure _ _
+  fits_forkPost _ _ := fits_true _
 
 end StateInterp
 

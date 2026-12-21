@@ -13,7 +13,9 @@ events of the step from the state `k`, is a behavior and is fairly scheduled, wh
 position `0` records (`isBehavior_run`, `fairScheduling_run`); a run whose position `1` records
 the wrong event is not a behavior (`not_isBehavior_wrongRun`).
 See `docs/adequacy.md`, §2.1.
--/
+
+## Main statements
+`run`, `isBehavior_run`, `fairScheduling_run`, `not_isBehavior_wrongRun` -/
 
 @[expose] public section
 
@@ -80,7 +82,8 @@ def wrongRun : Nat → EventCfg Exp St Nat
   | k => run [] k
 
 /-- A run whose position `1` records the wrong event is not a behavior. -/
-theorem not_isBehavior_wrongRun : ¬ isBehavior (⟨0, wrongRun⟩ : Trace (EventCfg Exp St Nat)) := by
+theorem not_isBehavior_wrongRun :
+    ¬ isBehavior (⟨0, wrongRun⟩ : Trace (EventCfg Exp St Nat)) := by
   intro h
   obtain ⟨i, hs⟩ := isBehavior_iff.mp h 0 (Nat.le_refl 0)
   rw [EventCfg.step_def] at hs
