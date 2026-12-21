@@ -14,12 +14,13 @@ thread `i` at the subexpression `e'` of `e = fill K e'` in evaluation position, 
 the law of the step at the token `threadExpr i (K ++ C) e'`, pays with the bill `thCarriers i D`
 and one unit of its fuel, observes no witness, and continues at the hypotheses `g g` with the
 bill, the rest of the fuel, the token at `fill K w` and what the law gives back
-(`tac_lwp_atomic`; the package's `tac_gwp_atomic`). Allocation gives back a fresh location
-(`tac_lwp_alloc`). Fork moves the children `K'` of the thread into the forked thread, whose goal
-is the premise `∀ j, …` (`tac_lwp_fork`; the package's `gwp_fork_guarded`).
+(`tac_lwp_atomic`). Allocation gives back a fresh location (`tac_lwp_alloc`). Fork moves the
+children `K'` of the thread into the forked thread, whose goal is the premise `∀ j, …`
+(`tac_lwp_fork`). A pure step given by its own instance of `PureExec` at a subexpression in
+evaluation position, as the β-step of a function whose name stays folded, is `tac_lwp_step_at`.
 
 ## Main statements
-`tac_lwp_atomic`, `tac_lwp_alloc`, `tac_lwp_fork` -/
+`tac_lwp_atomic`, `tac_lwp_alloc`, `tac_lwp_fork`, `tac_lwp_step_at` -/
 
 @[expose] public section
 
@@ -27,6 +28,7 @@ namespace Lantana.HeapLang
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana.Model
 open Iris.ProgramLogic (toVal fill EctxItemLanguage)
+open Iris.ProgramLogic.Language (PureExec)
 open Iris.ProgramLogic.ToVal (ofVal)
 open Lantana.HeapLangNotation
 open Ordinals (Ordinal)
@@ -117,6 +119,19 @@ theorem tac_lwp_fork (ef : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx hl(fork
   iintro ⟨HT, ⟨HD, -⟩, HK⟩
   rw [show hl(#()) = (ofVal hl_val(#()) : Exp) from rfl, threadExpr_append_ofVal]
   iapply H $$ HD HF HK HT
+
+/-- The pure step `hpe` of the subexpression `e₁` of `e = fill K e₁`, given by its instance, under
+`φ`, with one unit of the fuel `m + 1` of the bill `D`. -/
+theorem tac_lwp_step_at (e₁ : Exp) {e₂ e : Exp} {K : List ECtxItem} [h : InCtx e₁ e K]
+    {φ : Prop} (hpe : PureExec φ 1 e₁ e₂) (hφ : φ) {D : OblIds} {m : Nat} :
+    threadExpr i C e ⊢ thCarriers i D -∗ Obl.fuels D ((m + 1 : Nat) : Measure) -∗
+      (thCarriers i D -∗ Obl.fuels D (m : Measure) -∗ threadExpr i C (fill K e₂) -∗
+        mupd β d E E (glwp β d J g g i E (fill K e₂) Φ)) -∗
+      glwp β d J r g i E e Φ := by
+  obtain ⟨rfl⟩ := h
+  haveI : PureExecCtx φ 1 (fill K e₁) (fill K e₂) :=
+    ⟨Iris.ProgramLogic.Language.pureExec_fill (fill K) hpe⟩
+  exact tac_lwp_step hφ
 
 end Lantana.HeapLang
 

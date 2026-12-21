@@ -134,9 +134,10 @@ structure HeapRedex (α : Type) where
   hyps : StepHyps
 
 /-- The redex at which `pat` gives its data, for the tactic `tac`: at once if it is in evaluation
-position, else after the expression is computed and the pure steps before it are taken. -/
+position, else after the expression is computed and, if `pures`, the pure steps before it are
+taken. -/
 def findHeapRedex {α : Type} (tac : String) (what : MessageData)
-    (pat : Expr → MetaM (Option α)) : TacticM (HeapRedex α) := do
+    (pat : Expr → MetaM (Option α)) (pures : Bool := true) : TacticM (HeapRedex α) := do
   let find : TacticM (LwpGoal × Option (Expr × α)) := withMainContext do
     let some g ← lwpGoal? (← getMainTarget)
       | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
@@ -145,7 +146,7 @@ def findHeapRedex {α : Type} (tac : String) (what : MessageData)
   let (g, found) ← match ← find with
     | (_, none) =>
       try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
-      try evalTactic (← `(tactic| lwp_pures)) catch _ => pure ()
+      if pures then try evalTactic (← `(tactic| lwp_pures)) catch _ => pure ()
       find
     | r => pure r
   let some (e', a) := found | throwError "{tac}: no {what} in{indentExpr g.e}"
@@ -462,6 +463,250 @@ elab_rules : tactic
       catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
       evalTactic (← `(tactic| focusLastIrisGoal (try lwp_expr_simp)))
       appendGoals g.toList
+
+
+/-! ## Values -/
+
+/-- The postcondition `P` at the value eliminates the model update `mupd β d E E`: it is a `glwp`
+at the mask `E`, or a model update from `E`, at the same `β` and `d`. -/
+def elimsMupd (β d E P : Expr) : MetaM Bool := do
+  let P ← whnfR (← instantiateMVars P).headBeta
+  if P.isAppOfArity ``glwp 28 then
+    return (← eqReducible (P.getArg! 19) β) && (← eqReducible (P.getArg! 20) d) &&
+      (← eqReducible (P.getArg! 25) E)
+  if let some #[β', d', E₁, _, _] := lastArgs? P ``mupd 5 then
+    return (← eqReducible β' β) && (← eqReducible d' d) && (← eqReducible E₁ E)
+  return false
+
+/-- The main goal with its β-redexes reduced. -/
+def betaMainGoal : TacticM Unit := do
+  let m ← getMainGoal
+  let t ← instantiateMVars (← m.getType)
+  let t' ← Core.betaReduce t
+  if t' != t then replaceMainGoal [← m.replaceTargetDefEq t']
+
+/-- At a value `v` of the goal `glwp β d J r g i E (ofVal v) Φ`, the goal `Φ v` if it eliminates
+the model update `mupd β d E E` (`elimsMupd`), else `mupd β d E E (Φ v)`; `false` if the
+expression is not a value. -/
+def valueHead : TacticM Bool := do
+  let some (v, nofupd) ← withMainContext do
+      let some g ← lwpGoal? (← getMainTarget) | return none
+      let some v ← expVal? g.e | return none
+      let W ← whnfR g.ig.goal.consumeMData
+      let (β, d, E, Φ) := (W.getArg! 19, W.getArg! 20, W.getArg! 25, W.getArg! 27)
+      return some (v, ← elimsMupd β d E (mkApp Φ v))
+    | return false
+  let law ← if nofupd then `(glwp_value (v := $(← Term.exprToSyntax v)))
+    else `(glwp_value_mupd (v := $(← Term.exprToSyntax v)))
+  evalTactic (← `(tactic| iapply $law:term))
+  betaMainGoal
+  return true
+
+/-- `lwp_value`: at a value `v`, after the expression is computed, the postcondition: `Φ v` if it
+eliminates the model update `mupd β d E E` (a `glwp` at `E`, or a model update from `E`), else
+`mupd β d E E (Φ v)`. It fails if the expression is not a value. -/
+elab "lwp_value" : tactic => do
+  let tac := "lwp_value"
+  let some g ← withMainContext do lwpGoal? (← getMainTarget)
+    | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+  unless ← isValExp g.e do
+    try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
+  unless ← valueHead do
+    let some g ← withMainContext do lwpGoal? (← getMainTarget)
+      | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+    throwError "{tac}: the expression is not a value:{indentExpr g.e}"
+
+/-- `lwp_finish`: the expression computed and, at a value, the postcondition as `lwp_value`
+leaves it; elsewhere the goal stays a `glwp`. -/
+elab "lwp_finish" : tactic => do
+  let tac := "lwp_finish"
+  let some _ ← withMainContext do lwpGoal? (← getMainTarget)
+    | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+  try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
+  discard valueHead
+
+/-! ## The β-step of a named function -/
+
+/-- The call `f a` of a value `f` that unfolds to `rec fb xb := body`: `f`, `a`, `fb`, `xb` and
+`body`. -/
+def recRedex (e : Expr) : MetaM (Option (Expr × Expr × Expr × Expr × Expr)) := do
+  unless e.isAppOfArity ``Exp.app 2 do return none
+  let some f ← expVal? (e.getArg! 0) | return none
+  let some a ← expVal? (e.getArg! 1) | return none
+  let f' ← whnfD f
+  unless f'.isAppOfArity ``Val.rec_ 3 do return none
+  return some (f, a, f'.getArg! 0, f'.getArg! 1, f'.getArg! 2)
+
+/-- `lwp_rec`: the β-step of the first call `f a` in evaluation position of a function `f` that
+unfolds to `rec fb xb := body`, `f` kept as written in the body: the goal continues at
+`(body.subst fb f).subst xb a`, computed. It takes the hypotheses of `lwp_pure`. -/
+elab "lwp_rec" : tactic => do
+  let tac := "lwp_rec"
+  let r ← findHeapRedex tac "call of a function" recRedex (pures := false)
+  withMainContext do
+    let (f, a, fb, xb, body) := r.data
+    let e₂ := mkApp3 (mkConst ``Exp.subst) xb a (mkApp3 (mkConst ``Exp.subst) fb f body)
+    let (H, HD, HF) := (mkIdent r.hyps.token, mkIdent r.hyps.bill, mkIdent r.hyps.fuel)
+    let (fb, xb, body, a) := (← Term.exprToSyntax fb, ← Term.exprToSyntax xb,
+      ← Term.exprToSyntax body, ← Term.exprToSyntax a)
+    let (e₁, e₂) := (← Term.exprToSyntax r.redex, ← Term.exprToSyntax e₂)
+    let step ← `(tactic|
+      iapply tac_lwp_step_at (K := $(← Term.exprToSyntax r.K)) (h := $(← Term.exprToSyntax r.inst))
+        (e₂ := $e₂) $e₁ (instPureExecBeta (f := $fb) (x := $xb) (e := $body) (v := $a) :
+          Iris.ProgramLogic.Language.PureExec True 1 $e₁ $e₂) trivial $$
+        $H:ident $HD:ident $HF:ident)
+    let back ← `(tactic| iintro $HD:ident $HF:ident $H:ident)
+    try Term.withoutErrToSorry do
+      evalTactic step
+      evalTactic back
+      evalTactic (← `(tactic| imodintro))
+    catch ex => throwError "{tac}: the step fails:{indentD ex.toMessageData}"
+    simpIfNeeded
+
+/-! ## The named pure steps -/
+
+/-- The step of a conditional. -/
+macro "lwp_if" : tactic => `(tactic| lwp_pure (if _ then _ else _))
+/-- The step of a conditional on `#true`. -/
+macro "lwp_if_true" : tactic => `(tactic| lwp_pure (if #true then _ else _))
+/-- The step of a conditional on `#false`. -/
+macro "lwp_if_false" : tactic => `(tactic| lwp_pure (if #false then _ else _))
+/-- The step of a unary operation. -/
+macro "lwp_unop" : tactic => `(tactic| lwp_pure (&(Exp.unop _ _)))
+/-- The step of a binary operation. -/
+macro "lwp_binop" : tactic => `(tactic| lwp_pure (&(Exp.binop _ _ _)))
+/-- The step of an operation. -/
+macro "lwp_op" : tactic => `(tactic| first | lwp_unop | lwp_binop)
+/-- The β-step of the first call of a function (`lwp_rec`). -/
+macro "lwp_lam" : tactic => `(tactic| lwp_rec)
+/-- The two steps of a `let` whose bound expression is a value: the closure, then the call. -/
+macro "lwp_let" : tactic => `(tactic| (lwp_pure (rec _ &(.named _) := _); lwp_pure (_ _)))
+/-- The two steps of a sequence `e₁; e₂` whose first part is a value. -/
+macro "lwp_seq" : tactic => `(tactic| (lwp_pure (rec _ _ := _); lwp_pure (_ _)))
+/-- The step of a projection. -/
+macro "lwp_proj" : tactic => `(tactic| first | lwp_pure (fst(_)) | lwp_pure (snd(_)))
+/-- The step of a case analysis. -/
+macro "lwp_case" : tactic => `(tactic| lwp_pure (&(Exp.case _ _ _)))
+/-- The step of an injection. -/
+macro "lwp_inj" : tactic => `(tactic| first | lwp_pure (injl(_)) | lwp_pure (injr(_)))
+/-- The step of a pair. -/
+macro "lwp_pair" : tactic => `(tactic| lwp_pure ((_, _)))
+/-- The step of a closure. -/
+macro "lwp_closure" : tactic => `(tactic| lwp_pure (rec &_ &_ := _))
+/-- The three steps of a match on an injection: the case analysis, the closure of the branch and
+its call. -/
+macro "lwp_match" : tactic => `(tactic| (lwp_case; lwp_closure; lwp_pure (_ _)))
+
+/-! ## Applying a specification -/
+
+/-- `t` applied at the main goal `glwp β d J r g i E e Φ`, or, for a rule stated for `plwp`, at
+`plwp β d J g i E e Φ` and at `plwp β d J ⊥ i E e Φ`; the error of the last attempt. -/
+def applyAtHyps (pmt : TSyntax `pmTerm) : TacticM (Option Exception) := do
+  let some g ← withMainContext do lwpGoal? (← getMainTarget) | return none
+  let W ← withMainContext do whnfR g.ig.goal.consumeMData
+  let gHyp := W.getArg! 23
+  let mut attempts : Array Syntax.Tactic := #[← `(tactic| iapply $pmt)]
+  unless g.r.isAppOf ``noHyp do
+    attempts := attempts.push (← `(tactic| (iapply glwp_of_plwp; iapply $pmt)))
+  unless gHyp.isAppOf ``noHyp && g.r.isAppOf ``noHyp do
+    attempts := attempts.push (← `(tactic| (iapply glwp_of_plwp_bot; iapply $pmt)))
+  let mut err : Option Exception := none
+  for t in attempts do
+    let saved ← saveState
+    try
+      Term.withoutErrToSorry <| evalTactic t
+      return none
+    catch ex =>
+      err := some ex
+      saved.restore
+  return err
+
+/-- `t` applied at the first subexpression of the expression of the goal in evaluation position,
+from the outside, at which its conclusion unifies with the goal, bound first (`lwp_bind`); the
+error of the last attempt if it applies nowhere. -/
+def applyOnPath (tac : String) (pmt : TSyntax `pmTerm) : TacticM (Option MessageData) := do
+  let some g ← withMainContext do lwpGoal? (← getMainTarget)
+    | throwError "{tac}: the goal is not a glwp of HeapLang in the proof mode"
+  let mut err : MessageData := m!""
+  let path ← withMainContext <| evalPath g.e
+  for e' in path do
+    let saved ← saveState
+    try
+      unless e' == g.e do
+        evalTactic (← `(tactic| lwp_bind $(← Term.exprToSyntax e')))
+      match ← applyAtHyps pmt with
+      | none => return none
+      | some ex =>
+        err := ex.toMessageData
+        saved.restore
+    catch ex =>
+      err := ex.toMessageData
+      saved.restore
+  return some m!"{tac}: cannot apply the rule at a subexpression of{indentExpr g.e}\n\
+    {indentD err}"
+
+/-- One pure step whose condition is proved, by `lwp_pure`; `false` if there is none. -/
+def pureStepClosed : TacticM Bool := do
+  let saved ← saveState
+  let n := (← getGoals).length
+  try
+    evalTactic (← `(tactic| lwp_pure))
+    if (← getGoals).length == n then return true
+    saved.restore
+    return false
+  catch _ =>
+    saved.restore
+    return false
+
+/-- `t` applied as `lwp_apply` does, after the pure steps that the goal takes until it applies, if
+`smart`. -/
+partial def applyLoop (tac : String) (pmt : TSyntax `pmTerm) (smart : Bool) : TacticM Unit := do
+  let some err ← applyOnPath tac pmt | return
+  unless smart && (← pureStepClosed) do throwError err
+  applyLoop tac pmt smart
+
+/-- `lwp_apply` (or `lwp_smart_apply`, if `smart`): `applyLoop`, the expressions of the goals of
+the proof mode computed, `pats` introduced in the last one, its expression computed again. -/
+def lwpApplyTactic (tac : String) (smart : Bool) (pmt : TSyntax `pmTerm)
+    (pats : Option (TSyntaxArray `introPat)) : TacticM Unit := do
+  applyLoop tac pmt smart
+  let simpIris : TacticM Unit := do
+    let gs ← getGoals
+    let mut out := #[]
+    for m in gs do
+      if (← m.isAssigned) then continue
+      if isIrisGoal (← instantiateMVars (← m.getType)) then
+        setGoals [m]
+        try evalTactic (← `(tactic| lwp_expr_simp)) catch _ => pure ()
+        out := out ++ (← getGoals)
+      else out := out.push m
+    setGoals out.toList
+  simpIris
+  if let some pats := pats then
+    evalTactic (← `(tactic| focusLastIrisGoal (iintro $pats*)))
+    evalTactic (← `(tactic| focusLastIrisGoal (try lwp_expr_simp)))
+
+/-- `lwp_apply t $$ spats with pats`: apply the specification `t`, given the hypotheses of `spats`,
+at the subexpression of the goal's expression in evaluation position, from the outside, at which
+its conclusion unifies with the goal: the subexpression is bound first, so that the token of a
+specification stated at a context `C` is at the context of the bind. A rule stated for `plwp`
+applies too (`glwp_of_plwp`, `glwp_of_plwp_bot`). The premises left are goals; the expressions
+are computed, so that a token whose expression returned to a value is in step with the goal
+again; `pats` are introduced in the last goal of the proof mode. -/
+syntax (name := lwpApply) "lwp_apply" ppSpace colGt pmTerm
+  (" with" (colGt ppSpace introPat)+)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_apply $pmt:pmTerm $[with $pats*]?) => lwpApplyTactic "lwp_apply" false pmt pats
+
+/-- `lwp_smart_apply t $$ spats with pats`: `lwp_apply t $$ spats with pats` after the pure steps
+that the goal takes, one unit of fuel each, until `t` applies. -/
+syntax (name := lwpSmartApply) "lwp_smart_apply" ppSpace colGt pmTerm
+  (" with" (colGt ppSpace introPat)+)? : tactic
+
+elab_rules : tactic
+  | `(tactic| lwp_smart_apply $pmt:pmTerm $[with $pats*]?) =>
+    lwpApplyTactic "lwp_smart_apply" true pmt pats
 
 end
 

@@ -27,8 +27,8 @@ and a plain goal stays plain.
   `H` follows it into the context, `threadExpr i (K ++ C) e`. At `r = ⊥` and `e` not a value the
   continuation is at `g g` (`tac_lwp_bind_guarded`).
 * `lwp_expr_simp`: computes the substitutions, the contexts, the negations, the comparisons of
-  closed values, the decided propositions and the arithmetic of integer literals, in the goal and
-  in the context; a token whose expression returned to a value leaves the context of its bind
+  closed values, the decided propositions, the results of the operations of HeapLang on literals
+  and the arithmetic of integer literals, in the goal and in the context; a token whose expression returned to a value leaves the context of its bind
   (`threadExpr_append_ofVal`), so that it is in step with the goal again.
 
 The redex is found by instance search (`PureExecCtx`, `Lantana/HeapLang/TacticLemmas.lean`). The
@@ -67,7 +67,11 @@ macro "lwp_expr_simp_passes" : tactic =>
       [Exp.subst, Exp.substStr, Exp.ofVal, ↓reduceIte, EctxItemLanguage.fill_append,
         EctxItemLanguage.fill_nil, EctxItemLanguage.fill_cons, fillItem_eq, ECtxItem.fill,
         Bool.not_true, Bool.not_false, reduceValBEq, _root_.decide_true, _root_.decide_false,
-        Int.reduceAdd, Int.reduceSub, Int.reduceMul, Int.reduceNeg]
+        UnOp.eval, BinOp.getD_eval_int, BinOp.getD_eval_bool, BinOp.getD_eval_loc,
+        BinOp.evalInt, BinOp.evalBool, BinOp.evalLoc, Option.map_eq_map, Option.map_some,
+        Option.getD_some, Bool.true_and, Bool.false_and, Bool.true_or, Bool.false_or,
+        Bool.true_xor, Bool.false_xor, Int.reduceAdd, Int.reduceSub, Int.reduceMul,
+        Int.reduceNeg, Int.reduceTDiv, Int.reduceTMod]
     try simp only [val_to_ofVal]))
 
 /-! ## Finding the goal and the hypotheses of a step -/
@@ -186,11 +190,12 @@ def notValue (e : Expr) : MetaM Bool := withNewMCtxDepth do
   try isDefEq (← mkAppM ``Iris.ProgramLogic.ToVal.toVal #[e]) none catch _ => pure false
 
 /-- `e` has something for `lwp_expr_simp` to compute: a substitution, a context, a negation, a
-comparison, a `decide` or an arithmetic operation. -/
+comparison, a `decide`, an arithmetic operation or the result of an operation of HeapLang. -/
 def needsEval (e : Expr) : Bool :=
   (e.find? fun x => x.isConst && [``Exp.subst, ``Iris.ProgramLogic.EvContext.fill,
     ``EctxItemLanguage.fillItem, ``ECtxItem.fill, ``BEq.beq, ``not, ``Decidable.decide,
-    ``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``Neg.neg].contains x.constName!).isSome
+    ``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``Neg.neg, ``UnOp.eval, ``BinOp.eval,
+    ``Option.getD].contains x.constName!).isSome
 
 /-- The redex that an instance of `PureExecCtx` steps: the expression of its `ofPureExec`. -/
 def redexOf (inst : Expr) : Option Expr :=

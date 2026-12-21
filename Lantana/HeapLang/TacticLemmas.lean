@@ -19,8 +19,8 @@ value ends its continuation at `g g` (`tac_lwp_bind_guarded`). When the bound ex
 the token leaves the context of the bind again (`threadExpr_append_ofVal`).
 
 ## Main statements
-`PureExecCtx`, `InCtx`, `tac_lwp_pure`, `tac_lwp_step`, `tac_lwp_bind`, `tac_lwp_bind_guarded`,
-`threadExpr_append_ofVal`, `stepPre_nil` -/
+`PureExecCtx`, `instPureExecUnOpEval`, `instPureExecBinOpEval`, `InCtx`, `tac_lwp_pure`,
+`tac_lwp_step`, `tac_lwp_bind`, `tac_lwp_bind_guarded`, `threadExpr_append_ofVal`, `stepPre_nil` -/
 
 @[expose] public section
 
@@ -133,47 +133,49 @@ end PureExecCtx
 
 /-! ### Operations with a computed result
 
-The instances that `PureExecCtx` finds for the common operations: HeapLang's own instances
+The instances that `PureExecCtx` finds for the operations: HeapLang's own instances
 `instPureExecUnOp` and `instPureExecBinOp` leave the result an unconstrained output, which
-instance search cannot return. -/
+instance search cannot return; these compute it (`UnOp.eval`, `BinOp.eval`), under the condition
+that it is defined. Equality keeps HeapLang's own instance `instPureExecEqOp`, of a higher
+priority, whose condition is the safety of the comparison. The results on literals are computed
+by `lwp_expr_simp` (`BinOp.getD_eval_int`, `BinOp.getD_eval_bool`, `BinOp.getD_eval_loc`). -/
 
 section Ops
 
-variable {b : Bool} {n₁ n₂ : Int}
+/-- A unary operation, its result computed. -/
+instance instPureExecUnOpEval {op : UnOp} {v : Val} :
+    PureExec ((UnOp.eval op v).isSome) 1 (Exp.unop op (.ofVal v))
+      (.ofVal ((UnOp.eval op v).getD v)) where
+  pureExec h := by
+    obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.1 h
+    have := (instPureExecUnOp (op := op) (v := v) (v' := v')).pureExec hv'
+    simpa [hv'] using this
 
-/-- `~#b`. -/
-instance instPureExecNegBool :
-    PureExec True 1 (Exp.unop .neg (.ofVal (.lit (.bool b)))) (.ofVal (.lit (.bool !b))) :=
-  ⟨fun _ => (instPureExecUnOp (op := .neg) (v := .lit (.bool b))
-    (v' := .lit (.bool !b))).pureExec rfl⟩
+/-- A binary operation, its result computed; below `instPureExecEqOp`, which takes equality. -/
+instance (priority := default + 5) instPureExecBinOpEval {op : BinOp} {v₁ v₂ : Val} :
+    PureExec ((BinOp.eval op v₁ v₂).isSome) 1 (Exp.binop op (.ofVal v₁) (.ofVal v₂))
+      (.ofVal ((BinOp.eval op v₁ v₂).getD v₁)) where
+  pureExec h := by
+    obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.1 h
+    have := (instPureExecBinOp (op := op) (v1 := v₁) (v2 := v₂) (v' := v')).pureExec hv'
+    simpa [hv'] using this
 
-/-- `#n₁ + #n₂`. -/
-instance instPureExecPlusInt :
-    PureExec True 1 (Exp.binop .plus (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.int (n₁ + n₂)))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .plus) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.int (n₁ + n₂)))).pureExec rfl⟩
+/-- The result of an operation on two integers. -/
+theorem BinOp.getD_eval_int {op : BinOp} {n₁ n₂ : Int} {v : Val} :
+    (BinOp.eval op (.lit (.int n₁)) (.lit (.int n₂))).getD v =
+      (Val.lit <$> op.evalInt n₁ n₂).getD v := by
+  rw [BinOp.eval_lit_int]
 
-/-- `#n₁ - #n₂`. -/
-instance instPureExecMinusInt :
-    PureExec True 1 (Exp.binop .minus (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.int (n₁ - n₂)))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .minus) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.int (n₁ - n₂)))).pureExec rfl⟩
+/-- The result of an operation on two booleans. -/
+theorem BinOp.getD_eval_bool {op : BinOp} {b₁ b₂ : Bool} {v : Val} :
+    (BinOp.eval op (.lit (.bool b₁)) (.lit (.bool b₂))).getD v =
+      (Val.lit <$> op.evalBool b₁ b₂).getD v := by
+  rw [BinOp.eval_lit_bool]
 
-/-- `#n₁ ≤ #n₂`. -/
-instance instPureExecLeInt :
-    PureExec True 1 (Exp.binop .le (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.bool (decide (n₁ ≤ n₂))))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .le) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.bool (decide (n₁ ≤ n₂))))).pureExec rfl⟩
-
-/-- `#n₁ < #n₂`. -/
-instance instPureExecLtInt :
-    PureExec True 1 (Exp.binop .lt (.ofVal (.lit (.int n₁))) (.ofVal (.lit (.int n₂))))
-      (.ofVal (.lit (.bool (decide (n₁ < n₂))))) :=
-  ⟨fun _ => (instPureExecBinOp (op := .lt) (v1 := .lit (.int n₁)) (v2 := .lit (.int n₂))
-    (v' := .lit (.bool (decide (n₁ < n₂))))).pureExec rfl⟩
+/-- The result of an operation other than equality on a location. -/
+theorem BinOp.getD_eval_loc {op : BinOp} {l : Loc} {lit : BaseLit} {v : Val} (hop : op ≠ .eq) :
+    (BinOp.eval op (.lit (.loc l)) (.lit lit)).getD v = (Val.lit <$> op.evalLoc l lit).getD v := by
+  rw [BinOp.eval_lit_loc op l lit hop]
 
 end Ops
 

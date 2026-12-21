@@ -54,12 +54,20 @@ variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} 
 
 example : PureExecCtx True 1 hl((if #true then #1 else #2) + #3) hl(#1 + #3) := inferInstance
 
-example : PureExecCtx True 1 hl(if ~#false then #1 else #2) hl(if #(!false) then #1 else #2) :=
+/-- An operation steps under the condition that its result is defined, the result computed by
+`UnOp.eval` or `BinOp.eval`. -/
+example : PureExecCtx ((UnOp.eval .neg hl_val(#false)).isSome) 1 hl(if ~#false then #1 else #2)
+    hl(if v(&((UnOp.eval .neg hl_val(#false)).getD hl_val(#false))) then #1 else #2) :=
   inferInstance
 
-example (n : Int) : PureExecCtx True 1 hl(#n - #1) hl(#(n - 1 : Int)) := inferInstance
+example (n : Int) : PureExecCtx ((BinOp.eval .minus hl_val(#n) hl_val(#1)).isSome) 1
+    hl(#n - #1) hl(v(&((BinOp.eval .minus hl_val(#n) hl_val(#1)).getD hl_val(#n)))) :=
+  inferInstance
 
-example (n : Int) : PureExecCtx True 1 hl(#n ≤ #0) hl(#(decide (n ≤ 0))) := inferInstance
+/-- Equality keeps its own instance, whose condition is the safety of the comparison. -/
+example (n : Int) : PureExecCtx (hl_val(#n).compareSafe hl_val(#0)) 1 hl(#n = #0)
+    hl(#(hl_val(#n) == hl_val(#0))) :=
+  inferInstance
 
 example (l : Loc) : InCtx hl(!#l) hl(!#l + #1) ([] ++ [.binOpL .plus hl_val(#1)]) :=
   inferInstance
