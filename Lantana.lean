@@ -12,6 +12,7 @@ public import Lantana.IProp
 public import Lantana.Model
 public import Lantana.Lib
 public import Lantana.ProgramLogic
+public import Lantana.Trace
 public import Lantana.HeapLang
 public import Lantana.ToyMach
 public import Lantana.Budget

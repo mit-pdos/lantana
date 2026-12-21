@@ -8,5 +8,11 @@ public import Lantana.ToyMach.Lang
 public import Lantana.ToyMach.Prog
 public import Lantana.ToyMach.Step
 public import Lantana.ToyMach.Shape
+public import Lantana.ToyMach.Crash
+public import Lantana.ToyMach.Fairness
+public import Lantana.ToyMach.Spec
+public import Lantana.ToyMach.Runs
+public import Lantana.ToyMach.BytesLive
 
-/-! # ToyMach: a machine with a power thread, harts and a device, its steps and its pool -/
+/-! # ToyMach: a machine with a power thread, harts and a device: its steps, its pool, its crashed
+threads, its fair actions, and its specification over runs -/

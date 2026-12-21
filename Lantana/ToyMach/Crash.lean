@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Shape
-public import Lantana.ProgramLogic.Lifting
+public import Lantana.ProgramLogic.Fairness
 
 /-! # ToyMach: crashed threads
 

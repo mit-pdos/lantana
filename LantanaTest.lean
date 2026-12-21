@@ -14,5 +14,7 @@ public import LantanaTest.Temporal.Trace
 public import LantanaTest.Temporal.Fairness
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness
+public import LantanaTest.ToyMach.Lang
+public import LantanaTest.ToyMach.Runs
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/
