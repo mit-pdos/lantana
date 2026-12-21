@@ -71,6 +71,9 @@ public import LantanaTest.HeapLang.Loops
 public import LantanaTest.HeapLang.SpecRules
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
+public import LantanaTest.ToyMach.Resources
+public import LantanaTest.ToyMach.Out
+public import LantanaTest.ToyMach.Ledger
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 
 /-! # The tests of Lantana: one test file for each library file or directory of `Lantana/` -/
