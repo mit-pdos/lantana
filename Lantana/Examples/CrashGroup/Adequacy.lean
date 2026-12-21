@@ -107,14 +107,14 @@ theorem init (a b : Nat) :
     iframe Ha2 Hk2
   icases BigSepL.bigSepL_cons.mp $$ Hks with ⟨Hkt1, Hks⟩
   icases BigSepL.bigSepL_singleton.mp $$ Hks with Hkt2
-  icases promise_create_true (G := G) (E := ⊤) (Tag.done 1) (guar_groupS_left _ _)
+  icases promise_create_true (Tag.done 1) (guar_groupS_left _ _)
     $$ Ho Hkt1 with ⟨Kp, Hcr⟩
   imod Obl.new ⊤ (.thread 1) ∅ ∅ ((groupS L Rank.zero).layer (.done 1))
     ((a + 1 : Nat) : Measure)
     $$ [] Kp HB1 with ⟨%k₁, -, Kp, HB1, Kk, Oa, F1, #W1⟩
   · iapply Par.le_thread
   imod Hcr $$ %k₁ Kp Kk Oa W1 with ⟨%-, Ho, Hkt1, Hown1, Hkd1, #U1⟩
-  icases promise_create_true (G := G) (E := ⊤) (Tag.done 2) (guar_groupS_left _ _)
+  icases promise_create_true (Tag.done 2) (guar_groupS_left _ _)
     $$ Ho Hkt2 with ⟨Kp, Hcr⟩
   imod Obl.new ⊤ (.thread 2) ∅ ∅ ((groupS L Rank.zero).layer (.done 2))
     ((b + 1 + 1 : Nat) : Measure)
@@ -124,7 +124,7 @@ theorem init (a b : Nat) :
   have hne : k₂ ≠ k₁ := fun h => by
     rw [h, get?_insert_eq rfl] at hk₂
     cases hk₂
-  imod register (G := G) (E := ⊤) $$ Ho [] with #Hr
+  imod register $$ Ho [] with #Hr
   · iapply (groupS_link _).2
     unfold linkOf
     isplitl

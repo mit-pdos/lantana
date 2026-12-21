@@ -346,8 +346,7 @@ theorem worker_spec (γ : Names) (kd : OblId) (P : iProp B GF) {r' : Ordinal.{2}
   icases H with (⟨%tags, Ho, Hl⟩ | #HD)
   · icases get?_of_own $$ Ho Hownd with ⟨%hkd, Ho, Hownd⟩
     icases layer_lookup hkd $$ Ho with ⟨Ho, #Wd⟩
-    icases promise_create (G := G) (E := ⊤ \ ↑(groupS L s).regN) (Tag.mid i) P $$ Ho Hkd
-      with ⟨Kp, Hcr⟩
+    icases promise_create (Tag.mid i) P $$ Ho Hkd with ⟨Kp, Hcr⟩
     ihave #Hle := Par.le_obl kd (ℓq := (groupS L s).layer (.done i))
       (ℓ := (groupS L s).layer (.mid i)) (Ordinals.Ordinal.le_refl _) $$ Wd
     imod Obl.new _ (.obl kd) ∅ ∅ _ 1 $$ Hle Kp [] with ⟨%km, -, Kp, -, Kk, Oa, -, #Wm⟩
