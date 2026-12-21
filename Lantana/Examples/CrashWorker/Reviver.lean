@@ -10,35 +10,42 @@ public import Lantana.Examples.CrashWorker.Kill
 
 `reviver_spec`: reviving a crashed worker receives its node from the physical round and puts it
 back in the shared invariant. See `docs/adequacy.md`, §6.
--/
+
+## Main statements
+`reviver_spec` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.CrashWorker
 
-open Iris Iris.BI Iris.ProofMode Iris.Std
-open Lantana
-open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
-open Lantana (ghost_var_update_halves)
+open Iris Iris.BI Iris.ProofMode Iris.Std Iris.Std.LawfulSet NoStepIndex NoStepIndex.Formula
+open Lantana.Model
+open Iris.ProgramLogic (toVal Language PrimStep EvContext)
+open Iris.ProgramLogic.PrimStep (Reducible)
+open Ordinals (Ordinal)
 
 section Reviver
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
+variable {S A : Signature.{3}} {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3}
+  [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : Ordinal.{2}} {L : Level S A B GF r}
+  [FragmentIn handles.{3} S] [Handles L] {Ops : TyOps.{2}} [Connectives L (Ty.El (Ops := Ops))]
+  [ModelIn Empty B] [TraceIn Exp St Empty B] [StVarIn B] {s : Ordinal.{0}} {G : L.Know}
+  {J : LCallSpec B GF Exp Unit} {rh gh : LConf B GF Exp Unit → iProp B GF}
 
 /-- The reviver revives, from any state of the protocol. -/
-theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
-    inv invN (crashInv (GF := GF) k S kids) ⊢ thActive 2 -∗ thKids 2 ∅ -∗ thCarriers 2 ∅ -∗
-      lWP Exp.revive @ 2; ⊤ {{ fun _ => Th.done 2 }} := by
+theorem reviver_spec (k : OblId) (T : OblIds) (kids : OblId → OblIds) :
+    crashHandle L s k T kids ⊢ thActive 2 -∗ thKids 2 ∅ -∗ thCarriers 2 ∅ -∗
+      glwp L.bound (L.dec G) J rh gh 2 ⊤ Exp.revive fun _ => Th.done 2 := by
   iintro #HI Ha2 Hk2 HG
-  iapply lwp_step (rfl : toVal Exp.revive = none)
+  iapply glwp_step (rfl : toVal Exp.revive = none)
   simp only [stateInterp_eq]
   iintro %σ₁ %es %tp %hi ⟨%hS, Hs⟩
-  imod inv_acc invN_subset $$ HI with ⟨HC, Hclose⟩
+  iinv HI with HC Hclose
   iunfold crashInv at HC
   icases HC with ⟨%b, %f, Hv, HC⟩
-  icombine Hs Hv gives %⟨-, hbf⟩
+  ihave %hbf := ghostVarAt_agree $$ [$Hs $Hv]
   obtain ⟨hb, hf⟩ : σ₁ = b ∧ fin tp = f := Prod.mk.inj hbf
   subst hb
-  have hred : Stuckness.MaybeReducible .NotStuck (Exp.revive, σ₁) :=
+  have hred : Reducible (Exp.revive, σ₁) :=
     ⟨[], .ret, true, [], .revive σ₁, rfl⟩
   have hfin : fin (tp.set 2 .ret) = fin tp := fin_set_ne (by decide) _
   have hS' : Shape (tp.set 2 .ret) := hS.set_ne (by decide) fun _ h => Exp.noConfusion h
@@ -48,7 +55,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
     rcases hS.2 with ⟨n, h⟩ | h <;> exact (List.getElem?_eq_some_iff.mp h).1
   rw [hf] at hfin
   rw [hf]
-  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iapply NoStepIndex.fupd_mask_intro empty_subset
   iintro Hcl
   isplitr
   · ipureintro
@@ -60,7 +67,7 @@ theorem reviver_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) :
   iintro %e₂ %σ₂ %hst
   cases hst with
   | revive =>
-    imod ghost_var_update_halves (true, f) _ _ _ $$ Hs Hv with ⟨Hs, Hv⟩
+    imod ghostVarAt_update_halves (true, f) $$ [$Hs $Hv] with ⟨Hs, Hv⟩
     imodintro
     isplitl [Hs]
     · rw [hfin]
