@@ -792,6 +792,9 @@ open Iris.ProgramLogic.ToVal (ofVal)
   (iprop(□ ∀ (C : List ECtxItem) Φ, threadExpr i C e ∗ P -∗
     (∀ v, threadExpr i C (ofVal v) ∗ Q -∗ Φ v) -∗ S.lwpAt G i E e Φ) : S.iProp)
 
+#guard_expr (l{{ P }} e @ i l{{ (n : Nat), RET hl_val(#↑n); Q }}) =ₐ
+  (l{{ P }} e @ i l{{ (n : Nat), RET hl_val(#n); Q }})
+
 -- The guarantee.
 #guard_expr (P ⊨ₜ[1][G] T) =ₐ S.guarAt G 1 P T
 #guard_expr (P ⊨ₜ[2] T) = S.level.guarAt S.known 2 P T
