@@ -4,336 +4,246 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.HeapLang
+public import Lantana.HeapLang.PrimitiveLaws
+public import LantanaTest.HeapLang.State
 
-/-! # Tests of HeapLang's laws and step tactics
+/-! # Tests of HeapLang's primitive laws
 
-The thread-expression token, the step laws with the bookkeeping of the bill and the witnesses,
-laws in an evaluation context, the tactics `lwp_pure`, `lwp_bind` and `lwp_expr_simp`, contexts
-determined by a step, and the step tactics that find their hypotheses.
-See `docs/program-logic.md`, §4. -/
+At the closed base of `LantanaTest/HeapLang/State.lean`, each law applied once by `iapply`: the
+token along a pure step, a pure step paid from the bill, the heap laws with the bill and the
+witnesses (a load at the discarded fraction, in an evaluation context), fork with the
+obligations it moves, and `chooseNat` under a declaration of fair choices; the context of a
+thread that steps is determined by its expression. See `Lantana/HeapLang/PrimitiveLaws.lean`. -/
 
-namespace LantanaTest.HeapLang.Laws
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang
+namespace LantanaTest.HeapLang.PrimitiveLaws
+
+open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.Model Lantana.HeapLang
+open Lantana.HeapLangNotation
+open LantanaTest.HeapLang.State (Base)
 open Iris.ProgramLogic (EctxLanguage fill)
+open Lantana.Fairness.FairnessAssumption (CounterMove)
+open Ordinals (Ordinal)
 
-section
+/-- Fair choice `n` is the `chooseNat` of thread `n + 1`, granted when the result is `0`: thread
+`0` has no fair choice, thread `1` has the one choice `0`. -/
+local instance succGranted : FairChoices Nat := ⟨fun n => ⟨n + 1, (· = 0)⟩⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {U : Type 3 → Type 3} [InvIn GF U]
+  {β : Bound Ordinal.{2}} {d : Label Ordinal.{2} Base GF U → iProp Base GF}
+  {J : LCallSpec Base GF Exp Val} {r g : LConf Base GF Exp Val → iProp Base GF}
+  {i : ThreadId} {E : NSet Name} {C : List ECtxItem} {D R : OblIds} {Φ : Val → iProp Base GF}
 
 /-! ## The token and the state interpretation -/
 
-/-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
-example (i : ThreadId) (v : Val) : (exits v @ i : IProp GF) = threadExpr i [] (.val v) := rfl
+/-- `exits v @ i` is the token of thread `i` at the value `v`. -/
+example (v : Val) : (exits v @ i : iProp Base GF) = threadExpr i [] (Exp.ofVal v) := rfl
 
-example (C : List ECtxItem) : PureExecSI (fun i e => (threadExpr i C e : IProp GF)) i :=
-  inferInstance
+/-- The token follows a pure step, by instance search. -/
+example : PureExecSI (fun i e => (threadExpr i C e : iProp Base GF)) i := inferInstance
 
+/-- The token is the thread's expression in the pool of the state interpretation. -/
 example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
-    (HeapLang.stateInterp σ tp : IProp GF) ∗ threadExpr i C e ⊢
-      ⌜tp[i]? = some (fill C e)⌝ := by
+    stateInterp σ [] tp ∗ threadExpr i C e ⊢@{iProp Base GF} ⌜tp[i]? = some (fill C e)⌝ := by
   iintro ⟨Hσ, HT⟩
   iapply threadExpr_read $$ Hσ HT
 
 /-! ## A pure step
 
-The obligations of the bill pay one unit of fuel, the witnesses get one credit. -/
+The bill pays one unit of fuel, the witnesses get their credits, and the reduct continues at the
+guarded hypotheses. -/
 
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
-      Obl.fuels G ((1 : Nat) : Measure) ∗ Wit.layers R ∗
-      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Wit.creds R -∗
-        |={E}=>m lWP hl(#1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} :=
-  lwp_pure_step 1 _ _ _ Φ trivial (by omega)
+example :
+    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i D ∗ Obl.fuels D (1 : Nat) ∗
+      Wit.layers R ∗
+      (threadExpr i C hl(#1) -∗ thCarriers i D -∗ Wit.creds R -∗
+        mupd β d E E (glwp β d J g g i E hl(#1) Φ))
+      ⊢ glwp β d J r g i E hl(if #true then #1 else #2) Φ :=
+  glwp_pure_step 1 Nat.one_pos trivial
 
-/-! ## A load, then the value -/
+/-! ## The heap -/
 
+/-- Allocation, then the value. -/
+example (v : Val) :
+    threadExpr i C hl(ref(v(&v))) ∗ stepPre i D R ⊢
+      glwp β d J r g i E hl(ref(v(&v)))
+        (fun w => iprop(∃ l : Loc, ⌜w = hl_val(#l)⌝ ∗ stepPost i D R ∗ l ↦ v)) := by
+  iintro H
+  iapply glwp_alloc v $$ H
+  iintro %l ⟨-, Hpost, Hl⟩
+  iexists l
+  iframe
+  ipureintro
+  rfl
+
+/-- Free: the points-to holds `none` after. -/
 example (l : Loc) (v : Val) :
-    (threadExpr i C hl(!#l) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
-      lWP hl(!#l) @ s; i; E {{ w, ⌜w = v⌝ ∗ threadExpr i C (.val v) ∗ stepPost i G R ∗
-        l ↦ some v }} := by
-  iintro ⟨HT, Hpre, Hl⟩
-  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨HT, Hpost, Hl⟩
-    iframe
-    ipureintro
-    rfl
+    threadExpr i C hl(free(#l)) ∗ stepPre i D R ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(free(#l))
+        (fun _ => iprop(stepPost i D R ∗ pointsTo l (DFrac.own 1) (none : Option Val))) := by
+  iintro H
+  iapply glwp_free l v $$ H
+  iintro ⟨-, Hpost, Hl⟩
+  iframe
 
-/-! ## A load in an evaluation context
-
-`lwp_bind` and `threadExpr_fill` move the context from the expression to the token and back. -/
-
-example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C (fill K hl(!#l)) ∗ stepPre i G R ∗ l ↦ some v ∗
-      (threadExpr i C (fill K (Exp.val v)) -∗ stepPost i G R -∗ l ↦ some v -∗
-        lWP (fill K (Exp.val v)) @ s; i; E {{ Φ }})
-      ⊢ lWP (fill K hl(!#l)) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, Hpre, Hl, HΦ⟩
-  iapply lwp_bind_fill K
+/-- A load at the discarded fraction, in the evaluation context `K`: `glwp_bind` and
+`threadExpr_fill` move the context from the expression to the token and back. -/
+example (K : List ECtxItem) (l : Loc) (v : Val) :
+    threadExpr i C (fill K hl(!#l)) ∗ stepPre i D R ∗ l ↦□ v ∗
+      (threadExpr i C (fill K (Exp.ofVal v)) -∗ stepPost i D R -∗
+        glwp β d J r g i E (fill K (Exp.ofVal v)) Φ)
+      ⊢ glwp β d J r g i E (fill K hl(!#l)) Φ := by
+  iintro ⟨HT, Hpre, #Hl, HΦ⟩
+  iapply glwp_bind K
   ihave HT := (threadExpr_fill i C K _).mp $$ HT
-  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨HT, Hpost, Hl⟩
-    ihave HT := (threadExpr_fill i C K _).mpr $$ HT
-    iapply HΦ $$ HT Hpost Hl
+  iapply glwp_load l DFrac.discard v $$ [HT Hpre]
+  · iframe HT Hpre Hl
+  iintro ⟨HT, Hpost, -⟩
+  ihave HT := (threadExpr_fill i C K _).mpr $$ HT
+  iapply HΦ $$ HT Hpost
 
-/-! ## A store -/
-
+/-- A store. -/
 example (l : Loc) (v w : Val) :
-    (threadExpr i C hl(#l ← &w) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
-      lWP hl(#l ← &w) @ s; i; E {{ _u, stepPost i G R ∗ l ↦ some w }} := by
-  iintro ⟨HT, Hpre, Hl⟩
-  iapply lwp_store l v w $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨-, Hpost, Hl⟩
-    iframe
+    threadExpr i C hl(#l ← v(&w)) ∗ stepPre i D R ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(#l ← v(&w)) (fun _ => iprop(stepPost i D R ∗ l ↦ w)) := by
+  iintro H
+  iapply glwp_store l v w $$ H
+  iintro ⟨-, Hpost, Hl⟩
+  iframe
 
-/-! ## The tactics: a pure step in a context, then a load in a context -/
+/-- An exchange returns the old value. -/
+example (l : Loc) (v w : Val) :
+    threadExpr i C hl(xchg(#l, v(&w))) ∗ stepPre i D R ∗ l ↦ v ⊢
+      glwp β d J r g i E hl(xchg(#l, v(&w)))
+        (fun u => iprop(⌜u = v⌝ ∗ stepPost i D R ∗ l ↦ w)) := by
+  iintro H
+  iapply glwp_xchg l v w $$ H
+  iintro ⟨-, Hpost, Hl⟩
+  iframe
+  ipureintro
+  rfl
 
-example : PureExecCtx True 1 hl((if #true then #1 else #2) + #3) hl(#1 + #3) := inferInstance
+/-- A compare-and-exchange that fails, at a fraction of the location. -/
+example (l : Loc) (q : Qp) (n : Int) :
+    threadExpr i C hl(cmpXchg(#l, #(n + 1 : Int), #0)) ∗ stepPre i D R ∗ l ↦{.own q} hl_val(#n) ⊢
+      glwp β d J r g i E hl(cmpXchg(#l, #(n + 1 : Int), #0))
+        (fun u => iprop(⌜u = hl_val((#n, #false))⌝ ∗ stepPost i D R ∗
+          l ↦{.own q} hl_val(#n))) := by
+  iintro H
+  iapply glwp_cmpXchg_fail l (.own q) hl_val(#n) hl_val(#(n + 1 : Int)) hl_val(#0)
+    (by simp; omega) (by simp [Val.compareSafe, Val.isUnboxed, BaseLit.isUnboxed]) $$ H
+  iintro ⟨-, Hpost, Hl⟩
+  iframe
+  ipureintro
+  rfl
 
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl((if #true then #1 else #2) + #3) ∗ thCarriers i G ∗
-      Obl.fuels G ((1 + 2 : Nat) : Measure) ∗
-      (threadExpr i C hl(#1 + #3) -∗ thCarriers i G -∗ Obl.fuels G ((2 : Nat) : Measure) -∗
-        |={E}=>m lWP hl(#1 + #3) @ s; i; E {{ Φ }})
-      ⊢ lWP hl((if #true then #1 else #2) + #3) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_pure HT
-  iexists G, 2, ∅
-  isplitl [HG HF]
-  · iframe
-    unfold Wit.layers
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
-  iintro HG HF - HT
-  iapply H $$ HT HG HF
+/-- A compare-and-exchange that succeeds. -/
+example (l : Loc) (n : Int) :
+    threadExpr i C hl(cmpXchg(#l, #n, #0)) ∗ stepPre i D R ∗ l ↦ hl_val(#n) ⊢
+      glwp β d J r g i E hl(cmpXchg(#l, #n, #0))
+        (fun u => iprop(⌜u = hl_val((#n, #true))⌝ ∗ stepPost i D R ∗ l ↦ hl_val(#0))) := by
+  iintro H
+  iapply glwp_cmpXchg_suc l hl_val(#n) hl_val(#n) hl_val(#0) rfl
+    (by simp [Val.compareSafe, Val.isUnboxed, BaseLit.isUnboxed]) $$ H
+  iintro ⟨-, Hpost, Hl⟩
+  iframe
+  ipureintro
+  rfl
 
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(λ x, x + #1) #2) ∗ thCarriers i G ∗ Obl.fuels G ((1 + 0 : Nat) : Measure) ∗
-      (threadExpr i C hl(#2 + #1) -∗ |={E}=>m lWP hl(#2 + #1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(v(λ x, x + #1) #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_pure HT
-  lwp_expr_simp
-  iexists G, 0, ∅
-  isplitl [HG HF]
-  · iframe
-    unfold Wit.layers
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
-  iintro - - - HT
-  iapply H $$ HT
+/-- A fetch-and-add. -/
+example (l : Loc) (n : Int) :
+    threadExpr i C hl(faa(#l, #1)) ∗ stepPre i D R ∗ l ↦ hl_val(#n) ⊢
+      glwp β d J r g i E hl(faa(#l, #1))
+        (fun u => iprop(⌜u = hl_val(#n)⌝ ∗ stepPost i D R ∗ l ↦ hl_val(#(n + 1 : Int)))) := by
+  iintro H
+  iapply glwp_faa l n 1 $$ H
+  iintro ⟨-, Hpost, Hl⟩
+  iframe
+  ipureintro
+  rfl
 
-example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C hl(!#l + #1) ∗ stepPre i G R ∗ l ↦ some v ∗
-      (threadExpr i C hl(&v + #1) -∗ stepPost i G R -∗ l ↦ some v -∗
-        lWP hl(&v + #1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(!#l + #1) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, Hpre, Hl, HΦ⟩
-  lwp_bind hl(!#l) HT
-  iapply lwp_load l (DFrac.own 1) v $$ [HT Hpre Hl]
-  · iframe
-  · iintro ⟨HT, Hpost, Hl⟩
-    ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    iapply HΦ $$ HT Hpost Hl
+/-! ## Fork
 
-/-! ## The obligations of a fork
+The children `K` of the thread move below the forked thread and into its bill, with one unit of
+fuel each; the forked thread runs at the guarded hypotheses. -/
 
-The children of a thread move below the forked thread and into its bill. -/
+example (K : OblIds) (P : iProp Base GF) (e : Exp) (hK : K ⊆ D) :
+    threadExpr i C hl(fork(&e)) ∗ stepPre i D R ∗ thKids i D ∗ Obl.fuels K 1 ∗ P ∗
+      (threadExpr i C hl(#()) ∗ stepPost i (D \ K) R ∗ thKids i (D \ K) -∗ Φ hl_val(#())) ∗
+      (∀ j, threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P -∗
+        glwp β d J g g j ⊤ e (lwp.liftTerm j fun _ _ => iprop(True)))
+      ⊢ glwp β d J r g i E hl(fork(&e)) Φ := by
+  iintro ⟨HT, Hpre, HK, HF, HP, HΦ, Hfork⟩
+  iapply glwp_fork K P e hK $$ Hfork [HT Hpre HK HF HP] HΦ
+  iframe
 
+/-- The rule of the forest that a fork applies. -/
 example (K X : OblIds) (j : ThreadId) (hX : X ⊆ K) :
-    thKids i K ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ Obl.fuels X 1 ⊢@{IProp GF}
-      |={E}=>m (⌜X ## ∅⌝ ∗ thKids i (K \ X) ∗ thKids j (X ∪ ∅) ∗ thCarriers j (X ∪ ∅)) := by
+    thKids i K ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ Obl.fuels X 1 ⊢@{iProp Base GF}
+      mupd β d E E iprop(⌜X ## ∅⌝ ∗ thKids i (K \ X) ∗ thKids j (X ∪ ∅) ∗
+        thCarriers j (X ∪ ∅)) := by
   iintro ⟨Hi, Hj, HB, HF⟩
   iapply Obl.move_thread_set E (.thread i) j K ∅ ∅ X hX $$ Hi Hj HB HF
 
-/-! ## Operations with a computed result
+/-! ## `chooseNat` under the declaration `succGranted`
 
-`lwp_step` unifies a numeral fuel with `m + 1`, and `lwp_expr_simp` writes the values back as
-`Exp.val`, so that `lwp_step` and `lwp_bind` apply again. -/
+By a thread with the counts of its choices and witnesses; by thread `0`, which has no fair
+choice; by thread `1` with the count of its choice and a witness, or with the count alone. -/
 
-example : PureExecCtx True 1 hl(if ~#false then #1 else #2) hl(if #(!false) then #1 else #2) :=
-  inferInstance
+example (c : FunMap Nat Nat) (Rf : FairWitIds) (hc : ∀ f, f + 1 = i → (c f).isSome) :
+    ⊢ threadExpr i C hl(chooseNat()) ∗ stepPre i D R ∗ Fair.counts c ∗ Fair.witnesses Rf -∗
+      (∀ n : Nat, threadExpr i C hl(#(n : Int)) ∗ stepPost i D R ∗
+          (∃ mv : Nat → CounterMove, ⌜FairChoices.MovesAt i n mv⌝ ∗
+            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf) -∗
+        Φ hl_val(#(n : Int))) -∗
+      glwp β d J r g i E hl(chooseNat()) Φ :=
+  glwp_chooseNat_counts c Rf hc
 
-example (n : Int) : PureExecCtx True 1 hl(#n - #1) hl(#(n - 1 : Int)) := inferInstance
+example :
+    threadExpr 0 C hl(chooseNat()) ∗ stepPre 0 D R ⊢
+      glwp β d J r g 0 E hl(chooseNat()) (fun _ => iprop(stepPost 0 D R)) := by
+  iintro H
+  iapply glwp_chooseNat (fun f h => Nat.succ_ne_zero f h) $$ H
+  iintro %n ⟨-, Hpost⟩
+  iexact Hpost
 
-example (n : Int) : PureExecCtx True 1 hl(#n ≤ #0) hl(#(decide (n ≤ 0))) := inferInstance
+example {e : Nat} {k : FairWitId} :
+    threadExpr 1 C hl(chooseNat()) ∗ stepPre 1 D R ∗ Fair.count 0 e ∗ Fair.wit k 0 e ⊢
+      glwp β d J r g 1 E hl(chooseNat()) (fun u => iprop(∃ n : Nat, ⌜u = hl_val(#(n : Int))⌝ ∗
+        (⌜n = 0⌝ ∗ Fair.count 0 (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count 0 e ∗ Fair.cred k 1))) := by
+  iintro H
+  iapply glwp_chooseNat_fair rfl (fun f h => Nat.succ.inj h) $$ H
+  iintro %n ⟨-, -, Hn⟩
+  iexists n
+  iframe Hn
+  ipureintro
+  rfl
 
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(if ~#false then #1 else #2) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗
-      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ lWP hl(#1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(if ~#false then #1 else #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  iapply H $$ HT HG
-
-example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(λ x, !x + #1) #l) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗ l ↦ some v ∗
-      (threadExpr i C hl(&v + #1) -∗ lWP hl(&v + #1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(v(λ x, !x + #1) #l) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, Hl, H⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_bind hl(!#l) HT
-  iapply lwp_load l (DFrac.own 1) v $$ [HT HG HF Hl]
-  · iframe HT Hl
-    iapply stepPre_nil $$ HG HF
-  iintro ⟨HT, -, -⟩
-  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  iapply H $$ HT
-
-end
+example {e : Nat} :
+    threadExpr 1 C hl(chooseNat()) ∗ stepPre 1 D R ∗ Fair.count 0 e ⊢
+      glwp β d J r g 1 E hl(chooseNat()) (fun u => iprop(∃ n : Nat, ⌜u = hl_val(#(n : Int))⌝ ∗
+        (⌜n = 0⌝ ∗ Fair.count 0 (e + 1) ∨ ⌜n ≠ 0⌝ ∗ Fair.count 0 e))) := by
+  iintro H
+  iapply glwp_chooseNat_count rfl (fun f h => Nat.succ.inj h) $$ H
+  iintro %n ⟨-, -, Hn⟩
+  iexists n
+  iframe Hn
+  ipureintro
+  rfl
 
 /-! ## Contexts determined by a step
 
 The context of a thread that can step is determined by its expression, also for `chooseNat`: a
 redex has one context in an expression. -/
 
-example (tp : ThreadPool Exp) (i : ThreadId) (K C : List ECtxItem) (σ : State) (n : Nat)
+example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State) (n : Nat)
     (hK : tp[i]? = some (fill K .chooseNat)) (hC : tp[i]? = some (fill C .chooseNat)) : C = K :=
   ctx_eq_of_primStep (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ)) hC hK
 
-example {GF : WorldSig} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
-    (K C : List ECtxItem) (σ : State) (n : Nat) (hK : tp[i]? = some (fill K .chooseNat)) :
-    (threadMapAuth tp : IProp GF) ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
+example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State) (n : Nat)
+    (hK : tp[i]? = some (fill K .chooseNat)) :
+    threadMapAuth tp ∗ threadExpr i C .chooseNat ⊢@{iProp Base GF} ⌜C = K⌝ :=
   threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
-/-! ## Step tactics that find their hypotheses
-
-`lwp_step`, `lwp_pure`, `lwp_bind` and `lwp_pures`; on a value they fail with an error that
-`try`, `repeat` and `fail_if_success` catch. -/
-
-section AutoStep
-
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : OblIds}
-
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(#1) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗ (threadExpr i C hl(#1) -∗ Φ hl_val(#1))
-      ⊢ lWP hl(#1) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  fail_if_success lwp_step
-  fail_if_success lwp_pures
-  repeat lwp_step
-  iapply lwp_value'
-  iapply H $$ HT
-
-/-- A beta step, then an addition (`lwp_step` computes the substitution first). -/
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(λ x, x + #1) #2) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗
-      (threadExpr i C hl(#3) -∗ Φ hl_val(#3)) ⊢
-      lWP hl(v(λ x, x + #1) #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_step
-  lwp_step
-  lwp_expr_eval
-  iapply lwp_value'
-  iapply H $$ HT
-
-/-- The comparison of closed values is computed. -/
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(λ x, if x = #1 then #4 else x + #1) #2) ∗ thCarriers i G ∗ Obl.fuels G 5 ∗
-      (threadExpr i C hl(#3) -∗ Φ hl_val(#3)) ⊢
-      lWP hl(v(λ x, if x = #1 then #4 else x + #1) #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_pures
-  iapply lwp_value'
-  iapply H $$ HT
-
-/-- `lwp_pures` stops at a load; `lwp_bind` finds the token. -/
-example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(λ x, !x + #1) #l) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗ l ↦ some v ∗
-      (threadExpr i C hl(&v + #1) -∗ lWP hl(&v + #1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(v(λ x, !x + #1) #l) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, Hl, H⟩
-  lwp_pures
-  lwp_bind hl(!#l)
-  iapply lwp_load l (DFrac.own 1) v $$ [HT HG HF Hl]
-  · iframe HT Hl
-    iapply stepPre_nil $$ HG HF
-  iintro ⟨HT, -, -⟩
-  ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  iapply H $$ HT
-
-/-- A symbolic amount of fuel; the fuel left is given back. -/
-example (n : Nat) (Φ : Val → IProp GF) :
-    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
-      Obl.fuels G ((n + 1 : Nat) : Measure) ∗
-      (threadExpr i C hl(#1) -∗ thCarriers i G -∗ Obl.fuels G (n : Measure) -∗ Φ hl_val(#1))
-      ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_pures
-  iapply lwp_value'
-  iapply H $$ HT HG HF
-
-/-- With the fuel of the four steps before it only, `lwp_pures` stops before the recursive
-call; the run is not stopped by hand. -/
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #2) ∗
-      thCarriers i G ∗ Obl.fuels G 4 ∗
-      (threadExpr i C hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #1) -∗
-        lWP hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #1) @ s; i; E {{ Φ }})
-      ⊢ lWP hl(v(rec loop n := if n = #0 then #() else loop (n - #1)) #2) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_pures
-  iapply H $$ HT
-
-/-- `lwp_pure` finds the token. -/
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl((if #true then #1 else #2) + #3) ∗ thCarriers i G ∗
-      Obl.fuels G ((1 + 2 : Nat) : Measure) ∗
-      (threadExpr i C hl(#1 + #3) -∗ thCarriers i G -∗ Obl.fuels G ((2 : Nat) : Measure) -∗
-        |={E}=>m lWP hl(#1 + #3) @ s; i; E {{ Φ }})
-      ⊢ lWP hl((if #true then #1 else #2) + #3) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H⟩
-  lwp_pure
-  iexists G, 2, ∅
-  isplitl [HG HF]
-  · iframe
-    iapply Wit.layers_empty
-  iintro HG HF - HT
-  iapply H $$ HT HG HF
-
-/-- Errors: no fuel left; no token; no redex; a pure condition that `decide` does not prove. -/
-example (Φ : Val → IProp GF) (l : Loc) (v w : Val) :
-    threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗ Obl.fuels G 0 ∗
-      lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} ∗
-      threadExpr i [] hl(!#l) ∗ lWP hl(!#l) @ s; i; E {{ Φ }} ∗
-      threadExpr i [] hl(&v = &w) ∗ lWP hl(&v = &w) @ s; i; E {{ Φ }}
-      ⊢ (lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} ∗ lWP hl(!#l) @ s; i; E {{ Φ }}) ∗
-        lWP hl(&v = &w) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF, H, HT₁, H₁, HT₂, H₂⟩
-  isplitl [HT HG HF H HT₁ H₁]
-  · isplitl [HT HG HF H]
-    · fail_if_success lwp_pures
-      fail_if_success lwp_step
-      iclear HT
-      fail_if_success lwp_step
-      iexact H
-    · fail_if_success lwp_pures
-      iexact H₁
-  · fail_if_success lwp_pures
-    iexact H₂
-
-/-- error: lwp_step: the expression is a value -/
-#guard_msgs in
-example (Φ : Val → IProp GF) :
-    threadExpr i C hl(#1) ∗ thCarriers i G ∗ Obl.fuels G 2 ⊢ lWP hl(#1) @ s; i; E {{ Φ }} := by
-  iintro ⟨HT, HG, HF⟩
-  lwp_step
-
-end AutoStep
-
-end LantanaTest.HeapLang.Laws
+end LantanaTest.HeapLang.PrimitiveLaws
