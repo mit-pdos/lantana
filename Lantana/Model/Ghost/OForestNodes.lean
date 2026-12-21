@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.Forest
-public import Lantana.BaseLogic.Obligations.OSat
+public import Lantana.Model.Ghost.OSat
 
 /-! # The nodes of the obligation forest
 
@@ -13,7 +12,12 @@ A live obligation `x` below the parent `p` is a node of the forest invariant: it
 is below its bound, and below an obligation `c` it stores a piece of fuel strictly above the
 fuel of `c` (`OForest.oblNode`). The lemmas follow a node through the step of a thread, where a
 node owned by the thread splits off a unit (`OForest.oblNodeStepped`), and through the change of
-owner of a subtree. See `docs/model.md`, §1 and §4. -/
+owner of a subtree (`OForest.oblNodeMoved`). The nodes have the rank zero. See `docs/model.md`,
+§1 and §4.
+
+## Main statements
+`OForest.oblNodes_step`, `OForest.oblNodes_stepped_pieces`, `OForest.oblNode_unstep`,
+`OForest.oblNode_cross_split`, `OForest.oblNode_cross_join`, `OForest.oblNodes_moved_pieces` -/
 
 @[expose] public noncomputable section
 
@@ -39,36 +43,54 @@ private theorem entails_pure_forall₂ {PROP : Type _} [BI PROP] {P : PROP} {α 
 
 namespace OForest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {Idx : Type}
+  [ModelIn Idx B]
 
 /-- The piece of fuel that a node `x` below an obligation `c` stores: strictly above the fuel of
 `c`. -/
-@[reducible] def oblPiece (Ω : Obligations) (x : OblId) : Parent → PROP
+@[reducible] def oblPiece (Ω : Obligations) (x : OblId) : Parent → iProp B GF
   | .obl c => iprop(∃ π, ⌜Ω.fuelOf c < π⌝ ∗ OSat.fuel x π)
   | .thread _ => iprop(True)
+
+instance oblPiece_hasRank (Ω : Obligations) (x : OblId) (p : Parent) :
+    HasRank (oblPiece Ω x p : iProp B GF) Rank.zero := by
+  cases p <;> unfold oblPiece <;> infer_instance
 
 /-- What the invariant holds for the node `x` below `p`: it exists, its fuel is below its bound,
 and its piece. -/
 @[reducible]
-def oblNode (Ω : Obligations) (x : OblId) (p : Parent) : PROP :=
+def oblNode (Ω : Obligations) (x : OblId) (p : Parent) : iProp B GF :=
   iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗ OForest.oblPiece Ω x p)
+
+instance oblNode_hasRank (Ω : Obligations) (x : OblId) (p : Parent) :
+    HasRank (oblNode Ω x p : iProp B GF) Rank.zero := by
+  unfold oblNode; infer_instance
 
 /-- The piece of a node right after a step of thread `i`: exactly the fuel of the parent if the
 node is owned by `i` (it split off a unit), unchanged otherwise. -/
 @[reducible] def oblPieceStepped (Ω : Obligations) (i : ThreadId)
-    (x : OblId) : Parent → PROP
+    (x : OblId) : Parent → iProp B GF
   | .obl c => iprop(∃ π, ⌜(Ω.ownerOf x = some i → π = Ω.fuelOf c) ∧
       (Ω.ownerOf x ≠ some i → Ω.fuelOf c < π)⌝ ∗ OSat.fuel x π)
   | .thread _ => iprop(True)
 
+instance oblPieceStepped_hasRank (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) :
+    HasRank (oblPieceStepped Ω i x p : iProp B GF) Rank.zero := by
+  cases p <;> unfold oblPieceStepped <;> infer_instance
+
 /-- A node of the forest right after a step of thread `i`, before the model round. -/
 @[reducible]
-def oblNodeStepped (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) : PROP :=
+def oblNodeStepped (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) : iProp B GF :=
   iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗ OForest.oblPieceStepped Ω i x p)
 
+instance oblNodeStepped_hasRank (Ω : Obligations) (i : ThreadId) (x : OblId) (p : Parent) :
+    HasRank (oblNodeStepped Ω i x p : iProp B GF) Rank.zero := by
+  unfold oblNodeStepped; infer_instance
+
+/-- A piece stays a piece below a new parent with less fuel than the old one. -/
 theorem oblPiece_reparent {Ω Ω' : Obligations} {x : OblId} {p p' : Parent}
     (h : ∀ c', p' = .obl c' → ∃ c, p = .obl c ∧ Ω'.fuelOf c' ≤ Ω.fuelOf c) :
-    OForest.oblPiece Ω x p ⊢@{PROP} OForest.oblPiece Ω' x p' := by
+    OForest.oblPiece Ω x p ⊢@{iProp B GF} OForest.oblPiece Ω' x p' := by
   cases p' with
   | thread j =>
     iintro -
@@ -82,10 +104,11 @@ theorem oblPiece_reparent {Ω Ω' : Obligations} {x : OblId} {p p' : Parent}
     ipureintro
     exact Ordinal.lt_of_le_of_lt hc hπ
 
+/-- Fuel above the fuel of the parent is a piece. -/
 theorem oblPiece_of_fuel {Ω : Obligations} {k : OblId} {p : Parent}
     {π : Fuel}
     (h : ∀ q, p = .obl q → Ω.fuelOf q < π) :
-    OSat.fuel k π ⊢@{PROP} OForest.oblPiece Ω k p := by
+    OSat.fuel k π ⊢@{iProp B GF} OForest.oblPiece Ω k p := by
   cases p with
   | thread j =>
     iintro -
@@ -98,15 +121,17 @@ theorem oblPiece_of_fuel {Ω : Obligations} {k : OblId} {p : Parent}
     ipureintro
     exact h q rfl
 
+/-- A piece stays a piece when the fuel of its parent decreases. -/
 theorem oblPiece_mono {Ω Ω' : Obligations} {x : OblId} {p : Parent}
     (h : ∀ c, p = .obl c → Ω'.fuelOf c ≤ Ω.fuelOf c) :
-    OForest.oblPiece Ω x p ⊢@{PROP} OForest.oblPiece Ω' x p :=
+    OForest.oblPiece Ω x p ⊢@{iProp B GF} OForest.oblPiece Ω' x p :=
   OForest.oblPiece_reparent fun c hc => ⟨c, hc, h c hc⟩
 
+/-- A node stays a node when its fuel and the fuel of its parent decrease. -/
 theorem oblNode_mono {Ω Ω' : Obligations} {x : OblId} {p : Parent}
     (hx : Ω'.fuelOf x ≤ Ω.fuelOf x)
     (hp : ∀ c, p = .obl c → Ω'.fuelOf c ≤ Ω.fuelOf c) :
-    OForest.oblNode Ω x p ⊢@{PROP} OForest.oblNode Ω' x p := by
+    OForest.oblNode Ω x p ⊢@{iProp B GF} OForest.oblNode Ω' x p := by
   unfold OForest.oblNode
   iintro ⟨#He, ⟨%β, #Hb, %hβ⟩, Hp⟩
   iframe He
@@ -117,17 +142,19 @@ theorem oblNode_mono {Ω Ω' : Obligations} {x : OblId} {p : Parent}
     exact Ordinal.le_trans hx hβ
   · iapply OForest.oblPiece_mono hp $$ Hp
 
+/-- `oblNode_mono` over the parent map. -/
 theorem oblNodes_mono {Ω Ω' : Obligations} {Par : OblMap Parent}
     (h : ∀ x p, get? Par x = some p →
       Ω'.fuelOf x ≤ Ω.fuelOf x ∧ ∀ c, p = .obl c → Ω'.fuelOf c ≤ Ω.fuelOf c) :
-    ([∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p) ⊢@{PROP}
+    ([∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p) ⊢@{iProp B GF}
       [∗map] x ↦ p ∈ Par, OForest.oblNode Ω' x p :=
   BigSepM.bigSepM_mono fun hx => OForest.oblNode_mono (h _ _ hx).1 (h _ _ hx).2
 
+/-- The nodes stay when the fuel of every node is unchanged. -/
 theorem oblNodes_congr {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
     (wf : ForestWf Ω tc Par)
     (h : ∀ x, (get? Par x).isSome → Ω'.fuelOf x = Ω.fuelOf x) :
-    ([∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p) ⊢@{PROP}
+    ([∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p) ⊢@{iProp B GF}
       [∗map] x ↦ p ∈ Par, OForest.oblNode Ω' x p :=
   OForest.oblNodes_mono fun x p hx =>
     ⟨Ordinal.le_of_eq (h x (by simp [hx])), fun c hc => by
@@ -143,7 +170,7 @@ theorem oblNode_step {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
     (i : ThreadId) {x : OblId} {p : Parent} (hx : get? Par x = some p) :
     OForest.oblNode Ω x p ∗
         (if decide (p = .thread i) then OSat.fuelPos x else emp)
-      ⊢@{PROP} |==> (OForest.oblNodeStepped Ω i x p ∗
+      ⊢@{iProp B GF} |==> (OForest.oblNodeStepped Ω i x p ∗
         if decide (Ω.ownerOf x = some i) then iprop(OSat.elem x ∗ OSat.fuelPos x)
         else emp) := by
   cases p with
@@ -205,22 +232,26 @@ theorem oblNode_step {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
           exact ⟨fun h => (ho h).elim, fun _ => hπ⟩
       · iempintro
 
+/-- `oblNode_step` over the parent map: the units of the children of `i` in, the units of
+the nodes of `i` out. -/
 theorem oblNodes_step {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
     (wf : ForestWf Ω tc Par)
     (i : ThreadId) :
     ([∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p) ∗
         ([∗map] x ↦ p ∈ Par,
           if decide (p = .thread i) then OSat.fuelPos x else emp)
-      ⊢@{PROP} |==> (([∗map] x ↦ p ∈ Par, OForest.oblNodeStepped Ω i x p) ∗
+      ⊢@{iProp B GF} |==> (([∗map] x ↦ p ∈ Par, OForest.oblNodeStepped Ω i x p) ∗
         [∗map] x ↦ _p ∈ Par, if decide (Ω.ownerOf x = some i) then
           iprop(OSat.elem x ∗ OSat.fuelPos x) else emp) := by
   rw [← BigSepM.bigSepM_sep_eq, ← BigSepM.bigSepM_sep_eq]
   exact (BigSepM.bigSepM_mono fun hx => OForest.oblNode_step wf i hx).trans (BigSepM.bigSepM_bupd _)
 
+/-- After a progress round of `i`, the fuel of a node of `i` below an obligation `c` is at
+least the fuel of `c` before the round. -/
 theorem oblNodes_stepped_pieces {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent}
     {i : ThreadId}
     (wf : ForestWf Ω tc Par) (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') :
-    osat Ω' ∗ ([∗map] x ↦ p ∈ Par, OForest.oblNodeStepped Ω i x p) ⊢@{PROP}
+    osat Ω' ∗ ([∗map] x ↦ p ∈ Par, OForest.oblNodeStepped Ω i x p) ⊢@{iProp B GF}
       ⌜∀ x c, get? Par x = some (.obl c) → Ω.ownerOf x = some i →
         Ω.fuelOf c ≤ Ω'.fuelOf x⌝ := by
   refine entails_pure_forall₂ fun x c => ?_
@@ -237,10 +268,11 @@ theorem oblNodes_stepped_pieces {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap 
     · exact BI.pure_intro fun _ h => (ho h).elim
   · exact BI.pure_intro fun h => (hx h).elim
 
+/-- A stepped node is a node after the progress round of `i`. -/
 theorem oblNode_unstep {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent} {i : ThreadId}
     (wf : ForestWf Ω tc Par) (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω')
     {x : OblId} {p : Parent} (hx : get? Par x = some p) :
-    OForest.oblNodeStepped Ω i x p ⊢@{PROP} OForest.oblNode Ω' x p := by
+    OForest.oblNodeStepped Ω i x p ⊢@{iProp B GF} OForest.oblNode Ω' x p := by
   cases p with
   | thread j =>
     iintro ⟨#He, ⟨%β, #Hb, %hβ⟩, Hp⟩
@@ -276,16 +308,22 @@ theorem oblNode_unstep {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap Parent} {
 /-- A node `x` during an owner change of the subtree `S`: a node of `S` has split off a unit,
 keeping exactly the fuel of its parent; the other nodes are unchanged. -/
 @[reducible] def oblNodeMoved (Ω : Obligations) (S : OblIds) (x : OblId)
-    (p : Parent) : PROP :=
+    (p : Parent) : iProp B GF :=
   if decide (x ∈ S) then
     iprop(OSat.elem x ∗ (∃ β, OSat.bound x β ∗ ⌜Ω.fuelOf x ≤ β⌝) ∗
       ∃ c, ⌜p = .obl c⌝ ∗ OSat.fuel x (Ω.fuelOf c))
   else OForest.oblNode Ω x p
 
+instance oblNodeMoved_hasRank (Ω : Obligations) (S : OblIds) (x : OblId) (p : Parent) :
+    HasRank (oblNodeMoved Ω S x p : iProp B GF) Rank.zero := by
+  unfold oblNodeMoved; split <;> infer_instance
+
+/-- A node other than `k` before an owner change of `S`: in `S`, it splits a unit off its piece
+and keeps exactly the fuel of its parent; outside `S`, it is unchanged. -/
 theorem oblNode_cross_split {Ω : Obligations} {Par : OblMap Parent} {S : OblIds} {k : OblId}
     (hS : ∀ x, x ∈ S → x ≠ k → ∃ c, get? Par x = some (.obl c)) {x : OblId} {p : Parent}
     (hx : get? (delete Par k) x = some p) :
-    OForest.oblNode Ω x p ⊢@{PROP}
+    OForest.oblNode Ω x p ⊢@{iProp B GF}
       |==> ((if decide (x ∈ S) then OSat.fuelPos x else emp) ∗
         OForest.oblNodeMoved Ω S x p) := by
   unfold OForest.oblNodeMoved
@@ -311,10 +349,11 @@ theorem oblNode_cross_split {Ω : Obligations} {Par : OblMap Parent} {S : OblIds
     imodintro
     iframe H
 
+/-- A moved node is a node after the owner change of the subtree of `k`. -/
 theorem oblNode_cross_join {Ω Ω' : Obligations} {Par : OblMap Parent} {k : OblId}
     {t j : ThreadId} (hrel : ChownRel (Forest.subtree Par k) t j Ω Ω') {x : OblId} {p : Parent}
     (hx : get? (delete Par k) x = some p) :
-    OForest.oblNodeMoved Ω (Forest.subtree Par k) x p ⊢@{PROP} OForest.oblNode Ω' x p := by
+    OForest.oblNodeMoved Ω (Forest.subtree Par k) x p ⊢@{iProp B GF} OForest.oblNode Ω' x p := by
   have hkx : k ≠ x := fun e => by
     subst e
     simp [get?_delete_eq] at hx
@@ -347,11 +386,13 @@ theorem oblNode_cross_join {Ω Ω' : Obligations} {Par : OblMap Parent} {k : Obl
     subst hc
     exact Ordinal.le_of_eq (hrel.fuel_out fun hcS => hxS (Forest.subtree_closed hx hcS))
 
+/-- After the owner change of the subtree of `k`, the fuel of each of its nodes below an
+obligation `c` is at least the fuel of `c` before the change. -/
 theorem oblNodes_moved_pieces {Ω Ω' : Obligations} {Par : OblMap Parent} {k : OblId}
     {t j : ThreadId}
     (hrel : ChownRel (Forest.subtree Par k) t j Ω Ω') :
     osat Ω' ∗ ([∗map] x ↦ p ∈ delete Par k, OForest.oblNodeMoved Ω (Forest.subtree Par k) x p)
-      ⊢@{PROP} ⌜∀ x c, x ∈ Forest.subtree Par k → x ≠ k → get? Par x = some (.obl c) →
+      ⊢@{iProp B GF} ⌜∀ x c, x ∈ Forest.subtree Par k → x ≠ k → get? Par x = some (.obl c) →
         Ω.fuelOf c ≤ Ω'.fuelOf x⌝ := by
   refine entails_pure_forall₂ fun x c => ?_
   by_cases hxS : x ∈ Forest.subtree Par k
@@ -376,8 +417,11 @@ theorem oblNodes_moved_pieces {Ω Ω' : Obligations} {Par : OblMap Parent} {k : 
     · exact BI.pure_intro fun _ h => (h (Classical.not_not.1 hxk)).elim
   · exact BI.pure_intro fun h => (hxS h).elim
 
+/-- The fuel of a live obligation `k` of `osat Ω'` is above the fuel of its parent `q` in `Ω`,
+which its piece bounds. -/
 theorem oblPiece_lt_of_osat {Ω Ω' : Obligations} {k : OblId} {p : Parent} (hk : Ω'.Live k) :
-    osat Ω' ∗ OForest.oblPiece Ω k p ⊢@{PROP} ⌜∀ q, p = .obl q → Ω.fuelOf q < Ω'.fuelOf k⌝ := by
+    osat Ω' ∗ OForest.oblPiece Ω k p ⊢@{iProp B GF}
+      ⌜∀ q, p = .obl q → Ω.fuelOf q < Ω'.fuelOf k⌝ := by
   cases p with
   | thread j =>
     exact BI.pure_intro fun q h => Parent.noConfusion h

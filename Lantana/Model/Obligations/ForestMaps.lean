@@ -4,23 +4,28 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.OForestGhost
+public import Iris.ProofMode
+public import Lantana.Model.Ghost.Cells
+public import Lantana.Model.Obligations.Forest
 
 /-! # The authoritative maps of the obligation forest
 
 The pure relations between a parent map and the authoritative maps of the ghost state of the
-forest: the children map tabulates the children of the threads of the pool and of the nodes
-(`KidsMap`), the status map has the pool as its domain (`StatusMap`), and the bill map holds a
-superset of the children of every thread (`BillMap`); with their changes under the shape changes
-of the forest. Then big operators over the children of a parent and the nodes of a thread.
-See `docs/model.md`, §2. -/
+forest: the map of children tabulates the children of the threads of the pool and of the nodes
+(`KidsMap`), the map of statuses has the pool as its domain (`StatusMap`), and the map of bills
+holds a superset of the children of every thread (`BillMap`); with their changes under the shape
+changes of the forest. Then big operators over the children of a parent and the nodes of a
+thread. See `docs/model.md`, §2.
+
+## Main statements
+`KidsMap.alloc_thread`, `KidsMap.alloc_obl`, `KidsMap.discharge`, `KidsMap.move`,
+`StatusMap.alloc`, `BillMap.insert_kid_thread`, `Forest.bigSepS_kids`, `Forest.bigSepS_owned` -/
 
 @[expose] public noncomputable section
 
 namespace Lantana.Model
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-open Ordinals Ordinal
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 
 /-! ## The authoritative maps, pure part -/
 
@@ -31,17 +36,21 @@ def keyed (tc : Nat) (Par : OblMap Parent) : Parent → Bool
   | .thread i => decide (i < tc)
   | .obl x => (get? Par x).isSome
 
+/-- A thread has an entry exactly when it is in the pool. -/
 @[simp] theorem keyed_thread {tc : Nat} {Par : OblMap Parent} {i : ThreadId} :
     keyed tc Par (.thread i) = decide (i < tc) := rfl
 
+/-- An obligation has an entry exactly when it is a node. -/
 @[simp] theorem keyed_obl {tc : Nat} {Par : OblMap Parent} {x : OblId} :
     keyed tc Par (.obl x) = (get? Par x).isSome := rfl
 
+/-- The entries depend only on the domain of the parent map. -/
 theorem keyed_congr {tc : Nat} {Par Par' : OblMap Parent}
     (h : ∀ x, (get? Par' x).isSome = (get? Par x).isSome) (p : Parent) :
     keyed tc Par' p = keyed tc Par p := by
   cases p <;> simp [h]
 
+/-- Removing an id that is not in a set leaves the set. -/
 theorem diff_singleton_of_not_mem {s : OblIds} {k : OblId} (h : k ∉ s) : s \ {k} = s :=
   LawfulSet.ext fun x => by
     rw [LawfulSet.mem_diff, LawfulSet.mem_singleton]
@@ -62,9 +71,11 @@ open Forest
 
 private theorem ite_true_eq {α : Type _} {a b : α} : (if true = true then a else b) = a := rfl
 
+/-- No thread and no node: the empty map of children. -/
 theorem empty : KidsMap 0 ∅ ∅ := fun p => by
   cases p <;> simp [get?_empty]
 
+/-- An entry of the map of children is a parent with an entry, and its children. -/
 theorem lookup (h : KidsMap tc Par M) {p : Parent} {K : OblIds} (hp : get? M p = some K) :
     keyed tc Par p = true ∧ kids Par p = K := by
   rw [h p] at hp
@@ -74,20 +85,24 @@ theorem lookup (h : KidsMap tc Par M) {p : Parent} {K : OblIds} (hp : get? M p =
     exact ⟨hk, rfl⟩
   · cases hp
 
+/-- A thread with an entry is in the pool. -/
 theorem thread_lt (h : KidsMap tc Par M) {i : ThreadId} {K : OblIds}
     (hp : get? M (.thread i) = some K) : i < tc := by
   have := (h.lookup hp).1
   simpa using this
 
+/-- An obligation with an entry is a node. -/
 theorem obl_isSome (h : KidsMap tc Par M) {q : OblId} {K : OblIds}
     (hp : get? M (.obl q) = some K) : (get? Par q).isSome := by
   have := (h.lookup hp).1
   simpa using this
 
+/-- The next thread has no entry yet. -/
 theorem none_thread (h : KidsMap tc Par M) : get? M (.thread tc) = none := by
   rw [h]
   simp
 
+/-- A new thread enters with no children. -/
 theorem alloc_thread (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω tc Par) :
     KidsMap (tc + 1) Par (insert M (.thread tc) ∅) := by
   intro q
@@ -105,6 +120,7 @@ theorem alloc_thread (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω
         simp [hjt, hjt']
     | obl x => rfl
 
+/-- A new node `k` below `p` enters the children of `p`, and has no children. -/
 theorem alloc_obl (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω tc Par) {k : OblId}
     {p : Parent} {K : OblIds} (hk : get? Par k = none) (hpK : get? M p = some K) :
     KidsMap tc (insert Par k p) (insert (insert M p ({k} ∪ K)) (.obl k) ∅) := by
@@ -135,6 +151,7 @@ theorem alloc_obl (h : KidsMap tc Par M) {Ω : Obligations} (wf : ForestWf Ω tc
     · rw [get?_insert_ne hpq, h q, hdom q (Ne.symm hq), kids_insert_ne hpq,
         diff_singleton_of_not_mem (hkq q)]
 
+/-- A childless node `k` leaves the forest and the children of its parent `p`. -/
 theorem discharge (h : KidsMap tc Par M) {k : OblId} {p : Parent} {K : OblIds}
     (hk : get? Par k = some p) (hkk : kids Par (.obl k) = ∅) (hpK : get? M p = some K) :
     KidsMap tc (delete Par k) (insert (delete M (.obl k)) p (K \ {k})) := by
@@ -167,6 +184,7 @@ theorem discharge (h : KidsMap tc Par M) {k : OblId} {p : Parent} {K : OblIds}
     · rw [get?_delete_ne hq, h q, hdom q (Ne.symm hq), kids_delete,
         diff_singleton_of_not_mem (hkq q (Ne.symm hpq))]
 
+/-- The node `k` moves from `p₁` to `p₂`. -/
 theorem move (h : KidsMap tc Par M) {k : OblId} {p₁ p₂ : Parent} {K₁ K₂ : OblIds}
     (hk : get? Par k = some p₁) (hp₁ : get? M p₁ = some K₁) (hp₂ : get? M p₂ = some K₂) :
     KidsMap tc (insert Par k p₂) (insert (insert M p₁ (K₁ \ {k})) p₂ ({k} ∪ K₂)) := by
@@ -203,18 +221,22 @@ namespace StatusMap
 
 variable {tc : Nat} {T : ThreadMap ThreadStatus}
 
+/-- No thread: the empty map of statuses. -/
 theorem empty : StatusMap 0 ∅ := fun i => by
   simp [get?_empty]
 
+/-- A thread with a status is in the pool. -/
 theorem lt (h : StatusMap tc T) {i : ThreadId} {s : ThreadStatus} (hi : get? T i = some s) :
     i < tc :=
   (h i).1 (by simp [hi])
 
+/-- The next thread has no status yet. -/
 theorem none (h : StatusMap tc T) : get? T tc = none := by
   cases e : get? T tc with
   | none => rfl
   | some s => exact absurd (h.lt e) (Nat.lt_irrefl tc)
 
+/-- A new thread enters with a status. -/
 theorem alloc (h : StatusMap tc T) (s : ThreadStatus) : StatusMap (tc + 1) (insert T tc s) :=
   fun i => by
     by_cases hi : tc = i
@@ -224,6 +246,7 @@ theorem alloc (h : StatusMap tc T) (s : ThreadStatus) : StatusMap (tc + 1) (inse
       have hi' : i ≠ tc := fun e => hi e.symm
       exact ⟨Nat.lt_succ_of_lt, fun h' => Nat.lt_of_le_of_ne (Nat.le_of_lt_succ h') hi'⟩
 
+/-- The status of a thread of the pool changes. -/
 theorem update (h : StatusMap tc T) {i : ThreadId} (s : ThreadStatus) (hi : i < tc) :
     StatusMap tc (insert T i s) := fun j => by
   by_cases hij : i = j
@@ -245,22 +268,27 @@ variable {tc : Nat} {Par : OblMap Parent} {C : ThreadMap OblIds}
 
 open Forest LawfulSet
 
+/-- No thread: the empty map of bills. -/
 theorem empty : BillMap 0 ∅ ∅ :=
   ⟨fun i => by simp [get?_empty], fun i B h => by simp [get?_empty] at h⟩
 
+/-- The bill of a thread holds its children. -/
 theorem lookup (h : BillMap tc Par C) {i : ThreadId} {B : OblIds} (hi : get? C i = some B) :
     kids Par (.thread i) ⊆ B :=
   h.2 i B hi
 
+/-- The next thread has no bill yet. -/
 theorem none (h : BillMap tc Par C) : get? C tc = none := by
   cases e : get? C tc with
   | none => rfl
   | some B => exact absurd ((h.1 tc).1 (by simp [e])) (Nat.lt_irrefl tc)
 
+/-- The bills still hold the children of the threads when these shrink. -/
 theorem mono {Par' : OblMap Parent} (h : BillMap tc Par C)
     (hP : ∀ j, kids Par' (.thread j) ⊆ kids Par (.thread j)) : BillMap tc Par' C :=
   ⟨h.1, fun j B hj => subset_trans (hP j) (h.2 j B hj)⟩
 
+/-- The bill of a thread changes to another superset of its children. -/
 theorem update (h : BillMap tc Par C) {i : ThreadId} {B B' : OblIds} (hi : get? C i = some B)
     (hB' : kids Par (.thread i) ⊆ B') : BillMap tc Par (insert C i B') := by
   refine ⟨fun j => ?_, fun j B'' hj => ?_⟩
@@ -278,6 +306,7 @@ theorem update (h : BillMap tc Par C) {i : ThreadId} {B B' : OblIds} (hi : get? 
     · rw [get?_insert_ne hij] at hj
       exact h.2 j B'' hj
 
+/-- A new thread enters with an empty bill. -/
 theorem alloc_thread (h : BillMap tc Par C) {Ω : Obligations} (wf : ForestWf Ω tc Par) :
     BillMap (tc + 1) Par (insert C tc ∅) := by
   refine ⟨fun j => ?_, fun j B hj => ?_⟩
@@ -295,12 +324,14 @@ theorem alloc_thread (h : BillMap tc Par C) {Ω : Obligations} (wf : ForestWf Ω
     · rw [get?_insert_ne hjt] at hj
       exact h.2 j B hj
 
+/-- A new node below a parent that is not a thread leaves the bills. -/
 theorem insert_kid (h : BillMap tc Par C) {k : OblId} {p : Parent}
     (hp : ∀ j, p ≠ .thread j) : BillMap tc (insert Par k p) C :=
   h.mono fun j => by
     rw [kids_insert_ne (hp j)]
     exact diff_subset_left
 
+/-- A new node below thread `i` enters the bill of `i`. -/
 theorem insert_kid_thread (h : BillMap tc Par C) {k : OblId} {i : ThreadId} {B : OblIds}
     (hi : get? C i = some B) : BillMap tc (insert Par k (.thread i)) (insert C i ({k} ∪ B)) := by
   have hB : kids (insert Par k (.thread i)) (.thread i) ⊆ {k} ∪ B := by
@@ -328,6 +359,7 @@ section BigOp
 
 variable {PROP : Type _} [BI PROP]
 
+/-- A big separating conjunction over the keys of a filtered map is one over the map. -/
 theorem bigSepS_dom_filter {V : Type _} (m : OblMap V) (φ : OblId → V → Bool)
     (Φ : OblId → PROP) :
     ([∗set] x ∈ (FiniteMap.dom_set (PartialMap.filter φ m) : OblIds), Φ x) ⊣⊢
@@ -336,17 +368,21 @@ theorem bigSepS_dom_filter {V : Type _} (m : OblMap V) (φ : OblId → V → Boo
   rw [BigSepM.bigSepM_filter_cond]
   exact .rfl
 
+/-- A big separating conjunction over the children of `p` is one over the parent map. -/
 theorem Forest.bigSepS_kids (Par : OblMap Parent) (p : Parent) (Φ : OblId → PROP) :
     ([∗set] x ∈ Forest.kids Par p, Φ x) ⊣⊢
       [∗map] x ↦ q ∈ Par, if decide (q = p) then Φ x else emp :=
   bigSepS_dom_filter Par _ Φ
 
+/-- A big separating conjunction over the nodes owned by `i` is one over the parent map. -/
 theorem Forest.bigSepS_owned (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId)
     (Φ : OblId → PROP) :
     ([∗set] x ∈ Forest.owned Ω Par i, Φ x) ⊣⊢
       [∗map] x ↦ _q ∈ Par, if decide (Ω.ownerOf x = some i) then Φ x else emp :=
   bigSepS_dom_filter Par _ Φ
 
+/-- A big separating conjunction over a set of nodes but `k` is one over the parent map
+without `k`. -/
 theorem bigSepS_diff_delete (Par : OblMap Parent) (S : OblIds) (k : OblId)
     (hS : ∀ x, x ∈ S → (get? Par x).isSome) (Φ : OblId → PROP) :
     ([∗set] x ∈ S \ {k}, Φ x) ⊣⊢
@@ -368,6 +404,7 @@ theorem bigSepS_diff_delete (Par : OblMap Parent) (S : OblIds) (k : OblId)
 
 end BigOp
 
+/-- The empty set minus any set is empty. -/
 theorem Forest.empty_diff (S : OblIds) : (∅ : OblIds) \ S = ∅ :=
   LawfulSet.ext fun x => by
     rw [LawfulSet.mem_diff]

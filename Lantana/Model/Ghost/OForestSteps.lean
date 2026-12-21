@@ -4,14 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.OForest
+public import Lantana.Model.Ghost.OForest
 
 /-! # The obligation forest: rules for obligations
 
 The rules of the forest invariant `oforest` for obligations: their allocation and discharge,
 their moves with and without a change of owner, and the step of a thread (`oforest_step`,
 `oforest_osat_step`), which takes the nodes of the thread through the round of the step.
-See `docs/model.md`, §1 and §4. -/
+See `docs/model.md`, §1 and §4.
+
+## Main statements
+`oforest_alloc_obl`, `oforest_discharge_obl`, `oforest_move_same`, `oforest_move_up`,
+`oforest_move_cross`, `oforest_step`, `oforest_osat_step` -/
 
 @[expose] public noncomputable section
 
@@ -22,13 +26,14 @@ open Ordinals Ordinal
 
 section Oforest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGS_gen G]
-  {crashed : ThreadId → Prop}
+variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)] {Idx : Type}
+  [ModelIn Idx B] {crashed : ThreadId → Prop}
 
 /-! ## Obligations: allocation and discharge -/
 
+/-- A new obligation `k`, allocated discharged in the model, stays out of the forest. -/
 theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk : get? Ω k = none) :
-    oforest Ω tc crashed ⊢@{PROP} oforest (insert Ω k .discharged) tc crashed := by
+    oforest Ω tc crashed ⊢@{iProp B GF} oforest (insert Ω k .discharged) tc crashed := by
   unfold oforest
   iintro ⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩
   have hkPar := wf.none_of_none hk
@@ -52,11 +57,11 @@ theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk :
 bill; below an obligation, it brings its piece. -/
 theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
     {a β : Fuel} {i : ThreadId} (hk : get? Ω k = none) (hp : Ω.OwnedBelow p i a)
-    (hab : a ≤ β) (B : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p B ∗ OSat.bound k β
+    (hab : a ≤ β) (D : OblIds) :
+    oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p D ∗ OSat.bound k β
         ∗ OForest.oblPiece Ω k p
-      ⊢@{PROP} |==> (oforest (insert Ω k (.assigned a i)) tc crashed ∗ ⌜k ∉ K⌝ ∗
-        OForest.kids p ({k} ∪ K) ∗ OForest.parBill p ({k} ∪ B) ∗ OForest.kids (.obl k) ∅) := by
+      ⊢@{iProp B GF} |==> (oforest (insert Ω k (.assigned a i)) tc crashed ∗ ⌜k ∉ K⌝ ∗
+        OForest.kids p ({k} ∪ K) ∗ OForest.parBill p ({k} ∪ D) ∗ OForest.kids (.obl k) ∅) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hp, HB, #Hb, Hpc⟩
   icases OForest.kidsAuth_lookup M p K $$ [$HM $Hp] with %hpK
@@ -92,7 +97,7 @@ theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds
   icases Hi with (Hei | ⟨-, Hkd, %hownd⟩)
   · imod OForest.kidsAuth_update M p K ({k} ∪ K) $$ [$HM $Hp] with ⟨HM, Hp⟩
     imod OForest.kidsAuth_insert hMk ∅ $$ HM with ⟨HM, Hk⟩
-    imod OForest.billAuth_insert_kid hC k p B $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
+    imod OForest.billAuth_insert_kid hC k p D $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
     imodintro
     iframe Hp Hk HB
     isplitl
@@ -133,7 +138,7 @@ theorem oforest_alloc_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds
 /-- A childless obligation `k` leaves the forest, to be discharged. -/
 theorem oforest_discharge_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
     (hk : k ∈ K) :
-    oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.kids (.obl k) ∅ ⊢@{PROP}
+    oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.kids (.obl k) ∅ ⊢@{iProp B GF}
       |==> (oforest (insert Ω k .discharged) tc crashed ∗ OForest.kids p (K \ {k})) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hp, Hk⟩
@@ -181,11 +186,11 @@ theorem oforest_discharge_obl {Ω : Obligations} {tc : Nat} {p : Parent} {K : Ob
 bill, with a new piece below an obligation. -/
 theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds} {k : OblId}
     {t : ThreadId} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
-    (hp₂ : Ω.OwnedBelow p₂ t (Ω.fuelOf k)) (B₂ : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗ OForest.parBill p₂ B₂ ∗
+    (hp₂ : Ω.OwnedBelow p₂ t (Ω.fuelOf k)) (D₂ : OblIds) :
+    oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗ OForest.parBill p₂ D₂ ∗
         OForest.oblPiece Ω k p₂
-      ⊢@{PROP} |==> (⌜k ∉ K₂⌝ ∗ oforest Ω tc crashed ∗ OForest.kids p₁ (K₁ \ {k}) ∗
-        OForest.kids p₂ ({k} ∪ K₂) ∗ OForest.parBill p₂ ({k} ∪ B₂)) := by
+      ⊢@{iProp B GF} |==> (⌜k ∉ K₂⌝ ∗ oforest Ω tc crashed ∗ OForest.kids p₁ (K₁ \ {k}) ∗
+        OForest.kids p₂ ({k} ∪ K₂) ∗ OForest.parBill p₂ ({k} ∪ D₂)) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, H₁, H₂, HB, Hpc⟩
   by_cases hp : p₁ = p₂
@@ -207,7 +212,7 @@ theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K�
     exact h
   imod OForest.kidsAuth_update M p₁ K₁ (K₁ \ {k}) $$ [$HM $H₁] with ⟨HM, H₁⟩
   imod OForest.kidsAuth_update _ p₂ K₂ ({k} ∪ K₂) $$ [$HM $H₂] with ⟨HM, H₂⟩
-  imod OForest.billAuth_insert_kid hC k p₂ B₂ $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
+  imod OForest.billAuth_insert_kid hC k p₂ D₂ $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
   imodintro
   iframe H₁ H₂ HB
   isplitr
@@ -232,10 +237,10 @@ theorem oforest_move_same {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K�
 /-- A grandchild `x`, child of `k`, moves up to the parent `p` of `k` and enters its bill, for
 free: its piece above the fuel of `k` is above the fuel of `p`. -/
 theorem oforest_move_up {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} {k : OblId}
-    {Kk : OblIds} {x : OblId} (hk : k ∈ K) (hx : x ∈ Kk) (B : OblIds) :
-    oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p B ∗ OForest.kids (.obl k) Kk
-      ⊢@{PROP} |==> (⌜x ∉ K⌝ ∗ oforest Ω tc crashed ∗ OForest.kids p ({x} ∪ K) ∗
-        OForest.parBill p ({x} ∪ B) ∗ OForest.kids (.obl k) (Kk \ {x})) := by
+    {Kk : OblIds} {x : OblId} (hk : k ∈ K) (hx : x ∈ Kk) (D : OblIds) :
+    oforest Ω tc crashed ∗ OForest.kids p K ∗ OForest.parBill p D ∗ OForest.kids (.obl k) Kk
+      ⊢@{iProp B GF} |==> (⌜x ∉ K⌝ ∗ oforest Ω tc crashed ∗ OForest.kids p ({x} ∪ K) ∗
+        OForest.parBill p ({x} ∪ D) ∗ OForest.kids (.obl k) (Kk \ {x})) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hp, HB, Hk⟩
   by_cases hp : p = .obl k
@@ -261,7 +266,7 @@ theorem oforest_move_up {Ω : Obligations} {tc : Nat} {p : Parent} {K : OblIds} 
     exact ⟨k, rfl, Ordinal.le_of_lt (wf.obl k c' hPk).2⟩
   imod OForest.kidsAuth_update M (.obl k) Kk (Kk \ {x}) $$ [$HM $Hk] with ⟨HM, Hk⟩
   imod OForest.kidsAuth_update _ p K ({x} ∪ K) $$ [$HM $Hp] with ⟨HM, Hp⟩
-  imod OForest.billAuth_insert_kid hC x p B $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
+  imod OForest.billAuth_insert_kid hC x p D $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
   imodintro
   iframe Hp Hk HB
   isplitr
@@ -290,14 +295,14 @@ its bill: its whole subtree passes to `j`, `k` burning `u` and the other nodes a
 pieces; below an obligation, `k` brings its new piece. -/
 theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K₁ K₂ : OblIds}
     {k : OblId} {t j : ThreadId} {u : Fuel} (hk : k ∈ K₁) (ht : Ω.ownerOf k = some t)
-    (htj : t ≠ j) (hu : 0 < u) (hp₂ : Ω.OwnedBy p₂ j) (B₂ : OblIds) :
+    (htj : t ≠ j) (hu : 0 < u) (hp₂ : Ω.OwnedBy p₂ j) (D₂ : OblIds) :
     osat Ω ∗ oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗
-      OForest.parBill p₂ B₂ ∗
+      OForest.parBill p₂ D₂ ∗
         OSat.fuel k u ∗ OForest.oblPiece Ω k p₂
-      ⊢@{PROP} |==> ∃ Ω', ⌜Obligations.NoDischarge Ω Ω' ∧
+      ⊢@{iProp B GF} |==> ∃ Ω', ⌜Obligations.NoDischarge Ω Ω' ∧
         (∀ x, (get? Ω' x).isSome ↔ (get? Ω x).isSome) ∧
         k ∉ K₂⌝ ∗ osat Ω' ∗ oforest Ω' tc crashed ∗ OForest.kids p₁ (K₁ \ {k}) ∗
-        OForest.kids p₂ ({k} ∪ K₂) ∗ OForest.parBill p₂ ({k} ∪ B₂) := by
+        OForest.kids p₂ ({k} ∪ K₂) ∗ OForest.parBill p₂ ({k} ∪ D₂) := by
   unfold oforest
   iintro ⟨Hs, ⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, H₁, H₂, HB, Hu, Hpc⟩
   by_cases hp : p₁ = p₂
@@ -374,7 +379,7 @@ theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K
     · exact h
   imod OForest.kidsAuth_update M p₁ K₁ (K₁ \ {k}) $$ [$HM $H₁] with ⟨HM, H₁⟩
   imod OForest.kidsAuth_update _ p₂ K₂ ({k} ∪ K₂) $$ [$HM $H₂] with ⟨HM, H₂⟩
-  imod OForest.billAuth_insert_kid hC k p₂ B₂ $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
+  imod OForest.billAuth_insert_kid hC k p₂ D₂ $$ [$HC $HB] with ⟨%C', %hC', HC, HB⟩
   imodintro
   iexists Ω'
   iframe Hs H₁ H₂ HB
@@ -409,15 +414,15 @@ theorem oforest_move_cross {Ω : Obligations} {tc : Nat} {p₁ p₂ : Parent} {K
 /-- A step of thread `i`: the obligations `G` of `i` get a unit each (the children of `i` from the
 bill, the others from their pieces), and the invariant comes back after a progress round of `i`
 that keeps the owners. -/
-theorem oforest_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
-    oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, OSat.fuelPos k)
-      ⊢@{PROP} |==> ∃ G : OblIds, ⌜∀ x, x ∈ G ↔ Ω.ownerOf x = some i⌝ ∗
-        OForest.bill i B ∗ ([∗set] k ∈ G, OSat.elem k ∗ OSat.fuelPos k) ∗
+theorem oforest_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (D : OblIds) :
+    oforest Ω tc crashed ∗ OForest.bill i D ∗ ([∗set] k ∈ D, OSat.fuelPos k)
+      ⊢@{iProp B GF} |==> ∃ G : OblIds, ⌜∀ x, x ∈ G ↔ Ω.ownerOf x = some i⌝ ∗
+        OForest.bill i D ∗ ([∗set] k ∈ G, OSat.elem k ∗ OSat.fuelPos k) ∗
         ∀ Ω' : Obligations, ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω'⌝ -∗
           ⌜∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ -∗ osat Ω' -∗ (osat Ω' ∗ oforest Ω' tc crashed) := by
   unfold oforest
   iintro ⟨⟨%Par, %M, %T, %C, %⟨wf, hM, hT, hC⟩, HM, HT, HC, Hth, Hx, Hn⟩, Hk, Hu⟩
-  icases OForest.billAuth_lookup C i B $$ [$HC $Hk] with %hB
+  icases OForest.billAuth_lookup C i D $$ [$HC $Hk] with %hB
   ihave Hu := BigSepS.bigSepS_subseteq (hC.lookup hB) $$ Hu
   icases (Forest.bigSepS_kids Par _ _).mp $$ Hu with Hu
   imod OForest.oblNodes_step wf i $$ [$Hn $Hu] with ⟨Hn, Hg⟩
@@ -446,12 +451,12 @@ theorem oforest_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
   · iapply BigSepM.bigSepM_mono (fun hx => OForest.oblNode_unstep wf hp hx) $$ Hn
 
 /-- `oforest_step` with its progress round (`osat_progress_owner`). -/
-theorem oforest_osat_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (B : OblIds) :
-    osat Ω ∗ oforest Ω tc crashed ∗ OForest.bill i B ∗ ([∗set] k ∈ B, OSat.fuelPos k)
-      ⊢@{PROP} |==> ∃ Ω', ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
-        ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ ∗ osat Ω' ∗ oforest Ω' tc crashed ∗ OForest.bill i B := by
+theorem oforest_osat_step (Ω : Obligations) (tc : Nat) (i : ThreadId) (D : OblIds) :
+    osat Ω ∗ oforest Ω tc crashed ∗ OForest.bill i D ∗ ([∗set] k ∈ D, OSat.fuelPos k)
+      ⊢@{iProp B GF} |==> ∃ Ω', ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
+        ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ ∗ osat Ω' ∗ oforest Ω' tc crashed ∗ OForest.bill i D := by
   iintro ⟨Hs, H⟩
-  imod oforest_step Ω tc i B $$ H with ⟨%G, %hG, Hk, Hg, Hclose⟩
+  imod oforest_step Ω tc i D $$ H with ⟨%G, %hG, Hk, Hg, Hclose⟩
   ihave Hg := BigSepS.bigSepS_mono_of_forall (fun _ => BI.sep_elim_right) $$ Hg
   imod osat_progress_owner i G hG $$ [$Hs $Hg] with ⟨%Ω', Hs, %⟨hp, hown⟩⟩
   icases Hclose $$ %Ω' %hp %hown Hs with ⟨Hs, H⟩
