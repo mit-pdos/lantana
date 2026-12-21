@@ -468,7 +468,6 @@ elab_rules : tactic
       evalTactic (← `(tactic| focusLastIrisGoal (try lwp_expr_simp)))
       appendGoals g.toList
 
-
 /-! ## Values -/
 
 /-- The postcondition `P` at the value eliminates the model update `mupd β d E E`: it is a `glwp`
