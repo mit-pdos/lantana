@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Init
+public import Lantana.Upstream.FUpd
 public import NoStepIndex.Model.Inv.Ordinals
 
 /-! # The propositions of Lantana
@@ -19,6 +20,10 @@ layers (`Fuel = Ordinal.{1}`, `Lantana/Prelude/Ordinal.lean`), since the supremu
 smaller universe is a component of the base with no lift. The file imports the model only, so
 that `Lib/` reaches no module of the program logic.
 
+Iris-Lean states laws of its own masked update under fourteen names of the package's, in the
+namespace `Iris`, which Lantana's files open beside `NoStepIndex`: a bare name would be ambiguous
+under `iapply` and `imod`. Inside the namespace `Lantana` these names are the package's.
+
 ## Main statements
 `iProp` -/
 
@@ -32,6 +37,10 @@ open Ordinals (Ordinal)
 base `B` in `Type 2` and the ghost state `GF` in `Type 3`. -/
 abbrev iProp (B : Type 2) [UCMRA B] (GF : Type 3 → Type 3) [∀ X, UCMRA (GF X)] : Type 3 :=
   NoStepIndex.IProp Ordinal.{2} B GF
+
+export NoStepIndex (fupd_and fupd_elim fupd_forall fupd_frame_left fupd_frame_right fupd_intro
+  fupd_mask_frame_right fupd_mask_intro fupd_mask_mono fupd_mono fupd_or fupd_sep fupd_trans
+  fupd_wand_right)
 
 end Lantana
 

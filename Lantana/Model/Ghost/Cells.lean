@@ -10,6 +10,7 @@ public import Lantana.Algebra.BCred
 public import Lantana.Lib.GhostMapAt
 public import Lantana.Lib.MonoListAt
 public import Lantana.Lib.MonoNatAt
+public import Lantana.Upstream.Base
 public import Lantana.Model.Obligations.Obligation
 
 /-! # The cells of the obligation model
@@ -90,7 +91,10 @@ instance OSatR.instUCMRA : UCMRA OSatR := by unfold OSatR; infer_instance
 
 /-- The cells of the witnesses: the map of the names of each witness's credits, and the named
 credits. -/
-abbrev OWitR : Type 2 := GhostMapR OblId GName OblMap × GenMap (BCred Fuel)
+def OWitR : Type 2 := GhostMapR OblId GName OblMap × GenMap (BCred Fuel)
+
+/-- Found in one step. -/
+instance OWitR.instUCMRA : UCMRA OWitR := by unfold OWitR; infer_instance
 
 /-- The cells of the forest: the maps of children, of the status of the threads and of their
 bills. -/
@@ -136,12 +140,12 @@ instance ModelR.instUCMRA {Idx : Type} : UCMRA (ModelR Idx) := by unfold ModelR;
   unfold OSatR; infer_instance
 
 /-- The map of the names of each witness's credits. -/
-@[instance_reducible] def OWitR.names : Component (GhostMapR OblId GName OblMap) OWitR :=
-  Component.left
+@[instance_reducible] def OWitR.names : Component (GhostMapR OblId GName OblMap) OWitR := by
+  unfold OWitR; infer_instance
 
 /-- The named credits of the witnesses. -/
-@[instance_reducible] def OWitR.credits : Component (GenMap (BCred Fuel)) OWitR :=
-  Component.right
+@[instance_reducible] def OWitR.credits : Component (GenMap (BCred Fuel)) OWitR := by
+  unfold OWitR; infer_instance
 
 /-- The map of children. -/
 @[instance_reducible] def OForestR.kids :
@@ -297,15 +301,6 @@ theorem modelInit_valid (Idx : Type) (n : Nat) : ✓ modelInit Idx n :=
 section Init
 variable {B : Type 2} [UCMRA B] {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
-/-- Ownership of a pair at a component of a product is ownership of its two factors. -/
-theorem ownOf_pair {M : Type v} [UCMRA M] {A₁ : Type v₁} {A₂ : Type v₂} [UCMRA A₁] [UCMRA A₂]
-    {c : Component (A₁ × A₂) M} (a₁ : A₁) (a₂ : A₂) :
-    ownOf c (a₁, a₂) ⊣⊢ ownOf (c.comp Component.left) a₁ ∗ ownOf (c.comp Component.right) a₂ := by
-  have e : ((a₁, a₂) : A₁ × A₂) = (a₁, unit) • (unit, a₂) :=
-    Prod.ext unit_right_id.symm unit_left_id.symm
-  rw [e]
-  exact ownOf_op
-
 variable {Idx : Type} [ModelIn Idx B]
 
 /-- Ownership of an element of the cells of the model is ownership of its groups. -/
@@ -336,6 +331,13 @@ theorem ownOf_osatR {M : Type v} [UCMRA M] {c : Component OSatR M}
     (A₂ := GenMap (Agree (DiscreteO Fuel)) × GenMap (Bank Fuel)) _ _).trans <|
     sep_congr .rfl (ownOf_pair (A₁ := GenMap (Agree (DiscreteO Fuel))) (A₂ := GenMap (Bank Fuel))
       _ _)
+
+/-- Ownership of an element of the cells of the witnesses is ownership of its cells. -/
+theorem ownOf_owitR {M : Type v} [UCMRA M] {c : Component OWitR M}
+    (ns : GhostMapR OblId GName OblMap) (cr : GenMap (BCred Fuel)) :
+    ownOf c ((ns, cr) : OWitR) ⊣⊢
+      ownOf (c.comp OWitR.names) ns ∗ ownOf (c.comp OWitR.credits) cr :=
+  ownOf_pair (A₁ := GhostMapR OblId GName OblMap) (A₂ := GenMap (BCred Fuel)) (c := c) ns cr
 
 /-- Ownership of an element of the cells of the forest is ownership of its cells. -/
 theorem ownOf_oforestR {M : Type v} [UCMRA M] {c : Component OForestR M}
@@ -377,12 +379,10 @@ theorem ownBaseIn_modelInit (n : Nat) :
           (fun _ => MonoNat.auth (.own 1) (MaxNat.ofNat 0) : Idx → MonoNat)) :=
   (ownOf_modelR _ _ _ _ _).1.trans <|
     sep_mono ((ownOf_osatR _ _ _ _).1.trans (sep_mono_right sep_elim_left)) <|
-    sep_mono ((ownOf_pair (A₁ := GhostMapR OblId GName OblMap) (A₂ := GenMap (BCred Fuel))
-      _ _).1.trans sep_elim_left) <|
+    sep_mono ((ownOf_owitR _ _).1.trans sep_elim_left) <|
     sep_mono (ownOf_oforestR _ _ _).1 <| sep_mono .rfl <|
     (ownOf_ofairR _ _ _).1.trans <| sep_mono_left <|
-      (ownOf_pair (A₁ := GhostMapR OblId GName OblMap) (A₂ := GenMap (BCred Fuel))
-        _ _).1.trans sep_elim_left
+      (ownOf_owitR _ _).1.trans sep_elim_left
 
 /-- The initial resources of a run in a base with the model: an element of the base, valid, whose
 ownership gives the whole authority of every cell of the model (`ownBaseIn_modelInit`). A base

@@ -8,7 +8,7 @@ public import Iris.Algebra.HeapView
 public import Iris.BI.Lib.Fractional
 public import Iris.ProofMode
 public import Lantana.IProp
-public import Lantana.Model.Base
+public import Lantana.Upstream.Base
 
 /-! # The heap
 

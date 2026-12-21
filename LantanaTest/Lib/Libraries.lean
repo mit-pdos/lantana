@@ -6,7 +6,7 @@ module
 
 public import Lantana.Algebra.BCred
 public import Lantana.Lib
-public import Lantana.Model.FUpd
+public import Lantana.Upstream.FUpd
 public import Lantana.Prelude.NatMap
 public import NoStepIndex.Model.Inv.Invariants
 public import NoStepIndex.Model.Inv.Soundness
@@ -19,7 +19,7 @@ The libraries of `Lantana/Lib/` in a base that is their product, with components
 proposition the least rank, so that an invariant stores it with no side condition; one small
 example per library. Then, at any base in `Type 2`: invariants opened with `iinv`, an invariant
 that stores an invariant, big operators, pure facts read under updates, soundness, the laws of
-`Lantana/Model/FUpd.lean`, and which names of laws resolve outside `namespace NoStepIndex`. -/
+`Lantana/Upstream/FUpd.lean`, and which names of laws resolve outside `namespace NoStepIndex`. -/
 
 @[expose] public noncomputable section
 
@@ -344,7 +344,7 @@ example (φ : Prop) (hφ : φ) : φ := by
   ipureintro
   exact h
 
-/-! ## The laws of `Lantana/Model/FUpd.lean`
+/-! ## The laws of `Lantana/Upstream/FUpd.lean`
 
 Outside `namespace NoStepIndex`, `iapply` and `imod` find `fupd_mask_intro` ambiguous with
 Iris-Lean's; the qualified name resolves it (see the last section). -/
@@ -451,7 +451,7 @@ end LantanaTest.Lib.Libraries
 /-! ## Inside the namespace `Lantana`
 
 There the names that the package shares with Iris-Lean are the package's (the export of
-`Lantana/Model/FUpd.lean`), under `iapply` and `imod` too. -/
+`Lantana/IProp.lean`), under `iapply` and `imod` too. -/
 
 namespace Lantana.LibrariesTest
 open Iris Iris.BI Iris.ProofMode NoStepIndex
