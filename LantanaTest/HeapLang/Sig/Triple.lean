@@ -284,6 +284,17 @@ example (G : S.Know) (i : ThreadId) (f : Val) (n : Int) (D : OblIds) (Φ : Val �
   lwp_apply Hf $$ %n %D [$HD $HF]
   iexact HΦ
 
+/-- `lwp_smart_apply` of a known triple: the pure steps first, paid from the fuel given. -/
+example (G : S.Know) (i : ThreadId) (f : Val) (n : Int) (D : OblIds) (Φ : Val → S.iProp) :
+    (∀ (m : Int) (D' : OblIds), known[G](l{{ thCarriers j D' ∗ Obl.fuels D' 2 }} hl(v(&f) #m) @
+      j ; ⊤ l{{ v, ⌜v = hl_val(#(m + 1 : Int))⌝ ∗ thCarriers j D' }})) ∗
+      threadExpr i [] hl(let x := #n; v(&f) x) ∗ thCarriers i D ∗ Obl.fuels D 4 ∗
+      (∀ v, threadExpr i [] (ofVal v) ∗ (⌜v = hl_val(#(n + 1 : Int))⌝ ∗ thCarriers i D) -∗ Φ v) ⊢
+      LWP hl(let x := #n; v(&f) x) @ G ; i ; ⊤ {{ Φ }} := by
+  iintro ⟨Hf, HT, HD, HF, HΦ⟩
+  lwp_smart_apply Hf $$ %n %D [$HD $HF]
+  iexact HΦ
+
 /-- What is known, at a generated knowledge: the known triple is taken at the goal's; the side
 condition that the tactic of the rule does not prove is left as a goal. -/
 example (G : S.Know) [S.Generated G] (i : ThreadId) (e : Exp) (p : S.Code) (q : Val → S.Code)
