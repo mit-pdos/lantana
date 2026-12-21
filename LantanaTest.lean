@@ -74,6 +74,7 @@ public import LantanaTest.HeapLang.SpecRules
 public import LantanaTest.HeapLang.Sig.Rules
 public import LantanaTest.HeapLang.Sig.Invariants
 public import LantanaTest.HeapLang.Sig.Claims
+public import LantanaTest.HeapLang.Sig.Temporal
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
 public import LantanaTest.ToyMach.Resources
