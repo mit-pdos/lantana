@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.Witness
+public import Lantana.Model.Obligations.Witness
 
 /-! # Round relations of the obligation model
 

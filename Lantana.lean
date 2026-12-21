@@ -8,5 +8,6 @@ public import Lantana.Init
 public import Lantana.Prelude
 public import Lantana.Temporal
 public import Lantana.Algebra
+public import Lantana.Model
 
 /-! # Lantana: a separation logic for liveness, with its languages, examples and budgets -/

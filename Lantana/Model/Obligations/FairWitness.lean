@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Obligations.Obligation
+public import Lantana.Model.Obligations.Obligation
 public import Lantana.Temporal.Fairness.FairnessAssumption
 
 /-! # Fairness witnesses
@@ -119,7 +119,7 @@ theorem FairInvLb.exists_move {δ₁ δ₂ : Idx → Nat} {mv : Idx → CounterM
       | .reset, .waiting _ => .granted
       | _, .waiting _ => .waiting (δ₂ fw.1)
       | _, .granted => .granted)
-  refine ⟨PartialMap.map next FW₁, MapForall2.intro fun k => ?_, fun k f b hk => ?_⟩
+  refine ⟨Iris.Std.PartialMap.map next FW₁, MapForall2.intro fun k => ?_, fun k f b hk => ?_⟩
   · rw [get?_map]
     cases e : get? FW₁ k with
     | none => exact .inl ⟨rfl, rfl⟩
@@ -154,7 +154,7 @@ theorem FairInvLb.exists_extends {δ : Idx → Nat} {new : FairWitMap Idx}
     {FW₁ : FairWitMap (Idx × FairWitness)} (h : FairInvLb δ FW₁)
     (hnew : ∀ k, (get? new k).isSome → get? FW₁ k = none) :
     ∃ FW₂, FairWitnesses.Extends new FW₁ FW₂ ∧ FairInvLb δ FW₂ := by
-  refine ⟨PartialMap.union (PartialMap.map (fun f => (f, .waiting (δ f))) new) FW₁,
+  refine ⟨PartialMap.union (Iris.Std.PartialMap.map (fun f => (f, .waiting (δ f))) new) FW₁,
     ⟨fun k hk => ?_, fun k f hk => ?_⟩, fun k f b hk => ?_⟩
   · simp only [PartialMap.union, get?_merge, get?_map, hk]
     cases get? FW₁ k <;> rfl
