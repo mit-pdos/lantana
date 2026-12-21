@@ -11,6 +11,9 @@ public import LantanaTest.Model.World
 public import LantanaTest.Model.Ghost.OSat
 public import LantanaTest.Model.Ghost.OWit
 public import LantanaTest.Model.Ghost.OForest
+public import LantanaTest.Model.Ghost.OFair
+public import LantanaTest.Model.Preds
+public import LantanaTest.Model.Inv
 public import LantanaTest.Prelude
 public import LantanaTest.Temporal
 public import LantanaTest.Temporal.LeadsTo

@@ -4,29 +4,36 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import LantanaTest.Trace.Cameras
+public import LantanaTest.Model.World
+public import Lantana.Model.Ghost.OFair
 
 /-! # Tests of the ghost state of fairness witnesses
 
-At the closed world of `LantanaTest.Trace.Cameras`, with assumptions indexed by `Nat`: the
-allocation of `ofair` with the initial counts, a round that adds a witness at the count its
-allocator holds, a drop whose outcome is a credit for a thread that holds the count, a reset that
-increments the presented count, and one round of the induction package.
-See `Lantana/BaseLogic/Obligations/OFair.lean`. -/
+At the base of `LantanaTest/Model/World.lean`, with assumptions indexed by `Nat`: `ofair` and the
+initial counts from the initial element of the model, a round that adds a witness at the count
+its allocator holds, a drop whose outcome is a credit for a thread that holds the count, a reset
+that increments the presented count, and a stay. See `Lantana/Model/Ghost/OFair.lean`. -/
 
-namespace LantanaTest.BaseLogic.Obligations.OFair
+@[expose] public noncomputable section
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
+namespace LantanaTest.Model.Ghost.OFair
+
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 open Ordinals Ordinal Lantana Lantana.Model
 open Fairness.FairnessAssumption (CounterMove)
-open scoped Lantana.Measure
+open LantanaTest.Model.World (Base)
 
-/-- The closed world, with assumptions indexed by `Nat`. -/
-noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Nat Empty Empty Empty
+variable {GF : Type 3 → Type 3} [∀ X, UCMRA (GF X)]
 
-example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
-    ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0 :=
-  ofair_alloc
+/-- The initial element of the base gives `ofair ∅` and the user's half of the counts at zero. -/
+example (n : Nat) : ∃ b : Base, ✓ b ∧ ((ownBase b : iProp Base GF) ⊢
+    ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0) := by
+  obtain ⟨b, hb, hinit⟩ := exists_model_init (B := Base) (GF := GF) n
+  refine ⟨b, hb, hinit.trans ?_⟩
+  iintro ⟨-, -, -, -, ⟨HN, HR, HC⟩⟩
+  iapply ofair_init
+  unfold OWit.namesAuth OFair.recordAuth
+  iframe HN HR HC
 
 /-- A step of a map with one witness at id `0`. -/
 theorem move_single {mv : Nat → CounterMove} {f : Nat} {w₁ w₂ : FairWitness}
@@ -53,13 +60,9 @@ theorem extends_single (f b : Nat) :
     · rw [get?_insert_ne hk0, get?_empty] at hk
       cases hk
 
-section
-
-variable [OFairGS Nat TestGF]
-
 /-- A thread that holds the count `e` of an assumption allocates a witness of it at exactly `e`. -/
 example {c : FunMap Nat Nat} {e : Nat} (hc : c 2 = some e) :
-    ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{IProp TestGF}
+    ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts c ⊢@{iProp Base GF}
     |==> (ofair (insert ∅ 0 (2, .waiting 3)) ∗ OFair.counts c ∗ OFair.wit 0 2 e) := by
   iintro ⟨H, Hc⟩
   ihave #Hg := OFair.counts_granted hc $$ Hc
@@ -76,22 +79,22 @@ example {c : FunMap Nat Nat} {e : Nat} (hc : c 2 = some e) :
   iframe H Hc Hw
 
 /-- The count of the assumption `3` out of the initial counts, and back. -/
-example : OFair.counts (fun (_ : Nat) => some 0) ⊣⊢@{IProp TestGF}
+example : OFair.counts (fun (_ : Nat) => some 0) ⊣⊢@{iProp Base GF}
     OFair.count 3 0 ∗ OFair.counts (delete (fun (_ : Nat) => some 0 : FunMap Nat Nat) 3) :=
   OFair.counts_delete rfl
 
 example : OFair.count 3 0 ∗ OFair.counts (delete (fun (_ : Nat) => some 0 : FunMap Nat Nat) 3)
-    ⊢@{IProp TestGF} OFair.counts (fun (_ : Nat) => some 0) := by
+    ⊢@{iProp Base GF} OFair.counts (fun (_ : Nat) => some 0) := by
   refine (OFair.counts_insert (by simp [FunMap.delete_apply])).2.trans (OFair.counts_congr ?_)
   intro f
   by_cases hf : 3 = f <;> simp [FunMap.insert_apply, FunMap.delete_apply, hf]
 
 /-- A drop gives every waiting witness a credit or the next grant of its assumption. -/
-example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ⊢@{IProp TestGF}
+example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ⊢@{iProp Base GF}
     |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗
       ∃ e, OFair.wit 0 0 e ∗ (OFair.cred 0 1 ∨ OFair.granted 0 (e + 1))) := by
   iintro H
-  imod OFair.counts_none (Idx := Nat) with Hc
+  ihave Hc := OFair.counts_none (B := Base) (GF := GF) (Idx := Nat)
   imod ofair_move (mv := fun _ => .drop)
     (move_single (w₁ := .waiting 3) (w₂ := .waiting 2) (show 2 < 3 by omega)) (fun _ => none)
     (fun _ h => by cases h) $$ [$H $Hc] with ⟨H, -, HO⟩
@@ -104,7 +107,7 @@ example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness))
 count at a drop, and the outcome is a credit: the other branch contradicts the count. -/
 example (e : Nat) :
     ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ∗
-      OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
+      OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{iProp Base GF}
     |==> (ofair (insert ∅ 0 (0, .waiting 2)) ∗ OFair.counts (fun _ => some e) ∗
       OFair.cred 0 1) := by
   iintro ⟨H, Hc, #Hw⟩
@@ -123,7 +126,7 @@ example (e : Nat) :
 /-- A reset increments the presented count, and the witness learns the grant. -/
 example (e : Nat) :
     ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ∗
-      OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{IProp TestGF}
+      OFair.counts (fun _ => some e) ∗ OFair.wit 0 0 e ⊢@{iProp Base GF}
     |==> (ofair (insert ∅ 0 (0, .granted)) ∗ OFair.counts (fun _ => some (e + 1)) ∗
       OFair.granted 0 (e + 1)) := by
   iintro ⟨H, Hc, #Hw⟩
@@ -137,32 +140,20 @@ example (e : Nat) :
   iframe H Hc Hg
 
 /-- A stay keeps the witness. -/
-example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ⊢@{IProp TestGF}
+example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness)) ⊢@{iProp Base GF}
     |==> ofair (insert ∅ 0 (0, .waiting 3)) := by
   iintro H
-  imod OFair.counts_none (Idx := Nat) with Hc
+  ihave Hc := OFair.counts_none (B := Base) (GF := GF) (Idx := Nat)
   imod ofair_move (mv := fun _ => .stay)
     (move_single (w₁ := .waiting 3) (w₂ := .waiting 3) (Nat.le_refl 3)) (fun _ => none)
     (fun _ h => by cases h) $$ [$H $Hc] with ⟨H, -, -⟩
   imodintro
   iexact H
 
-/-- One round of the induction package: deposit a fuel at any layer, spend a credit, get the
-fuel back. -/
-example [OSatGS TestGF] (k : FairWitId) (f : Nat) (e : Nat) (g : OblId) (ℓ : Layer)
-    (μ : Measure) :
-    OFair.wit k f e ∗ OPreds.oblFuel g ℓ (μ * ▽) ∗ OFair.cred k 1 ⊢@{IProp TestGF}
-      |==> ∃ α, OFair.fuels k α (insert ∅ g (ℓ, μ)) ∗ OPreds.oblFuel g ℓ μ := by
-  iintro ⟨Hw, Hf, Hc⟩
-  icases OFair.fuels_init k f e $$ Hw with ⟨%α, HF⟩
-  imod OFair.fuels_add k α ∅ g ℓ μ $$ HF Hf with HF
-  imod OFair.fuels_decr k α _ $$ HF Hc with ⟨%α₀, -, HF, HC⟩
-  icases (BigSepM.bigSepM_insert (get?_empty g)).1 $$ HC with ⟨HC, -⟩
-  imodintro
-  iexists α₀
-  iframe HF
-  iexact HC
+/-- The propositions of fairness witnesses have the least rank. -/
+example (k : FairWitId) (f e : Nat) (a : Fuel) (FW : FairWitMap (Nat × FairWitness)) :
+    HasRank (iprop(ofair FW ∗ OFair.wit k f e ∗ OFair.cred k a ∗ OFair.count f e ∗
+      OFair.counts (fun _ => some e)) : iProp Base GF) Rank.zero :=
+  inferInstance
 
-end
-
-end LantanaTest.BaseLogic.Obligations.OFair
+end LantanaTest.Model.Ghost.OFair
