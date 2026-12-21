@@ -41,7 +41,9 @@ abbrev HeapR (Loc Val : Type) (H : Type → Type) [LawfulFiniteMap H Loc] : Type
 
 /-- The base `B` has a heap (in place of Iris-Lean's `genHeapGS`). A class, so that the types of the
 locations, the values and the finite maps are read off `B`. The base is in any universe, so that
-the instances on products reach the heap in a base of a larger universe. -/
+the instances on products reach the heap in a base of a larger universe. A ghost map of the
+heap's shape (`GhostMapR`) that a base holds as an `abbrev` is taken for the heap: give it a
+definition of its own. -/
 class HeapIn (Loc Val : outParam Type) (H : outParam (Type → Type)) [LawfulFiniteMap H Loc]
     (B : Type v) [UCMRA B] extends Component (HeapR Loc Val H) B
 

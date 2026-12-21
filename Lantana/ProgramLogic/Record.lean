@@ -102,8 +102,8 @@ def FitsUnder (β : Bound Ordinal.{2}) (P : iProp B GF) : Prop :=
   ∀ b, β = .rank b → Fits b P
 
 /-- The systems whose every state fits under `β`: those over which a record ranges. A system
-appears on the left of a wand in a record, so that a record over all systems would fit at no
-rank. -/
+appears on the left of a wand in a record, so that the proof that a record fits needs its
+systems to fit. -/
 abbrev FitSys (β : Bound Ordinal.{2}) : Type 3 :=
   {Sys : SysT B GF Expr State // ∀ n σ tp, FitsUnder β (Sys n σ tp)}
 

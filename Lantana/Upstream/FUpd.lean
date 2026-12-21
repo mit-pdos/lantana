@@ -15,7 +15,7 @@ its binders and names and in its namespace: a mask-changing update introduced wi
 that closes it (`fupd_mask_intro`), a mask framed around an update (`fupd_mask_frame_right`), the
 update at one mask as a homomorphism of `∗` (`bigSepL_fupd`), and the instances of the proof mode
 for wands, conjunctions and universal quantifiers under an update, and for `imod` and `imodintro`
-at a mask that does not fit, which fail with a message that says what to do.
+at a mask that does not match, which fail with a message that says what to do.
 
 ## Main statements
 `fupd_mask_intro`, `fupd_mask_frame_right`, `bigSepL_fupd`, `elimModal_fupd_fupd_wrongMask` -/
