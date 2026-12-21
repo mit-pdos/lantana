@@ -101,8 +101,9 @@ theorem knownTriple_le [S.Generated G] (E : NSet Name) (e : Exp) (p : ThreadId �
   forall_mono fun _ => known_le _
 
 /-- `iexact`, `iapply` and `$$` take a function known at every context where one of a generated
-`G` is expected. -/
-instance fromAssumption_knownTriple [S.Generated G] (b : Bool) (E : NSet Name) (e : Exp)
+`G` is expected. Of high priority: tried after Iris-Lean's `fromAssumption_forall` (of priority
+`default + 10`), which does not backtrack, the search fails. -/
+instance (priority := high) fromAssumption_knownTriple [S.Generated G] (b : Bool) (E : NSet Name) (e : Exp)
     (p : ThreadId → S.Code) (q : ThreadId → Val → S.Code) :
     FromAssumption b .in (S.knownTriple S.known E e p q) (S.knownTriple G E e p q) where
   from_assumption := intuitionisticallyIf_elim.trans (knownTriple_le E e p q)
