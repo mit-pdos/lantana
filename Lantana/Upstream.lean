@@ -6,6 +6,7 @@ module
 
 public import Lantana.Upstream.Base
 public import Lantana.Upstream.CodeBinders
+public import Lantana.Upstream.CodeLabel
 public import Lantana.Upstream.FUpd
 public import Lantana.Upstream.InvAt
 

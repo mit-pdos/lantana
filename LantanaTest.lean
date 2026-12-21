@@ -41,6 +41,8 @@ public import LantanaTest.ProofMode.CodeBinders
 public import LantanaTest.ProgramLogic.TemporalRules
 public import LantanaTest.ProgramLogic.TemporalRulesSet
 public import LantanaTest.ProgramLogic.TemporalRun
+public import LantanaTest.ProgramLogic.Formula.Temporal
+public import LantanaTest.ProgramLogic.Formula.TemporalRules
 public import LantanaTest.ProgramLogic.WeakestPre.Lifting
 public import LantanaTest.ProgramLogic.WeakestPre.PureSteps
 public import LantanaTest.ProgramLogic.WeakestPre.EctxLifting
@@ -55,6 +57,7 @@ public import LantanaTest.ProgramLogic.Formula.Callback
 public import LantanaTest.ProofMode.CodeBinders
 public import LantanaTest.ProofMode.Cofix
 public import LantanaTest.ProofMode.CofixLifting
+public import LantanaTest.ProofMode.Temporal
 public import LantanaTest.ProgramLogic.Adequacy
 public import LantanaTest.HeapLang.Instances
 public import LantanaTest.HeapLang.Fairness

@@ -33,6 +33,9 @@ public import Lantana.ProgramLogic.WeakestPre.Fits
 public import Lantana.ProgramLogic.TemporalRules
 public import Lantana.ProgramLogic.TemporalRulesSet
 public import Lantana.ProgramLogic.TemporalRun
+public import Lantana.ProgramLogic.Formula.ModelUpdate
+public import Lantana.ProgramLogic.Formula.Temporal
+public import Lantana.ProgramLogic.Formula.TemporalRules
 public import Lantana.ProgramLogic.WeakestPre.Lifting
 public import Lantana.ProgramLogic.WeakestPre.PureSteps
 public import Lantana.ProgramLogic.WeakestPre.EctxLifting

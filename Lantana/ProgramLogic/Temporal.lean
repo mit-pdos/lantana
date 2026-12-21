@@ -16,14 +16,14 @@ interpretation it is what the program logic threads between steps (`historyTInte
 hold invariants at labels under the bound, the guarantees at their levels of the contents the
 decoder reads at those labels, and records. The temporal tokens are the first-order handles of
 registered entries: `alwaysIGuarAt` of an `always` entry, `untilIGuar` and its persistent part
-`untilIGuarPers` of an `until` entry, `untilIDoneGuar` of a fulfilled until. They take the labels
+`untilIGuarPers` of an `until` entry, `untilIDone` of a fulfilled until. They take the labels
 of their contents and no decoder, so that a token means the same at every decoder; a rule that
 reads a content takes the equation of the decoder at its label.
 See `docs/adequacy.md`, §1.
 
 ## Main statements
 `regEntryInterp`, `regStateFull`, `historyTInterp`, `historyTInterp_step`,
-`regStateFull_register`, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar` -/
+`regStateFull_register`, `alwaysIGuarAt`, `untilIGuar`, `untilIDone` -/
 
 @[expose] public noncomputable section
 
@@ -280,24 +280,24 @@ instance untilIGuar_asFractional (s : Ordinal.{0}) (N : Namespace) (k : OblId) (
   as_fractional := .rfl
   as_fractional_fractional := untilIGuar_fractional s N k c G₁ G₂
 
-/-! ### `untilIDoneGuar` -/
+/-! ### `untilIDone` -/
 
 /-- A fulfilled until on `k` with right formula `Q`; nothing is registered. -/
 @[irreducible]
-def untilIDoneGuar (k : OblId) (Q : iProp B GF) : iProp B GF :=
+def untilIDone (k : OblId) (Q : iProp B GF) : iProp B GF :=
   iprop(Q ∗ Obl.discharged k)
 
-theorem untilIDoneGuar_unfold (k : OblId) (Q : iProp B GF) :
-    untilIDoneGuar k Q = iprop(Q ∗ Obl.discharged k) := by
-  unfold untilIDoneGuar; rfl
+theorem untilIDone_unfold (k : OblId) (Q : iProp B GF) :
+    untilIDone k Q = iprop(Q ∗ Obl.discharged k) := by
+  unfold untilIDone; rfl
 
-instance untilIDoneGuar_persistent (k : OblId) (Q : iProp B GF) [Persistent Q] :
-    Persistent (untilIDoneGuar k Q) := by
-  rw [untilIDoneGuar_unfold]; infer_instance
+instance untilIDone_persistent (k : OblId) (Q : iProp B GF) [Persistent Q] :
+    Persistent (untilIDone k Q) := by
+  rw [untilIDone_unfold]; infer_instance
 
 /-- A fulfilled until has the rank of its right formula. -/
-instance untilIDoneGuar_hasRank (k : OblId) (Q : iProp B GF) {r : Ordinal.{2}} [HasRank Q r] :
-    HasRank (untilIDoneGuar k Q) r := by
-  rw [untilIDoneGuar_unfold]; infer_instance
+instance untilIDone_hasRank (k : OblId) (Q : iProp B GF) {r : Ordinal.{2}} [HasRank Q r] :
+    HasRank (untilIDone k Q) r := by
+  rw [untilIDone_unfold]; infer_instance
 
 end Lantana

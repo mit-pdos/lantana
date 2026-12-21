@@ -13,7 +13,7 @@ public import Lantana.Upstream.InvAt
 /-! # The rules of the temporal tokens
 
 The rules of `alwaysIGuarAt`, of `untilIGuar` and its persistent part `untilIGuarPers`, and of
-`untilIDoneGuar` (`Lantana/ProgramLogic/Temporal.lean`), under any bound `β` at any decoder `d`:
+`untilIDone` (`Lantana/ProgramLogic/Temporal.lean`), under any bound `β` at any decoder `d`:
 the opening of the invariant of a token; the registration of an invariant as an always, and the
 allocation of an always or an until, which register at the current position the record of the
 guarantee of the content; the fractions of an until, its discharge, and the rules on an until
@@ -28,7 +28,7 @@ The invariants are opened and allocated by the package's rules at any decoder
 ## Main statements
 `alwaysIGuarAt_acc`, `alwaysIGuarAt_register`, `alwaysIGuarAt_alloc`, `untilIGuar_init`,
 `untilIGuar_alloc`, `untilIGuar_acc_assigned`, `untilIGuar_discharge`,
-`untilIGuarPers_acc_assigned`, `untilIGuarPers_discharge`, `untilIDoneGuar_init` -/
+`untilIGuarPers_acc_assigned`, `untilIGuarPers_discharge`, `untilIDone_init` -/
 
 @[expose] public noncomputable section
 
@@ -279,8 +279,8 @@ theorem untilIGuar_join {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U}
   iintro Oa U
   iframe Oa U
 
-theorem untilIDoneGuar_elim : untilIDoneGuar k Q ⊢ Q ∗ Obl.discharged k := by
-  rw [untilIDoneGuar_unfold]
+theorem untilIDone_elim : untilIDone k Q ⊢ Q ∗ Obl.discharged k := by
+  rw [untilIDone_unfold]
 
 section Update
 
@@ -372,10 +372,10 @@ theorem untilIGuar_alloc (p : Parent) (K D : OblIds) (ℓ : Layer) (μ : Measure
 
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
 with `Q` at hand. -/
-theorem untilIDoneGuar_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
+theorem untilIDone_init (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
-      mupd β d E E iprop(untilIDoneGuar k Q ∗ Par.kids p (K.erase k)) := by
-  rw [untilIDoneGuar_unfold]
+      mupd β d E E iprop(untilIDone k Q ∗ Par.kids p (K.erase k)) := by
+  rw [untilIDone_unfold]
   iintro Oa Kp Kk HQ
   imod Obl.discharge_leaf E p K k hk $$ Kp Kk Oa with ⟨Kp, #D⟩
   imodintro
@@ -432,7 +432,7 @@ theorem untilIGuar_discharge_done {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF 
     untilIGuar s N k 1 c G₁ G₂ ⊢ guarAt β d s Q G₂ -∗ fupd β d E (E \ ↑N) iprop(P ∗
       ∀ (p : Parent) (Kp : OblIds), ⌜k ∈ Kp⌝ → Par.kids p Kp -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : NSet Name, mupd β d E' E' (fupd β d (E \ ↑N) E
-          iprop(untilIDoneGuar k Q ∗ Par.kids p (Kp.erase k)))) := by
+          iprop(untilIDone k Q ∗ Par.kids p (Kp.erase k)))) := by
   iintro U #HG₂
   imod untilIGuar_acc_assigned hc hN $$ U with ⟨⟨Oa, HP⟩, ACC⟩
   imodintro
@@ -444,7 +444,7 @@ theorem untilIGuar_discharge_done {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF 
   imod ACC $$ V with -
   imodintro
   iframe Kp
-  rw [untilIDoneGuar_unfold]
+  rw [untilIDone_unfold]
   iframe HQ D
 
 /-- Discharge, given the guarantee of the right formula `Q`: `P` is taken out, and once `Q`
@@ -465,7 +465,7 @@ theorem untilIGuar_discharge {s : Ordinal.{0}} {c : Label Ordinal.{2} B GF U} [R
   imodintro
   imod H with ⟨D, Kp⟩
   imodintro
-  icases untilIDoneGuar_elim $$ D with ⟨HQ, Dk⟩
+  icases untilIDone_elim $$ D with ⟨HQ, Dk⟩
   iframe HQ Kp Dk
 
 /-- Discharge with the right formula at hand and its guarantee, in one model update; the left

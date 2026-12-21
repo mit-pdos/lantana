@@ -104,15 +104,15 @@ example (s : Ordinal.{0}) (N : Namespace) (k : OblId) (q : Qp) (c : Label Ordina
 
 /-- A fulfilled until with a persistent right formula is persistent, and has its rank. -/
 example (k : OblId) (Q : iProp Base GF) [Persistent Q] [HasRank Q Rank.zero] :
-    untilIDoneGuar k Q ⊢ untilIDoneGuar k Q ∗ Q := by
+    untilIDone k Q ⊢ untilIDone k Q ∗ Q := by
   iintro #H
   iframe H
-  rw [untilIDoneGuar_unfold]
+  rw [untilIDone_unfold]
   icases H with ⟨HQ, -⟩
   iexact HQ
 
 example (k : OblId) (Q : iProp Base GF) [HasRank Q Rank.zero] :
-    HasRank (untilIDoneGuar k Q) Rank.zero :=
+    HasRank (untilIDone k Q) Rank.zero :=
   inferInstance
 
 end LantanaTest.ProgramLogic.Temporal

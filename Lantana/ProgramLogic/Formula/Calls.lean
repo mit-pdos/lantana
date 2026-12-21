@@ -572,17 +572,17 @@ of the first; both through masked model updates at the larger mask, as
 `LClaims.valid_consequence`. -/
 theorem Theory.known_consequence_triple {E E' : NSet Name} {e : Expr} {p p' : ThreadId → Code L}
     {q q' : ThreadId → Val → Code L} {R : iProp B GF} (hE : E ⊆ E')
-    (h : ∀ G, T.Generated G → ∀ i, R ∗ (p' i).pred G ⊢ mupd L.bound (L.dec G) E' E'
+    (h : ∀ G, T.Generated G → ∀ i, R ∗ (p' i).pred G ⊢ L.mupdAt G E' E'
       iprop((p i).pred G ∗
-        ∀ v, (q i v).pred G -∗ mupd L.bound (L.dec G) E' E' ((q' i v).pred G))) :
+        ∀ v, (q i v).pred G -∗ L.mupdAt G E' E' ((q' i v).pred G))) :
     R ∗ T.known (Claim.inject (Code.tripleClaim E e p q)) ⊢
       T.known (Claim.inject (Code.tripleClaim E' e p' q')) := by
   refine T.known_inject_intro (callsValidity L J) fun G hG =>
     (sep_mono_right (hG.known_inject_le_valid (callsValidity L J) _)).trans ?_
   have hpre : ∀ i, R ∗ L.eval G (callPre (Code.tripleClaim E' e p' q') i) ⊢
-      mupd L.bound (L.dec G) E' E' iprop(L.eval G (callPre (Code.tripleClaim E e p q) i) ∗
+      L.mupdAt G E' E' iprop(L.eval G (callPre (Code.tripleClaim E e p q) i) ∗
         ∀ v, L.eval G (callPost (Code.tripleClaim E e p q) i v) -∗
-          mupd L.bound (L.dec G) E' E'
+          L.mupdAt G E' E'
             (L.eval G (callPost (Code.tripleClaim E' e p' q') i v))) := by
     simp only [Code.eval_callPre_tripleClaim, Code.eval_callPost_tripleClaim]
     exact h G hG
@@ -595,7 +595,7 @@ model update at the larger mask. -/
 theorem Theory.known_consequence {E E' : NSet Name} {e : Expr} {p q : ThreadId → Val → Code L}
     {R : iProp B GF} (hE : E ⊆ E')
     (h : ∀ G, T.Generated G → ∀ i v,
-      R ∗ (p i v).pred G ⊢ mupd L.bound (L.dec G) E' E' ((q i v).pred G)) :
+      R ∗ (p i v).pred G ⊢ L.mupdAt G E' E' ((q i v).pred G)) :
     R ∗ T.known (Claim.inject (Code.callClaim E e p)) ⊢
       T.known (Claim.inject (Code.callClaim E' e q)) :=
   Theory.known_consequence_triple T hE fun G hG i => sep_elim_left.trans <| mupd_intro.trans <|

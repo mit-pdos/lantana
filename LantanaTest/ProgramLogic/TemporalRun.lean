@@ -70,8 +70,8 @@ example (k : OblId) (q : Qp) (P : iProp Base GF) [HasRank P Rank.zero]
 /-- A done until guarantees a finally, from the guarantee of its right formula. -/
 example (k : OblId) (Q : iProp Base GF) (G₂ : TrProp (EventCfg Exp State Empty)) :
     guarAt β (dec D) s Q G₂ ⊢
-      guarAt β (dec D) s (untilIDoneGuar k Q) (⌜True⌝ₜ Uₜ G₂) :=
-  guarAt_untilIDoneGuar (Std.le_refl s) ⌜True⌝ₜ
+      guarAt β (dec D) s (untilIDone k Q) (⌜True⌝ₜ Uₜ G₂) :=
+  guarAt_untilIDone (Std.le_refl s) ⌜True⌝ₜ
 
 /-- An always and an until together guarantee the conjunction of their properties. -/
 example (c : Label Ordinal.{2} Base GF U) (k : OblId) (q : Qp) (P : iProp Base GF)

@@ -21,7 +21,7 @@ fits at `b`. The tokens fit at every rank above their labels.
 
 ## Main statements
 `fits_record`, `fits_guarAt`, `fits_regEntryInterp`, `fits_regEntries`, `fits_regStateFull`,
-`fits_historyTInterp`, `fits_alwaysIGuarAt`, `fits_untilIGuar`, `fits_untilIDoneGuar` -/
+`fits_historyTInterp`, `fits_alwaysIGuarAt`, `fits_untilIGuar`, `fits_untilIDone` -/
 
 @[expose] public section
 
@@ -258,9 +258,9 @@ theorem fits_untilIGuar {k : OblId} {q : Qp} (hc : c.1 < m) :
   HasRank.fits_of_le (Rank.succ_le_of_lt hc)
 
 /-- A fulfilled until fits where its right formula does. -/
-theorem fits_untilIDoneGuar {k : OblId} {Q : iProp B GF} (hQ : Fits m Q) :
-    Fits m (untilIDoneGuar k Q) := by
-  rw [untilIDoneGuar_unfold]
+theorem fits_untilIDone {k : OblId} {Q : iProp B GF} (hQ : Fits m Q) :
+    Fits m (untilIDone k Q) := by
+  rw [untilIDone_unfold]
   exact hQ.sep fits_of_rank_zero
 
 end Tokens

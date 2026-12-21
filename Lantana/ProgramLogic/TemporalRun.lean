@@ -19,7 +19,7 @@ every level above their own. See `docs/adequacy.md`, §3.
 
 ## Main statements
 `sysStep_sysOf`, `fitsUnder_sysOf`, `guarAt_alwaysIGuarAt`, `guarAt_untilIGuar`,
-`guarAt_untilIDoneGuar` -/
+`guarAt_untilIDone` -/
 
 @[expose] public noncomputable section
 
@@ -690,12 +690,12 @@ theorem guarAt_untilIGuar {s t : Ordinal.{0}} {N : Namespace} {k : OblId} {q : Q
 
 /-- **A done until guarantees the until of any left property** at every level from that of the
 guarantee of its right formula. -/
-theorem guarAt_untilIDoneGuar {s t : Ordinal.{0}} {k : OblId} {Q : iProp B GF}
+theorem guarAt_untilIDone {s t : Ordinal.{0}} {k : OblId} {Q : iProp B GF}
     {G₂ : TrProp (EventCfg Expr State Event)} (hst : s ≤ t)
     (G₁ : TrProp (EventCfg Expr State Event)) :
-    guarAt β d s Q G₂ ⊢ guarAt β d t (untilIDoneGuar k Q) (G₁ Uₜ G₂) :=
+    guarAt β d s Q G₂ ⊢ guarAt β d t (untilIDone k Q) (G₁ Uₜ G₂) :=
   guarAt_until_now.trans <| (guarAt_mono_level hst).trans <|
-    guarAt_of_entails (untilIDoneGuar_elim.trans sep_elim_left)
+    guarAt_of_entails (untilIDone_elim.trans sep_elim_left)
 
 end Loops
 

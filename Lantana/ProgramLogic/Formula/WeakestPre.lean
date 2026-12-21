@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Model.Formula.Syntax
+public import Lantana.ProgramLogic.Formula.ModelUpdate
 public import Lantana.ProgramLogic.Knowledge.AtRank
 
 /-! # The weakest preconditions of a level
