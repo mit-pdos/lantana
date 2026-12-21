@@ -64,6 +64,7 @@ variable [Component (GenMap (GhostVarR (List Member))) B] [GhostMapIn Parent Obl
 
 /-! ## What the records show -/
 
+/-- The tag of a promise is registered, from its record. -/
 theorem get?_of_own :
     live Y γ tags ⊢ own γ k t p -∗ ⌜get? tags k = some t⌝ ∗ live Y γ tags ∗ own γ k t p := by
   refine wand_intro (persistent_entails_right ?_)

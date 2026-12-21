@@ -289,15 +289,19 @@ abbrev Spec.regN (Y : Spec L Tag s) : Namespace := Y.N.@"reg"
 /-- The namespace below which the promises' invariants lie, `Y.oblN.@k` for the promise `k`. -/
 abbrev Spec.oblN (Y : Spec L Tag s) : Namespace := Y.N.@"obl"
 
+/-- The registry's namespace is in every mask that holds the group's. -/
 theorem Spec.regN_subset (Y : Spec L Tag s) {E : NSet Name} (hN : ↑Y.N ⊆ E) :
     ↑Y.regN ⊆ E :=
   fun i hi => hN i (nclose_subset Y.N "reg" i hi)
 
+/-- The promises' namespace is in every mask that holds the group's, outside the registry's. -/
 theorem Spec.oblN_subset_diff (Y : Spec L Tag s) {E : NSet Name} (hN : ↑Y.N ⊆ E) :
     ↑Y.oblN ⊆ E \ ↑Y.regN := fun i hi =>
   LawfulSet.mem_diff.2 ⟨hN i (nclose_subset Y.N "obl" i hi),
     fun hr => ndot_ne_disjoint Y.N (by decide : "obl" ≠ "reg") i ⟨hi, hr⟩⟩
 
+/-- The namespace of a promise is in every mask that holds the group's, outside the
+registry's. -/
 theorem Spec.oblN_ndot_subset_diff (Y : Spec L Tag s) {E : NSet Name} (hN : ↑Y.N ⊆ E)
     (k : OblId) : ↑(Y.oblN.@k) ⊆ E \ ↑Y.regN := fun i hi =>
   Y.oblN_subset_diff hN i (nclose_subset Y.oblN k i hi)
@@ -327,16 +331,19 @@ added, a member ends, or the group is crashed. -/
 def members (γ : Names) (js : List ThreadId) : iProp B GF :=
   γ.memberName ↪VAR{.own (Qp.half 1)} (js.map Member.mk)
 
+/-- The record of the members has the rank zero. -/
 instance members_hasRank (γ : Names) (js : List ThreadId) :
     HasRank (members γ js : iProp B GF) Rank.zero := by
   unfold members; infer_instance
 
+/-- Two halves of the record of the members agree. -/
 theorem members_agree (γ : Names) (js js' : List ThreadId) :
     members γ js ⊢ (members γ js' -∗ ⌜js = js'⌝ : iProp B GF) := by
   unfold members
   refine wand_intro (ghostVar_agree.trans (pure_mono fun h => ?_))
   simpa [List.map_map, Function.comp_def] using congrArg (List.map Member.thread) h
 
+/-- The two halves of the record of the members, updated together. -/
 theorem members_update (γ : Names) (js js' : List ThreadId) :
     members γ js ⊢ (members γ js ==∗ members γ js' ∗ members γ js' : iProp B GF) := by
   unfold members
@@ -356,30 +363,37 @@ def kids (γ : Names) (p : Parent) (K : OblIds) : iProp B GF :=
 def kidsAuth (γ : Names) (C : ParentMap OblIds) : iProp B GF :=
   γ.kidsName ↪●MAP C
 
+/-- A children's record has the rank zero. -/
 instance kids_hasRank (γ : Names) (p : Parent) (K : OblIds) :
     HasRank (kids γ p K : iProp B GF) Rank.zero := by
   unfold kids; infer_instance
 
+/-- The authoritative map of the children's records has the rank zero. -/
 instance kidsAuth_hasRank (γ : Names) (C : ParentMap OblIds) :
     HasRank (kidsAuth γ C : iProp B GF) Rank.zero := by
   unfold kidsAuth; infer_instance
 
 variable {γ : Names} {C : ParentMap OblIds} {p p' : Parent} {K K' : OblIds}
 
+/-- A children's record is in the authoritative map. -/
 theorem kids_lookup : ⊢@{iProp B GF} kidsAuth γ C -∗ kids γ p K -∗ ⌜get? C p = some K⌝ :=
   entails_wand (wand_intro ghostMap_lookup)
 
+/-- Two children's records are of distinct nodes. -/
 theorem kids_ne : ⊢@{iProp B GF} kids γ p K -∗ kids γ p' K' -∗ ⌜p ≠ p'⌝ :=
   entails_wand (wand_intro ghostMapElem_ne)
 
+/-- A children's record for a node without one. -/
 theorem kids_insert (p : Parent) (K : OblIds) (h : get? C p = none) :
     ⊢@{iProp B GF} kidsAuth γ C ==∗ kidsAuth γ (insert C p K) ∗ kids γ p K :=
   entails_wand (ghostMap_insert p K h)
 
+/-- A children's record changed. -/
 theorem kids_update (K' : OblIds) :
     ⊢@{iProp B GF} kidsAuth γ C -∗ kids γ p K ==∗ kidsAuth γ (insert C p K') ∗ kids γ p K' :=
   entails_wand (wand_intro (ghostMap_update K'))
 
+/-- A children's record removed. -/
 theorem kids_delete : ⊢@{iProp B GF} kidsAuth γ C -∗ kids γ p K ==∗ kidsAuth γ (delete C p) :=
   entails_wand (wand_intro ghostMap_delete)
 
@@ -396,28 +410,34 @@ def own (γ : Names) (k : OblId) (t : Tag) (p : Parent) : iProp B GF :=
 def recordAuth (γ : Names) (R : OblMap (Tag × Parent)) : iProp B GF :=
   γ.recordName ↪●MAP R
 
+/-- The record of a promise has the rank zero. -/
 instance own_hasRank (γ : Names) (k : OblId) (t : Tag) (p : Parent) :
     HasRank (own γ k t p : iProp B GF) Rank.zero := by
   unfold own; infer_instance
 
+/-- The authoritative map of the promises' records has the rank zero. -/
 instance recordAuth_hasRank (γ : Names) (R : OblMap (Tag × Parent)) :
     HasRank (recordAuth γ R : iProp B GF) Rank.zero := by
   unfold recordAuth; infer_instance
 
 variable {γ : Names} {R : OblMap (Tag × Parent)} {k : OblId} {t : Tag} {p : Parent}
 
+/-- The record of a promise is in the authoritative map. -/
 theorem own_lookup : ⊢@{iProp B GF} recordAuth γ R -∗ own γ k t p -∗ ⌜get? R k = some (t, p)⌝ :=
   entails_wand (wand_intro ghostMap_lookup)
 
+/-- The record of a new promise. -/
 theorem own_insert (k : OblId) (t : Tag) (p : Parent) (h : get? R k = none) :
     ⊢@{iProp B GF} recordAuth γ R ==∗ recordAuth γ (insert R k (t, p)) ∗ own γ k t p :=
   entails_wand (ghostMap_insert k (t, p) h)
 
+/-- The record of a promise changed. -/
 theorem own_update {t' : Tag} (p' : Parent) :
     ⊢@{iProp B GF} recordAuth γ R -∗ own γ k t p ==∗
       recordAuth γ (insert R k (t', p')) ∗ own γ k t' p' :=
   entails_wand (wand_intro (ghostMap_update (t', p')))
 
+/-- The record of a promise removed. -/
 theorem own_delete : ⊢@{iProp B GF} recordAuth γ R -∗ own γ k t p ==∗ recordAuth γ (delete R k) :=
   entails_wand (wand_intro ghostMap_delete)
 
@@ -430,10 +450,12 @@ variable [Component (GenMap (MonoList (DiscreteO (OblId × Tag)))) B]
 def logAuth (γ : Names) (l : List (OblId × Tag)) : iProp B GF :=
   γ.logName ↪●ML l
 
+/-- The log has the rank zero. -/
 instance logAuth_hasRank (γ : Names) (l : List (OblId × Tag)) :
     HasRank (logAuth γ l : iProp B GF) Rank.zero := by
   unfold logAuth; infer_instance
 
+/-- The log extended. -/
 theorem logAuth_app {γ : Names} {l : List (OblId × Tag)} (l' : List (OblId × Tag)) :
     ⊢@{iProp B GF} logAuth γ l ==∗ logAuth γ (l ++ l') := by
   unfold logAuth
@@ -467,6 +489,7 @@ def promisePers (Y : Spec L Tag s) (k : OblId) (t : Tag) (P : iProp B GF) : iPro
 
 variable (Y : Spec L Tag s) (k : OblId) (t : Tag) (P : iProp B GF)
 
+/-- The persistent part of a promise is persistent. -/
 instance promisePers_persistent : Persistent (promisePers Y k t P) := by
   unfold promisePers; infer_instance
 
@@ -499,6 +522,7 @@ def nodeHandle : Parent → iProp B GF
   | .thread j => thActive j
   | .obl _ => iprop(emp)
 
+/-- What the registry holds of a node besides its children has the rank zero. -/
 instance nodeHandle_hasRank (p : Parent) : HasRank (nodeHandle p : iProp B GF) Rank.zero := by
   cases p <;> unfold nodeHandle <;> infer_instance
 
@@ -602,6 +626,7 @@ def core (Y : Spec L Tag s) (γ : Names) (tags : OblMap Tag) (l : List (OblId ×
     ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ∗
     ([∗map] k ↦ x ∈ R, Obl.assigned k (Qp.half 1) ∗ Wit.layer k (Y.layer x.1)))
 
+/-- The first-order part of a live registry has the rank zero. -/
 instance core_hasRank (Y : Spec L Tag s) (γ : Names) (tags : OblMap Tag)
     (l : List (OblId × Tag)) : HasRank (core Y γ tags l) Rank.zero := by
   unfold core; infer_instance
@@ -656,6 +681,7 @@ the reading `spec Y`. -/
 def registry (Y : Spec L Tag s) (γ : Names) : iProp B GF :=
   L.alwaysIAs (Ordinal.succ s) Y.regN (contentCode Y γ) (spec Y)
 
+/-- The registry is persistent. -/
 instance registry_persistent (Y : Spec L Tag s) (γ : Names) : Persistent (registry Y γ) := by
   unfold registry; infer_instance
 
@@ -817,6 +843,7 @@ section Operations
 variable {TyCode : Type 3} {El : Type 3 → TyCode → Type 3} [Connectives L El] {Y : Spec L Tag s}
   {γ : Names} {tags : OblMap Tag}
 
+/-- The layer of a registered promise, read from the live registry. -/
 theorem layer_lookup {k : OblId} {t : Tag} (hk : get? tags k = some t) :
     live Y γ tags ⊢ live Y γ tags ∗ Wit.layer k (Y.layer t) := by
   refine persistent_entails_left ?_
