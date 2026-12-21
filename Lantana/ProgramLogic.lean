@@ -19,9 +19,10 @@ public import Lantana.ProgramLogic.Obligations.Defs
 public import Lantana.ProgramLogic.Record
 public import Lantana.ProgramLogic.Temporal
 public import Lantana.ProgramLogic.ModelUpdate.Defs
+public import Lantana.ProgramLogic.ModelUpdate.Laws
 
 /-! # The program logic: languages, configurations and runs, fairness, the state atoms of trace
 properties, the facts of one step about the obligations, owned actions, the parameters of a
 program, call specifications, the cells of the trace layer, the history of
 configurations and the temporal registry, the predicates of obligations, records and guarantees,
-the temporal interpretation and tokens, the masked model update -/
+the temporal interpretation and tokens, the masked model update and its laws -/
