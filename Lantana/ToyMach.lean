@@ -13,6 +13,10 @@ public import Lantana.ToyMach.Fairness
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.BytesLive
+public import Lantana.ToyMach.Resources
+public import Lantana.ToyMach.Ledger
+public import Lantana.ToyMach.Init
 
 /-! # ToyMach: a machine with a power thread, harts and a device: its steps, its pool, its crashed
-threads, its fair actions, and its specification over runs -/
+threads, its fair actions, its specification over runs, and its ghost state, ledger and state
+interpretation in the program logic -/

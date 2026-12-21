@@ -1,3 +1,7 @@
+/- Waits for the toy's rules and its registry of an era: `wpDev`, `wpDev_pop`, `wpDev_top`
+(`old/Lantana/ToyMach/Rules.lean`) and `guar_outSnap`
+(`old/Lantana/ToyMach/System/EraRegistry.lean`). The tests of the shares of the bytes, which
+need only the resources, are `LantanaTest/ToyMach/Out.lean`. -/
 /-
 Copyright (c) The Lantana-Lean Contributors
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -7,12 +11,11 @@ module
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.System.EraRegistry
 
-/-! # Tests of the bytes an era has emitted
+/-! # Tests of the bytes an era has emitted: a snapshot after a pop and its guarantee
 
-A monotone list: the half other than the state interpretation's splits into quarters that agree,
-join and take an append together with it; a snapshot taken after a pop is a prefix of the device's
-half after the next pop, and guarantees with the era's names that while the era is live its bytes
-begin with the snapshot, or that the era is over.
+A snapshot taken after a pop is a prefix of the device's half after the next pop, and guarantees
+with the era's names that while the era is live its bytes begin with the snapshot, or that the
+era is over.
 See `docs/toymach.md`, §3.1. -/
 
 namespace LantanaTest.ToyMach
@@ -28,35 +31,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {γs : EraNames} {g : Nat}
-
-/-! ## Shares -/
-
-/-- The half of the era's bytes other than the state interpretation's, in two quarters: they agree
-and join, and with the state interpretation's half an append updates the three. -/
-example (bs₁ bs₂ bs₃ l : List Nat) :
-    outVar γs bs₁ ⊢@{IProp GF} outQuarter γs bs₂ -∗
-      outQuarter γs bs₃ ==∗ ⌜bs₁ = bs₂ ∧ bs₂ = bs₃⌝ ∗ outVar γs (bs₁ ++ l) ∗
-        outQuarter γs (bs₁ ++ l) ∗ outQuarter γs (bs₁ ++ l) := by
-  iintro Hb H₂ H₃
-  ihave %h₂₃ := outShare_agree _ _ _ _ _ $$ H₂ H₃
-  subst h₂₃
-  ihave H := (outVar_quarters γs bs₂).2 $$ [H₂ H₃]
-  · iframe H₂ H₃
-  imod outVar_update _ _ _ l $$ Hb H with ⟨%h₁₂, Hb, H⟩
-  subst h₁₂
-  icases (outVar_quarters γs (bs₁ ++ l)).1 $$ H with ⟨H₂, H₃⟩
-  imodintro
-  iframe Hb H₂ H₃
-  ipureintro
-  exact ⟨rfl, rfl⟩
-
-/-- Two shares that add up to the whole take an append together. -/
-example (bs₁ bs₂ l : List Nat) :
-    outShare γs Qp.quarter bs₁ ⊢@{IProp GF} outShare γs Qp.threeQuarters bs₂ ==∗
-      ⌜bs₁ = bs₂⌝ ∗ outShare γs Qp.quarter (bs₁ ++ l) ∗
-        outShare γs Qp.threeQuarters (bs₁ ++ l) := by
-  iintro H₁ H₂
-  iapply outShare_update γs Qp.quarter_add_threeQuarters $$ H₁ H₂
 
 /-! ## A snapshot after a pop -/
 

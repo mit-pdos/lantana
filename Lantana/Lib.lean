@@ -6,6 +6,7 @@ module
 
 public import Lantana.Lib.Token
 public import Lantana.Lib.GhostVar
+public import Lantana.Lib.GhostVarAt
 public import Lantana.Lib.GhostMap
 public import Lantana.Lib.GhostMapAt
 public import Lantana.Lib.MonoNat

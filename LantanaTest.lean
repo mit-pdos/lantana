@@ -7,6 +7,7 @@ module
 public import LantanaTest.Algebra
 public import LantanaTest.Algebra.Measure
 public import LantanaTest.Lib.Libraries
+public import LantanaTest.Lib.GhostVarAt
 public import LantanaTest.Model.World
 public import LantanaTest.Model.Ghost.OSat
 public import LantanaTest.Model.Ghost.OWit
@@ -75,6 +76,9 @@ public import LantanaTest.HeapLang.Sig.Invariants
 public import LantanaTest.HeapLang.Sig.Claims
 public import LantanaTest.ToyMach.Lang
 public import LantanaTest.ToyMach.Runs
+public import LantanaTest.ToyMach.Resources
+public import LantanaTest.ToyMach.Out
+public import LantanaTest.ToyMach.Ledger
 public import LantanaTest.Extensions.ProgramLogic.WeakestPre.Link
 public import LantanaTest.Extensions.GuaranteeRec
 
