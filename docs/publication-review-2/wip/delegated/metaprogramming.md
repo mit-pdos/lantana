@@ -256,3 +256,382 @@ and build `NoStepIndex.ProofMode.Codes`.
   reading; the rewrite `rw [← h.pred_eq]` is the whole bridge.
 
 ---
+
+## 4. `ProofMode/Cofix.lean` (253 lines)
+
+### Purpose
+
+Coinduction of the weakest precondition as a proof-mode tactic. A class `IntoCofix` reads a goal
+`∀ x…, H… -∗ gwp β d J r g E e Φ` as a predicate on configurations; `tac_gwp_cofix` derives from
+`gwp_cofix` (`ProgramLogic/WeakestPre/WeakestPre.lean:209`) the rule in the shape of Löb induction
+(`Δ ⊢ □ W g' g' -∗ W r g'` for every `g' ⊒ g` gives `Δ ⊢ Q`); the tactic `wp_cofix as IH
+[generalizing[!] …]` is Iris-Lean's `iloeb` with that rule in the place of Löb's.
+
+The module docstring (ll. 6-15) is accurate. It has no "## Main statements" heading (the README's
+convention), but names the three in prose. Nothing in the file is HeapLang-specific: it is stated
+for any `Language Expr State Obs Val`, at the generality of `gwp` itself (`B : Type`,
+`GF : Type 1 → Type 1`, `Ordinal.{0}` are those of `gwp`, `WeakestPre.lean:30-54`). Nothing is
+theory a reviewer of the model needs: the theorem is `gwp_cofix`, on the path; `tac_gwp_cofix` is
+its packaging for a telescope.
+
+### Inventory
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 29-44 | class | `IntoCofix Q β d J r g P W` | `Q ⊣⊢ W r g`, and `W r' g' ⊣⊢ ∀ a, P a -∗ gwpConf β d J r' g' a` for all `r' g'`; all but `Q` are out-parameters | keep | the one new idea of the file |
+| 55 | instance | `intoCofix_gwp` | base: `gwp β d J r g E e Φ`, `P a := ⌜a = (E, e, Φ)⌝` | keep | - |
+| 70 | instance | `intoCofix_wand` | `H -∗ Q` adds the premise `H` | keep | - |
+| 86 | instance | `intoCofix_forall` | `∀ x, Q x` adds the variable (`∃ x` in `P`) | keep | - |
+| 108-137 | theorem | `tac_gwp_cofix` | Löb-shaped coinduction for an intuitionistic context `Δ` | keep | used once, l. 203; searched `tac_gwp_cofix` |
+| 146 | meta partial def | `renameBinders` | copies the binder names of the goal onto the telescope `W g' g'` that instance search built | keep | used ll. 198-199 only; `partial` because of `headBeta` before the recursion |
+| 159-203 | meta def | `wpCofixStep` | builds the instance problem with 16 fresh metavariables, runs `synthInstance?`, introduces `g'` and `hg`, returns `tac_gwp_cofix … hΔ hstep` | keep | Qq-typed against the class: a change of `IntoCofix` breaks it at compile time, not silently |
+| 207-219 | meta def | `wpCofixCore` | "a copy of Iris-Lean's `iLoebCore`, which is private" (docstring) | keep; see 4.2 | used ll. 236, 247 |
+| 225 | syntax (docstring 221-224) | `wp_cofix as IH (generalizing[!] pats)?` | the tactic | keep | - |
+| 228-247 | elab_rules | - | "A copy of the elaborator of Iris-Lean's `iloeb`" (comment l. 227) | keep; see 4.2 | - |
+
+Classification against Iris-Lean (`Iris/ProofMode/Tactics/Loeb.lean`, 87 lines): the class, the
+three instances, `tac_gwp_cofix`, `renameBinders`, `wpCofixStep` are **(c) new** (about 195
+lines). The syntax line (l. 225 ↔ `Loeb.lean:21`), the 20 lines of `elab_rules` (ll. 228-247 ↔
+`Loeb.lean:49-79`, identical token for token but for `iloeb`/`wp_cofix`, `iLoebCore`/`wpCofixCore`,
+`mvid`/`mvar` and the comments) and about 5 lines of the skeleton of `wpCofixCore` (the signature
+and `iRevertIntro … iIntroCore hyps goal [(IH, .intro ⟨IH, .intuitionistic ⟨IH, .one IH⟩⟩)]
+(k · · addBIGoal)`, ↔ `Loeb.lean:23-26, 34`) are **(a) copies**: about 26 lines.
+
+### Findings
+
+**4.1 (minor) One refusal for four different causes, and its text is hard to read.**
+`Cofix.lean:188-190`:
+```lean
+  let some inst ← synthInstance? T
+    | throwIPMError "{Q} is not a telescope of universal quantifiers and wands that ends in a \
+        weakest precondition whose hypotheses are those of every configuration"
+```
+The same message is given when (i) the goal does not end in a weakest precondition at all (the
+pinned case, `Tests/HeapLang/ProofModeErrors.lean:136-144`, a `fupd`); (ii) it ends in a *total*
+weakest precondition `twp`, which has no coinduction at all (the user needs Lean's induction, and
+the usage guide §7 says so, the message does not); (iii) the user generalized a variable on which
+the bound, the decoder, the call specification or the hypotheses `r g` depend (e.g.
+`generalizing %G` at an interface goal `WP e @ G ; E {{ Φ }}`: `β d J` are out-parameters fixed
+outside the telescope); (iv) the telescope has a connective other than `∀` and `-∗`. The clause
+"whose hypotheses are those of every configuration" is the only hint for (iii) and I could not
+parse it without reading the class. Recommendation: test the head after the telescope and give
+(ii) its own message ("a total weakest precondition is proved by induction, not by `wp_cofix`");
+reword the rest: "…that ends in a weakest precondition `WP[r, g] …` whose bound, knowledge and
+hypotheses `r g` do not depend on the generalized variables".
+
+**4.2 (minor) 26 lines are a copy of private code of Iris-Lean; the pinned Iris-Lean is the
+owner's fork, so the copy can be removed at the source.** `Cofix.lean:205-207, 227-228`:
+```lean
+/-- The core of `wp_cofix`: a copy of Iris-Lean's `iLoebCore`, which is private, with
+`wpCofixStep` in the place of Löb's rule. -/
+…
+-- A copy of the elaborator of Iris-Lean's `iloeb`, with `wpCofixCore` in the place of its core.
+elab_rules : tactic
+```
+The copy is honestly marked, which is the right thing in a publication. The cost is silent
+divergence: a fix to `iloeb`'s handling of `generalizing` (`checkDependentHyps`,
+`getDependentHyps`, `getCompleteSelTargets`) will not reach `wp_cofix`. `lake-manifest.json` pins
+`https://github.com/dongjaelee1/iris-lean`, so the clean fix is available: in
+`Iris/ProofMode/Tactics/Loeb.lean` make the two pieces public and parameterised — a
+`resolveGeneralizing (tac : Name) (IH) (hs) : … → ProofModeM (List SelTarget)` for the two
+`elab_rules` arms, and `iLoebCore` taking the rule
+(`(Δ Q) → (intro : (goal) → ProofModeM Q($Δ ⊢ $goal)) → ProofModeM Q($Δ ⊢ $Q)`) — after which
+`wp_cofix` is the syntax, `wpCofixStep` and two lines. If the fork is not to be touched, keep as is.
+
+**4.3 (nit) `g'` and `hg` enter the context under accessible, generated names, and the syntax's
+docstring mentions only `g'`.** `Cofix.lean:192-193`:
+```lean
+  let gName := (← getLCtx).getUnusedName `g'
+  let hgName := (← getLCtx).getUnusedName `hg
+```
+`hg : ∀ a, g a ⊢ g' a` is what lets a proof use an *older* guarded hypothesis under the new one;
+when the old `g` is `⊥` it is the trivial `hg : ∀ a, ⊥ a ⊢ g' a` and only clutter (it is in the
+pinned goal of `Tests/Interface/Printing.lean:1073-1074`). No proof of `HeapLang/Lib/` or
+`Examples/` mentions `hg` or `g'` after a `wp_cofix` (searched the 12 lines after each use).
+Recommendation: document both names in the docstring of the syntax; do not introduce `hg` when the
+old `g` is `noHyp`; or let the user name them (`wp_cofix as IH with g' hg`).
+
+**4.4 (nit) Two of the three messages are not pinned; one branch looks unreachable.**
+"the propositions of {Q} are not those of the program logic" (l. 212) and "the context is not
+intuitionistic" (l. 217) occur in no test (searched both strings). The second cannot occur as far
+as I can see: `.spatial` is always among the targets (ll. 232, 240, 243), so after `iRevertIntro`
+the context has no spatial hypothesis and `Hyps.buildIntuitionisticProof`
+(`Iris/ProofMode/Expr.lean:680-691`) returns `some`. Harmless as a defensive branch.
+
+### To verify with Lean
+
+- V4.a (finding 4.1 ii): `wp_cofix as IH` at a goal `⊢ twp β d E e Φ` (any HeapLang `e`), in the
+  context of `Tests/HeapLang/ProofModeErrors.lean:39-41`: expected the message of ll. 189-190.
+- V4.b (finding 4.1 iii): in `HeapLang/Lib/Diverge.lean`, `theorem t {S : Sig} (G : S.Know) (E)
+  (Φ) (v) : ⊢ WP hl(&diverge &v) @ G ; E {{ Φ }} := by wp_cofix as IH generalizing %G`: expected
+  the same message.
+- V4.c (finding 4.4): a goal in another BI, e.g. `example {PROP} [BI PROP] (P : PROP) : P ⊢ P :=
+  by wp_cofix as IH`: expected "wp_cofix: the propositions of … are not those of the program
+  logic".
+
+### Good
+
+- The rule is stated once, for every language, and the tactic is general: it lives rightly outside
+  `HeapLang/`. The telescope class is small (two fields, three instances) and its instance search
+  is closed and deterministic (one instance per head symbol).
+- `wpCofixStep` is written in Qq against the class, so the sixteen arguments are checked when the
+  file is compiled; compare the unchecked `mkAppN` at fixed positions in
+  `ProofMode/CodeNotation.lean` (finding 5.3).
+- `renameBinders` keeps the user's binder names in `IH`; without it `IH` would show the instance's
+  `x`.
+- The tests cover `generalizing` and `generalizing!` with pure variables and Lean hypotheses
+  (`Tests/HeapLang/ProofMode.lean:704-752`, `HeapLang/Lib/Quicksort.lean:248`).
+
+---
+
+## 5. `ProofMode/CodeNotation.lean` (513 lines)
+
+### Purpose
+
+The notation `code(P)`: a code written as the proposition it means. Three parts: macros that map
+the connectives a code has to the constructors of `Model/Formula/` (ll. 60-158); elaborators for a
+leaf (a code, a proposition with a rank in the bound, a proposition with a `HasCode` instance), for
+the binders and for the delayed check of the rank (ll. 160-365); delaborators that print the
+constructors back as `code(…)` (ll. 367-508).
+
+The module docstring (ll. 5-28) is accurate: I checked each row of its table against the macro
+rules (ll. 108-158) and `elabPropLeaf` (ll. 222-227). It does not say how the notation is
+extended (finding 5.7), and it has no "Main statements" list (reasonable for a notation file).
+Nothing in the file is HeapLang-specific; two messages use the words of the interface `Sig`
+(finding 5.5). Nothing is theory.
+
+Grammar (answer to the scope question): `code(` term `)` at `max` precedence; the argument is an
+ordinary term, read by macro rules in this order (later blocks first): the fifteen forms only a
+proposition has (ll. 142-158) → `code_prop% "c" (…)`; `∀` (ll. 130-139) and `∃` (ll. 123-128) →
+nested `code_forall%`/`code_exists%`; the thirteen forms of ll. 108-121; anything else →
+`code_leaf% t` (l. 105). How a connective finds its code: by the constructor name written in the
+macro rule (`Formula.Code.sep` …), elaborated at the expected type `Code L`; the level's type
+codes are found by the class `Connectives L El` of the constructor. A leaf is elaborated first at
+the code type (so that `inv N p` and `known(c)` of `HeapLang/Sig/Notation.lean`, which read the
+expected type, become codes), else as a proposition of the level.
+
+### Inventory
+
+| line | kind | name | what it says | verdict | why |
+|---|---|---|---|---|---|
+| 37 | syntax | `codeNotation`: `code(` term `)` | the notation; global (not scoped) | keep | - |
+| 42, 45, 48, 51, 54 | syntax | `Code.codeLeaf` (`code_leaf%`), `Code.codeProp` (`code_prop%`), `Code.codeExists` (`code_exists%`), `Code.codeForall` (`code_forall%`), `Code.codeRank` (`code_rank%`) | internal forms the macros expand to; global tokens; each has a docstring | keep | the `%` suffix marks them internal |
+| 62 | meta def | `Code.binderVar` | the identifier of a binder, or `_` | keep | used ll. 72, 77, 89, 92 |
+| 68 | meta def | `Code.explicitBinderList` | variables and types of the `explicitBinders` of `∃`, by raw positions | restate | finding 5.4 |
+| 82 | meta def | `Code.forallBinderList` | the same for the binders of `∀`; error "a code quantifies with explicit binders" | restate | finding 5.4 |
+| 99 | meta def | `Code.nestBinders` | fold of the binders around the body | keep | - |
+| 104-105 | macro_rules | default | `code(t)` ⇒ `code_leaf% t` | keep | declared first, so tried last |
+| 108-121 | macro_rules | connectives | `(P)`, `∗`, `-∗`, `∨`, `□`, `⌜φ⌝`, `True`, `False`, `[∗list] x ∈ xs, P`, `if`, `if h :`, `fun xs =>`, `fun xs : τ =>` | keep | - |
+| 123-128 | macro_rules | `∃` | nested `code_exists%` | keep | - |
+| 130-139 | macro_rules | `∀` | matches every `code(t)`, tests the node kind, reads `stx.raw[1]`, `[2][0][1]`, `[4]` | restate | finding 5.4 |
+| 142-158 | macro_rules | proposition-only forms | `∧ → ↔ ∗-∗ -∗? ¬ <pers> <affine> <absorb> ▷`, `[∗list] k ↦ x`, `[∧list]`, `[∨list]`, `[∗map]`, `[∗set]` ⇒ `code_prop% "name" (…)` | keep | a closed list that only improves a message; a form not in it is still read as a leaf |
+| 168 | meta def | `Code.levelOf?` | the `L` of a type `Code L` after `whnfR`, by `isAppOfArity ``Code 10` | merge | duplicated as `Sig.codeLevel?`, `HeapLang/Sig/Notation.lean:93-95` (finding 7.x there) |
+| 173 | meta def | `Code.levelType` | the universes and the nine arguments of `Level S A B GF r` | restate | finding 5.3 |
+| 179 | meta def | `Code.propTypeOf` | `IProp I B GF` of a level, by positions `0 1 4 5 6 7` | restate | finding 5.3; used also in `Sig/Notation.lean` |
+| 185 | meta def | `Code.mkNative` | `Code.ofProp P` with the two instances left as metavariables and a postponed `code_rank%` on a dummy `Unit` metavariable | document | findings 5.3, 5.6 |
+| 199 | meta def | `Code.rankInBound` | dry run of the two instance searches under `saveState`/`restore` | keep | nit: the result is thrown away and searched again by `code_rank%` |
+| 214 | meta def | `Code.ofHasCode?` | `Code.ofHasCode P` when `HasCode L P` is found | keep | - |
+| 222 | meta def | `Code.elabPropLeaf` | rank in bound ⇒ native; else `HasCode`; else postpone if `P` has metavariables; else native, whose check reports | keep | the order is the documented one; used by `Sig/Notation.lean` |
+| 230 | meta def | `Code.expectedLevel` | the level of the expected type or one of two errors | keep; reword | finding 5.5 |
+| 241 | term_elab | `Code.elabLeaf` | `code_leaf%`: try as a term of the code type, `catch _`, then as a proposition | keep | finding 5.2 |
+| 271 | term_elab | `Code.elabProp` | `code_prop%`: a proposition, or "a code has no {c} …" | keep | good message |
+| 286 | meta def | `Code.isTypeCode` | "type code" iff `elabType τ` throws | restate | finding 5.1 |
+| 297 | meta def | `Code.elabBinder` | data binder or type-code binder | keep | - |
+| 311, 315 | term_elab | `Code.elabExists`, `Code.elabForall` | instances of `elabBinder` | keep | - |
+| 320 | meta def | `Code.refusal` | the two refusal texts | keep; reword | finding 5.5 |
+| 332 | term_elab | `Code.elabRank` | `code_rank% h hs`: synthesizes the two instances when `P` is known, or reports; assigns `sorry` on error | keep | findings 5.3, 5.6 |
+| 375 | meta def | `Code.isCodeForm` | whether a printed proposition would be read as a form of codes; closed list; kinds ``Lean.«term∃_,_»``, ``Iris.BI.«term∃_,_»`` by name | document | finding 5.7 |
+| 389 | meta def | `Code.unpackCode` | strips `code(…)`; `↑P` ⇒ `P`, or `iprop(P)`/`↑P` when `P` would read as a form | keep | used by `Sig/Printing.lean` (3 uses) |
+| 401 | meta def | `Code.delabArg` | `unpackCode` at an argument | keep | - |
+| 405 | meta def | `Code.whenNotation` | run when `pp.notation` and not `pp.explicit` | keep; move | should also guard `Sig/Printing.lean`, which does not use it (cross-file) |
+| 411, 417, 423, 429 | delab | `Code.delabSep`, `Code.delabWand`, `Code.delabOr`, `Code.delabBox` | at arity 15, 15, 15, 14 | restate | finding 5.3 |
+| 435 | delab | `Code.delabPure` | arity 14; `True`, `False` special | restate | finding 5.3 |
+| 445, 461, 465 | meta def, delab ×2 | `Code.delabDataBinder`, `Code.delabExistsData`, `Code.delabForallData` | arity 14; merges nested binders; drops the binder type | keep | - |
+| 469, 479, 483 | meta def, delab ×2 | `Code.delabTypeCodeBinder`, `Code.delabExists`, `Code.delabForall` | arity 15 | keep | - |
+| 487 | delab | `Code.delabBigSepL` | arity 16 | keep | - |
+| 496 | delab at `app.ite` | `Code.delabIte` | every `ite` whose type is a type of codes prints `code(if c then p else q)` | remove or complete | finding 5.8 |
+
+### Findings
+
+**5.1 (minor) Whether a binder is over a type code is decided by *failure* of `elabType`, any
+failure.** `CodeNotation.lean:286-294`:
+```lean
+def isTypeCode (τ : Term) : TermElabM Bool := do
+  let saved ← saveState
+  try
+    discard <| withoutErrToSorry <| elabType τ
+    saved.restore
+    return false
+  catch _ =>
+    saved.restore
+    return true
+```
+A data type that does not elaborate for any reason (a typo, a missing argument, a universe
+problem) is taken for a type code, and the user's error is then the one of
+`Code.exists τ fun x => …`: about `Connectives`/`Ty`, words the user did not write. For a typo
+the two messages coincide ("unknown identifier"); for `∃ x : Vector Nat, …` they do not (V5.a).
+The test is also the only thing that separates two different constructors (`Code.existsData` /
+`Code.exists`) written with the same syntax. Recommendation: decide positively — elaborate `τ`
+once as a term; if its type is a sort it is data, if it is the type of type codes of the level
+(`Ty _`, or what `Connectives L El` gives) it is a type code, otherwise report "the annotation of a
+binder of a code is a type or a type code"; keep the fallback only for a `τ` that needs the
+expected type (`.carrier`).
+
+**5.2 (minor) A leaf is elaborated up to twice and the first error is discarded whatever it is.**
+`CodeNotation.lean:250-256`:
+```lean
+  let e? ← try
+      some <$> (withoutErrToSorry <| withSynthesize (postpone := .partial) do
+        let e ← elabTerm (← `(iprop($t))) ety
+        …
+        return e)
+    catch _ => saved.restore; pure none
+```
+The order "as a code, then as a proposition" is forced by the forms that read the expected type
+(`inv N p`, `known(c)`), and the docstring says so. Three costs: (i) a leaf whose first attempt
+throws (every proposition polymorphic in the BI, as `emp`) is elaborated twice; (ii) `catch _`
+catches every exception that `Core.tryCatch` lets through, not only elaboration errors, and the
+message the user finally sees is always the one of the second attempt; (iii) `saved.restore`
+restores the elaborator's state but keeps the info trees of the failed attempt (default
+`restoreInfo := false`), so the editor may show two hovers on the leaf (to verify, V5.d).
+Recommendation: `catch ex => if ex is not an elaboration error then throw ex`, and
+`saved.restore (restoreInfo := true)`; same in `isTypeCode`.
+
+**5.3 (minor) The elaborator and the delaborators address the declarations of `Model/Formula/` by
+position: 17 positional tests in this file, none checked by the compiler.** Elaborator,
+`CodeNotation.lean:181, 188-190, 196`:
+```lean
+  return mkAppN (.const ``IProp us) #[a[0]!, a[1]!, a[4]!, a[5]!, a[6]!, a[7]!]
+  …
+  let hasRank := mkAppN (.const ``HasRank us) #[a[0]!, a[1]!, a[4]!, a[5]!, a[6]!, a[7]!, P, s]
+  let bound := mkAppN (.const ``Formula.Level.bound us) (a.push L)
+  let rankIn := mkAppN (.const ``RankIn [us[0]!]) #[a[0]!, a[1]!, s, bound]
+  …
+  return mkAppN (.const ``Code.ofProp us) (a ++ #[L, P, s, h, hs])
+```
+The universe list of `Level` is reused for `IProp`, `HasRank`, `Level.bound`, `Code.ofProp`,
+`HasCode`, `Code.ofHasCode`, and its head for `RankIn`; the positions `0 1 4 5 6 7` are the
+`variable` line of `Model/Formula/Syntax.lean:144-145`. `elabRank` reads back `hTy.getArg! 6`,
+`hTy.getArg! 7`, `hsTy.getArg! 2`, `hsTy.getArg! 3`, `(hsTy.getArg! 3).appArg!` (ll. 338-356);
+`levelOf?` tests `isAppOfArity ``Code 10`. The delaborators test `getAppNumArgs == 15 / 14 / 16`
+and read arguments 13, 14, 15 (ll. 413-499). All are right today (I checked each against
+`Model/Formula/{Syntax,Code,Connectives,Binders,Meaning}.lean`). A reordering of a `variable` line
+or of universe names in the model compiles, and breaks `code(…)` at its first use (elaborator) or
+silently turns off a printer (delaborator); only the tests see it. `ProofMode/Cofix.lean` shows the
+alternative in the same package: Qq terms checked at compile time. Recommendation: (a) elaborator —
+build the terms with Qq, or state three one-line definitions next to `Code.ofProp` that take the
+level explicitly (the proposition type of a level, "`P` has rank `s`", "`s` is in the bound of
+`L`") and build with `mkAppM`, which infers universes and implicit arguments; (b) delaborators of
+`sep`, `wand`, `or`, `box`, `pure` — Iris-Lean's `delab_rule` (`Iris/Std/DelabRule.lean`), which
+matches the explicit arguments only:
+`delab_rule Formula.Code.sep | `($_ $p $q) => do ``(code($(← unpackCode p) ∗ $(← unpackCode q)))`
+(5 delaborators, 33 lines, 5 arities → about 12 lines, no arity; `unpackCode` made polymorphic in
+the monad as `unpackIprop` is).
+
+**5.4 (minor) Syntax is taken apart by raw position where a quotation pattern exists.**
+`CodeNotation.lean:130-135`:
+```lean
+  | `(code($stx:term)) => do
+    unless stx.raw.getKind == ``Lean.Parser.Term.forall do Lean.Macro.throwUnsupported
+    let type? : Option Lean.Term :=
+      if stx.raw[2].isNone then none else some ⟨stx.raw[2][0][1]⟩
+    let P : Lean.Term := ⟨stx.raw[4]⟩
+```
+and `explicitBinderList` (`bs[0]`, `bs[1][1]`, `g[1]`, `g[3]`, ll. 69-77), `forallBinderList`
+(`b[2][1]`, `b[1]`, ll. 87-88; a binder's default value `b[3]` is dropped silently), `elabBinder`
+(`stx[1]`, `stx[2][1]`, `stx[4]`, ll. 298-304). The `∀` rule is the only macro rule of the file
+that matches every `code(…)` and filters by hand. Core writes the same match as
+`` `(∀ $xs* : $ty, $b) `` / `` `(∀ $xs*, $b) ``; `elabBinder` can match
+`` `(code_exists% $x $[: $τ]?, $p) ``. Raw positions are unchecked against the grammar and
+unreadable for a reviewer. Recommendation: quotation patterns in these four places.
+
+**5.5 (nit) Two messages of the general layer speak the interface's words.**
+`CodeNotation.lean:233` "write it, `(code(…) : S.Code)`" and `:323-324` "give its arguments, or
+its type `(P : S.iProp)`". `S.Code` and `S.iProp` are words of `HeapLang/Sig/Basic.lean`; this file
+is under `Model/Formula/` only. Harmless for the user of the interface, wrong for a user of a
+`Level`. Recommendation: "`(code(…) : Code L)` (at a signature, `S.Code`)".
+
+**5.6 (minor) The delayed check of the rank passes metavariables through identifiers; the same
+device is built a second time in `HeapLang/Sig/Notation.lean`.** `CodeNotation.lean:193-195`:
+```lean
+  let check ← mkFreshExprMVar (mkConst ``Unit) .syntheticOpaque
+  let stx ← withRef ref `(code_rank% $(mkIdent h.mvarId!.name) $(mkIdent hs.mvarId!.name))
+  registerSyntheticMVar stx check.mvarId! (.postponed (← saveContext))
+```
+and `:334` `let h ← instantiateMVars (.mvar ⟨stx[1].getId⟩)`. The purpose is good (an error that
+names the proposition, its rank and the bound instead of "failed to synthesize `HasRank …`", and a
+proposition known late), and it is tested. But it is the most delicate code of the file: a dummy
+`Unit` metavariable exists only to carry a postponed elaborator, two `.synthetic` metavariables are
+created without being registered (they are assigned only by `elabRank`, by `sorry` on error), and
+`MVarId`s travel as identifier names. A reader meets it twice (`sig_default%`,
+`Sig/Notation.lean:50-90`), each time without a description of the device. Recommendation: one
+helper in `ProofMode/`, e.g. `postponeCheck (ref : Syntax) (k : TermElabM Unit)`-like, documented
+once (what is registered, when it runs, what happens on error), used by both.
+
+**5.7 (minor) The notation is closed where the theory is open: adding a connective is
+undocumented, and the printing guarantee cannot be kept by an extension.** The syntax of codes is
+extensible by design (fragments and algebras; `Tests/ProgramLogic/Formula/Link.lean` has
+`Formula.Code.and` "as the pattern of a third party's fragment"). In `code(…)` a user's node
+enters only as a leaf: a term of type `S.Code` (`mailboxCode l`,
+`Examples/RecursiveMailbox.lean:66-71`) or a proposition with a `HasCode` instance. No file adds a
+rule to `code(…)` (searched ``| `(code(`` outside this file: none). To give `Code.and` the syntax
+`P ∧ Q` a user would add a `macro_rules` (tried before l. 143, to verify V5.c) and a delaborator;
+but `isCodeForm` (ll. 375-384) is a closed `def`, so a native code `↑iprop(A ∧ B)` inside a form
+would still print as `code((A ∧ B) ∗ p)` and then read back as the user's `Code.and`, against the
+docstring's "what is printed reads back as the same code" (ll. 27-28). Recommendation: state in the
+module docstring the three steps of an extension and this limit; or make the list of forms a table
+(an environment extension or a simp-like attribute on the constructor) from which the macro rule,
+the delaborator and `isCodeForm` are derived — this would also remove finding 5.3 (b).
+
+**5.8 (minor) `delabIte` is a global hook on `ite` for a cosmetic difference, and `dite` has no
+twin.** `CodeNotation.lean:495-500`:
+```lean
+@[delab app.ite]
+def delabIte : Delab := whenNotation do
+  let e ← getExpr
+  guard (e.getAppNumArgs == 5)
+  guard (← levelOf? (e.getArg! 0)).isSome
+```
+Every `ite` printed in a file that imports the package runs `whnfR` on its type argument first.
+Without the hook an `ite` of codes prints as `if c then p else q`, which is correct and reads back
+as the same term; with it, it prints `code(if c then p else q)`, while the dependent conditional
+that the notation also accepts (l. 119) prints without `code(…)` — both pinned,
+`Tests/Interface/Codes.lean:190` and `:198`. Recommendation: remove `delabIte` (10 lines, one
+global hook less), or add the `dite` twin.
+
+**5.9 (nit) Redundant instance searches.** `rankInBound` (ll. 199-211) finds the rank and its
+membership, restores the state, and `mkNative` + `elabRank` search again; `refusal` (l. 321)
+searches `HasCode` again after `elabPropLeaf` did. Cheap (cached), but the dry run could return
+the instances and skip the postponed check in the common case.
+
+### To verify with Lean
+
+- V5.a (5.1): `example {S : Sig} (p : S.Code) : S.Code := code(∃ x : Vector Nat, p)` — record the
+  message; expected: not "type expected", but a failure about the type codes of the level.
+- V5.b (5.3): the positions are right today: covered by `Tests/Interface/Codes.lean` (gate).
+  Robustness: `set_option pp.explicit true in #check (code(p ∗ q) : S.Code)` prints the raw
+  application; `set_option pp.notation false in …` the same.
+- V5.c (5.7): after `macro_rules | `(code($P ∧ $Q)) => ``(Formula.Code.sep code($P) code($Q))` in
+  a scratch file, `#check (code(A ∧ B) : S.Code)` uses the new rule (later rules are tried first),
+  and `#check (code((A ∧ B) ∗ p) : S.Code)` printed and read back is no longer the same code.
+- V5.d (5.2 iii): in the editor, hover on `emp` in `(code(emp ∗ p) : S.Code)`: one type shown, or
+  two (one from the failed attempt at the code type)?
+- V5.e (5.8): delete `delabIte`; expected changes: only the two pinned strings
+  `Tests/Interface/Codes.lean:130, 190` (and any in `Tests/Interface/Printing.lean`).
+
+### Good
+
+- The table of the module docstring is complete and exact; the usage guide §4 repeats it with the
+  two forms of the interface.
+- The refusals are specific and pinned (`Tests/Interface/Codes.lean`): the connective a code has
+  not is named (`elabProp`), the proposition, its rank and the bound are named (`elabRank`), and
+  the hint for a handle whose arguments were not known is the right one.
+- Printing is designed for reading back: `unpackCode` prints `iprop(P)`/`↑P` exactly when `P`
+  would be read as a form of codes.
+- Every delaborator guards the exact arity and `pp.explicit`, so a partial application or
+  `pp.explicit` falls back to the default printer instead of printing something wrong.
+- The split of the notation by layer is right in this direction: the file knows nothing of
+  HeapLang, of `Sig`, of invariants or of claims; `inv N p` and `known(c)` are added by the
+  interface through the expected type, without a rule here.
+
+---

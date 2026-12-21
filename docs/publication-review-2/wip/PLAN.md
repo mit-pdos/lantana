@@ -28,3 +28,12 @@ My notes: tmp/review/core-notes.md (append per file).
 [ ] Docs: two-foundations.md, consistent-knowledge.md, usage, review-guide, interface; README claims check
 [ ] Lean checks of my own findings; run gate (scripts/check-all.sh) once
 [ ] Integrate subagent notes (verify), write report files, commit
+
+## 2026-12-21 15:55 UTC — after the 5-hour limit cut all 7 readers (user: run few subagents at a time, sequentially)
+WIP committed: 8f1124c2 (docs/publication-review-2/{README.md,wip/,census/}); recopy notes into wip/ and commit after each area.
+Reader queue (resume by SendMessage to the agent id; AT MOST 2 running; each appends to its notes file after every source file):
+  round 1 (running since 15:55): examples a39efcb15364079bd ; metaprogramming a18964995089a81b8
+  round 2: tests-model a2d7fb14bfa204945 ; heaplang-lib a95aa0340e2fec129 (no file yet)
+  round 3: tests-interface a925b8bcf31150217 (no file yet) ; tests-programlogic ad1739600fc079125 (no file yet; scratch in tmp/review/scratch-tests-pl)
+  round 4: gate a9bb1f8de1f4fc654 (no file yet)
+Lead read so far additionally: Model/Inv (10), Model/Knowledge (4), Combined, Formula/{Syntax,Theory,Single,Sum,Code}. Census now has edges.tsv + who.sh <Name>.

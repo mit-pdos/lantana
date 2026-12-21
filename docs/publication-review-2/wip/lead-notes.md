@@ -210,3 +210,298 @@
 - invP (native route) used only by tests + 1 PM instance; savedPred used only by one `example`.
 - README says "every declaration is public" but 36 `private` occurrences exist.
 - The census edge list (edges.tsv, who.sh) now gives full user sets.
+## Model/Formula (rest) + IProp — read 2026-12-21
+### Connectives.lean (159)
+- Side (universe-polymorphic 2-elt type), Connective TyCode (pure, sep, wand, or, box, forall t, exists t), Connective.Pos El, connectives El (Fragment),
+  connectivesAlgebra, class Connectives L El (extends FragmentIn; outParam El), Code.{pure,sep,wand,or,box,forall,exists} (abbrev + .stated), Code.bigSepL.
+- GENERALITY: NO conjunction ∧ (nor →, emp-as-node, bupd, persistently, affinely) although Fits is closed under them. HasCode.and (Meaning.lean) codes
+  P ∧ Q only when one side is persistent (as ∗). Either add ∧ (1 constructor) or state why not. (see Polarity/Moves later.)
+### Binders.lean (106) — title says "Open type codes": file name does not match (suggest TypeCodes.lean).
+- TyOps (Op, Pos, act), TyOps.none, Ty Ops (data | types | carrier | arr | list | app), Ty.El, private exists_uLift/forall_uLift, Code.existsData/forallData.
+- Ty.types, Ty.arr, Ty.list, Ty.app/TyOps: used ONLY in tests (Tests/ProgramLogic/Formula/{Link,Client}). Libraries use data + carrier.
+- usability wart: universe annotation `Code.existsData.{1}` needed at some uses (2 occurrences in package) — documented in the file.
+### Invariants.lean (126)
+- Level.inv_acc/_alloc_self/_alloc; Code.handle (@[irreducible] def; sealed), handle_eq, handle_persistent, HasRank.handle (u=0), handle_acc, handle_alloc,
+  handle_alloc_self, native_handle (u=0); handles fragment, handlesAlgebra, Handles (abbrev Prop), handles_algebraFor, Code.inv.
+- NAMING family for "invariant": invAt (label) / invP (native body) / Code.handle (prop of a code) / Code.inv (code of the handle) / Level.inv_* (rules about invAt)
+  / Sig's `inv` notation (to check). Tabulate in report.
+### Meaning.lean (240)
+- Code.ofProp (@[coe]), class Means p P (outParam), 17 instances; class HasCode L P (data-carrying), Code.ofHasCode, 11 instances.
+  Two instance-search translations in opposite directions (code → shown meaning; proposition → code). u=0 instances: many (only exercised in examples/tests?).
+### Updates.lean (126)
+- UpdateOp, updates (Fragment), storedUpdateClaim (×2: Formula. and Code.), Code.storedUpdate, updatesValidity, preservesFits, Updates T (abbrev Prop),
+  Theory.valid_storedUpdate (u=0), storedUpdate_intro, storedUpdate_elim, storedUpdate_of_known (u=0), Generated.storedUpdate_le_valid (u=0).
+- This is THE first validity: a claim of a masked update at the knowledge-dependent decoder. Self-reference through the decoder.
+### Sum.lean addendum: Level.declared / Theory.declared / AlgebraFor(s) / ValidityFor(s) (≈60 lines, 4 classes) — only user is Tests/Model/Formula/Sums
+  (+ instances declared in Connectives/Invariants/Updates/TotalCalls/Examples.RecursiveMailbox). HeapLang.Sig.Basic builds with Level.ground + Validities.theory.
+### IProp.lean (26): `iProp B GF := IProp Ordinal.{0} B GF`. NAMING: `IProp` (general tower) vs `iProp` (ordinals) differ by case only; and
+  Iris-Lean's own `Iris.IProp GF` exists upstream (not imported here). Major naming hazard.
+## ProgramLogic/WeakestPre (10 files) — read 2026-12-21
+- ALL of ProgramLogic is fixed at Ordinal.{0} ranks, B : Type, GF : Type 1 → Type 1 (iProp B GF), whereas Model/ is general in [Rank I] and universes.
+  Owner decision (user interface at one world). To check: does any ProgramLogic proof use an ordinal-specific fact? If none, the restriction is purely
+  for universe/usability; say so in the docs (IProp.lean says it).
+### Core.lean (343)
+- class ProgramG (stateInterp : State → iProp, forkPost): no observations/prophecy, no fork count, no step counter. Conf := NSet Name × Expr × (Val → iProp).
+- wpPre β d W (step functional; Iris's with laters dropped); rules for ANY fixed point (wpPre_fp_*) and ANY pre-fixed point (wpPre_fold_*): good factoring
+  (shared by pwp/gwp and twp).
+- `instance context_id` re-declares Iris-Lean's instContext_id as an instance; `context_comp` (takes Context as explicit args); `PureExec.one_step`
+  (general; root-namespace-ish `NoStepIndex.PureExec.one_step`): upstream/Prelude candidates.
+- names `wpPre_mono_fupdLe(_post)`, `wpStep_mono_fupdLe_post`, `wpClo_mono_fupdLe` take the raw hypothesis `hfupd : ∀ E₁ E₂ P, fupd β d .. ⊢ fupd β' d' ..`
+  not `FUpdLe` (FUpdLe.lean is not imported there): name/statement mismatch (minor).
+### CallSpec.lean (241)
+- structure CallSpec (spec W E e Q; mono, wand, not_value, mask_mono); ∅, ∪, ≤ (ad hoc lemmas le_refl/le_trans/empty_le/le_union_*/union_le; no order class),
+  mono_post, triples (abbrev), call (def), call_* lemmas, family tok J, family_mono.
+- CallSpec ≈ protocol/abstract-call spec (cf. CCR fspecs, Hazel protocols): related work to check in docs.
+### Step.lean (325): wpStep β d J W := fupd E E (wpPre W ∨ J.call W); bindClo/weakenClo/fupdClo/wpClo; *_eq rfl lemmas; monotone; wcompatible. Clean.
+### WeakestPre.lean (404)
+- noHyp + `scoped notation "⊥" => noHyp` (second ⊥ notation besides Lattice.bot's) ; gwp β d J r g E e Φ (8 explicit args) ; pwp (abbrev, r = ⊥);
+  gwpConf/pwpConf; rules; gwp_cofix, gwp_cofix_map, gwp_acc (paco "accumulate": name collides with Iris `_acc` = accessor: invAt_acc/handle_acc);
+  pwp_eq_gfp, pwp_unfold, gwp_bind_guarded, pwp_empty_fp, gwp_atomic (inner wp against ∅ at ⊥); 6 PM instances on the path.
+- naming asymmetry partial/total: gwp_weaken vs twp_strong_mono; gwp_value_fupd (⊢) vs twp_value_fupd (⊣⊢).
+### Call.lean (117): gwp_call_le, wpStep_union, wpStep_close, pwp_close (closing theorem), pwp_close_union, pwp_close_family.
+### TotalWeakestPre.lean (222): twp := lfp (wpPre β d); twp_ind(_strong); rules via wpPre_fp_*; 6 PM instances; twp_gwp. No call spec for twp.
+### Simulation.lean (191): gwp_sim (only user: gwp_mono_callSpec_persistent; docstring advertises compilers), gwp_mono_fupdLe, pwp_mono_fupdLe, pwp_wand_fupdLe,
+  twp_mono_fupdLe, *_mono_bound, wpPre_sep_persistent, wpClo_sep_persistent, gwp_mono_callSpec_persistent. File is mostly monotonicity (name).
+### Fits.lean (158): PostFits, FitsConf, CallSpec.PreservesFits (class), ProgramRank (class, outParam s), fits_wpPre/twp/wpStep/pwp, HasRank.pwp/twp
+  (two instance proofs duplicate the max bookkeeping).
+### Adequacy.lean (241): wptp, wptp_step(s), pwp_not_stuck, wptp_progress(_steps), wptp_postconditions, structure Adequate (re-definition of Iris-Lean's
+  `adequate`, which lives with the step-indexed wp upstream), pwp_strong_adequacy, pwp_invariance_result, pwp_progress, pwp_adequacy.
+  nit: line 156-157 `with HΦ` on a mis-indented continuation line.
+### TotalAdequacy.lean (245): step_append_inv ("copy of Iris-Lean's private lemma"), not_step_nil, step_singleton_inv (generic thread-pool facts in namespace
+  NoStepIndex with generic names -> Prelude/upstream), twptpPre, twptp, twptp_* , twp_twptp, twptp_total, twp_total.
+## ProgramLogic/Knowledge (4 files)
+### Claims.lean (373)
+- structure Claims (dec, mask, expr, pre, post : functions of the knowledge G); runOne, licence := family G (runOne G), relative J G := licence G ∪ J,
+  valid β J G c := pre -∗ wpStep β (dec G) J (pwp … (relative J G) ⊥) (…), plain, Consistent β J G := ∀ c, G c ⊢ valid β J G c.
+- `Claims.Consistent β J G` IS `Lattice.Consistent (A.valid β J) G` unfolded (proofs pass one for the other): second definition of one notion ->
+  make it an abbrev of Lattice.Consistent. Same for TConsistent.
+- closing: family_runOne_step, Consistent.licence_step, Consistent.pwp_close, Consistent.plain. known := Lattice.known (valid β J); known_intro/cofix/
+  cofix_map/…; known_plain; valid_consequence; known_consequence; known_gwp_fupdLe (u=0); valid_of_fupdLe; Consistent.valid_fupdLe; known_le_known.
+- credits relation transition systems (Hur–Dreyer–Neis–Vafeiadis POPL'12) in the module docstring: "consistent" comes from there. Check NOTICE/docs.
+- u=0: valid_of_wpPre, pwp_of_claim (explanatory), Consistent.wpStep_relative, known_gwp_fupdLe. tests-only: known_cofix_map (Main stmt), known_consequence
+  (Main stmt), known_intro_pure_step, known_cofix_pure_step, known_le_known.
+- KEY STRUCTURE FINDING: TWO knowledge interfaces for programs: (a) Claims.known (flat family) — users: tests (6 files), Limits (2), Extensions/…/Replacement,
+  Positions, AtRank.fits_known, CallsAlone.callsView_known (u=0); (b) Theory.known + Calls (formula layer) — the HeapLang interface, libs, examples.
+  (b) uses from (a) only the structure, valid, Consistent, pwp_close/plain, valid_of_*, gwp_run, valid_consequence, valid_of_fupdLe.
+### TotalClaims.lean (91): total, RunsBelow, tvalid := Lattice.measured lt (total β), TConsistent, tvalid_intro/elim(u=0), TConsistent.total, TGenerated,
+  tknown, tknown_total (tests), tknown_intro (tests), tknown_cofix (u=0).
+### AtRank.lean (94): Claims.AtRank (structure extends ProgramRank), fits_valid, fits_generated, fits_known (tests), fits_tvalid, fits_tgenerated, fits_tknown (tests).
+### Positions.lean (83): valid_of_plain, known_of_plain (used); known_of_fupdLe, plain_known_of_fupdLe, negative_elim (= wand_mono_left), mixed_intro,
+  mixed_elim ALL u=0 (no named user anywhere). File is on the path only because Calls.lean imports it for valid_of_plain.
+## ProgramLogic/Formula (4 files)
+### WeakestPre.lean (82): Level.gwpAt, Level.twpAt (abbrev), CallPos (inductive, Type 1), Level.claimsAt, Level.claimsAt_atRank.
+### Calls.lean (641) — largest file of the program logic
+- CallOp, calls (Fragment), tripleClaim, callMask/Expr/Pre/Post, Code.tripleClaim, Code.callClaim (pre = True), eval_* (4), Code.call, callsClaims,
+  callsLicence, callsRelative, triples_le_family_runOne, triples_le_callsRelative (u=0), callsValidity, class Calls T J (outParams), preservesFits,
+  Theory.wpAt/wp/plainAt/plain, knownRuns, valid_call, callsClaims_consistent, known_plain, …
+- DOUBLING: ~18 rule pairs `X_triple` / `X` (X = the callClaim form, precondition True), the second derived from the first by true_sep boilerplate.
+  u=0: triples_le_callsRelative, plain_tripleClaim, triples_le_knownRuns, known_of_knownRuns, known_consequence, known_gwp_fupdLe, pwp_of_tripleClaim,
+  pwp_of_tripleClaim_wand. Many of the callClaim forms are tests/limits-only. Sig uses: wp_close, valid_of_pure_step(_triple), known_intro_pure_step(_triple),
+  known_consequence_triple, gwp_run(_triple).
+### CallsAlone.lean (79): callsOnly, callsTheory, callsTheory_calls (instance; tests 30, limits 16), callsView, callsView_valid, callsView_known (u=0).
+### TotalCalls.lean (263): TotalCallOp (mask, expr, measure : Nat), totalCalls, totalTripleClaim, totalCall{Mask,Expr,Pre,Post} (mirror of Calls.lean's
+  accessors), TotalCallsLt, totalCallsLt_wf, Code.totalTripleClaim/totalCallClaim, eval_* (3), totalCallsValidity, class TotalCalls T Expr,
+  Theory.twp, Level.totalAt, Theory.total, totalCallsClaims_consistent, known_total, known_twp(_triple), known_of_twp(_triple).
+- GENERALITY: measure fixed to Nat although Claims.tvalid is general in a well-founded `lt` (and the package has ordinals). Parameterize by a measure type.
+- DUPLICATION with Calls.lean: accessors and eval lemmas; `TotalCallOp` could extend `CallOp`.
+## Extensions (11 files, 1296 lines) — read 2026-12-21
+- Importers of Extensions: ONLY Core.lean (umbrella), Tests (10 files), Limits/Model/FloorHandle. No Example, no Lib, no HeapLang uses any extension.
+### Model/Knowledge/Monotone.lean (41): known_generated_eq_gfp (name: no "generated" in statement `known V = gfp V` -> `known_eq_gfp_of_monotone`), u=0 and
+  mentioned in no test; le_knownAt_of_monotone, knownAt_eq_apply_of_monotone, knownAt_lfp (u=0), lfp_le_knownAt (u=0).
+  VALUE: this is THE theorem that says the construction generalizes coinduction; it should be stated next to `known` (Model/Knowledge) and tested.
+### Model/Knowledge/Robust.lean (120): Robust (Prop) vs robust (the form) — names differ by case only; knownAmong := gfp (robust A V); knownAmong_generated
+  (known V = greatest robust knowledge among the generated class); knownAmong_le_known (no class closed under V and meets knows more); env (monotone envelope),
+  exists_gfp_env_ne (gfp of the envelope need not be a fixed point: why not simply take the envelope). u=0: env_monotone, env_le, le_env_of_monotone,
+  exists_gfp_env_ne (a Main statement!). `env F = robust (fun _ => True) F` definitionally-ish: two definitions of one construction (env is the special case).
+### Model/Knowledge/Strata.lean (65): knownStrat (well-founded strata, each its own lattice); tests only. eq_knownStrat_of_const u=0 (Main statement).
+### Model/Knowledge/Polarity.lean (185): imports ONLY Iris.ProofMode: a BI-generic calculus (Polarity, flip, replaces, Moves, rules per connective, weaken, comp,
+  elim). Nothing about knowledge except the directory. u=0: pure, or, and, imp, persistently, bupd, weaken, comp (Main statement). Upstream candidate / own dir.
+### Model/Tower/Floor.lean (51): floor r P := lift r (repr r P) — the coreflection onto Fits r; floor_intro/elim/mono/of_fits/fits_iff_floor_eq. Clean.
+  u=0: floor_mono, fits_iff_floor_eq (the stated purpose of the file).
+### Model/Formula/Above.lean (115): Level.Above (structure, Prop), fitsAll, fits_eval, fupdLe; Level.above (classical if), above_rest_*, above_above,
+  above_algebraIn (instance, u=0), Theory.above, Theory.above_above.
+### Model/Formula/Replacement.lean (148): replaceLocal (classical, via obtain/subst in a def — tactic-defined data), replaceLocal_inject/of_ne/cases,
+  Polarity.inject(+pos/neg), Moves.claim_inject, Polarity.replaces_replaceLocal, Moves.to/of_replaceLocal, Theory.Generated.positive/negative (u=0 for negative).
+  nit: `universe u v w x` with x used for signatures; namespace opened/closed twice (Formula) in one file.
+### ProgramLogic/Formula/Import.lean (120): Level.promoteCall (native leaves of repr r' of the readings), Above.eval_callPre/Post_promoteCall, known_wp(_triple),
+  known_wp_wand(_triple), import_plain(_triple), import_known. Same triple/plain doubling as Calls.lean.
+### ProgramLogic/Formula/Replacement.lean (108) and ProgramLogic/Knowledge/Replacement.lean (83): the SAME eight rules twice (flat family / theory):
+  replaces_known_plain, replaces_plain_known, withdraw(_persistent), deposit(_persistent), positive, negative (+ Generated.positive/negative at Model/Formula).
+  In the flat file 6 of 10 have no named user.
+### ProgramLogic/WeakestPre/Link.lean (260): CallSpec.Frames, Frames.of_const/empty/union/family/sep_spec (last three u=0), linkMap, linkMap_intro/galois/wpClo,
+  wpStep_linkMap, wpStep_link, pwp_close_frame, pwp_link. One test (HiddenLibrary). Proof via Lattice.gpaco_bot_sim (so the simulation lemma has two users:
+  gwp_sim and this).
+## Lib (5 files, 1065 lines) — read 2026-12-21
+- All five are line-for-line ports of Iris-Lean libraries from `iOwn` in Iris-Lean's IProp to `ownBaseNamed`/`ownBaseIn` in `iProp B GF`; each docstring
+  names the upstream file and each declaration its upstream name (good practice, consistently done).
+- GENERALITY (upstream): the ports exist because upstream libs are tied to Iris-Lean's `IProp GF`/`iOwn`. One abstract "ghost ownership" interface (a BI with
+  an `own γ a` satisfying alloc/op/valid/update/mono/unit laws) would give each library once for both logics. Proposal for the Iris-Lean fork; until then Lib/ is
+  ~1000 lines to keep in sync by hand.
+- Fixed at `iProp B GF` (ordinal ranks, B : Type) although `ownBaseNamed` is general in the rank type: deliberate (one world for users), costs nothing in practice.
+- Two idioms for "the base has X": bare `[Component (GenMap TokenR) B]` (Token, GhostVar, MonoNat) vs classes with outParam and refl/left/right instances
+  (`GhostMapIn`, `HeapIn`: 3 instances each, copied). Check whether one generic instance from `Component` suffices.
+- Notation is global `notation` and IDENTICAL to upstream's (`γ ↪VAR{dq} a` etc.): importing both libraries overloads every notation.
+- USE: GhostMap (350 lines): users only itself + 2 tests. GhostVar (147): itself + tests. MonoNat: HeapLang/Lib (Counter, …). Token: HeapLang/Lib + Examples.
+  Heap: HeapLang. So two of the four ghost libraries have no client in the package.
+- names: `token_alloc_cofinite (G : List GName)` uses `G` (elsewhere the knowledge). `Lib/Heap/Heap.lean` is a one-file directory.
+- Heap.lean: heapInterp, pointsTo, pointsTo_* laws, heap_update/alloc/alloc_big, fits_heapInterp/fits_pointsTo (Fits at any r; duplicates of the HasRank
+  instances for explicit use), heapFrags + 4 lemmas, heapInit (heap FIRST component of a product — shape fixed), ownBase_heapInit, exists_heap_init,
+  exists_heap_init_one (limits only). u=0: HeapIn.right, pointsTo_valid, pointsTo_ne, pointsTo_unpersist, HasRank.heapInterp.
+## HeapLang core (Basic, Array, Laws, Total, Adequacy, HeapLang) — read 2026-12-21
+- UPSTREAM FACT (checked): Iris-Lean's `BIFUpdate` has `except0 : (◇ |={E1,E2}=> P) ⊢ |={E1,E2}=> P` and masks `CoPset`. With ▷ := True (forced: the
+  transfinite axiom `later_false_impl_sExists` fails for ▷ := id at the empty family), ◇Q = True, so `except0` is false for `fupd β d`: no BIFUpdate instance is
+  possible, hence the restated laws/PM instances/`MakeFUpd`. Likewise upstream's `AbstractWP`/`LawfulAbstractWP`/`BindAbstractWP`
+  (Iris/ProgramLogic/AbstractWeakestPre.lean) are stated over Iris-Lean's `IProp GF` and `|={E}=>`, so gwp cannot instantiate them and HeapLang's proof mode
+  (upstream ProofMode.lean 1157 lines) is re-done (HeapLang/Tactics.lean 1245 + TacticLemmas 448). Root cause: `BI` bundles later. => upstream proposal.
+- Upstream ProgramG-equivalent has step count, observations (prophecy), fork count; here `stateInterp : State → iProp` only. Docs say prophecy is not supported
+  (two-foundations §…, usage §12, interface §8): OK, documented.
+### Basic.lean (78): HeapLangIn (abbrev of HeapIn …), heapLangProgramG (instance), stateInterp_eq, heapLangProgramRank, purePrimStep_beta, scoped points-to
+  notation in `NoStepIndex.HeapLangNotation`, `export Iris.HeapLang (BinOp.plus …)` so that upstream's delaborators resolve — workaround for an upstream
+  printing defect (short names in delaborators); should be fixed upstream rather than exported here.
+### Array.lean (132): `array` (name `NoStepIndex.array`, clashes with `Iris.HeapLang.array` when both namespaces open: the file itself must write
+  `unfold NoStepIndex.array`), notation ↦∗, array_nil/singleton/app/cons, frame_array_cons, update_array(_read), private set_getElem?_self (List lemma),
+  pointsTo_seq_array, allocCells_toSeq_pointsTo.
+### Laws.lean (526) + Total.lean (167): each primitive law has THREE statements: wpPre_fold_X (any pre-fixed point), gwp_X, twp_X; 9 primitives + 7 array laws,
+  and 7 `_vec` variants for gwp and twp each: ~70 theorems of which 16 carry a proof. The factoring through pre-fixed points is good (one proof); the statements
+  could be generated (a macro/attribute) or stated once for a class "W is a pre-fixed point" with gwp/twp instances. gwp_fork_ctx is the one rule proved by
+  unfolding (needs both hypotheses), gwp only. private post_value.
+### Adequacy.lean (81): HeapBase M := HeapR … × M (abbrev) + high-priority UCMRA instance (performance workaround, documented), ownBase_heapInit_stateInterp,
+  pwp_adequacy_heap(_pointsTo), twp_total_heap(_pointsTo). Statement: any β, any decoder d given by the user, call spec ∅.
+## HeapLang/Sig (Basic, Invariants, Standard, Adequacy, Claims, Triple) — read 2026-12-21
+- NAMING: `Sig` (a user's whole setting: resources, ghost constructor, nodes, asks, rank, algebras, validities) vs `Signature` (a list of fragments) vs
+  `Fragment`; and the variable `S` is a `Signature` of nodes in Model/Formula but a `Sig` here, `A` the asks signature / a `Claims` family / an algebra.
+- GENERALITY: `Sig` lives in HeapLang/Sig and is HeapLang-specific only through `BaseOf := HeapBase`, `stdAsks := callsOnly Exp Val ⊕ₛ …`,
+  `stdValidities … [HeapLangIn B]`. The one-world user interface (Sig, words, claims rules, triples, adequacy at a signature: ~1400 lines + notation/printing
+  ~1000) is therefore unavailable to any other language. Parameterize by a language package (Expr, Val, State, a base with its ProgramG/ProgramRank).
+- Basic.lean (339): Sig.El, stdNodes, stdAsks, StdGF, BaseOf/nodesOf/asksOf/GFOf (defs, with "found in one step" instances: performance), stdAlgebras,
+  stdValidities, levelOf, theoryOf, instances (levelOf_handles/connectives/algebraIn, theoryOf_calls/totalCalls/updates/validityIn/preservesFits),
+  structure Sig (7 data fields + 4 instance fields), words: nodes asks Base GF level theory iProp Claim Know Code bound known Generated(class)
+  fupdAt fupd callsAt gwpAt wpAt wp twpAt twp. Pattern `XAt G` / `X` consistent. `rank ≥ ω` required: reason to check in docs.
+  Four spellings of the proposition type: Iris.IProp, NoStepIndex.IProp, NoStepIndex.iProp, Sig.iProp.
+- Invariants.lean (104): Sig.inv (abbrev of Code.handle ↑N), inv_alloc, inv_alloc_self, inv_alloc_open (u=0), inv_acc (u=0; opened by iinv through instances),
+  inv_ofForm, savedProp (abbrev), storable, savedProp_alloc/update/update_halves, storedUpdate_intro/elim. savedProp* and storedUpdate*: tests only.
+- Standard.lean (43): heapSig (abbrev with 5 defaulted args + 2 implicit found by instance search): good usability device.
+- Adequacy.lean (66): wp_adequacy(_pointsTo), twpAt_total(_pointsTo), twp_total(_pointsTo).
+- Claims.lean (352): words tripleClaim/callClaim/totalTripleClaim/totalCallClaim/storedUpdateClaim (third layer of the same names: Formula.tripleClaim (Args),
+  Code.tripleClaim (Local), Sig.tripleClaim (Claim)). Rules grid {intro, cofix, cofix_map} × {triple (premise as triple), triple_wand (premise as wand), call}:
+  9 rules, all instances of `known_cofix_map_pure_step_triple_wand`; + total: known_twp(_triple), known_of_twp(_triple)(_wand). Users: Examples use
+  known_wp (13), known_intro_pure_step (7), known_cofix_pure_step (4), known_cofix_map_pure_step (3); known_cofix_pure_step_triple u=0.
+  Naming: `known_intro_pure_step` vs `known_of_twp`/`known_of_wp` (intro vs of). PM instances fromAssumption_known, asEmpValid_emp_entails (generic PM fact
+  stated at S.iProp with a priority tweak -> upstream/ProofMode). private wand_of_triple.
+- Triple.lean (267): triple_intro, triple_adequacy, total_triple_adequacy; nine one-line restatements under Iris-Lean's names in namespace Sig
+  (gwp_of_wp, wp_wand, wp_mono, wp_fupd, fupd_wp, twp_wand, twp_mono, twp_fupd, fupd_twp): `Sig.twp_wand` (curried) shadows `NoStepIndex.twp_wand` (∗ form)
+  inside namespace Sig — same short name, two statements; 5 of the 9 have no user. `wp_start` tactic + 6 delaborators live in this theorem file
+  (Notation.lean/Printing.lean exist for that).
+## Limits (11 files, 1086 lines) + Core.lean + NoStepIndex.lean — read 2026-12-21
+- Each file in its own namespace `Limits.<Part>.<File>` (good: local names `call`, `family`, `known`, `up`, `down`, `hole` do not leak).
+- LAYERING: Limits imports Tests (World ×2, OneShot, UpdateWorld) and Tests imports Limits (StoredTask → FloorHandle, Integration → UpdateLimit): the two
+  directories depend on each other; Tests/ doubles as a fixture library (World imported by 7 tests + 2 limits). Fixtures need their own home.
+- Model/Diagonal (49): diagonal d r, ne_diagonal, not_fits_diagonal — the Cantor/Russell argument for why a label of rank r cannot read as a prop at rank r.
+- Model/NegativeFixpoint (39): curry, no_negative_fixpoint — BI-generic (imports only Iris), any consistent affine BI.
+- Model/FloorHandle (44): floor_of_entails_exists_tag, floor_invAt.
+- Model/NoRewriteUnderHandle (88): equal_reading_distinct_tags, wandCode, eval_wandCode(_ne), wandCode_handle_alloc, eval_inv_wandCode.
+- Model/UpdateLimit (94): not_storedUpdate_elim_generated, up/down, known_down_run; three `example`s (tests inside Limits).
+- Model/WorldUpdate (103): worldUpd neither monotone nor antitone (in Pred OneShot).
+- ProgramLogic/UnguardedImport (102): Unguarded, known_of_unguarded, call_stuck, not_unguarded — the guard of `valid` is necessary. Excellent.
+- ProgramLogic/LinkingLimit (110): licence_closed vs not_licence_le.
+- ProgramLogic/NoSameRankImport (83): not_decAgree_top, not_fupdLe_top.
+- ProgramLogic/PlainNotKnown (172): not_known_of_plain, not_negative_elim_plain, not_known_wand_of_plain_wand, known_inhabited (non-vacuity!).
+- ProgramLogic/PlainNotKnownTask (202): plain_entails_iff (general criterion), ne_plain, **ne_valid: no knowledge equals its validity** (the validity functional
+  of the calls has NO fixed point in this world) — the sharpest motivation for consistent knowledge (post-fixed point, not fixed point). Should be headline.
+- VALUE: the Limits are among the best parts for publication: every side condition of the path cites a machine-checked counterexample, with non-vacuity
+  witnesses (`known_inhabited`, `boxInv_inhabited`).
+- name clash: directory `Limits/` vs file `Model/Inv/Limits.lean` (on the path).
+- Core.lean (135): umbrella = everything but Examples/Tests/Limits, i.e. path + Prelude + ProofMode + Extensions + Lib + HeapLang (+Lib). "Core" ≠ "critical
+  path" (README) ; second file named Core.lean (ProgramLogic/WeakestPre/Core.lean). NoStepIndex.lean (root) imports Core + all Tests + Limits + Examples:
+  `import NoStepIndex` brings tests and examples to a downstream user; one lake library for everything.
+
+## Documents and gate (lead, 2026-12-21 evening)
+
+### Gate run (mine): `scripts/check-all.sh`, LEAN_NUM_THREADS=8, in my worktree at 5936b9ca+docs
+- exit 0, "all checks passed". Output saved: tmp/review/gate-output.txt.
+- step 1 build: "Build completed successfully (464 jobs)", no warning.
+- step 2 layering: 207 files in module form; path 59 modules; table printed.
+- step 3 citations: 0 not found. step 4 review guide: 206 files, 37107 lines; path 59 files, 11377 lines.
+- step 5 Batteries lint: 13 findings, 13 expected -- all `unusedArguments`, instance arguments that only
+  gate instance search: `invP [HasRank P r]`, `Theory.wpAt [Calls T J]`, `Theory.knownRuns [Calls T J]`,
+  `Level.declared [AlgebrasFor ..]`, `Theory.declared [ValiditiesFor ..]`, `AlgebrasFor.single/sum`,
+  `ValiditiesFor.single/sum`, `heapSig` (2), `RwSpinLock.isRwLock [∀ q, Means ..]`, 2 in Tests/Model/Ghost/Saved.
+- step 6 axioms: declared []; sorryAx []; 5941 declarations checked; only propext, Classical.choice, Quot.sound;
+  22 closed theorems and 118 main theorems; README list = Axioms.lean list (118).
+- step 7 naming: 45 findings, all in the allow-list (scripts/naming-allow.txt), 0 dropped parts.
+- step 8: docs/total-correctness-calls/TotalCalls.lean elaborates, 5 theorems print axioms (standard three).
+- step 9 statement base: `Sig.triple_adequacy` is *stated with 291 definitions of the package* (243 in 44 files
+  of the path, 48 beside it: HeapLang.Adequacy 2, HeapLang.Basic 2, HeapLang.Sig.Basic 38, Lib.Heap.Heap 6);
+  `Sig.wp_adequacy` 293; `Sig.twp_total` 282; `Sig.total_triple_adequacy` 282.
+  => FINDING (clarity of the headline): the statement of the closing theorem a reader must trust unfolds to
+  ~290 definitions in 48 files, incl. the whole formula layer (level, theory, codes, knowledge). Compare with
+  `pwp_adequacy_heap` (no formula layer) -- compute its base and offer it as the auditable headline.
+
+### Facts about the package checked for the packaging findings
+- 206 files under NoStepIndex/ (211 .lean in the package incl. scripts + root), 37,107 lines:
+  Prelude 1/140, Model 40/7158, IProp 1/26, ProgramLogic 18/4193, ProofMode 5/1012, Extensions 11/1296,
+  Lib 5/1065, HeapLang 35/7863 (Sig 8/2202, Lib 19/2964), Core 1/135, Examples 19/2728, Tests 59/10405, Limits 11/1086.
+- **No Lean file has a copyright/licence header** (0 of 206 contain "Copyright"); scripts/check-all.sh has one.
+  Root NOTICE says of Iris-Lean-derived files: "The header of each such file names the Iris-Lean file,
+  reproduces its copyright notice and authors, and states that it was modified." That sentence is true of
+  Lantana/ (to check) but false of no-step-index/: Lib/{Token,GhostVar,MonoNat,GhostMap,Heap/Heap}.lean,
+  HeapLang/Lib/*.lean (ports of Iris-Lean's HeapLang libs), HeapLang/{Tactics,TacticLemmas,...} are adapted
+  from Iris-Lean files (their docstrings say so: "Iris-Lean's ...") and carry no header. Upstream files
+  carry "Copyright (c) The Iris-Lean Contributors / Released under Apache 2.0 ... / Authors: ...".
+  => BLOCKER for publication (Apache-2.0 §4(c): retain attribution notices in derivative works).
+- NOTICE's CRIS-lean paragraph locates the formula library at `NoStepIndex/ProgramLogic/Formula/`; the
+  fragments/signatures/algebras now live in `NoStepIndex/Model/Formula/` (stale path).
+- NOTICE has no entry for paco / gpaco (Model/Order/GPaco.lean follows the Coq paco library's `gpaco`
+  -- names gpaco, gupaco, rclo, wcompatible are paco's); docs/consistent-knowledge.md §3 cites the POPL'13
+  paper but not the library (and not the gpaco generalization, which is from the paco library / "An
+  equational theory for weak bisimulation via generalized parameterized coinduction", Zakowski et al. CPP'20).
+  Check GPaco.lean's docstring for the credit.
+- lakefile: `linter.missingDocs = false` while README Conventions says "a definition has a docstring of a
+  line or two (the linter asks for it)" -- which linter? (LintAll.lean runs Batteries linters: check whether
+  docBlame is among the 7.) `weak.linter.iris.style.longLine = false` while R8 checks 100 columns itself.
+- README Conventions: "every declaration is public" vs 26 `private` declarations in 16 files (Saved 3,
+  RwSpinLock 3, Lib/Array 3, WSat 2, Soundness 2, Binders 2, TicketLock 2, Counter 2, TotalAdequacy 1,
+  Adequacy 1, Inv/Limits 1, Invariants 1, Inv/Fits 1, Sig/Claims 1, Laws 1, HeapLang/Array 1).
+- README says names follow `docs/naming.md`; that file is the *Lantana main development's* naming note
+  (examples: lwp, Obl, TrSpec; lint `scripts/naming/lint.sh`), not the prototype's; it contains the rule
+  "One fact has one name: a lemma is not restated under another name, in another layer or with other
+  implicit arguments", which the prototype's Sig.* restatements and the flat/Theory rule families break,
+  and "Types ... UpperCamelCase", which `iProp`, `Sig.iProp`, `Sig.nodes` ... break (45 allow-listed findings).
+- Gate couples to files outside the package: ../docs/*.md (citations, review guide counts) and
+  ../docs/total-correctness-calls/TotalCalls.lean (a Lean file in docs/ declaring into `NoStepIndex.*`).
+- docs/two-foundations.md line 1600: stray `>>>` (introduced by f35f9456, 2026-12-19).
+
+### docs/two-foundations.md (1933 lines, read in full)
+- Accurate against the code wherever I checked (definitions quoted match; rule tables match names).
+- It is long because it doubles as reference manual: §5 (formula language) is 940 of 1933 lines, i.e. the
+  "one layer above" takes half the theory document. §6 has "what you will not find", an honest list incl.
+  11 statements no test uses -- but my census finds far more (see unused2.tsv): on the path 78 theorems are
+  referenced by nothing (57 Model + 21 ProgramLogic), 43 of them cited in no document.
+- Glossary "Letters" table concedes the overloads (S: set of cells / node signature / interface signature;
+  A: asks signature / family of claims; L: level / lattice; u: world below / cut; r: rank / gwp hypothesis;
+  a: resource / local claim; c: cell label / claim; i: name / slot; s t: rank / polarity; x y; p q).
+- "world" has two meanings (glossary says so): the resource of the tower and "a choice of parameters".
+- The doc states the predicative limit and the knowledge limits clearly; credits Nola (magic derivability =
+  `Generated`/`known` exactly; "We learned the canonical class from Nola"), RTS, parametric bisimulation,
+  paco, CRIS, approximation fixpoint theory in consistent-knowledge.md §3. two-foundations.md itself cites
+  only CRIS; Nola is not mentioned in two-foundations.md, README, usage, or any Lean file: the central
+  definition `Lattice.Generated`/`known` (Model/Knowledge/Knowledge.lean) carries no credit in the code.
+- consistent-knowledge.md §3: stratified storage (the tower: ranks, "ghost state of rank r stores props about
+  the world below r") has NO related-work discussion: no comparison with predicative/stratified higher-order
+  logics (e.g. iCAP/HOCAP-style stratification, universe-stratified invariants, "Later credits"/"Transfinite
+  Iris" as alternatives, Nola's own syntactic stratification, CRIS's staged syntax is mentioned). For
+  publication the first foundation needs its related work.
+
+### Unreferenced declarations (tmp/census/unused.py, cited.py -> unused2.tsv)
+- 721 primary declarations have no *named* user; 528 of them also occur in no example, macro or gate file.
+- theorems used nowhere / of which cited in no document, by part: Model 57/35, ProgramLogic 21/8,
+  Extensions 23/3, Lib 27/22, HeapLang 42/37, HeapLang/Lib 9/0, HeapLang/Sig 5/0, ProofMode 1/1,
+  Examples 17/3, Tests 97/30, Limits 15/10 (for Examples/Tests/Limits these are mostly end results).
+
+### Corrections to the block above (checked)
+- GPaco.lean's module docstring does credit "`gpacoN.v` of the Coq library `paco`" (good). What is missing is
+  only a NOTICE entry (paco is BSD-3; the CRIS entry shows the house style "follows the pattern, no file copied").
+- "the linter asks for it" (docstrings) = Batteries' `docBlame`, one of the 7 linters of scripts/LintAll.lean
+  (`unusedArguments, docBlame, checkType, synTaut, unusedHavesSuffices, impossibleInstance, nonClassInstance`);
+  so the README sentence is true; only the wording is ambiguous next to `linter.missingDocs = false`.
+- Licence headers: Lantana/ has them in 196 of 196 files; no-step-index/NoStepIndex/ in 0 of 206.
